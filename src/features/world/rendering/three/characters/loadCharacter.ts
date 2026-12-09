@@ -37,7 +37,7 @@ async function assetUri(module: number): Promise<string> {
   return asset.localUri ?? asset.uri;
 }
 
-async function readBytes(module: number): Promise<ArrayBuffer> {
+export async function readBytes(module: number): Promise<ArrayBuffer> {
   const res = await fetch(await assetUri(module));
   if (!res.ok) throw new Error(`Could not read a character file (HTTP ${res.status})`);
   return res.arrayBuffer();
@@ -49,12 +49,12 @@ function ensureUserAgent(): void {
   if (nav && typeof nav.userAgent !== 'string') nav.userAgent = 'ReactNative';
 }
 
-async function parseGlb(bytes: ArrayBuffer): Promise<GLTF> {
+export async function parseGlb(bytes: ArrayBuffer): Promise<GLTF> {
   ensureUserAgent();
   return new Promise((resolve, reject) => new GLTFLoader().parse(bytes, '', resolve, reject));
 }
 
-async function makeTexture(module: number): Promise<THREE.Texture> {
+export async function makeTexture(module: number): Promise<THREE.Texture> {
   const asset = Asset.fromModule(module);
   await asset.downloadAsync();
   let tex: THREE.Texture;
