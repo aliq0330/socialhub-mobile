@@ -27,4 +27,14 @@ export const ROUTES = {
   venue: (venueTypeId: string) => `/venue/${encodeURIComponent(venueTypeId)}`,
   venueRoom: (roomId: string) => `/venue-room/${encodeURIComponent(roomId)}`,
   room: (id: string) => `/room/${encodeURIComponent(id)}`,
+  // Realtime virtual world (Phase 4)
+  world: '/world',
+  worldVenue: (venueId: string) => `/world/venue/${encodeURIComponent(venueId)}`,
+  worldRooms: (venueId: string) => `/world/rooms/${encodeURIComponent(venueId)}`,
+  worldCreate: (venueId: string) => `/world/create/${encodeURIComponent(venueId)}`,
+  worldJoin: (roomId: string) => `/world/join/${encodeURIComponent(roomId)}`,
+  worldRoom: (roomId: string) => `/world/room/${encodeURIComponent(roomId)}`,
+  worldEvents: '/world/events',
+  worldEventNew: '/world/events/new',
+  worldEvent: (eventId: string) => `/world/event/${encodeURIComponent(eventId)}`,
 } as const;

@@ -19,6 +19,7 @@ export type WorldEngineEvent =
   | { type: 'emote'; userId: string; emoteId: string; self: boolean }
   | { type: 'ended'; reason: EndReason }
   | { type: 'host_changed'; hostId: string | null }
+  | { type: 'message_removed'; id: string }
   | { type: 'notice'; code: 'emote_blocked' | 'seat_unavailable' | 'rate_limited'; message: string };
 
 export interface WorldEngineConfig {
@@ -193,6 +194,11 @@ export class WorldEngine {
   /** Moderator/host broadcast: tells a kicked user's client to leave (the backend already removed them). */
   announceKick(userId: string, reason?: string): void {
     this.cfg.transport.sendControl({ type: 'kicked', userId, ...(reason ? { reason } : {}) });
+  }
+
+  /** Moderator deleted a chat message: tell the room so it disappears at once (advisory; history is the truth). */
+  announceRemoved(messageId: string): void {
+    this.cfg.transport.sendControl({ type: 'message_removed', id: messageId });
   }
 
   // ---- frame ---------------------------------------------------------------------------------------
@@ -375,6 +381,7 @@ export class WorldEngine {
       if (this.stopped) return;
       if (ev.type === 'kicked' && ev.userId === this.selfInfo.userId) this.run({ type: 'end', reason: 'kicked', now: this.now() });
       else if (ev.type === 'room_closed') this.run({ type: 'end', reason: 'room_closed', now: this.now() });
+      else if (ev.type === 'message_removed' && typeof ev.id === 'string') this.emit({ type: 'message_removed', id: ev.id });
     },
   };
 

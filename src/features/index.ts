@@ -14,6 +14,7 @@ import { rewardsModule } from './rewards';
 import { socialModule } from './social';
 import { venuesModule } from './venues';
 import { videoModule } from './video';
+import { worldModule } from './world';
 import { voiceModule } from './voice';
 
 /**
@@ -37,6 +38,7 @@ export const featureModules: readonly FeatureModule[] = [
   moderationModule,
   discoveryModule,
   venuesModule,
+  worldModule,
 ];
 
 // Account / authentication. Route files import these, never deep paths.
@@ -78,6 +80,19 @@ export { FindFriendsScreen, FriendsScreen, usePresenceHeartbeat } from './friend
 export { CommunitiesScreen } from './communities';
 export { ExploreScreen } from './discovery';
 export { EventsScreen } from './events';
+
+// Realtime virtual world (Phase 4).
+export {
+  WorldCreateRoomScreen,
+  WorldDiscoverScreen,
+  WorldEventDetailScreen,
+  WorldEventNewScreen,
+  WorldEventsScreen,
+  WorldJoinRoomScreen,
+  WorldRoomsScreen,
+  WorldScreen,
+  WorldVenueScreen,
+} from './world';
 export { GamesScreen } from './games';
 export { MessagesScreen } from './chat';
 export { CreateScreen } from './social';

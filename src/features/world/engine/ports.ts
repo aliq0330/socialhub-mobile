@@ -12,7 +12,9 @@ export interface PresenceMember {
 export type ControlEvent =
   | { type: 'kicked'; userId: string; reason?: string }
   | { type: 'room_closed' }
-  | { type: 'moved'; roomId: RoomId };
+  | { type: 'moved'; roomId: RoomId }
+  /** A moderator removed a chat message. Advisory: clients also reconcile with the database. */
+  | { type: 'message_removed'; id: string };
 
 export type TransportStatus = 'subscribed' | 'closed' | 'error' | 'timed_out';
 
