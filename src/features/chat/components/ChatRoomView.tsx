@@ -1,0 +1,181 @@
+import * as Clipboard from 'expo-clipboard';
+import { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, View } from 'react-native';
+
+import { formatDate, formatTime, useT } from '@/core/i18n';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { Button, EmptyState, ErrorState, LoadingState, Notice, Text } from '@/shared/components';
+
+import { can, type PermissionScope, type Role } from '../domain/permissions';
+import { startsGroup, startsNewDay } from '../domain/messageList';
+import { useChatRoom } from '../hooks/useChatRoom';
+import { chatServices, isDemoChat } from '../services';
+import type { ChatMessage, ConversationMember, PickedFile } from '../types';
+import { Composer } from './Composer';
+import { MessageActions, type MessageAction } from './MessageActions';
+import { MessageBubble } from './MessageBubble';
+import { ReportModal, type ReportReason } from './ReportModal';
+import { ConnectionBanner, TypingLine } from './StatusBits';
+
+const createStyles = (t: Theme) => ({
+  root: { flex: 1, backgroundColor: t.colors.background },
+  pinned: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, backgroundColor: t.colors.surface, borderBottomWidth: 1, borderBottomColor: t.colors.border },
+  day: { alignItems: 'center' as const, paddingVertical: t.spacing.sm },
+  dayText: { paddingHorizontal: t.spacing.md, paddingVertical: 2, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceSecondary },
+  older: { alignItems: 'center' as const, paddingVertical: t.spacing.md },
+});
+
+interface Props {
+  conversationId: string;
+  /** Used for permission checks only; the server decides. `group` for DMs and groups, `community` for channels. */
+  scope?: PermissionScope;
+  myRole?: Role | null;
+  isGroup: boolean;
+  members: readonly ConversationMember[];
+  /** The conversation is closed or I may not write in it. */
+  readOnlyReason?: string | null;
+  canReact?: boolean;
+}
+
+/**
+ * The message list and input of one conversation. Direct chats, group chats and community channels all use it:
+ * they share one message core on the server, so they share this view too.
+ */
+export function ChatRoomView({ conversationId, scope = 'group', myRole = null, isGroup, members, readOnlyReason = null, canReact = true }: Props) {
+  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  const t = useT();
+  const room = useChatRoom(conversationId);
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
+  const [selected, setSelected] = useState<ChatMessage | null>(null);
+  const [reporting, setReporting] = useState<ChatMessage | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const names = useMemo(() => new Map(members.map((m) => [m.userId, m.displayName ?? m.username])), [members]);
+  const nameOf = useCallback((id: string | null) => (id ? (names.get(id) ?? t('messages.room.senderUnknown')) : t('messages.room.senderUnknown')), [names, t]);
+  // Only a hint for which buttons to show: the server checks the role and rank again.
+  const canModerate = scope === 'group' ? isGroup && can('group', myRole, 'moderate_messages') : can('community', myRole, 'moderate_messages');
+
+  // The list is inverted (newest at the bottom), so it gets the newest first.
+  const data = useMemo(() => [...room.messages].reverse(), [room.messages]);
+  const pinned = useMemo(() => room.messages.filter((m) => m.pinnedAt && !m.deletedAt).slice(-1)[0] ?? null, [room.messages]);
+  const typerNames = room.typers.map((id) => nameOf(id));
+
+  const sendFile = (file: PickedFile, type: 'image' | 'video' | 'audio' | 'file') => {
+    void room.send({ type, files: [file], replyTo });
+    setReplyTo(null);
+  };
+
+  const act = async (action: MessageAction, message: ChatMessage) => {
+    if (action === 'reply') return setReplyTo(message);
+    if (action === 'edit') return setEditing(message);
+    if (action === 'copy') {
+      await Clipboard.setStringAsync(message.content ?? '');
+      return setNotice(t('messages.actions.copied'));
+    }
+    if (action === 'pin' || action === 'unpin') {
+      const r = await room.pin(message.id, action === 'pin');
+      return r.ok ? undefined : setNotice(r.error.message);
+    }
+    if (action === 'report') return setReporting(message);
+    if (action === 'delete') {
+      Alert.alert(t('messages.actions.deleteTitle'), t('messages.actions.deleteText'), [
+        { text: t('common.shared.cancel'), style: 'cancel' },
+        { text: t('messages.actions.delete'), style: 'destructive', onPress: () => void room.remove(message.id).then((r) => (r.ok ? undefined : setNotice(r.error.message))) },
+      ]);
+    }
+    return undefined;
+  };
+
+  if (room.load === 'loading') return <LoadingState layout="list" count={5} />;
+  if (room.load === 'error') return <ErrorState message={room.loadError ?? t('messages.room.loadFailed')} onRetry={() => void room.reload()} />;
+
+  return (
+    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+      <ConnectionBanner status={room.connection} demo={isDemoChat} />
+      {pinned ? (
+        <View style={styles.pinned}>
+          <Text variant="captionStrong" tone="accent">{t('messages.room.pinnedMessage')}</Text>
+          <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>{pinned.content ?? ''}</Text>
+        </View>
+      ) : null}
+      {notice ? <View style={{ padding: 12 }}><Notice tone="info" message={notice} /></View> : null}
+      <FlatList
+        style={{ flex: 1 }}
+        inverted
+        data={data}
+        keyExtractor={(m) => m.clientId || m.id}
+        keyboardShouldPersistTaps="handled"
+        onEndReachedThreshold={0.4}
+        onEndReached={() => void room.loadOlder()}
+        ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }] }}><EmptyState icon="chatbubbles-outline" title={t('messages.room.emptyTitle')} description={t('messages.room.emptyText')} /></View>}
+        ListFooterComponent={
+          room.loadingMore ? <View style={styles.older}><ActivityIndicator color={colors.primary} /></View>
+          : room.hasMore ? <View style={styles.older}><Button label={t('messages.room.loadOlder')} variant="ghost" compact onPress={() => void room.loadOlder()} /></View>
+          : undefined
+        }
+        renderItem={({ item, index }) => {
+          const chronological = data.length - 1 - index;
+          const list = room.messages;
+          return (
+            <View>
+              {startsNewDay(list, chronological) ? (
+                <View style={styles.day}><View style={styles.dayText}><Text variant="caption" tone="secondary">{formatDate(item.createdAt, 'weekday')} · {formatTime(item.createdAt)}</Text></View></View>
+              ) : null}
+              <MessageBubble
+                message={item}
+                mine={item.sender?.id === room.userId}
+                showSender={startsGroup(list, chronological)}
+                isGroup={isGroup}
+                status={room.statusOf(item)}
+                nameOf={nameOf}
+                error={room.errors[item.clientId]}
+                onLongPress={setSelected}
+                onReact={(m, e) => void room.react(m.id, e)}
+                onRetry={(m) => void room.retry(m.clientId)}
+                onDiscard={(m) => room.discard(m.clientId)}
+              />
+            </View>
+          );
+        }}
+      />
+      <TypingLine names={typerNames} />
+      <Composer
+        disabled={readOnlyReason !== null}
+        disabledReason={readOnlyReason ?? undefined}
+        replyTo={replyTo}
+        editing={editing}
+        attachmentsEnabled={!isDemoChat}
+        onCancelContext={() => { setReplyTo(null); setEditing(null); }}
+        onSendText={(text) => { void room.send({ type: 'text', content: text, replyTo }); setReplyTo(null); }}
+        onSendFile={sendFile}
+        onSubmitEdit={(text) => {
+          const target = editing;
+          setEditing(null);
+          if (target) void room.edit(target.id, text).then((r) => (r.ok ? undefined : setNotice(r.error.message)));
+        }}
+        onTyping={room.notifyTyping}
+        onProblem={setNotice}
+      />
+      <MessageActions
+        message={selected}
+        mine={selected?.sender?.id === room.userId}
+        canModerate={canModerate}
+        canEdit
+        canReact={canReact}
+        onClose={() => setSelected(null)}
+        onReact={(m, e) => void room.react(m.id, e)}
+        onAction={(a, m) => void act(a, m)}
+      />
+      <ReportModal
+        visible={reporting !== null}
+        onClose={() => setReporting(null)}
+        onPick={(reason: ReportReason) => {
+          const target = reporting;
+          if (target) void chatServices.chat.report(target.id, reason).then((r) => setNotice(r.ok ? t('messages.actions.reportDone') : r.error.message));
+        }}
+      />
+    </KeyboardAvoidingView>
+  );
+}

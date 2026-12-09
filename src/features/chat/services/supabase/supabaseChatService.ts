@@ -1,0 +1,223 @@
+import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
+import { chatError } from '../../errors.ts';
+import { mapConversation, mapConversationDetail, mapInvite, mapMessage, mapMessagePage, mapNotification, mapReceipts } from '../../domain/mappers.ts';
+import { validateOutgoing } from '../../domain/validation.ts';
+import type { AttachmentService, ChatService, ConversationState, ListMessagesOptions, SearchOptions } from '../chatService.ts';
+import type { ChatMessage, ConversationFilter, OutgoingMessage } from '../../types/index.ts';
+import { call, callVoid, mapResult, type RpcClient } from './rpc.ts';
+
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+/**
+ * Direct messages and group chats over the database functions of migration 20260601000000.
+ * The server checks who is acting, membership, roles, blocks and privacy for every call; nothing
+ * here decides authorisation.
+ */
+export class SupabaseChatService implements ChatService {
+  readonly source = 'supabase' as const;
+  private readonly client: RpcClient;
+  private readonly attachments: AttachmentService;
+  private readonly getUserId: () => Promise<string | null>;
+
+  constructor(client: RpcClient, attachments: AttachmentService, getUserId: () => Promise<string | null>) {
+    this.client = client;
+    this.attachments = attachments;
+    this.getUserId = getUserId;
+  }
+
+  listConversations(filter: ConversationFilter, includeArchived = false) {
+    return mapResult(call<unknown>(this.client, 'list_conversations', { filter, include_archived: includeArchived }), (raw) => {
+      const now = Date.now();
+      return list(raw).map((c) => mapConversation(c, now));
+    });
+  }
+
+  getConversation(conversationId: string) {
+    return mapResult(call<unknown>(this.client, 'get_conversation', { cid: conversationId }), mapConversationDetail);
+  }
+
+  startDirect(userId: string) {
+    return call<string>(this.client, 'start_direct_conversation', { target: userId });
+  }
+
+  setState(conversationId: string, state: ConversationState) {
+    return callVoid(this.client, 'set_conversation_state', {
+      cid: conversationId,
+      muted: state.muted ?? null,
+      pinned: state.pinned ?? null,
+      archived: state.archived ?? null,
+    });
+  }
+
+  listMessages(conversationId: string, options: ListMessagesOptions = {}) {
+    return mapResult(
+      call<unknown>(this.client, 'list_messages', {
+        cid: conversationId,
+        before_seq: options.beforeSeq ?? null,
+        after_seq: options.afterSeq ?? null,
+        lim: options.limit ?? 30,
+      }),
+      mapMessagePage,
+    );
+  }
+
+  async send(message: OutgoingMessage): Promise<ServiceResult<ChatMessage>> {
+    const files = message.files ?? [];
+    const problem = validateOutgoing(message.type, message.content, files);
+    if (problem === 'empty') return fail('empty', chatError('empty').message);
+    if (problem === 'too_long') return fail('too_long', chatError('too_long').message);
+    if (problem) return fail('invalid_input', chatError('invalid_input').message);
+
+    let attachments: unknown[] = [];
+    if (message.type !== 'text') {
+      const userId = await this.getUserId();
+      if (!userId) return fail('not_signed_in', chatError('not_signed_in').message);
+      const uploaded: unknown[] = [];
+      for (const file of files) {
+        const result = await this.attachments.upload({ conversationId: message.conversationId, userId, file });
+        if (!result.ok) return result;
+        const u = result.value;
+        uploaded.push({ path: u.path, name: u.name, mime: u.mime, size: u.size, width: u.width ?? null, height: u.height ?? null, duration_ms: u.durationMs ?? null });
+      }
+      attachments = uploaded;
+    }
+    return mapResult(
+      call<unknown>(this.client, 'send_message', {
+        cid: message.conversationId,
+        mtype: message.type,
+        content: message.content?.trim() ? message.content.trim() : null,
+        client_id: message.clientId,
+        reply_to: message.replyToId ?? null,
+        attachments,
+        mentions: message.mentions ?? [],
+      }),
+      (raw) => mapMessage(raw, message.clientId),
+    );
+  }
+
+  edit(messageId: string, content: string) {
+    return mapResult(call<unknown>(this.client, 'edit_message', { message_id: messageId, new_content: content }), (raw) => mapMessage(raw));
+  }
+
+  remove(messageId: string) {
+    return callVoid(this.client, 'delete_chat_message', { message_id: messageId });
+  }
+
+  toggleReaction(messageId: string, emoji: string) {
+    return mapResult(call<unknown>(this.client, 'toggle_reaction', { message_id: messageId, emoji }), (v) => v === true);
+  }
+
+  pin(messageId: string, pinned: boolean) {
+    return callVoid(this.client, 'pin_message', { message_id: messageId, pin: pinned });
+  }
+
+  listPinned(conversationId: string) {
+    return mapResult(call<unknown>(this.client, 'list_pinned_messages', { cid: conversationId }), (raw) => list(raw).map((m) => mapMessage(m)));
+  }
+
+  search(conversationId: string, options: SearchOptions) {
+    return mapResult(
+      call<unknown>(this.client, 'search_messages', {
+        cid: conversationId,
+        term: options.term?.trim() || null,
+        from_user: options.fromUser ?? null,
+        since: options.since ?? null,
+        until: options.until ?? null,
+        media_only: options.mediaOnly ?? false,
+      }),
+      (raw) => list(raw).map((m) => mapMessage(m)),
+    );
+  }
+
+  listMedia(conversationId: string, kind: 'image' | 'video' | 'audio' | 'file' | null = null) {
+    return mapResult(call<unknown>(this.client, 'list_media', { cid: conversationId, kind }), (raw) => list(raw).map((m) => mapMessage(m)));
+  }
+
+  markDelivered(conversationId: string, upToSeq: number) {
+    return callVoid(this.client, 'mark_delivered', { cid: conversationId, up_to_seq: upToSeq });
+  }
+
+  markRead(conversationId: string, upToSeq: number) {
+    return callVoid(this.client, 'mark_read', { cid: conversationId, up_to_seq: upToSeq });
+  }
+
+  receipts(conversationId: string) {
+    return mapResult(call<unknown>(this.client, 'get_receipts', { cid: conversationId }), mapReceipts);
+  }
+
+  report(messageId: string, reason: string, details: string | null = null) {
+    return callVoid(this.client, 'report_message', { message_id: messageId, reason, details });
+  }
+
+  createGroup(input: { title: string; description?: string | null; memberIds: string[] }) {
+    return call<string>(this.client, 'create_group', { group_title: input.title.trim(), group_description: input.description?.trim() || null, member_ids: input.memberIds });
+  }
+
+  addMembers(conversationId: string, userIds: string[]) {
+    return callVoid(this.client, 'add_group_members', { cid: conversationId, member_ids: userIds });
+  }
+
+  removeMember(conversationId: string, userId: string) {
+    return callVoid(this.client, 'remove_group_member', { cid: conversationId, target: userId });
+  }
+
+  leaveGroup(conversationId: string) {
+    return callVoid(this.client, 'leave_group', { cid: conversationId });
+  }
+
+  setRole(conversationId: string, userId: string, role: 'admin' | 'moderator' | 'member') {
+    return callVoid(this.client, 'set_group_role', { cid: conversationId, target: userId, new_role: role });
+  }
+
+  transferOwnership(conversationId: string, userId: string) {
+    return callVoid(this.client, 'transfer_group_ownership', { cid: conversationId, target: userId });
+  }
+
+  updateGroup(conversationId: string, changes: { title?: string; description?: string; avatarPath?: string; clearAvatar?: boolean }) {
+    return callVoid(this.client, 'update_group', {
+      cid: conversationId,
+      new_title: changes.title ?? null,
+      new_description: changes.description ?? null,
+      new_avatar_path: changes.avatarPath ?? null,
+      clear_avatar: changes.clearAvatar ?? false,
+    });
+  }
+
+  closeGroup(conversationId: string) {
+    return callVoid(this.client, 'close_group', { cid: conversationId });
+  }
+
+  muteMember(conversationId: string, userId: string, minutes: number) {
+    return callVoid(this.client, 'mute_group_member', { cid: conversationId, target: userId, minutes });
+  }
+
+  createInvite(conversationId: string, ttlHours = 72, uses: number | null = null) {
+    return call<string>(this.client, 'create_group_invite', { cid: conversationId, ttl_hours: ttlHours, uses });
+  }
+
+  revokeInvite(inviteId: string) {
+    return callVoid(this.client, 'revoke_group_invite', { invite_id: inviteId });
+  }
+
+  listInvites(conversationId: string) {
+    return mapResult(call<unknown>(this.client, 'list_group_invites', { cid: conversationId }), (raw) => list(raw).map(mapInvite));
+  }
+
+  joinByInvite(token: string) {
+    return call<string>(this.client, 'join_group_by_invite', { token });
+  }
+
+  listNotifications(unreadOnly = false) {
+    return mapResult(call<unknown>(this.client, 'list_notifications', { unread_only: unreadOnly, lim: 50 }), (raw) => list(raw).map(mapNotification));
+  }
+
+  markNotificationsRead(ids: string[] | null = null) {
+    return callVoid(this.client, 'mark_notifications_read', { ids });
+  }
+
+  registerPushToken(token: string, platform: 'ios' | 'android') {
+    return callVoid(this.client, 'register_push_token', { push_token: token, device_platform: platform });
+  }
+}
+
+export { ok };

@@ -48,6 +48,13 @@ function RootStack() {
           <Stack.Screen name="user/[username]" options={{ title: t('common.shared.profile') }} />
           <Stack.Screen name="friends" options={{ title: t('common.shared.friends') }} />
           <Stack.Screen name="find-friends" options={{ title: t('common.shared.findPeople') }} />
+          <Stack.Screen name="chat/[id]" options={{ title: t('messages.room.title') }} />
+          <Stack.Screen name="chat/search/[id]" options={{ title: t('messages.room.searchInChat') }} />
+          <Stack.Screen name="chat/new" options={{ title: t('messages.newChat.title') }} />
+          <Stack.Screen name="chat/new-group" options={{ title: t('messages.group.newTitle') }} />
+          <Stack.Screen name="chat/info/[id]" options={{ title: t('messages.group.infoTitle') }} />
+          <Stack.Screen name="chat/notifications" options={{ title: t('messages.notifications.title') }} />
+          <Stack.Screen name="chat/join/[token]" options={{ title: t('messages.group.joinTitle') }} />
           <Stack.Screen name="avatar" options={{ headerShown: false }} />
         </Stack.Protected>
 

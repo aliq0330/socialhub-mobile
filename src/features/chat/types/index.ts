@@ -1,14 +1,3 @@
-export interface Conversation {
-  id: string;
-  title: string;
-  kind: 'direct' | 'group';
-  lastMessage: string;
-  /** ISO 8601 timestamp. */
-  lastMessageAt: string;
-  unreadCount: number;
-  online: boolean;
-}
-
 /** What a chat channel belongs to. Lets other modules (e.g. virtual venues) get a channel without owning chat. */
 export interface ChatScope {
   kind: 'venue-room' | 'community' | 'direct';
@@ -21,4 +10,173 @@ export interface ChatScope {
 export interface ChatChannelRef {
   provider: 'chat-module';
   channelId: string;
+}
+
+export type ConversationType = 'direct' | 'group' | 'channel';
+export type ConversationFilter = 'all' | 'unread' | 'direct' | 'groups';
+export type MessageType = 'text' | 'image' | 'video' | 'audio' | 'file' | 'system';
+export type GroupRole = 'owner' | 'admin' | 'moderator' | 'member';
+
+/** Row of the conversation list. `title` of a direct chat is the other person's name. */
+export interface Conversation {
+  id: string;
+  type: ConversationType;
+  title: string;
+  avatarUrl: string | null;
+  avatarPath: string | null;
+  memberCount: number;
+  otherUserId: string | null;
+  otherUsername: string | null;
+  lastMessageAt: string | null;
+  lastMessageSeq: number | null;
+  lastMessageType: MessageType | null;
+  lastMessagePreview: string | null;
+  lastMessageSenderId: string | null;
+  unreadCount: number;
+  isMuted: boolean;
+  isPinned: boolean;
+  archivedAt: string | null;
+  blocked: boolean;
+  online: boolean;
+  myRole: GroupRole | null;
+}
+
+export interface MessageSender {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+}
+
+export interface Attachment {
+  id: string;
+  bucket: string;
+  path: string;
+  name: string;
+  mime: string;
+  size: number;
+  durationMs: number | null;
+  width: number | null;
+  height: number | null;
+}
+
+export interface ReplyPreview {
+  id: string;
+  seq: number;
+  type: MessageType;
+  deleted: boolean;
+  content: string | null;
+  senderName: string | null;
+}
+
+export interface ReactionSummary {
+  emoji: string;
+  count: number;
+  mine: boolean;
+}
+
+/** `sending`/`failed` exist only on this device; the server only ever confirms `sent`. */
+export type DeliveryStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
+
+export interface ChatMessage {
+  id: string;
+  /** Client idempotency key. The server returns the existing message for a repeated id. */
+  clientId: string;
+  /** Strict server order. `null` while the message exists only on this device. */
+  seq: number | null;
+  conversationId: string;
+  sender: MessageSender | null;
+  type: MessageType;
+  content: string | null;
+  replyTo: ReplyPreview | null;
+  attachments: Attachment[];
+  reactions: ReactionSummary[];
+  createdAt: string;
+  editedAt: string | null;
+  deletedAt: string | null;
+  pinnedAt: string | null;
+  /** Set for `type: 'system'` messages only. */
+  system: SystemEvent | null;
+  status: DeliveryStatus;
+}
+
+/** What a system message says; the text is built on the device in the user's language. */
+export interface SystemEvent {
+  event: string;
+  actorId: string | null;
+  targetId: string | null;
+  role: string | null;
+  title: string | null;
+}
+
+export interface MessagePage {
+  items: ChatMessage[];
+  hasMore: boolean;
+}
+
+export interface ConversationMember {
+  userId: string;
+  role: GroupRole;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  mutedUntil: string | null;
+}
+
+export interface ConversationDetail {
+  id: string;
+  type: ConversationType;
+  title: string | null;
+  description: string | null;
+  avatarPath: string | null;
+  maxMembers: number | null;
+  closedAt: string | null;
+  myRole: GroupRole | null;
+  isMuted: boolean;
+  isPinned: boolean;
+  members: ConversationMember[];
+}
+
+export interface Receipts {
+  /** Highest seq each other member has read; `null` for members who hide receipts (or when I hide mine). */
+  readUpTo: Record<string, number | null>;
+  deliveredUpTo: Record<string, number | null>;
+}
+
+export interface GroupInvite {
+  id: string;
+  expiresAt: string | null;
+  usesLeft: number | null;
+  revokedAt: string | null;
+  createdAt: string;
+}
+
+export interface ChatNotification {
+  id: string;
+  type: string;
+  params: Record<string, unknown>;
+  conversationId: string | null;
+  createdAt: string;
+  readAt: string | null;
+}
+
+/** Local file chosen by the user, before upload. */
+export interface PickedFile {
+  uri: string;
+  name: string;
+  mime: string;
+  size: number;
+  width?: number;
+  height?: number;
+  durationMs?: number;
+}
+
+export interface OutgoingMessage {
+  conversationId: string;
+  type: Exclude<MessageType, 'system'>;
+  content?: string | null;
+  clientId: string;
+  replyToId?: string | null;
+  files?: PickedFile[];
+  mentions?: string[];
 }

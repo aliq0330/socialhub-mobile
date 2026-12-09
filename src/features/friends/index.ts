@@ -15,7 +15,7 @@ export const friendsModule: FeatureModule = {
   extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection] },
 };
 
-export { usePresenceHeartbeat } from './hooks/friendQueries';
+export { useFriendsList, usePresenceHeartbeat, useUserSearch } from './hooks/friendQueries';
 export { FindFriendsScreen } from './screens/FindFriendsScreen';
 export { FriendsScreen } from './screens/FriendsScreen';
 export type { Friend, PersonCard } from './types';

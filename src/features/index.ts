@@ -95,7 +95,7 @@ export {
   WorldVenueScreen,
 } from './world';
 export { GamesScreen } from './games';
-export { MessagesScreen } from './chat';
+export { ChatNotificationsScreen, ChatScreen, ChatSearchScreen, GroupInfoScreen, JoinGroupScreen, MessagesScreen, NewChatScreen, NewGroupScreen } from './chat';
 export { CreateScreen } from './social';
 export { VenueDetailScreen, VenueRoomScreen, VirtualPlacesScreen } from './venues';
 export { RoomDetailsScreen, VoiceRoomsScreen } from './voice';

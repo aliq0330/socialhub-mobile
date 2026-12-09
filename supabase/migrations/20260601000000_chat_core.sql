@@ -904,10 +904,12 @@ begin
   if public._role_rank(mr) <= public._role_rank(tr) then raise exception 'forbidden' using errcode = 'P0001'; end if;
   update public.conversation_members set muted_until = case when minutes = 0 then null else now() + make_interval(mins => minutes) end
    where conversation_id = cid and user_id = target;
-  insert into public.notification_events (user_id, type, params, conversation_id, dedupe_key)
-    values (target, 'muted_by_admin', jsonb_build_object('conversation_title', (select title from public.conversations where id = cid), 'minutes', minutes), cid,
-            'gmute:' || cid::text || ':' || target::text || ':' || extract(epoch from now())::bigint::text)
-    on conflict (user_id, dedupe_key) do nothing;
+  if minutes > 0 then -- lifting a mute is not announced as a mute
+    insert into public.notification_events (user_id, type, params, conversation_id, dedupe_key)
+      values (target, 'muted_by_admin', jsonb_build_object('conversation_title', (select title from public.conversations where id = cid), 'minutes', minutes), cid,
+              'gmute:' || cid::text || ':' || target::text || ':' || extract(epoch from now())::bigint::text)
+      on conflict (user_id, dedupe_key) do nothing;
+  end if;
 end;
 $$;
 
@@ -1084,6 +1086,9 @@ begin
       end if;
     end loop;
   end if;
+
+  -- the created-event fired at insert time, before the attachments existed: announce the complete message
+  if mtype <> 'text' then perform public._emit('chat:' || cid::text, 'message_updated', public._message_json(m)); end if;
 
   return public._message_json(m);
 end;

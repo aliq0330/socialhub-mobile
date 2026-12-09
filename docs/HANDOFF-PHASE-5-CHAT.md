@@ -6,7 +6,7 @@ Bu dosya, işi başka bir hesap/oturumdan kaldığı yerden sürdürmek içindir
 Görev tanımı (orijinal "ROADMAP FAZ 5: CHAT, DM, GROUP CHATS & COMMUNITIES" belirtimi) özeti en altta.
 Repo'nun kendi "Faz 5"i i18n idi (merge edildi); bu iş sahibin dosya/branch adlarıyla ilerliyor.
 
-Son güncelleme: checkpoint 1 (veritabanı katmanı bitti, istemci katmanı başlamadı).
+Son güncelleme: checkpoint 2 (veritabanı + chat istemcisi bitti; topluluk istemcisi, canlı doğrulama, dokümanlar, PR kaldı). `npx tsc --noEmit` temiz, `npm test` 549 geçti, `npm run i18n:check` temiz.
 
 ## Durum özeti
 
@@ -19,11 +19,11 @@ Son güncelleme: checkpoint 1 (veritabanı katmanı bitti, istemci katmanı baş
 | 5. Rollback dosyaları (3 adet, `supabase/rollback/`) | ✅ çalıştırılıp yeniden uygulandı |
 | 6. Yerel doğrulama `supabase/verification/local_chat.py` | ✅ **374 geçti, 0 hata** |
 | 7. Canlı Supabase'e uygulama + çok kullanıcılı Realtime testi | ⬜ |
-| 8. İstemci: saf mantık + testler | ⬜ |
-| 9. İstemci: mock + Supabase servisleri | ⬜ |
-| 10. İstemci: realtime hook'ları | ⬜ |
-| 11. Ekranlar + rotalar + i18n (tr/en) | ⬜ |
-| 12. Bildirim gelen kutusu (uygulama içi) | ⬜ |
+| 8. İstemci: saf mantık + testler (`src/features/chat/domain`, `__tests__`) | ✅ 48 test, rol matrisi SQL ile eşit |
+| 9. İstemci: mock + Supabase servisleri (chat: DM + grup) | ✅ (topluluk servisleri ⬜) |
+| 10. İstemci: realtime hook'ları (`useChatRoom`, `useInboxSync`) | ✅ sohbet için; gerçek Supabase'e karşı doğrulanmadı ⬜ |
+| 11. Ekranlar + rotalar + i18n (tr/en) | 🟡 chat tamam (liste, sohbet, yeni sohbet/grup, grup bilgisi, davet, arama, bildirim kutusu); topluluk ekranları ⬜ |
+| 12. Bildirim gelen kutusu (uygulama içi) | ✅ `ChatNotificationsScreen` (push yok) |
 | 13. 6 doküman + CLAUDE.md / RULES.md / PROJECT_PROGRESS.md güncellemesi | ⬜ |
 | 14. `npx tsc --noEmit`, `npm test`, `npm run i18n:check` yeşil | ⬜ |
 | 15. Commit + push + PR + dur | ⬜ |
@@ -57,7 +57,11 @@ cd supabase/verification && python3 local_chat.py [dbname]     # varsayılan t6;
 Yerel DB sıfırlanmışsa: bir DB oluştur, shim'leri uygula, Faz 2–4 migration'larını sırayla uygula, sonra yeni 3 migration'ı.
 - ⬜ `supabase/verification/README.md` içine `local_chat.py` kurulumu ve çalıştırma girişi ekle.
 
-### B. İstemci katmanı (`src/features/...`, modül sınırlarına uy: yalnızca `index.ts`/`public.ts`)
+### B0. Bu checkpoint'te eklenenler (chat istemcisi, ✅)
+`src/features/chat/`: `domain/` (permissions, messageList, reactions, mentions, typing, validation, mappers), `services/` (chatService arayüzleri; `supabase/` RPC + depolama yükleme + Realtime; `mock/` DEMO), `hooks/` (chatQueries, useChatRoom, useMediaPicker, useVoiceRecorder, useAttachmentUrls), `components/`, `screens/`, `public.ts` (ChatRoomView diğer modüller için). Rotalar `app/chat/*`. Yeni paketler: expo-document-picker, expo-clipboard, expo-audio, expo-video (`app.json` pluginleri eklendi). Sesli mesaj/video/dosya/pano Expo Go'da cihazda DOĞRULANMADI.
+Sunucuda bu turda düzeltilenler: medya mesajı için `message_updated` olayı (ekler eklendikten sonra), susturma kaldırılınca bildirim üretmeme. `local_chat.py`: 376 geçti.
+
+### B. İstemci katmanı (kalan: topluluklar) (`src/features/...`, modül sınırlarına uy: yalnızca `index.ts`/`public.ts`)
 Mevcut yapıyı genişlet, yeni sekme açma: `src/features/chat/*` (mock `conversationsService`, `MessagesScreen`, `ConversationRow`), `src/features/communities/*` (mock `communitiesService`, `CommunitiesScreen`, `CommunityCard`). `app/` dosyaları tek satırlık re-export. Faz 4 oda sohbeti (`src/features/world/services/supabase/supabaseChat.ts`) ayrı kalır, dokunma.
 - ⬜ `domain/permissions.ts`: rol matrisinin TS aynası + parite testi (migration'daki `-- MATRIX-BEGIN/END` arasını ayrıştırır).
 - ⬜ Saf mantık + `node --test` testleri: mesaj durum makinesi (sending/sent/delivered/read/failed), sayfalama birleştirme/tekilleştirme, mention ayrıştırma, doğrulama, tepki toplama. Saf motorlar göreli `.ts` import kullanır, enum/parametre özelliği yok.
