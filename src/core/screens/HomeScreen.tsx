@@ -8,6 +8,7 @@ import { useContributions, useIsModuleAvailable } from '@/core/modules';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useCurrentUserStore } from '@/store/currentUserStore';
 import { Avatar, Chip, EmptyState, GradientCover, Icon, Screen, Text, type IconName } from '@/shared/components';
+import { useT, translate } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   hero: { borderRadius: t.radius.xl, overflow: 'hidden' as const },
@@ -29,10 +30,10 @@ const createStyles = (t: Theme) => ({
 
 function greeting(date = new Date()): string {
   const hour = date.getHours();
-  if (hour < 5) return 'Still up';
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 5) return translate('home.greeting.stillUp');
+  if (hour < 12) return translate('home.greeting.goodMorning');
+  if (hour < 18) return translate('home.greeting.goodAfternoon');
+  return translate('home.greeting.goodEvening');
 }
 
 /** A shortcut that renders only while its module is available. */
@@ -43,6 +44,7 @@ function QuickAction({ moduleId, label, icon, href }: { moduleId: string; label:
 }
 
 export function HomeScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const queryClient = useQueryClient();
@@ -71,12 +73,12 @@ export function HomeScreen() {
                   {greeting()}{user ? ',' : ''}
                 </Text>
                 <Text variant="heading" style={{ color: colors.onAccent }} numberOfLines={1}>
-                  {user?.firstName ?? 'Welcome'}
+                  {user?.firstName ?? t('home.homeScreen.welcome')}
                 </Text>
               </View>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Open settings"
+                accessibilityLabel={t('common.shared.openSettings')}
                 onPress={() => router.push(ROUTES.settings)}
                 style={styles.settingsButton}
               >
@@ -84,8 +86,7 @@ export function HomeScreen() {
               </Pressable>
             </View>
             <Text variant="body" style={{ color: colors.onAccent }}>
-              What do you feel like doing tonight?
-            </Text>
+              {t('home.homeScreen.whatDoFeelLikeDoing')}</Text>
           </View>
         </GradientCover>
       </View>
@@ -96,19 +97,19 @@ export function HomeScreen() {
         style={{ marginHorizontal: -16, flexGrow: 0, marginTop: -8 }}
         contentContainerStyle={[styles.actions, { paddingHorizontal: 16 }]}
       >
-        <QuickAction moduleId="venues" label="Virtual places" icon="business" href={ROUTES.venues} />
-        <QuickAction moduleId="voice" label="Join a room" icon="mic" href={ROUTES.voiceRooms} />
-        <QuickAction moduleId="games" label="Play a game" icon="game-controller" href={ROUTES.games} />
-        <QuickAction moduleId="events" label="Browse events" icon="calendar" href={ROUTES.events} />
-        <QuickAction moduleId="communities" label="Communities" icon="people-circle" href={ROUTES.communities} />
+        <QuickAction moduleId="venues" label={t('common.shared.virtualPlaces')} icon="business" href={ROUTES.venues} />
+        <QuickAction moduleId="voice" label={t('home.homeScreen.joinRoom')} icon="mic" href={ROUTES.voiceRooms} />
+        <QuickAction moduleId="games" label={t('home.homeScreen.playGame')} icon="game-controller" href={ROUTES.games} />
+        <QuickAction moduleId="events" label={t('home.homeScreen.browseEvents')} icon="calendar" href={ROUTES.events} />
+        <QuickAction moduleId="communities" label={t('common.shared.communities')} icon="people-circle" href={ROUTES.communities} />
       </ScrollView>
 
       {sections.length === 0 ? (
         <EmptyState
           icon="apps-outline"
-          title="Nothing to show"
-          description="All content modules are turned off. Enable some in Settings."
-          actionLabel="Open settings"
+          title={t('home.homeScreen.nothingShow')}
+          description={t('home.homeScreen.allContentModulesTurnedOff')}
+          actionLabel={t('common.shared.openSettings')}
           onAction={() => router.push(ROUTES.settings)}
         />
       ) : (

@@ -5,6 +5,7 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 
 import { Icon } from './Icon';
 import { Text } from './Text';
+import { useT } from '@/core/i18n';
 
 /** Handle for `inputRef`, e.g. to move focus to the next field. */
 export type TextFieldHandle = ComponentRef<typeof TextInput>;
@@ -59,6 +60,7 @@ const createStyles = (t: Theme) => ({
 
 /** Labelled text input with validation feedback. All form screens use this. */
 export function TextField({ label, error, success, helper, secure, trailing, inputRef, multiline, ...input }: TextFieldProps) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
@@ -90,7 +92,7 @@ export function TextField({ label, error, success, helper, secure, trailing, inp
         {secure ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={revealed ? 'Hide password' : 'Show password'}
+            accessibilityLabel={revealed ? t('common.textField.hidePassword') : t('common.textField.showPassword')}
             onPress={() => setRevealed((v) => !v)}
             style={styles.toggle}
             hitSlop={8}

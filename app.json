@@ -44,7 +44,22 @@
           "photosPermission": "SocialHub accesses your photos so you can choose a profile picture and a cover photo."
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": [
+              "tr",
+              "en"
+            ],
+            "android": [
+              "tr",
+              "en"
+            ]
+          }
+        }
+      ]
     ],
     "extra": {
       "eas": {
@@ -57,6 +72,10 @@
     },
     "updates": {
       "url": "https://u.expo.dev/33d02c5d-04f4-41ae-8c85-60df758b6688"
+    },
+    "locales": {
+      "tr": "./locales/tr.json",
+      "en": "./locales/en.json"
     }
   }
 }

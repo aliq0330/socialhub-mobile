@@ -7,21 +7,23 @@ import { HorizontalList, QueryBoundary, SectionHeader } from '@/shared/component
 import { useUpcomingEvents } from '../hooks/useEvents';
 
 import { EventCard } from './EventCard';
+import { useT } from '@/core/i18n';
 
 export function UpcomingEventsSection() {
+  const t = useT();
   const query = useUpcomingEvents();
   return (
     <View>
       <SectionHeader
-        title="Upcoming events"
-        subtitle="Plan your week"
-        actionLabel="See all"
+        title={t('events.upcomingEventsSection.upcomingEvents')}
+        subtitle={t('events.upcomingEventsSection.planWeek')}
+        actionLabel={t('common.shared.seeAll')}
         onActionPress={() => router.push(ROUTES.events)}
       />
       <QueryBoundary
         query={query}
-        emptyTitle="No upcoming events"
-        emptyDescription="New events will show up here."
+        emptyTitle={t('common.shared.upcomingEvents')}
+        emptyDescription={t('events.upcomingEventsSection.newEventsShowUpHere')}
         emptyIcon="calendar-outline"
       >
         {(events) => (

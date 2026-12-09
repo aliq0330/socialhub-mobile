@@ -10,6 +10,7 @@ import type { VenueOverviewItem } from '../types';
 
 import { categoryLabel } from '../utils';
 import { AvailabilityBadge } from './AvailabilityBadge';
+import { useT } from '@/core/i18n';
 
 interface VenueCardProps {
   item: VenueOverviewItem;
@@ -31,6 +32,7 @@ const createStyles = (t: Theme) => ({
 });
 
 export function VenueCard({ item, onOpen, onJoin, compact }: VenueCardProps) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { definition, availability } = item;
   const accent = useAccentColor(definition.visual.accent);
@@ -64,9 +66,9 @@ export function VenueCard({ item, onOpen, onJoin, compact }: VenueCardProps) {
         <View style={styles.row}>
           <Icon name="people-outline" size={14} tone="secondary" />
           <Text variant="captionStrong" tone="secondary">
-            {formatCount(availability.participantCount)} in rooms
+            {t('venues.venueCard.inRooms', { count: availability.participantCount, formatted: formatCount(availability.participantCount) })}
           </Text>
-          {availability.dataSource.simulated ? <Badge label="Simulated" icon="flask-outline" /> : null}
+          {availability.dataSource.simulated ? <Badge label={t('venues.venueCard.simulated')} icon="flask-outline" /> : null}
         </View>
       </View>
       </Pressable>
@@ -74,11 +76,11 @@ export function VenueCard({ item, onOpen, onJoin, compact }: VenueCardProps) {
         <View style={styles.footer}>
           <Text variant="caption" tone="muted" style={{ flex: 1 }} numberOfLines={1}>
             {unavailable
-              ? (availability.reason ?? 'Unavailable')
-              : `${availability.joinableRooms} of ${availability.openRooms} rooms open`}
+              ? (availability.reason ?? t('common.shared.unavailable'))
+              : t('venues.venueCard.roomsOpen', { joinableRooms: availability.joinableRooms, openRooms: availability.openRooms })}
           </Text>
           <Button
-            label={availability.joinableRooms > 0 ? 'Join' : 'Open a room'}
+            label={availability.joinableRooms > 0 ? t('common.shared.join') : t('common.shared.openRoom')}
             icon="enter-outline"
             compact
             loading={joining}

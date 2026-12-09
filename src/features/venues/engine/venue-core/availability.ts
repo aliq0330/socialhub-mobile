@@ -1,4 +1,5 @@
 import type { DataSourceInfo, RoomSnapshot, VenueDefinition } from './types.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 /** Only what availability needs, so both full snapshots and list summaries qualify. */
 export type AvailabilityRoom = Pick<RoomSnapshot, 'venueTypeId' | 'status' | 'participantCount' | 'simulatedCount' | 'capacity'>;
@@ -44,10 +45,10 @@ export function computeVenueAvailability(
   const base = { openRooms: mine.length, joinableRooms: joinable.length, participantCount, simulatedCount, dataSource };
 
   if (!gate.available) {
-    return { ...base, status: 'unavailable', canCreateRoom: false, reason: gate.reason ?? 'Unavailable' };
+    return { ...base, status: 'unavailable', canCreateRoom: false, reason: gate.reason ?? translate('common.shared.unavailable') };
   }
   if (mine.length > 0 && joinable.length === 0) {
-    return { ...base, status: 'full', canCreateRoom: true, reason: 'All rooms are full or locked' };
+    return { ...base, status: 'full', canCreateRoom: true, reason: translate('venues.computeVenueAvailability.allRoomsFullLocked') };
   }
   const fill = joinable.length
     ? joinable.reduce((sum, room) => sum + room.participantCount / room.capacity, 0) / joinable.length

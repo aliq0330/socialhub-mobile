@@ -1,3 +1,4 @@
+import { translate } from '@/core/i18n';
 import Svg from 'react-native-svg';
 
 import type { AvatarRendererAdapter, AvatarRendererProps } from './types';
@@ -21,7 +22,7 @@ function Svg2D({ config, size, framing = 'full' }: AvatarRendererProps) {
 /** The renderer that works today, in Expo Go, on iOS and Android. Draws the avatar from its config. */
 export const svg2dRenderer: AvatarRendererAdapter = {
   id: 'svg2d',
-  label: '2D illustration',
+  get label() { return translate('avatar.svg2DRenderer.text2DIllustration'); },
   kind: '2d',
   // A still illustration: it can show the idle pose only. Other ids are refused, not faked.
   supportedAnimations: ['idle'],

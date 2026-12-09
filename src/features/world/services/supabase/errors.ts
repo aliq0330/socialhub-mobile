@@ -1,5 +1,6 @@
 import { isNetworkError } from '../../../../shared/utils/netError.ts';
 import type { RoomErrorCode, RoomResult } from '../../engine/ports.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 const CODES: readonly string[] = [
   'not_signed_in', 'not_found', 'room_closed', 'room_full', 'room_locked', 'banned', 'not_allowed', 'wrong_password', 'password_required',
@@ -9,32 +10,32 @@ const CODES: readonly string[] = [
 ];
 
 const MESSAGES: Record<string, string> = {
-  not_signed_in: 'Sign in to continue.',
-  not_found: 'That room no longer exists.',
-  room_closed: 'This room has closed.',
-  room_full: 'This room is full.',
-  room_locked: 'This room is locked by its host.',
-  banned: 'You cannot join this room.',
-  not_allowed: 'You are not allowed to join this room.',
-  wrong_password: 'Wrong password.',
-  password_required: 'This room needs a password.',
-  invalid_input: 'Please check what you entered.',
-  forbidden: 'You do not have permission to do that.',
-  not_in_room: 'You are not in this room.',
-  session_replaced: 'You joined this room from another device.',
-  removed: 'You were removed from this room.',
-  moved: 'You moved to another room.',
-  timed_out: 'You were disconnected for too long.',
-  muted: 'You are muted in this room.',
-  rate_limited: 'Slow down a little.',
-  too_many_rooms: 'You have too many open rooms.',
-  capacity_below_members: 'The room already has more people than that.',
-  event_full: 'This event is full.',
-  event_not_live: 'This event has not started yet.',
-  too_early: 'You can start this event up to 15 minutes before it begins.',
-  too_many_events: 'You have too many upcoming events.',
-  network: 'No internet connection, or the server could not be reached.',
-  unknown: 'Something went wrong. Please try again.',
+  get not_signed_in() { return translate('common.shared.signContinue'); },
+  get not_found() { return translate('multiplayer.errors.roomLongerExists'); },
+  get room_closed() { return translate('multiplayer.errors.roomClosed'); },
+  get room_full() { return translate('multiplayer.errors.roomFull'); },
+  get room_locked() { return translate('multiplayer.errors.roomLockedItsHost'); },
+  get banned() { return translate('multiplayer.errors.cannotJoinRoom'); },
+  get not_allowed() { return translate('multiplayer.errors.allowedJoinRoom'); },
+  get wrong_password() { return translate('multiplayer.errors.wrongPassword'); },
+  get password_required() { return translate('multiplayer.errors.roomNeedsPassword'); },
+  get invalid_input() { return translate('multiplayer.errors.pleaseCheckWhatEntered'); },
+  get forbidden() { return translate('common.shared.doPermissionDo'); },
+  get not_in_room() { return translate('common.shared.room'); },
+  get session_replaced() { return translate('multiplayer.errors.joinedRoomAnotherDevice'); },
+  get removed() { return translate('multiplayer.errors.wereRemovedRoom'); },
+  get moved() { return translate('multiplayer.errors.movedAnotherRoom'); },
+  get timed_out() { return translate('multiplayer.errors.wereDisconnectedTooLong'); },
+  get muted() { return translate('multiplayer.errors.mutedRoom'); },
+  get rate_limited() { return translate('multiplayer.errors.slowDownLittle'); },
+  get too_many_rooms() { return translate('multiplayer.errors.tooManyOpenRooms'); },
+  get capacity_below_members() { return translate('multiplayer.errors.roomAlreadyMorePeopleThan'); },
+  get event_full() { return translate('multiplayer.errors.eventFull'); },
+  get event_not_live() { return translate('multiplayer.errors.eventStartedYet'); },
+  get too_early() { return translate('multiplayer.errors.startEventUp15Minutes'); },
+  get too_many_events() { return translate('multiplayer.errors.tooManyUpcomingEvents'); },
+  get network() { return translate('multiplayer.errors.internetConnectionServerCouldReached'); },
+  get unknown() { return translate('common.shared.somethingWentWrongPleaseTry'); },
 };
 
 export interface RpcError {
@@ -55,7 +56,7 @@ export function mapRoomError(error: unknown): { code: RoomErrorCode; message: st
   }
   if (e.code === '42501' || e.status === 401 || e.status === 403) return { code: 'forbidden', message: MESSAGES.forbidden! };
   if (e.code === 'PGRST116') return { code: 'not_found', message: MESSAGES.not_found! };
-  if (e.code === 'PGRST202' || e.code === '42883') return { code: 'unknown', message: 'The world backend is not set up on this server yet.' };
+  if (e.code === 'PGRST202' || e.code === '42883') return { code: 'unknown', message: translate('multiplayer.errors.worldBackendSetUpServer') };
   return { code: 'unknown', message: MESSAGES.unknown! };
 }
 

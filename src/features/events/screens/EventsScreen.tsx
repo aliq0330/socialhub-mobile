@@ -7,8 +7,10 @@ import { Button, Card, DemoDataNotice, QueryBoundary, Screen, Text } from '@/sha
 
 import { EventCard } from '../components/EventCard';
 import { useUpcomingEvents } from '../hooks/useEvents';
+import { useT } from '@/core/i18n';
 
 export function EventsScreen() {
+  const t = useT();
   const query = useUpcomingEvents();
   const hasVenues = useIsModuleAvailable('venues');
   return (
@@ -16,20 +18,19 @@ export function EventsScreen() {
       {hasVenues ? (
         <Card>
           <View style={{ gap: 8 }}>
-            <Text variant="subheading">Live in a virtual place</Text>
+            <Text variant="subheading">{t('events.eventsScreen.liveVirtualPlace')}</Text>
             <Text variant="caption" tone="secondary">
-              Weddings, trials, concerts and screenings happen in shared virtual venues you enter with your avatar.
-            </Text>
-            <Button label="Browse virtual places" icon="business" variant="secondary" onPress={() => router.push(ROUTES.venues)} />
+              {t('events.eventsScreen.weddingsTrialsConcertsScreeningsHappen')}</Text>
+            <Button label={t('events.eventsScreen.browseVirtualPlaces')} icon="business" variant="secondary" onPress={() => router.push(ROUTES.venues)} />
           </View>
         </Card>
       ) : null}
-      <DemoDataNotice message="Demo events. Creating and joining events needs the backend." />
+      <DemoDataNotice message={t('events.eventsScreen.demoEventsCreatingJoiningEvents')} />
       <QueryBoundary
         query={query}
         loadingLayout="list"
-        emptyTitle="No upcoming events"
-        emptyDescription="Events you can join will be listed here."
+        emptyTitle={t('common.shared.upcomingEvents')}
+        emptyDescription={t('events.eventsScreen.eventsJoinListedHere')}
         emptyIcon="calendar-outline"
       >
         {(events) => (

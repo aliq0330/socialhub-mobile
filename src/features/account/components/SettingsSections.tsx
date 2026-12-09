@@ -8,24 +8,25 @@ import { useMyProfile, useUpdateUserSettings, useUserSettings } from '../hooks/u
 import { useAuthState } from '../hooks/useAuth';
 import { authController } from '../services';
 import type { NotificationPreferences } from '../types';
+import { useT, translate } from '@/core/i18n';
 
 const NOTIFICATION_ROWS: { key: keyof NotificationPreferences; title: string; subtitle: string }[] = [
-  { key: 'push', title: 'Push notifications', subtitle: 'Alerts on your device.' },
-  { key: 'email', title: 'Email', subtitle: 'Occasional emails about your account.' },
-  { key: 'mentions', title: 'Mentions', subtitle: 'When someone mentions you.' },
-  { key: 'friendRequests', title: 'Friend requests', subtitle: 'When someone wants to connect.' },
-  { key: 'venueInvites', title: 'Venue invites', subtitle: 'When you are invited to a virtual place.' },
+  { key: 'push', get title() { return translate('settings.settingsSections.pushNotifications'); }, get subtitle() { return translate('settings.settingsSections.alertsDevice'); } },
+  { key: 'email', get title() { return translate('common.shared.email'); }, get subtitle() { return translate('settings.settingsSections.occasionalEmailsAboutAccount'); } },
+  { key: 'mentions', get title() { return translate('settings.settingsSections.mentions'); }, get subtitle() { return translate('settings.settingsSections.whenSomeoneMentions'); } },
+  { key: 'friendRequests', get title() { return translate('settings.settingsSections.friendRequests'); }, get subtitle() { return translate('settings.settingsSections.whenSomeoneWantsConnect'); } },
+  { key: 'venueInvites', get title() { return translate('settings.settingsSections.venueInvites'); }, get subtitle() { return translate('settings.settingsSections.whenInvitedVirtualPlace'); } },
 ];
 
 function confirmSignOut(demo: boolean): void {
-  Alert.alert(demo ? 'Leave demo mode?' : 'Sign out?', demo ? 'You will return to the welcome screen.' : 'You will need to sign in again.', [
-    { text: 'Cancel', style: 'cancel' },
+  Alert.alert(demo ? translate('settings.confirmSignOut.leaveDemoMode') : translate('settings.confirmSignOut.signOut'), demo ? translate('settings.confirmSignOut.returnWelcomeScreen') : translate('settings.confirmSignOut.needSignAgain'), [
+    { text: translate('common.shared.cancel'), style: 'cancel' },
     {
-      text: demo ? 'Leave' : 'Sign out',
+      text: demo ? translate('settings.confirmSignOut.leave') : translate('settings.confirmSignOut.signOut2'),
       style: 'destructive',
       onPress: () => {
         void authController.signOut().then((result) => {
-          if (!result.ok) Alert.alert('Could not sign out', result.error.message);
+          if (!result.ok) Alert.alert(translate('settings.confirmSignOut.couldSignOut'), result.error.message);
         });
       },
     },
@@ -34,32 +35,33 @@ function confirmSignOut(demo: boolean): void {
 
 /** Settings → Account: identity, shortcuts and sign out. */
 export function AccountSettingsSection() {
+  const t = useT();
   const { status, session } = useAuthState();
   const profile = useMyProfile().data;
   const demo = status === 'demo';
 
   return (
     <View>
-      <SectionHeader title="Account" />
+      <SectionHeader title={t('settings.accountSettingsSection.account')} />
       <Card>
         <ListItem
-          title={profile ? (profile.displayName ?? profile.username) : 'Your account'}
-          subtitle={demo ? 'Demo profile · not an account' : (session?.user.email ?? 'Signed in')}
+          title={profile ? (profile.displayName ?? profile.username) : t('settings.accountSettingsSection.account2')}
+          subtitle={demo ? t('settings.accountSettingsSection.demoProfileAccount') : (session?.user.email ?? t('settings.accountSettingsSection.signed'))}
           trailing={
             demo ? (
-              <Badge label="Demo" icon="flask-outline" tone="warning" />
+              <Badge label={t('settings.accountSettingsSection.demo')} icon="flask-outline" tone="warning" />
             ) : session?.user.emailConfirmed ? (
-              <Badge label="Verified" icon="checkmark-circle" tone="primary" />
+              <Badge label={t('settings.accountSettingsSection.verified')} icon="checkmark-circle" tone="primary" />
             ) : (
-              <Badge label="Unverified" tone="warning" />
+              <Badge label={t('settings.accountSettingsSection.unverified')} tone="warning" />
             )
           }
         />
-        <ListItem title="Edit profile" subtitle="Name, username, bio and photos" onPress={() => router.push('/edit-profile')} />
-        <ListItem title="Privacy" subtitle="Who can see and contact you" onPress={() => router.push('/privacy')} />
+        <ListItem title={t('common.shared.editProfile')} subtitle={t('settings.accountSettingsSection.nameUsernameBioPhotos')} onPress={() => router.push('/edit-profile')} />
+        <ListItem title={t('common.shared.privacy')} subtitle={t('settings.accountSettingsSection.whoSeeContact')} onPress={() => router.push('/privacy')} />
       </Card>
       <View style={{ marginTop: 12 }}>
-        <Button label={demo ? 'Leave demo mode' : 'Sign out'} icon="log-out-outline" variant="secondary" fullWidth onPress={() => confirmSignOut(demo)} />
+        <Button label={demo ? t('settings.accountSettingsSection.leaveDemoMode') : t('settings.accountSettingsSection.signOut')} icon="log-out-outline" variant="secondary" fullWidth onPress={() => confirmSignOut(demo)} />
       </View>
     </View>
   );
@@ -67,6 +69,7 @@ export function AccountSettingsSection() {
 
 /** Settings → Notifications: preferences are stored per account; delivery is not built yet. */
 export function NotificationSettingsSection() {
+  const t = useT();
   const { colors } = useTheme();
   const { status } = useAuthState();
   const query = useUserSettings();
@@ -75,8 +78,8 @@ export function NotificationSettingsSection() {
   if (query.isError || !query.data) {
     return (
       <View>
-        <SectionHeader title="Notifications" />
-        <Notice tone="error" message="Could not load your notification preferences." />
+        <SectionHeader title={t('settings.notificationSettingsSection.notifications')} />
+        <Notice tone="error" message={t('settings.notificationSettingsSection.couldLoadNotificationPreferences')} />
       </View>
     );
   }
@@ -84,7 +87,7 @@ export function NotificationSettingsSection() {
 
   return (
     <View>
-      <SectionHeader title="Notifications" subtitle={status === 'demo' ? 'Demo mode: kept in memory only' : 'Saved to your account'} />
+      <SectionHeader title={t('settings.notificationSettingsSection.notifications')} subtitle={status === 'demo' ? t('settings.notificationSettingsSection.demoModeKeptMemoryOnly') : t('settings.notificationSettingsSection.savedAccount')} />
       <Card>
         {NOTIFICATION_ROWS.map((row) => (
           <ListItem
@@ -103,8 +106,7 @@ export function NotificationSettingsSection() {
         ))}
       </Card>
       <Text variant="caption" tone="muted" style={{ marginTop: 8 }}>
-        Preferences are stored, but no notifications are sent yet. Language: English (more languages later).
-      </Text>
+        {t('settings.notificationSettingsSection.preferencesStoredButNotificationsSent')}</Text>
     </View>
   );
 }

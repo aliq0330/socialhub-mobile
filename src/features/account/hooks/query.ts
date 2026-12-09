@@ -5,7 +5,7 @@ export class ServiceFailure extends Error {
   readonly code: string;
   constructor(error: ServiceError) {
     super(error.message);
-    this.name = 'ServiceFailure';
+    this.name = 'ServiceFailure'; // i18n-ignore: error class name, never shown
     this.code = error.code;
   }
 }

@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { PanResponder, View } from 'react-native';
 
 import { useStyles, type Theme } from '@/core/theme';
+import { useT } from '@/core/i18n';
 
 const SIZE = 132;
 const KNOB = 56;
@@ -19,6 +20,7 @@ interface JoystickProps {
 
 /** Left-thumb virtual joystick. Large touch target, springs back to the centre on release. */
 export function Joystick({ onChange }: JoystickProps) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const cb = useRef(onChange);
@@ -51,7 +53,7 @@ export function Joystick({ onChange }: JoystickProps) {
   );
 
   return (
-    <View style={styles.base} {...responder.panHandlers} accessibilityLabel="Movement joystick" accessibilityRole="adjustable">
+    <View style={styles.base} {...responder.panHandlers} accessibilityLabel={t('multiplayer.joystick.movementJoystick')} accessibilityRole="adjustable">
       <View style={[styles.knob, { transform: [{ translateX: offset.x }, { translateY: offset.y }] }]} />
     </View>
   );

@@ -17,6 +17,7 @@ import { VENUE_DEFINITIONS_EXTENSION } from '../types';
 
 import { venueKeys } from './keys';
 import { DEMO_ROOMS, InMemoryVenueBackend } from './mock';
+import { translate } from '../../../core/i18n/translate.ts';
 
 export { venueKeys } from './keys';
 
@@ -41,7 +42,7 @@ export function syncVenueExtensions(): void {
 /** Text chat comes from the EXISTING chat module; venues only keep a channel reference. */
 const chatPort: RoomChatPort = {
   async ensureRoomChannel(roomId, title) {
-    if (!moduleRegistry.isAvailable('chat')) throw new Error('The chat module is not available.');
+    if (!moduleRegistry.isAvailable('chat')) throw new Error(translate('venues.index.chatModuleAvailable'));
     return chatChannelsService.ensureChannel({ kind: 'venue-room', id: roomId, title });
   },
 };

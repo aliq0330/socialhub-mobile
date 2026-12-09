@@ -7,19 +7,21 @@ import { Badge, Button, Card, EmptyState, ErrorState, ListItem, LoadingState, Sc
 
 import { EVENT_KINDS, eventTimeLabel } from '../engine/worldEvents';
 import { useWorldEvents } from '../hooks';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({ gap: { gap: t.spacing.md } });
 
 /** Live and upcoming events. Tap one to RSVP, start (owner) or enter (when live). */
 export function EventsScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const events = useWorldEvents(false);
   return (
     <Screen refreshing={events.isRefetching} onRefresh={() => void events.refetch()}>
-      <Button label="Create an event" icon="add-circle-outline" onPress={() => router.push(ROUTES.worldEventNew)} />
+      <Button label={t('multiplayer.eventsScreen.createEvent')} icon="add-circle-outline" onPress={() => router.push(ROUTES.worldEventNew)} />
       {events.isPending ? <LoadingState /> : null}
       {events.isError ? <ErrorState message={events.error.message} onRetry={() => void events.refetch()} /> : null}
-      {events.isSuccess && events.data.length === 0 ? <EmptyState title="No upcoming events" description="Create a wedding, concert, party, movie night or meetup." /> : null}
+      {events.isSuccess && events.data.length === 0 ? <EmptyState title={t('common.shared.upcomingEvents')} description={t('multiplayer.eventsScreen.createWeddingConcertPartyMovie')} /> : null}
       {events.isSuccess ? (
         <View style={styles.gap}>
           {events.data.map((e) => {
@@ -29,8 +31,8 @@ export function EventsScreen() {
                 <View style={{ paddingHorizontal: 16 }}>
                   <ListItem
                     title={`${kind?.icon ?? ''} ${e.title}`}
-                    subtitle={`${eventTimeLabel(e, Date.now())} · ${e.goingCount}/${e.maxParticipants} going · by @${e.ownerUsername}`}
-                    trailing={e.status === 'live' ? <Badge label="Live" tone="primary" /> : e.myStatus === 'going' ? <Text tone="accent">Going</Text> : undefined}
+                    subtitle={`${eventTimeLabel(e, Date.now())} · ${t('multiplayer.eventsScreen.goingOf', { going: e.goingCount, max: e.maxParticipants })} · ${t('multiplayer.eventsScreen.byOwner', { owner: e.ownerUsername })}`}
+                    trailing={e.status === 'live' ? <Badge label={t('common.shared.live')} tone="primary" /> : e.myStatus === 'going' ? <Text tone="accent">{t('multiplayer.eventsScreen.going2')}</Text> : undefined}
                     onPress={() => router.push(ROUTES.worldEvent(e.id))}
                   />
                 </View>

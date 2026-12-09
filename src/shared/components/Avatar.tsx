@@ -1,5 +1,6 @@
 import { Image, View } from 'react-native';
 
+import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 
 import { Text } from './Text';
@@ -27,12 +28,13 @@ function initials(name: string): string {
 
 /** Photo when `uri` is given, otherwise a deterministic initials avatar. */
 export function Avatar({ name, size = 40, online, uri }: AvatarProps) {
+  const t = useT();
   const { colors } = useTheme();
   const accent = colors.accents[hash(name) % colors.accents.length] ?? colors.primary;
   const dot = Math.max(10, size * 0.28);
   return (
     <View
-      accessibilityLabel={`${name} avatar`}
+      accessibilityLabel={t('common.avatar.avatarOf', { name })}
       style={{
         width: size,
         height: size,

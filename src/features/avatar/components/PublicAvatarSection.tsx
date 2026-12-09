@@ -4,6 +4,7 @@ import { Card, Skeleton, Text } from '@/shared/components';
 
 import { useAvatarOf } from '../hooks/avatarQueries';
 import { AvatarView } from '../rendering/AvatarView';
+import { useT } from '@/core/i18n';
 
 interface Props {
   userId: string;
@@ -16,6 +17,7 @@ interface Props {
  * (the same privacy rules as the profile), so a hidden avatar simply renders nothing.
  */
 export function PublicAvatarSection({ userId, username, isMine }: Props) {
+  const t = useT();
   const query = useAvatarOf(userId);
   if (isMine) return null; // your own avatar has its card on the Profile tab
   if (query.isPending) return <Skeleton height={160} />;
@@ -23,10 +25,9 @@ export function PublicAvatarSection({ userId, username, isMine }: Props) {
   return (
     <Card>
       <View style={{ alignItems: 'center', gap: 8 }}>
-        <AvatarView config={query.data.config} size={220} label={`Avatar of ${username}`} />
+        <AvatarView config={query.data.config} size={220} label={t('avatar.publicAvatarSection.avatar', { username })} />
         <Text variant="caption" tone="secondary">
-          Avatar
-        </Text>
+          {t('common.shared.avatar')}</Text>
       </View>
     </Card>
   );

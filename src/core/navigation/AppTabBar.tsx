@@ -1,6 +1,7 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, View } from 'react-native';
 
+import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Icon } from '@/shared/components/Icon';
 import { Text } from '@/shared/components/Text';
@@ -37,6 +38,7 @@ const createStyles = (t: Theme) => ({
 
 /** Reusable bottom tab bar. Tab definitions come from `tabs.ts`, not from this file. */
 export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
 
@@ -57,7 +59,7 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
           <Pressable
             key={route.key}
             accessibilityRole="tab"
-            accessibilityLabel={item.title}
+            accessibilityLabel={item.title(t)}
             accessibilityState={{ selected: focused }}
             onPress={onPress}
             onLongPress={onLongPress}
@@ -83,7 +85,7 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
                     color: focused ? colors.primary : colors.textMuted,
                   }}
                 >
-                  {item.title}
+                  {item.title(t)}
                 </Text>
               </>
             )}

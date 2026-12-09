@@ -7,6 +7,7 @@ import { Button, ErrorState, Screen, Text } from '@/shared/components';
 
 import { useAuthState } from '../hooks/useAuth';
 import { authController } from '../services';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.md, backgroundColor: t.colors.background, padding: t.spacing.xl },
@@ -14,26 +15,27 @@ const createStyles = (t: Theme) => ({
 
 /** Shown while the stored session is being checked: no wrong screen flashes before it finishes. */
 export function AuthLoadingScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   return (
-    <View style={styles.center} accessibilityRole="progressbar" accessibilityLabel="Checking your session">
+    <View style={styles.center} accessibilityRole="progressbar" accessibilityLabel={t('auth.authLoadingScreen.checkingSession')}>
       <ActivityIndicator size="large" color={colors.primary} />
       <Text variant="caption" tone="secondary">
-        Checking your session…
-      </Text>
+        {t('auth.authLoadingScreen.checkingSession2')}</Text>
     </View>
   );
 }
 
 /** The session check failed (for example, no connection). The stored session is kept. */
 export function AuthErrorScreen() {
+  const t = useT();
   const { error } = useAuthState();
   return (
     <Screen scroll={false} safeTop>
       <ErrorState
-        title="Could not check your session"
-        message={error?.message ?? 'Something went wrong. Check your connection and try again.'}
+        title={t('auth.authErrorScreen.couldCheckSession')}
+        message={error?.message ?? t('auth.authErrorScreen.somethingWentWrongCheckConnection')}
         onRetry={() => void authController.retry()}
       />
     </Screen>
@@ -42,6 +44,7 @@ export function AuthErrorScreen() {
 
 /** Target of the links in verification and password-reset emails. */
 export function AuthCallbackScreen() {
+  const t = useT();
   const params = useLocalSearchParams<{ code?: string; error?: string; error_description?: string }>();
   const { status } = useAuthState();
   const [failure, setFailure] = useState<string | null>(null);
@@ -62,14 +65,14 @@ export function AuthCallbackScreen() {
     else if (status === 'recovery') router.replace('/reset-password');
   }, [status]);
 
-  const problem = failure ?? (!code ? (linkError ?? 'This link has nothing to do. Open the link from your email again.') : null);
+  const problem = failure ?? (!code ? (linkError ?? t('auth.authCallbackScreen.linkNothingDoOpenLink')) : null);
 
   if (problem) {
     return (
       <Screen scroll={false} safeTop>
-        <ErrorState title="Could not complete the link" message={`${problem} If you already confirmed your email, you can sign in now.`} />
+        <ErrorState title={t('auth.authCallbackScreen.couldCompleteLink')} message={t('auth.authCallbackScreen.alreadyConfirmedEmailSignNow', { problem })} />
         <Button
-          label={status === 'signedIn' ? 'Go to Home' : 'Back to sign in'}
+          label={status === 'signedIn' ? t('auth.authCallbackScreen.goHome') : t('auth.authCallbackScreen.backSign')}
           fullWidth
           onPress={() => router.replace(status === 'signedIn' ? '/' : '/login')}
         />

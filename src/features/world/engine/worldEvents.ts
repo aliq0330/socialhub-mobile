@@ -1,3 +1,4 @@
+import { translate } from '../../../core/i18n/translate.ts';
 /**
  * Pure event (wedding, concert, ...) helpers that mirror the backend rules in `start_event` / `enter_event`.
  * The backend remains the authority; this only decides what the UI offers and how it labels things.
@@ -25,14 +26,14 @@ export interface WorldEvent {
 }
 
 export const EVENT_KINDS: ReadonlyArray<{ id: WorldEventKind; label: string; icon: string }> = [
-  { id: 'wedding', label: 'Wedding', icon: '💍' },
-  { id: 'concert', label: 'Concert', icon: '🎤' },
-  { id: 'party', label: 'Party', icon: '🎉' },
-  { id: 'movie', label: 'Movie night', icon: '🎬' },
-  { id: 'court', label: 'Court session', icon: '⚖️' },
-  { id: 'tournament', label: 'Tournament', icon: '🏆' },
-  { id: 'community', label: 'Community meetup', icon: '👥' },
-  { id: 'private', label: 'Private invite', icon: '🔒' },
+  { id: 'wedding', get label() { return translate('multiplayer.worldEvents.wedding'); }, icon: '💍' },
+  { id: 'concert', get label() { return translate('multiplayer.worldEvents.concert'); }, icon: '🎤' },
+  { id: 'party', get label() { return translate('multiplayer.worldEvents.party'); }, icon: '🎉' },
+  { id: 'movie', get label() { return translate('multiplayer.worldEvents.movieNight'); }, icon: '🎬' },
+  { id: 'court', get label() { return translate('multiplayer.worldEvents.courtSession'); }, icon: '⚖️' },
+  { id: 'tournament', get label() { return translate('multiplayer.worldEvents.tournament'); }, icon: '🏆' },
+  { id: 'community', get label() { return translate('multiplayer.worldEvents.communityMeetup'); }, icon: '👥' },
+  { id: 'private', get label() { return translate('multiplayer.worldEvents.privateInvite'); }, icon: '🔒' },
 ];
 
 /** The owner may start the event this long before `startsAt` (matches the backend's 15 minutes). */
@@ -54,14 +55,14 @@ export function isFull(event: WorldEvent): boolean {
 
 /** "Starts in 2 h", "Live now", "Ended" - short label for cards. */
 export function eventTimeLabel(event: WorldEvent, nowMs: number): string {
-  if (event.status === 'live') return 'Live now';
-  if (event.status === 'ended') return 'Ended';
-  if (event.status === 'cancelled') return 'Cancelled';
+  if (event.status === 'live') return translate('multiplayer.eventTimeLabel.liveNow');
+  if (event.status === 'ended') return translate('multiplayer.eventTimeLabel.ended');
+  if (event.status === 'cancelled') return translate('multiplayer.eventTimeLabel.cancelled');
   const diff = Date.parse(event.startsAt) - nowMs;
-  if (diff <= 0) return 'Starting';
+  if (diff <= 0) return translate('multiplayer.eventTimeLabel.starting');
   const mins = Math.round(diff / 60_000);
-  if (mins < 60) return `Starts in ${mins} min`;
+  if (mins < 60) return translate('multiplayer.eventTimeLabel.startsInMinutes', { count: mins });
   const hours = Math.round(mins / 60);
-  if (hours < 48) return `Starts in ${hours} h`;
-  return `Starts in ${Math.round(hours / 24)} d`;
+  if (hours < 48) return translate('multiplayer.eventTimeLabel.startsInHours', { count: hours });
+  return translate('multiplayer.eventTimeLabel.startsInDays', { count: Math.round(hours / 24) });
 }

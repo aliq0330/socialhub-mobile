@@ -22,6 +22,7 @@ import { useRoomAvatars, useRoomChat, useWorldContext, useWorldEngine } from '..
 import { worldLayouts } from '../layouts';
 import { getActiveWorldRenderer } from '../rendering';
 import { useWorldSessionStore } from '../store/worldSessionStore';
+import { useT, translate } from '@/core/i18n';
 
 const NEAR = 2.5; // metres: "profile on approach"
 
@@ -44,6 +45,7 @@ const createStyles = (t: Theme) => ({
  * 2D map at any time, and the 3D view drops to 2D by itself if a graphics context cannot be created.
  */
 export function WorldScreen({ roomId }: { roomId: string }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -87,9 +89,9 @@ export function WorldScreen({ roomId }: { roomId: string }) {
     const fresh = events.slice(lastSeen.current);
     lastSeen.current = events.length;
     for (const e of fresh) {
-      if (e.type === 'player_joined') setToast(`${e.player.displayName} joined`);
+      if (e.type === 'player_joined') setToast(t('multiplayer.worldScreen.joined', { displayName: e.player.displayName }));
       else if (e.type === 'notice') setToast(e.message);
-      else if (e.type === 'host_changed') setToast('The host changed');
+      else if (e.type === 'host_changed') setToast(translate('multiplayer.worldScreen.hostChanged'));
     }
   }, [events]);
   useEffect(() => {
@@ -132,8 +134,8 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   if (!active || !layout) {
     return (
       <View style={styles.centered}>
-        <Text>{error ?? 'Joining…'}</Text>
-        {error ? <Button label="Back" onPress={() => router.replace(ROUTES.world)} /> : null}
+        <Text>{error ?? t('multiplayer.worldScreen.joining')}</Text>
+        {error ? <Button label={t('common.shared.back')} onPress={() => router.replace(ROUTES.world)} /> : null}
       </View>
     );
   }
@@ -146,7 +148,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           {END_MESSAGES[frame.ended]}
         </Text>
         <Button
-          label="Back to the world"
+          label={t('multiplayer.worldScreen.backWorld')}
           onPress={() => {
             setJoined(null);
             router.replace(ROUTES.world);
@@ -166,11 +168,11 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const ready = frame?.connection === 'connected' || (!live && !!frame);
 
   const actions: ActionDef[] = [
-    { id: 'run', label: run ? 'Walk' : 'Run', icon: 'speedometer-outline', active: run, onPress: () => setRun((v) => !v) },
-    { id: 'sit', label: sitting ? 'Stand up' : 'Sit down', icon: sitting ? 'walk-outline' : 'cafe-outline', onPress: () => (sitting ? engine?.stand() : engine?.sit()) },
-    { id: 'emote', label: 'Emotes', icon: 'happy-outline', onPress: () => setSheet('emotes') },
-    { id: 'chat', label: 'Chat', icon: 'chatbubbles-outline', onPress: () => setSheet('chat') },
-    { id: 'people', label: 'People', icon: 'people-outline', badge: String(frame?.others.length != null ? frame.others.length + 1 : 1), onPress: () => setSheet('players') },
+    { id: 'run', label: run ? t('common.shared.walk') : t('common.shared.run'), icon: 'speedometer-outline', active: run, onPress: () => setRun((v) => !v) },
+    { id: 'sit', label: sitting ? t('multiplayer.worldScreen.standUp') : t('multiplayer.worldScreen.sitDown'), icon: sitting ? 'walk-outline' : 'cafe-outline', onPress: () => (sitting ? engine?.stand() : engine?.sit()) },
+    { id: 'emote', label: t('multiplayer.worldScreen.emotes'), icon: 'happy-outline', onPress: () => setSheet('emotes') },
+    { id: 'chat', label: t('multiplayer.worldScreen.chat'), icon: 'chatbubbles-outline', onPress: () => setSheet('chat') },
+    { id: 'people', label: t('common.shared.people'), icon: 'people-outline', badge: String(frame?.others.length != null ? frame.others.length + 1 : 1), onPress: () => setSheet('players') },
   ];
 
   return (
@@ -181,7 +183,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
 
       <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
         <View style={styles.topRow}>
-          <Pressable style={styles.round} onPress={() => void leave()} accessibilityRole="button" accessibilityLabel="Leave room">
+          <Pressable style={styles.round} onPress={() => void leave()} accessibilityRole="button" accessibilityLabel={t('common.shared.leaveRoom')}>
             <Icon name="chevron-back" size={22} />
           </Pressable>
           <View style={[styles.pill, styles.grow]}>
@@ -192,7 +194,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
               {frame ? frame.others.length + 1 : 1}/{active.room.capacity}
             </Text>
           </View>
-          <Pressable style={styles.round} onPress={() => setSheet('settings')} accessibilityRole="button" accessibilityLabel="Room settings">
+          <Pressable style={styles.round} onPress={() => setSheet('settings')} accessibilityRole="button" accessibilityLabel={t('common.shared.roomSettings')}>
             <Icon name="settings-outline" size={20} />
           </Pressable>
         </View>
@@ -201,10 +203,10 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           style={[styles.pill, styles.hint]}
           onPress={() => setView(view === '3d' ? '2d' : '3d')}
           accessibilityRole="button"
-          accessibilityLabel={view === '3d' ? 'Switch to the 2D map view' : 'Switch to the 3D view'}
+          accessibilityLabel={view === '3d' ? t('multiplayer.worldScreen.switch2DMapView') : t('multiplayer.worldScreen.switch3DView')}
         >
           <Icon name={view === '3d' ? 'map-outline' : 'cube-outline'} size={16} />
-          <Text variant="caption">{view === '3d' ? '3D · tap for 2D map' : '2D map · tap for 3D'}</Text>
+          <Text variant="caption">{view === '3d' ? t('multiplayer.worldScreen.text3DTap2DMap') : t('multiplayer.worldScreen.text2DMapTap3D')}</Text>
         </Pressable>
         {toast ? (
           <View style={styles.toast}>
@@ -213,18 +215,18 @@ export function WorldScreen({ roomId }: { roomId: string }) {
         ) : null}
         {!ready ? (
           <View style={styles.toast}>
-            <Text variant="caption">Connecting to the room…</Text>
+            <Text variant="caption">{t('multiplayer.worldScreen.connectingRoom')}</Text>
           </View>
         ) : null}
       </View>
 
       <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
         {nearby ? (
-          <Button label={`View ${nearby.info.displayName}`} icon="person-outline" variant="secondary" compact onPress={() => setSelected(nearby.userId)} />
+          <Button label={t('multiplayer.worldScreen.view', { displayName: nearby.info.displayName })} icon="person-outline" variant="secondary" compact onPress={() => setSelected(nearby.userId)} />
         ) : null}
         {interaction ? (
           <Text variant="caption" tone="muted" style={styles.hint}>
-            Near: {interaction.label}
+            {t('multiplayer.worldScreen.near', { label: interaction.label })}
           </Text>
         ) : null}
         <ActionBar actions={actions} />
@@ -277,17 +279,17 @@ export function WorldScreen({ roomId }: { roomId: string }) {
         moderation={
           canModerate && selectedInfo && selectedInfo.userId !== me.userId
             ? {
-                onMute: () => void services.admin.mute(active.room.id, selectedInfo.userId, 10).then((r) => setToast(r.ok ? 'Muted for 10 minutes' : r.message)),
+                onMute: () => void services.admin.mute(active.room.id, selectedInfo.userId, 10).then((r) => setToast(r.ok ? t('multiplayer.worldScreen.muted10Minutes') : r.message)),
                 onKick: () =>
                   void services.admin.kick(active.room.id, selectedInfo.userId).then((r) => {
                     if (r.ok) engine?.announceKick(selectedInfo.userId);
-                    setToast(r.ok ? 'Removed from the room' : r.message);
+                    setToast(r.ok ? t('multiplayer.worldScreen.removedRoom') : r.message);
                     setSelected(null);
                   }),
                 onBan: () =>
                   void services.admin.ban(active.room.id, selectedInfo.userId).then((r) => {
                     if (r.ok) engine?.announceKick(selectedInfo.userId);
-                    setToast(r.ok ? 'Banned from the room' : r.message);
+                    setToast(r.ok ? t('multiplayer.worldScreen.bannedRoom') : r.message);
                     setSelected(null);
                   }),
               }

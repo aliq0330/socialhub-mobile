@@ -1,4 +1,5 @@
 import type { AvatarRendererAdapter } from './types';
+import { translate } from '../../../core/i18n/translate.ts';
 
 /**
  * Placeholder for the Three.js (glTF/GLB, PBR, skeletal animation) renderer.
@@ -14,12 +15,12 @@ import type { AvatarRendererAdapter } from './types';
  */
 export const threeRenderer: AvatarRendererAdapter = {
   id: 'three',
-  label: '3D (Three.js)',
+  get label() { return translate('avatar.threeRenderer.text3DThreeJs'); },
   kind: '3d',
   supportedAnimations: [],
   probe: () => ({
     available: false,
-    reason: 'The 3D renderer is not set up yet: no licensed model files are bundled and the Three.js stack has not been verified on a device.',
+    reason: translate('avatar.threeRenderer.text3DRendererSetUpYet'),
   }),
   Component: null,
 };

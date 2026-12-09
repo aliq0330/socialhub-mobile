@@ -29,6 +29,10 @@ import {
 } from '../domain/avatarLogic.ts';
 import { buildSceneRecipe } from '../domain/sceneRecipe.ts';
 import { BODY_RANGES, type AvatarConfig } from '../domain/types.ts';
+import { setActiveLanguage } from '../../../core/i18n/translate.ts';
+
+// These tests assert the English wording; the Turkish wording is covered in src/core/i18n/__tests__.
+setActiveLanguage('en');
 
 const male = () => createDefaultAvatar('masculine');
 const female = () => createDefaultAvatar('feminine');

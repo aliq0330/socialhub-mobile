@@ -19,6 +19,7 @@ import type {
 } from './ports.ts';
 import type { Scheduler } from './scheduler.ts';
 import type { PlayerInfo, RoomId } from './types.ts';
+import { translate } from '../../../core/i18n/translate.ts';
 
 export interface LoopbackOptions {
   /** One-way latency in ms. */
@@ -192,8 +193,8 @@ export class MockRoomBackend {
 
   /** @internal */
   _create(host: PlayerInfo, input: { venueId: string; name: string; capacity: number; access: RoomSummary['access']; password?: string }): RoomResult<JoinedRoom> {
-    if (input.capacity < 2 || input.capacity > 200) return fail('invalid_input', 'Capacity must be between 2 and 200.');
-    if (input.access === 'password' && !input.password) return fail('password_required', 'A password is required.');
+    if (input.capacity < 2 || input.capacity > 200) return fail('invalid_input', translate('multiplayer.mock.capacityMustBetween2200'));
+    if (input.access === 'password' && !input.password) return fail('password_required', translate('multiplayer.mock.passwordRequired'));
     this.seq += 1;
     const id = `room-${this.seq}`;
     this.rooms.set(id, {
@@ -208,16 +209,16 @@ export class MockRoomBackend {
   /** @internal */
   _join(who: PlayerInfo, roomId: RoomId, password?: string): RoomResult<JoinedRoom> {
     const room = this.rooms.get(roomId);
-    if (!room) return fail('not_found', 'Room not found.');
-    if (room.summary.status === 'closed') return fail('room_closed', 'Room is closed.');
-    if (room.banned.has(who.userId)) return fail('banned', 'You are banned from this room.');
+    if (!room) return fail('not_found', translate('multiplayer.mock.roomFound'));
+    if (room.summary.status === 'closed') return fail('room_closed', translate('multiplayer.mock.roomClosed'));
+    if (room.banned.has(who.userId)) return fail('banned', translate('common.shared.bannedRoom'));
     const already = room.members.has(who.userId);
-    if (room.summary.status === 'locked' && !already && room.summary.hostId !== who.userId) return fail('room_locked', 'Room is locked.');
+    if (room.summary.status === 'locked' && !already && room.summary.hostId !== who.userId) return fail('room_locked', translate('multiplayer.mock.roomLocked'));
     if (room.password && !already) {
-      if (!password) return fail('password_required', 'Password required.');
-      if (password !== room.password) return fail('wrong_password', 'Wrong password.');
+      if (!password) return fail('password_required', translate('multiplayer.mock.passwordRequired2'));
+      if (password !== room.password) return fail('wrong_password', translate('multiplayer.mock.wrongPassword'));
     }
-    if (!already && room.members.size >= room.summary.capacity) return fail('room_full', 'Room is full.');
+    if (!already && room.members.size >= room.summary.capacity) return fail('room_full', translate('multiplayer.mock.roomFull'));
     // Everything validated: only now leave the previous room.
     const old = this.userRoom.get(who.userId);
     if (old && old !== roomId) this._remove(who.userId, old);
@@ -271,17 +272,17 @@ export class MockRoomBackend {
   /** @internal */
   _heartbeat(userId: string, roomId: RoomId, session: string): RoomResult<{ status: RoomSummary['status']; hostId: string | null }> {
     const room = this.rooms.get(roomId);
-    if (!room) return fail('not_found', 'Room not found.');
+    if (!room) return fail('not_found', translate('multiplayer.mock.roomFound'));
     const m = room.members.get(userId);
-    if (!m) return room.summary.status === 'closed' ? fail('room_closed', 'Room is closed.') : fail('removed', 'You are no longer in this room.');
-    if (m.session !== session) return fail('session_replaced', 'Joined from another device.');
+    if (!m) return room.summary.status === 'closed' ? fail('room_closed', translate('multiplayer.mock.roomClosed')) : fail('removed', translate('multiplayer.mock.longerRoom'));
+    if (m.session !== session) return fail('session_replaced', translate('multiplayer.mock.joinedAnotherDevice'));
     return { ok: true, value: { status: room.summary.status, hostId: room.summary.hostId } };
   }
 
   /** @internal */
   _members(roomId: RoomId): RoomResult<PlayerInfo[]> {
     const room = this.rooms.get(roomId);
-    return room ? { ok: true, value: this.roster(room) } : fail('not_found', 'Room not found.');
+    return room ? { ok: true, value: this.roster(room) } : fail('not_found', translate('multiplayer.mock.roomFound'));
   }
 }
 
@@ -304,7 +305,7 @@ export class MockRoomService implements WorldRoomService {
   private net(): RoomResult<never> | null {
     if (this.failNext > 0) {
       this.failNext -= 1;
-      return fail('network', 'Network unavailable.');
+      return fail('network', translate('multiplayer.mock.networkUnavailable'));
     }
     return null;
   }

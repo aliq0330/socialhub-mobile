@@ -11,6 +11,7 @@ import type { PlayerInfo, RoomId } from '../../engine/types.ts';
 import { WorldEngine } from '../../engine/worldEngine.ts';
 import type { ChatMessage, ChatStatus, CreateEventInput, RoomAdminService, RoomChatService, RoomSettingsInput, WorldEventsService } from '../types.ts';
 import type { WorldEvent } from '../../engine/worldEvents.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 const BOT_NAMES = ['Mia', 'Leo', 'Zoe', 'Kai', 'Nova', 'Eli'];
 const BOT_LINES = ['Hi everyone 👋', 'Nice place!', 'Anyone up for a dance?', 'This is a demo bot, not a real person.', 'Love the music here 🎶'];
@@ -134,7 +135,7 @@ export class DemoChatService implements RoomChatService {
 
   async send(roomId: RoomId, body: string): Promise<RoomResult<ChatMessage>> {
     const text = body.trim();
-    if (!text || text.length > 500) return { ok: false, code: 'invalid_input', message: 'Messages must be 1-500 characters.' };
+    if (!text || text.length > 500) return { ok: false, code: 'invalid_input', message: translate('multiplayer.demoWorld.messagesMust1500Characters') };
     const m = this.push(roomId, this.me, text);
     const room = this.world.backend.room(roomId);
     const bot = room ? [...room.members.keys()].find((id) => id.startsWith('bot-')) : undefined;
@@ -143,7 +144,7 @@ export class DemoChatService implements RoomChatService {
   }
 
   async remove(): Promise<RoomResult<true>> {
-    return { ok: false, code: 'forbidden', message: 'Moderation is not available in the demo.' };
+    return { ok: false, code: 'forbidden', message: translate('multiplayer.demoWorld.moderationAvailableDemo') };
   }
 
   subscribe(roomId: RoomId, handlers: { onMessage(m: ChatMessage): void; onRemoved(id: string): void; onStatus?(s: ChatStatus): void }): () => void {
@@ -227,7 +228,7 @@ export class DemoEventsService implements WorldEventsService {
   }
   async start(eventId: string): Promise<RoomResult<string>> {
     const ev = this.events.find((e) => e.id === eventId);
-    if (!ev) return { ok: false, code: 'not_found', message: 'Event not found.' };
+    if (!ev) return { ok: false, code: 'not_found', message: translate('multiplayer.demoWorld.eventFound') };
     const svc = new MockRoomService(this.world.backend, MOCK_PLAYER(this.me));
     const r = await svc.createRoom({ venueId: ev.venueId, name: ev.title, capacity: ev.maxParticipants, access: 'public' });
     if (!r.ok) return r;
@@ -236,7 +237,7 @@ export class DemoEventsService implements WorldEventsService {
   }
   async enter(eventId: string): Promise<RoomResult<string>> {
     const ev = this.events.find((e) => e.id === eventId);
-    return ev?.roomId ? { ok: true, value: ev.roomId } : { ok: false, code: 'unknown', message: 'This event has not started yet.' };
+    return ev?.roomId ? { ok: true, value: ev.roomId } : { ok: false, code: 'unknown', message: translate('multiplayer.demoWorld.eventStartedYet') };
   }
   async end(eventId: string): Promise<RoomResult<true>> {
     this.events = this.events.map((e) => (e.id === eventId ? { ...e, status: 'ended' } : e));

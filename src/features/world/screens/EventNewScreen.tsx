@@ -9,22 +9,24 @@ import { Button, Chip, Notice, Screen, Text, TextField } from '@/shared/componen
 
 import { EVENT_KINDS, type WorldEventKind } from '../engine/worldEvents';
 import { useWorldContext } from '../hooks';
+import { translate, useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({ gap: { gap: t.spacing.lg }, row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm } });
 const STARTS: ReadonlyArray<{ label: string; minutes: number }> = [
-  { label: 'In 15 min', minutes: 15 },
-  { label: 'In 1 hour', minutes: 60 },
-  { label: 'In 3 hours', minutes: 180 },
-  { label: 'Tomorrow', minutes: 24 * 60 },
+  { get label() { return translate('multiplayer.eventNewScreen.text15Min'); }, minutes: 15 },
+  { get label() { return translate('multiplayer.eventNewScreen.text1Hour'); }, minutes: 60 },
+  { get label() { return translate('multiplayer.eventNewScreen.text3Hours'); }, minutes: 180 },
+  { get label() { return translate('common.time.tomorrow'); }, minutes: 24 * 60 },
 ];
 const DURATIONS: ReadonlyArray<{ label: string; minutes: number }> = [
-  { label: '1 h', minutes: 60 },
-  { label: '2 h', minutes: 120 },
-  { label: '4 h', minutes: 240 },
+  { get label() { return translate('multiplayer.eventNewScreen.text1H'); }, minutes: 60 },
+  { get label() { return translate('multiplayer.eventNewScreen.text2H'); }, minutes: 120 },
+  { get label() { return translate('multiplayer.eventNewScreen.text4H'); }, minutes: 240 },
 ];
 
 /** Create an event (wedding, concert, party, movie, court session, tournament, meetup, private). */
 export function EventNewScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { services } = useWorldContext();
   const venues = useVenueTypes();
@@ -41,8 +43,8 @@ export function EventNewScreen() {
 
   const submit = async () => {
     const maxParticipants = Number.parseInt(max, 10);
-    if (title.trim().length < 1) return setError('Give the event a title.');
-    if (!Number.isInteger(maxParticipants) || maxParticipants < 2 || maxParticipants > 200) return setError('Participants must be between 2 and 200.');
+    if (title.trim().length < 1) return setError(t('multiplayer.eventNewScreen.giveEventTitle'));
+    if (!Number.isInteger(maxParticipants) || maxParticipants < 2 || maxParticipants > 200) return setError(t('multiplayer.eventNewScreen.participantsMustBetween2200'));
     setBusy(true);
     setError(null);
     const startsAt = new Date(Date.now() + start * 60_000);
@@ -55,41 +57,41 @@ export function EventNewScreen() {
   return (
     <Screen>
       <View style={styles.gap}>
-        <TextField label="Title" value={title} onChangeText={setTitle} maxLength={80} />
-        <TextField label="Description (optional)" value={description} onChangeText={setDescription} maxLength={500} />
-        <Text variant="bodyStrong">Type</Text>
+        <TextField label={t('multiplayer.eventNewScreen.title')} value={title} onChangeText={setTitle} maxLength={80} />
+        <TextField label={t('multiplayer.eventNewScreen.descriptionOptional')} value={description} onChangeText={setDescription} maxLength={500} />
+        <Text variant="bodyStrong">{t('multiplayer.eventNewScreen.type')}</Text>
         <View style={styles.row}>
           {EVENT_KINDS.map((k) => (
             <Chip key={k.id} label={`${k.icon} ${k.label}`} selected={kind === k.id} onPress={() => setKind(k.id)} />
           ))}
         </View>
-        <Text variant="bodyStrong">Place</Text>
+        <Text variant="bodyStrong">{t('common.shared.place')}</Text>
         <View style={styles.row}>
           {venues.map((v) => (
             <Chip key={v.definition.id} label={v.definition.name} selected={venueId === v.definition.id} onPress={() => setVenueId(v.definition.id)} />
           ))}
         </View>
-        <Text variant="bodyStrong">Starts</Text>
+        <Text variant="bodyStrong">{t('multiplayer.eventNewScreen.starts')}</Text>
         <View style={styles.row}>
           {STARTS.map((s) => (
             <Chip key={s.label} label={s.label} selected={start === s.minutes} onPress={() => setStart(s.minutes)} />
           ))}
         </View>
-        <Text variant="bodyStrong">Lasts</Text>
+        <Text variant="bodyStrong">{t('multiplayer.eventNewScreen.lasts')}</Text>
         <View style={styles.row}>
           {DURATIONS.map((d) => (
             <Chip key={d.label} label={d.label} selected={duration === d.minutes} onPress={() => setDuration(d.minutes)} />
           ))}
         </View>
-        <TextField label="Participant limit (2–200)" value={max} onChangeText={setMax} keyboardType="number-pad" />
-        <Text variant="bodyStrong">Who can see it</Text>
+        <TextField label={t('multiplayer.eventNewScreen.participantLimit2200')} value={max} onChangeText={setMax} keyboardType="number-pad" />
+        <Text variant="bodyStrong">{t('multiplayer.eventNewScreen.whoSee')}</Text>
         <View style={styles.row}>
           {(['public', 'friends', 'invite'] as const).map((a) => (
-            <Chip key={a} label={a === 'public' ? 'Public' : a === 'friends' ? 'Friends' : 'Invite only'} selected={access === a} onPress={() => setAccess(a)} />
+            <Chip key={a} label={a === 'public' ? t('common.shared.public') : a === 'friends' ? t('common.shared.friends') : t('common.shared.inviteOnly')} selected={access === a} onPress={() => setAccess(a)} />
           ))}
         </View>
-        {error ? <Notice tone="error" title="Could not create the event" message={error} /> : null}
-        <Button label="Create event" loading={busy} onPress={() => void submit()} />
+        {error ? <Notice tone="error" title={t('multiplayer.eventNewScreen.couldCreateEvent')} message={error} /> : null}
+        <Button label={t('multiplayer.eventNewScreen.createEvent')} loading={busy} onPress={() => void submit()} />
       </View>
     </Screen>
   );

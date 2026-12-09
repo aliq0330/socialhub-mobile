@@ -3,6 +3,7 @@ import { PanResponder, View } from 'react-native';
 
 import { useStyles, type Theme } from '@/core/theme';
 import { Icon } from '@/shared/components';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   pad: { width: 132, height: 132, borderRadius: 24, backgroundColor: t.colors.overlay, borderWidth: 2, borderColor: t.colors.border, alignItems: 'center' as const, justifyContent: 'center' as const },
@@ -17,6 +18,7 @@ interface CameraPadProps {
 
 /** Right-thumb camera control: drag sideways to rotate, drag up/down or pinch to zoom. */
 export function CameraPad({ onRotate, onZoom }: CameraPadProps) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const cb = useRef({ onRotate, onZoom });
   cb.current = { onRotate, onZoom };
@@ -50,7 +52,7 @@ export function CameraPad({ onRotate, onZoom }: CameraPadProps) {
   );
 
   return (
-    <View style={styles.pad} {...responder.panHandlers} accessibilityLabel="Camera control: drag to rotate, pinch to zoom">
+    <View style={styles.pad} {...responder.panHandlers} accessibilityLabel={t('multiplayer.cameraPad.cameraControlDragRotatePinch')}>
       <Icon name="move-outline" size={28} tone="muted" />
     </View>
   );

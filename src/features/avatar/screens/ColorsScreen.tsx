@@ -2,15 +2,17 @@ import { ACCESSORY_CATEGORIES, ItemBrowser, WornPieces } from '../components/Ite
 import { Group } from '../components/Controls';
 import { StepScreen } from '../components/StepScreen';
 import { WARDROBE_SLOTS } from '../domain/avatarLogic';
+import { useT } from '@/core/i18n';
 
 /** Screen 6 of 10: colours and accessories (hats, glasses, bags, jewellery) plus recolouring of everything worn. */
 export function AvatarColorsScreen() {
+  const t = useT();
   return (
-    <StepScreen title="Colours & accessories" hint="Add accessories and recolour anything you are wearing." next="/avatar/preview">
-      <Group label="Accessories">
+    <StepScreen title={t('common.shared.coloursAccessories')} hint={t('avatar.avatarColorsScreen.addAccessoriesRecolourAnythingWearing')} next="/avatar/preview">
+      <Group label={t('avatar.avatarColorsScreen.accessories')}>
         <ItemBrowser categoryIds={ACCESSORY_CATEGORIES} />
       </Group>
-      <Group label="Colours of what you wear">
+      <Group label={t('avatar.avatarColorsScreen.coloursWhatWear')}>
         <WornPieces slots={WARDROBE_SLOTS} />
       </Group>
     </StepScreen>

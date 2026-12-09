@@ -7,16 +7,17 @@ import { Card, Chip, EmptyState, ErrorState, ListItem, LoadingState, Notice, Scr
 import { usePrivacySettings, useUpdatePrivacySettings } from '../hooks/useAccountData';
 import { useAuthState } from '../hooks/useAuth';
 import type { MessagePolicy, PrivacySettings, ProfileVisibility } from '../types';
+import { translate, useT } from '@/core/i18n';
 
 const VISIBILITY: { value: ProfileVisibility; label: string; hint: string }[] = [
-  { value: 'public', label: 'Public', hint: 'Any signed-in user can open your profile.' },
-  { value: 'friends', label: 'Friends', hint: 'Friends only. Friends are not built yet, so for now this hides your profile like Private.' },
-  { value: 'private', label: 'Private', hint: 'Only you can see your profile.' },
+  { value: 'public', get label() { return translate('common.shared.public'); }, get hint() { return translate('settings.privacySettingsScreen.anySignedUserOpenProfile'); } },
+  { value: 'friends', get label() { return translate('common.shared.friends'); }, get hint() { return translate('settings.privacySettingsScreen.friendsOnlyFriendsBuiltYet'); } },
+  { value: 'private', get label() { return translate('settings.privacySettingsScreen.private'); }, get hint() { return translate('settings.privacySettingsScreen.onlySeeProfile'); } },
 ];
 const MESSAGES: { value: MessagePolicy; label: string }[] = [
-  { value: 'everyone', label: 'Everyone' },
-  { value: 'friends', label: 'Friends' },
-  { value: 'nobody', label: 'Nobody' },
+  { value: 'everyone', get label() { return translate('settings.privacySettingsScreen.everyone'); } },
+  { value: 'friends', get label() { return translate('common.shared.friends'); } },
+  { value: 'nobody', get label() { return translate('settings.privacySettingsScreen.nobody'); } },
 ];
 
 const createStyles = (t: Theme) => ({
@@ -25,6 +26,7 @@ const createStyles = (t: Theme) => ({
 });
 
 export function PrivacySettingsScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const { status } = useAuthState();
@@ -34,7 +36,7 @@ export function PrivacySettingsScreen() {
 
   if (query.isPending) return <Screen scroll={false}><LoadingState layout="list" count={3} /></Screen>;
   if (query.isError) return <Screen scroll={false}><ErrorState message={query.error.message} onRetry={() => void query.refetch()} /></Screen>;
-  if (!query.data) return <Screen scroll={false}><EmptyState icon="shield-outline" title="No privacy settings" description="Sign in to manage them." /></Screen>;
+  if (!query.data) return <Screen scroll={false}><EmptyState icon="shield-outline" title={t('settings.privacySettingsScreen.privacySettings')} description={t('settings.privacySettingsScreen.signManageThem')} /></Screen>;
   const settings: PrivacySettings = query.data;
 
   const change = async (patch: Partial<Omit<PrivacySettings, 'updatedAt'>>) => {
@@ -42,18 +44,18 @@ export function PrivacySettingsScreen() {
     try {
       await update.mutateAsync(patch);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The change could not be saved.');
+      setError(cause instanceof Error ? cause.message : t('settings.privacySettingsScreen.changeCouldSaved'));
     }
   };
   const hint = VISIBILITY.find((v) => v.value === settings.profileVisibility)?.hint;
 
   return (
     <Screen>
-      {status === 'demo' ? <Notice tone="warning" title="Demo mode" message="These choices are kept in memory for this session only." /> : null}
+      {status === 'demo' ? <Notice tone="warning" title={t('common.shared.demoMode')} message={t('settings.privacySettingsScreen.theseChoicesKeptMemorySession')} /> : null}
       {error ? <Notice tone="error" message={error} /> : null}
 
       <View style={styles.gap}>
-        <SectionHeader title="Who can see your profile" />
+        <SectionHeader title={t('settings.privacySettingsScreen.whoSeeProfile')} />
         <View style={styles.chips}>
           {VISIBILITY.map((option) => (
             <Chip
@@ -68,33 +70,33 @@ export function PrivacySettingsScreen() {
       </View>
 
       <View style={styles.gap}>
-        <SectionHeader title="Activity and contact" />
+        <SectionHeader title={t('settings.privacySettingsScreen.activityContact')} />
         <Card>
           <ListItem
-            title="Show when I am online"
-            subtitle="Off by default."
+            title={t('settings.privacySettingsScreen.showWhenIAmOnline')}
+            subtitle={t('settings.privacySettingsScreen.offDefault')}
             trailing={
               <Switch
                 value={settings.showOnlineStatus}
                 onValueChange={(value) => void change({ showOnlineStatus: value })}
                 trackColor={{ true: colors.primary, false: colors.surfaceSecondary }}
-                accessibilityLabel="Show when I am online"
+                accessibilityLabel={t('settings.privacySettingsScreen.showWhenIAmOnline')}
               />
             }
           />
           <ListItem
-            title="Allow friend requests"
+            title={t('settings.privacySettingsScreen.allowFriendRequests')}
             trailing={
               <Switch
                 value={settings.allowFriendRequests}
                 onValueChange={(value) => void change({ allowFriendRequests: value })}
                 trackColor={{ true: colors.primary, false: colors.surfaceSecondary }}
-                accessibilityLabel="Allow friend requests"
+                accessibilityLabel={t('settings.privacySettingsScreen.allowFriendRequests')}
               />
             }
           />
         </Card>
-        <Text variant="bodyStrong">Who can message me</Text>
+        <Text variant="bodyStrong">{t('settings.privacySettingsScreen.whoMessageMe')}</Text>
         <View style={styles.chips}>
           {MESSAGES.map((option) => (
             <Chip
@@ -106,8 +108,7 @@ export function PrivacySettingsScreen() {
           ))}
         </View>
         <Text variant="caption" tone="muted">
-          Friends, requests and messaging are not built yet. These choices are saved now and applied when those features arrive.
-        </Text>
+          {t('settings.privacySettingsScreen.friendsRequestsMessagingBuiltYet')}</Text>
       </View>
     </Screen>
   );

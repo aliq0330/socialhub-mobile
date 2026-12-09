@@ -11,6 +11,8 @@ import { useAvatarEditor } from '../hooks/AvatarEditorContext';
 import { useFavoriteItems, useSetFavoriteItem } from '../hooks/avatarQueries';
 
 import { Group, Swatches } from './Controls';
+import { useT } from '@/core/i18n';
+import { catalogLabel } from '../domain/catalogText';
 
 const createStyles = (t: Theme) => ({
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
@@ -34,6 +36,7 @@ const createStyles = (t: Theme) => ({
 
 /** Slots that are removed together with the item shown in their category. */
 export function ItemBrowser({ categoryIds }: { categoryIds: readonly OutfitCategoryId[] }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { config, update } = useAvatarEditor();
   const favorites = useFavoriteItems();
@@ -57,18 +60,18 @@ export function ItemBrowser({ categoryIds }: { categoryIds: readonly OutfitCateg
     <View style={{ gap: 16 }}>
       <View style={styles.chips}>
         {categories.map((c) => (
-          <Chip key={c.id} label={c.label} icon={c.icon as IconName} selected={selected === c.id} onPress={() => setSelected(c.id)} />
+          <Chip key={c.id} label={catalogLabel(c.label)} icon={c.icon as IconName} selected={selected === c.id} onPress={() => setSelected(c.id)} />
         ))}
-        <Chip label="Favourites" icon="heart-outline" selected={selected === 'favorites'} onPress={() => setSelected('favorites')} />
+        <Chip label={t('avatar.itemBrowser.favourites')} icon="heart-outline" selected={selected === 'favorites'} onPress={() => setSelected('favorites')} />
       </View>
 
-      {favorites.isError ? <ErrorState title="Favourites unavailable" message="Your favourites could not be loaded. You can still pick items." onRetry={() => void favorites.refetch()} /> : null}
+      {favorites.isError ? <ErrorState title={t('avatar.itemBrowser.favouritesUnavailable')} message={t('avatar.itemBrowser.favouritesCouldLoadedStillPick')} onRetry={() => void favorites.refetch()} /> : null}
 
       {items.length === 0 ? (
         <EmptyState
           icon={selected === 'favorites' ? 'heart-outline' : 'shirt-outline'}
-          title={selected === 'favorites' ? 'No favourites yet' : 'Nothing here yet'}
-          description={selected === 'favorites' ? 'Tap the heart on an item to keep it here.' : 'There are no items in this category for this character yet.'}
+          title={selected === 'favorites' ? t('avatar.itemBrowser.favouritesYet') : t('avatar.itemBrowser.nothingHereYet')}
+          description={selected === 'favorites' ? t('avatar.itemBrowser.tapHeartItemKeepHere') : t('avatar.itemBrowser.thereItemsCategoryCharacterYet')}
         />
       ) : (
         <View style={styles.list}>
@@ -82,7 +85,7 @@ export function ItemBrowser({ categoryIds }: { categoryIds: readonly OutfitCateg
               <View key={item.id} style={[styles.item, on ? styles.itemOn : null]}>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`${item.name}${on ? ', worn. Tap to remove' : ''}`}
+                  accessibilityLabel={on ? t('avatar.itemBrowser.wornTapToRemove', { name: catalogLabel(item.name) }) : catalogLabel(item.name)}
                   accessibilityState={{ selected: on }}
                   onPress={() =>
                     update((c) => {
@@ -95,13 +98,13 @@ export function ItemBrowser({ categoryIds }: { categoryIds: readonly OutfitCateg
                 >
                   <View style={[styles.dot, { backgroundColor: hex }]} />
                   <Text variant="bodyStrong" style={styles.grow} numberOfLines={1}>
-                    {item.name}
+                    {catalogLabel(item.name)}
                   </Text>
                   {on ? <Icon name="checkmark-circle" tone="accent" /> : null}
                 </Pressable>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={fav ? `Remove ${item.name} from favourites` : `Add ${item.name} to favourites`}
+                  accessibilityLabel={fav ? t('avatar.itemBrowser.removeFavourites', { name: catalogLabel(item.name) }) : t('avatar.itemBrowser.addFavourites', { name: catalogLabel(item.name) })}
                   onPress={() => setFavorite.mutate({ itemId: item.id, favorite: !fav })}
                   style={styles.heart}
                 >
@@ -114,8 +117,7 @@ export function ItemBrowser({ categoryIds }: { categoryIds: readonly OutfitCateg
       )}
       {setFavorite.isError ? (
         <Text variant="caption" tone="secondary">
-          Could not update favourites. Check your connection and try again.
-        </Text>
+          {t('avatar.itemBrowser.couldUpdateFavouritesCheckConnection')}</Text>
       ) : null}
     </View>
   );
@@ -123,11 +125,12 @@ export function ItemBrowser({ categoryIds }: { categoryIds: readonly OutfitCateg
 
 /** Recolour or remove each worn piece. Removing the top never touches the bottom. */
 export function WornPieces({ slots }: { slots: readonly SlotId[] }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { config, update } = useAvatarEditor();
   const worn = slots.map((slot) => ({ slot, entry: getWorn(config, slot) })).filter((w) => w.entry);
   if (worn.length === 0) {
-    return <EmptyState icon="color-palette-outline" title="Nothing worn here" description="Pick an item first, then you can change its colour." />;
+    return <EmptyState icon="color-palette-outline" title={t('avatar.wornPieces.nothingWornHere')} description={t('avatar.wornPieces.pickItemFirstThenChange')} />;
   }
   return (
     <View style={{ gap: 20 }}>
@@ -135,10 +138,10 @@ export function WornPieces({ slots }: { slots: readonly SlotId[] }) {
         const item = entry ? getItem(entry.itemId) : undefined;
         if (!entry || !item) return null;
         return (
-          <Group key={slot} label={item.name}>
+          <Group key={slot} label={catalogLabel(item.name)}>
             <Swatches colors={paletteFor(item)} value={entry.colorId} onChange={(id) => update((c) => recolorSlot(c, slot, id))} />
             <View style={styles.chips}>
-              <Button label="Remove" variant="ghost" compact icon="close-circle-outline" onPress={() => update((c) => unequipSlot(c, slot))} />
+              <Button label={t('common.shared.remove')} variant="ghost" compact icon="close-circle-outline" onPress={() => update((c) => unequipSlot(c, slot))} />
             </View>
           </Group>
         );

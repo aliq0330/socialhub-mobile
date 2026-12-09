@@ -8,6 +8,7 @@ import type {
   RoomStatus,
   VenueDefinition,
 } from '../venue-core/types.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 /** Permissions that a moderator can strip from someone by muting them. */
 export const MUTABLE_PERMISSIONS: readonly Permission[] = ['chat.send', 'voice.speak', 'video.share'];
@@ -50,19 +51,19 @@ export function checkRoleAssignment(args: {
   const actorRole = getRole(definition, actor.roleId);
   const targetRole = getRole(definition, target.roleId);
   const newRole = getRole(definition, newRoleId);
-  if (!actorRole || !targetRole) return fail('invalid-role', 'Participant has an unknown role.');
-  if (!newRole) return fail('invalid-role', `${definition.name} has no role "${newRoleId}".`);
+  if (!actorRole || !targetRole) return fail('invalid-role', translate('venues.checkRoleAssignment.participantUnknownRole'));
+  if (!newRole) return fail('invalid-role', translate('venues.checkRoleAssignment.role', { name: definition.name, newRoleId }));
   if (!roleHasPermission(actorRole, 'roles.assign')) {
-    return fail('permission-denied', `${actorRole.label} cannot assign roles.`);
+    return fail('permission-denied', translate('venues.checkRoleAssignment.cannotAssignRoles', { label: actorRole.label }));
   }
-  if (actor.userId === target.userId) return fail('invalid-target', 'You cannot change your own role.');
+  if (actor.userId === target.userId) return fail('invalid-target', translate('venues.checkRoleAssignment.cannotChangeOwnRole'));
   if (actorRole.rank <= targetRole.rank) {
-    return fail('permission-denied', `${actorRole.label} does not outrank ${targetRole.label}.`);
+    return fail('permission-denied', translate('venues.checkRoleAssignment.doesOutrank', { label: actorRole.label, label2: targetRole.label }));
   }
-  if (newRole.id === definition.hostRole) return fail('role-unavailable', 'The host role can only be transferred.');
-  if (newRole.rank > actorRole.rank) return fail('permission-denied', `You cannot grant a role above your own.`);
+  if (newRole.id === definition.hostRole) return fail('role-unavailable', translate('venues.checkRoleAssignment.hostRoleOnlyTransferred'));
+  if (newRole.rank > actorRole.rank) return fail('permission-denied', translate('venues.checkRoleAssignment.cannotGrantRoleAboveOwn'));
   if (target.roleId !== newRole.id && !hasRoleCapacity(newRole, counts)) {
-    return fail('role-full', `${newRole.label} is already at its limit.`);
+    return fail('role-full', translate('venues.checkRoleAssignment.alreadyItsLimit', { label: newRole.label }));
   }
   return ok(newRole);
 }
@@ -88,16 +89,16 @@ export function evaluatePermission(
   participant: Pick<Participant, 'roleId' | 'muted'> | undefined,
   permission: Permission,
 ): Result<true> {
-  if (!participant) return fail('not-in-room', 'You are not in this room.');
-  if (state.status === 'closed') return fail('room-closed', 'This room is closed.');
+  if (!participant) return fail('not-in-room', translate('common.shared.room'));
+  if (state.status === 'closed') return fail('room-closed', translate('common.shared.roomClosed'));
   const role = getRole(definition, participant.roleId);
   if (!role || !roleHasPermission(role, permission)) {
-    return fail('permission-denied', `${role?.label ?? 'Your role'} cannot do that.`);
+    return fail('permission-denied', role ? translate('venues.evaluatePermission.roleCannotDo', { role: role.label }) : translate('venues.evaluatePermission.yourRoleCannotDo'));
   }
-  if (participant.muted && MUTABLE_PERMISSIONS.includes(permission)) return fail('muted', 'You have been muted.');
+  if (participant.muted && MUTABLE_PERMISSIONS.includes(permission)) return fail('muted', translate('venues.evaluatePermission.beenMuted'));
   const restricted = definition.phases?.phases.find((p) => p.id === state.phase)?.restrict?.[permission];
   if (restricted && !restricted.includes(participant.roleId)) {
-    return fail('phase-restricted', `Only ${restricted.join(', ')} can do that during this phase.`);
+    return fail('phase-restricted', translate('venues.evaluatePermission.onlyDoDuringPhase', { roles: restricted.join(', ') }));
   }
   return ok(true);
 }

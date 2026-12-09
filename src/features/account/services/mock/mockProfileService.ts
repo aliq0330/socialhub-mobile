@@ -2,6 +2,7 @@ import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts
 import type { Profile, ProfileUpdate } from '../../types/index.ts';
 import { normalizeUsername, validateBio, validateDisplayName, validateUsername } from '../../validation.ts';
 import type { ProfileService } from '../profileService.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 /**
  * Demo-mode profiles, kept in memory. They reset when the app restarts and are never sent
@@ -27,14 +28,14 @@ export class MockProfileService implements ProfileService {
 
   updateProfile(userId: string, update: ProfileUpdate): Promise<ServiceResult<Profile>> {
     const current = this.profiles.get(userId);
-    if (!current) return Promise.resolve(fail('forbidden', 'You can only edit your own profile.'));
+    if (!current) return Promise.resolve(fail('forbidden', translate('common.shared.onlyEditOwnProfile')));
     const next: Profile = { ...current };
     if (update.username !== undefined) {
       const problem = validateUsername(update.username);
       if (problem) return Promise.resolve(fail('invalid_username', problem));
       const name = normalizeUsername(update.username);
       for (const other of this.profiles.values()) {
-        if (other.id !== userId && other.username === name) return Promise.resolve(fail('username_taken', 'That username is already taken.'));
+        if (other.id !== userId && other.username === name) return Promise.resolve(fail('username_taken', translate('common.shared.usernameAlreadyTaken')));
       }
       next.username = name;
     }

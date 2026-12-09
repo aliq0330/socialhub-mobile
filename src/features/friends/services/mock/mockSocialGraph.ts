@@ -1,6 +1,7 @@
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import type { BlockedUser, Friend, FriendRequest, Relationship, RequestDirection, SearchResult } from '../../types/index.ts';
 import { cleanSearchTerm, type BlockService, type FriendshipService, type PresenceService, type SocialServices, type UserSearchService } from '../socialServices.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 export interface MockPerson {
   userId: string;
@@ -81,7 +82,7 @@ export class MockSocialGraph {
     }
     if (this.people.get(target)?.allowFriendRequests === false) return fail('not_allowed', msg.notAllowed);
     if (this.edges.filter((e) => e.requester === this.meId && e.status === 'pending').length >= 50) {
-      return fail('too_many_requests', 'You have too many pending requests. Wait for some to be answered.');
+      return fail('too_many_requests', translate('friends.mockSocialGraph.tooManyPendingRequestsWait'));
     }
     this.edges.push({ id: this.nextId(), requester: this.meId, addressee: target, status: 'pending', at: new Date().toISOString() });
     return ok('pending');

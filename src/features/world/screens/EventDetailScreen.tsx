@@ -9,11 +9,13 @@ import { Badge, Button, ErrorState, LoadingState, Notice, Screen, Text } from '@
 
 import { EVENT_KINDS, eventAction, eventTimeLabel, isFull } from '../engine/worldEvents';
 import { useWorldContext, useWorldEvents } from '../hooks';
+import { formatDateTime, formatTime, useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({ gap: { gap: t.spacing.lg }, row: { flexDirection: 'row' as const, gap: t.spacing.sm, flexWrap: 'wrap' as const } });
 
 /** One event: details, who is going, and the action that fits (RSVP / start / enter / end). */
 export function EventDetailScreen({ eventId }: { eventId: string }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { services, me } = useWorldContext();
   const events = useWorldEvents(false);
@@ -23,7 +25,7 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
   const ev = events.data?.find((e) => e.id === eventId);
 
   if (events.isPending) return <LoadingState />;
-  if (!ev) return <ErrorState message="This event is no longer available." />;
+  if (!ev) return <ErrorState message={t('multiplayer.eventDetailScreen.eventLongerAvailable')} />;
 
   const kind = EVENT_KINDS.find((k) => k.id === ev.kind);
   const action = eventAction(ev, me.userId, Date.now());
@@ -50,21 +52,21 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
       <View style={styles.gap}>
         <View style={styles.row}>
           <Badge label={kind?.label ?? ev.kind} />
-          <Badge label={`${ev.goingCount}/${ev.maxParticipants} going`} />
-          <Badge label={ev.access === 'public' ? 'Public' : ev.access === 'friends' ? 'Friends' : 'Invite only'} />
-          {ev.status === 'live' ? <Badge label="Live" tone="primary" /> : null}
+          <Badge label={t('multiplayer.eventDetailScreen.going', { goingCount: ev.goingCount, maxParticipants: ev.maxParticipants })} />
+          <Badge label={ev.access === 'public' ? t('common.shared.public') : ev.access === 'friends' ? t('common.shared.friends') : t('common.shared.inviteOnly')} />
+          {ev.status === 'live' ? <Badge label={t('common.shared.live')} tone="primary" /> : null}
         </View>
         {ev.description ? <Text>{ev.description}</Text> : null}
-        <Text tone="muted">Hosted by @{ev.ownerUsername}</Text>
+        <Text tone="muted">{t('multiplayer.eventDetailScreen.hostedBy', { owner: ev.ownerUsername })}</Text>
         <Text tone="muted">
-          {new Date(ev.startsAt).toLocaleString()} – {new Date(ev.endsAt).toLocaleTimeString()}
+          {formatDateTime(ev.startsAt)} – {formatTime(ev.endsAt)}
         </Text>
-        {error ? <Notice tone="error" title="Could not do that" message={error} /> : null}
-        {action === 'rsvp' ? <Button label={isFull(ev) ? 'Event is full' : "I'm going"} disabled={isFull(ev)} loading={busy} onPress={() => void run(() => services.events.rsvp(ev.id, true))} /> : null}
-        {action === 'wait' ? <Notice tone="info" title="Not started yet" message={ev.ownerId === me.userId ? 'You can start the event 15 minutes before it begins.' : "You are going. You can enter when the host starts the event."} /> : null}
+        {error ? <Notice tone="error" title={t('multiplayer.eventDetailScreen.couldDo')} message={error} /> : null}
+        {action === 'rsvp' ? <Button label={isFull(ev) ? t('multiplayer.eventDetailScreen.eventFull') : t('multiplayer.eventDetailScreen.iMGoing')} disabled={isFull(ev)} loading={busy} onPress={() => void run(() => services.events.rsvp(ev.id, true))} /> : null}
+        {action === 'wait' ? <Notice tone="info" title={t('multiplayer.eventDetailScreen.startedYet')} message={ev.ownerId === me.userId ? t('multiplayer.eventDetailScreen.startEvent15MinutesBefore') : t('multiplayer.eventDetailScreen.goingEnterWhenHostStarts')} /> : null}
         {action === 'start' ? (
           <Button
-            label="Start the event"
+            label={t('multiplayer.eventDetailScreen.startEvent')}
             icon="play-outline"
             loading={busy}
             onPress={() =>
@@ -75,9 +77,9 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
             }
           />
         ) : null}
-        {action === 'enter' && ev.roomId ? <Button label="Enter the event" icon="enter-outline" loading={busy} onPress={() => void run(() => services.events.enter(ev.id), (roomId) => typeof roomId === 'string' && void enterRoom(roomId))} /> : null}
+        {action === 'enter' && ev.roomId ? <Button label={t('multiplayer.eventDetailScreen.enterEvent')} icon="enter-outline" loading={busy} onPress={() => void run(() => services.events.enter(ev.id), (roomId) => typeof roomId === 'string' && void enterRoom(roomId))} /> : null}
         {ev.ownerId === me.userId && ev.status !== 'ended' ? (
-          <Button label={ev.status === 'live' ? 'End the event' : 'Cancel the event'} variant="secondary" loading={busy} onPress={() => void run(() => services.events.end(ev.id, ev.status !== 'live'), () => router.back())} />
+          <Button label={ev.status === 'live' ? t('multiplayer.eventDetailScreen.endEvent') : t('multiplayer.eventDetailScreen.cancelEvent')} variant="secondary" loading={busy} onPress={() => void run(() => services.events.end(ev.id, ev.status !== 'live'), () => router.back())} />
         ) : null}
       </View>
     </Screen>

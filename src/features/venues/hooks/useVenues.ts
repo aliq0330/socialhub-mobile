@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import { demoUser } from '@/core/mock/currentUser';
+import { useLanguage } from '@/core/i18n';
 import { useModuleRegistryVersion } from '@/core/modules';
 
 import {
@@ -17,6 +18,7 @@ import type { VenueOverviewItem, VenueTypeInfo } from '../types';
 export function useVenueTypes(): VenueTypeInfo[] {
   const moduleVersion = useModuleRegistryVersion();
   const registryVersion = useSyncExternalStore(venueRegistry.subscribe, venueRegistry.getSnapshot);
+  const language = useLanguage();
 
   useEffect(() => {
     syncVenueExtensions();
@@ -25,7 +27,7 @@ export function useVenueTypes(): VenueTypeInfo[] {
   return useMemo(
     () => venueRegistry.list().map((definition) => ({ definition, gate: venueRegistry.getGate(definition.id) })),
     // Both counters change whenever the inputs of `getGate` / `list` change.
-    [moduleVersion, registryVersion],
+    [moduleVersion, registryVersion, language],
   );
 }
 

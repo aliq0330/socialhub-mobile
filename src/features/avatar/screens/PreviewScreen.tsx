@@ -6,11 +6,12 @@ import { Chip, Notice, Text } from '@/shared/components';
 
 import { StepScreen } from '../components/StepScreen';
 import { Group } from '../components/Controls';
-import { ANIMATIONS, ANIMATION_IDS } from '../domain/animation';
+import { ANIMATION_IDS, animationLabel } from '../domain/animation';
 import { useAvatarEditor } from '../hooks/AvatarEditorContext';
 import { AvatarView } from '../rendering/AvatarView';
 import { getActiveRenderer, getRendererStatus } from '../rendering/registry';
 import type { AvatarFraming } from '../rendering/types';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   stage: { alignItems: 'center' as const, padding: t.spacing.lg, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border },
@@ -19,6 +20,7 @@ const createStyles = (t: Theme) => ({
 
 /** Screen 7 of 10: preview before saving. Says plainly which renderer is active and what it cannot do. */
 export function AvatarPreviewScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { config } = useAvatarEditor();
   const [framing, setFraming] = useState<AvatarFraming>('full');
@@ -26,33 +28,32 @@ export function AvatarPreviewScreen() {
   const renderer = getActiveRenderer();
 
   return (
-    <StepScreen title="Preview" hint="Check your avatar from head to toe before saving." next="/avatar/save" nextLabel="Continue to save" noStage>
+    <StepScreen title={t('common.shared.preview')} hint={t('avatar.avatarPreviewScreen.checkAvatarHeadToeBefore')} next="/avatar/save" nextLabel={t('avatar.avatarPreviewScreen.continueSave')} noStage>
       <View style={styles.stage}>
         <AvatarView config={config} size={framing === 'full' ? 340 : 260} framing={framing} />
       </View>
       <View style={styles.chips}>
-        <Chip label="Full body" selected={framing === 'full'} onPress={() => setFraming('full')} />
-        <Chip label="Portrait" selected={framing === 'bust'} onPress={() => setFraming('bust')} />
+        <Chip label={t('avatar.avatarPreviewScreen.fullBody')} selected={framing === 'full'} onPress={() => setFraming('full')} />
+        <Chip label={t('avatar.avatarPreviewScreen.portrait')} selected={framing === 'bust'} onPress={() => setFraming('bust')} />
       </View>
       <Notice
         tone={status.threeAvailable ? 'success' : 'info'}
-        title={status.threeAvailable ? '3D preview' : `Showing the ${status.activeLabel} preview`}
+        title={status.threeAvailable ? t('avatar.avatarPreviewScreen.text3DPreview') : t('avatar.avatarPreviewScreen.showingPreview', { activeLabel: status.activeLabel })}
         message={
           status.threeAvailable
-            ? 'The 3D renderer is active.'
-            : `3D is not available yet. ${status.threeReason ?? ''} Your avatar is stored in a renderer-independent format, so it will show in 3D once that is ready.`
+            ? t('avatar.avatarPreviewScreen.text3DRendererActive')
+            : t('avatar.avatarPreviewScreen.threeUnavailable', { reason: status.threeReason ?? '' })
         }
       />
-      <Group label="Animations">
+      <Group label={t('avatar.avatarPreviewScreen.animations')}>
         <View style={styles.chips}>
           {ANIMATION_IDS.map((id) => {
             const supported = renderer.supportedAnimations.includes(id);
-            return <Chip key={id} label={ANIMATIONS[id].label} selected={supported && id === 'idle'} />;
+            return <Chip key={id} label={animationLabel(id)} selected={supported && id === 'idle'} />;
           })}
         </View>
         <Text variant="caption" tone="secondary">
-          Only “Idle” is available in the current preview. The other animations need the 3D renderer.
-        </Text>
+          {t('avatar.avatarPreviewScreen.onlyIdleAvailableCurrentPreview')}</Text>
       </Group>
     </StepScreen>
   );

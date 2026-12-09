@@ -10,14 +10,15 @@ import type { RoomSummary } from '../engine/ports';
 import type { RoomSettingsInput } from '../services/types';
 
 import { Sheet } from './Sheet';
+import { translate, useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({ row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm }, gap: { gap: t.spacing.md } });
 
 const ACCESS: ReadonlyArray<{ id: RoomSummary['access']; label: string }> = [
-  { id: 'public', label: 'Public' },
-  { id: 'friends', label: 'Friends' },
-  { id: 'invite', label: 'Invite only' },
-  { id: 'password', label: 'Password' },
+  { id: 'public', get label() { return translate('common.shared.public'); } },
+  { id: 'friends', get label() { return translate('common.shared.friends'); } },
+  { id: 'invite', get label() { return translate('common.shared.inviteOnly'); } },
+  { id: 'password', get label() { return translate('common.shared.password'); } },
 ];
 
 interface Props {
@@ -32,6 +33,7 @@ interface Props {
 
 /** Room settings. Everyone can leave; the host can rename, resize, lock, change access, or close the room. */
 export function RoomSettingsSheet({ visible, room, isHost, onClose, onSave, onCloseRoom, onLeave }: Props) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const [name, setName] = useState(room.name);
   const [capacity, setCapacity] = useState(String(room.capacity));
@@ -43,8 +45,8 @@ export function RoomSettingsSheet({ visible, room, isHost, onClose, onSave, onCl
 
   const save = async () => {
     const cap = Number.parseInt(capacity, 10);
-    if (!Number.isInteger(cap) || cap < 2 || cap > 200) return setError('Capacity must be between 2 and 200.');
-    if (access === 'password' && room.access !== 'password' && password.length < 4) return setError('Choose a password of at least 4 characters.');
+    if (!Number.isInteger(cap) || cap < 2 || cap > 200) return setError(t('multiplayer.roomSettingsSheet.capacityMustBetween2200'));
+    if (access === 'password' && room.access !== 'password' && password.length < 4) return setError(t('multiplayer.roomSettingsSheet.choosePasswordLeast4Characters'));
     setBusy(true);
     const err = await onSave({ name: name.trim(), capacity: cap, access, status: locked ? 'locked' : 'open', ...(access === 'password' && password ? { password } : {}) });
     setBusy(false);
@@ -53,28 +55,28 @@ export function RoomSettingsSheet({ visible, room, isHost, onClose, onSave, onCl
   };
 
   return (
-    <Sheet visible={visible} title="Room settings" onClose={onClose}>
+    <Sheet visible={visible} title={t('common.shared.roomSettings')} onClose={onClose}>
       <View style={styles.gap}>
         <Text tone="muted">
-          {room.members}/{room.capacity} people · {isHost ? 'You are the host' : 'Only the host can change settings'}
+          {t('multiplayer.roomSettingsSheet.people', { count: room.members, members: room.members, capacity: room.capacity })} · {isHost ? t('multiplayer.roomSettingsSheet.youAreHost') : t('multiplayer.roomSettingsSheet.onlyHostCanChange')}
         </Text>
         {isHost ? (
           <>
-            <TextField label="Room name" value={name} onChangeText={setName} maxLength={60} />
-            <TextField label="Capacity (2–200)" value={capacity} onChangeText={setCapacity} keyboardType="number-pad" />
+            <TextField label={t('common.shared.roomName')} value={name} onChangeText={setName} maxLength={60} />
+            <TextField label={t('multiplayer.roomSettingsSheet.capacity2200')} value={capacity} onChangeText={setCapacity} keyboardType="number-pad" />
             <View style={styles.row}>
               {ACCESS.map((a) => (
                 <Chip key={a.id} label={a.label} selected={access === a.id} onPress={() => setAccess(a.id)} />
               ))}
             </View>
-            {access === 'password' ? <TextField label="Password" value={password} onChangeText={setPassword} secure placeholder={room.access === 'password' ? 'Leave empty to keep the current one' : ''} /> : null}
+            {access === 'password' ? <TextField label={t('common.shared.password')} value={password} onChangeText={setPassword} secure placeholder={room.access === 'password' ? t('multiplayer.roomSettingsSheet.leaveEmptyKeepCurrentOne') : ''} /> : null}
             <View style={styles.row}>
-              <Chip label={locked ? 'Locked: nobody new can join' : 'Open to join'} selected={locked} onPress={() => setLocked((v) => !v)} />
+              <Chip label={locked ? t('multiplayer.roomSettingsSheet.lockedNobodyNewJoin') : t('multiplayer.roomSettingsSheet.openJoin')} selected={locked} onPress={() => setLocked((v) => !v)} />
             </View>
             {error ? <Text tone="danger">{error}</Text> : null}
-            <Button label="Save settings" loading={busy} onPress={() => void save()} />
+            <Button label={t('multiplayer.roomSettingsSheet.saveSettings')} loading={busy} onPress={() => void save()} />
             <Button
-              label="Close room for everyone"
+              label={t('multiplayer.roomSettingsSheet.closeRoomEveryone')}
               variant="secondary"
               icon="trash-outline"
               onPress={async () => {
@@ -87,13 +89,13 @@ export function RoomSettingsSheet({ visible, room, isHost, onClose, onSave, onCl
           </>
         ) : null}
         <View style={styles.row}>
-          <Chip label="Microphone: not available" selected={false} onPress={() => undefined} />
-          <Chip label="Camera: not available" selected={false} onPress={() => undefined} />
+          <Chip label={t('multiplayer.roomSettingsSheet.microphoneAvailable')} selected={false} onPress={() => undefined} />
+          <Chip label={t('multiplayer.roomSettingsSheet.cameraAvailable')} selected={false} onPress={() => undefined} />
         </View>
         <Text variant="caption" tone="muted">
           {unavailableMedia.capabilities.reason}
         </Text>
-        <Button label="Leave room" variant={isHost ? 'ghost' : 'secondary'} icon="exit-outline" onPress={onLeave} />
+        <Button label={t('common.shared.leaveRoom')} variant={isHost ? 'ghost' : 'secondary'} icon="exit-outline" onPress={onLeave} />
       </View>
     </Sheet>
   );

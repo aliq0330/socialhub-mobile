@@ -7,21 +7,23 @@ import { HorizontalList, QueryBoundary, SectionHeader } from '@/shared/component
 import { useRecommendedCommunities } from '../hooks/useCommunities';
 
 import { CommunityCard } from './CommunityCard';
+import { useT } from '@/core/i18n';
 
 export function RecommendedCommunitiesSection() {
+  const t = useT();
   const query = useRecommendedCommunities();
   return (
     <View>
       <SectionHeader
-        title="Recommended communities"
-        subtitle="Based on what is popular"
-        actionLabel="See all"
+        title={t('communities.recommendedCommunitiesSection.recommendedCommunities')}
+        subtitle={t('communities.recommendedCommunitiesSection.basedWhatPopular')}
+        actionLabel={t('common.shared.seeAll')}
         onActionPress={() => router.push(ROUTES.communities)}
       />
       <QueryBoundary
         query={query}
-        emptyTitle="No recommendations yet"
-        emptyDescription="Join a few communities and we will suggest more."
+        emptyTitle={t('communities.recommendedCommunitiesSection.recommendationsYet')}
+        emptyDescription={t('communities.recommendedCommunitiesSection.joinFewCommunitiesWeSuggest')}
         emptyIcon="people-circle-outline"
       >
         {(communities) => (

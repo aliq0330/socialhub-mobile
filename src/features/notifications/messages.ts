@@ -1,0 +1,60 @@
+import { getActiveLanguage, translateIn } from '../../core/i18n/translate.ts';
+import type { Language } from '../../core/i18n/languages.ts';
+import type { AppNotification } from './types/index.ts';
+
+/**
+ * Notifications are stored as a TYPE plus PARAMETERS, never as finished sentences. The wording is produced when the
+ * notification is shown (in-app) or sent (push), in the recipient's language, so one stored notification reads correctly
+ * on a Turkish phone and an English phone alike.
+ *
+ * Text lives in `notifications.types.<type>.title|body` (locales/{tr,en}/notifications.ts); parameters are written in
+ * snake_case in the text ({{sender_name}}). To add a notification: add the type here, add title and body in BOTH languages.
+ */
+export const NOTIFICATION_PARAMS = {
+  friend_request_received: ['sender_name'],
+  friend_request_accepted: ['friend_name'],
+  venue_invite_received: ['sender_name', 'venue_name'],
+  event_starting_soon: ['event_title', 'minutes'],
+  event_invite_received: ['sender_name', 'event_title'],
+  mention_received: ['sender_name', 'room_name'],
+} as const satisfies Record<string, readonly string[]>;
+
+export type NotificationType = keyof typeof NOTIFICATION_PARAMS;
+export const NOTIFICATION_TYPES = Object.keys(NOTIFICATION_PARAMS) as NotificationType[];
+
+export type NotificationParams = Record<string, string | number>;
+
+/** What is stored (or sent from the server): a type and its parameters. */
+export interface NotificationPayload {
+  type: NotificationType;
+  params: NotificationParams;
+}
+
+export interface NotificationText {
+  title: string;
+  body: string;
+}
+
+export function isNotificationType(value: unknown): value is NotificationType {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(NOTIFICATION_PARAMS, value);
+}
+
+/** Title and body for a payload in `language` (default: the active language). */
+export function notificationText(payload: NotificationPayload, language?: Language): NotificationText {
+  const lang = language ?? getActiveLanguage();
+  return {
+    title: translateIn(lang, `notifications.types.${payload.type}.title`, payload.params),
+    body: translateIn(lang, `notifications.types.${payload.type}.body`, payload.params),
+  };
+}
+
+/**
+ * Text of a stored notification. Notifications that carry a `type` are rendered in the viewer's language; older ones that only
+ * have finished `title`/`body` text (written before Phase 5) are shown as stored: backward compatible.
+ */
+export function textOf(notification: Pick<AppNotification, 'title' | 'body' | 'type' | 'params'>, language?: Language): NotificationText {
+  if (notification.type && isNotificationType(notification.type)) {
+    return notificationText({ type: notification.type, params: notification.params ?? {} }, language);
+  }
+  return { title: notification.title, body: notification.body };
+}

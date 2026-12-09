@@ -7,8 +7,10 @@ import { AuthLayout } from '../components/AuthLayout';
 import { useCooldown } from '../hooks/useCooldown';
 import { accountServices } from '../services';
 import { validateEmail } from '../validation';
+import { useT } from '@/core/i18n';
 
 export function ForgotPasswordScreen() {
+  const t = useT();
   const [email, setEmail] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -32,17 +34,17 @@ export function ForgotPasswordScreen() {
   };
 
   return (
-    <AuthLayout title="Reset your password" subtitle="Enter your email and we will send you a link to choose a new password." icon="key">
+    <AuthLayout title={t('auth.forgotPasswordScreen.resetPassword')} subtitle={t('auth.forgotPasswordScreen.enterEmailWeSendLink')} icon="key">
       {error ? <Notice tone="error" message={error} /> : null}
       {sent ? (
         <Notice
           tone="success"
-          title="Check your email"
-          message="If an account exists for that address, a reset link is on its way. Open the link on this device to choose a new password."
+          title={t('common.shared.checkEmail')}
+          message={t('auth.forgotPasswordScreen.accountExistsAddressResetLink')}
         />
       ) : null}
       <TextField
-        label="Email"
+        label={t('common.shared.email')}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -55,13 +57,13 @@ export function ForgotPasswordScreen() {
         onSubmitEditing={() => void submit()}
       />
       <Button
-        label={cooldown.active ? `Send again in ${cooldown.remaining}s` : sent ? 'Send the link again' : 'Send reset link'}
+        label={cooldown.active ? t('auth.forgotPasswordScreen.sendAgainS', { remaining: cooldown.remaining }) : sent ? t('auth.forgotPasswordScreen.sendLinkAgain') : t('auth.forgotPasswordScreen.sendResetLink')}
         fullWidth
         loading={busy}
         disabled={cooldown.active}
         onPress={() => void submit()}
       />
-      <Button label="Back to sign in" variant="ghost" fullWidth onPress={() => router.replace('/login')} />
+      <Button label={t('auth.forgotPasswordScreen.backSign')} variant="ghost" fullWidth onPress={() => router.replace('/login')} />
     </AuthLayout>
   );
 }

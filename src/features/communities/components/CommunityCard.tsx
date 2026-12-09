@@ -6,6 +6,7 @@ import { useAccentColor } from '@/shared/hooks';
 import { formatCount } from '@/shared/utils';
 
 import type { Community } from '../types';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   card: { width: 230 },
@@ -14,6 +15,7 @@ const createStyles = (t: Theme) => ({
 });
 
 export function CommunityCard({ community, fullWidth }: { community: Community; fullWidth?: boolean }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const accent = useAccentColor(community.accent);
   return (
@@ -31,7 +33,7 @@ export function CommunityCard({ community, fullWidth }: { community: Community; 
         <View style={styles.row}>
           <Icon name="people-outline" size={14} tone="secondary" />
           <Text variant="caption" tone="secondary">
-            {formatCount(community.memberCount)} members · {community.channelCount} channels
+            {t('communities.communityCard.members', { count: community.memberCount, formatted: formatCount(community.memberCount) })} · {t('communities.communityCard.channels', { count: community.channelCount })}
           </Text>
         </View>
       </View>

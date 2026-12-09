@@ -6,6 +6,7 @@ import type {
   VenueFeatures,
   ZoneDefinition,
 } from '../venue-core/types.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 export interface CustomVenueInput {
   id: string;
@@ -69,9 +70,9 @@ export function createCustomVenue(input: CustomVenueInput): VenueDefinition {
     hostRole: input.hostRole ?? 'host',
     defaultRole: input.defaultRole ?? 'guest',
     roles: input.roles ?? DEFAULT_ROLES,
-    zones: input.zones ?? [{ id: 'main', label: 'Main area', kind: 'other', isDefault: true }],
+    zones: input.zones ?? [{ id: 'main', label: translate('venues.createCustomVenue.mainArea'), kind: 'other', isDefault: true }],
     interactions:
-      input.interactions ?? [{ id: 'wave', label: 'Wave', icon: 'hand-left-outline', permission: 'emote', target: 'none', cooldownMs: 2000 }],
+      input.interactions ?? [{ id: 'wave', label: translate('common.shared.wave'), icon: 'hand-left-outline', permission: 'emote', target: 'none', cooldownMs: 2000 }],
     settings: input.settings ?? [],
     features: { textChat: true, voice: 'optional', video: 'none', ...input.features },
     ...(input.modules ? { modules: input.modules } : {}),

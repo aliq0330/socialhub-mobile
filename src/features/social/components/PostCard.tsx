@@ -6,6 +6,7 @@ import { useAccentColor } from '@/shared/hooks';
 import { formatCount, formatRelativeTime } from '@/shared/utils';
 
 import type { Post } from '../types';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md },
@@ -16,6 +17,7 @@ const createStyles = (t: Theme) => ({
 });
 
 export function PostCard({ post }: { post: Post }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const accent = useAccentColor(post.accent);
   return (
@@ -28,7 +30,7 @@ export function PostCard({ post }: { post: Post }) {
           </Text>
           <Text variant="caption" tone="secondary" numberOfLines={1}>
             @{post.authorHandle}
-            {post.communityName ? ` · in ${post.communityName}` : ''} · {formatRelativeTime(post.createdAt)}
+            {post.communityName ? t('create.postCard.in', { communityName: post.communityName }) : ''} · {formatRelativeTime(post.createdAt)}
           </Text>
         </View>
       </View>

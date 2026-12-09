@@ -12,6 +12,7 @@ import {
   type VenueDefinition,
 } from '../engine';
 import type { IconName } from '@/shared/components';
+import { useT } from '@/core/i18n';
 
 interface InteractionPanelProps {
   definition: VenueDefinition;
@@ -22,6 +23,7 @@ interface InteractionPanelProps {
 
 /** Interaction buttons the current role may use in the current zone and phase. */
 export function InteractionPanel({ definition, room, me, onInteract }: InteractionPanelProps) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   if (!me) return null;
   const can = (permission: string) => evaluatePermission(definition, { status: room.status, phase: room.phase }, me, permission);
@@ -34,12 +36,10 @@ export function InteractionPanel({ definition, room, me, onInteract }: Interacti
     <Card>
       <View style={{ gap: 12 }}>
         <Text variant="overline" tone="secondary">
-          Interactions
-        </Text>
+          {t('common.shared.interactions')}</Text>
         {available.length === 0 ? (
           <Text variant="caption" tone="secondary">
-            Nothing to do from where you are. Try moving to another area.
-          </Text>
+            {t('venues.interactionPanel.nothingDoWhereTryMoving')}</Text>
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {available.map((interaction) => (

@@ -29,6 +29,7 @@ import { computeVenueAvailability, type RoomConfigInput, type VenueDefinition } 
 import { useAllRooms, useEnterRoom, useVenueActions, useVenueRooms, useVenueType } from '../hooks';
 import { venueServices } from '../services';
 import { categoryLabel } from '../utils';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
@@ -40,11 +41,12 @@ function mediaLabel(kind: 'none' | 'optional' | 'required', name: string): strin
 }
 
 function VenueAbout({ definition }: { definition: VenueDefinition }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   return (
     <>
       <View>
-        <SectionHeader title="Roles" subtitle="Who can be in the room" />
+        <SectionHeader title={t('venues.venueAbout.roles')} subtitle={t('venues.venueAbout.whoRoom')} />
         <Card>
           {definition.roles.map((role) => (
             <ListItem
@@ -53,7 +55,7 @@ function VenueAbout({ definition }: { definition: VenueDefinition }) {
               subtitle={role.description}
               trailing={
                 <Badge
-                  label={role.maxCount ? `Max ${role.maxCount}` : role.selectable ? 'Open' : 'Assigned'}
+                  label={role.maxCount ? t('venues.venueAbout.max', { maxCount: role.maxCount }) : role.selectable ? t('venues.venueAbout.open') : t('venues.venueAbout.assigned')}
                   tone={role.id === definition.hostRole ? 'primary' : 'neutral'}
                 />
               }
@@ -62,7 +64,7 @@ function VenueAbout({ definition }: { definition: VenueDefinition }) {
         </Card>
       </View>
       <View>
-        <SectionHeader title="Areas" />
+        <SectionHeader title={t('venues.venueAbout.areas')} />
         <View style={styles.chips}>
           {definition.zones.map((zone) => (
             <Badge key={zone.id} label={zone.capacity ? `${zone.label} · ${zone.capacity}` : zone.label} icon={zone.allowedRoles ? 'lock-closed' : undefined} />
@@ -70,7 +72,7 @@ function VenueAbout({ definition }: { definition: VenueDefinition }) {
         </View>
       </View>
       <View>
-        <SectionHeader title="Interactions" />
+        <SectionHeader title={t('common.shared.interactions')} />
         <View style={styles.chips}>
           {definition.interactions.map((i) => (
             <Badge key={i.id} label={i.label} icon={i.icon as IconName} />
@@ -79,7 +81,7 @@ function VenueAbout({ definition }: { definition: VenueDefinition }) {
       </View>
       {definition.phases ? (
         <View>
-          <SectionHeader title="Session states" subtitle="Steps the host moves the room through" />
+          <SectionHeader title={t('venues.venueAbout.sessionStates')} subtitle={t('venues.venueAbout.stepsHostMovesRoomThrough')} />
           <View style={styles.chips}>
             {definition.phases.phases.map((p, index) => (
               <Badge key={p.id} label={`${index + 1}. ${p.label}`} />
@@ -93,6 +95,7 @@ function VenueAbout({ definition }: { definition: VenueDefinition }) {
 
 /** Reusable detail screen: everything shown here comes from the venue's manifest. */
 export function VenueDetailScreen({ venueTypeId }: { venueTypeId: string }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const info = useVenueType(venueTypeId);
   const rooms = useVenueRooms(venueTypeId);
@@ -105,7 +108,7 @@ export function VenueDetailScreen({ venueTypeId }: { venueTypeId: string }) {
   if (!info) {
     return (
       <Screen scroll={false}>
-        <EmptyState icon="business-outline" title="Venue not found" description="This place is not installed in this build." />
+        <EmptyState icon="business-outline" title={t('venues.venueDetailScreen.venueFound')} description={t('venues.venueDetailScreen.placeInstalledBuild')} />
       </Screen>
     );
   }
@@ -113,9 +116,9 @@ export function VenueDetailScreen({ venueTypeId }: { venueTypeId: string }) {
   const { definition, gate } = info;
   const availability = computeVenueAvailability(definition, rooms.data ?? [], gate, venueServices.dataSource);
   const features = [
-    definition.features.textChat ? 'Text chat' : null,
-    mediaLabel(definition.features.voice, 'Voice'),
-    mediaLabel(definition.features.video, 'Video'),
+    definition.features.textChat ? t('venues.venueDetailScreen.textChat') : null,
+    mediaLabel(definition.features.voice, t('venues.venueDetailScreen.voice')),
+    mediaLabel(definition.features.video, t('common.shared.video')),
   ].filter((f): f is string => !!f);
 
   const open = (roomId: string) => router.push(ROUTES.venueRoom(roomId));
@@ -135,7 +138,7 @@ export function VenueDetailScreen({ venueTypeId }: { venueTypeId: string }) {
             {definition.description}
           </Text>
           <View style={styles.chips}>
-            <Badge label={`${definition.capacity.min}-${definition.capacity.max} people`} icon="people-outline" />
+            <Badge label={t('venues.venueDetailScreen.people', { min: definition.capacity.min, max: definition.capacity.max })} icon="people-outline" />
             {features.map((f) => (
               <Badge key={f} label={f} />
             ))}
@@ -146,14 +149,14 @@ export function VenueDetailScreen({ venueTypeId }: { venueTypeId: string }) {
             </Text>
           ) : (
             <Button
-              label={availability.joinableRooms > 0 ? 'Quick join' : 'Open a room'}
+              label={availability.joinableRooms > 0 ? t('venues.venueDetailScreen.quickJoin') : t('common.shared.openRoom')}
               icon="enter-outline"
               fullWidth
               onPress={async () => setJoinError(await enter(() => actions.quickJoin(definition.id)))}
             />
           )}
           {moduleRegistry.isAvailable('world') ? (
-            <Button label="Walk around live (beta)" icon="globe-outline" variant="secondary" fullWidth onPress={() => router.push(ROUTES.worldVenue(definition.id))} />
+            <Button label={t('venues.venueDetailScreen.walkAroundLiveBeta')} icon="globe-outline" variant="secondary" fullWidth onPress={() => router.push(ROUTES.worldVenue(definition.id))} />
           ) : null}
           {joinError ? (
             <Text variant="caption" tone="danger" accessibilityRole="alert">
@@ -163,14 +166,14 @@ export function VenueDetailScreen({ venueTypeId }: { venueTypeId: string }) {
         </View>
       </Card>
 
-      <DemoDataNotice message="Rooms and their participants are simulated in this build. Voice, video and 3D scenes are not implemented yet." />
+      <DemoDataNotice message={t('venues.venueDetailScreen.roomsTheirParticipantsSimulatedBuild')} />
 
       <View>
-        <SectionHeader title="Rooms" subtitle={`${availability.joinableRooms} open now`} />
+        <SectionHeader title={t('venues.venueDetailScreen.rooms')} subtitle={t('venues.venueDetailScreen.openNow', { joinableRooms: availability.joinableRooms })} />
         {rooms.isPending ? <LoadingState layout="list" count={2} /> : null}
         {rooms.isError ? <ErrorState onRetry={() => void rooms.refetch()} /> : null}
         {rooms.isSuccess && rooms.data.length === 0 ? (
-          <EmptyState icon="business-outline" title="No rooms yet" description="Be the first to open one below." />
+          <EmptyState icon="business-outline" title={t('common.shared.roomsYet')} description={t('venues.venueDetailScreen.firstOpenOneBelow')} />
         ) : null}
         {rooms.data && rooms.data.length > 0 ? (
           <View style={styles.gap}>
@@ -190,7 +193,7 @@ export function VenueDetailScreen({ venueTypeId }: { venueTypeId: string }) {
       </View>
 
       <View>
-        <SectionHeader title="Create a room" subtitle="Settings are specific to this venue" />
+        <SectionHeader title={t('common.shared.createRoom')} subtitle={t('venues.venueDetailScreen.settingsSpecificVenue')} />
         <CreateRoomForm
           definition={definition}
           disabled={!gate.available}

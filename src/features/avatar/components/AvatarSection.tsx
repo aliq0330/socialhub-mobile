@@ -6,6 +6,7 @@ import { Badge, Button, Card, ErrorState, Icon, SectionHeader, Skeleton, Text } 
 
 import { useMyAvatar } from '../hooks/avatarQueries';
 import { AvatarView } from '../rendering/AvatarView';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.lg },
@@ -15,15 +16,16 @@ const createStyles = (t: Theme) => ({
 
 /** Profile-tab card: your avatar with a way to create or edit it. */
 export function AvatarSection() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const router = useRouter();
   const query = useMyAvatar();
   return (
     <View>
-      <SectionHeader title="Your avatar" />
+      <SectionHeader title={t('avatar.avatarSection.avatar')} />
       <Card>
         {query.isPending ? <Skeleton height={120} /> : null}
-        {query.isError ? <ErrorState title="Could not load your avatar" onRetry={() => void query.refetch()} /> : null}
+        {query.isError ? <ErrorState title={t('common.shared.couldLoadAvatar')} onRetry={() => void query.refetch()} /> : null}
         {!query.isPending && !query.isError ? (
           <View style={styles.row}>
             {query.data ? (
@@ -34,13 +36,13 @@ export function AvatarSection() {
               </View>
             )}
             <View style={styles.info}>
-              <Text variant="subheading">{query.data ? 'Looking good' : 'No avatar yet'}</Text>
+              <Text variant="subheading">{query.data ? t('avatar.avatarSection.lookingGood') : t('avatar.avatarSection.avatarYet')}</Text>
               <Text variant="caption" tone="secondary">
-                {query.data ? 'Change your outfit, hair or face any time.' : 'Build a character that shows up next to your name.'}
+                {query.data ? t('avatar.avatarSection.changeOutfitHairFaceAny') : t('avatar.avatarSection.buildCharacterShowsUpNext')}
               </Text>
-              {query.data ? null : <Badge label="Takes about a minute" />}
+              {query.data ? null : <Badge label={t('avatar.avatarSection.takesAboutMinute')} />}
               <Button
-                label={query.data ? 'Edit avatar' : 'Create avatar'}
+                label={query.data ? t('common.shared.editAvatar') : t('avatar.avatarSection.createAvatar')}
                 icon="color-palette-outline"
                 variant={query.data ? 'secondary' : 'primary'}
                 compact

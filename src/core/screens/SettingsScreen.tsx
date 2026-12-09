@@ -3,6 +3,8 @@ import { Alert, Switch, View } from 'react-native';
 
 import { isSupabaseConfigured, supabaseConfig } from '@/core/config';
 import {
+  moduleDescription,
+  moduleName,
   moduleRegistry,
   resetModulesToDefaults,
   setModuleEnabled,
@@ -13,12 +15,15 @@ import {
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Badge, Button, Card, Chip, Icon, ListItem, Screen, SectionHeader, Text, type IconName } from '@/shared/components';
 import { useSettingsStore, type ThemePreference } from '@/store/settingsStore';
+import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, translate, useLanguage, useLanguageStore, useT } from '@/core/i18n';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string; icon: IconName }[] = [
-  { value: 'dark', label: 'Dark', icon: 'moon' },
-  { value: 'light', label: 'Light (preview)', icon: 'sunny' },
-  { value: 'system', label: 'System', icon: 'phone-portrait-outline' },
+  { value: 'dark', get label() { return translate('settings.settingsScreen.dark'); }, icon: 'moon' },
+  { value: 'light', get label() { return translate('settings.settingsScreen.lightPreview'); }, icon: 'sunny' },
+  { value: 'system', get label() { return translate('settings.settingsScreen.system'); }, icon: 'phone-portrait-outline' },
 ];
+
+const STATUS_KEYS = { active: 'settings.status.active', preview: 'settings.status.preview', planned: 'settings.status.planned' } as const;
 
 const createStyles = (t: Theme) => ({
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
@@ -30,29 +35,29 @@ const createStyles = (t: Theme) => ({
 });
 
 function nameOf(id: string): string {
-  return moduleRegistry.getManifest(id)?.name ?? id;
+  const manifest = moduleRegistry.getManifest(id);
+  return manifest ? moduleName(manifest) : id;
 }
 
 function toggleModule(id: string, enabled: boolean): void {
   const result = setModuleEnabled(id, enabled);
   if (result.ok || result.blockedBy.length === 0 || result.blockedBy.includes(id)) {
-    if (!result.ok) Alert.alert('Cannot change module', result.reason);
+    if (!result.ok) Alert.alert(translate('settings.toggleModule.cannotChangeModule'), result.reason);
     return;
   }
   const names = result.blockedBy.map(nameOf).join(', ');
+  const count = result.blockedBy.length;
   Alert.alert(
-    enabled ? `Enable ${nameOf(id)}?` : `Disable ${nameOf(id)}?`,
-    enabled
-      ? `It needs ${names}. Turn ${result.blockedBy.length > 1 ? 'those' : 'it'} on too?`
-      : `${names} depend${result.blockedBy.length > 1 ? '' : 's'} on it. Turn ${result.blockedBy.length > 1 ? 'those' : 'it'} off too?`,
+    translate(enabled ? 'settings.toggleModule.enableTitle' : 'settings.toggleModule.disableTitle', { name: nameOf(id) }),
+    translate(enabled ? 'settings.toggleModule.enableBody' : 'settings.toggleModule.disableBody', { names, count }),
     [
-      { text: 'Cancel', style: 'cancel' },
+      { text: translate('common.shared.cancel'), style: 'cancel' },
       {
-        text: enabled ? 'Enable all' : 'Disable all',
+        text: enabled ? translate('settings.toggleModule.enableAll') : translate('settings.toggleModule.disableAll'),
         style: enabled ? 'default' : 'destructive',
         onPress: () => {
           const cascaded = setModuleEnabled(id, enabled, { cascade: true });
-          if (!cascaded.ok) Alert.alert('Cannot change module', cascaded.reason);
+          if (!cascaded.ok) Alert.alert(translate('settings.toggleModule.cannotChangeModule'), cascaded.reason);
         },
       },
     ],
@@ -60,6 +65,7 @@ function toggleModule(id: string, enabled: boolean): void {
 }
 
 function ModuleRow({ state }: { state: ModuleState }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const { manifest, enabled, available } = state;
@@ -70,20 +76,20 @@ function ModuleRow({ state }: { state: ModuleState }) {
     <View style={styles.moduleRow}>
       <Icon name={manifest.icon as IconName} size={24} color={available ? colors.primary : colors.textMuted} />
       <View style={styles.moduleBody}>
-        <Text variant="bodyStrong">{manifest.name}</Text>
+        <Text variant="bodyStrong">{moduleName(manifest)}</Text>
         <Text variant="caption" tone="secondary">
-          {manifest.description}
+          {moduleDescription(manifest)}
         </Text>
         <View style={styles.badges}>
-          <Badge label={manifest.status.charAt(0).toUpperCase() + manifest.status.slice(1)} tone={planned ? 'neutral' : 'primary'} />
-          {manifest.locked ? <Badge label="Core" icon="lock-closed" /> : null}
-          {manifest.requires?.nativeBuild ? <Badge label="Needs dev build" tone="warning" /> : null}
-          {manifest.requires?.backend ? <Badge label="Needs backend" tone="info" /> : null}
-          {enabled && !available ? <Badge label="Missing dependency" tone="danger" /> : null}
+          <Badge label={t(STATUS_KEYS[manifest.status])} tone={planned ? 'neutral' : 'primary'} />
+          {manifest.locked ? <Badge label={t('settings.moduleRow.core')} icon="lock-closed" /> : null}
+          {manifest.requires?.nativeBuild ? <Badge label={t('settings.moduleRow.needsDevBuild')} tone="warning" /> : null}
+          {manifest.requires?.backend ? <Badge label={t('settings.moduleRow.needsBackend')} tone="info" /> : null}
+          {enabled && !available ? <Badge label={t('settings.moduleRow.missingDependency')} tone="danger" /> : null}
         </View>
         {deps.length > 0 ? (
           <Text variant="caption" tone="muted">
-            Requires: {deps.join(', ')}
+            {t('settings.moduleRow.requires', { modules: deps.join(', ') })}
           </Text>
         ) : null}
       </View>
@@ -92,24 +98,27 @@ function ModuleRow({ state }: { state: ModuleState }) {
         disabled={manifest.locked || planned}
         onValueChange={(value) => toggleModule(manifest.id, value)}
         trackColor={{ true: colors.primary, false: colors.surfaceSecondary }}
-        accessibilityLabel={`${manifest.name} module`}
+        accessibilityLabel={t('settings.moduleRow.moduleSwitch', { name: moduleName(manifest) })}
       />
     </View>
   );
 }
 
 export function SettingsScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const modules = useModuleStates();
   const sections = useContributions('settingsSections');
   const themePreference = useSettingsStore((s) => s.themePreference);
   const setThemePreference = useSettingsStore((s) => s.setThemePreference);
+  const language = useLanguage();
+  const chooseLanguage = useLanguageStore((s) => s.choose);
 
   const backendLabel = isSupabaseConfigured
-    ? 'Supabase configured'
+    ? t('settings.settingsScreen.supabaseConfigured')
     : supabaseConfig.configured === false && supabaseConfig.reason === 'secret-key-rejected'
-      ? 'Secret key rejected'
-      : 'Demo mode (no backend)';
+      ? t('settings.settingsScreen.secretKeyRejected')
+      : t('settings.settingsScreen.demoModeBackend');
 
   return (
     <Screen>
@@ -118,7 +127,22 @@ export function SettingsScreen() {
       ))}
 
       <View>
-        <SectionHeader title="Appearance" />
+        <SectionHeader title={t('settings.language.title')} subtitle={t('settings.language.subtitle')} />
+        <View style={styles.chips}>
+          {SUPPORTED_LANGUAGES.map((code) => (
+            <Chip
+              key={code}
+              label={LANGUAGE_NAMES[code]}
+              icon="language-outline"
+              selected={language === code}
+              onPress={() => chooseLanguage(code)}
+            />
+          ))}
+        </View>
+      </View>
+
+      <View>
+        <SectionHeader title={t('common.shared.appearance')} />
         <View style={styles.chips}>
           {THEME_OPTIONS.map((option) => (
             <Chip
@@ -133,7 +157,7 @@ export function SettingsScreen() {
       </View>
 
       <View>
-        <SectionHeader title="Modules" subtitle="Turn features on or off. Dependencies are enforced." />
+        <SectionHeader title={t('settings.settingsScreen.modules')} subtitle={t('settings.settingsScreen.turnFeaturesOffDependenciesEnforced')} />
         <Card>
           {modules.map((state, index) => (
             <View key={state.manifest.id}>
@@ -143,16 +167,16 @@ export function SettingsScreen() {
           ))}
         </Card>
         <View style={{ marginTop: 12 }}>
-          <Button label="Reset modules to defaults" variant="ghost" compact onPress={resetModulesToDefaults} />
+          <Button label={t('settings.settingsScreen.resetModulesDefaults')} variant="ghost" compact onPress={resetModulesToDefaults} />
         </View>
       </View>
 
       <View>
-        <SectionHeader title="About" />
+        <SectionHeader title={t('settings.settingsScreen.about')} />
         <Card>
-          <ListItem title="Backend" subtitle={backendLabel} />
-          <ListItem title="Version" subtitle={Constants.expoConfig?.version ?? 'unknown'} />
-          <ListItem title="Data" subtitle="Content in this build is demo data stored in the app." />
+          <ListItem title={t('settings.settingsScreen.backend')} subtitle={backendLabel} />
+          <ListItem title={t('settings.settingsScreen.version')} subtitle={Constants.expoConfig?.version ?? t('settings.settingsScreen.unknownVersion')} />
+          <ListItem title={t('settings.settingsScreen.data')} subtitle={t('settings.settingsScreen.contentBuildDemoDataStored')} />
         </Card>
       </View>
     </Screen>

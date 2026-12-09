@@ -7,6 +7,7 @@ import { Button, Card, ErrorState, LoadingState, Notice, Screen, Text } from '@/
 import { useAvatarEditor } from '../hooks/AvatarEditorContext';
 import { useAvatarOnboarding } from '../hooks/useAvatarOnboarding';
 import { AvatarView } from '../rendering/AvatarView';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   stage: { alignItems: 'center' as const, paddingVertical: t.spacing.lg },
@@ -15,6 +16,7 @@ const createStyles = (t: Theme) => ({
 
 /** Screen 1 of 10. Also the onboarding entry: first-time users can skip, and edit later from their profile. */
 export function AvatarStartScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const router = useRouter();
   const editor = useAvatarEditor();
@@ -24,8 +26,8 @@ export function AvatarStartScreen() {
   if (editor.loadError) {
     return (
       <Screen>
-        <ErrorState title="Could not load your avatar" message="Check your connection and try again." onRetry={editor.retryLoad} />
-        <Button label="Not now" variant="ghost" fullWidth onPress={() => router.replace('/')} />
+        <ErrorState title={t('common.shared.couldLoadAvatar')} message={t('common.shared.checkConnectionTryAgain')} onRetry={editor.retryLoad} />
+        <Button label={t('avatar.avatarStartScreen.now')} variant="ghost" fullWidth onPress={() => router.replace('/')} />
       </Screen>
     );
   }
@@ -36,22 +38,21 @@ export function AvatarStartScreen() {
   };
 
   return (
-    <Screen title={editor.isNew ? 'Create your avatar' : 'Your avatar'} subtitle="Build a character that looks like you, or like anyone you want to be.">
+    <Screen title={editor.isNew ? t('avatar.avatarStartScreen.createAvatar') : t('common.shared.avatar2')} subtitle={t('avatar.avatarStartScreen.buildCharacterLooksLikeLike')}>
       <Card>
         <View style={styles.stage}>
           <AvatarView config={editor.config} size={260} />
         </View>
       </Card>
-      {editor.hasDraft ? <Notice tone="info" title="Draft found" message="Your unfinished changes are kept on this device. Continue where you left off." /> : null}
+      {editor.hasDraft ? <Notice tone="info" title={t('avatar.avatarStartScreen.draftFound')} message={t('avatar.avatarStartScreen.unfinishedChangesKeptDeviceContinue')} /> : null}
       <View style={styles.actions}>
-        <Button label={editor.isNew ? 'Start' : 'Edit avatar'} icon="color-palette-outline" fullWidth onPress={() => router.push(editor.isNew ? '/avatar/type' : '/avatar/edit')} />
-        <Button label="Saved looks" icon="bookmarks-outline" variant="secondary" fullWidth onPress={() => router.push('/avatar/looks')} />
-        {editor.isNew ? <Button label="Skip for now" variant="ghost" fullWidth onPress={skip} /> : <Button label="Close" variant="ghost" fullWidth onPress={() => router.back()} />}
+        <Button label={editor.isNew ? t('avatar.avatarStartScreen.start') : t('common.shared.editAvatar')} icon="color-palette-outline" fullWidth onPress={() => router.push(editor.isNew ? '/avatar/type' : '/avatar/edit')} />
+        <Button label={t('common.shared.savedLooks')} icon="bookmarks-outline" variant="secondary" fullWidth onPress={() => router.push('/avatar/looks')} />
+        {editor.isNew ? <Button label={t('avatar.avatarStartScreen.skipNow')} variant="ghost" fullWidth onPress={skip} /> : <Button label={t('common.shared.close')} variant="ghost" fullWidth onPress={() => router.back()} />}
       </View>
       {editor.isNew ? (
         <Text variant="caption" tone="secondary">
-          You can create or change your avatar any time from your profile.
-        </Text>
+          {t('avatar.avatarStartScreen.createChangeAvatarAnyTime')}</Text>
       ) : null}
     </Screen>
   );

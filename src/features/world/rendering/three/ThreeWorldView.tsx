@@ -16,6 +16,7 @@ import { chooseDetail, computeCamera } from './camera';
 import { poseFor } from './pose';
 import { buildSceneSpec } from './sceneSpec';
 import { disposeShared } from './threeShared';
+import { useT, translate } from '@/core/i18n';
 
 const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉' };
 const FRAME_MS = 33; // render at most ~30 fps: smooth enough, and kind to batteries and low-end GPUs
@@ -51,6 +52,7 @@ function canvasFor(gl: ExpoWebGLRenderingContext): HTMLCanvasElement {
  * If a graphics context cannot be created, it renders the 2D view instead and says so.
  */
 function ThreeWorldViewBase(props: WorldRendererProps) {
+  const t = useT();
   const { colors } = useTheme();
   const propsRef = useRef(props);
   propsRef.current = props;
@@ -203,7 +205,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         } catch (e) {
           alive = false;
           cancelAnimationFrame(raf);
-          setFailure(e instanceof Error ? e.message : 'The 3D view stopped');
+          setFailure(e instanceof Error ? e.message : translate('multiplayer.threeWorldViewBase.text3DViewStopped'));
         }
       };
       raf = requestAnimationFrame(loop);
@@ -216,7 +218,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         renderer.dispose();
       };
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : 'Could not start the 3D view');
+      setFailure(e instanceof Error ? e.message : translate('multiplayer.threeWorldViewBase.couldStart3DView'));
     }
   }, []);
 
@@ -226,15 +228,14 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         <TopDownRenderer {...props} />
         <View style={[styles.notice, { backgroundColor: colors.surface }]} pointerEvents="none">
           <Text variant="caption" tone="muted">
-            3D view could not start on this device ({failure.slice(0, 80)}). Showing the 2D view.
-          </Text>
+            {t('multiplayer.threeWorldViewBase.viewCouldNotStart', { reason: failure.slice(0, 80) })}</Text>
         </View>
       </View>
     );
   }
 
   return (
-    <View style={{ width: props.width, height: props.height }} accessibilityLabel="Virtual world, 3D view">
+    <View style={{ width: props.width, height: props.height }} accessibilityLabel={t('multiplayer.threeWorldViewBase.virtualWorld3DView')}>
       <GLView style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} />
       {labels.map((l) => (
         <Pressable
@@ -243,11 +244,11 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           onPress={() => props.onSelectPlayer?.(l.id)}
           style={[styles.tag, { left: l.x - 60, top: l.y - 22, backgroundColor: props.selectedUserId === l.id ? colors.primary : 'rgba(0,0,0,0.45)' }]}
           accessibilityRole="button"
-          accessibilityLabel={l.self ? 'You' : `Open ${l.name}`}
+          accessibilityLabel={l.self ? t('common.shared.you') : t('multiplayer.threeWorldViewBase.open', { name: l.name })}
         >
           <Text variant="caption" style={styles.tagText} numberOfLines={1}>
             {l.emoji ? `${l.emoji} ` : ''}
-            {l.self ? 'You' : l.name.length > 14 ? `${l.name.slice(0, 13)}…` : l.name}
+            {l.self ? t('common.shared.you') : l.name.length > 14 ? `${l.name.slice(0, 13)}…` : l.name}
           </Text>
         </Pressable>
       ))}

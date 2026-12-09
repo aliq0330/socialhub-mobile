@@ -6,6 +6,7 @@ import { useAccentColor } from '@/shared/hooks';
 import { formatCount } from '@/shared/utils';
 
 import type { Game } from '../types';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   card: { width: 170 },
@@ -14,6 +15,7 @@ const createStyles = (t: Theme) => ({
 });
 
 export function GameCard({ game, fullWidth }: { game: Game; fullWidth?: boolean }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const accent = useAccentColor(game.accent);
   return (
@@ -31,7 +33,7 @@ export function GameCard({ game, fullWidth }: { game: Game; fullWidth?: boolean 
         <View style={styles.row}>
           <Icon name="people-outline" size={14} tone="secondary" />
           <Text variant="caption" tone="secondary">
-            {formatCount(game.playersOnline)} playing · {game.minPlayers === game.maxPlayers ? game.maxPlayers : `${game.minPlayers}-${game.maxPlayers}`} players
+            {t('games.gameCard.playing', { count: game.playersOnline, formatted: formatCount(game.playersOnline) })} · {t('games.gameCard.players', { count: game.maxPlayers, range: game.minPlayers === game.maxPlayers ? String(game.maxPlayers) : `${game.minPlayers}-${game.maxPlayers}` })}
           </Text>
         </View>
         <View style={styles.row}>

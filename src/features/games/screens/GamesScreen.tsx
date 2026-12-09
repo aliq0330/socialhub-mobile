@@ -4,17 +4,19 @@ import { DemoDataNotice, QueryBoundary, Screen } from '@/shared/components';
 
 import { GameCard } from '../components/GameCard';
 import { usePopularGames } from '../hooks/useGames';
+import { useT } from '@/core/i18n';
 
 export function GamesScreen() {
+  const t = useT();
   const query = usePopularGames();
   return (
     <Screen refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
-      <DemoDataNotice message="Demo catalogue. Playable games and matchmaking are not implemented yet." />
+      <DemoDataNotice message={t('games.gamesScreen.demoCataloguePlayableGamesMatchmaking')} />
       <QueryBoundary
         query={query}
         loadingLayout="list"
-        emptyTitle="No games yet"
-        emptyDescription="The game catalogue is empty."
+        emptyTitle={t('common.shared.gamesYet')}
+        emptyDescription={t('games.gamesScreen.gameCatalogueEmpty')}
         emptyIcon="game-controller-outline"
       >
         {(games) => (

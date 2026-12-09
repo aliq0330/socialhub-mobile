@@ -11,6 +11,7 @@ import { Chip, Icon, Notice, Text } from '@/shared/components';
 
 import { CHARACTER_IDS, availableOutfits, type CharacterId, type ClipName, type OutfitId } from '../rendering/three/characters/characterSpec';
 import { instantiate, loadAnimations, loadCharacter, type AnimationSet, type CharacterInstance, type CharacterTemplate } from '../rendering/three/characters/loadCharacter';
+import { translate, useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -22,17 +23,17 @@ const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, gap: t.spacing.sm },
 });
 
-const CLIPS: Array<[ClipName, string]> = [
-  ['Idle_Loop', 'Idle'],
-  ['Walk_Loop', 'Walk'],
-  ['Idle_Talking_Loop', 'Talk'],
-  ['Interact', 'Interact'],
-  ['Dance_Loop', 'Dance'],
-  ['Dance_HipHop', 'Hip-hop'],
-  ['Dance_Robot', 'Robot'],
-  ['Sitting_Idle_Loop', 'Sit'],
+const clips = (): Array<[ClipName, string]> => [
+  ['Idle_Loop', translate('multiplayer.characterLabScreen.idle')],
+  ['Walk_Loop', translate('common.shared.walk')],
+  ['Idle_Talking_Loop', translate('multiplayer.characterLabScreen.talk')],
+  ['Interact', translate('multiplayer.characterLabScreen.interact')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Dance_Loop', translate('common.shared.dance')],
+  ['Dance_HipHop', translate('multiplayer.characterLabScreen.hipHop')],
+  ['Dance_Robot', translate('multiplayer.characterLabScreen.robot')],
+  ['Sitting_Idle_Loop', translate('multiplayer.characterLabScreen.sit')],
 ];
-const OUTFIT_LABEL: Record<OutfitId, string> = { original: 'Original', formal: 'Formal', shirt: 'Shirt', tee: 'T-shirt' };
+const OUTFIT_LABEL: Record<OutfitId, string> = { get original() { return translate('multiplayer.characterLabScreen.original'); }, get formal() { return translate('multiplayer.characterLabScreen.formal'); }, get shirt() { return translate('multiplayer.characterLabScreen.shirt'); }, get tee() { return translate('multiplayer.characterLabScreen.tShirt'); } };
 
 interface Stats {
   loadMs: number;
@@ -46,6 +47,7 @@ interface Stats {
  * unverified on a phone; the screen shows exactly what loaded, how long it took and any error.
  */
 export function CharacterLabScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
@@ -230,24 +232,23 @@ export function CharacterLabScreen() {
 
       <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
         <View style={styles.topRow}>
-          <Pressable style={styles.round} onPress={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.world))} accessibilityRole="button" accessibilityLabel="Back">
+          <Pressable style={styles.round} onPress={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.world))} accessibilityRole="button" accessibilityLabel={t('common.shared.back')}>
             <Icon name="chevron-back" size={22} />
           </Pressable>
           <View style={styles.pill}>
             <Text variant="bodyStrong" numberOfLines={1}>
-              3D character test (experimental)
-            </Text>
+              {t('multiplayer.characterLabScreen.text3DCharacterTestExperimental')}</Text>
           </View>
         </View>
         <Notice
           tone={status === 'error' ? 'error' : 'info'}
-          title={status === 'loading' ? 'Loading…' : status === 'error' ? 'Could not show the character' : 'Loaded'}
+          title={status === 'loading' ? t('multiplayer.characterLabScreen.loading') : status === 'error' ? t('multiplayer.characterLabScreen.couldShowCharacter') : t('multiplayer.characterLabScreen.loaded')}
           message={
             status === 'error'
-              ? `${error ?? 'Unknown error'}\nPlease send this text back.`
+              ? t('multiplayer.characterLabScreen.errorSendBack', { error: error ?? t('multiplayer.characterLabScreen.unknownError') })
               : stats
-                ? `${stats.loadMs} ms load · ${stats.triangles} triangles visible · ${stats.heightM.toFixed(2)} m tall · ${fps} fps (drag to turn)`
-                : 'Reading the character files…'
+                ? t('multiplayer.characterLabScreen.stats', { loadMs: stats.loadMs, triangles: stats.triangles, height: stats.heightM.toFixed(2), fps })
+                : t('multiplayer.characterLabScreen.readingCharacterFiles')
           }
         />
       </View>
@@ -255,7 +256,7 @@ export function CharacterLabScreen() {
       <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
           {CHARACTER_IDS.map((id) => (
-            <Chip key={id} label={id === 'sophia' ? 'Sophia' : 'Daniel'} selected={characterId === id} onPress={() => setCharacterId(id)} />
+            <Chip key={id} label={id === 'sophia' ? t('multiplayer.characterLabScreen.sophia') : t('multiplayer.characterLabScreen.daniel')} selected={characterId === id} onPress={() => setCharacterId(id)} />
           ))}
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
@@ -264,7 +265,7 @@ export function CharacterLabScreen() {
           ))}
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-          {CLIPS.map(([id, label]) => (
+          {clips().map(([id, label]) => (
             <Chip key={id} label={label} selected={clip === id} onPress={() => setClip(id)} />
           ))}
         </ScrollView>

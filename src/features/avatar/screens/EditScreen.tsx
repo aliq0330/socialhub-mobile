@@ -6,6 +6,7 @@ import { Badge, Button, Card, ErrorState, ListItem, LoadingState, Screen, Icon, 
 
 import { useAvatarEditor } from '../hooks/AvatarEditorContext';
 import { AvatarView } from '../rendering/AvatarView';
+import { translate, useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   stage: { alignItems: 'center' as const, paddingVertical: t.spacing.md },
@@ -14,31 +15,32 @@ const createStyles = (t: Theme) => ({
 });
 
 const SECTIONS: ReadonlyArray<{ title: string; subtitle: string; icon: IconName; href: Href }> = [
-  { title: 'Character type', subtitle: 'Masculine or feminine base', icon: 'person-outline', href: '/avatar/type' },
-  { title: 'Physical appearance', subtitle: 'Skin, body type, proportions', icon: 'body-outline', href: '/avatar/body' },
-  { title: 'Hair & face', subtitle: 'Hair, eyes, brows, nose, lips', icon: 'happy-outline', href: '/avatar/face' },
-  { title: 'Wardrobe', subtitle: 'Tops, bottoms, suits, dresses', icon: 'shirt-outline', href: '/avatar/wardrobe' },
-  { title: 'Colours & accessories', subtitle: 'Hats, glasses, bags, jewellery', icon: 'color-palette-outline', href: '/avatar/colors' },
-  { title: 'Saved looks', subtitle: 'Outfits you saved before', icon: 'bookmarks-outline', href: '/avatar/looks' },
+  { get title() { return translate('avatar.editScreen.characterType'); }, get subtitle() { return translate('avatar.editScreen.masculineFeminineBase'); }, icon: 'person-outline', href: '/avatar/type' },
+  { get title() { return translate('common.shared.physicalAppearance'); }, get subtitle() { return translate('avatar.editScreen.skinBodyTypeProportions'); }, icon: 'body-outline', href: '/avatar/body' },
+  { get title() { return translate('common.shared.hairFace'); }, get subtitle() { return translate('avatar.editScreen.hairEyesBrowsNoseLips'); }, icon: 'happy-outline', href: '/avatar/face' },
+  { get title() { return translate('common.shared.wardrobe'); }, get subtitle() { return translate('avatar.editScreen.topsBottomsSuitsDresses'); }, icon: 'shirt-outline', href: '/avatar/wardrobe' },
+  { get title() { return translate('common.shared.coloursAccessories'); }, get subtitle() { return translate('avatar.editScreen.hatsGlassesBagsJewellery'); }, icon: 'color-palette-outline', href: '/avatar/colors' },
+  { get title() { return translate('common.shared.savedLooks'); }, get subtitle() { return translate('avatar.editScreen.outfitsSavedBefore'); }, icon: 'bookmarks-outline', href: '/avatar/looks' },
 ];
 
 /** Screen 10 of 10: edit avatar. A hub to change any part, then preview and save. */
 export function AvatarEditScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const router = useRouter();
   const editor = useAvatarEditor();
 
   if (editor.loading) return <Screen scroll={false}><LoadingState layout="list" count={4} /></Screen>;
-  if (editor.loadError) return <Screen><ErrorState title="Could not load your avatar" onRetry={editor.retryLoad} /></Screen>;
+  if (editor.loadError) return <Screen><ErrorState title={t('common.shared.couldLoadAvatar')} onRetry={editor.retryLoad} /></Screen>;
 
   const confirmDiscard = () =>
-    Alert.alert('Discard changes?', 'Your unsaved changes will be lost.', [
-      { text: 'Keep editing', style: 'cancel' },
-      { text: 'Discard', style: 'destructive', onPress: editor.discard },
+    Alert.alert(t('avatar.avatarEditScreen.discardChanges'), t('avatar.avatarEditScreen.unsavedChangesLost'), [
+      { text: t('avatar.avatarEditScreen.keepEditing'), style: 'cancel' },
+      { text: t('avatar.avatarEditScreen.discard'), style: 'destructive', onPress: editor.discard },
     ]);
 
   return (
-    <Screen title="Edit avatar" headerRight={editor.dirty ? <Badge label="Unsaved" tone="warning" /> : undefined}>
+    <Screen title={t('common.shared.editAvatar')} headerRight={editor.dirty ? <Badge label={t('avatar.avatarEditScreen.unsaved')} tone="warning" /> : undefined}>
       <Card>
         <View style={styles.stage}>
           <AvatarView config={editor.config} size={240} />
@@ -52,8 +54,8 @@ export function AvatarEditScreen() {
         ))}
       </View>
       <View style={styles.actions}>
-        <Button label="Preview & save" icon="eye-outline" fullWidth onPress={() => router.push('/avatar/preview')} />
-        {editor.dirty && !editor.isNew ? <Button label="Discard changes" variant="ghost" fullWidth onPress={confirmDiscard} /> : null}
+        <Button label={t('avatar.avatarEditScreen.previewSave')} icon="eye-outline" fullWidth onPress={() => router.push('/avatar/preview')} />
+        {editor.dirty && !editor.isNew ? <Button label={t('avatar.avatarEditScreen.discardChanges2')} variant="ghost" fullWidth onPress={confirmDiscard} /> : null}
       </View>
     </Screen>
   );

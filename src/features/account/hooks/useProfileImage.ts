@@ -7,6 +7,7 @@ import { validateImage } from '../validation';
 
 import { useCurrentUserId } from './useAuth';
 import { useUpdateProfile } from './useAccountData';
+import { translate } from '../../../core/i18n/translate.ts';
 
 function guessMimeType(uri: string): string | null {
   const ext = uri.split('?')[0]?.split('.').pop()?.toLowerCase();
@@ -61,7 +62,7 @@ export function useProfileImage(kind: ImageKind) {
       setProgress(0);
     } catch {
       setStatus('error');
-      setError('Could not open your photos. Check that SocialHub may access them in Settings.');
+      setError(translate('profile.useProfileImage.couldOpenPhotosCheckSocialHub'));
     }
   }, [kind]);
 
@@ -91,7 +92,7 @@ export function useProfileImage(kind: ImageKind) {
         // Do not leave an orphan file behind when the profile could not be updated.
         void accountServices.storage.deleteImage({ kind, userId, path: uploaded.value.path });
         setStatus('error');
-        setError(cause instanceof Error ? cause.message : 'The photo could not be saved.');
+        setError(cause instanceof Error ? cause.message : translate('profile.useProfileImage.photoCouldSaved'));
         return false;
       }
       const oldPath = accountServices.storage.pathFromPublicUrl(kind, previousUrl ?? null);

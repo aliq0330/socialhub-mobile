@@ -9,24 +9,26 @@ import { useAccentColor } from '@/shared/hooks';
 
 import { worldLayouts } from '../layouts';
 import { useWorldContext } from '../hooks';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({ gap: { gap: t.spacing.md }, row: { flexDirection: 'row' as const, gap: t.spacing.sm, flexWrap: 'wrap' as const } });
 
 function VenueRow({ venueId }: { venueId: string }) {
+  const t = useT();
   const types = useVenueTypes();
-  const t = types.find((x) => x.definition.id === venueId);
-  const accent = useAccentColor(t?.definition.visual.accent ?? 0);
-  if (!t) return null;
+  const entry = types.find((x) => x.definition.id === venueId);
+  const accent = useAccentColor(entry?.definition.visual.accent ?? 0);
+  if (!entry) return null;
   const layout = worldLayouts.get(venueId);
   return (
-    <Card padded={false} onPress={() => router.push(ROUTES.worldVenue(venueId))} accessibilityLabel={t.definition.name}>
-      <GradientCover color={accent} icon={t.definition.visual.icon as IconName} height={84} />
+    <Card padded={false} onPress={() => router.push(ROUTES.worldVenue(venueId))} accessibilityLabel={entry.definition.name}>
+      <GradientCover color={accent} icon={entry.definition.visual.icon as IconName} height={84} />
       <View style={{ padding: 12, gap: 4 }}>
-        <Text variant="subheading">{t.definition.name}</Text>
+        <Text variant="subheading">{entry.definition.name}</Text>
         <Text tone="muted" numberOfLines={2}>
-          {t.definition.visual.tagline}
+          {entry.definition.visual.tagline}
         </Text>
-        {layout ? <Badge label={`Up to ${layout.capacity.max} · target ${layout.capacityTier}`} /> : null}
+        {layout ? <Badge label={t('multiplayer.venueRow.upTarget', { max: layout.capacity.max, capacityTier: layout.capacityTier })} /> : null}
       </View>
     </Card>
   );
@@ -34,27 +36,28 @@ function VenueRow({ venueId }: { venueId: string }) {
 
 /** Entry of the virtual world: all venue types, plus events. */
 export function WorldDiscoverScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { live } = useWorldContext();
   const types = useVenueTypes();
   return (
-    <Screen title="Virtual world" subtitle="Meet people in shared places">
+    <Screen title={t('common.shared.virtualWorld')} subtitle={t('multiplayer.worldDiscoverScreen.meetPeopleSharedPlaces')}>
       {live ? (
-        <Notice tone="info" title="Live" message="Rooms and players are real. Movement is synced through Supabase Realtime. Early version: tested with a few simulated users, not on a crowd." />
+        <Notice tone="info" title={t('common.shared.live')} message={t('multiplayer.worldDiscoverScreen.roomsPlayersRealMovementSynced')} />
       ) : (
-        <DemoDataNotice message="Demo world: the other people in rooms are scripted bots running inside the app. Sign in with a real account to meet real people." />
+        <DemoDataNotice message={t('multiplayer.worldDiscoverScreen.demoWorldOtherPeopleRooms')} />
       )}
       <View style={styles.row}>
-        <Button label="Events" icon="calendar-outline" variant="secondary" compact onPress={() => router.push(ROUTES.worldEvents)} />
-        <Button label="3D character test" icon="cube-outline" variant="secondary" compact onPress={() => router.push(ROUTES.worldLab)} />
+        <Button label={t('common.shared.events')} icon="calendar-outline" variant="secondary" compact onPress={() => router.push(ROUTES.worldEvents)} />
+        <Button label={t('multiplayer.worldDiscoverScreen.text3DCharacterTest')} icon="cube-outline" variant="secondary" compact onPress={() => router.push(ROUTES.worldLab)} />
       </View>
-      <SectionHeader title="Places" subtitle={`${types.length} venues`} />
+      <SectionHeader title={t('multiplayer.worldDiscoverScreen.places')} subtitle={t('multiplayer.worldDiscoverScreen.venueCount', { count: types.length })} />
       <View style={styles.gap}>
         {types.map((t) => (
           <VenueRow key={t.definition.id} venueId={t.definition.id} />
         ))}
       </View>
-      <ListItem title="3D rendering" subtitle="Not available yet. The world is shown as a 2D top-down map." />
+      <ListItem title={t('multiplayer.worldDiscoverScreen.text3DRendering')} subtitle={t('multiplayer.worldDiscoverScreen.availableYetWorldShown2D')} />
     </Screen>
   );
 }

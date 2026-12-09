@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-na
 
 import { useStyles, type Theme } from '@/core/theme';
 import { Icon, Text } from '@/shared/components';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   backdrop: { flex: 1, backgroundColor: t.colors.overlay, justifyContent: 'flex-end' as const },
@@ -29,15 +30,16 @@ interface SheetProps {
 
 /** Bottom sheet used for players, chat, emotes, profile card, settings and connection status. */
 export function Sheet({ visible, title, onClose, children }: SheetProps) {
+  const t = useT();
   const styles = useStyles(createStyles);
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Close">
+        <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('common.shared.close')}>
           <Pressable style={styles.sheet} onPress={() => undefined}>
             <View style={styles.header}>
               <Text variant="subheading">{title}</Text>
-              <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Close">
+              <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel={t('common.shared.close')}>
                 <Icon name="close" size={22} tone="secondary" />
               </Pressable>
             </View>

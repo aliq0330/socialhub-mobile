@@ -3,6 +3,7 @@ import { validateAvatarConfig } from '../../domain/avatarLogic.ts';
 import type { AssetManifest } from '../../domain/assetManifest.ts';
 import type { AssetPackInfo, AvatarConfig, LookSnapshot, SavedLook, StoredAvatar } from '../../types/index.ts';
 import type { AvatarAssetService, AvatarService, OutfitService, SavedLooksService, ThumbnailService, ThumbnailUpload } from '../avatarService.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
@@ -19,7 +20,7 @@ export class MockAvatarService implements AvatarService {
 
   saveAvatar({ userId, config }: { userId: string; config: AvatarConfig }): Promise<ServiceResult<StoredAvatar>> {
     const issues = validateAvatarConfig(config);
-    if (issues.length > 0) return Promise.resolve(fail('invalid_avatar', issues[0] ?? 'This avatar is not valid.'));
+    if (issues.length > 0) return Promise.resolve(fail('invalid_avatar', issues[0] ?? translate('common.shared.avatarValid')));
     const now = new Date().toISOString();
     const previous = this.store.get(userId);
     const saved: StoredAvatar = {
@@ -36,7 +37,7 @@ export class MockAvatarService implements AvatarService {
 
   setThumbnail({ userId, thumbnailUrl }: { userId: string; thumbnailUrl: string | null }): Promise<ServiceResult<true>> {
     const found = this.store.get(userId);
-    if (!found) return Promise.resolve(fail('forbidden', 'You can only change your own avatar.'));
+    if (!found) return Promise.resolve(fail('forbidden', translate('common.shared.onlyChangeOwnAvatar')));
     this.store.set(userId, { ...found, thumbnailUrl });
     return Promise.resolve(ok(true as const));
   }
@@ -70,9 +71,9 @@ export class MockSavedLooksService implements SavedLooksService {
 
   save({ userId, name, look, configVersion }: { userId: string; name: string; look: LookSnapshot; configVersion: number }): Promise<ServiceResult<SavedLook>> {
     const trimmed = name.trim();
-    if (trimmed.length === 0 || trimmed.length > 40) return Promise.resolve(fail('invalid_name', 'Give this look a name (up to 40 characters).'));
+    if (trimmed.length === 0 || trimmed.length > 40) return Promise.resolve(fail('invalid_name', translate('avatar.mockAvatarServices.giveLookNameUp40')));
     const list = this.looks.get(userId) ?? [];
-    if (list.length >= 30) return Promise.resolve(fail('too_many_looks', 'You can keep up to 30 saved looks. Delete one to save another.'));
+    if (list.length >= 30) return Promise.resolve(fail('too_many_looks', translate('avatar.mockAvatarServices.keepUp30SavedLooks')));
     const saved: SavedLook = { id: `mock-look-${(this.counter += 1)}`, name: trimmed, configVersion, outfit: clone(look.outfit), accessories: clone(look.accessories), createdAt: new Date().toISOString() };
     this.looks.set(userId, [saved, ...list]);
     return Promise.resolve(ok(clone(saved)));

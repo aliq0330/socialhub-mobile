@@ -11,6 +11,7 @@ import { useAvatarDraftStore } from '../store/avatarDraftStore';
 import { readDraft } from '../store/draftLogic';
 
 import { useMyAvatar, useSaveAvatar } from './avatarQueries';
+import { translate } from '@/core/i18n';
 
 type CaptureHost = ComponentRef<typeof View>;
 
@@ -129,7 +130,7 @@ export function AvatarEditorProvider({ children }: { children: ReactNode }) {
   }, [userId, clearDraft, savedConfig]);
 
   const save = useCallback(async (): Promise<SaveOutcome> => {
-    if (!config || !userId) return { ok: false, code: 'not_ready', message: 'Your avatar is not ready yet.' };
+    if (!config || !userId) return { ok: false, code: 'not_ready', message: translate('avatar.avatarEditorProvider.avatarReadyYet') };
     setSaving(true);
     try {
       const result = await saveMutation.mutateAsync(config).then(
@@ -138,7 +139,7 @@ export function AvatarEditorProvider({ children }: { children: ReactNode }) {
       );
       if (!result.ok) {
         const e = result.error as { code?: string; message?: string };
-        return { ok: false, code: e.code ?? 'unknown', message: e.message ?? 'Your avatar could not be saved.' };
+        return { ok: false, code: e.code ?? 'unknown', message: e.message ?? translate('avatar.avatarEditorProvider.avatarCouldSaved') };
       }
       clearDraft(userId);
       // The look is safe now. The preview image is a bonus: failure here is silent and non-fatal.
@@ -196,7 +197,7 @@ export function AvatarEditorProvider({ children }: { children: ReactNode }) {
       changeType: () => undefined,
       replace: () => undefined,
       discard: () => undefined,
-      save: () => Promise.resolve({ ok: false, code: 'not_ready', message: 'Your avatar is not ready yet.' } as const),
+      save: () => Promise.resolve({ ok: false, code: 'not_ready', message: translate('avatar.avatarEditorProvider.avatarReadyYet') } as const),
       saving: false,
       captureRef: viewRef,
       hasDraft: false,

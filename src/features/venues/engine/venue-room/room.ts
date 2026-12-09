@@ -29,6 +29,7 @@ import {
   hasRoleCapacity,
   pickSuccessor,
 } from '../venue-participants/roles.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 export interface VenueRoomDeps {
   runtime: VenueRuntime;
@@ -92,7 +93,7 @@ export class VenueRoom {
     if (!config.ok) return config;
     const room = new VenueRoom(input.id ?? deps.runtime.newId('room'), definition, config.value, deps);
     const hostRole = getRole(definition, definition.hostRole);
-    if (!hostRole) return fail('invalid-definition', `${definition.name} has no host role "${definition.hostRole}".`);
+    if (!hostRole) return fail('invalid-definition', translate('venues.room.hostRole', { name: definition.name, hostRole: definition.hostRole }));
     room.record('room.created', input.host.userId, undefined, { venue: definition.id });
     room.addMember(input.host, hostRole.id, room.defaultZoneFor(hostRole.id));
     room.hostIdValue = input.host.userId;
@@ -192,20 +193,20 @@ export class VenueRoom {
   // ---- join / leave -------------------------------------------------------
 
   join(identity: ParticipantIdentity, options: JoinRoomOptions = {}): Result<Participant> {
-    if (this.statusValue === 'closed') return fail('room-closed', 'This room is closed.');
-    if (this.banned.has(identity.userId)) return fail('banned', 'You are banned from this room.');
-    if (this.members.has(identity.userId)) return fail('already-joined', 'You are already in this room.');
-    if (this.statusValue === 'locked') return fail('room-locked', 'This room is locked.');
-    if (this.isFull) return fail('room-full', 'This room is full.');
+    if (this.statusValue === 'closed') return fail('room-closed', translate('common.shared.roomClosed'));
+    if (this.banned.has(identity.userId)) return fail('banned', translate('common.shared.bannedRoom'));
+    if (this.members.has(identity.userId)) return fail('already-joined', translate('venues.room.alreadyRoom'));
+    if (this.statusValue === 'locked') return fail('room-locked', translate('venues.room.roomLocked'));
+    if (this.isFull) return fail('room-full', translate('venues.room.roomFull'));
 
     const roleId = options.roleId ?? this.definition.defaultRole;
     const role = getRole(this.definition, roleId);
-    if (!role) return fail('invalid-role', `${this.definition.name} has no role "${roleId}".`);
+    if (!role) return fail('invalid-role', translate('venues.room.role', { name: this.definition.name, roleId }));
     if (roleId !== this.definition.defaultRole && !role.selectable) {
-      return fail('role-unavailable', `${role.label} has to be assigned by someone in the room.`);
+      return fail('role-unavailable', translate('venues.room.assignedSomeoneRoom', { label: role.label }));
     }
     if (!hasRoleCapacity(role, countRoles(this.members.values()))) {
-      return fail('role-full', `${role.label} is already at its limit.`);
+      return fail('role-full', translate('venues.room.alreadyItsLimit', { label: role.label }));
     }
 
     const zone = this.resolveZone(roleId, options.zoneId);
@@ -220,7 +221,7 @@ export class VenueRoom {
    * the room closes.
    */
   leave(userId: UserId): Result<{ closed: boolean; newHostId: UserId | null }> {
-    if (!this.members.has(userId)) return fail('not-in-room', 'You are not in this room.');
+    if (!this.members.has(userId)) return fail('not-in-room', translate('common.shared.room'));
     this.members.delete(userId);
     this.cooldownsFor(userId).forEach((key) => this.cooldowns.delete(key));
     this.record('participant.left', userId);
@@ -251,8 +252,8 @@ export class VenueRoom {
     if (!guard.ok) return guard;
     const actor = this.members.get(actorId);
     const target = this.members.get(targetId);
-    if (!actor) return fail('not-in-room', 'You are not in this room.');
-    if (!target) return fail('invalid-target', 'That person is not in this room.');
+    if (!actor) return fail('not-in-room', translate('common.shared.room'));
+    if (!target) return fail('invalid-target', translate('venues.room.personRoom'));
     const verdict = checkRoleAssignment({
       definition: this.definition,
       actor,
@@ -272,10 +273,10 @@ export class VenueRoom {
   transferHost(actorId: UserId, targetId: UserId): Result<true> {
     const guard = this.requireOpen();
     if (!guard.ok) return guard;
-    if (this.hostIdValue !== actorId) return fail('permission-denied', 'Only the host can transfer the host role.');
+    if (this.hostIdValue !== actorId) return fail('permission-denied', translate('venues.room.onlyHostTransferHostRole'));
     const target = this.members.get(targetId);
     const actor = this.members.get(actorId);
-    if (!target || !actor || targetId === actorId) return fail('invalid-target', 'Choose someone else in the room.');
+    if (!target || !actor || targetId === actorId) return fail('invalid-target', translate('venues.room.chooseSomeoneElseRoom'));
     actor.roleId = this.definition.defaultRole;
     this.reconcileZone(actor);
     this.promoteToHost(target);
@@ -286,7 +287,7 @@ export class VenueRoom {
     const guard = this.requireOpen();
     if (!guard.ok) return guard;
     const p = this.members.get(userId);
-    if (!p) return fail('not-in-room', 'You are not in this room.');
+    if (!p) return fail('not-in-room', translate('common.shared.room'));
     if (p.zoneId === zoneId) return ok({ ...p });
     const zone = this.resolveZone(p.roleId, zoneId);
     if (!zone.ok) return zone;
@@ -320,7 +321,7 @@ export class VenueRoom {
   unban(actorId: UserId, userId: UserId): Result<true> {
     const allowed = this.check(actorId, 'room.moderate');
     if (!allowed.ok) return allowed;
-    if (!this.banned.delete(userId)) return fail('invalid-target', 'That person is not banned.');
+    if (!this.banned.delete(userId)) return fail('invalid-target', translate('venues.room.personBanned'));
     this.record('participant.unbanned', actorId, userId);
     return ok(true);
   }
@@ -350,8 +351,8 @@ export class VenueRoom {
 
   /** Only the host closes a room. Everyone is removed. */
   close(actorId: UserId): Result<true> {
-    if (this.statusValue === 'closed') return fail('room-closed', 'This room is already closed.');
-    if (this.hostIdValue !== actorId) return fail('permission-denied', 'Only the host can close the room.');
+    if (this.statusValue === 'closed') return fail('room-closed', translate('venues.room.roomAlreadyClosed'));
+    if (this.hostIdValue !== actorId) return fail('permission-denied', translate('venues.room.onlyHostCloseRoom'));
     this.statusValue = 'closed';
     this.members.clear();
     this.record('room.closed', actorId, undefined, { reason: 'host' });
@@ -373,20 +374,20 @@ export class VenueRoom {
     const guard = this.requireOpen();
     if (!guard.ok) return guard;
     const phases = this.definition.phases;
-    if (!phases) return fail('no-phases', `${this.definition.name} has no phases.`);
+    if (!phases) return fail('no-phases', translate('venues.room.phases', { name: this.definition.name }));
     const next = phases.phases.find((p) => p.id === phaseId);
-    if (!next) return fail('invalid-phase', `Unknown phase "${phaseId}".`);
+    if (!next) return fail('invalid-phase', translate('venues.room.unknownPhase', { phaseId }));
     const allowed = this.check(actorId, next.permission ?? 'phase.control');
     if (!allowed.ok) return allowed;
     const current = this.currentPhase();
     if (!current || !current.next.includes(phaseId)) {
-      return fail('invalid-phase-transition', `Cannot go from "${this.phaseValue}" to "${phaseId}".`);
+      return fail('invalid-phase-transition', translate('venues.room.cannotGo', { phaseValue: String(this.phaseValue), phaseId }));
     }
     const counts = countRoles(this.members.values());
     const unmet = (next.requires ?? []).find((req) => (counts[req.role] ?? 0) < req.min);
     if (unmet) {
       const label = getRole(this.definition, unmet.role)?.label ?? unmet.role;
-      return fail('phase-requirements-unmet', `${next.label} needs at least ${unmet.min} ${label}.`);
+      return fail('phase-requirements-unmet', translate('venues.room.needsLeast', { label: next.label, min: unmet.min, label2: label }));
     }
     const from = this.phaseValue;
     this.phaseValue = phaseId;
@@ -400,7 +401,7 @@ export class VenueRoom {
     const guard = this.requireOpen();
     if (!guard.ok) return guard;
     const actor = this.members.get(actorId);
-    if (!actor) return fail('not-in-room', 'You are not in this room.');
+    if (!actor) return fail('not-in-room', translate('common.shared.room'));
     const now = this.runtime.now();
     const key = cooldownKey(actorId, interactionId);
     const verdict = validateInteraction({
@@ -424,7 +425,7 @@ export class VenueRoom {
   }
 
   private requireOpen(): Result<true> {
-    return this.statusValue === 'closed' ? fail('room-closed', 'This room is closed.') : ok(true);
+    return this.statusValue === 'closed' ? fail('room-closed', translate('common.shared.roomClosed')) : ok(true);
   }
 
   private setLocked(actorId: UserId, locked: boolean): Result<true> {
@@ -441,12 +442,12 @@ export class VenueRoom {
     if (!allowed.ok) return allowed;
     const actor = this.members.get(actorId);
     const target = this.members.get(targetId);
-    if (!actor) return fail('not-in-room', 'You are not in this room.');
-    if (!target) return fail('invalid-target', 'That person is not in this room.');
-    if (actorId === targetId) return fail('invalid-target', 'You cannot moderate yourself.');
+    if (!actor) return fail('not-in-room', translate('common.shared.room'));
+    if (!target) return fail('invalid-target', translate('venues.room.personRoom'));
+    if (actorId === targetId) return fail('invalid-target', translate('venues.room.cannotModerateYourself'));
     const actorRank = getRole(this.definition, actor.roleId)?.rank ?? 0;
     const targetRank = getRole(this.definition, target.roleId)?.rank ?? 0;
-    if (actorRank <= targetRank) return fail('permission-denied', 'You can only moderate people ranked below you.');
+    if (actorRank <= targetRank) return fail('permission-denied', translate('venues.room.onlyModeratePeopleRankedBelow'));
     return ok(target);
   }
 
@@ -506,9 +507,9 @@ export class VenueRoom {
   private resolveZone(roleId: RoleId, requested?: ZoneId): Result<ZoneId | null> {
     if (!requested) return ok(this.defaultZoneFor(roleId));
     const zone = this.definition.zones.find((z) => z.id === requested);
-    if (!zone) return fail('invalid-zone', `${this.definition.name} has no zone "${requested}".`);
-    if (!this.zoneAllows(zone, roleId)) return fail('permission-denied', `Your role cannot enter ${zone.label}.`);
-    if (!this.zoneHasRoom(zone)) return fail('zone-full', `${zone.label} is full.`);
+    if (!zone) return fail('invalid-zone', translate('venues.room.zone', { name: this.definition.name, requested }));
+    if (!this.zoneAllows(zone, roleId)) return fail('permission-denied', translate('venues.room.roleCannotEnter', { label: zone.label }));
+    if (!this.zoneHasRoom(zone)) return fail('zone-full', translate('venues.room.full', { label: zone.label }));
     return ok(zone.id);
   }
 

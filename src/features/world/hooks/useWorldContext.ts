@@ -8,6 +8,7 @@ import { useCurrentUserStore } from '@/store/currentUserStore';
 import type { PlayerInfo } from '../engine/types';
 import { syncWorldLayoutExtensions } from '../layouts';
 import { canUseLiveWorld, getWorldServices, type WorldServices } from '../services';
+import { translate } from '../../../core/i18n/translate.ts';
 
 export interface WorldContext {
   services: WorldServices;
@@ -31,7 +32,7 @@ export function useWorldContext(): WorldContext {
     const me: PlayerInfo = {
       userId,
       username: user?.username ?? 'you',
-      displayName: user?.displayName ?? 'You',
+      displayName: user?.displayName ?? translate('common.shared.you'),
       avatarUrl: user?.avatarUrl ?? null,
       isHost: false,
       isModerator: false,

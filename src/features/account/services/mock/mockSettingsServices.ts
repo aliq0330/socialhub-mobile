@@ -7,6 +7,7 @@ import {
 } from '../../types/index.ts';
 import type { PrivacySettingsService, PrivacySettingsUpdate } from '../privacySettingsService.ts';
 import type { UserSettingsService, UserSettingsUpdate } from '../userSettingsService.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 /** Demo-mode user settings, in memory only. */
 export class MockUserSettingsService implements UserSettingsService {
@@ -18,7 +19,7 @@ export class MockUserSettingsService implements UserSettingsService {
   }
 
   update(userId: string, update: UserSettingsUpdate): Promise<ServiceResult<UserSettings>> {
-    if (Object.keys(update).length === 0) return Promise.resolve(fail('nothing_to_update', 'There is nothing to save.'));
+    if (Object.keys(update).length === 0) return Promise.resolve(fail('nothing_to_update', translate('common.shared.thereNothingSave')));
     const next: UserSettings = { ...(this.store.get(userId) ?? DEFAULT_USER_SETTINGS), ...update, updatedAt: new Date().toISOString() };
     this.store.set(userId, next);
     return Promise.resolve(ok(next));
@@ -35,7 +36,7 @@ export class MockPrivacySettingsService implements PrivacySettingsService {
   }
 
   update(userId: string, update: PrivacySettingsUpdate): Promise<ServiceResult<PrivacySettings>> {
-    if (Object.keys(update).length === 0) return Promise.resolve(fail('nothing_to_update', 'There is nothing to save.'));
+    if (Object.keys(update).length === 0) return Promise.resolve(fail('nothing_to_update', translate('common.shared.thereNothingSave')));
     const next: PrivacySettings = { ...(this.store.get(userId) ?? DEFAULT_PRIVACY_SETTINGS), ...update, updatedAt: new Date().toISOString() };
     this.store.set(userId, next);
     return Promise.resolve(ok(next));

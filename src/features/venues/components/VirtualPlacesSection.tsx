@@ -7,9 +7,11 @@ import { ErrorState, HorizontalList, LoadingState, SectionHeader } from '@/share
 import { useEnterRoom, useVenueActions, useVenueOverview } from '../hooks';
 
 import { VenueCard } from './VenueCard';
+import { useT } from '@/core/i18n';
 
 /** Home contribution: featured venues as a carousel. */
 export function VirtualPlacesSection() {
+  const t = useT();
   const { items, query } = useVenueOverview();
   const actions = useVenueActions();
   const enter = useEnterRoom();
@@ -18,9 +20,9 @@ export function VirtualPlacesSection() {
   return (
     <View>
       <SectionHeader
-        title="Virtual places"
-        subtitle="Step in with your avatar"
-        actionLabel="See all"
+        title={t('common.shared.virtualPlaces')}
+        subtitle={t('venues.virtualPlacesSection.stepAvatar')}
+        actionLabel={t('common.shared.seeAll')}
         onActionPress={() => router.push(ROUTES.venues)}
       />
       {query.isPending ? <LoadingState /> : null}

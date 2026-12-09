@@ -28,6 +28,9 @@ import { PhasePanel } from '../components/PhasePanel';
 import { VenueSceneView } from '../components/VenueSceneView';
 import { evaluatePermission, getRole, type RoomView, type VenueDefinition } from '../engine';
 import { useRoomEvents, useRoomHeartbeat, useVenueActions, useVenueDefinition, useVenueRoom } from '../hooks';
+import { useT } from '@/core/i18n';
+
+const MEDIA_KEYS = { none: 'venues.mediaRequirement.none', optional: 'venues.mediaRequirement.optional', required: 'venues.mediaRequirement.required' } as const;
 
 const createStyles = (t: Theme) => ({
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
@@ -36,6 +39,7 @@ const createStyles = (t: Theme) => ({
 });
 
 function RoomHeader({ definition, room }: { definition: VenueDefinition; room: RoomView }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const accent = useAccentColor(definition.visual.accent);
   const phase = definition.phases?.phases.find((p) => p.id === room.phase);
@@ -45,14 +49,14 @@ function RoomHeader({ definition, room }: { definition: VenueDefinition; room: R
       <GradientCover color={accent} icon={definition.visual.icon as IconName} height={110}>
         <View style={styles.chips}>
           {phase ? <Badge label={phase.label} icon="radio-button-on-outline" tone="primary" /> : null}
-          {room.status === 'locked' ? <Badge label="Locked" icon="lock-closed" tone="warning" /> : null}
+          {room.status === 'locked' ? <Badge label={t('common.shared.locked')} icon="lock-closed" tone="warning" /> : null}
         </View>
       </GradientCover>
       <View style={{ padding: 16, gap: 6 }}>
         <Text variant="title">{room.config.title}</Text>
         <Text variant="caption" tone="secondary">
           {definition.name}
-          {host ? ` · hosted by ${host.displayName}` : ''}
+          {host ? t('venues.roomHeader.hosted', { displayName: host.displayName }) : ''}
         </Text>
         <View style={styles.row}>
           <Icon name="people-outline" size={14} tone="secondary" />
@@ -60,7 +64,7 @@ function RoomHeader({ definition, room }: { definition: VenueDefinition; room: R
             {room.participantCount}/{room.capacity}
           </Text>
           {room.dataSource.simulated ? (
-            <Badge label={`Simulated · ${room.simulatedCount} of ${room.participantCount} are not real users`} icon="flask-outline" />
+            <Badge label={t('venues.roomHeader.simulatedRealUsers', { simulatedCount: room.simulatedCount, participantCount: room.participantCount })} icon="flask-outline" />
           ) : null}
         </View>
       </View>
@@ -70,6 +74,7 @@ function RoomHeader({ definition, room }: { definition: VenueDefinition; room: R
 
 /** A room as seen by someone inside it (or previewing it). */
 export function VenueRoomScreen({ roomId }: { roomId: string }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const roomQuery = useVenueRoom(roomId);
   const eventsQuery = useRoomEvents(roomId);
@@ -89,9 +94,9 @@ export function VenueRoomScreen({ roomId }: { roomId: string }) {
       <Screen scroll={false}>
         <EmptyState
           icon="business-outline"
-          title="This room is closed"
-          description="It may have ended, or you were removed."
-          actionLabel="Browse places"
+          title={t('venues.venueRoomScreen.roomClosed')}
+          description={t('venues.venueRoomScreen.mayEndedWereRemoved')}
+          actionLabel={t('venues.venueRoomScreen.browsePlaces')}
           onAction={() => router.replace(ROUTES.venues)}
         />
       </Screen>
@@ -115,7 +120,7 @@ export function VenueRoomScreen({ roomId }: { roomId: string }) {
     setBusy(true);
     setError(null);
     const result = await run();
-    if (!result.ok) setError(result.error?.message ?? 'Something went wrong.');
+    if (!result.ok) setError(result.error?.message ?? t('venues.venueRoomScreen.somethingWentWrong'));
     setBusy(false);
   };
 
@@ -126,12 +131,11 @@ export function VenueRoomScreen({ roomId }: { roomId: string }) {
       {!me ? (
         <Card>
           <View style={styles.gap}>
-            <Text variant="subheading">You are not in this room</Text>
+            <Text variant="subheading">{t('venues.venueRoomScreen.room')}</Text>
             <Text variant="body" tone="secondary">
-              Join to appear with your avatar and take part.
-            </Text>
+              {t('venues.venueRoomScreen.joinAppearAvatarTakePart')}</Text>
             <Button
-              label="Join room"
+              label={t('common.shared.joinRoom')}
               icon="enter-outline"
               fullWidth
               loading={busy}
@@ -152,7 +156,7 @@ export function VenueRoomScreen({ roomId }: { roomId: string }) {
       ) : null}
 
       <View>
-        <SectionHeader title="In the room" subtitle={myRole ? `You are: ${myRole.label}` : undefined} />
+        <SectionHeader title={t('venues.venueRoomScreen.room2')} subtitle={myRole ? t('venues.venueRoomScreen.youAre', { label: myRole.label }) : undefined} />
         <Card>
           <VenueSceneView definition={definition} room={room} highlightUserId={me?.userId} />
         </Card>
@@ -162,7 +166,7 @@ export function VenueRoomScreen({ roomId }: { roomId: string }) {
         <>
           {enterableZones.length > 0 ? (
             <View>
-              <SectionHeader title="Move to" />
+              <SectionHeader title={t('venues.venueRoomScreen.move')} />
               <View style={styles.chips}>
                 {enterableZones.map((zone) => (
                   <Chip key={zone.id} label={zone.label} icon="walk-outline" onPress={() => void guard(() => actions.moveToZone(roomId, zone.id))} />
@@ -182,7 +186,7 @@ export function VenueRoomScreen({ roomId }: { roomId: string }) {
       ) : null}
 
       <View>
-        <SectionHeader title="People" subtitle={`${room.participantCount} here`} />
+        <SectionHeader title={t('common.shared.people')} subtitle={t('venues.venueRoomScreen.hereCount', { count: room.participantCount })} />
         <ParticipantList
           definition={definition}
           room={room}
@@ -197,17 +201,14 @@ export function VenueRoomScreen({ roomId }: { roomId: string }) {
           <View style={styles.gap}>
             <View style={styles.row}>
               <Icon name="chatbubbles-outline" size={18} tone="accent" />
-              <Text variant="subheading">Room chat</Text>
+              <Text variant="subheading">{t('common.shared.roomChat')}</Text>
             </View>
             {room.chatChannel ? (
               <Text variant="caption" tone="secondary">
-                Linked to a channel in the Chat module ({room.chatChannel.channelId}). Sending and reading messages is not
-                implemented yet.
-              </Text>
+                {t('venues.venueRoomScreen.linkedChannel', { channel: room.chatChannel.channelId })}</Text>
             ) : (
               <Text variant="caption" tone="secondary">
-                Text chat is unavailable because the Chat module is turned off.
-              </Text>
+                {t('venues.venueRoomScreen.textChatUnavailableBecauseChat')}</Text>
             )}
           </View>
         </Card>
@@ -215,10 +216,9 @@ export function VenueRoomScreen({ roomId }: { roomId: string }) {
 
       <Card elevated>
         <View style={styles.gap}>
-          <Text variant="subheading">Audio, video and 3D</Text>
+          <Text variant="subheading">{t('venues.venueRoomScreen.audioVideo3D')}</Text>
           <Text variant="caption" tone="secondary">
-            Voice: {definition.features.voice}. Video: {definition.features.video}. Live audio/video and a 3D scene are planned
-            and not part of this build.
+            {t('venues.venueRoomScreen.mediaSupport', { voice: t(MEDIA_KEYS[definition.features.voice]), video: t(MEDIA_KEYS[definition.features.video]) })} {t('venues.venueRoomScreen.liveAudioVideo3DScene')}
           </Text>
         </View>
       </Card>
@@ -230,7 +230,7 @@ export function VenueRoomScreen({ roomId }: { roomId: string }) {
           {canModerate ? (
             <View style={styles.chips}>
               <Button
-                label={room.status === 'locked' ? 'Unlock room' : 'Lock room'}
+                label={room.status === 'locked' ? t('venues.venueRoomScreen.unlockRoom') : t('venues.venueRoomScreen.lockRoom')}
                 icon={room.status === 'locked' ? 'lock-open-outline' : 'lock-closed-outline'}
                 variant="secondary"
                 compact
@@ -238,7 +238,7 @@ export function VenueRoomScreen({ roomId }: { roomId: string }) {
               />
               {isHost ? (
                 <Button
-                  label="Close room"
+                  label={t('venues.venueRoomScreen.closeRoom')}
                   icon="close-circle-outline"
                   variant="secondary"
                   compact
@@ -253,7 +253,7 @@ export function VenueRoomScreen({ roomId }: { roomId: string }) {
             </Text>
           ) : null}
           <Button
-            label="Leave room"
+            label={t('common.shared.leaveRoom')}
             icon="exit-outline"
             variant="secondary"
             fullWidth

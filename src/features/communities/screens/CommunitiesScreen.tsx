@@ -4,17 +4,19 @@ import { DemoDataNotice, QueryBoundary, Screen } from '@/shared/components';
 
 import { CommunityCard } from '../components/CommunityCard';
 import { useRecommendedCommunities } from '../hooks/useCommunities';
+import { useT } from '@/core/i18n';
 
 export function CommunitiesScreen() {
+  const t = useT();
   const query = useRecommendedCommunities();
   return (
     <Screen refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
-      <DemoDataNotice message="Demo communities. Joining, creating and channel chat need the backend." />
+      <DemoDataNotice message={t('communities.communitiesScreen.demoCommunitiesJoiningCreatingChannel')} />
       <QueryBoundary
         query={query}
         loadingLayout="list"
-        emptyTitle="No communities yet"
-        emptyDescription="Communities you can join will appear here."
+        emptyTitle={t('communities.communitiesScreen.communitiesYet')}
+        emptyDescription={t('communities.communitiesScreen.communitiesJoinAppearHere')}
         emptyIcon="people-circle-outline"
       >
         {(communities) => (

@@ -8,6 +8,7 @@ import { Button, LoadingState, Notice, Screen, Text, TextField } from '@/shared/
 
 import { useWorldContext } from '../hooks';
 import { useWorldSessionStore } from '../store/worldSessionStore';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({ gap: { gap: t.spacing.lg } });
 
@@ -16,6 +17,7 @@ const createStyles = (t: Theme) => ({ gap: { gap: t.spacing.lg } });
  * current room (the backend joins atomically), and the reason is shown instead of a blank screen.
  */
 export function JoinRoomScreen({ roomId }: { roomId: string }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { services } = useWorldContext();
   const setJoined = useWorldSessionStore((s) => s.setJoined);
@@ -50,20 +52,20 @@ export function JoinRoomScreen({ roomId }: { roomId: string }) {
     <Screen>
       <View style={styles.gap}>
         {state === 'joining' ? <LoadingState /> : null}
-        {state === 'joining' ? <Text tone="muted" style={{ textAlign: 'center' }}>Joining the room…</Text> : null}
+        {state === 'joining' ? <Text tone="muted" style={{ textAlign: 'center' }}>{t('multiplayer.joinRoomScreen.joiningRoom')}</Text> : null}
         {state === 'password' ? (
           <>
-            <Text variant="subheading">This room needs a password</Text>
-            <TextField label="Password" value={password} onChangeText={setPassword} secure />
-            {message && message !== 'This room needs a password.' ? <Notice tone="error" title="Wrong password" message={message} /> : null}
-            <Button label="Join" onPress={() => void attempt(password)} disabled={password.length === 0} />
+            <Text variant="subheading">{t('multiplayer.joinRoomScreen.roomNeedsPassword')}</Text>
+            <TextField label={t('common.shared.password')} value={password} onChangeText={setPassword} secure />
+            {message && message !== 'This room needs a password.' ? <Notice tone="error" title={t('multiplayer.joinRoomScreen.wrongPassword')} message={message} /> : null}
+            <Button label={t('common.shared.join')} onPress={() => void attempt(password)} disabled={password.length === 0} />
           </>
         ) : null}
         {state === 'failed' ? (
           <>
-            <Notice tone="error" title="Could not join" message={message ?? 'Something went wrong.'} />
-            <Button label="Try again" variant="secondary" onPress={() => void attempt()} />
-            <Button label="Back" variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.world))} />
+            <Notice tone="error" title={t('common.shared.couldJoin')} message={message ?? t('multiplayer.joinRoomScreen.somethingWentWrong')} />
+            <Button label={t('common.shared.tryAgain')} variant="secondary" onPress={() => void attempt()} />
+            <Button label={t('common.shared.back')} variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.world))} />
           </>
         ) : null}
       </View>

@@ -5,6 +5,7 @@ import { Button, Notice, ProgressBar, Text } from '@/shared/components';
 
 import { useProfileImage } from '../hooks/useProfileImage';
 import type { ImageKind, Profile } from '../types';
+import { translate, useT } from '@/core/i18n';
 
 interface PhotoEditorProps {
   kind: ImageKind;
@@ -14,12 +15,13 @@ interface PhotoEditorProps {
 }
 
 const LABELS: Record<ImageKind, { change: string; save: string; hint: string }> = {
-  avatar: { change: 'Change profile photo', save: 'Save profile photo', hint: 'Square, up to 5 MB. JPEG, PNG or WebP.' },
-  cover: { change: 'Change cover photo', save: 'Save cover photo', hint: 'Wide, up to 8 MB. JPEG, PNG or WebP.' },
+  avatar: { get change() { return translate('profile.photoEditor.changeProfilePhoto'); }, get save() { return translate('profile.photoEditor.saveProfilePhoto'); }, get hint() { return translate('profile.photoEditor.squareUp5MBJPEG'); } },
+  cover: { get change() { return translate('profile.photoEditor.changeCoverPhoto'); }, get save() { return translate('profile.photoEditor.saveCoverPhoto'); }, get hint() { return translate('profile.photoEditor.wideUp8MBJPEG'); } },
 };
 
 /** Choose, preview and upload one profile image, with progress and errors. */
 export function PhotoEditor({ kind, profile, onPreview }: PhotoEditorProps) {
+  const t = useT();
   const image = useProfileImage(kind);
   const text = LABELS[kind];
 
@@ -49,10 +51,10 @@ export function PhotoEditor({ kind, profile, onPreview }: PhotoEditorProps) {
       {image.picked ? (
         <View style={{ gap: 8 }}>
           {image.uploading ? (
-            <View style={{ gap: 4 }} accessibilityLabel={`Uploading ${Math.round(image.progress * 100)} percent`}>
+            <View style={{ gap: 4 }} accessibilityLabel={t('profile.photoEditor.uploadingPercent', { percent: Math.round(image.progress * 100) })}>
               <ProgressBar value={image.progress} height={6} />
               <Text variant="caption" tone="secondary">
-                Uploading… {Math.round(image.progress * 100)}%
+                {t('profile.photoEditor.uploading', { percent: Math.round(image.progress * 100) })}
               </Text>
             </View>
           ) : null}
@@ -60,12 +62,12 @@ export function PhotoEditor({ kind, profile, onPreview }: PhotoEditorProps) {
             <View style={{ flex: 1 }}>
               <Button label={text.save} icon="cloud-upload-outline" fullWidth compact loading={image.uploading} onPress={() => void save()} />
             </View>
-            <Button label="Cancel" variant="ghost" compact disabled={image.uploading} onPress={cancel} />
+            <Button label={t('common.shared.cancel')} variant="ghost" compact disabled={image.uploading} onPress={cancel} />
           </View>
         </View>
       ) : null}
       {image.error ? <Notice tone="error" message={image.error} /> : null}
-      {image.status === 'done' ? <Notice tone="success" message="Photo updated." /> : null}
+      {image.status === 'done' ? <Notice tone="success" message={t('profile.photoEditor.photoUpdated')} /> : null}
       <Text variant="caption" tone="muted">
         {text.hint}
       </Text>

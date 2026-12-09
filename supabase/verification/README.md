@@ -7,6 +7,7 @@ These are **test tools**, not app code. Nothing here ships in the app and nothin
 | `local_rls.py` + `shim.sql` | Every Phase 3 RLS policy, grant, function and trigger against a throwaway **local** Postgres (81 checks). `shim.sql` provides the few Supabase objects (`auth.uid()`, roles, storage tables) Postgres lacks. | `psql` and a local Postgres on port 5544 (see the script header) |
 | `live_rls.py` | Phase 2 policies through the real REST API (58 checks). | `SBT` env var |
 | `live_p3.py` | Phase 3 policies, RPC functions and storage through the real API (58 checks). | `SBT` env var |
+| `local_language.py` | Phase 5 `language_chosen_at` migration + rollback on a throwaway **local** Postgres (20 checks): column added nullable, existing rows unchanged, owner read/write/clear, other users and anon blocked, language tag pattern, identity column still read-only, rollback removes only the new column, re-apply works. **Not run against production.** | local Postgres (port 5544, db `t5`) |
 | `local_world.py` + `shim_realtime.sql` | Phase 4 world migration on a throwaway local Postgres: RLS, RPCs, lease/sweep, host handover, races (109 checks). | local Postgres |
 | `live_world.py` | Phase 4 RPCs through the real API incl. concurrent joins (38 checks). | `SBT` env var |
 | `live_realtime.py` + `realtime_probe.mjs` | Private-channel authorisation, Presence and Broadcast on the real project (12 checks). Usage: `SBT=... python3 live_realtime.py realtime_probe.mjs 3` | `SBT`, Node 22+ with `NODE_USE_ENV_PROXY` if behind a proxy |

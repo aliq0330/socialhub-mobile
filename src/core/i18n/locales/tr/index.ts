@@ -1,0 +1,22 @@
+import auth from './auth.ts';
+import avatar from './avatar.ts';
+import common from './common.ts';
+import communities from './communities.ts';
+import create from './create.ts';
+import events from './events.ts';
+import explore from './explore.ts';
+import friends from './friends.ts';
+import games from './games.ts';
+import home from './home.ts';
+import messages from './messages.ts';
+import modules from './modules.ts';
+import multiplayer from './multiplayer.ts';
+import navigation from './navigation.ts';
+import notifications from './notifications.ts';
+import profile from './profile.ts';
+import rewards from './rewards.ts';
+import settings from './settings.ts';
+import venues from './venues.ts';
+import voice from './voice.ts';
+
+export const tr = { auth, avatar, common, communities, create, events, explore, friends, games, home, messages, modules, multiplayer, navigation, notifications, profile, rewards, settings, venues, voice } as const;

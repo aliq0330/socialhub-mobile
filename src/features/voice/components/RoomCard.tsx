@@ -8,6 +8,7 @@ import { useAccentColor } from '@/shared/hooks';
 import { formatCount } from '@/shared/utils';
 
 import type { VoiceRoom } from '../types';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   card: { width: 240 },
@@ -22,6 +23,7 @@ const createStyles = (t: Theme) => ({
 });
 
 export function RoomCard({ room, fullWidth }: { room: VoiceRoom; fullWidth?: boolean }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const accent = useAccentColor(room.accent);
   return (
@@ -29,7 +31,7 @@ export function RoomCard({ room, fullWidth }: { room: VoiceRoom; fullWidth?: boo
       padded={false}
       style={fullWidth ? undefined : styles.card}
       onPress={() => router.push(ROUTES.room(room.id))}
-      accessibilityLabel={`${room.title}, hosted by ${room.hostName}`}
+      accessibilityLabel={t('voice.roomCard.hosted', { title: room.title, hostName: room.hostName })}
     >
       <GradientCover color={accent} icon="mic" height={92}>
         <View style={styles.liveRow}>

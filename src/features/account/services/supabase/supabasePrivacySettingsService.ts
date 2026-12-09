@@ -4,6 +4,7 @@ import { DEFAULT_PRIVACY_SETTINGS, type MessagePolicy, type PrivacySettings, typ
 import type { PrivacySettingsService, PrivacySettingsUpdate } from '../privacySettingsService.ts';
 
 import type { DbClient } from './supabaseProfileService.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 const COLUMNS = 'profile_visibility, show_online_status, allow_friend_requests, allow_messages, updated_at';
 const VISIBILITIES: readonly string[] = ['public', 'friends', 'private'];
@@ -61,23 +62,23 @@ export class SupabasePrivacySettingsService implements PrivacySettingsService {
   async update(userId: string, update: PrivacySettingsUpdate): Promise<ServiceResult<PrivacySettings>> {
     const row: Record<string, unknown> = {};
     if (update.profileVisibility !== undefined) {
-      if (!VISIBILITIES.includes(update.profileVisibility)) return fail('invalid_value', 'Choose public, friends or private.');
+      if (!VISIBILITIES.includes(update.profileVisibility)) return fail('invalid_value', translate('settings.supabasePrivacySettingsService.choosePublicFriendsPrivate'));
       row.profile_visibility = update.profileVisibility;
     }
     if (update.showOnlineStatus !== undefined) row.show_online_status = update.showOnlineStatus;
     if (update.allowFriendRequests !== undefined) row.allow_friend_requests = update.allowFriendRequests;
     if (update.allowMessages !== undefined) {
-      if (!MESSAGE_POLICIES.includes(update.allowMessages)) return fail('invalid_value', 'Choose everyone, friends or nobody.');
+      if (!MESSAGE_POLICIES.includes(update.allowMessages)) return fail('invalid_value', translate('settings.supabasePrivacySettingsService.chooseEveryoneFriendsNobody'));
       row.allow_messages = update.allowMessages;
     }
-    if (Object.keys(row).length === 0) return fail('nothing_to_update', 'There is nothing to save.');
+    if (Object.keys(row).length === 0) return fail('nothing_to_update', translate('common.shared.thereNothingSave'));
     try {
       const { data, error } = await this.client.from('user_privacy_settings').update(row).eq('user_id', userId).select(COLUMNS).maybeSingle();
       if (error) {
         const mapped = mapDbError(error);
         return fail(mapped.code, mapped.message);
       }
-      if (!data) return fail('forbidden', 'You can only change your own privacy settings.');
+      if (!data) return fail('forbidden', translate('settings.supabasePrivacySettingsService.onlyChangeOwnPrivacySettings'));
       return ok(toPrivacySettings(data as PrivacyRow));
     } catch (error) {
       const mapped = mapDbError(error);

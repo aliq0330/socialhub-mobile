@@ -8,12 +8,13 @@ import type { ServiceError, ServiceResult } from '@/shared/utils';
 import type { RequestDirection } from '../types';
 import { socialServices } from '../services';
 import { cleanSearchTerm } from '../services/socialServices';
+import { translate } from '../../../core/i18n/translate.ts';
 
 export class SocialFailure extends Error {
   readonly code: string;
   constructor(error: ServiceError) {
     super(error.message);
-    this.name = 'SocialFailure';
+    this.name = 'SocialFailure'; // i18n-ignore: error class name, never shown
     this.code = error.code;
   }
 }
@@ -152,6 +153,6 @@ export function usePresenceHeartbeat(intervalMs = 60_000): void {
   }, [me, intervalMs]);
 }
 
-export function errorMessageOf(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
+export function errorMessageOf(error: unknown, fallback = translate('common.shared.somethingWentWrongPleaseTry')): string {
   return error instanceof Error && error.message ? error.message : fallback;
 }
