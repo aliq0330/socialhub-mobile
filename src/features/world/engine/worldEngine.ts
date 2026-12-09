@@ -11,6 +11,7 @@ import { RoomManager } from './roomManager.ts';
 import { systemScheduler, type Scheduler } from './scheduler.ts';
 import { DEFAULT_SYNC, MoveReceiver, MoveSender, type SyncOptions } from './sync.ts';
 import type { InteractionPoint, PlayerInfo, PlayerState, WorldLayout } from './types.ts';
+import { translate } from '../../../core/i18n/translate.ts';
 
 export type WorldEngineEvent =
   | { type: 'connection'; state: 'connected' | 'reconnecting' | 'offline' }
@@ -153,7 +154,7 @@ export class WorldEngine {
   sit(): boolean {
     const r = sitDown(this.layout, this.local, this.players.takenSeats());
     if (!r) {
-      this.emit({ type: 'notice', code: 'seat_unavailable', message: 'No free seat nearby.' });
+      this.emit({ type: 'notice', code: 'seat_unavailable', message: translate('multiplayer.worldEngine.freeSeatNearby') });
       return false;
     }
     this.local = r.state;
@@ -173,7 +174,7 @@ export class WorldEngine {
     const t = this.now();
     const verdict = this.gate.check(id, t);
     if (verdict !== 'ok') {
-      if (verdict !== 'unknown') this.emit({ type: 'notice', code: verdict === 'cooldown' ? 'emote_blocked' : 'rate_limited', message: verdict === 'cooldown' ? 'Too soon to repeat that.' : 'Slow down a little.' });
+      if (verdict !== 'unknown') this.emit({ type: 'notice', code: verdict === 'cooldown' ? 'emote_blocked' : 'rate_limited', message: verdict === 'cooldown' ? translate('multiplayer.worldEngine.tooSoonRepeat') : translate('multiplayer.worldEngine.slowDownLittle') });
       return false;
     }
     const def = getEmote(id)!;

@@ -23,6 +23,7 @@ import {
   type OutfitSlot,
   type SlotId,
 } from './types.ts';
+import { translate } from '../../../core/i18n/translate.ts';
 
 // Everything here is pure: no React, no network, no storage. That keeps avatar rules testable
 // and lets any renderer or service reuse them.
@@ -68,7 +69,7 @@ export function defaultColorId(item: OutfitItem, catalog: AvatarCatalog = AVATAR
 
 export function createDefaultAvatar(typeId = 'masculine', catalog: AvatarCatalog = AVATAR_CATALOG): AvatarConfig {
   const type = getCharacterType(typeId, catalog) ?? catalog.characterTypes[0];
-  if (!type) throw new Error('The avatar catalogue has no character types.');
+  if (!type) throw new Error(translate('avatar.createDefaultAvatar.avatarCatalogueCharacterTypes'));
   const d = clone(type.defaults);
   return {
     schemaVersion: AVATAR_SCHEMA_VERSION,
@@ -161,14 +162,14 @@ function inList(list: readonly { id: string }[], id: string): boolean {
 export function validateAvatarConfig(config: AvatarConfig, catalog: AvatarCatalog = AVATAR_CATALOG): string[] {
   const issues: string[] = [];
   const type = getCharacterType(config.characterType, catalog);
-  if (!type) return [`Unknown character type "${config.characterType}".`];
-  if (config.bodyModelId !== type.bodyModelId) issues.push('Body model does not match the character type.');
-  if (!inList(catalog.skinTones, config.skin.tone)) issues.push('Unknown skin tone.');
-  if (!inList(optionsFor(catalog.builds, type.id), config.body.build)) issues.push('Body type is not available for this character.');
+  if (!type) return [translate('avatar.avatarLogic.unknownCharacterType', { characterType: config.characterType })];
+  if (config.bodyModelId !== type.bodyModelId) issues.push(translate('avatar.validateAvatarConfig.bodyModelDoesMatchCharacter'));
+  if (!inList(catalog.skinTones, config.skin.tone)) issues.push(translate('avatar.validateAvatarConfig.unknownSkinTone'));
+  if (!inList(optionsFor(catalog.builds, type.id), config.body.build)) issues.push(translate('avatar.validateAvatarConfig.bodyTypeAvailableCharacter'));
   for (const key of Object.keys(BODY_RANGES) as BodyScaleKey[]) {
     const range = BODY_RANGES[key];
     const value = config.body[key];
-    if (typeof value !== 'number' || !Number.isFinite(value) || value < range.min || value > range.max) issues.push(`${key} is out of range.`);
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < range.min || value > range.max) issues.push(translate('avatar.avatarLogic.outRange', { key }));
   }
   const faceChecks: Array<[string, readonly { id: string }[], string]> = [
     ['face shape', catalog.faceShapes, config.face.shape],
@@ -181,20 +182,20 @@ export function validateAvatarConfig(config: AvatarConfig, catalog: AvatarCatalo
     ['hair colour', catalog.hairColors, config.hair.color],
     ['facial hair colour', catalog.hairColors, config.facialHair.color],
   ];
-  for (const [label, list, id] of faceChecks) if (!inList(list, id)) issues.push(`Unknown ${label}.`);
-  if (!inList(optionsFor(catalog.hairStyles, type.id), config.hair.style)) issues.push('Hair style is not available for this character.');
-  if (!inList(optionsFor(catalog.facialHairStyles, type.id), config.facialHair.style)) issues.push('Facial hair is not available for this character.');
+  for (const [label, list, id] of faceChecks) if (!inList(list, id)) issues.push(translate('avatar.avatarLogic.unknown', { label }));
+  if (!inList(optionsFor(catalog.hairStyles, type.id), config.hair.style)) issues.push(translate('avatar.validateAvatarConfig.hairStyleAvailableCharacter'));
+  if (!inList(optionsFor(catalog.facialHairStyles, type.id), config.facialHair.style)) issues.push(translate('avatar.validateAvatarConfig.facialHairAvailableCharacter'));
   for (const slot of ALL_SLOTS) {
     const worn = (isOutfitSlot(slot) ? config.outfit.slots[slot] : config.accessories.slots[slot as AccessorySlot]) as EquippedItem | undefined;
     if (!worn) continue;
     const item = getItem(worn.itemId, catalog);
     if (!item) {
-      issues.push(`Unknown item "${worn.itemId}".`);
+      issues.push(translate('avatar.avatarLogic.unknownItem', { itemId: worn.itemId }));
       continue;
     }
-    if (item.slot !== slot) issues.push(`"${item.name}" cannot be worn in the ${slot} slot.`);
-    if (!isItemCompatible(item, type.id)) issues.push(`"${item.name}" is not available for this character.`);
-    if (!findColor(paletteFor(item, catalog), worn.colorId)) issues.push(`Colour is not available for "${item.name}".`);
+    if (item.slot !== slot) issues.push(translate('avatar.avatarLogic.cannotWornSlot', { name: item.name, slot }));
+    if (!isItemCompatible(item, type.id)) issues.push(translate('avatar.avatarLogic.availableCharacter', { name: item.name }));
+    if (!findColor(paletteFor(item, catalog), worn.colorId)) issues.push(translate('avatar.avatarLogic.colourAvailable', { name: item.name }));
   }
   return issues;
 }
@@ -221,15 +222,15 @@ export function setCharacterType(config: AvatarConfig, typeId: string, catalog: 
   next.bodyModelId = type.bodyModelId;
   if (!inList(optionsFor(catalog.builds, type.id), next.body.build)) {
     next.body.build = defaults.body.build;
-    notes.push('Body type was reset.');
+    notes.push(translate('avatar.setCharacterType.bodyTypeWasReset'));
   }
   if (!inList(optionsFor(catalog.hairStyles, type.id), next.hair.style)) {
     next.hair = { ...next.hair, style: defaults.hair.style };
-    notes.push('Hair style was reset.');
+    notes.push(translate('avatar.setCharacterType.hairStyleWasReset'));
   }
   if (!inList(optionsFor(catalog.facialHairStyles, type.id), next.facialHair.style)) {
     next.facialHair.style = 'none';
-    notes.push('Facial hair was removed.');
+    notes.push(translate('avatar.setCharacterType.facialHairWasRemoved'));
   }
   for (const slot of ALL_SLOTS) {
     const store = (isOutfitSlot(slot) ? next.outfit.slots : next.accessories.slots) as Partial<Record<SlotId, EquippedItem>>;
@@ -237,7 +238,7 @@ export function setCharacterType(config: AvatarConfig, typeId: string, catalog: 
     const item = worn ? getItem(worn.itemId, catalog) : undefined;
     if (worn && item && !isItemCompatible(item, type.id)) {
       delete store[slot];
-      notes.push(`${item.name} was removed.`);
+      notes.push(translate('avatar.avatarLogic.wasRemoved', { name: item.name }));
     }
   }
   return { config: next, notes };
@@ -352,7 +353,7 @@ export function applyLook(config: AvatarConfig, look: LookSnapshot, catalog: Ava
     const kept: Partial<Record<S, EquippedItem>> = {};
     for (const [slot, worn] of Object.entries(slots) as Array<[S, EquippedItem]>) {
       const item = getItem(worn.itemId, catalog);
-      if (item && !isItemCompatible(item, config.characterType)) notes.push(`${item.name} does not fit this character.`);
+      if (item && !isItemCompatible(item, config.characterType)) notes.push(translate('avatar.avatarLogic.doesFitCharacter', { name: item.name }));
       else kept[slot] = worn;
     }
     return kept;

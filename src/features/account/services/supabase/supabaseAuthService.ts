@@ -5,6 +5,7 @@ import { mapAuthError } from '../../errors.ts';
 import type { AuthEvent, AuthSession, OAuthProvider } from '../../types/index.ts';
 
 import type { AuthService, AuthStateListener, SignUpInput, SignUpOutcome } from '../authService.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 export type AuthClient = Pick<SupabaseClient, 'auth'>;
 
@@ -88,7 +89,7 @@ export class SupabaseAuthService implements AuthService {
       }
       // With email confirmation on, an existing address returns a user with no identities.
       if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
-        return fail('email_taken', 'An account with this email already exists. Try signing in.');
+        return fail('email_taken', translate('auth.supabaseAuthService.accountEmailAlreadyExistsTry'));
       }
       const session = toAuthSession(data.session);
       return ok({ needsEmailVerification: session === null, session });
@@ -103,7 +104,7 @@ export class SupabaseAuthService implements AuthService {
         return fail(mapped.code, mapped.message);
       }
       const session = toAuthSession(data.session);
-      return session ? ok(session) : fail('unknown', 'Something went wrong. Please try again.');
+      return session ? ok(session) : fail('unknown', translate('common.shared.somethingWentWrongPleaseTry'));
     });
   }
 
@@ -154,7 +155,7 @@ export class SupabaseAuthService implements AuthService {
         return fail(mapped.code, mapped.message);
       }
       const session = toAuthSession(data.session);
-      return session ? ok(session) : fail('link_invalid', 'This link is invalid or was already used. Request a new one.');
+      return session ? ok(session) : fail('link_invalid', translate('auth.supabaseAuthService.linkInvalidWasAlreadyUsed'));
     });
   }
 
@@ -177,13 +178,13 @@ export class SupabaseAuthService implements AuthService {
         return fail(mapped.code, mapped.message);
       }
       const session = toAuthSession(data.session);
-      return session ? ok(session) : fail('session_expired', 'Your session expired. Sign in again.');
+      return session ? ok(session) : fail('session_expired', translate('common.shared.sessionExpiredSignAgain'));
     });
   }
 
   signInWithProvider(_provider: OAuthProvider): Promise<ServiceResult<AuthSession>> {
     return Promise.resolve(
-      fail('provider_not_configured', 'Google and Apple sign-in are not set up yet. See docs/SUPABASE-SETUP.md.'),
+      fail('provider_not_configured', translate('auth.supabaseAuthService.googleAppleSignSetUp')),
     );
   }
 }

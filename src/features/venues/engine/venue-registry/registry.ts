@@ -1,6 +1,8 @@
 import { fail, ok, type Result } from '../venue-core/result.ts';
 import type { VenueDefinition, VenueTypeId } from '../venue-core/types.ts';
 import { validateVenueDefinition, type VenueDefinitionIssue } from './validate.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
+import { localizeVenue } from '../venue-core/localize.ts';
 
 export interface VenueRegistryOptions {
   /**
@@ -35,7 +37,7 @@ export class VenueRegistry {
   /** Validates and registers a venue type. Enabled by default. */
   registerVenue(definition: VenueDefinition, origin: VenueOrigin = 'runtime'): Result<VenueDefinition> {
     if (this.entries.has(definition.id)) {
-      return fail('duplicate-venue', `Venue "${definition.id}" is already registered.`);
+      return fail('duplicate-venue', translate('venues.registry.venueAlreadyRegistered', { id: definition.id }));
     }
     const issues = validateVenueDefinition(definition);
     if (issues.length > 0) {
@@ -56,19 +58,21 @@ export class VenueRegistry {
     return this.entries.has(id);
   }
 
+  /** The definition with its texts in the active language (English where a translation is missing). */
   get(id: VenueTypeId): VenueDefinition | undefined {
-    return this.entries.get(id)?.definition;
+    const definition = this.entries.get(id)?.definition;
+    return definition ? localizeVenue(definition) : undefined;
   }
 
   /** Registered venues, featured ones first (registration order otherwise). */
   list(): VenueDefinition[] {
-    const all = [...this.entries.values()].map((e) => e.definition);
+    const all = [...this.entries.values()].map((e) => localizeVenue(e.definition));
     return [...all.filter((d) => d.featured), ...all.filter((d) => !d.featured)];
   }
 
   setEnabled(id: VenueTypeId, enabled: boolean): Result<true> {
     const entry = this.entries.get(id);
-    if (!entry) return fail('unknown-venue', `Venue "${id}" is not registered.`);
+    if (!entry) return fail('unknown-venue', translate('venues.registry.venueRegistered', { id }));
     if (entry.enabled !== enabled) {
       entry.enabled = enabled;
       this.emit();
@@ -86,10 +90,10 @@ export class VenueRegistry {
    */
   getGate(id: VenueTypeId): { available: boolean; reason?: string } {
     const entry = this.entries.get(id);
-    if (!entry) return { available: false, reason: 'Not installed' };
-    if (!entry.enabled) return { available: false, reason: 'Turned off' };
+    if (!entry) return { available: false, reason: translate('venues.registry.installed') };
+    if (!entry.enabled) return { available: false, reason: translate('venues.registry.turnedOff') };
     const missing = (entry.definition.modules?.requires ?? []).filter((m) => !this.isModuleAvailable(m));
-    if (missing.length > 0) return { available: false, reason: `Needs the ${missing.join(', ')} module` };
+    if (missing.length > 0) return { available: false, reason: translate('venues.registry.needsModule', { value: missing.join(', ') }) };
     return { available: true };
   }
 

@@ -20,7 +20,7 @@ import type { VenueRealtimeTransport } from '../../engine/venue-core/ports.ts';
 export class VenueBackendNotImplementedError extends Error {
   constructor(operation: string) {
     super(`Virtual venues realtime backend is not implemented yet (${operation}). The app is using mock data.`);
-    this.name = 'VenueBackendNotImplementedError';
+    this.name = 'VenueBackendNotImplementedError'; // i18n-ignore: error class name, never shown
   }
 }
 

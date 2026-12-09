@@ -1,3 +1,4 @@
+import { translate } from '../../../core/i18n/translate.ts';
 /**
  * Asset manifest types and validation. The manifest itself is plain JSON (`assets/asset-manifest.json`)
  * so models and textures are referenced by id/path and never embedded in TypeScript.
@@ -39,10 +40,10 @@ const ID = /^[a-z0-9][a-z0-9_./-]{1,95}$/;
 /** Returns problems with the manifest. An empty list means it is safe to ship. */
 export function validateAssetManifest(manifest: unknown): string[] {
   const issues: string[] = [];
-  if (typeof manifest !== 'object' || manifest === null) return ['Manifest is not an object.'];
+  if (typeof manifest !== 'object' || manifest === null) return [translate('avatar.validateAssetManifest.manifestObject')];
   const m = manifest as Partial<AssetManifest>;
-  if (m.schemaVersion !== 1) issues.push('Unsupported manifest schemaVersion.');
-  if (!Array.isArray(m.packs)) return [...issues, 'Manifest has no packs.'];
+  if (m.schemaVersion !== 1) issues.push(translate('avatar.validateAssetManifest.unsupportedManifestSchemaVersion'));
+  if (!Array.isArray(m.packs)) return [...issues, translate('avatar.validateAssetManifest.manifestPacks')];
   const seen = new Set<string>();
   for (const pack of m.packs) {
     if (!pack || typeof pack.id !== 'string' || !ID.test(pack.id)) {

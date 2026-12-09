@@ -2,6 +2,7 @@ import { fail, type ServiceError, type ServiceResult } from '../../shared/utils/
 
 import type { AuthService, SignUpInput, SignUpOutcome } from './services/authService.ts';
 import type { AuthEvent, AuthSession } from './types/index.ts';
+import { translate } from '../../core/i18n/translate.ts';
 
 /**
  * - `loading`:   session check has not finished. The app must show a loading screen, never a guess.
@@ -163,7 +164,7 @@ export class AuthController {
 
   /** Opens the clearly labelled demo mode. Refused when a real backend exists. */
   enterDemo(): ServiceResult<true> {
-    if (this.isBackendConfigured) return fail('demo_unavailable', 'Demo mode is only available when Supabase is not configured.');
+    if (this.isBackendConfigured) return fail('demo_unavailable', translate('auth.authController.demoModeOnlyAvailableWhen'));
     this.set({ status: 'demo', session: null, error: null });
     return { ok: true, value: true };
   }
@@ -185,7 +186,7 @@ export class AuthController {
 
   /** Sets the new password after a recovery link. Ends in `signedIn`. */
   async completePasswordRecovery(newPassword: string): Promise<ServiceResult<true>> {
-    if (this.state.status !== 'recovery') return fail('not_in_recovery', 'Open the reset link from your email first.');
+    if (this.state.status !== 'recovery') return fail('not_in_recovery', translate('auth.authController.openResetLinkEmailFirst'));
     const result = await this.service.updatePassword(newPassword);
     if (result.ok) this.set({ ...this.state, status: 'signedIn', error: null });
     return result;

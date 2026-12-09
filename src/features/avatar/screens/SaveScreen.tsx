@@ -10,6 +10,7 @@ import { snapshotLook } from '../domain/avatarLogic';
 import { useSaveLook } from '../hooks/avatarQueries';
 import { useAvatarEditor } from '../hooks/AvatarEditorContext';
 import { AvatarView } from '../rendering/AvatarView';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   thumb: { alignItems: 'center' as const, padding: t.spacing.md, backgroundColor: t.colors.surface, borderRadius: t.radius.lg },
@@ -18,6 +19,7 @@ const createStyles = (t: Theme) => ({
 
 /** Screen 8 of 10: save. The avatar is stored first; the preview image is a best-effort extra. */
 export function AvatarSaveScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const router = useRouter();
@@ -32,13 +34,13 @@ export function AvatarSaveScreen() {
     if (!outcome.ok) {
       setMessage({
         tone: 'error',
-        text: outcome.code === 'network' ? 'No connection. Your avatar is kept on this device as a draft: tap Save again when you are online.' : outcome.message,
+        text: outcome.code === 'network' ? t('avatar.avatarSaveScreen.connectionAvatarKeptDeviceDraft') : outcome.message,
       });
       return;
     }
     setMessage({
       tone: outcome.thumbnailSaved ? 'success' : 'warning',
-      text: outcome.thumbnailSaved ? 'Avatar saved.' : 'Avatar saved. The preview image could not be updated this time; it will refresh on the next save.',
+      text: outcome.thumbnailSaved ? t('avatar.avatarSaveScreen.avatarSaved') : t('avatar.avatarSaveScreen.avatarSavedPreviewImageCould'),
     });
   };
 
@@ -48,28 +50,28 @@ export function AvatarSaveScreen() {
     try {
       await saveLook.mutateAsync({ name, look: snapshotLook(editor.config), configVersion: editor.config.schemaVersion });
       setLookName('');
-      setMessage({ tone: 'success', text: `Outfit “${name}” saved to your looks.` });
+      setMessage({ tone: 'success', text: t('avatar.avatarSaveScreen.outfitSavedLooks', { name }) });
     } catch (e) {
-      setMessage({ tone: 'error', text: e instanceof Error ? e.message : 'The outfit could not be saved.' });
+      setMessage({ tone: 'error', text: e instanceof Error ? e.message : t('avatar.avatarSaveScreen.outfitCouldSaved') });
     }
   };
 
   const done = message?.tone === 'success' || message?.tone === 'warning';
   return (
     <StepScreen
-      title="Save your avatar"
-      hint="This also becomes the picture others see next to your profile."
+      title={t('avatar.avatarSaveScreen.saveAvatar')}
+      hint={t('avatar.avatarSaveScreen.alsoBecomesPictureOthersSee')}
       noStage
       footer={
         <>
           <View style={{ flex: 1 }}>
-            <Button label="Back" variant="secondary" icon="chevron-back" fullWidth onPress={() => router.back()} />
+            <Button label={t('common.shared.back')} variant="secondary" icon="chevron-back" fullWidth onPress={() => router.back()} />
           </View>
           <View style={{ flex: 1 }}>
             {done ? (
-              <Button label="Done" icon="checkmark" fullWidth onPress={() => router.dismissAll()} />
+              <Button label={t('avatar.avatarSaveScreen.done')} icon="checkmark" fullWidth onPress={() => router.dismissAll()} />
             ) : (
-              <Button label="Save avatar" icon="save-outline" fullWidth loading={editor.saving} onPress={() => void onSave()} />
+              <Button label={t('avatar.avatarSaveScreen.saveAvatar2')} icon="save-outline" fullWidth loading={editor.saving} onPress={() => void onSave()} />
             )}
           </View>
         </>
@@ -82,16 +84,15 @@ export function AvatarSaveScreen() {
         </View>
       </View>
       {message ? <Notice tone={message.tone} message={message.text} /> : null}
-      {!editor.dirty && !done ? <Notice tone="info" message="No changes since your last save." /> : null}
+      {!editor.dirty && !done ? <Notice tone="info" message={t('avatar.avatarSaveScreen.changesSinceLastSave')} /> : null}
 
       <Card>
         <View style={styles.stack}>
-          <Text variant="subheading">Also keep this outfit</Text>
+          <Text variant="subheading">{t('avatar.avatarSaveScreen.alsoKeepOutfit')}</Text>
           <Text variant="caption" tone="secondary">
-            Saved outfits let you switch looks later without losing this one.
-          </Text>
-          <TextField label="Outfit name" value={lookName} onChangeText={setLookName} maxLength={40} placeholder="e.g. Wedding day" returnKeyType="done" />
-          <Button label="Save outfit" variant="secondary" icon="bookmark-outline" loading={saveLook.isPending} disabled={lookName.trim().length === 0} fullWidth onPress={() => void onSaveLook()} />
+            {t('avatar.avatarSaveScreen.savedOutfitsLetSwitchLooks')}</Text>
+          <TextField label={t('avatar.avatarSaveScreen.outfitName')} value={lookName} onChangeText={setLookName} maxLength={40} placeholder={t('avatar.avatarSaveScreen.eGWeddingDay')} returnKeyType="done" />
+          <Button label={t('avatar.avatarSaveScreen.saveOutfit')} variant="secondary" icon="bookmark-outline" loading={saveLook.isPending} disabled={lookName.trim().length === 0} fullWidth onPress={() => void onSaveLook()} />
         </View>
       </Card>
     </StepScreen>

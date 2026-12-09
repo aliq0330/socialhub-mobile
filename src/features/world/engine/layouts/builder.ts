@@ -1,3 +1,4 @@
+import { labelOr } from '../../../../core/i18n/keys.ts';
 import { resolveCollisions, wallsAround } from '../layout.ts';
 import type { CapacityTier, InteractionPoint, InteractionPointKind, Rect, Seat, SpawnPoint, WorldLayout } from '../types.ts';
 
@@ -8,7 +9,10 @@ export const box = (cx: number, cz: number, w: number, d: number): Rect => ({ mi
 export const point = (id: string, kind: InteractionPointKind, label: string, x: number, z: number, radius = 1.6, zoneId?: string): InteractionPoint => ({
   id,
   kind,
-  label,
+  // The English text is the data and the fallback; the shown name comes from multiplayer.landmarks.* in the active language.
+  get label() {
+    return labelOr('multiplayer.landmarks', label);
+  },
   x,
   z,
   radius,

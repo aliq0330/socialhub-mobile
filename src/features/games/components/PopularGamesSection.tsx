@@ -7,21 +7,23 @@ import { HorizontalList, QueryBoundary, SectionHeader } from '@/shared/component
 import { usePopularGames } from '../hooks/useGames';
 
 import { GameCard } from './GameCard';
+import { useT } from '@/core/i18n';
 
 export function PopularGamesSection() {
+  const t = useT();
   const query = usePopularGames();
   return (
     <View>
       <SectionHeader
-        title="Popular games"
-        subtitle="Most played this week"
-        actionLabel="See all"
+        title={t('games.popularGamesSection.popularGames')}
+        subtitle={t('games.popularGamesSection.mostPlayedWeek')}
+        actionLabel={t('common.shared.seeAll')}
         onActionPress={() => router.push(ROUTES.games)}
       />
       <QueryBoundary
         query={query}
-        emptyTitle="No games yet"
-        emptyDescription="Games will be listed here."
+        emptyTitle={t('common.shared.gamesYet')}
+        emptyDescription={t('games.popularGamesSection.gamesListedHere')}
         emptyIcon="game-controller-outline"
       >
         {(games) => (

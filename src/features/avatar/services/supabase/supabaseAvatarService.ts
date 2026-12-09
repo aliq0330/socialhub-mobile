@@ -5,6 +5,7 @@ import { configToRow, rowToConfig, validateAvatarConfig } from '../../domain/ava
 import { mapAvatarError } from '../../errors.ts';
 import type { AvatarConfig, AvatarRow, LookSnapshot, SavedLook, StoredAvatar } from '../../types/index.ts';
 import type { AvatarService, OutfitService, SavedLooksService } from '../avatarService.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 export type DbClient = Pick<SupabaseClient, 'from'>;
 
@@ -48,7 +49,7 @@ export class SupabaseAvatarService implements AvatarService {
 
   async saveAvatar({ userId, config }: { userId: string; config: AvatarConfig }): Promise<ServiceResult<StoredAvatar>> {
     const issues = validateAvatarConfig(config);
-    if (issues.length > 0) return fail('invalid_avatar', issues[0] ?? 'This avatar is not valid.');
+    if (issues.length > 0) return fail('invalid_avatar', issues[0] ?? translate('common.shared.avatarValid'));
     const { user_id: _owner, ...changes } = configToRow(userId, config);
     try {
       const existing = await this.client.from('avatars').select('id').eq('user_id', userId).maybeSingle();
@@ -71,7 +72,7 @@ export class SupabaseAvatarService implements AvatarService {
     const { data, error } = await this.client.from('avatars').update(changes).eq('user_id', userId).select(AVATAR_COLUMNS).maybeSingle();
     if (error) return failure(error);
     // Row Level Security hides rows that are not yours: an empty result means "not allowed", not "saved".
-    if (!data) return fail('forbidden', 'You can only change your own avatar.');
+    if (!data) return fail('forbidden', translate('common.shared.onlyChangeOwnAvatar'));
     return ok(toStoredAvatar(data as AvatarRow));
   }
 
@@ -79,7 +80,7 @@ export class SupabaseAvatarService implements AvatarService {
     try {
       const { data, error } = await this.client.from('avatars').update({ thumbnail_url: thumbnailUrl }).eq('user_id', userId).select('id').maybeSingle();
       if (error) return failure(error);
-      if (!data) return fail('forbidden', 'You can only change your own avatar.');
+      if (!data) return fail('forbidden', translate('common.shared.onlyChangeOwnAvatar'));
       return ok(true as const);
     } catch (error) {
       return failure(error);
@@ -163,8 +164,8 @@ export class SupabaseSavedLooksService implements SavedLooksService {
 
   async save({ userId, name, look, configVersion }: { userId: string; name: string; look: LookSnapshot; configVersion: number }): Promise<ServiceResult<SavedLook>> {
     const trimmed = name.trim();
-    if (trimmed.length === 0) return fail('invalid_name', 'Give this look a name.');
-    if (trimmed.length > 40) return fail('invalid_name', 'Look names can be up to 40 characters.');
+    if (trimmed.length === 0) return fail('invalid_name', translate('avatar.supabaseAvatarService.giveLookName'));
+    if (trimmed.length > 40) return fail('invalid_name', translate('avatar.supabaseAvatarService.lookNamesUp40Characters'));
     try {
       const { data, error } = await this.client
         .from('avatar_saved_looks')

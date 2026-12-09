@@ -7,6 +7,7 @@ import { formatCount } from '@/shared/utils';
 
 import { CategoryTile } from '../components/CategoryTile';
 import { useAvailableCategories, useTrendingTopics } from '../hooks/useDiscovery';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   search: {
@@ -26,6 +27,7 @@ const createStyles = (t: Theme) => ({
 });
 
 export function ExploreScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const [term, setTerm] = useState('');
@@ -43,8 +45,8 @@ export function ExploreScreen() {
 
   return (
     <Screen
-      title="Explore"
-      subtitle="Find rooms, games and people"
+      title={t('common.shared.explore')}
+      subtitle={t('explore.exploreScreen.findRoomsGamesPeople')}
       safeTop
       refreshing={trending.isRefetching}
       onRefresh={() => void trending.refetch()}
@@ -54,24 +56,24 @@ export function ExploreScreen() {
         <TextInput
           value={term}
           onChangeText={setTerm}
-          placeholder="Search categories and topics"
+          placeholder={t('explore.exploreScreen.searchCategoriesTopics')}
           placeholderTextColor={colors.textMuted}
           style={styles.input}
           autoCorrect={false}
           autoCapitalize="none"
           returnKeyType="search"
           clearButtonMode="while-editing"
-          accessibilityLabel="Search categories and topics"
+          accessibilityLabel={t('explore.exploreScreen.searchCategoriesTopics')}
         />
       </View>
 
       <View>
-        <SectionHeader title="Browse" />
+        <SectionHeader title={t('explore.exploreScreen.browse')} />
         {filteredCategories.length === 0 ? (
           <EmptyState
             icon="search-outline"
-            title="No matching categories"
-            description={needle ? `Nothing matches "${term.trim()}".` : 'No discovery categories are enabled.'}
+            title={t('explore.exploreScreen.matchingCategories')}
+            description={needle ? t('explore.exploreScreen.nothingMatches', { query: term.trim() }) : t('explore.exploreScreen.discoveryCategoriesEnabled')}
           />
         ) : (
           <View style={styles.list}>
@@ -83,12 +85,12 @@ export function ExploreScreen() {
       </View>
 
       <View>
-        <SectionHeader title="Trending topics" subtitle="Demo data" />
+        <SectionHeader title={t('explore.exploreScreen.trendingTopics')} subtitle={t('explore.exploreScreen.demoData')} />
         <QueryBoundary
           query={trending}
           loadingLayout="list"
           loadingCount={1}
-          emptyTitle="Nothing trending"
+          emptyTitle={t('explore.exploreScreen.nothingTrending')}
           emptyIcon="trending-up-outline"
         >
           {(topics) => (

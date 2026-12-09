@@ -1,18 +1,42 @@
 # SocialHub: notes for Claude Code sessions
 
-Read this first in a new session. It holds everything a session needs that is NOT a secret. Never write a token,
-password, `service_role` key or `.env` file into the repository or into this file.
+Short, general guide. The detailed permanent rules are in **`RULES.md`**; the project's state and history are in **`PROJECT_PROGRESS.md`**.
+Never write a token, password, `service_role` key or `.env` file into the repository or into this file.
 
 ## Mandatory first step (owner's rule)
 Her yeni görevden önce CLAUDE.md, RULES.md ve PROJECT_PROGRESS.md dosyalarını oku. Göreve başlamadan önce mevcut proje durumunu ve açık işleri kontrol et. Her görev sonunda PROJECT_PROGRESS.md dosyasını gerçek sonuçlara göre güncelle.
 
-The three files live in the repository root and are read **together**: `CLAUDE.md` (how to work), `RULES.md` (permanent rules, including the duty to
-update the progress file), `PROJECT_PROGRESS.md` (history, current state, open work). Update the progress file after a PR is opened and again after it is merged.
+The three files live in the repository root, are committed, and are read **together**. Workflow of every task: `RULES.md` section G.
+Reply to the owner in Turkish.
 
-## What this is
-Expo SDK 58 / React Native 0.88 / React 19 / TypeScript (strict) / Expo Router / Supabase / TanStack Query / zustand.
-The owner works only from an iPhone: changes are tested in **Expo Go** through **EAS Update**. Reply to the owner in Turkish.
-Architecture: `ARCHITECTURE.md`, `MODULES.md`, `DEVELOPMENT.md`, phase docs in `docs/`.
+## Purpose and stack
+Social virtual-venue app: profiles, avatars, friends, a realtime multiplayer 3D/2D world, events. The owner works only from an iPhone and tests in
+**Expo Go** through **EAS Update**. Stack: Expo SDK 58 / React Native 0.88 / React 19 / TypeScript (strict) / Expo Router / Supabase / TanStack Query / zustand /
+Three.js + expo-gl. Tests: `node --test`.
+
+## Repository structure and modules
+`app/` Expo Router routes (one-line re-exports only) · `src/core/` shell, theme, config, modules, **i18n** · `src/features/<module>/` the modules (account, avatar,
+friends, world, venues, chat, communities, discovery, events, games, moderation, notifications, rewards, social, video, voice) · `src/shared/` shared UI ·
+`supabase/` migrations, rollback, verification · `docs/` phase and architecture docs · `tools/` scripts · `assets/`.
+Modules talk through their public API (`index.ts`) only. Details: `ARCHITECTURE.md`, `MODULES.md`, `DEVELOPMENT.md`.
+
+## Standards (short; the full list is in RULES.md)
+- **Expo Router:** `app/` files are one-line re-exports; titles come from `t()`; logic lives in `src/features/<module>`.
+- **TypeScript:** strict, `npx tsc --noEmit` clean, no `any` shortcuts to silence errors. Pure engines use relative `.ts` imports, no enums or parameter properties.
+- **Supabase / auth / RLS:** RLS on every `public` table; authorisation in SQL, not only the client; column grants on `user_settings`; never guess ids, keys or schema.
+- **Avatar and 3D assets:** renderer-independent versioned avatar JSON (`docs/AVATAR-DATA-MODEL.md`); assets need a recorded licence (`docs/AVATAR-ASSET-PIPELINE.md`).
+- **Venue Engine:** pure, deterministic, mock-backed engine under `src/features/venues/engine`; venue types are data translated by id.
+- **Realtime:** Postgres for rooms/membership, Broadcast for movement/emotes (~12.5 Hz, validate on receive), Presence for "who is here" (`docs/REALTIME-SYNC.md`).
+- **i18n (Phase 5):** Turkish (default) and English. No hard-coded UI text: every string is a key in `src/core/i18n/locales/{en,tr}/`; run `npm run i18n:check`.
+  Language order: explicit user choice > device language > Turkish. Dates, numbers and plurals go through `src/core/i18n`. See `docs/I18N-ARCHITECTURE.md` and `docs/TRANSLATION-GLOSSARY.md`.
+- **UI/UX:** styles via `useStyles(createStyles)`, no raw hex in screens; layouts must survive long English text and Turkish characters.
+- **Performance:** mobile first; 3D budget in `docs/MOBILE-3D-PERFORMANCE.md`; nearest-N avatars at full detail.
+- **Tests:** `npm test` green; every migration has a rollback and a verification script; no skipped or deleted tests to get green.
+- **Git / PR:** branch + PR, never merge without the owner's explicit approval; attribution lines from the session instructions.
+- **Forbidden:** secrets in the repo or chat, merging unapproved PRs, claiming `DEVICE_TESTED` without a phone, guessing Supabase info, hard-coded UI strings,
+  new untranslated screens, editing production data to "make a test pass", disabling a test or check to get green.
+- **End-of-task report (Turkish):** what changed, test results as run, status labels per feature, what was NOT verified, open work, PR link.
+  Then ask whether a new permanent rule is needed (RULES.md section G).
 
 ## Public project facts (safe to keep here)
 - Supabase project ref `pdpbrxwvgbejshnalryq`, URL `https://pdpbrxwvgbejshnalryq.supabase.co`, region ap-southeast-1, **free plan**.
@@ -21,20 +45,12 @@ Architecture: `ARCHITECTURE.md`, `MODULES.md`, `DEVELOPMENT.md`, phase docs in `
 - GitHub: `aliq0330/socialhub-mobile`. Expo owner `social-hub-aliq`, EAS project `33d02c5d-04f4-41ae-8c85-60df758b6688`, update channel/branch `preview`.
 - There is ONE Supabase project and it is production. There is no staging database.
 
-## Rules the owner set
-1. **Never merge a pull request without the owner's explicit approval.** Open the PR, report, wait.
-2. **Never put secrets in the app or the repo.** No `service_role` key, no personal access token, no env files in git. If a key is needed, use
-   the secure credential form (it is stored on the cloud environment and injected by the proxy); never ask the owner to paste a secret into chat.
-3. **Do not guess missing Supabase information.** Ask, or read it from the project.
-4. **Be honest.** Label what is MOCK / UI_ONLY / BACKEND_CONNECTED / REALTIME_CONNECTED / MULTI_DEVICE_TESTED / DEVICE_TESTED / PRODUCTION_READY. Do not claim
-   something works on a phone unless it was run on a phone. Report failing tests and skipped steps plainly.
-5. Follow the commit and PR attribution lines given in the session instructions.
-
 ## Commands
 ```bash
 npm ci                    # install
 npx tsc --noEmit          # typecheck (must be clean)
-npm test                  # node --test "src/**/*.test.ts" (pure-TS engines use relative .ts imports, no enums or parameter properties)
+npm test                  # node --test "src/**/*.test.ts" (includes the translation checks)
+npm run i18n:check        # translation + hard-coded-text checks only
 npx expo install <pkg>    # install native-capable packages (never plain npm install)
 ```
 `npx expo-doctor` reports `react-native 0.88.1 vs 0.88.2`: pre-existing, not caused by feature work.
@@ -50,16 +66,14 @@ Manual fallbacks (needs the credentials on the environment, never in the repo):
 - SQL: `POST https://api.supabase.com/v1/projects/pdpbrxwvgbejshnalryq/database/query` with `Authorization: Bearer $SBT`
   (the token is injected by the proxy: call with `SBT=proxy-injected`). Migrations applied this way are NOT recorded in Supabase's migration history.
 - App: `EXPO_TOKEN=dummy npx eas-cli update --branch preview --environment preview --message "..." --non-interactive`, then
-  `git checkout package.json package-lock.json` (eas-cli re-adds `expo-updates` to them).
-- Every migration comes with a rollback file and is verified with the scripts in `supabase/verification/` (see its README).
+  `git checkout package.json package-lock.json` (eas-cli re-adds `expo-updates` to them). Never run `expo export` into the filesystem root; use `--output-dir` outside the repo.
 
 ## Phases
-1, 1.1 shell + venue engine (mock), 2 accounts/profiles, 3 avatar + friends (merged); 4 realtime world (`world` module: engine, Supabase adapters,
-3D + 2D views). Check `git log` and open PRs for the current state; `docs/PHASE-*.md` say exactly what is and is not proven.
-Known unverified areas as of Phase 4: no physical-device run, no room with more than 3 real users, Supabase plan quotas, 3D performance, voice/video (interface only).
+1, 1.1 shell + venue engine (mock), 2 accounts/profiles, 3 avatar + friends, 4 realtime world (merged); 5 Turkish/English localization (see `docs/PHASE-5-INTERNATIONALIZATION.md`).
+Check `git log`, open PRs and `PROJECT_PROGRESS.md` for the current state; `docs/PHASE-*.md` say exactly what is and is not proven.
+Known unverified areas: no physical-device run, no room with more than 3 real users, Supabase plan quotas, 3D performance, voice/video (interface only).
 
-## Conventions that bite
-- `app/` route files are one-line re-exports; logic lives in `src/features/<module>`.
-- Styles via `useStyles(createStyles)`, no raw hex in screens. Import alias `@/*` -> `src/*`.
-- Supabase realtime test lesson: a client without a session re-resolves its token to the anon key on channel re-join; pass `accessToken` in test harnesses.
+## Lessons that bite
+- Supabase realtime tests: a client without a session re-resolves its token to the anon key on channel re-join; pass `accessToken` in test harnesses.
 - Sandbox network latencies include the agent proxy and must not be quoted as real latency.
+- Do not call `t()` in default parameters (it runs before the hook); do not concatenate translated fragments; module-level label tables use getters.

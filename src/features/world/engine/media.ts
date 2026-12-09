@@ -1,3 +1,4 @@
+import { translate } from '../../../core/i18n/translate.ts';
 /**
  * Voice and video: ARCHITECTURE ONLY. Nothing here carries audio or video.
  *
@@ -43,9 +44,9 @@ export interface RoomMediaService {
 }
 
 export const unavailableMedia: RoomMediaService = {
-  capabilities: { audio: false, video: false, reason: 'Voice and video are not available yet. They need a development build and a media server that this project does not have.' },
+  capabilities: { audio: false, video: false, get reason() { return translate('multiplayer.media.voiceVideoAvailableYetThey'); } },
   async join() {
-    return { ok: false, message: unavailableMedia.capabilities.reason ?? 'Not available.' };
+    return { ok: false, message: unavailableMedia.capabilities.reason ?? translate('multiplayer.media.available') };
   },
   async leave() {},
   async setMicEnabled() {

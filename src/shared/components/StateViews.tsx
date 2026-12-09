@@ -6,6 +6,7 @@ import { Button } from './Button';
 import { Icon, type IconName } from './Icon';
 import { Skeleton } from './Skeleton';
 import { Text } from './Text';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   center: {
@@ -69,10 +70,11 @@ interface ErrorStateProps {
 }
 
 export function ErrorState({
-  title = 'Something went wrong',
-  message = 'We could not load this content. Check your connection and try again.',
+  title,
+  message,
   onRetry,
 }: ErrorStateProps) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   return (
@@ -81,14 +83,14 @@ export function ErrorState({
         <Icon name="cloud-offline-outline" size={26} color={colors.danger} />
       </View>
       <Text variant="subheading" style={styles.centerText}>
-        {title}
+        {title ?? t('common.errorState.somethingWentWrong')}
       </Text>
       <Text variant="body" tone="secondary" style={styles.centerText}>
-        {message}
+        {message ?? t('common.errorState.weCouldLoadContentCheck')}
       </Text>
       {onRetry ? (
         <View style={styles.action}>
-          <Button label="Try again" onPress={onRetry} icon="refresh" variant="secondary" compact />
+          <Button label={t('common.shared.tryAgain')} onPress={onRetry} icon="refresh" variant="secondary" compact />
         </View>
       ) : null}
     </View>
@@ -103,11 +105,12 @@ interface LoadingStateProps {
 }
 
 export function LoadingState({ count = 3, layout = 'row' }: LoadingStateProps) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const items = Array.from({ length: count }, (_, i) => i);
   if (layout === 'list') {
     return (
-      <View style={{ gap: 12 }} accessibilityLabel="Loading" accessibilityRole="progressbar">
+      <View style={{ gap: 12 }} accessibilityLabel={t('common.loadingState.loading')} accessibilityRole="progressbar">
         {items.map((i) => (
           <Skeleton key={i} height={72} radius={16} />
         ))}
@@ -115,7 +118,7 @@ export function LoadingState({ count = 3, layout = 'row' }: LoadingStateProps) {
     );
   }
   return (
-    <View style={styles.skeletonRow} accessibilityLabel="Loading" accessibilityRole="progressbar">
+    <View style={styles.skeletonRow} accessibilityLabel={t('common.loadingState.loading')} accessibilityRole="progressbar">
       {items.map((i) => (
         <Skeleton key={i} width={220} height={140} radius={16} />
       ))}

@@ -1,3 +1,4 @@
+import { translateOr } from '../../../core/i18n/translate.ts';
 /**
  * Animation ids and a small, renderer-independent controller.
  *
@@ -33,6 +34,11 @@ export const ANIMATIONS: Readonly<Record<AnimationId, AnimationDef>> = {
   cry: { id: 'cry', label: 'Cry', loop: false, duration: 3, clipHint: null },
   celebrate: { id: 'celebrate', label: 'Celebrate', loop: false, duration: 3, clipHint: null },
 };
+
+/** Display name of an animation in the active language. */
+export function animationLabel(id: AnimationId): string {
+  return translateOr(`avatar.animations.${id}`, ANIMATIONS[id].label);
+}
 
 export function isAnimationId(value: string): value is AnimationId {
   return (ANIMATION_IDS as readonly string[]).includes(value);

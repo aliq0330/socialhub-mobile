@@ -4,6 +4,8 @@ import { useStyles, type Theme } from '@/core/theme';
 import { Chip, Icon, Text } from '@/shared/components';
 
 import type { ColorOption, Option } from '../domain/types';
+import { useT } from '@/core/i18n';
+import { catalogLabel } from '../domain/catalogText';
 
 const createStyles = (t: Theme) => ({
   group: { gap: t.spacing.sm },
@@ -60,7 +62,7 @@ export function OptionChips({ options, value, onChange }: { options: readonly Op
   return (
     <View style={styles.wrap}>
       {options.map((o) => (
-        <Chip key={o.id} label={o.label} selected={o.id === value} onPress={() => onChange(o.id)} />
+        <Chip key={o.id} label={catalogLabel(o.label)} selected={o.id === value} onPress={() => onChange(o.id)} />
       ))}
     </View>
   );
@@ -77,7 +79,7 @@ export function Swatches({ colors, value, onChange }: { colors: readonly ColorOp
           <Pressable
             key={c.id}
             accessibilityRole="button"
-            accessibilityLabel={c.label}
+            accessibilityLabel={catalogLabel(c.label)}
             accessibilityState={{ selected }}
             hitSlop={4}
             onPress={() => onChange(c.id)}
@@ -107,6 +109,7 @@ export function ScaleControl({
   step: number;
   onChange: (value: number) => void;
 }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const clamp = (v: number) => Math.min(max, Math.max(min, Math.round(v * 100) / 100));
   const fraction = (value - min) / (max - min);
@@ -115,19 +118,19 @@ export function ScaleControl({
       <View style={styles.scaleRow}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Decrease ${label}`}
+          accessibilityLabel={t('avatar.scaleControl.decrease', { label })}
           disabled={value <= min}
           onPress={() => onChange(clamp(value - step * 2))}
           style={[styles.scaleBtn, value <= min ? { opacity: 0.4 } : null]}
         >
           <Icon name="remove" size={20} />
         </Pressable>
-        <View style={styles.scaleTrack} accessibilityRole="progressbar" accessibilityLabel={`${label} ${Math.round(value * 100)} percent`}>
+        <View style={styles.scaleTrack} accessibilityRole="progressbar" accessibilityLabel={t('avatar.controls.percentLabel', { label, percent: Math.round(value * 100) })}>
           <View style={[styles.scaleFill, { width: `${Math.round(Math.min(1, Math.max(0, fraction)) * 100)}%` }]} />
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Increase ${label}`}
+          accessibilityLabel={t('avatar.scaleControl.increase', { label })}
           disabled={value >= max}
           onPress={() => onChange(clamp(value + step * 2))}
           style={[styles.scaleBtn, value >= max ? { opacity: 0.4 } : null]}

@@ -3,6 +3,10 @@ import { describe, it } from 'node:test';
 
 import { VenueRegistry, createCustomVenue, validateVenueDefinition } from '../venue-registry/index.ts';
 import { BUILT_IN_VENUES, VENUE_TYPE_IDS, registerBuiltInVenues } from '../venue-types/index.ts';
+import { setActiveLanguage } from '../../../../core/i18n/translate.ts';
+
+// These tests assert the English wording; the Turkish wording is covered in src/core/i18n/__tests__.
+setActiveLanguage('en');
 
 describe('venue registration', () => {
   it('registers all fifteen built-in venue types, each with a valid manifest', () => {

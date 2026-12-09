@@ -10,8 +10,10 @@ import { useAuthState } from '../hooks/useAuth';
 import { useUsernameAvailability } from '../hooks/useUsernameAvailability';
 import { BIO_MAX, normalizeUsername, validateBio, validateDisplayName, validateUsername } from '../validation';
 import type { ProfileUpdate } from '../types';
+import { useT } from '@/core/i18n';
 
 export function EditProfileScreen() {
+  const t = useT();
   const { status } = useAuthState();
   const query = useMyProfile();
   const update = useUpdateProfile();
@@ -42,7 +44,7 @@ export function EditProfileScreen() {
 
   if (query.isPending) return <Screen scroll={false}><LoadingState layout="list" count={2} /></Screen>;
   if (query.isError) return <Screen scroll={false}><ErrorState message={query.error.message} onRetry={() => void query.refetch()} /></Screen>;
-  if (!profile) return <Screen scroll={false}><EmptyState icon="person-outline" title="Profile not found" description="Sign in again to load your profile." /></Screen>;
+  if (!profile) return <Screen scroll={false}><EmptyState icon="person-outline" title={t('common.shared.profileFound')} description={t('profile.editProfileScreen.signAgainLoadProfile')} /></Screen>;
 
   const nameError = submitted ? validateDisplayName(displayName) : null;
   const usernameError = submitted ? validateUsername(username) : null;
@@ -50,14 +52,14 @@ export function EditProfileScreen() {
 
   const usernameFeedback =
     availability.state === 'taken'
-      ? { error: 'That username is already taken.' }
+      ? { error: t('common.shared.usernameAlreadyTaken') }
       : availability.state === 'invalid'
         ? { error: availability.message }
         : availability.state === 'available' && normalizeUsername(username) !== profile.username
-          ? { success: `@${normalizeUsername(username)} is available` }
+          ? { success: t('profile.editProfileScreen.available', { value: normalizeUsername(username) }) }
           : availability.state === 'checking'
-            ? { helper: 'Checking availability…' }
-            : { helper: '3-20 characters: letters, numbers and underscores.' };
+            ? { helper: t('common.shared.checkingAvailability') }
+            : { helper: t('profile.editProfileScreen.text320CharactersLettersNumbers') };
 
   const patch = (): ProfileUpdate => {
     const next: ProfileUpdate = {};
@@ -80,32 +82,32 @@ export function EditProfileScreen() {
       await update.mutateAsync(changes);
       setSaved(true);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'The profile could not be saved.');
+      setError(cause instanceof Error ? cause.message : t('profile.editProfileScreen.profileCouldSaved'));
     }
   };
 
   return (
     <Screen>
-      {status === 'demo' ? <Notice tone="warning" title="Demo mode" message="Changes are kept in memory for this session only. Nothing is saved to an account." /> : null}
+      {status === 'demo' ? <Notice tone="warning" title={t('common.shared.demoMode')} message={t('profile.editProfileScreen.changesKeptMemorySessionOnly')} /> : null}
       <ProfileCard
         profile={{ ...profile, displayName: displayName.trim() || profile.displayName, bio: bio.trim() || null }}
         avatarPreviewUri={avatarPreview}
         coverPreviewUri={coverPreview}
-        badges={dirty ? <Badge label="Unsaved changes" tone="warning" /> : null}
+        badges={dirty ? <Badge label={t('profile.editProfileScreen.unsavedChanges')} tone="warning" /> : null}
       />
 
       <View style={{ gap: 12 }}>
-        <SectionHeader title="Photos" />
+        <SectionHeader title={t('profile.editProfileScreen.photos')} />
         <PhotoEditor kind="avatar" profile={profile} onPreview={setAvatarPreview} />
         <PhotoEditor kind="cover" profile={profile} onPreview={setCoverPreview} />
       </View>
 
       <View style={{ gap: 16 }}>
-        <SectionHeader title="About you" />
+        <SectionHeader title={t('profile.editProfileScreen.about')} />
         {error ? <Notice tone="error" message={error} /> : null}
-        {saved ? <Notice tone="success" message="Profile saved." /> : null}
+        {saved ? <Notice tone="success" message={t('profile.editProfileScreen.profileSaved')} /> : null}
         <TextField
-          label="Display name"
+          label={t('profile.editProfileScreen.displayName')}
           value={displayName}
           onChangeText={(v) => { setDisplayName(v); setSaved(false); }}
           autoComplete="name"
@@ -115,7 +117,7 @@ export function EditProfileScreen() {
           onSubmitEditing={() => usernameRef.current?.focus()}
         />
         <TextField
-          label="Username"
+          label={t('common.shared.username')}
           inputRef={usernameRef}
           value={username}
           onChangeText={(v) => { setUsername(v); setSaved(false); }}
@@ -127,7 +129,7 @@ export function EditProfileScreen() {
           {...(usernameError ? { error: usernameError } : usernameFeedback)}
         />
         <TextField
-          label="Bio"
+          label={t('profile.editProfileScreen.bio')}
           inputRef={bioRef}
           value={bio}
           onChangeText={(v) => { setBio(v); setSaved(false); }}
@@ -136,10 +138,9 @@ export function EditProfileScreen() {
           error={bioError}
           helper={`${bio.trim().length}/${BIO_MAX}`}
         />
-        <Button label="Save changes" fullWidth loading={update.isPending} disabled={!dirty} onPress={() => void save()} />
+        <Button label={t('profile.editProfileScreen.saveChanges')} fullWidth loading={update.isPending} disabled={!dirty} onPress={() => void save()} />
         <Text variant="caption" tone="muted">
-          Changing your username changes your profile link. Old links stop working.
-        </Text>
+          {t('profile.editProfileScreen.changingUsernameChangesProfileLink')}</Text>
       </View>
     </Screen>
   );

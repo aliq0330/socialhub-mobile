@@ -1,4 +1,5 @@
 import type { ServiceError } from './result.ts';
+import { translate } from '../../core/i18n/translate.ts';
 
 /**
  * Recognises "the device is offline / the server cannot be reached" in the shapes the Supabase and
@@ -22,5 +23,5 @@ export function isNetworkError(error: unknown): boolean {
 
 export const NETWORK_ERROR: ServiceError = {
   code: 'network',
-  message: 'No internet connection, or the server could not be reached. Check your connection and try again.',
+  get message() { return translate('common.netError.internetConnectionServerCouldReached'); },
 };

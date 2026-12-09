@@ -6,6 +6,7 @@ import { useAccentColor } from '@/shared/hooks';
 import { formatEventTime } from '@/shared/utils';
 
 import type { SocialEvent } from '../types';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   card: { width: 250 },
@@ -14,9 +15,10 @@ const createStyles = (t: Theme) => ({
 });
 
 export function EventCard({ event, fullWidth }: { event: SocialEvent; fullWidth?: boolean }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const accent = useAccentColor(event.accent);
-  const spots = event.capacity ? `${event.attendeeCount}/${event.capacity} going` : `${event.attendeeCount} going`;
+  const spots = event.capacity ? t('events.eventCard.going', { attendeeCount: event.attendeeCount, capacity: event.capacity }) : t('events.eventCard.going2', { attendeeCount: event.attendeeCount });
   return (
     <Card padded={false} style={fullWidth ? undefined : styles.card}>
       <GradientCover color={accent} icon="calendar" height={72}>
@@ -35,7 +37,7 @@ export function EventCard({ event, fullWidth }: { event: SocialEvent; fullWidth?
         <View style={styles.meta}>
           <Icon name={event.isOnline ? 'globe-outline' : 'location-outline'} size={14} tone="secondary" />
           <Text variant="caption" tone="secondary">
-            {event.isOnline ? 'Online' : 'In person'} · {spots}
+            {event.isOnline ? t('events.eventCard.online') : t('events.eventCard.person')} · {spots}
           </Text>
         </View>
       </View>

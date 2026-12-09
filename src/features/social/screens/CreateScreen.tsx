@@ -7,13 +7,14 @@ import { useAccentColor } from '@/shared/hooks';
 import { withAlpha } from '@/shared/utils';
 
 import type { CreateOption } from '../types';
+import { translate, useT } from '@/core/i18n';
 
 const OPTIONS: CreateOption[] = [
-  { id: 'post', title: 'Text post', description: 'Share a thought with your followers.', icon: 'create-outline' },
-  { id: 'photo', title: 'Photo', description: 'Upload photos from your library.', icon: 'image-outline' },
-  { id: 'video', title: 'Video', description: 'Record or upload a short clip.', icon: 'videocam-outline' },
-  { id: 'room', title: 'Voice room', description: 'Go live and talk with a crowd.', icon: 'mic-outline' },
-  { id: 'event', title: 'Event', description: 'Schedule a game night or meetup.', icon: 'calendar-outline' },
+  { id: 'post', get title() { return translate('create.createScreen.textPost'); }, get description() { return translate('create.createScreen.shareThoughtFollowers'); }, icon: 'create-outline' },
+  { id: 'photo', get title() { return translate('create.createScreen.photo'); }, get description() { return translate('create.createScreen.uploadPhotosLibrary'); }, icon: 'image-outline' },
+  { id: 'video', get title() { return translate('common.shared.video'); }, get description() { return translate('create.createScreen.recordUploadShortClip'); }, icon: 'videocam-outline' },
+  { id: 'room', get title() { return translate('create.createScreen.voiceRoom'); }, get description() { return translate('create.createScreen.goLiveTalkCrowd'); }, icon: 'mic-outline' },
+  { id: 'event', get title() { return translate('common.shared.event'); }, get description() { return translate('create.createScreen.scheduleGameNightMeetup'); }, icon: 'calendar-outline' },
 ];
 
 const createStyles = (t: Theme) => ({
@@ -30,6 +31,7 @@ const createStyles = (t: Theme) => ({
 });
 
 function OptionRow({ option, index }: { option: CreateOption; index: number }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const accent = useAccentColor(index);
   return (
@@ -44,21 +46,22 @@ function OptionRow({ option, index }: { option: CreateOption; index: number }) {
             {option.description}
           </Text>
         </View>
-        <Badge label="Soon" />
+        <Badge label={t('create.optionRow.soon')} />
       </View>
     </Card>
   );
 }
 
 export function CreateScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   return (
-    <Screen title="Create" subtitle="Share something with the community" safeTop>
+    <Screen title={t('common.shared.create')} subtitle={t('create.createScreen.shareSomethingCommunity')} safeTop>
       <DemoDataNotice
         message={
           isSupabaseConfigured
-            ? 'Supabase is configured, but publishing flows are not built yet.'
-            : 'Publishing needs a backend. Connect Supabase in a later phase.'
+            ? t('create.createScreen.supabaseConfiguredButPublishingFlows')
+            : t('create.createScreen.publishingNeedsBackendConnectSupabase')
         }
       />
       <View style={styles.list}>

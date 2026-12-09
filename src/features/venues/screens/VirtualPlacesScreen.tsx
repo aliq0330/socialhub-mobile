@@ -7,9 +7,11 @@ import { VenueCard } from '../components/VenueCard';
 import { useEnterRoom, useVenueActions, useVenueOverview } from '../hooks';
 import { ROUTES } from '@/core/config';
 import type { VenueOverviewItem } from '../types';
+import { useT } from '@/core/i18n';
 
 /** Discovery screen for virtual venues. */
 export function VirtualPlacesScreen() {
+  const t = useT();
   const { items, query } = useVenueOverview();
   const actions = useVenueActions();
   const enter = useEnterRoom();
@@ -28,21 +30,21 @@ export function VirtualPlacesScreen() {
 
   return (
     <Screen refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
-      <DemoDataNotice message="Simulated rooms and participant counts. Multiplayer with real people needs the realtime backend, which is not connected yet." />
+      <DemoDataNotice message={t('venues.virtualPlacesScreen.simulatedRoomsParticipantCountsMultipl')} />
       {query.isPending ? <LoadingState layout="list" count={3} /> : null}
       {query.isError ? <ErrorState onRetry={() => void query.refetch()} /> : null}
       {query.isSuccess && items.length === 0 ? (
-        <EmptyState icon="business-outline" title="No virtual places" description="No venue types are installed." />
+        <EmptyState icon="business-outline" title={t('venues.virtualPlacesScreen.virtualPlaces')} description={t('venues.virtualPlacesScreen.venueTypesInstalled')} />
       ) : null}
       {featured.length > 0 ? (
         <View style={{ gap: 12 }}>
-          <SectionHeader title="Featured places" subtitle="Enter with your avatar" />
+          <SectionHeader title={t('venues.virtualPlacesScreen.featuredPlaces')} subtitle={t('venues.virtualPlacesScreen.enterAvatar')} />
           {featured.map(renderCard)}
         </View>
       ) : null}
       {more.length > 0 ? (
         <View style={{ gap: 12 }}>
-          <SectionHeader title="More places" />
+          <SectionHeader title={t('venues.virtualPlacesScreen.morePlaces')} />
           {more.map(renderCard)}
         </View>
       ) : null}

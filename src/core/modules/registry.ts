@@ -8,6 +8,7 @@ import type {
   ModuleValidationIssue,
   SectionContribution,
 } from './types';
+import { translate } from '../i18n/translate.ts';
 
 const MODULE_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 
@@ -133,7 +134,7 @@ export class ModuleRegistry {
    */
   enable(id: ModuleId, options: { cascade?: boolean } = {}): ModuleActionResult {
     if (!this.modules.has(id)) {
-      return { ok: false, reason: `Module "${id}" is not registered.`, blockedBy: [] };
+      return { ok: false, reason: translate('home.registry.moduleRegistered', { id }), blockedBy: [] };
     }
     const toEnable: ModuleId[] = [];
     const visited = new Set<ModuleId>();
@@ -155,7 +156,7 @@ export class ModuleRegistry {
     if (missing.length > 0) {
       return {
         ok: false,
-        reason: `Missing required module(s): ${missing.join(', ')}.`,
+        reason: translate('home.registry.missingRequiredModuleS', { value: missing.join(', ') }),
         blockedBy: missing,
       };
     }
@@ -163,7 +164,7 @@ export class ModuleRegistry {
       const needed = toEnable.filter((m) => m !== id);
       return {
         ok: false,
-        reason: `Requires ${needed.join(', ')} to be enabled first.`,
+        reason: translate('home.registry.requiresEnabledFirst', { value: needed.join(', ') }),
         blockedBy: needed,
       };
     }
@@ -179,10 +180,10 @@ export class ModuleRegistry {
   disable(id: ModuleId, options: { cascade?: boolean } = {}): ModuleActionResult {
     const manifest = this.getManifest(id);
     if (!manifest) {
-      return { ok: false, reason: `Module "${id}" is not registered.`, blockedBy: [] };
+      return { ok: false, reason: translate('home.registry.moduleRegistered', { id }), blockedBy: [] };
     }
     if (manifest.locked) {
-      return { ok: false, reason: `"${manifest.name}" is a core module and cannot be disabled.`, blockedBy: [id] };
+      return { ok: false, reason: translate('home.registry.coreModuleCannotDisabled', { name: manifest.name }), blockedBy: [id] };
     }
 
     const toDisable: ModuleId[] = [];
@@ -201,13 +202,13 @@ export class ModuleRegistry {
     if (dependents.length > 0 && !options.cascade) {
       return {
         ok: false,
-        reason: `Required by ${dependents.join(', ')}. Disable those first.`,
+        reason: translate('home.registry.requiredDisableThoseFirst', { value: dependents.join(', ') }),
         blockedBy: dependents,
       };
     }
     const locked = toDisable.filter((m) => this.getManifest(m)?.locked);
     if (locked.length > 0) {
-      return { ok: false, reason: `Required by core module(s): ${locked.join(', ')}.`, blockedBy: locked };
+      return { ok: false, reason: translate('home.registry.requiredCoreModuleS', { value: locked.join(', ') }), blockedBy: locked };
     }
     for (const moduleId of toDisable) this.enabled.delete(moduleId);
     if (toDisable.length > 0) this.emit();
@@ -225,7 +226,7 @@ export class ModuleRegistry {
           issues.push({
             moduleId: manifest.id,
             type: 'missing-dependency',
-            message: `"${manifest.id}" requires "${dep}", which is not registered.`,
+            message: translate('home.registry.requiresWhichRegistered', { id: manifest.id, dep }),
           });
         }
       }
@@ -242,7 +243,7 @@ export class ModuleRegistry {
           issues.push({
             moduleId: id,
             type: 'dependency-cycle',
-            message: `Dependency cycle: ${cycle.join(' -> ')}.`,
+            message: translate('home.registry.dependencyCycle', { cycle: cycle.join(' -> ') }),
           });
         }
         return;

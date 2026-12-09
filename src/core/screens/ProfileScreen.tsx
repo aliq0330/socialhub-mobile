@@ -5,6 +5,7 @@ import { ROUTES } from '@/core/config';
 import { useContributions } from '@/core/modules';
 import { useStyles, type Theme } from '@/core/theme';
 import { Icon, Screen } from '@/shared/components';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   settingsButton: {
@@ -24,15 +25,16 @@ const createStyles = (t: Theme) => ({
  * The account module contributes the profile card (order 0), avatar and rewards follow.
  */
 export function ProfileScreen() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const sections = useContributions('profileSections');
 
   return (
     <Screen
       safeTop
-      title="Profile"
+      title={t('common.shared.profile')}
       headerRight={
-        <Pressable accessibilityRole="button" accessibilityLabel="Open settings" onPress={() => router.push(ROUTES.settings)} style={styles.settingsButton}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('common.shared.openSettings')} onPress={() => router.push(ROUTES.settings)} style={styles.settingsButton}>
           <Icon name="settings-outline" size={22} />
         </Pressable>
       }

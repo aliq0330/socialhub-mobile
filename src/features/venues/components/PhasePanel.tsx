@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Badge, Button, Card, Text } from '@/shared/components';
 
 import { evaluatePermission, type PhaseId, type Participant, type Result, type RoomView, type VenueDefinition } from '../engine';
+import { useT } from '@/core/i18n';
 
 interface PhasePanelProps {
   definition: VenueDefinition;
@@ -14,6 +15,7 @@ interface PhasePanelProps {
 
 /** State machine of the venue: ceremony steps, movie session, court session... */
 export function PhasePanel({ definition, room, me, onSetPhase }: PhasePanelProps) {
+  const t = useT();
   const [error, setError] = useState<string | null>(null);
   const phases = definition.phases;
   if (!phases || !room.phase) return null;
@@ -28,14 +30,12 @@ export function PhasePanel({ definition, room, me, onSetPhase }: PhasePanelProps
       <View style={{ gap: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text variant="overline" tone="secondary">
-            Current state
-          </Text>
+            {t('venues.phasePanel.currentState')}</Text>
           <Badge label={current?.label ?? room.phase} tone="primary" icon="radio-button-on-outline" />
         </View>
         {next.length === 0 ? (
           <Text variant="caption" tone="secondary">
-            This is the final state.
-          </Text>
+            {t('venues.phasePanel.finalState')}</Text>
         ) : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             {next.map((phase) => {
@@ -43,7 +43,7 @@ export function PhasePanel({ definition, room, me, onSetPhase }: PhasePanelProps
               return (
                 <Button
                   key={phase.id}
-                  label={`Go to: ${phase.label}`}
+                  label={t('venues.phasePanel.go', { label: phase.label })}
                   variant="secondary"
                   compact
                   disabled={!allowed.ok}

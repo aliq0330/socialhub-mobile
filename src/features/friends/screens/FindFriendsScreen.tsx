@@ -9,18 +9,21 @@ import { PersonRow } from '../components/PersonRow';
 import { errorMessageOf, useSendFriendRequest, useUserSearch } from '../hooks/friendQueries';
 import { isDemoSocial } from '../services';
 import type { SearchResult } from '../types';
+import { useT } from '@/core/i18n';
 
 function ResultAction({ result }: { result: SearchResult }) {
+  const t = useT();
   const send = useSendFriendRequest();
-  if (result.relation === 'friends') return <Badge label="Friends" tone="primary" />;
-  if (result.relation === 'outgoing' || send.data === 'pending') return <Badge label="Requested" />;
-  if (result.relation === 'incoming') return <Badge label="Wants to add you" tone="warning" />;
-  if (send.data === 'accepted') return <Badge label="Friends" tone="primary" />;
-  return <Button label="Add" icon="person-add-outline" compact loading={send.isPending} onPress={() => send.mutate(result.userId)} />;
+  if (result.relation === 'friends') return <Badge label={t('common.shared.friends')} tone="primary" />;
+  if (result.relation === 'outgoing' || send.data === 'pending') return <Badge label={t('friends.resultAction.requested')} />;
+  if (result.relation === 'incoming') return <Badge label={t('friends.resultAction.wantsAdd')} tone="warning" />;
+  if (send.data === 'accepted') return <Badge label={t('common.shared.friends')} tone="primary" />;
+  return <Button label={t('friends.resultAction.add')} icon="person-add-outline" compact loading={send.isPending} onPress={() => send.mutate(result.userId)} />;
 }
 
 /** Search by username or display name. Results are minimal cards; the profile itself obeys its privacy settings. */
 export function FindFriendsScreen() {
+  const t = useT();
   const router = useRouter();
   const [text, setText] = useState('');
   const { query, term, typing } = useUserSearch(text);
@@ -28,12 +31,12 @@ export function FindFriendsScreen() {
 
   return (
     <Screen>
-      {isDemoSocial ? <DemoDataNotice message="Demo people. Search finds sample names only." /> : null}
+      {isDemoSocial ? <DemoDataNotice message={t('friends.findFriendsScreen.demoPeopleSearchFindsSample')} /> : null}
       <TextField
-        label="Search people"
+        label={t('friends.findFriendsScreen.searchPeople')}
         value={text}
         onChangeText={setText}
-        placeholder="Username or name"
+        placeholder={t('friends.findFriendsScreen.usernameName')}
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"
@@ -41,13 +44,13 @@ export function FindFriendsScreen() {
       />
       {send.isError ? <Notice tone="error" message={errorMessageOf(send.error)} /> : null}
       {term === null ? (
-        <EmptyState icon="search-outline" title="Find people" description="Type at least 2 characters of a username or name." />
+        <EmptyState icon="search-outline" title={t('common.shared.findPeople')} description={t('friends.findFriendsScreen.typeLeast2CharactersUsername')} />
       ) : typing || query.isPending ? (
         <LoadingState layout="list" count={3} />
       ) : query.isError ? (
-        <ErrorState title="Search failed" message="Check your connection and try again." onRetry={() => void query.refetch()} />
+        <ErrorState title={t('friends.findFriendsScreen.searchFailed')} message={t('common.shared.checkConnectionTryAgain')} onRetry={() => void query.refetch()} />
       ) : query.data.length === 0 ? (
-        <EmptyState icon="person-outline" title="No one found" description={`Nobody matches “${term}”. Check the spelling.`} />
+        <EmptyState icon="person-outline" title={t('friends.findFriendsScreen.oneFound')} description={t('friends.findFriendsScreen.nobodyMatchesCheckSpelling', { term })} />
       ) : (
         <View style={{ gap: 8 }}>
           {query.data.map((r) => (

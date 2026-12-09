@@ -6,8 +6,10 @@ import { Button, Notice, Text, TextField, type TextFieldHandle } from '@/shared/
 import { AuthLayout } from '../components/AuthLayout';
 import { authController, accountServices } from '../services';
 import { validateEmail } from '../validation';
+import { useT } from '@/core/i18n';
 
 export function LoginScreen() {
+  const t = useT();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -16,7 +18,7 @@ export function LoginScreen() {
   const passwordRef = useRef<TextFieldHandle>(null);
 
   const emailError = submitted ? validateEmail(email) : null;
-  const passwordError = submitted && password.length === 0 ? 'Enter your password.' : null;
+  const passwordError = submitted && password.length === 0 ? t('auth.loginScreen.enterPassword') : null;
 
   const submit = async () => {
     setSubmitted(true);
@@ -38,24 +40,23 @@ export function LoginScreen() {
 
   return (
     <AuthLayout
-      title="Welcome back"
-      subtitle="Sign in to continue."
+      title={t('auth.loginScreen.welcomeBack')}
+      subtitle={t('common.shared.signContinue')}
       icon="log-in"
       footer={
         <Text variant="caption" tone="secondary">
-          New here?{' '}
+          {t('auth.loginScreen.newHere')}{' '}
           <Text variant="captionStrong" tone="accent" onPress={() => router.replace('/sign-up')} accessibilityRole="link">
-            Create an account
-          </Text>
+            {t('auth.loginScreen.createAccount')}</Text>
         </Text>
       }
     >
       {error ? <Notice tone="error" message={error.message} /> : null}
       {error?.code === 'email_not_confirmed' ? (
-        <Button label="Resend verification email" variant="secondary" fullWidth loading={busy} onPress={() => void resend()} />
+        <Button label={t('auth.loginScreen.resendVerificationEmail')} variant="secondary" fullWidth loading={busy} onPress={() => void resend()} />
       ) : null}
       <TextField
-        label="Email"
+        label={t('common.shared.email')}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -68,7 +69,7 @@ export function LoginScreen() {
         onSubmitEditing={() => passwordRef.current?.focus()}
       />
       <TextField
-        label="Password"
+        label={t('common.shared.password')}
         inputRef={passwordRef}
         value={password}
         onChangeText={setPassword}
@@ -81,9 +82,8 @@ export function LoginScreen() {
         onSubmitEditing={() => void submit()}
       />
       <Text variant="captionStrong" tone="accent" onPress={() => router.push('/forgot-password')} accessibilityRole="link" style={{ alignSelf: 'flex-end' }}>
-        Forgot password?
-      </Text>
-      <Button label="Sign in" fullWidth loading={busy} onPress={() => void submit()} />
+        {t('auth.loginScreen.forgotPassword')}</Text>
+      <Button label={t('common.shared.sign')} fullWidth loading={busy} onPress={() => void submit()} />
     </AuthLayout>
   );
 }

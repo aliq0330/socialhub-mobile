@@ -6,6 +6,7 @@ import { worldLayouts } from '../layouts';
 import { WorldEngine, type RenderState, type WorldEngineEvent } from '../engine/worldEngine';
 
 import { useWorldContext } from './useWorldContext';
+import { translate } from '../../../core/i18n/translate.ts';
 
 
 export interface EngineHandle {
@@ -31,7 +32,7 @@ export function useWorldEngine(joined: JoinedRoom | null): EngineHandle {
     if (!joined) return undefined;
     const layout = worldLayouts.get(joined.room.venueId);
     if (!layout) {
-      setHandle({ engine: null, frame: null, events: [], error: `No map is available for "${joined.room.venueId}" yet.` });
+      setHandle({ engine: null, frame: null, events: [], error: translate('multiplayer.useWorldEngine.mapAvailableYet', { venueId: joined.room.venueId }) });
       return undefined;
     }
     const engine = new WorldEngine({ layout, self: me, joined, transport: services.createTransport(), rooms: services.rooms });

@@ -54,6 +54,8 @@ export interface NotificationPreferences {
 export interface UserSettings {
   theme: ThemePreference;
   language: string;
+  /** When the user explicitly chose `language`; null = never chosen (the app follows the device language). */
+  languageChosenAt: string | null;
   notificationPreferences: NotificationPreferences;
   updatedAt: string | null;
 }
@@ -100,6 +102,7 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   theme: 'dark',
   language: 'en',
+  languageChosenAt: null,
   notificationPreferences: DEFAULT_NOTIFICATION_PREFERENCES,
   updatedAt: null,
 };

@@ -4,17 +4,19 @@ import { DemoDataNotice, QueryBoundary, Screen } from '@/shared/components';
 
 import { RoomCard } from '../components/RoomCard';
 import { useActiveRooms } from '../hooks/useVoiceRooms';
+import { useT } from '@/core/i18n';
 
 export function VoiceRoomsScreen() {
+  const t = useT();
   const query = useActiveRooms();
   return (
     <Screen refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
-      <DemoDataNotice message="Demo rooms. Live audio arrives in a later phase (it needs a development build)." />
+      <DemoDataNotice message={t('voice.voiceRoomsScreen.demoRoomsLiveAudioArrives')} />
       <QueryBoundary
         query={query}
         loadingLayout="list"
-        emptyTitle="No live rooms"
-        emptyDescription="Rooms will appear here as soon as someone goes live."
+        emptyTitle={t('common.shared.liveRooms')}
+        emptyDescription={t('voice.voiceRoomsScreen.roomsAppearHereSoonSomeone')}
         emptyIcon="mic-off-outline"
       >
         {(rooms) => (

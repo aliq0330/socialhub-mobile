@@ -7,8 +7,10 @@ import { AuthLayout } from '../components/AuthLayout';
 import { useUsernameAvailability } from '../hooks/useUsernameAvailability';
 import { authController } from '../services';
 import { normalizeUsername, validateDisplayName, validateEmail, validatePassword, validateUsername } from '../validation';
+import { useT } from '@/core/i18n';
 
 export function SignUpScreen() {
+  const t = useT();
   const [username, setUsername] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -27,16 +29,16 @@ export function SignUpScreen() {
 
   const usernameFeedback =
     availability.state === 'taken'
-      ? { error: 'That username is already taken.' }
+      ? { error: t('common.shared.usernameAlreadyTaken') }
       : availability.state === 'invalid'
         ? { error: availability.message }
         : availability.state === 'available'
-          ? { success: `@${normalizeUsername(username)} is available` }
+          ? { success: t('auth.signUpScreen.available', { value: normalizeUsername(username) }) }
           : availability.state === 'checking'
-            ? { helper: 'Checking availability…' }
+            ? { helper: t('common.shared.checkingAvailability') }
             : availability.state === 'error'
-              ? { helper: 'Could not check availability. We will check again when you continue.' }
-              : { helper: '3-20 characters: letters, numbers and underscores.' };
+              ? { helper: t('auth.signUpScreen.couldCheckAvailabilityWeCheck') }
+              : { helper: t('auth.signUpScreen.text320CharactersLettersNumbers') };
 
   const submit = async () => {
     setSubmitted(true);
@@ -63,21 +65,20 @@ export function SignUpScreen() {
 
   return (
     <AuthLayout
-      title="Create your account"
-      subtitle="Pick a username, then confirm your email."
+      title={t('auth.signUpScreen.createAccount')}
+      subtitle={t('auth.signUpScreen.pickUsernameThenConfirmEmail')}
       icon="person-add"
       footer={
         <Text variant="caption" tone="secondary">
-          Already have an account?{' '}
+          {t('auth.signUpScreen.alreadyAccount')}{' '}
           <Text variant="captionStrong" tone="accent" onPress={() => router.replace('/login')} accessibilityRole="link">
-            Sign in
-          </Text>
+            {t('common.shared.sign')}</Text>
         </Text>
       }
     >
       {formError ? <Notice tone="error" message={formError} /> : null}
       <TextField
-        label="Username"
+        label={t('common.shared.username')}
         value={username}
         onChangeText={setUsername}
         autoCapitalize="none"
@@ -89,7 +90,7 @@ export function SignUpScreen() {
         {...(usernameError ? { error: usernameError } : usernameFeedback)}
       />
       <TextField
-        label="Display name (optional)"
+        label={t('auth.signUpScreen.displayNameOptional')}
         value={displayName}
         onChangeText={setDisplayName}
         autoComplete="name"
@@ -99,7 +100,7 @@ export function SignUpScreen() {
         returnKeyType="next"
       />
       <TextField
-        label="Email"
+        label={t('common.shared.email')}
         inputRef={emailRef}
         value={email}
         onChangeText={setEmail}
@@ -113,7 +114,7 @@ export function SignUpScreen() {
         onSubmitEditing={() => passwordRef.current?.focus()}
       />
       <TextField
-        label="Password"
+        label={t('common.shared.password')}
         inputRef={passwordRef}
         value={password}
         onChangeText={setPassword}
@@ -122,11 +123,11 @@ export function SignUpScreen() {
         autoComplete="password-new"
         textContentType="newPassword"
         error={passwordError}
-        helper="At least 8 characters with a letter and a number."
+        helper={t('auth.signUpScreen.least8CharactersLetterNumber')}
         returnKeyType="go"
         onSubmitEditing={() => void submit()}
       />
-      <Button label="Create account" fullWidth loading={busy} onPress={() => void submit()} />
+      <Button label={t('common.shared.createAccount')} fullWidth loading={busy} onPress={() => void submit()} />
     </AuthLayout>
   );
 }

@@ -4,6 +4,7 @@ import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts
 import { mapAvatarError } from '../../errors.ts';
 import type { AssetPackInfo } from '../../types/index.ts';
 import type { AvatarAssetService, ThumbnailService, ThumbnailUpload } from '../avatarService.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 export type AssetDbClient = Pick<SupabaseClient, 'from'>;
 
@@ -58,9 +59,9 @@ export class SupabaseThumbnailService implements ThumbnailService {
   }
 
   async upload({ userId, image }: { userId: string; image: ThumbnailUpload }): Promise<ServiceResult<{ publicUrl: string; path: string }>> {
-    if (image.sizeBytes > MAX_THUMBNAIL_BYTES) return fail('file_too_large', 'The preview image is too large.');
+    if (image.sizeBytes > MAX_THUMBNAIL_BYTES) return fail('file_too_large', translate('avatar.supabaseAssetAndThumbnail.previewImageTooLarge'));
     const token = await this.deps.getAccessToken();
-    if (!token) return fail('not_signed_in', 'Sign in to continue.');
+    if (!token) return fail('not_signed_in', translate('common.shared.signContinue'));
     const base = this.deps.supabaseUrl.replace(/\/+$/, '');
     const path = `${userId}/${(this.deps.now ?? Date.now)()}.png`;
     try {
@@ -69,11 +70,11 @@ export class SupabaseThumbnailService implements ThumbnailService {
         headers: { apikey: this.deps.anonKey, Authorization: `Bearer ${token}`, 'x-upsert': 'false' },
         file: { uri: image.uri, mimeType: 'image/png' },
       });
-      if (response.status === 0) return fail('network', 'No internet connection, or the server could not be reached.');
-      if (response.status === 401 || response.status === 403) return fail('forbidden', 'You can only upload to your own avatar.');
-      if (response.status < 200 || response.status >= 300) return fail('upload_failed', 'The preview image could not be uploaded.');
+      if (response.status === 0) return fail('network', translate('avatar.supabaseAssetAndThumbnail.internetConnectionServerCouldReached'));
+      if (response.status === 401 || response.status === 403) return fail('forbidden', translate('avatar.supabaseAssetAndThumbnail.onlyUploadOwnAvatar'));
+      if (response.status < 200 || response.status >= 300) return fail('upload_failed', translate('avatar.supabaseAssetAndThumbnail.previewImageCouldUploaded'));
     } catch {
-      return fail('network', 'No internet connection, or the server could not be reached.');
+      return fail('network', translate('avatar.supabaseAssetAndThumbnail.internetConnectionServerCouldReached'));
     }
     return ok({ path, publicUrl: `${base}/storage/v1/object/public/avatar-thumbnails/${path}` });
   }

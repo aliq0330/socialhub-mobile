@@ -5,6 +5,7 @@ import type { RoomId } from '../../engine/types.ts';
 import type { ChatMessage, ChatStatus, RoomChatService } from '../types.ts';
 
 import { failure, success } from './errors.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 type ChatClient = Pick<SupabaseClient, 'rpc' | 'from' | 'channel' | 'removeChannel'>;
 
@@ -51,7 +52,7 @@ export class SupabaseChatService implements RoomChatService {
 
   async send(roomId: RoomId, body: string): Promise<RoomResult<ChatMessage>> {
     const text = body.trim();
-    if (text.length === 0 || text.length > MAX_MESSAGE_LENGTH) return { ok: false, code: 'invalid_input', message: `Messages must be 1-${MAX_MESSAGE_LENGTH} characters.` };
+    if (text.length === 0 || text.length > MAX_MESSAGE_LENGTH) return { ok: false, code: 'invalid_input', message: translate('multiplayer.supabaseChat.messagesMust1Characters', { MAX_MESSAGE_LENGTH }) };
     try {
       const { data, error } = await this.client.rpc('post_message', { rid: roomId, message: text });
       if (error) return failure(error);

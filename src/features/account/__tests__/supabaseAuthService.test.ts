@@ -4,6 +4,10 @@ import { describe, it } from 'node:test';
 import { mapAuthError, mapDbError } from '../errors.ts';
 import { MockAuthService } from '../services/mock/mockAuthService.ts';
 import { SupabaseAuthService, toAuthEvent, toAuthSession, type AuthClient } from '../services/supabase/supabaseAuthService.ts';
+import { setActiveLanguage } from '../../../core/i18n/translate.ts';
+
+// These tests assert the English wording; the Turkish wording is covered in src/core/i18n/__tests__.
+setActiveLanguage('en');
 
 type Resp = { data: Record<string, unknown>; error: Record<string, unknown> | null };
 const rawSession = { access_token: 'secret-token', refresh_token: 'secret-refresh', expires_at: 4_000_000_000, user: { id: 'u1', email: 'a@example.com', email_confirmed_at: '2026-01-01' } };

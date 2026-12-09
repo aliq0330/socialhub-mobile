@@ -26,6 +26,7 @@ import { PresenceTracker, type PresenceState } from '../../engine/venue-presence
 import type { VenueRegistry } from '../../engine/venue-registry/registry.ts';
 import { VenueRoom } from '../../engine/venue-room/room.ts';
 import { SIMULATED_NAMES } from './names.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 export const MOCK_DATA_SOURCE: DataSourceInfo = { source: 'mock', simulated: true };
 
@@ -145,7 +146,7 @@ export class InMemoryVenueBackend implements VenueRoomService, VenuePresenceServ
     const gate = this.gateFor(venueTypeId);
     if (!gate.ok) return gate;
     const definition = this.registry.get(venueTypeId);
-    if (!definition) return fail('unknown-venue', `Unknown venue "${venueTypeId}".`);
+    if (!definition) return fail('unknown-venue', translate('venues.inMemoryVenueBackend.unknownVenue', { venueTypeId }));
     this.leaveOtherRooms(host.userId);
     const created = VenueRoom.create(definition, { host, config }, { runtime: this.runtime, bus: this.bus });
     if (!created.ok) return created;
@@ -159,7 +160,7 @@ export class InMemoryVenueBackend implements VenueRoomService, VenuePresenceServ
 
   async joinRoom(roomId: RoomId, identity: ParticipantIdentity, options?: JoinOptions): Promise<Result<RoomView>> {
     const room = this.rooms.get(roomId);
-    if (!room || room.status === 'closed') return fail('room-not-found', 'That room no longer exists.');
+    if (!room || room.status === 'closed') return fail('room-not-found', translate('venues.inMemoryVenueBackend.roomLongerExists'));
     const gate = this.gateFor(room.definition.id);
     if (!gate.ok) return gate;
     if (!room.hasParticipant(identity.userId)) this.leaveOtherRooms(identity.userId, roomId);
@@ -172,7 +173,7 @@ export class InMemoryVenueBackend implements VenueRoomService, VenuePresenceServ
 
   async leaveRoom(roomId: RoomId, userId: UserId): Promise<Result<RoomView | null>> {
     const room = this.rooms.get(roomId);
-    if (!room) return fail('room-not-found', 'That room no longer exists.');
+    if (!room) return fail('room-not-found', translate('venues.inMemoryVenueBackend.roomLongerExists'));
     const left = room.leave(userId);
     if (!left.ok) return left;
     this.tracker.untrack(roomId, userId);
@@ -187,7 +188,7 @@ export class InMemoryVenueBackend implements VenueRoomService, VenuePresenceServ
 
   async moderate(roomId: RoomId, actorId: UserId, action: ModerationAction): Promise<Result<RoomView | null>> {
     const room = this.rooms.get(roomId);
-    if (!room) return fail('room-not-found', 'That room no longer exists.');
+    if (!room) return fail('room-not-found', translate('venues.inMemoryVenueBackend.roomLongerExists'));
     let outcome: Result<unknown>;
     switch (action.type) {
       case 'kick': outcome = room.kick(actorId, action.targetId); break;
@@ -214,7 +215,7 @@ export class InMemoryVenueBackend implements VenueRoomService, VenuePresenceServ
 
   async interact(roomId: RoomId, actorId: UserId, interactionId: string, targetId?: UserId): Promise<Result<VenueEvent>> {
     const room = this.rooms.get(roomId);
-    if (!room) return fail('room-not-found', 'That room no longer exists.');
+    if (!room) return fail('room-not-found', translate('venues.inMemoryVenueBackend.roomLongerExists'));
     return room.interact(actorId, interactionId, targetId);
   }
 
@@ -256,9 +257,9 @@ export class InMemoryVenueBackend implements VenueRoomService, VenuePresenceServ
   // ---- internals ----------------------------------------------------------
 
   private gateFor(venueTypeId: VenueTypeId): Result<true> {
-    if (!this.registry.has(venueTypeId)) return fail('unknown-venue', `Unknown venue "${venueTypeId}".`);
+    if (!this.registry.has(venueTypeId)) return fail('unknown-venue', translate('venues.inMemoryVenueBackend.unknownVenue', { venueTypeId }));
     const gate = this.registry.getGate(venueTypeId);
-    return gate.available ? ok(true) : fail('venue-unavailable', gate.reason ?? 'This venue is unavailable.');
+    return gate.available ? ok(true) : fail('venue-unavailable', gate.reason ?? translate('venues.inMemoryVenueBackend.venueUnavailable'));
   }
 
   /** A person is in one venue room at a time: joining another leaves the previous one. */
@@ -286,7 +287,7 @@ export class InMemoryVenueBackend implements VenueRoomService, VenuePresenceServ
 
   private async command<T>(roomId: RoomId, run: (room: VenueRoom) => Result<T>): Promise<Result<RoomView>> {
     const room = this.rooms.get(roomId);
-    if (!room) return fail('room-not-found', 'That room no longer exists.');
+    if (!room) return fail('room-not-found', translate('venues.inMemoryVenueBackend.roomLongerExists'));
     const result = run(room);
     if (!result.ok) return result;
     this.notify();

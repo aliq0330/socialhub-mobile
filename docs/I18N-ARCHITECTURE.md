@@ -1,0 +1,86 @@
+# Dil altyapısı (i18n) mimarisi
+
+Desteklenen diller: `tr` (Türkçe, varsayılan) ve `en` (English). Kod: `src/core/i18n/`. Harici kütüphane yoktur (i18next kullanılmadı): tüm
+motor saf TypeScript'tir, `node --test` ile test edilir. Cihaz dili için yalnızca `expo-localization` kullanılır.
+
+## 1. Hangi dil açılır? (öncelik sırası)
+1. Kullanıcının **açıkça yaptığı seçim** (Ayarlar > Dil). Cihaz dilini her zaman geçersiz kılar.
+2. Cihazın ilk desteklenen dili (`tr-TR` → `tr`, `en-GB` → `en`).
+3. Hiçbiri desteklenmiyorsa **Türkçe**.
+
+Yalnızca açık seçim saklanır (`{ chosen, chosenAt }`, AsyncStorage, zustand persist). "Cihaz dilini izliyorum" durumu saklanmaz; cihaz dili
+değişirse uygulama bir sonraki açılışta ona uyar. Dil değiştirme oturumu, rotayı ve verileri sıfırlamaz: `useT()` / `useLanguage()` abonelikleri
+yeniden çizer; ekran başlıkları `_layout.tsx` içinde `t()` ile verildiği için anında değişir.
+
+## 2. Hesap eşitleme ve çakışma kuralları
+`user_settings.language` Faz 2'den beri var ama herkes için `'en'` varsayılanıyla doluydu; "kullanıcı İngilizce seçti" ile "kimse seçmedi"yi
+ayıramazdı. Faz 5 `language_chosen_at timestamptz` (null olabilir) ekler. `reconcileLanguage()` (`sync.ts`, saf fonksiyon) oturum açılınca çalışır:
+
+| Cihazda açık seçim | Hesapta açık seçim | Sonuç |
+| --- | --- | --- |
+| yok | yok | Hiçbir şey; cihaz dili izlenir. Varsayılan dil **asla** hesaba yazılmaz. |
+| yok | var | Cihaz hesabın dilini benimser (her cihazda aynı dil). |
+| var | yok | Cihazdaki seçim hesaba yüklenir (girişten önce yapılan seçim korunur). |
+| var | var, aynı dil | Hiçbir şey. |
+| var | var, farklı dil | **Daha yeni `chosenAt` kazanır.** Okunamayan yerel zaman kaybeder; okunamayan uzak zaman, okunabilir yerel zamana kaybeder. |
+
+Desteklenmeyen uzak dil değeri yok sayılır. Oturum açıkken yapılan sonraki seçimler `useSyncLanguage()` (`features/account/hooks/useAccountRuntime.ts`)
+içindeki abonelikle hesaba yazılır; `lastSynced` referansı döngüyü önler. Oturum açık değilse seçim yalnızca yerelde kalır.
+Migration henüz uygulanmamışsa servis `language_chosen_at` sütununu bulamaz (hata `42703`) ve eski sütunlara düşer: uygulama migration'dan **önce**
+yayınlansa da çalışır, yalnızca eşitleme o zamana kadar zamansız olur.
+
+## 3. Çeviri dosyaları ve anahtarlar
+- `locales/<dil>/<ad alanı>.ts`: tiplenmiş nesne ağaçları. 20 ad alanı: auth, avatar, common, communities, create, events, explore, friends, games, home,
+  messages, modules, multiplayer, navigation, notifications, profile, rewards, settings, venues, voice. Toplam **1548 anahtar**, her ikisinde de dolu.
+- `TKey` tipi **İngilizce ağaçtan türetilir**: var olmayan anahtar derleme hatasıdır (`npx tsc --noEmit`). Türkçe ağaç İngilizce ile aynı şekle zorlanır.
+- Anahtar: `namespace.alan.alt` (ör. `friends.requests.accept`). Parametre: `{{ad}}` (ör. `"{{name}} seni arkadaş olarak ekledi"`).
+- Çoğul: `anahtar_one` / `anahtar_other` çifti + `count` parametresi. `Intl.PluralRules` kullanılır; yoksa (eski motor) `count === 1` yedeği çalışır.
+- Eksik anahtar: geliştirmede `translate` anahtarın kendisini döndürür; `translateOr(key, fallback)` verilen yedeği kullanır.
+
+## 4. Kullanım
+```ts
+const t = useT();            // bileşen gövdesinde; dil değişince yeniden çizer
+t('settings.language.title');
+t('friends.count', { count: 3 });        // friends.count_one / _other
+translate('key');            // bileşen dışı (servis, motor) — o anki dil
+translateIn('en', 'key');    // belirli dil (ör. bildirimi alıcının diliyle)
+```
+- **Varsayılan parametre içinde `t()` çağırma:** hook çalışmadan önce değerlendirilir. Gövdede çağır.
+- **Modül düzeyi tablolar** (menü, sekme, durum etiketleri) `get label() { return translate('anahtar'); }` biçiminde **getter** olur, böylece
+  erişim anında çevrilir (modül yüklenirken donmaz). Tüketen bileşen `useT()` kullanarak yeniden çizilmelidir. Sekme başlığı için `TText` (`t => string`) tipi vardır.
+- **Birleştirme yok:** `{t('a')}{x}{t('b')}` yazma; dil sırası farklıdır. Tek anahtar + parametre kullan.
+- **Id'ye bağlı veri** (mekân tipleri, avatar kataloğu, animasyonlar, dünya noktaları, modüller) id ile çevrilir:
+  `venues.types.<id>.*`, `avatar.catalog.*`, `avatar.animations.<id>`, `multiplayer.landmarks.*`, `modules.<id>.name|description`. Veri dosyasındaki İngilizce metin
+  yedektir (`labelOr`, `translateOrIn`, `localizeVenue`).
+
+## 5. Tarih, saat, sayı
+`format.ts` Intl tabanlıdır: `formatDate(d, 'short'|'medium'|'long'|'weekday'|'monthYear')`, `formatTime`, `formatDateTime`, `formatNumber`, `formatCompactNumber`, `formatRelative`.
+`long`: tr `09 Aralık 2026`, en `December 9, 2026`. Saat dilimi cihazın dilimidir; UTC'de saklanan zaman görüntülenirken yerel dilime çevrilir (testli).
+`formatCompactNumber` elle yazılmıştır (K/M/B; tr `B`/`Mn`/`Mr`). `formatRelative` Hermes'te `Intl.RelativeTimeFormat` olmayabileceği için çevrilmiş ifadeler
+kullanır (`common.time.*`). **Doğrulanması gerekiyor:** Hermes'in `Intl.DateTimeFormat`/`NumberFormat`/`PluralRules` desteği gerçek cihazda denenmedi.
+
+## 6. Bildirimler
+Bildirim, bitmiş metin yerine `type` + `params` olarak saklanır (ör. `friend_request_received` + `{ sender_name }`) ve **bakan kişinin dilinde** üretilir
+(`features/notifications/messages.ts`: `notificationText`, `textOf`). Eski `title`/`body` alanları geriye uyumludur: `type` yoksa hazır metin gösterilir.
+Şu an bildirim tablosu/modülü yok (yalnızca manifest); bu iş yardımcı, anahtarlar ve sözleşmedir.
+
+## 7. Yeni metin / yeni dil ekleme
+- **Yeni metin:** önce `locales/en/<ns>.ts`, sonra `locales/tr/<ns>.ts` (aynı anahtar, aynı `{{param}}`'lar). `npm run i18n:check` çalıştır.
+- **Yeni dil:** `languages.ts` içindeki `SUPPORTED_LANGUAGES`, `LANGUAGE_NAMES`, `INTL_LOCALES`'a ekle; `locales/<dil>/` klasörünü ve `resources.ts` kaydını ekle; `app.json`
+  `expo-localization.supportedLocales` ve `locales/<dil>.json` (iOS izin metinleri) güncelle. Parite testleri yeni dili otomatik kapsar.
+
+## 8. Doğrulama (`npm run i18n:check`, `npm test` içinde de çalışır)
+`src/core/i18n/__tests__/validation.test.ts`: iki dilde anahtar eşitliği · boş değer yok · `{{param}}` eşitliği · çoğul çiftleri · bozuk yer tutucu yok ·
+Türkçe değer İngilizce ile aynı kalmamış (izinli istisnalar dışında) · **kullanılmayan anahtar yok** · **kodda geçen ama olmayan anahtar yok** ·
+**sabit metin taraması** (TypeScript derleyici API'siyle JSX metni, `title`/`label`/`placeholder`/`Alert` metinleri, şablon dizeleri) ·
+kısa etiketlerin uzunluk sınırı (≤ 28) · tr/en uzunluk oranı. `tools/i18n-scan.mjs --check` aynı taramayı komut satırında verir.
+
+**Sabit metin istisnaları** (`allowlist.ts`, her satırın gerekçesi var): mekân/avatar/animasyon/manifest **veri dosyaları** (İngilizce yedek, id ile çevrilir),
+**MOCK demo içeriği** (sahte kişi/oda/gönderi; kullanıcı içeriği çevrilmez), geliştirici tanılama hataları, renk değerleri, GLB mesh adları. Tek satırlık istisna:
+satır sonuna `// i18n-ignore: neden`. İstisna eklemek kararı kaydetmektir, denetimi susturma yolu değildir.
+
+## 9. Bilinen sınırlar
+- Kalıcı depo asenkron yüklenir; açılışta çok kısa süre cihaz dili görünebilir (**Doğrulanması gerekiyor**: cihazda).
+- 3D sahne belirtimlerine kopyalanan etiketler sahne yeniden kurulana kadar eski dilde kalır.
+- RTL diller, bölgesel varyantlar (`tr-CY`, `en-GB` yazımı) ve dil başına font ayarı yok.
+- Mock demo içeriği çevrilmez (tasarım gereği).

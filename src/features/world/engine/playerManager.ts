@@ -3,6 +3,7 @@ import { DEFAULT_INTERPOLATION, SnapshotBuffer, type InterpolationOptions } from
 import { RemoteEmoteLimiter } from './interactions.ts';
 import type { PresenceMember } from './ports.ts';
 import type { MovementState, PlayerAnimation, PlayerInfo, PlayerState } from './types.ts';
+import { translate } from '../../../core/i18n/translate.ts';
 
 export interface RemotePlayer {
   info: PlayerInfo;
@@ -22,7 +23,7 @@ export interface RenderPlayer extends PlayerState {
 
 /** Placeholder identity shown until the roster has the real name (never blocks rendering). */
 export function unknownPlayer(userId: string): PlayerInfo {
-  return { userId, displayName: 'Player', username: '', avatarUrl: null, isHost: false, isModerator: false, muted: false };
+  return { userId, displayName: translate('multiplayer.unknownPlayer.player'), username: '', avatarUrl: null, isHost: false, isModerator: false, muted: false };
 }
 
 /** Remote players of the room: roster info, interpolation buffer, animation, emote spam limits. */

@@ -1,6 +1,7 @@
 import type { EndReason } from './connection.ts';
 import type { JoinedRoom, RoomErrorCode, RoomResult, RoomSummary, WorldRoomService } from './ports.ts';
 import type { RoomId } from './types.ts';
+import { translate } from '../../../core/i18n/translate.ts';
 
 export type HeartbeatOutcome = { kind: 'ok'; status: RoomSummary['status']; hostId: string | null } | { kind: 'lapsed' } | { kind: 'transient' } | { kind: 'ended'; reason: EndReason };
 
@@ -61,7 +62,7 @@ export class RoomManager {
 
   /** Re-enters the current room after the lease lapsed: new session id and epoch. */
   async rejoin(password?: string): Promise<RoomResult<JoinedRoom>> {
-    if (!this.current) return { ok: false, code: 'not_in_room', message: 'No room to rejoin.' };
+    if (!this.current) return { ok: false, code: 'not_in_room', message: translate('multiplayer.roomManager.roomRejoin') };
     return this.adopt(await this.service.joinRoom(this.current.room.id, password));
   }
 

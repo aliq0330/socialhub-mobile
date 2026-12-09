@@ -5,6 +5,7 @@ import { mapDbError } from '../../errors.ts';
 import type { Profile, ProfileUpdate } from '../../types/index.ts';
 import { normalizeUsername, validateBio, validateDisplayName, validateUsername } from '../../validation.ts';
 import type { ProfileService } from '../profileService.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 export type DbClient = Pick<SupabaseClient, 'from' | 'rpc'>;
 
@@ -99,7 +100,7 @@ export class SupabaseProfileService implements ProfileService {
     }
     if (update.avatarUrl !== undefined) row.avatar_url = update.avatarUrl;
     if (update.coverUrl !== undefined) row.cover_url = update.coverUrl;
-    if (Object.keys(row).length === 0) return fail('nothing_to_update', 'There is nothing to save.');
+    if (Object.keys(row).length === 0) return fail('nothing_to_update', translate('common.shared.thereNothingSave'));
 
     try {
       const { data, error } = await this.client.from('profiles').update(row).eq('id', userId).select(COLUMNS).maybeSingle();
@@ -108,7 +109,7 @@ export class SupabaseProfileService implements ProfileService {
         return fail(mapped.code, mapped.message);
       }
       // Row Level Security hides rows you do not own: an update that matched nothing was refused.
-      if (!data) return fail('forbidden', 'You can only edit your own profile.');
+      if (!data) return fail('forbidden', translate('common.shared.onlyEditOwnProfile'));
       return ok(toProfile(data as ProfileRow));
     } catch (error) {
       const mapped = mapDbError(error);

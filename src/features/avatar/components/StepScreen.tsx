@@ -8,6 +8,7 @@ import { Button, Notice, Text } from '@/shared/components';
 
 import { useAvatarEditor } from '../hooks/AvatarEditorContext';
 import { AvatarView } from '../rendering/AvatarView';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -46,7 +47,9 @@ interface StepScreenProps {
 }
 
 /** Shared frame of the creator steps: live preview on top, options in the middle, Back/Next below. */
-export function StepScreen({ title, hint, children, next, nextLabel = 'Next', noStage, stageSize = 210, footer }: StepScreenProps) {
+export function StepScreen({ title, hint, children, next, nextLabel, noStage, stageSize = 210, footer }: StepScreenProps) {
+  const t = useT();
+  const nextText = nextLabel ?? t('avatar.stepScreen.next');
   const styles = useStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -82,11 +85,11 @@ export function StepScreen({ title, hint, children, next, nextLabel = 'Next', no
         {footer ?? (
           <>
             <View style={styles.grow}>
-              <Button label="Back" variant="secondary" icon="chevron-back" fullWidth onPress={() => (router.canGoBack() ? router.back() : router.replace('/avatar'))} />
+              <Button label={t('common.shared.back')} variant="secondary" icon="chevron-back" fullWidth onPress={() => (router.canGoBack() ? router.back() : router.replace('/avatar'))} />
             </View>
             {next ? (
               <View style={styles.grow}>
-                <Button label={nextLabel} fullWidth onPress={() => router.push(next)} />
+                <Button label={nextText} fullWidth onPress={() => router.push(next)} />
               </View>
             ) : null}
           </>

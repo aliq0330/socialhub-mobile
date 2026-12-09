@@ -1,0 +1,76 @@
+import { INTL_LOCALES, type Language } from './languages.ts';
+import { getActiveLanguage, translateIn } from './translate.ts';
+
+/**
+ * Locale-aware formatting. Dates and numbers are never built from translated words; they go through `Intl`.
+ * All functions default to the active language and the device time zone (event times are stored as UTC ISO strings and shown
+ * in the viewer's own time zone).
+ */
+function locale(language?: Language): string {
+  return INTL_LOCALES[language ?? getActiveLanguage()];
+}
+
+export type DateStyle = 'short' | 'medium' | 'long' | 'weekday' | 'monthYear';
+
+const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
+  short: { day: 'numeric', month: 'numeric', year: 'numeric' },
+  medium: { day: 'numeric', month: 'short', year: 'numeric' },
+  long: { day: 'numeric', month: 'long', year: 'numeric' },
+  weekday: { weekday: 'short', month: 'short', day: 'numeric' },
+  monthYear: { month: 'long', year: 'numeric' },
+};
+
+export function formatDate(value: Date | string | number, style: DateStyle = 'long', language?: Language, timeZone?: string): string {
+  const lang = language ?? getActiveLanguage();
+  // Turkish writes a two-digit day in the long form ("09 Aralık 2026"); English does not ("December 9, 2026").
+  const options: Intl.DateTimeFormatOptions = style === 'long' && lang === 'tr' ? { ...DATE_OPTIONS.long, day: '2-digit' } : DATE_OPTIONS[style];
+  return new Intl.DateTimeFormat(locale(lang), { ...options, ...(timeZone ? { timeZone } : {}) }).format(new Date(value));
+}
+
+export function formatTime(value: Date | string | number, language?: Language, timeZone?: string): string {
+  return new Intl.DateTimeFormat(locale(language), { hour: 'numeric', minute: '2-digit', ...(timeZone ? { timeZone } : {}) }).format(new Date(value));
+}
+
+export function formatDateTime(value: Date | string | number, language?: Language, timeZone?: string): string {
+  return `${formatDate(value, 'medium', language, timeZone)}, ${formatTime(value, language, timeZone)}`;
+}
+
+export function formatNumber(value: number, options?: Intl.NumberFormatOptions, language?: Language): string {
+  return new Intl.NumberFormat(locale(language), options).format(value);
+}
+
+/** Compact suffixes per language (CLDR short forms): thousand, million, billion. */
+const COMPACT: Record<Language, readonly [string, string, string]> = { en: ['K', 'M', 'B'], tr: [' B', ' Mn', ' Mr'] };
+
+/**
+ * 1200 -> "1.2K" / "1,2 B". Written by hand instead of `notation: 'compact'` so the result is the same on every JS engine.
+ * Small numbers are plain.
+ */
+export function formatCompactNumber(value: number, language?: Language): string {
+  const lang = language ?? getActiveLanguage();
+  const abs = Math.abs(value);
+  const fmt = (n: number) => formatNumber(n, { maximumFractionDigits: 1 }, lang);
+  if (abs < 1_000) return fmt(value);
+  const [k, m, b] = COMPACT[lang];
+  if (abs < 1_000_000) return fmt(value / 1_000) + k;
+  if (abs < 1_000_000_000) return fmt(value / 1_000_000) + m;
+  return fmt(value / 1_000_000_000) + b;
+}
+
+export function formatPercent(fraction: number, language?: Language): string {
+  return new Intl.NumberFormat(locale(language), { style: 'percent', maximumFractionDigits: 0 }).format(fraction);
+}
+
+/**
+ * "3 min. ago" / "3 dk. önce" (day granularity for older values). Built from translated phrases, not `Intl.RelativeTimeFormat`,
+ * which the Hermes engine does not ship everywhere.
+ */
+export function formatRelative(iso: string | number | Date, now: number = Date.now(), language?: Language): string {
+  const seconds = Math.round((new Date(iso).getTime() - now) / 1000);
+  const abs = Math.abs(seconds);
+  const past = seconds <= 0;
+  const lang = language ?? getActiveLanguage();
+  if (abs < 45) return translateIn(lang, 'common.time.justNow');
+  const [unit, count] = abs < 3600 ? (['minutes', Math.round(abs / 60)] as const) : abs < 86_400 ? (['hours', Math.round(abs / 3600)] as const) : (['days', Math.round(abs / 86_400)] as const);
+  return translateIn(lang, `common.time.${past ? 'ago' : 'in'}.${unit}`, { count });
+}

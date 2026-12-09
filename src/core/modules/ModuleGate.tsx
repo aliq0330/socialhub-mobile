@@ -7,32 +7,36 @@ import { EmptyState } from '@/shared/components/StateViews';
 
 import { useIsModuleAvailable } from './hooks';
 import { moduleRegistry } from './instance';
+import { moduleName } from './labels';
 import type { ModuleId } from './types';
+import { translate, useT } from '@/core/i18n';
 
 function describeUnavailable(moduleId: ModuleId): string {
   const reason = moduleRegistry.getUnavailableReason(moduleId);
-  const name = moduleRegistry.getManifest(moduleId)?.name ?? moduleId;
+  const manifest = moduleRegistry.getManifest(moduleId);
+  const name = manifest ? moduleName(manifest) : moduleId;
   switch (reason?.code) {
     case 'not-registered':
-      return `The ${name} module is not installed in this build.`;
+      return translate('home.moduleGate.notInstalled', { name });
     case 'missing-dependency':
-      return `${name} needs these modules first: ${reason.moduleIds.join(', ')}.`;
+      return translate('home.moduleGate.needsModules', { name, modules: reason.moduleIds.join(', ') });
     default:
-      return `The ${name} module is turned off. You can enable it in Settings.`;
+      return translate('home.moduleGate.turnedOff', { name });
   }
 }
 
 /** Renders `children` only while `moduleId` is available; otherwise a clear fallback. */
 export function ModuleGate({ moduleId, children }: { moduleId: ModuleId; children: ReactNode }) {
+  const t = useT();
   const available = useIsModuleAvailable(moduleId);
   if (available) return <>{children}</>;
   return (
     <Screen scroll={false} safeTop>
       <EmptyState
         icon="lock-closed-outline"
-        title="Module unavailable"
+        title={t('home.moduleGate.moduleUnavailable')}
         description={describeUnavailable(moduleId)}
-        actionLabel="Open settings"
+        actionLabel={t('common.shared.openSettings')}
         onAction={() => router.push(ROUTES.settings)}
       />
     </Screen>

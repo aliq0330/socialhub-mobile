@@ -7,9 +7,11 @@ import { useAuthState } from '../hooks/useAuth';
 import { useMyProfile } from '../hooks/useAccountData';
 
 import { ProfileCard } from './ProfileCard';
+import { useT } from '@/core/i18n';
 
 /** The signed-in user's profile card, contributed to the Profile tab. */
 export function ProfileSection() {
+  const t = useT();
   const { status } = useAuthState();
   const query = useMyProfile();
   const demo = status === 'demo';
@@ -20,9 +22,9 @@ export function ProfileSection() {
     return (
       <EmptyState
         icon="person-outline"
-        title="Profile not found"
-        description="Your account exists but its profile could not be loaded."
-        actionLabel="Try again"
+        title={t('common.shared.profileFound')}
+        description={t('profile.profileSection.accountExistsButItsProfile')}
+        actionLabel={t('common.shared.tryAgain')}
         onAction={() => void query.refetch()}
       />
     );
@@ -32,16 +34,16 @@ export function ProfileSection() {
   return (
     <ProfileCard
       profile={profile}
-      badges={demo ? <Badge label="Demo profile · not an account" icon="flask-outline" tone="warning" /> : null}
+      badges={demo ? <Badge label={t('profile.profileSection.demoProfileAccount')} icon="flask-outline" tone="warning" /> : null}
       actions={
         <View style={{ gap: 8 }}>
-          <Button label="Edit profile" icon="create-outline" fullWidth onPress={() => router.push('/edit-profile')} />
+          <Button label={t('common.shared.editProfile')} icon="create-outline" fullWidth onPress={() => router.push('/edit-profile')} />
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <View style={{ flex: 1 }}>
-              <Button label="Public view" icon="eye-outline" variant="secondary" fullWidth compact onPress={() => router.push({ pathname: '/user/[username]', params: { username: profile.username } })} />
+              <Button label={t('profile.profileSection.publicView')} icon="eye-outline" variant="secondary" fullWidth compact onPress={() => router.push({ pathname: '/user/[username]', params: { username: profile.username } })} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button label="Privacy" icon="shield-checkmark-outline" variant="secondary" fullWidth compact onPress={() => router.push('/privacy')} />
+              <Button label={t('common.shared.privacy')} icon="shield-checkmark-outline" variant="secondary" fullWidth compact onPress={() => router.push('/privacy')} />
             </View>
           </View>
         </View>

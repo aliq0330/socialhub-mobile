@@ -1,0 +1,64 @@
+/**
+ * Files that may contain plain-text strings that are NOT run through `t()`. Every entry says why. The hardcoded-text check
+ * (`npm test` and `npm run i18n:check`) ignores these files; anything else with user-visible text fails it.
+ *
+ * Adding a file here is a decision to record, not a way to silence the check. User-facing wording belongs in `locales/`.
+ */
+export interface AllowEntry {
+  /** Matched against the repo-relative path. */
+  pattern: RegExp;
+  reason: string;
+}
+
+export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
+  {
+    pattern: /^src\/features\/venues\/engine\/venue-types\//,
+    reason: 'Venue definitions are data. The English text is the fallback; every string is translated by id from venues.types.<venueId>.* (see venue-core/localize.ts).',
+  },
+  {
+    pattern: /^src\/features\/venues\/engine\/venue-registry\/custom\.ts$/,
+    reason: 'Default roles of custom venues; translated from venues.defaults.roles.* by venue-core/localize.ts.',
+  },
+  {
+    pattern: /^src\/features\/avatar\/catalog\/catalog\.ts$/,
+    reason: 'Avatar catalogue labels are data. Shown through catalogLabel(), translated from avatar.catalog.*.',
+  },
+  {
+    pattern: /\/manifest\.ts$/,
+    reason: 'Module names and descriptions are data. Shown through modules.<id>.name / .description (translateOr) with the English text as fallback.',
+  },
+  {
+    pattern: /^src\/features\/world\/engine\/layouts\/index\.ts$/,
+    reason: 'Landmark names on world maps are data. Shown through landmarkLabel(), translated from multiplayer.landmarks.*.',
+  },
+  {
+    pattern: /^src\/features\/(chat|communities|events|games|social|voice|rewards)\/services\/[A-Za-z]+Service\.ts$/,
+    reason: 'MOCK demo content (fake people, rooms, posts, events). It stands in for user-generated content, which is never translated.',
+  },
+  { pattern: /^src\/features\/account\/services\/index\.ts$/, reason: 'MOCK demo profiles (user-generated content).' },
+  { pattern: /^src\/features\/venues\/services\/mock\//, reason: 'MOCK demo rooms (user-generated content).' },
+  { pattern: /^src\/features\/world\/services\/mock\//, reason: 'MOCK demo world content (user-generated content).' },
+  { pattern: /^src\/core\/mock\//, reason: 'MOCK demo identity (user-generated content).' },
+  { pattern: /^src\/features\/friends\/services\/mock\//, reason: 'MOCK demo people and messages (user-generated content).' },
+  {
+    pattern: /^src\/features\/avatar\/domain\/animation\.ts$/,
+    reason: 'Animation labels are the English fallback; shown through animationLabel(), translated from avatar.animations.*.',
+  },
+  { pattern: /^src\/features\/world\/engine\/mock\.ts$/, reason: 'MOCK demo bots and their chat lines (user-generated content).' },
+  { pattern: /^src\/features\/world\/engine\/layout\.ts$/, reason: 'Developer diagnostics of layout validation; never shown to users.' },
+  { pattern: /^src\/features\/venues\/engine\/venue-registry\/validate\.ts$/, reason: 'Developer diagnostics of venue definition validation; never shown to users.' },
+  { pattern: /^src\/features\/avatar\/domain\/assetManifest\.ts$/, reason: 'Developer diagnostics of the asset-pack manifest check (licences, paths); never shown to users.' },
+  { pattern: /^src\/features\/avatar\/domain\/sceneRecipe\.ts$/, reason: 'Developer errors for a missing 3D model id; never shown to users.' },
+  { pattern: /^src\/features\/world\/engine\/registry\.ts$/, reason: 'Developer error for registering a duplicate layout; never shown to users.' },
+  { pattern: /^src\/features\/venues\/services\/realtime\/supabaseRealtime\.ts$/, reason: 'Developer error of an unimplemented backend adapter; never shown to users.' },
+  { pattern: /^src\/core\/config\//, reason: 'Developer configuration diagnostics (environment variables); never shown in the UI.' },
+  { pattern: /^src\/services\/supabase\//, reason: 'Developer errors about missing configuration; never shown in the UI.' },
+  { pattern: /^src\/core\/i18n\//, reason: 'The i18n system itself (language names are written in their own language on purpose).' },
+  { pattern: /^src\/core\/theme\//, reason: 'Colour values, not text.' },
+  { pattern: /\/characters\/(characterSpec|loadCharacter)\.ts$/, reason: 'Mesh and animation clip names inside the GLB files (technical identifiers).' },
+];
+
+export function allowReason(file: string): string | null {
+  const hit = HARDCODED_TEXT_ALLOWLIST.find((e) => e.pattern.test(file));
+  return hit ? hit.reason : null;
+}

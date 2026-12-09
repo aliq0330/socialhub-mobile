@@ -5,6 +5,7 @@ import { useTheme } from '@/core/theme';
 
 import type { RenderPlayer } from '../engine/playerManager';
 import type { WorldRendererProps } from '../rendering/rendererRegistry';
+import { useT } from '@/core/i18n';
 
 const BASE_SCALE = 22; // pixels per metre at zoom 1
 
@@ -26,6 +27,7 @@ function initials(name: string): string {
  * real avatar art is not rendered in the world yet. The camera follows the local player and can rotate/zoom.
  */
 function TopDownRendererBase({ layout, frame, camera, width, height, selectedUserId, onSelectPlayer }: WorldRendererProps) {
+  const t = useT();
   const { colors } = useTheme();
   const scale = BASE_SCALE * camera.zoom;
   const yawDeg = (camera.yaw * 180) / Math.PI;
@@ -35,7 +37,7 @@ function TopDownRendererBase({ layout, frame, camera, width, height, selectedUse
   const players: RenderPlayer[] = [...frame.others, self];
 
   return (
-    <Svg width={width} height={height} accessibilityLabel="Virtual world, top-down view">
+    <Svg width={width} height={height} accessibilityLabel={t('multiplayer.topDownRendererBase.virtualWorldTopDownView')}>
       <Rect x={0} y={0} width={width} height={height} fill={colors.background} />
       <G transform={`translate(${width / 2} ${height * 0.58}) scale(${scale}) rotate(${-yawDeg}) translate(${-self.x} ${self.z})`}>
         <Rect x={b.minX} y={-b.maxZ} width={b.maxX - b.minX} height={b.maxZ - b.minZ} fill={floor} opacity={0.35} />

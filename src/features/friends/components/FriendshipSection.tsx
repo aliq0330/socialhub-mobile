@@ -6,6 +6,7 @@ import { formatRelativeTime } from '@/shared/utils';
 import { useFriendCount, useFriendsList } from '../hooks/friendQueries';
 
 import { RelationActions } from './RelationActions';
+import { useT } from '@/core/i18n';
 
 interface Props {
   userId: string;
@@ -15,10 +16,11 @@ interface Props {
 
 /** Friend count, online status and the friend actions, shown on someone else's profile. */
 export function FriendshipSection({ userId, username, isMine }: Props) {
+  const t = useT();
   const count = useFriendCount(userId);
   const friends = useFriendsList();
   const friend = friends.data?.find((f) => f.userId === userId);
-  const presence = friend ? (friend.online ? 'Online now' : friend.lastSeenAt ? `Last seen ${formatRelativeTime(friend.lastSeenAt)} ago` : null) : null;
+  const presence = friend ? (friend.online ? t('friends.friendshipSection.onlineNow') : friend.lastSeenAt ? t('friends.friendshipSection.lastSeenAgo', { value: formatRelativeTime(friend.lastSeenAt) }) : null) : null;
 
   return (
     <Card>
@@ -27,8 +29,7 @@ export function FriendshipSection({ userId, username, isMine }: Props) {
           <View>
             <Text variant="heading">{count.data === null || count.data === undefined ? '–' : count.data}</Text>
             <Text variant="caption" tone="secondary">
-              Friends
-            </Text>
+              {t('common.shared.friends')}</Text>
           </View>
           {presence ? (
             <Text variant="captionStrong" tone="secondary">

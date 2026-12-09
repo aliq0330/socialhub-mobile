@@ -10,7 +10,7 @@ export class AvatarServiceFailure extends Error {
   readonly code: string;
   constructor(error: ServiceError) {
     super(error.message);
-    this.name = 'AvatarServiceFailure';
+    this.name = 'AvatarServiceFailure'; // i18n-ignore: error class name, never shown
     this.code = error.code;
   }
 }

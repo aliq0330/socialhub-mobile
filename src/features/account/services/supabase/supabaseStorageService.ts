@@ -5,6 +5,7 @@ import { mapUploadStatus } from '../../errors.ts';
 import type { ImageKind, UploadedImage } from '../../types/index.ts';
 import { extensionForMime, validateImage } from '../../validation.ts';
 import { BUCKETS, type StorageService, type UploadImageInput } from '../storageService.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 export type StorageClient = Pick<SupabaseClient, 'auth' | 'storage'>;
 
@@ -49,7 +50,7 @@ export class SupabaseStorageService implements StorageService {
 
     const { data, error } = await this.deps.client.auth.getSession();
     const token = data.session?.access_token;
-    if (error || !token) return fail('not_signed_in', 'Sign in to upload a photo.');
+    if (error || !token) return fail('not_signed_in', translate('profile.supabaseStorageService.signUploadPhoto'));
 
     const bucket = BUCKETS[kind];
     // The first path segment is the user id: the storage policy compares it with the signed-in user.
@@ -78,13 +79,13 @@ export class SupabaseStorageService implements StorageService {
   }
 
   async deleteImage({ kind, userId, path }: { kind: ImageKind; userId: string; path: string }): Promise<ServiceResult<true>> {
-    if (!path.startsWith(`${userId}/`)) return fail('forbidden', 'You can only delete your own photos.');
+    if (!path.startsWith(`${userId}/`)) return fail('forbidden', translate('profile.supabaseStorageService.onlyDeleteOwnPhotos'));
     try {
       const { error } = await this.deps.client.storage.from(BUCKETS[kind]).remove([path]);
-      if (error) return fail('delete_failed', 'The old photo could not be removed.');
+      if (error) return fail('delete_failed', translate('profile.supabaseStorageService.oldPhotoCouldRemoved'));
       return ok(true as const);
     } catch {
-      return fail('network', 'No internet connection, or the server could not be reached. Check your connection and try again.');
+      return fail('network', translate('profile.supabaseStorageService.internetConnectionServerCouldReached'));
     }
   }
 

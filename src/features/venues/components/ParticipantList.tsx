@@ -16,6 +16,7 @@ import {
   type UserId,
   type VenueDefinition,
 } from '../engine';
+import { useT } from '@/core/i18n';
 
 interface ParticipantListProps {
   definition: VenueDefinition;
@@ -34,6 +35,7 @@ const createStyles = (t: Theme) => ({
 });
 
 export function ParticipantList({ definition, room, meId, onAssignRole, onModerate }: ParticipantListProps) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const [openId, setOpenId] = useState<UserId | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -64,19 +66,19 @@ export function ParticipantList({ definition, room, meId, onAssignRole, onModera
         {assignable.length > 0 ? (
           <View style={styles.chips}>
             {assignable.map((role) => (
-              <Chip key={role.id} label={`Make ${role.label}`} onPress={() => void run(() => onAssignRole(target.userId, role.id))} />
+              <Chip key={role.id} label={t('venues.participantList.make', { label: role.label })} onPress={() => void run(() => onAssignRole(target.userId, role.id))} />
             ))}
           </View>
         ) : null}
         <View style={styles.chips}>
           <Button
-            label={target.muted ? 'Unmute' : 'Mute'}
+            label={target.muted ? t('venues.participantList.unmute') : t('venues.participantList.mute')}
             variant="secondary"
             compact
             onPress={() => void run(() => onModerate({ type: target.muted ? 'unmute' : 'mute', targetId: target.userId }))}
           />
-          <Button label="Remove" variant="secondary" compact onPress={() => void run(() => onModerate({ type: 'kick', targetId: target.userId }))} />
-          <Button label="Ban" variant="secondary" compact onPress={() => void run(() => onModerate({ type: 'ban', targetId: target.userId }))} />
+          <Button label={t('common.shared.remove')} variant="secondary" compact onPress={() => void run(() => onModerate({ type: 'kick', targetId: target.userId }))} />
+          <Button label={t('venues.participantList.ban')} variant="secondary" compact onPress={() => void run(() => onModerate({ type: 'ban', targetId: target.userId }))} />
         </View>
       </View>
     );
@@ -90,7 +92,7 @@ export function ParticipantList({ definition, room, meId, onAssignRole, onModera
         return (
           <View key={p.userId}>
             <ListItem
-              title={p.userId === meId ? `${p.displayName} (you)` : p.displayName}
+              title={p.userId === meId ? t('venues.participantList.you', { displayName: p.displayName }) : p.displayName}
               subtitle={p.zoneId ? (definition.zones.find((z) => z.id === p.zoneId)?.label ?? p.zoneId) : undefined}
               leading={<Avatar name={p.displayName} size={40} />}
               trailing={
@@ -118,8 +120,7 @@ export function ParticipantList({ definition, room, meId, onAssignRole, onModera
       ) : null}
       {canModerate ? (
         <Text variant="caption" tone="muted" style={{ paddingTop: 8 }}>
-          Tap someone ranked below you to change their role or moderate.
-        </Text>
+          {t('venues.participantList.tapSomeoneRankedBelowChange')}</Text>
       ) : null}
     </Card>
   );

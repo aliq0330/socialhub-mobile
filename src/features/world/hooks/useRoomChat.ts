@@ -4,6 +4,7 @@ import type { RoomErrorCode } from '../engine/ports';
 import type { ChatMessage } from '../services/types';
 
 import { useWorldContext } from './useWorldContext';
+import { translate } from '../../../core/i18n/translate.ts';
 
 /** History + live messages for one room. Hidden (removed) messages are dropped locally and re-checked on resync. */
 export function useRoomChat(roomId: string | null, active: boolean) {
@@ -45,7 +46,7 @@ export function useRoomChat(roomId: string | null, active: boolean) {
 
   const send = useCallback(
     async (body: string): Promise<{ ok: true } | { ok: false; code: RoomErrorCode; message: string }> => {
-      if (!roomId) return { ok: false, code: 'not_in_room', message: 'You are not in a room.' };
+      if (!roomId) return { ok: false, code: 'not_in_room', message: translate('multiplayer.useRoomChat.room') };
       const r = await services.chat.send(roomId, body);
       if (!r.ok) {
         setError(r.message);

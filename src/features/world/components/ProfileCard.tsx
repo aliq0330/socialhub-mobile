@@ -8,6 +8,7 @@ import { Avatar, Badge, Button, Text } from '@/shared/components';
 import type { PlayerInfo } from '../engine/types';
 
 import { Sheet } from './Sheet';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   head: { alignItems: 'center' as const, gap: t.spacing.xs },
@@ -26,9 +27,10 @@ interface Props {
 
 /** Profile card shown when you approach or tap a player. Private messages go through the Messages tab. */
 export function ProfileCard({ player, onClose, moderation, canOpenProfile }: Props) {
+  const t = useT();
   const styles = useStyles(createStyles);
   return (
-    <Sheet visible={!!player} title="Player" onClose={onClose}>
+    <Sheet visible={!!player} title={t('multiplayer.profileCard.player')} onClose={onClose}>
       {player ? (
         <>
           <View style={styles.head}>
@@ -36,14 +38,14 @@ export function ProfileCard({ player, onClose, moderation, canOpenProfile }: Pro
             <Text variant="subheading">{player.displayName}</Text>
             {player.username ? <Text tone="muted">@{player.username}</Text> : null}
             <View style={styles.badges}>
-              {player.isHost ? <Badge label="Host" tone="primary" /> : null}
-              {player.isModerator ? <Badge label="Moderator" /> : null}
+              {player.isHost ? <Badge label={t('common.shared.host')} tone="primary" /> : null}
+              {player.isModerator ? <Badge label={t('multiplayer.profileCard.moderator')} /> : null}
             </View>
           </View>
           <View style={styles.actions}>
             {canOpenProfile && player.username ? (
               <Button
-                label="View profile"
+                label={t('multiplayer.profileCard.viewProfile')}
                 icon="person-outline"
                 variant="secondary"
                 onPress={() => {
@@ -54,7 +56,7 @@ export function ProfileCard({ player, onClose, moderation, canOpenProfile }: Pro
             ) : null}
             {canOpenProfile ? (
               <Button
-                label="Send a private message"
+                label={t('multiplayer.profileCard.sendPrivateMessage')}
                 icon="chatbubble-outline"
                 variant="secondary"
                 onPress={() => {
@@ -65,9 +67,9 @@ export function ProfileCard({ player, onClose, moderation, canOpenProfile }: Pro
             ) : null}
             {moderation ? (
               <>
-                <Button label="Mute for 10 minutes" icon="volume-mute-outline" variant="secondary" onPress={moderation.onMute} />
-                <Button label="Remove from room" icon="exit-outline" variant="secondary" onPress={moderation.onKick} />
-                <Button label="Ban from room" icon="ban-outline" variant="secondary" onPress={moderation.onBan} />
+                <Button label={t('multiplayer.profileCard.mute10Minutes')} icon="volume-mute-outline" variant="secondary" onPress={moderation.onMute} />
+                <Button label={t('multiplayer.profileCard.removeRoom')} icon="exit-outline" variant="secondary" onPress={moderation.onKick} />
+                <Button label={t('multiplayer.profileCard.banRoom')} icon="ban-outline" variant="secondary" onPress={moderation.onBan} />
               </>
             ) : null}
           </View>

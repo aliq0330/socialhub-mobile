@@ -4,6 +4,7 @@ import { useStyles, type Theme } from '@/core/theme';
 import { Badge, Button, Card, ProgressBar, Text } from '@/shared/components';
 
 import type { RoomSummary } from '../engine';
+import { useT } from '@/core/i18n';
 
 interface RoomListItemProps {
   room: RoomSummary;
@@ -22,6 +23,7 @@ const createStyles = (t: Theme) => ({
 });
 
 export function RoomListItem({ room, phaseLabel, isMine, disabled, onOpen, onJoin }: RoomListItemProps) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const full = room.participantCount >= room.capacity;
   const locked = room.status === 'locked';
@@ -32,21 +34,21 @@ export function RoomListItem({ room, phaseLabel, isMine, disabled, onOpen, onJoi
           style={styles.titles}
           onPress={onOpen}
           accessibilityRole="button"
-          accessibilityLabel={`${room.title}, ${room.participantCount} of ${room.capacity}`}
+          accessibilityLabel={t('venues.roomListItem.of', { title: room.title, participantCount: room.participantCount, capacity: room.capacity })}
         >
           <Text variant="subheading" numberOfLines={1}>
             {room.title}
           </Text>
           <Text variant="caption" tone="secondary">
             {room.participantCount}/{room.capacity} people
-            {room.dataSource.simulated ? ' (simulated)' : ''}
+            {room.dataSource.simulated ? t('venues.roomListItem.simulated') : ''}
           </Text>
         </Pressable>
         {isMine ? (
-          <Badge label="You are here" tone="primary" />
+          <Badge label={t('venues.roomListItem.here')} tone="primary" />
         ) : (
           <Button
-            label={full ? 'Full' : locked ? 'Locked' : 'Join'}
+            label={full ? t('common.shared.full') : locked ? t('common.shared.locked') : t('common.shared.join')}
             compact
             variant="secondary"
             disabled={disabled || full || locked}
@@ -57,8 +59,8 @@ export function RoomListItem({ room, phaseLabel, isMine, disabled, onOpen, onJoi
       <ProgressBar value={room.participantCount / room.capacity} height={6} />
       <View style={styles.badges}>
         {phaseLabel ? <Badge label={phaseLabel} icon="radio-button-on-outline" /> : null}
-        {locked ? <Badge label="Locked" icon="lock-closed" tone="warning" /> : null}
-        {full ? <Badge label="Full" tone="danger" /> : null}
+        {locked ? <Badge label={t('common.shared.locked')} icon="lock-closed" tone="warning" /> : null}
+        {full ? <Badge label={t('common.shared.full')} tone="danger" /> : null}
       </View>
     </Card>
   );

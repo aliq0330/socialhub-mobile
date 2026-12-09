@@ -1,4 +1,5 @@
 import type { PlayerAnimation } from './types.ts';
+import { translate } from '../../../core/i18n/translate.ts';
 
 /** Social actions. `duration` is how long the animation plays before returning to idle/walk. */
 export interface EmoteDefinition {
@@ -16,14 +17,14 @@ export interface EmoteDefinition {
 }
 
 export const EMOTES: readonly EmoteDefinition[] = [
-  { id: 'wave', label: 'Wave', icon: '👋', animation: 'wave', duration: 2000, cooldown: 1 },
-  { id: 'clap', label: 'Clap', icon: '👏', animation: 'clap', duration: 2500, cooldown: 1 },
-  { id: 'dance', label: 'Dance', icon: '💃', animation: 'dance', duration: 6000, cooldown: 2, loop: true },
-  { id: 'salute', label: 'Salute', icon: '🫡', animation: 'wave', duration: 1500, cooldown: 1 },
-  { id: 'laugh', label: 'Laugh', icon: '😂', animation: 'laugh', duration: 2500, cooldown: 1 },
-  { id: 'cry', label: 'Cry', icon: '😢', animation: 'cry', duration: 3000, cooldown: 1 },
-  { id: 'heart', label: 'Heart', icon: '❤️', animation: 'celebrate', effect: 'heart', duration: 2000, cooldown: 1 },
-  { id: 'confetti', label: 'Confetti', icon: '🎉', animation: 'celebrate', effect: 'confetti', duration: 2500, cooldown: 3 },
+  { id: 'wave', get label() { return translate('common.shared.wave'); }, icon: '👋', animation: 'wave', duration: 2000, cooldown: 1 },
+  { id: 'clap', get label() { return translate('multiplayer.interactions.clap'); }, icon: '👏', animation: 'clap', duration: 2500, cooldown: 1 },
+  { id: 'dance', get label() { return translate('common.shared.dance'); }, icon: '💃', animation: 'dance', duration: 6000, cooldown: 2, loop: true },
+  { id: 'salute', get label() { return translate('multiplayer.interactions.salute'); }, icon: '🫡', animation: 'wave', duration: 1500, cooldown: 1 },
+  { id: 'laugh', get label() { return translate('multiplayer.interactions.laugh'); }, icon: '😂', animation: 'laugh', duration: 2500, cooldown: 1 },
+  { id: 'cry', get label() { return translate('multiplayer.interactions.cry'); }, icon: '😢', animation: 'cry', duration: 3000, cooldown: 1 },
+  { id: 'heart', get label() { return translate('multiplayer.interactions.heart'); }, icon: '❤️', animation: 'celebrate', effect: 'heart', duration: 2000, cooldown: 1 },
+  { id: 'confetti', get label() { return translate('multiplayer.interactions.confetti'); }, icon: '🎉', animation: 'celebrate', effect: 'confetti', duration: 2500, cooldown: 3 },
 ];
 
 const BY_ID = new Map(EMOTES.map((e) => [e.id, e]));

@@ -6,6 +6,7 @@ import { Text } from '@/shared/components';
 import { EMOTES } from '../engine/interactions';
 
 import { Sheet } from './Sheet';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.md, justifyContent: 'center' as const },
@@ -22,9 +23,10 @@ interface Props {
 
 /** Interaction menu: wave, clap, dance, salute, laugh, cry, heart, confetti. Rate limits apply in the engine. */
 export function EmoteMenu({ visible, onClose, onPick }: Props) {
+  const t = useT();
   const styles = useStyles(createStyles);
   return (
-    <Sheet visible={visible} title="Interact" onClose={onClose}>
+    <Sheet visible={visible} title={t('multiplayer.emoteMenu.interact')} onClose={onClose}>
       <View style={styles.grid}>
         {EMOTES.map((e) => (
           <Pressable

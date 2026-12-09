@@ -1,5 +1,6 @@
 import { fail, ok, type Result } from '../venue-core/result.ts';
 import type { InteractionDefinition, Participant, UserId, VenueDefinition } from '../venue-core/types.ts';
+import { translate } from '../../../../core/i18n/translate.ts';
 
 export interface InteractionContext {
   definition: VenueDefinition;
@@ -38,20 +39,20 @@ export function listAvailableInteractions(
 /** Validates one interaction attempt. Does not mutate anything. */
 export function validateInteraction(ctx: InteractionContext): Result<InteractionDefinition> {
   const interaction = getInteraction(ctx.definition, ctx.interactionId);
-  if (!interaction) return fail('unknown-interaction', `${ctx.definition.name} has no "${ctx.interactionId}" interaction.`);
+  if (!interaction) return fail('unknown-interaction', translate('venues.validateInteraction.interaction', { name: ctx.definition.name, interactionId: ctx.interactionId }));
 
   const allowed = ctx.can(interaction.permission);
   if (!allowed.ok) return allowed;
 
   if (interaction.zones && (!ctx.actor.zoneId || !interaction.zones.includes(ctx.actor.zoneId))) {
-    return fail('interaction-unavailable', `${interaction.label} is only available in: ${interaction.zones.join(', ')}.`);
+    return fail('interaction-unavailable', translate('venues.validateInteraction.onlyAvailable', { label: interaction.label, zones: interaction.zones.join(', ') }));
   }
   if (interaction.target === 'participant') {
-    if (!ctx.target) return fail('invalid-target', `${interaction.label} needs a target.`);
-    if (ctx.target.userId === ctx.actor.userId) return fail('invalid-target', 'You cannot target yourself.');
+    if (!ctx.target) return fail('invalid-target', translate('venues.validateInteraction.needsTarget', { label: interaction.label }));
+    if (ctx.target.userId === ctx.actor.userId) return fail('invalid-target', translate('venues.validateInteraction.cannotTargetYourself'));
   }
   if (ctx.lastUsedAt !== undefined && ctx.now - ctx.lastUsedAt < interaction.cooldownMs) {
-    return fail('cooldown', `${interaction.label} is on cooldown.`);
+    return fail('cooldown', translate('venues.validateInteraction.cooldown', { label: interaction.label }));
   }
   return ok(interaction);
 }

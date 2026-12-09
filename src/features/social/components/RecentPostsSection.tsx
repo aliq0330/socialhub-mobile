@@ -5,18 +5,20 @@ import { QueryBoundary, SectionHeader } from '@/shared/components';
 import { useRecentPosts } from '../hooks/usePosts';
 
 import { PostCard } from './PostCard';
+import { useT } from '@/core/i18n';
 
 export function RecentPostsSection() {
+  const t = useT();
   const query = useRecentPosts();
   return (
     <View>
-      <SectionHeader title="Recent posts" subtitle="From people and communities you follow" />
+      <SectionHeader title={t('create.recentPostsSection.recentPosts')} subtitle={t('create.recentPostsSection.peopleCommunitiesFollow')} />
       <QueryBoundary
         query={query}
         loadingLayout="list"
         loadingCount={2}
-        emptyTitle="Nothing here yet"
-        emptyDescription="Posts from people you follow will show up here."
+        emptyTitle={t('create.recentPostsSection.nothingHereYet')}
+        emptyDescription={t('create.recentPostsSection.postsPeopleFollowShowUp')}
         emptyIcon="newspaper-outline"
       >
         {(posts) => (

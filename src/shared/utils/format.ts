@@ -1,12 +1,10 @@
-/** 1200 -> "1.2K", 15300 -> "15.3K", 2_100_000 -> "2.1M". */
-export function formatCount(value: number): string {
-  if (value >= 1_000_000) return `${trim(value / 1_000_000)}M`;
-  if (value >= 1_000) return `${trim(value / 1_000)}K`;
-  return String(value);
-}
+import { formatCompactNumber, formatDate, formatRelative, formatTime } from '../../core/i18n/format.ts';
+import { translate } from '../../core/i18n/translate.ts';
 
-function trim(n: number): string {
-  return n.toFixed(1).replace(/\.0$/, '');
+/** 1200 -> "1.2K" (English) / "1,2 B" (Turkish): locale-aware compact number. */
+export function formatCount(value: number): string {
+  if (value < 1_000) return formatCompactNumber(value);
+  return formatCompactNumber(value);
 }
 
 /** Hours from now -> a stable ISO string. Used by mock data so it never looks stale. */
@@ -14,22 +12,19 @@ export function hoursFromNow(hours: number): string {
   return new Date(Date.now() + hours * 3_600_000).toISOString();
 }
 
+/** "Today · 8:30 PM" / "Bugün · 20:30" in the viewer's time zone. */
 export function formatEventTime(iso: string): string {
   const date = new Date(iso);
   const now = new Date();
   const sameDay = date.toDateString() === now.toDateString();
   const tomorrow = new Date(now.getTime() + 86_400_000).toDateString() === date.toDateString();
-  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  if (sameDay) return `Today · ${time}`;
-  if (tomorrow) return `Tomorrow · ${time}`;
-  return `${date.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' })} · ${time}`;
+  const time = formatTime(date);
+  if (sameDay) return `${translate('common.time.today')} · ${time}`;
+  if (tomorrow) return `${translate('common.time.tomorrow')} · ${time}`;
+  return `${formatDate(date, 'weekday')} · ${time}`;
 }
 
+/** "5 min. ago" / "5 dk. önce". */
 export function formatRelativeTime(iso: string): string {
-  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
-  if (minutes < 1) return 'now';
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours}h`;
-  return `${Math.round(hours / 24)}d`;
+  return formatRelative(iso);
 }

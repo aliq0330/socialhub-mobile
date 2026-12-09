@@ -5,6 +5,7 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, Card, Chip, Icon, Text } from '@/shared/components';
 
 import type { RoomConfigInput, SettingDefinition, SettingValue, VenueDefinition } from '../engine';
+import { useT } from '@/core/i18n';
 
 interface CreateRoomFormProps {
   definition: VenueDefinition;
@@ -50,6 +51,7 @@ function Stepper({ value, min, max, step, onChange }: { value: number; min: numb
  * configured independently without any per-venue UI code.
  */
 export function CreateRoomForm({ definition, disabled, onCreate }: CreateRoomFormProps) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const [title, setTitle] = useState('');
@@ -74,8 +76,7 @@ export function CreateRoomForm({ definition, disabled, onCreate }: CreateRoomFor
       <View style={styles.form}>
         <View style={styles.field}>
           <Text variant="captionStrong" tone="secondary">
-            Room name
-          </Text>
+            {t('common.shared.roomName')}</Text>
           <TextInput
             value={title}
             onChangeText={setTitle}
@@ -83,15 +84,14 @@ export function CreateRoomForm({ definition, disabled, onCreate }: CreateRoomFor
             placeholderTextColor={colors.textMuted}
             maxLength={60}
             style={styles.input}
-            accessibilityLabel="Room name"
+            accessibilityLabel={t('common.shared.roomName')}
           />
         </View>
 
         <View style={styles.row}>
           <View>
             <Text variant="captionStrong" tone="secondary">
-              Capacity
-            </Text>
+              {t('venues.createRoomForm.capacity')}</Text>
             <Text variant="caption" tone="muted">
               {definition.capacity.min} to {definition.capacity.max}
             </Text>
@@ -151,7 +151,7 @@ export function CreateRoomForm({ definition, disabled, onCreate }: CreateRoomFor
             </Text>
           </View>
         ) : null}
-        <Button label="Create room" icon="add-circle-outline" fullWidth loading={busy} disabled={disabled} onPress={() => void submit()} />
+        <Button label={t('venues.createRoomForm.createRoom')} icon="add-circle-outline" fullWidth loading={busy} disabled={disabled} onPress={() => void submit()} />
       </View>
     </Card>
   );

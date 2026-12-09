@@ -6,6 +6,7 @@ import { Badge, Card, ErrorState, Icon, QueryBoundary, SectionHeader, Skeleton, 
 import { useAchievements, useRewardsSummary } from '../hooks/useRewards';
 
 import { ProgressBar } from './ProgressBar';
+import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   levelRow: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
@@ -23,6 +24,7 @@ const createStyles = (t: Theme) => ({
 });
 
 export function RewardsSection() {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const summary = useRewardsSummary();
@@ -30,7 +32,7 @@ export function RewardsSection() {
 
   return (
     <View style={styles.gap}>
-      <SectionHeader title="Rewards" subtitle="Demo progress" />
+      <SectionHeader title={t('rewards.rewardsSection.rewards')} subtitle={t('rewards.rewardsSection.demoProgress')} />
       <Card style={styles.gap}>
         {summary.isPending ? <Skeleton height={56} /> : null}
         {summary.isError ? <ErrorState onRetry={() => void summary.refetch()} /> : null}
@@ -39,15 +41,14 @@ export function RewardsSection() {
             <View style={styles.levelRow}>
               <View>
                 <Text variant="overline" tone="secondary">
-                  Level
-                </Text>
+                  {t('rewards.rewardsSection.level')}</Text>
                 <Text variant="title">{summary.data.level}</Text>
               </View>
-              <Badge label={`${summary.data.streakDays}-day streak`} tone="warning" icon="flame" />
+              <Badge label={t('rewards.rewardsSection.dayStreak', { streakDays: summary.data.streakDays })} tone="warning" icon="flame" />
             </View>
             <ProgressBar value={summary.data.xp / summary.data.xpForNextLevel} />
             <Text variant="caption" tone="secondary">
-              {summary.data.xp} / {summary.data.xpForNextLevel} XP to level {summary.data.level + 1}
+              {t('rewards.rewardsSection.xpToLevel', { xp: summary.data.xp, next: summary.data.xpForNextLevel, level: summary.data.level + 1 })}
             </Text>
           </>
         ) : null}
@@ -56,8 +57,8 @@ export function RewardsSection() {
         query={achievements}
         loadingLayout="list"
         loadingCount={2}
-        emptyTitle="No achievements yet"
-        emptyDescription="Take part in rooms, games and events to earn them."
+        emptyTitle={t('rewards.rewardsSection.achievementsYet')}
+        emptyDescription={t('rewards.rewardsSection.takePartRoomsGamesEvents')}
         emptyIcon="trophy-outline"
       >
         {(items) => (

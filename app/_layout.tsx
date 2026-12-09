@@ -6,11 +6,13 @@ import { useStackScreenOptions } from '@/core/navigation';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useTheme } from '@/core/theme';
 import { AuthErrorScreen, AuthLoadingScreen, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
+import { useT } from '@/core/i18n';
 
 // Register feature modules once, before the first render.
 bootstrapModules();
 
 function RootStack() {
+  const t = useT();
   const { isDark } = useTheme();
   const screenOptions = useStackScreenOptions();
   const { status } = useAuthState();
@@ -31,21 +33,21 @@ function RootStack() {
         {/* Every screen of the app lives behind this guard: signed-out users cannot reach them. */}
         <Stack.Protected guard={inApp}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="events" options={{ title: 'Events' }} />
-          <Stack.Screen name="games" options={{ title: 'Games' }} />
-          <Stack.Screen name="communities" options={{ title: 'Communities' }} />
-          <Stack.Screen name="voice-rooms" options={{ title: 'Voice rooms' }} />
-          <Stack.Screen name="room/[id]" options={{ title: 'Room' }} />
-          <Stack.Screen name="venues" options={{ title: 'Virtual places' }} />
-          <Stack.Screen name="venue/[id]" options={{ title: 'Venue' }} />
-          <Stack.Screen name="venue-room/[roomId]" options={{ title: 'Room' }} />
+          <Stack.Screen name="events" options={{ title: t('common.shared.events') }} />
+          <Stack.Screen name="games" options={{ title: t('common.shared.games') }} />
+          <Stack.Screen name="communities" options={{ title: t('common.shared.communities') }} />
+          <Stack.Screen name="voice-rooms" options={{ title: t('common.shared.voiceRooms') }} />
+          <Stack.Screen name="room/[id]" options={{ title: t('navigation.rootStack.room') }} />
+          <Stack.Screen name="venues" options={{ title: t('common.shared.virtualPlaces') }} />
+          <Stack.Screen name="venue/[id]" options={{ title: t('navigation.rootStack.venue') }} />
+          <Stack.Screen name="venue-room/[roomId]" options={{ title: t('navigation.rootStack.room') }} />
           <Stack.Screen name="world" options={{ headerShown: false }} />
-          <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-          <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
-          <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
-          <Stack.Screen name="user/[username]" options={{ title: 'Profile' }} />
-          <Stack.Screen name="friends" options={{ title: 'Friends' }} />
-          <Stack.Screen name="find-friends" options={{ title: 'Find people' }} />
+          <Stack.Screen name="settings" options={{ title: t('navigation.rootStack.settings') }} />
+          <Stack.Screen name="edit-profile" options={{ title: t('common.shared.editProfile') }} />
+          <Stack.Screen name="privacy" options={{ title: t('common.shared.privacy') }} />
+          <Stack.Screen name="user/[username]" options={{ title: t('common.shared.profile') }} />
+          <Stack.Screen name="friends" options={{ title: t('common.shared.friends') }} />
+          <Stack.Screen name="find-friends" options={{ title: t('common.shared.findPeople') }} />
           <Stack.Screen name="avatar" options={{ headerShown: false }} />
         </Stack.Protected>
 

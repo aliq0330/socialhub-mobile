@@ -6,6 +6,7 @@ import { Avatar, Icon, Text, type IconName } from '@/shared/components';
 import type { SceneAvatar, SceneZone, ZoneKind } from '../engine';
 
 import type { VenueRendererProps } from './types';
+import { useT } from '@/core/i18n';
 
 const ZONE_ICONS: Record<ZoneKind, IconName> = {
   stage: 'mic-outline',
@@ -41,13 +42,14 @@ const createStyles = (t: Theme) => ({
 });
 
 function ZoneTile({ zone, avatars, highlightUserId }: { zone: SceneZone; avatars: SceneAvatar[]; highlightUserId?: string }) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const shown = avatars.slice(0, MAX_FACES);
   const extra = zone.occupants - shown.length;
   const count = zone.capacity ? `${zone.occupants}/${zone.capacity}` : String(zone.occupants);
   return (
-    <View style={styles.zone} accessibilityLabel={`${zone.label}: ${count} people`}>
+    <View style={styles.zone} accessibilityLabel={t('venues.zoneTile.people', { label: zone.label, count })}>
       <View style={styles.header}>
         <Icon name={ZONE_ICONS[zone.kind]} size={16} color={colors.primary} />
         <Text variant="captionStrong" style={styles.title} numberOfLines={1}>

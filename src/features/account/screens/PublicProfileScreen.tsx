@@ -5,23 +5,25 @@ import { Button, Card, EmptyState, ErrorState, LoadingState, Screen, Text } from
 import { ProfileCard } from '../components/ProfileCard';
 import { useMyProfile, useProfileByUsername } from '../hooks/useAccountData';
 import { usePublicProfileSections } from '../publicProfileSections';
+import { useT } from '@/core/i18n';
 
 /**
  * Another person's public profile. A profile that does not exist and one that its owner keeps
  * private look the same on purpose, so privacy settings cannot be probed.
  */
 function PlaceholderCard() {
+  const t = useT();
   return (
     <Card>
-      <Text variant="subheading">Events and badges</Text>
+      <Text variant="subheading">{t('profile.placeholderCard.eventsBadges')}</Text>
       <Text variant="caption" tone="secondary">
-        Events this person joined and badges they earned will appear here once those features are live.
-      </Text>
+        {t('profile.placeholderCard.eventsPersonJoinedBadgesThey')}</Text>
     </Card>
   );
 }
 
 export function PublicProfileScreen({ username }: { username: string }) {
+  const t = useT();
   const query = useProfileByUsername(username);
   const mine = useMyProfile().data;
   const sections = usePublicProfileSections();
@@ -33,9 +35,9 @@ export function PublicProfileScreen({ username }: { username: string }) {
       <Screen scroll={false}>
         <EmptyState
           icon="lock-closed-outline"
-          title="Profile unavailable"
-          description="This profile does not exist, or its owner keeps it private."
-          actionLabel="Go back"
+          title={t('profile.publicProfileScreen.profileUnavailable')}
+          description={t('profile.publicProfileScreen.profileDoesExistItsOwner')}
+          actionLabel={t('profile.publicProfileScreen.goBack')}
           onAction={() => (router.canGoBack() ? router.back() : router.replace('/'))}
         />
       </Screen>
@@ -48,7 +50,7 @@ export function PublicProfileScreen({ username }: { username: string }) {
     <Screen>
       <ProfileCard
         profile={profile}
-        actions={isMine ? <Button label="Edit profile" icon="create-outline" variant="secondary" fullWidth onPress={() => router.push('/edit-profile')} /> : null}
+        actions={isMine ? <Button label={t('common.shared.editProfile')} icon="create-outline" variant="secondary" fullWidth onPress={() => router.push('/edit-profile')} /> : null}
       />
       {/* Sections other modules add: relationship and friend count (friends), avatar (avatar). */}
       {sections.map(({ id, component: Section }) => (

@@ -1,4 +1,5 @@
 import type { ImageKind } from './types/index.ts';
+import { translate } from '../../core/i18n/translate.ts';
 
 /**
  * Client-side input rules. They give instant feedback only: the database and Supabase Auth
@@ -33,48 +34,48 @@ export function normalizeUsername(raw: string): string {
 /** Returns an error message, or `null` when valid. */
 export function validateUsername(raw: string): string | null {
   const name = normalizeUsername(raw);
-  if (name.length === 0) return 'Choose a username.';
-  if (name.length < USERNAME_MIN) return `Use at least ${USERNAME_MIN} characters.`;
-  if (name.length > USERNAME_MAX) return `Use at most ${USERNAME_MAX} characters.`;
-  if (!/^[a-z0-9_]+$/.test(name)) return 'Use only letters, numbers and underscores.';
-  if (RESERVED_USERNAMES.has(name)) return 'That username is reserved.';
+  if (name.length === 0) return translate('profile.validateUsername.chooseUsername');
+  if (name.length < USERNAME_MIN) return translate('profile.validation.useLeastCharacters', { min: USERNAME_MIN });
+  if (name.length > USERNAME_MAX) return translate('profile.validation.useMostCharacters', { max: USERNAME_MAX });
+  if (!/^[a-z0-9_]+$/.test(name)) return translate('profile.validateUsername.useOnlyLettersNumbersUnderscores');
+  if (RESERVED_USERNAMES.has(name)) return translate('profile.validateUsername.usernameReserved');
   return null;
 }
 
 export function validateEmail(raw: string): string | null {
   const email = raw.trim();
-  if (email.length === 0) return 'Enter your email address.';
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return 'Enter a valid email address.';
+  if (email.length === 0) return translate('profile.validateEmail.enterEmailAddress');
+  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return translate('profile.validateEmail.enterValidEmailAddress');
   return null;
 }
 
 export function validatePassword(password: string): string | null {
-  if (password.length < PASSWORD_MIN) return `Use at least ${PASSWORD_MIN} characters.`;
-  if (password.length > PASSWORD_MAX) return `Use at most ${PASSWORD_MAX} characters.`;
-  if (!/[A-Za-z]/.test(password)) return 'Include at least one letter.';
-  if (!/[0-9]/.test(password)) return 'Include at least one number.';
+  if (password.length < PASSWORD_MIN) return translate('profile.validation.useLeastCharacters', { min: PASSWORD_MIN });
+  if (password.length > PASSWORD_MAX) return translate('profile.validation.useMostCharacters', { max: PASSWORD_MAX });
+  if (!/[A-Za-z]/.test(password)) return translate('profile.validatePassword.includeLeastOneLetter');
+  if (!/[0-9]/.test(password)) return translate('profile.validatePassword.includeLeastOneNumber');
   return null;
 }
 
 export function validateDisplayName(raw: string): string | null {
   const name = raw.trim();
-  if (name.length === 0) return 'Enter a name.';
-  if (name.length > DISPLAY_NAME_MAX) return `Use at most ${DISPLAY_NAME_MAX} characters.`;
+  if (name.length === 0) return translate('profile.validateDisplayName.enterName');
+  if (name.length > DISPLAY_NAME_MAX) return translate('profile.validation.useMostCharacters', { max: DISPLAY_NAME_MAX });
   return null;
 }
 
 export function validateBio(raw: string): string | null {
-  return raw.trim().length > BIO_MAX ? `Use at most ${BIO_MAX} characters.` : null;
+  return raw.trim().length > BIO_MAX ? translate('profile.validation.useMostCharacters', { max: BIO_MAX }) : null;
 }
 
 /** `sizeBytes: null` (unknown) passes; the server enforces the real limit. */
 export function validateImage(image: { mimeType: string | null; sizeBytes: number | null }, kind: ImageKind): string | null {
   if (!image.mimeType || !IMAGE_MIME_TYPES.includes(image.mimeType.toLowerCase())) {
-    return 'Choose a JPEG, PNG or WebP image.';
+    return translate('profile.validateImage.chooseJPEGPNGWebPImage');
   }
   const limit = IMAGE_MAX_BYTES[kind];
   if (image.sizeBytes !== null && image.sizeBytes > limit) {
-    return `The image is too large. The limit is ${Math.round(limit / (1024 * 1024))} MB.`;
+    return translate('profile.validation.imageTooLargeLimitMB', { value: Math.round(limit / (1024 * 1024)) });
   }
   return null;
 }
