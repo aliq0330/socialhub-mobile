@@ -24,7 +24,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | Faz 2 | Authentication & Profiles | **MERGED** (PR #3) | Supabase Auth + profiller `BACKEND_CONNECTED`. Telefonda test edilmedi. |
 | Faz 3 | Avatar Creator & Social Graph | **MERGED** (PR #4) | Avatar kaydı, gardırop, arkadaşlık `BACKEND_CONNECTED`. 3D önizleme yok. Telefonda test edilmedi. |
 | Faz 4 | Realtime Multiplayer World | **MERGED** (PR #5) | 3 gerçek kullanıcıyla Node'dan gerçek Realtime doğrulandı; 0 cihaz. COMPLETED **değil**: cihaz testi ve 3'ten büyük oda yok. |
-| Faz 5 | Turkish & English Localization | **REVIEW** (PR açık, onay bekliyor) | Özel tip güvenli i18n motoru, tüm ekranlar tr/en, Ayarlar'da dil seçici, `user_settings.language_chosen_at` migration'ı (canlıya **uygulanmadı**). Cihazda denenmedi. `docs/PHASE-5-INTERNATIONALIZATION.md` |
+| Faz 5 | Turkish & English Localization | **MERGED** (PR #12) | Özel tip güvenli i18n motoru, tüm ekranlar tr/en, Ayarlar'da dil seçici, `user_settings.language_chosen_at` migration'ı (canlıya **uygulanmadı**). Cihazda denenmedi. `docs/PHASE-5-INTERNATIONALIZATION.md` |
 
 Faz 4 ile birlikte birleşen ek işler: PR #6 (CI/deploy boru hattı, CLAUDE.md), PR #7 / #8 (boru hattı düzeltmeleri), PR #9 (deneysel 3D karakter laboratuvarı).
 Bunlar faz değil, altyapı/deney olarak aşağıda izlenir.
@@ -47,7 +47,8 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Açık PR:** [#12](https://github.com/aliq0330/socialhub-mobile/pull/12) (Faz 5). Kullanıcı onayı bekleyen birleştirme: **Faz 5 PR'ı**.
+- **Açık PR:** yok. Kullanıcı onayı bekleyen birleştirme: yok.
+- **Bekleyen:** kullanıcının iPhone'da Ayarlar > Dil'i denemesi (dil değişimi, yeniden başlatmada kalıcılık, girişle hesap eşitlemesi) ve sonucu iletmesi.
 - **Bekleyen:** kullanıcının iPhone'da `3D character test` ekranını denemesi ve çıkan hata metnini iletmesi.
 - **Bekleyen entegrasyonlar:** gerçek `database` migration adımının ilk gerçek çalıştırması (bir sonraki migration ile).
 - **Tamamlanmamış:** dünya içi avatarların GLB karakterlerle değiştirilmesi; avatar yaratma ekranında 3D önizleme; koşma/el sallama/alkış/gülme/ağlama/kutlama klipleri; Faz 5.
@@ -68,7 +69,7 @@ Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım 
 | 11 | Karakter laboratuvarı kök neden notu: `prune()` UV'leri siliyordu (karakterler siyahtı); `keepAttributes: true` ile düzeltildi | tools/characters | - | Çözüldü (PR #9) | Eski kayıt olarak korunuyor |
 | 12 | Önceki sürümde boru hattı yanlış veritabanını denetleyip yeşil gösterdi (Supabase CLI 3.x varsayılanı yerel yığın) | .github | - | Çözüldü (PR #7, #8) | `--remote`, `--yes`, `pipefail`, kapalı-başarısız grep'ler |
 | 13 | Bir kullanıcı Faz 2'de sohbete Supabase kişisel erişim anahtarı yapıştırdı; sızmış sayılır | güvenlik | Yüksek | **Kullanıcı eylemi bekleniyor** | Supabase'de iptal et; eski Expo token'ı da iptal et (Doğrulanması gerekiyor: iptal edildi mi) |
-| 15 | Faz 5: dil seçici ve çevrilmiş ekranlar çalışma zamanında / cihazda denenmedi; Hermes `Intl` desteği, uzun İngilizce metin taşması, açılışta kısa süre cihaz dili görünmesi, canlı Supabase eşitlemesi | i18n | Orta | Doğrulanması gerekiyor | Migration birleşince uygulanır; iPhone testi sonrası güncellenir |
+| 15 | Faz 5: dil seçici ve çevrilmiş ekranlar çalışma zamanında / cihazda denenmedi; Hermes `Intl` desteği, uzun İngilizce metin taşması, açılışta kısa süre cihaz dili görünmesi, canlı Supabase eşitlemesi | i18n | Orta | Doğrulanması gerekiyor | Migration canlıda (kolon doğrulandı); eşitleme ve ekran davranışı iPhone testi sonrası güncellenir |
 | 16 | Faz 5: mock demo içeriği (sahte kişi/oda/gönderi) bilerek çevrilmedi; bildirim modülü yalnızca iskelet | i18n, notifications | Düşük | Açık (tasarım) | `docs/I18N-ARCHITECTURE.md` |
 | 14 | Yanlışlıkla kök dizine `/export-ios` ve `/export-android` yazıldı (depo dışı, bu bulut kutusunda) | geçici kutu | Önemsiz | Açık | Güvenlik denetimi silmeyi engelledi; depoya etkisi yok |
 
@@ -90,8 +91,8 @@ Canlı veritabanına 2026-12-09'da SQL ile sorularak doğrulandı (Management AP
 | `20260210000000_phase2_auth_profiles.sql` | Evet (geçmişte kayıtlı) | `supabase/rollback/` |
 | `20260301000000_phase3_avatar_social.sql` | Evet (geçmişte kayıtlı) | `supabase/rollback/` |
 | `20260401000000_phase4_realtime_world.sql` | Evet (geçmişte kayıtlı) | `supabase/rollback/` |
-| `20260501000000_phase5_language_preference.sql` | **Hayır** (yalnızca yerel Postgres'te 20/20 doğrulandı; PR birleşince `deploy.yml` uygular) | `supabase/rollback/20260501000000_phase5_language_preference.down.sql` |
-Bekleyen migration: **1 (Faz 5, `language_chosen_at`)**. Önceki durum (Faz 5 öncesi): yok. Geçmiş kaydı Baseline workflow'u ile oluşturuldu (önceki elle uygulamalar kayıtsızdı).
+| `20260501000000_phase5_language_preference.sql` | **Evet** (2026-12-09, `deploy.yml` `database` adımı; canlıda doğrulandı: `language_chosen_at timestamptz` nullable, geçmişte `20260501000000` kayıtlı) | `supabase/rollback/20260501000000_phase5_language_preference.down.sql` |
+Bekleyen migration: **yok**. Faz 5 migration'ı `deploy.yml` ile uygulandı (gerçek `database` adımının ilk gerçek çalışması: başarılı). Geçmiş kaydı Baseline workflow'u ile oluşturuldu (önceki elle uygulamalar kayıtsızdı).
 
 **Tablolar (public, 18, hepsinde RLS açık):** avatar_assets, avatar_saved_looks, avatars, friendships, profiles, room_bans, room_invites, room_messages, room_moderators, room_participants, user_blocks, user_favorites, user_presence, user_privacy_settings, user_settings, virtual_rooms, world_event_participants, world_events.
 **Realtime yayını (supabase_realtime):** room_messages, room_participants, virtual_rooms.
@@ -127,7 +128,7 @@ Son doğrulama: `phase-5-internationalization` dalı, 2026-12-09 (Faz 5 satırla
 | [#8](https://github.com/aliq0330/socialhub-mobile/pull/8) | `fix/cli-yes-flag` | MERGED | `--yes` (Baseline "Confirmation required" hatası) |
 | [#9](https://github.com/aliq0330/socialhub-mobile/pull/9) | `feat/character-spike` | MERGED | Deneysel 3D karakter laboratuvarı (merge: kullanıcının açık talimatı "Yap ve merge et"); EAS güncellemesi otomatik yayınlandı |
 | [#10](https://github.com/aliq0330/socialhub-mobile/pull/10) | `docs/progress-log` | MERGED | `PROJECT_PROGRESS.md`, `RULES.md`, CLAUDE.md zorunlu talimatı (kullanıcının açık talimatı "Yap ve merge et") |
-| [#12](https://github.com/aliq0330/socialhub-mobile/pull/12) | `phase-5-internationalization` | **OPEN, onay bekliyor** | Türkçe/İngilizce dil desteği ve kalıcı proje kuralları |
+| [#12](https://github.com/aliq0330/socialhub-mobile/pull/12) | `phase-5-internationalization` | MERGED (kullanıcının açık talimatı "Merge et") | Türkçe/İngilizce dil desteği ve kalıcı proje kuralları |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -145,7 +146,7 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Görev:** Faz 5: Türkçe/İngilizce dil desteği ve kalıcı proje kuralları (CLAUDE.md kısaltıldı, RULES.md A–H bölümleriyle genişletildi).
 - **Önemli dosyalar:** `src/core/i18n/*`, `src/core/i18n/locales/{en,tr}/*`, `src/core/screens/SettingsScreen.tsx`, `src/features/account/hooks/useAccountRuntime.ts`,
   `supabase/migrations/20260501000000_phase5_language_preference.sql`, `docs/I18N-ARCHITECTURE.md`, `docs/TRANSLATION-GLOSSARY.md`, `docs/PHASE-5-INTERNATIONALIZATION.md`.
-- **Son durum:** Faz 1–4 `MERGED`, Faz 5 `REVIEW`. Hiçbir şey gerçek telefonda denenmedi (`DEVICE_TESTED` yok). Faz 5 migration'ı canlıya uygulanmadı.
+- **Son durum:** Faz 1–5 `MERGED`. Hiçbir şey gerçek telefonda denenmedi (`DEVICE_TESTED` yok). Faz 5 migration'ı canlıya uygulandı; canlı Supabase ile dil eşitlemesi uçtan uca denenmedi.
 
 ### Güncelleme günlüğü (eski kayıtlar silinmez)
 - 2026-12-09, bu belge ilk kez oluşturuldu; Faz 1–4 geçmiş konuşmalardan değil GitHub PR listesi, kod ve canlı veritabanı sorgusuyla doğrulandı.
@@ -154,3 +155,4 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - 2026-12-09, PR #10 birleştirildi; `PROJECT_PROGRESS.md`, `RULES.md`, `CLAUDE.md` kök dizinde ve `main`'de (doğrulandı: `git ls-files`).
 - 2026-12-09, Faz 5 başladı ve kodlandı: i18n motoru, 20 ad alanı/1548 anahtar tr+en, tüm ekranların çevrilmesi, dil seçici, hesap eşitlemesi, migration (yerelde 20/20), doğrulama testleri; tsc temiz, 499 test geçti, iOS/Android export başarılı. Cihaz/UI/canlı Supabase testi YOK.
 - 2026-12-09, PR #12 açıldı (`phase-5-internationalization` → `main`), birleştirme kullanıcı onayı bekliyor. Migration canlıya henüz uygulanmadı.
+- 2026-12-09, PR #12 kullanıcının açık talimatıyla birleştirildi (8d84d0e). `deploy.yml` otomatik çalıştı: checks, database-plan, database, app hepsi başarılı. Canlı veritabanında `user_settings.language_chosen_at` (timestamptz, nullable) ve migration geçmişinde `20260501000000` doğrulandı. EAS `preview` güncellemesi yayınlandı (app adımı başarılı). Cihaz testi yok.
