@@ -46,6 +46,7 @@ export function WorldDiscoverScreen() {
       )}
       <View style={styles.row}>
         <Button label="Events" icon="calendar-outline" variant="secondary" compact onPress={() => router.push(ROUTES.worldEvents)} />
+        <Button label="3D character test" icon="cube-outline" variant="secondary" compact onPress={() => router.push(ROUTES.worldLab)} />
       </View>
       <SectionHeader title="Places" subtitle={`${types.length} venues`} />
       <View style={styles.gap}>
