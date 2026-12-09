@@ -4,6 +4,8 @@ import { View } from 'react-native';
 import { useStyles, type Theme } from '@/core/theme';
 import { Button, Chip, Text, TextField } from '@/shared/components';
 
+import { unavailableMedia } from '../engine/media';
+
 import type { RoomSummary } from '../engine/ports';
 import type { RoomSettingsInput } from '../services/types';
 
@@ -84,6 +86,13 @@ export function RoomSettingsSheet({ visible, room, isHost, onClose, onSave, onCl
             />
           </>
         ) : null}
+        <View style={styles.row}>
+          <Chip label="Microphone: not available" selected={false} onPress={() => undefined} />
+          <Chip label="Camera: not available" selected={false} onPress={() => undefined} />
+        </View>
+        <Text variant="caption" tone="muted">
+          {unavailableMedia.capabilities.reason}
+        </Text>
         <Button label="Leave room" variant={isHost ? 'ghost' : 'secondary'} icon="exit-outline" onPress={onLeave} />
       </View>
     </Sheet>

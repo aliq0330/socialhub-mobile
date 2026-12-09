@@ -146,6 +146,17 @@ engine/ (pure TS)  venue-core  venue-registry  venue-room  venue-presence
   `venues.definitions` extension point. Venues can require other modules (`modules.requires`) and are shown as
   unavailable while they are off.
 
+## Realtime virtual world
+
+`src/features/world` is the real multiplayer layer on top of `venues` (which stays the rules/mock layer). A pure-TS engine
+(`engine/`: layouts, movement, interpolation, sync, connection state machine, interactions, `WorldEngine`) talks only to two
+ports, `WorldTransport` and `WorldRoomService`. Two implementations exist and are never mixed: **Supabase**
+(`services/supabase/`: SECURITY DEFINER RPCs, private Realtime channel per room, Presence, Broadcast for movement/emotes,
+Postgres Changes for chat) and **mock** (loopback hub, bots, labelled "Demo"). `services/index.ts` is the only place that picks.
+Rendering goes through `rendering/rendererRegistry`; the 2D top-down renderer is active and the Three.js renderer is registered
+as unavailable. Voice/video are an interface (`engine/media.ts`) with an "unavailable" implementation only.
+See `docs/PHASE-4-REALTIME-WORLD.md`, `MULTIPLAYER-ARCHITECTURE.md`, `ROOM-LIFECYCLE.md`, `REALTIME-SYNC.md`, `MOBILE-3D-PERFORMANCE.md`.
+
 ## Real-time voice and video
 
 Deliberately **not** in the initial app. Expo Go cannot run WebRTC. `voice` and `video` only define

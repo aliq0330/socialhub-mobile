@@ -4,7 +4,12 @@ A modular social entertainment platform: posts, friends, chat, communities, even
 voice rooms, video calls, avatars and rewards. Built with **React Native + Expo (SDK 58)**,
 **TypeScript (strict)**, **Expo Router**, **Supabase**, **Zustand** and **TanStack Query**.
 
-> **Status: Phase 3 – avatar creator and friends.** Phase 2 (accounts and profiles) is the base; see
+> **Status: Phase 4 – realtime virtual world (preview).** Real rooms, presence, movement, emotes and chat run on
+> Supabase Realtime, verified with **three test users in one Node process**; **nothing was tested on a physical device,
+> the world is 2D (no 3D), and voice/video are not implemented**. See
+> [`docs/PHASE-4-REALTIME-WORLD.md`](docs/PHASE-4-REALTIME-WORLD.md) for exactly what is and is not proven.
+>
+> Before that: Phase 3 – avatar creator and friends. Phase 2 (accounts and profiles) is the base; see
 > [`docs/PHASE-3-AVATAR-SOCIAL.md`](docs/PHASE-3-AVATAR-SOCIAL.md). Avatars are drawn in **2D**; the 3D preview is
 > **not available yet** and the app says so.
 >

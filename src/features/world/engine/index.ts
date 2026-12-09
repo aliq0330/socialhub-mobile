@@ -15,3 +15,4 @@ export * from './presence.ts';
 export * from './worldEvents.ts';
 export * from './scheduler.ts';
 export * from './worldEngine.ts';
+export * from './media.ts';
