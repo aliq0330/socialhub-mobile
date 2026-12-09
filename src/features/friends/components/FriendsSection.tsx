@@ -1,36 +1,42 @@
+import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { Avatar, Badge, Card, ListItem, QueryBoundary, SectionHeader } from '@/shared/components';
+import { Badge, Button, Card, SectionHeader, Skeleton, Text } from '@/shared/components';
 
-import { useFriends } from '../hooks/useFriends';
+import { useFriendRequests, useFriendsList } from '../hooks/friendQueries';
+import { isDemoSocial } from '../services';
 
+/** Profile-tab card: friend count, requests waiting for you, and the doors to the friends screens. */
 export function FriendsSection() {
-  const query = useFriends();
+  const router = useRouter();
+  const friends = useFriendsList();
+  const incoming = useFriendRequests('incoming');
+  const online = friends.data?.filter((f) => f.online).length ?? 0;
   return (
     <View>
-      <SectionHeader title="Friends" subtitle="Demo list" />
-      <QueryBoundary
-        query={query}
-        loadingLayout="list"
-        loadingCount={2}
-        emptyTitle="No friends yet"
-        emptyDescription="Add friends to see when they are online."
-        emptyIcon="people-outline"
-      >
-        {(friends) => (
-          <Card>
-            {friends.slice(0, 4).map((friend) => (
-              <ListItem
-                key={friend.id}
-                title={friend.displayName}
-                subtitle={friend.online ? (friend.activity ?? 'Online') : 'Offline'}
-                leading={<Avatar name={friend.displayName} size={40} online={friend.online} />}
-                trailing={friend.online ? <Badge label="Online" tone="primary" /> : undefined}
-              />
-            ))}
-          </Card>
-        )}
-      </QueryBoundary>
+      <SectionHeader title="Friends" />
+      <Card>
+        {friends.isPending ? <Skeleton height={56} /> : null}
+        <View style={{ gap: 12 }}>
+          {friends.data ? (
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Text variant="subheading">{friends.data.length === 1 ? '1 friend' : `${friends.data.length} friends`}</Text>
+              {online > 0 ? <Badge label={`${online} online`} tone="primary" /> : null}
+              {(incoming.data?.length ?? 0) > 0 ? <Badge label={`${incoming.data?.length ?? 0} request${incoming.data?.length === 1 ? '' : 's'}`} tone="warning" /> : null}
+            </View>
+          ) : null}
+          {friends.isError ? <Text variant="caption" tone="secondary">Friends could not be loaded.</Text> : null}
+          {isDemoSocial ? <Text variant="caption" tone="secondary">Demo people. Nothing here is real until Supabase is connected.</Text> : null}
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <Button label="Friends" icon="people-outline" variant="secondary" fullWidth onPress={() => router.push('/friends')} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button label="Find people" icon="search-outline" fullWidth onPress={() => router.push('/find-friends')} />
+            </View>
+          </View>
+        </View>
+      </Card>
     </View>
   );
 }

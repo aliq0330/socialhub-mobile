@@ -1,0 +1,157 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+
+import { useCurrentUserId } from '@/features/account/public';
+import type { ServiceError, ServiceResult } from '@/shared/utils';
+
+import type { RequestDirection } from '../types';
+import { socialServices } from '../services';
+import { cleanSearchTerm } from '../services/socialServices';
+
+export class SocialFailure extends Error {
+  readonly code: string;
+  constructor(error: ServiceError) {
+    super(error.message);
+    this.name = 'SocialFailure';
+    this.code = error.code;
+  }
+}
+
+async function unwrap<T>(promise: Promise<ServiceResult<T>>): Promise<T> {
+  const result = await promise;
+  if (!result.ok) throw new SocialFailure(result.error);
+  return result.value;
+}
+
+export const friendKeys = {
+  all: ['friends'] as const,
+  list: (me: string) => ['friends', 'list', me] as const,
+  requests: (me: string, d: RequestDirection) => ['friends', 'requests', me, d] as const,
+  blocked: (me: string) => ['friends', 'blocked', me] as const,
+  search: (me: string, term: string) => ['friends', 'search', me, term] as const,
+  relationship: (me: string, other: string) => ['friends', 'relationship', me, other] as const,
+  count: (me: string, other: string) => ['friends', 'count', me, other] as const,
+};
+
+/** Reads need a signed-in user (the demo id counts). The id is also part of every key, so accounts never share cache. */
+function useMe(): string | null {
+  return useCurrentUserId();
+}
+
+export function useFriendsList() {
+  const me = useMe();
+  return useQuery({ queryKey: friendKeys.list(me ?? 'none'), queryFn: () => unwrap(socialServices.friendship.listFriends()), enabled: me !== null });
+}
+
+export function useFriendRequests(direction: RequestDirection) {
+  const me = useMe();
+  return useQuery({ queryKey: friendKeys.requests(me ?? 'none', direction), queryFn: () => unwrap(socialServices.friendship.listRequests(direction)), enabled: me !== null });
+}
+
+export function useBlockedUsers() {
+  const me = useMe();
+  return useQuery({ queryKey: friendKeys.blocked(me ?? 'none'), queryFn: () => unwrap(socialServices.blocks.listBlocked()), enabled: me !== null });
+}
+
+/** Debounced search by username or display name. Terms under 2 characters send nothing. */
+export function useUserSearch(rawTerm: string, delayMs = 350) {
+  const me = useMe();
+  const [debounced, setDebounced] = useState('');
+  useEffect(() => {
+    const handle = setTimeout(() => setDebounced(rawTerm), delayMs);
+    return () => clearTimeout(handle);
+  }, [rawTerm, delayMs]);
+  const term = cleanSearchTerm(debounced);
+  const query = useQuery({
+    queryKey: friendKeys.search(me ?? 'none', term ?? ''),
+    queryFn: () => unwrap(socialServices.search.search(term ?? '')),
+    enabled: me !== null && term !== null,
+  });
+  return { query, term, typing: cleanSearchTerm(rawTerm) !== term };
+}
+
+export function useRelationship(userId: string) {
+  const me = useMe();
+  return useQuery({
+    queryKey: friendKeys.relationship(me ?? 'none', userId),
+    queryFn: () => unwrap(socialServices.friendship.getRelationship(userId)),
+    enabled: me !== null && userId.length > 0,
+  });
+}
+
+export function useFriendCount(userId: string) {
+  const me = useMe();
+  return useQuery({
+    queryKey: friendKeys.count(me ?? 'none', userId),
+    queryFn: () => unwrap(socialServices.friendship.friendCount(userId)),
+    enabled: me !== null && userId.length > 0,
+  });
+}
+
+function useInvalidateSocial() {
+  const queryClient = useQueryClient();
+  return () => void queryClient.invalidateQueries({ queryKey: friendKeys.all });
+}
+
+export function useSendFriendRequest() {
+  const invalidate = useInvalidateSocial();
+  return useMutation<'pending' | 'accepted', Error, string>({ mutationFn: (id) => unwrap(socialServices.friendship.sendRequest(id)), onSettled: invalidate });
+}
+
+export function useRespondToRequest() {
+  const invalidate = useInvalidateSocial();
+  return useMutation<'accepted' | 'declined', Error, { requestId: string; accept: boolean }>({
+    mutationFn: ({ requestId, accept }) => unwrap(socialServices.friendship.respond(requestId, accept)),
+    onSettled: invalidate,
+  });
+}
+
+export function useCancelRequest() {
+  const invalidate = useInvalidateSocial();
+  return useMutation<true, Error, string>({ mutationFn: (id) => unwrap(socialServices.friendship.cancel(id)), onSettled: invalidate });
+}
+
+export function useRemoveFriend() {
+  const invalidate = useInvalidateSocial();
+  return useMutation<true, Error, string>({ mutationFn: (id) => unwrap(socialServices.friendship.removeFriend(id)), onSettled: invalidate });
+}
+
+export function useBlockUser() {
+  const invalidate = useInvalidateSocial();
+  return useMutation<true, Error, string>({ mutationFn: (id) => unwrap(socialServices.blocks.block(id)), onSettled: invalidate });
+}
+
+export function useUnblockUser() {
+  const invalidate = useInvalidateSocial();
+  return useMutation<true, Error, string>({ mutationFn: (id) => unwrap(socialServices.blocks.unblock(id)), onSettled: invalidate });
+}
+
+/** Tells the server "I am active" now and then, only while the app is in the foreground. Failures are ignored on purpose. */
+export function usePresenceHeartbeat(intervalMs = 60_000): void {
+  const me = useMe();
+  useEffect(() => {
+    if (me === null) return undefined;
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const touch = () => void socialServices.presence.touch();
+    const start = () => {
+      if (timer) return;
+      touch();
+      timer = setInterval(touch, intervalMs);
+    };
+    const stop = () => {
+      if (timer) clearInterval(timer);
+      timer = null;
+    };
+    if (AppState.currentState === 'active') start();
+    const sub = AppState.addEventListener('change', (state) => (state === 'active' ? start() : stop()));
+    return () => {
+      sub.remove();
+      stop();
+    };
+  }, [me, intervalMs]);
+}
+
+export function errorMessageOf(error: unknown, fallback = 'Something went wrong. Please try again.'): string {
+  return error instanceof Error && error.message ? error.message : fallback;
+}

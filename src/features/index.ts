@@ -57,6 +57,23 @@ export {
   useAuthState,
 } from './account';
 
+// Avatar creator screens and friends/social screens.
+export {
+  AvatarBodyScreen,
+  AvatarColorsScreen,
+  AvatarEditScreen,
+  AvatarEditorProvider,
+  AvatarFaceScreen,
+  AvatarLooksScreen,
+  AvatarPreviewScreen,
+  AvatarSaveScreen,
+  AvatarStartScreen,
+  AvatarTypeScreen,
+  AvatarWardrobeScreen,
+  useAvatarOnboardingRedirect,
+} from './avatar';
+export { FindFriendsScreen, FriendsScreen, usePresenceHeartbeat } from './friends';
+
 // Screens that route files re-export. Routes import from here, never from deep paths.
 export { CommunitiesScreen } from './communities';
 export { ExploreScreen } from './discovery';

@@ -5,7 +5,7 @@ import { bootstrapModules } from '@/core/bootstrap';
 import { useStackScreenOptions } from '@/core/navigation';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useTheme } from '@/core/theme';
-import { AuthErrorScreen, AuthLoadingScreen, useAccountRuntime, useAuthState } from '@/features';
+import { AuthErrorScreen, AuthLoadingScreen, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
 
 // Register feature modules once, before the first render.
 bootstrapModules();
@@ -16,6 +16,8 @@ function RootStack() {
   const { status } = useAuthState();
   // Starts the session check, keeps token refresh in step with the app state, mirrors the profile.
   useAccountRuntime();
+  // Lets friends see you as online (only if you allow it in privacy settings).
+  usePresenceHeartbeat();
 
   // Never guess: show a loading screen until the stored session has been checked.
   if (status === 'loading') return <AuthLoadingScreen />;
@@ -41,6 +43,9 @@ function RootStack() {
           <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
           <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />
           <Stack.Screen name="user/[username]" options={{ title: 'Profile' }} />
+          <Stack.Screen name="friends" options={{ title: 'Friends' }} />
+          <Stack.Screen name="find-friends" options={{ title: 'Find people' }} />
+          <Stack.Screen name="avatar" options={{ headerShown: false }} />
         </Stack.Protected>
 
         <Stack.Protected guard={status === 'signedOut'}>
