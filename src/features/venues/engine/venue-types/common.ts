@@ -8,7 +8,6 @@ import type {
 /** Small builders so venue manifests stay readable. They return plain data. */
 
 export const CHAT: Permission[] = ['chat.read', 'chat.send'];
-export const STAFF: Permission[] = ['room.moderate', 'roles.assign', 'phase.control'];
 
 export function role(
   id: string,

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { ErrorState, HorizontalList, LoadingState, SectionHeader } from '@/shared/components';
 
-import { useVenueActions, useVenueOverview } from '../hooks';
+import { useEnterRoom, useVenueActions, useVenueOverview } from '../hooks';
 
 import { VenueCard } from './VenueCard';
 
@@ -12,6 +12,7 @@ import { VenueCard } from './VenueCard';
 export function VirtualPlacesSection() {
   const { items, query } = useVenueOverview();
   const actions = useVenueActions();
+  const enter = useEnterRoom();
   const featured = items.filter((i) => i.definition.featured);
 
   return (
@@ -33,12 +34,7 @@ export function VirtualPlacesSection() {
               compact
               item={item}
               onOpen={() => router.push(ROUTES.venue(item.definition.id))}
-              onJoin={async () => {
-                const result = await actions.quickJoin(item.definition.id);
-                if (!result.ok) return result.error.message;
-                router.push(ROUTES.venueRoom(result.value.id));
-                return null;
-              }}
+              onJoin={() => enter(() => actions.quickJoin(item.definition.id))}
             />
           )}
         />

@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { DemoDataNotice, EmptyState, ErrorState, LoadingState, Screen, SectionHeader } from '@/shared/components';
 
 import { VenueCard } from '../components/VenueCard';
-import { useVenueActions, useVenueOverview } from '../hooks';
+import { useEnterRoom, useVenueActions, useVenueOverview } from '../hooks';
 import { ROUTES } from '@/core/config';
 import type { VenueOverviewItem } from '../types';
 
@@ -12,18 +12,14 @@ import type { VenueOverviewItem } from '../types';
 export function VirtualPlacesScreen() {
   const { items, query } = useVenueOverview();
   const actions = useVenueActions();
+  const enter = useEnterRoom();
 
   const renderCard = (item: VenueOverviewItem) => (
     <VenueCard
       key={item.definition.id}
       item={item}
       onOpen={() => router.push(ROUTES.venue(item.definition.id))}
-      onJoin={async () => {
-        const result = await actions.quickJoin(item.definition.id);
-        if (!result.ok) return result.error.message;
-        router.push(ROUTES.venueRoom(result.value.id));
-        return null;
-      }}
+      onJoin={() => enter(() => actions.quickJoin(item.definition.id))}
     />
   );
 

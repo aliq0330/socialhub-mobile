@@ -25,7 +25,7 @@ import { AvailabilityBadge } from '../components/AvailabilityBadge';
 import { CreateRoomForm } from '../components/CreateRoomForm';
 import { RoomListItem } from '../components/RoomListItem';
 import { computeVenueAvailability, type RoomConfigInput, type VenueDefinition } from '../engine';
-import { useAllRooms, useVenueActions, useVenueRooms, useVenueType } from '../hooks';
+import { useAllRooms, useEnterRoom, useVenueActions, useVenueRooms, useVenueType } from '../hooks';
 import { venueServices } from '../services';
 import { categoryLabel } from '../utils';
 
@@ -97,6 +97,7 @@ export function VenueDetailScreen({ venueTypeId }: { venueTypeId: string }) {
   const rooms = useVenueRooms(venueTypeId);
   const allRooms = useAllRooms();
   const actions = useVenueActions();
+  const enter = useEnterRoom();
   const accent = useAccentColor(info?.definition.visual.accent ?? 0);
   const [joinError, setJoinError] = useState<string | null>(null);
 
@@ -117,12 +118,6 @@ export function VenueDetailScreen({ venueTypeId }: { venueTypeId: string }) {
   ].filter((f): f is string => !!f);
 
   const open = (roomId: string) => router.push(ROUTES.venueRoom(roomId));
-  const enter = async (run: () => Promise<{ ok: true; value: { id: string } } | { ok: false; error: { message: string } }>): Promise<string | null> => {
-    const result = await run();
-    if (!result.ok) return result.error.message;
-    open(result.value.id);
-    return null;
-  };
 
   return (
     <Screen refreshing={rooms.isRefetching} onRefresh={() => { void rooms.refetch(); void allRooms.refetch(); }}>

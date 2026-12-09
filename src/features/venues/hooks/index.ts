@@ -1,3 +1,4 @@
+export { useEnterRoom } from './useEnterRoom';
 export { useRoomHeartbeat, useVenueActions, type VenueActions } from './useVenueActions';
 export {
   useAllRooms,
