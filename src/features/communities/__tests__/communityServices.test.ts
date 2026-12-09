@@ -33,12 +33,17 @@ describe('SupabaseCommunityService', () => {
   });
 
   it('creates a community with a trimmed name and defaults', async () => {
-    const { client, calls } = fakeRpc({ create_community: () => ({ data: { id: CID, name: 'Pixel', category: 'gaming', visibility: 'private', my_role: 'owner', my_status: 'active', full: true } }) });
+    const { client, calls } = fakeRpc({
+      create_community: () => ({ data: { id: CID, slug: 'pixel' } }),
+      get_community: (a) => ({ data: { id: a?.ref, name: 'Pixel', category: 'gaming', visibility: 'private', my_role: 'owner', my_status: 'active', full: true } }),
+    });
     const r = await new SupabaseCommunityService(client).create({ name: '  Pixel ', category: 'gaming', visibility: 'private' });
     assert.ok(r.ok);
     if (r.ok) assert.equal(r.value.myRole, 'owner');
     assert.equal(calls[0]?.args?.com_name, 'Pixel');
     assert.equal(calls[0]?.args?.com_discoverable, true);
+    assert.equal(calls[1]?.name, 'get_community');
+    if (r.ok) assert.equal(r.value.name, 'Pixel');
   });
 
   it('turns database error codes into stable, translated failures and never leaks raw text', async () => {

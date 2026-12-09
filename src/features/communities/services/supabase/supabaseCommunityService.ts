@@ -1,7 +1,9 @@
+import { chatError } from '../../../../shared/utils/messagingErrors.ts';
 import { call, callVoid, mapResult, type RpcClient } from '../../../../shared/utils/rpc.ts';
+import { fail } from '../../../../shared/utils/result.ts';
 import { mapChannel, mapCommunity, mapInvite, mapJoinRequest, mapMember, mapMyInvite, mapReport } from '../../domain/mappers.ts';
 import type { CommunityService } from '../communityService.ts';
-import type { CommunityDraft } from '../../types/index.ts';
+import type { Community, CommunityDraft } from '../../types/index.ts';
 
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
@@ -32,19 +34,21 @@ export class SupabaseCommunityService implements CommunityService {
     return mapResult(call<unknown>(this.client, 'get_community', { ref }), mapCommunity);
   }
 
-  create(draft: CommunityDraft) {
-    return mapResult(
-      call<unknown>(this.client, 'create_community', {
-        com_name: draft.name.trim(),
-        com_slug: null,
-        com_description: draft.description?.trim() || null,
-        com_category: draft.category,
-        com_visibility: draft.visibility,
-        com_rules: draft.rules?.trim() || null,
-        com_discoverable: draft.discoverable ?? true,
-      }),
-      mapCommunity,
-    );
+  /** The database answers with `{id, slug}` only, so the full card is read back: the caller gets what a member would see. */
+  async create(draft: CommunityDraft) {
+    const created = await call<{ id?: string }>(this.client, 'create_community', {
+      com_name: draft.name.trim(),
+      com_slug: null,
+      com_description: draft.description?.trim() || null,
+      com_category: draft.category,
+      com_visibility: draft.visibility,
+      com_rules: draft.rules?.trim() || null,
+      com_discoverable: draft.discoverable ?? true,
+    });
+    if (!created.ok) return created;
+    const id = created.value?.id;
+    if (!id) return fail<Community>('unknown', chatError('unknown').message);
+    return this.get(id);
   }
 
   update(id: string, changes: Partial<CommunityDraft> & { avatarPath?: string; coverPath?: string }) {
