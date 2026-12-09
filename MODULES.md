@@ -94,6 +94,11 @@ export const myModule: FeatureModule = {
 off removes what it contributed. The point name is owned by the module that consumes it. `venues` reads
 `venues.definitions` (custom venue types), validates them and registers them in its venue registry.
 
+**`account.publicProfile`** (owned by `account`, constant `PUBLIC_PROFILE_EXTENSION` in `account/public.ts`) adds sections to
+someone else's profile page. Each entry is `{ id, order, component }` and the component receives `{ userId, username, isMine }`.
+`friends` contributes the friend count and relationship actions, `avatar` contributes the avatar preview. Because `account` only
+reads the point, it never imports either module; both declare `dependencies: ['account']`.
+
 ## Virtual venues module (`venues`)
 
 `src/features/venues` has two halves:
