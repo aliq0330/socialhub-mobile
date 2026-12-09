@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 
+import type { AvatarConfig } from '../../avatar/domain/types';
 import type { RenderState } from '../engine/worldEngine';
 import type { WorldLayout } from '../engine/types';
 
@@ -10,6 +11,8 @@ export interface WorldRendererProps {
   camera: { yaw: number; zoom: number };
   width: number;
   height: number;
+  /** Avatars of the players in the room, by user id. A player missing here is drawn as the generated stand-in. */
+  avatars?: ReadonlyMap<string, AvatarConfig>;
   selectedUserId?: string | null;
   onSelectPlayer?: (userId: string) => void;
 }
@@ -20,9 +23,9 @@ export interface WorldRendererProbe {
 }
 
 /**
- * Renderers draw the engine's `RenderState`; they never own game logic. The 2D top-down view is the only
- * working renderer. The 3D renderer is registered as UNAVAILABLE on purpose: a GLB/PBR Three.js scene has not
- * been verified on a device, and the app must not claim it.
+ * Renderers draw the engine's `RenderState`; they never own game logic. The 2D top-down view is the always-working
+ * fallback; the 3D view (Three.js on expo-gl) is preferred when its probe says it is available and falls back to 2D
+ * by itself if a graphics context cannot be created.
  */
 export interface WorldRendererAdapter {
   id: 'topdown-2d' | 'three-3d';
@@ -45,7 +48,8 @@ export function listWorldRenderers(): readonly WorldRendererAdapter[] {
 }
 
 /** The first available renderer, preferring 3D when one is really available. */
-export function getActiveWorldRenderer(): WorldRendererAdapter {
+export function getActiveWorldRenderer(prefer: '3d' | '2d' = '3d'): WorldRendererAdapter {
   const ready = adapters.filter((a) => a.probe().available && a.Component);
+  if (prefer === '2d') return ready.find((a) => a.kind === '2d') ?? ready[0] ?? adapters[0]!;
   return ready.find((a) => a.kind === '3d') ?? ready[0] ?? adapters[0]!;
 }

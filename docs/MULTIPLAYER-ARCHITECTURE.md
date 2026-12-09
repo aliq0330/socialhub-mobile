@@ -47,8 +47,10 @@ to existing code: contribute a `VenueDefinition` through `venues.definitions` an
 
 ## Renderers
 
-`rendering/rendererRegistry.ts` is the adapter point. `TopDownRenderer` (SVG) is the only working renderer.
-`threeWorldRenderer` is registered with `available: false` and a reason. A renderer only draws `RenderState`; it owns no logic.
+`rendering/rendererRegistry.ts` is the adapter point. Two renderers are registered: `ThreeWorldView` (3D, Three.js on expo-gl; the
+default) and `TopDownRenderer` (SVG; the user's alternative and the automatic fallback when a graphics context cannot be created).
+A renderer only draws `RenderState` plus an optional map of avatar configs; it owns no logic. The pure parts of the 3D renderer
+(`rendering/three/avatarSpec.ts`, `pose.ts`, `sceneSpec.ts`, `camera.ts`) have no Three.js import and are unit-tested in Node.
 
 ## Trust model
 

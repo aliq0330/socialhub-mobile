@@ -1,17 +1,16 @@
 import type { WorldRendererAdapter } from './rendererRegistry';
+import { ThreeWorldView } from './three/ThreeWorldView';
 
 /**
- * Placeholder for the real 3D world. It is deliberately not implemented: expo-gl ships with Expo Go for
- * SDK 58, but loading GLB avatars/scenes with Three.js has never been verified on a phone in this project.
- * Until a person has run it on a device, `available` stays false and the app uses the 2D renderer.
+ * The 3D world: Three.js on expo-gl, avatars assembled from the players' avatar configs and venues from their
+ * layouts (no model files). It is registered as available and preferred, but see docs/MOBILE-3D-PERFORMANCE.md:
+ * it has been rendered and screenshotted in a desktop browser (WebGL), NOT yet on a phone. If a graphics context
+ * cannot be created at runtime, the view switches itself to the 2D renderer and tells the user.
  */
 export const threeWorldRenderer: WorldRendererAdapter = {
   id: 'three-3d',
-  label: '3D world (Three.js)',
+  label: '3D world',
   kind: '3d',
-  probe: () => ({
-    available: false,
-    reason: 'The 3D scene is not built or tested on a device yet. The 2D top-down view is used instead.',
-  }),
-  Component: null,
+  probe: () => ({ available: true }),
+  Component: ThreeWorldView,
 };

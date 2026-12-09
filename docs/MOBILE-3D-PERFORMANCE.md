@@ -1,17 +1,66 @@
 # Mobile 3D and performance
 
-## State of 3D: not built
+## State of 3D: built, verified in a desktop browser only
 
-The world is drawn as a **2D top-down SVG view**. `rendering/threeWorldRenderer.ts` is a placeholder that reports
-`available: false`. Reasons, stated plainly:
+The world is drawn in **3D by default** (Three.js on `expo-gl`), with the 2D top-down map one tap away and as an automatic
+fallback. **It has been rendered and screenshotted in a headless desktop Chromium (WebGL via SwiftShader), driving the
+real world screen in demo mode. It has NOT been run on a phone**, so frame rate, memory, thermal behaviour and the
+native `expo-gl` code path are unmeasured. Status label: `UI_ONLY` (renders; not device-tested).
 
-* `expo-gl` ships inside Expo Go for SDK 58, so a Three.js scene is *possible* without a development build, but **no GLB/PBR scene has ever
-  been loaded on a phone in this project**. The only verification environment was a Linux container and a browser build.
-* The Phase 3 avatar assets are 2D art plus a planned 3D pack whose licence is not verified.
-* Therefore the UI says "2D view — the 3D world is not available yet" and nothing claims 3D.
+**No model files are used.** The repo has no GLB assets and no licensed model pack, so nothing is loaded over the network
+or from disk:
 
-Recommended spike when a phone is available: (1) one `expo-gl` + `three` triangle, (2) one GLB with a skeleton, (3) 10 instances with a shared
-skeleton, measuring frame time and memory on the oldest target phone. Only then add a real renderer behind the existing adapter.
+* **Avatars** are assembled from low-poly primitives (`rendering/three/buildAvatar.ts`) using the player's own Phase 3
+  `AvatarConfig`, translated by `avatarSpec.ts`: skin tone, hair style and colour (14 styles mapped to 9 shapes), top /
+  bottom / full-body colours and sleeve length, dresses and gowns, shoes, hat, glasses, bag, scarf, facial hair, and the
+  height / head / shoulder / build sliders. They are stylised blocky figures, not realistic characters, and many catalogue
+  items (jacket vs coat, hoodie vs sweater, chinos vs jeans) look the same apart from colour. A player without a loadable
+  avatar is drawn as a generated stand-in (shirt and hair from the user id) and flagged `fallback`.
+* **Animations** are procedural (`pose.ts`): idle breathing, walk, run, sit, wave, dance, clap, laugh, cry, celebrate. No clip
+  files. Sitting is a rigid pose (legs straight forward), not a bent-knee sit.
+* **Venues** are built from the same `WorldLayout` the engine collides against (`sceneSpec.ts` + `buildScene.ts`): outer
+  walls, tables/counters, chairs and interaction markers. What you see is what blocks you. All 15 layouts convert; only the café
+  and the park were looked at in a browser screenshot. They are boxes with flat colours: no textures, props or lighting design.
+  Venue "personality" (stage, screen, bar) is limited to a coloured marker and the layout's own name tags.
+
+How it works: the engine ticks as before and React hands the latest frame to the renderer; the renderer runs its own
+loop (capped at ~30 fps), places each avatar at the engine's (already interpolated) position, applies the pose, follows
+the local player with a third-person camera and projects name tags into ordinary React Native views (tappable, crisp text).
+Outer walls between the camera and the player are hidden so a wall never fills the screen. Interior pieces
+can still block the view for a moment.
+
+If the graphics context cannot be created or the render loop throws, the view switches to the 2D map and says so
+(`ThreeWorldView.tsx`). Players can also choose the 2D map themselves (HUD chip, kept in memory only).
+
+What 3D does **not** do: jumping, camera collision against interior furniture, shadows, a skybox, textures, voice/video
+tiles, real-model loading (GLB), or avatar thumbnails. It has never rendered more than ~4 avatars in a test.
+
+### Verified vs not
+
+| Claim | Evidence |
+| --- | --- |
+| Pure parts (avatar recipe, poses, scene recipe for all 15 layouts, camera maths, LOD choice) are correct | 16 unit tests |
+| The scene and avatars draw, animate, face the right way, follow the camera, and name tags line up | Screenshots in headless Chromium (café, park), demo mode |
+| Joystick/camera maths unchanged between 2D and 3D | Unit tests of camera direction (yaw 0 = engine +z; +90° looks toward +x) |
+| Works on an iPhone in Expo Go | **Not verified.** The `expo-gl` native path (WebGL2-style context into three r166) follows what `expo-three` does but was never run |
+| 30 fps on a low-end phone | **Not measured** |
+| 50 avatars | **Not tested.** Design only (below) |
+
+### Performance design (unmeasured)
+
+* Geometries and materials are shared and cached per colour: adding a player allocates no new GPU buffers.
+* The venue is merged into one mesh per material (a few draw calls whatever its size).
+* **Level of detail:** the nearest 8 avatars within 14 m get the full figure (~20 meshes: face, sleeves, shoes, accessories); everyone
+  else a simple one (~9 meshes). A 50-player room is therefore roughly 8×20 + 42×9 ≈ 540 meshes before culling: that
+  is more than a low-end phone is comfortable with, and is the first thing to measure.
+* No shadows (a dark disc under each avatar), Lambert materials, no antialiasing, pixel ratio 1, fog to hide the edge, ~30 fps cap, name tags beyond
+  22 m are skipped.
+* Chosen not to pay for: merged-skinned meshes, instancing, frustum-culling by hand (three already culls per object).
+
+Next steps when a phone is available: (1) open a café room and read the frame time; (2) add 10, 25, 50 simulated players
+and watch frame time and memory; (3) if needed lower `FULL_DETAIL_COUNT`, merge each avatar into 3 meshes, or instance simple avatars; (4) check
+`expo-gl` context loss when the app is backgrounded; (5) replace primitives with a licensed GLB pack through the same
+`AvatarSpec` seam if a more realistic look is wanted.
 
 ## What exists for performance
 
@@ -21,9 +70,9 @@ skeleton, measuring frame time and memory on the oldest target phone. Only then 
 | Network volume | 12.5 Hz max, change detection, 1 Hz idle, 70-byte packets | unit tests (≤ 13.5 packets/s/client) |
 | Background | Channel closed, heartbeat and movement stopped; simulation `tick()` is a no-op while suspended | unit tests + live (simulated app-state) |
 | Leaks | `dispose()` removes timers, listeners and the channel; test asserts zero pending timers | unit test |
-| Avatars | `RoomAvatarCache` keyed by user + `updated_at`; unchanged avatars are not decoded again; missing/broken → fallback disc | unit tests |
+| Avatars | `RoomAvatarCache` keyed by user + `updated_at`; unchanged avatars are not refetched; missing/broken → generated stand-in avatar | unit tests |
 | Staged loading | join (RPC) → connect (channel) → presence; overlay "Connecting to the room…" | UI only |
-| LOD / culling | **None.** 2D view draws every player and map element each frame | – |
+| LOD / culling | 3D: nearest 8 avatars full detail, others simple, far name tags skipped, ~30 fps cap (see above). 2D draws everything | design + unit-tested LOD choice; not measured |
 | FPS target | 30 fps on low-end phones was the target; **never measured** | – |
 
 ## Capacity targets

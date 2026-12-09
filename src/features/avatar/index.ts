@@ -18,6 +18,7 @@ export const avatarModule: FeatureModule = {
 // Screens and the editor, for route files (which import through `@/features`).
 export { AvatarEditorProvider } from './hooks/AvatarEditorContext';
 export { useAvatarOnboarding, useAvatarOnboardingRedirect } from './hooks/useAvatarOnboarding';
+export { useAvatarOf, useMyAvatar } from './hooks/avatarQueries';
 export { AvatarView } from './rendering/AvatarView';
 export { AvatarBodyScreen } from './screens/BodyScreen';
 export { AvatarColorsScreen } from './screens/ColorsScreen';

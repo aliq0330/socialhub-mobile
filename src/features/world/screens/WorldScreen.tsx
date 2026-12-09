@@ -18,7 +18,7 @@ import { Joystick } from '../components/Joystick';
 import { PlayersSheet } from '../components/PlayersSheet';
 import { ProfileCard } from '../components/ProfileCard';
 import { RoomSettingsSheet } from '../components/RoomSettingsSheet';
-import { useRoomChat, useWorldContext, useWorldEngine } from '../hooks';
+import { useRoomAvatars, useRoomChat, useWorldContext, useWorldEngine } from '../hooks';
 import { worldLayouts } from '../layouts';
 import { getActiveWorldRenderer } from '../rendering';
 import { useWorldSessionStore } from '../store/worldSessionStore';
@@ -40,8 +40,8 @@ const createStyles = (t: Theme) => ({
 });
 
 /**
- * The world: renderer + joystick + camera pad + actions. The renderer is whichever one is really available
- * (2D top-down today; the 3D renderer reports itself unavailable until verified on a device).
+ * The world: renderer + joystick + camera pad + actions. The 3D view is the default; the player can switch to the
+ * 2D map at any time, and the 3D view drops to 2D by itself if a graphics context cannot be created.
  */
 export function WorldScreen({ roomId }: { roomId: string }) {
   const styles = useStyles(createStyles);
@@ -102,7 +102,11 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const [chatMuted, setChatMuted] = useState(false);
 
   const layout = active ? worldLayouts.get(active.room.venueId) : undefined;
-  const renderer = getActiveWorldRenderer();
+  const view = useWorldSessionStore((s) => s.view);
+  const setView = useWorldSessionStore((s) => s.setView);
+  const renderer = getActiveWorldRenderer(view);
+  const otherIds = useMemo(() => (frame ? frame.others.map((o) => o.userId).sort() : []), [frame?.others.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const avatars = useRoomAvatars(active?.room.id ?? null, otherIds);
   const Renderer = renderer.Component;
 
   const roster = engine?.roster.list() ?? [];
@@ -172,7 +176,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   return (
     <View style={styles.root}>
       {Renderer && frame ? (
-        <Renderer layout={layout} frame={frame} camera={{ yaw, zoom }} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} />
+        <Renderer layout={layout} frame={frame} camera={{ yaw, zoom }} avatars={avatars} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} />
       ) : null}
 
       <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
@@ -193,11 +197,15 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           </Pressable>
         </View>
         <ConnectionBanner state={frame?.connection ?? 'reconnecting'} demo={!live} onRetry={() => engine?.retryNow()} />
-        {renderer.kind === '2d' ? (
-          <Text variant="caption" tone="muted" style={styles.hint}>
-            2D view — the 3D world is not available yet
-          </Text>
-        ) : null}
+        <Pressable
+          style={[styles.pill, styles.hint]}
+          onPress={() => setView(view === '3d' ? '2d' : '3d')}
+          accessibilityRole="button"
+          accessibilityLabel={view === '3d' ? 'Switch to the 2D map view' : 'Switch to the 3D view'}
+        >
+          <Icon name={view === '3d' ? 'map-outline' : 'cube-outline'} size={16} />
+          <Text variant="caption">{view === '3d' ? '3D · tap for 2D map' : '2D map · tap for 3D'}</Text>
+        </Pressable>
         {toast ? (
           <View style={styles.toast}>
             <Text variant="caption">{toast}</Text>
