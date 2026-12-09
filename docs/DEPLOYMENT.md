@@ -39,6 +39,12 @@ merge to main  ──►  .github/workflows/deploy.yml
 - Rollback is NOT automatic. A migration that breaks production needs its rollback file applied by hand (or a new corrective migration).
 - Migrations must stay backward compatible for one release: the database is updated before the new app reaches phones, and old app versions keep running against it.
 
+## Lessons from the first runs (all on GitHub, 2026-12-09)
+- Supabase CLI 3.x targets the local stack unless `--remote` is given (first run was a false green; fixed in PR #7).
+- Supabase CLI 3.x refuses hosted changes without `--yes` when there is no terminal ("Confirmation required ... Nothing was changed"). The Baseline workflow hit this and
+  changed nothing. `--yes` is now passed to `migration repair` (after you typed `BASELINE`) and to `db push` (after the `production` approval gate).
+- The dry run on the real project correctly listed all four migrations as pending, which is what the baseline guard is for.
+
 ## Known limits and unknowns
 - The Supabase CLI is installed as `latest`; pin a version in the workflows if a release ever breaks the plan parsing.
 - `db push` needs the database host to be reachable from GitHub runners; Supabase's direct host is IPv6-only on some plans. If the first run cannot connect,

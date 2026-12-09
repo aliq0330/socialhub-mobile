@@ -38,7 +38,7 @@ jobs:
           for f in supabase/migrations/*.sql; do
             v="$(basename "$f" | cut -d_ -f1)"
             echo "marking $v as applied"
-            supabase migration repair --remote --status applied "$v"
+            supabase migration repair --remote --yes --status applied "$v"
           done
       - name: Show the result
         run: supabase migration list --remote
