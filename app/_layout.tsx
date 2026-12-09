@@ -39,6 +39,7 @@ function RootStack() {
           <Stack.Screen name="venues" options={{ title: 'Virtual places' }} />
           <Stack.Screen name="venue/[id]" options={{ title: 'Venue' }} />
           <Stack.Screen name="venue-room/[roomId]" options={{ title: 'Room' }} />
+          <Stack.Screen name="world" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ title: 'Settings' }} />
           <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
           <Stack.Screen name="privacy" options={{ title: 'Privacy' }} />

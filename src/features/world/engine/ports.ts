@@ -1,0 +1,97 @@
+import type { MovePacket, EmotePacket } from './protocol.ts';
+import type { PlayerInfo, RoomId } from './types.ts';
+
+/** A member as the realtime layer sees them (Presence). */
+export interface PresenceMember {
+  userId: string;
+  epoch: number;
+  /** ms since epoch at which the member joined the channel (their clock; informational only). */
+  joinedAt: number;
+}
+
+export type ControlEvent =
+  | { type: 'kicked'; userId: string; reason?: string }
+  | { type: 'room_closed' }
+  | { type: 'moved'; roomId: RoomId }
+  /** A moderator removed a chat message. Advisory: clients also reconcile with the database. */
+  | { type: 'message_removed'; id: string };
+
+export type TransportStatus = 'subscribed' | 'closed' | 'error' | 'timed_out';
+
+export interface TransportHandlers {
+  onStatus(status: TransportStatus): void;
+  onPresence(members: readonly PresenceMember[]): void;
+  onMove(raw: unknown): void;
+  onEmote(raw: unknown): void;
+  onControl(event: ControlEvent): void;
+}
+
+/**
+ * Realtime transport port. The Supabase adapter implements it with a private Broadcast+Presence channel;
+ * tests and demo mode use the loopback implementation. Movement never goes through Postgres.
+ */
+export interface WorldTransport {
+  /** Opens (or re-opens) the channel for the room and starts delivering to `handlers`. */
+  open(roomId: RoomId, self: { userId: string; epoch: number }, handlers: TransportHandlers): Promise<void>;
+  close(): Promise<void>;
+  sendMove(packet: MovePacket): void;
+  sendEmote(packet: EmotePacket): void;
+  sendControl(event: ControlEvent): void;
+}
+
+export type RoomErrorCode =
+  | 'not_signed_in'
+  | 'not_found'
+  | 'room_closed'
+  | 'room_full'
+  | 'room_locked'
+  | 'banned'
+  | 'not_allowed'
+  | 'wrong_password'
+  | 'password_required'
+  | 'invalid_input'
+  | 'forbidden'
+  | 'not_in_room'
+  | 'session_replaced'
+  | 'removed'
+  | 'moved'
+  | 'timed_out'
+  | 'muted'
+  | 'rate_limited'
+  | 'network'
+  | 'unknown';
+
+export interface RoomSummary {
+  id: RoomId;
+  venueId: string;
+  name: string;
+  hostId: string | null;
+  access: 'public' | 'friends' | 'invite' | 'password';
+  status: 'open' | 'locked' | 'closed';
+  capacity: number;
+  members: number;
+  eventId: string | null;
+  createdAt: string;
+}
+
+export interface JoinedRoom {
+  room: RoomSummary;
+  /** Session token the heartbeat must present; a newer join (other device) invalidates it. */
+  sessionId: string;
+  /** Monotonic number for this join, used as the movement epoch. */
+  epoch: number;
+  members: PlayerInfo[];
+}
+
+export type RoomResult<T> = { ok: true; value: T } | { ok: false; code: RoomErrorCode; message: string };
+
+/** Backend room operations (the Supabase RPCs). */
+export interface WorldRoomService {
+  listRooms(venueId: string): Promise<RoomResult<RoomSummary[]>>;
+  createRoom(input: { venueId: string; name: string; capacity: number; access: RoomSummary['access']; password?: string }): Promise<RoomResult<JoinedRoom>>;
+  joinRoom(roomId: RoomId, password?: string): Promise<RoomResult<JoinedRoom>>;
+  quickJoin(venueId: string, capacity: number, newRoomName: string): Promise<RoomResult<JoinedRoom>>;
+  leaveRoom(roomId: RoomId): Promise<RoomResult<true>>;
+  heartbeat(roomId: RoomId, sessionId: string): Promise<RoomResult<{ status: RoomSummary['status']; hostId: string | null }>>;
+  listMembers(roomId: RoomId): Promise<RoomResult<PlayerInfo[]>>;
+}

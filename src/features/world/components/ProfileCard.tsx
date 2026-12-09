@@ -1,0 +1,78 @@
+import { router } from 'expo-router';
+import { View } from 'react-native';
+
+import { ROUTES } from '@/core/config';
+import { useStyles, type Theme } from '@/core/theme';
+import { Avatar, Badge, Button, Text } from '@/shared/components';
+
+import type { PlayerInfo } from '../engine/types';
+
+import { Sheet } from './Sheet';
+
+const createStyles = (t: Theme) => ({
+  head: { alignItems: 'center' as const, gap: t.spacing.xs },
+  badges: { flexDirection: 'row' as const, gap: t.spacing.xs },
+  actions: { gap: t.spacing.sm },
+});
+
+interface Props {
+  player: PlayerInfo | null;
+  onClose: () => void;
+  /** Host/moderator tools. Undefined when the viewer cannot moderate. */
+  moderation?: { onMute: () => void; onKick: () => void; onBan: () => void };
+  /** Real accounts only: the demo bots have no profile page. */
+  canOpenProfile: boolean;
+}
+
+/** Profile card shown when you approach or tap a player. Private messages go through the Messages tab. */
+export function ProfileCard({ player, onClose, moderation, canOpenProfile }: Props) {
+  const styles = useStyles(createStyles);
+  return (
+    <Sheet visible={!!player} title="Player" onClose={onClose}>
+      {player ? (
+        <>
+          <View style={styles.head}>
+            <Avatar name={player.displayName} uri={player.avatarUrl ?? undefined} size={72} />
+            <Text variant="subheading">{player.displayName}</Text>
+            {player.username ? <Text tone="muted">@{player.username}</Text> : null}
+            <View style={styles.badges}>
+              {player.isHost ? <Badge label="Host" tone="primary" /> : null}
+              {player.isModerator ? <Badge label="Moderator" /> : null}
+            </View>
+          </View>
+          <View style={styles.actions}>
+            {canOpenProfile && player.username ? (
+              <Button
+                label="View profile"
+                icon="person-outline"
+                variant="secondary"
+                onPress={() => {
+                  onClose();
+                  router.push(ROUTES.user(player.username));
+                }}
+              />
+            ) : null}
+            {canOpenProfile ? (
+              <Button
+                label="Send a private message"
+                icon="chatbubble-outline"
+                variant="secondary"
+                onPress={() => {
+                  onClose();
+                  router.push(ROUTES.messages);
+                }}
+              />
+            ) : null}
+            {moderation ? (
+              <>
+                <Button label="Mute for 10 minutes" icon="volume-mute-outline" variant="secondary" onPress={moderation.onMute} />
+                <Button label="Remove from room" icon="exit-outline" variant="secondary" onPress={moderation.onKick} />
+                <Button label="Ban from room" icon="ban-outline" variant="secondary" onPress={moderation.onBan} />
+              </>
+            ) : null}
+          </View>
+        </>
+      ) : null}
+    </Sheet>
+  );
+}

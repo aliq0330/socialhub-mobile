@@ -74,6 +74,7 @@ React helpers (`@/core/modules`): `useIsModuleAvailable(id)`, `useModuleStates()
 | `moderation` | planned | `social` | `communities`, `chat` | Types and service contract (scaffold) |
 | `discovery` | preview | none | `venues`, `events`, `games`, `communities`, `voice` | Explore tab |
 | `venues` | preview | none | `chat`, `avatar`, `friends`, `voice`, `video`, `moderation`, `notifications`, `rewards` | Home: Virtual places. Virtual places, Venue detail, Venue room screens. Extension point `venues.definitions` |
+| `world` | preview | `venues` | `account`, `avatar`, `friends`, `chat`, `moderation`, `notifications` | Home: Virtual world card. 9 screens under `/world` (discover, venue, rooms, create, join, world, events). Extension point `world.layouts`. Real rooms need Supabase; otherwise a labelled demo with bots |
 
 *Planned* modules are scaffolds (manifest, types, service contract), disabled by default.
 *Preview* modules have real UI backed by **mock data**.

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { moduleRegistry } from '@/core/modules';
 import {
   Badge,
   Button,
@@ -151,6 +152,9 @@ export function VenueDetailScreen({ venueTypeId }: { venueTypeId: string }) {
               onPress={async () => setJoinError(await enter(() => actions.quickJoin(definition.id)))}
             />
           )}
+          {moduleRegistry.isAvailable('world') ? (
+            <Button label="Walk around live (beta)" icon="globe-outline" variant="secondary" fullWidth onPress={() => router.push(ROUTES.worldVenue(definition.id))} />
+          ) : null}
           {joinError ? (
             <Text variant="caption" tone="danger" accessibilityRole="alert">
               {joinError}

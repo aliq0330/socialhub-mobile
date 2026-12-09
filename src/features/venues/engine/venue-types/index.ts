@@ -1,5 +1,11 @@
 import type { VenueDefinition } from '../venue-core/types.ts';
 import type { VenueRegistry } from '../venue-registry/registry.ts';
+import { beach } from './beach.ts';
+import { festival } from './festival.ts';
+import { gameArcade } from './game-arcade.ts';
+import { home } from './home.ts';
+import { hotelLobby } from './hotel-lobby.ts';
+import { shoppingMall } from './shopping-mall.ts';
 import { cafe } from './cafe.ts';
 import { cinemaHall } from './cinema-hall.ts';
 import { concertArena } from './concert-arena.ts';
@@ -20,6 +26,12 @@ export const VENUE_TYPE_IDS = {
   restaurant: 'restaurant',
   park: 'park',
   stadium: 'stadium',
+  arcade: 'game-arcade',
+  mall: 'shopping-mall',
+  beach: 'beach',
+  hotel: 'hotel-lobby',
+  home: 'home',
+  festival: 'festival',
 } as const;
 
 /** Featured venues first, in the order shown in discovery. */
@@ -33,6 +45,12 @@ export const BUILT_IN_VENUES: readonly VenueDefinition[] = [
   restaurant,
   park,
   stadium,
+  gameArcade,
+  shoppingMall,
+  beach,
+  hotelLobby,
+  home,
+  festival,
 ];
 
 export function registerBuiltInVenues(registry: VenueRegistry): void {
@@ -42,4 +60,4 @@ export function registerBuiltInVenues(registry: VenueRegistry): void {
   }
 }
 
-export { cafe, cinemaHall, concertArena, courtroom, nightclub, park, restaurant, stadium, weddingRegistryOffice };
+export { beach, cafe, cinemaHall, festival, gameArcade, home, hotelLobby, shoppingMall, concertArena, courtroom, nightclub, park, restaurant, stadium, weddingRegistryOffice };

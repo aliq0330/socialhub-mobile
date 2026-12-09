@@ -27,6 +27,8 @@ export const supabase: SupabaseClient | null = supabaseConfig.configured
         // No URL-based sessions in a native app.
         detectSessionInUrl: false,
       },
+      // Virtual-world movement is sent at ~12 Hz plus emotes and presence: the default of 10 events/s is too low.
+      realtime: { params: { eventsPerSecond: 40 } },
     })
   : null;
 

@@ -1,0 +1,63 @@
+import type { RoomResult, RoomSummary } from '../engine/ports.ts';
+import type { WorldEvent, WorldEventKind } from '../engine/worldEvents.ts';
+import type { RoomId, UserId } from '../engine/types.ts';
+
+export interface ChatMessage {
+  id: string;
+  roomId: RoomId;
+  userId: UserId;
+  body: string;
+  createdAt: string;
+}
+
+export type ChatStatus = 'subscribed' | 'closed' | 'error';
+
+/** In-room text chat. Private messages are NOT here: they go through the existing Messages module. */
+export interface RoomChatService {
+  history(roomId: RoomId, limit?: number): Promise<RoomResult<ChatMessage[]>>;
+  send(roomId: RoomId, body: string): Promise<RoomResult<ChatMessage>>;
+  remove(messageId: string): Promise<RoomResult<true>>;
+  subscribe(roomId: RoomId, handlers: { onMessage(m: ChatMessage): void; onRemoved(id: string): void; onStatus?(s: ChatStatus): void }): () => void;
+}
+
+export interface RoomSettingsInput {
+  name?: string;
+  capacity?: number;
+  access?: RoomSummary['access'];
+  password?: string;
+  status?: 'open' | 'locked';
+}
+
+/** Host/moderator actions. The backend decides who may do what; these return `forbidden` otherwise. */
+export interface RoomAdminService {
+  updateRoom(roomId: RoomId, input: RoomSettingsInput): Promise<RoomResult<true>>;
+  closeRoom(roomId: RoomId): Promise<RoomResult<true>>;
+  kick(roomId: RoomId, userId: UserId): Promise<RoomResult<true>>;
+  ban(roomId: RoomId, userId: UserId): Promise<RoomResult<true>>;
+  unban(roomId: RoomId, userId: UserId): Promise<RoomResult<true>>;
+  mute(roomId: RoomId, userId: UserId, minutes: number): Promise<RoomResult<true>>;
+  setModerator(roomId: RoomId, userId: UserId, makeModerator: boolean): Promise<RoomResult<true>>;
+  invite(roomId: RoomId, userId: UserId): Promise<RoomResult<true>>;
+}
+
+export interface CreateEventInput {
+  title: string;
+  description: string;
+  kind: WorldEventKind;
+  venueId: string;
+  startsAt: Date;
+  endsAt: Date;
+  maxParticipants: number;
+  access: 'public' | 'friends' | 'invite';
+}
+
+export interface WorldEventsService {
+  list(onlyMine?: boolean): Promise<RoomResult<WorldEvent[]>>;
+  create(input: CreateEventInput): Promise<RoomResult<WorldEvent>>;
+  rsvp(eventId: string, going: boolean): Promise<RoomResult<true>>;
+  /** Owner starts the event: the backend creates the room and puts the owner in it. Returns the room id. */
+  start(eventId: string): Promise<RoomResult<string>>;
+  /** Attendee enters a live event's room. Returns the room id. */
+  enter(eventId: string): Promise<RoomResult<string>>;
+  end(eventId: string, cancel?: boolean): Promise<RoomResult<true>>;
+}
