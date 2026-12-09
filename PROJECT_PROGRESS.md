@@ -41,14 +41,14 @@ Avatar küçük resim yükleme: yükleme doğrulandı, ekran yakalama **doğrula
 `REALTIME_CONNECTED` (3 istemci, tek makine, tek süreç; `docs/PHASE-4-REALTIME-WORLD.md`). 3D dünya görünümü (Three.js, ilkel şekillerden avatarlar) ve 2D harita görünümü: `UI_ONLY`, masaüstü tarayıcıda ekran görüntüsüyle görüldü, telefonda çalıştırılmadı.
 
 **Altyapı (PR #6–#8):** `ci.yml` (tsc + test, her PR), `deploy.yml` (checks → database-plan → database → app), `baseline-migrations.yml`. Doğrulanan: Baseline çalıştı ve başarılı; Deploy `plan_only` elle çalıştırıldı ve başarılı ("Remote database is up to date"). **Doğrulanmadı:** gerçek `database` (migration uygulama) adımı hiç çalışmadı, çünkü bekleyen migration yok.
-EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 …` (2026-12-09 17:5x UTC, robot kullanıcı); PR #9'un güncellemesi için bkz. bölüm 4.
+EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 …` (2026-12-09 17:5x UTC, robot kullanıcı); **PR #9'un birleşmesi sonrası `deploy.yml` otomatik çalıştı** (checks, database-plan başarılı; database atlandı çünkü bekleyen migration yok; app başarılı) ve `preview` dalına `55aac92 Merge pull request #9 …` güncellemesi yayınlandı (android + ios, doğrulandı: `eas update:list`). Bu, boru hattının ilk tam otomatik uygulama dağıtımıdır.
 
 **PR #9, deneysel 3D karakter laboratuvarı** (`/world/lab`, World > Discover'daki "3D character test" düğmesi): Rocketbox tabanlı iskeletli GLB karakterler (Sophia, Daniel), kıyafet değiştirme, 8 animasyon (idle, walk, talk, interact, dance, hip-hop, robot, sit).
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Açık PR:** yok (bu belge/PR #10 hariç, aşağıya bakın). Kullanıcı onayı bekleyen birleştirme: yok.
-- **Bekleyen:** PR #9'un EAS güncellemesinin yayınlandığının doğrulanması (bkz. bölüm 11); kullanıcının iPhone'da `3D character test` ekranını denemesi ve çıkan hata metnini iletmesi.
+- **Açık PR:** [#10](https://github.com/aliq0330/socialhub-mobile/pull/10) (yalnızca bu belge + RULES.md + CLAUDE.md talimatı). Kullanıcı onayı bekleyen birleştirme: yok (#9 ve #10 için açık talimat "Yap ve merge et").
+- **Bekleyen:** kullanıcının iPhone'da `3D character test` ekranını denemesi ve çıkan hata metnini iletmesi.
 - **Bekleyen entegrasyonlar:** gerçek `database` migration adımının ilk gerçek çalıştırması (bir sonraki migration ile).
 - **Tamamlanmamış:** dünya içi avatarların GLB karakterlerle değiştirilmesi; avatar yaratma ekranında 3D önizleme; koşma/el sallama/alkış/gülme/ağlama/kutlama klipleri; Faz 5.
 
@@ -122,7 +122,8 @@ Son doğrulama: `main` 55aac92 (PR #9 birleşmesi) ve öncesi dalı, 2026-12-09.
 | [#6](https://github.com/aliq0330/socialhub-mobile/pull/6) | `chore/deploy-pipeline` | MERGED | CI/deploy boru hattı, CLAUDE.md, .mcp.json, docs/DEPLOYMENT.md |
 | [#7](https://github.com/aliq0330/socialhub-mobile/pull/7) | `fix/deploy-remote-flag` | MERGED | Boru hattı yanlış yeşil düzeltmesi (`--remote`, pipefail) |
 | [#8](https://github.com/aliq0330/socialhub-mobile/pull/8) | `fix/cli-yes-flag` | MERGED | `--yes` (Baseline "Confirmation required" hatası) |
-| [#9](https://github.com/aliq0330/socialhub-mobile/pull/9) | `feat/character-spike` | MERGED | Deneysel 3D karakter laboratuvarı (merge: kullanıcının açık talimatı "Yap ve merge et") |
+| [#9](https://github.com/aliq0330/socialhub-mobile/pull/9) | `feat/character-spike` | MERGED | Deneysel 3D karakter laboratuvarı (merge: kullanıcının açık talimatı "Yap ve merge et"); EAS güncellemesi otomatik yayınlandı |
+| [#10](https://github.com/aliq0330/socialhub-mobile/pull/10) | `docs/progress-log` | REVIEW → birleşince MERGED | `PROJECT_PROGRESS.md`, `RULES.md`, CLAUDE.md zorunlu talimatı (bu PR'ın kendi birleşme kaydı bir sonraki güncellemede işlenir) |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -139,8 +140,9 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Tarih:** 2026-12-09
 - **Görev:** deneysel 3D karakter laboratuvarı (PR #9) birleştirildi; kalıcı ilerleme kaydı (`PROJECT_PROGRESS.md`, `RULES.md`, CLAUDE.md talimatı) oluşturuldu (Bölüm 10).
 - **Önemli dosyalar:** `PROJECT_PROGRESS.md`, `RULES.md`, `CLAUDE.md`, `docs/DEPLOYMENT.md`; PR #9: `assets/characters/*`, `src/features/world/rendering/three/characters/*`, `src/features/world/screens/CharacterLabScreen.tsx`, `app/world/lab.tsx`, `metro.config.js`.
-- **Son durum:** Faz 1–4 `MERGED`, Faz 5 `NOT_STARTED`. Hiçbir şey gerçek telefonda denenmedi. PR #9 birleşti; EAS güncellemesi için aşağıdaki günlüğe bakın.
+- **Son durum:** Faz 1–4 `MERGED`, Faz 5 `NOT_STARTED`. Hiçbir şey gerçek telefonda denenmedi. PR #9 birleşti; PR #9 EAS `preview` dalında yayında (otomatik).
 
 ### Güncelleme günlüğü (eski kayıtlar silinmez)
 - 2026-12-09, bu belge ilk kez oluşturuldu; Faz 1–4 geçmiş konuşmalardan değil GitHub PR listesi, kod ve canlı veritabanı sorgusuyla doğrulandı.
-- 2026-12-09, PR #9 birleştirildi (55aac92). Doğrulanması gerekiyor: EAS `preview` güncellemesi.
+- 2026-12-09, PR #9 birleştirildi (55aac92); `deploy.yml` otomatik çalıştı, EAS `preview` güncellemesi yayınlandı (doğrulandı).
+- 2026-12-09, PR #10 açıldı (bu belge); CI yeşil.
