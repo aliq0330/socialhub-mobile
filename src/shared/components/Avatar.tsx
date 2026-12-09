@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 
 import { useTheme } from '@/core/theme';
 
@@ -8,6 +8,8 @@ interface AvatarProps {
   name: string;
   size?: number;
   online?: boolean;
+  /** Photo URL. Falls back to initials when missing. */
+  uri?: string | null;
 }
 
 function hash(value: string): number {
@@ -23,8 +25,8 @@ function initials(name: string): string {
   return (first + second).toUpperCase();
 }
 
-/** Deterministic initials avatar. Real photos arrive with the avatar module. */
-export function Avatar({ name, size = 40, online }: AvatarProps) {
+/** Photo when `uri` is given, otherwise a deterministic initials avatar. */
+export function Avatar({ name, size = 40, online, uri }: AvatarProps) {
   const { colors } = useTheme();
   const accent = colors.accents[hash(name) % colors.accents.length] ?? colors.primary;
   const dot = Math.max(10, size * 0.28);
@@ -46,6 +48,13 @@ export function Avatar({ name, size = 40, online }: AvatarProps) {
       >
         {initials(name)}
       </Text>
+      {uri ? (
+        <Image
+          source={{ uri }}
+          accessibilityIgnoresInvertColors
+          style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2 }}
+        />
+      ) : null}
       {online ? (
         <View
           style={{

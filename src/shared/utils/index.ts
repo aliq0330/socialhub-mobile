@@ -1,3 +1,4 @@
 export { withAlpha } from './color';
 export { delay } from './delay';
 export { formatCount, formatEventTime, formatRelativeTime, hoursFromNow } from './format';
+export { fail, ok, type ServiceError, type ServiceResult } from './result';

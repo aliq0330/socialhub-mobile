@@ -6,7 +6,7 @@ modules that plug into it through a registry.
 ```
 app/                 Expo Router: routing ONLY (re-exports screens)
 src/core/            App shell: module registry, theme, navigation, config, shell screens
-src/features/        14 independent feature modules
+src/features/        15 independent feature modules
 src/shared/          Reusable, feature-agnostic UI components, hooks and utils
 src/services/        Infrastructure clients (Supabase, TanStack Query client)
 src/store/           Global client state (Zustand)
@@ -39,12 +39,15 @@ The shell does not know which features exist. Features **contribute** UI into na
 | Slot | Rendered by | Example |
 | --- | --- | --- |
 | `homeSections` | Home tab | Active rooms (voice), Upcoming events (events) |
-| `profileSections` | Profile tab | Avatar card (avatar), Rewards (rewards), Friends (friends) |
+| `profileSections` | Profile tab | Profile card (account), Avatar card (avatar), Rewards (rewards), Friends (friends) |
+| `settingsSections` | Settings screen | Account, Notifications (account) |
 
 A module is registered with `{ manifest, contributions }`. The Home tab calls
 `useContributions('homeSections')`, which returns only contributions from **available** modules,
 sorted by `order`. Disable the Events module in Settings and its Home section disappears,
 with no `if` anywhere in Home.
+
+**Auth guard.** `app/_layout.tsx` reads the auth state and uses `Stack.Protected`: app screens only when signed in (or in demo mode), the `(auth)` group only when signed out, `reset-password` only during password recovery. A loading screen is shown until the stored session is known. Every route must be declared inside a guard. See [docs/PHASE-2-AUTH-PROFILES.md](docs/PHASE-2-AUTH-PROFILES.md).
 
 Screens reached by navigation are exported through `withModuleGate(id, Screen)`. If the module is
 disabled or a dependency is missing, the route shows a "Module unavailable" state instead of crashing.

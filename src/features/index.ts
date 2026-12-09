@@ -1,5 +1,6 @@
 import type { FeatureModule } from '@/core/modules';
 
+import { accountModule } from './account';
 import { avatarModule } from './avatar';
 import { chatModule } from './chat';
 import { communitiesModule } from './communities';
@@ -21,6 +22,7 @@ import { voiceModule } from './voice';
  * Dependency order does not matter; the registry resolves it.
  */
 export const featureModules: readonly FeatureModule[] = [
+  accountModule,
   socialModule,
   friendsModule,
   chatModule,
@@ -36,6 +38,24 @@ export const featureModules: readonly FeatureModule[] = [
   discoveryModule,
   venuesModule,
 ];
+
+// Account / authentication. Route files import these, never deep paths.
+export {
+  AuthCallbackScreen,
+  AuthErrorScreen,
+  AuthLoadingScreen,
+  EditProfileScreen,
+  ForgotPasswordScreen,
+  LoginScreen,
+  PrivacySettingsScreen,
+  PublicProfileScreen,
+  ResetPasswordScreen,
+  SignUpScreen,
+  VerifyEmailScreen,
+  WelcomeScreen,
+  useAccountRuntime,
+  useAuthState,
+} from './account';
 
 // Screens that route files re-export. Routes import from here, never from deep paths.
 export { CommunitiesScreen } from './communities';

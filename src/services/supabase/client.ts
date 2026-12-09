@@ -1,9 +1,10 @@
 import 'react-native-url-polyfill/auto';
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { supabaseConfig } from '@/core/config';
+
+import { authStorage } from './secureStorage';
 
 export class SupabaseNotConfiguredError extends Error {
   constructor() {
@@ -18,7 +19,9 @@ export class SupabaseNotConfiguredError extends Error {
 export const supabase: SupabaseClient | null = supabaseConfig.configured
   ? createClient(supabaseConfig.url, supabaseConfig.anonKey, {
       auth: {
-        storage: AsyncStorage,
+        storage: authStorage,
+        // PKCE: email links carry a one-time code that only this device can redeem.
+        flowType: 'pkce',
         autoRefreshToken: true,
         persistSession: true,
         // No URL-based sessions in a native app.

@@ -36,6 +36,13 @@
           "resizeMode": "contain",
           "backgroundColor": "#0B0F14"
         }
+      ],
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "SocialHub accesses your photos so you can choose a profile picture and a cover photo."
+        }
       ]
     ],
     "extra": {

@@ -6,6 +6,7 @@ import {
   moduleRegistry,
   resetModulesToDefaults,
   setModuleEnabled,
+  useContributions,
   useModuleStates,
   type ModuleState,
 } from '@/core/modules';
@@ -100,6 +101,7 @@ function ModuleRow({ state }: { state: ModuleState }) {
 export function SettingsScreen() {
   const styles = useStyles(createStyles);
   const modules = useModuleStates();
+  const sections = useContributions('settingsSections');
   const themePreference = useSettingsStore((s) => s.themePreference);
   const setThemePreference = useSettingsStore((s) => s.setThemePreference);
 
@@ -111,6 +113,10 @@ export function SettingsScreen() {
 
   return (
     <Screen>
+      {sections.map(({ id, component: Section }) => (
+        <Section key={id} />
+      ))}
+
       <View>
         <SectionHeader title="Appearance" />
         <View style={styles.chips}>
