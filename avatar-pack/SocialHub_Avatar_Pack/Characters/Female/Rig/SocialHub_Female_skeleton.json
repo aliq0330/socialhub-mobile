@@ -1,0 +1,1007 @@
+[
+ {
+  "name": "Root",
+  "parent": null,
+  "deform": true,
+  "head": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "tail": [
+   0.0,
+   0.0,
+   0.15
+  ]
+ },
+ {
+  "name": "Hips",
+  "parent": "Root",
+  "deform": true,
+  "head": [
+   0.0,
+   0.0,
+   0.91566
+  ],
+  "tail": [
+   0.0,
+   0.0,
+   1.0382
+  ]
+ },
+ {
+  "name": "Spine",
+  "parent": "Hips",
+  "deform": true,
+  "head": [
+   0.0,
+   0.0,
+   1.0382
+  ],
+  "tail": [
+   0.0,
+   0.0,
+   1.17062
+  ]
+ },
+ {
+  "name": "Spine1",
+  "parent": "Spine",
+  "deform": true,
+  "head": [
+   0.0,
+   0.0,
+   1.17062
+  ],
+  "tail": [
+   0.0,
+   0.002,
+   1.2936
+  ]
+ },
+ {
+  "name": "Spine2",
+  "parent": "Spine1",
+  "deform": true,
+  "head": [
+   0.0,
+   0.002,
+   1.2936
+  ],
+  "tail": [
+   0.0,
+   0.004,
+   1.42261
+  ]
+ },
+ {
+  "name": "Neck",
+  "parent": "Spine2",
+  "deform": true,
+  "head": [
+   0.0,
+   0.004,
+   1.42261
+  ],
+  "tail": [
+   0.0,
+   0.007,
+   1.50096
+  ]
+ },
+ {
+  "name": "Head",
+  "parent": "Neck",
+  "deform": true,
+  "head": [
+   0.0,
+   0.007,
+   1.50096
+  ],
+  "tail": [
+   0.0,
+   0.011,
+   1.68
+  ]
+ },
+ {
+  "name": "LeftEye",
+  "parent": "Head",
+  "deform": true,
+  "head": [
+   0.03,
+   -0.07547,
+   1.58982
+  ],
+  "tail": [
+   0.03,
+   -0.09547,
+   1.58982
+  ]
+ },
+ {
+  "name": "RightEye",
+  "parent": "Head",
+  "deform": true,
+  "head": [
+   -0.03,
+   -0.07547,
+   1.58982
+  ],
+  "tail": [
+   -0.03,
+   -0.09547,
+   1.58982
+  ]
+ },
+ {
+  "name": "LeftShoulder",
+  "parent": "Spine2",
+  "deform": true,
+  "head": [
+   0.03,
+   0.0,
+   1.40276
+  ],
+  "tail": [
+   0.17264,
+   0.0,
+   1.37326
+  ]
+ },
+ {
+  "name": "LeftArm",
+  "parent": "LeftShoulder",
+  "deform": true,
+  "head": [
+   0.17264,
+   0.0,
+   1.37326
+  ],
+  "tail": [
+   0.3901,
+   0.0,
+   1.37326
+  ]
+ },
+ {
+  "name": "LeftForeArm",
+  "parent": "LeftArm",
+  "deform": true,
+  "head": [
+   0.3901,
+   0.0,
+   1.37326
+  ],
+  "tail": [
+   0.59926,
+   0.0,
+   1.37326
+  ]
+ },
+ {
+  "name": "LeftHand",
+  "parent": "LeftForeArm",
+  "deform": true,
+  "head": [
+   0.59926,
+   0.0,
+   1.37326
+  ],
+  "tail": [
+   0.69886,
+   0.0,
+   1.36986
+  ]
+ },
+ {
+  "name": "LeftHandIndex1",
+  "parent": "LeftHand",
+  "deform": true,
+  "head": [
+   0.69554,
+   -0.033,
+   1.36986
+  ],
+  "tail": [
+   0.72874,
+   -0.036,
+   1.36858
+  ]
+ },
+ {
+  "name": "LeftHandIndex2",
+  "parent": "LeftHandIndex1",
+  "deform": true,
+  "head": [
+   0.72874,
+   -0.036,
+   1.36858
+  ],
+  "tail": [
+   0.74866,
+   -0.039,
+   1.36731
+  ]
+ },
+ {
+  "name": "LeftHandIndex3",
+  "parent": "LeftHandIndex2",
+  "deform": true,
+  "head": [
+   0.74866,
+   -0.039,
+   1.36731
+  ],
+  "tail": [
+   0.76526,
+   -0.042,
+   1.36603
+  ]
+ },
+ {
+  "name": "LeftHandMiddle1",
+  "parent": "LeftHand",
+  "deform": true,
+  "head": [
+   0.69886,
+   -0.011,
+   1.36986
+  ],
+  "tail": [
+   0.73538,
+   -0.012,
+   1.36858
+  ]
+ },
+ {
+  "name": "LeftHandMiddle2",
+  "parent": "LeftHandMiddle1",
+  "deform": true,
+  "head": [
+   0.73538,
+   -0.012,
+   1.36858
+  ],
+  "tail": [
+   0.75862,
+   -0.013,
+   1.36731
+  ]
+ },
+ {
+  "name": "LeftHandMiddle3",
+  "parent": "LeftHandMiddle2",
+  "deform": true,
+  "head": [
+   0.75862,
+   -0.013,
+   1.36731
+  ],
+  "tail": [
+   0.77605,
+   -0.014,
+   1.36603
+  ]
+ },
+ {
+  "name": "LeftHandRing1",
+  "parent": "LeftHand",
+  "deform": true,
+  "head": [
+   0.69554,
+   0.011,
+   1.36986
+  ],
+  "tail": [
+   0.72874,
+   0.012,
+   1.36858
+  ]
+ },
+ {
+  "name": "LeftHandRing2",
+  "parent": "LeftHandRing1",
+  "deform": true,
+  "head": [
+   0.72874,
+   0.012,
+   1.36858
+  ],
+  "tail": [
+   0.75032,
+   0.013,
+   1.36731
+  ]
+ },
+ {
+  "name": "LeftHandRing3",
+  "parent": "LeftHandRing2",
+  "deform": true,
+  "head": [
+   0.75032,
+   0.013,
+   1.36731
+  ],
+  "tail": [
+   0.76692,
+   0.014,
+   1.36603
+  ]
+ },
+ {
+  "name": "LeftHandLittle1",
+  "parent": "LeftHand",
+  "deform": true,
+  "head": [
+   0.6889,
+   0.032,
+   1.36986
+  ],
+  "tail": [
+   0.71546,
+   0.036,
+   1.36858
+  ]
+ },
+ {
+  "name": "LeftHandLittle2",
+  "parent": "LeftHandLittle1",
+  "deform": true,
+  "head": [
+   0.71546,
+   0.036,
+   1.36858
+  ],
+  "tail": [
+   0.73206,
+   0.04,
+   1.36731
+  ]
+ },
+ {
+  "name": "LeftHandLittle3",
+  "parent": "LeftHandLittle2",
+  "deform": true,
+  "head": [
+   0.73206,
+   0.04,
+   1.36731
+  ],
+  "tail": [
+   0.747,
+   0.044,
+   1.36603
+  ]
+ },
+ {
+  "name": "LeftHandThumb1",
+  "parent": "LeftHand",
+  "deform": true,
+  "head": [
+   0.62416,
+   -0.03,
+   1.35966
+  ],
+  "tail": [
+   0.65985,
+   -0.05,
+   1.35966
+  ]
+ },
+ {
+  "name": "LeftHandThumb2",
+  "parent": "LeftHandThumb1",
+  "deform": true,
+  "head": [
+   0.65985,
+   -0.05,
+   1.35966
+  ],
+  "tail": [
+   0.68558,
+   -0.07,
+   1.35456
+  ]
+ },
+ {
+  "name": "LeftHandThumb3",
+  "parent": "LeftHandThumb2",
+  "deform": true,
+  "head": [
+   0.68558,
+   -0.07,
+   1.35456
+  ],
+  "tail": [
+   0.71712,
+   -0.093,
+   1.34861
+  ]
+ },
+ {
+  "name": "RightShoulder",
+  "parent": "Spine2",
+  "deform": true,
+  "head": [
+   -0.03,
+   0.0,
+   1.40276
+  ],
+  "tail": [
+   -0.17264,
+   0.0,
+   1.37326
+  ]
+ },
+ {
+  "name": "RightArm",
+  "parent": "RightShoulder",
+  "deform": true,
+  "head": [
+   -0.17264,
+   0.0,
+   1.37326
+  ],
+  "tail": [
+   -0.3901,
+   0.0,
+   1.37326
+  ]
+ },
+ {
+  "name": "RightForeArm",
+  "parent": "RightArm",
+  "deform": true,
+  "head": [
+   -0.3901,
+   0.0,
+   1.37326
+  ],
+  "tail": [
+   -0.59926,
+   0.0,
+   1.37326
+  ]
+ },
+ {
+  "name": "RightHand",
+  "parent": "RightForeArm",
+  "deform": true,
+  "head": [
+   -0.59926,
+   0.0,
+   1.37326
+  ],
+  "tail": [
+   -0.69886,
+   0.0,
+   1.36986
+  ]
+ },
+ {
+  "name": "RightHandIndex1",
+  "parent": "RightHand",
+  "deform": true,
+  "head": [
+   -0.69554,
+   -0.033,
+   1.36986
+  ],
+  "tail": [
+   -0.72874,
+   -0.036,
+   1.36858
+  ]
+ },
+ {
+  "name": "RightHandIndex2",
+  "parent": "RightHandIndex1",
+  "deform": true,
+  "head": [
+   -0.72874,
+   -0.036,
+   1.36858
+  ],
+  "tail": [
+   -0.74866,
+   -0.039,
+   1.36731
+  ]
+ },
+ {
+  "name": "RightHandIndex3",
+  "parent": "RightHandIndex2",
+  "deform": true,
+  "head": [
+   -0.74866,
+   -0.039,
+   1.36731
+  ],
+  "tail": [
+   -0.76526,
+   -0.042,
+   1.36603
+  ]
+ },
+ {
+  "name": "RightHandMiddle1",
+  "parent": "RightHand",
+  "deform": true,
+  "head": [
+   -0.69886,
+   -0.011,
+   1.36986
+  ],
+  "tail": [
+   -0.73538,
+   -0.012,
+   1.36858
+  ]
+ },
+ {
+  "name": "RightHandMiddle2",
+  "parent": "RightHandMiddle1",
+  "deform": true,
+  "head": [
+   -0.73538,
+   -0.012,
+   1.36858
+  ],
+  "tail": [
+   -0.75862,
+   -0.013,
+   1.36731
+  ]
+ },
+ {
+  "name": "RightHandMiddle3",
+  "parent": "RightHandMiddle2",
+  "deform": true,
+  "head": [
+   -0.75862,
+   -0.013,
+   1.36731
+  ],
+  "tail": [
+   -0.77605,
+   -0.014,
+   1.36603
+  ]
+ },
+ {
+  "name": "RightHandRing1",
+  "parent": "RightHand",
+  "deform": true,
+  "head": [
+   -0.69554,
+   0.011,
+   1.36986
+  ],
+  "tail": [
+   -0.72874,
+   0.012,
+   1.36858
+  ]
+ },
+ {
+  "name": "RightHandRing2",
+  "parent": "RightHandRing1",
+  "deform": true,
+  "head": [
+   -0.72874,
+   0.012,
+   1.36858
+  ],
+  "tail": [
+   -0.75032,
+   0.013,
+   1.36731
+  ]
+ },
+ {
+  "name": "RightHandRing3",
+  "parent": "RightHandRing2",
+  "deform": true,
+  "head": [
+   -0.75032,
+   0.013,
+   1.36731
+  ],
+  "tail": [
+   -0.76692,
+   0.014,
+   1.36603
+  ]
+ },
+ {
+  "name": "RightHandLittle1",
+  "parent": "RightHand",
+  "deform": true,
+  "head": [
+   -0.6889,
+   0.032,
+   1.36986
+  ],
+  "tail": [
+   -0.71546,
+   0.036,
+   1.36858
+  ]
+ },
+ {
+  "name": "RightHandLittle2",
+  "parent": "RightHandLittle1",
+  "deform": true,
+  "head": [
+   -0.71546,
+   0.036,
+   1.36858
+  ],
+  "tail": [
+   -0.73206,
+   0.04,
+   1.36731
+  ]
+ },
+ {
+  "name": "RightHandLittle3",
+  "parent": "RightHandLittle2",
+  "deform": true,
+  "head": [
+   -0.73206,
+   0.04,
+   1.36731
+  ],
+  "tail": [
+   -0.747,
+   0.044,
+   1.36603
+  ]
+ },
+ {
+  "name": "RightHandThumb1",
+  "parent": "RightHand",
+  "deform": true,
+  "head": [
+   -0.62416,
+   -0.03,
+   1.35966
+  ],
+  "tail": [
+   -0.65985,
+   -0.05,
+   1.35966
+  ]
+ },
+ {
+  "name": "RightHandThumb2",
+  "parent": "RightHandThumb1",
+  "deform": true,
+  "head": [
+   -0.65985,
+   -0.05,
+   1.35966
+  ],
+  "tail": [
+   -0.68558,
+   -0.07,
+   1.35456
+  ]
+ },
+ {
+  "name": "RightHandThumb3",
+  "parent": "RightHandThumb2",
+  "deform": true,
+  "head": [
+   -0.68558,
+   -0.07,
+   1.35456
+  ],
+  "tail": [
+   -0.71712,
+   -0.093,
+   1.34861
+  ]
+ },
+ {
+  "name": "LeftUpLeg",
+  "parent": "Hips",
+  "deform": true,
+  "head": [
+   0.0776,
+   0.0,
+   0.87275
+  ],
+  "tail": [
+   0.08924,
+   0.006,
+   0.47663
+  ]
+ },
+ {
+  "name": "LeftLeg",
+  "parent": "LeftUpLeg",
+  "deform": true,
+  "head": [
+   0.08924,
+   0.006,
+   0.47663
+  ],
+  "tail": [
+   0.0882,
+   0.008,
+   0.08919
+  ]
+ },
+ {
+  "name": "LeftFoot",
+  "parent": "LeftLeg",
+  "deform": true,
+  "head": [
+   0.0882,
+   0.008,
+   0.08919
+  ],
+  "tail": [
+   0.0882,
+   -0.1125,
+   0.02409
+  ]
+ },
+ {
+  "name": "LeftToeBase",
+  "parent": "LeftFoot",
+  "deform": true,
+  "head": [
+   0.0882,
+   -0.1125,
+   0.02409
+  ],
+  "tail": [
+   0.0882,
+   -0.1965,
+   0.01265
+  ]
+ },
+ {
+  "name": "RightUpLeg",
+  "parent": "Hips",
+  "deform": true,
+  "head": [
+   -0.0776,
+   0.0,
+   0.87275
+  ],
+  "tail": [
+   -0.08924,
+   0.006,
+   0.47663
+  ]
+ },
+ {
+  "name": "RightLeg",
+  "parent": "RightUpLeg",
+  "deform": true,
+  "head": [
+   -0.08924,
+   0.006,
+   0.47663
+  ],
+  "tail": [
+   -0.0882,
+   0.008,
+   0.08919
+  ]
+ },
+ {
+  "name": "RightFoot",
+  "parent": "RightLeg",
+  "deform": true,
+  "head": [
+   -0.0882,
+   0.008,
+   0.08919
+  ],
+  "tail": [
+   -0.0882,
+   -0.1125,
+   0.02409
+  ]
+ },
+ {
+  "name": "RightToeBase",
+  "parent": "RightFoot",
+  "deform": true,
+  "head": [
+   -0.0882,
+   -0.1125,
+   0.02409
+  ],
+  "tail": [
+   -0.0882,
+   -0.1965,
+   0.01265
+  ]
+ },
+ {
+  "name": "ctl_IK_Hand.L",
+  "parent": "Root",
+  "deform": false,
+  "head": [
+   0.59926,
+   0.0,
+   1.37326
+  ],
+  "tail": [
+   0.65926,
+   0.0,
+   1.37326
+  ]
+ },
+ {
+  "name": "ctl_IK_Foot.L",
+  "parent": "Root",
+  "deform": false,
+  "head": [
+   0.0882,
+   0.008,
+   0.0
+  ],
+  "tail": [
+   0.0882,
+   -0.112,
+   0.0
+  ]
+ },
+ {
+  "name": "ctl_Pole_Elbow.L",
+  "parent": "Root",
+  "deform": false,
+  "head": [
+   0.3901,
+   0.35,
+   1.37326
+  ],
+  "tail": [
+   0.3901,
+   0.42,
+   1.37326
+  ]
+ },
+ {
+  "name": "ctl_Pole_Knee.L",
+  "parent": "Root",
+  "deform": false,
+  "head": [
+   0.08924,
+   -0.444,
+   0.47663
+  ],
+  "tail": [
+   0.08924,
+   -0.514,
+   0.47663
+  ]
+ },
+ {
+  "name": "ctl_IK_Hand.R",
+  "parent": "Root",
+  "deform": false,
+  "head": [
+   -0.59926,
+   0.0,
+   1.37326
+  ],
+  "tail": [
+   -0.65926,
+   0.0,
+   1.37326
+  ]
+ },
+ {
+  "name": "ctl_IK_Foot.R",
+  "parent": "Root",
+  "deform": false,
+  "head": [
+   -0.0882,
+   0.008,
+   0.0
+  ],
+  "tail": [
+   -0.0882,
+   -0.112,
+   0.0
+  ]
+ },
+ {
+  "name": "ctl_Pole_Elbow.R",
+  "parent": "Root",
+  "deform": false,
+  "head": [
+   -0.3901,
+   0.35,
+   1.37326
+  ],
+  "tail": [
+   -0.3901,
+   0.42,
+   1.37326
+  ]
+ },
+ {
+  "name": "ctl_Pole_Knee.R",
+  "parent": "Root",
+  "deform": false,
+  "head": [
+   -0.08924,
+   -0.444,
+   0.47663
+  ],
+  "tail": [
+   -0.08924,
+   -0.514,
+   0.47663
+  ]
+ },
+ {
+  "name": "ctl_Pelvis",
+  "parent": "Root",
+  "deform": false,
+  "head": [
+   0.0,
+   0.0,
+   0.91566
+  ],
+  "tail": [
+   0.0,
+   -0.12,
+   0.91566
+  ]
+ },
+ {
+  "name": "ctl_Chest",
+  "parent": "Root",
+  "deform": false,
+  "head": [
+   0.0,
+   0.0,
+   1.2936
+  ],
+  "tail": [
+   0.0,
+   -0.12,
+   1.2936
+  ]
+ },
+ {
+  "name": "ctl_Head",
+  "parent": "Root",
+  "deform": false,
+  "head": [
+   0.0,
+   0.0,
+   1.50096
+  ],
+  "tail": [
+   0.0,
+   -0.12,
+   1.50096
+  ]
+ },
+ {
+  "name": "ctl_EyeAim",
+  "parent": "Root",
+  "deform": false,
+  "head": [
+   0.0,
+   -0.45,
+   1.58982
+  ],
+  "tail": [
+   0.0,
+   -0.5,
+   1.58982
+  ]
+ }
+]

@@ -1,0 +1,106 @@
+[
+ {
+  "name": "Hair_Wavy_Brown",
+  "category": "Hair",
+  "file": "Hair/Male/Male_Hair_Wavy_Brown.glb",
+  "bytes": 403264,
+  "triangles": 13744,
+  "sex": "male"
+ },
+ {
+  "name": "Hair_Short_Black",
+  "category": "Hair",
+  "file": "Hair/Male/Male_Hair_Short_Black.glb",
+  "bytes": 403256,
+  "triangles": 13744,
+  "sex": "male"
+ },
+ {
+  "name": "Tee_White",
+  "category": "Casual",
+  "file": "Clothing/Casual/Male_Tee_White.glb",
+  "bytes": 102328,
+  "triangles": 3008,
+  "sex": "male"
+ },
+ {
+  "name": "Hoodie_Grey",
+  "category": "Casual",
+  "file": "Clothing/Casual/Male_Hoodie_Grey.glb",
+  "bytes": 199896,
+  "triangles": 6492,
+  "sex": "male"
+ },
+ {
+  "name": "Jacket_Leather_Black",
+  "category": "Casual",
+  "file": "Clothing/Casual/Male_Jacket_Leather_Black.glb",
+  "bytes": 195520,
+  "triangles": 6332,
+  "sex": "male"
+ },
+ {
+  "name": "Blazer_Navy",
+  "category": "Formal",
+  "file": "Clothing/Formal/Male_Blazer_Navy.glb",
+  "bytes": 204488,
+  "triangles": 6656,
+  "sex": "male"
+ },
+ {
+  "name": "Pants_Cargo_Black",
+  "category": "Casual",
+  "file": "Clothing/Casual/Male_Pants_Cargo_Black.glb",
+  "bytes": 152844,
+  "triangles": 4808,
+  "sex": "male"
+ },
+ {
+  "name": "Jeans_Blue",
+  "category": "Casual",
+  "file": "Clothing/Casual/Male_Jeans_Blue.glb",
+  "bytes": 152836,
+  "triangles": 4808,
+  "sex": "male"
+ },
+ {
+  "name": "Shorts_Khaki",
+  "category": "Sport",
+  "file": "Clothing/Sport/Male_Shorts_Khaki.glb",
+  "bytes": 75328,
+  "triangles": 2040,
+  "sex": "male"
+ },
+ {
+  "name": "Sneakers_White",
+  "category": "Casual",
+  "file": "Clothing/Casual/Male_Sneakers_White.glb",
+  "bytes": 106044,
+  "triangles": 3128,
+  "sex": "male"
+ },
+ {
+  "name": "Boots_Black",
+  "category": "Casual",
+  "file": "Clothing/Casual/Male_Boots_Black.glb",
+  "bytes": 131376,
+  "triangles": 4032,
+  "sex": "male"
+ },
+ {
+  "name": "Chain_Silver",
+  "category": "Accessories",
+  "file": "Accessories/Male_Chain_Silver.glb",
+  "bytes": 39756,
+  "triangles": 768,
+  "sex": "male"
+ },
+ {
+  "name": "Watch",
+  "category": "Accessories",
+  "file": "Accessories/Male_Watch.glb",
+  "bytes": 39804,
+  "triangles": 768,
+  "sex": "male"
+ }
+]

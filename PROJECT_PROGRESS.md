@@ -155,8 +155,16 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
    Faz 5 Chat PR'ı onay bekliyor: önce iPhone'da sohbet/topluluk denemesi, sonra push gönderici (Edge Function) ve eksik topluluk arayüzleri.
 6. Lisans doğrulaması ve uygulama içi lisans ekranı (yayın öncesi).
 
+## 10b. Özgün 3D karakter üretim paketi (Faz 0 mockup) — IN_PROGRESS (2026-12-09)
+- **Dal:** `claude/hopeful-cerf-8uqbxu` (PR **açılmadı**). **Kapsam:** `avatar-pack/` (uygulama koduna dokunmaz): `SocialHub_Avatar_Pack/` (Blender betikleri, .blend, GLB'ler, QC kanıtları) ve `viewer/` (Three.js görüntüleyici).
+- **Ne yapıldı:** Blender 5.3.1 (`pip install bpy`) ile erkek (1.78 m) ve kadın (1.68 m) proxy karakter; 55 deform kemik + 12 kontrol kemiği; 41 morph target; 9 FK klip; 9+9 giysi, 3 saç, 4 aksesuar (25 modüler GLB); Three.js ile modüler yükleme (parçalar gövde iskeletine kemik adıyla bağlanır). Etiket: `UI_ONLY`/mockup. Detay ve eksikler: `avatar-pack/SocialHub_Avatar_Pack/Documentation/QUALITY_REPORT.md`.
+- **Doğrulandı:** `validate_pack.py` (25 parça uyumlu, boy ölçüldü, 55 eklem, 41 morph, 9 klip); masaüstü headless Chromium'da görüntüleyici yüklendi, konsol hatası yok; `npx tsc --noEmit` temiz; `npm test` 561/561 (repo etkilenmedi); Blender Cycles QC render'ları (poz, eklem, yüz).
+- **Doğrulanmadı / eksik:** telefon (Expo Go/expo-gl) hiç denenmedi; mobil performans ölçülmedi; UV yok; PBR doku yok; LOD yok; FBX yok; IK kısıtları hareket ettirilerek test edilmedi; el kaba ve yırtıklı; yüz karikatürize; blink köşelerde açık; 50+ blendshape hedefi karşılanmadı (41); istenen kıyafet/saç/animasyonların yarısı yok.
+- **Teknik borç / karar bekleyen:** (1) Prosedürel gövde "heykel kalitesi"ne ulaşamaz; gerçek kalite için ya elle sculpt/retopo (insan sanatçı), ya lisanslı temel mesh (ör. MB-Lab/CC0 base mesh, lisans `docs/AVATAR-ASSET-PIPELINE.md`'ye kaydedilerek) ya da mevcut Rocketbox hattıyla birleştirme kararı gerekiyor. (2) RN'de GLB'ye gömülü doku çözülemez; telefon yolu için ayrı doku dosyası gerekir. (3) Paket depoya ~63 MB ekler (QC PNG'leri ve GLB'ler); gerekirse QC görselleri Git LFS'e taşınır.
+- **Artifact (özel, yalnızca sahibi):** https://claude.ai/artifact/Jp56MtW9zyvh7VnzaA4L7r
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-09
-- **Görev:** Faz 5 (yol haritası): Realtime sohbet, grup sohbetleri ve topluluklar.
-- **Önemli dosyalar:** `supabase/migrations/2026060{1,2,3}000000_*.sql`, `supabase/verification/{local_chat.py,live_chat.py,live_chat.mjs,live_chat_part2.mjs}`, `src/features/chat/*`, `src/features/communities/*`, `src/shared/utils/{messagingErrors,rpc}.ts`, `app/chat/*`, `app/community/*`, `docs/{PHASE-5-CHAT-COMMUNITIES,CHAT-ARCHITECTURE,MESSAGE-DATA-MODEL,COMMUNITY-ARCHITECTURE,CHAT-SECURITY-RLS,REALTIME-MESSAGING}.md`.
+- **Görev:** Özgün 3D karakter üretim paketi, Faz 0 mockup (önceki görev: Faz 5 Chat).
+- **Önemli dosyalar (mockup):** `avatar-pack/SocialHub_Avatar_Pack/BlenderScripts/*`, `avatar-pack/viewer/*`, `avatar-pack/SocialHub_Avatar_Pack/Documentation/QUALITY_REPORT.md`. **Önceki görev:** `supabase/migrations/2026060{1,2,3}000000_*.sql`, `supabase/verification/{local_chat.py,live_chat.py,live_chat.mjs,live_chat_part2.mjs}`, `src/features/chat/*`, `src/features/communities/*`, `src/shared/utils/{messagingErrors,rpc}.ts`, `app/chat/*`, `app/community/*`, `docs/{PHASE-5-CHAT-COMMUNITIES,CHAT-ARCHITECTURE,MESSAGE-DATA-MODEL,COMMUNITY-ARCHITECTURE,CHAT-SECURITY-RLS,REALTIME-MESSAGING}.md`.
 - **Son durum:** Faz 1–5 (i18n) `MERGED`; Faz 5 Chat `REVIEW` (PR açık, **birleştirilmedi**). Hiçbir şey gerçek telefonda denenmedi (`DEVICE_TESTED` yok). Chat migration'ları canlıda; canlı çok kullanıcılı test 147/147.
