@@ -1,0 +1,43 @@
+name: Baseline migration history
+
+# ONE-TIME, MANUAL. Tells Supabase that every migration file in this branch is already applied to the live database.
+# Needed because the first migrations were applied by running SQL directly, so the database has no migration history.
+# Run it after merging the pull requests whose migrations are already live, and before relying on the Deploy workflow.
+# It changes only the history table, never your data or schema.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type BASELINE to confirm that every migration file on main is ALREADY applied to the live database"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  SUPABASE_PROJECT_REF: pdpbrxwvgbejshnalryq
+
+jobs:
+  baseline:
+    if: github.event.inputs.confirm == 'BASELINE'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Mark all local migrations as applied
+        run: |
+          for f in supabase/migrations/*.sql; do
+            v="$(basename "$f" | cut -d_ -f1)"
+            echo "marking $v as applied"
+            supabase migration repair --status applied "$v"
+          done
+      - name: Show the result
+        run: supabase migration list
