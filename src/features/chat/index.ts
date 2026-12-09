@@ -1,4 +1,7 @@
 import { withModuleGate, type FeatureModule } from '@/core/modules';
+import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
+
+import { MessageUserSection } from './components/MessageUserSection';
 
 import { manifest } from './manifest';
 import { ChatNotificationsScreen as ChatNotificationsScreenBase } from './screens/ChatNotificationsScreen';
@@ -10,7 +13,9 @@ import { MessagesScreen as MessagesScreenBase } from './screens/MessagesScreen';
 import { NewChatScreen as NewChatScreenBase } from './screens/NewChatScreen';
 import { NewGroupScreen as NewGroupScreenBase } from './screens/NewGroupScreen';
 
-export const chatModule: FeatureModule = { manifest };
+const messageSection: PublicProfileSection = { id: 'chat.message', order: 25, component: MessageUserSection };
+
+export const chatModule: FeatureModule = { manifest, extensions: { [PUBLIC_PROFILE_EXTENSION]: [messageSection] } };
 
 export const MessagesScreen = withModuleGate(manifest.id, MessagesScreenBase);
 export const ChatScreen = withModuleGate(manifest.id, ChatScreenBase);

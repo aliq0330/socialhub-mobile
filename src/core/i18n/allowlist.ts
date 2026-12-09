@@ -40,6 +40,7 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
   { pattern: /^src\/features\/world\/services\/mock\//, reason: 'MOCK demo world content (user-generated content).' },
   { pattern: /^src\/core\/mock\//, reason: 'MOCK demo identity (user-generated content).' },
   { pattern: /^src\/features\/chat\/services\/mock\//, reason: 'MOCK demo conversations (user-generated content).' },
+  { pattern: /^src\/features\/communities\/services\/mock\//, reason: 'MOCK demo communities (user-generated content).' },
   { pattern: /^src\/features\/friends\/services\/mock\//, reason: 'MOCK demo people and messages (user-generated content).' },
   {
     pattern: /^src\/features\/avatar\/domain\/animation\.ts$/,

@@ -20,12 +20,12 @@ Son güncelleme: checkpoint 3 (topluluk istemcisi YARIM, aşağıdaki "Topluluk 
 | 6. Yerel doğrulama `supabase/verification/local_chat.py` | ✅ **374 geçti, 0 hata** |
 | 7. Canlı Supabase'e uygulama + çok kullanıcılı Realtime testi | ⬜ |
 | 8. İstemci: saf mantık + testler (`src/features/chat/domain`, `__tests__`) | ✅ 48 test, rol matrisi SQL ile eşit |
-| 9. İstemci: mock + Supabase servisleri (chat: DM + grup) | ✅ (topluluk servisleri ⬜) |
+| 9. İstemci: mock + Supabase servisleri (chat: DM + grup) | ✅ chat + topluluk (12 test geçti) |
 | 10. İstemci: realtime hook'ları (`useChatRoom`, `useInboxSync`) | ✅ sohbet için; gerçek Supabase'e karşı doğrulanmadı ⬜ |
-| 11. Ekranlar + rotalar + i18n (tr/en) | 🟡 chat tamam (liste, sohbet, yeni sohbet/grup, grup bilgisi, davet, arama, bildirim kutusu); topluluk ekranları ⬜ |
+| 11. Ekranlar + rotalar + i18n (tr/en) | ✅ chat + topluluk ekranları yazıldı (keşif/benim/davetler, detay, oluştur, kanal, üyeler, yönetim, davetle katıl); hiçbiri cihazda görülmedi |
 | 12. Bildirim gelen kutusu (uygulama içi) | ✅ `ChatNotificationsScreen` (push yok) |
 | 13. 6 doküman + CLAUDE.md / RULES.md / PROJECT_PROGRESS.md güncellemesi | ⬜ |
-| 14. `npx tsc --noEmit`, `npm test`, `npm run i18n:check` yeşil | ⬜ |
+| 14. `npx tsc --noEmit`, `npm test` (561), `npm run i18n:check` | ✅ checkpoint 4'te yeşil (son kontrol bu tabloya yazılan commit) |
 | 15. Commit + push + PR + dur | ⬜ |
 
 Hiçbir özellik DEVICE_TESTED değil. Hiçbir şey canlı Supabase'e uygulanmadı (migration'lar sadece yerel Postgres 16'da çalıştı).
@@ -57,15 +57,11 @@ cd supabase/verification && python3 local_chat.py [dbname]     # varsayılan t6;
 Yerel DB sıfırlanmışsa: bir DB oluştur, shim'leri uygula, Faz 2–4 migration'larını sırayla uygula, sonra yeni 3 migration'ı.
 - ⬜ `supabase/verification/README.md` içine `local_chat.py` kurulumu ve çalıştırma girişi ekle.
 
-### TOPLULUK İSTEMCİSİ DURUMU (checkpoint 3, YARIM — bu commit'te `tsc` kırık olabilir)
-✅ Yapıldı: `src/features/communities/types/index.ts` (yeni tipler), `domain/mappers.ts` + `__tests__/communityDomain.test.ts` (6 test geçti), `services/communityService.ts` (arayüz), `services/supabase/supabaseCommunityService.ts` (tüm RPC'ler), `services/mock/mockCommunityService.ts` (DEMO), `services/index.ts` (fabrika). Hata eşleme ve RPC yardımcıları `src/shared/utils/{messagingErrors,rpc}.ts` içine taşındı (chat'te yeniden dışa aktarım var).
-⬜ Kalan (sırayla):
-1. `hooks/communityQueries.ts` (discover/mine/get/channels/members/requests/invites/reports/myInvites sorguları + invalidate).
-2. Eski dosyaları yeni tiplere uydur (şu an `tsc` hatası veriyor): `components/CommunityCard.tsx` (eski `accent/icon/channelCount` alanları yok: `CATEGORY_ICONS` + `accentIndex` kullan, kategori etiketi `communities.categories.<key>`), `components/RecommendedCommunitiesSection.tsx` (`useRecommendedCommunities` silindi; `discover` ilk 5), `screens/CommunitiesScreen.tsx`, `index.ts` (silinen hook'u dışa aktarmasın).
-3. Ekranlar: CommunitiesScreen (Keşfet/Benim/Davetler sekmeleri, arama, kategori, sıralama, oluştur), CommunityScreen (detay: katıl/başvur/ayrıl, kanal listesi, yönetici girişleri), CommunityCreateScreen, ChannelScreen (`ChatRoomView` — `@/features/chat/public` — `scope="community"`, `myRole`, `readOnlyReason` = kanal `canPost` false ise), CommunityMembersScreen (rol/at/yasakla/sustur), CommunityManageScreen (ayarlar, kanal yönetimi, başvurular, davetler, raporlar), JoinCommunityScreen (davet token'ı önizleme + katıl).
-4. Rotalar: `app/community/new.tsx`, `app/community/[id]/index.tsx`, `members.tsx`, `manage.tsx`, `channel/[channelId].tsx`, `app/community/join/[token].tsx`; `ROUTES` (`src/core/config/routes.ts`) ve `app/_layout.tsx` Stack.Screen başlıkları; `src/features/index.ts` dışa aktarımları.
-5. i18n: `communities` namespace'ine yeni bölümler (iki dilde). Üretici betik oturum scratchpad'indeydi (kaybolabilir): `src/core/i18n/locales/{en,tr}/communities.ts` dosyalarını elle genişlet; mevcut `communitiesScreen/communityCard/recommendedCommunitiesSection` bölümlerini koru. Kullanılmayan anahtar bırakma (`npm test` "dead text" testi kırar); `allowlist.ts`'e `communities/services/mock/` ekle.
-6. Sohbetten bağlantılar: profil/arkadaş listesinden "Mesaj" düğmesi (`chatServices.chat.startDirect` + `ROUTES.chat`), topluluk ve etkinlik ekranlarından bağlantı.
+### TOPLULUK İSTEMCİSİ DURUMU (checkpoint 4, ✅ tamam; `tsc` temiz, `npm test` 561 geçti)
+✅ `types`, `domain/mappers.ts`, `services/` (arayüz + Supabase RPC + DEMO mock + fabrika), `hooks/communityQueries.ts`, `components/` (CommunityCard, RecommendedCommunitiesSection), `screens/` (CommunitiesScreen, CommunityScreen, CommunityCreateScreen, ChannelScreen, CommunityMembersScreen, CommunityManageScreen, JoinCommunityScreen), rotalar `app/community/*`, `ROUTES.community*`, `_layout.tsx` başlıkları, `communities/index.ts` ve `src/features/index.ts` dışa aktarımları, `allowlist.ts` girişi, i18n `communities` (iki dilde), testler (`communityDomain` 6 + `communityServices` 6).
+✅ Profil sayfasına "Mesaj gönder" bölümü: `chat/components/MessageUserSection.tsx`, `PUBLIC_PROFILE_EXTENSION` genişletme noktasıyla (friends modülüne bağımlılık eklenmedi).
+⬜ Bilerek yapılmayan / eksik: sahipliği devretme arayüzü (servis `transferOwnership` var, ekran yok); kanal sırasını değiştirme arayüzü (servis var); topluluğa kullanıcı davet etme arayüzü (`inviteUser` servisi var); etkinlik/Virtual Venue ekranlarından kanala bağlantı; topluluk avatar/kapak yükleme arayüzü; kanal düzenleme (yalnız oluştur/sil var).
+⚠ `src/core/i18n/locales/{en,tr}/messages.ts` artık ELLE bakımlı (profile bölümü eklendi); scratchpad'deki üretici betiği yeniden çalıştırma, bölümü siler.
 
 ### B0. Bu checkpoint'te eklenenler (chat istemcisi, ✅)
 `src/features/chat/`: `domain/` (permissions, messageList, reactions, mentions, typing, validation, mappers), `services/` (chatService arayüzleri; `supabase/` RPC + depolama yükleme + Realtime; `mock/` DEMO), `hooks/` (chatQueries, useChatRoom, useMediaPicker, useVoiceRecorder, useAttachmentUrls), `components/`, `screens/`, `public.ts` (ChatRoomView diğer modüller için). Rotalar `app/chat/*`. Yeni paketler: expo-document-picker, expo-clipboard, expo-audio, expo-video (`app.json` pluginleri eklendi). Sesli mesaj/video/dosya/pano Expo Go'da cihazda DOĞRULANMADI.
@@ -83,9 +79,9 @@ Mevcut yapıyı genişlet, yeni sekme açma: `src/features/chat/*` (mock `conver
 - ✅ Sohbet listesi (fotoğraf, son mesaj, saat, okunmamış, çevrimiçi nokta, susturma/sabit işareti, filtre Tümü/Okunmamış/Direkt/Gruplar, arama, yeni sohbet).
 - ✅ Sohbet ekranı (balonlar, gönderen, saat, durum, yanıt önizleme, tepkiler, düzenlendi, silindi, yazıyor, emoji, ek, kamera/galeri, ses, gönder).
 - ✅ Grup: oluştur, üye seçici, bilgi, üyeler, yönetici ayarları, davetler, medya galerisi, ayarlar.
-- ⬜ Topluluk: keşif, detay, oluştur, ana sayfa, kanal listesi, kanal sohbeti, üyeler, rol yönetimi, davetler, başvurular, ayarlar, moderasyon.
+- ✅ Topluluk (yazıldı, cihazda görülmedi): keşif, detay, oluştur, kanal listesi, kanal sohbeti, üyeler, rol yönetimi, davetler, başvurular, ayarlar, raporlar, kapatma.
 - ⬜ Durumlar: yükleniyor/boş/hata/başarı/çevrimdışı/yeniden bağlanıyor/izin yok. Ölü buton yok. Arka ucu olmayanı DEMO/MOCK etiketle.
-- ⬜ Profil, arkadaş listesi, kullanıcı arama, topluluk, etkinlik ve Virtual Venue'dan sohbete bağlantılar.
+- 🟡 Profilden "Mesaj gönder" ✅. Arkadaş listesi satırı, etkinlik ve Virtual Venue'dan bağlantı ⬜ (yeni sohbet ekranı zaten arkadaş arayıp DM açar).
 - ✅ Uygulama içi bildirim gelen kutusu (`list_notifications`, `mark_notifications_read`).
 
 ### D. Canlı doğrulama (üretim projesi; sahibe açıkça bildir)

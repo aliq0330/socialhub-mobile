@@ -212,6 +212,10 @@ export default {
     fromUser: 'From',
     hint: 'Type to search this chat.',
   },
+  profile: {
+    message: 'Send a message',
+    hint: 'Messages are private to the two of you.',
+  },
   errors: {
     notSignedIn: 'Sign in to continue.',
     notMember: 'You are not part of this conversation.',

@@ -212,6 +212,10 @@ export default {
     fromUser: 'Gönderen',
     hint: 'Bu sohbette aramak için yazın.',
   },
+  profile: {
+    message: 'Mesaj gönder',
+    hint: 'Mesajlar yalnızca ikinizin arasında kalır.',
+  },
   errors: {
     notSignedIn: 'Devam etmek için giriş yapın.',
     notMember: 'Bu sohbetin bir parçası değilsiniz.',
