@@ -47,7 +47,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Açık PR:** Faz 5 PR'ı (aşağıda, Bölüm 9). Kullanıcı onayı bekleyen birleştirme: **Faz 5 PR'ı**.
+- **Açık PR:** [#12](https://github.com/aliq0330/socialhub-mobile/pull/12) (Faz 5). Kullanıcı onayı bekleyen birleştirme: **Faz 5 PR'ı**.
 - **Bekleyen:** kullanıcının iPhone'da `3D character test` ekranını denemesi ve çıkan hata metnini iletmesi.
 - **Bekleyen entegrasyonlar:** gerçek `database` migration adımının ilk gerçek çalıştırması (bir sonraki migration ile).
 - **Tamamlanmamış:** dünya içi avatarların GLB karakterlerle değiştirilmesi; avatar yaratma ekranında 3D önizleme; koşma/el sallama/alkış/gülme/ağlama/kutlama klipleri; Faz 5.
@@ -127,7 +127,7 @@ Son doğrulama: `phase-5-internationalization` dalı, 2026-12-09 (Faz 5 satırla
 | [#8](https://github.com/aliq0330/socialhub-mobile/pull/8) | `fix/cli-yes-flag` | MERGED | `--yes` (Baseline "Confirmation required" hatası) |
 | [#9](https://github.com/aliq0330/socialhub-mobile/pull/9) | `feat/character-spike` | MERGED | Deneysel 3D karakter laboratuvarı (merge: kullanıcının açık talimatı "Yap ve merge et"); EAS güncellemesi otomatik yayınlandı |
 | [#10](https://github.com/aliq0330/socialhub-mobile/pull/10) | `docs/progress-log` | MERGED | `PROJECT_PROGRESS.md`, `RULES.md`, CLAUDE.md zorunlu talimatı (kullanıcının açık talimatı "Yap ve merge et") |
-| Faz 5 PR (numara aşağıdaki günlükte) | `phase-5-internationalization` | **OPEN, onay bekliyor** | Türkçe/İngilizce dil desteği ve kalıcı proje kuralları |
+| [#12](https://github.com/aliq0330/socialhub-mobile/pull/12) | `phase-5-internationalization` | **OPEN, onay bekliyor** | Türkçe/İngilizce dil desteği ve kalıcı proje kuralları |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -153,3 +153,4 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - 2026-12-09, PR #10 açıldı (bu belge); CI yeşil.
 - 2026-12-09, PR #10 birleştirildi; `PROJECT_PROGRESS.md`, `RULES.md`, `CLAUDE.md` kök dizinde ve `main`'de (doğrulandı: `git ls-files`).
 - 2026-12-09, Faz 5 başladı ve kodlandı: i18n motoru, 20 ad alanı/1548 anahtar tr+en, tüm ekranların çevrilmesi, dil seçici, hesap eşitlemesi, migration (yerelde 20/20), doğrulama testleri; tsc temiz, 499 test geçti, iOS/Android export başarılı. Cihaz/UI/canlı Supabase testi YOK.
+- 2026-12-09, PR #12 açıldı (`phase-5-internationalization` → `main`), birleştirme kullanıcı onayı bekliyor. Migration canlıya henüz uygulanmadı.
