@@ -1,0 +1,117 @@
+import { isWalkable, nearestSeat, resolveCollisions } from './layout.ts';
+import type { MovementState, PlayerState, Seat, SpawnPoint, WorldLayout } from './types.ts';
+
+export const WALK_SPEED = 2.2; // m/s
+export const RUN_SPEED = 4.2; // m/s
+/** Hard ceiling a remote player may be seen moving at (run speed plus lag slack). Faster = rejected. */
+export const MAX_REMOTE_SPEED = RUN_SPEED * 1.6;
+/** Remote players cannot jump across the map: a single step longer than this (metres) is a teleport. */
+export const MAX_TELEPORT_DISTANCE = 6;
+
+/** Joystick direction in world space (|v| <= 1) plus the run button. */
+export interface MoveInput {
+  dx: number;
+  dz: number;
+  run: boolean;
+}
+
+export const NO_INPUT: MoveInput = { dx: 0, dz: 0, run: false };
+
+export function normalizeAngle(a: number): number {
+  let r = a % (Math.PI * 2);
+  if (r > Math.PI) r -= Math.PI * 2;
+  if (r < -Math.PI) r += Math.PI * 2;
+  return r;
+}
+
+export function shortestAngleDelta(from: number, to: number): number {
+  return normalizeAngle(to - from);
+}
+
+export function createPlayerState(userId: string, spawn: SpawnPoint): PlayerState {
+  return { userId, x: spawn.x, z: spawn.z, rot: spawn.rot, movement: 'idle', animation: 'idle', seatId: null };
+}
+
+/** Spawn point for the n-th player so people arriving together don't stack on each other. */
+export function pickSpawn(layout: WorldLayout, index: number): SpawnPoint {
+  const list = layout.spawnPoints;
+  return list[((index % list.length) + list.length) % list.length]!;
+}
+
+/**
+ * Advances the local player by `dt` seconds. Seated players do not move (call `standUp` first).
+ * Movement is slide-along-walls: the full step is tried, then each axis separately, then collisions are resolved.
+ */
+export function stepPlayer(layout: WorldLayout, state: PlayerState, input: MoveInput, dt: number): PlayerState {
+  if (state.movement === 'sit') return state;
+  const mag = Math.hypot(input.dx, input.dz);
+  if (mag < 0.05 || dt <= 0) {
+    return state.movement === 'idle' ? state : { ...state, movement: 'idle' };
+  }
+  const scale = Math.min(1, mag) / mag;
+  const speed = input.run ? RUN_SPEED : WALK_SPEED;
+  const vx = input.dx * scale * speed;
+  const vz = input.dz * scale * speed;
+  let nx = state.x + vx * dt;
+  let nz = state.z + vz * dt;
+  if (!isWalkable(layout, nx, nz)) {
+    if (isWalkable(layout, nx, state.z)) nz = state.z;
+    else if (isWalkable(layout, state.x, nz)) nx = state.x;
+    else {
+      const r = resolveCollisions(layout, nx, nz);
+      nx = r.x;
+      nz = r.z;
+    }
+  }
+  const moved = Math.hypot(nx - state.x, nz - state.z);
+  const movement: MovementState = moved < 1e-4 ? 'idle' : input.run ? 'run' : 'walk';
+  const rot = moved < 1e-4 ? state.rot : Math.atan2(vx, vz);
+  return { ...state, x: nx, z: nz, rot, movement, seatId: null };
+}
+
+/** Seats the player on the nearest free seat within reach. `taken` holds seat ids other players occupy. */
+export function sitDown(layout: WorldLayout, state: PlayerState, taken: ReadonlySet<string>): { state: PlayerState; seat: Seat } | null {
+  if (state.movement === 'sit') return null;
+  const free = { ...layout, seats: layout.seats.filter((s) => !taken.has(s.id)) };
+  const seat = nearestSeat(free, state.x, state.z);
+  if (!seat) return null;
+  return { seat, state: { ...state, x: seat.x, z: seat.z, rot: seat.rot, movement: 'sit', seatId: seat.id } };
+}
+
+export function standUp(layout: WorldLayout, state: PlayerState): PlayerState {
+  if (state.movement !== 'sit') return state;
+  // Step one metre in front of the seat so the player never ends up inside furniture.
+  const fx = state.x + Math.sin(state.rot) * 0.9;
+  const fz = state.z + Math.cos(state.rot) * 0.9;
+  const spot = isWalkable(layout, fx, fz) ? { x: fx, z: fz } : resolveCollisions(layout, fx, fz);
+  return { ...state, x: spot.x, z: spot.z, movement: 'idle', seatId: null };
+}
+
+export type MoveRejection = 'not_finite' | 'out_of_bounds' | 'inside_wall' | 'too_fast' | 'teleport' | 'bad_state';
+
+const MOVEMENTS: readonly MovementState[] = ['idle', 'walk', 'run', 'sit'];
+
+/**
+ * Receiver-side validation of a remote player's next position. Realtime Broadcast cannot be checked on the
+ * server, so every client defends itself: impossible data is dropped and never rendered.
+ */
+export function validateRemoteMove(
+  layout: WorldLayout,
+  prev: { x: number; z: number } | null,
+  next: { x: number; z: number; rot: number; movement: string },
+  dtSeconds: number,
+): MoveRejection | null {
+  if (![next.x, next.z, next.rot].every(Number.isFinite)) return 'not_finite';
+  if (!MOVEMENTS.includes(next.movement as MovementState)) return 'bad_state';
+  const b = layout.bounds;
+  const slack = 0.5;
+  if (next.x < b.minX - slack || next.x > b.maxX + slack || next.z < b.minZ - slack || next.z > b.maxZ + slack) return 'out_of_bounds';
+  // Colliders are not enforced on remote positions (the sender is authoritative for itself), only gross violations.
+  if (!prev) return null;
+  const dist = Math.hypot(next.x - prev.x, next.z - prev.z);
+  if (dist > MAX_TELEPORT_DISTANCE) return 'teleport';
+  // 1.2 m of slack covers sit/stand snaps and collision corrections; real speed hacks still exceed it quickly.
+  const allowed = MAX_REMOTE_SPEED * Math.max(dtSeconds, 0.05) + 1.2;
+  if (dist > allowed) return 'too_fast';
+  return null;
+}

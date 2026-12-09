@@ -1,0 +1,108 @@
+/**
+ * Shared kernel of the Multiplayer World Engine.
+ *
+ * Everything under `engine/` is plain TypeScript: no React, no React Native, no Expo, no Supabase and no
+ * renderer. It is unit-tested in Node and can drive a 2D view today and a 3D view later.
+ *
+ * Coordinates: metres on the ground plane. `x` goes right, `z` goes "forward" (up the screen in a top-down
+ * view), `rot` is the facing angle in radians (0 = +z, positive turns towards +x).
+ */
+
+export type UserId = string;
+export type RoomId = string;
+
+export interface Vec2 {
+  x: number;
+  z: number;
+}
+
+export type MovementState = 'idle' | 'walk' | 'run' | 'sit';
+
+/** Same ids as the avatar module's animation list (`avatar/domain/animation.ts`). */
+export type PlayerAnimation =
+  | 'idle'
+  | 'walk'
+  | 'run'
+  | 'wave'
+  | 'dance'
+  | 'sit'
+  | 'stand'
+  | 'clap'
+  | 'laugh'
+  | 'cry'
+  | 'celebrate';
+
+export type ConnectionState = 'connected' | 'reconnecting' | 'offline';
+
+export interface PlayerState {
+  userId: UserId;
+  x: number;
+  z: number;
+  rot: number;
+  movement: MovementState;
+  animation: PlayerAnimation;
+  /** Seat the player sits on, when `movement` is `sit`. */
+  seatId: string | null;
+}
+
+/** What the engine knows about one player, local or remote. */
+export interface PlayerInfo {
+  userId: UserId;
+  displayName: string;
+  username: string;
+  avatarUrl: string | null;
+  isHost: boolean;
+  isModerator: boolean;
+  muted: boolean;
+}
+
+export interface Rect {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+export interface SpawnPoint extends Vec2 {
+  rot: number;
+}
+
+export interface Seat extends Vec2 {
+  id: string;
+  /** Direction the seated avatar faces. */
+  rot: number;
+  zoneId?: string;
+}
+
+export type InteractionPointKind = 'door' | 'stage' | 'bar' | 'screen' | 'photo' | 'game' | 'shop' | 'info' | 'bench';
+
+export interface InteractionPoint extends Vec2 {
+  id: string;
+  kind: InteractionPointKind;
+  label: string;
+  radius: number;
+  zoneId?: string;
+}
+
+export type CapacityTier = 'small' | 'medium' | 'large';
+
+/** Spatial description of one venue. Pure data; a renderer decides how it looks. */
+export interface WorldLayout {
+  venueId: string;
+  /** Walkable area. Nothing may leave it. */
+  bounds: Rect;
+  /** Solid boxes (walls, counters, tables) players cannot enter. */
+  colliders: readonly Rect[];
+  spawnPoints: readonly SpawnPoint[];
+  seats: readonly Seat[];
+  interactionPoints: readonly InteractionPoint[];
+  /** Target size class. A target, not a promise: see docs/MOBILE-3D-PERFORMANCE.md. */
+  capacityTier: CapacityTier;
+  /** Default and hard maximum for rooms of this venue (the backend allows up to 200). */
+  capacity: { default: number; max: number };
+  /** Suggested floor colour key for the 2D view; a future 3D scene uses `sceneAssetId` instead. */
+  theme: 'indoor' | 'outdoor' | 'water' | 'stage';
+  sceneAssetId: string;
+}
+
+export const TIER_CAPACITY: Record<CapacityTier, number> = { small: 10, medium: 25, large: 50 };

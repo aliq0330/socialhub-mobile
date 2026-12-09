@@ -5,10 +5,10 @@ import { VenueRegistry, createCustomVenue, validateVenueDefinition } from '../ve
 import { BUILT_IN_VENUES, VENUE_TYPE_IDS, registerBuiltInVenues } from '../venue-types/index.ts';
 
 describe('venue registration', () => {
-  it('registers all nine built-in venue types, each with a valid manifest', () => {
+  it('registers all fifteen built-in venue types, each with a valid manifest', () => {
     const registry = new VenueRegistry();
     registerBuiltInVenues(registry);
-    assert.equal(registry.list().length, 9);
+    assert.equal(registry.list().length, 15);
     for (const id of Object.values(VENUE_TYPE_IDS)) assert.ok(registry.has(id), `missing ${id}`);
     for (const def of BUILT_IN_VENUES) assert.deepEqual(validateVenueDefinition(def), [], def.id);
   });
@@ -114,7 +114,8 @@ describe('venue availability gate', () => {
     registry.subscribe(() => (calls += 1));
     registerBuiltInVenues(registry);
     registry.setEnabled('cafe', false);
-    assert.equal(calls, 10);
+    // One notification per registered venue, plus one for the setEnabled call.
+    assert.equal(calls, BUILT_IN_VENUES.length + 1);
   });
 });
 

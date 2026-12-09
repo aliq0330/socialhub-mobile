@@ -1,0 +1,337 @@
+/**
+ * MOCK / SIMULATED backends.
+ *
+ * These are in-memory test doubles for the two ports (`WorldTransport`, `WorldRoomService`). They exist for
+ * unit tests and for the clearly labelled demo mode. Nothing here talks to Supabase: results obtained with
+ * these classes are NOT evidence that real multiplayer works (see docs/PHASE-4-REALTIME-WORLD.md).
+ */
+import type { MovePacket, EmotePacket } from './protocol.ts';
+import type {
+  ControlEvent,
+  JoinedRoom,
+  PresenceMember,
+  RoomErrorCode,
+  RoomResult,
+  RoomSummary,
+  TransportHandlers,
+  WorldRoomService,
+  WorldTransport,
+} from './ports.ts';
+import type { Scheduler } from './scheduler.ts';
+import type { PlayerInfo, RoomId } from './types.ts';
+
+export interface LoopbackOptions {
+  /** One-way latency in ms. */
+  latencyMs: number;
+  /** Extra random latency, 0..jitterMs. */
+  jitterMs: number;
+  /** 0..1 probability a Broadcast packet is dropped. */
+  loss: number;
+  random: () => number;
+}
+
+interface Endpoint {
+  userId: string;
+  epoch: number;
+  handlers: TransportHandlers;
+  transport: LoopbackTransport;
+}
+
+/** In-memory "Realtime server": rooms of endpoints with latency/jitter/loss on Broadcast and Presence sync. */
+export class LoopbackHub {
+  readonly options: LoopbackOptions;
+  private readonly rooms = new Map<RoomId, Map<string, Endpoint>>();
+  private readonly scheduler: Scheduler;
+  /** Packets handed to the hub / delivered to endpoints, for load estimates in tests. */
+  sent = 0;
+  delivered = 0;
+
+  constructor(scheduler: Scheduler, options: Partial<LoopbackOptions> = {}) {
+    this.scheduler = scheduler;
+    this.options = { latencyMs: 40, jitterMs: 0, loss: 0, random: Math.random, ...options };
+  }
+
+  transport(): LoopbackTransport {
+    return new LoopbackTransport(this);
+  }
+
+  members(roomId: RoomId): PresenceMember[] {
+    return [...(this.rooms.get(roomId)?.values() ?? [])].map((e) => ({ userId: e.userId, epoch: e.epoch, joinedAt: 0 }));
+  }
+
+  /** @internal */
+  _join(roomId: RoomId, ep: Endpoint): void {
+    let room = this.rooms.get(roomId);
+    if (!room) {
+      room = new Map();
+      this.rooms.set(roomId, room);
+    }
+    room.set(ep.userId, ep);
+    this.syncPresence(roomId);
+  }
+
+  /** @internal */
+  _leave(roomId: RoomId, userId: string, ep: Endpoint): void {
+    const room = this.rooms.get(roomId);
+    if (!room || room.get(userId) !== ep) return;
+    room.delete(userId);
+    this.syncPresence(roomId);
+  }
+
+  private delay(): number {
+    return this.options.latencyMs + this.options.random() * this.options.jitterMs;
+  }
+
+  private syncPresence(roomId: RoomId): void {
+    const room = this.rooms.get(roomId);
+    if (!room) return;
+    const members = this.members(roomId);
+    for (const ep of room.values()) this.scheduler.after(this.delay(), () => ep.handlers.onPresence(members));
+  }
+
+  /** @internal Deliver a Broadcast packet to everyone else in the room. */
+  _broadcast(roomId: RoomId, from: string, kind: 'move' | 'emote' | 'control', payload: unknown): void {
+    const room = this.rooms.get(roomId);
+    if (!room) return;
+    this.sent += 1;
+    for (const ep of room.values()) {
+      if (ep.userId === from) continue;
+      if (kind !== 'control' && this.options.random() < this.options.loss) continue;
+      this.scheduler.after(this.delay(), () => {
+        // The endpoint may have left meanwhile.
+        if (this.rooms.get(roomId)?.get(ep.userId) !== ep) return;
+        this.delivered += 1;
+        if (kind === 'move') ep.handlers.onMove(payload);
+        else if (kind === 'emote') ep.handlers.onEmote(payload);
+        else ep.handlers.onControl(payload as ControlEvent);
+      });
+    }
+  }
+
+  /** Test hook: forcibly drop one user's connection as if the socket died. */
+  dropConnection(roomId: RoomId, userId: string): void {
+    const ep = this.rooms.get(roomId)?.get(userId);
+    if (!ep) return;
+    this._leave(roomId, userId, ep);
+    ep.handlers.onStatus('closed');
+  }
+}
+
+export class LoopbackTransport implements WorldTransport {
+  private room: RoomId | null = null;
+  private ep: Endpoint | null = null;
+  private readonly hub: LoopbackHub;
+  /** Test hook: make the next `open` calls fail (simulate an unreachable server). */
+  failOpens = 0;
+
+  constructor(hub: LoopbackHub) {
+    this.hub = hub;
+  }
+
+  async open(roomId: RoomId, self: { userId: string; epoch: number }, handlers: TransportHandlers): Promise<void> {
+    await this.close();
+    if (this.failOpens > 0) {
+      this.failOpens -= 1;
+      handlers.onStatus('error');
+      return;
+    }
+    const ep: Endpoint = { userId: self.userId, epoch: self.epoch, handlers, transport: this };
+    this.room = roomId;
+    this.ep = ep;
+    this.hub._join(roomId, ep);
+    handlers.onStatus('subscribed');
+  }
+
+  async close(): Promise<void> {
+    if (this.room && this.ep) this.hub._leave(this.room, this.ep.userId, this.ep);
+    this.room = null;
+    this.ep = null;
+  }
+
+  sendMove(packet: MovePacket): void {
+    if (this.room && this.ep) this.hub._broadcast(this.room, this.ep.userId, 'move', packet);
+  }
+
+  sendEmote(packet: EmotePacket): void {
+    if (this.room && this.ep) this.hub._broadcast(this.room, this.ep.userId, 'emote', packet);
+  }
+
+  sendControl(event: ControlEvent): void {
+    if (this.room && this.ep) this.hub._broadcast(this.room, this.ep.userId, 'control', event);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------
+
+interface MockRoom {
+  summary: RoomSummary;
+  password: string | null;
+  banned: Set<string>;
+  members: Map<string, { info: PlayerInfo; session: string }>;
+}
+
+export const MOCK_PLAYER = (userId: string, name = userId): PlayerInfo => ({ userId, displayName: name, username: name.toLowerCase(), avatarUrl: null, isHost: false, isModerator: false, muted: false });
+
+/**
+ * In-memory room backend that mimics the rules of the Supabase RPCs: one active room per user, atomic join
+ * (a failed join keeps the old room), capacity, password, bans, host handover, session replacement.
+ */
+export class MockRoomBackend {
+  private readonly rooms = new Map<RoomId, MockRoom>();
+  private readonly userRoom = new Map<string, RoomId>();
+  private seq = 0;
+  private epoch = 0;
+
+  roomOf(userId: string): RoomId | undefined {
+    return this.userRoom.get(userId);
+  }
+
+  room(roomId: RoomId): MockRoom | undefined {
+    return this.rooms.get(roomId);
+  }
+
+  /** @internal */
+  _create(host: PlayerInfo, input: { venueId: string; name: string; capacity: number; access: RoomSummary['access']; password?: string }): RoomResult<JoinedRoom> {
+    if (input.capacity < 2 || input.capacity > 200) return fail('invalid_input', 'Capacity must be between 2 and 200.');
+    if (input.access === 'password' && !input.password) return fail('password_required', 'A password is required.');
+    this.seq += 1;
+    const id = `room-${this.seq}`;
+    this.rooms.set(id, {
+      summary: { id, venueId: input.venueId, name: input.name, hostId: host.userId, access: input.access, status: 'open', capacity: input.capacity, members: 0, eventId: null, createdAt: new Date(0).toISOString() },
+      password: input.password ?? null,
+      banned: new Set(),
+      members: new Map(),
+    });
+    return this._join(host, id, input.password);
+  }
+
+  /** @internal */
+  _join(who: PlayerInfo, roomId: RoomId, password?: string): RoomResult<JoinedRoom> {
+    const room = this.rooms.get(roomId);
+    if (!room) return fail('not_found', 'Room not found.');
+    if (room.summary.status === 'closed') return fail('room_closed', 'Room is closed.');
+    if (room.banned.has(who.userId)) return fail('banned', 'You are banned from this room.');
+    const already = room.members.has(who.userId);
+    if (room.summary.status === 'locked' && !already && room.summary.hostId !== who.userId) return fail('room_locked', 'Room is locked.');
+    if (room.password && !already) {
+      if (!password) return fail('password_required', 'Password required.');
+      if (password !== room.password) return fail('wrong_password', 'Wrong password.');
+    }
+    if (!already && room.members.size >= room.summary.capacity) return fail('room_full', 'Room is full.');
+    // Everything validated: only now leave the previous room.
+    const old = this.userRoom.get(who.userId);
+    if (old && old !== roomId) this._remove(who.userId, old);
+    this.epoch += 1;
+    const session = `s${this.epoch}`;
+    room.members.set(who.userId, { info: who, session });
+    this.userRoom.set(who.userId, roomId);
+    room.summary.members = room.members.size;
+    if (!room.summary.hostId) room.summary.hostId = who.userId;
+    return { ok: true, value: { room: { ...room.summary }, sessionId: session, epoch: this.epoch, members: this.roster(room) } };
+  }
+
+  private roster(room: MockRoom): PlayerInfo[] {
+    return [...room.members.values()].map((m) => ({ ...m.info, isHost: room.summary.hostId === m.info.userId }));
+  }
+
+  /** @internal */
+  _remove(userId: string, roomId: RoomId): void {
+    const room = this.rooms.get(roomId);
+    if (!room) return;
+    room.members.delete(userId);
+    if (this.userRoom.get(userId) === roomId) this.userRoom.delete(userId);
+    room.summary.members = room.members.size;
+    if (room.summary.hostId === userId) room.summary.hostId = [...room.members.keys()][0] ?? null;
+    if (room.members.size === 0) room.summary.status = 'closed';
+  }
+
+  /** Test hook: moderator kick (backend side). */
+  kick(roomId: RoomId, userId: string): void {
+    this._remove(userId, roomId);
+    this.rooms.get(roomId)?.banned.add(userId);
+  }
+
+  closeRoom(roomId: RoomId): void {
+    const room = this.rooms.get(roomId);
+    if (!room) return;
+    for (const id of [...room.members.keys()]) this._remove(id, roomId);
+    room.summary.status = 'closed';
+  }
+
+  /** Test hook: the membership lease expired without a heartbeat. */
+  expire(roomId: RoomId, userId: string): void {
+    this._remove(userId, roomId);
+    this.rooms.get(roomId)!.summary.status = this.rooms.get(roomId)!.members.size === 0 ? 'closed' : this.rooms.get(roomId)!.summary.status;
+  }
+
+  list(venueId: string): RoomSummary[] {
+    return [...this.rooms.values()].filter((r) => r.summary.venueId === venueId && r.summary.status !== 'closed').map((r) => ({ ...r.summary }));
+  }
+
+  /** @internal */
+  _heartbeat(userId: string, roomId: RoomId, session: string): RoomResult<{ status: RoomSummary['status']; hostId: string | null }> {
+    const room = this.rooms.get(roomId);
+    if (!room) return fail('not_found', 'Room not found.');
+    const m = room.members.get(userId);
+    if (!m) return room.summary.status === 'closed' ? fail('room_closed', 'Room is closed.') : fail('removed', 'You are no longer in this room.');
+    if (m.session !== session) return fail('session_replaced', 'Joined from another device.');
+    return { ok: true, value: { status: room.summary.status, hostId: room.summary.hostId } };
+  }
+
+  /** @internal */
+  _members(roomId: RoomId): RoomResult<PlayerInfo[]> {
+    const room = this.rooms.get(roomId);
+    return room ? { ok: true, value: this.roster(room) } : fail('not_found', 'Room not found.');
+  }
+}
+
+function fail(code: RoomErrorCode, message: string): { ok: false; code: RoomErrorCode; message: string } {
+  return { ok: false, code, message };
+}
+
+/** The `WorldRoomService` for one signed-in user over the mock backend. */
+export class MockRoomService implements WorldRoomService {
+  private readonly backend: MockRoomBackend;
+  private readonly me: PlayerInfo;
+  /** Test hook: make the next call fail with a network error. */
+  failNext = 0;
+
+  constructor(backend: MockRoomBackend, me: PlayerInfo) {
+    this.backend = backend;
+    this.me = me;
+  }
+
+  private net(): RoomResult<never> | null {
+    if (this.failNext > 0) {
+      this.failNext -= 1;
+      return fail('network', 'Network unavailable.');
+    }
+    return null;
+  }
+
+  async listRooms(venueId: string): Promise<RoomResult<RoomSummary[]>> {
+    return this.net() ?? { ok: true, value: this.backend.list(venueId) };
+  }
+  async createRoom(input: Parameters<WorldRoomService['createRoom']>[0]): Promise<RoomResult<JoinedRoom>> {
+    return this.net() ?? this.backend._create(this.me, input);
+  }
+  async joinRoom(roomId: RoomId, password?: string): Promise<RoomResult<JoinedRoom>> {
+    return this.net() ?? this.backend._join(this.me, roomId, password);
+  }
+  async quickJoin(venueId: string, capacity: number, newRoomName: string): Promise<RoomResult<JoinedRoom>> {
+    const n = this.net();
+    if (n) return n;
+    const open = this.backend.list(venueId).find((r) => r.access === 'public' && r.status === 'open' && r.members < r.capacity);
+    return open ? this.backend._join(this.me, open.id) : this.backend._create(this.me, { venueId, name: newRoomName, capacity, access: 'public' });
+  }
+  async leaveRoom(roomId: RoomId): Promise<RoomResult<true>> {
+    this.backend._remove(this.me.userId, roomId);
+    return { ok: true, value: true };
+  }
+  async heartbeat(roomId: RoomId, sessionId: string): Promise<RoomResult<{ status: RoomSummary['status']; hostId: string | null }>> {
+    return this.net() ?? this.backend._heartbeat(this.me.userId, roomId, sessionId);
+  }
+  async listMembers(roomId: RoomId): Promise<RoomResult<PlayerInfo[]>> {
+    return this.net() ?? this.backend._members(roomId);
+  }
+}
