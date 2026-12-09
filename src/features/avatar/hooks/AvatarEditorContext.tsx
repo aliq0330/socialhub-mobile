@@ -30,6 +30,7 @@ interface EditorValue {
   /** Notes from the last character-type change (e.g. "hair changed"). */
   notes: string[];
   update: (fn: (current: AvatarConfig) => AvatarConfig) => void;
+  clearNotes: () => void;
   changeType: (typeId: string) => void;
   /** Replaces the whole avatar, e.g. when applying a saved look. */
   replace: (next: AvatarConfig) => void;
@@ -57,7 +58,8 @@ async function captureThumbnail(view: RefObject<CaptureHost | null>): Promise<{ 
     const uri = await captureRef(view, { format: 'png', quality: 1, result: 'tmpfile', width: 320 });
     const blob = await (await fetch(uri)).blob();
     return { uri, sizeBytes: blob.size };
-  } catch {
+  } catch (error) {
+    if (__DEV__) console.warn('[avatar] preview capture failed', error);
     return null;
   }
 }
@@ -72,6 +74,8 @@ export function AvatarEditorProvider({ children }: { children: ReactNode }) {
   const [config, setConfig] = useState<AvatarConfig | null>(null);
   const [notes, setNotes] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  // A draft is only kept once the user actually changed something, so a fresh default never shows up as "Draft found".
+  const touched = useRef(false);
   const viewRef = useRef<CaptureHost | null>(null);
   const initialised = useRef(false);
 
@@ -88,17 +92,19 @@ export function AvatarEditorProvider({ children }: { children: ReactNode }) {
   // Persist every change locally so closing the app (or being offline) loses nothing.
   const { saveDraft, clearDraft } = draftStore;
   useEffect(() => {
-    if (!config || !userId || !initialised.current) return;
+    if (!config || !userId || !initialised.current || !touched.current) return;
     if (savedConfig && configsEqual(config, savedConfig)) clearDraft(userId);
     else saveDraft(userId, config);
   }, [config, savedConfig, userId, saveDraft, clearDraft]);
 
   const update = useCallback((fn: (current: AvatarConfig) => AvatarConfig) => {
+    touched.current = true;
     setNotes([]);
     setConfig((current) => (current ? fn(current) : current));
   }, []);
 
   const changeType = useCallback((typeId: string) => {
+    touched.current = true;
     setConfig((current) => {
       if (!current) return current;
       const result = setCharacterType(current, typeId);
@@ -108,11 +114,15 @@ export function AvatarEditorProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const replace = useCallback((next: AvatarConfig) => {
+    touched.current = true;
     setNotes([]);
     setConfig(next);
   }, []);
 
+  const clearNotes = useCallback(() => setNotes([]), []);
+
   const discard = useCallback(() => {
+    touched.current = false;
     if (userId) clearDraft(userId);
     setNotes([]);
     setConfig(savedConfig ?? createDefaultAvatar());
@@ -160,6 +170,7 @@ export function AvatarEditorProvider({ children }: { children: ReactNode }) {
       isNew: savedConfig === null,
       notes,
       update,
+      clearNotes,
       changeType,
       replace,
       discard,
@@ -168,7 +179,7 @@ export function AvatarEditorProvider({ children }: { children: ReactNode }) {
       captureRef: viewRef,
       hasDraft: draft !== null,
     };
-  }, [config, savedConfig, notes, update, changeType, replace, discard, save, saving, stored, draft]);
+  }, [config, savedConfig, notes, update, clearNotes, changeType, replace, discard, save, saving, stored, draft]);
 
   const placeholder = useMemo<EditorValue>(
     () => ({
@@ -181,6 +192,7 @@ export function AvatarEditorProvider({ children }: { children: ReactNode }) {
       isNew: true,
       notes: [],
       update: () => undefined,
+      clearNotes: () => undefined,
       changeType: () => undefined,
       replace: () => undefined,
       discard: () => undefined,

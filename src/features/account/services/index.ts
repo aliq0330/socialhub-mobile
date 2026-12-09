@@ -36,6 +36,28 @@ const demoProfile: Profile = {
   updatedAt: '2026-01-01T00:00:00.000Z',
 };
 
+/**
+ * Sample people so demo-mode profile pages open. The ids match the friends module's demo graph
+ * (kept as plain data on purpose: account must not import from friends).
+ */
+const demoDirectory: Profile[] = [
+  ['demo-maya', 'mayachen', 'Maya Chen', 'Streamer and board-game fan.'],
+  ['demo-diego', 'diegodev', 'Diego Alvarez', 'Building small games on weekends.'],
+  ['demo-sofia', 'sofiar', 'Sofia Rossi', 'Cinema nights and quiet rooms.'],
+  ['demo-kai', 'kai', 'Kai Tanaka', 'New here, say hi.'],
+  ['demo-lena', 'lenaf', 'Lena Fischer', 'Music, rooms and good company.'],
+  ['demo-noah', 'noah_b', 'Noah Bennett', 'Trivia host.'],
+].map(([id, username, displayName, bio]) => ({
+  id: id ?? '',
+  username: username ?? '',
+  displayName: displayName ?? null,
+  bio: bio ?? null,
+  avatarUrl: null,
+  coverUrl: null,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+}));
+
 export interface AccountServices {
   auth: AuthService;
   profiles: ProfileService;
@@ -65,7 +87,7 @@ function createServices(): AccountServices {
   }
   return {
     auth: new MockAuthService(),
-    profiles: new MockProfileService([demoProfile]),
+    profiles: new MockProfileService([demoProfile, ...demoDirectory]),
     userSettings: new MockUserSettingsService(),
     privacySettings: new MockPrivacySettingsService(),
     storage: new MockStorageService(),

@@ -1,5 +1,5 @@
-import { useRouter, type Href } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useCallback, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -51,6 +51,9 @@ export function StepScreen({ title, hint, children, next, nextLabel = 'Next', no
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const editor = useAvatarEditor();
+  const { clearNotes } = editor;
+  // A "hair style was reset" note belongs to the step where it happened, not to every later one.
+  useFocusEffect(useCallback(() => clearNotes, [clearNotes]));
 
   return (
     <View style={styles.root}>
