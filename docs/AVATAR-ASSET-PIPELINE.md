@@ -26,27 +26,31 @@ and flip `probe()`. Screens and stored data do not change.
 
 ## Manifest
 
-`assets/asset-manifest.json` lists **packs**. A pack has an id, version, `status` (`active | planned | disabled`), a `renderer`, a licence record and files:
+`assets/asset-manifest.json` lists **packs**. A pack has an id, version, `status` (`planned | active | retired`), a `renderer` (`svg2d | three`), a licence record and files:
 
 ```json
 { "id": "pack/quaternius-universal-base", "status": "planned", "renderer": "three",
   "license": { "id": "CC0-1.0", "url": "https://quaternius.com", "verified": false, "note": "..." }, "files": [] }
 ```
 
-File entries carry: `role` (`body | hair | top | ...`), `itemId` or `bodyModelId`, `path`, `format` (`glb`), `bytes`, `sha256`, and PBR / skeleton notes.
-Validation rules (enforced by `validateAssetManifest` and tests):
+A file entry has: `id` (a body model id, an outfit item id or an animation id), `kind` (`body | outfit | hair | animation | texture`),
+`format` (`glb | png | jpg | webp | ktx2 | json`), `path` inside the pack's bucket or folder, and optional `bytes` and `sha256`.
+Rules enforced by `validateAssetManifest` (unit-tested, and checked at startup in development):
 
-1. Unique ids; known statuses and renderers.
-2. **A pack may not be `active` with files unless its licence is `verified: true`.** No unlicensed model can be switched on.
-3. Files need a path, a format and a role; GLB packs must declare a skeleton name for animation retargeting.
-4. No `data:` URIs and no binary content in TypeScript or JSON: models live as files or in the `avatar-assets` bucket.
+1. Supported `schemaVersion`, valid and unique pack ids.
+2. Every pack records a licence.
+3. **A pack may not be `active`, or ship files, unless its licence is `verified: true`.** No unlicensed model can be switched on.
+4. File paths must be relative and must not contain `..`.
+5. GLB files require the `three` renderer.
+
+By convention (not machine-enforced): no binary or `data:` content in TypeScript or JSON. Models live as files or in the `avatar-assets` bucket.
 
 The same registry is mirrored in the `avatar_assets` table (readable by users, **not writable by any client**), so a release can check licences server-side.
 
 ## Hybrid body and clothes
 
 Body and clothing are separate parts that share one skeleton: `bodyModelId` picks the base mesh, each worn item resolves to a part GLB (or a tint of a shared mesh) via
-the scene recipe; hair and accessories attach to named bones. Skin and cloth colours are material tints, so one GLB serves every colour.
+the scene recipe; hair and accessories are meant to attach to named bones (design intent; nothing 3D exists yet). Skin and cloth colours are material tints, so one GLB serves every colour.
 
 ## Adding Quaternius Universal Base (future steps)
 
