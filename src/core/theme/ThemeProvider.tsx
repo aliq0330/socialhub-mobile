@@ -1,0 +1,37 @@
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewStyle } from 'react-native';
+
+import { useSettingsStore } from '@/store/settingsStore';
+
+import { themes, type Theme } from './theme';
+
+const ThemeContext = createContext<Theme>(themes.dark);
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+  const preference = useSettingsStore((s) => s.themePreference);
+  const systemScheme = useColorScheme();
+
+  const theme = useMemo<Theme>(() => {
+    if (preference === 'system') return systemScheme === 'light' ? themes.light : themes.dark;
+    return themes[preference];
+  }, [preference, systemScheme]);
+
+  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+}
+
+export function useTheme(): Theme {
+  return useContext(ThemeContext);
+}
+
+/**
+ * Creates theme-aware styles. Pass a module-level factory so the reference is stable:
+ *
+ *   const createStyles = (t: Theme) => ({ card: { backgroundColor: t.colors.surface } });
+ *   const styles = useStyles(createStyles);
+ */
+type StyleMap = Record<string, ViewStyle | TextStyle | ImageStyle>;
+
+export function useStyles<T extends StyleMap>(factory: (theme: Theme) => T): T {
+  const theme = useTheme();
+  return useMemo(() => StyleSheet.create(factory(theme)), [factory, theme]);
+}

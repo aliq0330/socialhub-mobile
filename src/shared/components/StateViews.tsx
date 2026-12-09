@@ -1,0 +1,124 @@
+import { View } from 'react-native';
+
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+
+import { Button } from './Button';
+import { Icon, type IconName } from './Icon';
+import { Skeleton } from './Skeleton';
+import { Text } from './Text';
+
+const createStyles = (t: Theme) => ({
+  center: {
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: t.spacing.sm,
+    paddingVertical: t.spacing.xxxl,
+    paddingHorizontal: t.spacing.xl,
+  },
+  iconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    backgroundColor: t.colors.surfaceSecondary,
+    marginBottom: t.spacing.xs,
+  },
+  centerText: { textAlign: 'center' as const },
+  action: { marginTop: t.spacing.md },
+  skeletonRow: { flexDirection: 'row' as const, gap: t.spacing.md },
+});
+
+interface EmptyStateProps {
+  icon?: IconName;
+  title: string;
+  description?: string;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+export function EmptyState({ icon = 'sparkles-outline', title, description, actionLabel, onAction }: EmptyStateProps) {
+  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  return (
+    <View style={styles.center} accessibilityRole="summary">
+      <View style={styles.iconWrap}>
+        <Icon name={icon} size={26} color={colors.textSecondary} />
+      </View>
+      <Text variant="subheading" style={styles.centerText}>
+        {title}
+      </Text>
+      {description ? (
+        <Text variant="body" tone="secondary" style={styles.centerText}>
+          {description}
+        </Text>
+      ) : null}
+      {actionLabel && onAction ? (
+        <View style={styles.action}>
+          <Button label={actionLabel} onPress={onAction} variant="secondary" compact />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+interface ErrorStateProps {
+  title?: string;
+  message?: string;
+  onRetry?: () => void;
+}
+
+export function ErrorState({
+  title = 'Something went wrong',
+  message = 'We could not load this content. Check your connection and try again.',
+  onRetry,
+}: ErrorStateProps) {
+  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  return (
+    <View style={styles.center} accessibilityRole="alert">
+      <View style={styles.iconWrap}>
+        <Icon name="cloud-offline-outline" size={26} color={colors.danger} />
+      </View>
+      <Text variant="subheading" style={styles.centerText}>
+        {title}
+      </Text>
+      <Text variant="body" tone="secondary" style={styles.centerText}>
+        {message}
+      </Text>
+      {onRetry ? (
+        <View style={styles.action}>
+          <Button label="Try again" onPress={onRetry} icon="refresh" variant="secondary" compact />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+interface LoadingStateProps {
+  /** Number of skeleton cards. */
+  count?: number;
+  /** `row` mimics a horizontal carousel; `list` mimics stacked rows. */
+  layout?: 'row' | 'list';
+}
+
+export function LoadingState({ count = 3, layout = 'row' }: LoadingStateProps) {
+  const styles = useStyles(createStyles);
+  const items = Array.from({ length: count }, (_, i) => i);
+  if (layout === 'list') {
+    return (
+      <View style={{ gap: 12 }} accessibilityLabel="Loading" accessibilityRole="progressbar">
+        {items.map((i) => (
+          <Skeleton key={i} height={72} radius={16} />
+        ))}
+      </View>
+    );
+  }
+  return (
+    <View style={styles.skeletonRow} accessibilityLabel="Loading" accessibilityRole="progressbar">
+      {items.map((i) => (
+        <Skeleton key={i} width={220} height={140} radius={16} />
+      ))}
+    </View>
+  );
+}
