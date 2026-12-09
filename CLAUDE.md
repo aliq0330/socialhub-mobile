@@ -3,6 +3,12 @@
 Read this first in a new session. It holds everything a session needs that is NOT a secret. Never write a token,
 password, `service_role` key or `.env` file into the repository or into this file.
 
+## Mandatory first step (owner's rule)
+Her yeni görevden önce CLAUDE.md, RULES.md ve PROJECT_PROGRESS.md dosyalarını oku. Göreve başlamadan önce mevcut proje durumunu ve açık işleri kontrol et. Her görev sonunda PROJECT_PROGRESS.md dosyasını gerçek sonuçlara göre güncelle.
+
+The three files live in the repository root and are read **together**: `CLAUDE.md` (how to work), `RULES.md` (permanent rules, including the duty to
+update the progress file), `PROJECT_PROGRESS.md` (history, current state, open work). Update the progress file after a PR is opened and again after it is merged.
+
 ## What this is
 Expo SDK 58 / React Native 0.88 / React 19 / TypeScript (strict) / Expo Router / Supabase / TanStack Query / zustand.
 The owner works only from an iPhone: changes are tested in **Expo Go** through **EAS Update**. Reply to the owner in Turkish.

@@ -1,0 +1,148 @@
+# SocialHub: proje ilerleme ve geliştirme günlüğü
+
+Kalıcı kayıt. Yeni bir oturum önceki konuşmalara ihtiyaç duymadan buradan başlayabilmelidir. Okuma sırası: `CLAUDE.md`, `RULES.md`, bu dosya.
+Kurallar: eski kayıtlar silinmez (gerekirse "yerine geçildi" notuyla işaretlenir); yapılmayan iş tamamlandı yazılmaz; doğrulanmayan her bilgi
+**"Doğrulanması gerekiyor"** diye işaretlenir. Doğrulama tarihi: 2026-12-09 (GitHub PR/commit listesi, canlı Supabase veritabanına SQL sorgusu,
+yerel komutlar).
+
+Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `COMPLETED` · `MERGED`.
+Özellik etiketleri: `MOCK` · `UI_ONLY` · `BACKEND_CONNECTED` · `REALTIME_CONNECTED` · `MULTI_DEVICE_TESTED` · `DEVICE_TESTED` · `PRODUCTION_READY`.
+
+## 1. Proje özeti
+- **Amaç:** sosyal sanal mekânlar uygulaması: profil, avatar, arkadaşlık, gerçek zamanlı çok oyunculu 3D/2D dünya (kafe, park vb.), etkinlikler.
+- **Teknoloji:** Expo SDK 58, React Native 0.88, React 19.3, TypeScript (strict), Expo Router, Supabase (Auth, Postgres, Realtime, Storage), TanStack Query,
+  zustand, Three.js 0.166 + expo-gl (3D). Test: `node --test`. CI/CD: GitHub Actions, Supabase CLI 3.5.0, EAS Update.
+- **Mimari:** modüler monolit. `app/` yalnızca tek satırlık yeniden dışa aktarma; mantık `src/features/<modül>`. Ayrıntı: `ARCHITECTURE.md`, `MODULES.md`, `DEVELOPMENT.md`, `docs/`.
+- **Modüller (`src/features`):** account, avatar, friends, world, venues, chat, communities, discovery, events, games, moderation, notifications, rewards, social, video, voice.
+  Gerçek arka uca bağlı olanlar: account, avatar, friends, world (+ events/chat bu modül içinde). Diğerleri `MOCK` / `UI_ONLY` (Doğrulanması gerekiyor: modül başına ayrıntı).
+- **Repository:** `aliq0330/socialhub-mobile`. Supabase proje `pdpbrxwvgbejshnalryq` (free plan, **tek proje = production**). Expo sahibi `social-hub-aliq`, EAS proje `33d02c5d-04f4-41ae-8c85-60df758b6688`, güncelleme kanalı/dalı `preview`.
+
+## 2. Faz ilerleme tablosu
+| Faz | Açıklama | Durum | Not |
+| --- | --- | --- | --- |
+| Faz 1 | Core Foundation & Virtual Venue Engine | **MERGED** (PR #1, #2) | Mock veriyle çalışan kabuk + mekân motoru. Telefonda test edilmedi. |
+| Faz 2 | Authentication & Profiles | **MERGED** (PR #3) | Supabase Auth + profiller `BACKEND_CONNECTED`. Telefonda test edilmedi. |
+| Faz 3 | Avatar Creator & Social Graph | **MERGED** (PR #4) | Avatar kaydı, gardırop, arkadaşlık `BACKEND_CONNECTED`. 3D önizleme yok. Telefonda test edilmedi. |
+| Faz 4 | Realtime Multiplayer World | **MERGED** (PR #5) | 3 gerçek kullanıcıyla Node'dan gerçek Realtime doğrulandı; 0 cihaz. COMPLETED **değil**: cihaz testi ve 3'ten büyük oda yok. |
+| Faz 5 | Turkish & English Localization | **NOT_STARTED** | Koda i18n eklenmedi (yalnızca varsayılan yerel ayarla `toLocale*`). Karar verilmemiş: kütüphane, çeviri anahtarı yapısı. |
+
+Faz 4 ile birlikte birleşen ek işler: PR #6 (CI/deploy boru hattı, CLAUDE.md), PR #7 / #8 (boru hattı düzeltmeleri), PR #9 (deneysel 3D karakter laboratuvarı).
+Bunlar faz değil, altyapı/deney olarak aşağıda izlenir.
+
+## 3. Tamamlanan özellikler (doğrulanmış)
+**Faz 1:** uygulama kabuğu, modül kaydı, tasarım sistemi, 15 mekân tipi için mekân motoru (yerleşim, çarpışma, oturma noktaları), mock sosyal ekranlar. Etiket: `MOCK`/`UI_ONLY`.
+
+**Faz 2:** e-posta kaydı/girişi, profil oluşturma/düzenleme, gizlilik/ayar tabloları, demo modu. `BACKEND_CONNECTED` (canlı API + yerel Postgres RLS testleri; `docs/PHASE-2-AUTH-PROFILES.md`).
+
+**Faz 3:** avatar veri modeli (sürümlü JSON), özelleştirme, gardırop (14 kategori), favoriler, kayıtlı görünümler, avatar kaydet/yükle, kullanıcı arama, arkadaş isteği gönder/kabul/ret/iptal, engelleme, durum (presence). `BACKEND_CONNECTED`.
+Avatar küçük resim yükleme: yükleme doğrulandı, ekran yakalama **doğrulanmadı**. Avatar yaratma ekranındaki önizleme **2D SVG** (3D değil).
+
+**Faz 4:** oda oluşturma/katılma/ayrılma, kapasite, parola, özel/arkadaş/davet erişimi, ban/kick/mute/moderatör, ev sahibi devri, boş odaların kapanması, presence, hareket senkronu (Broadcast ~12.5 Hz), emote senkronu, oda sohbeti, etkinlikler (oluştur, RSVP, başlat), alıcı tarafı paket doğrulama, yeniden bağlanma.
+`REALTIME_CONNECTED` (3 istemci, tek makine, tek süreç; `docs/PHASE-4-REALTIME-WORLD.md`). 3D dünya görünümü (Three.js, ilkel şekillerden avatarlar) ve 2D harita görünümü: `UI_ONLY`, masaüstü tarayıcıda ekran görüntüsüyle görüldü, telefonda çalıştırılmadı.
+
+**Altyapı (PR #6–#8):** `ci.yml` (tsc + test, her PR), `deploy.yml` (checks → database-plan → database → app), `baseline-migrations.yml`. Doğrulanan: Baseline çalıştı ve başarılı; Deploy `plan_only` elle çalıştırıldı ve başarılı ("Remote database is up to date"). **Doğrulanmadı:** gerçek `database` (migration uygulama) adımı hiç çalışmadı, çünkü bekleyen migration yok.
+EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 …` (2026-12-09 17:5x UTC, robot kullanıcı); **PR #9'un birleşmesi sonrası `deploy.yml` otomatik çalıştı** (checks, database-plan başarılı; database atlandı çünkü bekleyen migration yok; app başarılı) ve `preview` dalına `55aac92 Merge pull request #9 …` güncellemesi yayınlandı (android + ios, doğrulandı: `eas update:list`). Bu, boru hattının ilk tam otomatik uygulama dağıtımıdır.
+
+**PR #9, deneysel 3D karakter laboratuvarı** (`/world/lab`, World > Discover'daki "3D character test" düğmesi): Rocketbox tabanlı iskeletli GLB karakterler (Sophia, Daniel), kıyafet değiştirme, 8 animasyon (idle, walk, talk, interact, dance, hip-hop, robot, sit).
+Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
+
+## 4. Devam eden işler
+- **Açık PR:** [#10](https://github.com/aliq0330/socialhub-mobile/pull/10) (yalnızca bu belge + RULES.md + CLAUDE.md talimatı). Kullanıcı onayı bekleyen birleştirme: yok (#9 ve #10 için açık talimat "Yap ve merge et").
+- **Bekleyen:** kullanıcının iPhone'da `3D character test` ekranını denemesi ve çıkan hata metnini iletmesi.
+- **Bekleyen entegrasyonlar:** gerçek `database` migration adımının ilk gerçek çalıştırması (bir sonraki migration ile).
+- **Tamamlanmamış:** dünya içi avatarların GLB karakterlerle değiştirilmesi; avatar yaratma ekranında 3D önizleme; koşma/el sallama/alkış/gülme/ağlama/kutlama klipleri; Faz 5.
+
+## 5. Bilinen hatalar ve teknik borç
+| # | Sorun | Modül | Öncelik | Durum | Çözüm notu |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Hiçbir özellik gerçek telefonda çalıştırılmadı (`DEVICE_TESTED` yok) | tümü | Yüksek | Açık | Kullanıcı Expo Go'da deneyecek; sonuçlar buraya yazılır |
+| 2 | 3D avatarlar ilkel şekillerden, "robot gibi" bulunuyor; avatar yaratma ekranı 3D değil | world, avatar | Yüksek | Açık | Lab'daki GLB karakterler telefonda çalışırsa world'e taşınacak |
+| 3 | 3 kullanıcıdan büyük oda test edilmedi; 50 oyuncu yalnızca hedef | world | Orta | Açık | Çoklu cihaz testi gerekiyor |
+| 4 | Supabase free plan kotaları (Realtime mesaj/bağlantı) ölçülmedi | world | Orta | Doğrulanması gerekiyor | |
+| 5 | Ses/görüntü yalnızca arayüz tanımı, akış yok | voice, video | Düşük | Açık | Kapsam dışı bırakıldı |
+| 6 | Atlama yok, kamera engeli kısmi (iç mobilya görüşü kapatabilir) | world | Düşük | Açık | |
+| 7 | `npx expo-doctor`: `react-native 0.88.1` bulundu, `0.88.2` bekleniyor | proje | Düşük | Açık (öncesinden var) | Özellik işinden kaynaklanmıyor |
+| 8 | Lint yapılandırılmadı (ESLint yok, `package.json`'da lint betiği yok) | proje | Düşük | Açık | Sonuç "yok" olarak raporlanır, geçti diye yazılmaz |
+| 9 | Karakter varlıklarının lisans kaynağı bağımsız doğrulanmadı (Rocketbox MIT, Quaternius CC0, prototip bildirimlerinden) | assets/characters | Yüksek (yayın öncesi) | Doğrulanması gerekiyor | `assets/characters/THIRD_PARTY.md`; MIT metni uygulama içi lisans ekranına eklenecek |
+| 10 | Karakter dokuları soluk/beyazımsı (kıyafet rengi dokudan geliyor; prototipteki canvas ile boyama RN'e taşınamıyor) | assets/characters | Orta | Açık | Renk için materyal rengi çarpanı veya önceden boyanmış dokular |
+| 11 | Karakter laboratuvarı kök neden notu: `prune()` UV'leri siliyordu (karakterler siyahtı); `keepAttributes: true` ile düzeltildi | tools/characters | - | Çözüldü (PR #9) | Eski kayıt olarak korunuyor |
+| 12 | Önceki sürümde boru hattı yanlış veritabanını denetleyip yeşil gösterdi (Supabase CLI 3.x varsayılanı yerel yığın) | .github | - | Çözüldü (PR #7, #8) | `--remote`, `--yes`, `pipefail`, kapalı-başarısız grep'ler |
+| 13 | Bir kullanıcı Faz 2'de sohbete Supabase kişisel erişim anahtarı yapıştırdı; sızmış sayılır | güvenlik | Yüksek | **Kullanıcı eylemi bekleniyor** | Supabase'de iptal et; eski Expo token'ı da iptal et (Doğrulanması gerekiyor: iptal edildi mi) |
+| 14 | Yanlışlıkla kök dizine `/export-ios` ve `/export-android` yazıldı (depo dışı, bu bulut kutusunda) | geçici kutu | Önemsiz | Açık | Güvenlik denetimi silmeyi engelledi; depoya etkisi yok |
+
+## 6. Teknik mimari kararları
+- **Modüler monolit, `app/` ince:** rota dosyaları tek satır; mantık modüllerde; modüller yalnızca genel API ile konuşur.
+- **Supabase tek proje (production):** staging yok; bu yüzden her migration'a geri alma + doğrulama betiği şart. SQL yetkilendirmesi RLS'te, istemcide değil.
+- **Realtime:** oda üyeliği/odalar Postgres (+ Postgres Changes), hareket/emote Broadcast (~12.5 Hz, alıcı tarafında doğrulama + enterpolasyon), "kim burada" Presence. Özel kanallar RLS ile yetkilendirilir. Ayrıntı: `docs/REALTIME-SYNC.md`, `MULTIPLAYER-ARCHITECTURE.md`, `ROOM-LIFECYCLE.md`.
+- **Dünya görünümü:** Three.js + expo-gl; motor (x, z) → sahne (x, y, −z); izleyen kamera, `cutAwayWalls`, en yakın 8 avatar tam detay; 2D harita otomatik yedek. `docs/MOBILE-3D-PERFORMANCE.md`.
+- **Avatar:** renderer'dan bağımsız sürümlü JSON (`docs/AVATAR-DATA-MODEL.md`), varlık kaydı + lisans kaydı (`docs/AVATAR-ASSET-PIPELINE.md`).
+- **Gerçek karakter yaklaşımı (deney, PR #9):** GLB'de doku yok (RN'de GLTFLoader'ın tarayıcı görüntü çözücüsü yok); dokular ayrı JPG/PNG, mesh adıyla eşlenir, expo-gl asset-as-texture ile yüklenir. Kıyafet = mesh görünürlüğü. Animasyon klipleri aynı iskelete uyarlandı. Karar: telefonda doğrulanana kadar world'e bağlanmaz.
+- **Dağıtım:** kod → GitHub (PR), veritabanı → `supabase db push` (workflow), uygulama → `eas update --branch preview`. Supabase CLI 3.5.0'a sabit.
+- **Dil altyapısı (Faz 5):** karar verilmedi.
+
+## 7. Veritabanı ve migration durumu
+Canlı veritabanına 2026-12-09'da SQL ile sorularak doğrulandı (Management API, salt okuma).
+| Migration dosyası | Uygulandı mı | Geri alma |
+| --- | --- | --- |
+| `20260101000000_create_profiles.sql` | Evet (geçmişte kayıtlı) | `supabase/rollback/` |
+| `20260210000000_phase2_auth_profiles.sql` | Evet (geçmişte kayıtlı) | `supabase/rollback/` |
+| `20260301000000_phase3_avatar_social.sql` | Evet (geçmişte kayıtlı) | `supabase/rollback/` |
+| `20260401000000_phase4_realtime_world.sql` | Evet (geçmişte kayıtlı) | `supabase/rollback/` |
+Bekleyen migration: **yok**. Geçmiş kaydı Baseline workflow'u ile oluşturuldu (önceki elle uygulamalar kayıtsızdı).
+
+**Tablolar (public, 18, hepsinde RLS açık):** avatar_assets, avatar_saved_looks, avatars, friendships, profiles, room_bans, room_invites, room_messages, room_moderators, room_participants, user_blocks, user_favorites, user_presence, user_privacy_settings, user_settings, virtual_rooms, world_event_participants, world_events.
+**Realtime yayını (supabase_realtime):** room_messages, room_participants, virtual_rooms.
+**Storage bucket'ları (hepsi public):** avatars, profile-covers, avatar-thumbnails, avatar-assets.
+**Kullanıcılar:** `auth.users` içinde 2 kayıt (Doğrulanması gerekiyor: bunların hangisi gerçek kullanıcı, hangisi test).
+İlişkiler ve RLS politikalarının tek tek listesi bu belgede **yok**; kaynak: migration dosyaları ve `supabase/verification/` betikleri (Doğrulanması gerekiyor: politika başına canlı sorgu).
+
+## 8. Test ve kalite durumu
+Son doğrulama: `main` 55aac92 (PR #9 birleşmesi) ve öncesi dalı, 2026-12-09.
+| Kontrol | Sonuç |
+| --- | --- |
+| TypeScript (`npx tsc --noEmit`) | Temiz |
+| Lint | **Yapılandırılmadı** (çalıştırılamaz) |
+| Birim testi (`npm test`) | **435 geçti, 0 kaldı** (PR #9: +7 karakter spec testi) |
+| Entegrasyon (canlı Supabase betikleri, `supabase/verification/`) | Faz 2–4 için çalıştırıldı (Faz 4: `live_engine.mjs` 41/41, RLS/yerel Postgres 109/109, canlı API 38/38; Faz 3 betikleri çalıştırıldı) Bu oturumda **yeniden çalıştırılmadı** |
+| `npx expo-doctor` | 1 kontrol başarısız: `react-native 0.88.1` / beklenen `0.88.2` (öncesinden var) |
+| iOS | `expo export --platform ios` başarılı (GLB'ler pakette). Gerçek derleme/çalıştırma yok |
+| Android | `expo export --platform android` başarılı. Gerçek derleme/çalıştırma yok |
+| Masaüstü tarayıcı | World 3D/2D ve karakter laboratuvarı headless Chromium'da görüldü (yazılım render) |
+| **Gerçek cihaz** | **Hiç yapılmadı.** `DEVICE_TESTED` olan özellik yok |
+| CI | `ci.yml` PR #9 için yeşil |
+
+## 9. Git ve PR geçmişi
+| PR | Dal | Durum | Özet |
+| --- | --- | --- | --- |
+| [#1](https://github.com/aliq0330/socialhub-mobile/pull/1) | `claude/merhaba-49def4` | MERGED | Faz 1 temel: Expo Router kabuğu, modül kaydı, tasarım sistemi, mock özellikler |
+| [#2](https://github.com/aliq0330/socialhub-mobile/pull/2) | `feature/virtual-venue-engine` | MERGED | Mekân motoru |
+| [#3](https://github.com/aliq0330/socialhub-mobile/pull/3) | `phase-2-auth-profiles` | MERGED | Faz 2 Supabase auth + profiller |
+| [#4](https://github.com/aliq0330/socialhub-mobile/pull/4) | `phase-3-avatar-social` | MERGED | Avatar yaratıcı + sosyal graf |
+| [#5](https://github.com/aliq0330/socialhub-mobile/pull/5) | `phase-4-realtime-world` | MERGED | Gerçek zamanlı dünya + 3D görünüm |
+| [#6](https://github.com/aliq0330/socialhub-mobile/pull/6) | `chore/deploy-pipeline` | MERGED | CI/deploy boru hattı, CLAUDE.md, .mcp.json, docs/DEPLOYMENT.md |
+| [#7](https://github.com/aliq0330/socialhub-mobile/pull/7) | `fix/deploy-remote-flag` | MERGED | Boru hattı yanlış yeşil düzeltmesi (`--remote`, pipefail) |
+| [#8](https://github.com/aliq0330/socialhub-mobile/pull/8) | `fix/cli-yes-flag` | MERGED | `--yes` (Baseline "Confirmation required" hatası) |
+| [#9](https://github.com/aliq0330/socialhub-mobile/pull/9) | `feat/character-spike` | MERGED | Deneysel 3D karakter laboratuvarı (merge: kullanıcının açık talimatı "Yap ve merge et"); EAS güncellemesi otomatik yayınlandı |
+| [#10](https://github.com/aliq0330/socialhub-mobile/pull/10) | `docs/progress-log` | REVIEW → birleşince MERGED | `PROJECT_PROGRESS.md`, `RULES.md`, CLAUDE.md zorunlu talimatı (bu PR'ın kendi birleşme kaydı bir sonraki güncellemede işlenir) |
+Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
+Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
+
+## 10. Sıradaki geliştirme aşamaları
+Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
+1. Kullanıcı iPhone'da `3D character test` ekranını dener; hata metni veya sonuç bu dosyaya işlenir.
+2. Çalışırsa: world'deki avatarları GLB karakterlerle değiştirme, avatar yaratıcıda 3D önizleme, eksik animasyon klipleri, LOD ve varlık barındırma (50 oyuncu hedefi).
+3. Çalışmazsa: hatadan öğrenerek yol seçimi (ör. doku/iskelet yolunun değiştirilmesi). Karar verilmedi.
+4. Faz 5: Türkçe/İngilizce yerelleştirme (kütüphane ve anahtar yapısı kararı gerekir).
+5. Çoklu cihaz testi (>3 kullanıcı), Supabase kota ölçümü.
+6. Lisans doğrulaması ve uygulama içi lisans ekranı (yayın öncesi).
+
+## 11. Son güncelleme
+- **Tarih:** 2026-12-09
+- **Görev:** deneysel 3D karakter laboratuvarı (PR #9) birleştirildi; kalıcı ilerleme kaydı (`PROJECT_PROGRESS.md`, `RULES.md`, CLAUDE.md talimatı) oluşturuldu (Bölüm 10).
+- **Önemli dosyalar:** `PROJECT_PROGRESS.md`, `RULES.md`, `CLAUDE.md`, `docs/DEPLOYMENT.md`; PR #9: `assets/characters/*`, `src/features/world/rendering/three/characters/*`, `src/features/world/screens/CharacterLabScreen.tsx`, `app/world/lab.tsx`, `metro.config.js`.
+- **Son durum:** Faz 1–4 `MERGED`, Faz 5 `NOT_STARTED`. Hiçbir şey gerçek telefonda denenmedi. PR #9 birleşti; PR #9 EAS `preview` dalında yayında (otomatik).
+
+### Güncelleme günlüğü (eski kayıtlar silinmez)
+- 2026-12-09, bu belge ilk kez oluşturuldu; Faz 1–4 geçmiş konuşmalardan değil GitHub PR listesi, kod ve canlı veritabanı sorgusuyla doğrulandı.
+- 2026-12-09, PR #9 birleştirildi (55aac92); `deploy.yml` otomatik çalıştı, EAS `preview` güncellemesi yayınlandı (doğrulandı).
+- 2026-12-09, PR #10 açıldı (bu belge); CI yeşil.

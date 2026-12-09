@@ -1,7 +1,7 @@
 # Deployment: from GitHub to Supabase and to the phone
 
-Status: **written but never run.** The workflows were checked for YAML syntax only; they have not executed on GitHub, so expect to fix a
-detail or two on the first run. Nothing here changes how the app works.
+Status: **ran, with fixes (PR #7, #8).** Baseline and a `plan_only` Deploy succeeded. The real `database` (apply) step has not run yet because no migration
+has been pending. See `PROJECT_PROGRESS.md` and *Lessons from the first runs* below.
 
 ## The three paths
 
