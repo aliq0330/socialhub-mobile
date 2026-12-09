@@ -11,6 +11,8 @@ import { Chip, Icon, Notice, Text } from '@/shared/components';
 
 import { CHARACTER_IDS, availableOutfits, type CharacterId, type ClipName, type OutfitId } from '../rendering/three/characters/characterSpec';
 import { instantiate, loadAnimations, loadCharacter, type AnimationSet, type CharacterInstance, type CharacterTemplate } from '../rendering/three/characters/loadCharacter';
+import { instantiateSocialHub, loadSocialHub, type SocialHubInstance, type SocialHubTemplate } from '../rendering/three/characters/loadSocialHub';
+import { SOCIALHUB_IDS, isSocialHubId, socialHubOutfits, type SocialHubClip, type SocialHubId, type SocialHubOutfit } from '../rendering/three/characters/socialHubSpec';
 import { translate, useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
@@ -33,7 +35,41 @@ const clips = (): Array<[ClipName, string]> => [
   ['Dance_Robot', translate('multiplayer.characterLabScreen.robot')],
   ['Sitting_Idle_Loop', translate('multiplayer.characterLabScreen.sit')],
 ];
+const SH_CLIPS = (): Array<[SocialHubClip, string]> => [
+  ['Idle', translate('multiplayer.characterLabScreen.idle')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Walking', translate('common.shared.walk')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Running', translate('multiplayer.characterLabScreen.run')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Waving', translate('multiplayer.characterLabScreen.wave')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Dancing', translate('common.shared.dance')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Celebrating', translate('multiplayer.characterLabScreen.celebrate')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Sitting', translate('multiplayer.characterLabScreen.sit')], // i18n-ignore: first value is the clip name inside the GLB file
+];
+const SH_OUTFIT_LABEL: Record<SocialHubOutfit, string> = {
+  get casual() { return translate('multiplayer.characterLabScreen.outfitCasual'); },
+  get hoodie() { return translate('multiplayer.characterLabScreen.outfitHoodie'); },
+  get formal() { return translate('multiplayer.characterLabScreen.formal'); },
+  get leather() { return translate('multiplayer.characterLabScreen.outfitLeather'); },
+  get sport() { return translate('multiplayer.characterLabScreen.outfitSport'); },
+  get jacket() { return translate('multiplayer.characterLabScreen.outfitJacket'); },
+  get gown() { return translate('multiplayer.characterLabScreen.outfitGown'); },
+};
 const OUTFIT_LABEL: Record<OutfitId, string> = { get original() { return translate('multiplayer.characterLabScreen.original'); }, get formal() { return translate('multiplayer.characterLabScreen.formal'); }, get shirt() { return translate('multiplayer.characterLabScreen.shirt'); }, get tee() { return translate('multiplayer.characterLabScreen.tShirt'); } };
+
+type AnyId = CharacterId | SocialHubId;
+const SH_DEFAULT_CLIP: SocialHubClip = 'Idle'; // i18n-ignore: clip name
+const RH_DEFAULT_CLIP: ClipName = 'Idle_Loop';
+const isLooping = (clip: string) => clip !== 'Interact' && clip !== 'Waving';
+const timeScaleFor = (clip: string) => (clip === 'Walk_Loop' ? 1.35 : 1);
+
+/** One shape for both character families, so the render loop does not care which one is shown. */
+interface Shown {
+  root: THREE.Group;
+  setOutfit(outfit: string): number;
+  play(clip: string, opts?: { loop?: boolean; timeScale?: number }): void;
+  update(dt: number): void;
+}
+
+const outfitLabel = (o: string): string => (o in OUTFIT_LABEL ? OUTFIT_LABEL[o as OutfitId] : o in SH_OUTFIT_LABEL ? SH_OUTFIT_LABEL[o as SocialHubOutfit] : o);
 
 interface Stats {
   loadMs: number;
@@ -51,13 +87,13 @@ export function CharacterLabScreen() {
   const styles = useStyles(createStyles);
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const [characterId, setCharacterId] = useState<CharacterId>('sophia');
-  const [outfit, setOutfit] = useState<OutfitId>('tee');
-  const [clip, setClip] = useState<ClipName>('Idle_Loop');
+  const [characterId, setCharacterId] = useState<AnyId>('sophia');
+  const [outfit, setOutfit] = useState<string>('tee');
+  const [clip, setClip] = useState<string>('Idle_Loop');
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<Stats | null>(null);
-  const [outfits, setOutfits] = useState<OutfitId[]>(['tee']);
+  const [outfits, setOutfits] = useState<string[]>(['tee']);
   const [fps, setFps] = useState(0);
 
   const want = useRef({ characterId, outfit, clip });
@@ -111,9 +147,10 @@ export function CharacterLabScreen() {
 
       let anims: AnimationSet | null = null;
       const templates = new Map<CharacterId, CharacterTemplate>();
-      let instance: CharacterInstance | null = null;
-      let shown = { id: '' as CharacterId | '', outfit: '' as OutfitId | '', clip: '' as ClipName | '' };
-      let loadingId: CharacterId | null = null;
+      const shTemplates = new Map<SocialHubId, SocialHubTemplate>();
+      let instance: Shown | null = null;
+      let shown = { id: '' as AnyId | '', outfit: '', clip: '' };
+      let loadingId: AnyId | null = null;
       let last = 0;
       let frames = 0;
       let fpsAt = 0;
@@ -130,32 +167,57 @@ export function CharacterLabScreen() {
         return h;
       };
 
-      const swapIn = async (id: CharacterId) => {
+      const swapIn = async (id: AnyId) => {
         if (loadingId === id) return;
         loadingId = id;
         setStatus('loading');
         const started = Date.now();
         try {
-          if (!anims) anims = await loadAnimations();
-          let tpl = templates.get(id);
-          if (!tpl) {
-            tpl = await loadCharacter(id);
-            templates.set(id, tpl);
+          let next: Shown;
+          let offered: string[];
+          let defaultClip: string;
+          let defaultOutfit: string;
+          let validClips: string[];
+          if (isSocialHubId(id)) {
+            let sh = shTemplates.get(id);
+            if (!sh) {
+              sh = await loadSocialHub(id);
+              shTemplates.set(id, sh);
+            }
+            next = instantiateSocialHub(sh) as SocialHubInstance & Shown;
+            offered = socialHubOutfits(id);
+            defaultClip = SH_DEFAULT_CLIP;
+            defaultOutfit = 'casual';
+            validClips = SH_CLIPS().map(([c]) => c);
+          } else {
+            if (!anims) anims = await loadAnimations();
+            let tpl = templates.get(id);
+            if (!tpl) {
+              tpl = await loadCharacter(id);
+              templates.set(id, tpl);
+            }
+            next = instantiate(tpl, anims) as CharacterInstance & Shown;
+            offered = availableOutfits(tpl.meshNames);
+            defaultClip = RH_DEFAULT_CLIP;
+            defaultOutfit = 'tee';
+            validClips = clips().map(([c]) => c);
           }
           if (!alive) return;
           if (instance) scene.remove(instance.root);
-          instance = instantiate(tpl, anims);
+          instance = next;
           scene.add(instance.root);
-          const offered = availableOutfits(tpl.meshNames);
           setOutfits(offered);
           const wanted = want.current.outfit;
-          const use = offered.includes(wanted) ? wanted : (offered[0] ?? 'original');
+          const use = offered.includes(wanted) ? wanted : offered.includes(defaultOutfit) ? defaultOutfit : (offered[0] ?? 'original');
           if (use !== wanted) setOutfit(use);
+          const wantedClip = want.current.clip;
+          const useClip = validClips.includes(wantedClip) ? wantedClip : defaultClip;
+          if (useClip !== wantedClip) setClip(useClip);
           const triangles = instance.setOutfit(use);
-          instance.play(want.current.clip);
+          instance.play(useClip);
           instance.update(0.001);
           const h = frame(new THREE.Box3(), instance.root);
-          shown = { id, outfit: use, clip: want.current.clip };
+          shown = { id, outfit: use, clip: useClip };
           setStats({ loadMs: Date.now() - started, triangles: Math.round(triangles), heightM: h });
           setStatus('ready');
           setError(null);
@@ -184,7 +246,7 @@ export function CharacterLabScreen() {
               setStats((s) => (s ? { ...s, triangles: Math.round(tri) } : s));
             }
             if (w.clip !== shown.clip) {
-              instance.play(w.clip, { loop: w.clip !== 'Interact', timeScale: w.clip === 'Walk_Loop' ? 1.35 : 1 });
+              instance.play(w.clip, { loop: isLooping(w.clip), timeScale: timeScaleFor(w.clip) });
               shown.clip = w.clip;
             }
             instance.update(dt);
@@ -255,17 +317,20 @@ export function CharacterLabScreen() {
 
       <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+          {SOCIALHUB_IDS.map((id) => (
+            <Chip key={id} label={id === 'sh_male' ? t('multiplayer.characterLabScreen.socialhubMan') : t('multiplayer.characterLabScreen.socialhubWoman')} selected={characterId === id} onPress={() => setCharacterId(id)} />
+          ))}
           {CHARACTER_IDS.map((id) => (
             <Chip key={id} label={id === 'sophia' ? t('multiplayer.characterLabScreen.sophia') : t('multiplayer.characterLabScreen.daniel')} selected={characterId === id} onPress={() => setCharacterId(id)} />
           ))}
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
           {outfits.map((o) => (
-            <Chip key={o} label={OUTFIT_LABEL[o]} selected={outfit === o} onPress={() => setOutfit(o)} />
+            <Chip key={o} label={outfitLabel(o)} selected={outfit === o} onPress={() => setOutfit(o)} />
           ))}
         </ScrollView>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-          {clips().map(([id, label]) => (
+          {(isSocialHubId(characterId) ? SH_CLIPS() : clips()).map(([id, label]) => (
             <Chip key={id} label={label} selected={clip === id} onPress={() => setClip(id)} />
           ))}
         </ScrollView>
