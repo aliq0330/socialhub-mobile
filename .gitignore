@@ -43,3 +43,4 @@ yarn-error.*
 # local env files (keep .env.example committed)
 .env
 .env.local
+__pycache__/
