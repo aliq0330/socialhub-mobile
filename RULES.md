@@ -63,6 +63,17 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 4. Commit messages end with the attribution lines from the session instructions. Do not commit secrets, `.env` files or build output (`dist/`, export folders).
 5. `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` live in the repository root and are committed. A change that removes or moves one is rejected.
 
+## I. Messaging (chat, groups, communities)
+1. One message system: DMs, groups and community channels all store messages in `messages` under a `conversations` row. Do not build a second chat store; a new surface (events, venues) gets a conversation row.
+2. Clients never write messaging tables. Every change goes through a SECURITY DEFINER function (`set search_path = ''`, `auth.uid()`, rank check, validation, rate limit, stable error code). Policy-facing helpers keep EXECUTE for `authenticated`; internal helpers are revoked.
+3. `messages.id` is the client idempotency key; `seq` is the order, pagination cursor and catch-up cursor. Realtime is a hint, never the source: after a (re)connect fetch `after_seq`.
+4. Realtime topics are private (`chat:<conversation>`, `inbox:<user>`) and authorised in `realtime.messages` policies through `can_use_chat_topic`. Never broadcast message content on a public topic.
+5. Files live in private buckets under `<conversation id>/<uploader uid>/...`, are shown through signed URLs, and are re-checked by `send_message` (path, MIME, size, existence). Invite tokens are stored as a hash only and shown once.
+6. Role permissions are one matrix (SQL table `chat_role_permissions`, TypeScript mirror `chat/domain/permissions.ts`, parity test). Acting on someone needs a strictly higher rank. The client mirror only decides which buttons to show.
+7. System message text is built on the device from i18n (`metadata.event`); notifications are stored as `type` + `params`. Limits live in `chat_limits`, not in code.
+8. A multi-user feature is not "multi-user tested" with mocks: use independent users with their own clients against the real project (`supabase/verification/live_chat.py`) and delete everything afterwards. Say how many users and machines.
+9. Push must be sent by a server (Edge Function); no push secret in the app. Until it exists the in-app inbox is the only delivery and the docs say so.
+
 ## G. Mandatory workflow of every task
 1. **Read `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` (all three, together) before starting.** Then check the current state (`git log`, open PRs, "Devam eden işler").
 2. Inspect the modules the task touches. Do not guess.

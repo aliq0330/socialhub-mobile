@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { HorizontalList, QueryBoundary, SectionHeader } from '@/shared/components';
 
-import { useRecommendedCommunities } from '../hooks/useCommunities';
+import { useRecommendedCommunities } from '../hooks/communityQueries';
 
 import { CommunityCard } from './CommunityCard';
 import { useT } from '@/core/i18n';
@@ -30,7 +30,7 @@ export function RecommendedCommunitiesSection() {
           <HorizontalList
             data={communities}
             keyExtractor={(c) => c.id}
-            renderItem={(community) => <CommunityCard community={community} />}
+            renderItem={(community) => <CommunityCard community={community} onPress={() => router.push(ROUTES.community(community.id))} />}
           />
         )}
       </QueryBoundary>

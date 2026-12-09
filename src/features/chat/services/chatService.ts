@@ -1,0 +1,139 @@
+import type { ServiceResult } from '../../../shared/utils/result.ts';
+import type {
+  ChatMessage,
+  ChatNotification,
+  Conversation,
+  ConversationDetail,
+  ConversationFilter,
+  GroupInvite,
+  GroupRole,
+  MessagePage,
+  OutgoingMessage,
+  PickedFile,
+  Receipts,
+} from '../types/index.ts';
+
+export type Source = 'mock' | 'supabase';
+
+export interface ConversationState {
+  muted?: boolean;
+  pinned?: boolean;
+  archived?: boolean;
+}
+
+export interface ListMessagesOptions {
+  /** Older page: messages with `seq` below this. */
+  beforeSeq?: number | null;
+  /** Catch-up after a reconnect: messages with `seq` above this, oldest first. */
+  afterSeq?: number | null;
+  limit?: number;
+}
+
+export interface SearchOptions {
+  term?: string | null;
+  fromUser?: string | null;
+  since?: string | null;
+  until?: string | null;
+  mediaOnly?: boolean;
+}
+
+/**
+ * Everything the server does for direct messages and group chats. Every method returns a ServiceResult
+ * (failures are values with a stable code). Authorisation is done by the database; these methods never
+ * decide who may do what, they only call and map.
+ */
+export interface ChatService {
+  readonly source: Source;
+
+  listConversations(filter: ConversationFilter, includeArchived?: boolean): Promise<ServiceResult<Conversation[]>>;
+  getConversation(conversationId: string): Promise<ServiceResult<ConversationDetail>>;
+  /** The one canonical direct conversation with a person (created on first use). */
+  startDirect(userId: string): Promise<ServiceResult<string>>;
+  setState(conversationId: string, state: ConversationState): Promise<ServiceResult<true>>;
+
+  listMessages(conversationId: string, options?: ListMessagesOptions): Promise<ServiceResult<MessagePage>>;
+  /** Returns the confirmed message. `clientId` makes a repeated call return the same message. */
+  send(message: OutgoingMessage): Promise<ServiceResult<ChatMessage>>;
+  edit(messageId: string, content: string): Promise<ServiceResult<ChatMessage>>;
+  remove(messageId: string): Promise<ServiceResult<true>>;
+  toggleReaction(messageId: string, emoji: string): Promise<ServiceResult<boolean>>;
+  pin(messageId: string, pinned: boolean): Promise<ServiceResult<true>>;
+  listPinned(conversationId: string): Promise<ServiceResult<ChatMessage[]>>;
+  search(conversationId: string, options: SearchOptions): Promise<ServiceResult<ChatMessage[]>>;
+  listMedia(conversationId: string, kind?: 'image' | 'video' | 'audio' | 'file' | null): Promise<ServiceResult<ChatMessage[]>>;
+  markDelivered(conversationId: string, upToSeq: number): Promise<ServiceResult<true>>;
+  markRead(conversationId: string, upToSeq: number): Promise<ServiceResult<true>>;
+  receipts(conversationId: string): Promise<ServiceResult<Receipts>>;
+  report(messageId: string, reason: string, details?: string | null): Promise<ServiceResult<true>>;
+
+  createGroup(input: { title: string; description?: string | null; memberIds: string[] }): Promise<ServiceResult<string>>;
+  addMembers(conversationId: string, userIds: string[]): Promise<ServiceResult<true>>;
+  removeMember(conversationId: string, userId: string): Promise<ServiceResult<true>>;
+  leaveGroup(conversationId: string): Promise<ServiceResult<true>>;
+  setRole(conversationId: string, userId: string, role: Exclude<GroupRole, 'owner'>): Promise<ServiceResult<true>>;
+  transferOwnership(conversationId: string, userId: string): Promise<ServiceResult<true>>;
+  updateGroup(conversationId: string, changes: { title?: string; description?: string; avatarPath?: string; clearAvatar?: boolean }): Promise<ServiceResult<true>>;
+  closeGroup(conversationId: string): Promise<ServiceResult<true>>;
+  muteMember(conversationId: string, userId: string, minutes: number): Promise<ServiceResult<true>>;
+  /** The link token is returned once; only its hash is stored. */
+  createInvite(conversationId: string, ttlHours?: number, uses?: number | null): Promise<ServiceResult<string>>;
+  revokeInvite(inviteId: string): Promise<ServiceResult<true>>;
+  listInvites(conversationId: string): Promise<ServiceResult<GroupInvite[]>>;
+  joinByInvite(token: string): Promise<ServiceResult<string>>;
+
+  listNotifications(unreadOnly?: boolean): Promise<ServiceResult<ChatNotification[]>>;
+  markNotificationsRead(ids?: string[] | null): Promise<ServiceResult<true>>;
+  registerPushToken(token: string, platform: 'ios' | 'android'): Promise<ServiceResult<true>>;
+}
+
+export interface AttachmentService {
+  readonly source: Source;
+  /** Uploads one file into the private bucket of its kind; the message send then references it by path. */
+  upload(input: { conversationId: string; userId: string; file: PickedFile; onProgress?: (fraction: number) => void }): Promise<ServiceResult<UploadedAttachment>>;
+  /** Short-lived URLs for private files. Returns only the paths it could sign. */
+  signedUrls(items: ReadonlyArray<{ bucket: string; path: string }>): Promise<Record<string, string>>;
+}
+
+export interface UploadedAttachment {
+  bucket: string;
+  path: string;
+  name: string;
+  mime: string;
+  size: number;
+  width?: number;
+  height?: number;
+  durationMs?: number;
+}
+
+export type RealtimeStatus = 'connecting' | 'connected' | 'reconnecting' | 'closed';
+
+export interface ConversationRealtimeHandlers {
+  onMessageCreated(message: ChatMessage): void;
+  onMessageUpdated(message: ChatMessage): void;
+  /** Someone added or removed one reaction. Apply it as a delta; `userId` is the person who did it. */
+  onReaction(event: { messageId: string; userId: string; emoji: string; added: boolean }): void;
+  /** Someone's read/delivered pointer moved. Pointers are not in the event: reload them with `receipts()`. */
+  onReceipt(event: { userId: string }): void;
+  onMembership(): void;
+  onTyping(event: { userId: string; typing: boolean }): void;
+  onStatus(status: RealtimeStatus): void;
+}
+
+export interface ConversationSubscription {
+  sendTyping(typing: boolean): void;
+  close(): void;
+}
+
+export interface RealtimeService {
+  readonly source: Source;
+  /** Private Broadcast topic `chat:<id>`; the server only lets members join. */
+  subscribeConversation(conversationId: string, selfId: string, handlers: ConversationRealtimeHandlers): ConversationSubscription;
+  /** Private topic `inbox:<user id>` (written by the database only): list/badge changes. */
+  subscribeInbox(userId: string, handlers: { onChange(conversationId: string | null): void; onStatus?(status: RealtimeStatus): void }): () => void;
+}
+
+export interface ChatServices {
+  chat: ChatService;
+  attachments: AttachmentService;
+  realtime: RealtimeService;
+}

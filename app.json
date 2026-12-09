@@ -59,7 +59,9 @@
             ]
           }
         }
-      ]
+      ],
+      "expo-audio",
+      "expo-video"
     ],
     "extra": {
       "eas": {

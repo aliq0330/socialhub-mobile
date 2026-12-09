@@ -77,7 +77,7 @@ export {
 export { FindFriendsScreen, FriendsScreen, usePresenceHeartbeat } from './friends';
 
 // Screens that route files re-export. Routes import from here, never from deep paths.
-export { CommunitiesScreen } from './communities';
+export { ChannelScreen, CommunitiesScreen, CommunityCreateScreen, CommunityManageScreen, CommunityMembersScreen, CommunityScreen, JoinCommunityScreen } from './communities';
 export { ExploreScreen } from './discovery';
 export { EventsScreen } from './events';
 
@@ -95,7 +95,7 @@ export {
   WorldVenueScreen,
 } from './world';
 export { GamesScreen } from './games';
-export { MessagesScreen } from './chat';
+export { ChatNotificationsScreen, ChatScreen, ChatSearchScreen, GroupInfoScreen, JoinGroupScreen, MessagesScreen, NewChatScreen, NewGroupScreen } from './chat';
 export { CreateScreen } from './social';
 export { VenueDetailScreen, VenueRoomScreen, VirtualPlacesScreen } from './venues';
 export { RoomDetailsScreen, VoiceRoomsScreen } from './voice';

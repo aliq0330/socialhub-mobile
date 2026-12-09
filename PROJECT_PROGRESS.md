@@ -14,7 +14,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
   zustand, Three.js 0.166 + expo-gl (3D). Test: `node --test`. CI/CD: GitHub Actions, Supabase CLI 3.5.0, EAS Update.
 - **Mimari:** modüler monolit. `app/` yalnızca tek satırlık yeniden dışa aktarma; mantık `src/features/<modül>`. Ayrıntı: `ARCHITECTURE.md`, `MODULES.md`, `DEVELOPMENT.md`, `docs/`.
 - **Modüller (`src/features`):** account, avatar, friends, world, venues, chat, communities, discovery, events, games, moderation, notifications, rewards, social, video, voice.
-  Gerçek arka uca bağlı olanlar: account, avatar, friends, world (+ events/chat bu modül içinde). Diğerleri `MOCK` / `UI_ONLY` (Doğrulanması gerekiyor: modül başına ayrıntı).
+  Gerçek arka uca bağlı olanlar: account, avatar, friends, world (+ events/chat bu modül içinde), **chat ve communities (Faz 5 Chat)**. Diğerleri `MOCK` / `UI_ONLY` (Doğrulanması gerekiyor: modül başına ayrıntı).
 - **Repository:** `aliq0330/socialhub-mobile`. Supabase proje `pdpbrxwvgbejshnalryq` (free plan, **tek proje = production**). Expo sahibi `social-hub-aliq`, EAS proje `33d02c5d-04f4-41ae-8c85-60df758b6688`, güncelleme kanalı/dalı `preview`.
 
 ## 2. Faz ilerleme tablosu
@@ -24,7 +24,8 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | Faz 2 | Authentication & Profiles | **MERGED** (PR #3) | Supabase Auth + profiller `BACKEND_CONNECTED`. Telefonda test edilmedi. |
 | Faz 3 | Avatar Creator & Social Graph | **MERGED** (PR #4) | Avatar kaydı, gardırop, arkadaşlık `BACKEND_CONNECTED`. 3D önizleme yok. Telefonda test edilmedi. |
 | Faz 4 | Realtime Multiplayer World | **MERGED** (PR #5) | 3 gerçek kullanıcıyla Node'dan gerçek Realtime doğrulandı; 0 cihaz. COMPLETED **değil**: cihaz testi ve 3'ten büyük oda yok. |
-| Faz 5 | Turkish & English Localization | **MERGED** (PR #12) | Özel tip güvenli i18n motoru, tüm ekranlar tr/en, Ayarlar'da dil seçici, `user_settings.language_chosen_at` migration'ı (canlıya **uygulanmadı**). Cihazda denenmedi. `docs/PHASE-5-INTERNATIONALIZATION.md` |
+| Faz 5 | Turkish & English Localization | **MERGED** (PR #12) | Özel tip güvenli i18n motoru, tüm ekranlar tr/en, Ayarlar'da dil seçici, `user_settings.language_chosen_at` migration'ı (canlıya uygulandı: `deploy.yml`). Cihazda denenmedi. `docs/PHASE-5-INTERNATIONALIZATION.md` |
+| Faz 5 (yol haritası: Chat) | Realtime Messaging, Group Chats & Communities | **REVIEW** (PR [#15](https://github.com/aliq0330/socialhub-mobile/pull/15), birleştirilmedi) | DM, grup, topluluk, kanal, medya, makbuz, Realtime, uygulama içi bildirim kutusu. 3 migration canlıya elle uygulandı; yerel SQL 376/376, canlı çok kullanıcılı 147/147 (4 kullanıcı, tek makine). **Cihazda denenmedi; push gönderimi yok; sesli kanal yalnızca altyapı.** `docs/PHASE-5-CHAT-COMMUNITIES.md` |
 
 Faz 4 ile birlikte birleşen ek işler: PR #6 (CI/deploy boru hattı, CLAUDE.md), PR #7 / #8 (boru hattı düzeltmeleri), PR #9 (deneysel 3D karakter laboratuvarı).
 Bunlar faz değil, altyapı/deney olarak aşağıda izlenir.
@@ -47,7 +48,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Açık PR:** yok. Kullanıcı onayı bekleyen birleştirme: yok.
+- **Açık PR:** [#15](https://github.com/aliq0330/socialhub-mobile/pull/15) `phase-5-chat-communities` (Faz 5 Chat). **Birleştirilmedi; sahibin açık onayı bekleniyor.**
 - **Bekleyen:** kullanıcının iPhone'da Ayarlar > Dil'i denemesi (dil değişimi, yeniden başlatmada kalıcılık, girişle hesap eşitlemesi) ve sonucu iletmesi.
 - **Bekleyen:** kullanıcının iPhone'da `3D character test` ekranını denemesi ve çıkan hata metnini iletmesi.
 - **Bekleyen entegrasyonlar:** gerçek `database` migration adımının ilk gerçek çalıştırması (bir sonraki migration ile).
@@ -72,6 +73,12 @@ Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım 
 | 15 | Faz 5: dil seçici ve çevrilmiş ekranlar çalışma zamanında / cihazda denenmedi; Hermes `Intl` desteği, uzun İngilizce metin taşması, açılışta kısa süre cihaz dili görünmesi, canlı Supabase eşitlemesi | i18n | Orta | Doğrulanması gerekiyor | Migration canlıda (kolon doğrulandı); eşitleme ve ekran davranışı iPhone testi sonrası güncellenir |
 | 16 | Faz 5: mock demo içeriği (sahte kişi/oda/gönderi) bilerek çevrilmedi; bildirim modülü yalnızca iskelet | i18n, notifications | Düşük | Açık (tasarım) | `docs/I18N-ARCHITECTURE.md` |
 | 14 | Yanlışlıkla kök dizine `/export-ios` ve `/export-android` yazıldı (depo dışı, bu bulut kutusunda) | geçici kutu | Önemsiz | Açık | Güvenlik denetimi silmeyi engelledi; depoya etkisi yok |
+| 17 | Chat/topluluk: hiçbir ekran gerçek telefonda görülmedi; sesli mesaj (`expo-audio`), video (`expo-video`), belge seçici, pano Expo Go'da çalıştırılmadı | chat, communities | Yüksek | Açık | iPhone testi gerekiyor |
+| 18 | Push bildirimi gönderilmiyor: `notification_events` yazılıyor, Edge Function ve `expo-notifications` kaydı yok; yalnızca uygulama içi kutu | chat | Orta | Açık | pg_net yok; sunucu tarafı gönderici ayrı iş |
+| 19 | Üyelikten çıkarılan kişinin zaten açık Broadcast aboneliği yeniden bağlanana kadar o sohbetin olaylarını alır (canlı ölçüldü: evet). Yeni abonelik hemen reddedilir; geçmiş RLS/RPC ile korunur | chat | Orta | Bilinen risk | `docs/CHAT-SECURITY-RLS.md` |
+| 20 | Canlı çok kullanıcılı test 4 kullanıcı, tek makine; çoklu cihaz, yük, arka plana alma testi yok; Realtime kotaları ölçülmedi | chat | Orta | Açık | |
+| 21 | Video sınırı 50 MB (free plan üst sınırı), 100 MB istenmişti; medya iletme yok; duyuru bildirimi 1000 ile sınırlı; topluluk 5000 sınırı yük testsiz | chat, communities | Düşük | Açık | `chat_limits` tablosu |
+| 22 | Eksik topluluk arayüzü (servisi var): sahiplik devri, kanal sırası/düzenleme, doğrudan davet, avatar/kapak yükleme; etkinlik ve Virtual Venue'dan kanala bağlantı | communities | Düşük | Açık | `docs/HANDOFF-PHASE-5-CHAT.md` |
 
 ## 6. Teknik mimari kararları
 - **Modüler monolit, `app/` ince:** rota dosyaları tek satır; mantık modüllerde; modüller yalnızca genel API (`index.ts` / `public.ts`) ile konuşur. Sınır kuralı `src/core/__tests__/moduleBoundaries.test.ts` ile otomatik denetlenir (2026-12-09'dan itibaren; öncesinde yalnızca kuraldı).
@@ -92,22 +99,27 @@ Canlı veritabanına 2026-12-09'da SQL ile sorularak doğrulandı (Management AP
 | `20260301000000_phase3_avatar_social.sql` | Evet (geçmişte kayıtlı) | `supabase/rollback/` |
 | `20260401000000_phase4_realtime_world.sql` | Evet (geçmişte kayıtlı) | `supabase/rollback/` |
 | `20260501000000_phase5_language_preference.sql` | **Evet** (2026-12-09, `deploy.yml` `database` adımı; canlıda doğrulandı: `language_chosen_at timestamptz` nullable, geçmişte `20260501000000` kayıtlı) | `supabase/rollback/20260501000000_phase5_language_preference.down.sql` |
-Bekleyen migration: **yok**. Faz 5 migration'ı `deploy.yml` ile uygulandı (gerçek `database` adımının ilk gerçek çalışması: başarılı). Geçmiş kaydı Baseline workflow'u ile oluşturuldu (önceki elle uygulamalar kayıtsızdı).
+| `20260601000000_chat_core.sql` | **Evet** (2026-12-09, elle, Management API; **Supabase geçmişine kaydedilmedi**) | `supabase/rollback/20260601000000_chat_core.down.sql` |
+| `20260602000000_communities.sql` | **Evet** (aynı) | `supabase/rollback/20260602000000_communities.down.sql` |
+| `20260603000000_chat_storage.sql` | **Evet** (aynı) | `supabase/rollback/20260603000000_chat_storage.down.sql` |
+Bekleyen migration: **yok** (Faz 5 Chat'in 3 migration'ı canlıya elle uygulandı; hepsi eklemeli ve idempotent, PR birleşince `deploy.yml` bunları tekrar uygulayabilir, zararsız). Faz 5 dil migration'ı `deploy.yml` ile uygulandı. Geçmiş kaydı Baseline workflow'u ile oluşturuldu (Chat migration'ları kayıtsız).
 
-**Tablolar (public, 18, hepsinde RLS açık):** avatar_assets, avatar_saved_looks, avatars, friendships, profiles, room_bans, room_invites, room_messages, room_moderators, room_participants, user_blocks, user_favorites, user_presence, user_privacy_settings, user_settings, virtual_rooms, world_event_participants, world_events.
+**Tablolar (public, 39 canlıda sayıldı; Chat öncesi 18; yeni 21: chat_limits, rate_events, chat_role_permissions, conversations, conversation_members, conversation_user_state, messages, message_attachments, message_reactions, message_mentions, chat_reports, group_invites, notification_events, push_tokens, communities, community_members, community_join_requests, community_channels, channel_members, community_invites, community_user_invites; hepsinde RLS açık):** önceki 18: avatar_assets, avatar_saved_looks, avatars, friendships, profiles, room_bans, room_invites, room_messages, room_moderators, room_participants, user_blocks, user_favorites, user_presence, user_privacy_settings, user_settings, virtual_rooms, world_event_participants, world_events.
 **Realtime yayını (supabase_realtime):** room_messages, room_participants, virtual_rooms.
-**Storage bucket'ları (hepsi public):** avatars, profile-covers, avatar-thumbnails, avatar-assets.
+**Storage bucket'ları:** public: avatars, profile-covers, avatar-thumbnails, avatar-assets. **Özel (Chat):** chat-images (15 MB), chat-videos (50 MB), chat-audio (25 MB), chat-files (25 MB), group-avatars (2 MB), community-media (8 MB).
 **Kullanıcılar:** `auth.users` içinde 2 kayıt (Doğrulanması gerekiyor: bunların hangisi gerçek kullanıcı, hangisi test).
 İlişkiler ve RLS politikalarının tek tek listesi bu belgede **yok**; kaynak: migration dosyaları ve `supabase/verification/` betikleri (Doğrulanması gerekiyor: politika başına canlı sorgu).
 
 ## 8. Test ve kalite durumu
-Son doğrulama: `phase-5-internationalization` dalı, 2026-12-09 (Faz 5 satırları); diğer satırlar `main` 55aac92 için.
+Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları); diğer satırlar önceki fazlar için.
 | Kontrol | Sonuç |
 | --- | --- |
 | TypeScript (`npx tsc --noEmit`) | Temiz |
 | Lint | **Yapılandırılmadı** (çalıştırılamaz) |
-| Birim testi (`npm test`) | **499 geçti, 0 kaldı** (Faz 5 dalı: çeviri, biçim, eşitleme, doğrulama, bildirim testleri; `npm run i18n:check` 64 test geçti). Önceki: 435 (PR #9) |
+| Birim testi (`npm test`) | **561 geçti, 0 kaldı** (Chat dalı: chat domain 28 + servisler 19, topluluk domain 6 + servisler 6, çeviri/i18n dahil; modül sınırı testi dahil). Önceki: 499 (Faz 5 i18n dalı: çeviri, biçim, eşitleme, doğrulama, bildirim testleri; `npm run i18n:check` 64 test geçti). Önceki: 435 (PR #9) |
 | Entegrasyon (canlı Supabase betikleri, `supabase/verification/`) | Faz 2–4 için çalıştırıldı (Faz 4: `live_engine.mjs` 41/41, RLS/yerel Postgres 109/109, canlı API 38/38; Faz 3 betikleri çalıştırıldı) Bu oturumda **yeniden çalıştırılmadı** |
+| Yerel SQL (`supabase/verification/local_chat.py`) | **376 geçti, 0 kaldı** (3 Chat migration'ı, RLS, RPC, rol matrisi, depolama, rollback) |
+| Canlı çok kullanıcılı (`live_chat.py`) | **147 geçti, 0 kaldı**, 4 bağımsız geçici kullanıcı, uygulamanın gerçek servis sınıfları, gerçek Realtime/Storage. Sonunda tüm veri ve kullanıcılar silindi (auth.users 2'ye döndü). Tek makine, cihaz yok |
 | `npx expo-doctor` | 1 kontrol başarısız: `react-native 0.88.1` / beklenen `0.88.2` (öncesinden var) |
 | iOS | `expo export --platform ios` başarılı (Faz 5 dalı dahil). Gerçek derleme/çalıştırma yok |
 | Android | `expo export --platform android` başarılı (Faz 5 dalı dahil). Gerçek derleme/çalıştırma yok |
@@ -129,6 +141,7 @@ Son doğrulama: `phase-5-internationalization` dalı, 2026-12-09 (Faz 5 satırla
 | [#9](https://github.com/aliq0330/socialhub-mobile/pull/9) | `feat/character-spike` | MERGED | Deneysel 3D karakter laboratuvarı (merge: kullanıcının açık talimatı "Yap ve merge et"); EAS güncellemesi otomatik yayınlandı |
 | [#10](https://github.com/aliq0330/socialhub-mobile/pull/10) | `docs/progress-log` | MERGED | `PROJECT_PROGRESS.md`, `RULES.md`, CLAUDE.md zorunlu talimatı (kullanıcının açık talimatı "Yap ve merge et") |
 | [#12](https://github.com/aliq0330/socialhub-mobile/pull/12) | `phase-5-internationalization` | MERGED (kullanıcının açık talimatı "Merge et") | Türkçe/İngilizce dil desteği ve kalıcı proje kuralları |
+| [#15](https://github.com/aliq0330/socialhub-mobile/pull/15) | `phase-5-chat-communities` | **AÇIK (REVIEW)** | Realtime DM, grup sohbeti, topluluk ve kanal sistemi; 3 migration (canlıya elle uygulandı), 6 doküman |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -139,21 +152,11 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 3. Çalışmazsa: hatadan öğrenerek yol seçimi (ör. doku/iskelet yolunun değiştirilmesi). Karar verilmedi.
 4. ~~Faz 5: Türkçe/İngilizce yerelleştirme~~ yerine geçildi: Faz 5 PR'da (REVIEW). Sonraki: PR onayı, migration'ın canlıya uygulanması, iPhone'da dil testi.
 5. Çoklu cihaz testi (>3 kullanıcı), Supabase kota ölçümü.
+   Faz 5 Chat PR'ı onay bekliyor: önce iPhone'da sohbet/topluluk denemesi, sonra push gönderici (Edge Function) ve eksik topluluk arayüzleri.
 6. Lisans doğrulaması ve uygulama içi lisans ekranı (yayın öncesi).
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-09
-- **Görev:** Faz 5: Türkçe/İngilizce dil desteği ve kalıcı proje kuralları (CLAUDE.md kısaltıldı, RULES.md A–H bölümleriyle genişletildi).
-- **Önemli dosyalar:** `src/core/i18n/*`, `src/core/i18n/locales/{en,tr}/*`, `src/core/screens/SettingsScreen.tsx`, `src/features/account/hooks/useAccountRuntime.ts`,
-  `supabase/migrations/20260501000000_phase5_language_preference.sql`, `docs/I18N-ARCHITECTURE.md`, `docs/TRANSLATION-GLOSSARY.md`, `docs/PHASE-5-INTERNATIONALIZATION.md`.
-- **Son durum:** Faz 1–5 `MERGED`. Hiçbir şey gerçek telefonda denenmedi (`DEVICE_TESTED` yok). Faz 5 migration'ı canlıya uygulandı; canlı Supabase ile dil eşitlemesi uçtan uca denenmedi.
-
-### Güncelleme günlüğü (eski kayıtlar silinmez)
-- 2026-12-09, bu belge ilk kez oluşturuldu; Faz 1–4 geçmiş konuşmalardan değil GitHub PR listesi, kod ve canlı veritabanı sorgusuyla doğrulandı.
-- 2026-12-09, PR #9 birleştirildi (55aac92); `deploy.yml` otomatik çalıştı, EAS `preview` güncellemesi yayınlandı (doğrulandı).
-- 2026-12-09, PR #10 açıldı (bu belge); CI yeşil.
-- 2026-12-09, PR #10 birleştirildi; `PROJECT_PROGRESS.md`, `RULES.md`, `CLAUDE.md` kök dizinde ve `main`'de (doğrulandı: `git ls-files`).
-- 2026-12-09, Faz 5 başladı ve kodlandı: i18n motoru, 20 ad alanı/1548 anahtar tr+en, tüm ekranların çevrilmesi, dil seçici, hesap eşitlemesi, migration (yerelde 20/20), doğrulama testleri; tsc temiz, 499 test geçti, iOS/Android export başarılı. Cihaz/UI/canlı Supabase testi YOK.
-- 2026-12-09, PR #12 açıldı (`phase-5-internationalization` → `main`), birleştirme kullanıcı onayı bekliyor. Migration canlıya henüz uygulanmadı.
-- 2026-12-09, PR #12 kullanıcının açık talimatıyla birleştirildi (8d84d0e). `deploy.yml` otomatik çalıştı: checks, database-plan, database, app hepsi başarılı. Canlı veritabanında `user_settings.language_chosen_at` (timestamptz, nullable) ve migration geçmişinde `20260501000000` doğrulandı. EAS `preview` güncellemesi yayınlandı (app adımı başarılı). Cihaz testi yok.
-- 2026-12-09, modül sınırı testi eklendi. Test ilk çalıştırmada gerçek ihlal buldu: `world` modülü `avatar` (12 içe aktarma: 10'u üretim kodunda, 2'si testte) ve `venues` (1, test) iç dosyalarına doğrudan bağlanıyordu. `avatar/public.ts` ve `venues/public.ts` eklendi, `world` bunlara geçirildi. Tek istisna: `i18n/__tests__/coverage.test.ts` (gerekçeli). Önceki oturum yanıtımdaki "yalnızca account'a 9 derin import var" sayımı göreli içe aktarmaları kapsamadığı için eksikti. Sonuç: tsc temiz, 502 test geçti; testin ihlal yakaladığı kasıtlı bir ihlalle doğrulandı. Cihaz testi yok.
+- **Görev:** Faz 5 (yol haritası): Realtime sohbet, grup sohbetleri ve topluluklar.
+- **Önemli dosyalar:** `supabase/migrations/2026060{1,2,3}000000_*.sql`, `supabase/verification/{local_chat.py,live_chat.py,live_chat.mjs,live_chat_part2.mjs}`, `src/features/chat/*`, `src/features/communities/*`, `src/shared/utils/{messagingErrors,rpc}.ts`, `app/chat/*`, `app/community/*`, `docs/{PHASE-5-CHAT-COMMUNITIES,CHAT-ARCHITECTURE,MESSAGE-DATA-MODEL,COMMUNITY-ARCHITECTURE,CHAT-SECURITY-RLS,REALTIME-MESSAGING}.md`.
+- **Son durum:** Faz 1–5 (i18n) `MERGED`; Faz 5 Chat `REVIEW` (PR açık, **birleştirilmedi**). Hiçbir şey gerçek telefonda denenmedi (`DEVICE_TESTED` yok). Chat migration'ları canlıda; canlı çok kullanıcılı test 147/147.

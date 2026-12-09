@@ -1,11 +1,30 @@
 import { withModuleGate, type FeatureModule } from '@/core/modules';
+import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
+
+import { MessageUserSection } from './components/MessageUserSection';
 
 import { manifest } from './manifest';
+import { ChatNotificationsScreen as ChatNotificationsScreenBase } from './screens/ChatNotificationsScreen';
+import { ChatSearchScreen as ChatSearchScreenBase } from './screens/ChatSearchScreen';
+import { ChatScreen as ChatScreenBase } from './screens/ChatScreen';
+import { GroupInfoScreen as GroupInfoScreenBase } from './screens/GroupInfoScreen';
+import { JoinGroupScreen as JoinGroupScreenBase } from './screens/JoinGroupScreen';
 import { MessagesScreen as MessagesScreenBase } from './screens/MessagesScreen';
+import { NewChatScreen as NewChatScreenBase } from './screens/NewChatScreen';
+import { NewGroupScreen as NewGroupScreenBase } from './screens/NewGroupScreen';
 
-export const chatModule: FeatureModule = { manifest };
+const messageSection: PublicProfileSection = { id: 'chat.message', order: 25, component: MessageUserSection };
+
+export const chatModule: FeatureModule = { manifest, extensions: { [PUBLIC_PROFILE_EXTENSION]: [messageSection] } };
 
 export const MessagesScreen = withModuleGate(manifest.id, MessagesScreenBase);
-export { useConversations } from './hooks/useConversations';
+export const ChatScreen = withModuleGate(manifest.id, ChatScreenBase);
+export const ChatSearchScreen = withModuleGate(manifest.id, ChatSearchScreenBase);
+export const NewChatScreen = withModuleGate(manifest.id, NewChatScreenBase);
+export const NewGroupScreen = withModuleGate(manifest.id, NewGroupScreenBase);
+export const GroupInfoScreen = withModuleGate(manifest.id, GroupInfoScreenBase);
+export const JoinGroupScreen = withModuleGate(manifest.id, JoinGroupScreenBase);
+export const ChatNotificationsScreen = withModuleGate(manifest.id, ChatNotificationsScreenBase);
+export { useConversations } from './hooks/chatQueries';
 export { chatChannelsService, type ChatChannelsService } from './services/channelsService';
 export type { ChatChannelRef, ChatScope, Conversation } from './types';

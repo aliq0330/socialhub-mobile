@@ -36,6 +36,12 @@ function RootStack() {
           <Stack.Screen name="events" options={{ title: t('common.shared.events') }} />
           <Stack.Screen name="games" options={{ title: t('common.shared.games') }} />
           <Stack.Screen name="communities" options={{ title: t('common.shared.communities') }} />
+          <Stack.Screen name="community/new" options={{ title: t('communities.list.create') }} />
+          <Stack.Screen name="community/[id]/index" options={{ title: t('communities.detail.channels') }} />
+          <Stack.Screen name="community/[id]/members" options={{ title: t('communities.members.title') }} />
+          <Stack.Screen name="community/[id]/manage" options={{ title: t('communities.manage.title') }} />
+          <Stack.Screen name="community/[id]/channel/[channelId]" options={{ title: t('communities.detail.channels') }} />
+          <Stack.Screen name="community/join/[token]" options={{ title: t('communities.join.title') }} />
           <Stack.Screen name="voice-rooms" options={{ title: t('common.shared.voiceRooms') }} />
           <Stack.Screen name="room/[id]" options={{ title: t('navigation.rootStack.room') }} />
           <Stack.Screen name="venues" options={{ title: t('common.shared.virtualPlaces') }} />
@@ -48,6 +54,13 @@ function RootStack() {
           <Stack.Screen name="user/[username]" options={{ title: t('common.shared.profile') }} />
           <Stack.Screen name="friends" options={{ title: t('common.shared.friends') }} />
           <Stack.Screen name="find-friends" options={{ title: t('common.shared.findPeople') }} />
+          <Stack.Screen name="chat/[id]" options={{ title: t('messages.room.title') }} />
+          <Stack.Screen name="chat/search/[id]" options={{ title: t('messages.room.searchInChat') }} />
+          <Stack.Screen name="chat/new" options={{ title: t('messages.newChat.title') }} />
+          <Stack.Screen name="chat/new-group" options={{ title: t('messages.group.newTitle') }} />
+          <Stack.Screen name="chat/info/[id]" options={{ title: t('messages.group.infoTitle') }} />
+          <Stack.Screen name="chat/notifications" options={{ title: t('messages.notifications.title') }} />
+          <Stack.Screen name="chat/join/[token]" options={{ title: t('messages.group.joinTitle') }} />
           <Stack.Screen name="avatar" options={{ headerShown: false }} />
         </Stack.Protected>
 

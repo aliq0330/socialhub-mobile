@@ -11,6 +11,7 @@ interface ListItemProps {
   leading?: ReactNode;
   trailing?: ReactNode;
   onPress?: () => void;
+  onLongPress?: () => void;
 }
 
 const createStyles = (t: Theme) => ({
@@ -26,7 +27,7 @@ const createStyles = (t: Theme) => ({
   trailing: { alignItems: 'flex-end' as const, gap: t.spacing.xs },
 });
 
-export function ListItem({ title, subtitle, leading, trailing, onPress }: ListItemProps) {
+export function ListItem({ title, subtitle, leading, trailing, onPress, onLongPress }: ListItemProps) {
   const styles = useStyles(createStyles);
   const content = (
     <>
@@ -49,6 +50,7 @@ export function ListItem({ title, subtitle, leading, trailing, onPress }: ListIt
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
+      onLongPress={onLongPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       {content}
