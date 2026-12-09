@@ -1,0 +1,101 @@
+# Architecture
+
+SocialHub uses a **hybrid modular architecture**: a thin app shell plus independent feature
+modules that plug into it through a registry.
+
+```
+app/                 Expo Router: routing ONLY (re-exports screens)
+src/core/            App shell: module registry, theme, navigation, config, shell screens
+src/features/        13 independent feature modules
+src/shared/          Reusable, feature-agnostic UI components, hooks and utils
+src/services/        Infrastructure clients (Supabase, TanStack Query client)
+src/store/           Global client state (Zustand)
+supabase/migrations/ SQL migrations
+assets/              Icons and images
+```
+
+## Dependency rules
+
+```
+app  ->  core, features
+features  ->  core/modules, core/theme, core/config, shared, services, store
+core  ->  shared, services, store      (and src/features, in ONE place: core/bootstrap.ts)
+shared  ->  core/theme                 (and nothing else in core)
+services / store  ->  core/config
+```
+
+- A feature **never imports another feature's internals**. If it needs something from another
+  feature, it imports from that feature's `index.ts` and declares the dependency in its manifest.
+  Prefer *contributions* (below), which need no import at all.
+- `shared` has no business logic and no knowledge of any feature.
+- **Route files contain no business logic.** They re-export a screen
+  (`export { EventsScreen as default } from '@/features'`) or, at most, read route params
+  and pass them as props (`app/room/[id].tsx`).
+
+## The app shell and contributions
+
+The shell does not know which features exist. Features **contribute** UI into named slots:
+
+| Slot | Rendered by | Example |
+| --- | --- | --- |
+| `homeSections` | Home tab | Active rooms (voice), Upcoming events (events) |
+| `profileSections` | Profile tab | Avatar card (avatar), Rewards (rewards), Friends (friends) |
+
+A module is registered with `{ manifest, contributions }`. The Home tab calls
+`useContributions('homeSections')`, which returns only contributions from **available** modules,
+sorted by `order`. Disable the Events module in Settings and its Home section disappears,
+with no `if` anywhere in Home.
+
+Screens reached by navigation are exported through `withModuleGate(id, Screen)`. If the module is
+disabled or a dependency is missing, the route shows a "Module unavailable" state instead of crashing.
+
+## Module registry
+
+`src/core/modules/registry.ts` is pure TypeScript (no React), unit-tested in Node. It supports
+registering modules, enabling/disabling (with dependency checks and optional cascade), metadata,
+dependency resolution, validation (missing dependencies, cycles) and availability checks.
+React binds to it with `useSyncExternalStore` (`src/core/modules/hooks.ts`).
+See [MODULES.md](MODULES.md).
+
+User toggles are saved in the settings store (AsyncStorage) as overrides on top of each manifest's
+`defaultEnabled`, and re-applied at launch by `core/bootstrap.ts`.
+
+## Design system
+
+- **Tokens** (`src/core/theme/tokens.ts`): spacing (4pt grid), radius, typography scale, layout constants.
+- **Colour roles** (`colors.ts`): semantic names (`background`, `surface`, `surfaceSecondary`,
+  `primary`, `text`, `textSecondary`, ...). Dark palette is the default
+  (`#0B0F14 / #141B23 / #1B2530 / #39D6A0 / #F5F7FA / #91A0AE`).
+- **Themes** (`theme.ts`): `darkTheme` and `lightTheme` are just two palettes over the same tokens.
+- Components never use raw hex values. They call `useTheme()` or `useStyles(createStyles)` and
+  reference roles. **A new theme is a new palette object; no component changes.** The light theme
+  is shipped as a preview to prove this (*Settings → Appearance*).
+- Safe areas: `SafeAreaProvider` at the root, `Screen` applies the top inset for tab screens
+  (no native header) and the tab bar applies the bottom inset.
+
+## Data flow
+
+```
+Screen -> hook (TanStack Query) -> service (interface) -> data source
+```
+
+- Each feature defines a service **interface** and ships a **mock** implementation
+  (`mock*Service`, with simulated latency so loading states are real).
+- Hooks use `useQuery` with per-feature query keys; `QueryBoundary` renders loading / error (with retry) / empty states.
+- Screens that show mock data render a `DemoDataNotice`. Create/join/send actions that would need a
+  backend are visibly disabled ("Soon"); nothing pretends to persist.
+- To go live later, implement the same interface on top of Supabase (`src/services/supabase`) and
+  swap the exported `*Service` constant. UI and hooks do not change.
+
+## Supabase
+
+`src/services/supabase/client.ts` creates the client only when both
+`EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` are valid; otherwise `supabase` is
+`null` and `getSupabase()` throws a descriptive `SupabaseNotConfiguredError`. `core/config/env.ts`
+also rejects service-role/secret keys (`sb_secret_...` or a JWT with `role: service_role`).
+
+## Real-time voice and video
+
+Deliberately **not** in the initial app. Expo Go cannot run WebRTC. `voice` and `video` only define
+`VoiceTransport` / `VideoTransport` interfaces and mark `requires.nativeBuild: true`. A later phase
+adds an implementation behind those interfaces (with an Expo development build) without touching screens.
