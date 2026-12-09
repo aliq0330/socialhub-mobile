@@ -2,6 +2,7 @@ import { withModuleGate, type FeatureModule } from '@/core/modules';
 
 import { LiveWorldSection } from './components/LiveWorldSection';
 import { manifest } from './manifest';
+import { CharacterLabScreen as CharacterLabScreenBase } from './screens/CharacterLabScreen';
 import { CreateRoomScreen as CreateRoomScreenBase } from './screens/CreateRoomScreen';
 import { EventDetailScreen as EventDetailScreenBase } from './screens/EventDetailScreen';
 import { EventNewScreen as EventNewScreenBase } from './screens/EventNewScreen';
@@ -24,6 +25,7 @@ export const WorldVenueScreen = withModuleGate(manifest.id, WorldVenueScreenBase
 export const WorldRoomsScreen = withModuleGate(manifest.id, RoomsListScreenBase);
 export const WorldCreateRoomScreen = withModuleGate(manifest.id, CreateRoomScreenBase);
 export const WorldJoinRoomScreen = withModuleGate(manifest.id, JoinRoomScreenBase);
+export const WorldCharacterLabScreen = withModuleGate(manifest.id, CharacterLabScreenBase);
 export const WorldScreen = withModuleGate(manifest.id, WorldScreenBase);
 export const WorldEventsScreen = withModuleGate(manifest.id, EventsScreenBase);
 export const WorldEventDetailScreen = withModuleGate(manifest.id, EventDetailScreenBase);

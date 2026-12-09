@@ -83,6 +83,7 @@ export { EventsScreen } from './events';
 
 // Realtime virtual world (Phase 4).
 export {
+  WorldCharacterLabScreen,
   WorldCreateRoomScreen,
   WorldDiscoverScreen,
   WorldEventDetailScreen,

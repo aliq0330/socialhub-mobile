@@ -1,0 +1,65 @@
+{
+ "id": "daniel",
+ "nodes": {
+  "Body": {
+   "file": "Body.jpg",
+   "alphaMode": "OPAQUE",
+   "alphaCutoff": 0.5,
+   "doubleSided": false
+  },
+  "Hair": {
+   "file": "Hair.png",
+   "alphaMode": "MASK",
+   "alphaCutoff": 0.5,
+   "doubleSided": true
+  },
+  "Outfit_original": {
+   "file": "Outfit_original.jpg",
+   "alphaMode": "OPAQUE",
+   "alphaCutoff": 0.5,
+   "doubleSided": false
+  },
+  "Shoes": {
+   "file": "Shoes.jpg",
+   "alphaMode": "OPAQUE",
+   "alphaCutoff": 0.5,
+   "doubleSided": false
+  },
+  "Skin_original": {
+   "file": "Skin_original.jpg",
+   "alphaMode": "OPAQUE",
+   "alphaCutoff": 0.5,
+   "doubleSided": false
+  },
+  "Skin_shirt": {
+   "file": "Skin_shirt.jpg",
+   "alphaMode": "OPAQUE",
+   "alphaCutoff": 0.5,
+   "doubleSided": false
+  },
+  "Skin_tee": {
+   "file": "Skin_tee.jpg",
+   "alphaMode": "OPAQUE",
+   "alphaCutoff": 0.5,
+   "doubleSided": false
+  },
+  "Top_shirt": {
+   "file": "Top_shirt.jpg",
+   "alphaMode": "OPAQUE",
+   "alphaCutoff": 0.5,
+   "doubleSided": false
+  },
+  "Top_tee": {
+   "file": "Top_tee.jpg",
+   "alphaMode": "OPAQUE",
+   "alphaCutoff": 0.5,
+   "doubleSided": false
+  },
+  "Trousers": {
+   "file": "Trousers.jpg",
+   "alphaMode": "OPAQUE",
+   "alphaCutoff": 0.5,
+   "doubleSided": false
+  }
+ }
+}
