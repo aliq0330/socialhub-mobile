@@ -1,6 +1,4 @@
-import { AVATAR_CATALOG } from '../../../avatar/catalog/catalog.ts';
-import { createDefaultAvatar, equipItem, updateHair, updateSkin } from '../../../avatar/domain/avatarLogic.ts';
-import type { AvatarConfig } from '../../../avatar/domain/types.ts';
+import { AVATAR_CATALOG, createDefaultAvatar, equipItem, updateHair, updateSkin, type AvatarConfig } from '../../../avatar/public.ts';
 
 function hash(text: string): number {
   let h = 2166136261;

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 
-import type { AvatarConfig } from '../../avatar/domain/types';
+import type { AvatarConfig } from '../../avatar/public.ts';
 import type { RenderState } from '../engine/worldEngine';
 import type { WorldLayout } from '../engine/types';
 

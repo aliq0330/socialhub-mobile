@@ -1,6 +1,4 @@
-import { AVATAR_CATALOG } from '../../../avatar/catalog/catalog.ts';
-import { findColor, getItem, paletteFor, resolveVisibleOutfit } from '../../../avatar/domain/avatarLogic.ts';
-import type { AvatarConfig } from '../../../avatar/domain/types.ts';
+import { AVATAR_CATALOG, findColor, getItem, paletteFor, resolveVisibleOutfit, type AvatarConfig } from '../../../avatar/public.ts';
 
 /**
  * Everything the 3D avatar builder needs, as plain data. It is derived from the Phase 3 `AvatarConfig` (skin,

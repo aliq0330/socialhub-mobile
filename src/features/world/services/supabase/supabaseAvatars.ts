@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { rowToConfig } from '../../../avatar/domain/avatarLogic.ts';
-import type { AvatarConfig, AvatarRow } from '../../../avatar/types/index.ts';
+import { rowToConfig, type AvatarConfig, type AvatarRow } from '../../../avatar/public.ts';
 import type { RoomResult } from '../../engine/ports.ts';
 import type { RoomId, UserId } from '../../engine/types.ts';
 
