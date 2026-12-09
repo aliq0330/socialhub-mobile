@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { AVATAR_CATALOG } from '../../../../avatar/catalog/catalog.ts';
-import { createDefaultAvatar, equipItem, normalizeAvatarConfig, validateAvatarConfig } from '../../../../avatar/domain/avatarLogic.ts';
+import { AVATAR_CATALOG, createDefaultAvatar, equipItem, normalizeAvatarConfig, validateAvatarConfig } from '../../../../avatar/public.ts';
 import { BUILT_IN_LAYOUTS } from '../../../engine/layouts/index.ts';
 import type { PlayerAnimation } from '../../../engine/types.ts';
 import { demoAvatarFor } from '../../../services/mock/demoAvatars.ts';

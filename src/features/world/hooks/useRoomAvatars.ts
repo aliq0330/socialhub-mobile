@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { useMyAvatar } from '@/features/avatar';
 
-import type { AvatarConfig } from '../../avatar/domain/types';
+import type { AvatarConfig } from '../../avatar/public.ts';
 import type { UserId } from '../engine/types';
 import { demoAvatarFor } from '../services/mock/demoAvatars';
 

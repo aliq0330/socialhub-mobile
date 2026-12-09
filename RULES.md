@@ -6,7 +6,11 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 
 ## A. General development rules
 1. TypeScript strict; `npx tsc --noEmit` clean and `npm test` green before a PR is opened.
-2. `app/` route files are one-line re-exports; logic lives in `src/features/<module>`. Modules talk through their public API only.
+2. `app/` route files are one-line re-exports; logic lives in `src/features/<module>`. Modules talk through their public API only:
+   `@/features/<module>` (`index.ts`) or `@/features/<module>/public` (`public.ts`, a small pure-TS surface with relative `.ts` imports so `node --test` can load it).
+   Never import another module's internal folders, by alias or by relative path. **Enforced by `src/core/__tests__/moduleBoundaries.test.ts`** (part of `npm test`).
+   Need something from another module's internals? Export it from that module's `public.ts`. An exception goes into the test's `ALLOWED_INTERNAL_IMPORTERS` with a reason
+   (test files that must read module data only); production code is never an exception.
 3. Styles through `useStyles(createStyles)`; no raw hex colours in screens. Import alias `@/*` → `src/*`.
 4. Pure engines use relative `.ts` imports, no enums, no parameter properties (so `node --test` runs them).
 5. Native-capable packages are installed with `npx expo install`, never plain `npm install`.

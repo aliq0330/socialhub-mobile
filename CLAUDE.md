@@ -18,7 +18,7 @@ Three.js + expo-gl. Tests: `node --test`.
 `app/` Expo Router routes (one-line re-exports only) · `src/core/` shell, theme, config, modules, **i18n** · `src/features/<module>/` the modules (account, avatar,
 friends, world, venues, chat, communities, discovery, events, games, moderation, notifications, rewards, social, video, voice) · `src/shared/` shared UI ·
 `supabase/` migrations, rollback, verification · `docs/` phase and architecture docs · `tools/` scripts · `assets/`.
-Modules talk through their public API (`index.ts`) only. Details: `ARCHITECTURE.md`, `MODULES.md`, `DEVELOPMENT.md`.
+Modules talk through their public entry points only (`index.ts` or `public.ts`); `npm test` fails on any import into another module's internals (`src/core/__tests__/moduleBoundaries.test.ts`). Details: `ARCHITECTURE.md`, `MODULES.md`, `DEVELOPMENT.md`.
 
 ## Standards (short; the full list is in RULES.md)
 - **Expo Router:** `app/` files are one-line re-exports; titles come from `t()`; logic lives in `src/features/<module>`.

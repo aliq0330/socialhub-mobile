@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { VENUE_TYPE_IDS } from '../../../venues/engine/venue-types/index.ts';
+import { VENUE_TYPE_IDS } from '../../../venues/public.ts';
 import { PLAYER_RADIUS, isSeatReachable, isWalkable, nearestInteractionPoint, nearestSeat, resolveCollisions, validateLayout } from '../layout.ts';
 import { BUILT_IN_LAYOUTS } from '../layouts/index.ts';
 import { WorldLayoutRegistry, createBuiltInLayoutRegistry } from '../registry.ts';
