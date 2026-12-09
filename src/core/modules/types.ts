@@ -58,6 +58,12 @@ export interface SectionContribution {
 export interface FeatureModule {
   manifest: ModuleManifest;
   contributions?: Partial<Record<ContributionSlot, readonly SectionContribution[]>>;
+  /**
+   * Data contributed to another module's extension point, keyed by point name
+   * (e.g. `'venues.definitions'`). The registry only stores and filters them;
+   * the owning module interprets the values. Only available modules contribute.
+   */
+  extensions?: Readonly<Record<string, readonly unknown[]>>;
 }
 
 export type ModuleUnavailableReason =

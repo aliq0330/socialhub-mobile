@@ -148,4 +148,16 @@ describe('ModuleRegistry', () => {
     r.enable('a');
     assert.equal(calls, 2);
   });
+
+  it('collects extension-point values only from available modules', () => {
+    const r = new ModuleRegistry();
+    r.register({ ...mod('host'), extensions: undefined });
+    r.register({ ...mod('plugin-a', ['host']), extensions: { 'host.things': ['a1', 'a2'] } });
+    r.register({ ...mod('plugin-b'), extensions: { 'host.things': ['b1'], 'other.point': [1] } });
+    assert.deepEqual(r.getExtensions<string>('host.things'), ['a1', 'a2', 'b1']);
+    assert.deepEqual(r.getExtensions<number>('other.point'), [1]);
+    assert.deepEqual(r.getExtensions('missing.point'), []);
+    r.disable('plugin-a');
+    assert.deepEqual(r.getExtensions<string>('host.things'), ['b1']);
+  });
 });

@@ -11,6 +11,7 @@ import { moderationModule } from './moderation';
 import { notificationsModule } from './notifications';
 import { rewardsModule } from './rewards';
 import { socialModule } from './social';
+import { venuesModule } from './venues';
 import { videoModule } from './video';
 import { voiceModule } from './voice';
 
@@ -33,6 +34,7 @@ export const featureModules: readonly FeatureModule[] = [
   notificationsModule,
   moderationModule,
   discoveryModule,
+  venuesModule,
 ];
 
 // Screens that route files re-export. Routes import from here, never from deep paths.
@@ -42,4 +44,5 @@ export { EventsScreen } from './events';
 export { GamesScreen } from './games';
 export { MessagesScreen } from './chat';
 export { CreateScreen } from './social';
+export { VenueDetailScreen, VenueRoomScreen, VirtualPlacesScreen } from './venues';
 export { RoomDetailsScreen, VoiceRoomsScreen } from './voice';
