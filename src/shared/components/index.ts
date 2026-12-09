@@ -8,6 +8,7 @@ export { HorizontalList } from './HorizontalList';
 export { Icon, type IconName, type IconTone } from './Icon';
 export { ListItem } from './ListItem';
 export { QueryBoundary } from './QueryBoundary';
+export { ProgressBar } from './ProgressBar';
 export { Screen } from './Screen';
 export { SectionHeader } from './SectionHeader';
 export { Skeleton } from './Skeleton';

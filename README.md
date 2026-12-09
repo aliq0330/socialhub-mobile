@@ -4,19 +4,42 @@ A modular social entertainment platform: posts, friends, chat, communities, even
 voice rooms, video calls, avatars and rewards. Built with **React Native + Expo (SDK 58)**,
 **TypeScript (strict)**, **Expo Router**, **Supabase**, **Zustand** and **TanStack Query**.
 
-> **Status: Phase 1 – project foundation.** The app runs in **Expo Go** with local **demo data**.
+> **Status: Phase 1.1 – foundation + Virtual Venue Engine.** The app runs in **Expo Go** with local **demo data**.
 > No backend is connected, nothing is persisted server-side, and real-time voice/video is not
 > implemented. Screens say so wherever it matters.
+>
+> Virtual venues are **simulated in memory**: the rooms, participant counts and the people inside them
+> are mock data and are labelled "Simulated" in the UI. No real multiplayer happens yet.
 
 ## What works today
 
 - Five tabs: **Home, Explore, Create, Messages, Profile**
-- Pushed screens: **Events, Games, Communities, Voice rooms, Room details, Settings**
+- Pushed screens: **Virtual places, Venue detail, Venue room, Events, Games, Communities, Voice rooms, Room details, Settings**
+- A **Virtual Venue Engine** (`src/features/venues`): 9 built-in venue types (wedding registry office,
+  courtroom, concert arena, cinema hall, nightclub, cafe, restaurant, park, stadium), rooms with
+  capacity, join/leave, roles, permissions, moderation, presence, interactions and phases. Open it from
+  Home → *Virtual places*. See below.
 - Premium dark theme (plus a light-theme preview) driven by design tokens
 - A **module registry**: modules can be enabled/disabled, declare dependencies, and gate their UI.
   Try it in *Settings → Modules*.
 - Loading, empty and error states on every data-driven section
 - Supabase client, prepared but optional
+
+## Virtual venues
+
+Events are modelled as **shared virtual places** you enter with your avatar. Every place is a
+*venue definition* (pure data) run by one shared engine, so adding a venue means adding a manifest,
+not a screen.
+
+- **Try it:** Home → *Virtual places* → pick a place → *Quick join* (or *Create a room*). Inside you can
+  move between areas, use interactions, change role (if allowed), advance the session state as host,
+  lock/close the room and leave.
+- **What is simulated:** all rooms, counts and other participants (flagged `simulated`). State lives in memory
+  and resets when the app restarts.
+- **What is not built:** real multiplayer (needs Supabase Realtime), live voice/video, 3D scenes, and
+  sending chat messages. Each has a typed port in the engine so it can be added without touching screens.
+- **Docs:** engine design in [ARCHITECTURE.md](ARCHITECTURE.md#virtual-venue-engine), how to add a venue in
+  [MODULES.md](MODULES.md#adding-a-custom-venue).
 
 ## Run it on your iPhone with Expo Go
 
@@ -57,11 +80,11 @@ client if it detects one). See [supabase/README.md](supabase/README.md).
 | `npm start` | Start the Expo dev server |
 | `npm run ios` / `npm run android` | Start and open on a simulator/emulator |
 | `npm run typecheck` | `tsc --noEmit` (strict) |
-| `npm test` | Unit tests for the module registry (Node's built-in test runner, no extra dependencies) |
+| `npm test` | Unit tests for the module registry and the venue engine (Node's built-in test runner, no extra dependencies) |
 | `npm run doctor` | `expo-doctor` project diagnostics |
 
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): layers, rules, theming, data flow
-- [MODULES.md](MODULES.md): module system, manifests, registry API, the 13 modules
+- [MODULES.md](MODULES.md): module system, manifests, registry API, the 14 modules
 - [DEVELOPMENT.md](DEVELOPMENT.md): workflow, conventions, **how to add a new feature module**

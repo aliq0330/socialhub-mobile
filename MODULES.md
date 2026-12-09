@@ -55,7 +55,7 @@ React helpers (`@/core/modules`): `useIsModuleAvailable(id)`, `useModuleStates()
 
 `enable`/`disable` return `{ ok: true, changed }` or `{ ok: false, reason, blockedBy }`; they do not throw.
 
-## The 13 modules
+## The 14 modules
 
 | Module | Status | Requires | Optional | Contributes / provides |
 | --- | --- | --- | --- | --- |
@@ -63,7 +63,7 @@ React helpers (`@/core/modules`): `useIsModuleAvailable(id)`, `useModuleStates()
 | `friends` | preview | none | none | Profile: Friends |
 | `chat` | preview | `friends` | none | Messages tab |
 | `communities` | preview | `social` | `chat`, `moderation` | Home: Recommended communities. Communities screen |
-| `events` | preview | none | `voice`, `games` | Home: Upcoming events. Events screen |
+| `events` | preview | none | `voice`, `games`, `venues` | Home: Upcoming events. Events screen (links to Virtual places) |
 | `games` | preview | none | `events`, `friends` | Home: Popular games. Games screen |
 | `voice` | preview | none | none | Home: Active rooms. Voice rooms + Room details. `VoiceTransport` interface |
 | `video` | planned | `chat` | none | `VideoTransport` interface (scaffold) |
@@ -71,10 +71,52 @@ React helpers (`@/core/modules`): `useIsModuleAvailable(id)`, `useModuleStates()
 | `rewards` | preview | none | `avatar` | Profile: Rewards |
 | `notifications` | planned | none | none | Types and service contract (scaffold) |
 | `moderation` | planned | `social` | `communities`, `chat` | Types and service contract (scaffold) |
-| `discovery` | preview | none | `events`, `games`, `communities`, `voice` | Explore tab |
+| `discovery` | preview | none | `venues`, `events`, `games`, `communities`, `voice` | Explore tab |
+| `venues` | preview | none | `chat`, `avatar`, `friends`, `voice`, `video`, `moderation`, `notifications`, `rewards` | Home: Virtual places. Virtual places, Venue detail, Venue room screens. Extension point `venues.definitions` |
 
 *Planned* modules are scaffolds (manifest, types, service contract), disabled by default.
 *Preview* modules have real UI backed by **mock data**.
+
+## Extension points
+
+Besides `homeSections` / `profileSections`, a module can offer **named extension points** that other
+modules fill in through `FeatureModule.extensions`:
+
+```ts
+export const myModule: FeatureModule = {
+  manifest,
+  extensions: { 'venues.definitions': [myVenueDefinition] },
+};
+```
+
+`moduleRegistry.getExtensions<T>(point)` returns the entries of **available** modules only, so turning a module
+off removes what it contributed. The point name is owned by the module that consumes it. `venues` reads
+`venues.definitions` (custom venue types), validates them and registers them in its venue registry.
+
+## Virtual venues module (`venues`)
+
+`src/features/venues` has two halves:
+
+| Part | Path | Depends on |
+| --- | --- | --- |
+| Engine (pure TypeScript, no React/Expo) | `engine/` | nothing |
+| Backend ports + mock/realtime implementations | `services/` | engine |
+| React hooks, components, screens, renderers | `hooks/`, `components/`, `screens/`, `rendering/` | engine, services, `shared` |
+
+Engine sub-systems: `venue-core` (types, Result, events, ports, scene model, availability),
+`venue-registry`, `venue-room` (the `VenueRoom` aggregate), `venue-presence`, `venue-participants` (roles and
+permissions), `venue-interactions`, `venue-types` (the 9 built-in manifests). Other modules are reached through
+ports and the registry, never duplicated: chat channels come from `chat` (`chatChannelsService`), and a venue that
+lists `modules.requires: ['voice']` is shown as unavailable while that module is off.
+
+### Adding a custom venue
+
+1. Write a `VenueDefinition` (copy a file in `engine/venue-types/`, e.g. `cafe.ts`): id, category, capacity,
+   roles (rank, permissions, max count), zones, interactions, optional phases, settings schema, features, visual.
+2. Register it, either in `engine/venue-types/index.ts` for a built-in, or from another module via the
+   `venues.definitions` extension point.
+3. Done: it appears in Virtual places, gets a detail screen and rooms. No screen code is needed.
+   `validateVenueDefinition` reports mistakes (unknown roles in zones, a phase graph that cannot be reached, ...).
 
 ## Rules for modules
 

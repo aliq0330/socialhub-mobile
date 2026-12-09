@@ -12,6 +12,7 @@ export interface DiscoveryService {
  * module ids and route paths, never feature code.
  */
 export const EXPLORE_CATEGORIES: readonly ExploreCategory[] = [
+  { id: 'venues', title: 'Virtual places', description: 'Wedding hall, courtroom, concert, cinema...', icon: 'business', accent: 4, moduleId: 'venues', href: ROUTES.venues },
   { id: 'voice', title: 'Voice rooms', description: 'Drop into live conversations', icon: 'mic', accent: 0, moduleId: 'voice', href: ROUTES.voiceRooms },
   { id: 'events', title: 'Events', description: 'Game nights, meetups, tournaments', icon: 'calendar', accent: 3, moduleId: 'events', href: ROUTES.events },
   { id: 'games', title: 'Games', description: 'Play with friends online', icon: 'game-controller', accent: 2, moduleId: 'games', href: ROUTES.games },

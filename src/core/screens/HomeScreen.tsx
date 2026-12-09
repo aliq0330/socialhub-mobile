@@ -95,6 +95,7 @@ export function HomeScreen() {
         style={{ marginHorizontal: -16, flexGrow: 0, marginTop: -8 }}
         contentContainerStyle={[styles.actions, { paddingHorizontal: 16 }]}
       >
+        <QuickAction moduleId="venues" label="Virtual places" icon="business" href={ROUTES.venues} />
         <QuickAction moduleId="voice" label="Join a room" icon="mic" href={ROUTES.voiceRooms} />
         <QuickAction moduleId="games" label="Play a game" icon="game-controller" href={ROUTES.games} />
         <QuickAction moduleId="events" label="Browse events" icon="calendar" href={ROUTES.events} />
