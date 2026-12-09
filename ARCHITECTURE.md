@@ -97,6 +97,14 @@ Screen -> hook (TanStack Query) -> service (interface) -> data source
 `null` and `getSupabase()` throws a descriptive `SupabaseNotConfiguredError`. `core/config/env.ts`
 also rejects service-role/secret keys (`sb_secret_...` or a JWT with `role: service_role`).
 
+## Avatars and social graph
+
+`avatar` keeps three layers apart: **domain** (pure rules and the renderer-independent `AvatarConfig`), **services** (interfaces, a Supabase
+implementation and a labelled in-memory implementation; `services/index.ts` is the only place that picks), and **UI** (screens, hooks, a
+persisted draft store). Drawing goes through `AvatarRendererAdapter`: the 2D SVG renderer is active, the Three.js renderer is a registered
+placeholder that reports itself unavailable. See `docs/AVATAR-DATA-MODEL.md` and `docs/AVATAR-ASSET-PIPELINE.md`.
+`friends` follows the same split, and every relationship change is a database function (`docs/FRIENDSHIP-SYSTEM.md`).
+
 ## Virtual Venue Engine
 
 `src/features/venues` runs shared virtual places (wedding office, courtroom, concert arena, cinema, nightclub,

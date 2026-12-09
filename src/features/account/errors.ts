@@ -1,3 +1,4 @@
+import { NETWORK_ERROR, isNetworkError } from '../../shared/utils/netError.ts';
 import type { ServiceError } from '../../shared/utils/result.ts';
 
 /**
@@ -19,19 +20,7 @@ function asErrorLike(error: unknown): ErrorLike {
   return { message: typeof error === 'string' ? error : undefined };
 }
 
-const NETWORK_PATTERN = /network request failed|failed to fetch|fetch failed|network error|timed? ?out|econnrefused|enotfound|load failed/i;
-
-export function isNetworkError(error: unknown): boolean {
-  const e = asErrorLike(error);
-  if (e.name === 'AuthRetryableFetchError') return true;
-  if (e.status === 0) return true;
-  return NETWORK_PATTERN.test(`${e.message ?? ''} ${e.details ?? ''}`);
-}
-
-const NETWORK_ERROR: ServiceError = {
-  code: 'network',
-  message: 'No internet connection, or the server could not be reached. Check your connection and try again.',
-};
+export { isNetworkError };
 
 export function mapAuthError(error: unknown): ServiceError {
   if (isNetworkError(error)) return NETWORK_ERROR;

@@ -4,7 +4,11 @@ A modular social entertainment platform: posts, friends, chat, communities, even
 voice rooms, video calls, avatars and rewards. Built with **React Native + Expo (SDK 58)**,
 **TypeScript (strict)**, **Expo Router**, **Supabase**, **Zustand** and **TanStack Query**.
 
-> **Status: Phase 2 – authentication and profiles.** The app runs in **Expo Go**. With a Supabase project
+> **Status: Phase 3 – avatar creator and friends.** Phase 2 (accounts and profiles) is the base; see
+> [`docs/PHASE-3-AVATAR-SOCIAL.md`](docs/PHASE-3-AVATAR-SOCIAL.md). Avatars are drawn in **2D**; the 3D preview is
+> **not available yet** and the app says so.
+>
+> Earlier: Phase 2 – authentication and profiles. The app runs in **Expo Go**. With a Supabase project
 > configured, email accounts and profiles are real; without one it offers a clearly labelled **demo mode**
 > with local sample data. Everything else (rooms, venues, chat…) is still mock, and real-time voice/video
 > is not implemented. Screens say so wherever it matters.
@@ -20,6 +24,7 @@ voice rooms, video calls, avatars and rewards. Built with **React Native + Expo 
   courtroom, concert arena, cinema hall, nightclub, cafe, restaurant, park, stadium), rooms with
   capacity, join/leave, roles, permissions, moderation, presence, interactions and phases. Open it from
   Home → *Virtual places*. See below.
+- An **avatar creator** (10 screens: character, appearance, hair & face, wardrobe, colours & accessories, preview, save, saved looks, edit) and a **friends system** (search, requests, block, online status). Accounts needed for real data; demo mode uses labelled samples.
 - Premium dark theme (plus a light-theme preview) driven by design tokens
 - A **module registry**: modules can be enabled/disabled, declare dependencies, and gate their UI.
   Try it in *Settings → Modules*.

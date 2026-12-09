@@ -3,12 +3,12 @@ import type { ModuleManifest } from '@/core/modules';
 export const manifest: ModuleManifest = {
   id: 'friends',
   name: 'Friends',
-  description: 'Friend lists, requests and presence.',
-  version: '0.1.0',
+  description: 'Find people, friend requests, blocking, friend list and online status.',
+  version: '0.2.0',
   category: 'social',
   status: 'preview',
   icon: 'people-outline',
-  dependencies: [],
+  dependencies: ['account'],
   defaultEnabled: true,
   requires: { backend: true },
 };

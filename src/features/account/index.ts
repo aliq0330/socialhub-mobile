@@ -34,7 +34,7 @@ export const PrivacySettingsScreen = withModuleGate(manifest.id, PrivacySettings
 export const PublicProfileScreen = withModuleGate(manifest.id, PublicProfileScreenBase);
 
 // Public API for the app shell and other modules.
-export { useAuthState } from './hooks/useAuth';
 export { useAccountRuntime } from './hooks/useAccountRuntime';
 export type { AuthStatus } from './authController';
 export type { Profile } from './types';
+export * from './public';
