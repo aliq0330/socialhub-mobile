@@ -37,6 +37,18 @@
           "backgroundColor": "#0B0F14"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "33d02c5d-04f4-41ae-8c85-60df758b6688"
+      }
+    },
+    "owner": "social-hub-aliq",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/33d02c5d-04f4-41ae-8c85-60df758b6688"
+    }
   }
 }

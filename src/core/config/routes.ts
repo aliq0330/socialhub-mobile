@@ -13,5 +13,8 @@ export const ROUTES = {
   communities: '/communities',
   voiceRooms: '/voice-rooms',
   settings: '/settings',
+  venues: '/venues',
+  venue: (venueTypeId: string) => `/venue/${encodeURIComponent(venueTypeId)}`,
+  venueRoom: (roomId: string) => `/venue-room/${encodeURIComponent(roomId)}`,
   room: (id: string) => `/room/${encodeURIComponent(id)}`,
 } as const;

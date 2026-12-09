@@ -283,6 +283,22 @@ export class ModuleRegistry {
     return result.sort((a, b) => a.order - b.order);
   }
 
+  // ---- extension points ---------------------------------------------------
+
+  /**
+   * Values contributed to `point` by all currently available modules, in
+   * registration order. Lets a module accept plug-ins from other modules
+   * without importing them.
+   */
+  getExtensions<T>(point: string): T[] {
+    const result: T[] = [];
+    for (const [id, module] of this.modules) {
+      if (!this.isAvailable(id)) continue;
+      result.push(...((module.extensions?.[point] ?? []) as T[]));
+    }
+    return result;
+  }
+
   // ---- change notification (useSyncExternalStore) -------------------------
 
   subscribe = (listener: () => void): (() => void) => {

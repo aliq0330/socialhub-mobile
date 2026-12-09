@@ -6,7 +6,7 @@ modules that plug into it through a registry.
 ```
 app/                 Expo Router: routing ONLY (re-exports screens)
 src/core/            App shell: module registry, theme, navigation, config, shell screens
-src/features/        13 independent feature modules
+src/features/        14 independent feature modules
 src/shared/          Reusable, feature-agnostic UI components, hooks and utils
 src/services/        Infrastructure clients (Supabase, TanStack Query client)
 src/store/           Global client state (Zustand)
@@ -93,6 +93,47 @@ Screen -> hook (TanStack Query) -> service (interface) -> data source
 `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` are valid; otherwise `supabase` is
 `null` and `getSupabase()` throws a descriptive `SupabaseNotConfiguredError`. `core/config/env.ts`
 also rejects service-role/secret keys (`sb_secret_...` or a JWT with `role: service_role`).
+
+## Virtual Venue Engine
+
+`src/features/venues` runs shared virtual places (wedding office, courtroom, concert arena, cinema, nightclub,
+cafe, restaurant, park, stadium and any custom venue). It is built in layers so the rules do not depend on the
+UI, the network or a renderer:
+
+```
+screens / components (React Native)
+        |   hooks (TanStack Query)
+        v
+services/  ->  VenueRoomService, VenuePresenceService   (ports)
+        |        mock/      in-memory backend (today)
+        |        realtime/  Supabase Realtime stub (throws NotImplemented)
+        v
+engine/ (pure TS)  venue-core  venue-registry  venue-room  venue-presence
+                   venue-participants  venue-interactions  venue-types
+```
+
+- **Definitions are data.** A `VenueDefinition` lists roles (rank, permissions, max count), zones (capacity,
+  allowed roles), interactions (permission, cooldown), optional phases (a small state machine), a settings schema,
+  features (text chat, voice, video) and visual hints. One engine runs all of them.
+- **`VenueRoom` is the rules.** It owns capacity, join/leave, roles, permissions, moderation (mute, kick, ban,
+  lock, close), host succession, phases, interactions and an event log. Operations return `Result<T>` with an error
+  code instead of throwing. Time and ids are injected (`VenueRuntime`), which keeps tests deterministic.
+- **Permissions.** `evaluatePermission` checks, in order: in the room, room open, role grants it, not muted, phase allows it.
+  Client-side checks only improve UX. **Production must enforce the same rules on the server** (Postgres RLS / Edge Functions).
+- **Presence.** `PresenceTracker` derives `active / idle / away / disconnected` from heartbeats; the UI sends one every 20 s.
+- **Realtime-ready.** `VenueRealtimeTransport` and the service ports describe what Supabase Realtime must provide
+  (channel per room, presence, broadcast of `VenueEvent`s). The app uses the mock backend until the realtime
+  implementation exists, and swapping them is one line in `services/index.ts`.
+- **Honest data.** Every room view carries `dataSource: { source: 'mock', simulated: true }`; simulated participants
+  are flagged and the UI shows "Simulated" next to counts. Nothing pretends to be live.
+- **Chat, users, permissions are not duplicated.** A room stores only a reference to a channel created through the
+  `chat` module (`RoomChatPort`). Identity comes from the existing app user.
+- **3D readiness.** The engine produces a renderer-independent `SceneModel` (zones, slots, avatar anchors). A renderer is
+  registered by id (`rendererRegistry`); `placeholder-2d` ships today and a React Three Fiber renderer can be registered
+  later with no change to engine or screens. `VenueMediaPort` is the future audio/video seam.
+- **Module integration.** `venues` is a normal feature module: a manifest, a Home section, gated screens, and the
+  `venues.definitions` extension point. Venues can require other modules (`modules.requires`) and are shown as
+  unavailable while they are off.
 
 ## Real-time voice and video
 

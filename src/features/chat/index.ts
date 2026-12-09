@@ -7,4 +7,5 @@ export const chatModule: FeatureModule = { manifest };
 
 export const MessagesScreen = withModuleGate(manifest.id, MessagesScreenBase);
 export { useConversations } from './hooks/useConversations';
-export type { Conversation } from './types';
+export { chatChannelsService, type ChatChannelsService } from './services/channelsService';
+export type { ChatChannelRef, ChatScope, Conversation } from './types';

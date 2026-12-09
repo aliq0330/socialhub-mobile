@@ -34,7 +34,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/core/modules/registry.test.ts",
+    "test": "node --test \"src/**/*.test.ts\"",
     "doctor": "expo-doctor"
   },
   "private": true
