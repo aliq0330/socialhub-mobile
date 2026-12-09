@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx --yes ara3d presets)",
+      "Bash(npx --yes ara3d animations)",
+      "Bash(npx --yes ara3d export *)"
+    ]
+  }
+}
