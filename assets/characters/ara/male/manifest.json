@@ -1,0 +1,115 @@
+{
+  "id": "ara_male",
+  "materials": {
+    "Skin": {
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": false,
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "file": "skin.jpg"
+    },
+    "Skin details": {
+      "alphaMode": "BLEND",
+      "alphaCutoff": 0.5,
+      "doubleSided": false,
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "file": "skin_details.png"
+    },
+    "Eyes": {
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": false,
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "file": "eyes.png"
+    },
+    "Eyebrows": {
+      "alphaMode": "BLEND",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "file": "eyebrows.png"
+    },
+    "Eyelashes": {
+      "alphaMode": "BLEND",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "file": "eyelashes.png"
+    },
+    "Teeth": {
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": false,
+      "color": [
+        0.9046611743911496,
+        0.8631572134541023,
+        0.7912979403326302
+      ],
+      "file": "teeth.png"
+    },
+    "Tongue": {
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": false,
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "file": "tongue.jpg"
+    },
+    "Shoes": {
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": false,
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "file": "shoes.jpg"
+    },
+    "Outfit": {
+      "alphaMode": "OPAQUE",
+      "alphaCutoff": 0.5,
+      "doubleSided": false,
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "file": "outfit.jpg"
+    },
+    "Hair": {
+      "alphaMode": "MASK",
+      "alphaCutoff": 0.5,
+      "doubleSided": true,
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "file": "hair.png"
+    }
+  }
+}
