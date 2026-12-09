@@ -47,7 +47,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Açık PR:** [#10](https://github.com/aliq0330/socialhub-mobile/pull/10) (yalnızca bu belge + RULES.md + CLAUDE.md talimatı). Kullanıcı onayı bekleyen birleştirme: yok (#9 ve #10 için açık talimat "Yap ve merge et").
+- **Açık PR:** yok (bu güncellemeyi içeren belge PR'ı hariç). Kullanıcı onayı bekleyen birleştirme: yok.
 - **Bekleyen:** kullanıcının iPhone'da `3D character test` ekranını denemesi ve çıkan hata metnini iletmesi.
 - **Bekleyen entegrasyonlar:** gerçek `database` migration adımının ilk gerçek çalıştırması (bir sonraki migration ile).
 - **Tamamlanmamış:** dünya içi avatarların GLB karakterlerle değiştirilmesi; avatar yaratma ekranında 3D önizleme; koşma/el sallama/alkış/gülme/ağlama/kutlama klipleri; Faz 5.
@@ -123,7 +123,7 @@ Son doğrulama: `main` 55aac92 (PR #9 birleşmesi) ve öncesi dalı, 2026-12-09.
 | [#7](https://github.com/aliq0330/socialhub-mobile/pull/7) | `fix/deploy-remote-flag` | MERGED | Boru hattı yanlış yeşil düzeltmesi (`--remote`, pipefail) |
 | [#8](https://github.com/aliq0330/socialhub-mobile/pull/8) | `fix/cli-yes-flag` | MERGED | `--yes` (Baseline "Confirmation required" hatası) |
 | [#9](https://github.com/aliq0330/socialhub-mobile/pull/9) | `feat/character-spike` | MERGED | Deneysel 3D karakter laboratuvarı (merge: kullanıcının açık talimatı "Yap ve merge et"); EAS güncellemesi otomatik yayınlandı |
-| [#10](https://github.com/aliq0330/socialhub-mobile/pull/10) | `docs/progress-log` | REVIEW → birleşince MERGED | `PROJECT_PROGRESS.md`, `RULES.md`, CLAUDE.md zorunlu talimatı (bu PR'ın kendi birleşme kaydı bir sonraki güncellemede işlenir) |
+| [#10](https://github.com/aliq0330/socialhub-mobile/pull/10) | `docs/progress-log` | MERGED | `PROJECT_PROGRESS.md`, `RULES.md`, CLAUDE.md zorunlu talimatı (kullanıcının açık talimatı "Yap ve merge et") |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -146,3 +146,4 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - 2026-12-09, bu belge ilk kez oluşturuldu; Faz 1–4 geçmiş konuşmalardan değil GitHub PR listesi, kod ve canlı veritabanı sorgusuyla doğrulandı.
 - 2026-12-09, PR #9 birleştirildi (55aac92); `deploy.yml` otomatik çalıştı, EAS `preview` güncellemesi yayınlandı (doğrulandı).
 - 2026-12-09, PR #10 açıldı (bu belge); CI yeşil.
+- 2026-12-09, PR #10 birleştirildi; `PROJECT_PROGRESS.md`, `RULES.md`, `CLAUDE.md` kök dizinde ve `main`'de (doğrulandı: `git ls-files`).
