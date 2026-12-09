@@ -22,10 +22,9 @@ export function toStoredAvatar(row: AvatarRow): StoredAvatar {
   };
 }
 
-type Failure = ReturnType<typeof fail>;
-function failure(error: unknown): Failure {
+function failure<T = never>(error: unknown): ServiceResult<T> {
   const mapped = mapAvatarError(error);
-  return fail(mapped.code, mapped.message);
+  return fail<T>(mapped.code, mapped.message);
 }
 
 /** Avatars in Supabase. Row Level Security: only the owner writes; others read per profile privacy. */

@@ -38,3 +38,8 @@ export { useAuthState } from './hooks/useAuth';
 export { useAccountRuntime } from './hooks/useAccountRuntime';
 export type { AuthStatus } from './authController';
 export type { Profile } from './types';
+export { useMyProfile } from './hooks/useAccountData';
+export { useCurrentUserId } from './hooks/useAuth';
+export { DEMO_USER_ID, accountServices } from './services';
+export { xhrUploadTransport } from './services/rnUploadTransport';
+export { PUBLIC_PROFILE_EXTENSION, usePublicProfileSections, type PublicProfileSection, type PublicProfileSectionProps } from './publicProfileSections';

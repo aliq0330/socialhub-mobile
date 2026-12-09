@@ -324,7 +324,7 @@ describe('search and privacy (demo graph)', () => {
     const g = graph();
     g.sendRequest('bob');
     g.seedFriend('cy');
-    const rel = Object.fromEntries(g.search('b').concat(g.search('cy')).map((r) => [r.userId, r.relation]));
+    const rel = Object.fromEntries(g.search('bo').concat(g.search('cy')).map((r) => [r.userId, r.relation]));
     assert.deepEqual(rel, { bob: 'outgoing', cy: 'friends' });
   });
   it('friend counts are hidden for profiles you may not see', () => {

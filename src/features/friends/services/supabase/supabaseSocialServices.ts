@@ -7,10 +7,9 @@ import { cleanSearchTerm, type BlockService, type FriendshipService, type Presen
 
 export type RpcClient = Pick<SupabaseClient, 'rpc'>;
 
-type Failure = ReturnType<typeof fail>;
-function failure(error: unknown): Failure {
+function failure<T = never>(error: unknown): ServiceResult<T> {
   const mapped = mapSocialError(error);
-  return fail(mapped.code, mapped.message);
+  return fail<T>(mapped.code, mapped.message);
 }
 
 /** Calls a database function and maps both returned and thrown failures. */
