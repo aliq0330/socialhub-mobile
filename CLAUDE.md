@@ -30,6 +30,8 @@ Modules talk through their public entry points only (`index.ts` or `public.ts`);
 - **i18n (Phase 5):** Turkish (default) and English. No hard-coded UI text: every string is a key in `src/core/i18n/locales/{en,tr}/`; run `npm run i18n:check`.
   Language order: explicit user choice > device language > Turkish. Dates, numbers and plurals go through `src/core/i18n`. See `docs/I18N-ARCHITECTURE.md` and `docs/TRANSLATION-GLOSSARY.md`.
 - **UI/UX:** styles via `useStyles(createStyles)`, no raw hex in screens; layouts must survive long English text and Turkish characters.
+- **Messaging (Phase 5 chat):** one message core for DMs, groups and community channels; clients only read tables and call SECURITY DEFINER functions; realtime topics are private and
+  only a hint (catch up with `after_seq`); files in private buckets with signed URLs; multi-user claims need real independent users (`supabase/verification/live_chat.py`). Rules: RULES.md section I; docs: `docs/CHAT-ARCHITECTURE.md`, `docs/CHAT-SECURITY-RLS.md`.
 - **Performance:** mobile first; 3D budget in `docs/MOBILE-3D-PERFORMANCE.md`; nearest-N avatars at full detail.
 - **Tests:** `npm test` green; every migration has a rollback and a verification script; no skipped or deleted tests to get green.
 - **Git / PR:** branch + PR, never merge without the owner's explicit approval; attribution lines from the session instructions.
@@ -69,7 +71,7 @@ Manual fallbacks (needs the credentials on the environment, never in the repo):
   `git checkout package.json package-lock.json` (eas-cli re-adds `expo-updates` to them). Never run `expo export` into the filesystem root; use `--output-dir` outside the repo.
 
 ## Phases
-1, 1.1 shell + venue engine (mock), 2 accounts/profiles, 3 avatar + friends, 4 realtime world (merged); 5 Turkish/English localization (see `docs/PHASE-5-INTERNATIONALIZATION.md`).
+1, 1.1 shell + venue engine (mock), 2 accounts/profiles, 3 avatar + friends, 4 realtime world, 5 Turkish/English localization (all merged); 5-chat realtime messaging, groups and communities (`docs/PHASE-5-CHAT-COMMUNITIES.md`; PR open, not merged).
 Check `git log`, open PRs and `PROJECT_PROGRESS.md` for the current state; `docs/PHASE-*.md` say exactly what is and is not proven.
 Known unverified areas: no physical-device run, no room with more than 3 real users, Supabase plan quotas, 3D performance, voice/video (interface only).
 

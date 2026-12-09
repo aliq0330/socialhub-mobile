@@ -18,15 +18,15 @@ Son güncelleme: checkpoint 3 (topluluk istemcisi YARIM, aşağıdaki "Topluluk 
 | 4. Migration 3: depolama (`20260603000000_chat_storage.sql`) | ✅ yerelde doğrulandı |
 | 5. Rollback dosyaları (3 adet, `supabase/rollback/`) | ✅ çalıştırılıp yeniden uygulandı |
 | 6. Yerel doğrulama `supabase/verification/local_chat.py` | ✅ **374 geçti, 0 hata** |
-| 7. Canlı Supabase'e uygulama + çok kullanıcılı Realtime testi | ⬜ |
+| 7. Canlı Supabase'e uygulama + çok kullanıcılı Realtime testi | ✅ 3 migration canlıya elle uygulandı; `live_chat.py` **147/147**, 4 kullanıcı, tek makine; veriler silindi |
 | 8. İstemci: saf mantık + testler (`src/features/chat/domain`, `__tests__`) | ✅ 48 test, rol matrisi SQL ile eşit |
 | 9. İstemci: mock + Supabase servisleri (chat: DM + grup) | ✅ chat + topluluk (12 test geçti) |
 | 10. İstemci: realtime hook'ları (`useChatRoom`, `useInboxSync`) | ✅ sohbet için; gerçek Supabase'e karşı doğrulanmadı ⬜ |
 | 11. Ekranlar + rotalar + i18n (tr/en) | ✅ chat + topluluk ekranları yazıldı (keşif/benim/davetler, detay, oluştur, kanal, üyeler, yönetim, davetle katıl); hiçbiri cihazda görülmedi |
 | 12. Bildirim gelen kutusu (uygulama içi) | ✅ `ChatNotificationsScreen` (push yok) |
-| 13. 6 doküman + CLAUDE.md / RULES.md / PROJECT_PROGRESS.md güncellemesi | ⬜ |
+| 13. 6 doküman + CLAUDE.md / RULES.md (bölüm I) / PROJECT_PROGRESS.md güncellemesi | ✅ (PROGRESS'te PR numarası PR açılınca eklenir) |
 | 14. `npx tsc --noEmit`, `npm test` (561), `npm run i18n:check` | ✅ checkpoint 4'te yeşil (son kontrol bu tabloya yazılan commit) |
-| 15. Commit + push + PR + dur | ⬜ |
+| 15. Commit + push + PR + dur | 🟡 son adım: PR açıldıysa burada numara vardır; **birleştirme yok, sahibin onayı beklenir** |
 
 Hiçbir özellik DEVICE_TESTED değil. Hiçbir şey canlı Supabase'e uygulanmadı (migration'lar sadece yerel Postgres 16'da çalıştı).
 
@@ -55,7 +55,7 @@ cd supabase/verification && python3 local_chat.py [dbname]     # varsayılan t6;
 ```
 Çıktıyı `| grep -E "FAIL|passed|Traceback"` ile süz; `| head` ile kesme (önceki bir hatanın nedeni buydu).
 Yerel DB sıfırlanmışsa: bir DB oluştur, shim'leri uygula, Faz 2–4 migration'larını sırayla uygula, sonra yeni 3 migration'ı.
-- ⬜ `supabase/verification/README.md` içine `local_chat.py` kurulumu ve çalıştırma girişi ekle.
+- ✅ `supabase/verification/README.md` içine `local_chat.py` kurulumu ve çalıştırma girişi ekle.
 
 ### TOPLULUK İSTEMCİSİ DURUMU (checkpoint 4, ✅ tamam; `tsc` temiz, `npm test` 561 geçti)
 ✅ `types`, `domain/mappers.ts`, `services/` (arayüz + Supabase RPC + DEMO mock + fabrika), `hooks/communityQueries.ts`, `components/` (CommunityCard, RecommendedCommunitiesSection), `screens/` (CommunitiesScreen, CommunityScreen, CommunityCreateScreen, ChannelScreen, CommunityMembersScreen, CommunityManageScreen, JoinCommunityScreen), rotalar `app/community/*`, `ROUTES.community*`, `_layout.tsx` başlıkları, `communities/index.ts` ve `src/features/index.ts` dışa aktarımları, `allowlist.ts` girişi, i18n `communities` (iki dilde), testler (`communityDomain` 6 + `communityServices` 6).
@@ -85,15 +85,15 @@ Mevcut yapıyı genişlet, yeni sekme açma: `src/features/chat/*` (mock `conver
 - ✅ Uygulama içi bildirim gelen kutusu (`list_notifications`, `mark_notifications_read`).
 
 ### D. Canlı doğrulama (üretim projesi; sahibe açıkça bildir)
-- ⬜ 3 yeni migration'ı canlıya uygula (ekleyici, idempotent, rollback'li; Faz 4 emsali). Elle uygulama: `POST https://api.supabase.com/v1/projects/pdpbrxwvgbejshnalryq/database/query` ile `Authorization: Bearer proxy-injected`. Yan etki: Supabase geçmişine kaydedilmez.
-- ⬜ En az 2–3 bağımsız geçici kullanıcıyla canlı betik (Realtime olayları, yazıyor, makbuzlar, yeniden bağlanma, RLS/yetki saldırı senaryoları). Mock testler gerçek Realtime testi diye raporlanmaz. Sonunda test kullanıcıları ve verileri sil. Kaç kullanıcıyla test edildiğini dürüstçe yaz.
+- ✅ 3 yeni migration'ı canlıya uygula (ekleyici, idempotent, rollback'li; Faz 4 emsali). Elle uygulama: `POST https://api.supabase.com/v1/projects/pdpbrxwvgbejshnalryq/database/query` ile `Authorization: Bearer proxy-injected`. Yan etki: Supabase geçmişine kaydedilmez.
+- ✅ En az 2–3 bağımsız geçici kullanıcıyla canlı betik (Realtime olayları, yazıyor, makbuzlar, yeniden bağlanma, RLS/yetki saldırı senaryoları). Mock testler gerçek Realtime testi diye raporlanmaz. Sonunda test kullanıcıları ve verileri sil. Kaç kullanıcıyla test edildiğini dürüstçe yaz.
 
 ### E. Dokümanlar ve kurallar
-- ⬜ `docs/PHASE-5-CHAT-COMMUNITIES.md`, `CHAT-ARCHITECTURE.md`, `MESSAGE-DATA-MODEL.md`, `COMMUNITY-ARCHITECTURE.md`, `CHAT-SECURITY-RLS.md`, `REALTIME-MESSAGING.md`.
-- ⬜ CLAUDE.md'ye temel mesajlaşma kuralları; RULES.md'ye kalıcı güvenlik/veri modeli/realtime kuralları; PROJECT_PROGRESS.md (faz durumu, tamamlanan/eksik modüller, migration listesi, test sonuçları, bilinen sorunlar, açık PR, sonraki faza hazırlık). PROGRESS'teki eski Faz 5 satırındaki "canlıya uygulanmadı" ifadesi de düzeltilecek.
+- ✅ `docs/PHASE-5-CHAT-COMMUNITIES.md`, `CHAT-ARCHITECTURE.md`, `MESSAGE-DATA-MODEL.md`, `COMMUNITY-ARCHITECTURE.md`, `CHAT-SECURITY-RLS.md`, `REALTIME-MESSAGING.md`.
+- ✅ CLAUDE.md'ye temel mesajlaşma kuralları; RULES.md'ye kalıcı güvenlik/veri modeli/realtime kuralları; PROJECT_PROGRESS.md (faz durumu, tamamlanan/eksik modüller, migration listesi, test sonuçları, bilinen sorunlar, açık PR, sonraki faza hazırlık). PROGRESS'teki eski Faz 5 satırındaki "canlıya uygulanmadı" ifadesi de düzeltilecek.
 
 ### F. Teslim
-- ⬜ `npx tsc --noEmit` temiz, `npm test` yeşil (modül sınırı testi dahil), `npm run i18n:check` yeşil.
+- ✅ `npx tsc --noEmit` temiz, `npm test` yeşil (modül sınırı testi dahil), `npm run i18n:check` yeşil.
 - ⬜ Commit mesajları oturum yönergesindeki atıf satırlarıyla biter. Push: `git push -u origin phase-5-chat-communities`.
 - ⬜ PR başlığı: **"feat: add realtime messaging group chats and communities"**. Gövde: DM kapsamı, grup kapsamı, topluluk kapsamı, kanal sistemi, migration'lar, RLS politikaları, realtime entegrasyonu, depolama yapısı, bildirim sistemi, test sonuçları, kalan mock özellikler, bilinen sorunlar, gerçek cihaz test durumu.
 - ⬜ **PR'dan sonra DUR. Sahibin açık onayı olmadan merge etme ve sonraki faza geçme.**

@@ -63,7 +63,7 @@ export function CommunityCreateScreen() {
         </View>
         <Text variant="caption" tone="secondary">{td(`communities.visibility.${visibility}Text`, '')}</Text>
       </View>
-      {visibility !== 'invite_only' ? <Chip label={t('communities.create.discoverable')} icon={discoverable ? 'checkmark-circle' : 'ellipse-outline'} selected={discoverable} onPress={() => setDiscoverable(!discoverable)} /> : null}
+      {visibility === 'public' ? <Chip label={t('communities.create.discoverable')} icon={discoverable ? 'checkmark-circle' : 'ellipse-outline'} selected={discoverable} onPress={() => setDiscoverable(!discoverable)} /> : null}
       <TextField label={t('communities.create.rules')} value={rules} onChangeText={setRules} multiline maxLength={2000} />
       <Button label={t('communities.create.submit')} fullWidth loading={busy} disabled={name.trim().length < 2} onPress={() => void submit()} />
     </Screen>
