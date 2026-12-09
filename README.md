@@ -4,9 +4,10 @@ A modular social entertainment platform: posts, friends, chat, communities, even
 voice rooms, video calls, avatars and rewards. Built with **React Native + Expo (SDK 58)**,
 **TypeScript (strict)**, **Expo Router**, **Supabase**, **Zustand** and **TanStack Query**.
 
-> **Status: Phase 1.1 – foundation + Virtual Venue Engine.** The app runs in **Expo Go** with local **demo data**.
-> No backend is connected, nothing is persisted server-side, and real-time voice/video is not
-> implemented. Screens say so wherever it matters.
+> **Status: Phase 2 – authentication and profiles.** The app runs in **Expo Go**. With a Supabase project
+> configured, email accounts and profiles are real; without one it offers a clearly labelled **demo mode**
+> with local sample data. Everything else (rooms, venues, chat…) is still mock, and real-time voice/video
+> is not implemented. Screens say so wherever it matters.
 >
 > Virtual venues are **simulated in memory**: the rooms, participant counts and the people inside them
 > are mock data and are labelled "Simulated" in the UI. No real multiplayer happens yet.
@@ -71,7 +72,8 @@ npx expo start --clear
 
 Use **only** the public anon/publishable key. `EXPO_PUBLIC_*` values are bundled into the app and
 readable by anyone. The service-role key must never be used here (the app refuses to start the
-client if it detects one). See [supabase/README.md](supabase/README.md).
+client if it detects one). See [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md) and
+[docs/PHASE-2-AUTH-PROFILES.md](docs/PHASE-2-AUTH-PROFILES.md).
 
 ## Scripts
 
@@ -86,5 +88,5 @@ client if it detects one). See [supabase/README.md](supabase/README.md).
 ## Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): layers, rules, theming, data flow
-- [MODULES.md](MODULES.md): module system, manifests, registry API, the 14 modules
+- [MODULES.md](MODULES.md): module system, manifests, registry API, the 15 modules
 - [DEVELOPMENT.md](DEVELOPMENT.md): workflow, conventions, **how to add a new feature module**

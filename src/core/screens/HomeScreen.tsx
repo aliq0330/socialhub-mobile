@@ -4,9 +4,9 @@ import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { demoUser } from '@/core/mock/currentUser';
 import { useContributions, useIsModuleAvailable } from '@/core/modules';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useCurrentUserStore } from '@/store/currentUserStore';
 import { Avatar, Chip, EmptyState, GradientCover, Icon, Screen, Text, type IconName } from '@/shared/components';
 
 const createStyles = (t: Theme) => ({
@@ -46,6 +46,7 @@ export function HomeScreen() {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const queryClient = useQueryClient();
+  const user = useCurrentUserStore((s) => s.user);
   const sections = useContributions('homeSections');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -64,13 +65,13 @@ export function HomeScreen() {
         <GradientCover color={colors.primary} icon="sparkles" height={132}>
           <View style={styles.heroBody}>
             <View style={styles.heroTop}>
-              <Avatar name={demoUser.displayName} size={44} />
+              <Avatar name={user?.displayName ?? '?'} size={44} uri={user?.avatarUrl} />
               <View style={styles.heroText}>
                 <Text variant="caption" style={{ color: colors.onAccent }}>
-                  {greeting()},
+                  {greeting()}{user ? ',' : ''}
                 </Text>
                 <Text variant="heading" style={{ color: colors.onAccent }} numberOfLines={1}>
-                  {demoUser.firstName}
+                  {user?.firstName ?? 'Welcome'}
                 </Text>
               </View>
               <Pressable

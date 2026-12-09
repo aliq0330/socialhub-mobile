@@ -55,10 +55,11 @@ React helpers (`@/core/modules`): `useIsModuleAvailable(id)`, `useModuleStates()
 
 `enable`/`disable` return `{ ok: true, changed }` or `{ ok: false, reason, blockedBy }`; they do not throw.
 
-## The 14 modules
+## The 15 modules
 
 | Module | Status | Requires | Optional | Contributes / provides |
 | --- | --- | --- | --- | --- |
+| `account` (locked) | active | none | none | Profile: Profile card. Settings: Account, Notifications. Auth screens, Edit profile, Privacy, Public profile. Requires a Supabase backend for real accounts; demo mode otherwise |
 | `social` (locked) | preview | none | none | Home: Recent posts. Create tab |
 | `friends` | preview | none | none | Profile: Friends |
 | `chat` | preview | `friends` | none | Messages tab |
