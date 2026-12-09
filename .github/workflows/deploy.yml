@@ -1,0 +1,109 @@
+name: Deploy
+
+# On every merge to main:
+#   1. database  - apply pending Supabase migrations (after a plan you can read, and an optional approval)
+#   2. app       - publish the JavaScript bundle to the Expo "preview" channel (what Expo Go loads)
+# The app job waits for the database job, so a new app never ships before the schema it needs.
+#
+# Secrets to create (Settings > Secrets and variables > Actions): SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, EXPO_TOKEN.
+# Setup steps and the one-time baseline are in docs/DEPLOYMENT.md. This workflow has NOT been run yet.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-main
+  cancel-in-progress: false
+
+env:
+  SUPABASE_PROJECT_REF: pdpbrxwvgbejshnalryq
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+
+  database-plan:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      pending: ${{ steps.plan.outputs.pending }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Plan (dry run)
+        id: plan
+        run: |
+          supabase db push --dry-run 2>&1 | tee plan.txt
+          # A database whose migration history was never baselined would list the very first migration as pending.
+          # Applying that would re-run old migrations against live data, so refuse and say why.
+          if grep -q "20260101000000_create_profiles" plan.txt; then
+            echo "::error::The first migration is listed as pending: the migration history was never baselined. Run the 'Baseline migration history' workflow once (see docs/DEPLOYMENT.md)."
+            exit 1
+          fi
+          if grep -qiE "Remote migration versions not found" plan.txt; then
+            echo "::error::The database has migrations this branch does not have. Merge the missing migration files first."
+            exit 1
+          fi
+          # Any migration file name in the plan means something is pending. (Matching file names rather than the CLI's
+          # wording means a changed message can never make a pending migration be skipped silently.)
+          if grep -qE '[0-9]{14}_[a-z0-9_]+' plan.txt; then echo "pending=true" >> "$GITHUB_OUTPUT"; else echo "pending=false" >> "$GITHUB_OUTPUT"; fi
+
+  database:
+    needs: database-plan
+    if: needs.database-plan.outputs.pending == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Add required reviewers to the "production" environment (Settings > Environments) to make this step wait for your approval.
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
+      - name: Apply migrations
+        run: supabase db push
+
+  app:
+    needs: [database-plan, database]
+    # Run when the database job succeeded OR was skipped because nothing was pending; never after a failure.
+    if: ${{ !cancelled() && !failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Publish to the Expo preview channel
+        # The commit message goes through an environment variable, never straight into the script (shell-injection safe).
+        run: npx eas-cli update --branch preview --environment preview --message "${GITHUB_SHA::7} $(printf '%s' "$COMMIT_MESSAGE" | head -n 1 | cut -c1-80)" --non-interactive

@@ -95,3 +95,5 @@ client if it detects one). See [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md) 
 - [ARCHITECTURE.md](ARCHITECTURE.md): layers, rules, theming, data flow
 - [MODULES.md](MODULES.md): module system, manifests, registry API, the 15 modules
 - [DEVELOPMENT.md](DEVELOPMENT.md): workflow, conventions, **how to add a new feature module**
+- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): merge → Supabase migrations → Expo update pipeline (GitHub Actions) and its one-time setup
+- [CLAUDE.md](CLAUDE.md): context for Claude Code sessions (public project facts, rules, how things are deployed)
