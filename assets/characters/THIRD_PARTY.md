@@ -12,3 +12,16 @@ release, check the upstream repositories and keep the notices.
 
 The MIT licence requires the copyright notice and licence text to be included with copies of the software. The full MIT text is in the
 upstream repository above and must be added to the in-app licences screen before release.
+
+## `ara/` (the "Realistic man / woman" characters)
+- Generated with **Ara 3D Gen** (https://github.com/olatunde85/3d-gen, code MIT, (c) 2026 Joshua Olatunde and Ara 3D Gen contributors) from the presets
+  "Athletic man" and "Athletic woman", detail level low. Command: `npx ara3d export --preset "Athletic man" --preset "Athletic woman" --detail low
+  --animations idle,walk,run,wave,cheer,dance_groove,sit_idle,talk`; then `python3 tools/characters/prepare_ara_glb.py <output folder>`
+  (textures split out of the GLB and downscaled; hair texture turned into a grey-scale mask for colouring).
+- Body, morph targets, skins, eyes, brows, hair and clothes: **MakeHuman** data, CC0 1.0 (Data Collection AB, Joel Palmius, Jonas Hauquier; some
+  clothes and hair from CC0 community packs, see the upstream `ASSETS_LICENSE.txt`). Ara states that characters it exports may be used in
+  commercial and non-commercial projects without attribution.
+- Walk, run, sit and some other clips are retargeted from the **CMU Graphics Lab Motion Capture Database** (http://mocap.cs.cmu.edu): free to use,
+  including in commercial products, but may not be resold directly, even in converted form. Acknowledgement requested by CMU: "The data used in this
+  project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." This acknowledgement and the MIT
+  licence text belong on the in-app licences screen before release (not built yet). Provenance was read from the upstream repository, not independently verified.

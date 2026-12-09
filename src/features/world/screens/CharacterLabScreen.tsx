@@ -12,6 +12,8 @@ import { Chip, Icon, Notice, Text } from '@/shared/components';
 import { CHARACTER_IDS, availableOutfits, type CharacterId, type ClipName, type OutfitId } from '../rendering/three/characters/characterSpec';
 import { instantiate, loadAnimations, loadCharacter, type AnimationSet, type CharacterInstance, type CharacterTemplate } from '../rendering/three/characters/loadCharacter';
 import { instantiateSocialHub, loadSocialHub, type SocialHubInstance, type SocialHubTemplate } from '../rendering/three/characters/loadSocialHub';
+import { instantiateAra, loadAra, recolorAra, type AraTemplate } from '../rendering/three/characters/loadAra';
+import { ARA_CLIPS, ARA_DEFAULT_LOOK, ARA_HAIR_COLORS, ARA_IDS, ARA_OUTFIT_COLORS, ARA_SHOE_COLORS, ARA_SKIN_TONES, isAraId, type AraId, type AraLook, type AraSwatch } from '../rendering/three/characters/araSpec';
 import { SOCIALHUB_IDS, isSocialHubId, socialHubOutfits, type SocialHubClip, type SocialHubId, type SocialHubOutfit } from '../rendering/three/characters/socialHubSpec';
 import { translate, useT } from '@/core/i18n';
 
@@ -23,7 +25,27 @@ const createStyles = (t: Theme) => ({
   pill: { flex: 1, minHeight: 44, borderRadius: 22, justifyContent: 'center' as const, paddingHorizontal: t.spacing.md, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
   panel: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, padding: t.spacing.md, gap: t.spacing.sm, backgroundColor: t.colors.overlay, borderTopWidth: 1, borderTopColor: t.colors.border },
   row: { flexDirection: 'row' as const, gap: t.spacing.sm },
+  swatchRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm },
+  swatch: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: t.colors.border },
+  swatchOn: { borderColor: t.colors.primary, borderWidth: 3 },
 });
+
+/** A row of colour dots for the Ara characters' skin, hair, outfit and shoe colours. */
+function SwatchRow({ label, swatches, value, onPick }: { label: string; swatches: readonly AraSwatch[]; value: string; onPick: (id: string) => void }) {
+  const styles = useStyles(createStyles);
+  return (
+    <View style={styles.swatchRow}>
+      <Text variant="caption" numberOfLines={1} style={{ width: 84 }}>
+        {label}
+      </Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        {swatches.map((sw) => (
+          <Pressable key={sw.id} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: value === sw.id }} onPress={() => onPick(sw.id)} style={[styles.swatch, { backgroundColor: sw.color }, value === sw.id && styles.swatchOn]} />
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
 
 const clips = (): Array<[ClipName, string]> => [
   ['Idle_Loop', translate('multiplayer.characterLabScreen.idle')],
@@ -55,7 +77,17 @@ const SH_OUTFIT_LABEL: Record<SocialHubOutfit, string> = {
 };
 const OUTFIT_LABEL: Record<OutfitId, string> = { get original() { return translate('multiplayer.characterLabScreen.original'); }, get formal() { return translate('multiplayer.characterLabScreen.formal'); }, get shirt() { return translate('multiplayer.characterLabScreen.shirt'); }, get tee() { return translate('multiplayer.characterLabScreen.tShirt'); } };
 
-type AnyId = CharacterId | SocialHubId;
+type AnyId = CharacterId | SocialHubId | AraId;
+const ARA_CLIP_LABEL = (): Array<[string, string]> => [
+  ['Idle', translate('multiplayer.characterLabScreen.idle')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Walk', translate('common.shared.walk')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Run', translate('multiplayer.characterLabScreen.run')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Wave', translate('multiplayer.characterLabScreen.wave')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Cheer', translate('multiplayer.characterLabScreen.celebrate')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Dance (groove)', translate('common.shared.dance')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Sit idle (chair)', translate('multiplayer.characterLabScreen.sit')], // i18n-ignore: first value is the clip name inside the GLB file
+  ['Talk', translate('multiplayer.characterLabScreen.talk')], // i18n-ignore: first value is the clip name inside the GLB file
+];
 const SH_DEFAULT_CLIP: SocialHubClip = 'Idle'; // i18n-ignore: clip name
 const RH_DEFAULT_CLIP: ClipName = 'Idle_Loop';
 const isLooping = (clip: string) => clip !== 'Interact' && clip !== 'Waving';
@@ -75,6 +107,7 @@ interface Stats {
   loadMs: number;
   triangles: number;
   heightM: number;
+  missingTextures: number;
 }
 
 /**
@@ -96,8 +129,10 @@ export function CharacterLabScreen() {
   const [outfits, setOutfits] = useState<string[]>(['tee']);
   const [fps, setFps] = useState(0);
 
-  const want = useRef({ characterId, outfit, clip });
-  want.current = { characterId, outfit, clip };
+  const [look, setLook] = useState<AraLook>({ ...ARA_DEFAULT_LOOK });
+
+  const want = useRef({ characterId, outfit, clip, look });
+  want.current = { characterId, outfit, clip, look };
   const yaw = useRef(0);
   const stop = useRef<(() => void) | null>(null);
 
@@ -149,7 +184,9 @@ export function CharacterLabScreen() {
       const templates = new Map<CharacterId, CharacterTemplate>();
       const shTemplates = new Map<SocialHubId, SocialHubTemplate>();
       let instance: Shown | null = null;
-      let shown = { id: '' as AnyId | '', outfit: '', clip: '' };
+      const araTemplates = new Map<AraId, AraTemplate>();
+      let shown = { id: '' as AnyId | '', outfit: '', clip: '', look: null as AraLook | null };
+      let missingTextures = 0;
       let loadingId: AnyId | null = null;
       let last = 0;
       let frames = 0;
@@ -178,7 +215,22 @@ export function CharacterLabScreen() {
           let defaultClip: string;
           let defaultOutfit: string;
           let validClips: string[];
-          if (isSocialHubId(id)) {
+          missingTextures = 0;
+          if (isAraId(id)) {
+            let ara = araTemplates.get(id);
+            if (!ara) {
+              ara = await loadAra(id, want.current.look);
+              araTemplates.set(id, ara);
+            }
+            missingTextures = ara.missingTextures;
+            const inst = instantiateAra(ara);
+            const araTriangles = ara.triangles;
+            next = { root: inst.root, setOutfit: () => araTriangles, play: inst.play, update: inst.update };
+            offered = [];
+            defaultClip = 'Idle'; // i18n-ignore: clip name inside the GLB file
+            defaultOutfit = '';
+            validClips = [...ARA_CLIPS];
+          } else if (isSocialHubId(id)) {
             let sh = shTemplates.get(id);
             if (!sh) {
               sh = await loadSocialHub(id);
@@ -217,8 +269,13 @@ export function CharacterLabScreen() {
           instance.play(useClip);
           instance.update(0.001);
           const h = frame(new THREE.Box3(), instance.root);
-          shown = { id, outfit: use, clip: useClip };
-          setStats({ loadMs: Date.now() - started, triangles: Math.round(triangles), heightM: h });
+          shown = { id, outfit: use, clip: useClip, look: null };
+          if (isAraId(id)) {
+            const t0 = araTemplates.get(id);
+            if (t0) recolorAra(t0, want.current.look);
+            shown.look = want.current.look;
+          }
+          setStats({ loadMs: Date.now() - started, triangles: Math.round(triangles), heightM: h, missingTextures });
           setStatus('ready');
           setError(null);
         } catch (e) {
@@ -244,6 +301,11 @@ export function CharacterLabScreen() {
               const tri = instance.setOutfit(w.outfit);
               shown.outfit = w.outfit;
               setStats((s) => (s ? { ...s, triangles: Math.round(tri) } : s));
+            }
+            if (isAraId(w.characterId) && shown.look !== w.look) {
+              const t0 = araTemplates.get(w.characterId);
+              if (t0) recolorAra(t0, w.look);
+              shown.look = w.look;
             }
             if (w.clip !== shown.clip) {
               instance.play(w.clip, { loop: isLooping(w.clip), timeScale: timeScaleFor(w.clip) });
@@ -309,7 +371,8 @@ export function CharacterLabScreen() {
             status === 'error'
               ? t('multiplayer.characterLabScreen.errorSendBack', { error: error ?? t('multiplayer.characterLabScreen.unknownError') })
               : stats
-                ? t('multiplayer.characterLabScreen.stats', { loadMs: stats.loadMs, triangles: stats.triangles, height: stats.heightM.toFixed(2), fps })
+                ? t('multiplayer.characterLabScreen.stats', { loadMs: stats.loadMs, triangles: stats.triangles, height: stats.heightM.toFixed(2), fps }) +
+                  (stats.missingTextures > 0 ? `\n${t('multiplayer.characterLabScreen.texturesMissing', { count: stats.missingTextures })}` : '')
                 : t('multiplayer.characterLabScreen.readingCharacterFiles')
           }
         />
@@ -317,6 +380,9 @@ export function CharacterLabScreen() {
 
       <View style={[styles.panel, { paddingBottom: insets.bottom + 12 }]}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+          {ARA_IDS.map((id) => (
+            <Chip key={id} label={id === 'ara_male' ? t('multiplayer.characterLabScreen.araMan') : t('multiplayer.characterLabScreen.araWoman')} selected={characterId === id} onPress={() => setCharacterId(id)} />
+          ))}
           {SOCIALHUB_IDS.map((id) => (
             <Chip key={id} label={id === 'sh_male' ? t('multiplayer.characterLabScreen.socialhubMan') : t('multiplayer.characterLabScreen.socialhubWoman')} selected={characterId === id} onPress={() => setCharacterId(id)} />
           ))}
@@ -324,13 +390,23 @@ export function CharacterLabScreen() {
             <Chip key={id} label={id === 'sophia' ? t('multiplayer.characterLabScreen.sophia') : t('multiplayer.characterLabScreen.daniel')} selected={characterId === id} onPress={() => setCharacterId(id)} />
           ))}
         </ScrollView>
+        {isAraId(characterId) ? (
+          <>
+            <SwatchRow label={t('multiplayer.characterLabScreen.skinTone')} swatches={ARA_SKIN_TONES} value={look.skin} onPick={(id) => setLook((l) => ({ ...l, skin: id }))} />
+            <SwatchRow label={t('multiplayer.characterLabScreen.hairColor')} swatches={ARA_HAIR_COLORS} value={look.hair} onPick={(id) => setLook((l) => ({ ...l, hair: id }))} />
+            <SwatchRow label={t('multiplayer.characterLabScreen.outfitColor')} swatches={ARA_OUTFIT_COLORS} value={look.outfit} onPick={(id) => setLook((l) => ({ ...l, outfit: id }))} />
+            <SwatchRow label={t('multiplayer.characterLabScreen.shoeColor')} swatches={ARA_SHOE_COLORS} value={look.shoes} onPick={(id) => setLook((l) => ({ ...l, shoes: id }))} />
+          </>
+        ) : null}
+        {outfits.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
           {outfits.map((o) => (
             <Chip key={o} label={outfitLabel(o)} selected={outfit === o} onPress={() => setOutfit(o)} />
           ))}
         </ScrollView>
+        ) : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-          {(isSocialHubId(characterId) ? SH_CLIPS() : clips()).map(([id, label]) => (
+          {(isAraId(characterId) ? ARA_CLIP_LABEL() : isSocialHubId(characterId) ? SH_CLIPS() : clips()).map(([id, label]) => (
             <Chip key={id} label={label} selected={clip === id} onPress={() => setClip(id)} />
           ))}
         </ScrollView>
