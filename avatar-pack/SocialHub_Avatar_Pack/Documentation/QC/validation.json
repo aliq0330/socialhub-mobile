@@ -1,0 +1,226 @@
+{
+ "Male_Body": {
+  "joints": 55,
+  "morph_targets": 41,
+  "target_names": 41,
+  "height_m": 1.78,
+  "materials": 2,
+  "images": 1,
+  "has_COLOR_0": true
+ },
+ "Male_Animations": {
+  "clips": [
+   "T_Pose",
+   "A_Pose",
+   "Idle",
+   "Walking",
+   "Running",
+   "Waving",
+   "Dancing",
+   "Celebrating",
+   "Sitting"
+  ],
+  "joints": 55
+ },
+ "Female_Body": {
+  "joints": 55,
+  "morph_targets": 41,
+  "target_names": 41,
+  "height_m": 1.6795,
+  "materials": 2,
+  "images": 1,
+  "has_COLOR_0": true
+ },
+ "Female_Animations": {
+  "clips": [
+   "T_Pose",
+   "A_Pose",
+   "Idle",
+   "Walking",
+   "Running",
+   "Waving",
+   "Dancing",
+   "Celebrating",
+   "Sitting"
+  ],
+  "joints": 55
+ },
+ "pieces": [
+  {
+   "file": "Accessories/Female_Earrings_Hoop_Gold.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 1536,
+   "bytes": 61260
+  },
+  {
+   "file": "Accessories/Female_Necklace_Silver.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 768,
+   "bytes": 39748
+  },
+  {
+   "file": "Accessories/Male_Chain_Silver.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 768,
+   "bytes": 39756
+  },
+  {
+   "file": "Accessories/Male_Watch.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 768,
+   "bytes": 39804
+  },
+  {
+   "file": "Clothing/Casual/Female_Boots_Black.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 5120,
+   "bytes": 161832
+  },
+  {
+   "file": "Clothing/Casual/Female_CropTop_Black.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 824,
+   "bytes": 41524
+  },
+  {
+   "file": "Clothing/Casual/Female_Jeans_Blue.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 4904,
+   "bytes": 155512
+  },
+  {
+   "file": "Clothing/Casual/Female_Pants_Cargo_Black.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 4904,
+   "bytes": 155520
+  },
+  {
+   "file": "Clothing/Casual/Female_Skirt_Pleated_Black.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 6144,
+   "bytes": 190332
+  },
+  {
+   "file": "Clothing/Casual/Female_Sneakers_White.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 3304,
+   "bytes": 110960
+  },
+  {
+   "file": "Clothing/Casual/Male_Boots_Black.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 4032,
+   "bytes": 131376
+  },
+  {
+   "file": "Clothing/Casual/Male_Hoodie_Grey.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 6492,
+   "bytes": 199896
+  },
+  {
+   "file": "Clothing/Casual/Male_Jacket_Leather_Black.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 6332,
+   "bytes": 195520
+  },
+  {
+   "file": "Clothing/Casual/Male_Jeans_Blue.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 4808,
+   "bytes": 152836
+  },
+  {
+   "file": "Clothing/Casual/Male_Pants_Cargo_Black.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 4808,
+   "bytes": 152844
+  },
+  {
+   "file": "Clothing/Casual/Male_Sneakers_White.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 3128,
+   "bytes": 106044
+  },
+  {
+   "file": "Clothing/Casual/Male_Tee_White.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 3008,
+   "bytes": 102328
+  },
+  {
+   "file": "Clothing/Formal/Female_Blouse_White.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 2656,
+   "bytes": 92472
+  },
+  {
+   "file": "Clothing/Formal/Male_Blazer_Navy.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 6656,
+   "bytes": 204488
+  },
+  {
+   "file": "Clothing/Special/Female_Jacket_Beige.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 6216,
+   "bytes": 192248
+  },
+  {
+   "file": "Clothing/Sport/Male_Shorts_Khaki.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 2040,
+   "bytes": 75328
+  },
+  {
+   "file": "Clothing/Wedding/Female_Gown_Wedding_White.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 8712,
+   "bytes": 262228
+  },
+  {
+   "file": "Hair/Female/Female_Hair_Bun_DarkBrown.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 14652,
+   "bytes": 428764
+  },
+  {
+   "file": "Hair/Male/Male_Hair_Short_Black.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 13744,
+   "bytes": 403256
+  },
+  {
+   "file": "Hair/Male/Male_Hair_Wavy_Brown.glb",
+   "joints": 55,
+   "compatible_with_body_skeleton": true,
+   "triangles": 13744,
+   "bytes": 403264
+  }
+ ],
+ "errors": []
+}

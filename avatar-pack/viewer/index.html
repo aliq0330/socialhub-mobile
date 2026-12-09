@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SocialHub 3D Avatar Mockup</title>
+<meta name="claude:search" content="Interactive 3D viewer of two procedurally generated base characters (male and female) in a mannequin style: rotate, zoom, swap modular clothing, hair and accessories, play animation clips, show the skeleton or wireframe and drive facial blend shapes. Dark purple game-tool look; also known as a character turntable or avatar model viewer.">
+<style>
+:root{--bg:#15101f;--p:#8b5cf6;--t:#ece8f8;--m:#a79bc6;--c:#221a35}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--t);font:14px/1.35 system-ui,-apple-system,Segoe UI,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 10px max(14px,env(safe-area-inset-bottom))}
+h1{font-size:16px;margin:4px 0 2px}.sub{color:var(--m);font-size:12px;margin-bottom:8px}
+.badge{display:inline-block;background:#3b2a63;color:#d9c9ff;border-radius:6px;padding:1px 7px;font-size:11px;margin-left:6px}
+.stage{position:relative;border-radius:14px;overflow:hidden;background:#1b1429;border:1px solid #2f2349}
+#c{width:100%;height:min(66vh,560px);display:block;touch-action:none}
+.sex{position:absolute;left:8px;top:8px;display:flex;gap:6px}
+.btns{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px}
+button{font:inherit;color:var(--t);background:var(--c);border:1px solid #382b57;border-radius:9px;padding:7px 11px}
+button.on{background:var(--p);border-color:var(--p);color:#fff}
+.btns button{padding:5px 9px;font-size:12px;background:#221a35cc}
+#status{position:absolute;left:8px;bottom:6px;font-size:11px;color:var(--m);background:#15101fcc;padding:2px 7px;border-radius:6px}
+#info{margin:8px 2px;color:var(--m);font-size:12px}
+.tabs{display:flex;gap:6px;margin:6px 0}.tab{flex:1;text-align:center}
+.pane{background:#1b1429;border:1px solid #2f2349;border-radius:12px;padding:10px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.chip{padding:6px 10px;font-size:13px}
+.cat{width:100%;color:var(--m);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin-top:4px}
+.sl{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--m);margin:2px 0}.sl span{width:150px;flex:none}.sl input{flex:1}
+.note{color:var(--m);font-size:12px;margin-top:10px;border-top:1px solid #2f2349;padding-top:8px}
+</style>
+</head>
+<body><div class="wrap">
+<h1>SocialHub 3D Avatar <span class="badge">MOCKUP · proxy model</span></h1>
+<div class="sub">Blender'da üretilen gerçek mesh + iskelet + morph target + modüler giysi (GLB). Heykel kalitesinde final karakter değildir.</div>
+<div class="stage"><canvas id="c"></canvas>
+<div class="sex"><button id="sexM" data-s="male" class="on">Erkek</button><button id="sexF" data-s="female">Kadın</button></div>
+<div class="btns"><button id="tAuto" class="on">Dön</button><button id="tSkel">İskelet</button><button id="tWire">Tel kafes</button><button id="tBlink" class="on">Göz kırp</button><button id="zoomHead">Yüz</button><button id="zoomBody">Boy</button></div>
+<div id="status">Başlatılıyor…</div></div>
+<div id="info"></div>
+<div class="tabs"><button class="tab on" data-p="pOut">Kıyafet</button><button class="tab" data-p="pAn">Animasyon</button><button class="tab" data-p="pFace">Yüz</button></div>
+<div class="pane" id="pOut"><div class="chips" id="presets"></div><div class="chips" id="items"></div></div>
+<div class="pane" id="pAn" hidden><div class="chips" id="anims"></div></div>
+<div class="pane" id="pFace" hidden><div class="chips" id="faces"></div><div id="sliders"></div></div>
+<div class="note">Her giysi/saç/aksesuar ayrı bir GLB olarak yüklenir ve gövdenin iskeletine kemik adıyla bağlanır (modüler sistem testi). Klipler ayrı bir animasyon GLB'sinden gelir. Deri rengi vertex renkleridir, PBR doku seti sonraki fazdadır.</div>
+</div>
+<script src="viewer.js"></script>
+</body></html>

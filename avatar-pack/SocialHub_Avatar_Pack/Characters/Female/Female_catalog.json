@@ -1,0 +1,98 @@
+[
+ {
+  "name": "Hair_Bun_DarkBrown",
+  "category": "Hair",
+  "file": "Hair/Female/Female_Hair_Bun_DarkBrown.glb",
+  "bytes": 428764,
+  "triangles": 14652,
+  "sex": "female"
+ },
+ {
+  "name": "CropTop_Black",
+  "category": "Casual",
+  "file": "Clothing/Casual/Female_CropTop_Black.glb",
+  "bytes": 41524,
+  "triangles": 824,
+  "sex": "female"
+ },
+ {
+  "name": "Blouse_White",
+  "category": "Formal",
+  "file": "Clothing/Formal/Female_Blouse_White.glb",
+  "bytes": 92472,
+  "triangles": 2656,
+  "sex": "female"
+ },
+ {
+  "name": "Jacket_Beige",
+  "category": "Special",
+  "file": "Clothing/Special/Female_Jacket_Beige.glb",
+  "bytes": 192248,
+  "triangles": 6216,
+  "sex": "female"
+ },
+ {
+  "name": "Pants_Cargo_Black",
+  "category": "Casual",
+  "file": "Clothing/Casual/Female_Pants_Cargo_Black.glb",
+  "bytes": 155520,
+  "triangles": 4904,
+  "sex": "female"
+ },
+ {
+  "name": "Jeans_Blue",
+  "category": "Casual",
+  "file": "Clothing/Casual/Female_Jeans_Blue.glb",
+  "bytes": 155512,
+  "triangles": 4904,
+  "sex": "female"
+ },
+ {
+  "name": "Skirt_Pleated_Black",
+  "category": "Casual",
+  "file": "Clothing/Casual/Female_Skirt_Pleated_Black.glb",
+  "bytes": 190332,
+  "triangles": 6144,
+  "sex": "female"
+ },
+ {
+  "name": "Sneakers_White",
+  "category": "Casual",
+  "file": "Clothing/Casual/Female_Sneakers_White.glb",
+  "bytes": 110960,
+  "triangles": 3304,
+  "sex": "female"
+ },
+ {
+  "name": "Boots_Black",
+  "category": "Casual",
+  "file": "Clothing/Casual/Female_Boots_Black.glb",
+  "bytes": 161832,
+  "triangles": 5120,
+  "sex": "female"
+ },
+ {
+  "name": "Gown_Wedding_White",
+  "category": "Wedding",
+  "file": "Clothing/Wedding/Female_Gown_Wedding_White.glb",
+  "bytes": 262228,
+  "triangles": 8712,
+  "sex": "female"
+ },
+ {
+  "name": "Necklace_Silver",
+  "category": "Accessories",
+  "file": "Accessories/Female_Necklace_Silver.glb",
+  "bytes": 39748,
+  "triangles": 768,
+  "sex": "female"
+ },
+ {
+  "name": "Earrings_Hoop_Gold",
+  "category": "Accessories",
+  "file": "Accessories/Female_Earrings_Hoop_Gold.glb",
+  "bytes": 61260,
+  "triangles": 1536,
+  "sex": "female"
+ }
+]
