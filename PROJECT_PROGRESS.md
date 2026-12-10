@@ -226,8 +226,22 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
   - Oluşturucu, canlı dünya odası ve mekân odası yalnız X ile kapanır; iOS kaydırarak geri gitme kapalı (`useNoSwipeBack`, RULES.md C.5).
   - **Doğrulandı:** `tsc` temiz; `npm test` 660/660 (yeni: zorunlu oluşturucu kuralı 2 test); `i18n:check` yeşil (kullanılmayan eski 2D profil metinleri silindi); yerel web derlemesinde (demo): profil boş durumu → oluşturucu (X var) → kaydet → kapat → profilde canlı 3D avatar ve "Avatarı düzenle"; `?required=1` ile X yok, "Önce 3D avatarını oluştur" notu var.
   - **Doğrulanmadı:** telefon (iOS kaydırma kapatma, Android geri tuşu engeli, profilde GL görünümünün kaydırmayla birlikte çalışması); gerçek hesapla zorunlu yönlendirme (demo modunda çalışmaz, canlıda denenmedi).
+  - **Birleşme:** PR [#26](https://github.com/aliq0330/socialhub-mobile/pull/26) **MERGED** (`e4a62b2`), CI ve Web yeşil. **Deploy başarısız:** `database-plan` işi api.supabase.com'dan geçici 502 aldı; bu adımda migration yoktu. Yeniden çalıştırma bu oturumdan yapılamadı (GitHub 403 "Resource not accessible by integration"). Adım 2'nin birleşmesi Deploy'u yeniden çalıştırır ve adım 1+2 birlikte yayımlanır.
+- **Adım 2 — odalarda herkes kendi 3D avatarıyla, 2D harita kaldırıldı:**
+  - Yeni migration `20260710000000_room_creator_avatars.sql`: `list_room_creator_avatars(rid)` (SECURITY DEFINER, `search_path=''`, giriş yapmamışa ve odada olmayana hata; yalnız odada aktif olanların `creator_config`'i; iki yönlü engellenenler hariç; yalnız `authenticated`). Rollback + `supabase/verification/local_room_creator_avatars.py`. Fonksiyon yoksa (migration henüz uygulanmadıysa) uygulama hata vermez, varsayılan 3D avatar çizer.
+  - Dünya görünümü: her oyuncu kendi 3D oluşturucu avatarıyla (yoksa varsayılan 3D avatar). En yakın 8 oyuncu (14 m, kendin dahil) tam modelle, sırayla tek tek yüklenir; uzaktakiler ve yüklenenler avatar renklerinde hafif figür. Animasyonlar gerçek klipler: Idle/Walk/Run/Sit idle/Wave/Dance/Clap/Laugh/Cheer. Dosya baytları ve yüz şekli verisi avatarlar arasında paylaşılır.
+  - 2D harita görünümü, 2D/3D düğmesi, ilkel 3D avatarlar (`TopDownRenderer`, `buildAvatar`, `avatarSpec`, `pose`, `demoAvatars`) silindi; GL açılamazsa hata + "Tekrar dene". Kullanılmayan 2D harita metinleri silindi.
+  - **Silinen testler (silinen kodun testleri):** `three-data.test.ts` içindeki "3D avatar recipe" ve "procedural poses" grupları; yerine "players drawn with their 3D avatars" (4 test). `supabase-adapters.test.ts` içindeki RoomAvatarCache testleri yeni davranışa göre yeniden yazıldı (4 test).
+  - **Doğrulandı:** `tsc` temiz; `npm test` 655/655; `i18n:check` yeşil; yerel Postgres doğrulaması 21/21; yerel web derlemesinde (demo kafe odası) botlar ve ben gerçek 3D oluşturucu avatarlarıyla, yürüme klibiyle, doğru isim etiketleriyle ve X düğmesiyle görüldü.
+  - **Doğrulanmadı:** telefon (kare hızı, bellek, yükleme süresi: 8 tam avatar ~0.4–0.9 M üçgen olabilir, bütçenin çok üstünde; gerekirse en yakın N 4'e indirilir); oturma pozu (başsız tarayıcıda koltuğa gidilemedi); canlı Supabase'de fonksiyon ve 2+ gerçek kullanıcıyla 3D avatarlar (Doğrulanması gerekiyor).
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-10
+- **Görev:** Herkesin avatarı 3D (bölüm 10g, adım 2: odalarda 3D avatarlar, 2D harita kaldırıldı).
+- **Önemli dosyalar:** `supabase/migrations/20260710000000_room_creator_avatars.sql`, `src/features/world/rendering/three/{ThreeWorldView.tsx,roomAvatars.ts}`, `src/features/world/hooks/useRoomAvatars.ts`, `src/features/world/services/supabase/supabaseAvatars.ts`, `src/features/avatar/creator3d/demo.ts`.
+- **Son durum:** bölüm 10g; adım 1 MERGED (#26), adım 2 PR'ı açılıyor, adım 3 (2D avatar kodunun silinmesi) sırada.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-10
 - **Görev:** Herkesin avatarı 3D (bölüm 10g, adım 1: profil + zorunlu oluşturucu + X ile kapatma).
 - **Önemli dosyalar:** `src/features/avatar/creator3d/{components/Avatar3DView.tsx,hooks/creatorQueries.ts,services/onboarding.ts,screens/AvatarCreatorScreen.tsx}`, `src/features/avatar/components/{AvatarSection,PublicAvatarSection}.tsx`, `src/core/navigation/useNoSwipeBack.ts`, `RULES.md` C.5.

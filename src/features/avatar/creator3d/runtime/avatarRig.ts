@@ -111,12 +111,37 @@ function makeMaterial(entry: ManifestMaterial | undefined): THREE.MeshStandardMa
   return m;
 }
 
+/**
+ * File bytes and decoded morph deltas are the same for every avatar of one sex: read and decode them once (a 3D room shows several
+ * avatars). The parsed scene is not shared: each avatar changes its own copy.
+ */
+const sharedBytes = new Map<number, Promise<ArrayBuffer>>();
+function bytesOnce(module: number): Promise<ArrayBuffer> {
+  let p = sharedBytes.get(module);
+  if (!p) {
+    p = readBytes(module);
+    sharedBytes.set(module, p);
+    p.catch(() => sharedBytes.delete(module));
+  }
+  return p;
+}
+const sharedShapes = new Map<Sex, Promise<Map<PartId, DecodedShape[]>>>();
+function shapesOnce(sex: Sex): Promise<Map<PartId, DecodedShape[]>> {
+  let p = sharedShapes.get(sex);
+  if (!p) {
+    const files = CREATOR_FILES[sex];
+    p = bytesOnce(files.shapes).then((bytes) => decodeShapes(bytes, files.manifest.shapes.entries) as Map<PartId, DecodedShape[]>);
+    sharedShapes.set(sex, p);
+    p.catch(() => sharedShapes.delete(sex));
+  }
+  return p;
+}
+
 export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
   const started = Date.now();
   const files = CREATOR_FILES[sex];
   const manifest = files.manifest;
-  const [baseGltf, animGltf, shapesBytes] = await Promise.all([readBytes(files.base).then(parseGlb), readBytes(files.anims).then(parseGlb), readBytes(files.shapes)]);
-  const decoded = decodeShapes(shapesBytes, manifest.shapes.entries);
+  const [baseGltf, animGltf, decoded] = await Promise.all([bytesOnce(files.base).then(parseGlb), bytesOnce(files.anims).then(parseGlb), shapesOnce(sex)]);
   const root = new THREE.Group();
   root.name = 'AvatarCreatorRoot';
   const model = baseGltf.scene;

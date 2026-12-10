@@ -161,9 +161,6 @@ export default {
     going2: 'Going',
     goingOf: '{{going}}/{{max}} going',
   },
-  index: {
-    text2DTopDown: '2D top-down',
-  },
   interactions: {
     clap: 'Clap',
     confetti: 'Confetti',
@@ -293,11 +290,8 @@ export default {
     couldStart3DView: 'Could not start the 3D view',
     open: 'Open {{name}}',
     text3DViewStopped: 'The 3D view stopped',
-    viewCouldNotStart: '3D view could not start on this device ({{reason}}). Showing the 2D view.',
+    viewCouldNotStart: 'The 3D view could not start on this device ({{reason}}).',
     virtualWorld3DView: 'Virtual world, 3D view',
-  },
-  topDownRendererBase: {
-    virtualWorldTopDownView: 'Virtual world, top-down view',
   },
   unknownPlayer: {
     player: 'Player',
@@ -351,10 +345,6 @@ export default {
     removedRoom: 'Removed from the room',
     sitDown: 'Sit down',
     standUp: 'Stand up',
-    switch2DMapView: 'Switch to the 2D map view',
-    switch3DView: 'Switch to the 3D view',
-    text2DMapTap3D: '2D map · tap for 3D',
-    text3DTap2DMap: '3D · tap for 2D map',
     view: 'View {{displayName}}',
   },
   worldVenueScreen: {

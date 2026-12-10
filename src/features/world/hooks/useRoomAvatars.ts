@@ -1,24 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 
-import { useMyAvatar } from '@/features/avatar';
+import { demoCreatorConfig, useMyCreatorAvatar } from '@/features/avatar';
 
-import type { AvatarConfig } from '../../avatar/public.ts';
+import type { AvatarCreatorConfig } from '../../avatar/public.ts';
 import type { UserId } from '../engine/types';
-import { demoAvatarFor } from '../services/mock/demoAvatars';
 
 import { useWorldContext } from './useWorldContext';
 
 const REFRESH_MIN_MS = 4000;
 
 /**
- * Avatars for everyone in the room, by user id. Mine comes from my stored avatar; other real players' come from the
- * backend (`list_room_avatars`, which only answers for members of the same live room) and are cached, so a known
- * player is never fetched again until their avatar changes. Demo bots get generated looks. Anyone without an avatar
- * is simply missing from the map and drawn as the generated stand-in.
+ * 3D avatars for everyone in the room, by user id. Mine is my saved 3D avatar; other real players' come from the backend
+ * (`list_room_creator_avatars`, which only answers for members of the same live room) and are cached, so a known player is never
+ * fetched again until their avatar changes. Demo bots get generated 3D looks. Anyone missing from the map (no 3D avatar yet, or
+ * the database update is not live) is drawn with the default 3D avatar.
  */
-export function useRoomAvatars(roomId: string | null, otherIds: readonly UserId[]): ReadonlyMap<UserId, AvatarConfig> {
+export function useRoomAvatars(roomId: string | null, otherIds: readonly UserId[]): ReadonlyMap<UserId, AvatarCreatorConfig> {
   const { services, me, live } = useWorldContext();
-  const mine = useMyAvatar().data?.config ?? null;
+  const mine = useMyCreatorAvatar().data?.config ?? null;
   const [version, setVersion] = useState(0);
   const lastRefresh = useRef(0);
   const known = useRef(new Set<string>());
@@ -47,10 +46,10 @@ export function useRoomAvatars(roomId: string | null, otherIds: readonly UserId[
   }, [live, roomId, idsKey]);
 
   return useMemo(() => {
-    const out = new Map<UserId, AvatarConfig>();
+    const out = new Map<UserId, AvatarCreatorConfig>();
     if (mine) out.set(me.userId, mine);
     for (const id of otherIds) {
-      if (!live) out.set(id, demoAvatarFor(id));
+      if (!live) out.set(id, demoCreatorConfig(id));
       else {
         const a = services.avatars?.get(id);
         if (a) out.set(id, a.config);

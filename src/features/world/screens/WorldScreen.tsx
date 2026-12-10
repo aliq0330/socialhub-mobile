@@ -42,8 +42,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /**
- * The world: renderer + joystick + camera pad + actions. The 3D view is the default; the player can switch to the
- * 2D map at any time, and the 3D view drops to 2D by itself if a graphics context cannot be created.
+ * The world: the 3D view (every player with their own 3D avatar) + joystick + camera pad + actions. It closes with its X only.
  */
 export function WorldScreen({ roomId }: { roomId: string }) {
   const t = useT();
@@ -107,9 +106,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const [chatMuted, setChatMuted] = useState(false);
 
   const layout = active ? worldLayouts.get(active.room.venueId) : undefined;
-  const view = useWorldSessionStore((s) => s.view);
-  const setView = useWorldSessionStore((s) => s.setView);
-  const renderer = getActiveWorldRenderer(view);
+  const renderer = getActiveWorldRenderer();
   const otherIds = useMemo(() => (frame ? frame.others.map((o) => o.userId).sort() : []), [frame?.others.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const avatars = useRoomAvatars(active?.room.id ?? null, otherIds);
   const Renderer = renderer.Component;
@@ -202,15 +199,6 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           </Pressable>
         </View>
         <ConnectionBanner state={frame?.connection ?? 'reconnecting'} demo={!live} onRetry={() => engine?.retryNow()} />
-        <Pressable
-          style={[styles.pill, styles.hint]}
-          onPress={() => setView(view === '3d' ? '2d' : '3d')}
-          accessibilityRole="button"
-          accessibilityLabel={view === '3d' ? t('multiplayer.worldScreen.switch2DMapView') : t('multiplayer.worldScreen.switch3DView')}
-        >
-          <Icon name={view === '3d' ? 'map-outline' : 'cube-outline'} size={16} />
-          <Text variant="caption">{view === '3d' ? t('multiplayer.worldScreen.text3DTap2DMap') : t('multiplayer.worldScreen.text2DMapTap3D')}</Text>
-        </Pressable>
         {toast ? (
           <View style={styles.toast}>
             <Text variant="caption">{toast}</Text>
