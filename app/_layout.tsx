@@ -41,7 +41,13 @@ function RootStack() {
           <Stack.Screen name="events/[id]/index" options={{ title: t('events.detail.title') }} />
           <Stack.Screen name="events/[id]/edit" options={{ title: t('events.form.editTitle') }} />
           <Stack.Screen name="events/[id]/people" options={{ title: t('events.people.title') }} />
-          <Stack.Screen name="games" options={{ title: t('common.shared.games') }} />
+          <Stack.Screen name="games/index" options={{ title: t('common.shared.games') }} />
+          <Stack.Screen name="games/[gameId]/index" options={{ title: t('common.shared.games') }} />
+          <Stack.Screen name="games/[gameId]/new" options={{ title: t('games.create.title') }} />
+          <Stack.Screen name="games/[gameId]/match" options={{ title: t('games.match.title') }} />
+          <Stack.Screen name="games/room/[roomId]" options={{ title: t('common.shared.games') }} />
+          <Stack.Screen name="games/leaderboard" options={{ title: t('games.leaderboard.title') }} />
+          <Stack.Screen name="games/history" options={{ title: t('games.history.title') }} />
           <Stack.Screen name="communities" options={{ title: t('common.shared.communities') }} />
           <Stack.Screen name="community/new" options={{ title: t('communities.list.create') }} />
           <Stack.Screen name="community/[id]/index" options={{ title: t('communities.detail.channels') }} />

@@ -2,16 +2,25 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { useT } from '@/core/i18n';
 import { HorizontalList, QueryBoundary, SectionHeader } from '@/shared/components';
 
-import { usePopularGames } from '../hooks/useGames';
+import { homeSections } from '../engine/discovery';
+import { useGameCatalog } from '../hooks/gameQueries';
 
-import { GameCard } from './GameCard';
-import { useT } from '@/core/i18n';
+import { GameTile } from './GameTile';
 
+/** Home-page strip: the games of the server catalogue, most played first. */
 export function PopularGamesSection() {
   const t = useT();
-  const query = usePopularGames();
+  const query = useGameCatalog();
+  const sorted = {
+    ...query,
+    data: query.data ? (() => {
+      const s = homeSections(query.data);
+      return [...s.popular, ...s.featured.filter((g) => !s.popular.includes(g)), ...query.data.filter((g) => !s.popular.includes(g) && !s.featured.includes(g))];
+    })() : undefined,
+  };
   return (
     <View>
       <SectionHeader
@@ -21,14 +30,12 @@ export function PopularGamesSection() {
         onActionPress={() => router.push(ROUTES.games)}
       />
       <QueryBoundary
-        query={query}
+        query={sorted}
         emptyTitle={t('common.shared.gamesYet')}
         emptyDescription={t('games.popularGamesSection.gamesListedHere')}
         emptyIcon="game-controller-outline"
       >
-        {(games) => (
-          <HorizontalList data={games} keyExtractor={(g) => g.id} renderItem={(game) => <GameCard game={game} />} />
-        )}
+        {(games) => <HorizontalList data={games} keyExtractor={(g) => g.id} renderItem={(game) => <GameTile game={game} />} />}
       </QueryBoundary>
     </View>
   );

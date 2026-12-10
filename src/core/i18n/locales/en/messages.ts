@@ -186,6 +186,7 @@ export default {
     community_request_rejected: 'Your request to join {{community_name}} was declined',
     community_invite: '{{sender_name}} invited you to {{community_name}}',
     community_announcement: 'New announcement in {{community_name}}',
+    game_invite: '{{sender_name}} invited you to play in {{room_name}}',
     unknown: 'New activity',
     pushNote: 'Push notifications to your phone are not enabled yet. Alerts appear here.',
   },

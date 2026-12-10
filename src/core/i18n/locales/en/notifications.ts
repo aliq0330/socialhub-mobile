@@ -1,5 +1,9 @@
 export default {
   types: {
+    game_invite: {
+      body: '{{sender_name}} invited you to the game room {{room_name}}.',
+      title: 'Game invitation',
+    },
     event_cancelled: {
       body: '{{event_title}} was cancelled.',
       title: 'Event cancelled',

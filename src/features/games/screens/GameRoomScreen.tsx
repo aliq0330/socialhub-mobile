@@ -1,0 +1,107 @@
+import { router } from 'expo-router';
+import { View } from 'react-native';
+
+import { useCurrentUserId } from '@/features/account/public';
+import { ROUTES } from '@/core/config';
+import { useT } from '@/core/i18n';
+import { useStyles, type Theme } from '@/core/theme';
+import { Button, EmptyState, Notice, Screen, Text } from '@/shared/components';
+import { confirmAction } from '@/shared/utils/dialog';
+
+import { ConnectionBadge } from '../components/ConnectionBadge';
+import { LobbyView } from '../components/LobbyView';
+import { ResultsView } from '../components/ResultsView';
+import { roomScreen } from '../engine/lifecycle';
+import { gameRegistry } from '../games/registry';
+import { useGameRoom } from '../hooks/useGameRoom';
+import { useRoomCommand } from '../hooks/useRoomCommand';
+import { gameName } from '../labels';
+import { gamesService } from '../services';
+
+const createStyles = (t: Theme) => ({ gap: { gap: t.spacing.lg }, row: { flexDirection: 'row' as const, gap: t.spacing.sm, flexWrap: 'wrap' as const } });
+
+/** One game room through its whole life: lobby -> game -> results (-> rematch), or closed. */
+export function GameRoomScreen({ roomId }: { roomId: string }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const me = useCurrentUserId();
+  const room = useGameRoom(roomId);
+  const cmd = useRoomCommand(room.refresh);
+  const snap = room.snapshot;
+
+  if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
+  if (!me) return <Screen><Notice tone="info" title={t('games.home.signInTitle')} message={t('games.home.signInMessage')} /></Screen>;
+  if (!snap) {
+    if (room.error) {
+      return (
+        <Screen>
+          <EmptyState icon="game-controller-outline" title={room.errorCode === 'not_found' ? t('games.errors.roomClosed') : room.error} actionLabel={t('games.results.backToGames')} onAction={() => router.replace(ROUTES.games)} />
+        </Screen>
+      );
+    }
+    return <Screen><Text variant="body" tone="secondary">{t('games.play.updating')}</Text></Screen>;
+  }
+
+  const screen = roomScreen(snap);
+  const joined = snap.me?.status === 'joined';
+  const session = snap.session;
+  const playing = joined && snap.me?.role === 'player' && !!session && session.active.includes(me);
+
+  const leave = () =>
+    confirmAction({
+      title: screen === 'playing' ? t('games.play.leave') : t('games.lobby.leave'),
+      message: screen === 'playing' && playing ? t('games.play.leaveConfirm') : t('games.lobby.leaveConfirm'),
+      confirmLabel: screen === 'playing' ? t('games.play.leave') : t('games.lobby.leave'),
+      cancelLabel: t('common.shared.cancel'),
+      destructive: true,
+      onConfirm: () =>
+        void (async () => {
+          const ok = await cmd.run(() => gamesService.leaveRoom(snap.room.id));
+          if (ok) router.replace(ROUTES.games);
+        })(),
+    });
+
+  const subtitle = screen === 'playing' && session ? `${gameName(snap.room.gameId)} · ${t('games.play.round', { round: session.round })}` : gameName(snap.room.gameId);
+  const module = gameRegistry.get(snap.room.gameId)?.module;
+
+  let body;
+  if (!joined && screen !== 'closed') {
+    body = (
+      <View style={styles.gap}>
+        <Notice tone={snap.me?.status === 'kicked' ? 'error' : 'info'} message={snap.me?.status === 'kicked' ? t('games.errors.kicked') : t('games.lobby.notJoined')} />
+        {snap.me?.status !== 'kicked' ? (
+          <View style={styles.row}>
+            {screen === 'lobby' ? <Button label={t('games.lobby.joinAsPlayer')} icon="enter-outline" loading={cmd.busy} onPress={() => void cmd.run(() => gamesService.joinRoom(snap.room.id, false))} /> : null}
+            {snap.room.allowSpectators ? <Button label={t('games.lobby.joinAsSpectator')} icon="eye-outline" variant="secondary" loading={cmd.busy} onPress={() => void cmd.run(() => gamesService.joinRoom(snap.room.id, true))} /> : null}
+          </View>
+        ) : null}
+      </View>
+    );
+  } else if (screen === 'lobby') {
+    body = <LobbyView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} onLeave={leave} />;
+  } else if (screen === 'playing' && session) {
+    body = (
+      <View style={styles.gap}>
+        {!playing ? <Notice tone="info" message={t('games.play.spectating')} /> : null}
+        {module ? <module.View snapshot={snap} session={session} me={me} playing={playing} offset={room.offset} act={room.act} pending={room.pendingAction} /> : <Notice tone="warning" message={t('games.play.unsupported')} />}
+        <Button label={t('games.play.leave')} icon="exit-outline" variant="ghost" onPress={leave} />
+      </View>
+    );
+  } else if (screen === 'results') {
+    body = <ResultsView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} />;
+  } else {
+    body = (
+      <View style={styles.gap}>
+        <Notice tone="info" message={snap.room.status === 'expired' ? t('games.results.expired') : t('games.results.cancelled')} />
+        <Button label={t('games.results.backToGames')} onPress={() => router.replace(ROUTES.games)} />
+      </View>
+    );
+  }
+
+  return (
+    <Screen title={snap.room.name} subtitle={subtitle} headerRight={<ConnectionBadge status={room.realtime} />} refreshing={false} onRefresh={() => void room.refresh()}>
+      {cmd.error ? <Notice tone="error" message={cmd.error} /> : null}
+      {body}
+    </Screen>
+  );
+}

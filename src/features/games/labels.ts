@@ -1,0 +1,108 @@
+import { translate } from '../../core/i18n/translate.ts';
+import type { TriviaCategory } from './engine/rules/trivia.ts';
+import type { GameCategory, Outcome } from './engine/types.ts';
+
+/** Label tables use getters so the text follows the language at the moment it is read (never at import time). */
+export const CATEGORY_LABEL: Record<GameCategory, string> = {
+  get trivia() { return translate('games.categories.trivia'); },
+  get word() { return translate('games.categories.word'); },
+  get memory() { return translate('games.categories.memory'); },
+  get cards() { return translate('games.categories.cards'); },
+  get dice() { return translate('games.categories.dice'); },
+  get reflex() { return translate('games.categories.reflex'); },
+  get party() { return translate('games.categories.party'); },
+  get team() { return translate('games.categories.team'); },
+  get strategy() { return translate('games.categories.strategy'); },
+  get social() { return translate('games.categories.social'); },
+};
+
+export const TRIVIA_CATEGORY_LABEL: Record<TriviaCategory | 'mixed', string> = {
+  get mixed() { return translate('games.triviaCategories.mixed'); },
+  get general() { return translate('games.triviaCategories.general'); },
+  get science() { return translate('games.triviaCategories.science'); },
+  get technology() { return translate('games.triviaCategories.technology'); },
+  get history() { return translate('games.triviaCategories.history'); },
+  get geography() { return translate('games.triviaCategories.geography'); },
+  get sports() { return translate('games.triviaCategories.sports'); },
+  get cinema() { return translate('games.triviaCategories.cinema'); },
+  get music() { return translate('games.triviaCategories.music'); },
+  get art() { return translate('games.triviaCategories.art'); },
+  get entertainment() { return translate('games.triviaCategories.entertainment'); },
+};
+
+interface GameTexts {
+  name: string;
+  tagline: string;
+  description: string;
+  rules: string[];
+}
+
+const TEXTS: Record<string, () => GameTexts> = {
+  trivia: () => ({
+    name: translate('games.catalog.trivia.name'),
+    tagline: translate('games.catalog.trivia.tagline'),
+    description: translate('games.catalog.trivia.description'),
+    rules: [translate('games.catalog.trivia.rule1'), translate('games.catalog.trivia.rule2'), translate('games.catalog.trivia.rule3'), translate('games.catalog.trivia.rule4')],
+  }),
+  word_chain: () => ({
+    name: translate('games.catalog.word_chain.name'),
+    tagline: translate('games.catalog.word_chain.tagline'),
+    description: translate('games.catalog.word_chain.description'),
+    rules: [translate('games.catalog.word_chain.rule1'), translate('games.catalog.word_chain.rule2'), translate('games.catalog.word_chain.rule3'), translate('games.catalog.word_chain.rule4')],
+  }),
+  memory: () => ({
+    name: translate('games.catalog.memory.name'),
+    tagline: translate('games.catalog.memory.tagline'),
+    description: translate('games.catalog.memory.description'),
+    rules: [translate('games.catalog.memory.rule1'), translate('games.catalog.memory.rule2'), translate('games.catalog.memory.rule3'), translate('games.catalog.memory.rule4')],
+  }),
+};
+
+/** Name, tagline, description and rules of a game, translated by id. An unknown id gets a neutral name, never raw text. */
+export function gameTexts(id: string): GameTexts {
+  const make = TEXTS[id];
+  if (make) return make();
+  return { name: translate('games.catalog.unknown.name'), tagline: '', description: '', rules: [] };
+}
+
+export const gameName = (id: string): string => gameTexts(id).name;
+
+export const OUTCOME_LABEL: Record<Outcome, string> = {
+  get win() { return translate('games.results.win'); },
+  get loss() { return translate('games.results.loss'); },
+  get draw() { return translate('games.results.drawLabel'); },
+};
+
+/** Label of one value of a room setting (category, language, difficulty, seconds...). */
+export function settingValueLabel(key: string, value: string | number): string {
+  if (key === 'category' && typeof value === 'string') return TRIVIA_CATEGORY_LABEL[value as TriviaCategory | 'mixed'] ?? String(value);
+  if (key === 'lang') return value === 'en' ? translate('games.settings.langEn') : translate('games.settings.langTr');
+  if (key === 'difficulty') {
+    switch (value) {
+      case 'easy': return translate('games.settings.easy');
+      case 'hard': return translate('games.settings.hard');
+      case 'expert': return translate('games.settings.expert');
+      default: return translate('games.settings.medium');
+    }
+  }
+  if (key === 'seconds' && typeof value === 'number') return translate('games.settings.secondsValue', { count: value });
+  return String(value);
+}
+
+export function settingLabel(key: string): string {
+  switch (key) {
+    case 'category': return translate('games.settings.category');
+    case 'rounds': return translate('games.settings.rounds');
+    case 'seconds': return translate('games.settings.seconds');
+    case 'lang': return translate('games.settings.lang');
+    case 'lives': return translate('games.settings.lives');
+    case 'max_words': return translate('games.settings.maxWords');
+    case 'difficulty': return translate('games.settings.difficulty');
+    default: return key;
+  }
+}
+
+/** Display name of a person (display name, else user name). Never invented text. */
+export function personName(p: { displayName: string | null; username: string } | null | undefined): string {
+  return p?.displayName || p?.username || '';
+}

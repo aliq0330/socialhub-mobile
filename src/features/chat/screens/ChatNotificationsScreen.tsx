@@ -19,12 +19,13 @@ export function ChatNotificationsScreen() {
   const queryClient = useQueryClient();
   const query = useNotifications();
 
-  const open = async (id: string, conversationId: string | null, unread: boolean) => {
+  const open = async (id: string, conversationId: string | null, unread: boolean, gameRoomId: string | null) => {
     if (unread) {
       await chatServices.chat.markNotificationsRead([id]);
       void queryClient.invalidateQueries({ queryKey: chatKeys.notifications() });
     }
     if (conversationId) router.push(ROUTES.chat(conversationId));
+    else if (gameRoomId) router.push(ROUTES.gameRoom(gameRoomId));
   };
   const markAll = async () => {
     await chatServices.chat.markNotificationsRead(null);
@@ -47,7 +48,7 @@ export function ChatNotificationsScreen() {
             title={td(`messages.notifications.${n.type}`, t('messages.notifications.unknown'), params)}
             subtitle={formatRelative(n.createdAt)}
             leading={<Icon name={n.readAt ? 'notifications-outline' : 'notifications'} size={22} tone={n.readAt ? 'muted' : 'accent'} />}
-            onPress={() => void open(n.id, n.conversationId, n.readAt === null)}
+            onPress={() => void open(n.id, n.conversationId, n.readAt === null, n.type === 'game_invite' && typeof n.params.room_id === 'string' ? n.params.room_id : null)}
           />
         );
       })}

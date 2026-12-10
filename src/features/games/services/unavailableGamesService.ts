@@ -1,0 +1,40 @@
+import { fail } from '../../../shared/utils/result.ts';
+import { notConfigured } from './errors.ts';
+import type { GamesService } from './gamesService.ts';
+
+const no = <T,>() => {
+  const e = notConfigured();
+  return Promise.resolve(fail<T>(e.code, e.message));
+};
+
+/** Used when the app has no backend configured: every call says so. Never returns made-up games or scores. */
+export const unavailableGamesService: GamesService = {
+  source: 'unavailable',
+  catalog: () => no(),
+  listRooms: () => no(),
+  myRooms: () => no(),
+  friendsPlaying: () => no(),
+  createRoom: () => no(),
+  joinRoom: () => no(),
+  joinByCode: () => no(),
+  leaveRoom: () => no(),
+  setReady: () => no(),
+  kick: () => no(),
+  updateRoom: () => no(),
+  start: () => no(),
+  rematch: () => no(),
+  state: () => no(),
+  act: () => no(),
+  invite: () => no(),
+  myInvites: () => no(),
+  respondInvite: () => no(),
+  queueJoin: () => no(),
+  queueStatus: () => no(),
+  queueLeave: () => no(),
+  leaderboard: () => no(),
+  history: () => no(),
+  subscribeRoom: (_roomId, handlers) => {
+    handlers.onStatus('closed');
+    return () => undefined;
+  },
+};

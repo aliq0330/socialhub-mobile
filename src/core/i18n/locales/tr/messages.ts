@@ -186,6 +186,7 @@ export default {
     community_request_rejected: '{{community_name}} topluluğuna katılma isteğiniz reddedildi',
     community_invite: '{{sender_name}} sizi {{community_name}} topluluğuna davet etti',
     community_announcement: '{{community_name}} topluluğunda yeni duyuru',
+    game_invite: '{{sender_name}} seni {{room_name}} odasında oynamaya davet etti',
     unknown: 'Yeni hareket',
     pushNote: 'Telefona anlık bildirim henüz açık değil. Uyarılar burada görünür.',
   },
