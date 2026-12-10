@@ -36,6 +36,9 @@ export function createDefaultCreatorConfig(sex: Sex, now: string = new Date(0).t
       skinTexture: SKIN_TEXTURES[sex][0]!,
       skinTint: '#FFFFFF',
       skinGloss: 0.2,
+      freckles: 0,
+      moles: 0,
+      irisSize: 0,
       eyeColorLeft: 'brown',
       eyeColorRight: 'brown',
       browStyle: sex === 'male' ? 'eyebrow001' : 'eyebrow009',
@@ -83,6 +86,9 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
     skinTexture: SKIN_TEXTURES[sex].includes(skinTexture) ? skinTexture : base.appearance.skinTexture,
     skinTint: isHex(ap.skinTint) ? ap.skinTint.toUpperCase() : base.appearance.skinTint,
     skinGloss: num(ap.skinGloss, 0, 1, base.appearance.skinGloss),
+    freckles: num(ap.freckles, 0, 1, base.appearance.freckles),
+    moles: num(ap.moles, 0, 1, base.appearance.moles),
+    irisSize: num(ap.irisSize, -1, 1, base.appearance.irisSize),
     eyeColorLeft: EYE_COLORS.some((e) => e.id === ap.eyeColorLeft) ? (ap.eyeColorLeft as string) : base.appearance.eyeColorLeft,
     eyeColorRight: EYE_COLORS.some((e) => e.id === ap.eyeColorRight) ? (ap.eyeColorRight as string) : base.appearance.eyeColorRight,
     browStyle: (BROW_STYLES as readonly string[]).includes(ap.browStyle as string) ? (ap.browStyle as string) : base.appearance.browStyle,
@@ -187,7 +193,7 @@ export function switchSex(config: AvatarCreatorConfig, sex: Sex): AvatarCreatorC
   return {
     ...next,
     morphs,
-    appearance: { ...next.appearance, skinTint: keep.skinTint, skinGloss: keep.skinGloss, eyeColorLeft: keep.eyeColorLeft, eyeColorRight: keep.eyeColorRight, browColor: keep.browColor, hairColor: keep.hairColor },
+    appearance: { ...next.appearance, skinTint: keep.skinTint, skinGloss: keep.skinGloss, freckles: keep.freckles, moles: keep.moles, irisSize: keep.irisSize, eyeColorLeft: keep.eyeColorLeft, eyeColorRight: keep.eyeColorRight, browColor: keep.browColor, hairColor: keep.hairColor },
     expression: config.expression,
   };
 }
@@ -246,6 +252,9 @@ function rawRandom(sex: Sex, seed: number, items: { hair: readonly string[]; bea
       eyeColorRight: '',
       browStyle: pick(BROW_STYLES)!,
       hairColor: pick(HAIR_COLORS)!.hex,
+      freckles: rnd() < 0.25 ? Math.round((0.2 + rnd() * 0.6) * 100) / 100 : 0,
+      moles: rnd() < 0.3 ? Math.round(rnd() * 60) / 100 : 0,
+      irisSize: Math.round((rnd() * 0.6 - 0.3) * 100) / 100,
     },
     hair: { styleId: hair },
     beard: { styleId: sex === 'male' && rnd() < 0.4 ? (pick(items.beard) ?? null) : null },

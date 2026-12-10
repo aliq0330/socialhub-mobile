@@ -29,6 +29,10 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
    8. `npm run i18n:check` passes. An entry in `src/core/i18n/allowlist.ts` or a `// i18n-ignore: reason` comment needs a stated reason; user-generated and MOCK demo content is the only standing exception.
    9. A new screen is not done until it is translated in both languages and checked for long English text.
 
+10. **Web build:** the app is also exported for the web and published to GitHub Pages (`docs/WEB.md`). Code must not break the web export
+    (`npx expo export --platform web`). Messages and confirmations use `showMessage` / `confirmAction` from `src/shared/utils/dialog.ts`
+    (`Alert.alert` does nothing on the web). Only `EXPO_PUBLIC_*` values may reach the web bundle; the workflow strips everything else.
+
 ## B. Security
 1. No secret in the app or in git: no `service_role` key, no personal access token, no password, no `.env` file. Only the public publishable (anon) key may appear.
 2. Credentials go through the secure credential form (stored on the environment, injected by the proxy). Nobody pastes a secret into chat; never ask for one.

@@ -46,6 +46,9 @@ export const EYE_COLORS: readonly Swatch[] = [
   { id: 'green', hex: '#4E8A4E' },
   { id: 'grey', hex: '#8A9098' },
   { id: 'ice', hex: '#B9D3E3' },
+  // derived from the MakeHuman pictures by tools/avatar-creator/derive_eyes.py
+  { id: 'hazel', hex: '#7A7040' },
+  { id: 'amber', hex: '#B07A2A' },
 ];
 
 export const CLOTHING_COLORS: readonly Swatch[] = [

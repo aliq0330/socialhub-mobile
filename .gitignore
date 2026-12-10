@@ -44,3 +44,6 @@ yarn-error.*
 .env
 .env.local
 __pycache__/
+
+# web export (GitHub Pages build, made in CI)
+dist-web/

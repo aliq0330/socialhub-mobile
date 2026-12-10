@@ -27,7 +27,7 @@ export const CATEGORY_FOCUS: Readonly<Record<CreatorCategory, CameraFocus>> = {
   gender: 'full',
   body: 'full',
   face: 'face',
-  hair: 'face',
+  hair: 'upper', // long styles reach the shoulders: a face close-up cut them off
   eyes: 'face',
   brows: 'face',
   nose: 'face',

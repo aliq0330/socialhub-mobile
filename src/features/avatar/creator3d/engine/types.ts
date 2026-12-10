@@ -125,6 +125,12 @@ export interface AvatarCreatorConfig {
     skinTint: string;
     /** 0 matte .. 1 glossy. */
     skinGloss: number;
+    /** 0 none .. 1 many freckles on the face, neck and shoulders. Optional in stored configs (older ones have none). */
+    freckles: number;
+    /** 0 none .. 1 a few moles (beauty marks) over the body. */
+    moles: number;
+    /** -1 smaller .. 1 larger iris (and pupil). */
+    irisSize: number;
     eyeColorLeft: string;
     eyeColorRight: string;
     browStyle: string;

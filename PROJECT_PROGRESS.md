@@ -27,6 +27,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | Faz 5 | Turkish & English Localization | **MERGED** (PR #12) | Özel tip güvenli i18n motoru, tüm ekranlar tr/en, Ayarlar'da dil seçici, `user_settings.language_chosen_at` migration'ı (canlıya uygulandı: `deploy.yml`). Cihazda denenmedi. `docs/PHASE-5-INTERNATIONALIZATION.md` |
 | Faz 5 (yol haritası: Chat) | Realtime Messaging, Group Chats & Communities | **REVIEW** (PR [#15](https://github.com/aliq0330/socialhub-mobile/pull/15), birleştirilmedi) | DM, grup, topluluk, kanal, medya, makbuz, Realtime, uygulama içi bildirim kutusu. 3 migration canlıya elle uygulandı; yerel SQL 376/376, canlı çok kullanıcılı 147/147 (4 kullanıcı, tek makine). **Cihazda denenmedi; push gönderimi yok; sesli kanal yalnızca altyapı.** `docs/PHASE-5-CHAT-COMMUNITIES.md` |
 | Avatar Creator 3D | Gerçek erkek/kadın temel model, morph target'lı vücut/yüz, modüler gardırop, 12 kategorili oluşturucu | **MERGED** (PR [#20](https://github.com/aliq0330/socialhub-mobile/pull/20), sahibinin açık onayı "işlemi bitirince merge et"; CI yeşil; Deploy yeşil: migration uygulandı, EAS `preview` güncellemesi `45e5012e-1366-4636-a3bc-9f7eac222c08`) | `UI_ONLY` (3D) / `BACKEND_CONNECTED` (kayıt; canlıda uçtan uca denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
+| Avatar Creator düzeltmeleri + Web sitesi | Bilinen sorunların giderilmesi (bel, sakal boyutu, çil/ben, iris, ela/kehribar, cinsiyet değişimi yarışı) ve uygulamanın Expo web derlemesi olarak GitHub Pages'te yayınlanması | **REVIEW → MERGE** (PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22), sahibinin açık onayı "Sonra merge et") | Web sitesi `UI_ONLY` (demo modu yerel Chromium'da denendi; Pages adresi: bölüm 10d). **Telefonda ve Safari'de denenmedi.** `docs/WEB.md` |
 
 Faz 4 ile birlikte birleşen ek işler: PR #6 (CI/deploy boru hattı, CLAUDE.md), PR #7 / #8 (boru hattı düzeltmeleri), PR #9 (deneysel 3D karakter laboratuvarı).
 Bunlar faz değil, altyapı/deney olarak aşağıda izlenir.
@@ -49,6 +50,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Web sitesi (2026-12-10, PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22)):** `https://aliq0330.github.io/socialhub-mobile/` (`.github/workflows/web.yml`, `main`'e her birleşmede `gh-pages` dalına yazar). Pages ayarı (Settings > Pages > Deploy from a branch: `gh-pages` / root) bir kez yapılmalı: durumu bölüm 10d'de. Sahibinin iPhone Safari'de denemesi gerekiyor.
 - **3D avatar oluşturucu (2026-12-10, PR #20 MERGED, EAS `preview` yayında):** `/avatar/creator` (Avatar > Avatarı düzenle > 3D avatar oluşturucu). Sahibinin iPhone'da denemesi gerekiyor (yükleme süresi, fps, dokular, kayıt). Sonuç bu dosyaya yazılır.
 - **Açık PR:** [#15](https://github.com/aliq0330/socialhub-mobile/pull/15) `phase-5-chat-communities` (Faz 5 Chat). **Birleştirilmedi; sahibin açık onayı bekleniyor.**
 - **Bekleyen:** kullanıcının iPhone'da Ayarlar > Dil'i denemesi (dil değişimi, yeniden başlatmada kalıcılık, girişle hesap eşitlemesi) ve sonucu iletmesi.
@@ -82,10 +84,12 @@ Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım 
 | 21 | Video sınırı 50 MB (free plan üst sınırı), 100 MB istenmişti; medya iletme yok; duyuru bildirimi 1000 ile sınırlı; topluluk 5000 sınırı yük testsiz | chat, communities | Düşük | Açık | `chat_limits` tablosu |
 | 22 | Eksik topluluk arayüzü (servisi var): sahiplik devri, kanal sırası/düzenleme, doğrudan davet, avatar/kapak yükleme; etkinlik ve Virtual Venue'dan kanala bağlantı | communities | Düşük | Açık | `docs/HANDOFF-PHASE-5-CHAT.md` |
 | 23 | 3D avatar oluşturucu telefonda hiç çalıştırılmadı (expo-gl doku yükleme, 69 kemikli GPU skinning, bellek, fps, ~62 MB varlığın Expo Go'ya inme süresi) | avatar | Yüksek | Doğrulanması gerekiyor | iPhone testi; sonra Storage + isteğe bağlı indirme |
-| 24 | Oluşturucu üçgen sayısı 45k–112k (gür sakal tek başına ~48k); LOD, Draco/Meshopt yok | avatar | Orta | Açık | `docs/MOBILE-3D-PERFORMANCE.md` bütçesinin üstünde |
-| 25 | Kaynak veride olmayan istekler: ela/kehribar göz, iris/göz bebeği boyutu, sol/sağ ayrı yüz-kaş kaydırıcısı, yalnız bel genişliği, kaş kalınlık/uzunluk/aralık, saç çizgisi; çil/ben/yara izi/alt ton; saç uzunluk/yoğunluk/dalga; fade/undercut/pompadour vb.; kısa/uzun sakal, box braids (boyut için çıkarıldı); sweatshirt/kazak/çanta | avatar | Orta | Açık | `docs/AVATAR-CREATOR.md` "Not done" listesi |
-| 26 | Bluz + kot belde küçük açık renkli izler; düşük şort + atlette hafif tırtıklı kenar; buzz saç seyrek | avatar | Düşük | Açık | Giysi-giysi gizleme + katman kuralları çoğunu çözdü; tam çözüm çift başına bake maskesi |
+| 24 | Oluşturucu üçgen sayısı 45k–112k (gür sakal tek başına ~48k); LOD, Draco/Meshopt yok | avatar | Orta | Kısmen çözüldü (2026-12-10: gür sakal 47.856→23.886, keçi sakalı 20.754→12.222 üçgen, kart seyreltme `thin_cards.py`; LOD/Draco hâlâ yok) | `docs/MOBILE-3D-PERFORMANCE.md` bütçesinin üstünde |
+| 25 | (2026-12-10 güncelleme: ela/kehribar göz, iris boyutu, çil, ben **eklendi**; kalanlar açık) Kaynak veride olmayan istekler: ela/kehribar göz, iris/göz bebeği boyutu, sol/sağ ayrı yüz-kaş kaydırıcısı, yalnız bel genişliği, kaş kalınlık/uzunluk/aralık, saç çizgisi; çil/ben/yara izi/alt ton; saç uzunluk/yoğunluk/dalga; fade/undercut/pompadour vb.; kısa/uzun sakal, box braids (boyut için çıkarıldı); sweatshirt/kazak/çanta | avatar | Orta | Açık | `docs/AVATAR-CREATOR.md` "Not done" listesi |
+| 26 | Bluz + kot belde küçük açık renkli izler; düşük şort + atlette hafif tırtıklı kenar; buzz saç seyrek | avatar | Düşük | **Çözüldü** (2026-12-10, render ile doğrulandı: üst giysi alta sokma + 8 mm bel kaldırma + buzz/cornrows için kafa derisi gölgesi; telefonda denenmedi) | Giysi-giysi gizleme + katman kuralları çoğunu çözdü; tam çözüm çift başına bake maskesi |
 | 27 | Oluşturucu görünümü dünyaya/çok oyunculuya bağlı değil; favoriler ve kamera açısı yalnızca cihazda | avatar, world | Orta | Açık | |
+| 28 | Oluşturucuda erkek/kadın geçişinde çıplak beyaz gövde (yükleme ile uygulama arasında yarış) | avatar | Orta | **Çözüldü** (2026-12-10, web'de iki yönde doğrulandı) | Yeni iskelet giysiler uygulanana kadar gizli |
+| 29 | Web sitesi: GitHub Pages ilk yayını, Safari/iPhone tarayıcısı, web'de giriş/kayıt ve e-posta onay bağlantıları denenmedi; ~88 MB dışa aktarma (ilk açılış yavaş) | web | Orta | Doğrulanması gerekiyor | `docs/WEB.md` |
 
 ## 6. Teknik mimari kararları
 - **Modüler monolit, `app/` ince:** rota dosyaları tek satır; mantık modüllerde; modüller yalnızca genel API (`index.ts` / `public.ts`) ile konuşur. Sınır kuralı `src/core/__tests__/moduleBoundaries.test.ts` ile otomatik denetlenir (2026-12-09'dan itibaren; öncesinde yalnızca kuraldı).
@@ -120,6 +124,7 @@ Bekleyen migration: **yok** (Faz 5 Chat'in 3 migration'ı canlıya elle uyguland
 
 ## 8. Test ve kalite durumu
 Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları); diğer satırlar önceki fazlar için.
+**Avatar düzeltmeleri + web (dal `claude/cool-tesla-eby0n8`, 2026-12-10, PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22)):** `tsc` temiz; `npm test` **643/643**; `npm run i18n:check` 64/64; creator3d testleri 54/54; `expo export --platform web` başarılı (baseUrl ile ve olmadan, ~88 MB); yerel headless Chromium'da web: karşılama, demo modu ana sayfa, profil, oluşturucu 390×844 ve 375×667, Kaslı hazır ayarı, cinsiyet değişimi iki yön, saç sekmesi, kehribar göz; QA render'ları (bel, kıyafet regresyonu, çil, ben, iris, sakal) temiz, konsol hatası yok. Çil kaydırıcısının web'de sürüklenmesi denenmedi. Cihaz: **yok**.
 **3D avatar oluşturucu (dal `claude/cool-tesla-eby0n8`, 2026-12-10):** `tsc` temiz; `npm test` **628/628**; `npm run i18n:check` temiz; `local_avatar_creator.py` 26/26 (yerel); `expo export --platform ios` başarılı; headless Chromium'da gerçek bake dosyalarıyla render (konsol hatası yok). Cihaz: **yok**.
 | Kontrol | Sonuç |
 | --- | --- |
@@ -152,6 +157,7 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | [#12](https://github.com/aliq0330/socialhub-mobile/pull/12) | `phase-5-internationalization` | MERGED (kullanıcının açık talimatı "Merge et") | Türkçe/İngilizce dil desteği ve kalıcı proje kuralları |
 | [#15](https://github.com/aliq0330/socialhub-mobile/pull/15) | `phase-5-chat-communities` | **AÇIK (REVIEW)** | Realtime DM, grup sohbeti, topluluk ve kanal sistemi; 3 migration (canlıya elle uygulandı), 6 doküman |
 | [#20](https://github.com/aliq0330/socialhub-mobile/pull/20) | `claude/cool-tesla-eby0n8` | **MERGED** (sahibinin açık onayı "işlemi bitirince merge et"; CI ve Deploy yeşil) | 3D avatar oluşturucu: bake boru hattı, erkek/kadın temel, 112 kaydırıcı, modüler gardırop, ekran, `creator_config` migration'ı |
+| [#22](https://github.com/aliq0330/socialhub-mobile/pull/22) | `claude/cool-tesla-eby0n8` | (bu görev; durum bölüm 10d) | Oluşturucu düzeltmeleri + GitHub Pages web sitesi |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -184,7 +190,20 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Doğrulandı:** bkz. bölüm 8 satırı. **Doğrulanmadı:** telefon (hiç), fps/bellek, Expo Go indirme süresi, canlı Supabase'de kayıt (migration henüz uygulanmadı).
 - **Eksikler ve bilinen sorunlar:** teknik borç 23–27, `docs/AVATAR-CREATOR.md`.
 
+## 10d. Oluşturucu düzeltmeleri + canlı web sitesi (2026-12-10, PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22))
+- **İstek:** "Eksiklikler ve bilinen sorunları da gider ve sitede çalışır bir canlı avatar sistemi oluştur", ardından "Sonra merge et" (birleştirme onayı).
+- **Web:** `react-native-web` + `@expo/metro-runtime` (`npx expo install`), `app.json` web platformu (metro, tek sayfa). `.github/workflows/web.yml`: `main`'e her birleşmede EAS `preview` ortamından yalnız `EXPO_PUBLIC_*` değerlerini çeker, `expo export --platform web` ile derler (`baseUrl` `/socialhub-mobile`), `gh-pages` dalına yazar. `Alert` web'de çalışmadığı için `src/shared/utils/dialog.ts` (`showMessage`, `confirmAction`). Cloudflare bağlayıcısı "Invalid access token" verdiği için GitHub Pages seçildi.
+- **Düzeltmeler:** cinsiyet değişimi yarışı (çıplak gövde); bluz/atlet + alt giysi belinde ten/üst giysi taşması (alta sokma + 2 halka büyütülmüş maske, alt giysi beli görünürken 8 mm dışa kaldırma); gür/keçi sakal kart seyreltme (yarı üçgen); buzz/cornrows kafa derisi ve sakal altı ten gölgesi; çil, ben (gölgelendirici), iris boyutu, ela ve kehribar göz (türetilmiş doku, CC0); saç ve kaşlarda `alphaToCoverage`; dar ekranda üst çubuk taşması ve yan düğme sütunu; saç sekmesinde kamera odağı.
+- **Doğrulandı / doğrulanmadı:** bölüm 8 satırı. Telefon, Safari, Pages'in ilk yayını: bu görevin sonunda aşağıya yazılır.
+- **Hâlâ eksik:** yara izi, doğum lekesi, saç uzunluk/yoğunluk kaydırıcıları, sol/sağ ayrı yüz kaydırıcıları, LOD/Draco; oluşturucu dünyaya bağlı değil (teknik borç 24, 25, 27, 29).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-10
+- **Görev:** Oluşturucu düzeltmeleri + canlı web sitesi (bölüm 10d, PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22)).
+- **Önemli dosyalar:** `.github/workflows/web.yml`, `docs/WEB.md`, `app.json`, `src/shared/utils/dialog.ts`, `src/features/avatar/creator3d/{engine/skinDetails.ts,engine/wardrobe.ts,engine/morphEngine.ts,runtime/shaderDetails.ts,runtime/avatarRig.ts,components/*,screens/AvatarCreatorScreen.tsx}`, `tools/avatar-creator/{derive_eyes.py,thin_cards.py}`, `RULES.md` A.10.
+- **Son durum:** bölüm 10d. Telefonda denenmedi (`DEVICE_TESTED` yok).
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-10
 - **Görev:** 3D Avatar Oluşturucu (bölüm 10c, PR #20).
 - **Önemli dosyalar:** `tools/avatar-creator/*`, `assets/avatar-creator/*`, `src/features/avatar/creator3d/*`, `src/core/i18n/locales/{en,tr}/avatarCreator.ts`, `supabase/migrations/20260701000000_avatar_creator_config.sql` (+ rollback, `local_avatar_creator.py`), `docs/AVATAR-CREATOR.md`.

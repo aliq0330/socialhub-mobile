@@ -238,3 +238,83 @@ export function visibleTriangles(index: ArrayLike<number>, hidden: Uint8Array): 
   }
   return out.slice(0, n);
 }
+
+/**
+ * "Tuck" a garment into another one: every garment vertex whose bound body vertices are `covered` is pulled towards the body
+ * surface, keeping `keep` (0–1) of its distance; a vertex half over covered body moves half as much, so the hem bends in smoothly.
+ * Used for a tucked top under trousers, shorts or a skirt: the top then sits inside the waistband instead of poking out of it.
+ * Works on the rest shapes; `followBody` moves the result with the body as usual. Returns a new array.
+ */
+export function tuckRestPositions(
+  itemRest: Float32Array,
+  bindIndex: ArrayLike<number>,
+  bindWeight: ArrayLike<number>,
+  bodyRest: Float32Array,
+  covered: Uint8Array,
+  keep: number,
+): Float32Array {
+  const out = new Float32Array(itemRest);
+  const n = itemRest.length / 3;
+  for (let v = 0; v < n; v++) {
+    let t = 0;
+    let wSum = 0;
+    let ax = 0;
+    let ay = 0;
+    let az = 0;
+    for (let k = 0; k < 4; k++) {
+      const w = bindWeight[v * 4 + k]!;
+      if (!w) continue;
+      const bi = bindIndex[v * 4 + k]!;
+      const b = bi * 3;
+      wSum += w;
+      if (covered[bi]) t += w;
+      ax += bodyRest[b]! * w;
+      ay += bodyRest[b + 1]! * w;
+      az += bodyRest[b + 2]! * w;
+    }
+    if (!wSum || !t) continue;
+    t /= wSum;
+    ax /= wSum;
+    ay /= wSum;
+    az /= wSum;
+    const f = 1 - t * (1 - keep);
+    out[v * 3] = ax + (itemRest[v * 3]! - ax) * f;
+    out[v * 3 + 1] = ay + (itemRest[v * 3 + 1]! - ay) * f;
+    out[v * 3 + 2] = az + (itemRest[v * 3 + 2]! - az) * f;
+  }
+  return out;
+}
+
+/**
+ * Moves every garment vertex `distance` along the (bind-weighted) normal of the body under it: lifts a tight garment off the
+ * skin without changing its shape. Works on the rest shapes; returns a new array.
+ */
+export function inflateRestPositions(
+  itemRest: Float32Array,
+  bindIndex: ArrayLike<number>,
+  bindWeight: ArrayLike<number>,
+  bodyNormals: Float32Array,
+  distance: number,
+): Float32Array {
+  const out = new Float32Array(itemRest);
+  const n = itemRest.length / 3;
+  for (let v = 0; v < n; v++) {
+    let nx = 0;
+    let ny = 0;
+    let nz = 0;
+    for (let k = 0; k < 4; k++) {
+      const w = bindWeight[v * 4 + k]!;
+      if (!w) continue;
+      const b = bindIndex[v * 4 + k]! * 3;
+      nx += bodyNormals[b]! * w;
+      ny += bodyNormals[b + 1]! * w;
+      nz += bodyNormals[b + 2]! * w;
+    }
+    const len = Math.hypot(nx, ny, nz);
+    if (!len) continue;
+    out[v * 3] = itemRest[v * 3]! + (nx / len) * distance;
+    out[v * 3 + 1] = itemRest[v * 3 + 1]! + (ny / len) * distance;
+    out[v * 3 + 2] = itemRest[v * 3 + 2]! + (nz / len) * distance;
+  }
+  return out;
+}
