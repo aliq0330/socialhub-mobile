@@ -1,8 +1,8 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
-import { WorldEventDetailScreen } from '@/features';
+import { ROUTES } from '@/core/config';
 
 export default function Route() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <WorldEventDetailScreen eventId={id ?? ''} />;
+  return <Redirect href={id ? ROUTES.event(id) : ROUTES.events} />;
 }

@@ -1,72 +1,35 @@
-import { delay, hoursFromNow } from '@/shared/utils';
+import type { ServiceResult } from '../../../shared/utils/result.ts';
+import type { EventCategory, EventDraft, EventItem, EventParticipant, EventRole, EventStatus, EventTab } from '../engine/types.ts';
 
-import type { SocialEvent } from '../types';
+export type Source = 'supabase' | 'unavailable';
+export type JoinOutcome = 'going' | 'waitlisted' | 'requested';
 
+/**
+ * Events over the database functions of migration 20260801000000. Who may do what is decided by the database; this port only
+ * carries the calls. There is no demo data: without a backend the service answers `not_configured` and the screens say so.
+ */
 export interface EventsService {
-  listUpcoming(): Promise<SocialEvent[]>;
+  readonly source: Source;
+
+  discover(tab: EventTab, options?: { category?: EventCategory | null; search?: string; limit?: number }): Promise<ServiceResult<EventItem[]>>;
+  get(id: string): Promise<ServiceResult<EventItem>>;
+  create(draft: EventDraft, asDraft: boolean): Promise<ServiceResult<EventItem>>;
+  update(id: string, patch: Record<string, unknown>): Promise<ServiceResult<EventItem>>;
+
+  join(id: string): Promise<ServiceResult<JoinOutcome>>;
+  /** Leave, withdraw a request, leave the waitlist or decline an invitation. */
+  leave(id: string): Promise<ServiceResult<string>>;
+  respondToInvitation(id: string, accept: boolean): Promise<ServiceResult<string>>;
+  respondToRequest(id: string, userId: string, accept: boolean): Promise<ServiceResult<string>>;
+  invite(id: string, userId: string): Promise<ServiceResult<true>>;
+  cancelInvitation(id: string, userId: string): Promise<ServiceResult<true>>;
+  remove(id: string, userId: string, block: boolean): Promise<ServiceResult<true>>;
+  setRole(id: string, userId: string, role: EventRole): Promise<ServiceResult<true>>;
+  setStatus(id: string, status: EventStatus): Promise<ServiceResult<EventItem>>;
+
+  /** Starts the event: creates its room and goes live. Returns the room id. */
+  start(id: string): Promise<ServiceResult<string>>;
+  /** Enters the live event's room. Returns the room id. */
+  enter(id: string): Promise<ServiceResult<string>>;
+  participants(id: string): Promise<ServiceResult<EventParticipant[]>>;
 }
-
-const MOCK_EVENTS: SocialEvent[] = [
-  {
-    id: 'evt-trivia-friday',
-    title: 'Friday trivia showdown',
-    category: 'Game night',
-    startsAt: hoursFromNow(3),
-    hostName: 'Tom Okafor',
-    attendeeCount: 86,
-    capacity: 120,
-    isOnline: true,
-    accent: 3,
-  },
-  {
-    id: 'evt-acoustic-session',
-    title: 'Acoustic open mic',
-    category: 'Music',
-    startsAt: hoursFromNow(20),
-    hostName: 'Maya Chen',
-    attendeeCount: 42,
-    capacity: 60,
-    isOnline: true,
-    accent: 0,
-  },
-  {
-    id: 'evt-indie-playtest',
-    title: 'Indie playtest weekend',
-    category: 'Workshop',
-    startsAt: hoursFromNow(52),
-    hostName: 'Diego Alvarez',
-    attendeeCount: 31,
-    capacity: null,
-    isOnline: true,
-    accent: 1,
-  },
-  {
-    id: 'evt-city-meetup',
-    title: 'Lisbon community meetup',
-    category: 'Meetup',
-    startsAt: hoursFromNow(78),
-    hostName: 'Sofia Rossi',
-    attendeeCount: 57,
-    capacity: 80,
-    isOnline: false,
-    accent: 2,
-  },
-  {
-    id: 'evt-bracket-cup',
-    title: 'Weekly bracket cup',
-    category: 'Tournament',
-    startsAt: hoursFromNow(100),
-    hostName: 'Kai Tanaka',
-    attendeeCount: 112,
-    capacity: 128,
-    isOnline: true,
-    accent: 4,
-  },
-];
-
-export const mockEventsService: EventsService = {
-  listUpcoming: () =>
-    delay([...MOCK_EVENTS].sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime())),
-};
-
-export const eventsService: EventsService = mockEventsService;

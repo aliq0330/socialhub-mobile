@@ -2,12 +2,12 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { useT } from '@/core/i18n';
 import { HorizontalList, QueryBoundary, SectionHeader } from '@/shared/components';
 
-import { useUpcomingEvents } from '../hooks/useEvents';
+import { useUpcomingEvents } from '../hooks/eventQueries';
 
 import { EventCard } from './EventCard';
-import { useT } from '@/core/i18n';
 
 export function UpcomingEventsSection() {
   const t = useT();
@@ -26,9 +26,7 @@ export function UpcomingEventsSection() {
         emptyDescription={t('events.upcomingEventsSection.newEventsShowUpHere')}
         emptyIcon="calendar-outline"
       >
-        {(events) => (
-          <HorizontalList data={events} keyExtractor={(e) => e.id} renderItem={(event) => <EventCard event={event} />} />
-        )}
+        {(events) => <HorizontalList data={events} keyExtractor={(e) => e.id} renderItem={(event) => <EventCard event={event} />} />}
       </QueryBoundary>
     </View>
   );

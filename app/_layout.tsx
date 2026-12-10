@@ -36,7 +36,11 @@ function RootStack() {
         {/* Every screen of the app lives behind this guard: signed-out users cannot reach them. */}
         <Stack.Protected guard={inApp}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="events" options={{ title: t('common.shared.events') }} />
+          <Stack.Screen name="events/index" options={{ title: t('common.shared.events') }} />
+          <Stack.Screen name="events/new" options={{ title: t('events.form.newTitle') }} />
+          <Stack.Screen name="events/[id]/index" options={{ title: t('events.detail.title') }} />
+          <Stack.Screen name="events/[id]/edit" options={{ title: t('events.form.editTitle') }} />
+          <Stack.Screen name="events/[id]/people" options={{ title: t('events.people.title') }} />
           <Stack.Screen name="games" options={{ title: t('common.shared.games') }} />
           <Stack.Screen name="communities" options={{ title: t('common.shared.communities') }} />
           <Stack.Screen name="community/new" options={{ title: t('communities.list.create') }} />
