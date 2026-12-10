@@ -8,6 +8,7 @@ import { Button, Card, ErrorState, Icon, SectionHeader, Skeleton, Text } from '@
 
 import { Avatar3DView } from '../creator3d/components/Avatar3DView';
 import { useMyCreatorAvatar } from '../creator3d/hooks/creatorQueries';
+import { useLaunchCrumb } from '../creator3d/hooks/useLaunchCrumb';
 
 const createStyles = (t: Theme) => ({
   body: { gap: t.spacing.md },
@@ -21,9 +22,18 @@ export function AvatarSection() {
   const styles = useStyles(createStyles);
   const router = useRouter();
   const query = useMyCreatorAvatar();
+  const interrupted = useLaunchCrumb();
   return (
     <View>
       <SectionHeader title={t('avatarCreator.profile.title')} />
+      {interrupted ? (
+        <Card>
+          <Text variant="bodyStrong">{t('avatarCreator.profile.interruptedTitle')}</Text>
+          <Text variant="caption" tone="secondary">
+            {t('avatarCreator.profile.interrupted', { stage: interrupted.stage })}
+          </Text>
+        </Card>
+      ) : null}
       <Card>
         {query.isPending ? <Skeleton height={320} /> : null}
         {query.isError ? <ErrorState title={t('common.shared.couldLoadAvatar')} onRetry={() => void query.refetch()} /> : null}

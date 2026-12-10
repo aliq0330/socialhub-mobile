@@ -60,6 +60,13 @@ size, the full beard at half its triangles with the skin under it shaded.*
   Required mode has no X, blocks leaving (`usePreventRemove`) until the avatar is saved to the account; only if the 3D view fails
   to load does "skip for now" appear. A failed check never redirects. Demo mode is not onboarded.
 - The creator and the 3D rooms close only with an X (no swipe back, RULES.md C.5).
+- **Crash guard (2026-12-10):** the creator is opened automatically on first sign-in, so a creator that kills the app (Android Expo
+  Go reported: app closes before the home screen) would repeat on every launch. Each creator launch writes a breadcrumb with the stage
+  it reached (`open`, `gl:context`, `rig:files`, `rig:parsed`, `rig:built`, `apply:shape|worn|look|done`) into AsyncStorage
+  (`avatar-creator-launch`); it is deleted when the creator is ready or closed normally. A breadcrumb found at the next launch means
+  the app was killed: the automatic opening is skipped (`mayAutoOpenCreator`, `engine/launchGuard.ts`) and the profile's avatar card
+  shows "something went wrong last time" with the last stage. The user can still open the creator by hand. Writes are best effort
+  (a stage written in the last milliseconds before a kill may be missing).
 - 3D rooms: every player walks as their own 3D avatar (`list_room_creator_avatars`; nearest 8 as full rigs, the rest as light
   stand-ins; real clips). See `docs/MOBILE-3D-PERFORMANCE.md`. The 2D map was removed.
 - The 2D avatar (Phase 3 editor, SVG renderer, catalogue, saved looks, favourites, thumbnails) was deleted from the app. `/avatar`

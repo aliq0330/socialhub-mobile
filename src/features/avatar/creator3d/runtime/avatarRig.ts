@@ -9,6 +9,7 @@ import { BOTTOM_INFLATE_M, CLOTH_LAYER, TUCK_KEEP, bottomWaistShows, TUCK_RINGS,
 import { loadTexture, parseGlb, readBytes } from './files';
 import { installIrisScale, installSkinDetails } from './shaderDetails';
 import { CREATOR_FILES } from './generatedAssets';
+import { reportStage } from './stage';
 
 /**
  * The live 3D character of the creator: the base model, its shape morphs, bones, wardrobe items, materials, expressions and
@@ -139,9 +140,11 @@ function shapesOnce(sex: Sex): Promise<Map<PartId, DecodedShape[]>> {
 
 export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
   const started = Date.now();
+  reportStage('rig:files');
   const files = CREATOR_FILES[sex];
   const manifest = files.manifest;
   const [baseGltf, animGltf, decoded] = await Promise.all([bytesOnce(files.base).then(parseGlb), bytesOnce(files.anims).then(parseGlb), shapesOnce(sex)]);
+  reportStage('rig:parsed');
   const root = new THREE.Group();
   root.name = 'AvatarCreatorRoot';
   const model = baseGltf.scene;
@@ -520,18 +523,22 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
       const shapeKey = JSON.stringify([config.morphs, config.heightCm]);
       const wornKey = JSON.stringify([config.clothing, config.hair, config.beard]);
       if (shapeKey !== lastShapeKey) {
+        reportStage('apply:shape');
         lastShapeKey = shapeKey;
         applyShape(config);
         followItems(shown);
       }
       if (wornKey !== lastWornKey) {
+        reportStage('apply:worn');
         lastWornKey = wornKey;
         await applyWorn(config);
         followItems(shown);
       }
       expression = isExpressionId(config.expression) ? { ...EXPRESSIONS[config.expression] } : {};
       talking = config.expression === 'talk';
+      reportStage('apply:look');
       await applyLook(config);
+      reportStage('apply:done');
     },
     play(clip) {
       if (clip === currentClip) return;
@@ -577,5 +584,6 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
       root.removeFromParent();
     },
   };
+  reportStage('rig:built');
   return rig;
 }
