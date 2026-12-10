@@ -30,8 +30,9 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
    9. A new screen is not done until it is translated in both languages and checked for long English text.
 
 10. **Web build:** the app is also exported for the web and published to GitHub Pages (`docs/WEB.md`). Code must not break the web export
-    (`npx expo export --platform web`). Messages and confirmations use `showMessage` / `confirmAction` from `src/shared/utils/dialog.ts`
-    (`Alert.alert` does nothing on the web). Only `EXPO_PUBLIC_*` values may reach the web bundle; the workflow strips everything else.
+    (`npx expo export --platform web`). `Alert.alert` does nothing on React Native Web; `installWebAlert()` in `app/_layout.tsx` maps it
+    to the browser's `alert` / `confirm`, so keep Alert calls to at most one cancel and one action button (or use `showMessage` /
+    `confirmAction` from `src/shared/utils/dialog.ts`). Only `EXPO_PUBLIC_*` values may reach the web bundle; the workflow strips everything else.
 
 ## B. Security
 1. No secret in the app or in git: no `service_role` key, no personal access token, no password, no `.env` file. Only the public publishable (anon) key may appear.

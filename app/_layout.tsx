@@ -7,9 +7,12 @@ import { AppProviders } from '@/core/providers/AppProviders';
 import { useTheme } from '@/core/theme';
 import { AuthErrorScreen, AuthLoadingScreen, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
 import { useT } from '@/core/i18n';
+import { installWebAlert } from '@/shared/utils';
 
 // Register feature modules once, before the first render.
 bootstrapModules();
+// React Native Web's Alert.alert does nothing; show those dialogs with the browser's alert/confirm instead.
+installWebAlert();
 
 function RootStack() {
   const t = useT();
