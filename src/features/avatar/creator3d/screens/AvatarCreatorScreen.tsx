@@ -1,0 +1,336 @@
+import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useT, type TText } from '@/core/i18n';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useCurrentUserId } from '@/features/account/public';
+import { Button, Chip, Icon, Text, type IconName } from '@/shared/components';
+
+import { CreatorPanel } from '../components/CreatorPanel';
+import { CreatorViewport, type CreatorViewportHandle, type ViewportStatus } from '../components/CreatorViewport';
+import type { ViewName } from '../engine/camera';
+import { createDefaultCreatorConfig, creatorConfigsEqual, normalizeCreatorConfig, randomCreatorConfig } from '../engine/config';
+import { canRedo, canUndo, commit, createHistory, redo, undo, type History } from '../engine/history';
+import { CATEGORY_FOCUS, CREATOR_CATEGORIES, type CreatorCategory } from '../engine/sliders';
+import type { AvatarCreatorConfig } from '../engine/types';
+import { itemsForSlot } from '../engine/wardrobe';
+import { categoryLabel } from '../labels';
+import type { CreatorStats } from '../runtime/avatarRig';
+import { CREATOR_FILES } from '../runtime/generatedAssets';
+import { creatorConfigService } from '../services';
+import { MAX_FAVOURITES, cleanName } from '../store/creatorLocal';
+import { useCreatorStore } from '../store/creatorStore';
+
+const CATEGORY_ICON: Readonly<Record<CreatorCategory, IconName>> = {
+  gender: 'male-female-outline',
+  body: 'body-outline',
+  face: 'happy-outline',
+  hair: 'cut-outline',
+  eyes: 'eye-outline',
+  brows: 'remove-outline',
+  nose: 'triangle-outline',
+  mouth: 'chatbubble-outline',
+  skin: 'color-palette-outline',
+  clothing: 'shirt-outline',
+  accessories: 'glasses-outline',
+  animation: 'walk-outline',
+};
+
+const VIEWS: ReadonlyArray<{ id: ViewName; label: TText }> = [
+  { id: 'front', label: (t) => t('avatarCreator.ui.viewFront') },
+  { id: 'left', label: (t) => t('avatarCreator.ui.viewLeft') },
+  { id: 'back', label: (t) => t('avatarCreator.ui.viewBack') },
+  { id: 'right', label: (t) => t('avatarCreator.ui.viewRight') },
+];
+
+const createStyles = (t: Theme) => ({
+  root: { flex: 1, backgroundColor: t.colors.background },
+  stage: { overflow: 'hidden' as const, backgroundColor: t.colors.surface },
+  top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: t.spacing.md, gap: t.spacing.sm },
+  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm },
+  round: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    backgroundColor: t.colors.overlay,
+    borderWidth: 1,
+    borderColor: t.colors.border,
+  },
+  roundOff: { opacity: 0.4 },
+  name: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: 22,
+    paddingHorizontal: t.spacing.md,
+    backgroundColor: t.colors.overlay,
+    borderWidth: 1,
+    borderColor: t.colors.border,
+    color: t.colors.text,
+    fontWeight: '600' as const,
+  },
+  side: { position: 'absolute' as const, right: t.spacing.md, gap: t.spacing.sm },
+  views: { position: 'absolute' as const, left: t.spacing.md, right: t.spacing.md, bottom: t.spacing.sm, flexDirection: 'row' as const, justifyContent: 'center' as const, gap: t.spacing.xs },
+  viewChip: { paddingHorizontal: t.spacing.md, minHeight: 32, borderRadius: 16, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
+  centre: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.md, padding: t.spacing.xl },
+  tabs: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface },
+  tabRow: { paddingHorizontal: t.spacing.sm, gap: t.spacing.xs },
+  tab: { minWidth: 64, paddingVertical: t.spacing.sm, paddingHorizontal: t.spacing.sm, alignItems: 'center' as const, gap: t.spacing.xxs, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+  tabOn: { borderBottomColor: t.colors.primary },
+  panel: { flex: 1 },
+  panelContent: { padding: t.spacing.lg, gap: t.spacing.lg },
+  favRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
+  note: { gap: t.spacing.xs },
+  hint: { position: 'absolute' as const, left: t.spacing.md, maxWidth: '60%' as const },
+});
+
+function RoundButton({ icon, label, onPress, disabled, onPressIn, onPressOut }: { icon: IconName; label: string; onPress?: () => void; disabled?: boolean; onPressIn?: () => void; onPressOut?: () => void }) {
+  const styles = useStyles(createStyles);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      onPressIn={onPressIn}
+      onPressOut={onPressOut}
+      hitSlop={4}
+      style={[styles.round, disabled && styles.roundOff]}
+    >
+      <Icon name={icon} />
+    </Pressable>
+  );
+}
+
+function initialConfig(): AvatarCreatorConfig {
+  const s = useCreatorStore.getState();
+  return s.draft ?? s.saved ?? createDefaultCreatorConfig('female');
+}
+
+/**
+ * The 3D avatar creator: a large live 3D character on top, 12 categories below. Every control changes the real model
+ * (morph targets, bones, items, materials). Undo/redo, random, reset, hold-to-compare with the last saved look, favourites,
+ * front/side/back views and a saved camera angle.
+ */
+export function AvatarCreatorScreen() {
+  const t = useT();
+  const theme = useTheme();
+  const styles = useStyles(createStyles);
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const userId = useCurrentUserId();
+  const store = useCreatorStore();
+
+  const [history, setHistory] = useState<History<AvatarCreatorConfig>>(() => createHistory(initialConfig()));
+  const [preview, setPreview] = useState<AvatarCreatorConfig | null>(null);
+  const [comparing, setComparing] = useState(false);
+  const [category, setCategory] = useState<CreatorCategory>('body');
+  const [name, setName] = useState(() => useCreatorStore.getState().name);
+  const [status, setStatus] = useState<ViewportStatus>('loading');
+  const [stats, setStats] = useState<CreatorStats | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [viewportKey, setViewportKey] = useState(0);
+  const viewport = useRef<CreatorViewportHandle>(null);
+
+  const present = history.present;
+  const shown = comparing && store.saved ? store.saved : (preview ?? present);
+  const manifest = CREATOR_FILES[present.sex].manifest;
+
+  // the account copy wins over an older device draft, once
+  const loadedRemote = useRef(false);
+  useEffect(() => {
+    if (!userId || loadedRemote.current) return;
+    loadedRemote.current = true;
+    void creatorConfigService.load(userId).then((r) => {
+      if (!r.ok || !r.value) return;
+      const local = useCreatorStore.getState();
+      if (local.savedAt && local.savedAt >= r.value.config.updatedAt) return;
+      setHistory((h) => commit(h, r.value!.config, creatorConfigsEqual));
+      if (r.value.name) setName(r.value.name);
+      useCreatorStore.getState().markSaved(r.value.config, r.value.name, r.value.config.updatedAt);
+    });
+  }, [userId]);
+
+  // the device draft follows every finished change
+  useEffect(() => {
+    store.setDraft(present, cleanName(name));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [present, name]);
+
+  const commitConfig = useCallback((next: AvatarCreatorConfig) => {
+    setPreview(null);
+    setHistory((h) => commit(h, next, creatorConfigsEqual));
+  }, []);
+
+  const onStatus = useCallback((s: ViewportStatus, st: CreatorStats | null, e: string | null) => {
+    setStatus(s);
+    if (st) setStats(st);
+    setError(e);
+  }, []);
+
+  const random = () => {
+    const sex = present.sex;
+    const m = CREATOR_FILES[sex].manifest;
+    commitConfig(
+      randomCreatorConfig(sex, (Date.now() & 0x7fffffff) ^ Math.floor(Math.random() * 1e9), {
+        hair: itemsForSlot(m, 'hair'),
+        beard: itemsForSlot(m, 'beard'),
+        top: itemsForSlot(m, 'top'),
+        bottom: itemsForSlot(m, 'bottom'),
+        shoes: itemsForSlot(m, 'shoes'),
+      }),
+    );
+  };
+
+  const reset = () =>
+    Alert.alert(t('avatarCreator.ui.resetConfirm'), t('avatarCreator.ui.resetMessage'), [
+      { text: t('avatarCreator.ui.cancel'), style: 'cancel' },
+      { text: t('avatarCreator.ui.reset'), style: 'destructive', onPress: () => commitConfig(createDefaultCreatorConfig(present.sex)) },
+    ]);
+
+  const save = async () => {
+    const at = new Date().toISOString();
+    const config = normalizeCreatorConfig({ ...present, updatedAt: at });
+    const clean = cleanName(name);
+    store.markSaved(config, clean, at);
+    if (!userId) {
+      Alert.alert(t('avatarCreator.ui.save'), t('avatarCreator.ui.savedLocalSignedOut'));
+      return;
+    }
+    setSaving(true);
+    const r = await creatorConfigService.save({ userId, config, name: clean });
+    setSaving(false);
+    if (r.ok) Alert.alert(t('avatarCreator.ui.save'), t('avatarCreator.ui.savedCloud'));
+    else if (r.error.code === 'not_available') Alert.alert(t('avatarCreator.ui.save'), t('avatarCreator.ui.savedLocal'));
+    else Alert.alert(t('avatarCreator.ui.save'), t('avatarCreator.ui.saveFailed'));
+  };
+
+  const favourite = () => {
+    const okay = store.addFavourite(present, cleanName(name), new Date().toISOString());
+    Alert.alert(t('avatarCreator.ui.favourites'), okay ? t('avatarCreator.ui.favouriteAdded') : t('avatarCreator.ui.favouritesFull'));
+  };
+
+  const stageHeight = Math.round(height * 0.56);
+  const focus = CATEGORY_FOCUS[category];
+  const panelCategory = useMemo(() => category, [category]);
+
+  return (
+    <View style={styles.root}>
+      <View style={[styles.stage, { height: stageHeight }]}>
+        <CreatorViewport key={viewportKey} ref={viewport} config={shown} focus={focus} clip={present.idleClip} background={theme.colors.surface} onStatus={onStatus} />
+        {status !== 'ready' ? (
+          <View style={styles.centre} pointerEvents={status === 'error' ? 'auto' : 'none'}>
+            {status === 'loading' ? <ActivityIndicator color={theme.colors.primary} /> : null}
+            <Text variant="bodyStrong" style={{ textAlign: 'center' }}>
+              {status === 'error' ? t('avatarCreator.ui.loadFailed') : t('avatarCreator.ui.loading')}
+            </Text>
+            {status === 'error' && error ? (
+              <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>
+                {error}
+              </Text>
+            ) : null}
+            {status === 'error' ? <Button label={t('avatarCreator.ui.retry')} onPress={() => setViewportKey((k) => k + 1)} /> : null}
+          </View>
+        ) : null}
+        <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
+          <View style={styles.row}>
+            <RoundButton icon="chevron-back" label={t('avatarCreator.ui.back')} onPress={() => router.back()} />
+            <TextInput
+              style={styles.name}
+              value={name}
+              onChangeText={setName}
+              placeholder={t('avatarCreator.ui.namePlaceholder')}
+              placeholderTextColor={theme.colors.textMuted}
+              accessibilityLabel={t('avatarCreator.ui.nameLabel')}
+              maxLength={40}
+            />
+            <RoundButton icon="shuffle-outline" label={t('avatarCreator.ui.random')} onPress={random} />
+            <RoundButton icon="refresh-outline" label={t('avatarCreator.ui.reset')} onPress={reset} />
+            <Pressable accessibilityRole="button" accessibilityLabel={saving ? t('avatarCreator.ui.saving') : t('avatarCreator.ui.save')} onPress={() => void save()} disabled={saving} style={[styles.round, { backgroundColor: theme.colors.primary }]}>
+              {saving ? <ActivityIndicator color={theme.colors.onPrimary} /> : <Icon name="checkmark" color={theme.colors.onPrimary} />}
+            </Pressable>
+          </View>
+        </View>
+        <View style={[styles.side, { top: insets.top + 64 }]} pointerEvents="box-none">
+          <RoundButton icon="arrow-undo-outline" label={t('avatarCreator.ui.undo')} disabled={!canUndo(history)} onPress={() => setHistory(undo)} />
+          <RoundButton icon="arrow-redo-outline" label={t('avatarCreator.ui.redo')} disabled={!canRedo(history)} onPress={() => setHistory(redo)} />
+          <RoundButton icon="git-compare-outline" label={t('avatarCreator.ui.compare')} disabled={!store.saved} onPressIn={() => setComparing(true)} onPressOut={() => setComparing(false)} />
+          <RoundButton icon="star-outline" label={t('avatarCreator.ui.favourite')} disabled={store.favourites.length >= MAX_FAVOURITES} onPress={favourite} />
+          <RoundButton icon="add-outline" label={t('avatarCreator.ui.zoomIn')} onPress={() => viewport.current?.zoomBy(0.8)} />
+          <RoundButton icon="remove-outline" label={t('avatarCreator.ui.zoomOut')} onPress={() => viewport.current?.zoomBy(1.25)} />
+          <RoundButton
+            icon="camera-outline"
+            label={t('avatarCreator.ui.saveView')}
+            onPress={() => {
+              const o = viewport.current?.orbit();
+              if (o) store.setSavedView(o);
+            }}
+          />
+          <RoundButton icon="videocam-outline" label={t('avatarCreator.ui.restoreView')} disabled={!store.savedView} onPress={() => store.savedView && viewport.current?.setOrbit(store.savedView)} />
+        </View>
+        {status === 'ready' ? (
+          <Text variant="caption" tone="secondary" style={[styles.hint, { top: insets.top + 60 }]} pointerEvents="none">
+            {t('avatarCreator.ui.rotateHint')}
+          </Text>
+        ) : null}
+        <View style={styles.views} pointerEvents="box-none">
+          {VIEWS.map((v) => (
+            <Pressable key={v.id} accessibilityRole="button" onPress={() => viewport.current?.showView(v.id)} style={styles.viewChip}>
+              <Text variant="captionStrong">{v.label(t)}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </View>
+
+      <View style={styles.tabs}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
+          {CREATOR_CATEGORIES.map((c) => (
+            <Pressable key={c} accessibilityRole="tab" accessibilityState={{ selected: c === category }} onPress={() => setCategory(c)} style={[styles.tab, c === category && styles.tabOn]}>
+              <Icon name={CATEGORY_ICON[c]} tone={c === category ? 'accent' : 'secondary'} />
+              <Text variant="caption" tone={c === category ? 'primary' : 'secondary'} numberOfLines={1}>
+                {categoryLabel(c)}
+              </Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </View>
+
+      <ScrollView style={styles.panel} contentContainerStyle={[styles.panelContent, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
+        <CreatorPanel category={panelCategory} config={preview ?? present} manifest={manifest} clip={present.idleClip} onClip={(c) => commitConfig({ ...present, idleClip: c })} onPreview={setPreview} onCommit={commitConfig} />
+        {category === 'gender' ? (
+          <View style={styles.note}>
+            <Text variant="captionStrong" tone="secondary">
+              {t('avatarCreator.ui.favourites')}
+            </Text>
+            {store.favourites.length === 0 ? (
+              <Text variant="caption" tone="secondary">
+                {t('avatarCreator.ui.noFavourites')}
+              </Text>
+            ) : (
+              <View style={styles.favRow}>
+                {store.favourites.map((f, i) => (
+                  <Chip key={f.id} icon="star" label={f.name || `${i + 1}`} onPress={() => commitConfig(f.config)} />
+                ))}
+              </View>
+            )}
+            {store.favourites.length > 0 ? <Button label={t('avatarCreator.ui.removeFavourite')} variant="ghost" compact onPress={() => store.removeFavourite(store.favourites[store.favourites.length - 1]!.id)} /> : null}
+            <Text variant="caption" tone="muted">
+              {t('avatarCreator.ui.unavailableNote')}
+            </Text>
+            {stats ? (
+              <Text variant="caption" tone="muted">
+                {t('avatarCreator.ui.stats', { triangles: stats.triangles, items: stats.items })}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+      </ScrollView>
+    </View>
+  );
+}

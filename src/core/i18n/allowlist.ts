@@ -35,6 +35,10 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
     pattern: /^src\/features\/(chat|communities|events|games|social|voice|rewards)\/services\/[A-Za-z]+Service\.ts$/,
     reason: 'MOCK demo content (fake people, rooms, posts, events). It stands in for user-generated content, which is never translated.',
   },
+  {
+    pattern: /^src\/features\/avatar\/creator3d\/runtime\//,
+    reason: 'Names inside the baked 3D files (material, node and clip names such as Skin, Eyes, Briefs) and a user-agent value for the glTF loader. Never shown to people.',
+  },
   { pattern: /^src\/features\/account\/services\/index\.ts$/, reason: 'MOCK demo profiles (user-generated content).' },
   { pattern: /^src\/features\/venues\/services\/mock\//, reason: 'MOCK demo rooms (user-generated content).' },
   { pattern: /^src\/features\/world\/services\/mock\//, reason: 'MOCK demo world content (user-generated content).' },

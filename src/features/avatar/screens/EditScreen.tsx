@@ -1,6 +1,7 @@
 import { useRouter, type Href } from 'expo-router';
 import { Alert, View } from 'react-native';
 
+import { ROUTES } from '@/core/config';
 import { useStyles, type Theme } from '@/core/theme';
 import { Badge, Button, Card, ErrorState, ListItem, LoadingState, Screen, Icon, type IconName } from '@/shared/components';
 
@@ -45,6 +46,14 @@ export function AvatarEditScreen() {
         <View style={styles.stage}>
           <AvatarView config={editor.config} size={240} />
         </View>
+      </Card>
+      <Card padded={false} onPress={() => router.push(ROUTES.avatarCreator)} accessibilityLabel={t('avatarCreator.ui.openCreator')}>
+        <ListItem
+          title={t('avatarCreator.ui.openCreator')}
+          subtitle={t('avatarCreator.ui.openCreatorHint')}
+          leading={<Icon name="cube-outline" tone="accent" />}
+          trailing={<Badge label={t('avatarCreator.ui.previewBadge')} tone="info" />}
+        />
       </Card>
       <View style={styles.list}>
         {SECTIONS.map((s) => (

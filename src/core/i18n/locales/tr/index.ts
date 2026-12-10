@@ -1,5 +1,6 @@
 import auth from './auth.ts';
 import avatar from './avatar.ts';
+import avatarCreator from './avatarCreator.ts';
 import common from './common.ts';
 import communities from './communities.ts';
 import create from './create.ts';
@@ -19,4 +20,4 @@ import settings from './settings.ts';
 import venues from './venues.ts';
 import voice from './voice.ts';
 
-export const tr = { auth, avatar, common, communities, create, events, explore, friends, games, home, messages, modules, multiplayer, navigation, notifications, profile, rewards, settings, venues, voice } as const;
+export const tr = { auth, avatar, avatarCreator, common, communities, create, events, explore, friends, games, home, messages, modules, multiplayer, navigation, notifications, profile, rewards, settings, venues, voice } as const;

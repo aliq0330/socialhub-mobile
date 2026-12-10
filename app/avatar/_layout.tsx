@@ -21,6 +21,7 @@ export default function AvatarLayout() {
         <Stack.Screen name="save" options={{ title: t('navigation.avatarLayout.save') }} />
         <Stack.Screen name="looks" options={{ title: t('common.shared.savedLooks') }} />
         <Stack.Screen name="edit" options={{ title: t('common.shared.editAvatar') }} />
+        <Stack.Screen name="creator" options={{ title: t('avatarCreator.ui.title'), headerShown: false }} />
       </Stack>
     </AvatarEditorProvider>
   );
