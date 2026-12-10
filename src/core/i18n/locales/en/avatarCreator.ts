@@ -50,6 +50,7 @@ export default {
     openCreatorHint: "Real 3D body and face: height, build, face shape, hair, clothes.",
     previewBadge: "Preview",
     browStyleN: "Style {{n}}",
+    browNone: "None (painted brows)",
   },
   category: {
     gender: "Gender",
@@ -243,6 +244,7 @@ export default {
     diamond: "Diamond",
     long: "Long",
     wide: "Wide",
+    realistic: "Realistic",
   },
   bodyPreset: {
     slim: "Slim",
@@ -381,6 +383,7 @@ export default {
     young_asian: "Young, East Asian",
     middleage_caucasian: "Middle-aged",
     old_caucasian: "Older",
+    realistic: "Realistic face",
   },
   expression: {
     neutral: "Neutral",

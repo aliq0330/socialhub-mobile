@@ -34,13 +34,14 @@ size, the full beard at half its triangles with the skin under it shaded.*
 | Height 145–215 cm | The height macro is solved so the measured head-to-sole height equals the requested cm, after all other sliders | test "the height is solved …" (within 0.6 cm); renders measure 200/160/152 cm |
 | Longer limbs bend at the right place | Bone rest positions move with every morph (joint deltas baked per target), inverse bind matrices recomputed; walking clip scaled at the hips | tests "bone offsets follow the weights", "the height macro really changes the measured height and moves the bones" |
 | Face shapes oval/round/square/rectangle/triangle/heart/diamond + long/wide | 7 real MakeHuman head targets + 2 presets of width/length | test "presets set real morphs" |
+| Realistic face (`realistic` face preset) | A head the owner made with Meshy AI (image-to-3D, from an AI portrait) is fitted onto the base: similarity ICP, then 6 rounds of point-to-plane projection with diffusion fill and seam welding; the difference is one more unipolar morph target `faceRealistic` (eyes, teeth, brows, lashes and the eye/jaw bones follow). Its colours are baked into a 2048² skin picture (`skin_realistic_<sex>.jpg`, colour-matched to the body skin, neck blended). The preset also hides the brow cards (brows are painted). All other sliders, clothes, hair and expressions keep working on top. `tools/avatar-creator/fit_face.py` | fit residual on the male face: median 2.2 mm → 0.7 mm to the scan; tests "the fitted head is a unipolar morph …", "the realistic preset sets the shape, the skin and painted brows"; renders `docs/avatar-creator/realistic-face.jpg` (left: before, middle: realistic preset, right: the Meshy head) |
 | Body types slim/average/curvy/heavy/athletic/muscular | Presets of real sliders | same test |
 | Expressions normal/happy/smile/laugh/sad/surprised/angry/wink/talk | 20 ARKit-named GPU morph targets on face, brows, lashes, mouth; blinking; talk animation | test "expressions only use real blend shapes"; face renders |
 | Eye colour, separate per eye | 13 iris textures (11 MakeHuman + hazel and amber derived from them by `tools/avatar-creator/derive_eyes.py`); the eyeball mesh is split into left/right material groups at load | face render (blue/green); test "every eye colour on offer has a picture" |
 | Iris size | Eye shader scales the iris and pupil around their measured centres (0.8×–1.25×) | render at +100 %/−100 %; test "iris size maps to a bounded scale" |
 | Freckles, moles | Skin shader: spots placed by a hash of the skin picture's UV cell (they stay on the skin when the body changes); freckles only on face, neck and shoulders (per-vertex weight) | render; tests "freckles are limited to …", "new look fields are optional …" |
 | Scalp and beard shade | Under the buzz cut / cornrows (hair colour) and under every beard (beard colour) the skin is tinted, so sparse cut-out cards read as a full haircut / beard | render; test "the scalp shade covers …" |
-| Skin | 5 skin textures (young light/dark/East Asian, middle-aged, older) × tint (9 swatches or any HEX) × shine | renders |
+| Skin | 5 skin textures (young light/dark/East Asian, middle-aged, older) + the realistic face picture × tint (9 swatches or any HEX) × shine | renders |
 | Hair | 17 real 3D hair meshes, any colour (neutral textures × tint); cut-out edges smoothed with alpha-to-coverage where MSAA is on | renders |
 | Beard/moustache | 4 real meshes (male), any colour; full beard thinned from 47 856 to 23 886 triangles and goatee from 20 754 to 12 222 by dropping whole cards (`tools/avatar-creator/thin_cards.py`, seed 7) | render; test "the thinned beards stay inside the mobile budget" |
 | Modular clothing | 44 separate GLB items (tops, jackets, bottoms, dress, shoes, hats, glasses, watches, necklaces, rings, earrings) skinned to the same skeleton; every item vertex bound to 4 body vertices so clothes follow every body morph | test "clothes follow the body (deformation transfer)"; renders at 152–200 cm |
@@ -97,6 +98,11 @@ python3 tools/avatar-creator/gen_assets_ts.py           # → runtime/generatedA
   short screens (now wrap into a second column), a sex switch that left the new body bare (race in the viewport), hair tab framing.
 - Remaining visual notes: tank top straps have a slightly uneven cut-out edge (texture); hairlines of the short styles are hard
   cut-outs; the overcoat over the camp shirt is blocked by the outfit rules but can still be forced by old saved looks.
+- Realistic face: the shape change is small (a few mm; the base was already close), most of the look comes from the baked skin
+  picture, which is only right for this one face: with another face preset or many face sliders the painted features drift. No normal
+  map (Meshy's fine detail such as pores and folds is not transferred). The female head wore a cap, so her scalp keeps the old skin
+  (soft blend at the hairline, visible only without hair). Skin tone of the realistic pictures is fixed (tints still multiply it).
+  Size: +0.7 MB pictures, +0.2 MB `shapes.bin` per sex. Licence plan not yet confirmed (see Licences).
 - Macro cross-effects (weight × muscle × age) are approximated linearly.
 - The world/multiplayer still shows the old avatars; the creator look is not broadcast to other players yet.
 - Favourites and the camera angle are device-only (no `avatar_favorites` table); `avatar_presets` / `avatar_assets` rows for the creator
@@ -106,5 +112,7 @@ python3 tools/avatar-creator/gen_assets_ts.py           # → runtime/generatedA
 
 Ara 3D Gen (MIT) as exporter; MakeHuman base meshes, targets, skins, eyes, brows, hair, clothes from MakeHuman (CC0) and CC0 community
 packs as listed upstream; motion clips derived from the CMU Graphics Lab Motion Capture Database (free use, attribution requested).
-Hazel and amber eyes and the thinned beards are derived from those CC0 files (same licence). Recorded in
+Hazel and amber eyes and the thinned beards are derived from those CC0 files (same licence). The realistic face (morph and skin
+pictures) comes from Meshy AI output: CC BY 4.0 with credit to Meshy on the free plan, owned by the customer on a paid plan
+(plan used: Doğrulanması gerekiyor). Recorded in
 `assets/characters/THIRD_PARTY.md`.

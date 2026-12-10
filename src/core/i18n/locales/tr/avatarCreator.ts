@@ -50,6 +50,7 @@ export default {
     openCreatorHint: "Gerçek 3D vücut ve yüz: boy, yapı, yüz şekli, saç, kıyafet.",
     previewBadge: "Önizleme",
     browStyleN: "Stil {{n}}",
+    browNone: "Yok (boyalı kaş)",
   },
   category: {
     gender: "Cinsiyet",
@@ -243,6 +244,7 @@ export default {
     diamond: "Elmas",
     long: "Uzun",
     wide: "Geniş",
+    realistic: "Gerçekçi",
   },
   bodyPreset: {
     slim: "Zayıf",
@@ -381,6 +383,7 @@ export default {
     young_asian: "Genç, Doğu Asyalı",
     middleage_caucasian: "Orta yaş",
     old_caucasian: "İleri yaş",
+    realistic: "Gerçekçi yüz",
   },
   expression: {
     neutral: "Normal",

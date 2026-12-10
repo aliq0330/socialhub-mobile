@@ -38,4 +38,11 @@ upstream repository above and must be added to the in-app licences screen before
   MakeHuman iris pictures, `tools/avatar-creator/derive_eyes.py`), and `male/items/beard_full.glb` / `beard_goatee.glb` thinned to 50 % /
   60 % of their hair cards (`tools/avatar-creator/thin_cards.py`). Freckles, moles and the scalp/beard shade are drawn by shader code, no
   picture.
+- **Realistic face (2026-12-10):** the `faceRealistic` morph target in `shapes.bin` and `textures/skin_realistic_male.jpg` /
+  `skin_realistic_female.jpg` are fitted and baked (`tools/avatar-creator/fit_face.py`) from two heads the owner generated with
+  **Meshy AI** (meshy.ai, image-to-3D) from AI-generated portraits. Meshy terms (version "Last Updated: December 4, 2026", section 3.2):
+  on the free plan Meshy owns the output and licenses it under **CC BY 4.0** (credit to Meshy required: "3D face shapes generated with
+  Meshy AI, meshy.ai"); on a paid plan the customer owns it. **Doğrulanması gerekiyor:** which plan was used, and the terms of the tool
+  that made the portraits. The portraits are taken to show no real person (owner to confirm). The skin pictures keep the MakeHuman
+  body (CC0) outside the head.
 - Provenance read from the upstream repository and package, not independently verified. Docs: `docs/AVATAR-CREATOR.md`.
