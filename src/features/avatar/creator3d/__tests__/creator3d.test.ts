@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import {
+  BROW_NONE,
   BROW_STYLES,
+  REALISTIC_SKIN,
   CREATOR_CONFIG_MAX_BYTES,
   applyBodyPreset,
   applyFacePreset,
@@ -24,7 +26,7 @@ import { canRedo, canUndo, commit, createHistory, redo, undo } from '../engine/h
 import { applyShapes, decodeShapes, estimateHeight, followBody, heightRangeCm, inflateRestPositions, jointOffsets, maskFromRuns, sliderWeights, targetWeights, tuckRestPositions, visibleTriangles } from '../engine/morphEngine.ts';
 import { BEARD_SHADE, IRIS_UV, SCALP_SHADE_HAIR, freckleRegion, irisScale, scalpMask } from '../engine/skinDetails.ts';
 import { EYE_COLORS } from '../engine/palettes.ts';
-import { BODY_PRESETS, CREATOR_CATEGORIES, FACE_PRESETS, FACE_SHAPE_MORPHS, SLIDERS, morphIdsFor, slidersFor } from '../engine/sliders.ts';
+import { BODY_PRESETS, CREATOR_CATEGORIES, FACE_PRESETS, FACE_SHAPE_MORPHS, HEAD_SHAPE_MORPHS, SCAN_FACE_MORPHS, SLIDERS, morphIdsFor, slidersFor } from '../engine/sliders.ts';
 import { SEXES, type CreatorManifest, type Sex } from '../engine/types.ts';
 import { NEEDS_OUTER, OUTER_CLASHES, TUCK_KEEP, UNDER_TOP_ITEM, bottomWaistShows, coverMaskFor, dilateMask, equip, fixOutfit, hiddenBodyMask, itemsForSlot, tuckMaskFor, underwearVisible, visibleItemTriangles, wornItems } from '../engine/wardrobe.ts';
 
@@ -427,5 +429,60 @@ describe('waistband fixes (tuck, lift) and skin details', () => {
     const items = manifests.male.items;
     assert.ok(items.beard_full!.triangles <= 25000, `beard_full ${items.beard_full!.triangles}`);
     assert.ok(items.beard_goatee!.triangles <= 13000, `beard_goatee ${items.beard_goatee!.triangles}`);
+  });
+});
+
+describe('realistic face (fitted from a sculpted head)', () => {
+  for (const sex of SEXES) {
+    it(`${sex}: the fitted head is a unipolar morph that moves the face, eyes, brows, lashes and mouth`, () => {
+      const m = manifests[sex].morphs.faceRealistic;
+      assert.ok(m, 'faceRealistic missing');
+      assert.equal(m.kind, 'unipolar');
+      const plus = m.targets.plus!;
+      for (const part of ['body', 'eyes', 'brows', 'lashes', 'mouth']) assert.ok((plus.vertices[part] ?? 0) > 0, part);
+      for (const j of ['LeftEye', 'RightEye', 'Jaw']) assert.ok(plus.joints[j], j);
+      // a head shape, not a body change: the standing height moves by less than 1 cm
+      assert.ok(Math.abs(plus.height - manifests[sex].baseHeight) < 0.01, `height ${plus.height}`);
+      const body = decodeShapes(shapesBuffer(sex), manifests[sex].shapes.entries).get('body')!.find((e) => e.target === 'faceRealistic:plus');
+      assert.ok(body);
+      let max = 0;
+      for (let i = 0; i < body.indices.length; i++) {
+        const p = body.positions;
+        max = Math.max(max, Math.hypot(p[i * 3]!, p[i * 3 + 1]!, p[i * 3 + 2]!) * body.positionScale);
+      }
+      assert.ok(max > 0.002 && max < 0.02, `largest move ${max} m`);
+    });
+
+    it(`${sex}: the realistic skin picture exists and is offered`, () => {
+      const file = manifests[sex].variants.skins[REALISTIC_SKIN[sex]];
+      assert.ok(file && existsSync(join(dir(sex), 'textures', file)), String(file));
+      assert.ok(skinTexturesFor(sex).includes(REALISTIC_SKIN[sex]));
+    });
+
+    it(`${sex}: the realistic preset sets the shape, the skin and painted brows; other presets reset the shape`, () => {
+      const c = applyFacePreset(createDefaultCreatorConfig(sex), 'realistic');
+      assert.equal(c.morphs.faceRealistic, 1);
+      assert.equal(c.appearance.skinTexture, REALISTIC_SKIN[sex]);
+      assert.equal(c.appearance.browStyle, BROW_NONE);
+      const o = applyFacePreset(c, 'oval');
+      assert.equal(o.morphs.faceRealistic, undefined);
+      assert.equal(o.morphs.faceOval, 1);
+    });
+  }
+
+  it('head shapes include the fitted one; random looks never pick it', () => {
+    assert.deepEqual([...SCAN_FACE_MORPHS], ['faceRealistic']);
+    assert.ok(HEAD_SHAPE_MORPHS.includes('faceRealistic'));
+    assert.ok(morphIdsFor('male').includes('faceRealistic'));
+    const items = { hair: [], beard: [], top: [], bottom: [], shoes: [] };
+    for (let seed = 1; seed < 40; seed++) assert.equal(randomCreatorConfig('female', seed, items).morphs.faceRealistic, undefined);
+  });
+
+  it('normalize keeps painted brows and the realistic skin, and clamps the fitted shape to 0..1', () => {
+    const c = normalizeCreatorConfig({ sex: 'male', morphs: { faceRealistic: -0.5 }, appearance: { browStyle: 'none', skinTexture: 'realistic_male' } });
+    assert.equal(c.morphs.faceRealistic, undefined);
+    assert.equal(c.appearance.browStyle, BROW_NONE);
+    assert.equal(c.appearance.skinTexture, 'realistic_male');
+    assert.equal(normalizeCreatorConfig({ sex: 'female', appearance: { skinTexture: 'realistic_male' } }).appearance.skinTexture, 'young_caucasian_female');
   });
 });

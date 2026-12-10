@@ -1,6 +1,6 @@
 import { CREATOR_CLIPS, isExpressionId } from './expressions.ts';
 import { CLOTHING_COLORS, EYE_COLORS, HAIR_COLORS, SKIN_TINTS, isHex } from './palettes.ts';
-import { BODY_PRESETS, FACE_PRESETS, FACE_SHAPE_MORPHS, SLIDERS, morphIdsFor, sliderById } from './sliders.ts';
+import { BODY_PRESETS, FACE_PRESETS, FACE_SHAPE_MORPHS, HEAD_SHAPE_MORPHS, SLIDERS, morphIdsFor, sliderById } from './sliders.ts';
 import { fixOutfit } from './wardrobe.ts';
 import { CREATOR_SCHEMA_VERSION, DRESS_SLOTS, type AvatarCreatorConfig, type DressSlot, type Sex } from './types.ts';
 
@@ -12,12 +12,16 @@ export const HEIGHT_LIMITS_CM = { min: 145, max: 215 } as const;
 export const DEFAULT_HEIGHT_CM: Readonly<Record<Sex, number>> = { male: 176, female: 164 };
 
 const SKIN_TEXTURES: Readonly<Record<Sex, readonly string[]>> = {
-  male: ['young_caucasian_male', 'young_african_male', 'young_asian_male', 'middleage_caucasian_male', 'old_caucasian_male'],
-  female: ['young_caucasian_female', 'young_african_female', 'young_asian_female', 'middleage_caucasian_female', 'old_caucasian_female'],
+  male: ['young_caucasian_male', 'young_african_male', 'young_asian_male', 'middleage_caucasian_male', 'old_caucasian_male', 'realistic_male'],
+  female: ['young_caucasian_female', 'young_african_female', 'young_asian_female', 'middleage_caucasian_female', 'old_caucasian_female', 'realistic_female'],
 };
+/** Skin picture baked from the sculpted head of the `realistic` face preset (its brows are painted on). */
+export const REALISTIC_SKIN: Readonly<Record<Sex, string>> = { male: 'realistic_male', female: 'realistic_female' };
 export function skinTexturesFor(sex: Sex): readonly string[] {
   return SKIN_TEXTURES[sex];
 }
+/** Brow style without brow cards (for painted brows, e.g. the realistic skin). */
+export const BROW_NONE = 'none';
 export const BROW_STYLES = ['eyebrow001', 'eyebrow002', 'eyebrow003', 'eyebrow004', 'eyebrow005', 'eyebrow006', 'eyebrow007', 'eyebrow008', 'eyebrow009', 'eyebrow010', 'eyebrow011', 'eyebrow012'] as const;
 
 const DEFAULT_CLOTHES: Readonly<Record<Sex, Partial<Record<DressSlot, string>>>> = {
@@ -73,7 +77,7 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
     for (const [k, v] of Object.entries(raw.morphs)) {
       if (!/^[A-Za-z][A-Za-z0-9]{0,47}$/.test(k) || typeof v !== 'number' || !Number.isFinite(v)) continue;
       const def = sliderById(k);
-      const lo = def?.range === 'unipolar' || (FACE_SHAPE_MORPHS as readonly string[]).includes(k) ? 0 : -1;
+      const lo = def?.range === 'unipolar' || HEAD_SHAPE_MORPHS.includes(k) ? 0 : -1;
       const val = Math.min(1, Math.max(lo, v));
       if (val !== 0) morphs[k] = val;
     }
@@ -91,7 +95,7 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
     irisSize: num(ap.irisSize, -1, 1, base.appearance.irisSize),
     eyeColorLeft: EYE_COLORS.some((e) => e.id === ap.eyeColorLeft) ? (ap.eyeColorLeft as string) : base.appearance.eyeColorLeft,
     eyeColorRight: EYE_COLORS.some((e) => e.id === ap.eyeColorRight) ? (ap.eyeColorRight as string) : base.appearance.eyeColorRight,
-    browStyle: (BROW_STYLES as readonly string[]).includes(ap.browStyle as string) ? (ap.browStyle as string) : base.appearance.browStyle,
+    browStyle: (BROW_STYLES as readonly string[]).includes(ap.browStyle as string) || ap.browStyle === BROW_NONE ? (ap.browStyle as string) : base.appearance.browStyle,
     browColor: isHex(ap.browColor) ? ap.browColor.toUpperCase() : base.appearance.browColor,
     hairColor: isHex(ap.hairColor) ? ap.hairColor.toUpperCase() : base.appearance.hairColor,
     beardColor: isHex(ap.beardColor) ? ap.beardColor.toUpperCase() : base.appearance.beardColor,
@@ -164,13 +168,18 @@ export function setMorph(config: AvatarCreatorConfig, morphId: string, value: nu
   return { ...config, morphs };
 }
 
-/** Face shape preset: resets the 7 head-shape targets and the face width/length, then applies the preset. */
+/**
+ * Face shape preset: resets the head-shape targets and the face width/length, then applies the preset. The `realistic` preset
+ * also picks its baked skin picture and removes the brow cards (that picture has the brows painted on); the user can change both.
+ */
 export function applyFacePreset(config: AvatarCreatorConfig, presetId: string): AvatarCreatorConfig {
   const preset = FACE_PRESETS[presetId];
   if (!preset) return config;
   const morphs = { ...config.morphs };
-  for (const k of [...FACE_SHAPE_MORPHS, 'faceWidth', 'faceLength']) delete morphs[k];
-  return { ...config, morphs: { ...morphs, ...preset } };
+  for (const k of [...HEAD_SHAPE_MORPHS, 'faceWidth', 'faceLength']) delete morphs[k];
+  const next = { ...config, morphs: { ...morphs, ...preset } };
+  if (presetId !== 'realistic') return next;
+  return { ...next, appearance: { ...next.appearance, skinTexture: REALISTIC_SKIN[config.sex], browStyle: BROW_NONE } };
 }
 
 /** Body type preset: resets the body sliders, then applies the preset (face and head stay). */

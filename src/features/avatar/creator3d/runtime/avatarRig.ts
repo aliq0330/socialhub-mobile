@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { EXPRESSIONS, blinkWeight, isExpressionId, talkWeights } from '../engine/expressions';
 import { applyShapes, decodeShapes, followBody, inflateRestPositions, jointOffsets, tuckRestPositions, targetWeights, visibleTriangles, type DecodedShape, type TargetWeights } from '../engine/morphEngine';
 import type { AvatarCreatorConfig, CreatorManifest, ManifestMaterial, PartId, Sex } from '../engine/types';
+import { BROW_NONE } from '../engine/config';
 import { BEARD_SHADE, SCALP_SHADE, SCALP_SHADE_HAIR, freckleRegion, irisScale, scalpMask } from '../engine/skinDetails';
 import { BOTTOM_INFLATE_M, CLOTH_LAYER, TUCK_KEEP, bottomWaistShows, TUCK_RINGS, clothLayer, dilateMask, coverMaskFor, hiddenBodyMask, tuckMaskFor, underwearVisible, visibleItemTriangles, wornItems } from '../engine/wardrobe';
 import { loadTexture, parseGlb, readBytes } from './files';
@@ -444,7 +445,9 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
     tasks.push(setMap(eyeMats[1], manifest.variants.eyes[a.eyeColorRight] ?? manifest.materials.Eyes?.texture));
     const brows = materialFor('Eyebrows');
     brows.color.set(a.browColor);
-    tasks.push(setMap(brows, manifest.variants.brows[a.browStyle] ?? manifest.materials.Eyebrows?.texture));
+    const browCards = a.browStyle !== BROW_NONE;
+    for (const m of parts.get('brows')?.meshes ?? []) m.visible = browCards;
+    if (browCards) tasks.push(setMap(brows, manifest.variants.brows[a.browStyle] ?? manifest.materials.Eyebrows?.texture));
     for (const key of ['Skin details', 'Mouth', 'Eyelashes', 'Teeth', 'Tongue', 'Briefs']) {
       if (manifest.materials[key]) tasks.push(setMap(materialFor(key), manifest.materials[key]!.texture));
     }

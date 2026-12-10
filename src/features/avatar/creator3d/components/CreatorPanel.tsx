@@ -5,11 +5,11 @@ import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Button, Chip, Icon, Text } from '@/shared/components';
 
-import { BROW_STYLES, HEIGHT_LIMITS_CM, applyBodyPreset, applyFacePreset, setMorph, skinTexturesFor, switchSex } from '../engine/config';
+import { BROW_NONE, BROW_STYLES, HEIGHT_LIMITS_CM, applyBodyPreset, applyFacePreset, setMorph, skinTexturesFor, switchSex } from '../engine/config';
 import { CREATOR_CLIPS, EXPRESSION_IDS } from '../engine/expressions';
 import { heightRangeCm } from '../engine/morphEngine';
 import { CLOTHING_COLORS, EYE_COLORS, HAIR_COLORS, SKIN_TINTS, isHex, type Swatch } from '../engine/palettes';
-import { BODY_PRESETS, FACE_PRESETS, FACE_SHAPE_MORPHS, groupsFor, slidersFor, type CreatorCategory } from '../engine/sliders';
+import { BODY_PRESETS, FACE_PRESETS, HEAD_SHAPE_MORPHS, groupsFor, slidersFor, type CreatorCategory } from '../engine/sliders';
 import { SEXES, type AvatarCreatorConfig, type CreatorManifest, type DressSlot, type WardrobeSlot } from '../engine/types';
 import { equip, itemsForSlot, setBeard, setHair } from '../engine/wardrobe';
 import {
@@ -246,7 +246,7 @@ export const CreatorPanel = memo(function CreatorPanel({ category, config, manif
       );
     }
     case 'face': {
-      const current = Object.entries(FACE_PRESETS).find(([, p]) => Object.keys(p).every((k) => (config.morphs[k] ?? 0) === p[k]) && FACE_SHAPE_MORPHS.every((k) => (config.morphs[k] ?? 0) === (p[k] ?? 0)))?.[0];
+      const current = Object.entries(FACE_PRESETS).find(([, p]) => Object.keys(p).every((k) => (config.morphs[k] ?? 0) === p[k]) && HEAD_SHAPE_MORPHS.every((k) => (config.morphs[k] ?? 0) === (p[k] ?? 0)))?.[0];
       return (
         <View style={styles.root}>
           <Group label={groupLabel('faceShape')}>
@@ -322,6 +322,7 @@ export const CreatorPanel = memo(function CreatorPanel({ category, config, manif
               {BROW_STYLES.map((id, i) => (
                 <Chip key={id} label={t('avatarCreator.ui.browStyleN', { n: i + 1 })} selected={a.browStyle === id} onPress={() => look({ browStyle: id })} />
               ))}
+              <Chip label={t('avatarCreator.ui.browNone')} selected={a.browStyle === BROW_NONE} onPress={() => look({ browStyle: BROW_NONE })} />
             </View>
           </Group>
           <Group label={groupLabel('browColor')}>

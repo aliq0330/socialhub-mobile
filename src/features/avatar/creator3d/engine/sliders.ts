@@ -91,6 +91,10 @@ export const SLIDERS: readonly SliderDef[] = [
 /** Face-shape starting points: real unipolar MakeHuman head targets (0..1). Picking one sets it to 1 and the others to 0. */
 export const FACE_SHAPE_MORPHS = ['faceOval', 'faceRound', 'faceSquare', 'faceRectangular', 'faceTriangular', 'faceHeart', 'faceDiamond'] as const;
 export type FaceShapeMorph = (typeof FACE_SHAPE_MORPHS)[number];
+/** Head shapes fitted from a sculpted head (`tools/avatar-creator/fit_face.py`), unipolar 0..1 like the targets above. */
+export const SCAN_FACE_MORPHS = ['faceRealistic'] as const;
+/** Every whole-head shape: a face preset resets all of them. */
+export const HEAD_SHAPE_MORPHS: readonly string[] = [...FACE_SHAPE_MORPHS, ...SCAN_FACE_MORPHS];
 
 /** Long and wide faces are not separate MakeHuman targets: they are presets of the length/width sliders. */
 export const FACE_PRESETS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
@@ -103,6 +107,8 @@ export const FACE_PRESETS: Readonly<Record<string, Readonly<Record<string, numbe
   diamond: { faceDiamond: 1 },
   long: { faceOval: 0.6, faceLength: 0.7, faceWidth: -0.3 },
   wide: { faceRound: 0.4, faceWidth: 0.7, faceLength: -0.2 },
+  /** The fitted head; `applyFacePreset` also picks the matching skin picture and hides the brow cards (brows are painted). */
+  realistic: { faceRealistic: 1 },
 };
 
 /** Body-type starting points (the user changes every slider afterwards). */
@@ -131,5 +137,5 @@ export function sliderById(id: string): SliderDef | undefined {
 
 /** Every morph id a config may hold for a sex: the sliders plus the face-shape targets. */
 export function morphIdsFor(sex: Sex): string[] {
-  return [...SLIDERS.filter((s) => !s.sexes || s.sexes.includes(sex)).map((s) => s.id), ...FACE_SHAPE_MORPHS];
+  return [...SLIDERS.filter((s) => !s.sexes || s.sexes.includes(sex)).map((s) => s.id), ...HEAD_SHAPE_MORPHS];
 }
