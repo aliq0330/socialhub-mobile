@@ -1,8 +1,9 @@
-import { router } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
 import {
   Badge,
@@ -86,6 +87,20 @@ export function VenueRoomScreen({ roomId }: { roomId: string }) {
 
   const me = room?.participants.find((p) => p.userId === actions.identity.userId);
   useRoomHeartbeat(roomId, !!me);
+  // the room closes with its X button only (no swipe back)
+  useNoSwipeBack();
+  const closeHeader = (
+    <Stack.Screen
+      options={{
+        headerBackVisible: false,
+        headerLeft: () => (
+          <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.venues))} accessibilityRole="button" accessibilityLabel={t('common.shared.close')} hitSlop={10}>
+            <Icon name="close" size={24} />
+          </Pressable>
+        ),
+      }}
+    />
+  );
 
   if (roomQuery.isPending) return <Screen scroll={false}><LoadingState layout="list" count={2} /></Screen>;
   if (roomQuery.isError) return <Screen scroll={false}><ErrorState onRetry={() => void roomQuery.refetch()} /></Screen>;
@@ -126,6 +141,7 @@ export function VenueRoomScreen({ roomId }: { roomId: string }) {
 
   return (
     <Screen refreshing={roomQuery.isRefetching} onRefresh={() => void roomQuery.refetch()}>
+      {closeHeader}
       <RoomHeader definition={definition} room={room} />
 
       {!me ? (

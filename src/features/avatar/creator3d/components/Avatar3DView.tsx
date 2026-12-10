@@ -1,0 +1,69 @@
+import { useIsFocused } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
+
+import { useT } from '@/core/i18n';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { Button, Text } from '@/shared/components';
+
+import type { AvatarCreatorConfig } from '../engine/types';
+
+import { CreatorViewport, type ViewportStatus } from './CreatorViewport';
+
+const createStyles = (t: Theme) => ({
+  stage: { overflow: 'hidden' as const, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary },
+  centre: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.sm, padding: t.spacing.lg },
+  hint: { position: 'absolute' as const, left: 0, right: 0, bottom: t.spacing.sm, textAlign: 'center' as const },
+});
+
+interface Props {
+  config: AvatarCreatorConfig;
+  height: number;
+  /** Spoken name of the view, e.g. "3D avatar of ayse". */
+  label: string;
+}
+
+/**
+ * A saved 3D avatar shown live (idle animation, sideways swipe turns it). The 3D scene only exists while the screen is in front:
+ * another tab or a screen pushed on top unmounts it, which frees the GPU memory.
+ */
+export function Avatar3DView({ config, height, label }: Props) {
+  const t = useT();
+  const theme = useTheme();
+  const styles = useStyles(createStyles);
+  const focused = useIsFocused();
+  const [status, setStatus] = useState<ViewportStatus>('loading');
+  const [attempt, setAttempt] = useState(0);
+  const onStatus = useCallback((s: ViewportStatus) => setStatus(s), []);
+
+  return (
+    <View style={[styles.stage, { height }]} accessible accessibilityRole="image" accessibilityLabel={label}>
+      {focused ? (
+        <CreatorViewport key={attempt} config={config} focus="full" clip={config.idleClip} background={theme.colors.surfaceSecondary} onStatus={onStatus} gesture="turn" />
+      ) : null}
+      {status !== 'ready' ? (
+        <View style={styles.centre} pointerEvents={status === 'error' ? 'auto' : 'none'}>
+          {status === 'loading' ? <ActivityIndicator color={theme.colors.primary} /> : null}
+          <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>
+            {status === 'error' ? t('avatarCreator.ui.loadFailed') : t('avatarCreator.ui.loading')}
+          </Text>
+          {status === 'error' ? (
+            <Button
+              label={t('avatarCreator.ui.retry')}
+              compact
+              variant="secondary"
+              onPress={() => {
+                setStatus('loading');
+                setAttempt((a) => a + 1);
+              }}
+            />
+          ) : null}
+        </View>
+      ) : (
+        <Text variant="caption" tone="muted" style={styles.hint} pointerEvents="none">
+          {t('avatarCreator.profile.turnHint')}
+        </Text>
+      )}
+    </View>
+  );
+}

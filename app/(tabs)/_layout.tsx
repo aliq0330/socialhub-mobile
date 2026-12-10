@@ -5,7 +5,7 @@ import { useT } from '@/core/i18n';
 import { useAvatarOnboardingRedirect } from '@/features';
 
 export default function TabsLayout() {
-  // First sign-up: offer the avatar creator once (skippable).
+  // Everyone has a 3D avatar: an account without one goes to the 3D creator first (required).
   useAvatarOnboardingRedirect();
   const t = useT();
   return (

@@ -160,7 +160,7 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | [#22](https://github.com/aliq0330/socialhub-mobile/pull/22) | `claude/cool-tesla-eby0n8` | **MERGED** (sahibinin onayı "Sonra merge et"; CI, Deploy, Web yeşil) | Oluşturucu düzeltmeleri + GitHub Pages web sitesi |
 | [#23](https://github.com/aliq0330/socialhub-mobile/pull/23) | `claude/cool-tesla-eby0n8` | **MERGED** (aynı onay kapsamında; CI, Deploy, Web yeşil) | Web'de `Alert.alert` onaylarını tarayıcıda çalıştırma |
 | [#24](https://github.com/aliq0330/socialhub-mobile/pull/24) | `claude/cool-tesla-eby0n8` | **MERGED** (sahibinin onayı "Birleştir"; CI, Deploy, Web yeşil; EAS grubu `a118c6eb`, 4 yeni varlık) | Gerçekçi yüz: Meshy AI başlarından yüz şekli + ten dokusu |
-| [#25](https://github.com/aliq0330/socialhub-mobile/pull/25) | `claude/cool-tesla-eby0n8` | Sahibinin onayı "Evet yap ve merge et" ile birleştirilecek | Yeni avatarlarda varsayılan yüz: Gerçekçi; klasik seçenekler kalır |
+| [#25](https://github.com/aliq0330/socialhub-mobile/pull/25) | `claude/cool-tesla-eby0n8` | **MERGED** (`9351b94`, sahibinin onayı "Evet yap ve merge et"; PR'da CI yeşil; `main`'de CI, Deploy, Web yeşil; EAS grubu `e193de2c`) | Yeni avatarlarda varsayılan yüz: Gerçekçi; klasik seçenekler kalır |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -215,13 +215,29 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **İstek:** sahibi eski yüzü kaldırıp her şeyi gerçekçi yüz üzerinden yapmayı sordu; önerim: silmek yerine yeni avatarlarda varsayılan yapmak, eski şekil/ten/kaşları "klasik" seçenek olarak bırakmak, kayıtlı avatarlara dokunmamak. Onaylandı.
 - **Yapılan:** `createDefaultCreatorConfig`: `faceRealistic: 1`, `skin_realistic_<cinsiyet>`, boyalı kaş (`none`). Sıfırla da bunu verir. Yüz şekli listesinde "Gerçekçi" ilk sırada. Gerçekçi dokudayken klasik bir şekil (ör. Oval) seçilince ilk klasik ten ve klasik kaş kartı geri gelir (gerçekçi doku yalnız o yüze uyuyor); kullanıcının seçtiği klasik ten korunur. Cinsiyet değişince yüz türü korunur (gerçekçi → gerçekçi, klasik ten → karşı cinsin aynı teni). Rastgele hâlâ yalnız klasik yüz seçer. Kayıtlı avatarlar değişmez (migration yok, veritabanı değişikliği yok).
 - **Doğrulandı:** `tsc` temiz; `npm test` 658/658 (yeni testler: varsayılan gerçekçi, klasik şekle dönüş, cinsiyet değişimi; geçersiz ten artık varsayılan gerçekçi tene düşer, beklenti buna göre güncellendi); `i18n:check` 64/64; yerel web derlemesinde oluşturucu kadın ve erkekte gerçekçi yüzle açıldı, "Gerçekçi" ilk ve seçili, "Oval" klasik ten ve kaşla geldi.
+- **Birleşme (2026-12-10):** PR #25 **MERGED** (`9351b94`). `main` üzerinde CI, Deploy (EAS `preview` grubu `e193de2c-1e0a-4569-a5ce-5d57020d00fc`, "Uploaded 2 app bundles", veritabanı adımı yok) ve Web yeşil. **GitHub Pages artık açık:** `https://aliq0330.github.io/socialhub-mobile/` 200 döndü, başlık "SocialHub" (sitede oluşturucunun açıldığı bu oturumda denenmedi; giriş gerekiyor).
 - **Doğrulanmadı / riskler:** telefon (Doğrulanması gerekiyor). Gerçekçi doku telefonda yüklenemezse varsayılan avatarda kaş kartı da olmaz; o durumda 1024 boyutlu doku denenebilir. Varsayılan kısa erkek saçında web render'ında alında tırtıklı kenar var; klasik yüzde de aynısı görüldü (önceden vardı, bu değişiklikten değil).
+
+## 10g. Herkesin avatarı 3D (3 adım) — 2026-12-10 (sahibinin onayı: "Hepsini yaparak devam et üç adımıda merge et")
+- **İstek:** 2D avatar yerine seçilen 3D avatar; profil görseli kalır, profil sayfasında 3D avatar da görünür; sanal 3D odalarda herkes kendi 3D avatarıyla dolaşır; 2D avatar ve 2D harita görünümü tamamen silinir; ilk girişte 3D oluşturucu zorunlu açılır; odalarda ve oluşturucuda kaydırarak geri gitme yok, X ile kapanır. Her adım ayrı PR, her biri sahibinin onayıyla birleştirilir.
+- **Adım 1 — profil + zorunlu oluşturucu + X ile kapatma:**
+  - Profil sekmesi ve her profil sayfası kaydedilmiş 3D avatarı canlı gösterir (`Avatar3DView`: bekleme animasyonu, yana kaydırınca döner, dikey kaydırma sayfayı kaydırır). Profil fotoğrafı profil kartında kalır. 3D sahne yalnız ekran öndeyken vardır.
+  - İlk giriş: 3D avatarı olmayan (okuma başarılı ve boş) gerçek hesap `/avatar/creator?required=1`'e gider; X yok, kaydetmeden çıkılamaz (`usePreventRemove`); yalnız 3D yüklenemezse "Şimdilik geç" çıkar. Okuma hatasında yönlendirme yok. Demo modu yönlendirilmez.
+  - Oluşturucu, canlı dünya odası ve mekân odası yalnız X ile kapanır; iOS kaydırarak geri gitme kapalı (`useNoSwipeBack`, RULES.md C.5).
+  - **Doğrulandı:** `tsc` temiz; `npm test` 660/660 (yeni: zorunlu oluşturucu kuralı 2 test); `i18n:check` yeşil (kullanılmayan eski 2D profil metinleri silindi); yerel web derlemesinde (demo): profil boş durumu → oluşturucu (X var) → kaydet → kapat → profilde canlı 3D avatar ve "Avatarı düzenle"; `?required=1` ile X yok, "Önce 3D avatarını oluştur" notu var.
+  - **Doğrulanmadı:** telefon (iOS kaydırma kapatma, Android geri tuşu engeli, profilde GL görünümünün kaydırmayla birlikte çalışması); gerçek hesapla zorunlu yönlendirme (demo modunda çalışmaz, canlıda denenmedi).
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-10
+- **Görev:** Herkesin avatarı 3D (bölüm 10g, adım 1: profil + zorunlu oluşturucu + X ile kapatma).
+- **Önemli dosyalar:** `src/features/avatar/creator3d/{components/Avatar3DView.tsx,hooks/creatorQueries.ts,services/onboarding.ts,screens/AvatarCreatorScreen.tsx}`, `src/features/avatar/components/{AvatarSection,PublicAvatarSection}.tsx`, `src/core/navigation/useNoSwipeBack.ts`, `RULES.md` C.5.
+- **Son durum:** bölüm 10g.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-10
 - **Görev:** Varsayılan yüz gerçekçi oldu (bölüm 10f). Önceki görev: gerçekçi yüz (10e, PR #24 birleşti).
 - **Önemli dosyalar:** `src/features/avatar/creator3d/engine/{config,sliders}.ts`, `__tests__/creator3d.test.ts`, `docs/AVATAR-CREATOR.md`.
-- **Son durum:** bölüm 10f; PR birleştirildikten sonra CI/Deploy/Web sonucu bu bölüme işlenir. GitHub Pages hâlâ 404 (sahibin Pages ayarı). Meshy plan/lisans bilgisi bekleniyor.
+- **Son durum:** bölüm 10f; PR #25 MERGED, CI/Deploy/Web yeşil, EAS güncellemesi yayımlandı. GitHub Pages açık (200). Meshy plan/lisans bilgisi bekleniyor. Telefonda varsayılan gerçekçi yüz henüz görülmedi. Bu birleşme sonrası not bir sonraki PR ile `main`'e girer.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-10

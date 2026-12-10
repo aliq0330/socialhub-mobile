@@ -51,6 +51,16 @@ size, the full beard at half its triangles with the skin under it shaded.*
 | Settings as JSON (not geometry) | `AvatarCreatorConfig` v1, sparse, < 16 KB, tolerant reader | tests "normalize is tolerant and clamps", "round-trips through its stored JSON and stays small" |
 | Supabase | `avatars.creator_config jsonb` (additive) + column grants; RLS of `avatars` unchanged | `supabase/verification/local_avatar_creator.py` 26/26 on local Postgres 16 |
 
+## Everyone's avatar is the 3D avatar (2026-12-10)
+- Profile tab and every profile page show the saved 3D avatar live (`creator3d/components/Avatar3DView.tsx`: idle animation, a
+  sideways swipe turns it, a vertical drag still scrolls the page). The profile picture stays in the profile card; small places
+  (lists, chat) keep showing the picture. The 3D scene only exists while its screen is in front (frees GPU memory on other tabs).
+- Data: `useCreatorAvatarOf(userId)` reads `avatars.creator_config` (RLS `avatars_select` = profile privacy).
+- First sign-in: an account whose saved 3D look was read and is empty is sent to `/avatar/creator?required=1` once per app start.
+  Required mode has no X, blocks leaving (`usePreventRemove`) until the avatar is saved to the account; only if the 3D view fails
+  to load does "skip for now" appear. A failed check never redirects. Demo mode is not onboarded.
+- The creator and the 3D rooms close only with an X (no swipe back, RULES.md C.5).
+
 ## Architecture
 
 ```

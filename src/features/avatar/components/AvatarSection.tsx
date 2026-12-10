@@ -1,54 +1,51 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 
-import { useStyles, type Theme } from '@/core/theme';
-import { Badge, Button, Card, ErrorState, Icon, SectionHeader, Skeleton, Text } from '@/shared/components';
-
-import { useMyAvatar } from '../hooks/avatarQueries';
-import { AvatarView } from '../rendering/AvatarView';
+import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
+import { useStyles, type Theme } from '@/core/theme';
+import { Button, Card, ErrorState, Icon, SectionHeader, Skeleton, Text } from '@/shared/components';
+
+import { Avatar3DView } from '../creator3d/components/Avatar3DView';
+import { useMyCreatorAvatar } from '../creator3d/hooks/creatorQueries';
 
 const createStyles = (t: Theme) => ({
-  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.lg },
-  info: { flex: 1, gap: t.spacing.sm },
-  placeholder: { width: 90, height: 120, borderRadius: t.radius.lg, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.surfaceSecondary },
+  body: { gap: t.spacing.md },
+  empty: { alignItems: 'center' as const, gap: t.spacing.sm, paddingVertical: t.spacing.md },
+  name: { textAlign: 'center' as const },
 });
 
-/** Profile-tab card: your avatar with a way to create or edit it. */
+/** Profile-tab card: your 3D avatar, live, with the way into the 3D creator. */
 export function AvatarSection() {
   const t = useT();
   const styles = useStyles(createStyles);
   const router = useRouter();
-  const query = useMyAvatar();
+  const query = useMyCreatorAvatar();
   return (
     <View>
-      <SectionHeader title={t('avatar.avatarSection.avatar')} />
+      <SectionHeader title={t('avatarCreator.profile.title')} />
       <Card>
-        {query.isPending ? <Skeleton height={120} /> : null}
+        {query.isPending ? <Skeleton height={320} /> : null}
         {query.isError ? <ErrorState title={t('common.shared.couldLoadAvatar')} onRetry={() => void query.refetch()} /> : null}
-        {!query.isPending && !query.isError ? (
-          <View style={styles.row}>
-            {query.data ? (
-              <AvatarView config={query.data.config} size={120} framing="full" />
-            ) : (
-              <View style={styles.placeholder}>
-                <Icon name="person-outline" size={40} tone="muted" />
-              </View>
-            )}
-            <View style={styles.info}>
-              <Text variant="subheading">{query.data ? t('avatar.avatarSection.lookingGood') : t('avatar.avatarSection.avatarYet')}</Text>
-              <Text variant="caption" tone="secondary">
-                {query.data ? t('avatar.avatarSection.changeOutfitHairFaceAny') : t('avatar.avatarSection.buildCharacterShowsUpNext')}
+        {query.isSuccess && query.data ? (
+          <View style={styles.body}>
+            <Avatar3DView config={query.data.config} height={360} label={t('avatarCreator.profile.myLabel')} />
+            {query.data.name ? (
+              <Text variant="subheading" style={styles.name} numberOfLines={1}>
+                {query.data.name}
               </Text>
-              {query.data ? null : <Badge label={t('avatar.avatarSection.takesAboutMinute')} />}
-              <Button
-                label={query.data ? t('common.shared.editAvatar') : t('avatar.avatarSection.createAvatar')}
-                icon="color-palette-outline"
-                variant={query.data ? 'secondary' : 'primary'}
-                compact
-                onPress={() => router.push(query.data ? '/avatar/edit' : '/avatar')}
-              />
-            </View>
+            ) : null}
+            <Button label={t('avatarCreator.profile.edit')} icon="color-palette-outline" variant="secondary" onPress={() => router.push(ROUTES.avatarCreator)} />
+          </View>
+        ) : null}
+        {query.isSuccess && !query.data ? (
+          <View style={styles.empty}>
+            <Icon name="body-outline" size={40} tone="muted" />
+            <Text variant="subheading">{t('avatarCreator.profile.none')}</Text>
+            <Text variant="caption" tone="secondary" style={styles.name}>
+              {t('avatarCreator.profile.noneHint')}
+            </Text>
+            <Button label={t('avatarCreator.profile.create')} icon="color-palette-outline" onPress={() => router.push(ROUTES.avatarCreator)} />
           </View>
         ) : null}
       </Card>
