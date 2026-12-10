@@ -136,5 +136,5 @@ Ara 3D Gen (MIT) as exporter; MakeHuman base meshes, targets, skins, eyes, brows
 packs as listed upstream; motion clips derived from the CMU Graphics Lab Motion Capture Database (free use, attribution requested).
 Hazel and amber eyes and the thinned beards are derived from those CC0 files (same licence). The realistic face (morph and skin
 pictures) comes from Meshy AI output: CC BY 4.0 with credit to Meshy on the free plan, owned by the customer on a paid plan
-(plan used: Doğrulanması gerekiyor). Recorded in
+(owner's statement 2026-12-10: a paid plan was used; portraits are AI-generated and show no real person). Recorded in
 `assets/characters/THIRD_PARTY.md`.

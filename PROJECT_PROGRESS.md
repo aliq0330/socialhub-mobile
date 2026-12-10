@@ -246,6 +246,7 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
   - **Doğrulandı:** `tsc` temiz; `npm test` 571/571; `i18n:check` 63/63; yerel web derlemesi (demo): `/avatar` → 3D oluşturucu, profil "3D avatarın" kartı, eski `/avatar/edit` → bulunamadı, konsol hatası yok.
   - **Doğrulanmadı:** telefon; canlı hesapla yeni satır oluşturma (yeni sabit değerlerle) — yerel tablo kontrolüne uygun ama canlıda denenmedi (Doğrulanması gerekiyor).
   - **Birleşme ve yayın (2026-12-10):** PR [#28](https://github.com/aliq0330/socialhub-mobile/pull/28) **MERGED** (`6bdad34`). `main` üzerinde CI, Web ve Deploy yeşil: veritabanı "Remote database is up to date" (bu adımda migration yok, `database` işi atlandı); EAS `preview` grubu `9831ae68-37c8-4d4a-bede-97a622be7b24` ("Uploaded 2 app bundles"). **Üç adımın üçü de birleşti ve yayımlandı.** Telefonda hiçbiri denenmedi (Doğrulanması gerekiyor). Bu not bir sonraki PR ile `main`'e girer.
+- **Sahibin yanıtları (2026-12-10):** Meshy **ücretli plan** kullanıldı (çıktının sahibi müşteri; kredi gerekmez; plan seviyesi kayıtlı değil). Portre **yapay zekayla üretildi, gerçek kişi değil** (portre aracının adı ve şartları hâlâ Doğrulanması gerekiyor). Model dosyaları için MB/üçgen sınırı **kalıcı kural olmayacak** (RULES.md'ye eklenmedi).
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-10
