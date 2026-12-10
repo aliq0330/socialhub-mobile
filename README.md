@@ -30,7 +30,7 @@ voice rooms, video calls, avatars and rewards. Built with **React Native + Expo 
   courtroom, concert arena, cinema hall, nightclub, cafe, restaurant, park, stadium), rooms with
   capacity, join/leave, roles, permissions, moderation, presence, interactions and phases. Open it from
   Home → *Virtual places*. See below.
-- An **avatar creator** (10 screens: character, appearance, hair & face, wardrobe, colours & accessories, preview, save, saved looks, edit) and a **friends system** (search, requests, block, online status). Accounts needed for real data; demo mode uses labelled samples.
+- A **3D avatar creator** (body, face, hair, clothes; mandatory on first sign-in; the 2D editor of Phase 3 was removed on 2026-12-10) and a **friends system** (search, requests, block, online status). Accounts needed for real data; demo mode uses labelled samples.
 - Premium dark theme (plus a light-theme preview) driven by design tokens
 - A **module registry**: modules can be enabled/disabled, declare dependencies, and gate their UI.
   Try it in *Settings → Modules*.

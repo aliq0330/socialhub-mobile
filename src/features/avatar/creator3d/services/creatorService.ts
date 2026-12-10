@@ -1,14 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
-import { configToRow, createDefaultAvatar } from '../../domain/avatarLogic.ts';
 import { mapAvatarError } from '../../errors.ts';
 import { CREATOR_CONFIG_MAX_BYTES, creatorConfigBytes, normalizeCreatorConfig, serializeCreatorConfig } from '../engine/config.ts';
 import type { AvatarCreatorConfig } from '../engine/types.ts';
 
 /**
- * The 3D creator's look in the user's account: `public.avatars.creator_config` (JSON settings, never geometry), written next to
- * the 2D avatar of the same row. Row Level Security of `avatars` applies unchanged (only the owner writes).
+ * The 3D avatar in the user's account: `public.avatars.creator_config` (JSON settings, never geometry). The row's older 2D
+ * columns are no longer used by the app (the 2D avatar was removed on 2026-12-10); they keep their data and their defaults. Row Level Security of `avatars` applies unchanged (only the owner writes).
  *
  * If the database update that adds the column is not live yet, PostgREST answers "column not found": the service reports
  * `not_available` and the screen keeps the look on the device instead (it never fails silently).
@@ -36,6 +35,11 @@ export function fromStoredDocument(raw: unknown): { config: AvatarCreatorConfig;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const name = typeof (raw as { name?: unknown }).name === 'string' ? (raw as { name: string }).name : '';
   return { config: normalizeCreatorConfig(raw), name };
+}
+
+/** Required columns of `public.avatars` from the removed 2D avatar, filled for a new 3D-only row (they pass the table's checks). */
+export function creatorRowDefaults(config: AvatarCreatorConfig): { character_type: string; body_model_id: string } {
+  return { character_type: 'creator3d', body_model_id: `creator3d.${config.sex}` }; // i18n-ignore: stored codes, never shown
 }
 
 const unavailable = <T>() => fail<T>('not_available', 'creator_config column missing'); // i18n-ignore: code only, the screen shows its own text
@@ -69,9 +73,8 @@ export class SupabaseCreatorConfigService implements CreatorConfigService {
         if (error) return isMissingColumn(error) ? unavailable() : failure(error);
         return ok(true);
       }
-      // No avatar row yet: create it with the 2D default of the matching body type, so the rest of the app has an avatar too.
-      const base = configToRow(userId, createDefaultAvatar(config.sex === 'female' ? 'feminine' : 'masculine'));
-      const { error } = await this.client.from('avatars').insert({ ...base, creator_config: doc });
+      // No avatar row yet: create it. The two required legacy columns get fixed values that mark a 3D-only row.
+      const { error } = await this.client.from('avatars').insert({ ...creatorRowDefaults(config), user_id: userId, creator_config: doc });
       if (error?.code === '23505') {
         const retry = await this.client.from('avatars').update({ creator_config: doc }).eq('user_id', userId);
         if (retry.error) return isMissingColumn(retry.error) ? unavailable() : failure(retry.error);

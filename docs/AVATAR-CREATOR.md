@@ -60,6 +60,11 @@ size, the full beard at half its triangles with the skin under it shaded.*
   Required mode has no X, blocks leaving (`usePreventRemove`) until the avatar is saved to the account; only if the 3D view fails
   to load does "skip for now" appear. A failed check never redirects. Demo mode is not onboarded.
 - The creator and the 3D rooms close only with an X (no swipe back, RULES.md C.5).
+- 3D rooms: every player walks as their own 3D avatar (`list_room_creator_avatars`; nearest 8 as full rigs, the rest as light
+  stand-ins; real clips). See `docs/MOBILE-3D-PERFORMANCE.md`. The 2D map was removed.
+- The 2D avatar (Phase 3 editor, SVG renderer, catalogue, saved looks, favourites, thumbnails) was deleted from the app. `/avatar`
+  redirects to the creator. A new `avatars` row written by the creator fills the two required legacy columns with
+  `character_type = 'creator3d'`, `body_model_id = 'creator3d.<sex>'`; the 2D columns and tables stay in the database, unused.
 
 ## Architecture
 

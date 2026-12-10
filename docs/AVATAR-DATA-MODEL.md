@@ -1,5 +1,10 @@
 # Avatar data model
 
+> **2026-12-10: the 2D avatar was removed.** The 2D editor (10 screens), its SVG renderer, catalogue, saved looks, favourites and
+> thumbnails were deleted from the app at the owner's request; everyone now has the 3D avatar from the creator
+> (`docs/AVATAR-CREATOR.md`, `avatars.creator_config`). The database tables and columns below are **kept unchanged** (no data was
+> dropped; the app no longer reads or writes the 2D columns). This page is kept as history.
+
 An avatar is **data**, not a picture and not a 3D file. The same JSON is drawn by the 2D renderer today and can be
 drawn by a Three.js renderer later. Nothing in it names a renderer.
 

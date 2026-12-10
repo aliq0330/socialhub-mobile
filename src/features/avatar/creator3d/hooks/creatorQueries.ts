@@ -2,9 +2,25 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useCurrentUserId } from '@/features/account/public';
 
+import type { ServiceError, ServiceResult } from '@/shared/utils';
+
 import type { AvatarCreatorConfig } from '../engine/types';
 import { creatorConfigService } from '../services';
-import { unwrapAvatarResult } from '../../hooks/avatarQueries';
+
+export class AvatarServiceFailure extends Error {
+  readonly code: string;
+  constructor(error: ServiceError) {
+    super(error.message);
+    this.name = 'AvatarServiceFailure'; // i18n-ignore: error class name, never shown
+    this.code = error.code;
+  }
+}
+
+async function unwrapAvatarResult<T>(promise: Promise<ServiceResult<T>>): Promise<T> {
+  const result = await promise;
+  if (!result.ok) throw new AvatarServiceFailure(result.error);
+  return result.value;
+}
 
 export interface CreatorAvatar {
   config: AvatarCreatorConfig;

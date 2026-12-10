@@ -126,14 +126,17 @@ describe('creator account storage (avatars.creator_config)', () => {
     assert.equal(calls[0]!.op, 'update');
     assert.ok((calls[0]!.payload as { creator_config: object }).creator_config);
   });
-  it('creates the avatar row (with a valid 2D default) when there is none', async () => {
+  it('creates the avatar row (3D only, legacy required columns filled) when there is none', async () => {
     const { client, calls } = fakeClient({ select: { data: null, error: null } });
     const r = await new SupabaseCreatorConfigService(client).save({ userId: 'u1', config: cfg, name: 'A' });
     assert.ok(r.ok);
     const row = calls[0]!.payload as Record<string, unknown>;
     assert.equal(calls[0]!.op, 'insert');
     assert.equal(row.user_id, 'u1');
-    assert.equal(row.character_type, 'feminine');
+    assert.equal(row.character_type, 'creator3d');
+    assert.match(String(row.body_model_id), /^creator3d\.(male|female)$/);
+    assert.match(String(row.character_type), /^[a-z][a-z0-9_]{1,31}$/); // the table's check
+    assert.match(String(row.body_model_id), /^[a-z][a-z0-9_.-]{1,63}$/);
     assert.ok(row.creator_config);
   });
   it('says not_available (instead of failing silently) while the column is not deployed', async () => {

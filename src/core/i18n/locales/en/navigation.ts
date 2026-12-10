@@ -1,8 +1,4 @@
 export default {
-  avatarLayout: {
-    character: 'Character',
-    save: 'Save',
-  },
   rootStack: {
     room: 'Room',
     settings: 'Settings',

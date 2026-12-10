@@ -31,7 +31,6 @@ export const ROUTES = {
   friends: '/friends',
   findFriends: '/find-friends',
   avatar: '/avatar',
-  avatarEdit: '/avatar/edit',
   avatarCreator: '/avatar/creator',
   welcome: '/welcome',
   login: '/login',

@@ -1,7 +1,7 @@
 # Avatar asset pipeline
 
 > **2026-12-10:** the 3D avatar creator has its own pipeline (MakeHuman/Ara bake, morph targets, modular wardrobe):
-> see `docs/AVATAR-CREATOR.md` and `tools/avatar-creator/`. The table below describes the older 2D/recipe path and is kept as history.
+> see `docs/AVATAR-CREATOR.md` and `tools/avatar-creator/`. The table below describes the older 2D/recipe path and is kept as history; that code (bundled `asset-manifest.json`, recipe, SVG renderer) was deleted on 2026-12-10.
 
 ## Honest status
 

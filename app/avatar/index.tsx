@@ -1,3 +1,3 @@
-import { AvatarStartScreen } from '@/features';
+import { AvatarHomeRedirect } from '@/features';
 
-export default AvatarStartScreen;
+export default AvatarHomeRedirect;
