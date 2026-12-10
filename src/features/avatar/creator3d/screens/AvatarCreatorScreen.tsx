@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT, type TText } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useCurrentUserId } from '@/features/account/public';
 import { Button, Chip, Icon, Text, type IconName } from '@/shared/components';
+import { confirmAction, showMessage } from '@/shared/utils';
 
 import { CreatorPanel } from '../components/CreatorPanel';
 import { CreatorViewport, type CreatorViewportHandle, type ViewportStatus } from '../components/CreatorViewport';
@@ -38,6 +39,9 @@ const CATEGORY_ICON: Readonly<Record<CreatorCategory, IconName>> = {
   animation: 'walk-outline',
 };
 
+/** Room for at least two 44 pt buttons per column. */
+const SIDE_MIN = 96;
+
 const VIEWS: ReadonlyArray<{ id: ViewName; label: TText }> = [
   { id: 'front', label: (t) => t('avatarCreator.ui.viewFront') },
   { id: 'left', label: (t) => t('avatarCreator.ui.viewLeft') },
@@ -63,6 +67,8 @@ const createStyles = (t: Theme) => ({
   roundOff: { opacity: 0.4 },
   name: {
     flex: 1,
+    // minWidth 0 lets the field shrink below its intrinsic width (web inputs have one), so the buttons never leave a 320–390 pt screen.
+    minWidth: 0,
     minHeight: 44,
     borderRadius: 22,
     paddingHorizontal: t.spacing.md,
@@ -72,7 +78,8 @@ const createStyles = (t: Theme) => ({
     color: t.colors.text,
     fontWeight: '600' as const,
   },
-  side: { position: 'absolute' as const, right: t.spacing.md, gap: t.spacing.sm },
+  // On short screens the 8 buttons wrap into a second column (to the left) instead of running under the view chips.
+  side: { position: 'absolute' as const, right: t.spacing.md, gap: t.spacing.sm, flexDirection: 'column' as const, flexWrap: 'wrap-reverse' as const, alignContent: 'flex-start' as const },
   views: { position: 'absolute' as const, left: t.spacing.md, right: t.spacing.md, bottom: t.spacing.sm, flexDirection: 'row' as const, justifyContent: 'center' as const, gap: t.spacing.xs },
   viewChip: { paddingHorizontal: t.spacing.md, minHeight: 32, borderRadius: 16, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
   centre: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.md, padding: t.spacing.xl },
@@ -189,10 +196,14 @@ export function AvatarCreatorScreen() {
   };
 
   const reset = () =>
-    Alert.alert(t('avatarCreator.ui.resetConfirm'), t('avatarCreator.ui.resetMessage'), [
-      { text: t('avatarCreator.ui.cancel'), style: 'cancel' },
-      { text: t('avatarCreator.ui.reset'), style: 'destructive', onPress: () => commitConfig(createDefaultCreatorConfig(present.sex)) },
-    ]);
+    confirmAction({
+      title: t('avatarCreator.ui.resetConfirm'),
+      message: t('avatarCreator.ui.resetMessage'),
+      confirmLabel: t('avatarCreator.ui.reset'),
+      cancelLabel: t('avatarCreator.ui.cancel'),
+      destructive: true,
+      onConfirm: () => commitConfig(createDefaultCreatorConfig(present.sex)),
+    });
 
   const save = async () => {
     const at = new Date().toISOString();
@@ -200,20 +211,20 @@ export function AvatarCreatorScreen() {
     const clean = cleanName(name);
     store.markSaved(config, clean, at);
     if (!userId) {
-      Alert.alert(t('avatarCreator.ui.save'), t('avatarCreator.ui.savedLocalSignedOut'));
+      showMessage(t('avatarCreator.ui.save'), t('avatarCreator.ui.savedLocalSignedOut'));
       return;
     }
     setSaving(true);
     const r = await creatorConfigService.save({ userId, config, name: clean });
     setSaving(false);
-    if (r.ok) Alert.alert(t('avatarCreator.ui.save'), t('avatarCreator.ui.savedCloud'));
-    else if (r.error.code === 'not_available') Alert.alert(t('avatarCreator.ui.save'), t('avatarCreator.ui.savedLocal'));
-    else Alert.alert(t('avatarCreator.ui.save'), t('avatarCreator.ui.saveFailed'));
+    if (r.ok) showMessage(t('avatarCreator.ui.save'), t('avatarCreator.ui.savedCloud'));
+    else if (r.error.code === 'not_available') showMessage(t('avatarCreator.ui.save'), t('avatarCreator.ui.savedLocal'));
+    else showMessage(t('avatarCreator.ui.save'), t('avatarCreator.ui.saveFailed'));
   };
 
   const favourite = () => {
     const okay = store.addFavourite(present, cleanName(name), new Date().toISOString());
-    Alert.alert(t('avatarCreator.ui.favourites'), okay ? t('avatarCreator.ui.favouriteAdded') : t('avatarCreator.ui.favouritesFull'));
+    showMessage(t('avatarCreator.ui.favourites'), okay ? t('avatarCreator.ui.favouriteAdded') : t('avatarCreator.ui.favouritesFull'));
   };
 
   const stageHeight = Math.round(height * 0.56);
@@ -257,7 +268,7 @@ export function AvatarCreatorScreen() {
             </Pressable>
           </View>
         </View>
-        <View style={[styles.side, { top: insets.top + 64 }]} pointerEvents="box-none">
+        <View style={[styles.side, { top: insets.top + 64, height: Math.max(SIDE_MIN, stageHeight - insets.top - 64 - 52) }]} pointerEvents="box-none">
           <RoundButton icon="arrow-undo-outline" label={t('avatarCreator.ui.undo')} disabled={!canUndo(history)} onPress={() => setHistory(undo)} />
           <RoundButton icon="arrow-redo-outline" label={t('avatarCreator.ui.redo')} disabled={!canRedo(history)} onPress={() => setHistory(redo)} />
           <RoundButton icon="git-compare-outline" label={t('avatarCreator.ui.compare')} disabled={!store.saved} onPressIn={() => setComparing(true)} onPressOut={() => setComparing(false)} />

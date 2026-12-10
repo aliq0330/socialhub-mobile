@@ -63,6 +63,7 @@ npx expo install <pkg>    # install native-capable packages (never plain npm ins
 | Code to GitHub | `git push` of a branch + PR | no |
 | Database (SQL in `supabase/migrations/`) | `supabase db push` via `.github/workflows/deploy.yml` after a merge to `main` | yes, once the one-time setup in `docs/DEPLOYMENT.md` is done. Until then: apply by hand (see below) |
 | App bundle to Expo Go | `eas update` to branch `preview`, same workflow | yes, after the same setup |
+| Web site (GitHub Pages) | `.github/workflows/web.yml` exports the web build to the `gh-pages` branch after a merge to `main` (`docs/WEB.md`) | yes; Pages must be set once to "Deploy from a branch: gh-pages" |
 
 Manual fallbacks (needs the credentials on the environment, never in the repo):
 - SQL: `POST https://api.supabase.com/v1/projects/pdpbrxwvgbejshnalryq/database/query` with `Authorization: Bearer $SBT`

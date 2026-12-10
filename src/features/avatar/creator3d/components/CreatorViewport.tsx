@@ -161,6 +161,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
           next.dispose();
           return;
         }
+        next.root.visible = false; // shown once the look is on it, never as a bare body
         rig?.dispose();
         rig = next;
         rigSex = sex;
@@ -176,18 +177,25 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
 
     const sync = async () => {
       const w = want.current;
-      if (!rig || applying || applied === w.config) return;
+      // Never apply a look to the other sex's rig, and never while the rig is being swapped: a sex change used to mark the new
+      // look as applied on the old rig, leaving the new one bare (no textures, no items).
+      if (!rig || loading || applying || applied === w.config || rigSex !== w.config.sex) return;
       applying = true;
       const target = w.config;
+      const r = rig;
       try {
-        await rig.apply(target);
+        await r.apply(target);
+        if (r !== rig) return;
         applied = target;
+        r.root.visible = true;
         if (first) {
           first = false;
-          shownHeight = rig.height();
+          shownHeight = r.height();
         }
-        w.onStatus('ready', rig.stats(), null);
+        w.onStatus('ready', r.stats(), null);
       } catch (e) {
+        if (r !== rig) return;
+        r.root.visible = true;
         w.onStatus('error', null, e instanceof Error ? e.message : String(e));
         applied = target;
       } finally {
@@ -205,7 +213,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
         bg = w.background;
         scene.background = new THREE.Color(bg);
       }
-      if (!loading && rigSex !== w.config.sex) void loadRig(w.config.sex);
+      if (!loading && !applying && rigSex !== w.config.sex) void loadRig(w.config.sex);
       void sync();
       if (rig) {
         if (w.clip !== playing) {

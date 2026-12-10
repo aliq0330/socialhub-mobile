@@ -123,6 +123,24 @@ export function hiddenBodyMask(worn: readonly string[], manifest: CreatorManifes
   return mask;
 }
 
+/**
+ * How far (metres) bottoms are moved out along the body normal. Tight shorts and trousers were baked partly inside the skin at
+ * the waistband, so skin and tucked tops showed through the rim in a ragged line.
+ */
+export const BOTTOM_INFLATE_M = 0.008;
+
+/**
+ * True when `itemId` is a bottom whose waistband is on show: no untucked top, jacket or coat is worn over it. Only then is it
+ * lifted off the skin (`BOTTOM_INFLATE_M`); under a jacket the lift made the trousers show through the pockets.
+ */
+export function bottomWaistShows(itemId: string, worn: readonly string[], manifest: CreatorManifest): boolean {
+  if (manifest.items[itemId]?.slot !== 'bottom') return false;
+  return !worn.some((id) => {
+    const slot = manifest.items[id]?.slot;
+    return (slot === 'top' || slot === 'outer') && (clothLayer(id, manifest) ?? 0) > (CLOTH_LAYER.bottom ?? 2);
+  });
+}
+
 /** Triangles of everything shown, for the performance budget readout. */
 export function wornTriangles(worn: readonly string[], manifest: CreatorManifest): number {
   return worn.reduce((sum, id) => sum + (manifest.items[id]?.triangles ?? 0), 0);
@@ -145,6 +163,52 @@ export function coverMaskFor(itemId: string, worn: readonly string[], manifest: 
   }
   return mask;
 }
+
+/** How much of its distance from the body a tucked top keeps inside the waistband (see `tuckRestPositions`). */
+export const TUCK_KEEP = 0.15;
+
+/**
+ * Body vertices under the worn bottoms (trousers, shorts, skirts) when `itemId` is a tucked top, else null: the part of the top
+ * that goes into the waistband.
+ */
+export function tuckMaskFor(itemId: string, worn: readonly string[], manifest: CreatorManifest): Uint8Array | null {
+  const item = manifest.items[itemId];
+  if (!item || item.slot !== 'top' || !TUCKED_TOPS.has(itemId)) return null;
+  const size = manifest.parts.body?.vertexCount ?? 0;
+  let mask: Uint8Array | null = null;
+  for (const id of worn) {
+    const other = manifest.items[id];
+    if (!other || other.slot !== 'bottom' || !other.hideBody.length) continue;
+    mask = maskFromRuns(other.hideBody, size, mask ?? new Uint8Array(size));
+  }
+  return mask;
+}
+
+/**
+ * Grows a vertex mask by `rings` steps over the mesh `triangles` (a vertex joins when it shares a triangle with a masked one).
+ * A garment's `hideBody` region stops a little inside its edge, so the tuck region is grown up to the waistband.
+ */
+export function dilateMask(mask: Uint8Array, triangles: ArrayLike<number>, rings: number): Uint8Array {
+  let cur = mask;
+  for (let r = 0; r < rings; r++) {
+    const next = new Uint8Array(cur);
+    for (let i = 0; i + 2 < triangles.length; i += 3) {
+      const a = triangles[i]!;
+      const b = triangles[i + 1]!;
+      const c = triangles[i + 2]!;
+      if (cur[a] || cur[b] || cur[c]) {
+        next[a] = 1;
+        next[b] = 1;
+        next[c] = 1;
+      }
+    }
+    cur = next;
+  }
+  return cur;
+}
+
+/** Rings the tuck region is grown by (see `dilateMask`). */
+export const TUCK_RINGS = 2;
 
 /**
  * Triangles of a garment that stay visible under `cover`: a triangle goes only when all three of its vertices sit over covered

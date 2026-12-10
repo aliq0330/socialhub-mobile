@@ -34,4 +34,8 @@ upstream repository above and must be added to the in-app licences screen before
   as listed in the upstream `ASSETS_LICENSE.txt` (same terms as the `ara/` entry above).
 - The 13 clips in `anims.glb` come from the same **CMU Graphics Lab Motion Capture Database** retargeting (same acknowledgement and resale
   restriction as above).
+- Derived in this repository from those CC0 files (so also CC0): `textures/eyes_hazel.png` and `textures/eyes_amber.png` (recoloured
+  MakeHuman iris pictures, `tools/avatar-creator/derive_eyes.py`), and `male/items/beard_full.glb` / `beard_goatee.glb` thinned to 50 % /
+  60 % of their hair cards (`tools/avatar-creator/thin_cards.py`). Freckles, moles and the scalp/beard shade are drawn by shader code, no
+  picture.
 - Provenance read from the upstream repository and package, not independently verified. Docs: `docs/AVATAR-CREATOR.md`.

@@ -1,0 +1,65 @@
+name: Web
+
+# On every merge to main: build the web version of the app (Expo web export, same code as the phone app) and publish it to
+# GitHub Pages through the `gh-pages` branch: https://aliq0330.github.io/socialhub-mobile/
+# The Supabase URL and publishable key come from the EAS "preview" environment (the same values the phone build uses);
+# only EXPO_PUBLIC_* values end up in the bundle. No migration runs here: that is deploy.yml.
+#
+# One-time setup if the site does not appear: Settings > Pages > Build and deployment > Source "Deploy from a branch",
+# branch "gh-pages", folder "/ (root)". Details: docs/WEB.md.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the built site to the gh-pages branch
+
+concurrency:
+  group: web-pages
+  cancel-in-progress: true
+
+env:
+  PAGES_BASE: /socialhub-mobile
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Read the public Supabase settings from the EAS preview environment
+        run: |
+          npx eas-cli env:pull --environment preview --non-interactive --path .env.local
+          for k in EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY; do
+            grep -q "^$k=." .env.local || { echo "::error::$k is missing from the EAS preview environment"; exit 1; }
+          done
+          # Keep only public values: nothing else may reach a public web bundle.
+          grep '^EXPO_PUBLIC_' .env.local > .env.public && mv .env.public .env.local
+      - name: Serve the site from /socialhub-mobile (web only; the phone build is unchanged)
+        run: |
+          node -e "const f='app.json',j=require('./'+f);j.expo.experiments={...(j.expo.experiments||{}),baseUrl:process.env.PAGES_BASE};require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+      - name: Export the web app
+        run: npx expo export --platform web --output-dir dist-web
+      - name: Single-page fallback and no Jekyll
+        run: |
+          cp dist-web/index.html dist-web/404.html
+          touch dist-web/.nojekyll
+      - name: Publish to the gh-pages branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd dist-web
+          git init -q -b gh-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -q -m "web ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+      - name: Site address
+        run: echo "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_STEP_SUMMARY"

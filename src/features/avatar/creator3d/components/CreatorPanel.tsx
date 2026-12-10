@@ -301,6 +301,15 @@ export const CreatorPanel = memo(function CreatorPanel({ category, config, manif
           <Group label={groupLabel('eyeColor')}>{eyeChips(a.eyeColorLeft === a.eyeColorRight ? a.eyeColorLeft : '', (id) => look({ eyeColorLeft: id, eyeColorRight: id }))}</Group>
           <Group label={groupLabel('eyeLeft')}>{eyeChips(a.eyeColorLeft, (id) => look({ eyeColorLeft: id }))}</Group>
           <Group label={groupLabel('eyeRight')}>{eyeChips(a.eyeColorRight, (id) => look({ eyeColorRight: id }))}</Group>
+          <CreatorSlider
+            label={groupLabel('irisSize')}
+            value={a.irisSize}
+            min={-1}
+            max={1}
+            format={(v) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`}
+            onChange={(v) => onPreview({ ...config, appearance: { ...a, irisSize: v } })}
+            onCommit={(v) => look({ irisSize: v })}
+          />
           {sliderGroups}
         </View>
       );
@@ -342,6 +351,24 @@ export const CreatorPanel = memo(function CreatorPanel({ category, config, manif
             format={(v) => `${Math.round(v * 100)}`}
             onChange={(v) => onPreview({ ...config, appearance: { ...a, skinGloss: v } })}
             onCommit={(v) => look({ skinGloss: v })}
+          />
+          <CreatorSlider
+            label={groupLabel('freckles')}
+            value={a.freckles}
+            min={0}
+            max={1}
+            format={(v) => `${Math.round(v * 100)}`}
+            onChange={(v) => onPreview({ ...config, appearance: { ...a, freckles: v } })}
+            onCommit={(v) => look({ freckles: v })}
+          />
+          <CreatorSlider
+            label={groupLabel('moles')}
+            value={a.moles}
+            min={0}
+            max={1}
+            format={(v) => `${Math.round(v * 100)}`}
+            onChange={(v) => onPreview({ ...config, appearance: { ...a, moles: v } })}
+            onCommit={(v) => look({ moles: v })}
           />
         </View>
       );

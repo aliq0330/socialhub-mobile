@@ -10,7 +10,8 @@
     "backgroundColor": "#0B0F14",
     "platforms": [
       "ios",
-      "android"
+      "android",
+      "web"
     ],
     "ios": {
       "supportsTablet": false,
@@ -78,6 +79,10 @@
     "locales": {
       "tr": "./locales/tr.json",
       "en": "./locales/en.json"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
     }
   }
 }

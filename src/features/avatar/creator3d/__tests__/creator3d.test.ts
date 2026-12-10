@@ -21,11 +21,12 @@ import {
 } from '../engine/config.ts';
 import { CREATOR_CLIPS, EXPRESSIONS, EXPRESSION_IDS, blinkWeight } from '../engine/expressions.ts';
 import { canRedo, canUndo, commit, createHistory, redo, undo } from '../engine/history.ts';
-import { applyShapes, decodeShapes, estimateHeight, followBody, heightRangeCm, jointOffsets, maskFromRuns, sliderWeights, targetWeights, visibleTriangles } from '../engine/morphEngine.ts';
+import { applyShapes, decodeShapes, estimateHeight, followBody, heightRangeCm, inflateRestPositions, jointOffsets, maskFromRuns, sliderWeights, targetWeights, tuckRestPositions, visibleTriangles } from '../engine/morphEngine.ts';
+import { BEARD_SHADE, IRIS_UV, SCALP_SHADE_HAIR, freckleRegion, irisScale, scalpMask } from '../engine/skinDetails.ts';
 import { EYE_COLORS } from '../engine/palettes.ts';
 import { BODY_PRESETS, CREATOR_CATEGORIES, FACE_PRESETS, FACE_SHAPE_MORPHS, SLIDERS, morphIdsFor, slidersFor } from '../engine/sliders.ts';
 import { SEXES, type CreatorManifest, type Sex } from '../engine/types.ts';
-import { NEEDS_OUTER, OUTER_CLASHES, UNDER_TOP_ITEM, coverMaskFor, equip, fixOutfit, hiddenBodyMask, itemsForSlot, underwearVisible, visibleItemTriangles, wornItems } from '../engine/wardrobe.ts';
+import { NEEDS_OUTER, OUTER_CLASHES, TUCK_KEEP, UNDER_TOP_ITEM, bottomWaistShows, coverMaskFor, dilateMask, equip, fixOutfit, hiddenBodyMask, itemsForSlot, tuckMaskFor, underwearVisible, visibleItemTriangles, wornItems } from '../engine/wardrobe.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..', '..');
 const dir = (sex: Sex) => join(ROOT, 'assets', 'avatar-creator', sex);
@@ -316,5 +317,115 @@ describe('sliders, expressions, history', () => {
     assert.equal(h.present, 3);
     h = commit(undo(h), 9);
     assert.ok(!canRedo(h) && canUndo(h));
+  });
+});
+
+describe('waistband fixes (tuck, lift) and skin details', () => {
+  // two triangles sharing an edge: 0-1-2 and 1-3-2; one body vertex per item vertex
+  const tris = [0, 1, 2, 1, 3, 2];
+  const oneBind = (n: number) => {
+    const idx = new Uint16Array(n * 4);
+    const w = new Float32Array(n * 4);
+    for (let v = 0; v < n; v++) {
+      idx[v * 4] = v;
+      w[v * 4] = 1;
+    }
+    return { idx, w };
+  };
+
+  it('dilateMask grows a mask one ring per step over shared triangles', () => {
+    const m = new Uint8Array([1, 0, 0, 0]);
+    assert.deepEqual([...dilateMask(m, tris, 0)], [1, 0, 0, 0]);
+    assert.deepEqual([...dilateMask(m, tris, 1)], [1, 1, 1, 0]);
+    assert.deepEqual([...dilateMask(m, tris, 2)], [1, 1, 1, 1]);
+    assert.deepEqual([...m], [1, 0, 0, 0], 'input untouched');
+  });
+
+  it('a tucked garment is pulled to the body only where the body is covered', () => {
+    const body = new Float32Array([0, 1, 0, 0, 2, 0]);
+    const item = new Float32Array([0, 1, 0.1, 0, 2, 0.1]); // 10 cm in front of each body vertex
+    const { idx, w } = oneBind(2);
+    const out = tuckRestPositions(item, idx, w, body, new Uint8Array([1, 0]), 0.2);
+    assert.ok(Math.abs(out[2]! - 0.02) < 1e-6, 'covered vertex keeps 20 % of its distance');
+    assert.equal(out[5], item[5], 'uncovered vertex stays');
+    assert.ok(Math.abs(item[2]! - 0.1) < 1e-6, 'input untouched');
+    assert.ok(TUCK_KEEP > 0 && TUCK_KEEP < 0.5);
+  });
+
+  it('a lifted bottom moves along the body normal by the given distance', () => {
+    const normals = new Float32Array([0, 0, 2]); // not unit length on purpose
+    const { idx, w } = oneBind(1);
+    const out = inflateRestPositions(new Float32Array([1, 1, 1]), idx, w, normals, 0.008);
+    assert.deepEqual([...out].map((x) => Math.round(x * 1e6) / 1e6), [1, 1, 1.008]);
+  });
+
+  for (const sex of SEXES) {
+    const m = manifests[sex];
+    it(`${sex}: a tucked top goes into the trousers, other tops and non-bottoms do not`, () => {
+      const top = m.items.top_tank ? 'top_tank' : 'top_blouse';
+      const mask = tuckMaskFor(top, [top, 'bottom_jeans'], m);
+      assert.ok(mask && mask.some((x) => x === 1), 'tuck region under the jeans');
+      assert.equal(tuckMaskFor(top, [top], m), null, 'no bottom, nothing to tuck into');
+      assert.equal(tuckMaskFor('top_tee', ['top_tee', 'bottom_jeans'], m), null, 'a tee is worn over');
+      assert.equal(tuckMaskFor('bottom_jeans', [top, 'bottom_jeans'], m), null);
+    });
+    it(`${sex}: trousers are lifted off the skin only while their waistband shows`, () => {
+      assert.equal(bottomWaistShows('bottom_jeans', ['bottom_jeans'], m), true);
+      assert.equal(bottomWaistShows('bottom_jeans', ['top_tank', 'bottom_jeans'], m), true, 'tucked tank');
+      assert.equal(bottomWaistShows('bottom_jeans', ['top_tee', 'bottom_jeans'], m), false, 'tee over the waist');
+      assert.equal(bottomWaistShows('bottom_jeans', ['top_tank', 'outer_blazer', 'bottom_jeans'], m), false, 'jacket over the waist');
+      assert.equal(bottomWaistShows('top_tank', ['top_tank'], m), false, 'only bottoms');
+    });
+    it(`${sex}: every eye colour on offer has a picture, hazel and amber included`, () => {
+      for (const e of EYE_COLORS) assert.ok(m.variants.eyes[e.id], e.id);
+      assert.ok(existsSync(join(dir(sex), 'textures', 'eyes_hazel.png')) && existsSync(join(dir(sex), 'textures', 'eyes_amber.png')));
+    });
+    it(`${sex}: freckles are limited to the face, neck and shoulders`, () => {
+      const pos = new Float32Array([0, 0.1, 0, 0, m.baseHeight * 0.83, 0, 0, m.baseHeight, 0]);
+      const r = freckleRegion(pos, m.baseHeight);
+      assert.equal(r[0], 0);
+      assert.ok(r[1]! > 0 && r[1]! < 1);
+      assert.equal(r[2], 1);
+    });
+  }
+
+  it('the scalp shade covers the bound vertices fully and fades one ring out', () => {
+    const idx = new Uint16Array([0, 0, 0, 0]);
+    const w = new Float32Array([1, 0, 0, 0]);
+    const s = scalpMask(idx, w, 4, tris);
+    assert.deepEqual([...s], [1, 0.5, 0.5, 0]);
+    assert.ok(SCALP_SHADE_HAIR.has('hair_buzz'));
+    assert.ok(BEARD_SHADE > 0 && BEARD_SHADE < 1);
+  });
+
+  it('iris size maps to a bounded scale and the iris layout is inside the picture', () => {
+    assert.equal(irisScale(0), 1);
+    assert.equal(irisScale(1), 1.25);
+    assert.equal(irisScale(-1), 0.8);
+    assert.equal(irisScale(5), 1.25, 'clamped');
+    for (const c of [IRIS_UV.a, IRIS_UV.b]) for (const v of c) assert.ok(v > IRIS_UV.radius && v < 1 - IRIS_UV.radius);
+  });
+
+  it('new look fields are optional in stored configs and clamped', () => {
+    const base = createDefaultCreatorConfig('female');
+    const old = JSON.parse(JSON.stringify(base)) as { appearance: Record<string, unknown> };
+    delete old.appearance.freckles;
+    delete old.appearance.moles;
+    delete old.appearance.irisSize;
+    const n = normalizeCreatorConfig(old);
+    assert.equal(n.appearance.freckles, 0);
+    assert.equal(n.appearance.moles, 0);
+    assert.equal(n.appearance.irisSize, 0);
+    const wild = normalizeCreatorConfig({ ...base, appearance: { ...base.appearance, freckles: 9, moles: -3, irisSize: -7 } });
+    assert.deepEqual([wild.appearance.freckles, wild.appearance.moles, wild.appearance.irisSize], [1, 0, -1]);
+    const kept = switchSex({ ...base, appearance: { ...base.appearance, freckles: 0.5, irisSize: 0.4 } }, 'male');
+    assert.equal(kept.appearance.freckles, 0.5);
+    assert.equal(kept.appearance.irisSize, 0.4);
+  });
+
+  it('the thinned beards stay inside the mobile budget', () => {
+    const items = manifests.male.items;
+    assert.ok(items.beard_full!.triangles <= 25000, `beard_full ${items.beard_full!.triangles}`);
+    assert.ok(items.beard_goatee!.triangles <= 13000, `beard_goatee ${items.beard_goatee!.triangles}`);
   });
 });

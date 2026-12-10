@@ -14,6 +14,7 @@ merge to main  ──►  .github/workflows/deploy.yml
                       4. app               eas update --branch preview  (only after the database job succeeded or had nothing to do)
 ```
 `ci.yml` runs type check + tests on every pull request with no secrets.
+`web.yml` (separate, also on merge to `main`) builds the web version and writes it to the `gh-pages` branch for GitHub Pages; see `docs/WEB.md`.
 
 ## One-time setup (about 10 minutes, all doable from a browser)
 

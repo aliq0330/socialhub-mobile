@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 
 import { EXPRESSIONS, blinkWeight, isExpressionId, talkWeights } from '../engine/expressions';
-import { applyShapes, decodeShapes, followBody, jointOffsets, targetWeights, visibleTriangles, type DecodedShape, type TargetWeights } from '../engine/morphEngine';
+import { applyShapes, decodeShapes, followBody, inflateRestPositions, jointOffsets, tuckRestPositions, targetWeights, visibleTriangles, type DecodedShape, type TargetWeights } from '../engine/morphEngine';
 import type { AvatarCreatorConfig, CreatorManifest, ManifestMaterial, PartId, Sex } from '../engine/types';
-import { CLOTH_LAYER, clothLayer, coverMaskFor, hiddenBodyMask, underwearVisible, visibleItemTriangles, wornItems } from '../engine/wardrobe';
+import { BEARD_SHADE, SCALP_SHADE, SCALP_SHADE_HAIR, freckleRegion, irisScale, scalpMask } from '../engine/skinDetails';
+import { BOTTOM_INFLATE_M, CLOTH_LAYER, TUCK_KEEP, bottomWaistShows, TUCK_RINGS, clothLayer, dilateMask, coverMaskFor, hiddenBodyMask, tuckMaskFor, underwearVisible, visibleItemTriangles, wornItems } from '../engine/wardrobe';
 import { loadTexture, parseGlb, readBytes } from './files';
+import { installIrisScale, installSkinDetails } from './shaderDetails';
 import { CREATOR_FILES } from './generatedAssets';
 
 /**
@@ -28,7 +30,12 @@ interface ItemState {
   /** Original triangle list of each mesh (before hiding what an outer garment covers). */
   indices: Uint32Array[];
   position: THREE.BufferAttribute;
+  /** Rest shape the item follows the body from: `restPositions`, or a tucked copy of it while a bottom is worn. */
   basePositions: Float32Array;
+  /** The item's rest shape as baked. */
+  restPositions: Float32Array;
+  /** Bottoms only: the rest shape lifted off the skin (`inflateRestPositions`), made on first use. */
+  inflated?: Float32Array;
   bindIndex: Uint16Array;
   bindWeight: Float32Array;
 }
@@ -96,6 +103,8 @@ function makeMaterial(entry: ManifestMaterial | undefined): THREE.MeshStandardMa
       m.transparent = false;
       m.depthWrite = true;
       m.alphaTest = 0.35;
+      // with MSAA the cut-out edge is smoothed over the samples instead of a hard pixel step
+      m.alphaToCoverage = true;
     }
   }
   return m;
@@ -182,6 +191,24 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
     m.material = [eyeMats[0], eyeMats[1]];
   }
 
+  // skin details (freckles, moles, scalp shade) and iris size: shader terms, see shaderDetails.ts
+  const skinDetails = installSkinDetails(materialFor('Skin'));
+  const irisScales = [installIrisScale(eyeMats[0]), installIrisScale(eyeMats[1])] as const;
+  const bodyPart = parts.get('body');
+  let scalpAttr: THREE.BufferAttribute | null = null;
+  let beardAttr: THREE.BufferAttribute | null = null;
+  if (bodyPart) {
+    const count = bodyPart.basePositions.length / 3;
+    const freckleAttr = new THREE.BufferAttribute(freckleRegion(bodyPart.basePositions, manifest.baseHeight), 1);
+    scalpAttr = new THREE.BufferAttribute(new Float32Array(count), 1);
+    beardAttr = new THREE.BufferAttribute(new Float32Array(count), 1);
+    for (const m of bodyPart.meshes) {
+      m.geometry.setAttribute('freckleMask', freckleAttr);
+      m.geometry.setAttribute('scalpMask', scalpAttr);
+      m.geometry.setAttribute('beardMask', beardAttr);
+    }
+  }
+
   const clips = new Map<string, THREE.AnimationClip>();
   const clipHasHips = new Set<string>();
   for (const c of animGltf.animations) {
@@ -219,9 +246,11 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
         indices: meshes.map((m) => new Uint32Array(m.geometry.index ? (m.geometry.index.array as ArrayLike<number>) : [])),
         position,
         basePositions: new Float32Array(position.array as Float32Array),
+        restPositions: new Float32Array(position.array as Float32Array),
         bindIndex: new Uint16Array(bi.array as Uint16Array),
         bindWeight,
       };
+
       for (const m of meshes) {
         m.geometry.deleteAttribute('_bindidx');
         m.geometry.deleteAttribute('_bindw');
@@ -337,6 +366,20 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
     if (action && currentClip) action.reset().play();
   };
 
+  let bodyTris: Uint32Array | null = null;
+  /** All body triangles (before hiding), for growing masks over the body mesh. */
+  const bodyTriangles = (): Uint32Array => {
+    if (!bodyTris) {
+      const all: number[] = [];
+      for (const original of bodyIndex.values()) {
+        const a = original.array as ArrayLike<number>;
+        for (let i = 0; i < a.length; i++) all.push(a[i]!);
+      }
+      bodyTris = Uint32Array.from(all);
+    }
+    return bodyTris;
+  };
+
   const applyWorn = async (config: AvatarCreatorConfig) => {
     const wanted = wornItems(config, manifest);
     await Promise.all(wanted.map((id) => loadItem(id).catch(() => null)));
@@ -345,6 +388,15 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
     for (const id of shown) {
       const it = items.get(id)!;
       const cover = coverMaskFor(id, shown, manifest);
+      const tuckCore = tuckMaskFor(id, shown, manifest);
+      const tuck = tuckCore ? dilateMask(tuckCore, bodyTriangles(), TUCK_RINGS) : null;
+      const body = parts.get('body');
+      let rest = it.restPositions;
+      if (body?.baseNormals && bottomWaistShows(id, shown, manifest)) {
+        it.inflated ??= inflateRestPositions(it.restPositions, it.bindIndex, it.bindWeight, body.baseNormals, BOTTOM_INFLATE_M);
+        rest = it.inflated;
+      }
+      it.basePositions = tuck && body ? tuckRestPositions(rest, it.bindIndex, it.bindWeight, body.basePositions, tuck, TUCK_KEEP) : rest;
       it.meshes.forEach((m, k) => {
         const original = it.indices[k]!;
         if (original.length) m.geometry.setIndex(new THREE.BufferAttribute(cover ? visibleItemTriangles(original, it.bindIndex, cover) : original, 1));
@@ -356,6 +408,22 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
     }
     const under = parts.get('underwear');
     if (under) for (const m of under.meshes) m.visible = underwearVisible(config);
+    const hairId = config.hair.styleId;
+    const hair = hairId && SCALP_SHADE_HAIR.has(hairId) && shown.includes(hairId) ? items.get(hairId) : undefined;
+    if (scalpAttr) {
+      const arr = scalpAttr.array as Float32Array;
+      arr.set(hair ? scalpMask(hair.bindIndex, hair.bindWeight, arr.length, bodyTriangles()) : new Float32Array(arr.length));
+      scalpAttr.needsUpdate = true;
+    }
+    skinDetails.scalp.value = hair ? SCALP_SHADE : 0;
+    const beardId = config.beard.styleId;
+    const beard = beardId && shown.includes(beardId) ? items.get(beardId) : undefined;
+    if (beardAttr) {
+      const arr = beardAttr.array as Float32Array;
+      arr.set(beard ? scalpMask(beard.bindIndex, beard.bindWeight, arr.length, bodyTriangles()) : new Float32Array(arr.length));
+      beardAttr.needsUpdate = true;
+    }
+    skinDetails.beard.value = beard ? BEARD_SHADE : 0;
   };
 
   const applyLook = async (config: AvatarCreatorConfig) => {
@@ -363,6 +431,12 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
     const skin = materialFor('Skin');
     skin.color.set(a.skinTint);
     skin.roughness = 1 - 0.6 * a.skinGloss;
+    skinDetails.freckles.value = a.freckles;
+    skinDetails.moles.value = a.moles;
+    skinDetails.scalpColor.value.set(a.hairColor);
+    skinDetails.beardColor.value.set(a.beardColor);
+    irisScales[0].value = irisScale(a.irisSize);
+    irisScales[1].value = irisScale(a.irisSize);
     const tasks: Promise<void>[] = [setMap(skin, manifest.variants.skins[a.skinTexture] ?? manifest.materials.Skin?.texture)];
     eyeMats[0].color.set('#FFFFFF');
     eyeMats[1].color.set('#FFFFFF');
