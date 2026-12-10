@@ -9,7 +9,7 @@ export const manifest: ModuleManifest = {
   status: 'preview',
   icon: 'game-controller-outline',
   dependencies: [],
-  optionalDependencies: ['friends', 'notifications'],
+  optionalDependencies: ['friends', 'notifications', 'chat'],
   defaultEnabled: true,
   requires: { backend: true },
 };

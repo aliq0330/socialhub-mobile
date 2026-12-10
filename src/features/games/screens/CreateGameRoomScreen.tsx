@@ -27,14 +27,18 @@ function range(min: number, max: number): number[] {
   return out;
 }
 
-/** New room for one game. The server validates every field again (name length, seat range, settings). */
-export function CreateGameRoomScreen({ gameId, visibility: initialVisibility }: { gameId: string; visibility?: string }) {
+/**
+ * New room for one game. The server validates every field again (name length, seat range, settings).
+ * With `venueRoomId` it is a table in that virtual venue room: the server also checks that I am in the venue right now.
+ */
+export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, venueRoomId }: { gameId: string; visibility?: string; venueRoomId?: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const manifest = GAME_MANIFESTS.find((m) => m.id === gameId);
   const action = useGameAction();
   const [name, setName] = useState(() => t('games.create.defaultName', { name: gameTexts(gameId).name }));
-  const [visibility, setVisibility] = useState<Visibility>(initialVisibility === 'private' || initialVisibility === 'friends' ? initialVisibility : 'public');
+  const atVenue = !!venueRoomId;
+  const [visibility, setVisibility] = useState<Visibility>(atVenue ? 'private' : initialVisibility === 'private' || initialVisibility === 'friends' ? initialVisibility : 'public');
   const [maxPlayers, setMax] = useState(() => (manifest ? Math.min(manifest.maxPlayers, Math.max(manifest.minPlayers, 4)) : 2));
   const [minPlayers, setMin] = useState(() => manifest?.minPlayers ?? 2);
   const [spectators, setSpectators] = useState(true);
@@ -46,7 +50,9 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility }: 
   const submit = async () => {
     setError(null);
     try {
-      const roomId = await action.run(() => gamesService.createRoom({ gameId, name: name.trim(), visibility, maxPlayers, minPlayers: Math.min(minPlayers, maxPlayers), settings, allowSpectators: spectators }));
+      const roomId = venueRoomId
+        ? await action.run(() => gamesService.createVenueRoom(venueRoomId, { gameId, name: name.trim(), visibility, maxPlayers, settings }))
+        : await action.run(() => gamesService.createRoom({ gameId, name: name.trim(), visibility, maxPlayers, minPlayers: Math.min(minPlayers, maxPlayers), settings, allowSpectators: spectators }));
       router.replace(ROUTES.gameRoom(roomId));
     } catch (e) {
       setError(e instanceof Error ? e.message : t('games.errors.unknown'));
@@ -62,6 +68,7 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility }: 
   return (
     <Screen title={gameTexts(gameId).name}>
       <View style={styles.gap}>
+        {atVenue ? <Notice tone="info" message={t('games.venue.createHint')} /> : null}
         <TextField label={t('games.create.nameLabel')} value={name} onChangeText={setName} maxLength={60} />
         <View style={styles.field}>
           <Text variant="captionStrong" tone="secondary">{t('games.create.visibility')}</Text>
@@ -71,17 +78,21 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility }: 
           <Text variant="captionStrong" tone="secondary">{t('games.create.maxPlayers')}</Text>
           <View style={styles.chips}>{range(manifest.minPlayers, manifest.maxPlayers).map((n) => <Chip key={n} label={String(n)} selected={maxPlayers === n} onPress={() => setMax(n)} />)}</View>
         </View>
-        <View style={styles.field}>
-          <Text variant="captionStrong" tone="secondary">{t('games.create.minPlayers')}</Text>
-          <View style={styles.chips}>{range(manifest.minPlayers, maxPlayers).map((n) => <Chip key={n} label={String(n)} selected={Math.min(minPlayers, maxPlayers) === n} onPress={() => setMin(n)} />)}</View>
-        </View>
-        <View style={styles.field}>
-          <Text variant="captionStrong" tone="secondary">{t('games.create.spectators')}</Text>
-          <View style={styles.chips}>
-            <Chip label={t('games.create.spectatorsOn')} selected={spectators} onPress={() => setSpectators(true)} />
-            <Chip label={t('games.create.spectatorsOff')} selected={!spectators} onPress={() => setSpectators(false)} />
-          </View>
-        </View>
+        {atVenue ? null : (
+          <>
+            <View style={styles.field}>
+              <Text variant="captionStrong" tone="secondary">{t('games.create.minPlayers')}</Text>
+              <View style={styles.chips}>{range(manifest.minPlayers, maxPlayers).map((n) => <Chip key={n} label={String(n)} selected={Math.min(minPlayers, maxPlayers) === n} onPress={() => setMin(n)} />)}</View>
+            </View>
+            <View style={styles.field}>
+              <Text variant="captionStrong" tone="secondary">{t('games.create.spectators')}</Text>
+              <View style={styles.chips}>
+                <Chip label={t('games.create.spectatorsOn')} selected={spectators} onPress={() => setSpectators(true)} />
+                <Chip label={t('games.create.spectatorsOff')} selected={!spectators} onPress={() => setSpectators(false)} />
+              </View>
+            </View>
+          </>
+        )}
         <Card>
           <SettingsForm gameId={gameId} value={settings} onChange={setSettings} />
         </Card>

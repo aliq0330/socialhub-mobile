@@ -6,6 +6,7 @@ import { Avatar, Icon, Text } from '@/shared/components';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
 import { splitMentions } from '../domain/mentions';
+import { useChatMessageCard } from '../messageCards';
 import { attachmentKey, useAttachmentUrls } from '../hooks/useAttachmentUrls';
 import type { Attachment, ChatMessage, DeliveryStatus } from '../types';
 import { AudioBubble } from './AudioBubble';
@@ -81,6 +82,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, nameOf,
   const t = useT();
   const td = useTDynamic();
   const textTone = mine ? 'onPrimary' : 'primary';
+  const Card = useChatMessageCard('game_invite');
 
   if (message.type === 'system') {
     const e = message.system;
@@ -94,6 +96,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, nameOf,
   }
 
   const deleted = message.deletedAt !== null;
+  const invite = !deleted && message.type === 'game_invite' ? message.gameInvite : null;
   const senderName = message.sender?.displayName ?? message.sender?.username ?? t('messages.room.senderUnknown');
   return (
     <View style={[styles.row, mine && styles.rowMine]}>
@@ -119,7 +122,12 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, nameOf,
           ) : (
             <>
               {message.attachments.length ? <Attachments items={message.attachments} mine={mine} /> : null}
-              {message.content ? (
+              {invite && Card ? (
+                <Card.component messageId={message.id} roomId={invite.roomId} gameId={invite.gameId} mine={mine} />
+              ) : message.type === 'game_invite' && !deleted ? (
+                <Text variant="captionStrong" tone={textTone}>{t('messages.list.gameInvite')}</Text>
+              ) : null}
+              {invite && Card ? null : message.content ? (
                 <Text variant="body" tone={textTone}>
                   {splitMentions(message.content).map((part, i) => (
                     <Text key={i} variant={part.mention ? 'bodyStrong' : 'body'} tone={textTone}>{part.text}</Text>

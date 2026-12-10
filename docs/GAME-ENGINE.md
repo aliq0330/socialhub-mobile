@@ -80,3 +80,39 @@ and are display-only.
 
 **Latency policy for fast games (future reflex game):** not built. It needs a server-stamped "go" time, a tolerance window and rejection of
 answers faster than human reaction; the current hint + snapshot model is only for turn/round games.
+
+## 7. Game tables in a Virtual Venue
+
+- **World side** (`src/features/world`): every venue layout has an interaction point of kind `game` ("Game table"). When the local
+  avatar stands at it in a live room, the world screen offers a "Game table" button that opens a sheet with `VenueGameTables`
+  (exported by the games module). The world module only shows the sheet; it never reads or decides game state. While the games
+  screen is on top, the 3D view stops drawing (`paused`) and the world UI refreshes every 500 ms instead of every frame; the venue
+  presence heartbeat keeps running, so the user stays in the room.
+- **Server side** (`20261001000000_games_venue_chat.sql`): `game_rooms.venue_room_id` links a game room to a virtual room.
+  `game_venue_rooms`, `game_create_venue_room` and `game_join_venue_room` require `public.in_room(venue, caller)` (the venue lease);
+  at most 6 open tables per venue room (`game_venue_tables`, advisory lock per venue). A venue table is private by default: it is
+  joined through the venue (or by code / invitation), never just because its id is known. Blocks with the host hide its tables.
+- **Separate states:** venue movement and presence stay on the world's channels; the game uses its own room, session and topic. The
+  link is only the column. A user can be in several game rooms (limit 5) while in one venue room; leaving the venue does not end the
+  game and vice versa. "Back to the venue" (`router.dismissTo(worldRoom)`) appears in the lobby and on the results, not during play.
+
+## 8. Sharing a game room into a chat
+
+- Only `game_share_to_chat(room, conversation, client_id)` writes a `game_invite` message (`send_message` still accepts only
+  text/image/video/audio/file). The caller must be a joined member of a waiting room and allowed to post in the DM or group
+  (`_can_post`: blocks, mutes, closed chats); message and `game_chat_share` limits apply; `client_id` makes a retry return the same message.
+- The message holds only `{room_id, game_id}` and the room name. The chat module renders it through the extension point
+  `chat.messageCard` (`CHAT_MESSAGE_CARD_EXTENSION`, `src/features/chat/messageCards.ts`); the games module registers `GameInviteCard`.
+  Chat never imports games. Without the games module the bubble falls back to a plain "Game invitation" label.
+- The card asks `game_chat_invite(message)` for the current state: `open`, `joined`, `full`, `in_progress`, `closed`, `expired`
+  (the sharer left), `not_allowed` (private/friends rules, kicked) or `unavailable` (room gone or a block). It never returns the code,
+  settings or participants. `game_join_from_chat(message)` re-checks the same rules and then joins through the normal `_game_join`.
+- Notifications: the existing chat trigger writes the usual in-app `direct_message` / `group_message` event (preview = room name).
+  No push sender exists.
+
+## 9. Capacity
+
+Measured traffic per game and the Free-plan quota comparison: `docs/PHASE-7-GAMES.md` ("Realtime capacity and quota") and
+`supabase/verification/live_games_load.py`. Every state change writes one `game_events` row and one Realtime hint to the room topic;
+no other realtime messages or database writes were added for venues or chat cards (venue tables are polled every 5 s only while
+the sheet is open; chat cards are fetched once and refreshed every 30 s while visible).

@@ -79,7 +79,24 @@ export interface GameRoom {
   players: number;
   /** Only for people already in the room. */
   code: string | null;
+  /** Virtual venue room this table belongs to. Only for people already in the room (to lead them back). */
+  venueRoomId: string | null;
   createdAt: string;
+}
+
+/** Server verdict on a game room shared in a chat, for one reader. `open` is the only state that can join. */
+export type ChatInviteState = 'open' | 'joined' | 'full' | 'in_progress' | 'closed' | 'expired' | 'not_allowed' | 'unavailable';
+
+/** What a reader of a shared game room may see: never the join code, settings or the participant list. */
+export interface ChatInvite {
+  messageId: string;
+  state: ChatInviteState;
+  roomId: string | null;
+  gameId: string | null;
+  roomName: string | null;
+  players: number;
+  maxPlayers: number;
+  sender: Person | null;
 }
 
 export interface Participant {

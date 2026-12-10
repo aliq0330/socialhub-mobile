@@ -17,6 +17,7 @@ export function usePreview(me: string | null) {
         case 'video': return t('messages.list.previewVideo');
         case 'audio': return t('messages.list.previewVoice');
         case 'file': return t('messages.list.previewFile');
+        case 'game_invite': return t('messages.list.previewGameInvite', { name: c.lastMessagePreview ?? '' });
         default: return c.lastMessagePreview ?? t('messages.list.noMessagesYet');
       }
     })();

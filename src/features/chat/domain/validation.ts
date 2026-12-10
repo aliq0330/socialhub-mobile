@@ -32,7 +32,7 @@ export type FileProblem = 'unsupported_type' | 'file_too_large' | 'empty_file';
 export type MessageProblem = 'empty' | 'too_long' | 'no_file' | 'too_many_files';
 
 export function validateFile(type: MessageType, file: Pick<PickedFile, 'mime' | 'size'>): FileProblem | null {
-  if (type === 'text' || type === 'system') return 'unsupported_type';
+  if (type === 'text' || type === 'system' || type === 'game_invite') return 'unsupported_type';
   if (file.size <= 0) return 'empty_file';
   if (!ALLOWED_MIME[type].includes(file.mime.toLowerCase())) return 'unsupported_type';
   if (file.size > SIZE_LIMITS[type]) return 'file_too_large';
@@ -40,7 +40,7 @@ export function validateFile(type: MessageType, file: Pick<PickedFile, 'mime' | 
 }
 
 /** Message type a picked file should be sent as, or `null` when the type is not allowed at all. */
-export function messageTypeForMime(mime: string): Exclude<MessageType, 'text' | 'system'> | null {
+export function messageTypeForMime(mime: string): Exclude<MessageType, 'text' | 'system' | 'game_invite'> | null {
   const lower = mime.toLowerCase();
   for (const type of ['image', 'video', 'audio', 'file'] as const) {
     if (ALLOWED_MIME[type].includes(lower)) return type;

@@ -29,11 +29,14 @@ export function ScoreBoard({ session, me, current, extra }: { session: SessionSn
           return (
             <View key={p.id} style={[styles.row, current === p.id ? styles.current : null]}>
               <Avatar name={personName(p)} uri={p.avatarUrl} size={28} />
-              <Text variant={p.id === me ? 'bodyStrong' : 'body'} tone={left ? 'muted' : 'primary'} numberOfLines={1} style={styles.name}>
-                {p.id === me ? `${personName(p)} (${t('games.results.you')})` : personName(p)}
-                {left ? ` · ${t('games.play.left')}` : ''}
-                {note ? ` · ${note}` : ''}
-              </Text>
+              <View style={styles.name}>
+                <Text variant={p.id === me ? 'bodyStrong' : 'body'} tone={left ? 'muted' : 'primary'} numberOfLines={1}>
+                  {p.id === me ? `${personName(p)} (${t('games.results.you')})` : personName(p)}
+                  {left ? ` · ${t('games.play.left')}` : ''}
+                </Text>
+                {/* Game details (pairs, moves) on their own line, so long names or long translations never cut them off. */}
+                {note ? <Text variant="caption" tone="secondary" numberOfLines={2}>{note}</Text> : null}
+              </View>
               <Text variant="bodyStrong">{t('games.results.points', { count: session.scores[p.id] ?? 0 })}</Text>
             </View>
           );

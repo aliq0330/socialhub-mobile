@@ -151,6 +151,7 @@ export default {
     foodTrucks: 'Yemek araçları',
     fountain: 'Çeşme',
     frontDoor: 'Ön kapı',
+    gameTable: 'Oyun masası',
     gate: 'Kapı',
     hostStand: 'Karşılama standı',
     judgeSBench: 'Hâkim kürsüsü',
@@ -300,6 +301,8 @@ export default {
   },
   worldScreen: {
     backWorld: 'Dünyaya dön',
+    gameTable: 'Bu masada oyna',
+    gameTables: 'Oyun masaları',
     bannedRoom: 'Odadan yasaklandınız',
     chat: 'Sohbet',
     connectingRoom: 'Odaya bağlanılıyor…',

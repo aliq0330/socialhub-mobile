@@ -26,6 +26,16 @@ describe('world layouts', () => {
     }
   });
 
+  it('social venues have a game table that can be reached on foot', () => {
+    for (const id of ['cafe', 'restaurant', 'park', 'hotel-lobby', 'home']) {
+      const l = BUILT_IN_LAYOUTS.find((x) => x.venueId === id)!;
+      const table = l.interactionPoints.find((p) => p.id === 'games');
+      assert.ok(table && table.kind === 'game', `${id}: game table`);
+      assert.equal(isWalkable(l, table.x, table.z), true, `${id}: table spot is walkable`);
+      assert.equal(nearestInteractionPoint(l, table.x, table.z)?.id, 'games', `${id}: standing at the table finds it`);
+    }
+  });
+
   it('every seat can be reached on foot', () => {
     for (const l of BUILT_IN_LAYOUTS) for (const s of l.seats) assert.equal(isSeatReachable(l, s.x, s.z), true, `${l.venueId} seat ${s.id}`);
   });

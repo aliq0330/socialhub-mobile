@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,6 +7,8 @@ import { ROUTES } from '@/core/config';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
 import { Button, Icon, Text } from '@/shared/components';
+import { useIsModuleAvailable } from '@/core/modules';
+import { VenueGameTables } from '@/features/games';
 
 import { getEmote } from '../engine/interactions';
 import type { PlayerInfo } from '../engine/types';
@@ -19,6 +21,7 @@ import { Joystick } from '../components/Joystick';
 import { PlayersSheet } from '../components/PlayersSheet';
 import { ProfileCard } from '../components/ProfileCard';
 import { RoomSettingsSheet } from '../components/RoomSettingsSheet';
+import { Sheet } from '../components/Sheet';
 import { useRoomAvatars, useRoomChat, useWorldContext, useWorldEngine } from '../hooks';
 import { worldLayouts } from '../layouts';
 import { getActiveWorldRenderer } from '../rendering';
@@ -56,13 +59,16 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const joined = useWorldSessionStore((s) => s.joined);
   const setJoined = useWorldSessionStore((s) => s.setJoined);
   const active = joined?.room.id === roomId ? joined : null;
-  const { engine, frame, events, error } = useWorldEngine(active);
+  // A game table opens on top of the world; while covered, the 3D view stops drawing and the UI updates slowly.
+  const focused = useIsFocused();
+  const { engine, frame, events, error } = useWorldEngine(active, !focused);
+  const gamesAvailable = useIsModuleAvailable('games');
 
   const [yaw, setYaw] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [showPerf, setShowPerf] = useState(false);
   const [run, setRun] = useState(false);
-  const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'emotes' | 'settings'>('none');
+  const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'emotes' | 'settings' | 'games'>('none');
   const [selected, setSelected] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const joystick = useRef({ x: 0, y: 0 });
@@ -180,7 +186,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   return (
     <View style={styles.root}>
       {Renderer && frame ? (
-        <Renderer layout={layout} frame={frame} camera={{ yaw, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} />
+        <Renderer layout={layout} frame={frame} camera={{ yaw, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} paused={!focused} />
       ) : null}
 
       <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
@@ -231,6 +237,9 @@ export function WorldScreen({ roomId }: { roomId: string }) {
             {t('multiplayer.worldScreen.near', { label: interaction.label })}
           </Text>
         ) : null}
+        {interaction?.kind === 'game' && gamesAvailable && live ? (
+          <Button label={t('multiplayer.worldScreen.gameTable')} icon="game-controller-outline" compact onPress={() => setSheet('games')} />
+        ) : null}
         <ActionBar actions={actions} />
         <View style={styles.controls}>
           <Joystick
@@ -243,6 +252,9 @@ export function WorldScreen({ roomId }: { roomId: string }) {
         </View>
       </View>
 
+      <Sheet visible={sheet === 'games'} title={t('multiplayer.worldScreen.gameTables')} onClose={() => setSheet('none')}>
+        <VenueGameTables venueRoomId={active.room.id} onLeaveVenueView={() => setSheet('none')} />
+      </Sheet>
       <EmoteMenu visible={sheet === 'emotes'} onClose={() => setSheet('none')} onPick={(id) => engine?.emote(id) && setToast(getEmote(id)?.label ?? '')} />
       <PlayersSheet
         visible={sheet === 'players'}

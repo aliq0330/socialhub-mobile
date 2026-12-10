@@ -87,6 +87,22 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 4. Every move carries a client action id (idempotency); results are written once by the server and are immutable.
 5. A new game = its manifest + settings in the client catalogue, its handler and view functions in SQL, one view component, texts in tr/en. The parity test (`engine/__tests__/serverParity.test.ts`) must keep client mirrors and the migration in step.
 6. A game is "multiplayer tested" only after a live run with independent real users (`supabase/verification/live_games.py`), with everything deleted afterwards. A screen alone does not make a game done.
+7. A game room linked to a venue (`game_rooms.venue_room_id`) is created, listed and joined only through the venue functions (`game_create_venue_room`, `game_venue_rooms`, `game_join_venue_room`), which check in SQL that the caller is in that virtual room. Venue state (positions, presence) and game state stay separate; the 3D world never decides anything about a game.
+8. A game room is shared into chat only by `game_share_to_chat` (the client cannot write a `game_invite` message with `send_message`). The message carries ids only; the card asks `game_chat_invite` for the current state, and joining goes through `game_join_from_chat`, which applies the room's own rules again (friends or public, kicked, full, started, blocks, the sharer still in the room). A room code or id seen in a message grants nothing by itself.
+
+### J.1 Multiplayer Game Production Rules
+1. Server Authority: Oyun sırası, süre, geçerlilik, puan, kazanan ve rastgelelik sunucuda belirlenir.
+2. No Client Trust: İstemciden gelen skor ve oyun sonucu güvenilir kabul edilmez.
+3. Hidden Information: Oyuncunun henüz görmemesi gereken bilgiler istemciye gönderilmez.
+4. Realtime Is Not Authority: Realtime yalnızca senkronizasyon ve bildirim içindir.
+5. Concurrency Safety: Eşzamanlı hamlelerde çift puan, sıra çakışması ve tekrar işlem engellenir.
+6. Reconnect and Recovery: Bağlantısı kopan oyuncu güvenli şekilde oyuna geri dönebilir.
+7. Real Multiplayer Verification: Gerçek multiplayer etiketi en az iki bağımsız kullanıcıyla test edilmelidir.
+8. Device Verification: DEVICE_TESTED etiketi yalnızca fiziksel cihaz testiyle verilebilir.
+9. No False Completion: Test edilmemiş veya mock özellikler tamamlanmış gösterilemez.
+10. Abuse Protection: Oda, davet ve hamle işlemleri yetkilendirme ve hız sınırı kontrollerine tabi olmalıdır.
+11. Backward Compatibility: Yeni özellikler mevcut oyunları bozmamalıdır.
+12. Evidence-Based Status: Her durum etiketi gerçek test kanıtına dayanmalıdır.
 
 ## G. Mandatory workflow of every task
 1. **Read `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` (all three, together) before starting.** Then check the current state (`git log`, open PRs, "Devam eden işler").

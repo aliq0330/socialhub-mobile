@@ -74,3 +74,10 @@ Date: 2026-12-10. Written before any Phase 7 code, then kept as the record of th
 Teams, tournaments, dice, card, reflex and team-challenge games, achievements, Virtual Venue integration (a game table inside a venue),
 sharing a room into a chat conversation, community- or event-scoped rooms, a paused state, region matching, push notifications,
 device tests. See `docs/PHASE-7-GAMES.md` for the status of everything that was built.
+
+## Addendum 2026-12-10: continuation
+
+Virtual Venue integration (criterion 15) and chat sharing (criterion 16), which this audit listed as open, are built in the
+continuation branch `phase-7-games-integration`: see `docs/PHASE-7-GAMES.md` ("Continuation") and `docs/GAME-ENGINE.md` sections 7–9.
+The decisions above still hold: game rooms stay separate from `virtual_rooms` (linked only by `game_rooms.venue_room_id`), and
+Realtime stays a hint. The device test is still open (`docs/PHASE-7-DEVICE-TEST.md`).

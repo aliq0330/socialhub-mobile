@@ -24,7 +24,8 @@ const check = (n, c, i = '') => { if (c) { pass++; console.log('  PASS', n); } e
 const bClient = createClient(URL_, ANON, { auth: { persistSession: false }, global: { headers: { Authorization: 'Bearer ' + T.b.token } } });
 bClient.auth.getSession = async () => ({ data: { session: { access_token: T.b.token } } });
 const B = new SupabaseGamesService(bClient);
-const browser = await chromium.launch({ proxy: { server: 'http://127.0.0.1:44125', bypass: 'localhost,127.0.0.1' } });
+// The sandbox's outbound proxy (its port changes between sessions): read it from the environment, never hard-code it.
+const browser = await chromium.launch(process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY, bypass: 'localhost,127.0.0.1' } } : {});
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, locale: 'en-US' });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));

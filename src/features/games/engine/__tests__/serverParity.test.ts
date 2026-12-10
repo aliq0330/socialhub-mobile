@@ -16,6 +16,7 @@ import { GAME_CODE_KEYS } from '../../services/errors.ts';
  * migration itself, so a change on one side without the other fails here instead of on a phone.
  */
 const SQL = readFileSync(new URL('../../../../../supabase/migrations/20260901000000_games_phase7.sql', import.meta.url), 'utf8');
+const SQL2 = readFileSync(new URL('../../../../../supabase/migrations/20261001000000_games_venue_chat.sql', import.meta.url), 'utf8');
 
 describe('client mirrors match the migration', () => {
   it('seeds the same games (id, category, version, seats, minutes, icon) as GAME_MANIFESTS', () => {
@@ -62,6 +63,24 @@ describe('client mirrors match the migration', () => {
     const shared = new Set(['not_signed_in', 'not_found', 'rate_limited', 'blocked']);
     const missing = [...raised, ...answered].filter((c) => !GAME_CODE_KEYS[c] && !shared.has(c));
     assert.deepEqual(missing, []);
+  });
+
+  it('venue and chat functions: every raised code is translated (chat codes go through the shared chat mapping)', () => {
+    const raised = new Set([...SQL2.matchAll(/raise exception '([a-z_]+)'/g)].map((m) => m[1]!));
+    const shared = new Set(['not_signed_in', 'not_found', 'rate_limited', 'blocked', 'not_member', 'forbidden', 'closed', 'muted', 'conflict']);
+    assert.deepEqual([...raised].filter((c) => !GAME_CODE_KEYS[c] && !shared.has(c)), []);
+  });
+
+  it('venue and chat functions: definer with empty search_path, signed-in users only, helpers internal', () => {
+    const fns = [...SQL2.matchAll(/create or replace function public\.([a-z_]+)\(/g)].map((m) => m[1]!);
+    assert.ok(fns.includes('game_join_from_chat') && fns.includes('game_create_venue_room'));
+    const bodies = SQL2.split('create or replace function ').slice(1);
+    for (const b of bodies) assert.ok(/security definer set search_path = ''/.test(b.slice(0, 400)), b.slice(0, 60));
+    const grant = SQL2.slice(SQL2.lastIndexOf('grant execute on function'));
+    for (const f of fns.filter((n) => n.startsWith('game_'))) assert.ok(grant.includes(`public.${f}(`), `${f} granted to authenticated`);
+    for (const f of fns.filter((n) => n.startsWith('_game_venue') || n.startsWith('_game_chat'))) assert.ok(!grant.includes(`public.${f}(`), `${f} stays internal`);
+    assert.ok(!/to anon/.test(SQL2), 'nothing for anon');
+    assert.ok(SQL2.includes("'game_invite'") && !/send_message/.test(SQL2.replace(/--.*$/gm, '')), 'send_message is not changed: clients cannot send a game_invite');
   });
 
   it('keeps every game table behind RLS and grants functions only to signed-in users', () => {
