@@ -25,3 +25,13 @@ upstream repository above and must be added to the in-app licences screen before
   including in commercial products, but may not be resold directly, even in converted form. Acknowledgement requested by CMU: "The data used in this
   project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." This acknowledgement and the MIT
   licence text belong on the in-app licences screen before release (not built yet). Provenance was read from the upstream repository, not independently verified.
+
+## `assets/avatar-creator/` (the 3D avatar creator: base models, morph targets, wardrobe, clips)
+- Exported with **Ara 3D Gen** (`npx ara3d export`, code MIT, same project as above) from parameter files written by
+  `tools/avatar-creator/prepare.py` (one export per morph target side and per wardrobe item, medium detail, game rig), then baked by
+  `tools/avatar-creator/bake.py` into `base.glb`, `shapes.bin` (vertex differences), `items/*.glb`, `anims.glb` and textures.
+- Meshes, morph targets (MakeHuman modifiers), skins, eyes, brows, hair, beards and clothes: **MakeHuman** data, CC0 1.0, and CC0 community packs
+  as listed in the upstream `ASSETS_LICENSE.txt` (same terms as the `ara/` entry above).
+- The 13 clips in `anims.glb` come from the same **CMU Graphics Lab Motion Capture Database** retargeting (same acknowledgement and resale
+  restriction as above).
+- Provenance read from the upstream repository and package, not independently verified. Docs: `docs/AVATAR-CREATOR.md`.
