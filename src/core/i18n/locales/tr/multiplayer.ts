@@ -286,6 +286,13 @@ export default {
   threeWorldRenderer: {
     text3DWorld: '3D dünya',
   },
+  perfOverlay: {
+    label: 'Bu odanın performans değerleri',
+    loads: 'Avatar yükleme: son {{last}} ms · ortalama {{avg}} ms · en yavaş {{max}} ms ({{count}} yüklendi)',
+    loadsNone: 'Avatar yükleme: henüz yok',
+    models: 'Tam avatar {{full}} / {{players}} · {{triangles}} bin üçgen · {{calls}} çizim çağrısı',
+    speed: '{{fps}} kare/sn · en kötü kare {{worst}} ms · çizim {{draw}} ms',
+  },
   threeWorldViewBase: {
     couldStart3DView: '3D görünüm başlatılamadı',
     open: '{{name}} aç',

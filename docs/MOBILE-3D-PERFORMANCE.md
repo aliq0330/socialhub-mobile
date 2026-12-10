@@ -11,6 +11,14 @@ The primitive avatars and the 2D map described below were **replaced** (kept her
   keeps its own parsed scene. Textures are shared.
 * Animations are the avatar's real clips: Idle, Walk, Run, Sit idle (chair), Wave, Dance, Clap, Laugh, Cheer (`clipFor`).
 * No 2D map, no 2D fallback: if the graphics context fails the view says so and offers a retry.
+* **How to measure on a phone (2026-12-10):** Expo Go's developer menu (SDK 58) has no performance monitor, so the room has its own
+  overlay. Press and **hold the room name** at the top of a 3D room for about one second: three lines appear (hold again to hide).
+  They show frames per second, the worst gap between two frames in the last second, how long drawing itself took (JavaScript side),
+  how many players are drawn as full avatars, triangles and draw calls of the last frame, and how long full avatars took to appear
+  (last, average, slowest). Pure helpers: `rendering/three/perfMeter.ts` (unit-tested). The overlay is off by default and keeps nothing.
+  Suggested run: alone in a room; with the demo café bots (4 players); while walking, running and turning the camera; note the first
+  avatar load time. Numbers measured in the sandbox browser (software WebGL: 12 fps, 235k triangles for 4 players, 95 draw calls,
+  0.4–1.4 s per avatar) say **nothing** about a phone's speed; only the triangle count and draw calls are device independent.
 * **Cost (not measured on a phone):** one full avatar is 45k–112k triangles with up to ~70 bones, so 8 full avatars can reach
   ~0.4–0.9 M triangles, well above the budget in this file. Verified only in headless desktop Chromium (software WebGL) with
   4 players in the demo café. Frame rate, memory and load time on an iPhone: **Doğrulanması gerekiyor**. If it is too slow, the

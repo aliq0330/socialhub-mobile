@@ -14,6 +14,8 @@ export interface WorldRendererProps {
   /** 3D avatars (creator settings) of the players in the room, by user id. A player missing here gets the default 3D avatar. */
   avatars?: ReadonlyMap<string, AvatarCreatorConfig>;
   selectedUserId?: string | null;
+  /** Shows the performance numbers (fps, full avatars, triangles, load times) over the view. Off unless the player turns it on. */
+  showPerf?: boolean;
   onSelectPlayer?: (userId: string) => void;
 }
 
