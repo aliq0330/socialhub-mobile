@@ -101,15 +101,6 @@ export default {
     saveOutfit: 'Save outfit',
     savedOutfitsLetSwitchLooks: 'Saved outfits let you switch looks later without losing this one.',
   },
-  avatarSection: {
-    avatar: 'Your avatar',
-    avatarYet: 'No avatar yet',
-    buildCharacterShowsUpNext: 'Build a character that shows up next to your name.',
-    changeOutfitHairFaceAny: 'Change your outfit, hair or face any time.',
-    createAvatar: 'Create avatar',
-    lookingGood: 'Looking good',
-    takesAboutMinute: 'Takes about a minute',
-  },
   avatarStartScreen: {
     buildCharacterLooksLikeLike: 'Build a character that looks like you, or like anyone you want to be.',
     createAvatar: 'Create your avatar',
@@ -320,9 +311,6 @@ export default {
   mockAvatarServices: {
     giveLookNameUp40: 'Give this look a name (up to 40 characters).',
     keepUp30SavedLooks: 'You can keep up to 30 saved looks. Delete one to save another.',
-  },
-  publicAvatarSection: {
-    avatar: 'Avatar of {{username}}',
   },
   scaleControl: {
     decrease: 'Decrease {{label}}',

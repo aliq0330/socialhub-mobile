@@ -1,9 +1,11 @@
-import { useRouter } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT, type TText } from '@/core/i18n';
+import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useCurrentUserId } from '@/features/account/public';
 import { Button, Chip, Icon, Text, type IconName } from '@/shared/components';
@@ -11,6 +13,7 @@ import { confirmAction, showMessage } from '@/shared/utils';
 
 import { CreatorPanel } from '../components/CreatorPanel';
 import { CreatorViewport, type CreatorViewportHandle, type ViewportStatus } from '../components/CreatorViewport';
+import { creatorKeys } from '../hooks/creatorQueries';
 import type { ViewName } from '../engine/camera';
 import { createDefaultCreatorConfig, creatorConfigsEqual, normalizeCreatorConfig, randomCreatorConfig } from '../engine/config';
 import { canRedo, canUndo, commit, createHistory, redo, undo, type History } from '../engine/history';
@@ -92,6 +95,7 @@ const createStyles = (t: Theme) => ({
   favRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
   note: { gap: t.spacing.xs },
   hint: { position: 'absolute' as const, left: t.spacing.md, maxWidth: '60%' as const },
+  required: { gap: t.spacing.xs, padding: t.spacing.md, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary },
 });
 
 function RoundButton({ icon, label, onPress, disabled, onPressIn, onPressOut }: { icon: IconName; label: string; onPress?: () => void; disabled?: boolean; onPressIn?: () => void; onPressOut?: () => void }) {
@@ -122,6 +126,10 @@ function initialConfig(): AvatarCreatorConfig {
  * The 3D avatar creator: a large live 3D character on top, 12 categories below. Every control changes the real model
  * (morph targets, bones, items, materials). Undo/redo, random, reset, hold-to-compare with the last saved look, favourites,
  * front/side/back views and a saved camera angle.
+ *
+ * It closes only with its X button (no swipe back: sideways drags turn the character). Opened with `?required=1` (first sign-in
+ * without a 3D avatar) it cannot be left until the avatar is saved to the account; only if the 3D view fails to load does a
+ * "skip for now" appear, so a broken device never traps anyone.
  */
 export function AvatarCreatorScreen() {
   const t = useT();
@@ -132,6 +140,10 @@ export function AvatarCreatorScreen() {
   const { height } = useWindowDimensions();
   const userId = useCurrentUserId();
   const store = useCreatorStore();
+  const queryClient = useQueryClient();
+  const required = useLocalSearchParams<{ required?: string }>().required === '1';
+  const [done, setDone] = useState(false);
+  useNoSwipeBack();
 
   const [history, setHistory] = useState<History<AvatarCreatorConfig>>(() => createHistory(initialConfig()));
   const [preview, setPreview] = useState<AvatarCreatorConfig | null>(null);
@@ -144,6 +156,14 @@ export function AvatarCreatorScreen() {
   const [saving, setSaving] = useState(false);
   const [viewportKey, setViewportKey] = useState(0);
   const viewport = useRef<CreatorViewportHandle>(null);
+
+  // the required first-time creator cannot be left (Android back, any other route change) until saved, unless 3D failed
+  usePreventRemove(required && !done && status !== 'error', () => {});
+  useEffect(() => {
+    if (done) router.replace('/');
+  }, [done, router]);
+
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const present = history.present;
   const shown = comparing && store.saved ? store.saved : (preview ?? present);
@@ -217,7 +237,12 @@ export function AvatarCreatorScreen() {
     setSaving(true);
     const r = await creatorConfigService.save({ userId, config, name: clean });
     setSaving(false);
-    if (r.ok) showMessage(t('avatarCreator.ui.save'), t('avatarCreator.ui.savedCloud'));
+    if (r.ok) {
+      // profiles and rooms show the new look right away
+      queryClient.setQueryData(creatorKeys.of(userId), { config, name: clean });
+      showMessage(t('avatarCreator.ui.save'), t('avatarCreator.ui.savedCloud'));
+      if (required) setDone(true);
+    }
     else if (r.error.code === 'not_available') showMessage(t('avatarCreator.ui.save'), t('avatarCreator.ui.savedLocal'));
     else showMessage(t('avatarCreator.ui.save'), t('avatarCreator.ui.saveFailed'));
   };
@@ -247,11 +272,12 @@ export function AvatarCreatorScreen() {
               </Text>
             ) : null}
             {status === 'error' ? <Button label={t('avatarCreator.ui.retry')} onPress={() => setViewportKey((k) => k + 1)} /> : null}
+            {status === 'error' && required ? <Button label={t('avatarCreator.ui.skipForNow')} variant="ghost" onPress={() => router.replace('/')} /> : null}
           </View>
         ) : null}
         <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
           <View style={styles.row}>
-            <RoundButton icon="chevron-back" label={t('avatarCreator.ui.back')} onPress={() => router.back()} />
+            {!required || status === 'error' ? <RoundButton icon="close" label={t('avatarCreator.ui.close')} onPress={close} /> : null}
             <TextInput
               style={styles.name}
               value={name}
@@ -313,6 +339,14 @@ export function AvatarCreatorScreen() {
       </View>
 
       <ScrollView style={styles.panel} contentContainerStyle={[styles.panelContent, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
+        {required ? (
+          <View style={styles.required}>
+            <Text variant="bodyStrong">{t('avatarCreator.ui.requiredTitle')}</Text>
+            <Text variant="caption" tone="secondary">
+              {t('avatarCreator.ui.requiredHint')}
+            </Text>
+          </View>
+        ) : null}
         <CreatorPanel category={panelCategory} config={preview ?? present} manifest={manifest} clip={present.idleClip} onClip={(c) => commitConfig({ ...present, idleClip: c })} onPreview={setPreview} onCommit={commitConfig} />
         {category === 'gender' ? (
           <View style={styles.note}>

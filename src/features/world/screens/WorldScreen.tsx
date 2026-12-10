@@ -4,6 +4,7 @@ import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
+import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
 import { Button, Icon, Text } from '@/shared/components';
 
@@ -50,6 +51,8 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { services, me, live } = useWorldContext();
+  // the room closes with its X button only: a sideways swipe moves the camera, it never leaves the room
+  useNoSwipeBack();
   const joined = useWorldSessionStore((s) => s.joined);
   const setJoined = useWorldSessionStore((s) => s.setJoined);
   const active = joined?.room.id === roomId ? joined : null;
@@ -184,7 +187,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
       <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
         <View style={styles.topRow}>
           <Pressable style={styles.round} onPress={() => void leave()} accessibilityRole="button" accessibilityLabel={t('common.shared.leaveRoom')}>
-            <Icon name="chevron-back" size={22} />
+            <Icon name="close" size={22} />
           </Pressable>
           <View style={[styles.pill, styles.grow]}>
             <Text variant="bodyStrong" numberOfLines={1} style={styles.grow}>

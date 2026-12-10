@@ -101,15 +101,6 @@ export default {
     saveOutfit: 'Kıyafeti kaydet',
     savedOutfitsLetSwitchLooks: 'Kayıtlı kıyafetler, bunu kaybetmeden daha sonra görünüm değiştirmenizi sağlar.',
   },
-  avatarSection: {
-    avatar: 'Avatarınız',
-    avatarYet: 'Henüz avatar yok',
-    buildCharacterShowsUpNext: 'Adınızın yanında görünecek bir karakter oluşturun.',
-    changeOutfitHairFaceAny: 'Kıyafetinizi, saçınızı veya yüzünüzü istediğiniz zaman değiştirin.',
-    createAvatar: 'Avatar oluştur',
-    lookingGood: 'Harika görünüyor',
-    takesAboutMinute: 'Yaklaşık bir dakika sürer',
-  },
   avatarStartScreen: {
     buildCharacterLooksLikeLike: 'Size benzeyen veya olmak istediğiniz herkese benzeyen bir karakter oluşturun.',
     createAvatar: 'Avatarınızı oluşturun',
@@ -320,9 +311,6 @@ export default {
   mockAvatarServices: {
     giveLookNameUp40: 'Bu görünüme bir ad verin (en fazla 40 karakter).',
     keepUp30SavedLooks: 'En fazla 30 kayıtlı görünüm tutabilirsiniz. Yenisini kaydetmek için birini silin.',
-  },
-  publicAvatarSection: {
-    avatar: '{{username}} kullanıcısının avatarı',
   },
   scaleControl: {
     decrease: '{{label}} azalt',

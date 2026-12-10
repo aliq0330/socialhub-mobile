@@ -25,6 +25,11 @@ interface Props {
   /** Background colour of the 3D scene, from the theme. */
   background: string;
   onStatus: (status: ViewportStatus, stats: CreatorStats | null, error: string | null) => void;
+  /**
+   * `orbit` (creator): drag turns and tilts, pinch zooms, every touch is taken. `turn` (profile): only a clearly sideways drag
+   * turns the character, so the page around it still scrolls up and down.
+   */
+  gesture?: 'orbit' | 'turn';
 }
 
 const FOV = 30;
@@ -44,7 +49,7 @@ function spread(e: GestureResponderEvent): number | null {
  * The 3D stage of the creator: GLView + three.js renderer + the avatar rig. Drag turns the character (and tilts the camera),
  * pinch zooms; the camera frames the face, upper body or the whole body depending on what is being edited.
  */
-export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function CreatorViewport({ config, focus, clip, background, onStatus }, ref) {
+export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function CreatorViewport({ config, focus, clip, background, onStatus, gesture = 'orbit' }, ref) {
   const want = useRef({ config, focus, clip, background, onStatus });
   want.current = { config, focus, clip, background, onStatus };
   const orbit = useRef<OrbitState>({ ...DEFAULT_ORBIT });
@@ -72,6 +77,20 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
   );
 
   const pan = useMemo(() => {
+    if (gesture === 'turn') {
+      let startYaw = 0;
+      return PanResponder.create({
+        onStartShouldSetPanResponder: () => false,
+        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: () => {
+          startYaw = orbit.current.yaw;
+        },
+        onPanResponderMove: (_e, g) => {
+          orbit.current = clampOrbit({ ...orbit.current, yaw: startYaw + g.dx * 0.012 });
+        },
+      });
+    }
     let start = { ...DEFAULT_ORBIT };
     let pinch: number | null = null;
     return PanResponder.create({
@@ -99,7 +118,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
         orbit.current = clampOrbit({ yaw: start.yaw + g.dx * 0.012, pitch: start.pitch + g.dy * 0.004, zoom: orbit.current.zoom });
       },
     });
-  }, []);
+  }, [gesture]);
 
   const onContextCreate = useCallback((gl: ExpoWebGLRenderingContext) => {
     let alive = true;
