@@ -13,7 +13,7 @@ Deeper reading: [MULTIPLAYER-ARCHITECTURE](MULTIPLAYER-ARCHITECTURE.md) · [ROOM
 | On how many **devices**? | **0.** No phone or second device was available. "Three users" means three clients in one Node process on one network path. |
 | How many users per room were tested? | **3** for real. Rooms of 10/25/50 are only **targets**; 10 simulated bots through the loopback test double (not Supabase) were used to count packets. |
 | Does movement sync work? | Yes for 3 real clients (A walks, B and C converge to < 0.5 m of A's true position). Smoothness on a phone and under mobile network conditions is **untested**. |
-| Are there 3D avatars with real assets? | **3D avatars yes, real model assets no.** The world is drawn in 3D (Three.js on expo-gl): avatars are built from low-poly primitives out of each player's own Phase 3 avatar (skin, hair, outfit colours, accessories, proportions), venues from the layouts. There are no GLB files. **Rendered and screenshotted in a desktop browser only; never run on a phone.** A 2D map view is one tap away and is the automatic fallback. See [MOBILE-3D-PERFORMANCE](MOBILE-3D-PERFORMANCE.md). |
+| Are there 3D avatars with real assets? | **3D avatars yes, real model assets no.** The world is drawn in 3D (Three.js on expo-gl): avatars are built from low-poly primitives out of each player's own Phase 3 avatar (skin, hair, outfit colours, accessories, proportions), venues from the layouts. There are no GLB files. **Rendered and screenshotted in a desktop browser only; never run on a phone.** *Update 2026-12-10:* the primitive avatars and the 2D map were replaced; every player now walks as their own 3D avatar from the avatar creator (rigged GLB model, real clips), and there is no 2D map. Still not run on a phone. See [MOBILE-3D-PERFORMANCE](MOBILE-3D-PERFORMANCE.md). |
 | Is chat on the real backend? | Yes: `post_message` RPC + Postgres Changes, verified live with 3 users (rate limit, deletion, history). |
 | Voice / video? | **Architecture only** (`engine/media.ts`). No audio or video flows; the mic/camera buttons are disabled. |
 | Cost / capacity? | Not measured. See *Capacity and cost risks* in [REALTIME-SYNC](REALTIME-SYNC.md). |
@@ -41,8 +41,8 @@ Supabase Realtime) · `MULTI_DEVICE_TESTED` · `DEVICE_TESTED` · `PRODUCTION_RE
 | In-room chat (history, rate limit 5/10 s, 500 chars, delete) | REALTIME_CONNECTED | |
 | Moderation: kick (5-min ban), ban, mute, moderator role, delete message | BACKEND_CONNECTED; kick notice REALTIME_CONNECTED | |
 | Events: create, RSVP, start (creates room), enter, end | BACKEND_CONNECTED | Screens not device-tested |
-| 14 screens, joystick, camera pad, 2D map view, 3D world view | UI_ONLY on device | Type-checked, exported for iOS + Android; see *Smoke test* below |
-| Avatar loading for room members (cached, fallback avatar) | BACKEND_CONNECTED (lookup) | Drawn by the 3D view only; the 2D map still shows coloured discs |
+| 14 screens, joystick, camera pad, 3D world view (2D map view removed 2026-12-10) | UI_ONLY on device | Type-checked, exported for iOS + Android; see *Smoke test* below |
+| Avatar loading for room members (cached, fallback avatar) | BACKEND_CONNECTED (lookup) | Since 2026-12-10: the players' 3D avatars through `list_room_creator_avatars` (local SQL 21/21; live not tested), drawn as the creator's 3D character |
 | Demo world (no backend / demo accounts) | MOCK | Scripted bots, labelled "DEMO" in the UI |
 | 3D world (Three.js on expo-gl, procedural avatars from `AvatarConfig`, procedural animation, LOD) | UI_ONLY | Screenshots in desktop Chromium; **not run on a phone**, not measured |
 | 3D with GLB model files | **NOT IMPLEMENTED** | No licensed assets in the repo |

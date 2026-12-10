@@ -1,5 +1,21 @@
 # Mobile 3D and performance
 
+## Update 2026-12-10: players are their 3D avatars, no 2D map
+
+The primitive avatars and the 2D map described below were **replaced** (kept here as history). Now:
+* Every player is drawn with the 3D avatar they made in the creator (`creator_config`, read for the room with
+  `list_room_creator_avatars`; default 3D avatar for someone without one). Full rigged model (base GLB + morphs + worn items +
+  baked skin) for the **nearest 8** within 14 m including yourself; everyone else, and anyone whose model is still loading, is a
+  light figure (4 shared primitives) in their avatar's colours. Models are built **one at a time**, freed 5 s after a player
+  leaves the nearest 8 or the room. File bytes and decoded morph deltas are shared between avatars of the same sex; each avatar
+  keeps its own parsed scene. Textures are shared.
+* Animations are the avatar's real clips: Idle, Walk, Run, Sit idle (chair), Wave, Dance, Clap, Laugh, Cheer (`clipFor`).
+* No 2D map, no 2D fallback: if the graphics context fails the view says so and offers a retry.
+* **Cost (not measured on a phone):** one full avatar is 45k–112k triangles with up to ~70 bones, so 8 full avatars can reach
+  ~0.4–0.9 M triangles, well above the budget in this file. Verified only in headless desktop Chromium (software WebGL) with
+  4 players in the demo café. Frame rate, memory and load time on an iPhone: **Doğrulanması gerekiyor**. If it is too slow, the
+  first levers are a smaller nearest-N (e.g. 4) and LOD meshes (technical debt 24).
+
 ## State of 3D: built, verified in a desktop browser only
 
 The world is drawn in **3D by default** (Three.js on `expo-gl`), with the 2D top-down map one tap away and as an automatic

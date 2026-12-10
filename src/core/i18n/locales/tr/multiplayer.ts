@@ -161,9 +161,6 @@ export default {
     going2: 'Katılıyorum',
     goingOf: '{{going}}/{{max}} katılıyor',
   },
-  index: {
-    text2DTopDown: '2D kuş bakışı',
-  },
   interactions: {
     clap: 'Alkışla',
     confetti: 'Konfeti',
@@ -293,11 +290,8 @@ export default {
     couldStart3DView: '3D görünüm başlatılamadı',
     open: '{{name}} aç',
     text3DViewStopped: '3D görünüm durdu',
-    viewCouldNotStart: '3D görünüm bu cihazda başlatılamadı ({{reason}}). 2D görünüm gösteriliyor.',
+    viewCouldNotStart: '3D görünüm bu cihazda başlatılamadı ({{reason}}).',
     virtualWorld3DView: 'Sanal dünya, 3D görünüm',
-  },
-  topDownRendererBase: {
-    virtualWorldTopDownView: 'Sanal dünya, kuş bakışı görünüm',
   },
   unknownPlayer: {
     player: 'Oyuncu',
@@ -351,10 +345,6 @@ export default {
     removedRoom: 'Odadan çıkarıldınız',
     sitDown: 'Otur',
     standUp: 'Ayağa kalk',
-    switch2DMapView: '2D harita görünümüne geç',
-    switch3DView: '3D görünüme geç',
-    text2DMapTap3D: '2D harita · 3D için dokunun',
-    text3DTap2DMap: '3D · 2D harita için dokunun',
     view: '{{displayName}} kişisini görüntüle',
   },
   worldVenueScreen: {

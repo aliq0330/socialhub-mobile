@@ -134,13 +134,18 @@ describe('SupabaseEventsService', () => {
   });
 });
 
-describe('RoomAvatarCache', () => {
-  const row = (id: string, updated: string, bad = false) => ({ user_id: id, character_type: 'human', body_model_id: bad ? 123 : 'body-a', config_version: 1, asset_version: '1', face_config: {}, hair_config: {}, skin_config: {}, body_config: {}, outfit_config: {}, accessories_config: {}, animation_config: {}, thumbnail_url: null, updated_at: updated });
-  it('caches per user and updated_at, so unchanged avatars are not decoded again', async () => {
-    let rows = [row('a', 't1'), row('b', 't1')];
-    const cache = new RoomAvatarCache({ rpc: async () => ({ data: rows, error: null }) } as never);
+describe('RoomAvatarCache (3D avatars of the people in a room)', () => {
+  const doc = (sex: string, heightCm: number) => ({ schemaVersion: 1, sex, baseModel: { modelId: `mh_adult_${sex}`, modelVersion: 1 }, morphs: { faceRealistic: 1 }, heightCm, name: 'x' });
+  const row = (id: string, updated: string, config: unknown = doc('male', 180)) => ({ user_id: id, creator_config: config, updated_at: updated });
+  it('calls list_room_creator_avatars and caches per user and updated_at, so unchanged avatars are not decoded again', async () => {
+    let rows = [row('a', 't1'), row('b', 't1', doc('female', 165))];
+    const calls: string[] = [];
+    const cache = new RoomAvatarCache({ rpc: async (fn: string) => (calls.push(fn), { data: rows, error: null }) } as never);
     const first = await cache.refresh('r1');
     assert.deepEqual(first.ok && first.value, ['a', 'b']);
+    assert.equal(calls[0], 'list_room_creator_avatars');
+    assert.equal(cache.get('b')!.config.sex, 'female');
+    assert.equal(cache.get('b')!.config.heightCm, 165);
     const again = await cache.refresh('r1');
     assert.deepEqual(again.ok && again.value, []);
     rows = [row('a', 't2'), row('b', 't1')];
@@ -148,18 +153,29 @@ describe('RoomAvatarCache', () => {
     assert.deepEqual(changed.ok && changed.value, ['a']);
     assert.equal(cache.fetches, 3);
   });
-  it('a malformed avatar row is normalised to a valid config instead of breaking the room; players without a row have no entry (fallback avatar)', async () => {
-    const cache = new RoomAvatarCache({ rpc: async () => ({ data: [row('ok', 't'), row('bad', 't', true)], error: null }) } as never);
+  it('a damaged document never breaks the room: odd values are normalised, non-objects get no entry (default avatar)', async () => {
+    const cache = new RoomAvatarCache({ rpc: async () => ({ data: [row('ok', 't', { ...doc('female', 170), heightCm: 9999, morphs: { faceRealistic: 'x' } }), row('bad', 't', [1, 2]), row('null', 't', null)], error: null }) } as never);
     const r = await cache.refresh('r1');
     assert.ok(r.ok);
-    assert.ok(cache.get('ok') && cache.get('bad'));
-    assert.equal(typeof cache.get('bad')!.config.bodyModelId, 'string');
+    assert.ok(cache.get('ok'));
+    assert.ok(cache.get('ok')!.config.heightCm <= 215);
+    assert.equal(cache.get('bad'), undefined);
+    assert.equal(cache.get('null'), undefined);
     assert.equal(cache.get('nobody'), undefined);
   });
-  it('a failed lookup is reported, not thrown, and keeps the cache', async () => {
+  it('a failed lookup is reported, not thrown', async () => {
     const cache = new RoomAvatarCache({ rpc: async () => ({ data: null, error: { message: 'not_in_room' } }) } as never);
     const r = await cache.refresh('r1');
     assert.equal(!r.ok && r.code, 'not_in_room');
+  });
+  it('before the database update is live (function missing) everyone gets the default avatar, and it stops asking', async () => {
+    let n = 0;
+    const cache = new RoomAvatarCache({ rpc: async () => (n++, { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.list_room_creator_avatars' } }) } as never);
+    const r = await cache.refresh('r1');
+    assert.deepEqual(r.ok && r.value, []);
+    assert.equal(cache.unavailable, true);
+    await cache.refresh('r1');
+    assert.equal(n, 1);
   });
 });
 

@@ -5,8 +5,8 @@ voice rooms, video calls, avatars and rewards. Built with **React Native + Expo 
 **TypeScript (strict)**, **Expo Router**, **Supabase**, **Zustand** and **TanStack Query**.
 
 > **Status: Phase 4 – realtime virtual world (preview).** Real rooms, presence, movement, emotes and chat run on
-> Supabase Realtime, verified with **three test users in one Node process**. The world is **3D** (low-poly avatars built from
-> each player's own avatar, no model files) with a 2D map fallback, but **nothing was tested on a physical device** (3D only in a
+> Supabase Realtime, verified with **three test users in one Node process**. The world is **3D** and every player walks as
+> the 3D avatar they made in the avatar creator (no 2D map since 2026-12-10), but **nothing was tested on a physical device** (3D only in a
 > desktop browser) and **voice/video are not implemented**. See
 > [`docs/PHASE-4-REALTIME-WORLD.md`](docs/PHASE-4-REALTIME-WORLD.md) for exactly what is and is not proven.
 >

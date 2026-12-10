@@ -3,23 +3,24 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import * as THREE from 'three';
 
+import { createAvatarRig, type CreatorAvatarRig } from '@/features/avatar';
 import { useTheme } from '@/core/theme';
-import { Text } from '@/shared/components';
+import { Button, Text } from '@/shared/components';
 
-import { TopDownRenderer } from '../../components/TopDownRenderer';
+import type { AvatarCreatorConfig } from '../../../avatar/public.ts';
 import type { WorldRendererProps } from '../rendererRegistry';
 
-import { applyPose, buildAvatar, lerpAngle, type AvatarRig } from './buildAvatar';
 import { buildScene, cutAwayWalls, type BuiltScene } from './buildScene';
-import { buildAvatarSpec, fallbackAvatarSpec, type AvatarSpec } from './avatarSpec';
 import { chooseDetail, computeCamera } from './camera';
-import { poseFor } from './pose';
+import { clipFor, defaultAvatarFor, sceneYaw, standInColors } from './roomAvatars';
 import { buildSceneSpec } from './sceneSpec';
-import { disposeShared } from './threeShared';
+import { disposeShared, geo, lambertMaterial } from './threeShared';
 import { useT, translate } from '@/core/i18n';
 
 const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉' };
 const FRAME_MS = 33; // render at most ~30 fps: smooth enough, and kind to batteries and low-end GPUs
+/** A full 3D avatar no longer among the nearest is kept this long before it is freed (no churn at the edge of the range). */
+const KEEP_MS = 5000;
 
 interface Label {
   id: string;
@@ -28,6 +29,24 @@ interface Label {
   name: string;
   emoji: string;
   self: boolean;
+}
+
+/** One player in the scene: the light stand-in (always there) and, when near enough, their full 3D avatar. */
+interface Slot {
+  standIn: THREE.Group;
+  standInKey: string;
+  rig: CreatorAvatarRig | null;
+  /** The look the rig shows (or is being changed to). */
+  rigConfig: AvatarCreatorConfig | null;
+  ready: boolean;
+  busy: boolean;
+  failed: boolean;
+  clip: string;
+  yaw: number;
+  placed: boolean;
+  wantedAt: number;
+  /** The player left while their model was loading: the model is freed when it arrives. */
+  gone: boolean;
 }
 
 /** Texture-free canvas stand-in, the same shim expo-three uses, so three.js accepts an expo-gl context. */
@@ -44,12 +63,30 @@ function canvasFor(gl: ExpoWebGLRenderingContext): HTMLCanvasElement {
   } as unknown as HTMLCanvasElement;
 }
 
+/** A light figure in the avatar's colours: drawn far away and while the full 3D avatar loads. Shared geometry, cached materials. */
+function buildStandIn(config: AvatarCreatorConfig): THREE.Group {
+  const c = standInColors(config);
+  const h = config.heightCm / 100;
+  const g = new THREE.Group();
+  const part = (geometry: THREE.BufferGeometry, colour: string, sx: number, sy: number, sz: number, y: number) => {
+    const m = new THREE.Mesh(geometry, lambertMaterial(colour));
+    m.scale.set(sx, sy, sz);
+    m.position.y = y;
+    g.add(m);
+  };
+  part(geo.cylinder, c.legs, 0.13, h * 0.47, 0.11, h * 0.235);
+  part(geo.cylinder, c.body, 0.17, h * 0.33, 0.12, h * 0.63);
+  part(geo.sphere, c.skin, 0.1, 0.12, 0.11, h * 0.88);
+  part(geo.cap, c.hair, 0.106, 0.1, 0.116, h * 0.9);
+  return g;
+}
+
 /**
- * The 3D world: a Three.js scene drawn on an expo-gl surface. Avatars are assembled from the players' real avatar
- * configs (skin, hair, outfit colours, accessories, proportions) out of low-poly primitives, venues from the same
- * layout the engine collides against. It reads the engine's frame, never writes to it. Name tags are ordinary React
- * Native views positioned from the projected avatar positions, so text stays crisp and tappable.
- * If a graphics context cannot be created, it renders the 2D view instead and says so.
+ * The 3D world: a Three.js scene drawn on an expo-gl surface. Every player is drawn with their own 3D avatar (the character
+ * they made in the 3D creator): the nearest few (`chooseDetail`) as the full rigged model playing walk / run / sit / emote clips,
+ * the others, and anyone whose model is still loading, as a light figure in their avatar's colours. Models are built one at a
+ * time and freed when a player moves away or leaves. Venues come from the same layout the engine collides against. It reads the
+ * engine's frame, never writes to it. Name tags are ordinary React Native views, so text stays crisp and tappable.
  */
 function ThreeWorldViewBase(props: WorldRendererProps) {
   const t = useT();
@@ -57,6 +94,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   const propsRef = useRef(props);
   propsRef.current = props;
   const [failure, setFailure] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [labels, setLabels] = useState<Label[]>([]);
   const stop = useRef<(() => void) | null>(null);
 
@@ -72,18 +110,18 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
     try {
       const renderer = new THREE.WebGLRenderer({ canvas: canvasFor(gl), context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'low-power' });
       renderer.setPixelRatio(1);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(62, gl.drawingBufferWidth / gl.drawingBufferHeight, 0.1, 80);
-      scene.add(new THREE.AmbientLight('#ffffff', 1.5));
-      const sun = new THREE.DirectionalLight('#ffffff', 1.4);
+      scene.add(new THREE.HemisphereLight('#ffffff', '#5a5f6e', 1.3));
+      const sun = new THREE.DirectionalLight('#fff4e8', 1.6);
       sun.position.set(4, 9, 5);
       scene.add(sun);
 
       let venueId = '';
       let built: BuiltScene | null = null;
-      const rigs = new Map<string, AvatarRig>();
-      const specs = new Map<string, { source: unknown; spec: AvatarSpec }>();
+      const slots = new Map<string, Slot>();
       const tmp = new THREE.Vector3();
       let sizeW = gl.drawingBufferWidth;
       let sizeH = gl.drawingBufferHeight;
@@ -92,13 +130,51 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       let lastLabels = 0;
       let alive = true;
       let signature = '';
+      /** Only one 3D avatar is built at a time (loading is the heavy part). */
+      let building = false;
 
-      const specFor = (userId: string, config: unknown): AvatarSpec => {
-        const cached = specs.get(userId);
-        if (cached && cached.source === config) return cached.spec;
-        const spec = config ? buildAvatarSpec(config as Parameters<typeof buildAvatarSpec>[0]) : fallbackAvatarSpec(userId);
-        specs.set(userId, { source: config, spec });
-        return spec;
+      const freeRig = (slot: Slot) => {
+        slot.rig?.dispose();
+        slot.rig = null;
+        slot.rigConfig = null;
+        slot.ready = false;
+      };
+
+      /** Builds (or rebuilds for a sex change) the full avatar of one slot, then applies its look. */
+      const build = (slot: Slot, config: AvatarCreatorConfig) => {
+        building = true;
+        slot.busy = true;
+        if (slot.rig && slot.rig.sex !== config.sex) freeRig(slot);
+        const make = slot.rig ? Promise.resolve(slot.rig) : createAvatarRig(config.sex);
+        void make
+          .then(async (rig) => {
+            if (!alive || slot.gone) {
+              if (slot.rig === rig) slot.rig = null;
+              rig.dispose();
+              return;
+            }
+            if (slot.rig !== rig) {
+              slot.rig = rig;
+              rig.root.visible = false;
+              scene.add(rig.root);
+            }
+            slot.rigConfig = config;
+            await rig.apply(config);
+            slot.clip = '';
+            slot.ready = true;
+          })
+          .catch(() => {
+            // the model could not be built: this player keeps the light figure, the room goes on
+            slot.failed = true;
+            freeRig(slot);
+          })
+          .then(() => {
+            if (slot.gone) freeRig(slot);
+          })
+          .finally(() => {
+            slot.busy = false;
+            building = false;
+          });
       };
 
       const loadVenue = (p: WorldRendererProps) => {
@@ -114,10 +190,10 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         venueId = p.layout.venueId;
       };
 
-      const draw = (now: number) => {
+      const draw = (now: number, dt: number) => {
         const p = propsRef.current;
         if (p.layout.venueId !== venueId) loadVenue(p);
-        const t = now / 1000;
+        const time = now / 1000;
 
         if (gl.drawingBufferWidth !== sizeW || gl.drawingBufferHeight !== sizeH) {
           sizeW = gl.drawingBufferWidth;
@@ -132,40 +208,77 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         const wantFull = chooseDetail(distances);
 
         const seen = new Set<string>();
+        let nextBuild: { slot: Slot; config: AvatarCreatorConfig; d: number } | null = null;
         for (const pl of players) {
           seen.add(pl.userId);
-          const spec = specFor(pl.userId, p.avatars?.get(pl.userId));
-          const wanted: 'full' | 'simple' = pl.isSelf || wantFull.has(pl.userId) ? 'full' : 'simple';
-          let rig = rigs.get(pl.userId);
-          if (!rig || rig.detail !== wanted || rig.spec !== spec) {
-            if (rig) scene.remove(rig.root);
-            rig = buildAvatar(spec, wanted, (pl.userId.charCodeAt(0) % 17) * 0.37);
-            rigs.set(pl.userId, rig);
-            scene.add(rig.root);
+          const config = p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId);
+          const key = `${config.updatedAt}|${config.sex}|${config.heightCm}`;
+          let slot = slots.get(pl.userId);
+          if (!slot) {
+            slot = { standIn: buildStandIn(config), standInKey: key, rig: null, rigConfig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, gone: false };
+            slots.set(pl.userId, slot);
+            scene.add(slot.standIn);
+          } else if (slot.standInKey !== key) {
+            scene.remove(slot.standIn);
+            slot.standIn = buildStandIn(config);
+            slot.standInKey = key;
+            scene.add(slot.standIn);
           }
-          rig.root.position.set(pl.x, 0, -pl.z);
-          const target = -pl.rot;
-          rig.yaw = rig.placed ? lerpAngle(rig.yaw, target, 0.35) : target;
-          rig.placed = true;
-          rig.root.rotation.y = rig.yaw;
-          applyPose(rig, poseFor(pl.animation, pl.movement, t + rig.phase));
+
+          const wanted = pl.isSelf || wantFull.has(pl.userId);
+          if (wanted) slot.wantedAt = now;
+          else if (slot.rig && !slot.busy && now - slot.wantedAt > KEEP_MS) freeRig(slot);
+
+          // the nearest wanted player whose model is missing or out of date is built next
+          const stale = !slot.rig || slot.rigConfig !== config;
+          if (wanted && stale && !slot.busy && !slot.failed) {
+            const d = pl.isSelf ? -1 : (distances.get(pl.userId) ?? 99);
+            if (!nextBuild || d < nextBuild.d) nextBuild = { slot, config, d };
+          }
+
+          const target = sceneYaw(pl.rot);
+          if (!slot.placed) slot.yaw = target;
+          else {
+            let dy = target - slot.yaw;
+            dy = ((dy + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+            slot.yaw += dy * 0.35;
+          }
+          slot.placed = true;
+
+          const showRig = !!slot.rig && slot.ready;
+          slot.standIn.visible = !showRig;
+          slot.standIn.position.set(pl.x, 0, -pl.z);
+          slot.standIn.rotation.y = slot.yaw;
+          if (slot.rig && showRig) {
+            const rig = slot.rig;
+            rig.root.visible = true;
+            rig.root.position.set(pl.x, 0, -pl.z);
+            rig.root.rotation.y = slot.yaw;
+            const clip = clipFor(pl.movement, pl.animation);
+            if (clip !== slot.clip) {
+              rig.play(clip);
+              slot.clip = clip;
+            }
+            rig.update(dt, time);
+          }
         }
-        for (const [id, rig] of rigs) {
-          if (!seen.has(id)) {
-            scene.remove(rig.root);
-            rigs.delete(id);
-            specs.delete(id);
-          }
+        if (!building && nextBuild) build(nextBuild.slot, nextBuild.config);
+        for (const [id, slot] of slots) {
+          if (seen.has(id)) continue;
+          scene.remove(slot.standIn);
+          slot.gone = true;
+          if (!slot.busy) freeRig(slot);
+          slots.delete(id);
         }
 
-        const rig = computeCamera(p.frame.self, p.camera.yaw, p.camera.zoom);
-        camera.fov = rig.fov;
-        camera.position.set(rig.position.x, rig.position.y, rig.position.z);
-        camera.lookAt(rig.target.x, rig.target.y, rig.target.z);
+        const cam = computeCamera(p.frame.self, p.camera.yaw, p.camera.zoom);
+        camera.fov = cam.fov;
+        camera.position.set(cam.position.x, cam.position.y, cam.position.z);
+        camera.lookAt(cam.target.x, cam.target.y, cam.target.z);
         // Shift the picture up so the player sits above the thumb controls, not behind them.
         camera.setViewOffset(sizeW, sizeH, 0, Math.round(sizeH * 0.1), sizeW, sizeH);
         camera.updateProjectionMatrix();
-        if (built) cutAwayWalls(built, p.layout.bounds, rig.position.x, -rig.position.z);
+        if (built) cutAwayWalls(built, p.layout.bounds, cam.position.x, -cam.position.z);
         renderer.render(scene, camera);
         (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
 
@@ -173,9 +286,10 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           lastLabels = now;
           const next: Label[] = [];
           for (const pl of players) {
-            const r = rigs.get(pl.userId);
-            if (!r) continue;
-            tmp.set(pl.x, (pl.movement === 'sit' ? 1.45 : 1.95) * (specs.get(pl.userId)?.spec.scale.height ?? 1), -pl.z).project(camera);
+            const slot = slots.get(pl.userId);
+            if (!slot) continue;
+            const standing = slot.rig && slot.ready ? slot.rig.height() : (p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId)).heightCm / 100;
+            tmp.set(pl.x, (pl.movement === 'sit' ? standing * 0.75 : standing) + 0.25, -pl.z).project(camera);
             if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.2 || Math.abs(tmp.y) > 1.2) continue;
             if (!pl.isSelf && (distances.get(pl.userId) ?? 0) > 22) continue;
             next.push({
@@ -199,9 +313,10 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         if (!alive) return;
         raf = requestAnimationFrame(loop);
         if (now - lastDraw < FRAME_MS) return;
+        const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : FRAME_MS / 1000;
         lastDraw = now;
         try {
-          draw(now);
+          draw(now, dt);
         } catch (e) {
           alive = false;
           cancelAnimationFrame(raf);
@@ -213,6 +328,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       stop.current = () => {
         alive = false;
         cancelAnimationFrame(raf);
+        for (const slot of slots.values()) freeRig(slot);
+        slots.clear();
         if (built) for (const g of built.owned) g.dispose();
         disposeShared();
         renderer.dispose();
@@ -224,19 +341,26 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 
   if (failure) {
     return (
-      <View style={{ width: props.width, height: props.height }}>
-        <TopDownRenderer {...props} />
-        <View style={[styles.notice, { backgroundColor: colors.surface }]} pointerEvents="none">
-          <Text variant="caption" tone="muted">
-            {t('multiplayer.threeWorldViewBase.viewCouldNotStart', { reason: failure.slice(0, 80) })}</Text>
-        </View>
+      <View style={[styles.failure, { width: props.width, height: props.height, backgroundColor: colors.background }]}>
+        <Text variant="bodyStrong" style={{ textAlign: 'center' }}>
+          {t('multiplayer.threeWorldViewBase.viewCouldNotStart', { reason: failure.slice(0, 80) })}
+        </Text>
+        <Button
+          label={t('common.shared.retry')}
+          onPress={() => {
+            stop.current?.();
+            stop.current = null;
+            setFailure(null);
+            setAttempt((a) => a + 1);
+          }}
+        />
       </View>
     );
   }
 
   return (
     <View style={{ width: props.width, height: props.height }} accessibilityLabel={t('multiplayer.threeWorldViewBase.virtualWorld3DView')}>
-      <GLView style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} />
+      <GLView key={attempt} style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} />
       {labels.map((l) => (
         <Pressable
           key={l.id}
@@ -259,7 +383,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 const styles = StyleSheet.create({
   tag: { position: 'absolute', width: 120, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingVertical: 2, paddingHorizontal: 6 },
   tagText: { color: '#FFFFFF' },
-  notice: { position: 'absolute', left: 12, right: 12, bottom: 220, padding: 8, borderRadius: 10, opacity: 0.92 },
+  failure: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
 });
 
 export const ThreeWorldView = memo(ThreeWorldViewBase);

@@ -21,6 +21,10 @@ export { useAvatarOnboarding, useAvatarOnboardingRedirect } from './hooks/useAva
 export { useAvatarOf, useMyAvatar } from './hooks/avatarQueries';
 export { AvatarView } from './rendering/AvatarView';
 export { AvatarCreatorScreen } from './creator3d/screens/AvatarCreatorScreen';
+// The 3D avatar for other modules (the 3D rooms draw every player with it).
+export { createAvatarRig, type AvatarRig as CreatorAvatarRig } from './creator3d/runtime/avatarRig';
+export { demoCreatorConfig } from './creator3d/demo';
+export { useCreatorAvatarOf, useMyCreatorAvatar } from './creator3d/hooks/creatorQueries';
 export { AvatarBodyScreen } from './screens/BodyScreen';
 export { AvatarColorsScreen } from './screens/ColorsScreen';
 export { AvatarEditScreen } from './screens/EditScreen';

@@ -47,10 +47,13 @@ to existing code: contribute a `VenueDefinition` through `venues.definitions` an
 
 ## Renderers
 
-`rendering/rendererRegistry.ts` is the adapter point. Two renderers are registered: `ThreeWorldView` (3D, Three.js on expo-gl; the
-default) and `TopDownRenderer` (SVG; the user's alternative and the automatic fallback when a graphics context cannot be created).
-A renderer only draws `RenderState` plus an optional map of avatar configs; it owns no logic. The pure parts of the 3D renderer
-(`rendering/three/avatarSpec.ts`, `pose.ts`, `sceneSpec.ts`, `camera.ts`) have no Three.js import and are unit-tested in Node.
+`rendering/rendererRegistry.ts` is the adapter point. Since 2026-12-10 one renderer is registered: `ThreeWorldView` (3D, Three.js on
+expo-gl). The 2D map (`TopDownRenderer`) was removed at the owner's request; if a graphics context cannot be created the view says so
+and offers a retry. A renderer only draws `RenderState` plus a map of the players' 3D avatars (creator settings, loaded with
+`list_room_creator_avatars`); it owns no logic. Every player is drawn with their own 3D avatar (the creator's rigged character): the
+nearest 8 (`chooseDetail`) as the full model playing Walk / Run / Sit / emote clips (`roomAvatars.clipFor`), the others and anyone
+still loading as a light figure in their avatar's colours. The pure parts (`roomAvatars.ts`, `sceneSpec.ts`, `camera.ts`) have no
+Three.js import and are unit-tested in Node.
 
 ## Trust model
 
