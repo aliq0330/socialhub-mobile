@@ -63,6 +63,7 @@ export {
 export {
   AvatarBodyScreen,
   AvatarColorsScreen,
+  AvatarCreatorScreen,
   AvatarEditScreen,
   AvatarEditorProvider,
   AvatarFaceScreen,

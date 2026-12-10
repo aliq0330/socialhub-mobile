@@ -92,7 +92,7 @@ def neutral(img):
 
 def save_texture(img, path_no_ext, size, jpeg, make_neutral=False):
     if make_neutral:
-        img = neutral(img).convert('LA')
+        img = neutral(img)  # RGBA: grey + alpha (LA PNGs are not certain to upload through expo-gl)
     img.thumbnail((size, size), Image.LANCZOS)
     if jpeg:
         p = path_no_ext + '.jpg'
