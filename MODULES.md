@@ -64,7 +64,7 @@ React helpers (`@/core/modules`): `useIsModuleAvailable(id)`, `useModuleStates()
 | `friends` | preview | none | none | Profile: Friends |
 | `chat` | preview | `friends` | none | Messages tab |
 | `communities` | preview | `social` | `chat`, `moderation` | Home: Recommended communities. Communities screen |
-| `events` | preview | none | `voice`, `games`, `venues` | Home: Upcoming events. Events screen (links to Virtual places) |
+| `events` | preview | none | `voice`, `games`, `venues` | Home: Upcoming events. Real events (Supabase): discover, agenda, detail, create/edit, people under `/events`. No backend = "unavailable" note, never demo events. Pure rules in `engine/` |
 | `games` | preview | none | `events`, `friends` | Home: Popular games. Games screen |
 | `voice` | preview | none | none | Home: Active rooms. Voice rooms + Room details. `VoiceTransport` interface |
 | `video` | planned | `chat` | none | `VideoTransport` interface (scaffold) |

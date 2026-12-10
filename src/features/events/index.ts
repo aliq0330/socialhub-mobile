@@ -2,6 +2,9 @@ import { withModuleGate, type FeatureModule } from '@/core/modules';
 
 import { UpcomingEventsSection } from './components/UpcomingEventsSection';
 import { manifest } from './manifest';
+import { EventDetailScreen as EventDetailScreenBase } from './screens/EventDetailScreen';
+import { EventFormScreen as EventFormScreenBase } from './screens/EventFormScreen';
+import { EventPeopleScreen as EventPeopleScreenBase } from './screens/EventPeopleScreen';
 import { EventsScreen as EventsScreenBase } from './screens/EventsScreen';
 
 export const eventsModule: FeatureModule = {
@@ -12,5 +15,8 @@ export const eventsModule: FeatureModule = {
 };
 
 export const EventsScreen = withModuleGate(manifest.id, EventsScreenBase);
-export { useUpcomingEvents } from './hooks/useEvents';
-export type { EventCategory, SocialEvent } from './types';
+export const EventDetailScreen = withModuleGate(manifest.id, EventDetailScreenBase);
+export const EventFormScreen = withModuleGate(manifest.id, EventFormScreenBase);
+export const EventPeopleScreen = withModuleGate(manifest.id, EventPeopleScreenBase);
+export { useUpcomingEvents } from './hooks/eventQueries';
+export type { EventCategory, EventItem } from './engine/types';

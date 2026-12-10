@@ -16,6 +16,12 @@ export const NOTIFICATION_PARAMS = {
   venue_invite_received: ['sender_name', 'venue_name'],
   event_starting_soon: ['event_title', 'minutes'],
   event_invite_received: ['sender_name', 'event_title'],
+  event_request_received: ['sender_name', 'event_title'],
+  event_request_accepted: ['event_title'],
+  event_invite_accepted: ['sender_name', 'event_title'],
+  event_updated: ['event_title'],
+  event_cancelled: ['event_title'],
+  event_waitlist_promoted: ['event_title'],
   mention_received: ['sender_name', 'room_name'],
 } as const satisfies Record<string, readonly string[]>;
 

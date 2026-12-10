@@ -1,12 +1,36 @@
 export default {
   types: {
+    event_cancelled: {
+      body: '{{event_title}} was cancelled.',
+      title: 'Event cancelled',
+    },
+    event_invite_accepted: {
+      body: '{{sender_name}} accepted your invitation to {{event_title}}.',
+      title: 'Invitation accepted',
+    },
     event_invite_received: {
       body: '{{sender_name}} invited you to {{event_title}}.',
       title: 'Event invite',
     },
+    event_request_accepted: {
+      body: 'You are in: your request to join {{event_title}} was accepted.',
+      title: 'Request accepted',
+    },
+    event_request_received: {
+      body: '{{sender_name}} asked to join {{event_title}}.',
+      title: 'Join request',
+    },
     event_starting_soon: {
       body: '{{event_title}} starts in {{minutes}} minutes.',
       title: 'Event starting soon',
+    },
+    event_updated: {
+      body: '{{event_title}} has new details. Check the time and place.',
+      title: 'Event updated',
+    },
+    event_waitlist_promoted: {
+      body: 'You moved from the waitlist into {{event_title}}.',
+      title: 'A spot opened up',
     },
     friend_request_accepted: {
       body: '{{friend_name}} accepted your friend request.',

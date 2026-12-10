@@ -16,6 +16,10 @@ export const ROUTES = {
   chatJoin: (token: string) => `/chat/join/${encodeURIComponent(token)}`,
   profile: '/profile',
   events: '/events',
+  eventNew: '/events/new',
+  event: (eventId: string) => `/events/${encodeURIComponent(eventId)}`,
+  eventEdit: (eventId: string) => `/events/${encodeURIComponent(eventId)}/edit`,
+  eventPeople: (eventId: string) => `/events/${encodeURIComponent(eventId)}/people`,
   games: '/games',
   communities: '/communities',
   community: (id: string) => `/community/${encodeURIComponent(id)}`,
@@ -48,7 +52,4 @@ export const ROUTES = {
   worldJoin: (roomId: string) => `/world/join/${encodeURIComponent(roomId)}`,
   worldRoom: (roomId: string) => `/world/room/${encodeURIComponent(roomId)}`,
   worldLab: '/world/lab',
-  worldEvents: '/world/events',
-  worldEventNew: '/world/events/new',
-  worldEvent: (eventId: string) => `/world/event/${encodeURIComponent(eventId)}`,
 } as const;
