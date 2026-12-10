@@ -245,12 +245,13 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
   - Mekân odasındaki "yer tutucu" görünüm (bölge listesi + profil fotoğrafları) 2D avatar değil, profil fotoğrafı kullanıyor; dokunulmadı. `react-native-svg` paketi artık kodda kullanılmıyor ama `package.json`'da bırakıldı (yerel modül değişikliği riskine girmemek için).
   - **Doğrulandı:** `tsc` temiz; `npm test` 571/571; `i18n:check` 63/63; yerel web derlemesi (demo): `/avatar` → 3D oluşturucu, profil "3D avatarın" kartı, eski `/avatar/edit` → bulunamadı, konsol hatası yok.
   - **Doğrulanmadı:** telefon; canlı hesapla yeni satır oluşturma (yeni sabit değerlerle) — yerel tablo kontrolüne uygun ama canlıda denenmedi (Doğrulanması gerekiyor).
+  - **Birleşme ve yayın (2026-12-10):** PR [#28](https://github.com/aliq0330/socialhub-mobile/pull/28) **MERGED** (`6bdad34`). `main` üzerinde CI, Web ve Deploy yeşil: veritabanı "Remote database is up to date" (bu adımda migration yok, `database` işi atlandı); EAS `preview` grubu `9831ae68-37c8-4d4a-bede-97a622be7b24` ("Uploaded 2 app bundles"). **Üç adımın üçü de birleşti ve yayımlandı.** Telefonda hiçbiri denenmedi (Doğrulanması gerekiyor). Bu not bir sonraki PR ile `main`'e girer.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-10
 - **Görev:** Herkesin avatarı 3D (bölüm 10g, adım 3: 2D avatar kodu tamamen silindi).
 - **Önemli dosyalar:** `src/features/avatar/{index,public,errors}.ts`, `creator3d/services/creatorService.ts`, `creator3d/hooks/creatorQueries.ts`, `components/AvatarHomeRedirect.tsx`, `app/avatar/{_layout,index}.tsx`, `supabase/verification/client_live.mjs`.
-- **Son durum:** bölüm 10g; adım 1 (#26) ve adım 2 (#27) MERGED ve yayımlandı (Deploy yeşil, migration canlıda), adım 3 PR'ı açılıyor.
+- **Son durum:** bölüm 10g; adım 1 (#26), adım 2 (#27) ve adım 3 (#28) MERGED ve yayımlandı (Deploy yeşil, migration canlıda, EAS `9831ae68-…`). Telefon testi bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-10
