@@ -287,6 +287,7 @@ export default {
     text3DWorld: '3D dünya',
   },
   perfOverlay: {
+    toggle: 'Performans değerlerini göster veya gizle',
     label: 'Bu odanın performans değerleri',
     loads: 'Avatar yükleme: son {{last}} ms · ortalama {{avg}} ms · en yavaş {{max}} ms ({{count}} yüklendi)',
     loadsNone: 'Avatar yükleme: henüz yok',

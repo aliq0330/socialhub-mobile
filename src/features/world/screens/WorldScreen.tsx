@@ -34,6 +34,7 @@ const createStyles = (t: Theme) => ({
   pill: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.md, minHeight: 44, borderRadius: 22, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
   grow: { flex: 1 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
+  roundOn: { borderColor: t.colors.primary, borderWidth: 2 },
   bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: t.spacing.md, gap: t.spacing.md },
   controls: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
   centered: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.lg, padding: t.spacing.xl },
@@ -187,14 +188,22 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           <Pressable style={styles.round} onPress={() => void leave()} accessibilityRole="button" accessibilityLabel={t('common.shared.leaveRoom')}>
             <Icon name="close" size={22} />
           </Pressable>
-          {/* Hidden: press and hold the room name to show or hide the performance numbers (docs/MOBILE-3D-PERFORMANCE.md). */}
-          <Pressable style={[styles.pill, styles.grow]} onLongPress={() => setShowPerf((v) => !v)} delayLongPress={800}>
+          <View style={[styles.pill, styles.grow]}>
             <Text variant="bodyStrong" numberOfLines={1} style={styles.grow}>
               {active.room.name}
             </Text>
             <Text variant="caption" tone="muted">
               {frame ? frame.others.length + 1 : 1}/{active.room.capacity}
             </Text>
+          </View>
+          <Pressable
+            style={[styles.round, showPerf && styles.roundOn]}
+            onPress={() => setShowPerf((v) => !v)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: showPerf }}
+            accessibilityLabel={t('multiplayer.perfOverlay.toggle')}
+          >
+            <Icon name="pulse-outline" size={20} />
           </Pressable>
           <Pressable style={styles.round} onPress={() => setSheet('settings')} accessibilityRole="button" accessibilityLabel={t('common.shared.roomSettings')}>
             <Icon name="settings-outline" size={20} />
