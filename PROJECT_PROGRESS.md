@@ -138,7 +138,7 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | iOS | `expo export --platform ios` başarılı (Faz 5 dalı dahil). Gerçek derleme/çalıştırma yok |
 | Android | `expo export --platform android` başarılı (Faz 5 dalı dahil). Gerçek derleme/çalıştırma yok |
 | Masaüstü tarayıcı | World 3D/2D ve karakter laboratuvarı headless Chromium'da görüldü (yazılım render) |
-| **Gerçek cihaz** | **Hiç yapılmadı.** `DEVICE_TESTED` olan özellik yok |
+| **Gerçek cihaz** | **Hiç yapılmadı.** `DEVICE_TESTED` olan özellik yok. (2026-12-10 ek: sahibinin iPhone ekran görüntüsünde 3D oluşturucu Expo Go'da açılıp çiziliyor; hız, bellek, yükleme süresi ölçülmedi, sistemli test değil, bu yüzden `DEVICE_TESTED` sayılmaz.) |
 | CI | `ci.yml` PR #9 için yeşil |
 
 ## 9. Git ve PR geçmişi
@@ -159,7 +159,8 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | [#20](https://github.com/aliq0330/socialhub-mobile/pull/20) | `claude/cool-tesla-eby0n8` | **MERGED** (sahibinin açık onayı "işlemi bitirince merge et"; CI ve Deploy yeşil) | 3D avatar oluşturucu: bake boru hattı, erkek/kadın temel, 112 kaydırıcı, modüler gardırop, ekran, `creator_config` migration'ı |
 | [#22](https://github.com/aliq0330/socialhub-mobile/pull/22) | `claude/cool-tesla-eby0n8` | **MERGED** (sahibinin onayı "Sonra merge et"; CI, Deploy, Web yeşil) | Oluşturucu düzeltmeleri + GitHub Pages web sitesi |
 | [#23](https://github.com/aliq0330/socialhub-mobile/pull/23) | `claude/cool-tesla-eby0n8` | **MERGED** (aynı onay kapsamında; CI, Deploy, Web yeşil) | Web'de `Alert.alert` onaylarını tarayıcıda çalıştırma |
-| [#24](https://github.com/aliq0330/socialhub-mobile/pull/24) | `claude/cool-tesla-eby0n8` | **AÇIK (REVIEW)**, birleştirme için sahibin onayı bekleniyor | Gerçekçi yüz: Meshy AI başlarından yüz şekli + ten dokusu |
+| [#24](https://github.com/aliq0330/socialhub-mobile/pull/24) | `claude/cool-tesla-eby0n8` | **MERGED** (sahibinin onayı "Birleştir"; CI, Deploy, Web yeşil; EAS grubu `a118c6eb`, 4 yeni varlık) | Gerçekçi yüz: Meshy AI başlarından yüz şekli + ten dokusu |
+| [#25](https://github.com/aliq0330/socialhub-mobile/pull/25) | `claude/cool-tesla-eby0n8` | Sahibinin onayı "Evet yap ve merge et" ile birleştirilecek | Yeni avatarlarda varsayılan yüz: Gerçekçi; klasik seçenekler kalır |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -202,13 +203,27 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Takip düzeltmesi (PR [#23](https://github.com/aliq0330/socialhub-mobile/pull/23), MERGED; sahibinin "Sonra merge et" onayı kapsamında sayıldı; CI, Deploy, Web yeşil; Pages hâlâ 404):** web'de `Alert.alert` hiçbir şey yapmıyordu (çıkış, arkadaş silme/engelleme, topluluktan ayrılma vb. onayları açılmıyordu). `installWebAlert()` bunları tarayıcının `alert`/`confirm` pencerelerine bağlar; birim testi 5/5, yerelde "Demo modundan çık" onayı denendi. Supabase Redirect URLs listesine site adresinin eklenmesi gerekiyor olabilir (Doğrulanması gerekiyor: bu oturumda Supabase yönetim anahtarı yoktu, liste okunamadı).
 - **Hâlâ eksik:** yara izi, doğum lekesi, saç uzunluk/yoğunluk kaydırıcıları, sol/sağ ayrı yüz kaydırıcıları, LOD/Draco; oluşturucu dünyaya bağlı değil (teknik borç 24, 25, 27, 29).
 
-## 10e. Gerçekçi yüz (Meshy AI'dan) — REVIEW (2026-12-10, PR [#24](https://github.com/aliq0330/socialhub-mobile/pull/24))
+## 10e. Gerçekçi yüz (Meshy AI'dan) — MERGED (2026-12-10, PR [#24](https://github.com/aliq0330/socialhub-mobile/pull/24))
+- **Birleşme (2026-12-10):** sahibinin onayı "Birleştir". `main` üzerinde CI, Deploy (EAS `preview` grubu `a118c6eb-b662-4fdd-b09e-b264f9b7d3ac`, "Uploaded 4 assets (reused 310)": yeni dokular ve `shapes.bin` gitti) ve Web yeşil. GitHub Pages hâlâ 404 (sahibin Pages ayarı gerekiyor).
+- **Sahibinin geri bildirimi:** "Yüz hala eskisi gibi duruyor". Ekran görüntüsünde "Oval" seçiliydi, yani gerçekçi yüz yalnız "Gerçekçi" düğmesine basınca geliyordu. Bu, aşağıdaki 10f değişikliğinin nedeni. Telefonda "Gerçekçi"nin çalıştığı henüz görülmedi (Doğrulanması gerekiyor).
 - **İstek:** sahibi "daha gerçekçi, güzel ve yakışıklı" yüz istedi; önerim üzerine yapay zekâ ile iki portre üretip Meshy AI'da (image-to-3D) erkek ve kadın baş modeli yaptı ve `aliq0330-patch-1` dalına yükledi (commit `5471718`; dosyalar depoya eklenmedi, 13 MB ve 17 MB).
 - **Yapılan:** `tools/avatar-creator/fit_face.py`: Meshy başı bizim temel modele oturtulur (benzerlik ICP + 6 tur normal yönünde izdüşüm, difüzyonla doldurma, UV dikişi kaynağı, boyunda sönümleme); fark yeni tek yönlü morph `faceRealistic` olarak `shapes.bin`'e eklenir (göz, diş, kaş, kirpik ve göz/çene kemikleri de taşınır). Meshy renk dokusu 2048² yeni ten dokusuna (`skin_realistic_<sex>.jpg`) aktarılır, renk vücuda eşlenir. Kadın başı bone giydiği için yalnızca yüz alınır (`--face-only`). Oluşturucuda Yüz > Yüz şekli > **Gerçekçi** hazır ayarı (şekil + doku + kaş kartlarını gizleme), Ten'de "Gerçekçi yüz" dokusu, Kaş'ta "Yok (boyalı kaş)" seçeneği. tr/en çeviriler.
 - **Doğrulandı:** erkek yüzde Meshy yüzeyine uzaklık medyan 2,2 mm → 0,7 mm; kesit çizimlerinde kadın yüzü de oturuyor; yeniden çalıştırma bayt bayt aynı `shapes.bin`; `tsc` temiz; `npm test` 656/656; `i18n:check` 64/64; QA render'larında iki cinsiyet, saçlı/saçsız, gülümseme ifadesi; yerel web derlemesinde "Gerçekçi" düğmesi uygulandı (`docs/avatar-creator/realistic-face.jpg`).
 - **Doğrulanmadı / sınırlar:** telefon (hiç); şekil farkı küçük (birkaç mm), görünümün çoğu dokudan geliyor ve doku yalnız bu yüze uygun; normal haritası (gözenek, kıvrım) aktarılmadı; kadında saçsız görünümde saç çizgisinde yumuşak geçiş görünür; boyut: doku +0,34 MB/cinsiyet, `shapes.bin` +0,12 MB/cinsiyet. **Lisans: Doğrulanması gerekiyor** — Meshy koşulları (4 Aralık 2026 sürümü, bölüm 3.2): ücretsiz planda çıktı Meshy'nin, CC BY 4.0 ile kullanılabilir (Meshy'ye atıf şartı); ücretli planda kullanıcının. Hangi plan kullanıldı ve portreleri üreten aracın koşulları sahibe soruldu. `assets/characters/THIRD_PARTY.md`.
 
+## 10f. Varsayılan yüz: Gerçekçi — 2026-12-10, PR [#25](https://github.com/aliq0330/socialhub-mobile/pull/25) (sahibinin onayı "Evet yap ve merge et")
+- **İstek:** sahibi eski yüzü kaldırıp her şeyi gerçekçi yüz üzerinden yapmayı sordu; önerim: silmek yerine yeni avatarlarda varsayılan yapmak, eski şekil/ten/kaşları "klasik" seçenek olarak bırakmak, kayıtlı avatarlara dokunmamak. Onaylandı.
+- **Yapılan:** `createDefaultCreatorConfig`: `faceRealistic: 1`, `skin_realistic_<cinsiyet>`, boyalı kaş (`none`). Sıfırla da bunu verir. Yüz şekli listesinde "Gerçekçi" ilk sırada. Gerçekçi dokudayken klasik bir şekil (ör. Oval) seçilince ilk klasik ten ve klasik kaş kartı geri gelir (gerçekçi doku yalnız o yüze uyuyor); kullanıcının seçtiği klasik ten korunur. Cinsiyet değişince yüz türü korunur (gerçekçi → gerçekçi, klasik ten → karşı cinsin aynı teni). Rastgele hâlâ yalnız klasik yüz seçer. Kayıtlı avatarlar değişmez (migration yok, veritabanı değişikliği yok).
+- **Doğrulandı:** `tsc` temiz; `npm test` 658/658 (yeni testler: varsayılan gerçekçi, klasik şekle dönüş, cinsiyet değişimi; geçersiz ten artık varsayılan gerçekçi tene düşer, beklenti buna göre güncellendi); `i18n:check` 64/64; yerel web derlemesinde oluşturucu kadın ve erkekte gerçekçi yüzle açıldı, "Gerçekçi" ilk ve seçili, "Oval" klasik ten ve kaşla geldi.
+- **Doğrulanmadı / riskler:** telefon (Doğrulanması gerekiyor). Gerçekçi doku telefonda yüklenemezse varsayılan avatarda kaş kartı da olmaz; o durumda 1024 boyutlu doku denenebilir. Varsayılan kısa erkek saçında web render'ında alında tırtıklı kenar var; klasik yüzde de aynısı görüldü (önceden vardı, bu değişiklikten değil).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-10
+- **Görev:** Varsayılan yüz gerçekçi oldu (bölüm 10f). Önceki görev: gerçekçi yüz (10e, PR #24 birleşti).
+- **Önemli dosyalar:** `src/features/avatar/creator3d/engine/{config,sliders}.ts`, `__tests__/creator3d.test.ts`, `docs/AVATAR-CREATOR.md`.
+- **Son durum:** bölüm 10f; PR birleştirildikten sonra CI/Deploy/Web sonucu bu bölüme işlenir. GitHub Pages hâlâ 404 (sahibin Pages ayarı). Meshy plan/lisans bilgisi bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-10
 - **Görev:** Gerçekçi yüz (bölüm 10e, PR [#24](https://github.com/aliq0330/socialhub-mobile/pull/24), açık). Önceki görev: oluşturucu düzeltmeleri + web (10d, PR #22 ve #23 birleşti).
 - **Önemli dosyalar:** `tools/avatar-creator/fit_face.py`, `assets/avatar-creator/{male,female}/{shapes.bin,manifest.json,textures/skin_realistic_*.jpg}`, `src/features/avatar/creator3d/engine/{sliders,config}.ts`, `runtime/avatarRig.ts`, `components/CreatorPanel.tsx`, `docs/AVATAR-CREATOR.md`.

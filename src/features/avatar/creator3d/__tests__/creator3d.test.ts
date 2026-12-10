@@ -6,6 +6,7 @@ import { describe, it } from 'node:test';
 import {
   BROW_NONE,
   BROW_STYLES,
+  CLASSIC_BROW,
   REALISTIC_SKIN,
   CREATOR_CONFIG_MAX_BYTES,
   applyBodyPreset,
@@ -483,6 +484,46 @@ describe('realistic face (fitted from a sculpted head)', () => {
     assert.equal(c.morphs.faceRealistic, undefined);
     assert.equal(c.appearance.browStyle, BROW_NONE);
     assert.equal(c.appearance.skinTexture, 'realistic_male');
-    assert.equal(normalizeCreatorConfig({ sex: 'female', appearance: { skinTexture: 'realistic_male' } }).appearance.skinTexture, 'young_caucasian_female');
+    // a skin of the other sex is not allowed and falls back to the default skin (the realistic one since it became the default)
+    assert.equal(normalizeCreatorConfig({ sex: 'female', appearance: { skinTexture: 'realistic_male' } }).appearance.skinTexture, 'realistic_female');
+    assert.equal(normalizeCreatorConfig({ sex: 'female', appearance: { skinTexture: 'young_caucasian_male' } }).appearance.skinTexture, 'realistic_female');
+  });
+
+  it('new avatars start with the realistic face, and the classic faces, skins and brow cards stay available', () => {
+    for (const sex of ['male', 'female'] as const) {
+      const d = createDefaultCreatorConfig(sex);
+      assert.deepEqual(d.morphs, { faceRealistic: 1 });
+      assert.equal(d.appearance.skinTexture, REALISTIC_SKIN[sex]);
+      assert.equal(d.appearance.browStyle, BROW_NONE);
+      assert.deepEqual(applyFacePreset(d, 'realistic').morphs, d.morphs);
+      // a classic face preset from the default also brings back a classic skin and brow cards (the realistic picture only fits its face)
+      const oval = applyFacePreset(d, 'oval');
+      assert.equal(oval.morphs.faceRealistic, undefined);
+      assert.equal(oval.morphs.faceOval, 1);
+      assert.equal(oval.appearance.skinTexture, skinTexturesFor(sex)[0]);
+      assert.equal(oval.appearance.browStyle, CLASSIC_BROW[sex]);
+      // ...but a classic skin and brows the user chose are kept
+      const picked = { ...oval, appearance: { ...oval.appearance, skinTexture: skinTexturesFor(sex)[1]!, browStyle: 'eyebrow005' } };
+      assert.equal(applyFacePreset(picked, 'round').appearance.skinTexture, skinTexturesFor(sex)[1]);
+      assert.equal(applyFacePreset(picked, 'round').appearance.browStyle, 'eyebrow005');
+      assert.ok(skinTexturesFor(sex).length > 2, 'classic skins are still offered');
+      // a saved classic avatar is not changed by normalize
+      const classic = normalizeCreatorConfig({ sex, morphs: { faceOval: 1 }, appearance: { skinTexture: skinTexturesFor(sex)[0], browStyle: CLASSIC_BROW[sex] } });
+      assert.deepEqual(classic.morphs, { faceOval: 1 });
+      assert.equal(classic.appearance.skinTexture, skinTexturesFor(sex)[0]);
+      assert.equal(classic.appearance.browStyle, CLASSIC_BROW[sex]);
+    }
+  });
+
+  it('switching sex keeps the face kind: realistic stays realistic, a classic skin and brow cards stay classic', () => {
+    const real = switchSex(createDefaultCreatorConfig('female'), 'male');
+    assert.equal(real.morphs.faceRealistic, 1);
+    assert.equal(real.appearance.skinTexture, 'realistic_male');
+    assert.equal(real.appearance.browStyle, BROW_NONE);
+    const classicFemale = normalizeCreatorConfig({ sex: 'female', morphs: { faceOval: 1 }, appearance: { skinTexture: 'young_caucasian_female', browStyle: 'eyebrow009' } });
+    const classicMale = switchSex(classicFemale, 'male');
+    assert.equal(classicMale.morphs.faceRealistic, undefined);
+    assert.equal(classicMale.appearance.skinTexture, 'young_caucasian_male');
+    assert.equal(classicMale.appearance.browStyle, CLASSIC_BROW.male);
   });
 });
