@@ -26,6 +26,8 @@ import { CREATOR_FILES } from '../runtime/generatedAssets';
 import { creatorConfigService } from '../services';
 import { MAX_FAVOURITES, cleanName } from '../store/creatorLocal';
 import { useCreatorStore } from '../store/creatorStore';
+import { setStageSink } from '../runtime/stage';
+import { clearCrumb, writeCrumb } from '../services/launchGuardStore';
 
 const CATEGORY_ICON: Readonly<Record<CreatorCategory, IconName>> = {
   gender: 'male-female-outline',
@@ -145,6 +147,17 @@ export function AvatarCreatorScreen() {
   const [done, setDone] = useState(false);
   useNoSwipeBack();
 
+  // crash guard: leave a breadcrumb of the loading stage; it is removed when the creator is ready or closed normally, so one
+  // that is still there at the next launch means the app was killed while loading (see engine/launchGuard.ts)
+  useEffect(() => {
+    setStageSink((stage) => writeCrumb(stage, required));
+    writeCrumb('open', required);
+    return () => {
+      setStageSink(null);
+      clearCrumb();
+    };
+  }, [required]);
+
   const [history, setHistory] = useState<History<AvatarCreatorConfig>>(() => createHistory(initialConfig()));
   const [preview, setPreview] = useState<AvatarCreatorConfig | null>(null);
   const [comparing, setComparing] = useState(false);
@@ -197,6 +210,7 @@ export function AvatarCreatorScreen() {
 
   const onStatus = useCallback((s: ViewportStatus, st: CreatorStats | null, e: string | null) => {
     setStatus(s);
+    if (s === 'ready') clearCrumb(); // the creator got through loading: the launch is fine
     if (st) setStats(st);
     setError(e);
   }, []);

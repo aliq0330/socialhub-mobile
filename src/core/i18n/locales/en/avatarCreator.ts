@@ -53,6 +53,8 @@ export default {
     skipForNow: "Skip for now",
   },
   profile: {
+    interrupted: "The 3D creator closed the app while it was loading (last stage: {{stage}}). It was not opened automatically this time; you can open it from here. Please tell the developer this stage name.",
+    interruptedTitle: "Something went wrong last time",
     title: "Your 3D avatar",
     none: "No 3D avatar yet",
     noneHint: "Build the character that shows on your profile and walks in the 3D rooms.",

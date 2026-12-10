@@ -53,6 +53,8 @@ export default {
     skipForNow: "Şimdilik geç",
   },
   profile: {
+    interrupted: "3D oluşturucu yüklenirken uygulama kapandı (son aşama: {{stage}}). Bu sefer kendiliğinden açılmadı; buradan açabilirsiniz. Lütfen bu aşama adını geliştiriciye iletin.",
+    interruptedTitle: "Geçen sefer bir sorun oldu",
     title: "3D avatarın",
     none: "Henüz 3D avatar yok",
     noneHint: "Profilinde görünecek ve 3D odalarda dolaşacak karakterini oluştur.",

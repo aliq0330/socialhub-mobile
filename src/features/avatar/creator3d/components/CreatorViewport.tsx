@@ -7,6 +7,7 @@ import { DEFAULT_ORBIT, VIEW_YAW, approach, clampOrbit, framing, orbitPosition, 
 import type { CameraFocus } from '../engine/sliders';
 import type { AvatarCreatorConfig, Sex } from '../engine/types';
 import { createAvatarRig, type AvatarRig, type CreatorStats } from '../runtime/avatarRig';
+import { reportStage } from '../runtime/stage';
 
 export type ViewportStatus = 'loading' | 'ready' | 'error';
 
@@ -121,6 +122,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
   }, [gesture]);
 
   const onContextCreate = useCallback((gl: ExpoWebGLRenderingContext) => {
+    reportStage('gl:context');
     let alive = true;
     const canvas = ((gl as unknown as { canvas?: HTMLCanvasElement }).canvas ?? {
       width: gl.drawingBufferWidth,

@@ -5,13 +5,15 @@ import { ROUTES } from '@/core/config';
 import { useAuthState, useCurrentUserId } from '@/features/account/public';
 
 import { useMyCreatorAvatar } from '../creator3d/hooks/creatorQueries';
+import { mayAutoOpenCreator } from '../creator3d/engine/launchGuard';
+import { readCrumb, writeCrumb } from '../creator3d/services/launchGuardStore';
 import { needsCreatorOnboarding } from '../creator3d/services/onboarding';
 
 const promptedThisSession = new Set<string>();
 
 /**
  * Everyone has a 3D avatar: a signed-in account without one is sent to the 3D creator in its required mode (it cannot be left
- * until the avatar is saved). Real accounts only (demo mode is not onboarded), at most once per app session, and only after the
+ * until the avatar is saved). Real accounts only (demo mode is not onboarded), at most once per app session, never after a creator launch that did not finish (crash guard), and only after the
  * saved look was read successfully (a failed check never traps anyone; the next start asks again).
  */
 export function useAvatarOnboardingRedirect(): void {
@@ -27,6 +29,12 @@ export function useAvatarOnboardingRedirect(): void {
   useEffect(() => {
     if (!needed || userId === null || promptedThisSession.has(userId)) return;
     promptedThisSession.add(userId);
-    router.push(`${ROUTES.avatarCreator}?required=1`);
+    // A previous creator launch that never finished (the app was killed) must not be repeated automatically: the app would never
+    // reach the home screen. The profile then says where it stopped and the user can still open the creator by hand.
+    void readCrumb().then((previous) => {
+      if (!mayAutoOpenCreator(previous)) return;
+      writeCrumb('auto-open', true);
+      router.push(`${ROUTES.avatarCreator}?required=1`);
+    });
   }, [needed, userId, router]);
 }
