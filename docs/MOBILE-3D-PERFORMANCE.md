@@ -12,7 +12,7 @@ The primitive avatars and the 2D map described below were **replaced** (kept her
 * Animations are the avatar's real clips: Idle, Walk, Run, Sit idle (chair), Wave, Dance, Clap, Laugh, Cheer (`clipFor`).
 * No 2D map, no 2D fallback: if the graphics context fails the view says so and offers a retry.
 * **How to measure on a phone (2026-12-10):** Expo Go's developer menu (SDK 58) has no performance monitor, so the room has its own
-  overlay. Press and **hold the room name** at the top of a 3D room for about one second: three lines appear (hold again to hide).
+  overlay. Tap the **pulse button** at the top right of a 3D room (next to the settings gear; it is outlined while on): three lines appear (tap again to hide).
   They show frames per second, the worst gap between two frames in the last second, how long drawing itself took (JavaScript side),
   how many players are drawn as full avatars, triangles and draw calls of the last frame, and how long full avatars took to appear
   (last, average, slowest). Pure helpers: `rendering/three/perfMeter.ts` (unit-tested). The overlay is off by default and keeps nothing.

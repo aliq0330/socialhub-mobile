@@ -287,6 +287,7 @@ export default {
     text3DWorld: '3D world',
   },
   perfOverlay: {
+    toggle: 'Show or hide performance numbers',
     label: 'Performance numbers of this room',
     loads: 'Avatar load: last {{last}} ms · average {{avg}} ms · slowest {{max}} ms ({{count}} loaded)',
     loadsNone: 'Avatar load: none yet',
