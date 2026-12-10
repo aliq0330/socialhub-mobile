@@ -80,6 +80,14 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 8. A multi-user feature is not "multi-user tested" with mocks: use independent users with their own clients against the real project (`supabase/verification/live_chat.py`) and delete everything afterwards. Say how many users and machines.
 9. Push must be sent by a server (Edge Function); no push secret in the app. Until it exists the in-app inbox is the only delivery and the docs say so.
 
+## J. Games (multiplayer)
+1. The server is the only judge. Clients send intents (`answer`, `word`, `flip`, ...) through `game_act`; turn order, timing (server clock), validity, points, winners and results are decided in SECURITY DEFINER functions under row locks. A client-sent score or extra field is ignored, never trusted.
+2. Clients cannot read or write game tables (only the `games` catalogue is readable). Session state is secret; every player gets a per-viewer redacted view from `game_state`. Hidden information (answers before the reveal, face-down cards) is never sent to a device early, and nothing that leaks it (e.g. a score jump during an open question) is shown.
+3. Realtime for games is a hint only (private topic `game:<room>`, authorised by `can_use_game_topic`); clients fetch a snapshot, and a snapshot with a lower version never replaces a newer one. Polling stays as the safety net.
+4. Every move carries a client action id (idempotency); results are written once by the server and are immutable.
+5. A new game = its manifest + settings in the client catalogue, its handler and view functions in SQL, one view component, texts in tr/en. The parity test (`engine/__tests__/serverParity.test.ts`) must keep client mirrors and the migration in step.
+6. A game is "multiplayer tested" only after a live run with independent real users (`supabase/verification/live_games.py`), with everything deleted afterwards. A screen alone does not make a game done.
+
 ## G. Mandatory workflow of every task
 1. **Read `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` (all three, together) before starting.** Then check the current state (`git log`, open PRs, "Devam eden işler").
 2. Inspect the modules the task touches. Do not guess.

@@ -1,21 +1,62 @@
-import { delay } from '@/shared/utils';
+import type { ServiceResult } from '../../../shared/utils/result.ts';
+import type {
+  ActResult, CatalogEntry, FriendPlaying, GameAction, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
+  LeaderboardScope, QueueEntry, RoomSnapshot, Visibility,
+} from '../engine/types.ts';
 
-import type { Game } from '../types';
+export type Source = 'supabase' | 'unavailable';
 
-export interface GamesService {
-  listPopular(): Promise<Game[]>;
+export interface CreateRoomInput {
+  gameId: string;
+  name: string;
+  visibility: Visibility;
+  maxPlayers: number;
+  minPlayers: number;
+  settings: Record<string, string | number>;
+  allowSpectators: boolean;
 }
 
-const MOCK_GAMES: Game[] = [
-  { id: 'game-quizrush', title: 'QuizRush', genre: 'Trivia', tagline: 'Race friends to the right answer', playersOnline: 2840, minPlayers: 2, maxPlayers: 8, rating: 4.7, icon: 'help-circle', accent: 3 },
-  { id: 'game-sketchwave', title: 'SketchWave', genre: 'Party', tagline: 'Draw it, guess it, laugh about it', playersOnline: 1930, minPlayers: 3, maxPlayers: 10, rating: 4.8, icon: 'brush', accent: 2 },
-  { id: 'game-wordforge', title: 'WordForge', genre: 'Puzzle', tagline: 'Build words, steal the board', playersOnline: 1275, minPlayers: 2, maxPlayers: 4, rating: 4.5, icon: 'text', accent: 1 },
-  { id: 'game-tacticore', title: 'Tacticore', genre: 'Strategy', tagline: 'Short, sharp turn-based duels', playersOnline: 860, minPlayers: 2, maxPlayers: 2, rating: 4.4, icon: 'extension-puzzle', accent: 0 },
-  { id: 'game-highcard', title: 'High Card Club', genre: 'Cards', tagline: 'Bluff your way to the top table', playersOnline: 640, minPlayers: 2, maxPlayers: 6, rating: 4.3, icon: 'albums', accent: 4 },
-];
+export type RealtimeStatus = 'connecting' | 'connected' | 'reconnecting' | 'closed';
 
-export const mockGamesService: GamesService = {
-  listPopular: () => delay([...MOCK_GAMES].sort((a, b) => b.playersOnline - a.playersOnline)),
-};
+/**
+ * Games over the database functions of migration 20260901000000. The server decides everything (who may join, whose turn it is,
+ * whether a move is valid, the score, the winner); this port only carries calls. No demo data: without a backend every call
+ * answers `not_configured`, and the screens say so.
+ */
+export interface GamesService {
+  readonly source: Source;
 
-export const gamesService: GamesService = mockGamesService;
+  catalog(): Promise<ServiceResult<CatalogEntry[]>>;
+  listRooms(gameId: string | null): Promise<ServiceResult<GameRoom[]>>;
+  myRooms(): Promise<ServiceResult<GameRoom[]>>;
+  friendsPlaying(): Promise<ServiceResult<FriendPlaying[]>>;
+
+  createRoom(input: CreateRoomInput): Promise<ServiceResult<string>>;
+  joinRoom(roomId: string, asSpectator?: boolean): Promise<ServiceResult<string>>;
+  joinByCode(code: string, asSpectator?: boolean): Promise<ServiceResult<string>>;
+  leaveRoom(roomId: string): Promise<ServiceResult<true>>;
+  setReady(roomId: string, ready: boolean): Promise<ServiceResult<true>>;
+  kick(roomId: string, userId: string): Promise<ServiceResult<true>>;
+  updateRoom(roomId: string, patch: { name?: string; visibility?: Visibility; maxPlayers?: number; settings?: Record<string, string | number>; allowSpectators?: boolean }): Promise<ServiceResult<true>>;
+  start(roomId: string): Promise<ServiceResult<string>>;
+  rematch(roomId: string): Promise<ServiceResult<true>>;
+
+  /** The room as I may see it (also: heartbeat, lazy timers on the server). */
+  state(roomId: string): Promise<ServiceResult<RoomSnapshot>>;
+  /** One move. `actionId` makes a retried request harmless (the server answers `duplicate`). */
+  act(roomId: string, actionId: string, action: GameAction): Promise<ServiceResult<ActResult>>;
+
+  invite(roomId: string, userId: string): Promise<ServiceResult<string>>;
+  myInvites(): Promise<ServiceResult<Invitation[]>>;
+  respondInvite(invitationId: string, accept: boolean): Promise<ServiceResult<string | null>>;
+
+  queueJoin(gameId: string): Promise<ServiceResult<QueueEntry | null>>;
+  queueStatus(): Promise<ServiceResult<QueueEntry | null>>;
+  queueLeave(): Promise<ServiceResult<true>>;
+
+  leaderboard(gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope): Promise<ServiceResult<LeaderboardRow[]>>;
+  history(before?: string | null): Promise<ServiceResult<HistoryEntry[]>>;
+
+  /** Realtime "changed" hints for one room (private topic `game:<room id>`). Returns the unsubscribe function. */
+  subscribeRoom(roomId: string, handlers: { onChange(): void; onStatus(status: RealtimeStatus): void }): () => void;
+}

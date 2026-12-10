@@ -2,7 +2,13 @@ import { withModuleGate, type FeatureModule } from '@/core/modules';
 
 import { PopularGamesSection } from './components/PopularGamesSection';
 import { manifest } from './manifest';
-import { GamesScreen as GamesScreenBase } from './screens/GamesScreen';
+import { CreateGameRoomScreen as CreateGameRoomScreenBase } from './screens/CreateGameRoomScreen';
+import { GameDetailScreen as GameDetailScreenBase } from './screens/GameDetailScreen';
+import { GameHistoryScreen as GameHistoryScreenBase } from './screens/GameHistoryScreen';
+import { GameRoomScreen as GameRoomScreenBase } from './screens/GameRoomScreen';
+import { GamesHomeScreen as GamesHomeScreenBase } from './screens/GamesHomeScreen';
+import { LeaderboardScreen as LeaderboardScreenBase } from './screens/LeaderboardScreen';
+import { QuickMatchScreen as QuickMatchScreenBase } from './screens/QuickMatchScreen';
 
 export const gamesModule: FeatureModule = {
   manifest,
@@ -11,6 +17,12 @@ export const gamesModule: FeatureModule = {
   },
 };
 
-export const GamesScreen = withModuleGate(manifest.id, GamesScreenBase);
-export { usePopularGames } from './hooks/useGames';
-export type { Game, GameGenre } from './types';
+export const GamesScreen = withModuleGate(manifest.id, GamesHomeScreenBase);
+export const GameDetailScreen = withModuleGate(manifest.id, GameDetailScreenBase);
+export const CreateGameRoomScreen = withModuleGate(manifest.id, CreateGameRoomScreenBase);
+export const GameRoomScreen = withModuleGate(manifest.id, GameRoomScreenBase);
+export const QuickMatchScreen = withModuleGate(manifest.id, QuickMatchScreenBase);
+export const GameLeaderboardScreen = withModuleGate(manifest.id, LeaderboardScreenBase);
+export const GameHistoryScreen = withModuleGate(manifest.id, GameHistoryScreenBase);
+export { useGameCatalog } from './hooks/gameQueries';
+export type { CatalogEntry, GameCategory, GameManifest } from './engine/types';

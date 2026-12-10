@@ -1,0 +1,20 @@
+import type { ComponentType } from 'react';
+
+import type { GameAction, RoomSnapshot, SessionSnapshot } from '../engine/types';
+
+/** What every game module's play view receives. A view sends intents with `act`; it never computes scores or outcomes. */
+export interface GameViewProps {
+  snapshot: RoomSnapshot;
+  session: SessionSnapshot;
+  me: string | null;
+  /** I am a player (not a spectator) who is still in the game. */
+  playing: boolean;
+  offset: number;
+  /** Sends one move; resolves with the server's error code, or null when accepted. */
+  act(action: GameAction): Promise<string | null>;
+  pending: boolean;
+}
+
+export interface GameClientModule {
+  View: ComponentType<GameViewProps>;
+}

@@ -1,0 +1,82 @@
+# Game engine (Phase 7)
+
+How games work end to end, and how to add one. Decisions and the audit: `docs/PHASE-7-AUDIT.md`. Status: `docs/PHASE-7-GAMES.md`.
+
+## 1. Principle: the server is the only judge
+
+The client sends **intents** (`{type: 'answer', choice}`, `{type: 'word', word}`, `{type: 'flip', index}`) and shows what the server
+returns. Turn order, timing, validity, points, winners and results are decided in Postgres functions
+(`supabase/migrations/20260901000000_games_phase7.sql`), under row locks, with the server clock. Fields a client adds to an action
+(`score`, `points`, …) are ignored. Clients cannot read or write any game table except the `games` catalogue.
+
+```
+ app (intent) ──rpc game_act(room, action_id, action)──▶ _game_dispatch ─▶ <game>_handle(state, kind, actor, payload)
+                                                              │                       │ new state / phase / deadline / event
+                                                              ▼                       ▼
+                                                      _game_apply: version+1, game_events row (seq = version), _emit hint
+                                                              │
+ app ◀── Broadcast "changed" on private topic game:<room> ────┘   (no data in the hint)
+ app ──rpc game_state(room)──▶ _game_advance (overdue timers) ─▶ per-viewer view (<game>_view) + scores + results
+```
+
+## 2. Server parts
+
+| Part | What it does |
+| --- | --- |
+| `games` | Catalogue: id, category, version, seat range, spectators, minutes, icon, manifest flags. Readable by signed-in users (active rows only). |
+| `game_rooms` / `game_room_participants` | Room (visibility public/friends/private, 6-character code, status, settings, host) and people (player/spectator, ready, joined/left/kicked, `last_seen_at`). |
+| `game_sessions` | One active session per room: `state` (secret, full), `phase`, `round`, `deadline`, `version`, players. Never readable by clients. |
+| `game_events` | Append-only log of accepted moves and timer steps; `seq = version`; unique `(session, actor, client_action_id)` makes retries harmless. |
+| `game_results` | Written once per player when a session ends (`_game_finish`): score, rank, win/draw/loss, duration, `left`. Immutable for clients. |
+| `game_invitations`, `game_matchmaking_queue` | Friend invitations (with a `notification_events` row) and the quick-match queue. |
+| `_game_dispatch(s, kind, actor, payload)` | Calls the handler of the session's game with `kind` = `init` / `action` / `timeout` / `leave`. Handlers return the next state, phase, deadline, round, an event type/payload and `done`. |
+| `_game_advance(session)` | Lazy timers: while `deadline < now()`, runs `timeout` (max 60 steps), under `FOR UPDATE`. Called by `game_state` and `game_act`. |
+| `_game_settings(game, json)` | Validates and completes room settings; unknown keys dropped. |
+| `game_state(room)` | Snapshot for the caller: room, me, participants (online = seen in the last 45 s), session (redacted view), results. Also the presence heartbeat. |
+| `game_act(room, action_id, action)` | One move. Rule violations are **answered** (`{ok:false, error:'not_your_turn'}`), not raised, so they still count towards the rate limit. |
+| `can_use_game_topic(topic)` | RLS on `realtime.messages`: only joined members receive `game:<room>` hints. |
+
+Lock order everywhere: participant row → session → room. Host hand-over after the host has been gone 90 s; idle lobbies expire after 2 h.
+Rate limits (`chat_limits`): `game_room_create` 20/h, `game_action` 40/10 s, `game_invite` 40/h, `game_queue` 30/min, `game_join` 60/min,
+at most 5 open rooms per user.
+
+## 3. The three games
+
+| Game | Rules on the server | Hidden from clients |
+| --- | --- | --- |
+| Trivia (2–12) | Same question for all; choices shuffled per session; correct = 100 + ⌊50 × time left / total⌋, wrong 0; reveal when all answered or time is up (4 s), then the next question; ends after 5/10/15 questions. A player who leaves keeps their points but is ranked last with a loss; the others play on. | The right answer and everyone's choices until the reveal; the score change of the open question. |
+| Word chain (2–8) | Turn order; the word must start with the last letter of the previous word (a final "ğ" passes the letter before it), be in the room-language dictionary and unused (if no unused word exists for the letter, any letter is allowed); points = letters; timeout costs a life; last player standing +15; ends at the word limit. | nothing secret (the dictionary is not readable as a table). |
+| Memory (1–4) | Board 4×3 / 4×4 / 4×5 / 5×6 shuffled on the server; flip two cards on your turn; pair = 100 and you go again; mismatch shown for 1.5 s, turn passes; solo bonus max(0, 50 × pairs − 10 × misses). | Symbols of face-down cards. |
+
+## 4. Client parts (`src/features/games`)
+
+| Folder | Content |
+| --- | --- |
+| `engine/` (pure, unit-tested, relative `.ts` imports) | `types.ts`, `manifest.ts` (validation codes), `registry.ts` (register/enable/disable, duplicate and invalid manifests rejected), `catalog.ts` (client manifests + settings fields, mirrored from the migration), `lifecycle.ts` (room transitions, lobby state), `sync.ts` (snapshot ordering by version, clock offset, countdown, poll interval), `rules/` (mirrors for forms and early warnings), `matchmaking.ts`, `discovery.ts` (search/filters/home sections), `mappers.ts` (defensive JSON parsing). |
+| `services/` | `GamesService` port, `SupabaseGamesService` (RPC only + `subscribeRoom`), `unavailableGamesService` (no backend → every call says so; never made-up games). Error codes → `games.errors.*`. |
+| `hooks/` | TanStack Query hooks, `useGameRoom` (snapshot + realtime hint + polling safety net + deadline refetch + app-foreground refetch; newer version always wins), `useQuickMatch`, `useRoomCommand`. |
+| `games/` | One view per game (`trivia/TriviaView`, `word_chain/WordChainView`, `memory/MemoryView`) and `registry.ts` that registers each manifest with its view. |
+| `components/`, `screens/` | Tiles, rows, lobby, score board, countdown, results, invite panel; home, detail, create, room, quick match, leaderboard, history. |
+
+Tests that keep both sides in step: `engine/__tests__/serverParity.test.ts` reads the migration (seeded games = client manifests, room
+statuses, settings bounds, scoring and tolerance formulas, every raised error code has a translation, RLS on every table) and
+`services/__tests__/gamesService.test.ts` checks every RPC call against the function's real parameter names.
+
+## 5. Adding a game
+
+1. **Server** (new migration): insert the `games` row; add `_<game>_handle(s, kind, actor, payload)` and `_<game>_view(s, viewer)`;
+   add its branch to `_game_dispatch`, `_game_view_of` and `_game_settings`; tests in a local verification script; rollback.
+2. **Client:** add the manifest to `GAME_MANIFESTS` and its fields to `GAME_SETTINGS` (`engine/catalog.ts`); a view in
+   `games/<id>/` implementing `GameViewProps`; register it in `games/registry.ts`; the action type in `GameAction`; texts under
+   `games.catalog.<id>.*` (tr + en). Nothing in the engine, the room screens or the other games changes.
+3. Run `npm test` (the parity test fails until both sides agree), the local SQL script, and a live multi-user run.
+
+## 6. Realtime and reconnection
+
+The hint topic is private; a client that loses Realtime keeps working through polling (2.5 s in a game, 4 s in a lobby; 8–15 s while
+Realtime is connected). After a reconnect or when the app returns to the foreground the screen fetches a snapshot; an older snapshot can
+never replace a newer one (`isNewer`: session id/start time, then version, then server time). Countdowns use the measured clock offset
+and are display-only.
+
+**Latency policy for fast games (future reflex game):** not built. It needs a server-stamped "go" time, a tolerance window and rejection of
+answers faster than human reaction; the current hint + snapshot model is only for turn/round games.
