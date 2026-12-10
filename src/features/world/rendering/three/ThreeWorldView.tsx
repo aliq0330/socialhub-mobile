@@ -13,6 +13,7 @@ import type { WorldRendererProps } from '../rendererRegistry';
 import { buildScene, cutAwayWalls, type BuiltScene } from './buildScene';
 import { chooseDetail, computeCamera } from './camera';
 import { clipFor, defaultAvatarFor, sceneYaw, standInColors } from './roomAvatars';
+import { createLoadLog, createPerfMeter, type LoadSummary, type PerfSnapshot } from './perfMeter';
 import { buildSceneSpec } from './sceneSpec';
 import { disposeShared, geo, lambertMaterial } from './threeShared';
 import { useT, translate } from '@/core/i18n';
@@ -21,6 +22,15 @@ const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: 
 const FRAME_MS = 33; // render at most ~30 fps: smooth enough, and kind to batteries and low-end GPUs
 /** A full 3D avatar no longer among the nearest is kept this long before it is freed (no churn at the edge of the range). */
 const KEEP_MS = 5000;
+
+/** What the performance overlay shows (refreshed about once a second while it is on). */
+interface PerfView extends PerfSnapshot {
+  full: number;
+  players: number;
+  triangles: number;
+  calls: number;
+  loads: LoadSummary;
+}
 
 interface Label {
   id: string;
@@ -96,6 +106,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [labels, setLabels] = useState<Label[]>([]);
+  const [perf, setPerf] = useState<PerfView | null>(null);
   const stop = useRef<(() => void) | null>(null);
 
   useEffect(
@@ -132,6 +143,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       let signature = '';
       /** Only one 3D avatar is built at a time (loading is the heavy part). */
       let building = false;
+      const meter = createPerfMeter();
+      const loads = createLoadLog();
+      let lastPerf = 0;
 
       const freeRig = (slot: Slot) => {
         slot.rig?.dispose();
@@ -142,6 +156,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 
       /** Builds (or rebuilds for a sex change) the full avatar of one slot, then applies its look. */
       const build = (slot: Slot, config: AvatarCreatorConfig) => {
+        const startedAt = performance.now();
         building = true;
         slot.busy = true;
         if (slot.rig && slot.rig.sex !== config.sex) freeRig(slot);
@@ -162,6 +177,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             await rig.apply(config);
             slot.clip = '';
             slot.ready = true;
+            loads.add(performance.now() - startedAt);
           })
           .catch(() => {
             // the model could not be built: this player keeps the light figure, the room goes on
@@ -316,7 +332,18 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : FRAME_MS / 1000;
         lastDraw = now;
         try {
+          const drawStart = performance.now();
           draw(now, dt);
+          meter.frame(now, performance.now() - drawStart);
+          if (now - lastPerf >= 1000) {
+            lastPerf = now;
+            const snap = meter.take();
+            if (snap && propsRef.current.showPerf) {
+              let full = 0;
+              for (const slot of slots.values()) if (slot.rig && slot.ready) full++;
+              setPerf({ ...snap, full, players: slots.size, triangles: renderer.info.render.triangles, calls: renderer.info.render.calls, loads: loads.summary() });
+            }
+          }
         } catch (e) {
           alive = false;
           cancelAnimationFrame(raf);
@@ -376,6 +403,21 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           </Text>
         </Pressable>
       ))}
+      {props.showPerf && perf ? (
+        <View style={styles.perf} pointerEvents="none" accessibilityLabel={t('multiplayer.perfOverlay.label')}>
+          <Text variant="caption" style={styles.perfText}>
+            {t('multiplayer.perfOverlay.speed', { fps: perf.fps.toFixed(1), worst: Math.round(perf.worstMs), draw: perf.drawMs.toFixed(1) })}
+          </Text>
+          <Text variant="caption" style={styles.perfText}>
+            {t('multiplayer.perfOverlay.models', { full: perf.full, players: perf.players, triangles: Math.round(perf.triangles / 1000), calls: perf.calls })}
+          </Text>
+          <Text variant="caption" style={styles.perfText}>
+            {perf.loads.count > 0
+              ? t('multiplayer.perfOverlay.loads', { last: Math.round(perf.loads.lastMs), avg: Math.round(perf.loads.avgMs), max: Math.round(perf.loads.maxMs), count: perf.loads.count })
+              : t('multiplayer.perfOverlay.loadsNone')}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -383,6 +425,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 const styles = StyleSheet.create({
   tag: { position: 'absolute', width: 120, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingVertical: 2, paddingHorizontal: 6 },
   tagText: { color: '#FFFFFF' },
+  perf: { position: 'absolute', left: 8, top: 150, gap: 2, padding: 6, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.6)' },
+  perfText: { color: '#FFFFFF' },
   failure: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
 });
 

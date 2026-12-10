@@ -59,6 +59,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
 
   const [yaw, setYaw] = useState(0);
   const [zoom, setZoom] = useState(1);
+  const [showPerf, setShowPerf] = useState(false);
   const [run, setRun] = useState(false);
   const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'emotes' | 'settings'>('none');
   const [selected, setSelected] = useState<string | null>(null);
@@ -178,7 +179,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   return (
     <View style={styles.root}>
       {Renderer && frame ? (
-        <Renderer layout={layout} frame={frame} camera={{ yaw, zoom }} avatars={avatars} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} />
+        <Renderer layout={layout} frame={frame} camera={{ yaw, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} />
       ) : null}
 
       <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
@@ -186,14 +187,15 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           <Pressable style={styles.round} onPress={() => void leave()} accessibilityRole="button" accessibilityLabel={t('common.shared.leaveRoom')}>
             <Icon name="close" size={22} />
           </Pressable>
-          <View style={[styles.pill, styles.grow]}>
+          {/* Hidden: press and hold the room name to show or hide the performance numbers (docs/MOBILE-3D-PERFORMANCE.md). */}
+          <Pressable style={[styles.pill, styles.grow]} onLongPress={() => setShowPerf((v) => !v)} delayLongPress={800}>
             <Text variant="bodyStrong" numberOfLines={1} style={styles.grow}>
               {active.room.name}
             </Text>
             <Text variant="caption" tone="muted">
               {frame ? frame.others.length + 1 : 1}/{active.room.capacity}
             </Text>
-          </View>
+          </Pressable>
           <Pressable style={styles.round} onPress={() => setSheet('settings')} accessibilityRole="button" accessibilityLabel={t('common.shared.roomSettings')}>
             <Icon name="settings-outline" size={20} />
           </Pressable>

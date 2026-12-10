@@ -286,6 +286,13 @@ export default {
   threeWorldRenderer: {
     text3DWorld: '3D world',
   },
+  perfOverlay: {
+    label: 'Performance numbers of this room',
+    loads: 'Avatar load: last {{last}} ms · average {{avg}} ms · slowest {{max}} ms ({{count}} loaded)',
+    loadsNone: 'Avatar load: none yet',
+    models: 'Full avatars {{full}} of {{players}} · {{triangles}}k triangles · {{calls}} draw calls',
+    speed: '{{fps}} fps · worst frame {{worst}} ms · drawing {{draw}} ms',
+  },
   threeWorldViewBase: {
     couldStart3DView: 'Could not start the 3D view',
     open: 'Open {{name}}',
