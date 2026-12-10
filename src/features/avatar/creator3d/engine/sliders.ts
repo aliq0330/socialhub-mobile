@@ -98,6 +98,9 @@ export const HEAD_SHAPE_MORPHS: readonly string[] = [...FACE_SHAPE_MORPHS, ...SC
 
 /** Long and wide faces are not separate MakeHuman targets: they are presets of the length/width sliders. */
 export const FACE_PRESETS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
+  /** The default face of new avatars (fitted head); `applyFacePreset` also picks the matching skin picture and hides the brow
+   *  cards (brows are painted). Listed first so the default chip comes first; the classic shapes follow. */
+  realistic: { faceRealistic: 1 },
   oval: { faceOval: 1 },
   round: { faceRound: 1 },
   square: { faceSquare: 1 },
@@ -107,8 +110,6 @@ export const FACE_PRESETS: Readonly<Record<string, Readonly<Record<string, numbe
   diamond: { faceDiamond: 1 },
   long: { faceOval: 0.6, faceLength: 0.7, faceWidth: -0.3 },
   wide: { faceRound: 0.4, faceWidth: 0.7, faceLength: -0.2 },
-  /** The fitted head; `applyFacePreset` also picks the matching skin picture and hides the brow cards (brows are painted). */
-  realistic: { faceRealistic: 1 },
 };
 
 /** Body-type starting points (the user changes every slider afterwards). */

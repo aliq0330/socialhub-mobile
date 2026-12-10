@@ -22,6 +22,8 @@ export function skinTexturesFor(sex: Sex): readonly string[] {
 }
 /** Brow style without brow cards (for painted brows, e.g. the realistic skin). */
 export const BROW_NONE = 'none';
+/** Brow cards that go with the classic face per sex (the defaults before the realistic face). */
+export const CLASSIC_BROW: Readonly<Record<Sex, string>> = { male: 'eyebrow001', female: 'eyebrow009' };
 export const BROW_STYLES = ['eyebrow001', 'eyebrow002', 'eyebrow003', 'eyebrow004', 'eyebrow005', 'eyebrow006', 'eyebrow007', 'eyebrow008', 'eyebrow009', 'eyebrow010', 'eyebrow011', 'eyebrow012'] as const;
 
 const DEFAULT_CLOTHES: Readonly<Record<Sex, Partial<Record<DressSlot, string>>>> = {
@@ -34,10 +36,12 @@ export function createDefaultCreatorConfig(sex: Sex, now: string = new Date(0).t
     schemaVersion: CREATOR_SCHEMA_VERSION,
     sex,
     baseModel: { modelId: BASE_MODEL_IDS[sex], modelVersion: BASE_MODEL_VERSION },
-    morphs: { faceOval: 1 },
+    // New avatars start with the realistic face (shape + baked skin + painted brows); the classic face shapes, skins and brow
+    // cards stay available. Saved avatars keep what they stored.
+    morphs: { faceRealistic: 1 },
     heightCm: DEFAULT_HEIGHT_CM[sex],
     appearance: {
-      skinTexture: SKIN_TEXTURES[sex][0]!,
+      skinTexture: REALISTIC_SKIN[sex],
       skinTint: '#FFFFFF',
       skinGloss: 0.2,
       freckles: 0,
@@ -45,7 +49,7 @@ export function createDefaultCreatorConfig(sex: Sex, now: string = new Date(0).t
       irisSize: 0,
       eyeColorLeft: 'brown',
       eyeColorRight: 'brown',
-      browStyle: sex === 'male' ? 'eyebrow001' : 'eyebrow009',
+      browStyle: BROW_NONE,
       browColor: '#3A2A20',
       hairColor: '#5A3E2B',
       beardColor: '#4A3426',
@@ -171,6 +175,7 @@ export function setMorph(config: AvatarCreatorConfig, morphId: string, value: nu
 /**
  * Face shape preset: resets the head-shape targets and the face width/length, then applies the preset. The `realistic` preset
  * also picks its baked skin picture and removes the brow cards (that picture has the brows painted on); the user can change both.
+ * A classic preset applied over the realistic picture switches back to the first classic skin and the classic brow cards.
  */
 export function applyFacePreset(config: AvatarCreatorConfig, presetId: string): AvatarCreatorConfig {
   const preset = FACE_PRESETS[presetId];
@@ -178,8 +183,12 @@ export function applyFacePreset(config: AvatarCreatorConfig, presetId: string): 
   const morphs = { ...config.morphs };
   for (const k of [...HEAD_SHAPE_MORPHS, 'faceWidth', 'faceLength']) delete morphs[k];
   const next = { ...config, morphs: { ...morphs, ...preset } };
-  if (presetId !== 'realistic') return next;
-  return { ...next, appearance: { ...next.appearance, skinTexture: REALISTIC_SKIN[config.sex], browStyle: BROW_NONE } };
+  if (presetId === 'realistic') return { ...next, appearance: { ...next.appearance, skinTexture: REALISTIC_SKIN[config.sex], browStyle: BROW_NONE } };
+  // A classic shape with the realistic picture would show that face's painted features in the wrong places: go back to the
+  // classic skin and brow cards. A classic skin the user picked is kept.
+  if (config.appearance.skinTexture !== REALISTIC_SKIN[config.sex]) return next;
+  const browStyle = config.appearance.browStyle === BROW_NONE ? CLASSIC_BROW[config.sex] : config.appearance.browStyle;
+  return { ...next, appearance: { ...next.appearance, skinTexture: SKIN_TEXTURES[config.sex][0]!, browStyle } };
 }
 
 /** Body type preset: resets the body sliders, then applies the preset (face and head stay). */
@@ -199,10 +208,14 @@ export function switchSex(config: AvatarCreatorConfig, sex: Sex): AvatarCreatorC
   const morphs: Record<string, number> = {};
   for (const [k, v] of Object.entries(config.morphs)) if (allowed.has(k)) morphs[k] = v;
   const keep = config.appearance;
+  // same skin picture for the other sex (ids end in the sex), and painted brows only where they were painted before
+  const sameSkin = `${keep.skinTexture.replace(/_(male|female)$/, '')}_${sex}`;
+  const skinTexture = SKIN_TEXTURES[sex].includes(sameSkin) ? sameSkin : next.appearance.skinTexture;
+  const browStyle = keep.browStyle === BROW_NONE ? BROW_NONE : CLASSIC_BROW[sex];
   return {
     ...next,
     morphs,
-    appearance: { ...next.appearance, skinTint: keep.skinTint, skinGloss: keep.skinGloss, freckles: keep.freckles, moles: keep.moles, irisSize: keep.irisSize, eyeColorLeft: keep.eyeColorLeft, eyeColorRight: keep.eyeColorRight, browColor: keep.browColor, hairColor: keep.hairColor },
+    appearance: { ...next.appearance, skinTexture, browStyle, skinTint: keep.skinTint, skinGloss: keep.skinGloss, freckles: keep.freckles, moles: keep.moles, irisSize: keep.irisSize, eyeColorLeft: keep.eyeColorLeft, eyeColorRight: keep.eyeColorRight, browColor: keep.browColor, hairColor: keep.hairColor },
     expression: config.expression,
   };
 }
