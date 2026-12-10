@@ -169,7 +169,7 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | [#23](https://github.com/aliq0330/socialhub-mobile/pull/23) | `claude/cool-tesla-eby0n8` | **MERGED** (aynı onay kapsamında; CI, Deploy, Web yeşil) | Web'de `Alert.alert` onaylarını tarayıcıda çalıştırma |
 | [#24](https://github.com/aliq0330/socialhub-mobile/pull/24) | `claude/cool-tesla-eby0n8` | **MERGED** (sahibinin onayı "Birleştir"; CI, Deploy, Web yeşil; EAS grubu `a118c6eb`, 4 yeni varlık) | Gerçekçi yüz: Meshy AI başlarından yüz şekli + ten dokusu |
 | [#25](https://github.com/aliq0330/socialhub-mobile/pull/25) | `claude/cool-tesla-eby0n8` | **MERGED** (`9351b94`, sahibinin onayı "Evet yap ve merge et"; PR'da CI yeşil; `main`'de CI, Deploy, Web yeşil; EAS grubu `e193de2c`) | Yeni avatarlarda varsayılan yüz: Gerçekçi; klasik seçenekler kalır |
-| [#33](https://github.com/aliq0330/socialhub-mobile/pull/33) | `claude/quirky-cori-tggw1c` | açıldı 2026-12-10; sahibin onayı "Yap ve merge et" (CI yeşil olunca birleştirilecek) | Faz 7 ilk PR: sunucu otoriter oyun motoru, Trivia/Kelime zinciri/Hafıza, oda/lobi/davet/hızlı eşleşme/sonuç/geçmiş/liderlik, 2 migration (canlıya elle uygulandı) |
+| [#33](https://github.com/aliq0330/socialhub-mobile/pull/33) | `claude/quirky-cori-tggw1c` | **MERGED** (`b7cbbc5`, sahibin onayı "Yap ve merge et"; PR'da CI yeşil; `main`'de CI, Deploy, Web yeşil; Deploy iki migration'ı uyguladı ve geçmişe kaydetti; EAS `preview` grubu `8133b146-8de6-4ef7-bdfd-f445b24ec4c0`) | Faz 7 ilk PR: sunucu otoriter oyun motoru, Trivia/Kelime zinciri/Hafıza, oda/lobi/davet/hızlı eşleşme/sonuç/geçmiş/liderlik, 2 migration (canlıya elle uygulandı) |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -278,13 +278,14 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Testlerin bulduğu gerçek hatalar (düzeltildi):** yanlış harfle başlayan kelime kabul ediliyordu (ters koşul); açık soru sırasında puan artışı doğru cevabı ele veriyordu; doğru cevabın şık sırası soru başına sabitti (artık oturum başına karıştırılıyor).
 - **Durum etiketleri:** Keşif `BACKEND_CONNECTED`; Lobi `REALTIME_CONNECTED`; Trivia `REALTIME_CONNECTED` (Node + tarayıcı); Kelime zinciri, Hafıza `REALTIME_CONNECTED` (yalnız Node; hafıza yalnız tek kişilik canlı); Davet, Hızlı eşleşme, Sonuçlar/Geçmiş/Liderlik `BACKEND_CONNECTED`; Takım, Turnuva, Zar, Kart, Refleks, Başarımlar, Mekân entegrasyonu, Sohbete paylaşma `NOT_STARTED`. `DEVICE_TESTED` yok.
 - **Kabul kriterleri karşılanmayanlar:** 15 (Virtual Venue entegrasyonu), 16 (sohbet daveti entegrasyonu; davet bildirim kutusuna düşüyor ama sohbete mesaj olarak gitmiyor), gerçek cihaz testi. Bu yüzden Faz 7 `COMPLETED` değil.
+- **Birleşme sonrası (2026-12-10):** PR #33 MERGED (`b7cbbc5`). Deploy günlüğü: "Applying migration 20260901000000_games_phase7.sql" ve "…000001_games_content.sql"; `supabase_migrations.schema_migrations` artık iki sürümü içeriyor (elle uygulamanın kayıtsızlığı giderildi). Canlıda: 3 oyun, 85 soru, 976 kelime, 0 oda, 8 kullanıcı. EAS `preview` güncellemesi `8133b146-8de6-4ef7-bdfd-f445b24ec4c0` yayımlandı. Web iş akışı yeşil. Telefonda henüz denenmedi.
 - **Bilinen sınırlar:** tek makine, en fazla 3 gerçek kullanıcı; free plan Realtime kotası ölçülmedi; push yok; sözlük küçük; zamanlayıcılar tembel (oda açık değilse ilerlemez, boş lobi 2 saatte kapanır).
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-10
 - **Görev:** Faz 7 birinci PR: oyun motoru ve üç gerçek çok oyunculu oyun (bölüm 10i).
 - **Önemli dosyalar:** `supabase/migrations/2026090100000{0,1}_*.sql`, `supabase/verification/{local_games.py,live_games.py,live_games.mjs,live_games_ui.py,live_games_ui.mjs}`, `tools/games/content.py`, `src/features/games/*`, `app/games/*`, `docs/{PHASE-7-AUDIT,PHASE-7-GAMES,GAME-ENGINE}.md`, `RULES.md` J.
-- **Son durum:** kod, testler ve canlı doğrulama hazır; migration'lar canlıda. Telefon testi bekleniyor.
+- **Son durum:** PR #33 MERGED; Deploy migration'ları uyguladı (geçmişe kayıtlı), EAS `preview` güncellemesi `8133b146-…` yayında, Web yeşil. Telefon testi bekleniyor. Bu birleşme sonrası not bir sonraki PR ile `main`'e girer.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-10
