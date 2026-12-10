@@ -68,7 +68,7 @@ React helpers (`@/core/modules`): `useIsModuleAvailable(id)`, `useModuleStates()
 | `games` | preview | none | `events`, `friends` | Home: Popular games. Games screen |
 | `voice` | preview | none | none | Home: Active rooms. Voice rooms + Room details. `VoiceTransport` interface |
 | `video` | planned | `chat` | none | `VideoTransport` interface (scaffold) |
-| `avatar` | preview | none | none | Profile: Avatar card |
+| `avatar` | preview | none | none | Profile: 3D avatar card; public profile: live 3D avatar; 3D creator at `/avatar/creator` (required on first sign-in) |
 | `rewards` | preview | none | `avatar` | Profile: Rewards |
 | `notifications` | planned | none | none | Types and service contract (scaffold) |
 | `moderation` | planned | `social` | `communities`, `chat` | Types and service contract (scaffold) |
@@ -97,7 +97,7 @@ off removes what it contributed. The point name is owned by the module that cons
 
 **`account.publicProfile`** (owned by `account`, constant `PUBLIC_PROFILE_EXTENSION` in `account/public.ts`) adds sections to
 someone else's profile page. Each entry is `{ id, order, component }` and the component receives `{ userId, username, isMine }`.
-`friends` contributes the friend count and relationship actions, `avatar` contributes the avatar preview. Because `account` only
+`friends` contributes the friend count and relationship actions, `avatar` contributes the live 3D avatar. Because `account` only
 reads the point, it never imports either module; both declare `dependencies: ['account']`.
 
 ## Virtual venues module (`venues`)

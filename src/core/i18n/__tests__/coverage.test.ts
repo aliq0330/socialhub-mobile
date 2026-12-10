@@ -1,16 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { ANIMATION_IDS, ANIMATIONS } from '../../../features/avatar/domain/animation.ts';
-import { catalogKey } from '../../../features/avatar/domain/catalogText.ts';
-import { AVATAR_CATALOG } from '../../../features/avatar/catalog/index.ts';
 import { BUILT_IN_VENUES } from '../../../features/venues/engine/venue-types/index.ts';
 import { localizeVenue } from '../../../features/venues/engine/venue-core/localize.ts';
 import { BUILT_IN_LAYOUTS } from '../../../features/world/engine/layouts/index.ts';
 import { EMOTES } from '../../../features/world/engine/interactions.ts';
 import { eventTimeLabel } from '../../../features/world/engine/worldEvents.ts';
 import { rawMessage, setActiveLanguage, translate } from '../translate.ts';
-import { labelOr } from '../keys.ts';
+import { labelKey, labelOr } from '../keys.ts';
 import { read, ROOT } from './support.ts';
 
 const both = (key: string) => {
@@ -43,30 +40,10 @@ describe('data-driven text is translated in both languages', () => {
     assert.notEqual(localizeVenue(wedding, 'tr').roles[0]!.label, localizeVenue(wedding, 'en').roles[0]!.label);
   });
 
-  it('translates every avatar catalogue label (hair, colours, clothes, categories)', () => {
-    const labels = new Set<string>();
-    const walk = (node: unknown): void => {
-      if (Array.isArray(node)) node.forEach(walk);
-      else if (node && typeof node === 'object') {
-        const o = node as Record<string, unknown>;
-        for (const k of ['label', 'name'] as const) if (typeof o[k] === 'string') labels.add(o[k] as string);
-        Object.values(o).forEach(walk);
-      }
-    };
-    walk(AVATAR_CATALOG);
-    assert.ok(labels.size > 100);
-    for (const label of labels) both(`avatar.catalog.${catalogKey(label)}`);
+  it('a data label without a translation falls back to its own text', () => {
     setActiveLanguage('tr');
-    assert.equal(labelOr('avatar.catalog', 'Dark brown'), 'Koyu kahverengi');
+    assert.equal(labelOr('multiplayer.landmarks', 'No such landmark 42'), 'No such landmark 42');
     setActiveLanguage('en');
-    assert.equal(labelOr('avatar.catalog', 'Dark brown'), 'Dark brown');
-  });
-
-  it('translates the avatar animation names', () => {
-    for (const id of ANIMATION_IDS) {
-      both(`avatar.animations.${id}`);
-      assert.equal(rawMessage('en', `avatar.animations.${id}`), ANIMATIONS[id].label, `${id}: English text matches the fallback`);
-    }
   });
 
   it('translates every landmark name on the world maps', () => {
@@ -118,5 +95,5 @@ describe('data-driven text is translated in both languages', () => {
 });
 
 function labelKeyOf(label: string): string {
-  return catalogKey(label);
+  return labelKey(label);
 }

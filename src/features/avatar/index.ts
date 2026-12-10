@@ -15,24 +15,11 @@ export const avatarModule: FeatureModule = {
   extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection] },
 };
 
-// Screens and the editor, for route files (which import through `@/features`).
-export { AvatarEditorProvider } from './hooks/AvatarEditorContext';
-export { useAvatarOnboarding, useAvatarOnboardingRedirect } from './hooks/useAvatarOnboarding';
-export { useAvatarOf, useMyAvatar } from './hooks/avatarQueries';
-export { AvatarView } from './rendering/AvatarView';
+// For route files (which import through `@/features`) and other modules.
+export { useAvatarOnboardingRedirect } from './hooks/useAvatarOnboarding';
 export { AvatarCreatorScreen } from './creator3d/screens/AvatarCreatorScreen';
+export { AvatarHomeRedirect } from './components/AvatarHomeRedirect';
 // The 3D avatar for other modules (the 3D rooms draw every player with it).
 export { createAvatarRig, type AvatarRig as CreatorAvatarRig } from './creator3d/runtime/avatarRig';
 export { demoCreatorConfig } from './creator3d/demo';
 export { useCreatorAvatarOf, useMyCreatorAvatar } from './creator3d/hooks/creatorQueries';
-export { AvatarBodyScreen } from './screens/BodyScreen';
-export { AvatarColorsScreen } from './screens/ColorsScreen';
-export { AvatarEditScreen } from './screens/EditScreen';
-export { AvatarFaceScreen } from './screens/FaceScreen';
-export { AvatarLooksScreen } from './screens/LooksScreen';
-export { AvatarPreviewScreen } from './screens/PreviewScreen';
-export { AvatarSaveScreen } from './screens/SaveScreen';
-export { AvatarStartScreen } from './screens/StartScreen';
-export { AvatarTypeScreen } from './screens/TypeScreen';
-export { AvatarWardrobeScreen } from './screens/WardrobeScreen';
-export type { AvatarConfig, SavedLook, StoredAvatar } from './domain/types';

@@ -234,8 +234,25 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
   - **Silinen testler (silinen kodun testleri):** `three-data.test.ts` içindeki "3D avatar recipe" ve "procedural poses" grupları; yerine "players drawn with their 3D avatars" (4 test). `supabase-adapters.test.ts` içindeki RoomAvatarCache testleri yeni davranışa göre yeniden yazıldı (4 test).
   - **Doğrulandı:** `tsc` temiz; `npm test` 655/655; `i18n:check` yeşil; yerel Postgres doğrulaması 21/21; yerel web derlemesinde (demo kafe odası) botlar ve ben gerçek 3D oluşturucu avatarlarıyla, yürüme klibiyle, doğru isim etiketleriyle ve X düğmesiyle görüldü.
   - **Doğrulanmadı:** telefon (kare hızı, bellek, yükleme süresi: 8 tam avatar ~0.4–0.9 M üçgen olabilir, bütçenin çok üstünde; gerekirse en yakın N 4'e indirilir); oturma pozu (başsız tarayıcıda koltuğa gidilemedi); canlı Supabase'de fonksiyon ve 2+ gerçek kullanıcıyla 3D avatarlar (Doğrulanması gerekiyor).
+  - **Birleşme ve yayın (2026-12-10):** PR [#27](https://github.com/aliq0330/socialhub-mobile/pull/27) **MERGED** (`8bae7fb`). `main` üzerinde CI, Web ve **Deploy yeşil**: `database` işi "Apply 1 migration … Applying migration 20260710000000_room_creator_avatars.sql … Finished supabase db push"; `app` işi EAS `preview` grubu `89c60ece-2f62-4723-a32b-dddbcbeaa4c4` ("Uploaded 2 app bundles"). Bu Deploy adım 1'i de yayımladı. Canlı kontrol (salt okunur): fonksiyon anonim çağrıya `42501 permission denied` döndü (var ve yalnız girişliler için). Gerçek kullanıcıyla canlı çağrı yapılmadı.
+- **Adım 3 — 2D avatar tamamen silindi:**
+  - Silinen: 2D editörün 10 ekranı ve rotaları (`/avatar/{type,body,face,wardrobe,colors,preview,save,looks,edit}`), `StepScreen`/`Controls`/`ItemBrowser`, SVG çizici ve renderer kaydı (`rendering/*`), `AvatarEditorContext`, taslak deposu (`store/*`), katalog, `domain/*` (2D kurallar, animasyon, varlık listesi, sahne tarifi), `assets/asset-manifest.json`, 2D servisleri (avatar, kayıtlı görünüm, favori, varlık paketi, küçük resim), eski 2D onboarding kancası.
+  - `/avatar` artık 3D oluşturucuya yönlendirir; eski alt yollar "Sayfa bulunamadı" gösterir. `ROUTES.avatarEdit` silindi.
+  - Oluşturucu yeni `avatars` satırı açarken 2D varsayılan yerine iki zorunlu eski sütunu sabit değerle doldurur: `character_type='creator3d'`, `body_model_id='creator3d.<cinsiyet>'` (tablonun kontrollerine uyar). **Veritabanı değişmedi:** 2D sütunlar, kayıtlı görünümler, favoriler, varlık tablosu ve küçük resim kovası yerinde, veri silinmedi; uygulama artık bunları okumuyor/yazmıyor.
+  - **Silinen testler (silinen kodun testleri):** `avatarLogic.test.ts`, `avatarServices.test.ts`, `draftLogic.test.ts` (+ `fakeDb.ts`); i18n kapsam testindeki "avatar catalogue" ve "avatar animation names". Korunan: hata eşleme testi `avatar/__tests__/errors.test.ts`'e taşındı; `labelOr` geri dönüş testi eklendi; oluşturucu kayıt testi yeni satır değerlerini (ve tablo regex'ini) doğruluyor.
+  - Kullanılmayan çeviriler silindi: `avatar.*` (yalnız 2 hata metni kaldı), 2D ile ilgili `common.shared.*` (11), `navigation.avatarLayout.*`, `avatarCreator.ui.openCreator*`/`previewBadge`.
+  - `supabase/verification/client_live.mjs`: 2D avatar/görünüm/varlık/küçük resim kontrolleri yerine 3D avatar servisinin 7 kontrolü (oluştur, yeniden yükle, güncelle, yabancı göremez, B yazamaz, A'nınki bozulmaz, arkadaş görür). **Bu sürüm çalıştırılmadı** (canlı, geçici kullanıcı gerekir); sözdizimi ve içe aktarmalar kontrol edildi.
+  - Mekân odasındaki "yer tutucu" görünüm (bölge listesi + profil fotoğrafları) 2D avatar değil, profil fotoğrafı kullanıyor; dokunulmadı. `react-native-svg` paketi artık kodda kullanılmıyor ama `package.json`'da bırakıldı (yerel modül değişikliği riskine girmemek için).
+  - **Doğrulandı:** `tsc` temiz; `npm test` 571/571; `i18n:check` 63/63; yerel web derlemesi (demo): `/avatar` → 3D oluşturucu, profil "3D avatarın" kartı, eski `/avatar/edit` → bulunamadı, konsol hatası yok.
+  - **Doğrulanmadı:** telefon; canlı hesapla yeni satır oluşturma (yeni sabit değerlerle) — yerel tablo kontrolüne uygun ama canlıda denenmedi (Doğrulanması gerekiyor).
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-10
+- **Görev:** Herkesin avatarı 3D (bölüm 10g, adım 3: 2D avatar kodu tamamen silindi).
+- **Önemli dosyalar:** `src/features/avatar/{index,public,errors}.ts`, `creator3d/services/creatorService.ts`, `creator3d/hooks/creatorQueries.ts`, `components/AvatarHomeRedirect.tsx`, `app/avatar/{_layout,index}.tsx`, `supabase/verification/client_live.mjs`.
+- **Son durum:** bölüm 10g; adım 1 (#26) ve adım 2 (#27) MERGED ve yayımlandı (Deploy yeşil, migration canlıda), adım 3 PR'ı açılıyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-10
 - **Görev:** Herkesin avatarı 3D (bölüm 10g, adım 2: odalarda 3D avatarlar, 2D harita kaldırıldı).
 - **Önemli dosyalar:** `supabase/migrations/20260710000000_room_creator_avatars.sql`, `src/features/world/rendering/three/{ThreeWorldView.tsx,roomAvatars.ts}`, `src/features/world/hooks/useRoomAvatars.ts`, `src/features/world/services/supabase/supabaseAvatars.ts`, `src/features/avatar/creator3d/demo.ts`.

@@ -59,20 +59,10 @@ export {
   useAuthState,
 } from './account';
 
-// Avatar creator screens and friends/social screens.
+// Avatar creator screen and friends/social screens.
 export {
-  AvatarBodyScreen,
-  AvatarColorsScreen,
   AvatarCreatorScreen,
-  AvatarEditScreen,
-  AvatarEditorProvider,
-  AvatarFaceScreen,
-  AvatarLooksScreen,
-  AvatarPreviewScreen,
-  AvatarSaveScreen,
-  AvatarStartScreen,
-  AvatarTypeScreen,
-  AvatarWardrobeScreen,
+  AvatarHomeRedirect,
   useAvatarOnboardingRedirect,
 } from './avatar';
 export { FindFriendsScreen, FriendsScreen, usePresenceHeartbeat } from './friends';

@@ -1,5 +1,10 @@
 # Phase 3: Avatar creator, character customisation and social graph
 
+> **2026-12-10: the 2D avatar was removed.** The 2D editor (10 screens), its SVG renderer, catalogue, saved looks, favourites and
+> thumbnails were deleted from the app at the owner's request; everyone now has the 3D avatar from the creator
+> (`docs/AVATAR-CREATOR.md`, `avatars.creator_config`). The database tables and columns below are **kept unchanged** (no data was
+> dropped; the app no longer reads or writes the 2D columns). This page is kept as history.
+
 Modules: `src/features/avatar`, `src/features/friends` (both depend on `account`, Phase 2, already merged).
 Migration: `supabase/migrations/20260301000000_phase3_avatar_social.sql` (rollback in `supabase/rollback/`).
 

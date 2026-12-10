@@ -99,10 +99,11 @@ also rejects service-role/secret keys (`sb_secret_...` or a JWT with `role: serv
 
 ## Avatars and social graph
 
-`avatar` keeps three layers apart: **domain** (pure rules and the renderer-independent `AvatarConfig`), **services** (interfaces, a Supabase
-implementation and a labelled in-memory implementation; `services/index.ts` is the only place that picks), and **UI** (screens, hooks, a
-persisted draft store). Drawing goes through `AvatarRendererAdapter`: the 2D SVG renderer is active, the Three.js renderer is a registered
-placeholder that reports itself unavailable. See `docs/AVATAR-DATA-MODEL.md` and `docs/AVATAR-ASSET-PIPELINE.md`.
+`avatar` is the 3D avatar (since 2026-12-10 the only avatar): `creator3d/engine` (pure, unit-tested settings document, sliders,
+wardrobe rules), `creator3d/runtime` (Three.js rig: base GLB, morphs, items, clips), `creator3d/services` (Supabase
+`avatars.creator_config` and an in-memory demo), and the UI (creator screen, live 3D view on profiles). Other modules use
+`createAvatarRig` and the settings through `index.ts` / `public.ts` (the 3D rooms draw every player with it). The Phase 3 2D avatar
+(SVG renderer, catalogue, saved looks) was removed. See `docs/AVATAR-CREATOR.md`.
 `friends` follows the same split, and every relationship change is a database function (`docs/FRIENDSHIP-SYSTEM.md`).
 
 ## Virtual Venue Engine
@@ -153,7 +154,7 @@ engine/ (pure TS)  venue-core  venue-registry  venue-room  venue-presence
 ports, `WorldTransport` and `WorldRoomService`. Two implementations exist and are never mixed: **Supabase**
 (`services/supabase/`: SECURITY DEFINER RPCs, private Realtime channel per room, Presence, Broadcast for movement/emotes,
 Postgres Changes for chat) and **mock** (loopback hub, bots, labelled "Demo"). `services/index.ts` is the only place that picks.
-Rendering goes through `rendering/rendererRegistry`: a Three.js 3D view on expo-gl (default; avatars and venues built from primitives, no model files, desktop-browser verified only) and a 2D top-down map (fallback). Voice/video are an interface (`engine/media.ts`) with an "unavailable" implementation only.
+Rendering goes through `rendering/rendererRegistry`: a Three.js 3D view on expo-gl (the only renderer since 2026-12-10: every player is drawn with their own 3D avatar, venues from primitives; desktop-browser verified only; the 2D map was removed). Voice/video are an interface (`engine/media.ts`) with an "unavailable" implementation only.
 See `docs/PHASE-4-REALTIME-WORLD.md`, `MULTIPLAYER-ARCHITECTURE.md`, `ROOM-LIFECYCLE.md`, `REALTIME-SYNC.md`, `MOBILE-3D-PERFORMANCE.md`.
 
 ## Real-time voice and video

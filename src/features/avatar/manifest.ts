@@ -3,8 +3,8 @@ import type { ModuleManifest } from '@/core/modules';
 export const manifest: ModuleManifest = {
   id: 'avatar',
   name: 'Avatars',
-  description: 'Avatar creator, wardrobe, saved looks (2D preview; 3D not available yet).',
-  version: '0.2.0',
+  description: '3D avatar creator; everyone\'s 3D avatar on profiles and in the rooms.',
+  version: '0.3.0',
   category: 'entertainment',
   status: 'preview',
   icon: 'happy-outline',

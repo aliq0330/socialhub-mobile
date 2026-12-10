@@ -1,8 +1,4 @@
 export default {
-  avatarLayout: {
-    character: 'Karakter',
-    save: 'Kaydet',
-  },
   rootStack: {
     room: 'Oda',
     settings: 'Ayarlar',

@@ -77,8 +77,6 @@ function referencedKeys(): { exact: Set<string>; prefixes: Set<string> } {
 const DYNAMIC_PREFIXES = [
   'venues.types.',
   'venues.defaults.roles.',
-  'avatar.catalog.',
-  'avatar.animations.',
   'multiplayer.landmarks.',
   'modules.',
   'notifications.types.',
