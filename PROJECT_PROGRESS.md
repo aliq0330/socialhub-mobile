@@ -52,7 +52,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Faz 7 devam (2026-12-10, bölüm 10j):** dal `phase-7-games-integration`, PR açık (birleştirilmedi, sahibin onayı bekleniyor). Migration `20261001000000_games_venue_chat.sql` canlıya elle uygulandı (geçmişe kayıtsız; merge sonrası Deploy kaydeder). Sahibinin iPhone'da `docs/PHASE-7-DEVICE-TEST.md` bölüm 2'deki 14 adımı denemesi gerekiyor (merge ve EAS güncellemesinden sonra). Ayrıca sahibin kararı: `_check_rate` için kilit düzeltmesi (bölüm 5).
+- **Faz 7 devam (2026-12-10, bölüm 10j):** dal `phase-7-games-integration`, PR [#35](https://github.com/aliq0330/socialhub-mobile/pull/35) açık (birleştirilmedi, sahibin onayı bekleniyor). Migration `20261001000000_games_venue_chat.sql` canlıya elle uygulandı (geçmişe kayıtsız; merge sonrası Deploy kaydeder). Sahibinin iPhone'da `docs/PHASE-7-DEVICE-TEST.md` bölüm 2'deki 14 adımı denemesi gerekiyor (merge ve EAS güncellemesinden sonra). Ayrıca sahibin kararı: `_check_rate` için kilit düzeltmesi (bölüm 5).
 - **Faz 7 oyunlar (2026-12-10, bölüm 10i):** ilk PR. Sahibinin iPhone'da denemesi gerekiyor (Oyunlar > bir oyun > Oda oluştur; ikinci bir hesapla katılma; Trivia/Kelime/Hafıza). Açık işler: takım, turnuva, zar/kart/refleks oyunları, mekân (Virtual Venue) entegrasyonu, sohbete oda paylaşma, push, cihaz testi.
 - **Web sitesi (2026-12-10, PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22)):** `https://aliq0330.github.io/socialhub-mobile/` (`.github/workflows/web.yml`, `main`'e her birleşmede `gh-pages` dalına yazar). Pages ayarı (Settings > Pages > Deploy from a branch: `gh-pages` / root) bir kez yapılmalı: durumu bölüm 10d'de. Sahibinin iPhone Safari'de denemesi gerekiyor.
 - **3D avatar oluşturucu (2026-12-10, PR #20 MERGED, EAS `preview` yayında):** `/avatar/creator` (Avatar > Avatarı düzenle > 3D avatar oluşturucu). Sahibinin iPhone'da denemesi gerekiyor (yükleme süresi, fps, dokular, kayıt). Sonuç bu dosyaya yazılır.
@@ -176,7 +176,7 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | [#25](https://github.com/aliq0330/socialhub-mobile/pull/25) | `claude/cool-tesla-eby0n8` | **MERGED** (`9351b94`, sahibinin onayı "Evet yap ve merge et"; PR'da CI yeşil; `main`'de CI, Deploy, Web yeşil; EAS grubu `e193de2c`) | Yeni avatarlarda varsayılan yüz: Gerçekçi; klasik seçenekler kalır |
 | [#33](https://github.com/aliq0330/socialhub-mobile/pull/33) | `claude/quirky-cori-tggw1c` | **MERGED** (`b7cbbc5`, sahibin onayı "Yap ve merge et"; PR'da CI yeşil; `main`'de CI, Deploy, Web yeşil; Deploy iki migration'ı uyguladı ve geçmişe kaydetti; EAS `preview` grubu `8133b146-8de6-4ef7-bdfd-f445b24ec4c0`) | Faz 7 ilk PR: sunucu otoriter oyun motoru, Trivia/Kelime zinciri/Hafıza, oda/lobi/davet/hızlı eşleşme/sonuç/geçmiş/liderlik, 2 migration (canlıya elle uygulandı) |
 | [#34](https://github.com/aliq0330/socialhub-mobile/pull/34) | `claude/quirky-cori-tggw1c` | **AÇIK** (birleştirilmedi) | PROJECT_PROGRESS: PR #33 birleşme ve yayın notu |
-| (bölüm 10j) | `phase-7-games-integration` | **AÇIK** (birleştirilmedi; #34'ün commit'ini de içerir) | Faz 7 devam: mekân oyun masaları, sohbete oda paylaşma, iki tarayıcı UI testleri, yük/kota ölçümü, J.1 kuralları, cihaz test planı |
+| [#35](https://github.com/aliq0330/socialhub-mobile/pull/35) | `phase-7-games-integration` | **AÇIK** (birleştirilmedi; #34'ün commit'ini de içerir) | Faz 7 devam: mekân oyun masaları, sohbete oda paylaşma, iki tarayıcı UI testleri, yük/kota ölçümü, J.1 kuralları, cihaz test planı |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -302,7 +302,7 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Tarih:** 2026-12-10
 - **Görev:** Faz 7 devam: mekân ve sohbet entegrasyonu, UI/yük testleri, cihaz test planı (bölüm 10j).
 - **Önemli dosyalar:** `supabase/migrations/20261001000000_games_venue_chat.sql` (+ rollback), `supabase/verification/{local_games_integration.py,live_games_integration.*,live_games_ui2.*,live_games_load.*}`, `src/features/games/components/{VenueGameTables,GameInviteCard,ShareToChatPanel}.tsx`, `src/features/chat/messageCards.ts`, `src/features/world/screens/WorldScreen.tsx`, `docs/{PHASE-7-GAMES,GAME-ENGINE,PHASE-7-DEVICE-TEST}.md`, `RULES.md` J.1.
-- **Son durum:** PR açık, birleştirilmedi; migration canlıda (elle). iPhone testi bekleniyor.
+- **Son durum:** PR [#35](https://github.com/aliq0330/socialhub-mobile/pull/35) açık, birleştirilmedi; migration canlıda (elle). iPhone testi bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-10
