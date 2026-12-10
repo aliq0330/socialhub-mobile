@@ -25,7 +25,7 @@ import { applyShapes, decodeShapes, estimateHeight, followBody, heightRangeCm, j
 import { EYE_COLORS } from '../engine/palettes.ts';
 import { BODY_PRESETS, CREATOR_CATEGORIES, FACE_PRESETS, FACE_SHAPE_MORPHS, SLIDERS, morphIdsFor, slidersFor } from '../engine/sliders.ts';
 import { SEXES, type CreatorManifest, type Sex } from '../engine/types.ts';
-import { UNDER_TOP_ITEM, equip, hiddenBodyMask, itemsForSlot, underwearVisible, wornItems } from '../engine/wardrobe.ts';
+import { NEEDS_OUTER, OUTER_CLASHES, UNDER_TOP_ITEM, coverMaskFor, equip, fixOutfit, hiddenBodyMask, itemsForSlot, underwearVisible, visibleItemTriangles, wornItems } from '../engine/wardrobe.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..', '..');
 const dir = (sex: Sex) => join(ROOT, 'assets', 'avatar-creator', sex);
@@ -191,6 +191,51 @@ describe('wardrobe', () => {
     assert.ok(itemsForSlot(m, 'beard').length >= 3);
     for (const slot of ['top', 'outer', 'bottom', 'shoes', 'hat', 'glasses', 'necklace', 'wrist', 'ring', 'earrings'] as const) assert.ok(itemsForSlot(m, slot).length >= 1, slot);
     assert.ok(itemsForSlot(manifests.female, 'fullBody').length >= 1);
+  });
+});
+
+describe('garments over garments', () => {
+  it('a jacket hides the parts of the shirt under it, a shirt never hides the jacket, hair is never hidden', () => {
+    const m = manifests.male;
+    const worn = ['bottom_jeans', 'top_dress_shirt', 'outer_blazer', 'hair_short02'];
+    const shirtCover = coverMaskFor('top_dress_shirt', worn, m);
+    assert.ok(shirtCover && shirtCover.reduce((a, b) => a + b, 0) > 1000);
+    assert.equal(coverMaskFor('outer_blazer', worn, m), null);
+    assert.equal(coverMaskFor('hair_short02', worn, m), null);
+    // the shirt is tucked in: the jeans cover it, it does not cover the jeans; the jacket covers both
+    const jeansCover = coverMaskFor('bottom_jeans', worn, m)!;
+    assert.ok(jeansCover.reduce((a, b) => a + b, 0) > 1000);
+    const tucked = coverMaskFor('top_dress_shirt', ['bottom_jeans', 'top_dress_shirt'], m)!;
+    assert.ok(tucked.reduce((a, b) => a + b, 0) > 1000);
+    assert.equal(coverMaskFor('bottom_jeans', ['bottom_jeans', 'top_dress_shirt'], m), null);
+    assert.ok(coverMaskFor('bottom_jeans', ['bottom_jeans', 'top_shirt'], m));
+  });
+  it('drops a triangle only when all three corners sit over covered body', () => {
+    const index = [0, 1, 2, 2, 1, 3];
+    const bind = [5, 0, 0, 0, 6, 0, 0, 0, 7, 0, 0, 0, 9, 0, 0, 0];
+    const cover = new Uint8Array(10);
+    cover[5] = cover[6] = cover[7] = 1;
+    assert.deepEqual([...visibleItemTriangles(index, bind, cover)], [2, 1, 3]);
+    assert.deepEqual([...visibleItemTriangles(index, bind, null)], index);
+  });
+  it('outfit rules: clashing tops are replaced, the shirt-and-tie always comes with a jacket', () => {
+    const base = createDefaultCreatorConfig('male');
+    const withBlazer = equip(base, 'outer', 'outer_blazer');
+    assert.equal(withBlazer.clothing.outer, 'outer_blazer');
+    assert.ok(!OUTER_CLASHES.outer_blazer!.includes(withBlazer.clothing.top!));
+    const backToTee = equip(withBlazer, 'top', 'top_tee');
+    assert.equal(backToTee.clothing.top, 'top_tee');
+    assert.equal(backToTee.clothing.outer, undefined);
+    const shirt = equip(base, 'top', 'top_dress_shirt');
+    assert.equal(shirt.clothing.outer, NEEDS_OUTER.top_dress_shirt);
+    const noJacket = equip(shirt, 'outer', null);
+    assert.equal(noJacket.clothing.outer, undefined);
+    assert.notEqual(noJacket.clothing.top, 'top_dress_shirt');
+    assert.equal(fixOutfit(base), base);
+    for (let seed = 1; seed < 60; seed++) {
+      const r = randomCreatorConfig('female', seed, { hair: [], beard: [], top: itemsForSlot(manifests.female, 'top'), bottom: ['bottom_jeans'], shoes: [] });
+      if (r.clothing.top && NEEDS_OUTER[r.clothing.top]) assert.ok(r.clothing.outer, `seed ${seed}`);
+    }
   });
 });
 

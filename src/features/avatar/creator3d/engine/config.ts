@@ -1,6 +1,7 @@
 import { CREATOR_CLIPS, isExpressionId } from './expressions.ts';
 import { CLOTHING_COLORS, EYE_COLORS, HAIR_COLORS, SKIN_TINTS, isHex } from './palettes.ts';
 import { BODY_PRESETS, FACE_PRESETS, FACE_SHAPE_MORPHS, SLIDERS, morphIdsFor, sliderById } from './sliders.ts';
+import { fixOutfit } from './wardrobe.ts';
 import { CREATOR_SCHEMA_VERSION, DRESS_SLOTS, type AvatarCreatorConfig, type DressSlot, type Sex } from './types.ts';
 
 /** Model ids of the two base characters (the asset files under `assets/avatar-creator/<sex>`). */
@@ -21,7 +22,7 @@ export const BROW_STYLES = ['eyebrow001', 'eyebrow002', 'eyebrow003', 'eyebrow00
 
 const DEFAULT_CLOTHES: Readonly<Record<Sex, Partial<Record<DressSlot, string>>>> = {
   male: { top: 'top_tee', bottom: 'bottom_jeans', shoes: 'shoes_sneakers' },
-  female: { top: 'top_blouse', bottom: 'bottom_jeans', shoes: 'shoes_sneakers' },
+  female: { top: 'top_tank', bottom: 'bottom_jeans', shoes: 'shoes_sneakers' },
 };
 
 export function createDefaultCreatorConfig(sex: Sex, now: string = new Date(0).toISOString()): AvatarCreatorConfig {
@@ -260,7 +261,7 @@ function finishRandom(config: AvatarCreatorConfig, seed: number): AvatarCreatorC
   const clothingColors: Record<string, string> = {};
   for (const v of Object.values(config.clothing)) if (v) clothingColors[v] = CLOTHING_COLORS[Math.floor(rnd() * CLOTHING_COLORS.length)]!.hex;
   const clothing = Object.fromEntries(Object.entries(config.clothing).filter(([, v]) => !!v)) as Partial<Record<DressSlot, string>>;
-  return { ...config, appearance, clothing, clothingColors };
+  return fixOutfit({ ...config, appearance, clothing, clothingColors });
 }
 
 export type CreatorIssue = 'unknown_morph' | 'unknown_item' | 'wrong_slot' | 'too_large' | 'wrong_model';

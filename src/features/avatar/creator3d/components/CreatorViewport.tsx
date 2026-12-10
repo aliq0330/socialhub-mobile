@@ -28,6 +28,8 @@ interface Props {
 }
 
 const FOV = 30;
+/** Full-body shots frame a fixed 2.05 m (or the character, if taller), so a height change is visible on screen. */
+const FULL_FRAME_M = 2.05;
 
 /** Distance between two touches (pinch). */
 function spread(e: GestureResponderEvent): number | null {
@@ -132,7 +134,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
     const floor = new THREE.Mesh(new THREE.CircleGeometry(0.75, 48), new THREE.MeshStandardMaterial({ color: '#8b93a3', roughness: 0.9, transparent: true, opacity: 0.35 }));
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
-    const camera = new THREE.PerspectiveCamera(FOV, gl.drawingBufferWidth / Math.max(1, gl.drawingBufferHeight), 0.03, 30);
+    const camera = new THREE.PerspectiveCamera(FOV, gl.drawingBufferWidth / Math.max(1, gl.drawingBufferHeight), 0.1, 20);
 
     let rig: AvatarRig | null = null;
     let rigSex: Sex | null = null;
@@ -216,7 +218,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
       const width = gl.drawingBufferWidth;
       const height = gl.drawingBufferHeight;
       camera.aspect = width / Math.max(1, height);
-      const fr = framing(w.focus, shownHeight, FOV, camera.aspect);
+      const fr = framing(w.focus, w.focus === 'full' ? Math.max(FULL_FRAME_M, shownHeight) : shownHeight, FOV, camera.aspect);
       camY = approach(camY, fr.targetY, dt, 5);
       camD = approach(camD, fr.distance, dt, 5);
       const o = orbit.current;

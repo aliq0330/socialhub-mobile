@@ -4,8 +4,25 @@ import type { AvatarCreatorConfig, CreatorManifest, DressSlot, WardrobeSlot } fr
 /**
  * Modular clothing rules (pure). Every item is a separate GLB skinned to the same skeleton; one item per slot. A dress (fullBody)
  * replaces top and bottom. The female base always wears the underwear top when nothing covers the chest. Body vertices that
- * MakeHuman deletes under a worn item are hidden, so the body never shows through the clothes.
+ * MakeHuman deletes under a worn item are hidden, so the body never shows through the clothes. The same rule works between
+ * garments: where a garment of a higher layer covers the body, the triangles of lower-layer garments under it are hidden, so an
+ * inner garment cannot poke through an outer one (every garment was made for the bare body, not for the others).
  */
+
+/** Garment layers, inner to outer. Items of other slots (hair, beard, jewellery, glasses, hats) are never hidden this way. */
+export const CLOTH_LAYER: Readonly<Partial<Record<WardrobeSlot, number>>> = { underTop: 1, bottom: 2, top: 3, fullBody: 3, shoes: 4, outer: 5 };
+/**
+ * Tops worn tucked in: the trousers or skirt are drawn over them (layer 1.5). The cut edge of the hidden part then lies under the
+ * waistband, where nobody sees it. Untucked tops (shirts, peplum, tee) stay over the waistband.
+ */
+export const TUCKED_TOPS: ReadonlySet<string> = new Set(['top_blouse', 'top_tank', 'top_dress_shirt']);
+
+export function clothLayer(itemId: string, manifest: CreatorManifest): number | undefined {
+  const slot = manifest.items[itemId]?.slot;
+  if (!slot) return undefined;
+  if (slot === 'top' && TUCKED_TOPS.has(itemId)) return 1.5;
+  return CLOTH_LAYER[slot];
+}
 
 export const UNDER_TOP_ITEM = 'under_top';
 
@@ -13,6 +30,34 @@ export function itemsForSlot(manifest: CreatorManifest, slot: WardrobeSlot): str
   return Object.entries(manifest.items)
     .filter(([, it]) => it.slot === slot)
     .map(([id]) => id);
+}
+
+/**
+ * Pairs that cannot be worn together because the inner garment is centimetres wider than the outer one (checked by rendering
+ * every top under every jacket, see docs/AVATAR-CREATOR.md). Picking one of the pair replaces the other.
+ */
+export const OUTER_CLASHES: Readonly<Record<string, readonly string[]>> = {
+  outer_blazer: ['top_tee'],
+  outer_overcoat: ['top_tee', 'top_shirt', 'top_short_shirt'],
+};
+/** The shirt-and-tie is only the visible part of a shirt under a jacket: it is always worn with one. */
+export const NEEDS_OUTER: Readonly<Record<string, string>> = { top_dress_shirt: 'outer_blazer' };
+const FITS_UNDER = 'top_dress_shirt';
+const PLAIN_TOP: Readonly<Record<string, string>> = { male: 'top_tee', female: 'top_tank' };
+
+/** Applies the clash rules; `changed` is the slot the person just picked (that choice wins). */
+export function fixOutfit(config: AvatarCreatorConfig, changed: DressSlot | null = null): AvatarCreatorConfig {
+  const c = { ...config.clothing };
+  if (c.top && c.outer && OUTER_CLASHES[c.outer]?.includes(c.top)) {
+    if (changed === 'top') delete c.outer;
+    else c.top = FITS_UNDER;
+  }
+  if (c.top && NEEDS_OUTER[c.top] && !c.outer) {
+    if (changed === 'outer') c.top = PLAIN_TOP[config.sex] ?? 'top_tee';
+    else c.outer = NEEDS_OUTER[c.top];
+  }
+  const same = Object.keys(c).length === Object.keys(config.clothing).length && Object.entries(c).every(([k, v]) => config.clothing[k as DressSlot] === v);
+  return same ? config : { ...config, clothing: c };
 }
 
 export function equip(config: AvatarCreatorConfig, slot: DressSlot, itemId: string | null): AvatarCreatorConfig {
@@ -27,7 +72,7 @@ export function equip(config: AvatarCreatorConfig, slot: DressSlot, itemId: stri
     }
     if (slot === 'top' || slot === 'bottom') delete clothing.fullBody;
   }
-  return { ...config, clothing };
+  return fixOutfit({ ...config, clothing }, slot);
 }
 
 export function setHair(config: AvatarCreatorConfig, styleId: string | null): AvatarCreatorConfig {
@@ -81,4 +126,41 @@ export function hiddenBodyMask(worn: readonly string[], manifest: CreatorManifes
 /** Triangles of everything shown, for the performance budget readout. */
 export function wornTriangles(worn: readonly string[], manifest: CreatorManifest): number {
   return worn.reduce((sum, id) => sum + (manifest.items[id]?.triangles ?? 0), 0);
+}
+
+/**
+ * Body vertices covered by worn garments of a HIGHER layer than `itemId` (1 = covered), or null when the item is not a garment
+ * or nothing covers it.
+ */
+export function coverMaskFor(itemId: string, worn: readonly string[], manifest: CreatorManifest): Uint8Array | null {
+  const layer = clothLayer(itemId, manifest);
+  if (layer === undefined) return null;
+  const size = manifest.parts.body?.vertexCount ?? 0;
+  let mask: Uint8Array | null = null;
+  for (const id of worn) {
+    const item = manifest.items[id];
+    const other = clothLayer(id, manifest);
+    if (!item || other === undefined || other <= layer || !item.hideBody.length) continue;
+    mask = maskFromRuns(item.hideBody, size, mask ?? new Uint8Array(size));
+  }
+  return mask;
+}
+
+/**
+ * Triangles of a garment that stay visible under `cover`: a triangle goes only when all three of its vertices sit over covered
+ * body (each item vertex is bound to its nearest body vertex first, `bindIndex[v * 4]`).
+ */
+export function visibleItemTriangles(index: ArrayLike<number>, bindIndex: ArrayLike<number>, cover: Uint8Array | null): Uint32Array {
+  const out = new Uint32Array(index.length);
+  let n = 0;
+  for (let i = 0; i + 2 < index.length; i += 3) {
+    const a = index[i]!;
+    const b = index[i + 1]!;
+    const c = index[i + 2]!;
+    if (cover && cover[bindIndex[a * 4]!] && cover[bindIndex[b * 4]!] && cover[bindIndex[c * 4]!]) continue;
+    out[n++] = a;
+    out[n++] = b;
+    out[n++] = c;
+  }
+  return out.slice(0, n);
 }

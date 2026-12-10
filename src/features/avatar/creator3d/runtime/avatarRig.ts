@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { EXPRESSIONS, blinkWeight, isExpressionId, talkWeights } from '../engine/expressions';
 import { applyShapes, decodeShapes, followBody, jointOffsets, targetWeights, visibleTriangles, type DecodedShape, type TargetWeights } from '../engine/morphEngine';
 import type { AvatarCreatorConfig, CreatorManifest, ManifestMaterial, PartId, Sex } from '../engine/types';
-import { hiddenBodyMask, underwearVisible, wornItems } from '../engine/wardrobe';
+import { CLOTH_LAYER, clothLayer, coverMaskFor, hiddenBodyMask, underwearVisible, visibleItemTriangles, wornItems } from '../engine/wardrobe';
 import { loadTexture, parseGlb, readBytes } from './files';
 import { CREATOR_FILES } from './generatedAssets';
 
@@ -25,6 +25,8 @@ interface PartState {
 
 interface ItemState {
   meshes: THREE.SkinnedMesh[];
+  /** Original triangle list of each mesh (before hiding what an outer garment covers). */
+  indices: Uint32Array[];
   position: THREE.BufferAttribute;
   basePositions: Float32Array;
   bindIndex: Uint16Array;
@@ -55,6 +57,13 @@ export interface AvatarRig {
 }
 
 const tmp = new THREE.Vector3();
+
+/**
+ * Depth priority per slot (polygon offset): inside the last millimetres where two surfaces meet, the outer one is drawn. The
+ * big overlaps are removed geometrically (`coverMaskFor` / `visibleItemTriangles`).
+ */
+const OFFSET_LAYER: Readonly<Record<string, number>> = { ...CLOTH_LAYER, hair: 0, beard: 0, necklace: 6, wrist: 6, ring: 6, earrings: 6, glasses: 6, hat: 7 };
+const LAYER_UNITS = 1000;
 
 function sharedAttr(meshes: THREE.SkinnedMesh[], name: string): THREE.BufferAttribute | null {
   const a = meshes[0]?.geometry.getAttribute(name);
@@ -207,6 +216,7 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
       for (let i = 0; i < bw.count; i++) for (let k = 0; k < 4; k++) bindWeight[i * 4 + k] = bw.getComponent(i, k);
       const state: ItemState = {
         meshes,
+        indices: meshes.map((m) => new Uint32Array(m.geometry.index ? (m.geometry.index.array as ArrayLike<number>) : [])),
         position,
         basePositions: new Float32Array(position.array as Float32Array),
         bindIndex: new Uint16Array(bi.array as Uint16Array),
@@ -221,7 +231,14 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
         m.scale.set(1, 1, 1);
         m.bind(sk, new THREE.Matrix4());
         m.frustumCulled = false;
-        m.material = materialFor((m.material as THREE.Material).name);
+        const mat = materialFor((m.material as THREE.Material).name);
+        const layer = clothLayer(id, manifest) ?? OFFSET_LAYER[manifest.items[id]?.slot ?? ''] ?? 0;
+        if (layer) {
+          mat.polygonOffset = true;
+          mat.polygonOffsetFactor = -layer;
+          mat.polygonOffsetUnits = -layer * LAYER_UNITS;
+        }
+        m.material = mat;
         m.visible = false;
         model.add(m);
       }
@@ -325,6 +342,14 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
     await Promise.all(wanted.map((id) => loadItem(id).catch(() => null)));
     shown = wanted.filter((id) => items.has(id));
     for (const [id, it] of items) for (const m of it.meshes) m.visible = shown.includes(id);
+    for (const id of shown) {
+      const it = items.get(id)!;
+      const cover = coverMaskFor(id, shown, manifest);
+      it.meshes.forEach((m, k) => {
+        const original = it.indices[k]!;
+        if (original.length) m.geometry.setIndex(new THREE.BufferAttribute(cover ? visibleItemTriangles(original, it.bindIndex, cover) : original, 1));
+      });
+    }
     const mask = hiddenBodyMask(shown, manifest);
     for (const [mesh, original] of bodyIndex) {
       mesh.geometry.setIndex(new THREE.BufferAttribute(visibleTriangles(original.array as ArrayLike<number>, mask), 1));
