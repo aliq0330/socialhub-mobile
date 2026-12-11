@@ -18,6 +18,13 @@ export const MAX_PITCH = 0.7;
 export const YAW_PER_PX = 0.008;
 export const PITCH_PER_PX = 0.004;
 const MIN_HEIGHT = 0.55;
+/**
+ * Depth range of the 3D camera. Many phones give the world view a 16-bit depth buffer, whose smallest step grows with the square of the distance and
+ * shrinks with the near plane: at 0.1 m it is 3.4 cm at 15 m (clothes, hair and floor layers tore apart when zoomed out), at 0.4 m it is 8.6 mm.
+ * The camera is never nearer than about 2.4 m to the player, so nothing that matters is cut off.
+ */
+export const CAMERA_NEAR = 0.4;
+export const CAMERA_FAR = 80;
 
 export const clampZoom = (zoom: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
 export const clampPitch = (pitch: number): number => Math.min(MAX_PITCH, Math.max(MIN_PITCH, pitch));
