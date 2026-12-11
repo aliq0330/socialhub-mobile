@@ -10,7 +10,7 @@ import { coplanarFaces } from './coplanar.ts';
  * A phone's depth buffer is coarse (16 bits on many devices): two surfaces closer than a few millimetres swap places from frame to frame, so a table's foot
  * tears through the planks and a picture flickers. These checks keep the dressed café and restaurant free of such layers.
  */
-for (const venueId of ['cafe', 'restaurant']) {
+for (const venueId of ['cafe', 'restaurant', 'concert-arena', 'nightclub']) {
   describe(`${venueId}: surfaces do not share a plane`, () => {
     const layout = BUILT_IN_LAYOUTS.find((l) => l.venueId === venueId)!;
     const decor = decorFor(layout)!;
@@ -25,6 +25,26 @@ for (const venueId of ['cafe', 'restaurant']) {
     it('has nothing flush with the brick or panelling on the east wall (boards, frames, pictures)', () => {
       const east = clashes.filter((c) => c.axis === 'x' && c.at > layout.bounds.maxX - 0.4);
       assert.deepEqual(east, [], show(east));
+    });
+  });
+}
+
+for (const venueId of ['concert-arena', 'nightclub']) {
+  describe(`${venueId}: nothing is flush with any of the four walls`, () => {
+    const layout = BUILT_IN_LAYOUTS.find((l) => l.venueId === venueId)!;
+    const decor = decorFor(layout)!;
+    const b = layout.bounds;
+    const clashes = coplanarFaces(decor, b);
+    const show = (list: typeof clashes) => list.map((c) => `${c.axis}=${c.at.toFixed(3)} ${c.a.shape}(${c.a.x.toFixed(2)},${c.a.y.toFixed(2)},${c.a.z.toFixed(2)}) ${c.a.color} / ${c.b.shape}(${c.b.x.toFixed(2)},${c.b.y.toFixed(2)},${c.b.z.toFixed(2)}) ${c.b.color}`).join('\n');
+
+    it('has no two faces in one plane within 1.2 m of a wall (slats, boards, screens, panels, signs)', () => {
+      const near = clashes.filter((c) => (c.axis === 'x' && (c.at < b.minX + 1.2 || c.at > b.maxX - 1.2)) || (c.axis === 'z' && (c.at < b.minZ + 1.2 || c.at > b.maxZ - 1.2)));
+      assert.deepEqual(near, [], show(near));
+    });
+
+    it('has no two faces in one plane anywhere on the stage, the platforms or the furniture', () => {
+      const rest = clashes.filter((c) => c.axis !== 'y' || c.at >= 0.1);
+      assert.deepEqual(rest, [], show(rest));
     });
   });
 }

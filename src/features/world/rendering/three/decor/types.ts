@@ -27,8 +27,9 @@ export interface DecorPart {
    * box: [width, height, depth] · cyl: [radiusTop, radiusBottom, height] · sph: [radius] · torus: [ringRadius, tubeRadius, arc (default full circle)]
    * disc: [radius, arc (default full circle)] · heart: [scale]
    * blob (round shadow on the floor): [radius, strength, length-to-width (default 1, along the heading)] · pad (soft-edged rectangle): [width, depth, strength]
-   * glow (soft light patch on the floor): [width, depth, strength] · shaft (a slanting beam of light): [width, drop, run, strength]:
+   * glow (soft light patch on the floor): [width, depth, strength] · shaft (a slanting beam of light): [width, drop, run, strength, opening (default 2.4)]:
    *   its top edge is at (x, y, z), it falls `drop` metres and travels `run` metres along the heading `ry` while it widens to the floor.
+   *   `opening` is the height of the sheet where the beam starts: 2.4 m for a window, a few decimetres for a stage light.
    */
   size: number[];
   color: string;

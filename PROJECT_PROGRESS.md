@@ -425,7 +425,23 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Testler (gerçek çıktı):** `tsc` temiz; `npm test` 773/773; `i18n:check` 63/63. Web + başsız Chromium: hedef küçük ve yıldırımlı, hedefte dolu, geri kayınca eski hâle dönüyor, hedefte bırakınca düğme kalıyor, düğmeye dokununca kapanıyor; sohbet sheet'i açıkken oda karartılmıyor.
 - **Doğrulanmadı:** telefon (`DEVICE_TESTED` yok; 140 pt mesafe başparmakla rahat yetişiliyor mu); "deneme koşusu" sırasında hızın gerçekten RUN_SPEED'e çıktığı web'de ölçülmedi (mantık `run || runTrial` ile `engine.setInput`'a gidiyor, ekran görüntüsüyle doğrulanamadı).
 
+## 10z. Konser arenası ve gece kulübü, onaylı mockup'a göre (2026-12-11, sahibin onayı: "Tamam aynen yap ve merge et")
+- **Konser arenası** (`decor/concert.ts`, `engine/layouts/concertArena.ts`): sahne (1,4 m) + LED duvar/yan ekranlar, bateri/DJ masası/sanatçılar, truss + par + ışın + lazer, line-array ve yer hoparlörleri, fotoğraf çukuru bariyeri + güvenlik, ~74 kişilik kalabalık, FOH kulesi, bar, mağaza, kapı kemeri/turnikeler, iki VIP podyum (0,35 m, rampalı) 3+3 koltuk. 1687 parça, 6 grup.
+- **Gece kulübü** (`decor/nightclub.ts`, `engine/layouts/nightclub.ts`): 144 karolu ışıklı pist (72 parlayan), video duvarı, LED sütunlar, DJ kürsüsü (0,7 m), aynalı top + zemin ışık lekeleri, 11 lazer, bar (arka bar, şişeler, tabureler), giriş/ip/bouncer, iki VIP platform (0,18 m) 4+4 koltuk, ~30 dansçı. 1175 parça, 6 grup.
+- **Ortak:** `decor/stagekit.ts` (rod/person/fan/truss/par/beam/laser/speaker/stanchion/bottle); `shaft` şekline isteğe bağlı 5. değer "opening" (ince ışık şeritleri); 13 yeni tabela kimliği (`signs.ts`) + tr/en `venueSigns` anahtarları; yeni çarpışma kutuları ve koltuklar (her koltuğa ulaşılabilir testi).
+- **Mockup'tan farklar (dürüst liste):** VIP 3+3 koltuk, her kanepenin SOL minderi, kapıya koridor; VIP kanatları gerçek 0,35 m podyum; kulüp loca platformları 0,18 m yüksek, loca koltukları oyunculara serbest (dekor misafiri yok); neon/LED yazıları DOM etiketi (çevrilebilir tabela), doku değil; LED ekranlar ışıksız şerit/disk/çubuk; sis düzlemleri yok; ip/kalabalık/dansçı çarpışmasız dekor; ekip rampaları sahneye doğru eğik (mockup'taki yön hatası düzeltildi); line-array izleyiciye bakar, yan ekranlar merkeze açılı; kulüp bar etkileşim noktası (0,-13) → (0,-9.6) (tezgâhın arkası değil); kulüp `dj` noktası (0,8.6); doğma halkaları: kulüp (0,-4, 4, 8), konser (0,-9,6,10); konser yer hoparlörleri x ±5,8/±7,5 (çukurda 0,7 m dar geçit kapanmasın diye); ışık ışınları ince boyalı şerit; ayna topu ışıksız küre; ışık lekeleri zemin `glow`.
+- **Yüzeyler (kural K.5):** `surface-layers.test.ts` iki yeni mekânı da kapsıyor: "duvara 1,2 m içinde iki yüz aynı düzlemde değil" + "sahne, platform ve mobilyada hiçbir yerde değil"; bulunan çakışmalar (kanepe kol/taban derinliği, dizüstü/deck üst yüzü, üst üste dansçı/kalabalık figürleri) giderildi.
+- **Testler (gerçek çıktı):** `tsc` temiz; `npm test` 804/804 (önce 773; yeni: concert-decor, nightclub-decor, stagekit, surface-layers); `i18n:check` yeşil. `wedding-decor.test.ts` içindeki "giydirilmiş mekân" listesi 5 → 7 yapıldı (test silinmedi/atlanmadı).
+- **Doğrulanmadı:** telefonda hiç açılmadı (`DEVICE_TESTED` yok); gerçek renderer'da mockup ile yan yana ekran görüntüsü alınmadı (oyun tone-mapping kullanmadığı için koyu malzemeler mockup'tan farklı görünebilir); fps/bellek ölçülmedi (parça sayısı bütçe içinde: <3000, ≤20 grup); kalabalıkta çok oyunculu koltuk/koşu davranışı canlı denenmedi.
+- **Açık iş:** düz kalan mekânlar (game-arcade, hotel-lobby, home, shopping-mall, park, beach, stadium, festival); düğün/mahkeme/sinema için aynı "her yerde aynı düzlem yok" taraması.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-11
+- **Görev:** Konser arenası ve gece kulübü, onaylı mockup'a göre (bölüm 10z). Önceki: koşu hedefi + sheet karartma (10y, PR #50 MERGED).
+- **Önemli dosyalar:** `src/features/world/engine/layouts/{concertArena,nightclub,index}.ts`, `src/features/world/rendering/three/decor/{concert,nightclub,stagekit,signs,index}.ts`, `buildDecor.ts`, `__tests__/{concert-decor,nightclub-decor,stagekit,surface-layers}.test.ts`.
+- **Son durum:** `tsc` temiz, `npm test` 804/804, `i18n:check` yeşil; PR açılıp birleştirilecek (sahibin onayı: "aynen yap ve merge et"); telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-11
 - **Görev:** Koşu hedefi ayarı (küçük, yukarıda, yıldırım, hedefte koşma) ve sheet'lerde karartma kaldırma (bölüm 10y). Önceki: düğme düzeni H (10x, PR #49 MERGED).
 - **Önemli dosyalar:** `src/features/world/{components/{Joystick,Sheet}.tsx,engine/sprintLock.ts,screens/WorldScreen.tsx}`.
