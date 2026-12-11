@@ -380,11 +380,14 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Mockup'tan farklar:** sinema sıra yüksekliği 0,25 m (mockup 0,3); fazladan çıkış rampası ve yan duvarlar; bayraklar ve perde görüntüsü şekillerle yaklaşıldı (gerçek görüntü/video yok); yazılar ekran üstü levha; "gösterim" (ışıkları kısma) modu yok.
 - **Doğrulanmadı:** telefon (`DEVICE_TESTED` yok); gerçek gölge/ışık yok (boyalı stand-in); performans ölçülmedi (parça sayısı ve mesh bütçesi testte, gerçek FPS yok); salonlar kalabalıkta; Android.
 
+## 10s. Kalıcı kural: dekorlu 3D mekânlar (2026-12-11, sahibin onayı: "Üçünü de ekle")
+- `RULES.md` bölüm K eklendi: (1) çizim bütçesi (<3000 parça, ≤20 grup, ≤22 mesh, gölge haritası ve nokta ışığı yok), (2) yalnız rol gerektiren koltuklar host/moderatöre ayrılır, mockup ile kod aynı şeyi söyler, (3) her dekorlu mekânda "her koltuğa yürüyerek ulaşılır / otur-kalk / doğuş noktaları" testi, (4) koltuk, katı nesne ve yükseklikler `engine/layouts` içinde, dekor onların etrafında çizilir. Yalnızca kural metni; kod değişmedi.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-11
-- **Görev:** Mahkeme ve sinema salonu oyun kodunda mockup'a birebir (bölüm 10r).
+- **Görev:** Mahkeme ve sinema salonu oyun kodunda mockup'a birebir (bölüm 10r; PR #43 MERGED, CI/Deploy/Web yeşil). Sonra: kalıcı kural bölüm K (10s).
 - **Önemli dosyalar:** `src/features/world/engine/layouts/{courtroom,cinemaHall}.ts`, `src/features/world/rendering/three/decor/{courtroom,cinema,kit,index,signs,types}.ts`, `__tests__/{courtroom,cinema}-decor.test.ts`.
-- **Son durum:** PR açılıyor, sahibin "merge et" onayı var; `tsc`, `npm test` 743/743, `i18n:check` yeşil; telefonda denenmedi.
+- **Son durum:** PR #43 MERGED (`36e24be`); `tsc`, `npm test` 743/743, `i18n:check` yeşil; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-11

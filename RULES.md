@@ -107,6 +107,12 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 11. Backward Compatibility: Yeni özellikler mevcut oyunları bozmamalıdır.
 12. Evidence-Based Status: Her durum etiketi gerçek test kanıtına dayanmalıdır.
 
+## K. Dressed 3D venues (wedding hall, courtroom, cinema hall, and every venue dressed after them)
+1. **Draw budget.** A dressed venue is pure data (`rendering/three/decor/<venue>.ts`) with fewer than 3000 parts, at most 20 draw groups and at most 22 merged meshes after `buildDecor`. Its test asserts this; raising a limit needs the owner's approval and a note in `docs/MOBILE-3D-PERFORMANCE.md`. No shadow maps and no point lights: painted `blob`/`pad`/`glow`/`shaft` shapes only.
+2. **Ceremony seats.** Only seats that need a role are reserved for the host or a moderator (`SeatRole` other than `guest`: the wedding party, the judge's bench, the clerk). Every other seat stays open to everyone. Mockups, seat-plan texts and the code must say the same thing; where the code differs from a mockup, the report says so.
+3. **Every seat is reachable.** Each dressed venue has a test that proves, on the real layout: every seat can be walked to from the first spawn point (also over ramps, steps and dais), no seat sits inside a solid piece, every spawn point is walkable, and sitting down and standing up end on walkable ground. A venue is not "dressed" until this test is green; a floor with heights also tests `groundHeight` at its seats.
+4. Seats, solids and heights live in `engine/layouts/<venue>.ts` and the decoration is drawn around exactly those numbers (a chair is generated from every layout seat), so the picture and the collision cannot drift apart. Venue text on signs goes through `decor/signs.ts` and tr/en keys.
+
 ## G. Mandatory workflow of every task
 1. **Read `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` (all three, together) before starting.** Then check the current state (`git log`, open PRs, "Devam eden işler").
 2. Inspect the modules the task touches. Do not guess.
