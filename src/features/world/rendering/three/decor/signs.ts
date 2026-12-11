@@ -85,6 +85,12 @@ const SIGN_TEXT: Readonly<Record<string, () => string>> = {
   'park-playground': () => translate('multiplayer.venueSigns.parkPlayground'),
   'park-picnic': () => translate('multiplayer.venueSigns.parkPicnic'),
   'park-chess': () => translate('multiplayer.venueSigns.parkChess'),
+  'beach-bar': () => translate('multiplayer.venueSigns.beachBar'),
+  'beach-pier': () => translate('multiplayer.venueSigns.beachPier'),
+  'beach-volley': () => translate('multiplayer.venueSigns.beachVolley'),
+  'beach-lifeguard': () => translate('multiplayer.venueSigns.beachLifeguard'),
+  'beach-rental': () => translate('multiplayer.venueSigns.beachRental'),
+  'beach-boardwalk': () => translate('multiplayer.venueSigns.beachBoardwalk'),
 };
 
 /** The text of a sign in the active language, or an empty string for an id without text. */

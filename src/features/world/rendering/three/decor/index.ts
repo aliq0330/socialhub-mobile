@@ -6,6 +6,7 @@ import { buildCafeDecor } from './cafe.ts';
 import { buildCinemaDecor } from './cinema.ts';
 import { buildConcertDecor } from './concert.ts';
 import { buildCourtroomDecor } from './courtroom.ts';
+import { buildBeachDecor } from './beach.ts';
 import { buildHomeDecor } from './home.ts';
 import { buildHotelLobbyDecor } from './hotelLobby.ts';
 import { buildNightclubDecor } from './nightclub.ts';
@@ -29,6 +30,7 @@ const BUILDERS: Readonly<Record<string, (layout: Pick<WorldLayout, 'venueId' | '
   nightclub: buildNightclubDecor,
   'game-arcade': buildArcadeDecor,
   'hotel-lobby': buildHotelLobbyDecor,
+  beach: buildBeachDecor,
   home: buildHomeDecor,
   'shopping-mall': buildShoppingMallDecor,
   park: buildParkDecor,

@@ -1,6 +1,7 @@
 import type { WorldLayout } from '../types.ts';
 
 import { ARCADE_COLLIDERS, arcadeSeats } from './arcade.ts';
+import { BEACH_COLLIDERS, beachSeats } from './beach.ts';
 import { box, makeLayout, point, seatRow, spawnRing } from './builder.ts';
 import { CAFE_COLLIDERS, cafeSeats } from './cafe.ts';
 import { CONCERT_COLLIDERS, concertSeats } from './concertArena.ts';
@@ -99,10 +100,10 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   }),
   makeLayout({
     venueId: 'beach', width: 50, depth: 36, tier: 'large', capacity: { default: 30, max: 80 }, theme: 'water', walls: false,
-    colliders: [box(0, 14, 50, 8), box(-16, -8, 5, 3)],
+    colliders: [...BEACH_COLLIDERS],
     spawns: spawnRing(0, -6, 6, 8),
-    seats: seatRow('t', 5, -12, -2, 5, 0, 0, 'sand'),
-    points: [point('bar', 'bar', 'Beach bar', -16, -8, 3, 'beach-bar'), point('shore', 'info', 'Shoreline', 0, 9.5, 4, 'shore'), point('volley', 'game', 'Volleyball net', 14, -4, 3)],
+    seats: beachSeats(),
+    points: [point('bar', 'bar', 'Beach bar', -17, -8.4, 3, 'beach-bar'), point('shore', 'info', 'Shoreline', 0, 9.5, 4, 'shore'), point('volley', 'game', 'Volleyball net', 10.8, -4, 3)],
   }),
   makeLayout({
     venueId: 'hotel-lobby', width: 26, depth: 22, tier: 'medium', capacity: { default: 20, max: 50 }, theme: 'indoor',
