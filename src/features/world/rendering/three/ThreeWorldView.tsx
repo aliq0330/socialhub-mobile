@@ -1,6 +1,6 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import * as THREE from 'three';
 
 import { createAvatarRig, type CreatorAvatarRig } from '@/features/avatar';
@@ -13,6 +13,7 @@ import type { WorldRendererProps } from '../rendererRegistry';
 import { buildScene, cutAwayWalls, type BuiltScene } from './buildScene';
 import { chooseDetail, computeCamera } from './camera';
 import { clipFor, defaultAvatarFor, sceneYaw, standInColors } from './roomAvatars';
+import { tagAt } from './labelHit';
 import { createLoadLog, createPerfMeter, type LoadSummary, type PerfSnapshot } from './perfMeter';
 import { buildSceneSpec } from './sceneSpec';
 import { disposeShared, geo, lambertMaterial } from './threeShared';
@@ -108,6 +109,21 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   const [labels, setLabels] = useState<Label[]>([]);
   const [perf, setPerf] = useState<PerfView | null>(null);
   const stop = useRef<(() => void) | null>(null);
+  const labelsRef = useRef<Label[]>([]);
+  labelsRef.current = labels;
+
+  useEffect(() => {
+    const ref = props.tapRef;
+    if (!ref) return undefined;
+    const handler = (x: number, y: number) => {
+      const id = tagAt(labelsRef.current, x, y);
+      if (id) propsRef.current.onSelectPlayer?.(id);
+    };
+    ref.current = handler;
+    return () => {
+      if (ref.current === handler) ref.current = null;
+    };
+  }, [props.tapRef]);
 
   useEffect(
     () => () => {
@@ -393,19 +409,18 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
     <View style={{ width: props.width, height: props.height }} accessibilityLabel={t('multiplayer.threeWorldViewBase.virtualWorld3DView')}>
       <GLView key={attempt} style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} />
       {labels.map((l) => (
-        <Pressable
+        <View
           key={l.id}
-          disabled={l.self || !props.onSelectPlayer}
-          onPress={() => props.onSelectPlayer?.(l.id)}
+          pointerEvents="none"
           style={[styles.tag, { left: l.x - 60, top: l.y - 22, backgroundColor: props.selectedUserId === l.id ? colors.primary : 'rgba(0,0,0,0.45)' }]}
-          accessibilityRole="button"
+          accessibilityRole={l.self || !props.onSelectPlayer ? undefined : 'button'}
           accessibilityLabel={l.self ? t('common.shared.you') : t('multiplayer.threeWorldViewBase.open', { name: l.name })}
         >
           <Text variant="caption" style={styles.tagText} numberOfLines={1}>
             {l.emoji ? `${l.emoji} ` : ''}
             {l.self ? t('common.shared.you') : l.name.length > 14 ? `${l.name.slice(0, 13)}…` : l.name}
           </Text>
-        </Pressable>
+        </View>
       ))}
       {props.showPerf && perf ? (
         <View style={styles.perf} pointerEvents="none" accessibilityLabel={t('multiplayer.perfOverlay.label')}>
