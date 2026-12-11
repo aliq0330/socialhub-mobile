@@ -407,6 +407,9 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Testler (gerçek çıktı):** `tsc` temiz; `npm test` 765/765 (6 yeni); `i18n:check` yeşil. Web derlemesi + başsız Chromium: satranç masasında siyah leke yok, "Oyun masası" panosu düzgün ve keskin, avatar sandalye arkalığının önünde.
 - **Doğrulanmadı:** telefon (`DEVICE_TESTED` yok; tüm düzeltmeler gerçek telefonda görülmedi); 16 bit derinlik tamponu varsayımı (iPhone'un gerçek derinlik hassasiyeti ölçülmedi); "otururken sürekli hareket"; mahkeme/sinema/nikâh salonunda kalan çakışan yüzler (mahkemede zemin şeridi 0,05 m'de iki yüz; sinemada perde ve çerçeve parçaları): bu görevde dokunulmadı.
 
+## 10w. Kalıcı kural: yüzeyler aynı düzlemde olmasın (2026-12-11, sahibin onayı: "Kuralı ekle merge et")
+- `RULES.md` bölüm K madde 5: zemin katmanları ≥ 8 mm aralıklı, zeminde duran nesneler katmanların üstünde, duvar eşyaları duvarın kendi katmanlarından uzakta, sandalye arkalığı oturma merkezinin 0,27 m gerisinde; her yeni dekorlu mekân `surface-layers.test.ts` listesine eklenir; `CAMERA_NEAR` yeni derinlik hassasiyeti kontrolü olmadan düşürülmez. Kural öncesi mekânlar (nikâh, mahkeme, sinema) dokunulduklarında teste girer.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-11
 - **Görev:** Kafede titreme/yırtılma/sandalye taşması düzeltmesi (bölüm 10v; kök neden: kaba derinlik tamponu, kamera yakın düzlemi ve aynı düzlemdeki yüzler). Önceki: kafe ve restoran "birebir" (10u, PR #46 MERGED).
