@@ -1,6 +1,7 @@
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
@@ -207,7 +208,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   ];
 
   return (
-    <View style={styles.root}>
+    <GestureHandlerRootView style={styles.root}>
       {Renderer && frame ? (
         <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onGestureStart={() => setCameraHint(false)}>
           <Renderer layout={layout} frame={frame} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} paused={!focused} />
@@ -358,6 +359,6 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           return r.ok ? null : r.message;
         }}
       />
-    </View>
+    </GestureHandlerRootView>
   );
 }

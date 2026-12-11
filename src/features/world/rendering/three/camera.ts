@@ -23,14 +23,14 @@ export const clampZoom = (zoom: number): number => Math.min(MAX_ZOOM, Math.max(M
 export const clampPitch = (pitch: number): number => Math.min(MAX_PITCH, Math.max(MIN_PITCH, pitch));
 
 /**
- * One finger dragged `dx`, `dy` pixels across the 3D view. The world follows the finger: dragging right moves the scene right
- * (the camera turns left, yaw decreases); dragging down lifts the camera (looks more from above).
+ * One finger dragged `dx`, `dy` pixels across the 3D view. Like looking around in a shooter: dragging right turns the camera right
+ * (yaw increases, the scene slides left on the screen); dragging down lifts the camera (looks more from above).
  */
 export function dragCamera(view: { yaw: number; pitch: number }, dx: number, dy: number): { yaw: number; pitch: number } {
   return { yaw: turnYaw(view.yaw, dx), pitch: tiltPitch(view.pitch, dy) };
 }
 
-export const turnYaw = (yaw: number, dx: number): number => yaw - dx * YAW_PER_PX;
+export const turnYaw = (yaw: number, dx: number): number => yaw + dx * YAW_PER_PX;
 export const tiltPitch = (pitch: number, dy: number): number => clampPitch(pitch + dy * PITCH_PER_PX);
 
 /** Two fingers moved apart (`ratio` > 1) zoom in, together zoom out. `ratio` = new finger distance / previous finger distance. */

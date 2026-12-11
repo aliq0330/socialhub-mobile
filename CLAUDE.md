@@ -79,4 +79,5 @@ Known unverified areas: no physical-device run, no room with more than 3 real us
 ## Lessons that bite
 - Supabase realtime tests: a client without a session re-resolves its token to the anon key on channel re-join; pass `accessToken` in test harnesses.
 - Sandbox network latencies include the agent proxy and must not be quoted as real latency.
+- Two controls used at the same time (joystick + camera drag) must use `react-native-gesture-handler`, not `PanResponder` (one responder at a time: the second finger is ignored).
 - Do not call `t()` in default parameters (it runs before the hook); do not concatenate translated fragments; module-level label tables use getters.

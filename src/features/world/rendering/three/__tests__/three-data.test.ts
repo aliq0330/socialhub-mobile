@@ -120,12 +120,12 @@ describe('follow camera', () => {
 });
 
 describe('camera gestures (drag the 3D view)', () => {
-  it('the world follows the finger: dragging right turns the camera left, so the scene moves right', () => {
+  it('looking around: dragging right turns the camera right, so the scene slides left on the screen', () => {
     const v = dragCamera({ yaw: 0, pitch: 0 }, 60, 0);
-    assert.ok(v.yaw < 0);
+    assert.ok(v.yaw > 0);
     assert.equal(v.pitch, 0);
-    assert.ok(computeCamera({ x: 0, z: 0 }, v.yaw, 1).target.x < 0, 'now looks toward -x');
-    assert.ok(dragCamera({ yaw: 0, pitch: 0 }, -60, 0).yaw > 0, 'dragging left turns the other way');
+    assert.ok(computeCamera({ x: 0, z: 0 }, v.yaw, 1).target.x > 0, 'now looks toward +x');
+    assert.ok(dragCamera({ yaw: 0, pitch: 0 }, -60, 0).yaw < 0, 'dragging left turns the other way');
   });
 
   it('dragging down lifts the camera, dragging up lowers it, both stay within the tilt limits', () => {

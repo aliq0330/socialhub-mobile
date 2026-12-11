@@ -1,5 +1,6 @@
-import { useMemo, useRef, useState } from 'react';
-import { PanResponder, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
 import { useStyles, type Theme } from '@/core/theme';
 import { useT } from '@/core/i18n';
@@ -26,35 +27,30 @@ export function Joystick({ onChange }: JoystickProps) {
   const cb = useRef(onChange);
   cb.current = onChange;
 
-  const responder = useMemo(
-    () =>
-      PanResponder.create({
-        onStartShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponder: () => true,
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderMove: (_e, g) => {
-          const len = Math.hypot(g.dx, g.dy);
-          const k = len > RADIUS ? RADIUS / len : 1;
-          const x = g.dx * k;
-          const y = g.dy * k;
-          setOffset({ x, y });
-          cb.current(x / RADIUS, y / RADIUS);
-        },
-        onPanResponderRelease: () => {
-          setOffset({ x: 0, y: 0 });
-          cb.current(0, 0);
-        },
-        onPanResponderTerminate: () => {
-          setOffset({ x: 0, y: 0 });
-          cb.current(0, 0);
-        },
-      }),
-    [],
-  );
+  const reset = () => {
+    setOffset({ x: 0, y: 0 });
+    cb.current(0, 0);
+  };
+  // Native gesture recogniser, not the responder system: a second finger on the 3D view (camera) must work while this thumb holds the stick.
+  const pan = usePanGesture({
+    runOnJS: true,
+    minDistance: 0,
+    onUpdate: (e) => {
+      const len = Math.hypot(e.translationX, e.translationY);
+      const k = len > RADIUS ? RADIUS / len : 1;
+      const x = e.translationX * k;
+      const y = e.translationY * k;
+      setOffset({ x, y });
+      cb.current(x / RADIUS, y / RADIUS);
+    },
+    onFinalize: reset,
+  });
 
   return (
-    <View style={styles.base} {...responder.panHandlers} accessibilityLabel={t('multiplayer.joystick.movementJoystick')} accessibilityRole="adjustable">
-      <View style={[styles.knob, { transform: [{ translateX: offset.x }, { translateY: offset.y }] }]} />
-    </View>
+    <GestureDetector gesture={pan}>
+      <View style={styles.base} accessibilityLabel={t('multiplayer.joystick.movementJoystick')} accessibilityRole="adjustable">
+        <View style={[styles.knob, { transform: [{ translateX: offset.x }, { translateY: offset.y }] }]} />
+      </View>
+    </GestureDetector>
   );
 }
