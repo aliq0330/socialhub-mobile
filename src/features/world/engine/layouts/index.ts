@@ -10,6 +10,7 @@ import { HOME_COLLIDERS, homeSeats } from './home.ts';
 import { LOBBY_COLLIDERS } from './hotelLobby.ts';
 import { CLUB_COLLIDERS, clubSeats } from './nightclub.ts';
 import { MALL_COLLIDERS, mallSeats } from './shoppingMall.ts';
+import { PARK_COLLIDERS, parkSeats } from './park.ts';
 import { RESTAURANT_COLLIDERS, restaurantSeats } from './restaurant.ts';
 import { WEDDING_COLLIDERS, weddingSeats } from './weddingHall.ts';
 
@@ -70,10 +71,10 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   }),
   makeLayout({
     venueId: 'park', width: 50, depth: 50, tier: 'large', capacity: { default: 40, max: 100 }, theme: 'outdoor', walls: false,
-    colliders: [box(-10, 8, 8, 8), box(14, -12, 5, 5)],
-    spawns: spawnRing(0, 0, 4, 10),
-    seats: [...seatRow('b', 4, 6, 12, 2, 0, 0, 'pavilion'), ...seatRow('n', 4, -18, -10, 0, 2, Math.PI / 2, 'lawn')],
-    points: [point('pond', 'info', 'Pond', -10, 8, 6, 'pond'), point('pavilion', 'bench', 'Pavilion', 9, 12, 4, 'pavilion'), point('gate', 'door', 'Park gate', 0, -23, 2), point('games', 'game', 'Game table', 10, -2, 2.5, 'lawn')],
+    colliders: [...PARK_COLLIDERS],
+    spawns: spawnRing(0, -14, 4, 10),
+    seats: parkSeats(),
+    points: [point('pond', 'info', 'Pond', -11, 4.2, 6, 'pond'), point('pavilion', 'bench', 'Pavilion', 12, 8, 4, 'pavilion'), point('gate', 'door', 'Park gate', 0, -23, 2), point('games', 'game', 'Game table', 8.4, -2, 2.5, 'lawn')],
   }),
   makeLayout({
     venueId: 'stadium', width: 60, depth: 44, tier: 'large', capacity: { default: 50, max: 100 }, theme: 'outdoor',

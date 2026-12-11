@@ -67,7 +67,8 @@ export interface VenueDecor {
   /** Top of the seat cushions (metres above the floor or the dais): where a seated avatar's hips go. */
   seatHeight: number;
   signs: readonly DecorSign[];
-  palette: { floor: string; wall: string; fog: string };
+  /** `sky` is only for an open-air venue: the colour behind the scene (a dressed hall keeps the default). */
+  palette: { floor: string; wall: string; fog: string; sky?: string };
   fog: { near: number; far: number };
   /** Colour and strength of the two scene lights (the plain venues use white ones). */
   light: { sky: string; ground: string; skyIntensity: number; sun: string; sunIntensity: number };

@@ -9,6 +9,7 @@ import { buildCourtroomDecor } from './courtroom.ts';
 import { buildHomeDecor } from './home.ts';
 import { buildHotelLobbyDecor } from './hotelLobby.ts';
 import { buildNightclubDecor } from './nightclub.ts';
+import { buildParkDecor } from './park.ts';
 import { buildRestaurantDecor } from './restaurant.ts';
 import { buildShoppingMallDecor } from './shoppingMall.ts';
 import { buildWeddingDecor } from './wedding.ts';
@@ -30,6 +31,7 @@ const BUILDERS: Readonly<Record<string, (layout: Pick<WorldLayout, 'venueId' | '
   'hotel-lobby': buildHotelLobbyDecor,
   home: buildHomeDecor,
   'shopping-mall': buildShoppingMallDecor,
+  park: buildParkDecor,
 };
 
 const cache = new Map<string, VenueDecor>();
