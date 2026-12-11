@@ -52,6 +52,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Faz 7 küçük düzeltmeler (2026-12-11, bölüm 10k):** oda bağlantısı soğuk açılış hatası ve hız sınırı kilidi; PR açık (birleştirilmedi). Migration `20261101000000_rate_limit_lock.sql` merge sonrası Deploy ile canlıya gelir.
 - **Faz 7 devam (2026-12-10, bölüm 10j):** dal `phase-7-games-integration`, PR [#35](https://github.com/aliq0330/socialhub-mobile/pull/35) açık (birleştirilmedi, sahibin onayı bekleniyor). Migration `20261001000000_games_venue_chat.sql` canlıya elle uygulandı (geçmişe kayıtsız; merge sonrası Deploy kaydeder). Sahibinin iPhone'da `docs/PHASE-7-DEVICE-TEST.md` bölüm 2'deki 14 adımı denemesi gerekiyor (merge ve EAS güncellemesinden sonra). Ayrıca sahibin kararı: `_check_rate` için kilit düzeltmesi (bölüm 5).
 - **Faz 7 oyunlar (2026-12-10, bölüm 10i):** ilk PR. Sahibinin iPhone'da denemesi gerekiyor (Oyunlar > bir oyun > Oda oluştur; ikinci bir hesapla katılma; Trivia/Kelime/Hafıza). Açık işler: takım, turnuva, zar/kart/refleks oyunları, mekân (Virtual Venue) entegrasyonu, sohbete oda paylaşma, push, cihaz testi.
 - **Web sitesi (2026-12-10, PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22)):** `https://aliq0330.github.io/socialhub-mobile/` (`.github/workflows/web.yml`, `main`'e her birleşmede `gh-pages` dalına yazar). Pages ayarı (Settings > Pages > Deploy from a branch: `gh-pages` / root) bir kez yapılmalı: durumu bölüm 10d'de. Sahibinin iPhone Safari'de denemesi gerekiyor.
@@ -63,7 +64,7 @@ Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım 
 - **Tamamlanmamış:** dünya içi avatarların GLB karakterlerle değiştirilmesi; avatar yaratma ekranında 3D önizleme; koşma/el sallama/alkış/gülme/ağlama/kutlama klipleri; Faz 5.
 
 ## 5. Bilinen hatalar ve teknik borç
-- **Hız sınırlayıcı eşzamanlılıkta yaklaşık (2026-12-10, yük testi):** `_check_rate` (sohbetle ortak) önce sayar sonra ekler, kilit yok. Aynı anda gönderilen 45 hamlenin bir koşuda 42'si kabul edildi (sınır 40), sonraki koşuda tam 40. Ardışık isteklerde sınır kesin. Öneri: kullanıcı+eylem başına `pg_advisory_xact_lock` (ortak sohbet fonksiyonuna dokunduğu için sahibin onayı gerekiyor).
+- ~~**Hız sınırlayıcı eşzamanlılıkta yaklaşık (2026-12-10, yük testi):** `_check_rate` (sohbetle ortak) önce sayar sonra ekler, kilit yok. Aynı anda gönderilen 45 hamlenin bir koşuda 42'si kabul edildi (sınır 40), sonraki koşuda tam 40. Ardışık isteklerde sınır kesin. Öneri: kullanıcı+eylem başına `pg_advisory_xact_lock` (ortak sohbet fonksiyonuna dokunduğu için sahibin onayı gerekiyor).~~ **Yerine geçildi (2026-12-11, sahibin onayı "İkisini de yap"):** kilit eklendi, yerelde 90 eşzamanlı bağlantıyla tam 40 (öncesi 81–88); bölüm 10k.
 - **Hata fırlatan çağrı hız sayacına yazılmaz (2026-12-10):** sayaç aynı işlemde eklenir, istisna ile geri alınır (ör. bitmiş odada hamle). Çalışan oyundaki kural ihlalleri yanıt olarak döndüğü için sayılır. Düzeltme için işlemden bağımsız sayaç gerekir; yapılmadı.
 | # | Sorun | Modül | Öncelik | Durum | Çözüm notu |
 | --- | --- | --- | --- | --- | --- |
@@ -122,7 +123,8 @@ Canlı veritabanına 2026-12-09'da SQL ile sorularak doğrulandı (Management AP
 | `20260801000000_events_phase6.sql` | **Hayır** (yerelde 143/143; PR birleşince `deploy.yml` uygular) | `supabase/rollback/20260801000000_events_phase6.down.sql` |
 | `20260901000000_games_phase7.sql` | **Evet** (2026-12-10, elle, Management API; **Supabase geçmişine kaydedilmedi**; merge sonrası `deploy.yml` tekrar uygular, idempotent). Canlıda doğrulandı: 10 tablo, hepsinde RLS, 59 fonksiyon, anon hiçbirini çalıştıramaz, iç fonksiyonlar istemciye kapalı, `game_topic_receive` politikası, 6 hız sınırı satırı. Yerel 183/183 | `supabase/rollback/20260901000000_games_phase7.down.sql` |
 | `20260901000001_games_content.sql` | **Evet** (aynı; 85 soru, 631 TR + 345 EN kelime) | `supabase/rollback/20260901000001_games_content.down.sql` |
-| `20261001000000_games_venue_chat.sql` | **Evet** (2026-12-10, elle, Management API; **Supabase geçmişine kaydedilmedi**; merge sonrası `deploy.yml` uygular ve kaydeder, idempotent). Canlıda doğrulandı: `game_rooms.venue_room_id`, `messages_type_check` içinde `game_invite`, 8 yeni/değişen fonksiyon, 2 sınır satırı. Yerel 104/104 (geri alma + yeniden uygulama dahil); eski `local_games.py` üstüne 186/186 | `supabase/rollback/20261001000000_games_venue_chat.down.sql` |
+| `20261101000000_rate_limit_lock.sql` | **Hayır** (yerelde 15/15 ve eski oyun testleriyle uyumlu; PR birleşince `deploy.yml` uygular; `_check_rate` aynı imza ve yetkilerle yeniden tanımlanır) | `supabase/rollback/20261101000000_rate_limit_lock.down.sql` |
+| `20261001000000_games_venue_chat.sql` | **Evet** (2026-12-10, elle, Management API; geçmişe **kayıtlı**: Deploy PR #35 birleşince uyguladı ve kaydetti, 2026-12-11). Canlıda doğrulandı: `game_rooms.venue_room_id`, `messages_type_check` içinde `game_invite`, 8 yeni/değişen fonksiyon, 2 sınır satırı. Yerel 104/104 (geri alma + yeniden uygulama dahil); eski `local_games.py` üstüne 186/186 | `supabase/rollback/20261001000000_games_venue_chat.down.sql` |
 | `20260701000000_avatar_creator_config.sql` | **Evet** (2026-12-10, `deploy.yml` `database` adımı, günlükte "Applying migration 20260701000000_avatar_creator_config.sql"; canlıda SQL ile ayrıca sorgulanmadı: Doğrulanması gerekiyor). Yerel Postgres 16'da 26/26 | `supabase/rollback/20260701000000_avatar_creator_config.down.sql` |
 Bekleyen migration: **`20260801000000_events_phase6.sql`** (Faz 6, merge sonrası Deploy uygular; rollback `supabase/rollback/20260801000000_events_phase6.down.sql`; yerel 143/143) (Faz 5 Chat'in 3 migration'ı canlıya elle uygulandı; hepsi eklemeli ve idempotent, PR birleşince `deploy.yml` bunları tekrar uygulayabilir, zararsız). Faz 5 dil migration'ı `deploy.yml` ile uygulandı. Geçmiş kaydı Baseline workflow'u ile oluşturuldu (Chat migration'ları kayıtsız).
 
@@ -298,7 +300,20 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Durum etiketleri:** Trivia, Kelime zinciri, Hafıza `REALTIME_CONNECTED`; mekân masaları ve sohbet paylaşımı `BACKEND_CONNECTED` (+ tarayıcı UI); iPhone ve Android cihaz `NOT_STARTED`; `DEVICE_TESTED` ve `PRODUCTION_READY` yok. Kapsam dışı (gelecek iş): turnuva, takım, zar, kart, refleks, başarımlar, oyun ekonomisi, sanal para, ödüller, push sunucusu, Faz 9 moderasyon, Faz 10 analitik.
 - **Faz 7 tamamlandı mı:** **Hayır.** 10 maddeden 9'u karşılandı; madde 3 (gerçek iPhone testi) açık.
 
+## 10k. Faz 7 küçük düzeltmeler (2026-12-11, sahibin onayı: "İkisini de yap")
+- **Oda bağlantısı soğuk açılış:** `/world/join/<oda>` adresine doğrudan girince "Room not found" çıkıyordu (oturum çözülmeden dünya demo moduna düşüyordu). Katılma ekranı artık oturum ve hesap kaydı hazır olana dek (en çok 5 sn) bekliyor (`world/engine/joinReadiness.ts`). Tarayıcıda yeni derlemeyle denendi: soğuk bağlantı odaya katılıyor. Telefonda denenmedi.
+- **Hız sınırı kilidi:** `_check_rate` (sohbet ve oyunların ortak fonksiyonu) için kullanıcı+eylem başına `pg_advisory_xact_lock`; aynı imza ve yetkiler. Yerel `local_rate_limit.py` **15/15**: aynı anda 90 bağlantı, 5 tur; öncesi 81–88 geçiyordu, sonrası her turda tam 40, başka hata yok; ardışık, başka kullanıcı, başka eylem, yetkiler, geri alma gövdeyi birebir geri getiriyor. Eski oyun testleri yeni fonksiyonla: `local_games_integration` 104/104, `local_games` 182/183 (tek fark: bu betiğin Faz 7 geri alma kontrolü, sonradan eklenen mekân fonksiyonlarını silmeyen eski sırayı sayıyor; doğru sıra önce yeniyi geri almak).
+- **Canlı:** migration henüz canlıda DEĞİL; birleşince Deploy uygular. Sonra `live_games_load.py` ve `live_chat.py` yeniden çalıştırılmalı (canlıda tam 40 beklenir). **Doğrulanması gerekiyor.**
+- **Hâlâ açık:** hata fırlatan çağrının hız sayacına yazılmaması (bölüm 5), iPhone testi.
+- `npm test` **674/674** (5 yeni), `tsc` temiz, `i18n:check` geçti.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-11
+- **Görev:** Faz 7 küçük düzeltmeler: oda bağlantısı soğuk açılış hatası ve hız sınırı kilidi (bölüm 10k).
+- **Önemli dosyalar:** `supabase/migrations/20261101000000_rate_limit_lock.sql` (+ rollback), `supabase/verification/local_rate_limit.py`, `src/features/world/engine/joinReadiness.ts`, `src/features/world/screens/JoinRoomScreen.tsx`.
+- **Son durum:** PR açık, birleştirilmedi; migration canlıda değil (birleşince Deploy). PR #35 MERGED ve yayında (EAS `a2b0316b-…`). iPhone testi bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-10
 - **Görev:** Faz 7 devam: mekân ve sohbet entegrasyonu, UI/yük testleri, cihaz test planı (bölüm 10j).
 - **Önemli dosyalar:** `supabase/migrations/20261001000000_games_venue_chat.sql` (+ rollback), `supabase/verification/{local_games_integration.py,live_games_integration.*,live_games_ui2.*,live_games_load.*}`, `src/features/games/components/{VenueGameTables,GameInviteCard,ShareToChatPanel}.tsx`, `src/features/chat/messageCards.ts`, `src/features/world/screens/WorldScreen.tsx`, `docs/{PHASE-7-GAMES,GAME-ENGINE,PHASE-7-DEVICE-TEST}.md`, `RULES.md` J.1.
