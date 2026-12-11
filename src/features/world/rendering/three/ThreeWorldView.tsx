@@ -287,7 +287,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           slots.delete(id);
         }
 
-        const cam = computeCamera(p.frame.self, p.camera.yaw, p.camera.zoom);
+        const cam = computeCamera(p.frame.self, p.camera.yaw, p.camera.zoom, p.camera.pitch);
         camera.fov = cam.fov;
         camera.position.set(cam.position.x, cam.position.y, cam.position.z);
         camera.lookAt(cam.target.x, cam.target.y, cam.target.z);

@@ -7,8 +7,8 @@ import type { WorldLayout } from '../engine/types';
 export interface WorldRendererProps {
   layout: WorldLayout;
   frame: RenderState;
-  /** Camera: yaw (radians, 0 = looking toward +z), zoom (1 = default). */
-  camera: { yaw: number; zoom: number };
+  /** Camera: yaw (radians, 0 = looking toward +z), pitch (radians, 0 = default tilt, see `MIN_PITCH`/`MAX_PITCH`), zoom (1 = default). */
+  camera: { yaw: number; pitch: number; zoom: number };
   width: number;
   height: number;
   /** 3D avatars (creator settings) of the players in the room, by user id. A player missing here gets the default 3D avatar. */

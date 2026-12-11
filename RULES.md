@@ -48,6 +48,7 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 3. The language setting is easy to find (Settings > Language), changes instantly including navigation titles, and never signs the user out or resets state.
 4. Mock content shown to users says it is demo data.
 5. Full-screen 3D screens (the 3D rooms, the avatar creator) close only with their own X button: the iOS swipe-back gesture is off there (`useNoSwipeBack`, `src/core/navigation`), because sideways drags move the character or the camera.
+6. In the 3D rooms the camera is controlled on the 3D view itself: one finger drags to turn and tilt (the world follows the finger), two fingers pinch to zoom, one button resets it. No separate camera pad; the joystick and buttons sit above the view and keep their own touches.
 
 ## D. Database
 1. One Supabase project exists and it is production; there is no staging. Every migration is additive and idempotent where possible and ships with a rollback file

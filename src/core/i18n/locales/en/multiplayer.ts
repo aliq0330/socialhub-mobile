@@ -1,7 +1,4 @@
 export default {
-  cameraPad: {
-    cameraControlDragRotatePinch: 'Camera control: drag to rotate, pinch to zoom',
-  },
   characterLabScreen: {
     araMan: 'Realistic man',
     araWoman: 'Realistic woman',
@@ -300,6 +297,8 @@ export default {
     wedding: 'Wedding',
   },
   worldScreen: {
+    cameraHint: 'Drag the view to turn and tilt · pinch to zoom',
+    resetCamera: 'Reset camera',
     backWorld: 'Back to the world',
     gameTable: 'Play at this table',
     gameTables: 'Game tables',
