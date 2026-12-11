@@ -5,6 +5,7 @@ import { normalizeCreatorConfig } from '../../../../avatar/public.ts';
 import { BUILT_IN_LAYOUTS } from '../../../engine/layouts/index.ts';
 import type { PlayerAnimation } from '../../../engine/types.ts';
 import { FULL_DETAIL_COUNT, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, chooseDetail, computeCamera, dragCamera, pinchZoom, toScene } from '../camera.ts';
+import { tagAt, type TagSpot } from '../labelHit.ts';
 import { clipFor, defaultAvatarFor, sceneYaw, standInColors } from '../roomAvatars.ts';
 import { WALL_HEIGHT, buildSceneSpec, classifyCollider } from '../sceneSpec.ts';
 
@@ -120,12 +121,12 @@ describe('follow camera', () => {
 });
 
 describe('camera gestures (drag the 3D view)', () => {
-  it('the world follows the finger: dragging right turns the camera left, so the scene moves right', () => {
+  it('looking around: dragging right turns the camera right, so the scene slides left on the screen', () => {
     const v = dragCamera({ yaw: 0, pitch: 0 }, 60, 0);
-    assert.ok(v.yaw < 0);
+    assert.ok(v.yaw > 0);
     assert.equal(v.pitch, 0);
-    assert.ok(computeCamera({ x: 0, z: 0 }, v.yaw, 1).target.x < 0, 'now looks toward -x');
-    assert.ok(dragCamera({ yaw: 0, pitch: 0 }, -60, 0).yaw > 0, 'dragging left turns the other way');
+    assert.ok(computeCamera({ x: 0, z: 0 }, v.yaw, 1).target.x > 0, 'now looks toward +x');
+    assert.ok(dragCamera({ yaw: 0, pitch: 0 }, -60, 0).yaw < 0, 'dragging left turns the other way');
   });
 
   it('dragging down lifts the camera, dragging up lowers it, both stay within the tilt limits', () => {
@@ -152,5 +153,35 @@ describe('camera gestures (drag the 3D view)', () => {
     assert.equal(pinchZoom(1.3, Number.NaN), 1.3);
     assert.equal(pinchZoom(1.3, 0), 1.3);
     assert.equal(pinchZoom(1.3, -2), 1.3);
+  });
+});
+
+describe('name tag taps', () => {
+  const tags: TagSpot[] = [
+    { id: 'me', x: 200, y: 300, self: true },
+    { id: 'kai', x: 100, y: 200, self: false },
+    { id: 'lea', x: 150, y: 210, self: false },
+  ];
+
+  it('a tap on a tag picks that player', () => {
+    assert.equal(tagAt(tags, 100, 190), 'kai');
+  });
+
+  it('a tap a little outside the box still counts (a finger is wide)', () => {
+    assert.equal(tagAt(tags, 100 - 60 - 6, 190), 'kai');
+  });
+
+  it('a tap in empty space picks nobody', () => {
+    assert.equal(tagAt(tags, 20, 20), null);
+    assert.equal(tagAt(tags, 100, 260), null);
+  });
+
+  it('your own tag is never a target', () => {
+    assert.equal(tagAt(tags, 200, 290), null);
+  });
+
+  it('overlapping tags: the nearest centre wins', () => {
+    assert.equal(tagAt(tags, 118, 200), 'kai');
+    assert.equal(tagAt(tags, 135, 200), 'lea');
   });
 });

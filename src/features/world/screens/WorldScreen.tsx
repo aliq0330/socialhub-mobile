@@ -1,6 +1,7 @@
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
@@ -77,6 +78,8 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const joystick = useRef({ x: 0, y: 0 });
+  /** The renderer puts its name-tag tap handler here; the camera surface calls it for a short tap. */
+  const tapRef = useRef<((x: number, y: number) => void) | null>(null);
   const yawRef = useRef(0);
   yawRef.current = yaw;
   const runRef = useRef(run);
@@ -207,10 +210,10 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   ];
 
   return (
-    <View style={styles.root}>
+    <GestureHandlerRootView style={styles.root}>
       {Renderer && frame ? (
-        <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onGestureStart={() => setCameraHint(false)}>
-          <Renderer layout={layout} frame={frame} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} paused={!focused} />
+        <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onTap={(x, y) => tapRef.current?.(x, y)} onGestureStart={() => setCameraHint(false)}>
+          <Renderer layout={layout} frame={frame} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} tapRef={tapRef} paused={!focused} />
         </CameraSurface>
       ) : null}
 
@@ -358,6 +361,6 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           return r.ok ? null : r.message;
         }}
       />
-    </View>
+    </GestureHandlerRootView>
   );
 }
