@@ -52,6 +52,9 @@ Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buray
 | landmark | nokta / yer işareti | Harita üzerinde |
 | spectate / watch | izle | |
 | status (presence) | durum | |
+| ceremony party (host and moderators) | tören heyeti | Nikâh salonundaki partner/şahit/memur koltukları |
+| registrar | nikâh memuru | Oda işareti; mekân rolü ise `Evlendirme memuru` |
+| memory wall / guestbook | anı duvarı / anı defteri | Nikâh salonu tabelaları |
 
 Yazım kuralları: Türkçe karakterler (ç, ğ, ı, İ, ö, ş, ü) her zaman doğru yazılır; büyük/küçük harf dönüşümü `toLocaleUpperCase('tr-TR')` ile yapılır (İ/ı sorunu).
 Tarih `09 Aralık 2026`, saat 24 saatlik (tr) / 12 saatlik AM-PM (en). Sayılar tr: `1.234,5`; en: `1,234.5`.

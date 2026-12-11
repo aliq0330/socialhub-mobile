@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-import type { DecorGroup, DecorPart, VenueDecor } from './decor/index.ts';
-import { lambertVertexMaterial, unlitVertexMaterial } from './threeShared';
+import { SOFT_SHAPES, type DecorGroup, type DecorPart, type VenueDecor } from './decor/index.ts';
+import { glowMaterial, lambertVertexMaterial, shadeMaterial, unlitVertexMaterial } from './threeShared.ts';
 
 const HEART = (() => {
   const s = new THREE.Shape();
@@ -50,7 +50,7 @@ function partGeometry(p: DecorPart): THREE.BufferGeometry {
   // Discs, rings and hearts have a front: they face the engine heading `ry`. Everything else is turned by `ry` as a whole.
   const faces = p.shape === 'torus' || p.shape === 'disc' || p.shape === 'heart';
   const ry = p.ry ?? 0;
-  scratch.euler.set(p.rx ?? 0, faces ? Math.PI - ry : -ry, 0, 'YXZ');
+  scratch.euler.set(p.rx ?? 0, faces ? Math.PI - ry : -ry, p.rz ?? 0, 'YXZ');
   scratch.quaternion.setFromEuler(scratch.euler);
   scratch.position.set(p.x, p.y, -p.z);
   scratch.matrix.compose(scratch.position, scratch.quaternion, scale);
@@ -71,23 +71,123 @@ function partGeometry(p: DecorPart): THREE.BufferGeometry {
   return g;
 }
 
+
+/** Soft shapes as plain triangles: [x, y, z, alpha] vertices in the part's own frame (three axes: forward is -z) and index triples. */
+interface SoftMesh {
+  v: number[][];
+  tri: number[][];
+}
+
+function roundSoft(r: number, a: number, stretch: number): SoftMesh {
+  const n = 12;
+  const v: number[][] = [[0, 0, 0, a]];
+  const tri: number[][] = [];
+  for (const [f, alpha] of [[0.55, a * 0.7], [1, 0]] as const) {
+    for (let i = 0; i < n; i += 1) {
+      const t = (i / n) * Math.PI * 2;
+      v.push([Math.cos(t) * r * f, 0, Math.sin(t) * r * f * stretch, alpha]);
+    }
+  }
+  for (let i = 0; i < n; i += 1) {
+    const j = (i + 1) % n;
+    tri.push([0, 1 + i, 1 + j], [1 + i, 1 + n + i, 1 + n + j], [1 + i, 1 + n + j, 1 + j]);
+  }
+  return { v, tri };
+}
+
+/** A rectangle that is `a` strong inside and fades to nothing over its outer edge band. */
+function padSoft(w: number, d: number, a: number): SoftMesh {
+  const ix = w / 2 - Math.min(w / 3, 0.7);
+  const iz = d / 2 - Math.min(d / 3, 0.7);
+  const ox = w / 2;
+  const oz = d / 2;
+  const v = [
+    [-ix, 0, -iz, a], [ix, 0, -iz, a], [ix, 0, iz, a], [-ix, 0, iz, a],
+    [-ox, 0, -oz, 0], [ox, 0, -oz, 0], [ox, 0, oz, 0], [-ox, 0, oz, 0],
+  ];
+  const tri = [[0, 1, 2], [0, 2, 3]];
+  for (let i = 0; i < 4; i += 1) {
+    const j = (i + 1) % 4;
+    tri.push([i, 4 + i, 4 + j], [i, 4 + j, j]);
+  }
+  return { v, tri };
+}
+
+/** Height of the opening a beam comes through (metres). */
+const SHAFT_OPENING = 2.4;
+
+/**
+ * A beam of light as two crossing sheets that are brightest at the window and gone at the floor. Local frame: the window's top edge is at the origin,
+ * the beam falls `drop` and travels `run` forward (three -z), widening by a quarter on the way.
+ */
+function shaftSoft(w: number, drop: number, run: number, a: number): SoftMesh {
+  const bw = w * 1.25;
+  const v = [
+    // the vertical sheet along the middle of the beam
+    [0, 0, 0, a], [0, -drop, -run, 0], [0, -SHAFT_OPENING - drop, -run, 0], [0, -SHAFT_OPENING, 0, a],
+    // the sheet across it, half way down the opening
+    [-w / 2, -SHAFT_OPENING / 2, 0, a], [w / 2, -SHAFT_OPENING / 2, 0, a], [bw / 2, -SHAFT_OPENING / 2 - drop, -run, 0], [-bw / 2, -SHAFT_OPENING / 2 - drop, -run, 0],
+  ];
+  return { v, tri: [[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7]] };
+}
+
+/** One soft part as a geometry with an RGBA colour (the alpha fades the edge), already moved to its place. */
+function softGeometry(p: DecorPart): THREE.BufferGeometry {
+  const [a = 1, b = 1, c = 1, d = 1] = p.size;
+  const mesh = p.shape === 'blob' ? roundSoft(a, b, c) : p.shape === 'pad' || p.shape === 'glow' ? padSoft(a, b, c) : shaftSoft(a, b, c, d);
+  scratch.color.set(p.color);
+  scratch.euler.set(0, -(p.ry ?? 0), 0, 'YXZ');
+  scratch.quaternion.setFromEuler(scratch.euler);
+  scratch.position.set(p.x, p.y, -p.z);
+  scratch.scale.set(1, 1, 1);
+  scratch.matrix.compose(scratch.position, scratch.quaternion, scratch.scale);
+  const pos = new Float32Array(mesh.tri.length * 9);
+  const col = new Float32Array(mesh.tri.length * 12);
+  const tmp = new THREE.Vector3();
+  let i = 0;
+  for (const t of mesh.tri) {
+    for (const idx of t) {
+      const [vx = 0, vy = 0, vz = 0, va = 0] = mesh.v[idx]!;
+      tmp.set(vx, vy, vz).applyMatrix4(scratch.matrix);
+      pos[i * 3] = tmp.x;
+      pos[i * 3 + 1] = tmp.y;
+      pos[i * 3 + 2] = tmp.z;
+      col[i * 4] = scratch.color.r;
+      col[i * 4 + 1] = scratch.color.g;
+      col[i * 4 + 2] = scratch.color.b;
+      col[i * 4 + 3] = va;
+      i += 1;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+  return g;
+}
+
 export interface BuiltDecor {
   /** One object per group; a group holds at most two meshes (lit and unlit), so the whole decoration costs about a dozen draw calls. */
   groups: Partial<Record<DecorGroup, THREE.Group>>;
 }
 
-/** Merges the decoration's parts into a lit and an unlit mesh per group. The merged geometries are added to `owned` for disposal. */
+/**
+ * Merges the decoration's parts into a lit and an unlit mesh per group, plus one painted-shadow and one painted-light mesh per group that has some.
+ * The merged geometries are added to `owned` for disposal.
+ */
 export function buildDecor(decor: VenueDecor, owned: THREE.BufferGeometry[]): BuiltDecor {
-  const lit: Partial<Record<DecorGroup, THREE.BufferGeometry[]>> = {};
-  const unlit: Partial<Record<DecorGroup, THREE.BufferGeometry[]>> = {};
+  type Bucket = Partial<Record<DecorGroup, THREE.BufferGeometry[]>>;
+  const lit: Bucket = {};
+  const unlit: Bucket = {};
+  const shade: Bucket = {};
+  const glow: Bucket = {};
   for (const part of decor.parts) {
     const group = part.group ?? 'static';
-    const target = part.unlit ? unlit : lit;
-    (target[group] ??= []).push(partGeometry(part));
+    if (SOFT_SHAPES.includes(part.shape)) ((part.shape === 'blob' || part.shape === 'pad' ? shade : glow)[group] ??= []).push(softGeometry(part));
+    else ((part.unlit ? unlit : lit)[group] ??= []).push(partGeometry(part));
   }
   const groups: Partial<Record<DecorGroup, THREE.Group>> = {};
   const groupOf = (g: DecorGroup) => (groups[g] ??= new THREE.Group());
-  const emit = (set: Partial<Record<DecorGroup, THREE.BufferGeometry[]>>, material: THREE.Material) => {
+  const emit = (set: Bucket, material: THREE.Material, renderOrder: number) => {
     for (const key of Object.keys(set) as DecorGroup[]) {
       const parts = set[key] ?? [];
       if (parts.length === 0) continue;
@@ -95,10 +195,14 @@ export function buildDecor(decor: VenueDecor, owned: THREE.BufferGeometry[]): Bu
       for (const part of parts) part.dispose();
       if (!merged) continue;
       owned.push(merged);
-      groupOf(key).add(new THREE.Mesh(merged, material));
+      const mesh = new THREE.Mesh(merged, material);
+      mesh.renderOrder = renderOrder;
+      groupOf(key).add(mesh);
     }
   };
-  emit(lit, lambertVertexMaterial());
-  emit(unlit, unlitVertexMaterial());
+  emit(lit, lambertVertexMaterial(), 0);
+  emit(unlit, unlitVertexMaterial(), 0);
+  emit(shade, shadeMaterial(), 1);
+  emit(glow, glowMaterial(), 2);
   return { groups };
 }

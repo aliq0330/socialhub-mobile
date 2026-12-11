@@ -1,5 +1,22 @@
 # Mobile 3D and performance
 
+## Update 2026-12-11: dressed venues (the wedding registry office) and seats
+
+* **Decoration is data.** `rendering/three/decor/<venue>.ts` returns `DecorPart`s in engine coordinates; `buildDecor.ts` merges them into one lit and one
+  unlit mesh per wall group (static, ceiling, four walls; wall hangings follow their wall's cut-away) plus one *painted shadow* and one *painted light*
+  mesh per group that has some: a whole hall is about 16 draw calls. Only the wedding hall is dressed (1,6k parts, ~34k triangles by count); the other 14 venues
+  keep the plain blockout.
+* **No shadow maps, no point lights** (expo-gl on a phone). Instead: soft round and rectangular *shadow* shapes (`blob`, `pad`, dark, alpha per vertex) under chairs,
+  tables, flower stands and plants and along the walls; *light* shapes (`glow`, `shaft`, additive) for the window beams and the light patches on the floor.
+  They are baked-look stand-ins: they do not move and do not follow the people.
+* **Seats.** One flat ring per seat in one mesh (one draw call, vertex colours rewritten only when a seat's state changes): green free, red taken, amber reserved
+  for the ceremony party, none on your own seat, fading out beyond 8–12 m. A tap on a chair or its ring walks the player there around the furniture
+  (A* on a 0.25 m grid, `engine/pathfinding.ts`) and sits; moving the joystick cancels the walk.
+* **Hips on the cushion.** A seated avatar's root is moved so the hips bone (measured from the pose, `rig.hipsLocal()`) lies `HIP_ABOVE_SEAT` above the seat's cushion
+  top (`decor.seatHeight`, plus the dais height), eased in over 0.3 s. The two constants are tuned by eye in a desktop browser; a phone has not seen them.
+* Signs ("Registrar", "Memory wall") are ordinary translated text views projected onto the 3D view, like the name tags; no text is drawn into textures.
+* Measured only in a headless desktop Chromium with software WebGL (fps there says nothing). Not measured on a phone.
+
 ## Update 2026-12-10: players are their 3D avatars, no 2D map
 
 The primitive avatars and the 2D map described below were **replaced** (kept here as history). Now:

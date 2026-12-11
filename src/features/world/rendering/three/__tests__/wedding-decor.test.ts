@@ -5,7 +5,10 @@ import { BUILT_IN_LAYOUTS } from '../../../engine/layouts/index.ts';
 import { WEDDING_DAIS } from '../../../engine/layouts/weddingHall.ts';
 import { isWalkable, validateLayout } from '../../../engine/layout.ts';
 import { sitDown, standUp, createPlayerState } from '../../../engine/movement.ts';
-import { decorFor, groundHeight } from '../decor/index.ts';
+import { findPath } from '../../../engine/pathfinding.ts';
+import { setActiveLanguage } from '../../../../../core/i18n/translate.ts';
+import { decorFor, groundHeight, signText, SOFT_SHAPES } from '../decor/index.ts';
+import { buildDecor } from '../buildDecor.ts';
 import { buildSceneSpec } from '../sceneSpec.ts';
 
 const layout = BUILT_IN_LAYOUTS.find((l) => l.venueId === 'wedding-registry-office')!;
@@ -124,8 +127,9 @@ describe('wedding registry office: decoration', () => {
 
   it('is within the budget: parts, and few groups (so few draw calls)', () => {
     assert.ok(decor.parts.length < 3000, String(decor.parts.length));
-    const groups = new Set(decor.parts.map((p) => `${p.group ?? 'static'}/${p.unlit ? 'unlit' : 'lit'}`));
-    assert.ok(groups.size <= 16, `draw groups: ${[...groups].join(', ')}`);
+    const kind = (p: (typeof decor.parts)[number]) => (p.shape === 'blob' || p.shape === 'pad' ? 'shade' : p.shape === 'glow' || p.shape === 'shaft' ? 'glow' : p.unlit ? 'unlit' : 'lit');
+    const groups = new Set(decor.parts.map((p) => `${p.group ?? 'static'}/${kind(p)}`));
+    assert.ok(groups.size <= 20, `draw groups: ${[...groups].join(', ')}`);
   });
 
   it('raises the outer walls to the hall height and replaces the blockout furniture', () => {
@@ -133,5 +137,98 @@ describe('wedding registry office: decoration', () => {
     assert.equal(spec.decor, decor);
     for (const box of spec.boxes.filter((x) => x.side)) assert.equal(box.h, decor.wallHeight);
     assert.equal(spec.boxes.length, layout.colliders.length, 'the colliders still exist for walking');
+  });
+});
+
+describe('wedding registry office: dais from the sides', () => {
+  const decor = decorFor(layout)!;
+  const side = WEDDING_DAIS.sideRamp!;
+
+  it('has side ramps: 0 outside them, half way up half the height, the full height on the dais', () => {
+    assert.ok(side > 0);
+    const { minX, maxX, minZ, maxZ } = WEDDING_DAIS.rect;
+    const z = (minZ + maxZ) / 2;
+    assert.equal(groundHeight(decor, maxX + side + 0.01, z), 0);
+    assert.ok(Math.abs(groundHeight(decor, maxX + side / 2, z) - WEDDING_DAIS.height / 2) < 1e-9);
+    assert.ok(Math.abs(groundHeight(decor, minX - side / 2, z) - WEDDING_DAIS.height / 2) < 1e-9);
+    assert.equal(groundHeight(decor, maxX, z), WEDDING_DAIS.height);
+    assert.equal(groundHeight(decor, maxX + side / 2, maxZ + 0.1), 0, 'behind the dais is the wall side');
+  });
+
+  it('no wall stands along the dais any more: a witness seat is reached from the side without the detour to the front', () => {
+    for (const c of layout.colliders) assert.ok(!(c.minX > 4.3 && c.maxX < 4.9 && c.minZ < 8 && c.maxZ > 8), 'no collider on the dais side');
+    for (const [from, id] of [[{ x: 6, z: 9 }, 'witness-2'], [{ x: -6, z: 9 }, 'witness-1']] as const) {
+      const seat = layout.seats.find((s) => s.id === id)!;
+      const path = findPath(layout, from, seat);
+      assert.ok(path, id);
+      let len = 0;
+      let at: { x: number; z: number } = from;
+      for (const wp of path) {
+        len += Math.hypot(wp.x - at.x, wp.z - at.z);
+        at = wp;
+      }
+      assert.ok(len < 5, `${id}: ${len.toFixed(1)} m`);
+    }
+  });
+});
+
+describe('wedding registry office: painted light, shadow and signs', () => {
+  const decor = decorFor(layout)!;
+  const soft = decor.parts.filter((p) => SOFT_SHAPES.includes(p.shape));
+
+  it('has a beam and a light patch for each of the six windows, the beams hanging on their wall', () => {
+    const shafts = decor.parts.filter((p) => p.shape === 'shaft');
+    assert.equal(shafts.length, 6);
+    assert.deepEqual(shafts.map((p) => p.group).sort(), ['east', 'east', 'east', 'west', 'west', 'west']);
+    assert.equal(decor.parts.filter((p) => p.shape === 'glow').length, 6);
+  });
+
+  it('has a soft shadow under every seat, flower stand, plant and table', () => {
+    for (const s of layout.seats) assert.ok(decor.parts.some((p) => p.shape === 'blob' && Math.abs(p.x - s.x) < 0.1 && Math.abs(p.z - s.z) < 0.1), `a shadow under ${s.id}`);
+    assert.ok(decor.parts.filter((p) => p.shape === 'blob').length >= 35 + 8 + 4);
+    assert.ok(decor.parts.filter((p) => p.shape === 'pad').length >= 8);
+  });
+
+  it('every soft part has a strength between 0 and 1', () => {
+    assert.ok(soft.length > 60);
+    for (const p of soft) {
+      const strength = p.shape === 'shaft' ? p.size[3]! : p.shape === 'blob' ? p.size[1]! : p.size[2]!;
+      assert.ok(strength > 0 && strength <= 1, `${p.shape} strength ${strength}`);
+    }
+  });
+
+  it('the signs are translated words, in both languages, near what they name', () => {
+    assert.equal(decor.signs.length, 4);
+    for (const sign of decor.signs) {
+      const words = (['tr', 'en'] as const).map((lang) => {
+        setActiveLanguage(lang);
+        return signText(sign.id);
+      });
+      setActiveLanguage('tr');
+      assert.ok(words.every((w) => w.length > 1 && !w.includes('venueSigns')), `${sign.id}: ${words.join(' / ')}`);
+      assert.notEqual(words[0], words[1], `${sign.id} differs between the languages`);
+      assert.ok(sign.within > 5);
+    }
+    assert.equal(new Set(decor.signs.map((s) => s.id)).size, decor.signs.length);
+  });
+
+  it('builds into a few meshes: lit, unlit, painted shadow and painted light, soft ones with an alpha per vertex', () => {
+    const owned: import('three').BufferGeometry[] = [];
+    const built = buildDecor(decor, owned);
+    let meshes = 0;
+    let soft4 = 0;
+    for (const group of Object.values(built.groups)) {
+      for (const child of group!.children) {
+        meshes += 1;
+        const mesh = child as import('three').Mesh;
+        if (mesh.renderOrder > 0) {
+          assert.equal(mesh.geometry.getAttribute('color').itemSize, 4);
+          soft4 += 1;
+        } else assert.equal(mesh.geometry.getAttribute('color').itemSize, 3);
+      }
+    }
+    assert.ok(meshes <= 22, `${meshes} meshes`);
+    assert.ok(soft4 >= 2);
+    for (const g of owned) g.dispose();
   });
 });

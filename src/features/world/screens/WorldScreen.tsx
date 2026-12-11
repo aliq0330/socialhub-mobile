@@ -213,7 +213,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
     <GestureHandlerRootView style={styles.root}>
       {Renderer && frame ? (
         <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onTap={(x, y) => tapRef.current?.(x, y)} onGestureStart={() => setCameraHint(false)}>
-          <Renderer layout={layout} frame={frame} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} tapRef={tapRef} paused={!focused} />
+          <Renderer layout={layout} frame={frame} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} tapRef={tapRef} paused={!focused} />
         </CameraSurface>
       ) : null}
 

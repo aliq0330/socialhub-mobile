@@ -267,6 +267,12 @@ export default {
   useWorldEngine: {
     mapAvailableYet: 'No map is available for "{{venueId}}" yet.',
   },
+  venueSigns: {
+    congrats: 'Congratulations!',
+    guestbook: 'Guestbook',
+    photoWall: 'Memory wall',
+    registrarDesk: 'Registrar',
+  },
   venueRow: {
     upTarget: 'Up to {{max}} · target {{capacityTier}}',
   },
@@ -283,6 +289,9 @@ export default {
   },
   worldEngine: {
     freeSeatNearby: 'No free seat nearby.',
+    seatReserved: 'This seat is for the ceremony party (the host and moderators).',
+    seatTaken: 'Someone else is sitting there.',
+    seatUnreachable: 'No way to that seat was found.',
     slowDownLittle: 'Slow down a little.',
     tooSoonRepeat: 'Too soon to repeat that.',
   },

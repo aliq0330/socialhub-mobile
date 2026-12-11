@@ -67,11 +67,15 @@ export interface SpawnPoint extends Vec2 {
   rot: number;
 }
 
+/** Who a seat is meant for. A seat without a role is a guest seat. Ceremony roles (everything but `guest`) are reserved for the room's host and moderators. */
+export type SeatRole = 'guest' | 'partner' | 'witness' | 'registrar';
+
 export interface Seat extends Vec2 {
   id: string;
   /** Direction the seated avatar faces. */
   rot: number;
   zoneId?: string;
+  role?: SeatRole;
 }
 
 export type InteractionPointKind = 'door' | 'stage' | 'bar' | 'screen' | 'photo' | 'game' | 'shop' | 'info' | 'bench';
@@ -90,6 +94,8 @@ export interface RaisedArea {
   height: number;
   /** Length of the ramp in front of `rect.minZ`. */
   ramp: number;
+  /** Length of the ramps along the two sides (`rect.minX` and `rect.maxX`); none when left out. */
+  sideRamp?: number;
 }
 
 export type CapacityTier = 'small' | 'medium' | 'large';

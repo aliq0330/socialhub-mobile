@@ -8,7 +8,14 @@ import type { RaisedArea } from '../../../engine/types.ts';
 /** Which piece of the room a part belongs to, so it can be hidden together with it. */
 export type DecorGroup = 'static' | 'ceiling' | 'north' | 'south' | 'east' | 'west';
 
-export type DecorShape = 'box' | 'cyl' | 'sph' | 'torus' | 'disc' | 'heart';
+export type DecorShape = 'box' | 'cyl' | 'sph' | 'torus' | 'disc' | 'heart' | 'shaft' | 'glow' | 'blob' | 'pad';
+
+/**
+ * The four soft shapes are not solid pieces but painted light: they carry an alpha and are drawn after everything else.
+ * `blob` and `pad` darken the floor (a baked stand-in for shadows, the game has no shadow maps), `glow` and `shaft` brighten it (additive).
+ * All four lie in engine coordinates like the rest; `color` is the tint, the last number of `size` is the strength (0..1).
+ */
+export const SOFT_SHAPES: readonly DecorShape[] = ['shaft', 'glow', 'blob', 'pad'];
 
 export interface DecorPart {
   shape: DecorShape;
@@ -19,6 +26,9 @@ export interface DecorPart {
   /**
    * box: [width, height, depth] · cyl: [radiusTop, radiusBottom, height] · sph: [radius] · torus: [ringRadius, tubeRadius, arc (default full circle)]
    * disc: [radius, arc (default full circle)] · heart: [scale]
+   * blob (round shadow on the floor): [radius, strength, length-to-width (default 1, along the heading)] · pad (soft-edged rectangle): [width, depth, strength]
+   * glow (soft light patch on the floor): [width, depth, strength] · shaft (a slanting beam of light): [width, drop, run, strength]:
+   *   its top edge is at (x, y, z), it falls `drop` metres and travels `run` metres along the heading `ry` while it widens to the floor.
    */
   size: number[];
   color: string;
@@ -26,8 +36,22 @@ export interface DecorPart {
   ry?: number;
   /** Raw tilt about the x axis (radians): a flat ring is π/2, a disc lying face up is -π/2, a slope that rises towards +z is positive. */
   rx?: number;
+  /** Raw tilt about the z axis (radians): a slab that rises towards +x is positive. */
+  rz?: number;
   /** Not lit (glass, bulbs, neon): drawn in its own colour whatever the light. */
   unlit?: boolean;
+  group?: DecorGroup;
+}
+
+/** A word on a wall or a table ("Registrar", "Memory wall"): drawn as an ordinary translated text on top of the 3D view, near the thing it names. */
+export interface DecorSign {
+  id: string;
+  x: number;
+  y: number;
+  z: number;
+  /** Shown only while the camera is within this many metres. */
+  within: number;
+  /** The wall piece it belongs to: hidden together with it when the camera cuts that wall away. */
   group?: DecorGroup;
 }
 
@@ -39,20 +63,27 @@ export interface VenueDecor {
   /** Underside of the ceiling; null when the room has none. The ceiling is hidden while the camera is above it. */
   ceilingHeight: number | null;
   raised: readonly RaisedArea[];
+  /** Top of the seat cushions (metres above the floor or the dais): where a seated avatar's hips go. */
+  seatHeight: number;
+  signs: readonly DecorSign[];
   palette: { floor: string; wall: string; fog: string };
   fog: { near: number; far: number };
   /** Colour and strength of the two scene lights (the plain venues use white ones). */
   light: { sky: string; ground: string; skyIntensity: number; sun: string; sunIntensity: number };
 }
 
-/** Height of the ground at (x, z): 0 on the flat floor, up to the dais height on a raised area, a slope on its ramp. */
+/** Height of the ground at (x, z): 0 on the flat floor, up to the dais height on a raised area, a slope on its ramps (front and, when it has them, the two sides). */
 export function groundHeight(decor: Pick<VenueDecor, 'raised'> | null | undefined, x: number, z: number): number {
   if (!decor) return 0;
   let h = 0;
   for (const r of decor.raised) {
-    if (x < r.rect.minX || x > r.rect.maxX || z > r.rect.maxZ) continue;
-    const t = Math.min(1, Math.max(0, (z - (r.rect.minZ - r.ramp)) / r.ramp));
-    h = Math.max(h, r.height * t);
+    const side = r.sideRamp ?? 0;
+    if (x < r.rect.minX - side || x > r.rect.maxX + side || z > r.rect.maxZ) continue;
+    const tz = Math.min(1, Math.max(0, (z - (r.rect.minZ - r.ramp)) / r.ramp));
+    let tx = 1;
+    if (side > 0 && x < r.rect.minX) tx = (x - (r.rect.minX - side)) / side;
+    else if (side > 0 && x > r.rect.maxX) tx = (r.rect.maxX + side - x) / side;
+    h = Math.max(h, r.height * Math.min(tz, Math.min(1, Math.max(0, tx))));
   }
   return h;
 }

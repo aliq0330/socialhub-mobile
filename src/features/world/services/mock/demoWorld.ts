@@ -14,6 +14,9 @@ import type { WorldEvent } from '../../engine/worldEvents.ts';
 import { translate } from '../../../../core/i18n/translate.ts';
 
 const BOT_NAMES = ['Mia', 'Leo', 'Zoe', 'Kai', 'Nova', 'Eli'];
+/** Venues whose demo bots sit down on the guest seats (a ceremony has an audience) instead of wandering about. */
+const SEATED_DEMO_VENUES: ReadonlySet<string> = new Set(['wedding-registry-office']);
+const SEATED_BOTS = 8;
 const BOT_LINES = ['Hi everyone 👋', 'Nice place!', 'Anyone up for a dance?', 'This is a demo bot, not a real person.', 'Love the music here 🎶'];
 
 export class DemoWorld {
@@ -24,6 +27,9 @@ export class DemoWorld {
   private timer: ReturnType<typeof setInterval> | null = null;
   private seeded = false;
   private botSeq = 0;
+  /** Bots that walk to a seat and stay there, and the seats they were given (per room). */
+  private readonly seated = new Set<string>();
+  private readonly claimed = new Map<RoomId, Set<string>>();
 
   constructor(layouts: WorldLayoutRegistry = createBuiltInLayoutRegistry()) {
     this.layouts = layouts;
@@ -50,13 +56,30 @@ export class DemoWorld {
 
   /** Adds `count` more bots to a room (used when you enter, so it feels alive). */
   async populate(roomId: RoomId, venueId: string, count: number): Promise<void> {
-    for (let i = 0; i < count; i += 1) {
+    const sitting = SEATED_DEMO_VENUES.has(venueId);
+    for (let i = 0; i < (sitting ? Math.max(count, SEATED_BOTS) : count); i += 1) {
       const bot = this.newBot();
       const svc = new MockRoomService(this.backend, bot);
       const r = await svc.joinRoom(roomId);
-      if (r.ok) await this.runBot(bot, r.value, venueId);
+      if (!r.ok) continue;
+      await this.runBot(bot, r.value, venueId);
+      if (sitting) this.seat(bot.userId, roomId, venueId);
     }
     this.startLoop();
+  }
+
+  /** Sends a bot to a free guest seat (the audience of the ceremony). */
+  private seat(botId: string, roomId: RoomId, venueId: string): void {
+    const layout = this.layouts.get(venueId);
+    const engine = this.bots.get(botId);
+    if (!layout || !engine) return;
+    const taken = this.claimed.get(roomId) ?? new Set<string>();
+    this.claimed.set(roomId, taken);
+    const free = layout.seats.filter((s) => (s.role ?? 'guest') === 'guest' && !taken.has(s.id));
+    const seat = free[Math.floor(Math.random() * free.length)];
+    if (!seat || !engine.goToSeat(seat.id)) return;
+    taken.add(seat.id);
+    this.seated.add(botId);
   }
 
   private async runBot(bot: PlayerInfo, joined: JoinedRoom, venueId: string): Promise<void> {
@@ -81,7 +104,9 @@ export class DemoWorld {
       n += 1;
       for (const [id, e] of this.bots) {
         e.tick();
-        if (n % 25 === 0) {
+        if (n % 25 === 0 && this.seated.has(id)) {
+          if (Math.random() < 0.08) e.emote(Math.random() < 0.5 ? 'clap' : 'wave');
+        } else if (n % 25 === 0) {
           // every ~2.5 s: wander, stop, or wave
           const r = Math.random();
           if (r < 0.55) e.setInput({ dx: Math.random() * 2 - 1, dz: Math.random() * 2 - 1, run: false });
@@ -98,6 +123,8 @@ export class DemoWorld {
     this.timer = null;
     for (const e of this.bots.values()) e.dispose();
     this.bots.clear();
+    this.seated.clear();
+    this.claimed.clear();
   }
 
   botLine(): string {

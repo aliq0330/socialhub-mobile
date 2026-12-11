@@ -1,7 +1,7 @@
 import { WEDDING_DAIS } from '../../../engine/layouts/weddingHall.ts';
 import type { WorldLayout } from '../../../engine/types.ts';
 
-import type { DecorGroup, DecorPart, VenueDecor } from './types.ts';
+import type { DecorGroup, DecorPart, DecorSign, VenueDecor } from './types.ts';
 
 /**
  * The wedding registry office, dressed: parquet floor, red carpet with petals, a registrar's dais with a desk and a flower arch,
@@ -36,13 +36,20 @@ export function buildWeddingDecor(layout: Pick<WorldLayout, 'seats'>): VenueDeco
   let seed = 7;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
-  type Opt = { ry?: number; rx?: number; unlit?: boolean; group?: DecorGroup };
+  type Opt = { ry?: number; rx?: number; rz?: number; unlit?: boolean; group?: DecorGroup };
   const add = (p: DecorPart) => parts.push(p);
   const box = (w: number, h: number, d: number, color: string, x: number, y: number, z: number, o: Opt = {}) => add({ shape: 'box', x, y, z, size: [w, h, d], color, ...o });
   const cyl = (rt: number, rb: number, h: number, color: string, x: number, y: number, z: number, o: Opt = {}) => add({ shape: 'cyl', x, y, z, size: [rt, rb, h], color, ...o });
   const sph = (r: number, color: string, x: number, y: number, z: number, o: Opt = {}) => add({ shape: 'sph', x, y, z, size: [r], color, ...o });
   const torus = (R: number, tube: number, color: string, x: number, y: number, z: number, o: Opt = {}, arc = Math.PI * 2) => add({ shape: 'torus', x, y, z, size: [R, tube, arc], color, ...o });
   const disc = (r: number, color: string, x: number, y: number, z: number, o: Opt = {}, arc = Math.PI * 2) => add({ shape: 'disc', x, y, z, size: [r, arc], color, ...o });
+
+  // Painted shadow and light (see `SOFT_SHAPES`): `shade` darkens, `light` brightens.
+  const SHADE = '#1B100A';
+  const FLOOR_Y = 0.062;
+  const blob = (r: number, x: number, z: number, a: number, o: { y?: number; stretch?: number; ry?: number } = {}) => add({ shape: 'blob', x, y: o.y ?? FLOOR_Y, z, size: [r, a, o.stretch ?? 1], color: SHADE, ry: o.ry });
+  const pad = (w: number, d: number, x: number, z: number, a: number, o: { y?: number; ry?: number; group?: DecorGroup } = {}) => add({ shape: 'pad', x, y: o.y ?? FLOOR_Y, z, size: [w, d, a], color: SHADE, ry: o.ry, group: o.group });
+  const LIGHT = '#FFE7B3';
 
   // A piece lying against one wall: `along` runs along the wall, `inset` is the distance of its centre from the wall's inner face.
   const onWall = (side: 'north' | 'south' | 'east' | 'west', along: number, inset: number) => {
@@ -165,9 +172,22 @@ export function buildWeddingDecor(layout: Pick<WorldLayout, 'seats'>): VenueDeco
     const len = Math.hypot(PY, WEDDING_DAIS.ramp);
     box(9, 0.04, len, WOOD, 0, PY / 2 - 0.025, 7.35, { rx: ang });
     box(1.8, 0.03, len, CARPET, 0, PY / 2 - 0.0, 7.35, { rx: ang });
+    // the two side ramps: the dais is also entered from the sides (a slab that rises towards the dais)
+    const side = WEDDING_DAIS.sideRamp ?? 0;
+    if (side > 0) {
+      const sAng = Math.atan2(PY, side);
+      const sLen = Math.hypot(PY, side);
+      const depth = WEDDING_DAIS.rect.maxZ - WEDDING_DAIS.rect.minZ;
+      const zc = (WEDDING_DAIS.rect.minZ + WEDDING_DAIS.rect.maxZ) / 2;
+      for (const s of [-1, 1]) {
+        box(sLen, 0.04, depth, WOOD, s * (4.5 + side / 2), PY / 2 - 0.025, zc, { rz: -s * sAng });
+        box(0.06, 0.05, depth, GOLD, s * (4.5 + side + 0.01), 0.025, zc);
+      }
+    }
   }
   {
     const dz = 9.4;
+    pad(5.6, 2.0, 0, dz, 0.36, { y: PY + 0.04 });
     box(4.6, 0.12, 1.2, WOOD_LIGHT, 0, PY + 1.0, dz);
     box(4.2, 0.9, 1.0, WOOD, 0, PY + 0.48, dz + 0.04);
     for (const x of [-1.5, -0.5, 0.5, 1.5]) box(0.8, 0.62, 0.05, '#7A4D31', x, PY + 0.5, dz - 0.5);
@@ -216,6 +236,8 @@ export function buildWeddingDecor(layout: Pick<WorldLayout, 'seats'>): VenueDeco
   };
   for (const seat of layout.seats) {
     const id = seat.id;
+    const onDais = id.startsWith('witness-') || id === 'registrar';
+    blob(0.5, seat.x, seat.z + (onDais ? 0 : 0.02), 0.34, { y: onDais ? (id === 'registrar' ? PY + 0.04 : PY + 0.012) : FLOOR_Y });
     if (id.startsWith('guest-')) chair(seat.x, seat.z, seat.rot, { ribbon: Math.abs(seat.x) === 3.0 ? '#FF8FA8' : undefined });
     else if (id.startsWith('partner-')) chair(seat.x, seat.z, seat.rot, { cushion: '#F5C2CD', flowers: true, ribbon: CARPET });
     else if (id.startsWith('witness-')) chair(seat.x, seat.z, seat.rot, { y: PY, cushion: SAGE });
@@ -227,6 +249,7 @@ export function buildWeddingDecor(layout: Pick<WorldLayout, 'seats'>): VenueDeco
   for (const z of [-4.2, -1.4, 1.4, 4.0]) {
     for (const s of [-1, 1]) {
       const x = s * 1.5;
+      blob(0.62, x, z, 0.32);
       cyl(0.16, 0.2, 0.95, CREAM, x, 0.475, z);
       cyl(0.22, 0.17, 0.08, GOLD, x, 0.95, z);
       for (let i = 0; i < 10; i += 1) sph(0.12 + rnd() * 0.06, BLOOMS[i % 4]!, x + (rnd() - 0.5) * 0.45, 1.15 + rnd() * 0.28, z + (rnd() - 0.5) * 0.45);
@@ -271,6 +294,7 @@ export function buildWeddingDecor(layout: Pick<WorldLayout, 'seats'>): VenueDeco
   {
     const x = -3.2;
     const z = -10.6;
+    pad(2.0, 1.3, x, z, 0.3);
     box(1.4, 0.06, 0.7, CREAM, x, 0.9, z);
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) box(0.05, 0.9, 0.05, WOOD, x + sx * 0.62, 0.45, z + sz * 0.3);
     box(0.5, 0.05, 0.36, CARPET, x - 0.1, 0.96, z);
@@ -293,6 +317,7 @@ export function buildWeddingDecor(layout: Pick<WorldLayout, 'seats'>): VenueDeco
   {
     const x = 7.7;
     const z = -6.2;
+    pad(1.9, 3.1, x, z, 0.32);
     box(0.92, 0.9, 2.22, WAINSCOT, x, 0.45, z);
     box(0.94, 0.04, 2.24, GOLD, x, 0.92, z);
     cyl(0.34, 0.34, 0.2, '#FFFFFF', x, 1.13, z + 0.2);
@@ -304,9 +329,32 @@ export function buildWeddingDecor(layout: Pick<WorldLayout, 'seats'>): VenueDeco
     box(1.3, 0.28, 0.03, '#FFE3EA', HX - 0.17, 2.4, z, { group: 'east' });
   }
   for (const [x, z, s] of [[-HX + 0.9, -HZ + 0.9, 1.1], [-HX + 0.9, HZ - 0.9, 1.2], [HX - 0.9, HZ - 0.9, 1.2], [HX - 0.9, -HZ + 0.9, 1.1]] as const) {
+    blob(0.9 * s, x, z, 0.32);
     cyl(0.28 * s, 0.22 * s, 0.5 * s, '#E8DCC8', x, 0.25 * s, z);
     for (let i = 0; i < 12; i += 1) { const a = rnd() * 6.28; const r = rnd() * 0.3 * s; sph(0.24 * s, i % 3 ? LEAF : LEAF_LIGHT, x + Math.cos(a) * r, (0.8 + rnd() * 1.1) * s, z + Math.sin(a) * r); }
   }
+
+  // ------------------------------------------------------------------------------------------------ painted shadow along the walls and the dais, painted light from the windows
+  pad(2 * HX - 0.4, 1.3, 0, HZ - 0.55, 0.26);
+  pad(2 * HX - 0.4, 1.3, 0, -HZ + 0.55, 0.26);
+  pad(1.3, 2 * HZ - 0.4, -HX + 0.55, 0, 0.26);
+  pad(1.3, 2 * HZ - 0.4, HX - 0.55, 0, 0.26);
+  pad(9.6, 1.2, 0, WEDDING_DAIS.rect.minZ - WEDDING_DAIS.ramp - 0.35, 0.22);
+  for (const side of ['west', 'east'] as const) {
+    for (const zc of [-7.2, -2.7, 1.8]) {
+      const top = onWall(side, zc, 0.1);
+      add({ shape: 'shaft', x: top.x, y: 4.1, z: top.z, size: [1.7, 3.9, 4.4, 0.2], color: LIGHT, ry: top.facing, group: side });
+      const spot = onWall(side, zc, 0.1 + 5.2);
+      add({ shape: 'glow', x: spot.x, y: FLOOR_Y + 0.004, z: spot.z, size: [2.2, 3.6, 0.2], color: LIGHT, ry: top.facing });
+    }
+  }
+
+  const signs: DecorSign[] = [
+    { id: 'registrar-desk', x: 0, y: PY + 1.55, z: 8.7, within: 16 },
+    { id: 'guestbook', x: -3.2, y: 1.55, z: -10.6, within: 12 },
+    { id: 'photo-wall', x: -HX + 0.5, y: 4.35, z: 4.6, within: 16, group: 'west' },
+    { id: 'congrats', x: HX - 0.4, y: 2.55, z: -6.2, within: 14, group: 'east' },
+  ];
 
   return {
     venueId: 'wedding-registry-office',
@@ -314,6 +362,8 @@ export function buildWeddingDecor(layout: Pick<WorldLayout, 'seats'>): VenueDeco
     wallHeight: WALL_H,
     ceilingHeight: WALL_H,
     raised: [WEDDING_DAIS],
+    seatHeight: 0.5,
+    signs,
     palette: { floor: '#C2935C', wall: SAGE, fog: '#D8D0C0' },
     fog: { near: 30, far: 70 },
     light: { sky: '#FFF1D8', ground: '#8C7A64', skyIntensity: 1.25, sun: '#FFE6BE', sunIntensity: 1.5 },
