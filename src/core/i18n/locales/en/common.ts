@@ -75,7 +75,6 @@ export default {
     roomName: 'Room name',
     roomSettings: 'Room settings',
     roomsYet: 'No rooms yet',
-    run: 'Run',
     seeAll: 'See all',
     sessionExpiredSignAgain: 'Your session expired. Sign in again.',
     sign: 'Sign in',

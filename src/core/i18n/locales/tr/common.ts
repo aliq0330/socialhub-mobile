@@ -75,7 +75,6 @@ export default {
     roomName: 'Oda adı',
     roomSettings: 'Oda ayarları',
     roomsYet: 'Henüz oda yok',
-    run: 'Koş',
     seeAll: 'Tümünü gör',
     sessionExpiredSignAgain: 'Oturumunuzun süresi doldu. Lütfen tekrar giriş yapın.',
     sign: 'Giriş yap',

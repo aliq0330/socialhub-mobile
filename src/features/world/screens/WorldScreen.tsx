@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
 import { useNoSwipeBack } from '@/core/navigation';
-import { useStyles, type Theme } from '@/core/theme';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, Icon, Text } from '@/shared/components';
 import { useIsModuleAvailable } from '@/core/modules';
 import { VenueGameTables } from '@/features/games';
@@ -35,6 +35,7 @@ const NEAR = 2.5; // metres: "profile on approach"
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: t.spacing.md, gap: t.spacing.sm },
+  secondRow: { alignItems: 'flex-end' as const },
   topRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm },
   pill: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.md, minHeight: 44, borderRadius: 22, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
   grow: { flex: 1 },
@@ -45,6 +46,9 @@ const createStyles = (t: Theme) => ({
   centered: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.lg, padding: t.spacing.xl },
   hint: { alignSelf: 'center' as const },
   hintText: { textAlign: 'center' as const },
+  seatBtn: { minWidth: 76, minHeight: 76, borderRadius: 38, paddingHorizontal: t.spacing.sm, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 2, backgroundColor: t.colors.primary, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 4 },
+  seatBtnPressed: { opacity: 0.8 },
+  seatBtnText: { color: t.colors.onPrimary, fontWeight: '800' as const, textAlign: 'center' as const },
   toast: { alignSelf: 'center' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.pill, backgroundColor: t.colors.overlay },
 });
 
@@ -55,6 +59,7 @@ const createStyles = (t: Theme) => ({
 export function WorldScreen({ roomId }: { roomId: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const { services, me, live } = useWorldContext();
@@ -201,13 +206,15 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const interaction = frame?.nearbyInteraction;
   const ready = frame?.connection === 'connected' || (!live && !!frame);
 
+  // Second row under the top bar (emotes, chat, people, reset camera). Run and Sit are not here: Run lives above the joystick, Sit shows only beside a seat.
   const actions: ActionDef[] = [
-    { id: 'run', label: run ? t('common.shared.walk') : t('common.shared.run'), icon: 'speedometer-outline', active: run, onPress: () => setRun((v) => !v) },
-    { id: 'sit', label: sitting ? t('multiplayer.worldScreen.standUp') : t('multiplayer.worldScreen.sitDown'), icon: sitting ? 'walk-outline' : 'cafe-outline', onPress: () => (sitting ? engine?.stand() : engine?.sit()) },
     { id: 'emote', label: t('multiplayer.worldScreen.emotes'), icon: 'happy-outline', onPress: () => setSheet('emotes') },
     { id: 'chat', label: t('multiplayer.worldScreen.chat'), icon: 'chatbubbles-outline', onPress: () => setSheet('chat') },
     { id: 'people', label: t('common.shared.people'), icon: 'people-outline', badge: String(frame?.others.length != null ? frame.others.length + 1 : 1), onPress: () => setSheet('players') },
+    { id: 'camera', label: t('multiplayer.worldScreen.resetCamera'), icon: 'refresh-outline', onPress: resetCamera },
   ];
+  // The seat button: "Sit" only while you stand beside a free seat, "Stand up" while you sit. Tapping a chair in the view still sits you there.
+  const seatAction = sitting ? 'stand' : frame?.nearbySeatId ? 'sit' : null;
 
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -243,6 +250,9 @@ export function WorldScreen({ roomId }: { roomId: string }) {
             <Icon name="settings-outline" size={20} />
           </Pressable>
         </View>
+        <View style={styles.secondRow} pointerEvents="box-none">
+          <ActionBar actions={actions} compact />
+        </View>
         <ConnectionBanner state={frame?.connection ?? 'reconnecting'} demo={!live} onRetry={() => engine?.retryNow()} />
         {toast ? (
           <View style={styles.toast}>
@@ -274,17 +284,29 @@ export function WorldScreen({ roomId }: { roomId: string }) {
         {interaction?.kind === 'game' && gamesAvailable && live ? (
           <Button label={t('multiplayer.worldScreen.gameTable')} icon="game-controller-outline" compact onPress={() => setSheet('games')} />
         ) : null}
-        <ActionBar actions={actions} />
         <View style={styles.controls}>
           <Joystick
+            sprint={run}
+            onSprintLock={() => setRun(true)}
+            onSprintStop={() => setRun(false)}
             onChange={(x, y) => {
               joystick.current = { x, y };
               push();
             }}
           />
-          <Pressable style={styles.round} onPress={resetCamera} accessibilityRole="button" accessibilityLabel={t('multiplayer.worldScreen.resetCamera')}>
-            <Icon name="refresh-outline" size={22} />
-          </Pressable>
+          {seatAction ? (
+            <Pressable
+              style={({ pressed }) => [styles.seatBtn, pressed && styles.seatBtnPressed]}
+              onPress={() => (seatAction === 'stand' ? engine?.stand() : engine?.sit())}
+              accessibilityRole="button"
+              accessibilityLabel={seatAction === 'stand' ? t('multiplayer.worldScreen.standUp') : t('multiplayer.worldScreen.sitDown')}
+            >
+              <Icon name={seatAction === 'stand' ? 'walk-outline' : 'cafe-outline'} size={28} color={colors.onPrimary} />
+              <Text variant="caption" numberOfLines={2} style={styles.seatBtnText}>
+                {seatAction === 'stand' ? t('multiplayer.worldScreen.standUp') : t('multiplayer.worldScreen.sitDown')}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
 
