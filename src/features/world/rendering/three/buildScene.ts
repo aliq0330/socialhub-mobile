@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
+import { buildDecor } from './buildDecor';
 import type { Side, SceneSpec } from './sceneSpec';
 import { basicMaterial, geo, lambertMaterial } from './threeShared';
 
@@ -8,20 +9,24 @@ export interface BuiltScene {
   group: THREE.Group;
   /** Geometries created here (merged), to free when the scene is left. Shared ones are not listed. */
   owned: THREE.BufferGeometry[];
-  /** The four outer walls, so the camera can cut away the ones between it and the player. */
-  outerWalls: Partial<Record<Side, THREE.Mesh>>;
+  /** The four outer walls (with the decoration that hangs on each), so the camera can cut away the ones between it and the player. */
+  outerWalls: Partial<Record<Side, THREE.Object3D>>;
+  /** The ceiling of a decorated hall, hidden while the camera is above it. */
+  ceiling: { object: THREE.Object3D; height: number } | null;
 }
 
 /**
- * Hides the outer walls the camera is on the far side of, so standing against a wall never leaves you staring at it.
+ * Hides the outer walls the camera is on the far side of, so standing against a wall never leaves you staring at it, and the ceiling
+ * of a decorated hall while the camera is above it.
  * Engine coordinates in: the camera position as (x, z) world metres.
  */
-export function cutAwayWalls(built: BuiltScene, bounds: { minX: number; maxX: number; minZ: number; maxZ: number }, camX: number, camZ: number): void {
+export function cutAwayWalls(built: BuiltScene, bounds: { minX: number; maxX: number; minZ: number; maxZ: number }, camX: number, camZ: number, camY = 0): void {
   const m = 0.45;
   const set = (side: Side, visible: boolean) => {
-    const mesh = built.outerWalls[side];
-    if (mesh) mesh.visible = visible;
+    const object = built.outerWalls[side];
+    if (object) object.visible = visible;
   };
+  if (built.ceiling) built.ceiling.object.visible = camY < built.ceiling.height - 0.4;
   set('south', camZ >= bounds.minZ + m);
   set('north', camZ <= bounds.maxZ - m);
   set('west', camX >= bounds.minX + m);
@@ -65,14 +70,28 @@ export function buildScene(spec: SceneSpec): BuiltScene {
 
   const byRole: Record<'wall' | 'furniture' | 'counter', THREE.BufferGeometry[]> = { wall: [], furniture: [], counter: [] };
   const outer: Record<Side, THREE.BufferGeometry[]> = { north: [], south: [], east: [], west: [] };
-  for (const b of spec.boxes) (b.side ? outer[b.side] : byRole[b.role]).push(boxGeometry(b.w, b.h, b.d, b.cx, b.h / 2, -b.cz));
-  const outerWalls: Partial<Record<Side, THREE.Mesh>> = {};
+  // A decorated venue draws its own furniture and chairs; the colliders still exist for walking, only the blockout boxes are not drawn.
+  for (const b of spec.boxes) {
+    if (spec.decor && !b.side) continue;
+    (b.side ? outer[b.side] : byRole[b.role]).push(boxGeometry(b.w, b.h, b.d, b.cx, b.h / 2, -b.cz));
+  }
+  const decor = spec.decor ? buildDecor(spec.decor, owned) : null;
+  const outerWalls: Partial<Record<Side, THREE.Object3D>> = {};
   for (const side of ['north', 'south', 'east', 'west'] as const) {
     const g = merged(outer[side], owned);
-    if (!g) continue;
-    const mesh = new THREE.Mesh(g, lambertMaterial(p.wall));
-    outerWalls[side] = mesh;
-    group.add(mesh);
+    const hanging = decor?.groups[side];
+    if (!g && !hanging) continue;
+    const wall = new THREE.Group();
+    if (g) wall.add(new THREE.Mesh(g, lambertMaterial(p.wall)));
+    if (hanging) wall.add(hanging);
+    outerWalls[side] = wall;
+    group.add(wall);
+  }
+  if (decor?.groups.static) group.add(decor.groups.static);
+  let ceiling: BuiltScene['ceiling'] = null;
+  if (decor?.groups.ceiling && spec.decor?.ceilingHeight != null) {
+    group.add(decor.groups.ceiling);
+    ceiling = { object: decor.groups.ceiling, height: spec.decor.ceilingHeight };
   }
   const colors = { wall: p.wall, furniture: p.furniture, counter: p.counter } as const;
   for (const role of ['wall', 'furniture', 'counter'] as const) {
@@ -81,7 +100,7 @@ export function buildScene(spec: SceneSpec): BuiltScene {
   }
 
   const chairs: THREE.BufferGeometry[] = [];
-  for (const s of spec.seats) {
+  for (const s of spec.decor ? [] : spec.seats) {
     const rot = -s.rot;
     // Seat plate and backrest; the backrest sits behind the sitter (local +z), then the pair is rotated with the seat.
     const seat = boxGeometry(0.46, 0.06, 0.46, 0, 0.42, 0);
@@ -92,7 +111,7 @@ export function buildScene(spec: SceneSpec): BuiltScene {
       chairs.push(part);
     }
   }
-  const chairGeometry = merged(chairs, owned);
+  const chairGeometry = spec.decor ? null : merged(chairs, owned);
   if (chairGeometry) group.add(new THREE.Mesh(chairGeometry, lambertMaterial(p.seat)));
 
   for (const m of spec.markers) {
@@ -102,11 +121,12 @@ export function buildScene(spec: SceneSpec): BuiltScene {
     const r = Math.max(0.5, m.radius * 0.55);
     disc.scale.set(r, r, 1);
     group.add(disc);
+    if (spec.decor) continue; // a dressed hall keeps the floor ring but not the yellow post
     const post = new THREE.Mesh(geo.cylinder, basicMaterial(p.marker, 1));
     post.scale.set(0.035, 1.5, 0.035);
     post.position.set(m.x, 0.75, -m.z);
     group.add(post);
   }
 
-  return { group, owned, outerWalls };
+  return { group, owned, outerWalls, ceiling };
 }
