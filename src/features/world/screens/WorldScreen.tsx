@@ -13,7 +13,7 @@ import { VenueGameTables } from '@/features/games';
 import { getEmote } from '../engine/interactions';
 import type { PlayerInfo } from '../engine/types';
 import { ActionBar, type ActionDef } from '../components/ActionBar';
-import { CameraPad } from '../components/CameraPad';
+import { CameraSurface } from '../components/CameraSurface';
 import { ChatPanel } from '../components/ChatPanel';
 import { ConnectionBanner, END_MESSAGES } from '../components/ConnectionBanner';
 import { EmoteMenu } from '../components/EmoteMenu';
@@ -25,6 +25,7 @@ import { Sheet } from '../components/Sheet';
 import { useRoomAvatars, useRoomChat, useWorldContext, useWorldEngine } from '../hooks';
 import { worldLayouts } from '../layouts';
 import { getActiveWorldRenderer } from '../rendering';
+import { pinchZoom, tiltPitch, turnYaw } from '../rendering/three/camera';
 import { useWorldSessionStore } from '../store/worldSessionStore';
 import { useT, translate } from '@/core/i18n';
 
@@ -42,11 +43,13 @@ const createStyles = (t: Theme) => ({
   controls: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
   centered: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.lg, padding: t.spacing.xl },
   hint: { alignSelf: 'center' as const },
+  hintText: { textAlign: 'center' as const },
   toast: { alignSelf: 'center' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.pill, backgroundColor: t.colors.overlay },
 });
 
 /**
- * The world: the 3D view (every player with their own 3D avatar) + joystick + camera pad + actions. It closes with its X only.
+ * The world: the 3D view (every player with their own 3D avatar) + joystick + actions. The 3D view is also the camera control: drag to turn
+ * and tilt, pinch to zoom, the round button resets. It closes with its X only.
  */
 export function WorldScreen({ roomId }: { roomId: string }) {
   const t = useT();
@@ -65,7 +68,9 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const gamesAvailable = useIsModuleAvailable('games');
 
   const [yaw, setYaw] = useState(0);
+  const [pitch, setPitch] = useState(0);
   const [zoom, setZoom] = useState(1);
+  const [cameraHint, setCameraHint] = useState(true);
   const [showPerf, setShowPerf] = useState(false);
   const [run, setRun] = useState(false);
   const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'emotes' | 'settings' | 'games'>('none');
@@ -109,6 +114,24 @@ export function WorldScreen({ roomId }: { roomId: string }) {
     const t = setTimeout(() => setToast(null), 2500);
     return () => clearTimeout(t);
   }, [toast]);
+
+  // The camera hint shows for a few seconds after entering, or until the first touch on the view.
+  useEffect(() => {
+    if (!cameraHint) return undefined;
+    const id = setTimeout(() => setCameraHint(false), 7000);
+    return () => clearTimeout(id);
+  }, [cameraHint]);
+
+  const turnCamera = useCallback((dx: number, dy: number) => {
+    setYaw((y) => turnYaw(y, dx));
+    setPitch((p) => tiltPitch(p, dy));
+  }, []);
+  const zoomCamera = useCallback((ratio: number) => setZoom((z) => pinchZoom(z, ratio)), []);
+  const resetCamera = useCallback(() => {
+    setYaw(0);
+    setPitch(0);
+    setZoom(1);
+  }, []);
 
   const chat = useRoomChat(active?.room.id ?? null, sheet === 'chat' || !!active);
   const [chatMuted, setChatMuted] = useState(false);
@@ -186,7 +209,9 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   return (
     <View style={styles.root}>
       {Renderer && frame ? (
-        <Renderer layout={layout} frame={frame} camera={{ yaw, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} paused={!focused} />
+        <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onGestureStart={() => setCameraHint(false)}>
+          <Renderer layout={layout} frame={frame} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} paused={!focused} />
+        </CameraSurface>
       ) : null}
 
       <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
@@ -225,6 +250,12 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           <View style={styles.toast}>
             <Text variant="caption">{t('multiplayer.worldScreen.connectingRoom')}</Text>
           </View>
+        ) : cameraHint ? (
+          <View style={styles.toast} pointerEvents="none">
+            <Text variant="caption" style={styles.hintText}>
+              {t('multiplayer.worldScreen.cameraHint')}
+            </Text>
+          </View>
         ) : null}
       </View>
 
@@ -248,7 +279,9 @@ export function WorldScreen({ roomId }: { roomId: string }) {
               push();
             }}
           />
-          <CameraPad onRotate={(d) => setYaw((v) => v + d)} onZoom={(f) => setZoom((z) => Math.min(2.5, Math.max(0.5, z * f)))} />
+          <Pressable style={styles.round} onPress={resetCamera} accessibilityRole="button" accessibilityLabel={t('multiplayer.worldScreen.resetCamera')}>
+            <Icon name="refresh-outline" size={22} />
+          </Pressable>
         </View>
       </View>
 

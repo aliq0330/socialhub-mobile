@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { normalizeCreatorConfig } from '../../../../avatar/public.ts';
 import { BUILT_IN_LAYOUTS } from '../../../engine/layouts/index.ts';
 import type { PlayerAnimation } from '../../../engine/types.ts';
-import { FULL_DETAIL_COUNT, chooseDetail, computeCamera, toScene } from '../camera.ts';
+import { FULL_DETAIL_COUNT, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, chooseDetail, computeCamera, dragCamera, pinchZoom, toScene } from '../camera.ts';
 import { clipFor, defaultAvatarFor, sceneYaw, standInColors } from '../roomAvatars.ts';
 import { WALL_HEIGHT, buildSceneSpec, classifyCollider } from '../sceneSpec.ts';
 
@@ -94,6 +94,21 @@ describe('follow camera', () => {
     assert.equal(toScene(2, 3, 1).z, -3);
   });
 
+  it('tilting the camera: no pitch is the old view; up lifts it, down lowers it, always above the ground', () => {
+    assert.deepEqual(computeCamera({ x: 0, z: 0 }, 0.4, 1, 0), computeCamera({ x: 0, z: 0 }, 0.4, 1));
+    const flat = computeCamera({ x: 0, z: 0 }, 0, 1, 0);
+    const high = computeCamera({ x: 0, z: 0 }, 0, 1, 0.5);
+    const low = computeCamera({ x: 0, z: 0 }, 0, 1, -0.2);
+    assert.ok(high.position.y > flat.position.y && flat.position.y > low.position.y);
+    for (const zoom of [MIN_ZOOM, 1, MAX_ZOOM, 9]) {
+      for (const pitch of [MIN_PITCH, 0, MAX_PITCH, -5, 5]) {
+        const c = computeCamera({ x: 3, z: -2 }, 1, zoom, pitch);
+        assert.ok(c.position.y >= 0.55, `above the ground at zoom ${zoom} pitch ${pitch}`);
+        assert.ok(Math.hypot(c.position.x - 3, c.position.z - 2) > 1, 'never inside the player');
+      }
+    }
+  });
+
   it('gives full detail to the nearest few only', () => {
     const d = new Map<string, number>();
     for (let i = 0; i < 30; i += 1) d.set(`p${i}`, i + 1);
@@ -101,5 +116,41 @@ describe('follow camera', () => {
     const full = chooseDetail(d);
     assert.equal(full.size, FULL_DETAIL_COUNT);
     assert.ok(full.has('p0') && !full.has('p20') && !full.has('far'));
+  });
+});
+
+describe('camera gestures (drag the 3D view)', () => {
+  it('the world follows the finger: dragging right turns the camera left, so the scene moves right', () => {
+    const v = dragCamera({ yaw: 0, pitch: 0 }, 60, 0);
+    assert.ok(v.yaw < 0);
+    assert.equal(v.pitch, 0);
+    assert.ok(computeCamera({ x: 0, z: 0 }, v.yaw, 1).target.x < 0, 'now looks toward -x');
+    assert.ok(dragCamera({ yaw: 0, pitch: 0 }, -60, 0).yaw > 0, 'dragging left turns the other way');
+  });
+
+  it('dragging down lifts the camera, dragging up lowers it, both stay within the tilt limits', () => {
+    const down = dragCamera({ yaw: 0, pitch: 0 }, 0, 80);
+    const up = dragCamera({ yaw: 0, pitch: 0 }, 0, -80);
+    assert.ok(down.pitch > 0 && up.pitch < 0);
+    assert.equal(dragCamera({ yaw: 0, pitch: 0 }, 0, 100000).pitch, MAX_PITCH);
+    assert.equal(dragCamera({ yaw: 0, pitch: 0 }, 0, -100000).pitch, MIN_PITCH);
+    assert.equal(dragCamera({ yaw: 1.2, pitch: 0.3 }, 0, 0).yaw, 1.2, 'a still finger changes nothing');
+  });
+
+  it('turning is not limited: a full circle returns to the same view', () => {
+    let yaw = 0;
+    for (let i = 0; i < 100; i += 1) yaw = dragCamera({ yaw, pitch: 0 }, 2 * Math.PI / 0.008 / 100, 0).yaw;
+    const a = computeCamera({ x: 0, z: 0 }, yaw, 1);
+    const b = computeCamera({ x: 0, z: 0 }, 0, 1);
+    assert.ok(Math.abs(a.position.x - b.position.x) < 1e-6 && Math.abs(a.position.z - b.position.z) < 1e-6);
+  });
+
+  it('pinching apart zooms in, together zooms out, within the zoom limits; a bad ratio is ignored', () => {
+    assert.ok(pinchZoom(1, 1.2) > 1 && pinchZoom(1, 0.8) < 1);
+    assert.equal(pinchZoom(1, 100), MAX_ZOOM);
+    assert.equal(pinchZoom(1, 0.001), MIN_ZOOM);
+    assert.equal(pinchZoom(1.3, Number.NaN), 1.3);
+    assert.equal(pinchZoom(1.3, 0), 1.3);
+    assert.equal(pinchZoom(1.3, -2), 1.3);
   });
 });

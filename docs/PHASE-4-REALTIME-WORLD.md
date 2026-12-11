@@ -41,7 +41,7 @@ Supabase Realtime) · `MULTI_DEVICE_TESTED` · `DEVICE_TESTED` · `PRODUCTION_RE
 | In-room chat (history, rate limit 5/10 s, 500 chars, delete) | REALTIME_CONNECTED | |
 | Moderation: kick (5-min ban), ban, mute, moderator role, delete message | BACKEND_CONNECTED; kick notice REALTIME_CONNECTED | |
 | Events: create, RSVP, start (creates room), enter, end | BACKEND_CONNECTED | Screens not device-tested |
-| 14 screens, joystick, camera pad, 3D world view (2D map view removed 2026-12-10) | UI_ONLY on device | Type-checked, exported for iOS + Android; see *Smoke test* below |
+| 14 screens, joystick, camera drag on the 3D view (turn, tilt, pinch zoom, reset button; the camera pad was removed 2026-12-11), 3D world view (2D map view removed 2026-12-10) | UI_ONLY on device | Type-checked, exported for iOS + Android; see *Smoke test* below |
 | Avatar loading for room members (cached, fallback avatar) | BACKEND_CONNECTED (lookup) | Since 2026-12-10: the players' 3D avatars through `list_room_creator_avatars` (local SQL 21/21; live not tested), drawn as the creator's 3D character |
 | Demo world (no backend / demo accounts) | MOCK | Scripted bots, labelled "DEMO" in the UI |
 | 3D world (Three.js on expo-gl, procedural avatars from `AvatarConfig`, procedural animation, LOD) | UI_ONLY | Screenshots in desktop Chromium; **not run on a phone**, not measured |

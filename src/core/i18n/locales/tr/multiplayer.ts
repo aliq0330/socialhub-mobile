@@ -1,7 +1,4 @@
 export default {
-  cameraPad: {
-    cameraControlDragRotatePinch: 'Kamera kontrolü: döndürmek için sürükleyin, yakınlaştırmak için kıstırın',
-  },
   characterLabScreen: {
     araMan: 'Gerçekçi erkek',
     araWoman: 'Gerçekçi kadın',
@@ -300,6 +297,8 @@ export default {
     wedding: 'Nikah',
   },
   worldScreen: {
+    cameraHint: 'Döndürmek ve eğmek için ekranı sürükleyin · yakınlaştırmak için kıstırın',
+    resetCamera: 'Kamerayı sıfırla',
     backWorld: 'Dünyaya dön',
     gameTable: 'Bu masada oyna',
     gameTables: 'Oyun masaları',

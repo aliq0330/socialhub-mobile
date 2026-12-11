@@ -11,6 +11,32 @@ export interface CameraRig {
 
 export const MIN_ZOOM = 0.6;
 export const MAX_ZOOM = 2.2;
+/** Camera tilt (radians): positive lifts the camera and looks down at the player, negative lowers it. 0 is the default view. */
+export const MIN_PITCH = -0.2;
+export const MAX_PITCH = 0.7;
+/** Radians per screen pixel dragged. Dragging sideways turns the view, dragging up or down tilts it. */
+export const YAW_PER_PX = 0.008;
+export const PITCH_PER_PX = 0.004;
+const MIN_HEIGHT = 0.55;
+
+export const clampZoom = (zoom: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+export const clampPitch = (pitch: number): number => Math.min(MAX_PITCH, Math.max(MIN_PITCH, pitch));
+
+/**
+ * One finger dragged `dx`, `dy` pixels across the 3D view. The world follows the finger: dragging right moves the scene right
+ * (the camera turns left, yaw decreases); dragging down lifts the camera (looks more from above).
+ */
+export function dragCamera(view: { yaw: number; pitch: number }, dx: number, dy: number): { yaw: number; pitch: number } {
+  return { yaw: turnYaw(view.yaw, dx), pitch: tiltPitch(view.pitch, dy) };
+}
+
+export const turnYaw = (yaw: number, dx: number): number => yaw - dx * YAW_PER_PX;
+export const tiltPitch = (pitch: number, dy: number): number => clampPitch(pitch + dy * PITCH_PER_PX);
+
+/** Two fingers moved apart (`ratio` > 1) zoom in, together zoom out. `ratio` = new finger distance / previous finger distance. */
+export function pinchZoom(zoom: number, ratio: number): number {
+  return Number.isFinite(ratio) && ratio > 0 ? clampZoom(zoom * ratio) : zoom;
+}
 
 /** Converts engine ground coordinates to three.js (x, y, z). */
 export function toScene(x: number, z: number, y = 0): { x: number; y: number; z: number } {
@@ -20,11 +46,12 @@ export function toScene(x: number, z: number, y = 0): { x: number; y: number; z:
 /**
  * The camera is NOT clamped to the room: standing against a wall puts it outside, and boundary walls are drawn so they
  * never hide the player (see `buildScene`). Clamping would instead drag the camera into the player's back.
+ * `pitch` (default 0) lifts or lowers the camera on its orbit around the player; the height never drops below the ground.
  */
-export function computeCamera(self: { x: number; z: number }, yaw: number, zoom: number): CameraRig {
-  const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+export function computeCamera(self: { x: number; z: number }, yaw: number, zoom: number, pitch = 0): CameraRig {
+  const k = clampZoom(zoom);
   const dist = 5.2 / k;
-  const height = 2.9 / Math.sqrt(k);
+  const height = Math.max(MIN_HEIGHT, 2.9 / Math.sqrt(k) + clampPitch(pitch) * dist * 1.25);
   const fx = Math.sin(yaw);
   const fz = Math.cos(yaw);
   const cx = self.x - fx * dist;
