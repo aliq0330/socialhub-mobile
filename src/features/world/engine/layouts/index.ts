@@ -7,6 +7,7 @@ import { CAFE_COLLIDERS, cafeSeats } from './cafe.ts';
 import { CONCERT_COLLIDERS, concertSeats } from './concertArena.ts';
 import { CINEMA_COLLIDERS, cinemaSeats } from './cinemaHall.ts';
 import { COURT_COLLIDERS, courtroomSeats } from './courtroom.ts';
+import { FESTIVAL_COLLIDERS, festivalSeats } from './festival.ts';
 import { HOME_COLLIDERS, homeSeats } from './home.ts';
 import { LOBBY_COLLIDERS } from './hotelLobby.ts';
 import { CLUB_COLLIDERS, clubSeats } from './nightclub.ts';
@@ -122,10 +123,10 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   }),
   makeLayout({
     venueId: 'festival', width: 56, depth: 44, tier: 'large', capacity: { default: 50, max: 100 }, theme: 'outdoor', walls: false,
-    colliders: [box(0, 17, 18, 6), box(-22, -10, 6, 4), box(-14, -14, 6, 4), box(22, -10, 6, 4)],
-    spawns: spawnRing(0, -4, 8, 10),
-    seats: seatRow('l', 6, -20, 4, 0, 2.4, 0, 'chill-lawn'),
-    points: [point('stage', 'stage', 'Main stage', 0, 13, 4, 'main-stage'), point('food', 'shop', 'Food trucks', -18, -10, 3, 'food-trucks'), point('gate', 'door', 'Gate', 0, -20, 2)],
+    colliders: [...FESTIVAL_COLLIDERS],
+    spawns: spawnRing(0, -3, 6, 10),
+    seats: festivalSeats(),
+    points: [point('stage', 'stage', 'Main stage', 0, 13, 4, 'main-stage'), point('food', 'shop', 'Food trucks', -13.5, -9.4, 3, 'food-trucks'), point('gate', 'door', 'Gate', 0, -20, 2)],
   }),
 ];
 

@@ -97,6 +97,13 @@ const SIGN_TEXT: Readonly<Record<string, () => string>> = {
   'stadium-scoreboard': () => translate('multiplayer.venueSigns.stadiumScoreboard'),
   'stadium-kiosk': () => translate('multiplayer.venueSigns.stadiumKiosk'),
   'stadium-bench': () => translate('multiplayer.venueSigns.stadiumBench'),
+  'festival-stage': () => translate('multiplayer.venueSigns.festivalStage'),
+  'festival-gate': () => translate('multiplayer.venueSigns.festivalGate'),
+  'festival-food': () => translate('multiplayer.venueSigns.festivalFood'),
+  'festival-wheel': () => translate('multiplayer.venueSigns.festivalWheel'),
+  'festival-market': () => translate('multiplayer.venueSigns.festivalMarket'),
+  'festival-lawn': () => translate('multiplayer.venueSigns.festivalLawn'),
+  'festival-mixer': () => translate('multiplayer.venueSigns.festivalMixer'),
 };
 
 /** The text of a sign in the active language, or an empty string for an id without text. */
