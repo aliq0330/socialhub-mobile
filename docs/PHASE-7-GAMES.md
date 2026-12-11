@@ -154,7 +154,7 @@ includes the agent proxy and is not quoted), more than 8 simultaneous users, iOS
   moves were always limited. **Fixed** (owner approved, 2026-12-11) by `20261101000000_rate_limit_lock.sql`: a transaction-scoped advisory
   lock per (user, action) around the count-then-insert. Local proof (`local_rate_limit.py`, 90 real parallel connections released at the
   same instant, 5 rounds): before the fix 81–88 of 90 got through (limit 40); after it exactly 40 every round, no other error (no
-  deadlock). Live status: see PROJECT_PROGRESS.md section 10k (applied by Deploy after the merge).
+  deadlock). Live (2026-12-11, after the merge and Deploy): the lock is in the live function; `live_games_load.py` 13/13 (45 simultaneous moves: exactly 40 accepted) and `live_chat.py` 147/147.
 - **A call that raises does not count towards its limit** (pre-existing): the rate counter is inserted in the same transaction and is
   rolled back with the error (e.g. a move in a finished room). Rule violations inside a running game are answered, not raised, so they
   are counted. A fix needs a counter that survives the rollback; not done here.
