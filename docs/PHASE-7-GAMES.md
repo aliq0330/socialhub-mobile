@@ -149,10 +149,17 @@ includes the agent proxy and is not quoted), more than 8 simultaneous users, iOS
 
 ### Known issues found in this continuation
 
-- **Rate limiter is approximate under exact concurrency** (pre-existing `_check_rate`, shared with chat): it counts, then inserts,
-  without a lock. In one load run 45 simultaneous moves gave 42 accepted answers instead of 40; in the next run exactly 40. Sequential
-  moves are always limited. Proposed fix (needs the owner's approval, it touches the shared chat helper): a per-user advisory lock in `_check_rate`.
+- **Rate limiter was approximate under exact concurrency** (pre-existing `_check_rate`, shared with chat): it counted, then inserted,
+  without a lock. In one live load run 45 simultaneous moves gave 42 accepted answers instead of 40; in the next run exactly 40. Sequential
+  moves were always limited. **Fixed** (owner approved, 2026-12-11) by `20261101000000_rate_limit_lock.sql`: a transaction-scoped advisory
+  lock per (user, action) around the count-then-insert. Local proof (`local_rate_limit.py`, 90 real parallel connections released at the
+  same instant, 5 rounds): before the fix 81–88 of 90 got through (limit 40); after it exactly 40 every round, no other error (no
+  deadlock). Live status: see PROJECT_PROGRESS.md section 10k (applied by Deploy after the merge).
 - **A call that raises does not count towards its limit** (pre-existing): the rate counter is inserted in the same transaction and is
   rolled back with the error (e.g. a move in a finished room). Rule violations inside a running game are answered, not raised, so they
   are counted. A fix needs a counter that survives the rollback; not done here.
 - The chat list preview check of a brand-new account first meets the required avatar creator (existing onboarding, by design).
+- **A room link opened cold said "Room not found"** (found 2026-12-11 while walking to the venue table in a browser): the join screen ran before the
+  account was known, so the world still used the demo backend. **Fixed**: the join screen waits (at most 5 s) until the auth state is
+  resolved and the account record is filled (`world/engine/joinReadiness.ts`, 5 unit tests). Checked in the browser: opening
+  `/world/join/<room>` cold now joins the room.

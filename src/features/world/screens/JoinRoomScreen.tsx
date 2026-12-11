@@ -4,7 +4,10 @@ import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { useStyles, type Theme } from '@/core/theme';
+import { useAuthState } from '@/features/account/public';
 import { Button, LoadingState, Notice, Screen, Text, TextField } from '@/shared/components';
+
+import { JOIN_MAX_WAIT_MS, joinReady } from '../engine/joinReadiness';
 
 import { useWorldContext } from '../hooks';
 import { useWorldSessionStore } from '../store/worldSessionStore';
@@ -19,7 +22,9 @@ const createStyles = (t: Theme) => ({ gap: { gap: t.spacing.lg } });
 export function JoinRoomScreen({ roomId }: { roomId: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const { services } = useWorldContext();
+  const { services, live } = useWorldContext();
+  const { status: authStatus } = useAuthState();
+  const [waitedMs, setWaitedMs] = useState(0);
   const setJoined = useWorldSessionStore((s) => s.setJoined);
   const [state, setState] = useState<'joining' | 'password' | 'failed'>('joining');
   const [message, setMessage] = useState<string | null>(null);
@@ -42,11 +47,18 @@ export function JoinRoomScreen({ roomId }: { roomId: string }) {
     [roomId, services, setJoined],
   );
 
+  // A room link opened cold: the account is not known yet, so the world would still use the demo backend. Wait for it (bounded).
   useEffect(() => {
-    if (started.current) return;
+    if (joinReady(authStatus, live, waitedMs)) return;
+    const id = setTimeout(() => setWaitedMs(JOIN_MAX_WAIT_MS), JOIN_MAX_WAIT_MS);
+    return () => clearTimeout(id);
+  }, [authStatus, live, waitedMs]);
+
+  useEffect(() => {
+    if (started.current || !joinReady(authStatus, live, waitedMs)) return;
     started.current = true;
     void attempt();
-  }, [attempt]);
+  }, [attempt, authStatus, live, waitedMs]);
 
   return (
     <Screen>
