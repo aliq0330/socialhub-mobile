@@ -189,7 +189,8 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | [#38](https://github.com/aliq0330/socialhub-mobile/pull/38) | `claude/admiring-hopper-ebrluk` | **MERGED** (`ad3e3f7`, sahibin onayı "Böyle yap ve merge et"; PR'da CI yeşil; `main`'de CI, Deploy, Web yeşil; EAS `preview` grubu `8e5408c7-da6d-437a-ba3a-586659b564df`) | 3D oda kamerası ekranın kendisinden: sürükle = döndür/eğ, çimdik = yakınlaştır, sıfırla düğmesi; `CameraPad` silindi |
 | [#39](https://github.com/aliq0330/socialhub-mobile/pull/39) | `claude/admiring-hopper-ebrluk` | **MERGED** (`70ad584`) | Kamera: joystick basılıyken döndürme (`react-native-gesture-handler`) ve bakma yönü (parmak sağa → kamera sağa) ve ölü bölgenin kaldırılması (etiket dokunuşu `Tap` ile) |
 | [#40](https://github.com/aliq0330/socialhub-mobile/pull/40) | `claude/admiring-hopper-ebrluk` | **MERGED** (`76d0112`, sahibin onayı "…ve merge et"; CI, Web, Deploy yeşil) | Nikâh salonu: zengin dekor, sahne ve 35 koltuk (bölüm 10o) |
-| [#41](https://github.com/aliq0330/socialhub-mobile/pull/41) | `claude/admiring-hopper-ebrluk` | **AÇIK** (birleştirilmedi; sahibin onayı bekleniyor) | Nikâh salonu 2: dokunarak oturma, koltuk halkaları, tören koltuğu kısıtı, kalça hizası, gölge/ışık huzmesi, yazı levhaları, yan rampalar, demo konuklar (bölüm 10p) |
+| [#41](https://github.com/aliq0330/socialhub-mobile/pull/41) | `claude/admiring-hopper-ebrluk` | **MERGED** (`b91b7d3`, sahibin onayı "Mergge et"; CI, Web, Deploy yeşil) | Nikâh salonu 2: dokunarak oturma, koltuk halkaları, tören koltuğu kısıtı, kalça hizası, gölge/ışık huzmesi, yazı levhaları, yan rampalar, demo konuklar (bölüm 10p) |
+| [#42](https://github.com/aliq0330/socialhub-mobile/pull/42) | `claude/admiring-hopper-ebrluk` | **AÇIK** (birleştirilmedi; sahibin onayı bekleniyor) | Sandalyeler katı nesne: karakter koltukların içinden geçmez (bölüm 10q) |
 | [#36](https://github.com/aliq0330/socialhub-mobile/pull/36) | `claude/rate-limit-join-fix-179697000726047` | **MERGED** (`23fba2e`, sahibin onayı "Ve merge et"; CI, Deploy, Web yeşil; migration `20261101000000` geçmişe kayıtlı; EAS `29feb951-8da6-451e-8717-5adbad2176de`) | Oda bağlantısı soğuk açılış düzeltmesi + hız sınırı kilidi |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
@@ -372,7 +373,7 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-11
 - **Görev:** Sandalyeler katı nesne (bölüm 10q): karakter koltukların içinden geçmez; dokunarak oturma koltuğun yanına yürür.
-- **Son durum:** PR açılıyor, birleştirilmedi; `tsc`, `npm test` 723/723, `i18n:check` yeşil; telefonda denenmedi.
+- **Son durum:** PR [#42](https://github.com/aliq0330/socialhub-mobile/pull/42) açık, birleştirilmedi; `tsc`, `npm test` 723/723, `i18n:check` yeşil; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-11
