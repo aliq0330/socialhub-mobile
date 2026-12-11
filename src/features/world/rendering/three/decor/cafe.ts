@@ -52,8 +52,8 @@ export function buildCafeDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor {
     for (let ix = 0; ix < 18; ix += 1) for (let iz = 0; iz < 4; iz += 1) box(0.5, 0.012, 0.5, (ix + iz) % 2 ? '#F4EEE2' : TEAL, -4.5 + ix * 0.5 + 0.25, 0.036, 4.6 + iz * 0.5 + 0.25);
     // the lounge rug and the door mat
     box(3.0, 0.012, 2.6, '#3D5A66', 4.6, 0.034, -3.0);
-    box(2.7, 0.014, 0.08, CREAM, 4.6, 0.038, -1.8);
-    box(2.7, 0.014, 0.08, CREAM, 4.6, 0.038, -4.2);
+    box(2.7, 0.014, 0.08, CREAM, 4.6, 0.044, -1.8);
+    box(2.7, 0.014, 0.08, CREAM, 4.6, 0.044, -4.2);
     box(1.6, 0.012, 2.4, '#7A3B30', 0, 0.034, -6.0);
     // rugs under the window tables and the middle tables
     rug(-4.4, 0.8, 2.3, 2.9, '#7A3B30', '#E8D2A6');
@@ -160,7 +160,7 @@ export function buildCafeDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor {
     box(8.2, 0.07, 1.4, '#F4F1EA', 0, 1.035, cz);
     box(8.2, 0.04, 1.42, BRASS, 0, 0.99, cz);
     box(0.95, 0.5, 0.55, '#C9CED6', -2.4, 1.33, 5.75);
-    box(0.95, 0.12, 0.6, '#1D1F26', -2.4, 1.6, 5.75);
+    box(0.98, 0.12, 0.6, '#1D1F26', -2.4, 1.6, 5.75);
     for (const x of [-2.7, -2.1]) {
       cyl(0.04, 0.04, 0.14, '#222222', x, 1.2, 5.5);
       box(0.05, 0.05, 0.2, '#222222', x, 1.28, 5.42);
@@ -214,12 +214,13 @@ export function buildCafeDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor {
   };
   const chair = (x: number, z: number, rot: number, c: string) => {
     const f = frame(x, 0, z, rot);
-    f.box(0.5, 0.05, 0.44, WOOD, 0, 0.42, 0);
-    f.box(0.44, 0.06, 0.42, c, 0, 0.48, 0);
-    f.box(0.42, 0.34, 0.04, WOOD, 0, 0.78, -0.2);
-    f.box(0.34, 0.2, 0.03, c, 0, 0.78, -0.17);
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) f.box(0.035, 0.41, 0.035, DARK, sx * 0.18, 0.205, sz * 0.18);
-    for (const sx of [-1, 1]) f.box(0.035, 0.34, 0.035, DARK, sx * 0.18, 0.63, -0.19);
+    // the back stands 0.27 m behind the middle of the seat: a seated avatar's back must not go through it
+    f.box(0.5, 0.05, 0.5, WOOD, 0, 0.42, 0);
+    f.box(0.44, 0.06, 0.46, c, 0, 0.48, 0);
+    f.box(0.42, 0.34, 0.04, WOOD, 0, 0.78, -0.27);
+    f.box(0.34, 0.2, 0.03, c, 0, 0.78, -0.245);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) f.box(0.035, 0.41, 0.035, DARK, sx * 0.18, 0.205, sz * 0.2);
+    for (const sx of [-1, 1]) f.box(0.035, 0.34, 0.035, DARK, sx * 0.18, 0.63, -0.26);
     blob(0.38, x, z, 0.3);
   };
   const armchair = (x: number, z: number, rot: number) => {
@@ -252,12 +253,12 @@ export function buildCafeDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor {
     const f = frame(CAFE_SOFA.x, 0, CAFE_SOFA.z, -Math.PI / 2);
     f.box(2.0, 0.35, 0.9, TEAL, 0, 0.18, 0);
     f.box(2.0, 0.55, 0.2, TEAL, 0, 0.66, -0.35);
-    for (const s of [-1, 1]) f.box(0.14, 0.3, 0.9, '#2A5E5A', s * 0.97, 0.5, 0);
+    for (const s of [-1, 1]) f.box(0.14, 0.3, 0.94, '#2A5E5A', s * 0.97, 0.5, -0.01);
     f.box(0.28, 0.28, 0.08, '#E8B84A', -0.45, 0.75, -0.18, { ry: 0.4 });
     f.box(0.28, 0.28, 0.08, '#E0735C', 0.45, 0.75, -0.18, { ry: -0.3 });
     // a plaid blanket over the arm, with a pillow
     f.box(1.2, 0.05, 0.5, '#B5643C', -0.1, 0.62, 0.1);
-    f.box(0.18, 0.05, 0.5, CREAM, -0.1, 0.65, 0.1);
+    f.box(0.18, 0.05, 0.52, CREAM, -0.1, 0.65, 0.1);
     f.box(0.22, 0.28, 0.08, '#C0756A', 0.4, 0.78, -0.2, { ry: 0.5 });
     pad(1.4, 2.4, CAFE_SOFA.x, CAFE_SOFA.z, 0.28);
   }
@@ -275,7 +276,7 @@ export function buildCafeDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor {
   for (const [, x, z] of CAFE_TABLES) {
     cyl(0.48, 0.48, 0.04, '#F4EEE2', x, 0.74, z);
     cyl(0.04, 0.04, 0.72, DARK, x, 0.37, z);
-    cyl(0.24, 0.26, 0.03, DARK, x, 0.015, z);
+    cyl(0.24, 0.26, 0.05, DARK, x, 0.045, z);
     cyl(0.045, 0.035, 0.08, '#F7F3EA', x - 0.12, 0.8, z - 0.1);
     cyl(0.045, 0.035, 0.08, '#E08A5C', x + 0.15, 0.8, z + 0.12);
     cyl(0.03, 0.03, 0.12, '#D9EDF0', x, 0.84, z);
@@ -320,7 +321,7 @@ export function buildCafeDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor {
     for (let r = 0; r < 4; r += 1) for (let i = 0; i < 9; i += 1) box(0.1, 0.3 + rnd() * 0.08, 0.1, ['#C0756A', TEAL, '#E8B84A', '#7A8FB5', CREAM][Math.floor(rnd() * 5)]!, p.x - 0.05, 0.3 + r * 0.45, p.z - 0.65 + i * 0.16, { group: 'east' });
     cyl(0.02, 0.02, 1.5, '#222222', 6.3, 0.75, -5.8);
     cyl(0.2, 0.28, 0.3, '#F7E7B8', 6.3, 1.6, -5.8, { unlit: true });
-    cyl(0.12, 0.12, 0.03, '#222222', 6.3, 0.015, -5.8);
+    cyl(0.12, 0.12, 0.05, '#222222', 6.3, 0.045, -5.8);
     add({ shape: 'glow', x: 6.1, y: FLOOR_Y + 0.004, z: -5.6, size: [2.4, 2.4, 0.12], color: '#FFD9A0' });
   }
   for (const [x, z] of CAFE_PLANTS) plant(x, z, 1.0);
@@ -332,12 +333,13 @@ export function buildCafeDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor {
     box(0.8, 0.012, 0.8, '#E8D2A6', c.x, 0.765, c.z);
     for (let i = 0; i < 4; i += 1) for (let j = 0; j < 4; j += 1) if ((i + j) % 2) box(0.2, 0.014, 0.2, WOOD_DK, c.x - 0.3 + i * 0.2, 0.77, c.z - 0.3 + j * 0.2);
     cyl(0.04, 0.04, 0.72, DARK, c.x, 0.37, c.z);
-    box(0.6, 0.03, 0.6, DARK, c.x, 0.015, c.z);
+    box(0.6, 0.05, 0.6, DARK, c.x, 0.045, c.z);
     for (let i = 0; i < 6; i += 1) cyl(0.025, 0.03, 0.1 + (i % 3) * 0.02, i % 2 ? '#F4EEE2' : '#2A2A2E', c.x - 0.25 + i * 0.1, 0.83, c.z + (i % 2 ? -0.15 : 0.1));
     blob(0.7, c.x, c.z, 0.26);
-    wallBox('east', 3.0, 1.9, 0.06, 0.9, 0.7, 0.04, '#26302C');
-    wallBox('east', 3.0, 1.9, 0.09, 0.8, 0.6, 0.02, '#26302C');
-    for (const [i, w] of [0.6, 0.5, 0.4].entries()) wallBox('east', 3.0, 2.1 - i * 0.16, 0.1, w, 0.04, 0.01, '#F3EDE0', { unlit: true });
+    // the board hangs on the brick (its face is 0.1 m out): nothing of it may sit in or flush with the bricks, or it tears on a phone
+    wallBox('east', 3.0, 1.9, 0.14, 0.9, 0.7, 0.04, '#26302C');
+    wallBox('east', 3.0, 1.9, 0.165, 0.8, 0.6, 0.02, '#2B3631');
+    for (const [i, w] of [0.6, 0.5, 0.4].entries()) wallBox('east', 3.0, 2.1 - i * 0.16, 0.19, w, 0.04, 0.01, '#F3EDE0', { unlit: true });
     // a shelf of board games on the brick wall
     const g = onWall('east', 5.9, 0.2);
     box(0.35, 1.5, 1.0, '#7A5233', g.x, 0.75, g.z, { group: 'east' });

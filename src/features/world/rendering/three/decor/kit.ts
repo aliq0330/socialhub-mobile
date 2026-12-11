@@ -68,7 +68,9 @@ export function createKit(hx: number, hz: number, seed0 = 11) {
   const framed = (side: Side, along: number, y: number, w: number, h: number, frameC = '#3B2A1E', style = 0, inset = 0.06) => {
     wallBox(side, along, y, inset, w + 0.1, h + 0.1, 0.05, frameC);
     wallBox(side, along, y, inset + 0.02, w, h, 0.03, '#F6F0E2');
-    const at = (a: number, dy: number, aw: number, ah: number, c: string) => wallBox(side, along + a, y + dy, inset + 0.04, aw, ah, 0.02, c);
+    // each block of the picture stands a centimetre in front of the one before: blocks that overlap in one plane tear on a phone
+    let layer = 0;
+    const at = (a: number, dy: number, aw: number, ah: number, c: string) => wallBox(side, along + a, y + dy, inset + 0.04 + 0.01 * layer++, aw, ah, 0.02, c);
     if (style === 0) {
       at(-w * 0.1, h * 0.1, w * 0.6, h * 0.5, art());
       at(w * 0.22, -h * 0.18, w * 0.3, h * 0.3, art());
@@ -92,9 +94,10 @@ export function createKit(hx: number, hz: number, seed0 = 11) {
   };
   /** A woven rug: border colour `c1`, field `c2`, four stripes. */
   const rug = (x: number, z: number, w: number, d: number, c1: string, c2: string, y = 0.034) => {
+    // three layers at least 8 mm apart: closer ones flicker on a phone's depth buffer
     box(w, 0.012, d, c1, x, y, z);
-    box(w - 0.18, 0.012, d - 0.18, c2, x, y + 0.004, z);
-    for (let i = 0; i < 4; i += 1) box(w - 0.4, 0.012, 0.05, c1, x, y + 0.008, z - d / 2 + 0.3 + (i * (d - 0.6)) / 3);
+    box(w - 0.18, 0.012, d - 0.18, c2, x, y + 0.008, z);
+    for (let i = 0; i < 4; i += 1) box(w - 0.4, 0.012, 0.05, c1, x, y + 0.016, z - d / 2 + 0.3 + (i * (d - 0.6)) / 3);
   };
   /** Little warm bulbs on a sagging string (they glow, so they are drawn unlit). */
   const fairy = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, n = 14, sag = 0.25, group: DecorGroup = 'ceiling') => {

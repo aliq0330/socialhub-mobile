@@ -11,7 +11,7 @@ import type { AvatarCreatorConfig } from '../../../avatar/public.ts';
 import type { WorldRendererProps } from '../rendererRegistry';
 
 import { buildScene, cutAwayWalls, type BuiltScene } from './buildScene';
-import { chooseDetail, computeCamera } from './camera';
+import { CAMERA_FAR, CAMERA_NEAR, chooseDetail, computeCamera } from './camera';
 import { clipFor, defaultAvatarFor, sceneYaw, standInColors } from './roomAvatars';
 import { groundHeight, signText, type VenueDecor } from './decor/index.ts';
 import { tagAt } from './labelHit';
@@ -167,7 +167,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       renderer.outputColorSpace = THREE.SRGBColorSpace;
 
       const scene = new THREE.Scene();
-      const camera = new THREE.PerspectiveCamera(62, gl.drawingBufferWidth / gl.drawingBufferHeight, 0.1, 80);
+      const camera = new THREE.PerspectiveCamera(62, gl.drawingBufferWidth / gl.drawingBufferHeight, CAMERA_NEAR, CAMERA_FAR);
       const hemi = new THREE.HemisphereLight('#ffffff', '#5a5f6e', 1.3);
       scene.add(hemi);
       const sun = new THREE.DirectionalLight('#fff4e8', 1.6);

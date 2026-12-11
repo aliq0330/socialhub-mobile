@@ -204,13 +204,14 @@ export function buildRestaurantDecor(layout: Pick<WorldLayout, 'seats'>): VenueD
   // ------------------------------------------------------------------------------------------------ chairs and tables
   const chair = (x: number, z: number, rot: number) => {
     const f = frame(x, 0, z, rot);
-    f.box(0.5, 0.05, 0.46, WOOD, 0, 0.42, 0);
+    // the back stands 0.27 m behind the middle of the seat: a seated avatar's back must not go through it
+    f.box(0.5, 0.05, 0.5, WOOD, 0, 0.42, 0);
     f.cyl(0.2, 0.2, 0.05, BURGUNDY, 0, 0.48, 0);
-    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) f.box(0.035, 0.4, 0.035, WOOD, sx * 0.17, 0.2, sz * 0.17);
-    for (const sx of [-1, 1]) f.box(0.035, 0.5, 0.035, WOOD, sx * 0.17, 0.68, -0.18);
-    f.box(0.38, 0.05, 0.03, WOOD, 0, 0.78, -0.19);
-    f.box(0.36, 0.05, 0.03, WOOD, 0, 0.9, -0.19);
-    f.box(0.3, 0.13, 0.02, WOOD, 0, 0.84, -0.19);
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) f.box(0.035, 0.4, 0.035, WOOD, sx * 0.17, 0.2, sz * 0.19);
+    for (const sx of [-1, 1]) f.box(0.035, 0.5, 0.035, WOOD, sx * 0.17, 0.68, -0.26);
+    f.box(0.38, 0.05, 0.03, WOOD, 0, 0.78, -0.27);
+    f.box(0.36, 0.05, 0.03, WOOD, 0, 0.9, -0.27);
+    f.box(0.3, 0.13, 0.02, WOOD, 0, 0.84, -0.27);
     blob(0.38, x, z, 0.3);
   };
   for (const seat of layout.seats) chair(seat.x, seat.z, seat.rot);
@@ -287,7 +288,7 @@ export function buildRestaurantDecor(layout: Pick<WorldLayout, 'seats'>): VenueD
     const g = RESTAURANT_GAME_TABLE;
     cyl(0.55, 0.55, 0.05, GREEN, g.x, 0.74, g.z);
     cyl(0.05, 0.05, 0.72, '#2A1A10', g.x, 0.37, g.z);
-    cyl(0.3, 0.3, 0.03, '#2A1A10', g.x, 0.015, g.z);
+    cyl(0.3, 0.3, 0.05, '#2A1A10', g.x, 0.045, g.z);
     for (let i = 0; i < 5; i += 1) box(0.12, 0.004, 0.17, '#FFFFFF', g.x - 0.2 + i * 0.1, 0.77, g.z + (i % 2) * 0.05, { ry: i * 0.3 - 0.4 });
     for (let i = 0; i < 3; i += 1) cyl(0.04, 0.04, 0.02, ['#B3262E', '#222222', '#E8B84A'][i]!, g.x + 0.2 + i * 0.07, 0.78, g.z - 0.2);
     blob(0.75, g.x, g.z, 0.26);
