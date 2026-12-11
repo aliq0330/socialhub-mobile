@@ -356,6 +356,12 @@ export default {
     restaurantOven: 'Taş fırın',
     restaurantReservations: 'Rezervasyon',
     restaurantWelcome: 'Hoş geldiniz',
+    stadiumBench: 'Yedek kulübesi',
+    stadiumGate: 'Ana kapı',
+    stadiumKiosk: 'Büfe',
+    stadiumNorth: 'Kuzey tribünü',
+    stadiumScoreboard: 'Skor tabelası',
+    stadiumSouth: 'Güney tribünü',
   },
   venueRow: {
     upTarget: 'En fazla {{max}} · hedef {{capacityTier}}',

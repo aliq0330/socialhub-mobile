@@ -356,6 +356,12 @@ export default {
     restaurantOven: 'Wood-fired oven',
     restaurantReservations: 'Reservations',
     restaurantWelcome: 'Welcome',
+    stadiumBench: 'Team bench',
+    stadiumGate: 'Main gate',
+    stadiumKiosk: 'Snack stand',
+    stadiumNorth: 'North stand',
+    stadiumScoreboard: 'Scoreboard',
+    stadiumSouth: 'South stand',
   },
   venueRow: {
     upTarget: 'Up to {{max}} · target {{capacityTier}}',
