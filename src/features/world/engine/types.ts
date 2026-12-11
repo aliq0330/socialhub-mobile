@@ -68,7 +68,7 @@ export interface SpawnPoint extends Vec2 {
 }
 
 /** Who a seat is meant for. A seat without a role is a guest seat. Ceremony roles (everything but `guest`) are reserved for the room's host and moderators. */
-export type SeatRole = 'guest' | 'partner' | 'witness' | 'registrar';
+export type SeatRole = 'guest' | 'partner' | 'witness' | 'registrar' | 'judge' | 'clerk';
 
 export interface Seat extends Vec2 {
   id: string;
@@ -96,6 +96,10 @@ export interface RaisedArea {
   ramp: number;
   /** Length of the ramps along the two sides (`rect.minX` and `rect.maxX`); none when left out. */
   sideRamp?: number;
+  /** Height the ramp starts from (default 0): a tier of a stepped floor starts at the height of the tier in front of it. */
+  base?: number;
+  /** The area is entered from its `maxZ` side and rises towards -z (the ramp lies behind `rect.maxZ`): the rows of a cinema rise away from the screen. */
+  fromBack?: boolean;
 }
 
 export type CapacityTier = 'small' | 'medium' | 'large';

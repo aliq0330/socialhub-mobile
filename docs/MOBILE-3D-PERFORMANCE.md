@@ -4,8 +4,8 @@
 
 * **Decoration is data.** `rendering/three/decor/<venue>.ts` returns `DecorPart`s in engine coordinates; `buildDecor.ts` merges them into one lit and one
   unlit mesh per wall group (static, ceiling, four walls; wall hangings follow their wall's cut-away) plus one *painted shadow* and one *painted light*
-  mesh per group that has some: a whole hall is about 16 draw calls. Only the wedding hall is dressed (1,6k parts, ~34k triangles by count); the other 14 venues
-  keep the plain blockout.
+  mesh per group that has some: a whole hall is about 16 draw calls. Three halls are dressed: the wedding hall, the courtroom and the cinema hall (each under 3000 parts, ≤22 meshes, checked by their tests); the other 13 venues
+  keep the plain blockout. The cinema's stepped floor uses `RaisedArea.base` / `fromBack`, the courtroom's witness stand is entered from behind.
 * **No shadow maps, no point lights** (expo-gl on a phone). Instead: soft round and rectangular *shadow* shapes (`blob`, `pad`, dark, alpha per vertex) under chairs,
   tables, flower stands and plants and along the walls; *light* shapes (`glow`, `shaft`, additive) for the window beams and the light patches on the floor.
   They are baked-look stand-ins: they do not move and do not follow the people.

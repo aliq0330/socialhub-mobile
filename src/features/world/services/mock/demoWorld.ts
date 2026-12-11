@@ -15,7 +15,7 @@ import { translate } from '../../../../core/i18n/translate.ts';
 
 const BOT_NAMES = ['Mia', 'Leo', 'Zoe', 'Kai', 'Nova', 'Eli'];
 /** Venues whose demo bots sit down on the guest seats (a ceremony has an audience) instead of wandering about. */
-const SEATED_DEMO_VENUES: ReadonlySet<string> = new Set(['wedding-registry-office']);
+const SEATED_DEMO_VENUES: ReadonlySet<string> = new Set(['wedding-registry-office', 'courtroom', 'cinema-hall']);
 const SEATED_BOTS = 8;
 const BOT_LINES = ['Hi everyone 👋', 'Nice place!', 'Anyone up for a dance?', 'This is a demo bot, not a real person.', 'Love the music here 🎶'];
 
