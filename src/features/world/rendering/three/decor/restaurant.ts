@@ -69,12 +69,12 @@ export function buildRestaurantDecor(layout: Pick<WorldLayout, 'seats'>): VenueD
     disc(0.8, GLOW, g.x, 3.65, g.z, { ry: g.facing, unlit: true, group: 'west' }, Math.PI);
     torus(0.84, 0.05, STAIN, g.x, 3.65, g.z, { ry: g.facing, group: 'west' }, Math.PI);
     wallBox('west', z, 1.05, 0.08, 1.74, 0.07, 0.1, STAIN);
-    for (const s of [-1, 1]) wallBox('west', z + s * 0.8, 2.35, 0.08, 0.07, 2.6, 0.1, STAIN);
-    wallBox('west', z, 2.35, 0.08, 0.05, 2.6, 0.08, STAIN);
+    for (const s of [-1, 1]) wallBox('west', z + s * 0.8, 2.35, 0.08, 0.07, 2.66, 0.1, STAIN);
+    wallBox('west', z, 2.35, 0.08, 0.05, 2.66, 0.08, STAIN);
     wallBox('west', z, 2.0, 0.08, 1.6, 0.05, 0.08, STAIN);
     wallBox('west', z, 0.98, 0.16, 1.9, 0.06, 0.26, '#EDE6D8');
     for (const s of [-1, 1]) for (let i = 0; i < 4; i += 1) wallBox('west', z + s * (1.05 + i * 0.1), 2.6, 0.14 + (i % 2) * 0.03, 0.1, 3.6, 0.1, i % 2 ? '#8A2E3A' : '#722532');
-    wallBox('west', z, 4.2, 0.18, 2.8, 0.05, 0.05, BRASS);
+    wallBox('west', z, 4.2, 0.18, 2.9, 0.05, 0.05, BRASS);
     const top = onWall('west', z, 0.1);
     add({ shape: 'shaft', x: top.x, y: 3.4, z: top.z, size: [1.7, 3.4, 4.4, 0.13], color: '#FFE0A8', ry: top.facing, group: 'west' });
     const spot = onWall('west', z, 3.6);
@@ -257,7 +257,7 @@ export function buildRestaurantDecor(layout: Pick<WorldLayout, 'seats'>): VenueD
     box(0.9, 1.1, 0.5, STAIN, 0, 0.55, hz);
     box(1.0, 0.06, 0.6, WOOD_LT, 0, 1.13, hz);
     box(0.5, 0.03, 0.4, '#F4F1EA', -0.1, 1.17, hz);
-    box(0.3, 0.03, 0.22, '#222222', 0.2, 1.17, hz + 0.05);
+    box(0.3, 0.03, 0.22, '#222222', 0.2, 1.2, hz + 0.05);
     cyl(0.015, 0.015, 0.35, BRASS, 0.38, 1.33, hz);
     cyl(0.09, 0.12, 0.12, GREEN, 0.38, 1.55, hz, { unlit: true });
     for (let i = 0; i < 8; i += 1) sph(0.05, ['#E8607A', '#F2C063', '#FFFFFF', '#C0756A'][i % 4]!, -0.2 + (i % 4) * 0.07, 1.3 + (i > 3 ? 0.08 : 0), hz + ((i * 3) % 4) * 0.03);

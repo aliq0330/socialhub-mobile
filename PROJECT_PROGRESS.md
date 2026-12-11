@@ -455,11 +455,31 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Doğrulanmadı:** telefonda hiç açılmadı (`DEVICE_TESTED` yok); değişiklikler milimetre/santimetre düzeyinde, gözle fark edilmez ama titreme (z-fighting) giderilmesi gerçek cihazda görülmedi.
 - **Açık iş:** düz kalan mekânlar (home, shopping-mall, park, beach, stadium, festival); kafe ve restoran için de "her yerde" taraması (şu an yalnızca zemin + doğu duvarı).
 
+## 10ac. Düz kalan altı mekân giydirildi: ev, alışveriş merkezi, park, plaj, stadyum, festival + kafe/restoran taraması (2026-12-11, sahibin isteği: "Açık kalan işlerin hepsini yap, özellikle düz kalan mekânları en iyi şekilde yap ve komple hepsini merge et")
+- **Not (mockup farkı):** Bu altı mekân için ayrı mockup yapılmadı; doğrudan kodda tasarlandı (RULES.md K.1 "mockup = kod" kuralı burada uygulanamaz, sahibe bu fark bildirilir). Düzen, ölçüler ve parça sayıları aşağıda; görünüm telefonda henüz görülmedi.
+- **Kafe/restoran:** "her yerde aynı düzlemde yüzey yok" taraması yapıldı: kafe 1, restoran 12 çakışma bulundu ve giderildi (kitap yığını, pencere çerçeve dikmeleri, pirinç çubuk, karşılama masası kâğıdı); ikisi de `surface-layers.test.ts` ikinci döngüsüne eklendi.
+- **Ev** (12×10, kapalı): oturma grubu, mutfak adası, 4 sandalyeli yemek masası, balkon; 10 koltuk, 5 tabela, 581 parça. **Alışveriş merkezi** (44×30, kapalı): 5 mağaza, çeşme, kioskler, bilgi masası, yürüyen merdiven, yemek alanı; 9 koltuk, 10 tabela, 1271 parça.
+- **Park** (50×50, açık hava): orman kuşağı (güneyde 4 m kapı aralığı), çeşmeli meydan, gölet, çardak, oyun alanı, piknik çayırı, satranç masası; 10 koltuk, 7 tabela, 1258 parça. Yeni `decor/naturekit.ts` (ağaç, çam, palmiye, çalı, çiçeklik, lamba, bank, çit). `VenueDecor.palette` artık isteğe bağlı `sky` alır.
+- **Plaj** (50×36, açık hava): dört kademeli deniz + köpük çizgileri, yürünebilir iskele (0,14 m yükseltili), plaj barı (hasır çatı, 3 tabure), 5 şezlong + şemsiye, voleybol sahası + file, cankurtaran kulesi, 3 plaj kulübesi + kıyı yolu, karaya çekilmiş sandal, kumdan kale, palmiyeler; 8 koltuk, 6 tabela, 807 parça.
+- **Stadyum** (60×44, açık hava, yeniden düzenlendi): 44×22 m saha (çizgiler, çim şeritleri, kaleler, 22 oyuncu + hakem + top), kuzey ve güney tribünü (5 sıra × 10 koltuk, basamaklı: `RaisedArea`, kuzey +z'ye, güney `fromBack` ile −z'ye yükselir), orta merdiven boşluğu, yedek kulübeleri, reklam panoları, skor tabelası, 4 projektör kulesi, doğuda büfeler, batıda ana kapı ve gişeler; 100 koltuk (eski düzende 20 koltuk vardı; kapı (0,−20)'den (−27.5,0)'a taşındı, eski ortadaki 8×8 çarpışma kutusu kaldırıldı), 6 tabela, 1345 parça. Tribün üstüne çatı konmadı (kamera koltukları görmeli).
+- **Festival** (56×44, açık hava, gün batımı): ana sahne (truss portal, LED duvar, hoparlör yığınları, 4 kişilik grup), kalabalık, ses masası kulesi, 4 yemek kamyonu + 2 piknik masası (4 tabure), 8 gondollu dönme dolap, 2 pazar tezgâhı, gişeler, çim üstünde 6 puf (koltuk l1–l6), ışık dizileri, flamalar; 10 koltuk, 7 tabela, 1286 parça.
+- **Kurallar (K):** her mekânda <3000 parça, ≤20 grup, gölge haritası ve nokta ışığı yok (yalnızca boyalı `blob/pad/glow/shaft`); dış mekânlarda `ceiling` grubu kullanılmadı, `ceilingHeight: null`; her koltuk için koltuk tahtası + gölge; her mekân `dressed.ts` ortak testinden geçer (düzen, koltuklar, katı parçalar, ulaşılabilirlik, otur/kalk, yapı, dış duvar, tabela, mesh sayısı) ve `surface-layers.test.ts` iki döngüsüne eklendi (aynı düzlemde yüzey: 0).
+- **Engine notu:** dış mekânlarda sınıra 0,05 m'den yakın bir çarpışma kutusu "dış duvar" sanılıp dev bir kutu olarak çiziliyordu; bu yüzden tüm çarpışma kutuları sınırdan ≥0,1 m içeride tutuldu. Yan yana koltuklar ≥1,5 m aralıklı (yaklaşma noktası eşitliği).
+- **Testler (gerçek çıktı):** `tsc` temiz; `npm test` 919/919 (önce 843), 0 atlanan; `i18n:check` 63/63 yeşil. Hiçbir test silinmedi/atlanmadı. `wedding-decor.test.ts` artık "on beş giydirilmiş mekân" sayıyor.
+- **Doğrulanmadı:** telefonda hiç açılmadı (`DEVICE_TESTED` yok); gerçek cihazda fps/bellek ölçülmedi; üç boyutlu görünüm render edilip bakılmadı (yalnızca sayısal/yapısal testler); 3'ten fazla gerçek kullanıcıyla oda denenmedi; tribün basamaklarında yürüme ve oturma yalnızca motor testleriyle doğrulandı.
+- **Açık iş:** düz kalan mekân kalmadı (15 mekânın hepsi giydirildi). Sıradaki: telefondan bakıp görsel düzeltme listesi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-11
+- **Görev:** Düz kalan altı mekânın giydirilmesi: ev, alışveriş merkezi, park, plaj, stadyum, festival + kafe/restoran taraması (bölüm 10ac). Önceki: düğün/mahkeme/sinema taraması (10ab, PR #53 MERGED).
+- **Önemli dosyalar:** `src/features/world/engine/layouts/{home,shoppingMall,park,beach,stadium,festival,index}.ts`, `src/features/world/rendering/three/decor/{home,shoppingMall,park,beach,stadium,festival,naturekit,signs,index,types}.ts`, `src/core/i18n/locales/{en,tr}/multiplayer.ts`, `__tests__/{dressed,home-decor,shopping-mall-decor,park-decor,beach-decor,stadium-decor,festival-decor,surface-layers,wedding-decor}.test.ts`.
+- **Son durum:** `tsc` temiz, `npm test` 919/919, `i18n:check` yeşil; PR açılıp birleştirilecek (sahibin onayı: "komple hepsini merge et"); telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-11
 - **Görev:** Düğün, mahkeme ve sinema için "her yerde aynı düzlemde yüzey yok" taraması (bölüm 10ab). Önceki: oyun salonu + otel lobisi (10aa, PR #52 MERGED).
 - **Önemli dosyalar:** `src/features/world/rendering/three/decor/{wedding,courtroom,cinema}.ts`, `__tests__/surface-layers.test.ts`.
-- **Son durum:** `tsc` temiz, `npm test` 843/843, `i18n:check` yeşil; PR açıldı, sahibin birleştirme onayı bekleniyor; telefonda denenmedi.
+- **Son durum:** `tsc` temiz, `npm test` 843/843, `i18n:check` yeşil; PR #53 birleştirildi; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-11

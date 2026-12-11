@@ -101,9 +101,9 @@ describe('wedding registry office: dais', () => {
 describe('wedding registry office: decoration', () => {
   const decor = decorFor(layout)!;
 
-  it('exists for the nine dressed venues only; the others are still the plain blockout', () => {
+  it('exists for the fifteen dressed venues only; the others are still the plain blockout', () => {
     assert.ok(decor);
-    const dressed = new Set(['wedding-registry-office', 'courtroom', 'cinema-hall', 'cafe', 'restaurant', 'concert-arena', 'nightclub', 'game-arcade', 'hotel-lobby']);
+    const dressed = new Set(['wedding-registry-office', 'courtroom', 'cinema-hall', 'cafe', 'restaurant', 'concert-arena', 'nightclub', 'game-arcade', 'hotel-lobby', 'home', 'shopping-mall', 'park', 'beach', 'stadium', 'festival']);
     for (const l of BUILT_IN_LAYOUTS) assert.equal(decorFor(l) !== null, dressed.has(l.venueId), l.venueId);
   });
 

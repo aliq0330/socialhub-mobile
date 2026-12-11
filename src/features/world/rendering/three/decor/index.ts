@@ -6,9 +6,15 @@ import { buildCafeDecor } from './cafe.ts';
 import { buildCinemaDecor } from './cinema.ts';
 import { buildConcertDecor } from './concert.ts';
 import { buildCourtroomDecor } from './courtroom.ts';
+import { buildBeachDecor } from './beach.ts';
+import { buildFestivalDecor } from './festival.ts';
+import { buildHomeDecor } from './home.ts';
+import { buildStadiumDecor } from './stadium.ts';
 import { buildHotelLobbyDecor } from './hotelLobby.ts';
 import { buildNightclubDecor } from './nightclub.ts';
+import { buildParkDecor } from './park.ts';
 import { buildRestaurantDecor } from './restaurant.ts';
+import { buildShoppingMallDecor } from './shoppingMall.ts';
 import { buildWeddingDecor } from './wedding.ts';
 
 export { groundHeight } from './types.ts';
@@ -26,6 +32,12 @@ const BUILDERS: Readonly<Record<string, (layout: Pick<WorldLayout, 'venueId' | '
   nightclub: buildNightclubDecor,
   'game-arcade': buildArcadeDecor,
   'hotel-lobby': buildHotelLobbyDecor,
+  beach: buildBeachDecor,
+  festival: buildFestivalDecor,
+  home: buildHomeDecor,
+  stadium: buildStadiumDecor,
+  'shopping-mall': buildShoppingMallDecor,
+  park: buildParkDecor,
 };
 
 const cache = new Map<string, VenueDecor>();

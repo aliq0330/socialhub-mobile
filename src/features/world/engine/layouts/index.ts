@@ -1,13 +1,19 @@
 import type { WorldLayout } from '../types.ts';
 
 import { ARCADE_COLLIDERS, arcadeSeats } from './arcade.ts';
+import { BEACH_COLLIDERS, beachSeats } from './beach.ts';
 import { box, makeLayout, point, seatRow, spawnRing } from './builder.ts';
 import { CAFE_COLLIDERS, cafeSeats } from './cafe.ts';
 import { CONCERT_COLLIDERS, concertSeats } from './concertArena.ts';
 import { CINEMA_COLLIDERS, cinemaSeats } from './cinemaHall.ts';
 import { COURT_COLLIDERS, courtroomSeats } from './courtroom.ts';
+import { FESTIVAL_COLLIDERS, festivalSeats } from './festival.ts';
+import { HOME_COLLIDERS, homeSeats } from './home.ts';
 import { LOBBY_COLLIDERS } from './hotelLobby.ts';
 import { CLUB_COLLIDERS, clubSeats } from './nightclub.ts';
+import { STADIUM_COLLIDERS, stadiumSeats } from './stadium.ts';
+import { MALL_COLLIDERS, mallSeats } from './shoppingMall.ts';
+import { PARK_COLLIDERS, parkSeats } from './park.ts';
 import { RESTAURANT_COLLIDERS, restaurantSeats } from './restaurant.ts';
 import { WEDDING_COLLIDERS, weddingSeats } from './weddingHall.ts';
 
@@ -68,17 +74,17 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   }),
   makeLayout({
     venueId: 'park', width: 50, depth: 50, tier: 'large', capacity: { default: 40, max: 100 }, theme: 'outdoor', walls: false,
-    colliders: [box(-10, 8, 8, 8), box(14, -12, 5, 5)],
-    spawns: spawnRing(0, 0, 4, 10),
-    seats: [...seatRow('b', 4, 6, 12, 2, 0, 0, 'pavilion'), ...seatRow('n', 4, -18, -10, 0, 2, Math.PI / 2, 'lawn')],
-    points: [point('pond', 'info', 'Pond', -10, 8, 6, 'pond'), point('pavilion', 'bench', 'Pavilion', 9, 12, 4, 'pavilion'), point('gate', 'door', 'Park gate', 0, -23, 2), point('games', 'game', 'Game table', 10, -2, 2.5, 'lawn')],
+    colliders: [...PARK_COLLIDERS],
+    spawns: spawnRing(0, -14, 4, 10),
+    seats: parkSeats(),
+    points: [point('pond', 'info', 'Pond', -11, 4.2, 6, 'pond'), point('pavilion', 'bench', 'Pavilion', 12, 8, 4, 'pavilion'), point('gate', 'door', 'Park gate', 0, -23, 2), point('games', 'game', 'Game table', 8.4, -2, 2.5, 'lawn')],
   }),
   makeLayout({
-    venueId: 'stadium', width: 60, depth: 44, tier: 'large', capacity: { default: 50, max: 100 }, theme: 'outdoor',
-    colliders: [box(0, 0, 8, 8)],
-    spawns: spawnRing(0, -14, 8, 10),
-    seats: [...seatRow('s', 10, -18, 17, 4, 0, Math.PI, 'stands'), ...seatRow('t', 10, -18, -17, 4, 0, 0, 'stands')],
-    points: [point('pitch', 'game', 'Centre circle', 0, 0, 5, 'field'), point('gate', 'door', 'Main gate', 0, -20, 2)],
+    venueId: 'stadium', width: 60, depth: 44, tier: 'large', capacity: { default: 50, max: 100 }, theme: 'outdoor', walls: false,
+    colliders: [...STADIUM_COLLIDERS],
+    spawns: spawnRing(-26, 0, 2, 8),
+    seats: stadiumSeats(),
+    points: [point('pitch', 'game', 'Centre circle', 0, 0, 5, 'field'), point('gate', 'door', 'Main gate', -27.5, 0, 2)],
   }),
   makeLayout({
     venueId: 'game-arcade', width: 24, depth: 20, tier: 'medium', capacity: { default: 20, max: 50 }, theme: 'indoor',
@@ -89,17 +95,17 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   }),
   makeLayout({
     venueId: 'shopping-mall', width: 44, depth: 30, tier: 'large', capacity: { default: 30, max: 100 }, theme: 'indoor',
-    colliders: [box(-14, 10, 8, 4), box(0, 10, 8, 4), box(14, 10, 8, 4), box(-14, -10, 8, 4), box(14, -10, 8, 4), box(0, 0, 3, 3)],
-    spawns: spawnRing(0, -4, 5, 8),
-    seats: seatRow('b', 5, -8, -3, 4, 0, 0, 'benches'),
-    points: [point('shop1', 'shop', 'Clothing store', -14, 7, 2), point('shop2', 'shop', 'Electronics', 14, 7, 2), point('fountain', 'info', 'Fountain', 0, 0, 3), point('door', 'door', 'Entrance', 0, -14, 2)],
+    colliders: [...MALL_COLLIDERS],
+    spawns: spawnRing(0, -6, 5, 8),
+    seats: mallSeats(),
+    points: [point('shop1', 'shop', 'Clothing store', -14, 8, 2), point('shop2', 'shop', 'Electronics', 14, 8, 2), point('fountain', 'info', 'Fountain', 0, -2.6, 3), point('door', 'door', 'Entrance', 0, -14, 2)],
   }),
   makeLayout({
     venueId: 'beach', width: 50, depth: 36, tier: 'large', capacity: { default: 30, max: 80 }, theme: 'water', walls: false,
-    colliders: [box(0, 14, 50, 8), box(-16, -8, 5, 3)],
+    colliders: [...BEACH_COLLIDERS],
     spawns: spawnRing(0, -6, 6, 8),
-    seats: seatRow('t', 5, -12, -2, 5, 0, 0, 'sand'),
-    points: [point('bar', 'bar', 'Beach bar', -16, -8, 3, 'beach-bar'), point('shore', 'info', 'Shoreline', 0, 9.5, 4, 'shore'), point('volley', 'game', 'Volleyball net', 14, -4, 3)],
+    seats: beachSeats(),
+    points: [point('bar', 'bar', 'Beach bar', -17, -8.4, 3, 'beach-bar'), point('shore', 'info', 'Shoreline', 0, 9.5, 4, 'shore'), point('volley', 'game', 'Volleyball net', 10.8, -4, 3)],
   }),
   makeLayout({
     venueId: 'hotel-lobby', width: 26, depth: 22, tier: 'medium', capacity: { default: 20, max: 50 }, theme: 'indoor',
@@ -110,17 +116,17 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   }),
   makeLayout({
     venueId: 'home', width: 12, depth: 10, tier: 'small', capacity: { default: 8, max: 15 }, theme: 'indoor',
-    colliders: [box(-3, 2, 4, 1.4), box(3.5, -3, 3, 1.2), box(0, -0.5, 0.01, 0.01)].filter((c) => c.maxX - c.minX > 0.1),
+    colliders: [...HOME_COLLIDERS],
     spawns: spawnRing(0, -1, 1.5, 4),
-    seats: [...seatRow('s', 3, -4, 3.2, 1.4, 0, Math.PI, 'living-room'), ...seatRow('k', 2, 3, -1.6, 1, 0, 0, 'kitchen')],
-    points: [point('tv', 'screen', 'TV', -3, 4.4, 1.8, 'living-room'), point('door', 'door', 'Front door', 0, -4.3, 1.4), point('balcony', 'door', 'Balcony', 5, 4, 1.4, 'balcony'), point('games', 'game', 'Game table', 2, 1, 1.4, 'living-room')],
+    seats: homeSeats(),
+    points: [point('tv', 'screen', 'TV', -3, 4.4, 1.8, 'living-room'), point('door', 'door', 'Front door', 0, -4.3, 1.4), point('balcony', 'door', 'Balcony', 5.2, 1.0, 1.2, 'balcony'), point('games', 'game', 'Game table', 2.0, -1.2, 1.4, 'dining')],
   }),
   makeLayout({
     venueId: 'festival', width: 56, depth: 44, tier: 'large', capacity: { default: 50, max: 100 }, theme: 'outdoor', walls: false,
-    colliders: [box(0, 17, 18, 6), box(-22, -10, 6, 4), box(-14, -14, 6, 4), box(22, -10, 6, 4)],
-    spawns: spawnRing(0, -4, 8, 10),
-    seats: seatRow('l', 6, -20, 4, 0, 2.4, 0, 'chill-lawn'),
-    points: [point('stage', 'stage', 'Main stage', 0, 13, 4, 'main-stage'), point('food', 'shop', 'Food trucks', -18, -10, 3, 'food-trucks'), point('gate', 'door', 'Gate', 0, -20, 2)],
+    colliders: [...FESTIVAL_COLLIDERS],
+    spawns: spawnRing(0, -3, 6, 10),
+    seats: festivalSeats(),
+    points: [point('stage', 'stage', 'Main stage', 0, 13, 4, 'main-stage'), point('food', 'shop', 'Food trucks', -13.5, -9.4, 3, 'food-trucks'), point('gate', 'door', 'Gate', 0, -20, 2)],
   }),
 ];
 
