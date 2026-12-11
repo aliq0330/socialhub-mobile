@@ -100,6 +100,11 @@ describe('courtroom: decoration', () => {
     assert.equal(spec.boxes.length, layout.colliders.length);
   });
 
+  it('only the four outer walls are drawn as walls of the hall: the balustrade and the bookcase are decoration, not a wall', () => {
+    const spec = buildSceneSpec(layout);
+    assert.equal(spec.boxes.filter((x) => x.side).length, 4);
+  });
+
   it('has seven translated signs and builds into a few meshes', () => {
     assertSigns(decor, 7);
     assertBuildsIntoFewMeshes(decor);

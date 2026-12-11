@@ -65,8 +65,8 @@ const PALETTES: Record<WorldLayout['theme'], ScenePalette> = {
 export const WALL_HEIGHT = 2.8;
 const EDGE = 0.6;
 
-function touchesBoundary(r: Rect, b: Rect): boolean {
-  return r.minX <= b.minX + EDGE || r.maxX >= b.maxX - EDGE || r.minZ <= b.minZ + EDGE || r.maxZ >= b.maxZ - EDGE;
+function touchesBoundary(r: Rect, b: Rect, edge = EDGE): boolean {
+  return r.minX <= b.minX + edge || r.maxX >= b.maxX - edge || r.minZ <= b.minZ + edge || r.maxZ >= b.maxZ - edge;
 }
 
 /** The outer wall a boundary piece belongs to: the edge it lies closest to. */
@@ -80,11 +80,15 @@ export function sideOf(r: Rect, b: Rect): Side {
   return gaps.sort((x, y) => x[1] - y[1])[0]![0];
 }
 
-export function classifyCollider(r: Rect, bounds: Rect): { role: BoxRole; h: number; side: Side | null } {
+/**
+ * `exactEdge`: only a piece that really reaches the boundary is an outer wall (a dressed venue has furniture 0.5 m from a wall, such as the courtroom's
+ * balustrade or the cinema's stage, which must not be drawn as a wall of the hall's height).
+ */
+export function classifyCollider(r: Rect, bounds: Rect, exactEdge = false): { role: BoxRole; h: number; side: Side | null } {
   const w = r.maxX - r.minX;
   const d = r.maxZ - r.minZ;
   const thin = Math.min(w, d) <= 0.5 && Math.max(w, d) >= 3;
-  const edge = touchesBoundary(r, bounds);
+  const edge = touchesBoundary(r, bounds, exactEdge ? 0.05 : EDGE);
   if (thin || edge) return { role: 'wall', h: WALL_HEIGHT, side: edge ? sideOf(r, bounds) : null };
   const area = w * d;
   if (area < 1.6) return { role: 'furniture', h: 0.75, side: null };
@@ -96,7 +100,7 @@ export function buildSceneSpec(layout: WorldLayout): SceneSpec {
   const outdoor = layout.theme === 'outdoor' || layout.theme === 'water';
   const decor = decorFor(layout);
   const boxes: SceneBox[] = layout.colliders.map((r) => {
-    const c = classifyCollider(r, b);
+    const c = classifyCollider(r, b, decor !== null);
     // Outdoors, boundary "walls" become low hedges/railings so the sky stays open.
     let h = outdoor && c.role === 'wall' ? 0.9 : c.h;
     if (decor && c.side) h = decor.wallHeight;

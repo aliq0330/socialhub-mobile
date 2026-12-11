@@ -383,6 +383,10 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 ## 10s. Kalıcı kural: dekorlu 3D mekânlar (2026-12-11, sahibin onayı: "Üçünü de ekle")
 - `RULES.md` bölüm K eklendi: (1) çizim bütçesi (<3000 parça, ≤20 grup, ≤22 mesh, gölge haritası ve nokta ışığı yok), (2) yalnız rol gerektiren koltuklar host/moderatöre ayrılır, mockup ile kod aynı şeyi söyler, (3) her dekorlu mekânda "her koltuğa yürüyerek ulaşılır / otur-kalk / doğuş noktaları" testi, (4) koltuk, katı nesne ve yükseklikler `engine/layouts` içinde, dekor onların etrafında çizilir. Yalnızca kural metni; kod değişmedi.
 
+## 10t. Düzeltme: mahkemede "duvar" (2026-12-11, sahibin telefondan ekran görüntüsü)
+- **Sorun:** mahkeme salonunda galerinin önünde mockup'ta olmayan tavana kadar bir duvar vardı. **Neden:** `sceneSpec.classifyCollider` sınıra 0,6 m'den yakın her çarpışma kutusunu "dış duvar" sayıyordu; korkuluk (x ±9,6'ya kadar uzanıyor) ve kitaplık böylece salon yüksekliğinde (5,4 m) duvar olarak çizildi. Sinemada aynı hata sahne, bitki ve büfe için de vardı (sahne perdeyi kapatıyordu; telefonda henüz görülmemişti).
+- **Düzeltme:** dekorlu mekânda yalnız sınıra gerçekten değen kutu (0,05 m) dış duvardır (`exactEdge`). Yeni testler: iki salonda tam 4 dış duvar. `tsc` temiz, `npm test` 745/745; web derlemesinde korkuluk, masalar, kürsü ve mühür görünüyor, sinemada perde artık sahne bloğu arkasında kapanmıyor. Telefonda yeniden denenmedi.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-11
 - **Görev:** Mahkeme ve sinema salonu oyun kodunda mockup'a birebir (bölüm 10r; PR #43 MERGED, CI/Deploy/Web yeşil). Sonra: kalıcı kural bölüm K (10s).
