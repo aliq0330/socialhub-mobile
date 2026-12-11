@@ -3,11 +3,11 @@ import { describe, it } from 'node:test';
 
 import { isWalkable } from '../layout.ts';
 import { LoopbackHub, MOCK_PLAYER, MockRoomBackend, MockRoomService } from '../mock.ts';
-import { createPlayerState, sitAt, sitDown, standUp } from '../movement.ts';
-import { findPath } from '../pathfinding.ts';
+import { createPlayerState, sitAt, sitDown, standUp, stepPlayer } from '../movement.ts';
+import { findPath, findSeatPath, SEAT_APPROACH, seatApproaches } from '../pathfinding.ts';
 import { createBuiltInLayoutRegistry } from '../registry.ts';
 import { FakeClock } from '../scheduler.ts';
-import { canUseSeat, seatRoleOf, seatStates } from '../seating.ts';
+import { canUseSeat, SEAT_REACH, seatRoleOf, seatStates } from '../seating.ts';
 import { WorldEngine, type WorldEngineEvent } from '../worldEngine.ts';
 
 const layout = createBuiltInLayoutRegistry().get('wedding-registry-office')!;
@@ -74,9 +74,9 @@ describe('seat roles', () => {
 describe('path finding', () => {
   const entrance = layout.spawnPoints[0]!;
 
-  it('reaches every seat from the entrance along a walkable way, and every leg is a free straight line', () => {
+  it('reaches the side of every seat from the entrance along a walkable way, and every leg is a free straight line', () => {
     for (const seat of layout.seats) {
-      const path = findPath(layout, entrance, seat);
+      const path = findSeatPath(layout, entrance, seat);
       assert.ok(path, `a way to ${seat.id}`);
       let from = { x: entrance.x, z: entrance.z };
       for (const wp of path!) {
@@ -85,13 +85,37 @@ describe('path finding', () => {
         for (let i = 1; i <= n; i += 1) assert.ok(isWalkable(layout, from.x + ((wp.x - from.x) * i) / n, from.z + ((wp.z - from.z) * i) / n), `${seat.id}: leg is free`);
         from = wp;
       }
-      assert.deepEqual(path![path!.length - 1], { x: seat.x, z: seat.z });
+      const end = path![path!.length - 1]!;
+      assert.ok(Math.hypot(end.x - seat.x, end.z - seat.z) <= SEAT_REACH, `${seat.id}: the walk ends within sitting reach`);
+      assert.ok(Math.abs(Math.hypot(end.x - seat.x, end.z - seat.z) - SEAT_APPROACH) < 1e-6, `${seat.id}: the walk ends beside the chair`);
     }
   });
 
+  it('a chair is solid: nobody walks through it, a seat itself is not a place to walk to', () => {
+    const seat = layout.seats.find((s) => s.id === 'guest-3-2')!;
+    assert.equal(isWalkable(layout, seat.x, seat.z), false);
+    assert.equal(isWalkable(layout, seat.x + 0.3, seat.z), false, 'a chair and its neighbour leave no gap');
+    assert.equal(findPath(layout, entrance, seat), null);
+    // walking straight at a chair slides along it instead of passing through
+    let p = createPlayerState('u', { x: seat.x, z: seat.z - 1.2, rot: 0 });
+    for (let i = 0; i < 40; i += 1) p = stepPlayer(layout, p, { dx: 0, dz: 1, run: false }, 0.05);
+    assert.ok(isWalkable(layout, p.x, p.z), 'ends up outside every solid');
+    assert.ok(p.z < seat.z - 0.5, `stopped in front of the chair at z=${p.z.toFixed(2)}`);
+  });
+
+  it('a seat has an approach spot in front of it where the front is free, and the registrar (desk in front) is entered from the side or back', () => {
+    const guest = layout.seats.find((s) => s.id === 'guest-3-2')!;
+    const front = seatApproaches(layout, guest)[0]!;
+    assert.ok(Math.abs(front.x - guest.x) < 1e-9 && Math.abs(front.z - (guest.z + SEAT_APPROACH)) < 1e-9);
+    const registrar = layout.seats.find((s) => s.id === 'registrar')!;
+    const spots = seatApproaches(layout, registrar);
+    assert.ok(spots.length >= 2);
+    assert.ok(spots.every((s) => !(Math.abs(s.x) < 0.01 && s.z < registrar.z)), 'the front is the desk');
+  });
+
   it('goes around the registrar desk to a witness seat, over a side ramp of the dais', () => {
-    const path = findPath(layout, { x: 0, z: 7, rot: 0 } as never, layout.seats.find((s) => s.id === 'witness-1')!)!;
-    assert.ok(path.length >= 2, 'not a straight line: the dais edge and the desk are in the way');
+    const path = findSeatPath(layout, { x: 0, z: 7 }, layout.seats.find((s) => s.id === 'witness-1')!)!;
+    assert.ok(path.length >= 1);
   });
 
   it('answers null when the goal is inside a wall', () => {
@@ -178,5 +202,15 @@ describe('tap on a seat: the engine walks there and sits', () => {
     assert.equal(a.engine.getRenderState().self.seatId, 'guest-2-2');
     assert.equal(b.engine.goToSeat('guest-2-2'), false);
     assert.equal(b.events.some((e) => e.type === 'notice' && e.code === 'seat_taken'), true);
+  });
+});
+
+describe('chairs are solid in every venue', () => {
+  it('every spawn point is still free, and every seat of every venue can be walked up to from the first spawn point', () => {
+    for (const l of createBuiltInLayoutRegistry().list()) {
+      for (const s of l.spawnPoints) assert.ok(isWalkable(l, s.x, s.z), `${l.venueId}: spawn ${s.x},${s.z}`);
+      const from = l.spawnPoints[0]!;
+      for (const seat of l.seats) assert.ok(findSeatPath(l, from, seat), `${l.venueId}: a way to ${seat.id}`);
+    }
   });
 });

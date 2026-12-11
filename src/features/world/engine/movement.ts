@@ -97,10 +97,16 @@ export function sitAt(layout: WorldLayout, state: PlayerState, seatId: string, t
 
 export function standUp(layout: WorldLayout, state: PlayerState): PlayerState {
   if (state.movement !== 'sit') return state;
-  // Step one metre in front of the seat so the player never ends up inside furniture.
-  const fx = state.x + Math.sin(state.rot) * 0.9;
-  const fz = state.z + Math.cos(state.rot) * 0.9;
-  const spot = isWalkable(layout, fx, fz) ? { x: fx, z: fz } : resolveCollisions(layout, fx, fz);
+  // A chair is solid, so the player steps out to the first free spot around it: in front first (0.9 m, then 1.2 m), then to its sides and behind it
+  // (a registrar's chair behind a desk has no free front).
+  for (const dist of [0.9, 1.2]) {
+    for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+      const x = state.x + Math.sin(state.rot + turn) * dist;
+      const z = state.z + Math.cos(state.rot + turn) * dist;
+      if (isWalkable(layout, x, z)) return { ...state, x, z, movement: 'idle', seatId: null };
+    }
+  }
+  const spot = resolveCollisions(layout, state.x + Math.sin(state.rot) * 0.9, state.z + Math.cos(state.rot) * 0.9);
   return { ...state, x: spot.x, z: spot.z, movement: 'idle', seatId: null };
 }
 

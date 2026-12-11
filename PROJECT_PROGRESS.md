@@ -363,7 +363,18 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Doğrulandı:** `tsc` temiz; `npm test` 720/720 (24 yeni: rol kuralları, sitAt, A* yolları (her koltuğa girişten), motorda yürüyerek oturma (3 senaryo, 2 istemci), halka stili, dokunma eşleştirme, yan rampa yüksekliği, boyalı gölge/ışık parçaları, tabela metinleri iki dilde, birleştirilmiş ağlar); `i18n:check` 63/63; web derlemesi; headless Chromium'da demo odası: halkalar, oturmuş botlar, dokunarak yürüyüp oturma (sahnede şahit koltuğu dahil), kalça minderin üstünde, ışık huzmeleri ve tabela görüldü; sayfa hatası yok. iOS ve Android paketleri (`expo export`) hatasız derlendi.
 - **Doğrulanmadı:** iPhone/Android (dokunma: gerçek parmak; halka ve ağın `expo-gl` yerel yolunda çizimi, toplamalı karıştırma ve köşe alfası; gerçek hız ve bellek); oturma kalçası farklı karakterlerde ve kıyafetlerde; ağ üzerinden iki gerçek kullanıcıyla oturma/kalkma senkronu (yalnızca simüle iki istemci testi); çok kalabalıkta halka/tabela maliyeti.
 
+## 10q. Sandalyeler katı nesne (2026-12-11, sahibin isteği: "Karakter koltukların arasından geçmesin, nesneleri ayır")
+- **Sorun:** karakterler yürürken sandalyelerin içinden geçiyordu (koltuklar çarpışma kutusu değildi).
+- **Yapılan:** her koltuğun altına 0,44 m'lik katı kare (`layout.ts`: `SEAT_HALF`, `solidsOf`; `isWalkable` ve `resolveCollisions` artık çarpışma kutuları + koltuk kareleri); çizim değişmedi (renderer yalnız `colliders` çizer, sandalyeleri kendi çizer). Dokunarak oturmada yürüyüş koltuğun **yanındaki** boş noktaya gider (`findSeatPath`, `seatApproaches`: önce ön taraf, sonra yanlar ve arka; koltuk kanepe/tezgâha gömülüyse 1,6 m'e kadar en yakın boş zemin) ve oradan koltuğa oturur. Kalkarken karakter koltuğun önüne, o doluysa yanına ya da arkasına çıkar (`standUp`; memur masanın arkasından yana çıkar). Nikâh salonunda koltuk sıraları arası 1,4 m'den 1,7 m'ye açıldı (arada 0,56 m'lik geçit kalsın diye): sıralar z = -4,2 / -2,5 / -0,8 / 0,9 / 2,6.
+- **Doğrulandı:** `tsc` temiz; `npm test` 723/723 (3 yeni: sandalye katı, koltuk yanı yolu, tüm mekânlarda her koltuğa ve her doğuş noktasına yol var); `i18n:check` 63/63; web derlemesi, headless Chromium'da dokunarak oturma çalışıyor. Bir test başlangıç noktasını değiştirdi (`movement.test.ts`: kafe'de eski başlangıç yeni koltuk karesine denk geliyordu); test gevşetilmedi.
+- **Doğrulanmadı:** telefon; diğer 14 mekânda gerçek ekranda yürümek (yalnızca "her koltuğa yol var" testi); uzaktan gelen oyuncuların sandalyelerden geçmesi engellenmiyor (hareketi gönderen taraf belirler).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-11
+- **Görev:** Sandalyeler katı nesne (bölüm 10q): karakter koltukların içinden geçmez; dokunarak oturma koltuğun yanına yürür.
+- **Son durum:** PR açılıyor, birleştirilmedi; `tsc`, `npm test` 723/723, `i18n:check` yeşil; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-11
 - **Görev:** Nikâh salonu 2 (bölüm 10p): dokunarak oturma, koltuk halkaları, tören koltuğu kısıtı, kalça hizası, boyalı gölge ve ışık, yazı levhaları, yan rampalar, demo konuklar.
 - **Önemli dosyalar:** `engine/{seating,pathfinding}.ts`, `engine/worldEngine.ts` (`goToSeat`), `rendering/three/{seatRings,seatSpots,buildDecor,decor/*,ThreeWorldView}.ts(x)`, `avatar/creator3d/runtime/avatarRig.ts` (`hipsLocal`), `services/mock/demoWorld.ts`, `docs/MOBILE-3D-PERFORMANCE.md`.

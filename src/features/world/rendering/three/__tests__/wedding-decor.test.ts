@@ -5,7 +5,7 @@ import { BUILT_IN_LAYOUTS } from '../../../engine/layouts/index.ts';
 import { WEDDING_DAIS } from '../../../engine/layouts/weddingHall.ts';
 import { isWalkable, validateLayout } from '../../../engine/layout.ts';
 import { sitDown, standUp, createPlayerState } from '../../../engine/movement.ts';
-import { findPath } from '../../../engine/pathfinding.ts';
+import { findSeatPath } from '../../../engine/pathfinding.ts';
 import { setActiveLanguage } from '../../../../../core/i18n/translate.ts';
 import { decorFor, groundHeight, signText, SOFT_SHAPES } from '../decor/index.ts';
 import { buildDecor } from '../buildDecor.ts';
@@ -30,7 +30,8 @@ describe('wedding registry office: layout', () => {
   });
 
   it('no seat sits inside a solid piece, and every spawn point is walkable', () => {
-    for (const s of layout.seats) assert.ok(isWalkable(layout, s.x, s.z, 0.05), s.id);
+    const bare = { ...layout, seats: [] };
+    for (const s of layout.seats) assert.ok(isWalkable(bare, s.x, s.z, 0.05), s.id);
     for (const s of layout.spawnPoints) assert.ok(isWalkable(layout, s.x, s.z), `${s.x},${s.z}`);
   });
 
@@ -159,7 +160,7 @@ describe('wedding registry office: dais from the sides', () => {
     for (const c of layout.colliders) assert.ok(!(c.minX > 4.3 && c.maxX < 4.9 && c.minZ < 8 && c.maxZ > 8), 'no collider on the dais side');
     for (const [from, id] of [[{ x: 6, z: 9 }, 'witness-2'], [{ x: -6, z: 9 }, 'witness-1']] as const) {
       const seat = layout.seats.find((s) => s.id === id)!;
-      const path = findPath(layout, from, seat);
+      const path = findSeatPath(layout, from, seat);
       assert.ok(path, id);
       let len = 0;
       let at: { x: number; z: number } = from;
