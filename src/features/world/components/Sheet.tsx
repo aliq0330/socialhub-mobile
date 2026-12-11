@@ -6,7 +6,8 @@ import { Icon, Text } from '@/shared/components';
 import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
-  backdrop: { flex: 1, backgroundColor: t.colors.overlay, justifyContent: 'flex-end' as const },
+  // no dimming behind the sheet: the room stays fully visible; a tap outside still closes it
+  backdrop: { flex: 1, justifyContent: 'flex-end' as const },
   sheet: {
     maxHeight: '78%' as const,
     backgroundColor: t.colors.surface,
@@ -16,6 +17,10 @@ const createStyles = (t: Theme) => ({
     borderColor: t.colors.border,
     padding: t.spacing.lg,
     gap: t.spacing.md,
+    elevation: 12,
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: -4 },
   },
   header: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
   close: { minWidth: t.layout.minTouchTarget, minHeight: t.layout.minTouchTarget, alignItems: 'center' as const, justifyContent: 'center' as const },

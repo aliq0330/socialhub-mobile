@@ -11,9 +11,9 @@ import { sprintZone, type SprintZone } from '../engine/sprintLock';
 const SIZE = 132;
 const KNOB = 56;
 const RADIUS = (SIZE - KNOB) / 2 + 8;
-/** The run target above the stick. Its centre sits 102 pt above the stick's centre (`SPRINT_LOCK_PULL` is 86: the thumb's edge reaches it). */
-const TARGET = 60;
-const TARGET_GAP = 6;
+/** The run target above the stick: small, with its centre 140 pt above the stick's centre (`SPRINT_LOCK_PULL` is 112: the thumb's edge reaches it). */
+const TARGET = 44;
+const TARGET_GAP = 52;
 const TOTAL_HEIGHT = SIZE + TARGET_GAP + TARGET;
 
 const createStyles = (t: Theme) => ({
@@ -21,10 +21,10 @@ const createStyles = (t: Theme) => ({
   base: { position: 'absolute' as const, left: 0, bottom: 0, width: SIZE, height: SIZE, borderRadius: SIZE / 2, backgroundColor: t.colors.overlay, borderWidth: 2, borderColor: t.colors.border, alignItems: 'center' as const, justifyContent: 'center' as const },
   baseHot: { borderColor: t.colors.primary },
   knob: { width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: t.colors.primary, opacity: 0.9 },
-  target: { position: 'absolute' as const, left: (SIZE - TARGET) / 2, top: 0, width: TARGET, height: TARGET, borderRadius: TARGET / 2, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 3, borderColor: t.colors.primary, backgroundColor: t.colors.primarySoft },
+  target: { position: 'absolute' as const, left: (SIZE - TARGET) / 2, top: 0, width: TARGET, height: TARGET, borderRadius: TARGET / 2, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 2, borderColor: t.colors.primary, backgroundColor: t.colors.primarySoft },
   targetArmed: { backgroundColor: t.colors.primary },
   targetOn: { backgroundColor: t.colors.primary },
-  label: { position: 'absolute' as const, top: 8, left: SIZE / 2 + TARGET / 2 + 8, width: 168, paddingHorizontal: t.spacing.sm, paddingVertical: t.spacing.xs, borderRadius: t.radius.md, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
+  label: { position: 'absolute' as const, top: 0, left: SIZE / 2 + TARGET / 2 + 8, width: 168, paddingHorizontal: t.spacing.sm, paddingVertical: t.spacing.xs, borderRadius: t.radius.md, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
 });
 
 interface JoystickProps {
@@ -34,15 +34,17 @@ interface JoystickProps {
   sprint: boolean;
   /** The thumb was released on the run target: lock running on. */
   onSprintLock: () => void;
+  /** The thumb is on (true) or has left (false) the run target while still held: the character runs for as long as it stays there. */
+  onSprintTrial: (on: boolean) => void;
   /** The run button was tapped while locked: back to normal pace. */
   onSprintStop: () => void;
 }
 
 /**
  * Left-thumb virtual joystick. Large touch target, springs back to the centre on release. Drag the thumb up and a run target appears above the
- * stick; release on it and running stays on (like auto-sprint in a shooter) until the run button there is tapped again.
+ * stick; while the thumb is on it the character already runs, and releasing there keeps running on (like auto-sprint in a shooter) until the run button there is tapped again.
  */
-export function Joystick({ onChange, sprint, onSprintLock, onSprintStop }: JoystickProps) {
+export function Joystick({ onChange, sprint, onSprintLock, onSprintTrial, onSprintStop }: JoystickProps) {
   const t = useT();
   const { colors } = useTheme();
   const styles = useStyles(createStyles);
@@ -53,11 +55,15 @@ export function Joystick({ onChange, sprint, onSprintLock, onSprintStop }: Joyst
   cb.current = onChange;
   const lockRef = useRef(onSprintLock);
   lockRef.current = onSprintLock;
+  const trialRef = useRef(onSprintTrial);
+  trialRef.current = onSprintTrial;
 
   const showZone = (z: SprintZone) => {
     if (zoneRef.current === z) return;
+    const wasArmed = zoneRef.current === 'armed';
     zoneRef.current = z;
     setZone(z);
+    if (z === 'armed' || wasArmed) trialRef.current(z === 'armed');
   };
   const reset = () => {
     setOffset({ x: 0, y: 0 });
@@ -90,12 +96,12 @@ export function Joystick({ onChange, sprint, onSprintLock, onSprintStop }: Joyst
       {targetVisible ? (
         <>
           {sprint ? (
-            <Pressable style={[styles.target, styles.targetOn]} onPress={onSprintStop} accessibilityRole="button" accessibilityState={{ selected: true }} accessibilityLabel={t('multiplayer.joystick.sprintStop')}>
-              <Icon name="speedometer-outline" size={28} color={colors.onPrimary} />
+            <Pressable style={[styles.target, styles.targetOn]} hitSlop={10} onPress={onSprintStop} accessibilityRole="button" accessibilityState={{ selected: true }} accessibilityLabel={t('multiplayer.joystick.sprintStop')}>
+              <Icon name="flash" size={22} color={colors.onPrimary} />
             </Pressable>
           ) : (
             <View style={[styles.target, zone === 'armed' && styles.targetArmed]} pointerEvents="none" accessibilityLabel={t('multiplayer.joystick.sprintTarget')}>
-              <Icon name="speedometer-outline" size={28} color={zone === 'armed' ? colors.onPrimary : colors.primary} />
+              <Icon name="flash" size={22} color={zone === 'armed' ? colors.onPrimary : colors.primary} />
             </View>
           )}
           <View style={styles.label} pointerEvents="none">

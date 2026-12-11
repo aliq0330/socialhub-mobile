@@ -418,7 +418,20 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Testler (gerçek çıktı):** `tsc` temiz; `npm test` 773/773 (8 yeni), 0 atlanan; `i18n:check` yeşil. Web derlemesi + başsız Chromium (CDP dokunma): yukarı çekince hedef çıkıyor, hedefte bırakınca koşu kilitleniyor ve düğme görünüyor, düğmeye dokununca kapanıyor, hedefe varmadan bırakınca kilitlenmiyor; joystick basılıyken ikinci parmakla kamera dönüyor (RULES C.7 iki parmak testi); kafede sandalye yanında "Otur" çıkıyor.
 - **Doğrulanmadı:** telefon (`DEVICE_TESTED` yok): parmak boyutuna göre hedef mesafesi (86 pt) ve düğme boyutları telefonda denenmeli; web'de dokunma olayları sentetik. İkinci sıradaki sohbet balonu ("Mia Merhaba!" mockup'taki) yapılmadı. Başka mekânlarda (nikâh, mahkeme) "Otur" yakınlık mesafesi denenmedi.
 
+## 10y. Koşu hedefi ayarı + sheet'lerde karartma yok (2026-12-11, sahibin onayı: "bunları yap ve merge et")
+- **Koşu hedefi:** daha küçük (60 → 44 pt), daha yukarıda (joystick merkezinden 102 → 140 pt; kilit eşiği 112 pt yukarı, ±40 yan), ikon yıldırım (`flash`). Parmak hedefe girince karakter hemen koşar (deneme koşusu, `onSprintTrial`); hedefte bırakınca koşu kilitlenir; hedeften geri kayarsa koşu biter ve kilit atılmaz. Kilitliyken düğmeye dokunmak normale döndürür (10x ile aynı).
+- **Karartma:** `components/Sheet.tsx` arka plan rengi kaldırıldı (sohbet, ifadeler, kişiler, profil, ayarlar, oyun masaları aynı `Sheet`'i kullanır); dışına dokununca kapanma duruyor, sheet'in üstüne gölge eklendi.
+- **Dosyalar:** `engine/sprintLock.ts`, `components/{Joystick,Sheet}.tsx`, `screens/WorldScreen.tsx`, `RULES.md` C.9.
+- **Testler (gerçek çıktı):** `tsc` temiz; `npm test` 773/773; `i18n:check` 63/63. Web + başsız Chromium: hedef küçük ve yıldırımlı, hedefte dolu, geri kayınca eski hâle dönüyor, hedefte bırakınca düğme kalıyor, düğmeye dokununca kapanıyor; sohbet sheet'i açıkken oda karartılmıyor.
+- **Doğrulanmadı:** telefon (`DEVICE_TESTED` yok; 140 pt mesafe başparmakla rahat yetişiliyor mu); "deneme koşusu" sırasında hızın gerçekten RUN_SPEED'e çıktığı web'de ölçülmedi (mantık `run || runTrial` ile `engine.setInput`'a gidiyor, ekran görüntüsüyle doğrulanamadı).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-11
+- **Görev:** Koşu hedefi ayarı (küçük, yukarıda, yıldırım, hedefte koşma) ve sheet'lerde karartma kaldırma (bölüm 10y). Önceki: düğme düzeni H (10x, PR #49 MERGED).
+- **Önemli dosyalar:** `src/features/world/{components/{Joystick,Sheet}.tsx,engine/sprintLock.ts,screens/WorldScreen.tsx}`.
+- **Son durum:** `tsc` temiz, `npm test` 773/773, `i18n:check` yeşil; PR açılıp birleştirilecek (sahibin onayı: "yap ve merge et"); telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-11
 - **Görev:** Dünya ekranı düğme düzeni H: bağlamsal Otur, joystick'ten sürekli koşu (bölüm 10x). Önceki: kuralı ekle (10w, PR #48 MERGED), kafe düzeltmesi (10v, PR #47 MERGED).
 - **Önemli dosyalar:** `src/features/world/{screens/WorldScreen.tsx,components/{Joystick,ActionBar}.tsx,engine/{sprintLock,seating,movement,worldEngine}.ts}`, `RULES.md` C.9.

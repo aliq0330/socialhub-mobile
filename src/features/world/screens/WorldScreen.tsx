@@ -79,6 +79,8 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const [cameraHint, setCameraHint] = useState(true);
   const [showPerf, setShowPerf] = useState(false);
   const [run, setRun] = useState(false);
+  /** The thumb rests on the joystick's run target: running for now, locked on if it lets go there. */
+  const [runTrial, setRunTrial] = useState(false);
   const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'emotes' | 'settings' | 'games'>('none');
   const [selected, setSelected] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -87,8 +89,8 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const tapRef = useRef<((x: number, y: number) => void) | null>(null);
   const yawRef = useRef(0);
   yawRef.current = yaw;
-  const runRef = useRef(run);
-  runRef.current = run;
+  const runRef = useRef(run || runTrial);
+  runRef.current = run || runTrial;
 
   // No joined room for this id (deep link, app restart): go through the join flow.
   useEffect(() => {
@@ -104,7 +106,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
     const dz = x * -Math.sin(t) + -y * Math.cos(t);
     engine.setInput({ dx, dz, run: runRef.current });
   }, [engine]);
-  useEffect(() => push(), [run, yaw, push]);
+  useEffect(() => push(), [run, runTrial, yaw, push]);
 
   // Short messages for things that happen in the room.
   const lastSeen = useRef(0);
@@ -288,6 +290,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           <Joystick
             sprint={run}
             onSprintLock={() => setRun(true)}
+            onSprintTrial={setRunTrial}
             onSprintStop={() => setRun(false)}
             onChange={(x, y) => {
               joystick.current = { x, y };
