@@ -14,6 +14,7 @@ import { gameName, personName, settingLabel, settingValueLabel } from '../labels
 import { gamesService } from '../services';
 
 import { InvitePanel } from './InvitePanel';
+import { ShareToChatPanel } from './ShareToChatPanel';
 import { PlayerList } from './PlayerList';
 import { SettingsForm } from './SettingsForm';
 
@@ -35,6 +36,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave }: { snapshot: Room
   const lobby = lobbyState(snapshot, me);
   const [copied, setCopied] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
+  const [showShare, setShowShare] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Record<string, string | number>>(() => sanitizeSettings(room.gameId, room.settings));
   const [saved, setSaved] = useState(false);
@@ -144,9 +146,11 @@ export function LobbyView({ snapshot, me, run, busy, onLeave }: { snapshot: Room
 
       <View style={styles.row}>
         <Button label={t('games.lobby.invite')} icon="person-add-outline" variant="secondary" onPress={() => setShowInvite((v) => !v)} />
+        <Button label={t('games.lobby.shareToChat')} icon="chatbubbles-outline" variant="secondary" onPress={() => setShowShare((v) => !v)} />
         <Button label={t('games.lobby.leave')} icon="exit-outline" variant="ghost" onPress={onLeave} />
       </View>
       {showInvite ? <InvitePanel roomId={room.id} inRoom={new Set(snapshot.participants.map((p) => p.userId))} /> : null}
+      {showShare ? <ShareToChatPanel roomId={room.id} /> : null}
     </View>
   );
 }

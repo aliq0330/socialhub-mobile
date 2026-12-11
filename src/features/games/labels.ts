@@ -1,6 +1,6 @@
 import { translate } from '../../core/i18n/translate.ts';
 import type { TriviaCategory } from './engine/rules/trivia.ts';
-import type { GameCategory, Outcome } from './engine/types.ts';
+import type { ChatInviteState, GameCategory, Outcome } from './engine/types.ts';
 
 /** Label tables use getters so the text follows the language at the moment it is read (never at import time). */
 export const CATEGORY_LABEL: Record<GameCategory, string> = {
@@ -105,4 +105,18 @@ export function settingLabel(key: string): string {
 /** Display name of a person (display name, else user name). Never invented text. */
 export function personName(p: { displayName: string | null; username: string } | null | undefined): string {
   return p?.displayName || p?.username || '';
+}
+
+/** Why a game room shared in a chat cannot be joined right now (server verdict for this reader). */
+export function inviteStateLabel(state: ChatInviteState): string {
+  switch (state) {
+    case 'full': return translate('games.chatInvite.stateFull');
+    case 'in_progress': return translate('games.chatInvite.stateInProgress');
+    case 'closed': return translate('games.chatInvite.stateClosed');
+    case 'expired': return translate('games.chatInvite.stateExpired');
+    case 'not_allowed': return translate('games.chatInvite.stateNotAllowed');
+    case 'unavailable': return translate('games.chatInvite.stateUnavailable');
+    case 'joined': return translate('games.chatInvite.stateJoined');
+    default: return translate('games.chatInvite.stateOpen');
+  }
 }

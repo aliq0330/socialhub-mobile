@@ -23,6 +23,8 @@ export const ROUTES = {
   games: '/games',
   gameDetail: (gameId: string) => `/games/${encodeURIComponent(gameId)}`,
   gameNew: (gameId: string, visibility?: 'private' | 'friends') => `/games/${encodeURIComponent(gameId)}/new${visibility ? `?visibility=${visibility}` : ''}`,
+  /** New game table inside the virtual venue room the user is in (the server checks that they are in it). */
+  gameNewAtVenue: (gameId: string, venueRoomId: string) => `/games/${encodeURIComponent(gameId)}/new?venue=${encodeURIComponent(venueRoomId)}`,
   gameMatch: (gameId: string) => `/games/${encodeURIComponent(gameId)}/match`,
   gameRoom: (roomId: string) => `/games/room/${encodeURIComponent(roomId)}`,
   gameLeaderboard: '/games/leaderboard',

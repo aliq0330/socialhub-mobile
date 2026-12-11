@@ -328,6 +328,10 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       const loop = (now: number) => {
         if (!alive) return;
         raf = requestAnimationFrame(loop);
+        if (propsRef.current.paused) {
+          lastDraw = 0;
+          return;
+        }
         if (now - lastDraw < FRAME_MS) return;
         const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : FRAME_MS / 1000;
         lastDraw = now;

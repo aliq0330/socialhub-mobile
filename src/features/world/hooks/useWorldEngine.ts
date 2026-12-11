@@ -22,8 +22,12 @@ export interface EngineHandle {
  * animation frame; React re-renders at most ~30 times per second. Pauses with the app (background), and
  * leaves no timers behind when the screen closes.
  */
-export function useWorldEngine(joined: JoinedRoom | null): EngineHandle {
+export function useWorldEngine(joined: JoinedRoom | null, background = false): EngineHandle {
   const { services, me } = useWorldContext();
+  // Covered by another screen (a game table): the engine keeps ticking (movement sync, heartbeat, so the player stays in the
+  // venue) but the hidden screen re-renders only twice a second.
+  const uiEvery = useRef(33);
+  uiEvery.current = background ? 500 : 33;
   const [handle, setHandle] = useState<EngineHandle>({ engine: null, frame: null, events: [], error: null });
   const eventsRef = useRef<WorldEngineEvent[]>([]);
 
@@ -54,7 +58,7 @@ export function useWorldEngine(joined: JoinedRoom | null): EngineHandle {
     const loop = (t: number) => {
       if (!alive) return;
       engine.tick();
-      if (t - lastRender >= 33) {
+      if (t - lastRender >= uiEvery.current) {
         lastRender = t;
         setHandle({ engine, frame: engine.getRenderState(), events: eventsRef.current, error: null });
       }

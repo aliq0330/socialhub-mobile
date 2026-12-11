@@ -3,3 +3,4 @@ export { ChatRoomView } from './components/ChatRoomView';
 export { can, assignableRoles, outranks, type PermissionScope, type Role } from './domain/permissions';
 export { chatServices, isDemoChat } from './services';
 export type { Conversation, ConversationMember, ChatMessage } from './types';
+export { CHAT_MESSAGE_CARD_EXTENSION, type ChatMessageCard, type ChatMessageCardProps } from './messageCards';

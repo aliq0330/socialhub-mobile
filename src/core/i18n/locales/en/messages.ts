@@ -20,6 +20,8 @@ export default {
     previewVideo: 'Video',
     previewVoice: 'Voice message',
     previewFile: 'File',
+    previewGameInvite: 'Game invitation: {{name}}',
+    gameInvite: 'Game invitation',
     youPrefix: 'You: {{text}}',
     messageDeleted: 'This message was deleted',
     muted: 'Muted',

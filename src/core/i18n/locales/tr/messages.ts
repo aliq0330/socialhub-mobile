@@ -20,6 +20,8 @@ export default {
     previewVideo: 'Video',
     previewVoice: 'Sesli mesaj',
     previewFile: 'Dosya',
+    previewGameInvite: 'Oyun daveti: {{name}}',
+    gameInvite: 'Oyun daveti',
     youPrefix: 'Siz: {{text}}',
     messageDeleted: 'Bu mesaj silindi',
     muted: 'Sessiz',

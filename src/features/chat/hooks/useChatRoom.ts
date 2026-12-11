@@ -255,7 +255,7 @@ export function useChatRoom(conversationId: string) {
         type: input.type, content: input.content?.trim() || null,
         replyTo: input.replyTo ? { id: input.replyTo.id, seq: input.replyTo.seq ?? 0, type: input.replyTo.type, deleted: false, content: input.replyTo.content?.slice(0, 120) ?? null, senderName: input.replyTo.sender?.displayName ?? input.replyTo.sender?.username ?? null } : null,
         attachments: (input.files ?? []).map((f, i) => ({ id: `${clientId}:${i}`, bucket: '', path: f.uri, name: f.name, mime: f.mime, size: f.size, durationMs: f.durationMs ?? null, width: f.width ?? null, height: f.height ?? null })),
-        reactions: [], createdAt: new Date().toISOString(), editedAt: null, deletedAt: null, pinnedAt: null, system: null, status: 'sending',
+        reactions: [], createdAt: new Date().toISOString(), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, status: 'sending',
       };
       apply((cur) => mergeMessages(cur, [optimistic]));
       await deliver(outgoing);

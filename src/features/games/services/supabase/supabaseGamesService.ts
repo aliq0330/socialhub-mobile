@@ -2,7 +2,7 @@ import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import {
-  list, mapActResult, mapCatalogEntry, mapFriendPlaying, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapQueue, mapRoom, mapSnapshot,
+  list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapQueue, mapRoom, mapSnapshot,
 } from '../../engine/mappers.ts';
 import { mapGameError } from '../errors.ts';
 import type { GamesService, RealtimeStatus } from '../gamesService.ts';
@@ -129,6 +129,30 @@ export class SupabaseGamesService implements GamesService {
   }
   history(before: string | null = null) {
     return this.rpc('game_history', { lim: 30, before_time: before }, (raw) => list(raw).map(mapHistoryEntry));
+  }
+
+  venueRooms(venueRoomId: string) {
+    return this.rpc('game_venue_rooms', { venue_room: venueRoomId }, (raw) => list(raw).map(mapRoom));
+  }
+  createVenueRoom(venueRoomId: string, input: Parameters<GamesService['createVenueRoom']>[1]) {
+    return this.rpc(
+      'game_create_venue_room',
+      { venue_room: venueRoomId, game: input.gameId, room_name: input.name.trim(), room_visibility: input.visibility, max_people: input.maxPlayers, room_settings: input.settings },
+      String,
+    );
+  }
+  joinVenueRoom(roomId: string) {
+    return this.rpc('game_join_venue_room', { room: roomId, as_spectator: false }, String);
+  }
+
+  shareToChat(roomId: string, conversationId: string, clientId: string) {
+    return this.rpc('game_share_to_chat', { room: roomId, cid: conversationId, client_id: clientId }, (raw) => String((raw as { id?: unknown } | null)?.id ?? ''));
+  }
+  chatInvite(messageId: string) {
+    return this.rpc('game_chat_invite', { message: messageId }, mapChatInvite);
+  }
+  joinFromChat(messageId: string) {
+    return this.rpc('game_join_from_chat', { message: messageId }, String);
   }
 
   /**

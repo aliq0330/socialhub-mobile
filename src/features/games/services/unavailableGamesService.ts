@@ -33,6 +33,12 @@ export const unavailableGamesService: GamesService = {
   queueLeave: () => no(),
   leaderboard: () => no(),
   history: () => no(),
+  venueRooms: () => no(),
+  createVenueRoom: () => no(),
+  joinVenueRoom: () => no(),
+  shareToChat: () => no(),
+  chatInvite: () => no(),
+  joinFromChat: () => no(),
   subscribeRoom: (_roomId, handlers) => {
     handlers.onStatus('closed');
     return () => undefined;

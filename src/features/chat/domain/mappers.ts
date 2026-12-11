@@ -23,7 +23,7 @@ const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 const ROLES: readonly GroupRole[] = ['owner', 'admin', 'moderator', 'member'];
 const role = (v: unknown): GroupRole | null => (typeof v === 'string' && (ROLES as readonly string[]).includes(v) ? (v as GroupRole) : null);
-const TYPES: readonly MessageType[] = ['text', 'image', 'video', 'audio', 'file', 'system'];
+const TYPES: readonly MessageType[] = ['text', 'image', 'video', 'audio', 'file', 'system', 'game_invite'];
 const mtype = (v: unknown): MessageType => (typeof v === 'string' && (TYPES as readonly string[]).includes(v) ? (v as MessageType) : 'text');
 
 export function mapAttachment(raw: unknown): Attachment {
@@ -54,6 +54,14 @@ function mapSystem(type: MessageType, metadata: unknown, actorId: string | null)
   return { event: str(m.event) ?? '', actorId, targetId: str(m.target_id), role: str(m.role), title: str(m.title) };
 }
 
+function mapGameInvite(type: MessageType, metadata: unknown): ChatMessage['gameInvite'] {
+  if (type !== 'game_invite') return null;
+  const m = obj(metadata);
+  const roomId = str(m.room_id);
+  const gameId = str(m.game_id);
+  return roomId && gameId ? { roomId, gameId } : null;
+}
+
 export function mapMessage(raw: unknown, clientIdFallback?: string): ChatMessage {
   const m = obj(raw);
   const sender = m.sender ? obj(m.sender) : null;
@@ -75,6 +83,7 @@ export function mapMessage(raw: unknown, clientIdFallback?: string): ChatMessage
     deletedAt: str(m.deleted_at),
     pinnedAt: str(m.pinned_at),
     system: mapSystem(mtype(m.type), m.metadata, sender ? str(sender.id) : null),
+    gameInvite: mapGameInvite(mtype(m.type), m.metadata),
     status: 'sent',
   };
 }

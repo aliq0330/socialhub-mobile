@@ -1,6 +1,6 @@
 import type { ServiceResult } from '../../../shared/utils/result.ts';
 import type {
-  ActResult, CatalogEntry, FriendPlaying, GameAction, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
+  ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
   LeaderboardScope, QueueEntry, RoomSnapshot, Visibility,
 } from '../engine/types.ts';
 
@@ -56,6 +56,19 @@ export interface GamesService {
 
   leaderboard(gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope): Promise<ServiceResult<LeaderboardRow[]>>;
   history(before?: string | null): Promise<ServiceResult<HistoryEntry[]>>;
+
+  /** Tables of the virtual venue room I am in (server checks that I am in it right now). */
+  venueRooms(venueRoomId: string): Promise<ServiceResult<GameRoom[]>>;
+  /** Opens a table in the venue room I am in; same validation as createRoom. */
+  createVenueRoom(venueRoomId: string, input: Omit<CreateRoomInput, 'minPlayers' | 'allowSpectators'>): Promise<ServiceResult<string>>;
+  joinVenueRoom(roomId: string): Promise<ServiceResult<string>>;
+
+  /** Shares a waiting room I am in into a direct or group chat. `clientId` makes a retry harmless. Returns the message id. */
+  shareToChat(roomId: string, conversationId: string, clientId: string): Promise<ServiceResult<string>>;
+  /** The card of a shared room as the server lets me see it. */
+  chatInvite(messageId: string): Promise<ServiceResult<ChatInvite>>;
+  /** Joins through a shared room; the server checks the chat, the message and the room rules. Returns the room id. */
+  joinFromChat(messageId: string): Promise<ServiceResult<string>>;
 
   /** Realtime "changed" hints for one room (private topic `game:<room id>`). Returns the unsubscribe function. */
   subscribeRoom(roomId: string, handlers: { onChange(): void; onStatus(status: RealtimeStatus): void }): () => void;

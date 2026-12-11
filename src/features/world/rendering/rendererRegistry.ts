@@ -17,6 +17,8 @@ export interface WorldRendererProps {
   /** Shows the performance numbers (fps, full avatars, triangles, load times) over the view. Off unless the player turns it on. */
   showPerf?: boolean;
   onSelectPlayer?: (userId: string) => void;
+  /** True while another screen (a game table) covers the world: the scene stays loaded but nothing is drawn. Saves GPU and battery. */
+  paused?: boolean;
 }
 
 export interface WorldRendererProbe {

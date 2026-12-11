@@ -41,6 +41,8 @@ export const GAME_CODE_KEYS: Record<string, TKey> = {
   not_friends: 'games.errors.notFriends',
   already_in_room: 'games.errors.alreadyInRoom',
   invitation_expired: 'games.errors.invitationExpired',
+  not_in_venue: 'games.errors.notInVenue',
+  venue_tables_full: 'games.errors.venueTablesFull',
 };
 
 export function gameErrorText(code: string): string {

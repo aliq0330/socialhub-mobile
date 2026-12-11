@@ -1,5 +1,5 @@
 import type {
-  ActResult, Bilingual, CatalogEntry, FriendPlaying, GameCategory, GameRoom, HistoryEntry, Invitation, LeaderboardRow, MemoryView,
+  ActResult, Bilingual, CatalogEntry, ChatInvite, ChatInviteState, FriendPlaying, GameCategory, GameRoom, HistoryEntry, Invitation, LeaderboardRow, MemoryView,
   Participant, Person, QueueEntry, ResultRow, RoomSnapshot, SessionSnapshot, TriviaView, WordView,
 } from './types.ts';
 import { GAME_CATEGORIES } from './types.ts';
@@ -70,7 +70,25 @@ export function mapRoom(v: unknown): GameRoom {
     source: r.source === 'matchmaking' ? 'matchmaking' : 'manual',
     players: num(r.players),
     code: strOrNull(r.code),
+    venueRoomId: strOrNull(r.venue_room_id),
     createdAt: str(r.created_at),
+  };
+}
+
+const INVITE_STATES: readonly ChatInviteState[] = ['open', 'joined', 'full', 'in_progress', 'closed', 'expired', 'not_allowed', 'unavailable'];
+
+export function mapChatInvite(v: unknown): ChatInvite {
+  const c = obj(v);
+  const state = str(c.state);
+  return {
+    messageId: str(c.message_id),
+    state: INVITE_STATES.find((s) => s === state) ?? 'unavailable',
+    roomId: strOrNull(c.room_id),
+    gameId: strOrNull(c.game_id),
+    roomName: strOrNull(c.room_name),
+    players: num(c.players),
+    maxPlayers: num(c.max_players),
+    sender: mapPerson(c.sender),
   };
 }
 

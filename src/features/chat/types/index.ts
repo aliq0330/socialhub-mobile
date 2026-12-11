@@ -14,7 +14,8 @@ export interface ChatChannelRef {
 
 export type ConversationType = 'direct' | 'group' | 'channel';
 export type ConversationFilter = 'all' | 'unread' | 'direct' | 'groups';
-export type MessageType = 'text' | 'image' | 'video' | 'audio' | 'file' | 'system';
+/** `game_invite` is written by the games module's server function only (a room shared into the chat), never by send_message. */
+export type MessageType = 'text' | 'image' | 'video' | 'audio' | 'file' | 'system' | 'game_invite';
 export type GroupRole = 'owner' | 'admin' | 'moderator' | 'member';
 
 /** Row of the conversation list. `title` of a direct chat is the other person's name. */
@@ -97,6 +98,8 @@ export interface ChatMessage {
   pinnedAt: string | null;
   /** Set for `type: 'system'` messages only. */
   system: SystemEvent | null;
+  /** Set for `type: 'game_invite'` messages only: which room was shared. The server decides who may see or join it. */
+  gameInvite: { roomId: string; gameId: string } | null;
   status: DeliveryStatus;
 }
 
@@ -173,7 +176,7 @@ export interface PickedFile {
 
 export interface OutgoingMessage {
   conversationId: string;
-  type: Exclude<MessageType, 'system'>;
+  type: Exclude<MessageType, 'system' | 'game_invite'>;
   content?: string | null;
   clientId: string;
   replyToId?: string | null;

@@ -6,7 +6,7 @@ import { EMPTY_FILTER, filterGames, fold, homeSections } from '../discovery.ts';
 import { ROOM_TRANSITIONS, canTransition, isOpen, lobbyState, roomScreen } from '../lifecycle.ts';
 import { matchesServer, validateManifest } from '../manifest.ts';
 import { compatible, skillFrom, tolerance } from '../matchmaking.ts';
-import { mapActResult, mapCatalogEntry, mapQueue, mapSnapshot, memoryView, triviaView, wordView } from '../mappers.ts';
+import { mapActResult, mapCatalogEntry, mapChatInvite, mapQueue, mapRoom, mapSnapshot, memoryView, triviaView, wordView } from '../mappers.ts';
 import { createGameRegistry } from '../registry.ts';
 import { boardSize, cardSide, soloBonus } from '../rules/memory.ts';
 import { triviaPoints } from '../rules/trivia.ts';
@@ -242,5 +242,21 @@ describe('mappers (defensive parsing of server JSON)', () => {
     const mv = memoryView({ cols: 4, rows: 3, cards: [{ state: 'down' }, { state: 'up', symbol: 3 }, { state: 'weird' }] });
     assert.deepEqual(mv.cards.map((c) => c.state), ['down', 'up', 'down']);
     assert.equal(mv.cards[0]!.symbol, null);
+  });
+});
+
+describe('venue tables and chat invites (mappers)', () => {
+  it('a room carries its venue link only when the server sent it', () => {
+    assert.equal(mapRoom({ id: 'r', venue_room_id: 'v1' }).venueRoomId, 'v1');
+    assert.equal(mapRoom({ id: 'r' }).venueRoomId, null);
+    assert.equal(mapRoom({ id: 'r', venue_room_id: 42 }).venueRoomId, null);
+  });
+
+  it('a chat invite with an unknown or missing state is treated as unavailable (never joinable)', () => {
+    assert.equal(mapChatInvite({ message_id: 'm', state: 'hacked' }).state, 'unavailable');
+    assert.equal(mapChatInvite(null).state, 'unavailable');
+    const c = mapChatInvite({ message_id: 'm', state: 'open', room_id: 'r', game_id: 'memory', room_name: 'Pairs', players: '2', max_players: 4, code: 'ABCDEF' });
+    assert.deepEqual([c.state, c.roomId, c.gameId, c.roomName, c.players, c.maxPlayers], ['open', 'r', 'memory', 'Pairs', 2, 4]);
+    assert.ok(!('code' in c), 'a join code is never kept even if sent');
   });
 });

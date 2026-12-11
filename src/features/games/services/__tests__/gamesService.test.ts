@@ -23,7 +23,9 @@ function fake(answer: (name: string) => { data?: unknown; error?: unknown } = ()
 
 /** Parameter names of every public game function in the migration. */
 function signatures(): Map<string, string[]> {
-  const sql = readFileSync(new URL('../../../../../supabase/migrations/20260901000000_games_phase7.sql', import.meta.url), 'utf8');
+  const sql = ['20260901000000_games_phase7.sql', '20261001000000_games_venue_chat.sql']
+    .map((f) => readFileSync(new URL(`../../../../../supabase/migrations/${f}`, import.meta.url), 'utf8'))
+    .join('\n');
   const out = new Map<string, string[]>();
   for (const m of sql.matchAll(/create or replace function public\.(game_[a-z_]+)\(([^)]*)\)/g)) {
     const params = m[2]!.split(',').map((p) => p.trim().split(/\s+/)[0]!).filter(Boolean);
@@ -58,6 +60,12 @@ describe('games service calls the database functions with their real parameter n
     await service.queueLeave();
     await service.leaderboard(null, 'week', 'friends');
     await service.history('2026-12-01T00:00:00Z');
+    await service.venueRooms('v1');
+    await service.createVenueRoom('v1', { gameId: 'memory', name: ' Table ', visibility: 'private', maxPlayers: 4, settings: { difficulty: 'easy' } });
+    await service.joinVenueRoom('r2');
+    await service.shareToChat('r1', 'c1', 'm1');
+    await service.chatInvite('m1');
+    await service.joinFromChat('m1');
     const sigs = signatures();
     for (const c of calls) {
       const params = sigs.get(c.name);
@@ -69,6 +77,26 @@ describe('games service calls the database functions with their real parameter n
     assert.deepEqual(byName('game_join_by_code'), { room_code: 'ABC234', as_spectator: true });
     assert.deepEqual(byName('game_update_room'), { room: 'r1', room_name: null, room_visibility: null, max_people: null, room_settings: { rounds: 15 }, spectators: null });
     assert.deepEqual(byName('game_act'), { room: 'r1', action_id: 'a1', action: { type: 'answer', choice: 2 } });
+    assert.deepEqual(byName('game_create_venue_room'), { venue_room: 'v1', game: 'memory', room_name: 'Table', room_visibility: 'private', max_people: 4, room_settings: { difficulty: 'easy' } });
+    assert.deepEqual(byName('game_join_venue_room'), { room: 'r2', as_spectator: false });
+    assert.deepEqual(byName('game_share_to_chat'), { room: 'r1', cid: 'c1', client_id: 'm1' });
+    assert.deepEqual(byName('game_join_from_chat'), { message: 'm1' });
+  });
+
+  it('a chat card carries only what the server sent, and joining sends only the message id', async () => {
+    const { calls, service } = fake((name) => (name === 'game_chat_invite' ? { data: { message_id: 'm1', state: 'full', room_id: 'r1', game_id: 'trivia', room_name: 'Quiz', players: 4, max_players: 4, sender: { id: 'u1', username: 'ann', display_name: 'Ann', avatar_url: null } } } : {}));
+    const r = await service.chatInvite('m1');
+    assert.ok(r.ok);
+    assert.equal(r.value.state, 'full');
+    assert.equal(r.value.sender?.displayName, 'Ann');
+    assert.ok(!('code' in r.value));
+    await service.joinFromChat('m1');
+    assert.deepEqual(calls.at(-1)!.args, { message: 'm1' });
+  });
+
+  it('maps the new venue errors to translated text', () => {
+    assert.equal(mapGameError({ message: 'not_in_venue' }).code, 'not_in_venue');
+    assert.notEqual(gameErrorText('venue_tables_full'), gameErrorText('unknown_code'));
   });
 
   it('sends only an intent for a move, never a score', async () => {

@@ -151,6 +151,7 @@ export default {
     foodTrucks: 'Food trucks',
     fountain: 'Fountain',
     frontDoor: 'Front door',
+    gameTable: 'Game table',
     gate: 'Gate',
     hostStand: 'Host stand',
     judgeSBench: 'Judge’s bench',
@@ -300,6 +301,8 @@ export default {
   },
   worldScreen: {
     backWorld: 'Back to the world',
+    gameTable: 'Play at this table',
+    gameTables: 'Game tables',
     bannedRoom: 'Banned from the room',
     chat: 'Chat',
     connectingRoom: 'Connecting to the room…',

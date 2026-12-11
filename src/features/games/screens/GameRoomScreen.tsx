@@ -61,6 +61,12 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
         })(),
     });
 
+  // A venue table leads back to the 3D venue room it belongs to (the world screen is still underneath when we came from it).
+  const venueRoomId = joined ? snap.room.venueRoomId : null;
+  const backToVenue = venueRoomId && screen !== 'playing' ? (
+    <Button label={t('games.venue.back')} icon="cube-outline" variant="secondary" onPress={() => router.dismissTo(ROUTES.worldRoom(venueRoomId))} />
+  ) : null;
+
   const subtitle = screen === 'playing' && session ? `${gameName(snap.room.gameId)} · ${t('games.play.round', { round: session.round })}` : gameName(snap.room.gameId);
   const module = gameRegistry.get(snap.room.gameId)?.module;
 
@@ -101,6 +107,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
   return (
     <Screen title={snap.room.name} subtitle={subtitle} headerRight={<ConnectionBadge status={room.realtime} />} refreshing={false} onRefresh={() => void room.refresh()}>
       {cmd.error ? <Notice tone="error" message={cmd.error} /> : null}
+      {backToVenue}
       {body}
     </Screen>
   );

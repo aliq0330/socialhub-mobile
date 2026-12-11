@@ -243,3 +243,18 @@ describe('mapping server json', () => {
     assert.equal(mapInvite({ id: 'i', max_uses: null }).usesLeft, null);
   });
 });
+
+describe('game invite messages', () => {
+  it('maps a shared game room and keeps old types safe', () => {
+    const m = mapMessage({ id: 'm1', seq: 3, conversation_id: 'c', type: 'game_invite', content: 'Quiz night', metadata: { room_id: 'r1', game_id: 'trivia' } });
+    assert.equal(m.type, 'game_invite');
+    assert.deepEqual(m.gameInvite, { roomId: 'r1', gameId: 'trivia' });
+    assert.equal(m.system, null);
+    assert.equal(mapMessage({ id: 'm2', type: 'game_invite', metadata: {} }).gameInvite, null, 'deleted invites (metadata wiped) have no card');
+    assert.equal(mapMessage({ id: 'm3', type: 'text', content: 'hi', metadata: { room_id: 'r1', game_id: 'trivia' } }).gameInvite, null);
+  });
+
+  it('a game invite can never be sent as a file or an outgoing message type', () => {
+    assert.equal(validateFile('game_invite', { mime: 'image/png', size: 10 }), 'unsupported_type');
+  });
+});
