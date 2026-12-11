@@ -1,8 +1,10 @@
 import type { WorldLayout } from '../types.ts';
 
 import { box, makeLayout, point, seatRow, spawnRing } from './builder.ts';
+import { CAFE_COLLIDERS, cafeSeats } from './cafe.ts';
 import { CINEMA_COLLIDERS, cinemaSeats } from './cinemaHall.ts';
 import { COURT_COLLIDERS, courtroomSeats } from './courtroom.ts';
+import { RESTAURANT_COLLIDERS, restaurantSeats } from './restaurant.ts';
 import { WEDDING_COLLIDERS, weddingSeats } from './weddingHall.ts';
 
 /**
@@ -48,17 +50,17 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   }),
   makeLayout({
     venueId: 'cafe', width: 14, depth: 14, tier: 'small', capacity: { default: 12, max: 24 }, theme: 'indoor',
-    colliders: [box(0, 5.5, 8, 1.2), box(-3, 0, 1.2, 1.2), box(3, 0, 1.2, 1.2), box(-3, -3.5, 1.2, 1.2), box(3, -3.5, 1.2, 1.2)],
+    colliders: [...CAFE_COLLIDERS],
     spawns: spawnRing(0, -4.5, 1.8, 4),
-    seats: [...seatRow('t', 4, -4.4, 0, 1.6, 0, 0, 'tables'), ...seatRow('u', 4, -4.4, -3.5, 1.6, 0, 0, 'tables'), ...seatRow('c', 4, -2.4, 4, 1.6, 0, Math.PI, 'counter')],
-    points: [point('counter', 'bar', 'Counter', 0, 4, 2, 'counter'), point('door', 'door', 'Entrance', 0, -6.5, 1.6), point('games', 'game', 'Game table', 5, 3, 1.6, 'tables')],
+    seats: cafeSeats(),
+    points: [point('counter', 'bar', 'Counter', 0, 4, 2, 'counter'), point('door', 'door', 'Entrance', 0, -6.5, 1.6), point('games', 'game', 'Game table', 3.9, 3, 1.6, 'tables')],
   }),
   makeLayout({
     venueId: 'restaurant', width: 18, depth: 18, tier: 'small', capacity: { default: 16, max: 32 }, theme: 'indoor',
-    colliders: [box(-4, 2, 2, 2), box(4, 2, 2, 2), box(-4, -3, 2, 2), box(4, -3, 2, 2), box(0, 7, 6, 1.2)],
+    colliders: [...RESTAURANT_COLLIDERS],
     spawns: spawnRing(0, -6.5, 2, 5),
-    seats: [...seatRow('a', 2, -4.9, 2, 1.8, 0, Math.PI / 2, 'tables'), ...seatRow('b', 2, 3.1, 2, 1.8, 0, Math.PI / 2, 'tables'), ...seatRow('c', 2, -4.9, -3, 1.8, 0, Math.PI / 2, 'tables'), ...seatRow('d', 2, 3.1, -3, 1.8, 0, Math.PI / 2, 'tables')],
-    points: [point('host', 'info', 'Host stand', 0, -7.5, 1.4), point('kitchen', 'bar', 'Kitchen pass', 0, 6, 2), point('games', 'game', 'Game table', 6.5, -6.5, 1.6)],
+    seats: restaurantSeats(),
+    points: [point('host', 'info', 'Host stand', 0, -6.7, 1.4), point('kitchen', 'bar', 'Kitchen pass', 0, 6, 2), point('games', 'game', 'Game table', 6.5, -5.3, 1.6, 'games')],
   }),
   makeLayout({
     venueId: 'park', width: 50, depth: 50, tier: 'large', capacity: { default: 40, max: 100 }, theme: 'outdoor', walls: false,

@@ -61,5 +61,69 @@ export function createKit(hx: number, hz: number, seed0 = 11) {
     };
   };
 
-  return { parts, rnd, add, box, cyl, sph, torus, disc, blob, pad, onWall, wallBox, frame };
+  // ---- cosy extras shared by the café and the restaurant: pictures, rugs, fairy lights, plants
+  const ART = ['#C0756A', '#6AA79F', '#E8B84A', '#7A8FB5', '#B5643C', '#F1E6D2', '#3E6FB0', '#8FB06A', '#D9684A', '#2F6B66'];
+  const art = () => ART[Math.floor(rnd() * ART.length)]!;
+  /** A framed picture on a wall (abstract art of two or three blocks). `style` 0 blocks, 1 circle and bar, 2 bars. */
+  const framed = (side: Side, along: number, y: number, w: number, h: number, frameC = '#3B2A1E', style = 0, inset = 0.06) => {
+    wallBox(side, along, y, inset, w + 0.1, h + 0.1, 0.05, frameC);
+    wallBox(side, along, y, inset + 0.02, w, h, 0.03, '#F6F0E2');
+    const at = (a: number, dy: number, aw: number, ah: number, c: string) => wallBox(side, along + a, y + dy, inset + 0.04, aw, ah, 0.02, c);
+    if (style === 0) {
+      at(-w * 0.1, h * 0.1, w * 0.6, h * 0.5, art());
+      at(w * 0.22, -h * 0.18, w * 0.3, h * 0.3, art());
+    } else if (style === 1) {
+      const p = onWall(side, along, inset + 0.05);
+      disc(Math.min(w, h) * 0.32, art(), p.x, y, p.z, { ry: p.facing, group: side });
+      at(0, -h * 0.3, w * 0.8, h * 0.12, art());
+    } else {
+      for (let i = 0; i < 4; i += 1) {
+        const bh = h * (0.3 + rnd() * 0.5);
+        at(-w * 0.33 + i * w * 0.22, -h * 0.5 + bh / 2 + h * 0.15, w * 0.18, bh, art());
+      }
+    }
+  };
+  const GALLERY_SIZES: ReadonlyArray<readonly [number, number]> = [[0.4, 0.5], [0.5, 0.4], [0.35, 0.35], [0.45, 0.6]];
+  const gallery = (side: Side, along: number, y: number, cols: number, rows: number, inset = 0.06, gap = 0.12) => {
+    for (let r = 0; r < rows; r += 1) for (let c = 0; c < cols; c += 1) {
+      const [w, h] = GALLERY_SIZES[(r * cols + c) % GALLERY_SIZES.length]!;
+      framed(side, along + (c - (cols - 1) / 2) * (0.62 + gap), y + (r - (rows - 1) / 2) * (0.7 + gap), w, h, ['#3B2A1E', '#F1E6D2', '#222222', '#B5643C'][(r + c) % 4]!, (r + c) % 3, inset);
+    }
+  };
+  /** A woven rug: border colour `c1`, field `c2`, four stripes. */
+  const rug = (x: number, z: number, w: number, d: number, c1: string, c2: string, y = 0.034) => {
+    box(w, 0.012, d, c1, x, y, z);
+    box(w - 0.18, 0.012, d - 0.18, c2, x, y + 0.004, z);
+    for (let i = 0; i < 4; i += 1) box(w - 0.4, 0.012, 0.05, c1, x, y + 0.008, z - d / 2 + 0.3 + (i * (d - 0.6)) / 3);
+  };
+  /** Little warm bulbs on a sagging string (they glow, so they are drawn unlit). */
+  const fairy = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, n = 14, sag = 0.25, group: DecorGroup = 'ceiling') => {
+    for (let i = 0; i <= n; i += 1) {
+      const t = i / n;
+      sph(0.026, '#FFE9B0', x0 + (x1 - x0) * t, y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * sag, z0 + (z1 - z0) * t, { unlit: true, group });
+    }
+  };
+  /** A plant in a pot on the floor. */
+  const plant = (x: number, z: number, s = 1, potColor = '#B5643C') => {
+    blob(0.45 * s, x, z, 0.3);
+    cyl(0.26 * s, 0.2 * s, 0.45 * s, potColor, x, 0.225 * s, z);
+    for (let i = 0; i < 12; i += 1) {
+      const a = rnd() * 6.28;
+      const r = rnd() * 0.28 * s;
+      sph(0.22 * s, i % 3 ? '#3F7E4D' : '#56995F', x + Math.cos(a) * r, (0.75 + rnd() * 0.9) * s, z + Math.sin(a) * r);
+    }
+  };
+  /** A hanging basket under the ceiling: cord, pot and trailing leaves. */
+  const hangPlant = (x: number, y: number, z: number, drop = 0.9) => {
+    const o = { group: 'ceiling' as const };
+    cyl(0.008, 0.008, drop, '#8A6A3A', x, y - drop / 2, z, o);
+    cyl(0.14, 0.1, 0.16, '#C9B38A', x, y - drop - 0.05, z, o);
+    for (let i = 0; i < 9; i += 1) {
+      const a = rnd() * 6.28;
+      const len = 0.25 + rnd() * 0.5;
+      sph(0.1, i % 2 ? '#3F7E4D' : '#56995F', x + Math.cos(a) * (0.1 + rnd() * 0.08), y - drop - 0.12 - rnd() * len, z + Math.sin(a) * (0.1 + rnd() * 0.08), o);
+    }
+  };
+
+  return { parts, rnd, add, box, cyl, sph, torus, disc, blob, pad, onWall, wallBox, frame, framed, gallery, rug, fairy, plant, hangPlant };
 }

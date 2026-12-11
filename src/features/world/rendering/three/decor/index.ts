@@ -1,8 +1,10 @@
 import type { WorldLayout } from '../../../engine/types.ts';
 
 import type { VenueDecor } from './types.ts';
+import { buildCafeDecor } from './cafe.ts';
 import { buildCinemaDecor } from './cinema.ts';
 import { buildCourtroomDecor } from './courtroom.ts';
+import { buildRestaurantDecor } from './restaurant.ts';
 import { buildWeddingDecor } from './wedding.ts';
 
 export { groundHeight } from './types.ts';
@@ -14,6 +16,8 @@ const BUILDERS: Readonly<Record<string, (layout: Pick<WorldLayout, 'venueId' | '
   'wedding-registry-office': buildWeddingDecor,
   courtroom: buildCourtroomDecor,
   'cinema-hall': buildCinemaDecor,
+  cafe: buildCafeDecor,
+  restaurant: buildRestaurantDecor,
 };
 
 const cache = new Map<string, VenueDecor>();
