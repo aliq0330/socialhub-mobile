@@ -1,10 +1,12 @@
 import type { WorldLayout } from '../types.ts';
 
+import { ARCADE_COLLIDERS, arcadeSeats } from './arcade.ts';
 import { box, makeLayout, point, seatRow, spawnRing } from './builder.ts';
 import { CAFE_COLLIDERS, cafeSeats } from './cafe.ts';
 import { CONCERT_COLLIDERS, concertSeats } from './concertArena.ts';
 import { CINEMA_COLLIDERS, cinemaSeats } from './cinemaHall.ts';
 import { COURT_COLLIDERS, courtroomSeats } from './courtroom.ts';
+import { LOBBY_COLLIDERS } from './hotelLobby.ts';
 import { CLUB_COLLIDERS, clubSeats } from './nightclub.ts';
 import { RESTAURANT_COLLIDERS, restaurantSeats } from './restaurant.ts';
 import { WEDDING_COLLIDERS, weddingSeats } from './weddingHall.ts';
@@ -80,10 +82,10 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   }),
   makeLayout({
     venueId: 'game-arcade', width: 24, depth: 20, tier: 'medium', capacity: { default: 20, max: 50 }, theme: 'indoor',
-    colliders: [box(-6, 4, 6, 1.2), box(6, 4, 6, 1.2), box(-6, -2, 6, 1.2), box(6, -2, 6, 1.2)],
+    colliders: [...ARCADE_COLLIDERS],
     spawns: spawnRing(0, -7, 3, 6),
-    seats: seatRow('l', 4, -8, 8, 3, 0, Math.PI, 'lounge'),
-    points: [point('cab1', 'game', 'Racing cabinet', -6, 2.2, 1.6, 'cabinets'), point('cab2', 'game', 'Fighting cabinet', 6, 2.2, 1.6, 'cabinets'), point('prize', 'shop', 'Prize counter', 0, 8.5, 2), point('arena', 'stage', 'Tournament floor', 0, 0, 2.5, 'tournament')],
+    seats: arcadeSeats(),
+    points: [point('cab1', 'game', 'Racing cabinet', -6, 2.2, 1.6, 'cabinets'), point('cab2', 'game', 'Fighting cabinet', 6, 2.2, 1.6, 'cabinets'), point('prize', 'shop', 'Prize counter', 0, 6.4, 2), point('arena', 'stage', 'Tournament floor', 0, 0, 2.5, 'tournament')],
   }),
   makeLayout({
     venueId: 'shopping-mall', width: 44, depth: 30, tier: 'large', capacity: { default: 30, max: 100 }, theme: 'indoor',
@@ -101,10 +103,10 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   }),
   makeLayout({
     venueId: 'hotel-lobby', width: 26, depth: 22, tier: 'medium', capacity: { default: 20, max: 50 }, theme: 'indoor',
-    colliders: [box(0, 8, 8, 1.5), box(-8, -2, 4, 4), box(8, -2, 4, 4)],
+    colliders: [...LOBBY_COLLIDERS],
     spawns: spawnRing(0, -7, 3, 6),
     seats: [...seatRow('l', 3, -8, -5, 2, 0, 0, 'lounge'), ...seatRow('m', 3, 6, -5, 2, 0, 0, 'lounge')],
-    points: [point('desk', 'info', 'Reception', 0, 6.5, 2.2, 'lobby'), point('lift', 'door', 'Lift to rooftop', 11, 8, 1.8, 'rooftop'), point('door', 'door', 'Entrance', 0, -10, 1.6), point('games', 'game', 'Game table', -8, 5, 2, 'lobby')],
+    points: [point('desk', 'info', 'Reception', 0, 6.5, 2.2, 'lobby'), point('lift', 'door', 'Lift to rooftop', 11, 8, 1.8, 'rooftop'), point('door', 'door', 'Entrance', 0, -10, 1.6), point('games', 'game', 'Game table', -6.6, 5, 2, 'lobby')],
   }),
   makeLayout({
     venueId: 'home', width: 12, depth: 10, tier: 'small', capacity: { default: 8, max: 15 }, theme: 'indoor',
