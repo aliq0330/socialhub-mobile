@@ -3,7 +3,7 @@ import { ConnectionManager, type ConnectionEffect, type ConnectionEvent, type Co
 import { EmoteGate, getEmote } from './interactions.ts';
 import { nearestInteractionPoint } from './layout.ts';
 import { findSeatPath, SEAT_REACH_FAR } from './pathfinding.ts';
-import { createPlayerState, NO_INPUT, sitAt, sitDown, standUp, stepPlayer, WALK_SPEED, type MoveInput } from './movement.ts';
+import { createPlayerState, NO_INPUT, seatToOffer, sitAt, sitDown, standUp, stepPlayer, WALK_SPEED, type MoveInput } from './movement.ts';
 import { canUseSeat, seatStates, type SeatState, type SeatUser } from './seating.ts';
 import { PlayerManager, type RenderPlayer } from './playerManager.ts';
 import type { ControlEvent, JoinedRoom, PresenceMember, TransportHandlers, TransportStatus, WorldRoomService, WorldTransport } from './ports.ts';
@@ -44,6 +44,8 @@ export interface RenderState {
   self: RenderPlayer;
   others: RenderPlayer[];
   nearbyInteraction: InteractionPoint | null;
+  /** The free seat you stand beside (id), or null: the "Sit" button shows only then. Null while you sit. */
+  nearbySeatId: string | null;
   /** Who sits where and which seats you may take: free, taken, reserved for the ceremony party, or yours. */
   seats: SeatState[];
   connection: 'connected' | 'reconnecting' | 'offline';
@@ -347,6 +349,7 @@ export class WorldEngine {
       self,
       others: this.players.render(t),
       nearbyInteraction: this.nearbyInteraction(),
+      nearbySeatId: seatToOffer(this.layout, this.local, this.players.takenSeats(), this.seatUser())?.id ?? null,
       seats: seatStates(this.layout, this.players.takenSeats(), this.local.movement === 'sit' ? this.local.seatId : null, this.seatUser()),
       connection: this.connection.publicState,
       ended: this.connection.endReason,

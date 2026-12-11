@@ -410,7 +410,21 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 ## 10w. Kalıcı kural: yüzeyler aynı düzlemde olmasın (2026-12-11, sahibin onayı: "Kuralı ekle merge et")
 - `RULES.md` bölüm K madde 5: zemin katmanları ≥ 8 mm aralıklı, zeminde duran nesneler katmanların üstünde, duvar eşyaları duvarın kendi katmanlarından uzakta, sandalye arkalığı oturma merkezinin 0,27 m gerisinde; her yeni dekorlu mekân `surface-layers.test.ts` listesine eklenir; `CAMERA_NEAR` yeni derinlik hassasiyeti kontrolü olmadan düşürülmez. Kural öncesi mekânlar (nikâh, mahkeme, sinema) dokunulduklarında teste girer.
 
+## 10x. Dünya ekranı düğme düzeni "H": bağlamsal Otur + joystick'ten sürekli koşu (2026-12-11, sahibin onayı: "H olsun ... yap ve merge et")
+- **Karar:** mockup H seçildi (tuval: "Dünya ekranı 2"). Üst çubuğun altında ikinci sıra: İfadeler, Sohbet, Kişiler (sayı rozeti köşede), kamerayı sıfırla. Alt çubuk (5 yuvarlak düğme) kalktı.
+- **Otur:** kalıcı düğme yok. Oyuncu boş ve kullanabileceği bir koltuğun 1,2 m yanındayken sağ altta büyük yuvarlak "Otur" çıkar (`RenderState.nearbySeatId`, `movement.seatToOffer`, `seating.SEAT_PROMPT_REACH`); oturunca aynı yerde "Ayağa kalk" olur (joystick'e dokunmak da kaldırır). Sandalyeye dokununca oturma eskisi gibi çalışır.
+- **Koş:** düğme sağdaki sıradan çıktı. Joystick'e basılı tutup yukarı sürüklenince (24 pt'den sonra) üstünde koşu hedefi çıkar, parmak hedefe (86 pt yukarı, ±56 yan) varınca dolar; orada bırakınca sürekli koşu açılır (PUBG otomatik koşu). Koşarken joystick'in üstünde dolu yeşil Koş düğmesi kalır; ona tekrar dokununca normale döner. Eşik mantığı saf ve testli (`engine/sprintLock.ts`). Metinler `multiplayer.joystick.*` (tr/en); kullanılmayan `common.shared.run` anahtarı silindi.
+- **Dosyalar:** `engine/{sprintLock,seating,movement,worldEngine}.ts`, `components/{Joystick,ActionBar}.tsx`, `screens/WorldScreen.tsx`, `engine/__tests__/{sprintLock,seating}.test.ts`, `RULES.md` C.9.
+- **Testler (gerçek çıktı):** `tsc` temiz; `npm test` 773/773 (8 yeni), 0 atlanan; `i18n:check` yeşil. Web derlemesi + başsız Chromium (CDP dokunma): yukarı çekince hedef çıkıyor, hedefte bırakınca koşu kilitleniyor ve düğme görünüyor, düğmeye dokununca kapanıyor, hedefe varmadan bırakınca kilitlenmiyor; joystick basılıyken ikinci parmakla kamera dönüyor (RULES C.7 iki parmak testi); kafede sandalye yanında "Otur" çıkıyor.
+- **Doğrulanmadı:** telefon (`DEVICE_TESTED` yok): parmak boyutuna göre hedef mesafesi (86 pt) ve düğme boyutları telefonda denenmeli; web'de dokunma olayları sentetik. İkinci sıradaki sohbet balonu ("Mia Merhaba!" mockup'taki) yapılmadı. Başka mekânlarda (nikâh, mahkeme) "Otur" yakınlık mesafesi denenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-11
+- **Görev:** Dünya ekranı düğme düzeni H: bağlamsal Otur, joystick'ten sürekli koşu (bölüm 10x). Önceki: kuralı ekle (10w, PR #48 MERGED), kafe düzeltmesi (10v, PR #47 MERGED).
+- **Önemli dosyalar:** `src/features/world/{screens/WorldScreen.tsx,components/{Joystick,ActionBar}.tsx,engine/{sprintLock,seating,movement,worldEngine}.ts}`, `RULES.md` C.9.
+- **Son durum:** `tsc` temiz, `npm test` 773/773, `i18n:check` yeşil; PR açılıp birleştirilecek (sahibin onayı: "yap ve merge et"); telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-11
 - **Görev:** Kafede titreme/yırtılma/sandalye taşması düzeltmesi (bölüm 10v; kök neden: kaba derinlik tamponu, kamera yakın düzlemi ve aynı düzlemdeki yüzler). Önceki: kafe ve restoran "birebir" (10u, PR #46 MERGED).
 - **Önemli dosyalar:** `src/features/world/rendering/three/{camera.ts,ThreeWorldView.tsx,decor/{cafe,restaurant,kit}.ts}`, `__tests__/{surface-layers.test.ts,coplanar.ts}`.

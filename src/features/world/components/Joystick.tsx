@@ -1,34 +1,67 @@
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
-import { useStyles, type Theme } from '@/core/theme';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useT } from '@/core/i18n';
+import { Icon, Text } from '@/shared/components';
+
+import { sprintZone, type SprintZone } from '../engine/sprintLock';
 
 const SIZE = 132;
 const KNOB = 56;
 const RADIUS = (SIZE - KNOB) / 2 + 8;
+/** The run target above the stick. Its centre sits 102 pt above the stick's centre (`SPRINT_LOCK_PULL` is 86: the thumb's edge reaches it). */
+const TARGET = 60;
+const TARGET_GAP = 6;
+const TOTAL_HEIGHT = SIZE + TARGET_GAP + TARGET;
 
 const createStyles = (t: Theme) => ({
-  base: { width: SIZE, height: SIZE, borderRadius: SIZE / 2, backgroundColor: t.colors.overlay, borderWidth: 2, borderColor: t.colors.border, alignItems: 'center' as const, justifyContent: 'center' as const },
+  wrap: { width: SIZE, height: TOTAL_HEIGHT },
+  base: { position: 'absolute' as const, left: 0, bottom: 0, width: SIZE, height: SIZE, borderRadius: SIZE / 2, backgroundColor: t.colors.overlay, borderWidth: 2, borderColor: t.colors.border, alignItems: 'center' as const, justifyContent: 'center' as const },
+  baseHot: { borderColor: t.colors.primary },
   knob: { width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: t.colors.primary, opacity: 0.9 },
+  target: { position: 'absolute' as const, left: (SIZE - TARGET) / 2, top: 0, width: TARGET, height: TARGET, borderRadius: TARGET / 2, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 3, borderColor: t.colors.primary, backgroundColor: t.colors.primarySoft },
+  targetArmed: { backgroundColor: t.colors.primary },
+  targetOn: { backgroundColor: t.colors.primary },
+  label: { position: 'absolute' as const, top: 8, left: SIZE / 2 + TARGET / 2 + 8, width: 168, paddingHorizontal: t.spacing.sm, paddingVertical: t.spacing.xs, borderRadius: t.radius.md, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
 });
 
 interface JoystickProps {
   /** Screen-space direction, each axis -1..1 (x right, y down). (0,0) when released. */
   onChange: (x: number, y: number) => void;
+  /** True while running is locked on: the run button stays above the stick. */
+  sprint: boolean;
+  /** The thumb was released on the run target: lock running on. */
+  onSprintLock: () => void;
+  /** The run button was tapped while locked: back to normal pace. */
+  onSprintStop: () => void;
 }
 
-/** Left-thumb virtual joystick. Large touch target, springs back to the centre on release. */
-export function Joystick({ onChange }: JoystickProps) {
+/**
+ * Left-thumb virtual joystick. Large touch target, springs back to the centre on release. Drag the thumb up and a run target appears above the
+ * stick; release on it and running stays on (like auto-sprint in a shooter) until the run button there is tapped again.
+ */
+export function Joystick({ onChange, sprint, onSprintLock, onSprintStop }: JoystickProps) {
   const t = useT();
+  const { colors } = useTheme();
   const styles = useStyles(createStyles);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [zone, setZone] = useState<SprintZone>('none');
+  const zoneRef = useRef<SprintZone>('none');
   const cb = useRef(onChange);
   cb.current = onChange;
+  const lockRef = useRef(onSprintLock);
+  lockRef.current = onSprintLock;
 
+  const showZone = (z: SprintZone) => {
+    if (zoneRef.current === z) return;
+    zoneRef.current = z;
+    setZone(z);
+  };
   const reset = () => {
     setOffset({ x: 0, y: 0 });
+    showZone('none');
     cb.current(0, 0);
   };
   // Native gesture recogniser, not the responder system: a second finger on the 3D view (camera) must work while this thumb holds the stick.
@@ -41,16 +74,47 @@ export function Joystick({ onChange }: JoystickProps) {
       const x = e.translationX * k;
       const y = e.translationY * k;
       setOffset({ x, y });
+      showZone(sprintZone(e.translationX, e.translationY));
       cb.current(x / RADIUS, y / RADIUS);
     },
-    onFinalize: reset,
+    onFinalize: (e) => {
+      // letting go while the thumb is on the run target locks running on (a cancelled gesture, e.g. a system interruption, does not)
+      if (zoneRef.current === 'armed' && !e.canceled) lockRef.current();
+      reset();
+    },
   });
 
+  const targetVisible = sprint || zone !== 'none';
   return (
-    <GestureDetector gesture={pan}>
-      <View style={styles.base} accessibilityLabel={t('multiplayer.joystick.movementJoystick')} accessibilityRole="adjustable">
-        <View style={[styles.knob, { transform: [{ translateX: offset.x }, { translateY: offset.y }] }]} />
-      </View>
-    </GestureDetector>
+    <View style={styles.wrap} pointerEvents="box-none">
+      {targetVisible ? (
+        <>
+          {sprint ? (
+            <Pressable style={[styles.target, styles.targetOn]} onPress={onSprintStop} accessibilityRole="button" accessibilityState={{ selected: true }} accessibilityLabel={t('multiplayer.joystick.sprintStop')}>
+              <Icon name="speedometer-outline" size={28} color={colors.onPrimary} />
+            </Pressable>
+          ) : (
+            <View style={[styles.target, zone === 'armed' && styles.targetArmed]} pointerEvents="none" accessibilityLabel={t('multiplayer.joystick.sprintTarget')}>
+              <Icon name="speedometer-outline" size={28} color={zone === 'armed' ? colors.onPrimary : colors.primary} />
+            </View>
+          )}
+          <View style={styles.label} pointerEvents="none">
+            <Text variant="caption" style={{ fontWeight: '700' }}>
+              {sprint ? t('multiplayer.joystick.sprintOn') : t('multiplayer.joystick.sprintHint')}
+            </Text>
+            {sprint ? (
+              <Text variant="caption" tone="muted">
+                {t('multiplayer.joystick.sprintStopHint')}
+              </Text>
+            ) : null}
+          </View>
+        </>
+      ) : null}
+      <GestureDetector gesture={pan}>
+        <View style={[styles.base, (sprint || zone !== 'none') && styles.baseHot]} accessibilityLabel={t('multiplayer.joystick.movementJoystick')} accessibilityRole="adjustable">
+          <View style={[styles.knob, { transform: [{ translateX: offset.x }, { translateY: offset.y }] }]} />
+        </View>
+      </GestureDetector>
+    </View>
   );
 }

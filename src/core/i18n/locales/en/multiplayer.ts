@@ -133,6 +133,11 @@ export default {
   },
   joystick: {
     movementJoystick: 'Movement joystick',
+    sprintHint: 'Release to keep running',
+    sprintOn: 'Running',
+    sprintStopHint: 'Tap to go back to normal',
+    sprintTarget: 'Run target: release here to keep running',
+    sprintStop: 'Resume normal pace',
   },
   landmarks: {
     balcony: 'Balcony',

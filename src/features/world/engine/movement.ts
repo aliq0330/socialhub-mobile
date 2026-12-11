@@ -1,5 +1,5 @@
 import { isWalkable, nearestSeat, resolveCollisions } from './layout.ts';
-import { canUseSeat, SEAT_REACH, type SeatUser } from './seating.ts';
+import { canUseSeat, SEAT_PROMPT_REACH, SEAT_REACH, type SeatUser } from './seating.ts';
 import type { MovementState, PlayerState, Seat, SpawnPoint, WorldLayout } from './types.ts';
 
 export const WALK_SPEED = 2.2; // m/s
@@ -80,6 +80,13 @@ export function sitDown(layout: WorldLayout, state: PlayerState, taken: Readonly
   const seat = nearestSeat(free, state.x, state.z);
   if (!seat) return null;
   return { seat, state: { ...state, x: seat.x, z: seat.z, rot: seat.rot, movement: 'sit', seatId: seat.id } };
+}
+
+/** The free seat the player stands beside (the one `sitDown` would take), or null while sitting or when none is within `SEAT_PROMPT_REACH`. Drives the contextual "Sit" button. */
+export function seatToOffer(layout: WorldLayout, state: PlayerState, taken: ReadonlySet<string>, who?: SeatUser | null): Seat | null {
+  if (state.movement === 'sit') return null;
+  const free = { ...layout, seats: layout.seats.filter((s) => !taken.has(s.id) && canUseSeat(s, who)) };
+  return nearestSeat(free, state.x, state.z, SEAT_PROMPT_REACH);
 }
 
 export type SitAtResult = { ok: true; state: PlayerState; seat: Seat } | { ok: false; reason: 'unknown' | 'sitting' | 'taken' | 'reserved' | 'too_far' };

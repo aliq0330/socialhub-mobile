@@ -9,6 +9,9 @@ export interface SeatUser {
 /** How close (metres) to a seat's centre you must stand to sit on it: just outside the chair's square (`SEAT_APPROACH`), with a little slack. */
 export const SEAT_REACH = 0.75;
 
+/** How close (metres) a free seat must be for the "Sit" button to appear: you stand beside the chair, not across the room. Sitting itself reaches a little further. */
+export const SEAT_PROMPT_REACH = 1.2;
+
 export function seatRoleOf(seat: Pick<Seat, 'role'>): SeatRole {
   return seat.role ?? 'guest';
 }

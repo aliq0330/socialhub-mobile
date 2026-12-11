@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import { isWalkable } from '../layout.ts';
 import { LoopbackHub, MOCK_PLAYER, MockRoomBackend, MockRoomService } from '../mock.ts';
-import { createPlayerState, sitAt, sitDown, standUp, stepPlayer } from '../movement.ts';
+import { createPlayerState, seatToOffer, sitAt, sitDown, standUp, stepPlayer } from '../movement.ts';
 import { findPath, findSeatPath, SEAT_APPROACH, seatApproaches } from '../pathfinding.ts';
 import { createBuiltInLayoutRegistry } from '../registry.ts';
 import { FakeClock } from '../scheduler.ts';
@@ -68,6 +68,54 @@ describe('seat roles', () => {
     assert.equal(states.get('guest-1-3'), 'free');
     assert.equal(states.get('registrar'), 'reserved');
     assert.equal(new Map(seatStates(layout, new Set(), null, HOST).map((s) => [s.id, s.status])).get('registrar'), 'free');
+  });
+});
+
+describe('the contextual Sit button (seatToOffer)', () => {
+  const seat = layout.seats.find((s) => s.id === 'guest-3-2')!;
+  const front = seatApproaches(layout, seat)[0]!; // the spot beside the chair where the tap-to-sit walk ends
+  const at = (dx: number, dz: number) => createPlayerState('u', { x: front.x + dx, z: front.z + dz, rot: 0 });
+
+  it('offers the seat you stand beside, not one across the room', () => {
+    assert.equal(seatToOffer(layout, at(0, 0), new Set(), GUEST)?.id, 'guest-3-2');
+    assert.equal(seatToOffer(layout, at(0, 4), new Set(), GUEST)?.id === 'guest-3-2', false, 'four metres away it is not this chair');
+    const entrance = layout.spawnPoints[0]!;
+    assert.equal(seatToOffer(layout, createPlayerState('u', entrance), new Set(), GUEST), null, 'the entrance is far from every chair');
+  });
+
+  it('never offers a taken seat or a ceremony seat to a guest, and not while sitting', () => {
+    const near = at(0, 0);
+    assert.notEqual(seatToOffer(layout, near, new Set(['guest-3-2']), GUEST)?.id, 'guest-3-2');
+    const reg = layout.seats.find((s) => s.id === 'registrar')!;
+    const byRegistrar = createPlayerState('u', { x: reg.x, z: reg.z + 1, rot: 0 });
+    assert.notEqual(seatToOffer(layout, byRegistrar, new Set(), GUEST)?.id, 'registrar');
+    const sitting = sitDown(layout, near, new Set(), GUEST)!;
+    assert.equal(seatToOffer(layout, sitting.state, new Set(), GUEST), null);
+  });
+
+  it('whatever it offers, sitting on that spot works (the button is never a dead end)', () => {
+    for (const s of layout.seats) {
+      const p = createPlayerState('u', { x: s.x, z: s.z + 0.9, rot: 0 });
+      const offered = seatToOffer(layout, p, new Set(), HOST);
+      if (offered) assert.ok(sitDown(layout, p, new Set(), HOST), `${s.id}: offered ${offered.id}`);
+    }
+  });
+
+  it('the render state carries the offered seat and drops it once seated', async () => {
+    const clock = new FakeClock();
+    const hub = new LoopbackHub(clock, { random: () => 0.5, latencyMs: 20 });
+    const { engine } = await enter('alice', new MockRoomBackend(), hub, clock);
+    assert.equal(engine.getRenderState().nearbySeatId, null, 'at the entrance nothing is offered');
+    assert.equal(engine.goToSeat('guest-4-2'), true);
+    for (let t = 0; t < 15000; t += 50) {
+      clock.advance(50);
+      engine.tick();
+      await settle();
+    }
+    assert.equal(engine.getRenderState().self.movement, 'sit');
+    assert.equal(engine.getRenderState().nearbySeatId, null, 'seated: no Sit button');
+    engine.stand();
+    assert.ok(engine.getRenderState().nearbySeatId, 'standing beside the chair again: the Sit button is back');
   });
 });
 
