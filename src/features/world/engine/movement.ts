@@ -1,4 +1,5 @@
 import { isWalkable, nearestSeat, resolveCollisions } from './layout.ts';
+import { canUseSeat, SEAT_REACH, type SeatUser } from './seating.ts';
 import type { MovementState, PlayerState, Seat, SpawnPoint, WorldLayout } from './types.ts';
 
 export const WALK_SPEED = 2.2; // m/s
@@ -69,13 +70,29 @@ export function stepPlayer(layout: WorldLayout, state: PlayerState, input: MoveI
   return { ...state, x: nx, z: nz, rot, movement, seatId: null };
 }
 
-/** Seats the player on the nearest free seat within reach. `taken` holds seat ids other players occupy. */
-export function sitDown(layout: WorldLayout, state: PlayerState, taken: ReadonlySet<string>): { state: PlayerState; seat: Seat } | null {
+/**
+ * Seats the player on the nearest free seat within reach. `taken` holds seat ids other players occupy; with `who`, seats reserved for the
+ * ceremony party are skipped for everyone else.
+ */
+export function sitDown(layout: WorldLayout, state: PlayerState, taken: ReadonlySet<string>, who?: SeatUser | null): { state: PlayerState; seat: Seat } | null {
   if (state.movement === 'sit') return null;
-  const free = { ...layout, seats: layout.seats.filter((s) => !taken.has(s.id)) };
+  const free = { ...layout, seats: layout.seats.filter((s) => !taken.has(s.id) && canUseSeat(s, who)) };
   const seat = nearestSeat(free, state.x, state.z);
   if (!seat) return null;
   return { seat, state: { ...state, x: seat.x, z: seat.z, rot: seat.rot, movement: 'sit', seatId: seat.id } };
+}
+
+export type SitAtResult = { ok: true; state: PlayerState; seat: Seat } | { ok: false; reason: 'unknown' | 'sitting' | 'taken' | 'reserved' | 'too_far' };
+
+/** Seats the player on one named seat when it is free, allowed and within `reach` (metres). */
+export function sitAt(layout: WorldLayout, state: PlayerState, seatId: string, taken: ReadonlySet<string>, who?: SeatUser | null, reach = SEAT_REACH): SitAtResult {
+  const seat = layout.seats.find((s) => s.id === seatId);
+  if (!seat) return { ok: false, reason: 'unknown' };
+  if (state.movement === 'sit') return { ok: false, reason: 'sitting' };
+  if (taken.has(seat.id)) return { ok: false, reason: 'taken' };
+  if (!canUseSeat(seat, who)) return { ok: false, reason: 'reserved' };
+  if (Math.hypot(seat.x - state.x, seat.z - state.z) > reach) return { ok: false, reason: 'too_far' };
+  return { ok: true, seat, state: { ...state, x: seat.x, z: seat.z, rot: seat.rot, movement: 'sit', seatId: seat.id } };
 }
 
 export function standUp(layout: WorldLayout, state: PlayerState): PlayerState {

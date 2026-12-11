@@ -17,6 +17,8 @@ export interface WorldRendererProps {
   /** Shows the performance numbers (fps, full avatars, triangles, load times) over the view. Off unless the player turns it on. */
   showPerf?: boolean;
   onSelectPlayer?: (userId: string) => void;
+  /** A tap landed on a seat: the screen asks the engine to walk there and sit. */
+  onSelectSeat?: (seatId: string) => void;
   /**
    * The name tags do not take touches themselves (the camera surface owns every touch so the view turns the moment a finger moves).
    * The renderer puts a function here; the surface calls it with the position of a short tap, and the renderer opens the player under it.

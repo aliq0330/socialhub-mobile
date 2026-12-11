@@ -267,6 +267,12 @@ export default {
   useWorldEngine: {
     mapAvailableYet: '"{{venueId}}" için henüz bir harita yok.',
   },
+  venueSigns: {
+    congrats: 'Tebrikler!',
+    guestbook: 'Anı defteri',
+    photoWall: 'Anı duvarı',
+    registrarDesk: 'Nikâh memuru',
+  },
   venueRow: {
     upTarget: 'En fazla {{max}} · hedef {{capacityTier}}',
   },
@@ -283,6 +289,9 @@ export default {
   },
   worldEngine: {
     freeSeatNearby: 'Yakında boş koltuk yok.',
+    seatReserved: 'Bu koltuk tören heyeti içindir (oda sahibi ve moderatörler).',
+    seatTaken: 'Bu koltukta başka biri oturuyor.',
+    seatUnreachable: 'Bu koltuğa giden yol bulunamadı.',
     slowDownLittle: 'Biraz yavaşlayın.',
     tooSoonRepeat: 'Bunu tekrarlamak için çok erken.',
   },

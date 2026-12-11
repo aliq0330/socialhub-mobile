@@ -4,7 +4,9 @@ import type { VenueDecor } from './types.ts';
 import { buildWeddingDecor } from './wedding.ts';
 
 export { groundHeight } from './types.ts';
-export type { DecorGroup, DecorPart, VenueDecor } from './types.ts';
+export { signText } from './signs.ts';
+export { SOFT_SHAPES } from './types.ts';
+export type { DecorGroup, DecorPart, DecorShape, DecorSign, VenueDecor } from './types.ts';
 
 const cache = new Map<string, VenueDecor>();
 

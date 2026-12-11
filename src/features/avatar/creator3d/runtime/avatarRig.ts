@@ -61,6 +61,8 @@ export interface AvatarRig {
   update(dt: number, time: number): void;
   /** Current measured height in metres (top of the head to the soles). */
   height(): number;
+  /** Where the hips are in the model's own space (metres, before the model is moved or turned), in the pose of the last `update`. Null without a skeleton. */
+  hipsLocal(): { x: number; y: number; z: number } | null;
   stats(): CreatorStats;
   dispose(): void;
 }
@@ -565,6 +567,13 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
       setFace(w);
     },
     height: () => measuredHeight,
+    hipsLocal() {
+      if (!hips) return null;
+      root.updateMatrixWorld(true);
+      hips.getWorldPosition(tmp);
+      root.worldToLocal(tmp);
+      return { x: tmp.x, y: tmp.y, z: tmp.z };
+    },
     stats() {
       let triangles = 0;
       root.traverse((n) => {

@@ -2,7 +2,9 @@ import { AnimationController } from './animation.ts';
 import { ConnectionManager, type ConnectionEffect, type ConnectionEvent, type ConnectionOptions, type EndReason } from './connection.ts';
 import { EmoteGate, getEmote } from './interactions.ts';
 import { nearestInteractionPoint } from './layout.ts';
-import { createPlayerState, NO_INPUT, sitDown, standUp, stepPlayer, type MoveInput } from './movement.ts';
+import { findPath } from './pathfinding.ts';
+import { createPlayerState, NO_INPUT, sitAt, sitDown, standUp, stepPlayer, WALK_SPEED, type MoveInput } from './movement.ts';
+import { canUseSeat, SEAT_REACH, seatStates, type SeatState, type SeatUser } from './seating.ts';
 import { PlayerManager, type RenderPlayer } from './playerManager.ts';
 import type { ControlEvent, JoinedRoom, PresenceMember, TransportHandlers, TransportStatus, WorldRoomService, WorldTransport } from './ports.ts';
 import { Roster } from './presence.ts';
@@ -10,7 +12,7 @@ import { PROTOCOL_VERSION, isEmotePacket } from './protocol.ts';
 import { RoomManager } from './roomManager.ts';
 import { systemScheduler, type Scheduler } from './scheduler.ts';
 import { DEFAULT_SYNC, MoveReceiver, MoveSender, type SyncOptions } from './sync.ts';
-import type { InteractionPoint, PlayerInfo, PlayerState, WorldLayout } from './types.ts';
+import type { InteractionPoint, PlayerInfo, PlayerState, Vec2, WorldLayout } from './types.ts';
 import { translate } from '../../../core/i18n/translate.ts';
 
 export type WorldEngineEvent =
@@ -21,7 +23,7 @@ export type WorldEngineEvent =
   | { type: 'ended'; reason: EndReason }
   | { type: 'host_changed'; hostId: string | null }
   | { type: 'message_removed'; id: string }
-  | { type: 'notice'; code: 'emote_blocked' | 'seat_unavailable' | 'rate_limited'; message: string };
+  | { type: 'notice'; code: 'emote_blocked' | 'seat_unavailable' | 'seat_taken' | 'seat_reserved' | 'rate_limited'; message: string };
 
 export interface WorldEngineConfig {
   layout: WorldLayout;
@@ -42,6 +44,8 @@ export interface RenderState {
   self: RenderPlayer;
   others: RenderPlayer[];
   nearbyInteraction: InteractionPoint | null;
+  /** Who sits where and which seats you may take: free, taken, reserved for the ceremony party, or yours. */
+  seats: SeatState[];
   connection: 'connected' | 'reconnecting' | 'offline';
   ended: EndReason | null;
 }
@@ -68,6 +72,8 @@ export class WorldEngine {
   private listeners = new Set<(e: WorldEngineEvent) => void>();
   private local: PlayerState;
   private input: MoveInput = NO_INPUT;
+  /** A walk to a seat the player tapped: the way (waypoints) and how long it has been stuck. */
+  private autoWalk: { seatId: string; path: Vec2[]; stuck: number; startedAt: number } | null = null;
   private lastTick = 0;
   private emoteSeq = 0;
   private cancelRetry: (() => void) | null = null;
@@ -151,16 +157,103 @@ export class WorldEngine {
     this.input = input;
   }
 
+  /** The local player as the seating rules see them (the host and the moderators may use ceremony seats). */
+  private seatUser(): SeatUser {
+    const me = this.roster.get(this.selfInfo.userId);
+    return { isHost: this.hostId === this.selfInfo.userId || !!(me?.isHost ?? this.selfInfo.isHost), isModerator: !!(me?.isModerator ?? this.selfInfo.isModerator) };
+  }
+
   sit(): boolean {
-    const r = sitDown(this.layout, this.local, this.players.takenSeats());
+    this.autoWalk = null;
+    const who = this.seatUser();
+    const taken = this.players.takenSeats();
+    const r = sitDown(this.layout, this.local, taken, who);
     if (!r) {
-      this.emit({ type: 'notice', code: 'seat_unavailable', message: translate('multiplayer.worldEngine.freeSeatNearby') });
+      const reserved = this.local.movement !== 'sit' && sitDown(this.layout, this.local, taken, null) !== null;
+      this.emit(
+        reserved
+          ? { type: 'notice', code: 'seat_reserved', message: translate('multiplayer.worldEngine.seatReserved') }
+          : { type: 'notice', code: 'seat_unavailable', message: translate('multiplayer.worldEngine.freeSeatNearby') },
+      );
       return false;
     }
     this.local = r.state;
     this.anim.cancel();
     this.flush(true);
     return true;
+  }
+
+  /**
+   * Walks to a seat (around walls and furniture) and sits on it: what a tap on a chair does. Taking the joystick cancels the walk.
+   * Returns false, with a notice, when the seat is taken, reserved for the ceremony party, or cannot be reached.
+   */
+  goToSeat(seatId: string): boolean {
+    const seat = this.layout.seats.find((s) => s.id === seatId);
+    if (!seat) return false;
+    if (this.local.movement === 'sit' && this.local.seatId === seatId) return false;
+    if (this.players.takenSeats().has(seatId)) {
+      this.emit({ type: 'notice', code: 'seat_taken', message: translate('multiplayer.worldEngine.seatTaken') });
+      return false;
+    }
+    if (!canUseSeat(seat, this.seatUser())) {
+      this.emit({ type: 'notice', code: 'seat_reserved', message: translate('multiplayer.worldEngine.seatReserved') });
+      return false;
+    }
+    if (this.local.movement === 'sit') this.local = standUp(this.layout, this.local);
+    const near = sitAt(this.layout, this.local, seatId, this.players.takenSeats(), this.seatUser());
+    if (near.ok) {
+      this.autoWalk = null;
+      this.local = near.state;
+      this.anim.cancel();
+      this.flush(true);
+      return true;
+    }
+    const path = findPath(this.layout, this.local, seat);
+    if (!path) {
+      this.autoWalk = null;
+      this.emit({ type: 'notice', code: 'seat_unavailable', message: translate('multiplayer.worldEngine.seatUnreachable') });
+      return false;
+    }
+    this.autoWalk = { seatId, path, stuck: 0, startedAt: this.now() };
+    this.anim.cancel();
+    return true;
+  }
+
+  /** True while the player walks to a tapped seat. */
+  get walkingToSeat(): string | null {
+    return this.autoWalk?.seatId ?? null;
+  }
+
+  /** The joystick input that follows the planned way to the seat, or null when the walk is over (arrived, blocked, or the seat was taken). */
+  private autoInput(dt: number): MoveInput | null {
+    const aw = this.autoWalk!;
+    const seat = this.layout.seats.find((s) => s.id === aw.seatId);
+    const give = (code: 'seat_taken' | 'seat_unavailable', key: 'seatTaken' | 'seatUnreachable') => {
+      this.autoWalk = null;
+      this.emit({ type: 'notice', code, message: translate(`multiplayer.worldEngine.${key}`) });
+      return null;
+    };
+    if (!seat || this.now() - aw.startedAt > 30_000) return give('seat_unavailable', 'seatUnreachable');
+    if (this.players.takenSeats().has(aw.seatId)) return give('seat_taken', 'seatTaken');
+    if (Math.hypot(seat.x - this.local.x, seat.z - this.local.z) < 0.04) {
+      const r = sitAt(this.layout, this.local, aw.seatId, this.players.takenSeats(), this.seatUser(), SEAT_REACH);
+      this.autoWalk = null;
+      if (r.ok) {
+        this.local = r.state;
+        this.anim.cancel();
+        this.flush(true);
+      }
+      return null;
+    }
+    while (aw.path.length > 1 && Math.hypot(aw.path[0]!.x - this.local.x, aw.path[0]!.z - this.local.z) < 0.04) aw.path.shift();
+    const target = aw.path[0];
+    if (!target) return give('seat_unavailable', 'seatUnreachable');
+    const dx = target.x - this.local.x;
+    const dz = target.z - this.local.z;
+    const d = Math.hypot(dx, dz);
+    // slow down on the last step so the player lands exactly on the waypoint instead of circling it
+    const m = Math.min(1, d / Math.max(1e-6, WALK_SPEED * dt));
+    return { dx: (dx / d) * m, dz: (dz / d) * m, run: false };
   }
 
   stand(): void {
@@ -212,7 +305,29 @@ export class WorldEngine {
     this.lastTick = t;
     if (this.connection.phase === 'suspended' || this.connection.phase === 'ended') return;
     if (this.local.movement === 'sit' && (Math.abs(this.input.dx) > 0.2 || Math.abs(this.input.dz) > 0.2)) this.local = standUp(this.layout, this.local);
-    this.local = stepPlayer(this.layout, this.local, this.input, dt);
+    let input = this.input;
+    if (this.autoWalk) {
+      if (Math.abs(input.dx) > 0.2 || Math.abs(input.dz) > 0.2) this.autoWalk = null;
+      else if (dt > 0) {
+        const before = { x: this.local.x, z: this.local.z };
+        const auto = this.autoInput(dt);
+        if (auto) {
+          input = auto;
+          this.local = stepPlayer(this.layout, this.local, input, dt);
+          if (Math.hypot(this.local.x - before.x, this.local.z - before.z) < 1e-4 && this.autoWalk) {
+            this.autoWalk.stuck += 1;
+            if (this.autoWalk.stuck > 10) {
+              this.autoWalk = null;
+              this.emit({ type: 'notice', code: 'seat_unavailable', message: translate('multiplayer.worldEngine.seatUnreachable') });
+            }
+          } else if (this.autoWalk) this.autoWalk.stuck = 0;
+          if (this.local.movement === 'walk' || this.local.movement === 'run') this.anim.cancel();
+          this.flush(false);
+          return;
+        }
+      }
+    }
+    this.local = stepPlayer(this.layout, this.local, input, dt);
     if (this.local.movement === 'walk' || this.local.movement === 'run') this.anim.cancel();
     this.flush(false);
   }
@@ -230,6 +345,7 @@ export class WorldEngine {
       self,
       others: this.players.render(t),
       nearbyInteraction: this.nearbyInteraction(),
+      seats: seatStates(this.layout, this.players.takenSeats(), this.local.movement === 'sit' ? this.local.seatId : null, this.seatUser()),
       connection: this.connection.publicState,
       ended: this.connection.endReason,
     };
