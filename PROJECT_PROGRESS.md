@@ -400,7 +400,7 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Tarih:** 2026-12-11
 - **Görev:** Kafe ve restoran oyun kodunda son mockup'a birebir (bölüm 10u). Önceki: mahkeme "duvar" düzeltmesi (10t, PR #45 MERGED).
 - **Önemli dosyalar:** `src/features/world/engine/layouts/{cafe,restaurant,index}.ts`, `src/features/world/rendering/three/decor/{cafe,restaurant,kit,index,signs}.ts`, `__tests__/{cafe,restaurant}-decor.test.ts`.
-- **Son durum:** `tsc` temiz, `npm test` 759/759, `i18n:check` 63/63; PR açılıyor, sahibin "merge et" onayı var; telefonda denenmedi.
+- **Son durum:** `tsc` temiz, `npm test` 759/759, `i18n:check` 63/63; PR [#46](https://github.com/aliq0330/socialhub-mobile/pull/46) açık, sahibin "merge et" onayı var; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-11
