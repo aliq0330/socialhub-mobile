@@ -290,7 +290,7 @@ export function buildCafeDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor {
     box(0.32, 0.015, 0.22, '#9AA0AA', -4.4, 0.77, 0.7);
     box(0.32, 0.21, 0.012, '#1B1F2A', -4.4, 0.88, 0.8, { rx: -0.25 });
     box(0.28, 0.17, 0.004, '#BFD9F2', -4.4, 0.88, 0.79, { rx: -0.25, unlit: true });
-    for (const [x, z, n] of [[-4.1, 0.95, 3], [-4.4, -2.6, 4]] as const) {
+    for (const [x, z, n] of [[-4.1, 0.95, 3], [-4.2, -2.6, 4]] as const) {
       let h = 0;
       for (let i = 0; i < n; i += 1) {
         const t = 0.04 + rnd() * 0.03;

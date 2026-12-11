@@ -16,7 +16,8 @@
   "exclude": [
     "node_modules",
     "**/*.test.ts",
-    "**/__tests__/support.ts"
+    "**/__tests__/support.ts",
+    "**/__tests__/dressed.ts"
   ],
   "include": [
     "**/*.ts",

@@ -63,6 +63,21 @@ const SIGN_TEXT: Readonly<Record<string, () => string>> = {
   'restaurant-menu': () => translate('multiplayer.venueSigns.restaurantMenu'),
   'restaurant-oven': () => translate('multiplayer.venueSigns.restaurantOven'),
   'restaurant-games': () => translate('multiplayer.venueSigns.restaurantGames'),
+  'home-living': () => translate('multiplayer.venueSigns.homeLiving'),
+  'home-kitchen': () => translate('multiplayer.venueSigns.homeKitchen'),
+  'home-door': () => translate('multiplayer.venueSigns.homeDoor'),
+  'home-balcony': () => translate('multiplayer.venueSigns.homeBalcony'),
+  'home-games': () => translate('multiplayer.venueSigns.homeGames'),
+  'mall-name': () => translate('multiplayer.venueSigns.mallName'),
+  'mall-door': () => translate('multiplayer.venueSigns.mallDoor'),
+  'mall-clothing': () => translate('multiplayer.venueSigns.mallClothing'),
+  'mall-food': () => translate('multiplayer.venueSigns.mallFood'),
+  'mall-tech': () => translate('multiplayer.venueSigns.mallTech'),
+  'mall-books': () => translate('multiplayer.venueSigns.mallBooks'),
+  'mall-sports': () => translate('multiplayer.venueSigns.mallSports'),
+  'mall-info': () => translate('multiplayer.venueSigns.mallInfo'),
+  'mall-escalator': () => translate('multiplayer.venueSigns.mallEscalator'),
+  'mall-fountain': () => translate('multiplayer.venueSigns.mallFountain'),
 };
 
 /** The text of a sign in the active language, or an empty string for an id without text. */
