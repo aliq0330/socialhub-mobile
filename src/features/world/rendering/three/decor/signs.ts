@@ -19,6 +19,18 @@ const SIGN_TEXT: Readonly<Record<string, () => string>> = {
   'cinema-exit-left': () => translate('multiplayer.venueSigns.cinemaExitLeft'),
   'cinema-exit-right': () => translate('multiplayer.venueSigns.cinemaExitRight'),
   'cinema-neon': () => translate('multiplayer.venueSigns.cinemaNeon'),
+  'cafe-coffee': () => translate('multiplayer.venueSigns.cafeCoffee'),
+  'cafe-sweets': () => translate('multiplayer.venueSigns.cafeSweets'),
+  'cafe-neon': () => translate('multiplayer.venueSigns.cafeNeon'),
+  'cafe-open': () => translate('multiplayer.venueSigns.cafeOpen'),
+  'cafe-games': () => translate('multiplayer.venueSigns.cafeGames'),
+  'cafe-today': () => translate('multiplayer.venueSigns.cafeToday'),
+  'restaurant-welcome': () => translate('multiplayer.venueSigns.restaurantWelcome'),
+  'restaurant-reservations': () => translate('multiplayer.venueSigns.restaurantReservations'),
+  'restaurant-kitchen': () => translate('multiplayer.venueSigns.restaurantKitchen'),
+  'restaurant-menu': () => translate('multiplayer.venueSigns.restaurantMenu'),
+  'restaurant-oven': () => translate('multiplayer.venueSigns.restaurantOven'),
+  'restaurant-games': () => translate('multiplayer.venueSigns.restaurantGames'),
 };
 
 /** The text of a sign in the active language, or an empty string for an id without text. */

@@ -53,7 +53,8 @@ export function assertWellFormed(layout: WorldLayout, decor: VenueDecor, minPart
   for (const s of layout.seats) {
     assert.ok(decor.parts.some((p) => p.shape === 'blob' && Math.abs(p.x - s.x) < 0.1 && Math.abs(p.z - s.z) < 0.1), `a shadow under ${s.id}`);
     const gy = groundHeight(decor, s.x, s.z);
-    const board = decor.parts.find((p) => p.shape === 'box' && p.size[0] === 0.5 && p.size[1] === 0.05 && Math.abs(p.x - s.x) < 0.01 && Math.abs(p.z - s.z) < 0.01);
+    // the board of the seat: a 0.5 m box, or a round stool top (a cylinder 0.05 m thick)
+    const board = decor.parts.find((p) => ((p.shape === 'box' && p.size[0] === 0.5 && p.size[1] === 0.05) || (p.shape === 'cyl' && p.size[2] === 0.05 && p.size[0] >= 0.2)) && Math.abs(p.x - s.x) < 0.01 && Math.abs(p.z - s.z) < 0.01 && Math.abs(p.y - (gy + 0.42)) < 0.01);
     if (!board) throw new Error(`a chair seat board at ${s.id}`);
     assert.ok(Math.abs(board.y - (gy + 0.42)) < 0.01, `${s.id}: seat board at ${board.y}`);
   }
