@@ -69,8 +69,10 @@ export function buildCinemaDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor
     const n = Math.floor(long / 1.1);
     for (let i = 0; i < n; i += 1) {
       const a = -long / 2 + (i + 0.5) * (long / n);
-      wallBox(side, a, 3.6, 0.1, long / n - 0.06, 6.2, 0.12, i % 2 ? WALL_B : WALL_A);
-      if (i % 2) wallBox(side, a, 3.6, 0.17, 0.12, 6.0, 0.05, SLAT);
+      // the side walls' panels are 0.1 m shorter, so no panel top meets another in the corners
+      const ph = side === 'east' || side === 'west' ? 6.1 : 6.2;
+      wallBox(side, a, ph / 2 + 0.5, 0.1, long / n - 0.06, ph, 0.12, i % 2 ? WALL_B : WALL_A);
+      if (i % 2) wallBox(side, a, ph / 2 + 0.5, 0.17, 0.12, ph - 0.2, 0.05, SLAT);
     }
     wallBox(side, 0, WALL_H - 0.35, 0.12, long, 0.1, 0.22, PURPLE, { unlit: true });
     wallBox(side, 0, WALL_H - 0.12, 0.1, long, 0.24, 0.2, '#2A2038');
@@ -105,7 +107,7 @@ export function buildCinemaDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor
     for (let i = 0; i < 40; i += 1) sph(0.03, '#FFFFFF', (rnd() - 0.5) * 12.4, 4.4 + rnd() * 1.6, z0 - 0.1, { unlit: true });
     // velvet curtains each side, valance and gold rod
     for (const s of [-1, 1]) {
-      for (let i = 0; i < 7; i += 1) box(0.62, 6.0, 0.28 + (i % 2) * 0.1, i % 2 ? VELVET_DARK : VELVET, s * (7.4 + i * 0.6), 3.4, 12.55 - (i % 2) * 0.05);
+      for (let i = 0; i < 7; i += 1) box(0.6, 6.0, 0.28 + (i % 2) * 0.06, i % 2 ? VELVET_DARK : VELVET, s * (7.4 + i * 0.6), 3.4, 12.55 - (i % 2) * 0.05);
     }
     box(23, 0.8, 0.4, VELVET, 0, 6.5, 12.45);
     for (let i = -10; i <= 10; i += 1) box(1.0, 0.5, 0.2, i % 2 ? VELVET_DARK : VELVET, i * 1.06, 6.15, 12.3);
@@ -120,7 +122,7 @@ export function buildCinemaDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor
       const zFront = cinemaRowZ(r) + 0.5;
       const zBack = r === CINEMA_ROWS - 1 ? CINEMA_TIER_BACK : cinemaRowZ(r) - 1.0;
       box(bw, h, zFront - zBack, '#241420', 0, h / 2, (zFront + zBack) / 2);
-      box(bw, 0.03, zFront - zBack, CARPET, 0, h + 0.015, (zFront + zBack) / 2);
+      box(bw - 0.2, 0.03, zFront - zBack, CARPET, 0, h + 0.015, (zFront + zBack) / 2);
       // the sloping step into the row, with its lit edge
       const ang = Math.atan2(CINEMA_RISE, CINEMA_STEP);
       const len = Math.hypot(CINEMA_RISE, CINEMA_STEP);
@@ -129,7 +131,7 @@ export function buildCinemaDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor
       // stepped side walls with a parapet
       for (const s of [-1, 1]) {
         box(0.15, h + 0.9, zFront + CINEMA_STEP - zBack, '#3A1824', s * (CINEMA_TIER_HALF + 0.02), (h + 0.9) / 2, (zFront + CINEMA_STEP + zBack) / 2);
-        box(0.19, 0.06, zFront + CINEMA_STEP - zBack, GOLD, s * (CINEMA_TIER_HALF + 0.02), h + 0.9, (zFront + CINEMA_STEP + zBack) / 2);
+        box(0.19, 0.06, zFront + CINEMA_STEP - zBack + 0.04, GOLD, s * (CINEMA_TIER_HALF + 0.02), h + 0.9, (zFront + CINEMA_STEP + zBack) / 2);
         sph(0.05, BLUE, s * (CINEMA_TIER_HALF - 0.1), h + 0.1, zFront + 0.02, { unlit: true });
       }
     }
@@ -211,7 +213,7 @@ export function buildCinemaDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor
   for (const [i, z] of [-9.6, -7.2, -5.2, -3.3].entries()) {
     wallBox('west', z, 2.8, 0.13, 1.1, 1.6, 0.1, '#14101C');
     const cols = ['#C23A4A', '#3A6AC2', '#E0A83A', '#3AA88A'] as const;
-    wallBox('west', z, 2.8, 0.19, 0.95, 1.45, 0.04, cols[i]!, { unlit: true });
+    wallBox('west', z, 2.8, 0.19, 0.9, 1.45, 0.04, cols[i]!, { unlit: true });
     wallBox('west', z, 2.35, 0.21, 0.6, 0.35, 0.03, '#1B1428', { unlit: true });
   }
   for (const side of ['west', 'east'] as const) for (const z of [-7, 0, 7]) {
@@ -221,8 +223,8 @@ export function buildCinemaDecor(layout: Pick<WorldLayout, 'seats'>): VenueDecor
   }
   {
     wallBox('south', 0, 5.7, 0.14, 4.4, 1.0, 0.1, '#14101C');
-    wallBox('south', 0, 5.7, 0.2, 4.2, 0.8, 0.04, '#FF3E86', { unlit: true });
-    wallBox('south', 0, 5.7, 0.24, 3.9, 0.5, 0.03, '#2A0A1C', { unlit: true });
+    wallBox('south', 0, 5.7, 0.24, 4.2, 0.8, 0.04, '#FF3E86', { unlit: true });
+    wallBox('south', 0, 5.7, 0.28, 3.9, 0.5, 0.03, '#2A0A1C', { unlit: true });
   }
 
   // ------------------------------------------------------------------------------------------------ foyer: snack counter, popcorn machine, lounge bench, ticket desk, plants

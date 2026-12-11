@@ -447,7 +447,21 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Doğrulanmadı:** telefonda hiç açılmadı (`DEVICE_TESTED` yok); gerçek renderer'da mockup ile yan yana görüntü alınmadı; fps/bellek ölçülmedi (parça sayıları bütçe içinde: <3000, ≤20 grup, ≤22 mesh testte geçti); çok oyunculu koltuk/koşu davranışı canlı denenmedi; kabinler arasındaki dar geçitlerde (0,85 m) gerçek cihazda hareket hissi bilinmiyor.
 - **Açık iş:** düz kalan mekânlar (home, shopping-mall, park, beach, stadium, festival); düğün/mahkeme/sinema için aynı "her yerde aynı düzlem yok" taraması.
 
+## 10ab. Düğün, mahkeme ve sinema: "her yerde aynı düzlemde yüzey yok" taraması (2026-12-11, sahibin isteği)
+- **Tarama:** `coplanarFaces` (4,5 mm kuralı, K.5) üç mekâna uygulandı: düğün 30, mahkeme 16, sinema 26 çakışma bulundu (toplam 72); hepsi giderildi, üçünde de 0.
+- **Düzeltmeler (yalnızca ölçü/konum, görünüm aynı):** *Düğün:* perde kalınlığı pilastrla aynı düzlemdeydi, pencere camı çerçeveyle aynı yüzdeydi (cam 1 cm içeri, çerçeve dikmeleri 6 cm uzun), masa ayakları ve halı/kâğıt aynı genişlikteydi. *Mahkeme:* altın şeritler yeşil halıyla aynı üst yüzdeydi (şeritler 10 mm üste çıkarıldı), kapı çerçevesi ve lambri panelleri aynı düzlemdeydi (kapı önündeki paneller çıkarıldı, çerçeve kalınlaştırıldı), pencere cam/dikme üst yüzü, "motto" levhası ile panel ön yüzü. *Sinema:* köşelerde panel üst yüzleri (yan duvar panelleri 10 cm kısa), perde dilimlerinin arka yüzü, kademe halısı ve yan duvar arka yüzü, yan duvar altın kapağı, poster ile çıta kenarı, projeksiyon odası ile pembe neon tabelanın ön yüzü.
+- **Test:** `surface-layers.test.ts` artık 9 giydirilmiş mekânın hepsini kapsıyor ("zemin seviyesi" + "duvar yanında" + yeni üç mekân için "her yerde"); mevcut hiçbir test silinmedi/atlanmadı.
+- **Testler (gerçek çıktı):** `tsc` temiz; `npm test` 843/843 (önce 831); `i18n:check` yeşil.
+- **Doğrulanmadı:** telefonda hiç açılmadı (`DEVICE_TESTED` yok); değişiklikler milimetre/santimetre düzeyinde, gözle fark edilmez ama titreme (z-fighting) giderilmesi gerçek cihazda görülmedi.
+- **Açık iş:** düz kalan mekânlar (home, shopping-mall, park, beach, stadium, festival); kafe ve restoran için de "her yerde" taraması (şu an yalnızca zemin + doğu duvarı).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-11
+- **Görev:** Düğün, mahkeme ve sinema için "her yerde aynı düzlemde yüzey yok" taraması (bölüm 10ab). Önceki: oyun salonu + otel lobisi (10aa, PR #52 MERGED).
+- **Önemli dosyalar:** `src/features/world/rendering/three/decor/{wedding,courtroom,cinema}.ts`, `__tests__/surface-layers.test.ts`.
+- **Son durum:** `tsc` temiz, `npm test` 843/843, `i18n:check` yeşil; PR açıldı, sahibin birleştirme onayı bekleniyor; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-11
 - **Görev:** Oyun salonu ve otel lobisi, onaylı mockup'a göre (bölüm 10aa). Önceki: konser arenası + gece kulübü (10z, PR #51 MERGED).
 - **Önemli dosyalar:** `src/features/world/engine/layouts/{arcade,hotelLobby,index}.ts`, `src/features/world/rendering/three/decor/{arcade,hotelLobby,signs,index}.ts`, `src/core/i18n/locales/{en,tr}/multiplayer.ts`, `__tests__/{arcade-decor,hotel-lobby-decor,surface-layers,wedding-decor}.test.ts`.

@@ -10,7 +10,7 @@ import { coplanarFaces } from './coplanar.ts';
  * A phone's depth buffer is coarse (16 bits on many devices): two surfaces closer than a few millimetres swap places from frame to frame, so a table's foot
  * tears through the planks and a picture flickers. These checks keep the dressed café and restaurant free of such layers.
  */
-for (const venueId of ['cafe', 'restaurant', 'concert-arena', 'nightclub', 'game-arcade', 'hotel-lobby']) {
+for (const venueId of ['cafe', 'restaurant', 'wedding-registry-office', 'courtroom', 'cinema-hall', 'concert-arena', 'nightclub', 'game-arcade', 'hotel-lobby']) {
   describe(`${venueId}: surfaces do not share a plane`, () => {
     const layout = BUILT_IN_LAYOUTS.find((l) => l.venueId === venueId)!;
     const decor = decorFor(layout)!;
@@ -29,7 +29,7 @@ for (const venueId of ['cafe', 'restaurant', 'concert-arena', 'nightclub', 'game
   });
 }
 
-for (const venueId of ['concert-arena', 'nightclub', 'game-arcade', 'hotel-lobby']) {
+for (const venueId of ['wedding-registry-office', 'courtroom', 'cinema-hall', 'concert-arena', 'nightclub', 'game-arcade', 'hotel-lobby']) {
   describe(`${venueId}: nothing is flush with any of the four walls`, () => {
     const layout = BUILT_IN_LAYOUTS.find((l) => l.venueId === venueId)!;
     const decor = decorFor(layout)!;

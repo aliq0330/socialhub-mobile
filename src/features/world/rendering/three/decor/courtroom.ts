@@ -49,9 +49,9 @@ export function buildCourtroomDecor(layout: Pick<WorldLayout, 'seats'>): VenueDe
       }
     }
     box(15, 0.03, 8.4, GREEN, 0, 0.035, 5.2);
-    for (const z of [1.0, 9.4]) box(15.3, 0.034, 0.12, GOLD, 0, 0.037, z);
+    for (const z of [1.0, 9.4]) box(15.3, 0.04, 0.12, GOLD, 0, 0.04, z); // top 0.06: 10 mm over the green carpet (0.05)
     box(1.8, 0.03, 12, GREEN_DARK, 0, 0.038, -5.2);
-    for (const s of [-1, 1]) box(0.07, 0.034, 12, GOLD, s * 0.82, 0.04, -5.2);
+    for (const s of [-1, 1]) box(0.07, 0.04, 12, GOLD, s * 0.82, 0.042, -5.2); // top 0.062 over the dark runner (0.053)
   }
 
   // ------------------------------------------------------------------------------------------------ walls: wainscot, panels, rail, crown, pilasters
@@ -65,6 +65,7 @@ export function buildCourtroomDecor(layout: Pick<WorldLayout, 'seats'>): VenueDe
     const n = Math.floor(long / 1.6);
     for (let i = 0; i < n; i += 1) {
       const a = -long / 2 + (i + 0.5) * (long / n);
+      if (side === 'south' && Math.abs(a) < 1.9) continue; // the door stands here
       wallBox(side, a, 1.2, 0.13, long / n - 0.34, 1.9, 0.05, PANEL);
       wallBox(side, a, 1.2, 0.16, long / n - 0.5, 1.7, 0.03, WOOD);
     }
@@ -89,9 +90,9 @@ export function buildCourtroomDecor(layout: Pick<WorldLayout, 'seats'>): VenueDe
       const g = onWall(side, zc, 0.1);
       wallBox(side, zc, 3.65, 0.1, 1.5, 1.7, 0.04, '#FFF6DA', { unlit: true });
       disc(0.75, '#FFF6DA', g.x, 4.5, g.z, { ry: g.facing, unlit: true, group: side }, Math.PI);
-      wallBox(side, zc - 0.78, 3.65, 0.09, 0.09, 1.7, 0.14, CREAM);
-      wallBox(side, zc + 0.78, 3.65, 0.09, 0.09, 1.7, 0.14, CREAM);
-      wallBox(side, zc, 3.65, 0.09, 0.06, 1.7, 0.1, CREAM);
+      wallBox(side, zc - 0.78, 3.65, 0.09, 0.09, 1.76, 0.14, CREAM);
+      wallBox(side, zc + 0.78, 3.65, 0.09, 0.09, 1.76, 0.14, CREAM);
+      wallBox(side, zc, 3.65, 0.09, 0.06, 1.76, 0.1, CREAM);
       wallBox(side, zc, 3.65, 0.09, 1.5, 0.06, 0.1, CREAM);
       wallBox(side, zc, 2.8, 0.09, 1.65, 0.09, 0.14, CREAM);
       torus(0.78, 0.05, CREAM, g.x, 4.5, g.z, { ry: g.facing, group: side }, Math.PI);
@@ -127,7 +128,7 @@ export function buildCourtroomDecor(layout: Pick<WorldLayout, 'seats'>): VenueDe
       for (const t of [-1, 1]) box(0.012, 0.48, 0.012, GOLD, s * 0.52 + t * 0.12, 3.5, z0 - 0.24, { ...o, rz: -t * s * 0.25 });
     }
     // the motto plaque (the words are a sign)
-    box(5.4, 0.56, 0.05, '#2A1A10', 0, 4.7, z0 - 0.1, o);
+    box(5.4, 0.56, 0.05, '#2A1A10', 0, 4.7, z0 - 0.13, o);
     box(5.5, 0.04, 0.06, GOLD, 0, 4.99, z0 - 0.1, o);
     box(5.5, 0.04, 0.06, GOLD, 0, 4.41, z0 - 0.1, o);
     // two flags: a red one with a white crescent and star, and a navy banner with a gold emblem
@@ -173,7 +174,7 @@ export function buildCourtroomDecor(layout: Pick<WorldLayout, 'seats'>): VenueDe
     const zm = (COURT_DAIS.rect.minZ + COURT_DAIS.rect.maxZ) / 2;
     for (const s of [-1, 1]) {
       box(sLen, 0.04, depth, WOOD, s * (5.2 + side / 2), PY / 2 - 0.025, zm, { rz: -s * sAng });
-      box(0.06, 0.05, depth, GOLD, s * (5.2 + side + 0.01), 0.025, zm);
+      box(0.06, 0.07, depth, GOLD, s * (5.2 + side + 0.01), 0.035, zm);
     }
   }
   pad(11.6, 1.6, 0, 7.0, 0.3);
@@ -322,7 +323,7 @@ export function buildCourtroomDecor(layout: Pick<WorldLayout, 'seats'>): VenueDe
   }
   {
     const side: Side = 'south';
-    wallBox(side, 0, 1.8, 0.1, 3.0, 3.6, 0.2, CREAM);
+    wallBox(side, 0, 1.8, 0.12, 3.0, 3.6, 0.24, CREAM);
     const g = onWall(side, 0, 0.12);
     torus(1.5, 0.09, CREAM, g.x, 3.6, g.z, { group: side }, Math.PI);
     wallBox(side, -0.72, 1.65, 0.2, 1.4, 3.3, 0.12, WOOD);

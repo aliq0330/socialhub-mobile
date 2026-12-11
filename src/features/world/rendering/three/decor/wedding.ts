@@ -114,16 +114,16 @@ export function buildWeddingDecor(layout: Pick<WorldLayout, 'seats'>): VenueDeco
     for (const zc of [-7.2, -2.7, 1.8]) {
       const at = (lx: number, inset: number) => onWall(side, zc + lx, inset);
       const g = at(0, 0.12);
-      wallBox(side, zc, 2.85, 0.12, 1.7, 2.6, 0.04, '#FFF6DA', { unlit: true });
+      wallBox(side, zc, 2.85, 0.1, 1.7, 2.6, 0.04, '#FFF6DA', { unlit: true });
       disc(0.85, '#FFF6DA', g.x, 4.15, g.z, { ry: g.facing, unlit: true, group: side }, Math.PI);
-      wallBox(side, zc - 0.88, 2.85, 0.09, 0.09, 2.6, 0.12, '#FFFFFF');
-      wallBox(side, zc + 0.88, 2.85, 0.09, 0.09, 2.6, 0.12, '#FFFFFF');
-      wallBox(side, zc, 2.85, 0.09, 0.06, 2.6, 0.1, '#FFFFFF');
+      wallBox(side, zc - 0.88, 2.85, 0.09, 0.09, 2.66, 0.12, '#FFFFFF');
+      wallBox(side, zc + 0.88, 2.85, 0.09, 0.09, 2.66, 0.12, '#FFFFFF');
+      wallBox(side, zc, 2.85, 0.09, 0.06, 2.66, 0.1, '#FFFFFF');
       wallBox(side, zc, 2.85, 0.09, 1.85, 0.06, 0.1, '#FFFFFF');
       torus(0.88, 0.05, '#FFFFFF', g.x, 4.15, g.z, { ry: g.facing, group: side }, Math.PI);
       wallBox(side, zc, 1.5, 0.2, 2.1, 0.12, 0.3, CREAM); // sill
       for (const s of [-1, 1]) {
-        for (let k = 0; k < 4; k += 1) wallBox(side, zc + s * (1.15 + k * 0.13), 2.9, 0.18 + (k % 2) * 0.03, 0.14, 3.5, 0.12 + (k % 2) * 0.06, k % 2 ? ROSE_CURTAIN : CARPET);
+        for (let k = 0; k < 4; k += 1) wallBox(side, zc + s * (1.15 + k * 0.13), 2.9, 0.18 + (k % 2) * 0.03, 0.14, 3.5, 0.12 + (k % 2) * 0.08, k % 2 ? ROSE_CURTAIN : CARPET);
         wallBox(side, zc + s * 1.4, 2.0, 0.23, 0.5, 0.06, 0.1, GOLD);
       }
     }
@@ -191,11 +191,11 @@ export function buildWeddingDecor(layout: Pick<WorldLayout, 'seats'>): VenueDeco
     box(4.6, 0.12, 1.2, WOOD_LIGHT, 0, PY + 1.0, dz);
     box(4.2, 0.9, 1.0, WOOD, 0, PY + 0.48, dz + 0.04);
     for (const x of [-1.5, -0.5, 0.5, 1.5]) box(0.8, 0.62, 0.05, '#7A4D31', x, PY + 0.5, dz - 0.5);
-    for (const x of [-2.2, 2.2]) box(0.2, 1.0, 1.1, WOOD_DARK, x, PY + 0.52, dz);
+    for (const x of [-2.15, 2.15]) box(0.2, 1.0, 1.1, WOOD_DARK, x, PY + 0.52, dz);
     box(1.34, 0.32, 0.03, GOLD, 0, PY + 0.86, dz - 0.51); // name plate (no lettering: text is not drawn into the scene)
     box(1.2, 0.24, 0.035, CREAM, 0, PY + 0.86, dz - 0.52);
     box(0.7, 0.07, 0.5, CREAM, 0.9, PY + 1.095, dz - 0.05);
-    box(0.7, 0.03, 0.5, CARPET, 0.9, PY + 1.07, dz - 0.05);
+    box(0.66, 0.03, 0.46, CARPET, 0.9, PY + 1.07, dz - 0.05);
     for (const x of [-0.7, -0.4]) {
       box(0.22, 0.06, 0.22, '#F5C2CD', x, PY + 1.09, dz - 0.1);
       torus(0.045, 0.012, GOLD, x, PY + 1.15, dz - 0.1, { rx: Math.PI / 2 });
