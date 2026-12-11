@@ -120,21 +120,21 @@ const SHAFT_OPENING = 2.4;
  * A beam of light as two crossing sheets that are brightest at the window and gone at the floor. Local frame: the window's top edge is at the origin,
  * the beam falls `drop` and travels `run` forward (three -z), widening by a quarter on the way.
  */
-function shaftSoft(w: number, drop: number, run: number, a: number): SoftMesh {
+function shaftSoft(w: number, drop: number, run: number, a: number, opening: number = SHAFT_OPENING): SoftMesh {
   const bw = w * 1.25;
   const v = [
     // the vertical sheet along the middle of the beam
-    [0, 0, 0, a], [0, -drop, -run, 0], [0, -SHAFT_OPENING - drop, -run, 0], [0, -SHAFT_OPENING, 0, a],
+    [0, 0, 0, a], [0, -drop, -run, 0], [0, -opening - drop, -run, 0], [0, -opening, 0, a],
     // the sheet across it, half way down the opening
-    [-w / 2, -SHAFT_OPENING / 2, 0, a], [w / 2, -SHAFT_OPENING / 2, 0, a], [bw / 2, -SHAFT_OPENING / 2 - drop, -run, 0], [-bw / 2, -SHAFT_OPENING / 2 - drop, -run, 0],
+    [-w / 2, -opening / 2, 0, a], [w / 2, -opening / 2, 0, a], [bw / 2, -opening / 2 - drop, -run, 0], [-bw / 2, -opening / 2 - drop, -run, 0],
   ];
   return { v, tri: [[0, 1, 2], [0, 2, 3], [4, 5, 6], [4, 6, 7]] };
 }
 
 /** One soft part as a geometry with an RGBA colour (the alpha fades the edge), already moved to its place. */
 function softGeometry(p: DecorPart): THREE.BufferGeometry {
-  const [a = 1, b = 1, c = 1, d = 1] = p.size;
-  const mesh = p.shape === 'blob' ? roundSoft(a, b, c) : p.shape === 'pad' || p.shape === 'glow' ? padSoft(a, b, c) : shaftSoft(a, b, c, d);
+  const [a = 1, b = 1, c = 1, d = 1, e] = p.size;
+  const mesh = p.shape === 'blob' ? roundSoft(a, b, c) : p.shape === 'pad' || p.shape === 'glow' ? padSoft(a, b, c) : shaftSoft(a, b, c, d, e);
   scratch.color.set(p.color);
   scratch.euler.set(0, -(p.ry ?? 0), 0, 'YXZ');
   scratch.quaternion.setFromEuler(scratch.euler);

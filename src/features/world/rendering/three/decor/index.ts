@@ -3,7 +3,9 @@ import type { WorldLayout } from '../../../engine/types.ts';
 import type { VenueDecor } from './types.ts';
 import { buildCafeDecor } from './cafe.ts';
 import { buildCinemaDecor } from './cinema.ts';
+import { buildConcertDecor } from './concert.ts';
 import { buildCourtroomDecor } from './courtroom.ts';
+import { buildNightclubDecor } from './nightclub.ts';
 import { buildRestaurantDecor } from './restaurant.ts';
 import { buildWeddingDecor } from './wedding.ts';
 
@@ -18,6 +20,8 @@ const BUILDERS: Readonly<Record<string, (layout: Pick<WorldLayout, 'venueId' | '
   'cinema-hall': buildCinemaDecor,
   cafe: buildCafeDecor,
   restaurant: buildRestaurantDecor,
+  'concert-arena': buildConcertDecor,
+  nightclub: buildNightclubDecor,
 };
 
 const cache = new Map<string, VenueDecor>();

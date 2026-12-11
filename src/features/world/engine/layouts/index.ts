@@ -2,8 +2,10 @@ import type { WorldLayout } from '../types.ts';
 
 import { box, makeLayout, point, seatRow, spawnRing } from './builder.ts';
 import { CAFE_COLLIDERS, cafeSeats } from './cafe.ts';
+import { CONCERT_COLLIDERS, concertSeats } from './concertArena.ts';
 import { CINEMA_COLLIDERS, cinemaSeats } from './cinemaHall.ts';
 import { COURT_COLLIDERS, courtroomSeats } from './courtroom.ts';
+import { CLUB_COLLIDERS, clubSeats } from './nightclub.ts';
 import { RESTAURANT_COLLIDERS, restaurantSeats } from './restaurant.ts';
 import { WEDDING_COLLIDERS, weddingSeats } from './weddingHall.ts';
 
@@ -29,9 +31,9 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   }),
   makeLayout({
     venueId: 'concert-arena', width: 40, depth: 40, tier: 'large', capacity: { default: 50, max: 100 }, theme: 'stage',
-    colliders: [box(0, 16, 16, 6)],
-    spawns: spawnRing(0, -10, 8, 10),
-    seats: seatRow('v', 6, -9, -17, 3.6, 0, 0, 'vip'),
+    colliders: [...CONCERT_COLLIDERS],
+    spawns: spawnRing(0, -9, 6, 10),
+    seats: concertSeats(),
     points: [point('stage', 'stage', 'Main stage', 0, 11.5, 4, 'stage'), point('bar', 'bar', 'Bar', -16, -14, 2.5), point('door', 'door', 'Gate', 0, -19, 2)],
   }),
   makeLayout({
@@ -43,10 +45,10 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   }),
   makeLayout({
     venueId: 'nightclub', width: 28, depth: 28, tier: 'medium', capacity: { default: 30, max: 80 }, theme: 'stage',
-    colliders: [box(0, 11, 8, 3), box(-11, -2, 2, 8), box(11, -2, 2, 8)],
-    spawns: spawnRing(0, -10, 4, 8),
-    seats: [...seatRow('l', 4, -11, -8, 0, 2.2, Math.PI / 2, 'lounge'), ...seatRow('r', 4, 11, -8, 0, 2.2, -Math.PI / 2, 'lounge')],
-    points: [point('dj', 'stage', 'DJ booth', 0, 9, 2.5, 'stage'), point('bar', 'bar', 'Bar', 0, -13, 2.2, 'bar'), point('door', 'door', 'Entrance', 12, -13, 1.6)],
+    colliders: [...CLUB_COLLIDERS],
+    spawns: spawnRing(0, -4, 4, 8),
+    seats: clubSeats(),
+    points: [point('dj', 'stage', 'DJ booth', 0, 8.6, 2.5, 'stage'), point('bar', 'bar', 'Bar', 0, -9.6, 2.2, 'bar'), point('door', 'door', 'Entrance', 12, -13, 1.6)],
   }),
   makeLayout({
     venueId: 'cafe', width: 14, depth: 14, tier: 'small', capacity: { default: 12, max: 24 }, theme: 'indoor',
