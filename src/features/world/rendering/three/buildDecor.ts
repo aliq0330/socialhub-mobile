@@ -1,0 +1,104 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+import type { DecorGroup, DecorPart, VenueDecor } from './decor/index.ts';
+import { lambertVertexMaterial, unlitVertexMaterial } from './threeShared';
+
+const HEART = (() => {
+  const s = new THREE.Shape();
+  s.moveTo(0, -0.5);
+  s.bezierCurveTo(-0.7, 0.05, -0.45, 0.6, 0, 0.25);
+  s.bezierCurveTo(0.45, 0.6, 0.7, 0.05, 0, -0.5);
+  return s;
+})();
+
+const SPHERE = new THREE.SphereGeometry(1, 6, 4);
+const BOX = new THREE.BoxGeometry(1, 1, 1);
+
+const scratch = { color: new THREE.Color(), matrix: new THREE.Matrix4(), position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), euler: new THREE.Euler(0, 0, 0, 'YXZ'), scale: new THREE.Vector3() };
+
+/** One part as a bare geometry (position + normal + colour, not indexed), already moved to its place in the scene. Engine (x, z) maps to scene (x, -z). */
+function partGeometry(p: DecorPart): THREE.BufferGeometry {
+  const [a = 1, b = 1, c = 1] = p.size;
+  const scale = scratch.scale.set(1, 1, 1);
+  let base: THREE.BufferGeometry;
+  let fresh = true;
+  switch (p.shape) {
+    case 'box':
+      base = BOX;
+      fresh = false;
+      scale.set(a, b, c);
+      break;
+    case 'sph':
+      base = SPHERE;
+      fresh = false;
+      scale.set(a, a, a);
+      break;
+    case 'cyl':
+      base = new THREE.CylinderGeometry(a, b, c, 8);
+      break;
+    case 'torus':
+      base = new THREE.TorusGeometry(a, b, 5, a > 0.6 ? 20 : 12, c);
+      break;
+    case 'disc':
+      base = new THREE.CircleGeometry(a, a < 0.1 ? 5 : 18, 0, b);
+      break;
+    default:
+      base = new THREE.ShapeGeometry(HEART, 8);
+      scale.set(a, a, a);
+  }
+  // Discs, rings and hearts have a front: they face the engine heading `ry`. Everything else is turned by `ry` as a whole.
+  const faces = p.shape === 'torus' || p.shape === 'disc' || p.shape === 'heart';
+  const ry = p.ry ?? 0;
+  scratch.euler.set(p.rx ?? 0, faces ? Math.PI - ry : -ry, 0, 'YXZ');
+  scratch.quaternion.setFromEuler(scratch.euler);
+  scratch.position.set(p.x, p.y, -p.z);
+  scratch.matrix.compose(scratch.position, scratch.quaternion, scale);
+  let g = base.clone();
+  if (fresh) base.dispose();
+  g.applyMatrix4(scratch.matrix);
+  g.deleteAttribute('uv');
+  if (g.index) g = g.toNonIndexed();
+  const count = g.getAttribute('position').count;
+  const colors = new Float32Array(count * 3);
+  scratch.color.set(p.color);
+  for (let i = 0; i < count; i += 1) {
+    colors[i * 3] = scratch.color.r;
+    colors[i * 3 + 1] = scratch.color.g;
+    colors[i * 3 + 2] = scratch.color.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return g;
+}
+
+export interface BuiltDecor {
+  /** One object per group; a group holds at most two meshes (lit and unlit), so the whole decoration costs about a dozen draw calls. */
+  groups: Partial<Record<DecorGroup, THREE.Group>>;
+}
+
+/** Merges the decoration's parts into a lit and an unlit mesh per group. The merged geometries are added to `owned` for disposal. */
+export function buildDecor(decor: VenueDecor, owned: THREE.BufferGeometry[]): BuiltDecor {
+  const lit: Partial<Record<DecorGroup, THREE.BufferGeometry[]>> = {};
+  const unlit: Partial<Record<DecorGroup, THREE.BufferGeometry[]>> = {};
+  for (const part of decor.parts) {
+    const group = part.group ?? 'static';
+    const target = part.unlit ? unlit : lit;
+    (target[group] ??= []).push(partGeometry(part));
+  }
+  const groups: Partial<Record<DecorGroup, THREE.Group>> = {};
+  const groupOf = (g: DecorGroup) => (groups[g] ??= new THREE.Group());
+  const emit = (set: Partial<Record<DecorGroup, THREE.BufferGeometry[]>>, material: THREE.Material) => {
+    for (const key of Object.keys(set) as DecorGroup[]) {
+      const parts = set[key] ?? [];
+      if (parts.length === 0) continue;
+      const merged = mergeGeometries(parts, false);
+      for (const part of parts) part.dispose();
+      if (!merged) continue;
+      owned.push(merged);
+      groupOf(key).add(new THREE.Mesh(merged, material));
+    }
+  };
+  emit(lit, lambertVertexMaterial());
+  emit(unlit, unlitVertexMaterial());
+  return { groups };
+}

@@ -1,6 +1,7 @@
 import type { WorldLayout } from '../types.ts';
 
 import { box, makeLayout, point, seatRow, spawnRing } from './builder.ts';
+import { WEDDING_COLLIDERS, weddingSeats } from './weddingHall.ts';
 
 /**
  * Spatial layouts for the 15 built-in venues, keyed by venue id (the ids of the Virtual Venue Engine).
@@ -10,10 +11,10 @@ import { box, makeLayout, point, seatRow, spawnRing } from './builder.ts';
 export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   makeLayout({
     venueId: 'wedding-registry-office', width: 18, depth: 24, tier: 'medium', capacity: { default: 25, max: 60 }, theme: 'indoor',
-    colliders: [box(0, 9, 6, 2.5), box(-4.5, 9, 1, 1), box(4.5, 9, 1, 1)],
+    colliders: [...WEDDING_COLLIDERS],
     spawns: spawnRing(0, -8, 3, 6),
-    seats: [...seatRow('l', 6, -4.5, -2, 0, 1.6, 0, 'seating'), ...seatRow('r', 6, 4.5, -2, 0, 1.6, 0, 'seating')],
-    points: [point('altar', 'stage', 'Registry desk', 0, 6.5, 2.2, 'ceremony'), point('door', 'door', 'Entrance', 0, -11, 1.6), point('photo', 'photo', 'Photo wall', -7, 2, 1.5)],
+    seats: weddingSeats(),
+    points: [point('altar', 'stage', 'Registry desk', 0, 6.3, 2.2, 'ceremony'), point('door', 'door', 'Entrance', 0, -11, 1.6), point('photo', 'photo', 'Photo wall', -7, 4.6, 1.6)],
   }),
   makeLayout({
     venueId: 'courtroom', width: 20, depth: 22, tier: 'medium', capacity: { default: 25, max: 50 }, theme: 'indoor',

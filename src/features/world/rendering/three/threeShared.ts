@@ -37,10 +37,29 @@ export function basicMaterial(hex: string, opacity = 1): THREE.MeshBasicMaterial
   return m;
 }
 
+let lambertVertex: THREE.MeshLambertMaterial | null = null;
+let unlitVertex: THREE.MeshBasicMaterial | null = null;
+
+/** Lit material that takes its colour from the geometry (merged decoration: many colours, one draw call). */
+export function lambertVertexMaterial(): THREE.MeshLambertMaterial {
+  lambertVertex ??= new THREE.MeshLambertMaterial({ vertexColors: true });
+  return lambertVertex;
+}
+
+/** Unlit counterpart for glass, bulbs and neon. */
+export function unlitVertexMaterial(): THREE.MeshBasicMaterial {
+  unlitVertex ??= new THREE.MeshBasicMaterial({ vertexColors: true });
+  return unlitVertex;
+}
+
 export function disposeShared(): void {
   for (const g of Object.values(geo)) g.dispose();
   for (const m of lambert.values()) m.dispose();
   for (const m of basic.values()) m.dispose();
   lambert.clear();
   basic.clear();
+  lambertVertex?.dispose();
+  unlitVertex?.dispose();
+  lambertVertex = null;
+  unlitVertex = null;
 }

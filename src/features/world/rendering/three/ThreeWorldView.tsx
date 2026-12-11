@@ -13,6 +13,7 @@ import type { WorldRendererProps } from '../rendererRegistry';
 import { buildScene, cutAwayWalls, type BuiltScene } from './buildScene';
 import { chooseDetail, computeCamera } from './camera';
 import { clipFor, defaultAvatarFor, sceneYaw, standInColors } from './roomAvatars';
+import { groundHeight, type VenueDecor } from './decor/index.ts';
 import { tagAt } from './labelHit';
 import { createLoadLog, createPerfMeter, type LoadSummary, type PerfSnapshot } from './perfMeter';
 import { buildSceneSpec } from './sceneSpec';
@@ -141,13 +142,15 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(62, gl.drawingBufferWidth / gl.drawingBufferHeight, 0.1, 80);
-      scene.add(new THREE.HemisphereLight('#ffffff', '#5a5f6e', 1.3));
+      const hemi = new THREE.HemisphereLight('#ffffff', '#5a5f6e', 1.3);
+      scene.add(hemi);
       const sun = new THREE.DirectionalLight('#fff4e8', 1.6);
       sun.position.set(4, 9, 5);
       scene.add(sun);
 
       let venueId = '';
       let built: BuiltScene | null = null;
+      let decor: VenueDecor | null = null;
       const slots = new Map<string, Slot>();
       const tmp = new THREE.Vector3();
       let sizeW = gl.drawingBufferWidth;
@@ -218,7 +221,14 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         built = buildScene(spec);
         scene.add(built.group);
         scene.background = new THREE.Color(spec.palette.sky);
-        scene.fog = new THREE.Fog(spec.palette.fog, 16, 40);
+        scene.fog = new THREE.Fog(spec.palette.fog, spec.decor?.fog.near ?? 16, spec.decor?.fog.far ?? 40);
+        decor = spec.decor;
+        const light = spec.decor?.light;
+        hemi.color.set(light?.sky ?? '#ffffff');
+        hemi.groundColor.set(light?.ground ?? '#5a5f6e');
+        hemi.intensity = light?.skyIntensity ?? 1.3;
+        sun.color.set(light?.sun ?? '#fff4e8');
+        sun.intensity = light?.sunIntensity ?? 1.6;
         venueId = p.layout.venueId;
       };
 
@@ -279,12 +289,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 
           const showRig = !!slot.rig && slot.ready;
           slot.standIn.visible = !showRig;
-          slot.standIn.position.set(pl.x, 0, -pl.z);
+          const gy = groundHeight(decor, pl.x, pl.z);
+          slot.standIn.position.set(pl.x, gy, -pl.z);
           slot.standIn.rotation.y = slot.yaw;
           if (slot.rig && showRig) {
             const rig = slot.rig;
             rig.root.visible = true;
-            rig.root.position.set(pl.x, 0, -pl.z);
+            rig.root.position.set(pl.x, gy, -pl.z);
             rig.root.rotation.y = slot.yaw;
             const clip = clipFor(pl.movement, pl.animation);
             if (clip !== slot.clip) {
@@ -310,7 +321,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         // Shift the picture up so the player sits above the thumb controls, not behind them.
         camera.setViewOffset(sizeW, sizeH, 0, Math.round(sizeH * 0.1), sizeW, sizeH);
         camera.updateProjectionMatrix();
-        if (built) cutAwayWalls(built, p.layout.bounds, cam.position.x, -cam.position.z);
+        if (built) cutAwayWalls(built, p.layout.bounds, cam.position.x, -cam.position.z, cam.position.y);
         renderer.render(scene, camera);
         (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
 
@@ -321,7 +332,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             const slot = slots.get(pl.userId);
             if (!slot) continue;
             const standing = slot.rig && slot.ready ? slot.rig.height() : (p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId)).heightCm / 100;
-            tmp.set(pl.x, (pl.movement === 'sit' ? standing * 0.75 : standing) + 0.25, -pl.z).project(camera);
+            tmp.set(pl.x, groundHeight(decor, pl.x, pl.z) + (pl.movement === 'sit' ? standing * 0.75 : standing) + 0.25, -pl.z).project(camera);
             if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.2 || Math.abs(tmp.y) > 1.2) continue;
             if (!pl.isSelf && (distances.get(pl.userId) ?? 0) > 22) continue;
             next.push({

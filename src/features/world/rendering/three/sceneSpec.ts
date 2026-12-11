@@ -1,5 +1,7 @@
 import type { Rect, WorldLayout } from '../../engine/types.ts';
 
+import { decorFor, type VenueDecor } from './decor/index.ts';
+
 /**
  * A static description of a venue's 3D scene, derived from the same `WorldLayout` the engine collides against.
  * Because the walls, tables and seats ARE the layout's colliders and seats, what you see is what blocks you.
@@ -49,6 +51,8 @@ export interface SceneSpec {
   palette: ScenePalette;
   outdoor: boolean;
   bounds: Rect;
+  /** Hand-placed decoration; when present it replaces the blockout furniture and chairs (the outer walls stay). */
+  decor: VenueDecor | null;
 }
 
 const PALETTES: Record<WorldLayout['theme'], ScenePalette> = {
@@ -90,10 +94,12 @@ export function classifyCollider(r: Rect, bounds: Rect): { role: BoxRole; h: num
 export function buildSceneSpec(layout: WorldLayout): SceneSpec {
   const b = layout.bounds;
   const outdoor = layout.theme === 'outdoor' || layout.theme === 'water';
+  const decor = decorFor(layout);
   const boxes: SceneBox[] = layout.colliders.map((r) => {
     const c = classifyCollider(r, b);
     // Outdoors, boundary "walls" become low hedges/railings so the sky stays open.
-    const h = outdoor && c.role === 'wall' ? 0.9 : c.h;
+    let h = outdoor && c.role === 'wall' ? 0.9 : c.h;
+    if (decor && c.side) h = decor.wallHeight;
     return { cx: (r.minX + r.maxX) / 2, cz: (r.minZ + r.maxZ) / 2, w: r.maxX - r.minX, d: r.maxZ - r.minZ, h, role: c.role, side: c.side };
   });
   return {
@@ -102,8 +108,9 @@ export function buildSceneSpec(layout: WorldLayout): SceneSpec {
     boxes,
     seats: layout.seats.map((s) => ({ id: s.id, x: s.x, z: s.z, rot: s.rot })),
     markers: layout.interactionPoints.map((p) => ({ id: p.id, x: p.x, z: p.z, radius: p.radius, kind: p.kind, label: p.label })),
-    palette: PALETTES[layout.theme],
+    palette: decor ? { ...PALETTES[layout.theme], ...decor.palette } : PALETTES[layout.theme],
     outdoor,
     bounds: b,
+    decor,
   };
 }

@@ -84,6 +84,14 @@ export interface InteractionPoint extends Vec2 {
   zoneId?: string;
 }
 
+/** A raised floor (a dais). Walking onto it lifts the avatar along a ramp in front of its edge. Presentation only: the engine stays flat. */
+export interface RaisedArea {
+  rect: Rect;
+  height: number;
+  /** Length of the ramp in front of `rect.minZ`. */
+  ramp: number;
+}
+
 export type CapacityTier = 'small' | 'medium' | 'large';
 
 /** Spatial description of one venue. Pure data; a renderer decides how it looks. */
