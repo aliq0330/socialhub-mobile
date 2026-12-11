@@ -431,8 +431,8 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Önemli dosyalar:** `src/features/world/{components/{Joystick,Sheet}.tsx,engine/sprintLock.ts,screens/WorldScreen.tsx}`.
 - **Son durum:** `tsc` temiz, `npm test` 773/773, `i18n:check` yeşil; PR açılıp birleştirilecek (sahibin onayı: "yap ve merge et"); telefonda denenmedi.
 
-**Önceki güncelleme (korunuyor):
-**- **Tarih:** 2026-12-11
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-11
 - **Görev:** Dünya ekranı düğme düzeni H: bağlamsal Otur, joystick'ten sürekli koşu (bölüm 10x). Önceki: kuralı ekle (10w, PR #48 MERGED), kafe düzeltmesi (10v, PR #47 MERGED).
 - **Önemli dosyalar:** `src/features/world/{screens/WorldScreen.tsx,components/{Joystick,ActionBar}.tsx,engine/{sprintLock,seating,movement,worldEngine}.ts}`, `RULES.md` C.9.
 - **Son durum:** `tsc` temiz, `npm test` 773/773, `i18n:check` yeşil; PR açılıp birleştirilecek (sahibin onayı: "yap ve merge et"); telefonda denenmedi.
