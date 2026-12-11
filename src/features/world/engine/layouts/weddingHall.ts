@@ -25,7 +25,7 @@ export const WEDDING_COLLIDERS: readonly Rect[] = [
   ].map(([x, z]) => ({ minX: x! - 0.35, maxX: x! + 0.35, minZ: z! - 0.35, maxZ: z! + 0.35 })), // corner plants
 ];
 
-const GUEST_ROWS = [-4.2, -2.8, -1.4, 0, 1.4];
+const GUEST_ROWS = [-4.2, -2.5, -0.8, 0.9, 2.6];
 const GUEST_COLS = [-4.5, -3.75, -3.0, 3.0, 3.75, 4.5];
 
 /** The 35 seats: 30 for guests (five rows, two blocks of three), two for the partners, two for the witnesses, one for the registrar. The last five are for the ceremony party (see `canUseSeat`). */

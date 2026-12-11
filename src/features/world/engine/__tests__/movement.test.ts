@@ -6,7 +6,7 @@ import { MAX_REMOTE_SPEED, RUN_SPEED, WALK_SPEED, createPlayerState, normalizeAn
 import { createBuiltInLayoutRegistry } from '../registry.ts';
 
 const layout = createBuiltInLayoutRegistry().get('cafe')!;
-const start = createPlayerState('u1', { x: 0, z: -4.5, rot: 0 });
+const start = createPlayerState('u1', { x: 2, z: -4.5, rot: 0 });
 
 describe('local movement', () => {
   it('walks and runs at the configured speeds', () => {

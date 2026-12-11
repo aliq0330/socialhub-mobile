@@ -1,5 +1,5 @@
 import { isWalkable, PLAYER_RADIUS } from './layout.ts';
-import type { Vec2, WorldLayout } from './types.ts';
+import type { Seat, Vec2, WorldLayout } from './types.ts';
 
 /** Grid step of the path search (metres). Coarser than the player (radius 0.35) so a search over a whole hall stays cheap. */
 const CELL = 0.25;
@@ -108,4 +108,51 @@ export function findPath(layout: WorldLayout, from: Vec2, to: Vec2): Vec2[] | nu
     idx = far + 1;
   }
   return out;
+}
+
+/** How far from a seat's centre a player stands to sit down on it: a chair is solid, so this is just outside its square. */
+export const SEAT_APPROACH = 0.6;
+/** The farthest a player may stand from a seat built into a sofa or counter and still sit on it (the same reach the Sit button has). */
+export const SEAT_REACH_FAR = 1.6;
+
+/** The spots beside a seat from which it can be sat on: the front first, then the sides and the back (a registrar's chair behind a desk is entered from the back). */
+export function seatApproaches(layout: WorldLayout, seat: Seat): Vec2[] {
+  const out: Vec2[] = [];
+  for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
+    const a = seat.rot + turn;
+    const p = { x: seat.x + Math.sin(a) * SEAT_APPROACH, z: seat.z + Math.cos(a) * SEAT_APPROACH };
+    if (isWalkable(layout, p.x, p.z)) out.push(p);
+  }
+  // a seat built into a sofa or a counter has no free side at chair distance: take the nearest free ground within sitting reach
+  for (let r = 0.8; out.length === 0 && r <= SEAT_REACH_FAR; r += 0.2) {
+    for (let i = 0; i < 16; i += 1) {
+      const a = seat.rot + (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 8);
+      const p = { x: seat.x + Math.sin(a) * r, z: seat.z + Math.cos(a) * r };
+      if (isWalkable(layout, p.x, p.z)) out.push(p);
+    }
+  }
+  return out;
+}
+
+function pathLength(from: Vec2, path: readonly Vec2[]): number {
+  let len = 0;
+  let at = from;
+  for (const p of path) {
+    len += Math.hypot(p.x - at.x, p.z - at.z);
+    at = p;
+  }
+  return len;
+}
+
+/** The way to the spot beside a seat from where it can be sat on: the front when that is not much farther than the other sides, else the shortest. Null when no side can be reached. */
+export function findSeatPath(layout: WorldLayout, from: Vec2, seat: Seat): Vec2[] | null {
+  let best: { path: Vec2[]; len: number; front: boolean } | null = null;
+  seatApproaches(layout, seat).forEach((spot, i) => {
+    const path = findPath(layout, from, spot);
+    if (!path) return;
+    const len = pathLength(from, path);
+    const cand = { path, len, front: i === 0 };
+    if (!best || (cand.front ? len <= best.len * 1.6 + 2 : len * 1.6 + 2 < best.len)) best = cand;
+  });
+  return (best as { path: Vec2[] } | null)?.path ?? null;
 }

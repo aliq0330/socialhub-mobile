@@ -6,7 +6,8 @@ export interface SeatUser {
   isModerator: boolean;
 }
 
-export const SEAT_REACH = 0.6;
+/** How close (metres) to a seat's centre you must stand to sit on it: just outside the chair's square (`SEAT_APPROACH`), with a little slack. */
+export const SEAT_REACH = 0.75;
 
 export function seatRoleOf(seat: Pick<Seat, 'role'>): SeatRole {
   return seat.role ?? 'guest';

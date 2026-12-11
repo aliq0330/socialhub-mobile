@@ -2,9 +2,9 @@ import { AnimationController } from './animation.ts';
 import { ConnectionManager, type ConnectionEffect, type ConnectionEvent, type ConnectionOptions, type EndReason } from './connection.ts';
 import { EmoteGate, getEmote } from './interactions.ts';
 import { nearestInteractionPoint } from './layout.ts';
-import { findPath } from './pathfinding.ts';
+import { findSeatPath, SEAT_REACH_FAR } from './pathfinding.ts';
 import { createPlayerState, NO_INPUT, sitAt, sitDown, standUp, stepPlayer, WALK_SPEED, type MoveInput } from './movement.ts';
-import { canUseSeat, SEAT_REACH, seatStates, type SeatState, type SeatUser } from './seating.ts';
+import { canUseSeat, seatStates, type SeatState, type SeatUser } from './seating.ts';
 import { PlayerManager, type RenderPlayer } from './playerManager.ts';
 import type { ControlEvent, JoinedRoom, PresenceMember, TransportHandlers, TransportStatus, WorldRoomService, WorldTransport } from './ports.ts';
 import { Roster } from './presence.ts';
@@ -208,7 +208,7 @@ export class WorldEngine {
       this.flush(true);
       return true;
     }
-    const path = findPath(this.layout, this.local, seat);
+    const path = findSeatPath(this.layout, this.local, seat);
     if (!path) {
       this.autoWalk = null;
       this.emit({ type: 'notice', code: 'seat_unavailable', message: translate('multiplayer.worldEngine.seatUnreachable') });
@@ -235,8 +235,10 @@ export class WorldEngine {
     };
     if (!seat || this.now() - aw.startedAt > 30_000) return give('seat_unavailable', 'seatUnreachable');
     if (this.players.takenSeats().has(aw.seatId)) return give('seat_taken', 'seatTaken');
-    if (Math.hypot(seat.x - this.local.x, seat.z - this.local.z) < 0.04) {
-      const r = sitAt(this.layout, this.local, aw.seatId, this.players.takenSeats(), this.seatUser(), SEAT_REACH);
+    const last = aw.path[aw.path.length - 1];
+    if (!last) return give('seat_unavailable', 'seatUnreachable');
+    if (aw.path.length <= 1 && Math.hypot(last.x - this.local.x, last.z - this.local.z) < 0.04) {
+      const r = sitAt(this.layout, this.local, aw.seatId, this.players.takenSeats(), this.seatUser(), SEAT_REACH_FAR);
       this.autoWalk = null;
       if (r.ok) {
         this.local = r.state;

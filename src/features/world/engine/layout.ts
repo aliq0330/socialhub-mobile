@@ -15,11 +15,26 @@ export function rectDepth(r: Rect): number {
   return r.maxZ - r.minZ;
 }
 
+/** Half the side (metres) of the square a chair takes up on the floor: a chair is solid, you walk around it and sit down on it from beside or in front. */
+export const SEAT_HALF = 0.22;
+
+const solidCache = new WeakMap<WorldLayout, readonly Rect[]>();
+
+/** Everything a player cannot walk through: the layout's colliders and a small square under every seat. (Renderers keep drawing `colliders` only: chairs are drawn as chairs.) */
+export function solidsOf(layout: WorldLayout): readonly Rect[] {
+  let solids = solidCache.get(layout);
+  if (!solids) {
+    solids = [...layout.colliders, ...layout.seats.map((s) => ({ minX: s.x - SEAT_HALF, maxX: s.x + SEAT_HALF, minZ: s.z - SEAT_HALF, maxZ: s.z + SEAT_HALF }))];
+    solidCache.set(layout, solids);
+  }
+  return solids;
+}
+
 /** Is a circle of `radius` at (x, z) inside the walkable area and clear of every collider? */
 export function isWalkable(layout: WorldLayout, x: number, z: number, radius = PLAYER_RADIUS): boolean {
   const b = layout.bounds;
   if (x < b.minX + radius || x > b.maxX - radius || z < b.minZ + radius || z > b.maxZ - radius) return false;
-  for (const c of layout.colliders) {
+  for (const c of solidsOf(layout)) {
     const nx = Math.max(c.minX, Math.min(x, c.maxX));
     const nz = Math.max(c.minZ, Math.min(z, c.maxZ));
     const dx = x - nx;
@@ -40,7 +55,7 @@ export function resolveCollisions(layout: WorldLayout, x: number, z: number, rad
   for (let pass = 0; pass < 4; pass += 1) {
     px = Math.min(b.maxX - radius - 1e-4, Math.max(b.minX + radius + 1e-4, px));
     pz = Math.min(b.maxZ - radius - 1e-4, Math.max(b.minZ + radius + 1e-4, pz));
-    for (const c of layout.colliders) {
+    for (const c of solidsOf(layout)) {
       const nx = Math.max(c.minX, Math.min(px, c.maxX));
       const nz = Math.max(c.minZ, Math.min(pz, c.maxZ));
       let dx = px - nx;
