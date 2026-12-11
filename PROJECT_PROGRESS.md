@@ -52,7 +52,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Kamera düzeltmeleri (2026-12-11, bölüm 10m, 10n):** joystick basılıyken döndürme + bakma yönü + ölü bölge kaldırıldı; PR [#39](https://github.com/aliq0330/socialhub-mobile/pull/39) açık, birleştirilmedi. Sahibinin iPhone'da denemesi gerekiyor (joystick basılıyken ikinci parmakla döndür; çimdik).
+- **Kamera düzeltmeleri (2026-12-11, bölüm 10m, 10n):** joystick basılıyken döndürme + bakma yönü + ölü bölge kaldırıldı; PR [#39](https://github.com/aliq0330/socialhub-mobile/pull/39) MERGED (`70ad584`). Sahibinin iPhone'da denemesi gerekiyor (joystick basılıyken ikinci parmakla döndür; çimdik).
 - **3D oda kamerası ekrandan (2026-12-11, bölüm 10l):** PR [#38](https://github.com/aliq0330/socialhub-mobile/pull/38) MERGED (EAS `8e5408c7-…`); yön ve joystick düzeltmesi bölüm 10m. Sahibinin iPhone'da denemesi gerekiyor (bir parmakla sürükle: döndür/eğ; iki parmak: yakınlaştır; sıfırla düğmesi; joystick ile aynı anda). Sıradaki: koltuk sistemi, mekân dekoru, prototip karakterleri (bölüm 10l).
 - **Faz 7 küçük düzeltmeler (2026-12-11, bölüm 10k):** MERGED (PR [#36](https://github.com/aliq0330/socialhub-mobile/pull/36), `23fba2e`); migration `20261101000000_rate_limit_lock.sql` canlıda ve geçmişe kayıtlı. Sahibin iPhone'da `docs/PHASE-7-DEVICE-TEST.md` bölüm 2'yi denemesi bekleniyor.
 - **Faz 7 devam (2026-12-10, bölüm 10j):** dal `phase-7-games-integration`, PR [#35](https://github.com/aliq0330/socialhub-mobile/pull/35) açık (birleştirilmedi, sahibin onayı bekleniyor). Migration `20261001000000_games_venue_chat.sql` canlıya elle uygulandı (geçmişe kayıtsız; merge sonrası Deploy kaydeder). Sahibinin iPhone'da `docs/PHASE-7-DEVICE-TEST.md` bölüm 2'deki 14 adımı denemesi gerekiyor (merge ve EAS güncellemesinden sonra). Ayrıca sahibin kararı: `_check_rate` için kilit düzeltmesi (bölüm 5).
@@ -341,7 +341,7 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Tarih:** 2026-12-11
 - **Görev:** Kamera düzeltmeleri (bölüm 10m, 10n): joystick basılıyken kamera döndürme (`react-native-gesture-handler`), bakma yönü (parmak sağa → kamera sağa) ve ölü bölgenin kaldırılması (etiket dokunuşu ayrı `Tap` ile).
 - **Önemli dosyalar:** `src/features/world/components/{CameraSurface,Joystick}.tsx`, `src/features/world/screens/WorldScreen.tsx`, `src/features/world/rendering/three/{camera,labelHit,ThreeWorldView}.ts(x)`, `RULES.md` C.6/C.7/C.8, `package.json`.
-- **Son durum:** PR [#39](https://github.com/aliq0330/socialhub-mobile/pull/39) açık, **birleştirilmedi** (sahibin onayı bekleniyor). iPhone testi bekleniyor.
+- **Son durum:** PR [#39](https://github.com/aliq0330/socialhub-mobile/pull/39) **MERGED** (`70ad584`; CI, Web, Deploy yeşil). iPhone testi bekleniyor.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-11
