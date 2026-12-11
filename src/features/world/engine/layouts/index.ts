@@ -1,6 +1,8 @@
 import type { WorldLayout } from '../types.ts';
 
 import { box, makeLayout, point, seatRow, spawnRing } from './builder.ts';
+import { CINEMA_COLLIDERS, cinemaSeats } from './cinemaHall.ts';
+import { COURT_COLLIDERS, courtroomSeats } from './courtroom.ts';
 import { WEDDING_COLLIDERS, weddingSeats } from './weddingHall.ts';
 
 /**
@@ -18,10 +20,10 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   }),
   makeLayout({
     venueId: 'courtroom', width: 20, depth: 22, tier: 'medium', capacity: { default: 25, max: 50 }, theme: 'indoor',
-    colliders: [box(0, 6, 8, 1.2), box(-6, 8, 3, 1.2), box(6, 8, 3, 1.2), box(0, 1.5, 12, 0.6)],
+    colliders: [...COURT_COLLIDERS],
     spawns: spawnRing(0, -7, 3.5, 6),
-    seats: [...seatRow('a', 6, -5, -4, 2, 0, 0, 'gallery'), ...seatRow('b', 6, -5, -6, 2, 0, 0, 'gallery')],
-    points: [point('bench', 'stage', 'Judge’s bench', 0, 4.8, 2, 'bench'), point('door', 'door', 'Entrance', 0, -10, 1.6), point('witness', 'info', 'Witness stand', 5, 4, 1.4)],
+    seats: courtroomSeats(),
+    points: [point('bench', 'stage', 'Judge’s bench', 0, 6.0, 2.2, 'bench'), point('door', 'door', 'Entrance', 0, -10, 1.6), point('witness', 'info', 'Witness stand', 6.7, 4.7, 1.6)],
   }),
   makeLayout({
     venueId: 'concert-arena', width: 40, depth: 40, tier: 'large', capacity: { default: 50, max: 100 }, theme: 'stage',
@@ -32,10 +34,10 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   }),
   makeLayout({
     venueId: 'cinema-hall', width: 22, depth: 26, tier: 'medium', capacity: { default: 25, max: 60 }, theme: 'indoor',
-    colliders: [box(0, 11.8, 14, 0.4)],
+    colliders: [...CINEMA_COLLIDERS],
     spawns: spawnRing(0, -10, 3, 6),
-    seats: [...seatRow('a', 8, -7, -4, 2, 0, 0, 'seating'), ...seatRow('b', 8, -7, -1.5, 2, 0, 0, 'seating'), ...seatRow('c', 8, -7, 1, 2, 0, 0, 'seating')],
-    points: [point('screen', 'screen', 'Screen', 0, 10.5, 3, 'screen'), point('door', 'door', 'Entrance', 0, -12, 1.6), point('snacks', 'shop', 'Snack bar', 8, -9, 1.8)],
+    seats: cinemaSeats(),
+    points: [point('screen', 'screen', 'Screen', 0, 9.6, 3, 'screen'), point('door', 'door', 'Entrance', 0, -12, 1.6), point('snacks', 'shop', 'Snack bar', 7.4, -8.8, 1.8)],
   }),
   makeLayout({
     venueId: 'nightclub', width: 28, depth: 28, tier: 'medium', capacity: { default: 30, max: 80 }, theme: 'stage',

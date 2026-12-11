@@ -6,6 +6,19 @@ const SIGN_TEXT: Readonly<Record<string, () => string>> = {
   guestbook: () => translate('multiplayer.venueSigns.guestbook'),
   'photo-wall': () => translate('multiplayer.venueSigns.photoWall'),
   congrats: () => translate('multiplayer.venueSigns.congrats'),
+  'court-bench': () => translate('multiplayer.venueSigns.courtBench'),
+  'court-clerk': () => translate('multiplayer.venueSigns.courtClerk'),
+  'court-prosecution': () => translate('multiplayer.venueSigns.courtProsecution'),
+  'court-defence': () => translate('multiplayer.venueSigns.courtDefence'),
+  'court-witness': () => translate('multiplayer.venueSigns.courtWitness'),
+  'court-motto': () => translate('multiplayer.venueSigns.courtMotto'),
+  'court-door': () => translate('multiplayer.venueSigns.courtDoor'),
+  'cinema-booth': () => translate('multiplayer.venueSigns.cinemaBooth'),
+  'cinema-tickets': () => translate('multiplayer.venueSigns.cinemaTickets'),
+  'cinema-snacks': () => translate('multiplayer.venueSigns.cinemaSnacks'),
+  'cinema-exit-left': () => translate('multiplayer.venueSigns.cinemaExitLeft'),
+  'cinema-exit-right': () => translate('multiplayer.venueSigns.cinemaExitRight'),
+  'cinema-neon': () => translate('multiplayer.venueSigns.cinemaNeon'),
 };
 
 /** The text of a sign in the active language, or an empty string for an id without text. */

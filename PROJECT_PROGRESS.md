@@ -190,7 +190,7 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | [#39](https://github.com/aliq0330/socialhub-mobile/pull/39) | `claude/admiring-hopper-ebrluk` | **MERGED** (`70ad584`) | Kamera: joystick basılıyken döndürme (`react-native-gesture-handler`) ve bakma yönü (parmak sağa → kamera sağa) ve ölü bölgenin kaldırılması (etiket dokunuşu `Tap` ile) |
 | [#40](https://github.com/aliq0330/socialhub-mobile/pull/40) | `claude/admiring-hopper-ebrluk` | **MERGED** (`76d0112`, sahibin onayı "…ve merge et"; CI, Web, Deploy yeşil) | Nikâh salonu: zengin dekor, sahne ve 35 koltuk (bölüm 10o) |
 | [#41](https://github.com/aliq0330/socialhub-mobile/pull/41) | `claude/admiring-hopper-ebrluk` | **MERGED** (`b91b7d3`, sahibin onayı "Mergge et"; CI, Web, Deploy yeşil) | Nikâh salonu 2: dokunarak oturma, koltuk halkaları, tören koltuğu kısıtı, kalça hizası, gölge/ışık huzmesi, yazı levhaları, yan rampalar, demo konuklar (bölüm 10p) |
-| [#42](https://github.com/aliq0330/socialhub-mobile/pull/42) | `claude/admiring-hopper-ebrluk` | **AÇIK** (birleştirilmedi; sahibin onayı bekleniyor) | Sandalyeler katı nesne: karakter koltukların içinden geçmez (bölüm 10q) |
+| [#42](https://github.com/aliq0330/socialhub-mobile/pull/42) | `claude/admiring-hopper-ebrluk` | **MERGED** (`e274c9e`, sahibin onayıyla) | Sandalyeler katı nesne: karakter koltukların içinden geçmez (bölüm 10q) |
 | [#36](https://github.com/aliq0330/socialhub-mobile/pull/36) | `claude/rate-limit-join-fix-179697000726047` | **MERGED** (`23fba2e`, sahibin onayı "Ve merge et"; CI, Deploy, Web yeşil; migration `20261101000000` geçmişe kayıtlı; EAS `29feb951-8da6-451e-8717-5adbad2176de`) | Oda bağlantısı soğuk açılış düzeltmesi + hız sınırı kilidi |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
@@ -370,7 +370,23 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Doğrulandı:** `tsc` temiz; `npm test` 723/723 (3 yeni: sandalye katı, koltuk yanı yolu, tüm mekânlarda her koltuğa ve her doğuş noktasına yol var); `i18n:check` 63/63; web derlemesi, headless Chromium'da dokunarak oturma çalışıyor. Bir test başlangıç noktasını değiştirdi (`movement.test.ts`: kafe'de eski başlangıç yeni koltuk karesine denk geliyordu); test gevşetilmedi.
 - **Doğrulanmadı:** telefon; diğer 14 mekânda gerçek ekranda yürümek (yalnızca "her koltuğa yol var" testi); uzaktan gelen oyuncuların sandalyelerden geçmesi engellenmiyor (hareketi gönderen taraf belirler).
 
+
+## 10r. Mahkeme salonu ve sinema salonu "birebir" (2026-12-11, sahibin isteği: "İkisinide birebir yap ve merge et")
+- **Yapılan:** mockup'lardaki iki salon oyun koduna geçti. `engine/layouts/courtroom.ts` ve `cinemaHall.ts` (katı mobilya, koltuklar, yükseklikler); `decor/courtroom.ts` ve `decor/cinema.ts` (saf veri dekor, `decor/kit.ts` ortak yapı taşları); `decor/index.ts` artık mekân kimliğine göre dekor seçer (nikâh, mahkeme, sinema); 13 yeni tabela metni (tr/en); demo botlar bu iki salonda da oturur.
+  - **Mahkeme (35 koltuk):** 24 galeri, savcı 3, savunma 3, tanık kürsüsü, hâkim, 2 yan hâkim, zabıt kâtibi. Kürsü 0,5 m (ön ve yan rampa), tanık kürsüsü 0,45 m ve **arkadan** rampayla girilir (`RaisedArea.fromBack`), korkuluk + kapı aralığı, 6 pencere + ışık huzmesi, bayraklar, mühür, 8 asma lamba, boyalı gölgeler.
+  - **Sinema (48 koltuk):** 5 sıra x 8 koltuk + arka sırada 4 çift kanepe; 6 basamaklı zemin (her sıra 0,25 m, `RaisedArea.base`), üst sıranın arkasında foyeye inen uzun rampa, yan duvarlar (kimse basamaktan düşmez), sahne + perde + yıldızlı tavan, projeksiyon kabini ve ışığı, çıkış kapıları, afişler, büfe, patlamış mısır makinesi, bilet masası.
+  - **Motor:** `SeatRole` = `judge`/`clerk` eklendi; `groundHeight` `base` ve `fromBack` destekler (geriye uyumlu). Yalnızca hâkim kürsüsü (3 koltuk) ve zabıt kâtibi host/moderatöre ayrılmıştır; avukat masaları ve tanık kürsüsü herkese açıktır (mockup panosundaki "avukat rolü" metninden farklı).
+- **Doğrulandı:** `tsc` temiz; `npm test` 743/743 (20 yeni: iki salonun yerleşimi, her koltuğa yürüyerek ulaşım, otur/kalk, yükseklikler, dekor bütçesi, tabelalar tr/en, mesh sayısı); `i18n:check` yeşil; web derlemesi alındı ve headless Chromium'da iki salon da gerçek oyunda açıldı (demo mod, botlar oturuyor); nikâh testi "yalnızca bu mekânda dekor var" yerine "üç mekânda var" olarak güncellendi (silinmedi, gevşetilmedi).
+- **Mockup'tan farklar:** sinema sıra yüksekliği 0,25 m (mockup 0,3); fazladan çıkış rampası ve yan duvarlar; bayraklar ve perde görüntüsü şekillerle yaklaşıldı (gerçek görüntü/video yok); yazılar ekran üstü levha; "gösterim" (ışıkları kısma) modu yok.
+- **Doğrulanmadı:** telefon (`DEVICE_TESTED` yok); gerçek gölge/ışık yok (boyalı stand-in); performans ölçülmedi (parça sayısı ve mesh bütçesi testte, gerçek FPS yok); salonlar kalabalıkta; Android.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-11
+- **Görev:** Mahkeme ve sinema salonu oyun kodunda mockup'a birebir (bölüm 10r).
+- **Önemli dosyalar:** `src/features/world/engine/layouts/{courtroom,cinemaHall}.ts`, `src/features/world/rendering/three/decor/{courtroom,cinema,kit,index,signs,types}.ts`, `__tests__/{courtroom,cinema}-decor.test.ts`.
+- **Son durum:** PR açılıyor, sahibin "merge et" onayı var; `tsc`, `npm test` 743/743, `i18n:check` yeşil; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-11
 - **Görev:** Sandalyeler katı nesne (bölüm 10q): karakter koltukların içinden geçmez; dokunarak oturma koltuğun yanına yürür.
 - **Son durum:** PR [#42](https://github.com/aliq0330/socialhub-mobile/pull/42) açık, birleştirilmedi; `tsc`, `npm test` 723/723, `i18n:check` yeşil; telefonda denenmedi.
