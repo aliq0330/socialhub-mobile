@@ -8,6 +8,12 @@ import type { RaisedArea } from '../../../engine/types.ts';
 /** Which piece of the room a part belongs to, so it can be hidden together with it. */
 export type DecorGroup = 'static' | 'ceiling' | 'north' | 'south' | 'east' | 'west';
 
+/**
+ * What a solid part is made of, so a dressed venue's surface shader (`finish.ts`) can add grain, grout, weave and mottling in world space (no textures, no UVs).
+ * A part with no `surface` is drawn in its plain vertex colour.
+ */
+export type SurfaceKind = 'wood' | 'tile' | 'plaster' | 'fabric' | 'brick';
+
 export type DecorShape = 'box' | 'cyl' | 'sph' | 'torus' | 'disc' | 'heart' | 'shaft' | 'glow' | 'blob' | 'pad';
 
 /**
@@ -42,8 +48,27 @@ export interface DecorPart {
   /** Not lit (glass, bulbs, neon): drawn in its own colour whatever the light. */
   unlit?: boolean;
   group?: DecorGroup;
+  /** Material of a lit part; only drawn when the venue has a `finish`. */
+  surface?: SurfaceKind;
   /** Moves in the wind (palms, grass, flags): drawn in one extra mesh whose vertices the GPU moves every frame. Only for lit parts. */
   sway?: DecorSway;
+}
+
+/**
+ * The finish of a dressed hall: how its surfaces are shaded beyond a flat colour. Pure data; `finish.ts` turns it into one shared lit material.
+ * The room is a rectangle centred on the origin (engine metres).
+ */
+export interface VenueFinish {
+  /** Half width (x) and half depth (z) of the room. */
+  half: readonly [number, number];
+  /** Ceiling height, for the darkening where wall meets ceiling. */
+  height: number;
+  /** Strength of the baked-look darkening where walls meet floor, ceiling and each other, and at the feet of furniture (0 off, 1 full). */
+  ao: number;
+  /** Where the tile grid (0.5 m squares) starts, so grout lines fall on the seams between the tile boxes. */
+  tileOrigin: readonly [number, number];
+  /** Colour of the glancing-angle sheen on polished floors (wood, tile) and how strong it is (0..1). */
+  sheen: { color: string; amount: number };
 }
 
 /**
@@ -103,6 +128,8 @@ export interface VenueDecor {
   fog: { near: number; far: number };
   /** Colour and strength of the two scene lights (the plain venues use white ones). */
   light: { sky: string; ground: string; skyIntensity: number; sun: string; sunIntensity: number };
+  /** Surface shading (grain, grout, weave, corner darkening, floor sheen); a venue without it keeps plain flat colours. */
+  finish?: VenueFinish;
   /** Open-air venues only: sky dome, sea, gulls and sand drawn by shaders, and the sun's direction for the light. */
   atmosphere?: VenueAtmosphere;
 }

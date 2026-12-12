@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import { SOFT_SHAPES, type DecorGroup, type DecorPart, type VenueDecor } from './decor/index.ts';
+import { SURFACE_IDS, finishMaterial } from './finish.ts';
 import { glowMaterial, lambertVertexMaterial, shadeMaterial, unlitVertexMaterial, windMaterial, SWAY_KINDS } from './threeShared.ts';
 
 const HEART = (() => {
@@ -18,7 +19,7 @@ const BOX = new THREE.BoxGeometry(1, 1, 1);
 const scratch = { color: new THREE.Color(), matrix: new THREE.Matrix4(), position: new THREE.Vector3(), quaternion: new THREE.Quaternion(), euler: new THREE.Euler(0, 0, 0, 'YXZ'), scale: new THREE.Vector3() };
 
 /** One part as a bare geometry (position + normal + colour, not indexed), already moved to its place in the scene. Engine (x, z) maps to scene (x, -z). */
-function partGeometry(p: DecorPart): THREE.BufferGeometry {
+function partGeometry(p: DecorPart, tag: boolean): THREE.BufferGeometry {
   const [a = 1, b = 1, c = 1] = p.size;
   const scale = scratch.scale.set(1, 1, 1);
   let base: THREE.BufferGeometry;
@@ -68,6 +69,8 @@ function partGeometry(p: DecorPart): THREE.BufferGeometry {
     colors[i * 3 + 2] = scratch.color.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  // a hall with a finish: every solid part also says what it is made of (0 = plain colour), so one merged mesh can carry wood, tile, plaster, fabric and brick
+  if (tag) g.setAttribute('aSurf', new THREE.BufferAttribute(new Float32Array(count).fill(p.surface ? SURFACE_IDS[p.surface] : 0), 1));
   return g;
 }
 
@@ -200,8 +203,8 @@ export function buildDecor(decor: VenueDecor, owned: THREE.BufferGeometry[]): Bu
   for (const part of decor.parts) {
     const group = part.group ?? 'static';
     if (SOFT_SHAPES.includes(part.shape)) ((part.shape === 'blob' || part.shape === 'pad' ? shade : glow)[group] ??= []).push(softGeometry(part));
-    else if (part.sway && !part.unlit) (wind[group] ??= []).push(withSway(partGeometry(part), part));
-    else ((part.unlit ? unlit : lit)[group] ??= []).push(partGeometry(part));
+    else if (part.sway && !part.unlit) (wind[group] ??= []).push(withSway(partGeometry(part, false), part));
+    else ((part.unlit ? unlit : lit)[group] ??= []).push(partGeometry(part, !part.unlit && decor.finish !== undefined));
   }
   const groups: Partial<Record<DecorGroup, THREE.Group>> = {};
   const groupOf = (g: DecorGroup) => (groups[g] ??= new THREE.Group());
@@ -218,7 +221,7 @@ export function buildDecor(decor: VenueDecor, owned: THREE.BufferGeometry[]): Bu
       groupOf(key).add(mesh);
     }
   };
-  emit(lit, lambertVertexMaterial(), 0);
+  emit(lit, decor.finish ? finishMaterial(decor.venueId, decor.finish) : lambertVertexMaterial(), 0);
   emit(unlit, unlitVertexMaterial(), 0);
   emit(wind, windMaterial(), 0);
   emit(shade, shadeMaterial(), 1);

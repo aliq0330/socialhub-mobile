@@ -1,9 +1,9 @@
-import type { DecorGroup, DecorPart, DecorSway } from './types.ts';
+import { SOFT_SHAPES, type DecorGroup, type DecorPart, type DecorSway, type SurfaceKind } from './types.ts';
 
 /** Small builders shared by the venue decorations (the wedding hall has its own copy of the same ideas). Engine coordinates; y is up. */
 
 export type Side = 'north' | 'south' | 'east' | 'west';
-export type Opt = { ry?: number; rx?: number; rz?: number; unlit?: boolean; group?: DecorGroup; sway?: DecorSway };
+export type Opt = { ry?: number; rx?: number; rz?: number; unlit?: boolean; group?: DecorGroup; sway?: DecorSway; surface?: SurfaceKind };
 
 export const SHADE = '#1B100A';
 export const FLOOR_Y = 0.062;
@@ -13,7 +13,12 @@ export function createKit(hx: number, hz: number, seed0 = 11) {
   const parts: DecorPart[] = [];
   let seed = seed0;
   const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const add = (p: DecorPart) => parts.push(p);
+  /** The material given to every lit solid part added from now on (`surf('wood')` ... `surf()` to stop); a part's own `surface` wins. */
+  let current: SurfaceKind | undefined;
+  const surf = (kind?: SurfaceKind) => {
+    current = kind;
+  };
+  const add = (p: DecorPart) => parts.push(current && p.surface === undefined && !p.unlit && !p.sway && !SOFT_SHAPES.includes(p.shape) ? { ...p, surface: current } : p);
   const box = (w: number, h: number, d: number, color: string, x: number, y: number, z: number, o: Opt = {}) => add({ shape: 'box', x, y, z, size: [w, h, d], color, ...o });
   const cyl = (rt: number, rb: number, h: number, color: string, x: number, y: number, z: number, o: Opt = {}) => add({ shape: 'cyl', x, y, z, size: [rt, rb, h], color, ...o });
   const sph = (r: number, color: string, x: number, y: number, z: number, o: Opt = {}) => add({ shape: 'sph', x, y, z, size: [r], color, ...o });
@@ -128,5 +133,5 @@ export function createKit(hx: number, hz: number, seed0 = 11) {
     }
   };
 
-  return { parts, rnd, add, box, cyl, sph, torus, disc, blob, pad, onWall, wallBox, frame, framed, gallery, rug, fairy, plant, hangPlant };
+  return { parts, rnd, surf, add, box, cyl, sph, torus, disc, blob, pad, onWall, wallBox, frame, framed, gallery, rug, fairy, plant, hangPlant };
 }

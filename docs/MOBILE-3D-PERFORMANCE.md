@@ -1,5 +1,17 @@
 # Mobile 3D and performance
 
+## Update 2026-12-12: the café's surfaces (pilot): wood grain, tile grout, plaster, weave, brick, and corner darkening
+
+* **What.** A dressed hall can set `VenueDecor.finish`. Its lit, vertex-coloured meshes then use one shared material per venue (`finish.ts`, `finishMaterial`) instead of the plain
+  Lambert one. Every vertex carries a material id (`aSurf`: wood, tile, plaster, fabric, brick) and the fragment shader draws the pattern from the **world position**:
+  no textures, no UVs, no texture memory. Plus, for the whole room: ambient occlusion by formula (floor towards the walls, walls and furniture sides at the floor, under the
+  ceiling, in the corners) and a glancing-angle sheen on wood and tile floors. Detail fades out between 9 and 22 m. Only the café has a finish so far; every other venue is drawn exactly as before.
+* **Cost.** Draw calls and triangles are **unchanged** (café, same four views, software GL: 24/24/23/27 draw calls, 32,056 / 32,998 / 26,452 / 33,150 triangles before and after).
+  One more shader program (the finish variant of the lit material). Per lit pixel: 1–4 noise lookups by material, plus the occlusion formula, beyond 22 m only the formula.
+  Not measured on a phone. If it is too slow, the first levers are: drop the wood `figure` and `pores` terms, set `finish.ao` to 0 (skips the occlusion), shorten the 9–22 m fade.
+* **Known risk (desktop view).** The fine wood grain far across a floor can shimmer in motion (aliasing); the fade is meant to hide it. Look for it on the phone.
+* Measured only in headless desktop Chromium with software WebGL. Before/after pictures: `docs/images/cafe-finish/`.
+
 ## Update 2026-12-12: the beach's open sky (atmosphere), wind, and painted shadows that show
 
 * **Approved budget raise (owner, 2026-12-12).** The beach draws three meshes outside its decoration, all small shaders on one clock (`threeShared.sceneClock`):

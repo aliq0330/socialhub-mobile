@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import { buildDecor } from './buildDecor';
+import { finishMaterial, paintGeometry } from './finish';
 import type { Side, SceneSpec } from './sceneSpec';
 import { basicMaterial, geo, lambertMaterial } from './threeShared';
 
@@ -84,7 +85,8 @@ export function buildScene(spec: SceneSpec): BuiltScene {
     const hanging = decor?.groups[side];
     if (!g && !hanging) continue;
     const wall = new THREE.Group();
-    if (g) wall.add(new THREE.Mesh(g, lambertMaterial(p.wall)));
+    // a hall with a finish paints its outer walls as plaster (vertex colour + material id) so they take the same grain and corner darkening as the rest
+    if (g) wall.add(new THREE.Mesh(spec.decor?.finish ? paintGeometry(g, p.wall, 'plaster') : g, spec.decor?.finish ? finishMaterial(spec.decor.venueId, spec.decor.finish) : lambertMaterial(p.wall)));
     if (hanging) wall.add(hanging);
     outerWalls[side] = wall;
     group.add(wall);

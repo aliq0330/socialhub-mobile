@@ -63,6 +63,7 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
   { pattern: /^src\/core\/theme\//, reason: 'Colour values, not text.' },
   { pattern: /\/characters\/(characterSpec|loadCharacter)\.ts$/, reason: 'Mesh and animation clip names inside the GLB files (technical identifiers).' },
   { pattern: /^src\/features\/world\/rendering\/three\/atmosphere\.ts$/, reason: 'GLSL shader source of the sky, sea, sand and gulls (GPU code, not text); never shown to users.' },
+  { pattern: /^src\/features\/world\/rendering\/three\/finish\.ts$/, reason: 'GLSL shader source of the dressed halls\' surfaces (wood, tile, plaster, fabric, brick; GPU code, not text); never shown to users.' },
   { pattern: /^src\/features\/games\/solo\/subway\/rendering\/rider\.ts$/, reason: 'Debug names of the rider\'s 3D objects (Three.js object names); never shown to users.' },
 ];
 

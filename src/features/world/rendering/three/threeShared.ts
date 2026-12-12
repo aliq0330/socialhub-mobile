@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 
+import { disposeFinishMaterials } from './finish.ts';
+
 /**
  * Shared geometries and materials. Every avatar and every scene piece reuses these, so adding a player allocates no
  * new GPU buffers (a big saver on low-end phones). Materials are cached per colour.
@@ -126,6 +128,7 @@ export function glowMaterial(): THREE.MeshBasicMaterial {
 }
 
 export function disposeShared(): void {
+  disposeFinishMaterials();
   for (const g of Object.values(geo)) g.dispose();
   for (const m of lambert.values()) m.dispose();
   for (const m of basic.values()) m.dispose();
