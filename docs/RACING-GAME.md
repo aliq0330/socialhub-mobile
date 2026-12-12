@@ -107,7 +107,21 @@ Each driver drives the car and paint last chosen in practice (stored on the phon
   (`GHOST_DELAY_S`), interpolated with position *and* velocity (cubic Hermite), so 5 packets a second still give a smooth car; gaps over
   1 s or 80 m (lost packets, a respawn) are crossed in a straight line. Ghosts are see-through (opacity 0.6), glow faintly in their paint and
   carry a small marker; the minimap shows them as red dots. A ghost is a picture only: it never touches the physics or a result.
-- **Live order** in the HUD is a hint: my distance against each ghost's distance carried forward by its speed (it is drawn in the past).
+- **Live order** (phase 3, `engine/standings.ts`) is a hint shown in the HUD place and on the board beside the track: verified finishers
+  first (the server's order), then drivers who crossed the line but are not verified yet (in crossing order, shown as "Checking…"), then the
+  drivers still racing by distance (a ghost is carried forward by its speed unless its last message is older than 2 s), a driver never
+  heard from last among them, and the drivers who are out at the end. Each racing row shows its lap.
+- **Server clock and away time** (phase 3, `engine/clock.ts`): an online race is always at the step the room's clock says. A frame plays
+  at most 8 steps with the player's controls; when the phone is more than 1 s behind (the app was in the background, a long freeze),
+  the missing time is driven at once with the brake held ("away" steps, recorded in the tape like any other step, up to 30 s per frame).
+  `ClockFollower` keeps the clock smooth: it runs on the phone's wall clock and only jumps to the room's clock when that moved by more
+  than 0.5 s. Going to the background also releases every held button.
+- **Resume** (phase 3, `engine/resume.ts`): every 3 s and when the app goes to the background the tape so far is kept on the phone
+  (`games.racing.live.v1`, one race, with session, user, slot and car). When the race screen opens again in the same race (the app was
+  killed, the room was left and opened), the same engine replays the kept tape to exactly the same car, the recorder continues the same
+  tape and the time in between is caught up as away time; the screen says so. The verifier sees one unbroken run.
+- **Crossing mark** (phase 3): when the phone crosses the line it sends `game_act {"type": "crossed"}`; the server stores ITS OWN race
+  clock (`crossed_ms`, once). The board shows the driver as finishing and the verified result is bound by it (below).
 - **Tape:** the phone records every input it applied, from the first countdown step to the step that crosses the line, plus a full car
   state snapshot every 240 steps (`racing/engine/tape.ts`, base64, version 1).
 - **Verification:** `supabase/functions/racing-verify` checks the session, reads the room's settings and my slot from the database
@@ -117,7 +131,9 @@ Each driver drives the car and paint last chosen in practice (stored on the phon
   1-ULP different sin/cos/atan2 → 1.2e-10 m after 3 laps), while teleports, unearned nitro, edited inputs or a wrong car/slot/circuit are
   refused (`diverged`, `bad_tape`, ...). The replay's time, best lap and drift score are recorded with `racing_submit_record`, which also
   refuses a time longer than the server's elapsed race time + 2 s (`too_fast`) or past the cut (`too_slow`). A time the phone claims is never
-  sent.
+  sent. Phase 3 adds the other side (`20261213000000_racing_boards.sql`): the replayed time may not be much SHORTER than the real time
+  between the green light and the crossing mark (or the submission when no mark arrived): more than 10 s + 5 % of the time behind is
+  refused as `behind_clock` (a race driven in slow motion). An honest phone keeps to the clock (away time above), so it is never that far behind.
 - **Places:** by verified time, or by drift score then time in drift mode; equal results share a place; points (n − place + 1) × 100. The
   race ends when everyone has finished or given up, 60 s after the first finisher, or at 10 minutes.
 - **Leaving / giving up:** the X leaves the room (the screen confirms); "Give up" marks the driver as not finished. A driver out of the race
@@ -125,9 +141,10 @@ Each driver drives the car and paint last chosen in practice (stored on the phon
 
 ### 3.3 Limits of the ghost model (honest)
 - No contact racing: cars pass through each other by design.
-- A phone that falls behind real time (backgrounded, very slow frames) simply has a slower clock; its time is still the replay's time.
-  A modified client could drive in slow motion; the server only bounds the time by the real elapsed time (+2 s). A tighter bound
-  (submission must arrive close to `start_at` + time) is Phase 3 work.
+- *(Phase 2 text, superseded by phase 3)* A phone that falls behind real time simply had a slower clock. Since phase 3 the phone keeps to the
+  server clock (away time with the brake) and the server refuses a run more than 10 s + 5 % behind the real time (`behind_clock`). What is
+  still possible: a modified client can use that slack (up to ~10 s + 5 %) as slow motion, and a tool-made tape of humanly possible inputs
+  passes (like the Subway verifier).
 - Ghosts are drawn about half a second in the past, so a ghost beside you is really a little further ahead; the live order corrects for it.
 - Quota: 8 drivers × 5 Hz → 40 messages/s sent and ~280/s delivered (each message reaches 7 others); a 3-minute 8-driver race is roughly
   50 k delivered Realtime messages. Not measured on the free plan.
@@ -142,7 +159,7 @@ client prediction + reconciliation. It would allow car contact but needs a host,
 | --- | --- | --- |
 | 1 | Analysis (this document), engine, Three.js render system, 5 placeholder cars, 3 circuits, chase camera, vehicle physics, practice screen, HUD, touch + keyboard controls, quality levels, local bests | **MERGED** (PR #58) |
 | 2 | Ghost multiplayer: `racing` room game (migration + rollback + local verification), tape + segmented verification, `racing-verify` Edge Function, online race view with ghosts, room settings, results | **CODE_COMPLETE**, not proven live (§7) |
-| 3 | Per-circuit leaderboards (day/week/year/all), race history, better live order, resume after backgrounding, tighter time bound | NOT_STARTED |
+| 3 | Per-circuit leaderboards (day/week/year/all), race history, better live order, resume after backgrounding, tighter time bound | **CODE_COMPLETE** (§8) |
 | 4 | Social + lobby polish: car/paint choice per player in the lobby, invite/quick match/share to chat, host handover, 8-player load test | NOT_STARTED |
 | 5 | Visual quality: licensed GLB cars (recorded licence), better track dressing, light post-processing on High only, audio | NOT_STARTED |
 | 6 | Rewards backend (XP, coins, unlocks) computed in SQL from server results; replaces the mock rewards service | NOT_STARTED |
@@ -213,3 +230,33 @@ the racing settings (drivers, circuit, laps, mode). Practice still works. No pag
 **Not checked:** a real room with real accounts on Supabase (needs the deploy and a live test), the finish → verification → results card
 path in the browser (covered by Node tests of the handler, the bundle and the replay), any phone, two real phones seeing each other.
 
+
+## 8. What Phase 3 contains
+
+- Server: migration `20261213000000_racing_boards.sql`: `racing_leaderboard(track, laps, mode, period, lim)` (each user's best verified
+  result on that circuit / laps / mode for today, this week, this year (midnight Europe/Istanbul) or all time; classic and nitro by time,
+  drift by drift score then time; equal results share a rank; blocked users hidden both ways; my own row as `me`; only `racing_runs`, which
+  only the service role writes), `racing_history(lim)` (my last finished races: circuit, laps, mode, drivers, my status / place / time,
+  the winner without a profile when blocked), the `crossed` action and `crossed_ms` in the view, the `behind_clock` bound (§3.2), index
+  `game_sessions_racing_done_idx`. Rollback `supabase/rollback/20261213000000_racing_boards.down.sql` puts back the phase 2 bodies
+  (run it before the phase 2 rollback). Local verification `supabase/verification/local_racing_boards.py`: 77 checks (grants, the mark,
+  slow motion, history, boards, Istanbul day boundary, blocking, rollback and re-apply); `local_racing.py` still 82/82.
+- Engine: `clock.ts` (`targetTick`, `stepPlan`, `ClockFollower`), `resume.ts` (`SavedRace`, `parseSavedRace`, `replayInto`),
+  `standings.ts` (`liveOrder`, `livePosition`), `GhostCar.age`. Tests `__tests__/phase3.test.ts` (15): plans, a 7 fps phone stays within
+  a second, a 2-minute absence is caught up in a few frames, a resumed tape equals the original and still verifies with 6 s of away time,
+  saved races only for the same session / user / slot, live order cases.
+- Client: `RacingStage` online mode on the server clock (away steps, tape kept every 3 s, `saveTape()`), a long frame never lowers the
+  quality; `RacingRaceView` (AppState: release the buttons and keep the tape; resume with the kept car; `crossed` before the tape is sent;
+  live board with place, lap, "Checking…"); `screens/RacingLeaderboardScreen.tsx` at `/games/solo/racing-leaderboard` (circuit, laps,
+  mode and period chips; my best; the list; "My races"), linked from the game page, the race results card and the practice menu;
+  `racingLeaderboard` / `racingHistory` in the games service; error text for `behind_clock`; Turkish and English.
+- Tests: `npm test` 1063/1063 (new: 15 engine, 4 mappers, 2 service); `i18n:check` 63/63.
+
+Checked in a desktop browser (web export, headless Chromium, software GL, 390×844) with local harness pages that were **not committed**:
+the real `RacingRaceView` with a fake room (one autopilot ghost, one driver already across the line, one who gave up): live board
+"1. Checking… / 2. Lap 1/1 / 3. You Lap 1/1 / 4. Did not finish"; the page's main thread frozen for 5 s → the race clock caught up at once
+(HUD 0:11.2 before, 0:17.1 right after, room clock 17.2 s); a page reload → the race resumed from the kept tape (car mid-lap, not on the
+grid, "Back in the race" note); the leaderboard and "My races" screens with sample data in Turkish and English (long Turkish names fit; the
+history rows were cut off at first and were changed to show result, winner and date on separate lines). No page errors.
+**Not checked:** a phone; iOS really suspending and killing the app (AppState was not exercised, only a frozen page and a reload); the
+live end-to-end run is in `PROJECT_PROGRESS.md` (it needs the deployed migration).
