@@ -594,8 +594,14 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Birleştirme:** PR #65 MERGED (`69a74a6`); Deploy günlüğünde "Remote database is up to date" (migration yok) ve EAS "Published!".
 - **Açık iş:** sahibin iPhone'da sesleri ve yeni arabaları denemesi; Faz 6 (ödüller).
 
+## 10al. Türk Körebe: anlayış özeti + oynanabilir mockup (2026-12-12, sahibin isteği: "Bunu önce uygulamadan önce ne istediğimi anladığını anlat ve örnek bir mockup yap")
+- **Durum:** `NOT_STARTED` (uygulama başlamadı; sahibin onayı ve aşağıdaki kararlar bekleniyor). Koda dokunulmadı.
+- **Yapılan:** isteğin anlayış özeti sahibine yazıldı; tek dosyalık Three.js mockup'ı (claude.ai artifact, sahibine özel): 12×9 m süslü salon (kilim halı, lambri, çini friz, kemerli nişler, pencere ışık huzmeleri, hareketli köşe perdesi), ilkel şekillerden 7 karakter, 6 bot, ebe gözbağı, joystick + Koş/Eğil/Alkış/Islık/Dokun, ebe HUD'ı (karanlık görüş, ses yönü yayları, Yakala/Dinle), yakalama kamerası + sarsıntı, kimlik tahmini, rol değişimi, izleyici kamerası, sonuç ekranı, kalite profilleri. Masaüstü headless Chromium'da (yazılım render) ekran görüntüsüyle kontrol edildi, konsol hatası yok. **Telefonda açılmadı.** Mockup `MOCK`: sunucu, gerçek çok oyunculu, sesli sohbet ve SocialHub avatarı yok.
+- **Sahibin kararı gereken noktalar:** (1) Colyseus için Node sunucusu barındırma yeri (repoda yok; Racing'de Cloudflare token'ı geçersizdi), (2) sesli sohbet (Agora/LiveKit) yerel modül ister, Expo Go'da çalışmaz → geliştirme derlemesi (dev build) gerekir, (3) post-processing expo-gl'de sınırlı ve RULES K.1 gölge/ışık bütçesi, (4) tek PR yerine iş paketleri hâlinde PR (RULES F.1 birleştirme onayı).
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-12
+- **Görev (en son):** Türk Körebe anlayış özeti + mockup (bölüm 10al, uygulama başlamadı). Bundan önce:
 - **Görev:** SocialHub Racing Faz 5: lisanslı araçlar, pist süsleri, sesler (bölüm 10ak). Önceki: Faz 4 (10aj, PR #63 MERGED).
 - **Önemli dosyalar:** `src/features/games/racing/rendering/{carGlb,meshCar,carMeshes.data,trackDressing}.ts`, `src/features/games/racing/audio/{mix,useRacingSound}.ts`, `src/features/games/racing/assets/` (sesler + `THIRD_PARTY.md`), `src/features/games/racing/components/{RacingStage,SoundToggle}.tsx`, `tools/racing/{bake_cars,make_nitro_sound}.py`, `docs/RACING-GAME.md` §10, `docs/HANDOFF-RACING.md`.
 - **Son durum:** `tsc` temiz, `npm test` 1079/1079, `i18n:check` 63/63, web dışa aktarma + Chromium (görüntü + ses çağrıları); PR #65 MERGED (CI, Web, Deploy yeşil; EAS yayımlandı); telefonda denenmedi.
