@@ -7,7 +7,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Button, Card, Chip, EmptyState, Notice, Screen, Text, TextField } from '@/shared/components';
 
-import { defaultSettings, GAME_MANIFESTS } from '../engine/catalog';
+import { defaultSettings, GAME_MANIFESTS, GAME_SETTINGS } from '../engine/catalog';
 import type { Visibility } from '../engine/types';
 import { useGameAction } from '../hooks/gameQueries';
 import { gameTexts } from '../labels';
@@ -38,6 +38,8 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
   const action = useGameAction();
   const [name, setName] = useState(() => t('games.create.defaultName', { name: gameTexts(gameId).name }));
   const atVenue = !!venueRoomId;
+  // A race (autoStart): the host only picks how many riders; it starts by itself when the last one joins.
+  const autoStart = manifest?.autoStart === true;
   const [visibility, setVisibility] = useState<Visibility>(atVenue ? 'private' : initialVisibility === 'private' || initialVisibility === 'friends' ? initialVisibility : 'public');
   const [maxPlayers, setMax] = useState(() => (manifest ? Math.min(manifest.maxPlayers, Math.max(manifest.minPlayers, 4)) : 2));
   const [minPlayers, setMin] = useState(() => manifest?.minPlayers ?? 2);
@@ -52,7 +54,14 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
     try {
       const roomId = venueRoomId
         ? await action.run(() => gamesService.createVenueRoom(venueRoomId, { gameId, name: name.trim(), visibility, maxPlayers, settings }))
-        : await action.run(() => gamesService.createRoom({ gameId, name: name.trim(), visibility, maxPlayers, minPlayers: Math.min(minPlayers, maxPlayers), settings, allowSpectators: spectators }));
+        : await action.run(() =>
+            gamesService.createRoom({
+              gameId, name: name.trim(), visibility, maxPlayers,
+              minPlayers: autoStart ? manifest.minPlayers : Math.min(minPlayers, maxPlayers),
+              settings,
+              allowSpectators: autoStart ? manifest.spectators : spectators,
+            }),
+          );
       router.replace(ROUTES.gameRoom(roomId));
     } catch (e) {
       setError(e instanceof Error ? e.message : t('games.errors.unknown'));
@@ -75,10 +84,11 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
           <View style={styles.chips}>{VIS.map((v) => <Chip key={v.value} label={v.label} selected={visibility === v.value} onPress={() => setVisibility(v.value)} />)}</View>
         </View>
         <View style={styles.field}>
-          <Text variant="captionStrong" tone="secondary">{t('games.create.maxPlayers')}</Text>
+          <Text variant="captionStrong" tone="secondary">{autoStart ? t('games.subway.create.riders') : t('games.create.maxPlayers')}</Text>
           <View style={styles.chips}>{range(manifest.minPlayers, manifest.maxPlayers).map((n) => <Chip key={n} label={String(n)} selected={maxPlayers === n} onPress={() => setMax(n)} />)}</View>
+          {autoStart ? <Text variant="caption" tone="muted">{t('games.subway.create.ridersHint')}</Text> : null}
         </View>
-        {atVenue ? null : (
+        {atVenue || autoStart ? null : (
           <>
             <View style={styles.field}>
               <Text variant="captionStrong" tone="secondary">{t('games.create.minPlayers')}</Text>
@@ -93,9 +103,11 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
             </View>
           </>
         )}
-        <Card>
-          <SettingsForm gameId={gameId} value={settings} onChange={setSettings} />
-        </Card>
+        {(GAME_SETTINGS[gameId]?.length ?? 0) > 0 ? (
+          <Card>
+            <SettingsForm gameId={gameId} value={settings} onChange={setSettings} />
+          </Card>
+        ) : null}
         {error ? <Notice tone="error" message={error} /> : null}
         <Button label={t('games.create.submit')} icon="add-circle" loading={action.isPending} disabled={name.trim().length === 0} onPress={() => void submit()} />
       </View>

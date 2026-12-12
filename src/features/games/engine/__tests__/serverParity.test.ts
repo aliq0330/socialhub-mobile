@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 
 import { GAME_MANIFESTS, GAME_SETTINGS } from '../catalog.ts';
 import { ROOM_TRANSITIONS } from '../lifecycle.ts';
+import { AFTER_FIRST, COUNTDOWN_SECONDS, RACE_LIMIT } from '../../solo/subway/engine/race.ts';
 import { tolerance } from '../matchmaking.ts';
 import { MEMORY_DIFFICULTIES, MEMORY_SECONDS, boardSize } from '../rules/memory.ts';
 import { TRIVIA_CATEGORIES, TRIVIA_ROUNDS, TRIVIA_SECONDS } from '../rules/trivia.ts';
@@ -17,10 +18,11 @@ import { GAME_CODE_KEYS } from '../../services/errors.ts';
  */
 const SQL = readFileSync(new URL('../../../../../supabase/migrations/20260901000000_games_phase7.sql', import.meta.url), 'utf8');
 const SQL2 = readFileSync(new URL('../../../../../supabase/migrations/20261001000000_games_venue_chat.sql', import.meta.url), 'utf8');
+const SUBWAY = readFileSync(new URL('../../../../../supabase/migrations/20261212000000_subway_race.sql', import.meta.url), 'utf8');
 
 describe('client mirrors match the migration', () => {
   it('seeds the same games (id, category, version, seats, minutes, icon) as GAME_MANIFESTS', () => {
-    const seeds = [...SQL.matchAll(/\('([a-z_]+)', '([a-z]+)', '(\d+\.\d+\.\d+)', (\d+), (\d+), (true|false), (true|false), (\d+), '([a-z-]+)', \d+,/g)];
+    const seeds = [...(SQL + SUBWAY).matchAll(/\('([a-z_]+)', '([a-z]+)', '(\d+\.\d+\.\d+)', (\d+), (\d+), (true|false), (true|false), (\d+), '([a-z-]+)', \d+,/g)];
     assert.equal(seeds.length, GAME_MANIFESTS.length);
     for (const m of GAME_MANIFESTS) {
       const s = seeds.find((x) => x[1] === m.id);
@@ -89,5 +91,26 @@ describe('client mirrors match the migration', () => {
     for (const t of tables) assert.ok(SQL.includes(`alter table public.${t} enable row level security`), `${t}: RLS`);
     assert.ok(!/grant [a-z, ]+ on (table )?public\.game_[a-z_]+ to (anon|authenticated)/.test(SQL), 'no direct table grants on game tables');
     assert.ok(!/grant execute on function public\.game_[a-z_]+\([^)]*\) to anon/.test(SQL), 'no game function for anon');
+  });
+
+  it('subway race: the same seats, autoStart, clocks and translated codes as the migration', () => {
+    const m = GAME_MANIFESTS.find((x) => x.id === 'subway')!;
+    assert.ok(m.autoStart && SUBWAY.includes('"autoStart": true'), 'autoStart on both sides');
+    assert.deepEqual(GAME_SETTINGS.subway, [], 'no settings: the seats are the only choice');
+    assert.ok(SUBWAY.includes(`when 'countdown' then ${COUNTDOWN_SECONDS} when 'limit_ms' then ${RACE_LIMIT * 1000} when 'after_first_ms' then ${AFTER_FIRST * 1000}`), 'race clocks');
+    const raised = new Set([...SUBWAY.matchAll(/raise exception '([a-z_]+)'/g)].map((x) => x[1]!));
+    const shared = new Set(['not_signed_in', 'not_found', 'rate_limited']);
+    assert.deepEqual([...raised].filter((c) => !GAME_CODE_KEYS[c] && !shared.has(c)), []);
+  });
+
+  it('subway race: definer functions, service-only submissions, signed-in-only reads, RLS on the runs', () => {
+    const bodies = SUBWAY.split('create or replace function ').slice(1);
+    for (const b of bodies.filter((x) => !x.startsWith('public._subway_const(') && !x.startsWith('public._subway_since('))) {
+      assert.ok(/security definer set search_path = ''/.test(b.slice(0, 400)), b.slice(0, 60));
+    }
+    assert.ok(SUBWAY.includes('alter table public.subway_runs enable row level security') && SUBWAY.includes('revoke all on public.subway_runs from anon, authenticated'));
+    assert.match(SUBWAY, /grant execute on function public\.subway_submit_open\(uuid, text, uuid\), public\.subway_submit_record\([^)]*\)\s+to service_role;/);
+    assert.ok(!/subway_submit_[a-z]+\([^)]*\)[^;]*to authenticated/.test(SUBWAY), 'clients cannot submit');
+    assert.ok(!/to anon/.test(SUBWAY), 'nothing for anon');
   });
 });

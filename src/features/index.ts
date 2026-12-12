@@ -82,7 +82,7 @@ export {
   WorldScreen,
   WorldVenueScreen,
 } from './world';
-export { CreateGameRoomScreen, GameDetailScreen, GameHistoryScreen, GameLeaderboardScreen, GameRoomScreen, GamesScreen, QuickMatchScreen, SubwayGameScreen } from './games';
+export { CreateGameRoomScreen, GameDetailScreen, GameHistoryScreen, GameLeaderboardScreen, GameRoomScreen, GamesScreen, QuickMatchScreen, SubwayGameScreen, SubwayLeaderboardScreen } from './games';
 export { ChatNotificationsScreen, ChatScreen, ChatSearchScreen, GroupInfoScreen, JoinGroupScreen, MessagesScreen, NewChatScreen, NewGroupScreen } from './chat';
 export { CreateScreen } from './social';
 export { VenueDetailScreen, VenueRoomScreen, VirtualPlacesScreen } from './venues';

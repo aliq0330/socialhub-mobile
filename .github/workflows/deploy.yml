@@ -2,8 +2,9 @@ name: Deploy
 
 # On every merge to main:
 #   1. database  - apply pending Supabase migrations (after a plan you can read, and an optional approval)
-#   2. app       - publish the JavaScript bundle to the Expo "preview" channel (what Expo Go loads)
-# The app job waits for the database job, so a new app never ships before the schema it needs.
+#   2. functions - deploy the Supabase Edge Functions in supabase/functions (today: subway-verify)
+#   3. app       - publish the JavaScript bundle to the Expo "preview" channel (what Expo Go loads)
+# The functions and app jobs wait for the database job, so neither ships before the schema it needs.
 #
 # Secrets to create (Settings > Secrets and variables > Actions): SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, EXPO_TOKEN.
 # Setup steps and the one-time baseline are in docs/DEPLOYMENT.md. This workflow has NOT been run yet.
@@ -104,6 +105,24 @@ jobs:
       - run: supabase link --project-ref "$SUPABASE_PROJECT_REF"
       - name: Apply migrations
         run: supabase db push --remote --yes
+
+  functions:
+    needs: [database-plan, database]
+    # Same rule as the app: after the database job succeeded or had nothing to do; never after a failure.
+    if: ${{ !cancelled() && !failure() && github.event.inputs.plan_only != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - name: Deploy subway-verify
+        # --use-api bundles on Supabase's side (no Docker). The function checks the caller's session itself (handler.ts),
+        # so the gateway's JWT check is off. Its keys come from the Edge runtime, never from the repository.
+        run: supabase functions deploy subway-verify --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
 
   app:
     needs: [database-plan, database]

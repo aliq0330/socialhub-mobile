@@ -50,6 +50,8 @@ export interface SubwayGameHandle {
   jump(): void;
   flip(): void;
   setPaused(paused: boolean): void;
+  /** The input tape of the full run that just finished (for the server leaderboard), or null. */
+  fullRunTape(): number[][] | null;
 }
 
 interface Props {
@@ -131,6 +133,7 @@ export const SubwayGame = forwardRef<SubwayGameHandle, Props>(function SubwayGam
       publish.current = true;
       session.current.press('flip');
     },
+    fullRunTape: () => session.current.fullRunTape(),
     setPaused: (p) => {
       paused.current = p;
       if (p) {

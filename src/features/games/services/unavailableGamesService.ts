@@ -39,6 +39,9 @@ export const unavailableGamesService: GamesService = {
   shareToChat: () => no(),
   chatInvite: () => no(),
   joinFromChat: () => no(),
+  submitSubway: () => no(),
+  subwayLeaderboard: () => no(),
+  subwayGhosts: () => ({ send: () => undefined, close: () => undefined }),
   subscribeRoom: (_roomId, handlers) => {
     handlers.onStatus('closed');
     return () => undefined;

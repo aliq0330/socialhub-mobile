@@ -1,6 +1,9 @@
 import { cuts, gaps, jaws } from './course.ts';
 import { Run, dt, type Control, type FailReason } from './sim.ts';
+import { PRACTICE_POINTS, checkpointTick, encodeAttempt } from './race.ts';
 import { pilot } from './tape.ts';
+
+export { PRACTICE_POINTS };
 
 /*
  * The game flow of the "Subway Game" (MIT, (c) 2026 avenoxai, see docs/SUBWAY-GAME.md): menu, run, replay of the winning line,
@@ -8,8 +11,6 @@ import { pilot } from './tape.ts';
  * deterministic and unit-tested; the screen only feeds it buttons and a clock.
  */
 
-/** Practice checkpoints (seconds into the run) the "previous sector" button can return to. */
-export const PRACTICE_POINTS: readonly number[] = [0, 1.12, 3.7, 6.8, 14.34, 16.46, 19.2, 21.1, 23, 25.3, 27, 29.73, 32.38, 35.56, 37.42];
 /** The approach to the knot: start there, upside down on the rail. */
 export const KNOT_START = 29.75;
 /** The recorded winning run is 38.78 s long; the demo / replay show it to here. */
@@ -86,10 +87,7 @@ export class Session {
     let ticks = 0;
     const prior = this.inputTape;
     if (type === 'back') {
-      const g = this.run;
-      const errorAt = g.reason === 'fall' ? g.launchT : (g.dead ?? g.finish ?? g.time);
-      const target = PRACTICE_POINTS.filter((t) => t < errorAt - 0.36).at(-1) || 0;
-      ticks = Math.round(target / dt);
+      ticks = checkpointTick(this.run);
     } else if (type === 'knot') ticks = Math.round(KNOT_START / dt);
     else if (type === 'restart') ticks = this.startAt;
     this.queuedJump = this.queuedFlip = false;
@@ -146,6 +144,18 @@ export class Session {
     this.startAt = upTo;
     this.reset('restart');
     return true;
+  }
+
+  /**
+   * The input tape of a full run that crossed the finish (the server replays it for the leaderboard), or null: practice runs,
+   * crashes and replays have none. Only the steps up to the finish are sent.
+   */
+  fullRunTape(): number[][] | null {
+    const g = this.run;
+    if (this.training || this.startAt !== 0 || g.finish === undefined || g.reason) return null;
+    const upTo = Math.round(g.finish / dt);
+    if (this.inputTape.length < upTo) return null;
+    return [encodeAttempt(this.inputTape.slice(0, upTo))];
   }
 
   /** The numbers the result card shows (valid while `mode` is `result`). */

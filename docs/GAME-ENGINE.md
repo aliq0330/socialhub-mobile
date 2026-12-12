@@ -46,6 +46,7 @@ at most 5 open rooms per user.
 | --- | --- | --- |
 | Trivia (2–12) | Same question for all; choices shuffled per session; correct = 100 + ⌊50 × time left / total⌋, wrong 0; reveal when all answered or time is up (4 s), then the next question; ends after 5/10/15 questions. A player who leaves keeps their points but is ranked last with a loss; the others play on. | The right answer and everyone's choices until the reveal; the score change of the open question. |
 | Word chain (2–8) | Turn order; the word must start with the last letter of the previous word (a final "ğ" passes the letter before it), be in the room-language dictionary and unused (if no unused word exists for the letter, any letter is allowed); points = letters; timeout costs a life; last player standing +15; ends at the word limit. | nothing secret (the dictionary is not readable as a table). |
+| Subway race (2–7) | Countdown 6 s, then everyone rides the same course; a finish counts only after the `subway-verify` Edge Function replayed the rider's input tape (service-role `subway_submit_record`); cut = min(3 min, first finish + 1 min); place by time, points (n − place + 1) × 100. Details: `docs/SUBWAY-GAME.md` §5. | Nothing secret; ghost poses go over a separate private topic and decide nothing. |
 | Memory (1–4) | Board 4×3 / 4×4 / 4×5 / 5×6 shuffled on the server; flip two cards on your turn; pair = 100 and you go again; mismatch shown for 1.5 s, turn passes; solo bonus max(0, 50 × pairs − 10 × misses). | Symbols of face-down cards. |
 
 ## 4. Client parts (`src/features/games`)
@@ -70,6 +71,14 @@ statuses, settings bounds, scoring and tolerance formulas, every raised error co
    `games/<id>/` implementing `GameViewProps`; register it in `games/registry.ts`; the action type in `GameAction`; texts under
    `games.catalog.<id>.*` (tr + en). Nothing in the engine, the room screens or the other games changes.
 3. Run `npm test` (the parity test fails until both sides agree), the local SQL script, and a live multi-user run.
+
+Options added with the Subway race (2026-12-12):
+* manifest `autoStart: true`: `_game_join` starts the room by itself when the seats are full (`_game_autostart`); the create screen then asks only
+  for the number of players and the lobby says how many are still missing.
+* client module `fullScreen: true`: while the game runs, the room screen hides its header and swipe-back and the view gets `onLeave`;
+  `Results`: an extra component above the common results.
+* A result that needs heavy checking (replaying inputs) is not sent through `game_act`: an Edge Function verifies it and applies it with a
+  service-role-only function; the handler accepts that kind only from there.
 
 ## 6. Realtime and reconnection
 

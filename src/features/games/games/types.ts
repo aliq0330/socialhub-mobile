@@ -13,8 +13,14 @@ export interface GameViewProps {
   /** Sends one move; resolves with the server's error code, or null when accepted. */
   act(action: GameAction): Promise<string | null>;
   pending: boolean;
+  /** Asks to leave the room (with the screen's confirmation). Full-screen views draw their own way out with it. */
+  onLeave?: () => void;
 }
 
 export interface GameClientModule {
   View: ComponentType<GameViewProps>;
+  /** The view takes the whole screen while the game runs (no header, no scrolling), e.g. the 3D Subway race. */
+  fullScreen?: boolean;
+  /** Shown above the common results (rank, points) when the game is over, e.g. race times. */
+  Results?: ComponentType<{ snapshot: RoomSnapshot; me: string | null }>;
 }

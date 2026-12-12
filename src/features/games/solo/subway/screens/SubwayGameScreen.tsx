@@ -4,13 +4,17 @@ import { AppState, Pressable, ScrollView, View, useWindowDimensions } from 'reac
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useCurrentUserId } from '@/features/account/public';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, Icon, Text } from '@/shared/components';
 
+import { formatRaceTime } from '../../../engine/subway';
+import { gamesService } from '../../../services';
 import { SubwayControls, NO_BUTTONS, type HeldButtons } from '../components/SubwayControls';
+import { useKeyboardControls } from '../components/useKeyboardControls';
 import { SubwayGame, sameFrame, type GameStatus, type SubwayFrame, type SubwayGameHandle } from '../components/SubwayGame';
 import type { RunResult } from '../engine/session';
 import { CUE_LABEL, FAIL_HINT } from '../labels';
@@ -40,11 +44,16 @@ const createStyles = (t: Theme) => ({
   center: { alignItems: 'center' as const, gap: t.spacing.md },
 });
 
+/** The server's answer for a finished solo run (only full runs that beat the ghost are sent, and only when signed in). */
+type Verify = { state: 'idle' } | { state: 'sending' } | { state: 'recorded'; timeMs: number; today: number | null } | { state: 'failed'; message: string };
+
 const INITIAL: SubwayFrame = { mode: 'home', lap: 1, time: 0, kmh: 0, cue: null, training: false, canTakeOver: false, waiting: false, fromStart: false };
 
 /**
  * The Subway Game: a one-hoverboard, two-lap time trial (ported from the MIT-licensed "Subway Game" by avenoxai, `docs/SUBWAY-GAME.md`).
- * Full screen; it closes with its X only (a sideways swipe would steer). Everything runs on the phone: no account, no server.
+ * Full screen; it closes with its X only (a sideways swipe would steer). The game runs on the phone without an account; when the
+ * player is signed in, a full run that beat the ghost is sent as an input tape to the server, which replays it and puts the time
+ * it finds on the leaderboards (docs/SUBWAY-GAME.md).
  */
 export function SubwayGameScreen() {
   const t = useT();
@@ -65,6 +74,8 @@ export function SubwayGameScreen() {
   const [paused, setPausedState] = useState(false);
   const [showHow, setShowHow] = useState(false);
   const { best, record } = useSubwayBest();
+  const me = useCurrentUserId();
+  const [verify, setVerify] = useState<Verify>({ state: 'idle' });
 
   const setPaused = useCallback((p: boolean) => {
     setPausedState(p);
@@ -96,8 +107,18 @@ export function SubwayGameScreen() {
     (r: RunResult) => {
       setResult(r);
       setNewBest(record(r));
+      const tape = r.won && !r.practice ? game.current?.fullRunTape() : null;
+      if (!tape || !me || gamesService.source === 'unavailable') {
+        setVerify({ state: 'idle' });
+        return;
+      }
+      setVerify({ state: 'sending' });
+      void gamesService.submitSubway({ mode: 'solo', roomId: null, tape }).then((answer) => {
+        if (answer.ok) setVerify({ state: 'recorded', timeMs: answer.value.timeMs, today: answer.value.best?.day ?? null });
+        else setVerify({ state: 'failed', message: answer.error.message });
+      });
     },
-    [record],
+    [record, me],
   );
 
   const close = () => {
@@ -107,6 +128,7 @@ export function SubwayGameScreen() {
   const run = (action: () => void) => () => {
     setResult(null);
     setNewBest(false);
+    setVerify({ state: 'idle' });
     setShowHow(false);
     setPaused(false);
     action();
@@ -114,6 +136,7 @@ export function SubwayGameScreen() {
   const seconds = (value: number) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
   const playing = frame.mode === 'play';
+  useKeyboardControls(held, () => game.current?.jump(), () => game.current?.flip(), playing && !paused);
   const home = frame.mode === 'home' && status === 'ready';
   const cardMax = windowHeight - insets.top - insets.bottom - 48;
 
@@ -213,6 +236,8 @@ export function SubwayGameScreen() {
               <Button label={t('games.solo.subway.menu.start')} icon="play" onPress={run(() => game.current?.start())} fullWidth />
               <Button label={t('games.solo.subway.menu.watch')} icon="eye-outline" variant="secondary" onPress={run(() => game.current?.watch())} fullWidth />
               <Button label={t('games.solo.subway.menu.knot')} icon="barbell-outline" variant="secondary" onPress={run(() => game.current?.practiceKnot())} fullWidth />
+              <Button label={t('games.subway.solo.race')} icon="people-outline" variant="secondary" onPress={() => router.push(ROUTES.gameNew('subway'))} fullWidth />
+              <Button label={t('games.subway.board.open')} icon="trophy-outline" variant="secondary" onPress={() => router.push(ROUTES.subwayLeaderboard('solo'))} fullWidth />
               <Button label={showHow ? t('games.solo.subway.close') : t('games.solo.subway.menu.howTitle')} icon="help-circle-outline" variant="ghost" onPress={() => setShowHow((v) => !v)} fullWidth />
               {showHow ? (
                 <View style={styles.gap}>
@@ -261,8 +286,19 @@ export function SubwayGameScreen() {
               ) : best !== null ? (
                 <Text variant="caption" tone="muted">{t('games.solo.subway.result.best', { time: seconds(best) })}</Text>
               ) : null}
+              {verify.state === 'sending' ? <Text variant="caption" tone="secondary">{t('games.subway.solo.sending')}</Text> : null}
+              {verify.state === 'recorded' ? (
+                <Text variant="captionStrong" tone="accent">
+                  {verify.today !== null && verify.today < verify.timeMs
+                    ? t('games.subway.solo.recordedToday', { time: formatRaceTime(verify.timeMs), best: formatRaceTime(verify.today) })
+                    : t('games.subway.solo.recorded', { time: formatRaceTime(verify.timeMs) })}
+                </Text>
+              ) : null}
+              {verify.state === 'failed' ? <Text variant="caption" tone="danger">{t('games.subway.solo.failed', { reason: verify.message })}</Text> : null}
+              {result.won && !result.practice && !me ? <Text variant="caption" tone="muted">{t('games.subway.solo.signIn')}</Text> : null}
               <Button label={t('games.solo.subway.result.retry')} icon="refresh" onPress={run(() => game.current?.retry())} fullWidth />
               <Button label={t('games.solo.subway.result.previous')} variant="secondary" onPress={run(() => game.current?.previousSector())} fullWidth />
+              {verify.state === 'recorded' ? <Button label={t('games.subway.board.open')} icon="trophy-outline" variant="secondary" onPress={() => router.push(ROUTES.subwayLeaderboard('solo'))} fullWidth /> : null}
               <Button label={t('games.solo.subway.result.menu')} variant="ghost" onPress={run(() => game.current?.menu())} fullWidth />
             </View>
           </View>

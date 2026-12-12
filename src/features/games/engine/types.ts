@@ -33,6 +33,8 @@ export interface GameManifest {
   /** The game has information some players must not see (hidden cards, answers before the reveal). */
   hiddenInformation: boolean;
   turnBased: boolean;
+  /** The room starts by itself (countdown) when its last seat is taken; the host picks the seats (Subway race). */
+  autoStart?: boolean;
   /** Platforms the client module runs on. */
   platforms: readonly ('ios' | 'android' | 'web')[];
 }
@@ -195,7 +197,8 @@ export type LeaderboardScope = 'global' | 'friends';
 export type GameAction =
   | { type: 'answer'; choice: number }
   | { type: 'word'; word: string }
-  | { type: 'flip'; index: number };
+  | { type: 'flip'; index: number }
+  | { type: 'giveup' };
 
 export interface ActResult {
   ok: boolean;

@@ -43,6 +43,13 @@ export const GAME_CODE_KEYS: Record<string, TKey> = {
   invitation_expired: 'games.errors.invitationExpired',
   not_in_venue: 'games.errors.notInVenue',
   venue_tables_full: 'games.errors.venueTablesFull',
+  not_racing: 'games.errors.notRacing',
+  already_finished: 'games.errors.alreadyFinished',
+  too_fast: 'games.errors.tooFast',
+  too_slow: 'games.errors.tooSlow',
+  rejected: 'games.errors.runRejected',
+  too_large: 'games.errors.runRejected',
+  server_error: 'games.errors.verifyFailed',
 };
 
 export function gameErrorText(code: string): string {

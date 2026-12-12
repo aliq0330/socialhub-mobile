@@ -91,6 +91,13 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
           </View>
         ) : null}
         {game.minPlayers === 1 ? <Button label={t('games.detail.playSolo')} icon="person-outline" variant="secondary" loading={action.isPending} onPress={() => void playSolo()} /> : null}
+        {gameId === 'subway' ? (
+          // The race also has a solo time trial (no room) and its own time-based leaderboards.
+          <>
+            <Button label={t('games.subway.detail.solo')} icon="person-outline" variant="secondary" onPress={() => router.push(ROUTES.gameSolo('subway'))} />
+            <Button label={t('games.subway.board.open')} icon="trophy-outline" variant="secondary" onPress={() => router.push(ROUTES.subwayLeaderboard())} />
+          </>
+        ) : null}
 
         <Card>
           <View style={styles.section}>

@@ -1,5 +1,6 @@
 import { translate } from '../../core/i18n/translate.ts';
 import type { TriviaCategory } from './engine/rules/trivia.ts';
+import type { RiderStatus } from './engine/subway.ts';
 import type { ChatInviteState, GameCategory, Outcome } from './engine/types.ts';
 
 /** Label tables use getters so the text follows the language at the moment it is read (never at import time). */
@@ -50,6 +51,12 @@ const TEXTS: Record<string, () => GameTexts> = {
     description: translate('games.catalog.word_chain.description'),
     rules: [translate('games.catalog.word_chain.rule1'), translate('games.catalog.word_chain.rule2'), translate('games.catalog.word_chain.rule3'), translate('games.catalog.word_chain.rule4')],
   }),
+  subway: () => ({
+    name: translate('games.catalog.subway.name'),
+    tagline: translate('games.catalog.subway.tagline'),
+    description: translate('games.catalog.subway.description'),
+    rules: [translate('games.catalog.subway.rule1'), translate('games.catalog.subway.rule2'), translate('games.catalog.subway.rule3'), translate('games.catalog.subway.rule4')],
+  }),
   memory: () => ({
     name: translate('games.catalog.memory.name'),
     tagline: translate('games.catalog.memory.tagline'),
@@ -66,6 +73,13 @@ export function gameTexts(id: string): GameTexts {
 }
 
 export const gameName = (id: string): string => gameTexts(id).name;
+
+export const RIDER_STATUS_LABEL: Record<RiderStatus, string> = {
+  get racing() { return translate('games.subway.status.racing'); },
+  get finished() { return translate('games.subway.status.finished'); },
+  get dnf() { return translate('games.subway.status.dnf'); },
+  get left() { return translate('games.subway.status.left'); },
+};
 
 export const OUTCOME_LABEL: Record<Outcome, string> = {
   get win() { return translate('games.results.win'); },

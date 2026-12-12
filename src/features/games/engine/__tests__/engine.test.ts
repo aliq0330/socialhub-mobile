@@ -51,11 +51,11 @@ describe('game manifests and registry', () => {
   it('registers, rejects duplicates and invalid manifests, enables and disables', () => {
     const reg = createGameRegistry<string>();
     for (const m of GAME_MANIFESTS) reg.register(m, m.id);
-    assert.equal(reg.list().length, 3);
+    assert.equal(reg.list().length, 4);
     assert.throws(() => reg.register(base, 'again'), /duplicate_game:trivia/);
     assert.throws(() => reg.register({ ...base, id: 'x y' }, 'bad'), /invalid_manifest/);
     reg.setEnabled('memory', false);
-    assert.deepEqual(reg.list().map((g) => g.manifest.id), ['trivia', 'word_chain']);
+    assert.deepEqual(reg.list().map((g) => g.manifest.id), ['trivia', 'word_chain', 'subway']);
     assert.equal(reg.get('memory'), undefined, 'a disabled game is not offered');
     assert.equal(reg.has('memory'), false);
     reg.setEnabled('memory', true);
