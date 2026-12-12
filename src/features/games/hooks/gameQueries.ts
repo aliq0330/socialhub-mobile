@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { useCurrentUserId } from '@/features/account/public';
 
+import type { RacingBoardKey, RacingPeriod } from '../engine/racing';
 import type { SubwayMode, SubwayPeriod } from '../engine/subway';
 import type { LeaderboardPeriod, LeaderboardScope } from '../engine/types';
 import { gamesService } from '../services';
@@ -17,6 +18,8 @@ export const gameKeys = {
   leaderboard: (gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope) => [...gameKeys.all, 'leaderboard', gameId, period, scope] as const,
   history: () => [...gameKeys.all, 'history'] as const,
   subwayBoard: (mode: SubwayMode, period: SubwayPeriod) => [...gameKeys.all, 'subway-board', mode, period] as const,
+  racingBoard: (key: RacingBoardKey, period: RacingPeriod) => [...gameKeys.all, 'racing-board', key.track, key.laps, key.mode, period] as const,
+  racingHistory: () => [...gameKeys.all, 'racing-history'] as const,
 };
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: { message: string } };
@@ -64,6 +67,18 @@ export function useLeaderboard(gameId: string | null, period: LeaderboardPeriod,
 export function useSubwayLeaderboard(mode: SubwayMode, period: SubwayPeriod) {
   const enabled = useSignedIn();
   return useQuery({ queryKey: gameKeys.subwayBoard(mode, period), queryFn: async () => unwrap(await gamesService.subwayLeaderboard(mode, period)), enabled });
+}
+
+/** SocialHub Racing leaderboard of one circuit / laps / mode (server: racing_leaderboard; verified results only). */
+export function useRacingLeaderboard(key: RacingBoardKey, period: RacingPeriod) {
+  const enabled = useSignedIn();
+  return useQuery({ queryKey: gameKeys.racingBoard(key, period), queryFn: async () => unwrap(await gamesService.racingLeaderboard(key, period)), enabled });
+}
+
+/** My last finished SocialHub Racing races (server: racing_history). */
+export function useRacingHistory() {
+  const enabled = useSignedIn();
+  return useQuery({ queryKey: gameKeys.racingHistory(), queryFn: async () => unwrap(await gamesService.racingHistory()), enabled });
 }
 
 export function useGameHistory() {

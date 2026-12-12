@@ -198,7 +198,9 @@ export type GameAction =
   | { type: 'answer'; choice: number }
   | { type: 'word'; word: string }
   | { type: 'flip'; index: number }
-  | { type: 'giveup' };
+  | { type: 'giveup' }
+  /** SocialHub Racing: my phone crossed the line (the server notes its own clock; phase 3). */
+  | { type: 'crossed' };
 
 export interface ActResult {
   ok: boolean;

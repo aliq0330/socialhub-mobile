@@ -1,0 +1,185 @@
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { useCurrentUserId } from '@/features/account/public';
+import { formatDateTime, formatNumber, useT, useTDynamic } from '@/core/i18n';
+import { useStyles, type Theme } from '@/core/theme';
+import { Avatar, Card, Chip, ListItem, LoadingState, Notice, Screen, Text } from '@/shared/components';
+
+import { RACING_LAPS, RACING_MODES, RACING_PERIODS, RACING_TRACK_IDS, racingBoardKey, type RacingBoardKey, type RacingPeriod } from '../engine/racing';
+import { useRacingHistory, useRacingLeaderboard } from '../hooks/gameQueries';
+import { DRIVER_STATUS_LABEL, personName } from '../labels';
+import { formatLapTime } from '../racing/engine/best';
+import { gamesService } from '../services';
+
+const createStyles = (t: Theme) => ({
+  gap: { gap: t.spacing.lg },
+  group: { gap: t.spacing.xs },
+  chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.xs },
+  inner: { gap: t.spacing.xs },
+});
+
+type Tab = 'board' | 'history';
+
+/**
+ * SocialHub Racing leaderboards (phase 3): one board per circuit, number of laps and mode, for today / this week / this year / all
+ * time, and my last finished online races. Every result on it was replayed by the server (racing-verify); nothing a phone claims
+ * is listed (server: racing_leaderboard, racing_history).
+ */
+export function RacingLeaderboardScreen({ initial, initialTab }: { initial?: { track?: string; laps?: string; mode?: string }; initialTab?: string }) {
+  const t = useT();
+  const td = useTDynamic();
+  const styles = useStyles(createStyles);
+  const me = useCurrentUserId();
+  const [tab, setTab] = useState<Tab>(initialTab === 'history' ? 'history' : 'board');
+  const [key, setKey] = useState<RacingBoardKey>(() => racingBoardKey(initial ?? {}));
+  const [period, setPeriod] = useState<RacingPeriod>('week');
+
+  if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
+  if (!me) return <Screen><Notice tone="info" message={t('games.racingRoom.board.signIn')} /></Screen>;
+
+  const PERIOD_LABEL: Record<RacingPeriod, string> = {
+    day: t('games.racingRoom.board.day'),
+    week: t('games.racingRoom.board.week'),
+    year: t('games.racingRoom.board.year'),
+    all: t('games.racingRoom.board.all'),
+  };
+  return (
+    <Screen>
+      <View style={styles.gap}>
+        <View style={styles.chips}>
+          <Chip label={t('games.racingRoom.board.tabBoard')} icon="trophy-outline" selected={tab === 'board'} onPress={() => setTab('board')} />
+          <Chip label={t('games.racingRoom.board.tabHistory')} icon="time-outline" selected={tab === 'history'} onPress={() => setTab('history')} />
+        </View>
+        {tab === 'board' ? (
+          <>
+            <View style={styles.group}>
+              <Text variant="captionStrong" tone="secondary">{t('games.racingRoom.board.track')}</Text>
+              <View style={styles.chips}>
+                {RACING_TRACK_IDS.map((id) => (
+                  <Chip key={id} label={td(`games.racing.tracks.${id}.name`)} selected={key.track === id} onPress={() => setKey((k) => ({ ...k, track: id }))} />
+                ))}
+              </View>
+            </View>
+            <View style={styles.group}>
+              <Text variant="captionStrong" tone="secondary">{t('games.racingRoom.board.laps')}</Text>
+              <View style={styles.chips}>
+                {RACING_LAPS.map((n) => (
+                  <Chip key={n} label={t('games.racingRoom.board.lapCount', { count: n })} selected={key.laps === n} onPress={() => setKey((k) => ({ ...k, laps: n }))} />
+                ))}
+              </View>
+            </View>
+            <View style={styles.group}>
+              <Text variant="captionStrong" tone="secondary">{t('games.racingRoom.board.mode')}</Text>
+              <View style={styles.chips}>
+                {RACING_MODES.map((m) => (
+                  <Chip key={m} label={td(`games.racing.modes.${m}.name`)} selected={key.mode === m} onPress={() => setKey((k) => ({ ...k, mode: m }))} />
+                ))}
+              </View>
+            </View>
+            <View style={styles.group}>
+              <Text variant="captionStrong" tone="secondary">{t('games.racingRoom.board.period')}</Text>
+              <View style={styles.chips}>{RACING_PERIODS.map((p) => <Chip key={p} label={PERIOD_LABEL[p]} selected={period === p} onPress={() => setPeriod(p)} />)}</View>
+            </View>
+            <Board boardKey={key} period={period} periodLabel={PERIOD_LABEL[period]} />
+          </>
+        ) : (
+          <History />
+        )}
+      </View>
+    </Screen>
+  );
+}
+
+function Board({ boardKey, period, periodLabel }: { boardKey: RacingBoardKey; period: RacingPeriod; periodLabel: string }) {
+  const t = useT();
+  const td = useTDynamic();
+  const styles = useStyles(createStyles);
+  const query = useRacingLeaderboard(boardKey, period);
+  const board = query.data;
+  const drift = boardKey.mode === 'drift';
+  return (
+    <>
+      <Card>
+        <View style={styles.inner}>
+          <Text variant="subheading">
+            {t('games.racingRoom.board.heading', {
+              track: td(`games.racing.tracks.${boardKey.track}.name`),
+              laps: t('games.racingRoom.board.lapCount', { count: boardKey.laps }),
+              mode: td(`games.racing.modes.${boardKey.mode}.name`),
+            })}
+          </Text>
+          <Text variant="caption" tone="secondary">{periodLabel}</Text>
+          {board ? (
+            <Text variant="body" tone="secondary">
+              {board.me
+                ? drift
+                  ? t('games.racingRoom.board.mineDrift', { rank: board.me.rank, score: formatNumber(board.me.driftScore), time: formatLapTime(board.me.timeMs) })
+                  : t('games.racingRoom.board.mine', { rank: board.me.rank, time: formatLapTime(board.me.timeMs) })
+                : t('games.racingRoom.board.noMine')}
+            </Text>
+          ) : null}
+        </View>
+      </Card>
+      {query.isPending ? <LoadingState layout="list" /> : null}
+      {query.isError ? <Notice tone="error" message={query.error.message} /> : null}
+      {board && board.entries.length === 0 ? <Text variant="body" tone="secondary">{t('games.racingRoom.board.empty')}</Text> : null}
+      <View>
+        {(board?.entries ?? []).map((r) => (
+          <ListItem
+            key={r.userId}
+            title={`${t('games.results.rank', { rank: r.rank })} ${personName(r.user)}${r.isMe ? ` (${t('games.results.you')})` : ''}`}
+            subtitle={
+              drift
+                ? t('games.racingRoom.board.entryDrift', { score: formatNumber(r.driftScore), time: formatLapTime(r.timeMs) })
+                : t('games.racingRoom.board.entryTime', { time: formatLapTime(r.timeMs), lap: formatLapTime(r.bestLapMs) })
+            }
+            leading={<Avatar name={personName(r.user)} uri={r.user?.avatarUrl ?? null} size={40} />}
+          />
+        ))}
+      </View>
+      <Text variant="caption" tone="muted">{t('games.racingRoom.board.rules')}</Text>
+      <Text variant="caption" tone="muted">{t('games.racingRoom.board.resets')}</Text>
+    </>
+  );
+}
+
+function History() {
+  const t = useT();
+  const td = useTDynamic();
+  const query = useRacingHistory();
+  const items = query.data ?? [];
+  return (
+    <>
+      {query.isPending ? <LoadingState layout="list" /> : null}
+      {query.isError ? <Notice tone="error" message={query.error.message} /> : null}
+      {query.isSuccess && items.length === 0 ? <Text variant="body" tone="secondary">{t('games.racingRoom.board.historyEmpty')}</Text> : null}
+      <View>
+        {items.map((h) => {
+          const drift = h.mode === 'drift';
+          const result =
+            h.status === 'finished' && h.place !== null && h.timeMs !== null
+              ? drift
+                ? t('games.racingRoom.board.historyPlaceDrift', { place: h.place, drivers: h.drivers, score: formatNumber(h.driftScore ?? 0) })
+                : t('games.racingRoom.board.historyPlace', { place: h.place, drivers: h.drivers, time: formatLapTime(h.timeMs) })
+              : t('games.racingRoom.board.historyOut', { status: DRIVER_STATUS_LABEL[h.status], drivers: h.drivers });
+          const winner = h.winner
+            ? t('games.racingRoom.board.winner', { name: h.winner.user ? personName(h.winner.user) : t('games.racingRoom.board.someone') })
+            : t('games.racingRoom.board.noWinner');
+          return (
+            <ListItem
+              key={h.sessionId}
+              title={t('games.racingRoom.board.heading', {
+                track: td(`games.racing.tracks.${h.track}.name`),
+                laps: t('games.racingRoom.board.lapCount', { count: h.laps }),
+                mode: td(`games.racing.modes.${h.mode}.name`),
+              })}
+              subtitle={`${result}\n${winner} · ${formatDateTime(h.at)}`}
+              leading={<Avatar name={td(`games.racing.tracks.${h.track}.name`)} uri={null} size={40} />}
+            />
+          );
+        })}
+      </View>
+    </>
+  );
+}

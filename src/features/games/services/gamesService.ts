@@ -5,7 +5,7 @@ import type {
 } from '../engine/types.ts';
 import type { SubwayBoard, SubwayMode, SubwayPeriod, SubwaySubmitResult } from '../engine/subway.ts';
 import type { GhostPacket } from '../solo/subway/engine/ghost.ts';
-import type { RacingSubmitResult } from '../engine/racing.ts';
+import type { RacingBoard, RacingBoardKey, RacingHistoryItem, RacingPeriod, RacingSubmitResult } from '../engine/racing.ts';
 import type { GhostPacket as RacingGhostPacket } from '../racing/engine/ghost.ts';
 import type { RaceTape } from '../racing/engine/tape.ts';
 
@@ -94,6 +94,10 @@ export interface GamesService {
    * time, best lap and drift score of the replay; a time the phone claims is never sent.
    */
   submitRacing(input: { roomId: string; car: { vehicleId: string; paint: number }; tape: RaceTape }): Promise<ServiceResult<RacingSubmitResult>>;
+  /** Best verified SocialHub Racing result per user on one circuit / laps / mode in the period (server: racing_leaderboard). */
+  racingLeaderboard(key: RacingBoardKey, period: RacingPeriod): Promise<ServiceResult<RacingBoard>>;
+  /** My last finished races, newest first (server: racing_history). */
+  racingHistory(): Promise<ServiceResult<RacingHistoryItem[]>>;
   /** The ghost topic of a racing room (same private topic and rules as subwayGhosts): my car out, the other drivers in. */
   racingGhosts(roomId: string, onPacket: (raw: unknown) => void): { send(packet: RacingGhostPacket): void; close(): void };
 

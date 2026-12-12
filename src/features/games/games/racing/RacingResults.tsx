@@ -1,8 +1,11 @@
+import { router } from 'expo-router';
 import { View } from 'react-native';
+
+import { ROUTES } from '@/core/config';
 
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Avatar, Card, Text } from '@/shared/components';
+import { Avatar, Button, Card, Text } from '@/shared/components';
 
 import { racingStandings, racingView } from '../../engine/racing';
 import type { RoomSnapshot } from '../../engine/types';
@@ -54,6 +57,12 @@ export function RacingResults({ snapshot, me }: { snapshot: RoomSnapshot; me: st
             </View>
           );
         })}
+        <Button
+          label={t('games.racingRoom.results.board')}
+          icon="trophy-outline"
+          variant="secondary"
+          onPress={() => router.push(ROUTES.racingLeaderboard({ track: view.settings.track, laps: view.settings.laps, mode: view.settings.mode }))}
+        />
       </View>
     </Card>
   );

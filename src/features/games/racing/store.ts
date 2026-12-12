@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { BEST_KEY, improveBestTable, parseBestTable, type BestTable } from './engine/best';
+import { parseSavedRace, type SavedRace } from './engine/resume';
 import type { RaceResult } from './engine/race';
 import type { QualityLevel } from './engine/quality';
 import { STEER_SENSITIVITY, type SteerSensitivity } from './engine/input';
@@ -92,4 +93,26 @@ export function sanitizeRacingPrefs(p: RacingPrefs): RacingPrefs {
     quality: QUALITY_LEVELS.includes(p.quality) ? p.quality : 'medium',
     sensitivity: SENSITIVITIES.includes(p.sensitivity) ? p.sensitivity : 'medium',
   };
+}
+
+/**
+ * The tape of the online race running now (phase 3): kept on the phone so the race can go on after the app was closed in the
+ * background or the race screen was opened again (engine/resume.ts). One race at a time; storage failures never matter.
+ */
+const LIVE_KEY = 'games.racing.live.v1';
+
+export async function loadSavedRace(expect: { session: string; user: string; slot: number }): Promise<SavedRace | null> {
+  try {
+    return parseSavedRace(await AsyncStorage.getItem(LIVE_KEY), expect);
+  } catch {
+    return null;
+  }
+}
+
+export function keepSavedRace(race: SavedRace): void {
+  void AsyncStorage.setItem(LIVE_KEY, JSON.stringify(race)).catch(() => {});
+}
+
+export function dropSavedRace(): void {
+  void AsyncStorage.removeItem(LIVE_KEY).catch(() => {});
 }

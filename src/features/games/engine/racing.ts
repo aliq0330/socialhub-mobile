@@ -1,5 +1,9 @@
+import { mapPerson } from './mappers.ts';
+import type { Person } from './types.ts';
+
 /**
- * SocialHub Racing in a game room as the server describes it (migration 20261212100000_racing_race.sql, `_racing_view`).
+ * SocialHub Racing in a game room as the server describes it (migrations 20261212100000_racing_race.sql and
+ * 20261213000000_racing_boards.sql: `_racing_view`, `racing_leaderboard`, `racing_history`).
  * Raw JSON -> typed objects, defensively. The race itself runs in src/features/games/racing (engine + 3D); this is only the
  * room's view of it: settings, every driver's slot and status, verified results and places.
  */
@@ -24,6 +28,8 @@ export interface RacingRun {
   bestLapMs: number | null;
   driftScore: number | null;
   vehicleId: string | null;
+  /** Server race clock (ms) when the driver's phone said it crossed the line (phase 3), null before or from an older server. */
+  crossedMs: number | null;
   /** Place among the finishers (equal results share it), only after the race. */
   place: number | null;
 }
@@ -75,6 +81,7 @@ export function racingView(raw: unknown): RacingRaceView {
           bestLapMs: numOrNull(r.best_lap_ms),
           driftScore: numOrNull(r.drift_score),
           vehicleId: typeof r.vehicle_id === 'string' ? r.vehicle_id : null,
+          crossedMs: numOrNull(r.crossed_ms),
           place: numOrNull(r.place),
         };
       })
@@ -105,4 +112,112 @@ export interface RacingSubmitResult {
 export function mapRacingSubmit(raw: unknown): RacingSubmitResult {
   const v = obj(raw);
   return { timeMs: numOrNull(v.time_ms) ?? 0, bestLapMs: numOrNull(v.best_lap_ms), driftScore: numOrNull(v.drift_score) ?? 0 };
+}
+
+// --- leaderboards and history (phase 3) -------------------------------------------------------------------------------------
+
+export const RACING_PERIODS = ['day', 'week', 'year', 'all'] as const;
+export type RacingPeriod = (typeof RACING_PERIODS)[number];
+export const RACING_MODES: readonly RacingModeId[] = MODES;
+
+/** One leaderboard: a circuit, a number of laps and a mode (times on different boards are not comparable). */
+export interface RacingBoardKey {
+  track: string;
+  laps: number;
+  mode: RacingModeId;
+}
+
+export interface RacingBoardEntry {
+  rank: number;
+  user: Person | null;
+  userId: string;
+  timeMs: number;
+  bestLapMs: number | null;
+  driftScore: number;
+  vehicleId: string | null;
+  at: string;
+  isMe: boolean;
+}
+
+export interface RacingBoard extends RacingBoardKey {
+  period: RacingPeriod;
+  /** Start of the period (midnight Europe/Istanbul), null for all time. */
+  since: string | null;
+  total: number;
+  entries: RacingBoardEntry[];
+  /** My own best on this board in the period, also when it is outside the list. */
+  me: { rank: number; timeMs: number; bestLapMs: number | null; driftScore: number; vehicleId: string | null } | null;
+}
+
+/** The board key as the server accepts it (unknown values fall back to the defaults). */
+export function racingBoardKey(raw: { track?: unknown; laps?: unknown; mode?: unknown }): RacingBoardKey {
+  const s = racingSettings({ track: raw.track, laps: typeof raw.laps === 'string' ? Number(raw.laps) : raw.laps, mode: raw.mode });
+  return { track: s.track, laps: s.laps, mode: s.mode };
+}
+
+export function mapRacingBoard(raw: unknown): RacingBoard {
+  const v = obj(raw);
+  const me = obj(v.me);
+  const key = racingBoardKey(v);
+  return {
+    ...key,
+    period: RACING_PERIODS.includes(v.period as RacingPeriod) ? (v.period as RacingPeriod) : 'week',
+    since: typeof v.since === 'string' ? v.since : null,
+    total: numOrNull(v.total) ?? 0,
+    entries: arr(v.entries).map((x) => {
+      const e = obj(x);
+      return {
+        rank: numOrNull(e.rank) ?? 0,
+        user: mapPerson(e.user),
+        userId: typeof e.user_id === 'string' ? e.user_id : '',
+        timeMs: numOrNull(e.time_ms) ?? 0,
+        bestLapMs: numOrNull(e.best_lap_ms),
+        driftScore: numOrNull(e.drift_score) ?? 0,
+        vehicleId: typeof e.vehicle_id === 'string' ? e.vehicle_id : null,
+        at: typeof e.at === 'string' ? e.at : '',
+        isMe: e.is_me === true,
+      };
+    }),
+    me:
+      numOrNull(me.rank) !== null
+        ? { rank: numOrNull(me.rank)!, timeMs: numOrNull(me.time_ms) ?? 0, bestLapMs: numOrNull(me.best_lap_ms), driftScore: numOrNull(me.drift_score) ?? 0, vehicleId: typeof me.vehicle_id === 'string' ? me.vehicle_id : null }
+        : null,
+  };
+}
+
+/** One of my finished races. */
+export interface RacingHistoryItem extends RacingBoardKey {
+  sessionId: string;
+  at: string;
+  drivers: number;
+  status: DriverStatus;
+  place: number | null;
+  timeMs: number | null;
+  bestLapMs: number | null;
+  driftScore: number | null;
+  vehicleId: string | null;
+  /** The winner (null when nobody finished); `user` is null for a blocked user. */
+  winner: { userId: string; user: Person | null; timeMs: number | null; driftScore: number | null } | null;
+}
+
+export function mapRacingHistory(raw: unknown): RacingHistoryItem[] {
+  return arr(raw)
+    .map((x) => {
+      const h = obj(x);
+      const w = obj(h.winner);
+      return {
+        ...racingBoardKey(h),
+        sessionId: typeof h.session_id === 'string' ? h.session_id : '',
+        at: typeof h.at === 'string' ? h.at : '',
+        drivers: numOrNull(h.drivers) ?? 0,
+        status: STATUSES.includes(h.status as DriverStatus) ? (h.status as DriverStatus) : 'dnf',
+        place: numOrNull(h.place),
+        timeMs: numOrNull(h.time_ms),
+        bestLapMs: numOrNull(h.best_lap_ms),
+        driftScore: numOrNull(h.drift_score),
+        vehicleId: typeof h.vehicle_id === 'string' ? h.vehicle_id : null,
+        winner: typeof w.user_id === 'string' ? { userId: w.user_id, user: mapPerson(w.user), timeMs: numOrNull(w.time_ms), driftScore: numOrNull(w.drift_score) } : null,
+      };
+    })
+    .filter((h) => h.sessionId !== '');
 }
