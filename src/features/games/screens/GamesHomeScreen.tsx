@@ -15,6 +15,7 @@ import { GAME_CATEGORIES } from '../engine/types';
 import { useFriendsPlaying, useGameAction, useGameCatalog, useGameInvites, useMyRooms, useOpenRooms } from '../hooks/gameQueries';
 import { CATEGORY_LABEL, gameName, gameTexts, personName } from '../labels';
 import { gamesService } from '../services';
+import { SoloGamesSection } from '../solo/SoloGamesSection';
 
 const createStyles = (t: Theme) => ({
   gap: { gap: t.spacing.lg },
@@ -47,8 +48,9 @@ export function GamesHomeScreen() {
     return `${x.name} ${x.tagline} ${x.description}`;
   }, friendGames);
 
-  if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
-  if (!me || me === DEMO_USER_ID) return <Screen><Notice tone="info" title={t('games.home.signInTitle')} message={t('games.home.signInMessage')} /></Screen>;
+  // The solo games run on the phone alone, so they are offered in every state (no connection, demo mode, signed in).
+  if (gamesService.source === 'unavailable') return <Screen><View style={styles.gap}><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /><SoloGamesSection /></View></Screen>;
+  if (!me || me === DEMO_USER_ID) return <Screen><View style={styles.gap}><Notice tone="info" title={t('games.home.signInTitle')} message={t('games.home.signInMessage')} /><SoloGamesSection /></View></Screen>;
 
   const run = async (call: () => ReturnType<typeof gamesService.joinRoom>) => {
     setError(null);
@@ -83,6 +85,8 @@ export function GamesHomeScreen() {
     <Screen refreshing={refreshing} onRefresh={refresh}>
       <View style={styles.gap}>
         {error ? <Notice tone="error" message={error} /> : null}
+
+        <SoloGamesSection />
 
         {(invites.data ?? []).length > 0 ? (
           <View style={styles.section}>
