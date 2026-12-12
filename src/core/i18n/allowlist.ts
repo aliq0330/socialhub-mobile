@@ -62,6 +62,7 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
   { pattern: /^src\/core\/i18n\//, reason: 'The i18n system itself (language names are written in their own language on purpose).' },
   { pattern: /^src\/core\/theme\//, reason: 'Colour values, not text.' },
   { pattern: /\/characters\/(characterSpec|loadCharacter)\.ts$/, reason: 'Mesh and animation clip names inside the GLB files (technical identifiers).' },
+  { pattern: /^src\/features\/games\/solo\/subway\/rendering\/rider\.ts$/, reason: 'Debug names of the rider\'s 3D objects (Three.js object names); never shown to users.' },
 ];
 
 export function allowReason(file: string): string | null {

@@ -48,7 +48,7 @@ describe('translation files: both languages stay in step', () => {
 
   it('has Turkish text that is really translated (not the English placeholder)', () => {
     // Words that are the same in both languages on purpose: names, brands, loanwords, technical terms.
-    const SAME = /^(video|dj|vip|robot|sophia|daniel|demo|tv|mod|hip-hop|pixie|polo|afro|blazer|bar|ok|offline|online|3d|2d|chat|spam|web|e-posta|crop top|espresso|oval|avatar|park|3d \(three\.js\))$/i;
+    const SAME = /^(video|dj|vip|robot|sophia|daniel|demo|tv|mod|hip-hop|pixie|polo|afro|blazer|bar|ok|offline|online|3d|2d|chat|spam|web|e-posta|crop top|espresso|oval|avatar|park|subway game|3d \(three\.js\))$/i;
     const same = EN.filter((k) => {
       const en = rawMessage('en', k) ?? '';
       const tr = rawMessage('tr', k) ?? '';

@@ -48,6 +48,7 @@ function RootStack() {
           <Stack.Screen name="games/room/[roomId]" options={{ title: t('common.shared.games') }} />
           <Stack.Screen name="games/leaderboard" options={{ title: t('games.leaderboard.title') }} />
           <Stack.Screen name="games/history" options={{ title: t('games.history.title') }} />
+          <Stack.Screen name="games/solo/subway" options={{ headerShown: false }} />
           <Stack.Screen name="communities" options={{ title: t('common.shared.communities') }} />
           <Stack.Screen name="community/new" options={{ title: t('communities.list.create') }} />
           <Stack.Screen name="community/[id]/index" options={{ title: t('communities.detail.channels') }} />

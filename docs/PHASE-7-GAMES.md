@@ -163,3 +163,8 @@ includes the agent proxy and is not quoted), more than 8 simultaneous users, iOS
   account was known, so the world still used the demo backend. **Fixed**: the join screen waits (at most 5 s) until the auth state is
   resolved and the account record is filled (`world/engine/joinReadiness.ts`, 5 unit tests). Checked in the browser: opening
   `/world/join/<room>` cold now joins the room.
+
+## Solo games (2026-12-12)
+The server catalogue and the rooms above are for server-judged multiplayer games. Games that run on the phone alone (no room, no server score) live in
+`src/features/games/solo/`. The first is the Subway Game, a hoverboard time trial ported from the MIT-licensed upstream project: `docs/SUBWAY-GAME.md`.
+Its results stay on the phone (a client-sent score is not trusted, RULES J.1).
