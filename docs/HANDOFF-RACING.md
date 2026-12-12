@@ -26,8 +26,27 @@ Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, r
 | 3 | Yarış deneyimi: pist bazında liderlik (gün/hafta/yıl/tüm zamanlar), geçmiş, canlı sıralama iyileştirmesi, uygulama arka plandan dönünce devam, sıkı süre sınırı | ✅ **MERGED** (PR [#61](https://github.com/aliq0330/socialhub-mobile/pull/61), `ff7fbcb`; CI, Web, Deploy yeşil; canlı test `live_racing.py` 29/29) |
 | 4 | Sosyal + lobi cilası: herkesin araç/boya seçimi hayalette, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi | ✅ **MERGED** (PR [#63](https://github.com/aliq0330/socialhub-mobile/pull/63), `a17e06a`; CI, Web, Deploy yeşil; canlı test + 8 kişilik yük testi `live_racing_lobby.py` 39/39) |
 | 5 | Görsel kalite + ses: lisanslı GLB araçlar (lisans kaydıyla), pist süsleri, motor/lastik/nitro sesleri | ✅ **MERGED** (PR [#65](https://github.com/aliq0330/socialhub-mobile/pull/65), `69a74a6`; CI, Web, Deploy yeşil; EAS `preview` yayımlandı; telefonda denenmedi) |
-| 6 | Ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de hesaplanır (bugün ödül modülü mock) | ⬜ |
+| 6 | Ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de hesaplanır (bugün ödül modülü mock) | 🔄 başladı |
 | 7 | iPhone + çoklu cihaz testi, kota ölçümü, performans ayarı, yatay ekran (native modül + EAS build gerekir) | ⬜ |
+
+### Faz 6 adımları (her adım bitince ✅)
+Başlangıç durumu (inceleme, 2026-12-12): veritabanında XP/coin/ödül tablosu **yok**; `src/features/rewards` tamamen mock (sabit seviye 7, İngilizce
+sabit başarım metinleri). Doğrulanmış sonuç iki yerde: `racing_runs` (sunucunun yeniden oynattığı süre) ve yarış bitince oturumun `state.runs`
+alanı (sıra `_racing_close`'ta hesaplanır, sonra `_game_finish` oturumu `completed` yapar). Boyalar `PAINTS` (8 adet, hepsi açık).
+Tasarım:
+- Ödül, racing oturumu `in_progress → completed` olduğunda **veritabanı tetikleyicisiyle** yazılır (hangi yoldan biterse bitsin: son bitiren,
+  süre sınırı, pes etme). Yalnızca bitirenler ödül alır; değerler oturumdaki sunucu verisinden (sıra, sürücü sayısı, tur, kişisel rekor).
+  Defter `reward_ledger` (kullanıcı + kaynak + oturum benzersiz → iki kez yazılamaz), bakiye `user_rewards`. İstemci tablolara erişemez; okuma
+  yalnızca SECURITY DEFINER fonksiyonlarla.
+- Kötüye kullanım sınırı: günde ilk 12 ödüllü yarış tam ödül, sonrası 0 (defterde "günlük sınır" olarak görünür).
+- Seviye eğrisi: seviye L için toplam XP `100·L·(L−1)` (SQL ve TS'te aynı, testli).
+- Açılan içerik: 4 yeni boya (`PAINTS` 8–11), seviyeyle kendiliğinden açılır ya da coin ile erken alınır; sunucu `racing_set_car`'da kontrol eder.
+- Başarımlar gerçek veriden (ilk bitiriş, ilk galibiyet, 10 yarış, 10 galibiyet, 3 pistin hepsi, seviye 5), metinleri tr + en çeviri anahtarı.
+- ⬜ 6.1 Migration `20261215000000_rewards.sql` + rollback + yerel doğrulama `local_rewards.py`.
+- ⬜ 6.2 İstemci: gerçek ödül servisi (Supabase yoksa etiketli demo), profil ödül bölümü (seviye, XP, coin, seri, başarımlar, boya dükkânı), yarış sonucunda "+XP +coin", kilitli boyalar (lobi + antrenman), tr + en.
+- ⬜ 6.3 Testler: seviye eğrisi, servis eşlemesi, boya kilidi.
+- ⬜ 6.4 Doğrulama: tsc, `npm test`, i18n, yerel SQL, web + Chromium, canlı test (atılabilir kullanıcılarla gerçek yarış → ödül).
+- ⬜ 6.5 Dokümanlar, PR, merge, Deploy kontrolü.
 
 ### Faz 5 adımları (her adım bitince ✅)
 Kaynaklar (inceleme, 2026-12-12): Kenney **Car Kit 3.1** (CC0; `License.txt` "Creative Commons Zero, CC0"; araçlar `body` + 4 isimli tekerlek, tek `colormap`
@@ -130,6 +149,7 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: **Faz 6 başladı** (dal `claude/intelligent-turing-4venc8`, `main` `53754a2` üstünde). İnceleme, tasarım ve adım listesi yukarıda.
 - 2026-12-12: **Faz 5 bitti.** PR #65 MERGED (`69a74a6`); CI, Web, Deploy yeşil; Deploy'da migration yok ("Remote database is up to date"), EAS `preview` "Published!". Sıradaki: **Faz 6** (ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de). Sahibin iPhone'da yeni arabaları ve sesleri denemesi bekleniyor.
 - 2026-12-12: Faz 5.0–5.4 bitti (Kenney Car Kit araçları, pist süsleri, sesler + aç/kapa; `npm test` 1079/1079). Sıradaki: PR, CI, merge, Deploy (EAS) kontrolü.
 - 2026-12-12: **Faz 5 başladı** (dal `claude/intelligent-turing-4venc8`, `main` `99637a5` üstünde). Kaynak incelemesi ve adım listesi yukarıda.
