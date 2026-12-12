@@ -31,6 +31,8 @@ export const ROUTES = {
   gameSolo: (soloId: string) => `/games/solo/${encodeURIComponent(soloId)}`,
   gameLeaderboard: '/games/leaderboard',
   subwayLeaderboard: (mode?: 'solo' | 'race') => `/games/solo/subway-leaderboard${mode ? `?mode=${mode}` : ''}`,
+  racingLeaderboard: (key?: { track: string; laps: number; mode: string }, tab?: 'history') =>
+    `/games/solo/racing-leaderboard${key ? `?track=${key.track}&laps=${key.laps}&mode=${key.mode}` : tab ? `?tab=${tab}` : ''}`,
   gameHistory: '/games/history',
   communities: '/communities',
   community: (id: string) => `/community/${encodeURIComponent(id)}`,

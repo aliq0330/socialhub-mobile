@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { mapRacingSubmit, racingSettings, racingStandings, racingView } from '../racing.ts';
+import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, racingBoardKey, racingSettings, racingStandings, racingView } from '../racing.ts';
 
 describe('racing room view', () => {
   it('maps the server view (_racing_view) and survives junk', () => {
@@ -40,5 +40,51 @@ describe('racing room view', () => {
   it('maps the verifier answer', () => {
     assert.deepEqual(mapRacingSubmit({ ok: true, time_ms: 61234, best_lap_ms: 20000, drift_score: 55 }), { timeMs: 61234, bestLapMs: 20000, driftScore: 55 });
     assert.deepEqual(mapRacingSubmit(null), { timeMs: 0, bestLapMs: null, driftScore: 0 });
+  });
+});
+
+describe('racing leaderboards and history (phase 3)', () => {
+  it('maps crossed_ms in the room view (null from an older server)', () => {
+    const v = racingView({ runs: [{ user_id: 'a', slot: 0, status: 'racing', crossed_ms: 64000 }, { user_id: 'b', slot: 1, status: 'racing' }] });
+    assert.equal(v.runs[0]!.crossedMs, 64000);
+    assert.equal(v.runs[1]!.crossedMs, null);
+  });
+
+  it('board key: unknown values fall back, laps from a route string', () => {
+    assert.deepEqual(racingBoardKey({ track: 'coastal_highway', laps: '5', mode: 'drift' }), { track: 'coastal_highway', laps: 5, mode: 'drift' });
+    assert.deepEqual(racingBoardKey({ track: 'moon', laps: '4', mode: 'x' }), { track: 'city_night', laps: 3, mode: 'classic' });
+    assert.deepEqual(racingBoardKey({}), { track: 'city_night', laps: 3, mode: 'classic' });
+  });
+
+  it('maps racing_leaderboard with my own row', () => {
+    const b = mapRacingBoard({
+      track: 'mountain_pass', laps: 1, mode: 'nitro', period: 'year', since: '2025-12-31T21:00:00Z', total: 7,
+      entries: [{ rank: 1, user_id: 'u1', user: { id: 'u1', username: 'ali', display_name: 'Ali', avatar_url: null }, time_ms: 61000, best_lap_ms: 61000, drift_score: 0, vehicle_id: 'vortex_r', at: 'x', is_me: false }],
+      me: { rank: 4, time_ms: 65000, best_lap_ms: 65000, drift_score: 10, vehicle_id: 'aurora_gt' },
+    });
+    assert.equal(b.track, 'mountain_pass');
+    assert.equal(b.period, 'year');
+    assert.equal(b.total, 7);
+    assert.equal(b.entries[0]!.user?.username, 'ali');
+    assert.equal(b.entries[0]!.timeMs, 61000);
+    assert.equal(b.entries[0]!.vehicleId, 'vortex_r');
+    assert.deepEqual(b.me, { rank: 4, timeMs: 65000, bestLapMs: 65000, driftScore: 10, vehicleId: 'aurora_gt' });
+    assert.equal(mapRacingBoard({}).me, null);
+    assert.deepEqual(mapRacingBoard(null).entries, []);
+  });
+
+  it('maps racing_history; a blocked winner has no profile; junk is dropped', () => {
+    const h = mapRacingHistory([
+      { session_id: 's1', at: '2026-12-12T10:00:00Z', track: 'city_night', laps: 3, mode: 'classic', drivers: 4, status: 'finished', place: 2, time_ms: 190000, best_lap_ms: 62000, drift_score: 0, vehicle_id: 'aurora_gt', winner: { user_id: 'w', user: null, time_ms: 185000, drift_score: 0 } },
+      { session_id: 's2', track: 'coastal_highway', laps: 1, mode: 'drift', drivers: 2, status: 'dnf', place: null, winner: null },
+      { nothing: true },
+      7,
+    ]);
+    assert.equal(h.length, 2);
+    assert.equal(h[0]!.place, 2);
+    assert.deepEqual(h[0]!.winner, { userId: 'w', user: null, timeMs: 185000, driftScore: 0 });
+    assert.equal(h[1]!.status, 'dnf');
+    assert.equal(h[1]!.winner, null);
+    assert.deepEqual(mapRacingHistory(null), []);
   });
 });

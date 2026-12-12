@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { AppState, Pressable, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -15,16 +15,18 @@ import { DRIVER_STATUS_LABEL, personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
 import { gamesService } from '../../services';
 import { formatLapTime } from '../../racing/engine/best';
-import { decodeGhost, encodeGhost, ghostCars, GhostTrack, livePlace, type GhostCar, type GhostPose } from '../../racing/engine/ghost';
+import { decodeGhost, encodeGhost, ghostCars, GhostTrack, type GhostCar, type GhostPose } from '../../racing/engine/ghost';
 import { NO_CONTROLS, type HeldControls, type SteerSensitivity } from '../../racing/engine/input';
 import type { RaceResult } from '../../racing/engine/race';
+import { SAVED_RACE_VERSION, type SavedRace } from '../../racing/engine/resume';
+import { liveOrder, livePosition, type LiveDriver, type LiveRow } from '../../racing/engine/standings';
 import type { RaceTape } from '../../racing/engine/tape';
 import { raceSettingsOf } from '../../racing/engine/verify';
 import { RacingControls } from '../../racing/components/RacingControls';
 import { HudCenter, HudMap, HudSpeed, HudTop } from '../../racing/components/RacingHud';
-import { RacingStage, type OnlineRace, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from '../../racing/components/RacingStage';
+import { RacingStage, type MyLiveCar, type OnlineRace, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from '../../racing/components/RacingStage';
 import { useRacingKeyboard } from '../../racing/components/useRacingKeyboard';
-import { DEFAULT_RACING_PREFS, sanitizeRacingPrefs, useRacingPrefs } from '../../racing/store';
+import { DEFAULT_RACING_PREFS, dropSavedRace, keepSavedRace, loadSavedRace, sanitizeRacingPrefs, useRacingPrefs } from '../../racing/store';
 import type { GameViewProps } from '../types';
 
 const createStyles = (t: Theme) => ({
@@ -37,6 +39,7 @@ const createStyles = (t: Theme) => ({
   boardRow: { flexDirection: 'row' as const, gap: t.spacing.xs, alignItems: 'center' as const },
   boardName: { flex: 1, color: t.colors.onAccent },
   boardMe: { color: t.colors.warning, fontWeight: '800' as const },
+  boardPlace: { minWidth: 18, color: t.colors.onAccent },
   light: { color: t.colors.onAccent },
   center: { position: 'absolute' as const, left: 0, right: 0, alignItems: 'center' as const, paddingHorizontal: t.spacing.lg },
   pill: { alignItems: 'center' as const, gap: 2, paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, borderRadius: t.radius.lg, backgroundColor: t.colors.overlay },
@@ -71,14 +74,29 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
   const byId = useMemo(() => new Map(session.players.map((p) => [p.id, p])), [session.players]);
   const roomId = snapshot.room.id;
 
-  // The car: the one last chosen in practice (stored on this phone), fixed for the whole race once it is read.
+  // A race this phone already drove (the app was closed, the screen opened again): its tape is replayed and the race goes on.
+  const sessionId = session.id;
+  const mySlot = mine?.slot ?? null;
+  const [saved, setSaved] = useState<{ loaded: boolean; race: SavedRace | null }>({ loaded: false, race: null });
+  useEffect(() => {
+    if (!me || mySlot === null || saved.loaded) return;
+    let alive = true;
+    void loadSavedRace({ session: sessionId, user: me, slot: mySlot }).then((race) => alive && setSaved({ loaded: true, race }));
+    return () => {
+      alive = false;
+    };
+  }, [me, mySlot, sessionId, saved.loaded]);
+
+  // The car: the one last chosen in practice (stored on this phone), or the one of the kept race; fixed once it is read.
   const [rawPrefs, , prefsLoaded] = useRacingPrefs(DEFAULT_RACING_PREFS);
   const prefs = sanitizeRacingPrefs(rawPrefs);
   const setupRef = useRef<RaceSetup | null>(null);
-  if (prefsLoaded && mine && !setupRef.current) {
-    setupRef.current = { settings: raceSettingsOf(view.settings), vehicleId: prefs.vehicleId, paint: prefs.paint };
+  if (prefsLoaded && saved.loaded && mine && !setupRef.current) {
+    const car = saved.race ?? prefs;
+    setupRef.current = { settings: raceSettingsOf(view.settings), vehicleId: car.vehicleId, paint: car.paint };
   }
   const setup = setupRef.current;
+  const resumed = saved.race !== null;
 
   const stage = useRef<RacingStageHandle>(null);
   const held = useRef<HeldControls>({ ...NO_CONTROLS });
@@ -114,6 +132,14 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
 
   // Ghosts: the others' cars in (validated), mine out GHOST_HZ times a second.
   const tracks = useRef(new Map<string, GhostTrack>());
+  // The live order (server statuses + ghosts), refreshed with the HUD; the board beside the track shows it.
+  const drift = view.settings.mode === 'drift';
+  const liveRef = useRef<{ drivers: LiveDriver[]; drift: boolean }>({ drivers: [], drift });
+  liveRef.current = {
+    drivers: view.runs.map((r) => ({ id: r.userId, slot: r.slot, status: r.status, timeMs: r.timeMs, driftScore: r.driftScore, place: r.place, crossedMs: r.crossedMs })),
+    drift,
+  };
+  const [rows, setRows] = useState<LiveRow[]>([]);
   const channel = useRef<{ send(p: ReturnType<typeof encodeGhost>): void; close(): void } | null>(null);
   const othersRef = useRef(others);
   othersRef.current = others;
@@ -147,11 +173,21 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         if (!s) return;
         channel.current?.send(encodeGhost(me, s.vehicleId, s.paint, stopped.current ? 'out' : finished ? 'finished' : 'driving', pose));
       },
-      place: (distance: number, finished: boolean, ghosts: readonly GhostCar[]) => ({ position: livePlace(distance, finished, ghosts), total: others.length + 1 }),
+      place: (car: MyLiveCar, ghosts: readonly GhostCar[]) => {
+        const order = liveOrder(liveRef.current.drivers, { id: me, distance: car.distance, lap: car.lap, crossedMs: car.crossedMs, out: stopped.current }, ghosts, liveRef.current.drift);
+        setRows(order);
+        return livePosition(order, me);
+      },
       stopped,
+      resume: saved.race?.tape ?? null,
+      onTape: (tape: RaceTape) => {
+        const s = setupRef.current;
+        if (!s || stopped.current) return;
+        keepSavedRace({ v: SAVED_RACE_VERSION, session: sessionId, user: me, slot: mine.slot, vehicleId: s.vehicleId, paint: s.paint, tape });
+      },
     };
-    // The slot never changes during a race; `others` only changes when someone leaves.
-  }, [mine?.slot, me, raceClock, others.length]);
+    // The slot never changes during a race; the kept race is read once before the stage starts.
+  }, [mine?.slot, me, raceClock, saved.race, sessionId]);
 
   // The tape goes to the verifier; a network failure is retried a few times, a refusal is shown.
   const send = useCallback(async () => {
@@ -179,10 +215,22 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
       Object.assign(held.current, NO_CONTROLS);
       if (!finished) return;
       tape.current = finished;
+      // The server notes its own clock for the crossing (the slow-motion bound), then the tape goes to the verifier.
+      void act({ type: 'crossed' });
       void send();
     },
-    [send],
+    [send, act],
   );
+
+  // Into the background: no thumb is on the screen any more, and the tape so far is kept on the phone.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (next) => {
+      if (next === 'active') return;
+      Object.assign(held.current, NO_CONTROLS);
+      stage.current?.saveTape();
+    });
+    return () => sub.remove();
+  }, []);
 
   const onHud = useCallback((f: RacingHudFrame) => {
     setHud(f);
@@ -201,6 +249,12 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
   useEffect(() => {
     if (out) Object.assign(held.current, NO_CONTROLS);
   }, [out]);
+
+  // The kept tape is dropped once the race is settled for me (verified, given up, out, the race over).
+  const settled = submit.state === 'verified' || out || (mine !== null && mine.status !== 'racing') || session.status !== 'in_progress';
+  useEffect(() => {
+    if (settled) dropSavedRace();
+  }, [settled]);
 
   const driving = playing && !!setup && status === 'ready' && !beforeLights && !crossed && !out && mine?.status === 'racing';
   useRacingKeyboard(held, driving);
@@ -221,7 +275,6 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         })(),
     });
 
-  const drift = view.settings.mode === 'drift';
   const remaining = view.cutMs < view.limitMs && second !== null ? Math.max(0, view.cutMs - second * 1000) : null;
   const mapSize = Math.round(Math.min(124, Math.min(width, height) * 0.3));
   const carName = td(`games.racing.cars.${setup?.vehicleId ?? prefs.vehicleId}.name`);
@@ -257,16 +310,23 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
 
       <View style={[styles.leftCol, { top: insets.top + 108 }]} pointerEvents="box-none">
         <View style={styles.board} pointerEvents="none">
-          {racingStandings(view.runs, view.settings.mode).map((r) => {
-            const name = r.userId === me ? t('games.racingRoom.race.you') : personName(byId.get(r.userId));
-            const right = r.status === 'finished' && r.timeMs !== null ? (drift ? formatNumber(r.driftScore ?? 0) : formatLapTime(r.timeMs)) : DRIVER_STATUS_LABEL[r.status];
+          {(rows.length ? rows : racingStandings(view.runs, view.settings.mode).map((r) => ({ id: r.userId, state: r.status === 'finished' ? 'finished' : 'driving', lap: null }) as LiveRow)).map((row, i) => {
+            const r = view.runs.find((x) => x.userId === row.id);
+            const name = row.id === me ? t('games.racingRoom.race.you') : personName(byId.get(row.id));
+            let right: string;
+            if (row.state === 'finished' && r?.timeMs != null) right = drift ? formatNumber(r.driftScore ?? 0) : formatLapTime(r.timeMs);
+            else if (row.state === 'crossed') right = t('games.racingRoom.race.crossing');
+            else if (row.state === 'out') right = r && r.status !== 'racing' ? DRIVER_STATUS_LABEL[r.status] : t('games.racingRoom.race.outShort');
+            else right = row.lap !== null ? t('games.racingRoom.race.lap', { lap: Math.max(1, Math.min(view.settings.laps, row.lap)), laps: view.settings.laps }) : DRIVER_STATUS_LABEL.racing;
             return (
-              <View key={r.userId} style={styles.boardRow}>
-                <Text variant="caption" style={[styles.boardName, r.userId === me && styles.boardMe]} numberOfLines={1}>{name}</Text>
-                <Text variant="caption" style={[styles.light, r.userId === me && styles.boardMe]}>{right}</Text>
+              <View key={row.id} style={styles.boardRow}>
+                <Text variant="caption" style={[styles.boardPlace, row.id === me && styles.boardMe]}>{t('games.racingRoom.race.place', { place: i + 1 })}</Text>
+                <Text variant="caption" style={[styles.boardName, row.id === me && styles.boardMe]} numberOfLines={1}>{name}</Text>
+                <Text variant="caption" style={[styles.light, row.id === me && styles.boardMe]}>{right}</Text>
               </View>
             );
           })}
+          {resumed && mine?.status === 'racing' && !crossed && !out ? <Text variant="caption" style={styles.light}>{t('games.racingRoom.race.resumed')}</Text> : null}
           {remaining !== null && mine?.status === 'racing' && !crossed && !out ? (
             <Text variant="captionStrong" style={styles.boardMe}>{t('games.racingRoom.race.left', { time: formatLapTime(remaining) })}</Text>
           ) : null}

@@ -47,6 +47,7 @@ export const GAME_CODE_KEYS: Record<string, TKey> = {
   already_finished: 'games.errors.alreadyFinished',
   too_fast: 'games.errors.tooFast',
   too_slow: 'games.errors.tooSlow',
+  behind_clock: 'games.errors.behindClock',
   rejected: 'games.errors.runRejected',
   too_large: 'games.errors.runRejected',
   server_error: 'games.errors.verifyFailed',

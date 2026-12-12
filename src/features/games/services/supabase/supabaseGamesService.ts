@@ -4,7 +4,7 @@ import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts
 import {
   list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapQueue, mapRoom, mapSnapshot,
 } from '../../engine/mappers.ts';
-import { mapRacingSubmit, type RacingSubmitResult } from '../../engine/racing.ts';
+import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, type RacingBoardKey, type RacingPeriod, type RacingSubmitResult } from '../../engine/racing.ts';
 import type { GhostPacket as RacingGhostPacket } from '../../racing/engine/ghost.ts';
 import type { RaceTape } from '../../racing/engine/tape.ts';
 import { mapSubmitResult, mapSubwayBoard, type SubwayMode, type SubwayPeriod } from '../../engine/subway.ts';
@@ -213,6 +213,14 @@ export class SupabaseGamesService implements GamesService {
       const e = mapGameError(error);
       return fail<RacingSubmitResult>(e.code, e.message);
     }
+  }
+
+  racingLeaderboard(key: RacingBoardKey, period: RacingPeriod) {
+    return this.rpc('racing_leaderboard', { track: key.track, laps: key.laps, mode: key.mode, period, lim: 50 }, mapRacingBoard);
+  }
+
+  racingHistory() {
+    return this.rpc('racing_history', { lim: 20 }, mapRacingHistory);
   }
 
   /** Racing uses the same private ghost topic (can_use_subway_ghost allows racing rooms too). */

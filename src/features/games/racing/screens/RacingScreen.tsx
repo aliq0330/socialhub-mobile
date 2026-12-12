@@ -261,6 +261,13 @@ export function RacingScreen() {
           <Text variant="captionStrong" tone="secondary">{best ? t('games.racing.bestLabel', { time: formatLapTime(best.timeMs) }) : t('games.racing.noBest')}</Text>
           <Text variant="caption" tone="muted">{t('games.racing.controls.hint')}</Text>
           <Button label={t('games.racing.start')} icon="flag-outline" onPress={start} fullWidth />
+          <Button
+            label={t('games.racingRoom.detail.board')}
+            icon="trophy-outline"
+            variant="ghost"
+            onPress={() => router.push(ROUTES.racingLeaderboard({ track: prefs.trackId, laps: prefs.laps, mode: prefs.mode }))}
+            fullWidth
+          />
         </ScrollView>
       </View>
     );

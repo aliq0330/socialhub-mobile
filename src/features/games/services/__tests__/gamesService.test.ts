@@ -178,7 +178,12 @@ describe('subway calls', () => {
 describe('racing calls', () => {
   function withFunctions(answer: { data?: unknown; error?: unknown }) {
     const invoked: { name: string; body: unknown }[] = [];
+    const rpcCalls: Call[] = [];
     const client = {
+      rpc: (name: string, args?: Record<string, unknown>) => {
+        rpcCalls.push({ name, args });
+        return Promise.resolve({ data: name === 'racing_history' ? [] : { entries: [], me: null }, error: null });
+      },
       functions: {
         invoke: (name: string, opts: { body: unknown }) => {
           invoked.push({ name, body: opts.body });
@@ -186,7 +191,7 @@ describe('racing calls', () => {
         },
       },
     } as unknown as ConstructorParameters<typeof SupabaseGamesService>[0];
-    return { invoked, service: new SupabaseGamesService(client) };
+    return { invoked, rpcCalls, service: new SupabaseGamesService(client) };
   }
   const tape = { v: 1, inputs: 'AA', ticks: 2, snaps: '' };
 
@@ -203,6 +208,25 @@ describe('racing calls', () => {
     const { service } = withFunctions({ error: { name: 'FunctionsHttpError', message: 'Edge Function returned a non-2xx status code', context } });
     const r = await service.submitRacing({ roomId: 'r1', car: { vehicleId: 'aurora_gt', paint: 0 }, tape });
     assert.ok(!r.ok && r.error.code === 'rejected');
+  });
+
+  it('asks racing_leaderboard and racing_history with the parameter names of the migration', async () => {
+    const { rpcCalls, service } = withFunctions({});
+    await service.racingLeaderboard({ track: 'mountain_pass', laps: 5, mode: 'drift' }, 'day');
+    await service.racingHistory();
+    const sql = readFileSync(new URL('../../../../../supabase/migrations/20261213000000_racing_boards.sql', import.meta.url), 'utf8');
+    const params = (fn: string) => sql.match(new RegExp(`function public\\.${fn}\\(([^)]*)\\)`))![1]!.split(',').map((p) => p.trim().split(/\s+/)[0]);
+    assert.deepEqual(Object.keys(rpcCalls[0]!.args!), params('racing_leaderboard'));
+    assert.deepEqual(rpcCalls[0]!.args, { track: 'mountain_pass', laps: 5, mode: 'drift', period: 'day', lim: 50 });
+    assert.equal(rpcCalls[1]!.name, 'racing_history');
+    assert.deepEqual(Object.keys(rpcCalls[1]!.args!), params('racing_history'));
+  });
+
+  it('turns the slow-motion refusal (behind_clock) into its own message', async () => {
+    const context = new Response(JSON.stringify({ error: 'behind_clock' }), { status: 409 });
+    const { service } = withFunctions({ error: { name: 'FunctionsHttpError', message: 'Edge Function returned a non-2xx status code', context } });
+    const r = await service.submitRacing({ roomId: 'r1', car: { vehicleId: 'aurora_gt', paint: 0 }, tape: { v: 1, inputs: '', ticks: 0, snaps: '' } });
+    assert.ok(!r.ok && r.error.code === 'behind_clock' && r.error.message.includes('slow motion'), JSON.stringify(r));
   });
 
   it('without a backend: no submissions, no ghosts', async () => {

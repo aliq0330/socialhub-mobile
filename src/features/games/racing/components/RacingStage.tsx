@@ -3,18 +3,23 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as THREE from 'three';
 
+import { ClockFollower, stepPlan, targetTick } from '../engine/clock';
 import { COUNTDOWN_SECONDS, GHOST_HZ, MAX_STEPS_PER_FRAME, PHYSICS_HZ, STEP } from '../engine/config';
 import type { GhostCar, GhostPose } from '../engine/ghost';
 import { inputFromControls, NO_INPUT, steerFromButtons, type HeldControls, type SteerSensitivity } from '../engine/input';
 import { smooth } from '../engine/math';
 import { feedGovernor, newGovernor, QUALITY, type QualityLevel } from '../engine/quality';
 import { countdownLeft, createRace, raceResults, raceTime, stepRace, type RaceEvent, type RaceResult, type RaceSettings, type RaceState } from '../engine/race';
+import { replayInto } from '../engine/resume';
 import { createTapeRecorder, type RaceTape, type TapeRecorder } from '../engine/tape';
 import { ghostSettings } from '../engine/verify';
 import { createRacingView, type RacingView } from '../rendering/racingView';
 
 /** HUD numbers go to React at most this often (the 3D view itself draws every frame). */
 const HUD_INTERVAL_MS = 100;
+/** An online race hands its tape so far to the screen this often, to be kept on the phone (resume after the app was closed). */
+const SAVE_INTERVAL_MS = 3000;
+const AWAY_INPUT = Object.freeze({ ...NO_INPUT, brake: 1 });
 const PLAYER = 'me';
 
 export type StageStatus = 'loading' | 'ready' | 'error';
@@ -48,6 +53,8 @@ export interface RacingStageHandle {
   restart(): void;
   setPaused(paused: boolean): void;
   respawn(): void;
+  /** Online race: hands the tape recorded so far to `onTape` now (e.g. when the app goes to the background). */
+  saveTape(): void;
 }
 
 export interface RaceSetup {
@@ -56,9 +63,18 @@ export interface RaceSetup {
   paint: number;
 }
 
+/** What the stage tells the live order about my own car (engine/standings.ts). */
+export interface MyLiveCar {
+  distance: number;
+  lap: number;
+  /** My race time (ms) when I crossed the line, null before. */
+  crossedMs: number | null;
+}
+
 /**
- * A multiplayer (ghost) race: the server's clock starts it, the phone records the tape for the verifier, sends its pose for the
- * others and draws their ghosts. Without it the stage runs a practice race.
+ * A multiplayer (ghost) race: the server's clock starts it AND keeps it going (the simulation is always at the step the room's
+ * clock says; time missed in the background is driven with the brake, engine/clock.ts), the phone records the tape for the
+ * verifier, sends its pose for the others and draws their ghosts. Without it the stage runs a practice race.
  */
 export interface OnlineRace {
   /** Grid slot of this driver (its place in the room's player list). */
@@ -69,10 +85,14 @@ export interface OnlineRace {
   ghosts: (raceTime: number) => readonly GhostCar[];
   /** Called GHOST_HZ times a second with this car's pose (for the ghost topic). */
   onPose: (pose: GhostPose, finished: boolean) => void;
-  /** Live place among the ghosts drawn this frame, for the HUD. */
-  place: (distance: number, finished: boolean, ghosts: readonly GhostCar[]) => { position: number; total: number };
+  /** Live place among all drivers (server statuses + the ghosts drawn this frame), for the HUD. */
+  place: (me: MyLiveCar, ghosts: readonly GhostCar[]) => { position: number; total: number };
   /** Set when this driver is out (time up, gave up): the car only brakes, nothing more is recorded. */
   stopped: MutableRefObject<boolean>;
+  /** The tape kept on the phone for this race, replayed before the race goes on (null: start from the grid). */
+  resume: RaceTape | null;
+  /** The tape so far (every SAVE_INTERVAL_MS while recording, and on saveTape()). */
+  onTape: (tape: RaceTape) => void;
 }
 
 interface Props {
@@ -98,6 +118,7 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
   const paused = useRef(false);
   const stop = useRef<(() => void) | null>(null);
   const restartRef = useRef<(() => void) | null>(null);
+  const saveRef = useRef<(() => void) | null>(null);
   const respawnAsk = useRef(false);
   const cb = useRef({ onHud, onFinish, onStatus });
   cb.current = { onHud, onFinish, onStatus };
@@ -114,6 +135,7 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
     respawn: () => {
       respawnAsk.current = true;
     },
+    saveTape: () => saveRef.current?.(),
   }));
 
   useEffect(
@@ -148,6 +170,9 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
       let recorder: TapeRecorder | null = null;
       let started = false;
       let lastPose = 0;
+      let lastSave = 0;
+      let crossedMs: number | null = null;
+      const clock = new ClockFollower();
 
       const build = () => {
         const s = setupRef.current;
@@ -159,6 +184,18 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
           : createRace(s.settings, [{ id: PLAYER, vehicleId: s.vehicleId, paint: s.paint }]);
         recorder = net ? createTapeRecorder() : null;
         started = !net;
+        crossedMs = null;
+        // Back in a race this phone already drove: the same engine replays the kept tape to the same car (engine/resume.ts).
+        if (net?.resume && recorder && race && !replayInto(race, PLAYER, recorder, net.resume)) {
+          race = createRace(ghostSettings(s.settings), [{ id: PLAYER, vehicleId: s.vehicleId, paint: s.paint, slot: net.slot }], COUNTDOWN_SECONDS);
+          recorder = createTapeRecorder();
+        }
+        if (net && race && race.tick > 0) {
+          started = true;
+          const done = race.cars[0]!.progress.finishTick;
+          if (done !== null) crossedMs = Math.round(((done - race.goTick) * 1000) / PHYSICS_HZ);
+          race.events.length = 0;
+        }
         if (!renderer) {
           const canvas = ((gl as unknown as { canvas?: HTMLCanvasElement }).canvas ?? {
             width: gl.drawingBufferWidth,
@@ -201,42 +238,65 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
             last = 0; // nothing runs while paused; the first frame after it carries no missed time
             return;
           }
-          // Online: the race (with its 3-2-1) starts on the server's clock, the same moment on every phone.
-          if (!started) {
-            const sec = net?.raceClock() ?? null;
-            if (sec !== null && sec >= -COUNTDOWN_SECONDS) {
-              started = true;
-              acc = 0;
-            }
+          // Online: the race (with its 3-2-1) starts on the server's clock, the same moment on every phone, and keeps to it.
+          const sec = net ? clock.read(net.raceClock(), Date.now()) : null;
+          if (!started && sec !== null && sec >= -COUNTDOWN_SECONDS) {
+            started = true;
+            acc = 0;
           }
-          const lowered = feedGovernor(governor, dtMs);
+          // A long gap (the app was in the background) says nothing about the phone's speed: it never lowers the quality.
+          const lowered = dtMs < 500 ? feedGovernor(governor, dtMs) : null;
           if (lowered) view.setQuality(lowered);
-          if (started) acc += Math.min(dtMs / 1000, MAX_STEPS_PER_FRAME * STEP);
-          let steps = 0;
           const mine = race.cars[0]!;
-          while (acc >= STEP && steps < MAX_STEPS_PER_FRAME) {
-            steer = steerFromButtons(steer, held.current, STEP, sensitivity.current);
-            let input = inputFromControls(steer, held.current, respawnAsk.current);
-            respawnAsk.current = false;
+          const step = (away: boolean) => {
+            let input;
+            if (away) input = AWAY_INPUT;
+            else {
+              steer = steerFromButtons(steer, held.current, STEP, sensitivity.current);
+              input = inputFromControls(steer, held.current, respawnAsk.current);
+              respawnAsk.current = false;
+            }
             const out = net?.stopped.current === true;
             // The tape holds exactly the inputs the car got, up to and including the step that crosses the line.
             const recording = recorder !== null && !out && mine.progress.finishTick === null;
-            if (out) input = { ...NO_INPUT, brake: 1 };
+            if (out) input = AWAY_INPUT;
             else if (recording) input = recorder!.input(input);
-            stepRace(race, { [PLAYER]: input });
+            stepRace(race!, { [PLAYER]: input });
             if (recording) recorder!.after(mine.state);
-            for (const e of race.events) {
+            if (recording && mine.progress.finishTick !== null) crossedMs = Math.round(((mine.progress.finishTick - race!.goTick) * 1000) / PHYSICS_HZ);
+            for (const e of race!.events) {
               if (e.carId !== PLAYER && e.otherId !== PLAYER && e.type !== 'go') continue;
+              if (away) continue; // nothing to show for time that went by unseen
               pending.push(e);
               if (e.type === 'checkpoint') flash = { kind: 'checkpoint', value: e.value, at: now };
               else if (e.type === 'lap') flash = { kind: 'lap', value: e.value, at: now };
               else if (e.type === 'driftBanked') flash = { kind: 'drift', value: e.value, at: now };
               else if (e.type === 'driftLost') flash = { kind: 'driftLost', value: 0, at: now };
             }
-            acc -= STEP;
-            steps++;
+          };
+          let alpha = 0;
+          if (net) {
+            if (started && sec !== null) {
+              const plan = stepPlan(race.tick, targetTick(sec, race.goTick));
+              for (let k = 0; k < plan.away; k++) step(true);
+              for (let k = 0; k < plan.play; k++) step(false);
+              alpha = Math.min(1, Math.max(0, sec * PHYSICS_HZ + race.goTick - race.tick));
+            }
+          } else {
+            acc += Math.min(dtMs / 1000, MAX_STEPS_PER_FRAME * STEP);
+            let steps = 0;
+            while (acc >= STEP && steps < MAX_STEPS_PER_FRAME) {
+              step(false);
+              acc -= STEP;
+              steps++;
+            }
+            if (steps === MAX_STEPS_PER_FRAME) acc = 0;
+            alpha = acc / STEP;
           }
-          if (steps === MAX_STEPS_PER_FRAME) acc = 0;
+          if (net && recorder && started && mine.progress.finishTick === null && now - lastSave >= SAVE_INTERVAL_MS) {
+            lastSave = now;
+            net.onTape(recorder.tape());
+          }
           view.camera.intro = !started ? 1 : race.phase === 'countdown' ? smooth(0.2, 3, countdownLeft(race)) : 0;
           const myTime = (race.tick - race.goTick) / PHYSICS_HZ;
           const ghosts = net ? net.ghosts(myTime) : [];
@@ -248,7 +308,7 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
               net.onPose({ t: myTime, x: c.x, y: c.y, z: c.z, heading: c.heading, vx: c.vx, vz: c.vz, d: mine.progress.distance, lap: mine.progress.lap }, mine.progress.finishTick !== null);
             }
           }
-          view.draw(acc / STEP, dtMs / 1000, pending);
+          view.draw(alpha, Math.min(dtMs, 100) / 1000, pending);
           pending.length = 0;
           gl.endFrameEXP();
           if (race.phase === 'finished' && !finished) {
@@ -259,7 +319,7 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
             lastHud = now;
             const hud = hudOf(race, flash);
             if (net) {
-              const place = net.place(mine.progress.distance, mine.progress.finishTick !== null, ghosts);
+              const place = net.place({ distance: mine.progress.distance, lap: mine.progress.lap, crossedMs }, ghosts);
               hud.position = place.position;
               hud.total = place.total;
               for (const g of ghosts) hud.dots.push({ x: g.x, z: g.z, me: false });
@@ -271,6 +331,10 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
         raf = requestAnimationFrame(frame);
       }, 60);
 
+      saveRef.current = () => {
+        const net = onlineRef.current;
+        if (net && recorder && started && race && race.cars[0]!.progress.finishTick === null) net.onTape(recorder.tape());
+      };
       restartRef.current = () => {
         try {
           build();
@@ -286,6 +350,7 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
         view = null;
         renderer = null;
         restartRef.current = null;
+        saveRef.current = null;
       };
     },
     // The stage is rebuilt (new GL context) only through `attempt` / the key; setup changes go through restart().

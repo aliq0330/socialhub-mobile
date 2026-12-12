@@ -47,6 +47,8 @@ export interface GhostCar {
   speed: number;
   d: number;
   lap: number;
+  /** Race seconds since this driver's last message (how stale the picture is). */
+  age: number;
 }
 
 /** Ghosts are drawn this far in the past, so two or three messages are always there to interpolate between. */
@@ -146,7 +148,8 @@ export function ghostCars(tracks: ReadonlyMap<string, GhostTrack>, t: number): G
   for (const [id, track] of tracks) {
     const p = track.at(t - GHOST_DELAY_S);
     if (!p) continue;
-    out.push({ id, vehicleId: track.vehicleId, paint: track.paint, status: track.status, x: p.x, y: p.y, z: p.z, heading: p.heading, speed: Math.hypot(p.vx, p.vz), d: p.d, lap: p.lap });
+    const age = Math.max(0, t - track.latest()!.t);
+    out.push({ id, vehicleId: track.vehicleId, paint: track.paint, status: track.status, x: p.x, y: p.y, z: p.z, heading: p.heading, speed: Math.hypot(p.vx, p.vz), d: p.d, lap: p.lap, age });
   }
   return out;
 }
