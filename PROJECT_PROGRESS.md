@@ -610,6 +610,7 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Doğrulanmadı:** canlı veritabanında ödül akışı (yönetim API'si "JWT could not be decoded"; kimlik bilgisi formu "kaydedildi" dedi ama çalışmadı), iPhone'da yatay dönüş, kare hızı, iki telefonla yarış.
 - **Etiketler:** ödüller `CODE_COMPLETE` (yerel SQL ile kanıtlı; canlı test olmadan `BACKEND_CONNECTED` denmedi); yatay ekran ve performans `UI_ONLY` (masaüstü tarayıcı); `DEVICE_TESTED` yok.
 - **Birleştirme:** PR [#67](https://github.com/aliq0330/socialhub-mobile/pull/67) **MERGED** (`d4c3593`; CI, Web, Deploy yeşil; Deploy günlüğünde "Applying migration 20261215000000_racing_rewards.sql", "Deployed Functions ... racing-verify", EAS `preview` "Published!").
+- **Kalıcı kural (sahibin onayı: "Kuralı ekle ve merge et", 2026-12-12):** `RULES.md` J.10 — ödüller (XP, coin, seviye, seri, açılanlar) yalnızca sunucuda, sunucunun kendi yazdığı ve doğruladığı sonuçtan yazılır; istemci sayı göndermez.
 - **Açık iş:** canlı test (token çalışınca), sahibin iPhone ve iki telefon denemesi, kota panosunun okunması.
 
 ## 11. Son güncelleme
