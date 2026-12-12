@@ -17,6 +17,8 @@ const createStyles = (t: Theme) => ({
   group: { gap: t.spacing.xs },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.xs },
   inner: { gap: t.spacing.xs },
+  historyRow: { flexDirection: 'row' as const, gap: t.spacing.md, paddingVertical: t.spacing.sm, alignItems: 'flex-start' as const },
+  historyBody: { flex: 1, gap: t.spacing.xxs },
 });
 
 type Tab = 'board' | 'history';
@@ -147,6 +149,7 @@ function Board({ boardKey, period, periodLabel }: { boardKey: RacingBoardKey; pe
 function History() {
   const t = useT();
   const td = useTDynamic();
+  const styles = useStyles(createStyles);
   const query = useRacingHistory();
   const items = query.data ?? [];
   return (
@@ -167,16 +170,21 @@ function History() {
             ? t('games.racingRoom.board.winner', { name: h.winner.user ? personName(h.winner.user) : t('games.racingRoom.board.someone') })
             : t('games.racingRoom.board.noWinner');
           return (
-            <ListItem
-              key={h.sessionId}
-              title={t('games.racingRoom.board.heading', {
-                track: td(`games.racing.tracks.${h.track}.name`),
-                laps: t('games.racingRoom.board.lapCount', { count: h.laps }),
-                mode: td(`games.racing.modes.${h.mode}.name`),
-              })}
-              subtitle={`${result}\n${winner} · ${formatDateTime(h.at)}`}
-              leading={<Avatar name={td(`games.racing.tracks.${h.track}.name`)} uri={null} size={40} />}
-            />
+            <View key={h.sessionId} style={styles.historyRow}>
+              <Avatar name={td(`games.racing.tracks.${h.track}.name`)} uri={null} size={40} />
+              <View style={styles.historyBody}>
+                <Text variant="bodyStrong" numberOfLines={2}>
+                  {t('games.racingRoom.board.heading', {
+                    track: td(`games.racing.tracks.${h.track}.name`),
+                    laps: t('games.racingRoom.board.lapCount', { count: h.laps }),
+                    mode: td(`games.racing.modes.${h.mode}.name`),
+                  })}
+                </Text>
+                <Text variant="caption" tone="secondary">{result}</Text>
+                <Text variant="caption" tone="secondary">{winner}</Text>
+                {h.at ? <Text variant="caption" tone="muted">{formatDateTime(h.at)}</Text> : null}
+              </View>
+            </View>
           );
         })}
       </View>
