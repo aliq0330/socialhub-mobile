@@ -38,6 +38,8 @@ Compatibility problems found (none blocks Phase 1; each one is listed with what 
    used for the race stream; it stays for lobby hints only.
 4. **The app is portrait-locked** (`app.json` `"orientation": "portrait"`, no `expo-screen-orientation`). Racing is laid out for portrait.
    Landscape needs a native module (`npx expo install expo-screen-orientation`) and an EAS build, not an EAS Update: deferred.
+   *(Corrected in phase 7, §12.1: `expo-screen-orientation` is included in Expo Go, so the race screens turn to landscape with an EAS Update;
+   the rest of the app stays portrait. A future standalone build must list landscape in its supported orientations.)*
 5. **The rewards module is a mock** (`src/features/rewards/services/rewardsService.ts` exports `mockRewardsService`). XP, coins,
    cosmetics and unlocks from races need a real rewards backend first (new tables + SECURITY DEFINER functions + RLS): Phase 6 of the plan.
 6. **No licensed 3D car or track assets in the repository.** The five cars and three circuits are built in code (placeholders, labelled in
@@ -165,19 +167,20 @@ client prediction + reconciliation. It would allow car contact but needs a host,
 | 3 | Per-circuit leaderboards (day/week/year/all), race history, better live order, resume after backgrounding, tighter time bound | **MERGED** (PR #61), live test 29/29 (§8) |
 | 4 | Social + lobby polish: car/paint choice per player in the lobby, invite/quick match/share to chat, host handover, 8-player load test | **MERGED** (PR #63), live test + 8-driver load test 39/39 (§9) |
 | 5 | Visual quality: licensed GLB cars (recorded licence), better track dressing, light post-processing on High only, audio | **MERGED** (PR #65, `69a74a6`; §10): licensed cars, dressing and sounds; post-processing deliberately not done |
-| 6 | Rewards backend (XP, coins, unlocks) computed in SQL from server results; replaces the mock rewards service | NOT_STARTED |
-| 7 | Device tests (iPhone, 2+ phones), quota measurement, performance tuning, landscape (needs a native build) | NOT_STARTED |
+| 6 | Rewards backend (XP, coins, unlocks) computed in SQL from server results; replaces the mock rewards service | **CODE_COMPLETE** (§11; merged with phase 7, local SQL 94/94; live test pending a working management token) |
+| 7 | Device tests (iPhone, 2+ phones), quota measurement, performance tuning, landscape | **PARTIAL** (§12): landscape in Expo Go, culling + lighter terrain, quota estimate, device checklist; **no phone test was possible** |
 
 ## 5. Risks and performance limits
 
 - **Ghost model limits:** see §3.3 (no contact, slow-motion bound, ghosts drawn in the past, Realtime quota).
-- **Free-plan quotas:** Realtime messages (§1.3), Edge Function invocations for verification, database size for results. Not measured.
+- **Free-plan quotas:** Realtime messages are the limit: about 80 eight-driver races (85 s) a month if every delivery counts (§12.3). Edge
+  Function invocations and database size are far from their limits. Estimated from the phase 4 load test; the dashboard was not read.
 - **Phone GPU/CPU:** measured only on desktop software GL. Scene budget per circuit (headless Chromium, 8 cars, High): City 37 draw calls /
   41 k triangles, Coast 40 / 109 k, Mountain 34 / 178 k (phase 1 measure; phase 5 numbers with its own method in §10). Engine cost: an 8-car, 40 s race simulates in ~84 ms in Node (~4 µs per car-step),
   far inside a 16 ms frame. The quality governor steps Low/Medium/High down (never up) when the average frame is too slow.
   Mountain terrain triangle count is the first thing to cut on a phone (height-field resolution in `environment.ts`).
-- **Expo Go limits:** no native modules beyond the SDK (no landscape lock change, no custom audio engine); shader compile time on iOS
-  not measured.
+- **Expo Go limits:** no native modules beyond the SDK (no custom audio engine). Landscape works through `expo-screen-orientation`, which
+  is part of Expo Go (§12.1), but iOS may ignore the lock; the race works in both orientations. Shader compile time on iOS not measured.
 - **Look:** since phase 5 the cars are licensed low-poly models (Kenney, CC0, a toy-like style rather than photo-real), §10.
 - **Determinism across engines:** Hermes (phone) and V8 (Edge Function) may differ in the last bits of `Math.sin/cos/atan2`; the segmented
   replay (§3.2) absorbs this and is tested with a run driven under 1-ULP-perturbed maths, but no real Hermes tape has been verified yet.
@@ -350,3 +353,80 @@ played. Scene budget (same harness, 8 cars on the grid, before → after, draw c
 Low 35 / 35.4 k → 32 / 41.2 k; Coastal Highway High 22 / 104.2 k → 21 / 112.7 k, Low 22 / 69.2 k → 21 / 75.1 k; Mountain Pass High 23 /
 174.6 k → 21 / 183.5 k, Low 23 / 97.6 k → 21 / 104.1 k. **Not checked:** any phone (sound on iOS, the engine pitch with AVPlayer's
 varispeed, the short gap when a loop restarts, the silent switch, frame rate), how the sounds actually sound (the sandbox has no speakers).
+
+## 11. What Phase 6 contains (rewards)
+
+Rewards are booked **only by the database**, from results the server already wrote; the phone never reports XP or coins.
+
+- **Migration** `supabase/migrations/20261215000000_racing_rewards.sql` (rollback `supabase/rollback/20261215000000_racing_rewards.down.sql`,
+  run it **before** the phase 4 rollback; it puts the phase 4 bodies of `_racing_car_ok`, `racing_set_car` and `_racing_view` back word for word).
+  Tables `reward_profiles` (one row per user: xp, coins, races, wins, podiums, streak), `reward_events` (every booked reward and every coin
+  spent; one racing reward per session and user, unique index), `reward_items` (the six reward paints with level and price),
+  `reward_unlocks`. RLS on, every privilege revoked from `anon` / `authenticated`: clients read only through `rewards_me()`.
+- **When a reward is booked:** trigger `game_sessions_racing_award` after a `racing` session goes from `in_progress` to `completed` (the room
+  engine's own finish, after `racing-verify` wrote the verified runs). Each driver of a race with at least two drivers gets:
+  finished: XP = 40 + 10·laps + 20·(drivers − place) + 50 for a win + 25 for the first finished race of the Istanbul day;
+  coins = 10 + 5·(drivers − place) + 15 for a win. Did not finish: 10 XP, 0 coins. Left the race: nothing. One-driver races, practice and
+  other games: nothing. At most **20 rewarded races per Istanbul day**; later races are booked as `capped` with 0 / 0 (so the event shows why).
+- **Level:** reaching level L needs 50·L·(L − 1) XP in total (level 2 at 100, level 5 at 1 000, level 10 at 4 500), capped at 99.
+  Streak: days in a row with a finished or not-finished race (Istanbul days); `best_streak` keeps the record.
+- **Achievements** (computed from the profile, nothing stored): first race, first win, 10 podiums, 25 races, 10 wins, 7-day streak, level 10.
+- **Unlocks:** `rewards_unlock(item)` under a row lock on the profile: `not_found`, `already_owned`, `level_too_low`, `not_enough_coins`;
+  the coins are taken and an `unlock` event with negative coins is written in the same transaction (two unlocks at once cannot spend the
+  same coins: tested). Six paints (`PAINTS` 8–13: neon pink, neon cyan, chrome, gold, lime, copper; levels 1–5, 60–300 coins).
+  `racing_set_car` refuses a locked paint (`item_locked`); paints 0–7 stay free. The practice screen falls back to paint 0 for a paint
+  this account does not own.
+- **Client:** `src/features/rewards/engine/rewards.ts` is a pure mirror of the SQL (parity with `supabase/verification/racing_rewards_table.json`:
+  480 race cases + 23 level cases, and the constants / items are read from the migration in a test). The mock rewards service was
+  replaced by `SupabaseRewardsService` (`rewards_me`, `rewards_unlock`); without a backend or in demo mode the Profile > Rewards page shows
+  demo progress that owns nothing. The race results card shows "+XP · +coins", the first-race-of-the-day bonus, the daily cap, level-up
+  and streak; the lobby shows reward paints dimmed with a lock until they are unlocked.
+- **Checks:** `supabase/verification/local_racing_rewards.py` **94/94** on local Postgres 16 (grants and RLS, SQL vs table, the award flow
+  through `racing-verify`'s functions, booked once, bonus once a day, left / one driver / other games give nothing, daily cap, streak,
+  unlocks and refusals, parallel double spend, lobby paints, rollback and re-apply). `npm test` 1095/1095, `i18n:check` 63/63.
+  **Not checked live:** the management API token of this session returned "JWT could not be decoded", so the live test after the merge
+  could not be run; Deploy applies the migration.
+
+## 12. What Phase 7 contains (device readiness, quota, performance, landscape)
+
+### 12.1 Landscape
+`expo-screen-orientation` (~58.0.4, "Included in Expo Go" in the SDK 58 docs) turns the two race screens (practice and online race) to
+landscape while they are open and back to portrait when they close (`components/orientation.ts`, `useRaceOrientation`). The 3D view is
+built only after the turn settled (~400 ms) so the GL buffer is created at the final size; `RacingStage` also resizes if the drawing
+buffer changes later. A phone button next to the speaker switches landscape / portrait during the race, and the practice menu has the same
+choice; it is kept with the racing preferences (`landscape`, default on). iOS may ignore the lock (Expo's docs warn about this), so both
+layouts work: in landscape the minimap is smaller, the centre messages sit below the lap pill and the speedometer moves down between the
+pads. Checked only in a desktop browser at 844 × 390 and 390 × 844 (screenshots, no overlap); **not on a phone**.
+
+### 12.2 Performance tuning
+Trees and rocks are split into a 3 × 3 grid of instanced meshes (`rendering/chunks.ts`) so the camera skips the parts behind it;
+palm and pine trunks have no caps (never seen); Medium terrain resolution 104 → 88. Measured in Node with the real scene builder
+(environment only, no cars), triangles **in the chase camera's view**, average of 24 points around each circuit, before → after:
+
+| Circuit | Quality | Portrait | Landscape |
+| --- | --- | --- | --- |
+| Coastal Highway | High | 59.2 k → 31.6 k | 59.2 k → 36.2 k |
+| Coastal Highway | Medium | 48.2 k → 22.7 k | 48.2 k → 25.9 k |
+| Coastal Highway | Low | 26.5 k → 15.3 k | 26.5 k → 17.1 k |
+| Mountain Pass | High | 136.4 k → 59.0 k | 136.4 k → 81.6 k |
+| Mountain Pass | Medium | 106.4 k → 42.0 k | 106.4 k → 58.2 k |
+| Mountain Pass | Low | 62.0 k → 26.4 k | 62.0 k → 35.9 k |
+
+City Night is unchanged (buildings were already cheap). Draw calls for the environment rise (Coast 6 → 13, Mountain 4 → 20), still far
+under the budget in `docs/MOBILE-3D-PERFORMANCE.md`. No frame rate was measured on a phone.
+
+### 12.3 Free-plan quota (estimate from the phase 4 load test)
+Free plan (supabase.com pricing, read 2026-12-12): 2 M Realtime messages, 500 000 Edge Function invocations a month, 500 MB database.
+
+- **Realtime** (the limit): 8 drivers × 5 Hz for ~85 s sent 3 154 ghost packets and caused 22 078 deliveries (phase 4, §9). Counting
+  every sent and delivered message, one 8-driver race ≈ 25 k messages → **about 80 such races a month**; a 2-driver race ≈ 1.7 k → about
+  1 100 a month. Lobby and room hints (`game:<room>`) add a few dozen per race.
+- **Edge Functions:** one `racing-verify` call per finished driver (up to 3 retries): 8 per 8-driver race → ~60 000 races a month.
+- **Database:** per driver a `racing_runs` row (~120 B) and a `reward_events` row (~340 B, its `detail` JSON), per race a `game_sessions`
+  row (~0.9 KB, local `pg_column_size`), plus indexes: roughly 10 KB per 8-driver race → ~50 000 races in 500 MB.
+
+So with ghosts at 5 Hz the Realtime quota runs out first, after roughly 80 full rooms a month. If that becomes a problem: drop ghosts to
+3 Hz (−40 %), or send ghosts only to the nearest 3 drivers. **Not read:** the project's usage dashboard (no working management token).
+
+### 12.4 Device tests
+Not possible in this environment (no phone). The owner's checklist is `docs/RACING-DEVICE-TEST.md` (one iPhone and two phones together).

@@ -92,7 +92,12 @@ export function getVehicle(id: string): VehicleSpec {
   return VEHICLES.find((v) => v.id === id) ?? VEHICLES[0]!;
 }
 
-/** Paint choices a player may pick on top of the car's default paint (linear RGB). Index 0 = the car's own paint. */
+/**
+ * Paint choices a player may pick on top of the car's default paint (linear RGB). Index 0 = the car's own paint.
+ * 0..7 are free for everybody; 8..13 are reward paints (phase 6) that must be unlocked with level and coins
+ * (`REWARD_ITEMS` of src/features/rewards/engine/rewards.ts; the server refuses a locked one in racing_set_car).
+ * An app that does not know an index draws the car's own colour (`paintOf`), so new paints never break older apps.
+ */
 export const PAINTS: readonly (readonly [number, number, number])[] = [
   [0, 0, 0], // placeholder for "default"
   [0.85, 0.08, 0.04],
@@ -102,7 +107,16 @@ export const PAINTS: readonly (readonly [number, number, number])[] = [
   [0.55, 0.05, 0.75],
   [0.88, 0.9, 0.92],
   [0.06, 0.06, 0.07],
+  [0.66, 0.43, 0.04], // 8 gold (reward)
+  [0.6, 0.67, 0.76], // 9 chrome (reward)
+  [1, 0.02, 0.4], // 10 neon pink (reward)
+  [0, 0.86, 1], // 11 neon cyan (reward)
+  [0.4, 1, 0], // 12 lime (reward)
+  [0.48, 0.17, 0.03], // 13 copper (reward)
 ];
+
+/** Paints that are free for everybody (the rest are reward paints). */
+export const FREE_PAINTS = 8;
 
 export function paintOf(spec: VehicleSpec, paintIndex: number): readonly [number, number, number] {
   return paintIndex > 0 && paintIndex < PAINTS.length ? PAINTS[paintIndex]! : spec.shape.paint;

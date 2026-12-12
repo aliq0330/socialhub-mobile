@@ -8,6 +8,8 @@ import { ROUTES } from '@/core/config';
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useOwnedRewardItems } from '@/features/rewards';
+import { paintUnlocked } from '@/features/rewards/public';
 import { Button, Chip, Icon, ProgressBar, Text } from '@/shared/components';
 
 import { bestKey, formatLapTime } from '../engine/best';
@@ -17,12 +19,14 @@ import { RACE_MODES, getMode } from '../engine/modes';
 import { QUALITY_LEVELS, type QualityLevel } from '../engine/quality';
 import { DEFAULT_SETTINGS, type RaceResult } from '../engine/race';
 import { TRACKS } from '../engine/tracks';
-import { PAINTS, VEHICLES, getVehicle, paintOf, statBars } from '../engine/vehicles';
-import { paintCss } from '../components/paint';
+import { VEHICLES, getVehicle, statBars } from '../engine/vehicles';
+import { PaintPicker } from '../components/PaintPicker';
 import { RacingControls } from '../components/RacingControls';
-import { HudCenter, HudMap, HudSpeed, HudTop } from '../components/RacingHud';
+import { HudCenter, HudMap, HudSpeed, HudTop, hudLayout } from '../components/RacingHud';
 import { RacingStage, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from '../components/RacingStage';
 import { SoundToggle } from '../components/SoundToggle';
+import { OrientationToggle } from '../components/OrientationToggle';
+import { useRaceOrientation } from '../components/orientation';
 import { useRacingKeyboard } from '../components/useRacingKeyboard';
 import { DEFAULT_RACING_PREFS, sanitizeRacingPrefs, useRacingBests, useRacingPrefs } from '../store';
 
@@ -38,8 +42,6 @@ const createStyles = (t: Theme) => ({
   statRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm },
   statLabel: { width: 110 },
   statBar: { flex: 1 },
-  swatch: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: t.colors.border },
-  swatchOn: { borderColor: t.colors.primary, borderWidth: 3 },
   note: { padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceSecondary, gap: t.spacing.xs },
   top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: t.spacing.md, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
@@ -75,8 +77,13 @@ export function RacingScreen() {
 
   const [rawPrefs, setPrefs] = useRacingPrefs(DEFAULT_RACING_PREFS);
   const prefs = sanitizeRacingPrefs(rawPrefs);
+  // Reward paints (phase 6) only once unlocked on the server; a stored one that is not (any more) falls back to the car's colour.
+  const { owned } = useOwnedRewardItems();
+  const paint = paintUnlocked(prefs.paint, owned) ? prefs.paint : 0;
   const { table, record } = useRacingBests();
   const [setup, setSetup] = useState<RaceSetup | null>(null);
+  // Landscape while racing (phase 7): the 3D view is built once the phone has turned.
+  const orientReady = useRaceOrientation(setup !== null, prefs.landscape);
   const [status, setStatus] = useState<StageStatus>('loading');
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -136,7 +143,7 @@ export function RacingScreen() {
     setHud(null);
     setPausedState(false);
     Object.assign(held.current, NO_CONTROLS);
-    setSetup({ settings: { ...DEFAULT_SETTINGS, trackId: prefs.trackId, laps: prefs.laps, mode: getMode(prefs.mode).id }, vehicleId: prefs.vehicleId, paint: prefs.paint });
+    setSetup({ settings: { ...DEFAULT_SETTINGS, trackId: prefs.trackId, laps: prefs.laps, mode: getMode(prefs.mode).id }, vehicleId: prefs.vehicleId, paint });
     setStatus('loading');
   };
   const again = () => {
@@ -213,18 +220,7 @@ export function RacingScreen() {
 
           <View style={styles.section}>
             <Text variant="subheading">{t('games.racing.paint')}</Text>
-            <View style={styles.chips}>
-              {PAINTS.map((_, i) => (
-                <Pressable
-                  key={i}
-                  onPress={() => setPrefs({ paint: i })}
-                  accessibilityRole="button"
-                  accessibilityLabel={i === 0 ? t('games.racing.paintDefault') : t('games.racing.paint')}
-                  accessibilityState={{ selected: prefs.paint === i }}
-                  style={[styles.swatch, prefs.paint === i && styles.swatchOn, { backgroundColor: paintCss(paintOf(spec, i)) }]}
-                />
-              ))}
-            </View>
+            <PaintPicker spec={spec} selected={paint} owned={owned} onSelect={(i) => setPrefs({ paint: i })} />
           </View>
 
           <View style={styles.section}>
@@ -233,6 +229,14 @@ export function RacingScreen() {
               {LAP_OPTIONS.map((n) => (
                 <Chip key={n} label={t('games.racing.lapsValue', { count: n })} selected={prefs.laps === n} onPress={() => setPrefs({ laps: n })} />
               ))}
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            <Text variant="subheading">{t('games.racing.orientation.label')}</Text>
+            <View style={styles.chips}>
+              <Chip label={t('games.racing.orientation.landscape')} selected={prefs.landscape} onPress={() => setPrefs({ landscape: true })} />
+              <Chip label={t('games.racing.orientation.portrait')} selected={!prefs.landscape} onPress={() => setPrefs({ landscape: false })} />
             </View>
           </View>
 
@@ -271,20 +275,23 @@ export function RacingScreen() {
   }
 
   // ---------------- Race ----------------
-  const mapSize = Math.round(Math.min(124, Math.min(width, height) * 0.3));
+  const { landscape, mapSize, centerTop } = hudLayout(width, height, insets.top);
   const best = table[bestKey(setup.settings.trackId, setup.settings.laps, setup.settings.mode)];
   const mine = results?.[0] ?? null;
   return (
     <GestureHandlerRootView style={styles.root}>
-      <RacingStage ref={stage} setup={setup} quality={prefs.quality} held={held} sensitivity={sensitivity} onHud={onHud} onFinish={onFinish} onStatus={onStatus} attempt={attempt} sound={prefs.sound} />
+      {orientReady ? (
+        <RacingStage ref={stage} setup={setup} quality={prefs.quality} held={held} sensitivity={sensitivity} onHud={onHud} onFinish={onFinish} onStatus={onStatus} attempt={attempt} sound={prefs.sound} />
+      ) : null}
 
-      <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
+      <View style={[styles.top, { top: insets.top + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
         <Pressable style={styles.round} onPress={close} accessibilityRole="button" accessibilityLabel={t('games.racing.close')}>
           <Icon name="close" size={22} color={colors.onAccent} />
         </Pressable>
         {hud && status === 'ready' ? <HudTop frame={hud} /> : <View />}
         <View style={styles.side} pointerEvents="box-none">
           <View style={styles.buttons} pointerEvents="box-none">
+            <OrientationToggle landscape={prefs.landscape} onChange={(landscape) => setPrefs({ landscape })} style={styles.round} />
             <SoundToggle on={prefs.sound} onChange={(sound) => setPrefs({ sound })} style={styles.round} />
             <Pressable style={styles.round} onPress={() => setPaused(true)} accessibilityRole="button" accessibilityLabel={t('games.racing.pause.button')}>
               <Icon name="pause" size={20} color={colors.onAccent} />
@@ -294,12 +301,12 @@ export function RacingScreen() {
         </View>
       </View>
 
-      {hud && status === 'ready' && !results ? <HudCenter frame={hud} top={insets.top + Math.min(220, height * 0.26)} now={now} /> : null}
+      {hud && status === 'ready' && !results ? <HudCenter frame={hud} top={centerTop} now={now} /> : null}
 
       {status === 'ready' && !paused && !results ? (
-        <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
+        <View style={[styles.bottom, { paddingBottom: insets.bottom + 12, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
           {hud ? (
-            <View style={styles.speedRow} pointerEvents="none">
+            <View style={[styles.speedRow, landscape && { position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 12 }]} pointerEvents="none">
               <HudSpeed frame={hud} showDrift={setup.settings.mode === 'drift'} />
             </View>
           ) : null}

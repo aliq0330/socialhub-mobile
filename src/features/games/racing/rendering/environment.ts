@@ -5,12 +5,13 @@ import type { QualityProfile } from '../engine/quality';
 import type { TrackDef } from '../engine/tracks';
 import type { Track } from '../engine/trackGeometry';
 import { colored, FOG_GLSL, fogUniforms, merge, NOISE_GLSL, rgb, type RGB } from './materials';
+import { chunkedInstances, PROP_CELLS } from './chunks';
 import { inStand } from './trackDressing';
 
 /**
  * EnvironmentSystem: sky, terrain and the props around the road for the three worlds (city at night, coast at sunset, mountain
- * pass). Everything is procedural (no texture files) and instanced: each prop family is one draw call. Draw calls: sky 1,
- * terrain 1, (sea 1), buildings 1, signs 1, lamp poles 1, lamp glows 1, light pools 1, trees 1, rocks 1 at most.
+ * pass). Everything is procedural (no texture files) and instanced. Draw calls: sky 1,
+ * terrain 1, (sea 1), buildings 1, signs 1, lamp poles 1, lamp glows 1, light pools 1; trees and rocks up to 9 chunks each (phase 7: chunks off screen are culled).
  */
 
 export interface Environment {
@@ -251,9 +252,11 @@ export function buildEnvironment(def: TrackDef, track: Track, quality: QualityPr
     maxz = Math.max(maxz, track.z[i]!);
   }
   const margin = kind === 'city' ? 260 : 520;
+  // Trees and rocks are drawn in up to PROP_CELLS x PROP_CELLS chunks over the circuit's box (frustum culling per chunk).
   const sizeX = maxx - minx + margin * 2,
     sizeZ = maxz - minz + margin * 2;
-  const res = kind === 'city' ? 8 : quality.level === 'low' ? 72 : 104;
+  // Height-field resolution (phase 7: Medium 88 instead of 104, ~6 k triangles less on the coast and the mountain).
+  const res = kind === 'city' ? 8 : quality.level === 'low' ? 72 : quality.level === 'medium' ? 88 : 104;
   const terrain = new T.PlaneGeometry(sizeX, sizeZ, res, res);
   terrain.rotateX(-Math.PI / 2);
   terrain.translate((minx + maxx) / 2, 0, (minz + maxz) / 2);
@@ -475,7 +478,8 @@ export function buildEnvironment(def: TrackDef, track: Track, quality: QualityPr
     let treeGeo: T.BufferGeometry;
     if (kind === 'coast') {
       const parts: T.BufferGeometry[] = [];
-      for (let k = 0; k < 5; k++) parts.push(colored(new T.CylinderGeometry(0.16 - k * 0.015, 0.2 - k * 0.015, 1.7, 6).translate(k * 0.12, 0.85 + k * 1.7, 0), [0.35, 0.25, 0.15]));
+      // Trunk pieces without end caps: each cap sits inside the next piece, the crown or the ground (phase 7: ~60 triangles less per palm).
+      for (let k = 0; k < 5; k++) parts.push(colored(new T.CylinderGeometry(0.16 - k * 0.015, 0.2 - k * 0.015, 1.7, 6, 1, true).translate(k * 0.12, 0.85 + k * 1.7, 0), [0.35, 0.25, 0.15]));
       for (let k = 0; k < 7; k++) {
         const leaf = new T.ConeGeometry(0.45, 3.6, 4);
         leaf.rotateZ(Math.PI / 2 - 0.35);
@@ -486,23 +490,20 @@ export function buildEnvironment(def: TrackDef, track: Track, quality: QualityPr
       }
       treeGeo = merge(parts);
     } else {
+      // The trunk is open-ended (phase 7): its caps sit in the ground and inside the lowest cone. The cones keep their bases:
+      // on the mountain a tree up the slope is seen from below, and an open cone would look hollow.
       treeGeo = merge([
-        colored(new T.CylinderGeometry(0.2, 0.3, 2.2, 5).translate(0, 1.1, 0), [0.3, 0.2, 0.12]),
+        colored(new T.CylinderGeometry(0.2, 0.3, 2.2, 5, 1, true).translate(0, 1.1, 0), [0.3, 0.2, 0.12]),
         colored(new T.ConeGeometry(2.4, 4.2, 7).translate(0, 3.8, 0), [0.08, 0.22, 0.1]),
         colored(new T.ConeGeometry(1.9, 3.6, 7).translate(0, 5.9, 0), [0.09, 0.25, 0.11]),
         colored(new T.ConeGeometry(1.3, 3, 7).translate(0, 7.8, 0), [0.1, 0.28, 0.12]),
       ]);
     }
-    const treeMesh = new T.InstancedMesh(treeGeo, new T.MeshLambertMaterial({ vertexColors: true }), Math.max(1, trees.length));
-    trees.forEach((m, k) => treeMesh.setMatrixAt(k, m));
-    treeMesh.count = trees.length;
-    treeMesh.computeBoundingSphere();
-    group.add(treeMesh);
+    const bounds = { minx, maxx, minz, maxz };
+    for (const mesh of chunkedInstances(treeGeo, new T.MeshLambertMaterial({ vertexColors: true }), trees, bounds, PROP_CELLS)) group.add(mesh);
     if (rocks.length) {
-      const rockMesh = new T.InstancedMesh(colored(new T.DodecahedronGeometry(1, 0), [0.38, 0.36, 0.33]), new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }), rocks.length);
-      rocks.forEach((m, k) => rockMesh.setMatrixAt(k, m));
-      rockMesh.computeBoundingSphere();
-      group.add(rockMesh);
+      const rockGeo = colored(new T.DodecahedronGeometry(1, 0), [0.38, 0.36, 0.33]);
+      for (const mesh of chunkedInstances(rockGeo, new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }), rocks, bounds, PROP_CELLS)) group.add(mesh);
     }
   }
 

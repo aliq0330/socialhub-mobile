@@ -10,5 +10,6 @@ export const rewardsModule: FeatureModule = {
   },
 };
 
-export { useAchievements, useRewardsSummary } from './hooks/useRewards';
-export type { Achievement, RewardsSummary } from './types';
+export { useAchievements, useOwnedRewardItems, useRefreshRewards, useRewardsSummary, useUnlockReward } from './hooks/useRewards';
+export { RewardPaintShop } from './components/RewardShop';
+export type { Achievement, RecentReward, RewardItem, RewardsSummary } from './types';

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { mapSnapshot } from '../mappers.ts';
-import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, racingBoardKey, racingCars, racingSettings, racingStandings, racingView } from '../racing.ts';
+import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, racingBoardKey, racingCars, racingReward, racingSettings, racingStandings, racingView } from '../racing.ts';
 
 describe('racing room view', () => {
   it('maps the server view (_racing_view) and survives junk', () => {
@@ -113,5 +113,17 @@ describe('racing lobby (phase 4)', () => {
     const old = mapSnapshot({ room: { id: 'r' } });
     assert.equal(old.lobby.autoStartAt, null, 'older server: no timer');
     assert.deepEqual(old.lobby.raw, {});
+  });
+
+  it('my reward of the race (phase 6): from the server only, defensive', () => {
+    const v = racingView({ reward: { xp: 185, coins: 35, detail: { first_today: true, capped: false, level_before: 1, level_after: 2, streak: 3 } } });
+    assert.deepEqual(v.reward, { xp: 185, coins: 35, firstToday: true, capped: false, levelBefore: 1, levelAfter: 2, streak: 3 });
+    assert.equal(racingView({}).reward, null, 'older server or race not completed: no reward');
+    assert.equal(racingReward(null), null);
+    assert.equal(racingReward({ xp: 'lots', coins: 1 }), null);
+    assert.equal(racingReward({ xp: -5, coins: 1 }), null);
+    assert.deepEqual(racingReward({ xp: 0, coins: 0, detail: { capped: true, level_before: 4, level_after: 2 } }), {
+      xp: 0, coins: 0, firstToday: false, capped: true, levelBefore: 4, levelAfter: 4, streak: 0,
+    });
   });
 });

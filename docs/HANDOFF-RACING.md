@@ -26,8 +26,17 @@ Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, r
 | 3 | Yarış deneyimi: pist bazında liderlik (gün/hafta/yıl/tüm zamanlar), geçmiş, canlı sıralama iyileştirmesi, uygulama arka plandan dönünce devam, sıkı süre sınırı | ✅ **MERGED** (PR [#61](https://github.com/aliq0330/socialhub-mobile/pull/61), `ff7fbcb`; CI, Web, Deploy yeşil; canlı test `live_racing.py` 29/29) |
 | 4 | Sosyal + lobi cilası: herkesin araç/boya seçimi hayalette, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi | ✅ **MERGED** (PR [#63](https://github.com/aliq0330/socialhub-mobile/pull/63), `a17e06a`; CI, Web, Deploy yeşil; canlı test + 8 kişilik yük testi `live_racing_lobby.py` 39/39) |
 | 5 | Görsel kalite + ses: lisanslı GLB araçlar (lisans kaydıyla), pist süsleri, motor/lastik/nitro sesleri | ✅ **MERGED** (PR [#65](https://github.com/aliq0330/socialhub-mobile/pull/65), `69a74a6`; CI, Web, Deploy yeşil; EAS `preview` yayımlandı; telefonda denenmedi) |
-| 6 | Ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de hesaplanır (bugün ödül modülü mock) | ⬜ |
-| 7 | iPhone + çoklu cihaz testi, kota ölçümü, performans ayarı, yatay ekran (native modül + EAS build gerekir) | ⬜ |
+| 6 | Ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de hesaplanır | ✅ **CODE_COMPLETE** (Faz 7 ile aynı PR; yerel SQL 94/94; canlı test yönetim token'ı çalışmadığı için yapılamadı) |
+| 7 | iPhone + çoklu cihaz testi, kota ölçümü, performans ayarı, yatay ekran | 🟨 **KISMİ**: yatay ekran (Expo Go'da), performans ayarı, kota tahmini, cihaz test listesi `docs/RACING-DEVICE-TEST.md` ✅; **telefon testi yapılamadı** (sahibin iPhone'da denemesi gerekiyor) |
+
+### Faz 6 + 7 adımları (sahibin isteği: "Kalan 2 fazı beraber yap ve merge et", 2026-12-12; dal `claude/youthful-carson-4z3wid`, `main` `53754a2` üstünde)
+- ✅ 6.1 Migration `20261215000000_racing_rewards.sql` + rollback (**Faz 4 rollback'inden önce**) + yerel doğrulama `local_racing_rewards.py` **94/94** + tablo `racing_rewards_table.json` (480 yarış + 23 seviye satırı): `reward_profiles/events/items/unlocks`, tetikleyici `game_sessions_racing_award` (oturum `completed` olunca), `rewards_me`, `rewards_unlock` (satır kilidi, aynı coin'i iki kez harcama testli), günde 20 ödüllü yarış, seri, 7 başarım, 6 ödül boyası (PAINTS 8–13), `racing_set_car` kilitli boyayı reddeder (`item_locked`).
+- ✅ 6.2 İstemci: `src/features/rewards/engine/` (SQL'in saf aynası + tablo eşleşme testleri), `SupabaseRewardsService` (mock kaldırıldı), Profil > Ödüller sayfası (seviye, coin, seri, başarımlar, boya dükkânı, son ödüller), sonuç kartında "Kazandıklarınız", lobide kilitli boyalar; tr + en; verifier paketi yeniden üretildi (`vehicles.ts` değişti).
+- ✅ 7.1 Yatay ekran: `expo-screen-orientation` (Expo Go'da var), yarış ekranları açılınca yataya, kapanınca dikeye; yarışta yatay/dikey düğmesi + menü seçeneği (`landscape` tercihi); yatayda HUD yerleşimi (`hudLayout`). Chromium'da 844×390 ve 390×844 ekran görüntüsüyle bakıldı.
+- ✅ 7.2 Performans: ağaç/kaya 3×3 parçalı instancing (`rendering/chunks.ts`, kamera arkasını çizmez), gövde silindirlerinin kapakları yok, Orta arazi 104 → 88. Kamera görüşündeki üçgen Mountain Yüksek 136 k → 59 k (dikey) / 82 k (yatay), Coast Yüksek 59 k → 32 k / 36 k (`docs/RACING-GAME.md` §12.2).
+- ✅ 7.3 Kota tahmini (`docs/RACING-GAME.md` §12.3): sınır Realtime; 8 kişilik 85 sn'lik yarış ≈ 25 bin mesaj → ayda ~80 dolu oda. Pano okunamadı.
+- ✅ 7.4 Cihaz test listesi `docs/RACING-DEVICE-TEST.md`. ⬜ **Sahibin iPhone'da (ve iki telefonla) denemesi.**
+- ⬜ 7.5 Merge sonrası canlı test: yönetim API'si "JWT could not be decoded" döndü (kimlik bilgisi formu "kaydedildi" dedi ama çalışmadı). Çalışınca: canlıda tablolar + `live_racing.py`, `live_racing_lobby.py` yeniden ve ödül akışı için yeni bir canlı test.
 
 ### Faz 5 adımları (her adım bitince ✅)
 Kaynaklar (inceleme, 2026-12-12): Kenney **Car Kit 3.1** (CC0; `License.txt` "Creative Commons Zero, CC0"; araçlar `body` + 4 isimli tekerlek, tek `colormap`
@@ -120,7 +129,7 @@ Chromium denemesi: dışa aktarılan klasörü SPA sunucusuyla aç, "Continue in
   `tools/subway/`, `src/features/games/games/subway/`, `supabase/verification/{local,live}_subway.*`, `docs/SUBWAY-GAME.md` §5).
 
 ## Bilinen açıklar
-Telefonda hiç denenmedi (ses iOS'ta duyulmadı: AVPlayer varispeed perde, döngü başındaki kısa boşluk, sessiz anahtarı denenmedi); lobi gerçek sunucuya karşı tarayıcıda görülmedi (yalnızca test sayfasıyla); sonuç kartı tarayıcıda görülmedi; dikey ekran; post-processing yok.
+Ödüller canlıda denenmedi (yönetim token'ı çalışmadı). Telefonda hiç denenmedi (yatay ekranın iOS'ta dönüp dönmediği bilinmiyor; ses iOS'ta duyulmadı: AVPlayer varispeed perde, döngü başındaki kısa boşluk, sessiz anahtarı denenmedi); lobi gerçek sunucuya karşı tarayıcıda görülmedi (yalnızca test sayfasıyla); post-processing yok; Realtime kotası ayda ~80 dolu oda (tahmin).
 
 ## Orijinal görev özeti
 "SOCIALHUB – REAL-TIME MULTIPLAYER CAR RACING GAME": gerçek zamanlı çok oyunculu 3D arcade yarış; nitro, drift; 3 pist (City Night,
@@ -130,6 +139,7 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: **Faz 6 + 7 tek PR'da** (sahibin isteği "Kalan 2 fazı beraber yap ve merge et"). Ödüller sunucuda (yerel 94/94), yatay ekran, performans, kota tahmini, cihaz listesi. `npm test` 1095/1095, i18n 63/63. Telefon testi ve canlı test yok (yönetim token'ı çalışmadı). PR ve merge bilgisi PROJECT_PROGRESS 10al'da.
 - 2026-12-12: **Faz 5 bitti.** PR #65 MERGED (`69a74a6`); CI, Web, Deploy yeşil; Deploy'da migration yok ("Remote database is up to date"), EAS `preview` "Published!". Sıradaki: **Faz 6** (ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de). Sahibin iPhone'da yeni arabaları ve sesleri denemesi bekleniyor.
 - 2026-12-12: Faz 5.0–5.4 bitti (Kenney Car Kit araçları, pist süsleri, sesler + aç/kapa; `npm test` 1079/1079). Sıradaki: PR, CI, merge, Deploy (EAS) kontrolü.
 - 2026-12-12: **Faz 5 başladı** (dal `claude/intelligent-turing-4venc8`, `main` `99637a5` üstünde). Kaynak incelemesi ve adım listesi yukarıda.

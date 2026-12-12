@@ -27,6 +27,19 @@ const createStyles = (t: Theme) => ({
   fill: { height: 8, borderRadius: 4 },
 });
 
+/**
+ * Where the HUD goes for a screen size. In landscape (iPhone about 844 x 390) there is little height, so the minimap shrinks, the
+ * centre banners sit lower (below the lap pill) and the speedometer moves down between the left and right pads.
+ */
+export function hudLayout(width: number, height: number, top: number) {
+  const landscape = width > height;
+  return {
+    landscape,
+    mapSize: Math.round(landscape ? Math.min(96, height * 0.22) : Math.min(124, width * 0.3)),
+    centerTop: top + (landscape ? Math.round(height * 0.36) : Math.min(220, height * 0.26)),
+  };
+}
+
 /** Top-centre race info. */
 export function HudTop({ frame }: { frame: RacingHudFrame }) {
   const t = useT();

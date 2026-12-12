@@ -3,8 +3,8 @@ import type { Person } from './types.ts';
 
 /**
  * SocialHub Racing in a game room as the server describes it (migrations 20261212100000_racing_race.sql,
- * 20261213000000_racing_boards.sql and 20261214000000_racing_lobby.sql: `_racing_view`, `racing_leaderboard`, `racing_history`,
- * the lobby's cars).
+ * 20261213000000_racing_boards.sql, 20261214000000_racing_lobby.sql and 20261215000000_racing_rewards.sql: `_racing_view`,
+ * `racing_leaderboard`, `racing_history`, the lobby's cars, my reward of the race).
  * Raw JSON -> typed objects, defensively. The race itself runs in src/features/games/racing (engine + 3D); this is only the
  * room's view of it: settings, every driver's slot and status, verified results and places.
  */
@@ -45,6 +45,22 @@ export interface RacingRaceView {
   runs: RacingRun[];
   /** The car each driver chose in the lobby (phase 4; locked while the race runs). A driver without one drives the phone's car. */
   cars: Record<string, RacingCarChoice>;
+  /** What the server booked for ME once the race completed (phase 6), null before that or from an older server. */
+  reward: RacingReward | null;
+}
+
+/** My reward of one race, as the server booked it (game_sessions_racing_award). The phone never computes it. */
+export interface RacingReward {
+  xp: number;
+  coins: number;
+  /** +25 XP for the first finished race of the day. */
+  firstToday: boolean;
+  /** The daily limit of rewarded races was reached: the race counted but gave nothing. */
+  capped: boolean;
+  levelBefore: number;
+  levelAfter: number;
+  /** Days in a row with a race, this one included. */
+  streak: number;
 }
 
 /** A driver's car and paint as the lobby stored it (racing_set_car). */
@@ -85,6 +101,25 @@ export function racingCars(raw: unknown): Record<string, RacingCarChoice> {
   return out;
 }
 
+export function racingReward(raw: unknown): RacingReward | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const r = obj(raw);
+  const d = obj(r.detail);
+  const xp = numOrNull(r.xp);
+  const coins = numOrNull(r.coins);
+  if (xp === null || coins === null || xp < 0) return null;
+  const before = numOrNull(d.level_before) ?? 1;
+  return {
+    xp,
+    coins,
+    firstToday: d.first_today === true,
+    capped: d.capped === true,
+    levelBefore: before,
+    levelAfter: Math.max(before, numOrNull(d.level_after) ?? before),
+    streak: Math.max(0, numOrNull(d.streak) ?? 0),
+  };
+}
+
 export function racingView(raw: unknown): RacingRaceView {
   const v = obj(raw);
   return {
@@ -109,6 +144,7 @@ export function racingView(raw: unknown): RacingRaceView {
       })
       .filter((r) => r.userId !== ''),
     cars: racingCars(v.cars),
+    reward: racingReward(v.reward),
   };
 }
 

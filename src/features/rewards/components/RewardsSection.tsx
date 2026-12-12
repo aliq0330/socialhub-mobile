@@ -1,16 +1,20 @@
 import { View } from 'react-native';
 
+import { formatNumber, formatRelative, useT, useTDynamic } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Badge, Card, ErrorState, Icon, QueryBoundary, SectionHeader, Skeleton, Text, type IconName } from '@/shared/components';
+import { Badge, Card, ErrorState, Icon, SectionHeader, Skeleton, Text, type IconName } from '@/shared/components';
 
-import { useAchievements, useRewardsSummary } from '../hooks/useRewards';
+import { summaryProgress } from '../engine/mappers';
+import { useRewardsSummary } from '../hooks/useRewards';
+import type { RecentReward, RewardsSummary } from '../types';
 
 import { ProgressBar } from './ProgressBar';
-import { useT } from '@/core/i18n';
+import { RewardPaintShop } from './RewardShop';
 
 const createStyles = (t: Theme) => ({
-  levelRow: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
   gap: { gap: t.spacing.md },
+  levelRow: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: t.spacing.md },
+  badges: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm, justifyContent: 'flex-end' as const, flexShrink: 1 },
   achievement: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md },
   achievementIcon: {
     width: 44,
@@ -21,68 +25,127 @@ const createStyles = (t: Theme) => ({
     backgroundColor: t.colors.primarySoft,
   },
   achievementBody: { flex: 1, gap: t.spacing.xs },
+  recentRow: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, gap: t.spacing.md },
+  recentLeft: { flex: 1 },
 });
 
+/**
+ * My rewards on the profile (SocialHub Racing phase 6): level and XP, coins, streak, counters, achievements, the paint shop and the
+ * last rewards. Everything comes from the server (rewards_me); without an account the numbers are a marked demo.
+ */
 export function RewardsSection() {
   const t = useT();
   const styles = useStyles(createStyles);
-  const { colors } = useTheme();
   const summary = useRewardsSummary();
-  const achievements = useAchievements();
 
   return (
     <View style={styles.gap}>
-      <SectionHeader title={t('rewards.rewardsSection.rewards')} subtitle={t('rewards.rewardsSection.demoProgress')} />
+      <SectionHeader
+        title={t('rewards.rewardsSection.rewards')}
+        subtitle={summary.data?.demo ? t('rewards.rewardsSection.demoProgress') : t('rewards.rewardsSection.fromRaces')}
+      />
+      {summary.isPending ? <Card><Skeleton height={96} /></Card> : null}
+      {summary.isError ? <Card><ErrorState onRetry={() => void summary.refetch()} /></Card> : null}
+      {summary.data ? <RewardsBody s={summary.data} /> : null}
+    </View>
+  );
+}
+
+function RewardsBody({ s }: { s: RewardsSummary }) {
+  const t = useT();
+  const td = useTDynamic();
+  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  return (
+    <>
       <Card style={styles.gap}>
-        {summary.isPending ? <Skeleton height={56} /> : null}
-        {summary.isError ? <ErrorState onRetry={() => void summary.refetch()} /> : null}
-        {summary.data ? (
-          <>
-            <View style={styles.levelRow}>
-              <View>
-                <Text variant="overline" tone="secondary">
-                  {t('rewards.rewardsSection.level')}</Text>
-                <Text variant="title">{summary.data.level}</Text>
-              </View>
-              <Badge label={t('rewards.rewardsSection.dayStreak', { streakDays: summary.data.streakDays })} tone="warning" icon="flame" />
-            </View>
-            <ProgressBar value={summary.data.xp / summary.data.xpForNextLevel} />
-            <Text variant="caption" tone="secondary">
-              {t('rewards.rewardsSection.xpToLevel', { xp: summary.data.xp, next: summary.data.xpForNextLevel, level: summary.data.level + 1 })}
-            </Text>
-          </>
-        ) : null}
+        <View style={styles.levelRow}>
+          <View>
+            <Text variant="overline" tone="secondary">{t('rewards.rewardsSection.level')}</Text>
+            <Text variant="title">{formatNumber(s.level)}</Text>
+          </View>
+          <View style={styles.badges}>
+            <Badge label={t('rewards.rewardsSection.coins', { coins: formatNumber(s.coins) })} tone="primary" icon="cash-outline" />
+            {s.streakDays > 0 ? <Badge label={t('rewards.rewardsSection.dayStreak', { streakDays: s.streakDays })} tone="warning" icon="flame" /> : null}
+          </View>
+        </View>
+        <ProgressBar value={summaryProgress(s)} />
+        <Text variant="caption" tone="secondary">
+          {s.nextLevelXp === null
+            ? t('rewards.rewardsSection.maxLevel', { xp: formatNumber(s.xp) })
+            : t('rewards.rewardsSection.xpToLevel', { xp: formatNumber(s.xp), next: formatNumber(s.nextLevelXp), level: s.level + 1 })}
+        </Text>
+        <Text variant="caption" tone="secondary">
+          {t('rewards.rewardsSection.counters', { races: formatNumber(s.races), wins: formatNumber(s.wins), podiums: formatNumber(s.podiums) })}
+        </Text>
+        <Text variant="caption" tone="muted">{t('rewards.rewardsSection.today', { count: s.racesToday, cap: s.dailyCap })}</Text>
+        {s.races === 0 && !s.demo ? <Text variant="caption" tone="muted">{t('rewards.rewardsSection.earnByRacing')}</Text> : null}
       </Card>
-      <QueryBoundary
-        query={achievements}
-        loadingLayout="list"
-        loadingCount={2}
-        emptyTitle={t('rewards.rewardsSection.achievementsYet')}
-        emptyDescription={t('rewards.rewardsSection.takePartRoomsGamesEvents')}
-        emptyIcon="trophy-outline"
-      >
-        {(items) => (
-          <Card style={styles.gap}>
-            {items.map((a) => {
-              const done = a.progress >= a.goal;
-              return (
-                <View key={a.id} style={styles.achievement}>
-                  <View style={styles.achievementIcon}>
-                    <Icon name={a.icon as IconName} size={22} color={done ? colors.primary : colors.textSecondary} />
-                  </View>
-                  <View style={styles.achievementBody}>
-                    <Text variant="bodyStrong">{a.title}</Text>
-                    <Text variant="caption" tone="secondary">
-                      {a.description} · {Math.min(a.progress, a.goal)}/{a.goal}
-                    </Text>
-                    <ProgressBar value={a.progress / a.goal} height={6} />
-                  </View>
-                </View>
-              );
-            })}
-          </Card>
-        )}
-      </QueryBoundary>
+
+      <Card style={styles.gap}>
+        <Text variant="subheading">{t('rewards.rewardsSection.achievements')}</Text>
+        {s.achievements.map((a) => {
+          const done = a.progress >= a.goal;
+          return (
+            <View key={a.id} style={styles.achievement}>
+              <View style={styles.achievementIcon}>
+                <Icon name={a.icon as IconName} size={22} color={done ? colors.primary : colors.textSecondary} />
+              </View>
+              <View style={styles.achievementBody}>
+                <Text variant="bodyStrong">{td(`rewards.achievements.${a.id}.title`)}</Text>
+                <Text variant="caption" tone="secondary">
+                  {t('rewards.rewardsSection.achievementProgress', {
+                    description: td(`rewards.achievements.${a.id}.description`),
+                    progress: Math.min(a.progress, a.goal),
+                    goal: a.goal,
+                  })}
+                </Text>
+                <ProgressBar value={a.progress / a.goal} height={6} />
+              </View>
+            </View>
+          );
+        })}
+      </Card>
+
+      <Card style={styles.gap}>
+        <Text variant="subheading">{t('rewards.shop.title')}</Text>
+        <Text variant="caption" tone="secondary">{t('rewards.shop.hint')}</Text>
+        <RewardPaintShop summary={s} />
+      </Card>
+
+      {s.recent.length > 0 ? (
+        <Card style={styles.gap}>
+          <Text variant="subheading">{t('rewards.recent.title')}</Text>
+          {s.recent.map((r, i) => <RecentRow key={`${r.createdAt}-${i}`} r={r} />)}
+        </Card>
+      ) : null}
+    </>
+  );
+}
+
+function RecentRow({ r }: { r: RecentReward }) {
+  const t = useT();
+  const td = useTDynamic();
+  const styles = useStyles(createStyles);
+  const what =
+    r.source === 'unlock'
+      ? t('rewards.recent.unlock', { item: r.itemId ? td(`rewards.items.${r.itemId}`) : '–' })
+      : r.place !== null
+        ? t('rewards.recent.race', { place: r.place, drivers: r.drivers })
+        : t('rewards.recent.raceOut', { drivers: r.drivers });
+  const amount =
+    r.source === 'unlock'
+      ? t('rewards.recent.spent', { coins: formatNumber(-r.coins) })
+      : r.capped
+        ? t('rewards.recent.capped')
+        : t('rewards.recent.earned', { xp: formatNumber(r.xp), coins: formatNumber(r.coins) });
+  return (
+    <View style={styles.recentRow}>
+      <View style={styles.recentLeft}>
+        <Text variant="body" numberOfLines={1}>{what}</Text>
+        {r.createdAt ? <Text variant="caption" tone="muted">{formatRelative(r.createdAt)}</Text> : null}
+      </View>
+      <Text variant="captionStrong" tone="secondary">{amount}</Text>
     </View>
   );
 }

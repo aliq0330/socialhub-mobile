@@ -23,8 +23,10 @@ import { liveOrder, livePosition, type LiveDriver, type LiveRow } from '../../ra
 import type { RaceTape } from '../../racing/engine/tape';
 import { raceSettingsOf } from '../../racing/engine/verify';
 import { RacingControls } from '../../racing/components/RacingControls';
-import { HudCenter, HudMap, HudSpeed, HudTop } from '../../racing/components/RacingHud';
+import { HudCenter, HudMap, HudSpeed, HudTop, hudLayout } from '../../racing/components/RacingHud';
 import { SoundToggle } from '../../racing/components/SoundToggle';
+import { OrientationToggle } from '../../racing/components/OrientationToggle';
+import { useRaceOrientation } from '../../racing/components/orientation';
 import { RacingStage, type MyLiveCar, type OnlineRace, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from '../../racing/components/RacingStage';
 import { useRacingKeyboard } from '../../racing/components/useRacingKeyboard';
 import { DEFAULT_RACING_PREFS, dropSavedRace, keepSavedRace, loadSavedRace, sanitizeRacingPrefs, useRacingPrefs } from '../../racing/store';
@@ -35,6 +37,7 @@ const createStyles = (t: Theme) => ({
   top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: t.spacing.md, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
   side: { gap: t.spacing.sm, alignItems: 'flex-end' as const },
+  buttons: { flexDirection: 'row' as const, gap: t.spacing.sm },
   leftCol: { position: 'absolute' as const, left: t.spacing.md, maxWidth: 180, gap: t.spacing.xs, alignItems: 'flex-start' as const },
   board: { alignSelf: 'stretch' as const, padding: t.spacing.sm, gap: 2, borderRadius: t.radius.md, backgroundColor: t.colors.overlay },
   boardRow: { flexDirection: 'row' as const, gap: t.spacing.xs, alignItems: 'center' as const },
@@ -92,6 +95,8 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
   // practice (stored on this phone; a server from before phase 4 has no lobby cars). Fixed once it is read.
   const [rawPrefs, setPrefs, prefsLoaded] = useRacingPrefs(DEFAULT_RACING_PREFS);
   const prefs = sanitizeRacingPrefs(rawPrefs);
+  // Landscape while the race view is open (phase 7): the 3D view is built once the phone has turned.
+  const orientReady = useRaceOrientation(true, prefs.landscape);
   const setupRef = useRef<RaceSetup | null>(null);
   if (prefsLoaded && saved.loaded && mine && !setupRef.current) {
     const car = saved.race ?? (me ? view.cars[me] : undefined) ?? prefs;
@@ -282,14 +287,14 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
     });
 
   const remaining = view.cutMs < view.limitMs && second !== null ? Math.max(0, view.cutMs - second * 1000) : null;
-  const mapSize = Math.round(Math.min(124, Math.min(width, height) * 0.3));
+  const { landscape, mapSize, centerTop } = hudLayout(width, height, insets.top);
   const carName = td(`games.racing.cars.${setup?.vehicleId ?? prefs.vehicleId}.name`);
   const verifiedTime = submit.state === 'verified' ? submit.timeMs : mine?.status === 'finished' ? mine.timeMs : null;
   const verifiedDrift = submit.state === 'verified' ? submit.driftScore : (mine?.driftScore ?? 0);
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      {setup && online ? (
+      {setup && online && orientReady ? (
         <RacingStage
           ref={stage}
           setup={setup}
@@ -305,13 +310,16 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         />
       ) : null}
 
-      <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
+      <View style={[styles.top, { top: insets.top + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
         <Pressable style={styles.round} onPress={() => onLeave?.()} accessibilityRole="button" accessibilityLabel={t('games.racingRoom.race.leave')}>
           <Icon name="close" size={22} color={colors.onAccent} />
         </Pressable>
         {hud && status === 'ready' ? <HudTop frame={hud} /> : <View />}
         <View style={styles.side} pointerEvents="box-none">
-          <SoundToggle on={prefs.sound} onChange={(sound) => setPrefs({ sound })} style={styles.round} />
+          <View style={styles.buttons} pointerEvents="box-none">
+            <OrientationToggle landscape={prefs.landscape} onChange={(landscape) => setPrefs({ landscape })} style={styles.round} />
+            <SoundToggle on={prefs.sound} onChange={(sound) => setPrefs({ sound })} style={styles.round} />
+          </View>
           {hud && status === 'ready' && setup ? (
             <View pointerEvents="none">
               <HudMap frame={hud} trackId={setup.settings.trackId} size={mapSize} />
@@ -320,7 +328,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         </View>
       </View>
 
-      <View style={[styles.leftCol, { top: insets.top + 108 }]} pointerEvents="box-none">
+      <View style={[styles.leftCol, { top: insets.top + (landscape ? 60 : 108), left: insets.left + 12 }]} pointerEvents="box-none">
         <View style={styles.board} pointerEvents="none">
           {(rows.length ? rows : racingStandings(view.runs, view.settings.mode).map((r) => ({ id: r.userId, state: r.status === 'finished' ? 'finished' : 'driving', lap: null }) as LiveRow)).map((row, i) => {
             const r = view.runs.find((x) => x.userId === row.id);
@@ -347,7 +355,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
       </View>
 
       {status === 'ready' && beforeLights && !out ? (
-        <View style={[styles.center, { top: insets.top + Math.min(220, height * 0.26) }]} pointerEvents="none">
+        <View style={[styles.center, { top: centerTop }]} pointerEvents="none">
           <View style={styles.pill}>
             <Text style={styles.cueText}>{t('games.racingRoom.race.waiting')}</Text>
             <Text variant="caption" style={styles.light}>{t('games.racingRoom.race.car', { car: carName })}</Text>
@@ -356,12 +364,12 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         </View>
       ) : null}
 
-      {hud && status === 'ready' && !crossed && !out ? <HudCenter frame={hud} top={insets.top + Math.min(220, height * 0.26)} now={now} /> : null}
+      {hud && status === 'ready' && !crossed && !out ? <HudCenter frame={hud} top={centerTop} now={now} /> : null}
 
       {status === 'ready' && !crossed && !out ? (
-        <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
+        <View style={[styles.bottom, { paddingBottom: insets.bottom + 12, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
           {hud ? (
-            <View style={styles.speedRow} pointerEvents="none">
+            <View style={[styles.speedRow, landscape && { position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 12 }]} pointerEvents="none">
               <HudSpeed frame={hud} showDrift={drift} />
             </View>
           ) : null}

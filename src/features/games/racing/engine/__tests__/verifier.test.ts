@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -151,8 +151,13 @@ describe('racing-verify handler', () => {
     assert.equal(sw.calls.filter((c) => c.url.endsWith('/rpc/racing_submit_record')).length, 0);
   });
 
-  it('knows the same cars and paints as the database (racing_lobby migration)', () => {
-    const sql = readFileSync(`${ROOT}supabase/migrations/20261214000000_racing_lobby.sql`, 'utf8');
+  it('knows the same cars and paints as the database (the newest migration that defines _racing_car_ok)', () => {
+    // Phase 4 (racing_lobby) defined it with paints 0..7; phase 6 (racing_rewards) widened the range to the reward paints.
+    const dir = `${ROOT}supabase/migrations/`;
+    const file = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort().reverse()
+      .find((f) => readFileSync(dir + f, 'utf8').includes('create or replace function public._racing_car_ok('));
+    assert.ok(file, '_racing_car_ok not defined in any migration');
+    const sql = readFileSync(dir + file, 'utf8');
     const m = sql.match(/select vehicle in \(([^)]*)\) and paint between 0 and (\d+);/);
     assert.ok(m, '_racing_car_ok not found');
     const ids = m[1]!.split(',').map((x) => x.trim().replace(/'/g, ''));
