@@ -676,7 +676,10 @@ export default {
     errorMessage: 'Bu cihaz 3D görünümü başlatamadı. Tekrar dene ya da önce diğer uygulamaları kapat.',
     retry: 'Tekrar dene',
     close: 'Kapat',
-    placeholderNote: 'Araçlar, lisanslı 3D modeller eklenene kadar kodla yapılmış geçici modellerdir.',
+    credits: 'Araçlar: Kenney’in “Car Kit” paketi. Motor, lastik ve çarpma sesleri: Kenney’in “Starter Kit Racing” paketi. İkisi de CC0 (kenney.nl).',
+    sound: {
+      label: 'Yarış sesleri',
+    },
     tracks: {
       city_night: { name: 'Gece Şehri', tagline: 'Neon, ıslak asfalt, keskin virajlar' },
       coastal_highway: { name: 'Sahil Otoyolu', tagline: 'Gün batımı, uzun düzlükler, köprü ve tünel' },

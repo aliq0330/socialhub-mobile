@@ -5,6 +5,7 @@ import type { QualityProfile } from '../engine/quality';
 import type { TrackDef } from '../engine/tracks';
 import type { Track } from '../engine/trackGeometry';
 import { colored, FOG_GLSL, fogUniforms, merge, NOISE_GLSL, rgb, type RGB } from './materials';
+import { inStand } from './trackDressing';
 
 /**
  * EnvironmentSystem: sky, terrain and the props around the road for the three worlds (city at night, coast at sunset, mountain
@@ -306,10 +307,10 @@ export function buildEnvironment(def: TrackDef, track: Track, quality: QualityPr
 
   // ---------- Props along the road ----------
   const density = quality.propDensity;
-  /** Free spot test: no road (with its barrier) within `r` metres. */
+  /** Free spot test: no road (with its barrier) within `r` metres, and not in the grandstand (trackDressing.ts). */
   const clearOfRoad = (x: number, z: number, r: number) => {
     const n = nearest(track, x, z);
-    return n.d > track.width[n.i]! / 2 + track.shape.shoulder + r;
+    return n.d > track.width[n.i]! / 2 + track.shape.shoulder + r && !inStand(track, n.i, n.d, r);
   };
   const along = (step: number, fn: (s: number, i: number, side: number, k: number) => void) => {
     let k = 0;

@@ -36,11 +36,11 @@ kenney.nl bu ortamdan 403 veriyor; Car Kit, Kenney'in yayımladığı paketin Gi
 `License.txt` Kenney'in CC0 metni) alındı. Quaternius Cars Pack (CC0) Google Drive kotasına takıldı, kullanılmadı.
 React Native'de glTF doku çözücüsü yok ve GLTFLoader telefonda denenmedi: araçlar bu yüzden **dokusuz, köşe renkli GLB**'ye pişirilir ve kendi küçük
 okuyucumuzla açılır; yüklenemezse kodla yapılmış eski araba çizilir.
-- ⬜ 5.0 Lisans kaydı (`THIRD_PARTY.md`), pişirme betiği `tools/racing-cars/`, 5 araç modeli (boya parçası ayrı malzeme, oyuncunun rengi).
-- ⬜ 5.1 Çizim: GLB araç şablonları (önden yüklenir, hayaletlerde de), tekerlek dönüşü/direksiyon, fren lambası, hayalet saydamlığı; yedek olarak eski kodla yapılmış araba.
-- ⬜ 5.2 Pist süsleri (Kenney parçaları ya da kodla; mobil bütçe içinde).
-- ⬜ 5.3 Sesler: motor (devire göre perde), lastik kayması, nitro, çarpma; ses aç/kapa ayarı; tr + en.
-- ⬜ 5.4 Doğrulama: tsc, `npm test`, i18n, web + Chromium görüntü/FPS kontrolü.
+- ✅ 5.0 Lisans kaydı (`src/features/games/racing/assets/THIRD_PARTY.md`), pişirme betiği `tools/racing/bake_cars.py`, 5 araç modeli (boya parçası ayrı malzeme, oyuncunun rengi; far ve stop lambası ayrı).
+- ✅ 5.1 (Chromium'da 5 araba yan yana + 3 pistte yarış, sayfa hatası 0) Çizim: `rendering/carGlb.ts` + `meshCar.ts` (GLB'ler base64 olarak `carMeshes.data.ts` içinde, dosya okuması yok), tekerlek dönüşü/direksiyon, fren lambası, hayalet saydamlığı; okunamazsa eski kodla yapılmış araba.
+- ✅ 5.2 (tek çizim çağrısı, ~10–11,6 bin üçgen Yüksek'te) Pist süsleri kodla (`rendering/trackDressing.ts`): bitişten sonra seyircili tribün (arazinin alçak tarafında), düzlüklerde bayraklar, keskin virajların dışında ">>" levhaları.
+- ✅ 5.3 (Chromium'da ses öğeleri izlendi: motor hızı 0,60–1,93, nitro/çarpma/kayma doğru anda, duraklatınca ve ses kapalıyken sessiz) Sesler: motor (6 vitesli devir eğrisi), lastik kayması, nitro (burada üretildi), çarpma; hoparlör düğmesi (antrenman + çevrimiçi), tercih `sound`; tr + en. Hafif post-processing bilerek yapılmadı (performans önceliği).
+- ✅ 5.4 Doğrulama: tsc temiz, `npm test` **1079/1079**, i18n 63/63, web dışa aktarımı + Chromium; sahne bütçesi önce/sonra `docs/RACING-GAME.md` §10 (çizim çağrısı azaldı, üçgen +6–9 bin). Telefonda denenmedi.
 - ⬜ 5.5 Dokümanlar, PR, merge, Deploy (EAS) kontrolü.
 
 ### Faz 4 adımları (her adım bitince ✅)
@@ -113,13 +113,14 @@ Chromium denemesi: dışa aktarılan klasörü SPA sunucusuyla aç, "Continue in
 
 ## Önemli dosyalar
 - Motor: `src/features/games/racing/engine/` (saf TS, `.ts` göreli importlar, deterministik; `race.ts` yarış durum makinesi, `input.ts` 16 bit kodlama).
-- Çizim: `src/features/games/racing/rendering/` (`racingView.ts` sahne, `carModel.ts`, `chaseCamera.ts`, `effects.ts`).
+- Çizim: `src/features/games/racing/rendering/` (`racingView.ts` sahne, `carModel.ts` + `meshCar.ts` + `carGlb.ts` + `carMeshes.data.ts` araçlar, `trackDressing.ts`, `chaseCamera.ts`, `effects.ts`).
+- Ses: `src/features/games/racing/audio/` (`mix.ts` saf, `useRacingSound.ts`); dosyalar ve lisans kaydı `src/features/games/racing/assets/`. Araçları yeniden pişirmek: `tools/racing/bake_cars.py`.
 - Ekran: `src/features/games/racing/screens/RacingScreen.tsx`, `components/RacingStage.tsx` (GLView döngüsü).
 - Örnek alınacak çok oyunculu oyun: Subway yarışı (`supabase/migrations/20261212000000_subway_race.sql`, `supabase/functions/subway-verify/`,
   `tools/subway/`, `src/features/games/games/subway/`, `supabase/verification/{local,live}_subway.*`, `docs/SUBWAY-GAME.md` §5).
 
 ## Bilinen açıklar
-Telefonda hiç denenmedi; lobi gerçek sunucuya karşı tarayıcıda görülmedi (yalnızca test sayfasıyla); sonuç kartı tarayıcıda görülmedi; ses yok; dikey ekran; araçlar kodla yapılmış geçici modeller.
+Telefonda hiç denenmedi (ses iOS'ta duyulmadı: AVPlayer varispeed perde, döngü başındaki kısa boşluk, sessiz anahtarı denenmedi); lobi gerçek sunucuya karşı tarayıcıda görülmedi (yalnızca test sayfasıyla); sonuç kartı tarayıcıda görülmedi; dikey ekran; post-processing yok.
 
 ## Orijinal görev özeti
 "SOCIALHUB – REAL-TIME MULTIPLAYER CAR RACING GAME": gerçek zamanlı çok oyunculu 3D arcade yarış; nitro, drift; 3 pist (City Night,
@@ -129,6 +130,7 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: Faz 5.0–5.4 bitti (Kenney Car Kit araçları, pist süsleri, sesler + aç/kapa; `npm test` 1079/1079). Sıradaki: PR, CI, merge, Deploy (EAS) kontrolü.
 - 2026-12-12: **Faz 5 başladı** (dal `claude/intelligent-turing-4venc8`, `main` `99637a5` üstünde). Kaynak incelemesi ve adım listesi yukarıda.
 - 2026-12-12: **Faz 4 bitti.** PR #63 MERGED (`a17e06a`); Deploy günlüğünde "Applying migration 20261214000000_racing_lobby.sql", "Deployed Functions ... racing-verify", EAS yüklendi. Canlı `live_racing_lobby.py` 39/39 (8 sürücülü yük testinde hayalet teslimatı %100, kısıtlama görülmedi), `live_racing.py` 29/29. Sıradaki: **Faz 5** (lisanslı GLB araçlar + lisans kaydı, pist süsleri, motor/lastik/nitro sesleri). Not: merge izin denetimine takılıyor; sahip komutu onaylayınca çalışıyor.
 - 2026-12-12: Faz 4.1–4.3 bitti, 4.4'ün yerel kısmı bitti; canlı test + yük testi betiği `live_racing_lobby.{py,mjs}` yazıldı (10 atılabilir kullanıcı; başka biri racing hızlı eşleşmesindeyse o bölüm atlanır). Sıradaki: PR, CI, merge, Deploy, canlı test.

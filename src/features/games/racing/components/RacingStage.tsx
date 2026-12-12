@@ -14,6 +14,7 @@ import { replayInto } from '../engine/resume';
 import { createTapeRecorder, type RaceTape, type TapeRecorder } from '../engine/tape';
 import { ghostSettings } from '../engine/verify';
 import { createRacingView, type RacingView } from '../rendering/racingView';
+import { useRacingSound } from '../audio/useRacingSound';
 
 /** HUD numbers go to React at most this often (the 3D view itself draws every frame). */
 const HUD_INTERVAL_MS = 100;
@@ -106,6 +107,8 @@ interface Props {
   onFinish: (results: RaceResult[], tape?: RaceTape) => void;
   onStatus: (status: StageStatus, error: string | null) => void;
   attempt: number;
+  /** Race sounds on (the player's choice; default on). */
+  sound?: boolean;
 }
 
 /**
@@ -113,8 +116,11 @@ interface Props {
  * steps (an accumulator, at most MAX_STEPS_PER_FRAME per frame); the view draws between the last two steps. Touch buttons are
  * read from `held` every physics step; the HUD gets a snapshot ten times a second.
  */
-export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, held, sensitivity, onHud, onFinish, onStatus, attempt }, ref) {
+export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, held, sensitivity, onHud, onFinish, onStatus, attempt, sound = true }, ref) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const audio = useRacingSound(sound);
+  const audioRef = useRef(audio);
+  audioRef.current = audio;
   const paused = useRef(false);
   const stop = useRef<(() => void) | null>(null);
   const restartRef = useRef<(() => void) | null>(null);
@@ -163,6 +169,7 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
       let steer = 0;
       let acc = 0;
       let last = 0;
+      let silent = false;
       let lastHud = 0;
       let finished = false;
       let flash: RacingHudFrame['flash'] = null;
@@ -236,8 +243,11 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
           const net = onlineRef.current;
           if (paused.current && !net) {
             last = 0; // nothing runs while paused; the first frame after it carries no missed time
+            if (!silent) audioRef.current.silence();
+            silent = true;
             return;
           }
+          silent = false;
           // Online: the race (with its 3-2-1) starts on the server's clock, the same moment on every phone, and keeps to it.
           const sec = net ? clock.read(net.raceClock(), Date.now()) : null;
           if (!started && sec !== null && sec >= -COUNTDOWN_SECONDS) {
@@ -268,6 +278,7 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
               if (e.carId !== PLAYER && e.otherId !== PLAYER && e.type !== 'go') continue;
               if (away) continue; // nothing to show for time that went by unseen
               pending.push(e);
+              if (e.type === 'wall' || e.type === 'car') audioRef.current.impact(e.value);
               if (e.type === 'checkpoint') flash = { kind: 'checkpoint', value: e.value, at: now };
               else if (e.type === 'lap') flash = { kind: 'lap', value: e.value, at: now };
               else if (e.type === 'driftBanked') flash = { kind: 'drift', value: e.value, at: now };
@@ -309,6 +320,18 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
             }
           }
           view.draw(alpha, Math.min(dtMs, 100) / 1000, pending);
+          const me = mine.state;
+          audioRef.current.sample({
+            speed: me.speed,
+            maxSpeed: mine.spec.stats.maxSpeed,
+            throttle: held.current.gas ? 1 : 0,
+            slip: me.slip,
+            drifting: me.drifting,
+            braking: me.braking,
+            grounded: me.grounded,
+            nitroOn: me.nitroOn,
+            live: started && mine.progress.finishTick === null && !(net?.stopped.current === true),
+          });
           pending.length = 0;
           gl.endFrameEXP();
           if (race.phase === 'finished' && !finished) {
@@ -346,6 +369,7 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
         alive = false;
         clearTimeout(startTimer);
         cancelAnimationFrame(raf);
+        audioRef.current.silence();
         view?.dispose();
         view = null;
         renderer = null;

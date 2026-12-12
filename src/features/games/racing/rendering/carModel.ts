@@ -3,9 +3,13 @@ import * as T from 'three';
 import { smooth } from '../engine/math';
 import type { VehicleShape, VehicleSpec } from '../engine/vehicles';
 import { box, colored, merge, type RGB } from './materials';
+import { buildMeshCarModel, carMeshData } from './meshCar';
 
 /**
- * VehicleVisuals: a car built from code (PLACEHOLDER bodies until licensed GLB models replace them, docs/RACING-GAME.md §6).
+ * VehicleVisuals. `buildCarModel` draws the licensed model of a car (`meshCar.ts`, Kenney Car Kit, CC0) and falls back to the
+ * car built from code below when a model is missing or cannot be read.
+ *
+ * The procedural car (the bodies of phases 1 to 4, kept as the fallback):
  * The body is a loft of rounded cross-sections along the car (hood, roof line and tail differ per body style), with a glass
  * greenhouse, bumpers / skirts / diffuser, head and tail lights, exhausts and four wheels (tyre + rim + spokes) on steering pivots.
  *
@@ -23,6 +27,8 @@ export interface CarModel {
   exhausts: T.Vector3[];
   rearWheels: T.Vector3[];
   frontWheels: T.Vector3[];
+  /** Height of the roof above the ground (m), for markers above the car. */
+  top: number;
   setPaint(c: RGB): void;
   setBrake(on: boolean): void;
   setHeadlights(intensity: number): void;
@@ -130,6 +136,18 @@ export interface CarMaterials {
 }
 
 export function buildCarModel(spec: VehicleSpec, paint: RGB, env: T.CubeTexture | null): CarModel {
+  const data = carMeshData(spec.id);
+  if (data) {
+    try {
+      return buildMeshCarModel(spec, paint, env, data);
+    } catch {
+      /* the procedural car below */
+    }
+  }
+  return buildProceduralCarModel(spec, paint, env);
+}
+
+export function buildProceduralCarModel(spec: VehicleSpec, paint: RGB, env: T.CubeTexture | null): CarModel {
   const sh = spec.shape;
   const L = sh.length,
     W = sh.width,
@@ -258,6 +276,7 @@ export function buildCarModel(spec: VehicleSpec, paint: RGB, env: T.CubeTexture 
     exhausts,
     rearWheels,
     frontWheels,
+    top: floor + H + sh.cabinHeight,
     setPaint: (c) => mats.paint.color.setRGB(c[0], c[1], c[2]),
     setBrake: (on) => {
       if (on !== braking) {

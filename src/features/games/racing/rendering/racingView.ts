@@ -11,6 +11,7 @@ import { createChaseCamera, type ChaseCamera } from './chaseCamera';
 import { buildEffects, makeFlameAssets, type Effects } from './effects';
 import { buildEnvironment, type Environment } from './environment';
 import { disposeTree, rgb, skyCube } from './materials';
+import { buildTrackDressing, type TrackDressing } from './trackDressing';
 import { buildTrackMeshes, type TrackMeshes } from './trackMesh';
 
 /**
@@ -63,6 +64,8 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
   scene.add(trackMeshes.group);
   let environment: Environment = buildEnvironment(race.def, race.track, quality);
   scene.add(environment.group);
+  let dressing: TrackDressing = buildTrackDressing(race.def, race.track, quality, environment.heightAt);
+  scene.add(dressing.group);
   let effects: Effects = buildEffects(look, quality);
   scene.add(effects.group);
 
@@ -124,7 +127,7 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
         model.root.renderOrder = 2;
         // A small floating marker above the roof (the red dot of the minimap), so a ghost is easy to find in traffic.
         const marker = new T.Mesh(markerGeo, markerMat);
-        marker.position.y = 2.1;
+        marker.position.y = model.top + 0.5;
         marker.scale.y = 1.4;
         marker.name = 'ghostMarker';
         model.root.add(marker);
@@ -255,6 +258,10 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
       environment.dispose();
       environment = buildEnvironment(race.def, race.track, quality);
       scene.add(environment.group);
+      scene.remove(dressing.group);
+      dressing.dispose();
+      dressing = buildTrackDressing(race.def, race.track, quality, environment.heightAt);
+      scene.add(dressing.group);
       scene.remove(effects.group);
       effects.dispose();
       effects = buildEffects(look, quality);
@@ -278,6 +285,7 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
       beamMat.dispose();
       trackMeshes.dispose();
       environment.dispose();
+      dressing.dispose();
       effects.dispose();
       env.dispose();
       disposeTree(scene);
