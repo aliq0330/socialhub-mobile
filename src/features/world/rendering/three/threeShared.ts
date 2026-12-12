@@ -52,12 +52,70 @@ export function unlitVertexMaterial(): THREE.MeshBasicMaterial {
   return unlitVertex;
 }
 
+/**
+ * The scene's clock (seconds), shared by every material that moves on its own: the wind on palms, grass and flags, and the sky, sea, sand and gulls of an
+ * open-air venue. The render loop sets `value` once per frame; nothing else changes it.
+ */
+export const sceneClock = { value: 0 };
+
+/** How a swaying part moves, by its index in the `aSwayKind` attribute. */
+export const SWAY_KINDS = ['tree', 'grass', 'flag'] as const;
+
+/** The wind blows from the sea inland: towards scene +z (engine -z), with a little sideways drift. */
+const WIND_SHADER = /* glsl */ `
+attribute vec3 aSwayBase;
+attribute float aSwayKind;
+uniform float uClock;
+`;
+const WIND_MOVE = /* glsl */ `
+#include <begin_vertex>
+{
+  float ph = aSwayBase.x * 0.71 + aSwayBase.z * 0.37;
+  if (aSwayKind < 1.5) {
+    // tree (0) or grass (1): bends with the square of the height above the base, leaning inland and rocking in gusts
+    float h = max(transformed.y - aSwayBase.y, 0.0);
+    float k = aSwayKind < 0.5 ? 0.0105 : 0.17;
+    float gust = 0.55 + 0.35 * sin(uClock * 1.05 + ph) + 0.12 * sin(uClock * 2.9 + ph * 1.9);
+    float bend = h * h * k * gust;
+    transformed.z += bend;
+    transformed.x += bend * 0.35 * sin(uClock * 1.6 + ph * 1.3);
+    // the leaves of a palm flutter on their own, more towards their tips
+    if (aSwayKind < 0.5) transformed.y += 0.035 * smoothstep(2.2, 3.6, h) * sin(uClock * 4.3 + ph * 3.0 + (transformed.x + transformed.z) * 2.3);
+  } else {
+    // flag (2): a ripple that runs from the pole along the cloth, growing towards the free edge
+    vec2 off = transformed.xz - aSwayBase.xz;
+    float d = length(off);
+    vec2 n = d > 0.001 ? vec2(-off.y, off.x) / d : vec2(1.0, 0.0);
+    float w = sin(uClock * 7.0 - d * 11.0 + ph) * 0.11 * d + sin(uClock * 3.1 + ph) * 0.04 * d;
+    transformed.xz += n * w;
+  }
+}
+`;
+
+let windVertex: THREE.MeshLambertMaterial | null = null;
+
+/** Lit vertex-coloured material whose vertices move in the wind (palms, grass, flags); the motion is all on the GPU, driven by `sceneClock`. */
+export function windMaterial(): THREE.MeshLambertMaterial {
+  if (windVertex) return windVertex;
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uClock = sceneClock;
+    shader.vertexShader = WIND_SHADER + shader.vertexShader.replace('#include <begin_vertex>', WIND_MOVE);
+  };
+  m.customProgramCacheKey = () => 'socialhub-wind-1';
+  windVertex = m;
+  return m;
+}
+
 let shadeVertex: THREE.MeshBasicMaterial | null = null;
 let glowVertex: THREE.MeshBasicMaterial | null = null;
 
-/** Painted shadow: dark, soft-edged shapes lying on the floor (the colour carries an alpha per vertex). Does not write depth, so it never hides anything. */
+/**
+ * Painted shadow: dark, soft-edged shapes lying on the floor (the colour carries an alpha per vertex). Does not write depth, so it never hides anything.
+ * Double-sided: the soft shapes are wound facing down, so a one-sided material culled every painted shadow seen from above (fixed with the beach's atmosphere).
+ */
 export function shadeMaterial(): THREE.MeshBasicMaterial {
-  shadeVertex ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  shadeVertex ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   return shadeVertex;
 }
 
@@ -76,6 +134,8 @@ export function disposeShared(): void {
   lambertVertex?.dispose();
   unlitVertex?.dispose();
   shadeVertex?.dispose();
+  windVertex?.dispose();
+  windVertex = null;
   glowVertex?.dispose();
   lambertVertex = null;
   unlitVertex = null;

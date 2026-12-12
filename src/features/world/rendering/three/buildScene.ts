@@ -13,6 +13,8 @@ export interface BuiltScene {
   outerWalls: Partial<Record<Side, THREE.Object3D>>;
   /** The ceiling of a decorated hall, hidden while the camera is above it. */
   ceiling: { object: THREE.Object3D; height: number } | null;
+  /** The floor and the ground around it, so an open-air venue can give them its own material (the beach's sand). */
+  ground: THREE.Mesh[];
 }
 
 /**
@@ -128,5 +130,5 @@ export function buildScene(spec: SceneSpec): BuiltScene {
     group.add(post);
   }
 
-  return { group, owned, outerWalls, ceiling };
+  return { group, owned, outerWalls, ceiling, ground: [floor, apron] };
 }
