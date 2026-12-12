@@ -25,9 +25,23 @@ Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, r
 | 2 | **Hayaletli çok oyunculu yarış**: oda/lobi, eşzamanlı 3-2-1, hayaletler, sunucuda doğrulanan sonuç | ✅ **MERGED** (PR [#60](https://github.com/aliq0330/socialhub-mobile/pull/60), `461a066`; CI, Web, Deploy yeşil; migration + `racing-verify` canlıda; uçtan uca canlı yarış henüz yok) |
 | 3 | Yarış deneyimi: pist bazında liderlik (gün/hafta/yıl/tüm zamanlar), geçmiş, canlı sıralama iyileştirmesi, uygulama arka plandan dönünce devam, sıkı süre sınırı | ✅ **MERGED** (PR [#61](https://github.com/aliq0330/socialhub-mobile/pull/61), `ff7fbcb`; CI, Web, Deploy yeşil; canlı test `live_racing.py` 29/29) |
 | 4 | Sosyal + lobi cilası: herkesin araç/boya seçimi hayalette, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi | ✅ **MERGED** (PR [#63](https://github.com/aliq0330/socialhub-mobile/pull/63), `a17e06a`; CI, Web, Deploy yeşil; canlı test + 8 kişilik yük testi `live_racing_lobby.py` 39/39) |
-| 5 | Görsel kalite + ses: lisanslı GLB araçlar (lisans kaydıyla), pist süsleri, motor/lastik/nitro sesleri | ⬜ |
+| 5 | Görsel kalite + ses: lisanslı GLB araçlar (lisans kaydıyla), pist süsleri, motor/lastik/nitro sesleri | 🔄 başladı |
 | 6 | Ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de hesaplanır (bugün ödül modülü mock) | ⬜ |
 | 7 | iPhone + çoklu cihaz testi, kota ölçümü, performans ayarı, yatay ekran (native modül + EAS build gerekir) | ⬜ |
+
+### Faz 5 adımları (her adım bitince ✅)
+Kaynaklar (inceleme, 2026-12-12): Kenney **Car Kit 3.1** (CC0; `License.txt` "Creative Commons Zero, CC0"; araçlar `body` + 4 isimli tekerlek, tek `colormap`
+dokusu) ve Kenney **Starter Kit Racing** (`KenneyNL/starter-kit-racing`; README "3D Models & sounds (CC0 licensed)": `engine.ogg`, `skid.ogg`, `impact.ogg`).
+kenney.nl bu ortamdan 403 veriyor; Car Kit, Kenney'in yayımladığı paketin GitHub'daki birebir kopyasından (`Arslan12216775/kenney_car-kit`, içindeki
+`License.txt` Kenney'in CC0 metni) alındı. Quaternius Cars Pack (CC0) Google Drive kotasına takıldı, kullanılmadı.
+React Native'de glTF doku çözücüsü yok ve GLTFLoader telefonda denenmedi: araçlar bu yüzden **dokusuz, köşe renkli GLB**'ye pişirilir ve kendi küçük
+okuyucumuzla açılır; yüklenemezse kodla yapılmış eski araba çizilir.
+- ⬜ 5.0 Lisans kaydı (`THIRD_PARTY.md`), pişirme betiği `tools/racing-cars/`, 5 araç modeli (boya parçası ayrı malzeme, oyuncunun rengi).
+- ⬜ 5.1 Çizim: GLB araç şablonları (önden yüklenir, hayaletlerde de), tekerlek dönüşü/direksiyon, fren lambası, hayalet saydamlığı; yedek olarak eski kodla yapılmış araba.
+- ⬜ 5.2 Pist süsleri (Kenney parçaları ya da kodla; mobil bütçe içinde).
+- ⬜ 5.3 Sesler: motor (devire göre perde), lastik kayması, nitro, çarpma; ses aç/kapa ayarı; tr + en.
+- ⬜ 5.4 Doğrulama: tsc, `npm test`, i18n, web + Chromium görüntü/FPS kontrolü.
+- ⬜ 5.5 Dokümanlar, PR, merge, Deploy (EAS) kontrolü.
 
 ### Faz 4 adımları (her adım bitince ✅)
 Başlangıç durumu (inceleme, 2026-12-12): davet (`InvitePanel`) ve sohbette paylaşma (`ShareToChatPanel`) racing lobisinde zaten çalışıyor (Faz 7 ortak lobi);
@@ -115,6 +129,7 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: **Faz 5 başladı** (dal `claude/intelligent-turing-4venc8`, `main` `99637a5` üstünde). Kaynak incelemesi ve adım listesi yukarıda.
 - 2026-12-12: **Faz 4 bitti.** PR #63 MERGED (`a17e06a`); Deploy günlüğünde "Applying migration 20261214000000_racing_lobby.sql", "Deployed Functions ... racing-verify", EAS yüklendi. Canlı `live_racing_lobby.py` 39/39 (8 sürücülü yük testinde hayalet teslimatı %100, kısıtlama görülmedi), `live_racing.py` 29/29. Sıradaki: **Faz 5** (lisanslı GLB araçlar + lisans kaydı, pist süsleri, motor/lastik/nitro sesleri). Not: merge izin denetimine takılıyor; sahip komutu onaylayınca çalışıyor.
 - 2026-12-12: Faz 4.1–4.3 bitti, 4.4'ün yerel kısmı bitti; canlı test + yük testi betiği `live_racing_lobby.{py,mjs}` yazıldı (10 atılabilir kullanıcı; başka biri racing hızlı eşleşmesindeyse o bölüm atlanır). Sıradaki: PR, CI, merge, Deploy, canlı test.
 - 2026-12-12: **Faz 4 başladı** (dal `claude/intelligent-turing-4venc8`, `main` `38a4629` üstünde). İnceleme ve adım listesi yukarıda.
