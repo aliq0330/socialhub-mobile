@@ -60,6 +60,13 @@ Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buray
 | checkpoint | kontrol noktası | |
 | practice | antrenman | Tek kişilik, sıralamasız yarış |
 | nitro / drift | nitro / drift | Oyun terimi, çevrilmez |
+| XP | XP | Deneyim puanı; çevrilmez ("+185 XP") |
+| coin / coins | coin | Ödül parası; Türkçede çoğul eki yok ("120 coin"), iyelik kesmeyle ("coin’iniz") |
+| level / level up | seviye / seviye atlamak | "3. seviye", "Seviye atladınız!" |
+| achievement | başarım | Ödüller bölümündeki rozetler |
+| streak (daily) | seri | "5 günlük seri" |
+| unlock / unlocked | aç / açık | Coin ve seviyeyle açılan içerik ("Aç", "Açık", "Kilitli boya") |
+| podium | podyum | İlk üç |
 | respawn / back on the road | yola dön | |
 | steering sensitivity | direksiyon hassasiyeti | |
 | km/h | km/sa | |

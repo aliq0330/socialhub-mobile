@@ -1,23 +1,51 @@
-import { delay } from '@/shared/utils';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
-import type { Achievement, RewardsSummary } from '../types';
+import { isSupabaseConfigured, supabaseConfig } from '@/core/config';
+import { supabase } from '@/services/supabase/client';
+import { fail, ok, type ServiceResult } from '@/shared/utils/result';
 
+import { mapRewardError } from '../engine/errors';
+import { mapRewardsSummary } from '../engine/mappers';
+import type { RewardsSummary } from '../types';
+
+/**
+ * Rewards (SocialHub Racing phase 6). The server books every reward when a race completes; the app only reads its own progress
+ * (rewards_me) and asks to spend coins (rewards_unlock). Without a backend there is no service: the profile shows a marked demo.
+ */
 export interface RewardsService {
   getSummary(): Promise<RewardsSummary>;
-  listAchievements(): Promise<Achievement[]>;
+  unlock(itemId: string): Promise<ServiceResult<{ coins: number }>>;
 }
 
-const MOCK_SUMMARY: RewardsSummary = { level: 7, xp: 1340, xpForNextLevel: 2000, streakDays: 5 };
+export class SupabaseRewardsService implements RewardsService {
+  private readonly client: Pick<SupabaseClient, 'rpc'>;
 
-const MOCK_ACHIEVEMENTS: Achievement[] = [
-  { id: 'ach-first-room', title: 'Room regular', description: 'Join 10 voice rooms', icon: 'mic', progress: 10, goal: 10 },
-  { id: 'ach-game-night', title: 'Game night host', description: 'Host 3 events', icon: 'calendar', progress: 1, goal: 3 },
-  { id: 'ach-socialite', title: 'Socialite', description: 'Make 25 friends', icon: 'people', progress: 18, goal: 25 },
-];
+  constructor(client: Pick<SupabaseClient, 'rpc'>) {
+    this.client = client;
+  }
 
-export const mockRewardsService: RewardsService = {
-  getSummary: () => delay({ ...MOCK_SUMMARY }, 350),
-  listAchievements: () => delay([...MOCK_ACHIEVEMENTS], 400),
-};
+  async getSummary(): Promise<RewardsSummary> {
+    const { data, error } = await this.client.rpc('rewards_me');
+    if (error) throw new Error(mapRewardError(error).message);
+    return mapRewardsSummary(data);
+  }
 
-export const rewardsService: RewardsService = mockRewardsService;
+  async unlock(itemId: string): Promise<ServiceResult<{ coins: number }>> {
+    try {
+      const { data, error } = await this.client.rpc('rewards_unlock', { item: itemId });
+      if (error) {
+        const e = mapRewardError(error);
+        return fail(e.code, e.message);
+      }
+      const coins = (data as { coins?: unknown } | null)?.coins;
+      return ok({ coins: typeof coins === 'number' ? coins : 0 });
+    } catch (error) {
+      const e = mapRewardError(error);
+      return fail(e.code, e.message);
+    }
+  }
+}
+
+/** The one place that chooses the backend; null = no backend (demo only). */
+export const rewardsService: RewardsService | null =
+  isSupabaseConfigured && supabase && supabaseConfig.configured ? new SupabaseRewardsService(supabase) : null;

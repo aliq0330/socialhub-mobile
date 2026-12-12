@@ -1,22 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useT, useTDynamic } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
+import { useOwnedRewardItems } from '@/features/rewards';
+import { paintUnlocked } from '@/features/rewards/public';
 import { Card, Chip, Notice, Text } from '@/shared/components';
 
 import { racingCars, type RacingCarChoice } from '../../engine/racing';
 import type { RoomSnapshot } from '../../engine/types';
 import { gamesService } from '../../services';
-import { PAINTS, VEHICLES, getVehicle, paintOf } from '../../racing/engine/vehicles';
+import { VEHICLES, getVehicle, paintOf } from '../../racing/engine/vehicles';
+import { PaintPicker } from '../../racing/components/PaintPicker';
 import { paintCss } from '../../racing/components/paint';
 import { DEFAULT_RACING_PREFS, sanitizeRacingPrefs, useRacingPrefs } from '../../racing/store';
 
 const createStyles = (t: Theme) => ({
   inner: { gap: t.spacing.md },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
-  swatch: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: t.colors.border },
-  swatchOn: { borderColor: t.colors.primary, borderWidth: 3 },
   tag: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.xs },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1, borderColor: t.colors.border },
 });
@@ -40,6 +41,7 @@ export function RacingLobby({ snapshot, me }: { snapshot: RoomSnapshot; me: stri
 
   const [rawPrefs, setPrefs, prefsLoaded] = useRacingPrefs(DEFAULT_RACING_PREFS);
   const prefs = sanitizeRacingPrefs(rawPrefs);
+  const { owned, ready: rewardsKnown } = useOwnedRewardItems();
   const [choice, setChoice] = useState<RacingCarChoice | null>(null);
   const [error, setError] = useState<string | null>(null);
   const wanted = useRef<RacingCarChoice | null>(null);
@@ -80,11 +82,13 @@ export function RacingLobby({ snapshot, me }: { snapshot: RoomSnapshot; me: stri
   // First visit of this room: the server has no car of mine yet, send the phone's preference.
   const offered = useRef(false);
   const serverMissing = server === undefined;
+  // A stored reward paint is only offered once the rewards were asked for and it is unlocked (else the car's own colour;
+  // a failed request, e.g. a server without the rewards migration, counts as "nothing unlocked").
   useEffect(() => {
-    if (!driving || !prefsLoaded || !serverMissing || offered.current) return;
+    if (!driving || !prefsLoaded || !rewardsKnown || !serverMissing || offered.current) return;
     offered.current = true;
-    choose({ vehicleId: prefs.vehicleId, paint: prefs.paint }, false);
-  }, [driving, prefsLoaded, serverMissing, prefs.vehicleId, prefs.paint, choose]);
+    choose({ vehicleId: prefs.vehicleId, paint: paintUnlocked(prefs.paint, owned) ? prefs.paint : 0 }, false);
+  }, [driving, prefsLoaded, rewardsKnown, serverMissing, prefs.vehicleId, prefs.paint, owned, choose]);
 
   // Once the server has my latest choice, show what it has (e.g. a change made on another phone).
   useEffect(() => {
@@ -107,18 +111,7 @@ export function RacingLobby({ snapshot, me }: { snapshot: RoomSnapshot; me: stri
         </View>
         <Text variant="caption" tone="secondary">{td(`games.racing.cars.${spec.id}.tagline`)}</Text>
         <Text variant="captionStrong" tone="secondary">{t('games.racing.paint')}</Text>
-        <View style={styles.chips}>
-          {PAINTS.map((_, i) => (
-            <Pressable
-              key={i}
-              onPress={() => choose({ vehicleId: spec.id, paint: i }, true)}
-              accessibilityRole="button"
-              accessibilityLabel={i === 0 ? t('games.racing.paintDefault') : t('games.racing.paint')}
-              accessibilityState={{ selected: shown.paint === i }}
-              style={[styles.swatch, shown.paint === i && styles.swatchOn, { backgroundColor: paintCss(paintOf(spec, i)) }]}
-            />
-          ))}
-        </View>
+        <PaintPicker spec={spec} selected={shown.paint} owned={owned} onSelect={(i) => choose({ vehicleId: spec.id, paint: i }, true)} />
         <Text variant="caption" tone="muted">{t('games.racingRoom.lobby.carHint')}</Text>
         {error ? <Notice tone="error" message={error} /> : null}
       </View>

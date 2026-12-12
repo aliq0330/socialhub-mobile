@@ -40,7 +40,7 @@ export default {
     name: 'Notifications',
   },
   rewards: {
-    description: 'XP, levels, streaks and achievements.',
+    description: 'XP, levels, coins, streaks, achievements and unlockable paints from online races.',
     name: 'Rewards',
   },
   social: {

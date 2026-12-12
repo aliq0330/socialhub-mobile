@@ -1,0 +1,20 @@
+/** Pure-TS surface of the rewards module (relative `.ts` imports, loadable by `node --test`): the client's mirror of the reward rules. */
+export {
+  ACHIEVEMENTS,
+  DAILY_REWARD_CAP,
+  LEVEL_CAP,
+  REWARD_ITEMS,
+  levelOf,
+  levelProgress,
+  levelXp,
+  paintItem,
+  paintUnlocked,
+  racingReward,
+  unlockState,
+  type AchievementId,
+  type RaceReward,
+  type RaceRewardStatus,
+  type RewardItemDef,
+  type RewardItemKind,
+  type UnlockState,
+} from './engine/rewards.ts';

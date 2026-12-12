@@ -8,6 +8,8 @@ import { ROUTES } from '@/core/config';
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useOwnedRewardItems } from '@/features/rewards';
+import { paintUnlocked } from '@/features/rewards/public';
 import { Button, Chip, Icon, ProgressBar, Text } from '@/shared/components';
 
 import { bestKey, formatLapTime } from '../engine/best';
@@ -17,8 +19,8 @@ import { RACE_MODES, getMode } from '../engine/modes';
 import { QUALITY_LEVELS, type QualityLevel } from '../engine/quality';
 import { DEFAULT_SETTINGS, type RaceResult } from '../engine/race';
 import { TRACKS } from '../engine/tracks';
-import { PAINTS, VEHICLES, getVehicle, paintOf, statBars } from '../engine/vehicles';
-import { paintCss } from '../components/paint';
+import { VEHICLES, getVehicle, statBars } from '../engine/vehicles';
+import { PaintPicker } from '../components/PaintPicker';
 import { RacingControls } from '../components/RacingControls';
 import { HudCenter, HudMap, HudSpeed, HudTop } from '../components/RacingHud';
 import { RacingStage, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from '../components/RacingStage';
@@ -38,8 +40,6 @@ const createStyles = (t: Theme) => ({
   statRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm },
   statLabel: { width: 110 },
   statBar: { flex: 1 },
-  swatch: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: t.colors.border },
-  swatchOn: { borderColor: t.colors.primary, borderWidth: 3 },
   note: { padding: t.spacing.md, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceSecondary, gap: t.spacing.xs },
   top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: t.spacing.md, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
@@ -75,6 +75,9 @@ export function RacingScreen() {
 
   const [rawPrefs, setPrefs] = useRacingPrefs(DEFAULT_RACING_PREFS);
   const prefs = sanitizeRacingPrefs(rawPrefs);
+  // Reward paints (phase 6) only once unlocked on the server; a stored one that is not (any more) falls back to the car's colour.
+  const { owned } = useOwnedRewardItems();
+  const paint = paintUnlocked(prefs.paint, owned) ? prefs.paint : 0;
   const { table, record } = useRacingBests();
   const [setup, setSetup] = useState<RaceSetup | null>(null);
   const [status, setStatus] = useState<StageStatus>('loading');
@@ -136,7 +139,7 @@ export function RacingScreen() {
     setHud(null);
     setPausedState(false);
     Object.assign(held.current, NO_CONTROLS);
-    setSetup({ settings: { ...DEFAULT_SETTINGS, trackId: prefs.trackId, laps: prefs.laps, mode: getMode(prefs.mode).id }, vehicleId: prefs.vehicleId, paint: prefs.paint });
+    setSetup({ settings: { ...DEFAULT_SETTINGS, trackId: prefs.trackId, laps: prefs.laps, mode: getMode(prefs.mode).id }, vehicleId: prefs.vehicleId, paint });
     setStatus('loading');
   };
   const again = () => {
@@ -213,18 +216,7 @@ export function RacingScreen() {
 
           <View style={styles.section}>
             <Text variant="subheading">{t('games.racing.paint')}</Text>
-            <View style={styles.chips}>
-              {PAINTS.map((_, i) => (
-                <Pressable
-                  key={i}
-                  onPress={() => setPrefs({ paint: i })}
-                  accessibilityRole="button"
-                  accessibilityLabel={i === 0 ? t('games.racing.paintDefault') : t('games.racing.paint')}
-                  accessibilityState={{ selected: prefs.paint === i }}
-                  style={[styles.swatch, prefs.paint === i && styles.swatchOn, { backgroundColor: paintCss(paintOf(spec, i)) }]}
-                />
-              ))}
-            </View>
+            <PaintPicker spec={spec} selected={paint} owned={owned} onSelect={(i) => setPrefs({ paint: i })} />
           </View>
 
           <View style={styles.section}>
