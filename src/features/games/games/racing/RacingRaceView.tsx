@@ -32,7 +32,7 @@ const createStyles = (t: Theme) => ({
   top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: t.spacing.md, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
   side: { gap: t.spacing.sm, alignItems: 'flex-end' as const },
-  leftCol: { position: 'absolute' as const, left: t.spacing.md, maxWidth: 200, gap: t.spacing.xs, alignItems: 'flex-start' as const },
+  leftCol: { position: 'absolute' as const, left: t.spacing.md, maxWidth: 180, gap: t.spacing.xs, alignItems: 'flex-start' as const },
   board: { alignSelf: 'stretch' as const, padding: t.spacing.sm, gap: 2, borderRadius: t.radius.md, backgroundColor: t.colors.overlay },
   boardRow: { flexDirection: 'row' as const, gap: t.spacing.xs, alignItems: 'center' as const },
   boardName: { flex: 1, color: t.colors.onAccent },
@@ -92,6 +92,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
   const [crossed, setCrossed] = useState(false);
   const [submit, setSubmit] = useState<Submit>({ state: 'idle' });
   const [timeUp, setTimeUp] = useState(false);
+  const [gaveUp, setGaveUp] = useState(false);
   const tape = useRef<RaceTape | null>(null);
 
   // The race clock on the server's time base (the same moment on every phone).
@@ -107,7 +108,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
   }, [beforeLights]);
 
   // Out of the race (time up, gave up, left): the car only brakes and nothing more is recorded or sent for verification.
-  const out = timeUp || mine?.status === 'dnf' || mine?.status === 'left';
+  const out = timeUp || gaveUp || mine?.status === 'dnf' || mine?.status === 'left';
   const stopped = useRef(false);
   stopped.current = out;
 
@@ -213,8 +214,10 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
       destructive: true,
       onConfirm: () =>
         void (async () => {
+          // Out at once (the car brakes, nothing more is recorded); back in only if the server refused.
+          setGaveUp(true);
           stopped.current = true;
-          await act({ type: 'giveup' });
+          if ((await act({ type: 'giveup' })) !== null) setGaveUp(false);
         })(),
     });
 
@@ -252,7 +255,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         </View>
       </View>
 
-      <View style={[styles.leftCol, { top: insets.top + 64 }]} pointerEvents="box-none">
+      <View style={[styles.leftCol, { top: insets.top + 108 }]} pointerEvents="box-none">
         <View style={styles.board} pointerEvents="none">
           {racingStandings(view.runs, view.settings.mode).map((r) => {
             const name = r.userId === me ? t('games.racingRoom.race.you') : personName(byId.get(r.userId));
@@ -264,7 +267,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
               </View>
             );
           })}
-          {remaining !== null && mine?.status === 'racing' && !crossed ? (
+          {remaining !== null && mine?.status === 'racing' && !crossed && !out ? (
             <Text variant="captionStrong" style={styles.boardMe}>{t('games.racingRoom.race.left', { time: formatLapTime(remaining) })}</Text>
           ) : null}
         </View>
@@ -339,7 +342,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
       ) : out ? (
         <View style={[styles.center, { bottom: insets.bottom + 24 }]}>
           <View style={styles.card}>
-            <Text variant="subheading">{timeUp ? t('games.racingRoom.race.timeUp') : mine?.status === 'dnf' ? t('games.racingRoom.race.gaveUp') : t('games.racingRoom.race.out')}</Text>
+            <Text variant="subheading">{timeUp ? t('games.racingRoom.race.timeUp') : gaveUp || mine?.status === 'dnf' ? t('games.racingRoom.race.gaveUp') : t('games.racingRoom.race.out')}</Text>
             <Text variant="body" tone="secondary">{t('games.racingRoom.race.outHint')}</Text>
           </View>
         </View>

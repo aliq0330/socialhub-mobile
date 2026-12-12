@@ -101,7 +101,9 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
   let time = 0;
   /** Ghost cars by driver id (built the first time a driver is seen). */
   const ghosts = new Map<string, { model: CarModel; key: string; seg: number }>();
-  const GHOST_ALPHA = 0.45;
+  const GHOST_ALPHA = 0.6;
+  const markerGeo = new T.OctahedronGeometry(0.3, 0);
+  const markerMat = new T.MeshBasicMaterial({ color: new T.Color(1.0, 0.32, 0.28), transparent: true, opacity: 0.9, fog: false });
 
   function setGhosts(list: readonly GhostCar[]): void {
     const seen = new Set<string>();
@@ -120,6 +122,12 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
         model.setOpacity(GHOST_ALPHA);
         model.setDetail(false);
         model.root.renderOrder = 2;
+        // A small floating marker above the roof (the red dot of the minimap), so a ghost is easy to find in traffic.
+        const marker = new T.Mesh(markerGeo, markerMat);
+        marker.position.y = 2.1;
+        marker.scale.y = 1.4;
+        marker.name = 'ghostMarker';
+        model.root.add(marker);
         scene.add(model.root);
         gv = { model, key, seg: 0 };
         ghosts.set(g.id, gv);
@@ -263,6 +271,8 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
         g.model.dispose();
       }
       ghosts.clear();
+      markerGeo.dispose();
+      markerMat.dispose();
       flameAssets.dispose();
       beamGeo.dispose();
       beamMat.dispose();

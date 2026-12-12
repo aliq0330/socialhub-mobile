@@ -280,6 +280,8 @@ export function buildCarModel(spec: VehicleSpec, paint: RGB, env: T.CubeTexture 
         m.depthWrite = alpha >= 1;
         m.needsUpdate = true;
       }
+      // A see-through car on a dark circuit almost disappears: a ghost also glows faintly in its own paint.
+      mats.paint.emissive.copy(mats.paint.color).multiplyScalar(alpha < 1 ? 0.5 : 0);
     },
     dispose: () => {
       lower.dispose();
