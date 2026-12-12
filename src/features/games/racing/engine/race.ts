@@ -33,6 +33,8 @@ export interface RacerEntry {
   id: string;
   vehicleId: string;
   paint: number;
+  /** Grid slot; defaults to the entry's index. A ghost race runs one car per phone, on that player's own slot. */
+  slot?: number;
 }
 
 export interface RaceCar extends CarBody {
@@ -90,7 +92,8 @@ export function gridSlot(track: Track, slot: number): { s: number; lat: number }
 export function createRace(settings: RaceSettings, entries: readonly RacerEntry[], countdownSeconds = COUNTDOWN_SECONDS): RaceState {
   const def = getTrackDef(settings.trackId);
   const track = getTrack(def.id);
-  const cars: RaceCar[] = entries.map((e, slot) => {
+  const cars: RaceCar[] = entries.map((e, index) => {
+    const slot = e.slot ?? index;
     const g = gridSlot(track, slot);
     const spec: VehicleSpec = getVehicle(e.vehicleId);
     const state: CarState = placeCar(track, g.s, g.lat);

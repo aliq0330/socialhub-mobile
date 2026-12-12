@@ -30,7 +30,7 @@ Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, r
 | 7 | iPhone + çoklu cihaz testi, kota ölçümü, performans ayarı, yatay ekran (native modül + EAS build gerekir) | ⬜ |
 
 ### Faz 2 adımları (her adım bitince ✅)
-- ⬜ 2.1 Motor: girdi bandı (`engine/tape.ts`: 60 Hz, adım başına 16 bit `encodeInput`, sıkıştırma) + **parçalı doğrulama** (`engine/verify.ts`):
+- ✅ 2.1 Motor (`engine/tape.ts`, `engine/verify.ts`, `engine/__tests__/verify.test.ts` 11 test; anlık görüntü her 240 adımda, float64 base64; 1 ULP farklı matematikle sürülen koşu doğrulanıyor, ışınlama/nitro/girdi değişikliği reddediliyor): girdi bandı (`engine/tape.ts`: 60 Hz, adım başına 16 bit `encodeInput`, sıkıştırma) + **parçalı doğrulama** (`engine/verify.ts`):
   istemci her kontrol noktasında aracın durumunu da gönderir; sunucu bir önceki noktanın durumundan başlayıp bandı yeniden oynatır ve
   sonraki noktada durumun toleransla tuttuğunu kontrol eder. Neden: Hermes (telefon) ile V8 (Edge Function) arasında `Math.sin/atan2`
   son basamak farkı uzun bir yarışta büyüyebilir; parça başına (~5 sn) hata büyümez. Testler (sahte bant, değiştirilmiş durum, eksik tur reddedilir).
@@ -88,4 +88,5 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: Faz 2.1 bitti (bant + parçalı doğrulama; `RacerEntry.slot`; `config.ts` GHOST_HZ=5, SNAPSHOT_EVERY_TICKS=240, RACE_LIMIT_SECONDS=600). Devir notu PR #59 MERGED (`c4cf19c`).
 - 2026-12-12: Faz 1 birleştirildi (PR #58). Sahip hayalet modelini seçti; bu devir notu oluşturuldu.
