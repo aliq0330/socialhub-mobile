@@ -102,7 +102,7 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
-- 2026-12-12: Faz 3.1–3.3 bitti, 3.4'ün yerel kısmı bitti; canlı test betiği `live_racing.{py,mjs}` yazıldı (merge sonrası çalıştırılacak). Sıradaki: PR, CI, merge, Deploy, canlı test.
+- 2026-12-12: Faz 3.1–3.3 bitti, 3.4'ün yerel kısmı bitti; canlı test betiği `live_racing.{py,mjs}` yazıldı (merge sonrası çalıştırılacak). PR [#61](https://github.com/aliq0330/socialhub-mobile/pull/61) açıldı. Sıradaki: CI, merge, Deploy, canlı test.
 - 2026-12-12: PR #60 MERGED (`461a066`); Deploy migration'ı ve `racing-verify`'ı uyguladı (günlükte görüldü); canlı DB'de `racing` + `racing_runs` (RLS açık, 0 satır). Bu oturumda yönetim API'si var. Faz 3 başladı (dal `claude/intelligent-turing-4venc8`).
 - 2026-12-12: Faz 2.6–2.7 bitti (doğrulama + dokümanlar). PR #60 açıldı; CI yeşilse birleştirilecek, sonra Deploy kontrolü ve Faz 3.
 - 2026-12-12: Faz 2.5 bitti (istemci + hayaletler). `tsc` temiz, `npm test` 1042/1042, `i18n:check` yeşil. Henüz PR yok; sıradaki adım 2.6 doğrulama.
