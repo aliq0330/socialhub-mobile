@@ -677,6 +677,13 @@ export default {
     paintDefault: 'Fabrika boyası',
     paintLocked: 'Kilitli boya: Profil > Ödüller’den açın (seviye {{level}}, {{coins}} coin).',
     paintLockedLabel: 'Kilitli boya',
+    orientation: {
+      label: 'Yarışta ekran',
+      landscape: 'Yatay',
+      portrait: 'Dikey',
+      toLandscape: 'Yatay ekranda yarış',
+      toPortrait: 'Dikey ekranda yarış',
+    },
     laps: 'Tur',
     lapsValue_one: '{{count}} tur',
     lapsValue_other: '{{count}} tur',

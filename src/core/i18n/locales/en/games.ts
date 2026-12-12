@@ -677,6 +677,13 @@ export default {
     paintDefault: 'Factory paint',
     paintLocked: 'Locked paint: unlock it in Profile > Rewards (level {{level}}, {{coins}} coins).',
     paintLockedLabel: 'Locked paint',
+    orientation: {
+      label: 'Screen while racing',
+      landscape: 'Landscape',
+      portrait: 'Portrait',
+      toLandscape: 'Race in landscape',
+      toPortrait: 'Race in portrait',
+    },
     laps: 'Laps',
     lapsValue_one: '{{count}} lap',
     lapsValue_other: '{{count}} laps',

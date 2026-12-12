@@ -49,6 +49,8 @@ export interface RacingPrefs {
   sensitivity: SteerSensitivity;
   /** Race sounds (engine, tyres, nitro, hits). */
   sound: boolean;
+  /** Race screens in landscape (phase 7); the rest of the app stays portrait. */
+  landscape: boolean;
 }
 
 /** The last choices of the setup screen and the steering sensitivity (this phone only). The third value: the stored choices are read. */
@@ -81,7 +83,7 @@ export function useRacingPrefs(defaults: RacingPrefs): [RacingPrefs, (patch: Par
   return [prefs, update, loaded];
 }
 
-export const DEFAULT_RACING_PREFS: RacingPrefs = { trackId: DEFAULT_TRACK_ID, vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', quality: 'medium', sensitivity: 'medium', sound: true };
+export const DEFAULT_RACING_PREFS: RacingPrefs = { trackId: DEFAULT_TRACK_ID, vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', quality: 'medium', sensitivity: 'medium', sound: true, landscape: true };
 const SENSITIVITIES = Object.keys(STEER_SENSITIVITY) as SteerSensitivity[];
 
 /** Stored choices from an older app version or a damaged value are mapped back to valid ones. */
@@ -95,6 +97,7 @@ export function sanitizeRacingPrefs(p: RacingPrefs): RacingPrefs {
     quality: QUALITY_LEVELS.includes(p.quality) ? p.quality : 'medium',
     sensitivity: SENSITIVITIES.includes(p.sensitivity) ? p.sensitivity : 'medium',
     sound: typeof p.sound === 'boolean' ? p.sound : true,
+    landscape: typeof p.landscape === 'boolean' ? p.landscape : true,
   };
 }
 

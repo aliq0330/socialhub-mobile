@@ -22,9 +22,11 @@ import { TRACKS } from '../engine/tracks';
 import { VEHICLES, getVehicle, statBars } from '../engine/vehicles';
 import { PaintPicker } from '../components/PaintPicker';
 import { RacingControls } from '../components/RacingControls';
-import { HudCenter, HudMap, HudSpeed, HudTop } from '../components/RacingHud';
+import { HudCenter, HudMap, HudSpeed, HudTop, hudLayout } from '../components/RacingHud';
 import { RacingStage, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from '../components/RacingStage';
 import { SoundToggle } from '../components/SoundToggle';
+import { OrientationToggle } from '../components/OrientationToggle';
+import { useRaceOrientation } from '../components/orientation';
 import { useRacingKeyboard } from '../components/useRacingKeyboard';
 import { DEFAULT_RACING_PREFS, sanitizeRacingPrefs, useRacingBests, useRacingPrefs } from '../store';
 
@@ -80,6 +82,8 @@ export function RacingScreen() {
   const paint = paintUnlocked(prefs.paint, owned) ? prefs.paint : 0;
   const { table, record } = useRacingBests();
   const [setup, setSetup] = useState<RaceSetup | null>(null);
+  // Landscape while racing (phase 7): the 3D view is built once the phone has turned.
+  const orientReady = useRaceOrientation(setup !== null, prefs.landscape);
   const [status, setStatus] = useState<StageStatus>('loading');
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -229,6 +233,14 @@ export function RacingScreen() {
           </View>
 
           <View style={styles.section}>
+            <Text variant="subheading">{t('games.racing.orientation.label')}</Text>
+            <View style={styles.chips}>
+              <Chip label={t('games.racing.orientation.landscape')} selected={prefs.landscape} onPress={() => setPrefs({ landscape: true })} />
+              <Chip label={t('games.racing.orientation.portrait')} selected={!prefs.landscape} onPress={() => setPrefs({ landscape: false })} />
+            </View>
+          </View>
+
+          <View style={styles.section}>
             <Text variant="subheading">{t('games.racing.mode')}</Text>
             <View style={styles.chips}>
               {RACE_MODES.map((m) => (
@@ -263,20 +275,23 @@ export function RacingScreen() {
   }
 
   // ---------------- Race ----------------
-  const mapSize = Math.round(Math.min(124, Math.min(width, height) * 0.3));
+  const { landscape, mapSize, centerTop } = hudLayout(width, height, insets.top);
   const best = table[bestKey(setup.settings.trackId, setup.settings.laps, setup.settings.mode)];
   const mine = results?.[0] ?? null;
   return (
     <GestureHandlerRootView style={styles.root}>
-      <RacingStage ref={stage} setup={setup} quality={prefs.quality} held={held} sensitivity={sensitivity} onHud={onHud} onFinish={onFinish} onStatus={onStatus} attempt={attempt} sound={prefs.sound} />
+      {orientReady ? (
+        <RacingStage ref={stage} setup={setup} quality={prefs.quality} held={held} sensitivity={sensitivity} onHud={onHud} onFinish={onFinish} onStatus={onStatus} attempt={attempt} sound={prefs.sound} />
+      ) : null}
 
-      <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
+      <View style={[styles.top, { top: insets.top + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
         <Pressable style={styles.round} onPress={close} accessibilityRole="button" accessibilityLabel={t('games.racing.close')}>
           <Icon name="close" size={22} color={colors.onAccent} />
         </Pressable>
         {hud && status === 'ready' ? <HudTop frame={hud} /> : <View />}
         <View style={styles.side} pointerEvents="box-none">
           <View style={styles.buttons} pointerEvents="box-none">
+            <OrientationToggle landscape={prefs.landscape} onChange={(landscape) => setPrefs({ landscape })} style={styles.round} />
             <SoundToggle on={prefs.sound} onChange={(sound) => setPrefs({ sound })} style={styles.round} />
             <Pressable style={styles.round} onPress={() => setPaused(true)} accessibilityRole="button" accessibilityLabel={t('games.racing.pause.button')}>
               <Icon name="pause" size={20} color={colors.onAccent} />
@@ -286,12 +301,12 @@ export function RacingScreen() {
         </View>
       </View>
 
-      {hud && status === 'ready' && !results ? <HudCenter frame={hud} top={insets.top + Math.min(220, height * 0.26)} now={now} /> : null}
+      {hud && status === 'ready' && !results ? <HudCenter frame={hud} top={centerTop} now={now} /> : null}
 
       {status === 'ready' && !paused && !results ? (
-        <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
+        <View style={[styles.bottom, { paddingBottom: insets.bottom + 12, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
           {hud ? (
-            <View style={styles.speedRow} pointerEvents="none">
+            <View style={[styles.speedRow, landscape && { position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 12 }]} pointerEvents="none">
               <HudSpeed frame={hud} showDrift={setup.settings.mode === 'drift'} />
             </View>
           ) : null}

@@ -180,6 +180,9 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
       let lastSave = 0;
       let crossedMs: number | null = null;
       const clock = new ClockFollower();
+      // Size of the drawing buffer the view was set up for: the screen can turn (landscape / portrait toggle, phase 7).
+      let bufW = 0;
+      let bufH = 0;
 
       const build = () => {
         const s = setupRef.current;
@@ -216,6 +219,8 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
           renderer.setPixelRatio(1);
         }
         view = createRacingView(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight, race, PLAYER, governor.level);
+        bufW = gl.drawingBufferWidth;
+        bufH = gl.drawingBufferHeight;
         view.camera.intro = 1;
         steer = 0;
         acc = 0;
@@ -318,6 +323,12 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
               const c = mine.state;
               net.onPose({ t: myTime, x: c.x, y: c.y, z: c.z, heading: c.heading, vx: c.vx, vz: c.vz, d: mine.progress.distance, lap: mine.progress.lap }, mine.progress.finishTick !== null);
             }
+          }
+          if (gl.drawingBufferWidth !== bufW || gl.drawingBufferHeight !== bufH) {
+            // expo-gl gave the GL view a new buffer (the screen turned): camera aspect and viewport follow.
+            bufW = gl.drawingBufferWidth;
+            bufH = gl.drawingBufferHeight;
+            if (bufW > 1 && bufH > 1) view.resize(bufW, bufH);
           }
           view.draw(alpha, Math.min(dtMs, 100) / 1000, pending);
           const me = mine.state;
