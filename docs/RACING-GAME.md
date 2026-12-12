@@ -9,6 +9,8 @@ rooms** (owner's decision: the other drivers are ghosts, §3). Phase 2 is `CODE_
 proven live** (no Supabase management token in the session that built it, so no `live_racing` run with real accounts) and has no phone run
 (`DEVICE_TESTED` not claimed). Resume notes: `docs/HANDOFF-RACING.md`.
 
+**Update (phase 5):** phases 2–4 have since been merged and proven live (§7–§9). Phase 5 (licensed cars, track dressing, sounds) is §10.
+
 ## 1. Current architecture and compatibility problems (inspected 2026-12-12)
 
 What the repository already has and the racing game reuses:
@@ -162,7 +164,7 @@ client prediction + reconciliation. It would allow car contact but needs a host,
 | 2 | Ghost multiplayer: `racing` room game (migration + rollback + local verification), tape + segmented verification, `racing-verify` Edge Function, online race view with ghosts, room settings, results | **CODE_COMPLETE**, not proven live (§7) |
 | 3 | Per-circuit leaderboards (day/week/year/all), race history, better live order, resume after backgrounding, tighter time bound | **MERGED** (PR #61), live test 29/29 (§8) |
 | 4 | Social + lobby polish: car/paint choice per player in the lobby, invite/quick match/share to chat, host handover, 8-player load test | **MERGED** (PR #63), live test + 8-driver load test 39/39 (§9) |
-| 5 | Visual quality: licensed GLB cars (recorded licence), better track dressing, light post-processing on High only, audio | NOT_STARTED |
+| 5 | Visual quality: licensed GLB cars (recorded licence), better track dressing, light post-processing on High only, audio | **CODE_COMPLETE** (§10): licensed cars, dressing and sounds; post-processing deliberately not done |
 | 6 | Rewards backend (XP, coins, unlocks) computed in SQL from server results; replaces the mock rewards service | NOT_STARTED |
 | 7 | Device tests (iPhone, 2+ phones), quota measurement, performance tuning, landscape (needs a native build) | NOT_STARTED |
 
@@ -171,12 +173,12 @@ client prediction + reconciliation. It would allow car contact but needs a host,
 - **Ghost model limits:** see §3.3 (no contact, slow-motion bound, ghosts drawn in the past, Realtime quota).
 - **Free-plan quotas:** Realtime messages (§1.3), Edge Function invocations for verification, database size for results. Not measured.
 - **Phone GPU/CPU:** measured only on desktop software GL. Scene budget per circuit (headless Chromium, 8 cars, High): City 37 draw calls /
-  41 k triangles, Coast 40 / 109 k, Mountain 34 / 178 k. Engine cost: an 8-car, 40 s race simulates in ~84 ms in Node (~4 µs per car-step),
+  41 k triangles, Coast 40 / 109 k, Mountain 34 / 178 k (phase 1 measure; phase 5 numbers with its own method in §10). Engine cost: an 8-car, 40 s race simulates in ~84 ms in Node (~4 µs per car-step),
   far inside a 16 ms frame. The quality governor steps Low/Medium/High down (never up) when the average frame is too slow.
   Mountain terrain triangle count is the first thing to cut on a phone (height-field resolution in `environment.ts`).
 - **Expo Go limits:** no native modules beyond the SDK (no landscape lock change, no custom audio engine); shader compile time on iOS
   not measured.
-- **Placeholder look:** the cars are lofted procedural bodies; the spec's "realistic" quality needs licensed models (Phase 5).
+- **Look:** since phase 5 the cars are licensed low-poly models (Kenney, CC0, a toy-like style rather than photo-real), §10.
 - **Determinism across engines:** Hermes (phone) and V8 (Edge Function) may differ in the last bits of `Math.sin/cos/atan2`; the segmented
   replay (§3.2) absorbs this and is tested with a run driven under 1-ULP-perturbed maths, but no real Hermes tape has been verified yet.
 - **Touch feel:** button steering with ramp and three sensitivities; not tried with real thumbs.
@@ -305,3 +307,46 @@ No page errors. **Not checked:** a phone; the real lobby against the live server
 
 **Live** (after the merge, PR #63 `a17e06a`; Deploy applied the migration and `racing-verify`): `SBT=proxy-injected python3 supabase/verification/live_racing_lobby.py` 39/39 (2026-12-12, 10 throwaway users, deleted afterwards; user / room / run / car counts equal before and after): lobby cars and refusals (not in the room, unknown car, paint 8), seven cars picked at once and seen by everyone, hand-over by hand both ways and refused for a non-host; 8 drivers in one room, the last seat starts the race, cars locked, the race view has the lobby cars (none for the late driver), another car than the lobby's `car_mismatch`, all 8 tapes verified with the replay's time, places follow the times, every run records its car; **ghosts: 8 phones at 5 Hz for the whole race (~85 s): 3154 packets sent (~37/s), 22 078 delivered of 22 078 expected (each to the 7 others, ~260/s): 100 % per pair, no throttling seen**; host gone 90 s on the results screen → another driver is host and can play again; quick match: two drivers matched, the room started by itself after ~20 s with their lobby cars. Verification round trips 1.4–2.9 s for 8 at once (measured through the sandbox proxy: NOT real latency). The Phase 2–3 live test `live_racing.py` was run again afterwards: 29/29. The Realtime usage on the dashboard was not read.
 
+## 10. What Phase 5 contains
+
+Sources (inspected 2026-12-12): Kenney **"Car Kit" 3.1** (CC0) for the cars and Kenney **"Starter Kit Racing"** (CC0 models and sounds)
+for engine / skid / impact sounds. kenney.nl refuses automated downloads from the build machine; the Car Kit came from an unmodified copy of
+the released pack on GitHub (with Kenney's `License.txt`). The Quaternius Cars Pack (CC0) was not used (its Google Drive was over quota).
+Licence record: `src/features/games/racing/assets/THIRD_PARTY.md`.
+
+- **Cars:** `tools/racing/bake_cars.py` bakes five Car Kit models into small GLBs **without textures** (React Native has no glTF image
+  decoder): the palette texture is sampled per vertex (linear vertex colours); the body colour becomes a `paint` material whose vertex
+  colours are a grey shading factor, so the player's paint is multiplied in and Kenney's gradient stays; head and tail lamps get their own
+  materials (headlights at night, red brake lights); identical vertices welded; front and back wheels share one mesh. The GLBs are stored as
+  base64 in `rendering/carMeshes.data.ts` (~270 KB of source, ~37–44 KB per car) so nothing is read from the file system at run time.
+  `rendering/carGlb.ts` reads them (pure TS: no three.js, no TextDecoder, no image decoding) and `rendering/meshCar.ts` builds the same
+  `CarModel` as before: steering pivots and spinning wheels from Kenney's named wheel nodes, scaled uniformly to the car's length but never
+  wider than 12 % over its width (physics is unchanged). If a model is missing or unreadable, the procedural car of phases 1–4 is drawn.
+  Mapping: Aurora GT = `sedan-sports`, Vortex R = `race`, Nomad X = `hatchback-sports`, Falcon S = `sedan`, Pulse E = `race-future`.
+  Ghosts use the same models (see-through, glow in their paint); the ghost marker floats above the model's roof. 1 950–2 090 triangles and
+  6–8 draw calls per car (procedural: 9).
+- **Track dressing** (`rendering/trackDressing.ts`, procedural, one draw call): a roofed grandstand with a crowd after the finish line on the
+  side where the ground is lower (the crowd thins out on lower quality), flags on the straights, yellow chevron boards (">>", pointing the
+  way the road turns) behind the barrier on the outside of sharp corners. Everything stands behind the barriers; buildings and trees keep
+  out of the grandstand.
+- **Sounds** (`audio/mix.ts` pure, `audio/useRacingSound.ts` with `expo-audio`; m4a because iOS cannot play Ogg): engine loop whose pitch
+  follows a made-up six-gear rev curve (rate 0.6–2, no pitch correction), tyre skid while drifting / sliding / braking hard, a nitro rush
+  (made here, `tools/racing/make_nitro_sound.py`), a crash sound on wall and car hits (louder with the impact speed). At most 15 level
+  changes per second reach the native players, only when they changed audibly. Pause, results, leaving and the app going to the background
+  silence everything. A speaker button next to the pause button (practice) and above the minimap (online race) turns sounds on or off;
+  the choice is kept with the racing preferences (`sound`). Every audio call is guarded: the race never depends on sound.
+- **Not done: post-processing on High.** A bloom/colour pass needs extra render targets in expo-gl, costs fill rate on every frame and
+  is untested on iOS; the owner's priority order puts smooth play above visual extras, so it was left out deliberately.
+- Tests: `npm test` 1079/1079 (new: 3 car-model reader tests: every car readable, four wheels on the right axles, on the ground, under 3 000
+  triangles, damaged files refused; 8 sound-mix tests); `i18n:check` 63/63. The verifier bundle was rebuilt only because a comment in
+  `engine/vehicles.ts` changed (the bundle differs in its source-hash line only).
+
+Checked in a desktop browser (web export, headless Chromium, software GL, harness pages **not committed**): the five cars side by side with
+the procedural ones (paint, lamps, brake lights in red, wheels), each circuit from above (grandstand on the lower side, flags, chevrons) and
+in a practice race on all three circuits (no page errors). Sounds, by watching the page's audio elements: the engine starts idling at the
+countdown, its rate moved between 0.60 and 1.93 with drops at gear changes (121 rate changes in ~15 s), nitro played while it burned and
+stopped after, the impact and skid sounds played on a wall hit while drifting, pause stopped every loop, and with sound turned off nothing
+played. Scene budget (same harness, 8 cars on the grid, before → after, draw calls / triangles): City Night High 35 / 40.3 k → 32 / 49.4 k,
+Low 35 / 35.4 k → 32 / 41.2 k; Coastal Highway High 22 / 104.2 k → 21 / 112.7 k, Low 22 / 69.2 k → 21 / 75.1 k; Mountain Pass High 23 /
+174.6 k → 21 / 183.5 k, Low 23 / 97.6 k → 21 / 104.1 k. **Not checked:** any phone (sound on iOS, the engine pitch with AVPlayer's
+varispeed, the short gap when a loop restarts, the silent switch, frame rate), how the sounds actually sound (the sandbox has no speakers).

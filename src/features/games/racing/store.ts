@@ -47,6 +47,8 @@ export interface RacingPrefs {
   mode: string;
   quality: QualityLevel;
   sensitivity: SteerSensitivity;
+  /** Race sounds (engine, tyres, nitro, hits). */
+  sound: boolean;
 }
 
 /** The last choices of the setup screen and the steering sensitivity (this phone only). The third value: the stored choices are read. */
@@ -79,7 +81,7 @@ export function useRacingPrefs(defaults: RacingPrefs): [RacingPrefs, (patch: Par
   return [prefs, update, loaded];
 }
 
-export const DEFAULT_RACING_PREFS: RacingPrefs = { trackId: DEFAULT_TRACK_ID, vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', quality: 'medium', sensitivity: 'medium' };
+export const DEFAULT_RACING_PREFS: RacingPrefs = { trackId: DEFAULT_TRACK_ID, vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', quality: 'medium', sensitivity: 'medium', sound: true };
 const SENSITIVITIES = Object.keys(STEER_SENSITIVITY) as SteerSensitivity[];
 
 /** Stored choices from an older app version or a damaged value are mapped back to valid ones. */
@@ -92,6 +94,7 @@ export function sanitizeRacingPrefs(p: RacingPrefs): RacingPrefs {
     mode: getMode(p.mode).id,
     quality: QUALITY_LEVELS.includes(p.quality) ? p.quality : 'medium',
     sensitivity: SENSITIVITIES.includes(p.sensitivity) ? p.sensitivity : 'medium',
+    sound: typeof p.sound === 'boolean' ? p.sound : true,
   };
 }
 

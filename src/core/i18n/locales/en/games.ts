@@ -676,7 +676,10 @@ export default {
     errorMessage: 'This device could not start the 3D view. Try again, or close other apps first.',
     retry: 'Try again',
     close: 'Close',
-    placeholderNote: 'The cars are temporary models made in code until licensed 3D models are added.',
+    credits: 'Cars: “Car Kit” by Kenney. Engine, tyre and crash sounds: “Starter Kit Racing” by Kenney. Both CC0 (kenney.nl).',
+    sound: {
+      label: 'Race sounds',
+    },
     tracks: {
       city_night: { name: 'City Night', tagline: 'Neon, wet asphalt, sharp corners' },
       coastal_highway: { name: 'Coastal Highway', tagline: 'Sunset, long straights, a bridge and a tunnel' },

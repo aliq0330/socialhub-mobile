@@ -2,8 +2,8 @@
  * VehicleRegistry: the cars of SocialHub Racing. A car is data: driving numbers (read by `vehiclePhysics.ts`) and the shape the
  * renderer builds (`rendering/carModel.ts`). Names and descriptions are translated by id (`games.racing.cars.<id>.*`).
  *
- * The bodies are PROCEDURAL PLACEHOLDERS built from code (no third-party model yet): docs/RACING-GAME.md §6 lists the licensed GLB
- * candidates that are to replace them. They are not the final cars.
+ * Since phase 5 the cars are drawn from licensed models (Kenney Car Kit, CC0: `rendering/meshCar.ts`, licence record in
+ * `assets/THIRD_PARTY.md`), scaled to `shape.length` / `shape.width`; `shape` also builds the procedural fallback body.
  */
 
 export type BodyStyle = 'coupe' | 'supercar' | 'hatch' | 'muscle' | 'sedan';

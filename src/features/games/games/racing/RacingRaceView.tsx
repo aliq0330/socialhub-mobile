@@ -24,6 +24,7 @@ import type { RaceTape } from '../../racing/engine/tape';
 import { raceSettingsOf } from '../../racing/engine/verify';
 import { RacingControls } from '../../racing/components/RacingControls';
 import { HudCenter, HudMap, HudSpeed, HudTop } from '../../racing/components/RacingHud';
+import { SoundToggle } from '../../racing/components/SoundToggle';
 import { RacingStage, type MyLiveCar, type OnlineRace, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from '../../racing/components/RacingStage';
 import { useRacingKeyboard } from '../../racing/components/useRacingKeyboard';
 import { DEFAULT_RACING_PREFS, dropSavedRace, keepSavedRace, loadSavedRace, sanitizeRacingPrefs, useRacingPrefs } from '../../racing/store';
@@ -89,7 +90,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
 
   // The car: the one of the kept race, else the one chosen in the lobby (the server replays with it), else the one last chosen in
   // practice (stored on this phone; a server from before phase 4 has no lobby cars). Fixed once it is read.
-  const [rawPrefs, , prefsLoaded] = useRacingPrefs(DEFAULT_RACING_PREFS);
+  const [rawPrefs, setPrefs, prefsLoaded] = useRacingPrefs(DEFAULT_RACING_PREFS);
   const prefs = sanitizeRacingPrefs(rawPrefs);
   const setupRef = useRef<RaceSetup | null>(null);
   if (prefsLoaded && saved.loaded && mine && !setupRef.current) {
@@ -300,6 +301,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
           onFinish={onFinish}
           onStatus={onStatus}
           attempt={attempt}
+          sound={prefs.sound}
         />
       ) : null}
 
@@ -308,8 +310,13 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
           <Icon name="close" size={22} color={colors.onAccent} />
         </Pressable>
         {hud && status === 'ready' ? <HudTop frame={hud} /> : <View />}
-        <View style={styles.side} pointerEvents="none">
-          {hud && status === 'ready' && setup ? <HudMap frame={hud} trackId={setup.settings.trackId} size={mapSize} /> : <View style={{ width: 44 }} />}
+        <View style={styles.side} pointerEvents="box-none">
+          <SoundToggle on={prefs.sound} onChange={(sound) => setPrefs({ sound })} style={styles.round} />
+          {hud && status === 'ready' && setup ? (
+            <View pointerEvents="none">
+              <HudMap frame={hud} trackId={setup.settings.trackId} size={mapSize} />
+            </View>
+          ) : null}
         </View>
       </View>
 

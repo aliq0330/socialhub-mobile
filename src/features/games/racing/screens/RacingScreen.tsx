@@ -22,6 +22,7 @@ import { paintCss } from '../components/paint';
 import { RacingControls } from '../components/RacingControls';
 import { HudCenter, HudMap, HudSpeed, HudTop } from '../components/RacingHud';
 import { RacingStage, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from '../components/RacingStage';
+import { SoundToggle } from '../components/SoundToggle';
 import { useRacingKeyboard } from '../components/useRacingKeyboard';
 import { DEFAULT_RACING_PREFS, sanitizeRacingPrefs, useRacingBests, useRacingPrefs } from '../store';
 
@@ -43,6 +44,7 @@ const createStyles = (t: Theme) => ({
   top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: t.spacing.md, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
   side: { gap: t.spacing.sm, alignItems: 'flex-end' as const },
+  buttons: { flexDirection: 'row' as const, gap: t.spacing.sm },
   bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: t.spacing.md, gap: t.spacing.sm },
   speedRow: { alignItems: 'center' as const },
   scrim: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, padding: t.spacing.lg, backgroundColor: t.colors.overlay },
@@ -206,7 +208,7 @@ export function RacingScreen() {
                 </View>
               ))}
             </View>
-            <Text variant="caption" tone="muted">{t('games.racing.placeholderNote')}</Text>
+            <Text variant="caption" tone="muted">{t('games.racing.credits')}</Text>
           </View>
 
           <View style={styles.section}>
@@ -274,7 +276,7 @@ export function RacingScreen() {
   const mine = results?.[0] ?? null;
   return (
     <GestureHandlerRootView style={styles.root}>
-      <RacingStage ref={stage} setup={setup} quality={prefs.quality} held={held} sensitivity={sensitivity} onHud={onHud} onFinish={onFinish} onStatus={onStatus} attempt={attempt} />
+      <RacingStage ref={stage} setup={setup} quality={prefs.quality} held={held} sensitivity={sensitivity} onHud={onHud} onFinish={onFinish} onStatus={onStatus} attempt={attempt} sound={prefs.sound} />
 
       <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
         <Pressable style={styles.round} onPress={close} accessibilityRole="button" accessibilityLabel={t('games.racing.close')}>
@@ -282,9 +284,12 @@ export function RacingScreen() {
         </Pressable>
         {hud && status === 'ready' ? <HudTop frame={hud} /> : <View />}
         <View style={styles.side} pointerEvents="box-none">
-          <Pressable style={styles.round} onPress={() => setPaused(true)} accessibilityRole="button" accessibilityLabel={t('games.racing.pause.button')}>
-            <Icon name="pause" size={20} color={colors.onAccent} />
-          </Pressable>
+          <View style={styles.buttons} pointerEvents="box-none">
+            <SoundToggle on={prefs.sound} onChange={(sound) => setPrefs({ sound })} style={styles.round} />
+            <Pressable style={styles.round} onPress={() => setPaused(true)} accessibilityRole="button" accessibilityLabel={t('games.racing.pause.button')}>
+              <Icon name="pause" size={20} color={colors.onAccent} />
+            </Pressable>
+          </View>
           {hud && status === 'ready' ? <HudMap frame={hud} trackId={setup.settings.trackId} size={mapSize} /> : null}
         </View>
       </View>
