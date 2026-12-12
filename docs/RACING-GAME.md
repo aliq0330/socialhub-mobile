@@ -167,8 +167,8 @@ client prediction + reconciliation. It would allow car contact but needs a host,
 | 3 | Per-circuit leaderboards (day/week/year/all), race history, better live order, resume after backgrounding, tighter time bound | **MERGED** (PR #61), live test 29/29 (§8) |
 | 4 | Social + lobby polish: car/paint choice per player in the lobby, invite/quick match/share to chat, host handover, 8-player load test | **MERGED** (PR #63), live test + 8-driver load test 39/39 (§9) |
 | 5 | Visual quality: licensed GLB cars (recorded licence), better track dressing, light post-processing on High only, audio | **MERGED** (PR #65, `69a74a6`; §10): licensed cars, dressing and sounds; post-processing deliberately not done |
-| 6 | Rewards backend (XP, coins, unlocks) computed in SQL from server results; replaces the mock rewards service | **CODE_COMPLETE** (§11; merged with phase 7, local SQL 94/94; live test pending a working management token) |
-| 7 | Device tests (iPhone, 2+ phones), quota measurement, performance tuning, landscape | **PARTIAL** (§12): landscape in Expo Go, culling + lighter terrain, quota estimate, device checklist; **no phone test was possible** |
+| 6 | Rewards backend (XP, coins, unlocks) computed in SQL from server results; replaces the mock rewards service | **MERGED** (PR #67, `d4c3593`, §11; Deploy applied the migration; local SQL 94/94; live test pending a working management token) |
+| 7 | Device tests (iPhone, 2+ phones), quota measurement, performance tuning, landscape | **MERGED, PARTIAL** (PR #67, §12): landscape in Expo Go, culling + lighter terrain, quota estimate, device checklist; **no phone test was possible** |
 
 ## 5. Risks and performance limits
 
@@ -385,7 +385,7 @@ Rewards are booked **only by the database**, from results the server already wro
   through `racing-verify`'s functions, booked once, bonus once a day, left / one driver / other games give nothing, daily cap, streak,
   unlocks and refusals, parallel double spend, lobby paints, rollback and re-apply). `npm test` 1095/1095, `i18n:check` 63/63.
   **Not checked live:** the management API token of this session returned "JWT could not be decoded", so the live test after the merge
-  could not be run; Deploy applies the migration.
+  could not be run. Deploy applied the migration ("Applying migration 20261215000000_racing_rewards.sql") and redeployed `racing-verify`.
 
 ## 12. What Phase 7 contains (device readiness, quota, performance, landscape)
 
