@@ -2,6 +2,8 @@ import { GAME_MANIFESTS } from '../engine/catalog';
 import { createGameRegistry } from '../engine/registry';
 
 import { MemoryView } from './memory/MemoryView';
+import { RacingRaceView } from './racing/RacingRaceView';
+import { RacingResults } from './racing/RacingResults';
 import { SubwayRaceView } from './subway/SubwayRaceView';
 import { SubwayResults } from './subway/SubwayResults';
 import { TriviaView } from './trivia/TriviaView';
@@ -13,6 +15,7 @@ const VIEWS: Record<string, GameClientModule> = {
   word_chain: { View: WordChainView },
   memory: { View: MemoryView },
   subway: { View: SubwayRaceView, fullScreen: true, Results: SubwayResults },
+  racing: { View: RacingRaceView, fullScreen: true, Results: RacingResults },
 };
 
 /** The games this app version can show. Adding a game = its manifest in GAME_MANIFESTS + one view here (plus its server handler). */

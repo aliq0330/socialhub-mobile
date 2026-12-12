@@ -28,6 +28,8 @@ export interface CarModel {
   setHeadlights(intensity: number): void;
   /** Hidden parts for distant cars (lights stay, wheels keep spinning off). */
   setDetail(full: boolean): void;
+  /** Ghost look of another driver in a multiplayer race: see-through (1 = solid). */
+  setOpacity(alpha: number): void;
   dispose(): void;
 }
 
@@ -270,6 +272,16 @@ export function buildCarModel(spec: VehicleSpec, paint: RGB, env: T.CubeTexture 
     },
     setDetail: (full) => {
       for (const w of wheels) w.spin.visible = full;
+    },
+    setOpacity: (alpha) => {
+      for (const m of Object.values(mats)) {
+        m.transparent = alpha < 1;
+        m.opacity = alpha;
+        m.depthWrite = alpha >= 1;
+        m.needsUpdate = true;
+      }
+      // A see-through car on a dark circuit almost disappears: a ghost also glows faintly in its own paint.
+      mats.paint.emissive.copy(mats.paint.color).multiplyScalar(alpha < 1 ? 0.5 : 0);
     },
     dispose: () => {
       lower.dispose();

@@ -174,3 +174,41 @@ describe('subway calls', () => {
     g.close();
   });
 });
+
+describe('racing calls', () => {
+  function withFunctions(answer: { data?: unknown; error?: unknown }) {
+    const invoked: { name: string; body: unknown }[] = [];
+    const client = {
+      functions: {
+        invoke: (name: string, opts: { body: unknown }) => {
+          invoked.push({ name, body: opts.body });
+          return Promise.resolve({ data: null, error: null, ...answer });
+        },
+      },
+    } as unknown as ConstructorParameters<typeof SupabaseGamesService>[0];
+    return { invoked, service: new SupabaseGamesService(client) };
+  }
+  const tape = { v: 1, inputs: 'AA', ticks: 2, snaps: '' };
+
+  it('sends only the room, the car and the tape to racing-verify, never a time', async () => {
+    const { invoked, service } = withFunctions({ data: { ok: true, time_ms: 61234, best_lap_ms: 20000, drift_score: 12 } });
+    const r = await service.submitRacing({ roomId: 'r1', car: { vehicleId: 'aurora_gt', paint: 2 }, tape });
+    assert.ok(r.ok && r.value.timeMs === 61234 && r.value.driftScore === 12);
+    assert.equal(invoked[0]!.name, 'racing-verify');
+    assert.deepEqual(invoked[0]!.body, { room: 'r1', car: { vehicleId: 'aurora_gt', paint: 2 }, tape });
+  });
+
+  it('turns a refused replay into its translated code', async () => {
+    const context = new Response(JSON.stringify({ error: 'rejected', reason: 'diverged' }), { status: 422 });
+    const { service } = withFunctions({ error: { name: 'FunctionsHttpError', message: 'Edge Function returned a non-2xx status code', context } });
+    const r = await service.submitRacing({ roomId: 'r1', car: { vehicleId: 'aurora_gt', paint: 0 }, tape });
+    assert.ok(!r.ok && r.error.code === 'rejected');
+  });
+
+  it('without a backend: no submissions, no ghosts', async () => {
+    assert.ok(!(await unavailableGamesService.submitRacing({ roomId: 'r1', car: { vehicleId: 'aurora_gt', paint: 0 }, tape })).ok);
+    const g = unavailableGamesService.racingGhosts('r1', () => undefined);
+    g.send({ u: 'x', c: 'aurora_gt', p: 0, s: 'driving', q: [0, 0, 0, 0, 0, 0, 0, 0, 1] });
+    g.close();
+  });
+});

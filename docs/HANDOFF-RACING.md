@@ -22,7 +22,7 @@ Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, r
 | Faz | İçerik | Durum |
 | --- | --- | --- |
 | 1 | Mimari rapor, motor, 3 pist, 5 araç, fizik, kamera, antrenman ekranı, HUD, kontroller | ✅ **MERGED** (PR [#58](https://github.com/aliq0330/socialhub-mobile/pull/58), `7eb0674`; CI, Web, Deploy yeşil; EAS `preview` güncellendi) |
-| 2 | **Hayaletli çok oyunculu yarış**: oda/lobi, eşzamanlı 3-2-1, hayaletler, sunucuda doğrulanan sonuç | ⬜ sıradaki |
+| 2 | **Hayaletli çok oyunculu yarış**: oda/lobi, eşzamanlı 3-2-1, hayaletler, sunucuda doğrulanan sonuç | 🔄 kod tamam, PR [#60](https://github.com/aliq0330/socialhub-mobile/pull/60) (canlı test yok: yönetim token'ı yok) |
 | 3 | Yarış deneyimi: pist bazında liderlik (gün/hafta/yıl/tüm zamanlar), geçmiş, canlı sıralama iyileştirmesi, uygulama arka plandan dönünce devam | ⬜ |
 | 4 | Sosyal + lobi cilası: herkesin araç/boya seçimi hayalette, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi | ⬜ |
 | 5 | Görsel kalite + ses: lisanslı GLB araçlar (lisans kaydıyla), pist süsleri, motor/lastik/nitro sesleri | ⬜ |
@@ -30,25 +30,30 @@ Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, r
 | 7 | iPhone + çoklu cihaz testi, kota ölçümü, performans ayarı, yatay ekran (native modül + EAS build gerekir) | ⬜ |
 
 ### Faz 2 adımları (her adım bitince ✅)
-- ⬜ 2.1 Motor: girdi bandı (`engine/tape.ts`: 60 Hz, adım başına 16 bit `encodeInput`, sıkıştırma) + **parçalı doğrulama** (`engine/verify.ts`):
+- ✅ 2.1 Motor (`engine/tape.ts`, `engine/verify.ts`, `engine/__tests__/verify.test.ts` 11 test; anlık görüntü her 240 adımda, float64 base64; 1 ULP farklı matematikle sürülen koşu doğrulanıyor, ışınlama/nitro/girdi değişikliği reddediliyor): girdi bandı (`engine/tape.ts`: 60 Hz, adım başına 16 bit `encodeInput`, sıkıştırma) + **parçalı doğrulama** (`engine/verify.ts`):
   istemci her kontrol noktasında aracın durumunu da gönderir; sunucu bir önceki noktanın durumundan başlayıp bandı yeniden oynatır ve
   sonraki noktada durumun toleransla tuttuğunu kontrol eder. Neden: Hermes (telefon) ile V8 (Edge Function) arasında `Math.sin/atan2`
   son basamak farkı uzun bir yarışta büyüyebilir; parça başına (~5 sn) hata büyümez. Testler (sahte bant, değiştirilmiş durum, eksik tur reddedilir).
-- ⬜ 2.2 Migration `supabase/migrations/<tarih>_racing_race.sql`: `racing` oyunu `public.games`'e (2–8 kişi), ayarlar SQL'de doğrulanır
+- ✅ 2.2 Migration `supabase/migrations/20261212100000_racing_race.sql` (yazıldı; canlıya merge ile gidecek): `racing` oyunu `public.games`'e (2–8 kişi), ayarlar SQL'de doğrulanır
   (pist, tur 1/2/3/5, mod, nitro), ev sahibi herkes hazır olunca başlatır, geri sayım sunucu saatiyle, yarış süresi sınırı, ilk bitirenden sonra
   bitiş penceresi, puan/sıra, `racing_runs` tablosu (RLS), yalnızca servis rolünün çağırdığı `racing_submit_open/record`, hayalet kanalı
   `game:<oda>:ghost` için `can_use_subway_ghost` gövdesine `racing` eklenir. `_game_settings/_game_dispatch/_game_view_of/_game_join`
   son sürümleri (20261212000000_subway_race.sql) korunarak racing dalı eklenir.
-- ⬜ 2.3 Rollback `supabase/rollback/<tarih>_racing_race.down.sql` + yerel doğrulama `supabase/verification/local_racing.py`
+- ✅ 2.3 Rollback `supabase/rollback/20261212100000_racing_race.down.sql` + yerel doğrulama `supabase/verification/local_racing.py` **82/82** (Subway `local_subway.py` hâlâ 95/95). Yerel Postgres: `su postgres -s /bin/sh -c "/usr/lib/postgresql/16/bin/initdb -D /var/tmp/pgracing -U postgres -A trust && /usr/lib/postgresql/16/bin/pg_ctl -D /var/tmp/pgracing -o '-p 5544 -k /tmp' -l /var/tmp/pgracing/log start"`, sonra `createdb -h /tmp -p 5544 -U postgres rc && python3 supabase/verification/local_racing.py rc`
   (yerel Postgres 16: `/usr/lib/postgresql/16/bin`, `local_subway.py` gibi; rollback ve yeniden uygulama dahil).
-- ⬜ 2.4 Edge Function `supabase/functions/racing-verify/` + paketleyici `tools/racing/build-verifier.mjs` (`npm run racing:verifier`),
+- ✅ 2.4 Edge Function `supabase/functions/racing-verify/` (handler + `engine.bundle.js` 37 KiB; `verifier.test.ts` 11 test; `deploy.yml`'e eklendi) + paketleyici `tools/racing/build-verifier.mjs` (`npm run racing:verifier`),
   paket kaynaktan eskiyse kırılan test. Merge sonrası `deploy.yml` fonksiyonu dağıtır (functions adımı listesine eklenmeli).
-- ⬜ 2.5 İstemci: oda kurma ayarları, lobi, tam ekran yarış görünümü (`src/features/games/games/racing/`), hayalet kanalı (~5 Hz poz,
-  alıcıda doğrulama), hayaletlerin çizimi (yarı saydam araç + isim), canlı sıra (hayalet ilerlemesinden, yalnızca ipucu), bitince bant gönderme,
-  sunucu sonuç kartı; tr + en metinler.
-- ⬜ 2.6 Doğrulama: `tsc`, `npm test`, `i18n:check`, yerel SQL, web export, Chromium'da iki tarayıcı. **Canlı test** için Supabase yönetim
-  token'ı gerekir (aşağı bak).
-- ⬜ 2.7 Dokümanlar (`docs/RACING-GAME.md`, `docs/GAME-ENGINE.md`, `PROJECT_PROGRESS.md`, bu dosya), PR, merge, Deploy'un yeşil olduğunu kontrol.
+- ✅ 2.5 İstemci: `engine/ghost.ts` (paket kodla/çöz + alıcıda aralık kontrolü, Hermite ara değerleme, 0,48 sn geriden çizim, canlı sıra),
+  `RacingStage` çevrim içi modu (sunucu saatiyle başlar, bant kaydeder, 5 Hz poz yollar, hayaletleri yarı saydam çizer), `games/racing/RacingRaceView.tsx`
+  (tam ekran, X ile çıkış, pes et, sıralama panosu, süre sınırı, bant gönderme + 3 deneme), `RacingResults.tsx`, `engine/racing.ts` (sunucu görünümü),
+  `catalog.ts` racing manifest + ayarlar (pist/tur/mod), servis `submitRacing` + `racingGhosts`, oda kurma/lobi metinleri oyuna göre, detayda
+  "Tek başına antrenman" butonu; tr + en. Araba: antrenmanda son seçilen (lobide araba seçimi Faz 4). Hayaletlerde isim etiketi yok (panoda isimler var).
+- ✅ 2.6 Doğrulama: `tsc` temiz, `npm test` 1042/1042, `i18n:check` 63/63, `local_racing.py` 82/82 + `local_subway.py` 95/95, web export başarılı.
+  Chromium'da **commit edilmeyen** bir test sayfasıyla (sahte oda + otopilotla sürülen hayalet, gerçek `RacingRaceView`) bekleme → 3-2-1-GO →
+  hayalet ilerliyor → canlı sıra → kalan süre → "Süre doldu" görüldü; hayalet gece çok soluktu → parıltı + işaret eklendi. Test sayfası betiği
+  yeniden kurmak için: `app/racing-harness.tsx` (sahte `session.view`, `unavailableGamesService.racingGhosts` geçici olarak `globalThis.__feed`'e bağlanır),
+  sonra `npx expo export --platform web --output-dir <scratchpad>`; ikisini de geri al. **Canlı test yapılmadı** (yönetim token'ı yok).
+- ✅ 2.7 Dokümanlar: `docs/RACING-GAME.md` (§3 hayalet modeli, §7 Faz 2 içeriği), `docs/GAME-ENGINE.md`, `MODULES.md`, `PROJECT_PROGRESS.md` (10ah). PR + merge: aşağıdaki günlükte.
 
 ## Ortam ve kimlik bilgileri (2026-12-12 durumu)
 - **Supabase yönetim token'ı bu oturumda YOK** (`api.supabase.com` 401). Sonuç: migration'lar elle uygulanamaz, canlı testler (`live_*.py`)
@@ -88,4 +93,9 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: Faz 2.6–2.7 bitti (doğrulama + dokümanlar). PR #60 açıldı; CI yeşilse birleştirilecek, sonra Deploy kontrolü ve Faz 3.
+- 2026-12-12: Faz 2.5 bitti (istemci + hayaletler). `tsc` temiz, `npm test` 1042/1042, `i18n:check` yeşil. Henüz PR yok; sıradaki adım 2.6 doğrulama.
+- 2026-12-12: Faz 2.4 bitti: `racing-verify` (oturum kontrolü → `racing_submit_open` ile ayar + slot sunucudan → `verifySubmission` → `racing_submit_record`). Motor değişince `npm run racing:verifier` çalıştırılıp paket commit edilmeli (test kırılır). `npm test` 1029/1029.
+- 2026-12-12: Faz 2.2–2.3 bitti: `racing` oyunu (2–8, autoStart, ayarlar SQL'de), 8 sn geri sayım, 600 sn sınır, ilk bitirenden sonra 60 sn, drift modunda drift puanına göre sıra, `racing_runs`, servis rolü `racing_submit_open/record`, hayalet kanalı `can_use_subway_ghost` racing'i de kabul ediyor. Not: Subway rollback'i racing'den önce çalıştırılırsa racing dalı silinir; önce racing rollback'i.
+- 2026-12-12: Faz 2.1 bitti (bant + parçalı doğrulama; `RacerEntry.slot`; `config.ts` GHOST_HZ=5, SNAPSHOT_EVERY_TICKS=240, RACE_LIMIT_SECONDS=600). Devir notu PR #59 MERGED (`c4cf19c`).
 - 2026-12-12: Faz 1 birleştirildi (PR #58). Sahip hayalet modelini seçti; bu devir notu oluşturuldu.

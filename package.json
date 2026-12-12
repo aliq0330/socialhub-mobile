@@ -55,7 +55,8 @@
     "i18n:check": "node tools/i18n-scan.mjs --check && node --test \"src/core/i18n/**/*.test.ts\" \"src/features/notifications/**/*.test.ts\"",
     "i18n:scan": "node tools/i18n-scan.mjs",
     "doctor": "expo-doctor",
-    "subway:verifier": "node tools/subway/build-verifier.mjs"
+    "subway:verifier": "node tools/subway/build-verifier.mjs",
+    "racing:verifier": "node tools/racing/build-verifier.mjs"
   },
   "private": true
 }

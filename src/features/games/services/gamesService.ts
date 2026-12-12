@@ -5,6 +5,9 @@ import type {
 } from '../engine/types.ts';
 import type { SubwayBoard, SubwayMode, SubwayPeriod, SubwaySubmitResult } from '../engine/subway.ts';
 import type { GhostPacket } from '../solo/subway/engine/ghost.ts';
+import type { RacingSubmitResult } from '../engine/racing.ts';
+import type { GhostPacket as RacingGhostPacket } from '../racing/engine/ghost.ts';
+import type { RaceTape } from '../racing/engine/tape.ts';
 
 export type Source = 'supabase' | 'unavailable';
 
@@ -84,6 +87,15 @@ export interface GamesService {
    * Pictures only, validated on receive by the caller. Returns `send` and `close`.
    */
   subwayGhosts(roomId: string, onPacket: (raw: unknown) => void): { send(packet: GhostPacket): void; close(): void };
+
+  /**
+   * Sends the tape of a finished SocialHub Racing race (inputs + state snapshots) and the car driven to the `racing-verify` Edge
+   * Function. It replays the tape on the room's circuit, laps, mode and my grid slot (all read from the database) and records the
+   * time, best lap and drift score of the replay; a time the phone claims is never sent.
+   */
+  submitRacing(input: { roomId: string; car: { vehicleId: string; paint: number }; tape: RaceTape }): Promise<ServiceResult<RacingSubmitResult>>;
+  /** The ghost topic of a racing room (same private topic and rules as subwayGhosts): my car out, the other drivers in. */
+  racingGhosts(roomId: string, onPacket: (raw: unknown) => void): { send(packet: RacingGhostPacket): void; close(): void };
 
   /** Realtime "changed" hints for one room (private topic `game:<room id>`). Returns the unsubscribe function. */
   subscribeRoom(roomId: string, handlers: { onChange(): void; onStatus(status: RealtimeStatus): void }): () => void;

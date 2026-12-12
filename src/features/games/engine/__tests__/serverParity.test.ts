@@ -5,6 +5,8 @@ import { describe, it } from 'node:test';
 import { GAME_MANIFESTS, GAME_SETTINGS } from '../catalog.ts';
 import { ROOM_TRANSITIONS } from '../lifecycle.ts';
 import { AFTER_FIRST, COUNTDOWN_SECONDS, RACE_LIMIT } from '../../solo/subway/engine/race.ts';
+import { RACE_LIMIT_SECONDS } from '../../racing/engine/config.ts';
+import { RACING_LAPS, RACING_TRACK_IDS } from '../racing.ts';
 import { tolerance } from '../matchmaking.ts';
 import { MEMORY_DIFFICULTIES, MEMORY_SECONDS, boardSize } from '../rules/memory.ts';
 import { TRIVIA_CATEGORIES, TRIVIA_ROUNDS, TRIVIA_SECONDS } from '../rules/trivia.ts';
@@ -19,10 +21,11 @@ import { GAME_CODE_KEYS } from '../../services/errors.ts';
 const SQL = readFileSync(new URL('../../../../../supabase/migrations/20260901000000_games_phase7.sql', import.meta.url), 'utf8');
 const SQL2 = readFileSync(new URL('../../../../../supabase/migrations/20261001000000_games_venue_chat.sql', import.meta.url), 'utf8');
 const SUBWAY = readFileSync(new URL('../../../../../supabase/migrations/20261212000000_subway_race.sql', import.meta.url), 'utf8');
+const RACING = readFileSync(new URL('../../../../../supabase/migrations/20261212100000_racing_race.sql', import.meta.url), 'utf8');
 
 describe('client mirrors match the migration', () => {
   it('seeds the same games (id, category, version, seats, minutes, icon) as GAME_MANIFESTS', () => {
-    const seeds = [...(SQL + SUBWAY).matchAll(/\('([a-z_]+)', '([a-z]+)', '(\d+\.\d+\.\d+)', (\d+), (\d+), (true|false), (true|false), (\d+), '([a-z-]+)', \d+,/g)];
+    const seeds = [...(SQL + SUBWAY + RACING).matchAll(/\('([a-z_]+)', '([a-z]+)', '(\d+\.\d+\.\d+)', (\d+), (\d+), (true|false), (true|false), (\d+), '([a-z-]+)', \d+,/g)];
     assert.equal(seeds.length, GAME_MANIFESTS.length);
     for (const m of GAME_MANIFESTS) {
       const s = seeds.find((x) => x[1] === m.id);
@@ -112,5 +115,33 @@ describe('client mirrors match the migration', () => {
     assert.match(SUBWAY, /grant execute on function public\.subway_submit_open\(uuid, text, uuid\), public\.subway_submit_record\([^)]*\)\s+to service_role;/);
     assert.ok(!/subway_submit_[a-z]+\([^)]*\)[^;]*to authenticated/.test(SUBWAY), 'clients cannot submit');
     assert.ok(!/to anon/.test(SUBWAY), 'nothing for anon');
+  });
+
+  it('racing: the same seats, autoStart, settings, clock and translated codes as the migration', () => {
+    const m = GAME_MANIFESTS.find((x) => x.id === 'racing')!;
+    assert.ok(m.autoStart && RACING.includes('"autoStart": true'), 'autoStart on both sides');
+    const fields = Object.fromEntries((GAME_SETTINGS.racing ?? []).map((f) => [f.key, f]));
+    const opts = (k: string) => (fields[k]?.kind === 'choice' ? [...fields[k].options] : []);
+    assert.deepEqual(opts('track'), [...RACING_TRACK_IDS]);
+    assert.ok(RACING.includes(`if t not in (${RACING_TRACK_IDS.map((x) => `'${x}'`).join(', ')})`), 'tracks');
+    assert.deepEqual(opts('laps'), [...RACING_LAPS]);
+    assert.ok(RACING.includes(`if n not in (${RACING_LAPS.join(', ')})`), 'laps');
+    assert.ok(RACING.includes(`coalesce(v->>'mode', 'classic') not in (${opts('mode').map((x) => `'${x}'`).join(', ')})`), 'modes');
+    assert.ok(RACING.includes(`coalesce(v->>'track', '${fields.track!.default}')`) && RACING.includes(`coalesce((v->>'laps')::int, ${fields.laps!.default})`), 'defaults');
+    assert.ok(RACING.includes(`when 'limit_ms' then ${RACE_LIMIT_SECONDS * 1000}`), 'race limit');
+    const raised = new Set([...RACING.matchAll(/raise exception '([a-z_]+)'/g)].map((x) => x[1]!));
+    const shared = new Set(['not_signed_in', 'not_found', 'rate_limited']);
+    assert.deepEqual([...raised].filter((c) => !GAME_CODE_KEYS[c] && !shared.has(c)), []);
+  });
+
+  it('racing: definer functions, service-only submissions, RLS on the runs', () => {
+    const bodies = RACING.split('create or replace function ').slice(1);
+    for (const b of bodies.filter((x) => !x.startsWith('public._racing_const('))) {
+      assert.ok(/security definer set search_path = ''/.test(b.slice(0, 400)), b.slice(0, 60));
+    }
+    assert.ok(RACING.includes('alter table public.racing_runs enable row level security') && RACING.includes('revoke all on public.racing_runs from anon, authenticated'));
+    assert.match(RACING, /grant execute on function public\.racing_submit_open\(uuid, uuid\), public\.racing_submit_record\([^)]*\)\s+to service_role;/);
+    assert.ok(!/racing_submit_[a-z]+\([^)]*\)[^;]*to authenticated/.test(RACING), 'clients cannot submit');
+    assert.ok(!/to anon/.test(RACING), 'nothing for anon');
   });
 });

@@ -3,8 +3,11 @@
 Real-time multiplayer 3D arcade racing (nitro, drift, three circuits) inside the games module. This document is the architecture report
 asked for before Phase 1, the plan for the remaining phases, and the record of what is and is not proven.
 
-**Status (2026-12-12, Phase 1):** practice mode on one phone. `UI_ONLY` + local personal bests. **Multiplayer: `NOT_STARTED`** (needs a
-race server; see §3 and §5). No phone run (`DEVICE_TESTED` not claimed).
+**Status (2026-12-12, Phase 2):** practice mode on one phone (`UI_ONLY` + local personal bests) and **ghost multiplayer races in game
+rooms** (owner's decision: the other drivers are ghosts, §3). Phase 2 is `CODE_COMPLETE`: the code, the migration (local SQL 82/82), the
+`racing-verify` Edge Function and the client are written and tested in Node, local Postgres and a desktop browser harness; it is **not
+proven live** (no Supabase management token in the session that built it, so no `live_racing` run with real accounts) and has no phone run
+(`DEVICE_TESTED` not claimed). Resume notes: `docs/HANDOFF-RACING.md`.
 
 ## 1. Current architecture and compatibility problems (inspected 2026-12-12)
 
@@ -78,65 +81,76 @@ Principles:
 - **Modules:** the screen is exported through `src/features/games/index.ts` (`RacingScreen`, module-gated); the route
   `app/games/solo/racing.tsx` is a one-line re-export (Phase 1 lives under "Play alone"; the multiplayer route will move to the room screen).
 
-## 3. How multiplayer will work
+## 3. How multiplayer works: ghost races (owner's decision, 2026-12-12)
 
-### 3.1 Lobby (reuses the Phase 7 room engine)
-A migration adds `racing` to `public.games` (2..8 players, `autoStart` off: the host starts when everyone is ready) with room settings
-validated in SQL: track, laps (1/2/3/5), mode, nitro on/off, collisions on/off, max players. Create / join by code / invite / quick match /
-leave / kick / host handover / ready flags are the existing `game_act` actions; the lobby screen shows each player's car and paint
-(stored per player in the room). Room membership stays in Postgres with RLS; Broadcast is only a hint, catch-up by reading the row.
+The owner chose the ghost model: **there is no race server**. Every phone drives its own car with the shared engine; the other drivers
+appear as translucent ghosts (no contact between cars); the server replays every finished race to decide the results. §3.4 keeps the
+authoritative-server design that was considered, for the record.
 
-### 3.2 The race itself (authoritative server)
-- When the host starts, the SQL function moves the room to `starting` and issues a short-lived **race ticket** (signed, per player, room id
-  + seat) for the race server. The server loads the room settings from Postgres with its own server credential (never in the app).
-- **Clients send inputs only** (16-bit `encodeInput` + tick, ~30 Hz, redundantly the last 3 inputs). The server never accepts positions,
-  speeds, laps or times from a client.
-- The server runs `stepRace` at 60 Hz for the room and sends **snapshots at 20 Hz** (tick, per car: pose, velocity, yaw rate, nitro,
-  drift, lap/checkpoint, finish tick; ~40 bytes per car, quantised).
-- **Countdown is server time:** the server sends `goTick`; clients convert with a clock offset measured on connect (ping/pong), so 3-2-1-GO
-  shows at the same moment everywhere.
-- **Client:** predicts its own car with the same engine from its inputs, reconciles to each snapshot (rewind to the snapshot tick, replay
-  unacknowledged inputs, smooth the visual error over ~100 ms); other cars are interpolated ~100 ms in the past between snapshots, with
-  short extrapolation on packet loss.
-- **Reconnection:** the ticket stays valid until the race ends; a reconnecting client receives a full snapshot and continues; while it is
-  away its car coasts with no input. Leaving or timing out marks DNF.
-- **Host migration** in the lobby is the existing SQL handover; during the race there is no host (the server is authoritative), so a host
-  leaving does not stop the race.
-- **Results:** the server writes the finishing order, times, best laps and drift scores to Postgres through a SECURITY DEFINER function
-  callable only with the server's credential; XP/rewards are computed in SQL from that row (Phase 6), never from the client.
+### 3.1 Room and lobby (Phase 7 room engine)
+Migration `20261212100000_racing_race.sql` adds the game `racing` (2..8 players, `autoStart`: the race starts by itself with 3-2-1 when the
+last seat is taken, like the Subway race; no spectators). Settings are validated in SQL (`_game_settings`): `track` (city_night,
+coastal_highway, mountain_pass), `laps` (1/2/3/5, default 3), `mode` (classic/nitro/drift), `nitro` (boolean, default true; not in the form).
+The client mirrors them in `engine/catalog.ts`; `serverParity.test.ts` reads the migration and fails if the two sides drift.
+Each driver drives the car and paint last chosen in practice (stored on the phone); choosing them in the lobby is Phase 4.
 
-Host options (owner decision; all need an account/credential and a deployment step, none is set up):
+### 3.2 The race
+- **Start:** when the room fills, `_racing_handle` writes `start_at` = now + 8 s (the green light). Phones convert it with the room's clock
+  offset; the race (with its own 3-2-1) starts stepping when the server clock reaches −3 s, so GO is the same moment everywhere. Before that
+  the screen says "Waiting for the green light".
+- **Grid slot:** a driver's slot is their place in the room's player list (`_racing_view` → `runs[].slot`); the phone and the verifier both
+  read it from the server.
+- **Ghosts:** each phone sends its pose 5 times a second (`GHOST_HZ`) on the room's private Broadcast topic `game:<room>:ghost`
+  (`can_use_subway_ghost` lets only the room's joined players use it, and only while the room is open). A packet is ~120 bytes
+  (`racing/engine/ghost.ts`: user, car, paint, status, race time, position, heading, velocity, distance, lap) and is validated on receipt
+  (sender must be another player of the room, known car, every number in range). The receiver draws each ghost 0.48 s in the past
+  (`GHOST_DELAY_S`), interpolated with position *and* velocity (cubic Hermite), so 5 packets a second still give a smooth car; gaps over
+  1 s or 80 m (lost packets, a respawn) are crossed in a straight line. Ghosts are see-through (opacity 0.6), glow faintly in their paint and
+  carry a small marker; the minimap shows them as red dots. A ghost is a picture only: it never touches the physics or a result.
+- **Live order** in the HUD is a hint: my distance against each ghost's distance carried forward by its speed (it is drawn in the past).
+- **Tape:** the phone records every input it applied, from the first countdown step to the step that crosses the line, plus a full car
+  state snapshot every 240 steps (`racing/engine/tape.ts`, base64, version 1).
+- **Verification:** `supabase/functions/racing-verify` checks the session, reads the room's settings and my slot from the database
+  (`racing_submit_open`, service role only), replays the tape with the same engine (`verify.ts`, bundled into `engine.bundle.js`) **in
+  pieces**: from the grid to the first snapshot, compare within tolerances, continue from the snapshot, and so on. Laps and the finish are
+  counted by the replay only. This absorbs the tiny floating-point differences between Hermes on the phone and V8 on the server (measured:
+  1-ULP different sin/cos/atan2 → 1.2e-10 m after 3 laps), while teleports, unearned nitro, edited inputs or a wrong car/slot/circuit are
+  refused (`diverged`, `bad_tape`, ...). The replay's time, best lap and drift score are recorded with `racing_submit_record`, which also
+  refuses a time longer than the server's elapsed race time + 2 s (`too_fast`) or past the cut (`too_slow`). A time the phone claims is never
+  sent.
+- **Places:** by verified time, or by drift score then time in drift mode; equal results share a place; points (n − place + 1) × 100. The
+  race ends when everyone has finished or given up, 60 s after the first finisher, or at 10 minutes.
+- **Leaving / giving up:** the X leaves the room (the screen confirms); "Give up" marks the driver as not finished. A driver out of the race
+  (gave up, time up) only brakes and sends status `out`.
 
-| Option | Fit | Notes |
-| --- | --- | --- |
-| **Cloudflare Workers + Durable Objects** (recommended) | one object per room, WebSockets, global, cheap at this scale | needs a valid Cloudflare API token on this environment (the current one is rejected) and a `wrangler` deploy step |
-| Fly.io / Railway small VM (Node, `ws`) | simple, one region | always-on cost, scaling and TLS to manage |
-| Deno Deploy | WebSockets, no per-room state guarantees | room affinity has to be built |
+### 3.3 Limits of the ghost model (honest)
+- No contact racing: cars pass through each other by design.
+- A phone that falls behind real time (backgrounded, very slow frames) simply has a slower clock; its time is still the replay's time.
+  A modified client could drive in slow motion; the server only bounds the time by the real elapsed time (+2 s). A tighter bound
+  (submission must arrive close to `start_at` + time) is Phase 3 work.
+- Ghosts are drawn about half a second in the past, so a ghost beside you is really a little further ahead; the live order corrects for it.
+- Quota: 8 drivers × 5 Hz → 40 messages/s sent and ~280/s delivered (each message reaches 7 others); a 3-minute 8-driver race is roughly
+  50 k delivered Realtime messages. Not measured on the free plan.
 
-### 3.3 Why not peer-to-peer or Broadcast relay
-Peer-to-peer trusts clients (forbidden: results must be server-verified) and React Native has no WebRTC data channel in Expo Go.
-Broadcast relay hits the free-plan quota (§1.3) and has no authority.
-
-### 3.4 Fallback if no race server is approved
-Ghost racing like the Subway race: each player drives locally, positions are shared at low rate as ghosts (no collisions between players),
-and the finished input tape is replayed by an Edge Function with the same engine to verify the time. This is honest (labelled "ghost
-race"), cheap and works with the current stack, but it is **not** real-time contact racing.
+### 3.4 The authoritative-server design that was not chosen
+A race server (e.g. Cloudflare Durable Objects) running `stepRace` for the room at 60 Hz, clients sending inputs only, snapshots at 20 Hz,
+client prediction + reconciliation. It would allow car contact but needs a host, a credential and a deploy step; the owner chose ghosts.
 
 ## 4. Phases and file plan
 
 | Phase | Content | State |
 | --- | --- | --- |
-| 1 | Analysis (this document), engine, Three.js render system, 5 placeholder cars, 3 circuits, chase camera, vehicle physics, practice screen, HUD, touch + keyboard controls, quality levels, local bests | **REVIEW** (this PR) |
-| 2 | Race server prototype (chosen host), tickets, input/snapshot protocol, prediction/interpolation/reconciliation, clock sync, two-browser test | NOT_STARTED: needs host decision + credential |
-| 3 | Lobby: `racing` game migration (+ rollback + local/live verification), room settings, car/paint per player, ready, synced countdown, reconnection, host handover | NOT_STARTED |
-| 4 | Race UX: positions from the server, finish window, results screen for the room, history | NOT_STARTED |
-| 5 | Visual quality: licensed GLB cars (recorded licence), better track dressing, light post-processing on High only, audio loops | NOT_STARTED |
+| 1 | Analysis (this document), engine, Three.js render system, 5 placeholder cars, 3 circuits, chase camera, vehicle physics, practice screen, HUD, touch + keyboard controls, quality levels, local bests | **MERGED** (PR #58) |
+| 2 | Ghost multiplayer: `racing` room game (migration + rollback + local verification), tape + segmented verification, `racing-verify` Edge Function, online race view with ghosts, room settings, results | **CODE_COMPLETE**, not proven live (§7) |
+| 3 | Per-circuit leaderboards (day/week/year/all), race history, better live order, resume after backgrounding, tighter time bound | NOT_STARTED |
+| 4 | Social + lobby polish: car/paint choice per player in the lobby, invite/quick match/share to chat, host handover, 8-player load test | NOT_STARTED |
+| 5 | Visual quality: licensed GLB cars (recorded licence), better track dressing, light post-processing on High only, audio | NOT_STARTED |
 | 6 | Rewards backend (XP, coins, unlocks) computed in SQL from server results; replaces the mock rewards service | NOT_STARTED |
 | 7 | Device tests (iPhone, 2+ phones), quota measurement, performance tuning, landscape (needs a native build) | NOT_STARTED |
 
 ## 5. Risks and performance limits
 
-- **Server decision blocks real multiplayer.** Until a host and credential exist, only practice (and the §3.4 ghost fallback) can ship.
+- **Ghost model limits:** see §3.3 (no contact, slow-motion bound, ghosts drawn in the past, Realtime quota).
 - **Free-plan quotas:** Realtime messages (§1.3), Edge Function invocations for verification, database size for results. Not measured.
 - **Phone GPU/CPU:** measured only on desktop software GL. Scene budget per circuit (headless Chromium, 8 cars, High): City 37 draw calls /
   41 k triangles, Coast 40 / 109 k, Mountain 34 / 178 k. Engine cost: an 8-car, 40 s race simulates in ~84 ms in Node (~4 µs per car-step),
@@ -145,8 +159,8 @@ race"), cheap and works with the current stack, but it is **not** real-time cont
 - **Expo Go limits:** no native modules beyond the SDK (no landscape lock change, no custom audio engine); shader compile time on iOS
   not measured.
 - **Placeholder look:** the cars are lofted procedural bodies; the spec's "realistic" quality needs licensed models (Phase 5).
-- **Determinism across engines:** Node V8 and Hermes must produce the same floating-point results for prediction/replay to agree; tested only
-  in V8 (same risk as the Subway verifier).
+- **Determinism across engines:** Hermes (phone) and V8 (Edge Function) may differ in the last bits of `Math.sin/cos/atan2`; the segmented
+  replay (§3.2) absorbs this and is tested with a run driven under 1-ULP-perturbed maths, but no real Hermes tape has been verified yet.
 - **Touch feel:** button steering with ramp and three sensitivities; not tried with real thumbs.
 
 ## 6. What Phase 1 contains (proven on desktop only)
@@ -171,3 +185,31 @@ SocialHub Racing → menu → Coastal Highway / Nomad X / 1 lap → countdown �
 two CDP touch points (both pads highlighted, car steered and slid along the wall at ~80 km/h) → pause menu. No page errors.
 **Not checked there:** the results card (finishing a lap by hand in the headless browser was not attempted; the result data is
 covered by the engine tests), any phone, real fingers, frame rate, sound (none yet).
+
+## 7. What Phase 2 contains
+
+- Engine: `tape.ts` (input run-length + varint encoding, float64 snapshots, recorder), `verify.ts` (settings check, segmented replay,
+  tolerances, `verifySubmission`), `ghost.ts` (packets, validation, Hermite interpolation, live order); `RacerEntry.slot`; config
+  `GHOST_HZ = 5`, `SNAPSHOT_EVERY_TICKS = 240`, `RACE_LIMIT_SECONDS = 600`.
+- Server: migration `20261212100000_racing_race.sql` (game row, settings, `_racing_handle/_racing_close/_racing_view`, `racing_runs` with RLS
+  and no client grants, service-role `racing_submit_open/record`, rate limit `racing_submit` 20 per 10 min, ghost topic policy), rollback
+  `supabase/rollback/20261212100000_racing_race.down.sql` (run it before the Subway rollback), local verification
+  `supabase/verification/local_racing.py` (82 checks, including rollback and re-apply). Edge Function `racing-verify` (+ deploy step in
+  `.github/workflows/deploy.yml`); bundle built by `npm run racing:verifier` and checked by a test (`verifier.test.ts` fails when the bundle is
+  older than the engine).
+- Client: `RacingStage` online mode (starts on the server clock, records, sends poses, draws ghosts, pause disabled),
+  `games/racing/RacingRaceView.tsx` (full screen, X, give up, standings board, time left after the first finisher, verification card with
+  retries, time-up / gave-up cards), `games/racing/RacingResults.tsx`, `engine/racing.ts` (server view mapper, standings),
+  `submitRacing` / `racingGhosts` in the games service, racing manifest + settings form, game-aware autoStart texts, "Practice alone" on the
+  game page; Turkish and English texts.
+- Tests: `verify.test.ts` (11), `verifier.test.ts` (11), `ghost.test.ts` (5), `engine/__tests__/racing.test.ts` (3), racing service tests (3),
+  racing parity checks against the migration (2). `npm test` 1042/1042.
+
+Checked in a desktop browser (web export, demo mode, headless Chromium, software GL, 390×844) with a **local harness page that was not
+committed** (a fake room with one other driver whose ghost packets came from the test autopilot through the real `RacingRaceView`,
+`decodeGhost` and `GhostTrack` path): waiting card → 3-2-1-GO on the "server" clock → the ghost leaves the grid and is drawn ahead (it was
+nearly invisible at night, which led to the glow and marker) → live position → time left → "Time is up" card. The room creation screen shows
+the racing settings (drivers, circuit, laps, mode). Practice still works. No page errors.
+**Not checked:** a real room with real accounts on Supabase (needs the deploy and a live test), the finish → verification → results card
+path in the browser (covered by Node tests of the handler, the bundle and the replay), any phone, two real phones seeing each other.
+

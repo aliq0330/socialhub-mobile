@@ -4,6 +4,9 @@ import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts
 import {
   list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapQueue, mapRoom, mapSnapshot,
 } from '../../engine/mappers.ts';
+import { mapRacingSubmit, type RacingSubmitResult } from '../../engine/racing.ts';
+import type { GhostPacket as RacingGhostPacket } from '../../racing/engine/ghost.ts';
+import type { RaceTape } from '../../racing/engine/tape.ts';
 import { mapSubmitResult, mapSubwayBoard, type SubwayMode, type SubwayPeriod } from '../../engine/subway.ts';
 import type { GhostPacket } from '../../solo/subway/engine/ghost.ts';
 import { mapGameError } from '../errors.ts';
@@ -194,6 +197,30 @@ export class SupabaseGamesService implements GamesService {
    * only the room's joined riders send and receive, and only while the race room is open.
    */
   subwayGhosts(roomId: string, onPacket: (raw: unknown) => void) {
+    return this.ghostTopic<GhostPacket>(roomId, onPacket);
+  }
+
+  async submitRacing(input: { roomId: string; car: { vehicleId: string; paint: number }; tape: RaceTape }) {
+    try {
+      const { data, error } = await this.client.functions.invoke('racing-verify', { body: { room: input.roomId, car: input.car, tape: input.tape } });
+      if (error) {
+        const code = await functionErrorCode(error);
+        const e = mapGameError(code ? { message: code } : error);
+        return fail<RacingSubmitResult>(e.code, e.message);
+      }
+      return ok(mapRacingSubmit(data));
+    } catch (error) {
+      const e = mapGameError(error);
+      return fail<RacingSubmitResult>(e.code, e.message);
+    }
+  }
+
+  /** Racing uses the same private ghost topic (can_use_subway_ghost allows racing rooms too). */
+  racingGhosts(roomId: string, onPacket: (raw: unknown) => void) {
+    return this.ghostTopic<RacingGhostPacket>(roomId, onPacket);
+  }
+
+  private ghostTopic<P>(roomId: string, onPacket: (raw: unknown) => void) {
     let channel: RealtimeChannel | null = null;
     let closed = false;
     void (async () => {
@@ -209,7 +236,7 @@ export class SupabaseGamesService implements GamesService {
       channel = ch;
     })();
     return {
-      send: (packet: GhostPacket) => {
+      send: (packet: P) => {
         if (channel && !closed) void channel.send({ type: 'broadcast', event: 'pose', payload: packet }).catch(() => undefined);
       },
       close: () => {

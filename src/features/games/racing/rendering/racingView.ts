@@ -3,8 +3,9 @@ import * as T from 'three';
 import { clamp, mix, wrapAngle } from '../engine/math';
 import { QUALITY, type QualityLevel, type QualityProfile } from '../engine/quality';
 import type { RaceEvent, RaceState } from '../engine/race';
-import { pointAt } from '../engine/trackGeometry';
-import { paintOf } from '../engine/vehicles';
+import type { GhostCar } from '../engine/ghost';
+import { pointAt, project } from '../engine/trackGeometry';
+import { getVehicle, paintOf } from '../engine/vehicles';
 import { buildCarModel, type CarModel } from './carModel';
 import { createChaseCamera, type ChaseCamera } from './chaseCamera';
 import { buildEffects, makeFlameAssets, type Effects } from './effects';
@@ -23,6 +24,8 @@ export interface RacingView {
   draw(alpha: number, frameDt: number, events: readonly RaceEvent[]): void;
   resize(width: number, height: number): void;
   setQuality(level: QualityLevel): void;
+  /** The other drivers of a multiplayer race as see-through ghosts (call before draw; missing ids are hidden). */
+  setGhosts(ghosts: readonly GhostCar[]): void;
   camera: ChaseCamera;
   /** Draw calls and triangles of the last frame (for the debug overlay and the performance notes). */
   stats(): { calls: number; triangles: number };
@@ -96,6 +99,52 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
   });
   const camera = createChaseCamera(cam);
   let time = 0;
+  /** Ghost cars by driver id (built the first time a driver is seen). */
+  const ghosts = new Map<string, { model: CarModel; key: string; seg: number }>();
+  const GHOST_ALPHA = 0.6;
+  const markerGeo = new T.OctahedronGeometry(0.3, 0);
+  const markerMat = new T.MeshBasicMaterial({ color: new T.Color(1.0, 0.32, 0.28), transparent: true, opacity: 0.9, fog: false });
+
+  function setGhosts(list: readonly GhostCar[]): void {
+    const seen = new Set<string>();
+    for (const g of list) {
+      seen.add(g.id);
+      const key = `${g.vehicleId}:${g.paint}`;
+      let gv = ghosts.get(g.id);
+      if (!gv || gv.key !== key) {
+        if (gv) {
+          scene.remove(gv.model.root);
+          gv.model.dispose();
+        }
+        const spec = getVehicle(g.vehicleId);
+        const model = buildCarModel(spec, paintOf(spec, g.paint), env);
+        model.setHeadlights(look.night ? 1 : 0.3);
+        model.setOpacity(GHOST_ALPHA);
+        model.setDetail(false);
+        model.root.renderOrder = 2;
+        // A small floating marker above the roof (the red dot of the minimap), so a ghost is easy to find in traffic.
+        const marker = new T.Mesh(markerGeo, markerMat);
+        marker.position.y = 2.1;
+        marker.scale.y = 1.4;
+        marker.name = 'ghostMarker';
+        model.root.add(marker);
+        scene.add(model.root);
+        gv = { model, key, seg: 0 };
+        ghosts.set(g.id, gv);
+      }
+      const root = gv.model.root;
+      root.visible = true;
+      // Sit on the road like a real car: grade and bank from the circuit where the ghost is.
+      const pr = project(race.track, g.x, g.z, gv.seg);
+      gv.seg = pr.i;
+      const a = pointAt(race.track, pr.s - 2),
+        b = pointAt(race.track, pr.s + 2);
+      const rel = Math.cos(g.heading - Math.atan2(a.tx, a.tz));
+      root.position.set(g.x, g.y, g.z);
+      root.rotation.set(-Math.atan(((b.y - a.y) / 4) * rel), g.heading, -Math.atan(a.bank * rel), 'YXZ');
+    }
+    for (const [id, gv] of ghosts) if (!seen.has(id)) gv.model.root.visible = false;
+  }
   const tmp = new T.Vector3();
 
   function poseOf(i: number, alpha: number) {
@@ -189,6 +238,7 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
 
   return {
     draw,
+    setGhosts,
     camera,
     resize(w, h) {
       renderer.setSize(w, h, false);
@@ -216,6 +266,13 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
         scene.remove(c.model.root);
         c.model.dispose();
       }
+      for (const g of ghosts.values()) {
+        scene.remove(g.model.root);
+        g.model.dispose();
+      }
+      ghosts.clear();
+      markerGeo.dispose();
+      markerMat.dispose();
       flameAssets.dispose();
       beamGeo.dispose();
       beamMat.dispose();

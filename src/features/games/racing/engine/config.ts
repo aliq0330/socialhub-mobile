@@ -9,8 +9,15 @@ export const STEP = 1 / PHYSICS_HZ;
 /** A frame never advances the simulation by more than this many steps (a hitch must not turn into a burst of physics). */
 export const MAX_STEPS_PER_FRAME = 5;
 
-/** Planned network rate of vehicle state (multiplayer phase): 20 snapshots a second, inputs every physics step. */
-export const NET_SNAPSHOT_HZ = 20;
+/**
+ * Multiplayer is a ghost race (owner's decision, docs/RACING-GAME.md §3): every phone drives its own car, the others are drawn
+ * from their ghost messages (pose only, never results) at this rate, and a finished race is verified by replaying its input tape.
+ */
+export const GHOST_HZ = 5;
+/** The tape carries a full car state every this many steps (4 s), so the replay checks the run piece by piece (engine/verify.ts). */
+export const SNAPSHOT_EVERY_TICKS = 240;
+/** No race lasts longer than this from the green light (the server's cap is the same: racing_race migration). */
+export const RACE_LIMIT_SECONDS = 600;
 
 /** Room size: 8 by default; the room may choose fewer. */
 export const DEFAULT_MAX_PLAYERS = 8;
