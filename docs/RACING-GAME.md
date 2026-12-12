@@ -92,7 +92,8 @@ Migration `20261212100000_racing_race.sql` adds the game `racing` (2..8 players,
 last seat is taken, like the Subway race; no spectators). Settings are validated in SQL (`_game_settings`): `track` (city_night,
 coastal_highway, mountain_pass), `laps` (1/2/3/5, default 3), `mode` (classic/nitro/drift), `nitro` (boolean, default true; not in the form).
 The client mirrors them in `engine/catalog.ts`; `serverParity.test.ts` reads the migration and fails if the two sides drift.
-Each driver drives the car and paint last chosen in practice (stored on the phone); choosing them in the lobby is Phase 4.
+Since phase 4 each driver picks car and paint in the lobby (§9): the others see the choice in the player list, it is locked when the race
+starts, and the verifier replays with it. A driver without a lobby choice (an app from before phase 4) drives the car last chosen in practice.
 
 ### 3.2 The race
 - **Start:** when the room fills, `_racing_handle` writes `start_at` = now + 8 s (the green light). Phones convert it with the room's clock
@@ -147,7 +148,7 @@ Each driver drives the car and paint last chosen in practice (stored on the phon
   passes (like the Subway verifier).
 - Ghosts are drawn about half a second in the past, so a ghost beside you is really a little further ahead; the live order corrects for it.
 - Quota: 8 drivers × 5 Hz → 40 messages/s sent and ~280/s delivered (each message reaches 7 others); a 3-minute 8-driver race is roughly
-  50 k delivered Realtime messages. Not measured on the free plan.
+  50 k delivered Realtime messages. Phase 4 measures delivery with 8 real sockets (§9); the dashboard's own message count was not read.
 
 ### 3.4 The authoritative-server design that was not chosen
 A race server (e.g. Cloudflare Durable Objects) running `stepRace` for the room at 60 Hz, clients sending inputs only, snapshots at 20 Hz,
@@ -160,7 +161,7 @@ client prediction + reconciliation. It would allow car contact but needs a host,
 | 1 | Analysis (this document), engine, Three.js render system, 5 placeholder cars, 3 circuits, chase camera, vehicle physics, practice screen, HUD, touch + keyboard controls, quality levels, local bests | **MERGED** (PR #58) |
 | 2 | Ghost multiplayer: `racing` room game (migration + rollback + local verification), tape + segmented verification, `racing-verify` Edge Function, online race view with ghosts, room settings, results | **CODE_COMPLETE**, not proven live (§7) |
 | 3 | Per-circuit leaderboards (day/week/year/all), race history, better live order, resume after backgrounding, tighter time bound | **MERGED** (PR #61), live test 29/29 (§8) |
-| 4 | Social + lobby polish: car/paint choice per player in the lobby, invite/quick match/share to chat, host handover, 8-player load test | NOT_STARTED |
+| 4 | Social + lobby polish: car/paint choice per player in the lobby, invite/quick match/share to chat, host handover, 8-player load test | **CODE_COMPLETE** (§9); live load test after the merge |
 | 5 | Visual quality: licensed GLB cars (recorded licence), better track dressing, light post-processing on High only, audio | NOT_STARTED |
 | 6 | Rewards backend (XP, coins, unlocks) computed in SQL from server results; replaces the mock rewards service | NOT_STARTED |
 | 7 | Device tests (iPhone, 2+ phones), quota measurement, performance tuning, landscape (needs a native build) | NOT_STARTED |
@@ -265,3 +266,44 @@ two real phones.
 path end to end for the first time (room, countdown, ghost topic, `too_fast`, tampered tape and wrong car `rejected`, verified time =
 the replay's time) and phase 3 (crossing mark on the server clock, `behind_clock` for a lap sent 25 s late, a tape with away time
 verified, history, leaderboards, settings refused by the database).
+
+## 9. What Phase 4 contains
+
+Starting point (inspected): invitations (`InvitePanel`) and sharing a room in a chat (`ShareToChatPanel`) already worked in a racing lobby
+(Phase 7 common lobby), and the ghost packet already carried every driver's car and paint. Missing: a car choice in the lobby (the server
+did not know the car), a quick-match race room that starts (it was built with 2–4 people and 8 seats, so it never filled and waited for
+its host), host hand-over on the results screen (a gone host locked "play again"), handing the host over by hand, an 8-driver test.
+
+- Server: migration `20261214000000_racing_lobby.sql`:
+  - `racing_lobby_cars` (RLS on, no client access) and `racing_set_car(room, vehicle, paint)`: joined drivers of a waiting racing room only,
+    checked against the car list and paint range of `engine/vehicles.ts` (`_racing_car_ok`; a test compares the two), rate limit
+    `racing_car` 30/min, `already_started` once the race runs. `game_state` gives the joined drivers' cars as `lobby.cars`; the race view
+    gives `cars`; `racing_submit_open` gives the driver's `car` to the Edge Function.
+  - Quick match of an autoStart game (racing, subway): `game_rooms.auto_start_at`, set by the trigger `game_rooms_auto_start` to 20 s after
+    the room starts waiting (built, or "play again"), cleared when it starts. `game_state` starts a room whose time ran out with at least 2
+    drivers (lazy, like the room engine's other timers) or turns it into an ordinary lobby; `lobby.auto_start_at` drives the countdown.
+    Trivia, word chain and memory quick matches are unchanged (the host starts them).
+  - Host hand-over also on the results screen (90 s gone, same rule as the lobby); `game_transfer_host(room, target)` for the host (lobby or
+    results), rate limit `game_host` 20/min, lock order participant row → room as in `game_leave_room`.
+  - Rollback `supabase/rollback/20261214000000_racing_lobby.down.sql` puts back `game_state`, `_game_autostart`, `_racing_view`,
+    `racing_submit_open` unchanged and drops the rest (run it before the phase 3 rollback). Local verification
+    `supabase/verification/local_racing_lobby.py`: 89 checks (grants, cars and refusals, lock at start, rate limit, quick-match timer for
+    racing/subway and not trivia, a third driver joining the waiting room, too few drivers, "play again", hand-over by hand and after 90 s
+    on the results screen, other games, rollback and re-apply). The Phase 7 games script and the subway script give the same results with
+    and without this migration.
+- Edge Function `racing-verify`: replays with the lobby car; a phone that sends another car is refused (`car_mismatch`) before the replay.
+- Client: `RacingLobby` (car chips, paint swatches; each tap goes to the server, taps in a row send only the newest; the phone's practice
+  car is offered on the first visit; the choice is kept as the phone's preference), the car under each driver's name (`RacingPlayerCar`),
+  generic `Lobby` / `PlayerTag` slots of a game module, the quick-match countdown in the lobby (and a fetch when it runs out), "Make host"
+  next to "Remove" for the host, the race uses the lobby car for itself and for the ghosts. Turkish and English.
+- Tests: `npm test` 1068/1068 (new: 2 verifier handler, 2 mappers, 1 service); `i18n:check` 63/63.
+
+Checked in a desktop browser (web export, headless Chromium, 390×844, a harness page that was **not committed**): the lobby with three
+drivers in Turkish and English (long names cut with an ellipsis, buttons fit), the countdown "Quick match: the race starts in 11 s…" →
+"the race is starting…", the first visit sends the phone's car, two taps send two choices in order, "Make host" asks before handing over.
+No page errors. **Not checked:** a phone; the real lobby against the live server before the merge.
+
+**Live** (after the merge): `SBT=proxy-injected python3 supabase/verification/live_racing_lobby.py` (10 throwaway users, deleted
+afterwards): lobby cars and refusals, hand-over, an 8-driver race with every phone sending its ghost at 5 Hz and counting what it receives,
+eight verifications at about the same time, host gone 90 s on the results screen, quick match. Result: see the handoff notes.
+

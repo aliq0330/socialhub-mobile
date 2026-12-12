@@ -1,5 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ComponentType } from 'react';
 import { Share, View } from 'react-native';
 
 import { useT } from '@/core/i18n';
@@ -11,6 +11,7 @@ import { GAME_MANIFESTS, sanitizeSettings } from '../engine/catalog';
 import { lobbyState } from '../engine/lifecycle';
 import type { Participant, RoomSnapshot } from '../engine/types';
 import { autoStartTexts, gameName, personName, settingLabel, settingValueLabel } from '../labels';
+import { useCountdown } from '../hooks/useGameRoom';
 import { gamesService } from '../services';
 
 import { InvitePanel } from './InvitePanel';
@@ -28,8 +29,23 @@ const createStyles = (t: Theme) => ({
 
 type Run = <T>(call: () => Promise<{ ok: true; value: T } | { ok: false; error: { code: string; message: string } }>) => Promise<T | undefined>;
 
-/** Waiting room: code, people, ready state, host controls (start, kick, settings), invitations. */
-export function LobbyView({ snapshot, me, run, busy, onLeave }: { snapshot: RoomSnapshot; me: string | null; run: Run; busy: boolean; onLeave: () => void }) {
+type GamePart<P> = ComponentType<P> | undefined;
+
+/**
+ * Waiting room: code, people, ready state, host controls (start, kick, hand over, settings), invitations, and the game's own part
+ * (racing: car and paint). A quick-match room of a race game counts down to its own start (server: game_rooms.auto_start_at).
+ */
+export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra, PlayerTag }: {
+  snapshot: RoomSnapshot;
+  me: string | null;
+  run: Run;
+  busy: boolean;
+  onLeave: () => void;
+  /** Device clock minus server clock (ms), for the quick-match countdown. */
+  offset?: number;
+  Extra?: GamePart<{ snapshot: RoomSnapshot; me: string | null }>;
+  PlayerTag?: GamePart<{ snapshot: RoomSnapshot; userId: string }>;
+}) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { room } = snapshot;
@@ -65,6 +81,14 @@ export function LobbyView({ snapshot, me, run, busy, onLeave }: { snapshot: Room
       destructive: true,
       onConfirm: () => void run(() => gamesService.kick(room.id, p.userId)),
     });
+  const makeHost = (p: Participant) =>
+    confirmAction({
+      title: t('games.lobby.makeHost'),
+      message: t('games.lobby.makeHostConfirm', { name: personName(p.user) }),
+      confirmLabel: t('games.lobby.makeHost'),
+      cancelLabel: t('common.shared.cancel'),
+      onConfirm: () => void run(() => gamesService.transferHost(room.id, p.userId)),
+    });
   const save = async () => {
     const r = await run(() => gamesService.updateRoom(room.id, { settings: sanitizeSettings(room.gameId, draft) }));
     if (r) {
@@ -76,7 +100,11 @@ export function LobbyView({ snapshot, me, run, busy, onLeave }: { snapshot: Room
   // A race room starts by itself (3-2-1) when its last seat is taken: say how many riders / drivers are still missing.
   const autoStart = GAME_MANIFESTS.find((m) => m.id === room.gameId)?.autoStart === true;
   const seatsLeft = Math.max(0, room.maxPlayers - players.length);
-  const waiting = autoStart
+  // Quick match: the room starts by itself when its timer runs out (with at least 2), whether or not it is full.
+  const quickLeft = useCountdown(autoStart && players.length >= 2 ? snapshot.lobby.autoStartAt : null, offset, 500);
+  const waiting = autoStart && quickLeft !== null
+    ? autoStartTexts(room.gameId).quick(Math.ceil(quickLeft / 1000))
+    : autoStart
     ? autoStartTexts(room.gameId).lobby(seatsLeft)
     : lobby.missingPlayers > 0
     ? t('games.lobby.waitingForPlayers', { count: lobby.missingPlayers })
@@ -108,7 +136,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave }: { snapshot: Room
       <Card>
         <View style={styles.inner}>
           <Text variant="subheading">{t('games.lobby.players', { count: players.length, max: room.maxPlayers })}</Text>
-          <PlayerList people={players} hostId={room.hostId} me={me} canKick={lobby.isHost} onKick={kick} />
+          <PlayerList people={players} hostId={room.hostId} me={me} canKick={lobby.isHost} onKick={kick} onMakeHost={makeHost} Tag={PlayerTag} snapshot={snapshot} />
           {spectators.length > 0 ? (
             <>
               <Text variant="captionStrong" tone="secondary">{t('games.lobby.spectators')}</Text>
@@ -118,6 +146,8 @@ export function LobbyView({ snapshot, me, run, busy, onLeave }: { snapshot: Room
           <Text variant="body" tone="secondary">{waiting}</Text>
         </View>
       </Card>
+
+      {Extra ? <Extra snapshot={snapshot} me={me} /> : null}
 
       {saved ? <Notice tone="success" message={t('games.lobby.settingsSaved')} /> : null}
 

@@ -115,6 +115,9 @@ export class SupabaseGamesService implements GamesService {
   rematch(roomId: string) {
     return this.done('game_rematch', { room: roomId });
   }
+  transferHost(roomId: string, userId: string) {
+    return this.done('game_transfer_host', { room: roomId, target: userId });
+  }
 
   state(roomId: string) {
     return this.rpc('game_state', { room: roomId }, mapSnapshot);
@@ -221,6 +224,10 @@ export class SupabaseGamesService implements GamesService {
 
   racingHistory() {
     return this.rpc('racing_history', { lim: 20 }, mapRacingHistory);
+  }
+
+  racingSetCar(roomId: string, car: { vehicleId: string; paint: number }) {
+    return this.done('racing_set_car', { room: roomId, vehicle: car.vehicleId, paint: car.paint });
   }
 
   /** Racing uses the same private ghost topic (can_use_subway_ghost allows racing rooms too). */

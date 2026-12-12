@@ -23,4 +23,8 @@ export interface GameClientModule {
   fullScreen?: boolean;
   /** Shown above the common results (rank, points) when the game is over, e.g. race times. */
   Results?: ComponentType<{ snapshot: RoomSnapshot; me: string | null }>;
+  /** The game's own part of the lobby, e.g. the racing car and paint picker. */
+  Lobby?: ComponentType<{ snapshot: RoomSnapshot; me: string | null }>;
+  /** A short line under a player's name in the lobby list, e.g. the car a driver chose. */
+  PlayerTag?: ComponentType<{ snapshot: RoomSnapshot; userId: string }>;
 }

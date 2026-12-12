@@ -36,7 +36,8 @@ returns. Turn order, timing, validity, points, winners and results are decided i
 | `game_act(room, action_id, action)` | One move. Rule violations are **answered** (`{ok:false, error:'not_your_turn'}`), not raised, so they still count towards the rate limit. |
 | `can_use_game_topic(topic)` | RLS on `realtime.messages`: only joined members receive `game:<room>` hints. |
 
-Lock order everywhere: participant row → session → room. Host hand-over after the host has been gone 90 s; idle lobbies expire after 2 h.
+Lock order everywhere: participant row → session → room. Host hand-over after the host has been gone 90 s (lobby, and since
+`20261214000000_racing_lobby.sql` also the results screen); the host can hand over by hand (`game_transfer_host`); idle lobbies expire after 2 h.
 Rate limits (`chat_limits`): `game_room_create` 20/h, `game_action` 40/10 s, `game_invite` 40/h, `game_queue` 30/min, `game_join` 60/min,
 at most 5 open rooms per user.
 
@@ -47,7 +48,7 @@ at most 5 open rooms per user.
 | Trivia (2–12) | Same question for all; choices shuffled per session; correct = 100 + ⌊50 × time left / total⌋, wrong 0; reveal when all answered or time is up (4 s), then the next question; ends after 5/10/15 questions. A player who leaves keeps their points but is ranked last with a loss; the others play on. | The right answer and everyone's choices until the reveal; the score change of the open question. |
 | Word chain (2–8) | Turn order; the word must start with the last letter of the previous word (a final "ğ" passes the letter before it), be in the room-language dictionary and unused (if no unused word exists for the letter, any letter is allowed); points = letters; timeout costs a life; last player standing +15; ends at the word limit. | nothing secret (the dictionary is not readable as a table). |
 | Subway race (2–7) | Countdown 6 s, then everyone rides the same course; a finish counts only after the `subway-verify` Edge Function replayed the rider's input tape (service-role `subway_submit_record`); cut = min(3 min, first finish + 1 min); place by time, points (n − place + 1) × 100. Details: `docs/SUBWAY-GAME.md` §5. | Nothing secret; ghost poses go over a separate private topic and decide nothing. |
-| Racing (2–8) | Room settings circuit / laps (1/2/3/5) / mode (classic, nitro, drift) / nitro; countdown 8 s to the green light (`start_at`); everyone drives their own car, the others are ghosts; a finish counts only after the `racing-verify` Edge Function replayed the driver's tape in pieces (service-role `racing_submit_record`); cut = min(10 min, first finish + 1 min); place by time (drift mode: drift score, then time), points (n − place + 1) × 100. Phase 3: action `crossed` (the server notes its own clock once), a result more than 10 s + 5 % behind the real time is refused (`behind_clock`); `racing_leaderboard` / `racing_history`. Details: `docs/RACING-GAME.md` §3, §8. | Nothing secret; ghost poses go over the room's private ghost topic and decide nothing. |
+| Racing (2–8) | Room settings circuit / laps (1/2/3/5) / mode (classic, nitro, drift) / nitro; countdown 8 s to the green light (`start_at`); everyone drives their own car, the others are ghosts; a finish counts only after the `racing-verify` Edge Function replayed the driver's tape in pieces (service-role `racing_submit_record`); cut = min(10 min, first finish + 1 min); place by time (drift mode: drift score, then time), points (n − place + 1) × 100. Phase 3: action `crossed` (the server notes its own clock once), a result more than 10 s + 5 % behind the real time is refused (`behind_clock`); `racing_leaderboard` / `racing_history`. Phase 4: car and paint per driver in the lobby (`racing_set_car`, `lobby.cars`, locked at start, replayed with by the verifier). Details: `docs/RACING-GAME.md` §3, §8, §9. | Nothing secret; ghost poses go over the room's private ghost topic and decide nothing. |
 | Memory (1–4) | Board 4×3 / 4×4 / 4×5 / 5×6 shuffled on the server; flip two cards on your turn; pair = 100 and you go again; mismatch shown for 1.5 s, turn passes; solo bonus max(0, 50 × pairs − 10 × misses). | Symbols of face-down cards. |
 
 ## 4. Client parts (`src/features/games`)
@@ -80,6 +81,11 @@ Options added with the Subway race (2026-12-12):
   `Results`: an extra component above the common results.
 * A result that needs heavy checking (replaying inputs) is not sent through `game_act`: an Edge Function verifies it and applies it with a
   service-role-only function; the handler accepts that kind only from there.
+
+Options added with the racing lobby (2026-12-12, `20261214000000_racing_lobby.sql`):
+* A quick-match room of an `autoStart` game starts by itself 20 s after it starts waiting (`game_rooms.auto_start_at`, set and cleared by a
+  trigger; `game_state` starts it lazily with at least 2 players). `game_state` returns `lobby` (`auto_start_at` and game-specific data).
+* client module `Lobby`: the game's own part of the lobby (racing: car and paint); `PlayerTag`: a line under each player's name.
 
 ## 6. Realtime and reconnection
 

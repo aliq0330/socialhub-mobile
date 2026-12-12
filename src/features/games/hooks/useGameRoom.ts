@@ -98,8 +98,13 @@ export function useGameRoom(roomId: string): GameRoomState {
     return () => clearInterval(id);
   }, [interval, refresh]);
 
-  // Deadline: ask again just after it passes, so the server runs the next phase.
-  const deadline = snapshot?.session?.status === 'in_progress' ? snapshot.session.deadline : null;
+  // Deadline: ask again just after it passes, so the server runs the next phase (or starts a quick-match room whose timer ran out).
+  const deadline =
+    snapshot?.session?.status === 'in_progress'
+      ? snapshot.session.deadline
+      : snapshot?.room.status === 'waiting'
+        ? snapshot.lobby.autoStartAt
+        : null;
   useEffect(() => {
     const left = msLeft(deadline, offset, Date.now());
     if (left === null) return;

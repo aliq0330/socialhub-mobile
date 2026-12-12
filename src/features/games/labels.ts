@@ -149,18 +149,20 @@ export function settingLabel(key: string): string {
 }
 
 /** Texts of a race room that starts by itself (autoStart): Subway speaks of riders, Racing of drivers. */
-export function autoStartTexts(gameId: string): { seats: string; seatsHint: string; lobby: (seatsLeft: number) => string } {
+export function autoStartTexts(gameId: string): { seats: string; seatsHint: string; lobby: (seatsLeft: number) => string; quick: (seconds: number) => string } {
   if (gameId === 'racing') {
     return {
       seats: translate('games.racingRoom.create.drivers'),
       seatsHint: translate('games.racingRoom.create.driversHint'),
       lobby: (n) => (n > 0 ? translate('games.racingRoom.lobby.auto', { count: n }) : translate('games.racingRoom.lobby.full')),
+      quick: (s) => (s > 0 ? translate('games.racingRoom.lobby.quick', { seconds: s }) : translate('games.racingRoom.lobby.quickNow')),
     };
   }
   return {
     seats: translate('games.subway.create.riders'),
     seatsHint: translate('games.subway.create.ridersHint'),
     lobby: (n) => (n > 0 ? translate('games.subway.lobby.auto', { count: n }) : translate('games.subway.lobby.full')),
+    quick: (s) => (s > 0 ? translate('games.subway.lobby.quick', { seconds: s }) : translate('games.subway.lobby.quickNow')),
   };
 }
 

@@ -45,6 +45,8 @@ export interface GamesService {
   updateRoom(roomId: string, patch: { name?: string; visibility?: Visibility; maxPlayers?: number; settings?: Record<string, string | number>; allowSpectators?: boolean }): Promise<ServiceResult<true>>;
   start(roomId: string): Promise<ServiceResult<string>>;
   rematch(roomId: string): Promise<ServiceResult<true>>;
+  /** The host hands the room to another joined player (lobby or results; server: game_transfer_host). */
+  transferHost(roomId: string, userId: string): Promise<ServiceResult<true>>;
 
   /** The room as I may see it (also: heartbeat, lazy timers on the server). */
   state(roomId: string): Promise<ServiceResult<RoomSnapshot>>;
@@ -98,6 +100,8 @@ export interface GamesService {
   racingLeaderboard(key: RacingBoardKey, period: RacingPeriod): Promise<ServiceResult<RacingBoard>>;
   /** My last finished races, newest first (server: racing_history). */
   racingHistory(): Promise<ServiceResult<RacingHistoryItem[]>>;
+  /** My car and paint in a racing lobby, shown to the others and locked when the race starts (server: racing_set_car). */
+  racingSetCar(roomId: string, car: { vehicleId: string; paint: number }): Promise<ServiceResult<true>>;
   /** The ghost topic of a racing room (same private topic and rules as subwayGhosts): my car out, the other drivers in. */
   racingGhosts(roomId: string, onPacket: (raw: unknown) => void): { send(packet: RacingGhostPacket): void; close(): void };
 

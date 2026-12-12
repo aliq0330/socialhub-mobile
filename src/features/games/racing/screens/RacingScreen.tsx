@@ -18,6 +18,7 @@ import { QUALITY_LEVELS, type QualityLevel } from '../engine/quality';
 import { DEFAULT_SETTINGS, type RaceResult } from '../engine/race';
 import { TRACKS } from '../engine/tracks';
 import { PAINTS, VEHICLES, getVehicle, paintOf, statBars } from '../engine/vehicles';
+import { paintCss } from '../components/paint';
 import { RacingControls } from '../components/RacingControls';
 import { HudCenter, HudMap, HudSpeed, HudTop } from '../components/RacingHud';
 import { RacingStage, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from '../components/RacingStage';
@@ -55,12 +56,6 @@ const createStyles = (t: Theme) => ({
 });
 
 const SENSITIVITIES = Object.keys(STEER_SENSITIVITY) as SteerSensitivity[];
-
-/** CSS colour of a paint for the swatches (paints are data in linear RGB; the display is sRGB). */
-function paintCss(c: readonly [number, number, number]): string {
-  const s = (v: number) => Math.round(Math.pow(Math.min(1, Math.max(0, v)), 1 / 2.2) * 255);
-  return `rgb(${s(c[0])}, ${s(c[1])}, ${s(c[2])})`;
-}
 
 /**
  * SocialHub Racing, practice: choose a circuit, car, paint, laps and mode, then race the clock alone (no other cars: online

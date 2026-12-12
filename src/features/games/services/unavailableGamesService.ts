@@ -23,6 +23,7 @@ export const unavailableGamesService: GamesService = {
   updateRoom: () => no(),
   start: () => no(),
   rematch: () => no(),
+  transferHost: () => no(),
   state: () => no(),
   act: () => no(),
   invite: () => no(),
@@ -45,6 +46,7 @@ export const unavailableGamesService: GamesService = {
   submitRacing: () => no(),
   racingLeaderboard: () => no(),
   racingHistory: () => no(),
+  racingSetCar: () => no(),
   racingGhosts: () => ({ send: () => undefined, close: () => undefined }),
   subscribeRoom: (_roomId, handlers) => {
     handlers.onStatus('closed');

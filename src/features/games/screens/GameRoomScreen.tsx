@@ -94,7 +94,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
       </View>
     );
   } else if (screen === 'lobby') {
-    body = <LobbyView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} onLeave={leave} />;
+    body = <LobbyView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} onLeave={leave} offset={room.offset} Extra={module?.Lobby} PlayerTag={module?.PlayerTag} />;
   } else if (screen === 'playing' && session) {
     body = (
       <View style={styles.gap}>

@@ -191,6 +191,8 @@ export default {
     readyToStart: 'Herkes hazır',
     kick: 'Çıkar',
     kickConfirm: '{{name}} odadan çıkarılsın mı?',
+    makeHost: 'Ev sahibi yap',
+    makeHostConfirm: '{{name}} ev sahibi olsun mu? Oyunu o başlatır ve ayarları o değiştirir.',
     invite: 'Arkadaş davet et',
     leave: 'Odadan ayrıl',
     leaveConfirm: 'Bu odadan ayrılmak istiyor musun?',
@@ -493,7 +495,7 @@ export default {
     race: {
       waiting: 'Yeşil ışık bekleniyor…',
       car: 'Araban: {{car}}',
-      carHint: 'Antrenmanda en son seçtiğin arabayı sürersin.',
+      carHint: 'Lobide seçtiğin arabayı sürersin.',
       you: 'Sen',
       left: '{{time}} kaldı',
       finished: 'Bitirdin!',
@@ -526,6 +528,11 @@ export default {
       auto_one: '{{count}} sürücü daha gelince yarış kendiliğinden başlar (3-2-1).',
       auto_other: '{{count}} sürücü daha gelince yarış kendiliğinden başlar (3-2-1).',
       full: 'Herkes burada: yarış başlıyor.',
+      quick: 'Hızlı eşleşme: yarış {{seconds}} sn içinde buradaki sürücülerle başlıyor.',
+      quickNow: 'Hızlı eşleşme: yarış başlıyor…',
+      yourCar: 'Araban',
+      carHint: 'Odadaki herkes arabanı ve boyanı görür. Yarış başlayınca değiştirilemez.',
+      noCar: 'Henüz araba seçilmedi',
     },
     create: {
       drivers: 'Kaç sürücü?',
@@ -604,6 +611,8 @@ export default {
       auto_one: 'Yarış {{count}} sürücü daha gelince kendiliğinden başlar (3-2-1).',
       auto_other: 'Yarış {{count}} sürücü daha gelince kendiliğinden başlar (3-2-1).',
       full: 'Herkes geldi: yarış başlıyor.',
+      quick: 'Hızlı eşleşme: yarış {{seconds}} sn içinde buradaki sürücülerle başlıyor.',
+      quickNow: 'Hızlı eşleşme: yarış başlıyor…',
     },
     create: {
       riders: 'Kaç kişi yarışacak?',

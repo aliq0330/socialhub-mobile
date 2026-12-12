@@ -191,6 +191,8 @@ export default {
     readyToStart: 'Everyone is ready',
     kick: 'Remove',
     kickConfirm: 'Remove {{name}} from the room?',
+    makeHost: 'Make host',
+    makeHostConfirm: 'Make {{name}} the host? They will start the game and change the settings.',
     invite: 'Invite friends',
     leave: 'Leave room',
     leaveConfirm: 'Leave this room?',
@@ -493,7 +495,7 @@ export default {
     race: {
       waiting: 'Waiting for the green light…',
       car: 'Your car: {{car}}',
-      carHint: 'You drive the car you last chose in practice.',
+      carHint: 'You drive the car you chose in the lobby.',
       you: 'You',
       left: '{{time}} left',
       finished: 'Finished!',
@@ -526,6 +528,11 @@ export default {
       auto_one: 'The race starts by itself when {{count}} more driver joins (3-2-1).',
       auto_other: 'The race starts by itself when {{count}} more drivers join (3-2-1).',
       full: 'Everyone is here: the race is starting.',
+      quick: 'Quick match: the race starts in {{seconds}} s with the drivers who are here.',
+      quickNow: 'Quick match: the race is starting…',
+      yourCar: 'Your car',
+      carHint: 'Everyone in the room sees your car and paint. They are locked when the race starts.',
+      noCar: 'No car chosen yet',
     },
     create: {
       drivers: 'How many drivers?',
@@ -604,6 +611,8 @@ export default {
       auto_one: 'The race starts by itself when {{count}} more rider joins (3-2-1).',
       auto_other: 'The race starts by itself when {{count}} more riders join (3-2-1).',
       full: 'Everyone is here: the race is starting.',
+      quick: 'Quick match: the race starts in {{seconds}} s with the riders who are here.',
+      quickNow: 'Quick match: the race is starting…',
     },
     create: {
       riders: 'How many riders?',

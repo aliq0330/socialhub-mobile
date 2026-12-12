@@ -137,6 +137,14 @@ export interface SessionSnapshot {
   view: unknown;
 }
 
+/** What game_state adds for the lobby (migration 20261214000000_racing_lobby.sql); empty from an older server. */
+export interface LobbyInfo {
+  /** Quick match of a race game: when the room starts by itself (server time), null otherwise. */
+  autoStartAt: string | null;
+  /** Game-specific lobby data as the server sent it (racing: `cars`), read by the game's own mapper. */
+  raw: Record<string, unknown>;
+}
+
 export interface RoomSnapshot {
   serverNow: string;
   room: GameRoom;
@@ -144,6 +152,7 @@ export interface RoomSnapshot {
   participants: Participant[];
   session: SessionSnapshot | null;
   results: ResultRow[];
+  lobby: LobbyInfo;
 }
 
 export interface Invitation {

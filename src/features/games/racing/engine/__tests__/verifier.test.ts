@@ -8,6 +8,7 @@ import { sourceHash } from '../../../../../../tools/racing/sources.mjs';
 import { SNAPSHOT_EVERY_TICKS } from '../config.ts';
 import { decodeSnapshots, encodeSnapshots } from '../tape.ts';
 import { verifySubmission } from '../verify.ts';
+import { PAINTS, VEHICLES } from '../vehicles.ts';
 import { drive, ENTRY, SETTINGS } from './support.ts';
 
 const ROOT = fileURLToPath(new URL('../../../../../../', import.meta.url));
@@ -126,6 +127,37 @@ describe('racing-verify handler', () => {
     const res = await handle(post({ room: ROOM, car: CAR, tape: honest.tape }), ENV, http);
     assert.equal(res.status, 422);
     assert.equal(calls.filter((c) => c.url.endsWith('/rpc/racing_submit_record')).length, 0);
+  });
+
+  it('replays with the car chosen in the lobby and refuses a phone that drove another one', async () => {
+    const lobby = { status: 200, body: { ...OPEN_OK.body, car: { vehicle_id: ENTRY.vehicleId, paint: ENTRY.paint } } };
+    const ok = fakeSupabase({ racing_submit_open: lobby, racing_submit_record: RECORD_OK });
+    const res = await handle(post({ room: ROOM, car: CAR, tape: honest.tape }), ENV, ok.http);
+    assert.equal(res.status, 200);
+    assert.equal(ok.calls.find((c) => c.url.endsWith('/rpc/racing_submit_record'))!.body!.p_vehicle, ENTRY.vehicleId);
+
+    for (const other of [{ vehicleId: 'vortex_r', paint: ENTRY.paint }, { vehicleId: ENTRY.vehicleId, paint: ENTRY.paint + 1 }, null]) {
+      const bad = fakeSupabase({ racing_submit_open: lobby, racing_submit_record: RECORD_OK });
+      const r = await handle(post({ room: ROOM, car: other, tape: honest.tape }), ENV, bad.http);
+      assert.equal(r.status, 422);
+      assert.equal(((await r.json()) as { reason: string }).reason, 'car_mismatch');
+      assert.equal(bad.calls.filter((c) => c.url.endsWith('/rpc/racing_submit_record')).length, 0);
+    }
+    // The tape was driven with another car, though the phone claims the lobby's: the replay does not match.
+    const swapped = { status: 200, body: { ...OPEN_OK.body, car: { vehicle_id: 'vortex_r', paint: ENTRY.paint } } };
+    const sw = fakeSupabase({ racing_submit_open: swapped, racing_submit_record: RECORD_OK });
+    const r = await handle(post({ room: ROOM, car: { vehicleId: 'vortex_r', paint: ENTRY.paint }, tape: honest.tape }), ENV, sw.http);
+    assert.equal(r.status, 422);
+    assert.equal(sw.calls.filter((c) => c.url.endsWith('/rpc/racing_submit_record')).length, 0);
+  });
+
+  it('knows the same cars and paints as the database (racing_lobby migration)', () => {
+    const sql = readFileSync(`${ROOT}supabase/migrations/20261214000000_racing_lobby.sql`, 'utf8');
+    const m = sql.match(/select vehicle in \(([^)]*)\) and paint between 0 and (\d+);/);
+    assert.ok(m, '_racing_car_ok not found');
+    const ids = m[1]!.split(',').map((x) => x.trim().replace(/'/g, ''));
+    assert.deepEqual(ids, VEHICLES.map((v) => v.id));
+    assert.equal(Number(m[2]), PAINTS.length - 1);
   });
 
   it('refuses a tampered tape and records nothing', async () => {
