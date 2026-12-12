@@ -168,3 +168,10 @@ includes the agent proxy and is not quoted), more than 8 simultaneous users, iOS
 The server catalogue and the rooms above are for server-judged multiplayer games. Games that run on the phone alone (no room, no server score) live in
 `src/features/games/solo/`. The first is the Subway Game, a hoverboard time trial ported from the MIT-licensed upstream project: `docs/SUBWAY-GAME.md`.
 Its results stay on the phone (a client-sent score is not trusted, RULES J.1).
+
+## Subway race (2026-12-12)
+Fourth server game: up to 7 riders race the Subway course at the same time; times are verified by replaying input tapes in the Edge Function
+`subway-verify`; day/week/year/all-time leaderboards for solo and race. Migration `20261212000000_subway_race.sql` (applied to the live project by
+hand through the Management API, so not in Supabase's migration history), rollback, `local_subway.py` 95/95, `live_subway.py` 32/32.
+Everything, including what is not verified: `docs/SUBWAY-GAME.md` §5.
+

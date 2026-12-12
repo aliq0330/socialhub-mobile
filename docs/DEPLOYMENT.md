@@ -12,7 +12,11 @@ merge to main  ──►  .github/workflows/deploy.yml
                       2. database-plan     supabase db push --dry-run   (prints what WOULD run; refuses if the history is not baselined)
                       3. database          supabase db push             (only if something is pending; waits for approval if you set reviewers)
                       4. app               eas update --branch preview  (only after the database job succeeded or had nothing to do)
+                      5. functions         supabase functions deploy subway-verify --no-verify-jwt --use-api --yes  (same condition as app)
 ```
+The Edge Function checks the user itself (`/auth/v1/user`), so JWT verification at the gateway is off. It reads `SUPABASE_URL` and
+`SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEYS`), which Supabase provides to every function; no secret is set by the workflow.
+First deployed by hand on 2026-12-12 (version 3 is the current bundle).
 `ci.yml` runs type check + tests on every pull request with no secrets.
 `web.yml` (separate, also on merge to `main`) builds the web version and writes it to the `gh-pages` branch for GitHub Pages; see `docs/WEB.md`.
 

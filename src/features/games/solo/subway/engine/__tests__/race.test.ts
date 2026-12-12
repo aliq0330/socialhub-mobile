@@ -151,3 +151,43 @@ describe('solo run tape for the leaderboard', () => {
     assert.equal(s.fullRunTape(), null, 'practice from a checkpoint is never sent');
   });
 });
+
+describe('subway race: other math libraries', () => {
+  it('verifies the same time when sin, cos, atan2, exp, acos and asin round differently (Hermes on the phone vs V8 on the server)', () => {
+    const tape: RaceTape = [pilotAttempt()];
+    const own = (t: number) => pilot(t, { jumps: [30.604 - 2 / 120] });
+    const g = new Run();
+    const inputs: Control[] = [];
+    while (g.finish === undefined && !g.reason) {
+      const u = own(g.time);
+      inputs.push(u);
+      g.step(u);
+    }
+    const ownTape: RaceTape = [encodeAttempt(inputs)];
+    const before = verifyTape(ownTape, { solo: true });
+    assert.equal(before.ok, true);
+    assert.equal(verifyTape(tape, { solo: true }).error, 'pilot');
+
+    const names = ['sin', 'cos', 'atan2', 'exp', 'acos', 'asin'] as const;
+    const saved = names.map((n) => Math[n]);
+    for (const sign of [1, -1]) {
+      // One unit in the last place, up or down: what a different libm may return.
+      names.forEach((n, i) => {
+        const f = saved[i] as (...a: number[]) => number;
+        (Math as unknown as Record<string, unknown>)[n] = (...a: number[]) => {
+          const v = f(...a);
+          return v * (1 + sign * Number.EPSILON);
+        };
+      });
+      try {
+        const after = verifyTape(ownTape, { solo: true });
+        assert.equal(after.ok, true);
+        assert.equal(after.timeMs, before.timeMs);
+      } finally {
+        names.forEach((n, i) => {
+          (Math as unknown as Record<string, unknown>)[n] = saved[i];
+        });
+      }
+    }
+  });
+});
