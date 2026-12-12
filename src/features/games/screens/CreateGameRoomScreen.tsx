@@ -10,7 +10,7 @@ import { Button, Card, Chip, EmptyState, Notice, Screen, Text, TextField } from 
 import { defaultSettings, GAME_MANIFESTS, GAME_SETTINGS } from '../engine/catalog';
 import type { Visibility } from '../engine/types';
 import { useGameAction } from '../hooks/gameQueries';
-import { gameTexts } from '../labels';
+import { autoStartTexts, gameTexts } from '../labels';
 import { gamesService } from '../services';
 
 import { SettingsForm } from '../components/SettingsForm';
@@ -38,7 +38,7 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
   const action = useGameAction();
   const [name, setName] = useState(() => t('games.create.defaultName', { name: gameTexts(gameId).name }));
   const atVenue = !!venueRoomId;
-  // A race (autoStart): the host only picks how many riders; it starts by itself when the last one joins.
+  // A race (autoStart): the host picks how many riders / drivers (plus the game's own settings); it starts by itself when the last one joins.
   const autoStart = manifest?.autoStart === true;
   const [visibility, setVisibility] = useState<Visibility>(atVenue ? 'private' : initialVisibility === 'private' || initialVisibility === 'friends' ? initialVisibility : 'public');
   const [maxPlayers, setMax] = useState(() => (manifest ? Math.min(manifest.maxPlayers, Math.max(manifest.minPlayers, 4)) : 2));
@@ -84,9 +84,9 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
           <View style={styles.chips}>{VIS.map((v) => <Chip key={v.value} label={v.label} selected={visibility === v.value} onPress={() => setVisibility(v.value)} />)}</View>
         </View>
         <View style={styles.field}>
-          <Text variant="captionStrong" tone="secondary">{autoStart ? t('games.subway.create.riders') : t('games.create.maxPlayers')}</Text>
+          <Text variant="captionStrong" tone="secondary">{autoStart ? autoStartTexts(gameId).seats : t('games.create.maxPlayers')}</Text>
           <View style={styles.chips}>{range(manifest.minPlayers, manifest.maxPlayers).map((n) => <Chip key={n} label={String(n)} selected={maxPlayers === n} onPress={() => setMax(n)} />)}</View>
-          {autoStart ? <Text variant="caption" tone="muted">{t('games.subway.create.ridersHint')}</Text> : null}
+          {autoStart ? <Text variant="caption" tone="muted">{autoStartTexts(gameId).seatsHint}</Text> : null}
         </View>
         {atVenue || autoStart ? null : (
           <>

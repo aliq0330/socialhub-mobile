@@ -42,6 +42,8 @@ export const unavailableGamesService: GamesService = {
   submitSubway: () => no(),
   subwayLeaderboard: () => no(),
   subwayGhosts: () => ({ send: () => undefined, close: () => undefined }),
+  submitRacing: () => no(),
+  racingGhosts: () => ({ send: () => undefined, close: () => undefined }),
   subscribeRoom: (_roomId, handlers) => {
     handlers.onStatus('closed');
     return () => undefined;

@@ -98,6 +98,10 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
             <Button label={t('games.subway.board.open')} icon="trophy-outline" variant="secondary" onPress={() => router.push(ROUTES.subwayLeaderboard())} />
           </>
         ) : null}
+        {gameId === 'racing' ? (
+          // Racing also has a practice mode on the phone alone (no room, no ranking).
+          <Button label={t('games.racingRoom.detail.practice')} icon="person-outline" variant="secondary" onPress={() => router.push(ROUTES.gameSolo('racing'))} />
+        ) : null}
 
         <Card>
           <View style={styles.section}>

@@ -4,7 +4,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BEST_KEY, improveBestTable, parseBestTable, type BestTable } from './engine/best';
 import type { RaceResult } from './engine/race';
 import type { QualityLevel } from './engine/quality';
-import type { SteerSensitivity } from './engine/input';
+import { STEER_SENSITIVITY, type SteerSensitivity } from './engine/input';
+import { DEFAULT_LAPS, LAP_OPTIONS } from './engine/config';
+import { getMode } from './engine/modes';
+import { QUALITY_LEVELS } from './engine/quality';
+import { DEFAULT_TRACK_ID, getTrackDef } from './engine/tracks';
+import { DEFAULT_VEHICLE_ID, PAINTS, getVehicle } from './engine/vehicles';
 
 /** Personal bests (this phone only). Storage failures never matter to the game. */
 export function useRacingBests(): { table: BestTable; record: (key: string, result: RaceResult) => boolean } {
@@ -43,9 +48,10 @@ export interface RacingPrefs {
   sensitivity: SteerSensitivity;
 }
 
-/** The last choices of the setup screen and the steering sensitivity (this phone only). */
-export function useRacingPrefs(defaults: RacingPrefs): [RacingPrefs, (patch: Partial<RacingPrefs>) => void] {
+/** The last choices of the setup screen and the steering sensitivity (this phone only). The third value: the stored choices are read. */
+export function useRacingPrefs(defaults: RacingPrefs): [RacingPrefs, (patch: Partial<RacingPrefs>) => void, boolean] {
   const [prefs, setPrefs] = useState<RacingPrefs>(defaults);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     let alive = true;
     AsyncStorage.getItem(PREFS_KEY)
@@ -54,7 +60,10 @@ export function useRacingPrefs(defaults: RacingPrefs): [RacingPrefs, (patch: Par
         const v = JSON.parse(raw) as Partial<RacingPrefs>;
         setPrefs((p) => ({ ...p, ...v }));
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setLoaded(true);
+      });
     return () => {
       alive = false;
     };
@@ -66,5 +75,21 @@ export function useRacingPrefs(defaults: RacingPrefs): [RacingPrefs, (patch: Par
       return next;
     });
   }, []);
-  return [prefs, update];
+  return [prefs, update, loaded];
+}
+
+export const DEFAULT_RACING_PREFS: RacingPrefs = { trackId: DEFAULT_TRACK_ID, vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', quality: 'medium', sensitivity: 'medium' };
+const SENSITIVITIES = Object.keys(STEER_SENSITIVITY) as SteerSensitivity[];
+
+/** Stored choices from an older app version or a damaged value are mapped back to valid ones. */
+export function sanitizeRacingPrefs(p: RacingPrefs): RacingPrefs {
+  return {
+    trackId: getTrackDef(p.trackId).id,
+    vehicleId: getVehicle(p.vehicleId).id,
+    paint: Number.isInteger(p.paint) && p.paint >= 0 && p.paint < PAINTS.length ? p.paint : 0,
+    laps: (LAP_OPTIONS as readonly number[]).includes(p.laps) ? p.laps : DEFAULT_LAPS,
+    mode: getMode(p.mode).id,
+    quality: QUALITY_LEVELS.includes(p.quality) ? p.quality : 'medium',
+    sensitivity: SENSITIVITIES.includes(p.sensitivity) ? p.sensitivity : 'medium',
+  };
 }

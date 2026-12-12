@@ -1,3 +1,4 @@
+import { RACING_LAPS, RACING_TRACK_IDS } from './racing.ts';
 import { MEMORY_DIFFICULTIES, MEMORY_SECONDS } from './rules/memory.ts';
 import { TRIVIA_CATEGORIES, TRIVIA_ROUNDS, TRIVIA_SECONDS } from './rules/trivia.ts';
 import { WORD_LIVES, WORD_MAX_WORDS, WORD_SECONDS } from './rules/word.ts';
@@ -29,6 +30,11 @@ export const GAME_MANIFESTS: readonly GameManifest[] = [
     multiplayer: true, teams: false, spectators: false, requiresRealtime: true, requiresVenue: false, hiddenInformation: false, turnBased: false,
     autoStart: true, platforms: ['ios', 'android', 'web'],
   },
+  {
+    id: 'racing', version: '1.0.0', category: 'reflex', icon: 'car-sport-outline', minPlayers: 2, maxPlayers: 8, estimatedMinutes: 5,
+    multiplayer: true, teams: false, spectators: false, requiresRealtime: true, requiresVenue: false, hiddenInformation: false, turnBased: false,
+    autoStart: true, platforms: ['ios', 'android', 'web'],
+  },
 ];
 
 /** One field of a room's settings form. Labels are translated by key (`games.settings.<key>...`). */
@@ -55,6 +61,12 @@ export const GAME_SETTINGS: Readonly<Record<string, readonly SettingField[]>> = 
   ],
   // Same course and rules for everyone: the only choice is the number of riders (the room's seats).
   subway: [],
+  // SocialHub Racing: everyone drives the same circuit, laps and mode; each player picks their own car (docs/RACING-GAME.md §3).
+  racing: [
+    { key: 'track', kind: 'choice', options: RACING_TRACK_IDS, default: 'city_night' },
+    { key: 'laps', kind: 'choice', options: RACING_LAPS, default: 3 },
+    { key: 'mode', kind: 'choice', options: ['classic', 'nitro', 'drift'], default: 'classic' },
+  ],
 };
 
 export function defaultSettings(gameId: string): Record<string, string | number> {

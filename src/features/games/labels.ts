@@ -1,5 +1,6 @@
 import { translate } from '../../core/i18n/translate.ts';
 import type { TriviaCategory } from './engine/rules/trivia.ts';
+import type { DriverStatus } from './engine/racing.ts';
 import type { RiderStatus } from './engine/subway.ts';
 import type { ChatInviteState, GameCategory, Outcome } from './engine/types.ts';
 
@@ -57,6 +58,12 @@ const TEXTS: Record<string, () => GameTexts> = {
     description: translate('games.catalog.subway.description'),
     rules: [translate('games.catalog.subway.rule1'), translate('games.catalog.subway.rule2'), translate('games.catalog.subway.rule3'), translate('games.catalog.subway.rule4')],
   }),
+  racing: () => ({
+    name: translate('games.catalog.racing.name'),
+    tagline: translate('games.catalog.racing.tagline'),
+    description: translate('games.catalog.racing.description'),
+    rules: [translate('games.catalog.racing.rule1'), translate('games.catalog.racing.rule2'), translate('games.catalog.racing.rule3'), translate('games.catalog.racing.rule4')],
+  }),
   memory: () => ({
     name: translate('games.catalog.memory.name'),
     tagline: translate('games.catalog.memory.tagline'),
@@ -81,6 +88,13 @@ export const RIDER_STATUS_LABEL: Record<RiderStatus, string> = {
   get left() { return translate('games.subway.status.left'); },
 };
 
+export const DRIVER_STATUS_LABEL: Record<DriverStatus, string> = {
+  get racing() { return translate('games.racingRoom.status.racing'); },
+  get finished() { return translate('games.racingRoom.status.finished'); },
+  get dnf() { return translate('games.racingRoom.status.dnf'); },
+  get left() { return translate('games.racingRoom.status.left'); },
+};
+
 export const OUTCOME_LABEL: Record<Outcome, string> = {
   get win() { return translate('games.results.win'); },
   get loss() { return translate('games.results.loss'); },
@@ -100,6 +114,21 @@ export function settingValueLabel(key: string, value: string | number): string {
     }
   }
   if (key === 'seconds' && typeof value === 'number') return translate('games.settings.secondsValue', { count: value });
+  if (key === 'track') {
+    switch (value) {
+      case 'coastal_highway': return translate('games.racing.tracks.coastal_highway.name');
+      case 'mountain_pass': return translate('games.racing.tracks.mountain_pass.name');
+      default: return translate('games.racing.tracks.city_night.name');
+    }
+  }
+  if (key === 'mode') {
+    switch (value) {
+      case 'nitro': return translate('games.racing.modes.nitro.name');
+      case 'drift': return translate('games.racing.modes.drift.name');
+      default: return translate('games.racing.modes.classic.name');
+    }
+  }
+  if (key === 'laps' && typeof value === 'number') return translate('games.racing.lapsValue', { count: value });
   return String(value);
 }
 
@@ -112,8 +141,27 @@ export function settingLabel(key: string): string {
     case 'lives': return translate('games.settings.lives');
     case 'max_words': return translate('games.settings.maxWords');
     case 'difficulty': return translate('games.settings.difficulty');
+    case 'track': return translate('games.settings.track');
+    case 'laps': return translate('games.settings.laps');
+    case 'mode': return translate('games.settings.mode');
     default: return key;
   }
+}
+
+/** Texts of a race room that starts by itself (autoStart): Subway speaks of riders, Racing of drivers. */
+export function autoStartTexts(gameId: string): { seats: string; seatsHint: string; lobby: (seatsLeft: number) => string } {
+  if (gameId === 'racing') {
+    return {
+      seats: translate('games.racingRoom.create.drivers'),
+      seatsHint: translate('games.racingRoom.create.driversHint'),
+      lobby: (n) => (n > 0 ? translate('games.racingRoom.lobby.auto', { count: n }) : translate('games.racingRoom.lobby.full')),
+    };
+  }
+  return {
+    seats: translate('games.subway.create.riders'),
+    seatsHint: translate('games.subway.create.ridersHint'),
+    lobby: (n) => (n > 0 ? translate('games.subway.lobby.auto', { count: n }) : translate('games.subway.lobby.full')),
+  };
 }
 
 /** Display name of a person (display name, else user name). Never invented text. */

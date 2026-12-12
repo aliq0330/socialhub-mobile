@@ -3,11 +3,14 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as THREE from 'three';
 
-import { MAX_STEPS_PER_FRAME, STEP } from '../engine/config';
-import { inputFromControls, steerFromButtons, type HeldControls, type SteerSensitivity } from '../engine/input';
+import { COUNTDOWN_SECONDS, GHOST_HZ, MAX_STEPS_PER_FRAME, PHYSICS_HZ, STEP } from '../engine/config';
+import type { GhostCar, GhostPose } from '../engine/ghost';
+import { inputFromControls, NO_INPUT, steerFromButtons, type HeldControls, type SteerSensitivity } from '../engine/input';
 import { smooth } from '../engine/math';
 import { feedGovernor, newGovernor, QUALITY, type QualityLevel } from '../engine/quality';
 import { countdownLeft, createRace, raceResults, raceTime, stepRace, type RaceEvent, type RaceResult, type RaceSettings, type RaceState } from '../engine/race';
+import { createTapeRecorder, type RaceTape, type TapeRecorder } from '../engine/tape';
+import { ghostSettings } from '../engine/verify';
 import { createRacingView, type RacingView } from '../rendering/racingView';
 
 /** HUD numbers go to React at most this often (the 3D view itself draws every frame). */
@@ -53,13 +56,34 @@ export interface RaceSetup {
   paint: number;
 }
 
+/**
+ * A multiplayer (ghost) race: the server's clock starts it, the phone records the tape for the verifier, sends its pose for the
+ * others and draws their ghosts. Without it the stage runs a practice race.
+ */
+export interface OnlineRace {
+  /** Grid slot of this driver (its place in the room's player list). */
+  slot: number;
+  /** Server race clock: seconds since the green light (negative before it), null while unknown. */
+  raceClock: () => number | null;
+  /** The other drivers to draw this frame, at my own race time (s since my green light, negative on the grid). */
+  ghosts: (raceTime: number) => readonly GhostCar[];
+  /** Called GHOST_HZ times a second with this car's pose (for the ghost topic). */
+  onPose: (pose: GhostPose, finished: boolean) => void;
+  /** Live place among the ghosts drawn this frame, for the HUD. */
+  place: (distance: number, finished: boolean, ghosts: readonly GhostCar[]) => { position: number; total: number };
+  /** Set when this driver is out (time up, gave up): the car only brakes, nothing more is recorded. */
+  stopped: MutableRefObject<boolean>;
+}
+
 interface Props {
   setup: RaceSetup;
+  online?: OnlineRace;
   quality: QualityLevel;
   held: MutableRefObject<HeldControls>;
   sensitivity: MutableRefObject<SteerSensitivity>;
   onHud: (frame: RacingHudFrame) => void;
-  onFinish: (results: RaceResult[]) => void;
+  /** `tape` only in an online race: what goes to the verifier. */
+  onFinish: (results: RaceResult[], tape?: RaceTape) => void;
   onStatus: (status: StageStatus, error: string | null) => void;
   attempt: number;
 }
@@ -69,7 +93,7 @@ interface Props {
  * steps (an accumulator, at most MAX_STEPS_PER_FRAME per frame); the view draws between the last two steps. Touch buttons are
  * read from `held` every physics step; the HUD gets a snapshot ten times a second.
  */
-export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, quality, held, sensitivity, onHud, onFinish, onStatus, attempt }, ref) {
+export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, held, sensitivity, onHud, onFinish, onStatus, attempt }, ref) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const paused = useRef(false);
   const stop = useRef<(() => void) | null>(null);
@@ -79,6 +103,8 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
   cb.current = { onHud, onFinish, onStatus };
   const setupRef = useRef(setup);
   setupRef.current = setup;
+  const onlineRef = useRef(online);
+  onlineRef.current = online;
 
   useImperativeHandle(ref, () => ({
     restart: () => restartRef.current?.(),
@@ -119,12 +145,20 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
       let finished = false;
       let flash: RacingHudFrame['flash'] = null;
       const pending: RaceEvent[] = [];
+      let recorder: TapeRecorder | null = null;
+      let started = false;
+      let lastPose = 0;
 
       const build = () => {
         const s = setupRef.current;
         view?.dispose();
         view = null;
-        race = createRace(s.settings, [{ id: PLAYER, vehicleId: s.vehicleId, paint: s.paint }]);
+        const net = onlineRef.current;
+        race = net
+          ? createRace(ghostSettings(s.settings), [{ id: PLAYER, vehicleId: s.vehicleId, paint: s.paint, slot: net.slot }], COUNTDOWN_SECONDS)
+          : createRace(s.settings, [{ id: PLAYER, vehicleId: s.vehicleId, paint: s.paint }]);
+        recorder = net ? createTapeRecorder() : null;
+        started = !net;
         if (!renderer) {
           const canvas = ((gl as unknown as { canvas?: HTMLCanvasElement }).canvas ?? {
             width: gl.drawingBufferWidth,
@@ -162,19 +196,35 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
           raf = requestAnimationFrame(frame);
           const dtMs = last ? now - last : 16.7;
           last = now;
-          if (paused.current) {
+          const net = onlineRef.current;
+          if (paused.current && !net) {
             last = 0; // nothing runs while paused; the first frame after it carries no missed time
             return;
           }
+          // Online: the race (with its 3-2-1) starts on the server's clock, the same moment on every phone.
+          if (!started) {
+            const sec = net?.raceClock() ?? null;
+            if (sec !== null && sec >= -COUNTDOWN_SECONDS) {
+              started = true;
+              acc = 0;
+            }
+          }
           const lowered = feedGovernor(governor, dtMs);
           if (lowered) view.setQuality(lowered);
-          acc += Math.min(dtMs / 1000, MAX_STEPS_PER_FRAME * STEP);
+          if (started) acc += Math.min(dtMs / 1000, MAX_STEPS_PER_FRAME * STEP);
           let steps = 0;
+          const mine = race.cars[0]!;
           while (acc >= STEP && steps < MAX_STEPS_PER_FRAME) {
             steer = steerFromButtons(steer, held.current, STEP, sensitivity.current);
-            const input = inputFromControls(steer, held.current, respawnAsk.current);
+            let input = inputFromControls(steer, held.current, respawnAsk.current);
             respawnAsk.current = false;
+            const out = net?.stopped.current === true;
+            // The tape holds exactly the inputs the car got, up to and including the step that crosses the line.
+            const recording = recorder !== null && !out && mine.progress.finishTick === null;
+            if (out) input = { ...NO_INPUT, brake: 1 };
+            else if (recording) input = recorder!.input(input);
             stepRace(race, { [PLAYER]: input });
+            if (recording) recorder!.after(mine.state);
             for (const e of race.events) {
               if (e.carId !== PLAYER && e.otherId !== PLAYER && e.type !== 'go') continue;
               pending.push(e);
@@ -187,17 +237,35 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
             steps++;
           }
           if (steps === MAX_STEPS_PER_FRAME) acc = 0;
-          view.camera.intro = race.phase === 'countdown' ? smooth(0.2, 3, countdownLeft(race)) : 0;
+          view.camera.intro = !started ? 1 : race.phase === 'countdown' ? smooth(0.2, 3, countdownLeft(race)) : 0;
+          const myTime = (race.tick - race.goTick) / PHYSICS_HZ;
+          const ghosts = net ? net.ghosts(myTime) : [];
+          if (net) {
+            view.setGhosts(ghosts);
+            if (started && now - lastPose >= 1000 / GHOST_HZ) {
+              lastPose = now;
+              const c = mine.state;
+              net.onPose({ t: myTime, x: c.x, y: c.y, z: c.z, heading: c.heading, vx: c.vx, vz: c.vz, d: mine.progress.distance, lap: mine.progress.lap }, mine.progress.finishTick !== null);
+            }
+          }
           view.draw(acc / STEP, dtMs / 1000, pending);
           pending.length = 0;
           gl.endFrameEXP();
           if (race.phase === 'finished' && !finished) {
             finished = true;
-            cb.current.onFinish(raceResults(race));
+            if (!(net?.stopped.current === true)) cb.current.onFinish(raceResults(race), recorder?.tape());
           }
           if (now - lastHud > HUD_INTERVAL_MS) {
             lastHud = now;
-            cb.current.onHud(hudOf(race, flash));
+            const hud = hudOf(race, flash);
+            if (net) {
+              const place = net.place(mine.progress.distance, mine.progress.finishTick !== null, ghosts);
+              hud.position = place.position;
+              hud.total = place.total;
+              for (const g of ghosts) hud.dots.push({ x: g.x, z: g.z, me: false });
+              if (!started) hud.countdown = 0;
+            }
+            cb.current.onHud(hud);
           }
         };
         raf = requestAnimationFrame(frame);

@@ -11,18 +11,18 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, Chip, Icon, ProgressBar, Text } from '@/shared/components';
 
 import { bestKey, formatLapTime } from '../engine/best';
-import { DEFAULT_LAPS, LAP_OPTIONS } from '../engine/config';
+import { LAP_OPTIONS } from '../engine/config';
 import { NO_CONTROLS, STEER_SENSITIVITY, type HeldControls, type SteerSensitivity } from '../engine/input';
 import { RACE_MODES, getMode } from '../engine/modes';
 import { QUALITY_LEVELS, type QualityLevel } from '../engine/quality';
 import { DEFAULT_SETTINGS, type RaceResult } from '../engine/race';
-import { DEFAULT_TRACK_ID, TRACKS, getTrackDef } from '../engine/tracks';
-import { DEFAULT_VEHICLE_ID, PAINTS, VEHICLES, getVehicle, paintOf, statBars } from '../engine/vehicles';
+import { TRACKS } from '../engine/tracks';
+import { PAINTS, VEHICLES, getVehicle, paintOf, statBars } from '../engine/vehicles';
 import { RacingControls } from '../components/RacingControls';
 import { HudCenter, HudMap, HudSpeed, HudTop } from '../components/RacingHud';
 import { RacingStage, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from '../components/RacingStage';
 import { useRacingKeyboard } from '../components/useRacingKeyboard';
-import { useRacingBests, useRacingPrefs, type RacingPrefs } from '../store';
+import { DEFAULT_RACING_PREFS, sanitizeRacingPrefs, useRacingBests, useRacingPrefs } from '../store';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -54,26 +54,12 @@ const createStyles = (t: Theme) => ({
   light: { color: t.colors.onAccent },
 });
 
-const DEFAULT_PREFS: RacingPrefs = { trackId: DEFAULT_TRACK_ID, vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', quality: 'medium', sensitivity: 'medium' };
 const SENSITIVITIES = Object.keys(STEER_SENSITIVITY) as SteerSensitivity[];
 
 /** CSS colour of a paint for the swatches (paints are data in linear RGB; the display is sRGB). */
 function paintCss(c: readonly [number, number, number]): string {
   const s = (v: number) => Math.round(Math.pow(Math.min(1, Math.max(0, v)), 1 / 2.2) * 255);
   return `rgb(${s(c[0])}, ${s(c[1])}, ${s(c[2])})`;
-}
-
-/** Stored choices from an older app version or a damaged value are mapped back to valid ones. */
-function sanitize(p: RacingPrefs): RacingPrefs {
-  return {
-    trackId: getTrackDef(p.trackId).id,
-    vehicleId: getVehicle(p.vehicleId).id,
-    paint: Number.isInteger(p.paint) && p.paint >= 0 && p.paint < PAINTS.length ? p.paint : 0,
-    laps: (LAP_OPTIONS as readonly number[]).includes(p.laps) ? p.laps : DEFAULT_LAPS,
-    mode: getMode(p.mode).id,
-    quality: QUALITY_LEVELS.includes(p.quality) ? p.quality : 'medium',
-    sensitivity: SENSITIVITIES.includes(p.sensitivity) ? p.sensitivity : 'medium',
-  };
 }
 
 /**
@@ -90,8 +76,8 @@ export function RacingScreen() {
   const { width, height } = useWindowDimensions();
   useNoSwipeBack();
 
-  const [rawPrefs, setPrefs] = useRacingPrefs(DEFAULT_PREFS);
-  const prefs = sanitize(rawPrefs);
+  const [rawPrefs, setPrefs] = useRacingPrefs(DEFAULT_RACING_PREFS);
+  const prefs = sanitizeRacingPrefs(rawPrefs);
   const { table, record } = useRacingBests();
   const [setup, setSetup] = useState<RaceSetup | null>(null);
   const [status, setStatus] = useState<StageStatus>('loading');

@@ -43,9 +43,11 @@ Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, r
   (yerel Postgres 16: `/usr/lib/postgresql/16/bin`, `local_subway.py` gibi; rollback ve yeniden uygulama dahil).
 - ✅ 2.4 Edge Function `supabase/functions/racing-verify/` (handler + `engine.bundle.js` 37 KiB; `verifier.test.ts` 11 test; `deploy.yml`'e eklendi) + paketleyici `tools/racing/build-verifier.mjs` (`npm run racing:verifier`),
   paket kaynaktan eskiyse kırılan test. Merge sonrası `deploy.yml` fonksiyonu dağıtır (functions adımı listesine eklenmeli).
-- ⬜ 2.5 İstemci: oda kurma ayarları, lobi, tam ekran yarış görünümü (`src/features/games/games/racing/`), hayalet kanalı (~5 Hz poz,
-  alıcıda doğrulama), hayaletlerin çizimi (yarı saydam araç + isim), canlı sıra (hayalet ilerlemesinden, yalnızca ipucu), bitince bant gönderme,
-  sunucu sonuç kartı; tr + en metinler.
+- ✅ 2.5 İstemci: `engine/ghost.ts` (paket kodla/çöz + alıcıda aralık kontrolü, Hermite ara değerleme, 0,48 sn geriden çizim, canlı sıra),
+  `RacingStage` çevrim içi modu (sunucu saatiyle başlar, bant kaydeder, 5 Hz poz yollar, hayaletleri yarı saydam çizer), `games/racing/RacingRaceView.tsx`
+  (tam ekran, X ile çıkış, pes et, sıralama panosu, süre sınırı, bant gönderme + 3 deneme), `RacingResults.tsx`, `engine/racing.ts` (sunucu görünümü),
+  `catalog.ts` racing manifest + ayarlar (pist/tur/mod), servis `submitRacing` + `racingGhosts`, oda kurma/lobi metinleri oyuna göre, detayda
+  "Tek başına antrenman" butonu; tr + en. Araba: antrenmanda son seçilen (lobide araba seçimi Faz 4). Hayaletlerde isim etiketi yok (panoda isimler var).
 - ⬜ 2.6 Doğrulama: `tsc`, `npm test`, `i18n:check`, yerel SQL, web export, Chromium'da iki tarayıcı. **Canlı test** için Supabase yönetim
   token'ı gerekir (aşağı bak).
 - ⬜ 2.7 Dokümanlar (`docs/RACING-GAME.md`, `docs/GAME-ENGINE.md`, `PROJECT_PROGRESS.md`, bu dosya), PR, merge, Deploy'un yeşil olduğunu kontrol.
@@ -88,6 +90,7 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: Faz 2.5 bitti (istemci + hayaletler). `tsc` temiz, `npm test` 1042/1042, `i18n:check` yeşil. Henüz PR yok; sıradaki adım 2.6 doğrulama.
 - 2026-12-12: Faz 2.4 bitti: `racing-verify` (oturum kontrolü → `racing_submit_open` ile ayar + slot sunucudan → `verifySubmission` → `racing_submit_record`). Motor değişince `npm run racing:verifier` çalıştırılıp paket commit edilmeli (test kırılır). `npm test` 1029/1029.
 - 2026-12-12: Faz 2.2–2.3 bitti: `racing` oyunu (2–8, autoStart, ayarlar SQL'de), 8 sn geri sayım, 600 sn sınır, ilk bitirenden sonra 60 sn, drift modunda drift puanına göre sıra, `racing_runs`, servis rolü `racing_submit_open/record`, hayalet kanalı `can_use_subway_ghost` racing'i de kabul ediyor. Not: Subway rollback'i racing'den önce çalıştırılırsa racing dalı silinir; önce racing rollback'i.
 - 2026-12-12: Faz 2.1 bitti (bant + parçalı doğrulama; `RacerEntry.slot`; `config.ts` GHOST_HZ=5, SNAPSHOT_EVERY_TICKS=240, RACE_LIMIT_SECONDS=600). Devir notu PR #59 MERGED (`c4cf19c`).
