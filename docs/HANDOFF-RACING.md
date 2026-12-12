@@ -24,10 +24,23 @@ Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, r
 | 1 | Mimari rapor, motor, 3 pist, 5 araç, fizik, kamera, antrenman ekranı, HUD, kontroller | ✅ **MERGED** (PR [#58](https://github.com/aliq0330/socialhub-mobile/pull/58), `7eb0674`; CI, Web, Deploy yeşil; EAS `preview` güncellendi) |
 | 2 | **Hayaletli çok oyunculu yarış**: oda/lobi, eşzamanlı 3-2-1, hayaletler, sunucuda doğrulanan sonuç | ✅ **MERGED** (PR [#60](https://github.com/aliq0330/socialhub-mobile/pull/60), `461a066`; CI, Web, Deploy yeşil; migration + `racing-verify` canlıda; uçtan uca canlı yarış henüz yok) |
 | 3 | Yarış deneyimi: pist bazında liderlik (gün/hafta/yıl/tüm zamanlar), geçmiş, canlı sıralama iyileştirmesi, uygulama arka plandan dönünce devam, sıkı süre sınırı | ✅ **MERGED** (PR [#61](https://github.com/aliq0330/socialhub-mobile/pull/61), `ff7fbcb`; CI, Web, Deploy yeşil; canlı test `live_racing.py` 29/29) |
-| 4 | Sosyal + lobi cilası: herkesin araç/boya seçimi hayalette, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi | ⬜ |
+| 4 | Sosyal + lobi cilası: herkesin araç/boya seçimi hayalette, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi | 🔄 başladı (adımlar aşağıda) |
 | 5 | Görsel kalite + ses: lisanslı GLB araçlar (lisans kaydıyla), pist süsleri, motor/lastik/nitro sesleri | ⬜ |
 | 6 | Ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de hesaplanır (bugün ödül modülü mock) | ⬜ |
 | 7 | iPhone + çoklu cihaz testi, kota ölçümü, performans ayarı, yatay ekran (native modül + EAS build gerekir) | ⬜ |
+
+### Faz 4 adımları (her adım bitince ✅)
+Başlangıç durumu (inceleme, 2026-12-12): davet (`InvitePanel`) ve sohbette paylaşma (`ShareToChatPanel`) racing lobisinde zaten çalışıyor (Faz 7 ortak lobi);
+hayalet paketi her sürücünün araba/boyasını zaten taşıyor. Eksikler: lobide araba seçimi yok (antrenmanda son seçilen kullanılıyor, sunucu bilmiyor),
+hızlı eşleşme odası 8 koltuklu ve 2–4 kişiyle kurulduğu için kendiliğinden başlamıyor (ev sahibi "Başlat"a basmazsa bekliyor), ev sahibi devri yalnızca
+lobide (sonuç ekranında ev sahibi kaybolursa "Tekrar oyna" kilitleniyor), elle ev sahipliği verme yok, 8 kişilik yük testi yok.
+- ⬜ 4.1 Migration `20261214000000_racing_lobby.sql` + rollback + yerel doğrulama `local_racing_lobby.py`: lobide araba/boya (`racing_set_car`, tablo
+  `racing_lobby_cars`, yarış başlayınca kilitli, `game_state` içinde `lobby.cars`, yarış görünümünde `cars`), hızlı eşleşme odası 20 sn sonra kendiliğinden
+  başlar (`game_rooms.auto_start_at`), ev sahibi devri sonuç ekranında da, elle devir `game_transfer_host`.
+- ⬜ 4.2 `racing-verify` sunucunun kaydettiği arabayla yeniden oynatır (başka araba = `car_mismatch`), testler.
+- ⬜ 4.3 İstemci: lobide araba/boya seçici + oyuncu listesinde arabalar, hayaletler sunucudaki arabayla, hızlı eşleşme geri sayımı, "Ev sahipliğini ver", tr + en.
+- ⬜ 4.4 Doğrulama: tsc, `npm test`, i18n, yerel SQL, web + Chromium, canlı test + **8 kişilik yük testi** (atılabilir kullanıcılar).
+- ⬜ 4.5 Dokümanlar, PR, merge, Deploy kontrolü.
 
 ### Faz 3 adımları (her adım bitince ✅)
 - ✅ 3.0 Notlar düzeltildi: PR #60 MERGED, Deploy günlüğü (migration + `racing-verify`) ve canlı veritabanı sorgusu kaydedildi.
@@ -102,6 +115,7 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: **Faz 4 başladı** (dal `claude/intelligent-turing-4venc8`, `main` `38a4629` üstünde). İnceleme ve adım listesi yukarıda.
 - 2026-12-12: **Faz 3 bitti.** PR #61 MERGED (`ff7fbcb`); Deploy migration `20261213000000_racing_boards.sql` ve `racing-verify`'ı uyguladı, EAS yayımlandı. Canlı test `SBT=proxy-injected python3 supabase/verification/live_racing.py` 29/29 (ilk çalıştırma 28/29: betikteki kurcalama denemesi zayıftı, düzeltildi). Sıradaki: **Faz 4** (lobide araba/boya seçimi, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi). Not: merge ve elle SQL bu ortamda izin denetimine takılabilir; sahip onay verirse çalışır.
 - 2026-12-12: Faz 3.1–3.3 bitti, 3.4'ün yerel kısmı bitti; canlı test betiği `live_racing.{py,mjs}` yazıldı (merge sonrası çalıştırılacak). PR [#61](https://github.com/aliq0330/socialhub-mobile/pull/61) açıldı. Sıradaki: CI, merge, Deploy, canlı test.
 - 2026-12-12: PR #60 MERGED (`461a066`); Deploy migration'ı ve `racing-verify`'ı uyguladı (günlükte görüldü); canlı DB'de `racing` + `racing_runs` (RLS açık, 0 satır). Bu oturumda yönetim API'si var. Faz 3 başladı (dal `claude/intelligent-turing-4venc8`).
