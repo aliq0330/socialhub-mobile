@@ -148,7 +148,7 @@ starts, and the verifier replays with it. A driver without a lobby choice (an ap
   passes (like the Subway verifier).
 - Ghosts are drawn about half a second in the past, so a ghost beside you is really a little further ahead; the live order corrects for it.
 - Quota: 8 drivers × 5 Hz → 40 messages/s sent and ~280/s delivered (each message reaches 7 others); a 3-minute 8-driver race is roughly
-  50 k delivered Realtime messages. Phase 4 measures delivery with 8 real sockets (§9); the dashboard's own message count was not read.
+  50 k delivered Realtime messages. Phase 4 measured it with 8 real sockets: every packet arrived (§9); the dashboard's own message count was not read.
 
 ### 3.4 The authoritative-server design that was not chosen
 A race server (e.g. Cloudflare Durable Objects) running `stepRace` for the room at 60 Hz, clients sending inputs only, snapshots at 20 Hz,
@@ -161,7 +161,7 @@ client prediction + reconciliation. It would allow car contact but needs a host,
 | 1 | Analysis (this document), engine, Three.js render system, 5 placeholder cars, 3 circuits, chase camera, vehicle physics, practice screen, HUD, touch + keyboard controls, quality levels, local bests | **MERGED** (PR #58) |
 | 2 | Ghost multiplayer: `racing` room game (migration + rollback + local verification), tape + segmented verification, `racing-verify` Edge Function, online race view with ghosts, room settings, results | **CODE_COMPLETE**, not proven live (§7) |
 | 3 | Per-circuit leaderboards (day/week/year/all), race history, better live order, resume after backgrounding, tighter time bound | **MERGED** (PR #61), live test 29/29 (§8) |
-| 4 | Social + lobby polish: car/paint choice per player in the lobby, invite/quick match/share to chat, host handover, 8-player load test | **CODE_COMPLETE** (§9); live load test after the merge |
+| 4 | Social + lobby polish: car/paint choice per player in the lobby, invite/quick match/share to chat, host handover, 8-player load test | **MERGED** (PR #63), live test + 8-driver load test 39/39 (§9) |
 | 5 | Visual quality: licensed GLB cars (recorded licence), better track dressing, light post-processing on High only, audio | NOT_STARTED |
 | 6 | Rewards backend (XP, coins, unlocks) computed in SQL from server results; replaces the mock rewards service | NOT_STARTED |
 | 7 | Device tests (iPhone, 2+ phones), quota measurement, performance tuning, landscape (needs a native build) | NOT_STARTED |
@@ -303,7 +303,5 @@ drivers in Turkish and English (long names cut with an ellipsis, buttons fit), t
 "the race is starting…", the first visit sends the phone's car, two taps send two choices in order, "Make host" asks before handing over.
 No page errors. **Not checked:** a phone; the real lobby against the live server before the merge.
 
-**Live** (after the merge): `SBT=proxy-injected python3 supabase/verification/live_racing_lobby.py` (10 throwaway users, deleted
-afterwards): lobby cars and refusals, hand-over, an 8-driver race with every phone sending its ghost at 5 Hz and counting what it receives,
-eight verifications at about the same time, host gone 90 s on the results screen, quick match. Result: see the handoff notes.
+**Live** (after the merge, PR #63 `a17e06a`; Deploy applied the migration and `racing-verify`): `SBT=proxy-injected python3 supabase/verification/live_racing_lobby.py` 39/39 (2026-12-12, 10 throwaway users, deleted afterwards; user / room / run / car counts equal before and after): lobby cars and refusals (not in the room, unknown car, paint 8), seven cars picked at once and seen by everyone, hand-over by hand both ways and refused for a non-host; 8 drivers in one room, the last seat starts the race, cars locked, the race view has the lobby cars (none for the late driver), another car than the lobby's `car_mismatch`, all 8 tapes verified with the replay's time, places follow the times, every run records its car; **ghosts: 8 phones at 5 Hz for the whole race (~85 s): 3154 packets sent (~37/s), 22 078 delivered of 22 078 expected (each to the 7 others, ~260/s): 100 % per pair, no throttling seen**; host gone 90 s on the results screen → another driver is host and can play again; quick match: two drivers matched, the room started by itself after ~20 s with their lobby cars. Verification round trips 1.4–2.9 s for 8 at once (measured through the sandbox proxy: NOT real latency). The Phase 2–3 live test `live_racing.py` was run again afterwards: 29/29. The Realtime usage on the dashboard was not read.
 

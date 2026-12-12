@@ -24,7 +24,7 @@ Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, r
 | 1 | Mimari rapor, motor, 3 pist, 5 araç, fizik, kamera, antrenman ekranı, HUD, kontroller | ✅ **MERGED** (PR [#58](https://github.com/aliq0330/socialhub-mobile/pull/58), `7eb0674`; CI, Web, Deploy yeşil; EAS `preview` güncellendi) |
 | 2 | **Hayaletli çok oyunculu yarış**: oda/lobi, eşzamanlı 3-2-1, hayaletler, sunucuda doğrulanan sonuç | ✅ **MERGED** (PR [#60](https://github.com/aliq0330/socialhub-mobile/pull/60), `461a066`; CI, Web, Deploy yeşil; migration + `racing-verify` canlıda; uçtan uca canlı yarış henüz yok) |
 | 3 | Yarış deneyimi: pist bazında liderlik (gün/hafta/yıl/tüm zamanlar), geçmiş, canlı sıralama iyileştirmesi, uygulama arka plandan dönünce devam, sıkı süre sınırı | ✅ **MERGED** (PR [#61](https://github.com/aliq0330/socialhub-mobile/pull/61), `ff7fbcb`; CI, Web, Deploy yeşil; canlı test `live_racing.py` 29/29) |
-| 4 | Sosyal + lobi cilası: herkesin araç/boya seçimi hayalette, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi | 🔄 başladı (adımlar aşağıda) |
+| 4 | Sosyal + lobi cilası: herkesin araç/boya seçimi hayalette, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi | ✅ **MERGED** (PR [#63](https://github.com/aliq0330/socialhub-mobile/pull/63), `a17e06a`; CI, Web, Deploy yeşil; canlı test + 8 kişilik yük testi `live_racing_lobby.py` 39/39) |
 | 5 | Görsel kalite + ses: lisanslı GLB araçlar (lisans kaydıyla), pist süsleri, motor/lastik/nitro sesleri | ⬜ |
 | 6 | Ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de hesaplanır (bugün ödül modülü mock) | ⬜ |
 | 7 | iPhone + çoklu cihaz testi, kota ölçümü, performans ayarı, yatay ekran (native modül + EAS build gerekir) | ⬜ |
@@ -39,8 +39,8 @@ lobide (sonuç ekranında ev sahibi kaybolursa "Tekrar oyna" kilitleniyor), elle
   başlar (`game_rooms.auto_start_at`), ev sahibi devri sonuç ekranında da, elle devir `game_transfer_host`.
 - ✅ 4.2 (handler testleri 13/13) `racing-verify` sunucunun kaydettiği arabayla yeniden oynatır (başka araba = `car_mismatch`), testler.
 - ✅ 4.3 (`npm test` 1068/1068, i18n 63/63; Chromium'da commit edilmeyen test sayfasıyla lobi tr/en) İstemci: lobide araba/boya seçici + oyuncu listesinde arabalar, hayaletler sunucudaki arabayla, hızlı eşleşme geri sayımı, "Ev sahipliğini ver", tr + en.
-- 🔄 4.4 (yerel kısım bitti; canlı `SBT=proxy-injected python3 supabase/verification/live_racing_lobby.py` merge + Deploy sonrası) Doğrulama: tsc, `npm test`, i18n, yerel SQL, web + Chromium, canlı test + **8 kişilik yük testi** (atılabilir kullanıcılar).
-- ⬜ 4.5 Dokümanlar, PR, merge, Deploy kontrolü.
+- ✅ 4.4 (canlı **39/39**; 8 telefon 5 Hz: 3154 paket gönderildi, 22 078 teslimatın hepsi ulaştı, %100; 8 bant aynı anda doğrulandı; `live_racing.py` yeniden 29/29) Doğrulama: tsc, `npm test`, i18n, yerel SQL, web + Chromium, canlı test + **8 kişilik yük testi** (atılabilir kullanıcılar).
+- ✅ 4.5 Dokümanlar (`docs/RACING-GAME.md` §9), PR #63, merge (`a17e06a`), Deploy kontrolü (migration + `racing-verify` + EAS).
 
 ### Faz 3 adımları (her adım bitince ✅)
 - ✅ 3.0 Notlar düzeltildi: PR #60 MERGED, Deploy günlüğü (migration + `racing-verify`) ve canlı veritabanı sorgusu kaydedildi.
@@ -105,7 +105,7 @@ Chromium denemesi: dışa aktarılan klasörü SPA sunucusuyla aç, "Continue in
   `tools/subway/`, `src/features/games/games/subway/`, `supabase/verification/{local,live}_subway.*`, `docs/SUBWAY-GAME.md` §5).
 
 ## Bilinen açıklar
-Telefonda hiç denenmedi; sonuç kartı tarayıcıda görülmedi; ses yok; dikey ekran; araçlar kodla yapılmış geçici modeller.
+Telefonda hiç denenmedi; lobi gerçek sunucuya karşı tarayıcıda görülmedi (yalnızca test sayfasıyla); sonuç kartı tarayıcıda görülmedi; ses yok; dikey ekran; araçlar kodla yapılmış geçici modeller.
 
 ## Orijinal görev özeti
 "SOCIALHUB – REAL-TIME MULTIPLAYER CAR RACING GAME": gerçek zamanlı çok oyunculu 3D arcade yarış; nitro, drift; 3 pist (City Night,
@@ -115,6 +115,7 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: **Faz 4 bitti.** PR #63 MERGED (`a17e06a`); Deploy günlüğünde "Applying migration 20261214000000_racing_lobby.sql", "Deployed Functions ... racing-verify", EAS yüklendi. Canlı `live_racing_lobby.py` 39/39 (8 sürücülü yük testinde hayalet teslimatı %100, kısıtlama görülmedi), `live_racing.py` 29/29. Sıradaki: **Faz 5** (lisanslı GLB araçlar + lisans kaydı, pist süsleri, motor/lastik/nitro sesleri). Not: merge izin denetimine takılıyor; sahip komutu onaylayınca çalışıyor.
 - 2026-12-12: Faz 4.1–4.3 bitti, 4.4'ün yerel kısmı bitti; canlı test + yük testi betiği `live_racing_lobby.{py,mjs}` yazıldı (10 atılabilir kullanıcı; başka biri racing hızlı eşleşmesindeyse o bölüm atlanır). Sıradaki: PR, CI, merge, Deploy, canlı test.
 - 2026-12-12: **Faz 4 başladı** (dal `claude/intelligent-turing-4venc8`, `main` `38a4629` üstünde). İnceleme ve adım listesi yukarıda.
 - 2026-12-12: **Faz 3 bitti.** PR #61 MERGED (`ff7fbcb`); Deploy migration `20261213000000_racing_boards.sql` ve `racing-verify`'ı uyguladı, EAS yayımlandı. Canlı test `SBT=proxy-injected python3 supabase/verification/live_racing.py` 29/29 (ilk çalıştırma 28/29: betikteki kurcalama denemesi zayıftı, düzeltildi). Sıradaki: **Faz 4** (lobide araba/boya seçimi, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi). Not: merge ve elle SQL bu ortamda izin denetimine takılabilir; sahip onay verirse çalışır.
