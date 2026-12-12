@@ -1,5 +1,19 @@
 # Mobile 3D and performance
 
+## Update 2026-12-12: the beach's open sky (atmosphere), wind, and painted shadows that show
+
+* **Approved budget raise (owner, 2026-12-12).** The beach draws three meshes outside its decoration, all small shaders on one clock (`threeShared.sceneClock`):
+  a sky dome (radius 70 m, inside the 80 m far plane: gradient, sun disc and halo, clouds from 4-octave value noise), a sea plane (260 × 90 m, from the shore to the
+  horizon: depth colour, swell, crests, swash, sun glitter, sky reflection, haze) and seven gulls (27 vertices; flapping and circling in the vertex shader). The sand is the
+  ground's own Lambert material with noise in the fragment shader (no extra draw). The palms, beach grass and flags that move are one more merged mesh (`windMaterial`).
+  Measured in desktop Chromium with software GL: 10 → 14 draw calls, ~16.1k → ~17.5k triangles, 3 new shader programs. No textures, no post-processing, no lights added.
+* **Cost to watch on a phone:** the sky and the sea are evaluated per pixel over most of the screen (roughly 5–9 noise lookups per pixel). Not measured on a device; if
+  it is too slow, the first levers are fewer cloud octaves and no glitter on the far sea.
+* **Painted shadows were never drawn** (since the wedding hall, 10p): the soft shapes face down and `shadeMaterial` was one-sided, so a camera above culled every
+  `blob` and `pad`. The material is now double-sided; contact shadows under tables and chairs appear in every dressed venue. Outdoors they fall away from the venue's sun
+  (`decor/sun.ts`) and are stretched for tall things.
+
+
 ## Update 2026-12-11: dressed venues (the wedding registry office) and seats
 
 * **Decoration is data.** `rendering/three/decor/<venue>.ts` returns `DecorPart`s in engine coordinates; `buildDecor.ts` merges them into one lit and one

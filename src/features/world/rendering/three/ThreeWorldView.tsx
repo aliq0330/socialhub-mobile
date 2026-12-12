@@ -19,7 +19,8 @@ import { buildSeatRings, type SeatRings } from './seatRings';
 import { seatAt, type SeatSpot } from './seatSpots';
 import { createLoadLog, createPerfMeter, type LoadSummary, type PerfSnapshot } from './perfMeter';
 import { buildSceneSpec } from './sceneSpec';
-import { disposeShared, geo, lambertMaterial } from './threeShared';
+import { disposeShared, geo, lambertMaterial, sceneClock } from './threeShared';
+import { buildAtmosphere, type BuiltAtmosphere } from './atmosphere';
 import { useT, translate } from '@/core/i18n';
 
 const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉' };
@@ -177,6 +178,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       let venueId = '';
       let built: BuiltScene | null = null;
       let decor: VenueDecor | null = null;
+      let atmosphere: BuiltAtmosphere | null = null;
       let rings: SeatRings | null = null;
       const slots = new Map<string, Slot>();
       const tmp = new THREE.Vector3();
@@ -245,9 +247,21 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           scene.remove(built.group);
           for (const g of built.owned) g.dispose();
         }
+        if (atmosphere) {
+          for (const o of atmosphere.objects) scene.remove(o);
+          atmosphere.dispose();
+          atmosphere = null;
+        }
         const spec = buildSceneSpec(p.layout);
         built = buildScene(spec);
         scene.add(built.group);
+        // An open-air venue with an atmosphere draws its own sky, sea and gulls on the scene clock, and its ground in sand.
+        const air = spec.decor?.atmosphere;
+        if (air) {
+          atmosphere = buildAtmosphere(air);
+          for (const o of atmosphere.objects) scene.add(o);
+          if (atmosphere.ground) for (const m of built.ground) m.material = atmosphere.ground;
+        }
         scene.background = new THREE.Color(spec.palette.sky);
         scene.fog = new THREE.Fog(spec.palette.fog, spec.decor?.fog.near ?? 16, spec.decor?.fog.far ?? 40);
         decor = spec.decor;
@@ -263,6 +277,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         hemi.intensity = light?.skyIntensity ?? 1.3;
         sun.color.set(light?.sun ?? '#fff4e8');
         sun.intensity = light?.sunIntensity ?? 1.6;
+        // the light comes from where the sky draws the sun (engine z is scene -z); the plain venues keep the old fixed direction
+        if (air) sun.position.set(air.sun[0] * 10, air.sun[1] * 10, -air.sun[2] * 10);
+        else sun.position.set(4, 9, 5);
         venueId = p.layout.venueId;
       };
 
@@ -270,6 +287,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         const p = propsRef.current;
         if (p.layout.venueId !== venueId) loadVenue(p);
         const time = now / 1000;
+        sceneClock.value = time;
 
         if (gl.drawingBufferWidth !== sizeW || gl.drawingBufferHeight !== sizeH) {
           sizeW = gl.drawingBufferWidth;
@@ -372,6 +390,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         camera.setViewOffset(sizeW, sizeH, 0, Math.round(sizeH * 0.1), sizeW, sizeH);
         camera.updateProjectionMatrix();
         if (built) cutAwayWalls(built, p.layout.bounds, cam.position.x, -cam.position.z, cam.position.y);
+        atmosphere?.follow(camera.position);
         renderer.render(scene, camera);
         (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
 
@@ -471,6 +490,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         rings?.dispose();
         rings = null;
         if (built) for (const g of built.owned) g.dispose();
+        atmosphere?.dispose();
+        atmosphere = null;
         disposeShared();
         renderer.dispose();
       };

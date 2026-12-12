@@ -1,9 +1,9 @@
-import type { DecorGroup, DecorPart } from './types.ts';
+import type { DecorGroup, DecorPart, DecorSway } from './types.ts';
 
 /** Small builders shared by the venue decorations (the wedding hall has its own copy of the same ideas). Engine coordinates; y is up. */
 
 export type Side = 'north' | 'south' | 'east' | 'west';
-export type Opt = { ry?: number; rx?: number; rz?: number; unlit?: boolean; group?: DecorGroup };
+export type Opt = { ry?: number; rx?: number; rz?: number; unlit?: boolean; group?: DecorGroup; sway?: DecorSway };
 
 export const SHADE = '#1B100A';
 export const FLOOR_Y = 0.062;

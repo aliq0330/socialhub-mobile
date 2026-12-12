@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import { SOFT_SHAPES, type DecorGroup, type DecorPart, type VenueDecor } from './decor/index.ts';
-import { glowMaterial, lambertVertexMaterial, shadeMaterial, unlitVertexMaterial } from './threeShared.ts';
+import { glowMaterial, lambertVertexMaterial, shadeMaterial, unlitVertexMaterial, windMaterial, SWAY_KINDS } from './threeShared.ts';
 
 const HEART = (() => {
   const s = new THREE.Shape();
@@ -68,6 +68,22 @@ function partGeometry(p: DecorPart): THREE.BufferGeometry {
     colors[i * 3 + 2] = scratch.color.b;
   }
   g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return g;
+}
+
+/** Adds the wind attributes to a part that sways: its still point (scene coordinates) and how it moves, the same for every vertex of the part. */
+function withSway(g: THREE.BufferGeometry, p: DecorPart): THREE.BufferGeometry {
+  const s = p.sway!;
+  const count = g.getAttribute('position').count;
+  const base = new Float32Array(count * 3);
+  const kind = new Float32Array(count).fill(SWAY_KINDS.indexOf(s.kind));
+  for (let i = 0; i < count; i += 1) {
+    base[i * 3] = s.x;
+    base[i * 3 + 1] = s.y;
+    base[i * 3 + 2] = -s.z;
+  }
+  g.setAttribute('aSwayBase', new THREE.BufferAttribute(base, 3));
+  g.setAttribute('aSwayKind', new THREE.BufferAttribute(kind, 1));
   return g;
 }
 
@@ -166,12 +182,12 @@ function softGeometry(p: DecorPart): THREE.BufferGeometry {
 }
 
 export interface BuiltDecor {
-  /** One object per group; a group holds at most two meshes (lit and unlit), so the whole decoration costs about a dozen draw calls. */
+  /** One object per group; a group holds at most two meshes (lit and unlit) plus the painted light and shade and, outdoors, one mesh that moves in the wind. */
   groups: Partial<Record<DecorGroup, THREE.Group>>;
 }
 
 /**
- * Merges the decoration's parts into a lit and an unlit mesh per group, plus one painted-shadow and one painted-light mesh per group that has some.
+ * Merges the decoration's parts into a lit and an unlit mesh per group, plus one painted-shadow, one painted-light and one wind mesh per group that has some.
  * The merged geometries are added to `owned` for disposal.
  */
 export function buildDecor(decor: VenueDecor, owned: THREE.BufferGeometry[]): BuiltDecor {
@@ -180,9 +196,11 @@ export function buildDecor(decor: VenueDecor, owned: THREE.BufferGeometry[]): Bu
   const unlit: Bucket = {};
   const shade: Bucket = {};
   const glow: Bucket = {};
+  const wind: Bucket = {};
   for (const part of decor.parts) {
     const group = part.group ?? 'static';
     if (SOFT_SHAPES.includes(part.shape)) ((part.shape === 'blob' || part.shape === 'pad' ? shade : glow)[group] ??= []).push(softGeometry(part));
+    else if (part.sway && !part.unlit) (wind[group] ??= []).push(withSway(partGeometry(part), part));
     else ((part.unlit ? unlit : lit)[group] ??= []).push(partGeometry(part));
   }
   const groups: Partial<Record<DecorGroup, THREE.Group>> = {};
@@ -202,6 +220,7 @@ export function buildDecor(decor: VenueDecor, owned: THREE.BufferGeometry[]): Bu
   };
   emit(lit, lambertVertexMaterial(), 0);
   emit(unlit, unlitVertexMaterial(), 0);
+  emit(wind, windMaterial(), 0);
   emit(shade, shadeMaterial(), 1);
   emit(glow, glowMaterial(), 2);
   return { groups };

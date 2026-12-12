@@ -43,7 +43,7 @@ export function assertWellFormed(layout: WorldLayout, decor: VenueDecor, minPart
     assert.ok(p.x > b.minX - 0.6 && p.x < b.maxX + 0.6 && p.z > b.minZ - 0.6 && p.z < b.maxZ + 0.6, `${p.shape} at ${p.x},${p.z}`);
     assert.ok(p.y >= -0.05 && p.y <= decor.wallHeight + 0.5, `${p.shape} at height ${p.y}`);
   }
-  const kind = (p: (typeof decor.parts)[number]) => (p.shape === 'blob' || p.shape === 'pad' ? 'shade' : p.shape === 'glow' || p.shape === 'shaft' ? 'glow' : p.unlit ? 'unlit' : 'lit');
+  const kind = (p: (typeof decor.parts)[number]) => (p.shape === 'blob' || p.shape === 'pad' ? 'shade' : p.shape === 'glow' || p.shape === 'shaft' ? 'glow' : p.unlit ? 'unlit' : p.sway ? 'wind' : 'lit');
   const groups = new Set(decor.parts.map((p) => `${p.group ?? 'static'}/${kind(p)}`));
   assert.ok(groups.size <= 20, `draw groups: ${[...groups].join(', ')}`);
   for (const p of decor.parts.filter((x) => SOFT_SHAPES.includes(x.shape))) {

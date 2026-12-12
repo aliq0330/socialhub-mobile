@@ -1,4 +1,5 @@
-import type { createKit } from './kit.ts';
+import type { createKit, Opt } from './kit.ts';
+import { crownShadow, postShadow, type SunDir } from './sun.ts';
 
 /** Small builders for the open-air venues (park, beach, stadium, festival): trees, shrubs, lamp posts, flower beds, hedges, benches. Engine coordinates; y is up. */
 type Kit = ReturnType<typeof createKit>;
@@ -24,16 +25,29 @@ export function createNatureKit(k: Kit) {
     for (let i = 0; i < 3; i += 1) cyl(0.02, 0.95 - i * 0.22, h * 0.42, i % 2 ? '#2F6B3E' : '#3A7A48', x, h * (0.42 + i * 0.22), z);
     if (shadow) blob(1.0, x, z, 0.26);
   };
-  /** A palm tree: a slightly leaning trunk (two parts) and eight drooping fronds. */
-  const palm = (x: number, z: number, h = 3.6, shadow = true) => {
-    cyl(0.09, 0.13, h * 0.55, '#8A6A3A', x, h * 0.275, z);
-    cyl(0.07, 0.09, h * 0.5, '#8A6A3A', x + 0.1, h * 0.75, z);
+  /**
+   * A palm tree: a slightly leaning trunk (two parts) and eight drooping fronds.
+   * With `sun` its shadow is painted where that sun throws it (the crown's and a streak for the trunk) instead of a round blob at its foot;
+   * with `sway` every part of it moves in the wind around its foot.
+   */
+  const palm = (x: number, z: number, h = 3.6, shadow = true, o: { sun?: SunDir; sway?: boolean } = {}) => {
+    const sway: Opt = o.sway ? { sway: { x, y: 0, z, kind: 'tree' } } : {};
+    cyl(0.09, 0.13, h * 0.55, '#8A6A3A', x, h * 0.275, z, sway);
+    cyl(0.07, 0.09, h * 0.5, '#8A6A3A', x + 0.1, h * 0.75, z, sway);
     for (let i = 0; i < 8; i += 1) {
       const a = (i / 8) * Math.PI * 2;
-      box(0.26, 0.03, 1.5, i % 2 ? '#2F7A45' : '#3E9456', x + 0.1 + Math.sin(a) * 0.65, h + 0.0, z + Math.cos(a) * 0.65, { ry: a, rx: -0.45 });
+      box(0.26, 0.03, 1.5, i % 2 ? '#2F7A45' : '#3E9456', x + 0.1 + Math.sin(a) * 0.65, h + 0.0, z + Math.cos(a) * 0.65, { ry: a, rx: -0.45, ...sway });
     }
-    sph(0.14, '#5A4020', x + 0.1, h - 0.1, z);
-    if (shadow) blob(1.0, x, z, 0.24);
+    sph(0.14, '#5A4020', x + 0.1, h - 0.1, z, sway);
+    if (!shadow) return;
+    if (!o.sun) {
+      blob(1.0, x, z, 0.24);
+      return;
+    }
+    const crown = crownShadow(o.sun, x, z, 1.1, h);
+    blob(crown.r, crown.x, crown.z, 0.36, { stretch: crown.stretch, ry: crown.ry });
+    const trunk = postShadow(o.sun, x, z, 0.16, h);
+    blob(trunk.r, trunk.x, trunk.z, 0.3, { stretch: trunk.stretch, ry: trunk.ry });
   };
   const bush = (x: number, z: number, r = 0.5) => {
     sph(r, LEAF[Math.floor(rnd() * LEAF.length)]!, x, r * 0.7, z);
