@@ -34,12 +34,12 @@ Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, r
   istemci her kontrol noktasında aracın durumunu da gönderir; sunucu bir önceki noktanın durumundan başlayıp bandı yeniden oynatır ve
   sonraki noktada durumun toleransla tuttuğunu kontrol eder. Neden: Hermes (telefon) ile V8 (Edge Function) arasında `Math.sin/atan2`
   son basamak farkı uzun bir yarışta büyüyebilir; parça başına (~5 sn) hata büyümez. Testler (sahte bant, değiştirilmiş durum, eksik tur reddedilir).
-- ⬜ 2.2 Migration `supabase/migrations/<tarih>_racing_race.sql`: `racing` oyunu `public.games`'e (2–8 kişi), ayarlar SQL'de doğrulanır
+- ✅ 2.2 Migration `supabase/migrations/20261212100000_racing_race.sql` (yazıldı; canlıya merge ile gidecek): `racing` oyunu `public.games`'e (2–8 kişi), ayarlar SQL'de doğrulanır
   (pist, tur 1/2/3/5, mod, nitro), ev sahibi herkes hazır olunca başlatır, geri sayım sunucu saatiyle, yarış süresi sınırı, ilk bitirenden sonra
   bitiş penceresi, puan/sıra, `racing_runs` tablosu (RLS), yalnızca servis rolünün çağırdığı `racing_submit_open/record`, hayalet kanalı
   `game:<oda>:ghost` için `can_use_subway_ghost` gövdesine `racing` eklenir. `_game_settings/_game_dispatch/_game_view_of/_game_join`
   son sürümleri (20261212000000_subway_race.sql) korunarak racing dalı eklenir.
-- ⬜ 2.3 Rollback `supabase/rollback/<tarih>_racing_race.down.sql` + yerel doğrulama `supabase/verification/local_racing.py`
+- ✅ 2.3 Rollback `supabase/rollback/20261212100000_racing_race.down.sql` + yerel doğrulama `supabase/verification/local_racing.py` **82/82** (Subway `local_subway.py` hâlâ 95/95). Yerel Postgres: `su postgres -s /bin/sh -c "/usr/lib/postgresql/16/bin/initdb -D /var/tmp/pgracing -U postgres -A trust && /usr/lib/postgresql/16/bin/pg_ctl -D /var/tmp/pgracing -o '-p 5544 -k /tmp' -l /var/tmp/pgracing/log start"`, sonra `createdb -h /tmp -p 5544 -U postgres rc && python3 supabase/verification/local_racing.py rc`
   (yerel Postgres 16: `/usr/lib/postgresql/16/bin`, `local_subway.py` gibi; rollback ve yeniden uygulama dahil).
 - ⬜ 2.4 Edge Function `supabase/functions/racing-verify/` + paketleyici `tools/racing/build-verifier.mjs` (`npm run racing:verifier`),
   paket kaynaktan eskiyse kırılan test. Merge sonrası `deploy.yml` fonksiyonu dağıtır (functions adımı listesine eklenmeli).
@@ -88,5 +88,6 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: Faz 2.2–2.3 bitti: `racing` oyunu (2–8, autoStart, ayarlar SQL'de), 8 sn geri sayım, 600 sn sınır, ilk bitirenden sonra 60 sn, drift modunda drift puanına göre sıra, `racing_runs`, servis rolü `racing_submit_open/record`, hayalet kanalı `can_use_subway_ghost` racing'i de kabul ediyor. Not: Subway rollback'i racing'den önce çalıştırılırsa racing dalı silinir; önce racing rollback'i.
 - 2026-12-12: Faz 2.1 bitti (bant + parçalı doğrulama; `RacerEntry.slot`; `config.ts` GHOST_HZ=5, SNAPSHOT_EVERY_TICKS=240, RACE_LIMIT_SECONDS=600). Devir notu PR #59 MERGED (`c4cf19c`).
 - 2026-12-12: Faz 1 birleştirildi (PR #58). Sahip hayalet modelini seçti; bu devir notu oluşturuldu.
