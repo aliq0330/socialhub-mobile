@@ -1,0 +1,39 @@
+/**
+ * SocialHub Racing: fixed numbers shared by the simulation, the renderer and (later) the race server.
+ * Pure TS, relative imports only, no enums (RULES.md A.4), so `node --test`, an Edge Function and a WebSocket server can load it.
+ */
+
+/** Physics runs at a fixed rate, independent of the display: the render loop interpolates between the last two steps. */
+export const PHYSICS_HZ = 60;
+export const STEP = 1 / PHYSICS_HZ;
+/** A frame never advances the simulation by more than this many steps (a hitch must not turn into a burst of physics). */
+export const MAX_STEPS_PER_FRAME = 5;
+
+/** Planned network rate of vehicle state (multiplayer phase): 20 snapshots a second, inputs every physics step. */
+export const NET_SNAPSHOT_HZ = 20;
+
+/** Room size: 8 by default; the room may choose fewer. */
+export const DEFAULT_MAX_PLAYERS = 8;
+export const MIN_PLAYERS = 2;
+export const MAX_PLAYERS = 8;
+
+export const LAP_OPTIONS = [1, 2, 3, 5] as const;
+export const DEFAULT_LAPS = 3;
+
+/** Countdown of a race: 3, 2, 1, GO (seconds before the green light). */
+export const COUNTDOWN_SECONDS = 3;
+
+/** Gravity in m/s². */
+export const GRAVITY = 24;
+
+/** A car off the road surface (on the run-off) for this long is put back on the road at its last checkpoint. */
+export const OFF_ROAD_RESPAWN_S = 4;
+/** A car facing the wrong way (and moving) for this long is put back too. */
+export const WRONG_WAY_RESPAWN_S = 5;
+/** A car that falls this far below the road is put back at once. */
+export const FALL_LIMIT_M = 12;
+
+/** Converts metres per second to km/h for the speedometer. */
+export function kmh(metersPerSecond: number): number {
+  return Math.round(Math.abs(metersPerSecond) * 3.6);
+}
