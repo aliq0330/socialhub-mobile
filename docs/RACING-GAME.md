@@ -159,7 +159,7 @@ client prediction + reconciliation. It would allow car contact but needs a host,
 | --- | --- | --- |
 | 1 | Analysis (this document), engine, Three.js render system, 5 placeholder cars, 3 circuits, chase camera, vehicle physics, practice screen, HUD, touch + keyboard controls, quality levels, local bests | **MERGED** (PR #58) |
 | 2 | Ghost multiplayer: `racing` room game (migration + rollback + local verification), tape + segmented verification, `racing-verify` Edge Function, online race view with ghosts, room settings, results | **CODE_COMPLETE**, not proven live (§7) |
-| 3 | Per-circuit leaderboards (day/week/year/all), race history, better live order, resume after backgrounding, tighter time bound | **CODE_COMPLETE** (§8) |
+| 3 | Per-circuit leaderboards (day/week/year/all), race history, better live order, resume after backgrounding, tighter time bound | **MERGED** (PR #61), live test 29/29 (§8) |
 | 4 | Social + lobby polish: car/paint choice per player in the lobby, invite/quick match/share to chat, host handover, 8-player load test | NOT_STARTED |
 | 5 | Visual quality: licensed GLB cars (recorded licence), better track dressing, light post-processing on High only, audio | NOT_STARTED |
 | 6 | Rewards backend (XP, coins, unlocks) computed in SQL from server results; replaces the mock rewards service | NOT_STARTED |
@@ -258,5 +258,10 @@ the real `RacingRaceView` with a fake room (one autopilot ghost, one driver alre
 (HUD 0:11.2 before, 0:17.1 right after, room clock 17.2 s); a page reload → the race resumed from the kept tape (car mid-lap, not on the
 grid, "Back in the race" note); the leaderboard and "My races" screens with sample data in Turkish and English (long Turkish names fit; the
 history rows were cut off at first and were changed to show result, winner and date on separate lines). No page errors.
-**Not checked:** a phone; iOS really suspending and killing the app (AppState was not exercised, only a frozen page and a reload); the
-live end-to-end run is in `PROJECT_PROGRESS.md` (it needs the deployed migration).
+**Not checked:** a phone; iOS really suspending and killing the app (AppState was not exercised, only a frozen page and a reload);
+two real phones.
+
+**Live** (after the merge, `supabase/verification/live_racing.py`, three throwaway users deleted afterwards): **29/29**. It covers the phase 2
+path end to end for the first time (room, countdown, ghost topic, `too_fast`, tampered tape and wrong car `rejected`, verified time =
+the replay's time) and phase 3 (crossing mark on the server clock, `behind_clock` for a lap sent 25 s late, a tape with away time
+verified, history, leaderboards, settings refused by the database).
