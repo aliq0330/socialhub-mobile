@@ -34,12 +34,12 @@ Başlangıç durumu (inceleme, 2026-12-12): davet (`InvitePanel`) ve sohbette pa
 hayalet paketi her sürücünün araba/boyasını zaten taşıyor. Eksikler: lobide araba seçimi yok (antrenmanda son seçilen kullanılıyor, sunucu bilmiyor),
 hızlı eşleşme odası 8 koltuklu ve 2–4 kişiyle kurulduğu için kendiliğinden başlamıyor (ev sahibi "Başlat"a basmazsa bekliyor), ev sahibi devri yalnızca
 lobide (sonuç ekranında ev sahibi kaybolursa "Tekrar oyna" kilitleniyor), elle ev sahipliği verme yok, 8 kişilik yük testi yok.
-- ⬜ 4.1 Migration `20261214000000_racing_lobby.sql` + rollback + yerel doğrulama `local_racing_lobby.py`: lobide araba/boya (`racing_set_car`, tablo
+- ✅ 4.1 (`local_racing_lobby.py` **89/89**; Faz 7 oyun betiği ve Subway betiği bu migration'la ve onsuz aynı sonuç) Migration `20261214000000_racing_lobby.sql` + rollback + yerel doğrulama `local_racing_lobby.py`: lobide araba/boya (`racing_set_car`, tablo
   `racing_lobby_cars`, yarış başlayınca kilitli, `game_state` içinde `lobby.cars`, yarış görünümünde `cars`), hızlı eşleşme odası 20 sn sonra kendiliğinden
   başlar (`game_rooms.auto_start_at`), ev sahibi devri sonuç ekranında da, elle devir `game_transfer_host`.
-- ⬜ 4.2 `racing-verify` sunucunun kaydettiği arabayla yeniden oynatır (başka araba = `car_mismatch`), testler.
-- ⬜ 4.3 İstemci: lobide araba/boya seçici + oyuncu listesinde arabalar, hayaletler sunucudaki arabayla, hızlı eşleşme geri sayımı, "Ev sahipliğini ver", tr + en.
-- ⬜ 4.4 Doğrulama: tsc, `npm test`, i18n, yerel SQL, web + Chromium, canlı test + **8 kişilik yük testi** (atılabilir kullanıcılar).
+- ✅ 4.2 (handler testleri 13/13) `racing-verify` sunucunun kaydettiği arabayla yeniden oynatır (başka araba = `car_mismatch`), testler.
+- ✅ 4.3 (`npm test` 1068/1068, i18n 63/63; Chromium'da commit edilmeyen test sayfasıyla lobi tr/en) İstemci: lobide araba/boya seçici + oyuncu listesinde arabalar, hayaletler sunucudaki arabayla, hızlı eşleşme geri sayımı, "Ev sahipliğini ver", tr + en.
+- 🔄 4.4 (yerel kısım bitti; canlı `SBT=proxy-injected python3 supabase/verification/live_racing_lobby.py` merge + Deploy sonrası) Doğrulama: tsc, `npm test`, i18n, yerel SQL, web + Chromium, canlı test + **8 kişilik yük testi** (atılabilir kullanıcılar).
 - ⬜ 4.5 Dokümanlar, PR, merge, Deploy kontrolü.
 
 ### Faz 3 adımları (her adım bitince ✅)
@@ -115,6 +115,7 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: Faz 4.1–4.3 bitti, 4.4'ün yerel kısmı bitti; canlı test + yük testi betiği `live_racing_lobby.{py,mjs}` yazıldı (10 atılabilir kullanıcı; başka biri racing hızlı eşleşmesindeyse o bölüm atlanır). Sıradaki: PR, CI, merge, Deploy, canlı test.
 - 2026-12-12: **Faz 4 başladı** (dal `claude/intelligent-turing-4venc8`, `main` `38a4629` üstünde). İnceleme ve adım listesi yukarıda.
 - 2026-12-12: **Faz 3 bitti.** PR #61 MERGED (`ff7fbcb`); Deploy migration `20261213000000_racing_boards.sql` ve `racing-verify`'ı uyguladı, EAS yayımlandı. Canlı test `SBT=proxy-injected python3 supabase/verification/live_racing.py` 29/29 (ilk çalıştırma 28/29: betikteki kurcalama denemesi zayıftı, düzeltildi). Sıradaki: **Faz 4** (lobide araba/boya seçimi, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi). Not: merge ve elle SQL bu ortamda izin denetimine takılabilir; sahip onay verirse çalışır.
 - 2026-12-12: Faz 3.1–3.3 bitti, 3.4'ün yerel kısmı bitti; canlı test betiği `live_racing.{py,mjs}` yazıldı (merge sonrası çalıştırılacak). PR [#61](https://github.com/aliq0330/socialhub-mobile/pull/61) açıldı. Sıradaki: CI, merge, Deploy, canlı test.
