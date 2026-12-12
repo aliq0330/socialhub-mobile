@@ -25,7 +25,7 @@ Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, r
 | 2 | **Hayaletli çok oyunculu yarış**: oda/lobi, eşzamanlı 3-2-1, hayaletler, sunucuda doğrulanan sonuç | ✅ **MERGED** (PR [#60](https://github.com/aliq0330/socialhub-mobile/pull/60), `461a066`; CI, Web, Deploy yeşil; migration + `racing-verify` canlıda; uçtan uca canlı yarış henüz yok) |
 | 3 | Yarış deneyimi: pist bazında liderlik (gün/hafta/yıl/tüm zamanlar), geçmiş, canlı sıralama iyileştirmesi, uygulama arka plandan dönünce devam, sıkı süre sınırı | ✅ **MERGED** (PR [#61](https://github.com/aliq0330/socialhub-mobile/pull/61), `ff7fbcb`; CI, Web, Deploy yeşil; canlı test `live_racing.py` 29/29) |
 | 4 | Sosyal + lobi cilası: herkesin araç/boya seçimi hayalette, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi | ✅ **MERGED** (PR [#63](https://github.com/aliq0330/socialhub-mobile/pull/63), `a17e06a`; CI, Web, Deploy yeşil; canlı test + 8 kişilik yük testi `live_racing_lobby.py` 39/39) |
-| 5 | Görsel kalite + ses: lisanslı GLB araçlar (lisans kaydıyla), pist süsleri, motor/lastik/nitro sesleri | 🔄 başladı |
+| 5 | Görsel kalite + ses: lisanslı GLB araçlar (lisans kaydıyla), pist süsleri, motor/lastik/nitro sesleri | ✅ **MERGED** (PR [#65](https://github.com/aliq0330/socialhub-mobile/pull/65), `69a74a6`; CI, Web, Deploy yeşil; EAS `preview` yayımlandı; telefonda denenmedi) |
 | 6 | Ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de hesaplanır (bugün ödül modülü mock) | ⬜ |
 | 7 | iPhone + çoklu cihaz testi, kota ölçümü, performans ayarı, yatay ekran (native modül + EAS build gerekir) | ⬜ |
 
@@ -41,7 +41,7 @@ okuyucumuzla açılır; yüklenemezse kodla yapılmış eski araba çizilir.
 - ✅ 5.2 (tek çizim çağrısı, ~10–11,6 bin üçgen Yüksek'te) Pist süsleri kodla (`rendering/trackDressing.ts`): bitişten sonra seyircili tribün (arazinin alçak tarafında), düzlüklerde bayraklar, keskin virajların dışında ">>" levhaları.
 - ✅ 5.3 (Chromium'da ses öğeleri izlendi: motor hızı 0,60–1,93, nitro/çarpma/kayma doğru anda, duraklatınca ve ses kapalıyken sessiz) Sesler: motor (6 vitesli devir eğrisi), lastik kayması, nitro (burada üretildi), çarpma; hoparlör düğmesi (antrenman + çevrimiçi), tercih `sound`; tr + en. Hafif post-processing bilerek yapılmadı (performans önceliği).
 - ✅ 5.4 Doğrulama: tsc temiz, `npm test` **1079/1079**, i18n 63/63, web dışa aktarımı + Chromium; sahne bütçesi önce/sonra `docs/RACING-GAME.md` §10 (çizim çağrısı azaldı, üçgen +6–9 bin). Telefonda denenmedi.
-- ⬜ 5.5 Dokümanlar, PR, merge, Deploy (EAS) kontrolü.
+- ✅ 5.5 Dokümanlar (`docs/RACING-GAME.md` §10), PR #65, merge (`69a74a6`), Deploy kontrolü ("Remote database is up to date", EAS "Published!").
 
 ### Faz 4 adımları (her adım bitince ✅)
 Başlangıç durumu (inceleme, 2026-12-12): davet (`InvitePanel`) ve sohbette paylaşma (`ShareToChatPanel`) racing lobisinde zaten çalışıyor (Faz 7 ortak lobi);
@@ -130,6 +130,7 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: **Faz 5 bitti.** PR #65 MERGED (`69a74a6`); CI, Web, Deploy yeşil; Deploy'da migration yok ("Remote database is up to date"), EAS `preview` "Published!". Sıradaki: **Faz 6** (ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de). Sahibin iPhone'da yeni arabaları ve sesleri denemesi bekleniyor.
 - 2026-12-12: Faz 5.0–5.4 bitti (Kenney Car Kit araçları, pist süsleri, sesler + aç/kapa; `npm test` 1079/1079). Sıradaki: PR, CI, merge, Deploy (EAS) kontrolü.
 - 2026-12-12: **Faz 5 başladı** (dal `claude/intelligent-turing-4venc8`, `main` `99637a5` üstünde). Kaynak incelemesi ve adım listesi yukarıda.
 - 2026-12-12: **Faz 4 bitti.** PR #63 MERGED (`a17e06a`); Deploy günlüğünde "Applying migration 20261214000000_racing_lobby.sql", "Deployed Functions ... racing-verify", EAS yüklendi. Canlı `live_racing_lobby.py` 39/39 (8 sürücülü yük testinde hayalet teslimatı %100, kısıtlama görülmedi), `live_racing.py` 29/29. Sıradaki: **Faz 5** (lisanslı GLB araçlar + lisans kaydı, pist süsleri, motor/lastik/nitro sesleri). Not: merge izin denetimine takılıyor; sahip komutu onaylayınca çalışıyor.
