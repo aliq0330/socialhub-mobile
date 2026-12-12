@@ -1,5 +1,5 @@
 import type {
-  ActResult, Bilingual, CatalogEntry, ChatInvite, ChatInviteState, FriendPlaying, GameCategory, GameRoom, HistoryEntry, Invitation, LeaderboardRow, MemoryView,
+  ActResult, Bilingual, CatalogEntry, ChatInvite, ChatInviteState, FriendPlaying, GameCategory, GameRoom, HistoryEntry, Invitation, LeaderboardRow, LobbyInfo, MemoryView,
   Participant, Person, QueueEntry, ResultRow, RoomSnapshot, SessionSnapshot, TriviaView, WordView,
 } from './types.ts';
 import { GAME_CATEGORIES } from './types.ts';
@@ -149,7 +149,13 @@ export function mapSnapshot(v: unknown): RoomSnapshot {
     participants: arr(s.participants).map(mapParticipant),
     session: mapSession(s.session),
     results: arr(s.results).map(mapResult),
+    lobby: mapLobby(s.lobby),
   };
+}
+
+function mapLobby(v: unknown): LobbyInfo {
+  const l = obj(v);
+  return { autoStartAt: strOrNull(l.auto_start_at), raw: l };
 }
 
 export function mapActResult(v: unknown): ActResult {

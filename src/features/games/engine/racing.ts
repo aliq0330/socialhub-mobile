@@ -2,8 +2,9 @@ import { mapPerson } from './mappers.ts';
 import type { Person } from './types.ts';
 
 /**
- * SocialHub Racing in a game room as the server describes it (migrations 20261212100000_racing_race.sql and
- * 20261213000000_racing_boards.sql: `_racing_view`, `racing_leaderboard`, `racing_history`).
+ * SocialHub Racing in a game room as the server describes it (migrations 20261212100000_racing_race.sql,
+ * 20261213000000_racing_boards.sql and 20261214000000_racing_lobby.sql: `_racing_view`, `racing_leaderboard`, `racing_history`,
+ * the lobby's cars).
  * Raw JSON -> typed objects, defensively. The race itself runs in src/features/games/racing (engine + 3D); this is only the
  * room's view of it: settings, every driver's slot and status, verified results and places.
  */
@@ -42,6 +43,14 @@ export interface RacingRaceView {
   limitMs: number;
   settings: RacingRoomSettings;
   runs: RacingRun[];
+  /** The car each driver chose in the lobby (phase 4; locked while the race runs). A driver without one drives the phone's car. */
+  cars: Record<string, RacingCarChoice>;
+}
+
+/** A driver's car and paint as the lobby stored it (racing_set_car). */
+export interface RacingCarChoice {
+  vehicleId: string;
+  paint: number;
 }
 
 type J = Record<string, unknown>;
@@ -61,6 +70,19 @@ export function racingSettings(raw: unknown): RacingRoomSettings {
     mode: MODES.includes(s.mode as RacingModeId) ? (s.mode as RacingModeId) : 'classic',
     nitro: s.nitro !== false,
   };
+}
+
+/** `{<user id>: {vehicle_id, paint}}` from game_state's `lobby.cars` or the race view's `cars`; malformed entries are dropped. */
+export function racingCars(raw: unknown): Record<string, RacingCarChoice> {
+  const out: Record<string, RacingCarChoice> = {};
+  for (const [user, v] of Object.entries(obj(raw))) {
+    const c = obj(v);
+    const paint = numOrNull(c.paint) ?? 0;
+    if (typeof c.vehicle_id === 'string' && /^[a-z][a-z0-9_]{1,30}$/.test(c.vehicle_id) && Number.isInteger(paint) && paint >= 0 && paint < 64) {
+      out[user] = { vehicleId: c.vehicle_id, paint };
+    }
+  }
+  return out;
 }
 
 export function racingView(raw: unknown): RacingRaceView {
@@ -86,6 +108,7 @@ export function racingView(raw: unknown): RacingRaceView {
         };
       })
       .filter((r) => r.userId !== ''),
+    cars: racingCars(v.cars),
   };
 }
 

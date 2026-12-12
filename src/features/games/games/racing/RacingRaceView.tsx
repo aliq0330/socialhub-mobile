@@ -87,12 +87,13 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
     };
   }, [me, mySlot, sessionId, saved.loaded]);
 
-  // The car: the one last chosen in practice (stored on this phone), or the one of the kept race; fixed once it is read.
+  // The car: the one of the kept race, else the one chosen in the lobby (the server replays with it), else the one last chosen in
+  // practice (stored on this phone; a server from before phase 4 has no lobby cars). Fixed once it is read.
   const [rawPrefs, , prefsLoaded] = useRacingPrefs(DEFAULT_RACING_PREFS);
   const prefs = sanitizeRacingPrefs(rawPrefs);
   const setupRef = useRef<RaceSetup | null>(null);
   if (prefsLoaded && saved.loaded && mine && !setupRef.current) {
-    const car = saved.race ?? prefs;
+    const car = saved.race ?? (me ? view.cars[me] : undefined) ?? prefs;
     setupRef.current = { settings: raceSettingsOf(view.settings), vehicleId: car.vehicleId, paint: car.paint };
   }
   const setup = setupRef.current;
@@ -143,6 +144,8 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
   const channel = useRef<{ send(p: ReturnType<typeof encodeGhost>): void; close(): void } | null>(null);
   const othersRef = useRef(others);
   othersRef.current = others;
+  const carsRef = useRef(view.cars);
+  carsRef.current = view.cars;
   useEffect(() => {
     if (!me || !roomId) return;
     const ch = gamesService.racingGhosts(roomId, (raw) => {
@@ -153,7 +156,9 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         track = new GhostTrack();
         tracks.current.set(packet.user, track);
       }
-      track.add(packet.pose, packet.vehicleId, packet.paint, packet.status);
+      // A driver's car is the one the lobby locked (the packet's own car only without one).
+      const locked = carsRef.current[packet.user];
+      track.add(packet.pose, locked?.vehicleId ?? packet.vehicleId, locked?.paint ?? packet.paint, packet.status);
     });
     channel.current = ch;
     return () => {

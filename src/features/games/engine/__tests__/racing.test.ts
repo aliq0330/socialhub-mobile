@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, racingBoardKey, racingSettings, racingStandings, racingView } from '../racing.ts';
+import { mapSnapshot } from '../mappers.ts';
+import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, racingBoardKey, racingCars, racingSettings, racingStandings, racingView } from '../racing.ts';
 
 describe('racing room view', () => {
   it('maps the server view (_racing_view) and survives junk', () => {
@@ -86,5 +87,31 @@ describe('racing leaderboards and history (phase 3)', () => {
     assert.equal(h[1]!.status, 'dnf');
     assert.equal(h[1]!.winner, null);
     assert.deepEqual(mapRacingHistory(null), []);
+  });
+});
+
+describe('racing lobby (phase 4)', () => {
+  it('reads the cars of the lobby and of the race view, dropping malformed entries', () => {
+    const cars = racingCars({
+      a: { vehicle_id: 'vortex_r', paint: 3 },
+      b: { vehicle_id: 'nomad_x' },
+      c: { vehicle_id: 'Bad Car', paint: 1 },
+      d: { vehicle_id: 'pulse_e', paint: 1.5 },
+      e: { vehicle_id: 'pulse_e', paint: 99 },
+      f: 'junk',
+    });
+    assert.deepEqual(cars, { a: { vehicleId: 'vortex_r', paint: 3 }, b: { vehicleId: 'nomad_x', paint: 0 } });
+    assert.deepEqual(racingCars(null), {});
+    assert.deepEqual(racingView({ cars: { a: { vehicle_id: 'falcon_s', paint: 2 } } }).cars, { a: { vehicleId: 'falcon_s', paint: 2 } });
+    assert.deepEqual(racingView({}).cars, {}, 'a server from before phase 4 has no cars');
+  });
+
+  it('a room snapshot carries the lobby: quick-match start time and the game-specific part', () => {
+    const snap = mapSnapshot({ room: { id: 'r', status: 'waiting' }, lobby: { auto_start_at: '2026-12-12T10:00:20Z', cars: { a: { vehicle_id: 'aurora_gt', paint: 0 } } } });
+    assert.equal(snap.lobby.autoStartAt, '2026-12-12T10:00:20Z');
+    assert.deepEqual(racingCars(snap.lobby.raw.cars), { a: { vehicleId: 'aurora_gt', paint: 0 } });
+    const old = mapSnapshot({ room: { id: 'r' } });
+    assert.equal(old.lobby.autoStartAt, null, 'older server: no timer');
+    assert.deepEqual(old.lobby.raw, {});
   });
 });
