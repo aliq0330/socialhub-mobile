@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { useCurrentUserId } from '@/features/account/public';
 
+import type { SubwayMode, SubwayPeriod } from '../engine/subway';
 import type { LeaderboardPeriod, LeaderboardScope } from '../engine/types';
 import { gamesService } from '../services';
 
@@ -15,6 +16,7 @@ export const gameKeys = {
   friends: () => [...gameKeys.all, 'friends-playing'] as const,
   leaderboard: (gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope) => [...gameKeys.all, 'leaderboard', gameId, period, scope] as const,
   history: () => [...gameKeys.all, 'history'] as const,
+  subwayBoard: (mode: SubwayMode, period: SubwayPeriod) => [...gameKeys.all, 'subway-board', mode, period] as const,
 };
 
 type Result<T> = { ok: true; value: T } | { ok: false; error: { message: string } };
@@ -56,6 +58,12 @@ export function useFriendsPlaying() {
 export function useLeaderboard(gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope) {
   const enabled = useSignedIn();
   return useQuery({ queryKey: gameKeys.leaderboard(gameId, period, scope), queryFn: async () => unwrap(await gamesService.leaderboard(gameId, period, scope)), enabled });
+}
+
+/** Subway leaderboard: best verified time per user in the period (server: subway_leaderboard). */
+export function useSubwayLeaderboard(mode: SubwayMode, period: SubwayPeriod) {
+  const enabled = useSignedIn();
+  return useQuery({ queryKey: gameKeys.subwayBoard(mode, period), queryFn: async () => unwrap(await gamesService.subwayLeaderboard(mode, period)), enabled });
 }
 
 export function useGameHistory() {

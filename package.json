@@ -43,6 +43,7 @@
   "devDependencies": {
     "@types/react": "~19.3.0",
     "@types/three": "^0.166.0",
+    "esbuild": "0.28.2",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -53,7 +54,8 @@
     "test": "node --test \"src/**/*.test.ts\"",
     "i18n:check": "node tools/i18n-scan.mjs --check && node --test \"src/core/i18n/**/*.test.ts\" \"src/features/notifications/**/*.test.ts\"",
     "i18n:scan": "node tools/i18n-scan.mjs",
-    "doctor": "expo-doctor"
+    "doctor": "expo-doctor",
+    "subway:verifier": "node tools/subway/build-verifier.mjs"
   },
   "private": true
 }

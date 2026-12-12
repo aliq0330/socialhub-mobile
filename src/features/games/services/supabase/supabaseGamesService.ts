@@ -4,10 +4,26 @@ import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts
 import {
   list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapQueue, mapRoom, mapSnapshot,
 } from '../../engine/mappers.ts';
+import { mapSubmitResult, mapSubwayBoard, type SubwayMode, type SubwayPeriod } from '../../engine/subway.ts';
+import type { GhostPacket } from '../../solo/subway/engine/ghost.ts';
 import { mapGameError } from '../errors.ts';
 import type { GamesService, RealtimeStatus } from '../gamesService.ts';
 
-export type GamesClient = Pick<SupabaseClient, 'rpc' | 'channel' | 'removeChannel' | 'realtime' | 'auth'>;
+export type GamesClient = Pick<SupabaseClient, 'rpc' | 'channel' | 'removeChannel' | 'realtime' | 'auth' | 'functions'>;
+
+/** The verifier answers `{error: code}` with a non-2xx status; supabase-js hands the Response over as `error.context`. */
+async function functionErrorCode(error: unknown): Promise<string> {
+  const ctx = (error as { context?: unknown } | null)?.context;
+  if (ctx && typeof (ctx as Response).json === 'function') {
+    try {
+      const body = (await (ctx as Response).json()) as { error?: unknown };
+      if (typeof body.error === 'string') return body.error;
+    } catch {
+      // not JSON
+    }
+  }
+  return '';
+}
 
 const toStatus = (status: string): RealtimeStatus => (status === 'SUBSCRIBED' ? 'connected' : status === 'CLOSED' ? 'closed' : 'reconnecting');
 
@@ -153,6 +169,55 @@ export class SupabaseGamesService implements GamesService {
   }
   joinFromChat(messageId: string) {
     return this.rpc('game_join_from_chat', { message: messageId }, String);
+  }
+
+  async submitSubway(input: { mode: SubwayMode; roomId: string | null; tape: number[][] }) {
+    try {
+      const { data, error } = await this.client.functions.invoke('subway-verify', { body: { mode: input.mode, room: input.roomId, tape: input.tape } });
+      if (error) {
+        const code = await functionErrorCode(error);
+        const e = mapGameError(code ? { message: code } : error);
+        return fail<ReturnType<typeof mapSubmitResult>>(e.code, e.message);
+      }
+      return ok(mapSubmitResult(data));
+    } catch (error) {
+      const e = mapGameError(error);
+      return fail<ReturnType<typeof mapSubmitResult>>(e.code, e.message);
+    }
+  }
+  subwayLeaderboard(mode: SubwayMode, period: SubwayPeriod) {
+    return this.rpc('subway_leaderboard', { mode, period, lim: 50 }, mapSubwayBoard);
+  }
+
+  /**
+   * The riders of a race send their poses here (`game:<room id>:ghost`); realtime.messages policies (can_use_subway_ghost) let
+   * only the room's joined riders send and receive, and only while the race room is open.
+   */
+  subwayGhosts(roomId: string, onPacket: (raw: unknown) => void) {
+    let channel: RealtimeChannel | null = null;
+    let closed = false;
+    void (async () => {
+      try {
+        const token = (await this.client.auth.getSession()).data.session?.access_token;
+        if (token) await this.client.realtime.setAuth(token);
+      } catch {
+        // without a fresh token the channel fails and the race simply shows no ghosts
+      }
+      if (closed) return;
+      const ch = this.client.channel(`game:${roomId}:ghost`, { config: { private: true, broadcast: { self: false, ack: false } } });
+      ch.on('broadcast', { event: 'pose' }, (msg: { payload?: unknown }) => onPacket(msg.payload)).subscribe();
+      channel = ch;
+    })();
+    return {
+      send: (packet: GhostPacket) => {
+        if (channel && !closed) void channel.send({ type: 'broadcast', event: 'pose', payload: packet }).catch(() => undefined);
+      },
+      close: () => {
+        closed = true;
+        if (channel) void this.client.removeChannel(channel);
+        channel = null;
+      },
+    };
   }
 
   /**

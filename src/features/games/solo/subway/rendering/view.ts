@@ -31,9 +31,24 @@ import type { Run } from '../engine/sim.ts';
  */
 const echoPos = (g: Run): T.Vector3 | undefined => g.ghost()?.p;
 
+/** Another rider of a race, as its ghost packets place it (see engine/ghost.ts). */
+export interface OtherRider {
+  p: readonly [number, number, number];
+  q: readonly [number, number, number, number];
+  t: number;
+  lean: number;
+  air: number;
+}
+
+/** Riders of a race besides the player (2..7 riders). Each is a translucent rider like the solo ghost, built when first needed. */
+export const MAX_OTHERS = 6;
+
 export interface SubwayView {
-  /** Draw the state of `g`. `live` is the player's own run (closer, steadier camera); otherwise a cinematic camera for demo / replay. */
-  draw(g: Run, live?: boolean): void;
+  /**
+   * Draw the state of `g`. `live` is the player's own run (closer, steadier camera); otherwise a cinematic camera for demo / replay.
+   * `others`: the other riders of a race (at most MAX_OTHERS are drawn).
+   */
+  draw(g: Run, live?: boolean, others?: readonly OtherRider[]): void;
   resize(width: number, height: number): void;
   dispose(): void;
 }
@@ -59,6 +74,7 @@ export function createView(renderer: T.WebGLRenderer, width: number, height: num
   const player = makeRider(),
     ghost = makeRider(true);
   scene.add(player.root, ghost.root);
+  const rivals: ReturnType<typeof makeRider>[] = [];
   const fx = new Effects(scene);
   let game: Run | null = null,
     lastT = -1,
@@ -71,7 +87,26 @@ export function createView(renderer: T.WebGLRenderer, width: number, height: num
     }
     return 0;
   };
-  function draw(g: Run, live = false): void {
+  function drawOthers(others: readonly OtherRider[]): void {
+    const n = Math.min(MAX_OTHERS, others.length);
+    while (rivals.length < n) {
+      const r = makeRider(true);
+      scene.add(r.root);
+      rivals.push(r);
+    }
+    for (let i = 0; i < rivals.length; i++) {
+      const r = rivals[i]!;
+      const o = i < n ? others[i] : undefined;
+      r.root.visible = !!o;
+      if (!o) continue;
+      r.root.position.set(o.p[0], o.p[1], o.p[2]);
+      r.root.quaternion.set(o.q[0], o.q[1], o.q[2], o.q[3]);
+      r.root.rotateZ(-0.17 * o.lean);
+      r.pose(o.t, o.lean, o.air, 0.41, 0);
+    }
+  }
+  function draw(g: Run, live = false, others: readonly OtherRider[] = []): void {
+    drawOthers(others);
     const t = g.time,
       first = g.lap === 1,
       age = t - (g.gate ?? 100),

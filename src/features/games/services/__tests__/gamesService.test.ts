@@ -123,3 +123,54 @@ describe('games service calls the database functions with their real parameter n
     assert.ok(!s.ok);
   });
 });
+
+describe('subway calls', () => {
+  function withFunctions(answer: { data?: unknown; error?: unknown }) {
+    const invoked: { name: string; body: unknown }[] = [];
+    const rpcCalls: Call[] = [];
+    const client = {
+      rpc: (name: string, args?: Record<string, unknown>) => {
+        rpcCalls.push({ name, args });
+        return Promise.resolve({ data: { mode: 'solo', period: 'day', entries: [], me: null }, error: null });
+      },
+      functions: {
+        invoke: (name: string, opts: { body: unknown }) => {
+          invoked.push({ name, body: opts.body });
+          return Promise.resolve({ data: null, error: null, ...answer });
+        },
+      },
+    } as unknown as ConstructorParameters<typeof SupabaseGamesService>[0];
+    return { invoked, rpcCalls, service: new SupabaseGamesService(client) };
+  }
+
+  it('sends only the mode, the room and the tape to subway-verify, never a time', async () => {
+    const { invoked, service } = withFunctions({ data: { ok: true, time_ms: 38908, attempts: 1, won: true, recorded: true, best: { day: 38908 } } });
+    const r = await service.submitSubway({ mode: 'race', roomId: 'r1', tape: [[4, 10]] });
+    assert.ok(r.ok && r.value.timeMs === 38908 && r.value.recorded);
+    assert.equal(invoked[0]!.name, 'subway-verify');
+    assert.deepEqual(invoked[0]!.body, { mode: 'race', room: 'r1', tape: [[4, 10]] });
+  });
+
+  it('turns the verifier refusal into its translated code', async () => {
+    const context = new Response(JSON.stringify({ error: 'too_fast' }), { status: 409 });
+    const { service } = withFunctions({ error: { name: 'FunctionsHttpError', message: 'Edge Function returned a non-2xx status code', context } });
+    const r = await service.submitSubway({ mode: 'race', roomId: 'r1', tape: [[4, 10]] });
+    assert.ok(!r.ok && r.error.code === 'too_fast' && r.error.message.includes('shorter'));
+  });
+
+  it('asks subway_leaderboard with the parameter names of the migration', async () => {
+    const { rpcCalls, service } = withFunctions({});
+    await service.subwayLeaderboard('race', 'year');
+    const sql = readFileSync(new URL('../../../../../supabase/migrations/20261212000000_subway_race.sql', import.meta.url), 'utf8');
+    const params = sql.match(/function public\.subway_leaderboard\(([^)]*)\)/)![1]!.split(',').map((p) => p.trim().split(/\s+/)[0]);
+    assert.deepEqual(Object.keys(rpcCalls[0]!.args!), params);
+    assert.deepEqual(rpcCalls[0]!.args, { mode: 'race', period: 'year', lim: 50 });
+  });
+
+  it('without a backend: no submissions, no ghosts', async () => {
+    assert.ok(!(await unavailableGamesService.submitSubway({ mode: 'solo', roomId: null, tape: [] })).ok);
+    const g = unavailableGamesService.subwayGhosts('r1', () => undefined);
+    g.send({ v: 1, u: 'x', st: 'riding', s: [] });
+    g.close();
+  });
+});

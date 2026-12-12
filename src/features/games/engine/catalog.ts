@@ -24,6 +24,11 @@ export const GAME_MANIFESTS: readonly GameManifest[] = [
     multiplayer: true, teams: false, spectators: true, requiresRealtime: true, requiresVenue: false, hiddenInformation: true, turnBased: true,
     platforms: ['ios', 'android', 'web'],
   },
+  {
+    id: 'subway', version: '1.0.0', category: 'reflex', icon: 'flash-outline', minPlayers: 2, maxPlayers: 7, estimatedMinutes: 3,
+    multiplayer: true, teams: false, spectators: false, requiresRealtime: true, requiresVenue: false, hiddenInformation: false, turnBased: false,
+    autoStart: true, platforms: ['ios', 'android', 'web'],
+  },
 ];
 
 /** One field of a room's settings form. Labels are translated by key (`games.settings.<key>...`). */
@@ -48,6 +53,8 @@ export const GAME_SETTINGS: Readonly<Record<string, readonly SettingField[]>> = 
     { key: 'difficulty', kind: 'choice', options: MEMORY_DIFFICULTIES, default: 'medium' },
     { key: 'seconds', kind: 'number', min: MEMORY_SECONDS.min, max: MEMORY_SECONDS.max, step: 5, default: MEMORY_SECONDS.default },
   ],
+  // Same course and rules for everyone: the only choice is the number of riders (the room's seats).
+  subway: [],
 };
 
 export function defaultSettings(gameId: string): Record<string, string | number> {

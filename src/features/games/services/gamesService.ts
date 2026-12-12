@@ -3,6 +3,8 @@ import type {
   ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
   LeaderboardScope, QueueEntry, RoomSnapshot, Visibility,
 } from '../engine/types.ts';
+import type { SubwayBoard, SubwayMode, SubwayPeriod, SubwaySubmitResult } from '../engine/subway.ts';
+import type { GhostPacket } from '../solo/subway/engine/ghost.ts';
 
 export type Source = 'supabase' | 'unavailable';
 
@@ -69,6 +71,19 @@ export interface GamesService {
   chatInvite(messageId: string): Promise<ServiceResult<ChatInvite>>;
   /** Joins through a shared room; the server checks the chat, the message and the room rules. Returns the room id. */
   joinFromChat(messageId: string): Promise<ServiceResult<string>>;
+
+  /**
+   * Sends the input tape of a finished Subway run to the `subway-verify` Edge Function, which replays it and records the time it
+   * finds (never a time the phone claims). `race` needs the room id; `solo` counts only a full run that beat the ghost.
+   */
+  submitSubway(input: { mode: SubwayMode; roomId: string | null; tape: number[][] }): Promise<ServiceResult<SubwaySubmitResult>>;
+  /** Best verified Subway time per user in the period (day / week / year start at midnight Europe/Istanbul). */
+  subwayLeaderboard(mode: SubwayMode, period: SubwayPeriod): Promise<ServiceResult<SubwayBoard>>;
+  /**
+   * The ghost topic of a Subway race (`game:<room id>:ghost`, private, joined riders only): send my poses, receive the others'.
+   * Pictures only, validated on receive by the caller. Returns `send` and `close`.
+   */
+  subwayGhosts(roomId: string, onPacket: (raw: unknown) => void): { send(packet: GhostPacket): void; close(): void };
 
   /** Realtime "changed" hints for one room (private topic `game:<room id>`). Returns the unsubscribe function. */
   subscribeRoom(roomId: string, handlers: { onChange(): void; onStatus(status: RealtimeStatus): void }): () => void;

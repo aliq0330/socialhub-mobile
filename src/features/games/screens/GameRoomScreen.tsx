@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { View } from 'react-native';
 
 import { useCurrentUserId } from '@/features/account/public';
@@ -70,6 +70,16 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
   const subtitle = screen === 'playing' && session ? `${gameName(snap.room.gameId)} · ${t('games.play.round', { round: session.round })}` : gameName(snap.room.gameId);
   const module = gameRegistry.get(snap.room.gameId)?.module;
 
+  // A full-screen game (the 3D race) owns the whole screen while it runs: no header, no scroll view around it.
+  if (module?.fullScreen && screen === 'playing' && session && joined) {
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
+        <module.View snapshot={snap} session={session} me={me} playing={playing} offset={room.offset} act={room.act} pending={room.pendingAction} onLeave={leave} />
+      </>
+    );
+  }
+
   let body;
   if (!joined && screen !== 'closed') {
     body = (
@@ -89,12 +99,17 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
     body = (
       <View style={styles.gap}>
         {!playing ? <Notice tone="info" message={t('games.play.spectating')} /> : null}
-        {module ? <module.View snapshot={snap} session={session} me={me} playing={playing} offset={room.offset} act={room.act} pending={room.pendingAction} /> : <Notice tone="warning" message={t('games.play.unsupported')} />}
+        {module ? <module.View snapshot={snap} session={session} me={me} playing={playing} offset={room.offset} act={room.act} pending={room.pendingAction} onLeave={leave} /> : <Notice tone="warning" message={t('games.play.unsupported')} />}
         <Button label={t('games.play.leave')} icon="exit-outline" variant="ghost" onPress={leave} />
       </View>
     );
   } else if (screen === 'results') {
-    body = <ResultsView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} />;
+    body = (
+      <View style={styles.gap}>
+        {module?.Results ? <module.Results snapshot={snap} me={me} /> : null}
+        <ResultsView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} />
+      </View>
+    );
   } else {
     body = (
       <View style={styles.gap}>
@@ -105,10 +120,13 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
   }
 
   return (
+    <>
+    {module?.fullScreen ? <Stack.Screen options={{ headerShown: true, gestureEnabled: true }} /> : null}
     <Screen title={snap.room.name} subtitle={subtitle} headerRight={<ConnectionBadge status={room.realtime} />} refreshing={false} onRefresh={() => void room.refresh()}>
       {cmd.error ? <Notice tone="error" message={cmd.error} /> : null}
       {backToVenue}
       {body}
     </Screen>
+    </>
   );
 }

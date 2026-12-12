@@ -7,7 +7,7 @@ import { useStyles, type Theme } from '@/core/theme';
 import { Button, Card, Notice, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
-import { sanitizeSettings } from '../engine/catalog';
+import { GAME_MANIFESTS, sanitizeSettings } from '../engine/catalog';
 import { lobbyState } from '../engine/lifecycle';
 import type { Participant, RoomSnapshot } from '../engine/types';
 import { gameName, personName, settingLabel, settingValueLabel } from '../labels';
@@ -73,7 +73,12 @@ export function LobbyView({ snapshot, me, run, busy, onLeave }: { snapshot: Room
     }
   };
 
-  const waiting = lobby.missingPlayers > 0
+  // A race room starts by itself (3-2-1) when its last seat is taken: say how many riders are still missing.
+  const autoStart = GAME_MANIFESTS.find((m) => m.id === room.gameId)?.autoStart === true;
+  const seatsLeft = Math.max(0, room.maxPlayers - players.length);
+  const waiting = autoStart
+    ? seatsLeft > 0 ? t('games.subway.lobby.auto', { count: seatsLeft }) : t('games.subway.lobby.full')
+    : lobby.missingPlayers > 0
     ? t('games.lobby.waitingForPlayers', { count: lobby.missingPlayers })
     : lobby.notReady.length > 0
       ? t('games.lobby.waitingForReady', { count: lobby.notReady.length })
