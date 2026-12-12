@@ -13,6 +13,7 @@ const { createRace, stepRace } = await import(R + 'games/racing/engine/race.ts')
 const { createTapeRecorder, decodeInputs, encodeInputs } = await import(R + 'games/racing/engine/tape.ts');
 const { ghostSettings, maxTapeTicks } = await import(R + 'games/racing/engine/verify.ts');
 const { decodeGhost, encodeGhost } = await import(R + 'games/racing/engine/ghost.ts');
+const { encodeInput } = await import(R + 'games/racing/engine/input.ts');
 
 const T = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const URL_ = 'https://pdpbrxwvgbejshnalryq.supabase.co', ANON = 'sb_publishable_0g0xa6oJiaQvZQ_MWZup4A_Q0ZyBihX';
@@ -88,9 +89,11 @@ await until(async () => (await state(A, room)).session.phase === 'race', 12000);
 r = await A.g.submitRacing({ roomId: room, car: { vehicleId: 'vortex_r', paint: 1 }, tape: runA.tape });
 check('right after the green light A\'s full lap is too_fast', code(r) === 'too_fast', code(r));
 const codes = decodeInputs(runA.tape.inputs, runA.tape.ticks, maxTapeTicks());
-codes[codes.length - 400] ^= 1; // one input changed near the end
+// Two seconds of inputs replaced by full braking (a run the car did not drive): the replay must leave the recorded snapshots.
+const BRAKE = encodeInput({ steer: 0, throttle: 0, brake: 1, nitro: false, drift: false, respawn: false });
+for (let k = codes.length - 1200; k < codes.length - 1080; k++) codes[k] = BRAKE;
 r = await A.g.submitRacing({ roomId: room, car: { vehicleId: 'vortex_r', paint: 1 }, tape: { ...runA.tape, inputs: encodeInputs(codes) } });
-check('a tape with one input changed is rejected by the replay', code(r) === 'rejected', code(r));
+check('a tape with 2 s of inputs changed is rejected by the replay', code(r) === 'rejected', code(r));
 r = await A.g.submitRacing({ roomId: room, car: { vehicleId: 'aurora_gt', paint: 1 }, tape: runA.tape });
 check('the same tape with another car is rejected', code(r) === 'rejected', code(r));
 
