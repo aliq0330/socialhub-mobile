@@ -22,12 +22,20 @@ Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, r
 | Faz | İçerik | Durum |
 | --- | --- | --- |
 | 1 | Mimari rapor, motor, 3 pist, 5 araç, fizik, kamera, antrenman ekranı, HUD, kontroller | ✅ **MERGED** (PR [#58](https://github.com/aliq0330/socialhub-mobile/pull/58), `7eb0674`; CI, Web, Deploy yeşil; EAS `preview` güncellendi) |
-| 2 | **Hayaletli çok oyunculu yarış**: oda/lobi, eşzamanlı 3-2-1, hayaletler, sunucuda doğrulanan sonuç | 🔄 kod tamam, PR [#60](https://github.com/aliq0330/socialhub-mobile/pull/60) (canlı test yok: yönetim token'ı yok) |
-| 3 | Yarış deneyimi: pist bazında liderlik (gün/hafta/yıl/tüm zamanlar), geçmiş, canlı sıralama iyileştirmesi, uygulama arka plandan dönünce devam | ⬜ |
+| 2 | **Hayaletli çok oyunculu yarış**: oda/lobi, eşzamanlı 3-2-1, hayaletler, sunucuda doğrulanan sonuç | ✅ **MERGED** (PR [#60](https://github.com/aliq0330/socialhub-mobile/pull/60), `461a066`; CI, Web, Deploy yeşil; migration + `racing-verify` canlıda; uçtan uca canlı yarış henüz yok) |
+| 3 | Yarış deneyimi: pist bazında liderlik (gün/hafta/yıl/tüm zamanlar), geçmiş, canlı sıralama iyileştirmesi, uygulama arka plandan dönünce devam, sıkı süre sınırı | 🔄 başladı (adımlar aşağıda) |
 | 4 | Sosyal + lobi cilası: herkesin araç/boya seçimi hayalette, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi | ⬜ |
 | 5 | Görsel kalite + ses: lisanslı GLB araçlar (lisans kaydıyla), pist süsleri, motor/lastik/nitro sesleri | ⬜ |
 | 6 | Ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de hesaplanır (bugün ödül modülü mock) | ⬜ |
 | 7 | iPhone + çoklu cihaz testi, kota ölçümü, performans ayarı, yatay ekran (native modül + EAS build gerekir) | ⬜ |
+
+### Faz 3 adımları (her adım bitince ✅)
+- ✅ 3.0 Notlar düzeltildi: PR #60 MERGED, Deploy günlüğü (migration + `racing-verify`) ve canlı veritabanı sorgusu kaydedildi.
+- ⬜ 3.1 Migration `20261213000000_racing_boards.sql` + rollback + yerel doğrulama: pist/tur/mod başına liderlik (`racing_leaderboard`, gün/hafta/yıl/tüm zamanlar, İstanbul gün sınırı, engellenenler gizli, `me` satırı), yarış geçmişi (`racing_history`), çizgiyi geçiş işareti (`game_act` `crossed`) + sıkı süre sınırı (`too_late`: sunucu saatine göre yavaş çekim sürüş reddedilir).
+- ⬜ 3.2 Motor: sunucu saatine bağlı adım planı (arka plandan dönünce eksik süre fren girdisiyle yakalanır; bant duvar saatini izler), bant kaydına devam (yarış ekranı yeniden açılınca bant yeniden oynatılıp kaldığı yerden sürer), canlı sıralama iyileştirmesi (sunucuda bitirenler, kopan hayaletler) + testler.
+- ⬜ 3.3 İstemci: `RacingStage`/`RacingRaceView` (AppState, bant kaydı telefonda, `crossed` işareti), liderlik + geçmiş ekranı, bağlantılar (oyun sayfası, sonuçlar, antrenman menüsü), tr + en.
+- ⬜ 3.4 Doğrulama: tsc, npm test, i18n, yerel SQL, web dışa aktarma + Chromium, **canlı test** (atılabilir kullanıcılarla, otopilot bandı, `racing-verify` uçtan uca).
+- ⬜ 3.5 Dokümanlar, PR, merge, Deploy kontrolü.
 
 ### Faz 2 adımları (her adım bitince ✅)
 - ✅ 2.1 Motor (`engine/tape.ts`, `engine/verify.ts`, `engine/__tests__/verify.test.ts` 11 test; anlık görüntü her 240 adımda, float64 base64; 1 ULP farklı matematikle sürülen koşu doğrulanıyor, ışınlama/nitro/girdi değişikliği reddediliyor): girdi bandı (`engine/tape.ts`: 60 Hz, adım başına 16 bit `encodeInput`, sıkıştırma) + **parçalı doğrulama** (`engine/verify.ts`):
@@ -56,7 +64,8 @@ Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, r
 - ✅ 2.7 Dokümanlar: `docs/RACING-GAME.md` (§3 hayalet modeli, §7 Faz 2 içeriği), `docs/GAME-ENGINE.md`, `MODULES.md`, `PROJECT_PROGRESS.md` (10ah). PR + merge: aşağıdaki günlükte.
 
 ## Ortam ve kimlik bilgileri (2026-12-12 durumu)
-- **Supabase yönetim token'ı bu oturumda YOK** (`api.supabase.com` 401). Sonuç: migration'lar elle uygulanamaz, canlı testler (`live_*.py`)
+- **Güncelleme (2026-12-12, oturum `claude/intelligent-turing-4venc8`): bu oturumda `api.supabase.com` proxy ile çalışıyor** (`SBT=proxy-injected`; salt okunur sorgu başarılı). Canlı testler (`live_*.py`) çalıştırılabilir. Aşağıdaki madde önceki oturumun durumudur.
+- *(Önceki oturum)* **Supabase yönetim token'ı bu oturumda YOK** (`api.supabase.com` 401). Sonuç: migration'lar elle uygulanamaz, canlı testler (`live_*.py`)
   çalıştırılamaz. Migration ve Edge Function, PR `main`'e birleşince `.github/workflows/deploy.yml` ile **otomatik** uygulanır (çalışıyor).
   Canlı test gerekiyorsa `request_credential` ile `api.supabase.com` için token istenir (sohbette asla sır istenmez).
 - Cloudflare token'ı geçersiz (kod 9109); hayalet kararıyla artık gerekmiyor.
@@ -93,6 +102,7 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/solo/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: PR #60 MERGED (`461a066`); Deploy migration'ı ve `racing-verify`'ı uyguladı (günlükte görüldü); canlı DB'de `racing` + `racing_runs` (RLS açık, 0 satır). Bu oturumda yönetim API'si var. Faz 3 başladı (dal `claude/intelligent-turing-4venc8`).
 - 2026-12-12: Faz 2.6–2.7 bitti (doğrulama + dokümanlar). PR #60 açıldı; CI yeşilse birleştirilecek, sonra Deploy kontrolü ve Faz 3.
 - 2026-12-12: Faz 2.5 bitti (istemci + hayaletler). `tsc` temiz, `npm test` 1042/1042, `i18n:check` yeşil. Henüz PR yok; sıradaki adım 2.6 doğrulama.
 - 2026-12-12: Faz 2.4 bitti: `racing-verify` (oturum kontrolü → `racing_submit_open` ile ayar + slot sunucudan → `verifySubmission` → `racing_submit_record`). Motor değişince `npm run racing:verifier` çalıştırılıp paket commit edilmeli (test kırılır). `npm test` 1029/1029.
