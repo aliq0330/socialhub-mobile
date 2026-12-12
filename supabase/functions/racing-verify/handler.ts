@@ -3,7 +3,7 @@ import { verifySubmission } from './engine.bundle.js';
 /*
  * racing-verify: the only way a SocialHub Racing result reaches the database (docs/RACING-GAME.md §3, ghost race).
  * The phone sends the tape of its finished race (every input + a car snapshot every 4 s) and the car it drove; this function asks
- * the database for the room's settings and the driver's grid slot (racing_submit_open), replays the tape with the same engine the
+ * the database for the room's settings, the driver's grid slot and the car chosen in the lobby (racing_submit_open), replays the tape with the same engine the
  * phone runs (engine.bundle.js, built from src/features/games/racing/engine) and records the time, best lap and drift score of the
  * REPLAY (racing_submit_record), never numbers the phone claims. Both database functions are service-role only.
  * Kept free of Deno APIs so node --test runs it with a fake fetch.
@@ -63,6 +63,18 @@ async function rpc(env: Env, http: typeof fetch, name: string, args: Record<stri
   return { ok: false, code };
 }
 
+/** The lobby's car from racing_submit_open (`{vehicle_id, paint}`), or null when the driver chose none. */
+export function lobbyCar(v: unknown): { vehicleId: string; paint: number } | null {
+  const c = v as { vehicle_id?: unknown; paint?: unknown } | null;
+  if (!c || typeof c !== 'object' || typeof c.vehicle_id !== 'string') return null;
+  return { vehicleId: c.vehicle_id, paint: typeof c.paint === 'number' ? c.paint : 0 };
+}
+
+function sameCar(a: { vehicleId: string; paint: number }, b: unknown): boolean {
+  const c = b as { vehicleId?: unknown; paint?: unknown } | null;
+  return !!c && typeof c === 'object' && c.vehicleId === a.vehicleId && (c.paint ?? 0) === a.paint;
+}
+
 export async function handle(req: Request, env: Env, http: typeof fetch = fetch): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return reply(405, { error: 'method_not_allowed' });
@@ -88,13 +100,17 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch)
   // Rate limit, "can this driver still finish?", and the room's settings + the driver's slot, before the (costly) replay.
   const opened = await rpc(env, http, 'racing_submit_open', { p_user: user.id, p_room: body.room });
   if (!opened.ok) return reply(STATUS[opened.code] ?? 409, { error: opened.code });
-  const info = (opened.data ?? {}) as { settings?: unknown; slot?: unknown };
+  const info = (opened.data ?? {}) as { settings?: unknown; slot?: unknown; car?: unknown };
 
-  const verdict = verifySubmission(info.settings, info.slot, body.car, body.tape);
+  // The car the driver chose in the lobby (locked when the race started) is the one replayed; a phone that drove another one is
+  // refused. Without a lobby choice (an app from before phase 4) the phone's car is used, as in phase 2.
+  const car = lobbyCar(info.car);
+  if (car && !sameCar(car, body.car)) return reply(422, { error: 'rejected', reason: 'car_mismatch' });
+  const verdict = verifySubmission(info.settings, info.slot, car ?? body.car, body.tape);
   if (!verdict.ok) return reply(422, { error: 'rejected', reason: verdict.reason });
   const r = verdict.result;
   if (!r.finished || r.timeMs === null) return reply(422, { error: 'rejected', reason: 'not_finished' });
-  const vehicle = (body.car as { vehicleId: string }).vehicleId;
+  const vehicle = (car ?? (body.car as { vehicleId: string })).vehicleId;
 
   const recorded = await rpc(env, http, 'racing_submit_record', {
     p_user: user.id,
