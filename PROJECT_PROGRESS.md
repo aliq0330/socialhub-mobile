@@ -52,7 +52,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Subway yarışı (çok oyunculu, 2–7 kişi) + sunucuda doğrulanan liderlik tabloları (2026-12-12, bölüm 10af):** migration canlıda (elle), Edge Function `subway-verify` canlıda (sürüm 3), canlı 3 kullanıcılı test 32/32. Dal `claude/sweet-galileo-vlbvpu`; **birleştirme için sahibin onayı bekleniyor.** Sahibin iPhone'da denemesi gerekiyor (iki hesapla oda kur, 3-2-1, yarış, sonuç, liderlik).
+- **Subway yarışı (çok oyunculu, 2–7 kişi) + sunucuda doğrulanan liderlik tabloları (2026-12-12, bölüm 10af):** migration canlıda (elle), Edge Function `subway-verify` canlıda (sürüm 3), canlı 3 kullanıcılı test 32/32. Dal `claude/sweet-galileo-vlbvpu`, PR [#57](https://github.com/aliq0330/socialhub-mobile/pull/57); **birleştirme için sahibin onayı bekleniyor.** Sahibin iPhone'da denemesi gerekiyor (iki hesapla oda kur, 3-2-1, yarış, sonuç, liderlik).
 - **Subway Game, tek kişilik oyun (2026-12-12, bölüm 10ad):** sahibin zip'inden (MIT, avenoxai) taşındı; Oyunlar > "Tek başına oyna". PR [#55](https://github.com/aliq0330/socialhub-mobile/pull/55) **MERGED** (`62ccb6f`, sahibin onayı "Merge et"; CI, Web ve Deploy iş akışları yeşil). **Telefonda hiç açılmadı**: sahibin iPhone'da denemesi gerekiyor (kontroller, kare hızı, çözünürlük `RENDER_SCALE`).
 - **Sahil: canlı gökyüzü, deniz, rüzgâr ve güneşe göre gölgeler (2026-12-12, bölüm 10ae):** Subway Game yaklaşımı (saatle çalışan küçük shader'lar, saf veri) plaja uygulandı; bütün mekânlarda görünmeyen boyalı gölgeler düzeltildi. **Telefonda açılmadı**: kare hızı ve shader derlemesi iPhone'da denenmeli. İleride Subway çok oyunculu (2–7 kişi) + sunucu liderlik tablosu (sahibin isteği; sahilden sonra).
 - **Nikâh salonu dekoru ve 35 koltuk (2026-12-11, bölüm 10o):** zengin dekor + sahne + 30 misafir koltuğu; PR açılıp birleştirilecek (sahibin onayı alındı). iPhone'da görülmesi gerekiyor.
@@ -201,6 +201,7 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | [#36](https://github.com/aliq0330/socialhub-mobile/pull/36) | `claude/rate-limit-join-fix-179697000726047` | **MERGED** (`23fba2e`, sahibin onayı "Ve merge et"; CI, Deploy, Web yeşil; migration `20261101000000` geçmişe kayıtlı; EAS `29feb951-8da6-451e-8717-5adbad2176de`) | Oda bağlantısı soğuk açılış düzeltmesi + hız sınırı kilidi |
 | [#55](https://github.com/aliq0330/socialhub-mobile/pull/55) | `claude/sweet-galileo-vlbvpu` | **MERGED** (`62ccb6f`, sahibin onayı "Merge et") | Subway Game: tek kişilik hoverboard oyunu (bölüm 10ad) |
 | [#56](https://github.com/aliq0330/socialhub-mobile/pull/56) | `claude/sweet-galileo-vlbvpu` | **MERGED** (`7865856`, sahibin onayı "ekle ve merge et") | Sahil: gökyüzü, deniz, rüzgâr, güneşe göre gölgeler (bölüm 10ae) |
+| [#57](https://github.com/aliq0330/socialhub-mobile/pull/57) | `claude/sweet-galileo-vlbvpu` | **AÇIK (REVIEW)**, birleştirme için sahibin onayı bekleniyor | Subway yarışı: 2–7 kişi, sunucuda doğrulanan süreler, liderlik tabloları (bölüm 10af) |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -517,7 +518,7 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Tarih:** 2026-12-12
 - **Görev:** Subway yarışı: 2–7 kişilik çok oyunculu yarış, sunucuda yeniden oynatarak doğrulanan süreler, günün/haftanın/yılın/tüm zamanların liderliği (bölüm 10af). Önceki: sahil (10ae, PR #56 MERGED).
 - **Önemli dosyalar:** `supabase/migrations/20261212000000_subway_race.sql` (+ rollback, `local_subway.py`, `live_subway.py/.mjs`), `supabase/functions/subway-verify/`, `tools/subway/`, `src/features/games/solo/subway/engine/{race,ghost}.ts`, `src/features/games/games/subway/`, `src/features/games/screens/SubwayLeaderboardScreen.tsx`, `.github/workflows/deploy.yml`, `docs/SUBWAY-GAME.md`.
-- **Son durum:** `tsc` temiz, `npm test` 981/981, `i18n:check` 63/63, yerel SQL 95/95, canlı 32/32; migration ve Edge Function canlıda; dal itildi; birleştirme için sahibin onayı bekleniyor; telefonda denenmedi.
+- **Son durum:** `tsc` temiz, `npm test` 981/981, `i18n:check` 63/63, yerel SQL 95/95, canlı 32/32; migration ve Edge Function canlıda; dal itildi, PR #57 açık; birleştirme için sahibin onayı bekleniyor; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-12
