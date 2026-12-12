@@ -164,7 +164,7 @@ client prediction + reconciliation. It would allow car contact but needs a host,
 | 2 | Ghost multiplayer: `racing` room game (migration + rollback + local verification), tape + segmented verification, `racing-verify` Edge Function, online race view with ghosts, room settings, results | **CODE_COMPLETE**, not proven live (§7) |
 | 3 | Per-circuit leaderboards (day/week/year/all), race history, better live order, resume after backgrounding, tighter time bound | **MERGED** (PR #61), live test 29/29 (§8) |
 | 4 | Social + lobby polish: car/paint choice per player in the lobby, invite/quick match/share to chat, host handover, 8-player load test | **MERGED** (PR #63), live test + 8-driver load test 39/39 (§9) |
-| 5 | Visual quality: licensed GLB cars (recorded licence), better track dressing, light post-processing on High only, audio | **CODE_COMPLETE** (§10): licensed cars, dressing and sounds; post-processing deliberately not done |
+| 5 | Visual quality: licensed GLB cars (recorded licence), better track dressing, light post-processing on High only, audio | **MERGED** (PR #65, `69a74a6`; §10): licensed cars, dressing and sounds; post-processing deliberately not done |
 | 6 | Rewards backend (XP, coins, unlocks) computed in SQL from server results; replaces the mock rewards service | NOT_STARTED |
 | 7 | Device tests (iPhone, 2+ phones), quota measurement, performance tuning, landscape (needs a native build) | NOT_STARTED |
 
