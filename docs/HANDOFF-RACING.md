@@ -1,0 +1,91 @@
+# HANDOFF: SocialHub Racing (çok oyunculu araba yarışı)
+
+Bu dosya işi başka bir hesaptan/oturumdan **kaldığı yerden** sürdürmek içindir. Yeni oturuma şunu söyle:
+**"docs/HANDOFF-RACING.md dosyasını oku ve kaldığın yerden devam et."**
+
+Önce `CLAUDE.md`, `RULES.md`, `PROJECT_PROGRESS.md` okunur (sahibin zorunlu kuralı), sonra bu dosya. Sahibe **Türkçe** cevap verilir.
+Teknik ayrıntı: `docs/RACING-GAME.md` (mimari rapor, çok oyunculu tasarım, riskler).
+
+## Sahibin kalıcı talimatları (bu iş için)
+1. **Her fazı yap → PR aç → birleştir (merge) → sıradaki faza geç.** (2026-12-12, sahibin sözü: "her yaptığın fazı yap merge et ve sıradaki faza devam et".)
+   Bu, her faz PR'ı için açık birleştirme onayıdır (RULES F.1). CI kırmızıysa birleştirme yapılmaz; önce düzeltilir.
+2. **Her önemli ilerlemeden sonra bu dosyayı güncelle**, yapılanları ✅ ile işaretle, commit + push et. Başka hesaba geçildiğinde buradan devam edilir.
+3. **Diğer oyuncular hayalet olarak görünür** (sahibin kararı, 2026-12-12). Yani ayrı bir yarış sunucusu (Cloudflare/Fly.io) **yok**:
+   herkes kendi telefonunda sürer, konumlar özel Broadcast kanalından hayalet olarak gelir (araçlar birbirine çarpmaz), bitirilen yarışın
+   girdi bandı Edge Function'da aynı motorla yeniden oynatılarak süre doğrulanır. Sonuçları yalnızca sunucu yazar (istemci süresine güvenilmez).
+4. Öncelik: GERÇEK MULTIPLAYER > AKICI OYNANIŞ > GÖRSEL KALİTE > PERFORMANS > EK ÖZELLİKLER.
+5. Kabul edilmeyenler: sahte oyuncu, rastgele konum, istemcinin bildirdiği sonuç, gerçek oda olmadan demo, tek dev dosya, var olan özellikleri
+   bozmak, test edilmemiş ya da çalışmayan bir şeyi "bitti" diye raporlamak.
+
+## Faz durumu
+
+| Faz | İçerik | Durum |
+| --- | --- | --- |
+| 1 | Mimari rapor, motor, 3 pist, 5 araç, fizik, kamera, antrenman ekranı, HUD, kontroller | ✅ **MERGED** (PR [#58](https://github.com/aliq0330/socialhub-mobile/pull/58), `7eb0674`; CI, Web, Deploy yeşil; EAS `preview` güncellendi) |
+| 2 | **Hayaletli çok oyunculu yarış**: oda/lobi, eşzamanlı 3-2-1, hayaletler, sunucuda doğrulanan sonuç | ⬜ sıradaki |
+| 3 | Yarış deneyimi: pist bazında liderlik (gün/hafta/yıl/tüm zamanlar), geçmiş, canlı sıralama iyileştirmesi, uygulama arka plandan dönünce devam | ⬜ |
+| 4 | Sosyal + lobi cilası: herkesin araç/boya seçimi hayalette, davet/hızlı eşleşme/sohbette paylaşma, ev sahibi devri, 8 kişilik yük testi | ⬜ |
+| 5 | Görsel kalite + ses: lisanslı GLB araçlar (lisans kaydıyla), pist süsleri, motor/lastik/nitro sesleri | ⬜ |
+| 6 | Ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de hesaplanır (bugün ödül modülü mock) | ⬜ |
+| 7 | iPhone + çoklu cihaz testi, kota ölçümü, performans ayarı, yatay ekran (native modül + EAS build gerekir) | ⬜ |
+
+### Faz 2 adımları (her adım bitince ✅)
+- ⬜ 2.1 Motor: girdi bandı (`engine/tape.ts`: 60 Hz, adım başına 16 bit `encodeInput`, sıkıştırma) + **parçalı doğrulama** (`engine/verify.ts`):
+  istemci her kontrol noktasında aracın durumunu da gönderir; sunucu bir önceki noktanın durumundan başlayıp bandı yeniden oynatır ve
+  sonraki noktada durumun toleransla tuttuğunu kontrol eder. Neden: Hermes (telefon) ile V8 (Edge Function) arasında `Math.sin/atan2`
+  son basamak farkı uzun bir yarışta büyüyebilir; parça başına (~5 sn) hata büyümez. Testler (sahte bant, değiştirilmiş durum, eksik tur reddedilir).
+- ⬜ 2.2 Migration `supabase/migrations/<tarih>_racing_race.sql`: `racing` oyunu `public.games`'e (2–8 kişi), ayarlar SQL'de doğrulanır
+  (pist, tur 1/2/3/5, mod, nitro), ev sahibi herkes hazır olunca başlatır, geri sayım sunucu saatiyle, yarış süresi sınırı, ilk bitirenden sonra
+  bitiş penceresi, puan/sıra, `racing_runs` tablosu (RLS), yalnızca servis rolünün çağırdığı `racing_submit_open/record`, hayalet kanalı
+  `game:<oda>:ghost` için `can_use_subway_ghost` gövdesine `racing` eklenir. `_game_settings/_game_dispatch/_game_view_of/_game_join`
+  son sürümleri (20261212000000_subway_race.sql) korunarak racing dalı eklenir.
+- ⬜ 2.3 Rollback `supabase/rollback/<tarih>_racing_race.down.sql` + yerel doğrulama `supabase/verification/local_racing.py`
+  (yerel Postgres 16: `/usr/lib/postgresql/16/bin`, `local_subway.py` gibi; rollback ve yeniden uygulama dahil).
+- ⬜ 2.4 Edge Function `supabase/functions/racing-verify/` + paketleyici `tools/racing/build-verifier.mjs` (`npm run racing:verifier`),
+  paket kaynaktan eskiyse kırılan test. Merge sonrası `deploy.yml` fonksiyonu dağıtır (functions adımı listesine eklenmeli).
+- ⬜ 2.5 İstemci: oda kurma ayarları, lobi, tam ekran yarış görünümü (`src/features/games/games/racing/`), hayalet kanalı (~5 Hz poz,
+  alıcıda doğrulama), hayaletlerin çizimi (yarı saydam araç + isim), canlı sıra (hayalet ilerlemesinden, yalnızca ipucu), bitince bant gönderme,
+  sunucu sonuç kartı; tr + en metinler.
+- ⬜ 2.6 Doğrulama: `tsc`, `npm test`, `i18n:check`, yerel SQL, web export, Chromium'da iki tarayıcı. **Canlı test** için Supabase yönetim
+  token'ı gerekir (aşağı bak).
+- ⬜ 2.7 Dokümanlar (`docs/RACING-GAME.md`, `docs/GAME-ENGINE.md`, `PROJECT_PROGRESS.md`, bu dosya), PR, merge, Deploy'un yeşil olduğunu kontrol.
+
+## Ortam ve kimlik bilgileri (2026-12-12 durumu)
+- **Supabase yönetim token'ı bu oturumda YOK** (`api.supabase.com` 401). Sonuç: migration'lar elle uygulanamaz, canlı testler (`live_*.py`)
+  çalıştırılamaz. Migration ve Edge Function, PR `main`'e birleşince `.github/workflows/deploy.yml` ile **otomatik** uygulanır (çalışıyor).
+  Canlı test gerekiyorsa `request_credential` ile `api.supabase.com` için token istenir (sohbette asla sır istenmez).
+- Cloudflare token'ı geçersiz (kod 9109); hayalet kararıyla artık gerekmiyor.
+- Geliştirme dalı oturum talimatından gelir (bu oturumda `claude/dreamy-einstein-kbjqry`). Commit sonuna oturumun attribution satırları eklenir.
+- PR yalnızca `gh api` (REST) ile açılır/birleştirilir: `gh api repos/aliq0330/socialhub-mobile/pulls ...`,
+  `gh api -X PUT repos/aliq0330/socialhub-mobile/pulls/<n>/merge -f merge_method=merge -f sha=<head>`.
+
+## Kontrol komutları
+```bash
+npx tsc --noEmit
+npm test                                   # 1007 test (Faz 1 sonu)
+npm run i18n:check
+node --test src/features/games/racing/engine/__tests__/racing.test.ts
+npx expo export --platform web --output-dir /tmp/<klasör>   # asla repo içine değil
+```
+Chromium denemesi: dışa aktarılan klasörü SPA sunucusuyla aç, "Continue in demo mode" → "Play a game" → "SocialHub Racing"
+(sayfayı yeniden yüklemek demo modundan çıkarır; uygulama içinde tıklayarak gezin). Klavye: oklar/WASD, Space = drift, Shift/N = nitro.
+
+## Önemli dosyalar
+- Motor: `src/features/games/racing/engine/` (saf TS, `.ts` göreli importlar, deterministik; `race.ts` yarış durum makinesi, `input.ts` 16 bit kodlama).
+- Çizim: `src/features/games/racing/rendering/` (`racingView.ts` sahne, `carModel.ts`, `chaseCamera.ts`, `effects.ts`).
+- Ekran: `src/features/games/racing/screens/RacingScreen.tsx`, `components/RacingStage.tsx` (GLView döngüsü).
+- Örnek alınacak çok oyunculu oyun: Subway yarışı (`supabase/migrations/20261212000000_subway_race.sql`, `supabase/functions/subway-verify/`,
+  `tools/subway/`, `src/features/games/games/subway/`, `supabase/verification/{local,live}_subway.*`, `docs/SUBWAY-GAME.md` §5).
+
+## Bilinen açıklar
+Telefonda hiç denenmedi; sonuç kartı tarayıcıda görülmedi; ses yok; dikey ekran; araçlar kodla yapılmış geçici modeller.
+
+## Orijinal görev özeti
+"SOCIALHUB – REAL-TIME MULTIPLAYER CAR RACING GAME": gerçek zamanlı çok oyunculu 3D arcade yarış; nitro, drift; 3 pist (City Night,
+Coastal Highway, Mountain); 5+ araç; lobi/oda, hazır sistemi, eşzamanlı 3-2-1-GO, ev sahibi devri, yeniden bağlanma; sunucu otoriteli sonuçlar;
+XP/ödül sunucuda; RLS; Düşük/Orta/Yüksek kalite; dokunmatik sol/sağ/fren/gaz/nitro/drift (çoklu dokunuş); HUD (hız, nitro, tur, sıra, süre,
+mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler dosyalar; 20 test senaryosu; 7 faz. Referans: Subway Game portu
+(`src/features/games/solo/subway/`).
+
+## İlerleme günlüğü (en yeni üstte)
+- 2026-12-12: Faz 1 birleştirildi (PR #58). Sahip hayalet modelini seçti; bu devir notu oluşturuldu.
