@@ -145,3 +145,12 @@ The create-room screen warns above 25 people.
 `react-native-svg` re-renders a `<G>` tree of walls, seats, points and players on every state update (~30/s). A venue like the
 shopping mall has ~12 colliders and ~5 seats; the park has few. With 50 players that is a few hundred nodes per update, which may be too
 heavy for low-end Android. Mitigations if needed: memoise the static map layer, draw players on a `Canvas`, or lower the render rate.
+
+## SocialHub Racing (2026-12-12, desktop software GL only)
+
+Full-screen GLView like the Subway Game, no post-processing, render scale 0.55 / 0.72 / 0.9 (Low / Medium / High). Measured with 8 cars
+on High in headless Chromium: City Night 37 draw calls / ~41 k triangles, Coastal Highway 40 / ~109 k, Mountain Pass 34 / ~178 k (the
+height-field terrain is most of it). Each car is ~9 draws; cars farther than a distance scaled by `detailedCars` (3 / 5 / 8) hide their wheel-spin detail (a small saving; a real
+level-of-detail mesh is still open).
+A frame-time governor steps the level down (never up) when the average frame is too slow. Phone numbers: **not measured**.
+See `docs/RACING-GAME.md` §5.

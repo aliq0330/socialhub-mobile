@@ -21,6 +21,7 @@ export function SoloGamesSection() {
   const styles = useStyles(createStyles);
   const { best } = useSubwayBest();
   const open = () => router.push(ROUTES.gameSolo('subway'));
+  const openRacing = () => router.push(ROUTES.gameSolo('racing'));
   return (
     <View style={styles.gap}>
       <SectionHeader title={t('games.solo.section')} />
@@ -37,6 +38,21 @@ export function SoloGamesSection() {
               <Text variant="caption" tone="accent">{best === null ? t('games.solo.noBest') : t('games.solo.bestLabel', { time: formatNumber(best, { minimumFractionDigits: 3, maximumFractionDigits: 3 }) })}</Text>
             </View>
             <Button label={t('games.solo.play')} compact onPress={open} />
+          </View>
+        </Card>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('games.racing.name')} onPress={openRacing}>
+        <Card>
+          <View style={styles.row}>
+            <View style={styles.icon}>
+              <Icon name="car-sport-outline" size={26} tone="accent" />
+            </View>
+            <View style={styles.text}>
+              <Text variant="subheading" numberOfLines={1}>{t('games.racing.name')}</Text>
+              <Text variant="caption" tone="secondary" numberOfLines={2}>{t('games.racing.tagline')}</Text>
+              <Text variant="caption" tone="accent">{t('games.racing.practiceTitle')}</Text>
+            </View>
+            <Button label={t('games.racing.open')} compact onPress={openRacing} />
           </View>
         </Card>
       </Pressable>

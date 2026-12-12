@@ -12,6 +12,7 @@ import { GamesHomeScreen as GamesHomeScreenBase } from './screens/GamesHomeScree
 import { LeaderboardScreen as LeaderboardScreenBase } from './screens/LeaderboardScreen';
 import { QuickMatchScreen as QuickMatchScreenBase } from './screens/QuickMatchScreen';
 import { SubwayLeaderboardScreen as SubwayLeaderboardScreenBase } from './screens/SubwayLeaderboardScreen';
+import { RacingScreen as RacingScreenBase } from './racing/screens/RacingScreen';
 import { SubwayGameScreen as SubwayGameScreenBase } from './solo/subway/screens/SubwayGameScreen';
 
 const inviteCard: ChatMessageCard = { type: 'game_invite', component: GameInviteCard };
@@ -34,6 +35,7 @@ export const GameLeaderboardScreen = withModuleGate(manifest.id, LeaderboardScre
 export const GameHistoryScreen = withModuleGate(manifest.id, GameHistoryScreenBase);
 export const SubwayGameScreen = withModuleGate(manifest.id, SubwayGameScreenBase);
 export const SubwayLeaderboardScreen = withModuleGate(manifest.id, SubwayLeaderboardScreenBase);
+export const RacingScreen = withModuleGate(manifest.id, RacingScreenBase);
 export { useGameCatalog } from './hooks/gameQueries';
 // The virtual venue (world module) shows a venue room's game tables with this panel.
 export { VenueGameTables } from './components/VenueGameTables';
