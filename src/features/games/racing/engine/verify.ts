@@ -117,3 +117,35 @@ export function verifyRun(settings: RaceSettings, entry: RunEntry, tape: RaceTap
   }
   return { ok: false, reason: 'not_finished' };
 }
+
+/** The room settings as the database stores them (racing_race migration, `_game_settings`). */
+export interface RoomRaceSettings {
+  track: string;
+  laps: number;
+  mode: string;
+  nitro: boolean;
+}
+
+export function raceSettingsOf(room: RoomRaceSettings): RaceSettings {
+  return { trackId: room.track, laps: room.laps, mode: getMode(room.mode).id === room.mode ? (room.mode as RaceSettings['mode']) : 'classic', nitro: room.nitro, collisions: false, finishWindowSeconds: 0 };
+}
+
+/**
+ * What the racing-verify Edge Function calls. `room` and `slot` come from the database (racing_submit_open), `car` and `tape` from
+ * the phone; anything malformed is refused before the replay.
+ */
+export function verifySubmission(room: unknown, slot: unknown, car: unknown, tape: unknown): VerifyOutcome {
+  const r = room as Partial<RoomRaceSettings> | null;
+  if (!r || typeof r !== 'object' || typeof r.track !== 'string' || typeof r.laps !== 'number' || typeof r.mode !== 'string' || typeof r.nitro !== 'boolean') {
+    return { ok: false, reason: 'bad_settings' };
+  }
+  if (getMode(r.mode).id !== r.mode) return { ok: false, reason: 'bad_settings' };
+  const c = car as { vehicleId?: unknown; paint?: unknown } | null;
+  if (!c || typeof c !== 'object' || typeof c.vehicleId !== 'string' || typeof slot !== 'number') return { ok: false, reason: 'bad_vehicle' };
+  const paint = typeof c.paint === 'number' && Number.isInteger(c.paint) && c.paint >= 0 && c.paint < 64 ? c.paint : 0;
+  const t = tape as Partial<RaceTape> | null;
+  if (!t || typeof t !== 'object' || typeof t.inputs !== 'string' || typeof t.snaps !== 'string' || typeof t.ticks !== 'number' || typeof t.v !== 'number') {
+    return { ok: false, reason: 'bad_tape' };
+  }
+  return verifyRun(raceSettingsOf(r as RoomRaceSettings), { vehicleId: c.vehicleId, paint, slot }, t as RaceTape);
+}

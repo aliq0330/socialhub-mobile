@@ -2,7 +2,7 @@ name: Deploy
 
 # On every merge to main:
 #   1. database  - apply pending Supabase migrations (after a plan you can read, and an optional approval)
-#   2. functions - deploy the Supabase Edge Functions in supabase/functions (today: subway-verify)
+#   2. functions - deploy the Supabase Edge Functions in supabase/functions (today: subway-verify, racing-verify)
 #   3. app       - publish the JavaScript bundle to the Expo "preview" channel (what Expo Go loads)
 # The functions and app jobs wait for the database job, so neither ships before the schema it needs.
 #
@@ -123,6 +123,9 @@ jobs:
         # --use-api bundles on Supabase's side (no Docker). The function checks the caller's session itself (handler.ts),
         # so the gateway's JWT check is off. Its keys come from the Edge runtime, never from the repository.
         run: supabase functions deploy subway-verify --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
+      - name: Deploy racing-verify
+        # Same as subway-verify: replays a SocialHub Racing tape with the app's engine (docs/RACING-GAME.md §3).
+        run: supabase functions deploy racing-verify --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
 
   app:
     needs: [database-plan, database]

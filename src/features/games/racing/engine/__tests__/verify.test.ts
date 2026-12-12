@@ -1,32 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { autopilot } from '../autopilot.ts';
-import { COUNTDOWN_SECONDS, SNAPSHOT_EVERY_TICKS } from '../config.ts';
-import { encodeInput, type CarInput } from '../input.ts';
-import { createRace, raceResults, stepRace, type RaceSettings } from '../race.ts';
+import { SNAPSHOT_EVERY_TICKS } from '../config.ts';
+import { encodeInput } from '../input.ts';
+import type { RaceSettings } from '../race.ts';
 import {
-  createTapeRecorder, decodeInputs, decodeSnapshots, encodeInputs, encodeSnapshots, fromBase64, snapshotOf, stateOf, toBase64,
+  decodeInputs, decodeSnapshots, encodeInputs, encodeSnapshots, fromBase64, snapshotOf, stateOf, toBase64,
   type RaceTape,
 } from '../tape.ts';
-import { ghostSettings, maxTapeTicks, verifyRun, type RunEntry } from '../verify.ts';
-
-const SETTINGS: RaceSettings = { trackId: 'city_night', laps: 1, mode: 'classic', nitro: true, collisions: true, finishWindowSeconds: 30 };
-const ENTRY: RunEntry = { vehicleId: 'aurora_gt', paint: 2, slot: 3 };
-
-/** What the phone does in a ghost race: its own car on its own slot, every step recorded. `tweak` can disturb the inputs. */
-function drive(settings = SETTINGS, entry = ENTRY, tweak?: (tick: number, i: CarInput) => CarInput) {
-  const race = createRace(ghostSettings(settings), [{ id: 'me', vehicleId: entry.vehicleId, paint: entry.paint, slot: entry.slot }], COUNTDOWN_SECONDS);
-  const car = race.cars[0]!;
-  const rec = createTapeRecorder();
-  for (let t = 1; t < 60 * 400 && car.progress.finishTick === null; t++) {
-    let i = race.phase === 'countdown' ? { steer: 0, throttle: 0, brake: 0, nitro: false, drift: false, respawn: false } : autopilot(car.state, race.track, { speedFactor: 0.95 });
-    if (t % 300 > 240 && race.phase === 'racing') i = { ...i, nitro: true };
-    if (tweak) i = tweak(t, i);
-    stepRace(race, { me: rec.input(i) });
-    rec.after(car.state);
-  }
-  return { race, car, tape: rec.tape(), result: raceResults(race)[0]! };
-}
+import { maxTapeTicks, verifyRun } from '../verify.ts';
+import { drive, ENTRY, SETTINGS } from './support.ts';
 
 describe('racing tape encoding', () => {
   it('base64 round-trips every length and rejects junk', () => {
