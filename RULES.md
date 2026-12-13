@@ -34,6 +34,9 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
     to the browser's `alert` / `confirm`, so keep Alert calls to at most one cancel and one action button (or use `showMessage` /
     `confirmAction` from `src/shared/utils/dialog.ts`). Only `EXPO_PUBLIC_*` values may reach the web bundle; the workflow strips everything else.
 
+11. **3D views start through the shared WebGL 2 check** (added 2026-12-13 after the Android Expo Go crash, `docs/MOBILE-3D-PERFORMANCE.md`, `PROJECT_PROGRESS.md` section 10an/10ao). Every expo-gl view calls `assertWebGL2(gl)` and builds its renderer as `withWebGL2Context(gl, () => new THREE.WebGLRenderer(...))` (`src/core/gl`), never `new THREE.WebGLRenderer` on its own. An error while a 3D view starts is caught and shown on the screen (error card with the translated message), never thrown out of `onContextCreate`: an uncaught error there closes the app on Android. A new 3D view is tried on an Android phone before its PR is called done, or the report says it was not.
+12. **Start-up diagnostics stay** (`src/core/diagnostics`, added 2026-12-13): the start-up trail and the report card are not removed or disabled on native; new risky start-up steps add a `markBoot('<stage>')` line. Reason: the Android crash was found only because the next launch showed where the last one stopped (no device log is available).
+
 ## B. Security
 1. No secret in the app or in git: no `service_role` key, no personal access token, no password, no `.env` file. Only the public publishable (anon) key may appear.
 2. Credentials go through the secure credential form (stored on the environment, injected by the proxy). Nobody pastes a secret into chat; never ask for one.
