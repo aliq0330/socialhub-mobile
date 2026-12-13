@@ -11,10 +11,10 @@ import { GameRoomScreen as GameRoomScreenBase } from './screens/GameRoomScreen';
 import { GamesHomeScreen as GamesHomeScreenBase } from './screens/GamesHomeScreen';
 import { LeaderboardScreen as LeaderboardScreenBase } from './screens/LeaderboardScreen';
 import { QuickMatchScreen as QuickMatchScreenBase } from './screens/QuickMatchScreen';
-import { SubwayLeaderboardScreen as SubwayLeaderboardScreenBase } from './screens/SubwayLeaderboardScreen';
-import { RacingLeaderboardScreen as RacingLeaderboardScreenBase } from './screens/RacingLeaderboardScreen';
-import { RacingScreen as RacingScreenBase } from './racing/screens/RacingScreen';
-import { SubwayGameScreen as SubwayGameScreenBase } from './solo/subway/screens/SubwayGameScreen';
+import { SubwayLeaderboardScreen as SubwayLeaderboardScreenBase } from './games/subway/screens/SubwayLeaderboardScreen';
+import { RacingLeaderboardScreen as RacingLeaderboardScreenBase } from './games/racing/screens/RacingLeaderboardScreen';
+import { RacingScreen as RacingScreenBase } from './games/racing/screens/RacingScreen';
+import { SubwayGameScreen as SubwayGameScreenBase } from './games/subway/screens/SubwayGameScreen';
 
 const inviteCard: ChatMessageCard = { type: 'game_invite', component: GameInviteCard };
 

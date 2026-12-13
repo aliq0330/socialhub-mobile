@@ -4,7 +4,7 @@ import { verifySubmission } from './engine.bundle.js';
  * racing-verify: the only way a SocialHub Racing result reaches the database (docs/RACING-GAME.md §3, ghost race).
  * The phone sends the tape of its finished race (every input + a car snapshot every 4 s) and the car it drove; this function asks
  * the database for the room's settings, the driver's grid slot and the car chosen in the lobby (racing_submit_open), replays the tape with the same engine the
- * phone runs (engine.bundle.js, built from src/features/games/racing/engine) and records the time, best lap and drift score of the
+ * phone runs (engine.bundle.js, built from src/features/games/games/racing/engine) and records the time, best lap and drift score of the
  * REPLAY (racing_submit_record), never numbers the phone claims. Both database functions are service-role only.
  * Kept free of Deno APIs so node --test runs it with a fake fetch.
  */

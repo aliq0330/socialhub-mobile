@@ -1,6 +1,6 @@
 # Subway race: migration 20261212000000_subway_race.sql (+ rollback) against a LOCAL throwaway Postgres. Not for production.
 # Every "cannot" below must be refused by the DATABASE (grants, RLS, function checks). The Edge Function's replay is tested in
-# src/features/games/solo/subway/engine/__tests__/race.test.ts; here the service role stands in for it.
+# src/features/games/games/subway/engine/__tests__/race.test.ts; here the service role stands in for it.
 # Setup: createdb -h /tmp -p 5544 -U postgres sw && python3 local_subway.py sw
 import json, pathlib, subprocess, sys, uuid
 

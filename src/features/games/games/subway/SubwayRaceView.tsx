@@ -9,17 +9,17 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, Icon, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
-import { countdownCue, formatRaceTime, raceSecond, standings, subwayView } from '../../engine/subway';
+import { countdownCue, formatRaceTime, raceSecond, standings, subwayView } from './room';
 import { RIDER_STATUS_LABEL, personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
 import { gamesService } from '../../services';
-import { RaceStage, type RaceFrame, type RaceStageHandle } from '../../solo/subway/components/RaceStage';
-import { NO_BUTTONS, SubwayControls, type HeldButtons } from '../../solo/subway/components/SubwayControls';
-import type { GameStatus } from '../../solo/subway/components/SubwayGame';
-import { useKeyboardControls } from '../../solo/subway/components/useKeyboardControls';
-import { GhostTrack, decodePacket, encodePacket, ghostDelay, ghostInterval } from '../../solo/subway/engine/ghost';
-import type { OtherRider } from '../../solo/subway/rendering/view';
-import { CUE_LABEL } from '../../solo/subway/labels';
+import { RaceStage, type RaceFrame, type RaceStageHandle } from './components/RaceStage';
+import { NO_BUTTONS, SubwayControls, type HeldButtons } from './components/SubwayControls';
+import type { GameStatus } from './components/SubwayGame';
+import { useKeyboardControls } from './components/useKeyboardControls';
+import { GhostTrack, decodePacket, encodePacket, ghostDelay, ghostInterval } from './engine/ghost';
+import type { OtherRider } from './rendering/view';
+import { CUE_LABEL } from './labels';
 import type { GameViewProps } from '../types';
 
 const createStyles = (t: Theme) => ({

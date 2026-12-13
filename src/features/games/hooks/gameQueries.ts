@@ -3,8 +3,8 @@ import { useCallback, useState } from 'react';
 
 import { useCurrentUserId } from '@/features/account/public';
 
-import type { RacingBoardKey, RacingPeriod } from '../engine/racing';
-import type { SubwayMode, SubwayPeriod } from '../engine/subway';
+import type { RacingBoardKey, RacingPeriod } from '../games/racing/room';
+import type { SubwayMode, SubwayPeriod } from '../games/subway/room';
 import type { LeaderboardPeriod, LeaderboardScope } from '../engine/types';
 import { gamesService } from '../services';
 

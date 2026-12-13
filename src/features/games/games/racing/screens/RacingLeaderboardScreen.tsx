@@ -6,11 +6,11 @@ import { formatDateTime, formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Avatar, Card, Chip, ListItem, LoadingState, Notice, Screen, Text } from '@/shared/components';
 
-import { RACING_LAPS, RACING_MODES, RACING_PERIODS, RACING_TRACK_IDS, racingBoardKey, type RacingBoardKey, type RacingPeriod } from '../engine/racing';
-import { useRacingHistory, useRacingLeaderboard } from '../hooks/gameQueries';
-import { DRIVER_STATUS_LABEL, personName } from '../labels';
-import { formatLapTime } from '../racing/engine/best';
-import { gamesService } from '../services';
+import { RACING_LAPS, RACING_MODES, RACING_PERIODS, RACING_TRACK_IDS, racingBoardKey, type RacingBoardKey, type RacingPeriod } from '../room';
+import { useRacingHistory, useRacingLeaderboard } from '../../../hooks/gameQueries';
+import { DRIVER_STATUS_LABEL, personName } from '../../../labels';
+import { formatLapTime } from '../engine/best';
+import { gamesService } from '../../../services';
 
 const createStyles = (t: Theme) => ({
   gap: { gap: t.spacing.lg },

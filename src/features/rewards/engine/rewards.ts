@@ -73,7 +73,7 @@ export type RewardItemKind = 'racing_paint';
 export interface RewardItemDef {
   id: string;
   kind: RewardItemKind;
-  /** For a racing paint: its index in PAINTS (src/features/games/racing/engine/vehicles.ts). */
+  /** For a racing paint: its index in PAINTS (src/features/games/games/racing/engine/vehicles.ts). */
   ref: number;
   levelRequired: number;
   costCoins: number;

@@ -1,11 +1,11 @@
-import { mapPerson } from './mappers.ts';
-import type { Person } from './types.ts';
+import { mapPerson } from '../../engine/mappers.ts';
+import type { Person } from '../../engine/types.ts';
 
 /**
  * SocialHub Racing in a game room as the server describes it (migrations 20261212100000_racing_race.sql,
  * 20261213000000_racing_boards.sql, 20261214000000_racing_lobby.sql and 20261215000000_racing_rewards.sql: `_racing_view`,
  * `racing_leaderboard`, `racing_history`, the lobby's cars, my reward of the race).
- * Raw JSON -> typed objects, defensively. The race itself runs in src/features/games/racing (engine + 3D); this is only the
+ * Raw JSON -> typed objects, defensively. The race itself runs in src/features/games/games/racing (engine + 3D); this is only the
  * room's view of it: settings, every driver's slot and status, verified results and places.
  */
 

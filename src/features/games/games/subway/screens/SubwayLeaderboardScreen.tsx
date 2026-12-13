@@ -6,10 +6,10 @@ import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Avatar, Card, Chip, ListItem, LoadingState, Notice, Screen, Text } from '@/shared/components';
 
-import { LEADERBOARD_PERIODS, formatRaceTime, type SubwayMode, type SubwayPeriod } from '../engine/subway';
-import { useSubwayLeaderboard } from '../hooks/gameQueries';
-import { personName } from '../labels';
-import { gamesService } from '../services';
+import { LEADERBOARD_PERIODS, formatRaceTime, type SubwayMode, type SubwayPeriod } from '../room';
+import { useSubwayLeaderboard } from '../../../hooks/gameQueries';
+import { personName } from '../../../labels';
+import { gamesService } from '../../../services';
 
 const createStyles = (t: Theme) => ({
   gap: { gap: t.spacing.lg },

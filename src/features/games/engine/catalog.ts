@@ -1,4 +1,4 @@
-import { RACING_LAPS, RACING_TRACK_IDS } from './racing.ts';
+import { RACING_LAPS, RACING_TRACK_IDS } from '../games/racing/room.ts';
 import { MEMORY_DIFFICULTIES, MEMORY_SECONDS } from './rules/memory.ts';
 import { TRIVIA_CATEGORIES, TRIVIA_ROUNDS, TRIVIA_SECONDS } from './rules/trivia.ts';
 import { WORD_LIVES, WORD_MAX_WORDS, WORD_SECONDS } from './rules/word.ts';

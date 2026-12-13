@@ -11,7 +11,7 @@ import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, Icon, Text } from '@/shared/components';
 
-import { formatRaceTime } from '../../../engine/subway';
+import { formatRaceTime } from '../room';
 import { gamesService } from '../../../services';
 import { SubwayControls, NO_BUTTONS, type HeldButtons } from '../components/SubwayControls';
 import { useKeyboardControls } from '../components/useKeyboardControls';

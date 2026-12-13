@@ -1,6 +1,6 @@
 # SocialHub Racing (ghost race): migration 20261212100000_racing_race.sql (+ rollback) against a LOCAL throwaway Postgres. Not for
 # production. Every "cannot" below must be refused by the DATABASE (grants, RLS, function checks). The Edge Function's replay is
-# tested in src/features/games/racing/engine/__tests__/verify.test.ts; here the service role stands in for it.
+# tested in src/features/games/games/racing/engine/__tests__/verify.test.ts; here the service role stands in for it.
 # Setup: createdb -h /tmp -p 5544 -U postgres rc && python3 local_racing.py rc
 import json, pathlib, subprocess, sys, uuid
 

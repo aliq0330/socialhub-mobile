@@ -3,7 +3,7 @@ import { verifyTape } from './engine.bundle.js';
 /*
  * subway-verify: the only way a Subway Game time reaches the database (docs/SUBWAY-GAME.md).
  * The phone sends the input tape of a finished run; this function replays it with the same simulation the phone runs
- * (engine.bundle.js, built from src/features/games/solo/subway/engine) and records the time the replay gives, never a time
+ * (engine.bundle.js, built from src/features/games/games/subway/engine) and records the time the replay gives, never a time
  * the phone claims. Database writes go through two service-role functions (subway_submit_open / subway_submit_record) that
  * signed-in clients cannot call. Kept free of Deno APIs so node --test runs it with a fake fetch.
  */

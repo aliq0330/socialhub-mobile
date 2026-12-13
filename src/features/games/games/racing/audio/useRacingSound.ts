@@ -10,7 +10,7 @@ import { impactVolume, mixChanged, mixSound, SILENT, type SoundMix, type SoundSa
  * at most 15 times a second and only when it changed (each call crosses to native code).
  *
  * Sources: engine, skid and impact from Kenney "Starter Kit Racing" (CC0), nitro made by `tools/racing/make_nitro_sound.py`
- * (src/features/games/racing/assets/THIRD_PARTY.md). AAC (.m4a), because iOS cannot play the original Ogg files.
+ * (src/features/games/games/racing/assets/THIRD_PARTY.md). AAC (.m4a), because iOS cannot play the original Ogg files.
  */
 export interface RacingSoundSink {
   sample(s: SoundSample): void;

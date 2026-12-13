@@ -5,7 +5,7 @@ Recorded under RULES.md A.7. Everything below is **CC0 1.0** (public domain dedi
 
 ## Cars: Kenney "Car Kit" 3.1
 
-- Used for: the five race cars, `src/features/games/racing/rendering/carMeshes.data.ts` (generated, base64 GLBs).
+- Used for: the five race cars, `src/features/games/games/racing/rendering/carMeshes.data.ts` (generated, base64 GLBs).
 - Models: `sedan-sports` (Aurora GT), `race` (Vortex R), `hatchback-sports` (Nomad X), `sedan` (Falcon S), `race-future` (Pulse E), with the
   pack's `Textures/colormap.png` baked into vertex colours by `tools/racing/bake_cars.py` (the body colour becomes the player's paint,
   head / tail lamps become their own materials; identical vertices welded; front and back wheels share one mesh). The geometry is otherwise

@@ -4,9 +4,9 @@ import { describe, it } from 'node:test';
 
 import { GAME_MANIFESTS, GAME_SETTINGS } from '../catalog.ts';
 import { ROOM_TRANSITIONS } from '../lifecycle.ts';
-import { AFTER_FIRST, COUNTDOWN_SECONDS, RACE_LIMIT } from '../../solo/subway/engine/race.ts';
-import { RACE_LIMIT_SECONDS } from '../../racing/engine/config.ts';
-import { RACING_LAPS, RACING_TRACK_IDS } from '../racing.ts';
+import { AFTER_FIRST, COUNTDOWN_SECONDS, RACE_LIMIT } from '../../games/subway/engine/race.ts';
+import { RACE_LIMIT_SECONDS } from '../../games/racing/engine/config.ts';
+import { RACING_LAPS, RACING_TRACK_IDS } from '../../games/racing/room.ts';
 import { tolerance } from '../matchmaking.ts';
 import { MEMORY_DIFFICULTIES, MEMORY_SECONDS, boardSize } from '../rules/memory.ts';
 import { TRIVIA_CATEGORIES, TRIVIA_ROUNDS, TRIVIA_SECONDS } from '../rules/trivia.ts';

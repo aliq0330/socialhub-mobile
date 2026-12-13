@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { countdownCue, formatRaceTime, mapSubmitResult, mapSubwayBoard, raceSecond, standings, subwayView } from '../subway.ts';
+import { countdownCue, formatRaceTime, mapSubmitResult, mapSubwayBoard, raceSecond, standings, subwayView } from '../room.ts';
 
 describe('subway race view and leaderboard mapping', () => {
   it('maps the server view defensively', () => {

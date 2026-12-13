@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 
-const ENGINE = 'src/features/games/racing/engine/';
+const ENGINE = 'src/features/games/games/racing/engine/';
 
 /** Every engine file (the replay may touch any of them), sorted, without tests. */
 export function sources(root) {

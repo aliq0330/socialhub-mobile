@@ -3,15 +3,15 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { CORS, handle, MAX_BODY, serviceKeyFrom } from '../../../../../../supabase/functions/racing-verify/handler.ts';
-import { sourceHash } from '../../../../../../tools/racing/sources.mjs';
+import { CORS, handle, MAX_BODY, serviceKeyFrom } from '../../../../../../../supabase/functions/racing-verify/handler.ts';
+import { sourceHash } from '../../../../../../../tools/racing/sources.mjs';
 import { SNAPSHOT_EVERY_TICKS } from '../config.ts';
 import { decodeSnapshots, encodeSnapshots } from '../tape.ts';
 import { verifySubmission } from '../verify.ts';
 import { PAINTS, VEHICLES } from '../vehicles.ts';
 import { drive, ENTRY, SETTINGS } from './support.ts';
 
-const ROOT = fileURLToPath(new URL('../../../../../../', import.meta.url));
+const ROOT = fileURLToPath(new URL('../../../../../../../', import.meta.url));
 const BUNDLE = `${ROOT}supabase/functions/racing-verify/engine.bundle.js`;
 
 const USER = '11111111-2222-4333-8444-555555555555';

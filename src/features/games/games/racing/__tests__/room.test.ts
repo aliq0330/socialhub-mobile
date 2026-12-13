@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { mapSnapshot } from '../mappers.ts';
-import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, racingBoardKey, racingCars, racingReward, racingSettings, racingStandings, racingView } from '../racing.ts';
+import { mapSnapshot } from '../../../engine/mappers.ts';
+import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, racingBoardKey, racingCars, racingReward, racingSettings, racingStandings, racingView } from '../room.ts';
 
 describe('racing room view', () => {
   it('maps the server view (_racing_view) and survives junk', () => {

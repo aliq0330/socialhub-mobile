@@ -1,8 +1,8 @@
-import { formatNumber } from '../../../core/i18n/format.ts';
-import type { Language } from '../../../core/i18n/languages.ts';
+import { formatNumber } from '../../../../core/i18n/format.ts';
+import type { Language } from '../../../../core/i18n/languages.ts';
 
-import { mapPerson } from './mappers.ts';
-import type { Person } from './types.ts';
+import { mapPerson } from '../../engine/mappers.ts';
+import type { Person } from '../../engine/types.ts';
 
 /**
  * The Subway race as the server describes it (migration 20261212000000_subway_race.sql, `_subway_view`) and its leaderboards

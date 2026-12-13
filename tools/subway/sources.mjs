@@ -3,10 +3,10 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 export const SOURCES = [
-  'src/features/games/solo/subway/engine/course.ts',
-  'src/features/games/solo/subway/engine/sim.ts',
-  'src/features/games/solo/subway/engine/tape.ts',
-  'src/features/games/solo/subway/engine/race.ts',
+  'src/features/games/games/subway/engine/course.ts',
+  'src/features/games/games/subway/engine/sim.ts',
+  'src/features/games/games/subway/engine/tape.ts',
+  'src/features/games/games/subway/engine/race.ts',
   'tools/subway/three-math.mjs',
   'node_modules/three/package.json',
 ];

@@ -7,7 +7,7 @@ import type { CarModel } from './carModel';
 import type { RGB } from './materials';
 
 /**
- * Cars from licensed models: Kenney "Car Kit" (CC0, src/features/games/racing/assets/THIRD_PARTY.md), baked by
+ * Cars from licensed models: Kenney "Car Kit" (CC0, src/features/games/games/racing/assets/THIRD_PARTY.md), baked by
  * `tools/racing/bake_cars.py` into texture-free GLBs (vertex colours; the body colour is a separate `paint` material so the
  * player's paint is multiplied in). Same `CarModel` interface as the procedural car, which stays as the fallback.
  *

@@ -3,11 +3,11 @@ import type {
   ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
   LeaderboardScope, QueueEntry, RoomSnapshot, Visibility,
 } from '../engine/types.ts';
-import type { SubwayBoard, SubwayMode, SubwayPeriod, SubwaySubmitResult } from '../engine/subway.ts';
-import type { GhostPacket } from '../solo/subway/engine/ghost.ts';
-import type { RacingBoard, RacingBoardKey, RacingHistoryItem, RacingPeriod, RacingSubmitResult } from '../engine/racing.ts';
-import type { GhostPacket as RacingGhostPacket } from '../racing/engine/ghost.ts';
-import type { RaceTape } from '../racing/engine/tape.ts';
+import type { SubwayBoard, SubwayMode, SubwayPeriod, SubwaySubmitResult } from '../games/subway/room.ts';
+import type { GhostPacket } from '../games/subway/engine/ghost.ts';
+import type { RacingBoard, RacingBoardKey, RacingHistoryItem, RacingPeriod, RacingSubmitResult } from '../games/racing/room.ts';
+import type { GhostPacket as RacingGhostPacket } from '../games/racing/engine/ghost.ts';
+import type { RaceTape } from '../games/racing/engine/tape.ts';
 
 export type Source = 'supabase' | 'unavailable';
 

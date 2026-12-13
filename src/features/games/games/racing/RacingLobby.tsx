@@ -7,13 +7,13 @@ import { useOwnedRewardItems } from '@/features/rewards';
 import { paintUnlocked } from '@/features/rewards/public';
 import { Card, Chip, Notice, Text } from '@/shared/components';
 
-import { racingCars, type RacingCarChoice } from '../../engine/racing';
+import { racingCars, type RacingCarChoice } from './room';
 import type { RoomSnapshot } from '../../engine/types';
 import { gamesService } from '../../services';
-import { VEHICLES, getVehicle, paintOf } from '../../racing/engine/vehicles';
-import { PaintPicker } from '../../racing/components/PaintPicker';
-import { paintCss } from '../../racing/components/paint';
-import { DEFAULT_RACING_PREFS, sanitizeRacingPrefs, useRacingPrefs } from '../../racing/store';
+import { VEHICLES, getVehicle, paintOf } from './engine/vehicles';
+import { PaintPicker } from './components/PaintPicker';
+import { paintCss } from './components/paint';
+import { DEFAULT_RACING_PREFS, sanitizeRacingPrefs, useRacingPrefs } from './store';
 
 const createStyles = (t: Theme) => ({
   inner: { gap: t.spacing.md },

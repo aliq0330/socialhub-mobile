@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { REWARD_ITEMS, paintItem } from '../../../../rewards/public.ts';
+import { REWARD_ITEMS, paintItem } from '../../../../../rewards/public.ts';
 import { PAINTS, VEHICLES, paintOf } from '../vehicles.ts';
 
 describe('racing paints and rewards (phase 6)', () => {
