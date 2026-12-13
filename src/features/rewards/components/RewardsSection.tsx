@@ -1,8 +1,11 @@
+import { router } from 'expo-router';
 import { View } from 'react-native';
+
+import { ROUTES } from '@/core/config';
 
 import { formatNumber, formatRelative, useT, useTDynamic } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Badge, Card, ErrorState, Icon, SectionHeader, Skeleton, Text, type IconName } from '@/shared/components';
+import { Badge, Button, Card, ErrorState, Icon, SectionHeader, Skeleton, Text, type IconName } from '@/shared/components';
 
 import { summaryProgress } from '../engine/mappers';
 import { useRewardsSummary } from '../hooks/useRewards';
@@ -58,6 +61,16 @@ function RewardsBody({ s }: { s: RewardsSummary }) {
   const { colors } = useTheme();
   return (
     <>
+      <Card style={styles.gap}>
+        <Text variant="subheading">{t('rewards.center.title')}</Text>
+        <Text variant="caption" tone="secondary">{t('rewards.center.profileHint')}</Text>
+        <View style={styles.badges}>
+          <Button compact label={t('rewards.center.open')} icon="trophy-outline" onPress={() => router.push(ROUTES.rewards as never)} />
+          <Button compact variant="secondary" label={t('rewards.economy.garage')} icon="car-sport-outline" onPress={() => router.push(ROUTES.rewardsItems('racing') as never)} />
+          <Button compact variant="secondary" label={t('rewards.leaderboard.title')} icon="podium-outline" onPress={() => router.push(ROUTES.rewardsLeaderboard('global') as never)} />
+        </View>
+      </Card>
+
       <Card style={styles.gap}>
         <View style={styles.levelRow}>
           <View>

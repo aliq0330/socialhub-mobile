@@ -4,6 +4,7 @@ import { Share, View } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
+import { SessionRewardFeedback } from '@/features/rewards';
 import { DAILY_GAME_CAP } from '@/features/rewards/public';
 import { Avatar, Badge, Button, Card, Notice, Text } from '@/shared/components';
 
@@ -78,6 +79,7 @@ export function ResultsView({ snapshot, me, run, busy }: { snapshot: RoomSnapsho
               <Text variant="caption" tone="muted">{t('games.results.reward.where')}</Text>
             </View>
           ) : null}
+          {reward && session?.id ? <SessionRewardFeedback sessionId={session.id} /> : null}
         </View>
       </Card>
       <View style={styles.actions}>

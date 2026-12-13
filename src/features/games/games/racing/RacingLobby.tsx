@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useT, useTDynamic } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { useOwnedRewardItems } from '@/features/rewards';
-import { paintUnlocked } from '@/features/rewards/public';
+import { paintUnlocked, usableVehicle, vehicleUnlocked } from '@/features/rewards/public';
 import { Card, Chip, Notice, Text } from '@/shared/components';
 
 import { racingCars, type RacingCarChoice } from './room';
@@ -44,6 +44,7 @@ export function RacingLobby({ snapshot, me }: { snapshot: RoomSnapshot; me: stri
   const { owned, ready: rewardsKnown } = useOwnedRewardItems();
   const [choice, setChoice] = useState<RacingCarChoice | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [lockedCar, setLockedCar] = useState<string | null>(null);
   const wanted = useRef<RacingCarChoice | null>(null);
   const sending = useRef(false);
   const alive = useRef(true);
@@ -87,7 +88,7 @@ export function RacingLobby({ snapshot, me }: { snapshot: RoomSnapshot; me: stri
   useEffect(() => {
     if (!driving || !prefsLoaded || !rewardsKnown || !serverMissing || offered.current) return;
     offered.current = true;
-    choose({ vehicleId: prefs.vehicleId, paint: paintUnlocked(prefs.paint, owned) ? prefs.paint : 0 }, false);
+    choose({ vehicleId: usableVehicle(prefs.vehicleId, owned), paint: paintUnlocked(prefs.paint, owned) ? prefs.paint : 0 }, false);
   }, [driving, prefsLoaded, rewardsKnown, serverMissing, prefs.vehicleId, prefs.paint, owned, choose]);
 
   // Once the server has my latest choice, show what it has (e.g. a change made on another phone).
@@ -97,7 +98,7 @@ export function RacingLobby({ snapshot, me }: { snapshot: RoomSnapshot; me: stri
   }, [server?.vehicleId, server?.paint]);
 
   if (!driving) return null;
-  const shown = choice ?? server ?? { vehicleId: prefs.vehicleId, paint: prefs.paint };
+  const shown = choice ?? server ?? { vehicleId: usableVehicle(prefs.vehicleId, owned), paint: prefs.paint };
   const spec = getVehicle(shown.vehicleId);
 
   return (
@@ -106,10 +107,22 @@ export function RacingLobby({ snapshot, me }: { snapshot: RoomSnapshot; me: stri
         <Text variant="subheading">{t('games.racingRoom.lobby.yourCar')}</Text>
         <View style={styles.chips}>
           {VEHICLES.map((v) => (
-            <Chip key={v.id} label={td(`games.racing.cars.${v.id}.name`)} selected={spec.id === v.id} onPress={() => choose({ vehicleId: v.id, paint: shown.paint }, true)} />
+            <Chip
+              key={v.id}
+              label={td(`games.racing.cars.${v.id}.name`)}
+              icon={vehicleUnlocked(v.id, owned) ? undefined : 'lock-closed'}
+              selected={spec.id === v.id}
+              onPress={() => {
+                if (vehicleUnlocked(v.id, owned)) {
+                  setLockedCar(null);
+                  choose({ vehicleId: v.id, paint: shown.paint }, true);
+                } else setLockedCar(v.id);
+              }}
+            />
           ))}
         </View>
         <Text variant="caption" tone="secondary">{td(`games.racing.cars.${spec.id}.tagline`)}</Text>
+        {lockedCar ? <Text variant="caption" tone="secondary">{t('games.racing.carLocked', { car: td(`games.racing.cars.${lockedCar}.name`) })}</Text> : null}
         <Text variant="captionStrong" tone="secondary">{t('games.racing.paint')}</Text>
         <PaintPicker spec={spec} selected={shown.paint} owned={owned} onSelect={(i) => choose({ vehicleId: spec.id, paint: i }, true)} />
         <Text variant="caption" tone="muted">{t('games.racingRoom.lobby.carHint')}</Text>

@@ -55,6 +55,13 @@ function RootStack() {
           <Stack.Screen name="events/[id]/index" options={{ title: t('events.detail.title') }} />
           <Stack.Screen name="events/[id]/edit" options={{ title: t('events.form.editTitle') }} />
           <Stack.Screen name="events/[id]/people" options={{ title: t('events.people.title') }} />
+          <Stack.Screen name="rewards/index" options={{ title: t('rewards.center.title') }} />
+          <Stack.Screen name="rewards/game/[gameId]" options={{ title: t('rewards.career.screenTitle') }} />
+          <Stack.Screen name="rewards/items/[scope]" options={{ title: t('rewards.economy.itemsScreenTitle') }} />
+          <Stack.Screen name="rewards/leaderboard" options={{ title: t('rewards.leaderboard.title') }} />
+          <Stack.Screen name="rewards/wallet" options={{ title: t('rewards.wallet.title') }} />
+          <Stack.Screen name="rewards/gifts" options={{ title: t('rewards.gifts.title') }} />
+          <Stack.Screen name="rewards/showcase" options={{ title: t('rewards.showcase.title') }} />
           <Stack.Screen name="games/index" options={{ title: t('common.shared.games') }} />
           <Stack.Screen name="games/[gameId]/index" options={{ title: t('common.shared.games') }} />
           <Stack.Screen name="games/[gameId]/new" options={{ title: t('games.create.title') }} />

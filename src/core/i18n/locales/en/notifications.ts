@@ -44,6 +44,10 @@ export default {
       body: '{{sender_name}} sent you a friend request.',
       title: 'Friend request',
     },
+    gift_received: {
+      body: '{{sender_name}} sent you a gift.',
+      title: 'Gift received',
+    },
     mention_received: {
       body: '{{sender_name}} mentioned you in {{room_name}}.',
       title: 'You were mentioned',

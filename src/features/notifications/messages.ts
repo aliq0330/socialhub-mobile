@@ -24,6 +24,7 @@ export const NOTIFICATION_PARAMS = {
   event_waitlist_promoted: ['event_title'],
   mention_received: ['sender_name', 'room_name'],
   game_invite: ['sender_name', 'room_name'],
+  gift_received: ['sender_name'],
 } as const satisfies Record<string, readonly string[]>;
 
 export type NotificationType = keyof typeof NOTIFICATION_PARAMS;
