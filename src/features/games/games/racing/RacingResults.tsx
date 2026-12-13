@@ -10,10 +10,10 @@ import { useRefreshRewards } from '@/features/rewards';
 import { DAILY_REWARD_CAP } from '@/features/rewards/public';
 import { Avatar, Badge, Button, Card, Notice, Text } from '@/shared/components';
 
-import { racingStandings, racingView, type RacingReward } from '../../engine/racing';
+import { racingStandings, racingView, type RacingReward } from './room';
 import type { RoomSnapshot } from '../../engine/types';
 import { DRIVER_STATUS_LABEL, personName } from '../../labels';
-import { formatLapTime } from '../../racing/engine/best';
+import { formatLapTime } from './engine/best';
 
 const createStyles = (t: Theme) => ({
   inner: { gap: t.spacing.md },

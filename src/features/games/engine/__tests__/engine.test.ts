@@ -8,9 +8,9 @@ import { matchesServer, validateManifest } from '../manifest.ts';
 import { compatible, skillFrom, tolerance } from '../matchmaking.ts';
 import { mapActResult, mapCatalogEntry, mapChatInvite, mapQueue, mapRoom, mapSnapshot, memoryView, triviaView, wordView } from '../mappers.ts';
 import { createGameRegistry } from '../registry.ts';
-import { boardSize, cardSide, soloBonus } from '../rules/memory.ts';
-import { triviaPoints } from '../rules/trivia.ts';
-import { isWellFormed, nextLetter, normalizeWord, precheckWord, wordPoints } from '../rules/word.ts';
+import { boardSize, cardSide, soloBonus } from '../../games/memory/rules.ts';
+import { triviaPoints } from '../../games/trivia/rules.ts';
+import { isWellFormed, nextLetter, normalizeWord, precheckWord, wordPoints } from '../../games/word_chain/rules.ts';
 import { clockOffset, formatClock, isNewer, msLeft, pollInterval } from '../sync.ts';
 import type { CatalogEntry, GameManifest, RoomSnapshot } from '../types.ts';
 

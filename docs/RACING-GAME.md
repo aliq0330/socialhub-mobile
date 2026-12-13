@@ -46,13 +46,13 @@ Compatibility problems found (none blocks Phase 1; each one is listed with what 
    the UI). Licensed GLB candidates must be recorded before use (`docs/AVATAR-ASSET-PIPELINE.md` rules apply to every asset).
 7. **No audio pipeline for synthesised engine sound** (WebAudio does not exist in React Native; `expo-audio` plays files). Engine/tyre/
    nitro sounds need recorded, licensed loops: later phase.
-8. The reference "subway-game-main.zip" is not on disk any more; its port lives in `src/features/games/solo/subway/` and was read there
+8. The reference "subway-game-main.zip" is not on disk any more; its port lives in `src/features/games/games/subway/` and was read there
    (fixed-step deterministic sim, input tape, GLView loop, gesture pads, local bests).
 
 ## 2. Final architecture
 
 ```
-src/features/games/racing/
+src/features/games/games/racing/
   engine/            pure TypeScript, no React/Three, relative .ts imports, deterministic (no Math.random, no clock)
     config.ts        60 Hz step, max steps per frame, network rates, player limits, lap options
     math.ts          clamp/damp/approach/wrapAngle/hash01
@@ -199,7 +199,7 @@ client prediction + reconciliation. It would allow car contact but needs a host,
 - HUD: speed + nitro bar, lap, position, race time, minimap, checkpoint / last-lap / drift / drift-lost / wrong-way messages, countdown and GO.
 - Controls: Left/Right, Brake, Gas, Nitro, Drift as gesture-handler pads (several at once); keyboard on the web (arrows/WASD, Space =
   drift, Shift/N = nitro).
-- Tests: `src/features/games/racing/engine/__tests__/racing.test.ts` (26 tests: track geometry and checkpoints, physics, drift, barrier,
+- Tests: `src/features/games/games/racing/engine/__tests__/racing.test.ts` (26 tests: track geometry and checkpoints, physics, drift, barrier,
   wall slide, determinism, respawn, every car finishes every circuit under the test autopilot, countdown, collisions on/off, checkpoint
   order, drift ranking, 8-car determinism and speed, input encoding, quality governor, personal bests).
 
@@ -222,7 +222,7 @@ covered by the engine tests), any phone, real fingers, frame rate, sound (none y
   older than the engine).
 - Client: `RacingStage` online mode (starts on the server clock, records, sends poses, draws ghosts, pause disabled),
   `games/racing/RacingRaceView.tsx` (full screen, X, give up, standings board, time left after the first finisher, verification card with
-  retries, time-up / gave-up cards), `games/racing/RacingResults.tsx`, `engine/racing.ts` (server view mapper, standings),
+  retries, time-up / gave-up cards), `games/racing/RacingResults.tsx`, `games/racing/room.ts` (server view mapper, standings),
   `submitRacing` / `racingGhosts` in the games service, racing manifest + settings form, game-aware autoStart texts, "Practice alone" on the
   game page; Turkish and English texts.
 - Tests: `verify.test.ts` (11), `verifier.test.ts` (11), `ghost.test.ts` (5), `engine/__tests__/racing.test.ts` (3), racing service tests (3),
@@ -315,7 +315,7 @@ No page errors. **Not checked:** a phone; the real lobby against the live server
 Sources (inspected 2026-12-12): Kenney **"Car Kit" 3.1** (CC0) for the cars and Kenney **"Starter Kit Racing"** (CC0 models and sounds)
 for engine / skid / impact sounds. kenney.nl refuses automated downloads from the build machine; the Car Kit came from an unmodified copy of
 the released pack on GitHub (with Kenney's `License.txt`). The Quaternius Cars Pack (CC0) was not used (its Google Drive was over quota).
-Licence record: `src/features/games/racing/assets/THIRD_PARTY.md`.
+Licence record: `src/features/games/games/racing/assets/THIRD_PARTY.md`.
 
 - **Cars:** `tools/racing/bake_cars.py` bakes five Car Kit models into small GLBs **without textures** (React Native has no glTF image
   decoder): the palette texture is sampled per vertex (linear vertex colours); the body colour becomes a `paint` material whose vertex

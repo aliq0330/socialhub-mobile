@@ -1,0 +1,20 @@
+import type { GameDefinition } from '../engine/definition.ts';
+
+import { memoryDefinition } from './memory/definition.ts';
+import { racingDefinition } from './racing/definition.ts';
+import { subwayDefinition } from './subway/definition.ts';
+import { triviaDefinition } from './trivia/definition.ts';
+import { wordChainDefinition } from './word_chain/definition.ts';
+
+/**
+ * The games this app version knows, in the order the app lists them. This is the ONE list of games on the pure side: the platform's
+ * tables (`engine/catalog.ts`: manifests, settings) are derived from it and never name a game. A game that is not here does not exist
+ * for the client. Pure TypeScript, loadable by `node --test`. The UI side has its own single list, `games/clients.ts`.
+ */
+export const GAME_DEFINITIONS: readonly GameDefinition[] = [
+  triviaDefinition,
+  wordChainDefinition,
+  memoryDefinition,
+  subwayDefinition,
+  racingDefinition,
+];

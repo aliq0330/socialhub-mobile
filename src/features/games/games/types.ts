@@ -28,3 +28,15 @@ export interface GameClientModule {
   /** A short line under a player's name in the lobby list, e.g. the car a driver chose. */
   PlayerTag?: ComponentType<{ snapshot: RoomSnapshot; userId: string }>;
 }
+
+/**
+ * What a game hands the platform on the UI side (`games/<id>/client.ts`; the single list is `games/clients.ts`): the room view contract
+ * and, for games that have their own routes, their screens. `screens` keeps each game's real prop types (`satisfies`, not a widened
+ * type), so the module's public entry can gate and export them without naming a game's internals.
+ */
+export interface GameClient {
+  /** Same id as the game's definition (`games/<id>/definition.ts`). */
+  id: string;
+  room: GameClientModule;
+  screens?: Readonly<Record<string, ComponentType<never>>>;
+}

@@ -1,7 +1,7 @@
 export default {
   rewardsSection: {
     rewards: 'Ödüller',
-    fromRaces: 'Çevrimiçi yarışlardan kazanılır, sunucu hesaplar',
+    fromRaces: 'Çevrimiçi yarış ve oyunlardan kazanılır, sunucu hesaplar',
     demoProgress: 'Demo ilerlemesi (gerçek ödül için giriş yapın)',
     level: 'Seviye',
     coins: '{{coins}} coin',
@@ -9,8 +9,10 @@ export default {
     xpToLevel: '{{level}}. seviyeye {{xp}} / {{next}} XP',
     maxLevel: '{{xp}} XP · en yüksek seviye',
     counters: 'Yarış {{races}} · Galibiyet {{wins}} · Podyum {{podiums}}',
+    gameCounters: 'Oyun {{games}} · Oyun galibiyeti {{wins}}',
     today: 'Bugün ödüllü yarış: {{count}} / {{cap}}',
-    earnByRacing: 'XP ve coin kazanmak için SocialHub Racing’de çevrimiçi yarışın.',
+    gamesToday: 'Bugün ödüllü oyun: {{count}} / {{cap}}',
+    earnByRacing: 'XP ve coin kazanmak için SocialHub Racing’de çevrimiçi yarışın ya da arkadaşlarınızla oyun oynayın.',
     achievements: 'Başarımlar',
     achievementProgress: '{{description}} · {{progress}}/{{goal}}',
   },
@@ -22,6 +24,8 @@ export default {
     wins_10: { title: 'Şampiyon', description: '10 çevrimiçi yarış kazanın' },
     streak_7: { title: 'Her gün pistte', description: '7 gün üst üste yarışın' },
     level_10: { title: 'Profesyonel sürücü', description: '10. seviyeye ulaşın' },
+    games_10: { title: 'Oyun gecesi', description: 'Ödül kazandıran 10 çevrimiçi oyunu bitirin' },
+    game_wins_5: { title: 'Oyun galibi', description: '5 çevrimiçi oyun kazanın' },
   },
   shop: {
     title: 'Yarış boyaları',
@@ -45,6 +49,7 @@ export default {
   recent: {
     title: 'Son ödüller',
     race: 'Yarış: {{drivers}} sürücü arasında {{place}}.',
+    game: 'Oyun: {{players}} oyuncu arasında {{place}}.',
     raceOut: '{{drivers}} sürücülü yarış: bitirilmedi',
     unlock: 'Açıldı: {{item}}',
     earned: '+{{xp}} XP · +{{coins}} coin',

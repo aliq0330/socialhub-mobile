@@ -6,7 +6,7 @@ import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Button, Card, Icon, SectionHeader, Text } from '@/shared/components';
 
-import { useSubwayBest } from './subway/store';
+import { useSubwayBest } from '../games/subway/store';
 
 const createStyles = (t: Theme) => ({
   gap: { gap: t.spacing.sm },

@@ -1,4 +1,4 @@
-import { ACHIEVEMENTS, REWARD_ITEMS, levelOf, levelXp, type AchievementId } from './rewards.ts';
+import { ACHIEVEMENTS, DAILY_GAME_CAP, REWARD_ITEMS, levelOf, levelXp, type AchievementId } from './rewards.ts';
 import type { Achievement, RecentReward, RewardItem, RewardsSummary } from '../types/index.ts';
 
 type J = Record<string, unknown>;
@@ -37,11 +37,11 @@ export function mapRewardsSummary(raw: unknown): RewardsSummary {
     }));
   const recent: RecentReward[] = arr(r.recent)
     .map(obj)
-    .filter((e) => e.source === 'racing' || e.source === 'unlock')
+    .filter((e) => e.source === 'racing' || e.source === 'game' || e.source === 'unlock')
     .map((e) => {
       const d = obj(e.detail);
       return {
-        source: e.source as 'racing' | 'unlock',
+        source: e.source as 'racing' | 'game' | 'unlock',
         xp: nn(int(e.xp)),
         coins: int(e.coins),
         place: typeof d.place === 'number' ? int(d.place) : null,
@@ -65,6 +65,10 @@ export function mapRewardsSummary(raw: unknown): RewardsSummary {
     bestStreak: nn(int(r.best_streak)),
     dailyCap: nn(int(r.daily_cap, 20)),
     racesToday: nn(int(r.races_today)),
+    games: nn(int(r.games)),
+    gameWins: nn(int(r.game_wins)),
+    gamesToday: nn(int(r.games_today)),
+    gameDailyCap: nn(int(r.game_daily_cap, DAILY_GAME_CAP)),
     achievements,
     items,
     recent,
@@ -100,8 +104,12 @@ export function demoRewardsSummary(): RewardsSummary {
     bestStreak: 4,
     dailyCap: 20,
     racesToday: 1,
+    games: 6,
+    gameWins: 2,
+    gamesToday: 1,
+    gameDailyCap: DAILY_GAME_CAP,
     achievements: ACHIEVEMENTS.map((a) => {
-      const progress = { first_race: 1, first_win: 1, podiums_10: 7, races_25: 12, wins_10: 3, streak_7: 4, level_10: level }[a.id];
+      const progress = { first_race: 1, first_win: 1, podiums_10: 7, races_25: 12, wins_10: 3, streak_7: 4, level_10: level, games_10: 6, game_wins_5: 2 }[a.id];
       return { id: a.id, icon: a.icon, goal: a.goal, progress: Math.min(progress, a.goal) };
     }),
     items: REWARD_ITEMS.map((i) => ({ id: i.id, kind: i.kind, ref: i.ref, levelRequired: i.levelRequired, costCoins: i.costCoins, owned: false })),

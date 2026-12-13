@@ -14,7 +14,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 const out = `${root}supabase/functions/subway-verify/engine.bundle.js`;
 
 const result = await build({
-  entryPoints: [`${root}src/features/games/solo/subway/engine/race.ts`],
+  entryPoints: [`${root}src/features/games/games/subway/engine/race.ts`],
   bundle: true,
   format: 'esm',
   platform: 'neutral',

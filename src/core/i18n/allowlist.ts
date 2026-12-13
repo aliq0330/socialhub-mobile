@@ -64,10 +64,10 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
   { pattern: /\/characters\/(characterSpec|loadCharacter)\.ts$/, reason: 'Mesh and animation clip names inside the GLB files (technical identifiers).' },
   { pattern: /^src\/features\/world\/rendering\/three\/atmosphere\.ts$/, reason: 'GLSL shader source of the sky, sea, sand and gulls (GPU code, not text); never shown to users.' },
   {
-    pattern: /^src\/features\/games\/racing\/rendering\/(environment|trackMesh|effects|materials|racingView)\.ts$/,
+    pattern: /^src\/features\/games\/games\/racing\/rendering\/(environment|trackMesh|effects|materials|racingView)\.ts$/,
     reason: 'GLSL shader source of SocialHub Racing (road, barriers, sky, terrain, sea, buildings, signs, glows, particles), built with template literals; never shown to users.',
   },
-  { pattern: /^src\/features\/games\/solo\/subway\/rendering\/rider\.ts$/, reason: 'Debug names of the rider\'s 3D objects (Three.js object names); never shown to users.' },
+  { pattern: /^src\/features\/games\/games\/subway\/rendering\/rider\.ts$/, reason: 'Debug names of the rider\'s 3D objects (Three.js object names); never shown to users.' },
 ];
 
 export function allowReason(file: string): string | null {

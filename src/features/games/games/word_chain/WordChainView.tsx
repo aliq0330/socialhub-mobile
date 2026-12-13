@@ -8,7 +8,7 @@ import { Badge, Button, Card, Notice, Text, TextField } from '@/shared/component
 import { CountdownBar } from '../../components/CountdownBar';
 import { ScoreBoard } from '../../components/ScoreBoard';
 import { wordView } from '../../engine/mappers';
-import { precheckWord, wordPoints } from '../../engine/rules/word';
+import { precheckWord, wordPoints } from './rules';
 import { personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
 import type { GameViewProps } from '../types';

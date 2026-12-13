@@ -2,13 +2,13 @@ import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import {
-  list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapQueue, mapRoom, mapSnapshot,
+  list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapGameReward, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapQueue, mapRoom, mapSnapshot,
 } from '../../engine/mappers.ts';
-import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, type RacingBoardKey, type RacingPeriod, type RacingSubmitResult } from '../../engine/racing.ts';
-import type { GhostPacket as RacingGhostPacket } from '../../racing/engine/ghost.ts';
-import type { RaceTape } from '../../racing/engine/tape.ts';
-import { mapSubmitResult, mapSubwayBoard, type SubwayMode, type SubwayPeriod } from '../../engine/subway.ts';
-import type { GhostPacket } from '../../solo/subway/engine/ghost.ts';
+import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, type RacingBoardKey, type RacingPeriod, type RacingSubmitResult } from '../../games/racing/room.ts';
+import type { GhostPacket as RacingGhostPacket } from '../../games/racing/engine/ghost.ts';
+import type { RaceTape } from '../../games/racing/engine/tape.ts';
+import { mapSubmitResult, mapSubwayBoard, type SubwayMode, type SubwayPeriod } from '../../games/subway/room.ts';
+import type { GhostPacket } from '../../games/subway/engine/ghost.ts';
 import { mapGameError } from '../errors.ts';
 import type { GamesService, RealtimeStatus } from '../gamesService.ts';
 
@@ -148,6 +148,9 @@ export class SupabaseGamesService implements GamesService {
 
   leaderboard(gameId: string | null, period: string, scope: string) {
     return this.rpc('game_leaderboard', { game: gameId, period, scope, lim: 50 }, (raw) => list(raw).map(mapLeaderboardRow));
+  }
+  myReward(sessionId: string) {
+    return this.rpc('game_my_reward', { sid: sessionId }, mapGameReward);
   }
   history(before: string | null = null) {
     return this.rpc('game_history', { lim: 30, before_time: before }, (raw) => list(raw).map(mapHistoryEntry));

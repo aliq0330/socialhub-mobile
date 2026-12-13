@@ -1,13 +1,13 @@
 import type { ServiceResult } from '../../../shared/utils/result.ts';
 import type {
-  ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
+  ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
   LeaderboardScope, QueueEntry, RoomSnapshot, Visibility,
 } from '../engine/types.ts';
-import type { SubwayBoard, SubwayMode, SubwayPeriod, SubwaySubmitResult } from '../engine/subway.ts';
-import type { GhostPacket } from '../solo/subway/engine/ghost.ts';
-import type { RacingBoard, RacingBoardKey, RacingHistoryItem, RacingPeriod, RacingSubmitResult } from '../engine/racing.ts';
-import type { GhostPacket as RacingGhostPacket } from '../racing/engine/ghost.ts';
-import type { RaceTape } from '../racing/engine/tape.ts';
+import type { SubwayBoard, SubwayMode, SubwayPeriod, SubwaySubmitResult } from '../games/subway/room.ts';
+import type { GhostPacket } from '../games/subway/engine/ghost.ts';
+import type { RacingBoard, RacingBoardKey, RacingHistoryItem, RacingPeriod, RacingSubmitResult } from '../games/racing/room.ts';
+import type { GhostPacket as RacingGhostPacket } from '../games/racing/engine/ghost.ts';
+import type { RaceTape } from '../games/racing/engine/tape.ts';
 
 export type Source = 'supabase' | 'unavailable';
 
@@ -63,6 +63,8 @@ export interface GamesService {
 
   leaderboard(gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope): Promise<ServiceResult<LeaderboardRow[]>>;
   history(before?: string | null): Promise<ServiceResult<HistoryEntry[]>>;
+  /** What the server booked for me for one finished session (XP and coins), or null when nothing was booked (server: game_my_reward). */
+  myReward(sessionId: string): Promise<ServiceResult<GameReward | null>>;
 
   /** Tables of the virtual venue room I am in (server checks that I am in it right now). */
   venueRooms(venueRoomId: string): Promise<ServiceResult<GameRoom[]>>;

@@ -307,6 +307,13 @@ export default {
     loss: 'Yenilgi',
     drawLabel: 'Beraberlik',
     leftGame: 'Oyundan ayrıldı',
+    reward: {
+      title: 'Ödülleriniz',
+      amounts: '+{{xp}} XP · +{{coins}} coin',
+      firstToday: 'Bugünkü ilk oyununuz için +25 XP dahil.',
+      capped: 'Bugünkü {{cap}} ödüllü oyun sınırına ulaştınız: bu oyun sayıldı ama ödül vermedi.',
+      where: 'Seviyeniz, coinleriniz ve boyalarınız: Profil > Ödüller.',
+    },
     duration: 'Süre: {{time}}',
     playAgain: 'Tekrar oyna',
     waitRematch: 'Rövanşı ev sahibi başlatabilir.',

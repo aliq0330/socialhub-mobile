@@ -1,7 +1,7 @@
 export default {
   rewardsSection: {
     rewards: 'Rewards',
-    fromRaces: 'Earned in online races, counted by the server',
+    fromRaces: 'Earned in online races and games, counted by the server',
     demoProgress: 'Demo progress (sign in to earn real rewards)',
     level: 'Level',
     coins: '{{coins}} coins',
@@ -9,8 +9,10 @@ export default {
     xpToLevel: '{{xp}} / {{next}} XP to level {{level}}',
     maxLevel: '{{xp}} XP · highest level',
     counters: 'Races {{races}} · Wins {{wins}} · Podiums {{podiums}}',
+    gameCounters: 'Games {{games}} · Game wins {{wins}}',
     today: 'Rewarded races today: {{count}} of {{cap}}',
-    earnByRacing: 'Race online in SocialHub Racing to earn XP and coins.',
+    gamesToday: 'Rewarded games today: {{count}} of {{cap}}',
+    earnByRacing: 'Race online in SocialHub Racing or play a game with friends to earn XP and coins.',
     achievements: 'Achievements',
     achievementProgress: '{{description}} · {{progress}}/{{goal}}',
   },
@@ -22,6 +24,8 @@ export default {
     wins_10: { title: 'Champion', description: 'Win 10 online races' },
     streak_7: { title: 'Every day on track', description: 'Race 7 days in a row' },
     level_10: { title: 'Pro driver', description: 'Reach level 10' },
+    games_10: { title: 'Game night', description: 'Finish 10 online games with a reward' },
+    game_wins_5: { title: 'Game winner', description: 'Win 5 online games' },
   },
   shop: {
     title: 'Racing paints',
@@ -45,6 +49,7 @@ export default {
   recent: {
     title: 'Latest rewards',
     race: 'Race: place {{place}} of {{drivers}}',
+    game: 'Game: place {{place}} of {{players}}',
     raceOut: 'Race with {{drivers}} drivers: not finished',
     unlock: 'Unlocked: {{item}}',
     earned: '+{{xp}} XP · +{{coins}} coins',

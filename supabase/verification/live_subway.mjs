@@ -5,11 +5,11 @@ import { createClient } from '@supabase/supabase-js';
 import fs from 'node:fs';
 const R = new URL('../../src/features/', import.meta.url).href;
 const { SupabaseGamesService } = await import(R + 'games/services/supabase/supabaseGamesService.ts');
-const { subwayView } = await import(R + 'games/engine/subway.ts');
-const { RaceSession, encodeAttempt, pilotAttempt } = await import(R + 'games/solo/subway/engine/race.ts');
-const { Run, dt } = await import(R + 'games/solo/subway/engine/sim.ts');
-const { pilot } = await import(R + 'games/solo/subway/engine/tape.ts');
-const { encodePacket, decodePacket } = await import(R + 'games/solo/subway/engine/ghost.ts');
+const { subwayView } = await import(R + 'games/games/subway/room.ts');
+const { RaceSession, encodeAttempt, pilotAttempt } = await import(R + 'games/games/subway/engine/race.ts');
+const { Run, dt } = await import(R + 'games/games/subway/engine/sim.ts');
+const { pilot } = await import(R + 'games/games/subway/engine/tape.ts');
+const { encodePacket, decodePacket } = await import(R + 'games/games/subway/engine/ghost.ts');
 
 const T = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const URL_ = 'https://utidpxgtiqmxdxtbkojc.supabase.co', ANON = 'sb_publishable_zysbwF7zi7S_57WH-2FuaA_G7Zxlw_F';

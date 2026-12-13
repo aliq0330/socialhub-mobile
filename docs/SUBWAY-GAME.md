@@ -2,7 +2,7 @@
 
 A one-hoverboard, two-lap time trial on a floating-city line, ported into the app from the MIT-licensed project **"Subway Game"** by
 avenoxai (<https://github.com/avenoxai/subway-game>, (c) 2026 avenoxai). Licence text and the list of changes:
-`src/features/games/solo/subway/THIRD_PARTY.md`.
+`src/features/games/games/subway/THIRD_PARTY.md`.
 
 Status (2026-12-12, second step): **multiplayer race for 2–7 riders and server-verified leaderboards were added**, see section 5. The solo game
 still runs on the phone alone; only a finished, won run is sent to the server, which replays it before recording it.
@@ -33,16 +33,18 @@ and in a replay without change.
 src/features/games/solo/
   catalog.ts                 solo games by id (not in the server catalogue)
   SoloGamesSection.tsx       "Play alone" section on the Games home (shown in every state, also offline / demo)
-  subway/
-    engine/   course.ts sim.ts tape.ts      ported 1:1 to strict TypeScript (relative .ts imports, node-testable)
-              session.ts                    game flow without keys/audio/DOM (menu, run, replay, practice, take over, cues)
-              best.ts                       best-time rules (only a full, won run counts)
-              __tests__/subway.test.ts      19 tests (the original's checks + flow + best time)
-    rendering/ view.ts rider.ts world.ts architecture.ts effects.ts   ported to strict TypeScript, post-processing dropped
-    components/ SubwayGame.tsx (GLView + loop + Session), SubwayControls.tsx (touch pad)
-    screens/    SubwayGameScreen.tsx (menu, HUD, pause, replay bar, result)
-    assets/replay.m4a                       the original soundtrack (MIT)
-    store.ts labels.ts THIRD_PARTY.md
+src/features/games/games/subway/      (moved here from solo/subway on 2026-12-13; the whole game now lives in one folder)
+  engine/   course.ts sim.ts tape.ts      ported 1:1 to strict TypeScript (relative .ts imports, node-testable)
+            session.ts                    game flow without keys/audio/DOM (menu, run, replay, practice, take over, cues)
+            best.ts                       best-time rules (only a full, won run counts)
+            __tests__/subway.test.ts      19 tests (the original's checks + flow + best time)
+  rendering/ view.ts rider.ts world.ts architecture.ts effects.ts   ported to strict TypeScript, post-processing dropped
+  components/ SubwayGame.tsx (GLView + loop + Session), SubwayControls.tsx (touch pad)
+  screens/    SubwayGameScreen.tsx (menu, HUD, pause, replay bar, result), SubwayLeaderboardScreen.tsx
+  assets/replay.m4a                       the original soundtrack (MIT)
+  room.ts     the room's view of a race as the server describes it (was engine/subway.ts)
+  SubwayRaceView.tsx SubwayResults.tsx    the multiplayer views registered in games/registry.ts
+  store.ts labels.ts THIRD_PARTY.md
 app/games/solo/subway.tsx    route; ROUTES.gameSolo(id); full screen, header hidden, swipe-back off (RULES C.5)
 ```
 
@@ -136,7 +138,7 @@ the game detail and the race results.
 
 ### Client
 `games/subway/SubwayRaceView.tsx` (full screen while playing: `fullScreen: true` in the games registry), `SubwayResults.tsx` (places, times,
-attempts above the common results), `solo/subway/components/RaceStage.tsx` (GL + `RaceSession`, frozen until the server start time),
+attempts above the common results), `games/subway/components/RaceStage.tsx` (GL + `RaceSession`, frozen until the server start time),
 `useKeyboardControls.ts` (web: arrows/WASD, Space, Shift/F), lobby text "starts by itself when N more riders join", create-room rider count
 2–7. A finished run is sent up to 3 times on network errors; "Send again" stays on the card.
 

@@ -1,0 +1,16 @@
+import { memoryClient } from './memory/client';
+import { racingClient } from './racing/client';
+import { subwayClient } from './subway/client';
+import { triviaClient } from './trivia/client';
+import type { GameClient } from './types';
+import { wordChainClient } from './word_chain/client';
+
+/**
+ * The games' UI side: the ONE list of what each game draws. The registry (`games/registry.ts`) pairs it with the definitions
+ * (`games/definitions.ts`) by id, and the module's public entry (`../index.ts`) gates and exports the screens a game declares.
+ * Nothing else in the platform imports a game's folder.
+ */
+export const GAME_CLIENTS: readonly GameClient[] = [triviaClient, wordChainClient, memoryClient, subwayClient, racingClient];
+
+/** The typed clients of the two games that bring their own routes (their `screens` keep their real prop types). */
+export { racingClient, subwayClient };

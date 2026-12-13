@@ -1,7 +1,7 @@
 import { translate } from '../../core/i18n/translate.ts';
-import type { TriviaCategory } from './engine/rules/trivia.ts';
-import type { DriverStatus } from './engine/racing.ts';
-import type { RiderStatus } from './engine/subway.ts';
+import type { TriviaCategory } from './games/trivia/rules.ts';
+import type { DriverStatus } from './games/racing/room.ts';
+import type { RiderStatus } from './games/subway/room.ts';
 import type { ChatInviteState, GameCategory, Outcome } from './engine/types.ts';
 
 /** Label tables use getters so the text follows the language at the moment it is read (never at import time). */

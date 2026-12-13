@@ -6,7 +6,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Avatar, Button, Card, Text } from '@/shared/components';
 
-import { formatRaceTime, standings, subwayView } from '../../engine/subway';
+import { formatRaceTime, standings, subwayView } from './room';
 import type { RoomSnapshot } from '../../engine/types';
 import { RIDER_STATUS_LABEL, personName } from '../../labels';
 

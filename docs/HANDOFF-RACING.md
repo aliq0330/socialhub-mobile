@@ -45,7 +45,7 @@ kenney.nl bu ortamdan 403 veriyor; Car Kit, Kenney'in yayımladığı paketin Gi
 `License.txt` Kenney'in CC0 metni) alındı. Quaternius Cars Pack (CC0) Google Drive kotasına takıldı, kullanılmadı.
 React Native'de glTF doku çözücüsü yok ve GLTFLoader telefonda denenmedi: araçlar bu yüzden **dokusuz, köşe renkli GLB**'ye pişirilir ve kendi küçük
 okuyucumuzla açılır; yüklenemezse kodla yapılmış eski araba çizilir.
-- ✅ 5.0 Lisans kaydı (`src/features/games/racing/assets/THIRD_PARTY.md`), pişirme betiği `tools/racing/bake_cars.py`, 5 araç modeli (boya parçası ayrı malzeme, oyuncunun rengi; far ve stop lambası ayrı).
+- ✅ 5.0 Lisans kaydı (`src/features/games/games/racing/assets/THIRD_PARTY.md`), pişirme betiği `tools/racing/bake_cars.py`, 5 araç modeli (boya parçası ayrı malzeme, oyuncunun rengi; far ve stop lambası ayrı).
 - ✅ 5.1 (Chromium'da 5 araba yan yana + 3 pistte yarış, sayfa hatası 0) Çizim: `rendering/carGlb.ts` + `meshCar.ts` (GLB'ler base64 olarak `carMeshes.data.ts` içinde, dosya okuması yok), tekerlek dönüşü/direksiyon, fren lambası, hayalet saydamlığı; okunamazsa eski kodla yapılmış araba.
 - ✅ 5.2 (tek çizim çağrısı, ~10–11,6 bin üçgen Yüksek'te) Pist süsleri kodla (`rendering/trackDressing.ts`): bitişten sonra seyircili tribün (arazinin alçak tarafında), düzlüklerde bayraklar, keskin virajların dışında ">>" levhaları.
 - ✅ 5.3 (Chromium'da ses öğeleri izlendi: motor hızı 0,60–1,93, nitro/çarpma/kayma doğru anda, duraklatınca ve ses kapalıyken sessiz) Sesler: motor (6 vitesli devir eğrisi), lastik kayması, nitro (burada üretildi), çarpma; hoparlör düğmesi (antrenman + çevrimiçi), tercih `sound`; tr + en. Hafif post-processing bilerek yapılmadı (performans önceliği).
@@ -89,7 +89,7 @@ lobide (sonuç ekranında ev sahibi kaybolursa "Tekrar oyna" kilitleniyor), elle
   paket kaynaktan eskiyse kırılan test. Merge sonrası `deploy.yml` fonksiyonu dağıtır (functions adımı listesine eklenmeli).
 - ✅ 2.5 İstemci: `engine/ghost.ts` (paket kodla/çöz + alıcıda aralık kontrolü, Hermite ara değerleme, 0,48 sn geriden çizim, canlı sıra),
   `RacingStage` çevrim içi modu (sunucu saatiyle başlar, bant kaydeder, 5 Hz poz yollar, hayaletleri yarı saydam çizer), `games/racing/RacingRaceView.tsx`
-  (tam ekran, X ile çıkış, pes et, sıralama panosu, süre sınırı, bant gönderme + 3 deneme), `RacingResults.tsx`, `engine/racing.ts` (sunucu görünümü),
+  (tam ekran, X ile çıkış, pes et, sıralama panosu, süre sınırı, bant gönderme + 3 deneme), `RacingResults.tsx`, `games/racing/room.ts` (sunucu görünümü),
   `catalog.ts` racing manifest + ayarlar (pist/tur/mod), servis `submitRacing` + `racingGhosts`, oda kurma/lobi metinleri oyuna göre, detayda
   "Tek başına antrenman" butonu; tr + en. Araba: antrenmanda son seçilen (lobide araba seçimi Faz 4). Hayaletlerde isim etiketi yok (panoda isimler var).
 - ✅ 2.6 Doğrulama: `tsc` temiz, `npm test` 1042/1042, `i18n:check` 63/63, `local_racing.py` 82/82 + `local_subway.py` 95/95, web export başarılı.
@@ -114,17 +114,17 @@ lobide (sonuç ekranında ev sahibi kaybolursa "Tekrar oyna" kilitleniyor), elle
 npx tsc --noEmit
 npm test                                   # 1007 test (Faz 1 sonu)
 npm run i18n:check
-node --test src/features/games/racing/engine/__tests__/racing.test.ts
+node --test src/features/games/games/racing/engine/__tests__/racing.test.ts
 npx expo export --platform web --output-dir /tmp/<klasör>   # asla repo içine değil
 ```
 Chromium denemesi: dışa aktarılan klasörü SPA sunucusuyla aç, "Continue in demo mode" → "Play a game" → "SocialHub Racing"
 (sayfayı yeniden yüklemek demo modundan çıkarır; uygulama içinde tıklayarak gezin). Klavye: oklar/WASD, Space = drift, Shift/N = nitro.
 
 ## Önemli dosyalar
-- Motor: `src/features/games/racing/engine/` (saf TS, `.ts` göreli importlar, deterministik; `race.ts` yarış durum makinesi, `input.ts` 16 bit kodlama).
-- Çizim: `src/features/games/racing/rendering/` (`racingView.ts` sahne, `carModel.ts` + `meshCar.ts` + `carGlb.ts` + `carMeshes.data.ts` araçlar, `trackDressing.ts`, `chaseCamera.ts`, `effects.ts`).
-- Ses: `src/features/games/racing/audio/` (`mix.ts` saf, `useRacingSound.ts`); dosyalar ve lisans kaydı `src/features/games/racing/assets/`. Araçları yeniden pişirmek: `tools/racing/bake_cars.py`.
-- Ekran: `src/features/games/racing/screens/RacingScreen.tsx`, `components/RacingStage.tsx` (GLView döngüsü).
+- Motor: `src/features/games/games/racing/engine/` (saf TS, `.ts` göreli importlar, deterministik; `race.ts` yarış durum makinesi, `input.ts` 16 bit kodlama).
+- Çizim: `src/features/games/games/racing/rendering/` (`racingView.ts` sahne, `carModel.ts` + `meshCar.ts` + `carGlb.ts` + `carMeshes.data.ts` araçlar, `trackDressing.ts`, `chaseCamera.ts`, `effects.ts`).
+- Ses: `src/features/games/games/racing/audio/` (`mix.ts` saf, `useRacingSound.ts`); dosyalar ve lisans kaydı `src/features/games/games/racing/assets/`. Araçları yeniden pişirmek: `tools/racing/bake_cars.py`.
+- Ekran: `src/features/games/games/racing/screens/RacingScreen.tsx`, `components/RacingStage.tsx` (GLView döngüsü).
 - Örnek alınacak çok oyunculu oyun: Subway yarışı (`supabase/migrations/20261212000000_subway_race.sql`, `supabase/functions/subway-verify/`,
   `tools/subway/`, `src/features/games/games/subway/`, `supabase/verification/{local,live}_subway.*`, `docs/SUBWAY-GAME.md` §5).
 
@@ -136,7 +136,7 @@ Chromium denemesi: dışa aktarılan klasörü SPA sunucusuyla aç, "Continue in
 Coastal Highway, Mountain); 5+ araç; lobi/oda, hazır sistemi, eşzamanlı 3-2-1-GO, ev sahibi devri, yeniden bağlanma; sunucu otoriteli sonuçlar;
 XP/ödül sunucuda; RLS; Düşük/Orta/Yüksek kalite; dokunmatik sol/sağ/fren/gaz/nitro/drift (çoklu dokunuş); HUD (hız, nitro, tur, sıra, süre,
 mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler dosyalar; 20 test senaryosu; 7 faz. Referans: Subway Game portu
-(`src/features/games/solo/subway/`).
+(`src/features/games/games/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
 - 2026-12-12: **Faz 6 + 7 birleşti.** PR [#67](https://github.com/aliq0330/socialhub-mobile/pull/67) **MERGED** (`d4c3593`; CI, Web, Deploy yeşil; Deploy günlüğünde "Applying migration 20261215000000_racing_rewards.sql", "Deployed Functions ... racing-verify", EAS `preview` "Published!"). Yönetim API'si merge sonrası da "JWT could not be decoded": canlı test yapılamadı. Sıradaki: token çalışınca canlı ödül testi; sahibin iPhone'da `docs/RACING-DEVICE-TEST.md` listesini doldurması.

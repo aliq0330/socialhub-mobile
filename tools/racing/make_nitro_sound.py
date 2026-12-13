@@ -4,7 +4,7 @@
 A 1.4 s seamless loop: band-limited rushing noise with a slow flutter over a low roar; the last 0.2 s are cross-faded into the start.
 Deterministic (fixed seed). Usage:
   python3 -I tools/racing/make_nitro_sound.py /tmp/nitro.wav
-  ffmpeg -i /tmp/nitro.wav -ac 1 -c:a aac -b:a 48k src/features/games/racing/assets/sounds/nitro.m4a
+  ffmpeg -i /tmp/nitro.wav -ac 1 -c:a aac -b:a 48k src/features/games/games/racing/assets/sounds/nitro.m4a
 Requires numpy.
 """
 import sys

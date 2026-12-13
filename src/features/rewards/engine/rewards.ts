@@ -8,6 +8,8 @@
  */
 
 export const LEVEL_CAP = 99;
+/** Rewarded games per day (all games but racing, counted on their own; migration 20261217000000_game_rewards.sql). */
+export const DAILY_GAME_CAP = 20;
 /** Rewarded races per day (midnight Europe/Istanbul); later races of the day give 0 XP and 0 coins. */
 export const DAILY_REWARD_CAP = 20;
 
@@ -55,7 +57,20 @@ export function racingReward(status: RaceRewardStatus, place: number | null, dri
   return { xp: 0, coins: 0 };
 }
 
-export type AchievementId = 'first_race' | 'first_win' | 'podiums_10' | 'races_25' | 'wins_10' | 'streak_7' | 'level_10';
+/**
+ * What one player earns for one finished game (trivia, word chain, memory, subway race) before the daily cap; mirror of `_game_reward`.
+ * `players` = people still in the game at the end; fewer than two, or a place outside 1..players, earns nothing. A draw is not a win.
+ */
+export function gameReward(place: number, players: number, won: boolean, firstToday: boolean): RaceReward {
+  if (players >= 2 && place >= 1 && place <= players) {
+    const behind = players - place;
+    return { xp: 25 + 15 * behind + (won ? 40 : 0) + (firstToday ? 25 : 0), coins: 8 + 4 * behind + (won ? 12 : 0) };
+  }
+  return { xp: 0, coins: 0 };
+}
+
+export type AchievementId =
+  | 'first_race' | 'first_win' | 'podiums_10' | 'races_25' | 'wins_10' | 'streak_7' | 'level_10' | 'games_10' | 'game_wins_5';
 
 /** The achievements `rewards_me()` computes, in its order, with their goal and icon (titles are translated by id). */
 export const ACHIEVEMENTS: readonly { id: AchievementId; goal: number; icon: string }[] = [
@@ -66,6 +81,8 @@ export const ACHIEVEMENTS: readonly { id: AchievementId; goal: number; icon: str
   { id: 'wins_10', goal: 10, icon: 'medal-outline' },
   { id: 'streak_7', goal: 7, icon: 'flame-outline' },
   { id: 'level_10', goal: 10, icon: 'star-outline' },
+  { id: 'games_10', goal: 10, icon: 'game-controller-outline' },
+  { id: 'game_wins_5', goal: 5, icon: 'ribbon-outline' },
 ];
 
 export type RewardItemKind = 'racing_paint';
@@ -73,7 +90,7 @@ export type RewardItemKind = 'racing_paint';
 export interface RewardItemDef {
   id: string;
   kind: RewardItemKind;
-  /** For a racing paint: its index in PAINTS (src/features/games/racing/engine/vehicles.ts). */
+  /** For a racing paint: its index in PAINTS (src/features/games/games/racing/engine/vehicles.ts). */
   ref: number;
   levelRequired: number;
   costCoins: number;
