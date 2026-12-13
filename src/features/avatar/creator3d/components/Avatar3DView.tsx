@@ -34,7 +34,11 @@ export function Avatar3DView({ config, height, label }: Props) {
   const focused = useIsFocused();
   const [status, setStatus] = useState<ViewportStatus>('loading');
   const [attempt, setAttempt] = useState(0);
-  const onStatus = useCallback((s: ViewportStatus) => setStatus(s), []);
+  const [error, setError] = useState<string | null>(null);
+  const onStatus = useCallback((s: ViewportStatus, _stats: unknown, e: string | null) => {
+    setStatus(s);
+    setError(e);
+  }, []);
 
   return (
     <View style={[styles.stage, { height }]} accessible accessibilityRole="image" accessibilityLabel={label}>
@@ -47,6 +51,11 @@ export function Avatar3DView({ config, height, label }: Props) {
           <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>
             {status === 'error' ? t('avatarCreator.ui.loadFailed') : t('avatarCreator.ui.loading')}
           </Text>
+          {status === 'error' && error ? (
+            <Text variant="caption" tone="muted" style={{ textAlign: 'center' }} numberOfLines={4}>
+              {error}
+            </Text>
+          ) : null}
           {status === 'error' ? (
             <Button
               label={t('avatarCreator.ui.retry')}

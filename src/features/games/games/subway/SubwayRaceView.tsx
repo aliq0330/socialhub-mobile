@@ -67,6 +67,7 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
   const held = useRef<HeldButtons>({ ...NO_BUTTONS });
   const [status, setStatus] = useState<GameStatus>('loading');
   const [attempt, setAttempt] = useState(0);
+  const [error, setError] = useState<string | null>(null);
   const [frame, setFrame] = useState<RaceFrame>({ phase: 'riding', started: false, time: 0, kmh: 0, lap: 1, cue: null, attempt: 1 });
   const [submit, setSubmit] = useState<Submit>({ state: 'idle' });
   const [timeUp, setTimeUp] = useState(false);
@@ -189,7 +190,10 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
         raceClock={raceClock}
         others={othersNow}
         onFrame={setFrame}
-        onStatus={(s) => setStatus(s)}
+        onStatus={(s, e) => {
+          setStatus(s);
+          setError(e ?? null);
+        }}
         onFinish={onFinish}
         onOut={() => undefined}
         attempt={attempt}
@@ -270,6 +274,7 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
           <View style={styles.card}>
             <Text variant="subheading">{t('games.solo.subway.errorTitle')}</Text>
             <Text variant="body" tone="secondary">{t('games.solo.subway.errorMessage')}</Text>
+            {error ? <Text variant="caption" tone="muted" numberOfLines={4}>{error}</Text> : null}
             <Button label={t('games.solo.subway.retry')} onPress={() => { setStatus('loading'); setAttempt((a) => a + 1); }} fullWidth />
           </View>
         </View>

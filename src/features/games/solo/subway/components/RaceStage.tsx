@@ -10,6 +10,7 @@ import type { Control } from '../engine/sim';
 import { createView, type OtherRider, type SubwayView } from '../rendering/view';
 import { RENDER_SCALE, type GameStatus } from './SubwayGame';
 import type { HeldButtons } from './SubwayControls';
+import { assertWebGL2 } from '@/core/gl';
 
 const HUD_INTERVAL_MS = 90;
 
@@ -106,6 +107,7 @@ export const RaceStage = forwardRef<RaceStageHandle, Props>(function RaceStage({
             removeEventListener: () => {},
             clientHeight: gl.drawingBufferHeight,
           }) as HTMLCanvasElement;
+          assertWebGL2(gl);
           const renderer = new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'high-performance' });
           renderer.setPixelRatio(1);
           view = createView(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight);

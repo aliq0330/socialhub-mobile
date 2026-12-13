@@ -15,6 +15,7 @@ import { createTapeRecorder, type RaceTape, type TapeRecorder } from '../engine/
 import { ghostSettings } from '../engine/verify';
 import { createRacingView, type RacingView } from '../rendering/racingView';
 import { useRacingSound } from '../audio/useRacingSound';
+import { assertWebGL2 } from '@/core/gl';
 
 /** HUD numbers go to React at most this often (the 3D view itself draws every frame). */
 const HUD_INTERVAL_MS = 100;
@@ -215,6 +216,7 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
             removeEventListener: () => {},
             clientHeight: gl.drawingBufferHeight,
           }) as HTMLCanvasElement;
+          assertWebGL2(gl);
           renderer = new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'high-performance' });
           renderer.setPixelRatio(1);
         }

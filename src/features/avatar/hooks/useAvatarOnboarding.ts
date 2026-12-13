@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 
 import { ROUTES } from '@/core/config';
 import { useSafeBoot } from '@/core/diagnostics';
+import { isWebGL2KnownUnsupported } from '@/core/gl';
 import { useAuthState, useCurrentUserId } from '@/features/account/public';
 
 import { useMyCreatorAvatar } from '../creator3d/hooks/creatorQueries';
@@ -34,8 +35,9 @@ export function useAvatarOnboardingRedirect(): void {
     promptedThisSession.add(userId);
     // A previous creator launch that never finished (the app was killed) must not be repeated automatically: the app would never
     // reach the home screen. The profile then says where it stopped and the user can still open the creator by hand.
-    void readCrumb().then((previous) => {
-      if (!mayAutoOpenCreator(previous)) return;
+    // A phone whose 3D views already found no WebGL 2 (Android drivers that only give OpenGL ES 2) cannot show the creator.
+    void Promise.all([readCrumb(), isWebGL2KnownUnsupported()]).then(([previous, noWebGL2]) => {
+      if (noWebGL2 || !mayAutoOpenCreator(previous)) return;
       writeCrumb('auto-open', true);
       router.push(`${ROUTES.avatarCreator}?required=1`);
     });
