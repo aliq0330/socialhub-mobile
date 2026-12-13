@@ -8,7 +8,7 @@
  */
 
 export const LEVEL_CAP = 99;
-/** Rewarded games per day (all games but racing, counted on their own; migration 20261216000000_game_rewards.sql). */
+/** Rewarded games per day (all games but racing, counted on their own; migration 20261217000000_game_rewards.sql). */
 export const DAILY_GAME_CAP = 20;
 /** Rewarded races per day (midnight Europe/Istanbul); later races of the day give 0 XP and 0 coins. */
 export const DAILY_REWARD_CAP = 20;

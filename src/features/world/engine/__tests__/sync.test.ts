@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { createPlayerState } from '../movement.ts';
 import { PROTOCOL_VERSION, encodeMove, isEmotePacket, isMovePacket } from '../protocol.ts';
 import { createBuiltInLayoutRegistry } from '../registry.ts';
-import { MoveReceiver, MoveSender } from '../sync.ts';
+import { MoveReceiver, MoveSender, moveIntervalForRoomSize } from '../sync.ts';
 
 const layout = createBuiltInLayoutRegistry().get('park')!;
 const me = createPlayerState('me', { x: 0, z: 0, rot: 0 });
@@ -123,5 +123,27 @@ describe('MoveReceiver', () => {
     r.accept(mk('a', 5, 100), 0, known);
     r.forget('a');
     assert.ok(r.accept(mk('a', 1, 1), 10, known));
+  });
+});
+
+describe('moveIntervalForRoomSize', () => {
+  it('keeps 12.5 Hz (80 ms) for every room up to 25 players', () => {
+    for (const n of [1, 2, 10, 25]) assert.equal(moveIntervalForRoomSize(n), 80);
+  });
+
+  it('slows big rooms down, in steps', () => {
+    assert.equal(moveIntervalForRoomSize(26), 100);
+    assert.equal(moveIntervalForRoomSize(40), 100);
+    assert.equal(moveIntervalForRoomSize(41), 125);
+    assert.equal(moveIntervalForRoomSize(50), 125);
+  });
+
+  it('never goes below the 33 ms floor of MoveSender.setIntervalMs, and never speeds up with size', () => {
+    let last = 0;
+    for (let n = 1; n <= 60; n += 1) {
+      const ms = moveIntervalForRoomSize(n);
+      assert.ok(ms >= 33 && ms >= last, `size ${n}`);
+      last = ms;
+    }
   });
 });

@@ -23,7 +23,7 @@ import {
 const ROOT = fileURLToPath(new URL('../../../../../', import.meta.url));
 const MIGRATION = readFileSync(`${ROOT}supabase/migrations/20261215000000_racing_rewards.sql`, 'utf8');
 /** Game rewards (trivia, word chain, memory, subway race); it replaces rewards_me(), so the achievements are read from here. */
-const GAME_MIGRATION = readFileSync(`${ROOT}supabase/migrations/20261216000000_game_rewards.sql`, 'utf8');
+const GAME_MIGRATION = readFileSync(`${ROOT}supabase/migrations/20261217000000_game_rewards.sql`, 'utf8');
 const GAME_TABLE = JSON.parse(readFileSync(`${ROOT}supabase/verification/game_rewards_table.json`, 'utf8')) as {
   game: [number, number, boolean, boolean, number, number][];
 };

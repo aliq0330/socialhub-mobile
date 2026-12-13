@@ -18,7 +18,7 @@
 --  * game_my_reward(session) gives the caller their own reward of a game (for the results screen); null when none was booked.
 --
 -- Depends on 20260901000000_games_phase7.sql and 20261215000000_racing_rewards.sql. Idempotent: safe to run twice.
--- Rollback: supabase/rollback/20261216000000_game_rewards.down.sql (takes the XP and coins of game rewards back out).
+-- Rollback: supabase/rollback/20261217000000_game_rewards.down.sql (takes the XP and coins of game rewards back out).
 
 alter table public.reward_events drop constraint if exists reward_events_source_check;
 alter table public.reward_events add constraint reward_events_source_check check (source in ('racing', 'unlock', 'game'));

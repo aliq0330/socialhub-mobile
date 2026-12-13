@@ -1,6 +1,6 @@
 # Rewards for every server-judged game
 
-Added 2026-12-13 (migration `20261216000000_game_rewards.sql`, rollback `supabase/rollback/20261216000000_game_rewards.down.sql`).
+Added 2026-12-13 (migration `20261217000000_game_rewards.sql`, rollback `supabase/rollback/20261217000000_game_rewards.down.sql`).
 Before this, XP, coins, levels and the daily streak were booked only for SocialHub Racing (`docs/RACING-GAME.md` §11). Now every
 multiplayer game whose results the server writes through `_game_finish` pays the same currency: trivia, word chain, memory and the
 subway race. Rule: `RULES.md` J.10 (the server books, a phone never sends an amount).

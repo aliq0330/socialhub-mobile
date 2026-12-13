@@ -1,4 +1,4 @@
--- Rollback of 20261216000000_game_rewards.sql: drops the game award trigger and functions, takes the XP and coins that game rewards
+-- Rollback of 20261217000000_game_rewards.sql: drops the game award trigger and functions, takes the XP and coins that game rewards
 -- gave back out of reward_profiles (never below 0), deletes the 'game' reward events, drops the games/game_wins counters and puts back
 -- _reward_const and rewards_me of 20261215000000_racing_rewards.sql (copied unchanged). Racing rewards, unlocks and everything else stay.
 -- A coin already spent on a paint is not refunded, so a balance can end at 0. Run it BEFORE the racing rewards rollback. Idempotent.

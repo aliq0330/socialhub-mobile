@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { demoRewardsSummary, mapRewardsSummary, ownedItemIds, summaryProgress } from '../mappers.ts';
 import { ACHIEVEMENTS, REWARD_ITEMS } from '../rewards.ts';
 
-/** The shape rewards_me() returns (migrations 20261215000000_racing_rewards.sql and 20261216000000_game_rewards.sql). */
+/** The shape rewards_me() returns (migrations 20261215000000_racing_rewards.sql and 20261217000000_game_rewards.sql). */
 const RAW = {
   level: 2, xp: 185, level_xp: 100, next_level_xp: 300, coins: 35, races: 1, wins: 1, podiums: 1, streak_days: 1, best_streak: 1,
   daily_cap: 20, races_today: 1, games: 4, game_wins: 2, game_daily_cap: 20, games_today: 3,

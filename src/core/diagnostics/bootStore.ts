@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
 import { create } from 'zustand';
 
+import { reportError } from './errorReporter';
 import { STABLE_AFTER_MS, addStage, diedDuringLaunch, newTrail, parseTrail, serializeTrail, withError, type BootTrail } from './bootTrail';
 
 const KEY = 'boot-trail';
@@ -58,6 +59,8 @@ function installErrorHandler(): void {
         current = withError(current, error, isFatal === true);
         persist();
       }
+      // Off-device reporting, if a sink is installed (src/core/diagnostics/errorReporter.ts); a no-op until then.
+      reportError(error, { source: 'global', fatal: isFatal === true });
     } catch {
       // Never let the diagnostics hide the original error.
     }

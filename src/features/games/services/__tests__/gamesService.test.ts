@@ -23,7 +23,7 @@ function fake(answer: (name: string) => { data?: unknown; error?: unknown } = ()
 
 /** Parameter names of every public game function in the migration. */
 function signatures(): Map<string, string[]> {
-  const sql = ['20260901000000_games_phase7.sql', '20261001000000_games_venue_chat.sql', '20261216000000_game_rewards.sql']
+  const sql = ['20260901000000_games_phase7.sql', '20261001000000_games_venue_chat.sql', '20261217000000_game_rewards.sql']
     .map((f) => readFileSync(new URL(`../../../../../supabase/migrations/${f}`, import.meta.url), 'utf8'))
     .join('\n');
   const out = new Map<string, string[]>();

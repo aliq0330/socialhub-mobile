@@ -1,4 +1,4 @@
-# Rewards for every server-judged game: migration 20261216000000_game_rewards.sql (+ rollback) against a LOCAL throwaway Postgres. Not for
+# Rewards for every server-judged game: migration 20261217000000_game_rewards.sql (+ rollback) against a LOCAL throwaway Postgres. Not for
 # production. Rewards are booked by the database when `_game_finish` writes the results (never by a phone); the amounts match the shared
 # table (game_rewards_table.json, also checked against the TypeScript mirror); who earns nothing (left, alone, too short), the daily cap,
 # once per game, racing not paid twice, and the rollback. Every refusal must come from the DATABASE. Helpers are the ones of local_racing.py.
@@ -14,7 +14,7 @@ DB = sys.argv[1] if len(sys.argv) > 1 else "gr"
 PG[PG.index("-d") + 1] = DB
 BOARDS, LOBBY = "20261213000000_racing_boards.sql", "20261214000000_racing_lobby.sql"
 REW = "20261215000000_racing_rewards.sql"
-GREW, GREW_DOWN = "20261216000000_game_rewards.sql", "20261216000000_game_rewards.down.sql"
+GREW, GREW_DOWN = "20261217000000_game_rewards.sql", "20261217000000_game_rewards.down.sql"
 TABLE = json.load(open(HERE / "game_rewards_table.json"))
 
 for f in ("verification/shim.sql", "verification/shim_realtime.sql", "verification/shim_chat.sql"):
