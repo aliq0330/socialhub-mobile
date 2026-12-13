@@ -17,6 +17,9 @@ export default {
     somethingWentWrong: 'Something went wrong',
     weCouldLoadContentCheck: 'We could not load this content. Check your connection and try again.',
   },
+  gl: {
+    webgl2Unsupported: 'This device cannot show the 3D view: its graphics driver only offers {{version}}, and OpenGL ES 3 (WebGL 2) is needed. The rest of the app still works.',
+  },
   loadingState: {
     loading: 'Loading',
   },

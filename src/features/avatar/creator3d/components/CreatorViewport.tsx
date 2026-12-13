@@ -8,6 +8,7 @@ import type { CameraFocus } from '../engine/sliders';
 import type { AvatarCreatorConfig, Sex } from '../engine/types';
 import { createAvatarRig, type AvatarRig, type CreatorStats } from '../runtime/avatarRig';
 import { reportStage } from '../runtime/stage';
+import { assertWebGL2 } from '@/core/gl';
 
 export type ViewportStatus = 'loading' | 'ready' | 'error';
 
@@ -132,7 +133,15 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
       removeEventListener: () => {},
       clientHeight: gl.drawingBufferHeight,
     }) as HTMLCanvasElement;
-    const renderer = new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: true, powerPreference: 'high-performance' });
+    let renderer: THREE.WebGLRenderer;
+    try {
+      // Android phones whose driver only gives OpenGL ES 2 (WebGL 1) land here: three.js would throw and close the app.
+      assertWebGL2(gl);
+      renderer = new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: true, powerPreference: 'high-performance' });
+    } catch (e) {
+      want.current.onStatus('error', null, e instanceof Error ? e.message : String(e));
+      return;
+    }
     renderer.setPixelRatio(1);
     renderer.setSize(gl.drawingBufferWidth, gl.drawingBufferHeight, false);
     renderer.outputColorSpace = THREE.SRGBColorSpace;

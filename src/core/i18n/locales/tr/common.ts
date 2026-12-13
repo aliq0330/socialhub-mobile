@@ -17,6 +17,9 @@ export default {
     somethingWentWrong: 'Bir şeyler ters gitti',
     weCouldLoadContentCheck: 'Bu içerik yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.',
   },
+  gl: {
+    webgl2Unsupported: 'Bu cihaz 3D görünümü desteklemiyor: grafik sürücüsü yalnızca {{version}} sunuyor, OpenGL ES 3 (WebGL 2) gerekiyor. Uygulamanın 3D dışındaki bölümleri çalışır.',
+  },
   loadingState: {
     loading: 'Yükleniyor',
   },

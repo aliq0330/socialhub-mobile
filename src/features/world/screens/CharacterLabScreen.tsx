@@ -16,6 +16,7 @@ import { instantiateAra, loadAra, recolorAra, type AraTemplate } from '../render
 import { ARA_CLIPS, ARA_DEFAULT_LOOK, ARA_HAIR_COLORS, ARA_IDS, ARA_OUTFIT_COLORS, ARA_SHOE_COLORS, ARA_SKIN_TONES, isAraId, type AraId, type AraLook, type AraSwatch } from '../rendering/three/characters/araSpec';
 import { SOCIALHUB_IDS, isSocialHubId, socialHubOutfits, type SocialHubClip, type SocialHubId, type SocialHubOutfit } from '../rendering/three/characters/socialHubSpec';
 import { translate, useT } from '@/core/i18n';
+import { assertWebGL2 } from '@/core/gl';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -167,6 +168,7 @@ export function CharacterLabScreen() {
         removeEventListener: () => {},
         clientHeight: gl.drawingBufferHeight,
       }) as HTMLCanvasElement;
+      assertWebGL2(gl);
       const renderer = new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'low-power' });
       renderer.setPixelRatio(1);
       const scene = new THREE.Scene();

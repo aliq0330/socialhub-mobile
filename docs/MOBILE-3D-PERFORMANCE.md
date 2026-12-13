@@ -1,5 +1,10 @@
 # Mobile 3D and performance
 
+## Update 2026-12-13: WebGL 2 is required (Android OpenGL ES 2 phones)
+- Found with the start-up trail on the owner's Android phone: `creator:gl:context`, then `Error: THREE.WebGLRenderer: WebGL 1 is not supported since r163.` (fatal). Expo Go's expo-gl on Android asks for OpenGL ES 3 and falls back to OpenGL ES 2 (= WebGL 1) when the driver refuses; three.js 0.166 only renders into WebGL 2. The throw was not caught in the creator, so the app closed.
+- Every expo-gl view now calls `assertWebGL2(gl)` (`src/core/gl`) before `new THREE.WebGLRenderer`. On a WebGL 1 context it records `gl:webgl1 <driver version>` in the start-up trail, remembers it on the device (the 3D creator is then not opened automatically) and throws an error whose message is translated (`common.gl.webgl2Unsupported`); each view shows it in its error card. A new 3D view must do the same.
+- Such a phone still shows **no 3D** (creator, profile avatar, rooms, Subway, Racing). Showing 3D there would need three.js r162 (the last release with WebGL 1) or a change in expo-gl; neither is done (owner's decision).
+
 ## Update 2026-12-12: the beach's open sky (atmosphere), wind, and painted shadows that show
 
 * **Approved budget raise (owner, 2026-12-12).** The beach draws three meshes outside its decoration, all small shaders on one clock (`threeShared.sceneClock`):

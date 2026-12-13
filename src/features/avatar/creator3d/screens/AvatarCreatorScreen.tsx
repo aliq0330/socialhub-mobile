@@ -87,7 +87,7 @@ const createStyles = (t: Theme) => ({
   side: { position: 'absolute' as const, right: t.spacing.md, gap: t.spacing.sm, flexDirection: 'column' as const, flexWrap: 'wrap-reverse' as const, alignContent: 'flex-start' as const },
   views: { position: 'absolute' as const, left: t.spacing.md, right: t.spacing.md, bottom: t.spacing.sm, flexDirection: 'row' as const, justifyContent: 'center' as const, gap: t.spacing.xs },
   viewChip: { paddingHorizontal: t.spacing.md, minHeight: 32, borderRadius: 16, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
-  centre: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.md, padding: t.spacing.xl },
+  centre: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.md, padding: t.spacing.xl, paddingHorizontal: t.layout.minTouchTarget + t.spacing.xl }, // clear of the side button rail
   tabs: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface },
   tabRow: { paddingHorizontal: t.spacing.sm, gap: t.spacing.xs },
   tab: { minWidth: 64, paddingVertical: t.spacing.sm, paddingHorizontal: t.spacing.sm, alignItems: 'center' as const, gap: t.spacing.xxs, borderBottomWidth: 2, borderBottomColor: 'transparent' },
