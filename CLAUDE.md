@@ -41,11 +41,11 @@ Modules talk through their public entry points only (`index.ts` or `public.ts`);
   Then ask whether a new permanent rule is needed (RULES.md section G).
 
 ## Public project facts (safe to keep here)
-- Supabase project ref `pdpbrxwvgbejshnalryq`, URL `https://pdpbrxwvgbejshnalryq.supabase.co`, region ap-southeast-1, **free plan**.
+- Supabase project ref `utidpxgtiqmxdxtbkojc`, URL `https://utidpxgtiqmxdxtbkojc.supabase.co`, region eu-central-1 (Frankfurt; moved from ap-southeast-1 on 2026-12-13), **free plan**.
 - The publishable key (`sb_publishable_...`) is public by design and already appears in `supabase/verification/*`. The app reads
   `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY`; for EAS they live in the EAS `preview` environment.
 - GitHub: `aliq0330/socialhub-mobile`. Expo owner `social-hub-aliq`, EAS project `33d02c5d-04f4-41ae-8c85-60df758b6688`, update channel/branch `preview`.
-- There is ONE Supabase project and it is production. There is no staging database.
+- The Frankfurt project is production. The old Singapore project `pdpbrxwvgbejshnalryq` is kept only as a test/load-test project (never the app's target; Free plan pauses when idle).
 
 ## Commands
 ```bash
@@ -66,7 +66,7 @@ npx expo install <pkg>    # install native-capable packages (never plain npm ins
 | Web site (GitHub Pages) | `.github/workflows/web.yml` exports the web build to the `gh-pages` branch after a merge to `main` (`docs/WEB.md`) | yes; Pages must be set once to "Deploy from a branch: gh-pages" |
 
 Manual fallbacks (needs the credentials on the environment, never in the repo):
-- SQL: `POST https://api.supabase.com/v1/projects/pdpbrxwvgbejshnalryq/database/query` with `Authorization: Bearer $SBT`
+- SQL: `POST https://api.supabase.com/v1/projects/utidpxgtiqmxdxtbkojc/database/query` with `Authorization: Bearer $SBT`
   (the token is injected by the proxy: call with `SBT=proxy-injected`). Migrations applied this way are NOT recorded in Supabase's migration history.
 - App: `EXPO_TOKEN=dummy npx eas-cli update --branch preview --environment preview --message "..." --non-interactive`, then
   `git checkout package.json package-lock.json` (eas-cli re-adds `expo-updates` to them). Never run `expo export` into the filesystem root; use `--output-dir` outside the repo.

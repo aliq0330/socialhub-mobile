@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import fs from 'node:fs';
 const T = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-const URL_ = 'https://pdpbrxwvgbejshnalryq.supabase.co', ANON = 'sb_publishable_0g0xa6oJiaQvZQ_MWZup4A_Q0ZyBihX';
+const URL_ = 'https://utidpxgtiqmxdxtbkojc.supabase.co', ANON = 'sb_publishable_zysbwF7zi7S_57WH-2FuaA_G7Zxlw_F';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const mk = (u) => { const c = createClient(URL_, ANON, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: 'Bearer ' + u.token } }, realtime: { params: { eventsPerSecond: 40 } } }); c.realtime.setAuth(u.token); return c; };
 const A = mk(T.a), B = mk(T.b);

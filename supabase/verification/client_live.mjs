@@ -8,7 +8,7 @@ const { SupabaseCreatorConfigService } = await import(R+'avatar/creator3d/servic
 const { SupabaseFriendshipService, SupabaseUserSearchService, SupabaseBlockService, SupabasePresenceService } = await import(R+'friends/services/supabase/supabaseSocialServices.ts');
 const C = await import(R+'avatar/creator3d/engine/config.ts');
 const T = JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
-const URL_='https://pdpbrxwvgbejshnalryq.supabase.co', ANON='sb_publishable_0g0xa6oJiaQvZQ_MWZup4A_Q0ZyBihX';
+const URL_='https://utidpxgtiqmxdxtbkojc.supabase.co', ANON='sb_publishable_zysbwF7zi7S_57WH-2FuaA_G7Zxlw_F';
 const client=(tok)=>createClient(URL_,ANON,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:'Bearer '+tok}}});
 let pass=0,fail=0; const check=(n,c,i='')=>{ if(c){pass++;console.log('  PASS',n)} else {fail++;console.log('  FAIL',n,JSON.stringify(i).slice(0,300))} };
 const {a,b,c}=T; const ca=client(a.token), cb=client(b.token), cc=client(c.token);

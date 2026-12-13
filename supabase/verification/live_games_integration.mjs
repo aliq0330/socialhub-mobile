@@ -10,7 +10,7 @@ const { wordView, memoryView } = await import(R + 'games/engine/mappers.ts');
 const { mapMessagePage } = await import(R + 'chat/domain/mappers.ts');
 
 const T = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
-const URL_ = 'https://pdpbrxwvgbejshnalryq.supabase.co', ANON = 'sb_publishable_0g0xa6oJiaQvZQ_MWZup4A_Q0ZyBihX';
+const URL_ = 'https://utidpxgtiqmxdxtbkojc.supabase.co', ANON = 'sb_publishable_zysbwF7zi7S_57WH-2FuaA_G7Zxlw_F';
 let pass = 0, fail = 0;
 const check = (n, c, i = '') => { if (c) { pass++; console.log('  PASS', n); } else { fail++; console.log('  FAIL', n, JSON.stringify(i).slice(0, 400)); } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
