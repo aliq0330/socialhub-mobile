@@ -15,7 +15,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 - **Mimari:** modüler monolit. `app/` yalnızca tek satırlık yeniden dışa aktarma; mantık `src/features/<modül>`. Ayrıntı: `ARCHITECTURE.md`, `MODULES.md`, `DEVELOPMENT.md`, `docs/`.
 - **Modüller (`src/features`):** account, avatar, friends, world, venues, chat, communities, discovery, events, games, moderation, notifications, rewards, social, video, voice.
   Gerçek arka uca bağlı olanlar: account, avatar, friends, world (+ events/chat bu modül içinde), **chat ve communities (Faz 5 Chat)**. Diğerleri `MOCK` / `UI_ONLY` (Doğrulanması gerekiyor: modül başına ayrıntı).
-- **Repository:** `aliq0330/socialhub-mobile`. Supabase proje `pdpbrxwvgbejshnalryq` (free plan, **tek proje = production**). Expo sahibi `social-hub-aliq`, EAS proje `33d02c5d-04f4-41ae-8c85-60df758b6688`, güncelleme kanalı/dalı `preview`.
+- **Repository:** `aliq0330/socialhub-mobile`. Supabase proje `utidpxgtiqmxdxtbkojc` (**Frankfurt, eu-central-1**, free plan, production; 2026-12-13'te Singapur'dan taşındı). Eski Singapur projesi `pdpbrxwvgbejshnalryq` yalnız test/yük testi için duruyor. Expo sahibi `social-hub-aliq`, EAS proje `33d02c5d-04f4-41ae-8c85-60df758b6688`, güncelleme kanalı/dalı `preview`.
 
 ## 2. Faz ilerleme tablosu
 | Faz | Açıklama | Durum | Not |
@@ -644,7 +644,24 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Sahibin tablet sonucu (2026-12-13):** "Çalışıyor" (Xiaomi Pad 8, Android 16, Expo Go). Hangi ekranların denendiği, kare hızı ve görüntü ayrıntısı bildirilmedi: Doğrulanması gerekiyor. Android açılış çökmesi bu cihazda giderildi.
 - **Doğrulanmadı:** tablette (Expo Go Android yerel kodu tarayıcıdan farklı olabilir: GLSL 3.00 derleme, doku/iskelet desteği, kare hızı). Düzeltme çalışırsa tabletin 3D performansı ayrıca bakılmalı.
 
+## 10ap. Supabase taşıma: Singapur (ap-southeast-1) → Frankfurt (eu-central-1) (2026-12-13, sahibin isteği: "Kullanıcı verisi yok hepsi denemek için açtığım hesaplar nasıl taşıyacağımı anlat")
+- **Neden:** sahip Türkiye'de; Singapur'a gidiş-dönüş gecikmesi yüksek (tahmin 150-250 ms, **ölçülmedi**), Frankfurt'ta düşük olması beklenir. Kullanıcı verisi yoktu (yalnız deneme hesapları), bu yüzden veri taşınmadı: boş yeni proje + migration geçmişi.
+- **Yeni proje:** ref `utidpxgtiqmxdxtbkojc`, adı `Socialhub-eu`, bölge **eu-central-1** (Supabase MCP `list_projects` ile doğrulandı), Postgres 17.12. Publishable anahtar ve URL kodda; DB şifresi ve erişim token'ı yalnız GitHub secret'larında.
+- **Kodda değişen:** `deploy.yml`, `baseline-migrations.yml`, `.mcp.json`, `CLAUDE.md`, `supabase/verification/*` (ref ve publishable key). `deploy.yml`'e tek seferlik `fresh_project` girdisi eklendi: yeni BOŞ projede ilk migration'ın "bekliyor" görünmesine izin verir, uygulamayı yayınlamaz. Normal `push` akışında "baseline yapılmadı" koruması aynen duruyor.
+- **Sahibin yaptığı:** yeni projede Auth ayarları (Confirm email açık, Site URL `socialhub://`, Redirect URL'ler `socialhub://**`, `exp://**`, Pages adresi), GitHub secret `SUPABASE_DB_PASSWORD` ve `SUPABASE_ACCESS_TOKEN` güncellemesi (ilk denemede eski token yeni projeye yetkisizdi: "Your account does not have the necessary privileges"), Deploy workflow'unu dal üzerinde `fresh_project` ile çalıştırma. Sonuç: yeşil.
+- **Gerçek sonuç (Supabase MCP ile sorgulandı):** 20/20 migration uygulandı ve geçmişe kaydedildi (sonraki `db push` "up to date" demeli); 56 tablo, hepsinde RLS açık; Edge Function `subway-verify` ve `racing-verify` ACTIVE (oturumsuz çağrı `401 not_signed_in`).
+- **Eski ve yeni proje karşılaştırması (aynı sorgu iki projede):** tablo/sütun (472), politika (48), fonksiyon (301, gövde hash'i), bucket (10), storage politikası (30), realtime yayını (4 tablo), trigger (30), eklentiler ve tohum veriler (oyun 5, kelime 976, soru 85, ödül 6, limit 34, asset 2) **birebir aynı**. Ham grant sayıları farklı (tablo 203 → 427, fonksiyon 186 → 487): yeni projede Supabase'in varsayılan yetkileri `service_role` için daha geniş. `anon` ve `authenticated` için **efektif** izinler (`has_table_privilege` / `has_function_privilege`, sayı ve hash) iki projede aynı: anon 0 tablo, 3 fonksiyon; authenticated 32 okuma, 3 yazma, 181 fonksiyon.
+- **Duman testi (yeni projede, tek geçici kullanıcı, sonunda silindi; 0 kullanıcı kaldı):** profil tetikleyicisi, giriş, RLS (yalnız kendi ayarları), oyun kataloğu, `rewards_me`, istemciye kapalı tablolar, anon'un reddedilmesi, storage erişimi (bucket MIME kısıtı çalışıyor), realtime abonelik + broadcast turu: geçti. Kullanıcı SQL ile oluşturuldu (Supabase `example.com` adreslerini reddediyor); e-posta ile kayıt akışı ve e-posta teslimi **bu testte denenmedi**.
+- **Doğrulanmadı:** tam canlı doğrulama paketi (`live_*.py/.mjs`) yeni projede ÇALIŞTIRILMADI: bunlar `SBT` (kişisel erişim token'ı) ister ve proje Auth ayarını geçici değiştirir; bu oturumda yönetim API'sine erişim yok. Gerçek e-posta doğrulama linki, özel kanal gerçek zamanlı yetkilendirme (iki kullanıcı), dosya yükleme, telefonda uçtan uca. Gecikme kazancı ölçülmedi.
+- **Geçiş (cutover) adımları:** (1) EAS `preview` ortamında `EXPO_PUBLIC_SUPABASE_URL` / `EXPO_PUBLIC_SUPABASE_ANON_KEY` yeni değerlere çevrilir, (2) dal merge edilir ya da elle `eas update` yayınlanır, (3) sahip yeniden kayıt olur ve 3D avatarını yeniden oluşturur. Bu adımlar sahibin "şimdi" onayını bekler; yapılana kadar telefon uygulaması Singapur projesine bağlı kalır.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-13
+- **Görev:** Supabase'i Singapur'dan Frankfurt'a taşıma (bölüm 10ap): yeni proje hazır, migration'lar ve Edge Function'lar uygulandı, eski projeyle karşılaştırıldı, duman testi geçti. Uygulama henüz eski projeye bağlı (EAS değişkenleri değişmedi).
+- **Önemli dosyalar:** `.github/workflows/{deploy,baseline-migrations}.yml`, `CLAUDE.md`, `.mcp.json`, `supabase/verification/*`, `docs/DEPLOYMENT.md`.
+- **Son durum:** `npm test` 1106/1106; Deploy (`fresh_project`) yeşil; canlı doğrulama paketi yeni projede çalıştırılmadı (bölüm 10ap, "Doğrulanmadı").
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-13
 - **Görev:** Tablette 3D: three.js'in WebGL 2 bağlamını yanlış tanıması düzeltildi (bölüm 10ao).
 - **Önemli dosyalar:** `src/core/gl/{webgl2,index}.ts` (+ test), 6 expo-gl görünümü, `docs/MOBILE-3D-PERFORMANCE.md`.

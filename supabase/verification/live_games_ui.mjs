@@ -11,7 +11,7 @@ const { createClient } = repo('@supabase/supabase-js');
 const { SupabaseGamesService } = await import(new URL('../../src/features/games/services/supabase/supabaseGamesService.ts', import.meta.url).href);
 const T = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const root = process.argv[3];
-const URL_ = 'https://pdpbrxwvgbejshnalryq.supabase.co', ANON = 'sb_publishable_0g0xa6oJiaQvZQ_MWZup4A_Q0ZyBihX';
+const URL_ = 'https://utidpxgtiqmxdxtbkojc.supabase.co', ANON = 'sb_publishable_zysbwF7zi7S_57WH-2FuaA_G7Zxlw_F';
 const types = { '.js': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json', '.ttf': 'font/ttf', '.png': 'image/png' };
 const server = http.createServer((req, res) => {
   let p = path.join(root, decodeURIComponent(req.url.split('?')[0]));

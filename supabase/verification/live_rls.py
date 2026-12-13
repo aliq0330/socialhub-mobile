@@ -1,6 +1,6 @@
 import json, os, sys, urllib.request, urllib.error, uuid, time
-REF="pdpbrxwvgbejshnalryq"; URL=f"https://{REF}.supabase.co"
-ANON="sb_publishable_0g0xa6oJiaQvZQ_MWZup4A_Q0ZyBihX"; SBT=os.environ["SBT"]
+REF="utidpxgtiqmxdxtbkojc"; URL=f"https://{REF}.supabase.co"
+ANON="sb_publishable_zysbwF7zi7S_57WH-2FuaA_G7Zxlw_F"; SBT=os.environ["SBT"]
 MGMT={"Authorization":"Bearer "+SBT,"Content-Type":"application/json","User-Agent":"socialhub-setup/1.0"}
 def pj(t):
     try: return json.loads(t)

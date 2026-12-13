@@ -100,7 +100,7 @@ export async function run(ctx) {
   if (Object.keys(urls).length) { const res = await fetch(Object.values(urls)[0]); check('the signed URL serves the exact bytes', res.status === 200 && Buffer.from(await res.arrayBuffer()).equals(PNG), res.status); }
   const urlsD = up ? await D.att.signedUrls([{ bucket: up.bucket, path: up.path }]) : {};
   check('D (outsider) gets NO signed URL', Object.keys(urlsD).length === 0, urlsD);
-  const direct = up ? await fetch(`https://pdpbrxwvgbejshnalryq.supabase.co/storage/v1/object/public/${up.bucket}/${up.path}`) : { status: 0 };
+  const direct = up ? await fetch(`https://utidpxgtiqmxdxtbkojc.supabase.co/storage/v1/object/public/${up.bucket}/${up.path}`) : { status: 0 };
   check('the bucket is private: the public URL does not serve the file', direct.status !== 200, direct.status);
   r = await D.att.upload({ conversationId: DM, userId: D.id, file: { uri: 'mem://a.png', name: 'a.png', mime: 'image/png', size: PNG.length } }); check('D cannot upload into the DM folder', !r.ok, r);
   r = await A.att.upload({ conversationId: DM, userId: B.id, file: { uri: 'mem://a.png', name: 'a.png', mime: 'image/png', size: PNG.length } }); check("A cannot upload into B's sub-folder", !r.ok, r);

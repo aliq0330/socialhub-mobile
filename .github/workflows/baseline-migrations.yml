@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 env:
-  SUPABASE_PROJECT_REF: pdpbrxwvgbejshnalryq
+  SUPABASE_PROJECT_REF: utidpxgtiqmxdxtbkojc
 
 jobs:
   baseline:
