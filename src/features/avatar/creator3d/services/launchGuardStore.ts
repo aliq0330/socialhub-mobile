@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { markBoot } from '@/core/diagnostics';
+
 import { parseCrumb, serializeCrumb, type LaunchCrumb } from '../engine/launchGuard';
 
 const KEY = 'avatar-creator-launch';
@@ -14,6 +16,7 @@ export async function readCrumb(): Promise<LaunchCrumb | null> {
 }
 
 export function writeCrumb(stage: string, auto: boolean): void {
+  markBoot(`creator:${stage}`);
   void AsyncStorage.setItem(KEY, serializeCrumb({ stage, at: Date.now(), auto })).catch(() => {});
 }
 

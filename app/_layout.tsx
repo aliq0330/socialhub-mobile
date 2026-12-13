@@ -1,7 +1,9 @@
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
+import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
 import { bootstrapModules } from '@/core/bootstrap';
+import { BootReport, markBoot, startBootDiagnostics } from '@/core/diagnostics';
 import { useStackScreenOptions } from '@/core/navigation';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useTheme } from '@/core/theme';
@@ -9,8 +11,11 @@ import { AuthErrorScreen, AuthLoadingScreen, useAccountRuntime, useAuthState, us
 import { useT } from '@/core/i18n';
 import { installWebAlert } from '@/shared/utils';
 
+// Start-up trail first: if a later step kills the app, the next launch shows where it stopped (Android closed by itself, no device log).
+startBootDiagnostics();
 // Register feature modules once, before the first render.
 bootstrapModules();
+markBoot('modules');
 // React Native Web's Alert.alert does nothing; show those dialogs with the browser's alert/confirm instead.
 installWebAlert();
 
@@ -23,6 +28,9 @@ function RootStack() {
   useAccountRuntime();
   // Lets friends see you as online (only if you allow it in privacy settings).
   usePresenceHeartbeat();
+  const pathname = usePathname();
+  useEffect(() => markBoot(`auth:${status}`), [status]);
+  useEffect(() => markBoot(`route:${pathname}`), [pathname]);
 
   // Never guess: show a loading screen until the stored session has been checked.
   if (status === 'loading') return <AuthLoadingScreen />;
@@ -100,6 +108,7 @@ export default function RootLayout() {
   return (
     <AppProviders>
       <RootStack />
+      <BootReport />
     </AppProviders>
   );
 }

@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
 import { ROUTES } from '@/core/config';
+import { useSafeBoot } from '@/core/diagnostics';
 import { useAuthState, useCurrentUserId } from '@/features/account/public';
 
 import { useMyCreatorAvatar } from '../creator3d/hooks/creatorQueries';
@@ -21,13 +22,15 @@ export function useAvatarOnboardingRedirect(): void {
   const { status } = useAuthState();
   const userId = useCurrentUserId();
   const creator = useMyCreatorAvatar();
+  // Safe mode: the previous launch closed by itself during start-up, so the heavy 3D creator is not opened automatically now.
+  const safeBoot = useSafeBoot();
   const needed = needsCreatorOnboarding({
     signedIn: status === 'signedIn' && userId !== null,
     status: creator.isPending ? 'pending' : creator.isError ? 'error' : 'success',
     hasCreator: !!creator.data,
   });
   useEffect(() => {
-    if (!needed || userId === null || promptedThisSession.has(userId)) return;
+    if (!needed || userId === null || safeBoot !== false || promptedThisSession.has(userId)) return;
     promptedThisSession.add(userId);
     // A previous creator launch that never finished (the app was killed) must not be repeated automatically: the app would never
     // reach the home screen. The profile then says where it stopped and the user can still open the creator by hand.
@@ -36,5 +39,5 @@ export function useAvatarOnboardingRedirect(): void {
       writeCrumb('auto-open', true);
       router.push(`${ROUTES.avatarCreator}?required=1`);
     });
-  }, [needed, userId, router]);
+  }, [needed, userId, safeBoot, router]);
 }

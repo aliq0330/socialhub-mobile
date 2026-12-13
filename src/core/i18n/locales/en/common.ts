@@ -2,6 +2,14 @@ export default {
   avatar: {
     avatarOf: '{{name}} avatar',
   },
+  bootReport: {
+    copied: 'Copied',
+    copy: 'Copy report',
+    error: 'Last error: {{message}}',
+    hint: 'Copy this report and send it to the developer. The 3D creator does not open by itself during this launch.',
+    stage: 'Last stage: {{stage}}',
+    title: 'The app closed by itself during the last launch',
+  },
   demoDataNotice: {
     demoDataBackendConnectedYet: 'Demo data. No backend is connected yet.',
   },
