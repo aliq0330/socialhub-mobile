@@ -1,5 +1,5 @@
 import type {
-  ActResult, Bilingual, CatalogEntry, ChatInvite, ChatInviteState, FriendPlaying, GameCategory, GameRoom, HistoryEntry, Invitation, LeaderboardRow, LobbyInfo, MemoryView,
+  ActResult, Bilingual, CatalogEntry, ChatInvite, ChatInviteState, FriendPlaying, GameCategory, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardRow, LobbyInfo, MemoryView,
   Participant, Person, QueueEntry, ResultRow, RoomSnapshot, SessionSnapshot, TriviaView, WordView,
 } from './types.ts';
 import { GAME_CATEGORIES } from './types.ts';
@@ -243,6 +243,18 @@ export function mapQueue(v: unknown): QueueEntry | null {
 export function mapLeaderboardRow(v: unknown): LeaderboardRow {
   const r = obj(v);
   return { rank: num(r.rank, 1), user: mapPerson(r.user), userId: str(r.user_id), totalScore: num(r.total_score), wins: num(r.wins), games: num(r.games), isMe: bool(r.is_me) };
+}
+
+/** `game_my_reward` -> typed, defensively (null for no reward or an unreadable answer). */
+export function mapGameReward(v: unknown): GameReward | null {
+  if (v === null || v === undefined) return null;
+  const r = obj(v);
+  const d = obj(r.detail);
+  const n = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.trunc(x)) : null);
+  const xp = n(r.xp);
+  const coins = n(r.coins);
+  if (xp === null || coins === null) return null;
+  return { xp, coins, capped: d.capped === true, firstToday: d.first_today === true };
 }
 
 export function mapHistoryEntry(v: unknown): HistoryEntry {

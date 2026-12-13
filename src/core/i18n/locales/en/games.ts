@@ -307,6 +307,13 @@ export default {
     loss: 'Loss',
     drawLabel: 'Draw',
     leftGame: 'Left the game',
+    reward: {
+      title: 'Your rewards',
+      amounts: '+{{xp}} XP · +{{coins}} coins',
+      firstToday: 'Includes +25 XP for your first game today.',
+      capped: 'You reached today’s limit of {{cap}} rewarded games: this game counted but gave no rewards.',
+      where: 'Your level, coins and paints: Profile > Rewards.',
+    },
     duration: 'Duration: {{time}}',
     playAgain: 'Play again',
     waitRematch: 'The host can start a rematch.',

@@ -15,6 +15,16 @@ export type Visibility = 'public' | 'friends' | 'private';
 export type ParticipantRole = 'player' | 'spectator';
 export type Outcome = 'win' | 'loss' | 'draw';
 
+/** What the server booked for me for one finished game or race (`game_my_reward`); null when nothing was booked. */
+export interface GameReward {
+  xp: number;
+  coins: number;
+  /** The daily limit was already reached, so this game gave 0 XP and 0 coins. */
+  capped: boolean;
+  /** My first rewarded game today (the +25 XP bonus is included). */
+  firstToday: boolean;
+}
+
 /** Static description of a game, shipped with the client module and checked against the server catalogue. */
 export interface GameManifest {
   id: string;

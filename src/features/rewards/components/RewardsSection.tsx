@@ -78,8 +78,10 @@ function RewardsBody({ s }: { s: RewardsSummary }) {
         <Text variant="caption" tone="secondary">
           {t('rewards.rewardsSection.counters', { races: formatNumber(s.races), wins: formatNumber(s.wins), podiums: formatNumber(s.podiums) })}
         </Text>
+        <Text variant="caption" tone="secondary">{t('rewards.rewardsSection.gameCounters', { games: formatNumber(s.games), wins: formatNumber(s.gameWins) })}</Text>
         <Text variant="caption" tone="muted">{t('rewards.rewardsSection.today', { count: s.racesToday, cap: s.dailyCap })}</Text>
-        {s.races === 0 && !s.demo ? <Text variant="caption" tone="muted">{t('rewards.rewardsSection.earnByRacing')}</Text> : null}
+        <Text variant="caption" tone="muted">{t('rewards.rewardsSection.gamesToday', { count: s.gamesToday, cap: s.gameDailyCap })}</Text>
+        {s.races === 0 && s.games === 0 && !s.demo ? <Text variant="caption" tone="muted">{t('rewards.rewardsSection.earnByRacing')}</Text> : null}
       </Card>
 
       <Card style={styles.gap}>
@@ -130,9 +132,11 @@ function RecentRow({ r }: { r: RecentReward }) {
   const what =
     r.source === 'unlock'
       ? t('rewards.recent.unlock', { item: r.itemId ? td(`rewards.items.${r.itemId}`) : '–' })
-      : r.place !== null
-        ? t('rewards.recent.race', { place: r.place, drivers: r.drivers })
-        : t('rewards.recent.raceOut', { drivers: r.drivers });
+      : r.source === 'game'
+        ? t('rewards.recent.game', { place: r.place ?? r.drivers, players: r.drivers })
+        : r.place !== null
+          ? t('rewards.recent.race', { place: r.place, drivers: r.drivers })
+          : t('rewards.recent.raceOut', { drivers: r.drivers });
   const amount =
     r.source === 'unlock'
       ? t('rewards.recent.spent', { coins: formatNumber(-r.coins) })

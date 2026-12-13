@@ -23,7 +23,7 @@ function fake(answer: (name: string) => { data?: unknown; error?: unknown } = ()
 
 /** Parameter names of every public game function in the migration. */
 function signatures(): Map<string, string[]> {
-  const sql = ['20260901000000_games_phase7.sql', '20261001000000_games_venue_chat.sql']
+  const sql = ['20260901000000_games_phase7.sql', '20261001000000_games_venue_chat.sql', '20261216000000_game_rewards.sql']
     .map((f) => readFileSync(new URL(`../../../../../supabase/migrations/${f}`, import.meta.url), 'utf8'))
     .join('\n');
   const out = new Map<string, string[]>();
@@ -66,6 +66,7 @@ describe('games service calls the database functions with their real parameter n
     await service.shareToChat('r1', 'c1', 'm1');
     await service.chatInvite('m1');
     await service.joinFromChat('m1');
+    await service.myReward('s1');
     const sigs = signatures();
     for (const c of calls) {
       const params = sigs.get(c.name);
@@ -81,6 +82,22 @@ describe('games service calls the database functions with their real parameter n
     assert.deepEqual(byName('game_join_venue_room'), { room: 'r2', as_spectator: false });
     assert.deepEqual(byName('game_share_to_chat'), { room: 'r1', cid: 'c1', client_id: 'm1' });
     assert.deepEqual(byName('game_join_from_chat'), { message: 'm1' });
+    assert.deepEqual(byName('game_my_reward'), { sid: 's1' });
+  });
+
+  it('myReward maps the server answer and treats nothing booked as null', async () => {
+    const some = fake(() => ({ data: { xp: 120, coins: 28, detail: { capped: false, first_today: true, place: 1 } } }));
+    const r = await some.service.myReward('s1');
+    assert.ok(r.ok);
+    assert.deepEqual(r.value, { xp: 120, coins: 28, capped: false, firstToday: true });
+    const none = fake(() => ({ data: null }));
+    const n = await none.service.myReward('s1');
+    assert.ok(n.ok);
+    assert.equal(n.value, null);
+    const junk = fake(() => ({ data: { xp: 'many' } }));
+    const j = await junk.service.myReward('s1');
+    assert.ok(j.ok);
+    assert.equal(j.value, null);
   });
 
   it('a chat card carries only what the server sent, and joining sends only the message id', async () => {

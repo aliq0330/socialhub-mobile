@@ -1,6 +1,7 @@
 /** Pure-TS surface of the rewards module (relative `.ts` imports, loadable by `node --test`): the client's mirror of the reward rules. */
 export {
   ACHIEVEMENTS,
+  DAILY_GAME_CAP,
   DAILY_REWARD_CAP,
   LEVEL_CAP,
   REWARD_ITEMS,
@@ -9,6 +10,7 @@ export {
   levelXp,
   paintItem,
   paintUnlocked,
+  gameReward,
   racingReward,
   unlockState,
   type AchievementId,

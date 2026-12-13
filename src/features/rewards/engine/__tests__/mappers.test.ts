@@ -4,14 +4,15 @@ import { describe, it } from 'node:test';
 import { demoRewardsSummary, mapRewardsSummary, ownedItemIds, summaryProgress } from '../mappers.ts';
 import { ACHIEVEMENTS, REWARD_ITEMS } from '../rewards.ts';
 
-/** The shape rewards_me() returns (migration 20261215000000_racing_rewards.sql). */
+/** The shape rewards_me() returns (migrations 20261215000000_racing_rewards.sql and 20261216000000_game_rewards.sql). */
 const RAW = {
   level: 2, xp: 185, level_xp: 100, next_level_xp: 300, coins: 35, races: 1, wins: 1, podiums: 1, streak_days: 1, best_streak: 1,
-  daily_cap: 20, races_today: 1,
+  daily_cap: 20, races_today: 1, games: 4, game_wins: 2, game_daily_cap: 20, games_today: 3,
   achievements: [
     { id: 'first_race', progress: 1, goal: 1 }, { id: 'first_win', progress: 1, goal: 1 }, { id: 'podiums_10', progress: 1, goal: 10 },
     { id: 'races_25', progress: 1, goal: 25 }, { id: 'wins_10', progress: 1, goal: 10 }, { id: 'streak_7', progress: 1, goal: 7 },
-    { id: 'level_10', progress: 2, goal: 10 }, { id: 'from_a_newer_server', progress: 1, goal: 1 },
+    { id: 'level_10', progress: 2, goal: 10 }, { id: 'games_10', progress: 4, goal: 10 }, { id: 'game_wins_5', progress: 2, goal: 5 },
+    { id: 'from_a_newer_server', progress: 1, goal: 1 },
   ],
   items: [
     { id: 'racing_paint_neon_pink', kind: 'racing_paint', ref: 10, level_required: 1, cost_coins: 60, owned: true },
@@ -22,6 +23,7 @@ const RAW = {
     { source: 'unlock', xp: 0, coins: -60, detail: { item: 'racing_paint_neon_pink' }, created_at: '2026-12-15T10:00:00Z' },
     { source: 'racing', xp: 185, coins: 35, detail: { place: 1, drivers: 3, capped: false }, created_at: '2026-12-15T09:00:00Z' },
     { source: 'racing', xp: 10, coins: 0, detail: { place: null, drivers: 3 }, created_at: '2026-12-15T08:00:00Z' },
+    { source: 'game', xp: 120, coins: 28, detail: { place: 1, drivers: 3, capped: false, game_id: 'trivia' }, created_at: '2026-12-16T09:00:00Z' },
     { source: 'gift', xp: 999, coins: 999 },
   ],
 };
@@ -41,7 +43,9 @@ describe('rewards_me mapping', () => {
       ['unlock', null, -60, 'racing_paint_neon_pink'],
       ['racing', 1, 35, null],
       ['racing', null, 0, null],
+      ['game', 1, 28, null],
     ]);
+    assert.deepEqual([s.games, s.gameWins, s.gamesToday, s.gameDailyCap], [4, 2, 3, 20]);
     assert.deepEqual([...ownedItemIds(s)], ['racing_paint_neon_pink']);
     assert.equal(summaryProgress(s), (185 - 100) / 200);
   });

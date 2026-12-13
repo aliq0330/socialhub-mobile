@@ -17,6 +17,7 @@ export const gameKeys = {
   friends: () => [...gameKeys.all, 'friends-playing'] as const,
   leaderboard: (gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope) => [...gameKeys.all, 'leaderboard', gameId, period, scope] as const,
   history: () => [...gameKeys.all, 'history'] as const,
+  reward: (sessionId: string) => [...gameKeys.all, 'reward', sessionId] as const,
   subwayBoard: (mode: SubwayMode, period: SubwayPeriod) => [...gameKeys.all, 'subway-board', mode, period] as const,
   racingBoard: (key: RacingBoardKey, period: RacingPeriod) => [...gameKeys.all, 'racing-board', key.track, key.laps, key.mode, period] as const,
   racingHistory: () => [...gameKeys.all, 'racing-history'] as const,
@@ -84,6 +85,12 @@ export function useRacingHistory() {
 export function useGameHistory() {
   const enabled = useSignedIn();
   return useQuery({ queryKey: gameKeys.history(), queryFn: async () => unwrap(await gamesService.history()), enabled });
+}
+
+/** What the server booked for me for a finished session (null: nothing, e.g. I left early or played alone). The server books it with the results. */
+export function useGameReward(sessionId: string | null | undefined) {
+  const enabled = useSignedIn() && !!sessionId;
+  return useQuery({ queryKey: gameKeys.reward(sessionId ?? ''), queryFn: async () => unwrap(await gamesService.myReward(sessionId!)), enabled, staleTime: Infinity });
 }
 
 /** Runs one service call (throws its message on failure) and refreshes the game lists afterwards. */

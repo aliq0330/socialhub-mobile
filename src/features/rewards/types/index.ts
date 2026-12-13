@@ -16,6 +16,11 @@ export interface RewardsSummary {
   bestStreak: number;
   dailyCap: number;
   racesToday: number;
+  /** Games (not races) played with a reward booked, games won, how many were rewarded today and the daily limit for them. */
+  games: number;
+  gameWins: number;
+  gamesToday: number;
+  gameDailyCap: number;
   achievements: Achievement[];
   items: RewardItem[];
   recent: RecentReward[];
@@ -40,10 +45,10 @@ export interface RewardItem {
 }
 
 export interface RecentReward {
-  source: 'racing' | 'unlock';
+  source: 'racing' | 'game' | 'unlock';
   xp: number;
   coins: number;
-  /** For a race: place (null when the driver did not finish), drivers, and whether the daily limit was reached. */
+  /** For a race or game: place (null when the driver did not finish), how many took part, and whether the daily limit was reached. */
   place: number | null;
   drivers: number;
   capped: boolean;

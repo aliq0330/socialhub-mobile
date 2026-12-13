@@ -2,10 +2,12 @@ import { router } from 'expo-router';
 import { Share, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { useT } from '@/core/i18n';
+import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Avatar, Badge, Button, Card, Text } from '@/shared/components';
+import { DAILY_GAME_CAP } from '@/features/rewards/public';
+import { Avatar, Badge, Button, Card, Notice, Text } from '@/shared/components';
 
+import { useGameReward } from '../hooks/gameQueries';
 import { formatClock } from '../engine/sync';
 import type { RoomSnapshot } from '../engine/types';
 import { OUTCOME_LABEL, gameName, personName } from '../labels';
@@ -17,6 +19,7 @@ const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, minHeight: 44 },
   name: { flex: 1, gap: t.spacing.xxs },
   actions: { gap: t.spacing.sm },
+  reward: { gap: t.spacing.sm, paddingTop: t.spacing.sm, borderTopWidth: 1, borderTopColor: t.colors.border },
 });
 
 type Run = <T>(call: () => Promise<{ ok: true; value: T } | { ok: false; error: { code: string; message: string } }>) => Promise<T | undefined>;
@@ -34,6 +37,7 @@ export function ResultsView({ snapshot, me, run, busy }: { snapshot: RoomSnapsho
   const mine = results.find((r) => r.userId === me);
   const isHost = me === room.hostId;
   const duration = results[0]?.durationSeconds ?? 0;
+  const reward = useGameReward(mine ? session?.id : null).data ?? null;
 
   const share = () => {
     if (!mine) return;
@@ -62,6 +66,18 @@ export function ResultsView({ snapshot, me, run, busy }: { snapshot: RoomSnapsho
               </View>
             );
           })}
+          {reward ? (
+            <View style={styles.reward}>
+              <Text variant="subheading">{t('games.results.reward.title')}</Text>
+              {reward.capped ? (
+                <Notice tone="info" message={t('games.results.reward.capped', { cap: DAILY_GAME_CAP })} />
+              ) : (
+                <Text variant="bodyStrong">{t('games.results.reward.amounts', { xp: formatNumber(reward.xp), coins: formatNumber(reward.coins) })}</Text>
+              )}
+              {reward.firstToday && !reward.capped ? <Text variant="caption" tone="secondary">{t('games.results.reward.firstToday')}</Text> : null}
+              <Text variant="caption" tone="muted">{t('games.results.reward.where')}</Text>
+            </View>
+          ) : null}
         </View>
       </Card>
       <View style={styles.actions}>

@@ -34,6 +34,7 @@ export const unavailableGamesService: GamesService = {
   queueLeave: () => no(),
   leaderboard: () => no(),
   history: () => no(),
+  myReward: () => no(),
   venueRooms: () => no(),
   createVenueRoom: () => no(),
   joinVenueRoom: () => no(),
