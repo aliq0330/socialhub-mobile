@@ -61,6 +61,7 @@ size, the full beard at half its triangles with the skin under it shaded.*
   to load does "skip for now" appear. A failed check never redirects. Demo mode is not onboarded.
 - The creator and the 3D rooms close only with an X (no swipe back, RULES.md C.5).
 - **Crash guard (2026-12-10):** the creator is opened automatically on first sign-in, so a creator that kills the app (Android Expo
+- **Start-up diagnostics (2026-12-13):** every creator stage is also written to the app-wide start-up trail (`creator:<stage>`, `src/core/diagnostics`). When the previous launch died during start-up, the next launch shows the trail at the top of the screen and runs in safe mode: the creator is not opened automatically.
   Go reported: app closes before the home screen) would repeat on every launch. Each creator launch writes a breadcrumb with the stage
   it reached (`open`, `gl:context`, `rig:files`, `rig:parsed`, `rig:built`, `apply:shape|worn|look|done`) into AsyncStorage
   (`avatar-creator-launch`); it is deleted when the creator is ready or closed normally. A breadcrumb found at the next launch means

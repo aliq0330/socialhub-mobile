@@ -2,6 +2,14 @@ export default {
   avatar: {
     avatarOf: '{{name}} avatarı',
   },
+  bootReport: {
+    copied: 'Kopyalandı',
+    copy: 'Raporu kopyala',
+    error: 'Son hata: {{message}}',
+    hint: 'Bu raporu kopyalayıp geliştiriciye gönderin. 3D oluşturucu bu açılışta kendiliğinden açılmaz.',
+    stage: 'Son aşama: {{stage}}',
+    title: 'Uygulama geçen açılışta kendiliğinden kapandı',
+  },
   demoDataNotice: {
     demoDataBackendConnectedYet: 'Demo verisi. Henüz bir sunucuya bağlı değil.',
   },
