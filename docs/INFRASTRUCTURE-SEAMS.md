@@ -20,7 +20,7 @@ How it behaves: the app renders at once; at start-up and whenever it returns to 
 - Only a well-formed `maintenance: true`, or a well-formed `min_version` above the running app version, blocks the app.
 - A module id in `disabled_features` makes that module's screens show "temporarily unavailable". **Only modules whose screens use `withModuleGate` can be switched off:**
   account, chat, communities, discovery, events, games (all its screens, solo games included), social, venues, voice, world.
-  **Known gap, not switchable yet:** avatar (the 3D creator), friends, rewards, notifications, moderation. A kill switch for them needs `withModuleGate` on their screens first.
+  avatar (3D creator screen; its profile cards and the automatic first-time redirect to the creator also stop), friends (both screens and its cards on the profile and public profile) and rewards (profile card, via `withSectionGate`: the card is left out, the screen around it keeps working) are switchable too. **notifications and moderation have no screens of their own yet** (only services and types), so there is nothing to switch off for them today; wrap their screens with `withModuleGate` when they get any. Note: switching `friends` off does NOT switch off `chat` (the screen switch does not follow module dependencies).
 - The version compared is the **store (native) version** (`app.json` `version`, today 0.1.0). An `eas update` does not change it, so the gate is for retiring old store builds, not for OTA bundles.
 
 Change it with SQL (Supabase SQL editor, or the documented API path in `CLAUDE.md`). Examples:
