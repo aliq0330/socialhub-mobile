@@ -3,9 +3,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { markBoot } from '@/core/diagnostics';
 import { translate } from '@/core/i18n';
 
-import { WebGL2UnsupportedError, glVersionString, hasWebGL2, type GlLike } from './webgl2';
+import { WebGL2UnsupportedError, glVersionString, hasWebGL2, needsContextCheckWorkaround, type GlLike } from './webgl2';
 
-export { WebGL2UnsupportedError, glVersionString, hasWebGL2, isWebGL2Unsupported, type GlLike } from './webgl2';
+export { WebGL2UnsupportedError, glVersionString, hasWebGL2, isWebGL2Unsupported, needsContextCheckWorkaround, type GlLike } from './webgl2';
 
 const UNSUPPORTED_KEY = 'gl-webgl2-unsupported';
 
@@ -33,5 +33,44 @@ export async function isWebGL2KnownUnsupported(): Promise<boolean> {
     return (await AsyncStorage.getItem(UNSUPPORTED_KEY)) !== null;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Runs `create` (the `new THREE.WebGLRenderer(...)` call) so that three.js accepts a real WebGL 2 context that only looks like
+ * WebGL 1 to `instanceof` (see `needsContextCheckWorkaround`). three.js reads the global `WebGLRenderingContext` in exactly one
+ * place, that check in the renderer's constructor; it is hidden for the length of the call only and always put back. Call
+ * `assertWebGL2(gl)` first: a context that really is WebGL 1 is never let through.
+ */
+export function withWebGL2Context<T>(gl: GlLike, create: () => T): T {
+  if (!needsContextCheckWorkaround(gl)) return create();
+  markBoot('gl:webgl2-legacy-prototype');
+  const g = globalThis as { WebGLRenderingContext?: unknown };
+  const saved = g.WebGLRenderingContext;
+  let hidden = false;
+  try {
+    g.WebGLRenderingContext = undefined;
+    hidden = g.WebGLRenderingContext === undefined;
+  } catch {
+    hidden = false;
+  }
+  // Fallback when the global cannot be replaced: answer `instanceof WebGLRenderingContext` with false for this one context.
+  let patched = false;
+  if (!hidden && typeof saved === 'function') {
+    try {
+      Object.defineProperty(saved, Symbol.hasInstance, {
+        configurable: true,
+        value: (value: unknown) => value !== gl && Function.prototype[Symbol.hasInstance].call(saved, value),
+      });
+      patched = true;
+    } catch {
+      patched = false;
+    }
+  }
+  try {
+    return create();
+  } finally {
+    if (hidden) g.WebGLRenderingContext = saved;
+    if (patched) delete (saved as unknown as Record<symbol, unknown>)[Symbol.hasInstance];
   }
 }

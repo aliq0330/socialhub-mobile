@@ -8,7 +8,7 @@ import { cueFor, kmh, Session, TAKEOVER_END, type CueId, type ResetType, type Ru
 import type { Control } from '../engine/sim';
 import { createView, type SubwayView } from '../rendering/view';
 import type { HeldButtons } from './SubwayControls';
-import { assertWebGL2 } from '@/core/gl';
+import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 
 /**
  * The phone renders the 3D scene at this share of the screen's pixels and the picture is scaled up to fill it: the world has large
@@ -190,7 +190,7 @@ export const SubwayGame = forwardRef<SubwayGameHandle, Props>(function SubwayGam
             clientHeight: gl.drawingBufferHeight,
           }) as HTMLCanvasElement;
           assertWebGL2(gl);
-          const renderer = new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'high-performance' });
+          const renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'high-performance' }));
           renderer.setPixelRatio(1);
           view = createView(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight);
           session.current.reset('home');
