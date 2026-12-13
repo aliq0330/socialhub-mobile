@@ -22,7 +22,7 @@ import { buildSceneSpec } from './sceneSpec';
 import { disposeShared, geo, lambertMaterial, sceneClock } from './threeShared';
 import { buildAtmosphere, type BuiltAtmosphere } from './atmosphere';
 import { useT, translate } from '@/core/i18n';
-import { assertWebGL2 } from '@/core/gl';
+import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 
 const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉' };
 const FRAME_MS = 33; // render at most ~30 fps: smooth enough, and kind to batteries and low-end GPUs
@@ -165,7 +165,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   const onContextCreate = useCallback((gl: ExpoWebGLRenderingContext) => {
     try {
       assertWebGL2(gl);
-      const renderer = new THREE.WebGLRenderer({ canvas: canvasFor(gl), context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'low-power' });
+      const renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas: canvasFor(gl), context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'low-power' }));
       renderer.setPixelRatio(1);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
 

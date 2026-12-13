@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { WebGL2UnsupportedError, glVersionString, hasWebGL2, isWebGL2Unsupported } from '../webgl2.ts';
+import { WebGL2UnsupportedError, glVersionString, hasWebGL2, isWebGL2Unsupported, needsContextCheckWorkaround } from '../webgl2.ts';
 
 class WebGLRenderingContext {}
 class WebGL2RenderingContext {}
@@ -20,6 +20,20 @@ describe('WebGL 2 check before three.js', () => {
     assert.equal(hasWebGL2({ supportsWebGL2: true }, globals), true);
     assert.equal(hasWebGL2({}, {}), true);
     assert.equal(hasWebGL2({}, { WebGLRenderingContext: 'not a class' }), true);
+  });
+
+  it('spots a real WebGL 2 context that three.js would mistake for WebGL 1 (old expo-gl prototype chain)', () => {
+    // Expo Go on the owner's Xiaomi Pad 8 (Android 16), 2026-12-13: WebGL2RenderingContext inherited from WebGLRenderingContext.
+    class LegacyWebGL2 extends WebGLRenderingContext {}
+    const legacy = { WebGLRenderingContext, WebGL2RenderingContext: LegacyWebGL2 };
+    const tabletGl = Object.assign(new LegacyWebGL2(), { supportsWebGL2: true });
+    assert.equal(hasWebGL2(tabletGl, legacy), true);
+    assert.equal(needsContextCheckWorkaround(tabletGl, legacy), true);
+    // Never for a real WebGL 1 context, and not needed for a clean WebGL 2 one.
+    assert.equal(needsContextCheckWorkaround(Object.assign(new WebGLRenderingContext(), { supportsWebGL2: false }), legacy), false);
+    assert.equal(needsContextCheckWorkaround(Object.assign(new WebGL2RenderingContext(), { supportsWebGL2: true }), globals), false);
+    // expo-gl says ES 3 even if the class chain is odd.
+    assert.equal(hasWebGL2(Object.assign(new WebGLRenderingContext(), { supportsWebGL2: true }), globals), true);
   });
 
   it('reads the driver version safely', () => {

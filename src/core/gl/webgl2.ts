@@ -33,8 +33,18 @@ function isInstance(value: unknown, ctor: unknown): boolean {
  */
 export function hasWebGL2(gl: GlLike, globals: GlobalsLike = globalThis as GlobalsLike): boolean {
   if (gl.supportsWebGL2 === false) return false;
-  if (isInstance(gl, globals.WebGL2RenderingContext)) return true;
+  if (gl.supportsWebGL2 === true || isInstance(gl, globals.WebGL2RenderingContext)) return true;
   return !isInstance(gl, globals.WebGLRenderingContext);
+}
+
+/**
+ * A real WebGL 2 context that three.js still mistakes for WebGL 1. Found on the owner's Android tablet (Xiaomi Pad 8, Android 16,
+ * Expo Go, 2026-12-13): Expo Go's native expo-gl made `WebGL2RenderingContext` inherit from `WebGLRenderingContext` (newer
+ * expo-gl releases no longer do), so `context instanceof WebGLRenderingContext` is true and three.js r163+ throws "WebGL 1 is not
+ * supported" although the context is OpenGL ES 3.
+ */
+export function needsContextCheckWorkaround(gl: GlLike, globals: GlobalsLike = globalThis as GlobalsLike): boolean {
+  return hasWebGL2(gl, globals) && isInstance(gl, globals.WebGLRenderingContext);
 }
 
 /** The driver's version string, e.g. "OpenGL ES 2.0 ..." (empty when it cannot be read). */
