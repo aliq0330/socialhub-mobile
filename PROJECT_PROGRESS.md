@@ -639,13 +639,14 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Neden (bölüm 10an'daki tahmin yanlıştı; cihaz ES 2'ye düşmüyor):** Expo Go'nun Android'deki yerel expo-gl'inde `WebGL2RenderingContext`, `WebGLRenderingContext`'ten türüyor; `node_modules/expo-gl` 58.0.4'ün C++ kodu bunu artık yapmıyor ("three.js r163+ rejects a WebGL 2 context that is instanceof WebGLRenderingContext" yorumu). three.js bütün kütüphanede tek bir yerde `context instanceof WebGLRenderingContext` sorar ve gerçek bir WebGL 2 bağlamını reddeder. iOS Expo Go'da sorun yok (orada denendi, 3D açılıyor).
 - **Yapılan:** `src/core/gl`: `needsContextCheckWorkaround` (saf, test) + `withWebGL2Context(gl, create)`: yalnız bağlam WebGL 2 iken ve WebGL 1 sınıfından da türüyorsa, renderer kurucusu çalıştığı süre boyunca global `WebGLRenderingContext` gizlenir ve hemen geri konur (yazılamazsa yedek: o tek bağlam için `Symbol.hasInstance`). 6 görünümün hepsi renderer'ı bununla kurar; açılış izine `gl:webgl2-legacy-prototype` yazılır. Gerçek WebGL 1 bağlamı hâlâ `assertWebGL2` ile durdurulur.
 - **Doğrulandı:** `tsc` temiz; `npm test` 1106/1106 (1 yeni); `i18n:check` 63/63; `expo export --platform android` derlendi. Chromium'da tabletteki zincir canlandırıldı (`Object.setPrototypeOf(WebGL2RenderingContext.prototype, WebGLRenderingContext.prototype)`): düzeltme geçici olarak kapatılınca oluşturucu tabletteki hatayı birebir gösterdi; düzeltmeyle avatar çizildi, `WebGLRenderingContext` geri kondu, sayfa hatası yok.
+- **Birleşme (2026-12-13):** PR [#72](https://github.com/aliq0330/socialhub-mobile/pull/72) **MERGED** (`27e0d45`, sahibin onayı "Birleştir"). `main` üzerinde CI, Web, Deploy yeşil (veritabanı adımı yok); EAS `preview` "Published!", grup `3a61e633-bef9-4c13-96a3-5e2ebd5700e0` (android `01a26f2f-b253-7b13-a666-5822397e7cdd`, ios `01a26f2f-b253-7755-8ac3-81bb4ddf189e`). Sahibin tablette oluşturucu, bir 3D mekân ve bir 3D oyun denemesi bekleniyor.
 - **Doğrulanmadı:** tablette (Expo Go Android yerel kodu tarayıcıdan farklı olabilir: GLSL 3.00 derleme, doku/iskelet desteği, kare hızı). Düzeltme çalışırsa tabletin 3D performansı ayrıca bakılmalı.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-13
 - **Görev:** Tablette 3D: three.js'in WebGL 2 bağlamını yanlış tanıması düzeltildi (bölüm 10ao).
 - **Önemli dosyalar:** `src/core/gl/{webgl2,index}.ts` (+ test), 6 expo-gl görünümü, `docs/MOBILE-3D-PERFORMANCE.md`.
-- **Son durum:** `tsc` temiz, `npm test` 1106/1106, `i18n:check` 63/63, Android dışa aktarma derlendi, Chromium'da tabletteki zincirle denendi; PR [#72](https://github.com/aliq0330/socialhub-mobile/pull/72) açık (birleştirme için sahibin onayı gerekiyor); tablette denenmedi.
+- **Son durum:** `tsc` temiz, `npm test` 1106/1106, `i18n:check` 63/63, Android dışa aktarma derlendi, Chromium'da tabletteki zincirle denendi; PR [#72](https://github.com/aliq0330/socialhub-mobile/pull/72) **MERGED** (`27e0d45`, sahibin onayı "Birleştir"; CI, Web, Deploy yeşil; EAS `preview` grubu `3a61e633-bef9-4c13-96a3-5e2ebd5700e0`, android + ios); tablette denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-13
