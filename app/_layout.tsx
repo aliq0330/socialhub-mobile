@@ -2,6 +2,7 @@ import { Stack, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
+import { AppGateScreen, startAppGate, useAppGateDecision } from '@/core/appGate';
 import { bootstrapModules } from '@/core/bootstrap';
 import { BootReport, markBoot, startBootDiagnostics } from '@/core/diagnostics';
 import { useStackScreenOptions } from '@/core/navigation';
@@ -16,6 +17,8 @@ startBootDiagnostics();
 // Register feature modules once, before the first render.
 bootstrapModules();
 markBoot('modules');
+// Remote switchboard (minimum version, maintenance, feature kill switches). Never blocks start-up; fails open (docs/INFRASTRUCTURE-SEAMS.md).
+startAppGate();
 // React Native Web's Alert.alert does nothing; show those dialogs with the browser's alert/confirm instead.
 installWebAlert();
 
@@ -28,10 +31,13 @@ function RootStack() {
   useAccountRuntime();
   // Lets friends see you as online (only if you allow it in privacy settings).
   usePresenceHeartbeat();
+  const gate = useAppGateDecision();
   const pathname = usePathname();
   useEffect(() => markBoot(`auth:${status}`), [status]);
   useEffect(() => markBoot(`route:${pathname}`), [pathname]);
 
+  // The owner can stop an old or broken release remotely; this shows instead of the whole app.
+  if (gate.state !== 'ok') return <AppGateScreen decision={gate} />;
   // Never guess: show a loading screen until the stored session has been checked.
   if (status === 'loading') return <AuthLoadingScreen />;
   if (status === 'error') return <AuthErrorScreen />;

@@ -1,6 +1,6 @@
 import * as Linking from 'expo-linking';
 
-import { isSupabaseConfigured, supabaseConfig } from '@/core/config';
+import { assetBaseUrl, isSupabaseConfigured, supabaseConfig } from '@/core/config';
 import { supabase } from '@/services/supabase/client';
 
 import { AuthController } from '../authController';
@@ -81,6 +81,7 @@ function createServices(): AccountServices {
         client: supabase,
         supabaseUrl: supabaseConfig.url,
         anonKey: supabaseConfig.anonKey,
+        assetBaseUrl,
         transport: xhrUploadTransport,
       }),
     };

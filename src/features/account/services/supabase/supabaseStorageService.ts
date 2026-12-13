@@ -5,6 +5,7 @@ import { mapUploadStatus } from '../../errors.ts';
 import type { ImageKind, UploadedImage } from '../../types/index.ts';
 import { extensionForMime, validateImage } from '../../validation.ts';
 import { BUCKETS, type StorageService, type UploadImageInput } from '../storageService.ts';
+import { assetPathFromUrl, publicAssetUrl } from '../../../../core/assets/publicUrl.ts';
 import { translate } from '../../../../core/i18n/translate.ts';
 
 export type StorageClient = Pick<SupabaseClient, 'auth' | 'storage'>;
@@ -23,6 +24,8 @@ export interface SupabaseStorageDeps {
   client: StorageClient;
   supabaseUrl: string;
   anonKey: string;
+  /** CDN / object-store base for public files (`src/core/assets`). Null or missing = Supabase Storage addresses. */
+  assetBaseUrl?: string | null;
   transport: UploadTransport;
   /** Injected for deterministic tests. */
   now?: () => number;
@@ -74,7 +77,7 @@ export class SupabaseStorageService implements StorageService {
     }
 
     onProgress?.(1);
-    const publicUrl = this.deps.client.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+    const publicUrl = publicAssetUrl(this.bases(), bucket, path);
     return ok({ bucket, path, publicUrl });
   }
 
@@ -90,11 +93,10 @@ export class SupabaseStorageService implements StorageService {
   }
 
   pathFromPublicUrl(kind: ImageKind, url: string | null): string | null {
-    if (!url) return null;
-    const marker = `/storage/v1/object/public/${BUCKETS[kind]}/`;
-    const index = url.indexOf(marker);
-    if (index === -1 || !url.startsWith(this.deps.supabaseUrl.replace(/\/+$/, ''))) return null;
-    const path = url.slice(index + marker.length).split('?')[0];
-    return path ? decodeURIComponent(path) : null;
+    return assetPathFromUrl(this.bases(), BUCKETS[kind], url);
+  }
+
+  private bases() {
+    return { supabaseUrl: this.deps.supabaseUrl, assetBaseUrl: this.deps.assetBaseUrl ?? null };
   }
 }

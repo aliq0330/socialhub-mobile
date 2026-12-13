@@ -661,7 +661,24 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Gerçek (koddan doğrulandı):** `WorldTransport` ve `MediaProvider` kapıları var; minimum sürüm kontrolü, hata izleme, varlık adresi katmanı, uygulama içi hesap silme **yok**; şikâyetin gerçek tabloya yazıldığı doğrulanmadı.
 - **Tahmin (ölçülmedi):** kullanıcı/eşzamanlılık rakamları, maliyetler ve Supabase/Cloudflare/LiveKit sınırları; belge bunu başında belirtiyor. Kod değişmedi, yalnız belge.
 
+## 10ar. Geçiş için altyapı kapıları (2026-12-13, sahibin isteği: "Dördünü de yap ve merge et")
+- **Yapılan (4 kapı, `docs/INFRASTRUCTURE-SEAMS.md`, kural `RULES.md` A.13):**
+  1. **Uzaktan kapı:** migration `20261216000000_app_gate.sql` (`app_config` tablosu istemciye kapalı + `app_gate()` fonksiyonu, anon ve authenticated çağırabilir; rollback + `local_app_gate.py`), istemci `src/core/appGate` (saf motor, önbellek, 5 sn zaman aşımı, ön plana dönüşte yenileme, "Birazdan döneceğiz" / "Güncelleme gerekli" ekranları), `ModuleGate` üzerinden modül başına kapatma anahtarı. **Hata durumunda açık kalır** (cevap yok / yavaş / bozuk / fonksiyon yok = uygulama normal çalışır).
+  2. **Varlık adresi çözücü:** `src/core/assets` (`publicAssetUrl`, `assetPathFromUrl`), `EXPO_PUBLIC_ASSET_BASE_URL` ile CDN'e geçiş tek ayar. Profil fotoğrafı servisi buna bağlandı; bugünkü adresler aynı.
+  3. **Hareket aktarımı:** `EXPO_PUBLIC_MOVEMENT_PROVIDER` + `selectMovementProvider` (şimdilik yalnız `supabase`; bilinmeyen ad uyarıyla Supabase'e döner). Oda boyutuna göre gönderim hızı `moveIntervalForRoomSize`: 25 kişiye kadar 80 ms (değişmedi), 26-40 → 100 ms, üstü 125 ms. **25 kişiden büyük odalar için davranış değişikliği; eşikler ölçülmedi.**
+  4. **Hata raporlama kapısı:** `src/core/diagnostics/errorReporter.ts` (`reportError`, `setErrorSink`, kişisel veri temizleme, aynı hata 30 sn'de bir, dakikada en çok 20; ölümcül hata her zaman geçer). Hizmet (Sentry) **kurulu değil**: bugün hiçbir şey cihazdan çıkmıyor.
+- **Test sonuçları (gerçekten çalıştırıldı):** `tsc` temiz; `npm test` **1147/1147** (+41 yeni); `i18n:check` temiz (teknik metinler gerekçeli `i18n-ignore`); migration yerel Postgres 16'da **24/24** (idempotent, anon/authenticated tabloya erişemez, fonksiyon SECURITY DEFINER + boş `search_path`, kısıtlar, rollback + yeniden uygulama); `expo export --platform web` derlendi.
+- **Tarayıcıda (masaüstü Chromium, dışa aktarılan web paketi, sunucu cevabı taklit):** bakım açık → "Back soon"; web min sürümü 9.0.0 → "Update required"; min sürüm = çalışan sürüm (0.1.0), varsayılan satır, 404 fonksiyon yok, ağ hatası, bozuk cevap → uygulama normal (Welcome). Gerçek hesapla (`melike`) giriş + `games` uzaktan kapatılınca "Geçici olarak kullanılamıyor" (Türkçe), kapatılmayınca oyun listesi. Etiket: web için `UI_ONLY` düzeyinde doğrulandı; **telefonda denenmedi (`DEVICE_TESTED` yok)**.
+- **Bilinen boşluklar:** kapatma anahtarı yalnız `withModuleGate` kullanan modüllerde çalışır (account, chat, communities, discovery, events, games, social, venues, voice, world); **avatar, friends, rewards, notifications, moderation henüz kapatılamaz**. Gate'in gerçek veritabanında çalışması merge sonrası doğrulanacak. Sentry hesabı/DSN yok. Cloudflare aktarımı, indirme önbelleği/manifest, yakınlık filtresi, hesap silme yapılmadı.
+- **Dikkat:** `min_version` mağazada yayında olan sürümün üstüne çıkarılırsa tüm kullanıcılar kilitlenir (yalnız SQL ile geri alınır).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-13
+- **Görev:** Geçiş altyapı kapıları: uzaktan sürüm kapısı + kapatma anahtarı, varlık adresi çözücü, hareket aktarımı seçimi + oda boyutuna göre hız, hata raporlama kapısı (bölüm 10ar).
+- **Önemli dosyalar:** `supabase/migrations/20261216000000_app_gate.sql`, `src/core/{appGate,assets}`, `src/core/diagnostics/errorReporter.ts`, `src/features/world/services/transportProvider.ts`, `src/features/world/engine/sync.ts`, `docs/INFRASTRUCTURE-SEAMS.md`, `RULES.md` A.13.
+- **Son durum:** `tsc` temiz, `npm test` 1147/1147, `i18n:check` temiz, migration yerelde 24/24, web paketi tarayıcıda 7/7 senaryo + kill switch; PR #75 (Frankfurt notları + büyüme planı + bu kapılar). Canlı veritabanında doğrulama merge sonrası.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-13
 - **Görev:** Supabase'i Singapur'dan Frankfurt'a taşıma (bölüm 10ap): yeni proje hazır, migration'lar ve Edge Function'lar uygulandı, eski projeyle karşılaştırıldı, duman testi geçti. Uygulama henüz eski projeye bağlı (EAS değişkenleri değişmedi).
 - **Önemli dosyalar:** `.github/workflows/{deploy,baseline-migrations}.yml`, `CLAUDE.md`, `.mcp.json`, `supabase/verification/*`, `docs/DEPLOYMENT.md`.

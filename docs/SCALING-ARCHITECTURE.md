@@ -122,14 +122,14 @@ Sıra, "geç yapılırsa pahalı olan" önce. Efor tahminidir.
 ## 4. Altyapı eksikleri (2026-12-13, depodan)
 | Eksik | Durum |
 | --- | --- |
-| Minimum sürüm / kapatma anahtarı | Yok (arandı, bulunamadı) |
-| Hata izleme | Yok; yalnızca kendi açılış tanılamamız |
-| Varlık adresi katmanı | Yok; `getPublicUrl` doğrudan |
+| Minimum sürüm / kapatma anahtarı | **Eklendi 2026-12-13** (`docs/INFRASTRUCTURE-SEAMS.md` §1); canlı veritabanında ve telefonda doğrulanması bekliyor |
+| Hata izleme | Kapı eklendi (`reportError`, temizleme, sınır); **hizmet (Sentry) kurulu değil**, hiçbir şey cihazdan çıkmıyor |
+| Varlık adresi katmanı | Eklendi (`src/core/assets`); indirme önbelleği ve sürümlü manifest yok |
 | Hesap silme | Uygulamada bulunamadı |
 | Şikâyet kaydı | Arayüz var (`submitReport`); tabloya yazdığı doğrulanmadı |
 | Gerçek ses sağlayıcısı | Yok (arayüz + kurallar var) |
-| Cloudflare hareket adaptörü | Yok (`WorldTransport` kapısı var) |
-| Yakınlık filtresi / uyarlanabilir gönderim | Doğrulanmadı; yalnızca durunca 1 Hz var |
+| Cloudflare hareket adaptörü | Yok; sağlayıcı seçimi (`EXPO_PUBLIC_MOVEMENT_PROVIDER`) hazır |
+| Yakınlık filtresi / uyarlanabilir gönderim | Oda boyutuna göre hız eklendi (25 üstü yavaşlar, ölçülmedi); yakınlık filtresi yok |
 | Gerçek yük testi | Yok (8 kullanıcılık `live_games_load` var) |
 | Supabase kullanım panosu / kotalar | Okunmadı; Realtime sınırları ölçülmedi |
 | Yedek ve geri yükleme provası | Yapılmadı; ücretsiz planda günlük yedek yok (doğrulayın) |

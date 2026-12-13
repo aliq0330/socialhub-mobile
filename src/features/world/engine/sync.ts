@@ -14,6 +14,17 @@ export interface SyncOptions {
 export const DEFAULT_SYNC: SyncOptions = { intervalMs: 80, heartbeatMs: 1000, epsilon: 0.02 };
 
 /**
+ * Minimum time between two move packets for a room of this size. Every packet is delivered to everyone else, so the load of a room
+ * grows with the SQUARE of its size (docs/REALTIME-SYNC.md). Rooms up to 25 keep today's 80 ms (12.5 Hz); only the big ones slow down.
+ * The remote interpolation buffer already smooths sparser packets. Not measured on phones yet: tune from real numbers.
+ */
+export function moveIntervalForRoomSize(players: number): number {
+  if (players <= 25) return DEFAULT_SYNC.intervalMs;
+  if (players <= 40) return 100;
+  return 125;
+}
+
+/**
  * Decides when the local state is worth sending. Pure: feed it the time and the state, get back a packet or null.
  * Standing still costs one packet per `heartbeatMs`; moving costs one per `intervalMs`.
  */
