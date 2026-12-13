@@ -53,6 +53,20 @@ export function ModuleGate({ moduleId, children }: { moduleId: ModuleId; childre
   );
 }
 
+/**
+ * HOC for a card a module adds to another screen (profile, public profile): while the remote kill switch is on for `moduleId`
+ * the card is simply left out, so the screen around it keeps working.
+ */
+export function withSectionGate<P extends object>(moduleId: ModuleId, Component: ComponentType<P>): ComponentType<P> {
+  function Gated(props: P) {
+    const switchedOff = useFeatureDisabled(moduleId);
+    if (switchedOff) return null;
+    return <Component {...props} />;
+  }
+  Gated.displayName = `SectionGate(${moduleId})`;
+  return Gated;
+}
+
 /** HOC form of `ModuleGate`, used by features to export gated screens. */
 export function withModuleGate<P extends object>(moduleId: ModuleId, Component: ComponentType<P>): ComponentType<P> {
   function Gated(props: P) {

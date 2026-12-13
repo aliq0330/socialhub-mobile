@@ -1,21 +1,23 @@
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
-import type { FeatureModule } from '@/core/modules';
+import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
 import { FriendsSection } from './components/FriendsSection';
 import { FriendshipSection } from './components/FriendshipSection';
 import { manifest } from './manifest';
+import { FindFriendsScreen as FindFriendsScreenBase } from './screens/FindFriendsScreen';
+import { FriendsScreen as FriendsScreenBase } from './screens/FriendsScreen';
 
-const publicProfileSection: PublicProfileSection = { id: 'friends.relationship', order: 20, component: FriendshipSection };
+const publicProfileSection: PublicProfileSection = { id: 'friends.relationship', order: 20, component: withSectionGate(manifest.id, FriendshipSection) };
 
 export const friendsModule: FeatureModule = {
   manifest,
   contributions: {
-    profileSections: [{ id: 'friends.list', order: 30, component: FriendsSection }],
+    profileSections: [{ id: 'friends.list', order: 30, component: withSectionGate(manifest.id, FriendsSection) }],
   },
   extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection] },
 };
 
 export { useFriendsList, usePresenceHeartbeat, useUserSearch } from './hooks/friendQueries';
-export { FindFriendsScreen } from './screens/FindFriendsScreen';
-export { FriendsScreen } from './screens/FriendsScreen';
+export const FindFriendsScreen = withModuleGate(manifest.id, FindFriendsScreenBase);
+export const FriendsScreen = withModuleGate(manifest.id, FriendsScreenBase);
 export type { Friend, PersonCard } from './types';
