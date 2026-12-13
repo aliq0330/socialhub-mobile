@@ -38,6 +38,13 @@ First deployed by hand on 2026-12-12 (version 3 is the current bundle).
 4. Merge order matters once: **merge the pull requests that contain already-applied migrations first, baseline, then rely on the pipeline.** A migration file that
    is live but missing from `main` makes `db push` stop with "Remote migration versions not found".
 
+## Moving to a brand-new EMPTY Supabase project (done once on 2026-12-13: Singapore -> Frankfurt)
+1. Create the project (Data API on, RLS on new tables on, "Grant API access to new tables automatically" on) and set the Auth options from `docs/SUPABASE-SETUP.md`.
+2. Put the NEW project's database password into `SUPABASE_DB_PASSWORD`; make sure `SUPABASE_ACCESS_TOKEN` can see the new project (an old, narrower token fails in `supabase link` with "does not have the necessary privileges").
+3. Change `SUPABASE_PROJECT_REF` in `deploy.yml` and `baseline-migrations.yml`, the URL/key in `supabase/verification/*`, `.mcp.json`, `CLAUDE.md`.
+4. Actions -> *Deploy* -> Run workflow on the branch with **fresh_project** ticked: applies every migration (and records them, so no baseline run is needed) and deploys the Edge Functions; it never publishes the app.
+5. Compare old and new (tables, policies, functions, buckets, effective grants) before pointing the app at it; then change the EAS `preview` variables and publish.
+
 ## After setup
 - Write a migration in `supabase/migrations/<timestamp>_name.sql` (plus a rollback file and verification as in earlier phases), open a PR, review, merge.
   The pipeline plans, waits for your approval, applies, then publishes the app.
