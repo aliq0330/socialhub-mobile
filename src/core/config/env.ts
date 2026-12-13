@@ -8,6 +8,9 @@
 
 const rawSupabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? '';
 const rawSupabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? '';
+const rawAssetBaseUrl = process.env.EXPO_PUBLIC_ASSET_BASE_URL?.trim() ?? '';
+const rawMovementProvider = process.env.EXPO_PUBLIC_MOVEMENT_PROVIDER?.trim() ?? '';
+const rawErrorReportingDsn = process.env.EXPO_PUBLIC_ERROR_REPORTING_DSN?.trim() ?? '';
 
 /** Reads the `role` claim of a JWT without verifying it. Used only as a safety check. */
 function readJwtRole(token: string): string | null {
@@ -52,3 +55,15 @@ function resolveSupabaseConfig(): SupabaseConfigStatus {
 
 export const supabaseConfig = resolveSupabaseConfig();
 export const isSupabaseConfigured = supabaseConfig.configured;
+
+/**
+ * Optional CDN / object-store address for public files (`src/core/assets`). Empty or invalid = files are served from Supabase Storage.
+ * Only https is accepted.
+ */
+export const assetBaseUrl: string | null = /^https:\/\/[^\s/]+/i.test(rawAssetBaseUrl) ? rawAssetBaseUrl : null;
+
+/** Which realtime transport moves players in a room (`src/features/world/services/transportProvider.ts`). Empty = `supabase`. */
+export const movementProviderRequest: string = rawMovementProvider;
+
+/** DSN of the error-reporting service (a public identifier, not a secret). Empty = none; reports then only go to the start-up trail. */
+export const errorReportingDsn: string | null = /^https:\/\/[^\s/]+/i.test(rawErrorReportingDsn) ? rawErrorReportingDsn : null;

@@ -11,7 +11,7 @@ import { Roster } from './presence.ts';
 import { PROTOCOL_VERSION, isEmotePacket } from './protocol.ts';
 import { RoomManager } from './roomManager.ts';
 import { systemScheduler, type Scheduler } from './scheduler.ts';
-import { DEFAULT_SYNC, MoveReceiver, MoveSender, type SyncOptions } from './sync.ts';
+import { DEFAULT_SYNC, MoveReceiver, MoveSender, moveIntervalForRoomSize, type SyncOptions } from './sync.ts';
 import type { InteractionPoint, PlayerInfo, PlayerState, Vec2, WorldLayout } from './types.ts';
 import { translate } from '../../../core/i18n/translate.ts';
 
@@ -477,6 +477,8 @@ export class WorldEngine {
     onPresence: (members: readonly PresenceMember[]) => {
       if (this.stopped) return;
       const { joined, left } = this.players.syncPresence(members, (id) => this.roster.get(id));
+      // Big rooms send less often (load grows with the square of the room). A caller that fixed `sync` explicitly keeps its own rate.
+      if (!this.cfg.sync) this.sender.setIntervalMs(moveIntervalForRoomSize(this.players.count + 1));
       for (const id of left) {
         this.receiver.forget(id);
         this.emit({ type: 'player_left', userId: id });

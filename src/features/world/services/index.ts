@@ -1,4 +1,4 @@
-import { isSupabaseConfigured } from '@/core/config';
+import { isSupabaseConfigured, movementProviderRequest } from '@/core/config';
 import { supabase } from '@/services/supabase/client';
 
 import { MOCK_PLAYER, MockRoomService } from '../engine/mock.ts';
@@ -7,6 +7,7 @@ import { createBuiltInLayoutRegistry } from '../engine/registry.ts';
 
 import { DemoAdminService, DemoChatService, DemoEventsService, DemoWorld } from './mock/demoWorld';
 import { RoomAvatarCache, SupabaseChatService, SupabaseEventsService, SupabaseRealtimeTransport, SupabaseRoomService } from './supabase';
+import { selectMovementProvider } from './transportProvider.ts';
 import type { RoomAdminService, RoomChatService, WorldEventsService } from './types';
 
 export type WorldMode = 'live' | 'demo';
@@ -26,6 +27,17 @@ export interface WorldServices {
 }
 
 let cached: { key: string; services: WorldServices } | null = null;
+
+/** The realtime transport of a live room, chosen by `EXPO_PUBLIC_MOVEMENT_PROVIDER` (only `supabase` exists today). */
+function createLiveTransport(client: NonNullable<typeof supabase>): WorldTransport {
+  const choice = selectMovementProvider(movementProviderRequest);
+  if (choice.fellBack) console.warn(`[SocialHub] Movement provider "${choice.requested}" is not available; using ${choice.id}.`);
+  const getAccessToken = async () => (await client.auth.getSession()).data.session?.access_token ?? null;
+  switch (choice.id) {
+    case 'supabase':
+      return new SupabaseRealtimeTransport(client, { getAccessToken });
+  }
+}
 let demoWorld: DemoWorld | null = null;
 
 /** Real backend needs a configured Supabase client AND a real signed-in account (demo accounts are not real users). */
@@ -51,7 +63,7 @@ export function getWorldServices(mode: WorldMode, userId: string): WorldServices
       chat: new SupabaseChatService(client),
       events: new SupabaseEventsService(client),
       avatars: new RoomAvatarCache(client),
-      createTransport: () => new SupabaseRealtimeTransport(client, { getAccessToken: async () => (await client.auth.getSession()).data.session?.access_token ?? null }),
+      createTransport: () => createLiveTransport(client),
       demo: null,
     };
   } else {

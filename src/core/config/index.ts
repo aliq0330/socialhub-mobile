@@ -1,2 +1,2 @@
-export { isSupabaseConfigured, supabaseConfig, type SupabaseConfigStatus } from './env';
+export { assetBaseUrl, errorReportingDsn, isSupabaseConfigured, movementProviderRequest, supabaseConfig, type SupabaseConfigStatus } from './env';
 export { ROUTES } from './routes';

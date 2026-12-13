@@ -510,3 +510,19 @@ describe('room manager rules', () => {
     assert.ok(Math.hypot(seen.x - truth.x, seen.z - truth.z) < 1.0, 'converges to the true position after stopping');
   });
 });
+
+describe('adaptive send rate (docs/REALTIME-SYNC.md)', () => {
+  it('a small room keeps 80 ms; a room above 25 players slows its senders to 100 ms', async () => {
+    const small = new Sim();
+    const first = await small.enter('p0', { capacity: 50 });
+    for (let i = 1; i < 5; i += 1) await small.enter(`p${i}`, { roomId: first.rooms.current!.room.id });
+    await small.run(1500);
+    assert.equal(first.sender.options.intervalMs, 80);
+
+    const big = new Sim();
+    const host = await big.enter('b0', { capacity: 50 });
+    for (let i = 1; i < 27; i += 1) await big.enter(`b${i}`, { roomId: host.rooms.current!.room.id });
+    await big.run(2500);
+    assert.equal(host.sender.options.intervalMs, 100, 'a 27-player room is above the 25 limit');
+  });
+});
