@@ -364,6 +364,10 @@ check("N has no trivia/memory item and no trivia progress (a racing level opens 
       and not any(i.startswith(("trivia_", "memory_")) for i in on if i))
 oe = owned(E)
 check("E: trivia level 13 opened trivia items only (scholar), not racing_title_racer", "trivia_title_scholar" in oe and "racing_title_racer" not in oe and "racing_car_aurora_gt" not in oe, sorted(oe))
+gmr = jq(f"select public.game_my_reward('{sid_r2}')", N)
+check("game_my_reward answers for a race too: the game, the level jump and the new cars (the data of the reward feedback)",
+      gmr and gmr["detail"]["game_id"] == "racing" and gmr["detail"]["level_after"] > gmr["detail"]["level_before"] and "racing_car_aurora_gt" in gmr["detail"]["items"], str(gmr)[:300])
+check("another player cannot read my reward for this session", jq(f"select public.game_my_reward('{sid_r2}')", D) is None)
 check("the new-level unlock was recorded in the reward detail (items list)", "racing_car_aurora_gt" in (q(f"select detail->'items' from public.reward_events where session_id = '{sid_r2}' and user_id = '{N}'") or ""))
 val("select public.game_reward_config_publish('racing', '{\"win_xp\": 50}')", role="service_role")
 check("racing config v3 restored the original numbers; v1/v2 kept for history", q("select count(*) from public.game_reward_configs where game_id = 'racing'") == "3"

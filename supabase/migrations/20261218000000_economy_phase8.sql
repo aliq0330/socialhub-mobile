@@ -2195,12 +2195,13 @@ begin
 end;
 $$;
 
--- The same reward-history entry for the results screen, now with the game's own numbers (unchanged name and shape).
+-- The same reward-history entry for the results screen, now with the game's own numbers (unchanged name and shape); races included so the
+-- level-up / new-item feedback works for them too.
 create or replace function public.game_my_reward(sid uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('xp', e.xp, 'coins', e.coins, 'detail', e.detail)
   from public.reward_events e
-  where e.session_id = sid and e.user_id = public._game_me() and e.source = 'game'
+  where e.session_id = sid and e.user_id = public._game_me() and e.source in ('game', 'racing')
   order by e.id limit 1;
 $$;
 

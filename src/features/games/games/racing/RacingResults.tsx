@@ -6,7 +6,7 @@ import { ROUTES } from '@/core/config';
 
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { useRefreshRewards } from '@/features/rewards';
+import { SessionRewardFeedback, useRefreshRewards } from '@/features/rewards';
 import { DAILY_REWARD_CAP } from '@/features/rewards/public';
 import { Avatar, Badge, Button, Card, Notice, Text } from '@/shared/components';
 
@@ -91,6 +91,7 @@ export function RacingResults({ snapshot, me }: { snapshot: RoomSnapshot; me: st
           );
         })}
         {view.reward ? <RewardBox reward={view.reward} /> : null}
+        {view.reward ? <SessionRewardFeedback sessionId={session.id} /> : null}
         <Button
           label={t('games.racingRoom.results.board')}
           icon="trophy-outline"

@@ -4,12 +4,25 @@ import { mapChatError } from '../../../shared/utils/messagingErrors.ts';
 import { NETWORK_ERROR, isNetworkError } from '../../../shared/utils/netError.ts';
 import type { ServiceError } from '../../../shared/utils/result.ts';
 
-/** Codes rewards_unlock raises -> text for the user. Everything else goes through the shared mapping. */
+/** Codes the economy functions raise -> text for the user. Everything else goes through the shared mapping. */
 export const REWARD_CODE_KEYS: Record<string, TKey> = {
   not_enough_coins: 'rewards.errors.notEnoughCoins',
   level_too_low: 'rewards.errors.levelTooLow',
   already_owned: 'rewards.errors.alreadyOwned',
   not_found: 'rewards.errors.unknownItem',
+  not_for_sale: 'rewards.errors.notForSale',
+  not_owned: 'rewards.errors.notOwned',
+  not_compatible: 'rewards.errors.notCompatible',
+  item_locked: 'rewards.errors.itemLocked',
+  request_conflict: 'rewards.errors.requestConflict',
+  invalid_request: 'rewards.errors.invalidRequest',
+  not_completed: 'rewards.errors.notCompleted',
+  already_claimed: 'rewards.errors.alreadyClaimed',
+  not_friends: 'rewards.errors.notFriends',
+  blocked: 'rewards.errors.blocked',
+  gift_limit: 'rewards.errors.giftLimit',
+  too_many: 'rewards.errors.tooMany',
+  invalid_board: 'rewards.errors.invalidBoard',
 };
 
 export function mapRewardError(error: unknown): ServiceError {

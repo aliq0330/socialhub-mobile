@@ -44,6 +44,10 @@ export default {
       body: '{{sender_name}} size arkadaşlık isteği gönderdi.',
       title: 'Arkadaşlık isteği',
     },
+    gift_received: {
+      body: '{{sender_name}} size bir hediye gönderdi.',
+      title: 'Hediye aldınız',
+    },
     mention_received: {
       body: '{{sender_name}}, {{room_name}} odasında sizden bahsetti.',
       title: 'Sizden bahsedildi',

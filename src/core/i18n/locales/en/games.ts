@@ -711,6 +711,7 @@ export default {
       coastal_highway: { name: 'Coastal Highway', tagline: 'Sunset, long straights, a bridge and a tunnel' },
       mountain_pass: { name: 'Mountain Pass', tagline: 'Climbs, hairpins and tunnels' },
     },
+    carLocked: '{{car}} is locked. Unlock it with level or coins in the garage.',
     cars: {
       aurora_gt: { name: 'Aurora GT', tagline: 'Balanced coupé' },
       vortex_r: { name: 'Vortex R', tagline: 'Fastest on the straights' },
