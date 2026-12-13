@@ -645,7 +645,7 @@ Kesinleşmiş değil, öneri sırası (kullanıcı kararıyla değişir):
 - **Tarih:** 2026-12-13
 - **Görev:** Tablette 3D: three.js'in WebGL 2 bağlamını yanlış tanıması düzeltildi (bölüm 10ao).
 - **Önemli dosyalar:** `src/core/gl/{webgl2,index}.ts` (+ test), 6 expo-gl görünümü, `docs/MOBILE-3D-PERFORMANCE.md`.
-- **Son durum:** `tsc` temiz, `npm test` 1106/1106, `i18n:check` 63/63, Android dışa aktarma derlendi, Chromium'da tabletteki zincirle denendi; PR açılacak (birleştirme için sahibin onayı gerekiyor); tablette denenmedi.
+- **Son durum:** `tsc` temiz, `npm test` 1106/1106, `i18n:check` 63/63, Android dışa aktarma derlendi, Chromium'da tabletteki zincirle denendi; PR [#72](https://github.com/aliq0330/socialhub-mobile/pull/72) açık (birleştirme için sahibin onayı gerekiyor); tablette denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-13
