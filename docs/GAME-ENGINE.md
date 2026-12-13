@@ -69,9 +69,18 @@ statuses, settings bounds, scoring and tolerance formulas, every raised error co
 
 1. **Server** (new migration): insert the `games` row; add `_<game>_handle(s, kind, actor, payload)` and `_<game>_view(s, viewer)`;
    add its branch to `_game_dispatch`, `_game_view_of` and `_game_settings`; tests in a local verification script; rollback.
-2. **Client:** add the manifest to `GAME_MANIFESTS` and its fields to `GAME_SETTINGS` (`engine/catalog.ts`); a view in
-   `games/<id>/` implementing `GameViewProps`; register it in `games/registry.ts`; the action type in `GameAction`; texts under
-   `games.catalog.<id>.*` (tr + en). Nothing in the engine, the room screens or the other games changes.
+2. **Client (the game contract, since 2026-12-13):** a game is ONE folder `games/<id>/` (all its code, assets, tests and licence record live there):
+   * `definition.ts` (pure TypeScript): its `GameDefinition` = manifest + create-room settings (`engine/definition.ts`). Its rules/constants
+     (`rules.ts` or `room.ts`, the room's view of the server's JSON) sit next to it.
+   * `client.ts` (UI): its `GameClient` = the room view contract (`GameViewProps` view, optional `Results`, `Lobby`, `PlayerTag`, `fullScreen`) and,
+     for a game with its own routes, its `screens` (`play`, `leaderboard`, ...), typed with their real props (`satisfies GameClient`).
+   * Two single lists, one line each: `games/definitions.ts` (pure) and `games/clients.ts` (UI). `engine/catalog.ts` (`GAME_MANIFESTS`,
+     `GAME_SETTINGS`) and `games/registry.ts` are DERIVED from them and name no game; `index.ts` only gates the screens a client declares.
+   * The action type in `GameAction`; texts under `games.catalog.<id>.*` (tr + en).
+   `games/__tests__/contract.test.ts` enforces this: folder + definition + client per game, both lists in step, catalog/registry/index name
+   no game, and no new platform file may import a game folder. Still known (listed in that test): the shared service/query layer
+   (`services/gamesService.ts`, `supabaseGamesService.ts`, `hooks/gameQueries.ts`) speaks racing and subway board types, `labels.ts` uses their
+   status types, `public.ts` exports racing paints to the rewards module and the solo list reads the subway best time.
 3. Run `npm test` (the parity test fails until both sides agree), the local SQL script, and a live multi-user run.
 
 Options added with the Subway race (2026-12-12):

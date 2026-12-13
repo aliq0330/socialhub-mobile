@@ -8,7 +8,7 @@ import { Badge, Card, Icon, Notice, Text, type IconName } from '@/shared/compone
 import { CountdownBar } from '../../components/CountdownBar';
 import { ScoreBoard } from '../../components/ScoreBoard';
 import { memoryView } from '../../engine/mappers';
-import { cardSide } from '../../engine/rules/memory';
+import { cardSide } from './rules';
 import { personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
 import type { GameViewProps } from '../types';

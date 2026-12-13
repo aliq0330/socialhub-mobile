@@ -1,5 +1,5 @@
 import { translate } from '../../core/i18n/translate.ts';
-import type { TriviaCategory } from './engine/rules/trivia.ts';
+import type { TriviaCategory } from './games/trivia/rules.ts';
 import type { DriverStatus } from './games/racing/room.ts';
 import type { RiderStatus } from './games/subway/room.ts';
 import type { ChatInviteState, GameCategory, Outcome } from './engine/types.ts';
