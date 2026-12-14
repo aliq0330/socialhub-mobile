@@ -818,12 +818,13 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
   - fps ölçülmedi; gövde başına yaklaşık 5500 üçgen arttı.
   - Klipler ellerin birbirine girmesini kendisi yaratıyorsa (K-Pop) bu düzeltilmedi.
 - **Etiket:** `UI_ONLY`. `DEVICE_TESTED` değil.
+- **Birleşme (2026-12-14):** PR [#92](https://github.com/aliq0330/socialhub-mobile/pull/92) **MERGED** (`c1b8eaa`, sahibin açık isteği: "sonra merge et"). `main`'de CI, Web ve Deploy yeşil (`checks`, `database-plan`, `functions`, `app`; `database` atlandı: migration yok). EAS `preview` güncellemesi yayımlandı: güncelleme grubu `7008e79e-5211-4f67-9638-2fcc2d9326d2`. Telefonda açılıp denenmedi.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-14
 - **Görev:** İnce ve ayrık parmaklı yeni eller, dansta ayakkabı ucu, kulak tonu, kulak çevresindeki saç, erkek paçası (bölüm 10bb).
 - **Önemli dosyalar:** `tools/avatar-stylized/{hands.py,ears.py,build_body.py,README.md}`, `tools/avatar-stylized/items/{hair,cargo}.py`, `src/features/avatar/creator3d/runtime/stylizedRig.ts`, `src/features/avatar/creator3d/engine/stylizedData.ts`, `assets/avatar-stylized/*`.
-- **Son durum:** `tsc` temiz, `npm test` 1211/1211, `i18n:check` temiz, Chromium'da görsel kontrol; PR açıldı, sahibin onayıyla birleştirilecek. Telefonda denenmedi.
+- **Son durum:** `tsc` temiz, `npm test` 1211/1211, `i18n:check` temiz, Chromium'da görsel kontrol; PR #92 MERGED (`c1b8eaa`), CI/Web/Deploy yeşil, EAS `preview` grubu `7008e79e`. Telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-14
