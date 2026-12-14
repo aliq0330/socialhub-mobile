@@ -749,6 +749,12 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.**
 - **Birleşme (2026-12-14):** PR #85 **MERGED** (`a62ea6a`); `main`'de CI, Web ve Deploy yeşil (`checks`, `database-plan`, `functions`, `app` başarılı; `database` atlandı: yeni migration yok). EAS `preview` güncellemesi yayımlandı, grup `63cfaf45-80d9-4789-81f7-e6556e9bc052`. **Telefonda denenmedi.**
 
+## 10ay. Zor animasyonlar mockup'ı: SeedeXR klipleri kadın stilize gövdesinde (2026-12-14, sahibin isteği: "bu repodaki bazı zor animasyonları yap mockupta göster ... 3D için kredi kullanma")
+- **Ne yapıldı:** Sahibin gönderdiği görsel, uygulamadaki kadın gövdesiyle (Meshy "Open_Arms_Avatar", `assets/avatar-stylized/female`, MakeHuman iskeleti zaten bağlı) aynı model; bu yüzden **Meshy kredisi harcanmadı** (yalnız ücretsiz `list_tasks`/`get_balance` okumaları). `SeedeXR/fbx-animations-curated` (MIT) deposundan 6 zor klip `tools/avatar-creator/fbx_to_clip.mjs` ile **geçici kopyadaki** `anims.glb`'ye aktarıldı: Standing Backflip, Big Front Flip, Capoeira Cartwheel Move, Flying Hurricane Kick, Breakdance Freeze Combo, Female Jazz Rockette Kick. Aracın hizalama hatası 0,00° (en kötü 5 kemik).
+- **Sonuç:** Tarayıcıda oynatan three.js mockup (özel sayfa, yalnız sahibe açık). Başsız Chromium'da (yazılım WebGL) her klipten 6 kare alındı ve gözle kontrol edildi: arka salto havada baş aşağı dönüyor, kartvil ve breakdance'te eller yere basıyor. Kartvilin ortasında baş yere çok yakın (kök yüksekliği ölçeği elle ayarlanmadı). **Depoya klip, asset veya kod eklenmedi**; `assets/avatar-creator/*/anims.glb` değişmedi.
+- **Doğrulanmadı:** gerçek artifact görüntüleyicisinde WebGL kapalı olduğu için 3D kısmı orada denenmedi; telefonda denenmedi; klip lisansı (SeedeXR kliplerinin Mixamo kaynaklı olabileceği, bölüm 10au notu) hâlâ **Doğrulanması gerekiyor**. Uygulamaya almak için klipler `THIRD_PARTY.md`'ye işlenmeli, `CREATOR_CLIPS`/emote listesi ve sahibin onayı gerekir.
+- **Etiket:** `MOCK` (yalnız önizleme). OpenAI API anahtarı oturum ortamına kaydedilmişti, sahibin isteğiyle kullanılmadı ve iptal edilmesi sahibe bırakıldı (ortam ayarlarından silinecek).
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-14
 - **Görev:** Stilize avatarlarda büyük görünen eller (bilek eklemi yanlış yerdeydi), ellerin küçültülmesi ve kulak üstündeki saç düzeltildi (bölüm 10ax).
