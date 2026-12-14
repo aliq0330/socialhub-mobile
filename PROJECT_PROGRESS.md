@@ -245,7 +245,7 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | [#81](https://github.com/aliq0330/socialhub-mobile/pull/81) | `claude/awesome-feynman-kx046q` | **MERGED** (sahibin onayı "Kalıcı kuralları merge et", 2026-12-14) | RULES.md bölüm M (avatarlar) + PR #80 ilerleme notu |
 | [#83](https://github.com/aliq0330/socialhub-mobile/pull/83) | `claude/awesome-feynman-kx046q` | **MERGED** (sahibin onayı "Evet yap ve merge et", 2026-12-14) | Stilize kıyafetler bedene oturdu, erkek tişörtü içeride |
 | [#84](https://github.com/aliq0330/socialhub-mobile/pull/84) | `claude/stoic-franklin-9wipqs` | **MERGED** (`fc4d2a3`, sahibin onayı "... merge et", 2026-12-14; PR'da CI yeşil) | Yeni stilize gövdeler (Bald_Avatar_T-Pose, Open_Arms_Avatar) + öğelerin yeniden oturtulması |
-| [#85](https://github.com/aliq0330/socialhub-mobile/pull/85) | `claude/stoic-franklin-9wipqs` | **REVIEW** (sahibin onayı "3 ününü yap merge et", 2026-12-14) | PR #84 ilerleme notu + eller/bilek eklemi, ellerin %88'e küçültülmesi, kulak üstündeki saç (bölüm 10ax) |
+| [#85](https://github.com/aliq0330/socialhub-mobile/pull/85) | `claude/stoic-franklin-9wipqs` | **MERGED** (`a62ea6a`, sahibin onayı "3 ününü yap merge et", 2026-12-14; CI, Web, Deploy yeşil; EAS `preview` grubu `63cfaf45`) | PR #84 ilerleme notu + eller/bilek eklemi, ellerin %88'e küçültülmesi, kulak üstündeki saç (bölüm 10ax) |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -747,12 +747,13 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Düzeltme (`tools/avatar-stylized`):** (1) `rig.find_wrist` bileği stilize kolun kendisinden ölçüyor (ön kolun ele genişlemeye başladığı yerden 1,5 cm önce); `rig.fit_arm` MakeHuman kolunu iki parçada ölçekliyor (omuz→bilek, el→parmak uçları), bilek eklemi bu noktaya, dirsek omuz-bilek arasında MakeHuman oranına yerleşiyor (eski `fit_arm_length` kaldırıldı). Bilek eklemi artık erkek x=0,495 (önce 0,624), kadın 0,466 (önce 0,542). (2) Eller bileğin etrafında **0,88** ölçeğe küçültüldü (`build_body.py --hand-scale`, doku piştikten sonra; sahibin isteği). (3) `items/hair.py` HAIRLINE kulak hizasında (erkek ~92-118°, kadın ~84-106°) kulak tepesinin ~1 cm üstüne kavis yapıyor, arkada enseye iniyor; kadın uzun ve küt saç tasarım gereği kulağı örtmeye devam ediyor. Gövdeler (bake'ten itibaren) ve 23 öğe yeniden üretildi; `stylizedData.ts` yenilendi. README güncellendi.
 - **Gerçek sonuçlar:** registration erkek medyan 0,2 mm / %95 4,5 mm, kadın 0,2 / 3,1 mm. `tsc` temiz; `npm test` **1200/1200**; `i18n:check` temiz. Başsız Chromium (yazılım WebGL) önce/sonra görüntüleri: Idle'da saat ve bilezik artık bilekte, el bilekten bükülüyor; yandan bakışta erkek 3 saç ve kadın topuz kulağın üstünde bitiyor (`docs/avatar-creator/stylized-hands-ears.jpg`); giyinik önden/yandan/arkadan ve yürüyüşte görüntüler sahibe gösterildi. Bu görevde `expo export --platform web` yerelde çalıştırılmadı (yalnızca varlık/veri değişti; birleşince `web.yml` derler).
 - **Etiket:** `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.**
+- **Birleşme (2026-12-14):** PR #85 **MERGED** (`a62ea6a`); `main`'de CI, Web ve Deploy yeşil (`checks`, `database-plan`, `functions`, `app` başarılı; `database` atlandı: yeni migration yok). EAS `preview` güncellemesi yayımlandı, grup `63cfaf45-80d9-4789-81f7-e6556e9bc052`. **Telefonda denenmedi.**
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-14
 - **Görev:** Stilize avatarlarda büyük görünen eller (bilek eklemi yanlış yerdeydi), ellerin küçültülmesi ve kulak üstündeki saç düzeltildi (bölüm 10ax).
 - **Önemli dosyalar:** `tools/avatar-stylized/{rig.py,build_body.py,README.md}`, `tools/avatar-stylized/items/hair.py`, `assets/avatar-stylized/*`, `src/features/avatar/creator3d/engine/stylizedData.ts`, `docs/avatar-creator/stylized-hands-ears.jpg`.
-- **Son durum:** `tsc` temiz, `npm test` 1200/1200, `i18n:check` temiz, Chromium'da önce/sonra görsel kontrol; PR [#85](https://github.com/aliq0330/socialhub-mobile/pull/85) (sahibin onayı: "3 ününü yap merge et"). Telefonda denenmedi.
+- **Son durum:** `tsc` temiz, `npm test` 1200/1200, `i18n:check` temiz, Chromium'da önce/sonra görsel kontrol; PR [#85](https://github.com/aliq0330/socialhub-mobile/pull/85) MERGED (`a62ea6a`), EAS `preview` grubu `63cfaf45`. Telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-14
