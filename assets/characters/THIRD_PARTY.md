@@ -66,6 +66,12 @@ upstream repository above and must be added to the in-app licences screen before
   `tools/avatar-stylized/build_body.py` is committed (simplified to ~24k triangles, new UV atlas and re-baked colour, painted brows
   replaced, face morphs and tint masks added). Whether the source images given to Meshy show a real person: **Doğrulanması
   gerekiyor** (not stated by the owner; the faces are cartoon-styled).
+- **Hands (since 2026-12-14):** the owner's **Meshy AI** model "Meshy_AI_Open_Hand_20261003_texture.glb" (one open left hand with a
+  piece of forearm, no skeleton; SHA-256 `1c15ae46…72739`), given by the owner in the session of 2026-12-14 with "Bu eli referans alarak
+  yada direk kullanarak tekrar yap". `tools/avatar-stylized/hands.py` cuts both cartoon hands of the bodies off behind the wrist and puts
+  this hand (simplified to 3,200 triangles, mirrored for the right side) in their place; only that geometry is in the committed bodies,
+  its own texture is not (the hands take one plain skin colour from the forearm). Plan for this file: **Doğrulanması gerekiyor**
+  (same terms as the bodies above). The source GLB is **not** in this repository.
 - **Bodies (first pair, superseded on 2026-12-14, no longer in the app):** male "Ember_Guardian", female "Bald_Fitness", Meshy AI.
   **Owner's statement: a Meshy paid plan was used**, so the customer owns the output (Meshy terms, section 3.2; plan tier and date not
   recorded here). Their built files were replaced in `assets/avatar-stylized/`; they remain only in the git history.

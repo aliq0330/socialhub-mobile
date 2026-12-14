@@ -183,20 +183,6 @@ def find_wrist(pts, curve, side):
     return s_w, along(curve, s_w)
 
 
-def shrink_hand(pts, curve, s_w, factor, side):
-    """Scales one hand about the wrist centre by `factor`, blended in over the last 3 cm of the forearm so there is no step."""
-    W = along(curve, s_w)
-    d = W - along(curve, s_w - 0.06)
-    d /= np.linalg.norm(d)
-    out = pts.copy()
-    sel = (pts[:, 0] * side) > 0.25
-    t = (pts[sel] - W) @ d
-    x = np.clip((t + 0.03) / 0.04, 0, 1)
-    f = x * x * (3 - 2 * x)
-    out[sel] = W + (pts[sel] - W) * (1.0 - (1.0 - factor) * f)[:, None]
-    return out
-
-
 def fit_arm(mh, joints, weights, sk, target_pts, side, wrist):
     """Scales one MakeHuman arm (mesh and joints) to the stylized arm in two parts: shoulder to wrist about the shoulder, and
     the hand about the wrist, so the MakeHuman wrist lands on the stylized wrist and its finger tips on the stylized ones.
