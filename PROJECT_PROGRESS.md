@@ -729,6 +729,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Yapılan:** tişört bedenden 3–4 mm (önce erkekte etek ucunda 45 mm); **erkek tişörtü pantolonun içinde**; göbek altındaki kumaş katlanması giderildi (gevşetme + itme döngüsü); kol kesimi koltuk altında gövdeye taşmıyor. Kargo pantolon/şort bacak bolluğu 10–22 mm (önce 56 mm'ye kadar), daha yassı cepler. Etek daha az açılıyor, yürürken yandan açılmıyor. Kural RULES.md M.4'e göre önce/sonra görüntüleri (önden, yandan, arkadan, yürürken) sahibe gösterildi ve onaylandı.
 - **Gerçek sonuçlar:** `tsc` temiz, `npm test` 1200/1200 (`main` ile birleştirildikten sonra), `i18n:check` temiz; görseller başsız Chromium'da. PR [#83](https://github.com/aliq0330/socialhub-mobile/pull/83).
 - **Doğrulanmadı:** telefonda denenmedi. Kalan küçük kusurlar: erkek tişört arkasında kol ucunda küçük kesik izi; etek geniş kalçada biraz dolgun.
+- **Birleşme (2026-12-14):** PR #83 **MERGED** (`392cd51`); PR'da CI yeşil; `main`'de CI, Web, Deploy yeşil (`database` atlandı: migration yok). EAS `preview` grubu `d06e8feb-42ec-408a-b1ee-2e1a20d7f202`. **Telefonda denenmedi.**
 - **Kalıcı kural (aynı gün, PR [#81](https://github.com/aliq0330/socialhub-mobile/pull/81) MERGED):** RULES.md bölüm M (avatarlar).
 
 ## 11. Son güncelleme
