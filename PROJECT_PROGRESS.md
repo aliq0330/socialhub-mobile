@@ -249,6 +249,7 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | [#86](https://github.com/aliq0330/socialhub-mobile/pull/86) | `claude/stoic-franklin-9wipqs` | **MERGED** (`4c7cbdd`, sahibin onayı "Merge et", 2026-12-14) | PR #85 ilerleme notu (bölüm 10ax) |
 | [#87](https://github.com/aliq0330/socialhub-mobile/pull/87) | `claude/stoic-franklin-9wipqs` | **MERGED** (`b73f0df`), sonra sahibin isteğiyle **GERİ ALINDI** (bölüm 10ay) | Sahibin Meshy eli + parmak iskeleti |
 | [#88](https://github.com/aliq0330/socialhub-mobile/pull/88) | `claude/stoic-franklin-9wipqs` | **CLOSED** (geri alma nedeniyle gereksiz) | PR #87 ilerleme notu |
+| [#89](https://github.com/aliq0330/socialhub-mobile/pull/89) | `claude/stoic-franklin-9wipqs` | **MERGED** (`468efd3`, sahibin onayı "Birleştir eskisine dönsün", 2026-12-14; CI, Web, Deploy yeşil; EAS `preview` grubu `c746dfcc`) | PR #87 geri alındı (bölüm 10ay) |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -762,12 +763,13 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 
   Bölüm 10ax'teki bilek eklemi düzeltmesi, %88 el ve kulak üstü saç korunuyor. İlerleme PR'ı #88 kapatıldı.
 - **Kontroller:** `tsc` temiz, `npm test` **1200/1200**, `i18n:check` temiz.
-- **Etiket:** önceki duruma dönüş; telefonda denenmedi. Uygulamaya ulaşması için bu PR birleşmeli ve EAS `preview` güncellemesi yayımlanmalı.
+- **Etiket:** önceki duruma dönüş. **Telefonda denenmedi.**
+- **Birleşme (2026-12-14):** geri alma PR'ı #89 **MERGED** (`468efd3`, sahibin onayı "Birleştir eskisine dönsün"); `main`'de CI, Web ve Deploy yeşil (`database` atlandı). EAS `preview` güncellemesi yayımlandı, grup `c746dfcc-f866-4e7a-9447-75eb89e9b93a`. **Telefonda denenmedi.**
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-14
 - **Görev:** PR #87 (sahibin Meshy eli + parmak iskeleti) sahibin isteğiyle geri alındı (bölüm 10ay).
-- **Son durum:** geri alma PR'ı açık, sahibin birleştirme onayı bekleniyor. Telefonda denenmedi.
+- **Son durum:** geri alma PR'ı [#89](https://github.com/aliq0330/socialhub-mobile/pull/89) MERGED (`468efd3`), EAS `preview` grubu `c746dfcc`. Telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-14
