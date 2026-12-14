@@ -711,6 +711,7 @@ export default {
       coastal_highway: { name: 'Sahil Otoyolu', tagline: 'Gün batımı, uzun düzlükler, köprü ve tünel' },
       mountain_pass: { name: 'Dağ Geçidi', tagline: 'Tırmanışlar, firkete virajlar ve tüneller' },
     },
+    carLocked: '{{car}} kilitli. Garajdan seviye veya coin ile açın.',
     cars: {
       aurora_gt: { name: 'Aurora GT', tagline: 'Dengeli kupe' },
       vortex_r: { name: 'Vortex R', tagline: 'Düzlüklerin en hızlısı' },

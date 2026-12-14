@@ -1,0 +1,121 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { isSupabaseConfigured, supabaseConfig } from '@/core/config';
+import { supabase } from '@/services/supabase/client';
+import { fail, ok, type ServiceResult } from '@/shared/utils/result';
+
+import { mapRewardError } from '../engine/errors';
+import {
+  mapAchievements, mapClaim, mapDailyLogin, mapEconomyMe, mapGameCareer, mapGiftCatalog, mapGiftPage, mapLeaderboard, mapLoginClaim, mapMissions, mapPublicEconomy,
+  mapPurchase, mapRewardFeedback, mapScopeItems, mapSeasonInfo, mapWalletPage,
+} from '../engine/economyMappers';
+import type {
+  AchievementEntry, BoardKind, BoardPeriod, ClaimResult, DailyLogin, EconomyMe, GameCareer, GiftDef, GiftPage, Leaderboard, LoginClaim, Mission, PublicEconomy,
+  PurchaseResult, RewardFeedbackData, ScopeItems, SeasonInfo, WalletPage,
+} from '../types/economy';
+
+/**
+ * The phase-8 economy (progression, wallet, items, store, missions, achievements, login, boards, seasons, gifts, showcase). Every number is
+ * read from, and every change is made by, a SECURITY DEFINER function on the server: the phone sends ids and request ids, never amounts.
+ * Reads throw a mapped error (queries); actions return a ServiceResult (buttons).
+ */
+export interface EconomyService {
+  me(): Promise<EconomyMe>;
+  career(gameId: string): Promise<GameCareer>;
+  items(scope: string): Promise<ScopeItems>;
+  missions(scope: string | null): Promise<Mission[]>;
+  achievements(scope: string | null): Promise<AchievementEntry[]>;
+  dailyLogin(): Promise<DailyLogin>;
+  wallet(limit: number, before: number | null): Promise<WalletPage>;
+  leaderboard(scope: string, board: BoardKind, period: BoardPeriod, limit: number, offset: number): Promise<Leaderboard>;
+  season(scope: string): Promise<SeasonInfo>;
+  giftCatalog(): Promise<GiftDef[]>;
+  giftHistory(direction: 'all' | 'sent' | 'received', limit: number, before: string | null): Promise<GiftPage>;
+  publicProfile(userId: string): Promise<PublicEconomy | null>;
+  reward(sessionId: string): Promise<RewardFeedbackData | null>;
+  purchase(itemId: string, requestId: string): Promise<ServiceResult<PurchaseResult>>;
+  equip(itemId: string, scope: string | null): Promise<ServiceResult<void>>;
+  unequip(scope: string, slot: string): Promise<ServiceResult<void>>;
+  claimMission(missionId: string): Promise<ServiceResult<ClaimResult>>;
+  claimLogin(): Promise<ServiceResult<LoginClaim>>;
+  sendGift(recipient: string, giftId: string, requestId: string, note: string | null): Promise<ServiceResult<{ replayed: boolean; balance: number }>>;
+  markGiftsSeen(): Promise<ServiceResult<void>>;
+  setShowcase(items: string[]): Promise<ServiceResult<void>>;
+}
+
+type Rpc = Pick<SupabaseClient, 'rpc'>;
+
+export class SupabaseEconomyService implements EconomyService {
+  private readonly client: Rpc;
+
+  constructor(client: Rpc) {
+    this.client = client;
+  }
+
+  private async read<T>(fn: string, args: Record<string, unknown> | undefined, map: (raw: unknown) => T): Promise<T> {
+    let res;
+    try {
+      res = await this.client.rpc(fn, args);
+    } catch (error) {
+      throw new Error(mapRewardError(error).message);
+    }
+    if (res.error) throw new Error(mapRewardError(res.error).message);
+    return map(res.data);
+  }
+
+  private async act<T>(fn: string, args: Record<string, unknown> | undefined, map: (raw: unknown) => T): Promise<ServiceResult<T>> {
+    try {
+      const { data, error } = await this.client.rpc(fn, args);
+      if (error) {
+        const e = mapRewardError(error);
+        return fail(e.code, e.message);
+      }
+      return ok(map(data));
+    } catch (error) {
+      const e = mapRewardError(error);
+      return fail(e.code, e.message);
+    }
+  }
+
+  me = () => this.read('economy_me', undefined, mapEconomyMe);
+  career = (gameId: string) => this.read('game_career', { gid: gameId }, mapGameCareer);
+  items = (scope: string) => this.read('economy_items', { scope }, mapScopeItems);
+  missions = (scope: string | null) => this.read('mission_list', { scope }, mapMissions);
+  achievements = (scope: string | null) => this.read('achievement_list', { scope }, mapAchievements);
+  dailyLogin = () => this.read('daily_login_status', undefined, mapDailyLogin);
+  wallet = (limit: number, before: number | null) => this.read('wallet_history', { lim: limit, before }, mapWalletPage);
+  leaderboard = (scope: string, board: BoardKind, period: BoardPeriod, limit: number, offset: number) =>
+    this.read('leaderboard_get', { scope, board, period, lim: limit, off: offset }, mapLeaderboard);
+  season = (scope: string) => this.read('season_info', { scope }, mapSeasonInfo);
+  giftCatalog = () => this.read('gift_catalog_list', undefined, mapGiftCatalog);
+  giftHistory = (direction: 'all' | 'sent' | 'received', limit: number, before: string | null) => this.read('gift_history', { direction, lim: limit, before }, mapGiftPage);
+  publicProfile = (userId: string): Promise<PublicEconomy | null> => this.read('economy_public_profile', { target: userId }, mapPublicEconomy);
+  reward = (sessionId: string) => this.read('game_my_reward', { sid: sessionId }, mapRewardFeedback);
+
+  purchase = (itemId: string, requestId: string) => this.act('store_purchase', { item: itemId, request: requestId }, mapPurchase);
+  equip = (itemId: string, scope: string | null) => this.act('inventory_equip', { item: itemId, scope }, () => undefined);
+  unequip = (scope: string, slot: string) => this.act('inventory_unequip', { scope, slot }, () => undefined);
+  claimMission = (missionId: string) => this.act('mission_claim', { mission: missionId }, mapClaim);
+  claimLogin = () => this.act('daily_login_claim', undefined, mapLoginClaim);
+  sendGift = (recipient: string, giftId: string, requestId: string, note: string | null) =>
+    this.act('gift_send', { recipient, gift: giftId, request: requestId, note }, (raw) => {
+      const r = (raw && typeof raw === 'object' ? raw : {}) as { replayed?: unknown; balance?: unknown };
+      return { replayed: r.replayed === true, balance: typeof r.balance === 'number' ? r.balance : 0 };
+    });
+  markGiftsSeen = () => this.act('gift_mark_seen', undefined, () => undefined);
+  setShowcase = (items: string[]) => this.act('showcase_set', { items }, () => undefined);
+}
+
+/** The one place that chooses the backend; null = no backend (the screens say so instead of showing made-up numbers). */
+export const economyService: EconomyService | null =
+  isSupabaseConfigured && supabase && supabaseConfig.configured ? new SupabaseEconomyService(supabase) : null;
+
+/** A fresh request id (idempotency key of one purchase / gift attempt). Not a secret. */
+export function newRequestId(): string {
+  const c = globalThis.crypto;
+  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
+    const r = Math.floor(Math.random() * 16);
+    return (ch === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}

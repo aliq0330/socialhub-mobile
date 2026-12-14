@@ -9,7 +9,7 @@ import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useOwnedRewardItems } from '@/features/rewards';
-import { paintUnlocked } from '@/features/rewards/public';
+import { paintUnlocked, usableVehicle, vehicleUnlocked } from '@/features/rewards/public';
 import { Button, Chip, Icon, ProgressBar, Text } from '@/shared/components';
 
 import { bestKey, formatLapTime } from '../engine/best';
@@ -80,6 +80,9 @@ export function RacingScreen() {
   // Reward paints (phase 6) only once unlocked on the server; a stored one that is not (any more) falls back to the car's colour.
   const { owned } = useOwnedRewardItems();
   const paint = paintUnlocked(prefs.paint, owned) ? prefs.paint : 0;
+  // Cars are items too (phase 8): the starters are always open, the others once earned or bought; a stored locked car falls back to an owned one.
+  const vehicleId = usableVehicle(prefs.vehicleId, owned);
+  const [lockedCar, setLockedCar] = useState<string | null>(null);
   const { table, record } = useRacingBests();
   const [setup, setSetup] = useState<RaceSetup | null>(null);
   // Landscape while racing (phase 7): the 3D view is built once the phone has turned.
@@ -143,7 +146,7 @@ export function RacingScreen() {
     setHud(null);
     setPausedState(false);
     Object.assign(held.current, NO_CONTROLS);
-    setSetup({ settings: { ...DEFAULT_SETTINGS, trackId: prefs.trackId, laps: prefs.laps, mode: getMode(prefs.mode).id }, vehicleId: prefs.vehicleId, paint });
+    setSetup({ settings: { ...DEFAULT_SETTINGS, trackId: prefs.trackId, laps: prefs.laps, mode: getMode(prefs.mode).id }, vehicleId, paint });
     setStatus('loading');
   };
   const again = () => {
@@ -166,7 +169,7 @@ export function RacingScreen() {
 
   // ---------------- Setup menu ----------------
   if (!setup) {
-    const spec = getVehicle(prefs.vehicleId);
+    const spec = getVehicle(vehicleId);
     const bars = statBars(spec);
     const best = table[bestKey(prefs.trackId, prefs.laps, prefs.mode)];
     return (
@@ -200,7 +203,18 @@ export function RacingScreen() {
             <Text variant="subheading">{t('games.racing.car')}</Text>
             <View style={styles.chips}>
               {VEHICLES.map((v) => (
-                <Chip key={v.id} label={td(`games.racing.cars.${v.id}.name`)} selected={prefs.vehicleId === v.id} onPress={() => setPrefs({ vehicleId: v.id })} />
+                <Chip
+                  key={v.id}
+                  label={td(`games.racing.cars.${v.id}.name`)}
+                  icon={vehicleUnlocked(v.id, owned) ? undefined : 'lock-closed'}
+                  selected={vehicleId === v.id}
+                  onPress={() => {
+                    if (vehicleUnlocked(v.id, owned)) {
+                      setLockedCar(null);
+                      setPrefs({ vehicleId: v.id });
+                    } else setLockedCar(v.id);
+                  }}
+                />
               ))}
             </View>
             <View style={[styles.option, styles.optionOn]}>
@@ -215,6 +229,7 @@ export function RacingScreen() {
                 </View>
               ))}
             </View>
+            {lockedCar ? <Text variant="caption" tone="secondary">{t('games.racing.carLocked', { car: td(`games.racing.cars.${lockedCar}.name`) })}</Text> : null}
             <Text variant="caption" tone="muted">{t('games.racing.credits')}</Text>
           </View>
 

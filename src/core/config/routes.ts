@@ -34,6 +34,14 @@ export const ROUTES = {
   racingLeaderboard: (key?: { track: string; laps: number; mode: string }, tab?: 'history') =>
     `/games/solo/racing-leaderboard${key ? `?track=${key.track}&laps=${key.laps}&mode=${key.mode}` : tab ? `?tab=${tab}` : ''}`,
   gameHistory: '/games/history',
+  // Rewards, progression and the game economy (Phase 8)
+  rewards: '/rewards',
+  rewardsGame: (gameId: string) => `/rewards/game/${encodeURIComponent(gameId)}`,
+  rewardsItems: (scope: string) => `/rewards/items/${encodeURIComponent(scope)}`,
+  rewardsLeaderboard: (scope?: string) => `/rewards/leaderboard${scope ? `?scope=${encodeURIComponent(scope)}` : ''}`,
+  rewardsWallet: '/rewards/wallet',
+  rewardsGifts: '/rewards/gifts',
+  rewardsShowcase: '/rewards/showcase',
   communities: '/communities',
   community: (id: string) => `/community/${encodeURIComponent(id)}`,
   communityNew: '/community/new',
