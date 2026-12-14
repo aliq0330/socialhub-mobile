@@ -2,7 +2,7 @@
  "version": 1,
  "sex": "male",
  "height": 1.78,
- "hipsRestY": 0.9595479815681688,
+ "hipsRestY": 0.9592036362405241,
  "clipHipsY": 0.9241495221853256,
  "morphs": [
   "eyeSize",
@@ -17,7 +17,7 @@
   0.7254902124404907,
   0.6352941393852234
  ],
- "irisBaseLum": 0.07772157089278542,
+ "irisBaseLum": 0.07653333684603375,
  "browShapes": [
   "thin",
   "normal",
@@ -71,6 +71,6 @@
   "cheekY": 1.593,
   "irisR": 0.0135
  },
- "triangles": 27518,
- "vertices": 16820
+ "triangles": 23998,
+ "vertices": 15380
 }

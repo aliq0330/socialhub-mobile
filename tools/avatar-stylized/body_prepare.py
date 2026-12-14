@@ -32,8 +32,7 @@ def load_meshy(path):
 
 
 def simplify(pos, uv, tri, target, head_y, head_target):
-    """Texture-aware simplification; the head (above head_y) keeps `head_target` triangles, the rest of the body the remainder
-    (head_y None: one budget for the whole mesh)."""
+    """Texture-aware simplification; the head (above head_y) keeps `head_target` triangles, the rest of the body the remainder."""
     import pymeshlab
     ms = pymeshlab.MeshSet()
     ms.add_mesh(pymeshlab.Mesh(vertex_matrix=pos, face_matrix=tri, v_tex_coords_matrix=uv))
@@ -43,17 +42,13 @@ def simplify(pos, uv, tri, target, head_y, head_target):
     ms.meshing_remove_unreferenced_vertices()
     opts = dict(qualitythr=0.6, extratcoordw=1.0, preserveboundary=True, boundaryweight=2.0, optimalplacement=True,
                 preservenormal=True, planarquadric=True, selected=True)
-    if head_y is None:
-        # one budget for the whole mesh (the hand model)
-        ms.meshing_decimation_quadric_edge_collapse_with_texture(targetfacenum=int(target), **dict(opts, selected=False))
-    else:
-        # body first (selection = faces below the chin), then the head with its own, larger budget; targetfacenum counts
-        # the selected faces only
-        ms.compute_selection_by_condition_per_face(condselect=f'(y0+y1+y2)/3 <= {head_y}')
-        ms.meshing_decimation_quadric_edge_collapse_with_texture(targetfacenum=int(target - head_target), **opts)
-        ms.compute_selection_by_condition_per_face(condselect=f'(y0+y1+y2)/3 > {head_y}')
-        ms.meshing_decimation_quadric_edge_collapse_with_texture(targetfacenum=int(head_target), **opts)
-        ms.set_selection_none()
+    # body first (selection = faces below the chin), then the head with its own, larger budget; targetfacenum counts the
+    # selected faces only
+    ms.compute_selection_by_condition_per_face(condselect=f'(y0+y1+y2)/3 <= {head_y}')
+    ms.meshing_decimation_quadric_edge_collapse_with_texture(targetfacenum=int(target - head_target), **opts)
+    ms.compute_selection_by_condition_per_face(condselect=f'(y0+y1+y2)/3 > {head_y}')
+    ms.meshing_decimation_quadric_edge_collapse_with_texture(targetfacenum=int(head_target), **opts)
+    ms.set_selection_none()
     m = ms.current_mesh()
     v = m.vertex_matrix()
     f = m.face_matrix()
