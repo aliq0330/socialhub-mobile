@@ -3,7 +3,7 @@ import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import * as THREE from 'three';
 
-import { createAvatarRig, type CreatorAvatarRig } from '@/features/avatar';
+import { createRigFor, rigKeyOf, rigKeyOfRig, type CreatorAvatarRig } from '@/features/avatar';
 import { useTheme } from '@/core/theme';
 import { Button, Text } from '@/shared/components';
 
@@ -210,8 +210,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         const startedAt = performance.now();
         building = true;
         slot.busy = true;
-        if (slot.rig && slot.rig.sex !== config.sex) freeRig(slot);
-        const make = slot.rig ? Promise.resolve(slot.rig) : createAvatarRig(config.sex);
+        if (slot.rig && rigKeyOfRig(slot.rig) !== rigKeyOf(config)) freeRig(slot);
+        const make = slot.rig ? Promise.resolve(slot.rig) : createRigFor(config);
         void make
           .then(async (rig) => {
             if (!alive || slot.gone) {

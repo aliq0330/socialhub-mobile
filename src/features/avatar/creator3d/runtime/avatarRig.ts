@@ -52,7 +52,10 @@ export interface CreatorStats {
 
 export interface AvatarRig {
   readonly sex: Sex;
-  readonly manifest: CreatorManifest;
+  /** `classic`: the MakeHuman creator model (looks saved before the stylized avatars); `stylized`: the app's own man and woman. */
+  readonly kind: 'classic' | 'stylized';
+  /** The bake manifest (classic rigs only). */
+  readonly manifest?: CreatorManifest;
   readonly root: THREE.Group;
   /** Matches the model to the config. Resolves when every item and picture it needs is loaded. */
   apply(config: AvatarCreatorConfig): Promise<void>;
@@ -519,6 +522,7 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
 
   const rig: AvatarRig = {
     sex,
+    kind: 'classic',
     manifest,
     root,
     async apply(config) {

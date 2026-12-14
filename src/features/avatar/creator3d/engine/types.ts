@@ -8,6 +8,8 @@
  *    on every device from the base model plus these values.
  */
 
+import type { StylizedLook } from './stylizedTypes.ts';
+
 export type Sex = 'male' | 'female';
 export const SEXES: readonly Sex[] = ['male', 'female'];
 
@@ -146,4 +148,9 @@ export interface AvatarCreatorConfig {
   expression: string;
   idleClip: string;
   updatedAt: string;
+  /**
+   * The stylized avatar (the app's own man and woman, `engine/stylized.ts`). When present it is what is drawn; the classic
+   * fields above then only feed the light stand-ins (fixed height, skin and hair colour). Absent in looks saved before it.
+   */
+  stylized?: StylizedLook;
 }

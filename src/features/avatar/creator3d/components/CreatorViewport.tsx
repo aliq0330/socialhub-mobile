@@ -5,8 +5,9 @@ import * as THREE from 'three';
 
 import { DEFAULT_ORBIT, VIEW_YAW, approach, clampOrbit, framing, orbitPosition, type OrbitState, type ViewName } from '../engine/camera';
 import type { CameraFocus } from '../engine/sliders';
-import type { AvatarCreatorConfig, Sex } from '../engine/types';
-import { createAvatarRig, type AvatarRig, type CreatorStats } from '../runtime/avatarRig';
+import type { AvatarCreatorConfig } from '../engine/types';
+import type { AvatarRig, CreatorStats } from '../runtime/avatarRig';
+import { createRigFor, rigKeyOf } from '../runtime/rigFactory';
 import { reportStage } from '../runtime/stage';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 
@@ -167,7 +168,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
     const camera = new THREE.PerspectiveCamera(FOV, gl.drawingBufferWidth / Math.max(1, gl.drawingBufferHeight), 0.1, 20);
 
     let rig: AvatarRig | null = null;
-    let rigSex: Sex | null = null;
+    let rigKey: string | null = null;
     let loading = false;
     let applying = false;
     let applied: AvatarCreatorConfig | null = null;
@@ -182,11 +183,11 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
     let raf = 0;
     let first = true;
 
-    const loadRig = async (sex: Sex) => {
+    const loadRig = async (config: AvatarCreatorConfig) => {
       loading = true;
       want.current.onStatus('loading', null, null);
       try {
-        const next = await createAvatarRig(sex);
+        const next = await createRigFor(config);
         if (!alive) {
           next.dispose();
           return;
@@ -194,7 +195,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
         next.root.visible = false; // shown once the look is on it, never as a bare body
         rig?.dispose();
         rig = next;
-        rigSex = sex;
+        rigKey = rigKeyOf(config);
         applied = null;
         playing = '';
         scene.add(rig.root);
@@ -209,7 +210,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
       const w = want.current;
       // Never apply a look to the other sex's rig, and never while the rig is being swapped: a sex change used to mark the new
       // look as applied on the old rig, leaving the new one bare (no textures, no items).
-      if (!rig || loading || applying || applied === w.config || rigSex !== w.config.sex) return;
+      if (!rig || loading || applying || applied === w.config || rigKey !== rigKeyOf(w.config)) return;
       applying = true;
       const target = w.config;
       const r = rig;
@@ -243,7 +244,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
         bg = w.background;
         scene.background = new THREE.Color(bg);
       }
-      if (!loading && !applying && rigSex !== w.config.sex) void loadRig(w.config.sex);
+      if (!loading && !applying && rigKey !== rigKeyOf(w.config)) void loadRig(w.config);
       void sync();
       if (rig) {
         if (w.clip !== playing) {
@@ -256,7 +257,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
       const width = gl.drawingBufferWidth;
       const height = gl.drawingBufferHeight;
       camera.aspect = width / Math.max(1, height);
-      const fr = framing(w.focus, w.focus === 'full' ? Math.max(FULL_FRAME_M, shownHeight) : shownHeight, FOV, camera.aspect);
+      const fr = framing(w.focus, w.focus === 'full' ? Math.max(FULL_FRAME_M, shownHeight) : shownHeight, FOV, camera.aspect, !!w.config.stylized);
       camY = approach(camY, fr.targetY, dt, 5);
       camD = approach(camD, fr.distance, dt, 5);
       const o = orbit.current;
