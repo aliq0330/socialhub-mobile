@@ -4,7 +4,8 @@
 
 Stages (each caches its result in --work, so a later stage can be re-run alone with --from):
   prepare  scale to the fixed height, feet on the floor, simplify to ~24k triangles (head gets 7k)       body_prepare.py
-  bake     new UV atlas (the head gets twice the texels) and its colour, baked from the full-detail source   texture.py
+  bake     new UV atlas (the head gets twice the texels) and its colour, baked from the full-detail source;   texture.py
+           then the wrists are measured and the hands scaled about them (--hand-scale)                       rig.py
   rig      fit the MakeHuman skeleton (and so the 13 shared clips) to the body: pose, hands, registration,
            joint places and skin weights                                                                    rig.py, skinning.py
   face     face shape morphs, the tint masks (skin, iris), the painted brows replaced by four brow shapes    face.py
@@ -71,7 +72,15 @@ def stage_bake(a, W):
     col[filled] = T.sample(np.asarray(img, np.float32) / 255, quv)
     col = T.dilate(col, filled, 24)
     Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).save(f'{W}/baked2048.png')
-    np.savez(f'{W}/atlas.npz', vmap=vmap, uv=nuv, tri=ntri, welded=wp, wtri=wt)
+    # the hands are scaled after the colour is baked, so they keep their own texels
+    wrists = []
+    for side in (1, -1):
+        curve = rig.arm_curve(wp, rig.rough_shoulder(wp, side), side)
+        s_w, w = rig.find_wrist(wp, curve, side)
+        wp = rig.shrink_hand(wp, curve, s_w, a.hand_scale, side)
+        wrists.append(w)
+        log(f'bake: wrist {"left" if side > 0 else "right"} at {np.round(w, 3).tolist()}, hand scale {a.hand_scale}')
+    np.savez(f'{W}/atlas.npz', vmap=vmap, uv=nuv, tri=ntri, welded=wp, wtri=wt, wrists=np.array(wrists))
     log(f'bake: atlas {len(vmap)} vertices')
 
 
@@ -95,11 +104,13 @@ def stage_rig(a, W):
     P0 = P * s + off
     sk.t *= s
     sk.t[sk.order[0]] += off
-    for side in (1, -1):
-        log(f'rig: arm length factor {"left" if side > 0 else "right"} {rig.fit_arm_length(P0, J, Wt, sk, Q, side):.3f}')
+    wr = at['wrists']
+    for side, w in ((1, wr[0]), (-1, wr[1])):
+        k1, k2 = rig.fit_arm(P0, J, Wt, sk, Q, side, w)
+        log(f'rig: {"left" if side > 0 else "right"} arm scaled {k1:.3f} (shoulder to wrist), hand {k2:.3f}')
     rest_world = sk.world()
-    for side in (1, -1):
-        rig.pose_to(P0, sk, Q, side)
+    for side, w in ((1, wr[0]), (-1, wr[1])):
+        rig.pose_to(P0, sk, Q, side, w)
     dense = rig.dense_weights(J, Wt, len(sk.names))
     posed = sk.skin(P0, J, Wt, rest_world=rest_world)
     for side in (1, -1):
@@ -107,7 +118,7 @@ def stage_rig(a, W):
     posed = sk.skin(P0, J, Wt, rest_world=rest_world)
     sched = [(30.0, 2, 0.5), (10.0, 2, 0.7), (3.0, 2, 1.0), (1.0, 2, 1.0), (0.3, 2, 1.0), (0.1, 2, 1.0)]
     reg = rig.register(posed, F, Q, QF, sched, log=log)
-    new = rig.place_joints(sk, posed, reg, Q)
+    new = rig.place_joints(sk, posed, reg, Q, {'Left': wr[0], 'Right': wr[1]})
     sk.set_world_positions(new)
     dw = skinning.transfer_weights(Q, QF, reg, F, J, Wt, sk.names)
     np.savez(f'{W}/skel.npz', t=sk.t, q=sk.q, s=sk.s, dense=dw)
@@ -184,6 +195,8 @@ def main():
     ap.add_argument('--only', action='store_true', help='run just the --from stage')
     ap.add_argument('--tris', type=int, default=24000)
     ap.add_argument('--head-tris', type=int, default=7000)
+    ap.add_argument('--hand-scale', type=float, default=0.88,
+                    help='hands scaled about the wrists (the owner asked for smaller hands on 2026-12-14)')
     a = ap.parse_args()
     W = os.path.join(a.work, a.sex)
     os.makedirs(W, exist_ok=True)

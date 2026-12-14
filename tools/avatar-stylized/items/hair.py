@@ -14,12 +14,15 @@ import rig
 N_COL = 96
 
 # The hairline: height above the head centre (metres) by azimuth (degrees, 0 = the face, 180 = the nape).
-# The man's has a temple recess and short sideburns; the woman's is rounder and comes lower in front of the ear.
+# The man's has a temple recess and short sideburns; the woman's is rounder and comes lower in front of the ear. Over the ear
+# (male azimuth ~92-118 degrees, top 1.4 cm under the centre; female ~84-106, top 1.6 cm under) both arch up to just under
+# the centre, so the hair stops about a centimetre above the ear instead of lying on its rim (the owner's phone check,
+# 2026-12-14); behind the ear the line drops to the nape.
 HAIRLINE = {
-    'male': [(0, 0.057), (25, 0.053), (45, 0.042), (60, 0.030), (70, 0.008), (78, -0.016), (86, -0.021),
-             (94, -0.021), (102, -0.022), (114, -0.044), (132, -0.074), (155, -0.098), (180, -0.106)],
-    'female': [(0, 0.052), (25, 0.049), (45, 0.040), (60, 0.026), (72, 0.002), (80, -0.020), (88, -0.012), (102, -0.012),
-               (116, -0.038), (136, -0.066), (158, -0.086), (180, -0.092)],
+    'male': [(0, 0.057), (25, 0.053), (45, 0.042), (60, 0.030), (70, 0.008), (78, -0.016), (84, -0.020), (89, -0.010),
+             (94, -0.003), (112, -0.003), (118, -0.012), (124, -0.040), (132, -0.074), (155, -0.098), (180, -0.106)],
+    'female': [(0, 0.052), (25, 0.049), (45, 0.040), (60, 0.026), (72, 0.002), (78, -0.016), (83, -0.006), (88, 0.000),
+               (104, 0.000), (110, -0.008), (116, -0.038), (136, -0.066), (158, -0.086), (180, -0.092)],
 }
 # From the face landmarks (absolute heights): the top of the brows (peak + 5 mm) and the chin. The woman's long and bob
 # styles end at heights given relative to the chin (they were drawn on the first female body, chin 1.403 m).

@@ -62,7 +62,11 @@ sunglasses read as oval, the short and side-swept hair look slightly bowl-shaped
 The bodies are fixed, but the code that dresses them holds measurements of the bodies. When a source model changes:
 
 1. Run `build_body.py` (all stages). `rig.py` copes with an A-pose or a T-pose (palms forward) and with arms shorter or longer than
-   the MakeHuman arm (`fit_arm_length` scales the MakeHuman arm to the stylized arm before posing; the second male's is 16% shorter).
+   the MakeHuman arm. The wrist is measured on the stylized arm (`find_wrist`: 1.5 cm before the forearm widens into the hand), and
+   `fit_arm` scales the MakeHuman arm in two parts, shoulder to wrist and hand to finger tips, so its wrist joint lands on that wrist.
+   (Until 2026-12-14 one factor scaled the whole arm: a cartoon hand is ~38% of the arm against MakeHuman's 29%, so the wrist joint
+   sat 8-13 cm out on the palm and the hands bent in the middle and looked huge in the clips.) `--hand-scale` (default 0.88) scales
+   the hands about the wrists after the colour is baked; the owner asked for smaller hands.
 2. Measure the face again and update `face.LANDMARKS`: eye, brow (inner, peak, outer and thickness), mouth, chin from the front
    picture of the baked face (`face.front_canvas`, colour regions); the nose between eyes and mouth in the same proportion. The hair
    (`items/hair.py` BROW_TOP, CHIN) and the glasses and earrings follow these landmarks.
