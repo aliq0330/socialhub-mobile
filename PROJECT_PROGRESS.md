@@ -53,7 +53,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Stilize avatarlar (2026-12-14, bölüm 10at):** iki sabit gövde (Meshy), Fizik/Kıyafet oluşturucu, cinsiyete özel öğeler; PR [#80](https://github.com/aliq0330/socialhub-mobile/pull/80). Açık: sahibin iPhone'da denemesi (yükleme, fps, görünüm), eski MakeHuman modellerinin kaldırılması, küçük öğe kusurları, daha çok kıyafet.
+- **Stilize avatarlar (2026-12-14, bölüm 10at):** iki sabit gövde (Meshy), Fizik/Kıyafet oluşturucu, cinsiyete özel öğeler; PR [#80](https://github.com/aliq0330/socialhub-mobile/pull/80). Kıyafetler bedene oturtuldu, erkek tişörtü içeride (bölüm 10av, PR #83). Açık: sahibin iPhone'da denemesi (yükleme, fps, görünüm), eski MakeHuman modellerinin kaldırılması, küçük öğe kusurları, daha çok kıyafet.
 - **Faz 8 ekonomi (2026-12-13, bölüm 10ar2):** kod ve yerel SQL doğrulaması tamam, PR açık; sahibin onayı olmadan birleştirilmez. Birleşince `deploy.yml` migration'ı uygular (canlıda **Doğrulanması gerekiyor**). Yapılmadı: 3D araç parçaları (jant/kaplama/neon) ve 3D mekân vitrini görseli, avatar kıyafet/saç/aksesuar mağaza öğeleri, trivia/hafıza/kelime temaları.
 - **Oyun düzeni + tüm oyunlara ödül (2026-12-13, bölüm 10aq):** Racing/Subway `games/<id>/` altında toplandı, oyun sözleşmesi (`definition.ts` + `client.ts`) ve ödüller (`docs/GAME-REWARDS.md`) yapıldı. Açık: canlı çok kullanıcılı ödül doğrulaması, telefon testi, ortak servis katmanının oyun başına bölünmesi.
 - **Android açılış çökmesi (2026-12-13, bölüm 10am, 10an):** neden bulundu: tablet WebGL 2 veriyor, Expo Go'nun Android expo-gl'i bağlamı three.js'e WebGL 1 gibi gösteriyor; düzeltme bölüm 10ao (tablette denenmedi). Önceki: (WebGL 1 bağlamı sanıldı, bölüm 10an; düzeltme PR [#71](https://github.com/aliq0330/socialhub-mobile/pull/71) **MERGED**, EAS yayımlandı); o telefonda 3D yok, r162'ye inme kararı sahipte. Önceki not: açılış tanılaması eklendi (PR [#70](https://github.com/aliq0330/socialhub-mobile/pull/70) **MERGED**, `ba2b627`; EAS `preview` yayımlandı). Sahibin Android'de ikinci açılıştaki raporu iletmesi bekleniyor.
@@ -242,6 +242,8 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | [#60](https://github.com/aliq0330/socialhub-mobile/pull/60) | `claude/dreamy-einstein-kbjqry` | **MERGED** (`461a066`, 2026-12-12; sahibin kalıcı onayı "her yaptığın fazı yap merge et"; CI, Web, Deploy yeşil; migration ve `racing-verify` dağıtıldı) | SocialHub Racing Faz 2: hayaletli çok oyunculu yarış (bölüm 10ah) |
 | [#58](https://github.com/aliq0330/socialhub-mobile/pull/58) | `claude/dreamy-einstein-kbjqry` | **MERGED** (sahibin onayı "Merge et", 2026-12-12; PR'da CI yeşil) | SocialHub Racing Faz 1: mimari rapor + tek kişilik antrenman (bölüm 10ag) |
 | [#80](https://github.com/aliq0330/socialhub-mobile/pull/80) | `claude/awesome-feynman-kx046q` | **MERGED** (sahibin onayı "...entegre et ... ve merge et", 2026-12-14) | Stilize avatarlar: Meshy erkek/kadın gövde, cinsiyete özel öğeler (kargo pantolon dahil), Fizik/Kıyafet oluşturucu |
+| [#81](https://github.com/aliq0330/socialhub-mobile/pull/81) | `claude/awesome-feynman-kx046q` | **MERGED** (sahibin onayı "Kalıcı kuralları merge et", 2026-12-14) | RULES.md bölüm M (avatarlar) + PR #80 ilerleme notu |
+| [#83](https://github.com/aliq0330/socialhub-mobile/pull/83) | `claude/awesome-feynman-kx046q` | **MERGED** (sahibin onayı "Evet yap ve merge et", 2026-12-14) | Stilize kıyafetler bedene oturdu, erkek tişörtü içeride |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -723,7 +725,19 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Bilinen kusurlar:** tek kare duruş, hareketsiz tutulur (nefes/sallanma yok); stilize erkekte el kaynağa göre karnın biraz önüne düşüyor (bel dar); sol ayak kaynakta olduğu gibi parmak ucunda yukarıda; Mixamo-rig FBX'te 57 kemikten eksik olanlar (çene/göz/WeaponR) dinlenme dönüşünde kalır.
 - **LİSANS AÇIK:** FBX deposu MIT, ama klip kaynağını belirtmiyor ve rig/klip adları Adobe Mixamo'ya benziyor; **kaynağı ve kullanım şartları doğrulanmadı**. `assets/characters/THIRD_PARTY.md` içinde "deneme klibi" olarak kayıtlı; halka açık sürümden önce sahip karar verecek (olumsuzsa klip kaldırılır, araç kalır).
 
+## 10av. Stilize kıyafetler bedene oturdu (2026-12-14, sahibin isteği: "kıyafetler çok şişman gösteriyor ... zarif fit ince durmalı ... görsel olarak göster önce", "Erkeğin tişörtü içinde olsun", onay: "Evet yap ve merge et")
+- **Yapılan:** tişört bedenden 3–4 mm (önce erkekte etek ucunda 45 mm); **erkek tişörtü pantolonun içinde**; göbek altındaki kumaş katlanması giderildi (gevşetme + itme döngüsü); kol kesimi koltuk altında gövdeye taşmıyor. Kargo pantolon/şort bacak bolluğu 10–22 mm (önce 56 mm'ye kadar), daha yassı cepler. Etek daha az açılıyor, yürürken yandan açılmıyor. Kural RULES.md M.4'e göre önce/sonra görüntüleri (önden, yandan, arkadan, yürürken) sahibe gösterildi ve onaylandı.
+- **Gerçek sonuçlar:** `tsc` temiz, `npm test` 1200/1200 (`main` ile birleştirildikten sonra), `i18n:check` temiz; görseller başsız Chromium'da. PR [#83](https://github.com/aliq0330/socialhub-mobile/pull/83).
+- **Doğrulanmadı:** telefonda denenmedi. Kalan küçük kusurlar: erkek tişört arkasında kol ucunda küçük kesik izi; etek geniş kalçada biraz dolgun.
+- **Kalıcı kural (aynı gün, PR [#81](https://github.com/aliq0330/socialhub-mobile/pull/81) MERGED):** RULES.md bölüm M (avatarlar).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-14
+- **Görev:** Stilize kıyafetler bedene oturdu, erkek tişörtü pantolonun içinde (bölüm 10av); RULES.md bölüm M (PR #81).
+- **Önemli dosyalar:** `tools/avatar-stylized/items/{garments,cargo}.py`, `assets/avatar-stylized/*/items/{tee,cargo_pants,cargo_shorts,skirt}*`, `src/features/avatar/creator3d/engine/stylizedData.ts`, `RULES.md`.
+- **Son durum:** `tsc` temiz, `npm test` 1200/1200, `i18n:check` temiz; PR [#83](https://github.com/aliq0330/socialhub-mobile/pull/83) (sahibin onayı var). Telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-14
 - **Görev:** Yeni emote "El belde" + Mixamo-rig FBX'ten klip aracı (bölüm 10au).
 - **Önemli dosyalar:** `tools/avatar-creator/fbx_to_clip.mjs`, `assets/avatar-creator/{male,female}/{anims.glb,manifest.json}`, `src/features/world/engine/{interactions,types}.ts`, `src/features/world/rendering/three/{roomAvatars.ts,ThreeWorldView.tsx}`, `src/features/avatar/creator3d/{engine/expressions.ts,__tests__/poseClip.test.ts}`, `docs/AVATAR-CREATOR.md`, `assets/characters/THIRD_PARTY.md`.
