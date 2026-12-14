@@ -2,7 +2,8 @@
 
 The weights come from the closest point of the registered MakeHuman surface, then are smoothed a little over the stylized
 mesh. Bones the stylized body has no use for are folded into their parent: the face bones (jaw, eyes) into Head, so the
-painted face never tears, and the fingers into the hand, so the hands keep their sculpted shape in every clip."""
+painted face never tears. The MakeHuman finger weights are folded into the hand too, and the new hands' own finger weights
+(hands.py) then share out the hand's weight over the finger bones."""
 import numpy as np
 import scipy.sparse as sp
 
@@ -36,8 +37,10 @@ def adjacency(n, tri):
     return a
 
 
-def transfer_weights(pos, tri, reg, reg_tri, joints, weights, names, smooth=4):
-    """Per-vertex dense weights (n x joints) for the stylized mesh (pos, tri), from the registered MakeHuman mesh."""
+def transfer_weights(pos, tri, reg, reg_tri, joints, weights, names, smooth=4, hand_weights=None):
+    """Per-vertex dense weights (n x joints) for the stylized mesh (pos, tri), from the registered MakeHuman mesh.
+    hand_weights (n x joints, zero rows off the hands): the new hands' own finger weights (hands.finger_weights); on those
+    vertices the hand's share of the transferred weight is spread over the hand and finger bones by them."""
     nj = len(names)
     dense = dense_weights(joints, weights, nj)
     fold = fold_map(names)
@@ -53,7 +56,17 @@ def transfer_weights(pos, tri, reg, reg_tri, joints, weights, names, smooth=4):
     for _ in range(smooth):
         w = 0.5 * w + 0.5 * (a @ w) / deg[:, None]
     w = np.maximum(w, 0)
-    return w / w.sum(1, keepdims=True)
+    w = w / w.sum(1, keepdims=True)
+    if hand_weights is not None:
+        idx = {n: k for k, n in enumerate(names)}
+        for side in ('Left', 'Right'):
+            cols = [k for k, n in enumerate(names) if n.startswith(f'{side}Hand')]
+            hw = hand_weights[:, cols]
+            on = hw.sum(1) > 0.5
+            share = w[on, idx[f'{side}Hand']].copy()
+            w[np.ix_(np.nonzero(on)[0], cols)] = 0.0
+            w[np.ix_(np.nonzero(on)[0], cols)] = share[:, None] * hw[on] / hw[on].sum(1, keepdims=True)
+    return w
 
 
 def limit4(dense, min_weight=0.01):
