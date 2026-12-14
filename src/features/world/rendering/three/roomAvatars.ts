@@ -7,7 +7,7 @@ import type { MovementState, PlayerAnimation } from '../../engine/types.ts';
  */
 
 /** Emotes that have their own clip in the avatar animation file; the rest play the plain idle. Clip names are file data. */
-const EMOTE_CLIP: Readonly<Partial<Record<PlayerAnimation, string>>> = { wave: 'Wave', dance: 'Dance (groove)', clap: 'Clap', laugh: 'Laugh', celebrate: 'Cheer' }; // i18n-ignore: clip names inside anims.glb
+const EMOTE_CLIP: Readonly<Partial<Record<PlayerAnimation, string>>> = { wave: 'Wave', dance: 'Dance (groove)', clap: 'Clap', laugh: 'Laugh', celebrate: 'Cheer', handOnHip: 'Left hand on hip' }; // i18n-ignore: clip names inside anims.glb
 
 /** Clip (a name inside the avatar's anims.glb) for a player's movement and current emote. Movement wins over an emote. */
 export function clipFor(movement: MovementState, animation: PlayerAnimation): string {
