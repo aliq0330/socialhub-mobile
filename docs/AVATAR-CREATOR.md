@@ -5,6 +5,17 @@ Status (2026-12-10): `UI_ONLY` for the 3D model, `BACKEND_CONNECTED` for saving 
 builds (`expo export --platform ios`). Everything about expo-gl on a device (texture upload, skinning, memory, fps, download time) is
 **unverified**.
 
+**Stylized avatars (2026-12-14): the app's avatars are now one stylized man and one stylized woman** (owner's decision: "bu
+yüklediğim modellerimiz uygulamaya asıl avatarlarımız"). Bodies from the owner's Meshy models, built by `tools/avatar-stylized/`
+(see its `README.md`). Height, weight and head are fixed. The creator follows the owner's mockup: **Body** tab (skin, hair, face, eyes,
+brows) and **Outfit** tab (top, bottom, shoes, jewellery, accessories); men and women see only their own hair styles, clothes,
+jewellery and accessories (male bottoms: cargo trousers / cargo shorts). The look is stored as `config.stylized` (`StylizedLook`,
+`engine/stylized.ts`) inside the same `avatar_creator_config` document, so no migration was needed. A look saved before (classic
+MakeHuman model, no `stylized` key) opens in the creator as the stylized default of its sex; until it is saved again, rooms still draw
+it with the classic model (`runtime/rigFactory.ts` picks the rig by `config.stylized`). The classic models and their sliders are still in
+the code and will be removed later (owner: "ilerde diğer modelleri tamamen kaldırcaz"). Checked in headless desktop Chromium on the web
+export (creator both sexes, every tab, a 3D park room): **not run on a phone**.
+
 Route: `/avatar/creator` (entry: Avatar → Edit avatar → "3D avatar creator"). Code: `src/features/avatar/creator3d/`.
 
 **Web (2026-12-10, second round):** the same app now also builds for the web and is published to GitHub Pages by `.github/workflows/web.yml`

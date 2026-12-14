@@ -2,7 +2,7 @@
 
     python build_items.py --work /tmp/work [--sex male] [--only cargo_pants,tee]
 
-Writes assets/avatar-stylized/<sex>/items/<id>.glb, <id>_d.png (detail), <id>_n.png (normal) and the catalogue
+Writes assets/avatar-stylized/<sex>/items/<id>.glb, <id>_d.jpg (detail), <id>_n.jpg (normal) and the catalogue
 assets/avatar-stylized/<sex>/items.json (slots, colours, hidden body triangles)."""
 import argparse
 import json
