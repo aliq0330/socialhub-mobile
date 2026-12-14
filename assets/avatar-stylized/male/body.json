@@ -1,0 +1,76 @@
+{
+ "version": 1,
+ "sex": "male",
+ "height": 1.78,
+ "hipsRestY": 0.9414826908322975,
+ "clipHipsY": 0.9241495221853256,
+ "morphs": [
+  "eyeSize",
+  "eyeGap",
+  "eyeTilt",
+  "noseSize",
+  "mouthWidth",
+  "jawWidth"
+ ],
+ "skinBase": [
+  0.9882352948188782,
+  0.686274528503418,
+  0.5372549295425415
+ ],
+ "irisBaseLum": 0.1378000019266617,
+ "browShapes": [
+  "thin",
+  "normal",
+  "thick",
+  "arched"
+ ],
+ "landmarks": {
+  "eye": [
+   0.048,
+   1.626
+  ],
+  "eyeR": [
+   0.03,
+   0.019
+  ],
+  "brow": [
+   [
+    0.02,
+    1.65
+   ],
+   [
+    0.052,
+    1.663
+   ],
+   [
+    0.083,
+    1.652
+   ]
+  ],
+  "browTh": [
+   0.0085,
+   0.0035
+  ],
+  "nose": [
+   0.0,
+   1.583
+  ],
+  "noseR": [
+   0.024,
+   0.032
+  ],
+  "mouth": [
+   0.0,
+   1.546
+  ],
+  "mouthR": [
+   0.04,
+   0.016
+  ],
+  "chin": 1.5,
+  "cheekY": 1.6,
+  "irisR": 0.0125
+ },
+ "triangles": 23998,
+ "vertices": 15759
+}
