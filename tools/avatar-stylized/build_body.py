@@ -1,13 +1,11 @@
 """Builds one stylized body (male or female) for the app, from its Meshy source GLB.
 
-    python build_body.py --sex male --src /path/to/male_source.glb --hand /path/to/hand.glb --work /tmp/work [--from stage]
+    python build_body.py --sex male --src /path/to/male_source.glb --work /tmp/work [--from stage]
 
 Stages (each caches its result in --work, so a later stage can be re-run alone with --from):
   prepare  scale to the fixed height, feet on the floor, simplify to ~24k triangles (head gets 7k)       body_prepare.py
-  hands    the cartoon hands are replaced by the owner's Meshy hand (--hand), at the old hand's length times     hands.py
-           --hand-scale, with its finger joints and finger weights
-  bake     new UV atlas (the head gets twice the texels) and its colour, baked from the full-detail source;     texture.py
-           the new hands take one plain square of the forearm's skin colour
+  bake     new UV atlas (the head gets twice the texels) and its colour, baked from the full-detail source;   texture.py
+           then the wrists are measured and the hands scaled about them (--hand-scale)                       rig.py
   rig      fit the MakeHuman skeleton (and so the 13 shared clips) to the body: pose, hands, registration,
            joint places and skin weights                                                                    rig.py, skinning.py
   face     face shape morphs, the tint masks (skin, iris), the painted brows replaced by four brow shapes    face.py
@@ -30,14 +28,13 @@ sys.path.insert(0, os.path.join(ROOT, 'tools', 'avatar-creator'))
 import body_prepare  # noqa: E402
 import face  # noqa: E402
 import glbout  # noqa: E402
-import hands  # noqa: E402
 import rig  # noqa: E402
 import skinning  # noqa: E402
 import texture as T  # noqa: E402
 from common import HEAD_FROM, HEIGHT, MH_DIR  # noqa: E402
 from skeleton import Skeleton  # noqa: E402
 
-STAGES = ['prepare', 'hands', 'bake', 'rig', 'face', 'write']
+STAGES = ['prepare', 'bake', 'rig', 'face', 'write']
 t0 = time.time()
 
 
@@ -55,59 +52,12 @@ def stage_prepare(a, W):
     log(f'prepare: {len(tri)} -> {len(f)} triangles')
 
 
-def stage_hands(a, W):
-    d = np.load(f'{W}/body.npz')
-    P, F, _ = T.weld(d['pos'], d['tri'])
-    sk = Skeleton(os.path.join(ROOT, MH_DIR, a.sex, 'base.glb'))
-    hp, hf, info, _ = hands.load(a.hand, a.hand_tris)
-    names, wh = hands.finger_weights(hp, hf, info)
-    P, F, hw, side, joints, wrists, xf = hands.graft_both(P, F, (hp, hf, info, names, wh), a.hand_scale, len(sk.names), sk.index)
-    jn = sorted(joints)
-    np.savez(f'{W}/hands.npz', pos=P, tri=F, hw=hw.astype(np.float32), side=side, joint_names=np.array(jn),
-             joints=np.array([joints[n] for n in jn]), wrists=wrists,
-             xf_W=np.array([x['W'] for x in xf]), xf_R=np.array([x['R'] for x in xf]), xf_k=np.array([x['k'] for x in xf]),
-             xf_Ws=np.array([x['Ws'] for x in xf]), xf_m=np.array([x['m'] for x in xf]))
-    for k, x in zip(('left', 'right'), xf):
-        log(f'hands: {k} wrist at {np.round(x["W"], 3).tolist()}, hand scale to body {x["k"]:.4f}')
-    log(f'hands: {len(F)} triangles ({len(hf)} per hand before the cut)')
-
-
 def stage_bake(a, W):
-    hd = np.load(f'{W}/hands.npz')
-    wp, wt, inv = T.weld(hd['pos'], hd['tri'])
-    hw = np.zeros((len(wp), hd['hw'].shape[1]), np.float32)
-    hw[inv] = hd['hw']
+    d = np.load(f'{W}/body.npz')
+    wp, wt, _ = T.weld(d['pos'], d['tri'])
     H = HEIGHT[a.sex]
     lay = T.head_weighted(wp, neck_y=H * 0.80, chin_y=H * 0.86, scale=2.0)
-    # The new hands are not laid out in charts: their texture is one even skin tone, and a hand's many small finger
-    # charts sat next to other charts (shorts, brows) whose colour bled into the fingers in the smaller mipmaps (grey
-    # smudges between the fingers). All their vertices share one point in the middle of a plain skin square, reserved
-    # in the atlas as a chart of its own and filled with the colour of the forearm just behind the seam.
-    hand_f = (hw.sum(1) > 0)[wt].all(1)
-    body_f = wt[~hand_f]
-    tri_area = np.linalg.norm(np.cross(lay[body_f[:, 1]] - lay[body_f[:, 0]], lay[body_f[:, 2]] - lay[body_f[:, 0]]), axis=1).sum() / 2
-    side = np.sqrt(tri_area * (48 / 1024) ** 2)
-    n = len(wp)
-    sq = np.array([[0, 0, 0], [side, 0, 0], [side, side, 0], [0, side, 0]], float) + [0.0, -10.0, 0.0]
-    vmap, nuv, ntri = T.atlas(np.concatenate([wp, sq]), np.concatenate([body_f, [[n, n + 1, n + 2], [n, n + 2, n + 3]]]),
-                              np.concatenate([lay, sq]), 1024, padding=4)
-    assert len(ntri) == len(body_f) + 2
-    dummy = np.isin(vmap, np.arange(n, n + 4))
-    box = nuv[dummy]
-    centre = (box.min(0) + box.max(0)) / 2
-    # the square's two triangles stay in the mesh, folded to a point on a hand (no area, never seen): so the square is
-    # part of the atlas for every later step (the face stage re-grows the charts into the empty texels)
-    hv = np.unique(wt[hand_f])
-    anchor = hv[np.argmin(np.linalg.norm(wp[hv] - hd['wrists'][0], axis=1))]
-    wp = np.concatenate([wp, np.repeat(wp[anchor][None], 4, 0)])
-    hw = np.concatenate([hw, np.repeat(hw[anchor][None], 4, 0)])
-    wt = np.concatenate([wt, [[n, n + 1, n + 2], [n, n + 2, n + 3]]])
-    # the hands' vertices: one more copy each, at the square's centre
-    hmap = -np.ones(n, int)
-    hmap[hv] = len(vmap) + np.arange(len(hv))
-    vmap = np.concatenate([vmap, hv])
-    nuv = np.concatenate([nuv, np.repeat(centre[None], len(hv), 0)])
-    ntri = np.concatenate([ntri, hmap[wt[:-2][hand_f]]])
+    vmap, nuv, ntri = T.atlas(wp, wt, lay, 1024, padding=4)
     npos = wp[vmap]
     S = 2048
     tid, bary = T.raster(nuv, ntri, npos, S)
@@ -118,23 +68,19 @@ def stage_bake(a, W):
     spos = (spos - np.array([(lo[0] + hi[0]) / 2, lo[1], 0.0])) * (H / (hi[1] - lo[1]))
     t, b, _ = T.Surface(spos, suv, stri).closest(q)
     quv = (suv[stri[t]] * b[..., None]).sum(1)
-    c = T.sample(np.asarray(img, np.float32) / 255, quv)
-    arm = np.zeros(len(q), bool)
-    for i, sd in enumerate((1, -1)):
-        tt = (q - hd['xf_W'][i]) @ hd['xf_R'][i][:, 0]
-        arm |= (q[:, 0] * sd > 0.25) & (tt > hands.CUT - 0.04) & (tt < hands.CUT - 0.01)
-    skin = np.median(c[arm], 0)
     col = np.zeros((S, S, 3), np.float32)
-    col[filled] = c
-    x0, y0 = np.floor(box.min(0) * S).astype(int)
-    x1, y1 = np.ceil(box.max(0) * S).astype(int)
-    col[y0:y1, x0:x1] = skin
-    filled[y0:y1, x0:x1] = True
+    col[filled] = T.sample(np.asarray(img, np.float32) / 255, quv)
     col = T.dilate(col, filled, 24)
     Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).save(f'{W}/baked2048.png')
-    log(f'bake: hands use a {x1 - x0}x{y1 - y0} texel skin square, colour {np.round(skin, 3).tolist()}')
-    np.savez(f'{W}/atlas.npz', vmap=vmap, uv=nuv, tri=ntri, welded=wp, wtri=wt, wrists=hd['wrists'], hw=hw,
-             joint_names=hd['joint_names'], joints=hd['joints'])
+    # the hands are scaled after the colour is baked, so they keep their own texels
+    wrists = []
+    for side in (1, -1):
+        curve = rig.arm_curve(wp, rig.rough_shoulder(wp, side), side)
+        s_w, w = rig.find_wrist(wp, curve, side)
+        wp = rig.shrink_hand(wp, curve, s_w, a.hand_scale, side)
+        wrists.append(w)
+        log(f'bake: wrist {"left" if side > 0 else "right"} at {np.round(w, 3).tolist()}, hand scale {a.hand_scale}')
+    np.savez(f'{W}/atlas.npz', vmap=vmap, uv=nuv, tri=ntri, welded=wp, wtri=wt, wrists=np.array(wrists))
     log(f'bake: atlas {len(vmap)} vertices')
 
 
@@ -173,11 +119,8 @@ def stage_rig(a, W):
     sched = [(30.0, 2, 0.5), (10.0, 2, 0.7), (3.0, 2, 1.0), (1.0, 2, 1.0), (0.3, 2, 1.0), (0.1, 2, 1.0)]
     reg = rig.register(posed, F, Q, QF, sched, log=log)
     new = rig.place_joints(sk, posed, reg, Q, {'Left': wr[0], 'Right': wr[1]})
-    # the finger joints on the new hands' own fingers (hands.analyse)
-    for n, p in zip(at['joint_names'], at['joints']):
-        new[sk.index[str(n)]] = p
     sk.set_world_positions(new)
-    dw = skinning.transfer_weights(Q, QF, reg, F, J, Wt, sk.names, hand_weights=at['hw'])
+    dw = skinning.transfer_weights(Q, QF, reg, F, J, Wt, sk.names)
     np.savez(f'{W}/skel.npz', t=sk.t, q=sk.q, s=sk.s, dense=dw)
     log('rig: done')
 
@@ -252,10 +195,8 @@ def main():
     ap.add_argument('--only', action='store_true', help='run just the --from stage')
     ap.add_argument('--tris', type=int, default=24000)
     ap.add_argument('--head-tris', type=int, default=7000)
-    ap.add_argument('--hand', help="the owner's Meshy hand GLB (needed by the hands stage)")
-    ap.add_argument('--hand-tris', type=int, default=3200)
     ap.add_argument('--hand-scale', type=float, default=0.88,
-                    help="new hand length = the old cartoon hand's x this (the owner asked for smaller hands on 2026-12-14)")
+                    help='hands scaled about the wrists (the owner asked for smaller hands on 2026-12-14)')
     a = ap.parse_args()
     W = os.path.join(a.work, a.sex)
     os.makedirs(W, exist_ok=True)
