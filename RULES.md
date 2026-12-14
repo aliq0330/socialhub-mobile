@@ -135,6 +135,12 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 6. **Concurrency.** Purchases, gifts and claims lock the wallet row; a verification must run concurrent calls (several threads) and prove one result.
 7. **Honest labels.** An economy feature is `BACKEND_CONNECTED` only after a live run with independent throwaway users that are deleted afterwards; `DEVICE_TESTED` only after a phone run. Local SQL alone is `LOCAL_SQL_VERIFIED`.
 
+## M. Avatars (added 2026-12-14 with the stylized avatars, `tools/avatar-stylized/README.md`, `PROJECT_PROGRESS.md` section 10at)
+1. **Two bodies only.** The app's avatars are the stylized man (Meshy "Ember_Guardian") and woman (Meshy "Bald_Fitness"). Height, weight and head are fixed: no slider or item may change them. New hair, clothes, shoes, jewellery and accessories are made for these two bodies only (none for the old MakeHuman models, which will be removed), with the body's own skeleton and joint order.
+2. **Men and women have their own items.** Hair styles, jewellery and accessories are made per sex; a shared kind of item (tee, trainers, glasses) still gets its own model fitted to each body. The catalogue test (`creator3d/__tests__/stylized.test.ts`) keeps each sex's own items apart and checks that every item's files and Turkish/English texts exist.
+3. **Source models stay out of the repository.** The full-resolution Meshy GLBs are never committed (the repository is public); only the built output in `assets/avatar-stylized/` is. Every new source is recorded in `assets/characters/THIRD_PARTY.md` before it is used.
+4. **Clothes fit the body.** Clothes sit close to the body and look slim and elegant on it, never bulky or inflated: tops and trousers follow the body's shape with a small, even gap, and only loose garments by design (a skirt's flare, cargo pockets) stand off further. A clothing change is shown to the owner as front, side and back renders on the body **before** it is merged.
+
 ## G. Mandatory workflow of every task
 1. **Read `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` (all three, together) before starting.** Then check the current state (`git log`, open PRs, "Devam eden işler").
 2. Inspect the modules the task touches. Do not guess.
