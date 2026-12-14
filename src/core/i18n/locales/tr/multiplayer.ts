@@ -121,6 +121,7 @@ export default {
     clap: 'Alkışla',
     confetti: 'Konfeti',
     cry: 'Ağla',
+    handOnHip: 'El belde',
     heart: 'Kalp',
     laugh: 'Gül',
     salute: 'Selam ver',

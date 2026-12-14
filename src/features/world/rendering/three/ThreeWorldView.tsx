@@ -24,7 +24,7 @@ import { buildAtmosphere, type BuiltAtmosphere } from './atmosphere';
 import { useT, translate } from '@/core/i18n';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 
-const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉' };
+const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉', handOnHip: '💁' };
 const FRAME_MS = 33; // render at most ~30 fps: smooth enough, and kind to batteries and low-end GPUs
 /** A full 3D avatar no longer among the nearest is kept this long before it is freed (no churn at the edge of the range). */
 const KEEP_MS = 5000;

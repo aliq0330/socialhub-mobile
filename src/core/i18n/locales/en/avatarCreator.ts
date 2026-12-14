@@ -422,6 +422,7 @@ export default {
     thumbsUp: "Thumbs up",
     lookAround: "Look around",
     sit: "Sit",
+    handOnHip: "Hand on hip",
   },
   stylized: {
     tab: { body: "Body", outfit: "Outfit" },

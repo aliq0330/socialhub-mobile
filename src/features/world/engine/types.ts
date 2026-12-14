@@ -30,7 +30,8 @@ export type PlayerAnimation =
   | 'clap'
   | 'laugh'
   | 'cry'
-  | 'celebrate';
+  | 'celebrate'
+  | 'handOnHip';
 
 export type ConnectionState = 'connected' | 'reconnecting' | 'offline';
 
