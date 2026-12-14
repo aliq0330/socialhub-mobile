@@ -246,6 +246,9 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | [#83](https://github.com/aliq0330/socialhub-mobile/pull/83) | `claude/awesome-feynman-kx046q` | **MERGED** (sahibin onayı "Evet yap ve merge et", 2026-12-14) | Stilize kıyafetler bedene oturdu, erkek tişörtü içeride |
 | [#84](https://github.com/aliq0330/socialhub-mobile/pull/84) | `claude/stoic-franklin-9wipqs` | **MERGED** (`fc4d2a3`, sahibin onayı "... merge et", 2026-12-14; PR'da CI yeşil) | Yeni stilize gövdeler (Bald_Avatar_T-Pose, Open_Arms_Avatar) + öğelerin yeniden oturtulması |
 | [#85](https://github.com/aliq0330/socialhub-mobile/pull/85) | `claude/stoic-franklin-9wipqs` | **MERGED** (`a62ea6a`, sahibin onayı "3 ününü yap merge et", 2026-12-14; CI, Web, Deploy yeşil; EAS `preview` grubu `63cfaf45`) | PR #84 ilerleme notu + eller/bilek eklemi, ellerin %88'e küçültülmesi, kulak üstündeki saç (bölüm 10ax) |
+| [#86](https://github.com/aliq0330/socialhub-mobile/pull/86) | `claude/stoic-franklin-9wipqs` | **MERGED** (`4c7cbdd`, sahibin onayı "Merge et", 2026-12-14) | PR #85 ilerleme notu (bölüm 10ax) |
+| [#87](https://github.com/aliq0330/socialhub-mobile/pull/87) | `claude/stoic-franklin-9wipqs` | **MERGED** (`b73f0df`), sonra sahibin isteğiyle **GERİ ALINDI** (bölüm 10ay) | Sahibin Meshy eli + parmak iskeleti |
+| [#88](https://github.com/aliq0330/socialhub-mobile/pull/88) | `claude/stoic-franklin-9wipqs` | **CLOSED** (geri alma nedeniyle gereksiz) | PR #87 ilerleme notu |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -749,7 +752,24 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.**
 - **Birleşme (2026-12-14):** PR #85 **MERGED** (`a62ea6a`); `main`'de CI, Web ve Deploy yeşil (`checks`, `database-plan`, `functions`, `app` başarılı; `database` atlandı: yeni migration yok). EAS `preview` güncellemesi yayımlandı, grup `63cfaf45-80d9-4789-81f7-e6556e9bc052`. **Telefonda denenmedi.**
 
+## 10ay. Sahibin Meshy eli + parmak iskeleti: GERİ ALINDI (2026-12-14, sahibin isteği: "Yaptığın değişikliği geri al" / "87 yi")
+- **Ne oldu:** PR #87 birleşmişti (`b73f0df`, EAS `preview` grubu `70de0054`). Bu PR sahibin `Meshy_AI_Open_Hand` elini iki gövdeye ekliyordu, gerçek parmak iskeleti kuruyordu ve `tools/avatar-stylized/hands.py` aracını getiriyordu. Sahip bu değişikliğin geri alınmasını istedi.
+- **Geri alma:** `git revert -m 1 b73f0df` ile şunlar PR #85 sonrasındaki hâline döndü:
+  - gövdeler, 23 öğe ve `stylizedData.ts`;
+  - araçlar (`hands.py` silindi, `rig.shrink_hand` geri geldi) ve README;
+  - `THIRD_PARTY.md` içindeki el kaydı;
+  - `docs/avatar-creator/stylized-skeleton.jpg`.
+
+  Bölüm 10ax'teki bilek eklemi düzeltmesi, %88 el ve kulak üstü saç korunuyor. İlerleme PR'ı #88 kapatıldı.
+- **Kontroller:** `tsc` temiz, `npm test` **1200/1200**, `i18n:check` temiz.
+- **Etiket:** önceki duruma dönüş; telefonda denenmedi. Uygulamaya ulaşması için bu PR birleşmeli ve EAS `preview` güncellemesi yayımlanmalı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-14
+- **Görev:** PR #87 (sahibin Meshy eli + parmak iskeleti) sahibin isteğiyle geri alındı (bölüm 10ay).
+- **Son durum:** geri alma PR'ı açık, sahibin birleştirme onayı bekleniyor. Telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-14
 - **Görev:** Stilize avatarlarda büyük görünen eller (bilek eklemi yanlış yerdeydi), ellerin küçültülmesi ve kulak üstündeki saç düzeltildi (bölüm 10ax).
 - **Önemli dosyalar:** `tools/avatar-stylized/{rig.py,build_body.py,README.md}`, `tools/avatar-stylized/items/hair.py`, `assets/avatar-stylized/*`, `src/features/avatar/creator3d/engine/stylizedData.ts`, `docs/avatar-creator/stylized-hands-ears.jpg`.
