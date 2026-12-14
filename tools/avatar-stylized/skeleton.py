@@ -80,6 +80,19 @@ class Skeleton:
             w[k] = m if self.parent[k] < 0 else w[self.parent[k]] @ m
         return w
 
+    def append_joints(self, names, parents):
+        """Adds joints at the END of the joint list (so every existing joint keeps its index, and the wardrobe items built on the first 69
+        joints stay valid): identity rotation, zero offset; place them with set_world_positions."""
+        for name, pname in zip(names, parents):
+            self.names.append(name)
+            self.index[name] = len(self.names) - 1
+            self.parent = np.append(self.parent, self.index[pname])
+            self.t = np.vstack([self.t, np.zeros(3)])
+            self.q = np.vstack([self.q, [0.0, 0.0, 0.0, 1.0]])
+            self.s = np.vstack([self.s, np.ones(3)])
+        self.order = self._topo()
+        return self
+
     def joint_positions(self):
         return self.world()[:, :3, 3]
 
@@ -126,3 +139,12 @@ def rotation_between(a, b):
         return np.eye(3) if c > 0 else R.from_rotvec(np.pi * np.array([1.0, 0, 0])).as_matrix()
     vx = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
     return np.eye(3) + vx + vx @ vx * (1 / (1 + c))
+
+
+def load_fitted(sk, d):
+    """Applies a fitted skeleton (`skel.npz` of the build) to a Skeleton read from the MakeHuman base: the extra joints (toes) are
+    appended first, then every joint's local transform is taken from the file."""
+    if 'extra_names' in d and len(d['extra_names']):
+        sk.append_joints([str(x) for x in d['extra_names']], [str(x) for x in d['extra_parents']])
+    sk.t, sk.q, sk.s = d['t'], d['q'], d['s']
+    return sk

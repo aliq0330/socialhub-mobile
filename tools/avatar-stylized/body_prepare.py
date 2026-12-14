@@ -15,7 +15,7 @@ from PIL import Image
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'avatar-creator'))
 from glbio import Glb  # noqa: E402
 
-from common import HEAD_FROM, HEIGHT  # noqa: E402
+from common import FOOT_TOP, HEAD_FROM, HEIGHT, hand_x  # noqa: E402
 
 
 def load_meshy(path):
@@ -31,8 +31,9 @@ def load_meshy(path):
     return pos, uv, tri, img
 
 
-def simplify(pos, uv, tri, target, head_y, head_target):
-    """Texture-aware simplification; the head (above head_y) keeps `head_target` triangles, the rest of the body the remainder."""
+def simplify(pos, uv, tri, target, head_y, head_target, hand_target=0, foot_target=0):
+    """Texture-aware simplification; the head (above head_y) keeps `head_target` triangles, the two hands `hand_target` together,
+    the two feet `foot_target` together, the rest of the body the remainder."""
     import pymeshlab
     ms = pymeshlab.MeshSet()
     ms.add_mesh(pymeshlab.Mesh(vertex_matrix=pos, face_matrix=tri, v_tex_coords_matrix=uv))
@@ -42,12 +43,21 @@ def simplify(pos, uv, tri, target, head_y, head_target):
     ms.meshing_remove_unreferenced_vertices()
     opts = dict(qualitythr=0.6, extratcoordw=1.0, preserveboundary=True, boundaryweight=2.0, optimalplacement=True,
                 preservenormal=True, planarquadric=True, selected=True)
-    # body first (selection = faces below the chin), then the head with its own, larger budget; targetfacenum counts the
-    # selected faces only
-    ms.compute_selection_by_condition_per_face(condselect=f'(y0+y1+y2)/3 <= {head_y}')
-    ms.meshing_decimation_quadric_edge_collapse_with_texture(targetfacenum=int(target - head_target), **opts)
-    ms.compute_selection_by_condition_per_face(condselect=f'(y0+y1+y2)/3 > {head_y}')
-    ms.meshing_decimation_quadric_edge_collapse_with_texture(targetfacenum=int(head_target), **opts)
+    hx = hand_x(pos)
+    cy, cx = '(y0+y1+y2)/3', 'abs(x0+x1+x2)/3'
+    # parts first, the body last (targetfacenum counts the selected faces only; the cut between two parts keeps its boundary)
+    parts = [(f'{cy} > {head_y}', head_target)]
+    if hand_target:
+        parts.append((f'{cy} <= {head_y} && {cx} > {hx}', hand_target))
+    if foot_target:
+        parts.append((f'{cy} < {FOOT_TOP}', foot_target))
+    rest = f'{cy} <= {head_y}' + (f' && {cx} <= {hx}' if hand_target else '') + (f' && {cy} >= {FOOT_TOP}' if foot_target else '')
+    body_target = int(target - sum(t for _, t in parts))
+    ms.compute_selection_by_condition_per_face(condselect=rest)
+    ms.meshing_decimation_quadric_edge_collapse_with_texture(targetfacenum=body_target, **opts)
+    for cond, t in parts:
+        ms.compute_selection_by_condition_per_face(condselect=cond)
+        ms.meshing_decimation_quadric_edge_collapse_with_texture(targetfacenum=int(t), **opts)
     ms.set_selection_none()
     m = ms.current_mesh()
     v = m.vertex_matrix()
@@ -78,8 +88,10 @@ def main():
     ap.add_argument('--src', required=True)
     ap.add_argument('--sex', required=True, choices=['male', 'female'])
     ap.add_argument('--work', required=True)
-    ap.add_argument('--tris', type=int, default=24000)
+    ap.add_argument('--tris', type=int, default=31000)
     ap.add_argument('--head-tris', type=int, default=7000)
+    ap.add_argument('--hand-tris', type=int, default=5600, help='both hands together')
+    ap.add_argument('--foot-tris', type=int, default=2400, help='both feet together')
     a = ap.parse_args()
     os.makedirs(a.work, exist_ok=True)
     pos, uv, tri, img = load_meshy(a.src)
@@ -89,7 +101,7 @@ def main():
     pos = (pos - np.array([(lo[0] + hi[0]) / 2, lo[1], 0.0])) * s
     feet = pos[pos[:, 1] < 0.08]
     pos[:, 2] -= (feet[:, 2].min() + feet[:, 2].max()) / 2 * 0.0  # keep Meshy's own z origin (the body's centre line)
-    p, u, f, src, welded = simplify(pos, uv, tri, a.tris, HEIGHT[a.sex] * HEAD_FROM, a.head_tris)
+    p, u, f, src, welded = simplify(pos, uv, tri, a.tris, HEIGHT[a.sex] * HEAD_FROM, a.head_tris, a.hand_tris, a.foot_tris)
     np.savez(os.path.join(a.work, f'{a.sex}_body.npz'), pos=p, uv=u, tri=f, weld=src, welded=welded)
     img.save(os.path.join(a.work, f'{a.sex}_color.png'))
     print(f'{a.sex}: {len(tri)} -> {len(f)} triangles, {len(p)} vertices ({len(welded)} welded), height {p[:, 1].max():.3f} m')

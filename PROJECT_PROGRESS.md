@@ -755,7 +755,20 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Doğrulanmadı:** gerçek artifact görüntüleyicisinde WebGL kapalı olduğu için 3D kısmı orada denenmedi; telefonda denenmedi; klip lisansı (SeedeXR kliplerinin Mixamo kaynaklı olabileceği, bölüm 10au notu) hâlâ **Doğrulanması gerekiyor**. Uygulamaya almak için klipler `THIRD_PARTY.md`'ye işlenmeli, `CREATOR_CLIPS`/emote listesi ve sahibin onayı gerekir.
 - **Etiket:** `MOCK` (yalnız önizleme). OpenAI API anahtarı oturum ortamına kaydedilmişti, sahibin isteğiyle kullanılmadı ve iptal edilmesi sahibe bırakıldı (ortam ayarlarından silinecek).
 
+## 10az. Eller, ayaklar ve ayak parmağı kemikleri (2026-12-14, sahibin isteği: "El büyük aralarında grilik var parmaklar kalın düzgün yapsan sorun yok", "El ve ayak parmaklarına iskelet ekle ... erkek ve kadında da")
+- **Neden:** Tek üçgen bütçesiyle elin avuç yüzü ~240 üçgen ve atlasta ~60x50 piksel kalıyordu; Meshy kaynağındaki kalın parmaklar sadeleştirmede inceldi. Parmak aralarındaki gri, kaynak renk haritasının kendisinde (birbirine değen parmakların iç yüzleri koyu ve soluk: ortalama 0,57 0,50 0,46; deri 0,93 0,65 0,57). Meshy kredisi **harcanmadı** (yalnız ücretsiz okumalar ve iki kaynak GLB'nin indirilmesi, sahibin izniyle; dosyalar depoda değil, geçici klasörde).
+- **Ne yapıldı (`tools/avatar-stylized`):** ellere (ikisi 5600) ve ayaklara (ikisi 2400) ayrı üçgen bütçesi (toplam 24000 → **30998**, +%29), atlasta el 1,7x / ayak 1,4x, kaynak dokudaki gri-koyu pikseller deri rengiyle onarıldı (kadın 13046, erkek 11011 piksel), her ayağa 5 ayak parmağı kemiği (`LeftToe1..5`, `RightToe1..5`; ToeBase çocuğu, **69 eski eklemden sonra eklendi: 79 eklem**, eski indeksler ve kıyafet öğeleri geçerli). İki gövde ve tüm öğeler yeniden derlendi (kadın 11, erkek 12 öğe); `gen_assets_ts.py` çalıştırıldı.
+- **Gerçek sonuçlar:** `tsc` temiz; `npm test` **1200/1200**. Başsız Chromium (yazılım WebGL) önce/sonra yakın planlar: eller yumuşak ve kalın, gri çizgi yok, Bekleme/El sallama/Alkış/Yürüme/Koşma karelerinde de temiz. Kıyafetli ön/yan/arka renderlarda gövdede delik yok (öğelerin gizlediği üçgenler yeni gövdeye uyuyor). Ayak parmağı kemiklerinin ağırlıkları var (örn. LeftToe1 192 köşe); tek tek bükme testi yapıldı.
+- **Bilinen sınırlar:** parmaklar kaynak mesh'te hâlâ birbirine yakın (aralarını açmadım); ayak parmakları mesh'te kaynaşık, komşu parmakların büyük ve bağımsız bükülmesi aralarında yırtılma yapar; klipler ayak parmağı kemiklerini henüz oynatmıyor; üçgen sayısı arttı (31k + öğeler), telefonda fps ölçülmedi. Meshy planı/lisansı hâlâ **Doğrulanması gerekiyor** (bölüm 10aw).
+- **Etiket:** `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.** PR açılmadı, birleştirilmedi (sahibin görsel onayı bekleniyor, RULES.md M.4).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-14
+- **Görev:** Stilize avatarlarda eller/ayaklar için ayrı üçgen bütçesi ve doku payı, gri dokunun onarımı, her ayağa 5 ayak parmağı kemiği (bölüm 10az); öncesinde zor animasyonlar mockup'ı (bölüm 10ay).
+- **Önemli dosyalar:** `tools/avatar-stylized/{body_prepare.py,build_body.py,texture.py,toes.py,skeleton.py,itemkit.py,common.py,README.md}`, `assets/avatar-stylized/*`, `src/features/avatar/creator3d/engine/stylizedData.ts`.
+- **Son durum:** `tsc` temiz, `npm test` 1200/1200, başsız Chromium'da önce/sonra görsel kontrol; dalda commit (`claude/youthful-planck-nwtm00`), PR yok, birleştirilmedi. Telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-14
 - **Görev:** Stilize avatarlarda büyük görünen eller (bilek eklemi yanlış yerdeydi), ellerin küçültülmesi ve kulak üstündeki saç düzeltildi (bölüm 10ax).
 - **Önemli dosyalar:** `tools/avatar-stylized/{rig.py,build_body.py,README.md}`, `tools/avatar-stylized/items/hair.py`, `assets/avatar-stylized/*`, `src/features/avatar/creator3d/engine/stylizedData.ts`, `docs/avatar-creator/stylized-hands-ears.jpg`.
