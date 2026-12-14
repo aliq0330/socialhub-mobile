@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,38 +11,50 @@ import { useCurrentUserId } from '@/features/account/public';
 import { Button, Chip, Icon, Text, type IconName } from '@/shared/components';
 import { confirmAction, showMessage } from '@/shared/utils';
 
-import { CreatorPanel } from '../components/CreatorPanel';
+import { STYLIZED_TABS, StylizedPanel, type StylizedCategory, type StylizedTab } from '../components/StylizedPanel';
 import { CreatorViewport, type CreatorViewportHandle, type ViewportStatus } from '../components/CreatorViewport';
 import { creatorKeys } from '../hooks/creatorQueries';
 import type { ViewName } from '../engine/camera';
-import { createDefaultCreatorConfig, creatorConfigsEqual, normalizeCreatorConfig, randomCreatorConfig } from '../engine/config';
+import { asStylized, createStylizedConfig, creatorConfigsEqual, normalizeCreatorConfig, randomStylizedConfig } from '../engine/config';
 import { canRedo, canUndo, commit, createHistory, redo, undo, type History } from '../engine/history';
-import { CATEGORY_FOCUS, CREATOR_CATEGORIES, type CreatorCategory } from '../engine/sliders';
+import type { CameraFocus } from '../engine/sliders';
 import type { AvatarCreatorConfig } from '../engine/types';
-import { itemsForSlot } from '../engine/wardrobe';
-import { categoryLabel } from '../labels';
+import { stylizedTabLabel } from '../labels';
 import type { CreatorStats } from '../runtime/avatarRig';
-import { CREATOR_FILES } from '../runtime/generatedAssets';
 import { creatorConfigService } from '../services';
 import { MAX_FAVOURITES, cleanName } from '../store/creatorLocal';
 import { useCreatorStore } from '../store/creatorStore';
 import { setStageSink } from '../runtime/stage';
 import { clearCrumb, writeCrumb } from '../services/launchGuardStore';
 
-const CATEGORY_ICON: Readonly<Record<CreatorCategory, IconName>> = {
-  gender: 'male-female-outline',
-  body: 'body-outline',
-  face: 'happy-outline',
+const CATEGORY_ICON: Readonly<Record<StylizedCategory, IconName>> = {
+  skin: 'color-palette-outline',
   hair: 'cut-outline',
+  face: 'happy-outline',
   eyes: 'eye-outline',
   brows: 'remove-outline',
-  nose: 'triangle-outline',
-  mouth: 'chatbubble-outline',
-  skin: 'color-palette-outline',
-  clothing: 'shirt-outline',
+  top: 'shirt-outline',
+  bottom: 'walk-outline',
+  shoes: 'footsteps-outline',
+  jewellery: 'diamond-outline',
   accessories: 'glasses-outline',
-  animation: 'walk-outline',
 };
+
+/** Where the camera looks for each category. */
+const CATEGORY_FOCUS: Readonly<Record<StylizedCategory, CameraFocus>> = {
+  skin: 'full',
+  hair: 'face',
+  face: 'face',
+  eyes: 'face',
+  brows: 'face',
+  top: 'upper',
+  bottom: 'full',
+  shoes: 'feet',
+  jewellery: 'upper',
+  accessories: 'face',
+};
+
+const TAB_ORDER: readonly StylizedTab[] = ['body', 'outfit'];
 
 /** Room for at least two 44 pt buttons per column. */
 const SIDE_MIN = 96;
@@ -89,6 +101,9 @@ const createStyles = (t: Theme) => ({
   viewChip: { paddingHorizontal: t.spacing.md, minHeight: 32, borderRadius: 16, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
   centre: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.md, padding: t.spacing.xl, paddingHorizontal: t.layout.minTouchTarget + t.spacing.xl }, // clear of the side button rail
   tabs: { borderTopWidth: 1, borderBottomWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface },
+  segment: { flexDirection: 'row' as const, margin: t.spacing.sm, marginBottom: t.spacing.xs, padding: t.spacing.xxs, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceSecondary },
+  segmentItem: { flex: 1, minHeight: 36, borderRadius: t.radius.pill, alignItems: 'center' as const, justifyContent: 'center' as const, paddingHorizontal: t.spacing.md },
+  segmentOn: { backgroundColor: t.colors.primary },
   tabRow: { paddingHorizontal: t.spacing.sm, gap: t.spacing.xs },
   tab: { minWidth: 64, paddingVertical: t.spacing.sm, paddingHorizontal: t.spacing.sm, alignItems: 'center' as const, gap: t.spacing.xxs, borderBottomWidth: 2, borderBottomColor: 'transparent' },
   tabOn: { borderBottomColor: t.colors.primary },
@@ -121,12 +136,15 @@ function RoundButton({ icon, label, onPress, disabled, onPressIn, onPressOut }: 
 
 function initialConfig(): AvatarCreatorConfig {
   const s = useCreatorStore.getState();
-  return s.draft ?? s.saved ?? createDefaultCreatorConfig('female');
+  const c = s.draft ?? s.saved;
+  return c ? asStylized(c) : createStylizedConfig('female');
 }
 
 /**
- * The 3D avatar creator: a large live 3D character on top, 12 categories below. Every control changes the real model
- * (morph targets, bones, items, materials). Undo/redo, random, reset, hold-to-compare with the last saved look, favourites,
+ * The 3D avatar creator: a large live 3D character on top; below it two tabs, Body (skin, hair, face, eyes, brows) and Outfit
+ * (top, bottom, shoes, jewellery, accessories). The two stylized bodies (one man, one woman) have a fixed height, weight and
+ * head; men and women have their own hair styles, clothes, jewellery and accessories. A look saved before the stylized
+ * avatars opens as the default of its sex. Undo/redo, random, reset, hold-to-compare with the last saved look, favourites,
  * front/side/back views and a saved camera angle.
  *
  * It closes only with its X button (no swipe back: sideways drags turn the character). Opened with `?required=1` (first sign-in
@@ -161,7 +179,8 @@ export function AvatarCreatorScreen() {
   const [history, setHistory] = useState<History<AvatarCreatorConfig>>(() => createHistory(initialConfig()));
   const [preview, setPreview] = useState<AvatarCreatorConfig | null>(null);
   const [comparing, setComparing] = useState(false);
-  const [category, setCategory] = useState<CreatorCategory>('body');
+  const [tab, setTab] = useState<StylizedTab>('body');
+  const [category, setCategory] = useState<StylizedCategory>('skin');
   const [name, setName] = useState(() => useCreatorStore.getState().name);
   const [status, setStatus] = useState<ViewportStatus>('loading');
   const [stats, setStats] = useState<CreatorStats | null>(null);
@@ -180,7 +199,6 @@ export function AvatarCreatorScreen() {
 
   const present = history.present;
   const shown = comparing && store.saved ? store.saved : (preview ?? present);
-  const manifest = CREATOR_FILES[present.sex].manifest;
 
   // the account copy wins over an older device draft, once
   const loadedRemote = useRef(false);
@@ -191,7 +209,7 @@ export function AvatarCreatorScreen() {
       if (!r.ok || !r.value) return;
       const local = useCreatorStore.getState();
       if (local.savedAt && local.savedAt >= r.value.config.updatedAt) return;
-      setHistory((h) => commit(h, r.value!.config, creatorConfigsEqual));
+      setHistory((h) => commit(h, asStylized(r.value!.config), creatorConfigsEqual));
       if (r.value.name) setName(r.value.name);
       useCreatorStore.getState().markSaved(r.value.config, r.value.name, r.value.config.updatedAt);
     });
@@ -216,17 +234,8 @@ export function AvatarCreatorScreen() {
   }, []);
 
   const random = () => {
-    const sex = present.sex;
-    const m = CREATOR_FILES[sex].manifest;
-    commitConfig(
-      randomCreatorConfig(sex, (Date.now() & 0x7fffffff) ^ Math.floor(Math.random() * 1e9), {
-        hair: itemsForSlot(m, 'hair'),
-        beard: itemsForSlot(m, 'beard'),
-        top: itemsForSlot(m, 'top'),
-        bottom: itemsForSlot(m, 'bottom'),
-        shoes: itemsForSlot(m, 'shoes'),
-      }),
-    );
+    const next = randomStylizedConfig(present.sex, (Date.now() & 0x7fffffff) ^ Math.floor(Math.random() * 1e9));
+    commitConfig({ ...next, expression: present.expression, idleClip: present.idleClip });
   };
 
   const reset = () =>
@@ -236,7 +245,7 @@ export function AvatarCreatorScreen() {
       confirmLabel: t('avatarCreator.ui.reset'),
       cancelLabel: t('avatarCreator.ui.cancel'),
       destructive: true,
-      onConfirm: () => commitConfig(createDefaultCreatorConfig(present.sex)),
+      onConfirm: () => commitConfig(createStylizedConfig(present.sex)),
     });
 
   const save = async () => {
@@ -268,7 +277,10 @@ export function AvatarCreatorScreen() {
 
   const stageHeight = Math.round(height * 0.56);
   const focus = CATEGORY_FOCUS[category];
-  const panelCategory = useMemo(() => category, [category]);
+  const pickTab = (next: StylizedTab) => {
+    setTab(next);
+    setCategory(STYLIZED_TABS[next][0]);
+  };
 
   return (
     <View style={styles.root}>
@@ -340,12 +352,21 @@ export function AvatarCreatorScreen() {
       </View>
 
       <View style={styles.tabs}>
+        <View style={styles.segment} accessibilityRole="tablist">
+          {TAB_ORDER.map((id) => (
+            <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: id === tab }} onPress={() => pickTab(id)} style={[styles.segmentItem, id === tab && styles.segmentOn]}>
+              <Text variant="bodyStrong" tone={id === tab ? 'onPrimary' : 'secondary'} numberOfLines={1}>
+                {t(id === 'body' ? 'avatarCreator.stylized.tab.body' : 'avatarCreator.stylized.tab.outfit')}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
-          {CREATOR_CATEGORIES.map((c) => (
+          {STYLIZED_TABS[tab].map((c) => (
             <Pressable key={c} accessibilityRole="tab" accessibilityState={{ selected: c === category }} onPress={() => setCategory(c)} style={[styles.tab, c === category && styles.tabOn]}>
               <Icon name={CATEGORY_ICON[c]} tone={c === category ? 'accent' : 'secondary'} />
               <Text variant="caption" tone={c === category ? 'primary' : 'secondary'} numberOfLines={1}>
-                {categoryLabel(c)}
+                {stylizedTabLabel(c)}
               </Text>
             </Pressable>
           ))}
@@ -361,8 +382,8 @@ export function AvatarCreatorScreen() {
             </Text>
           </View>
         ) : null}
-        <CreatorPanel category={panelCategory} config={preview ?? present} manifest={manifest} clip={present.idleClip} onClip={(c) => commitConfig({ ...present, idleClip: c })} onPreview={setPreview} onCommit={commitConfig} />
-        {category === 'gender' ? (
+        <StylizedPanel category={category} config={preview ?? present} onPreview={setPreview} onCommit={commitConfig} />
+        {category === 'skin' ? (
           <View style={styles.note}>
             <Text variant="captionStrong" tone="secondary">
               {t('avatarCreator.ui.favourites')}
@@ -374,13 +395,13 @@ export function AvatarCreatorScreen() {
             ) : (
               <View style={styles.favRow}>
                 {store.favourites.map((f, i) => (
-                  <Chip key={f.id} icon="star" label={f.name || `${i + 1}`} onPress={() => commitConfig(f.config)} />
+                  <Chip key={f.id} icon="star" label={f.name || `${i + 1}`} onPress={() => commitConfig(asStylized(f.config))} />
                 ))}
               </View>
             )}
             {store.favourites.length > 0 ? <Button label={t('avatarCreator.ui.removeFavourite')} variant="ghost" compact onPress={() => store.removeFavourite(store.favourites[store.favourites.length - 1]!.id)} /> : null}
             <Text variant="caption" tone="muted">
-              {t('avatarCreator.ui.unavailableNote')}
+              {t('avatarCreator.stylized.fixedNote')}
             </Text>
             {stats ? (
               <Text variant="caption" tone="muted">

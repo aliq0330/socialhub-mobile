@@ -1,0 +1,76 @@
+{
+ "version": 1,
+ "sex": "female",
+ "height": 1.66,
+ "hipsRestY": 0.8795774706900832,
+ "clipHipsY": 0.8249890028499067,
+ "morphs": [
+  "eyeSize",
+  "eyeGap",
+  "eyeTilt",
+  "noseSize",
+  "mouthWidth",
+  "jawWidth"
+ ],
+ "skinBase": [
+  0.9960784316062927,
+  0.6901960968971252,
+  0.5490196347236633
+ ],
+ "irisBaseLum": 0.0917756094692868,
+ "browShapes": [
+  "thin",
+  "normal",
+  "thick",
+  "arched"
+ ],
+ "landmarks": {
+  "eye": [
+   0.045,
+   1.514
+  ],
+  "eyeR": [
+   0.03,
+   0.02
+  ],
+  "brow": [
+   [
+    0.02,
+    1.537
+   ],
+   [
+    0.05,
+    1.552
+   ],
+   [
+    0.076,
+    1.545
+   ]
+  ],
+  "browTh": [
+   0.0065,
+   0.0025
+  ],
+  "nose": [
+   0.0,
+   1.488
+  ],
+  "noseR": [
+   0.02,
+   0.028
+  ],
+  "mouth": [
+   0.0,
+   1.449
+  ],
+  "mouthR": [
+   0.032,
+   0.014
+  ],
+  "chin": 1.403,
+  "cheekY": 1.495,
+  "irisR": 0.0118
+ },
+ "triangles": 24000,
+ "vertices": 15650
+}

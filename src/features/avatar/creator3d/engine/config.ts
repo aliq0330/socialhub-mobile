@@ -2,6 +2,8 @@ import { CREATOR_CLIPS, isExpressionId } from './expressions.ts';
 import { CLOTHING_COLORS, EYE_COLORS, HAIR_COLORS, SKIN_TINTS, isHex } from './palettes.ts';
 import { BODY_PRESETS, FACE_PRESETS, FACE_SHAPE_MORPHS, HEAD_SHAPE_MORPHS, SLIDERS, morphIdsFor, sliderById } from './sliders.ts';
 import { fixOutfit } from './wardrobe.ts';
+import { browHex, defaultStylizedLook, normalizeStylizedLook, paletteHex, randomStylizedLook, serializeStylizedLook, skinHex, stylizedHeightCm } from './stylized.ts';
+import type { StylizedLook } from './stylizedTypes.ts';
 import { CREATOR_SCHEMA_VERSION, DRESS_SLOTS, type AvatarCreatorConfig, type DressSlot, type Sex } from './types.ts';
 
 /** Model ids of the two base characters (the asset files under `assets/avatar-creator/<sex>`). */
@@ -125,7 +127,7 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
   const beard = isRecord(raw.beard) ? id(raw.beard.styleId, null) : null;
   const expression = typeof raw.expression === 'string' && isExpressionId(raw.expression) ? raw.expression : 'neutral';
   const idleClip = (CREATOR_CLIPS as readonly string[]).includes(raw.idleClip as string) ? (raw.idleClip as string) : base.idleClip;
-  return {
+  const out: AvatarCreatorConfig = {
     schemaVersion: CREATOR_SCHEMA_VERSION,
     sex,
     baseModel: { modelId: BASE_MODEL_IDS[sex], modelVersion: BASE_MODEL_VERSION },
@@ -140,6 +142,49 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
     idleClip,
     updatedAt: typeof raw.updatedAt === 'string' && raw.updatedAt.length <= 40 ? raw.updatedAt : base.updatedAt,
   };
+  return isRecord(raw.stylized) ? withStylizedLook(out, normalizeStylizedLook(raw.stylized, sex)) : out;
+}
+
+// ---- stylized avatars -----------------------------------------------------------------------------------------------------------
+
+/**
+ * Puts a stylized look on a config and keeps the classic fields that the light stand-ins read in step with it: the body's fixed
+ * height, the skin, hair and brow colours.
+ */
+export function withStylizedLook(config: AvatarCreatorConfig, look: StylizedLook): AvatarCreatorConfig {
+  const hair = look.worn.hair ? paletteHex(look.hairColor) : config.appearance.hairColor;
+  return {
+    ...config,
+    heightCm: stylizedHeightCm(config.sex),
+    appearance: { ...config.appearance, skinTint: skinHex(look), hairColor: hair, browColor: browHex(look) },
+    stylized: look,
+  };
+}
+
+/** A new stylized avatar of one sex (the app's default avatar). */
+export function createStylizedConfig(sex: Sex, now?: string): AvatarCreatorConfig {
+  return withStylizedLook(createDefaultCreatorConfig(sex, now), defaultStylizedLook(sex));
+}
+
+/** A random stylized avatar of one sex. */
+export function randomStylizedConfig(sex: Sex, seed: number): AvatarCreatorConfig {
+  return withStylizedLook(createDefaultCreatorConfig(sex), randomStylizedLook(sex, seededRandom(seed)));
+}
+
+/** Switching sex starts the other body from its defaults, keeping the skin tone, eyes, brows and hair colour. */
+export function switchStylizedSex(config: AvatarCreatorConfig, sex: Sex): AvatarCreatorConfig {
+  if (config.sex === sex && config.stylized) return config;
+  const keep = config.stylized;
+  const next = createStylizedConfig(sex, config.updatedAt);
+  if (!keep) return next;
+  const look = { ...next.stylized!, skin: keep.skin, eyes: keep.eyes, brow: keep.brow, hairColor: keep.hairColor };
+  return { ...withStylizedLook(next, look), expression: config.expression, idleClip: config.idleClip };
+}
+
+/** A creator config opened in the stylized creator: a look saved before the stylized avatars becomes the default of its sex. */
+export function asStylized(config: AvatarCreatorConfig): AvatarCreatorConfig {
+  if (config.stylized) return config;
+  return { ...createStylizedConfig(config.sex, config.updatedAt), expression: config.expression, idleClip: config.idleClip };
 }
 
 /** Compact JSON for storage: zero morphs dropped, values rounded to 3 decimals, colours of unworn items dropped. */
@@ -152,7 +197,10 @@ export function serializeCreatorConfig(config: AvatarCreatorConfig): Record<stri
   const worn = new Set<string>([...Object.values(config.clothing).filter((v): v is string => !!v)]);
   const clothingColors: Record<string, string> = {};
   for (const [k, v] of Object.entries(config.clothingColors)) if (worn.has(k) && v !== '#FFFFFF') clothingColors[k] = v;
-  return { ...config, morphs, heightCm: Math.round(config.heightCm * 10) / 10, clothingColors };
+  const out: Record<string, unknown> = { ...config, morphs, heightCm: Math.round(config.heightCm * 10) / 10, clothingColors };
+  if (config.stylized) out.stylized = serializeStylizedLook(config.stylized, config.sex);
+  else delete out.stylized;
+  return out;
 }
 
 /** Stored size limit of the JSON (the database column check is 16000 bytes). */

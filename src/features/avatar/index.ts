@@ -22,5 +22,6 @@ export const AvatarCreatorScreen = withModuleGate(manifest.id, AvatarCreatorScre
 export { AvatarHomeRedirect } from './components/AvatarHomeRedirect';
 // The 3D avatar for other modules (the 3D rooms draw every player with it).
 export { createAvatarRig, type AvatarRig as CreatorAvatarRig } from './creator3d/runtime/avatarRig';
+export { createRigFor, rigKeyOf, rigKeyOfRig } from './creator3d/runtime/rigFactory';
 export { demoCreatorConfig } from './creator3d/demo';
 export { useCreatorAvatarOf, useMyCreatorAvatar } from './creator3d/hooks/creatorQueries';
