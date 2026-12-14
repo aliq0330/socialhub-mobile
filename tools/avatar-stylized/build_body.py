@@ -95,6 +95,8 @@ def stage_rig(a, W):
     P0 = P * s + off
     sk.t *= s
     sk.t[sk.order[0]] += off
+    for side in (1, -1):
+        log(f'rig: arm length factor {"left" if side > 0 else "right"} {rig.fit_arm_length(P0, J, Wt, sk, Q, side):.3f}')
     rest_world = sk.world()
     for side in (1, -1):
         rig.pose_to(P0, sk, Q, side)

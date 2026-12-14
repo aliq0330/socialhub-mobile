@@ -1,8 +1,8 @@
 """Step 2 of the stylized avatar pipeline: give a stylized (Meshy) body the MakeHuman skeleton of the older creator, so the same
 13 animation clips (idle, walk, run, sit, wave, dance, ...) drive it.
 
-1. The MakeHuman body is scaled to the stylized body's height and its arms and legs are turned to the stylized pose (A-pose,
-   palms forward), by skinning it with its own weights.
+1. The MakeHuman body is scaled to the stylized body's height, its arms are scaled to the stylized arms' length, and its arms and
+   legs are turned to the stylized pose (A-pose or T-pose, palms forward), by skinning it with its own weights.
 2. It is then pulled onto the stylized surface (non-rigid registration: closest points both ways, a smooth displacement field
    solved with a Laplacian term that is relaxed step by step).
 3. Every stylized vertex takes the skin weights of the closest point of the registered MakeHuman body; fingers follow the hand
@@ -129,18 +129,64 @@ def along(curve, dist):
     return curve[k] + (curve[k + 1] - curve[k]) * f
 
 
+def arm_reach(sk, target_pts, side):
+    """(stylized arm length from the MakeHuman shoulder to the finger tips, MakeHuman arm length to the middle finger tip)."""
+    pre = 'Left' if side > 0 else 'Right'
+    jp = sk.joint_positions()
+    chain = [jp[sk.index[n]] for n in (f'{pre}Arm', f'{pre}ForeArm', f'{pre}Hand', f'{pre}HandMiddle1', f'{pre}HandMiddle2',
+                                       f'{pre}HandMiddle3', f'{pre}HandMiddle4')]
+    mh = sum(np.linalg.norm(b - a) for a, b in zip(chain, chain[1:]))
+    curve = arm_curve(target_pts, chain[0], side)
+    # the curve stops 2 cm short of the tip
+    return np.linalg.norm(np.diff(curve, axis=0), axis=1).sum() + 0.02, mh
+
+
+def fit_arm_length(mh, joints, weights, sk, target_pts, side):
+    """Scales one MakeHuman arm (mesh and joints, about the shoulder) to the stylized arm's length. A cartoon arm can be much
+    shorter than the MakeHuman one (the second male body's is 16% shorter): left long, the MakeHuman wrist would land past the
+    stylized finger tips. Call before the rest pose is taken. Returns the factor."""
+    pre = 'Left' if side > 0 else 'Right'
+    reach, mh_len = arm_reach(sk, target_pts, side)
+    k = reach / mh_len
+    a = sk.index[f'{pre}Arm']
+    below = [j for j in range(len(sk.names)) if j != a and _descends(sk, j, a)]
+    jp = sk.joint_positions()
+    S = jp[a].copy()
+    dense = dense_weights(joints, weights, len(sk.names))
+    w_arm = dense[:, [a] + below].sum(1)
+    mh[:] = S + (mh - S) * (1.0 + (k - 1.0) * w_arm)[:, None]
+    new = jp.copy()
+    new[below] = S + (jp[below] - S) * k
+    sk.set_world_positions(new)
+    return k
+
+
+def _descends(sk, j, a):
+    while j >= 0:
+        j = sk.parent[j]
+        if j == a:
+            return True
+    return False
+
+
 def pose_to(mh, sk, target_pts, side):
     """Turns the MakeHuman arm and leg of one side (+1 left, -1 right) so they point like the stylized body's."""
     pre = 'Left' if side > 0 else 'Right'
     jp = sk.joint_positions()
     S, E, Wr = (jp[sk.index[n]] for n in (f'{pre}Arm', f'{pre}ForeArm', f'{pre}Hand'))
     l1, l2 = np.linalg.norm(E - S), np.linalg.norm(Wr - E)
+    finger = [jp[sk.index[n]] for n in (f'{pre}Hand', f'{pre}HandMiddle1', f'{pre}HandMiddle2', f'{pre}HandMiddle3', f'{pre}HandMiddle4')]
+    lh = sum(np.linalg.norm(b - a) for a, b in zip(finger, finger[1:]))
     curve = arm_curve(target_pts, S, side)
-    elbow = along(curve, l1)
+    # elbow and wrist at the MakeHuman proportions of the stylized arm's own length (shoulder to finger tips; the curve stops
+    # 2 cm short of the tip): a cartoon arm can be much shorter than the MakeHuman one
+    reach = np.linalg.norm(np.diff(curve, axis=0), axis=1).sum() + 0.02
+    k = reach / (l1 + l2 + lh)
+    elbow = along(curve, l1 * k)
     sk.rotate_world(f'{pre}Arm', rotation_between(E - S, elbow - S))
     jp = sk.joint_positions()
     E, Wr = jp[sk.index[f'{pre}ForeArm']], jp[sk.index[f'{pre}Hand']]
-    wrist = along(curve, l1 + l2)
+    wrist = along(curve, (l1 + l2) * k)
     sk.rotate_world(f'{pre}ForeArm', rotation_between(Wr - E, wrist - E))
     # legs: nearly vertical, so horizontal slices
     jp = sk.joint_positions()
@@ -201,9 +247,10 @@ def roll_hands(sk, mh_posed, mh_dense, target_pts, side, share=0.5):
     thumb = mh_posed[mh_dense[:, thumb_bones].sum(1) > 0.5].mean(0)
     fm, _ = hand_frame(mh_hand, wrist, d, thumb_hint=thumb)
     side_pts = target_pts[(target_pts[:, 0] * side) > 0.0]
-    # the stylized bodies stand with open palms forward, so their thumbs point away from the body
+    # the stylized bodies stand with open palms forward, so their thumbs point away from the body, across the arm in the
+    # front plane: outwards in an A-pose, up in a T-pose
     fq, cq = hand_frame(side_pts, wrist, d)
-    fq, _ = hand_frame(side_pts, wrist, d, thumb_hint=cq + np.array([side * 1.0, 0, 0]))
+    fq, _ = hand_frame(side_pts, wrist, d, thumb_hint=cq + side * np.cross([0.0, 0.0, 1.0], d))
     rot = fq @ fm.T
     # twist about the forearm axis shared with the forearm, the rest (and any bend) on the hand
     rv = R.from_matrix(rot).as_rotvec()
@@ -290,7 +337,10 @@ def place_joints(sk, posed, reg, target):
     new = joint_from_surface(jp, posed, reg)
     for name in ('Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head'):
         k = sk.index[name]
-        sl = target[(np.abs(target[:, 1] - new[k, 1]) < 0.01) & (np.abs(target[:, 0]) < 0.12)]
+        # the neck joint sits about level with the jaw: its slice would take in the chin, so the neck's depth is read 3.5 cm
+        # lower, on the neck alone (on the second pair of bodies the jaw slice put the joint 4.5 cm in front of the neck)
+        y = new[k, 1] - (0.035 if name == 'Neck' else 0.0)
+        sl = target[(np.abs(target[:, 1] - y) < 0.01) & (np.abs(target[:, 0]) < 0.12)]
         new[k, 0] = 0.0
         new[k, 2] = (sl[:, 2].min() + sl[:, 2].max()) / 2
     for side in ('Left', 'Right'):

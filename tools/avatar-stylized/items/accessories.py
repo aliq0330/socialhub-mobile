@@ -146,10 +146,10 @@ def build_chain(body, sex):
     caster = hair.Caster(body)
     ny = body.joint('Neck')[1]
     if sex == 'male':
-        loop, az = neck_loop(body, caster, 1.476, ny - 0.030, 0.0035)
+        loop, az = neck_loop(body, caster, ny - 0.050, ny - 0.034, 0.0035)
         r = 0.0021
     else:
-        loop, az = neck_loop(body, caster, 1.376, ny - 0.022, 0.0025)
+        loop, az = neck_loop(body, caster, ny - 0.036, ny - 0.032, 0.0025)
         r = 0.0011
     P, F, L = sweep(loop, True, r, r, unit(loop - loop.mean(0)), seg=8)
     parts = [Part(P, F, kind=0, luv=L, weights=body.weights_at(P, F, 4))]

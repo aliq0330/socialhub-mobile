@@ -8,6 +8,7 @@ import numpy as np
 import trimesh
 
 from itemkit import Part, smooth, unit, submesh, add_rim, taubin
+import face
 import rig
 
 N_COL = 96
@@ -20,9 +21,10 @@ HAIRLINE = {
     'female': [(0, 0.052), (25, 0.049), (45, 0.040), (60, 0.026), (72, 0.002), (80, -0.020), (88, -0.012), (102, -0.012),
                (116, -0.038), (136, -0.066), (158, -0.086), (180, -0.092)],
 }
-# Distances from the face landmarks (absolute heights): the top of the brows and the chin.
-BROW_TOP = {'male': 1.668, 'female': 1.557}
-CHIN = {'male': 1.500, 'female': 1.403}
+# From the face landmarks (absolute heights): the top of the brows (peak + 5 mm) and the chin. The woman's long and bob
+# styles end at heights given relative to the chin (they were drawn on the first female body, chin 1.403 m).
+BROW_TOP = {s: face.LANDMARKS[s]['brow'][1][1] + 0.005 for s in ('male', 'female')}
+CHIN = {s: face.LANDMARKS[s]['chin'] for s in ('male', 'female')}
 
 
 def centre(body):
@@ -284,7 +286,7 @@ def female_styles(body):
 
     def long_drop(az):
         a = np.degrees(np.abs(az))
-        side = 1.395 + tips(az, 30, 0.012)
+        side = CHIN['female'] - 0.008 + tips(az, 30, 0.012)
         back = 1.17 + tips(az, 22, 0.035, 0.5)
         y = side + (back - side) * smooth((a - 108) / 30)
         frame_ = smooth((a - 48) / 10)
@@ -303,7 +305,7 @@ def female_styles(body):
     def bob_drop(az):
         a = np.degrees(np.abs(az))
         bang = brow + 0.006 + tips(az, 40, 0.003)
-        side = 1.428 - 0.010 * smooth((a - 120) / 60)
+        side = CHIN['female'] + 0.025 - 0.010 * smooth((a - 120) / 60)
         return bang + (side - bang) * smooth((a - 42) / 14)
 
     bun_dir = unit(np.array([0, 0.78, -0.62]))

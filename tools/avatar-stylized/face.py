@@ -11,13 +11,16 @@ import cv2
 import texture as T
 
 # Front-view landmarks in metres (x: the model's left is +x; the faces are symmetric). y is the height above the floor.
+# Measured 2026-12-14 on the second pair of Meshy bodies (male "Bald_Avatar_T-Pose", female "Open_Arms_Avatar"): the painted
+# eye, brow and lips were found as colour regions on the front picture of the baked face (front_canvas), the nose between
+# the eyes and the mouth in the same proportion as on the first pair.
 LANDMARKS = {
-    'male': {'eye': [0.048, 1.626], 'eyeR': [0.030, 0.019], 'brow': [[0.020, 1.650], [0.052, 1.663], [0.083, 1.652]],
-             'browTh': [0.0085, 0.0035], 'nose': [0.0, 1.583], 'noseR': [0.024, 0.032], 'mouth': [0.0, 1.546],
-             'mouthR': [0.040, 0.016], 'chin': 1.500, 'cheekY': 1.600, 'irisR': 0.0125},
-    'female': {'eye': [0.045, 1.514], 'eyeR': [0.030, 0.020], 'brow': [[0.020, 1.537], [0.050, 1.552], [0.076, 1.545]],
-               'browTh': [0.0065, 0.0025], 'nose': [0.0, 1.488], 'noseR': [0.020, 0.028], 'mouth': [0.0, 1.449],
-               'mouthR': [0.032, 0.014], 'chin': 1.403, 'cheekY': 1.495, 'irisR': 0.0118},
+    'male': {'eye': [0.0515, 1.617], 'eyeR': [0.030, 0.018], 'brow': [[0.021, 1.6415], [0.060, 1.6525], [0.081, 1.6505]],
+             'browTh': [0.0088, 0.0030], 'nose': [0.0, 1.5736], 'noseR': [0.022, 0.029], 'mouth': [0.0, 1.5366],
+             'mouthR': [0.034, 0.015], 'chin': 1.493, 'cheekY': 1.593, 'irisR': 0.0135},
+    'female': {'eye': [0.051, 1.5028], 'eyeR': [0.029, 0.019], 'brow': [[0.021, 1.534], [0.055, 1.5403], [0.0765, 1.5375]],
+               'browTh': [0.0066, 0.0022], 'nose': [0.0, 1.464], 'noseR': [0.020, 0.027], 'mouth': [0.0, 1.4309],
+               'mouthR': [0.033, 0.014], 'chin': 1.392, 'cheekY': 1.481, 'irisR': 0.0132},
 }
 
 MORPHS = ['eyeSize', 'eyeGap', 'eyeTilt', 'noseSize', 'mouthWidth', 'jawWidth']
