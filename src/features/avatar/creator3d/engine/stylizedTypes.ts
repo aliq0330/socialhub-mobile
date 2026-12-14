@@ -2,6 +2,8 @@
  * Types of the stylized avatars (the app's own man and woman: one fixed body each, height, weight and head never change).
  * Pure TypeScript: runs under `node --test`.
  */
+import type { DanceId } from './dances.ts';
+
 
 /** Where an item is worn. `hair` is edited on the Fizik tab; the rest on the Kıyafet tab. */
 export type StylizedSlot = 'hair' | 'top' | 'bottom' | 'shoes' | 'neck' | 'ears' | 'wrist' | 'eyes' | 'head';
@@ -67,4 +69,6 @@ export interface StylizedLook {
   worn: Partial<Record<StylizedSlot, string>>;
   /** Item id -> palette id. */
   colors: Record<string, string>;
+  /** The dance played on the profile page (`DANCES`); absent = the idle animation. */
+  dance?: DanceId;
 }

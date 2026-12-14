@@ -70,6 +70,8 @@ Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buray
 | respawn / back on the road | yola dön | |
 | steering sensitivity | direksiyon hassasiyeti | |
 | km/h | km/sa | |
+| animation (creator tab) | animasyon | Avatar oluşturucunun üçüncü sekmesi (Fizik / Kıyafet / Animasyon) |
+| dance (creator) | dans | 20 dans; özel adlar (YMCA, K-Pop, Twist, Salsa, Rumba, Charleston, Shim Sham) iki dilde aynı kalır |
 
 Yazım kuralları: Türkçe karakterler (ç, ğ, ı, İ, ö, ş, ü) her zaman doğru yazılır; büyük/küçük harf dönüşümü `toLocaleUpperCase('tr-TR')` ile yapılır (İ/ı sorunu).
 Tarih `09 Aralık 2026`, saat 24 saatlik (tr) / 12 saatlik AM-PM (en). Sayılar tr: `1.234,5`; en: `1,234.5`.

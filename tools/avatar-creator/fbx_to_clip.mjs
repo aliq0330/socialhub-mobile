@@ -3,7 +3,7 @@
  * Adds one Mixamo-rig FBX animation (or a single-frame pose) to the avatar animation files (`assets/avatar-creator/<sex>/anims.glb`)
  * and to their `manifest.json` clip list.
  *
- *   node tools/avatar-creator/fbx_to_clip.mjs --fbx <file.fbx> --name "Clip name" [--hold 2] [--sexes male,female] [--check]
+ *   node tools/avatar-creator/fbx_to_clip.mjs --fbx <file.fbx> --name "Clip name" [--hold 2] [--sexes male,female] [--check] [--target dances.glb --fps 20 --no-manifest --in-place]
  *
  * Why a retarget and not a bone-name copy: the names match (`mixamorig:LeftArm` = `LeftArm`), but the rest pose does not (the Mixamo
  * rig stands in a T pose, ours in an A pose) and the bones' local axes differ, so local rotations cannot be copied. Instead the
@@ -24,7 +24,6 @@ import * as THREE from 'three';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const FPS = 30;
 
 // ---------- args
 const args = new Map();
@@ -48,6 +47,14 @@ const hold = Number(args.get('hold') ?? 2);
 const sexes = String(args.get('sexes') ?? 'male,female').split(',');
 const assetsDir = path.resolve(String(args.get('assets') ?? path.join(here, '..', '..', 'assets', 'avatar-creator')));
 const checkOnly = args.get('check') === true;
+/** Key rate of a retargeted clip (frames per second). Dances use 20: the player interpolates, the files stay small. */
+const FPS = Number(args.get('fps') ?? 30);
+/** The animation file the clip goes into (next to anims.glb; the skeleton is always read from anims.glb). */
+const targetName = String(args.get('target') ?? 'anims.glb');
+/** `--no-manifest`: the clip is not added to manifest.json (dances live in their own file and in the app's dance list). */
+const skipManifest = args.get('no-manifest') === true;
+/** `--in-place`: the hips keep their rest position sideways and forwards (only the height moves), so a dance that roams stays in frame. */
+const inPlace = args.get('in-place') === true;
 
 // ---------- GLB io (dense float accessors only: that is all anims.glb holds)
 function readGlb(file) {
@@ -121,6 +128,14 @@ function writeGlb(file, doc, clips) {
   binHead.writeUInt32LE(body.length, 0);
   binHead.writeUInt32LE(0x004e4942, 4);
   fs.writeFileSync(file, Buffer.concat([head, js, binHead, body]));
+}
+
+/** A channel whose value never changes (a still finger, a spine that is not used) is stored as two keys instead of one per frame. */
+function collapseConstant(ch, width) {
+  const n = ch.times.length;
+  if (n <= 2) return ch;
+  for (let f = 1; f < n; f += 1) for (let k = 0; k < width; k += 1) if (Math.abs(ch.values[f * width + k] - ch.values[k]) > 1e-4) return ch;
+  return { ...ch, times: Float32Array.of(ch.times[0], ch.times[n - 1]), values: Float32Array.from([...ch.values.slice(0, width), ...ch.values.slice(0, width)]) };
 }
 
 // ---------- source
@@ -249,7 +264,7 @@ function retargetPose(src, tgt, ratio, stats) {
   const hips = byName.get('Hips').o;
   const sH = src.pos('Hips');
   const sR = src.rest.get('Hips');
-  hips.position.set(ratio * (sH.x - sR.x) + hips.userData.restP.x, ratio * sH.y, ratio * (sH.z - sR.z) + hips.userData.restP.z);
+  hips.position.set(inPlace ? hips.userData.restP.x : ratio * (sH.x - sR.x) + hips.userData.restP.x, ratio * sH.y, inPlace ? hips.userData.restP.z : ratio * (sH.z - sR.z) + hips.userData.restP.z);
   root.updateMatrixWorld(true);
   // how well do the aimed bones now point where the source points
   for (const B of order) {
@@ -275,8 +290,11 @@ else for (let k = 0; k <= Math.round(src.duration * FPS); k += 1) times.push(Mat
 console.log(`${path.basename(fbxPath)}: ${src.bones.size} source bones, ${isPose ? 'single pose' : `${times.length} frames over ${src.duration.toFixed(2)} s`}`);
 
 for (const sex of sexes) {
-  const file = path.join(assetsDir, sex, 'anims.glb');
-  const g = readGlb(file);
+  const file = path.join(assetsDir, sex, targetName);
+  const skeletonFile = path.join(assetsDir, sex, 'anims.glb');
+  const g = readGlb(skeletonFile);
+  // a new target file starts empty: the skeleton of anims.glb without its clips
+  const known = fs.existsSync(file) ? readGlb(file) : { json: { ...g.json, animations: [] }, bin: g.bin };
   const tgt = buildTarget(g);
   tgt.root.traverse((o) => {
     o.userData.restQ = o.quaternion.clone();
@@ -314,7 +332,7 @@ for (const sex of sexes) {
       vals.push(q.x, q.y, q.z, q.w);
       prev = q;
     }
-    channels.push({ node: i, path: 'rotation', times: Float32Array.from(outTimes), values: Float32Array.from(vals) });
+    channels.push(collapseConstant({ node: i, path: 'rotation', times: Float32Array.from(outTimes), values: Float32Array.from(vals) }, 4));
   });
   const hipsIndex = tgt.byName.get('Hips').i;
   channels.push({
@@ -325,13 +343,13 @@ for (const sex of sexes) {
   });
 
   // keep every existing clip as it is, replace one of the same name
-  const existing = g.json.animations
+  const existing = known.json.animations
     .filter((a) => a.name !== clipName)
     .map((a) => ({
       name: a.name,
       channels: a.channels.map((ch) => {
         const s = a.samplers[ch.sampler];
-        return { node: ch.target.node, path: ch.target.path, times: accessor(g, s.input), values: accessor(g, s.output) };
+        return { node: ch.target.node, path: ch.target.path, times: accessor(known, s.input), values: accessor(known, s.output) };
       }),
     }));
   const doc = { ...g.json };
@@ -341,6 +359,10 @@ for (const sex of sexes) {
   delete doc.buffers;
   writeGlb(file, doc, [...existing, { name: clipName, channels }]);
 
+  if (skipManifest) {
+    console.log(`${sex}: wrote "${clipName}" (${outTimes.length} keys, ${channels.length} channels) to ${path.relative(process.cwd(), file)}`);
+    continue;
+  }
   const mfile = path.join(assetsDir, sex, 'manifest.json');
   // patched as text so the rest of the baked manifest stays byte for byte as it was
   const text = fs.readFileSync(mfile, 'utf8');

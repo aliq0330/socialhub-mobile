@@ -6,6 +6,7 @@ import { useStyles, type Theme } from '@/core/theme';
 import { Button, Chip, Text } from '@/shared/components';
 
 import { switchStylizedSex, withStylizedLook } from '../engine/config';
+import { DANCES, isDanceId } from '../engine/dances';
 import {
   FACE_CONTROLS,
   REQUIRED_SLOTS,
@@ -16,6 +17,7 @@ import {
   defaultStylizedLook,
   itemColor,
   paletteHex,
+  setDance,
   setFace,
   setItemColor,
   stylizedData,
@@ -25,13 +27,14 @@ import {
   type StylizedSlot,
 } from '../engine/stylized';
 import { SEXES, type AvatarCreatorConfig } from '../engine/types';
-import { sexLabel, stylizedBrowLabel, stylizedColorLabel, stylizedEyeLabel, stylizedFaceLabel, stylizedItemLabel, stylizedSkinLabel, stylizedSlotLabel, stylizedTabLabel } from '../labels';
+import { danceLabel, sexLabel, stylizedBrowLabel, stylizedColorLabel, stylizedEyeLabel, stylizedFaceLabel, stylizedItemLabel, stylizedSkinLabel, stylizedSlotLabel, stylizedTabLabel } from '../labels';
 import { CreatorSlider } from './CreatorSlider';
 
-/** The two tabs of the stylized creator and their categories (the mockup's layout). */
+/** The three tabs of the stylized creator and their categories (the mockup's layout). */
 export const STYLIZED_TABS = {
   body: ['skin', 'hair', 'face', 'eyes', 'brows'],
   outfit: ['top', 'bottom', 'shoes', 'jewellery', 'accessories'],
+  animation: ['dance'],
 } as const;
 export type StylizedTab = keyof typeof STYLIZED_TABS;
 export type StylizedCategory = (typeof STYLIZED_TABS)[StylizedTab][number];
@@ -48,6 +51,7 @@ const CATEGORY_SLOTS: Readonly<Record<StylizedCategory, readonly StylizedSlot[]>
   shoes: ['shoes'],
   jewellery: ['neck', 'ears', 'wrist'],
   accessories: ['eyes', 'head'],
+  dance: [],
 };
 
 const createStyles = (t: Theme) => ({
@@ -236,6 +240,20 @@ export const StylizedPanel = memo(function StylizedPanel({ category, config, onP
           <Cards options={stylizedData(sex).body.browShapes.map((id) => ({ id, label: stylizedBrowLabel(id) }))} value={look.brow} onPick={(id) => id && set({ ...look, brow: id })} />
           <Text variant="caption" tone="muted">
             {t('avatarCreator.stylized.browHint')}
+          </Text>
+        </Group>
+      );
+      break;
+    case 'dance':
+      body = (
+        <Group label={t('avatarCreator.stylized.danceTitle')}>
+          <Cards
+            options={[{ id: null, label: t('avatarCreator.stylized.danceNone') }, ...DANCES.map((id) => ({ id: id as string | null, label: danceLabel(id) }))]}
+            value={look.dance ?? null}
+            onPick={(id) => set(setDance(look, id !== null && isDanceId(id) ? id : null))}
+          />
+          <Text variant="caption" tone="muted">
+            {t('avatarCreator.stylized.danceHint')}
           </Text>
         </Group>
       );

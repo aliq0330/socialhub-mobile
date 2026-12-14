@@ -19,6 +19,7 @@ import { asStylized, createStylizedConfig, creatorConfigsEqual, normalizeCreator
 import { canRedo, canUndo, commit, createHistory, redo, undo, type History } from '../engine/history';
 import type { CameraFocus } from '../engine/sliders';
 import type { AvatarCreatorConfig } from '../engine/types';
+import { avatarClip } from '../engine/dances';
 import { stylizedTabLabel } from '../labels';
 import type { CreatorStats } from '../runtime/avatarRig';
 import { creatorConfigService } from '../services';
@@ -38,6 +39,7 @@ const CATEGORY_ICON: Readonly<Record<StylizedCategory, IconName>> = {
   shoes: 'footsteps-outline',
   jewellery: 'diamond-outline',
   accessories: 'glasses-outline',
+  dance: 'musical-notes-outline',
 };
 
 /** Where the camera looks for each category. */
@@ -52,9 +54,17 @@ const CATEGORY_FOCUS: Readonly<Record<StylizedCategory, CameraFocus>> = {
   shoes: 'feet',
   jewellery: 'upper',
   accessories: 'face',
+  dance: 'full',
 };
 
-const TAB_ORDER: readonly StylizedTab[] = ['body', 'outfit'];
+/** Label key of each tab (written out so the translation check sees every key). */
+const TAB_KEY: Readonly<Record<StylizedTab, 'avatarCreator.stylized.tab.body' | 'avatarCreator.stylized.tab.outfit' | 'avatarCreator.stylized.tab.animation'>> = {
+  body: 'avatarCreator.stylized.tab.body',
+  outfit: 'avatarCreator.stylized.tab.outfit',
+  animation: 'avatarCreator.stylized.tab.animation',
+};
+
+const TAB_ORDER: readonly StylizedTab[] = ['body', 'outfit', 'animation'];
 
 /** Room for at least two 44 pt buttons per column. */
 const SIDE_MIN = 96;
@@ -285,7 +295,7 @@ export function AvatarCreatorScreen() {
   return (
     <View style={styles.root}>
       <View style={[styles.stage, { height: stageHeight }]}>
-        <CreatorViewport key={viewportKey} ref={viewport} config={shown} focus={focus} clip={present.idleClip} background={theme.colors.surface} onStatus={onStatus} />
+        <CreatorViewport key={viewportKey} ref={viewport} config={shown} focus={focus} clip={category === 'dance' ? avatarClip(present) : present.idleClip} background={theme.colors.surface} onStatus={onStatus} />
         {status !== 'ready' ? (
           <View style={styles.centre} pointerEvents={status === 'error' ? 'auto' : 'none'}>
             {status === 'loading' ? <ActivityIndicator color={theme.colors.primary} /> : null}
@@ -356,7 +366,7 @@ export function AvatarCreatorScreen() {
           {TAB_ORDER.map((id) => (
             <Pressable key={id} accessibilityRole="tab" accessibilityState={{ selected: id === tab }} onPress={() => pickTab(id)} style={[styles.segmentItem, id === tab && styles.segmentOn]}>
               <Text variant="bodyStrong" tone={id === tab ? 'onPrimary' : 'secondary'} numberOfLines={1}>
-                {t(id === 'body' ? 'avatarCreator.stylized.tab.body' : 'avatarCreator.stylized.tab.outfit')}
+                {t(TAB_KEY[id])}
               </Text>
             </Pressable>
           ))}

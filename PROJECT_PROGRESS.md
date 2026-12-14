@@ -762,11 +762,26 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Bilinen sınırlar:** parmaklar kaynak mesh'te hâlâ birbirine yakın (aralarını açmadım); ayak parmakları mesh'te kaynaşık, komşu parmakların büyük ve bağımsız bükülmesi aralarında yırtılma yapar; klipler ayak parmağı kemiklerini henüz oynatmıyor; üçgen sayısı arttı (31k + öğeler), telefonda fps ölçülmedi. Meshy planı/lisansı hâlâ **Doğrulanması gerekiyor** (bölüm 10aw).
 - **Etiket:** `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.** PR açılmadı, birleştirilmedi (sahibin görsel onayı bekleniyor, RULES.md M.4).
 
+## 10ba. Animasyon sekmesi: 20 dans, profilde oynatma (2026-12-14, sahibin isteği: "avatar oluşturma alanında dans hareketlerinden en kullanışlı 20 tane ... fizik kıyafet animasyon olarak gözüksün ... profilde avatar kısmına gelince seçtiği dans oynasın")
+- **Ne yapıldı:** Oluşturucuda **Fizik / Kıyafet / Animasyon** üç sekme; Animasyon sekmesinde **Dans** kategorisi: "Dans yok" + 20 dans (Makarena, YMCA, Tavuk dansı, K-Pop, Twist, Lahana bahçesi, Kol dalgası, Çatıyı kaldır, Kaburga vuruşu, Koşan adam, Vücut dalgası, Tekme adımı, Kayma adımı, Salsa, Salsa dönüşü, Rumba, Charleston, Shim Sham, Rockette tekmesi, Afrika noodle). Seçim oluşturucuda önizlenir, `stylized.dance` olarak aynı `creator_config` JSON'una kaydedilir (**migration yok**: kolon kontrolü anahtar kısıtlamıyor, ~20 bayt eklenir; bilmeyen okuyucu alanı yok sayar). **Profil sayfasında** (`Avatar3DView`: kendi ve başkasının avatar bölümü) avatar seçilen dansı oynar; dans yoksa eski bekleme animasyonu. Oluşturucunun diğer sekmelerinde bekleme animasyonu kalır (yüz/kıyafet düzenlemesi rahat olsun).
+- **Seçim ölçütü:** SeedeXR `dance` kategorisinden (132 klip) döngülü, yerinde/yerine dönen, 2-12 sn, herkesin tanıdığı ve çeşitli (pop, hip-hop, latin, swing, jazz). Kök hareketi 0,4 m'den fazla gezinen 8 klip `--in-place` ile yerinde tutuldu.
+- **Teknik:** `engine/dances.ts` (saf), `StylizedLook.dance?`, `setDance`, `avatarClip`; klipler yeni `assets/avatar-creator/<cinsiyet>/dances.glb` (her biri 2,3 MB, 20 anahtar/sn, sabit kemikler 2 anahtar) - `anims.glb` ve oda avatarları **değişmedi**; `stylizedRig` dans dosyasını ilk dans oynatılırken okur (o ana kadar bekleme sürer). `fbx_to_clip.mjs` yeni seçenekler: `--target`, `--fps`, `--no-manifest`, `--in-place`; `gen_assets_ts.py` `dances` yolunu üretir.
+- **Gerçek sonuçlar:** `tsc` temiz; `npm test` **1211/1211** (11 yeni test: `dances.test.ts`); `i18n:check` 63/63 (YMCA, K-Pop, Twist, Salsa, Rumba, Charleston, Shim Sham iki dilde aynı özel ad olarak izin listesine eklendi). Başsız Chromium (yazılım WebGL) ile **iki gövdede 20 dansın** döngünün %0/25/50/75 karelerinden kontak sayfası: pozlar dansın adına uyuyor, ayaklar yerde, kalçada kırılma yok.
+- **Lisans:** SeedeXR deposu MIT ama klip kaynağı açıklanmıyor (iskelet ve adlar Mixamo gibi); "El belde" kliple aynı **deneme klibi** durumu: genel yayından önce sahibi karar verecek (`assets/characters/THIRD_PARTY.md`).
+- **Doğrulanmadı:** Sekme ekranı, dosyanın tembel yüklenmesi ve profilde oynatma **telefonda (Expo Go / expo-gl) çalıştırılmadı**; hareketli avatarla fps ölçülmedi; dans seçimi veritabanına gerçek kullanıcıyla kaydedilip başka bir hesaptan izlenmedi (kayıt biçimi birim testiyle doğrulandı).
+- **Etiket:** `UI_ONLY` (masaüstü Chromium + birim testleri). `DEVICE_TESTED` değil.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-14
+- **Görev:** Oluşturucuya Animasyon sekmesi ve 20 dans, profilde seçilen dansın oynaması (bölüm 10ba); aynı PR'a eller/ayaklar/ayak parmağı kemikleri (bölüm 10az) dahil.
+- **Önemli dosyalar:** `src/features/avatar/creator3d/{engine/dances.ts,engine/stylized.ts,runtime/stylizedRig.ts,components/{StylizedPanel,Avatar3DView}.tsx,screens/AvatarCreatorScreen.tsx,__tests__/dances.test.ts}`, `assets/avatar-creator/*/dances.glb`, `tools/avatar-creator/fbx_to_clip.mjs`, `src/core/i18n/locales/*/avatarCreator.ts`, `docs/AVATAR-CREATOR.md`, `assets/characters/THIRD_PARTY.md`.
+- **Son durum:** `tsc` temiz, `npm test` 1211/1211, `i18n:check` temiz; dalda commit (`claude/youthful-planck-nwtm00`). Telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-14
 - **Görev:** Stilize avatarlarda eller/ayaklar için ayrı üçgen bütçesi ve doku payı, gri dokunun onarımı, her ayağa 5 ayak parmağı kemiği (bölüm 10az); öncesinde zor animasyonlar mockup'ı (bölüm 10ay).
 - **Önemli dosyalar:** `tools/avatar-stylized/{body_prepare.py,build_body.py,texture.py,toes.py,skeleton.py,itemkit.py,common.py,README.md}`, `assets/avatar-stylized/*`, `src/features/avatar/creator3d/engine/stylizedData.ts`.
-- **Son durum:** `tsc` temiz, `npm test` 1200/1200, başsız Chromium'da önce/sonra görsel kontrol; dalda commit (`claude/youthful-planck-nwtm00`), PR yok, birleştirilmedi. Telefonda denenmedi.
+- **Son durum:** `tsc` temiz, `npm test` 1200/1200, başsız Chromium'da önce/sonra görsel kontrol; dalda commit. Telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-14

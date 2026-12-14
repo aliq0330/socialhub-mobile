@@ -177,7 +177,8 @@ export function switchStylizedSex(config: AvatarCreatorConfig, sex: Sex): Avatar
   const keep = config.stylized;
   const next = createStylizedConfig(sex, config.updatedAt);
   if (!keep) return next;
-  const look = { ...next.stylized!, skin: keep.skin, eyes: keep.eyes, brow: keep.brow, hairColor: keep.hairColor };
+  const look: StylizedLook = { ...next.stylized!, skin: keep.skin, eyes: keep.eyes, brow: keep.brow, hairColor: keep.hairColor };
+  if (keep.dance) look.dance = keep.dance;
   return { ...withStylizedLook(next, look), expression: config.expression, idleClip: config.idleClip };
 }
 
