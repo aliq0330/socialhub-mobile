@@ -57,7 +57,7 @@ size, the full beard at half its triangles with the skin under it shaded.*
 | Beard/moustache | 4 real meshes (male), any colour; full beard thinned from 47 856 to 23 886 triangles and goatee from 20 754 to 12 222 by dropping whole cards (`tools/avatar-creator/thin_cards.py`, seed 7) | render; test "the thinned beards stay inside the mobile budget" |
 | Modular clothing | 44 separate GLB items (tops, jackets, bottoms, dress, shoes, hats, glasses, watches, necklaces, rings, earrings) skinned to the same skeleton; every item vertex bound to 4 body vertices so clothes follow every body morph | test "clothes follow the body (deformation transfer)"; renders at 152–200 cm |
 | No clipping | (1) body vertices under a garment are hidden (MakeHuman rule); (2) a garment's triangles over body covered by a higher-layer garment are hidden (`coverMaskFor`); (3) depth priority per layer; (4) clash rules (oversized tee + blazer etc.); (5) **tuck**: a tucked top (blouse, tank, shirt and tie) is pulled to the body inside the trousers' region (`tuckMaskFor` grown 2 rings, `tuckRestPositions`); (6) **lift**: a bottom whose waistband shows is moved 8 mm out along the body normal (`bottomWaistShows`, `inflateRestPositions`), because tight shorts/trousers were baked partly inside the skin | tests "a tucked garment is pulled …", "a lifted bottom moves …", "trousers are lifted … only while their waistband shows"; every top × every jacket rendered for both sexes; waist renders above |
-| Animations | 13 CMU mocap clips (idle, walk, run, wave, cheer, clap, laugh, talk, dance, bow, thumbs up, look around, sit) | render |
+| Animations | 13 CMU mocap clips (idle, walk, run, wave, cheer, clap, laugh, talk, dance, bow, thumbs up, look around, sit) + 1 retargeted Mixamo-rig pose, "Left hand on hip" (2026-12-14, an emote of the 3D rooms, see below) | render; `__tests__/poseClip.test.ts` |
 | Undo/redo, random, reset, compare, favourites (5), views, saved camera angle, auto face zoom | `engine/history.ts`, `engine/camera.ts`, screen | tests "undo and redo", "random looks are reproducible and valid", local store tests |
 | Settings as JSON (not geometry) | `AvatarCreatorConfig` v1, sparse, < 16 KB, tolerant reader | tests "normalize is tolerant and clamps", "round-trips through its stored JSON and stays small" |
 | Supabase | `avatars.creator_config jsonb` (additive) + column grants; RLS of `avatars` unchanged | `supabase/verification/local_avatar_creator.py` 26/26 on local Postgres 16 |
@@ -149,11 +149,35 @@ python3 tools/avatar-creator/gen_assets_ts.py           # → runtime/generatedA
 - Favourites and the camera angle are device-only (no `avatar_favorites` table); `avatar_presets` / `avatar_assets` rows for the creator
   were not added: the catalogue is the bundled manifest.
 
+## Adding a clip from a Mixamo-rig FBX (`tools/avatar-creator/fbx_to_clip.mjs`, 2026-12-14)
+
+`node tools/avatar-creator/fbx_to_clip.mjs --fbx <file.fbx> --name "Clip name" [--hold 2] [--sexes male,female] [--check]` (needs `npm ci`; no
+Python, no Blender). It retargets one animation, or a single-frame pose (written as a hold of `--hold` seconds), onto the creator skeleton of
+both sexes and appends it to `assets/avatar-creator/<sex>/anims.glb` and to `manifest.json`'s clip list; a clip of the same name is replaced and
+the other clips stay bit for bit as they were (checked). The stylized avatars play the same `anims.glb`, so one clip serves both rigs.
+
+Bone names match (`mixamorig:LeftArm` = `LeftArm`) but the rest pose does not (Mixamo T pose, ours A pose; different bone axes), so local
+rotations are not copied. The source is posed with three.js' `FBXLoader`, then each of our bones is aimed in world space at the direction its
+source bone points (bone to main child); hips, spine, forearms and hands get a second vector to fix the roll; the hips translation is scaled by
+the rest hip heights. Bones the source lacks (jaw, eyes, WeaponR) keep their rest rotation. `--check` only prints the aim error per bone.
+
+First clip added this way: **"Left hand on hip"** (`CREATOR_CLIPS`, label key `avatarCreator.clip.handOnHip`), from the pose
+`poses/postures/left-hand-on-hip.fbx` of SeedeXR/fbx-animations-curated. It is the emote **Hand on hip / El belde** of the 3D rooms
+(`world/engine/interactions.ts`, id `handOnHip`, 6 s, ends when the player moves, like every emote). It is one still pose, so the avatar holds it
+without any movement (the 0.3 s cross-fade of `play()` makes the change in and out).
+Checked: `poseClip.test.ts` poses the skeleton from the baked file and checks hand at the waist, elbow out, right arm down, feet on the floor,
+both sexes; rendered in headless Chromium (software WebGL, not a phone) with the classic and the stylized bodies next to the source skeleton
+(`docs/avatar-creator/left-hand-on-hip.jpg`: left the stylized man, right the stylized woman; the thin line figure beside each is the source pose).
+Known small flaw: on the stylized man the hand lands a little towards the front of the belly instead of exactly on the side of the hip (his waist is
+narrower than the source rig's); the left foot is raised on its toes because the source pose is.
+
 ## Licences
 
 Ara 3D Gen (MIT) as exporter; MakeHuman base meshes, targets, skins, eyes, brows, hair, clothes from MakeHuman (CC0) and CC0 community
 packs as listed upstream; motion clips derived from the CMU Graphics Lab Motion Capture Database (free use, attribution requested).
-Hazel and amber eyes and the thinned beards are derived from those CC0 files (same licence). The realistic face (morph and skin
+The "Left hand on hip" pose comes from `SeedeXR/fbx-animations-curated` (repository licence MIT, (c) 2026 Seede XR Studios); that repository does not
+say where its clips originate, and its rig and clip names are those of Adobe Mixamo, so **the origin and the terms of use of this one pose are not
+confirmed** (`assets/characters/THIRD_PARTY.md`). Hazel and amber eyes and the thinned beards are derived from those CC0 files (same licence). The realistic face (morph and skin
 pictures) comes from Meshy AI output: CC BY 4.0 with credit to Meshy on the free plan, owned by the customer on a paid plan
 (owner's statement 2026-12-10: a paid plan was used; portraits are AI-generated and show no real person). Recorded in
 `assets/characters/THIRD_PARTY.md`.

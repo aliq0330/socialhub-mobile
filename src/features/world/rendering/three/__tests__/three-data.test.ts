@@ -9,11 +9,11 @@ import { tagAt, type TagSpot } from '../labelHit.ts';
 import { clipFor, defaultAvatarFor, sceneYaw, standInColors } from '../roomAvatars.ts';
 import { WALL_HEIGHT, buildSceneSpec, classifyCollider } from '../sceneSpec.ts';
 
-const ANIMATIONS: PlayerAnimation[] = ['idle', 'walk', 'run', 'wave', 'dance', 'sit', 'stand', 'clap', 'laugh', 'cry', 'celebrate'];
+const ANIMATIONS: PlayerAnimation[] = ['idle', 'walk', 'run', 'wave', 'dance', 'sit', 'stand', 'clap', 'laugh', 'cry', 'celebrate', 'handOnHip'];
 
 describe('players drawn with their 3D avatars', () => {
   it('movement and emotes pick a clip that exists in the avatar animation file; movement wins over an emote', () => {
-    const clips = new Set(['Idle', 'Walk', 'Run', 'Wave', 'Cheer', 'Clap', 'Laugh', 'Talk', 'Dance (groove)', 'Bow', 'Thumbs up', 'Look around', 'Sit idle (chair)']);
+    const clips = new Set(['Idle', 'Walk', 'Run', 'Wave', 'Cheer', 'Clap', 'Laugh', 'Talk', 'Dance (groove)', 'Bow', 'Thumbs up', 'Look around', 'Sit idle (chair)', 'Left hand on hip']);
     for (const move of ['idle', 'walk', 'run', 'sit'] as const) for (const a of ANIMATIONS) assert.ok(clips.has(clipFor(move, a)), `${move}/${a}`);
     assert.equal(clipFor('walk', 'wave'), 'Walk');
     assert.equal(clipFor('run', 'idle'), 'Run');
@@ -21,6 +21,9 @@ describe('players drawn with their 3D avatars', () => {
     assert.equal(clipFor('idle', 'wave'), 'Wave');
     assert.equal(clipFor('idle', 'dance'), 'Dance (groove)');
     assert.equal(clipFor('idle', 'cry'), 'Idle');
+    assert.equal(clipFor('idle', 'handOnHip'), 'Left hand on hip');
+    assert.equal(clipFor('walk', 'handOnHip'), 'Walk');
+    assert.equal(clipFor('sit', 'handOnHip'), 'Sit idle (chair)');
   });
   it('someone without a 3D avatar gets the default one, the same every time, and both sexes occur', () => {
     const a = defaultAvatarFor('user-1');

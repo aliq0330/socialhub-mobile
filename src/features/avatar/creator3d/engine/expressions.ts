@@ -36,7 +36,7 @@ export function blinkWeight(t: number): number {
 }
 
 /** Animation clips the creator offers (names as baked into anims.glb). */
-export const CREATOR_CLIPS = ['Idle', 'Walk', 'Run', 'Wave', 'Cheer', 'Clap', 'Laugh', 'Talk', 'Dance (groove)', 'Bow', 'Thumbs up', 'Look around', 'Sit idle (chair)'] as const; // i18n-ignore: clip names inside the GLB file
+export const CREATOR_CLIPS = ['Idle', 'Walk', 'Run', 'Wave', 'Cheer', 'Clap', 'Laugh', 'Talk', 'Dance (groove)', 'Bow', 'Thumbs up', 'Look around', 'Sit idle (chair)', 'Left hand on hip'] as const; // i18n-ignore: clip names inside the GLB file
 export type CreatorClip = (typeof CREATOR_CLIPS)[number];
 
 /** Translation key suffix for a clip name. */
@@ -54,4 +54,5 @@ export const CLIP_KEY: Readonly<Record<CreatorClip, string>> = {
   'Thumbs up': 'thumbsUp',
   'Look around': 'lookAround',
   'Sit idle (chair)': 'sit',
+  'Left hand on hip': 'handOnHip',
 };

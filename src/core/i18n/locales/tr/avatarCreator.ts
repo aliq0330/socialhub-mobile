@@ -422,6 +422,7 @@ export default {
     thumbsUp: "Başparmak",
     lookAround: "Etrafa bakma",
     sit: "Oturma",
+    handOnHip: "El belde",
   },
   stylized: {
     tab: { body: "Fizik", outfit: "Kıyafet" },

@@ -6,7 +6,7 @@ import { EMOTES, EmoteGate, RateLimiter, RemoteEmoteLimiter, getEmote } from '..
 
 describe('emotes', () => {
   it('provides every required social interaction', () => {
-    for (const id of ['wave', 'clap', 'dance', 'salute', 'laugh', 'cry', 'heart', 'confetti']) assert.ok(getEmote(id), id);
+    for (const id of ['wave', 'clap', 'dance', 'salute', 'laugh', 'cry', 'handOnHip', 'heart', 'confetti']) assert.ok(getEmote(id), id);
     assert.equal(new Set(EMOTES.map((e) => e.id)).size, EMOTES.length);
   });
 

@@ -23,6 +23,7 @@ export const EMOTES: readonly EmoteDefinition[] = [
   { id: 'salute', get label() { return translate('multiplayer.interactions.salute'); }, icon: '🫡', animation: 'wave', duration: 1500, cooldown: 1 },
   { id: 'laugh', get label() { return translate('multiplayer.interactions.laugh'); }, icon: '😂', animation: 'laugh', duration: 2500, cooldown: 1 },
   { id: 'cry', get label() { return translate('multiplayer.interactions.cry'); }, icon: '😢', animation: 'cry', duration: 3000, cooldown: 1 },
+  { id: 'handOnHip', get label() { return translate('multiplayer.interactions.handOnHip'); }, icon: '💁', animation: 'handOnHip', duration: 6000, cooldown: 1, loop: true },
   { id: 'heart', get label() { return translate('multiplayer.interactions.heart'); }, icon: '❤️', animation: 'celebrate', effect: 'heart', duration: 2000, cooldown: 1 },
   { id: 'confetti', get label() { return translate('multiplayer.interactions.confetti'); }, icon: '🎉', animation: 'celebrate', effect: 'confetti', duration: 2500, cooldown: 3 },
 ];

@@ -121,6 +121,7 @@ export default {
     clap: 'Clap',
     confetti: 'Confetti',
     cry: 'Cry',
+    handOnHip: 'Hand on hip',
     heart: 'Heart',
     laugh: 'Laugh',
     salute: 'Salute',
