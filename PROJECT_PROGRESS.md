@@ -244,7 +244,7 @@ Son doğrulama: `phase-5-chat-communities` dalı, 2026-12-09 (Chat satırları);
 | [#80](https://github.com/aliq0330/socialhub-mobile/pull/80) | `claude/awesome-feynman-kx046q` | **MERGED** (sahibin onayı "...entegre et ... ve merge et", 2026-12-14) | Stilize avatarlar: Meshy erkek/kadın gövde, cinsiyete özel öğeler (kargo pantolon dahil), Fizik/Kıyafet oluşturucu |
 | [#81](https://github.com/aliq0330/socialhub-mobile/pull/81) | `claude/awesome-feynman-kx046q` | **MERGED** (sahibin onayı "Kalıcı kuralları merge et", 2026-12-14) | RULES.md bölüm M (avatarlar) + PR #80 ilerleme notu |
 | [#83](https://github.com/aliq0330/socialhub-mobile/pull/83) | `claude/awesome-feynman-kx046q` | **MERGED** (sahibin onayı "Evet yap ve merge et", 2026-12-14) | Stilize kıyafetler bedene oturdu, erkek tişörtü içeride |
-| [#84](https://github.com/aliq0330/socialhub-mobile/pull/84) | `claude/stoic-franklin-9wipqs` | Açıldı; sahibin birleştirme onayı istekte var ("... merge et", 2026-12-14) | Yeni stilize gövdeler (Bald_Avatar_T-Pose, Open_Arms_Avatar) + öğelerin yeniden oturtulması |
+| [#84](https://github.com/aliq0330/socialhub-mobile/pull/84) | `claude/stoic-franklin-9wipqs` | **MERGED** (`fc4d2a3`, sahibin onayı "... merge et", 2026-12-14; PR'da CI yeşil) | Yeni stilize gövdeler (Bald_Avatar_T-Pose, Open_Arms_Avatar) + öğelerin yeniden oturtulması |
 Birleştirme onayı: #8 ve #9 kullanıcı açıkça isteyerek birleştirildi (RULES.md madde 2.1).
 Not: Deploy workflow'u `main` push'ta PR #8 sonrası bir kez **başarısız** oldu (database-plan, Baseline'dan önce; beklenen koruma); Baseline sonrası elle çalıştırılan Deploy `plan_only` başarılı.
 
@@ -739,12 +739,13 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.** Bu görevde 3D odada (dünya) yeni gövde ayrıca açılıp bakılmadı (aynı `rigFactory` ve dosyalar kullanılıyor; Doğrulanması gerekiyor).
 - **Bilinen küçük kusurlar:** erkek yuvarlak yaka hafif V gibi duruyor; yürürken kadının uyluğu etek ucunda küçük bir çentik açıyor; kısa/yana taranmış erkek saçı hâlâ hafif kase gibi; dağınık saç kasketin altından yanlarda biraz görünüyor.
 - **Lisans AÇIK:** sahibin "ücretli Meshy planı" beyanı ilk çift içindi; bu iki dosyanın planı **Doğrulanması gerekiyor** (ücretsiz plansa CC BY 4.0, "Meshy AI" atfı gerekir). `assets/characters/THIRD_PARTY.md` güncellendi.
+- **Birleşme (2026-12-14):** PR #84 **MERGED** (`fc4d2a3`); `main`'de CI, Web ve Deploy yeşil (`checks`, `database-plan`, `functions`, `app` başarılı; `database` atlandı: yeni migration yok). EAS `preview` güncellemesi yayımlandı, grup `5f421bec-cc1c-4dd6-8f65-74551022e72e`. **Telefonda denenmedi.**
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-14
 - **Görev:** Oluşturucudaki stilize gövdeler sahibin iki yeni Meshy modeliyle değiştirildi, tüm öğeler yeniden oturtuldu (bölüm 10aw).
 - **Önemli dosyalar:** `tools/avatar-stylized/{rig.py,build_body.py,face.py,README.md}`, `tools/avatar-stylized/items/{garments,accessories,hair,cargo}.py`, `assets/avatar-stylized/*`, `src/features/avatar/creator3d/engine/stylizedData.ts`, `assets/characters/THIRD_PARTY.md`, `RULES.md` (M.1), `docs/avatar-creator/stylized-bodies-2.jpg`.
-- **Son durum:** `tsc` temiz, `npm test` 1200/1200, `i18n:check` temiz, web dışa aktarma derlendi, Chromium'da görsel kontrol; PR [#84](https://github.com/aliq0330/socialhub-mobile/pull/84) açıldı (sahibin onayı istekte). Telefonda denenmedi; yeni Meshy dosyalarının plan/lisans durumu doğrulanmadı.
+- **Son durum:** `tsc` temiz, `npm test` 1200/1200, `i18n:check` temiz, web dışa aktarma derlendi, Chromium'da görsel kontrol; PR [#84](https://github.com/aliq0330/socialhub-mobile/pull/84) MERGED, EAS `preview` grubu `5f421bec`. Telefonda denenmedi; yeni Meshy dosyalarının plan/lisans durumu doğrulanmadı.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-14
