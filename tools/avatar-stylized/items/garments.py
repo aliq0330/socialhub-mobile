@@ -7,12 +7,15 @@ from itemkit import Part, smooth, unit, submesh, taubin, boundary_loops, boundar
 import rig
 
 TEE = {
-    # both fitted and tucked in: the male tee into the trousers (its hem ends under the waistband), the female into the skirt
-    'male': {'hem': 1.025, 'sleeve': 0.150, 'neck_back': 1.478, 'neck_front': 1.440, 'neck_w': 0.075, 'arm_x': 0.17,
-             'neck_p': [0.0, 1.470, 0.0], 'neck_n': [0.0, 1.0, 0.42],
+    # both fitted and tucked in: the male tee into the trousers (its hem ends under the waistband), the female into the skirt.
+    # Neckline (2026-12-14, second pair of bodies): their necks are thinner, sit 1.5-2 cm further back and meet the shoulders
+    # a little lower, so the neckline is lower and narrower and its front is measured from the neck's own front (neck_z: how
+    # far the front of the neck is behind the first bodies' neck front)
+    'male': {'hem': 1.025, 'sleeve': 0.150, 'neck_back': 1.466, 'neck_front': 1.445, 'neck_w': 0.065, 'neck_z': -0.015,
+             'arm_x': 0.17, 'neck_p': [0.0, 1.460, 0.0], 'neck_n': [0.0, 1.0, 0.42],
              'ease_chest': 0.004, 'ease_hem': 0.006, 'ease_sleeve': 0.007, 'flare': 0.004, 'over': 0.0},
-    'female': {'hem': 0.960, 'sleeve': 0.115, 'neck_back': 1.372, 'neck_front': 1.322, 'neck_w': 0.080, 'arm_x': 0.15,
-               'neck_p': [0.0, 1.338, 0.0], 'neck_n': [0.0, 1.0, 0.8],
+    'female': {'hem': 0.960, 'sleeve': 0.115, 'neck_back': 1.360, 'neck_front': 1.318, 'neck_w': 0.070, 'neck_z': -0.021,
+               'arm_x': 0.15, 'neck_p': [0.0, 1.328, 0.0], 'neck_n': [0.0, 1.0, 0.8],
                'ease_chest': 0.003, 'ease_hem': 0.003, 'ease_sleeve': 0.005, 'flare': 0.003, 'over': 0.0},
 }
 
@@ -20,7 +23,7 @@ TEE = {
 def neck_height(cfg, P):
     """Height of the neckline over (x, z): the back is level, the front dips in a curve (crew or scoop)."""
     x, z = P[..., 0], P[..., 2]
-    front = smooth((z + 0.02) / 0.06)
+    front = smooth((z - cfg.get('neck_z', 0.0) + 0.02) / 0.06)
     dip = (cfg['neck_back'] - cfg['neck_front']) * np.clip(1 - (x / cfg['neck_w']) ** 2, 0, 1) ** 1.2
     return cfg['neck_back'] - front * dip
 
@@ -285,7 +288,9 @@ def build_skirt(body):
     w /= w.sum(1, keepdims=True)
     part = Part(P2, F2, kind=0, nrm=N2, luv=L2, weights=w)
     c = body.centroid
-    hidden = (c[:, 1] < SKIRT['waist'] - 0.01) & (c[:, 1] > 0.80) & (np.abs(c[:, 0]) < 0.25)
+    # down to just above the hem (not only to the crotch): the second female body's own shorts reach the mid thigh, and a thigh
+    # swinging forward while walking would show them through the skirt
+    hidden = (c[:, 1] < SKIRT['waist'] - 0.01) & (c[:, 1] > SKIRT['hem'] + 0.02) & (np.abs(c[:, 0]) < 0.25)
     return [part], hidden
 
 

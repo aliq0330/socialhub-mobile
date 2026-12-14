@@ -13,9 +13,11 @@ from scipy.interpolate import PchipInterpolator
 from itemkit import Part, smooth, unit, subdivide, taubin, submesh
 import rig
 
-# source frame -> body frame: new = (old - SHIFT) * SCALE (the male source GLB scaled to 1.78 m, feet on the floor)
-SCALE = 1.78 / (0.951083 + 0.95171499)
-SHIFT = np.array([(-0.59489 + 0.59455001) / 2, -0.95171499, 0.0])
+# source frame -> body frame: new = (old - SHIFT) * SCALE (the male source GLB scaled to 1.78 m, feet on the floor). Since
+# 2026-12-14 the male source is "Bald_Avatar_T-Pose" (also about 1.90 m tall in Meshy's frame, so the design keeps its size);
+# the first male source was y -0.95171499..0.951083, x -0.59489..0.59455001.
+SCALE = 1.78 / (0.950893 + 0.952036)
+SHIFT = np.array([(-0.728776 + 0.728152) / 2, -0.952036, 0.0])
 
 WAIST, XMAX = 0.18, 0.30
 LEN = {'pants': -0.82, 'shorts': -0.42}
