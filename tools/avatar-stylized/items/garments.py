@@ -7,10 +7,10 @@ from itemkit import Part, smooth, unit, submesh, taubin, boundary_loops, boundar
 import rig
 
 TEE = {
-    # male: worn over the trousers (its lower part clears any waistband); female: fitted and tucked into the skirt
-    'male': {'hem': 0.960, 'sleeve': 0.150, 'neck_back': 1.478, 'neck_front': 1.440, 'neck_w': 0.075, 'arm_x': 0.17,
+    # both fitted and tucked in: the male tee into the trousers (its hem ends under the waistband), the female into the skirt
+    'male': {'hem': 1.025, 'sleeve': 0.150, 'neck_back': 1.478, 'neck_front': 1.440, 'neck_w': 0.075, 'arm_x': 0.17,
              'neck_p': [0.0, 1.470, 0.0], 'neck_n': [0.0, 1.0, 0.42],
-             'ease_chest': 0.004, 'ease_hem': 0.009, 'ease_sleeve': 0.007, 'flare': 0.004, 'over': 0.030},
+             'ease_chest': 0.004, 'ease_hem': 0.006, 'ease_sleeve': 0.007, 'flare': 0.004, 'over': 0.0},
     'female': {'hem': 0.960, 'sleeve': 0.115, 'neck_back': 1.372, 'neck_front': 1.322, 'neck_w': 0.080, 'arm_x': 0.15,
                'neck_p': [0.0, 1.338, 0.0], 'neck_n': [0.0, 1.0, 0.8],
                'ease_chest': 0.003, 'ease_hem': 0.003, 'ease_sleeve': 0.005, 'flare': 0.003, 'over': 0.0},
