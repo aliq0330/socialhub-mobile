@@ -3,17 +3,17 @@ import math
 
 import numpy as np
 
-from itemkit import Part, smooth, unit, submesh, taubin, boundary_loops, fill_concave, add_rim, clip_by_field
+from itemkit import Part, smooth, unit, submesh, taubin, boundary_loops, boundary_vertices, fill_concave, add_rim, clip_by_field
 import rig
 
 TEE = {
     # male: worn over the trousers (its lower part clears any waistband); female: fitted and tucked into the skirt
-    'male': {'hem': 0.955, 'sleeve': 0.165, 'neck_back': 1.478, 'neck_front': 1.440, 'neck_w': 0.075, 'arm_x': 0.17,
+    'male': {'hem': 0.960, 'sleeve': 0.150, 'neck_back': 1.478, 'neck_front': 1.440, 'neck_w': 0.075, 'arm_x': 0.17,
              'neck_p': [0.0, 1.470, 0.0], 'neck_n': [0.0, 1.0, 0.42],
-             'ease_chest': 0.010, 'ease_hem': 0.045, 'ease_sleeve': 0.016, 'flare': 0.012, 'over': True},
+             'ease_chest': 0.004, 'ease_hem': 0.009, 'ease_sleeve': 0.007, 'flare': 0.004, 'over': 0.030},
     'female': {'hem': 0.960, 'sleeve': 0.115, 'neck_back': 1.372, 'neck_front': 1.322, 'neck_w': 0.080, 'arm_x': 0.15,
                'neck_p': [0.0, 1.338, 0.0], 'neck_n': [0.0, 1.0, 0.8],
-               'ease_chest': 0.006, 'ease_hem': 0.004, 'ease_sleeve': 0.010, 'flare': 0.010, 'over': False},
+               'ease_chest': 0.003, 'ease_hem': 0.003, 'ease_sleeve': 0.005, 'flare': 0.003, 'over': 0.0},
 }
 
 
@@ -60,8 +60,10 @@ def tee_field(body, cfg, V, W):
         t, a, ax = arm_param(body, V, side)
         rel = V - a
         radial = np.linalg.norm(rel - np.outer(rel @ ax, ax), axis=1)
-        on_arm = ((V[:, 0] * side) > cfg['arm_x'] - 0.04) & (radial < 0.075) & (t > 0.03)
-        fields.append(np.where(on_arm, t - cfg['sleeve'], -1.0))
+        wa = W[:, cols].sum(1)
+        # only the arm's own surface: the plane across the sleeve end must not notch the torso under the armpit
+        on_arm = ((V[:, 0] * side) > cfg['arm_x'] - 0.04) & (radial < 0.075) & (t > 0.03) & (wa > 0.6)
+        fields.append(np.where(on_arm, t - cfg['sleeve'], np.minimum(-0.01, -(wa - 0.6) * 0.0)))
     return fields
 
 
@@ -90,7 +92,7 @@ def build_tee(body, sex):
     neck_n = unit(np.array(cfg['neck_n']))
     neck_p = np.array(cfg['neck_p'])
     # bridge the hollows of the chest and back, then the ease
-    V = fill_concave(V, F, 40 if sex == 'male' else 90, mask=(V[:, 1] > cfg['hem'] + 0.1).astype(float) * (1 - (np.abs(V[:, 0]) > 0.17)))
+    V = fill_concave(V, F, 25 if sex == 'male' else 45, mask=smooth((V[:, 1] - cfg['hem'] - 0.05) / 0.12) * smooth((0.19 - np.abs(V[:, 0])) / 0.04))
     n = rig.vertex_normals(V, F)
     y = V[:, 1]
     top = cfg['neck_p'][1]
@@ -104,15 +106,22 @@ def build_tee(body, sex):
         ease = ease * (1 - arm_w) + arm_w * (cfg['ease_sleeve'] + cfg['flare'] * smooth((t - 0.04) / (cfg['sleeve'] - 0.04)))
     # soft folds at the waist (horizontal) for a little life in the silhouette
     ang = np.arctan2(V[:, 0], V[:, 2])
-    ease = ease + 0.003 * np.sin(ang * 9 + y * 30) * k
+    ease = ease + 0.0015 * np.sin(ang * 9 + y * 30) * k
     P = V + n * ease[:, None]
-    P = body.push_out(P, 0.004 if cfg['over'] else 0.003)
-    if cfg['over']:
-        # the shirt goes over the trousers' waistband: keep its lower part well clear of the body
+    # minimum distance from the body: a thin fitted layer, and over the trousers' waistband (male) enough to clear it;
+    # the lower part then falls straight from the chest instead of stepping out at the belt
+    low = smooth((cfg['hem'] + 0.20 - V[:, 1]) / 0.11) if cfg['over'] else np.zeros(len(V))
+    req = 0.003 + (cfg['over'] - 0.003) * low if cfg['over'] else np.full(len(V), 0.003)
+    # alternate relaxing and pushing out: pushing along the body normals alone folds the cloth where the body
+    # curves inwards (under the belly, at the small of the back)
+    edge = np.zeros(len(P), bool)
+    edge[boundary_vertices(F)] = True
+    for _ in range(8):
         sd, bp, bnrm = body.signed_distance(P)
-        low = smooth((cfg['hem'] + 0.17 - P[:, 1]) / 0.1)
-        need = np.clip(cfg['ease_hem'] - sd, 0, 0.06) * low
-        P = P + bnrm * need[:, None]
+        P = P + bnrm * np.clip(req - sd, 0, 0.05)[:, None]
+        P = taubin(P, F, 4, fixed=edge)
+    sd, bp, bnrm = body.signed_distance(P)
+    P = P + bnrm * np.clip(req - sd, 0, 0.05)[:, None]
     n = rig.vertex_normals(P, F)
     luv = np.zeros((len(P), 2))
     P2, F2, N2, L2 = add_rim(P, F, n, luv, depth=0.005)
@@ -238,11 +247,11 @@ def build_skirt(body):
             hip_r = r
         else:
             t = (ys[i - 1] - y) / (SKIRT['waist'] - SKIRT['hem'])
-            r = prev_r * (1 + 0.35 * (ys[i - 1] - y) / 0.30)
+            r = prev_r * (1 + 0.20 * (ys[i - 1] - y) / 0.30)
         prev_r = r
         u = (SKIRT['waist'] - y) / (SKIRT['waist'] - SKIRT['hem'])
-        ease = 0.009 + 0.010 * smooth(u / 0.3)
-        pleat = 0.006 * smooth((u - 0.08) / 0.25) * np.abs(np.sin(angs * SKIRT['pleats'] / 2))
+        ease = 0.008 + 0.003 * smooth(u / 0.3)
+        pleat = 0.004 * smooth((u - 0.08) / 0.25) * np.abs(np.sin(angs * SKIRT['pleats'] / 2))
         R = r + ease + pleat
         rings.append(np.stack([np.sin(angs) * R, np.full(na, y), centre_z + np.cos(angs) * R], 1))
     V = np.concatenate(rings)
@@ -257,14 +266,14 @@ def build_skirt(body):
     if (n * (V - np.array([0, V[:, 1].mean(), centre_z]))).sum(1).mean() < 0:
         F = F[:, ::-1]
         n = -n
-    V = body.push_out(V, 0.009)
+    V = body.push_out(V, 0.007)
     luv = np.stack([np.tile(angs, len(ys)), np.repeat((SKIRT['waist'] - ys), na)], 1)
     P2, F2, N2, L2 = add_rim(V, F, rig.vertex_normals(V, F), luv, depth=0.004)
     # weights: the waist follows the hips; lower down, each side follows its thigh a little (walking moves the hem)
     nidx = body.sk.index
     w = np.zeros((len(P2), len(body.names)))
     u = np.clip((SKIRT['waist'] - P2[:, 1]) / (SKIRT['waist'] - SKIRT['hem']), 0, 1)
-    leg = 0.45 * smooth((u - 0.15) / 0.7)
+    leg = 0.62 * smooth((u - 0.15) / 0.7)
     side = smooth((P2[:, 0] + 0.04) / 0.08)
     w[:, nidx['Hips']] = 1 - leg
     w[:, nidx['LeftUpLeg']] = leg * side
