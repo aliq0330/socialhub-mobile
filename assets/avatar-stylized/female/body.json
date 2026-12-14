@@ -2,7 +2,7 @@
  "version": 1,
  "sex": "female",
  "height": 1.66,
- "hipsRestY": 0.8779449676857157,
+ "hipsRestY": 0.8778379853203835,
  "clipHipsY": 0.8249890028499067,
  "morphs": [
   "eyeSize",
@@ -17,7 +17,7 @@
   0.7254902124404907,
   0.6392157077789307
  ],
- "irisBaseLum": 0.05845882701585986,
+ "irisBaseLum": 0.06012157190750339,
  "browShapes": [
   "thin",
   "normal",
@@ -71,6 +71,6 @@
   "cheekY": 1.481,
   "irisR": 0.0132
  },
- "triangles": 23998,
- "vertices": 15826
+ "triangles": 30998,
+ "vertices": 20517
 }

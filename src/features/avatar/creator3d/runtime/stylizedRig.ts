@@ -15,6 +15,7 @@ import {
   type StylizedItemData,
   type StylizedLook,
 } from '../engine/stylized';
+import { isDanceClip } from '../engine/dances';
 import { defaultStylizedLook } from '../engine/stylized';
 import type { AvatarCreatorConfig, Sex } from '../engine/types';
 import type { AvatarRig, CreatorStats } from './avatarRig';
@@ -123,11 +124,30 @@ export async function createStylizedRig(sex: Sex): Promise<AvatarRig> {
   // ---- clips (the creator's clips: same skeleton; the root height is scaled to this body)
   const clips = new Map<string, THREE.AnimationClip>();
   const clipHasHips = new Set<string>();
-  for (const c of animGltf.animations) {
-    c.tracks = c.tracks.filter((t) => !t.name.endsWith('.morphTargetInfluences'));
-    clips.set(c.name, c);
-    if (c.tracks.some((t) => t.name === 'Hips.position')) clipHasHips.add(c.name);
-  }
+  const addClips = (list: readonly THREE.AnimationClip[]) => {
+    for (const c of list) {
+      c.tracks = c.tracks.filter((t) => !t.name.endsWith('.morphTargetInfluences'));
+      clips.set(c.name, c);
+      if (c.tracks.some((t) => t.name === 'Hips.position')) clipHasHips.add(c.name);
+    }
+  };
+  addClips(animGltf.animations);
+  // the dances are a second file, read the first time a dance is played
+  let dancesLoad: Promise<void> | null = null;
+  let disposed = false;
+  let wantedClip = '';
+  const loadDances = (): Promise<void> => {
+    if (!dancesLoad) {
+      dancesLoad = bytesOnce(files.dances)
+        .then(parseGlb)
+        .then((g) => addClips(g.animations))
+        .catch((e: unknown) => {
+          dancesLoad = null;
+          throw e;
+        });
+    }
+    return dancesLoad;
+  };
   const mixer = new THREE.AnimationMixer(root);
   let action: THREE.AnimationAction | null = null;
   let currentClip = '';
@@ -251,9 +271,20 @@ export async function createStylizedRig(sex: Sex): Promise<AvatarRig> {
       reportStage('apply:done');
     },
     play(clip) {
+      wantedClip = clip;
       if (clip === currentClip) return;
       const c = clips.get(clip);
-      if (!c) return;
+      if (!c) {
+        // a dance whose file is not read yet: the idle animation goes on, the dance starts when the file is in
+        if (isDanceClip(clip)) {
+          void loadDances()
+            .then(() => {
+              if (!disposed && wantedClip === clip && clips.has(clip)) rig.play(clip);
+            })
+            .catch(() => undefined);
+        }
+        return;
+      }
       const next = mixer.clipAction(c);
       next.reset();
       next.setLoop(THREE.LoopRepeat, Infinity);
@@ -283,6 +314,7 @@ export async function createStylizedRig(sex: Sex): Promise<AvatarRig> {
       return { loadMs: Date.now() - started, triangles: Math.round(triangles), heightCm: Math.round(data.body.height * 100), items: shown.length, missingTextures };
     },
     dispose() {
+      disposed = true;
       mixer.stopAllAction();
       root.traverse((n) => {
         const m = n as THREE.Mesh;

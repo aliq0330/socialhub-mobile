@@ -32,3 +32,4 @@ export const stylizedEyeLabel = (id: string) => translateDynamic(`avatarCreator.
 export const stylizedBrowLabel = (id: string) => translateDynamic(`avatarCreator.stylized.brow.${id}`);
 export const stylizedFaceLabel = (id: string) => translateDynamic(`avatarCreator.stylized.face.${id}`);
 export const stylizedSlotLabel = (id: string) => translateDynamic(`avatarCreator.stylized.slot.${id}`);
+export const danceLabel = (id: string) => translateDynamic(`avatarCreator.stylized.dance.${id}`);

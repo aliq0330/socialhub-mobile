@@ -84,3 +84,21 @@ the body down to 2 cm above its hem (the female body's own shorts reach the mid 
 Known small flaws of the second pair (headless renders, not a phone): the male crew neck reads as a soft V; while walking the female's
 thigh makes a small notch in the skirt hem; the male short and side-swept hair still look slightly bowl-shaped; the messy hair shows a
 little at the sides under the cap.
+
+## Hands, feet and toes (2026-12-14, owner: "eller kötü, parmaklar kalın düzgün olsun", "ayak parmaklarına da iskelet ekle")
+
+Cause of the thin, merged fingers: with one triangle budget for the whole body each hand kept ~240 triangles on the palm side and ~60 x 50
+texels of the atlas. The Meshy sources have thick, well shaped fingers; the simplification wore them down. Changes:
+
+- `body_prepare.simplify` gives the hands (beyond `|x| = max|x| - 0.19 m`, `common.hand_x`) and the feet (below 0.09 m) their own budgets:
+  `--hand-tris 5600` (both) and `--foot-tris 2400` (both); `--tris` is now 31000 in total (head 7000 as before, the rest of the body about 16000).
+- `texture.hands_feet_weighted` blows the hands up 1.7x and the feet 1.4x in the atlas layout (`--hand-texel`, `--foot-texel`).
+- `texture.repair_gray`: the Meshy colour map is grey and dark (mean 0.57 0.50 0.46 against skin 0.93 0.65 0.57) on the inner faces of fingers
+  that touch. Those texels of the hand region are repainted from their skin coloured neighbours (13k texels female, 11k male).
+- `toes.py`: five toe bones per foot, `LeftToe1..5` / `RightToe1..5` (1 = big toe), children of `ToeBase`, **appended after the 69 original joints**
+  (79 joints) so every joint keeps its index and the wardrobe items' skin indices stay valid. Their skin weight comes from `ToeBase`
+  (smooth across neighbouring toes). The clips have no tracks for them, so they follow `ToeBase` at rest; a clip can bend them one by one.
+  The Meshy toes are fused in the mesh: a big, independent bend of neighbouring toes tears between them.
+- `skeleton.load_fitted` applies `skel.npz` (extra joints included) for `build_body.py` and `itemkit.py`.
+
+Every body change moves the triangle order, so **`build_items.py` must be re-run** (the hidden body triangles of each item are stored by index).

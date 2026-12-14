@@ -31,8 +31,9 @@ import glbout  # noqa: E402
 import rig  # noqa: E402
 import skinning  # noqa: E402
 import texture as T  # noqa: E402
-from common import HEAD_FROM, HEIGHT, MH_DIR  # noqa: E402
-from skeleton import Skeleton  # noqa: E402
+from common import FOOT_TOP, HEAD_FROM, HEIGHT, MH_DIR, hand_x  # noqa: E402
+import toes  # noqa: E402
+from skeleton import Skeleton, load_fitted  # noqa: E402
 
 STAGES = ['prepare', 'bake', 'rig', 'face', 'write']
 t0 = time.time()
@@ -47,7 +48,7 @@ def stage_prepare(a, W):
     lo, hi = pos.min(0), pos.max(0)
     s = HEIGHT[a.sex] / (hi[1] - lo[1])
     pos = (pos - np.array([(lo[0] + hi[0]) / 2, lo[1], 0.0])) * s
-    p, u, f, src, welded = body_prepare.simplify(pos, uv, tri, a.tris, HEIGHT[a.sex] * HEAD_FROM, a.head_tris)
+    p, u, f, src, welded = body_prepare.simplify(pos, uv, tri, a.tris, HEIGHT[a.sex] * HEAD_FROM, a.head_tris, a.hand_tris, a.foot_tris)
     np.savez(f'{W}/body.npz', pos=p, uv=u, tri=f, weld=src, welded=welded)
     log(f'prepare: {len(tri)} -> {len(f)} triangles')
 
@@ -56,7 +57,9 @@ def stage_bake(a, W):
     d = np.load(f'{W}/body.npz')
     wp, wt, _ = T.weld(d['pos'], d['tri'])
     H = HEIGHT[a.sex]
+    hx = hand_x(wp)
     lay = T.head_weighted(wp, neck_y=H * 0.80, chin_y=H * 0.86, scale=2.0)
+    lay = T.hands_feet_weighted(lay, hx, FOOT_TOP, a.hand_texel, a.foot_texel)
     vmap, nuv, ntri = T.atlas(wp, wt, lay, 1024, padding=4)
     npos = wp[vmap]
     S = 2048
@@ -70,6 +73,10 @@ def stage_bake(a, W):
     quv = (suv[stri[t]] * b[..., None]).sum(1)
     col = np.zeros((S, S, 3), np.float32)
     col[filled] = T.sample(np.asarray(img, np.float32) / 255, quv)
+    region = np.zeros((S, S), bool)
+    region[filled] = np.abs(q[:, 0]) > hx - 0.02
+    col, n_bad = T.repair_gray(col, filled, region)
+    log(f'bake: {n_bad} grey texels repainted on the hands')
     col = T.dilate(col, filled, 24)
     Image.fromarray((np.clip(col, 0, 1) * 255).astype(np.uint8)).save(f'{W}/baked2048.png')
     # the hands are scaled after the colour is baked, so they keep their own texels
@@ -121,15 +128,18 @@ def stage_rig(a, W):
     new = rig.place_joints(sk, posed, reg, Q, {'Left': wr[0], 'Right': wr[1]})
     sk.set_world_positions(new)
     dw = skinning.transfer_weights(Q, QF, reg, F, J, Wt, sk.names)
-    np.savez(f'{W}/skel.npz', t=sk.t, q=sk.q, s=sk.s, dense=dw)
+    n0 = len(sk.names)
+    sk, dw = toes.add_toes(sk, dw, Q)
+    log(f'rig: {len(sk.names) - n0} toe bones added')
+    np.savez(f'{W}/skel.npz', t=sk.t, q=sk.q, s=sk.s, dense=dw, extra_names=np.array(sk.names[n0:]),
+             extra_parents=np.array([sk.names[p] for p in sk.parent[n0:]]))
     log('rig: done')
 
 
 def load_skeleton(a, W):
     sk = Skeleton(os.path.join(ROOT, MH_DIR, a.sex, 'base.glb'))
     d = np.load(f'{W}/skel.npz')
-    sk.t, sk.q, sk.s = d['t'], d['q'], d['s']
-    return sk, d['dense']
+    return load_fitted(sk, d), d['dense']
 
 
 def stage_face(a, W):
@@ -193,8 +203,12 @@ def main():
     ap.add_argument('--work', required=True)
     ap.add_argument('--from', dest='start', default='prepare', choices=STAGES)
     ap.add_argument('--only', action='store_true', help='run just the --from stage')
-    ap.add_argument('--tris', type=int, default=24000)
+    ap.add_argument('--tris', type=int, default=31000)
     ap.add_argument('--head-tris', type=int, default=7000)
+    ap.add_argument('--hand-tris', type=int, default=5600, help='both hands together')
+    ap.add_argument('--foot-tris', type=int, default=2400, help='both feet together')
+    ap.add_argument('--hand-texel', type=float, default=1.7, help='atlas: hands blown up by this factor (texel density x factor^2)')
+    ap.add_argument('--foot-texel', type=float, default=1.4)
     ap.add_argument('--hand-scale', type=float, default=0.88,
                     help='hands scaled about the wrists (the owner asked for smaller hands on 2026-12-14)')
     a = ap.parse_args()

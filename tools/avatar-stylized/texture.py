@@ -25,6 +25,26 @@ def head_weighted(pos, neck_y, chin_y, scale):
     return pos + (pos - c) * ((scale - 1) * w)[:, None]
 
 
+def hands_feet_weighted(pos, hand_x, foot_top, hand_scale, foot_scale):
+    """Layout-only warp like head_weighted: each hand (beyond |x| = hand_x) and each foot (below foot_top) is blown up about its own
+    centre, so the atlas gives it hand_scale^2 / foot_scale^2 times the texel density."""
+    out = pos.copy()
+    for side in (1, -1):
+        for sel, k, ramp, axis in ((side * pos[:, 0] > hand_x, hand_scale, 0.04, 0), (pos[:, 1] < foot_top, foot_scale, 0.02, 1)):
+            if axis == 1:
+                sel = sel & (side * pos[:, 0] > 0)
+            if not sel.any() or k == 1:
+                continue
+            c = pos[sel].mean(0)
+            d = (side * pos[:, 0] - hand_x) if axis == 0 else (foot_top - pos[:, 1])
+            w = np.clip(d / ramp, 0, 1)
+            w = w * w * (3 - 2 * w)
+            if axis == 1:
+                w = w * (side * pos[:, 0] > 0)
+            out += (pos - c) * ((k - 1) * w)[:, None]
+    return out
+
+
 def atlas(pos, tri, layout_pos, size, padding=4):
     """New UVs for (pos, tri): returns (vertex index into pos, uv in 0..1, triangles)."""
     import xatlas
@@ -184,3 +204,20 @@ def dilate(img, filled, rings=16):
     # anything still empty: mean colour
     out[~mask] = out[mask].mean(0)
     return out
+
+
+def repair_gray(col, filled, region, max_sat=0.2, dark_sat=0.31, dark_lum=0.66, rings=24):
+    """Where the Meshy colour map has grey noise (the inner faces of fingers that touch are baked dark and washed out: mean colour
+    0.57 0.50 0.46 against skin 0.93 0.65 0.57), repaints the texels of `region` that are not skin coloured from their skin coloured
+    neighbours. Returns the new colour and the number of texels repainted."""
+    mx = col.max(2)
+    sat = (mx - col.min(2)) / np.maximum(mx, 1e-4)
+    lum = col.mean(2)
+    bad = region & filled & ((sat < max_sat) | ((sat < dark_sat) & (lum < dark_lum)) | (col[..., 1] > col[..., 0] * 0.97))
+    bad = ndimage.binary_dilation(bad, iterations=2) & region & filled
+    if not bad.any():
+        return col, 0
+    fixed = dilate(col, filled & ~bad, rings)
+    out = col.copy()
+    out[bad] = fixed[bad]
+    return out, int(bad.sum())

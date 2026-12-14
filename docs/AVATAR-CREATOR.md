@@ -171,12 +171,29 @@ both sexes; rendered in headless Chromium (software WebGL, not a phone) with the
 Known small flaw: on the stylized man the hand lands a little towards the front of the belly instead of exactly on the side of the hip (his waist is
 narrower than the source rig's); the left foot is raised on its toes because the source pose is.
 
+## Dances: the Animasyon tab (2026-12-14)
+
+The stylized creator has a third tab, **Animasyon** (after Fizik and Kıyafet), with one category, **Dans**: twenty looping dances plus "Dans yok".
+Picking one previews it on the avatar in the creator; it is saved as `stylized.dance` (an id of `engine/dances.ts`, about 20 bytes) in the same
+`creator_config` JSON, so **no migration is needed** (the column check only asks for an object under 20000 bytes with `schemaVersion` and `sex`; a reader that
+does not know `dance` ignores it). On the **profile page** (`Avatar3DView`, used by the own and the public avatar section) the avatar plays its dance
+(`avatarClip(config)`: the dance, else the idle clip); the creator's other tabs keep the idle animation so face and clothes stay easy to edit.
+
+- Clips: `assets/avatar-creator/<sex>/dances.glb` (2.3 MB each, 20 clips `dance.<id>`, 20 keys per second, still bones stored as two keys). A separate
+  file so that `anims.glb` and every room avatar stay as they were: `stylizedRig` reads the dance file the first time a dance is played (the idle
+  animation goes on until then). Made with `fbx_to_clip.mjs --target dances.glb --fps 20 --no-manifest` (`--in-place` keeps roaming dances in frame).
+- The list and order: `DANCES` in `engine/dances.ts`; texts `avatarCreator.stylized.dance.<id>` (tr/en).
+- Tests: `__tests__/dances.test.ts` (20 clips in both files with 69 rotations + hips, unit quaternions, sane lengths, look read/write/round-trip, older saves).
+- Status: **UI_ONLY / rendered in a desktop browser** (headless Chromium, software WebGL, contact sheets of all 20 dances on both bodies, frames at 0/25/50/75 % of each
+  loop): the poses read as the dance they are named after, feet stay on the floor, no clipping at the hips. The tab, the lazy file load and the profile playback have
+  **not** run on a phone (Expo Go / expo-gl); fps with a moving avatar on a phone is unmeasured. The sources' licence is not confirmed (see Licences).
+
 ## Licences
 
 Ara 3D Gen (MIT) as exporter; MakeHuman base meshes, targets, skins, eyes, brows, hair, clothes from MakeHuman (CC0) and CC0 community
 packs as listed upstream; motion clips derived from the CMU Graphics Lab Motion Capture Database (free use, attribution requested).
-The "Left hand on hip" pose comes from `SeedeXR/fbx-animations-curated` (repository licence MIT, (c) 2026 Seede XR Studios); that repository does not
-say where its clips originate, and its rig and clip names are those of Adobe Mixamo, so **the origin and the terms of use of this one pose are not
+The "Left hand on hip" pose and the 20 dances come from `SeedeXR/fbx-animations-curated` (repository licence MIT, (c) 2026 Seede XR Studios); that repository does not
+say where its clips originate, and its rig and clip names are those of Adobe Mixamo, so **the origin and the terms of use of these clips are not
 confirmed** (`assets/characters/THIRD_PARTY.md`). Hazel and amber eyes and the thinned beards are derived from those CC0 files (same licence). The realistic face (morph and skin
 pictures) comes from Meshy AI output: CC BY 4.0 with credit to Meshy on the free plan, owned by the customer on a paid plan
 (owner's statement 2026-12-10: a paid plan was used; portraits are AI-generated and show no real person). Recorded in

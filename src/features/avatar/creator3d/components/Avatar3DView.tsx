@@ -6,6 +6,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, Text } from '@/shared/components';
 
+import { avatarClip } from '../engine/dances';
 import type { AvatarCreatorConfig } from '../engine/types';
 
 import { CreatorViewport, type ViewportStatus } from './CreatorViewport';
@@ -43,7 +44,7 @@ export function Avatar3DView({ config, height, label }: Props) {
   return (
     <View style={[styles.stage, { height }]} accessible accessibilityRole="image" accessibilityLabel={label}>
       {focused ? (
-        <CreatorViewport key={attempt} config={config} focus="full" clip={config.idleClip} background={theme.colors.surfaceSecondary} onStatus={onStatus} gesture="turn" />
+        <CreatorViewport key={attempt} config={config} focus="full" clip={avatarClip(config)} background={theme.colors.surfaceSecondary} onStatus={onStatus} gesture="turn" />
       ) : null}
       {status !== 'ready' ? (
         <View style={styles.centre} pointerEvents={status === 'error' ? 'auto' : 'none'}>

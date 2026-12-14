@@ -38,6 +38,8 @@ def main():
            '  mask: number;',
            '  brows: number;',
            '  anims: number;',
+           '  /** The dances (clips `dance.<id>`), loaded only when a dance is played. */',
+           '  dances: number;',
            '  items: Readonly<Record<string, StylizedItemFiles>>;',
            '}',
            '',
@@ -66,6 +68,7 @@ def main():
         req.append(f"    mask: require('{REL}/{sex}/mask.png'),")
         req.append(f"    brows: require('{REL}/{sex}/brows.png'),")
         req.append(f"    anims: require('../../../../../assets/avatar-creator/{sex}/anims.glb'),")
+        req.append(f"    dances: require('../../../../../assets/avatar-creator/{sex}/dances.glb'),")
         req.append('    items: {')
         for it in items['items']:
             i = it['id']

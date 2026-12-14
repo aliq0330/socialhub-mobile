@@ -5,6 +5,7 @@
  *
  * Pure TypeScript (no Three.js, no React Native): runs under `node --test`.
  */
+import { isDanceId, type DanceId } from './dances.ts';
 import { STYLIZED_DATA } from './stylizedData.ts';
 import { FACE_CONTROLS, STYLIZED_SLOTS, type FaceControl, type StylizedItemData, type StylizedLook, type StylizedSexData, type StylizedSlot } from './stylizedTypes.ts';
 import type { Sex } from './types.ts';
@@ -190,7 +191,7 @@ export function normalizeStylizedLook(input: unknown, sex: Sex): StylizedLook {
     }
   }
   const pick = (v: unknown, allowed: readonly string[], fallback: string) => (typeof v === 'string' && allowed.includes(v) ? v : fallback);
-  return {
+  const look: StylizedLook = {
     v: 1,
     skin: pick(raw.skin, STYLIZED_SKINS.map((s) => s.id), base.skin),
     eyes: pick(raw.eyes, STYLIZED_EYES.map((s) => s.id), base.eyes),
@@ -200,6 +201,8 @@ export function normalizeStylizedLook(input: unknown, sex: Sex): StylizedLook {
     worn,
     colors,
   };
+  if (isDanceId(raw.dance)) look.dance = raw.dance;
+  return look;
 }
 
 /** Compact JSON: colours equal to an item's default and colours of items not worn are dropped. */
@@ -232,6 +235,17 @@ export function setItemColor(look: StylizedLook, sex: Sex, itemId: string, color
   const item = stylizedItem(sex, itemId);
   if (!item || !item.colors.includes(color)) return look;
   return { ...look, colors: { ...look.colors, [itemId]: color } };
+}
+
+/** Picks the dance played on the profile page (`null`: none, the idle animation). */
+export function setDance(look: StylizedLook, dance: DanceId | null): StylizedLook {
+  if (dance === null) {
+    if (look.dance === undefined) return look;
+    const { dance: _gone, ...rest } = look;
+    return rest;
+  }
+  if (!isDanceId(dance) || look.dance === dance) return look;
+  return { ...look, dance };
 }
 
 export function setFace(look: StylizedLook, control: FaceControl, value: number): StylizedLook {

@@ -39,6 +39,16 @@ upstream repository above and must be added to the in-app licences screen before
   Adobe Mixamo content, whose own terms may then apply on top of or instead of the MIT notice. Treated as a **trial clip**: the owner decides
   (ask the repository owner, or read Mixamo's terms) before a public release; if the answer is no, remove the clip (`CREATOR_CLIPS`, the emote
   in `interactions.ts`, the entry in both `anims.glb` files and `manifest.json`) and keep the tool.
+- **20 dances in `dances.glb` (added 2026-12-14, own file per body, loaded only when a dance is played):** from
+  https://github.com/SeedeXR/fbx-animations-curated at commit `71da8bb34f6ec2d07d8231f18019a7d28f1751ca` (repository licence **MIT**, (c) 2026 Seede XR
+  Studios), `animations/dance/…`: dancing-the-macarena, doing-the-ymca-dance, doing-the-chicken-dance, the-popular-k-pop-dance, doing-the-twist-dance,
+  silly-dancing-the-cabbage-patch, female-hip-hop-arm-wave / raise-the-roof / rib-pops / running-man / body-wave / kick-step / slide-step,
+  female-salsa-dancing, salsa-dancing-twirl-and-clap, female-rumba-dancing-loop, swing-dance-charleston-crazy-legs, swing-dance-shim-sham-variation-2,
+  female-jazz-dancing-rockette-kick, female-african-noodle-dance. Retargeted with `tools/avatar-creator/fbx_to_clip.mjs --target dances.glb --fps 20
+  --no-manifest` (eight of them `--in-place`: kpop, kickStep, slideStep, salsaTwirl, charleston, shimSham). Only rotations and the hips translation are kept
+  (no mesh, no file copy). **Same open question as the "Left hand on hip" clip: provenance unconfirmed (the rig and names look like Adobe Mixamo content).**
+  Treated as **trial clips**; the owner decides before a public release. If the answer is no: delete both `dances.glb`, `src/.../engine/dances.ts`, the tab
+  and the `dance` look field (a stored `dance` is ignored by older and newer readers alike).
 - The other 13 clips in `anims.glb` come from the same **CMU Graphics Lab Motion Capture Database** retargeting (same acknowledgement and resale
   restriction as above).
 - Derived in this repository from those CC0 files (so also CC0): `textures/eyes_hazel.png` and `textures/eyes_amber.png` (recoloured

@@ -14,6 +14,8 @@ export interface StylizedFiles {
   mask: number;
   brows: number;
   anims: number;
+  /** The dances (clips `dance.<id>`), loaded only when a dance is played. */
+  dances: number;
   items: Readonly<Record<string, StylizedItemFiles>>;
 }
 
@@ -24,6 +26,7 @@ export const STYLIZED_FILES: Readonly<Record<Sex, StylizedFiles>> = {
     mask: require('../../../../../assets/avatar-stylized/male/mask.png'),
     brows: require('../../../../../assets/avatar-stylized/male/brows.png'),
     anims: require('../../../../../assets/avatar-creator/male/anims.glb'),
+    dances: require('../../../../../assets/avatar-creator/male/dances.glb'),
     items: {
       "cargo_pants": { glb: require('../../../../../assets/avatar-stylized/male/items/cargo_pants.glb'), detail: require('../../../../../assets/avatar-stylized/male/items/cargo_pants_d.jpg'), normal: require('../../../../../assets/avatar-stylized/male/items/cargo_pants_n.jpg') },
       "cargo_shorts": { glb: require('../../../../../assets/avatar-stylized/male/items/cargo_shorts.glb'), detail: require('../../../../../assets/avatar-stylized/male/items/cargo_shorts_d.jpg'), normal: require('../../../../../assets/avatar-stylized/male/items/cargo_shorts_n.jpg') },
@@ -45,6 +48,7 @@ export const STYLIZED_FILES: Readonly<Record<Sex, StylizedFiles>> = {
     mask: require('../../../../../assets/avatar-stylized/female/mask.png'),
     brows: require('../../../../../assets/avatar-stylized/female/brows.png'),
     anims: require('../../../../../assets/avatar-creator/female/anims.glb'),
+    dances: require('../../../../../assets/avatar-creator/female/dances.glb'),
     items: {
       "tee": { glb: require('../../../../../assets/avatar-stylized/female/items/tee.glb'), detail: require('../../../../../assets/avatar-stylized/female/items/tee_d.jpg'), normal: require('../../../../../assets/avatar-stylized/female/items/tee_n.jpg') },
       "skirt": { glb: require('../../../../../assets/avatar-stylized/female/items/skirt.glb'), detail: require('../../../../../assets/avatar-stylized/female/items/skirt_d.jpg'), normal: require('../../../../../assets/avatar-stylized/female/items/skirt_n.jpg') },

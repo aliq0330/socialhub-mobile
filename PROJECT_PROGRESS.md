@@ -752,7 +752,29 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.**
 - **Birleşme (2026-12-14):** PR #85 **MERGED** (`a62ea6a`); `main`'de CI, Web ve Deploy yeşil (`checks`, `database-plan`, `functions`, `app` başarılı; `database` atlandı: yeni migration yok). EAS `preview` güncellemesi yayımlandı, grup `63cfaf45-80d9-4789-81f7-e6556e9bc052`. **Telefonda denenmedi.**
 
-## 10ay. Sahibin Meshy eli + parmak iskeleti: GERİ ALINDI (2026-12-14, sahibin isteği: "Yaptığın değişikliği geri al" / "87 yi")
+## 10ay. Zor animasyonlar mockup'ı: SeedeXR klipleri kadın stilize gövdesinde (2026-12-14, sahibin isteği: "bu repodaki bazı zor animasyonları yap mockupta göster ... 3D için kredi kullanma")
+- **Ne yapıldı:** Sahibin gönderdiği görsel, uygulamadaki kadın gövdesiyle (Meshy "Open_Arms_Avatar", `assets/avatar-stylized/female`, MakeHuman iskeleti zaten bağlı) aynı model; bu yüzden **Meshy kredisi harcanmadı** (yalnız ücretsiz `list_tasks`/`get_balance` okumaları). `SeedeXR/fbx-animations-curated` (MIT) deposundan 6 zor klip `tools/avatar-creator/fbx_to_clip.mjs` ile **geçici kopyadaki** `anims.glb`'ye aktarıldı: Standing Backflip, Big Front Flip, Capoeira Cartwheel Move, Flying Hurricane Kick, Breakdance Freeze Combo, Female Jazz Rockette Kick. Aracın hizalama hatası 0,00° (en kötü 5 kemik).
+- **Sonuç:** Tarayıcıda oynatan three.js mockup (özel sayfa, yalnız sahibe açık). Başsız Chromium'da (yazılım WebGL) her klipten 6 kare alındı ve gözle kontrol edildi: arka salto havada baş aşağı dönüyor, kartvil ve breakdance'te eller yere basıyor. Kartvilin ortasında baş yere çok yakın (kök yüksekliği ölçeği elle ayarlanmadı). **Depoya klip, asset veya kod eklenmedi**; `assets/avatar-creator/*/anims.glb` değişmedi.
+- **Doğrulanmadı:** gerçek artifact görüntüleyicisinde WebGL kapalı olduğu için 3D kısmı orada denenmedi; telefonda denenmedi; klip lisansı (SeedeXR kliplerinin Mixamo kaynaklı olabileceği, bölüm 10au notu) hâlâ **Doğrulanması gerekiyor**. Uygulamaya almak için klipler `THIRD_PARTY.md`'ye işlenmeli, `CREATOR_CLIPS`/emote listesi ve sahibin onayı gerekir.
+- **Etiket:** `MOCK` (yalnız önizleme). OpenAI API anahtarı oturum ortamına kaydedilmişti, sahibin isteğiyle kullanılmadı ve iptal edilmesi sahibe bırakıldı (ortam ayarlarından silinecek).
+
+## 10az. Eller, ayaklar ve ayak parmağı kemikleri (2026-12-14, sahibin isteği: "El büyük aralarında grilik var parmaklar kalın düzgün yapsan sorun yok", "El ve ayak parmaklarına iskelet ekle ... erkek ve kadında da")
+- **Neden:** Tek üçgen bütçesiyle elin avuç yüzü ~240 üçgen ve atlasta ~60x50 piksel kalıyordu; Meshy kaynağındaki kalın parmaklar sadeleştirmede inceldi. Parmak aralarındaki gri, kaynak renk haritasının kendisinde (birbirine değen parmakların iç yüzleri koyu ve soluk: ortalama 0,57 0,50 0,46; deri 0,93 0,65 0,57). Meshy kredisi **harcanmadı** (yalnız ücretsiz okumalar ve iki kaynak GLB'nin indirilmesi, sahibin izniyle; dosyalar depoda değil, geçici klasörde).
+- **Ne yapıldı (`tools/avatar-stylized`):** ellere (ikisi 5600) ve ayaklara (ikisi 2400) ayrı üçgen bütçesi (toplam 24000 → **30998**, +%29), atlasta el 1,7x / ayak 1,4x, kaynak dokudaki gri-koyu pikseller deri rengiyle onarıldı (kadın 13046, erkek 11011 piksel), her ayağa 5 ayak parmağı kemiği (`LeftToe1..5`, `RightToe1..5`; ToeBase çocuğu, **69 eski eklemden sonra eklendi: 79 eklem**, eski indeksler ve kıyafet öğeleri geçerli). İki gövde ve tüm öğeler yeniden derlendi (kadın 11, erkek 12 öğe); `gen_assets_ts.py` çalıştırıldı.
+- **Gerçek sonuçlar:** `tsc` temiz; `npm test` **1200/1200**. Başsız Chromium (yazılım WebGL) önce/sonra yakın planlar: eller yumuşak ve kalın, gri çizgi yok, Bekleme/El sallama/Alkış/Yürüme/Koşma karelerinde de temiz. Kıyafetli ön/yan/arka renderlarda gövdede delik yok (öğelerin gizlediği üçgenler yeni gövdeye uyuyor). Ayak parmağı kemiklerinin ağırlıkları var (örn. LeftToe1 192 köşe); tek tek bükme testi yapıldı.
+- **Bilinen sınırlar:** parmaklar kaynak mesh'te hâlâ birbirine yakın (aralarını açmadım); ayak parmakları mesh'te kaynaşık, komşu parmakların büyük ve bağımsız bükülmesi aralarında yırtılma yapar; klipler ayak parmağı kemiklerini henüz oynatmıyor; üçgen sayısı arttı (31k + öğeler), telefonda fps ölçülmedi. Meshy planı/lisansı hâlâ **Doğrulanması gerekiyor** (bölüm 10aw).
+- **Etiket:** `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.** PR açılmadı, birleştirilmedi (sahibin görsel onayı bekleniyor, RULES.md M.4).
+
+## 10ba. Animasyon sekmesi: 20 dans, profilde oynatma (2026-12-14, sahibin isteği: "avatar oluşturma alanında dans hareketlerinden en kullanışlı 20 tane ... fizik kıyafet animasyon olarak gözüksün ... profilde avatar kısmına gelince seçtiği dans oynasın")
+- **Ne yapıldı:** Oluşturucuda **Fizik / Kıyafet / Animasyon** üç sekme; Animasyon sekmesinde **Dans** kategorisi: "Dans yok" + 20 dans (Makarena, YMCA, Tavuk dansı, K-Pop, Twist, Lahana bahçesi, Kol dalgası, Çatıyı kaldır, Kaburga vuruşu, Koşan adam, Vücut dalgası, Tekme adımı, Kayma adımı, Salsa, Salsa dönüşü, Rumba, Charleston, Shim Sham, Rockette tekmesi, Afrika noodle). Seçim oluşturucuda önizlenir, `stylized.dance` olarak aynı `creator_config` JSON'una kaydedilir (**migration yok**: kolon kontrolü anahtar kısıtlamıyor, ~20 bayt eklenir; bilmeyen okuyucu alanı yok sayar). **Profil sayfasında** (`Avatar3DView`: kendi ve başkasının avatar bölümü) avatar seçilen dansı oynar; dans yoksa eski bekleme animasyonu. Oluşturucunun diğer sekmelerinde bekleme animasyonu kalır (yüz/kıyafet düzenlemesi rahat olsun).
+- **Seçim ölçütü:** SeedeXR `dance` kategorisinden (132 klip) döngülü, yerinde/yerine dönen, 2-12 sn, herkesin tanıdığı ve çeşitli (pop, hip-hop, latin, swing, jazz). Kök hareketi 0,4 m'den fazla gezinen 8 klip `--in-place` ile yerinde tutuldu.
+- **Teknik:** `engine/dances.ts` (saf), `StylizedLook.dance?`, `setDance`, `avatarClip`; klipler yeni `assets/avatar-creator/<cinsiyet>/dances.glb` (her biri 2,3 MB, 20 anahtar/sn, sabit kemikler 2 anahtar) - `anims.glb` ve oda avatarları **değişmedi**; `stylizedRig` dans dosyasını ilk dans oynatılırken okur (o ana kadar bekleme sürer). `fbx_to_clip.mjs` yeni seçenekler: `--target`, `--fps`, `--no-manifest`, `--in-place`; `gen_assets_ts.py` `dances` yolunu üretir.
+- **Gerçek sonuçlar:** `tsc` temiz; `npm test` **1211/1211** (11 yeni test: `dances.test.ts`); `i18n:check` 63/63 (YMCA, K-Pop, Twist, Salsa, Rumba, Charleston, Shim Sham iki dilde aynı özel ad olarak izin listesine eklendi). Başsız Chromium (yazılım WebGL) ile **iki gövdede 20 dansın** döngünün %0/25/50/75 karelerinden kontak sayfası: pozlar dansın adına uyuyor, ayaklar yerde, kalçada kırılma yok.
+- **Lisans:** SeedeXR deposu MIT ama klip kaynağı açıklanmıyor (iskelet ve adlar Mixamo gibi); "El belde" kliple aynı **deneme klibi** durumu: genel yayından önce sahibi karar verecek (`assets/characters/THIRD_PARTY.md`).
+- **Doğrulanmadı:** Sekme ekranı, dosyanın tembel yüklenmesi ve profilde oynatma **telefonda (Expo Go / expo-gl) çalıştırılmadı**; hareketli avatarla fps ölçülmedi; dans seçimi veritabanına gerçek kullanıcıyla kaydedilip başka bir hesaptan izlenmedi (kayıt biçimi birim testiyle doğrulandı).
+- **Etiket:** `UI_ONLY` (masaüstü Chromium + birim testleri). `DEVICE_TESTED` değil.
+
+## 10ay-b. Sahibin Meshy eli + parmak iskeleti: GERİ ALINDI (2026-12-14, sahibin isteği: "Yaptığın değişikliği geri al" / "87 yi")
 - **Ne oldu:** PR #87 birleşmişti (`b73f0df`, EAS `preview` grubu `70de0054`). Bu PR sahibin `Meshy_AI_Open_Hand` elini iki gövdeye ekliyordu, gerçek parmak iskeleti kuruyordu ve `tools/avatar-stylized/hands.py` aracını getiriyordu. Sahip bu değişikliğin geri alınmasını istedi.
 - **Geri alma:** `git revert -m 1 b73f0df` ile şunlar PR #85 sonrasındaki hâline döndü:
   - gövdeler, 23 öğe ve `stylizedData.ts`;
@@ -766,8 +788,20 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-14
+- **Görev:** Oluşturucuya Animasyon sekmesi ve 20 dans, profilde seçilen dansın oynaması (bölüm 10ba); aynı PR'a eller/ayaklar/ayak parmağı kemikleri (bölüm 10az) dahil.
+- **Önemli dosyalar:** `src/features/avatar/creator3d/{engine/dances.ts,engine/stylized.ts,runtime/stylizedRig.ts,components/{StylizedPanel,Avatar3DView}.tsx,screens/AvatarCreatorScreen.tsx,__tests__/dances.test.ts}`, `assets/avatar-creator/*/dances.glb`, `tools/avatar-creator/fbx_to_clip.mjs`, `src/core/i18n/locales/*/avatarCreator.ts`, `docs/AVATAR-CREATOR.md`, `assets/characters/THIRD_PARTY.md`.
+- **Son durum:** `tsc` temiz, `npm test` 1211/1211, `i18n:check` temiz; dalda commit (`claude/youthful-planck-nwtm00`). Telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor, başka oturumdan, main'den):**
+- **Tarih:** 2026-12-14
 - **Görev:** PR #87 (sahibin Meshy eli + parmak iskeleti) sahibin isteğiyle geri alındı (bölüm 10ay).
 - **Son durum:** geri alma PR'ı açık, sahibin birleştirme onayı bekleniyor. Telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-14
+- **Görev:** Stilize avatarlarda eller/ayaklar için ayrı üçgen bütçesi ve doku payı, gri dokunun onarımı, her ayağa 5 ayak parmağı kemiği (bölüm 10az); öncesinde zor animasyonlar mockup'ı (bölüm 10ay).
+- **Önemli dosyalar:** `tools/avatar-stylized/{body_prepare.py,build_body.py,texture.py,toes.py,skeleton.py,itemkit.py,common.py,README.md}`, `assets/avatar-stylized/*`, `src/features/avatar/creator3d/engine/stylizedData.ts`.
+- **Son durum:** `tsc` temiz, `npm test` 1200/1200, başsız Chromium'da önce/sonra görsel kontrol; dalda commit. Telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-14

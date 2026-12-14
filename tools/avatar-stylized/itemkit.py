@@ -20,7 +20,7 @@ from scipy.spatial import cKDTree
 import glbout
 import rig
 import texture as T
-from skeleton import Skeleton
+from skeleton import Skeleton, load_fitted
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -50,8 +50,7 @@ class Body:
         self.tree = cKDTree(self.pos)
         base = os.path.join(ROOT, 'assets', 'avatar-creator', sex, 'base.glb')
         self.sk = Skeleton(base)
-        s = np.load(os.path.join(work, sex, 'skel.npz'))
-        self.sk.t, self.sk.q, self.sk.s = s['t'], s['q'], s['s']
+        load_fitted(self.sk, np.load(os.path.join(work, sex, 'skel.npz')))
         self.jp = self.sk.joint_positions()
         self.names = self.sk.names
         self.centroid = self.pos[self.tri].mean(1)
