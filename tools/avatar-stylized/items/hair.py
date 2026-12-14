@@ -7,20 +7,24 @@ hair colour the person picks (a tint of the map)."""
 import numpy as np
 import trimesh
 
+import itemkit
 from itemkit import Part, smooth, unit, submesh, add_rim, taubin
+import ears
 import face
 import rig
+import texture as T
 
 N_COL = 96
 
 # The hairline: height above the head centre (metres) by azimuth (degrees, 0 = the face, 180 = the nape).
-# The man's has a temple recess and short sideburns; the woman's is rounder and comes lower in front of the ear. Over the ear
-# (male azimuth ~92-118 degrees, top 1.4 cm under the centre; female ~84-106, top 1.6 cm under) both arch up to just under
-# the centre, so the hair stops about a centimetre above the ear instead of lying on its rim (the owner's phone check,
-# 2026-12-14); behind the ear the line drops to the nape.
+# The man's has a temple recess and sideburns down to the middle of the ear; the woman's is rounder and comes lower in front of
+# the ear. Over the ear (male azimuth 88-115 degrees, its top 1.1-1.6 cm under the centre; female 80-101, 1.8 cm under) both
+# arch up to just under the centre, so the hair clears the ear by 7-10 mm instead of lying on its rim (the owner's phone
+# checks, 2026-12-14); behind the ear the man's line follows the ear's back down, then sweeps to the nape.
 HAIRLINE = {
-    'male': [(0, 0.057), (25, 0.053), (45, 0.042), (60, 0.030), (70, 0.008), (78, -0.016), (84, -0.020), (89, -0.010),
-             (94, -0.003), (112, -0.003), (118, -0.012), (124, -0.040), (132, -0.074), (155, -0.098), (180, -0.106)],
+    'male': [(0, 0.057), (25, 0.053), (45, 0.042), (60, 0.030), (70, 0.008), (76, -0.020), (80, -0.036), (84, -0.032),
+             (88, -0.013), (92, -0.006), (100, -0.004), (110, -0.005), (115, -0.010), (121, -0.015), (126, -0.023),
+             (131, -0.050), (135, -0.078), (143, -0.094), (160, -0.103), (180, -0.106)],
     'female': [(0, 0.052), (25, 0.049), (45, 0.040), (60, 0.026), (72, 0.002), (78, -0.016), (83, -0.006), (88, 0.000),
                (104, 0.000), (110, -0.008), (116, -0.038), (136, -0.066), (158, -0.086), (180, -0.092)],
 }
@@ -93,6 +97,49 @@ class Style:
         self.line_shift = line_shift      # line_shift(az) -> metres added to the hairline height
 
 
+class Earless(itemkit.Body):
+    """The body without its ears, for a curtain of hair that falls past them (the ears are hidden under it): cast against and
+    pushed out of the whole body, a bob or long hair bulged round each ear (2026-12-14)."""
+
+    def __init__(self, body, ear_tri):
+        self.sex, self.names, self.sk = body.sex, body.names, body.sk
+        P, F, _ = submesh(body.pos, body.tri, ~ear_tri)
+        # the holes the ears leave are closed (flat): at an open rim the push-out took points over the hole for inside the head
+        P, F = list(P), [F]
+        directed = {(int(f[i]), int(f[(i + 1) % 3])) for f in F[0] for i in range(3)}
+        for loop in itemkit.boundary_loops(F[0]):
+            c = len(P)
+            P.append(np.mean([P[v] for v in loop], 0))
+            k = len(loop)
+            fan = []
+            for i in range(k):
+                a, b = int(loop[i]), int(loop[(i + 1) % k])
+                fan.append([b, a, c] if (a, b) in directed else [a, b, c])
+            F.append(np.array(fan))
+        P, F = np.array(P), np.concatenate(F)
+        self.pos, self.tri = P, F
+        self.nrm = rig.vertex_normals(P, F)
+        self.surf = T.Surface(P, np.zeros((len(P), 2)), F)
+        self.centroid = P[F].mean(1)
+        self._body = body
+
+    def joint(self, name):
+        return self._body.joint(name)
+
+    def closest(self, q):
+        t, b, dist = self.surf.closest(q)
+        p = (self.pos[self.tri[t]] * b[..., None]).sum(1)
+        n = unit((self.nrm[self.tri[t]] * b[..., None]).sum(1))
+        return p, n, t, b, dist
+
+
+def ear_triangles(body):
+    """The body triangles of the ears: in an ear's zone and standing out of the head."""
+    z = ears.ZONE[body.sex]
+    side = (np.abs(body.pos[body.tri][..., 0]) > z['x']).all(1)
+    return (ears.zone(body.centroid, body.sex) > 0.3) & side
+
+
 def build_shell(body, sex, st, caster):
     C = centre(body)
     n = N_COL
@@ -130,6 +177,10 @@ def build_shell(body, sex, st, caster):
     vv = np.concatenate([[0.0], np.repeat(v[:, None], n, 1).ravel()])
     out_dir = unit(bn + unit(Ssurf - C))
     thick = st.thick(azimuth(Ssurf, C), vv, Ssurf)
+    # where no curtain goes on, the hair thins out to its edge (a cut edge as thick as the cap read as a helmet)
+    az_s = azimuth(Ssurf, C)
+    curtain = np.isfinite(st.drop(az_s)) if st.drop is not None else np.zeros(len(vv), bool)
+    thick = thick * np.where(curtain, 1.0, 0.3 + 0.7 * smooth((1.0 - vv) / 0.16))
     cap = Ssurf + out_dir * thick[:, None]
     idx = lambda j, k: 1 + (j - 1) * n + (k % n)     # noqa: E731
     F = []
@@ -374,10 +425,21 @@ def hat_morph(P, C, caster):
     return d * ((target - r) * under)[:, None]
 
 
+# the styles whose curtain covers the ears: built round the head without its ears, the ears hidden while worn
+OVER_EARS = ('long', 'bob')
+
+
 def build(body, sex, item_id):
     st = STYLES[sex](body)[item_id]
-    caster = Caster(body)
-    P, F, nrm, L, C = build_shell(body, sex, st, caster)
+    hidden = None
+    shape_body = body
+    if st.name in OVER_EARS:
+        hidden = ear_triangles(body)
+        shape_body = Earless(body, hidden)
+        caster = Caster(shape_body)
+    else:
+        caster = Caster(body)
+    P, F, nrm, L, C = build_shell(shape_body, sex, st, caster)
     P2, F2, N2, L2 = add_rim(P, F, nrm, L, depth=0.003)
     w = hair_weights(body, P2, C)
     morphs = {'hat': hat_morph(P2, C, caster)} if sex == 'male' else {}
@@ -389,7 +451,7 @@ def build(body, sex, item_id):
         parts.append(bp)
         meta['bun'] = bc
     META[item_id] = meta
-    return parts, None
+    return parts, hidden
 
 
 # -------------------------------------------------------------------------------------------------- the maps

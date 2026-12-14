@@ -773,6 +773,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Lisans:** SeedeXR deposu MIT ama klip kaynağı açıklanmıyor (iskelet ve adlar Mixamo gibi); "El belde" kliple aynı **deneme klibi** durumu: genel yayından önce sahibi karar verecek (`assets/characters/THIRD_PARTY.md`).
 - **Doğrulanmadı:** Sekme ekranı, dosyanın tembel yüklenmesi ve profilde oynatma **telefonda (Expo Go / expo-gl) çalıştırılmadı**; hareketli avatarla fps ölçülmedi; dans seçimi veritabanına gerçek kullanıcıyla kaydedilip başka bir hesaptan izlenmedi (kayıt biçimi birim testiyle doğrulandı).
 - **Etiket:** `UI_ONLY` (masaüstü Chromium + birim testleri). `DEVICE_TESTED` değil.
+- **Birleşme (2026-12-14):** PR [#91](https://github.com/aliq0330/socialhub-mobile/pull/91) **MERGED** (`bd890d5`, eller/ayaklar/ayak parmağı kemikleri 10az ile birlikte; sahibin açık isteği). `main`'de CI, Web ve Deploy yeşil (`checks`, `database-plan`, `functions`, `app`; `database` atlandı: migration yok). EAS `preview` güncellemesi yayımlandı: güncelleme grubu `22ea77a6-6eab-4a4d-9de3-4e428c11d4d9`. Telefonda açılıp denenmedi.
 
 ## 10ay-b. Sahibin Meshy eli + parmak iskeleti: GERİ ALINDI (2026-12-14, sahibin isteği: "Yaptığın değişikliği geri al" / "87 yi")
 - **Ne oldu:** PR #87 birleşmişti (`b73f0df`, EAS `preview` grubu `70de0054`). Bu PR sahibin `Meshy_AI_Open_Hand` elini iki gövdeye ekliyordu, gerçek parmak iskeleti kuruyordu ve `tools/avatar-stylized/hands.py` aracını getiriyordu. Sahip bu değişikliğin geri alınmasını istedi.
@@ -786,11 +787,49 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Kontroller:** `tsc` temiz, `npm test` **1200/1200**, `i18n:check` temiz.
 - **Etiket:** önceki duruma dönüş; telefonda denenmedi. Uygulamaya ulaşması için bu PR birleşmeli ve EAS `preview` güncellemesi yayımlanmalı.
 
+## 10bb. İnce ve ayrık parmaklar, dansta ayakkabı ucu, kulak tonu, kulak çevresindeki saç, paça (2026-12-14, sahibin isteği: "parmaklar cok kalın ... kibar olsun eller parmaklar bitişik olmasın ... iskeleti korunsun birbirine girmesin ... dans ederken ... ayak kısmının önü ... kırılmış görünüm ... kulak çok kötü duruyor ... saçları da duzelt kulağın üstünde kaliyor erkekte hatalar var ... sonra merge et"; ardından "Parmaklar son görselde geometrisi bozuk duruyor")
+- **Eller (iki gövde):** Meshy elleri bilekten kesilip yerine projenin kendi ürettiği eller kondu (yeni `tools/avatar-stylized/hands.py`, yeni `hands` aşaması). Avuç işaretli uzaklık alanından üretiliyor (tenar, avuç topuğu, bileğe kıvrılan geçiş). Her parmak ayrı bir parametrik tüp: eklem çizgisinde Catmull-Rom eğrisi, uca doğru incelme, eklemde %3 şişkinlik, yarım elipsoid uç. Parmaklar ayrık. Tüpler avuca dikiş halkalarıyla bağlanıyor (14 köşe, serçe parmakta 12), dikişler yumuşatılıyor.
+  - Kesit inceltildi: kadın el boyu 15,0 cm, erkek 16,3 cm.
+  - Boğum oranları gerçek ele göre ayarlandı (1 : 0,64 : 0,47).
+  - Her el kapalı (watertight, Euler 2), dikiş uyarısı yok.
+  - Ağırlıklar MakeHuman parmak kemiklerine (79 kemikli iskelet korundu), parmaklar kliplerde bükülüyor.
+  - İlk denemedeki dalgalı SDF parmaklar sahibin geri bildirimiyle atıldı.
+  - Sadeleştirmeden kalan ince "sliver" üçgenler (dans sırasında ön kolda siyah benek) kenar çevirmeyle giderildi: kadında 58, erkekte 51 çevirme; 4°'nin altında açısı kalan kol üçgeni yok.
+- **Gövde üçgen sayısı:** 30998 → kadın 36524, erkek 36484 (el başına yaklaşık 5300 üçgen).
+- **Ayakkabı ucu dansta:** Kliplerdeki `ToeBase` bükülmesi `stylizedRig` içinde %35'e indirildi (`TOE_BEND_KEEP`). Ayakkabı ucunun "kırılmış" görünmesi kalktı; ayak parmağı kemikleri olduğu gibi duruyor.
+- **Kulak:** Fırınlanmış dokuda kulak bölgesi, çevresindeki derinin ortanca rengine yaklaştırıldı (yeni `ears.py`). Parlaklık farkı kalktı, kulak kıvrımlarının gölgesi korundu.
+- **Saç:**
+  - **Erkek:** Saç çizgisi kulağın üstünden kavis çiziyor ve kulağın hemen arkasında dik iniyor (kulak arkasındaki çapraz deri üçgeni kalktı). Kenarlar inceltildi.
+  - **Kadın, kulağın üstünden geçen bob ve uzun saç:** Saç artık kulaksız, delikleri kapatılmış bir kafaya oturtuluyor ve kulak gizleniyor. Kulak hizasındaki 9 mm'lik şişkinlik kalktı: en dış x 0,1168'den 0,1095'e indi, komşu yükseklikler 0,108-0,110.
+- **Erkek kargo pantolon paçası:** Paça ayakkabı ağzının 4 mm üstünde bitiyordu, arada deri şeridi görünüyordu. Paça 1,5 cm uzatıldı ve altı ayakkabının üstüne düşecek kadar bollaştırıldı (önde dil ve bağcık için daha fazla). Dansta deri şeridi ve ayakkabının kumaştan taşması yok.
+- **Araçlar:** `build_body.py` (`hands` aşaması, kulak tonu), `items/hair.py` (kulaksız gövde, saç çizgisi, kenar inceltme), `items/cargo.py`, README. Gövde değiştiği için tüm öğeler `build_items.py` ile yeniden üretildi ve `gen_assets_ts.py` çalıştırıldı.
+- **Gerçek sonuçlar:**
+  - `tsc` temiz.
+  - `npm test` **1211/1211**.
+  - `i18n:check` temiz.
+  - `pyflakes`: yalnız önceden var olan uyarılar.
+  - Uygulamanın kendi `createStylizedRig` koduyla başsız Chromium (yazılım WebGL) görüntüleri:
+    - Bekleme, başparmak yukarı, alkış, el sallama, YMCA ve K-Pop'ta parmaklar ayrık ve bükülüyor. K-Pop'ta iki elin üst üste gelmesi klibin kendisinden.
+    - Charleston, tekme adımı, koşan adam ve koşuda ayakkabı ucu ile paça düzgün.
+    - Saç ve kulak önden, yandan ve arkadan temiz.
+- **Lisans:** Eller proje üretimi; yeni üçüncü taraf varlık yok.
+- **Doğrulanmadı:**
+  - **Telefonda (Expo Go / expo-gl) denenmedi.**
+  - fps ölçülmedi; gövde başına yaklaşık 5500 üçgen arttı.
+  - Klipler ellerin birbirine girmesini kendisi yaratıyorsa (K-Pop) bu düzeltilmedi.
+- **Etiket:** `UI_ONLY`. `DEVICE_TESTED` değil.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-14
+- **Görev:** İnce ve ayrık parmaklı yeni eller, dansta ayakkabı ucu, kulak tonu, kulak çevresindeki saç, erkek paçası (bölüm 10bb).
+- **Önemli dosyalar:** `tools/avatar-stylized/{hands.py,ears.py,build_body.py,README.md}`, `tools/avatar-stylized/items/{hair,cargo}.py`, `src/features/avatar/creator3d/runtime/stylizedRig.ts`, `src/features/avatar/creator3d/engine/stylizedData.ts`, `assets/avatar-stylized/*`.
+- **Son durum:** `tsc` temiz, `npm test` 1211/1211, `i18n:check` temiz, Chromium'da görsel kontrol; PR açıldı, sahibin onayıyla birleştirilecek. Telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-14
 - **Görev:** Oluşturucuya Animasyon sekmesi ve 20 dans, profilde seçilen dansın oynaması (bölüm 10ba); aynı PR'a eller/ayaklar/ayak parmağı kemikleri (bölüm 10az) dahil.
 - **Önemli dosyalar:** `src/features/avatar/creator3d/{engine/dances.ts,engine/stylized.ts,runtime/stylizedRig.ts,components/{StylizedPanel,Avatar3DView}.tsx,screens/AvatarCreatorScreen.tsx,__tests__/dances.test.ts}`, `assets/avatar-creator/*/dances.glb`, `tools/avatar-creator/fbx_to_clip.mjs`, `src/core/i18n/locales/*/avatarCreator.ts`, `docs/AVATAR-CREATOR.md`, `assets/characters/THIRD_PARTY.md`.
-- **Son durum:** `tsc` temiz, `npm test` 1211/1211, `i18n:check` temiz; dalda commit (`claude/youthful-planck-nwtm00`). Telefonda denenmedi.
+- **Son durum:** `tsc` temiz, `npm test` 1211/1211, `i18n:check` temiz; PR #91 MERGED (`bd890d5`), CI/Web/Deploy yeşil, EAS `preview` grubu `22ea77a6`. Telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor, başka oturumdan, main'den):**
 - **Tarih:** 2026-12-14

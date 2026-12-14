@@ -33,7 +33,8 @@ python3 gen_assets_ts.py                               # writes engine/stylizedD
 ```
 
 `build_body.py` stages (`--from <stage>` re-runs from a cached stage): `prepare` (fixed height, ~24k triangles, 7k on the head),
-`bake` (new UV atlas, head gets twice the texels), `rig` (MakeHuman skeleton fitted to the body, skin weights), `face` (face
+`hands` (the Meshy hands cut off at the wrists and new, modelled hands put on: `hands.py`), `bake` (new UV atlas, head gets twice the
+texels; new hands painted, ears evened to the skin round them), `rig` (MakeHuman skeleton fitted to the body, skin weights), `face` (face
 morphs, skin/iris tint masks, four brow shapes), `write`.
 
 `build_items.py` writes per item a skinned GLB bound to the body skeleton (same joint order), a detail map `<id>_d.jpg`
@@ -65,8 +66,8 @@ The bodies are fixed, but the code that dresses them holds measurements of the b
    the MakeHuman arm. The wrist is measured on the stylized arm (`find_wrist`: 1.5 cm before the forearm widens into the hand), and
    `fit_arm` scales the MakeHuman arm in two parts, shoulder to wrist and hand to finger tips, so its wrist joint lands on that wrist.
    (Until 2026-12-14 one factor scaled the whole arm: a cartoon hand is ~38% of the arm against MakeHuman's 29%, so the wrist joint
-   sat 8-13 cm out on the palm and the hands bent in the middle and looked huge in the clips.) `--hand-scale` (default 0.88) scales
-   the hands about the wrists after the colour is baked; the owner asked for smaller hands.
+   sat 8-13 cm out on the palm and the hands bent in the middle and looked huge in the clips.) The hands themselves are replaced by
+   the `hands` stage (below), so their size is `hands.HAND_LENGTH`.
 2. Measure the face again and update `face.LANDMARKS`: eye, brow (inner, peak, outer and thickness), mouth, chin from the front
    picture of the baked face (`face.front_canvas`, colour regions); the nose between eyes and mouth in the same proportion. The hair
    (`items/hair.py` BROW_TOP, CHIN) and the glasses and earrings follow these landmarks.
@@ -92,7 +93,7 @@ texels of the atlas. The Meshy sources have thick, well shaped fingers; the simp
 
 - `body_prepare.simplify` gives the hands (beyond `|x| = max|x| - 0.19 m`, `common.hand_x`) and the feet (below 0.09 m) their own budgets:
   `--hand-tris 5600` (both) and `--foot-tris 2400` (both); `--tris` is now 31000 in total (head 7000 as before, the rest of the body about 16000).
-- `texture.hands_feet_weighted` blows the hands up 1.7x and the feet 1.4x in the atlas layout (`--hand-texel`, `--foot-texel`).
+- `texture.hands_feet_weighted` blows the hands up 2.2x and the feet 1.4x in the atlas layout (`--hand-texel`, `--foot-texel`).
 - `texture.repair_gray`: the Meshy colour map is grey and dark (mean 0.57 0.50 0.46 against skin 0.93 0.65 0.57) on the inner faces of fingers
   that touch. Those texels of the hand region are repainted from their skin coloured neighbours (13k texels female, 11k male).
 - `toes.py`: five toe bones per foot, `LeftToe1..5` / `RightToe1..5` (1 = big toe), children of `ToeBase`, **appended after the 69 original joints**
@@ -100,5 +101,40 @@ texels of the atlas. The Meshy sources have thick, well shaped fingers; the simp
   (smooth across neighbouring toes). The clips have no tracks for them, so they follow `ToeBase` at rest; a clip can bend them one by one.
   The Meshy toes are fused in the mesh: a big, independent bend of neighbouring toes tears between them.
 - `skeleton.load_fitted` applies `skel.npz` (extra joints included) for `build_body.py` and `itemkit.py`.
+
+### New hands (`hands.py`, 2026-12-14, owner: "parmaklar çok kalın ... kibar olsun, parmaklar bitişik olmasın ... iskeleti korunsun birbirine girmesin")
+
+The Meshy hands had thick, touching fingers whose skin weights all went to the hand bone (the finger bones were folded into it), so the
+fingers never moved. They are now cut off at the measured wrist planes and replaced:
+
+- **Joints** (`design_joints`): the fitted MakeHuman hand moved onto the measured wrist, knuckles spread a little (`KNUCKLE_SPREAD`), fingers fanned
+  (`SPREAD`), phalanx lengths in natural proportion (`PHALANX_RATIO` 1 : 0.64 : 0.47, `FINGER_LENGTH` 0.86 of MakeHuman's), scaled to
+  `HAND_LENGTH` (female 15.0 cm, male 16.3 cm, wrist to the middle finger's tip). The finger joints are written into the skeleton.
+- **Fingers** (`finger_tube`): parametric tubes along a Catmull-Rom curve through the joints, 14 vertices round (12 on the little finger), rings
+  3.2 mm apart and 2 mm near the joints (clean bending), an oval section (`FLAT`, pad side a little fuller), tapering knuckle to tip
+  (`RADII`, male x `MALE_SCALE`), rounded tips. No finger touches another.
+- **Palm** (`palm_sdf` + `build_hand`): a distance field (metacarpal capsules, thenar pad, heel of the hand, finger stubs, and the wrist's own
+  cross-section carried into the hand along a line that turns from the forearm's direction to the hand's), meshed by marching cubes at
+  0.6 mm, smoothed, simplified to `PALM_TRIS`, then cut where each tube starts. Each cut loop is reduced to the tube's ring size and set on
+  the tube's own cross-section, zipped to the tube, and the seam band smoothed; the wrist ring is snapped onto the arm's section and zipped to
+  it. The result is one closed, manifold surface (checked: watertight, Euler number 2). About 5,300 triangles per hand (both hands ~10,600,
+  the old ones 5,600): the body grows from ~31,000 to ~36,600 triangles.
+- **Weights** (`weights`): every finger vertex only on its own finger's bones and the hand bone, a soft step at each joint; the thenar pad
+  partly on the thumb's first bone; within 2 cm of the wrist the registered weights take over.
+- **Colour** (`paint`): the forearm's skin colour, pinker tips, palm creases, knuckle shading and nails.
+
+### Ears and hair (`ears.py`, `items/hair.py`, 2026-12-14, owner: "kulak çok kötü duruyor ... parlaklık ayrı gibi görünmesin", "saçları da düzelt")
+
+- Meshy painted the ears pinker and darker than the head (and baked dark shading into them): `ears.even_colour` gives the ear texels the
+  colour of the skin round the ear, keeping 45% of their light-and-shade variation.
+- Bob and long hair fall past the ears: the shell is cast against the body without its ears (`hair.Earless`) and the ear triangles are
+  hidden while the hair is worn. Before, each ear pushed a round bulge into the hair.
+- The man's hairline hugs the ear (7-10 mm over it, sideburns to mid-ear, down behind it), and wherever no curtain goes on the hair thins to
+  about a third of its thickness at the edge (a cut edge as thick as the cap read as a helmet).
+
+### Toe bend in the clips (`runtime/stylizedRig.ts`, `TOE_BEND_KEEP`)
+
+The clips bend `ToeBase` as far as a bare foot goes (dances: up to about 60 degrees); a shoe's toe box then folded over like a hinge (owner:
+"dans ederken ayak kısmının önü çok ayrı oluyor ve kırılmış görünüm oluyor"). The app keeps 35% of the clip's toe bend.
 
 Every body change moves the triangle order, so **`build_items.py` must be re-run** (the hidden body triangles of each item are stored by index).

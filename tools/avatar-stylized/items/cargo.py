@@ -20,7 +20,8 @@ SCALE = 1.78 / (0.950893 + 0.952036)
 SHIFT = np.array([(-0.728776 + 0.728152) / 2, -0.952036, 0.0])
 
 WAIST, XMAX = 0.18, 0.30
-LEN = {'pants': -0.82, 'shorts': -0.42}
+# the trousers end 1 cm below the shoe collar (they used to stop 4 mm above it: skin showed between hem and shoe)
+LEN = {'pants': -0.836, 'shorts': -0.42}
 
 
 def to_old(p):
@@ -118,6 +119,11 @@ def shell(body, hem):
     d = d + cuffw * (0.003 * np.sin(y * 85 + ang * 2.0) + 0.0025 * np.sin(ang * 7 + y * 20)) \
         + 0.0012 * (np.sin(9 * V[:, 0] + 11 * y) + np.sin(13 * y + 7 * V[:, 2])) * smooth((y - hem) / 0.2) \
         + 0.004 * smooth((y - (WAIST - 0.04)) / 0.03)
+    if hem < -0.6:
+        # the hem falls over the shoe: a little looser at the bottom and more over the tongue and laces at the front
+        low = 1 - smooth((y - hem) / 0.06)
+        front = smooth((np.sin(ang) - 0.2) / 0.6)
+        d = d + low * (0.003 + 0.009 * front)
     # the crotch and the inner thighs: little ease there (offsetting along those normals would hang the crotch down)
     down = smooth((-vn[:, 1] - 0.2) / 0.5)
     inner = smooth((0.07 - np.abs(V[:, 0])) / 0.05) * smooth((y + 0.16) / 0.12) * smooth((0.08 - y) / 0.06)
