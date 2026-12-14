@@ -713,6 +713,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Gerçek sonuçlar:** `tsc` temiz; `npm test` **1195/1195** (`main` birleştirildikten sonra; yeni `stylized.test.ts` 17 test); `i18n:check` temiz; `expo export` web ve ios derlendi (ios 379 varlık). Başsız masaüstü Chromium'da web dışa aktarımı (390×844): oluşturucu iki cinsiyet, iki sekme ve tüm kategoriler, kasket/kolye/kargo, kaydetme ve demo park odasında stilize avatar görüldü. Varlık boyutu: erkek öğeler ~8,4 MB, kadın ~4,6 MB (+ gövdeler).
 - **Doğrulanmadı:** telefonda hiç açılmadı (yükleme süresi, fps, bellek, iOS doku yükleme); başka kullanıcının stilize avatarı gerçek çok kullanıcılı odada görülmedi. Küçük kusurlar: erkek tişörtte kol altı kıvrım, kedi gözü güneş gözlüğü oval, kısa/yana taranmış saç hafif kase gibi, kasket alt kenarı hafif tırtıklı.
 - **PR:** [#80](https://github.com/aliq0330/socialhub-mobile/pull/80) (dal `claude/awesome-feynman-kx046q`), sahibin birleştirme onayı bu istekte verildi.
+- **Birleşme (2026-12-14):** PR #80 **MERGED** (`ff0b688`); PR'da CI yeşil; `main`'de CI, Web ve Deploy yeşil (`checks`, `database-plan`, `functions`, `app` başarılı, `database` atlandı: yeni migration yok). EAS `preview` güncellemesi yayımlandı, grup `59a73ca0-1897-4152-baf6-6c76f05b9649`. **Telefonda denenmedi.**
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-14
