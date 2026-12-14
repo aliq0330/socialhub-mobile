@@ -23,6 +23,9 @@ import { loadTexture, parseGlb, readBytes } from './files';
 import { reportStage } from './stage';
 import { STYLIZED_FILES } from './stylizedAssets';
 
+/** The share of a clip's toe bend (ToeBase) that is shown: see `toeBones` in createStylizedRig. */
+export const TOE_BEND_KEEP = 0.35;
+
 /**
  * The live 3D character of a stylized avatar: one fixed skinned body (with six face morph targets), a skin / iris / brow
  * shader over its picture, and wardrobe items bound to the body's skeleton. Item colours are tints of each item's detail
@@ -99,6 +102,11 @@ export async function createStylizedRig(sex: Sex): Promise<AvatarRig> {
   const skeleton = bodyMesh.skeleton;
   const hips = skeleton.bones.find((b) => b.name === 'Hips') ?? null;
   const hipsRatio = data.body.clipHipsY > 0 ? data.body.hipsRestY / data.body.clipHipsY : 1;
+  // The clips bend the toes at the ball of the foot as far as a bare foot goes (dances: up to about 60 degrees). A shoe's sole bends far
+  // less, and at the full angle the shoe's toe box (and the foot's front) folds over like a hinge. Only part of the bend is kept.
+  const toeBones = skeleton.bones
+    .filter((b) => b.name === 'LeftToeBase' || b.name === 'RightToeBase')
+    .map((bone) => ({ bone, rest: bone.quaternion.clone() }));
   const fullIndex = bodyMesh.geometry.index ? Uint32Array.from(bodyMesh.geometry.index.array as ArrayLike<number>) : new Uint32Array(0);
 
   // ---- the skin shader
@@ -296,6 +304,7 @@ export async function createStylizedRig(sex: Sex): Promise<AvatarRig> {
     update(dt) {
       mixer.update(dt);
       if (hips && clipHasHips.has(currentClip) && hipsRatio !== 1) hips.position.multiplyScalar(hipsRatio);
+      for (const t of toeBones) t.bone.quaternion.slerp(t.rest, 1 - TOE_BEND_KEEP);
     },
     height: () => data.body.height,
     hipsLocal() {
