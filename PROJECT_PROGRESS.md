@@ -773,6 +773,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Lisans:** SeedeXR deposu MIT ama klip kaynağı açıklanmıyor (iskelet ve adlar Mixamo gibi); "El belde" kliple aynı **deneme klibi** durumu: genel yayından önce sahibi karar verecek (`assets/characters/THIRD_PARTY.md`).
 - **Doğrulanmadı:** Sekme ekranı, dosyanın tembel yüklenmesi ve profilde oynatma **telefonda (Expo Go / expo-gl) çalıştırılmadı**; hareketli avatarla fps ölçülmedi; dans seçimi veritabanına gerçek kullanıcıyla kaydedilip başka bir hesaptan izlenmedi (kayıt biçimi birim testiyle doğrulandı).
 - **Etiket:** `UI_ONLY` (masaüstü Chromium + birim testleri). `DEVICE_TESTED` değil.
+- **Birleşme (2026-12-14):** PR [#91](https://github.com/aliq0330/socialhub-mobile/pull/91) **MERGED** (`bd890d5`, eller/ayaklar/ayak parmağı kemikleri 10az ile birlikte; sahibin açık isteği). `main`'de CI, Web ve Deploy yeşil (`checks`, `database-plan`, `functions`, `app`; `database` atlandı: migration yok). EAS `preview` güncellemesi yayımlandı: güncelleme grubu `22ea77a6-6eab-4a4d-9de3-4e428c11d4d9`. Telefonda açılıp denenmedi.
 
 ## 10ay-b. Sahibin Meshy eli + parmak iskeleti: GERİ ALINDI (2026-12-14, sahibin isteği: "Yaptığın değişikliği geri al" / "87 yi")
 - **Ne oldu:** PR #87 birleşmişti (`b73f0df`, EAS `preview` grubu `70de0054`). Bu PR sahibin `Meshy_AI_Open_Hand` elini iki gövdeye ekliyordu, gerçek parmak iskeleti kuruyordu ve `tools/avatar-stylized/hands.py` aracını getiriyordu. Sahip bu değişikliğin geri alınmasını istedi.
@@ -790,7 +791,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Tarih:** 2026-12-14
 - **Görev:** Oluşturucuya Animasyon sekmesi ve 20 dans, profilde seçilen dansın oynaması (bölüm 10ba); aynı PR'a eller/ayaklar/ayak parmağı kemikleri (bölüm 10az) dahil.
 - **Önemli dosyalar:** `src/features/avatar/creator3d/{engine/dances.ts,engine/stylized.ts,runtime/stylizedRig.ts,components/{StylizedPanel,Avatar3DView}.tsx,screens/AvatarCreatorScreen.tsx,__tests__/dances.test.ts}`, `assets/avatar-creator/*/dances.glb`, `tools/avatar-creator/fbx_to_clip.mjs`, `src/core/i18n/locales/*/avatarCreator.ts`, `docs/AVATAR-CREATOR.md`, `assets/characters/THIRD_PARTY.md`.
-- **Son durum:** `tsc` temiz, `npm test` 1211/1211, `i18n:check` temiz; dalda commit (`claude/youthful-planck-nwtm00`). Telefonda denenmedi.
+- **Son durum:** `tsc` temiz, `npm test` 1211/1211, `i18n:check` temiz; PR #91 MERGED (`bd890d5`), CI/Web/Deploy yeşil, EAS `preview` grubu `22ea77a6`. Telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor, başka oturumdan, main'den):**
 - **Tarih:** 2026-12-14
