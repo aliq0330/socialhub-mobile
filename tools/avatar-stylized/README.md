@@ -49,5 +49,8 @@ that every id has Turkish and English text).
 - **Female:** hair long / bob / bun; tee; pleated skirt; trainers; pendant necklace; hoop earrings; bangle; glasses (round),
   sunglasses (cat-eye).
 
-Known small flaws (seen in headless renders, not on a phone): a little sleeve-hem flap under the male tee's arm, the cat-eye
+Fit (2026-12-14, owner's request, RULES.md M.4): clothes sit 3-4 mm off the body (tee), 10-22 mm on the cargo legs; the male tee
+is tucked into the trousers (hem under the waistband), the female tee into the skirt.
+
+Known small flaws (seen in headless renders, not on a phone): a small notch at the back of the male tee's sleeve, the cat-eye
 sunglasses read as oval, the short and side-swept hair look slightly bowl-shaped, the cap's lower edge is slightly jagged.

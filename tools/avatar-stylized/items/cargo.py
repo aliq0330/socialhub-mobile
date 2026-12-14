@@ -66,7 +66,7 @@ def wrinkles(P, hem):
         dx, dy = math.cos(math.radians(phi)), math.sin(math.radians(phi))
         dl = np.abs(vx * dy - vy * dx)
         al = vx * dx + vy * dy
-        h += 0.0050 * (1 if i % 2 == 0 else -1) * np.exp(-r / 0.17) * ridge(dl, 0.0085) * (al > 0) * smooth(r / 0.045)
+        h += 0.0030 * (1 if i % 2 == 0 else -1) * np.exp(-r / 0.17) * ridge(dl, 0.0085) * (al > 0) * smooth(r / 0.045)
     s_ = a * R
     h += smooth((y - (WAIST - 0.075)) / 0.04) * 0.0024 * np.sin(s_ / 0.0165 * 2 * np.pi)
     # gathered fabric at the hem
@@ -104,18 +104,18 @@ def shell(body, hem):
         vn = -vn
     if hem < -0.6:
         prof = PchipInterpolator([-0.9, -0.82, -0.76, -0.65, -0.45, -0.2, 0.0, 0.10, 0.18, 0.3],
-                                 [0.020, 0.022, 0.038, 0.050, 0.056, 0.050, 0.040, 0.030, 0.016, 0.016])
+                                 [0.012, 0.013, 0.016, 0.019, 0.022, 0.021, 0.018, 0.014, 0.010, 0.010])
     else:
         prof = PchipInterpolator([-0.5, -0.42, -0.36, -0.2, 0.0, 0.10, 0.18, 0.3],
-                                 [0.040, 0.044, 0.050, 0.050, 0.040, 0.030, 0.016, 0.016])
+                                 [0.024, 0.026, 0.026, 0.024, 0.019, 0.015, 0.010, 0.010])
     y = V[:, 1]
     d = prof(y)
     sx = np.where(V[:, 0] >= 0, 1.0, -1.0)
     ang = np.arctan2(V[:, 2], V[:, 0] - sx * 0.10)
     cuffw = (1 - smooth((y - hem) / 0.14)) * (1.0 if hem < -0.6 else 0.0)
-    d = d + cuffw * (0.007 * np.sin(y * 85 + ang * 2.0) + 0.006 * np.sin(ang * 7 + y * 20)) \
+    d = d + cuffw * (0.003 * np.sin(y * 85 + ang * 2.0) + 0.0025 * np.sin(ang * 7 + y * 20)) \
         + 0.0012 * (np.sin(9 * V[:, 0] + 11 * y) + np.sin(13 * y + 7 * V[:, 2])) * smooth((y - hem) / 0.2) \
-        + 0.006 * smooth((y - (WAIST - 0.04)) / 0.03)
+        + 0.004 * smooth((y - (WAIST - 0.04)) / 0.03)
     # the crotch and the inner thighs: little ease there (offsetting along those normals would hang the crotch down)
     down = smooth((-vn[:, 1] - 0.2) / 0.5)
     inner = smooth((0.07 - np.abs(V[:, 0])) / 0.05) * smooth((y + 0.16) / 0.12) * smooth((0.08 - y) / 0.06)
@@ -231,7 +231,7 @@ def build(body, variant='pants'):
         jj = ii[np.argsort(-sc)][:6]
         return P[jj].mean(0), unit(sn[jj].mean(0))
 
-    PW, PH, PD = 0.105, 0.125, 0.034
+    PW, PH, PD = 0.105, 0.125, 0.020
     if variant == 'shorts':
         PH = 0.105
 
