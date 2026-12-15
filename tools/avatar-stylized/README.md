@@ -138,3 +138,7 @@ The clips bend `ToeBase` as far as a bare foot goes (dances: up to about 60 degr
 "dans ederken ayak kısmının önü çok ayrı oluyor ve kırılmış görünüm oluyor"). The app keeps 35% of the clip's toe bend.
 
 Every body change moves the triangle order, so **`build_items.py` must be re-run** (the hidden body triangles of each item are stored by index).
+
+## Measuring a body
+
+`python3 tools/avatar-stylized/measure_body.py <body.glb>` prints a Markdown report (circumferences from cross-sections, landmarks, skeleton joint heights and bone lengths) for any T-pose rigged GLB; used for the new Meshy female candidate: `docs/NEW-FEMALE-MODEL-MEASUREMENTS.md`. numpy only; the GLB is only read.
