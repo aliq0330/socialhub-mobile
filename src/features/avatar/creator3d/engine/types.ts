@@ -2,15 +2,16 @@
  * Types of the avatar creator (pure TypeScript, no Three.js, no React Native: runs under `node --test`).
  *
  * The app has exactly two avatars: a man and a woman (Meshy models the owner supplied on 2026-12-16, `assets/avatars/`,
- * `tools/avatars/build_avatars.py`). What a person chooses is small JSON: which of the two, and which animation their avatar
- * plays on their profile page. There are no sliders, items or colours.
+ * `tools/avatars/build_avatars.py`). What a person chooses is small JSON: which of the two, which animation their avatar plays
+ * on their profile page and, for the woman, the top she wears (`assets/avatars/clothes/`, `tools/avatars/fit_garment.py`). There
+ * are no sliders or colours.
  */
 
 export type Sex = 'male' | 'female';
 export const SEXES: readonly Sex[] = ['male', 'female'];
 
-/** Version 2: the two Meshy avatars. Version 1 (the old MakeHuman creator and the stylized bodies) is read as "this sex". */
-export const CREATOR_SCHEMA_VERSION = 2;
+/** Version 3: adds the worn top. Version 2: the two Meshy avatars. Version 1 (the old MakeHuman creator and the stylized bodies) is read as "this sex". */
+export const CREATOR_SCHEMA_VERSION = 3;
 
 /** The clips in `assets/avatars/clips.glb` (names as they are in the file; shown to people through `avatarCreator.clip.<id>`). */
 export const AVATAR_CLIPS = [
@@ -30,10 +31,16 @@ export const AVATAR_CLIPS = [
 ] as const;
 export type AvatarClipId = (typeof AVATAR_CLIPS)[number];
 
+/** The garments in `assets/avatars/clothes/` (data: shown to people through `avatarCreator.cloth.<id>`). */
+export const CLOTH_IDS = ['female_top_beige_knit'] as const;
+export type ClothId = (typeof CLOTH_IDS)[number];
+
 export interface AvatarCreatorConfig {
   schemaVersion: number;
   sex: Sex;
   /** The clip played on the profile page; absent = the idle clip. */
   animation?: AvatarClipId;
+  /** The top that is worn; absent = none. Only a garment made for this sex is kept (`normalizeCreatorConfig`). */
+  top?: ClothId;
   updatedAt: string;
 }

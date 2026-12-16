@@ -5,8 +5,9 @@ import { describe, it } from 'node:test';
 
 import { rawMessage } from '../../../../core/i18n/translate.ts';
 import { IDLE_CLIP, avatarClip, isAvatarClip } from '../engine/animations.ts';
+import { CLOTHES, clothesFor, isClothFor } from '../engine/clothes.ts';
 import { AVATAR_HEIGHT_CM, CREATOR_CONFIG_MAX_BYTES, createDefaultCreatorConfig, creatorConfigBytes, creatorConfigsEqual, normalizeCreatorConfig, serializeCreatorConfig } from '../engine/config.ts';
-import { AVATAR_CLIPS, CREATOR_SCHEMA_VERSION, SEXES } from '../engine/types.ts';
+import { AVATAR_CLIPS, CLOTH_IDS, CREATOR_SCHEMA_VERSION, SEXES } from '../engine/types.ts';
 import { demoCreatorConfig } from '../demo.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..', '..');
@@ -21,10 +22,10 @@ function glb(file: string): { doc: Record<string, unknown> & { nodes: Array<{ na
 }
 
 describe('the avatar config: the man or the woman and an animation', () => {
-  it('a new config is schema 2 with the sex and nothing else', () => {
+  it('a new config is schema 3 with the sex and nothing else', () => {
     const c = createDefaultCreatorConfig('female', '2026-12-16T00:00:00Z');
     assert.deepEqual(c, { schemaVersion: CREATOR_SCHEMA_VERSION, sex: 'female', updatedAt: '2026-12-16T00:00:00Z' });
-    assert.equal(CREATOR_SCHEMA_VERSION, 2);
+    assert.equal(CREATOR_SCHEMA_VERSION, 3);
   });
   it('a config saved by the old creators (MakeHuman, stylized) opens as its sex; the old settings are dropped', () => {
     const old = {
@@ -39,14 +40,14 @@ describe('the avatar config: the man or the woman and an animation', () => {
       updatedAt: '2026-12-01T00:00:00Z',
     };
     const c = normalizeCreatorConfig(old);
-    assert.deepEqual(c, { schemaVersion: 2, sex: 'female', updatedAt: '2026-12-01T00:00:00Z' });
+    assert.deepEqual(c, { schemaVersion: 3, sex: 'female', updatedAt: '2026-12-01T00:00:00Z' });
     assert.deepEqual(Object.keys(serializeCreatorConfig(c)).sort(), ['schemaVersion', 'sex', 'updatedAt']);
   });
   it('damaged input becomes a valid config; an unknown animation is dropped, a known one kept', () => {
     for (const bad of [null, undefined, 42, 'x', [], { sex: 'robot' }, { sex: 7 }]) {
       const c = normalizeCreatorConfig(bad);
       assert.ok(SEXES.includes(c.sex));
-      assert.equal(c.schemaVersion, 2);
+      assert.equal(c.schemaVersion, 3);
       assert.equal(typeof c.updatedAt, 'string');
     }
     assert.equal(normalizeCreatorConfig({ sex: 'male', animation: 'macarena' }).animation, undefined);
@@ -83,6 +84,35 @@ describe('the avatar config: the man or the woman and an animation', () => {
   });
 });
 
+describe('the clothes: a garment belongs to one body', () => {
+  it('the woman keeps her top, the man never gets it, an unknown garment is dropped', () => {
+    assert.equal(normalizeCreatorConfig({ sex: 'female', top: 'female_top_beige_knit' }).top, 'female_top_beige_knit');
+    assert.equal(normalizeCreatorConfig({ sex: 'male', top: 'female_top_beige_knit' }).top, undefined);
+    assert.equal(normalizeCreatorConfig({ sex: 'female', top: 'hoodie' }).top, undefined);
+    assert.equal(normalizeCreatorConfig({ sex: 'female', top: 7 }).top, undefined);
+    assert.equal(normalizeCreatorConfig({ sex: 'female' }).top, undefined);
+  });
+  it('the stored document carries the top only when one is worn, and stays tiny', () => {
+    const naked = createDefaultCreatorConfig('female', 'a');
+    const dressed = { ...naked, top: 'female_top_beige_knit' as const };
+    assert.ok(!('top' in serializeCreatorConfig(naked)));
+    assert.equal(serializeCreatorConfig(dressed).top, 'female_top_beige_knit');
+    assert.ok(creatorConfigBytes(dressed) < 250);
+    assert.deepEqual(normalizeCreatorConfig(serializeCreatorConfig(dressed)), { ...dressed, updatedAt: 'a' });
+  });
+  it('a change of clothes is a change of avatar', () => {
+    const naked = createDefaultCreatorConfig('female', 'a');
+    assert.ok(!creatorConfigsEqual(naked, { ...naked, top: 'female_top_beige_knit' }));
+    assert.ok(creatorConfigsEqual({ ...naked, top: 'female_top_beige_knit' }, { ...naked, top: 'female_top_beige_knit', updatedAt: 'b' }));
+  });
+  it('the registry lists every id once, with the body it was fitted to', () => {
+    assert.deepEqual(CLOTHES.map((c) => c.id).sort(), [...CLOTH_IDS].sort());
+    assert.equal(clothesFor('female').length, CLOTH_IDS.length);
+    assert.equal(clothesFor('male').length, 0);
+    assert.ok(isClothFor('female_top_beige_knit', 'female') && !isClothFor('female_top_beige_knit', 'male'));
+  });
+});
+
 describe('texts: every animation has English and Turkish text', () => {
   it('clips and sexes', () => {
     for (const clip of AVATAR_CLIPS) {
@@ -93,6 +123,10 @@ describe('texts: every animation has English and Turkish text', () => {
       assert.ok(rawMessage('en', `avatarCreator.sex.${sex}`));
       assert.ok(rawMessage('tr', `avatarCreator.sex.${sex}`));
     }
+    for (const id of CLOTH_IDS) {
+      assert.ok(rawMessage('en', `avatarCreator.cloth.${id}`), `en missing: ${id}`);
+      assert.ok(rawMessage('tr', `avatarCreator.cloth.${id}`), `tr missing: ${id}`);
+    }
   });
 });
 
@@ -100,7 +134,8 @@ describe('the avatar files (assets/avatars)', () => {
   const files = ['male.glb', 'female.glb', 'clips.glb', 'male_base.jpg', 'male_normal.jpg', 'male_mr.jpg', 'female_base.jpg', 'female_normal.jpg', 'female_mr.jpg', 'info.json'];
   it('are all there, and a phone can carry them (the whole folder stays under 6 MB)', () => {
     for (const f of files) assert.ok(existsSync(join(AVATARS, f)), f);
-    const total = readdirSync(AVATARS).reduce((sum, f) => sum + statSync(join(AVATARS, f)).size, 0);
+    const sizeOf = (p: string): number => (statSync(p).isDirectory() ? readdirSync(p).reduce((sum, f) => sum + sizeOf(join(p, f)), 0) : statSync(p).size);
+    const total = sizeOf(AVATARS);
     assert.ok(total < 6 * 1024 * 1024, `${total} bytes`);
   });
   it('each body is one skinned mesh on the 52-joint Mixamo skeleton, without pictures or animations inside (React Native cannot decode them)', () => {
@@ -140,11 +175,80 @@ describe('the avatar files (assets/avatars)', () => {
   });
 });
 
+describe('the garments (assets/avatars/clothes)', () => {
+  /** Reads a vertex attribute of the first primitive (tightly packed, as the tool writes it). */
+  function attribute(file: string, name: string): { values: Float64Array; count: number; components: number } {
+    const data = readFileSync(file);
+    const jsonLength = data.readUInt32LE(12);
+    const doc = JSON.parse(data.toString('utf8', 20, 20 + jsonLength)) as { accessors: Array<{ bufferView: number; byteOffset?: number; componentType: number; count: number; type: string }>; bufferViews: Array<{ byteOffset?: number }>; meshes: Array<{ primitives: Array<{ attributes: Record<string, number> }> }> };
+    const bin = 20 + jsonLength + 8;
+    const a = doc.accessors[doc.meshes[0]!.primitives[0]!.attributes[name]!]!;
+    const components = { VEC3: 3, VEC4: 4 }[a.type as 'VEC3' | 'VEC4'];
+    const start = bin + (doc.bufferViews[a.bufferView]!.byteOffset ?? 0) + (a.byteOffset ?? 0);
+    const values = new Float64Array(a.count * components);
+    for (let i = 0; i < values.length; i += 1) {
+      values[i] = a.componentType === 5126 ? data.readFloatLE(start + i * 4) : a.componentType === 5123 ? data.readUInt16LE(start + i * 2) : data.readUInt8(start + i);
+    }
+    return { values, count: a.count, components };
+  }
+
+  it('every garment of the registry has its file, the registry knows the file, and a text exists', () => {
+    const assets = readFileSync(join(ROOT, 'src', 'features', 'avatar', 'creator3d', 'runtime', 'avatarAssets.ts'), 'utf8');
+    for (const c of CLOTHES) {
+      assert.ok(existsSync(join(AVATARS, 'clothes', `${c.id}.glb`)), c.id);
+      assert.ok(assets.includes(`clothes/${c.id}.glb`), `${c.id} is not required in avatarAssets.ts`);
+    }
+    assert.deepEqual(readdirSync(join(AVATARS, 'clothes')).sort(), CLOTH_IDS.map((id) => `${id}.glb`).sort());
+  });
+  it('each garment is one light skinned mesh on exactly the skeleton of its body (so it can be bound to the body\'s skeleton)', () => {
+    for (const c of CLOTHES) {
+      const file = join(AVATARS, 'clothes', `${c.id}.glb`);
+      const { doc, bytes } = glb(file);
+      const body = glb(join(AVATARS, `${c.sex}.glb`)).doc;
+      assert.equal(doc.meshes?.length, 1, c.id);
+      assert.equal(doc.skins?.length, 1, c.id);
+      assert.ok(!doc.images?.length && !doc.animations?.length, c.id);
+      assert.deepEqual(doc.skins![0]!.joints.map((j) => doc.nodes[j]!.name), body.skins![0]!.joints.map((j) => body.nodes[j]!.name), `${c.id}: joints differ from the body's`);
+      assert.deepEqual(doc.nodes.map((n) => n.name), body.nodes.map((n) => n.name), c.id);
+      const index = (doc as unknown as { accessors: Array<{ count: number }>; meshes: Array<{ primitives: Array<{ indices: number }> }> });
+      const triangles = index.accessors[index.meshes[0]!.primitives[0]!.indices]!.count / 3;
+      assert.ok(triangles <= 12000, `${c.id}: ${triangles} triangles`);
+      assert.ok(bytes < 600 * 1024, `${c.id}: ${bytes} bytes`);
+    }
+  });
+  it('every vertex has valid joints and weights that add up to one, and lies on the body (not beside it)', () => {
+    for (const c of CLOTHES) {
+      const file = join(AVATARS, 'clothes', `${c.id}.glb`);
+      const joints = attribute(file, 'JOINTS_0');
+      const weights = attribute(file, 'WEIGHTS_0');
+      for (let i = 0; i < joints.count; i += 1) {
+        let sum = 0;
+        for (let k = 0; k < 4; k += 1) {
+          sum += weights.values[i * 4 + k]!;
+          assert.ok(joints.values[i * 4 + k]! < 52, `${c.id}: joint index`);
+        }
+        assert.ok(Math.abs(sum - 1) < 0.01, `${c.id}: weights of vertex ${i} add up to ${sum}`);
+      }
+      const p = attribute(file, 'POSITION');
+      let minY = Infinity;
+      let maxY = -Infinity;
+      let maxX = 0;
+      for (let i = 0; i < p.count; i += 1) {
+        minY = Math.min(minY, p.values[i * 3 + 1]!);
+        maxY = Math.max(maxY, p.values[i * 3 + 1]!);
+        maxX = Math.max(maxX, Math.abs(p.values[i * 3]!));
+      }
+      // a top: from the hips to the neck, sleeves not longer than the arms (body model: 1.9 m tall, arms to x = 0.73)
+      assert.ok(minY > 0.85 && maxY < 1.7 && maxX < 0.7, `${c.id}: y ${minY}..${maxY}, |x| <= ${maxX}`);
+    }
+  });
+});
+
 describe('the old models and animations are gone', () => {
   it('no avatar-creator, avatar-stylized or characters assets remain', () => {
     for (const dir of ['avatar-creator', 'avatar-stylized', 'characters']) assert.ok(!existsSync(join(ROOT, 'assets', dir)), dir);
   });
-  it('the only GLB files under assets/ are the three of the avatars', () => {
+  it('the only GLB files under assets/ are the three of the avatars and the registered garments', () => {
     const found: string[] = [];
     const walk = (dir: string) => {
       for (const e of readdirSync(dir, { withFileTypes: true })) {
@@ -154,6 +258,6 @@ describe('the old models and animations are gone', () => {
       }
     };
     walk(join(ROOT, 'assets'));
-    assert.deepEqual(found.sort(), ['assets/avatars/clips.glb', 'assets/avatars/female.glb', 'assets/avatars/male.glb']);
+    assert.deepEqual(found.sort(), ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
   });
 });

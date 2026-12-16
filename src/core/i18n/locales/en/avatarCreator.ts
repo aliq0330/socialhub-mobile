@@ -28,6 +28,9 @@ export default {
     requiredHint: "You appear with this character on your profile and in the 3D rooms. Pick the man or the woman and save with the tick button.",
     skipForNow: "Skip for now",
     chooseBody: "Character",
+    chooseClothes: "Clothes",
+    clothesNone: "None",
+    noClothes: "There are no clothes for this character yet.",
     chooseAnimation: "Animation",
     animationHint: "The animation you pick plays on your avatar on your profile page.",
     fixedNote: "Height and body are fixed for each character.",
@@ -48,6 +51,9 @@ export default {
   sex: {
     male: "Man",
     female: "Woman",
+  },
+  cloth: {
+    female_top_beige_knit: "Beige knit top",
   },
   clip: {
     Idle_11: "Standing",
