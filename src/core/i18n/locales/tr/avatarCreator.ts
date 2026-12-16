@@ -28,6 +28,9 @@ export default {
     requiredHint: "Profilinde ve 3D odalarda bu karakterle görüneceksin. Erkek ya da kadını seç ve onay düğmesiyle kaydet.",
     skipForNow: "Şimdilik geç",
     chooseBody: "Karakter",
+    chooseClothes: "Kıyafet",
+    clothesNone: "Yok",
+    noClothes: "Bu karakter için henüz kıyafet yok.",
     chooseAnimation: "Animasyon",
     animationHint: "Seçtiğin animasyon, profil sayfanda avatarında oynar.",
     fixedNote: "Boy ve vücut her karakter için sabittir.",
@@ -48,6 +51,9 @@ export default {
   sex: {
     male: "Erkek",
     female: "Kadın",
+  },
+  cloth: {
+    female_top_beige_knit: "Bej örgü üst",
   },
   clip: {
     Idle_11: "Ayakta bekleme",

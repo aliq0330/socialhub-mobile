@@ -23,7 +23,7 @@ their animation clips (CMU, Quaternius, SeedeXR, the 20 dances) and tools (`tool
 
 ## What a person chooses
 `/avatar/creator` (full screen, closes only with its X): the live 3D character on top (drag to turn, pinch or +/- to zoom, front/left/back/right),
-below it the man/woman cards and the animation list. The avatar document is `{ schemaVersion: 2, sex, animation?, updatedAt }` in
+below it the man/woman cards, the clothes (chips: None / the garments made for that body; changing the sex drops the garment) and the animation list. The avatar document is `{ schemaVersion: 3, sex, animation?, top?, updatedAt }` in
 `avatars.creator_config` (+ the character name); documents of the old creators read as their sex, so no database migration is needed
 (`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle_11`); the 3D rooms play
 walk/run/sit/emote clips (`world/rendering/three/roomAvatars.ts`, `clipFor`).
@@ -41,6 +41,27 @@ Room mapping (owner can change it): idle `Idle_11`, walk `Walking`, run `Running
 (`HIP_ABOVE_SEAT` in `ThreeWorldView.tsx`, tuned for the old model); the seated demo player in the Cafe looked right in a screenshot, nothing
 more was measured. `Stand_Clap_and_Sit_Down` and `Fall1` end in a different pose than they start, so their loop jumps.
 
+## Clothes (`assets/avatars/clothes/`, added 2026-12-16)
+One garment so far: `female_top_beige_knit` (the woman's long-sleeve crew-neck top, 10,000 triangles, 372 KB, flat colour). A garment is a
+skinned mesh with the **same 52 joints, in the same order, as the body it was made for**; `runtime/avatarRig.ts` takes its geometry, builds
+a `SkinnedMesh` and binds it to the body's skeleton, so the same animation moves both. A garment that cannot be loaded leaves the avatar
+without it. The rig's key includes the garment (`rigKeyOf`: `female:female_top_beige_knit`), so changing clothes rebuilds the rig in the
+creator and in the rooms.
+
+How a garment is made (`tools/avatars/fit_garment.py`, needs scipy and fast-simplification):
+1. The owner makes a garment picture on the body's render (T-pose, front, plain background, hollow "ghost mannequin") and turns it into a
+   3D model in Meshy. The Meshy file is not used as it is: it was 823,770 triangles / 29 MB, two layers thick (outer and inner surface), without a skeleton,
+   about 1.5 times the body's size and with proportions of its own.
+2. The tool warps the garment onto the body with landmarks (hem, waist, bust, arm line, neck, sleeve end), keeps the outer layer (each UV island is
+   one layer, voted by its normals), welds the seams, reduces to `--tris`, pushes every vertex to 9 mm (up to 23 mm at the hem) above the body surface
+   (nothing inside the body), smooths the surface and the outline, and copies skin weights from the nearest body vertices.
+3. Checks before merging (RULES.md M.5): front/side/back renders on the body, close-ups of neck and hem, and a few clip poses (running, sitting,
+   cheering); the test checks joints, weights, height range and size.
+The landmark table in the tool belongs to a long-sleeve top on the woman; another garment type needs its own table (and the man needs his own
+fitted garments: the woman's does not fit him).
+Known limits: the ribbing of the Meshy picture is not kept (flat colour); the hem and neckline are thin edges (no collar thickness); the top ends at
+the hips (hem parameter `--hem`); the garment does not move on its own (no cloth simulation): it follows the skin.
+
 ## Files and how they are built
 `python3 tools/avatars/build_avatars.py --male <source.glb> --female <source.glb> --out assets/avatars` (numpy + pillow). The source GLBs
 are not in the repository. Output: `male.glb`/`female.glb` (one skinned mesh + skeleton, no pictures), `<sex>_base.jpg` (1024 px),
@@ -49,7 +70,7 @@ are not in the repository. Output: `male.glb`/`female.glb` (one skinned mesh + s
 (`runtime/files.ts`); `runtime/avatarRig.ts` builds a `MeshStandardMaterial` from them.
 
 ## Code map (`src/features/avatar/creator3d`)
-`engine/` pure: `types.ts` (Sex, `AVATAR_CLIPS`, config), `config.ts` (default/normalize/serialize, `AVATAR_HEIGHT_CM`), `animations.ts`,
+`engine/` pure: `types.ts` (Sex, `AVATAR_CLIPS`, `CLOTH_IDS`, config), `clothes.ts` (garment registry), `config.ts` (default/normalize/serialize, `AVATAR_HEIGHT_CM`), `animations.ts`,
 `camera.ts`, `launchGuard.ts` (crash breadcrumb, unchanged); `runtime/` three.js: `avatarAssets.ts` (bundled files), `avatarRig.ts` (the rig,
 also `createRigFor`/`rigKeyOf`), `files.ts`, `stage.ts`; `components/` `CreatorViewport.tsx`, `AvatarChoicePanel.tsx`, `Avatar3DView.tsx`;
 `screens/AvatarCreatorScreen.tsx`; `services/` (account storage, unchanged apart from the document); `store/` device draft; `demo.ts` demo
@@ -58,4 +79,4 @@ players. Tests: `__tests__/avatars.test.ts` (config, texts, the files themselves
 
 ## Not verified
 Phone (Expo Go iOS and Android: load time, memory with 2 textures + 52 joints x several players, fps), the live Supabase save of a
-schema-2 document, licence of the Meshy output and clips (see `assets/avatars/THIRD_PARTY.md`), sitting height on every seat of every venue.
+schema-3 document (with `top`), the garment on a phone (skinned meshes double the skinning cost of one avatar; not measured), licence of the Meshy output and clips (see `assets/avatars/THIRD_PARTY.md`), sitting height on every seat of every venue.

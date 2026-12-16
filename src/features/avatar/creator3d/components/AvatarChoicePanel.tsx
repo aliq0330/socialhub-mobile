@@ -5,9 +5,10 @@ import { useStyles, type Theme } from '@/core/theme';
 import { Chip, Icon, Text } from '@/shared/components';
 
 import { avatarClip } from '../engine/animations';
+import { clothesFor } from '../engine/clothes';
 import { AVATAR_HEIGHT_CM } from '../engine/config';
-import { AVATAR_CLIPS, SEXES, type AvatarClipId, type AvatarCreatorConfig, type Sex } from '../engine/types';
-import { clipLabel, sexLabel } from '../labels';
+import { AVATAR_CLIPS, SEXES, type AvatarClipId, type AvatarCreatorConfig, type ClothId, type Sex } from '../engine/types';
+import { clipLabel, clothLabel, sexLabel } from '../labels';
 
 const createStyles = (t: Theme) => ({
   root: { gap: t.spacing.lg },
@@ -34,14 +35,25 @@ interface Props {
   onChange: (next: AvatarCreatorConfig) => void;
 }
 
-/** The creator's whole panel: pick the man or the woman, pick the animation that plays on the profile page. */
+/** The creator's whole panel: pick the man or the woman, the clothes (only garments made for that body are offered) and the animation that plays on the profile page. */
 export function AvatarChoicePanel({ config, onChange }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const current = avatarClip(config);
 
+  const clothes = clothesFor(config.sex);
+
   const pickSex = (sex: Sex) => {
-    if (sex !== config.sex) onChange({ ...config, sex });
+    if (sex === config.sex) return;
+    // a garment is made for one body: it does not follow to the other one
+    const { top: _dropped, ...rest } = config;
+    onChange({ ...rest, sex });
+  };
+  const pickTop = (top: ClothId | null) => {
+    if (top === null) {
+      const { top: _dropped, ...rest } = config;
+      onChange(rest);
+    } else onChange({ ...config, top });
   };
   const pickClip = (animation: AvatarClipId) => onChange({ ...config, animation });
 
@@ -71,6 +83,23 @@ export function AvatarChoicePanel({ config, onChange }: Props) {
         <Text variant="caption" tone="muted">
           {t('avatarCreator.ui.fixedNote')}
         </Text>
+      </View>
+      <View style={styles.group}>
+        <Text variant="captionStrong" tone="secondary">
+          {t('avatarCreator.ui.chooseClothes')}
+        </Text>
+        {clothes.length === 0 ? (
+          <Text variant="caption" tone="muted">
+            {t('avatarCreator.ui.noClothes')}
+          </Text>
+        ) : (
+          <View style={styles.chips}>
+            <Chip label={t('avatarCreator.ui.clothesNone')} selected={!config.top} onPress={() => pickTop(null)} />
+            {clothes.map((c) => (
+              <Chip key={c.id} label={clothLabel(c.id)} selected={config.top === c.id} onPress={() => pickTop(c.id)} />
+            ))}
+          </View>
+        )}
       </View>
       <View style={styles.group}>
         <Text variant="captionStrong" tone="secondary">

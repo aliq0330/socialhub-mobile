@@ -1,14 +1,14 @@
 import * as THREE from 'three';
 
 import { AVATAR_HEIGHT_CM } from '../engine/config';
-import type { AvatarCreatorConfig, Sex } from '../engine/types';
-import { AVATAR_FILES, CLIPS_FILE } from './avatarAssets';
+import type { AvatarCreatorConfig, ClothId, Sex } from '../engine/types';
+import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES } from './avatarAssets';
 import { loadTexture, parseGlb, readBytes } from './files';
 import { reportStage } from './stage';
 
 /**
- * The live 3D character: one skinned Meshy body with its pictures (base colour, normal map, metallic/roughness) and the shared
- * clips. The models are 1.9 m tall as exported and are scaled to a fixed height per sex (`AVATAR_HEIGHT_CM`).
+ * The live 3D character: one skinned Meshy body with its pictures (base colour, normal map, metallic/roughness), the garment it
+ * wears (a second skinned mesh that shares the body's skeleton, so every clip moves both) and the shared clips. The models are 1.9 m tall as exported and are scaled to a fixed height per sex (`AVATAR_HEIGHT_CM`).
  *
  * STATUS: rendered in a desktop browser (headless Chromium, software WebGL); never run on a phone (Expo Go / expo-gl).
  */
@@ -20,6 +20,8 @@ export interface CreatorStats {
 
 export interface AvatarRig {
   readonly sex: Sex;
+  /** What this rig draws (`rigKeyOf` of the config it was built for): the sex and the garment. */
+  readonly key: string;
   readonly root: THREE.Group;
   /** Plays a clip by name (a name of `AVATAR_CLIPS`); an unknown name is ignored. */
   play(clip: string): void;
@@ -58,16 +60,18 @@ function findHips(root: THREE.Object3D): THREE.Object3D | null {
   return hips;
 }
 
-export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
+export async function createAvatarRig(sex: Sex, top?: ClothId): Promise<AvatarRig> {
   const started = Date.now();
   reportStage('rig:files');
   const files = AVATAR_FILES[sex];
-  const [bodyGltf, clipsGltf, base, normal, mr] = await Promise.all([
+  const [bodyGltf, clipsGltf, base, normal, mr, topGltf] = await Promise.all([
     bytesOnce(files.body).then(parseGlb),
     bytesOnce(CLIPS_FILE).then(parseGlb),
     loadTexture(files.base, true),
     loadTexture(files.normal, false),
     loadTexture(files.mr, false),
+    // a garment that cannot be loaded leaves the avatar without it; the body is never lost for it
+    top ? bytesOnce(CLOTH_FILES[top]).then(parseGlb).catch(() => null) : Promise.resolve(null),
   ]);
   reportStage('rig:parsed');
 
@@ -88,6 +92,23 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
   bodyMesh.frustumCulled = false;
   // metalness and roughness come from one picture (glTF: roughness in green, metalness in blue); the factors multiply it
   bodyMesh.material = new THREE.MeshStandardMaterial({ map: base, normalMap: normal, metalnessMap: mr, roughnessMap: mr, metalness: 1, roughness: 1, side: THREE.DoubleSide });
+
+  // ---- the garment: its own geometry (joint indexes are those of the body's skin: same 52 joints, same order), bound to the BODY's
+  // skeleton, so the animation that moves the body moves the garment (checked by `__tests__/avatars.test.ts`).
+  let garment: THREE.SkinnedMesh | null = null;
+  if (topGltf) {
+    const found: THREE.SkinnedMesh[] = [];
+    topGltf.scene.traverse((n) => {
+      if ((n as THREE.SkinnedMesh).isSkinnedMesh) found.push(n as THREE.SkinnedMesh);
+    });
+    const src = found[0];
+    if (!src) throw new Error('garment has no skinned mesh');
+    garment = new THREE.SkinnedMesh(src.geometry, src.material);
+    garment.name = 'Garment';
+    garment.frustumCulled = false;
+    (bodyMesh.parent ?? model).add(garment);
+    garment.bind(bodyMesh.skeleton, bodyMesh.bindMatrix);
+  }
 
   // ---- clips. The man's clips are the shared set; the woman's own walking and running ("<name>.f") replace his for her. The
   // clips were recorded on the man's skeleton: the hips' height follows the body (ratio of the two rest heights).
@@ -112,6 +133,7 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
 
   const rig: AvatarRig = {
     sex,
+    key: rigKeyOf({ sex, top }),
     root,
     play(clip) {
       if (clip === currentClip) return;
@@ -137,13 +159,17 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
       return { x: tmp.x, y: tmp.y, z: tmp.z };
     },
     stats(): CreatorStats {
-      const index = bodyMesh.geometry.index;
-      return { loadMs: Date.now() - started, triangles: index ? Math.round(index.count / 3) : 0, heightCm: AVATAR_HEIGHT_CM[sex] };
+      const triangles = (m: THREE.Mesh | null) => (m?.geometry.index ? Math.round(m.geometry.index.count / 3) : 0);
+      return { loadMs: Date.now() - started, triangles: triangles(bodyMesh) + triangles(garment), heightCm: AVATAR_HEIGHT_CM[sex] };
     },
     dispose() {
       mixer.stopAllAction();
       bodyMesh.geometry.dispose();
       (bodyMesh.material as THREE.Material).dispose();
+      if (garment) {
+        garment.geometry.dispose();
+        (garment.material as THREE.Material).dispose();
+      }
       root.removeFromParent();
     },
   };
@@ -151,16 +177,16 @@ export async function createAvatarRig(sex: Sex): Promise<AvatarRig> {
   return rig;
 }
 
-/** The look is the sex alone, so a rig is reused for a new config whenever the sex is the same. */
-export function rigKeyOf(config: Pick<AvatarCreatorConfig, 'sex'>): string {
-  return config.sex;
+/** A rig is reused for a new config only when both the body and the garment are the same. */
+export function rigKeyOf(config: Pick<AvatarCreatorConfig, 'sex' | 'top'>): string {
+  return config.top ? `${config.sex}:${config.top}` : config.sex;
 }
 
 export function rigKeyOfRig(rig: AvatarRig): string {
-  return rig.sex;
+  return rig.key;
 }
 
 /** Builds the rig that draws this config. */
-export function createRigFor(config: Pick<AvatarCreatorConfig, 'sex'>): Promise<AvatarRig> {
-  return createAvatarRig(config.sex);
+export function createRigFor(config: Pick<AvatarCreatorConfig, 'sex' | 'top'>): Promise<AvatarRig> {
+  return createAvatarRig(config.sex, config.top);
 }
