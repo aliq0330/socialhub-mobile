@@ -74,7 +74,6 @@ export { EventDetailScreen, EventFormScreen, EventPeopleScreen, EventsScreen } f
 
 // Realtime virtual world (Phase 4).
 export {
-  WorldCharacterLabScreen,
   WorldCreateRoomScreen,
   WorldDiscoverScreen,
   WorldJoinRoomScreen,

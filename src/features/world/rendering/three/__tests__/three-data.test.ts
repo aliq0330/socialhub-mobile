@@ -1,34 +1,34 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { normalizeCreatorConfig } from '../../../../avatar/public.ts';
+import { AVATAR_CLIPS, AVATAR_HEIGHT_CM } from '../../../../avatar/public.ts';
 import { BUILT_IN_LAYOUTS } from '../../../engine/layouts/index.ts';
 import type { PlayerAnimation } from '../../../engine/types.ts';
 import { FULL_DETAIL_COUNT, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, chooseDetail, computeCamera, dragCamera, pinchZoom, toScene } from '../camera.ts';
 import { tagAt, type TagSpot } from '../labelHit.ts';
-import { clipFor, defaultAvatarFor, sceneYaw, standInColors } from '../roomAvatars.ts';
+import { avatarHeightM, clipFor, defaultAvatarFor, sceneYaw, standInColors } from '../roomAvatars.ts';
 import { WALL_HEIGHT, buildSceneSpec, classifyCollider } from '../sceneSpec.ts';
 
 const ANIMATIONS: PlayerAnimation[] = ['idle', 'walk', 'run', 'wave', 'dance', 'sit', 'stand', 'clap', 'laugh', 'cry', 'celebrate', 'handOnHip'];
 
 describe('players drawn with their 3D avatars', () => {
   it('movement and emotes pick a clip that exists in the avatar animation file; movement wins over an emote', () => {
-    const clips = new Set(['Idle', 'Walk', 'Run', 'Wave', 'Cheer', 'Clap', 'Laugh', 'Talk', 'Dance (groove)', 'Bow', 'Thumbs up', 'Look around', 'Sit idle (chair)', 'Left hand on hip']);
+    const clips = new Set<string>(AVATAR_CLIPS);
     for (const move of ['idle', 'walk', 'run', 'sit'] as const) for (const a of ANIMATIONS) assert.ok(clips.has(clipFor(move, a)), `${move}/${a}`);
-    assert.equal(clipFor('walk', 'wave'), 'Walk');
-    assert.equal(clipFor('run', 'idle'), 'Run');
-    assert.equal(clipFor('sit', 'dance'), 'Sit idle (chair)');
-    assert.equal(clipFor('idle', 'wave'), 'Wave');
-    assert.equal(clipFor('idle', 'dance'), 'Dance (groove)');
-    assert.equal(clipFor('idle', 'cry'), 'Idle');
-    assert.equal(clipFor('idle', 'handOnHip'), 'Left hand on hip');
-    assert.equal(clipFor('walk', 'handOnHip'), 'Walk');
-    assert.equal(clipFor('sit', 'handOnHip'), 'Sit idle (chair)');
+    assert.equal(clipFor('walk', 'wave'), 'Walking');
+    assert.equal(clipFor('run', 'idle'), 'Running');
+    assert.equal(clipFor('sit', 'dance'), 'Sit_and_Drink');
+    assert.equal(clipFor('idle', 'wave'), 'Big_Heart_Gesture');
+    assert.equal(clipFor('idle', 'dance'), 'Step_Right_for_Exercise');
+    assert.equal(clipFor('idle', 'cry'), 'Idle_11');
+    assert.equal(clipFor('idle', 'handOnHip'), 'Idle_12');
+    assert.equal(clipFor('walk', 'handOnHip'), 'Walking');
+    assert.equal(clipFor('sit', 'handOnHip'), 'Sit_and_Drink');
   });
   it('someone without a 3D avatar gets the default one, the same every time, and both sexes occur', () => {
     const a = defaultAvatarFor('user-1');
     assert.equal(a, defaultAvatarFor('user-1'));
-    assert.equal(a.morphs.faceRealistic, 1);
+    assert.equal(a.schemaVersion, 2);
     const sexes = new Set(Array.from({ length: 20 }, (_, i) => defaultAvatarFor(`u${i}`).sex));
     assert.deepEqual([...sexes].sort(), ['female', 'male']);
   });
@@ -39,13 +39,13 @@ describe('players drawn with their 3D avatars', () => {
       assert.ok(Math.abs(Math.sin(y) - Math.sin(rot)) < 1e-9 && Math.abs(Math.cos(y) - -Math.cos(rot)) < 1e-9, String(rot));
     }
   });
-  it('the far-away stand-in takes skin, clothes and hair colours from the avatar', () => {
-    const c = normalizeCreatorConfig({ sex: 'male', appearance: { skinTexture: 'young_african_male', skinTint: '#ffffff', hairColor: '#112233' }, hair: { styleId: 'short02' }, clothing: { top: 'tshirt' }, clothingColors: { tshirt: '#aa0000' } });
-    const col = standInColors(c);
-    assert.equal(col.skin, '#6b4430');
-    assert.equal(col.body.toLowerCase(), '#aa0000');
-    assert.match(col.hair, /^#[0-9a-f]{6}$/i);
-    assert.match(standInColors(normalizeCreatorConfig({})).skin, /^#[0-9a-f]{6}$/i);
+  it('the far-away stand-in has the avatars\' colours (bald, peach skin, black briefs) and the avatar\'s height', () => {
+    for (const sex of ['male', 'female'] as const) {
+      const col = standInColors(defaultAvatarFor(sex === 'male' ? 'm' : 'f'));
+      for (const v of Object.values(col)) assert.match(v, /^#[0-9a-f]{6}$/i);
+      assert.equal(avatarHeightM({ sex }), AVATAR_HEIGHT_CM[sex] / 100);
+    }
+    assert.ok(avatarHeightM({ sex: 'male' }) > avatarHeightM({ sex: 'female' }));
   });
 });
 

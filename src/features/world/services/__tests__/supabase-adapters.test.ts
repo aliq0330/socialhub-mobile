@@ -135,17 +135,19 @@ describe('SupabaseEventsService', () => {
 });
 
 describe('RoomAvatarCache (3D avatars of the people in a room)', () => {
-  const doc = (sex: string, heightCm: number) => ({ schemaVersion: 1, sex, baseModel: { modelId: `mh_adult_${sex}`, modelVersion: 1 }, morphs: { faceRealistic: 1 }, heightCm, name: 'x' });
-  const row = (id: string, updated: string, config: unknown = doc('male', 180)) => ({ user_id: id, creator_config: config, updated_at: updated });
+  // a document of the old MakeHuman creator (schema 1) and one of the Meshy avatars (schema 2): both must read as their sex
+  const doc = (sex: string, schema = 2) => ({ schemaVersion: schema, sex, name: 'x', ...(schema === 1 ? { baseModel: { modelId: `mh_adult_${sex}`, modelVersion: 1 }, morphs: { faceRealistic: 1 }, heightCm: 165 } : {}) });
+  const row = (id: string, updated: string, config: unknown = doc('male')) => ({ user_id: id, creator_config: config, updated_at: updated });
   it('calls list_room_creator_avatars and caches per user and updated_at, so unchanged avatars are not decoded again', async () => {
-    let rows = [row('a', 't1'), row('b', 't1', doc('female', 165))];
+    let rows = [row('a', 't1'), row('b', 't1', doc('female', 1))];
     const calls: string[] = [];
     const cache = new RoomAvatarCache({ rpc: async (fn: string) => (calls.push(fn), { data: rows, error: null }) } as never);
     const first = await cache.refresh('r1');
     assert.deepEqual(first.ok && first.value, ['a', 'b']);
     assert.equal(calls[0], 'list_room_creator_avatars');
     assert.equal(cache.get('b')!.config.sex, 'female');
-    assert.equal(cache.get('b')!.config.heightCm, 165);
+    assert.equal(cache.get('b')!.config.schemaVersion, 2);
+    assert.equal(cache.get('a')!.config.sex, 'male');
     const again = await cache.refresh('r1');
     assert.deepEqual(again.ok && again.value, []);
     rows = [row('a', 't2'), row('b', 't1')];
@@ -154,11 +156,12 @@ describe('RoomAvatarCache (3D avatars of the people in a room)', () => {
     assert.equal(cache.fetches, 3);
   });
   it('a damaged document never breaks the room: odd values are normalised, non-objects get no entry (default avatar)', async () => {
-    const cache = new RoomAvatarCache({ rpc: async () => ({ data: [row('ok', 't', { ...doc('female', 170), heightCm: 9999, morphs: { faceRealistic: 'x' } }), row('bad', 't', [1, 2]), row('null', 't', null)], error: null }) } as never);
+    const cache = new RoomAvatarCache({ rpc: async () => ({ data: [row('ok', 't', { ...doc('female', 1), heightCm: 9999, morphs: { faceRealistic: 'x' }, animation: 'not_a_clip' }), row('bad', 't', [1, 2]), row('null', 't', null)], error: null }) } as never);
     const r = await cache.refresh('r1');
     assert.ok(r.ok);
     assert.ok(cache.get('ok'));
-    assert.ok(cache.get('ok')!.config.heightCm <= 215);
+    assert.equal(cache.get('ok')!.config.sex, 'female');
+    assert.equal(cache.get('ok')!.config.animation, undefined);
     assert.equal(cache.get('bad'), undefined);
     assert.equal(cache.get('null'), undefined);
     assert.equal(cache.get('nobody'), undefined);

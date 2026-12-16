@@ -112,7 +112,6 @@ export default {
     virtualPlaces: 'Virtual places',
     virtualWorld: 'Virtual world',
     voiceRooms: 'Voice rooms',
-    walk: 'Walk',
     wave: 'Wave',
     you: 'You',
   },

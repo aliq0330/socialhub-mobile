@@ -4,10 +4,8 @@ import { PanResponder, StyleSheet, View, type GestureResponderEvent } from 'reac
 import * as THREE from 'three';
 
 import { DEFAULT_ORBIT, VIEW_YAW, approach, clampOrbit, framing, orbitPosition, type OrbitState, type ViewName } from '../engine/camera';
-import type { CameraFocus } from '../engine/sliders';
 import type { AvatarCreatorConfig } from '../engine/types';
-import type { AvatarRig, CreatorStats } from '../runtime/avatarRig';
-import { createRigFor, rigKeyOf } from '../runtime/rigFactory';
+import { createRigFor, rigKeyOf, type AvatarRig, type CreatorStats } from '../runtime/avatarRig';
 import { reportStage } from '../runtime/stage';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 
@@ -22,8 +20,7 @@ export interface CreatorViewportHandle {
 
 interface Props {
   config: AvatarCreatorConfig;
-  focus: CameraFocus;
-  /** Clip to play (a name inside anims.glb). */
+  /** Clip to play (a name of `AVATAR_CLIPS`). */
   clip: string;
   /** Background colour of the 3D scene, from the theme. */
   background: string;
@@ -36,7 +33,7 @@ interface Props {
 }
 
 const FOV = 30;
-/** Full-body shots frame a fixed 2.05 m (or the character, if taller), so a height change is visible on screen. */
+/** The shot frames a fixed 2.05 m (or the character, if taller), so the man and the woman are drawn at their real relative height. */
 const FULL_FRAME_M = 2.05;
 
 /** Distance between two touches (pinch). */
@@ -50,11 +47,11 @@ function spread(e: GestureResponderEvent): number | null {
 
 /**
  * The 3D stage of the creator: GLView + three.js renderer + the avatar rig. Drag turns the character (and tilts the camera),
- * pinch zooms; the camera frames the face, upper body or the whole body depending on what is being edited.
+ * pinch zooms; the camera frames the whole body.
  */
-export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function CreatorViewport({ config, focus, clip, background, onStatus, gesture = 'orbit' }, ref) {
-  const want = useRef({ config, focus, clip, background, onStatus });
-  want.current = { config, focus, clip, background, onStatus };
+export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function CreatorViewport({ config, clip, background, onStatus, gesture = 'orbit' }, ref) {
+  const want = useRef({ config, clip, background, onStatus });
+  want.current = { config, clip, background, onStatus };
   const orbit = useRef<OrbitState>({ ...DEFAULT_ORBIT });
   const stop = useRef<(() => void) | null>(null);
 
@@ -170,8 +167,6 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
     let rig: AvatarRig | null = null;
     let rigKey: string | null = null;
     let loading = false;
-    let applying = false;
-    let applied: AvatarCreatorConfig | null = null;
     let playing = '';
     let shownHeight = 1.7;
     let camY = 1;
@@ -181,7 +176,6 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
     let zoom = orbit.current.zoom;
     let last = 0;
     let raf = 0;
-    let first = true;
 
     const loadRig = async (config: AvatarCreatorConfig) => {
       loading = true;
@@ -192,45 +186,17 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
           next.dispose();
           return;
         }
-        next.root.visible = false; // shown once the look is on it, never as a bare body
         rig?.dispose();
         rig = next;
         rigKey = rigKeyOf(config);
-        applied = null;
         playing = '';
         scene.add(rig.root);
+        shownHeight = next.height();
+        want.current.onStatus('ready', next.stats(), null);
       } catch (e) {
         want.current.onStatus('error', null, e instanceof Error ? e.message : String(e));
       } finally {
         loading = false;
-      }
-    };
-
-    const sync = async () => {
-      const w = want.current;
-      // Never apply a look to the other sex's rig, and never while the rig is being swapped: a sex change used to mark the new
-      // look as applied on the old rig, leaving the new one bare (no textures, no items).
-      if (!rig || loading || applying || applied === w.config || rigKey !== rigKeyOf(w.config)) return;
-      applying = true;
-      const target = w.config;
-      const r = rig;
-      try {
-        await r.apply(target);
-        if (r !== rig) return;
-        applied = target;
-        r.root.visible = true;
-        if (first) {
-          first = false;
-          shownHeight = r.height();
-        }
-        w.onStatus('ready', r.stats(), null);
-      } catch (e) {
-        if (r !== rig) return;
-        r.root.visible = true;
-        w.onStatus('error', null, e instanceof Error ? e.message : String(e));
-        applied = target;
-      } finally {
-        applying = false;
       }
     };
 
@@ -244,8 +210,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
         bg = w.background;
         scene.background = new THREE.Color(bg);
       }
-      if (!loading && !applying && rigKey !== rigKeyOf(w.config)) void loadRig(w.config);
-      void sync();
+      if (!loading && rigKey !== rigKeyOf(w.config)) void loadRig(w.config);
       if (rig) {
         if (w.clip !== playing) {
           rig.play(w.clip);
@@ -257,7 +222,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
       const width = gl.drawingBufferWidth;
       const height = gl.drawingBufferHeight;
       camera.aspect = width / Math.max(1, height);
-      const fr = framing(w.focus, w.focus === 'full' ? Math.max(FULL_FRAME_M, shownHeight) : shownHeight, FOV, camera.aspect, !!w.config.stylized);
+      const fr = framing(Math.max(FULL_FRAME_M, shownHeight), FOV, camera.aspect);
       camY = approach(camY, fr.targetY, dt, 5);
       camD = approach(camD, fr.distance, dt, 5);
       const o = orbit.current;
