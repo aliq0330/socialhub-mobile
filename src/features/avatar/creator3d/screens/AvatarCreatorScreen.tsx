@@ -25,7 +25,8 @@ import { useCreatorStore } from '../store/creatorStore';
 import { setStageSink } from '../runtime/stage';
 import { clearCrumb, writeCrumb } from '../services/launchGuardStore';
 
-const VIEWS: ReadonlyArray<{ id: ViewName; label: TText }> = [
+const VIEWS: ReadonlyArray<{ id: ViewName | 'face'; label: TText }> = [
+  { id: 'face', label: (t) => t('avatarCreator.ui.viewFace') },
   { id: 'front', label: (t) => t('avatarCreator.ui.viewFront') },
   { id: 'left', label: (t) => t('avatarCreator.ui.viewLeft') },
   { id: 'back', label: (t) => t('avatarCreator.ui.viewBack') },
@@ -86,9 +87,9 @@ function initialConfig(): AvatarCreatorConfig {
 }
 
 /**
- * The 3D avatar creator: a large live 3D character on top; below it the choice of the man or the woman and of the animation
- * that plays on the profile page. The two avatars are fixed (height, body); there are no sliders or items. A look saved by the
- * old creators opens as the man or woman it had. Front/side/back views and zoom.
+ * The 3D avatar creator: a large live 3D character on top; below it the choice of the man or the woman, the face (sliders and
+ * colours; the camera moves to the face while it is set), the clothes and the animation that plays on the profile page. Height
+ * and body are fixed. A look saved by the old creators opens as the man or woman it had. Face/front/side/back views and zoom.
  *
  * It closes only with its X button (no swipe back: sideways drags turn the character). Opened with `?required=1` (first sign-in
  * without a 3D avatar) it cannot be left until the avatar is saved to the account; only if the 3D view fails to load does a
@@ -185,6 +186,15 @@ export function AvatarCreatorScreen() {
     else showMessage(t('avatarCreator.ui.save'), t('avatarCreator.ui.saveFailed'));
   };
 
+  // the face settings show the face up close; the camera turns to the front once, when the close-up starts
+  const faceFocused = useRef(false);
+  const focusFace = useCallback((on: boolean) => {
+    if (faceFocused.current === on) return;
+    faceFocused.current = on;
+    viewport.current?.focusFace(on);
+    if (on) viewport.current?.showView('front');
+  }, []);
+
   const stageHeight = Math.round(height * 0.56);
 
   return (
@@ -234,7 +244,15 @@ export function AvatarCreatorScreen() {
         ) : null}
         <View style={styles.views} pointerEvents="box-none">
           {VIEWS.map((v) => (
-            <Pressable key={v.id} accessibilityRole="button" onPress={() => viewport.current?.showView(v.id)} style={styles.viewChip}>
+            <Pressable
+              key={v.id}
+              accessibilityRole="button"
+              onPress={() => {
+                viewport.current?.focusFace(v.id === 'face');
+                viewport.current?.showView(v.id === 'face' ? 'front' : v.id);
+              }}
+              style={styles.viewChip}
+            >
               <Text variant="captionStrong">{v.label(t)}</Text>
             </Pressable>
           ))}
@@ -250,7 +268,7 @@ export function AvatarCreatorScreen() {
             </Text>
           </View>
         ) : null}
-        <AvatarChoicePanel config={config} onChange={setConfig} />
+        <AvatarChoicePanel config={config} onChange={setConfig} onFocusFace={focusFace} />
         {stats ? (
           <View style={styles.note}>
             <Text variant="caption" tone="muted">

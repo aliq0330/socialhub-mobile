@@ -28,7 +28,7 @@ describe('players drawn with their 3D avatars', () => {
   it('someone without a 3D avatar gets the default one, the same every time, and both sexes occur', () => {
     const a = defaultAvatarFor('user-1');
     assert.equal(a, defaultAvatarFor('user-1'));
-    assert.equal(a.schemaVersion, 3);
+    assert.equal(a.schemaVersion, 4);
     const sexes = new Set(Array.from({ length: 20 }, (_, i) => defaultAvatarFor(`u${i}`).sex));
     assert.deepEqual([...sexes].sort(), ['female', 'male']);
   });

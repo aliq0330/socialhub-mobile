@@ -6,6 +6,10 @@ export interface AvatarFiles {
   base: number;
   normal: number;
   mr: number;
+  /** The face seen from the front, its bare skin and its masks (`tools/avatars/face_map.py`), for the face settings. */
+  face: number;
+  faceSkin: number;
+  faceMask: number;
 }
 
 export const AVATAR_FILES: Readonly<Record<Sex, AvatarFiles>> = {
@@ -14,19 +18,36 @@ export const AVATAR_FILES: Readonly<Record<Sex, AvatarFiles>> = {
     base: require('../../../../../assets/avatars/male_base.jpg'),
     normal: require('../../../../../assets/avatars/male_normal.jpg'),
     mr: require('../../../../../assets/avatars/male_mr.jpg'),
+    face: require('../../../../../assets/avatars/male_face.jpg'),
+    faceSkin: require('../../../../../assets/avatars/male_face_skin.jpg'),
+    faceMask: require('../../../../../assets/avatars/male_face_mask.png'),
   },
   female: {
     body: require('../../../../../assets/avatars/female.glb'),
     base: require('../../../../../assets/avatars/female_base.jpg'),
     normal: require('../../../../../assets/avatars/female_normal.jpg'),
     mr: require('../../../../../assets/avatars/female_mr.jpg'),
+    face: require('../../../../../assets/avatars/female_face.jpg'),
+    faceSkin: require('../../../../../assets/avatars/female_face_skin.jpg'),
+    faceMask: require('../../../../../assets/avatars/female_face_mask.png'),
   },
 };
 
 /** The skeleton and every clip (both avatars use it). */
 export const CLIPS_FILE: number = require('../../../../../assets/avatars/clips.glb');
 
+/** The files of one garment: the skinned mesh and its knit pictures (they repeat over the garment's UVs). */
+export interface ClothFiles {
+  mesh: number;
+  base: number;
+  normal: number;
+}
+
 /** The bundled garments (`assets/avatars/clothes/`, built by `tools/avatars/fit_garment.py`). */
-export const CLOTH_FILES: Readonly<Record<ClothId, number>> = {
-  female_top_beige_knit: require('../../../../../assets/avatars/clothes/female_top_beige_knit.glb'),
+export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
+  female_top_beige_knit: {
+    mesh: require('../../../../../assets/avatars/clothes/female_top_beige_knit.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_top_beige_knit_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_top_beige_knit_normal.jpg'),
+  },
 };

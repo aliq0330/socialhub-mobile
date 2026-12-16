@@ -25,6 +25,7 @@ The landmark table below belongs to THAT garment on THAT body (a long-sleeve cre
 type needs its own table; every result is checked with front/side/back renders and clip poses before it is merged (RULES.md M.5).
 """
 import argparse
+import base64
 import io
 import json
 import sys
@@ -208,35 +209,41 @@ def boundary_loops(faces):
     return nxt
 
 
-def fill_holes(pos, faces, maxlen=40, max_size=0.03):
-    nxt = boundary_loops(faces)
-    seen, new_f, new_p, filled, open_ = set(), [], [], 0, 0
-    for st in list(nxt):
-        if st in seen:
-            continue
-        loop, cur = [st], st
-        seen.add(st)
-        while True:
-            c = [x for x in nxt[cur] if x not in seen or x == st]
-            if not c:
-                break
-            cur = c[0]
-            if cur == st:
-                break
-            loop.append(cur)
-            seen.add(cur)
-            if len(loop) > maxlen + 1:
-                break
-        size = np.linalg.norm(np.ptp(pos[loop], axis=0)) if len(loop) >= 3 else 1.0
-        # only gaps left by the layer vote (a few centimetres); the hem, cuffs and neckline are real openings and stay open
-        if 3 <= len(loop) <= maxlen and cur == st and size < max_size:
-            ci = len(pos) + len(new_p)
-            new_p.append(pos[loop].mean(0))
-            new_f += [(loop[(i + 1) % len(loop)], loop[i], ci) for i in range(len(loop))]
-            filled += 1
-        else:
-            open_ += 1
-    print(f'  holes filled {filled}, open edges (hem, cuffs, neck) {open_}')
+def boundary_components(pos, faces):
+    """Boundary edges grouped into connected pieces: [(edges as (u, v) in face order, perimeter)]."""
+    cnt = defaultdict(int)
+    for a, b, c in faces:
+        for u, v in ((a, b), (b, c), (c, a)):
+            cnt[(min(u, v), max(u, v))] += 1
+    edges = [(u, v) for a, b, c in faces for u, v in ((a, b), (b, c), (c, a)) if cnt[(min(u, v), max(u, v))] == 1]
+    parent = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for u, v in edges:
+        parent[find(u)] = find(v)
+    groups = defaultdict(list)
+    for u, v in edges:
+        groups[find(u)].append((u, v))
+    return [(g, float(sum(np.linalg.norm(pos[u] - pos[v]) for u, v in g))) for g in groups.values()]
+
+
+def fill_holes(pos, faces, openings=4):
+    """Closes every gap in the surface (left by the layer vote) with a fan round its centre; the `openings` longest boundaries
+    (hem, neckline, the two cuffs) are the garment's real openings and stay open."""
+    comps = sorted(boundary_components(pos, faces), key=lambda c: -c[1])
+    new_p, new_f = [], []
+    for edges, _ in comps[openings:]:
+        vs = sorted({u for e in edges for u in e})
+        ci = len(pos) + len(new_p)
+        new_p.append(pos[vs].mean(0))
+        new_f += [(v, u, ci) for u, v in edges]
+    print(f'  openings kept {min(openings, len(comps))} (perimeters {[round(c[1], 2) for c in comps[:openings]]} m), gaps closed {max(0, len(comps) - openings)}')
     if new_p:
         pos = np.vstack([pos, np.array(new_p)])
         faces = np.vstack([faces, np.array(new_f, dtype=np.int64)])
@@ -301,7 +308,36 @@ def fit_to_body(pos, faces, body, ease):
             if len(ns) >= 2:
                 q[v] = 0.2 * p[v] + 0.8 * p[ns].mean(0)
         p = push_out(q, 1)
-    return push_out(p, 6)
+    p = push_out(p, 6)
+    return untangle(p, faces, nbi, body, push_out)
+
+
+def flipped_faces(p, faces, body):
+    """Triangles that face into the body: they show their dark inside as slivers."""
+    fn = np.cross(p[faces[:, 1]] - p[faces[:, 0]], p[faces[:, 2]] - p[faces[:, 0]])
+    area = np.linalg.norm(fn, axis=1)
+    _, ix = body.tree.query(p[faces].mean(1))
+    facing = np.sum(fn * body.nrm[ix], 1) / np.maximum(area, 1e-12)
+    return (facing < 0.05) | (area < 1e-9)
+
+
+def untangle(p, faces, nbi, body, push_out, rounds=60):
+    """Relax the corners of folded-over triangles towards their neighbours until the cloth faces outwards everywhere."""
+    for r in range(rounds):
+        bad = flipped_faces(p, faces, body)
+        if not bad.any():
+            break
+        verts = np.unique(faces[bad])
+        # widen the area a little each round so stubborn folds get room to open
+        if r > 10:
+            verts = np.unique(np.concatenate([nbi[v] for v in verts] + [verts]))
+        q = p.copy()
+        for v in verts:
+            if len(nbi[v]):
+                q[v] = p[nbi[v]].mean(0)
+        p = push_out(q, 2)
+    print(f'  folded triangles left after untangling: {int(flipped_faces(p, faces, body).sum())}')
+    return p
 
 
 def skin_weights(p, body):
@@ -333,7 +369,205 @@ def mean_colour(doc, bin_):
     raise SystemExit('no base colour picture in the garment')
 
 
-def write_glb(path, body_doc, body_bin, pos, nor, faces, joints, weights, colour, name):
+# ---- knit: a rib-knit picture (knit columns of V stitches between recessed purl columns) and the UVs that wrap it round the body.
+# The Meshy file's own ribbing is almost all geometry (its normal map tilts about one degree), so it cannot survive the reduction
+# to 10,000 triangles; the knit is drawn again here, in real size, with the ribs running down the body and along the sleeves.
+KNIT_TILE_M = 0.048  # one picture covers 4.8 x 4.8 cm of the 1.9 m model
+KNIT_COLUMNS, KNIT_ROWS = 6, 8
+SLEEVE_SPLIT_X = 0.24  # |x| where the sleeve mapping takes over (past the shoulder cap)  # rib columns and stitch rows per picture (a column is 8 mm, a stitch 6 mm)
+
+
+def _roll_blur(a, r=1):
+    out = a.copy()
+    for _ in range(r):
+        out = (out * 4 + np.roll(out, 1, 0) + np.roll(out, -1, 0) + np.roll(out, 1, 1) + np.roll(out, -1, 1)) / 8
+    return out
+
+
+def knit_pictures(colour, size=512, seed=3):
+    """Returns (base colour RGB uint8, normal map RGB uint8), both tile without a seam in u and v."""
+    rng = np.random.default_rng(seed)
+    v_, u_ = np.mgrid[0:size, 0:size] / size  # v down the picture, u across
+    col_w = KNIT_TILE_M * 1000 / KNIT_COLUMNS  # mm
+    row_h = KNIT_TILE_M * 1000 / KNIT_ROWS
+    cu = u_ * KNIT_COLUMNS
+    fx = cu - np.floor(cu)
+    knit_share = 0.8
+    x_mm = (fx / knit_share - 0.5) * col_w * knit_share
+    rv = v_ * KNIT_ROWS
+    fy = rv - np.floor(rv)
+    h = np.zeros_like(u_)
+    a = np.radians(30)
+    for dy_row in (-1, 0, 1):
+        y_mm = -(fy - 0.5 + dy_row) * row_h  # up the body (v of the picture runs down the body)
+        for s in (-1, 1):
+            # one leg of the V: it rises from the middle of the column outwards; the legs of the next stitch overlap it
+            cx = s * 1.25
+            dx, dy = x_mm - cx, y_mm
+            along = dx * s * np.sin(a) + dy * np.cos(a)
+            across = dx * np.cos(a) - dy * s * np.sin(a)
+            lobe = 1 - (along / 4.3) ** 2 - (across / 1.55) ** 2
+            leg = np.sqrt(np.clip(lobe, 0, 1))
+            ply = 1 + 0.10 * np.cos(2 * np.pi * (along * 0.55 + across * 1.2 * s) / 1.4)  # the twist of the yarn
+            h = np.maximum(h, leg * ply)
+    in_knit = fx < knit_share
+    purl = 0.12 + 0.08 * (0.5 + 0.5 * np.cos(2 * np.pi * rv * 2))
+    h = np.where(in_knit, np.maximum(h, 0.05), purl)
+    h = _roll_blur(h, 2) + rng.normal(0, 0.025, h.shape)
+    h = _roll_blur(h, 1)
+    px_mm = KNIT_TILE_M * 1000 / size
+    depth_mm = 1.1
+    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) / (2 * px_mm) * depth_mm
+    gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / (2 * px_mm) * depth_mm
+    n = np.dstack([-gx, gy, np.ones_like(h)])  # green: +v of the UVs points down the picture, so the sign is flipped
+    n /= np.linalg.norm(n, axis=2)[:, :, None]
+    normal = ((n * 0.5 + 0.5) * 255).round().astype(np.uint8)
+    hn = (h - h.min()) / (h.max() - h.min())
+    shade = 0.74 + 0.26 * hn
+    fibre = 1 + rng.normal(0, 0.035, h.shape)
+    fibre = _roll_blur(fibre, 1)
+    shade = shade / (shade * fibre).mean()  # the picture's mean stays the garment's colour
+    base = np.clip(np.asarray(colour)[None, None, :] * (shade * fibre)[:, :, None] * 1.06, 0, 255).astype(np.uint8)
+    return base, normal
+
+
+def garment_uvs(pos, faces, body):
+    """Cylindrical UVs in picture tiles: round the body (axis = vertical through the torso) and round each arm (axis = the arm).
+    The ribs run down the body and along the sleeves. Corners get their own UVs per triangle, so the wrap-around and the
+    shoulder seams are real seams (vertices split there). Returns (vertex index per new vertex, uv per new vertex, new faces)."""
+    # torso axis depth per height, from the garment itself
+    ys = np.arange(0.9, 1.7, 0.02)
+    zc = []
+    for y in ys:
+        m = (np.abs(pos[:, 1] - y) < 0.012) & (np.abs(pos[:, 0]) < 0.12)
+        zc.append((pos[m, 2].max() + pos[m, 2].min()) / 2 if m.sum() > 5 else np.nan)
+    zc = np.array(zc)
+    ok = ~np.isnan(zc)
+    zc = np.interp(ys, ys[ok], zc[ok])
+    # arm axis per |x|, from the body
+    xs = np.arange(0.20, 0.66, 0.02)
+    ay, az = [], []
+    bp = body.pos
+    for x in xs:
+        m = (np.abs(np.abs(bp[:, 0]) - x) < 0.012) & (bp[:, 1] > 1.38) & (bp[:, 1] < 1.68)
+        ay.append((bp[m, 1].max() + bp[m, 1].min()) / 2)
+        az.append((bp[m, 2].max() + bp[m, 2].min()) / 2)
+    ay, az = smooth(ay, 2), smooth(az, 2)
+    # round the body: the length over the garment's own cross-section at each height, measured from the front middle, so the
+    # stitches keep their width over the flat sides and across the tops of the shoulders (a fixed radius stretched them there)
+    th = np.linspace(-np.pi, np.pi, 73)
+    tv = pos[np.abs(pos[:, 0]) < SLEEVE_SPLIT_X + 0.02]
+    t_ang = np.arctan2(tv[:, 0], tv[:, 2] - np.interp(tv[:, 1], ys, zc))
+    t_rad = np.hypot(tv[:, 0], tv[:, 2] - np.interp(tv[:, 1], ys, zc))
+    rad = np.full((len(ys), len(th)), np.nan)
+    for i, y in enumerate(ys):
+        m = np.abs(tv[:, 1] - y) < 0.015
+        for j, a in enumerate(th):
+            da = np.abs((t_ang[m] - a + np.pi) % (2 * np.pi) - np.pi)
+            k = da < np.pi / 36
+            if k.sum():
+                rad[i, j] = np.median(t_rad[m][k])
+    for i in range(len(ys)):  # gaps round the slice (above the shoulders), then gaps between slices
+        ok = ~np.isnan(rad[i])
+        if ok.sum() >= 2:
+            rad[i] = np.interp(th, th[ok], rad[i, ok], period=2 * np.pi)
+    for j in range(len(th)):
+        ok = ~np.isnan(rad[:, j])
+        rad[:, j] = np.interp(ys, ys[ok], rad[ok, j])
+    rad = np.array([smooth(r, 2) for r in rad])
+    dth = th[1] - th[0]
+    seg = np.hypot(rad[:, 1:], np.diff(rad, axis=1) / dth) * dth
+    arc = np.concatenate([np.zeros((len(ys), 1)), np.cumsum(seg, 1)], 1)
+    arc -= arc[:, 36:37]  # 0 at the front middle
+    perimeter = arc[:, -1] - arc[:, 0]
+    from scipy.interpolate import RegularGridInterpolator
+    arc_at = RegularGridInterpolator((ys, th), arc, bounds_error=False, fill_value=None)
+
+    # a fixed whole number of pictures round the body (the columns of a knitted tube), spread evenly over each height's own
+    # perimeter: the columns stay straight down the front, back and sides, and the wrap-around seam matches
+    columns = round(float(np.median(perimeter)) / KNIT_TILE_M)
+
+    def round_body(y, a):
+        y = np.clip(y, ys[0], ys[-1])
+        return arc_at(np.c_[y, a]) / np.interp(y, ys, perimeter) * columns
+
+    def wrap_body(y):
+        return float(columns)
+
+    r_arm = round(2 * np.pi * 0.045 / KNIT_TILE_M) * KNIT_TILE_M / (2 * np.pi)
+
+    def corner_uv(p, sleeve, ids):
+        if sleeve:
+            ax = np.abs(p[:, 0])
+            ang = np.arctan2(p[:, 2] - np.interp(ax, xs, az), p[:, 1] - np.interp(ax, xs, ay))  # 0 on top, seam under the arm
+            return ang, ang * r_arm / KNIT_TILE_M, -along[ids] / KNIT_TILE_M
+        ang = np.arctan2(p[:, 0], p[:, 2] - np.interp(p[:, 1], ys, zc))  # 0 at the front, seam at the back
+        return ang, round_body(p[:, 1], ang), -(hem_y + up[ids]) / KNIT_TILE_M
+
+    # rows of stitches on the body: the distance over the surface from the hem (so the stitches keep their size over the
+    # shoulders, where the height hardly changes)
+    from scipy.sparse.csgraph import dijkstra
+    e = np.r_[faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]
+    ln = np.linalg.norm(pos[e[:, 0]] - pos[e[:, 1]], axis=1)
+    graph = coo_matrix((ln, (e[:, 0], e[:, 1])), shape=(len(pos), len(pos))).tocsr()
+    comps = sorted(boundary_components(pos, faces), key=lambda c: min(pos[u, 1] for u, _ in c[0]))
+    hem = sorted({u for edge in comps[0][0] for u in edge})
+    hem_y = float(pos[hem, 1].mean())
+    up = dijkstra(graph, directed=False, indices=hem, min_only=True)
+
+    # along the sleeves: the distance over the surface from the cuff (the shoulder cap belongs to the body's mapping: round the
+    # arm axis it would swirl)
+    cuffs = [sorted({u for edge in c[0] for u in edge}) for c in comps if abs(pos[c[0][0][0], 0]) > 0.4]
+    along = np.full(len(pos), np.inf)
+    for cuff in cuffs:
+        along = np.minimum(along, dijkstra(graph, directed=False, indices=cuff, min_only=True))
+
+    cent = pos[faces].mean(1)
+    sleeve = np.abs(cent[:, 0]) > SLEEVE_SPLIT_X
+    keys, out_v, out_uv, new_faces = {}, [], [], np.zeros_like(faces)
+    for t in range(len(faces)):
+        p = pos[faces[t]]
+        ang, u, v = corner_uv(p, bool(sleeve[t]), faces[t])
+        for k in (1, 2):  # unwrap against the first corner
+            full = 2 * np.pi * r_arm / KNIT_TILE_M if sleeve[t] else float(wrap_body(p[k, 1]))
+            d = ang[k] - ang[0]
+            if d > np.pi:
+                u[k] -= full
+            elif d < -np.pi:
+                u[k] += full
+        for k in range(3):
+            key = (int(faces[t, k]), round(float(u[k]), 4), round(float(v[k]), 4))
+            idx = keys.get(key)
+            if idx is None:
+                idx = keys[key] = len(out_v)
+                out_v.append(int(faces[t, k]))
+                out_uv.append((u[k], v[k]))
+            new_faces[t, k] = idx
+    return np.array(out_v), np.array(out_uv, np.float32), new_faces
+
+
+def hidden_body_triangles(gpos, gfaces, body, reach=0.04, margin=0.03):
+    """The body triangles the garment covers everywhere (all three corners under it, away from its openings). The app does not
+    draw them while the garment is worn: nothing of the body (or its underwear) can poke through the garment, in any pose.
+    The arms are never hidden: looking into a sleeve must show the arm, not the sky through the other sleeve. Returns a bit mask (bit t of byte t // 8, lowest bit first) as base64, with the number of triangles."""
+    from scipy.sparse.csgraph import dijkstra
+    e = np.r_[gfaces[:, [0, 1]], gfaces[:, [1, 2]], gfaces[:, [2, 0]]]
+    ln = np.linalg.norm(gpos[e[:, 0]] - gpos[e[:, 1]], axis=1)
+    graph = coo_matrix((ln, (e[:, 0], e[:, 1])), shape=(len(gpos), len(gpos))).tocsr()
+    room = np.full(len(gpos), np.inf)
+    for edges, _ in boundary_components(gpos, gfaces):
+        rim = sorted({u for edge in edges for u in edge})
+        d = dijkstra(graph, directed=False, indices=rim, min_only=True)
+        room = np.minimum(room, d - margin)
+    d, ix = cKDTree(gpos).query(body.pos)
+    # the arms stay drawn: looking along a sleeve would otherwise show the sky through the other sleeve
+    covered_v = (d < reach) & (room[ix] > 0) & (np.abs(body.pos[:, 0]) < SLEEVE_SPLIT_X - 0.04)
+    hide = covered_v[body.idx].all(1)
+    print(f'  body triangles hidden under the garment: {int(hide.sum())} of {len(hide)}')
+    return {'count': int(len(hide)), 'mask': base64.b64encode(np.packbits(hide, bitorder='little').tobytes()).decode('ascii')}
+
+
+def write_glb(path, body_doc, body_bin, pos, nor, uv, faces, joints, weights, colour, name, hides):
     w = ba.Writer()
 
     def add(arr, typ, ct, target, minmax=False):
@@ -346,6 +580,7 @@ def write_glb(path, body_doc, body_bin, pos, nor, faces, joints, weights, colour
     attrs = {
         'POSITION': add(p32, 'VEC3', 5126, 34962, True),
         'NORMAL': add(n32, 'VEC3', 5126, 34962),
+        'TEXCOORD_0': add(uv.astype(np.float32), 'VEC2', 5126, 34962),
         'JOINTS_0': add(joints, 'VEC4', 5123, 34962),
         'WEIGHTS_0': add(weights, 'VEC4', 5126, 34962),
     }
@@ -358,7 +593,8 @@ def write_glb(path, body_doc, body_bin, pos, nor, faces, joints, weights, colour
         'scenes': body_doc['scenes'],
         'nodes': body_doc['nodes'],
         'skins': [skin],
-        'meshes': [{'name': name, 'primitives': [{'attributes': attrs, 'indices': idx, 'material': 0}]}],
+        # read by the app (three.js puts a mesh's extras in its userData): body triangles not drawn while this is worn
+        'meshes': [{'name': name, 'primitives': [{'attributes': attrs, 'indices': idx, 'material': 0}], 'extras': {'hidesBodyTriangles': hides}}],
         'materials': [{'name': name, 'doubleSided': True, 'pbrMetallicRoughness': {'baseColorFactor': [*(colour / 255).round(4).tolist(), 1], 'metallicFactor': 0, 'roughnessFactor': 0.95}}],
     }
     Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -391,7 +627,14 @@ def main():
     nor = vertex_normals(pos, faces)
     joints, weights = skin_weights(pos, body)
     colour = mean_colour(gdoc, gbin)
-    write_glb(args.out, bdoc, bbin, pos, nor, faces, joints, weights, colour, args.id)
+    hides = hidden_body_triangles(pos, faces, body)
+    src, uv, faces = garment_uvs(pos, faces, body)
+    pos, nor, joints, weights = pos[src], nor[src], joints[src], weights[src]
+    write_glb(args.out, bdoc, bbin, pos, nor, uv, faces, joints, weights, colour, args.id, hides)
+    base, normal = knit_pictures(colour)
+    stem = str(Path(args.out).with_suffix(''))
+    Image.fromarray(base).save(stem + '_base.jpg', 'JPEG', quality=90, optimize=True)
+    Image.fromarray(normal).save(stem + '_normal.jpg', 'JPEG', quality=94, optimize=True)
 
     d, ix = body.tree.query(pos)
     gap = np.sum((pos - body.pts[ix]) * body.nrm[ix], 1) * 1000

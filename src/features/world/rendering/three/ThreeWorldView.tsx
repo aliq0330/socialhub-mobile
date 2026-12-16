@@ -352,6 +352,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               rig.play(clip);
               slot.clip = clip;
             }
+            rig.applyLook(config); // the face settings (a no-op while they stay the same)
             rig.update(dt, time);
             // Seated: ease the hips onto the seat's cushion (the sitting clip's own hip position is measured from the pose, not guessed).
             slot.sit = Math.min(1, Math.max(0, slot.sit + (pl.movement === 'sit' ? dt : -dt) / SIT_EASE));

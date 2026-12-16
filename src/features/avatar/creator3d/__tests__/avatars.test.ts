@@ -8,6 +8,7 @@ import { IDLE_CLIP, avatarClip, isAvatarClip } from '../engine/animations.ts';
 import { CLOTHES, clothesFor, isClothFor } from '../engine/clothes.ts';
 import { AVATAR_HEIGHT_CM, CREATOR_CONFIG_MAX_BYTES, createDefaultCreatorConfig, creatorConfigBytes, creatorConfigsEqual, normalizeCreatorConfig, serializeCreatorConfig } from '../engine/config.ts';
 import { AVATAR_CLIPS, CLOTH_IDS, CREATOR_SCHEMA_VERSION, SEXES } from '../engine/types.ts';
+import { decodeBase64, maskBodyIndex, readBodyMask } from '../runtime/bodyMask.ts';
 import { demoCreatorConfig } from '../demo.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..', '..');
@@ -22,10 +23,10 @@ function glb(file: string): { doc: Record<string, unknown> & { nodes: Array<{ na
 }
 
 describe('the avatar config: the man or the woman and an animation', () => {
-  it('a new config is schema 3 with the sex and nothing else', () => {
+  it('a new config is schema 4 with the sex and nothing else', () => {
     const c = createDefaultCreatorConfig('female', '2026-12-16T00:00:00Z');
     assert.deepEqual(c, { schemaVersion: CREATOR_SCHEMA_VERSION, sex: 'female', updatedAt: '2026-12-16T00:00:00Z' });
-    assert.equal(CREATOR_SCHEMA_VERSION, 3);
+    assert.equal(CREATOR_SCHEMA_VERSION, 4);
   });
   it('a config saved by the old creators (MakeHuman, stylized) opens as its sex; the old settings are dropped', () => {
     const old = {
@@ -40,14 +41,14 @@ describe('the avatar config: the man or the woman and an animation', () => {
       updatedAt: '2026-12-01T00:00:00Z',
     };
     const c = normalizeCreatorConfig(old);
-    assert.deepEqual(c, { schemaVersion: 3, sex: 'female', updatedAt: '2026-12-01T00:00:00Z' });
+    assert.deepEqual(c, { schemaVersion: 4, sex: 'female', updatedAt: '2026-12-01T00:00:00Z' });
     assert.deepEqual(Object.keys(serializeCreatorConfig(c)).sort(), ['schemaVersion', 'sex', 'updatedAt']);
   });
   it('damaged input becomes a valid config; an unknown animation is dropped, a known one kept', () => {
     for (const bad of [null, undefined, 42, 'x', [], { sex: 'robot' }, { sex: 7 }]) {
       const c = normalizeCreatorConfig(bad);
       assert.ok(SEXES.includes(c.sex));
-      assert.equal(c.schemaVersion, 3);
+      assert.equal(c.schemaVersion, 4);
       assert.equal(typeof c.updatedAt, 'string');
     }
     assert.equal(normalizeCreatorConfig({ sex: 'male', animation: 'macarena' }).animation, undefined);
@@ -196,9 +197,12 @@ describe('the garments (assets/avatars/clothes)', () => {
     const assets = readFileSync(join(ROOT, 'src', 'features', 'avatar', 'creator3d', 'runtime', 'avatarAssets.ts'), 'utf8');
     for (const c of CLOTHES) {
       assert.ok(existsSync(join(AVATARS, 'clothes', `${c.id}.glb`)), c.id);
-      assert.ok(assets.includes(`clothes/${c.id}.glb`), `${c.id} is not required in avatarAssets.ts`);
+      for (const f of [`${c.id}.glb`, `${c.id}_base.jpg`, `${c.id}_normal.jpg`]) {
+        assert.ok(existsSync(join(AVATARS, 'clothes', f)), f);
+        assert.ok(assets.includes(`clothes/${f}`), `${f} is not required in avatarAssets.ts`);
+      }
     }
-    assert.deepEqual(readdirSync(join(AVATARS, 'clothes')).sort(), CLOTH_IDS.map((id) => `${id}.glb`).sort());
+    assert.deepEqual(readdirSync(join(AVATARS, 'clothes')).sort(), CLOTH_IDS.flatMap((id) => [`${id}.glb`, `${id}_base.jpg`, `${id}_normal.jpg`]).sort());
   });
   it('each garment is one light skinned mesh on exactly the skeleton of its body (so it can be bound to the body\'s skeleton)', () => {
     for (const c of CLOTHES) {
@@ -214,6 +218,45 @@ describe('the garments (assets/avatars/clothes)', () => {
       const triangles = index.accessors[index.meshes[0]!.primitives[0]!.indices]!.count / 3;
       assert.ok(triangles <= 12000, `${c.id}: ${triangles} triangles`);
       assert.ok(bytes < 600 * 1024, `${c.id}: ${bytes} bytes`);
+    }
+  });
+  it('the knit: each garment has UVs, and its pictures are small square JPEGs whose sides are powers of two (they repeat)', () => {
+    for (const c of CLOTHES) {
+      const uv = glb(join(AVATARS, 'clothes', `${c.id}.glb`)).doc as unknown as { meshes: Array<{ primitives: Array<{ attributes: Record<string, number> }> }> };
+      assert.ok(uv.meshes[0]!.primitives[0]!.attributes.TEXCOORD_0 !== undefined, `${c.id}: no UVs`);
+      for (const kind of ['base', 'normal']) {
+        const data = readFileSync(join(AVATARS, 'clothes', `${c.id}_${kind}.jpg`));
+        assert.equal(data.readUInt16BE(0), 0xffd8, `${c.id}_${kind}: not a JPEG`);
+        // the size is in the first SOF marker
+        let i = 2;
+        let size: [number, number] | null = null;
+        while (i < data.length && !size) {
+          const marker = data.readUInt16BE(i);
+          const length = data.readUInt16BE(i + 2);
+          if (marker >= 0xffc0 && marker <= 0xffc3) size = [data.readUInt16BE(i + 7), data.readUInt16BE(i + 5)];
+          i += 2 + length;
+        }
+        assert.ok(size, `${c.id}_${kind}: no size`);
+        const [w, h] = size!;
+        assert.ok(w === h && (w & (w - 1)) === 0 && w <= 1024, `${c.id}_${kind}: ${w}x${h}`);
+        assert.ok(data.length < 300 * 1024, `${c.id}_${kind}: ${data.length} bytes`);
+      }
+    }
+  });
+  it('the body under each garment is masked for exactly that body, and the openings and arms stay drawn', () => {
+    for (const c of CLOTHES) {
+      const doc = glb(join(AVATARS, 'clothes', `${c.id}.glb`)).doc as unknown as { meshes: Array<{ extras?: unknown }> };
+      const mask = readBodyMask(doc.meshes[0]!.extras);
+      assert.ok(mask, `${c.id}: no body mask`);
+      const body = glb(join(AVATARS, `${c.sex}.glb`)).doc as unknown as { accessors: Array<{ count: number }>; meshes: Array<{ primitives: Array<{ indices: number }> }> };
+      const triangles = body.accessors[body.meshes[0]!.primitives[0]!.indices]!.count / 3;
+      assert.equal(mask!.count, triangles, c.id);
+      const index = new Uint32Array(triangles * 3).map((_, i) => i);
+      const kept = maskBodyIndex(index, mask!);
+      assert.ok(kept, c.id);
+      const hidden = triangles - kept!.length / 3;
+      // a top hides part of the torso, never most of the body (head, hands, legs and arms stay)
+      assert.ok(hidden > triangles * 0.1 && hidden < triangles * 0.5, `${c.id}: ${hidden} of ${triangles} hidden`);
     }
   });
   it('every vertex has valid joints and weights that add up to one, and lies on the body (not beside it)', () => {
@@ -241,6 +284,27 @@ describe('the garments (assets/avatars/clothes)', () => {
       // a top: from the hips to the neck, sleeves not longer than the arms (body model: 1.9 m tall, arms to x = 0.73)
       assert.ok(minY > 0.85 && maxY < 1.7 && maxX < 0.7, `${c.id}: y ${minY}..${maxY}, |x| <= ${maxX}`);
     }
+  });
+});
+
+describe('the body mask of a garment (runtime/bodyMask.ts)', () => {
+  it('decodes base64 like the standard does', () => {
+    assert.deepEqual([...decodeBase64(Buffer.from([0, 1, 2, 250, 255, 7, 9]).toString('base64'))], [0, 1, 2, 250, 255, 7, 9]);
+    assert.deepEqual([...decodeBase64('')], []);
+  });
+  it('leaves out exactly the triangles whose bit is set (lowest bit first) and keeps the index type', () => {
+    const index = new Uint16Array([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]); // 9 triangles
+    const mask = { count: 9, mask: Buffer.from([0b00000101, 0b1]).toString('base64') }; // triangles 0, 2 and 8
+    const kept = maskBodyIndex(index, mask)!;
+    assert.ok(kept instanceof Uint16Array);
+    assert.deepEqual([...kept], [3, 4, 5, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
+  });
+  it('a mask for another body, a short mask or malformed extras draw the whole body', () => {
+    const index = new Uint32Array(30);
+    assert.equal(maskBodyIndex(index, { count: 9, mask: 'AA==' }), null);
+    assert.equal(maskBodyIndex(index, { count: 10, mask: '' }), null);
+    for (const bad of [null, undefined, {}, { hidesBodyTriangles: [[0, 4]] }, { hidesBodyTriangles: { count: '10', mask: 'AA' } }, { hidesBodyTriangles: { count: 0, mask: '' } }]) assert.equal(readBodyMask(bad), null);
+    assert.deepEqual(readBodyMask({ hidesBodyTriangles: { count: 10, mask: 'AAA=' } }), { count: 10, mask: 'AAA=' });
   });
 });
 

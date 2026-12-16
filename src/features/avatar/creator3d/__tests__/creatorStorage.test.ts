@@ -10,7 +10,7 @@ describe('creator local store (device draft)', () => {
     assert.deepEqual(parseCreatorLocal(null), EMPTY_CREATOR_LOCAL);
     const s = parseCreatorLocal({ draft: { sex: 'female', heightCm: 999, morphs: { nose: 'x' } }, saved: { sex: 'male', animation: 'Fall1' }, name: 42, favourites: [{ id: 1 }], savedView: { yaw: 1 } });
     assert.equal(s.draft?.sex, 'female');
-    assert.equal(s.draft?.schemaVersion, 3);
+    assert.equal(s.draft?.schemaVersion, 4);
     assert.equal(s.saved?.animation, 'Fall1');
     assert.equal(s.name, '');
     assert.deepEqual(Object.keys(s).sort(), ['draft', 'name', 'saved', 'savedAt']);
@@ -57,7 +57,7 @@ describe('creator account storage (avatars.creator_config)', () => {
   it('a document written by the old creator reads as its sex (no migration of stored rows is needed)', () => {
     const back = fromStoredDocument({ schemaVersion: 1, sex: 'male', morphs: { faceRealistic: 1 }, heightCm: 180, name: 'Old' });
     assert.equal(back?.config.sex, 'male');
-    assert.equal(back?.config.schemaVersion, 3);
+    assert.equal(back?.config.schemaVersion, 4);
     assert.equal(back?.name, 'Old');
   });
   it('updates the existing avatar row', async () => {
