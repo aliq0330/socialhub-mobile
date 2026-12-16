@@ -2,7 +2,6 @@ import { withModuleGate, type FeatureModule } from '@/core/modules';
 
 import { LiveWorldSection } from './components/LiveWorldSection';
 import { manifest } from './manifest';
-import { CharacterLabScreen as CharacterLabScreenBase } from './screens/CharacterLabScreen';
 import { CreateRoomScreen as CreateRoomScreenBase } from './screens/CreateRoomScreen';
 import { JoinRoomScreen as JoinRoomScreenBase } from './screens/JoinRoomScreen';
 import { RoomsListScreen as RoomsListScreenBase } from './screens/RoomsListScreen';
@@ -22,7 +21,6 @@ export const WorldVenueScreen = withModuleGate(manifest.id, WorldVenueScreenBase
 export const WorldRoomsScreen = withModuleGate(manifest.id, RoomsListScreenBase);
 export const WorldCreateRoomScreen = withModuleGate(manifest.id, CreateRoomScreenBase);
 export const WorldJoinRoomScreen = withModuleGate(manifest.id, JoinRoomScreenBase);
-export const WorldCharacterLabScreen = withModuleGate(manifest.id, CharacterLabScreenBase);
 export const WorldScreen = withModuleGate(manifest.id, WorldScreenBase);
 
 // Public API for other modules.

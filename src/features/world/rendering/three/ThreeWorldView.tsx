@@ -12,7 +12,7 @@ import type { WorldRendererProps } from '../rendererRegistry';
 
 import { buildScene, cutAwayWalls, type BuiltScene } from './buildScene';
 import { CAMERA_FAR, CAMERA_NEAR, chooseDetail, computeCamera } from './camera';
-import { clipFor, defaultAvatarFor, sceneYaw, standInColors } from './roomAvatars';
+import { avatarHeightM, clipFor, defaultAvatarFor, sceneYaw, standInColors } from './roomAvatars';
 import { groundHeight, signText, type VenueDecor } from './decor/index.ts';
 import { tagAt } from './labelHit';
 import { buildSeatRings, type SeatRings } from './seatRings';
@@ -67,8 +67,6 @@ interface Slot {
   standIn: THREE.Group;
   standInKey: string;
   rig: CreatorAvatarRig | null;
-  /** The look the rig shows (or is being changed to). */
-  rigConfig: AvatarCreatorConfig | null;
   ready: boolean;
   busy: boolean;
   failed: boolean;
@@ -99,7 +97,7 @@ function canvasFor(gl: ExpoWebGLRenderingContext): HTMLCanvasElement {
 /** A light figure in the avatar's colours: drawn far away and while the full 3D avatar loads. Shared geometry, cached materials. */
 function buildStandIn(config: AvatarCreatorConfig): THREE.Group {
   const c = standInColors(config);
-  const h = config.heightCm / 100;
+  const h = avatarHeightM(config);
   const g = new THREE.Group();
   const part = (geometry: THREE.BufferGeometry, colour: string, sx: number, sy: number, sz: number, y: number) => {
     const m = new THREE.Mesh(geometry, lambertMaterial(colour));
@@ -201,7 +199,6 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       const freeRig = (slot: Slot) => {
         slot.rig?.dispose();
         slot.rig = null;
-        slot.rigConfig = null;
         slot.ready = false;
       };
 
@@ -224,8 +221,6 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               rig.root.visible = false;
               scene.add(rig.root);
             }
-            slot.rigConfig = config;
-            await rig.apply(config);
             slot.clip = '';
             slot.ready = true;
             loads.add(performance.now() - startedAt);
@@ -309,10 +304,10 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         for (const pl of players) {
           seen.add(pl.userId);
           const config = p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId);
-          const key = `${config.updatedAt}|${config.sex}|${config.heightCm}`;
+          const key = config.sex;
           let slot = slots.get(pl.userId);
           if (!slot) {
-            slot = { standIn: buildStandIn(config), standInKey: key, rig: null, rigConfig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, gone: false };
+            slot = { standIn: buildStandIn(config), standInKey: key, rig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, gone: false };
             slots.set(pl.userId, slot);
             scene.add(slot.standIn);
           } else if (slot.standInKey !== key) {
@@ -327,7 +322,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           else if (slot.rig && !slot.busy && now - slot.wantedAt > KEEP_MS) freeRig(slot);
 
           // the nearest wanted player whose model is missing or out of date is built next
-          const stale = !slot.rig || slot.rigConfig !== config;
+          const stale = !slot.rig || rigKeyOfRig(slot.rig) !== rigKeyOf(config);
           if (wanted && stale && !slot.busy && !slot.failed) {
             const d = pl.isSelf ? -1 : (distances.get(pl.userId) ?? 99);
             if (!nextBuild || d < nextBuild.d) nextBuild = { slot, config, d };
@@ -402,7 +397,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           for (const pl of players) {
             const slot = slots.get(pl.userId);
             if (!slot) continue;
-            const standing = slot.rig && slot.ready ? slot.rig.height() : (p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId)).heightCm / 100;
+            const standing = slot.rig && slot.ready ? slot.rig.height() : avatarHeightM(p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId));
             tmp.set(pl.x, groundHeight(decor, pl.x, pl.z) + (pl.movement === 'sit' ? standing * 0.75 : standing) + 0.25, -pl.z).project(camera);
             if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.2 || Math.abs(tmp.y) > 1.2) continue;
             if (!pl.isSelf && (distances.get(pl.userId) ?? 0) > 22) continue;

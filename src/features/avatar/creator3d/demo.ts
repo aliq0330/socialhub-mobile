@@ -1,7 +1,5 @@
-import { randomCreatorConfig } from './engine/config';
-import type { AvatarCreatorConfig } from './engine/types';
-import { itemsForSlot } from './engine/wardrobe';
-import { CREATOR_FILES } from './runtime/generatedAssets';
+import { createDefaultCreatorConfig } from './engine/config.ts';
+import type { AvatarCreatorConfig } from './engine/types.ts';
 
 function hash(text: string): number {
   let h = 2166136261;
@@ -12,22 +10,13 @@ function hash(text: string): number {
 const cache = new Map<string, AvatarCreatorConfig>();
 
 /**
- * A FAKE but varied 3D avatar for a simulated demo player, derived from its id (same id, same look). Demo bots are not real
+ * A FAKE avatar for a simulated demo player: the man or the woman, from its id (same id, same avatar). Demo bots are not real
  * people and have no stored avatar; only demo mode uses this. Real players' avatars come from the backend.
  */
 export function demoCreatorConfig(seed: string): AvatarCreatorConfig {
   let c = cache.get(seed);
   if (!c) {
-    const h = hash(seed);
-    const sex = h % 2 === 0 ? 'female' : 'male';
-    const m = CREATOR_FILES[sex].manifest;
-    c = randomCreatorConfig(sex, h, {
-      hair: itemsForSlot(m, 'hair'),
-      beard: itemsForSlot(m, 'beard'),
-      top: itemsForSlot(m, 'top'),
-      bottom: itemsForSlot(m, 'bottom'),
-      shoes: itemsForSlot(m, 'shoes'),
-    });
+    c = createDefaultCreatorConfig(hash(seed) % 2 === 0 ? 'female' : 'male');
     cache.set(seed, c);
   }
   return c;

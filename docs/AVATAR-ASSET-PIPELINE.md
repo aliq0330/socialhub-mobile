@@ -1,5 +1,7 @@
 # Avatar asset pipeline
 
+> **2026-12-16: superseded.** The app now has only two avatars (the Meshy man and woman in `assets/avatars/`), built by `tools/avatars/build_avatars.py`; see `docs/AVATAR-CREATOR.md` and `RULES.md` section M. Everything below, and the 2026-12-10 note after it, describes pipelines that no longer exist and is kept as history.
+
 > **2026-12-10:** the 3D avatar creator has its own pipeline (MakeHuman/Ara bake, morph targets, modular wardrobe):
 > see `docs/AVATAR-CREATOR.md` and `tools/avatar-creator/`. The table below describes the older 2D/recipe path and is kept as history; that code (bundled `asset-manifest.json`, recipe, SVG renderer) was deleted on 2026-12-10.
 

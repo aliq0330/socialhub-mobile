@@ -1,20 +1,27 @@
-import { createDefaultCreatorConfig, type AvatarCreatorConfig } from '../../../avatar/public.ts';
+import { AVATAR_HEIGHT_CM, IDLE_CLIP, createDefaultCreatorConfig, type AvatarCreatorConfig } from '../../../avatar/public.ts';
 import type { MovementState, PlayerAnimation } from '../../engine/types.ts';
 
 /**
- * Pure helpers for drawing players with their 3D avatars (the creator's characters) in a 3D room: which animation clip a player's
+ * Pure helpers for drawing players with their 3D avatars (the app's man and woman) in a 3D room: which animation clip a player's
  * state plays, the default avatar of someone without one, and the colours of the light stand-in used far away or while loading.
  */
 
-/** Emotes that have their own clip in the avatar animation file; the rest play the plain idle. Clip names are file data. */
-const EMOTE_CLIP: Readonly<Partial<Record<PlayerAnimation, string>>> = { wave: 'Wave', dance: 'Dance (groove)', clap: 'Clap', laugh: 'Laugh', celebrate: 'Cheer', handOnHip: 'Left hand on hip' }; // i18n-ignore: clip names inside anims.glb
+/** Emotes that have their own clip in the avatar animation file (`assets/avatars/clips.glb`); the rest play the plain idle. Clip names are file data. */
+const EMOTE_CLIP: Readonly<Partial<Record<PlayerAnimation, string>>> = {
+  wave: 'Big_Heart_Gesture',
+  dance: 'Step_Right_for_Exercise',
+  clap: 'Stand_Clap_and_Sit_Down',
+  laugh: 'Scheming_Hand_Rub',
+  celebrate: 'Cheer_with_Both_Hands_1',
+  handOnHip: 'Idle_12',
+}; // i18n-ignore: clip names inside clips.glb
 
-/** Clip (a name inside the avatar's anims.glb) for a player's movement and current emote. Movement wins over an emote. */
+/** Clip (a name inside `clips.glb`) for a player's movement and current emote. Movement wins over an emote. */
 export function clipFor(movement: MovementState, animation: PlayerAnimation): string {
-  if (movement === 'sit') return 'Sit idle (chair)'; // i18n-ignore: clip name
-  if (movement === 'run') return 'Run'; // i18n-ignore: clip name
-  if (movement === 'walk') return 'Walk'; // i18n-ignore: clip name
-  return EMOTE_CLIP[animation] ?? 'Idle'; // i18n-ignore: clip name
+  if (movement === 'sit') return 'Sit_and_Drink'; // i18n-ignore: clip name
+  if (movement === 'run') return 'Running'; // i18n-ignore: clip name
+  if (movement === 'walk') return 'Walking'; // i18n-ignore: clip name
+  return EMOTE_CLIP[animation] ?? IDLE_CLIP;
 }
 
 function hash(text: string): number {
@@ -40,32 +47,12 @@ export function sceneYaw(rot: number): number {
   return Math.PI - rot;
 }
 
-const SKIN_BASE: ReadonlyArray<[RegExp, string]> = [
-  [/african/, '#6b4430'],
-  [/asian/, '#e2b38c'],
-  [/old|middleage/, '#e0ac8a'],
-  [/realistic_male/, '#d9a283'],
-  [/realistic_female/, '#e8bc9c'],
-];
-
-function mul(a: string, b: string): string {
-  const ok = (h: string) => /^#[0-9a-fA-F]{6}$/.test(h);
-  if (!ok(a)) return '#d8a988';
-  if (!ok(b)) return a;
-  const c = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
-  return `#${[0, 1, 2].map((i) => Math.round((c(a, i) * c(b, i)) / 255).toString(16).padStart(2, '0')).join('')}`;
+/** The two avatars are bald with a peach skin and black briefs; the far-away stand-in figure has the same colours. */
+export function standInColors(_config: AvatarCreatorConfig): { skin: string; body: string; legs: string; hair: string } {
+  return { skin: '#f0b99c', body: '#17171a', legs: '#17171a', hair: '#f0b99c' };
 }
 
-/** Colours of the simple stand-in figure, taken from the avatar so a far-away player still looks like themself. */
-export function standInColors(config: AvatarCreatorConfig): { skin: string; body: string; legs: string; hair: string } {
-  const base = SKIN_BASE.find(([re]) => re.test(config.appearance.skinTexture))?.[1] ?? '#e8b896';
-  const top = config.clothing.fullBody ?? config.clothing.outer ?? config.clothing.top;
-  const bottom = config.clothing.fullBody ?? config.clothing.bottom;
-  const colour = (id: string | undefined, fallback: string) => (id ? (config.clothingColors[id] ?? fallback) : fallback);
-  return {
-    skin: mul(base, config.appearance.skinTint),
-    body: colour(top, '#5b6b7f'),
-    legs: colour(bottom, '#2f3a4a'),
-    hair: config.hair.styleId ? config.appearance.hairColor : mul(base, config.appearance.skinTint),
-  };
+/** Standing height of an avatar in metres (fixed per sex). */
+export function avatarHeightM(config: Pick<AvatarCreatorConfig, 'sex'>): number {
+  return AVATAR_HEIGHT_CM[config.sex] / 100;
 }

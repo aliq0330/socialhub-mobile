@@ -49,7 +49,6 @@ export function WorldDiscoverScreen() {
       )}
       <View style={styles.row}>
         <Button label={t('common.shared.events')} icon="calendar-outline" variant="secondary" compact onPress={() => router.push(ROUTES.events)} />
-        <Button label={t('multiplayer.worldDiscoverScreen.text3DCharacterTest')} icon="cube-outline" variant="secondary" compact onPress={() => router.push(ROUTES.worldLab)} />
       </View>
       <SectionHeader title={t('multiplayer.worldDiscoverScreen.places')} subtitle={t('multiplayer.worldDiscoverScreen.venueCount', { count: types.length })} />
       <View style={styles.gap}>

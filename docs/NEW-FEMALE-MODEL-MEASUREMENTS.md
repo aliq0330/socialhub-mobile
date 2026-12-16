@@ -1,5 +1,7 @@
 # Yeni Meshy kadın modeli: ölçüler (2026-12-15)
 
+> **2026-12-16 notu:** Bu ölçüler 2026-12-15'teki "Refined Character" modeline aittir. Uygulamanın kadın avatarı artık başka bir Meshy modeli ("Female Character 20k Poly", bölüm 10bd) ve ölçüm aracı (`tools/avatar-stylized/measure_body.py`) depodan kaldırıldı (git geçmişinde: `git show 901af18:tools/avatar-stylized/measure_body.py`). Belge, Meshy'de kıyafet üretmek için tarihsel ölçü kaynağı olarak duruyor.
+
 Sahibin yüklediği "Meshy_AI_Refined_Character_20k_Poly_20261215_animate.glb" modelinin ölçüleri. **Model uygulamaya alınmadı**, depoda da yok (RULES.md M.3,
 kaynak GLB'ler herkese açık depoya konmaz); karar ve iş listesi `PROJECT_PROGRESS.md` bölüm 10bc'de. Bu belge, kıyafeti uygulamanın dışında (ör. Meshy'de)
 bu gövdeye göre üretmek için ölçü kaynağıdır.

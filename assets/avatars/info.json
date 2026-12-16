@@ -1,0 +1,88 @@
+{
+  "male": {
+    "triangles": 10000,
+    "vertices": 6819,
+    "height": 1.9,
+    "joints": 52,
+    "pictures": {
+      "base": 1024,
+      "normal": 1024,
+      "mr": 512
+    },
+    "hipsRestY": 1.1504
+  },
+  "female": {
+    "triangles": 20000,
+    "vertices": 13375,
+    "height": 1.9,
+    "joints": 52,
+    "pictures": {
+      "base": 1024,
+      "normal": 1024,
+      "mr": 512
+    },
+    "hipsRestY": 1.1801
+  },
+  "clips": {
+    "Running": {
+      "seconds": 0.633,
+      "inPlaceLocked": false
+    },
+    "Walking": {
+      "seconds": 1.033,
+      "inPlaceLocked": false
+    },
+    "Big_Heart_Gesture": {
+      "seconds": 6.167,
+      "inPlaceLocked": false
+    },
+    "Cheer_with_Both_Hands_1": {
+      "seconds": 2.167,
+      "inPlaceLocked": false
+    },
+    "Fall1": {
+      "seconds": 4.5,
+      "inPlaceLocked": false
+    },
+    "Idle_11": {
+      "seconds": 1.867,
+      "inPlaceLocked": false
+    },
+    "Idle_12": {
+      "seconds": 6.0,
+      "inPlaceLocked": false
+    },
+    "Scheming_Hand_Rub": {
+      "seconds": 3.3,
+      "inPlaceLocked": true
+    },
+    "Sit_and_Drink": {
+      "seconds": 11.167,
+      "inPlaceLocked": false
+    },
+    "Stand_Clap_and_Sit_Down": {
+      "seconds": 4.167,
+      "inPlaceLocked": true
+    },
+    "Step_Right_for_Exercise": {
+      "seconds": 2.5,
+      "inPlaceLocked": true
+    },
+    "Walk_Backward_with_Grenade_inplace": {
+      "seconds": 1.2,
+      "inPlaceLocked": false
+    },
+    "mage_soell_cast_4": {
+      "seconds": 2.2,
+      "inPlaceLocked": true
+    },
+    "Running.f": {
+      "seconds": 0.633,
+      "inPlaceLocked": false
+    },
+    "Walking.f": {
+      "seconds": 1.033,
+      "inPlaceLocked": false
+    }
+  }
+}

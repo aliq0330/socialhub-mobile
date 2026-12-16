@@ -72,5 +72,4 @@ export const ROUTES = {
   worldCreate: (venueId: string) => `/world/create/${encodeURIComponent(venueId)}`,
   worldJoin: (roomId: string) => `/world/join/${encodeURIComponent(roomId)}`,
   worldRoom: (roomId: string) => `/world/room/${encodeURIComponent(roomId)}`,
-  worldLab: '/world/lab',
 } as const;

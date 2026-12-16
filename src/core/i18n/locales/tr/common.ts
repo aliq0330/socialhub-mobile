@@ -112,7 +112,6 @@ export default {
     virtualPlaces: 'Sanal mekanlar',
     virtualWorld: 'Sanal dünya',
     voiceRooms: 'Sesli odalar',
-    walk: 'Yürü',
     wave: 'El salla',
     you: 'Siz',
   },
