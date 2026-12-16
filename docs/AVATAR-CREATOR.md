@@ -23,7 +23,7 @@ their animation clips (CMU, Quaternius, SeedeXR, the 20 dances) and tools (`tool
 
 ## What a person chooses
 `/avatar/creator` (full screen, closes only with its X): the live 3D character on top (drag to turn, pinch or +/- to zoom, front/left/back/right),
-below it the man/woman cards, the clothes (chips: None / the garments made for that body; changing the sex drops the garment) and the animation list. The avatar document is `{ schemaVersion: 3, sex, animation?, top?, updatedAt }` in
+below it the man/woman cards, the face settings (see below), the clothes (chips: None / the garments made for that body; changing the sex drops the garment) and the animation list. The avatar document is `{ schemaVersion: 4, sex, animation?, top?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
 `avatars.creator_config` (+ the character name); documents of the old creators read as their sex, so no database migration is needed
 (`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle_11`); the 3D rooms play
 walk/run/sit/emote clips (`world/rendering/three/roomAvatars.ts`, `clipFor`).
@@ -42,7 +42,8 @@ Room mapping (owner can change it): idle `Idle_11`, walk `Walking`, run `Running
 more was measured. `Stand_Clap_and_Sit_Down` and `Fall1` end in a different pose than they start, so their loop jumps.
 
 ## Clothes (`assets/avatars/clothes/`, added 2026-12-16)
-One garment so far: `female_top_beige_knit` (the woman's long-sleeve crew-neck top, 10,000 triangles, 372 KB, flat colour). A garment is a
+One garment so far: `female_top_beige_knit` (the woman's long-sleeve crew-neck top, 10,000 triangles, 438 KB, plus a rib-knit texture:
+`female_top_beige_knit_base.jpg` 58 KB and `_normal.jpg` 153 KB, both 512 px and repeating; one stitch tile is 4.8 cm). A garment is a
 skinned mesh with the **same 52 joints, in the same order, as the body it was made for**; `runtime/avatarRig.ts` takes its geometry, builds
 a `SkinnedMesh` and binds it to the body's skeleton, so the same animation moves both. A garment that cannot be loaded leaves the avatar
 without it. The rig's key includes the garment (`rigKeyOf`: `female:female_top_beige_knit`), so changing clothes rebuilds the rig in the
@@ -54,13 +55,49 @@ How a garment is made (`tools/avatars/fit_garment.py`, needs scipy and fast-simp
    about 1.5 times the body's size and with proportions of its own.
 2. The tool warps the garment onto the body with landmarks (hem, waist, bust, arm line, neck, sleeve end), keeps the outer layer (each UV island is
    one layer, voted by its normals), welds the seams, reduces to `--tris`, pushes every vertex to 9 mm (up to 23 mm at the hem) above the body surface
-   (nothing inside the body), smooths the surface and the outline, and copies skin weights from the nearest body vertices.
+   (nothing inside the body), smooths the surface and the outline, relaxes triangles that folded over (`untangle`; these drew a black
+   sliver on the back), cuts the armholes and the cuffs exactly along planes (`clip_plane`: triangles crossing a plane are split, so the
+   armhole seam at |x| = 0.24 m is a straight line and each sleeve ends square to the arm, about 2.5 cm inside the uneven end that the
+   decimation left; the last 3 cm of each sleeve are then evened out) and copies skin weights from the nearest body vertices.
+   It then gives the garment its own UVs, as a top is sewn from pieces: the body (a tube, with a seam on top of each shoulder between the
+   front and back panels) and the two sleeves (tubes, seam under the arm). In each piece the rows follow a direction field (body: down the
+   front and back and over the shoulder towards the front or back; sleeves: along the arm to the cuff) and the columns run across it; the
+   UVs are the least-squares fit to that field (`_fit_field`), with a whole number of stitch columns round each tube (19 round the body, 6
+   round a sleeve). The stitches stay straight and even over the shoulders and sleeve tops; a picture with a grid (scratch renders) showed
+   no swirl left.
+   It paints the rib-knit base colour (the picture's mean colour, ribs, purl rows, fibre noise) and its normal map procedurally, and
+   records which body triangles the garment covers (`hidesBodyTriangles`: a count and a base64 bit mask in the mesh's extras; 3 cm away
+   from the neck, hem and cuffs, never the arms, so looking into a sleeve does not show the sky). `runtime/bodyMask.ts` rebuilds the body's
+   index without them, which stops skin poking through in poses; a mask that does not match the body is ignored.
 3. Checks before merging (RULES.md M.5): front/side/back renders on the body, close-ups of neck and hem, and a few clip poses (running, sitting,
    cheering); the test checks joints, weights, height range and size.
 The landmark table in the tool belongs to a long-sleeve top on the woman; another garment type needs its own table (and the man needs his own
 fitted garments: the woman's does not fit him).
-Known limits: the ribbing of the Meshy picture is not kept (flat colour); the hem and neckline are thin edges (no collar thickness); the top ends at
+Known limits: the knit is procedural (the Meshy picture's own texture is not used); the seams (top of the shoulders, the armholes) show as
+a change of stitch direction, as on a sewn top; the cuffs are plain cut edges (no rib band); the hem and neckline are thin edges (no collar thickness); the top ends at
 the hips (hem parameter `--hem`); the garment does not move on its own (no cloth simulation): it follows the skin.
+
+## Face (added 2026-12-16)
+Body and height stay fixed; the face is adjustable on both avatars. The "Face" view chip (and opening the face section) turns the camera to
+a close-up that follows the head bone. Sixteen sliders in four groups (`engine/face.ts`, `FACE_SLIDERS`), each -1..1, centre = as made:
+- eyes: size (±22 %), spacing (±6 mm), height (±6 mm), tilt; eye colour: brown, hazel, amber, green, blue, grey, violet, black, or as made;
+- brows: height (±7 mm), tilt, thickness (±45 %); brow colour: black, dark brown, brown, auburn, blonde, grey, or as made;
+- mouth: width (±25 %), lip fullness (±50 %), height (±5 mm); lip colour: natural, rose, coral, red, berry, plum, nude, brown, or as
+  made (the woman's lips are painted: they take the colour; the man's mouth is a line: the usual lip shape round it takes the colour);
+- face shape: face width, jaw width, chin length, nose width, nose size, cheeks.
+How it is drawn: the models have no face bones or face morphs, and the eyes, brows and mouth are only painted on the body texture. So
+`tools/avatars/face_map.py` (numpy + pillow + scipy) bakes, per body, a front picture of the face (`<sex>_face.jpg`, 512 px, 22 cm across), the
+same picture with the features painted out (`<sex>_face_skin.jpg`, inpainted skin) and a mask (`<sex>_face_mask.png`: blue = each eye's
+layer, a soft ellipse that holds the eye, its lashes and the lid crease above it, and the mouth's; green = the brow hairs; red = the iris
+inside the eyes and the lips inside the mouth), and writes the landmarks (`engine/faceLandmarks.ts`: eye, brow, mouth, nose and chin boxes, head size, the
+head joint's height). `runtime/faceLook.ts` patches the body's `MeshStandardMaterial` (`onBeforeCompile`): on the front of the face it draws
+the skin picture, then each feature (eye, mouth, brow) moved, scaled, turned and tinted by the sliders, each from its own layer, so moving
+the brows does not drag the eyeliner, and the lid crease moves with its eye (left on the skin, it showed as faint specks and a line when
+an eye moved or shrank). Where an eye's ellipse meets a brow's, each pixel belongs to the nearer one. Colour is applied by how dark a pixel is compared with the skin (the iris highlight stays). The face
+shape is six morph targets made at run time from the landmarks (added only once a shape slider is moved); they only move the head in front
+of the ears and are mirror-symmetric (tested). With every slider at the centre the face is exactly the original texture.
+The same shader also fades the normal map to the smooth normal on the front of the head and neck: the Meshy normal maps of both bodies have a
+seam down the middle of the face and neck that showed as a crease (it was there before this change).
 
 ## Files and how they are built
 `python3 tools/avatars/build_avatars.py --male <source.glb> --female <source.glb> --out assets/avatars` (numpy + pillow). The source GLBs
@@ -68,15 +105,19 @@ are not in the repository. Output: `male.glb`/`female.glb` (one skinned mesh + s
 `<sex>_normal.jpg` (1024 px), `<sex>_mr.jpg` (512 px, metallic in blue, roughness in green), `clips.glb`, `info.json`; the folder is 3.4 MB
 (was about 100 MB). React Native has no decoder for pictures inside a GLB, so the pictures are separate files loaded through `expo-asset`
 (`runtime/files.ts`); `runtime/avatarRig.ts` builds a `MeshStandardMaterial` from them.
+Face pictures: `python3 tools/avatars/face_map.py` (reads `assets/avatars/<sex>.glb` and `<sex>_base.jpg`, writes the three face pictures of
+each sex and `engine/faceLandmarks.ts`; run again whenever a body is rebuilt). Garment: `tools/avatars/fit_garment.py` (above).
 
 ## Code map (`src/features/avatar/creator3d`)
-`engine/` pure: `types.ts` (Sex, `AVATAR_CLIPS`, `CLOTH_IDS`, config), `clothes.ts` (garment registry), `config.ts` (default/normalize/serialize, `AVATAR_HEIGHT_CM`), `animations.ts`,
-`camera.ts`, `launchGuard.ts` (crash breadcrumb, unchanged); `runtime/` three.js: `avatarAssets.ts` (bundled files), `avatarRig.ts` (the rig,
-also `createRigFor`/`rigKeyOf`), `files.ts`, `stage.ts`; `components/` `CreatorViewport.tsx`, `AvatarChoicePanel.tsx`, `Avatar3DView.tsx`;
+`engine/` pure: `types.ts` (Sex, `AVATAR_CLIPS`, `CLOTH_IDS`, config), `clothes.ts` (garment registry), `face.ts` (face sliders, colours,
+shader parameters, shape targets), `faceLandmarks.ts` (generated), `config.ts` (default/normalize/serialize, `AVATAR_HEIGHT_CM`), `animations.ts`,
+`camera.ts`, `launchGuard.ts` (crash breadcrumb, unchanged); `runtime/` three.js: `avatarAssets.ts` (bundled files), `faceLook.ts` (face shader + morphs), `bodyMask.ts` (hidden body triangles), `avatarRig.ts` (the rig,
+also `createRigFor`/`rigKeyOf`), `files.ts`, `stage.ts`; `components/` `CreatorViewport.tsx`, `AvatarChoicePanel.tsx`, `FacePanel.tsx`, `CreatorSlider.tsx`, `Avatar3DView.tsx`;
 `screens/AvatarCreatorScreen.tsx`; `services/` (account storage, unchanged apart from the document); `store/` device draft; `demo.ts` demo
 players. Tests: `__tests__/avatars.test.ts` (config, texts, the files themselves: skins, joints, clips, size budget, no old models left),
-`creatorStorage.test.ts`, `launchGuard.test.ts`, `onboarding.test.ts`.
+`face.test.ts` (face document, texts, shader parameters, landmarks, shape targets), `creatorStorage.test.ts`, `launchGuard.test.ts`, `onboarding.test.ts`.
 
 ## Not verified
 Phone (Expo Go iOS and Android: load time, memory with 2 textures + 52 joints x several players, fps), the live Supabase save of a
-schema-3 document (with `top`), the garment on a phone (skinned meshes double the skinning cost of one avatar; not measured), licence of the Meshy output and clips (see `assets/avatars/THIRD_PARTY.md`), sitting height on every seat of every venue.
+schema-4 document (with `top` and `face`), the face shader and run-time morph targets on expo-gl (only desktop WebGL was used; a failing
+shader would show as a missing avatar), the knit texture on a phone (mipmaps of a repeating JPEG under expo-gl; it may shimmer), the garment on a phone (skinned meshes double the skinning cost of one avatar; not measured), licence of the Meshy output and clips (see `assets/avatars/THIRD_PARTY.md`), sitting height on every seat of every venue.

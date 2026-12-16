@@ -4,3 +4,8 @@ import { translateDynamic } from '@/core/i18n';
 export const sexLabel = (id: string) => translateDynamic(`avatarCreator.sex.${id}`);
 export const clipLabel = (id: string) => translateDynamic(`avatarCreator.clip.${id}`);
 export const clothLabel = (id: string) => translateDynamic(`avatarCreator.cloth.${id}`);
+export const faceSliderLabel = (id: string) => translateDynamic(`avatarCreator.face.${id}`);
+export const faceGroupLabel = (id: string) => translateDynamic(`avatarCreator.faceGroup.${id}`);
+export const eyeColorLabel = (id: string) => translateDynamic(`avatarCreator.eyeColor.${id}`);
+export const browColorLabel = (id: string) => translateDynamic(`avatarCreator.browColor.${id}`);
+export const lipColorLabel = (id: string) => translateDynamic(`avatarCreator.lipColor.${id}`);

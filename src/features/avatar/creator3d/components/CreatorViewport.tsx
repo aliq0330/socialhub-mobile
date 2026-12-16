@@ -16,6 +16,8 @@ export interface CreatorViewportHandle {
   zoomBy(factor: number): void;
   orbit(): OrbitState;
   setOrbit(orbit: OrbitState): void;
+  /** Frames the face (for the face settings) or the whole body. */
+  focusFace(on: boolean): void;
 }
 
 interface Props {
@@ -35,6 +37,9 @@ interface Props {
 const FOV = 30;
 /** The shot frames a fixed 2.05 m (or the character, if taller), so the man and the woman are drawn at their real relative height. */
 const FULL_FRAME_M = 2.05;
+/** The face close-up frames this much (metres), a little below the eyes (so the chin shows above the view buttons). */
+const FACE_FRAME_M = 0.4;
+const FACE_BELOW_EYES_M = 0.035;
 
 /** Distance between two touches (pinch). */
 function spread(e: GestureResponderEvent): number | null {
@@ -53,6 +58,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
   const want = useRef({ config, clip, background, onStatus });
   want.current = { config, clip, background, onStatus };
   const orbit = useRef<OrbitState>({ ...DEFAULT_ORBIT });
+  const face = useRef(false);
   const stop = useRef<(() => void) | null>(null);
 
   useImperativeHandle(ref, () => ({
@@ -65,6 +71,11 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
     orbit: () => ({ ...orbit.current }),
     setOrbit: (o) => {
       orbit.current = clampOrbit(o);
+    },
+    focusFace: (on) => {
+      if (face.current === on) return;
+      face.current = on;
+      orbit.current = clampOrbit({ ...orbit.current, zoom: 1, pitch: on ? 0 : DEFAULT_ORBIT.pitch });
     },
   }));
 
@@ -216,13 +227,16 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
           rig.play(w.clip);
           playing = w.clip;
         }
+        rig.applyLook(w.config);
         rig.update(dt, now / 1000);
         shownHeight = approach(shownHeight, rig.height(), dt, 6);
       }
       const width = gl.drawingBufferWidth;
       const height = gl.drawingBufferHeight;
       camera.aspect = width / Math.max(1, height);
-      const fr = framing(Math.max(FULL_FRAME_M, shownHeight), FOV, camera.aspect);
+      const fr = face.current
+        ? { targetY: (rig?.eyeHeight() ?? shownHeight * 0.88) - FACE_BELOW_EYES_M, distance: framing(FACE_FRAME_M, FOV, camera.aspect).distance }
+        : framing(Math.max(FULL_FRAME_M, shownHeight), FOV, camera.aspect);
       camY = approach(camY, fr.targetY, dt, 5);
       camD = approach(camD, fr.distance, dt, 5);
       const o = orbit.current;

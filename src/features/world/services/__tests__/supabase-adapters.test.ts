@@ -146,7 +146,7 @@ describe('RoomAvatarCache (3D avatars of the people in a room)', () => {
     assert.deepEqual(first.ok && first.value, ['a', 'b']);
     assert.equal(calls[0], 'list_room_creator_avatars');
     assert.equal(cache.get('b')!.config.sex, 'female');
-    assert.equal(cache.get('b')!.config.schemaVersion, 3);
+    assert.equal(cache.get('b')!.config.schemaVersion, 4);
     assert.equal(cache.get('a')!.config.sex, 'male');
     const again = await cache.refresh('r1');
     assert.deepEqual(again.ok && again.value, []);

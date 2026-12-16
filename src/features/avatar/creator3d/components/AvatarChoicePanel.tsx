@@ -10,6 +10,8 @@ import { AVATAR_HEIGHT_CM } from '../engine/config';
 import { AVATAR_CLIPS, SEXES, type AvatarClipId, type AvatarCreatorConfig, type ClothId, type Sex } from '../engine/types';
 import { clipLabel, clothLabel, sexLabel } from '../labels';
 
+import { FacePanel } from './FacePanel';
+
 const createStyles = (t: Theme) => ({
   root: { gap: t.spacing.lg },
   group: { gap: t.spacing.sm },
@@ -33,10 +35,15 @@ const createStyles = (t: Theme) => ({
 interface Props {
   config: AvatarCreatorConfig;
   onChange: (next: AvatarCreatorConfig) => void;
+  /** The creator shows the face up close (`true`) while the face is being set, the whole body otherwise. */
+  onFocusFace?: (on: boolean) => void;
 }
 
-/** The creator's whole panel: pick the man or the woman, the clothes (only garments made for that body are offered) and the animation that plays on the profile page. */
-export function AvatarChoicePanel({ config, onChange }: Props) {
+/**
+ * The creator's whole panel: pick the man or the woman, the face (eyes, brows, mouth, shape, colours), the clothes (only garments
+ * made for that body are offered) and the animation that plays on the profile page.
+ */
+export function AvatarChoicePanel({ config, onChange, onFocusFace }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const current = avatarClip(config);
@@ -44,18 +51,23 @@ export function AvatarChoicePanel({ config, onChange }: Props) {
   const clothes = clothesFor(config.sex);
 
   const pickSex = (sex: Sex) => {
+    onFocusFace?.(false);
     if (sex === config.sex) return;
     // a garment is made for one body: it does not follow to the other one
     const { top: _dropped, ...rest } = config;
     onChange({ ...rest, sex });
   };
   const pickTop = (top: ClothId | null) => {
+    onFocusFace?.(false);
     if (top === null) {
       const { top: _dropped, ...rest } = config;
       onChange(rest);
     } else onChange({ ...config, top });
   };
-  const pickClip = (animation: AvatarClipId) => onChange({ ...config, animation });
+  const pickClip = (animation: AvatarClipId) => {
+    onFocusFace?.(false);
+    onChange({ ...config, animation });
+  };
 
   return (
     <View style={styles.root}>
@@ -84,6 +96,7 @@ export function AvatarChoicePanel({ config, onChange }: Props) {
           {t('avatarCreator.ui.fixedNote')}
         </Text>
       </View>
+      <FacePanel config={config} onChange={onChange} onFocusFace={() => onFocusFace?.(true)} />
       <View style={styles.group}>
         <Text variant="captionStrong" tone="secondary">
           {t('avatarCreator.ui.chooseClothes')}
