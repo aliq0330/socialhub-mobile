@@ -40,6 +40,7 @@ export default {
     faceReset: "Reset face",
     eyeColor: "Eye colour",
     browColor: "Brow colour",
+    lipColor: "Lip colour",
     colorAsMade: "Original",
   },
   profile: {
@@ -103,6 +104,16 @@ export default {
     auburn: "Auburn",
     blonde: "Blonde",
     grey: "Grey",
+  },
+  lipColor: {
+    natural: "Natural",
+    rose: "Rose",
+    coral: "Coral",
+    red: "Red",
+    berry: "Berry",
+    plum: "Plum",
+    nude: "Nude",
+    brown: "Brown",
   },
   clip: {
     Idle_11: "Standing",

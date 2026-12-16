@@ -11,8 +11,12 @@ about 1.5 times the body's size). It is re-fitted:
   3. weld      the seams between UV islands are welded, then the mesh is reduced to --tris triangles (quadric decimation).
   4. fit       every vertex is pushed to a clearance of --ease above the body surface (more at the hem), the surface is smoothed,
                small holes are filled and nothing is left inside the body.
-  5. skin      each vertex takes the joints and weights of its nearest body vertices, so the garment plays every clip of the body.
-  6. colour    one flat colour (the picture's mean): pictures cost memory and the ribbing cannot be seen at this size.
+  5. openings  the armholes and cuffs are cut exactly along planes (straight armhole seams, square cuffs, the folds the decimation
+               left at the old cuffs removed).
+  6. skin      each vertex takes the joints and weights of its nearest body vertices, so the garment plays every clip of the body.
+  7. hidden    the body triangles the garment covers (never the arms) are listed in the mesh's extras; the app does not draw them.
+  8. knit      UVs as a sewn top (body with shoulder seams, two sleeves), fitted by least squares to the stitch direction, and a
+               procedural rib-knit colour + normal picture (the garment picture's mean colour), written beside the GLB.
 
 The full-resolution Meshy file is NOT committed (RULES.md M.3); pass its path:
 
@@ -312,6 +316,105 @@ def fit_to_body(pos, faces, body, ease):
     return untangle(p, faces, nbi, body, push_out)
 
 
+def clip_plane(pos, faces, normal, point, keep='both', snap=0.002):
+    """Cuts the surface exactly along a plane: triangles that cross it are split (new vertices on the plane, shared between
+    neighbours), so the cut is a clean line instead of a zigzag of whole triangles. Vertices closer than `snap` are moved onto
+    the plane first (no slivers). keep: 'both', or 'below' to drop everything on the side the normal points to."""
+    normal = np.asarray(normal, float) / np.linalg.norm(normal)
+    pos = pos.copy()
+    d = (pos - point) @ normal
+    near = np.abs(d) < snap
+    pos[near] -= d[near, None] * normal
+    d[near] = 0
+    new_p, cache, out = [], {}, []
+
+    def cut(a, b):
+        key = (min(a, b), max(a, b))
+        if key not in cache:
+            t = d[a] / (d[a] - d[b])
+            cache[key] = len(pos) + len(new_p)
+            new_p.append(pos[a] + (pos[b] - pos[a]) * t)
+        return cache[key]
+
+    for tri in faces:
+        s_ = np.sign(d[tri])
+        if not ((s_ > 0).any() and (s_ < 0).any()):
+            if keep == 'both' or not (s_ > 0).any():
+                out.append(tri)
+            continue
+        for side in ((-1, 1) if keep == 'both' else (-1,)):
+            poly = []
+            for k in range(3):
+                a, b = int(tri[k]), int(tri[(k + 1) % 3])
+                if np.sign(d[a]) != -side:
+                    poly.append(a)
+                if np.sign(d[a]) * np.sign(d[b]) < 0:
+                    poly.append(cut(a, b))
+            for k in range(1, len(poly) - 1):
+                out.append((poly[0], poly[k], poly[k + 1]))
+    if new_p:
+        pos = np.vstack([pos, np.array(new_p)])
+    return compact(pos, np.array(out, np.int64))
+
+
+def clean_openings(pos, faces, body):
+    """Straight armhole seams (the sleeve pieces start exactly at |x| = SLEEVE_SPLIT_X) and clean cuffs: each sleeve is cut
+    off square to the arm just inside its uneven end, which also removes the folded triangles the decimation leaves there."""
+    for sx in (1, -1):
+        pos, faces = clip_plane(pos, faces, (sx, 0, 0), np.array([sx * SLEEVE_SPLIT_X, 0, 0]))
+    cuts = []
+    for sx in (1, -1):
+        # found again after each cut (the cut renumbers the vertices)
+        rims = [np.array(sorted({u for e in edges for u in e})) for edges, _ in boundary_components(pos, faces)]
+        rim = next(r for r in rims if pos[r, 0].mean() * sx > 0.4)
+        c = pos[rim].mean(0)
+        # the arm's direction at the wrist, from the garment itself (the centres of two slices along the sleeve)
+        inner = pos[(np.abs(pos[:, 0] - (c[0] - sx * 0.10)) < 0.01)]
+        axis = c - inner.mean(0)
+        axis /= np.linalg.norm(axis)
+        t = (pos[rim] - c) @ axis
+        cut_at = c + axis * (np.percentile(t, 5) - 0.006)
+        before = len(rim)
+        pos, faces = clip_plane(pos, faces, axis, cut_at, keep='below')
+        cuts.append((axis, cut_at))
+        print(f'  cuff at x={c[0]:+.3f}: uneven by {1000 * (t.max() - t.min()):.0f} mm over {before} rim vertices, cut square '
+              f'{1000 * (t.max() - np.percentile(t, 5) + 0.006):.0f} mm from its tip')
+    pos, faces = drop_small_parts(pos, faces)
+    # the last 3 cm of each sleeve: even out the little flaps the decimation left at the old cuff (the rim stays on its plane)
+    nb = [set() for _ in range(len(pos))]
+    for a, b, c in faces:
+        nb[a] |= {b, c}
+        nb[b] |= {a, c}
+        nb[c] |= {a, b}
+    nb = [np.array(sorted(x)) for x in nb]
+    rim_nb = {v: sorted(ns) for v, ns in boundary_loops(faces).items()}
+    rim_pairs = defaultdict(set)
+    for v, us in rim_nb.items():
+        for u in us:
+            rim_pairs[v].add(u)
+            rim_pairs[u].add(v)
+    for axis, at in cuts:
+        dist = (at - pos) @ axis
+        zone = np.where((dist >= 0) & (dist < 0.03))[0]
+        on_rim = [v for v in zone if v in rim_pairs and dist[v] < 1e-4]
+        for _ in range(12):
+            q = pos.copy()
+            for v in zone:
+                if v in rim_pairs and dist[v] < 1e-4:
+                    m = pos[sorted(rim_pairs[v])].mean(0)
+                    q[v] = 0.5 * pos[v] + 0.5 * (m - ((m - at) @ axis) * axis)
+                else:
+                    q[v] = 0.5 * pos[v] + 0.5 * pos[nb[v]].mean(0)
+            # keep the clearance above the skin
+            d, ix = body.tree.query(q[zone])
+            gap = np.sum((q[zone] - body.pts[ix]) * body.nrm[ix], 1)
+            low = gap < 0.008
+            q[zone[low]] += body.nrm[ix[low]] * (0.008 - gap[low])[:, None]
+            pos = q
+        print(f'  cuff smoothed: {len(zone)} vertices, {len(on_rim)} on the rim')
+    return pos, faces
+
+
 def flipped_faces(p, faces, body):
     """Triangles that face into the body: they show their dark inside as slivers."""
     fn = np.cross(p[faces[:, 1]] - p[faces[:, 0]], p[faces[:, 2]] - p[faces[:, 0]])
@@ -373,8 +476,8 @@ def mean_colour(doc, bin_):
 # The Meshy file's own ribbing is almost all geometry (its normal map tilts about one degree), so it cannot survive the reduction
 # to 10,000 triangles; the knit is drawn again here, in real size, with the ribs running down the body and along the sleeves.
 KNIT_TILE_M = 0.048  # one picture covers 4.8 x 4.8 cm of the 1.9 m model
-KNIT_COLUMNS, KNIT_ROWS = 6, 8
-SLEEVE_SPLIT_X = 0.24  # |x| where the sleeve mapping takes over (past the shoulder cap)  # rib columns and stitch rows per picture (a column is 8 mm, a stitch 6 mm)
+KNIT_COLUMNS, KNIT_ROWS = 6, 8  # rib columns and stitch rows per picture (a column is 8 mm, a stitch 6 mm)
+SLEEVE_SPLIT_X = 0.24  # |x| of the armhole seams: the sleeves start here (past the shoulder cap)
 
 
 def _roll_blur(a, r=1):
@@ -431,10 +534,46 @@ def knit_pictures(colour, size=512, seed=3):
     return base, normal
 
 
+def _tangent_frames(pos, faces):
+    """Per triangle: unit normal, area and the gradients of the three corner hat functions (grad f = sum f_i * g_i)."""
+    p0, p1, p2 = pos[faces[:, 0]], pos[faces[:, 1]], pos[faces[:, 2]]
+    cr = np.cross(p1 - p0, p2 - p0)
+    area2 = np.maximum(np.linalg.norm(cr, axis=1), 1e-12)
+    n = cr / area2[:, None]
+    g = np.stack([np.cross(n, p2 - p1), np.cross(n, p0 - p2), np.cross(n, p1 - p0)], 1) / area2[:, None, None]
+    return n, area2 / 2, g
+
+
+def _fit_field(nv, faces, g, area, target, shift, period, anchor, keep=1e-4):
+    """Least squares: the per-vertex function whose gradient in each triangle is closest to `target` (area weighted). A corner's
+    value is the vertex value + shift * period (the wrap-around of a tube). `anchor` holds the value weakly in place (fixes the
+    free constant; the weight is tiny, so it bends nothing)."""
+    from scipy.sparse.linalg import spsolve
+    w = np.sqrt(area)
+    rows, cols, vals, rhs = [], [], [], []
+    nt = len(faces)
+    for axis in range(3):  # x, y and z component of the gradient (the target lies in the triangle's plane)
+        r = np.arange(nt) + axis * nt
+        for k in range(3):
+            rows.append(r)
+            cols.append(faces[:, k])
+            vals.append(w * g[:, k, axis])
+        rhs.append(w * (target[:, axis] - (g[:, :, axis] * shift).sum(1) * period))
+    rows.append(np.arange(nv) + 3 * nt)
+    cols.append(np.arange(nv))
+    vals.append(np.full(nv, keep))
+    rhs.append(keep * anchor)
+    a = coo_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(3 * nt + nv, nv)).tocsr()
+    return spsolve((a.T @ a).tocsc(), a.T @ np.concatenate(rhs))
+
+
 def garment_uvs(pos, faces, body):
-    """Cylindrical UVs in picture tiles: round the body (axis = vertical through the torso) and round each arm (axis = the arm).
-    The ribs run down the body and along the sleeves. Corners get their own UVs per triangle, so the wrap-around and the
-    shoulder seams are real seams (vertices split there). Returns (vertex index per new vertex, uv per new vertex, new faces)."""
+    """UVs in picture tiles for a knitted fabric. Three pieces, as a real top is sewn: the body (a tube with a seam on top of
+    each shoulder) and the two sleeves (tubes, seam under the arm). In each piece the stitch rows follow a direction field
+    (body: down the front and back, over the shoulder towards the front or the back; sleeves: along the arm to the cuff) and
+    the columns run across it; the UVs are the least-squares fit to that field, so the stitches keep their size and stay
+    straight where the field allows and any stretch is spread out evenly instead of swirling. Returns (vertex index per new
+    vertex, uv per new vertex, new faces)."""
     # torso axis depth per height, from the garment itself
     ys = np.arange(0.9, 1.7, 0.02)
     zc = []
@@ -453,96 +592,99 @@ def garment_uvs(pos, faces, body):
         ay.append((bp[m, 1].max() + bp[m, 1].min()) / 2)
         az.append((bp[m, 2].max() + bp[m, 2].min()) / 2)
     ay, az = smooth(ay, 2), smooth(az, 2)
-    # round the body: the length over the garment's own cross-section at each height, measured from the front middle, so the
-    # stitches keep their width over the flat sides and across the tops of the shoulders (a fixed radius stretched them there)
-    th = np.linspace(-np.pi, np.pi, 73)
-    tv = pos[np.abs(pos[:, 0]) < SLEEVE_SPLIT_X + 0.02]
-    t_ang = np.arctan2(tv[:, 0], tv[:, 2] - np.interp(tv[:, 1], ys, zc))
-    t_rad = np.hypot(tv[:, 0], tv[:, 2] - np.interp(tv[:, 1], ys, zc))
-    rad = np.full((len(ys), len(th)), np.nan)
-    for i, y in enumerate(ys):
-        m = np.abs(tv[:, 1] - y) < 0.015
-        for j, a in enumerate(th):
-            da = np.abs((t_ang[m] - a + np.pi) % (2 * np.pi) - np.pi)
-            k = da < np.pi / 36
-            if k.sum():
-                rad[i, j] = np.median(t_rad[m][k])
-    for i in range(len(ys)):  # gaps round the slice (above the shoulders), then gaps between slices
-        ok = ~np.isnan(rad[i])
-        if ok.sum() >= 2:
-            rad[i] = np.interp(th, th[ok], rad[i, ok], period=2 * np.pi)
-    for j in range(len(th)):
-        ok = ~np.isnan(rad[:, j])
-        rad[:, j] = np.interp(ys, ys[ok], rad[ok, j])
-    rad = np.array([smooth(r, 2) for r in rad])
-    dth = th[1] - th[0]
-    seg = np.hypot(rad[:, 1:], np.diff(rad, axis=1) / dth) * dth
-    arc = np.concatenate([np.zeros((len(ys), 1)), np.cumsum(seg, 1)], 1)
-    arc -= arc[:, 36:37]  # 0 at the front middle
-    perimeter = arc[:, -1] - arc[:, 0]
-    from scipy.interpolate import RegularGridInterpolator
-    arc_at = RegularGridInterpolator((ys, th), arc, bounds_error=False, fill_value=None)
+    # the armpit: lowest point of the body under the shoulder joint
+    m = (np.abs(np.abs(bp[:, 0]) - 0.22) < 0.01) & (bp[:, 1] > 1.2)
+    armpit_y = float(bp[m, 1].min())
 
-    # a fixed whole number of pictures round the body (the columns of a knitted tube), spread evenly over each height's own
-    # perimeter: the columns stay straight down the front, back and sides, and the wrap-around seam matches
-    columns = round(float(np.median(perimeter)) / KNIT_TILE_M)
+    # a whole number of stitch columns round the body, from the median perimeter under the arms
+    perims = []
+    for y in np.arange(1.0, armpit_y - 0.04, 0.02):
+        m = np.abs(pos[:, 1] - y) < 0.006
+        sl = pos[m]
+        if len(sl) > 20:
+            ang = np.arctan2(sl[:, 0], sl[:, 2] - np.interp(y, ys, zc))
+            o = sl[np.argsort(ang)]
+            perims.append(np.linalg.norm(np.diff(np.vstack([o, o[:1]])[:, [0, 2]], axis=0), axis=1).sum())
+    columns = round(float(np.median(perims)) / KNIT_TILE_M)
+    arm_cols = round(2 * np.pi * 0.045 / KNIT_TILE_M)
 
-    def round_body(y, a):
-        y = np.clip(y, ys[0], ys[-1])
-        return arc_at(np.c_[y, a]) / np.interp(y, ys, perimeter) * columns
-
-    def wrap_body(y):
-        return float(columns)
-
-    r_arm = round(2 * np.pi * 0.045 / KNIT_TILE_M) * KNIT_TILE_M / (2 * np.pi)
-
-    def corner_uv(p, sleeve, ids):
-        if sleeve:
-            ax = np.abs(p[:, 0])
-            ang = np.arctan2(p[:, 2] - np.interp(ax, xs, az), p[:, 1] - np.interp(ax, xs, ay))  # 0 on top, seam under the arm
-            return ang, ang * r_arm / KNIT_TILE_M, -along[ids] / KNIT_TILE_M
-        ang = np.arctan2(p[:, 0], p[:, 2] - np.interp(p[:, 1], ys, zc))  # 0 at the front, seam at the back
-        return ang, round_body(p[:, 1], ang), -(hem_y + up[ids]) / KNIT_TILE_M
-
-    # rows of stitches on the body: the distance over the surface from the hem (so the stitches keep their size over the
-    # shoulders, where the height hardly changes)
-    from scipy.sparse.csgraph import dijkstra
-    e = np.r_[faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]]
-    ln = np.linalg.norm(pos[e[:, 0]] - pos[e[:, 1]], axis=1)
-    graph = coo_matrix((ln, (e[:, 0], e[:, 1])), shape=(len(pos), len(pos))).tocsr()
-    comps = sorted(boundary_components(pos, faces), key=lambda c: min(pos[u, 1] for u, _ in c[0]))
-    hem = sorted({u for edge in comps[0][0] for u in edge})
-    hem_y = float(pos[hem, 1].mean())
-    up = dijkstra(graph, directed=False, indices=hem, min_only=True)
-
-    # along the sleeves: the distance over the surface from the cuff (the shoulder cap belongs to the body's mapping: round the
-    # arm axis it would swirl)
-    cuffs = [sorted({u for edge in c[0] for u in edge}) for c in comps if abs(pos[c[0][0][0], 0]) > 0.4]
-    along = np.full(len(pos), np.inf)
-    for cuff in cuffs:
-        along = np.minimum(along, dijkstra(graph, directed=False, indices=cuff, min_only=True))
-
+    n_t, area, grads = _tangent_frames(pos, faces)
     cent = pos[faces].mean(1)
     sleeve = np.abs(cent[:, 0]) > SLEEVE_SPLIT_X
-    keys, out_v, out_uv, new_faces = {}, [], [], np.zeros_like(faces)
-    for t in range(len(faces)):
-        p = pos[faces[t]]
-        ang, u, v = corner_uv(p, bool(sleeve[t]), faces[t])
-        for k in (1, 2):  # unwrap against the first corner
-            full = 2 * np.pi * r_arm / KNIT_TILE_M if sleeve[t] else float(wrap_body(p[k, 1]))
-            d = ang[k] - ang[0]
-            if d > np.pi:
-                u[k] -= full
-            elif d < -np.pi:
-                u[k] += full
+    side = np.sign(cent[:, 0])
+    # front or back panel of the body, split along the top of the shoulders
+    front = cent[:, 2] > np.interp(cent[:, 1], ys, zc)
+
+    # the direction the rows run in (the +v direction: down the body, out along the arm), projected into each triangle
+    d = np.zeros_like(cent)
+    d[:, 1] = -1
+    d[~sleeve, 2] += np.where(front[~sleeve], 0.35, -0.35)  # over the shoulder tops (flat), down towards the front or back
+    ax = np.abs(cent[:, 0])
+    dy = np.gradient(ay, xs)
+    dz = np.gradient(az, xs)
+    arm_dir = np.c_[side, np.interp(ax, xs, dy), np.interp(ax, xs, dz)]
+    d[sleeve] = arm_dir[sleeve]
+    d -= n_t * np.sum(d * n_t, 1)[:, None]
+    d /= np.maximum(np.linalg.norm(d, axis=1), 1e-9)[:, None]
+    across = np.cross(n_t, d)  # +u: round the body, the same way on every piece
+
+    # vertex copies per piece: the body, each sleeve; on top of the shoulders the front and back panels are separate
+    ntri = len(faces)
+    piece = np.where(sleeve, np.where(side > 0, 1, 2), 0)
+    vert_piece = defaultdict(set)
+    for t in range(ntri):
+        for v in faces[t]:
+            vert_piece[int(v)].add((int(piece[t]), bool(front[t])))
+    shoulder_seam = {v for v, ps in vert_piece.items()
+                     if {(0, True), (0, False)} <= ps and pos[v, 1] > armpit_y + 0.03}
+    keys, src = {}, []
+    lf = np.zeros_like(faces)
+    for t in range(ntri):
         for k in range(3):
-            key = (int(faces[t, k]), round(float(u[k]), 4), round(float(v[k]), 4))
-            idx = keys.get(key)
+            v = int(faces[t, k])
+            key = (v, int(piece[t]), bool(front[t]) if (piece[t] == 0 and v in shoulder_seam) else None)
+            if key not in keys:
+                keys[key] = len(src)
+                src.append(v)
+            lf[t, k] = keys[key]
+    src = np.array(src)
+    lp = pos[src]
+
+    # raw angle round each tube: decides the wrap-around (which corner of a triangle lies across the tube's seam)
+    def raw_angle(p, is_sleeve):
+        if is_sleeve:
+            a_ = np.abs(p[:, 0])
+            return np.arctan2(p[:, 2] - np.interp(a_, xs, az), p[:, 1] - np.interp(a_, xs, ay))
+        return np.arctan2(p[:, 0], p[:, 2] - np.interp(p[:, 1], ys, zc))
+
+    lpiece = np.zeros(len(src), np.int64)
+    lpiece[lf.ravel()] = np.repeat(piece, 3)
+    ang = np.where(lpiece > 0, raw_angle(lp, True), raw_angle(lp, False))
+    da = ang[lf] - ang[lf[:, :1]]
+    shift = np.where(da > np.pi, -1, np.where(da < -np.pi, 1, 0)).astype(np.float64)
+    period = np.where(sleeve, arm_cols, columns).astype(np.float64)
+    # round the sleeves the +u direction (normal x row direction) is the angle's opposite on the right arm, the same on the left
+    turn = np.where(sleeve, -side, 1.0)
+    vturn = np.where(lpiece > 0, np.where(lp[:, 0] > 0, -1.0, 1.0), 1.0)
+    anchor_u = ang * np.where(lpiece > 0, arm_cols, columns) / (2 * np.pi) * vturn
+    shift_u = shift * turn[:, None]
+    u = _fit_field(len(src), lf, grads, area, across / KNIT_TILE_M, shift_u, period, anchor_u)
+    v = _fit_field(len(src), lf, grads, area, d / KNIT_TILE_M, np.zeros_like(shift), 0.0, -lp[:, 1] / KNIT_TILE_M)
+    uv_c = u[lf] + shift_u * period[:, None]
+    v_c = v[lf]
+
+    # the new vertices: one per (piece vertex, uv); corners of the same vertex with the same uv are shared
+    keys2, out_v, out_uv, new_faces = {}, [], [], np.zeros_like(faces)
+    for t in range(ntri):
+        for k in range(3):
+            key = (int(lf[t, k]), round(float(uv_c[t, k]), 4))
+            idx = keys2.get(key)
             if idx is None:
-                idx = keys[key] = len(out_v)
-                out_v.append(int(faces[t, k]))
-                out_uv.append((u[k], v[k]))
+                idx = keys2[key] = len(out_v)
+                out_v.append(int(src[lf[t, k]]))
+                out_uv.append((uv_c[t, k], v_c[t, k]))
             new_faces[t, k] = idx
+    print(f'  knit: {columns} columns round the body, {arm_cols} round each sleeve, {len(shoulder_seam)} vertices on the shoulder seams')
     return np.array(out_v), np.array(out_uv, np.float32), new_faces
 
 
@@ -624,6 +766,8 @@ def main():
     pos, faces = drop_small_parts(pos, faces)
     pos, faces = fill_holes(pos, faces)
     pos = fit_to_body(pos, faces, body, args.ease)
+    pos, faces = clean_openings(pos, faces, body)
+    print(f'  folded triangles after cleaning the openings: {int(flipped_faces(pos, faces, body).sum())}')
     nor = vertex_normals(pos, faces)
     joints, weights = skin_weights(pos, body)
     colour = mean_colour(gdoc, gbin)

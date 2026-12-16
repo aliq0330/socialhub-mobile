@@ -23,7 +23,7 @@ their animation clips (CMU, Quaternius, SeedeXR, the 20 dances) and tools (`tool
 
 ## What a person chooses
 `/avatar/creator` (full screen, closes only with its X): the live 3D character on top (drag to turn, pinch or +/- to zoom, front/left/back/right),
-below it the man/woman cards, the face settings (see below), the clothes (chips: None / the garments made for that body; changing the sex drops the garment) and the animation list. The avatar document is `{ schemaVersion: 4, sex, animation?, top?, face?, eyeColor?, browColor?, updatedAt }` in
+below it the man/woman cards, the face settings (see below), the clothes (chips: None / the garments made for that body; changing the sex drops the garment) and the animation list. The avatar document is `{ schemaVersion: 4, sex, animation?, top?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
 `avatars.creator_config` (+ the character name); documents of the old creators read as their sex, so no database migration is needed
 (`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle_11`); the 3D rooms play
 walk/run/sit/emote clips (`world/rendering/three/roomAvatars.ts`, `clipFor`).
@@ -56,9 +56,15 @@ How a garment is made (`tools/avatars/fit_garment.py`, needs scipy and fast-simp
 2. The tool warps the garment onto the body with landmarks (hem, waist, bust, arm line, neck, sleeve end), keeps the outer layer (each UV island is
    one layer, voted by its normals), welds the seams, reduces to `--tris`, pushes every vertex to 9 mm (up to 23 mm at the hem) above the body surface
    (nothing inside the body), smooths the surface and the outline, relaxes triangles that folded over (`untangle`; these drew a black
-   sliver on the back), and copies skin weights from the nearest body vertices.
-   It then gives the garment its own UVs: on the torso a fixed number of stitch columns spread over each height's own perimeter (so the ribs
-   run straight down and do not stretch at the sides), on the sleeves the angle round the arm; the rows run from the hem and the cuffs.
+   sliver on the back), cuts the armholes and the cuffs exactly along planes (`clip_plane`: triangles crossing a plane are split, so the
+   armhole seam at |x| = 0.24 m is a straight line and each sleeve ends square to the arm, about 2.5 cm inside the uneven end that the
+   decimation left; the last 3 cm of each sleeve are then evened out) and copies skin weights from the nearest body vertices.
+   It then gives the garment its own UVs, as a top is sewn from pieces: the body (a tube, with a seam on top of each shoulder between the
+   front and back panels) and the two sleeves (tubes, seam under the arm). In each piece the rows follow a direction field (body: down the
+   front and back and over the shoulder towards the front or back; sleeves: along the arm to the cuff) and the columns run across it; the
+   UVs are the least-squares fit to that field (`_fit_field`), with a whole number of stitch columns round each tube (19 round the body, 6
+   round a sleeve). The stitches stay straight and even over the shoulders and sleeve tops; a picture with a grid (scratch renders) showed
+   no swirl left.
    It paints the rib-knit base colour (the picture's mean colour, ribs, purl rows, fibre noise) and its normal map procedurally, and
    records which body triangles the garment covers (`hidesBodyTriangles`: a count and a base64 bit mask in the mesh's extras; 3 cm away
    from the neck, hem and cuffs, never the arms, so looking into a sleeve does not show the sky). `runtime/bodyMask.ts` rebuilds the body's
@@ -67,8 +73,8 @@ How a garment is made (`tools/avatars/fit_garment.py`, needs scipy and fast-simp
    cheering); the test checks joints, weights, height range and size.
 The landmark table in the tool belongs to a long-sleeve top on the woman; another garment type needs its own table (and the man needs his own
 fitted garments: the woman's does not fit him).
-Known limits: the knit is procedural (the Meshy picture's own texture is not used); on the shoulder caps, where the torso and the sleeve
-meet, the stitches turn a little; the cuff rims are slightly uneven; the hem and neckline are thin edges (no collar thickness); the top ends at
+Known limits: the knit is procedural (the Meshy picture's own texture is not used); the seams (top of the shoulders, the armholes) show as
+a change of stitch direction, as on a sewn top; the cuffs are plain cut edges (no rib band); the hem and neckline are thin edges (no collar thickness); the top ends at
 the hips (hem parameter `--hem`); the garment does not move on its own (no cloth simulation): it follows the skin.
 
 ## Face (added 2026-12-16)
@@ -76,15 +82,18 @@ Body and height stay fixed; the face is adjustable on both avatars. The "Face" v
 a close-up that follows the head bone. Sixteen sliders in four groups (`engine/face.ts`, `FACE_SLIDERS`), each -1..1, centre = as made:
 - eyes: size (±22 %), spacing (±6 mm), height (±6 mm), tilt; eye colour: brown, hazel, amber, green, blue, grey, violet, black, or as made;
 - brows: height (±7 mm), tilt, thickness (±45 %); brow colour: black, dark brown, brown, auburn, blonde, grey, or as made;
-- mouth: width (±25 %), lip fullness (±50 %), height (±5 mm);
+- mouth: width (±25 %), lip fullness (±50 %), height (±5 mm); lip colour: natural, rose, coral, red, berry, plum, nude, brown, or as
+  made (the woman's lips are painted: they take the colour; the man's mouth is a line: the usual lip shape round it takes the colour);
 - face shape: face width, jaw width, chin length, nose width, nose size, cheeks.
 How it is drawn: the models have no face bones or face morphs, and the eyes, brows and mouth are only painted on the body texture. So
 `tools/avatars/face_map.py` (numpy + pillow + scipy) bakes, per body, a front picture of the face (`<sex>_face.jpg`, 512 px, 22 cm across), the
-same picture with the features painted out (`<sex>_face_skin.jpg`, inpainted skin) and a mask (`<sex>_face_mask.png`: red iris, green
-brows, blue eyes and mouth), and writes the landmarks (`engine/faceLandmarks.ts`: eye, brow, mouth, nose and chin boxes, head size, the
+same picture with the features painted out (`<sex>_face_skin.jpg`, inpainted skin) and a mask (`<sex>_face_mask.png`: blue = each eye's
+layer, a soft ellipse that holds the eye, its lashes and the lid crease above it, and the mouth's; green = the brow hairs; red = the iris
+inside the eyes and the lips inside the mouth), and writes the landmarks (`engine/faceLandmarks.ts`: eye, brow, mouth, nose and chin boxes, head size, the
 head joint's height). `runtime/faceLook.ts` patches the body's `MeshStandardMaterial` (`onBeforeCompile`): on the front of the face it draws
 the skin picture, then each feature (eye, mouth, brow) moved, scaled, turned and tinted by the sliders, each from its own layer, so moving
-the brows does not drag the eyeliner. Colour is applied by how dark a pixel is compared with the skin (the iris highlight stays). The face
+the brows does not drag the eyeliner, and the lid crease moves with its eye (left on the skin, it showed as faint specks and a line when
+an eye moved or shrank). Where an eye's ellipse meets a brow's, each pixel belongs to the nearer one. Colour is applied by how dark a pixel is compared with the skin (the iris highlight stays). The face
 shape is six morph targets made at run time from the landmarks (added only once a shape slider is moved); they only move the head in front
 of the ears and are mirror-symmetric (tested). With every slider at the centre the face is exactly the original texture.
 The same shader also fades the normal map to the smooth normal on the front of the head and neck: the Meshy normal maps of both bodies have a

@@ -5,9 +5,23 @@ import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Button, Chip, Text } from '@/shared/components';
 
-import { BROW_COLORS, BROW_COLOR_IDS, EYE_COLORS, EYE_COLOR_IDS, FACE_GROUPS, cleanFaceValue, faceValue, type BrowColorId, type EyeColorId, type FaceSliderId } from '../engine/face';
+import {
+  BROW_COLORS,
+  BROW_COLOR_IDS,
+  EYE_COLORS,
+  EYE_COLOR_IDS,
+  FACE_GROUPS,
+  LIP_COLORS,
+  LIP_COLOR_IDS,
+  cleanFaceValue,
+  faceValue,
+  type BrowColorId,
+  type EyeColorId,
+  type FaceSliderId,
+  type LipColorId,
+} from '../engine/face';
 import type { AvatarCreatorConfig } from '../engine/types';
-import { browColorLabel, eyeColorLabel, faceGroupLabel, faceSliderLabel } from '../labels';
+import { browColorLabel, eyeColorLabel, faceGroupLabel, faceSliderLabel, lipColorLabel } from '../labels';
 
 import { CreatorSlider } from './CreatorSlider';
 
@@ -40,14 +54,14 @@ interface Props {
 
 /**
  * The face settings of the creator, for the man and the woman: eyes, brows, mouth and the face's shape as sliders (-100..+100,
- * 0 = as made), and the eye and brow colours. A drag moves the 3D face live.
+ * 0 = as made), and the eye, brow and lip colours. A drag moves the 3D face live.
  */
 export function FacePanel({ config, onChange, onFocusFace }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const [group, setGroup] = useState<(typeof FACE_GROUPS)[number]['id']>('eyes');
   const sliders = FACE_GROUPS.find((g) => g.id === group)?.sliders ?? [];
-  const changed = !!config.face || !!config.eyeColor || !!config.browColor;
+  const changed = !!config.face || !!config.eyeColor || !!config.browColor || !!config.lipColor;
 
   const setValue = (id: FaceSliderId, v: number) => {
     onFocusFace?.();
@@ -68,8 +82,13 @@ export function FacePanel({ config, onChange, onFocusFace }: Props) {
     const { browColor: _old, ...rest } = config;
     onChange(id ? { ...rest, browColor: id } : rest);
   };
+  const setLip = (id: LipColorId | null) => {
+    onFocusFace?.();
+    const { lipColor: _old, ...rest } = config;
+    onChange(id ? { ...rest, lipColor: id } : rest);
+  };
   const reset = () => {
-    const { face: _f, eyeColor: _e, browColor: _b, ...rest } = config;
+    const { face: _f, eyeColor: _e, browColor: _b, lipColor: _l, ...rest } = config;
     onChange(rest);
   };
 
@@ -132,6 +151,17 @@ export function FacePanel({ config, onChange, onFocusFace }: Props) {
           label={browColorLabel}
           value={config.browColor ?? null}
           onPick={setBrow}
+        />
+      ) : null}
+      {group === 'mouth' ? (
+        <Swatches
+          title={t('avatarCreator.ui.lipColor')}
+          asMade={t('avatarCreator.ui.colorAsMade')}
+          ids={LIP_COLOR_IDS}
+          colours={LIP_COLORS}
+          label={lipColorLabel}
+          value={config.lipColor ?? null}
+          onPick={setLip}
         />
       ) : null}
     </View>

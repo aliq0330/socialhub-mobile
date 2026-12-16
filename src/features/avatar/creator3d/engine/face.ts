@@ -6,7 +6,7 @@
  *    shader moves, scales, turns and recolours them by reading the baked front view of the face (`tools/avatars/face_map.py`)
  *    at warped points (`faceShaderParams`, used by `runtime/faceLook.ts`);
  *  - the face's shape (width, jaw, chin, nose, cheeks): vertices are moved (morph targets, `faceShapeTargets`).
- * Every slider is -1..1 with 0 = the model as made; the colours are named ids, absent = the painted colour.
+ * Every slider is -1..1 with 0 = the model as made; the colours (eyes, brows, lips) are named ids, absent = the painted colour.
  */
 import { FACE_LANDMARKS, type FaceLandmarks, type FaceSpot } from './faceLandmarks.ts';
 import type { Sex } from './types.ts';
@@ -68,6 +68,20 @@ export const BROW_COLORS = {
 export type BrowColorId = keyof typeof BROW_COLORS;
 export const BROW_COLOR_IDS = Object.keys(BROW_COLORS) as BrowColorId[];
 
+/** Lip colours (sRGB hex; data, shown through `avatarCreator.lipColor.<id>`). Absent = the painted lips (the man: the skin). */
+export const LIP_COLORS = {
+  natural: '#c98a7e',
+  rose: '#cf6f86',
+  coral: '#e2735e',
+  red: '#b1262f',
+  berry: '#8c2b4c',
+  plum: '#6c3354',
+  nude: '#c39a85',
+  brown: '#7d4b3b',
+} as const;
+export type LipColorId = keyof typeof LIP_COLORS;
+export const LIP_COLOR_IDS = Object.keys(LIP_COLORS) as LipColorId[];
+
 export type FaceValues = Partial<Record<FaceSliderId, number>>;
 
 /** The look of the face, as stored in the avatar config. */
@@ -75,6 +89,7 @@ export interface FaceLook {
   face?: FaceValues;
   eyeColor?: EyeColorId;
   browColor?: BrowColorId;
+  lipColor?: LipColorId;
 }
 
 export const FACE_STEP = 0.05;
@@ -87,6 +102,9 @@ export function isEyeColor(v: unknown): v is EyeColorId {
 }
 export function isBrowColor(v: unknown): v is BrowColorId {
   return typeof v === 'string' && Object.prototype.hasOwnProperty.call(BROW_COLORS, v);
+}
+export function isLipColor(v: unknown): v is LipColorId {
+  return typeof v === 'string' && Object.prototype.hasOwnProperty.call(LIP_COLORS, v);
 }
 
 /** A slider value as stored: a number in -1..1 on the 0.05 grid; 0 (the model as made) is not stored. */
@@ -114,13 +132,13 @@ export function faceValue(look: FaceLook, id: FaceSliderId): number {
 
 /** Same face (values and colours). */
 export function faceLooksEqual(a: FaceLook, b: FaceLook): boolean {
-  if (a.eyeColor !== b.eyeColor || a.browColor !== b.browColor) return false;
+  if (a.eyeColor !== b.eyeColor || a.browColor !== b.browColor || a.lipColor !== b.lipColor) return false;
   return FACE_SLIDERS.every((id) => faceValue(a, id) === faceValue(b, id));
 }
 
 /** A short text that changes whenever the face changes (the runtime skips work while it stays the same). */
 export function faceLookKey(look: FaceLook): string {
-  return `${FACE_SLIDERS.map((id) => faceValue(look, id)).join(',')}|${look.eyeColor ?? ''}|${look.browColor ?? ''}`;
+  return `${FACE_SLIDERS.map((id) => faceValue(look, id)).join(',')}|${look.eyeColor ?? ''}|${look.browColor ?? ''}|${look.lipColor ?? ''}`;
 }
 
 // ---------------------------------------------------------------- painted features: what the shader does
@@ -156,10 +174,12 @@ export interface FaceShaderParams {
   /** New colour (sRGB 0..1) and how much of it (0 = painted colour). */
   irisTint: [number, number, number, number];
   browTint: [number, number, number, number];
-  /** Mean brightness (sRGB 0..1) of the painted iris, brows and skin. */
+  lipTint: [number, number, number, number];
+  /** Mean brightness (sRGB 0..1) of the painted iris, brows, skin and lips. */
   irisLuminance: number;
   browLuminance: number;
   skinLuminance: number;
+  lipLuminance: number;
 }
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -206,15 +226,17 @@ export function faceShaderParams(sex: Sex, look: FaceLook, lm: FaceLandmarks = F
     features: [eye(lm.eyes[0]), eye(lm.eyes[1]), mouth, brow(lm.brows[0]), brow(lm.brows[1])],
     irisTint: tint(look.eyeColor ? EYE_COLORS[look.eyeColor] : undefined),
     browTint: tint(look.browColor ? BROW_COLORS[look.browColor] : undefined),
+    lipTint: tint(look.lipColor ? LIP_COLORS[look.lipColor] : undefined),
     irisLuminance: lm.irisLuminance,
     browLuminance: lm.browLuminance,
     skinLuminance: lm.skinLuminance,
+    lipLuminance: lm.lipLuminance,
   };
 }
 
 /** True when the face looks as made (the shader can skip the face). */
 export function faceIsAsMade(p: FaceShaderParams): boolean {
-  return p.irisTint[3] === 0 && p.browTint[3] === 0 && p.features.every((f) => f.shift[0] === 0 && f.shift[1] === 0 && f.scale[0] === 1 && f.scale[1] === 1 && f.turn === 0);
+  return p.irisTint[3] === 0 && p.browTint[3] === 0 && p.lipTint[3] === 0 && p.features.every((f) => f.shift[0] === 0 && f.shift[1] === 0 && f.scale[0] === 1 && f.scale[1] === 1 && f.turn === 0);
 }
 
 /**

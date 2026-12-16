@@ -40,6 +40,7 @@ export default {
     faceReset: "Yüzü sıfırla",
     eyeColor: "Göz rengi",
     browColor: "Kaş rengi",
+    lipColor: "Dudak rengi",
     colorAsMade: "Orijinal",
   },
   profile: {
@@ -103,6 +104,16 @@ export default {
     auburn: "Kızıl kahve",
     blonde: "Sarı",
     grey: "Gri",
+  },
+  lipColor: {
+    natural: "Doğal",
+    rose: "Gül",
+    coral: "Mercan",
+    red: "Kırmızı",
+    berry: "Böğürtlen",
+    plum: "Erik",
+    nude: "Ten rengi",
+    brown: "Kahve",
   },
   clip: {
     Idle_11: "Ayakta bekleme",

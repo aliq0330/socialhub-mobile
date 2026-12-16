@@ -5,7 +5,11 @@ The Meshy bodies have no eyeballs or brow geometry: eyes, brows and lips are pai
 fragmented UV atlas. So the app does not move them in the atlas; it looks them up in a front view of the face instead:
 
   assets/avatars/<sex>_face.jpg       the face seen straight from the front (orthographic), baked from the body picture
-  assets/avatars/<sex>_face_mask.png  red = iris, green = brow, blue = lips (soft masks in the same view)
+  assets/avatars/<sex>_face_skin.jpg  the same view with the features painted out (the bare skin under them)
+  assets/avatars/<sex>_face_mask.png  soft masks in the same view: blue = each eye's layer (an ellipse holding the eye, its
+                                      lashes and lid crease) and the mouth's, green = the brow hairs, red = the iris inside
+                                      the eyes and the lips inside the mouth (painted lips, or the usual lip shape round a
+                                      mouth drawn as a line)
   src/features/avatar/creator3d/engine/faceLandmarks.ts
                                       where that view is on the body (metres, rest pose of the 1.9 m model) and where the
                                       eyes, brows, mouth, nose, chin and jaw are
@@ -261,33 +265,33 @@ def run(sex):
     px = SPAN / SIZE
     rr, cc = np.mgrid[0:SIZE, 0:SIZE]
 
-    # the eyes' own painted parts (with a margin) never go to the brows, even where a brow's region reaches the eye's corner
-    eye_core = np.zeros((SIZE, SIZE), bool)
-    for e in eyes:
-        eye_core |= ndimage.binary_dilation(ndimage.binary_fill_holes(ndimage.binary_closing(e['mask'], iterations=3)), iterations=7)
-    # the brows: their own pixels and the fainter ones round them
-    brow_mask = np.zeros((SIZE, SIZE), bool)
-    brow_lm = []
-    for b in brows:
-        region, r0, c0, hr, hc = own_region(b['mask'], 1.0, 1.08)
-        m = ((region & (dist > 12)) | b['mask']) & ~eye_core
-        brow_mask |= m
-        rows, cols = np.where(m)
-        x, y = to_metres(c0, r0, cx, cy)
-        brow_lm.append({'x': x, 'y': y, 'halfWidth': hc * px, 'halfHeight': hr * px})
-    brow_mask = ndimage.binary_closing(brow_mask, iterations=1)
+    def ellipse(mask, grow_r, grow_c):
+        _, r0, c0, hr, hc = own_region(mask, grow_r, grow_c)
+        return np.hypot((rr - r0) / hr, (cc - c0) / hc), r0, c0, hr, hc
 
-    # the eyes: everything that is not skin round each eye (liner, lashes, the white, the iris), without the brows
-    eye_mask = np.zeros((SIZE, SIZE), bool)
-    eye_lm = []
-    for e in eyes:
-        region, r0, c0, hr, hc = own_region(e['mask'], 1.3, 1.2)
-        near = ndimage.binary_dilation(ndimage.binary_fill_holes(ndimage.binary_closing(e['mask'], iterations=3)), iterations=7)
-        m = (region | near) & (dist > 12) & ~brow_mask
-        m = ndimage.binary_fill_holes(ndimage.binary_closing(m, iterations=2))
-        eye_mask |= m
-        x, y = to_metres(c0, r0, cx, cy)
-        eye_lm.append({'x': x, 'y': y, 'halfWidth': hc * px, 'halfHeight': hr * px})
+    # each eye and each brow owns an ellipse round its painted pixels; the eye's holds the lashes and the lid crease above it,
+    # so they all move together (left behind, a crease showed as a faint line when the eye moved). Where an eye's and a brow's
+    # ellipses meet, a pixel goes to the nearer one (in ellipse units); their own painted pixels always stay theirs.
+    eye_parts, brow_parts, eye_lm, brow_lm = [], [], [], []
+    for e, b in zip(eyes, brows):
+        ed, er0, ec0, ehr, ehc = ellipse(e['mask'], 1.55, 1.22)
+        bd, br0, bc0, bhr, bhc = ellipse(b['mask'], 1.7, 1.12)
+        eye_own = ndimage.binary_fill_holes(ndimage.binary_closing(e['mask'], iterations=3))
+        brow_own = ndimage.binary_dilation(b['mask'], iterations=2) & ~eye_own
+        eye_part = ((ed <= 1) & ~((bd <= 1) & (bd < ed)) & ~brow_own) | eye_own
+        brow_part = (bd <= 1) & ~eye_part
+        eye_parts.append(eye_part)
+        brow_parts.append(brow_part)
+        x, y = to_metres(ec0, er0, cx, cy)
+        eye_lm.append({'x': x, 'y': y, 'halfWidth': (ehc + 3) * px, 'halfHeight': (ehr + 3) * px})
+        x, y = to_metres(bc0, br0, cx, cy)
+        brow_lm.append({'x': x, 'y': y, 'halfWidth': (bhc + 3) * px, 'halfHeight': (bhr + 3) * px})
+    eye_mask = eye_parts[0] | eye_parts[1]
+    brow_area = brow_parts[0] | brow_parts[1]
+    # a brow's layer is its hairs only (as much as they differ from the skin): lowered, it must not lay skin over the eye
+    near_hairs = ndimage.binary_dilation(brows[0]['mask'] | brows[1]['mask'], iterations=6)
+    brow_alpha = brow_area * near_hairs * np.clip((dist - 6) / 14, 0, 1)
+    brow_mask = brow_alpha > 0.5
 
     # the irises: one size for both eyes
     found = [iris_of(colour, e) for e in eyes]
@@ -301,14 +305,36 @@ def run(sex):
 
     # the mouth: the lips or the line, and the soft shading round it
     mouth_row = mouth['row']
+    mouth_c = SIZE / 2 - 0.5
     mouth_half_c = max(mouth['right'] - SIZE / 2 + 0.5, SIZE / 2 - 0.5 - mouth['left'])
     mouth_half_r = max((mouth['bottom'] - mouth['top'] + 1) / 2, 4)
-    mouth_region = ((rr - mouth_row) / (mouth_half_r * 1.8 + 3)) ** 2 + ((cc - (SIZE / 2 - 0.5)) / (mouth_half_c * 1.12 + 3)) ** 2 <= 1
-    mouth_mask = mouth_region & (dist > 12)
+    mouth_region = ((rr - mouth_row) / (mouth_half_r * 1.8 + 3)) ** 2 + ((cc - mouth_c) / (mouth_half_c * 1.12 + 3)) ** 2 <= 1
+    # the lips (for a lip colour): painted lips where there are any, else (a mouth drawn as a line) the usual shape round the line
+    painted = ndimage.binary_fill_holes(ndimage.binary_closing(mouth_region & (dist > 14), iterations=2))
+    centre_cols = np.abs(cc - mouth_c) < mouth_half_c * 0.15
+    painted_height = (painted & centre_cols).sum(0)[np.abs(np.arange(SIZE) - mouth_c) < mouth_half_c * 0.15].mean()
+    if painted_height > 0.3 * mouth_half_c:
+        lab, n = ndimage.label(painted)
+        lips = lab == (int(np.argmax(ndimage.sum(painted, lab, range(1, n + 1)))) + 1)  # no stray specks
+        lip_kind = 'painted'
+    else:
+        xn = (cc - mouth_c) / mouth_half_c
+        inside = np.clip(1 - xn ** 2, 0, 1)
+        upper = 0.17 * mouth_half_c * inside ** 0.7 * (1 - 0.18 * np.exp(-(xn / 0.15) ** 2))
+        lower = 0.27 * mouth_half_c * inside ** 0.55
+        lips = (mouth_row - rr <= upper) & (rr - mouth_row <= lower) & (np.abs(xn) < 1)
+        lip_kind = 'shaped round the line'
+    # an even outline (the painted edge is ragged in places), then a soft edge
+    lips = np.asarray(Image.fromarray((lips * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2.0))) > 127
+    lip_soft = soft(lips, 0, 1.6) / 255
+    lips_rows = np.where(lips.any(1))[0]
+    mouth_half_r_px = max(mouth_half_r * 1.8 + 3, np.abs(lips_rows - mouth_row).max() + 4)
+    mouth_mask = (mouth_region & (dist > 12)) | lips
     mouth_mask = ndimage.binary_closing(mouth_mask, iterations=2)
 
     lum_all = colour @ [0.299, 0.587, 0.114]
     brow_lum = float(lum_all[brow_mask].mean())
+    lip_lum = float((lum_all * lip_soft).sum() / lip_soft.sum())
     _, mouth_y = to_metres(SIZE / 2, mouth_row, cx, cy)
     eye_y = float(np.mean([e['y'] for e in eye_lm]))
     nose, chin, chin_bottom, centre_z, half_width, jaw_half = geometry_landmarks(pos, nor, mouth_y, eye_y)
@@ -316,35 +342,37 @@ def run(sex):
     # the face picture: uncovered pixels take the colour of the nearest covered one (bilinear look-ups at the edge stay clean)
     _, (ri, ci) = ndimage.distance_transform_edt(~covered, return_indices=True)
     filled = colour[ri, ci]
-    features_all = brow_mask | eye_mask | mouth_mask
+    features_all = brow_area | eye_mask | mouth_mask
     skin_only = inpaint(filled, ndimage.binary_dilation(features_all, iterations=3))
     face_jpg = AVATARS / f'{sex}_face.jpg'
     skin_jpg = AVATARS / f'{sex}_face_skin.jpg'
     Image.fromarray(filled.clip(0, 255).round().astype(np.uint8)).save(face_jpg, 'JPEG', quality=92, optimize=True)
     Image.fromarray(skin_only.clip(0, 255).round().astype(np.uint8)).save(skin_jpg, 'JPEG', quality=90, optimize=True)
     mask = np.zeros((SIZE, SIZE, 3), np.uint8)
-    mask[:, :, 0] = (iris * 255).round().astype(np.uint8)
-    mask[:, :, 1] = soft(brow_mask, 1, 1.0)
-    mask[:, :, 2] = soft(eye_mask | mouth_mask, 1, 1.0)
+    # red: the iris inside the eyes, the lips inside the mouth (the shader reads it per feature, they never meet)
+    mask[:, :, 0] = (np.maximum(iris, lip_soft) * 255).round().astype(np.uint8)
+    brow_soft = np.asarray(Image.fromarray((brow_alpha * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(0.8)))
+    mask[:, :, 1] = brow_soft
+    mask[:, :, 2] = np.maximum(soft(eye_mask, 0, 2.0), soft(mouth_mask, 1, 1.0))
     mask_png = AVATARS / f'{sex}_face_mask.png'
     Image.fromarray(mask).save(mask_png, optimize=True)
     mouth_half = mouth_half_c * px
-    eye_mask_dbg = eye_mask
 
     lm = {
         'view': {'centerX': cx, 'centerY': cy, 'span': SPAN},
         'frontZ': centre_z,
         'eyes': eye_lm,
         'brows': brow_lm,
-        'mouth': {'x': 0.0, 'y': mouth_y, 'halfWidth': (mouth_half_c * 1.12 + 3) * px, 'halfHeight': (mouth_half_r * 1.8 + 3) * px},
+        'mouth': {'x': 0.0, 'y': mouth_y, 'halfWidth': (mouth_half_c * 1.12 + 3) * px, 'halfHeight': mouth_half_r_px * px},
         'nose': {'x': 0.0, 'y': float(nose[1]), 'z': float(nose[2])},
         'chin': {'x': 0.0, 'y': float(chin[1]), 'z': float(chin[2]), 'bottomY': chin_bottom},
         'head': {'centerZ': centre_z, 'halfWidth': half_width, 'jawHalfWidth': jaw_half, 'eyeY': eye_y, 'jointY': head_joint_y(sex)},
         'irisLuminance': float(np.mean(iris_lum)) / 255,
         'browLuminance': brow_lum / 255,
         'skinLuminance': float(skin @ [0.299, 0.587, 0.114]) / 255,
+        'lipLuminance': lip_lum / 255,
     }
-    print(f'{sex}: eyes at y {eye_y:.4f}, x ±{abs(eye_lm[0]["x"]):.4f}; iris r {eye_lm[0]["iris"] * 1000:.1f} mm; brows y {brow_lm[0]["y"]:.4f}; mouth y {mouth_y:.4f} half {mouth_half * 1000:.1f} mm; '
+    print(f'{sex}: eyes at y {eye_y:.4f}, x ±{abs(eye_lm[0]["x"]):.4f}; iris r {eye_lm[0]["iris"] * 1000:.1f} mm; brows y {brow_lm[0]["y"]:.4f}; mouth y {mouth_y:.4f} half {mouth_half * 1000:.1f} mm, lips {lip_kind}; '
           f'nose {np.round(nose, 4)}; chin {np.round(chin, 4)}; {face_jpg.stat().st_size // 1024} + {skin_jpg.stat().st_size // 1024} + {mask_png.stat().st_size // 1024} KB')
     return lm
 
@@ -366,8 +394,8 @@ def write_ts(all_lm):
  *
  * Where the painted face of each avatar is, in the model's rest pose (metres, the 1.9 m model as exported, +z = front,
  * +x = the avatar's left). `view` is the square front view baked into `<sex>_face.jpg` / `<sex>_face_mask.png`. Eyes and brows:
- * [0] is at -x (the avatar's right), [1] at +x. `irisLuminance` / `browLuminance` / `skinLuminance`: mean brightness (sRGB 0..1)
- * of the painted iris, brows and skin, so a new colour keeps their shading and leaves the skin round them alone.
+ * [0] is at -x (the avatar's right), [1] at +x. `irisLuminance` / `browLuminance` / `skinLuminance` / `lipLuminance`: mean brightness (sRGB 0..1)
+ * of the painted iris, brows, skin and lips, so a new colour keeps their shading and leaves the skin round them alone.
  * `head.jointY`: the head joint in the rest pose (the creator's face close-up follows that joint, `eyeY - jointY` above it).
  */
 import type {{ Sex }} from './types.ts';
@@ -391,6 +419,7 @@ export interface FaceLandmarks {{
   irisLuminance: number;
   browLuminance: number;
   skinLuminance: number;
+  lipLuminance: number;
 }}
 
 export const FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = {body};

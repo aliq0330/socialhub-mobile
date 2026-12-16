@@ -8,3 +8,4 @@ export const faceSliderLabel = (id: string) => translateDynamic(`avatarCreator.f
 export const faceGroupLabel = (id: string) => translateDynamic(`avatarCreator.faceGroup.${id}`);
 export const eyeColorLabel = (id: string) => translateDynamic(`avatarCreator.eyeColor.${id}`);
 export const browColorLabel = (id: string) => translateDynamic(`avatarCreator.browColor.${id}`);
+export const lipColorLabel = (id: string) => translateDynamic(`avatarCreator.lipColor.${id}`);

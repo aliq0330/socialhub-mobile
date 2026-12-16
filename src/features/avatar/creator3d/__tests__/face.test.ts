@@ -10,6 +10,7 @@ import {
   EYE_COLOR_IDS,
   FACE_GROUPS,
   FACE_SLIDERS,
+  LIP_COLOR_IDS,
   SHAPE_SLIDERS,
   cleanFaceValue,
   faceIsAsMade,
@@ -69,9 +70,17 @@ describe('the face settings in the avatar config', () => {
     assert.ok(creatorConfigsEqual(c, { ...c, face: { chinLength: -0.25, eyeSize: 0.4 }, updatedAt: 'b' }));
     assert.deepEqual(normalizeCreatorConfig({ ...doc, sex: 'female' }).face, c.face);
   });
+  it('a lip colour is read, stored and compared like the other colours; an unknown one is the painted lips', () => {
+    const c = normalizeCreatorConfig({ schemaVersion: 4, sex: 'male', lipColor: 'berry', updatedAt: 'a' });
+    assert.equal(c.lipColor, 'berry');
+    assert.equal(serializeCreatorConfig(c).lipColor, 'berry');
+    assert.equal(normalizeCreatorConfig({ schemaVersion: 4, sex: 'male', lipColor: 'gold', updatedAt: 'a' }).lipColor, undefined);
+    assert.ok(!creatorConfigsEqual(c, { ...c, lipColor: 'red' }));
+    assert.ok(!('lipColor' in serializeCreatorConfig(createDefaultCreatorConfig('female'))));
+  });
   it('a face saved by an older version (no face) is the face as made; every slider at its end still fits the database check', () => {
     assert.equal(normalizeCreatorConfig({ schemaVersion: 3, sex: 'female', updatedAt: 'a' }).face, undefined);
-    const full = { ...createDefaultCreatorConfig('female'), face: Object.fromEntries(FACE_SLIDERS.map((id) => [id, -1])), eyeColor: 'violet' as const, browColor: 'darkBrown' as const };
+    const full = { ...createDefaultCreatorConfig('female'), face: Object.fromEntries(FACE_SLIDERS.map((id) => [id, -1])), eyeColor: 'violet' as const, browColor: 'darkBrown' as const, lipColor: 'coral' as const };
     assert.ok(creatorConfigBytes(full) < 1000, `${creatorConfigBytes(full)} bytes`);
   });
   it('each slider is in exactly one group, and the shape sliders are part of them', () => {
@@ -81,8 +90,8 @@ describe('the face settings in the avatar config', () => {
   });
   it('the key changes with every slider and colour, and only with them', () => {
     const base = faceLookKey({});
-    const keys = new Set([base, ...FACE_SLIDERS.map((id) => faceLookKey({ face: { [id]: 0.5 } })), faceLookKey({ eyeColor: 'blue' }), faceLookKey({ browColor: 'blue' as never })]);
-    assert.equal(keys.size, FACE_SLIDERS.length + 3);
+    const keys = new Set([base, ...FACE_SLIDERS.map((id) => faceLookKey({ face: { [id]: 0.5 } })), faceLookKey({ eyeColor: 'blue' }), faceLookKey({ browColor: 'blue' as never }), faceLookKey({ lipColor: 'red' })]);
+    assert.equal(keys.size, FACE_SLIDERS.length + 4);
     assert.equal(faceLookKey({ face: {} }), base);
   });
   it('every slider, colour and group has an English and a Turkish text, and they differ', () => {
@@ -91,6 +100,8 @@ describe('the face settings in the avatar config', () => {
       ...FACE_GROUPS.map((g) => `avatarCreator.faceGroup.${g.id}`),
       ...EYE_COLOR_IDS.map((id) => `avatarCreator.eyeColor.${id}`),
       ...BROW_COLOR_IDS.map((id) => `avatarCreator.browColor.${id}`),
+      ...LIP_COLOR_IDS.map((id) => `avatarCreator.lipColor.${id}`),
+      'avatarCreator.ui.lipColor',
     ];
     for (const k of keys) {
       const en = rawMessage('en', k);
@@ -107,6 +118,7 @@ describe('the painted features (what the body shader draws)', () => {
       assert.ok(faceIsAsMade(faceShaderParams(sex, {})));
       assert.ok(!faceIsAsMade(faceShaderParams(sex, { face: { browTilt: 0.1 } })));
       assert.ok(!faceIsAsMade(faceShaderParams(sex, { eyeColor: 'green' })));
+      assert.ok(!faceIsAsMade(faceShaderParams(sex, { lipColor: 'rose' })), 'a lip colour on the man too (his lips are shaped round the line)');
       assert.ok(faceIsAsMade(faceShaderParams(sex, { face: { cheeks: 1 } })), 'shape sliders are geometry, not paint');
     }
   });
@@ -148,10 +160,16 @@ describe('the painted features (what the body shader draws)', () => {
     assert.ok(right!.shift[0] < 0 && left!.shift[0] > 0);
   });
   it('a colour is used as given (sRGB) and "as made" leaves the paint alone', () => {
-    const p = faceShaderParams('female', { eyeColor: 'blue', browColor: 'blonde' });
+    const p = faceShaderParams('female', { eyeColor: 'blue', browColor: 'blonde', lipColor: 'red' });
     assert.equal(p.irisTint[3], 1);
     assert.equal(p.browTint[3], 1);
+    assert.equal(p.lipTint[3], 1);
     assert.equal(faceShaderParams('female', {}).irisTint[3], 0);
+    assert.equal(faceShaderParams('female', {}).lipTint[3], 0);
+    for (const sex of SEXES) {
+      const lm = FACE_LANDMARKS[sex];
+      assert.ok(lm.lipLuminance > 0.2 && lm.lipLuminance <= lm.skinLuminance + 0.01, `${sex}: lips ${lm.lipLuminance}, skin ${lm.skinLuminance}`);
+    }
   });
 });
 

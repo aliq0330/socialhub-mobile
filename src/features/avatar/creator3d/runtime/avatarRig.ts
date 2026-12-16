@@ -245,6 +245,6 @@ export function rigKeyOfRig(rig: AvatarRig): string {
 }
 
 /** Builds the rig that draws this config (its face included; later face changes go through `applyLook`, without a rebuild). */
-export function createRigFor(config: Pick<AvatarCreatorConfig, 'sex' | 'top' | 'face' | 'eyeColor' | 'browColor'>): Promise<AvatarRig> {
+export function createRigFor(config: Pick<AvatarCreatorConfig, 'sex' | 'top' | 'face' | 'eyeColor' | 'browColor' | 'lipColor'>): Promise<AvatarRig> {
   return createAvatarRig(config.sex, config.top, config);
 }

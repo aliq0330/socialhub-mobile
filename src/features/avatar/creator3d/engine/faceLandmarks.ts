@@ -3,8 +3,8 @@
  *
  * Where the painted face of each avatar is, in the model's rest pose (metres, the 1.9 m model as exported, +z = front,
  * +x = the avatar's left). `view` is the square front view baked into `<sex>_face.jpg` / `<sex>_face_mask.png`. Eyes and brows:
- * [0] is at -x (the avatar's right), [1] at +x. `irisLuminance` / `browLuminance` / `skinLuminance`: mean brightness (sRGB 0..1)
- * of the painted iris, brows and skin, so a new colour keeps their shading and leaves the skin round them alone.
+ * [0] is at -x (the avatar's right), [1] at +x. `irisLuminance` / `browLuminance` / `skinLuminance` / `lipLuminance`: mean brightness (sRGB 0..1)
+ * of the painted iris, brows, skin and lips, so a new colour keeps their shading and leaves the skin round them alone.
  * `head.jointY`: the head joint in the rest pose (the creator's face close-up follows that joint, `eyeY - jointY` above it).
  */
 import type { Sex } from './types.ts';
@@ -28,6 +28,7 @@ export interface FaceLandmarks {
   irisLuminance: number;
   browLuminance: number;
   skinLuminance: number;
+  lipLuminance: number;
 }
 
 export const FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = {
@@ -42,15 +43,15 @@ export const FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = {
       {
         "x": -0.0449,
         "y": 1.75404,
-        "halfWidth": 0.03154,
-        "halfHeight": 0.01734,
+        "halfWidth": 0.03334,
+        "halfHeight": 0.0218,
         "iris": 0.01053
       },
       {
         "x": 0.04555,
         "y": 1.75361,
-        "halfWidth": 0.03128,
-        "halfHeight": 0.01734,
+        "halfWidth": 0.03308,
+        "halfHeight": 0.0218,
         "iris": 0.01053
       }
     ],
@@ -58,21 +59,21 @@ export const FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = {
       {
         "x": -0.04383,
         "y": 1.77596,
-        "halfWidth": 0.03149,
-        "halfHeight": 0.01096
+        "halfWidth": 0.03391,
+        "halfHeight": 0.01931
       },
       {
         "x": 0.04383,
         "y": 1.77596,
-        "halfWidth": 0.03102,
-        "halfHeight": 0.01096
+        "halfWidth": 0.03343,
+        "halfHeight": 0.01931
       }
     ],
     "mouth": {
       "x": 0.0,
       "y": 1.68272,
       "halfWidth": 0.0304,
-      "halfHeight": 0.00748
+      "halfHeight": 0.0086
     },
     "nose": {
       "x": 0.0,
@@ -93,8 +94,9 @@ export const FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = {
       "jointY": 1.6625
     },
     "irisLuminance": 0.3449,
-    "browLuminance": 0.43004,
-    "skinLuminance": 0.81482
+    "browLuminance": 0.43658,
+    "skinLuminance": 0.81482,
+    "lipLuminance": 0.77206
   },
   "female": {
     "view": {
@@ -107,15 +109,15 @@ export const FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = {
       {
         "x": -0.05006,
         "y": 1.75748,
-        "halfWidth": 0.03309,
-        "halfHeight": 0.02516,
+        "halfWidth": 0.03491,
+        "halfHeight": 0.03112,
         "iris": 0.01203
       },
       {
         "x": 0.04984,
         "y": 1.75598,
-        "halfWidth": 0.03438,
-        "halfHeight": 0.02488,
+        "halfWidth": 0.03622,
+        "halfHeight": 0.03079,
         "iris": 0.01203
       }
     ],
@@ -123,14 +125,14 @@ export const FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = {
       {
         "x": -0.04426,
         "y": 1.78326,
-        "halfWidth": 0.02917,
-        "halfHeight": 0.00838
+        "halfWidth": 0.0315,
+        "halfHeight": 0.01493
       },
       {
         "x": 0.04555,
         "y": 1.78326,
-        "halfWidth": 0.02963,
-        "halfHeight": 0.00838
+        "halfWidth": 0.03199,
+        "halfHeight": 0.01493
       }
     ],
     "mouth": {
@@ -158,7 +160,8 @@ export const FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = {
       "jointY": 1.64766
     },
     "irisLuminance": 0.32234,
-    "browLuminance": 0.61381,
-    "skinLuminance": 0.80414
+    "browLuminance": 0.58156,
+    "skinLuminance": 0.80414,
+    "lipLuminance": 0.67857
   }
 };

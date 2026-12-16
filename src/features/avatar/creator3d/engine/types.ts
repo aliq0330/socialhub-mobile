@@ -6,7 +6,7 @@
  * on their profile page, the face (eyes, brows, mouth, the face's shape and the eye and brow colours: `face.ts`) and, for the
  * woman, the top she wears (`assets/avatars/clothes/`, `tools/avatars/fit_garment.py`). Body and height stay as made.
  */
-import type { BrowColorId, EyeColorId, FaceValues } from './face.ts';
+import type { BrowColorId, EyeColorId, FaceValues, LipColorId } from './face.ts';
 
 export type Sex = 'male' | 'female';
 export const SEXES: readonly Sex[] = ['male', 'female'];
@@ -48,5 +48,6 @@ export interface AvatarCreatorConfig {
   /** Absent = the painted colour. */
   eyeColor?: EyeColorId;
   browColor?: BrowColorId;
+  lipColor?: LipColorId;
   updatedAt: string;
 }

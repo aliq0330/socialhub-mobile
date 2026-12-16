@@ -8,7 +8,8 @@ import type { Sex } from '../engine/types';
  * The face settings on a live body (see `engine/face.ts`):
  *  - the body material's shader redraws the front of the face in layers: the bare skin (`<sex>_face_skin.jpg`), then each eye,
  *    the mouth and each brow at its new place, taken from the baked front view (`<sex>_face.jpg`) with its own mask
- *    (`<sex>_face_mask.png`: red iris, green brows, blue eyes and mouth); the iris and brows can take a new colour;
+ *    (`<sex>_face_mask.png`: blue the eye and mouth layers, green the brow hairs, red the iris and the lips); the iris, brows
+ *    and lips can take a new colour;
  *  - the face's shape is six morph targets, made from the landmarks the first time a shape slider is not 0.
  * A face as made costs nothing: the shader skips the face (`uFaceOn` = 0) and no morph targets exist. The front of the head and
  * neck ignores the body's normal map (it has a seam down the middle of the face).
@@ -38,6 +39,8 @@ uniform vec4 uFeatB[5];
 uniform vec4 uFeatC[5];
 uniform vec4 uIrisTint;
 uniform vec4 uBrowTint;
+uniform vec4 uLipTint;
+uniform float uLipLum;
 uniform float uIrisLum;
 uniform float uBrowLum;
 uniform float uSkinLum;
@@ -83,8 +86,15 @@ const FRAGMENT_MAP = /* glsl */ `
 				vec3 layer = texture2D( uFaceMap, suv ).rgb;
 				float lum = dot( layer, vec3( 0.2126, 0.7152, 0.0722 ) );
 				float alpha;
-				if ( c.w < 0.5 ) {
-					// an eye or the mouth; a new eye colour keeps the painted shading (pupil, rim), the white highlight stays white
+				if ( i == 2 ) {
+					// the mouth; red is the lips: a lip colour keeps their shading (on the man, whose mouth is a line, it colours the
+					// usual lip shape round the line)
+					float lip = mask.r * uLipTint.a;
+					alpha = max( mask.b, lip );
+					vec3 lips = clamp( uLipTint.rgb * lum / uLipLum, 0.0, 1.0 );
+					layer = mix( layer, lips, lip * 0.8 );
+				} else if ( c.w < 0.5 ) {
+					// an eye; a new eye colour keeps the painted shading (pupil, rim), the white highlight stays white
 					alpha = mask.b;
 					// only what is darker than the skin is iris (not the lids round it); the white highlight stays white
 					float dark = clamp( ( uSkinLum - lum ) / max( uSkinLum - uIrisLum, 0.02 ), 0.0, 1.0 );
@@ -116,6 +126,8 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
     uFeatC: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, 1, 1, 0)) },
     uIrisTint: { value: new THREE.Vector4() },
     uBrowTint: { value: new THREE.Vector4() },
+    uLipTint: { value: new THREE.Vector4() },
+    uLipLum: { value: 0.3 },
     uIrisLum: { value: 0.2 },
     uBrowLum: { value: 0.2 },
     uSkinLum: { value: 0.6 },
@@ -167,6 +179,8 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
       });
       uniforms.uIrisTint.value.set(toLinear(p.irisTint[0]), toLinear(p.irisTint[1]), toLinear(p.irisTint[2]), p.irisTint[3]);
       uniforms.uBrowTint.value.set(toLinear(p.browTint[0]), toLinear(p.browTint[1]), toLinear(p.browTint[2]), p.browTint[3]);
+      uniforms.uLipTint.value.set(toLinear(p.lipTint[0]), toLinear(p.lipTint[1]), toLinear(p.lipTint[2]), p.lipTint[3]);
+      uniforms.uLipLum.value = Math.max(0.02, toLinear(p.lipLuminance));
       uniforms.uIrisLum.value = Math.max(0.02, toLinear(p.irisLuminance));
       uniforms.uBrowLum.value = Math.max(0.02, toLinear(p.browLuminance));
       uniforms.uSkinLum.value = toLinear(p.skinLuminance);

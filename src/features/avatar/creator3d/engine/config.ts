@@ -1,6 +1,6 @@
 import { avatarClip, isAvatarClip } from './animations.ts';
 import { isClothFor } from './clothes.ts';
-import { faceLooksEqual, isBrowColor, isEyeColor, normalizeFaceValues } from './face.ts';
+import { faceLooksEqual, isBrowColor, isEyeColor, isLipColor, normalizeFaceValues } from './face.ts';
 import { CREATOR_SCHEMA_VERSION, SEXES, type AvatarCreatorConfig, type Sex } from './types.ts';
 
 /** Standing height in centimetres (fixed: the models are made 1.9 m and scaled to these). */
@@ -28,6 +28,7 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
   if (face) config.face = face;
   if (isEyeColor(raw.eyeColor)) config.eyeColor = raw.eyeColor;
   if (isBrowColor(raw.browColor)) config.browColor = raw.browColor;
+  if (isLipColor(raw.lipColor)) config.lipColor = raw.lipColor;
   return config;
 }
 
@@ -40,6 +41,7 @@ export function serializeCreatorConfig(config: AvatarCreatorConfig): Record<stri
   if (face) out.face = face;
   if (config.eyeColor) out.eyeColor = config.eyeColor;
   if (config.browColor) out.browColor = config.browColor;
+  if (config.lipColor) out.lipColor = config.lipColor;
   return out;
 }
 
