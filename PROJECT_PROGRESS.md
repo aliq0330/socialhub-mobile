@@ -873,12 +873,13 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Doğrulanmadı:** telefonda (Expo Go) hiç denenmedi; canlı Supabase'e `lipColor` alanlı kayıt; lisans (değişmedi).
 - **Bilinen sınırlar:** dikişler (omuz üstü, kol ağzı) dikilmiş bir üst gibi ilmek yönü değişimi olarak görünür; manşette rib bant yok (düz kesik kenar); kadının alt dudağının alt kenarı yer yer hafif düzensiz; kadının burnundan dudağa inen soluk açık çizgi dokunun kendisinde (önceden de vardı).
 - **Etiket:** `UI_ONLY` (3D, masaüstü Chromium) / `BACKEND_CONNECTED` (belge yolu aynı). **PR:** sahibin isteğiyle açılıp birleştirilecek (gerçek durum aşağıya yazılır).
+- **Gerçek durum:** PR #96 (10bf + 10bg) açıldı, CI başarılı, sahibin isteğiyle `main`'e birleşti (`672e900`).
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-16
 - **Görev:** Örgü üstte omuz ve manşet düzeltmesi, erkekte göz izlerinin giderilmesi, iki cinsiyette dudak rengi (bölüm 10bg); 10bf ile aynı PR.
 - **Önemli dosyalar:** `tools/avatars/{fit_garment.py,face_map.py}`, `assets/avatars/clothes/female_top_beige_knit.glb`, `assets/avatars/*_face_{skin.jpg,mask.png}`, `src/features/avatar/creator3d/{engine/face.ts,engine/faceLandmarks.ts,engine/config.ts,engine/types.ts,runtime/faceLook.ts,components/FacePanel.tsx,labels.ts}`, çeviriler, `RULES.md` M, `docs/AVATAR-CREATOR.md`.
-- **Son durum:** `tsc` temiz, `npm test` 1132/1132, `i18n:check` 63/63; masaüstü Chromium'da görüldü; telefonda denenmedi.
+- **Son durum:** `tsc` temiz, `npm test` 1132/1132, `i18n:check` 63/63; masaüstü Chromium'da görüldü; telefonda denenmedi; PR #96 ile `main`'e birleşti.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-16
