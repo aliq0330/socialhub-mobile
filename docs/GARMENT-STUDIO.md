@@ -12,15 +12,20 @@ who brings it into the app. Owner's request (2026-12-17): "Araç sadece benim a�
 ## How the owner uses it
 1. Opens the page and picks **Kadın / Erkek** and a slot: **Üst / Alt / Ayakkabı / Saç**.
 2. Drops a GLB (Meshy: Download → GLB). The studio scales it, places it and fits it to the body on its own (a worker; a few seconds).
+   **Each slot holds its own file** (owner's request, 2026-12-17: "hem kazak hem saç hem pantolon hem ayakkabı ekleyebilelim aynı
+   anda"): a top, trousers, shoes and hair are worn on the body at once. The slot buttons choose which one the tabs edit and send;
+   a dot marks the slots that hold a garment, the status line names the others. Each slot keeps its own settings, undo history,
+   names and file (in the browser). **Yerleşim → "… giysisini çıkar"** takes a slot's garment off. A body triangle is hidden when
+   any worn garment hides it. Changing the body fits every worn garment again.
 3. Refines it in the tabs:
    - **Yerleşim** (scale, width, depth, length, position, turn, limb angle);
    - **Oturma** (ease off the skin, looseness, smoothing, drape);
-   - **Kesim** (hem, sleeve and leg lengths, clean edges);
+   - **Kesim** (hem, sleeve and leg lengths, clean edges, thick edges);
    - **Doku** (the file's own picture or a repeating knit, colour, roughness, picture size, and **Dikiş ve kıvrım detayı**: see below);
    - **Fırça** (push / pull / smooth strokes on the cloth).
    The view has front/side/back/close cameras, texture/clay/gap-heatmap/wire looks, the hidden skin shown three ways, and the 13 clips
-   (T-pose by default). Undo/redo covers every setting; settings and the last file are kept in the browser.
-4. **Gönder** tab: Turkish and English names, the id (`<sex>_<slot>_<words>`), and a checklist that must be all green
+   (T-pose by default). Undo/redo covers every setting of the chosen slot; settings and each slot's file are kept in the browser.
+4. **Gönder** tab (for the chosen slot; to send all four, send each slot in turn): Turkish and English names, the id (`<sex>_<slot>_<words>`), and a checklist that must be all green
    (fitted, ≤ 12,000 triangles, GLB ≤ 600 KB, pictures < 300 KB, nothing inside the skin, both names, id).
    **Claude'a gönder** uploads the package (assets) and writes a row in the page's database (collection `packages`).
    **İndir** saves the same package as `<id>.garment.json`.
@@ -107,6 +112,29 @@ layout** and the pictures are made for it:
   a zigzag line above the edge, the hem stitch is lost behind it and small facets appear. A milder share (1,637) did the same. Not
   merged; a thicker, rounder edge needs the turn-up handled first.
 
+## The turn at the openings and thick edges (owner's request, 2026-12-17)
+"İçe kıvrılan kısmı düzelt, kenarları kalınlaştır": the outer layer kept the cloth turning under at a hem, neck rib or cuff as far
+as it faced away from the body, and where it stopped jumped from one triangle to the next, so the edge curled inward in a zigzag
+(a light band inside the neck, a thin line under the hem). And the fit keeps one sheet, so every edge was a line with no thickness.
+- **`trimTurn` (`layers.ts`)**, after the outer layer: a triangle goes when it lies within 12 mm (along the surface) of an opening,
+  faces more than 60° away from the cloth around it, and is joined to the opening through such triangles. The cloth's direction
+  is the vertex normals averaged, then carried into the 12 mm band from outside it (averaged inside the band, the turn pulled the
+  reference with it and nothing was cut). The edge then runs along the fold's crest. Owner's tee: 235 triangles off.
+- **`clothThickness` (`edges.ts`)**: rays from the outer layer 3–20 mm from an opening, straight inwards to the file's next
+  surface; the median, kept in 1.5–8 mm (3 mm for a file with one sheet). Owner's tee: 6.8–10.8 mm measured (10–90 %), 8 mm used.
+- **`thickenEdges` (`edges.ts`)**, the last step of the fit (Kesim tab, **"Kalın kenarlar"**, on for tops and bottoms): the edge's
+  line is smoothed along its length first (Taubin's in-and-out steps, so a round neck does not shrink; at most 4 mm), then every
+  opening's edge gets a strip that rolls round by the thickness: a half circle from the edge to the thickness inside it, in up to
+  three rows (60°, 120°, 180°). Next to the skin the roll gets thinner (its inner side 1.5 mm off) and the inner rows are pushed
+  out. The strip's picture is the cloth's picture next to the edge, one point per vertex, so the file shares the strip's
+  vertices (a picture point per strip corner made the owner's tee 615 KB, over the limit; shared, 583 KB).
+- **The strip comes on top of the triangle budget**, as many rows as fit under the 12,000 limit (3, 2, 1 or none, with a note).
+  Taking it out of the budget was tried and dropped: the owner's tee at 8,633 triangles instead of 10,495 lost the hem stitch
+  in the clay look and its neck got lumpy, with or without the trim.
+- **Owner's tee in Chromium**: 10,521 + 1,308 strip triangles (2 rows, 327 edges) = 11,829, GLB 583 KB, nothing inside the skin.
+  The hem stitch stays as it was and the hem gets a round, thick bottom edge; the neck's light inner band and the dark gap behind
+  the neck are gone. Left: a few shallow dips along the front of the neck. The trousers (no inner side): 192 edges, 3 rows, 3 mm.
+
 ## Engine (`tools/garment-studio/src/engine/`, pure TypeScript, runs in node and in the worker)
 | File | Does |
 | --- | --- |
@@ -114,7 +142,8 @@ layout** and the pictures are made for it:
 | `mesh.ts` | weld, rims, normals, PCA, components |
 | `body.ts` | the body's landmarks, BVH (always `{ indirect: true }`), closest point, kNN |
 | `place.ts` | automatic placement: tops and bottoms retargeted limb by limb (outline and cross-sections measured on the edges, so a coarse file is read right); shoes split into a pair (or one mirrored); hair on the head |
-| `layers.ts` | turns inside-out parts the right way (`orientParts`), then keeps the outer layer (rays from the skin + growth) |
+| `layers.ts` | turns inside-out parts the right way (`orientParts`), then keeps the outer layer (rays from the skin + growth); `trimTurn` takes the cloth turning under at the openings off |
+| `edges.ts` | the cloth's thickness at the openings (`clothThickness`) and the rolled, thick edges (`thickenEdges`) |
 | `holes.ts` | openings picked by position (hem, neck, cuffs, waist, leg ends); other holes filled, slits zipped |
 | `simplify.ts` | meshoptimizer reduction, subdivision |
 | `fit.ts` | conform to the skin, clean curved edge cuts at most 6 mm deep (`cutLine`; rim held above the skin), drape, strokes, fold relaxing; `pushOutRigid` for shoes and hair |
@@ -143,14 +172,18 @@ atlas bake on a thick shell (outer colour and ridges, nothing of the inner side)
 (grooves and colours in its atlas; a file facing inwards gives the same), and a sheet folded 70° whose file triangles straddle the
 fold between two charts (cut and drawn on both: 99 % covered, 97 % when they are skipped). `atlas.test.ts` checks the layout (every triangle inside,
 none turned over, no texel shared between charts, one scale), the way back to the file and the capped cut line. `import.test.ts` builds a package and checks the importer, its refusals
-and its text changes on the real registry files (in memory).
+and its text changes on the real registry files (in memory). `edges.test.ts` checks the turn under a hem taken off (the edge at the
+crest, an opening with no turn untouched), the thickness of a two-sheet tube (5 mm; one sheet: none), the roll (rows × 2 triangles
+per edge, the inner side the thickness in, one picture point per strip vertex, fewer rows or none with less room) and a fitted tube
+top with thick edges (under 12,000 triangles at any budget, nothing inside the body).
 
 ## Known limits
 - No cloth simulation: the garment follows the skin through the body's weights.
 - Shoes and hair are rigid pieces (scaled and moved, pushed out of the skin), not re-shaped.
 - A file without UVs gets knit UVs on a top and one flat colour elsewhere, and no stitch detail.
 - Shoes and hair: stitch detail where the file's UVs overlap with different surfaces is skipped (off entirely past 5 %). Tops and
-  bottoms: a length cut (hem, sleeve, leg) is a new edge, so the file's own hem stitching is gone with the cut part. The edges keep the
-  budget's even density: the cloth's thickness at a rolled hem is in the normal map, not in the silhouette.
+  bottoms: a length cut (hem, sleeve, leg) is a new edge, so the file's own hem stitching is gone with the cut part. The thick edge
+  is a simple roll of one measured thickness for the whole garment (a neck rib and a hem get the same), and at a budget near
+  12,000 it has fewer rows or none.
 - The send flow (assets + db) was checked with a stand-in runtime in Chromium, not on the live page.
 - `assets/avatars` has a 6 MB limit: more garments need the owner's decision (smaller pictures, a higher limit, or fewer garments).

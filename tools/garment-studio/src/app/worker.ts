@@ -1,6 +1,7 @@
 /**
- * The studio's worker: reads the garment file, keeps one fit job per body and slot (so a slider only redoes the stage it touches),
- * makes the pictures with OffscreenCanvas and writes the package. Everything heavy runs here; the page stays responsive.
+ * The studio's worker: reads one garment file per slot (top, bottom, shoes and hair can be worn at once), keeps one fit job per
+ * body for each (so a slider only redoes the stage it touches), makes the pictures with OffscreenCanvas and writes the package.
+ * Everything heavy runs here; the page stays responsive.
  */
 import { loadBody, type Body } from '../engine/body.ts';
 import { readSourceMesh, type SourceImage, type SourceMesh } from '../engine/glb.ts';
@@ -32,8 +33,15 @@ interface Loaded {
 
 const scope = self as unknown as { postMessage(m: FromWorker, transfer?: Transferable[]): void; onmessage: ((e: MessageEvent<ToWorker>) => void) | null; location: Location };
 const bodies = new Map<Sex, Promise<Body>>();
-let loaded: Loaded | null = null;
-let last: { key: string; prm: string; result: FitResult } | null = null;
+/** the file of each slot, and its last fit */
+const files = new Map<Slot, Loaded>();
+const lastFits = new Map<Slot, { key: string; prm: string; result: FitResult }>();
+
+function fileOf(slot: Slot): Loaded {
+  const l = files.get(slot);
+  if (!l) throw new Error(`no garment file in slot ${slot}`);
+  return l;
+}
 
 function post(m: FromWorker, transfer: Transferable[] = []): void {
   scope.postMessage(m, transfer);
@@ -130,8 +138,9 @@ function pixelsOf(bmp: ImageBitmap, size: number): Uint8ClampedArray {
  * The file's fine geometry as a normal map at full strength (cached: the full surface is sampled once per picture size, the map
  * is made again only when the triangle budget or the placement changes the garment's parts).
  */
-function detailBake(prm: FitParams, seq: number): DetailBake {
-  const l = loaded!;
+function detailBake(slot: Slot, prm: FitParams, seq: number): DetailBake {
+  const l = fileOf(slot);
+  const last = lastFits.get(slot);
   const S = prm.textureSize;
   const job = last ? l.jobs.get(last.key) : undefined;
   const key = `${last?.key}|${topologyKey(prm)}|${S}`;
@@ -158,8 +167,9 @@ function pictureOf(bmp: ImageBitmap | null): Picture | null {
 }
 
 /** Tops and bottoms: the file's surface and pictures baked into the garment's atlas (cached per garment shape and size). */
-function atlasBake(prm: FitParams, seq: number): AtlasBake {
-  const l = loaded!;
+function atlasBake(slot: Slot, prm: FitParams, seq: number): AtlasBake {
+  const l = fileOf(slot);
+  const last = lastFits.get(slot);
   const S = prm.textureSize;
   const job = last ? l.jobs.get(last.key) : undefined;
   const key = `${last?.key}|${topologyKey(prm)}|${S}`;
@@ -175,12 +185,13 @@ function atlasBake(prm: FitParams, seq: number): AtlasBake {
 
 const FLAT_NORMAL = [128, 128, 255];
 
-async function pictures(prm: FitParams, uvMode: UvMode, seq: number): Promise<Pictures> {
+async function pictures(slot: Slot, prm: FitParams, uvMode: UvMode, seq: number): Promise<Pictures> {
   const S = prm.textureSize;
-  const info = loaded!.info;
+  const loaded = fileOf(slot);
+  const info = loaded.info;
   let base: OffscreenCanvas, normal: OffscreenCanvas;
   let detail: DetailState;
-  const f = loaded!.src.colour;
+  const f = loaded.src.colour;
   const tint = [prm.tint[0] * f[0], prm.tint[1] * f[1], prm.tint[2] * f[2]];
   const tinted = (px: Uint8ClampedArray) => {
     if (tint.some((x) => Math.abs(x - 1) > 1e-3)) for (let i = 0; i < px.length; i += 4) {
@@ -196,7 +207,7 @@ async function pictures(prm: FitParams, uvMode: UvMode, seq: number): Promise<Pi
     normal = fromPixels(S, k.normal);
     detail = { state: 'knit' };
   } else if (uvMode === 'atlas') {
-    const b = atlasBake(prm, seq);
+    const b = atlasBake(slot, prm, seq);
     base = b.colour ? fromPixels(S, tinted(b.colour.slice())) : flat(64, tint.map((x) => Math.round(Math.min(1, x) * 255)));
     if (prm.detail <= 0) {
       // the file's own normal map is in the baked one: with the detail off, the cloth is smooth
@@ -205,15 +216,15 @@ async function pictures(prm: FitParams, uvMode: UvMode, seq: number): Promise<Pi
     } else {
       normal = fromPixels(S, Math.abs(prm.detail - 1) > 1e-3 ? scaleDetail(b.normal, prm.detail) : b.normal);
       detail = {
-        state: 'atlas', fileTriangles: loaded!.prepared.triangles, texels: b.texels, share: b.detailShare, meanTiltDeg: b.meanTiltDeg,
+        state: 'atlas', fileTriangles: loaded.prepared.triangles, texels: b.texels, share: b.detailShare, meanTiltDeg: b.meanTiltDeg,
         covered: b.covered, used: b.used, ms: b.ms,
       };
     }
   } else {
-    if (loaded!.picture) {
+    if (loaded.picture) {
       base = new OffscreenCanvas(S, S);
       const g = base.getContext('2d', { willReadFrequently: true })!;
-      g.drawImage(loaded!.picture, 0, 0, S, S);
+      g.drawImage(loaded.picture, 0, 0, S, S);
       const d = g.getImageData(0, 0, S, S);
       tinted(d.data);
       g.putImageData(d, 0, 0);
@@ -221,7 +232,7 @@ async function pictures(prm: FitParams, uvMode: UvMode, seq: number): Promise<Pi
       base = flat(64, tint.map((x) => Math.round(Math.min(1, x) * 255)));
     }
     // the file's own normal map is a glTF one (green up the picture): turned into the studio's convention
-    const own = loaded!.normalPicture ? flipGreen(pixelsOf(loaded!.normalPicture, S)) : null;
+    const own = loaded.normalPicture ? flipGreen(pixelsOf(loaded.normalPicture, S)) : null;
     const plain = () => (own ? fromPixels(S, own) : flat(64, FLAT_NORMAL));
     if (!info.hasUv) {
       detail = { state: 'no_uv' };
@@ -230,7 +241,7 @@ async function pictures(prm: FitParams, uvMode: UvMode, seq: number): Promise<Pi
       detail = { state: 'off' };
       normal = plain();
     } else {
-      const b = detailBake(prm, seq);
+      const b = detailBake(slot, prm, seq);
       if (b.conflicts > 0.05 * (b.texels + b.conflicts)) {
         // the file's UVs put several places of the cloth on one spot: no detail can be written there
         detail = { state: 'overlap' };
@@ -239,8 +250,8 @@ async function pictures(prm: FitParams, uvMode: UvMode, seq: number): Promise<Pi
         const px = Math.abs(prm.detail - 1) > 1e-3 ? scaleDetail(b.pixels, prm.detail) : b.pixels;
         normal = fromPixels(S, own ? blendNormals(px, own) : px);
         detail = {
-          state: 'baked', fileTriangles: loaded!.prepared.triangles, texels: b.texels, share: b.detailShare, meanTiltDeg: b.meanTiltDeg,
-          conflicts: b.conflicts, turned: b.turned, ms: b.ms + (loaded!.samples?.ms ?? 0),
+          state: 'baked', fileTriangles: loaded.prepared.triangles, texels: b.texels, share: b.detailShare, meanTiltDeg: b.meanTiltDeg,
+          conflicts: b.conflicts, turned: b.turned, ms: b.ms + (loaded.samples?.ms ?? 0),
         };
       }
     }
@@ -254,8 +265,9 @@ function look(prm: FitParams, uvMode: UvMode): GarmentLook {
 }
 
 async function fit(seq: number, sex: Sex, slot: Slot, prm: FitParams): Promise<FitResult> {
-  if (!loaded) throw new Error('no garment file');
+  const loaded = fileOf(slot);
   const key = `${sex}/${slot}`;
+  const last = lastFits.get(slot);
   const prmKey = geometryKey(prm);
   if (last && last.key === key && last.prm === prmKey) return last.result;
   await simplifierReady;
@@ -266,7 +278,7 @@ async function fit(seq: number, sex: Sex, slot: Slot, prm: FitParams): Promise<F
     loaded.jobs.set(key, job);
   }
   const result = job.run(prm, (stage, f) => post({ t: 'progress', seq, stage, f }));
-  last = { key, prm: prmKey, result };
+  lastFits.set(slot, { key, prm: prmKey, result });
   return result;
 }
 
@@ -294,8 +306,8 @@ async function handle(m: ToWorker): Promise<void> {
         meanColour: meanColour(src, picture),
         size: [hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!],
       };
-      loaded = { src, info, picture, normalPicture, jobs: new Map(), prepared, samples: null, baked: null, atlas: null, pixels: null };
-      last = null;
+      files.set(m.slot, { src, info, picture, normalPicture, jobs: new Map(), prepared, samples: null, baked: null, atlas: null, pixels: null });
+      lastFits.delete(m.slot);
       post({ t: 'loaded', seq: m.seq, info });
       return;
     }
@@ -310,10 +322,15 @@ async function handle(m: ToWorker): Promise<void> {
       post({ t: 'fitted', seq: m.seq, mesh }, [mesh.pos.buffer, mesh.nor.buffer, mesh.uv.buffer, mesh.index.buffer, mesh.joints.buffer, mesh.weights.buffer, mesh.gap.buffer, mesh.hidden.buffer]);
       return;
     }
+    case 'unload': {
+      files.delete(m.slot);
+      lastFits.delete(m.slot);
+      post({ t: 'unloaded', seq: m.seq });
+      return;
+    }
     case 'pictures': {
-      if (!loaded) throw new Error('no garment file');
-      const uvMode = last?.result.uvMode ?? (m.prm.texture === 'knit' ? 'knit' : 'source');
-      const p = await pictures(m.prm, uvMode, m.seq);
+      const uvMode = lastFits.get(m.slot)?.result.uvMode ?? (m.prm.texture === 'knit' ? 'knit' : 'source');
+      const p = await pictures(m.slot, m.prm, uvMode, m.seq);
       post({ t: 'pictures', seq: m.seq, pictures: p }, [p.base, p.normal]);
       return;
     }
@@ -325,7 +342,7 @@ async function handle(m: ToWorker): Promise<void> {
       const lk = look(m.prm, r.uvMode);
       const glb = writeGarmentGlb(b, r, m.meta.id, r.hides, lk, { version: 1, settings: m.prm, report: r.report });
       if (glb.length > LIMITS.maxGlbBytes) throw new Error(`GLB ${Math.round(glb.length / 1024)} KB > ${LIMITS.maxGlbBytes / 1024} KB: lower the triangle budget`);
-      const p = await pictures(m.prm, r.uvMode, m.seq);
+      const p = await pictures(m.slot, m.prm, r.uvMode, m.seq);
       const pkg: GarmentPackage = {
         format: 'socialhub-garment',
         version: 1,
@@ -335,7 +352,7 @@ async function handle(m: ToWorker): Promise<void> {
           sex: m.sex,
           names: m.meta.names,
           triangles: r.report.triangles,
-          source: { fileName: loaded!.info.fileName, triangles: loaded!.info.triangles },
+          source: { fileName: fileOf(m.slot).info.fileName, triangles: fileOf(m.slot).info.triangles },
           settings: { ...m.prm, look: lk },
           report: { ...r.report },
           createdAt: new Date().toISOString(),

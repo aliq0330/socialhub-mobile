@@ -1,6 +1,6 @@
 /**
- * Messages between the studio page and its worker. The page never touches a mesh: it sends the garment file and the settings, the
- * worker answers with ready-to-draw arrays, the pictures and, at the end, the package.
+ * Messages between the studio page and its worker. The page never touches a mesh: it sends a garment file for a slot and the
+ * settings, the worker answers with ready-to-draw arrays, the pictures and, at the end, the package. Each slot has its own file.
  */
 import type { FitParams, Slot } from '../engine/params.ts';
 import type { FitReport, UvMode } from '../engine/pipeline.ts';
@@ -56,14 +56,16 @@ export interface PackageMeta {
 }
 
 export type ToWorker =
-  | { t: 'load'; seq: number; file: ArrayBuffer; name: string }
+  | { t: 'load'; seq: number; slot: Slot; file: ArrayBuffer; name: string }
+  | { t: 'unload'; seq: number; slot: Slot }
   | { t: 'fit'; seq: number; sex: Sex; slot: Slot; prm: FitParams }
-  | { t: 'pictures'; seq: number; prm: FitParams }
+  | { t: 'pictures'; seq: number; slot: Slot; prm: FitParams }
   | { t: 'package'; seq: number; sex: Sex; slot: Slot; prm: FitParams; meta: PackageMeta };
 
 export type FromWorker =
   | { t: 'progress'; seq: number; stage: string; f: number }
   | { t: 'loaded'; seq: number; info: SourceInfo }
+  | { t: 'unloaded'; seq: number }
   | { t: 'fitted'; seq: number; mesh: FittedMesh }
   | { t: 'pictures'; seq: number; pictures: Pictures }
   | { t: 'package'; seq: number; json: string; glbBytes: number; baseBytes: number; normalBytes: number }
