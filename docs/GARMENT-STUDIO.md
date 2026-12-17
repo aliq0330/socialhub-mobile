@@ -26,6 +26,11 @@ who brings it into the app. Owner's request (2026-12-17): "Araç sadece benim a�
    **İndir** saves the same package as `<id>.garment.json`.
 5. Tells Claude in the chat ("giysiyi al"). The sent list on the page shows what was sent; **Sil** removes a row and its files.
 
+**Layout:** the page itself never scrolls, so the 3D view stays put. On a desktop the settings column is on the right (410 px).
+On an upright phone the view takes the top half and the settings the bottom half; turned sideways, the view is on the left and the
+settings on the right. In both phone layouts the settings scroll inside their half, and the six figures sit on one line that scrolls
+sideways (owner's request, 2026-12-17).
+
 ## How Claude imports a sent garment
 1. `db_list(slug, "packages")`: the row has `id`, `names`, `sex`, `slot`, `asset` (the package) and `preview` (a PNG).
 2. `read_asset(slug, asset)` (in parts with `byte_offset` when it is over 4 MB), saved to a file outside the repository.

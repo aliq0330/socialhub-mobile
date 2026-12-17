@@ -694,7 +694,8 @@ fileInput.addEventListener('change', async () => {
 $('gosend').addEventListener('click', () => {
   state.tab = 'send';
   renderPane();
-  if (matchMedia('(max-width:900px)').matches) document.querySelector('aside')!.scrollIntoView({ behavior: 'smooth' });
+  // the page does not scroll (the view stays put): the settings column starts at the top of the send tab
+  $('pane').scrollTop = 0;
 });
 
 const stage = $('stage');
