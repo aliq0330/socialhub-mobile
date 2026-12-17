@@ -1,6 +1,8 @@
 /**
- * Giysi Atölyesi: the page. Holds the settings (with undo), talks to the worker, draws the controls and sends the package
- * (artifact assets + a db row that Claude reads). Every heavy step runs in the worker; this file only wires things together.
+ * Giysi Atölyesi: the page. Each slot (top, bottom, shoes, hair) holds its own garment file, settings (with undo) and names; all
+ * of them are worn on the body at once, and the controls edit the chosen slot. Talks to the worker, draws the controls and sends
+ * the chosen slot's package (artifact assets + a db row that Claude reads). Every heavy step runs in the worker; this file only
+ * wires things together.
  */
 import { defaultParams, geometryKey, LIMITS, TOPOLOGY_KEYS, type FitParams, type Slot } from '../engine/params.ts';
 import { garmentId, History, PRESETS, sanitiseParams, slidersFor, slugify, SLIDERS, type Slider, type Tab } from './controls.ts';
@@ -45,18 +47,40 @@ function toast(msg: string, bad = false): void {
 // ---------- state
 interface Names { tr: string; en: string; suffix: string; touched: boolean }
 interface Brush { mode: 'push' | 'pull' | 'smooth'; radius: number; strength: number }
-interface Saved { v: 1; sex: Sex; slot: Slot; params: Partial<Record<Slot, FitParams>>; names: Names; tab: Tab; brush: Brush; look: Look; skin: SkinMode }
+interface Saved { v: 1; sex: Sex; slot: Slot; params: Partial<Record<Slot, FitParams>>; names: Partial<Record<Slot, Names>>; tab: Tab; brush: Brush; look: Look; skin: SkinMode }
 
+const SLOTS: readonly Slot[] = ['top', 'bottom', 'shoes', 'hair'];
 const state: Saved = {
-  v: 1, sex: 'female', slot: 'top', params: {}, names: { tr: '', en: '', suffix: '', touched: false }, tab: 'place',
+  v: 1, sex: 'female', slot: 'top', params: {}, names: {}, tab: 'place',
   brush: { mode: 'push', radius: 0.035, strength: 0.004 }, look: 'texture', skin: 'hide',
 };
+/** the chosen slot's settings and their undo history (the other slots keep theirs in `state.params` and `histories`) */
 let prm: FitParams = defaultParams('top');
 let history = new History<FitParams>(prm);
-let info: SourceInfo | null = null;
-let fitted: FittedMesh | null = null;
-let pictureBytes = { base: 0, normal: 0 };
-let detailState: DetailState | null = null;
+const histories = new Map<Slot, History<FitParams>>();
+
+/** What a slot holds: its file, its last fit and pictures, and whether a fit is running for it. */
+interface SlotView {
+  info: SourceInfo | null;
+  /** counts the files opened in the slot (a fit of a closed or replaced file is thrown away) */
+  fileSeq: number;
+  fitted: FittedMesh | null;
+  pictureBytes: { base: number; normal: number };
+  detailState: DetailState | null;
+  lastGeom: string;
+  lastPictures: string;
+  fitMs: number;
+  fitting: boolean;
+  again: boolean;
+}
+const views = Object.fromEntries(SLOTS.map((s) => [s, {
+  info: null, fileSeq: 0, fitted: null, pictureBytes: { base: 0, normal: 0 }, detailState: null, lastGeom: '', lastPictures: '', fitMs: 0, fitting: false, again: false,
+} satisfies SlotView])) as Record<Slot, SlotView>;
+/** the chosen slot's view */
+const V = (): SlotView => views[state.slot];
+const namesOf = (slot: Slot): Names => (state.names[slot] ??= { tr: '', en: '', suffix: '', touched: false });
+const paramsOf = (slot: Slot): FitParams => (slot === state.slot ? prm : state.params[slot] ?? defaultParams(slot));
+const wornSlots = (): Slot[] => SLOTS.filter((s) => views[s].info);
 
 function loadSaved(raw: unknown): void {
   if (!raw || typeof raw !== 'object') return;
@@ -65,8 +89,13 @@ function loadSaved(raw: unknown): void {
   if (r.slot && ['top', 'bottom', 'shoes', 'hair'].includes(r.slot)) state.slot = r.slot;
   if (r.params && typeof r.params === 'object') for (const s of ['top', 'bottom', 'shoes', 'hair'] as Slot[]) if (r.params[s]) state.params[s] = sanitiseParams(s, r.params[s]);
   if (r.names && typeof r.names === 'object') {
-    const n = r.names as Partial<Names>;
-    state.names = { tr: String(n.tr ?? '').slice(0, 60), en: String(n.en ?? '').slice(0, 60), suffix: String(n.suffix ?? '').slice(0, 40), touched: !!n.touched };
+    const clean = (n: Partial<Names>): Names => ({ tr: String(n.tr ?? '').slice(0, 60), en: String(n.en ?? '').slice(0, 60), suffix: String(n.suffix ?? '').slice(0, 40), touched: !!n.touched });
+    // before the slots had their own names, one set was kept for the page: it goes to the slot that was chosen
+    if ('tr' in r.names || 'en' in r.names) state.names = { [state.slot]: clean(r.names as Partial<Names>) };
+    else for (const s of SLOTS) {
+      const n = (r.names as Partial<Record<Slot, Partial<Names>>>)[s];
+      if (n && typeof n === 'object') state.names[s] = clean(n);
+    }
   }
   if (r.tab && ['place', 'fit', 'cut', 'look', 'brush', 'send'].includes(r.tab)) state.tab = r.tab;
   if (r.brush && typeof r.brush === 'object') {
@@ -92,7 +121,7 @@ function persist(): void {
   }, 250);
 }
 
-// ---------- the last garment file, kept in this browser (IndexedDB) so a reload does not lose it
+// ---------- each slot's garment file, kept in this browser (IndexedDB) so a reload does not lose it
 function idb(): Promise<IDBDatabase | null> {
   return new Promise((res) => {
     try {
@@ -105,21 +134,31 @@ function idb(): Promise<IDBDatabase | null> {
     }
   });
 }
-async function keepFile(name: string, bytes: ArrayBuffer): Promise<void> {
+async function keepFile(key: string, name: string, bytes: ArrayBuffer): Promise<void> {
   const d = await idb();
   if (!d) return;
   try {
-    d.transaction('files', 'readwrite').objectStore('files').put({ name, bytes }, 'last');
+    d.transaction('files', 'readwrite').objectStore('files').put({ name, bytes }, key);
   } catch {
     /* quota: the file is simply not remembered */
   }
 }
-async function lastFile(): Promise<{ name: string; bytes: ArrayBuffer } | null> {
+async function forgetFile(key: string): Promise<void> {
+  const d = await idb();
+  if (!d) return;
+  try {
+    d.transaction('files', 'readwrite').objectStore('files').delete(key);
+  } catch {
+    /* nothing kept */
+  }
+}
+/** `slot:<slot>` for a slot's file; `last` is where the page kept its one file before the slots had their own. */
+async function keptFile(key: string): Promise<{ name: string; bytes: ArrayBuffer } | null> {
   const d = await idb();
   if (!d) return null;
   return new Promise((res) => {
     try {
-      const rq = d.transaction('files').objectStore('files').get('last');
+      const rq = d.transaction('files').objectStore('files').get(key);
       rq.onsuccess = () => res((rq.result as { name: string; bytes: ArrayBuffer } | undefined) ?? null);
       rq.onerror = () => res(null);
     } catch {
@@ -194,8 +233,12 @@ new MutationObserver(applyTheme).observe(document.documentElement, { attributes:
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 
 function renderStatus(): void {
+  const { info, fitted } = V();
   const chips: string[] = [];
-  if (info) chips.push(`<span class="chip">${esc(info.fileName)} · <b class="num">${fmt(info.triangles, 0)}</b> üçgen</span>`);
+  if (info) chips.push(`<span class="chip">${esc(SLOTS_TR[state.slot])}: ${esc(info.fileName)} · <b class="num">${fmt(info.triangles, 0)}</b> üçgen</span>`);
+  else if (wornSlots().length) chips.push(`<span class="chip">${esc(SLOTS_TR[state.slot])} yuvası boş · Dosya ile ekle</span>`);
+  const others = wornSlots().filter((s) => s !== state.slot);
+  if (others.length) chips.push(`<span class="chip">Giyili: ${esc(others.map((s) => SLOTS_TR[s]).join(', '))}</span>`);
   if (busyStage) chips.push(`<span class="chip busy">${esc(STAGES[busyStage] ?? busyStage)}</span>`);
   else if (fitted) {
     const r = fitted.report;
@@ -207,6 +250,7 @@ function renderStatus(): void {
 }
 
 function renderReport(): void {
+  const { fitted } = V();
   const r = fitted?.report;
   const figs: Array<[string, string, string]> = r
     ? [
@@ -223,6 +267,7 @@ function renderReport(): void {
 
 /** What the normal map holds of the file's fine geometry, in a sentence under the detail slider. */
 function detailNote(): string {
+  const { info, detailState } = V();
   const d = detailState;
   if (!info || !d) return '';
   if (d.state === 'no_uv') return '<p class="note">Dosyada UV yok: dikiş ve kıvrım detayı dokuya işlenemez.</p>';
@@ -243,62 +288,73 @@ function detailNote(): string {
 }
 
 // ---------- fitting
-let fitting = false;
-let again = false;
-let lastGeom = '';
-let lastPictures = '';
-
-function pictureKey(): string {
+function pictureKey(slot: Slot, p: FitParams): string {
+  const v = views[slot];
   // the detail map and the atlas pictures follow the garment's parts and triangle budget (the topology settings), not the fit
-  const topo = (prm.detail > 0 && fitted?.uvMode === 'source') || fitted?.uvMode === 'atlas' ? [state.sex, state.slot, ...TOPOLOGY_KEYS.map((k) => prm[k])] : null;
-  return JSON.stringify([fileSeq, fitted?.uvMode, prm.tint, prm.knitColour, prm.textureSize, prm.texture, prm.detail, topo]);
+  const topo = (p.detail > 0 && v.fitted?.uvMode === 'source') || v.fitted?.uvMode === 'atlas' ? [state.sex, slot, ...TOPOLOGY_KEYS.map((k) => p[k])] : null;
+  return JSON.stringify([v.fileSeq, v.fitted?.uvMode, p.tint, p.knitColour, p.textureSize, p.texture, p.detail, topo]);
 }
 
-let fileSeq = 0;
-let fitMs = 0;
-async function refit(): Promise<void> {
-  if (!info) return;
-  if (fitting) {
-    again = true;
+/** Fits the slot's garment (the chosen slot unless named) and makes its pictures; a change while it runs fits again after. */
+async function refit(slot: Slot = state.slot): Promise<void> {
+  const v = views[slot];
+  if (!v.info) return;
+  if (v.fitting) {
+    v.again = true;
     return;
   }
-  fitting = true;
+  v.fitting = true;
   try {
     do {
-      again = false;
-      const p: FitParams = JSON.parse(JSON.stringify(prm));
-      const geom = `${fileSeq}|${state.sex}|${state.slot}|${geometryKey(p)}`;
-      if (geom !== lastGeom) {
+      v.again = false;
+      const file = v.fileSeq;
+      const p: FitParams = JSON.parse(JSON.stringify(paramsOf(slot)));
+      const geom = `${file}|${state.sex}|${slot}|${geometryKey(p)}`;
+      if (geom !== v.lastGeom) {
         const t0 = performance.now();
-        const m = await call<'fitted'>({ t: 'fit', sex: state.sex, slot: state.slot, prm: p }, [], busy);
-        lastGeom = geom;
-        fitted = m.mesh;
+        const m = await call<'fitted'>({ t: 'fit', sex: state.sex, slot, prm: p }, [], busy);
+        // the slot's file was closed or replaced meanwhile
+        if (!v.info) break;
+        if (v.fileSeq !== file) {
+          v.again = true;
+          continue;
+        }
+        v.lastGeom = geom;
+        v.fitted = m.mesh;
         await viewer.setBody(state.sex);
-        viewer.showGarment(fitted);
-        viewer.setSurface(prm.roughness, prm.metalness);
-        fitMs = performance.now() - t0;
+        viewer.showGarment(slot, m.mesh);
+        viewer.setSurface(slot, p.roughness, p.metalness);
+        v.fitMs = performance.now() - t0;
       }
-      const pk = pictureKey();
-      if (pk !== lastPictures) {
+      const pk = pictureKey(slot, p);
+      if (pk !== v.lastPictures) {
         busy('pictures', 0.95);
-        const r = await call<'pictures'>({ t: 'pictures', prm: p });
-        lastPictures = pk;
-        pictureBytes = { base: r.pictures.baseBytes, normal: r.pictures.normalBytes };
-        detailState = r.pictures.detail;
-        await viewer.setMaps(new Blob([r.pictures.base], { type: 'image/jpeg' }), new Blob([r.pictures.normal], { type: 'image/jpeg' }), r.pictures.wrap);
+        const r = await call<'pictures'>({ t: 'pictures', slot, prm: p });
+        if (!v.info) break;
+        if (v.fileSeq !== file) {
+          v.again = true;
+          continue;
+        }
+        v.lastPictures = pk;
+        v.pictureBytes = { base: r.pictures.baseBytes, normal: r.pictures.normalBytes };
+        v.detailState = r.pictures.detail;
+        await viewer.setMaps(slot, new Blob([r.pictures.base], { type: 'image/jpeg' }), new Blob([r.pictures.normal], { type: 'image/jpeg' }), r.pictures.wrap);
       }
-    } while (again);
+    } while (v.again);
   } catch (e) {
-    toast(fitFailure(e), true);
+    toast(`${SLOTS_TR[slot]}: ${fitFailure(e)}`, true);
   } finally {
-    fitting = false;
+    v.fitting = false;
     busy('', 0);
-    renderReport();
-    if (state.tab === 'send' || state.tab === 'look') renderPane();
+    if (slot === state.slot) {
+      renderReport();
+      if (state.tab === 'send' || state.tab === 'look') renderPane();
+    }
   }
 }
 
-async function openFile(name: string, bytes: ArrayBuffer, remember: boolean): Promise<void> {
+/** Opens a garment file in a slot (the chosen one unless named): the garments of the other slots stay on. */
+async function openFile(name: string, bytes: ArrayBuffer, remember: boolean, slot: Slot = state.slot): Promise<void> {
   if (!/\.glb$/i.test(name)) {
     toast('Yalnız .glb dosyası açılır (Meshy: Download → GLB).', true);
     return;
@@ -308,24 +364,62 @@ async function openFile(name: string, bytes: ArrayBuffer, remember: boolean): Pr
     return;
   }
   try {
-    const m = await call<'loaded'>({ t: 'load', file: bytes.slice(0), name }, [], busy);
-    info = m.info;
-    fileSeq += 1;
-    lastGeom = lastPictures = '';
-    detailState = null;
-    fitted = null;
+    const m = await call<'loaded'>({ t: 'load', slot, file: bytes.slice(0), name }, [], busy);
+    const v = views[slot];
+    v.info = m.info;
+    v.fileSeq += 1;
+    v.lastGeom = v.lastPictures = '';
+    v.detailState = null;
+    v.fitted = null;
+    v.pictureBytes = { base: 0, normal: 0 };
     $('drop').style.display = 'none';
-    if (remember) void keepFile(name, bytes);
-    if (!state.names.touched) {
+    if (remember) void keepFile(`slot:${slot}`, name, bytes);
+    if (!namesOf(slot).touched) {
       const base = name.replace(/\.glb$/i, '').replace(/^export_Meshy_AI_?/i, '').replace(/_?[0-9a-f]{6,}$/i, '').replace(/[_-]+/g, ' ').trim();
-      state.names = { tr: '', en: base.slice(0, 40), suffix: slugify(base).slice(0, 30), touched: false };
+      state.names[slot] = { tr: '', en: base.slice(0, 40), suffix: slugify(base).slice(0, 30), touched: false };
+      persist();
     }
+    renderSlots();
     renderStatus();
-    await refit();
-    viewer.shot('front');
+    if (slot === state.slot) renderPane();
+    await refit(slot);
+    if (slot === state.slot) viewer.shot('front');
   } catch (e) {
     busy('', 0);
-    toast(`Dosya açılamadı: ${e instanceof Error ? e.message : String(e)}`, true);
+    toast(`${SLOTS_TR[slot]} dosyası açılamadı: ${e instanceof Error ? e.message : String(e)}`, true);
+  }
+}
+
+/** Takes the slot's garment off the body and closes its file (its settings and names stay). */
+async function closeSlot(slot: Slot): Promise<void> {
+  const v = views[slot];
+  if (!v.info) return;
+  v.info = null;
+  v.fileSeq += 1;
+  v.fitted = null;
+  v.detailState = null;
+  v.lastGeom = v.lastPictures = '';
+  v.pictureBytes = { base: 0, normal: 0 };
+  viewer.clearGarment(slot);
+  void forgetFile(`slot:${slot}`);
+  if (!wornSlots().length) $('drop').style.display = '';
+  renderSlots();
+  renderStatus();
+  renderReport();
+  renderPane();
+  try {
+    await call<'unloaded'>({ t: 'unload', slot });
+  } catch {
+    /* the worker keeps the file until the page closes */
+  }
+}
+
+/** A dot on each slot button that holds a garment. */
+function renderSlots(): void {
+  for (const b of $('slot').querySelectorAll<HTMLButtonElement>('button[data-v]')) {
+    const has = !!views[b.dataset.v as Slot]?.info;
+    b.classList.toggle('has', has);
+    b.title = has ? `${SLOTS_TR[b.dataset.v as Slot]}: ${views[b.dataset.v as Slot].info!.fileName}` : `${SLOTS_TR[b.dataset.v as Slot]}: boş`;
   }
 }
 
@@ -343,36 +437,42 @@ function applyUndo(p: FitParams | null): void {
   persist();
   $<HTMLButtonElement>('undo').disabled = !history.canUndo;
   $<HTMLButtonElement>('redo').disabled = !history.canRedo;
-  viewer.setSurface(prm.roughness, prm.metalness);
+  viewer.setSurface(state.slot, prm.roughness, prm.metalness);
   renderPane();
   void refit();
 }
 
+/** The controls move to another slot; every garment stays on the body. */
 function switchSlot(slot: Slot): void {
   state.params[state.slot] = prm;
+  histories.set(state.slot, history);
   state.slot = slot;
   prm = state.params[slot] ?? defaultParams(slot);
-  history = new History<FitParams>(prm);
+  history = histories.get(slot) ?? new History<FitParams>(prm);
   setParams(prm, false);
   viewer.setSlot(slot);
   pressed('slot', slot);
   persist();
+  renderStatus();
+  renderReport();
   renderPane();
   void refit();
 }
 
 async function switchSex(sex: Sex): Promise<void> {
+  const { fitted } = V();
   state.sex = sex;
   pressed('sex', sex);
   persist();
-  lastGeom = '';
+  for (const s of SLOTS) views[s].lastGeom = '';
   try {
     await viewer.setBody(sex);
     fillClips();
   } catch (e) {
     toast(`Gövde yüklenemedi: ${e instanceof Error ? e.message : String(e)}`, true);
   }
-  void refit();
+  // every worn garment is fitted again to the other body, the chosen slot first
+  for (const s of [state.slot, ...SLOTS.filter((x) => x !== state.slot)]) void refit(s);
 }
 
 function pressed(groupId: string, v: string): void {
@@ -399,6 +499,7 @@ function sliderRow(s: Slider): string {
 }
 
 function renderPane(): void {
+  const { info, fitted, pictureBytes, fitMs } = V();
   const tab = state.tab;
   for (const b of $('tabs').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-selected', String(b.dataset.v === tab));
   const slot = state.slot;
@@ -406,6 +507,8 @@ function renderPane(): void {
   if (tab === 'place') {
     html += `<p class="note">Otomatik yerleşimin üstüne ince ayar. Ölçek ve konum ${esc(SLOTS_TR[slot].toLocaleLowerCase('tr'))} için bedenden ölçülür.</p>`;
     html += slidersFor('place', slot).map(sliderRow).join('');
+    if (info) html += `<div class="actions"><button class="btn" data-act="close">${esc(SLOTS_TR[slot])} giysisini çıkar</button></div>`;
+    else html += `<p class="note">${esc(SLOTS_TR[slot])} yuvası boş. Dosya ile bir GLB aç: diğer yuvalardaki giysiler üstünde kalır.</p>`;
   } else if (tab === 'fit') {
     const ps = PRESETS.filter((p) => p.slots.includes(slot));
     if (ps.length) html += `<div class="presets">${ps.map((p) => `<button class="btn" data-preset="${p.id}">${esc(p.label)}</button>`).join('')}</div>`;
@@ -458,7 +561,8 @@ function renderPane(): void {
 }
 
 function checks(): Array<[boolean, string, string]> {
-  const n = state.names;
+  const { info, fitted, pictureBytes } = V();
+  const n = namesOf(state.slot);
   const id = garmentId(state.sex, state.slot, n.suffix);
   const r = fitted?.report;
   return [
@@ -475,7 +579,7 @@ function checks(): Array<[boolean, string, string]> {
 }
 
 function sendPane(): string {
-  const n = state.names;
+  const n = namesOf(state.slot);
   const id = garmentId(state.sex, state.slot, n.suffix);
   const cs = checks();
   const ready = cs.every((c) => c[0]);
@@ -516,7 +620,7 @@ $('pane').addEventListener('input', (e) => {
     const v = parseFloat(t.value);
     setParams({ ...prm, [s.key]: v }, false);
     rowUpdate(s, v);
-    if (s.key === 'roughness' || s.key === 'metalness') viewer.setSurface(prm.roughness, prm.metalness);
+    if (s.key === 'roughness' || s.key === 'metalness') viewer.setSurface(state.slot, prm.roughness, prm.metalness);
   } else if (t.dataset.brush) {
     const v = parseFloat(t.value);
     if (t.dataset.brush === 'radius') state.brush.radius = v;
@@ -528,9 +632,10 @@ $('pane').addEventListener('input', (e) => {
     persist();
   } else if (t.dataset.name) {
     const k = t.dataset.name as 'tr' | 'en' | 'suffix';
-    state.names[k] = t.value;
-    if (k === 'en' && !state.names.touched) state.names.suffix = slugify(t.value).slice(0, 30);
-    if (k === 'suffix') state.names.touched = true;
+    const n = namesOf(state.slot);
+    n[k] = t.value;
+    if (k === 'en' && !n.touched) n.suffix = slugify(t.value).slice(0, 30);
+    if (k === 'suffix') n.touched = true;
     persist();
     refreshSendChecks();
   }
@@ -538,7 +643,7 @@ $('pane').addEventListener('input', (e) => {
 
 function refreshSendChecks(): void {
   if (state.tab !== 'send') return;
-  const n = state.names;
+  const n = namesOf(state.slot);
   const idIn = $('pane').querySelector<HTMLInputElement>('#name-id');
   if (idIn && document.activeElement !== idIn) idIn.value = n.suffix;
   const id = garmentId(state.sex, state.slot, n.suffix);
@@ -567,7 +672,7 @@ $('pane').addEventListener('change', (e) => {
     const v = Math.min(s.max, Math.max(s.min, raw));
     setParams({ ...prm, [s.key]: v }, true);
     renderPane();
-    if (s.key === 'roughness' || s.key === 'metalness') viewer.setSurface(prm.roughness, prm.metalness);
+    if (s.key === 'roughness' || s.key === 'metalness') viewer.setSurface(state.slot, prm.roughness, prm.metalness);
     else void refit();
   } else if (t.dataset.cut) {
     const s = sliderOf(t.dataset.cut)!;
@@ -596,7 +701,7 @@ $('pane').addEventListener('click', (e) => {
     const s = sliderOf(d.reset)!;
     setParams({ ...prm, [s.key]: defaultParams(state.slot)[s.key] }, true);
     renderPane();
-    if (s.key === 'roughness' || s.key === 'metalness') viewer.setSurface(prm.roughness, prm.metalness);
+    if (s.key === 'roughness' || s.key === 'metalness') viewer.setSurface(state.slot, prm.roughness, prm.metalness);
     else void refit();
   } else if (d.preset) {
     const p = PRESETS.find((x) => x.id === d.preset)!;
@@ -632,7 +737,8 @@ $('pane').addEventListener('click', (e) => {
     setParams({ ...prm, strokes: [] }, true);
     renderPane();
     void refit();
-  } else if (d.act === 'send') void send();
+  } else if (d.act === 'close') void closeSlot(state.slot);
+  else if (d.act === 'send') void send();
   else if (d.act === 'download') void download();
   else if (d.del) void removeSent(d.del, b);
 });
@@ -753,6 +859,7 @@ function dabAt(clientX: number, clientY: number): void {
   stroking.last = { x: p.x, y: p.y, z: p.z };
 }
 canvas.addEventListener('pointerdown', (e) => {
+    const { fitted } = V();
   if (state.tab !== 'brush' || !fitted || viewer.animating) return;
   const hit = viewer.pick(e.clientX, e.clientY);
   if (!hit) return;
@@ -762,6 +869,7 @@ canvas.addEventListener('pointerdown', (e) => {
   dabAt(e.clientX, e.clientY);
 });
 canvas.addEventListener('pointermove', (e) => {
+    const { fitted } = V();
   if (state.tab !== 'brush' || !fitted) return;
   if (stroking && e.pointerId === stroking.id) dabAt(e.clientX, e.clientY);
   else if (e.pointerType === 'mouse') viewer.showCursor(viewer.pick(e.clientX, e.clientY), state.brush.radius);
@@ -843,13 +951,14 @@ async function watchSent(): Promise<void> {
 }
 
 async function makePackage(): Promise<{ json: string; glbBytes: number; meta: PackageMeta }> {
-  const n = state.names;
+  const n = namesOf(state.slot);
   const meta: PackageMeta = { id: garmentId(state.sex, state.slot, n.suffix), names: { tr: n.tr.trim(), en: n.en.trim() } };
   const r = await call<'package'>({ t: 'package', sex: state.sex, slot: state.slot, prm: JSON.parse(JSON.stringify(prm)), meta }, [], busy);
   return { json: r.json, glbBytes: r.glbBytes, meta };
 }
 
 async function send(): Promise<void> {
+  const { info, fitted } = V();
   if (sending) return;
   sending = true;
   refreshSendChecks();
@@ -969,10 +1078,21 @@ async function start(hotData: unknown): Promise<void> {
   } catch (e) {
     toast(`Gövde yüklenemedi: ${e instanceof Error ? e.message : String(e)}`, true);
   }
+  renderSlots();
   renderStatus();
   void watchSent();
-  const last = await lastFile();
-  if (last) await openFile(last.name, last.bytes, false);
+  // each slot's kept file, the chosen slot first; the page's one file from before the slots had their own goes to the chosen slot
+  for (const s of [state.slot, ...SLOTS.filter((x) => x !== state.slot)]) {
+    const kept = await keptFile(`slot:${s}`);
+    if (kept) await openFile(kept.name, kept.bytes, false, s);
+  }
+  if (!wornSlots().length) {
+    const old = await keptFile('last');
+    if (old) {
+      await openFile(old.name, old.bytes, true, state.slot);
+      void forgetFile('last');
+    }
+  }
 }
 
 const hot = claude?.hot;

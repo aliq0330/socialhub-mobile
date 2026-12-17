@@ -1,7 +1,8 @@
 /**
- * The studio's 3D view: the chosen body with its own pictures, the fitted garment bound to the body's skeleton (so every clip moves
- * it exactly as the app will), the body triangles the garment hides (hidden as in the app, shown, or marked in colour), the shared
- * clips, and the brush cursor. Draws only when something changed or a clip plays.
+ * The studio's 3D view: the chosen body with its own pictures, the fitted garments (one per slot, all worn at once) bound to the
+ * body's skeleton (so every clip moves them exactly as the app will), the body triangles the garments hide (hidden as in the app,
+ * shown, or marked in colour), the shared clips, and the brush cursor (on the garment of the slot being edited). Draws only when
+ * something changed or a clip plays.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -78,15 +79,13 @@ export class Viewer {
   private rigs = new Map<Sex, Promise<BodyRig>>();
   private clipsGltf: Promise<GLTF> | null = null;
   private rig: BodyRig | null = null;
-  private garment: THREE.SkinnedMesh | null = null;
-  private wire: THREE.SkinnedMesh | null = null;
+  /** the garment worn in each slot */
+  private worn = new Map<Slot, { garment: THREE.SkinnedMesh; wire: THREE.SkinnedMesh; fitted: FittedMesh }>();
+  /** each slot's pictures and surface (they may come before or after its mesh) */
+  private looks = new Map<Slot, { base: THREE.Texture | null; normal: THREE.Texture | null; wrap: 'repeat' | 'clamp'; roughness: number; metalness: number }>();
   private marked: THREE.SkinnedMesh | null = null;
-  private fitted: FittedMesh | null = null;
-  private garmentMaps: { base: THREE.Texture | null; normal: THREE.Texture | null; wrap: 'repeat' | 'clamp' } = { base: null, normal: null, wrap: 'clamp' };
   private look: Look = 'texture';
   private skin: SkinMode = 'hide';
-  private roughness = 0.9;
-  private metalness = 0;
   private action: THREE.AnimationAction | null = null;
   private playing = false;
   private dirty = true;
@@ -254,7 +253,8 @@ export class Viewer {
     this.stop();
     this.rig = rig;
     this.scene.add(rig.root);
-    this.clearGarment();
+    for (const slot of [...this.worn.keys()]) this.clearGarment(slot, false);
+    this.applySkin();
     this.dirty = true;
   }
 
@@ -312,16 +312,24 @@ export class Viewer {
     this.dirty = true;
   }
 
-  clearGarment(): void {
-    for (const m of [this.garment, this.wire, this.marked]) {
-      if (!m) continue;
-      m.parent?.remove(m);
-      m.geometry.dispose();
-      (m.material as THREE.Material).dispose();
+  /** Takes off the slot's garment; `dropLook` also forgets its pictures (the slot's file was closed). */
+  clearGarment(slot: Slot, dropLook = true): void {
+    const w = this.worn.get(slot);
+    if (w) {
+      for (const m of [w.garment, w.wire]) {
+        m.parent?.remove(m);
+        (m.material as THREE.Material).dispose();
+      }
+      w.garment.geometry.dispose();
+      this.worn.delete(slot);
     }
-    this.garment = this.wire = this.marked = null;
-    this.fitted = null;
-    if (this.rig) this.rig.mesh.geometry.setIndex(this.rig.fullIndex.clone());
+    if (dropLook) {
+      const l = this.looks.get(slot);
+      l?.base?.dispose();
+      l?.normal?.dispose();
+      this.looks.delete(slot);
+    }
+    this.applySkin();
     this.dirty = true;
   }
 
@@ -337,12 +345,15 @@ export class Viewer {
     return m;
   }
 
-  showGarment(f: FittedMesh): void {
+  private lookOf(slot: Slot) {
+    let l = this.looks.get(slot);
+    if (!l) this.looks.set(slot, (l = { base: null, normal: null, wrap: 'clamp', roughness: 0.9, metalness: 0 }));
+    return l;
+  }
+
+  showGarment(slot: Slot, f: FittedMesh): void {
     if (!this.rig) return;
-    const keepMaps = this.garmentMaps;
-    this.clearGarment();
-    this.garmentMaps = keepMaps;
-    this.fitted = f;
+    this.clearGarment(slot, false);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(f.pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(f.nor, 3));
@@ -351,14 +362,20 @@ export class Viewer {
     g.setAttribute('skinWeight', new THREE.BufferAttribute(f.weights, 4));
     g.setAttribute('color', new THREE.BufferAttribute(gapColours(f.gap), 3));
     g.setIndex(new THREE.BufferAttribute(f.index, 1));
-    this.garment = this.bindToBody(g, new THREE.MeshStandardMaterial());
-    this.garment.castShadow = true;
-    this.wire = this.bindToBody(g, new THREE.MeshBasicMaterial({ color: 0x111111, wireframe: true, transparent: true, opacity: 0.22 }));
+    const garment = this.bindToBody(g, new THREE.MeshStandardMaterial());
+    garment.castShadow = true;
+    const wire = this.bindToBody(g, new THREE.MeshBasicMaterial({ color: 0x111111, wireframe: true, transparent: true, opacity: 0.22 }));
+    this.worn.set(slot, { garment, wire, fitted: f });
     this.applySkin();
     this.applyLook();
   }
 
-  setMaps(base: Blob, normal: Blob, wrap: 'repeat' | 'clamp'): Promise<void> {
+  /** Slots that have a garment on the body. */
+  wornSlots(): Slot[] {
+    return [...this.worn.keys()];
+  }
+
+  setMaps(slot: Slot, base: Blob, normal: Blob, wrap: 'repeat' | 'clamp'): Promise<void> {
     const load = (b: Blob, colour: boolean) =>
       createImageBitmap(b).then((bmp) => {
         const t = new THREE.Texture(bmp as unknown as HTMLImageElement);
@@ -370,16 +387,20 @@ export class Viewer {
         return t;
       });
     return Promise.all([load(base, true), load(normal, false)]).then(([b, n]) => {
-      this.garmentMaps.base?.dispose();
-      this.garmentMaps.normal?.dispose();
-      this.garmentMaps = { base: b, normal: n, wrap };
+      const l = this.lookOf(slot);
+      l.base?.dispose();
+      l.normal?.dispose();
+      l.base = b;
+      l.normal = n;
+      l.wrap = wrap;
       this.applyLook();
     });
   }
 
-  setSurface(roughness: number, metalness: number): void {
-    this.roughness = roughness;
-    this.metalness = metalness;
+  setSurface(slot: Slot, roughness: number, metalness: number): void {
+    const l = this.lookOf(slot);
+    l.roughness = roughness;
+    l.metalness = metalness;
     this.applyLook();
   }
 
@@ -389,26 +410,29 @@ export class Viewer {
   }
 
   private applyLook(): void {
-    if (!this.garment) return;
-    const old = this.garment.material as THREE.Material;
-    const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: this.roughness, metalness: this.metalness });
-    if (this.look === 'texture' || this.look === 'wire') {
-      mat.map = this.garmentMaps.base;
-      mat.normalMap = this.garmentMaps.normal;
-    } else if (this.look === 'clay') {
-      // no colour, but the normal map stays: the shape reads with its stitches and folds
-      mat.color.set(0xd9d6d0);
-      mat.normalMap = this.garmentMaps.normal;
-      mat.roughness = 0.85;
-      mat.metalness = 0;
-    } else {
-      mat.vertexColors = true;
-      mat.roughness = 0.7;
-      mat.metalness = 0;
+    for (const [slot, w] of this.worn) {
+      const l = this.lookOf(slot);
+      const old = w.garment.material as THREE.Material;
+      const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: l.roughness, metalness: l.metalness });
+      if (this.look === 'texture' || this.look === 'wire') {
+        mat.map = l.base;
+        mat.normalMap = l.normal;
+      } else if (this.look === 'clay') {
+        // no colour, but the normal map stays: the shape reads with its stitches and folds
+        mat.color.set(0xd9d6d0);
+        mat.normalMap = l.normal;
+        mat.roughness = 0.85;
+        mat.metalness = 0;
+      } else {
+        mat.vertexColors = true;
+        mat.roughness = 0.7;
+        mat.metalness = 0;
+      }
+      w.garment.material = mat;
+      old.dispose();
+      w.wire.visible = this.look === 'wire';
     }
-    this.garment.material = mat;
-    old.dispose();
-    if (this.wire) this.wire.visible = this.look === 'wire';
+    this.applyMarkMaterial();
     this.dirty = true;
   }
 
@@ -427,14 +451,16 @@ export class Viewer {
       this.marked = null;
     }
     const full = rig.fullIndex.array as ArrayLike<number>;
-    const hidden = this.fitted?.hidden;
-    if (!hidden || this.skin === 'show') {
+    // a body triangle is hidden when any worn garment hides it
+    const all = [...this.worn.values()].map((w) => w.fitted.hidden);
+    if (!all.length || this.skin === 'show') {
       rig.mesh.geometry.setIndex(rig.fullIndex.clone());
     } else {
       const kept: number[] = [];
       const gone: number[] = [];
-      for (let t = 0; t < hidden.length; t += 1) {
-        const dst = hidden[t] ? gone : kept;
+      const nt = full.length / 3;
+      for (let t = 0; t < nt; t += 1) {
+        const dst = all.some((h) => h[t]) ? gone : kept;
         dst.push(full[t * 3]!, full[t * 3 + 1]!, full[t * 3 + 2]!);
       }
       rig.mesh.geometry.setIndex(kept);
@@ -443,26 +469,31 @@ export class Viewer {
         for (const name of ['position', 'normal', 'skinIndex', 'skinWeight']) g.setAttribute(name, rig.mesh.geometry.getAttribute(name));
         g.setIndex(gone);
         this.marked = this.bindToBody(g, new THREE.MeshBasicMaterial({ color: 0xff4f00, transparent: true, opacity: 0.55, depthWrite: false }));
-        if (this.garment) this.garment.visible = true;
       }
     }
-    if (this.garment) {
-      const m = this.garment.material as THREE.MeshStandardMaterial;
+    this.applyMarkMaterial();
+    this.dirty = true;
+  }
+
+  /** With the skin marked, the garments turn see-through. */
+  private applyMarkMaterial(): void {
+    for (const w of this.worn.values()) {
+      const m = w.garment.material as THREE.MeshStandardMaterial;
       m.transparent = this.skin === 'mark';
       m.opacity = this.skin === 'mark' ? 0.35 : 1;
       m.depthWrite = this.skin !== 'mark';
       m.needsUpdate = true;
     }
-    this.dirty = true;
   }
 
-  /** The garment point under a screen point (rest pose only), with its normal. */
+  /** The point of the edited slot's garment under a screen point (rest pose only), with its normal. */
   pick(clientX: number, clientY: number): { point: THREE.Vector3; normal: THREE.Vector3 } | null {
-    if (!this.garment || this.playing) return null;
+    const garment = this.worn.get(this.slot)?.garment;
+    if (!garment || this.playing) return null;
     const r = this.canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
     this.ray.setFromCamera(ndc, this.camera);
-    const hit = this.ray.intersectObject(this.garment, false)[0];
+    const hit = this.ray.intersectObject(garment, false)[0];
     if (!hit || !hit.face) return null;
     const n = hit.face.normal.clone();
     if (n.dot(this.ray.ray.direction) > 0) n.negate();

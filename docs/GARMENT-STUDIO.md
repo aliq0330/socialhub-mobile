@@ -12,6 +12,11 @@ who brings it into the app. Owner's request (2026-12-17): "Araç sadece benim a�
 ## How the owner uses it
 1. Opens the page and picks **Kadın / Erkek** and a slot: **Üst / Alt / Ayakkabı / Saç**.
 2. Drops a GLB (Meshy: Download → GLB). The studio scales it, places it and fits it to the body on its own (a worker; a few seconds).
+   **Each slot holds its own file** (owner's request, 2026-12-17: "hem kazak hem saç hem pantolon hem ayakkabı ekleyebilelim aynı
+   anda"): a top, trousers, shoes and hair are worn on the body at once. The slot buttons choose which one the tabs edit and send;
+   a dot marks the slots that hold a garment, the status line names the others. Each slot keeps its own settings, undo history,
+   names and file (in the browser). **Yerleşim → "… giysisini çıkar"** takes a slot's garment off. A body triangle is hidden when
+   any worn garment hides it. Changing the body fits every worn garment again.
 3. Refines it in the tabs:
    - **Yerleşim** (scale, width, depth, length, position, turn, limb angle);
    - **Oturma** (ease off the skin, looseness, smoothing, drape);
@@ -19,8 +24,8 @@ who brings it into the app. Owner's request (2026-12-17): "Araç sadece benim a�
    - **Doku** (the file's own picture or a repeating knit, colour, roughness, picture size, and **Dikiş ve kıvrım detayı**: see below);
    - **Fırça** (push / pull / smooth strokes on the cloth).
    The view has front/side/back/close cameras, texture/clay/gap-heatmap/wire looks, the hidden skin shown three ways, and the 13 clips
-   (T-pose by default). Undo/redo covers every setting; settings and the last file are kept in the browser.
-4. **Gönder** tab: Turkish and English names, the id (`<sex>_<slot>_<words>`), and a checklist that must be all green
+   (T-pose by default). Undo/redo covers every setting of the chosen slot; settings and each slot's file are kept in the browser.
+4. **Gönder** tab (for the chosen slot; to send all four, send each slot in turn): Turkish and English names, the id (`<sex>_<slot>_<words>`), and a checklist that must be all green
    (fitted, ≤ 12,000 triangles, GLB ≤ 600 KB, pictures < 300 KB, nothing inside the skin, both names, id).
    **Claude'a gönder** uploads the package (assets) and writes a row in the page's database (collection `packages`).
    **İndir** saves the same package as `<id>.garment.json`.
