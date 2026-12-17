@@ -5,10 +5,10 @@ import { useStyles, type Theme } from '@/core/theme';
 import { Chip, Icon, Text } from '@/shared/components';
 
 import { avatarClip } from '../engine/animations';
-import { clothesFor } from '../engine/clothes';
+import { clothesFor, withoutClothes } from '../engine/clothes';
 import { AVATAR_HEIGHT_CM } from '../engine/config';
-import { AVATAR_CLIPS, SEXES, type AvatarClipId, type AvatarCreatorConfig, type ClothId, type Sex } from '../engine/types';
-import { clipLabel, clothLabel, sexLabel } from '../labels';
+import { AVATAR_CLIPS, CLOTH_SLOTS, SEXES, type AvatarClipId, type AvatarCreatorConfig, type ClothId, type ClothSlot, type Sex } from '../engine/types';
+import { clipLabel, clothLabel, clothSlotLabel, sexLabel } from '../labels';
 
 import { FacePanel } from './FacePanel';
 
@@ -48,21 +48,21 @@ export function AvatarChoicePanel({ config, onChange, onFocusFace }: Props) {
   const styles = useStyles(createStyles);
   const current = avatarClip(config);
 
-  const clothes = clothesFor(config.sex);
+  // only the slots that have a garment for this body are offered
+  const slots = CLOTH_SLOTS.map((slot) => ({ slot, clothes: clothesFor(config.sex, slot) })).filter((s) => s.clothes.length > 0);
 
   const pickSex = (sex: Sex) => {
     onFocusFace?.(false);
     if (sex === config.sex) return;
-    // a garment is made for one body: it does not follow to the other one
-    const { top: _dropped, ...rest } = config;
-    onChange({ ...rest, sex });
+    // a garment is made for one body: none follows to the other one
+    onChange({ ...withoutClothes(config), sex });
   };
-  const pickTop = (top: ClothId | null) => {
+  const pickCloth = (slot: ClothSlot, id: ClothId | null) => {
     onFocusFace?.(false);
-    if (top === null) {
-      const { top: _dropped, ...rest } = config;
-      onChange(rest);
-    } else onChange({ ...config, top });
+    const next: AvatarCreatorConfig = { ...config };
+    if (id === null) delete next[slot];
+    else next[slot] = id;
+    onChange(next);
   };
   const pickClip = (animation: AvatarClipId) => {
     onFocusFace?.(false);
@@ -101,17 +101,24 @@ export function AvatarChoicePanel({ config, onChange, onFocusFace }: Props) {
         <Text variant="captionStrong" tone="secondary">
           {t('avatarCreator.ui.chooseClothes')}
         </Text>
-        {clothes.length === 0 ? (
+        {slots.length === 0 ? (
           <Text variant="caption" tone="muted">
             {t('avatarCreator.ui.noClothes')}
           </Text>
         ) : (
-          <View style={styles.chips}>
-            <Chip label={t('avatarCreator.ui.clothesNone')} selected={!config.top} onPress={() => pickTop(null)} />
-            {clothes.map((c) => (
-              <Chip key={c.id} label={clothLabel(c.id)} selected={config.top === c.id} onPress={() => pickTop(c.id)} />
-            ))}
-          </View>
+          slots.map(({ slot, clothes }) => (
+            <View key={slot} style={styles.group}>
+              <Text variant="caption" tone="secondary">
+                {clothSlotLabel(slot)}
+              </Text>
+              <View style={styles.chips}>
+                <Chip label={t('avatarCreator.ui.clothesNone')} selected={!config[slot]} onPress={() => pickCloth(slot, null)} />
+                {clothes.map((c) => (
+                  <Chip key={c.id} label={clothLabel(c.id)} selected={config[slot] === c.id} onPress={() => pickCloth(slot, c.id)} />
+                ))}
+              </View>
+            </View>
+          ))
         )}
       </View>
       <View style={styles.group}>

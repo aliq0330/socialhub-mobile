@@ -1,7 +1,7 @@
 import { avatarClip, isAvatarClip } from './animations.ts';
 import { isClothFor } from './clothes.ts';
 import { faceLooksEqual, isBrowColor, isEyeColor, isLipColor, normalizeFaceValues } from './face.ts';
-import { CREATOR_SCHEMA_VERSION, SEXES, type AvatarCreatorConfig, type Sex } from './types.ts';
+import { CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, SEXES, type AvatarCreatorConfig, type Sex } from './types.ts';
 
 /** Standing height in centimetres (fixed: the models are made 1.9 m and scaled to these). */
 export const AVATAR_HEIGHT_CM: Readonly<Record<Sex, number>> = { male: 178, female: 166 };
@@ -22,7 +22,10 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
   const sex: Sex = SEXES.includes(raw.sex as Sex) ? (raw.sex as Sex) : 'male';
   const config = createDefaultCreatorConfig(sex, typeof raw.updatedAt === 'string' ? raw.updatedAt : undefined);
   if (isAvatarClip(raw.animation)) config.animation = raw.animation;
-  if (isClothFor(raw.top, sex)) config.top = raw.top;
+  for (const slot of CLOTH_SLOTS) {
+    const id = raw[slot];
+    if (isClothFor(id, sex, slot)) config[slot] = id;
+  }
   // the face: unknown sliders and colours are dropped, values are kept in -1..1 (a face saved before version 4 is the face as made)
   const face = normalizeFaceValues(raw.face);
   if (face) config.face = face;
@@ -36,7 +39,7 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
 export function serializeCreatorConfig(config: AvatarCreatorConfig): Record<string, unknown> {
   const out: Record<string, unknown> = { schemaVersion: CREATOR_SCHEMA_VERSION, sex: config.sex, updatedAt: config.updatedAt };
   if (config.animation) out.animation = config.animation;
-  if (config.top) out.top = config.top;
+  for (const slot of CLOTH_SLOTS) if (config[slot]) out[slot] = config[slot];
   const face = normalizeFaceValues(config.face);
   if (face) out.face = face;
   if (config.eyeColor) out.eyeColor = config.eyeColor;
@@ -54,5 +57,5 @@ export function creatorConfigBytes(config: AvatarCreatorConfig): number {
 
 /** Same avatar (sex, animation, clothes and face); the time of saving does not count. */
 export function creatorConfigsEqual(a: AvatarCreatorConfig, b: AvatarCreatorConfig): boolean {
-  return a.sex === b.sex && avatarClip(a) === avatarClip(b) && a.top === b.top && faceLooksEqual(a, b);
+  return a.sex === b.sex && avatarClip(a) === avatarClip(b) && CLOTH_SLOTS.every((s) => a[s] === b[s]) && faceLooksEqual(a, b);
 }

@@ -60,6 +60,12 @@ export default {
     male: "Man",
     female: "Woman",
   },
+  clothSlot: {
+    top: "Top",
+    bottom: "Bottom",
+    shoes: "Shoes",
+    hair: "Hair",
+  },
   cloth: {
     female_top_beige_knit: "Beige knit top",
     male_sweater_taupe_knit: "Taupe knit sweater",

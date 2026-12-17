@@ -4,15 +4,16 @@
  * The app has exactly two avatars: a man and a woman (Meshy models the owner supplied on 2026-12-16, `assets/avatars/`,
  * `tools/avatars/build_avatars.py`). What a person chooses is small JSON: which of the two, which animation their avatar plays
  * on their profile page, the face (eyes, brows, mouth, the face's shape and the eye and brow colours: `face.ts`) and, for the
- * woman, the top she wears (`assets/avatars/clothes/`, `tools/avatars/fit_garment.py`). Body and height stay as made.
+ * clothes worn on each slot (top, bottom, shoes, hair: `assets/avatars/clothes/`, made with `tools/avatars/fit_garment.py` or the
+ * garment studio `tools/garment-studio/`). Body and height stay as made.
  */
 import type { BrowColorId, EyeColorId, FaceValues, LipColorId } from './face.ts';
 
 export type Sex = 'male' | 'female';
 export const SEXES: readonly Sex[] = ['male', 'female'];
 
-/** Version 4: adds the face. Version 3: adds the worn top. Version 2: the two Meshy avatars. Version 1 (the old MakeHuman creator and the stylized bodies) is read as "this sex". */
-export const CREATOR_SCHEMA_VERSION = 4;
+/** Version 5: adds the bottom, shoes and hair slots. Version 4: adds the face. Version 3: adds the worn top. Version 2: the two Meshy avatars. Version 1 (the old MakeHuman creator and the stylized bodies) is read as "this sex". */
+export const CREATOR_SCHEMA_VERSION = 5;
 
 /** The clips in `assets/avatars/clips.glb` (names as they are in the file; shown to people through `avatarCreator.clip.<id>`). */
 export const AVATAR_CLIPS = [
@@ -36,13 +37,20 @@ export type AvatarClipId = (typeof AVATAR_CLIPS)[number];
 export const CLOTH_IDS = ['female_top_beige_knit', 'male_sweater_taupe_knit'] as const;
 export type ClothId = (typeof CLOTH_IDS)[number];
 
+/** Where a garment is worn. One garment per slot; the order is the order they are drawn and listed in. */
+export const CLOTH_SLOTS = ['top', 'bottom', 'shoes', 'hair'] as const;
+export type ClothSlot = (typeof CLOTH_SLOTS)[number];
+
 export interface AvatarCreatorConfig {
   schemaVersion: number;
   sex: Sex;
   /** The clip played on the profile page; absent = the idle clip. */
   animation?: AvatarClipId;
-  /** The top that is worn; absent = none. Only a garment made for this sex is kept (`normalizeCreatorConfig`). */
+  /** The garment worn on each slot; absent = none. Only a garment made for this sex and that slot is kept (`normalizeCreatorConfig`). */
   top?: ClothId;
+  bottom?: ClothId;
+  shoes?: ClothId;
+  hair?: ClothId;
   /** Face sliders (-1..1, 0 = as made; zeros are not stored). Absent = the face as made. */
   face?: FaceValues;
   /** Absent = the painted colour. */

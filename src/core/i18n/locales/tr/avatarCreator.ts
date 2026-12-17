@@ -60,6 +60,12 @@ export default {
     male: "Erkek",
     female: "Kadın",
   },
+  clothSlot: {
+    top: "Üst",
+    bottom: "Alt",
+    shoes: "Ayakkabı",
+    hair: "Saç",
+  },
   cloth: {
     female_top_beige_knit: "Bej örgü üst",
     male_sweater_taupe_knit: "Vizon örgü kazak",
