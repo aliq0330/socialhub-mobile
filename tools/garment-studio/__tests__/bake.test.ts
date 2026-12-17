@@ -316,3 +316,38 @@ test('a stitched top fitted to the body: its own atlas carries the grooves and t
   }
   for (const k of ['groove', 'neck', 'smooth'] as const) assert.ok(Math.abs(profiles[0]![k] - profiles[1]![k]) < 2, `${k}: ${profiles[0]![k]} vs ${profiles[1]![k]}`);
 });
+
+/** A sheet folded 70° along s = 0.5 (s across, t along the fold), n quads along t; across, columns at s = i / n, or with `shift`
+ * at 0, (i + ½) / n and 1 (none on the fold for an even n). */
+function roof(n: number, shift = false): Mesh {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  const th = (70 * Math.PI) / 180;
+  const across = shift ? [0, ...Array.from({ length: n }, (_, i) => (i + 0.5) / n), 1] : Array.from({ length: n + 1 }, (_, i) => i / n);
+  const cols = across.length;
+  for (let j = 0; j <= n; j += 1) for (let i = 0; i < cols; i += 1) {
+    const s = across[i]!, t = j / n;
+    if (s <= 0.5) pos.push(s, t, 0);
+    else pos.push(0.5 + (s - 0.5) * Math.cos(th), t, -(s - 0.5) * Math.sin(th));
+    uv.push(0.1 + 0.8 * s, 0.1 + 0.8 * t);
+  }
+  for (let j = 0; j < n; j += 1) for (let i = 0; i < cols - 1; i += 1) {
+    const a = j * cols + i, b = a + 1, c = a + cols, d = c + 1;
+    idx.push(a, b, c, b, d, c);
+  }
+  return fromRender(pos, uv, idx, 1e-9);
+}
+
+test('a file triangle across two parts of the atlas is cut and drawn on both: no empty band along the fold', () => {
+  // the garment has a vertex line on the fold, so its atlas has two parts meeting there; the file's triangles (3 cm) straddle it
+  const low = roof(16);
+  const a = makeAtlas(low);
+  assert.equal(a.charts, 2);
+  const lowA = { ...low, uv: a.uv };
+  const hi = roof(32, true);
+  const b = bakeAtlas({ hi, low: lowA, rest: low.pos, chart: a.chart, size: S, picture: null, normalPicture: null });
+  assert.ok(b.split > 0, 'nothing was cut');
+  // before, the triangles across the fold were left out: a band one file triangle wide without the file's surface
+  assert.ok(b.covered > 0.985, `covered ${b.covered}`);
+});

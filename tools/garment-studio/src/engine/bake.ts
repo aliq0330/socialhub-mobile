@@ -429,6 +429,10 @@ export interface AtlasBake {
   texels: number;
   detailShare: number;
   meanTiltDeg: number;
+  /** texels drawn from the file's inner side, where its outer side left the garment's picture empty */
+  behind: number;
+  /** file triangles (and pieces) cut because they lay across two parts of the garment's picture */
+  split: number;
   /** share of the garment's picture area the file's surface reached */
   covered: number;
   /** share of the file's vertices that lie on the garment's outside (the rest: the inside of the cloth, cut parts) */
@@ -529,6 +533,17 @@ export function bakeAtlas(o: {
     restLen += Math.hypot(rest[a]! - rest[b]!, rest[a + 1]! - rest[b + 1]!, rest[a + 2]! - rest[b + 2]!);
   }
   const reach = ((o.reach ?? 0.02) * restLen) / (placedLen || 1);
+  // the length one drawn sample covers on the garment (rest space): a piece of a file triangle smaller than that is not cut further
+  let area3 = 0, areaUv = 0;
+  for (let t = 0; t < nl; t += 1) {
+    const A = low.faces[t * 3]! * 3, B = low.faces[t * 3 + 1]! * 3, C = low.faces[t * 3 + 2]! * 3;
+    const e1x = rest[B]! - rest[A]!, e1y = rest[B + 1]! - rest[A + 1]!, e1z = rest[B + 2]! - rest[A + 2]!;
+    const e2x = rest[C]! - rest[A]!, e2y = rest[C + 1]! - rest[A + 1]!, e2z = rest[C + 2]! - rest[A + 2]!;
+    area3 += Math.hypot(e1y * e2z - e1z * e2y, e1z * e2x - e1x * e2z, e1x * e2y - e1y * e2x) / 2;
+    const u = t * 6;
+    areaUv += Math.abs((low.uv[u + 2]! - low.uv[u]!) * (low.uv[u + 5]! - low.uv[u + 1]!) - (low.uv[u + 4]! - low.uv[u]!) * (low.uv[u + 3]! - low.uv[u + 1]!)) / 2;
+  }
+  const sampleLen = Math.sqrt(area3 / (areaUv || 1)) / W;
   const grads: Array<Float64Array | null> = [];
   for (let t = 0; t < nl; t += 1) grads.push(uvGradients(rest, low.faces[t * 3]! * 3, low.faces[t * 3 + 1]! * 3, low.faces[t * 3 + 2]! * 3, low.uv, t * 6));
   // a triangle the file's space turns over or twists (a fold of the rest shape: the vertices the fit filled in, a sleeve's armpit)
@@ -565,23 +580,25 @@ export function bakeAtlas(o: {
   geom.setAttribute('position', new BufferAttribute(Float32Array.from(rest), 3));
   geom.setIndex(new BufferAttribute(Uint32Array.from(low.faces), 1));
   const bvh = new MeshBVH(geom, { indirect: true });
-  // every vertex of the file onto the garment
-  const hn = vertexNormals(hi);
-  const nh = hi.pos.length / 3;
-  const face = new Int32Array(nh).fill(-1);
-  const turned = o.turned;
-  // +1: the file's normal as it is; -1: turned with its part
-  const at = new Float32Array(nh * 2);
-  const lnAt = new Float32Array(nh * 3);
+  // a point of the file put on the garment: its triangle, its place in the atlas, the garment's normal there and which side of
+  // the cloth it is (1: the outside; 2: the inside or the far side of a sleeve, facing the other way)
+  interface OnGarment {
+    face: number;
+    u: number;
+    v: number;
+    nx: number;
+    ny: number;
+    nz: number;
+    side: number;
+  }
   const q = new Vector3();
   const hit = { point: new Vector3(), distance: 0, faceIndex: 0 };
-  let used = 0;
-  for (let v = 0; v < nh; v += 1) {
-    q.set(hi.pos[v * 3]!, hi.pos[v * 3 + 1]!, hi.pos[v * 3 + 2]!);
+  const project = (x: number, y: number, z: number, hx: number, hy: number, hz: number, out: OnGarment): boolean => {
+    q.set(x, y, z);
     const r = bvh.closestPointToPoint(q, hit, 0, reach);
-    if (!r) continue;
+    if (!r) return false;
     const t = r.faceIndex;
-    if (!grads[t]) continue;
+    if (!grads[t]) return false;
     const A = low.faces[t * 3]! * 3, B = low.faces[t * 3 + 1]! * 3, C = low.faces[t * 3 + 2]! * 3;
     const ax = rest[A]!, ay = rest[A + 1]!, az = rest[A + 2]!;
     const v0x = rest[B]! - ax, v0y = rest[B + 1]! - ay, v0z = rest[B + 2]! - az;
@@ -590,24 +607,40 @@ export function bakeAtlas(o: {
     const d00 = v0x * v0x + v0y * v0y + v0z * v0z, d01 = v0x * v1x + v0y * v1y + v0z * v1z, d11 = v1x * v1x + v1y * v1y + v1z * v1z;
     const d20 = v2x * v0x + v2y * v0y + v2z * v0z, d21 = v2x * v1x + v2y * v1y + v2z * v1z;
     const den = d00 * d11 - d01 * d01;
-    if (!(den > 0)) continue;
+    if (!(den > 0)) return false;
     const b1 = (d11 * d20 - d01 * d21) / den, b2 = (d00 * d21 - d01 * d20) / den, b0 = 1 - b1 - b2;
     let nx = ln[A]! * b0 + ln[B]! * b1 + ln[C]! * b2, ny = ln[A + 1]! * b0 + ln[B + 1]! * b1 + ln[C + 1]! * b2, nz = ln[A + 2]! * b0 + ln[B + 2]! * b1 + ln[C + 2]! * b2;
     const l = Math.hypot(nx, ny, nz) || 1;
     nx /= l;
     ny /= l;
     nz /= l;
-    // the inside of the cloth (and the far side of a sleeve) faces the other way
+    // the inside of the cloth (and the far side of a sleeve) faces the other way: kept apart, used only where the outside left
+    // the garment's picture empty
     const sg = turned && turned[t] ? -1 : 1;
-    if ((hn[v * 3]! * nx + hn[v * 3 + 1]! * ny + hn[v * 3 + 2]! * nz) * sg < 0.2) continue;
-    face[v] = t;
+    const facing = (hx * nx + hy * ny + hz * nz) * sg;
+    if (facing >= 0.2) out.side = 1;
+    else if (facing <= -0.2) out.side = 2;
+    else return false;
+    out.face = t;
     const uo = t * 6;
-    at[v * 2] = low.uv[uo]! * b0 + low.uv[uo + 2]! * b1 + low.uv[uo + 4]! * b2;
-    at[v * 2 + 1] = low.uv[uo + 1]! * b0 + low.uv[uo + 3]! * b1 + low.uv[uo + 5]! * b2;
-    lnAt[v * 3] = nx;
-    lnAt[v * 3 + 1] = ny;
-    lnAt[v * 3 + 2] = nz;
-    used += 1;
+    out.u = low.uv![uo]! * b0 + low.uv![uo + 2]! * b1 + low.uv![uo + 4]! * b2;
+    out.v = low.uv![uo + 1]! * b0 + low.uv![uo + 3]! * b1 + low.uv![uo + 5]! * b2;
+    out.nx = nx;
+    out.ny = ny;
+    out.nz = nz;
+    return true;
+  };
+  // every vertex of the file onto the garment
+  const hn = vertexNormals(hi);
+  const nh = hi.pos.length / 3;
+  const turned = o.turned;
+  const onG: Array<OnGarment | null> = new Array(nh).fill(null);
+  let used = 0;
+  for (let v = 0; v < nh; v += 1) {
+    const g: OnGarment = { face: -1, u: 0, v: 0, nx: 0, ny: 0, nz: 0, side: 0 };
+    if (!project(hi.pos[v * 3]!, hi.pos[v * 3 + 1]!, hi.pos[v * 3 + 2]!, hn[v * 3]!, hn[v * 3 + 1]!, hn[v * 3 + 2]!, g)) continue;
+    onG[v] = g;
+    if (g.side === 1) used += 1;
   }
   // the file's triangles drawn into the atlas
   const sum = new Float32Array(N * 3);
@@ -617,27 +650,36 @@ export function bakeAtlas(o: {
   const hf = hi.faces;
   const nt = hf.length / 3;
   const h: number[] = [0, 0, 0], n: number[] = [0, 0, 0], e: number[] = [0, 0, 0], c: number[] = [0, 0, 0], m: number[] = [0, 0, 0];
-  for (let t = 0; t < nt; t += 1) {
-    const a = hf[t * 3]!, b = hf[t * 3 + 1]!, d = hf[t * 3 + 2]!;
-    const fa = face[a]!, fb = face[b]!, fd = face[d]!;
-    if (fa < 0 || fb < 0 || fd < 0) continue;
-    const ch = o.chart[fa]!;
-    if (ch < 0 || o.chart[fb] !== ch || o.chart[fd] !== ch) continue;
-    const sg = turned && turned[fa] ? -1 : 1;
-    if (turned && ((turned[fb] ? -1 : 1) !== sg || (turned[fd] ? -1 : 1) !== sg)) continue;
-    const hg = o.normalPicture && huv ? uvGradients(hi.pos, a * 3, b * 3, d * 3, huv, t * 6) : null;
-    raster(W, at[a * 2]! * W, at[a * 2 + 1]! * W, at[b * 2]! * W, at[b * 2 + 1]! * W, at[d * 2]! * W, at[d * 2 + 1]! * W, (i, j, w1, w2) => {
+  // a corner of a (piece of a) file triangle: where it lies on the garment and the file's normal and UV there
+  interface Corner {
+    g: OnGarment;
+    x: number;
+    y: number;
+    z: number;
+    hx: number;
+    hy: number;
+    hz: number;
+    u: number;
+    v: number;
+  }
+  let front: Uint8Array | null = null;
+  let behind = 0, split = 0;
+  const tgOf = (f: number) => (turned && turned[f] ? -1 : 1);
+  const draw = (A: Corner, B: Corner, C: Corner, hg: Float64Array | null, pass: number) => {
+    const tg = tgOf(A.g.face);
+    const sg = pass === 2 ? -tg : tg;
+    raster(W, A.g.u * W, A.g.v * W, B.g.u * W, B.g.v * W, C.g.u * W, C.g.v * W, (i, j, w1, w2) => {
       const w0 = 1 - w1 - w2;
-      h[0] = hn[a * 3]! * w0 + hn[b * 3]! * w1 + hn[d * 3]! * w2;
-      h[1] = hn[a * 3 + 1]! * w0 + hn[b * 3 + 1]! * w1 + hn[d * 3 + 1]! * w2;
-      h[2] = hn[a * 3 + 2]! * w0 + hn[b * 3 + 2]! * w1 + hn[d * 3 + 2]! * w2;
+      h[0] = A.hx * w0 + B.hx * w1 + C.hx * w2;
+      h[1] = A.hy * w0 + B.hy * w1 + C.hy * w2;
+      h[2] = A.hz * w0 + B.hz * w1 + C.hz * w2;
       let l = Math.hypot(h[0]!, h[1]!, h[2]!);
       if (!(l > 1e-9)) return;
       h[0] /= l;
       h[1] /= l;
       h[2] /= l;
-      const u = huv ? huv[t * 6]! * w0 + huv[t * 6 + 2]! * w1 + huv[t * 6 + 4]! * w2 : 0;
-      const v = huv ? huv[t * 6 + 1]! * w0 + huv[t * 6 + 3]! * w1 + huv[t * 6 + 5]! * w2 : 0;
+      const u = A.u * w0 + B.u * w1 + C.u * w2;
+      const v = A.v * w0 + B.v * w1 + C.v * w2;
       if (hg && o.normalPicture) {
         // the file's own normal map (glTF: green up the picture) in the file triangle's frame
         sample(o.normalPicture, u, v, m);
@@ -648,18 +690,19 @@ export function bakeAtlas(o: {
         h[1] = -h[1]!;
         h[2] = -h[2]!;
       }
-      n[0] = lnAt[a * 3]! * w0 + lnAt[b * 3]! * w1 + lnAt[d * 3]! * w2;
-      n[1] = lnAt[a * 3 + 1]! * w0 + lnAt[b * 3 + 1]! * w1 + lnAt[d * 3 + 1]! * w2;
-      n[2] = lnAt[a * 3 + 2]! * w0 + lnAt[b * 3 + 2]! * w1 + lnAt[d * 3 + 2]! * w2;
+      n[0] = A.g.nx * w0 + B.g.nx * w1 + C.g.nx * w2;
+      n[1] = A.g.ny * w0 + B.g.ny * w1 + C.g.ny * w2;
+      n[2] = A.g.nz * w0 + B.g.nz * w1 + C.g.nz * w2;
       l = Math.hypot(n[0]!, n[1]!, n[2]!) || 1;
       n[0] /= l;
       n[1] /= l;
       n[2] /= l;
-      const lf = w0 >= w1 && w0 >= w2 ? fa : w1 >= w2 ? fb : fd;
+      const lf = w0 >= w1 && w0 >= w2 ? A.g.face : w1 >= w2 ? B.g.face : C.g.face;
       const g = grads[lf];
       if (!g || !toFrame(h, n, g, e)) return;
       const k = ((j / ss) | 0) * S + ((i / ss) | 0);
-      if (count[k] === 65535) return;
+      if (count[k] === 65535 || (front && front[k])) return;
+      if (front && !count[k]) behind += 1;
       e[2] = Math.max(MIN_Z, e[2]!);
       l = Math.hypot(e[0]!, e[1]!, e[2]!);
       sum[k * 3] = sum[k * 3]! + e[0]! / l;
@@ -673,6 +716,63 @@ export function bakeAtlas(o: {
       }
       count[k] = count[k]! + 1;
     });
+  };
+  const oneChart = (A: Corner, B: Corner, C: Corner) => {
+    const ch = o.chart[A.g.face]!;
+    return ch >= 0 && o.chart[B.g.face] === ch && o.chart[C.g.face] === ch && tgOf(B.g.face) === tgOf(A.g.face) && tgOf(C.g.face) === tgOf(A.g.face);
+  };
+  const mid = (A: Corner, B: Corner, pass: number): Corner | null => {
+    const x = (A.x + B.x) / 2, y = (A.y + B.y) / 2, z = (A.z + B.z) / 2;
+    let hx = A.hx + B.hx, hy = A.hy + B.hy, hz = A.hz + B.hz;
+    const l = Math.hypot(hx, hy, hz) || 1;
+    hx /= l;
+    hy /= l;
+    hz /= l;
+    const g: OnGarment = { face: -1, u: 0, v: 0, nx: 0, ny: 0, nz: 0, side: 0 };
+    if (!project(x, y, z, hx, hy, hz, g) || g.side !== pass) return null;
+    return { g, x, y, z, hx, hy, hz, u: (A.u + B.u) / 2, v: (A.v + B.v) / 2 };
+  };
+  // a file triangle across two charts (a large flat one at a chart's edge) is cut in four until each piece lies in one chart:
+  // dropping it left a band without the file's picture along the edge
+  const drawSplit = (A: Corner, B: Corner, C: Corner, hg: Float64Array | null, pass: number, depth: number) => {
+    if (oneChart(A, B, C)) {
+      draw(A, B, C, hg, pass);
+      return;
+    }
+    if (depth >= 6) return;
+    const longest = Math.max(Math.hypot(A.x - B.x, A.y - B.y, A.z - B.z), Math.hypot(B.x - C.x, B.y - C.y, B.z - C.z), Math.hypot(C.x - A.x, C.y - A.y, C.z - A.z));
+    if (longest < sampleLen * 1.5) return;
+    split += 1;
+    const ab = mid(A, B, pass), bc = mid(B, C, pass), ca = mid(C, A, pass);
+    if (ab && ca) drawSplit(A, ab, ca, hg, pass, depth + 1);
+    if (ab && bc) drawSplit(ab, B, bc, hg, pass, depth + 1);
+    if (bc && ca) drawSplit(ca, bc, C, hg, pass, depth + 1);
+    if (ab && bc && ca) drawSplit(ab, bc, ca, hg, pass, depth + 1);
+  };
+  const corner = (vi: number, t: number, k: number): Corner => ({
+    g: onG[vi]!,
+    x: hi.pos[vi * 3]!,
+    y: hi.pos[vi * 3 + 1]!,
+    z: hi.pos[vi * 3 + 2]!,
+    hx: hn[vi * 3]!,
+    hy: hn[vi * 3 + 1]!,
+    hz: hn[vi * 3 + 2]!,
+    u: huv ? huv[t * 6 + k * 2]! : 0,
+    v: huv ? huv[t * 6 + k * 2 + 1]! : 0,
+  });
+  // first the outside; then the inside, only into the texels the outside left empty (its normal turned to face out)
+  for (const pass of [1, 2]) {
+    if (pass === 2) {
+      front = new Uint8Array(N);
+      for (let k = 0; k < N; k += 1) if (count[k]) front[k] = 1;
+    }
+    for (let t = 0; t < nt; t += 1) {
+      const a = hf[t * 3]!, b = hf[t * 3 + 1]!, d = hf[t * 3 + 2]!;
+      const ga = onG[a], gb = onG[b], gd = onG[d];
+      if (!ga || !gb || !gd || ga.side !== pass || gb.side !== pass || gd.side !== pass) continue;
+      const hg = o.normalPicture && huv ? uvGradients(hi.pos, a * 3, b * 3, d * 3, huv, t * 6) : null;
+      drawSplit(corner(a, t, 0), corner(b, t, 1), corner(d, t, 2), hg, pass, 0);
+    }
   }
   // the garment's own picture area (to know which empty texels lie inside it)
   const inside = new Uint8Array(N);
@@ -788,6 +888,8 @@ export function bakeAtlas(o: {
     texels,
     detailShare: texels ? tilted / texels : 0,
     meanTiltDeg: texels ? (tiltSum / texels) * (180 / Math.PI) : 0,
+    behind,
+    split,
     covered: insideN ? insideHit / insideN : 0,
     used: nh ? used / nh : 0,
     ms: Date.now() - t0,
