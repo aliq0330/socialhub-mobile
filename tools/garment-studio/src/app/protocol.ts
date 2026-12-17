@@ -35,12 +35,18 @@ export interface FittedMesh {
   glbBytes: number;
 }
 
+/** What became of the file's fine geometry in the normal map. */
+export type DetailState =
+  | { state: 'baked'; fileTriangles: number; texels: number; share: number; meanTiltDeg: number; conflicts: number; turned: number; ms: number }
+  | { state: 'off' | 'knit' | 'no_uv' };
+
 export interface Pictures {
   base: ArrayBuffer;
   normal: ArrayBuffer;
   baseBytes: number;
   normalBytes: number;
   wrap: 'repeat' | 'clamp';
+  detail: DetailState;
 }
 
 export interface PackageMeta {

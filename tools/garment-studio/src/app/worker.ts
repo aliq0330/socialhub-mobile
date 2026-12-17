@@ -6,12 +6,13 @@ import { loadBody, type Body } from '../engine/body.ts';
 import { readSourceMesh, type SourceImage, type SourceMesh } from '../engine/glb.ts';
 import { writeGarmentGlb, ID_PATTERN, type GarmentLook, type GarmentPackage } from '../engine/export.ts';
 import { toBase64 } from '../engine/hide.ts';
+import { blendNormals, encodeDetail, flipGreen, sampleDetail, scaleDetail, type DetailBake, type DetailSamples } from '../engine/bake.ts';
 import { knitPictures } from '../engine/knit.ts';
 import { FitError, geometryKey, LIMITS, type FitParams, type Slot } from '../engine/params.ts';
-import { FitJob, prepareSource, type FitResult } from '../engine/pipeline.ts';
-import { simplifierReady } from '../engine/simplify.ts';
+import { FitJob, prepareSource, topologyKey, type FitResult } from '../engine/pipeline.ts';
+import { simplifierReady, simplifyMesh } from '../engine/simplify.ts';
 import { fileResolver } from './files.ts';
-import type { FromWorker, Pictures, Sex, SourceInfo, ToWorker } from './protocol.ts';
+import type { DetailState, FromWorker, Pictures, Sex, SourceInfo, ToWorker } from './protocol.ts';
 
 interface Loaded {
   src: SourceMesh;
@@ -20,6 +21,9 @@ interface Loaded {
   normalPicture: ImageBitmap | null;
   jobs: Map<string, FitJob>;
   prepared: ReturnType<typeof prepareSource>;
+  /** the full surface sampled into the picture (per picture size), and the last normal map made from it */
+  samples: DetailSamples | null;
+  baked: { key: string; bake: DetailBake } | null;
 }
 
 const scope = self as unknown as { postMessage(m: FromWorker, transfer?: Transferable[]): void; onmessage: ((e: MessageEvent<ToWorker>) => void) | null; location: Location };
@@ -111,14 +115,44 @@ function fromPixels(size: number, px: Uint8ClampedArray): OffscreenCanvas {
   return c;
 }
 
-async function pictures(prm: FitParams, uvMode: 'source' | 'knit'): Promise<Pictures> {
+function pixelsOf(bmp: ImageBitmap, size: number): Uint8ClampedArray {
+  const c = new OffscreenCanvas(size, size);
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(bmp, 0, 0, size, size);
+  return g.getImageData(0, 0, size, size).data;
+}
+
+/**
+ * The file's fine geometry as a normal map at full strength (cached: the full surface is sampled once per picture size, the map
+ * is made again only when the triangle budget or the placement changes the garment's parts).
+ */
+function detailBake(prm: FitParams, seq: number): DetailBake {
+  const l = loaded!;
+  const S = prm.textureSize;
+  const job = last ? l.jobs.get(last.key) : undefined;
+  const key = `${last?.key}|${topologyKey(prm)}|${S}`;
+  if (l.baked && l.baked.key === key) return l.baked.bake;
+  if (!l.samples || l.samples.size !== S) {
+    post({ t: 'progress', seq, stage: 'detail', f: 0.9 });
+    l.samples = null;
+    l.samples = sampleDetail(l.prepared.full, S);
+  }
+  const ref = simplifyMesh(l.prepared.mesh, prm.triangles);
+  const bake = encodeDetail(l.samples, ref, job?.topologyMesh ?? null);
+  l.baked = { key, bake };
+  return bake;
+}
+
+async function pictures(prm: FitParams, uvMode: 'source' | 'knit', seq: number): Promise<Pictures> {
   const S = prm.textureSize;
   const info = loaded!.info;
   let base: OffscreenCanvas, normal: OffscreenCanvas;
+  let detail: DetailState;
   if (uvMode === 'knit') {
     const k = knitPictures(prm.knitColour ?? info.meanColour, S);
     base = fromPixels(S, k.base);
     normal = fromPixels(S, k.normal);
+    detail = { state: info.hasUv ? 'knit' : 'no_uv' };
   } else {
     const f = loaded!.src.colour;
     const tint = [prm.tint[0] * f[0], prm.tint[1] * f[1], prm.tint[2] * f[2]];
@@ -138,15 +172,26 @@ async function pictures(prm: FitParams, uvMode: 'source' | 'knit'): Promise<Pict
     } else {
       base = flat(64, tint.map((x) => Math.round(Math.min(1, x) * 255)));
     }
-    if (loaded!.normalPicture) {
-      normal = new OffscreenCanvas(S, S);
-      normal.getContext('2d')!.drawImage(loaded!.normalPicture, 0, 0, S, S);
+    // the file's own normal map is a glTF one (green up the picture): turned into the studio's convention
+    const own = loaded!.normalPicture ? flipGreen(pixelsOf(loaded!.normalPicture, S)) : null;
+    if (!info.hasUv) {
+      detail = { state: 'no_uv' };
+      normal = own ? fromPixels(S, own) : flat(64, [128, 128, 255]);
+    } else if (prm.detail <= 0) {
+      detail = { state: 'off' };
+      normal = own ? fromPixels(S, own) : flat(64, [128, 128, 255]);
     } else {
-      normal = flat(64, [128, 128, 255]);
+      const b = detailBake(prm, seq);
+      const px = Math.abs(prm.detail - 1) > 1e-3 ? scaleDetail(b.pixels, prm.detail) : b.pixels;
+      normal = fromPixels(S, own ? blendNormals(px, own) : px);
+      detail = {
+        state: 'baked', fileTriangles: loaded!.prepared.triangles, texels: b.texels, share: b.detailShare, meanTiltDeg: b.meanTiltDeg,
+        conflicts: b.conflicts, turned: b.turned, ms: b.ms + (loaded!.samples?.ms ?? 0),
+      };
     }
   }
   const [b, n] = await Promise.all([jpeg(base), jpeg(normal)]);
-  return { base: b, normal: n, baseBytes: b.byteLength, normalBytes: n.byteLength, wrap: uvMode === 'knit' ? 'repeat' : 'clamp' };
+  return { base: b, normal: n, baseBytes: b.byteLength, normalBytes: n.byteLength, wrap: uvMode === 'knit' ? 'repeat' : 'clamp', detail };
 }
 
 function look(prm: FitParams, uvMode: 'source' | 'knit'): GarmentLook {
@@ -194,7 +239,7 @@ async function handle(m: ToWorker): Promise<void> {
         meanColour: meanColour(src, picture),
         size: [hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!],
       };
-      loaded = { src, info, picture, normalPicture, jobs: new Map(), prepared };
+      loaded = { src, info, picture, normalPicture, jobs: new Map(), prepared, samples: null, baked: null };
       last = null;
       post({ t: 'loaded', seq: m.seq, info });
       return;
@@ -213,7 +258,7 @@ async function handle(m: ToWorker): Promise<void> {
     case 'pictures': {
       if (!loaded) throw new Error('no garment file');
       const uvMode = last?.result.uvMode ?? (m.prm.texture === 'knit' ? 'knit' : 'source');
-      const p = await pictures(m.prm, uvMode);
+      const p = await pictures(m.prm, uvMode, m.seq);
       post({ t: 'pictures', seq: m.seq, pictures: p }, [p.base, p.normal]);
       return;
     }
@@ -225,7 +270,7 @@ async function handle(m: ToWorker): Promise<void> {
       const lk = look(m.prm, r.uvMode);
       const glb = writeGarmentGlb(b, r, m.meta.id, r.hides, lk, { version: 1, settings: m.prm, report: r.report });
       if (glb.length > LIMITS.maxGlbBytes) throw new Error(`GLB ${Math.round(glb.length / 1024)} KB > ${LIMITS.maxGlbBytes / 1024} KB: lower the triangle budget`);
-      const p = await pictures(m.prm, r.uvMode);
+      const p = await pictures(m.prm, r.uvMode, m.seq);
       const pkg: GarmentPackage = {
         format: 'socialhub-garment',
         version: 1,

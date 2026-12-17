@@ -46,6 +46,7 @@ export const SLIDERS: readonly Slider[] = [
   { key: 'hemCut', tab: 'cut', label: 'Etek boyu', hint: 'Alt kenarın yerden yüksekliği', min: 0.75, max: 1.3, step: 0.005, scale: 100, unit: 'cm', digits: 1, slots: ['top'], cut: { on: () => 1.0 } },
   { key: 'sleeveCut', tab: 'cut', label: 'Kol boyu', hint: 'Omuz ekleminden', min: 0.05, max: 0.55, step: 0.005, scale: 100, unit: 'cm', digits: 1, slots: ['top'], cut: { on: () => 0.25 } },
   { key: 'legCut', tab: 'cut', label: 'Paça yüksekliği', hint: 'Paçanın yerden yüksekliği', min: 0.03, max: 0.6, step: 0.005, scale: 100, unit: 'cm', digits: 1, slots: ['bottom'], cut: { on: () => 0.08 } },
+  { key: 'detail', tab: 'look', label: 'Dikiş ve kıvrım detayı', hint: 'Dosyanın ince geometrisi (dikiş, ribana, kıvrım) normal haritaya işlenir; 0 = kapalı', min: 0, max: 2, step: 0.05, scale: 100, unit: '%', digits: 0, slots: ALL },
   { key: 'roughness', tab: 'look', label: 'Pürüzlülük', hint: 'Mat ↔ parlak', min: 0, max: 1, step: 0.01, scale: 100, unit: '%', digits: 0, slots: ALL },
   { key: 'metalness', tab: 'look', label: 'Metalik', hint: 'Kumaşta 0', min: 0, max: 1, step: 0.01, scale: 100, unit: '%', digits: 0, slots: ALL },
 ];

@@ -12,17 +12,19 @@
 :root{color-scheme:light dark;
   --bg:light-dark(#e9eaec,#141517);--panel:light-dark(#f6f6f7,#1c1d20);--ink:light-dark(#0d0d0e,#f1f1f2);--mute:light-dark(#5d6067,#9a9ca3);
   --line:light-dark(#d2d4d8,#2c2e33);--soft:light-dark(#dfe1e4,#25272b);--acc:#ff4f00;--acc-ink:#fff;--ok:light-dark(#1f7a3a,#4cc274);--bad:light-dark(#c22a12,#ff6a4d);
-  --r:12px;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px)}
+  --r:12px;--safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);--safe-l:env(safe-area-inset-left,0px);--safe-r:env(safe-area-inset-right,0px)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+/* the page itself never scrolls: the 3D view stays where it is and only the settings scroll */
+body{display:flex;flex-direction:column;height:100svh;height:100dvh;overflow:hidden}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .num{font-family:"Geist Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
 
-header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:calc(8px + var(--safe-t)) 14px 8px;border-bottom:1px solid var(--line);background:var(--bg)}
+header{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:calc(8px + var(--safe-t)) calc(14px + var(--safe-r)) 8px calc(14px + var(--safe-l));border-bottom:1px solid var(--line);background:var(--bg)}
 header h1{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:0 6px 0 0;white-space:nowrap}
 .seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;gap:2px}
 .seg button{border:0;background:none;border-radius:8px;padding:0 12px;min-height:38px;font-size:15px;font-weight:500;color:var(--mute);white-space:nowrap}
@@ -36,19 +38,10 @@ header h1{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:0 6px 0 0;
 .hdr-row{display:flex;gap:8px;align-items:center;margin-left:auto}
 .picks{display:flex;gap:8px;flex:1;overflow-x:auto;scrollbar-width:none}.picks::-webkit-scrollbar{display:none}.picks .seg{flex:none}
 
-main{display:grid;grid-template-columns:minmax(0,1fr) 410px;height:calc(100svh - 60px - var(--safe-t))}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 410px;grid-template-rows:minmax(0,1fr)}
 #stage{position:relative;overflow:hidden;background:#dcdee2;touch-action:none}
 #stage canvas{display:block;width:100%;height:100%}
-aside{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;overflow:hidden}
-@media (max-width:900px){
-  main{grid-template-columns:minmax(0,1fr);height:auto}
-  #stage{height:58svh;min-height:340px}
-  aside{border-left:0;border-top:1px solid var(--line);overflow:visible}
-  header h1{font-size:17px;order:1}
-  header .hdr-row{order:2}
-  header .picks{order:3;flex-basis:100%;margin:0 -14px;padding:0 14px}
-  .seg button{padding:0 11px;font-size:14px}
-}
+aside{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;overflow:hidden;padding-right:var(--safe-r)}
 @media (max-width:480px){#open .lbl{display:none}#open{width:42px;padding:0}}
 
 /* viewer overlays */
@@ -85,7 +78,7 @@ aside{border-left:1px solid var(--line);background:var(--panel);display:flex;fle
 .tabs button{border:0;background:none;padding:10px 9px 12px;min-height:44px;font-weight:500;font-size:15px;color:var(--mute);border-bottom:2px solid transparent;white-space:nowrap;flex:none}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
 .pane{padding:6px 14px 28px;overflow-y:auto;flex:1}
-@media (max-width:900px){.pane{overflow:visible;padding-bottom:calc(28px + var(--safe-b))}}
+@media (max-width:900px),(max-height:600px){.pane{overscroll-behavior:contain;padding-bottom:calc(28px + var(--safe-b))}}
 .row{padding:12px 0 10px;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
 .row .top{display:flex;align-items:baseline;gap:8px}
@@ -140,6 +133,38 @@ details.notes ul{margin:4px 0 0;padding-left:18px}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .toast.bad{background:var(--bad);color:#fff}
 .brushhelp{font-size:14px;color:var(--mute);margin:10px 0}
+/* phones: after the rules above, so these win */
+/* phone or tablet upright: the view on the top half, the settings on the bottom half (they scroll inside) */
+@media (max-width:900px) and (orientation:portrait){
+  main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  aside{border-left:0;border-top:1px solid var(--line)}
+  header h1{font-size:17px;order:1}
+  header .hdr-row{order:2}
+  header .picks{order:3;flex-basis:100%;margin:0 -14px;padding:0 14px}
+  .seg button{padding:0 11px;font-size:14px}
+  .report{padding:8px 14px}
+}
+/* phone turned sideways: the view on the left, the settings on the right, the header on one line */
+@media (max-height:600px) and (orientation:landscape){
+  main{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #stage{margin-left:var(--safe-l)}
+  header{flex-wrap:nowrap;padding-top:calc(5px + var(--safe-t));padding-bottom:5px;gap:8px}
+  header h1{font-size:15px;margin:0}
+  header .picks{flex:1 1 auto}
+  .seg button{padding:0 9px;font-size:14px;min-height:34px}
+  .btn{min-height:38px}.btn.icon{width:38px}
+  #open .lbl{display:none}#open{width:38px;padding:0}
+  .report{padding:6px 12px}
+  .tabs button{min-height:40px;padding:8px 8px 10px;font-size:14px}
+  .tools{padding:6px 8px}
+}
+/* on a phone the six figures sit on one line that scrolls sideways, so the settings keep most of their half */
+@media (max-width:900px) and (orientation:portrait),(max-height:600px) and (orientation:landscape){
+  .report{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;flex:none}
+  .report::-webkit-scrollbar{display:none}
+  .fig{flex:none;white-space:nowrap}
+  .fig b{font-size:15px}.fig small{font-size:12px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
