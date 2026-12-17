@@ -168,6 +168,7 @@ export function sanitiseParams(slot: Slot, raw: unknown): FitParams {
     (out as unknown as Record<string, number>)[s.key] = Math.min(s.max, Math.max(s.min, v));
   }
   if (typeof r.straightEdges === 'boolean') out.straightEdges = r.straightEdges;
+  if (typeof r.thickEdges === 'boolean') out.thickEdges = slot === 'top' || slot === 'bottom' ? r.thickEdges : false;
   if (r.texture === 'knit' || r.texture === 'source') out.texture = slot === 'top' ? r.texture : 'source';
   if (r.textureSize === 512 || r.textureSize === 1024) out.textureSize = r.textureSize;
   const rgb = (x: unknown, lo: number, hi: number): [number, number, number] | null =>

@@ -29,6 +29,7 @@ header h1{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:0 6px 0 0;
 .seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;gap:2px}
 .seg button{border:0;background:none;border-radius:8px;padding:0 12px;min-height:38px;font-size:15px;font-weight:500;color:var(--mute);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px #0002}
+.seg button.has::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--acc);margin-left:6px;vertical-align:middle}
 .grow{flex:1}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:10px;min-height:42px;padding:0 14px;font-weight:500;font-size:15px;white-space:nowrap}
 .btn:disabled{opacity:.45;cursor:default}
@@ -202,7 +203,7 @@ details.notes ul{margin:4px 0 0;padding-left:18px}
     <div class="drop" id="drop">
       <div class="card">
         <h2>Giysi dosyasını bırak</h2>
-        <p>Meshy'den indirdiğin GLB'yi seç; beden ve yuvaya göre otomatik ölçeklenip giydirilir.</p>
+        <p>Meshy'den indirdiğin GLB'yi seç; beden ve yuvaya göre otomatik ölçeklenip giydirilir. Her yuvaya (üst, alt, ayakkabı, saç) ayrı bir dosya açabilirsin: hepsi aynı anda giyilir.</p>
         <button class="btn primary" id="open2">GLB seç</button>
       </div>
     </div>

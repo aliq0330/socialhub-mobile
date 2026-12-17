@@ -9,11 +9,12 @@ import type { Body } from './body.ts';
 import type { SourceMesh } from './glb.ts';
 import { hiddenBodyTriangles, type HiddenTriangles } from './hide.ts';
 import { fillHoles, openingPicker, zipSlits } from './holes.ts';
-import { outerLayer } from './layers.ts';
+import { outerLayer, trimTurn } from './layers.ts';
 import { adjacency, cloneMesh, dropSmallParts, fromRender, rims, toRender, triCount, vertexNormals, weld, type Mesh } from './mesh.ts';
-import { FitError, TOPOLOGY_KEYS, type FitParams, type Slot } from './params.ts';
+import { FitError, LIMITS, TOPOLOGY_KEYS, type FitParams, type Slot } from './params.ts';
 import { place } from './place.ts';
 import { simplifyMesh, subdivide } from './simplify.ts';
+import { clothThickness, EDGE_ROWS, thickenEdges, THICKNESS } from './edges.ts';
 import { skinWeights } from './skin.ts';
 import { applyCuts, applyStrokes, conform, drape, gapStats, pushOutRigid, relaxFolds } from './fit.ts';
 import { knitUvs } from './uv.ts';
@@ -163,7 +164,7 @@ export function topologyKey(prm: FitParams): string {
 }
 
 export class FitJob {
-  private topo: { key: string; mesh: Mesh; notes: string[]; openings: number[]; closed: number; atlas: { rest: Float64Array; chart: Int32Array; turned: Uint8Array } | null } | null = null;
+  private topo: { key: string; mesh: Mesh; notes: string[]; openings: number[]; closed: number; thickness: number | null; atlas: { rest: Float64Array; chart: Int32Array; turned: Uint8Array } | null } | null = null;
   readonly source: Mesh;
   readonly body: Body;
   readonly slot: Slot;
@@ -202,6 +203,7 @@ export class FitJob {
     let openings: number[] = [];
     let closed = 0;
     let turnedV: Uint8Array = new Uint8Array(0);
+    let thickness: number | null = null;
     if (this.slot === 'top' || this.slot === 'bottom') {
       progress('layer', 0.15);
       const t1 = Date.now();
@@ -210,6 +212,12 @@ export class FitJob {
       if (outer.flipped) notes.push(`${outer.flipped} part(s) faced the body: turned the right way out`);
       notes.push(`outer layer: ${outer.kept} of ${triCount(mesh)} triangles (${outer.seeds} met by ${outer.rays} rays from the body, the rest grown from them)`);
       mesh = dropSmallParts(weld(outer.mesh, 1e-4));
+      // the cloth turning under at the openings goes: the edge then runs along the fold's crest
+      const trim = trimTurn(mesh);
+      mesh = trim.mesh;
+      if (trim.trimmed) notes.push(`turn at the openings: ${trim.trimmed} triangles off`);
+      thickness = clothThickness(placed.mesh, mesh);
+      notes.push(thickness === null ? 'cloth thickness: no inner side in the file' : `cloth thickness at the openings: ${(thickness * 1000).toFixed(1)} mm`);
       // nothing met by the rays: the cloth lies nowhere near the skin (a wrong slot, or a file the placement could not read)
       if (triCount(mesh) === 0) throw new FitError('no_cloth', 'outer layer: no cloth found around the body (check the slot and the turn)');
       dump('outer', mesh);
@@ -217,7 +225,10 @@ export class FitJob {
       progress('reduce', 0.35);
       const t2 = Date.now();
       const beforeReduce = triCount(mesh);
-      mesh = dropSmallParts(simplifyMesh(mesh, prm.triangles));
+      // the strips that thicken the edges after the fit come on top of the budget, in the room left under the limit (taking them
+      // out of the budget coarsened the whole garment: its hem stitch and neck lost their shape)
+      const budget = prm.triangles;
+      mesh = dropSmallParts(simplifyMesh(mesh, budget));
       notes.push(`reduced ${beforeReduce} -> ${triCount(mesh)} triangles`);
       dump('reduced', mesh);
       // slits first (a crack that a hole fill would close with long thin triangles is joined edge to edge), then the holes
@@ -229,10 +240,10 @@ export class FitJob {
       openings = filled.kept;
       closed = filled.closed;
       // a coarse file (its outer layer far below the budget) is cut finer, then brought back to the budget
-      if (triCount(mesh) * 2 < prm.triangles) {
+      if (triCount(mesh) * 2 < budget) {
         // each pass makes four triangles of one (the count is above zero here, so this ends)
-        while (triCount(mesh) < prm.triangles) mesh = subdivide(mesh);
-        mesh = simplifyMesh(mesh, prm.triangles);
+        while (triCount(mesh) < budget) mesh = subdivide(mesh);
+        mesh = simplifyMesh(mesh, budget);
         notes.push(`refined to ${triCount(mesh)} triangles`);
       }
       dump('filled', mesh);
@@ -257,7 +268,7 @@ export class FitJob {
       notes.push(`atlas: ${a.charts} charts, ${(a.fill * 100).toFixed(0)}% of the picture`);
       ms.atlas = Date.now() - t3;
     }
-    this.topo = { key, mesh, notes, openings, closed, atlas };
+    this.topo = { key, mesh, notes, openings, closed, thickness, atlas };
     return this.topo;
   }
 
@@ -286,6 +297,12 @@ export class FitJob {
       dump('draped', mesh);
       applyStrokes(mesh, mesh.pos, body, prm.strokes, prm.ease * 0.8);
       foldedLeft = relaxFolds(mesh, mesh.pos, body, prm.ease * 0.9);
+      if (prm.thickEdges) {
+        const th = thickenEdges(mesh, topo.thickness ?? THICKNESS.fallback, body, LIMITS.maxTriangles - triCount(mesh));
+        mesh = th.mesh;
+        if (th.added) notes.push(`thick edges: ${th.edges} edges rolled by up to ${((topo.thickness ?? THICKNESS.fallback) * 1000).toFixed(1)} mm in ${th.rows} row(s) (+${th.added} triangles)`);
+        if (th.edges && th.rows < EDGE_ROWS) notes.push(`thick edges: ${th.rows ? 'fewer rows' : 'none'}: no room under the ${LIMITS.maxTriangles}-triangle limit (lower the triangle budget for a rounder edge)`);
+      }
       ms.cut = Date.now() - t4;
     } else {
       progress('fit', 0.5);

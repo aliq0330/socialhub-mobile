@@ -43,6 +43,8 @@ export interface FitParams {
   drape: number;
   /** cut ragged openings straight on their best planes */
   straightEdges: boolean;
+  /** tops and trousers: roll the openings' edges round by the cloth's thickness (measured in the file) */
+  thickEdges: boolean;
   /** tops: body height of the lower edge (cut); 0 = keep */
   hemCut: number;
   /** tops: sleeve length from the shoulder joint (cut); 0 = keep */
@@ -77,7 +79,7 @@ export class FitError extends Error {
 export function defaultParams(slot: Slot): FitParams {
   const base: FitParams = {
     rotY: 0, scale: 1, offsetX: 0, offsetY: 0, offsetZ: 0, widthScale: 1, depthScale: 1, limbAngle: 0, limbScale: 1, lengthScale: 1,
-    triangles: 10000, ease: 0.009, hemEase: 0.01, looseness: 0.15, smooth: 10, drape: 0, straightEdges: true,
+    triangles: 10000, ease: 0.009, hemEase: 0.01, looseness: 0.15, smooth: 10, drape: 0, straightEdges: true, thickEdges: true,
     hemCut: 0, sleeveCut: 0, legCut: 0, texture: 'source', tint: [1, 1, 1], knitColour: null, roughness: 0.9, metalness: 0,
     textureSize: 1024, detail: 1, strokes: [],
   };
@@ -87,9 +89,9 @@ export function defaultParams(slot: Slot): FitParams {
     case 'bottom':
       return { ...base, ease: 0.008, hemEase: 0.012, looseness: 0.25 };
     case 'shoes':
-      return { ...base, triangles: 7000, ease: 0.003, hemEase: 0, looseness: 1, smooth: 0, straightEdges: false, roughness: 0.6 };
+      return { ...base, triangles: 7000, ease: 0.003, hemEase: 0, looseness: 1, smooth: 0, straightEdges: false, thickEdges: false, roughness: 0.6 };
     case 'hair':
-      return { ...base, triangles: 9000, ease: 0.004, hemEase: 0, looseness: 1, smooth: 0, straightEdges: false, roughness: 0.75 };
+      return { ...base, triangles: 9000, ease: 0.004, hemEase: 0, looseness: 1, smooth: 0, straightEdges: false, thickEdges: false, roughness: 0.75 };
   }
 }
 
