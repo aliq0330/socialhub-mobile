@@ -59,3 +59,54 @@ export function maskBodyIndex<T extends Uint16Array | Uint32Array>(index: T, mas
   }
   return out;
 }
+
+/** The body index without the triangles of any of the masks (each garment worn hides its own). Masks made for another body are skipped. */
+export function maskBodyIndexAll<T extends Uint16Array | Uint32Array>(index: T, masks: readonly BodyMask[]): T | null {
+  let out: T | null = null;
+  const triangles = Math.floor(index.length / 3);
+  // the union of the masks as one mask over the original triangles, then one pass
+  const union = new Uint8Array(Math.ceil(triangles / 8));
+  let any = false;
+  for (const m of masks) {
+    if (m.count !== triangles) continue;
+    const bits = decodeBase64(m.mask);
+    if (bits.length < union.length) continue;
+    for (let i = 0; i < union.length; i += 1) union[i]! |= bits[i]!;
+    any = true;
+  }
+  if (!any) return null;
+  out = maskBodyIndex(index, { count: triangles, mask: encodeBase64(union) });
+  return out;
+}
+
+/** Bytes to base64 (the inverse of `decodeBase64`). */
+export function encodeBase64(bytes: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const a = bytes[i]!;
+    const b = i + 1 < bytes.length ? bytes[i + 1]! : 0;
+    const c = i + 2 < bytes.length ? bytes[i + 2]! : 0;
+    out += B64[a >> 2]! + B64[((a & 3) << 4) | (b >> 4)]!;
+    out += i + 1 < bytes.length ? B64[((b & 15) << 2) | (c >> 6)]! : '=';
+    out += i + 2 < bytes.length ? B64[c & 63]! : '=';
+  }
+  return out;
+}
+
+/** How a garment's pictures are drawn (`extras.garmentLook` of its mesh; absent: the knit of `fit_garment.py`). */
+export interface GarmentLook {
+  /** `repeat`: a tiling picture (knit); `clamp`: one picture over the UV square (a garment painted by Meshy). */
+  wrap: 'repeat' | 'clamp';
+  roughness: number;
+  metalness: number;
+}
+
+export const DEFAULT_GARMENT_LOOK: GarmentLook = { wrap: 'repeat', roughness: 0.95, metalness: 0 };
+
+/** Reads `extras.garmentLook`; null when it is absent or not an object. Bad fields take the defaults. */
+export function readGarmentLook(userData: unknown): GarmentLook | null {
+  const raw = (userData as { garmentLook?: unknown } | null | undefined)?.garmentLook as { wrap?: unknown; roughness?: unknown; metalness?: unknown } | undefined;
+  if (!raw || typeof raw !== 'object') return null;
+  const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
+  return { wrap: raw?.wrap === 'clamp' ? 'clamp' : 'repeat', roughness: num(raw?.roughness, 0.95), metalness: num(raw?.metalness, 0) };
+}

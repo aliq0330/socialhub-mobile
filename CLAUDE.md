@@ -24,7 +24,7 @@ Modules talk through their public entry points only (`index.ts` or `public.ts`);
 - **Expo Router:** `app/` files are one-line re-exports; titles come from `t()`; logic lives in `src/features/<module>`.
 - **TypeScript:** strict, `npx tsc --noEmit` clean, no `any` shortcuts to silence errors. Pure engines use relative `.ts` imports, no enums or parameter properties.
 - **Supabase / auth / RLS:** RLS on every `public` table; authorisation in SQL, not only the client; column grants on `user_settings`; never guess ids, keys or schema.
-- **Avatar and 3D assets:** the app has exactly two avatars, the Meshy man and woman in `assets/avatars/` (RULES.md section M, `docs/AVATAR-CREATOR.md`); no other character model or animation. The only clothes are the registered garments in `assets/avatars/clothes/` (made by `tools/avatars/fit_garment.py`, skinned to the body's skeleton, knit texture). Body and height are fixed; only the face (eyes, brows, mouth, face shape, eye/brow/lip colour) is adjustable (`creator3d/engine/face.ts`, pictures from `tools/avatars/face_map.py`). Assets need a recorded licence (`assets/avatars/THIRD_PARTY.md`).
+- **Avatar and 3D assets:** the app has exactly two avatars, the Meshy man and woman in `assets/avatars/` (RULES.md section M, `docs/AVATAR-CREATOR.md`); no other character model or animation. The only clothes are the registered garments in `assets/avatars/clothes/`, one per slot (top, bottom, shoes, hair), skinned to the body's skeleton; new ones come only from the owner's private garment studio page and `npm run studio:import` (`docs/GARMENT-STUDIO.md`). Body and height are fixed; only the face (eyes, brows, mouth, face shape, eye/brow/lip colour) is adjustable (`creator3d/engine/face.ts`, pictures from `tools/avatars/face_map.py`). Assets need a recorded licence (`assets/avatars/THIRD_PARTY.md`).
 - **Venue Engine:** pure, deterministic, mock-backed engine under `src/features/venues/engine`; venue types are data translated by id.
 - **Realtime:** Postgres for rooms/membership, Broadcast for movement/emotes (~12.5 Hz, validate on receive), Presence for "who is here" (`docs/REALTIME-SYNC.md`).
 - **i18n (Phase 5):** Turkish (default) and English. No hard-coded UI text: every string is a key in `src/core/i18n/locales/{en,tr}/`; run `npm run i18n:check`.
@@ -53,6 +53,7 @@ npm ci                    # install
 npx tsc --noEmit          # typecheck (must be clean)
 npm test                  # node --test "src/**/*.test.ts" (includes the translation checks)
 npm run i18n:check        # translation + hard-coded-text checks only
+npm run studio:check      # garment studio typecheck + tests (studio:build, studio:import: docs/GARMENT-STUDIO.md)
 npx expo install <pkg>    # install native-capable packages (never plain npm install)
 ```
 `npx expo-doctor` reports `react-native 0.88.1 vs 0.88.2`: pre-existing, not caused by feature work.

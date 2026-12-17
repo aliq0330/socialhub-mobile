@@ -1,0 +1,63 @@
+/**
+ * Messages between the studio page and its worker. The page never touches a mesh: it sends the garment file and the settings, the
+ * worker answers with ready-to-draw arrays, the pictures and, at the end, the package.
+ */
+import type { FitParams, Slot } from '../engine/params.ts';
+import type { FitReport } from '../engine/pipeline.ts';
+
+export type Sex = 'female' | 'male';
+
+export interface SourceInfo {
+  fileName: string;
+  triangles: number;
+  workingTriangles: number;
+  hasUv: boolean;
+  hasPicture: boolean;
+  hasNormalPicture: boolean;
+  /** mean colour of the picture where the garment uses it (0..255) */
+  meanColour: [number, number, number];
+  /** size of the file's bounding box, in its own units */
+  size: [number, number, number];
+}
+
+export interface FittedMesh {
+  pos: Float32Array;
+  nor: Float32Array;
+  uv: Float32Array;
+  index: Uint32Array;
+  joints: Uint16Array;
+  weights: Float32Array;
+  gap: Float32Array;
+  /** hidden flag per body triangle */
+  hidden: Uint8Array;
+  uvMode: 'source' | 'knit';
+  report: FitReport;
+  glbBytes: number;
+}
+
+export interface Pictures {
+  base: ArrayBuffer;
+  normal: ArrayBuffer;
+  baseBytes: number;
+  normalBytes: number;
+  wrap: 'repeat' | 'clamp';
+}
+
+export interface PackageMeta {
+  id: string;
+  names: { tr: string; en: string };
+}
+
+export type ToWorker =
+  | { t: 'load'; seq: number; file: ArrayBuffer; name: string }
+  | { t: 'fit'; seq: number; sex: Sex; slot: Slot; prm: FitParams }
+  | { t: 'pictures'; seq: number; prm: FitParams }
+  | { t: 'package'; seq: number; sex: Sex; slot: Slot; prm: FitParams; meta: PackageMeta };
+
+export type FromWorker =
+  | { t: 'progress'; seq: number; stage: string; f: number }
+  | { t: 'loaded'; seq: number; info: SourceInfo }
+  | { t: 'fitted'; seq: number; mesh: FittedMesh }
+  | { t: 'pictures'; seq: number; pictures: Pictures }
+  | { t: 'package'; seq: number; json: string; glbBytes: number; baseBytes: number; normalBytes: number }
+  | { t: 'error'; seq: number; message: string; code?: string };

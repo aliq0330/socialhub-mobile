@@ -1,0 +1,258 @@
+/**
+ * The studio's worker: reads the garment file, keeps one fit job per body and slot (so a slider only redoes the stage it touches),
+ * makes the pictures with OffscreenCanvas and writes the package. Everything heavy runs here; the page stays responsive.
+ */
+import { loadBody, type Body } from '../engine/body.ts';
+import { readSourceMesh, type SourceImage, type SourceMesh } from '../engine/glb.ts';
+import { writeGarmentGlb, ID_PATTERN, type GarmentLook, type GarmentPackage } from '../engine/export.ts';
+import { toBase64 } from '../engine/hide.ts';
+import { knitPictures } from '../engine/knit.ts';
+import { FitError, geometryKey, LIMITS, type FitParams, type Slot } from '../engine/params.ts';
+import { FitJob, prepareSource, type FitResult } from '../engine/pipeline.ts';
+import { simplifierReady } from '../engine/simplify.ts';
+import { fileResolver } from './files.ts';
+import type { FromWorker, Pictures, Sex, SourceInfo, ToWorker } from './protocol.ts';
+
+interface Loaded {
+  src: SourceMesh;
+  info: SourceInfo;
+  picture: ImageBitmap | null;
+  normalPicture: ImageBitmap | null;
+  jobs: Map<string, FitJob>;
+  prepared: ReturnType<typeof prepareSource>;
+}
+
+const scope = self as unknown as { postMessage(m: FromWorker, transfer?: Transferable[]): void; onmessage: ((e: MessageEvent<ToWorker>) => void) | null; location: Location };
+const bodies = new Map<Sex, Promise<Body>>();
+let loaded: Loaded | null = null;
+let last: { key: string; prm: string; result: FitResult } | null = null;
+
+function post(m: FromWorker, transfer: Transferable[] = []): void {
+  scope.postMessage(m, transfer);
+}
+
+const fileUrl = fileResolver(scope.location.href);
+
+function body(sex: Sex): Promise<Body> {
+  let p = bodies.get(sex);
+  if (!p) {
+    p = fileUrl(`${sex}.glb`)
+      .then((u) => fetch(u))
+      .then((r) => {
+        if (!r.ok) throw new Error(`body ${sex}: HTTP ${r.status}`);
+        return r.arrayBuffer();
+      })
+      .then((b) => loadBody(sex, new Uint8Array(b)));
+    bodies.set(sex, p);
+    p.catch(() => bodies.delete(sex));
+  }
+  return p;
+}
+
+async function bitmapOf(img: SourceImage | null): Promise<ImageBitmap | null> {
+  if (!img) return null;
+  try {
+    return await createImageBitmap(new Blob([img.bytes.slice().buffer as ArrayBuffer], { type: img.mime }));
+  } catch {
+    return null;
+  }
+}
+
+/** Mean colour of the picture over the garment's own triangles (the picture's unused margins are left out). */
+function meanColour(src: SourceMesh, picture: ImageBitmap | null): [number, number, number] {
+  const f = src.colour;
+  if (!picture || !src.uv) return [Math.round(f[0] * 255), Math.round(f[1] * 255), Math.round(f[2] * 255)];
+  const S = 256;
+  const c = new OffscreenCanvas(S, S);
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(picture, 0, 0, S, S);
+  const px = g.getImageData(0, 0, S, S).data;
+  const nt = src.idx.length / 3;
+  const step = Math.max(1, Math.floor(nt / 6000));
+  let r = 0, gg = 0, b = 0, n = 0;
+  for (let t = 0; t < nt; t += step) {
+    let u = 0, v = 0;
+    for (let k = 0; k < 3; k += 1) {
+      const i = src.idx[t * 3 + k]!;
+      u += src.uv[i * 2]!;
+      v += src.uv[i * 2 + 1]!;
+    }
+    u = u / 3 - Math.floor(u / 3);
+    v = v / 3 - Math.floor(v / 3);
+    const o = (Math.min(S - 1, Math.floor(v * S)) * S + Math.min(S - 1, Math.floor(u * S))) * 4;
+    r += px[o]!;
+    gg += px[o + 1]!;
+    b += px[o + 2]!;
+    n += 1;
+  }
+  return [Math.round((r / n) * f[0]), Math.round((gg / n) * f[1]), Math.round((b / n) * f[2])];
+}
+
+async function jpeg(canvas: OffscreenCanvas): Promise<ArrayBuffer> {
+  let q = 0.9;
+  for (;;) {
+    const blob = await canvas.convertToBlob({ type: 'image/jpeg', quality: q });
+    if (blob.size <= LIMITS.maxPictureBytes || q <= 0.45) return blob.arrayBuffer();
+    q -= 0.08;
+  }
+}
+
+function flat(size: number, rgb: readonly number[]): OffscreenCanvas {
+  const c = new OffscreenCanvas(size, size);
+  const g = c.getContext('2d')!;
+  g.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+  g.fillRect(0, 0, size, size);
+  return c;
+}
+
+function fromPixels(size: number, px: Uint8ClampedArray): OffscreenCanvas {
+  const c = new OffscreenCanvas(size, size);
+  c.getContext('2d')!.putImageData(new ImageData(px as Uint8ClampedArray<ArrayBuffer>, size, size), 0, 0);
+  return c;
+}
+
+async function pictures(prm: FitParams, uvMode: 'source' | 'knit'): Promise<Pictures> {
+  const S = prm.textureSize;
+  const info = loaded!.info;
+  let base: OffscreenCanvas, normal: OffscreenCanvas;
+  if (uvMode === 'knit') {
+    const k = knitPictures(prm.knitColour ?? info.meanColour, S);
+    base = fromPixels(S, k.base);
+    normal = fromPixels(S, k.normal);
+  } else {
+    const f = loaded!.src.colour;
+    const tint = [prm.tint[0] * f[0], prm.tint[1] * f[1], prm.tint[2] * f[2]];
+    if (loaded!.picture) {
+      base = new OffscreenCanvas(S, S);
+      const g = base.getContext('2d', { willReadFrequently: true })!;
+      g.drawImage(loaded!.picture, 0, 0, S, S);
+      if (tint.some((x) => Math.abs(x - 1) > 1e-3)) {
+        const d = g.getImageData(0, 0, S, S);
+        for (let i = 0; i < d.data.length; i += 4) {
+          d.data[i] = d.data[i]! * tint[0]!;
+          d.data[i + 1] = d.data[i + 1]! * tint[1]!;
+          d.data[i + 2] = d.data[i + 2]! * tint[2]!;
+        }
+        g.putImageData(d, 0, 0);
+      }
+    } else {
+      base = flat(64, tint.map((x) => Math.round(Math.min(1, x) * 255)));
+    }
+    if (loaded!.normalPicture) {
+      normal = new OffscreenCanvas(S, S);
+      normal.getContext('2d')!.drawImage(loaded!.normalPicture, 0, 0, S, S);
+    } else {
+      normal = flat(64, [128, 128, 255]);
+    }
+  }
+  const [b, n] = await Promise.all([jpeg(base), jpeg(normal)]);
+  return { base: b, normal: n, baseBytes: b.byteLength, normalBytes: n.byteLength, wrap: uvMode === 'knit' ? 'repeat' : 'clamp' };
+}
+
+function look(prm: FitParams, uvMode: 'source' | 'knit'): GarmentLook {
+  return { wrap: uvMode === 'knit' ? 'repeat' : 'clamp', roughness: prm.roughness, metalness: prm.metalness };
+}
+
+async function fit(seq: number, sex: Sex, slot: Slot, prm: FitParams): Promise<FitResult> {
+  if (!loaded) throw new Error('no garment file');
+  const key = `${sex}/${slot}`;
+  const prmKey = geometryKey(prm);
+  if (last && last.key === key && last.prm === prmKey) return last.result;
+  await simplifierReady;
+  const b = await body(sex);
+  let job = loaded.jobs.get(key);
+  if (!job) {
+    job = new FitJob(loaded.prepared.mesh, b, slot);
+    loaded.jobs.set(key, job);
+  }
+  const result = job.run(prm, (stage, f) => post({ t: 'progress', seq, stage, f }));
+  last = { key, prm: prmKey, result };
+  return result;
+}
+
+async function handle(m: ToWorker): Promise<void> {
+  switch (m.t) {
+    case 'load': {
+      post({ t: 'progress', seq: m.seq, stage: 'read', f: 0.05 });
+      await simplifierReady;
+      const src = readSourceMesh(new Uint8Array(m.file));
+      post({ t: 'progress', seq: m.seq, stage: 'prepare', f: 0.3 });
+      const prepared = prepareSource(src);
+      const [picture, normalPicture] = await Promise.all([bitmapOf(src.image), bitmapOf(src.normalImage)]);
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i < src.pos.length; i += 3) for (let k = 0; k < 3; k += 1) {
+        lo[k] = Math.min(lo[k]!, src.pos[i + k]!);
+        hi[k] = Math.max(hi[k]!, src.pos[i + k]!);
+      }
+      const info: SourceInfo = {
+        fileName: m.name,
+        triangles: src.idx.length / 3,
+        workingTriangles: prepared.mesh.faces.length / 3,
+        hasUv: !!src.uv,
+        hasPicture: !!picture,
+        hasNormalPicture: !!normalPicture,
+        meanColour: meanColour(src, picture),
+        size: [hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!],
+      };
+      loaded = { src, info, picture, normalPicture, jobs: new Map(), prepared };
+      last = null;
+      post({ t: 'loaded', seq: m.seq, info });
+      return;
+    }
+    case 'fit': {
+      const r = await fit(m.seq, m.sex, m.slot, m.prm);
+      const b = await body(m.sex);
+      const glbBytes = writeGarmentGlb(b, r, 'preview', r.hides, look(m.prm, r.uvMode), {}).length;
+      const mesh = {
+        pos: r.pos.slice(), nor: r.nor.slice(), uv: r.uv.slice(), index: r.index.slice(), joints: r.joints.slice(), weights: r.weights.slice(),
+        gap: r.gap.slice(), hidden: r.hides.flags.slice(), uvMode: r.uvMode, report: r.report, glbBytes,
+      };
+      post({ t: 'fitted', seq: m.seq, mesh }, [mesh.pos.buffer, mesh.nor.buffer, mesh.uv.buffer, mesh.index.buffer, mesh.joints.buffer, mesh.weights.buffer, mesh.gap.buffer, mesh.hidden.buffer]);
+      return;
+    }
+    case 'pictures': {
+      if (!loaded) throw new Error('no garment file');
+      const uvMode = last?.result.uvMode ?? (m.prm.texture === 'knit' ? 'knit' : 'source');
+      const p = await pictures(m.prm, uvMode);
+      post({ t: 'pictures', seq: m.seq, pictures: p }, [p.base, p.normal]);
+      return;
+    }
+    case 'package': {
+      if (!ID_PATTERN.test(m.meta.id)) throw new Error(`id "${m.meta.id}" does not match ${ID_PATTERN}`);
+      if (!m.meta.id.startsWith(`${m.sex}_${m.slot}_`)) throw new Error(`id must start with ${m.sex}_${m.slot}_`);
+      const r = await fit(m.seq, m.sex, m.slot, m.prm);
+      const b = await body(m.sex);
+      const lk = look(m.prm, r.uvMode);
+      const glb = writeGarmentGlb(b, r, m.meta.id, r.hides, lk, { version: 1, settings: m.prm, report: r.report });
+      if (glb.length > LIMITS.maxGlbBytes) throw new Error(`GLB ${Math.round(glb.length / 1024)} KB > ${LIMITS.maxGlbBytes / 1024} KB: lower the triangle budget`);
+      const p = await pictures(m.prm, r.uvMode);
+      const pkg: GarmentPackage = {
+        format: 'socialhub-garment',
+        version: 1,
+        meta: {
+          id: m.meta.id,
+          slot: m.slot,
+          sex: m.sex,
+          names: m.meta.names,
+          triangles: r.report.triangles,
+          source: { fileName: loaded!.info.fileName, triangles: loaded!.info.triangles },
+          settings: { ...m.prm, look: lk },
+          report: { ...r.report },
+          createdAt: new Date().toISOString(),
+        },
+        glb: toBase64(glb),
+        base: toBase64(new Uint8Array(p.base)),
+        normal: toBase64(new Uint8Array(p.normal)),
+      };
+      post({ t: 'package', seq: m.seq, json: JSON.stringify(pkg), glbBytes: glb.length, baseBytes: p.baseBytes, normalBytes: p.normalBytes });
+      return;
+    }
+  }
+}
+
+scope.onmessage = (e) => {
+  const m = e.data;
+  handle(m).catch((err: unknown) =>
+    post({ t: 'error', seq: m.seq, message: err instanceof Error ? err.message : String(err), code: err instanceof FitError ? err.code : undefined }),
+  );
+};

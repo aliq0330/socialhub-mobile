@@ -5,10 +5,10 @@ import { describe, it } from 'node:test';
 
 import { rawMessage } from '../../../../core/i18n/translate.ts';
 import { IDLE_CLIP, avatarClip, isAvatarClip } from '../engine/animations.ts';
-import { CLOTHES, clothesFor, isClothFor } from '../engine/clothes.ts';
+import { CLOTHES, clothesFor, isClothFor, slotOf, withoutClothes, wornClothes } from '../engine/clothes.ts';
 import { AVATAR_HEIGHT_CM, CREATOR_CONFIG_MAX_BYTES, createDefaultCreatorConfig, creatorConfigBytes, creatorConfigsEqual, normalizeCreatorConfig, serializeCreatorConfig } from '../engine/config.ts';
-import { AVATAR_CLIPS, CLOTH_IDS, CREATOR_SCHEMA_VERSION, SEXES } from '../engine/types.ts';
-import { decodeBase64, maskBodyIndex, readBodyMask } from '../runtime/bodyMask.ts';
+import { AVATAR_CLIPS, CLOTH_IDS, CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, SEXES, type ClothSlot } from '../engine/types.ts';
+import { DEFAULT_GARMENT_LOOK, decodeBase64, encodeBase64, maskBodyIndex, maskBodyIndexAll, readBodyMask, readGarmentLook } from '../runtime/bodyMask.ts';
 import { demoCreatorConfig } from '../demo.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..', '..');
@@ -23,10 +23,10 @@ function glb(file: string): { doc: Record<string, unknown> & { nodes: Array<{ na
 }
 
 describe('the avatar config: the man or the woman and an animation', () => {
-  it('a new config is schema 4 with the sex and nothing else', () => {
+  it('a new config is schema 5 with the sex and nothing else', () => {
     const c = createDefaultCreatorConfig('female', '2026-12-16T00:00:00Z');
     assert.deepEqual(c, { schemaVersion: CREATOR_SCHEMA_VERSION, sex: 'female', updatedAt: '2026-12-16T00:00:00Z' });
-    assert.equal(CREATOR_SCHEMA_VERSION, 4);
+    assert.equal(CREATOR_SCHEMA_VERSION, 5);
   });
   it('a config saved by the old creators (MakeHuman, stylized) opens as its sex; the old settings are dropped', () => {
     const old = {
@@ -41,14 +41,14 @@ describe('the avatar config: the man or the woman and an animation', () => {
       updatedAt: '2026-12-01T00:00:00Z',
     };
     const c = normalizeCreatorConfig(old);
-    assert.deepEqual(c, { schemaVersion: 4, sex: 'female', updatedAt: '2026-12-01T00:00:00Z' });
+    assert.deepEqual(c, { schemaVersion: 5, sex: 'female', updatedAt: '2026-12-01T00:00:00Z' });
     assert.deepEqual(Object.keys(serializeCreatorConfig(c)).sort(), ['schemaVersion', 'sex', 'updatedAt']);
   });
   it('damaged input becomes a valid config; an unknown animation is dropped, a known one kept', () => {
     for (const bad of [null, undefined, 42, 'x', [], { sex: 'robot' }, { sex: 7 }]) {
       const c = normalizeCreatorConfig(bad);
       assert.ok(SEXES.includes(c.sex));
-      assert.equal(c.schemaVersion, 4);
+      assert.equal(c.schemaVersion, 5);
       assert.equal(typeof c.updatedAt, 'string');
     }
     assert.equal(normalizeCreatorConfig({ sex: 'male', animation: 'macarena' }).animation, undefined);
@@ -86,9 +86,11 @@ describe('the avatar config: the man or the woman and an animation', () => {
 });
 
 describe('the clothes: a garment belongs to one body', () => {
-  it('the woman keeps her top, the man never gets it, an unknown garment is dropped', () => {
+  it('each body keeps its own top and never gets the other one; an unknown garment is dropped', () => {
     assert.equal(normalizeCreatorConfig({ sex: 'female', top: 'female_top_beige_knit' }).top, 'female_top_beige_knit');
     assert.equal(normalizeCreatorConfig({ sex: 'male', top: 'female_top_beige_knit' }).top, undefined);
+    assert.equal(normalizeCreatorConfig({ sex: 'male', top: 'male_sweater_taupe_knit' }).top, 'male_sweater_taupe_knit');
+    assert.equal(normalizeCreatorConfig({ sex: 'female', top: 'male_sweater_taupe_knit' }).top, undefined);
     assert.equal(normalizeCreatorConfig({ sex: 'female', top: 'hoodie' }).top, undefined);
     assert.equal(normalizeCreatorConfig({ sex: 'female', top: 7 }).top, undefined);
     assert.equal(normalizeCreatorConfig({ sex: 'female' }).top, undefined);
@@ -108,9 +110,36 @@ describe('the clothes: a garment belongs to one body', () => {
   });
   it('the registry lists every id once, with the body it was fitted to', () => {
     assert.deepEqual(CLOTHES.map((c) => c.id).sort(), [...CLOTH_IDS].sort());
-    assert.equal(clothesFor('female').length, CLOTH_IDS.length);
-    assert.equal(clothesFor('male').length, 0);
+    assert.equal(clothesFor('female').length + clothesFor('male').length, CLOTH_IDS.length);
+    // the garment studio's importer adds garments, so the lists grow: the first two stay, and every id names its own body
+    assert.ok(clothesFor('female').some((c) => c.id === 'female_top_beige_knit'));
+    assert.ok(clothesFor('male').some((c) => c.id === 'male_sweater_taupe_knit'));
+    for (const c of CLOTHES) assert.ok(c.id.startsWith(`${c.sex}_`), `${c.id} is not named after its body`);
+    assert.equal(new Set(CLOTHES.map((c) => c.id)).size, CLOTHES.length);
     assert.ok(isClothFor('female_top_beige_knit', 'female') && !isClothFor('female_top_beige_knit', 'male'));
+    assert.ok(isClothFor('male_sweater_taupe_knit', 'male') && !isClothFor('male_sweater_taupe_knit', 'female'));
+  });
+  it('a garment is kept only on its own slot, and the slots are top, bottom, shoes and hair', () => {
+    assert.deepEqual([...CLOTH_SLOTS], ['top', 'bottom', 'shoes', 'hair']);
+    for (const c of CLOTHES) {
+      assert.ok((CLOTH_SLOTS as readonly string[]).includes(c.slot), c.id);
+      assert.equal(slotOf(c.id), c.slot);
+      for (const slot of CLOTH_SLOTS) {
+        const read = normalizeCreatorConfig({ sex: c.sex, [slot]: c.id });
+        assert.equal(read[slot], slot === c.slot ? c.id : undefined, `${c.id} on ${slot}`);
+      }
+    }
+    assert.equal(normalizeCreatorConfig({ sex: 'male', bottom: 'jeans', shoes: 3, hair: null }).bottom, undefined);
+  });
+  it('worn garments come in slot order; a change of body drops them all; a change on any slot is a change of avatar', () => {
+    assert.deepEqual(wornClothes({ hair: 'b' as never, top: 'a' as never }), ['a', 'b']);
+    assert.deepEqual(wornClothes({}), []);
+    const dressed = { ...createDefaultCreatorConfig('male', 'a'), top: 'male_sweater_taupe_knit' as const };
+    assert.deepEqual(withoutClothes(dressed), createDefaultCreatorConfig('male', 'a'));
+    for (const slot of CLOTH_SLOTS) {
+      const other = { ...dressed, [slot]: undefined };
+      assert.equal(creatorConfigsEqual(dressed, other), slot !== 'top', slot);
+    }
   });
 });
 
@@ -175,6 +204,20 @@ describe('the avatar files (assets/avatars)', () => {
     }
   });
 });
+
+/**
+ * Where each slot's garment may lie on the 1.9 m model (file units). A top: from the hips to the neck, sleeves ending at the wrist,
+ * not over the hand (the woman's wrist is at x = 0.70, the man's at 0.72 with the hand from 0.74). A bottom: from the waist down to
+ * the ankle, not below the sole. Shoes: round the feet. Hair: on the head, down to the shoulders at most.
+ */
+const SLOT_RANGE: Record<ClothSlot, (sex: 'male' | 'female') => { minY: number; maxY: number; maxX: number }> = {
+  top: (sex) => ({ minY: 0.85, maxY: 1.7, maxX: sex === 'male' ? 0.725 : 0.7 }),
+  bottom: () => ({ minY: 0.03, maxY: 1.25, maxX: 0.36 }),
+  shoes: () => ({ minY: -0.02, maxY: 0.3, maxX: 0.3 }),
+  hair: () => ({ minY: 1.2, maxY: 1.95, maxX: 0.3 }),
+};
+/** The share of the body's triangles a garment of each slot may hide. */
+const HIDDEN_SHARE: Record<ClothSlot, [number, number]> = { top: [0.1, 0.5], bottom: [0.05, 0.5], shoes: [0.005, 0.15], hair: [0, 0.15] };
 
 describe('the garments (assets/avatars/clothes)', () => {
   /** Reads a vertex attribute of the first primitive (tightly packed, as the tool writes it). */
@@ -255,8 +298,9 @@ describe('the garments (assets/avatars/clothes)', () => {
       const kept = maskBodyIndex(index, mask!);
       assert.ok(kept, c.id);
       const hidden = triangles - kept!.length / 3;
-      // a top hides part of the torso, never most of the body (head, hands, legs and arms stay)
-      assert.ok(hidden > triangles * 0.1 && hidden < triangles * 0.5, `${c.id}: ${hidden} of ${triangles} hidden`);
+      // a top hides part of the torso, a bottom part of the legs, shoes the feet, hair part of the scalp: never most of the body
+      const [lo, hi] = HIDDEN_SHARE[c.slot];
+      assert.ok(hidden >= triangles * lo && hidden < triangles * hi, `${c.id}: ${hidden} of ${triangles} hidden`);
     }
   });
   it('every vertex has valid joints and weights that add up to one, and lies on the body (not beside it)', () => {
@@ -281,8 +325,8 @@ describe('the garments (assets/avatars/clothes)', () => {
         maxY = Math.max(maxY, p.values[i * 3 + 1]!);
         maxX = Math.max(maxX, Math.abs(p.values[i * 3]!));
       }
-      // a top: from the hips to the neck, sleeves not longer than the arms (body model: 1.9 m tall, arms to x = 0.73)
-      assert.ok(minY > 0.85 && maxY < 1.7 && maxX < 0.7, `${c.id}: y ${minY}..${maxY}, |x| <= ${maxX}`);
+      const r = SLOT_RANGE[c.slot](c.sex);
+      assert.ok(minY > r.minY && maxY < r.maxY && maxX < r.maxX, `${c.id}: y ${minY}..${maxY}, |x| <= ${maxX}`);
     }
   });
 });
@@ -305,6 +349,29 @@ describe('the body mask of a garment (runtime/bodyMask.ts)', () => {
     assert.equal(maskBodyIndex(index, { count: 10, mask: '' }), null);
     for (const bad of [null, undefined, {}, { hidesBodyTriangles: [[0, 4]] }, { hidesBodyTriangles: { count: '10', mask: 'AA' } }, { hidesBodyTriangles: { count: 0, mask: '' } }]) assert.equal(readBodyMask(bad), null);
     assert.deepEqual(readBodyMask({ hidesBodyTriangles: { count: 10, mask: 'AAA=' } }), { count: 10, mask: 'AAA=' });
+  });
+});
+
+describe('several garments at once (runtime/bodyMask.ts)', () => {
+  it('encodes base64 like the standard does', () => {
+    for (const bytes of [[], [1], [1, 2], [1, 2, 3], [0, 255, 128, 7, 9, 200, 33]]) assert.equal(encodeBase64(new Uint8Array(bytes)), Buffer.from(bytes).toString('base64'));
+  });
+  it('the body under all worn garments is left out (the union of their masks); a mask for another body is skipped', () => {
+    const index = new Uint32Array(27).map((_, i) => i); // 9 triangles
+    const a = { count: 9, mask: Buffer.from([0b00000011, 0]).toString('base64') }; // 0, 1
+    const b = { count: 9, mask: Buffer.from([0b00000110, 1]).toString('base64') }; // 1, 2, 8
+    const other = { count: 10, mask: Buffer.from([0xff, 0xff]).toString('base64') };
+    const kept = maskBodyIndexAll(index, [a, b, other])!;
+    assert.deepEqual([...kept], [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]);
+    assert.equal(maskBodyIndexAll(index, [other]), null);
+    assert.equal(maskBodyIndexAll(index, []), null);
+  });
+  it('a garment says how its pictures lie (repeating knit or one painted picture); anything else reads as the knit', () => {
+    assert.equal(readGarmentLook({}), null);
+    assert.equal(readGarmentLook(null), null);
+    assert.deepEqual(readGarmentLook({ garmentLook: { wrap: 'clamp', roughness: 0.6, metalness: 0.1 } }), { wrap: 'clamp', roughness: 0.6, metalness: 0.1 });
+    assert.deepEqual(readGarmentLook({ garmentLook: { wrap: 'x', roughness: 7, metalness: 'no' } }), { wrap: 'repeat', roughness: 1, metalness: 0 });
+    assert.deepEqual(DEFAULT_GARMENT_LOOK, { wrap: 'repeat', roughness: 0.95, metalness: 0 });
   });
 });
 

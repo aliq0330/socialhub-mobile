@@ -23,7 +23,7 @@ their animation clips (CMU, Quaternius, SeedeXR, the 20 dances) and tools (`tool
 
 ## What a person chooses
 `/avatar/creator` (full screen, closes only with its X): the live 3D character on top (drag to turn, pinch or +/- to zoom, front/left/back/right),
-below it the man/woman cards, the face settings (see below), the clothes (chips: None / the garments made for that body; changing the sex drops the garment) and the animation list. The avatar document is `{ schemaVersion: 4, sex, animation?, top?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
+below it the man/woman cards, the face settings (see below), the clothes (a row per slot that has garments for that body: Üst / Alt / Ayakkabı / Saç, chips None / the garments; changing the sex drops them) and the animation list. The avatar document is `{ schemaVersion: 5, sex, animation?, top?, bottom?, shoes?, hair?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
 `avatars.creator_config` (+ the character name); documents of the old creators read as their sex, so no database migration is needed
 (`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle_11`); the 3D rooms play
 walk/run/sit/emote clips (`world/rendering/three/roomAvatars.ts`, `clipFor`).
@@ -41,9 +41,17 @@ Room mapping (owner can change it): idle `Idle_11`, walk `Walking`, run `Running
 (`HIP_ABOVE_SEAT` in `ThreeWorldView.tsx`, tuned for the old model); the seated demo player in the Cafe looked right in a screenshot, nothing
 more was measured. `Stand_Clap_and_Sit_Down` and `Fall1` end in a different pose than they start, so their loop jumps.
 
-## Clothes (`assets/avatars/clothes/`, added 2026-12-16)
-One garment so far: `female_top_beige_knit` (the woman's long-sleeve crew-neck top, 10,000 triangles, 438 KB, plus a rib-knit texture:
-`female_top_beige_knit_base.jpg` 58 KB and `_normal.jpg` 153 KB, both 512 px and repeating; one stitch tile is 4.8 cm). A garment is a
+## Clothes (`assets/avatars/clothes/`, added 2026-12-16; slots 2026-12-17)
+**Slots (schema 5):** a garment is worn on one slot (top, bottom, shoes, hair) of one body; the avatar wears at most one per slot. The rig
+binds every worn garment to the body's skeleton, leaves out the union of their body masks and reads each garment's look (repeating knit or
+one painted picture). **New garments come from the garment studio** (`docs/GARMENT-STUDIO.md`): the owner fits a file on a private page and
+sends it; `npm run studio:import` checks and registers it. The section below describes the first two garments, made with the older
+`tools/avatars/fit_garment.py`.
+
+One garment per body so far: `female_top_beige_knit` (the woman's long-sleeve crew-neck top, 10,000 triangles, 438 KB, plus a rib-knit texture:
+`female_top_beige_knit_base.jpg` 58 KB and `_normal.jpg` 153 KB, both 512 px and repeating; one stitch tile is 4.8 cm) and
+`male_sweater_taupe_knit` (the man's long-sleeve crew-neck sweater, added 2026-12-17: 11,202 triangles, 483 KB, the same knit in the
+sweater's own colour, base 44 KB and normal 153 KB). A garment is a
 skinned mesh with the **same 52 joints, in the same order, as the body it was made for**; `runtime/avatarRig.ts` takes its geometry, builds
 a `SkinnedMesh` and binds it to the body's skeleton, so the same animation moves both. A garment that cannot be loaded leaves the avatar
 without it. The rig's key includes the garment (`rigKeyOf`: `female:female_top_beige_knit`), so changing clothes rebuilds the rig in the
@@ -71,11 +79,21 @@ How a garment is made (`tools/avatars/fit_garment.py`, needs scipy and fast-simp
    index without them, which stops skin poking through in poses; a mask that does not match the body is ignored.
 3. Checks before merging (RULES.md M.5): front/side/back renders on the body, close-ups of neck and hem, and a few clip poses (running, sitting,
    cheering); the test checks joints, weights, height range and size.
-The landmark table in the tool belongs to a long-sleeve top on the woman; another garment type needs its own table (and the man needs his own
-fitted garments: the woman's does not fit him).
+The landmarks are per garment and body (`PROFILES` in the tool, chosen with `--profile`): `female_top` (default) and `male_sweater`; another
+garment type needs its own profile (and every garment is fitted to one body: the woman's does not fit the man).
+The man's sweater (`--profile male_sweater`) came from a different kind of Meshy file: 10,000 triangles, 26 MB of pictures, a **closed
+shell with thickness** (the outer and inner layers are one surface joined round every opening, so no UV island and no normal vote tells
+them apart) and the woman's shape (a bust, a narrow waist). The profile therefore: keeps the outer layer with rays from the body (points
+on the skin, 4 cm inside it on the torso and 2 cm on the arms, as the warped garment can lie inside the body; each ray keeps the first
+triangle it leaves through), zips the slits a crack between two patches leaves running into the hem, cuts each triangle in four (the
+outer layer alone is ~3,000 triangles), cuts the hem and the neckline straight on their best planes as well as the cuffs, and lets the
+torso fall straight from the chest (`drape`: round the torso's centre line, angle by angle, the distance down the body is replaced by
+its upper hull, at most 25 mm out, never in), so the waist of the woman's shape is gone. Hem at y = 0.97 m (just over the briefs),
+cuffs at |x| = 0.72 m (the wrist; the hand starts at 0.74), gap to the skin 18.6 mm on average (95%: 37 mm, loose knit), nothing inside.
 Known limits: the knit is procedural (the Meshy picture's own texture is not used); the seams (top of the shoulders, the armholes) show as
 a change of stitch direction, as on a sewn top; the cuffs are plain cut edges (no rib band); the hem and neckline are thin edges (no collar thickness); the top ends at
-the hips (hem parameter `--hem`); the garment does not move on its own (no cloth simulation): it follows the skin.
+the hips (hem parameter `--hem`); the man's sweater has 19 folded triangles left at the bottom of the buttocks and the hip sides (not seen in
+the renders); the garment does not move on its own (no cloth simulation): it follows the skin.
 
 ## Face (added 2026-12-16)
 Body and height stay fixed; the face is adjustable on both avatars. The "Face" view chip (and opening the face section) turns the camera to

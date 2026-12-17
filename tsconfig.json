@@ -15,6 +15,7 @@
   },
   "exclude": [
     "node_modules",
+    "tools/garment-studio",
     "**/*.test.ts",
     "**/__tests__/support.ts",
     "**/__tests__/dressed.ts"

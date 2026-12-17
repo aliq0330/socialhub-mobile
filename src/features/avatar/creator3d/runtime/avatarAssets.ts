@@ -50,4 +50,9 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     base: require('../../../../../assets/avatars/clothes/female_top_beige_knit_base.jpg'),
     normal: require('../../../../../assets/avatars/clothes/female_top_beige_knit_normal.jpg'),
   },
+  male_sweater_taupe_knit: {
+    mesh: require('../../../../../assets/avatars/clothes/male_sweater_taupe_knit.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_sweater_taupe_knit_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_sweater_taupe_knit_normal.jpg'),
+  },
 };
