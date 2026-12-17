@@ -1,7 +1,7 @@
 /**
  * The file's fine geometry written into the normal map (`engine/bake.ts`). The surfaces are made here: a patch with a ridge whose
  * slopes must tilt the map the right way, a shell with thickness, mirrored halves, a part the fit turns the right way out, and a
- * tube top with stitch grooves fitted to the real body.
+ * lined tube top with stitch grooves fitted to the real body (baked into the garment's own atlas).
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,13 +9,14 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { blendNormals, encodeDetail, flipGreen, sampleDetail, scaleDetail } from '../src/engine/bake.ts';
+import { bakeAtlas, blendNormals, encodeDetail, flipGreen, sampleDetail, scaleDetail, type Picture } from '../src/engine/bake.ts';
+import { makeAtlas } from '../src/engine/atlas.ts';
 import { loadBody } from '../src/engine/body.ts';
 import { fromRender, type Mesh } from '../src/engine/mesh.ts';
 import { defaultParams } from '../src/engine/params.ts';
 import { FitJob, prepareSource } from '../src/engine/pipeline.ts';
 import { mirror } from '../src/engine/place.ts';
-import { simplifierReady, simplifyMesh } from '../src/engine/simplify.ts';
+import { simplifierReady } from '../src/engine/simplify.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const avatars = join(here, '..', '..', '..', 'assets', 'avatars');
@@ -154,63 +155,164 @@ test('strength, blending and the glTF green channel', () => {
   assert.deepEqual([...flipGreen(g)], [10, 235, 30, 255]);
 });
 
-/** A single-surface tube top in centimetres with UVs (u around, v up), two stitch grooves above the hem and one under the neck; facing out, or in with `flip`. */
-function stitchedTube(flip: boolean): { pos: Float32Array; uv: Float32Array; idx: Uint32Array } {
+/**
+ * A tube top in centimetres, u round the body and v up, two stitch grooves above the hem and one under the neck; facing out, or
+ * in with `flip`. Its UVs are the left half of the picture (with `inner`, a lining 4 mm inside, facing the body, on the right).
+ */
+function stitchedTube(flip: boolean, inner = false): { pos: Float32Array; uv: Float32Array; idx: Uint32Array } {
   const H0 = 95, H1 = 150, A = 17, B = 12, nu = 160, nv = 420;
   const groove = (y: number) => -0.12 * (Math.exp(-(((y - 97.5) / 0.18) ** 2)) + Math.exp(-(((y - 98.3) / 0.18) ** 2)) + Math.exp(-(((y - 148) / 0.18) ** 2)));
   const pos: number[] = [];
   const uv: number[] = [];
   const idx: number[] = [];
-  for (let j = 0; j <= nv; j += 1) for (let i = 0; i <= nu; i += 1) {
-    const u = i / nu, v = j / nv;
-    const y = H0 + (H1 - H0) * v;
-    const s = 1 + 0.12 * Math.exp(-(((y - 135) / 10) ** 2));
-    const r = groove(y);
-    pos.push(Math.sin(u * 2 * Math.PI) * (A + r) * s, y, Math.cos(u * 2 * Math.PI) * (B + r) * s);
-    uv.push(0.02 + 0.96 * u, 0.98 - 0.96 * v);
-  }
-  for (let j = 0; j < nv; j += 1) for (let i = 0; i < nu; i += 1) {
-    const a = j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
-    // (b - a) runs round the body, (c - a) up: their cross product points out of the tube
-    if (flip) idx.push(a, c, b, b, c, d);
-    else idx.push(a, b, c, b, d, c);
+  for (const layer of inner ? [0, 1] : [0]) {
+    const base = pos.length / 3;
+    for (let j = 0; j <= nv; j += 1) for (let i = 0; i <= nu; i += 1) {
+      const u = i / nu, v = j / nv;
+      const y = H0 + (H1 - H0) * v;
+      const s = 1 + 0.12 * Math.exp(-(((y - 135) / 10) ** 2));
+      const r = layer ? -0.4 : groove(y);
+      pos.push(Math.sin(u * 2 * Math.PI) * (A + r) * s, y, Math.cos(u * 2 * Math.PI) * (B + r) * s);
+      uv.push(layer * 0.5 + 0.02 + 0.46 * u, 0.98 - 0.96 * v);
+    }
+    for (let j = 0; j < nv; j += 1) for (let i = 0; i < nu; i += 1) {
+      const a = base + j * (nu + 1) + i, b = a + 1, c = a + nu + 1, d = c + 1;
+      // (b - a) runs round the body, (c - a) up: their cross product points out of the tube (the lining faces the other way)
+      if (flip !== (layer === 1)) idx.push(a, c, b, b, c, d);
+      else idx.push(a, b, c, b, d, c);
+    }
   }
   return { pos: Float32Array.from(pos), uv: Float32Array.from(uv), idx: Uint32Array.from(idx) };
 }
 
-test('a stitched top fitted to the body: the grooves reach the map, and a file facing inwards gives the same map', async () => {
+/** Left half: blue under the middle of the tube (v > 0.5), red over it; right half (the lining): green. */
+function tubePicture(): Picture {
+  const W = 64;
+  const data = new Uint8ClampedArray(W * W * 4);
+  for (let j = 0; j < W; j += 1) for (let i = 0; i < W; i += 1) {
+    const c = i >= W / 2 ? [40, 200, 40] : j >= W / 2 ? [40, 40, 200] : [200, 40, 40];
+    data.set([c[0]!, c[1]!, c[2]!, 255], (j * W + i) * 4);
+  }
+  return { width: W, height: W, data };
+}
+
+/** Each texel of the garment's own triangles with its height in the file (y): visit(texel, y). */
+function texelsByHeight(low: Mesh, rest: Float64Array, size: number, visit: (k: number, y: number) => void): void {
+  const uv = low.uv!, f = low.faces;
+  for (let t = 0; t < f.length / 3; t += 1) {
+    const ax = uv[t * 6]! * size, ay = uv[t * 6 + 1]! * size, bx = uv[t * 6 + 2]! * size, by = uv[t * 6 + 3]! * size, cx = uv[t * 6 + 4]! * size, cy = uv[t * 6 + 5]! * size;
+    const den = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+    if (!(Math.abs(den) > 1e-12)) continue;
+    for (let j = Math.max(0, Math.floor(Math.min(ay, by, cy))); j <= Math.min(size - 1, Math.ceil(Math.max(ay, by, cy))); j += 1) {
+      for (let i = Math.max(0, Math.floor(Math.min(ax, bx, cx))); i <= Math.min(size - 1, Math.ceil(Math.max(ax, bx, cx))); i += 1) {
+        const px = i + 0.5, py = j + 0.5;
+        const w1 = ((px - ax) * (cy - ay) - (cx - ax) * (py - ay)) / den, w2 = ((bx - ax) * (py - ay) - (px - ax) * (by - ay)) / den, w0 = 1 - w1 - w2;
+        if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+        visit(j * size + i, rest[f[t * 3]! * 3 + 1]! * w0 + rest[f[t * 3 + 1]! * 3 + 1]! * w1 + rest[f[t * 3 + 2]! * 3 + 1]! * w2);
+      }
+    }
+  }
+}
+
+test('the atlas bake reads the outer side of a thick shell, its colour and its ridges, and nothing of the inner side', () => {
+  // the outer side faces +z with ridges, the inner side 4 mm under it faces -z; both on the same file UVs but different colours
+  const outer = patch(240, ridges);
+  const inner = patch(120, () => 0, { flip: true, dz: -0.004 });
+  for (let i = 0; i < inner.uv!.length; i += 2) inner.uv![i] = inner.uv![i]! * 0.5 + 0.5;
+  for (let i = 0; i < outer.uv!.length; i += 2) outer.uv![i] = outer.uv![i]! * 0.5;
+  const hi = join2(outer, inner);
+  const low = patch(16, () => 0);
+  const a = makeAtlas(low);
+  assert.equal(a.charts, 1);
+  const lowA = { ...low, uv: a.uv };
+  const W = 32;
+  const data = new Uint8ClampedArray(W * W * 4);
+  for (let j = 0; j < W; j += 1) for (let i = 0; i < W; i += 1) data.set(i < W / 2 ? [220, 60, 40, 255] : [40, 200, 40, 255], (j * W + i) * 4);
+  const b = bakeAtlas({ hi, low: lowA, rest: low.pos, chart: a.chart, size: S, picture: { width: W, height: W, data }, normalPicture: null });
+  assert.ok(b.covered > 0.97, `covered ${b.covered}`);
+  let green = 0, red = 0, n = 0;
+  const tiltAt = new Map<number, number>();
+  texelsByHeight(lowA, low.pos, S, (k) => {
+    n += 1;
+    const c = b.colour!;
+    if (c[k * 4 + 1]! > c[k * 4]! + 60) green += 1;
+    if (c[k * 4]! > c[k * 4 + 1]! + 60) red += 1;
+    tiltAt.set(k, Math.acos(Math.min(1, (b.normal[k * 4 + 2]! / 255) * 2 - 1)));
+  });
+  assert.equal(green, 0);
+  assert.ok(red > n * 0.98, `red ${red} of ${n}`);
+  // the ridges tilt the map, the flat parts do not (wherever the atlas put them)
+  let ridge = 0, flat = 0, rn = 0, fn = 0;
+  const xOf = new Map<number, [number, number]>();
+  const uv = lowA.uv!, f = lowA.faces;
+  for (let t = 0; t < f.length / 3; t += 1) {
+    // the triangle's centre in the file and in the picture
+    const cx = (low.pos[f[t * 3]! * 3]! + low.pos[f[t * 3 + 1]! * 3]! + low.pos[f[t * 3 + 2]! * 3]!) / 3;
+    const cy = (low.pos[f[t * 3]! * 3 + 1]! + low.pos[f[t * 3 + 1]! * 3 + 1]! + low.pos[f[t * 3 + 2]! * 3 + 1]!) / 3;
+    const k = Math.floor(((uv[t * 6 + 1]! + uv[t * 6 + 3]! + uv[t * 6 + 5]!) / 3) * S) * S + Math.floor(((uv[t * 6]! + uv[t * 6 + 2]! + uv[t * 6 + 4]!) / 3) * S);
+    xOf.set(k, [cx, cy]);
+  }
+  for (const [k, [x, y]] of xOf) {
+    const tl = tiltAt.get(k) ?? 0;
+    if (Math.abs(x - 0.5) < 0.04 || Math.abs(y - 0.3) < 0.04) {
+      ridge += tl;
+      rn += 1;
+    } else if (Math.abs(x - 0.5) > 0.15 && Math.abs(y - 0.3) > 0.15) {
+      flat += tl;
+      fn += 1;
+    }
+  }
+  assert.ok(rn > 0 && fn > 0);
+  assert.ok(ridge / rn > (flat / fn) * 3 + 0.05, `ridge ${(ridge / rn).toFixed(3)} flat ${(flat / fn).toFixed(3)}`);
+});
+
+test('a stitched top fitted to the body: its own atlas carries the grooves and the colours, and a file facing inwards gives the same', async () => {
   await simplifierReady;
   const body = loadBody('male', new Uint8Array(readFileSync(join(avatars, 'male.glb'))));
   const prm = { ...defaultParams('top'), drape: 0 };
-  const maps: Uint8ClampedArray[] = [];
+  const size = 512;
+  const profiles: Array<{ groove: number; neck: number; smooth: number }> = [];
   for (const flip of [false, true]) {
     const src = stitchedTube(flip);
     const prepared = prepareSource({ ...src, image: null, normalImage: null, colour: [1, 1, 1] });
-    assert.equal(prepared.full.faces.length / 3, 160 * 420 * 2);
     const job = new FitJob(prepared.mesh, body, 'top');
     const r = job.run(prm);
-    assert.equal(r.uvMode, 'source');
-    const orient = job.topologyMesh!;
-    const b = encodeDetail(sampleDetail(prepared.full, 512), simplifyMesh(prepared.mesh, prm.triangles), orient);
-    assert.ok(b.texels > 512 * 512 * 0.5, `texels ${b.texels}`);
-    assert.ok(b.detailShare > 0.01, `share ${b.detailShare}`);
-    if (flip) assert.ok(b.turned > b.texels * 0.5, `turned ${b.turned}`);
-    else assert.equal(b.turned, 0);
-    // the groove rows tilt; the smooth middle of the body does not
-    const row = (y: number) => {
-      const j = Math.floor((0.98 - 0.96 * ((y - 95) / 55)) * 512);
-      let m = 0;
-      for (let i = 20; i < 490; i += 1) m += Math.abs(b.pixels[(j * 512 + i) * 4 + 1]! - 128);
-      return m / 470;
-    };
-    assert.ok(row(97.3) > 12, `groove row ${row(97.3)}`);
-    assert.ok(row(120) < 4, `smooth row ${row(120)}`);
-    maps.push(b.pixels);
+    // a top always gets its own layout (a file's UVs often share one spot between several places of the cloth)
+    assert.equal(r.uvMode, 'atlas');
+    const t = job.atlasTarget!;
+    assert.ok(t.rest.length === t.low.pos.length && t.chart.length === t.low.faces.length / 3);
+    const b = bakeAtlas({ hi: prepared.full, low: t.low, rest: t.rest, chart: t.chart, size, picture: tubePicture(), normalPicture: null, turned: t.turned });
+    assert.ok(b.covered > 0.9, `covered ${b.covered}`);
+    if (flip) assert.ok(t.turned.every((x) => x === 1), 'the whole file turned');
+    else assert.ok(t.turned.every((x) => x === 0), 'nothing turned');
+    assert.ok(b.used > 0.95, `used ${b.used}`);
+    const tilt = new Map<string, [number, number]>();
+    let blue = 0, red = 0, low = 0, high = 0;
+    texelsByHeight(t.low, t.rest, size, (k, y) => {
+      const z = (b.normal[k * 4 + 2]! / 255) * 2 - 1;
+      const key = y > 97 && y < 98.8 ? 'groove' : y > 147.4 && y < 148.6 ? 'neck' : y > 110 && y < 130 ? 'smooth' : '';
+      if (key) {
+        const e = tilt.get(key) ?? [0, 0];
+        e[0] += Math.acos(Math.min(1, z));
+        e[1] += 1;
+        tilt.set(key, e);
+      }
+      const c = b.colour!;
+      const R = c[k * 4]!, B = c[k * 4 + 2]!;
+      if (y < 117) {
+        low += 1;
+        if (B > R + 60) blue += 1;
+      } else if (y > 128) {
+        high += 1;
+        if (R > B + 60) red += 1;
+      }
+    });
+    const mean = (k: string) => ((tilt.get(k)?.[0] ?? 0) / Math.max(1, tilt.get(k)?.[1] ?? 0)) * (180 / Math.PI);
+    const p = { groove: mean('groove'), neck: mean('neck'), smooth: mean('smooth') };
+    assert.ok(p.groove > p.smooth + 6 && p.neck > p.smooth + 6, `tilt (degrees) ${JSON.stringify(p)}`);
+    assert.ok(p.smooth < 4, `smooth tilt ${p.smooth}`);
+    assert.ok(blue > low * 0.97 && red > high * 0.97, `colours: blue ${blue}/${low}, red ${red}/${high}`);
+    profiles.push(p);
   }
-  let sum = 0, n = 0;
-  for (let o = 0; o < maps[0]!.length; o += 4) if (maps[0]![o + 2]! < 250 || maps[1]![o + 2]! < 250) {
-    sum += Math.abs(maps[0]![o + 1]! - maps[1]![o + 1]!);
-    n += 1;
-  }
-  assert.ok(n > 0 && sum / n < 6, `mean difference ${(sum / Math.max(1, n)).toFixed(2)} over ${n} texels`);
+  for (const k of ['groove', 'neck', 'smooth'] as const) assert.ok(Math.abs(profiles[0]![k] - profiles[1]![k]) < 2, `${k}: ${profiles[0]![k]} vs ${profiles[1]![k]}`);
 });

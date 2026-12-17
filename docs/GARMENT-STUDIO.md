@@ -65,6 +65,37 @@ smooths the cloth again). The difference is stored as a tangent-space normal, so
   real body); a three.js render in Chromium: low mesh + baked map against the full surface, mean brightness error 4.4 → 0.6 (front)
   and 4.9 → 0.3 (back), every flipped-channel variant worse.
 
+## The garment's own picture layout (`atlas.ts`, owner's second report, 2026-12-17)
+The owner's t-shirt still showed no stitches and its cloth a noisy pattern: its UVs are a projection of a tileable jersey swatch,
+the front and back, the inside and outside all on the same spots of the picture (+ and − UV-area signs cover exactly the same
+texels). Nothing that belongs to one place of the garment can be written into such UVs. So tops and bottoms now get **their own
+layout** and the pictures are made for it:
+- **Atlas** (`makeAtlas`): charts grown over the reduced garment while its triangles face within 50° of the chart's direction
+  (a crease over 60° stops them), laid flat by projection (no triangle can turn over), split where a chart would fold onto itself,
+  turned along their long axis and packed in rows at one scale (the owner's tee: 278 charts, 68 % of a 1024 picture, 1.6 mm a
+  texel, 57 ms).
+- **Back to the file** (`restPositions`, `turnedFaces`): the reduced garment's vertices are vertices of the file, found again by
+  position (a vertex made later, in a filled hole, lies between its neighbours); the parts the fit turned the right way out are
+  carried along.
+- **Bake** (`bakeAtlas`): every vertex of the full file is put on the garment in the file's space (closest point, at most 2 cm,
+  facing the same way, so the inside of a shell and the far side of a sleeve stay out), its triangles drawn into the atlas: the
+  normal (in the frame three.js builds, see the convention above), the file's own normal map on top, and the colour from the file's
+  picture at the file's UVs. A triangle across two charts is skipped, and so is a garment triangle that the file's space turns over
+  or twists (its picture frame would be mirrored: those were bright shards). Gaps inside a chart are grown from their neighbours,
+  only inside the garment's area and a margin round it. The pictures follow the topology settings, not the fit: the fit moves the
+  vertices and the cuts split triangles inside their charts.
+- **Smoothing next to a cut** now moves the cloth only across itself, not along it: a vertex sliding along the cloth slides its
+  picture too, which drew the hem's straight stitch as a zigzag.
+- **"Düz kenarlar"** cuts at most `CUT_DEPTH` (6 mm) under an opening's local middle line (`cutLine`): the teeth go, the band next
+  to the edge stays. Before, the cut went up to the deepest notch (17 mm at the owner's hem, 9 mm at the neck) and took the
+  stitched band with it. Levelling the rim instead of cutting it was tried and dropped: the neck kept its teeth.
+- Shoes and hair keep the file's UVs; when those overlap (over 5 % of the texels), the detail step turns itself off and says so.
+- **Owner's tee in Chromium (1024 px):** noisy pattern gone, the hem stitch and the neck rib with its stitch line show in the clay
+  and textured looks; 569,412 file triangles, 93 % of the garment's picture area covered, 26 % with marked detail, mean tilt 6.4°;
+  bake 1.7–2.3 s (node); colour JPEG 155 KB, normal 117 KB. Not reproduced: the **cuff stitch**, 7 mm from the sleeve's end in the
+  file, does not show even without the cut (it is lost before, where the outer layer is picked at the rolled edge). A faint chart
+  seam can show where two charts meet on the chest.
+
 ## Engine (`tools/garment-studio/src/engine/`, pure TypeScript, runs in node and in the worker)
 | File | Does |
 | --- | --- |
@@ -75,10 +106,11 @@ smooths the cloth again). The difference is stored as a tangent-space normal, so
 | `layers.ts` | turns inside-out parts the right way (`orientParts`), then keeps the outer layer (rays from the skin + growth) |
 | `holes.ts` | openings picked by position (hem, neck, cuffs, waist, leg ends); other holes filled, slits zipped |
 | `simplify.ts` | meshoptimizer reduction, subdivision |
-| `fit.ts` | conform to the skin, clean curved edge cuts (rim held above the skin), drape, strokes, fold relaxing; `pushOutRigid` for shoes and hair |
+| `fit.ts` | conform to the skin, clean curved edge cuts at most 6 mm deep (`cutLine`; rim held above the skin), drape, strokes, fold relaxing; `pushOutRigid` for shoes and hair |
 | `skin.ts`, `hide.ts` | the body's weights; which body triangles the garment hides (tops/bottoms by distance from the openings, shoes/hair by enclosure) |
 | `knit.ts`, `uv.ts` | the procedural knit pictures and their UVs |
-| `bake.ts` | the file's fine geometry (stitches, ribbing, folds) written into the normal map |
+| `atlas.ts` | the garment's own picture layout (charts by direction, projection, overlap split, row packing) |
+| `bake.ts` | the file's fine geometry (stitches, ribbing, folds) written into the normal map: into the file's UVs (shoes, hair) or, with the colour, into the garment's atlas (tops, bottoms) |
 | `export.ts` | the garment GLB (`extras.hidesBodyTriangles`, `garmentLook`, `studio`) and the package |
 | `pipeline.ts` | `FitJob`: a topology stage (cached by `TOPOLOGY_KEYS`) and a shape stage; `FitError` codes (`no_chest`, `no_hips`, `no_cloth`) shown in Turkish by the page |
 
@@ -95,15 +127,18 @@ smooths the cloth again). The difference is stored as a tangent-space normal, so
 
 ## Tests (`tools/garment-studio/__tests__/`)
 No garment file is committed: the tests make their garments in code (a tube top as a shell with thickness, trousers with inward
-normals, box shoes, a hair cap) and fit them to the real bodies. `bake.test.ts` checks the detail map on surfaces made in code (and a
-stitched tube top fitted to the real body). `import.test.ts` builds a package and checks the importer, its refusals
+normals, box shoes, a hair cap) and fit them to the real bodies. `bake.test.ts` checks the detail map on surfaces made in code, the
+atlas bake on a thick shell (outer colour and ridges, nothing of the inner side) and a stitched tube top fitted to the real body
+(grooves and colours in its atlas; a file facing inwards gives the same). `atlas.test.ts` checks the layout (every triangle inside,
+none turned over, no texel shared between charts, one scale), the way back to the file and the capped cut line. `import.test.ts` builds a package and checks the importer, its refusals
 and its text changes on the real registry files (in memory).
 
 ## Known limits
 - No cloth simulation: the garment follows the skin through the body's weights.
 - Shoes and hair are rigid pieces (scaled and moved, pushed out of the skin), not re-shaped.
 - A file without UVs gets knit UVs on a top and one flat colour elsewhere, and no stitch detail.
-- Stitch detail where the file's UVs overlap with different surfaces is skipped (flat there); a cut edge (hem, sleeve, leg) is a new
-  edge, so the file's own hem stitching is gone with the cut part.
+- Shoes and hair: stitch detail where the file's UVs overlap with different surfaces is skipped (off entirely past 5 %). Tops and
+  bottoms: a length cut (hem, sleeve, leg) is a new edge, so the file's own hem stitching is gone with the cut part; a stitch closer
+  to an edge than the outer-layer step can follow (the owner's cuff, 7 mm) is lost.
 - The send flow (assets + db) was checked with a stand-in runtime in Chromium, not on the live page.
 - `assets/avatars` has a 6 MB limit: more garments need the owner's decision (smaller pictures, a higher limit, or fewer garments).

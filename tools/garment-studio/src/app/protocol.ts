@@ -3,7 +3,7 @@
  * worker answers with ready-to-draw arrays, the pictures and, at the end, the package.
  */
 import type { FitParams, Slot } from '../engine/params.ts';
-import type { FitReport } from '../engine/pipeline.ts';
+import type { FitReport, UvMode } from '../engine/pipeline.ts';
 
 export type Sex = 'female' | 'male';
 
@@ -30,7 +30,7 @@ export interface FittedMesh {
   gap: Float32Array;
   /** hidden flag per body triangle */
   hidden: Uint8Array;
-  uvMode: 'source' | 'knit';
+  uvMode: UvMode;
   report: FitReport;
   glbBytes: number;
 }
@@ -38,7 +38,8 @@ export interface FittedMesh {
 /** What became of the file's fine geometry in the normal map. */
 export type DetailState =
   | { state: 'baked'; fileTriangles: number; texels: number; share: number; meanTiltDeg: number; conflicts: number; turned: number; ms: number }
-  | { state: 'off' | 'knit' | 'no_uv' };
+  | { state: 'atlas'; fileTriangles: number; texels: number; share: number; meanTiltDeg: number; covered: number; used: number; ms: number }
+  | { state: 'off' | 'knit' | 'no_uv' | 'overlap' };
 
 export interface Pictures {
   base: ArrayBuffer;

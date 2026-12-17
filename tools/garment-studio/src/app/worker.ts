@@ -6,10 +6,10 @@ import { loadBody, type Body } from '../engine/body.ts';
 import { readSourceMesh, type SourceImage, type SourceMesh } from '../engine/glb.ts';
 import { writeGarmentGlb, ID_PATTERN, type GarmentLook, type GarmentPackage } from '../engine/export.ts';
 import { toBase64 } from '../engine/hide.ts';
-import { blendNormals, encodeDetail, flipGreen, sampleDetail, scaleDetail, type DetailBake, type DetailSamples } from '../engine/bake.ts';
+import { bakeAtlas, blendNormals, encodeDetail, flipGreen, sampleDetail, scaleDetail, type AtlasBake, type DetailBake, type DetailSamples, type Picture } from '../engine/bake.ts';
 import { knitPictures } from '../engine/knit.ts';
 import { FitError, geometryKey, LIMITS, type FitParams, type Slot } from '../engine/params.ts';
-import { FitJob, prepareSource, topologyKey, type FitResult } from '../engine/pipeline.ts';
+import { FitJob, prepareSource, topologyKey, type FitResult, type UvMode } from '../engine/pipeline.ts';
 import { simplifierReady, simplifyMesh } from '../engine/simplify.ts';
 import { fileResolver } from './files.ts';
 import type { DetailState, FromWorker, Pictures, Sex, SourceInfo, ToWorker } from './protocol.ts';
@@ -24,6 +24,10 @@ interface Loaded {
   /** the full surface sampled into the picture (per picture size), and the last normal map made from it */
   samples: DetailSamples | null;
   baked: { key: string; bake: DetailBake } | null;
+  /** tops and bottoms: the file baked into the garment's own atlas */
+  atlas: { key: string; bake: AtlasBake } | null;
+  /** the file's pictures as pixels (at most 2048 px a side), for the atlas */
+  pixels: { colour: Picture | null; normal: Picture | null } | null;
 }
 
 const scope = self as unknown as { postMessage(m: FromWorker, transfer?: Transferable[]): void; onmessage: ((e: MessageEvent<ToWorker>) => void) | null; location: Location };
@@ -143,58 +147,109 @@ function detailBake(prm: FitParams, seq: number): DetailBake {
   return bake;
 }
 
-async function pictures(prm: FitParams, uvMode: 'source' | 'knit', seq: number): Promise<Pictures> {
+function pictureOf(bmp: ImageBitmap | null): Picture | null {
+  if (!bmp) return null;
+  const k = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
+  const w = Math.max(1, Math.round(bmp.width * k)), h = Math.max(1, Math.round(bmp.height * k));
+  const c = new OffscreenCanvas(w, h);
+  const g = c.getContext('2d', { willReadFrequently: true })!;
+  g.drawImage(bmp, 0, 0, w, h);
+  return { width: w, height: h, data: g.getImageData(0, 0, w, h).data };
+}
+
+/** Tops and bottoms: the file's surface and pictures baked into the garment's atlas (cached per garment shape and size). */
+function atlasBake(prm: FitParams, seq: number): AtlasBake {
+  const l = loaded!;
+  const S = prm.textureSize;
+  const job = last ? l.jobs.get(last.key) : undefined;
+  const key = `${last?.key}|${topologyKey(prm)}|${S}`;
+  if (l.atlas && l.atlas.key === key) return l.atlas.bake;
+  const a = job?.atlasTarget;
+  if (!a) throw new Error('atlas: no garment fitted');
+  post({ t: 'progress', seq, stage: 'detail', f: 0.9 });
+  if (!l.pixels) l.pixels = { colour: pictureOf(l.picture), normal: pictureOf(l.normalPicture) };
+  const bake = bakeAtlas({ hi: l.prepared.full, low: a.low, rest: a.rest, chart: a.chart, size: S, picture: l.pixels.colour, normalPicture: l.pixels.normal, turned: a.turned });
+  l.atlas = { key, bake };
+  return bake;
+}
+
+const FLAT_NORMAL = [128, 128, 255];
+
+async function pictures(prm: FitParams, uvMode: UvMode, seq: number): Promise<Pictures> {
   const S = prm.textureSize;
   const info = loaded!.info;
   let base: OffscreenCanvas, normal: OffscreenCanvas;
   let detail: DetailState;
+  const f = loaded!.src.colour;
+  const tint = [prm.tint[0] * f[0], prm.tint[1] * f[1], prm.tint[2] * f[2]];
+  const tinted = (px: Uint8ClampedArray) => {
+    if (tint.some((x) => Math.abs(x - 1) > 1e-3)) for (let i = 0; i < px.length; i += 4) {
+      px[i] = px[i]! * tint[0]!;
+      px[i + 1] = px[i + 1]! * tint[1]!;
+      px[i + 2] = px[i + 2]! * tint[2]!;
+    }
+    return px;
+  };
   if (uvMode === 'knit') {
     const k = knitPictures(prm.knitColour ?? info.meanColour, S);
     base = fromPixels(S, k.base);
     normal = fromPixels(S, k.normal);
-    detail = { state: info.hasUv ? 'knit' : 'no_uv' };
+    detail = { state: 'knit' };
+  } else if (uvMode === 'atlas') {
+    const b = atlasBake(prm, seq);
+    base = b.colour ? fromPixels(S, tinted(b.colour.slice())) : flat(64, tint.map((x) => Math.round(Math.min(1, x) * 255)));
+    if (prm.detail <= 0) {
+      // the file's own normal map is in the baked one: with the detail off, the cloth is smooth
+      normal = flat(64, FLAT_NORMAL);
+      detail = { state: 'off' };
+    } else {
+      normal = fromPixels(S, Math.abs(prm.detail - 1) > 1e-3 ? scaleDetail(b.normal, prm.detail) : b.normal);
+      detail = {
+        state: 'atlas', fileTriangles: loaded!.prepared.triangles, texels: b.texels, share: b.detailShare, meanTiltDeg: b.meanTiltDeg,
+        covered: b.covered, used: b.used, ms: b.ms,
+      };
+    }
   } else {
-    const f = loaded!.src.colour;
-    const tint = [prm.tint[0] * f[0], prm.tint[1] * f[1], prm.tint[2] * f[2]];
     if (loaded!.picture) {
       base = new OffscreenCanvas(S, S);
       const g = base.getContext('2d', { willReadFrequently: true })!;
       g.drawImage(loaded!.picture, 0, 0, S, S);
-      if (tint.some((x) => Math.abs(x - 1) > 1e-3)) {
-        const d = g.getImageData(0, 0, S, S);
-        for (let i = 0; i < d.data.length; i += 4) {
-          d.data[i] = d.data[i]! * tint[0]!;
-          d.data[i + 1] = d.data[i + 1]! * tint[1]!;
-          d.data[i + 2] = d.data[i + 2]! * tint[2]!;
-        }
-        g.putImageData(d, 0, 0);
-      }
+      const d = g.getImageData(0, 0, S, S);
+      tinted(d.data);
+      g.putImageData(d, 0, 0);
     } else {
       base = flat(64, tint.map((x) => Math.round(Math.min(1, x) * 255)));
     }
     // the file's own normal map is a glTF one (green up the picture): turned into the studio's convention
     const own = loaded!.normalPicture ? flipGreen(pixelsOf(loaded!.normalPicture, S)) : null;
+    const plain = () => (own ? fromPixels(S, own) : flat(64, FLAT_NORMAL));
     if (!info.hasUv) {
       detail = { state: 'no_uv' };
-      normal = own ? fromPixels(S, own) : flat(64, [128, 128, 255]);
+      normal = plain();
     } else if (prm.detail <= 0) {
       detail = { state: 'off' };
-      normal = own ? fromPixels(S, own) : flat(64, [128, 128, 255]);
+      normal = plain();
     } else {
       const b = detailBake(prm, seq);
-      const px = Math.abs(prm.detail - 1) > 1e-3 ? scaleDetail(b.pixels, prm.detail) : b.pixels;
-      normal = fromPixels(S, own ? blendNormals(px, own) : px);
-      detail = {
-        state: 'baked', fileTriangles: loaded!.prepared.triangles, texels: b.texels, share: b.detailShare, meanTiltDeg: b.meanTiltDeg,
-        conflicts: b.conflicts, turned: b.turned, ms: b.ms + (loaded!.samples?.ms ?? 0),
-      };
+      if (b.conflicts > 0.05 * (b.texels + b.conflicts)) {
+        // the file's UVs put several places of the cloth on one spot: no detail can be written there
+        detail = { state: 'overlap' };
+        normal = plain();
+      } else {
+        const px = Math.abs(prm.detail - 1) > 1e-3 ? scaleDetail(b.pixels, prm.detail) : b.pixels;
+        normal = fromPixels(S, own ? blendNormals(px, own) : px);
+        detail = {
+          state: 'baked', fileTriangles: loaded!.prepared.triangles, texels: b.texels, share: b.detailShare, meanTiltDeg: b.meanTiltDeg,
+          conflicts: b.conflicts, turned: b.turned, ms: b.ms + (loaded!.samples?.ms ?? 0),
+        };
+      }
     }
   }
   const [b, n] = await Promise.all([jpeg(base), jpeg(normal)]);
   return { base: b, normal: n, baseBytes: b.byteLength, normalBytes: n.byteLength, wrap: uvMode === 'knit' ? 'repeat' : 'clamp', detail };
 }
 
-function look(prm: FitParams, uvMode: 'source' | 'knit'): GarmentLook {
+function look(prm: FitParams, uvMode: UvMode): GarmentLook {
   return { wrap: uvMode === 'knit' ? 'repeat' : 'clamp', roughness: prm.roughness, metalness: prm.metalness };
 }
 
@@ -239,7 +294,7 @@ async function handle(m: ToWorker): Promise<void> {
         meanColour: meanColour(src, picture),
         size: [hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!],
       };
-      loaded = { src, info, picture, normalPicture, jobs: new Map(), prepared, samples: null, baked: null };
+      loaded = { src, info, picture, normalPicture, jobs: new Map(), prepared, samples: null, baked: null, atlas: null, pixels: null };
       last = null;
       post({ t: 'loaded', seq: m.seq, info });
       return;

@@ -227,10 +227,18 @@ function detailNote(): string {
   if (!info || !d) return '';
   if (d.state === 'no_uv') return '<p class="note">Dosyada UV yok: dikiş ve kıvrım detayı dokuya işlenemez.</p>';
   if (d.state === 'knit') return '<p class="note">Örgü seçiliyken dosyanın dikiş detayı işlenmez (örgünün kendi deseni var).</p>';
-  if (d.state !== 'baked') return '<p class="note">Detay kapalı: normal harita dosyanınki (yoksa düz).</p>';
-  let s = `Detay işlendi: ${fmt(d.fileTriangles, 0)} üçgenlik asıl yüzeyden · doku alanı %${fmt(d.texels / (prm.textureSize * prm.textureSize) * 100, 0)} · belirgin detay %${fmt(d.share * 100, 0)} · ortalama eğim ${fmt(d.meanTiltDeg, 1)}°`;
-  if (d.share < 0.01) s += '. Dosyada ince geometri az: dikişler dosyanın dokusunda olabilir.';
-  if (d.conflicts > d.texels * 0.02) s += `. Dosyanın UV'leri ${fmt(d.conflicts, 0)} noktada üst üste biniyor: oralarda detay atlandı.`;
+  if (d.state === 'overlap') return '<p class="note">Dosyanın UV\'leri kumaşın birçok yerini dokunun aynı noktasına koyuyor: detay işlenemedi, normal harita dosyanınki (yoksa düz).</p>';
+  if (d.state !== 'atlas' && d.state !== 'baked') return '<p class="note">Detay kapalı.</p>';
+  const pct = (x: number) => `%${fmt(x * 100, 0)}`;
+  let s: string;
+  if (d.state === 'atlas') {
+    s = `Giysiye kendi doku haritası açıldı; renk, dikiş ve kıvrımlar ${fmt(d.fileTriangles, 0)} üçgenlik asıl yüzeyden işlendi · kaplanan alan ${pct(d.covered)} · belirgin detay ${pct(d.share)} · ortalama eğim ${fmt(d.meanTiltDeg, 1)}°`;
+    if (d.covered < 0.85) s += '. Asıl yüzeyin bir kısmı giysiye uzak kaldı (yerleşimi kontrol et): oralar komşu renkle dolduruldu.';
+  } else {
+    s = `Detay işlendi: ${fmt(d.fileTriangles, 0)} üçgenlik asıl yüzeyden · doku alanı ${pct(d.texels / (prm.textureSize * prm.textureSize))} · belirgin detay ${pct(d.share)} · ortalama eğim ${fmt(d.meanTiltDeg, 1)}°`;
+    if (d.conflicts > d.texels * 0.02) s += `. Dosyanın UV'leri ${fmt(d.conflicts, 0)} noktada üst üste biniyor: oralarda detay atlandı.`;
+  }
+  if (d.share < 0.01) s += '. Dosyada ince geometri az.';
   return `<p class="note">${esc(s)}</p>`;
 }
 
@@ -241,8 +249,8 @@ let lastGeom = '';
 let lastPictures = '';
 
 function pictureKey(): string {
-  // the detail map follows the garment's parts and triangle budget (the topology settings), not the fit
-  const topo = prm.detail > 0 && fitted?.uvMode === 'source' ? [state.sex, state.slot, ...TOPOLOGY_KEYS.map((k) => prm[k])] : null;
+  // the detail map and the atlas pictures follow the garment's parts and triangle budget (the topology settings), not the fit
+  const topo = (prm.detail > 0 && fitted?.uvMode === 'source') || fitted?.uvMode === 'atlas' ? [state.sex, state.slot, ...TOPOLOGY_KEYS.map((k) => prm[k])] : null;
   return JSON.stringify([fileSeq, fitted?.uvMode, prm.tint, prm.knitColour, prm.textureSize, prm.texture, prm.detail, topo]);
 }
 
@@ -405,7 +413,7 @@ function renderPane(): void {
   } else if (tab === 'cut') {
     const rows = slidersFor('cut', slot);
     if (slot === 'top' || slot === 'bottom') {
-      html += `<div class="row"><div class="top"><label for="se">Düz kenarlar</label><span class="sw"><input type="checkbox" id="se" data-bool="straightEdges" ${prm.straightEdges ? 'checked' : ''}></span></div><div class="hint">Yaka, etek ve kol ağızlarındaki tırtıklı kenarı düzgün bir çizgiyle keser.</div></div>`;
+      html += `<div class="row"><div class="top"><label for="se">Düz kenarlar</label><span class="sw"><input type="checkbox" id="se" data-bool="straightEdges" ${prm.straightEdges ? 'checked' : ''}></span></div><div class="hint">Yaka, etek ve kol ağızlarındaki tırtıklı kenarı düzgün bir çizgiyle keser; en çok 6 mm, kenardaki dikişli şerit kalır.</div></div>`;
     }
     html += rows.length ? rows.map(sliderRow).join('') : '<p class="note">Bu yuvada kesim yok: ayakkabı ve saç olduğu gibi kalır.</p>';
   } else if (tab === 'look') {

@@ -490,10 +490,44 @@ function geodesicBand(m: Mesh, from: number[], reach: number): Uint8Array {
   return band;
 }
 
+/** How far under an opening's local middle line the "straight edges" cut may go (m). */
+export const CUT_DEPTH = 0.006;
+
 /**
- * The cuts: hem, sleeves, legs at the owner's lengths, and (straightEdges) every ragged opening cut straight on its best plane,
- * just inside its most inward point (an opening that is not flat, such as a V neck, is left as it is). The last 3 cm before each
- * cut are smoothed afterwards, the rim held on its plane.
+ * The "straight edges" cut line along a rim, from each rim point's offset outwards (`seq`, in order round the rim): just inside the
+ * local minimum over a window (about 1/16 of the rim each side), smoothed, but never more than CUT_DEPTH under the rim's local
+ * middle (a running median, smoothed). The teeth go; a stitched band next to the edge (a neck rib, a hem's stitch) stays, even
+ * where the rim has deep notches.
+ */
+export function cutLine(seq: number[]): number[] {
+  const L = seq.length;
+  const k = Math.max(2, Math.round(L / 16));
+  const smooth = (x: number[]) => {
+    let y = x;
+    for (let pass = 0; pass < 3; pass += 1) y = y.map((_, i) => {
+      let sum = 0;
+      for (let j = -k; j <= k; j += 1) sum += y[(i + j + L) % L]!;
+      return sum / (2 * k + 1);
+    });
+    return y;
+  };
+  const window = (i: number) => {
+    const w: number[] = [];
+    for (let j = -k; j <= k; j += 1) w.push(seq[(i + j + L) % L]!);
+    return w.sort((x, y) => x - y);
+  };
+  const low = smooth(seq.map((_, i) => window(i)[0]!));
+  const middle = smooth(seq.map((_, i) => {
+    const w = window(i);
+    return w[w.length >> 1]!;
+  }));
+  return low.map((x, i) => Math.max(x - 0.003, middle[i]! - CUT_DEPTH));
+}
+
+/**
+ * The cuts: hem, sleeves, legs at the owner's lengths, and (straightEdges) every ragged opening cut along a smooth line just
+ * inside its most inward points, but never more than CUT_DEPTH under its local middle line (so a stitch along the edge stays).
+ * The last 3 cm before each cut are smoothed afterwards, across the cloth only, the rim held on its plane.
  */
 export function applyCuts(m: Mesh, body: Body, slot: Slot, prm: FitParams, notes: string[]): Mesh {
   const lm = body.lm;
@@ -540,24 +574,11 @@ export function applyCuts(m: Mesh, body: Body, slot: Slot, prm: FitParams, notes
       const order = rimOrder(now);
       if (order.length < 8) continue;
       const seq = order.map(tOf);
-      // the cut level along the rim: the local minimum over a window (about 1/16 of the rim each side), smoothed
       const L = seq.length;
-      const k = Math.max(2, Math.round(L / 16));
-      const localMin = seq.map((_, i) => {
-        let mn = Infinity;
-        for (let j = -k; j <= k; j += 1) mn = Math.min(mn, seq[(i + j + L) % L]!);
-        return mn;
-      });
-      let level = localMin;
-      for (let pass = 0; pass < 3; pass += 1) level = level.map((_, i) => {
-        let sum = 0;
-        for (let j = -k; j <= k; j += 1) sum += level[(i + j + L) % L]!;
-        return sum / (2 * k + 1);
-      });
+      const cutLevel = cutLine(seq);
       let depth = 0;
-      seq.forEach((t, i) => (depth = Math.max(depth, t - level[i]!)));
-      if (depth < 0.003) continue;
-      const cutLevel = level.map((x) => x - 0.003);
+      seq.forEach((t, i) => (depth = Math.max(depth, t - cutLevel[i]!)));
+      if (depth < 0.006) continue;
       const band = geodesicBand(out, now.verts, depth + 0.02);
       // the value per vertex: its offset along n minus the cut level at the nearest rim point
       const nv = out.pos.length / 3;
@@ -601,9 +622,15 @@ export function applyCuts(m: Mesh, body: Body, slot: Slot, prm: FitParams, notes
     const tmp = [0, 0, 0];
     for (let r = 0; r < 10; r += 1) {
       const q = p.slice();
+      // across the cloth only: a move along it would slide the picture with the vertex (a straight stitch drawn wavy)
+      const vn = vertexNormals(out);
       for (const v of zone) {
         laplace(p, adj, v, tmp);
-        for (let kk = 0; kk < 3; kk += 1) q[v * 3 + kk] = 0.5 * p[v * 3 + kk]! + 0.5 * tmp[kk]!;
+        const nx = vn[v * 3]!, ny = vn[v * 3 + 1]!, nz = vn[v * 3 + 2]!;
+        const d = (tmp[0]! - p[v * 3]!) * nx + (tmp[1]! - p[v * 3 + 1]!) * ny + (tmp[2]! - p[v * 3 + 2]!) * nz;
+        q[v * 3] = p[v * 3]! + 0.5 * d * nx;
+        q[v * 3 + 1] = p[v * 3 + 1]! + 0.5 * d * ny;
+        q[v * 3 + 2] = p[v * 3 + 2]! + 0.5 * d * nz;
       }
       // the rim itself: a light smoothing along the edge
       for (const v of rimVerts) {
