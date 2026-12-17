@@ -80,8 +80,11 @@ layout** and the pictures are made for it:
 - **Bake** (`bakeAtlas`): every vertex of the full file is put on the garment in the file's space (closest point, at most 2 cm,
   facing the same way, so the inside of a shell and the far side of a sleeve stay out), its triangles drawn into the atlas: the
   normal (in the frame three.js builds, see the convention above), the file's own normal map on top, and the colour from the file's
-  picture at the file's UVs. A triangle across two charts is skipped, and so is a garment triangle that the file's space turns over
-  or twists (its picture frame would be mirrored: those were bright shards). Gaps inside a chart are grown from their neighbours,
+  picture at the file's UVs. A file triangle across two charts is cut in four, again and again (at most 6 times, down to one drawn
+  sample), until each piece lies in one chart, and each piece is drawn in its own chart: skipping it left a band 1–2 cm wide
+  without the file's surface where the file has large flat triangles (the strip down the owner's chest). The file's inner side
+  is drawn too, in a second pass and only into texels the outer side left empty. A garment triangle that the file's space turns
+  over or twists is skipped (its picture frame would be mirrored: those were bright shards). Gaps inside a chart are grown from their neighbours,
   only inside the garment's area and a margin round it. The pictures follow the topology settings, not the fit: the fit moves the
   vertices and the cuts split triangles inside their charts.
 - **Smoothing next to a cut** now moves the cloth only across itself, not along it: a vertex sliding along the cloth slides its
@@ -92,9 +95,17 @@ layout** and the pictures are made for it:
 - Shoes and hair keep the file's UVs; when those overlap (over 5 % of the texels), the detail step turns itself off and says so.
 - **Owner's tee in Chromium (1024 px):** noisy pattern gone, the hem stitch and the neck rib with its stitch line show in the clay
   and textured looks; 569,412 file triangles, 93 % of the garment's picture area covered, 26 % with marked detail, mean tilt 6.4°;
-  bake 1.7–2.3 s (node); colour JPEG 155 KB, normal 117 KB. Not reproduced: the **cuff stitch**, 7 mm from the sleeve's end in the
-  file, does not show even without the cut (it is lost before, where the outer layer is picked at the rolled edge). A faint chart
-  seam can show where two charts meet on the chest.
+  bake 1.7–2.3 s (node); colour JPEG 155 KB, normal 117 KB. The cuff stitch and a strip down the chest were open (next item).
+- **Chart edges, owner's follow-up (2026-12-17):** with the cutting of file triangles across charts, the strip down the chest is
+  gone; 98 % of the garment's picture area covered (was 93–95 %), 108,580 triangles and pieces cut, bake 2.8 s (node), page load
+  7.7 s, colour 159 KB, normal 117 KB. The **cuff stitch** is in the map: measured along the arm, the baked tilt peaks 14–22 mm
+  from the sleeve's end (the file's stitch, the end is slanted), and the side view shows it as a thin ring round the sleeve. It is
+  fainter than the hem's.
+- **Tried and dropped: more triangles along the openings.** The same budget, with a 3 cm band along the neck, hem and sleeve ends
+  kept finer (meshoptimizer with locked vertices, two passes: 1,207 → 2,226 triangles near the openings, 10,640 in all). The neck
+  rib got a little rounder, but the hem got worse: the finer band keeps the file's turn-up where the hem folds inward, it shows as
+  a zigzag line above the edge, the hem stitch is lost behind it and small facets appear. A milder share (1,637) did the same. Not
+  merged; a thicker, rounder edge needs the turn-up handled first.
 
 ## Engine (`tools/garment-studio/src/engine/`, pure TypeScript, runs in node and in the worker)
 | File | Does |
@@ -129,7 +140,8 @@ layout** and the pictures are made for it:
 No garment file is committed: the tests make their garments in code (a tube top as a shell with thickness, trousers with inward
 normals, box shoes, a hair cap) and fit them to the real bodies. `bake.test.ts` checks the detail map on surfaces made in code, the
 atlas bake on a thick shell (outer colour and ridges, nothing of the inner side) and a stitched tube top fitted to the real body
-(grooves and colours in its atlas; a file facing inwards gives the same). `atlas.test.ts` checks the layout (every triangle inside,
+(grooves and colours in its atlas; a file facing inwards gives the same), and a sheet folded 70° whose file triangles straddle the
+fold between two charts (cut and drawn on both: 99 % covered, 97 % when they are skipped). `atlas.test.ts` checks the layout (every triangle inside,
 none turned over, no texel shared between charts, one scale), the way back to the file and the capped cut line. `import.test.ts` builds a package and checks the importer, its refusals
 and its text changes on the real registry files (in memory).
 
@@ -138,7 +150,7 @@ and its text changes on the real registry files (in memory).
 - Shoes and hair are rigid pieces (scaled and moved, pushed out of the skin), not re-shaped.
 - A file without UVs gets knit UVs on a top and one flat colour elsewhere, and no stitch detail.
 - Shoes and hair: stitch detail where the file's UVs overlap with different surfaces is skipped (off entirely past 5 %). Tops and
-  bottoms: a length cut (hem, sleeve, leg) is a new edge, so the file's own hem stitching is gone with the cut part; a stitch closer
-  to an edge than the outer-layer step can follow (the owner's cuff, 7 mm) is lost.
+  bottoms: a length cut (hem, sleeve, leg) is a new edge, so the file's own hem stitching is gone with the cut part. The edges keep the
+  budget's even density: the cloth's thickness at a rolled hem is in the normal map, not in the silhouette.
 - The send flow (assets + db) was checked with a stand-in runtime in Chromium, not on the live page.
 - `assets/avatars` has a 6 MB limit: more garments need the owner's decision (smaller pictures, a higher limit, or fewer garments).
