@@ -886,7 +886,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Bilinen sınırlar:** kaynak kadın biçimli olduğu için biçim büyük ölçüde vücuttan ve dökülme adımından geliyor (renk, boy, kol boyu, bisiklet yaka kaynaktan); hafif karın yuvarlaklığı ve kalça çıkıntısı görünüyor; manşette rib bant yok; kumaş simülasyonu yok.
 - **Etiket:** `UI_ONLY` (3D, masaüstü Chromium) / `BACKEND_CONNECTED` (belge yolu aynı). **PR:** sahibin onayı bekleniyor (açılmadı).
 
-## 10bi. Giysi Atölyesi (giysi oturtma sayfası) — IN_PROGRESS (2026-12-17, sahibin isteği: "Araç sadece benim açtığım bir sayfa olsun … hepsini yapınca merge et")
+## 10bi. Giysi Atölyesi (giysi oturtma sayfası) — MERGED (PR #98; başlangıçta IN_PROGRESS, 2026-12-17, sahibin isteği: "Araç sadece benim açtığım bir sayfa olsun … hepsini yapınca merge et")
 - **Amaç:** sahibin açtığı özel bir sayfa: Meshy GLB yüklenir, Kadın/Erkek ve yuva (Üst/Alt/Ayakkabı/Saç) seçilir, giysi sabit bedene otomatik ölçeklenip oturtulur; kaydırıcı, hazır ayar, fırça ve animasyonla ince ayar; "Gönder" paketi sayfanın deposuna (assets + db `packages`) yazar, Claude okuyup uygulamaya ekler.
 - **Yapılan (bu dalda, commit edildi):** uygulama yuvaları (`39467f4`, şema 5); motor `tools/garment-studio/src/engine/` (yerleştirme, ışınla dış katman, açıklık seçimi konuma göre, sadeleştirme, oturtma, temiz kenar kesimi, fırça, deri ağırlıkları, gizlenen deri maskesi — ayakkabı/saçta "kapalılık" testi —, örgü dokusu, GLB dışa aktarım, `lengthScale`); sayfa `tools/garment-studio/{src/app,web}` (worker, three.js görünüm, Türkçe arayüz, geri al/yinele, gönder/indir); `build.mjs` → `dist/` (git'e girmez).
 - **Doğrulanan (çalıştırıldığı gibi):** `npx tsc -p tools/garment-studio/tsconfig.json --noEmit` temiz; Playwright ile derlenmiş sayfa 390×844 ve 1440×900'de: kadına tişört, erkeğe sentetik pantolon (boy alanı, paça kesimi, doku ve gönder sekmeleri, geri al, animasyon), erkek kazağında fırça ve yürüme; konsol hatası yok. Dört gerçek üst giysi (kadın/erkek tişört, kadın kazağı, erkek kazağı) node render'larında temiz.
@@ -901,12 +901,13 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
   - **Doğrulanan (çalıştırıldığı gibi):** başsız Chromium'da (1440×900 ve 390×844) yayımlanan dosya düzeniyle: kadına/erkeğe tüp üst, erkeğe pantolon (yürüme klibi), kadına ayakkabı, saç; sahte bir `claude` çalışma ortamıyla Gönder (paket 1,25 MB, db satırı doğru); konsol hatası yok.
   - **Doğrulanmadı:** sahibin gerçek bir Meshy dosyasıyla canlı sayfada Gönder; canlı sayfada sahibin oturumuyla assets/db yazımı; telefonda (iPhone Safari) sayfa; gerçek giysiler için tip tip uçtan uca (sahip dosya gönderdikçe). `assets/avatars` şu an ~4,9 MB / 6 MB: 2–3 giysiden sonra sahibin kararı gerekecek.
   - **Etiket:** Giysi Atölyesi `UI_ONLY` (araç; masaüstü Chromium). Uygulama yuvaları `UI_ONLY` (3D) / `BACKEND_CONNECTED` (belge yolu). Telefonda denenmedi.
+  - **Gerçek durum:** PR [#98](https://github.com/aliq0330/socialhub-mobile/pull/98) (PR #97'nin commit'leri dahil) açıldı, CI başarılı, sahibin onayıyla (`hepsini yapınca merge et`, birleştirme izni oturumda ayrıca verildi) `main`'e birleşti (`e30eed5`); GitHub #97'yi de birleşmiş saydı. Birleşme sonrası CI, Web ve Deploy başarılı (Deploy: checks, database-plan, functions, app başarılı; database atlandı, bekleyen migration yok). Uygulama `preview` güncellemesi Deploy'un `app` adımıyla gitti; **telefonda denenmedi**. Durum: **MERGED** (araç `UI_ONLY`).
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-17 (üçüncü kayıt)
 - **Görev:** Giysi Atölyesi'ne devir belgesinden devam (bölüm 10bi): studio testleri çalıştırıldı ve buldukları motor hataları düzeltildi, npm betikleri ve CI, sayfa claude.ai'da oluşturuldu, içe aktarma aracı ve testleri, dokümanlar (`docs/GARMENT-STUDIO.md`, RULES M.4/M.5, `docs/AVATAR-CREATOR.md`, CLAUDE.md).
 - **Önemli dosyalar:** `tools/garment-studio/src/{engine/place.ts,engine/layers.ts,engine/fit.ts,engine/pipeline.ts,engine/params.ts,app/files.ts,app/main.ts,app/worker.ts,app/viewer.ts,import/registry.ts,import/cli.ts}`, `tools/garment-studio/__tests__/{studio,import}.test.ts`, `package.json`, `.github/workflows/ci.yml`, `src/features/avatar/creator3d/__tests__/avatars.test.ts`.
-- **Son durum:** `tsc` temiz (kök + studio); `npm test` 1151/1151 (studio testleri dahil); `i18n:check` 63/63; masaüstü Chromium'da görüldü; telefonda ve sahibin gerçek dosyasıyla denenmedi.
+- **Son durum:** `tsc` temiz (kök + studio); `npm test` 1151/1151 (studio testleri dahil); `i18n:check` 63/63; masaüstü Chromium'da görüldü; telefonda ve sahibin gerçek dosyasıyla denenmedi. PR #98 `main`'e birleşti (`e30eed5`), birleşme sonrası CI/Web/Deploy başarılı.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-17 (ikinci kayıt)
