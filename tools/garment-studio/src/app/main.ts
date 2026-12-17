@@ -517,6 +517,7 @@ function renderPane(): void {
     const rows = slidersFor('cut', slot);
     if (slot === 'top' || slot === 'bottom') {
       html += `<div class="row"><div class="top"><label for="se">Düz kenarlar</label><span class="sw"><input type="checkbox" id="se" data-bool="straightEdges" ${prm.straightEdges ? 'checked' : ''}></span></div><div class="hint">Yaka, etek ve kol ağızlarındaki tırtıklı kenarı düzgün bir çizgiyle keser; en çok 6 mm, kenardaki dikişli şerit kalır.</div></div>`;
+      html += `<div class="row"><div class="top"><label for="te">Kalın kenarlar</label><span class="sw"><input type="checkbox" id="te" data-bool="thickEdges" ${prm.thickEdges ? 'checked' : ''}></span></div><div class="hint">Yaka, etek ve kol ağızlarını kumaşın kalınlığı kadar yuvarlak kıvırır; kalınlık dosyadan ölçülür. Şerit bütçenin üstüne eklenir; 12 000 sınırına sığmazsa daha az sıra (bütçeyi düşürünce daha yuvarlak).</div></div>`;
     }
     html += rows.length ? rows.map(sliderRow).join('') : '<p class="note">Bu yuvada kesim yok: ayakkabı ve saç olduğu gibi kalır.</p>';
   } else if (tab === 'look') {
@@ -681,6 +682,9 @@ $('pane').addEventListener('change', (e) => {
     void refit();
   } else if (t.dataset.bool === 'straightEdges') {
     setParams({ ...prm, straightEdges: t.checked }, true);
+    void refit();
+  } else if (t.dataset.bool === 'thickEdges') {
+    setParams({ ...prm, thickEdges: t.checked }, true);
     void refit();
   } else if (t.id === 'knitc') {
     setParams({ ...prm, knitColour: unhex(t.value) }, true);
