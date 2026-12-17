@@ -21,7 +21,7 @@ const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   pinned: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, backgroundColor: t.colors.surface, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   day: { alignItems: 'center' as const, paddingVertical: t.spacing.sm },
-  dayText: { paddingHorizontal: t.spacing.md, paddingVertical: 2, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceSecondary },
+  dayText: { paddingTop: 6, paddingBottom: 8 },
   older: { alignItems: 'center' as const, paddingVertical: t.spacing.md },
 });
 
@@ -121,7 +121,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
           return (
             <View>
               {startsNewDay(list, chronological) ? (
-                <View style={styles.day}><View style={styles.dayText}><Text variant="caption" tone="secondary">{formatDate(item.createdAt, 'weekday')} · {formatTime(item.createdAt)}</Text></View></View>
+                <View style={styles.day}><View style={styles.dayText}><Text variant="caption" tone="muted">{formatDate(item.createdAt, 'weekday')} · {formatTime(item.createdAt)}</Text></View></View>
               ) : null}
               <MessageBubble
                 message={item}

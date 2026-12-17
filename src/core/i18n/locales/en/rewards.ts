@@ -223,6 +223,10 @@ export default {
     notPlayed: 'Not played yet',
     profileHint: 'Level, coins, missions, garage and leaderboards.',
     open: 'Open',
+    heading: 'Rewards',
+    levelShort: 'Level',
+    xpOf: '{{xp}} / {{next}} XP',
+    xpOnly: '{{xp}} XP',
   },
   career: {
     title: '{{game}} career',

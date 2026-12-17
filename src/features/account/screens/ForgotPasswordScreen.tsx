@@ -34,7 +34,7 @@ export function ForgotPasswordScreen() {
   };
 
   return (
-    <AuthLayout title={t('auth.forgotPasswordScreen.resetPassword')} subtitle={t('auth.forgotPasswordScreen.enterEmailWeSendLink')} icon="key">
+    <AuthLayout title={t('auth.forgotPasswordScreen.resetPassword')} subtitle={t('auth.forgotPasswordScreen.enterEmailWeSendLink')}>
       {error ? <Notice tone="error" message={error} /> : null}
       {sent ? (
         <Notice

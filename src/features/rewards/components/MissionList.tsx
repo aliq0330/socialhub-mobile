@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, Card, EmptyState, ErrorState, LoadingState, Notice, ProgressBar, Text } from '@/shared/components';
 
 import { useEconomyLabels } from './economyLabels';
@@ -10,7 +10,7 @@ import { useClaimMission, useMissionList } from '../hooks/useEconomy';
 
 const createStyles = (t: Theme) => ({
   gap: { gap: t.spacing.md },
-  mission: { gap: t.spacing.sm },
+  mission: { paddingVertical: 12, gap: 8, alignItems: 'stretch' as const },
   head: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, gap: t.spacing.md },
   title: { flex: 1, gap: 2 },
 });
@@ -20,6 +20,7 @@ export function MissionList({ scope }: { scope: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const labels = useEconomyLabels();
+  const { colors } = useTheme();
   const q = useMissionList(scope);
   const claim = useClaimMission();
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
@@ -46,25 +47,32 @@ export function MissionList({ scope }: { scope: string }) {
   return (
     <View style={styles.gap}>
       {notice ? <Notice tone={notice.tone} message={notice.message} /> : null}
-      {missions.map((m) => (
-        <Card key={m.id} style={styles.mission}>
-          <View style={styles.head}>
-            <View style={styles.title}>
-              <Text variant="bodyStrong">{labels.mission(m.id)}</Text>
-              <Text variant="caption" tone="secondary">
-                {t(`rewards.missions.period.${m.period}`)} · {t('rewards.missions.reward', { xp: formatNumber(m.rewardXp), coins: formatNumber(m.rewardCoins) })}
-              </Text>
+      <Card padded={false}>
+        <View style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
+          {missions.map((m, i) => (
+            <View key={m.id} style={[styles.mission, i < missions.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.border }]}>
+              <View style={styles.head}>
+                <View style={styles.title}>
+                  <Text variant="bodyStrong">{labels.mission(m.id)}</Text>
+                  <Text variant="caption" tone="muted">{t(`rewards.missions.period.${m.period}`)}</Text>
+                </View>
+                <Text variant="captionStrong" tone="accent" style={{ fontVariant: ['tabular-nums'] }}>{t('rewards.missions.reward', { xp: formatNumber(m.rewardXp), coins: formatNumber(m.rewardCoins) })}</Text>
+              </View>
+              <View style={styles.head}>
+                <View style={{ flex: 1 }}>
+                  <ProgressBar value={Math.min(1, m.progress / m.target)} height={6} />
+                </View>
+                <Text variant="caption" tone="muted" style={{ minWidth: 34, textAlign: 'right', fontVariant: ['tabular-nums'] }}>{Math.min(m.progress, m.target)}/{m.target}</Text>
+              </View>
+              {m.claimed ? (
+                <Text variant="captionStrong" tone="success">{t('rewards.missions.done')}</Text>
+              ) : m.completed ? (
+                <Button compact label={t('rewards.missions.claim')} icon="star" disabled={busy === m.id} loading={busy === m.id} onPress={() => void onClaim(m.id, m.rewardCoins, m.rewardXp)} />
+              ) : null}
             </View>
-            {m.claimed ? (
-              <Text variant="captionStrong" tone="secondary">{t('rewards.missions.done')}</Text>
-            ) : (
-              <Button compact label={t('rewards.missions.claim')} icon="gift-outline" disabled={!m.completed || busy === m.id} loading={busy === m.id} onPress={() => void onClaim(m.id, m.rewardCoins, m.rewardXp)} />
-            )}
-          </View>
-          <ProgressBar value={Math.min(1, m.progress / m.target)} height={6} />
-          <Text variant="caption" tone="muted">{t('rewards.missions.progress', { progress: Math.min(m.progress, m.target), target: m.target })}</Text>
-        </Card>
-      ))}
+          ))}
+        </View>
+      </Card>
     </View>
   );
 }

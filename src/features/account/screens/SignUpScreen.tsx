@@ -67,7 +67,6 @@ export function SignUpScreen() {
     <AuthLayout
       title={t('auth.signUpScreen.createAccount')}
       subtitle={t('auth.signUpScreen.pickUsernameThenConfirmEmail')}
-      icon="person-add"
       footer={
         <Text variant="caption" tone="secondary">
           {t('auth.signUpScreen.alreadyAccount')}{' '}

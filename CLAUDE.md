@@ -29,7 +29,7 @@ Modules talk through their public entry points only (`index.ts` or `public.ts`);
 - **Realtime:** Postgres for rooms/membership, Broadcast for movement/emotes (~12.5 Hz, validate on receive), Presence for "who is here" (`docs/REALTIME-SYNC.md`).
 - **i18n (Phase 5):** Turkish (default) and English. No hard-coded UI text: every string is a key in `src/core/i18n/locales/{en,tr}/`; run `npm run i18n:check`.
   Language order: explicit user choice > device language > Turkish. Dates, numbers and plurals go through `src/core/i18n`. See `docs/I18N-ARCHITECTURE.md` and `docs/TRANSLATION-GLOSSARY.md`.
-- **UI/UX:** styles via `useStyles(createStyles)`, no raw hex in screens; layouts must survive long English text and Turkish characters.
+- **UI/UX:** styles via `useStyles(createStyles)`, no raw hex in screens; layouts must survive long English text and Turkish characters. One design system (`docs/design/DESIGN_SYSTEM.md`, RULES.md C.10): shared components only, menus/pickers in `Sheet`/`ActionMenu`, switches `Toggle`, no raw `Switch`/`Modal`.
 - **Messaging (Phase 5 chat):** one message core for DMs, groups and community channels; clients only read tables and call SECURITY DEFINER functions; realtime topics are private and
   only a hint (catch up with `after_seq`); files in private buckets with signed URLs; multi-user claims need real independent users (`supabase/verification/live_chat.py`). Rules: RULES.md section I; docs: `docs/CHAT-ARCHITECTURE.md`, `docs/CHAT-SECURITY-RLS.md`.
 - **Performance:** mobile first; 3D budget in `docs/MOBILE-3D-PERFORMANCE.md`; nearest-N avatars at full detail.

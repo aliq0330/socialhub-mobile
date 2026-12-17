@@ -223,6 +223,10 @@ export default {
     notPlayed: 'Henüz oynanmadı',
     profileHint: 'Seviye, coin, görevler, garaj ve sıralamalar.',
     open: 'Aç',
+    heading: 'Ödüller',
+    levelShort: 'Seviye',
+    xpOf: '{{xp}} / {{next}} XP',
+    xpOnly: '{{xp}} XP',
   },
   career: {
     title: '{{game}} kariyeri',

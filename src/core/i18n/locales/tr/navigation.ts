@@ -6,6 +6,7 @@ export default {
   },
   tabs: {
     home: 'Ana sayfa',
+    world: 'Dünya',
   },
   worldLayout: {
     newEvent: 'Yeni etkinlik',

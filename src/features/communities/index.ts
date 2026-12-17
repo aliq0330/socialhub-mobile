@@ -1,5 +1,6 @@
-import { withModuleGate, type FeatureModule } from '@/core/modules';
+import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
+import { CommunitiesStat } from './components/CommunitiesStat';
 import { RecommendedCommunitiesSection } from './components/RecommendedCommunitiesSection';
 import { manifest } from './manifest';
 import { ChannelScreen as ChannelScreenBase } from './screens/ChannelScreen';
@@ -13,6 +14,7 @@ import { JoinCommunityScreen as JoinCommunityScreenBase } from './screens/JoinCo
 export const communitiesModule: FeatureModule = {
   manifest,
   contributions: {
+    profileStats: [{ id: 'communities.stat', order: 20, component: withSectionGate(manifest.id, CommunitiesStat) }],
     homeSections: [{ id: 'communities.recommended', order: 30, component: RecommendedCommunitiesSection }],
   },
 };

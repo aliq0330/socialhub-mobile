@@ -1,8 +1,9 @@
-import { Pressable, View } from 'react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
 
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Chip, Icon, Text } from '@/shared/components';
+import { Chip, Segmented, Tabs, Text, TextField } from '@/shared/components';
 
 import { avatarClip } from '../engine/animations';
 import { clothesFor, withoutClothes } from '../engine/clothes';
@@ -15,48 +16,49 @@ import { FacePanel } from './FacePanel';
 const createStyles = (t: Theme) => ({
   root: { gap: t.spacing.lg },
   group: { gap: t.spacing.sm },
-  cards: { flexDirection: 'row' as const, gap: t.spacing.md },
-  card: {
-    flex: 1,
-    minHeight: 88,
-    borderRadius: t.radius.lg,
-    borderWidth: 2,
-    borderColor: t.colors.border,
-    backgroundColor: t.colors.surfaceSecondary,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    gap: t.spacing.xs,
-    padding: t.spacing.md,
-  },
-  cardOn: { borderColor: t.colors.primary },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
 });
+
+type PanelTab = 'body' | 'face' | 'clothes' | 'animation';
 
 interface Props {
   config: AvatarCreatorConfig;
   onChange: (next: AvatarCreatorConfig) => void;
   /** The creator shows the face up close (`true`) while the face is being set, the whole body otherwise. */
   onFocusFace?: (on: boolean) => void;
+  name: string;
+  onNameChange: (name: string) => void;
+}
+
+/** Man / woman switch. A garment is made for one body: none follows to the other one. */
+export function SexSwitch({ config, onChange, onFocusFace }: Pick<Props, 'config' | 'onChange' | 'onFocusFace'>) {
+  const t = useT();
+  return (
+    <Segmented<Sex>
+      accessibilityLabel={t('avatarCreator.ui.chooseBody')}
+      options={SEXES.map((sex) => ({ value: sex, label: sexLabel(sex) }))}
+      value={config.sex}
+      onChange={(sex) => {
+        onFocusFace?.(false);
+        if (sex !== config.sex) onChange({ ...withoutClothes(config), sex });
+      }}
+    />
+  );
 }
 
 /**
- * The creator's whole panel: pick the man or the woman, the face (eyes, brows, mouth, shape, colours), the clothes (only garments
- * made for that body are offered) and the animation that plays on the profile page.
+ * The creator's panel below the stage, in four tabs: the character (name, fixed body), the face (eyes, brows, mouth, shape,
+ * colours), the clothes (only garments made for that body are offered) and the animation that plays on the profile page.
  */
-export function AvatarChoicePanel({ config, onChange, onFocusFace }: Props) {
+export function AvatarChoicePanel({ config, onChange, onFocusFace, name, onNameChange }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const [tab, setTab] = useState<PanelTab>('face');
   const current = avatarClip(config);
 
   // only the slots that have a garment for this body are offered
   const slots = CLOTH_SLOTS.map((slot) => ({ slot, clothes: clothesFor(config.sex, slot) })).filter((s) => s.clothes.length > 0);
 
-  const pickSex = (sex: Sex) => {
-    onFocusFace?.(false);
-    if (sex === config.sex) return;
-    // a garment is made for one body: none follows to the other one
-    onChange({ ...withoutClothes(config), sex });
-  };
   const pickCloth = (slot: ClothSlot, id: ClothId | null) => {
     onFocusFace?.(false);
     const next: AvatarCreatorConfig = { ...config };
@@ -68,72 +70,79 @@ export function AvatarChoicePanel({ config, onChange, onFocusFace }: Props) {
     onFocusFace?.(false);
     onChange({ ...config, animation });
   };
+  const change = (next: PanelTab) => {
+    setTab(next);
+    onFocusFace?.(next === 'face');
+  };
 
   return (
-    <View style={styles.root}>
-      <View style={styles.group}>
-        <Text variant="captionStrong" tone="secondary">
-          {t('avatarCreator.ui.chooseBody')}
-        </Text>
-        <View style={styles.cards} accessibilityRole="radiogroup">
-          {SEXES.map((sex) => (
-            <Pressable
-              key={sex}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: sex === config.sex }}
-              onPress={() => pickSex(sex)}
-              style={[styles.card, sex === config.sex && styles.cardOn]}
-            >
-              <Icon name={sex === 'male' ? 'male-outline' : 'female-outline'} tone={sex === config.sex ? 'accent' : 'secondary'} />
-              <Text variant="bodyStrong">{sexLabel(sex)}</Text>
-              <Text variant="caption" tone="secondary">
-                {AVATAR_HEIGHT_CM[sex]} cm
-              </Text>
-            </Pressable>
-          ))}
+    <View style={{ gap: 16 }}>
+      <View style={{ marginHorizontal: -20 }}>
+        <View style={{ paddingHorizontal: 8 }}>
+          <Tabs<PanelTab>
+            value={tab}
+            onChange={change}
+            options={[
+              { value: 'body', label: t('avatarCreator.ui.chooseBody') },
+              { value: 'face', label: t('avatarCreator.ui.chooseFace') },
+              { value: 'clothes', label: t('avatarCreator.ui.chooseClothes') },
+              { value: 'animation', label: t('avatarCreator.ui.chooseAnimation') },
+            ]}
+          />
         </View>
-        <Text variant="caption" tone="muted">
-          {t('avatarCreator.ui.fixedNote')}
-        </Text>
       </View>
-      <FacePanel config={config} onChange={onChange} onFocusFace={() => onFocusFace?.(true)} />
-      <View style={styles.group}>
-        <Text variant="captionStrong" tone="secondary">
-          {t('avatarCreator.ui.chooseClothes')}
-        </Text>
-        {slots.length === 0 ? (
-          <Text variant="caption" tone="muted">
-            {t('avatarCreator.ui.noClothes')}
+
+      {tab === 'body' ? (
+        <View style={styles.root}>
+          <TextField label={t('avatarCreator.ui.nameLabel')} placeholder={t('avatarCreator.ui.namePlaceholder')} value={name} onChangeText={onNameChange} maxLength={40} />
+          <View style={styles.group}>
+            <Text variant="captionStrong">{sexLabel(config.sex)}</Text>
+            <Text variant="caption" tone="secondary">
+              {t('avatarCreator.ui.heightCm', { cm: AVATAR_HEIGHT_CM[config.sex], note: t('avatarCreator.ui.fixedNote') })}
+            </Text>
+          </View>
+        </View>
+      ) : null}
+
+      {tab === 'face' ? <FacePanel config={config} onChange={onChange} onFocusFace={() => onFocusFace?.(true)} /> : null}
+
+      {tab === 'clothes' ? (
+        <View style={styles.root}>
+          <Text variant="caption" tone="secondary">
+            {t('avatarCreator.ui.chooseClothes')}
           </Text>
-        ) : (
-          slots.map(({ slot, clothes }) => (
-            <View key={slot} style={styles.group}>
-              <Text variant="caption" tone="secondary">
-                {clothSlotLabel(slot)}
-              </Text>
-              <View style={styles.chips}>
-                <Chip label={t('avatarCreator.ui.clothesNone')} selected={!config[slot]} onPress={() => pickCloth(slot, null)} />
-                {clothes.map((c) => (
-                  <Chip key={c.id} label={clothLabel(c.id)} selected={config[slot] === c.id} onPress={() => pickCloth(slot, c.id)} />
-                ))}
+          {slots.length === 0 ? (
+            <Text variant="caption" tone="muted">
+              {t('avatarCreator.ui.noClothes')}
+            </Text>
+          ) : (
+            slots.map(({ slot, clothes }) => (
+              <View key={slot} style={styles.group}>
+                <Text variant="captionStrong">{clothSlotLabel(slot)}</Text>
+                <View style={styles.chips}>
+                  <Chip label={t('avatarCreator.ui.clothesNone')} selected={!config[slot]} onPress={() => pickCloth(slot, null)} />
+                  {clothes.map((c) => (
+                    <Chip key={c.id} label={clothLabel(c.id)} selected={config[slot] === c.id} onPress={() => pickCloth(slot, c.id)} />
+                  ))}
+                </View>
               </View>
-            </View>
-          ))
-        )}
-      </View>
-      <View style={styles.group}>
-        <Text variant="captionStrong" tone="secondary">
-          {t('avatarCreator.ui.chooseAnimation')}
-        </Text>
-        <Text variant="caption" tone="muted">
-          {t('avatarCreator.ui.animationHint')}
-        </Text>
-        <View style={styles.chips}>
-          {AVATAR_CLIPS.map((clip) => (
-            <Chip key={clip} label={clipLabel(clip)} selected={clip === current} onPress={() => pickClip(clip)} />
-          ))}
+            ))
+          )}
         </View>
-      </View>
+      ) : null}
+
+      {tab === 'animation' ? (
+        <View style={styles.group}>
+          <Text variant="caption" tone="secondary">
+            {t('avatarCreator.ui.animationHint')}
+          </Text>
+          <View style={styles.chips}>
+            {AVATAR_CLIPS.map((clip) => (
+              <Chip key={clip} label={clipLabel(clip)} selected={clip === current} onPress={() => pickClip(clip)} />
+            ))}
+          </View>
+        </View>
+      ) : null}
     </View>
   );
 }

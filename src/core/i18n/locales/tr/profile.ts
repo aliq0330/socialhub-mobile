@@ -59,7 +59,7 @@ export default {
   profileSection: {
     accountExistsButItsProfile: 'Hesabınız var ancak profiliniz yüklenemedi.',
     demoProfileAccount: 'Demo profili · hesap değil',
-    publicView: 'Herkese açık görünüm',
+    rewards: 'Ödüller',
   },
   publicProfileScreen: {
     goBack: 'Geri dön',
@@ -99,5 +99,12 @@ export default {
     imageTooLargeLimitMB: 'Görsel çok büyük. Sınır {{value}} MB.',
     useLeastCharacters: 'En az {{min}} karakter kullanın.',
     useMostCharacters: 'En fazla {{max}} karakter kullanın.',
+  },
+  stage: {
+    share: 'Profili paylaş',
+  },
+  stats: {
+    xp: 'XP',
+    level: 'Seviye {{level}}',
   },
 } as const;

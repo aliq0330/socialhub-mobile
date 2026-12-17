@@ -74,6 +74,7 @@ export default {
     owner: 'Owner',
     unread: 'New messages',
     notFound: 'This community could not be opened.',
+    memberOf: 'You are a member',
   },
   create: {
     name: 'Name',

@@ -10,7 +10,7 @@ export const venuesModule: FeatureModule = {
   manifest,
   contributions: {
     // Shows between the welcome card and the first content sections of Home.
-    homeSections: [{ id: 'venues.virtual-places', order: 5, component: VirtualPlacesSection }],
+    homeSections: [{ id: 'venues.virtual-places', order: 25, component: VirtualPlacesSection }],
   },
 };
 

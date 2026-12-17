@@ -18,14 +18,6 @@ export default {
     withdraw: 'Withdraw request',
   },
   agenda: {
-    eventCount_one: '{{count}} event',
-    eventCount_other: '{{count}} events',
-    month: 'Month',
-    next: 'Next',
-    nothingThatDay: 'Nothing on this day.',
-    previous: 'Previous',
-    today: 'Today',
-    week: 'Week',
   },
   card: {
     going: '{{count}}/{{capacity}} going',
@@ -76,10 +68,10 @@ export default {
     startsInHours_other: 'Starts in {{count}} hours',
     startsInMinutes_one: 'Starts in {{count}} minute',
     startsInMinutes_other: 'Starts in {{count}} minutes',
-    title: 'Event',
     waiting_one: '{{count}} waiting',
     waiting_other: '{{count}} waiting',
     waitlistedNotice: 'You are on the waitlist.',
+    share: 'Share',
   },
   errors: {
     capacityBelowGoing: 'The limit cannot be lower than the number of people already going.',
@@ -196,17 +188,17 @@ export default {
     speaker: 'Speaker',
   },
   screen: {
-    agenda: 'Agenda',
     allCategories: 'All',
-    create: 'Create an event',
     emptyCreated: 'You have not created an event yet.',
     emptyDescription: 'Events that match will show up here.',
     emptyInvited: 'No invitations right now.',
     emptyTitle: 'No events here',
-    list: 'List',
     search: 'Search events',
     unavailableMessage: 'Events need the online service, which is not set up in this build. Nothing is shown instead of made-up events.',
     unavailableTitle: 'Events are not available',
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+    createShort: 'Create event',
   },
   statuses: {
     cancelled: 'Cancelled',
@@ -230,7 +222,6 @@ export default {
   },
   upcomingEventsSection: {
     newEventsShowUpHere: 'New events will show up here.',
-    planWeek: 'Plan your week',
     upcomingEvents: 'Upcoming events',
   },
 } as const;

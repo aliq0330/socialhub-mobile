@@ -50,19 +50,20 @@ function RootStack() {
         {/* Every screen of the app lives behind this guard: signed-out users cannot reach them. */}
         <Stack.Protected guard={inApp}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="events/index" options={{ title: t('common.shared.events') }} />
+          <Stack.Screen name="create" options={{ headerShown: false, presentation: 'modal' }} />
+          <Stack.Screen name="events/index" options={{ headerShown: false }} />
           <Stack.Screen name="events/new" options={{ title: t('events.form.newTitle') }} />
-          <Stack.Screen name="events/[id]/index" options={{ title: t('events.detail.title') }} />
+          <Stack.Screen name="events/[id]/index" options={{ headerShown: false }} />
           <Stack.Screen name="events/[id]/edit" options={{ title: t('events.form.editTitle') }} />
           <Stack.Screen name="events/[id]/people" options={{ title: t('events.people.title') }} />
-          <Stack.Screen name="rewards/index" options={{ title: t('rewards.center.title') }} />
+          <Stack.Screen name="rewards/index" options={{ headerShown: false }} />
           <Stack.Screen name="rewards/game/[gameId]" options={{ title: t('rewards.career.screenTitle') }} />
           <Stack.Screen name="rewards/items/[scope]" options={{ title: t('rewards.economy.itemsScreenTitle') }} />
           <Stack.Screen name="rewards/leaderboard" options={{ title: t('rewards.leaderboard.title') }} />
           <Stack.Screen name="rewards/wallet" options={{ title: t('rewards.wallet.title') }} />
           <Stack.Screen name="rewards/gifts" options={{ title: t('rewards.gifts.title') }} />
           <Stack.Screen name="rewards/showcase" options={{ title: t('rewards.showcase.title') }} />
-          <Stack.Screen name="games/index" options={{ title: t('common.shared.games') }} />
+          <Stack.Screen name="games/index" options={{ headerShown: false }} />
           <Stack.Screen name="games/[gameId]/index" options={{ title: t('common.shared.games') }} />
           <Stack.Screen name="games/[gameId]/new" options={{ title: t('games.create.title') }} />
           <Stack.Screen name="games/[gameId]/match" options={{ title: t('games.match.title') }} />
@@ -86,7 +87,7 @@ function RootStack() {
           <Stack.Screen name="venue/[id]" options={{ title: t('navigation.rootStack.venue') }} />
           <Stack.Screen name="venue-room/[roomId]" options={{ title: t('navigation.rootStack.room') }} />
           <Stack.Screen name="world" options={{ headerShown: false }} />
-          <Stack.Screen name="settings" options={{ title: t('navigation.rootStack.settings') }} />
+          <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="edit-profile" options={{ title: t('common.shared.editProfile') }} />
           <Stack.Screen name="privacy" options={{ title: t('common.shared.privacy') }} />
           <Stack.Screen name="user/[username]" options={{ title: t('common.shared.profile') }} />
@@ -97,7 +98,7 @@ function RootStack() {
           <Stack.Screen name="chat/new" options={{ title: t('messages.newChat.title') }} />
           <Stack.Screen name="chat/new-group" options={{ title: t('messages.group.newTitle') }} />
           <Stack.Screen name="chat/info/[id]" options={{ title: t('messages.group.infoTitle') }} />
-          <Stack.Screen name="chat/notifications" options={{ title: t('messages.notifications.title') }} />
+          <Stack.Screen name="chat/notifications" options={{ headerShown: false }} />
           <Stack.Screen name="chat/join/[token]" options={{ title: t('messages.group.joinTitle') }} />
           <Stack.Screen name="avatar" options={{ headerShown: false }} />
         </Stack.Protected>

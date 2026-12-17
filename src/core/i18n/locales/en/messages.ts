@@ -1,6 +1,5 @@
 export default {
   messagesScreen: {
-    chatsFriendsCommunities: 'Chats with friends and communities',
     conversationsYet: 'No conversations yet',
     demoConversationsSendingReceivingMessa: 'Demo conversations. Sending and receiving messages needs the backend.',
     startChatFriendShowUp: 'Start a chat with a friend and it will show up here.',
@@ -11,7 +10,6 @@ export default {
     filterDirect: 'Direct',
     filterGroups: 'Groups',
     searchPlaceholder: 'Search chats',
-    searchLabel: 'Search chats',
     newChat: 'New chat',
     nothingHere: 'Nothing here',
     nothingHereText: 'No chats match this view.',
@@ -93,7 +91,6 @@ export default {
     reasonSexual: 'Sexual content',
     reasonOther: 'Something else',
     react: 'React {{emoji}}',
-    close: 'Close',
   },
   attach: {
     photo: 'Photo or video',
@@ -191,6 +188,9 @@ export default {
     game_invite: '{{sender_name}} invited you to play in {{room_name}}',
     unknown: 'New activity',
     pushNote: 'Push notifications to your phone are not enabled yet. Alerts appear here.',
+    heading: 'Notifications',
+    groupNew: 'New',
+    groupEarlier: 'Earlier',
   },
   system: {
     group_created: '{{actor}} created the group',

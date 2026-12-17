@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Card, Chip, EmptyState, ErrorState, ListItem, LoadingState, Notice, Screen, SectionHeader, Text } from '@/shared/components';
+import { Card, Chip, EmptyState, ErrorState, ListItem, LoadingState, Notice, Screen, SectionHeader, Text, Toggle } from '@/shared/components';
 
 import { usePrivacySettings, useUpdatePrivacySettings } from '../hooks/useAccountData';
 import { useAuthState } from '../hooks/useAuth';
@@ -76,10 +76,9 @@ export function PrivacySettingsScreen() {
             title={t('settings.privacySettingsScreen.showWhenIAmOnline')}
             subtitle={t('settings.privacySettingsScreen.offDefault')}
             trailing={
-              <Switch
+              <Toggle
                 value={settings.showOnlineStatus}
                 onValueChange={(value) => void change({ showOnlineStatus: value })}
-                trackColor={{ true: colors.primary, false: colors.surfaceSecondary }}
                 accessibilityLabel={t('settings.privacySettingsScreen.showWhenIAmOnline')}
               />
             }
@@ -87,10 +86,9 @@ export function PrivacySettingsScreen() {
           <ListItem
             title={t('settings.privacySettingsScreen.allowFriendRequests')}
             trailing={
-              <Switch
+              <Toggle
                 value={settings.allowFriendRequests}
                 onValueChange={(value) => void change({ allowFriendRequests: value })}
-                trackColor={{ true: colors.primary, false: colors.surfaceSecondary }}
                 accessibilityLabel={t('settings.privacySettingsScreen.allowFriendRequests')}
               />
             }

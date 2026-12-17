@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Badge, Button, Card, EmptyState, ErrorState, ListItem, LoadingState, Screen, SectionHeader, Text } from '@/shared/components';
+import { Badge, Button, Card, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, NavBar, Screen, SectionHeader, Text } from '@/shared/components';
 
 import { AchievementList } from '../components/AchievementList';
 import { DailyLoginCard } from '../components/DailyLoginCard';
@@ -15,7 +15,6 @@ import { useEconomyMe, useEconomyUser, useSeason } from '../hooks/useEconomy';
 
 const createStyles = (t: Theme) => ({
   gap: { gap: t.spacing.lg },
-  wallet: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, gap: t.spacing.md },
   actions: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
 });
 
@@ -28,30 +27,23 @@ export function RewardsCenterScreen() {
   const me = useEconomyMe();
   const season = useSeason('global');
 
-  if (!live) return <Screen><EmptyState icon="log-in-outline" title={t('rewards.economy.signInTitle')} description={t('rewards.economy.signInHint')} /></Screen>;
-  if (me.isPending) return <Screen><LoadingState layout="list" count={3} /></Screen>;
-  if (me.isError || !me.data) return <Screen><ErrorState message={me.error?.message} onRetry={() => void me.refetch()} /></Screen>;
+  if (!live) return <Screen safeTop><NavBar /><EmptyState icon="log-in-outline" title={t('rewards.economy.signInTitle')} description={t('rewards.economy.signInHint')} /></Screen>;
+  if (me.isPending) return <Screen safeTop><NavBar /><LoadingState layout="list" count={3} /></Screen>;
+  if (me.isError || !me.data) return <Screen safeTop><NavBar /><ErrorState message={me.error?.message} onRetry={() => void me.refetch()} /></Screen>;
   const d = me.data;
 
   return (
-    <Screen refreshing={me.isRefetching} onRefresh={() => void me.refetch()}>
+    <Screen safeTop refreshing={me.isRefetching} onRefresh={() => void me.refetch()}>
+      <NavBar />
+      <Text variant="title" accessibilityRole="header">{t('rewards.center.heading')}</Text>
       <View style={styles.gap}>
-        <Card>
-          <View style={styles.wallet}>
-            <View>
-              <Text variant="overline" tone="secondary">{t('rewards.wallet.title')}</Text>
-              <Text variant="title">{t('rewards.rewardsSection.coins', { coins: formatNumber(d.wallet.balance) })}</Text>
-            </View>
-            <Button compact variant="secondary" label={t('rewards.wallet.history')} icon="receipt-outline" onPress={() => router.push(ROUTES.rewardsWallet as never)} />
-          </View>
-        </Card>
         <LevelCard
           title={t('rewards.center.globalLevel')}
           level={d.global.level}
           xp={d.global.xp}
           levelXp={d.global.levelXp}
           nextLevelXp={d.global.nextLevelXp}
-          right={d.global.streakDays > 0 ? <Badge label={t('rewards.rewardsSection.dayStreak', { streakDays: d.global.streakDays })} tone="warning" icon="flame" /> : undefined}
+          right={<><Badge label={t('rewards.rewardsSection.coins', { coins: formatNumber(d.wallet.balance) })} tone="primary" />{d.global.streakDays > 0 ? <Badge label={t('rewards.rewardsSection.dayStreak', { streakDays: d.global.streakDays })} /> : null}</>}
         />
         {season.data?.season ? (
           <Card style={{ gap: 4 }}>
@@ -61,6 +53,7 @@ export function RewardsCenterScreen() {
           </Card>
         ) : null}
         <View style={styles.actions}>
+          <Button compact variant="secondary" label={t('rewards.wallet.history')} icon="receipt-outline" onPress={() => router.push(ROUTES.rewardsWallet as never)} />
           <Button compact variant="secondary" label={t('rewards.leaderboard.title')} icon="podium-outline" onPress={() => router.push(ROUTES.rewardsLeaderboard('global') as never)} />
           <Button compact variant="secondary" label={t('rewards.center.globalStore')} icon="storefront-outline" onPress={() => router.push(ROUTES.rewardsItems('global') as never)} />
           <Button compact variant="secondary" label={d.giftsUnseen > 0 ? t('rewards.gifts.titleNew', { count: d.giftsUnseen }) : t('rewards.gifts.title')} icon="gift-outline" onPress={() => router.push(ROUTES.rewardsGifts as never)} />
@@ -76,11 +69,11 @@ export function RewardsCenterScreen() {
         </View>
         <View>
           <SectionHeader title={t('rewards.center.careers')} subtitle={t('rewards.center.careersHint')} />
-          <Card>
+          <ListGroup>
             {d.games.map((g) => {
               const c = d.careers.find((x) => x.gameId === g);
               return (
-                <ListItem
+                <ListRow
                   key={g}
                   title={labels.scope(g)}
                   subtitle={c ? t('rewards.center.careerLine', { games: c.games, wins: c.wins }) : t('rewards.center.notPlayed')}
@@ -89,7 +82,7 @@ export function RewardsCenterScreen() {
                 />
               );
             })}
-          </Card>
+          </ListGroup>
         </View>
         <View>
           <SectionHeader title={t('rewards.rewardsSection.achievements')} />

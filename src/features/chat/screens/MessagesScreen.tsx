@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { Chip, DemoDataNotice, Icon, QueryBoundary, Screen, TextField } from '@/shared/components';
+import { Chip, DemoDataNotice, IconButton, QueryBoundary, Screen, SearchField, Text } from '@/shared/components';
 
 import { useCurrentUserId } from '@/features/account/public';
 
@@ -44,29 +44,22 @@ export function MessagesScreen() {
   );
 
   return (
-    <Screen
-      title={t('common.shared.messages')}
-      subtitle={t('messages.messagesScreen.chatsFriendsCommunities')}
-      safeTop
-      refreshing={query.isRefetching}
-      onRefresh={() => void query.refetch()}
-      headerRight={
-        <View style={{ flexDirection: 'row', gap: 16 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('messages.list.openNotifications')} onPress={() => router.push(ROUTES.chatNotifications)} hitSlop={8}>
-            <Icon name="notifications-outline" size={24} />
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('messages.list.newChat')} onPress={() => router.push(ROUTES.chatNew)} hitSlop={8}>
-            <Icon name="create-outline" size={24} tone="accent" />
-          </Pressable>
+    <Screen safeTop refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
+      <View style={{ gap: 14 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Text variant="title" style={{ flex: 1 }} accessibilityRole="header">
+            {t('common.shared.messages')}
+          </Text>
+          <IconButton icon="bell" label={t('messages.list.openNotifications')} onPress={() => router.push(ROUTES.chatNotifications)} />
+          <IconButton icon="pen" variant="solid" label={t('messages.list.newChat')} onPress={() => router.push(ROUTES.chatNew)} />
         </View>
-      }
-    >
-      {isDemoChat ? <DemoDataNotice message={t('messages.messagesScreen.demoConversationsSendingReceivingMessa')} /> : null}
-      <TextField label={t('messages.list.searchLabel')} placeholder={t('messages.list.searchPlaceholder')} value={term} onChangeText={setTerm} autoCapitalize="none" autoCorrect={false} />
-      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        {FILTERS.map((f) => (
-          <Chip key={f} label={labels[f]} selected={filter === f} onPress={() => setFilter(f)} />
-        ))}
+        {isDemoChat ? <DemoDataNotice message={t('messages.messagesScreen.demoConversationsSendingReceivingMessa')} /> : null}
+        <SearchField value={term} onChangeText={setTerm} placeholder={t('messages.list.searchPlaceholder')} height={44} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
+          {FILTERS.map((f) => (
+            <Chip key={f} label={labels[f]} selected={filter === f} onPress={() => setFilter(f)} />
+          ))}
+        </ScrollView>
       </View>
       <QueryBoundary
         query={filtered}
@@ -74,10 +67,10 @@ export function MessagesScreen() {
         loadingCount={4}
         emptyTitle={filter === 'all' && !needle ? t('messages.messagesScreen.conversationsYet') : t('messages.list.nothingHere')}
         emptyDescription={filter === 'all' && !needle ? t('messages.messagesScreen.startChatFriendShowUp') : t('messages.list.nothingHereText')}
-        emptyIcon="chatbubbles-outline"
+        emptyIcon="messages"
       >
         {(conversations) => (
-          <View>
+          <View style={{ marginTop: -16 }}>
             {conversations.map((conversation) => (
               <ConversationRow key={conversation.id} conversation={conversation} me={me} onPress={() => router.push(ROUTES.chat(conversation.id))} onLongPress={() => setMenu(conversation)} />
             ))}

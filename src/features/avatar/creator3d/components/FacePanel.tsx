@@ -34,15 +34,16 @@ const createStyles = (t: Theme) => ({
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
   sliders: { gap: t.spacing.sm },
   colours: { gap: t.spacing.xs },
-  swatches: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: t.spacing.sm },
+  swatches: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, gap: 4 },
   swatch: {
     width: SWATCH,
     height: SWATCH,
     borderRadius: SWATCH / 2,
-    borderWidth: 2,
+    borderWidth: 1,
     borderColor: t.colors.border,
   },
-  swatchOn: { borderColor: t.colors.primary, borderWidth: 3 },
+  swatchRing: { width: SWATCH + 8, height: SWATCH + 8, borderRadius: (SWATCH + 8) / 2, borderWidth: 2, borderColor: 'transparent', alignItems: 'center' as const, justifyContent: 'center' as const },
+  swatchRingOn: { borderColor: t.colors.primary },
 });
 
 interface Props {
@@ -94,15 +95,18 @@ export function FacePanel({ config, onChange, onFocusFace }: Props) {
 
   return (
     <View style={styles.root}>
-      <View style={styles.head}>
-        <Text variant="captionStrong" tone="secondary" style={styles.title}>
-          {t('avatarCreator.ui.chooseFace')}
+      {changed ? (
+        <View style={styles.head}>
+          <Text variant="caption" tone="secondary" style={styles.title}>
+            {t('avatarCreator.ui.faceHint')}
+          </Text>
+          <Button label={t('avatarCreator.ui.faceReset')} compact variant="ghost" onPress={reset} />
+        </View>
+      ) : (
+        <Text variant="caption" tone="secondary">
+          {t('avatarCreator.ui.faceHint')}
         </Text>
-        {changed ? <Button label={t('avatarCreator.ui.faceReset')} compact variant="ghost" onPress={reset} /> : null}
-      </View>
-      <Text variant="caption" tone="muted">
-        {t('avatarCreator.ui.faceHint')}
-      </Text>
+      )}
       <View style={styles.chips}>
         {FACE_GROUPS.map((g) => (
           <Chip
@@ -199,11 +203,13 @@ function Swatches<T extends string>({
             accessibilityRole="radio"
             accessibilityLabel={label(id)}
             accessibilityState={{ selected: value === id }}
-            hitSlop={4}
+            hitSlop={2}
             onPress={() => onPick(id)}
-            // the colour is data (the colour itself), not a theme colour
-            style={[styles.swatch, { backgroundColor: colours[id] }, value === id && styles.swatchOn]}
-          />
+            style={[styles.swatchRing, value === id && styles.swatchRingOn]}
+          >
+            {/* the colour is data (the colour itself), not a theme colour */}
+            <View style={[styles.swatch, { backgroundColor: colours[id] }]} />
+          </Pressable>
         ))}
       </View>
     </View>

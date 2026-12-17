@@ -23,6 +23,8 @@ interface ScreenProps {
   refreshing?: boolean;
   onRefresh?: () => void;
   contentContainerStyle?: ScrollViewProps['contentContainerStyle'];
+  /** Space between the screen's blocks (default 24). */
+  gap?: number;
 }
 
 const createStyles = (t: Theme) => ({
@@ -48,11 +50,13 @@ export function Screen({
   refreshing,
   onRefresh,
   contentContainerStyle,
+  gap,
 }: ScreenProps) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const topPadding = safeTop ? insets.top + 8 : 8;
+  const topPadding = safeTop ? insets.top + 12 : 8;
+  const gapStyle = gap === undefined ? null : { gap };
 
   const header =
     title || headerRight ? (
@@ -75,7 +79,7 @@ export function Screen({
 
   if (!scroll) {
     return (
-      <View style={[styles.root, styles.content, { paddingTop: topPadding }]}>
+      <View style={[styles.root, styles.content, gapStyle, { paddingTop: topPadding }]}>
         {header}
         {children}
       </View>
@@ -85,7 +89,7 @@ export function Screen({
   return (
     <ScrollView
       style={styles.root}
-      contentContainerStyle={[styles.content, { paddingTop: topPadding }, contentContainerStyle]}
+      contentContainerStyle={[styles.content, gapStyle, { paddingTop: topPadding }, contentContainerStyle]}
       contentInsetAdjustmentBehavior="never"
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"

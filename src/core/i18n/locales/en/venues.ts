@@ -718,4 +718,14 @@ export default {
   zoneTile: {
     people: '{{label}}: {{count}} people',
   },
+  category: {
+    ceremony: 'Ceremony',
+    civic: 'Civic',
+    entertainment: 'Entertainment',
+    dining: 'Dining',
+    social: 'Social',
+    outdoor: 'Outdoor',
+    sports: 'Sports',
+    custom: 'Custom',
+  },
 } as const;

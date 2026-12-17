@@ -4,25 +4,26 @@ import { PanResponder, View, type LayoutChangeEvent } from 'react-native';
 import { useStyles, type Theme } from '@/core/theme';
 import { Text } from '@/shared/components';
 
-const THUMB = 26;
+const THUMB = 22;
 
 const createStyles = (t: Theme) => ({
-  root: { gap: t.spacing.xs },
+  root: { gap: 2 },
   head: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
   label: { flex: 1 },
-  hit: { height: 40, justifyContent: 'center' as const },
-  track: { height: 6, borderRadius: 3, backgroundColor: t.colors.surfaceSecondary, borderWidth: 1, borderColor: t.colors.border },
-  fill: { position: 'absolute' as const, top: 17, height: 6, borderRadius: 3, backgroundColor: t.colors.primary },
-  centre: { position: 'absolute' as const, top: 14, width: 2, height: 12, backgroundColor: t.colors.textMuted },
+  hit: { height: 36, justifyContent: 'center' as const },
+  track: { height: 4, borderRadius: 2, backgroundColor: t.colors.surfaceSecondary },
+  fill: { position: 'absolute' as const, top: 16, height: 4, borderRadius: 2, backgroundColor: t.colors.primary },
+  centre: { position: 'absolute' as const, top: 12, width: 2, height: 12, backgroundColor: t.colors.borderStrong },
   thumb: {
     position: 'absolute' as const,
     top: 7,
     width: THUMB,
     height: THUMB,
     borderRadius: THUMB / 2,
-    backgroundColor: t.colors.text,
-    borderWidth: 3,
-    borderColor: t.colors.primary,
+    backgroundColor: t.colors.knob,
+    borderWidth: 1,
+    borderColor: t.colors.borderStrong,
+    ...t.shadow.thumb,
   },
 });
 
@@ -105,10 +106,10 @@ export const CreatorSlider = memo(function CreatorSlider({ label, value, min, ma
   return (
     <View style={styles.root}>
       <View style={styles.head}>
-        <Text variant="caption" style={styles.label} numberOfLines={1}>
+        <Text variant="captionStrong" style={styles.label} numberOfLines={1}>
           {label}
         </Text>
-        <Text variant="captionStrong" tone="secondary">
+        <Text variant="caption" tone="secondary" style={{ fontVariant: ['tabular-nums'] }}>
           {format(shown)}
         </Text>
       </View>

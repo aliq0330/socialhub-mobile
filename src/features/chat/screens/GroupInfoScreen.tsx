@@ -1,14 +1,14 @@
 import * as Linking from 'expo-linking';
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Image, Pressable, Share, Switch, View } from 'react-native';
+import { Alert, Image, Pressable, Share, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { ROUTES } from '@/core/config';
 import { formatDate, useT } from '@/core/i18n';
 import { useCurrentUserId } from '@/features/account/public';
 import { useFriendsList } from '@/features/friends';
-import { Avatar, Button, ErrorState, Icon, ListItem, LoadingState, Notice, Screen, SectionHeader, Text, TextField } from '@/shared/components';
+import { Avatar, Button, ErrorState, Icon, ListItem, LoadingState, Notice, Screen, SectionHeader, Text, TextField, Toggle } from '@/shared/components';
 import { useTheme } from '@/core/theme';
 
 import { assignableRoles, can, outranks } from '../domain/permissions';
@@ -110,11 +110,11 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
 
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}><Icon name="notifications-off-outline" size={20} tone="secondary" /><Text variant="bodyStrong">{t('messages.group.muteChat')}</Text></View>
-        <Switch value={data.isMuted} onValueChange={(v) => void run(chatServices.chat.setState(conversationId, { muted: v }))} trackColor={{ true: colors.primary }} accessibilityLabel={t('messages.group.muteChat')} />
+        <Toggle value={data.isMuted} onValueChange={(v) => void run(chatServices.chat.setState(conversationId, { muted: v }))} accessibilityLabel={t('messages.group.muteChat')} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 }}><Icon name="pin-outline" size={20} tone="secondary" /><Text variant="bodyStrong">{t('messages.group.pinChat')}</Text></View>
-        <Switch value={data.isPinned} onValueChange={(v) => void run(chatServices.chat.setState(conversationId, { pinned: v }))} trackColor={{ true: colors.primary }} accessibilityLabel={t('messages.group.pinChat')} />
+        <Toggle value={data.isPinned} onValueChange={(v) => void run(chatServices.chat.setState(conversationId, { pinned: v }))} accessibilityLabel={t('messages.group.pinChat')} />
       </View>
 
       {can('group', role, 'edit_info') ? (

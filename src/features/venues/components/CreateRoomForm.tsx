@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Switch, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, Card, Chip, Icon, Text } from '@/shared/components';
+import { Button, Card, Chip, Icon, Text, Toggle } from '@/shared/components';
 
 import type { RoomConfigInput, SettingDefinition, SettingValue, VenueDefinition } from '../engine';
 import { useT } from '@/core/i18n';
@@ -106,10 +106,9 @@ export function CreateRoomForm({ definition, disabled, onCreate }: CreateRoomFor
                 <Text variant="bodyStrong" style={{ flex: 1 }}>
                   {setting.label}
                 </Text>
-                <Switch
+                <Toggle
                   value={Boolean(valueOf(setting))}
                   onValueChange={(v) => set(setting.key, v)}
-                  trackColor={{ true: colors.primary, false: colors.surfaceSecondary }}
                   accessibilityLabel={setting.label}
                 />
               </View>

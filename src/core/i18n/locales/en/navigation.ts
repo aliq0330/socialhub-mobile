@@ -6,6 +6,7 @@ export default {
   },
   tabs: {
     home: 'Home',
+    world: 'World',
   },
   worldLayout: {
     newEvent: 'New event',

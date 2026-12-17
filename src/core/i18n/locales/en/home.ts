@@ -7,12 +7,8 @@ export default {
   },
   homeScreen: {
     allContentModulesTurnedOff: 'All content modules are turned off. Enable some in Settings.',
-    browseEvents: 'Browse events',
-    joinRoom: 'Join a room',
     nothingShow: 'Nothing to show',
-    playGame: 'Play a game',
     welcome: 'Welcome',
-    whatDoFeelLikeDoing: 'What do you feel like doing tonight?',
   },
   moduleGate: {
     moduleUnavailable: 'Module unavailable',
@@ -34,5 +30,21 @@ export default {
     requiredDisableThoseFirst: 'Required by {{value}}. Disable those first.',
     requiresEnabledFirst: 'Requires {{value}} to be enabled first.',
     requiresWhichRegistered: '"{{id}}" requires "{{dep}}", which is not registered.',
+  },
+  hero: {
+    live: 'Live now',
+    demo: 'Demo world',
+    enter: 'Enter the world',
+  },
+  friends: {
+    title: 'Friends online',
+    all: 'All',
+  },
+  header: {
+    notifications: 'Notifications',
+    notificationsUnread: 'Notifications, {{count}} unread',
+  },
+  games: {
+    title: 'Play together',
   },
 } as const;

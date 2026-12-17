@@ -32,7 +32,7 @@ export function ResetPasswordScreen() {
   };
 
   return (
-    <AuthLayout title={t('auth.resetPasswordScreen.chooseNewPassword')} subtitle={t('auth.resetPasswordScreen.signedResetLinkSetNew')} icon="key">
+    <AuthLayout title={t('auth.resetPasswordScreen.chooseNewPassword')} subtitle={t('auth.resetPasswordScreen.signedResetLinkSetNew')}>
       {error ? <Notice tone="error" message={error} /> : null}
       <TextField
         label={t('auth.resetPasswordScreen.newPassword')}
