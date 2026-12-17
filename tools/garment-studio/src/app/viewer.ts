@@ -396,7 +396,9 @@ export class Viewer {
       mat.map = this.garmentMaps.base;
       mat.normalMap = this.garmentMaps.normal;
     } else if (this.look === 'clay') {
+      // no colour, but the normal map stays: the shape reads with its stitches and folds
       mat.color.set(0xd9d6d0);
+      mat.normalMap = this.garmentMaps.normal;
       mat.roughness = 0.85;
       mat.metalness = 0;
     } else {

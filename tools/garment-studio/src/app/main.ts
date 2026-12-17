@@ -2,9 +2,9 @@
  * Giysi Atölyesi: the page. Holds the settings (with undo), talks to the worker, draws the controls and sends the package
  * (artifact assets + a db row that Claude reads). Every heavy step runs in the worker; this file only wires things together.
  */
-import { defaultParams, geometryKey, LIMITS, type FitParams, type Slot } from '../engine/params.ts';
+import { defaultParams, geometryKey, LIMITS, TOPOLOGY_KEYS, type FitParams, type Slot } from '../engine/params.ts';
 import { garmentId, History, PRESETS, sanitiseParams, slidersFor, slugify, SLIDERS, type Slider, type Tab } from './controls.ts';
-import type { FittedMesh, FromWorker, PackageMeta, Sex, SourceInfo, ToWorker } from './protocol.ts';
+import type { DetailState, FittedMesh, FromWorker, PackageMeta, Sex, SourceInfo, ToWorker } from './protocol.ts';
 import { Viewer, type Look, type Shot, type SkinMode } from './viewer.ts';
 
 // ---------- platform (optional everywhere: the page works without it, only sending needs it)
@@ -26,7 +26,7 @@ const SLOTS_TR: Record<Slot, string> = { top: 'Üst', bottom: 'Alt', shoes: 'Aya
 const SEX_TR: Record<Sex, string> = { female: 'Kadın', male: 'Erkek' };
 const STAGES: Record<string, string> = {
   read: 'Dosya okunuyor', prepare: 'Hazırlanıyor', place: 'Yerleştiriliyor', layer: 'Dış yüzey ayrılıyor', reduce: 'Sadeleştiriliyor',
-  fit: 'Bedene oturtuluyor', cut: 'Kenarlar temizleniyor', skin: 'İskelete bağlanıyor', done: 'Hazır', pictures: 'Dokular', package: 'Paketleniyor',
+  fit: 'Bedene oturtuluyor', cut: 'Kenarlar temizleniyor', skin: 'İskelete bağlanıyor', done: 'Hazır', pictures: 'Dokular', detail: 'Detay işleniyor', package: 'Paketleniyor',
 };
 const fmt = (v: number, d: number) => v.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const kb = (b: number) => `${fmt(b / 1024, 0)} KB`;
@@ -56,6 +56,7 @@ let history = new History<FitParams>(prm);
 let info: SourceInfo | null = null;
 let fitted: FittedMesh | null = null;
 let pictureBytes = { base: 0, normal: 0 };
+let detailState: DetailState | null = null;
 
 function loadSaved(raw: unknown): void {
   if (!raw || typeof raw !== 'object') return;
@@ -220,6 +221,19 @@ function renderReport(): void {
   $('report').innerHTML = figs.map(([k, v, c]) => `<div class="fig"><small>${esc(k)}</small><b class="num ${c}">${esc(v)}</b></div>`).join('');
 }
 
+/** What the normal map holds of the file's fine geometry, in a sentence under the detail slider. */
+function detailNote(): string {
+  const d = detailState;
+  if (!info || !d) return '';
+  if (d.state === 'no_uv') return '<p class="note">Dosyada UV yok: dikiş ve kıvrım detayı dokuya işlenemez.</p>';
+  if (d.state === 'knit') return '<p class="note">Örgü seçiliyken dosyanın dikiş detayı işlenmez (örgünün kendi deseni var).</p>';
+  if (d.state !== 'baked') return '<p class="note">Detay kapalı: normal harita dosyanınki (yoksa düz).</p>';
+  let s = `Detay işlendi: ${fmt(d.fileTriangles, 0)} üçgenlik asıl yüzeyden · doku alanı %${fmt(d.texels / (prm.textureSize * prm.textureSize) * 100, 0)} · belirgin detay %${fmt(d.share * 100, 0)} · ortalama eğim ${fmt(d.meanTiltDeg, 1)}°`;
+  if (d.share < 0.01) s += '. Dosyada ince geometri az: dikişler dosyanın dokusunda olabilir.';
+  if (d.conflicts > d.texels * 0.02) s += `. Dosyanın UV'leri ${fmt(d.conflicts, 0)} noktada üst üste biniyor: oralarda detay atlandı.`;
+  return `<p class="note">${esc(s)}</p>`;
+}
+
 // ---------- fitting
 let fitting = false;
 let again = false;
@@ -227,7 +241,9 @@ let lastGeom = '';
 let lastPictures = '';
 
 function pictureKey(): string {
-  return JSON.stringify([fileSeq, fitted?.uvMode, prm.tint, prm.knitColour, prm.textureSize, prm.texture]);
+  // the detail map follows the garment's parts and triangle budget (the topology settings), not the fit
+  const topo = prm.detail > 0 && fitted?.uvMode === 'source' ? [state.sex, state.slot, ...TOPOLOGY_KEYS.map((k) => prm[k])] : null;
+  return JSON.stringify([fileSeq, fitted?.uvMode, prm.tint, prm.knitColour, prm.textureSize, prm.texture, prm.detail, topo]);
 }
 
 let fileSeq = 0;
@@ -260,6 +276,7 @@ async function refit(): Promise<void> {
         const r = await call<'pictures'>({ t: 'pictures', prm: p });
         lastPictures = pk;
         pictureBytes = { base: r.pictures.baseBytes, normal: r.pictures.normalBytes };
+        detailState = r.pictures.detail;
         await viewer.setMaps(new Blob([r.pictures.base], { type: 'image/jpeg' }), new Blob([r.pictures.normal], { type: 'image/jpeg' }), r.pictures.wrap);
       }
     } while (again);
@@ -287,6 +304,7 @@ async function openFile(name: string, bytes: ArrayBuffer, remember: boolean): Pr
     info = m.info;
     fileSeq += 1;
     lastGeom = lastPictures = '';
+    detailState = null;
     fitted = null;
     $('drop').style.display = 'none';
     if (remember) void keepFile(name, bytes);
@@ -408,6 +426,7 @@ function renderPane(): void {
     html += `<div class="sub">Doku boyutu</div><div class="seg" role="group" aria-label="Doku boyutu">
       <button data-size="512" aria-pressed="${prm.textureSize === 512}">512 px</button><button data-size="1024" aria-pressed="${prm.textureSize === 1024}">1024 px</button></div>`;
     html += slidersFor('look', slot).map(sliderRow).join('');
+    html += detailNote();
     if (pictureBytes.base) html += `<p class="note">Dokular: renk ${kb(pictureBytes.base)} · normal ${kb(pictureBytes.normal)} (her biri en çok ${kb(LIMITS.maxPictureBytes)})</p>`;
   } else if (tab === 'brush') {
     const b = state.brush;

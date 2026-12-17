@@ -52,13 +52,16 @@ export interface FitResult {
   report: FitReport;
 }
 
-/** The working copy of the file: reduced once to a size the fit can handle quickly (the picture's UVs kept). */
-export function prepareSource(src: SourceMesh, budget = 60000): { mesh: Mesh; triangles: number } {
+/**
+ * The working copy of the file: reduced once to a size the fit can handle quickly (the picture's UVs kept). `full` is the file as
+ * read (welded), kept for the detail written into the normal map (`bake.ts`).
+ */
+export function prepareSource(src: SourceMesh, budget = 60000): { mesh: Mesh; full: Mesh; triangles: number } {
   const m = fromRender(src.pos, src.uv, src.idx, 1e-6);
-  return { mesh: simplifyMesh(m, budget), triangles: src.idx.length / 3 };
+  return { mesh: simplifyMesh(m, budget), full: m, triangles: src.idx.length / 3 };
 }
 
-function topologyKey(prm: FitParams): string {
+export function topologyKey(prm: FitParams): string {
   return JSON.stringify(TOPOLOGY_KEYS.map((k) => prm[k]));
 }
 
@@ -71,6 +74,11 @@ export class FitJob {
     this.source = source;
     this.body = body;
     this.slot = slot;
+  }
+
+  /** The garment after the topology stage of the last run (the file's UVs, the parts turned the right way out), or null. */
+  get topologyMesh(): Mesh | null {
+    return this.topo?.mesh ?? null;
   }
 
   private topology(prm: FitParams, progress: Progress, ms: Record<string, number>) {
