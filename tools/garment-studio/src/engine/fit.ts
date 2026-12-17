@@ -348,7 +348,9 @@ export function pushOutRigid(m: Mesh, body: Body, ease: number): { mesh: Mesh; m
   const out: Mesh = { ...m, pos: p };
   const f = m.faces;
   const under = (v: number) => inner[v] === 1 && near.gap[v]! < 0.002;
-  const kept = filterFaces(out, (t) => !(under(f[t * 3]!) && under(f[t * 3 + 1]!) && under(f[t * 3 + 2]!)));
+  // a triangle with any inner corner under the skin goes: the lining it belongs to is hidden by the body (or by the piece itself,
+  // whose covered skin is hidden), and a kept one would leave that corner inside the body
+  const kept = filterFaces(out, (t) => !(under(f[t * 3]!) || under(f[t * 3 + 1]!) || under(f[t * 3 + 2]!)));
   const dropped = (f.length - kept.faces.length) / 3;
   return { mesh: dropped ? kept : out, moved, dropped };
 }
@@ -592,7 +594,10 @@ export function applyCuts(m: Mesh, body: Body, slot: Slot, prm: FitParams, notes
       if (b && !rimNb.has(v)) zone.push(v);
     });
     const rimVerts = [...rimNb.keys()];
-    near.update(p, zone);
+    // the rim is held above the skin too: a cut across a curved limb (an armhole over the shoulder) puts its new vertices on
+    // chords that can dip under the skin, and the smoothing along the edge pulls a rim round a limb inwards
+    const held = [...zone, ...rimVerts];
+    near.update(p, held);
     const tmp = [0, 0, 0];
     for (let r = 0; r < 10; r += 1) {
       const q = p.slice();
@@ -607,7 +612,7 @@ export function applyCuts(m: Mesh, body: Body, slot: Slot, prm: FitParams, notes
         for (let kk = 0; kk < 3; kk += 1) q[v * 3 + kk] = 0.6 * p[v * 3 + kk]! + 0.2 * (p[ns[0]! * 3 + kk]! + p[ns[1]! * 3 + kk]!);
       }
       p.set(q);
-      pushOut(p, near, (v) => clearanceAt(slot, body, prm, p[v * 3 + 1]!) * 0.9, 1, zone);
+      pushOut(p, near, (v) => clearanceAt(slot, body, prm, p[v * 3 + 1]!) * 0.9, 1, held);
     }
   }
   return out;

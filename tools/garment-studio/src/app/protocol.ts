@@ -60,4 +60,4 @@ export type FromWorker =
   | { t: 'fitted'; seq: number; mesh: FittedMesh }
   | { t: 'pictures'; seq: number; pictures: Pictures }
   | { t: 'package'; seq: number; json: string; glbBytes: number; baseBytes: number; normalBytes: number }
-  | { t: 'error'; seq: number; message: string };
+  | { t: 'error'; seq: number; message: string; code?: string };

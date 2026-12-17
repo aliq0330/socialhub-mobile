@@ -13,7 +13,7 @@ import { GlbWriter, readAccessor, readGlb, readSourceMesh } from '../src/engine/
 import { writeGarmentGlb, ID_PATTERN } from '../src/engine/export.ts';
 import { fromBase64, toBase64 } from '../src/engine/hide.ts';
 import { knitPictures } from '../src/engine/knit.ts';
-import { defaultParams, geometryKey, LIMITS, type Slot } from '../src/engine/params.ts';
+import { defaultParams, FitError, geometryKey, LIMITS, type Slot } from '../src/engine/params.ts';
 import { FitJob, prepareSource } from '../src/engine/pipeline.ts';
 import { simplifierReady } from '../src/engine/simplify.ts';
 import { garmentId, History, sanitiseParams, slugify, SLIDERS } from '../src/app/controls.ts';
@@ -88,6 +88,13 @@ function tubeTop() {
   return merge([outer, inner, hem, neck]);
 }
 
+/** Trousers in centimetres, a single surface: a hip tube from the crotch to the waist and two leg tubes from the crotch down. */
+function trousers() {
+  const ring = (cx: number, rx: number, rz: number, y0: number, y1: number, nu: number, nv: number) =>
+    grid(nu, nv, (u, v) => [cx + Math.sin(u * 2 * Math.PI) * rx, y0 + (y1 - y0) * v, Math.cos(u * 2 * Math.PI) * rz], true);
+  return merge([ring(0, 19, 13, 76, 106, 48, 12), ring(-10, 8.5, 9, 0, 78, 24, 30), ring(10, 8.5, 9, 0, 78, 24, 30)]);
+}
+
 function boxShoes() {
   const shoe = (cx: number) => {
     const L = 0.27, W = 0.1, Ht = 0.09;
@@ -149,6 +156,8 @@ test('a tube top in centimetres is scaled, fitted outside the skin and skinned',
     assert.equal(rep.inside, 0, `${sex}: nothing inside the body`);
     assert.ok(rep.gapMeanMm > 3 && rep.gapMeanMm < 40, `${sex}: mean gap ${rep.gapMeanMm} mm`);
     assert.ok(rep.openings.length >= 2, `${sex}: hem and neck stay open (${rep.openings})`);
+    // a closed shell with thickness faces both ways: it is never turned inside out
+    assert.ok(!rep.notes.some((n) => /faced the body/.test(n)), rep.notes.join(' | '));
     // only the outer wall is left: the fitted surface has about the area of one wall, not two
     let ys = [Infinity, -Infinity];
     for (let i = 1; i < r.pos.length; i += 3) ys = [Math.min(ys[0]!, r.pos[i]!), Math.max(ys[1]!, r.pos[i]!)];
@@ -181,6 +190,31 @@ test('length and width settings move the fitted top', async () => {
   assert.ok(b.report.gapMeanMm > a.report.gapMeanMm, 'wider sits further from the skin');
 });
 
+test('trousers in centimetres go on the legs, outside the skin, and the waist and both hems stay open', async () => {
+  for (const sex of ['female', 'male'] as const) {
+    const r = await fit('bottom', sex, trousers());
+    const b = body(sex);
+    assert.equal(r.report.inside, 0, `${sex}: nothing inside the body`);
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 1; i < r.pos.length; i += 3) {
+      lo = Math.min(lo, r.pos[i]!);
+      hi = Math.max(hi, r.pos[i]!);
+    }
+    assert.ok(hi > b.lm.crotchY + 0.05 && hi < b.lm.waistY + 0.08, `${sex}: waist at ${hi}`);
+    assert.ok(lo > 0 && lo < 0.25, `${sex}: hems at ${lo}`);
+    assert.ok(r.report.openings.length >= 3, `${sex}: waist and two hems open (${r.report.openings.length})`);
+    // made with its normals facing in (as some exports are): every part is turned out before the outer layer is chosen
+    assert.ok(r.report.notes.some((n) => /3 part\(s\) faced the body/.test(n)), r.report.notes.join(' | '));
+    // the legs follow the legs: no vertex below the knees is weighted to the hips alone or to an arm
+    const hips = b.jointIndex.get('Hips')!;
+    for (let v = 0; v < r.pos.length / 3; v += 1) {
+      if (r.pos[v * 3 + 1]! > b.lm.kneeY - 0.05) continue;
+      assert.ok(r.weights[v * 4]! < 0.99 || r.joints[v * 4] !== hips, `${sex}: a shin vertex follows the hips only`);
+    }
+    checkSkin(r);
+  }
+});
+
 test('box shoes in metres land on the feet, follow only the feet and hide only the feet', async () => {
   const r = await fit('shoes', 'female', boxShoes());
   assert.equal(r.report.inside, 0);
@@ -192,6 +226,8 @@ test('box shoes in metres land on the feet, follow only the feet and hide only t
   }
   assert.ok(lo > -0.01 && lo < 0.03, `sole at ${lo}`);
   assert.ok(xs.some((x) => x > 0.08) && xs.some((x) => x < -0.08), 'one shoe on each side');
+  // no UVs in the file: one colour with the file's own (flat) pictures, never the knit pattern on a single UV point
+  assert.equal(r.uvMode, 'source');
   const b = body('female');
   const feet = new Set(['LeftFoot', 'LeftToeBase', 'RightFoot', 'RightToeBase'].map((n) => b.jointIndex.get(n)!));
   for (let i = 0; i < r.weights.length; i += 1) if (r.weights[i]! > 0) assert.ok(feet.has(r.joints[i]!), `joint ${b.jointNames[r.joints[i]!]}`);
@@ -222,6 +258,14 @@ test('a hair cap sits on the head and never hides the face', async () => {
     }
     checkSkin(r);
   }
+});
+
+test('a file the placement cannot read stops with a reason instead of hanging', async () => {
+  const flat = merge([{ pos: [0, 0, 0, 1, 0, 0, 0, 1, 0], idx: [0, 1, 2] }]);
+  await assert.rejects(fit('top', 'female', flat), (e: unknown) => e instanceof FitError && e.code === 'no_chest');
+  await assert.rejects(fit('bottom', 'male', flat), (e: unknown) => e instanceof FitError && e.code === 'no_hips');
+  // the shoes read as a top: no chest between their two boxes
+  await assert.rejects(fit('top', 'male', boxShoes()), (e: unknown) => e instanceof FitError);
 });
 
 test('the knit pictures and base64 round trip', () => {

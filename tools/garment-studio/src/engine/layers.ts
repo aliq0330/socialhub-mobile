@@ -8,7 +8,7 @@ import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from 'three
 import { MeshBVH } from 'three-mesh-bvh';
 
 import type { Body, Closest } from './body.ts';
-import { bounds, faceNormals, filterFaces, type Mesh } from './mesh.ts';
+import { bounds, faceComponents, faceNormals, filterFaces, type Mesh } from './mesh.ts';
 
 export function garmentBvh(m: Mesh): MeshBVH {
   const g = new BufferGeometry();
@@ -18,7 +18,50 @@ export function garmentBvh(m: Mesh): MeshBVH {
   return new MeshBVH(g, { indirect: true });
 }
 
-export function outerLayer(m: Mesh, body: Body, reach = 0.16): { mesh: Mesh; rays: number; seeds: number; kept: number } {
+/**
+ * Turns every part whose surface faces the body (a single-layer file exported with its normals inwards) the right way out.
+ * A part's facing is its area-weighted mean of (triangle normal . body normal at the nearest skin): about -1 for an inside-out
+ * single layer, about 0 for a closed shell with thickness (its outer and inner layers face opposite ways), about +1 for a
+ * single layer facing out. Only a clear inward mean flips, so a shell is never turned.
+ */
+export function orientParts(m: Mesh, body: Body): { mesh: Mesh; flipped: number } {
+  const { label, sizes } = faceComponents(m);
+  const fn = faceNormals(m);
+  const sum = new Float64Array(sizes.length), area = new Float64Array(sizes.length);
+  const c: Closest = { x: 0, y: 0, z: 0, nx: 0, ny: 1, nz: 0, dist: 0, gap: 0, face: 0 };
+  const nt = m.faces.length / 3;
+  for (let t = 0; t < nt; t += 1) {
+    const a = m.faces[t * 3]! * 3, b = m.faces[t * 3 + 1]! * 3, d = m.faces[t * 3 + 2]! * 3;
+    const r = body.closest((m.pos[a]! + m.pos[b]! + m.pos[d]!) / 3, (m.pos[a + 1]! + m.pos[b + 1]! + m.pos[d + 1]!) / 3, (m.pos[a + 2]! + m.pos[b + 2]! + m.pos[d + 2]!) / 3, c, 0.4);
+    if (!r) continue;
+    const l = Math.hypot(fn[t * 3]!, fn[t * 3 + 1]!, fn[t * 3 + 2]!);
+    sum[label[t]!] += fn[t * 3]! * r.nx + fn[t * 3 + 1]! * r.ny + fn[t * 3 + 2]! * r.nz;
+    area[label[t]!] += l;
+  }
+  const flip = Array.from(sum, (s, i) => area[i]! > 0 && s / area[i]! < -0.4);
+  const flipped = flip.filter(Boolean).length;
+  if (!flipped) return { mesh: m, flipped: 0 };
+  const faces = m.faces.slice();
+  const uv = m.uv ? m.uv.slice() : null;
+  for (let t = 0; t < nt; t += 1) {
+    if (!flip[label[t]!]) continue;
+    const k = faces[t * 3 + 1]!;
+    faces[t * 3 + 1] = faces[t * 3 + 2]!;
+    faces[t * 3 + 2] = k;
+    if (uv) {
+      // corner UVs travel with their corners
+      const u = uv[(t * 3 + 1) * 2]!, v = uv[(t * 3 + 1) * 2 + 1]!;
+      uv[(t * 3 + 1) * 2] = uv[(t * 3 + 2) * 2]!;
+      uv[(t * 3 + 1) * 2 + 1] = uv[(t * 3 + 2) * 2 + 1]!;
+      uv[(t * 3 + 2) * 2] = u;
+      uv[(t * 3 + 2) * 2 + 1] = v;
+    }
+  }
+  return { mesh: { ...m, faces, uv }, flipped };
+}
+
+export function outerLayer(m0: Mesh, body: Body, reach = 0.16): { mesh: Mesh; rays: number; seeds: number; kept: number; flipped: number } {
+  const { mesh: m, flipped } = orientParts(m0, body);
   const bvh = garmentBvh(m);
   const fn = faceNormals(m);
   const bb = bounds(m.pos);
@@ -93,5 +136,5 @@ export function outerLayer(m: Mesh, body: Body, reach = 0.16): { mesh: Mesh; ray
     }
   }
   const mesh = filterFaces(m, (t) => hit[t] === 1);
-  return { mesh, rays, seeds, kept: mesh.faces.length / 3 };
+  return { mesh, rays, seeds, kept: mesh.faces.length / 3, flipped };
 }

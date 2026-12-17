@@ -7,9 +7,10 @@ import { readSourceMesh, type SourceImage, type SourceMesh } from '../engine/glb
 import { writeGarmentGlb, ID_PATTERN, type GarmentLook, type GarmentPackage } from '../engine/export.ts';
 import { toBase64 } from '../engine/hide.ts';
 import { knitPictures } from '../engine/knit.ts';
-import { geometryKey, LIMITS, type FitParams, type Slot } from '../engine/params.ts';
+import { FitError, geometryKey, LIMITS, type FitParams, type Slot } from '../engine/params.ts';
 import { FitJob, prepareSource, type FitResult } from '../engine/pipeline.ts';
 import { simplifierReady } from '../engine/simplify.ts';
+import { fileResolver } from './files.ts';
 import type { FromWorker, Pictures, Sex, SourceInfo, ToWorker } from './protocol.ts';
 
 interface Loaded {
@@ -30,10 +31,13 @@ function post(m: FromWorker, transfer: Transferable[] = []): void {
   scope.postMessage(m, transfer);
 }
 
+const fileUrl = fileResolver(scope.location.href);
+
 function body(sex: Sex): Promise<Body> {
   let p = bodies.get(sex);
   if (!p) {
-    p = fetch(new URL(`./${sex}.glb`, scope.location.href).href)
+    p = fileUrl(`${sex}.glb`)
+      .then((u) => fetch(u))
       .then((r) => {
         if (!r.ok) throw new Error(`body ${sex}: HTTP ${r.status}`);
         return r.arrayBuffer();
@@ -248,5 +252,7 @@ async function handle(m: ToWorker): Promise<void> {
 
 scope.onmessage = (e) => {
   const m = e.data;
-  handle(m).catch((err: unknown) => post({ t: 'error', seq: m.seq, message: err instanceof Error ? err.message : String(err) }));
+  handle(m).catch((err: unknown) =>
+    post({ t: 'error', seq: m.seq, message: err instanceof Error ? err.message : String(err), code: err instanceof FitError ? err.code : undefined }),
+  );
 };

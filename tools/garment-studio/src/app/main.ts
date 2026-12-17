@@ -128,6 +128,18 @@ async function lastFile(): Promise<{ name: string; bytes: ArrayBuffer } | null> 
 }
 
 // ---------- worker
+/** The engine's reasons, in the page's words (an unknown error is shown as it came). */
+const FIT_FAILURES: Record<string, string> = {
+  no_chest: 'Dosyada göğüs bulunamadı. Bu bir üst giysi mi? Yuvayı ve Döndür ayarını kontrol et.',
+  no_hips: 'Dosyada kalça bulunamadı. Bu bir alt giysi mi? Yuvayı ve Döndür ayarını kontrol et.',
+  no_cloth: 'Gövdenin çevresinde kumaş bulunamadı. Yuvayı, Döndür ve Ölçek ayarlarını kontrol et.',
+};
+function fitFailure(e: unknown): string {
+  const code = (e as { code?: string } | null)?.code;
+  if (code && FIT_FAILURES[code]) return FIT_FAILURES[code];
+  return `Oturtma başarısız: ${e instanceof Error ? e.message : String(e)}`;
+}
+
 const worker = new Worker(new URL('./worker.js', document.baseURI), { type: 'module' });
 let seq = 0;
 const waiting = new Map<number, { ok: (m: FromWorker) => void; bad: (e: Error) => void; progress?: (stage: string, f: number) => void }>();
@@ -140,7 +152,7 @@ worker.onmessage = (e: MessageEvent<FromWorker>) => {
     return;
   }
   waiting.delete(m.seq);
-  if (m.t === 'error') w.bad(new Error(m.message));
+  if (m.t === 'error') w.bad(Object.assign(new Error(m.message), { code: m.code }));
   else w.ok(m);
 };
 worker.onerror = (e) => {
@@ -252,7 +264,7 @@ async function refit(): Promise<void> {
       }
     } while (again);
   } catch (e) {
-    toast(`Oturtma başarısız: ${e instanceof Error ? e.message : String(e)}`, true);
+    toast(fitFailure(e), true);
   } finally {
     fitting = false;
     busy('', 0);
@@ -428,7 +440,9 @@ function checks(): Array<[boolean, string, string]> {
     [!!r && r.triangles <= LIMITS.maxTriangles, `En çok ${fmt(LIMITS.maxTriangles, 0)} üçgen`, ''],
     [!!fitted && fitted.glbBytes <= LIMITS.maxGlbBytes, `GLB en çok ${kb(LIMITS.maxGlbBytes)}`, fitted ? kb(fitted.glbBytes) : ''],
     [!!r && r.inside === 0, 'Hiçbir nokta deri içinde değil', r && r.inside ? `${fmt(r.inside, 0)} nokta: Deri payını artır` : ''],
-    [n.tr.trim().length > 1 && n.en.trim().length > 1, 'Türkçe ve İngilizce ad', ''],
+    [!!pictureBytes.base && pictureBytes.base < LIMITS.maxPictureBytes && pictureBytes.normal < LIMITS.maxPictureBytes, `Dokular en çok ${kb(LIMITS.maxPictureBytes)}`,
+      pictureBytes.base ? `${kb(pictureBytes.base)} + ${kb(pictureBytes.normal)}${pictureBytes.normal >= LIMITS.maxPictureBytes || pictureBytes.base >= LIMITS.maxPictureBytes ? ': Doku boyutunu 512 yap' : ''}` : ''],
+    [n.tr.trim().length > 1 && n.en.trim().length > 1 && !/[|`]/.test(n.tr + n.en), 'Türkçe ve İngilizce ad', /[|`]/.test(n.tr + n.en) ? '| ve ` kullanılamaz' : ''],
     [/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(slugify(n.suffix)) && !!id, 'Kimlik', id || 'Kimliğin son kısmını yaz'],
   ];
 }

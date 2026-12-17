@@ -111,8 +111,11 @@ describe('the clothes: a garment belongs to one body', () => {
   it('the registry lists every id once, with the body it was fitted to', () => {
     assert.deepEqual(CLOTHES.map((c) => c.id).sort(), [...CLOTH_IDS].sort());
     assert.equal(clothesFor('female').length + clothesFor('male').length, CLOTH_IDS.length);
-    assert.deepEqual(clothesFor('female').map((c) => c.id), ['female_top_beige_knit']);
-    assert.deepEqual(clothesFor('male').map((c) => c.id), ['male_sweater_taupe_knit']);
+    // the garment studio's importer adds garments, so the lists grow: the first two stay, and every id names its own body
+    assert.ok(clothesFor('female').some((c) => c.id === 'female_top_beige_knit'));
+    assert.ok(clothesFor('male').some((c) => c.id === 'male_sweater_taupe_knit'));
+    for (const c of CLOTHES) assert.ok(c.id.startsWith(`${c.sex}_`), `${c.id} is not named after its body`);
+    assert.equal(new Set(CLOTHES.map((c) => c.id)).size, CLOTHES.length);
     assert.ok(isClothFor('female_top_beige_knit', 'female') && !isClothFor('female_top_beige_knit', 'male'));
     assert.ok(isClothFor('male_sweater_taupe_knit', 'male') && !isClothFor('male_sweater_taupe_knit', 'female'));
   });

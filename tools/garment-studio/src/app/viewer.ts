@@ -8,6 +8,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 import type { Slot } from '../engine/params.ts';
+import { fileResolver } from './files.ts';
 import type { FittedMesh, Sex } from './protocol.ts';
 
 export type Look = 'texture' | 'clay' | 'gap' | 'wire';
@@ -30,12 +31,10 @@ const FOCUS: Record<Slot, { y: number; dist: number }> = {
   hair: { y: 1.72, dist: 0.6 },
 };
 
-function url(path: string): string {
-  return new URL(path, document.baseURI).href;
-}
+const url = fileResolver(document.baseURI);
 
 function texture(loader: THREE.TextureLoader, path: string, colour: boolean): Promise<THREE.Texture> {
-  return loader.loadAsync(url(path)).then((t) => {
+  return url(path).then((u) => loader.loadAsync(u)).then((t) => {
     t.flipY = false;
     if (colour) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
@@ -184,7 +183,7 @@ export class Viewer {
   }
 
   private clips(): Promise<GLTF> {
-    this.clipsGltf ??= this.loader.loadAsync(url('clips.glb'));
+    this.clipsGltf ??= url('clips.glb').then((u) => this.loader.loadAsync(u));
     return this.clipsGltf;
   }
 
@@ -193,7 +192,7 @@ export class Viewer {
     if (!p) {
       p = (async () => {
         const [gltf, base, normal, mr, clipsGltf] = await Promise.all([
-          this.loader.loadAsync(url(`${sex}.glb`)),
+          url(`${sex}.glb`).then((u) => this.loader.loadAsync(u)),
           texture(this.textures, `${sex}_base.jpg`, true),
           texture(this.textures, `${sex}_normal.jpg`, false),
           texture(this.textures, `${sex}_mr.jpg`, false),

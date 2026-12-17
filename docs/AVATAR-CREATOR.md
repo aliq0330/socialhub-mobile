@@ -23,7 +23,7 @@ their animation clips (CMU, Quaternius, SeedeXR, the 20 dances) and tools (`tool
 
 ## What a person chooses
 `/avatar/creator` (full screen, closes only with its X): the live 3D character on top (drag to turn, pinch or +/- to zoom, front/left/back/right),
-below it the man/woman cards, the face settings (see below), the clothes (chips: None / the garments made for that body; changing the sex drops the garment) and the animation list. The avatar document is `{ schemaVersion: 4, sex, animation?, top?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
+below it the man/woman cards, the face settings (see below), the clothes (a row per slot that has garments for that body: Üst / Alt / Ayakkabı / Saç, chips None / the garments; changing the sex drops them) and the animation list. The avatar document is `{ schemaVersion: 5, sex, animation?, top?, bottom?, shoes?, hair?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
 `avatars.creator_config` (+ the character name); documents of the old creators read as their sex, so no database migration is needed
 (`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle_11`); the 3D rooms play
 walk/run/sit/emote clips (`world/rendering/three/roomAvatars.ts`, `clipFor`).
@@ -41,7 +41,13 @@ Room mapping (owner can change it): idle `Idle_11`, walk `Walking`, run `Running
 (`HIP_ABOVE_SEAT` in `ThreeWorldView.tsx`, tuned for the old model); the seated demo player in the Cafe looked right in a screenshot, nothing
 more was measured. `Stand_Clap_and_Sit_Down` and `Fall1` end in a different pose than they start, so their loop jumps.
 
-## Clothes (`assets/avatars/clothes/`, added 2026-12-16)
+## Clothes (`assets/avatars/clothes/`, added 2026-12-16; slots 2026-12-17)
+**Slots (schema 5):** a garment is worn on one slot (top, bottom, shoes, hair) of one body; the avatar wears at most one per slot. The rig
+binds every worn garment to the body's skeleton, leaves out the union of their body masks and reads each garment's look (repeating knit or
+one painted picture). **New garments come from the garment studio** (`docs/GARMENT-STUDIO.md`): the owner fits a file on a private page and
+sends it; `npm run studio:import` checks and registers it. The section below describes the first two garments, made with the older
+`tools/avatars/fit_garment.py`.
+
 One garment per body so far: `female_top_beige_knit` (the woman's long-sleeve crew-neck top, 10,000 triangles, 438 KB, plus a rib-knit texture:
 `female_top_beige_knit_base.jpg` 58 KB and `_normal.jpg` 153 KB, both 512 px and repeating; one stitch tile is 4.8 cm) and
 `male_sweater_taupe_knit` (the man's long-sleeve crew-neck sweater, added 2026-12-17: 11,202 triangles, 483 KB, the same knit in the

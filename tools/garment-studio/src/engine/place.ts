@@ -9,7 +9,7 @@
  */
 import type { Body } from './body.ts';
 import { bounds, faceComponents, filterFaces, percentile, smoothstep, type Mesh } from './mesh.ts';
-import type { FitParams, Slot } from './params.ts';
+import { FitError, type FitParams, type Slot } from './params.ts';
 
 type V3 = [number, number, number];
 
@@ -80,22 +80,36 @@ function normalise(m: Mesh, rotY: number): Float64Array {
   return p;
 }
 
-/** Lowest and highest y per column of x on one side (columns of `col` metres from x = 0 outwards). */
-function outline(p: Float64Array, side: 1 | -1, col: number, cols: number, yMin = -Infinity) {
+/**
+ * Lowest and highest y per column of x on one side (columns of `col` metres from x = 0 outwards). The edges are walked in steps
+ * shorter than a column, so a coarse file (vertices further apart than a column) leaves no empty column inside the cloth.
+ */
+function outline(p: Float64Array, faces: Uint32Array, side: 1 | -1, col: number, cols: number) {
   const low = new Float64Array(cols).fill(Infinity);
   const high = new Float64Array(cols).fill(-Infinity);
   const zSum = new Float64Array(cols);
   const count = new Uint32Array(cols);
-  for (let i = 0; i < p.length; i += 3) {
-    const x = p[i]! * side;
-    const y = p[i + 1]!;
-    if (x < 0 || y < yMin) continue;
+  const add = (xRaw: number, y: number, z: number, counted: boolean) => {
+    const x = xRaw * side;
+    if (x < 0) return;
     const c = Math.floor(x / col);
-    if (c >= cols) continue;
+    if (c >= cols) return;
     if (y < low[c]!) low[c] = y;
     if (y > high[c]!) high[c] = y;
-    zSum[c] = zSum[c]! + p[i + 2]!;
+    if (!counted) return;
+    zSum[c] = zSum[c]! + z;
     count[c] = count[c]! + 1;
+  };
+  // vertices carry the counts (how much cloth lies in a column); edge samples only fill the outline
+  for (let i = 0; i < p.length; i += 3) add(p[i]!, p[i + 1]!, p[i + 2]!, true);
+  for (let t = 0; t < faces.length; t += 3) for (let k = 0; k < 3; k += 1) {
+    const a = faces[t + k]! * 3, b = faces[t + ((k + 1) % 3)]! * 3;
+    if (a > b) continue;
+    const steps = Math.ceil(Math.abs(p[b]! - p[a]!) / (col * 0.5));
+    for (let j = 1; j < steps; j += 1) {
+      const f = j / steps;
+      add(p[a]! + (p[b]! - p[a]!) * f, p[a + 1]! + (p[b + 1]! - p[a + 1]!) * f, 0, false);
+    }
   }
   return { low, high, zSum, count };
 }
@@ -173,6 +187,31 @@ function retargetLimb(p: Float64Array, limb: Limb, bodyOrigin: V3, bodyDir: V3, 
   return `${limb.side > 0 ? 'left' : 'right'} limb turned ${angle.toFixed(0)}°, moved ${(len(shift) * 1000).toFixed(0)} mm onto the axis, cross-section x${k.toFixed(2)}${squeeze < 1 ? `, shortened to ${(squeeze * 100).toFixed(0)}%` : ''}`;
 }
 
+/**
+ * The cloth's cross-section at height y: where its edges cross the plane (plus the vertices within `band` of it), as |x| and z.
+ * Edge crossings make the measure independent of how coarse the file is: a mesh whose rows of vertices skip the height still counts.
+ */
+function slice(p: Float64Array, faces: Uint32Array, y: number, band: number, keep: (x: number) => boolean = () => true) {
+  const xs: number[] = [];
+  const zs: number[] = [];
+  const add = (x: number, z: number) => {
+    if (!keep(x)) return;
+    xs.push(Math.abs(x));
+    zs.push(z);
+  };
+  for (let i = 0; i < p.length; i += 3) if (Math.abs(p[i + 1]! - y) <= band) add(p[i]!, p[i + 2]!);
+  for (let t = 0; t < faces.length; t += 3) for (let k = 0; k < 3; k += 1) {
+    const a = faces[t + k]! * 3, b = faces[t + ((k + 1) % 3)]! * 3;
+    // each edge once (the smaller vertex first); a shared edge is met from both triangles, which only repeats a sample
+    if (a > b) continue;
+    const ya = p[a + 1]! - y, yb = p[b + 1]! - y;
+    if ((ya < 0) === (yb < 0) || ya === yb) continue;
+    const f = ya / (ya - yb);
+    add(p[a]! + (p[b]! - p[a]!) * f, p[a + 2]! + (p[b + 2]! - p[a + 2]!) * f);
+  }
+  return { xs, zs };
+}
+
 function scaleAbout(p: Float64Array, s: number, sx: number, sz: number, from: V3, to: V3): void {
   for (let i = 0; i < p.length; i += 3) {
     p[i] = (p[i]! - from[0]) * s * sx + to[0];
@@ -199,7 +238,7 @@ function placeTop(m: Mesh, body: Body, prm: FitParams): Placement {
   const limbs: Limb[] = [];
   let armpitXs = 0, shoulderYs = 0, armpitYs = 0;
   for (const side of [1, -1] as const) {
-    const o = outline(p, side, col, cols);
+    const o = outline(p, m.faces, side, col, cols);
     let jump = 1;
     while (jump < cols && !(o.low[jump]! > hemY + 0.12 * H)) jump += 1;
     let ac = jump;
@@ -242,14 +281,9 @@ function placeTop(m: Mesh, body: Body, prm: FitParams): Placement {
   }
   // chest width just under the armpits (the middle block only)
   const chestG = armpitYs - 0.05 * H;
-  const xs: number[] = [];
-  const zs: number[] = [];
-  for (let i = 0; i < p.length; i += 3) {
-    if (Math.abs(p[i + 1]! - chestG) > 0.012 * H || Math.abs(p[i]!) > armpitXs * 0.98) continue;
-    xs.push(Math.abs(p[i]!));
-    zs.push(p[i + 2]!);
-  }
+  const { xs, zs } = slice(p, m.faces, chestG, 0.012 * H, (x) => Math.abs(x) <= armpitXs * 0.98);
   const chestHalfW = percentile(xs, 0.98);
+  if (!(chestHalfW > 0)) throw new FitError('no_chest', 'placement: no chest found in the file (is it a top?)');
   const zLo = percentile(zs, 0.02), zHi = percentile(zs, 0.98);
   const autoScale = (lm.chestHalfWidth + 0.022) / chestHalfW;
   const s = autoScale * prm.scale;
@@ -305,14 +339,9 @@ function placeBottom(m: Mesh, body: Body, prm: FitParams): Placement {
     notes.push('no gap between the legs: treated as a skirt (no leg turn)');
   }
   const hipG = crotchY + 0.35 * (waistY - crotchY);
-  const xs: number[] = [];
-  const zs: number[] = [];
-  for (let i = 0; i < p.length; i += 3) {
-    if (Math.abs(p[i + 1]! - hipG) > 0.012 * H) continue;
-    xs.push(Math.abs(p[i]!));
-    zs.push(p[i + 2]!);
-  }
+  const { xs, zs } = slice(p, m.faces, hipG, 0.012 * H);
   const hipHalfW = percentile(xs, 0.98);
+  if (!(hipHalfW > 0)) throw new FitError('no_hips', 'placement: no hips found in the file (is it a bottom?)');
   const zLo = percentile(zs, 0.02), zHi = percentile(zs, 0.98);
   const autoScale = (lm.hipHalfWidth + 0.018) / hipHalfW;
   const s = autoScale * prm.scale;

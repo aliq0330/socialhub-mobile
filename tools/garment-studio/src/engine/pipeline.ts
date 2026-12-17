@@ -10,7 +10,7 @@ import { hiddenBodyTriangles, type HiddenTriangles } from './hide.ts';
 import { fillHoles, openingPicker, zipSlits } from './holes.ts';
 import { outerLayer } from './layers.ts';
 import { cloneMesh, dropSmallParts, fromRender, rims, toRender, triCount, vertexNormals, weld, type Mesh } from './mesh.ts';
-import { TOPOLOGY_KEYS, type FitParams, type Slot } from './params.ts';
+import { FitError, TOPOLOGY_KEYS, type FitParams, type Slot } from './params.ts';
 import { place } from './place.ts';
 import { simplifyMesh, subdivide } from './simplify.ts';
 import { skinWeights } from './skin.ts';
@@ -90,8 +90,11 @@ export class FitJob {
       progress('layer', 0.15);
       const t1 = Date.now();
       const outer = outerLayer(mesh, this.body);
+      if (outer.flipped) notes.push(`${outer.flipped} part(s) faced the body: turned the right way out`);
       notes.push(`outer layer: ${outer.kept} of ${triCount(mesh)} triangles (${outer.seeds} met by ${outer.rays} rays from the body, the rest grown from them)`);
       mesh = dropSmallParts(weld(outer.mesh, 1e-4));
+      // nothing met by the rays: the cloth lies nowhere near the skin (a wrong slot, or a file the placement could not read)
+      if (triCount(mesh) === 0) throw new FitError('no_cloth', 'outer layer: no cloth found around the body (check the slot and the turn)');
       dump('outer', mesh);
       ms.layer = Date.now() - t1;
       progress('reduce', 0.35);
@@ -110,6 +113,7 @@ export class FitJob {
       closed = filled.closed;
       // a coarse file (its outer layer far below the budget) is cut finer, then brought back to the budget
       if (triCount(mesh) * 2 < prm.triangles) {
+        // each pass makes four triangles of one (the count is above zero here, so this ends)
         while (triCount(mesh) < prm.triangles) mesh = subdivide(mesh);
         mesh = simplifyMesh(mesh, prm.triangles);
         notes.push(`refined to ${triCount(mesh)} triangles`);
@@ -145,10 +149,12 @@ export class FitJob {
       progress('cut', 0.78);
       const t4 = Date.now();
       mesh = applyCuts(mesh, body, this.slot, prm, notes);
+      dump('cut', mesh);
       if (this.slot === 'top' && prm.drape > 0) {
         const moved = drape(mesh.pos, body, prm.drape);
         if (moved > 0.001) notes.push(`drape: up to ${(moved * 1000).toFixed(0)} mm out`);
       }
+      dump('draped', mesh);
       applyStrokes(mesh, mesh.pos, body, prm.strokes, prm.ease * 0.8);
       foldedLeft = relaxFolds(mesh, mesh.pos, body, prm.ease * 0.9);
       ms.cut = Date.now() - t4;
@@ -170,11 +176,13 @@ export class FitJob {
       cornerUv = k.uv;
       notes.push(`knit: ${k.columns} columns round the body, ${k.armColumns} round each sleeve`);
     } else if (!cornerUv) {
-      uvMode = 'knit';
       if (this.slot === 'top') {
+        uvMode = 'knit';
         cornerUv = knitUvs(mesh, body).uv;
         notes.push('the file has no UVs: knit UVs made');
       } else {
+        // one colour and a flat normal map: a patterned map on one UV point would shade with noise (the tangent frame of a
+        // constant UV is only rounding error)
         cornerUv = new Float32Array(mesh.faces.length * 2).fill(0.5);
         notes.push('the file has no UVs: one colour');
       }

@@ -1,5 +1,9 @@
 # Handoff: Garment Studio ("Giysi Atölyesi")
 
+> **Update 2026-12-17 (second session):** steps 1–4 and 6 below are done, step 5 is done with made-up garments (the owner's real files
+> come through the page), step 7 is the final PR. The current state and how to use and import is in `docs/GARMENT-STUDIO.md`;
+> `PROJECT_PROGRESS.md` section 10bi has the record. This file is kept as the history of the hand-off.
+
 Status on 2026-12-17: **IN_PROGRESS**. Saved mid-task as a draft PR so another session (or account) can continue. Read `CLAUDE.md`,
 `RULES.md` and `PROJECT_PROGRESS.md` (section 10bi) first.
 

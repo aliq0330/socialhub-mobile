@@ -60,6 +60,18 @@ export interface FitParams {
   strokes: Stroke[];
 }
 
+/** Why a fit stopped, as a code the page words in Turkish (the message is for logs and tests). */
+export type FitErrorCode = 'no_chest' | 'no_hips' | 'no_cloth';
+
+export class FitError extends Error {
+  readonly code: FitErrorCode;
+  constructor(code: FitErrorCode, message: string) {
+    super(message);
+    this.code = code;
+    this.name = 'FitError';
+  }
+}
+
 export function defaultParams(slot: Slot): FitParams {
   const base: FitParams = {
     rotY: 0, scale: 1, offsetX: 0, offsetY: 0, offsetZ: 0, widthScale: 1, depthScale: 1, limbAngle: 0, limbScale: 1, lengthScale: 1,
@@ -83,7 +95,8 @@ export function defaultParams(slot: Slot): FitParams {
 export const LIMITS = {
   maxTriangles: 12000,
   maxGlbBytes: 600 * 1024,
-  maxPictureBytes: 400 * 1024,
+  // the app's check of every garment picture (creator3d avatars test): under 300 KB
+  maxPictureBytes: 300 * 1024,
 } as const;
 
 /** Parameters that change the garment's topology stage (placement, layers, holes, triangle budget): the rest only reshape it. */

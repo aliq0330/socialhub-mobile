@@ -54,12 +54,15 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"src/**/*.test.ts\"",
+    "test": "node --test \"src/**/*.test.ts\" \"tools/garment-studio/__tests__/*.test.ts\"",
     "i18n:check": "node tools/i18n-scan.mjs --check && node --test \"src/core/i18n/**/*.test.ts\" \"src/features/notifications/**/*.test.ts\"",
     "i18n:scan": "node tools/i18n-scan.mjs",
     "doctor": "expo-doctor",
     "subway:verifier": "node tools/subway/build-verifier.mjs",
-    "racing:verifier": "node tools/racing/build-verifier.mjs"
+    "racing:verifier": "node tools/racing/build-verifier.mjs",
+    "studio:build": "node tools/garment-studio/build.mjs",
+    "studio:import": "node tools/garment-studio/src/import/cli.ts",
+    "studio:check": "tsc -p tools/garment-studio/tsconfig.json --noEmit && node --test \"tools/garment-studio/__tests__/*.test.ts\""
   },
   "private": true
 }
