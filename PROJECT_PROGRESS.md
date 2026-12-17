@@ -55,6 +55,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Uygulama geneli yeniden tasarım: önce mockup (2026-12-17, bölüm 10bj):** "Grafit ve Pirinç" tasarım dili, 21 ekran 33 telefon panosunda (koyu + açık), ekran envanteri ve gezinme önerisi claude.ai'daki tasarım tuvalinde. **Uygulamaya geçilmedi**; sahibin onayı bekleniyor (özellikle orta sekmenin "Oluştur" yerine "Dünya" olması).
 - **YERİNE GEÇİLDİ (2026-12-16, bölüm 10bd): aşağıdaki stilize avatar sistemi (gövdeler, öğeler, kıyafetler, danslar) kaldırıldı; yalnız iki yeni Meshy modeli var.** Eski kayıt:
 - **Stilize avatarlar (2026-12-14, bölüm 10at):** iki sabit gövde (Meshy), Fizik/Kıyafet oluşturucu, cinsiyete özel öğeler; PR [#80](https://github.com/aliq0330/socialhub-mobile/pull/80). Kıyafetler bedene oturtuldu, erkek tişörtü içeride (bölüm 10av, PR #83). **Gövdeler değişti (bölüm 10aw):** erkek = Meshy "Bald_Avatar_T-Pose", kadın = Meshy "Open_Arms_Avatar"; tüm öğeler yeni gövdelere yeniden oturtuldu. **Eller ve kulak üstü saç düzeltildi (bölüm 10ax):** bilek eklemi gerçek bilekte, eller %88, saç kulağın üstünde bitiyor. Açık: sahibin iPhone'da denemesi (yükleme, fps, görünüm), eski MakeHuman modellerinin kaldırılması, küçük öğe kusurları, daha çok kıyafet. **Karar bekliyor (bölüm 10bc, 2026-12-15):** yeni Meshy kadın modeli kadın gövdesinin yerini alsın mı (iskelet/klip uyumlu, oluşturucu katmanı yeniden yapılmalı, erkekle stil uyumu, lisans).
 - **Faz 8 ekonomi (2026-12-13, bölüm 10ar2):** kod ve yerel SQL doğrulaması tamam, PR açık; sahibin onayı olmadan birleştirilmez. Birleşince `deploy.yml` migration'ı uygular (canlıda **Doğrulanması gerekiyor**). Yapılmadı: 3D araç parçaları (jant/kaplama/neon) ve 3D mekân vitrini görseli, avatar kıyafet/saç/aksesuar mağaza öğeleri, trivia/hafıza/kelime temaları.
@@ -923,7 +924,22 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
     - **PR:** [#101](https://github.com/aliq0330/socialhub-mobile/pull/101).
   - **Gerçek durum:** PR [#98](https://github.com/aliq0330/socialhub-mobile/pull/98) (PR #97'nin commit'leri dahil) açıldı, CI başarılı, sahibin onayıyla (`hepsini yapınca merge et`, birleştirme izni oturumda ayrıca verildi) `main`'e birleşti (`e30eed5`); GitHub #97'yi de birleşmiş saydı. Birleşme sonrası CI, Web ve Deploy başarılı (Deploy: checks, database-plan, functions, app başarılı; database atlandı, bekleyen migration yok). Uygulama `preview` güncellemesi Deploy'un `app` adımıyla gitti; **telefonda denenmedi**. Durum: **MERGED** (araç `UI_ONLY`).
 
+## 10bj. Uygulama geneli yeniden tasarım: mockup (2026-12-17, sahibin isteği: "İlk olarak bir mockup hazırla bakalım uygulamaya daha geçme" + "SOCIALHUB — COMPLETE UI/UX REDESIGN PROJECT" metni)
+- **Durum:** `IN_PROGRESS` (yalnız Stage 1 + mockup). Uygulama kodu, veritabanı ve gezinme **değişmedi**.
+- **Yapılan:** depo taraması (77 rota, her biri envanterde; modül başına durum etiketi `PROJECT_PROGRESS.md`'den); claude.ai'da özel bir tasarım tuvali: genel bakış + ekran envanteri, tasarım sistemi (iki ayrı tema: koyu "Grafit", açık "Kum"; tek vurgu rengi pirinç, canlılık için adaçayı; tipografi, boşluk, köşe, yükselti, düğme/alan/rozet/liste/boş-yükleniyor-hata/alt sayfa), 21 ekranın 33 telefon panosu (Ana sayfa, Keşfet, Oluştur, Mesajlar, Profil, Dünya/mekânlar, mekân ayrıntısı, 3D oda, avatar oluşturucu, Oyunlar, lobi, sonuç, sohbet, bildirimler, topluluk, etkinlikler, etkinlik ayrıntısı, karşılama, giriş, ayarlar, ödüller). Avatar görselleri iki gerçek Meshy modelinden (giysileriyle, `clips.glb` bekleme klibiyle) masaüstü Chromium'da three.js ile render edildi; kadının göz rengi uygulamadaki "Kahverengi" seçeneğine göre boyandı.
+- **Öneri (onay gerekiyor):** alt çubukta ortadaki "Oluştur" sekmesi (beş seçeneğin hepsi "Yakında") yerine "Dünya"; Oluştur, Ana sayfa başlığındaki + düğmesinden açılan sayfa olur ve gerçek akışlara (3D oda, oyun odası, etkinlik, grup) bağlanır, kalanlar "Yakında" kalır. Onay yoksa sekmeler aynı kalır.
+- **Korunanlar:** 3D oda kontrolleri ve düzen H (RULES.md C.5–C.9), iki avatar kuralı (M), sunucu otoritesi, i18n (yeni metinler tr + en olacak), modül sınırları.
+- **İstenen ama depoda olmayan (uydurulmadı):** gönderi akışı/ayrıntısı/yorum/beğeni, gönderi oluşturma, medya görüntüleyici, video, ayrı başarımlar ekranı, topluluk gönderi akışı. Mockup'ta "Yakında" olarak duruyor; yapılmaları ayrı iş ve ayrı onay.
+- **Doğrulanmadı:** tuvalin görünümü yalnız kısmen kontrol edildi (kontrol ortamı yüklenen stil dosyasını ve görselleri gösteremedi); telefonda bir şey denenmedi; `tsc`/`npm test` çalıştırılmadı (kod değişmedi). `docs/design/SCREEN_INVENTORY.md`, `DESIGN_DIRECTION.md`, `DESIGN_SYSTEM.md` henüz yazılmadı (içerikleri tuvalde; onaydan sonra Stage 2 ile).
+- **Sonraki adım:** sahibin onayı → `src/core/theme` token'ları ve paylaşılan bileşenler → ekranlar modül modül → tutarlılık ve QA (tsc, npm test, i18n:check, expo-doctor, Android/iOS export); her adım ayrı PR.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-17 (yedinci kayıt)
+- **Görev:** Uygulama geneli yeniden tasarım için mockup (bölüm 10bj); uygulamaya geçilmedi.
+- **Önemli dosyalar:** yalnız `PROJECT_PROGRESS.md` (mockup claude.ai'daki özel tasarım tuvalinde, depoda değil).
+- **Son durum:** kod değişikliği yok; testler çalıştırılmadı (gerek yok); telefonda denenmedi; sahibin onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-17 (altıncı kayıt)
 - **Görev:** Giysi Atölyesi'nde göğüsteki dokusuz şerit ve kenar önerileri (bölüm 10bi, "Göğüsteki şerit ve kenar önerileri"): iki harita parçasına düşen dosya üçgenleri bölünüp çiziliyor; kol ağzı dikişi ölçüldü; kenarlara daha çok üçgen denendi, eteği kötüleştirdiği için birleştirilmedi.
 - **Önemli dosyalar:** `tools/garment-studio/src/engine/bake.ts`, `tools/garment-studio/__tests__/bake.test.ts`, `docs/GARMENT-STUDIO.md`.
