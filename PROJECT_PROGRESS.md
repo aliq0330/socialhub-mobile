@@ -886,7 +886,19 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Bilinen sınırlar:** kaynak kadın biçimli olduğu için biçim büyük ölçüde vücuttan ve dökülme adımından geliyor (renk, boy, kol boyu, bisiklet yaka kaynaktan); hafif karın yuvarlaklığı ve kalça çıkıntısı görünüyor; manşette rib bant yok; kumaş simülasyonu yok.
 - **Etiket:** `UI_ONLY` (3D, masaüstü Chromium) / `BACKEND_CONNECTED` (belge yolu aynı). **PR:** sahibin onayı bekleniyor (açılmadı).
 
+## 10bi. Giysi Atölyesi (giysi oturtma sayfası) — IN_PROGRESS (2026-12-17, sahibin isteği: "Araç sadece benim açtığım bir sayfa olsun … hepsini yapınca merge et")
+- **Amaç:** sahibin açtığı özel bir sayfa: Meshy GLB yüklenir, Kadın/Erkek ve yuva (Üst/Alt/Ayakkabı/Saç) seçilir, giysi sabit bedene otomatik ölçeklenip oturtulur; kaydırıcı, hazır ayar, fırça ve animasyonla ince ayar; "Gönder" paketi sayfanın deposuna (assets + db `packages`) yazar, Claude okuyup uygulamaya ekler.
+- **Yapılan (bu dalda, commit edildi):** uygulama yuvaları (`39467f4`, şema 5); motor `tools/garment-studio/src/engine/` (yerleştirme, ışınla dış katman, açıklık seçimi konuma göre, sadeleştirme, oturtma, temiz kenar kesimi, fırça, deri ağırlıkları, gizlenen deri maskesi — ayakkabı/saçta "kapalılık" testi —, örgü dokusu, GLB dışa aktarım, `lengthScale`); sayfa `tools/garment-studio/{src/app,web}` (worker, three.js görünüm, Türkçe arayüz, geri al/yinele, gönder/indir); `build.mjs` → `dist/` (git'e girmez).
+- **Doğrulanan (çalıştırıldığı gibi):** `npx tsc -p tools/garment-studio/tsconfig.json --noEmit` temiz; Playwright ile derlenmiş sayfa 390×844 ve 1440×900'de: kadına tişört, erkeğe sentetik pantolon (boy alanı, paça kesimi, doku ve gönder sekmeleri, geri al, animasyon), erkek kazağında fırça ve yürüme; konsol hatası yok. Dört gerçek üst giysi (kadın/erkek tişört, kadın kazağı, erkek kazağı) node render'larında temiz.
+- **Doğrulanmadı / yapılmadı:** `tools/garment-studio/__tests__/studio.test.ts` yazıldı ama **hiç çalıştırılmadı** (oturum kesildi); sayfa henüz yayımlanmadı (artifact yok); içe aktarma aracı yok; RULES M.5 / dokümanlar güncellenmedi; telefonda denenmedi. `assets/avatars` 6 MB sınırı yeni giysilerle aşılabilir (şu an ~4,8 MB) — sahibin kararı gerekecek.
+- **Devam:** `docs/HANDOFF-GARMENT-STUDIO.md` (sırayla yapılacaklar). **PR:** taslak olarak açıldı (birleştirilmedi).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-17 (ikinci kayıt)
+- **Görev:** Giysi Atölyesi yarıda kaydedildi (bölüm 10bi): motor + sayfa commit edildi, taslak PR açıldı; başka bir oturumda `docs/HANDOFF-GARMENT-STUDIO.md` ile devam edilecek.
+- **Son durum:** studio `tsc` temiz; studio testleri çalıştırılmadı; sayfa yayımlanmadı; birleştirilmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-17
 - **Görev:** Sahibin yüklediği kazak erkeğe giydirildi: profil tabanlı uydurma aracı, ışınla dış katman, dökülme; uygulamaya kayıt (bölüm 10bh).
 - **Önemli dosyalar:** `tools/avatars/fit_garment.py`, `assets/avatars/clothes/male_sweater_taupe_knit*`, `src/features/avatar/creator3d/{engine/types.ts,engine/clothes.ts,runtime/avatarAssets.ts,__tests__/avatars.test.ts}`, çeviriler, `RULES.md` M.5, `docs/AVATAR-CREATOR.md`, `assets/avatars/THIRD_PARTY.md`.
