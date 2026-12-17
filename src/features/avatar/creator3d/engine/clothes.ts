@@ -1,6 +1,6 @@
 /**
  * The clothes of the avatars (pure). A garment is a skinned mesh made for one body's 52-joint skeleton (`assets/avatars/clothes/`,
- * built by `tools/avatars/fit_garment.py`); it plays every clip of the body it was fitted to. Only the woman has a garment so far.
+ * built by `tools/avatars/fit_garment.py`); it plays every clip of the body it was fitted to. Each body has one top so far.
  */
 import { CLOTH_IDS, type ClothId, type Sex } from './types.ts';
 
@@ -13,7 +13,10 @@ export interface ClothDef {
   sex: Sex;
 }
 
-export const CLOTHES: readonly ClothDef[] = [{ id: 'female_top_beige_knit', slot: 'top', sex: 'female' }];
+export const CLOTHES: readonly ClothDef[] = [
+  { id: 'female_top_beige_knit', slot: 'top', sex: 'female' },
+  { id: 'male_sweater_taupe_knit', slot: 'top', sex: 'male' },
+];
 
 export function isClothId(v: unknown): v is ClothId {
   return typeof v === 'string' && (CLOTH_IDS as readonly string[]).includes(v);

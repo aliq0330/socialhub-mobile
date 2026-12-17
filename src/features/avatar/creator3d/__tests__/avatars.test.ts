@@ -86,9 +86,11 @@ describe('the avatar config: the man or the woman and an animation', () => {
 });
 
 describe('the clothes: a garment belongs to one body', () => {
-  it('the woman keeps her top, the man never gets it, an unknown garment is dropped', () => {
+  it('each body keeps its own top and never gets the other one; an unknown garment is dropped', () => {
     assert.equal(normalizeCreatorConfig({ sex: 'female', top: 'female_top_beige_knit' }).top, 'female_top_beige_knit');
     assert.equal(normalizeCreatorConfig({ sex: 'male', top: 'female_top_beige_knit' }).top, undefined);
+    assert.equal(normalizeCreatorConfig({ sex: 'male', top: 'male_sweater_taupe_knit' }).top, 'male_sweater_taupe_knit');
+    assert.equal(normalizeCreatorConfig({ sex: 'female', top: 'male_sweater_taupe_knit' }).top, undefined);
     assert.equal(normalizeCreatorConfig({ sex: 'female', top: 'hoodie' }).top, undefined);
     assert.equal(normalizeCreatorConfig({ sex: 'female', top: 7 }).top, undefined);
     assert.equal(normalizeCreatorConfig({ sex: 'female' }).top, undefined);
@@ -108,9 +110,11 @@ describe('the clothes: a garment belongs to one body', () => {
   });
   it('the registry lists every id once, with the body it was fitted to', () => {
     assert.deepEqual(CLOTHES.map((c) => c.id).sort(), [...CLOTH_IDS].sort());
-    assert.equal(clothesFor('female').length, CLOTH_IDS.length);
-    assert.equal(clothesFor('male').length, 0);
+    assert.equal(clothesFor('female').length + clothesFor('male').length, CLOTH_IDS.length);
+    assert.deepEqual(clothesFor('female').map((c) => c.id), ['female_top_beige_knit']);
+    assert.deepEqual(clothesFor('male').map((c) => c.id), ['male_sweater_taupe_knit']);
     assert.ok(isClothFor('female_top_beige_knit', 'female') && !isClothFor('female_top_beige_knit', 'male'));
+    assert.ok(isClothFor('male_sweater_taupe_knit', 'male') && !isClothFor('male_sweater_taupe_knit', 'female'));
   });
 });
 
@@ -281,8 +285,10 @@ describe('the garments (assets/avatars/clothes)', () => {
         maxY = Math.max(maxY, p.values[i * 3 + 1]!);
         maxX = Math.max(maxX, Math.abs(p.values[i * 3]!));
       }
-      // a top: from the hips to the neck, sleeves not longer than the arms (body model: 1.9 m tall, arms to x = 0.73)
-      assert.ok(minY > 0.85 && maxY < 1.7 && maxX < 0.7, `${c.id}: y ${minY}..${maxY}, |x| <= ${maxX}`);
+      // a top: from the hips to the neck, sleeves ending at the wrist, not over the hand (both models 1.9 m tall in the file;
+      // the woman's wrist is at x = 0.70, the man's at 0.72 with the hand from 0.74)
+      const wrist = c.sex === 'male' ? 0.725 : 0.7;
+      assert.ok(minY > 0.85 && maxY < 1.7 && maxX < wrist, `${c.id}: y ${minY}..${maxY}, |x| <= ${maxX}`);
     }
   });
 });

@@ -62,6 +62,7 @@ export default {
   },
   cloth: {
     female_top_beige_knit: "Bej örgü üst",
+    male_sweater_taupe_knit: "Vizon örgü kazak",
   },
   faceGroup: {
     eyes: "Gözler",

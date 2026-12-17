@@ -62,6 +62,7 @@ export default {
   },
   cloth: {
     female_top_beige_knit: "Beige knit top",
+    male_sweater_taupe_knit: "Taupe knit sweater",
   },
   faceGroup: {
     eyes: "Eyes",

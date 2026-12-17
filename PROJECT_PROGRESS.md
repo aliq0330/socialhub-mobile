@@ -875,7 +875,24 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `UI_ONLY` (3D, masaüstü Chromium) / `BACKEND_CONNECTED` (belge yolu aynı). **PR:** sahibin isteğiyle açılıp birleştirilecek (gerçek durum aşağıya yazılır).
 - **Gerçek durum:** PR #96 (10bf + 10bg) açıldı, CI başarılı, sahibin isteğiyle `main`'e birleşti (`672e900`).
 
+## 10bh. Erkeğe örgü kazak (2026-12-17, sahibin isteği: "Ekteki Kazağı erkeğe ekle")
+- **Kaynak:** sahibin yüklediği Meshy dosyası `export_Meshy_AI_2026-12-16_89521d.glb` (10.000 üçgen, resimleriyle 26 MB, iskelet yok, gri-bej). Dosya kadının kazağından farklı türde: **kalınlığı olan kapalı bir kabuk** (dış ve iç katman her açıklıkta birleşmiş tek yüzey; UV adası ya da normal oylaması katmanları ayıramıyor) ve **kadın biçiminde** (göğüs, ince bel). Kaynak dosya repoya konmadı (kural M.3).
+- **Araç (`tools/avatars/fit_garment.py`):** kadına ait sabit ölçüler artık profil (`PROFILES`, `--profile female_top|male_sweater`, varsayılan kadın). Erkek profili için yeni adımlar: dış katmanı **vücuttan atılan ışınlarla** seçme (`outer_layer_by_rays`: deriden 4 cm/kolda 2 cm içeriden dışarı, her ışının ilk çıktığı üçgen dış katman), eteğe açılan yarıkları kapatma (`zip_slits`), seyrek ağı dörde bölme (`subdivide`, ~3.000 → ~12.000 üçgen), etek ve yakayı da en iyi düzlemlerinde düz kesme (`SQUARE_HEM_NECK`), gövdeyi göğüsten düz dökme (`drape`: açı açı üst zarf, en fazla 25 mm dışarı, asla içeri; kadın biçimli bel kayboldu), etek üstünde kalan kıvrımları gevşetme (`relax_folds`). Taban rengi artık malzemenin `baseColorTexture` resminden (PNG de olur). **Kadının çıktısı bayt bayt aynı** (`cmp`: GLB, taban ve normal resmi).
+- **Sonuç:** `assets/avatars/clothes/male_sweater_taupe_knit.glb` 11.202 üçgen, 6.074 köşe, 483 KB + örgü resimleri (`_base.jpg` 44 KB, `_normal.jpg` 153 KB); erkeğin 52 eklemi, ağırlıkları; etek y≈0,97 m (külotun üstü), manşet |x|≈0,72 m (bilek; el 0,74'ten başlıyor), vücuda aralık ortalama 18,6 mm (%95: 37 mm, bol örgü), vücut içinde köşe 0; gizlenen vücut üçgeni ~2.000; kalan 19 "katlanmış" üçgen kalça altında ve yanlarında (render'da görünmüyor). `avatars/` klasörü 4,7 MB (sınır 6 MB).
+- **Uygulama:** `CLOTH_IDS`, `CLOTHES` (erkek), `CLOTH_FILES`, iki dilde ad (`avatarCreator.cloth.male_sweater_taupe_knit`: "Vizon örgü kazak" / "Taupe knit sweater"). Kıyafet paneli kayıt listesinden geldiği için erkekte "henüz kıyafet yok" notu kendiliğinden kalktı.
+- **Önizleme (kural M.5):** ön/yan/arka, göğüs-kol yakın çekim, UV ızgarası (dalga/dönme yok), koşma/oturma/tezahürat pozları; web dışa aktarımı + Playwright (390×844): demo → oluşturucu → Erkek → "Taupe knit sweater" → Kaydet; konsol hatası yok, taslak `{"sex":"male","top":"male_sweater_taupe_knit"}` şema 4 ile kaydedildi.
+- **Test (çalıştırıldığı gibi):** `npx tsc --noEmit` temiz; `npm test` 1132/1132; `npm run i18n:check` 63/63. Testler: her vücut yalnız kendi üstünü tutar (çapraz düşer), kayıt listesi (kadın 1, erkek 1), bilek sınırı vücuda göre (kadın 0,70, erkek 0,725).
+- **Doğrulanmadı:** telefonda (Expo Go) hiç denenmedi; canlı Supabase'e erkek kıyafetli kayıt; Meshy lisansı (diğer dosyalarla aynı durum).
+- **Bilinen sınırlar:** kaynak kadın biçimli olduğu için biçim büyük ölçüde vücuttan ve dökülme adımından geliyor (renk, boy, kol boyu, bisiklet yaka kaynaktan); hafif karın yuvarlaklığı ve kalça çıkıntısı görünüyor; manşette rib bant yok; kumaş simülasyonu yok.
+- **Etiket:** `UI_ONLY` (3D, masaüstü Chromium) / `BACKEND_CONNECTED` (belge yolu aynı). **PR:** sahibin onayı bekleniyor (açılmadı).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-17
+- **Görev:** Sahibin yüklediği kazak erkeğe giydirildi: profil tabanlı uydurma aracı, ışınla dış katman, dökülme; uygulamaya kayıt (bölüm 10bh).
+- **Önemli dosyalar:** `tools/avatars/fit_garment.py`, `assets/avatars/clothes/male_sweater_taupe_knit*`, `src/features/avatar/creator3d/{engine/types.ts,engine/clothes.ts,runtime/avatarAssets.ts,__tests__/avatars.test.ts}`, çeviriler, `RULES.md` M.5, `docs/AVATAR-CREATOR.md`, `assets/avatars/THIRD_PARTY.md`.
+- **Son durum:** `tsc` temiz, `npm test` 1132/1132, `i18n:check` 63/63; masaüstü Chromium'da görüldü; telefonda denenmedi; dal itildi, PR için sahibin onayı bekleniyor.
+
+**Önceki güncelleme (korunuyor; PR #96 ile `main`'e birleşti):**
 - **Tarih:** 2026-12-16
 - **Görev:** Örgü üstte omuz ve manşet düzeltmesi, erkekte göz izlerinin giderilmesi, iki cinsiyette dudak rengi (bölüm 10bg); 10bf ile aynı PR.
 - **Önemli dosyalar:** `tools/avatars/{fit_garment.py,face_map.py}`, `assets/avatars/clothes/female_top_beige_knit.glb`, `assets/avatars/*_face_{skin.jpg,mask.png}`, `src/features/avatar/creator3d/{engine/face.ts,engine/faceLandmarks.ts,engine/config.ts,engine/types.ts,runtime/faceLook.ts,components/FacePanel.tsx,labels.ts}`, çeviriler, `RULES.md` M, `docs/AVATAR-CREATOR.md`.

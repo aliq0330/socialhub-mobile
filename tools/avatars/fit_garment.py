@@ -1,18 +1,21 @@
 #!/usr/bin/env python3
-"""Fits one Meshy garment (a long-sleeve top) onto the woman's body and writes a skinned, light GLB for the app.
+"""Fits one Meshy garment (a long-sleeve top) onto the woman's or the man's body and writes a skinned, light GLB for the app.
 
 The Meshy garment is NOT used as it comes (2026-12-16, the beige ribbed top: 823,770 triangles, 29 MB, two layers, no skeleton,
 about 1.5 times the body's size). It is re-fitted:
 
   1. warp      the garment's landmarks (hem, waist, bust, arm line, neck, sleeve end) are mapped onto the body's; sleeves are
                scaled along and around the arm axis.
-  2. layers    Meshy's shell has an outer and an inner layer (two surfaces a few millimetres apart). Each UV island of the mesh
-               is one layer; islands whose normals point away from the body are kept, the others dropped.
-  3. weld      the seams between UV islands are welded, then the mesh is reduced to --tris triangles (quadric decimation).
+  2. layers    Meshy's shell has an outer and an inner layer (two surfaces a few millimetres apart). Woman's top: each UV island
+               is one layer; islands whose normals point away from the body are kept. Man's sweater (2026-12-16, 10,000
+               triangles, a closed shell whose layers are one surface): rays from the body keep what they leave through first.
+  3. weld      the seams between UV islands are welded, then the mesh is reduced to --tris triangles (quadric decimation), or
+               cut in four per triangle while it is far below that; slits running into an opening are zipped shut.
   4. fit       every vertex is pushed to a clearance of --ease above the body surface (more at the hem), the surface is smoothed,
                small holes are filled and nothing is left inside the body.
   5. openings  the armholes and cuffs are cut exactly along planes (straight armhole seams, square cuffs, the folds the decimation
-               left at the old cuffs removed).
+               left at the old cuffs removed); for the man also the hem and neckline, on their best planes. The man's sweater then
+               falls straight from the chest over the waist (drape), and the last folds above the hem are relaxed.
   6. skin      each vertex takes the joints and weights of its nearest body vertices, so the garment plays every clip of the body.
   7. hidden    the body triangles the garment covers (never the arms) are listed in the mesh's extras; the app does not draw them.
   8. knit      UVs as a sewn top (body with shoulder seams, two sleeves), fitted by least squares to the stitch direction, and a
@@ -22,11 +25,13 @@ The full-resolution Meshy file is NOT committed (RULES.md M.3); pass its path:
 
     python3 tools/avatars/fit_garment.py --garment <Meshy_..._Sweater.glb> --body assets/avatars/female.glb \
         --out assets/avatars/clothes/female_top_beige_knit.glb --id female_top_beige_knit
+    python3 tools/avatars/fit_garment.py --garment <export_Meshy_AI_2026-12-16_89521d.glb> --body assets/avatars/male.glb \
+        --profile male_sweater --out assets/avatars/clothes/male_sweater_taupe_knit.glb --id male_sweater_taupe_knit
 
 Needs: python3.11+, numpy, pillow, scipy, fast-simplification (pip install scipy fast-simplification).
 
-The landmark table below belongs to THAT garment on THAT body (a long-sleeve crew-neck top on the woman). A different garment
-type needs its own table; every result is checked with front/side/back renders and clip poses before it is merged (RULES.md M.5).
+The landmark tables below (PROFILES) belong to THOSE garments on THOSE bodies (a long-sleeve crew-neck top on the woman, a
+long-sleeve crew-neck sweater on the man). A different garment type needs its own profile; every result is checked with front/side/back renders and clip poses before it is merged (RULES.md M.5).
 """
 import argparse
 import base64
@@ -47,20 +52,52 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_avatars as ba  # noqa: E402  (the GLB reader/writer of the avatar build)
 
 # ---- landmarks (metres). Garment space (Meshy file: centred, 1.9 m wide) -> body space (1.9 m tall model, feet at y = 0).
-# garment y:   lowest edge  hem  waist  bust  arm line  neck  top
-GARMENT_Y = [-0.45, -0.41, -0.10, 0.14, 0.28, 0.42, 0.50]
+# One profile per garment on its body (--profile). The numbers were measured on that Meshy file and that body (slices of both).
+#   garment_y      garment heights: lowest edge, hem, waist, bust/chest, arm line, neck, top
+#   body_y         the same places on the body (the first two are hem - 0.06 and the hem, given by --hem)
+#   sleeve_g/_b    garment x where the sleeve begins / ends; body x of the shoulder joint / of the wrist
+#   arm_y_g/_b     arm axis height in the garment / the body; arm_z_b: arm axis depth on the body
+#   arm_z_g0/slope garment arm axis depth: z = arm_z_g0 + (|x| - sleeve start) * slope
+#   torso_top_g    highest garment y that is all torso (no sleeve) in the width match; arm_blend: garment x range where torso
+#                  blends into sleeve, arm_blend_y: below this garment y nothing is sleeve
+#   loose_from     body y below which the garment gets up to 14 mm more room towards the hem (over `loose_span` metres)
+#   split_x        |x| of the armhole seams (the sleeves start here, past the shoulder cap)
+#   wrist_x        body |x| of the wrist (the arm axis is measured up to here)
+#   armpit_x       body |x| just outside the chest where the armpit is found
+#   layers         how the outer layer is found: 'islands' (each UV island is one layer, voted by its normals) or 'rays'
+#                  (a closed shell with thickness, whose layers are one surface: see outer_layer_by_rays)
+#   square_hem_neck  also cut the hem and the neckline straight on their best planes (for ragged edges, like the cuffs)
+#   drape          let the torso fall straight from the chest over the waist (see drape(); the woman's top is fitted)
+#   arm_scale      sleeve cross-section ratio in the warp (the woman's loose sleeves are halved, the pull onto the arm does the rest)
+PROFILES = {
+    # the woman's beige ribbed top (Meshy "Beige Ribbed Sweater", 2026-12-16)
+    'female_top': dict(
+        GARMENT_Y=[-0.45, -0.41, -0.10, 0.14, 0.28, 0.42, 0.50], BODY_Y=[1.31, 1.44, 1.52, 1.61, 1.68], HEM=0.96,
+        SLEEVE_START_G=0.30, SLEEVE_END_G=0.95, SLEEVE_START_B=0.20, SLEEVE_END_B=0.62,
+        ARM_Y_G=0.28, ARM_Y_B=1.52, ARM_Z_B=-0.045, ARM_Z_G0=-0.064, ARM_Z_SLOPE=0.117,
+        TORSO_TOP_G=0.18, ARM_BLEND=(0.25, 0.12), ARM_BLEND_Y=0.15, LOOSE_FROM=1.38, LOOSE_SPAN=0.38,
+        SLEEVE_SPLIT_X=0.24, WRIST_X=0.66, ARMPIT_X=0.22, LAYERS='islands', ARM_SCALE=0.5, SQUARE_HEM_NECK=False, DRAPE=False),
+    # the man's sweater (Meshy export_Meshy_AI_2026-12-16_89521d: already 10,000 triangles, made on a woman's form; the fit
+    # puts it on the man's own surface, so its bust does not survive)
+    'male_sweater': dict(
+        GARMENT_Y=[-0.42, -0.384, -0.10, 0.12, 0.24, 0.39, 0.44], BODY_Y=[1.20, 1.36, 1.51, 1.63, 1.70], HEM=0.98,
+        SLEEVE_START_G=0.28, SLEEVE_END_G=0.95, SLEEVE_START_B=0.20, SLEEVE_END_B=0.735,
+        ARM_Y_G=0.24, ARM_Y_B=1.51, ARM_Z_B=-0.055, ARM_Z_G0=-0.07, ARM_Z_SLOPE=-0.05,
+        TORSO_TOP_G=0.14, ARM_BLEND=(0.23, 0.12), ARM_BLEND_Y=0.12, LOOSE_FROM=1.25, LOOSE_SPAN=0.25,
+        SLEEVE_SPLIT_X=0.26, WRIST_X=0.74, ARMPIT_X=0.22, LAYERS='rays', ARM_SCALE=1.1, SQUARE_HEM_NECK=True, DRAPE=True),
+}
+globals().update(PROFILES['female_top'])
+
+
+def use_profile(name):
+    globals().update(PROFILES[name])
 
 
 def body_y(hem):
-    # body y:  below hem, hem, waist, bust, arm line, neck, above
-    return [hem - 0.06, hem, 1.31, 1.44, 1.52, 1.61, 1.68]
+    # body y:  below hem, hem, waist, bust/chest, arm line, neck, above
+    return [hem - 0.06, hem, *BODY_Y]
 
 
-SLEEVE_START_G, SLEEVE_END_G = 0.30, 0.95  # garment x where the sleeve begins / ends
-SLEEVE_START_B, SLEEVE_END_B = 0.20, 0.62  # body x of the shoulder joint / of the wrist
-ARM_Y_G, ARM_Y_B, ARM_Z_B = 0.28, 1.52, -0.045  # arm axis height in garment / body, arm axis depth in body
-ARM_Z_G0, ARM_Z_SLOPE = -0.064, 0.117  # garment arm axis depth: z = ARM_Z_G0 + (|x| - 0.30) * slope
-ARM_SCALE = 0.5  # sleeve radius ratio (before the fit pulls it onto the arm)
 SNAP_R = 0.09  # metres: farther than this from the body a vertex is left alone
 
 
@@ -93,6 +130,9 @@ def vertex_normals(p, f):
 
 def band(p, y, xlim, tol=0.012):
     m = (np.abs(p[:, 1] - y) < tol) & (np.abs(p[:, 0]) < xlim)
+    while m.sum() < 20 and tol < 0.04:  # a light mesh (an already reduced Meshy file) needs a thicker slice
+        tol *= 1.5
+        m = (np.abs(p[:, 1] - y) < tol) & (np.abs(p[:, 0]) < xlim)
     if m.sum() < 20:
         return None
     q = p[m]
@@ -110,7 +150,7 @@ def smooth(v, k=3):
 def warp(g, body, hem):
     """Garment vertices -> body proportions (coarse; the fit step does the rest)."""
     sy, fy = GARMENT_Y, body_y(hem)
-    ys = np.arange(-0.38, 0.1801, 0.02)
+    ys = np.arange(GARMENT_Y[1] + 0.03, TORSO_TOP_G + 0.0001, 0.02)
     sx, sz, zs, zf = [], [], [], []
     for y in ys:
         a = band(g, y, 0.5)
@@ -131,9 +171,9 @@ def warp(g, body, hem):
     xf = np.where(ax >= SLEEVE_START_G, SLEEVE_START_B + (ax - SLEEVE_START_G) * (SLEEVE_END_B - SLEEVE_START_B) / (SLEEVE_END_G - SLEEVE_START_G), ax * SLEEVE_START_B / SLEEVE_START_G)
     zc = ARM_Z_G0 + (np.clip(ax, SLEEVE_START_G, SLEEVE_END_G) - SLEEVE_START_G) * ARM_Z_SLOPE
     arm = np.c_[sg * xf, ARM_Y_B + (g[:, 1] - ARM_Y_G) * ARM_SCALE, ARM_Z_B + (g[:, 2] - zc) * ARM_SCALE]
-    t = np.clip((ax - 0.25) / 0.12, 0, 1)
+    t = np.clip((ax - ARM_BLEND[0]) / ARM_BLEND[1], 0, 1)
     t = t * t * (3 - 2 * t)
-    t = np.where(g[:, 1] > 0.15, t, 0.0)
+    t = np.where(g[:, 1] > ARM_BLEND_Y, t, 0.0)
     return torso * (1 - t)[:, None] + arm * t[:, None]
 
 
@@ -162,6 +202,8 @@ class Body:
 
 def outer_layer(g, faces, w_pos, body):
     """Keeps the faces of the UV islands whose normals point away from the body (the garment's outer layer)."""
+    if LAYERS == 'rays':
+        return outer_layer_by_rays(faces, w_pos, body)
     wn = vertex_normals(w_pos, faces)
     _, ix = body.tree.query(w_pos)
     outer_v = np.sum(wn * body.nrm[ix], 1) > 0
@@ -172,6 +214,54 @@ def outer_layer(g, faces, w_pos, body):
     keep_isl = frac > 0.5
     print(f'  UV islands {n_isl}, outer {int(keep_isl.sum())}')
     return faces[keep_isl[lab][faces].all(1)]
+
+
+def outer_layer_by_rays(faces, w_pos, body, per=30, reach=0.10):
+    """For a garment made as a closed shell with thickness (an outer and an inner layer joined round every opening, so that
+    no UV island and no normal vote tells the layers apart): rays go out along the body's normals from points spread over
+    the skin (starting a little inside it, as the warped garment can lie inside the body), and the first garment triangle
+    each ray leaves through (normal along the ray) is outer. The gaps left by triangles no ray met are closed later."""
+    rng = np.random.default_rng(0)
+    A, B, C = w_pos[faces[:, 0]], w_pos[faces[:, 1]], w_pos[faces[:, 2]]
+    fnrm = np.cross(B - A, C - A)
+    lo, hi = w_pos.min(0) - 0.02, w_pos.max(0) + 0.02
+    tri = body.pos[body.idx]
+    tri = tri[np.all((tri.mean(1) > lo) & (tri.mean(1) < hi), 1)]
+    bn = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    area = np.linalg.norm(bn, axis=1)
+    bn /= np.maximum(area, 1e-12)[:, None]
+    ti = np.repeat(np.arange(len(tri)), np.maximum(1, np.round(area / area.mean() * per)).astype(int))
+    u = rng.random((len(ti), 2))
+    fl = u.sum(1) > 1
+    u[fl] = 1 - u[fl]
+    org = tri[ti, 0] + u[:, :1] * (tri[ti, 1] - tri[ti, 0]) + u[:, 1:] * (tri[ti, 2] - tri[ti, 0])
+    dirs = bn[ti]
+    # 4 cm inside on the torso, 2 cm on the thinner arms (never past the middle of the wrist)
+    org -= dirs * np.where(np.abs(org[:, 0]) > 0.3, 0.02, 0.04)[:, None]
+    tree = cKDTree((A + B + C) / 3)
+    hit = np.zeros(len(faces), bool)
+    for s in range(0, len(org), 4000):
+        o, d = org[s:s + 4000], dirs[s:s + 4000]
+        cand = tree.query_ball_point(o + d * reach / 2, reach / 2 + 0.03)
+        ri = np.repeat(np.arange(len(o)), [len(c) for c in cand])
+        fi = np.fromiter((f for c in cand for f in c), np.int64, len(ri))
+        dd, e1, e2 = d[ri], B[fi] - A[fi], C[fi] - A[fi]
+        pv = np.cross(dd, e2)
+        det = np.sum(e1 * pv, 1)
+        ok = np.abs(det) > 1e-12
+        inv = 1 / np.where(ok, det, 1)
+        tv = o[ri] - A[fi]
+        uu = np.sum(tv * pv, 1) * inv
+        qv = np.cross(tv, e1)
+        vv = np.sum(dd * qv, 1) * inv
+        tt = np.sum(e2 * qv, 1) * inv
+        good = ok & (uu >= 0) & (vv >= 0) & (uu + vv <= 1) & (tt > 1e-5) & (tt < reach) & (np.sum(fnrm[fi] * dd, 1) > 0)
+        ri, fi, tt = ri[good], fi[good], tt[good]
+        order = np.lexsort((tt, ri))
+        ri, fi = ri[order], fi[order]
+        hit[fi[np.r_[True, ri[1:] != ri[:-1]]]] = True
+    print(f'  outer triangles (met by {len(org)} rays from the body) {int(hit.sum())} of {len(faces)}')
+    return faces[hit]
 
 
 def weld(pos, faces):
@@ -254,10 +344,45 @@ def fill_holes(pos, faces, openings=4):
     return pos, faces
 
 
+def zip_slits(pos, faces, max_angle=30.0, max_gap=0.025):
+    """Closes the slits that run into an opening from its edge (a crack between two outer-layer patches that reaches the
+    hem): wherever the edge turns back on itself at a sharp point, the two vertices beside the point are joined, and
+    again, until the edge has no such point left."""
+    zipped = 0
+    for _ in range(500):
+        nxt = boundary_loops(faces)
+        pair = defaultdict(set)
+        for v, us in nxt.items():
+            for u in us:
+                pair[v].add(u)
+                pair[u].add(v)
+        best = None
+        for v, ns in pair.items():
+            if len(ns) != 2:
+                continue
+            a, b = sorted(ns)
+            da, db = pos[a] - pos[v], pos[b] - pos[v]
+            gap = np.linalg.norm(pos[a] - pos[b])
+            cos = da @ db / max(np.linalg.norm(da) * np.linalg.norm(db), 1e-12)
+            if cos > np.cos(np.radians(max_angle)) and gap < max_gap and (best is None or gap < best[0]):
+                best = (gap, a, b)
+        if best is None:
+            break
+        _, a, b = best
+        pos = pos.copy()
+        pos[a] = (pos[a] + pos[b]) / 2
+        faces = np.where(faces == b, a, faces)
+        faces = faces[(faces[:, 0] != faces[:, 1]) & (faces[:, 1] != faces[:, 2]) & (faces[:, 0] != faces[:, 2])]
+        zipped += 1
+    pos, faces = compact(pos, faces)
+    print(f'  slits zipped: {zipped} vertex pairs joined')
+    return pos, faces
+
+
 def fit_to_body(pos, faces, body, ease):
     def clearance(p):
         # a little more room towards the hem, so the garment does not hug the hips
-        return ease + np.clip((1.38 - p[:, 1]) / 0.38, 0, 1) * 0.014
+        return ease + np.clip((LOOSE_FROM - p[:, 1]) / LOOSE_SPAN, 0, 1) * 0.014
 
     def snap(p, only_outward):
         dist, ix = body.tree.query(p)
@@ -357,6 +482,106 @@ def clip_plane(pos, faces, normal, point, keep='both', snap=0.002):
     return compact(pos, np.array(out, np.int64))
 
 
+def _upper_hull(x, y):
+    """The upper convex hull of the points (x ascending), sampled back at x."""
+    hull = []
+    for p in zip(x, y):
+        while len(hull) >= 2 and (hull[-1][0] - hull[-2][0]) * (p[1] - hull[-2][1]) - (hull[-1][1] - hull[-2][1]) * (p[0] - hull[-2][0]) >= 0:
+            hull.pop()
+        hull.append(p)
+    h = np.array(hull)
+    return np.interp(x, h[:, 0], h[:, 1])
+
+
+def drape(pos, faces, body, top=1.42, bins=36, step=0.02, cap=0.025):
+    """A loose knit falls from the chest instead of following the waist in. Round the torso's centre line, angle by angle,
+    the garment's distance from it is read down the body (1 cm rows, from `top` to just above the hem) and replaced by
+    its upper hull: the cloth hangs straight from the chest to the hips over the hollow of the waist and the small of the
+    back. Every vertex moves out by its row's shortfall (never in, at most `cap`), blended in over the first 6 cm below
+    `top`. Runs after the hem is cut straight; the rows reach down to it."""
+    sleeve = np.abs(pos[:, 0]) > SLEEVE_SPLIT_X
+    ys = np.arange(top, pos[np.abs(pos[:, 0]) < SLEEVE_SPLIT_X, 1].min(), -step)[::-1]  # ascending, ending at `top`
+    bsel = np.abs(body.pos[:, 0]) < 0.2
+    zc = np.array([body.pos[bsel & (np.abs(body.pos[:, 1] - y) < 0.02), 2].mean() for y in ys])
+    zv = np.interp(pos[:, 1], ys, zc)
+    ang = np.arctan2(pos[:, 2] - zv, pos[:, 0])
+    rad = np.hypot(pos[:, 2] - zv, pos[:, 0])
+    ai = np.floor((ang + np.pi) / (2 * np.pi) * bins).astype(int) % bins
+    yi = np.round((pos[:, 1] - ys[0]) / step).astype(int)
+    inside = (~sleeve) & (yi >= 0) & (yi < len(ys))
+    grid = np.full((len(ys), bins), np.nan)
+    for i, j in set(zip(yi[inside], ai[inside])):
+        grid[i, j] = np.median(rad[inside & (yi == i) & (ai == j)])
+    short = np.zeros_like(grid)
+    for j in range(bins):
+        col = grid[:, j]
+        ok = ~np.isnan(col)
+        if ok.sum() < 3:
+            continue
+        col = np.interp(ys, ys[ok], col[ok])
+        short[:, j] = _upper_hull(ys, col) - col
+    for _ in range(3):  # round it off round the body and down it
+        short = (short * 2 + np.roll(short, 1, 1) + np.roll(short, -1, 1)) / 4
+        short[1:-1] = (short[1:-1] * 2 + short[:-2] + short[2:]) / 4
+    short = np.minimum(short, cap)
+    rows = np.clip((pos[:, 1] - ys[0]) / step, 0, len(ys) - 1)
+    r0 = np.floor(rows).astype(int)
+    r1 = np.minimum(r0 + 1, len(ys) - 1)
+    f = rows - r0
+    add = short[r0, ai] * (1 - f) + short[r1, ai] * f
+    w = np.clip((top - pos[:, 1]) / 0.06, 0, 1) * np.clip((SLEEVE_SPLIT_X - np.abs(pos[:, 0])) / 0.03, 0, 1)
+    new_r = rad + add * w
+    out = pos.copy()
+    out[:, 0] = new_r * np.cos(ang)
+    out[:, 2] = zv + new_r * np.sin(ang)
+    moved = np.linalg.norm(out - pos, axis=1)
+    print(f'  draped: {int((moved > 0.002).sum())} vertices moved out, up to {1000 * moved.max():.0f} mm')
+    return out
+
+
+def relax_folds(pos, faces, body, rounds=40, ease=0.008):
+    """The folds the ragged lower edge leaves just above the cut hem: each round the corners of the folded triangles and
+    their neighbours (two rings) move to the mean of their neighbours, kept `ease` above the skin, the rim on its height."""
+    nb = [set() for _ in range(len(pos))]
+    for a, b, c in faces:
+        nb[a] |= {b, c}
+        nb[b] |= {a, c}
+        nb[c] |= {a, b}
+    nb = [np.array(sorted(x)) for x in nb]
+    rim = set(boundary_loops(faces))
+    before = int(flipped_faces(pos, faces, body).sum())
+    for _ in range(rounds):
+        bad = flipped_faces(pos, faces, body)
+        if not bad.any():
+            break
+        verts = set(np.unique(faces[bad]).tolist())
+        for _ in range(2):
+            verts |= {int(u) for v in list(verts) for u in nb[v]}
+        idx = np.array(sorted(verts))
+        q = pos.copy()
+        q[idx] = np.array([pos[nb[v]].mean(0) for v in idx])
+        r = np.array([v in rim for v in idx])
+        q[idx[r], 1] = pos[idx[r], 1]
+        d, ix = body.tree.query(q[idx])
+        gap = np.sum((q[idx] - body.pts[ix]) * body.nrm[ix], 1)
+        low = gap < ease
+        q[idx[low]] += body.nrm[ix[low]] * (ease - gap[low])[:, None]
+        pos = q
+    print(f'  folds relaxed: {before} -> {int(flipped_faces(pos, faces, body).sum())} folded triangles')
+    return pos
+
+
+def subdivide(pos, faces):
+    """Each triangle into four at its edge midpoints (for a garment whose outer layer alone is much coarser than --tris)."""
+    e = np.sort(np.r_[faces[:, [0, 1]], faces[:, [1, 2]], faces[:, [2, 0]]], 1)
+    uniq, inv = np.unique(e, axis=0, return_inverse=True)
+    mid = len(pos) + inv.reshape(3, -1)
+    a, b, c = faces.T
+    ab, bc, ca = mid
+    new = np.r_[np.c_[a, ab, ca], np.c_[ab, b, bc], np.c_[ca, bc, c], np.c_[ab, bc, ca]]
+    return np.vstack([pos, pos[uniq].mean(1)]), new
+
+
 def clean_openings(pos, faces, body):
     """Straight armhole seams (the sleeve pieces start exactly at |x| = SLEEVE_SPLIT_X) and clean cuffs: each sleeve is cut
     off square to the arm just inside its uneven end, which also removes the folded triangles the decimation leaves there."""
@@ -379,6 +604,20 @@ def clean_openings(pos, faces, body):
         cuts.append((axis, cut_at))
         print(f'  cuff at x={c[0]:+.3f}: uneven by {1000 * (t.max() - t.min()):.0f} mm over {before} rim vertices, cut square '
               f'{1000 * (t.max() - np.percentile(t, 5) + 0.006):.0f} mm from its tip')
+    if SQUARE_HEM_NECK:
+        for name, up in (('hem', -1), ('neck', 1)):
+            rims = [np.array(sorted({u for e in edges for u in e})) for edges, _ in boundary_components(pos, faces)]
+            rims = [r for r in rims if np.abs(pos[r, 0].mean()) < 0.2]
+            rim = (min if up < 0 else max)(rims, key=lambda r: pos[r, 1].mean())
+            c = pos[rim].mean(0)
+            axis = np.linalg.svd(pos[rim] - c)[2][2]  # the normal of the rim's best plane
+            axis *= np.sign(axis[1]) * up
+            t = (pos[rim] - c) @ axis
+            cut_at = c + axis * (np.percentile(t, 5) - 0.004)
+            pos, faces = clip_plane(pos, faces, axis, cut_at, keep='below')
+            cuts.append((axis, cut_at))
+            print(f'  {name} at y={c[1]:.3f}: uneven by {1000 * (t.max() - t.min()):.0f} mm, cut on its plane '
+                  f'{1000 * (t.max() - np.percentile(t, 5) + 0.004):.0f} mm in from its outermost point')
     pos, faces = drop_small_parts(pos, faces)
     # the last 3 cm of each sleeve: even out the little flaps the decimation left at the old cuff (the rim stays on its plane)
     nb = [set() for _ in range(len(pos))]
@@ -465,11 +704,14 @@ def skin_weights(p, body):
 
 
 def mean_colour(doc, bin_):
-    for im in doc.get('images', []):
-        if im['mimeType'] == 'image/jpeg':
-            raw, _ = ba.view_bytes(doc, bin_, im['bufferView'])
-            return np.asarray(Image.open(io.BytesIO(raw)).convert('RGB').resize((64, 64))).reshape(-1, 3).mean(0)
-    raise SystemExit('no base colour picture in the garment')
+    """Mean colour of the garment's base colour picture (the material's baseColorTexture; any image format)."""
+    try:
+        tex = doc['materials'][0]['pbrMetallicRoughness']['baseColorTexture']['index']
+        im = doc['images'][doc['textures'][tex]['source']]
+    except (KeyError, IndexError):
+        raise SystemExit('no base colour picture in the garment')
+    raw, _ = ba.view_bytes(doc, bin_, im['bufferView'])
+    return np.asarray(Image.open(io.BytesIO(raw)).convert('RGB').resize((64, 64))).reshape(-1, 3).mean(0)
 
 
 # ---- knit: a rib-knit picture (knit columns of V stitches between recessed purl columns) and the UVs that wrap it round the body.
@@ -477,7 +719,6 @@ def mean_colour(doc, bin_):
 # to 10,000 triangles; the knit is drawn again here, in real size, with the ribs running down the body and along the sleeves.
 KNIT_TILE_M = 0.048  # one picture covers 4.8 x 4.8 cm of the 1.9 m model
 KNIT_COLUMNS, KNIT_ROWS = 6, 8  # rib columns and stitch rows per picture (a column is 8 mm, a stitch 6 mm)
-SLEEVE_SPLIT_X = 0.24  # |x| of the armhole seams: the sleeves start here (past the shoulder cap)
 
 
 def _roll_blur(a, r=1):
@@ -584,7 +825,7 @@ def garment_uvs(pos, faces, body):
     ok = ~np.isnan(zc)
     zc = np.interp(ys, ys[ok], zc[ok])
     # arm axis per |x|, from the body
-    xs = np.arange(0.20, 0.66, 0.02)
+    xs = np.arange(0.20, WRIST_X, 0.02)
     ay, az = [], []
     bp = body.pos
     for x in xs:
@@ -593,7 +834,7 @@ def garment_uvs(pos, faces, body):
         az.append((bp[m, 2].max() + bp[m, 2].min()) / 2)
     ay, az = smooth(ay, 2), smooth(az, 2)
     # the armpit: lowest point of the body under the shoulder joint
-    m = (np.abs(np.abs(bp[:, 0]) - 0.22) < 0.01) & (bp[:, 1] > 1.2)
+    m = (np.abs(np.abs(bp[:, 0]) - ARMPIT_X) < 0.01) & (bp[:, 1] > 1.2)
     armpit_y = float(bp[m, 1].min())
 
     # a whole number of stitch columns round the body, from the median perimeter under the arms
@@ -751,8 +992,12 @@ def main():
     ap.add_argument('--id', required=True)
     ap.add_argument('--tris', type=int, default=10000)
     ap.add_argument('--ease', type=float, default=0.009, help='clearance above the body, metres')
-    ap.add_argument('--hem', type=float, default=0.96, help='height of the lower edge on the 1.9 m body, metres')
+    ap.add_argument('--hem', type=float, default=None, help="height of the lower edge on the 1.9 m body, metres (default: the profile's)")
+    ap.add_argument('--profile', default='female_top', choices=sorted(PROFILES), help='landmarks of the garment on its body')
     args = ap.parse_args()
+    use_profile(args.profile)
+    if args.hem is None:
+        args.hem = HEM
 
     gdoc, gbin, _, gpos, _, gfaces = read_mesh(args.garment)
     bdoc, bbin, bprim, bpos, bnor, bidx = read_mesh(args.body)
@@ -762,11 +1007,20 @@ def main():
     wpos = warp(gpos, bpos, args.hem)
     faces = outer_layer(gpos, gfaces, wpos, body)
     pos, faces = weld(wpos, faces)
-    pos, faces = fast_simplification.simplify(pos, faces, target_reduction=1 - args.tris / len(faces), agg=7)
+    if len(faces) > args.tris * 1.05:
+        pos, faces = fast_simplification.simplify(pos, faces, target_reduction=1 - args.tris / len(faces), agg=7)
     pos, faces = drop_small_parts(pos, faces)
     pos, faces = fill_holes(pos, faces)
+    if LAYERS == 'rays':
+        pos, faces = zip_slits(pos, faces)
+    while len(faces) * 4 <= args.tris * 1.25:
+        pos, faces = subdivide(pos, faces)
+        print(f'  subdivided to {len(faces)} triangles')
     pos = fit_to_body(pos, faces, body, args.ease)
     pos, faces = clean_openings(pos, faces, body)
+    if DRAPE:
+        pos = drape(pos, faces, body)
+        pos = relax_folds(pos, faces, body)
     print(f'  folded triangles after cleaning the openings: {int(flipped_faces(pos, faces, body).sum())}')
     nor = vertex_normals(pos, faces)
     joints, weights = skin_weights(pos, body)
