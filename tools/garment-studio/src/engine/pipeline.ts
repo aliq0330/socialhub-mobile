@@ -4,12 +4,13 @@
  *   shape    (fit to the skin, cuts, drape, folds, brush, skin weights, hidden body triangles, UVs) - for everything else.
  * Pictures are made by the caller (the worker, with OffscreenCanvas), as are the GLB and the package.
  */
+import { makeAtlas } from './atlas.ts';
 import type { Body } from './body.ts';
 import type { SourceMesh } from './glb.ts';
 import { hiddenBodyTriangles, type HiddenTriangles } from './hide.ts';
 import { fillHoles, openingPicker, zipSlits } from './holes.ts';
 import { outerLayer } from './layers.ts';
-import { cloneMesh, dropSmallParts, fromRender, rims, toRender, triCount, vertexNormals, weld, type Mesh } from './mesh.ts';
+import { adjacency, cloneMesh, dropSmallParts, fromRender, rims, toRender, triCount, vertexNormals, weld, type Mesh } from './mesh.ts';
 import { FitError, TOPOLOGY_KEYS, type FitParams, type Slot } from './params.ts';
 import { place } from './place.ts';
 import { simplifyMesh, subdivide } from './simplify.ts';
@@ -18,6 +19,58 @@ import { applyCuts, applyStrokes, conform, drape, gapStats, pushOutRigid, relaxF
 import { knitUvs } from './uv.ts';
 
 export type Progress = (stage: string, fraction: number) => void;
+export type UvMode = 'source' | 'knit' | 'atlas';
+
+/**
+ * Where each vertex of the garment lies in the file's own space. The placement moves the file's vertices one by one (the same
+ * index), and the reduction keeps vertices where they are, so most vertices are found by position; the few made later (a hole
+ * filled, a slit zipped) take the mean of their neighbours.
+ */
+export function restPositions(placed: Mesh, source: Float64Array, m: Mesh): Float64Array {
+  const key = (p: ArrayLike<number>, i: number) => `${Math.fround(p[i * 3]!)},${Math.fround(p[i * 3 + 1]!)},${Math.fround(p[i * 3 + 2]!)}`;
+  const at = new Map<string, number>();
+  const np = placed.pos.length / 3;
+  for (let i = 0; i < np; i += 1) at.set(key(placed.pos, i), i);
+  const nv = m.pos.length / 3;
+  const rest = new Float64Array(nv * 3);
+  const known = new Uint8Array(nv);
+  for (let v = 0; v < nv; v += 1) {
+    const i = at.get(key(m.pos, v));
+    if (i === undefined) continue;
+    rest[v * 3] = source[i * 3]!;
+    rest[v * 3 + 1] = source[i * 3 + 1]!;
+    rest[v * 3 + 2] = source[i * 3 + 2]!;
+    known[v] = 1;
+  }
+  const adj = adjacency(m);
+  for (let round = 0; round < 200; round += 1) {
+    let left = 0;
+    const next = known.slice();
+    for (let v = 0; v < nv; v += 1) {
+      if (known[v]) continue;
+      let x = 0, y = 0, z = 0, n = 0;
+      for (let e = adj.start[v]!; e < adj.start[v + 1]!; e += 1) {
+        const u = adj.list[e]!;
+        if (!known[u]) continue;
+        x += rest[u * 3]!;
+        y += rest[u * 3 + 1]!;
+        z += rest[u * 3 + 2]!;
+        n += 1;
+      }
+      if (!n) {
+        left += 1;
+        continue;
+      }
+      rest[v * 3] = x / n;
+      rest[v * 3 + 1] = y / n;
+      rest[v * 3 + 2] = z / n;
+      next[v] = 1;
+    }
+    known.set(next);
+    if (!left) break;
+  }
+  return rest;
+}
 
 /** Test hook: called with each stage's mesh when set (never in the studio). */
 const dump = (stage: string, m: Mesh) => (globalThis as { GARMENT_DUMP?: (s: string, m: Mesh) => void }).GARMENT_DUMP?.(stage, m);
@@ -47,7 +100,8 @@ export interface FitResult {
   weights: Float32Array;
   /** distance from the skin per render vertex (m; negative inside) - the studio's gap view */
   gap: Float32Array;
-  uvMode: 'source' | 'knit';
+  /** source: the file's UVs; knit: the repeating knit; atlas: the garment's own layout (the picture is made from the file) */
+  uvMode: UvMode;
   hides: HiddenTriangles;
   report: FitReport;
 }
@@ -61,12 +115,55 @@ export function prepareSource(src: SourceMesh, budget = 60000): { mesh: Mesh; fu
   return { mesh: simplifyMesh(m, budget), full: m, triangles: src.idx.length / 3 };
 }
 
+/**
+ * Which triangles of `m` lie on a part the fit turned the right way out: the flag of each placed vertex (`turned`) found by
+ * position; a vertex made later (a filled hole) takes its neighbours' majority; a triangle follows the majority of its corners.
+ */
+export function turnedFaces(placed: Mesh, turned: Uint8Array, m: Mesh): Uint8Array {
+  const nt = m.faces.length / 3;
+  const out = new Uint8Array(nt);
+  if (!turned.some((x) => x)) return out;
+  const key = (p: ArrayLike<number>, i: number) => `${Math.fround(p[i * 3]!)},${Math.fround(p[i * 3 + 1]!)},${Math.fround(p[i * 3 + 2]!)}`;
+  const at = new Map<string, number>();
+  for (let i = 0; i < placed.pos.length / 3; i += 1) at.set(key(placed.pos, i), turned[i]!);
+  const nv = m.pos.length / 3;
+  const flag = new Int8Array(nv).fill(-1);
+  for (let v = 0; v < nv; v += 1) {
+    const f = at.get(key(m.pos, v));
+    if (f !== undefined) flag[v] = f;
+  }
+  const adj = adjacency(m);
+  for (let round = 0; round < 200; round += 1) {
+    let left = 0;
+    const next = flag.slice();
+    for (let v = 0; v < nv; v += 1) {
+      if (flag[v]! >= 0) continue;
+      let yes = 0, n = 0;
+      for (let e = adj.start[v]!; e < adj.start[v + 1]!; e += 1) {
+        const u = adj.list[e]!;
+        if (flag[u]! < 0) continue;
+        yes += flag[u]!;
+        n += 1;
+      }
+      if (!n) {
+        left += 1;
+        continue;
+      }
+      next[v] = yes * 2 >= n ? 1 : 0;
+    }
+    flag.set(next);
+    if (!left) break;
+  }
+  for (let t = 0; t < nt; t += 1) out[t] = (flag[m.faces[t * 3]!] === 1 ? 1 : 0) + (flag[m.faces[t * 3 + 1]!] === 1 ? 1 : 0) + (flag[m.faces[t * 3 + 2]!] === 1 ? 1 : 0) >= 2 ? 1 : 0;
+  return out;
+}
+
 export function topologyKey(prm: FitParams): string {
   return JSON.stringify(TOPOLOGY_KEYS.map((k) => prm[k]));
 }
 
 export class FitJob {
-  private topo: { key: string; mesh: Mesh; notes: string[]; openings: number[]; closed: number } | null = null;
+  private topo: { key: string; mesh: Mesh; notes: string[]; openings: number[]; closed: number; atlas: { rest: Float64Array; chart: Int32Array; turned: Uint8Array } | null } | null = null;
   readonly source: Mesh;
   readonly body: Body;
   readonly slot: Slot;
@@ -79,6 +176,16 @@ export class FitJob {
   /** The garment after the topology stage of the last run (the file's UVs, the parts turned the right way out), or null. */
   get topologyMesh(): Mesh | null {
     return this.topo?.mesh ?? null;
+  }
+
+  /**
+   * Tops and bottoms, after the last run: the garment as laid out (its atlas UVs), its vertices in the file's space and the atlas
+   * chart of each triangle and whether it lies on a part turned the right way out: what the pictures are made for (`bakeAtlas`). The fit only moves these vertices and the cuts split
+   * triangles inside their charts, so the pictures follow the topology settings alone.
+   */
+  get atlasTarget(): { low: Mesh; rest: Float64Array; chart: Int32Array; turned: Uint8Array } | null {
+    const t = this.topo;
+    return t?.atlas ? { low: t.mesh, rest: t.atlas.rest, chart: t.atlas.chart, turned: t.atlas.turned } : null;
   }
 
   private topology(prm: FitParams, progress: Progress, ms: Record<string, number>) {
@@ -94,10 +201,12 @@ export class FitJob {
     ms.place = Date.now() - t0;
     let openings: number[] = [];
     let closed = 0;
+    let turnedV: Uint8Array = new Uint8Array(0);
     if (this.slot === 'top' || this.slot === 'bottom') {
       progress('layer', 0.15);
       const t1 = Date.now();
       const outer = outerLayer(mesh, this.body);
+      turnedV = outer.turned;
       if (outer.flipped) notes.push(`${outer.flipped} part(s) faced the body: turned the right way out`);
       notes.push(`outer layer: ${outer.kept} of ${triCount(mesh)} triangles (${outer.seeds} met by ${outer.rays} rays from the body, the rest grown from them)`);
       mesh = dropSmallParts(weld(outer.mesh, 1e-4));
@@ -136,7 +245,19 @@ export class FitJob {
       openings = rims(mesh).map((r) => r.perimeter);
       ms.reduce = Date.now() - t2;
     }
-    this.topo = { key, mesh, notes, openings, closed };
+    let atlas: { rest: Float64Array; chart: Int32Array; turned: Uint8Array } | null = null;
+    if (this.slot === 'top' || this.slot === 'bottom') {
+      // the garment's own picture layout: the file's UVs often share one spot of the picture between several places of the cloth
+      const t3 = Date.now();
+      const rest = restPositions(placed.mesh, this.source.pos, mesh);
+      const turned = turnedFaces(placed.mesh, turnedV, mesh);
+      const a = makeAtlas(mesh);
+      mesh = { ...mesh, uv: a.uv };
+      atlas = { rest, chart: a.chart, turned };
+      notes.push(`atlas: ${a.charts} charts, ${(a.fill * 100).toFixed(0)}% of the picture`);
+      ms.atlas = Date.now() - t3;
+    }
+    this.topo = { key, mesh, notes, openings, closed, atlas };
     return this.topo;
   }
 
@@ -177,7 +298,7 @@ export class FitJob {
     }
     progress('skin', 0.85);
     const t5 = Date.now();
-    let uvMode: 'source' | 'knit' = prm.texture === 'knit' && this.slot === 'top' ? 'knit' : 'source';
+    let uvMode: UvMode = prm.texture === 'knit' && this.slot === 'top' ? 'knit' : topo.atlas ? 'atlas' : 'source';
     let cornerUv = mesh.uv;
     if (uvMode === 'knit') {
       const k = knitUvs(mesh, body);

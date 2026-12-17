@@ -24,7 +24,7 @@ export function garmentBvh(m: Mesh): MeshBVH {
  * single layer, about 0 for a closed shell with thickness (its outer and inner layers face opposite ways), about +1 for a
  * single layer facing out. Only a clear inward mean flips, so a shell is never turned.
  */
-export function orientParts(m: Mesh, body: Body): { mesh: Mesh; flipped: number } {
+export function orientParts(m: Mesh, body: Body): { mesh: Mesh; flipped: number; turned: Uint8Array } {
   const { label, sizes } = faceComponents(m);
   const fn = faceNormals(m);
   const sum = new Float64Array(sizes.length), area = new Float64Array(sizes.length);
@@ -40,7 +40,10 @@ export function orientParts(m: Mesh, body: Body): { mesh: Mesh; flipped: number 
   }
   const flip = Array.from(sum, (s, i) => area[i]! > 0 && s / area[i]! < -0.4);
   const flipped = flip.filter(Boolean).length;
-  if (!flipped) return { mesh: m, flipped: 0 };
+  // the vertices of the turned parts (the bake turns the file's detail with them)
+  const turned = new Uint8Array(m.pos.length / 3);
+  if (!flipped) return { mesh: m, flipped: 0, turned };
+  for (let t = 0; t < nt; t += 1) if (flip[label[t]!]) for (let k = 0; k < 3; k += 1) turned[m.faces[t * 3 + k]!] = 1;
   const faces = m.faces.slice();
   const uv = m.uv ? m.uv.slice() : null;
   for (let t = 0; t < nt; t += 1) {
@@ -57,11 +60,12 @@ export function orientParts(m: Mesh, body: Body): { mesh: Mesh; flipped: number 
       uv[(t * 3 + 2) * 2 + 1] = v;
     }
   }
-  return { mesh: { ...m, faces, uv }, flipped };
+  return { mesh: { ...m, faces, uv }, flipped, turned };
 }
 
-export function outerLayer(m0: Mesh, body: Body, reach = 0.16): { mesh: Mesh; rays: number; seeds: number; kept: number; flipped: number } {
-  const { mesh: m, flipped } = orientParts(m0, body);
+/** `turned`: per vertex of `m0`, 1 in a part that was turned the right way out. */
+export function outerLayer(m0: Mesh, body: Body, reach = 0.16): { mesh: Mesh; rays: number; seeds: number; kept: number; flipped: number; turned: Uint8Array } {
+  const { mesh: m, flipped, turned } = orientParts(m0, body);
   const bvh = garmentBvh(m);
   const fn = faceNormals(m);
   const bb = bounds(m.pos);
@@ -136,5 +140,5 @@ export function outerLayer(m0: Mesh, body: Body, reach = 0.16): { mesh: Mesh; ra
     }
   }
   const mesh = filterFaces(m, (t) => hit[t] === 1);
-  return { mesh, rays, seeds, kept: mesh.faces.length / 3, flipped };
+  return { mesh, rays, seeds, kept: mesh.faces.length / 3, flipped, turned };
 }

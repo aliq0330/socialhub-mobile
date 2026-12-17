@@ -19,6 +19,9 @@
  * parts the fit turned the right way out. The sign of a triangle's area in the picture tells these apart, so the samples are kept
  * per sign and matched to the sign the finished garment uses there (`orient`).
  */
+import { BufferAttribute, BufferGeometry, Vector3 } from 'three';
+import { MeshBVH } from 'three-mesh-bvh';
+
 import { adjacency, vertexNormals, type Mesh } from './mesh.ts';
 
 /** The full surface, sampled into the picture: summed normals per texel, kept apart by the sign of the triangle's UV area. */
@@ -405,4 +408,388 @@ export function blendNormals(a: Uint8ClampedArray, b: Uint8ClampedArray): Uint8C
 export function flipGreen(px: Uint8ClampedArray): Uint8ClampedArray {
   for (let o = 1; o < px.length; o += 4) px[o] = 255 - px[o]!;
   return px;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------
+// Baking into the garment's own atlas (tops and bottoms)
+
+/** An RGBA picture (the file's colour or normal map), read with repeat like a glTF sampler's default. */
+export interface Picture {
+  width: number;
+  height: number;
+  data: Uint8ClampedArray;
+}
+
+export interface AtlasBake {
+  size: number;
+  /** RGBA normal map at full strength */
+  normal: Uint8ClampedArray;
+  /** RGBA colour from the file's picture (null when the file has none) */
+  colour: Uint8ClampedArray | null;
+  texels: number;
+  detailShare: number;
+  meanTiltDeg: number;
+  /** share of the garment's picture area the file's surface reached */
+  covered: number;
+  /** share of the file's vertices that lie on the garment's outside (the rest: the inside of the cloth, cut parts) */
+  used: number;
+  ms: number;
+}
+
+function sample(pic: Picture, u: number, v: number, out: number[]): void {
+  const W = pic.width, H = pic.height, d = pic.data;
+  const x = (u - Math.floor(u)) * W - 0.5, y = (v - Math.floor(v)) * H - 0.5;
+  const x0 = Math.floor(x), y0 = Math.floor(y);
+  const fx = x - x0, fy = y - y0;
+  const X0 = ((x0 % W) + W) % W, X1 = (X0 + 1) % W, Y0 = ((y0 % H) + H) % H, Y1 = (Y0 + 1) % H;
+  for (let c = 0; c < 3; c += 1) {
+    const a = d[(Y0 * W + X0) * 4 + c]!, b = d[(Y0 * W + X1) * 4 + c]!, e = d[(Y1 * W + X0) * 4 + c]!, f = d[(Y1 * W + X1) * 4 + c]!;
+    out[c] = (a * (1 - fx) + b * fx) * (1 - fy) + (e * (1 - fx) + f * fx) * fy;
+  }
+}
+
+/** Gradients of u and v on a triangle (vectors in its plane), or null for a degenerate one. */
+function uvGradients(p: ArrayLike<number>, A: number, B: number, C: number, uv: ArrayLike<number>, o: number): Float64Array | null {
+  const e1x = p[B]! - p[A]!, e1y = p[B + 1]! - p[A + 1]!, e1z = p[B + 2]! - p[A + 2]!;
+  const e2x = p[C]! - p[A]!, e2y = p[C + 1]! - p[A + 1]!, e2z = p[C + 2]! - p[A + 2]!;
+  const d11 = e1x * e1x + e1y * e1y + e1z * e1z, d12 = e1x * e2x + e1y * e2y + e1z * e2z, d22 = e2x * e2x + e2y * e2y + e2z * e2z;
+  const det = d11 * d22 - d12 * d12;
+  if (!(det > 1e-30)) return null;
+  const du1 = uv[o + 2]! - uv[o]!, du2 = uv[o + 4]! - uv[o]!, dv1 = uv[o + 3]! - uv[o + 1]!, dv2 = uv[o + 5]! - uv[o + 1]!;
+  const au = (du1 * d22 - du2 * d12) / det, bu = (du2 * d11 - du1 * d12) / det;
+  const av = (dv1 * d22 - dv2 * d12) / det, bv = (dv2 * d11 - dv1 * d12) / det;
+  return Float64Array.of(au * e1x + bu * e2x, au * e1y + bu * e2y, au * e1z + bu * e2z, av * e1x + bv * e2x, av * e1y + bv * e2y, av * e1z + bv * e2z);
+}
+
+/**
+ * A normal `h` in the frame three.js builds from the uv gradients `g` (u then v) and the normal `n`: the coefficients
+ * (x, y, z) of normalize(x T + y B + z N), T and B the gradients square to N scaled by the longer one. Null when degenerate.
+ */
+function toFrame(h: readonly number[], n: readonly number[], g: Float64Array, out: number[]): boolean {
+  const du = g[0]! * n[0]! + g[1]! * n[1]! + g[2]! * n[2]!, dv = g[3]! * n[0]! + g[4]! * n[1]! + g[5]! * n[2]!;
+  const tx = g[0]! - du * n[0]!, ty = g[1]! - du * n[1]!, tz = g[2]! - du * n[2]!;
+  const bx = g[3]! - dv * n[0]!, by = g[4]! - dv * n[1]!, bz = g[5]! - dv * n[2]!;
+  const tt = tx * tx + ty * ty + tz * tz, bb = bx * bx + by * by + bz * bz, tb = tx * bx + ty * by + tz * bz;
+  const G = tt * bb - tb * tb;
+  if (!(G > 1e-30)) return false;
+  const hn = h[0]! * n[0]! + h[1]! * n[1]! + h[2]! * n[2]!;
+  const rx = h[0]! - hn * n[0]!, ry = h[1]! - hn * n[1]!, rz = h[2]! - hn * n[2]!;
+  const rt = rx * tx + ry * ty + rz * tz, rb = rx * bx + ry * by + rz * bz;
+  const scale = Math.sqrt(Math.max(tt, bb));
+  out[0] = ((rt * bb - rb * tb) / G) * scale;
+  out[1] = ((rb * tt - rt * tb) / G) * scale;
+  out[2] = hn;
+  return true;
+}
+
+/** The inverse of `toFrame`: the normal that (x, y, z) stands for in the frame of `g` and `n`. */
+function fromFrame(x: number, y: number, z: number, n: readonly number[], g: Float64Array, out: number[]): void {
+  const du = g[0]! * n[0]! + g[1]! * n[1]! + g[2]! * n[2]!, dv = g[3]! * n[0]! + g[4]! * n[1]! + g[5]! * n[2]!;
+  const tx = g[0]! - du * n[0]!, ty = g[1]! - du * n[1]!, tz = g[2]! - du * n[2]!;
+  const bx = g[3]! - dv * n[0]!, by = g[4]! - dv * n[1]!, bz = g[5]! - dv * n[2]!;
+  const s = 1 / (Math.sqrt(Math.max(tx * tx + ty * ty + tz * tz, bx * bx + by * by + bz * bz)) || 1);
+  const ox = (x * tx + y * bx) * s + z * n[0]!, oy = (x * ty + y * by) * s + z * n[1]!, oz = (x * tz + y * bz) * s + z * n[2]!;
+  const l = Math.hypot(ox, oy, oz) || 1;
+  out[0] = ox / l;
+  out[1] = oy / l;
+  out[2] = oz / l;
+}
+
+/**
+ * The file's surface onto the garment's atlas: each vertex of the file (its own space) is put on the nearest point of the garment
+ * as it lies in the file's space (`rest`), facing the same way (the inside of the cloth and far parts are left out), and the file's
+ * triangles are drawn into the atlas there: their normals (with the file's own normal map, if any) in the garment's frame, and the
+ * colour of the file's picture at their UVs. `reach` is in the garment's units (metres): how far a vertex may lie off the garment.
+ */
+export function bakeAtlas(o: {
+  hi: Mesh;
+  low: Mesh;
+  rest: Float64Array;
+  chart: Int32Array;
+  size: number;
+  picture: Picture | null;
+  normalPicture: Picture | null;
+  /** per garment triangle: 1 on a part the fit turned the right way out (the file's side seen from outside is its back) */
+  turned?: Uint8Array;
+  reach?: number;
+  ss?: number;
+}): AtlasBake {
+  const t0 = Date.now();
+  const S = o.size, N = S * S, ss = o.ss ?? 2, W = S * ss;
+  const low = o.low, rest = o.rest, hi = o.hi;
+  if (!low.uv) throw new Error('bake: the garment has no atlas');
+  const lowRest: Mesh = { pos: rest, faces: low.faces, uv: low.uv };
+  const ln = smoothNormals(lowRest, 0);
+  const nl = low.faces.length / 3;
+  // the garment's scale in the file's space
+  let placedLen = 0, restLen = 0;
+  for (let t = 0; t < nl; t += 1) {
+    const a = low.faces[t * 3]! * 3, b = low.faces[t * 3 + 1]! * 3;
+    placedLen += Math.hypot(low.pos[a]! - low.pos[b]!, low.pos[a + 1]! - low.pos[b + 1]!, low.pos[a + 2]! - low.pos[b + 2]!);
+    restLen += Math.hypot(rest[a]! - rest[b]!, rest[a + 1]! - rest[b + 1]!, rest[a + 2]! - rest[b + 2]!);
+  }
+  const reach = ((o.reach ?? 0.02) * restLen) / (placedLen || 1);
+  const grads: Array<Float64Array | null> = [];
+  for (let t = 0; t < nl; t += 1) grads.push(uvGradients(rest, low.faces[t * 3]! * 3, low.faces[t * 3 + 1]! * 3, low.faces[t * 3 + 2]! * 3, low.uv, t * 6));
+  // a triangle the file's space turns over or twists (a fold of the rest shape: the vertices the fit filled in, a sleeve's armpit)
+  // lays its picture mirrored: nothing is drawn on it, its neighbours' detail grows over it
+  {
+    const hand = new Int8Array(nl);
+    let plus = 0, minus = 0;
+    for (let t = 0; t < nl; t += 1) {
+      const g = grads[t];
+      if (!g) continue;
+      const A = low.faces[t * 3]! * 3, B = low.faces[t * 3 + 1]! * 3, C = low.faces[t * 3 + 2]! * 3;
+      const e1x = rest[B]! - rest[A]!, e1y = rest[B + 1]! - rest[A + 1]!, e1z = rest[B + 2]! - rest[A + 2]!;
+      const e2x = rest[C]! - rest[A]!, e2y = rest[C + 1]! - rest[A + 1]!, e2z = rest[C + 2]! - rest[A + 2]!;
+      let fx = e1y * e2z - e1z * e2y, fy = e1z * e2x - e1x * e2z, fz = e1x * e2y - e1y * e2x;
+      const fl = Math.hypot(fx, fy, fz) || 1;
+      fx /= fl;
+      fy /= fl;
+      fz /= fl;
+      const sx = ln[A]! + ln[B]! + ln[C]!, sy = ln[A + 1]! + ln[B + 1]! + ln[C + 1]!, sz = ln[A + 2]! + ln[B + 2]! + ln[C + 2]!;
+      const sl = Math.hypot(sx, sy, sz) || 1;
+      if ((fx * sx + fy * sy + fz * sz) / sl < 0.5) {
+        grads[t] = null;
+        continue;
+      }
+      const cx = g[1]! * g[5]! - g[2]! * g[4]!, cy = g[2]! * g[3]! - g[0]! * g[5]!, cz = g[0]! * g[4]! - g[1]! * g[3]!;
+      hand[t] = cx * fx + cy * fy + cz * fz > 0 ? 1 : -1;
+      if (hand[t]! > 0) plus += 1;
+      else minus += 1;
+    }
+    const major = plus >= minus ? 1 : -1;
+    for (let t = 0; t < nl; t += 1) if (hand[t] !== major) grads[t] = null;
+  }
+  const geom = new BufferGeometry();
+  geom.setAttribute('position', new BufferAttribute(Float32Array.from(rest), 3));
+  geom.setIndex(new BufferAttribute(Uint32Array.from(low.faces), 1));
+  const bvh = new MeshBVH(geom, { indirect: true });
+  // every vertex of the file onto the garment
+  const hn = vertexNormals(hi);
+  const nh = hi.pos.length / 3;
+  const face = new Int32Array(nh).fill(-1);
+  const turned = o.turned;
+  // +1: the file's normal as it is; -1: turned with its part
+  const at = new Float32Array(nh * 2);
+  const lnAt = new Float32Array(nh * 3);
+  const q = new Vector3();
+  const hit = { point: new Vector3(), distance: 0, faceIndex: 0 };
+  let used = 0;
+  for (let v = 0; v < nh; v += 1) {
+    q.set(hi.pos[v * 3]!, hi.pos[v * 3 + 1]!, hi.pos[v * 3 + 2]!);
+    const r = bvh.closestPointToPoint(q, hit, 0, reach);
+    if (!r) continue;
+    const t = r.faceIndex;
+    if (!grads[t]) continue;
+    const A = low.faces[t * 3]! * 3, B = low.faces[t * 3 + 1]! * 3, C = low.faces[t * 3 + 2]! * 3;
+    const ax = rest[A]!, ay = rest[A + 1]!, az = rest[A + 2]!;
+    const v0x = rest[B]! - ax, v0y = rest[B + 1]! - ay, v0z = rest[B + 2]! - az;
+    const v1x = rest[C]! - ax, v1y = rest[C + 1]! - ay, v1z = rest[C + 2]! - az;
+    const v2x = r.point.x - ax, v2y = r.point.y - ay, v2z = r.point.z - az;
+    const d00 = v0x * v0x + v0y * v0y + v0z * v0z, d01 = v0x * v1x + v0y * v1y + v0z * v1z, d11 = v1x * v1x + v1y * v1y + v1z * v1z;
+    const d20 = v2x * v0x + v2y * v0y + v2z * v0z, d21 = v2x * v1x + v2y * v1y + v2z * v1z;
+    const den = d00 * d11 - d01 * d01;
+    if (!(den > 0)) continue;
+    const b1 = (d11 * d20 - d01 * d21) / den, b2 = (d00 * d21 - d01 * d20) / den, b0 = 1 - b1 - b2;
+    let nx = ln[A]! * b0 + ln[B]! * b1 + ln[C]! * b2, ny = ln[A + 1]! * b0 + ln[B + 1]! * b1 + ln[C + 1]! * b2, nz = ln[A + 2]! * b0 + ln[B + 2]! * b1 + ln[C + 2]! * b2;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    nx /= l;
+    ny /= l;
+    nz /= l;
+    // the inside of the cloth (and the far side of a sleeve) faces the other way
+    const sg = turned && turned[t] ? -1 : 1;
+    if ((hn[v * 3]! * nx + hn[v * 3 + 1]! * ny + hn[v * 3 + 2]! * nz) * sg < 0.2) continue;
+    face[v] = t;
+    const uo = t * 6;
+    at[v * 2] = low.uv[uo]! * b0 + low.uv[uo + 2]! * b1 + low.uv[uo + 4]! * b2;
+    at[v * 2 + 1] = low.uv[uo + 1]! * b0 + low.uv[uo + 3]! * b1 + low.uv[uo + 5]! * b2;
+    lnAt[v * 3] = nx;
+    lnAt[v * 3 + 1] = ny;
+    lnAt[v * 3 + 2] = nz;
+    used += 1;
+  }
+  // the file's triangles drawn into the atlas
+  const sum = new Float32Array(N * 3);
+  const col = o.picture && hi.uv ? new Float32Array(N * 3) : null;
+  const count = new Uint16Array(N);
+  const huv = hi.uv;
+  const hf = hi.faces;
+  const nt = hf.length / 3;
+  const h: number[] = [0, 0, 0], n: number[] = [0, 0, 0], e: number[] = [0, 0, 0], c: number[] = [0, 0, 0], m: number[] = [0, 0, 0];
+  for (let t = 0; t < nt; t += 1) {
+    const a = hf[t * 3]!, b = hf[t * 3 + 1]!, d = hf[t * 3 + 2]!;
+    const fa = face[a]!, fb = face[b]!, fd = face[d]!;
+    if (fa < 0 || fb < 0 || fd < 0) continue;
+    const ch = o.chart[fa]!;
+    if (ch < 0 || o.chart[fb] !== ch || o.chart[fd] !== ch) continue;
+    const sg = turned && turned[fa] ? -1 : 1;
+    if (turned && ((turned[fb] ? -1 : 1) !== sg || (turned[fd] ? -1 : 1) !== sg)) continue;
+    const hg = o.normalPicture && huv ? uvGradients(hi.pos, a * 3, b * 3, d * 3, huv, t * 6) : null;
+    raster(W, at[a * 2]! * W, at[a * 2 + 1]! * W, at[b * 2]! * W, at[b * 2 + 1]! * W, at[d * 2]! * W, at[d * 2 + 1]! * W, (i, j, w1, w2) => {
+      const w0 = 1 - w1 - w2;
+      h[0] = hn[a * 3]! * w0 + hn[b * 3]! * w1 + hn[d * 3]! * w2;
+      h[1] = hn[a * 3 + 1]! * w0 + hn[b * 3 + 1]! * w1 + hn[d * 3 + 1]! * w2;
+      h[2] = hn[a * 3 + 2]! * w0 + hn[b * 3 + 2]! * w1 + hn[d * 3 + 2]! * w2;
+      let l = Math.hypot(h[0]!, h[1]!, h[2]!);
+      if (!(l > 1e-9)) return;
+      h[0] /= l;
+      h[1] /= l;
+      h[2] /= l;
+      const u = huv ? huv[t * 6]! * w0 + huv[t * 6 + 2]! * w1 + huv[t * 6 + 4]! * w2 : 0;
+      const v = huv ? huv[t * 6 + 1]! * w0 + huv[t * 6 + 3]! * w1 + huv[t * 6 + 5]! * w2 : 0;
+      if (hg && o.normalPicture) {
+        // the file's own normal map (glTF: green up the picture) in the file triangle's frame
+        sample(o.normalPicture, u, v, m);
+        fromFrame((m[0]! / 255) * 2 - 1, -((m[1]! / 255) * 2 - 1), Math.max(MIN_Z, (m[2]! / 255) * 2 - 1), h, hg, h);
+      }
+      if (sg < 0) {
+        h[0] = -h[0]!;
+        h[1] = -h[1]!;
+        h[2] = -h[2]!;
+      }
+      n[0] = lnAt[a * 3]! * w0 + lnAt[b * 3]! * w1 + lnAt[d * 3]! * w2;
+      n[1] = lnAt[a * 3 + 1]! * w0 + lnAt[b * 3 + 1]! * w1 + lnAt[d * 3 + 1]! * w2;
+      n[2] = lnAt[a * 3 + 2]! * w0 + lnAt[b * 3 + 2]! * w1 + lnAt[d * 3 + 2]! * w2;
+      l = Math.hypot(n[0]!, n[1]!, n[2]!) || 1;
+      n[0] /= l;
+      n[1] /= l;
+      n[2] /= l;
+      const lf = w0 >= w1 && w0 >= w2 ? fa : w1 >= w2 ? fb : fd;
+      const g = grads[lf];
+      if (!g || !toFrame(h, n, g, e)) return;
+      const k = ((j / ss) | 0) * S + ((i / ss) | 0);
+      if (count[k] === 65535) return;
+      e[2] = Math.max(MIN_Z, e[2]!);
+      l = Math.hypot(e[0]!, e[1]!, e[2]!);
+      sum[k * 3] = sum[k * 3]! + e[0]! / l;
+      sum[k * 3 + 1] = sum[k * 3 + 1]! + e[1]! / l;
+      sum[k * 3 + 2] = sum[k * 3 + 2]! + e[2]! / l;
+      if (col && o.picture) {
+        sample(o.picture, u, v, c);
+        col[k * 3] = col[k * 3]! + c[0]!;
+        col[k * 3 + 1] = col[k * 3 + 1]! + c[1]!;
+        col[k * 3 + 2] = col[k * 3 + 2]! + c[2]!;
+      }
+      count[k] = count[k]! + 1;
+    });
+  }
+  // the garment's own picture area (to know which empty texels lie inside it)
+  const inside = new Uint8Array(N);
+  for (let t = 0; t < nl; t += 1) {
+    const u = low.uv;
+    raster(S, u[t * 6]! * S, u[t * 6 + 1]! * S, u[t * 6 + 2]! * S, u[t * 6 + 3]! * S, u[t * 6 + 4]! * S, u[t * 6 + 5]! * S, (i, j) => {
+      inside[j * S + i] = 1;
+    });
+  }
+  const out = new Float32Array(N * 3);
+  const cout = col ? new Float32Array(N * 3) : null;
+  let valid = new Uint8Array(N);
+  let texels = 0, tilted = 0, tiltSum = 0, insideN = 0, insideHit = 0;
+  const mean = [0, 0, 0];
+  for (let k = 0; k < N; k += 1) {
+    if (inside[k]) insideN += 1;
+    const cnt = count[k]!;
+    if (!cnt) continue;
+    const x = sum[k * 3]!, y = sum[k * 3 + 1]!, z = sum[k * 3 + 2]!;
+    const l = Math.hypot(x, y, z) || 1;
+    out[k * 3] = x / l;
+    out[k * 3 + 1] = y / l;
+    out[k * 3 + 2] = z / l;
+    if (cout && col) for (let ch = 0; ch < 3; ch += 1) {
+      cout[k * 3 + ch] = col[k * 3 + ch]! / cnt;
+      mean[ch] += cout[k * 3 + ch]!;
+    }
+    valid[k] = 1;
+    texels += 1;
+    if (inside[k]) insideHit += 1;
+    const tilt = Math.acos(Math.min(1, z / l));
+    tiltSum += tilt;
+    if (tilt > (8 * Math.PI) / 180) tilted += 1;
+  }
+  if (texels) for (let ch = 0; ch < 3; ch += 1) mean[ch] /= texels;
+  // grow into the gaps inside the garment's area and a margin past every chart's edge, nowhere else
+  const pad = Math.max(4, S / 128);
+  const zone = inside.slice();
+  for (let pass = 0; pass < pad; pass += 1) {
+    const z = zone.slice();
+    for (let j = 0; j < S; j += 1) for (let i = 0; i < S; i += 1) {
+      const k = j * S + i;
+      if (zone[k]) continue;
+      if ((i > 0 && zone[k - 1]) || (i < S - 1 && zone[k + 1]) || (j > 0 && zone[k - S]) || (j < S - 1 && zone[k + S])) z[k] = 1;
+    }
+    zone.set(z);
+  }
+  for (let pass = 0; pass < 96; pass += 1) {
+    const next = valid.slice();
+    let grew = 0;
+    for (let j = 0; j < S; j += 1) for (let i = 0; i < S; i += 1) {
+      const k = j * S + i;
+      if (valid[k] || !zone[k]) continue;
+      let x = 0, y = 0, z = 0, r = 0, g = 0, b = 0, cnt = 0;
+      for (let dj = -1; dj <= 1; dj += 1) for (let di = -1; di <= 1; di += 1) {
+        const ii = i + di, jj = j + dj;
+        if ((di === 0 && dj === 0) || ii < 0 || jj < 0 || ii >= S || jj >= S) continue;
+        const q2 = jj * S + ii;
+        if (!valid[q2]) continue;
+        x += out[q2 * 3]!;
+        y += out[q2 * 3 + 1]!;
+        z += out[q2 * 3 + 2]!;
+        if (cout) {
+          r += cout[q2 * 3]!;
+          g += cout[q2 * 3 + 1]!;
+          b += cout[q2 * 3 + 2]!;
+        }
+        cnt += 1;
+      }
+      if (!cnt) continue;
+      const l = Math.hypot(x, y, z) || 1;
+      out[k * 3] = x / l;
+      out[k * 3 + 1] = y / l;
+      out[k * 3 + 2] = z / l;
+      if (cout) {
+        cout[k * 3] = r / cnt;
+        cout[k * 3 + 1] = g / cnt;
+        cout[k * 3 + 2] = b / cnt;
+      }
+      next[k] = 1;
+      grew += 1;
+    }
+    valid = next;
+    if (!grew) break;
+  }
+  const normal = new Uint8ClampedArray(N * 4);
+  const colour = cout ? new Uint8ClampedArray(N * 4) : null;
+  for (let k = 0; k < N; k += 1) {
+    const q4 = k * 4;
+    if (valid[k]) {
+      normal[q4] = Math.round((out[k * 3]! * 0.5 + 0.5) * 255);
+      normal[q4 + 1] = Math.round((out[k * 3 + 1]! * 0.5 + 0.5) * 255);
+      normal[q4 + 2] = Math.round((out[k * 3 + 2]! * 0.5 + 0.5) * 255);
+    } else {
+      normal[q4] = 128;
+      normal[q4 + 1] = 128;
+      normal[q4 + 2] = 255;
+    }
+    normal[q4 + 3] = 255;
+    if (colour && cout) {
+      const src = valid[k] ? cout : null;
+      colour[q4] = Math.round(src ? src[k * 3]! : mean[0]!);
+      colour[q4 + 1] = Math.round(src ? src[k * 3 + 1]! : mean[1]!);
+      colour[q4 + 2] = Math.round(src ? src[k * 3 + 2]! : mean[2]!);
+      colour[q4 + 3] = 255;
+    }
+  }
+  geom.dispose();
+  return {
+    size: S,
+    normal,
+    colour,
+    texels,
+    detailShare: texels ? tilted / texels : 0,
+    meanTiltDeg: texels ? (tiltSum / texels) * (180 / Math.PI) : 0,
+    covered: insideN ? insideHit / insideN : 0,
+    used: nh ? used / nh : 0,
+    ms: Date.now() - t0,
+  };
 }
