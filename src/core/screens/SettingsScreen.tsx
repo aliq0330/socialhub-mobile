@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
-import { Alert, Switch, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, View } from 'react-native';
 
 import { isSupabaseConfigured, supabaseConfig } from '@/core/config';
 import {
@@ -13,25 +14,23 @@ import {
   type ModuleState,
 } from '@/core/modules';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Badge, Button, Card, Chip, Icon, ListItem, Screen, SectionHeader, Text, type IconName } from '@/shared/components';
+import { ActionMenu, Badge, Button, Icon, ListGroup, ListRow, NavBar, Screen, Segmented, Text, Toggle, type IconName } from '@/shared/components';
 import { useSettingsStore, type ThemePreference } from '@/store/settingsStore';
 import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, translate, useLanguage, useLanguageStore, useT } from '@/core/i18n';
 
-const THEME_OPTIONS: { value: ThemePreference; label: string; icon: IconName }[] = [
-  { value: 'dark', get label() { return translate('settings.settingsScreen.dark'); }, icon: 'moon' },
-  { value: 'light', get label() { return translate('settings.settingsScreen.lightPreview'); }, icon: 'sunny' },
-  { value: 'system', get label() { return translate('settings.settingsScreen.system'); }, icon: 'phone-portrait-outline' },
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: 'system', get label() { return translate('settings.settingsScreen.system'); } },
+  { value: 'light', get label() { return translate('settings.settingsScreen.lightPreview'); } },
+  { value: 'dark', get label() { return translate('settings.settingsScreen.dark'); } },
 ];
 
 const STATUS_KEYS = { active: 'settings.status.active', preview: 'settings.status.preview', planned: 'settings.status.planned' } as const;
 
 const createStyles = (t: Theme) => ({
-  chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
-  moduleRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md, paddingVertical: t.spacing.md },
+  themeRow: { paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
+  moduleRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingHorizontal: 16, paddingVertical: 12 },
   moduleBody: { flex: 1, gap: t.spacing.xs },
   badges: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.xs },
-  divider: { height: 1, backgroundColor: t.colors.border },
-  note: { marginBottom: t.spacing.md },
 });
 
 function nameOf(id: string): string {
@@ -74,9 +73,9 @@ function ModuleRow({ state }: { state: ModuleState }) {
 
   return (
     <View style={styles.moduleRow}>
-      <Icon name={manifest.icon as IconName} size={24} color={available ? colors.primary : colors.textMuted} />
+      <Icon name={manifest.icon as IconName} size={22} color={available ? colors.textSecondary : colors.textMuted} />
       <View style={styles.moduleBody}>
-        <Text variant="bodyStrong">{moduleName(manifest)}</Text>
+        <Text variant="body">{moduleName(manifest)}</Text>
         <Text variant="caption" tone="secondary">
           {moduleDescription(manifest)}
         </Text>
@@ -93,11 +92,10 @@ function ModuleRow({ state }: { state: ModuleState }) {
           </Text>
         ) : null}
       </View>
-      <Switch
+      <Toggle
         value={enabled}
         disabled={manifest.locked || planned}
         onValueChange={(value) => toggleModule(manifest.id, value)}
-        trackColor={{ true: colors.primary, false: colors.surfaceSecondary }}
         accessibilityLabel={t('settings.moduleRow.moduleSwitch', { name: moduleName(manifest) })}
       />
     </View>
@@ -108,11 +106,14 @@ export function SettingsScreen() {
   const t = useT();
   const styles = useStyles(createStyles);
   const modules = useModuleStates();
+  const header = useContributions('settingsHeader');
   const sections = useContributions('settingsSections');
+  const footer = useContributions('settingsFooter');
   const themePreference = useSettingsStore((s) => s.themePreference);
   const setThemePreference = useSettingsStore((s) => s.setThemePreference);
   const language = useLanguage();
   const chooseLanguage = useLanguageStore((s) => s.choose);
+  const [pickLanguage, setPickLanguage] = useState(false);
 
   const backendLabel = isSupabaseConfigured
     ? t('settings.settingsScreen.supabaseConfigured')
@@ -121,64 +122,51 @@ export function SettingsScreen() {
       : t('settings.settingsScreen.demoModeBackend');
 
   return (
-    <Screen>
+    <Screen safeTop gap={20}>
+      <NavBar />
+      <Text variant="title" accessibilityRole="header">{t('navigation.rootStack.settings')}</Text>
+
+      {header.map(({ id, component: Section }) => (
+        <Section key={id} />
+      ))}
+
+      <ListGroup title={t('settings.settingsScreen.appearanceLanguage')}>
+        <View style={styles.themeRow}>
+          <Text variant="body">{t('settings.settingsScreen.theme')}</Text>
+          <Segmented options={THEME_OPTIONS} value={themePreference} onChange={setThemePreference} accessibilityLabel={t('settings.settingsScreen.theme')} />
+        </View>
+        <ListRow title={t('settings.language.title')} value={LANGUAGE_NAMES[language]} onPress={() => setPickLanguage(true)} />
+      </ListGroup>
+
       {sections.map(({ id, component: Section }) => (
         <Section key={id} />
       ))}
 
-      <View>
-        <SectionHeader title={t('settings.language.title')} subtitle={t('settings.language.subtitle')} />
-        <View style={styles.chips}>
-          {SUPPORTED_LANGUAGES.map((code) => (
-            <Chip
-              key={code}
-              label={LANGUAGE_NAMES[code]}
-              icon="language-outline"
-              selected={language === code}
-              onPress={() => chooseLanguage(code)}
-            />
+      <View style={{ gap: 12 }}>
+        <ListGroup title={t('settings.settingsScreen.features')}>
+          {modules.map((state) => (
+            <ModuleRow key={state.manifest.id} state={state} />
           ))}
-        </View>
+        </ListGroup>
+        <Button label={t('settings.settingsScreen.resetModulesDefaults')} variant="ghost" compact onPress={resetModulesToDefaults} />
       </View>
 
-      <View>
-        <SectionHeader title={t('common.shared.appearance')} />
-        <View style={styles.chips}>
-          {THEME_OPTIONS.map((option) => (
-            <Chip
-              key={option.value}
-              label={option.label}
-              icon={option.icon}
-              selected={themePreference === option.value}
-              onPress={() => setThemePreference(option.value)}
-            />
-          ))}
-        </View>
-      </View>
+      <ListGroup title={t('settings.settingsScreen.about')}>
+        <ListRow title={t('settings.settingsScreen.backend')} subtitle={backendLabel} />
+        <ListRow title={t('settings.settingsScreen.version')} subtitle={Constants.expoConfig?.version ?? t('settings.settingsScreen.unknownVersion')} />
+        <ListRow title={t('settings.settingsScreen.data')} subtitle={t('settings.settingsScreen.contentBuildDemoDataStored')} />
+      </ListGroup>
 
-      <View>
-        <SectionHeader title={t('settings.settingsScreen.modules')} subtitle={t('settings.settingsScreen.turnFeaturesOffDependenciesEnforced')} />
-        <Card>
-          {modules.map((state, index) => (
-            <View key={state.manifest.id}>
-              {index > 0 ? <View style={styles.divider} /> : null}
-              <ModuleRow state={state} />
-            </View>
-          ))}
-        </Card>
-        <View style={{ marginTop: 12 }}>
-          <Button label={t('settings.settingsScreen.resetModulesDefaults')} variant="ghost" compact onPress={resetModulesToDefaults} />
-        </View>
-      </View>
+      {footer.map(({ id, component: Section }) => (
+        <Section key={id} />
+      ))}
 
-      <View>
-        <SectionHeader title={t('settings.settingsScreen.about')} />
-        <Card>
-          <ListItem title={t('settings.settingsScreen.backend')} subtitle={backendLabel} />
-          <ListItem title={t('settings.settingsScreen.version')} subtitle={Constants.expoConfig?.version ?? t('settings.settingsScreen.unknownVersion')} />
-          <ListItem title={t('settings.settingsScreen.data')} subtitle={t('settings.settingsScreen.contentBuildDemoDataStored')} />
-        </Card>
-      </View>
+      <ActionMenu
+        visible={pickLanguage}
+        title={t('settings.language.title')}
+        onClose={() => setPickLanguage(false)}
+        actions={SUPPORTED_LANGUAGES.map((code) => ({ key: code, label: LANGUAGE_NAMES[code], selected: language === code, onPress: () => chooseLanguage(code) }))}
+      />
     </Screen>
   );
 }

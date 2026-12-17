@@ -7,15 +7,13 @@ export interface TabItem {
   title: TText;
   icon: IconName;
   iconFocused: IconName;
-  /** Rendered as the raised centre action button. */
-  prominent?: boolean;
 }
 
-/** The five main tabs, in display order. */
+/** The five main tabs, in display order. The middle tab is the world (venues and 3D rooms). */
 export const TAB_ITEMS: readonly TabItem[] = [
-  { name: 'index', title: (t: TFunction) => t('navigation.tabs.home'), icon: 'home-outline', iconFocused: 'home' },
-  { name: 'explore', title: (t: TFunction) => t('common.shared.explore'), icon: 'compass-outline', iconFocused: 'compass' },
-  { name: 'create', title: (t: TFunction) => t('common.shared.create'), icon: 'add', iconFocused: 'add', prominent: true },
-  { name: 'messages', title: (t: TFunction) => t('common.shared.messages'), icon: 'chatbubble-ellipses-outline', iconFocused: 'chatbubble-ellipses' },
-  { name: 'profile', title: (t: TFunction) => t('common.shared.profile'), icon: 'person-outline', iconFocused: 'person' },
+  { name: 'index', title: (t: TFunction) => t('navigation.tabs.home'), icon: 'home', iconFocused: 'home' },
+  { name: 'explore', title: (t: TFunction) => t('common.shared.explore'), icon: 'explore', iconFocused: 'explore' },
+  { name: 'world', title: (t: TFunction) => t('navigation.tabs.world'), icon: 'world', iconFocused: 'world' },
+  { name: 'messages', title: (t: TFunction) => t('common.shared.messages'), icon: 'messages', iconFocused: 'messages' },
+  { name: 'profile', title: (t: TFunction) => t('common.shared.profile'), icon: 'profile', iconFocused: 'profile' },
 ];

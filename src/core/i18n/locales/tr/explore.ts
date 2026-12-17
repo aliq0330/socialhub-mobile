@@ -7,14 +7,15 @@ export default {
     weddingHallCourtroomConcertCinema: 'Nikah salonu, mahkeme, konser, sinema...',
   },
   exploreScreen: {
+    all: 'Tümü',
     browse: 'Göz at',
     demoData: 'Demo verisi',
     discoveryCategoriesEnabled: 'Etkin keşif kategorisi yok.',
-    findRoomsGamesPeople: 'Oda, oyun ve insan bulun',
     matchingCategories: 'Eşleşen kategori yok',
     nothingMatches: '"{{query}}" ile eşleşen bir şey yok.',
     nothingTrending: 'Öne çıkan bir şey yok',
     searchCategoriesTopics: 'Kategorilerde ve konularda arayın',
     trendingTopics: 'Öne çıkan konular',
+    venueCount: '{{count}} mekân',
   },
 } as const;

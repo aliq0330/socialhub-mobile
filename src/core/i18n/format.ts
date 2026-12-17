@@ -10,7 +10,7 @@ function locale(language?: Language): string {
   return INTL_LOCALES[language ?? getActiveLanguage()];
 }
 
-export type DateStyle = 'short' | 'medium' | 'long' | 'weekday' | 'monthYear';
+export type DateStyle = 'short' | 'medium' | 'long' | 'weekday' | 'monthYear' | 'dayNumber' | 'monthShort' | 'weekdayShort';
 
 const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   short: { day: 'numeric', month: 'numeric', year: 'numeric' },
@@ -18,6 +18,9 @@ const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   long: { day: 'numeric', month: 'long', year: 'numeric' },
   weekday: { weekday: 'short', month: 'short', day: 'numeric' },
   monthYear: { month: 'long', year: 'numeric' },
+  dayNumber: { day: 'numeric' },
+  monthShort: { month: 'short' },
+  weekdayShort: { weekday: 'short' },
 };
 
 export function formatDate(value: Date | string | number, style: DateStyle = 'long', language?: Language, timeZone?: string): string {

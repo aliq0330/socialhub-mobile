@@ -11,6 +11,8 @@ export default {
     unverified: 'Unverified',
     verified: 'Verified',
     whoSeeContact: 'Who can see and contact you',
+    profileHint: '{{who}} · Edit profile',
+    privacyTitle: 'Privacy',
   },
   confirmSignOut: {
     couldSignOut: 'Could not sign out',
@@ -66,7 +68,7 @@ export default {
     dark: 'Dark',
     data: 'Data',
     demoModeBackend: 'Demo mode (no backend)',
-    lightPreview: 'Light (preview)',
+    lightPreview: 'Light',
     modules: 'Modules',
     resetModulesDefaults: 'Reset modules to defaults',
     secretKeyRejected: 'Secret key rejected',
@@ -75,6 +77,9 @@ export default {
     turnFeaturesOffDependenciesEnforced: 'Turn features on or off. Dependencies are enforced.',
     unknownVersion: 'unknown',
     version: 'Version',
+    appearanceLanguage: 'Appearance and language',
+    theme: 'Theme',
+    features: 'Features',
   },
   settingsSections: {
     alertsDevice: 'Alerts on your device.',

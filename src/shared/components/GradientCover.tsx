@@ -8,7 +8,7 @@ import { withAlpha } from '@/shared/utils/color';
 import { Icon, type IconName } from './Icon';
 
 interface GradientCoverProps {
-  /** `#RRGGBB` accent the cover is tinted with. */
+  /** `#RRGGBB` earth tone (from `colors.accents`) the cover is made of. */
   color: string;
   icon?: IconName;
   height?: number;
@@ -16,22 +16,27 @@ interface GradientCoverProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** Decorative tinted cover used instead of remote images in mock content. */
+/** Earth-tone cover with a large faint glyph and a soft shade at the bottom, used instead of remote images in mock content. */
 export function GradientCover({ color, icon, height = 96, children, style }: GradientCoverProps) {
   const { colors } = useTheme();
   return (
-    <LinearGradient
-      colors={[withAlpha(color, 0.9), withAlpha(color, 0.25), withAlpha(colors.surface, 1)]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={[{ height, justifyContent: 'flex-end', padding: 12, overflow: 'hidden' }, style]}
-    >
+    <View style={[{ height, overflow: 'hidden', backgroundColor: color, justifyContent: 'flex-end', padding: 12 }, style]}>
+      <LinearGradient
+        colors={[withAlpha('#FFFFFF', 0.1), withAlpha('#000000', 0)]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}
+      />
+      <LinearGradient
+        colors={[withAlpha('#000000', 0), withAlpha('#000000', 0.34)]}
+        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '70%' }}
+      />
       {icon ? (
-        <View style={{ position: 'absolute', right: -6, top: -6, opacity: 0.28 }}>
+        <View style={{ position: 'absolute', right: -6, top: -6, opacity: 0.2 }}>
           <Icon name={icon} size={Math.round(height * 0.95)} color={colors.onAccent} />
         </View>
       ) : null}
       {children}
-    </LinearGradient>
+    </View>
   );
 }

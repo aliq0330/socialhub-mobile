@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useStyles, type Theme } from '@/core/theme';
-import { Button, Chip, Text, TextField } from '@/shared/components';
+import { Button, Chip, Text, TextField, Toggle } from '@/shared/components';
 
 import { unavailableMedia } from '../engine/media';
 
@@ -25,6 +25,8 @@ interface Props {
   visible: boolean;
   room: RoomSummary;
   isHost: boolean;
+  /** Frame-rate overlay switch (diagnostics). */
+  perf: { on: boolean; toggle: () => void };
   onClose: () => void;
   onSave: (input: RoomSettingsInput) => Promise<string | null>;
   onCloseRoom: () => Promise<string | null>;
@@ -32,7 +34,7 @@ interface Props {
 }
 
 /** Room settings. Everyone can leave; the host can rename, resize, lock, change access, or close the room. */
-export function RoomSettingsSheet({ visible, room, isHost, onClose, onSave, onCloseRoom, onLeave }: Props) {
+export function RoomSettingsSheet({ visible, room, isHost, perf, onClose, onSave, onCloseRoom, onLeave }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const [name, setName] = useState(room.name);
@@ -60,6 +62,10 @@ export function RoomSettingsSheet({ visible, room, isHost, onClose, onSave, onCl
         <Text tone="muted">
           {t('multiplayer.roomSettingsSheet.people', { count: room.members, members: room.members, capacity: room.capacity })} · {isHost ? t('multiplayer.roomSettingsSheet.youAreHost') : t('multiplayer.roomSettingsSheet.onlyHostCanChange')}
         </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <Text style={{ flex: 1 }}>{t('multiplayer.perfOverlay.toggle')}</Text>
+          <Toggle value={perf.on} onValueChange={perf.toggle} accessibilityLabel={t('multiplayer.perfOverlay.toggle')} />
+        </View>
         {isHost ? (
           <>
             <TextField label={t('common.shared.roomName')} value={name} onChangeText={setName} maxLength={60} />

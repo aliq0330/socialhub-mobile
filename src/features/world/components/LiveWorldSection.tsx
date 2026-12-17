@@ -1,21 +1,43 @@
 import { router } from 'expo-router';
+import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { Card, ListItem, Icon } from '@/shared/components';
 import { useT } from '@/core/i18n';
+import { useStyles, type Theme } from '@/core/theme';
+import { AvatarFigure, Badge, Button, Stage, Text } from '@/shared/components';
 
-/** Home contribution: a door into the realtime world. */
+import { useWorldContext } from '../hooks';
+
+const createStyles = (t: Theme) => ({
+  card: { height: 208, borderRadius: 24, borderWidth: 1, borderColor: t.colors.border },
+  copy: { position: 'absolute' as const, left: 18, top: 18, bottom: 18, width: 168, justifyContent: 'space-between' as const },
+  text: { gap: 4 },
+});
+
+/** Home contribution: the way into the realtime world (stage with the two avatars, what is going on, one button). */
 export function LiveWorldSection() {
   const t = useT();
+  const styles = useStyles(createStyles);
+  const { live } = useWorldContext();
+  const open = () => router.push(ROUTES.world);
   return (
-    <Card padded={false} onPress={() => router.push(ROUTES.world)} accessibilityLabel={t('multiplayer.liveWorldSection.openVirtualWorld')}>
-      <ListItem
-        title={t('common.shared.virtualWorld')}
-        subtitle={t('multiplayer.liveWorldSection.walkAroundSharedPlacesOther')}
-        leading={<Icon name="globe-outline" size={26} tone="accent" />}
-        trailing={<Icon name="chevron-forward" size={18} tone="muted" />}
-        onPress={() => router.push(ROUTES.world)}
-      />
-    </Card>
+    <Pressable accessibilityRole="button" accessibilityLabel={t('multiplayer.liveWorldSection.openVirtualWorld')} onPress={open}>
+      <Stage radius={24} style={styles.card}>
+        <AvatarFigure sex="female" height={300} style={{ position: 'absolute', right: 44, bottom: -140 }} />
+        <AvatarFigure sex="male" height={350} style={{ position: 'absolute', right: -48, bottom: -160 }} />
+        <View style={styles.copy}>
+          {live ? <Badge label={t('home.hero.live')} tone="live" dot /> : <Badge label={t('home.hero.demo')} />}
+          <View style={styles.text}>
+            <Text variant="heading">{t('common.shared.virtualWorld')}</Text>
+            <Text variant="caption" tone="secondary" numberOfLines={3}>
+              {t('multiplayer.liveWorldSection.walkAroundSharedPlacesOther')}
+            </Text>
+            <View style={{ alignSelf: 'flex-start', marginTop: 8 }}>
+              <Button label={t('home.hero.enter')} compact onPress={open} />
+            </View>
+          </View>
+        </View>
+      </Stage>
+    </Pressable>
   );
 }

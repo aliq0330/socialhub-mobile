@@ -12,7 +12,7 @@ import { WorldVenueScreen as WorldVenueScreenBase } from './screens/WorldVenueSc
 export const worldModule: FeatureModule = {
   manifest,
   contributions: {
-    homeSections: [{ id: 'world.live-world', order: 6, component: LiveWorldSection }],
+    homeSections: [{ id: 'world.live-world', order: 2, component: LiveWorldSection }],
   },
 };
 

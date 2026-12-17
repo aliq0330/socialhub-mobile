@@ -10,11 +10,11 @@ import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import type { ChatMessage, PickedFile } from '../types';
 
 const createStyles = (t: Theme) => ({
-  wrap: { borderTopWidth: 1, borderTopColor: t.colors.border, backgroundColor: t.colors.background, paddingHorizontal: t.spacing.md, paddingTop: t.spacing.sm, paddingBottom: t.spacing.sm, gap: t.spacing.xs },
+  wrap: { borderTopWidth: 1, borderTopColor: t.colors.border, backgroundColor: t.colors.background, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 10, gap: t.spacing.xs },
   context: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.sm, paddingVertical: t.spacing.xs, borderLeftWidth: 3, borderLeftColor: t.colors.primary, backgroundColor: t.colors.surfaceSecondary, borderRadius: t.radius.sm },
-  row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: t.spacing.sm },
-  input: { flex: 1, minHeight: t.layout.minTouchTarget, maxHeight: 120, borderRadius: t.radius.xl, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface, paddingHorizontal: t.spacing.lg, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 15 },
-  round: { width: t.layout.minTouchTarget, height: t.layout.minTouchTarget, borderRadius: t.layout.minTouchTarget / 2, alignItems: 'center' as const, justifyContent: 'center' as const },
+  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  input: { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surfaceSecondary, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 15 },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const },
   send: { backgroundColor: t.colors.primary },
   menu: { flexDirection: 'row' as const, gap: t.spacing.sm, paddingBottom: t.spacing.xs },
   menuItem: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.xs, paddingHorizontal: t.spacing.md, height: 36, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceSecondary },
@@ -135,7 +135,7 @@ export function Composer({ disabled, disabledReason, replyTo, editing, onCancelC
       <View style={styles.row}>
         {attachmentsEnabled && !editing ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t('messages.room.attach')} onPress={() => setMenu((v) => !v)} style={styles.round}>
-            {busy ? <ActivityIndicator color={colors.primary} /> : <Icon name={menu ? 'close' : 'add-circle-outline'} size={26} tone="accent" />}
+            {busy ? <ActivityIndicator color={colors.primary} /> : <Icon name={menu ? 'close' : 'plus'} size={24} tone="primary" />}
           </Pressable>
         ) : null}
         <TextInput
@@ -150,11 +150,11 @@ export function Composer({ disabled, disabledReason, replyTo, editing, onCancelC
         />
         {hasText ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t('messages.room.send')} onPress={submit} style={[styles.round, styles.send]}>
-            <Icon name={editing ? 'checkmark' : 'send'} size={20} color={colors.onPrimary} />
+            <Icon name={editing ? 'check' : 'arrow-up'} size={20} color={colors.onPrimary} />
           </Pressable>
         ) : attachmentsEnabled && !editing ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t('messages.attach.voice')} onPress={() => void voice.start().then((problem) => { if (problem) onProblem(problem); })} style={styles.round}>
-            <Icon name="mic-outline" size={24} tone="accent" />
+            <Icon name="mic" size={24} tone="secondary" />
           </Pressable>
         ) : null}
       </View>

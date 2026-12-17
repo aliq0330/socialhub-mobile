@@ -1,7 +1,7 @@
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
-import { AvatarSection } from './components/AvatarSection';
+import { AvatarStage } from './components/AvatarStage';
 import { PublicAvatarSection } from './components/PublicAvatarSection';
 import { AvatarCreatorScreen as AvatarCreatorScreenBase } from './creator3d/screens/AvatarCreatorScreen';
 import { manifest } from './manifest';
@@ -11,7 +11,7 @@ const publicProfileSection: PublicProfileSection = { id: 'avatar.preview', order
 export const avatarModule: FeatureModule = {
   manifest,
   contributions: {
-    profileSections: [{ id: 'avatar.card', order: 10, component: withSectionGate(manifest.id, AvatarSection) }],
+    profileHero: [{ id: 'avatar.stage', order: 0, component: withSectionGate(manifest.id, AvatarStage) }],
   },
   extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection] },
 };

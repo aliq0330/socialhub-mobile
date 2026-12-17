@@ -1,6 +1,5 @@
 export default {
   messagesScreen: {
-    chatsFriendsCommunities: 'Arkadaşlarınız ve topluluklarınızla sohbetler',
     conversationsYet: 'Henüz sohbet yok',
     demoConversationsSendingReceivingMessa: 'Demo sohbetleri. Mesaj göndermek ve almak için sunucu gerekir.',
     startChatFriendShowUp: 'Bir arkadaşınızla sohbet başlatın, burada görünecek.',
@@ -11,7 +10,6 @@ export default {
     filterDirect: 'Direkt',
     filterGroups: 'Gruplar',
     searchPlaceholder: 'Sohbetlerde ara',
-    searchLabel: 'Sohbetlerde ara',
     newChat: 'Yeni sohbet',
     nothingHere: 'Burada bir şey yok',
     nothingHereText: 'Bu görünüme uyan sohbet yok.',
@@ -93,7 +91,6 @@ export default {
     reasonSexual: 'Cinsel içerik',
     reasonOther: 'Başka bir şey',
     react: '{{emoji}} ile tepki ver',
-    close: 'Kapat',
   },
   attach: {
     photo: 'Fotoğraf veya video',
@@ -191,6 +188,9 @@ export default {
     game_invite: '{{sender_name}} seni {{room_name}} odasında oynamaya davet etti',
     unknown: 'Yeni hareket',
     pushNote: 'Telefona anlık bildirim henüz açık değil. Uyarılar burada görünür.',
+    heading: 'Bildirimler',
+    groupNew: 'Yeni',
+    groupEarlier: 'Daha önce',
   },
   system: {
     group_created: '{{actor}} grubu oluşturdu',

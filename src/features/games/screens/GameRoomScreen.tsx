@@ -94,7 +94,13 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
       </View>
     );
   } else if (screen === 'lobby') {
-    body = <LobbyView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} onLeave={leave} offset={room.offset} Extra={module?.Lobby} PlayerTag={module?.PlayerTag} />;
+    // The lobby owns the whole screen (warm header block, fixed action bar): no native header, no scroll view around it.
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: false }} />
+        <LobbyView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} onLeave={leave} offset={room.offset} Extra={module?.Lobby} PlayerTag={module?.PlayerTag} error={cmd.error} connection={room.realtime} />
+      </>
+    );
   } else if (screen === 'playing' && session) {
     body = (
       <View style={styles.gap}>
@@ -104,11 +110,12 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
       </View>
     );
   } else if (screen === 'results') {
-    body = (
-      <View style={styles.gap}>
-        {module?.Results ? <module.Results snapshot={snap} me={me} /> : null}
-        <ResultsView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} />
-      </View>
+    // Results own the whole screen too (warm header with the podium, fixed action bar).
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: false }} />
+        <ResultsView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} Extra={module?.Results} />
+      </>
     );
   } else {
     body = (
@@ -121,7 +128,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
 
   return (
     <>
-    {module?.fullScreen ? <Stack.Screen options={{ headerShown: true, gestureEnabled: true }} /> : null}
+    <Stack.Screen options={{ headerShown: true, gestureEnabled: true }} />
     <Screen title={snap.room.name} subtitle={subtitle} headerRight={<ConnectionBadge status={room.realtime} />} refreshing={false} onRefresh={() => void room.refresh()}>
       {cmd.error ? <Notice tone="error" message={cmd.error} /> : null}
       {backToVenue}

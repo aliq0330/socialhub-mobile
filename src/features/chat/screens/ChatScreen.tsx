@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { useCurrentUserId } from '@/features/account/public';
 import { useT } from '@/core/i18n';
-import { Icon, LoadingState, ErrorState } from '@/shared/components';
+import { Avatar, Icon, LoadingState, ErrorState, Text } from '@/shared/components';
 
 import { ChatRoomView } from '../components/ChatRoomView';
 import { useConversationDetail } from '../hooks/chatQueries';
@@ -32,14 +32,20 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
       <Stack.Screen
         options={{
           title,
+          headerTitle: () => (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, maxWidth: 220 }}>
+              <Avatar name={title} uri={isGroup ? null : other?.avatarUrl ?? null} size={38} square={isGroup} />
+              <Text variant="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>{title}</Text>
+            </View>
+          ),
           headerRight: () => (
             <View style={{ flexDirection: 'row', gap: 16 }}>
               <Pressable accessibilityRole="button" accessibilityLabel={t('messages.room.searchInChat')} onPress={() => router.push(ROUTES.chatSearch(conversationId))} hitSlop={10}>
-                <Icon name="search-outline" size={22} />
+                <Icon name="search" size={22} />
               </Pressable>
               {isGroup ? (
                 <Pressable accessibilityRole="button" accessibilityLabel={t('messages.room.info')} onPress={info} hitSlop={10}>
-                  <Icon name="information-circle-outline" size={24} />
+                  <Icon name="more" size={24} />
                 </Pressable>
               ) : null}
             </View>

@@ -34,6 +34,7 @@ export default {
     newHere: 'New here?',
     resendVerificationEmail: 'Resend verification email',
     welcomeBack: 'Welcome back',
+    or: 'or',
   },
   mockAuthService: {
     supabaseConfiguredSoAccountsUnavailabl: 'Supabase is not configured, so accounts are unavailable. You can continue in demo mode.',
@@ -73,13 +74,10 @@ export default {
     wrongAddressGoBackCreate: 'Wrong address? Go back and create the account again with the correct email.',
   },
   welcomeScreen: {
-    backendConnected: 'No backend connected',
-    buildSupabaseProjectConfiguredSo: 'This build has no Supabase project configured, so accounts cannot be created or signed in. Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY (see docs/SUPABASE-SETUP.md), or look around in demo mode with sample data.',
-    continueApple: 'Continue with Apple',
-    continueDemoMode: 'Continue in demo mode',
-    continueGoogle: 'Continue with Google',
-    googleAppleSignPreparedBut: 'Google and Apple sign-in are prepared but not set up yet. They need provider settings in the Supabase dashboard.',
-    hangOutVirtualPlacesPlay: 'Hang out in virtual places, play, and meet people. Create an account to get started.',
-    welcomeSocialHub: 'Welcome to SocialHub',
+    brand: 'SocialHub',
+    headline: 'Be in the same place as your friends',
+    tagline: 'Meet in 3D venues, play together, join events.',
+    browseDemo: 'Browse with demo data',
+    noBackendShort: 'No backend configured: accounts cannot be created, browse in demo mode.',
   },
 } as const;

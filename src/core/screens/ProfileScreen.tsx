@@ -1,47 +1,52 @@
-import { router } from 'expo-router';
-import { Pressable } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
+import { useCallback, useState } from 'react';
 
-import { ROUTES } from '@/core/config';
 import { useContributions } from '@/core/modules';
-import { useStyles, type Theme } from '@/core/theme';
-import { Icon, Screen } from '@/shared/components';
-import { useT } from '@/core/i18n';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
 
 const createStyles = (t: Theme) => ({
-  settingsButton: {
-    width: t.layout.minTouchTarget,
-    height: t.layout.minTouchTarget,
-    borderRadius: t.radius.pill,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    backgroundColor: t.colors.surface,
-    borderWidth: 1,
-    borderColor: t.colors.border,
-  },
+  root: { flex: 1, backgroundColor: t.colors.background },
+  content: { paddingBottom: t.spacing.xxxl },
+  body: { paddingHorizontal: t.layout.screenPadding, paddingTop: 18, gap: t.spacing.xxl },
 });
 
 /**
- * The Profile tab is a shell: modules fill it through the `profileSections` slot.
- * The account module contributes the profile card (order 0), avatar and rewards follow.
+ * The Profile tab is a shell: modules fill it through three slots. `profileHero` is the full-width stage at the top
+ * (the 3D avatar), `profileSections` are the cards below it (the account module contributes the name and stats first).
  */
 export function ProfileScreen() {
-  const t = useT();
   const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  const queryClient = useQueryClient();
+  const hero = useContributions('profileHero');
   const sections = useContributions('profileSections');
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      await queryClient.invalidateQueries();
+    } finally {
+      setRefreshing(false);
+    }
+  }, [queryClient]);
 
   return (
-    <Screen
-      safeTop
-      title={t('common.shared.profile')}
-      headerRight={
-        <Pressable accessibilityRole="button" accessibilityLabel={t('common.shared.openSettings')} onPress={() => router.push(ROUTES.settings)} style={styles.settingsButton}>
-          <Icon name="settings-outline" size={22} />
-        </Pressable>
-      }
+    <ScrollView
+      style={styles.root}
+      contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="never"
+      showsVerticalScrollIndicator={false}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} progressViewOffset={48} />}
     >
-      {sections.map(({ id, component: Section }) => (
-        <Section key={id} />
+      {hero.map(({ id, component: Hero }) => (
+        <Hero key={id} />
       ))}
-    </Screen>
+      <View style={styles.body}>
+        {sections.map(({ id, component: Section }) => (
+          <Section key={id} />
+        ))}
+      </View>
+    </ScrollView>
   );
 }

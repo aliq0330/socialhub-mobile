@@ -17,9 +17,10 @@ const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.lg, marginVertical: 2 },
   rowMine: { justifyContent: 'flex-end' as const },
   column: { maxWidth: '78%' as const, gap: 2 },
-  bubble: { borderRadius: t.radius.lg, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.sm, gap: t.spacing.xs },
-  mine: { backgroundColor: t.colors.primary },
-  theirs: { backgroundColor: t.colors.surfaceSecondary },
+  bubble: { paddingHorizontal: 13, paddingVertical: 9, gap: t.spacing.xs, borderTopLeftRadius: 18, borderTopRightRadius: 18 },
+  mine: { backgroundColor: t.colors.primary, borderBottomLeftRadius: 18, borderBottomRightRadius: 6 },
+  theirs: { backgroundColor: t.colors.surfaceSecondary, borderBottomLeftRadius: 6, borderBottomRightRadius: 18 },
+  cardOnly: { backgroundColor: 'transparent', padding: 0, borderRadius: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   reply: { borderLeftWidth: 3, paddingLeft: t.spacing.sm, gap: 1, opacity: 0.85 },
   meta: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'flex-end' as const, gap: t.spacing.xs },
   reactions: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.xs, marginTop: 2 },
@@ -109,7 +110,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, nameOf,
           accessibilityLabel={t('messages.room.messageActions')}
           onLongPress={() => (status === 'sending' || status === 'failed' ? undefined : onLongPress(message))}
           delayLongPress={250}
-          style={[styles.bubble, mine ? styles.mine : styles.theirs]}
+          style={[styles.bubble, mine ? styles.mine : styles.theirs, invite && Card && styles.cardOnly]}
         >
           {message.replyTo ? (
             <View style={[styles.reply, { borderLeftColor: mine ? colors.onPrimary : colors.primary }]}>
@@ -128,7 +129,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, nameOf,
                 <Text variant="captionStrong" tone={textTone}>{t('messages.list.gameInvite')}</Text>
               ) : null}
               {invite && Card ? null : message.content ? (
-                <Text variant="body" tone={textTone}>
+                <Text variant="body" tone={textTone} style={{ lineHeight: 21 }}>
                   {splitMentions(message.content).map((part, i) => (
                     <Text key={i} variant={part.mention ? 'bodyStrong' : 'body'} tone={textTone}>{part.text}</Text>
                   ))}

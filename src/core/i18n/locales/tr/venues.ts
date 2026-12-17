@@ -718,4 +718,14 @@ export default {
   zoneTile: {
     people: '{{label}}: {{count}} kişi',
   },
+  category: {
+    ceremony: 'Tören',
+    civic: 'Kamusal',
+    entertainment: 'Eğlence',
+    dining: 'Yeme-içme',
+    social: 'Buluşma',
+    outdoor: 'Açık hava',
+    sports: 'Spor',
+    custom: 'Özel',
+  },
 } as const;

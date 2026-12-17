@@ -11,6 +11,8 @@ export default {
     unverified: 'Doğrulanmadı',
     verified: 'Doğrulandı',
     whoSeeContact: 'Sizi kimlerin görebileceği ve iletişime geçebileceği',
+    profileHint: '{{who}} · Profili düzenle',
+    privacyTitle: 'Gizlilik',
   },
   confirmSignOut: {
     couldSignOut: 'Çıkış yapılamadı',
@@ -66,7 +68,7 @@ export default {
     dark: 'Koyu',
     data: 'Veri',
     demoModeBackend: 'Demo modu (sunucu yok)',
-    lightPreview: 'Açık (önizleme)',
+    lightPreview: 'Açık',
     modules: 'Modüller',
     resetModulesDefaults: 'Modülleri varsayılana döndür',
     secretKeyRejected: 'Gizli anahtar reddedildi',
@@ -75,6 +77,9 @@ export default {
     turnFeaturesOffDependenciesEnforced: 'Özellikleri açıp kapatın. Bağımlılıklar korunur.',
     unknownVersion: 'bilinmiyor',
     version: 'Sürüm',
+    appearanceLanguage: 'Görünüm ve dil',
+    theme: 'Tema',
+    features: 'Özellikler',
   },
   settingsSections: {
     alertsDevice: 'Cihazınıza gelen uyarılar.',

@@ -1,8 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Path } from 'react-native-svg';
 
 import { useTheme } from '@/core/theme';
 
-export type IconName = keyof typeof Ionicons.glyphMap;
+import { GLYPHS, IONICON_TO_GLYPH, type GlyphName } from './glyphs';
+
+export type IoniconName = keyof typeof Ionicons.glyphMap;
+/** A SocialHub glyph (`glyphs.ts`) or any Ionicons name (kept so existing screens keep working). */
+export type IconName = IoniconName | GlyphName;
 export type IconTone = 'primary' | 'secondary' | 'muted' | 'accent' | 'danger' | 'warning' | 'success' | 'info';
 
 interface IconProps {
@@ -14,6 +19,13 @@ interface IconProps {
   color?: string;
 }
 
+function glyphFor(name: string): GlyphName | null {
+  if (Object.prototype.hasOwnProperty.call(GLYPHS, name)) return name as GlyphName;
+  const alias = IONICON_TO_GLYPH[name];
+  return alias ?? null;
+}
+
+/** Line icon: the SocialHub glyph when one exists for the name, otherwise Ionicons. */
 export function Icon({ name, size = 20, tone = 'primary', color }: IconProps) {
   const { colors } = useTheme();
   const resolved =
@@ -22,11 +34,17 @@ export function Icon({ name, size = 20, tone = 'primary', color }: IconProps) {
       primary: colors.text,
       secondary: colors.textSecondary,
       muted: colors.textMuted,
-      accent: colors.primary,
+      accent: colors.primaryInk,
       danger: colors.danger,
       warning: colors.warning,
       success: colors.success,
       info: colors.info,
     }[tone];
-  return <Ionicons name={name} size={size} color={resolved} />;
+  const glyph = glyphFor(name);
+  if (!glyph) return <Ionicons name={name as IoniconName} size={size} color={resolved} />;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessibilityElementsHidden importantForAccessibility="no">
+      <Path d={GLYPHS[glyph]} stroke={resolved} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </Svg>
+  );
 }

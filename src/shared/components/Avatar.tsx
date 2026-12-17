@@ -9,14 +9,10 @@ interface AvatarProps {
   name: string;
   size?: number;
   online?: boolean;
-  /** Photo URL. Falls back to initials when missing. */
+  /** Photo URL. Falls back to the monogram when missing. */
   uri?: string | null;
-}
-
-function hash(value: string): number {
-  let h = 0;
-  for (let i = 0; i < value.length; i += 1) h = (h * 31 + value.charCodeAt(i)) | 0;
-  return Math.abs(h);
+  /** Rounded square instead of a circle (groups, communities). */
+  square?: boolean;
 }
 
 function initials(name: string): string {
@@ -26,27 +22,29 @@ function initials(name: string): string {
   return (first + second).toUpperCase();
 }
 
-/** Photo when `uri` is given, otherwise a deterministic initials avatar. */
-export function Avatar({ name, size = 40, online, uri }: AvatarProps) {
+/** Photo when `uri` is given, otherwise the monogram: raised fill, hairline border, text-colour letters. */
+export function Avatar({ name, size = 40, online, uri, square }: AvatarProps) {
   const t = useT();
   const { colors } = useTheme();
-  const accent = colors.accents[hash(name) % colors.accents.length] ?? colors.primary;
-  const dot = Math.max(10, size * 0.28);
+  const dot = Math.max(10, Math.round(size * 0.26));
+  const r = square ? Math.round(size * 0.3) : size / 2;
   return (
     <View
       accessibilityLabel={t('common.avatar.avatarOf', { name })}
       style={{
         width: size,
         height: size,
-        borderRadius: size / 2,
-        backgroundColor: accent,
+        borderRadius: r,
+        backgroundColor: colors.surfaceRaised,
+        borderWidth: 1,
+        borderColor: colors.border,
         alignItems: 'center',
         justifyContent: 'center',
       }}
     >
       <Text
         variant="captionStrong"
-        style={{ color: colors.onAccent, fontSize: Math.round(size * 0.38), lineHeight: Math.round(size * 0.46) }}
+        style={{ color: colors.text, fontWeight: '700', fontSize: Math.round(size * 0.36), lineHeight: Math.round(size * 0.46) }}
       >
         {initials(name)}
       </Text>
@@ -54,21 +52,21 @@ export function Avatar({ name, size = 40, online, uri }: AvatarProps) {
         <Image
           source={{ uri }}
           accessibilityIgnoresInvertColors
-          style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2 }}
+          style={{ position: 'absolute', width: size - 2, height: size - 2, borderRadius: r }}
         />
       ) : null}
       {online ? (
         <View
           style={{
             position: 'absolute',
-            right: -1,
-            bottom: -1,
+            right: -2,
+            bottom: -2,
             width: dot,
             height: dot,
             borderRadius: dot / 2,
             backgroundColor: colors.success,
             borderWidth: 2,
-            borderColor: colors.surface,
+            borderColor: colors.background,
           }}
         />
       ) : null}

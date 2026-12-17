@@ -2,19 +2,18 @@ import { View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Badge, Card, EmptyState, ErrorState, Icon, LoadingState, ProgressBar, Text, type IconName } from '@/shared/components';
+import { EmptyState, ErrorState, Icon, LoadingState, Text, type IconName } from '@/shared/components';
 
-import { RARITY_TONE, useEconomyLabels } from './economyLabels';
+import { useEconomyLabels } from './economyLabels';
 import { useAchievementProgress } from '../hooks/useEconomy';
 
 const createStyles = (t: Theme) => ({
-  gap: { gap: t.spacing.md },
-  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md },
-  icon: { width: 44, height: 44, borderRadius: t.radius.md, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.primarySoft },
-  body: { flex: 1, gap: t.spacing.xs },
+  grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, rowGap: 14 },
+  cell: { width: '25%' as const, alignItems: 'center' as const, gap: 6, paddingHorizontal: 5 },
+  tile: { width: 62, height: 62, borderRadius: 20, borderWidth: 1, borderColor: t.colors.border, alignItems: 'center' as const, justifyContent: 'center' as const },
 });
 
-/** Achievements of one scope (a game or 'global'), unlocked first. Unlocking and its reward are the server's (the first time only). */
+/** Achievements of one scope (a game or 'global') as a 4-column grid of tiles; unlocked ones are brass, locked ones are wells. Unlocking and its reward are the server's (the first time only). */
 export function AchievementList({ scope }: { scope: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
@@ -23,29 +22,20 @@ export function AchievementList({ scope }: { scope: string }) {
   const q = useAchievementProgress(scope);
   if (q.isPending) return <LoadingState layout="list" count={2} />;
   if (q.isError) return <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />;
-  const list = q.data ?? [];
+  const list = [...(q.data ?? [])].sort((a, b) => Number(b.unlockedAt !== null) - Number(a.unlockedAt !== null));
   if (list.length === 0) return <EmptyState icon="trophy-outline" title={t('rewards.achievementsList.none')} />;
   return (
-    <View style={styles.gap}>
+    <View style={styles.grid}>
       {list.map((a) => {
         const done = a.unlockedAt !== null;
-        const desc = labels.achievementDescription(a.id);
+        const progress = t('rewards.achievementsList.progress', { progress: formatNumber(Math.min(a.progress, a.goal)), goal: formatNumber(a.goal) });
         return (
-          <Card key={a.id}>
-            <View style={styles.row}>
-              <View style={styles.icon}><Icon name={a.icon as IconName} size={22} color={done ? colors.primary : colors.textSecondary} /></View>
-              <View style={styles.body}>
-                <Text variant="bodyStrong">{labels.achievementTitle(a.id)}</Text>
-                {desc ? <Text variant="caption" tone="secondary">{desc}</Text> : null}
-                <ProgressBar value={Math.min(1, a.progress / a.goal)} height={6} />
-                <Text variant="caption" tone="muted">
-                  {t('rewards.achievementsList.progress', { progress: formatNumber(Math.min(a.progress, a.goal)), goal: formatNumber(a.goal) })}
-                  {a.rewardXp + a.rewardCoins > 0 ? ` · ${t('rewards.missions.reward', { xp: formatNumber(a.rewardXp), coins: formatNumber(a.rewardCoins) })}` : ''}
-                </Text>
-              </View>
-              <Badge label={done ? t('rewards.achievementsList.unlocked') : labels.rarity(a.rarity)} tone={done ? 'primary' : RARITY_TONE[a.rarity]} />
+          <View key={a.id} style={styles.cell} accessible accessibilityLabel={`${labels.achievementTitle(a.id)}. ${done ? t('rewards.achievementsList.unlocked') : progress}`}>
+            <View style={[styles.tile, { backgroundColor: done ? colors.primarySoft : colors.surfaceSecondary }]}>
+              <Icon name={a.icon as IconName} size={26} color={done ? colors.primaryInk : colors.textMuted} />
             </View>
-          </Card>
+            <Text variant="caption" numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center', color: done ? colors.text : colors.textMuted }}>{labels.achievementTitle(a.id)}</Text>
+          </View>
         );
       })}
     </View>

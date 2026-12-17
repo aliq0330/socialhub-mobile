@@ -32,7 +32,7 @@ export function VerifyEmailScreen() {
   };
 
   return (
-    <AuthLayout title={t('common.shared.checkEmail')} subtitle={address ? t('auth.verifyEmailScreen.weSentVerificationLink', { address }) : t('auth.verifyEmailScreen.weSentVerificationLink2')} icon="mail">
+    <AuthLayout title={t('common.shared.checkEmail')} subtitle={address ? t('auth.verifyEmailScreen.weSentVerificationLink', { address }) : t('auth.verifyEmailScreen.weSentVerificationLink2')}>
       <Notice
         tone="info"
         message={t('auth.verifyEmailScreen.openLinkDeviceSocialHubOpens')}

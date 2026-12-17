@@ -12,9 +12,10 @@ interface ChipProps {
   onPress?: () => void;
 }
 
+/** 34 high pill with a hairline border. Selected = inverse (text colour fill, background colour label). */
 export function Chip({ label, icon, selected, onPress }: ChipProps) {
-  const { colors, spacing, radius } = useTheme();
-  const fg = selected ? colors.onPrimary : colors.text;
+  const { colors } = useTheme();
+  const fg = selected ? colors.background : colors.textSecondary;
   return (
     <Pressable
       accessibilityRole="button"
@@ -24,18 +25,18 @@ export function Chip({ label, icon, selected, onPress }: ChipProps) {
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
-        gap: spacing.xs + 2,
-        paddingHorizontal: spacing.md + 2,
-        height: 36,
-        borderRadius: radius.pill,
-        backgroundColor: selected ? colors.primary : colors.surfaceSecondary,
+        gap: 6,
+        paddingHorizontal: 13,
+        height: 34,
+        borderRadius: 999,
+        backgroundColor: selected ? colors.text : 'transparent',
         borderWidth: 1,
-        borderColor: selected ? colors.primary : colors.border,
+        borderColor: selected ? colors.text : colors.border,
         opacity: pressed ? 0.8 : 1,
       })}
     >
-      {icon ? <Icon name={icon} size={16} color={selected ? colors.onPrimary : colors.primary} /> : null}
-      <Text variant="captionStrong" style={{ color: fg }}>
+      {icon ? <Icon name={icon} size={15} color={fg} /> : null}
+      <Text variant="caption" style={{ color: fg, fontWeight: selected ? '600' : '500' }} numberOfLines={1}>
         {label}
       </Text>
     </Pressable>

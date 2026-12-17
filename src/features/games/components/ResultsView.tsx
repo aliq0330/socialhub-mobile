@@ -1,34 +1,49 @@
 import { router } from 'expo-router';
-import { Share, View } from 'react-native';
+import type { ComponentType, ReactNode } from 'react';
+import { Pressable, ScrollView, Share, View, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { SessionRewardFeedback } from '@/features/rewards';
 import { DAILY_GAME_CAP } from '@/features/rewards/public';
-import { Avatar, Badge, Button, Card, Notice, Text } from '@/shared/components';
+import { Avatar, Button, Card, Icon, Notice, Text } from '@/shared/components';
+import { withAlpha } from '@/shared/utils/color';
 
 import { useGameReward } from '../hooks/gameQueries';
 import { formatClock } from '../engine/sync';
 import type { RoomSnapshot } from '../engine/types';
-import { OUTCOME_LABEL, gameName, personName } from '../labels';
+import { gameName, personName } from '../labels';
 import { gamesService } from '../services';
 
 const createStyles = (t: Theme) => ({
-  gap: { gap: t.spacing.lg },
-  inner: { gap: t.spacing.md },
-  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, minHeight: 44 },
-  name: { flex: 1, gap: t.spacing.xxs },
-  actions: { gap: t.spacing.sm },
-  reward: { gap: t.spacing.sm, paddingTop: t.spacing.sm, borderTopWidth: 1, borderTopColor: t.colors.border },
+  root: { flex: 1, backgroundColor: t.colors.background },
+  header: { backgroundColor: t.colors.lobby, paddingHorizontal: t.layout.screenPadding, alignItems: 'center' as const, gap: 4 },
+  closeRow: { alignSelf: 'stretch' as const, marginLeft: -8 },
+  closeHit: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
+  podium: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 12, marginTop: 18 },
+  place: { alignItems: 'center' as const, gap: 6 },
+  body: { paddingHorizontal: t.layout.screenPadding, paddingTop: 18, paddingBottom: t.spacing.xl, gap: 16 },
+  tableRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingVertical: 11 },
+  rank: { width: 16 },
+  name: { flex: 1, minWidth: 0 },
+  pts: { minWidth: 56, textAlign: 'right' as const },
+  rewardRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 14, padding: 14, paddingHorizontal: 16, borderRadius: t.radius.xl, backgroundColor: t.colors.surfaceSecondary },
+  rewardIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: t.colors.primarySoft, alignItems: 'center' as const, justifyContent: 'center' as const },
+  rewardBody: { flex: 1, gap: 2 },
+  extra: { gap: t.spacing.md },
+  bar: { flexDirection: 'row' as const, gap: 10, paddingTop: 12, paddingHorizontal: t.layout.screenPadding, backgroundColor: t.colors.background },
 });
 
 type Run = <T>(call: () => Promise<{ ok: true; value: T } | { ok: false; error: { code: string; message: string } }>) => Promise<T | undefined>;
 
 /** Final results as written once by the server (`game_results`): rank, score, win/draw/loss. */
-export function ResultsView({ snapshot, me, run, busy }: { snapshot: RoomSnapshot; me: string | null; run: Run; busy: boolean }) {
+export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: RoomSnapshot; me: string | null; run: Run; busy: boolean; Extra?: ComponentType<{ snapshot: RoomSnapshot; me: string | null }> }) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const { room, session } = snapshot;
   const players = session?.players ?? [];
   const byId = new Map(players.map((p) => [p.id, p]));
@@ -45,48 +60,105 @@ export function ResultsView({ snapshot, me, run, busy }: { snapshot: RoomSnapsho
     void Share.share({ message: t('games.results.shareText', { score: mine.score, rank: mine.rank, game: gameName(room.gameId) }) });
   };
 
+  const place = (rank: 1 | 2 | 3): ReactNode => {
+    const r = results.find((x) => x.rank === rank) ?? results[rank - 1];
+    if (!r || (rank !== 1 && results.length < rank)) return null;
+    const p = byId.get(r.userId);
+    const ring = rank === 1 ? 76 : rank === 2 ? 60 : 56;
+    const ringColor = rank === 1 ? colors.primary : rank === 2 ? withAlpha(colors.onLobby, 0.75) : withAlpha(colors.onLobbyDim, 0.55);
+    const w = rank === 1 ? 100 : 92;
+    const h = rank === 1 ? 100 : rank === 2 ? 70 : 52;
+    const block: ViewStyle = {
+      width: w,
+      height: h,
+      borderTopLeftRadius: 12,
+      borderTopRightRadius: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: rank === 1 ? colors.primary : withAlpha(colors.onLobby, rank === 2 ? 0.16 : 0.1),
+    };
+    return (
+      <View key={rank} style={[styles.place, { width: w }]}>
+        <View style={{ width: ring, height: ring, borderRadius: ring / 2, borderWidth: 3, borderColor: ringColor, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+          <Avatar name={personName(p)} uri={p?.avatarUrl ?? null} size={ring - 6} />
+        </View>
+        <Text variant="captionStrong" numberOfLines={1} style={{ color: colors.onLobby, fontSize: rank === 1 ? 14 : 13 }}>{personName(p)}</Text>
+        <View style={block}>
+          <Text variant="title" style={{ color: rank === 1 ? colors.onPrimary : colors.onLobby, fontSize: rank === 1 ? 26 : rank === 2 ? 22 : 20, fontWeight: '800' }}>{rank}</Text>
+        </View>
+      </View>
+    );
+  };
+
+  const headline = draw ? t('games.results.draw') : winners[0] ? t('games.results.won', { name: personName(byId.get(winners[0].userId)) }) : t('games.results.title');
+
   return (
-    <View style={styles.gap}>
-      <Card>
-        <View style={styles.inner}>
-          <Text variant="title">{t('games.results.title')}</Text>
-          {draw ? <Text variant="subheading">{t('games.results.draw')}</Text> : winners[0] ? <Text variant="subheading">{t('games.results.winner', { name: personName(byId.get(winners[0].userId)) })}</Text> : null}
-          <Text variant="caption" tone="secondary">{t('games.results.duration', { time: formatClock(duration) })}</Text>
-          {results.map((r) => {
-            const p = byId.get(r.userId);
-            return (
-              <View key={r.userId} style={styles.row}>
-                <Text variant="bodyStrong">{t('games.results.rank', { rank: r.rank })}</Text>
-                <Avatar name={personName(p)} uri={p?.avatarUrl ?? null} size={32} />
-                <View style={styles.name}>
-                  <Text variant={r.userId === me ? 'bodyStrong' : 'body'} numberOfLines={1}>{r.userId === me ? `${personName(p)} (${t('games.results.you')})` : personName(p)}</Text>
-                  {r.left ? <Text variant="caption" tone="muted">{t('games.results.leftGame')}</Text> : null}
+    <View style={styles.root}>
+      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <View style={styles.closeRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('games.results.backToGames')} onPress={() => router.replace(ROUTES.games)} style={styles.closeHit}>
+            <Icon name="close" size={22} color={colors.onLobby} />
+          </Pressable>
+        </View>
+        <Text variant="overline" style={{ color: colors.onLobbyDim, fontSize: 13 }}>{t('games.results.over', { game: gameName(room.gameId) })}</Text>
+        <Text variant="display" style={{ color: colors.onLobby, fontSize: 28, lineHeight: 34, letterSpacing: -0.6, textAlign: 'center' }} numberOfLines={2}>{headline}</Text>
+        <Text variant="caption" style={{ color: colors.onLobbyDim }}>{t('games.results.duration', { time: formatClock(duration) })}</Text>
+        <View style={styles.podium}>
+          {place(2)}
+          {place(1)}
+          {place(3)}
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        {Extra ? <View style={styles.extra}><Extra snapshot={snapshot} me={me} /></View> : null}
+        <Card padded={false}>
+          <View style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
+            {results.map((r, i) => {
+              const p = byId.get(r.userId);
+              const label = r.userId === me ? `${personName(p)} (${t('games.results.you').toLowerCase()})` : personName(p);
+              return (
+                <View key={r.userId} style={[styles.tableRow, i < results.length - 1 && { borderBottomWidth: 1, borderBottomColor: colors.border }]}>
+                  <Text variant="captionStrong" tone="muted" style={styles.rank}>{r.rank}</Text>
+                  <View style={styles.name}>
+                    <Text variant="bodyStrong" numberOfLines={1}>{label}</Text>
+                    {r.left ? <Text variant="caption" tone="muted">{t('games.results.leftGame')}</Text> : null}
+                  </View>
+                  <Text variant="bodyStrong" style={styles.pts}>{t('games.results.points', { count: r.score })}</Text>
                 </View>
-                <Badge label={OUTCOME_LABEL[r.outcome]} tone={r.outcome === 'win' ? 'primary' : r.outcome === 'draw' ? 'info' : 'neutral'} />
-                <Text variant="bodyStrong">{t('games.results.points', { count: r.score })}</Text>
-              </View>
-            );
-          })}
-          {reward ? (
-            <View style={styles.reward}>
-              <Text variant="subheading">{t('games.results.reward.title')}</Text>
+              );
+            })}
+          </View>
+        </Card>
+        {reward ? (
+          <View style={styles.rewardRow}>
+            <View style={styles.rewardIcon}><Icon name="star" size={22} color={colors.primaryInk} /></View>
+            <View style={styles.rewardBody}>
               {reward.capped ? (
-                <Notice tone="info" message={t('games.results.reward.capped', { cap: DAILY_GAME_CAP })} />
+                <Text variant="caption" tone="secondary">{t('games.results.reward.capped', { cap: DAILY_GAME_CAP })}</Text>
               ) : (
                 <Text variant="bodyStrong">{t('games.results.reward.amounts', { xp: formatNumber(reward.xp), coins: formatNumber(reward.coins) })}</Text>
               )}
-              {reward.firstToday && !reward.capped ? <Text variant="caption" tone="secondary">{t('games.results.reward.firstToday')}</Text> : null}
-              <Text variant="caption" tone="muted">{t('games.results.reward.where')}</Text>
+              <Text variant="caption" tone="secondary">{reward.firstToday && !reward.capped ? t('games.results.reward.firstToday') : t('games.results.reward.where')}</Text>
             </View>
-          ) : null}
-          {reward && session?.id ? <SessionRewardFeedback sessionId={session.id} /> : null}
+          </View>
+        ) : null}
+        {reward && session?.id ? <SessionRewardFeedback sessionId={session.id} /> : null}
+        {mine ? <Button label={t('games.results.share')} icon="share-outline" variant="ghost" onPress={share} /> : null}
+        <Button label={t('games.results.challenge')} icon="people-outline" variant="ghost" onPress={() => router.push(ROUTES.gameNew(room.gameId))} />
+      </ScrollView>
+
+      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) + 10 }]}>
+        <View style={{ flex: 1 }}>
+          <Button label={t('games.results.backToGames')} variant="secondary" fullWidth onPress={() => router.replace(ROUTES.games)} />
         </View>
-      </Card>
-      <View style={styles.actions}>
-        {isHost ? <Button label={t('games.results.playAgain')} icon="refresh" loading={busy} onPress={() => void run(() => gamesService.rematch(room.id))} /> : <Text variant="body" tone="secondary">{t('games.results.waitRematch')}</Text>}
-        {mine ? <Button label={t('games.results.share')} icon="share-outline" variant="secondary" onPress={share} /> : null}
-        <Button label={t('games.results.challenge')} icon="people-outline" variant="secondary" onPress={() => router.push(ROUTES.gameNew(room.gameId))} />
-        <Button label={t('games.results.backToGames')} variant="ghost" onPress={() => router.replace(ROUTES.games)} />
+        <View style={{ flex: 1 }}>
+          {isHost ? (
+            <Button label={t('games.results.playAgain')} fullWidth loading={busy} onPress={() => void run(() => gamesService.rematch(room.id))} />
+          ) : (
+            <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>{t('games.results.waitRematch')}</Text>
+          )}
+        </View>
       </View>
     </View>
   );

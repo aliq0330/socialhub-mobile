@@ -34,6 +34,7 @@ export default {
     newHere: 'Burada yeni misiniz?',
     resendVerificationEmail: 'Doğrulama e-postasını tekrar gönder',
     welcomeBack: 'Tekrar hoş geldiniz',
+    or: 'ya da',
   },
   mockAuthService: {
     supabaseConfiguredSoAccountsUnavailabl: 'Supabase yapılandırılmadığı için hesaplar kullanılamıyor. Demo modunda devam edebilirsiniz.',
@@ -73,13 +74,10 @@ export default {
     wrongAddressGoBackCreate: 'Adres yanlış mı? Geri dönüp hesabı doğru e-postayla yeniden oluşturun.',
   },
   welcomeScreen: {
-    backendConnected: 'Bağlı sunucu yok',
-    buildSupabaseProjectConfiguredSo: 'Bu sürümde yapılandırılmış bir Supabase projesi yok; bu yüzden hesap oluşturulamaz veya giriş yapılamaz. EXPO_PUBLIC_SUPABASE_URL ve EXPO_PUBLIC_SUPABASE_ANON_KEY değerlerini ayarlayın (bkz. docs/SUPABASE-SETUP.md) ya da demo modunda örnek verilerle göz atın.',
-    continueApple: 'Apple ile devam et',
-    continueDemoMode: 'Demo modunda devam et',
-    continueGoogle: 'Google ile devam et',
-    googleAppleSignPreparedBut: 'Google ve Apple ile giriş hazırlandı ancak henüz kurulmadı. Supabase panelinde sağlayıcı ayarları gerekir.',
-    hangOutVirtualPlacesPlay: 'Sanal mekanlarda vakit geçirin, oyun oynayın ve yeni insanlarla tanışın. Başlamak için bir hesap oluşturun.',
-    welcomeSocialHub: 'SocialHub\'a hoş geldiniz',
+    brand: 'SocialHub',
+    headline: 'Arkadaşlarınla aynı yerde ol',
+    tagline: '3D mekânlarda buluş, birlikte oyna, etkinliklere katıl.',
+    browseDemo: 'Demo verisiyle göz at',
+    noBackendShort: 'Sunucu yapılandırılmamış: hesap açılamaz, demo modunda gezebilirsin.',
   },
 } as const;

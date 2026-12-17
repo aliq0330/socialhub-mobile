@@ -1,6 +1,9 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 
+import { View } from 'react-native';
+
+import { useTheme } from '@/core/theme';
 import { Button, Notice, Text, TextField, type TextFieldHandle } from '@/shared/components';
 
 import { AuthLayout } from '../components/AuthLayout';
@@ -10,6 +13,8 @@ import { useT } from '@/core/i18n';
 
 export function LoginScreen() {
   const t = useT();
+  const { colors } = useTheme();
+  const configured = authController.isBackendConfigured;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -42,7 +47,6 @@ export function LoginScreen() {
     <AuthLayout
       title={t('auth.loginScreen.welcomeBack')}
       subtitle={t('common.shared.signContinue')}
-      icon="log-in"
       footer={
         <Text variant="caption" tone="secondary">
           {t('auth.loginScreen.newHere')}{' '}
@@ -57,6 +61,7 @@ export function LoginScreen() {
       ) : null}
       <TextField
         label={t('common.shared.email')}
+        icon="mail"
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -70,6 +75,7 @@ export function LoginScreen() {
       />
       <TextField
         label={t('common.shared.password')}
+        icon="lock"
         inputRef={passwordRef}
         value={password}
         onChangeText={setPassword}
@@ -84,6 +90,16 @@ export function LoginScreen() {
       <Text variant="captionStrong" tone="accent" onPress={() => router.push('/forgot-password')} accessibilityRole="link" style={{ alignSelf: 'flex-end' }}>
         {t('auth.loginScreen.forgotPassword')}</Text>
       <Button label={t('common.shared.sign')} fullWidth loading={busy} onPress={() => void submit()} />
+      {!configured ? (
+        <>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
+            <Text variant="caption" tone="muted">{t('auth.loginScreen.or')}</Text>
+            <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
+          </View>
+          <Button label={t('auth.welcomeScreen.browseDemo')} variant="ghost" fullWidth onPress={() => authController.enterDemo()} />
+        </>
+      ) : null}
     </AuthLayout>
   );
 }

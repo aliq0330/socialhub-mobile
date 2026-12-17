@@ -59,7 +59,7 @@ export default {
   profileSection: {
     accountExistsButItsProfile: 'Your account exists but its profile could not be loaded.',
     demoProfileAccount: 'Demo profile · not an account',
-    publicView: 'Public view',
+    rewards: 'Rewards',
   },
   publicProfileScreen: {
     goBack: 'Go back',
@@ -99,5 +99,12 @@ export default {
     imageTooLargeLimitMB: 'The image is too large. The limit is {{value}} MB.',
     useLeastCharacters: 'Use at least {{min}} characters.',
     useMostCharacters: 'Use at most {{max}} characters.',
+  },
+  stage: {
+    share: 'Share profile',
+  },
+  stats: {
+    xp: 'XP',
+    level: 'Level {{level}}',
   },
 } as const;

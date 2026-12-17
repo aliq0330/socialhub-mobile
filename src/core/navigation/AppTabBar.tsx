@@ -11,43 +11,31 @@ import { TAB_ITEMS } from './tabs';
 const createStyles = (t: Theme) => ({
   bar: {
     flexDirection: 'row' as const,
-    alignItems: 'center' as const,
+    alignItems: 'flex-start' as const,
     backgroundColor: t.colors.surface,
     borderTopWidth: 1,
     borderTopColor: t.colors.border,
-    paddingTop: t.spacing.sm,
-    paddingHorizontal: t.spacing.sm,
+    paddingTop: 8,
+    paddingHorizontal: 10,
   },
-  tab: {
-    flex: 1,
-    minHeight: t.layout.minTouchTarget + 4,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    gap: 3,
-  },
-  prominent: {
-    width: 52,
-    height: 40,
-    borderRadius: t.radius.lg,
-    backgroundColor: t.colors.primary,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-  },
+  tab: { flex: 1, alignItems: 'center' as const, gap: 4, paddingTop: 6, minHeight: t.layout.minTouchTarget },
+  pill: { width: 52, height: 30, borderRadius: 15, alignItems: 'center' as const, justifyContent: 'center' as const },
   pressed: { opacity: 0.7 },
 });
 
-/** Reusable bottom tab bar. Tab definitions come from `tabs.ts`, not from this file. */
+/** Bottom tab bar: a 52 × 30 brass-soft pill behind the active icon, 11 px label. Tabs come from `tabs.ts`. */
 export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
 
   return (
-    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 8) }]} accessibilityRole="tablist">
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom - 6, 10) }]} accessibilityRole="tablist">
       {state.routes.map((route, index) => {
         const item = TAB_ITEMS.find((tab) => tab.name === route.name);
         if (!item) return null;
         const focused = state.index === index;
+        const color = focused ? colors.text : colors.textMuted;
 
         const onPress = () => {
           const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -65,30 +53,12 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
             onLongPress={onLongPress}
             style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
           >
-            {item.prominent ? (
-              <View style={styles.prominent}>
-                <Icon name={item.iconFocused} size={26} color={colors.onPrimary} />
-              </View>
-            ) : (
-              <>
-                <Icon
-                  name={focused ? item.iconFocused : item.icon}
-                  size={24}
-                  color={focused ? colors.primary : colors.textMuted}
-                />
-                <Text
-                  variant="caption"
-                  style={{
-                    fontSize: 11,
-                    lineHeight: 14,
-                    fontWeight: focused ? '700' : '500',
-                    color: focused ? colors.primary : colors.textMuted,
-                  }}
-                >
-                  {item.title(t)}
-                </Text>
-              </>
-            )}
+            <View style={[styles.pill, focused && { backgroundColor: colors.primarySoft }]}>
+              <Icon name={focused ? item.iconFocused : item.icon} size={22} color={color} />
+            </View>
+            <Text variant="caption" numberOfLines={1} style={{ fontSize: 11, lineHeight: 13, fontWeight: focused ? '700' : '500', color }}>
+              {item.title(t)}
+            </Text>
           </Pressable>
         );
       })}

@@ -18,14 +18,6 @@ export default {
     withdraw: 'İsteği geri çek',
   },
   agenda: {
-    eventCount_one: '{{count}} etkinlik',
-    eventCount_other: '{{count}} etkinlik',
-    month: 'Ay',
-    next: 'Sonraki',
-    nothingThatDay: 'Bu gün için etkinlik yok.',
-    previous: 'Önceki',
-    today: 'Bugün',
-    week: 'Hafta',
   },
   card: {
     going: '{{count}}/{{capacity}} kişi katılıyor',
@@ -76,10 +68,10 @@ export default {
     startsInHours_other: '{{count}} saat sonra başlıyor',
     startsInMinutes_one: '{{count}} dakika sonra başlıyor',
     startsInMinutes_other: '{{count}} dakika sonra başlıyor',
-    title: 'Etkinlik',
     waiting_one: '{{count}} kişi bekliyor',
     waiting_other: '{{count}} kişi bekliyor',
     waitlistedNotice: 'Bekleme listesindesin.',
+    share: 'Paylaş',
   },
   errors: {
     capacityBelowGoing: 'Kontenjan, katılan kişi sayısından az olamaz.',
@@ -196,17 +188,17 @@ export default {
     speaker: 'Konuşmacı',
   },
   screen: {
-    agenda: 'Ajanda',
     allCategories: 'Tümü',
-    create: 'Etkinlik oluştur',
     emptyCreated: 'Henüz etkinlik oluşturmadın.',
     emptyDescription: 'Uygun etkinlikler burada listelenir.',
     emptyInvited: 'Şu an davetin yok.',
     emptyTitle: 'Burada etkinlik yok',
-    list: 'Liste',
     search: 'Etkinlik ara',
     unavailableMessage: 'Etkinlikler çevrimiçi servisi gerektirir; bu sürümde servis kurulu değil. Uydurma etkinlik göstermek yerine hiçbir şey gösterilmez.',
     unavailableTitle: 'Etkinlikler kullanılamıyor',
+    today: 'Bugün',
+    tomorrow: 'Yarın',
+    createShort: 'Etkinlik oluştur',
   },
   statuses: {
     cancelled: 'İptal edildi',
@@ -230,7 +222,6 @@ export default {
   },
   upcomingEventsSection: {
     newEventsShowUpHere: 'Yeni etkinlikler burada görünür.',
-    planWeek: 'Haftanı planla',
     upcomingEvents: 'Yaklaşan etkinlikler',
   },
 } as const;

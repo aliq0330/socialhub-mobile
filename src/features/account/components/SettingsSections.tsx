@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
-import { Alert, Switch, View } from 'react-native';
+import { Alert, View } from 'react-native';
 
-import { useTheme } from '@/core/theme';
-import { Badge, Button, Card, ListItem, Notice, SectionHeader, Text } from '@/shared/components';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { Avatar, Badge, Button, Card, Icon, ListGroup, ListRow, Notice, Text, Toggle } from '@/shared/components';
 
 import { useMyProfile, useUpdateUserSettings, useUserSettings } from '../hooks/useAccountData';
 import { useAuthState } from '../hooks/useAuth';
@@ -33,80 +33,86 @@ function confirmSignOut(demo: boolean): void {
   ]);
 }
 
-/** Settings → Account: identity, shortcuts and sign out. */
+const createStyles = (t: Theme) => ({
+  profile: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 14, padding: 14 },
+  body: { flex: 1, minWidth: 0 },
+  stack: { gap: 8 },
+});
+
+/** Settings, top: the profile card (avatar, name, e-mail · edit hint). Opens "edit profile". */
 export function AccountSettingsSection() {
   const t = useT();
+  const styles = useStyles(createStyles);
   const { status, session } = useAuthState();
   const profile = useMyProfile().data;
   const demo = status === 'demo';
+  const name = profile ? (profile.displayName ?? profile.username) : t('settings.accountSettingsSection.account2');
+  const who = demo ? t('settings.accountSettingsSection.demoProfileAccount') : (session?.user.email ?? t('settings.accountSettingsSection.signed'));
 
   return (
     <View>
-      <SectionHeader title={t('settings.accountSettingsSection.account')} />
-      <Card>
-        <ListItem
-          title={profile ? (profile.displayName ?? profile.username) : t('settings.accountSettingsSection.account2')}
-          subtitle={demo ? t('settings.accountSettingsSection.demoProfileAccount') : (session?.user.email ?? t('settings.accountSettingsSection.signed'))}
-          trailing={
-            demo ? (
-              <Badge label={t('settings.accountSettingsSection.demo')} icon="flask-outline" tone="warning" />
-            ) : session?.user.emailConfirmed ? (
-              <Badge label={t('settings.accountSettingsSection.verified')} icon="checkmark-circle" tone="primary" />
-            ) : (
-              <Badge label={t('settings.accountSettingsSection.unverified')} tone="warning" />
-            )
-          }
-        />
-        <ListItem title={t('common.shared.editProfile')} subtitle={t('settings.accountSettingsSection.nameUsernameBioPhotos')} onPress={() => router.push('/edit-profile')} />
-        <ListItem title={t('common.shared.privacy')} subtitle={t('settings.accountSettingsSection.whoSeeContact')} onPress={() => router.push('/privacy')} />
+      <Card padded={false} onPress={() => router.push('/edit-profile')} accessibilityLabel={t('common.shared.editProfile')}>
+        <View style={styles.profile}>
+          <Avatar name={name} uri={profile?.avatarUrl ?? null} size={54} />
+          <View style={styles.body}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Text variant="subheading" numberOfLines={1} style={{ flexShrink: 1 }}>{name}</Text>
+              {demo ? <Badge label={t('settings.accountSettingsSection.demo')} tone="warning" /> : session?.user.emailConfirmed ? null : <Badge label={t('settings.accountSettingsSection.unverified')} tone="warning" />}
+            </View>
+            <Text variant="caption" tone="muted" numberOfLines={1}>{t('settings.accountSettingsSection.profileHint', { who })}</Text>
+          </View>
+          <Icon name="chevron-right" size={20} tone="muted" />
+        </View>
       </Card>
-      <View style={{ marginTop: 12 }}>
-        <Button label={demo ? t('settings.accountSettingsSection.leaveDemoMode') : t('settings.accountSettingsSection.signOut')} icon="log-out-outline" variant="secondary" fullWidth onPress={() => confirmSignOut(demo)} />
-      </View>
     </View>
   );
+}
+
+/** Settings, "Privacy" group: opens the privacy screen. */
+export function PrivacySettingsSection() {
+  const t = useT();
+  return (
+    <ListGroup title={t('settings.accountSettingsSection.privacyTitle')}>
+        <ListRow title={t('common.shared.privacy')} subtitle={t('settings.accountSettingsSection.whoSeeContact')} onPress={() => router.push('/privacy')} />
+    </ListGroup>
+  );
+}
+
+/** Settings, bottom: sign out (or leave demo mode). */
+export function SignOutSection() {
+  const t = useT();
+  const { status } = useAuthState();
+  const demo = status === 'demo';
+  return <Button label={demo ? t('settings.accountSettingsSection.leaveDemoMode') : t('settings.accountSettingsSection.signOut')} variant="ghost" fullWidth onPress={() => confirmSignOut(demo)} />;
 }
 
 /** Settings → Notifications: preferences are stored per account; delivery is not built yet. */
 export function NotificationSettingsSection() {
   const t = useT();
-  const { colors } = useTheme();
   const { status } = useAuthState();
   const query = useUserSettings();
   const update = useUpdateUserSettings();
   if (status === 'loading' || query.isPending) return null;
   if (query.isError || !query.data) {
-    return (
-      <View>
-        <SectionHeader title={t('settings.notificationSettingsSection.notifications')} />
-        <Notice tone="error" message={t('settings.notificationSettingsSection.couldLoadNotificationPreferences')} />
-      </View>
-    );
+    return <Notice tone="error" message={t('settings.notificationSettingsSection.couldLoadNotificationPreferences')} />;
   }
   const prefs = query.data.notificationPreferences;
 
   return (
-    <View>
-      <SectionHeader title={t('settings.notificationSettingsSection.notifications')} subtitle={status === 'demo' ? t('settings.notificationSettingsSection.demoModeKeptMemoryOnly') : t('settings.notificationSettingsSection.savedAccount')} />
-      <Card>
+    <View style={{ gap: 8 }}>
+      <ListGroup title={t('settings.notificationSettingsSection.notifications')}>
         {NOTIFICATION_ROWS.map((row) => (
-          <ListItem
+          <ListRow
             key={row.key}
             title={row.title}
             subtitle={row.subtitle}
-            trailing={
-              <Switch
-                value={prefs[row.key]}
-                onValueChange={(value) => update.mutate({ notificationPreferences: { ...prefs, [row.key]: value } })}
-                trackColor={{ true: colors.primary, false: colors.surfaceSecondary }}
-                accessibilityLabel={row.title}
-              />
-            }
+            trailing={<Toggle value={prefs[row.key]} onValueChange={(value) => update.mutate({ notificationPreferences: { ...prefs, [row.key]: value } })} accessibilityLabel={row.title} />}
           />
         ))}
-      </Card>
-      <Text variant="caption" tone="muted" style={{ marginTop: 8 }}>
-        {t('settings.notificationSettingsSection.preferencesStoredButNotificationsSent')}</Text>
+      </ListGroup>
+      <Text variant="caption" tone="muted" style={{ paddingHorizontal: 4 }}>
+        {status === 'demo' ? t('settings.notificationSettingsSection.demoModeKeptMemoryOnly') : t('settings.notificationSettingsSection.savedAccount')} {t('settings.notificationSettingsSection.preferencesStoredButNotificationsSent')}
+      </Text>
     </View>
   );
 }

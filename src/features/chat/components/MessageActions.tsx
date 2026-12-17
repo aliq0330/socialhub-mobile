@@ -1,19 +1,16 @@
-import { Modal, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useT } from '@/core/i18n';
-import { Icon, Text, type IconName } from '@/shared/components';
+import { ActionList, Sheet, Text, type IconName, type MenuAction as SheetAction } from '@/shared/components';
 import { useStyles, type Theme } from '@/core/theme';
 
 import { REACTION_EMOJIS } from '../domain/reactions';
 import type { ChatMessage } from '../types';
 
 const createStyles = (t: Theme) => ({
-  backdrop: { flex: 1, backgroundColor: t.colors.overlay, justifyContent: 'flex-end' as const },
-  sheet: { backgroundColor: t.colors.surface, borderTopLeftRadius: t.radius.xl, borderTopRightRadius: t.radius.xl, padding: t.spacing.lg, paddingBottom: t.spacing.xxxl, gap: t.spacing.sm },
-  emojiRow: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, paddingBottom: t.spacing.sm },
+  emojiRow: { flexDirection: 'row' as const, justifyContent: 'space-between' as const },
   emoji: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.surfaceSecondary },
   emojiOn: { backgroundColor: t.colors.primarySoft, borderWidth: 1, borderColor: t.colors.primary },
-  action: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md, minHeight: t.layout.minTouchTarget },
 });
 
 export type MessageAction = 'reply' | 'copy' | 'edit' | 'delete' | 'pin' | 'unpin' | 'report';
@@ -46,30 +43,22 @@ export function MessageActions({ message, mine, canModerate, canEdit, canReact, 
     if (!mine) items.push({ action: 'report', icon: 'flag-outline', label: t('messages.actions.report'), danger: true });
   }
 
+  const actions: SheetAction[] = items.map((item) => ({ key: item.action, icon: item.icon, label: item.label, danger: item.danger, onPress: () => onAction(item.action, message) }));
   return (
-    <Modal transparent animationType="fade" visible onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel={t('messages.actions.close')}>
-        <Pressable style={styles.sheet} onPress={() => undefined}>
-          {canReact && !deleted ? (
-            <View style={styles.emojiRow}>
-              {REACTION_EMOJIS.map((emoji) => {
-                const on = message.reactions.some((r) => r.emoji === emoji && r.mine);
-                return (
-                  <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={t('messages.actions.react', { emoji })} accessibilityState={{ selected: on }} onPress={() => { onReact(message, emoji); onClose(); }} style={[styles.emoji, on && styles.emojiOn]}>
-                    <Text variant="subheading">{emoji}</Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-          ) : null}
-          {items.map((item) => (
-            <Pressable key={item.action} accessibilityRole="button" onPress={() => { onAction(item.action, message); onClose(); }} style={styles.action}>
-              <Icon name={item.icon} size={22} tone={item.danger ? 'danger' : 'primary'} />
-              <Text variant="bodyStrong" tone={item.danger ? 'danger' : 'primary'}>{item.label}</Text>
-            </Pressable>
-          ))}
-        </Pressable>
-      </Pressable>
-    </Modal>
+    <Sheet visible onClose={onClose}>
+      {canReact && !deleted ? (
+        <View style={styles.emojiRow}>
+          {REACTION_EMOJIS.map((emoji) => {
+            const on = message.reactions.some((r) => r.emoji === emoji && r.mine);
+            return (
+              <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={t('messages.actions.react', { emoji })} accessibilityState={{ selected: on }} onPress={() => { onReact(message, emoji); onClose(); }} style={[styles.emoji, on && styles.emojiOn]}>
+                <Text variant="subheading">{emoji}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+      <ActionList actions={actions} onClose={onClose} />
+    </Sheet>
   );
 }

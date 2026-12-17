@@ -1,68 +1,145 @@
 /**
  * Semantic colour roles. Components must only use these names (never raw hex),
  * so a new theme is just another `ColorPalette` object.
+ *
+ * Design language "Grafit ve Pirinç" (docs/design/DESIGN_SYSTEM.md): warm graphite surfaces, one brass accent,
+ * sage green only for "live" and success. The two palettes are designed independently, not derived from each other.
  */
 export interface ColorPalette {
   background: string;
   surface: string;
   surfaceSecondary: string;
+  /** Floating controls and inverse chips: above `surface` in dark, white in light. */
+  surfaceRaised: string;
   border: string;
+  /** Dividers inside a surface that must stay visible, dashed slots, slider rails. */
+  borderStrong: string;
   text: string;
   textSecondary: string;
   textMuted: string;
+  /** The brass accent: fills (buttons, selected states). */
   primary: string;
   /** Text/icon colour used on top of `primary`. */
   onPrimary: string;
   /** Low-opacity tint of the primary colour for chips and highlights. */
   primarySoft: string;
+  /** The accent as text or icon colour on a normal surface (links, selected tab). */
+  primaryInk: string;
+  /** Sage green: someone is online, a room is live, a step succeeded. */
   success: string;
+  successSoft: string;
   warning: string;
   danger: string;
   info: string;
+  infoSoft: string;
   overlay: string;
   /** Text/icon colour on top of the categorical `accents` (covers, avatars). */
   onAccent: string;
-  /** Categorical accents for cards, tags and avatars. */
+  /** Categorical earth tones for venue tiles, communities and covers (cream text on every one). */
   accents: readonly [string, string, string, string, string];
+  /** Avatar stage: warm studio light behind a 3D avatar (centre, middle, edge). */
+  stage: readonly [string, string, string];
+  /** Round controls floating on the 3D room (same in both themes: the room is always a dark scene). */
+  /** The one dark feature card (quick match) and its text, identical in both themes. */
+  feature: string;
+  onFeature: string;
+  hud: string;
+  /** Lighter fill (joystick well) and the two hairlines on the 3D view. */
+  hudSoft: string;
+  hudHair: string;
+  hudLine: string;
+  onHud: string;
+  /** Warm header block of the game lobby, its text, dimmed text and the inset code box (identical in both themes). */
+  lobby: string;
+  onLobby: string;
+  onLobbyDim: string;
+  lobbyWell: string;
+  /** Slate header block of the event detail with its dim text and brass overline (identical in both themes). */
+  slate: string;
+  slateDim: string;
+  slateAccent: string;
+  /** Switch knob. */
+  knob: string;
 }
 
 export const darkColors: ColorPalette = {
-  background: '#0B0F14',
-  surface: '#141B23',
-  surfaceSecondary: '#1B2530',
-  border: '#263241',
-  text: '#F5F7FA',
-  textSecondary: '#91A0AE',
-  textMuted: '#62707E',
-  primary: '#39D6A0',
-  onPrimary: '#04130D',
-  primarySoft: 'rgba(57, 214, 160, 0.14)',
-  success: '#39D6A0',
-  warning: '#F5B544',
-  danger: '#FF6B6B',
-  info: '#5CA9FF',
-  overlay: 'rgba(0, 0, 0, 0.6)',
-  onAccent: '#FFFFFF',
-  accents: ['#7C6CFF', '#5CA9FF', '#FF7AB6', '#F5B544', '#FF8A5C'],
+  background: '#121110',
+  surface: '#1B1A18',
+  surfaceSecondary: '#24221F',
+  surfaceRaised: '#2B2824',
+  border: '#34312C',
+  borderStrong: '#45413A',
+  text: '#F4F0EA',
+  textSecondary: '#BDB5AA',
+  textMuted: '#948C80',
+  primary: '#D6A75C',
+  onPrimary: '#1A1306',
+  primarySoft: 'rgba(214, 167, 92, 0.14)',
+  primaryInk: '#E7C68E',
+  success: '#86BD99',
+  successSoft: 'rgba(134, 189, 153, 0.14)',
+  warning: '#E2B86B',
+  danger: '#E58B7D',
+  info: '#9DB5CC',
+  infoSoft: 'rgba(157, 181, 204, 0.13)',
+  overlay: 'rgba(10, 9, 8, 0.62)',
+  onAccent: '#FBF5EC',
+  accents: ['#6B4F3A', '#4F5E48', '#5A3A3A', '#4A4E5A', '#7A5A2E'],
+  stage: ['#3A342C', '#1E1B18', '#121110'],
+  feature: '#2A2D31',
+  onFeature: '#F4F0EA',
+  hud: 'rgba(16, 14, 12, 0.58)',
+  hudSoft: 'rgba(16, 14, 12, 0.34)',
+  hudHair: 'rgba(255, 248, 236, 0.08)',
+  hudLine: 'rgba(255, 248, 236, 0.22)',
+  onHud: '#F4F0EA',
+  lobby: '#5C4424',
+  onLobby: '#FBF5EC',
+  onLobbyDim: '#E8DCC8',
+  lobbyWell: 'rgba(16, 12, 8, 0.28)',
+  slate: '#33383F',
+  slateDim: '#D9D1C5',
+  slateAccent: '#E2C08A',
+  knob: '#FBF8F3',
 };
 
-/** Preview palette. Proves the system can be re-themed without touching components. */
 export const lightColors: ColorPalette = {
-  background: '#F4F6F9',
+  background: '#F7F4EF',
   surface: '#FFFFFF',
-  surfaceSecondary: '#EAEEF3',
-  border: '#DAE0E7',
-  text: '#0B0F14',
-  textSecondary: '#546373',
-  textMuted: '#8795A3',
-  primary: '#0E9F75',
+  surfaceSecondary: '#EFEBE4',
+  surfaceRaised: '#FFFFFF',
+  border: '#E4DED5',
+  borderStrong: '#D3CCC1',
+  text: '#1B1916',
+  textSecondary: '#544D46',
+  textMuted: '#6F675E',
+  primary: '#8C5E1C',
   onPrimary: '#FFFFFF',
-  primarySoft: 'rgba(14, 159, 117, 0.12)',
-  success: '#0E9F75',
-  warning: '#C98A12',
-  danger: '#D94848',
-  info: '#2F7FD8',
-  overlay: 'rgba(11, 15, 20, 0.45)',
-  onAccent: '#FFFFFF',
-  accents: ['#6254E8', '#2F7FD8', '#D9528D', '#C98A12', '#D9632F'],
+  primarySoft: 'rgba(140, 94, 28, 0.10)',
+  primaryInk: '#7A5016',
+  success: '#2E7650',
+  successSoft: 'rgba(46, 118, 80, 0.10)',
+  warning: '#9A6A10',
+  danger: '#B4473A',
+  info: '#3D6386',
+  infoSoft: 'rgba(61, 99, 134, 0.10)',
+  overlay: 'rgba(27, 25, 22, 0.42)',
+  onAccent: '#FBF5EC',
+  accents: ['#6B4F3A', '#4F5E48', '#5A3A3A', '#4A4E5A', '#7A5A2E'],
+  stage: ['#FFFFFF', '#EFE8DD', '#E6DDCF'],
+  feature: '#2A2D31',
+  onFeature: '#F4F0EA',
+  hud: 'rgba(16, 14, 12, 0.58)',
+  hudSoft: 'rgba(16, 14, 12, 0.34)',
+  hudHair: 'rgba(255, 248, 236, 0.08)',
+  hudLine: 'rgba(255, 248, 236, 0.22)',
+  onHud: '#F4F0EA',
+  lobby: '#5C4424',
+  onLobby: '#FBF5EC',
+  onLobbyDim: '#E8DCC8',
+  lobbyWell: 'rgba(16, 12, 8, 0.28)',
+  slate: '#33383F',
+  slateDim: '#D9D1C5',
+  slateAccent: '#E2C08A',
+  knob: '#FBF8F3',
 };

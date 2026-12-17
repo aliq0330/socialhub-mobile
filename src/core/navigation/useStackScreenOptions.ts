@@ -8,7 +8,7 @@ export function useStackScreenOptions(): NativeStackNavigationOptions {
   return {
     headerStyle: { backgroundColor: colors.background },
     headerTintColor: colors.text,
-    headerTitleStyle: { color: colors.text, fontWeight: '700' },
+    headerTitleStyle: { color: colors.text, fontWeight: '600', fontSize: 17 },
     headerShadowVisible: false,
     headerBackButtonDisplayMode: 'minimal',
     contentStyle: { backgroundColor: colors.background },

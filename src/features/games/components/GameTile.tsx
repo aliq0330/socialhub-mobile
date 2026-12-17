@@ -3,48 +3,66 @@ import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
-import { Badge, Card, GradientCover, Icon, Text, type IconName } from '@/shared/components';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { Badge, Card, Icon, Text, type IconName } from '@/shared/components';
 import { useAccentColor } from '@/shared/hooks';
 
 import { GAME_CATEGORIES, type CatalogEntry } from '../engine/types';
-import { CATEGORY_LABEL, gameTexts } from '../labels';
+import { gameTexts } from '../labels';
 
 const createStyles = (t: Theme) => ({
-  card: { width: 230 },
-  body: { padding: t.spacing.md, gap: t.spacing.xs },
-  meta: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.xs, flexWrap: 'wrap' as const },
-  badges: { flexDirection: 'row' as const, gap: t.spacing.xs, flexWrap: 'wrap' as const },
+  body: { gap: 10 },
+  text: { gap: 1 },
+  card: { width: 168 },
+  wide: { flex: 1 },
+  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 14 },
+  tile: { width: 56, height: 56, borderRadius: t.radius.lg, alignItems: 'center' as const, justifyContent: 'center' as const },
+  rowText: { flex: 1, minWidth: 0, gap: 3 },
 });
 
-/** One game of the catalogue. Live numbers come from the server (`game_catalog`), never from the client. */
-export function GameTile({ game, fullWidth }: { game: CatalogEntry; fullWidth?: boolean }) {
+/**
+ * One game of the catalogue. `row` (default): a tinted square with the glyph, name, one line and the open-room badge.
+ * `card`: glyph over name and line, for the two-up strip on Home. Live numbers come from the server (`game_catalog`).
+ */
+export function GameTile({ game, fullWidth, variant = 'row' }: { game: CatalogEntry; fullWidth?: boolean; variant?: 'row' | 'card' }) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const { colors } = useTheme();
   const accent = useAccentColor(GAME_CATEGORIES.indexOf(game.category));
   const texts = gameTexts(game.id);
   const range = game.minPlayers === game.maxPlayers ? String(game.minPlayers) : `${game.minPlayers}–${game.maxPlayers}`;
+  const open = () => router.push(ROUTES.gameDetail(game.id));
+
+  if (variant === 'card') {
+    const line = game.openRooms > 0 ? t('games.card.openRooms', { count: game.openRooms }) : texts.tagline;
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={texts.name} onPress={open} style={fullWidth ? styles.wide : styles.card}>
+        <Card>
+          <View style={styles.body}>
+            <Icon name={game.icon as IconName} size={22} tone="accent" />
+            <View style={styles.text}>
+              <Text variant="bodyStrong" numberOfLines={1}>{texts.name}</Text>
+              <Text variant="caption" tone="secondary" numberOfLines={2}>{line}</Text>
+            </View>
+          </View>
+        </Card>
+      </Pressable>
+    );
+  }
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={texts.name} onPress={() => router.push(ROUTES.gameDetail(game.id))}>
-      <Card padded={false} style={fullWidth ? undefined : styles.card}>
-        <GradientCover color={accent} icon={game.icon as IconName} height={72}>
-          <View style={styles.badges}>
-            <Badge label={CATEGORY_LABEL[game.category]} />
-            {game.playingNow > 0 ? <Badge label={t('games.card.playingNow', { count: game.playingNow })} tone="danger" icon="radio" /> : null}
-          </View>
-        </GradientCover>
-        <View style={styles.body}>
-          <Text variant="subheading" numberOfLines={1}>{texts.name}</Text>
-          <Text variant="caption" tone="secondary" numberOfLines={2}>{texts.tagline}</Text>
-          <View style={styles.meta}>
-            <Icon name="people-outline" size={14} tone="secondary" />
-            <Text variant="caption" tone="secondary">{t('games.card.players', { count: game.maxPlayers, range })}</Text>
-            <Icon name="time-outline" size={14} tone="secondary" />
-            <Text variant="caption" tone="secondary">{t('games.card.minutes', { count: game.estimatedMinutes })}</Text>
-          </View>
-          {game.openRooms > 0 ? <Text variant="caption" tone="accent">{t('games.card.openRooms', { count: game.openRooms })}</Text> : null}
+    <Card onPress={open} accessibilityLabel={texts.name} style={fullWidth ? undefined : styles.card}>
+      <View style={styles.row}>
+        <View style={[styles.tile, { backgroundColor: accent }]}>
+          <Icon name={game.icon as IconName} size={26} color={colors.onAccent} />
         </View>
-      </Card>
-    </Pressable>
+        <View style={styles.rowText}>
+          <Text variant="bodyStrong" numberOfLines={1}>{texts.name}</Text>
+          <Text variant="caption" tone="secondary" numberOfLines={1}>
+            {t('games.card.players', { count: game.maxPlayers, range })} · {t('games.card.minutes', { count: game.estimatedMinutes })}
+          </Text>
+        </View>
+        {game.openRooms > 0 ? <Badge label={t('games.card.openRooms', { count: game.openRooms })} tone="live" dot /> : null}
+      </View>
+    </Card>
   );
 }

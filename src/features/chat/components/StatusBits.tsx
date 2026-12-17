@@ -9,7 +9,9 @@ import type { RealtimeStatus } from '../services/chatService';
 
 const createStyles = (t: Theme) => ({
   banner: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, backgroundColor: t.colors.surfaceSecondary },
-  typing: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.xs, minHeight: 22 },
+  typing: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.xs },
+  dots: { alignSelf: 'flex-start' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, paddingVertical: 12, paddingHorizontal: 14, borderRadius: 18, backgroundColor: t.colors.surfaceSecondary },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: t.colors.textMuted },
 });
 
 /** Shown while the realtime channel is not connected. Demo mode has no channel at all, so it says so. */
@@ -35,13 +37,19 @@ export function ConnectionBanner({ status, demo }: { status: RealtimeStatus; dem
   );
 }
 
+/** Three-dot bubble while someone writes (the names go to the screen-reader label). */
 export function TypingLine({ names }: { names: string[] }) {
   const styles = useStyles(createStyles);
   const t = useT();
-  const text = names.length === 0 ? '' : names.length === 1 ? t('messages.room.typingOne', { name: names[0] ?? '' }) : t('messages.room.typingMany');
+  if (names.length === 0) return null;
+  const text = names.length === 1 ? t('messages.room.typingOne', { name: names[0] ?? '' }) : t('messages.room.typingMany');
   return (
-    <View style={styles.typing} accessibilityLiveRegion="polite">
-      {text ? <Text variant="caption" tone="secondary">{text}</Text> : null}
+    <View style={styles.typing} accessibilityLiveRegion="polite" accessibilityLabel={text}>
+      <View style={styles.dots}>
+        <View style={styles.dot} />
+        <View style={[styles.dot, { opacity: 0.7 }]} />
+        <View style={[styles.dot, { opacity: 0.45 }]} />
+      </View>
     </View>
   );
 }

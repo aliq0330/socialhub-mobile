@@ -26,3 +26,7 @@ repository (RULES.md M.3).
 interface on 2026-12-16). Meshy's terms give the customer the output of a paid plan (and CC BY 4.0 with credit on the free plan, section
 3.2); that statement was not re-read against Meshy's current terms, and whether the library animation clips fall under the same terms
 was not checked. Check before a public release; if credit turns out to be required, it belongs on the in-app licences screen (not built yet).
+
+## Preview renders (`assets/avatars/previews/`)
+Static PNG renders of the two registered Meshy models (`male.glb`, `female.glb`) made with Three.js for the 2D shell screens
+(welcome, home hero, profile placeholder). They carry the licence of the source models above; no other character is shown.

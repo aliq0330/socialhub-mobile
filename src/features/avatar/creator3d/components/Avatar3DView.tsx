@@ -13,6 +13,7 @@ import { CreatorViewport, type ViewportStatus } from './CreatorViewport';
 
 const createStyles = (t: Theme) => ({
   stage: { overflow: 'hidden' as const, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary },
+  bare: { borderRadius: 0, backgroundColor: 'transparent' as const },
   centre: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.sm, padding: t.spacing.lg },
   hint: { position: 'absolute' as const, left: 0, right: 0, bottom: t.spacing.sm, textAlign: 'center' as const },
 });
@@ -22,13 +23,15 @@ interface Props {
   height: number;
   /** Spoken name of the view, e.g. "3D avatar of ayse". */
   label: string;
+  /** No rounded well and no turn hint: the view sits on a stage drawn by the screen (profile). */
+  bare?: boolean;
 }
 
 /**
  * A saved 3D avatar shown live (idle animation, sideways swipe turns it). The 3D scene only exists while the screen is in front:
  * another tab or a screen pushed on top unmounts it, which frees the GPU memory.
  */
-export function Avatar3DView({ config, height, label }: Props) {
+export function Avatar3DView({ config, height, label, bare }: Props) {
   const t = useT();
   const theme = useTheme();
   const styles = useStyles(createStyles);
@@ -42,9 +45,9 @@ export function Avatar3DView({ config, height, label }: Props) {
   }, []);
 
   return (
-    <View style={[styles.stage, { height }]} accessible accessibilityRole="image" accessibilityLabel={label}>
+    <View style={[styles.stage, bare && styles.bare, { height }]} accessible accessibilityRole="image" accessibilityLabel={label}>
       {focused ? (
-        <CreatorViewport key={attempt} config={config} clip={avatarClip(config)} background={theme.colors.surfaceSecondary} onStatus={onStatus} gesture="turn" />
+        <CreatorViewport key={attempt} config={config} clip={avatarClip(config)} background={bare ? theme.colors.stage[1] : theme.colors.surfaceSecondary} onStatus={onStatus} gesture="turn" />
       ) : null}
       {status !== 'ready' ? (
         <View style={styles.centre} pointerEvents={status === 'error' ? 'auto' : 'none'}>
@@ -69,7 +72,7 @@ export function Avatar3DView({ config, height, label }: Props) {
             />
           ) : null}
         </View>
-      ) : (
+      ) : bare ? null : (
         <Text variant="caption" tone="muted" style={styles.hint} pointerEvents="none">
           {t('avatarCreator.profile.turnHint')}
         </Text>

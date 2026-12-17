@@ -7,12 +7,8 @@ export default {
   },
   homeScreen: {
     allContentModulesTurnedOff: 'Tüm içerik modülleri kapalı. Ayarlar\'dan bazılarını açın.',
-    browseEvents: 'Etkinliklere göz at',
-    joinRoom: 'Bir odaya katıl',
     nothingShow: 'Gösterilecek bir şey yok',
-    playGame: 'Bir oyun oyna',
     welcome: 'Hoş geldiniz',
-    whatDoFeelLikeDoing: 'Bu akşam ne yapmak istersiniz?',
   },
   moduleGate: {
     moduleUnavailable: 'Modül kullanılamıyor',
@@ -34,5 +30,21 @@ export default {
     requiredDisableThoseFirst: '{{value}} tarafından gerekli. Önce onları devre dışı bırakın.',
     requiresEnabledFirst: 'Önce {{value}} etkinleştirilmeli.',
     requiresWhichRegistered: '"{{id}}" için "{{dep}}" gerekiyor ancak kayıtlı değil.',
+  },
+  hero: {
+    live: 'Şu an canlı',
+    demo: 'Demo dünya',
+    enter: 'Dünyaya gir',
+  },
+  friends: {
+    title: 'Çevrimiçi arkadaşlar',
+    all: 'Tümü',
+  },
+  header: {
+    notifications: 'Bildirimler',
+    notificationsUnread: 'Bildirimler, {{count}} okunmamış',
+  },
+  games: {
+    title: 'Birlikte oyna',
   },
 } as const;

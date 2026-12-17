@@ -74,6 +74,7 @@ export default {
     owner: 'Sahip',
     unread: 'Yeni mesajlar',
     notFound: 'Bu topluluk açılamadı.',
+    memberOf: 'Üyesin',
   },
   create: {
     name: 'Ad',

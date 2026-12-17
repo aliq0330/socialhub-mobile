@@ -36,44 +36,47 @@ export interface TextFieldProps
   helper?: string;
   /** Password field with a show/hide toggle. */
   secure?: boolean;
+  /** Leading glyph inside the field (brass while focused). */
+  icon?: ComponentProps<typeof Icon>['name'];
   /** Content shown at the end of the input (e.g. a spinner). */
   trailing?: ReactNode;
   inputRef?: ComponentProps<typeof TextInput>['ref'];
 }
 
 const createStyles = (t: Theme) => ({
-  wrap: { gap: t.spacing.xs },
+  wrap: { gap: 6 },
   box: {
-    minHeight: t.layout.minTouchTarget + 4,
+    minHeight: t.layout.fieldHeight,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     borderRadius: t.radius.md,
     borderWidth: 1,
-    backgroundColor: t.colors.surface,
-    paddingHorizontal: t.spacing.md,
-    gap: t.spacing.sm,
+    backgroundColor: t.colors.surfaceSecondary,
+    paddingHorizontal: 16,
+    gap: 10,
   },
-  input: { flex: 1, paddingVertical: t.spacing.md, fontSize: 16, minHeight: t.layout.minTouchTarget },
+  input: { flex: 1, paddingVertical: t.spacing.md, fontSize: 15, minHeight: t.layout.minTouchTarget },
   multiline: { minHeight: 96, textAlignVertical: 'top' as const },
   toggle: { minWidth: t.layout.minTouchTarget, minHeight: t.layout.minTouchTarget, alignItems: 'center' as const, justifyContent: 'center' as const },
 });
 
 /** Labelled text input with validation feedback. All form screens use this. */
-export function TextField({ label, error, success, helper, secure, trailing, inputRef, multiline, ...input }: TextFieldProps) {
+export function TextField({ label, error, success, helper, secure, icon, trailing, inputRef, multiline, ...input }: TextFieldProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const message = error ?? success ?? helper;
-  const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
+  const borderColor = error ? colors.danger : focused ? colors.primary : 'transparent';
 
   return (
     <View style={styles.wrap}>
       <Text variant="captionStrong" tone="secondary">
         {label}
       </Text>
-      <View style={[styles.box, { borderColor }]}>
+      <View style={[styles.box, { borderColor }, focused && !error && { backgroundColor: colors.surface }]}>
+        {icon ? <Icon name={icon} size={20} color={focused ? colors.primary : colors.textMuted} /> : null}
         <TextInput
           ref={inputRef}
           {...input}

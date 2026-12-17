@@ -44,7 +44,7 @@ export interface ModuleManifest {
 }
 
 /** Where a module can plug UI into the shell without the shell knowing it. */
-export type ContributionSlot = 'homeSections' | 'profileSections' | 'settingsSections';
+export type ContributionSlot = 'homeSections' | 'homeHeaderActions' | 'profileHero' | 'profileBadges' | 'profileStats' | 'profileSections' | 'settingsHeader' | 'settingsSections' | 'settingsFooter';
 
 export interface SectionContribution {
   /** Unique within its slot. */

@@ -1,7 +1,8 @@
-import { withModuleGate, type FeatureModule } from '@/core/modules';
+import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
 
 import { MessageUserSection } from './components/MessageUserSection';
+import { NotificationBell } from './components/NotificationBell';
 
 import { manifest } from './manifest';
 import { ChatNotificationsScreen as ChatNotificationsScreenBase } from './screens/ChatNotificationsScreen';
@@ -15,7 +16,11 @@ import { NewGroupScreen as NewGroupScreenBase } from './screens/NewGroupScreen';
 
 const messageSection: PublicProfileSection = { id: 'chat.message', order: 25, component: MessageUserSection };
 
-export const chatModule: FeatureModule = { manifest, extensions: { [PUBLIC_PROFILE_EXTENSION]: [messageSection] } };
+export const chatModule: FeatureModule = {
+  manifest,
+  contributions: { homeHeaderActions: [{ id: 'chat.notification-bell', order: 10, component: withSectionGate(manifest.id, NotificationBell) }] },
+  extensions: { [PUBLIC_PROFILE_EXTENSION]: [messageSection] },
+};
 
 export const MessagesScreen = withModuleGate(manifest.id, MessagesScreenBase);
 export const ChatScreen = withModuleGate(manifest.id, ChatScreenBase);
