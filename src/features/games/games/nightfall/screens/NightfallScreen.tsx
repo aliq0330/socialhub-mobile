@@ -75,6 +75,8 @@ export function NightfallScreen() {
     if (!over || recorded.current === over) return;
     recorded.current = over;
     setShowResults(true);
+    // Training and matches against computer players are practice: they stay out of the career numbers.
+    if (useNightfallNet.getState().match?.mode !== 'normal') return;
     const s = client.matchStats;
     const result = over.win === null ? 'draw' : over.win === over.myTeam ? 'win' : 'loss';
     addMatch({

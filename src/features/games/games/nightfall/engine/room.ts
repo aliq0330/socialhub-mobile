@@ -1,7 +1,11 @@
+import type { BotBrain, BotEnemy, BotMate, BotSense, BotSound, BotWorld, DummyMode } from './bots.ts';
+import { BOT_NAMES, createBrain, createDummy, thinkBot } from './bots.ts';
 import type { Box, MapDef, SiteId, SpawnPoint, Team } from './map.ts';
 import { MAPS, collisionBoxes, inRect, siteAt } from './map.ts';
 import type { Rng, V3 } from './math.ts';
 import { createRng, q2, q3 } from './math.ts';
+import type { Nav } from './nav.ts';
+import { getNav } from './nav.ts';
 import type { Cmd, MoveState } from './movement.ts';
 import { BTN, DT, SPEED_RUN, TICK_HZ, eyeHeight, groundSpeed, newMoveState, quantizeMove, stepMove } from './movement.ts';
 import type { GrenadeState, HitGroup } from './combat.ts';
@@ -11,6 +15,7 @@ import { EQUIPMENT, GRENADES, GRENADE_ROLL_SPEED, GRENADE_SPEED, KNIFE_HEAVY, WE
 import { RULES, SCORE, addMoney, lossReward, winReward } from './economy.ts';
 import type {
   BombWire,
+  BotLevel,
   ClientMsg,
   CmdWithTime,
   GameEvent,
@@ -18,6 +23,7 @@ import type {
   ItemWire,
   LobbyState,
   MeState,
+  RoomMode,
   RoomPhase,
   RosterEntry,
   RoundEndReason,
@@ -43,6 +49,10 @@ export interface RoomOptions {
   size: number;
   seed: number;
   mapId?: string;
+  /** normal: people only; bots: computer players fill the teams; training: one person on the shooting range. */
+  mode?: RoomMode;
+  /** Difficulty of the computer players. */
+  level?: BotLevel;
 }
 
 export type Outbox = (playerId: number, msg: ServerMsg) => void;
@@ -128,6 +138,13 @@ export interface RoomPlayer {
   ping: number;
   events: GameEvent[];
   malformed: number;
+  /** The brain of a computer player (null for people). */
+  bot: BotBrain | null;
+  botSeq: number;
+  /** Room time of the last death (training respawn). */
+  diedAt: number;
+  /** The match info still has to be sent (the seat is not wired to a socket yet when `join` runs). */
+  pendingInfo: boolean;
 }
 
 interface Item {
@@ -219,7 +236,43 @@ function freshPlayer(id: number, info: JoinInfo, team: Team): RoomPlayer {
     ping: 0,
     events: [],
     malformed: 0,
+    bot: null,
+    botSeq: 0,
+    diedAt: -1,
+    pendingInfo: false,
   };
+}
+
+/** Hash for the per-round plan seed (all bots of a team draw the same number in a round). */
+function mix32(x: number): number {
+  let h = x >>> 0;
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x45d9f3b);
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x45d9f3b);
+  h ^= h >>> 16;
+  return h >>> 0;
+}
+
+const rangeCache = new Map<string, { x: number; z: number; d: number }[]>();
+
+/** Walkable ground the player's spawn can see, 8 to 46 m away, nearest first: where the shooting-range targets may stand. */
+function rangeSpots(map: MapDef, nav: Nav, boxes: readonly Box[]): { x: number; z: number; d: number }[] {
+  const have = rangeCache.get(map.id);
+  if (have) return have;
+  const sp = map.spawns.attackers[0] as SpawnPoint;
+  const eye = { x: sp.x, y: 1.6, z: sp.z };
+  const out: { x: number; z: number; d: number }[] = [];
+  for (const n of nav.nodes) {
+    if (n.y > 0.6) continue;
+    const d = Math.hypot(n.x - sp.x, n.z - sp.z);
+    if (d < 8 || d > 46) continue;
+    if (!lineOfSight(boxes, eye, { x: n.x, y: n.y + 1.1, z: n.z })) continue;
+    out.push({ x: n.x, z: n.z, d });
+  }
+  out.sort((a, b) => a.d - b.d);
+  rangeCache.set(map.id, out);
+  return out;
 }
 
 const fullGun = (id: WeaponId): Gun => ({ id, mag: WEAPONS[id].mag, reserve: WEAPONS[id].reserve });
@@ -228,6 +281,11 @@ export class NightfallRoom {
   readonly code: string;
   readonly priv: boolean;
   readonly size: number;
+  readonly mode: RoomMode;
+  /** Difficulty of the computer players of this room (bot rooms; the lobby can change it). */
+  level: BotLevel;
+  private readonly seedBase: number;
+  private botWorld: BotWorld | null = null;
   readonly map: MapDef;
   readonly boxes: Box[];
   private readonly out: Outbox;
@@ -268,22 +326,37 @@ export class NightfallRoom {
   constructor(opts: RoomOptions, out: Outbox) {
     this.code = opts.code;
     this.priv = opts.priv;
-    this.size = Math.max(1, Math.min(10, Math.round(opts.size)));
+    this.mode = opts.mode ?? 'normal';
+    this.level = opts.level ?? 'medium';
+    this.seedBase = opts.seed;
+    // The shooting range always has the same eight targets.
+    this.size = this.mode === 'training' ? 8 : Math.max(1, Math.min(10, Math.round(opts.size)));
     this.map = MAPS[opts.mapId ?? 'industrial'] ?? (MAPS.industrial as MapDef);
     this.boxes = collisionBoxes(this.map);
-    this.out = out;
+    // Computer players have no socket: nothing is ever sent to them.
+    this.out = (id, msg) => {
+      if (this.players.get(id)?.bot) return;
+      out(id, msg);
+    };
     this.rng = createRng(opts.seed);
   }
 
   // ------------------------------------------------------------------ membership
 
+  /** People in the room (computer players are not counted). */
   get playerCount(): number {
-    return this.players.size;
+    return this.humanCount();
+  }
+
+  humanCount(): number {
+    let n = 0;
+    for (const p of this.players.values()) if (!p.bot) n++;
+    return n;
   }
 
   connectedCount(): number {
     let n = 0;
-    for (const p of this.players.values()) if (p.connected) n++;
+    for (const p of this.players.values()) if (p.connected && !p.bot) n++;
     return n;
   }
 
@@ -293,28 +366,93 @@ export class NightfallRoom {
     return n;
   }
 
+  private humansIn(team: Team): number {
+    let n = 0;
+    for (const p of this.players.values()) if (p.team === team && !p.bot) n++;
+    return n;
+  }
+
   /** Can a new player get a place now (lobby, countdown, or a match with a free slot)? */
   hasRoom(): boolean {
     if (this.phase === 'over') return false;
+    // The shooting range is for one person; in a bot room a person takes the seat of a computer player.
+    if (this.mode === 'training') return this.humanCount() === 0;
+    if (this.mode === 'bots') return this.humanCount() < this.size * 2;
     return this.players.size < this.size * 2;
   }
 
   join(info: JoinInfo): number | null {
     if (!this.hasRoom()) return null;
-    const team: Team = this.teamCount('attackers') <= this.teamCount('defenders') ? 'attackers' : 'defenders';
+    const team: Team =
+      this.mode === 'normal'
+        ? this.teamCount('attackers') <= this.teamCount('defenders')
+          ? 'attackers'
+          : 'defenders'
+        : this.humansIn('attackers') <= this.humansIn('defenders')
+          ? 'attackers'
+          : 'defenders';
+    // A person who joins a running bot match takes the place of a computer player of their team.
+    if (this.mode === 'bots' && this.phase === 'match') this.removeBot(team);
     const id = this.nextId++;
     const p = freshPlayer(id, info, team);
     this.players.set(id, p);
     this.lobbyDirty = true;
+    if (this.mode === 'training') {
+      this.startTraining(p);
+      return id;
+    }
     if (this.phase === 'match') {
-      // Joins a running match: waits for the next round, starts with the opening money.
+      // Joins a running match: waits for the next round, starts with the opening money. The match info goes out on the next tick: the
+      // server connects the seat to the socket only after `join` returns, so a message sent here would be lost.
       p.inMatch = true;
       p.clock = this.time;
+      p.pendingInfo = true;
       this.globalEvents.push({ k: 'join', p: id });
-      this.sendMatchInfo(p);
-      this.broadcastRoster();
     }
     return id;
+  }
+
+  // ------------------------------------------------------------------ computer players
+
+  /** Adds a computer player (or a shooting-range target with its own brain) to a team. */
+  addBot(team: Team, level: BotLevel = this.level, brain?: BotBrain, name?: string): RoomPlayer {
+    const id = this.nextId++;
+    const used = new Set<string>();
+    for (const q of this.players.values()) used.add(q.name);
+    const nm = name ?? BOT_NAMES.find((n) => !used.has(n)) ?? `Bot${id}`;
+    const p = freshPlayer(id, { name: nm, userId: null, verified: false, rejoin: '' }, team);
+    p.bot = brain ?? createBrain(level, (this.seedBase ^ Math.imul(id, 0x9e3779b1)) >>> 0, id);
+    p.ready = true;
+    this.players.set(id, p);
+    if (this.phase === 'match') {
+      p.inMatch = true;
+      p.clock = this.time;
+      p.money = RULES.startMoney;
+      this.globalEvents.push({ k: 'join', p: id });
+      this.broadcastRoster();
+    }
+    return p;
+  }
+
+  /** A computer player of `team` leaves (preferably one that is out of the round). */
+  private removeBot(team: Team): void {
+    let pick: RoomPlayer | null = null;
+    for (const p of this.players.values()) {
+      if (!p.bot || p.team !== team) continue;
+      if (!pick || (!p.alive && pick.alive)) pick = p;
+    }
+    if (pick) this.leave(pick.id);
+  }
+
+  /** Bot rooms: both teams are filled up to the team size with computer players. */
+  private fillBots(): void {
+    if (this.mode !== 'bots') return;
+    for (const t of ['attackers', 'defenders'] as Team[]) while (this.teamCount(t) < this.size) this.addBot(t);
+  }
+
+  private world(): BotWorld {
+    if (!this.botWorld) this.botWorld = { map: this.map, nav: getNav(this.map), boxes: this.boxes };
+    return this.botWorld;
   }
 
   findByRejoin(token: string): RoomPlayer | null {
@@ -404,6 +542,11 @@ export class NightfallRoom {
       case 'drop':
         if (this.phase === 'match') this.dropCurrent(p);
         return;
+      case 'level':
+        if (this.mode !== 'bots' || (this.phase !== 'lobby' && this.phase !== 'countdown')) return;
+        this.level = msg.level;
+        this.lobbyDirty = true;
+        return;
       case 'pong':
         p.ping = Math.max(0, Math.min(2000, Math.round(this.time * 1000 - msg.s)));
         return;
@@ -423,6 +566,8 @@ export class NightfallRoom {
 
   lobbyState(): LobbyState {
     return {
+      mode: this.mode,
+      ...(this.mode === 'bots' ? { level: this.level } : {}),
       code: this.code,
       priv: this.priv,
       size: this.size,
@@ -438,7 +583,9 @@ export class NightfallRoom {
   }
 
   roster(): RosterEntry[] {
-    return [...this.players.values()].filter((p) => p.inMatch).map((p) => ({ id: p.id, name: p.name, team: p.team, verified: p.verified }));
+    return [...this.players.values()]
+      .filter((p) => p.inMatch)
+      .map((p) => ({ id: p.id, name: p.name, team: p.team, verified: p.verified, ...(p.bot ? { bot: true } : {}) }));
   }
 
   private sendMatchInfo(p: RoomPlayer): void {
@@ -451,6 +598,7 @@ export class NightfallRoom {
       winRounds: RULES.winRounds,
       tick: this.tick,
       roster: this.roster(),
+      mode: this.mode,
     });
   }
 
@@ -464,8 +612,9 @@ export class NightfallRoom {
   step(): void {
     this.tick++;
     this.time = this.tick * DT;
-    if (this.players.size === 0) this.emptyFor += DT;
+    if (this.humanCount() === 0) this.emptyFor += DT;
     else this.emptyFor = 0;
+    this.flushPendingInfo();
 
     // Players whose socket is gone for too long lose their place.
     const grace = this.phase === 'match' ? RULES.reconnectGrace : 15;
@@ -479,13 +628,25 @@ export class NightfallRoom {
     }
   }
 
+  /** Players who joined a running match get its info once their seat is wired to the socket (see `join`). */
+  private flushPendingInfo(): void {
+    let any = false;
+    for (const p of this.players.values()) {
+      if (!p.pendingInfo || !p.connected) continue;
+      p.pendingInfo = false;
+      any = true;
+      this.sendMatchInfo(p);
+    }
+    if (any) this.broadcastRoster();
+  }
+
   private stepLobby(): void {
+    // The lobby holds people only (computer players are added when the match starts).
     const ps = [...this.players.values()];
     const ok =
-      ps.length >= 2 &&
-      ps.every((p) => p.ready && p.connected) &&
-      this.teamCount('attackers') >= 1 &&
-      this.teamCount('defenders') >= 1;
+      this.mode === 'bots'
+        ? ps.length >= 1 && ps.every((p) => p.ready && p.connected)
+        : ps.length >= 2 && ps.every((p) => p.ready && p.connected) && this.teamCount('attackers') >= 1 && this.teamCount('defenders') >= 1;
     if (this.phase === 'lobby' && ok) {
       this.phase = 'countdown';
       this.countdownEnd = this.time + RULES.countdown;
@@ -503,7 +664,6 @@ export class NightfallRoom {
   // ------------------------------------------------------------------ match flow
 
   private startMatch(): void {
-    this.phase = 'match';
     this.matchesPlayed++;
     // Balance: never more than one player difference.
     const list = [...this.players.values()];
@@ -516,6 +676,8 @@ export class NightfallRoom {
       else if (d.length - a.length > 1 && ld) ld.team = 'attackers';
       else break;
     }
+    this.fillBots();
+    this.phase = 'match';
     this.score = { attackers: 0, defenders: 0 };
     this.lossStreak = { attackers: 0, defenders: 0 };
     this.roundNo = 0;
@@ -540,6 +702,7 @@ export class NightfallRoom {
   }
 
   private startRound(): void {
+    this.fillBots();
     this.roundNo++;
     this.roundPhase = 'buy';
     this.phaseEnd = this.time + RULES.buyPhase;
@@ -659,6 +822,11 @@ export class NightfallRoom {
   private backToLobby(): void {
     this.phase = 'lobby';
     for (const p of [...this.players.values()]) {
+      if (p.bot) {
+        this.players.delete(p.id);
+        this.visible.delete(p.id);
+        continue;
+      }
       if (!p.connected) {
         this.players.delete(p.id);
         continue;
@@ -719,6 +887,8 @@ export class NightfallRoom {
       this.startRound();
     }
 
+    if (this.mode === 'training') this.stepTraining();
+    this.thinkBots();
     for (const p of this.players.values()) this.applyCommands(p);
     this.updateActions();
     this.updateGrenades();
@@ -731,6 +901,7 @@ export class NightfallRoom {
   }
 
   private checkRoundEnd(): void {
+    if (this.mode === 'training') return;
     if (this.roundPhase !== 'live' && this.roundPhase !== 'planted') return;
     const alive = (t: Team) => [...this.players.values()].some((p) => p.inMatch && p.team === t && p.alive);
     const hasA = this.teamCount('attackers') > 0;
@@ -741,6 +912,7 @@ export class NightfallRoom {
   }
 
   private checkForfeit(): void {
+    if (this.mode === 'training') return;
     for (const t of ['attackers', 'defenders'] as Team[]) {
       const n = this.teamCount(t, true);
       if (n > 0) this.emptyTeamSince[t] = -1;
@@ -752,6 +924,189 @@ export class NightfallRoom {
         }
         this.finishMatch(OTHER[t]);
         return;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ computer players and the shooting range
+
+  /** Every living computer player thinks once per tick and sends one input command, like a phone does. */
+  private thinkBots(): void {
+    const world = this.world();
+    for (const p of this.players.values()) {
+      const brain = p.bot;
+      if (!brain || !p.inMatch || !p.alive) continue;
+      const out = thinkBot(brain, this.senseFor(p), world);
+      for (const item of out.buys) this.buy(p, item);
+      const c = out.cmd;
+      p.queue.push({ seq: ++p.botSeq, mx: c.mx, mz: c.mz, yaw: c.yaw, pitch: c.pitch, b: c.b, slot: c.slot, rt: this.tick });
+    }
+  }
+
+  /** What a bot may know (see bots.ts): itself, living enemies (positions only usable after its own sight test), sounds, its team, the bomb. */
+  private senseFor(p: RoomPlayer): BotSense {
+    const m = p.mv;
+    const enemies: BotEnemy[] = [];
+    const heard: BotSound[] = [];
+    const mates: BotMate[] = [];
+    for (const q of this.players.values()) {
+      if (q === p || !q.inMatch || !q.alive) continue;
+      const d = Math.hypot(q.mv.x - m.x, q.mv.z - m.z);
+      if (q.team === p.team) {
+        mates.push({ id: q.id, x: q.mv.x, z: q.mv.z, acting: q.action !== null, bomb: q.bomb });
+        continue;
+      }
+      enemies.push({ id: q.id, x: q.mv.x, y: q.mv.y, z: q.mv.z, crouch: q.mv.crouch, vx: q.mv.vx, vz: q.mv.vz, d });
+      if (this.time - q.firedAt < 0.3 && d < 90) heard.push({ x: q.mv.x, z: q.mv.z, d, kind: 'shot' });
+      else if (groundSpeed(q.mv) > SPEED_RUN * 0.8 && q.mv.crouch < 0.5 && d < 25 && q.mv.onGround) heard.push({ x: q.mv.x, z: q.mv.z, d, kind: 'step' });
+    }
+    let mateIndex = 0;
+    for (const q of this.players.values()) if (q.bot && q.team === p.team && q.id < p.id) mateIndex++;
+    const gun = (g: Gun | null) => (g ? { id: g.id, mag: g.mag, reserve: g.reserve } : null);
+    const b = this.bomb;
+    return {
+      time: this.time,
+      tick: this.tick,
+      id: p.id,
+      team: p.team,
+      planSeed: mix32(this.seedBase + this.roundNo * 7919 + (p.team === 'attackers' ? 1 : 2) * 104729),
+      mateIndex,
+      me: {
+        x: m.x,
+        y: m.y,
+        z: m.z,
+        ey: m.y + eyeHeight(m),
+        vx: m.vx,
+        vz: m.vz,
+        yaw: m.yaw,
+        pitch: m.pitch,
+        crouch: m.crouch,
+        hp: p.hp,
+        armor: p.armor,
+        helmet: p.helmet,
+        kit: p.kit,
+        bomb: p.bomb,
+        money: p.money,
+        slot: p.slot,
+        primary: gun(p.primary),
+        secondary: gun(p.secondary),
+        shots: Math.floor(p.shots),
+        reloading: p.reloadUntil >= 0,
+        acting: p.action ? p.action.k : null,
+        canBuy: this.canBuy(p),
+      },
+      round: {
+        no: this.roundNo,
+        phase: this.roundPhase,
+        left: Math.max(0, Math.min(999, this.phaseEnd - this.time)),
+        bomb: b.state,
+        bombX: b.x,
+        bombY: b.y,
+        bombZ: b.z,
+        site: b.site,
+        explodeIn: b.state === 'planted' ? Math.max(0, b.explodeAt - this.time) : 0,
+      },
+      enemies,
+      los: (id: number) => {
+        const q = this.players.get(id);
+        return !!q && q.alive && this.botCanSee(p, q);
+      },
+      heard,
+      mates,
+      intel: this.teamIntel(p),
+    };
+  }
+
+  /** Team radio: where a bot teammate saw an enemy most recently (a person's sightings are not shared). */
+  private teamIntel(p: RoomPlayer): { x: number; z: number; t: number } | null {
+    let best: { x: number; z: number; t: number } | null = null;
+    for (const q of this.players.values()) {
+      if (q === p || !q.bot || q.team !== p.team || !q.alive) continue;
+      for (const z of q.bot.seen.values()) if (this.time - z.last < 12 && (!best || z.last > best.t)) best = { x: z.x, z: z.z, t: z.last };
+    }
+    return best;
+  }
+
+  /** A bot's own sight test: chest or head, no wall and no smoke in between. */
+  private botCanSee(p: RoomPlayer, q: RoomPlayer): boolean {
+    const eye = this.eye(p);
+    const chest = { x: q.mv.x, y: q.mv.y + 1.1 - q.mv.crouch * 0.4, z: q.mv.z };
+    if (lineOfSight(this.boxes, eye, chest) && !this.smokeBlocks(eye, chest)) return true;
+    const head = { x: q.mv.x, y: q.mv.y + eyeHeight(q.mv), z: q.mv.z };
+    return lineOfSight(this.boxes, eye, head) && !this.smokeBlocks(eye, head);
+  }
+
+  private spawn(p: RoomPlayer, x: number, z: number, yaw: number): void {
+    p.mv = newMoveState(x, 0, z, yaw);
+    p.alive = true;
+    p.hp = 100;
+    p.slot = p.primary ? SLOT.PRIMARY : SLOT.SECONDARY;
+    p.lastGunSlot = p.slot;
+    p.drawUntil = p.clock;
+    p.reloadUntil = -1;
+    p.shots = 0;
+    p.bloom = 0;
+    p.action = null;
+    p.queue = [];
+    p.hist = [];
+  }
+
+  /** The shooting range: one person, eight targets that never shoot back, no rounds, free everything, instant respawn. */
+  private startTraining(human: RoomPlayer): void {
+    const spots = rangeSpots(this.map, getNav(this.map), this.boxes);
+    const modes: DummyMode[] = ['stand', 'stand', 'crouch', 'strafe', 'stand', 'strafe', 'patrol', 'strafe'];
+    const bands = [9, 14, 19, 24, 29, 34, 39, 44];
+    const chosen: { x: number; z: number }[] = [];
+    bands.forEach((band, i) => {
+      const near = spots.filter((c) => Math.abs(c.d - band) < 2.5 && chosen.every((o) => Math.hypot(o.x - c.x, o.z - c.z) > 6));
+      if (!near.length) return;
+      const post = near[Math.floor(this.rng.next() * near.length)] as { x: number; z: number };
+      chosen.push(post);
+      let mode = modes[i] as DummyMode;
+      let post2: { x: number; z: number } | null = null;
+      if (mode === 'patrol') {
+        const walk = spots.filter((c) => Math.hypot(c.x - post.x, c.z - post.z) > 5 && Math.hypot(c.x - post.x, c.z - post.z) < 10);
+        post2 = walk.length ? (walk[Math.floor(this.rng.next() * walk.length)] as { x: number; z: number }) : null;
+        if (!post2) mode = 'stand';
+      }
+      const seed = (this.seedBase ^ Math.imul(i + 1, 0x85ebca6b)) >>> 0;
+      this.addBot('defenders', 'easy', createDummy(mode, seed, post, post2), `T${i + 1}`);
+    });
+    human.team = 'attackers';
+    this.matchesPlayed++;
+    this.roundNo = 1;
+    this.roundPhase = 'live';
+    this.phaseEnd = 1e9;
+    this.liveStart = this.time;
+    this.bomb = { state: 'none', carrier: -1, x: 0, y: 0, z: 0, site: null, explodeAt: 0, planter: -1 };
+    this.phase = 'match';
+    const sp = this.map.spawns.attackers[0] as SpawnPoint;
+    for (const p of this.players.values()) {
+      p.inMatch = true;
+      p.clock = this.time;
+      p.money = RULES.maxMoney;
+      p.primary = null;
+      p.secondary = fullGun('viper');
+      if (p.bot?.dummy) this.spawn(p, p.bot.dummy.post.x, p.bot.dummy.post.z, 0);
+      else this.spawn(p, sp.x, sp.z, sp.yaw);
+    }
+    human.pendingInfo = true;
+  }
+
+  /** Training: endless ammo and money, and everybody comes back a moment after dying. */
+  private stepTraining(): void {
+    for (const p of this.players.values()) {
+      if (!p.inMatch) continue;
+      if (p.alive) {
+        p.money = RULES.maxMoney;
+        for (const g of [p.primary, p.secondary]) if (g) g.reserve = WEAPONS[g.id].reserve;
+      } else if (p.diedAt >= 0 && this.time - p.diedAt >= (p.bot ? 3 : 2.2)) {
+        p.diedAt = -1;
+        if (p.armor > 0) p.armor = 100;
+        if (!p.primary && !p.secondary) p.secondary = fullGun('viper');
+        const sp = this.map.spawns.attackers[0] as SpawnPoint;
+        if (p.bot?.dummy) this.spawn(p, p.bot.dummy.post.x, p.bot.dummy.post.z, p.mv.yaw);
+        else this.spawn(p, sp.x, sp.z, sp.yaw);
       }
     }
   }
@@ -1135,12 +1490,16 @@ export class NightfallRoom {
   private kill(q: RoomPlayer, from: RoomPlayer | null, weapon: WeaponId | 'he' | 'bomb', headshot: boolean): void {
     q.hp = 0;
     q.alive = false;
+    q.diedAt = this.time;
     q.deaths++;
     this.cancelAction(q);
     if (q.bomb) this.dropBomb(q);
-    this.dropGun(q);
-    q.he = q.smoke = 0;
-    q.kit = false;
+    // On the shooting range nobody loses their gear: it all comes back with the respawn.
+    if (this.mode !== 'training') {
+      this.dropGun(q);
+      q.he = q.smoke = 0;
+      q.kit = false;
+    }
     let assist = -1;
     for (const [aid, d] of q.roundDamage) {
       if (from && aid === from.id) continue;
@@ -1233,6 +1592,7 @@ export class NightfallRoom {
 
   canBuy(p: RoomPlayer): boolean {
     if (!p.alive || this.phase !== 'match') return false;
+    if (this.mode === 'training') return true;
     const inTime = this.roundPhase === 'buy' || (this.roundPhase === 'live' && this.time - this.liveStart < RULES.buyTimeAfter);
     return inTime && inRect(this.map.buyZones[p.team], p.mv.x, p.mv.z);
   }
@@ -1242,10 +1602,12 @@ export class NightfallRoom {
       p.events.push({ k: 'buy', item, ok, why });
     };
     if (!p.alive) return reply(false, 'time');
+    // The shooting range sells everything, everywhere, for nothing.
+    const free = this.mode === 'training';
     const inTime = this.roundPhase === 'buy' || (this.roundPhase === 'live' && this.time - this.liveStart < RULES.buyTimeAfter);
-    if (!inTime) return reply(false, 'time');
-    if (!inRect(this.map.buyZones[p.team], p.mv.x, p.mv.z)) return reply(false, 'zone');
-    if (!canTeamBuy(p.team, item)) return reply(false, 'team');
+    if (!free && !inTime) return reply(false, 'time');
+    if (!free && !inRect(this.map.buyZones[p.team], p.mv.x, p.mv.z)) return reply(false, 'zone');
+    if (!free && !canTeamBuy(p.team, item)) return reply(false, 'team');
     let price: number;
     if (item === 'kevlar') {
       if (p.armor >= 100) return reply(false, 'owned');
@@ -1265,8 +1627,8 @@ export class NightfallRoom {
       if (cur && cur.id === item) return reply(false, 'owned');
       price = def.price;
     }
-    if (p.money < price) return reply(false, 'money');
-    p.money -= price;
+    if (!free && p.money < price) return reply(false, 'money');
+    if (!free) p.money -= price;
     if (item === 'kevlar') p.armor = 100;
     else if (item === 'kevlar_helmet') {
       p.armor = 100;
@@ -1483,7 +1845,14 @@ export class NightfallRoom {
   private computeVisibility(): void {
     this.spotted.clear();
     const alive = [...this.players.values()].filter((p) => p.inMatch && p.alive);
+    // Computer players need no visibility sets (they have no screen), except to show a dead person what their bot teammates see.
+    const watched: Record<Team, boolean> = { attackers: false, defenders: false };
+    for (const p of this.players.values()) if (!p.bot && p.inMatch && !p.alive) watched[p.team] = true;
     for (const v of this.players.values()) {
+      if (v.bot && !watched[v.team]) {
+        this.visible.set(v.id, new Set());
+        continue;
+      }
       const set = new Set<number>();
       if (v.inMatch && v.alive) {
         for (const q of alive) {
@@ -1500,7 +1869,7 @@ export class NightfallRoom {
     }
     // Dead players and players outside the match see what their living teammates see.
     for (const v of this.players.values()) {
-      if (v.inMatch && v.alive) continue;
+      if ((v.inMatch && v.alive) || v.bot) continue;
       const set = this.visible.get(v.id) as Set<number>;
       for (const o of this.players.values()) if (o.team === v.team && o.alive) for (const id of this.visible.get(o.id) ?? []) set.add(id);
     }
@@ -1597,7 +1966,7 @@ export class NightfallRoom {
     const teamEv = this.teamEvents;
     this.teamEvents = { attackers: [], defenders: [] };
     for (const v of this.players.values()) {
-      if (!v.connected) {
+      if (!v.connected || v.bot) {
         v.events = [];
         continue;
       }

@@ -2,6 +2,8 @@
  * NIGHTFALL settings: the model, the quality presets and the checks applied to anything read back from storage. Pure (no React,
  * no storage) so `node --test` covers it; settingsStore.ts keeps it on the phone.
  */
+import { BOT_LEVELS, type BotLevel } from '../engine/protocol.ts';
+
 export type QualityPreset = 'ultra' | 'high' | 'medium' | 'low' | 'verylow' | 'custom';
 export const QUALITY_PRESETS: Exclude<QualityPreset, 'custom'>[] = ['ultra', 'high', 'medium', 'low', 'verylow'];
 export type ShadowQuality = 'off' | 'low' | 'high';
@@ -72,6 +74,8 @@ export interface GameplaySettings {
   showMinimap: boolean;
   /** Team size asked for quick matches (players per team). */
   teamSize: number;
+  /** Difficulty chosen for matches against computer players. */
+  botLevel: BotLevel;
 }
 
 export interface NightfallSettings {
@@ -129,7 +133,7 @@ export function defaultSettings(platform = 'ios', screenPixels = 1_000_000): Nig
       holdToAim: false,
     },
     audio: { master: 0.9, effects: 1, ambience: 0.7, ui: 0.8 },
-    gameplay: { fov: 80, crosshairColor: 'green', crosshairSize: 1, showMinimap: true, teamSize: 4 },
+    gameplay: { fov: 80, crosshairColor: 'green', crosshairSize: 1, showMinimap: true, teamSize: 4, botLevel: 'medium' },
   };
 }
 
@@ -203,6 +207,7 @@ export function sanitizeSettings(raw: unknown, base: NightfallSettings = default
       crosshairSize: num(p.crosshairSize, 0.5, 2, base.gameplay.crosshairSize),
       showMinimap: bool(p.showMinimap, base.gameplay.showMinimap),
       teamSize: Math.round(num(p.teamSize, 1, 10, base.gameplay.teamSize)),
+      botLevel: pick(p.botLevel, BOT_LEVELS, base.gameplay.botLevel),
     },
   };
 }

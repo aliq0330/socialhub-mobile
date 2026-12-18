@@ -88,9 +88,19 @@ export function NightfallHud(p: Props) {
 function TopBar({ frame }: { frame: HudFrame }) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const training = useNightfallNet((s) => s.match?.mode === 'training');
   const planted = frame.phase === 'planted';
   const attLeft = frame.myTeam === 'attackers' ? frame.matesAlive : frame.enemiesAlive;
   const defLeft = frame.myTeam === 'defenders' ? frame.matesAlive : frame.enemiesAlive;
+  if (training) {
+    return (
+      <View style={[styles.pill, { alignItems: 'center' }]}>
+        <Text style={styles.timer}>{t('nightfall.hud.training')}</Text>
+        <Text variant="caption" style={styles.dim}>{t('nightfall.hud.targets', { count: frame.enemiesAlive })}</Text>
+        <Text variant="caption" style={styles.dim}>{t('nightfall.hud.trainingHint')}</Text>
+      </View>
+    );
+  }
   return (
     <View style={[styles.pill, styles.row]}>
       <View style={{ alignItems: 'center' }}>
@@ -242,6 +252,7 @@ function WeaponBar({ frame }: { frame: HudFrame }) {
 function Banners({ frame, top }: { frame: HudFrame; top: number }) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const training = useNightfallNet((s) => s.match?.mode === 'training');
   let title: string | null = null;
   let sub: string | null = null;
   if (frame.roundEnd) {
@@ -255,7 +266,7 @@ function Banners({ frame, top }: { frame: HudFrame; top: number }) {
   } else if (!frame.alive && frame.spectating) {
     sub = t('nightfall.hud.spectating', { name: frame.spectating });
   } else if (!frame.alive) {
-    sub = t('nightfall.hud.dead');
+    sub = t(training ? 'nightfall.hud.respawning' : 'nightfall.hud.dead');
   }
   return (
     <>

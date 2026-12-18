@@ -51,9 +51,11 @@ interface Props {
   onBuy: (item: BuyItem) => void;
   onDrop: () => void;
   team: Team | null;
+  /** Shooting range: everything is free, any time, for any team (the server agrees). */
+  training?: boolean;
 }
 
-export function BuyMenu({ visible, onClose, onBuy, onDrop, team }: Props) {
+export function BuyMenu({ visible, onClose, onBuy, onDrop, team, training = false }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const f = useNightfallHud((s) => s.frame);
@@ -71,9 +73,9 @@ export function BuyMenu({ visible, onClose, onBuy, onDrop, team }: Props) {
   return (
     <MatchSheet visible={visible} title={t('nightfall.buy.title')} onClose={onClose}>
       <View style={styles.head}>
-        <Text variant="bodyStrong">{t('nightfall.buy.money', { amount: formatNumber(f.money) })}</Text>
+        {training ? null : <Text variant="bodyStrong">{t('nightfall.buy.money', { amount: formatNumber(f.money) })}</Text>}
         <Text variant="caption" tone={f.canBuy ? 'secondary' : 'danger'}>
-          {f.canBuy ? t('nightfall.buy.closesIn', { time: clockText(f.buyLeft) }) : t('nightfall.buy.closed')}
+          {training ? t('nightfall.buy.freeNote') : f.canBuy ? t('nightfall.buy.closesIn', { time: clockText(f.buyLeft) }) : t('nightfall.buy.closed')}
         </Text>
       </View>
       {recent ? (
@@ -87,8 +89,8 @@ export function BuyMenu({ visible, onClose, onBuy, onDrop, team }: Props) {
             <Text variant="caption" tone="secondary">{t(`nightfall.buy.sections.${sec.key}`)}</Text>
             <View style={styles.grid}>
               {sec.items.map((item) => {
-                const price = priceOf(item, f.armor);
-                const teamOk = !team || canTeamBuy(team, item);
+                const price = training ? 0 : priceOf(item, f.armor);
+                const teamOk = training || !team || canTeamBuy(team, item);
                 const have = owned(item);
                 const ok = f.canBuy && teamOk && !have && f.money >= price && f.alive;
                 return (

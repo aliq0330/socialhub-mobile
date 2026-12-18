@@ -28,7 +28,11 @@ export function Scoreboard() {
   const myId = useNightfallNet((s) => s.myId);
   if (!match) return null;
   const teamOf = (id: number): Team | null => match.roster.find((r) => r.id === id)?.team ?? null;
-  const nameOf = (id: number): string => match.roster.find((r) => r.id === id)?.name ?? '?';
+  const nameOf = (id: number): string => {
+    const r = match.roster.find((e) => e.id === id);
+    if (!r) return '?';
+    return r.bot ? `${r.name} · ${t('nightfall.scoreboard.botTag')}` : r.name;
+  };
   const myTeam = teamOf(myId);
   const team = (tm: Team) => scores.filter((r) => teamOf(r[0]) === tm).sort((a, b) => b[4] - a[4] || b[1] - a[1]);
   const header = (

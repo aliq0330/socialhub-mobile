@@ -12,7 +12,7 @@ Status labels (2026-12-18, RULES.md J.1): see §8. In short: server, rules and n
 ## 1. Rules
 
 - Rounds: 12 seconds buy time (frozen), 1:55 round, 40 s bomb timer, 6 s between rounds; first to 7 wins, sides swap after round 6
-  (money reset), 6-6 after 12 rounds is a draw. A match needs at least 2 players, one per team, everybody ready; a 5 s countdown starts it.
+  (money reset), 6-6 after 12 rounds is a draw. A normal match needs at least 2 players, one per team, everybody ready (against computer players one is enough, §1b); a 5 s countdown starts it.
 - Win a round: eliminate the other team; attackers also by the bomb exploding, defenders by defusing it or by the clock running out
   without a plant. A team whose players all left loses by forfeit (60 s).
 - Bomb: one attacker carries it (dropped on death, picked up by walking over it). Plant: inside site A or B, standing still, hold Use 3.2 s.
@@ -38,6 +38,46 @@ Head ×4, stomach ×1.25, legs ×0.75; armour absorbs body hits (and head hits w
 when moving, jumping and spraying and shrinks when crouching and aiming; every weapon has its own recoil pattern. All numbers live in
 `engine/weapons.ts` and `engine/economy.ts` and are used by both the server and the screens (stat bars, buy menu, how-to text).
 
+## 1b. Playing alone: training range and computer players
+
+Both modes run on the same server and the same rules; a room has a `mode` (`normal`, `bots`, `training`). They are private rooms for one
+person (a friend can still join a bot room with the code and takes the place of a bot).
+
+- **Training range** (menu: *Antrenman alanı*): no rounds, no bomb, no score. Eight dummy targets stand at 9-44 m from the spawn (standing,
+  crouching, strafing and patrolling), fall when shot and stand up again after 3 s. You respawn 2.2 s after dying. Everything in the buy menu
+  is free, at any time, for any team; ammo and money never run out. Nothing is added to the career numbers. The range closes 3 s after you
+  leave.
+- **Against computer players** (menu: *Botlara karşı*, difficulty *Kolay / Orta / Zor*): a normal match (rounds, economy, bomb). One ready
+  person starts it; both teams are filled with bots up to the chosen team size, again at every round when somebody left. The difficulty is
+  chosen in the menu (kept in the settings) and can be changed in the lobby before the start. The bots are named in the roster and the
+  scoreboard with a BOT tag. A person who joins a running bot match takes the place of a bot. Matches against bots are not added to the
+  career numbers.
+
+How the bots play (`engine/bots.ts`, `engine/nav.ts`): a bot is a room player whose commands come from a brain instead of a socket. Each
+tick the room hands the brain what that player may know (its own state, teammates, the sounds it can hear, and enemies only after the
+brain's own field-of-view and line-of-sight test plus a reaction time), and the brain returns one input command and a shopping list that
+go through exactly the same checks as a phone's (fire rate, speed, buying rules, plant and defuse). Bots cannot see through walls. They
+walk a graph of ~8 000 ground points built by running the real movement code (about 1 s once per process, preloaded at server start).
+They buy by round and money, attackers carry the bomb to a site and plant it (the others cover), defenders hold a site and rotate when a
+shot is heard or a teammate reports an enemy, retake and defuse when the bomb is down.
+
+| | Easy | Medium | Hard |
+| --- | --- | --- | --- |
+| Reaction to a new enemy | ~0.8 s | ~0.4 s | ~0.3 s |
+| Aim error / recoil control | large / none | small / 55 % | smaller / 80 % |
+| Sight range | 30 m | 42 m | 58 m |
+| Remembers an enemy | 1.5 s | 4 s | 8 s |
+| Hears shots and steps | no | shots to 45 m, steps to 8 m | shots to 70 m, steps to 14 m |
+| Smart buying, counter-strafing, scoping | no | partly | yes |
+| Tells teammates where it saw an enemy | no | yes | yes (longer reach) |
+
+Measured in headless bot-vs-bot matches (4v4, same code as the server): hard beat easy and medium clearly (about 33:3 and 34:2 rounds
+in 36-round samples), medium beat easy; mirrored matches favour the attackers (about 60-65 % of rounds). The levels are tuned to feel
+different against a person, not balanced against each other. **Not verified against a real person on a phone.**
+
+Limitations: bots do not throw grenades or use smoke, do not use the knife, and hold their sites with one plan per round (A or B);
+they do not learn from the person's habits. The attacker side is easier than the defender side.
+
 ## 2. The map: Abandoned Industrial District
 
 128 × 104 m, night and rain (`engine/map.ts` is the single source for collision, sites, spawns and buy zones; `render/world.ts` draws exactly
@@ -53,7 +93,8 @@ is checked by a test (`engine.test.ts`: both teams can walk from their spawn to 
 
 ```
 src/features/games/games/nightfall/
-  engine/      pure, deterministic, shared with the server: map, movement (30 Hz), combat, weapons, economy, protocol, room
+  engine/      pure, deterministic, shared with the server: map, movement (30 Hz), combat, weapons, economy, protocol, room,
+               bots (computer players), nav (walk graph),
                (authoritative match), matchmaker, netclient (clock, interpolation, prediction + reconciliation)
   client/      net.ts (WebSocket client, reconnect, zustand UI store), input.ts, useKeyboardMouse.ts, useGyroAim.ts + gyroMath.ts (pure), audio.ts
                (expo-audio, 3D panning by position and distance), settingsModel.ts / settingsStore.ts (persisted settings,
@@ -139,6 +180,8 @@ Also in PROJECT_PROGRESS.md section 10bn.
 | Live 4v4, 8 independent clients | `node tools/nightfall/live-match.mjs 8 4 25` (8 separate processes, real WebSockets, local server, one client drops and rejoins) | **7/7 PASS**: match ended 7-1 for the attackers after 10.2 min (8 rounds), every client saw the same result, 34 kills = 34 deaths, 2 plants, 121 purchases, the dropped client got its seat back, no protocol errors; snapshot gap p50/p99 33/38 ms; server ticks over budget 2 of 18 000; 15-37 prediction corrections per client (max 0.29 m), at weapon switches and plant start; about 17 KB/s per client |
 | Live 1v1 | `node tools/nightfall/live-match.mjs 2 1 4` | 4 min, 6 rounds, 6 kills, corrections 6 per client (max 0.047 m); stopped by the time limit (match not finished, no plant: the attacker won every round by elimination) |
 | App screens in a browser | web export + Playwright: desktop Chromium (English) and an emulated iPhone 13 landscape (Turkish, touch), two real players against a local server: menu, loadout with 3D preview, settings, private room, join by code, ready, countdown, match with HUD and touch controls, buy menu, keyboard movement and fire, scoreboard | works; software rendering only (about 10 FPS, not a performance figure) |
+| Bots and training range | `node --test` (`engine/__tests__/bots.test.ts`, 18 tests): protocol, walk graph, shopping limits, bot room fill/start/level/join/back-to-lobby, hard beats easy on both sides, training range rules (start, free buy, target respawn, no round end, closing) | pass |
+| Bots and range on the real server code | local build of `server/nightfall` (esbuild bundle) and a WebSocket client: `solo` training → `match` with `mode: training`, 8 bots in the roster, 360 snapshots in 12 s; `solo` bots/hard → lobby `mode: bots, level: hard`, ready, match after the 5 s countdown with 7 bots | works (local, no phone) |
 | Phone (Expo Go) | – | **not done** |
 | Render deployment | – | **not done** (needs the owner's Render account, §"Deploying on Render" in NIGHTFALL-SERVER.md) |
 
@@ -151,4 +194,5 @@ Also in PROJECT_PROGRESS.md section 10bn.
   matchmaking or skill rating, no spectating of enemies, no replays.
 - Anti-cheat is server authority and data hiding only (no aim-bot detection, no bans).
 - The free Render plan sleeps after 15 minutes without players (first connection then takes up to a minute).
-- Career numbers are local to the device.
+- Career numbers are local to the device; training and bot matches are not counted in them.
+- Bots: see the limitations in §1b (no grenades, no knife, one plan per round); bot difficulty and the training range are not verified on a phone.

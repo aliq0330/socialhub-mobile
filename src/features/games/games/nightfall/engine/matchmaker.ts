@@ -1,3 +1,4 @@
+import type { BotLevel } from './protocol.ts';
 import type { Rng } from './math.ts';
 import { createRng } from './math.ts';
 import type { Outbox } from './room.ts';
@@ -36,6 +37,15 @@ export class Matchmaker {
     return room;
   }
 
+  /** A private room for one person: a match against computer players, or the shooting range. */
+  createSolo(mode: 'bots' | 'training', level: BotLevel, size: number): NightfallRoom | null {
+    if (this.rooms.size >= MAX_ROOMS) return null;
+    const code = this.newCode();
+    const room = new NightfallRoom({ code, priv: true, size, seed: Math.floor(this.rng.next() * 2 ** 31), mode, level }, this.out(code));
+    this.rooms.set(code, room);
+    return room;
+  }
+
   /** The best public room for a quick match: same team size, has space; a lobby first (fullest), then a running match with a free slot. */
   quick(size: number): NightfallRoom | null {
     let best: NightfallRoom | null = null;
@@ -58,7 +68,8 @@ export class Matchmaker {
   step(): void {
     for (const [code, r] of this.rooms) {
       r.step();
-      if (r.playerCount === 0 && r.emptyFor > 60) this.rooms.delete(code);
+      // An empty shooting range is closed at once, other rooms after a minute (somebody may come back).
+      if (r.playerCount === 0 && r.emptyFor > (r.mode === 'training' ? 3 : 60)) this.rooms.delete(code);
     }
   }
 
