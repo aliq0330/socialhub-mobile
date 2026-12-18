@@ -132,6 +132,10 @@ jobs:
       - name: Deploy racing-verify
         # Same as subway-verify: replays a SocialHub Racing tape with the app's engine (docs/RACING-GAME.md §3).
         run: supabase functions deploy racing-verify --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
+      - name: Deploy account-delete
+        # Server-side account deletion (docs/SECURITY_HARDENING.md). Checks the caller's session itself; the service key it uses is set by
+        # the Edge runtime on Supabase and never exists in the app or the repository.
+        run: supabase functions deploy account-delete --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
 
   app:
     needs: [database-plan, database]

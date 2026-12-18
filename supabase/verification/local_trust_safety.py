@@ -62,7 +62,7 @@ for f in ("verification/shim.sql", "verification/shim_realtime.sql", "verificati
 run("do $$ begin if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin; end if; end $$;"
     "grant usage on schema public to service_role")
 for m in sorted(p.name for p in (ROOT / "migrations").glob("*.sql")):
-    if m == NEW:
+    if m >= NEW:  # this migration is applied below; later ones (Phase 10+) build on it and are checked by their own scripts
         continue
     e = apply(m)
     assert "ERROR" not in e, (m, e)
