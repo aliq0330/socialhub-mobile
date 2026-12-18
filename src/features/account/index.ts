@@ -4,6 +4,7 @@ import { NotificationSettingsSection, AccountSettingsSection, PrivacySettingsSec
 import { ProfileSection } from './components/ProfileSection';
 import { manifest } from './manifest';
 import { AuthCallbackScreen as AuthCallbackScreenBase, AuthErrorScreen, AuthLoadingScreen } from './screens/AuthStatusScreens';
+import { DeleteAccountScreen as DeleteAccountScreenBase } from './screens/DeleteAccountScreen';
 import { EditProfileScreen as EditProfileScreenBase } from './screens/EditProfileScreen';
 import { ForgotPasswordScreen } from './screens/ForgotPasswordScreen';
 import { LoginScreen } from './screens/LoginScreen';
@@ -33,6 +34,7 @@ export const AuthCallbackScreen = AuthCallbackScreenBase;
 
 export const EditProfileScreen = withModuleGate(manifest.id, EditProfileScreenBase);
 export const PrivacySettingsScreen = withModuleGate(manifest.id, PrivacySettingsScreenBase);
+export const DeleteAccountScreen = withModuleGate(manifest.id, DeleteAccountScreenBase);
 export const PublicProfileScreen = withModuleGate(manifest.id, PublicProfileScreenBase);
 
 // Public API for the app shell and other modules.

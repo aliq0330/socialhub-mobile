@@ -245,15 +245,15 @@ export function buildAtmosphere(a: VenueAtmosphere): BuiltAtmosphere {
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
   const keep = <T extends THREE.BufferGeometry>(g: T) => (geometries.push(g), g);
-  const use = <T extends THREE.Material>(m: T) => (materials.push(m), m);
+  const own = <T extends THREE.Material>(m: T) => (materials.push(m), m);
 
-  const sky = new THREE.Mesh(keep(new THREE.SphereGeometry(SKY_RADIUS, 24, 12)), use(skyMaterial(a)));
+  const sky = new THREE.Mesh(keep(new THREE.SphereGeometry(SKY_RADIUS, 24, 12)), own(skyMaterial(a)));
   sky.renderOrder = -10;
   sky.frustumCulled = false;
   const objects: THREE.Object3D[] = [sky];
 
   if (a.sea) {
-    const sea = new THREE.Mesh(keep(new THREE.PlaneGeometry(260, SEA_REACH)), use(seaMaterial(a, a.sea)));
+    const sea = new THREE.Mesh(keep(new THREE.PlaneGeometry(260, SEA_REACH)), own(seaMaterial(a, a.sea)));
     sea.rotation.x = -Math.PI / 2;
     // from a metre inside the beach (the swash) out to the horizon
     sea.position.set(0, SEA_Y, -(a.sea.shoreZ - 1 + SEA_REACH / 2));
@@ -261,11 +261,11 @@ export function buildAtmosphere(a: VenueAtmosphere): BuiltAtmosphere {
     objects.push(sea);
   }
   if (a.gulls.length > 0) {
-    const gulls = new THREE.Mesh(keep(gullGeometry(a.gulls)), use(gullMaterial()));
+    const gulls = new THREE.Mesh(keep(gullGeometry(a.gulls)), own(gullMaterial()));
     gulls.frustumCulled = false;
     objects.push(gulls);
   }
-  const ground = a.sand ? use(sandMaterial(a, a.sand)) : null;
+  const ground = a.sand ? own(sandMaterial(a, a.sand)) : null;
 
   return {
     objects,

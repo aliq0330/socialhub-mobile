@@ -74,7 +74,8 @@ export function computeCamera(self: { x: number; z: number }, yaw: number, zoom:
 export const FULL_DETAIL_COUNT = 8;
 export const FULL_DETAIL_RANGE = 14;
 
-export function chooseDetail(distances: ReadonlyMap<string, number>): Set<string> {
-  const near = [...distances.entries()].filter(([, d]) => d <= FULL_DETAIL_RANGE).sort((a, b) => a[1] - b[1]);
-  return new Set(near.slice(0, FULL_DETAIL_COUNT).map(([id]) => id));
+/** `count` / `range` come from the quality profile (quality.ts); the defaults are the MEDIUM profile. */
+export function chooseDetail(distances: ReadonlyMap<string, number>, count = FULL_DETAIL_COUNT, range = FULL_DETAIL_RANGE): Set<string> {
+  const near = [...distances.entries()].filter(([, d]) => d <= range).sort((a, b) => a[1] - b[1]);
+  return new Set(near.slice(0, count).map(([id]) => id));
 }

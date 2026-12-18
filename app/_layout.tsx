@@ -2,14 +2,17 @@ import { Stack, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
+import { startAnalytics, useScreenTracking } from '@/core/analytics';
 import { AppGateScreen, startAppGate, useAppGateDecision } from '@/core/appGate';
 import { bootstrapModules } from '@/core/bootstrap';
 import { BootReport, markBoot, startBootDiagnostics } from '@/core/diagnostics';
 import { useStackScreenOptions } from '@/core/navigation';
+import { OfflineBanner, startNetworkMonitor } from '@/core/network';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useTheme } from '@/core/theme';
 import { AuthErrorScreen, AuthLoadingScreen, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
 import { useT } from '@/core/i18n';
+import { startTelemetry } from '@/services';
 import { installWebAlert } from '@/shared/utils';
 
 // Start-up trail first: if a later step kills the app, the next launch shows where it stopped (Android closed by itself, no device log).
@@ -21,6 +24,11 @@ markBoot('modules');
 startAppGate();
 // React Native Web's Alert.alert does nothing; show those dialogs with the browser's alert/confirm instead.
 installWebAlert();
+// Error reports and anonymous analytics go to the project's own Supabase; nothing is installed without a backend (docs/ANALYTICS_SPECIFICATION.md).
+startTelemetry();
+startAnalytics();
+// Connection state: pauses queries while offline, shows the offline notice, probes until the server answers again.
+startNetworkMonitor();
 
 function RootStack() {
   const t = useT();
@@ -31,6 +39,8 @@ function RootStack() {
   useAccountRuntime();
   // Lets friends see you as online (only if you allow it in privacy settings).
   usePresenceHeartbeat();
+  // Route patterns only (`/chat/[id]`), never ids; respects the analytics switch in Settings.
+  useScreenTracking();
   const gate = useAppGateDecision();
   const pathname = usePathname();
   useEffect(() => markBoot(`auth:${status}`), [status]);
@@ -107,6 +117,7 @@ function RootStack() {
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="edit-profile" options={{ title: t('common.shared.editProfile') }} />
           <Stack.Screen name="privacy" options={{ title: t('common.shared.privacy') }} />
+          <Stack.Screen name="delete-account" options={{ title: t('profile.deleteAccount.title') }} />
           <Stack.Screen name="user/[username]" options={{ title: t('common.shared.profile') }} />
           <Stack.Screen name="friends" options={{ title: t('common.shared.friends') }} />
           <Stack.Screen name="find-friends" options={{ title: t('common.shared.findPeople') }} />
@@ -131,6 +142,7 @@ function RootStack() {
         {/* Email links land here in any state; the screen finishes the sign-in and routes onward. */}
         <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
       </Stack>
+      <OfflineBanner />
     </>
   );
 }

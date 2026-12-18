@@ -144,4 +144,7 @@ export default {
     today: 'Bugün',
     tomorrow: 'Yarın',
   },
+  network: {
+    offline: 'Bağlantı yok. Tekrar çevrimiçi olduğunuzda içerik güncellenecek.',
+  },
 } as const;

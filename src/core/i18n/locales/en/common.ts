@@ -144,4 +144,7 @@ export default {
     today: 'Today',
     tomorrow: 'Tomorrow',
   },
+  network: {
+    offline: 'No connection. Changes will load when you are back online.',
+  },
 } as const;

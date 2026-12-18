@@ -117,4 +117,29 @@ export default {
     enableBody_other: 'It needs {{names}}. Turn those on too?',
     enableTitle: 'Enable {{name}}?',
   },
+  usageData: {
+    section: 'Usage data',
+    title: 'Share anonymous usage data',
+    hint: 'Which screens and features are used and how fast the app runs. Never your messages, name or account. Turning it off also deletes what was sent from this phone.',
+  },
+  release: {
+    environment: 'Environment',
+    versionBuild: '{{version}} (build {{build}})',
+    issuesTitle: 'Build settings',
+    env: {
+      development: 'Development',
+      staging: 'Staging (test)',
+      production: 'Production',
+    },
+    issue: {
+      secret_key: 'A secret server key was found in the app settings and ignored. Rotate that key.',
+      backend_missing: 'No server address is set; the app runs in demo mode.',
+      backend_invalid_url: 'The server address is not a valid URL.',
+      insecure_url: 'The server address does not use https.',
+      local_backend: 'This build points at a local server address.',
+      env_unset: 'The build environment is not set (EXPO_PUBLIC_APP_ENV); production is assumed.',
+      staging_uses_production: 'This staging build uses the production project.',
+      production_other_project: 'This production build uses a project other than the production project.',
+    },
+  },
 } as const;

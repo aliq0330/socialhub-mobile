@@ -162,6 +162,12 @@ export class AuthController {
     return result;
   }
 
+  /** After the server deleted the account: the stored session is dead, so end it locally whatever the server answers. */
+  async endDeletedAccount(): Promise<void> {
+    await this.service.signOut().catch(() => undefined);
+    this.set({ status: 'signedOut', session: null, error: null });
+  }
+
   /** Opens the clearly labelled demo mode. Refused when a real backend exists. */
   enterDemo(): ServiceResult<true> {
     if (this.isBackendConfigured) return fail('demo_unavailable', translate('auth.authController.demoModeOnlyAvailableWhen'));
