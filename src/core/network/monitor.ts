@@ -36,7 +36,11 @@ function update(next: ConnectivityState): void {
 
 async function probe(): Promise<void> {
   timer = null;
-  if (!supabaseConfig.configured) return;
+  // Without a backend (demo mode) only the system's online/offline events matter: being woken means the network is back.
+  if (!supabaseConfig.configured) {
+    reportNetworkSuccess();
+    return;
+  }
   const controller = new AbortController();
   const stop = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
   try {

@@ -1,6 +1,7 @@
 name: CI
 
 # Runs on every pull request and on pushes to main. Needs no secrets, so it is safe on any PR.
+# What each job proves and how to run it locally: docs/TESTING_GUIDE.md.
 on:
   pull_request:
   push:
@@ -28,5 +29,52 @@ jobs:
         run: npx tsc --noEmit
       - name: Type check (garment studio)
         run: npx tsc -p tools/garment-studio/tsconfig.json --noEmit
+      - name: Lint
+        run: npm run lint
       - name: Unit tests
         run: npm test
+      - name: Translations and hard-coded text
+        run: npm run i18n:check
+      - name: Migration files (names, rollbacks, RLS, no secrets)
+        run: node tools/check-migrations.mjs
+      - name: Expo dependency check (informational)
+        # Known, pre-existing: four patch versions behind the SDK's recommendation (docs/KNOWN_LIMITATIONS.md). Reported, not blocking,
+        # until the owner decides to take the patch updates (they change native code, so they need a phone test).
+        continue-on-error: true
+        run: npx expo-doctor
+
+  database:
+    # The Phase 9 and Phase 10 migrations on a throwaway Postgres with every earlier migration applied first, then rolled back and
+    # re-applied. Never touches a Supabase project.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start a throwaway Postgres
+        run: |
+          PGBIN=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
+          echo "Using $PGBIN"
+          sudo -u postgres "$PGBIN/initdb" -D /tmp/pgdata -A trust -U postgres
+          sudo -u postgres "$PGBIN/pg_ctl" -D /tmp/pgdata -o "-p 5544 -k /tmp -c listen_addresses=''" -l /tmp/pg.log start
+      - name: Phase 9 trust and safety
+        run: createdb -h /tmp -p 5544 -U postgres ts && python3 supabase/verification/local_trust_safety.py ts
+      - name: Phase 10 release (account deletion, analytics, error reports)
+        run: createdb -h /tmp -p 5544 -U postgres rel && python3 supabase/verification/local_release_phase10.py rel
+
+  export:
+    # The JavaScript bundles Expo Go / EAS Update would load, for both phones. Output stays in the runner's temp folder.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Export iOS bundle
+        run: npx expo export --platform ios --output-dir "$RUNNER_TEMP/export-ios"
+      - name: Export Android bundle
+        run: npx expo export --platform android --output-dir "$RUNNER_TEMP/export-android"
+      - name: Bundle sizes
+        run: du -sh "$RUNNER_TEMP"/export-*/_expo/static/js/*/* | tee -a "$GITHUB_STEP_SUMMARY"
