@@ -3,6 +3,7 @@
 Kod: `src/core/theme/{colors,tokens,theme}.ts`, `src/shared/components/*`. Ekranlar stilini `useStyles(createStyles)` ile alır.
 
 ## Renkler (koyu / açık)
+Vurgu rengi 2026-12-17'de pirinçten mandalina turuncusuna çevrildi (sahibin kararı: sıcak, buluşma hissi). `danger`, serbest turuncudan ayrışsın diye soğuk kırmızıya çekildi. Kod yorumlarındaki "brass" sözcüğü artık `primary` anlamına gelir.
 | Anlam | Koyu | Açık |
 | --- | --- | --- |
 | zemin `background` | #121110 | #F7F4EF |
@@ -11,13 +12,13 @@ Kod: `src/core/theme/{colors,tokens,theme}.ts`, `src/shared/components/*`. Ekran
 | yükseltilmiş `surfaceRaised` | #2B2824 | #FFFFFF |
 | çizgi `border` / `borderStrong` | #34312C / #45413A | #E4DED5 / #D3CCC1 |
 | metin / ikincil / soluk | #F4F0EA / #BDB5AA / #948C80 | #1B1916 / #544D46 / #6F675E |
-| vurgu `primary` (pirinç) | #D6A75C | #8C5E1C |
-| vurgu mürekkebi `primaryInk` | #E7C68E | #7A5016 |
-| vurgu üstü metin `onPrimary` | #1A1306 | (açık temada beyaz) |
+| vurgu `primary` (mandalina turuncusu) | #F28C4A | #C2531B |
+| vurgu mürekkebi `primaryInk` | #F8B88C | #A8441A |
+| vurgu üstü metin `onPrimary` | #1F1008 | (açık temada beyaz) |
 | canlı / başarı `success` | #86BD99 | #2E7650 |
-| tehlike `danger` | #E58B7D | #B4473A |
+| tehlike `danger` | #EC7A86 | #B4344A |
 | bilgi `info` | #9DB5CC | #3D6386 |
-Her iki temada aynı kalan blok renkleri: `lobby` (oyun lobisi başlığı), `slate` (etkinlik başlığı), `feature` (hızlı eşleşme kartı), `hud*` (3D oda düğmeleri), `knob`.
+Her iki temada aynı kalan blok renkleri: `lobby` (oyun lobisi başlığı, #6E3418), `slate` (etkinlik başlığı), `feature` (hızlı eşleşme kartı), `hud*` (3D oda düğmeleri), `knob`.
 
 ## Yazı
 Sistem yazı tipi (Inter mockup'ta; uygulamada yüklü değil, sistem yazı tipi kullanılır: bilinen sapma). display 34 · title 28 · heading 20 · subheading 17 · body 15 · caption 13 · overline 11 (büyük harf, açık aralık).

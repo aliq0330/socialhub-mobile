@@ -959,6 +959,12 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Açık iş:** sahibin telefonda denemesi; yukarıdaki farkların hangilerinin kapatılacağı; Inter yazı tipinin eklenmesi (yeni bağımlılık, onay gerekir); 3D sahnede radyal arka plan.
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-18 (dokuzuncu kayıt)
+- **Görev:** Vurgu renginin pirinçten mandalina turuncusuna çevrilmesi (sahibin kararı); tasarım adı "Grafit ve Mandalina".
+- **Önemli dosyalar:** `src/core/theme/colors.ts` (`primary` #F28C4A / #C2531B, `primaryInk`, `primarySoft`, `onPrimary`, `lobby` #6E3418, `slateAccent`, `accents[4]`, `danger` turuncudan ayrışsın diye soğuk kırmızıya: #EC7A86 / #B4344A), `docs/design/DESIGN_SYSTEM.md`, `docs/design/DESIGN_DIRECTION.md`.
+- **Son durum:** `tsc` temiz; `npm test` 1168/1168; `i18n:check` 63/63; web dışa aktarımı başarılı; Chromium'da koyu + açık ana sayfa, mesajlar, profil, ayarlar görüldü (sayfa hatası yok); telefonda denenmedi (`UI_ONLY`). Kod yorumlarındaki "brass" sözcüğü artık `primary` demektir (yorum temizliği yapılmadı).
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-17 (sekizinci kayıt)
 - **Görev:** Uygulama geneli yeniden tasarımın tek seferde uygulanması (bölüm 10bk).
 - **Önemli dosyalar:** `src/core/theme/*`, `src/shared/components/*`, `src/core/navigation/*`, `app/_layout.tsx`, `app/create.tsx`, `app/(tabs)/world.tsx`, modüllerin ekranları, `docs/design/*`, `RULES.md` C.10.
