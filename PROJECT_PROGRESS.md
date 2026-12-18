@@ -958,6 +958,16 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Doğrulanmadı:** telefonda hiçbir ekran (Expo Go, gerçek dokunma, klavye, güvenli alanlar, performans); demo kipinde servis olmadığı için **görülemeyen** ekranlar: oyun lobisi/sonucu/oyun ana sayfası, etkinlik listesi ve ayrıntısı, mekân ayrıntısı, ödül merkezi (giriş gerekir), topluluk "üye" durumu, sohbet davet kartı; 3D oda ve avatar oluşturucu (WebGL tarayıcıda denenmedi, mantık değişmedi); iki farklı kullanıcıyla gerçek zamanlı davranış.
 - **Açık iş:** sahibin telefonda denemesi; yukarıdaki farkların hangilerinin kapatılacağı; Inter yazı tipinin eklenmesi (yeni bağımlılık, onay gerekir); 3D sahnede radyal arka plan.
 
+## 10bl. Mock envanteri (2026-12-18, sahibin sorusu: "Uygulamada hala mock olarak duran ne var")
+Yalnız kod taraması; kod değişmedi, telefonda denenmedi. Üretimde (Supabase yapılandırılmış, gerçek hesap) bile **sabit sahte veri** gösterenler:
+- **Sanal Mekânlar** (`venues`): `src/features/venues/services/index.ts` her zaman `InMemoryVenueBackend` + `DEMO_ROOMS`; Supabase uygulaması yok (`services/realtime/supabaseRealtime.ts` yalnız iskelet). Kullanıcı `@/core/mock/currentUser` `demoUser`. Ana sayfa bölümü + `/venues`, `/venue/*`, `/venue-room/*`. (Gerçek çok oyunculu odalar ayrı `world` modülünde ve canlı.)
+- **Mekân oda sohbet kanalı:** `chat/services/channelsService.ts` `mockChatChannelsService` (`mock:<tür>:<id>`), sunucuda kanal yok.
+- **Sesli odalar** (`voice`): `voiceRoomsService.ts` `MOCK_ROOMS`; ana sayfa "aktif odalar" + `/voice-rooms`. Ses akışı yok.
+- **Son gönderiler** (`social/postsService.ts` `MOCK_POSTS`): ana sayfa bölümü; gönderi tablosu yok.
+- **Keşfet > Trend konular** (`discovery/discoveryService.ts` `MOCK_TOPICS`).
+- **Yalnız sözleşme, uygulama yok** (`planned`): `notifications` (push yok; sohbetin uygulama içi kutusu gerçek), `moderation` (şikâyet; engelleme `friends`'te gerçek), `video`.
+Yalnız Supabase yoksa / demo hesabında devreye giren yedekler (üretimde kullanılmaz): account, friends, chat, communities, avatar oluşturucu, world `demo` kipi. events ve games yapılandırma yoksa "kullanılamıyor" servisine düşer (sahte veri yok). Racing ödüllerindeki mock servis daha önce kaldırılmıştı (10al).
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-18 (dokuzuncu kayıt)
 - **Görev:** Vurgu renginin pirinçten mandalina turuncusuna çevrilmesi (sahibin kararı); tasarım adı "Grafit ve Mandalina".
