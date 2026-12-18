@@ -6,7 +6,7 @@ Status words follow RULES.md A.8. Nothing in this phase ran on a phone or agains
 ## 1. What was built
 | Area | Where | Status |
 | --- | --- | --- |
-| Database: 12 tables, enforcement and logging triggers, 74 functions | `supabase/migrations/20261219000000_trust_safety_phase9.sql` (+ rollback) | `LOCAL_SQL_VERIFIED` (189/189, §8) |
+| Database: 12 tables, enforcement and logging triggers, 74 functions | `supabase/migrations/20261219000000_trust_safety_phase9.sql` (+ rollback) | `LOCAL_SQL_VERIFIED` (195/195, §8) |
 | Client module `moderation` (types, policy mirror, mappers, service, hooks) | `src/features/moderation/` | code complete, `tsc` clean, unit tests |
 | Report sheet for every target kind, used on profiles, 3D rooms, communities, events | `components/ReportSheet.tsx`, `ProfileSafetySection.tsx`; world `ProfileCard`, `CommunityScreen`, `EventDetailScreen` | `UI` over a local-verified backend |
 | Personal mute, my reports, account status + appeals, restriction banner | `screens/MutedPeopleScreen.tsx`, `MyReportsScreen.tsx`, `AccountStatusScreen.tsx`, `components/RestrictionBanner.tsx` | same |
@@ -77,7 +77,9 @@ Pretend reporting would make people think they were protected.
 ## 7. Audit, history and retention
 - `admin_audit_log` (every staff action **and every staff read of private data**: user view, report view, wallet view) and `moderation_actions`
   (platform, room, community and chat actions, written by functions and by AFTER triggers on the Phase 4/5 tables) are **immutable**: a trigger
-  refuses UPDATE and DELETE except inside `trust_safety_retention_purge()`.
+  refuses UPDATE and DELETE except inside `trust_safety_retention_purge()`. The one UPDATE it lets through is the
+  `on delete set null` of a deleted account or report: only `actor_id` / `target_user_id` / `report_id` may change, and only to null,
+  so deleting an account (also a staff member's) anonymises the history instead of failing.
 - **Retention** (`trust_safety_retention_purge()`, service role only; schedule with pg_cron or run by hand from the SQL editor):
   resolved/dismissed security events after 365 days are deleted; evidence of finished reports after 180 days is redacted (the report and its decision stay);
   moderation actions after 3 years are deleted. The audit log is kept. Account deletion (Phase 10) must anonymise, not delete, these rows.
@@ -86,7 +88,7 @@ Pretend reporting would make people think they were protected.
 ## 8. Verification (run in this session)
 | Check | Result |
 | --- | --- |
-| `supabase/verification/local_trust_safety.py` on a throwaway local Postgres 16 (all earlier migrations + this one applied twice) | **189 passed, 0 failed**: grants/RLS, staff gate, reporting for every kind incl. evidence surviving deletion, chat report mirror, workflow, restrictions blocking every path, moderator limits, appeals, expiry, revoke rules, mute, room and community moderation history, rate limits, security events, economy adjust idempotency, immutability, retention, suspended staff lose powers, rollback + re-apply |
+| `supabase/verification/local_trust_safety.py` on a throwaway local Postgres 16 (all earlier migrations + this one applied twice) | **195 passed, 0 failed**: grants/RLS, staff gate, reporting for every kind incl. evidence surviving deletion, chat report mirror, workflow, restrictions blocking every path, moderator limits, appeals, expiry, revoke rules, mute, room and community moderation history, rate limits, security events, economy adjust idempotency, immutability (deleting an account anonymises the history instead of failing), retention, suspended staff lose powers, rollback + re-apply |
 | Regression of earlier phases with Phase 9 applied (local) | economy 281/281 (incl. Phase 8 rollback/re-apply under Phase 9), events 144/144 (after raising `event_create` to 30/day: the Phase 6 test's organiser creates more than 10 events), games 184/184 |
 | `npx tsc --noEmit` | clean |
 | `npm test` | 1196 passed, 0 failed, 0 skipped (28 new moderation tests: SQL ↔ client parity of kinds/statuses/reasons/limits/transitions, mappers, every raised code has a text, every recorded action has an en+tr text) |

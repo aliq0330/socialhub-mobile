@@ -250,10 +250,25 @@ create policy report_reasons_read on public.report_reasons for select to authent
 
 -- History tables cannot be changed or deleted, not even by a SECURITY DEFINER function. Only the retention purge (owner/service)
 -- switches this off for its own transaction.
+-- Rows are never edited or deleted, with two exceptions: the retention purge (socialhub.purge, DELETE only) and the
+-- `on delete set null` of a deleted account or report. That update may only turn the person/report links into null; every
+-- other column must stay as it was (an account deletion anonymises the history, it does not erase it).
 create or replace function public._immutable_row() returns trigger
 language plpgsql set search_path = '' as $$
+declare
+  links constant text[] := array['actor_id', 'target_user_id', 'report_id'];
+  n jsonb;
+  o jsonb;
 begin
   if current_setting('socialhub.purge', true) = 'on' and tg_op = 'DELETE' then return old; end if;
+  if tg_op = 'UPDATE' then
+    n := to_jsonb(new);
+    o := to_jsonb(old);
+    if (n - links) = (o - links)
+       and not exists (select 1 from unnest(links) k where (n -> k) is distinct from (o -> k) and (n -> k) <> 'null'::jsonb) then
+      return new;
+    end if;
+  end if;
   raise exception 'immutable' using errcode = 'P0001';
 end;
 $$;
