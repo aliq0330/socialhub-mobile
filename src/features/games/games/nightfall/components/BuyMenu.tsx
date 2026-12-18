@@ -2,13 +2,14 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Button, Sheet, Text } from '@/shared/components';
+import { Button, Text } from '@/shared/components';
 
 import { clockText, useNightfallHud } from '../client/hud.ts';
 import { useNightfallNet } from '../client/net.ts';
 import type { Team } from '../engine/map.ts';
 import type { BuyItem } from '../engine/weapons.ts';
 import { EQUIPMENT, GRENADES, WEAPONS, canTeamBuy, isWeaponId } from '../engine/weapons.ts';
+import { MatchSheet } from './MatchSheet.tsx';
 
 /**
  * Buy menu: every weapon, armour, grenade and the kit with its price; what you cannot buy now says why. The server checks every
@@ -68,7 +69,7 @@ export function BuyMenu({ visible, onClose, onBuy, onDrop, team }: Props) {
   };
   const recent = notice && Date.now() - notice.at < 4000 ? notice : null;
   return (
-    <Sheet visible={visible} title={t('nightfall.buy.title')} onClose={onClose}>
+    <MatchSheet visible={visible} title={t('nightfall.buy.title')} onClose={onClose}>
       <View style={styles.head}>
         <Text variant="bodyStrong">{t('nightfall.buy.money', { amount: formatNumber(f.money) })}</Text>
         <Text variant="caption" tone={f.canBuy ? 'secondary' : 'danger'}>
@@ -80,7 +81,7 @@ export function BuyMenu({ visible, onClose, onBuy, onDrop, team }: Props) {
           {recent.ok ? t('nightfall.buy.bought', { item: itemLabel(t, recent.item) }) : recent.why ? t(`nightfall.buy.reasons.${recent.why}`) : ''}
         </Text>
       ) : null}
-      <ScrollView style={{ maxHeight: 420 }} contentContainerStyle={{ paddingBottom: 12 }}>
+      <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 12 }}>
         {SECTIONS.map((sec) => (
           <View key={sec.key} style={styles.section}>
             <Text variant="caption" tone="secondary">{t(`nightfall.buy.sections.${sec.key}`)}</Text>
@@ -114,6 +115,6 @@ export function BuyMenu({ visible, onClose, onBuy, onDrop, team }: Props) {
         ))}
         {f.primary || f.secondary ? <Button label={t('nightfall.buy.drop')} variant="ghost" icon="arrow-down" onPress={onDrop} compact /> : null}
       </ScrollView>
-    </Sheet>
+    </MatchSheet>
   );
 }

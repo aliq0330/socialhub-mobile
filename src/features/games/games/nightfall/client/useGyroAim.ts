@@ -2,18 +2,18 @@ import { useEffect, useRef, type MutableRefObject } from 'react';
 import { Platform } from 'react-native';
 
 import type { GyroSettings } from './settingsModel.ts';
+import { gyroToLook, screenRight, upFromAccel, type Vec3 } from './gyroMath.ts';
 import { addLook, type InputState } from './input.ts';
 
 /**
  * Gyroscope aim: turning the phone turns the view, on top of the touch controls (expo-sensors Gyroscope). Rotation rates come in
- * the device's own axes; which axis is "up" depends on how the phone is turned, so the screen orientation picks the mapping.
- * Calibration measures the sensor's drift while the phone lies still and subtracts it; tiny rates (hand tremor) are ignored.
+ * the device's own axes; the accelerometer (gravity) tells which way is up and which way the screen's right is, in any holding
+ * (gyroMath.ts), so no screen-orientation flag is needed. Calibration measures the sensor's drift while the phone lies still and
+ * subtracts it; tiny rates (hand tremor) are ignored.
  */
 type SensorsModule = typeof import('expo-sensors');
-type OrientationModule = typeof import('expo-screen-orientation');
 
 let sensors: SensorsModule | null | undefined;
-let orientationMod: OrientationModule | null | undefined;
 
 function sensorsModule(): SensorsModule | null {
   if (Platform.OS === 'web') return null;
@@ -28,31 +28,9 @@ function sensorsModule(): SensorsModule | null {
   return sensors;
 }
 
-function screenOrientation(): OrientationModule | null {
-  if (Platform.OS === 'web') return null;
-  if (orientationMod === undefined) {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      orientationMod = require('expo-screen-orientation') as OrientationModule;
-    } catch {
-      orientationMod = null;
-    }
-  }
-  return orientationMod;
-}
-
 /** Drift of the sensor (rad/s) measured by `calibrateGyro`. */
 const bias = { x: 0, y: 0, z: 0 };
 const DEAD = 0.015;
-
-/** Device rates → view rates (yaw left positive, pitch up positive) for a screen orientation code of expo-screen-orientation. */
-export function gyroToLook(x: number, y: number, orientation: number): [number, number] {
-  // 1 portrait up, 2 portrait down, 3 landscape left (top of the phone to the right), 4 landscape right (top to the left).
-  if (orientation === 3) return [-x, y];
-  if (orientation === 4) return [x, -y];
-  if (orientation === 2) return [-y, -x];
-  return [y, x];
-}
 
 export async function gyroAvailable(): Promise<boolean> {
   const m = sensorsModule();
@@ -106,22 +84,20 @@ export function useGyroAim(input: MutableRefObject<InputState>, settings: GyroSe
   useEffect(() => {
     const m = sensorsModule();
     if (!m || !active || !settings.enabled) return undefined;
-    let orientation = 1;
-    const so = screenOrientation();
-    let orientSub: { remove(): void } | null = null;
-    if (so) {
-      so.getOrientationAsync()
-        .then((o) => {
-          orientation = o;
-        })
-        .catch(() => undefined);
-      try {
-        orientSub = so.addOrientationChangeListener((e) => {
-          orientation = e.orientationInfo.orientation;
-        });
-      } catch {
-        orientSub = null;
-      }
+    // Gravity (low-pass filtered accelerometer) → which way is up and where the screen's right is.
+    let up: Vec3 = [0, 0, 0];
+    let right: Vec3 = [0, -1, 0];
+    let accSub: { remove(): void } | null = null;
+    try {
+      m.Accelerometer.setUpdateInterval(32);
+      accSub = m.Accelerometer.addListener((a) => {
+        const u = upFromAccel([a.x, a.y, a.z], Platform.OS === 'ios');
+        if (u[0] === 0 && u[1] === 0 && u[2] === 0) return;
+        up = up[0] === 0 && up[1] === 0 && up[2] === 0 ? u : [up[0] * 0.85 + u[0] * 0.15, up[1] * 0.85 + u[1] * 0.15, up[2] * 0.85 + u[2] * 0.15];
+        right = screenRight(up, right);
+      });
+    } catch {
+      accSub = null;
     }
     let last = 0;
     let sub: { remove(): void } | null = null;
@@ -133,7 +109,8 @@ export function useGyroAim(input: MutableRefObject<InputState>, settings: GyroSe
         last = now;
         if (!dt) return;
         const c = cfg.current;
-        let [yawRate, pitchRate] = gyroToLook(r.x - bias.x, r.y - bias.y, orientation);
+        if (up[0] === 0 && up[1] === 0 && up[2] === 0) return; // gravity not read yet
+        let [yawRate, pitchRate] = gyroToLook([r.x - bias.x, r.y - bias.y, r.z - bias.z], up, right);
         if (Math.abs(yawRate) < DEAD) yawRate = 0;
         if (Math.abs(pitchRate) < DEAD) pitchRate = 0;
         const k = aimRef.current() ? c.adsSensitivity : c.sensitivity;
@@ -146,7 +123,7 @@ export function useGyroAim(input: MutableRefObject<InputState>, settings: GyroSe
     }
     return () => {
       sub?.remove();
-      orientSub?.remove();
+      accSub?.remove();
     };
   }, [input, active, settings.enabled]);
 }
