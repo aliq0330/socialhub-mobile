@@ -4,3 +4,4 @@ export { formatCount, formatEventTime, formatRelativeTime, hoursFromNow } from '
 export { fail, ok, type ServiceError, type ServiceResult } from './result';
 export * from './dialog';
 export { newId } from './id';
+export { isNetworkError, NETWORK_ERROR } from './netError';

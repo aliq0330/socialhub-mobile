@@ -386,4 +386,20 @@ export default {
     perRoom: 'Oda başı',
     placeDoesExist: 'Bu mekan mevcut değil.',
   },
+  quality: {
+    section: '3D grafikler',
+    title: 'Grafik kalitesi',
+    level: {
+      auto: 'Otomatik',
+      low: 'Düşük',
+      medium: 'Orta',
+      high: 'Yüksek',
+    },
+    hint: {
+      auto: 'Orta seviyede başlar, oda yavaş çalışırsa kendini düşürür.',
+      low: 'Daha az ayrıntılı avatar ve daha düşük kare hızı. Pili en az yoran seçenek.',
+      medium: 'Dengeli: yakındaki en fazla 8 avatar tam ayrıntılı, 30 fps.',
+      high: 'Daha fazla ayrıntılı avatar, en fazla 60 fps. Yeni bir telefon gerektirir.',
+    },
+  },
 } as const;

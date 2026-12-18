@@ -23,9 +23,14 @@ import { disposeShared, geo, lambertMaterial, sceneClock } from './threeShared';
 import { buildAtmosphere, type BuiltAtmosphere } from './atmosphere';
 import { useT, translate } from '@/core/i18n';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { track } from '@/core/analytics';
+import { useSettingsStore } from '@/store/settingsStore';
+import { createAutoQuality, profileFor } from './quality';
 
 const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉', handOnHip: '💁' };
-const FRAME_MS = 33; // render at most ~30 fps: smooth enough, and kind to batteries and low-end GPUs
+// Frame cap, avatar detail and seat range come from the quality profile (quality.ts); MEDIUM = the former fixed 30 fps / 8 avatars.
+/** One performance sample per minute in a room goes to analytics (fps and draw time only). */
+const PERF_SAMPLE_MS = 60_000;
 /** A full 3D avatar no longer among the nearest is kept this long before it is freed (no churn at the edge of the range). */
 const KEEP_MS = 5000;
 /** How high a seated avatar's hips are above the top of the seat cushion, and how far they sit back from the seat's centre (metres). */
@@ -124,6 +129,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   const { colors } = useTheme();
   const propsRef = useRef(props);
   propsRef.current = props;
+  const qualitySetting = useSettingsStore((s) => s.graphicsQuality);
+  const qualityRef = useRef(qualitySetting);
+  qualityRef.current = qualitySetting;
   const [failure, setFailure] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [labels, setLabels] = useState<Label[]>([]);
@@ -195,6 +203,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       const meter = createPerfMeter();
       const loads = createLoadLog();
       let lastPerf = 0;
+      let lastSample: number | null = null; // the first minute (loading) is not sampled
+      const auto = createAutoQuality();
 
       const freeRig = (slot: Slot) => {
         slot.rig?.dispose();
@@ -296,7 +306,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         const players = [...p.frame.others, p.frame.self];
         const distances = new Map<string, number>();
         for (const pl of players) distances.set(pl.userId, Math.hypot(pl.x - p.frame.self.x, pl.z - p.frame.self.z));
-        const wantFull = chooseDetail(distances);
+        const profile = profileFor(qualityRef.current, auto.level());
+        const wantFull = chooseDetail(distances, profile.fullDetailCount, profile.fullDetailRange);
         rings?.update(p.frame.seats, p.frame.self.x, p.frame.self.z);
 
         const seen = new Set<string>();
@@ -421,7 +432,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           const seatTop = decor?.seatHeight ?? PLAIN_SEAT_HEIGHT;
           const spots: SeatSpot[] = [];
           for (const seat of p.layout.seats) {
-            if (seat.id === p.frame.self.seatId || Math.hypot(seat.x - p.frame.self.x, seat.z - p.frame.self.z) > 22) continue;
+            if (seat.id === p.frame.self.seatId || Math.hypot(seat.x - p.frame.self.x, seat.z - p.frame.self.z) > profile.seatRingRange) continue;
             const floor = groundHeight(decor, seat.x, seat.z);
             tmp.set(seat.x, floor + seatTop, -seat.z).project(camera);
             if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.1 || Math.abs(tmp.y) > 1.1) continue;
@@ -456,8 +467,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           lastDraw = 0;
           return;
         }
-        if (now - lastDraw < FRAME_MS) return;
-        const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : FRAME_MS / 1000;
+        const frameMs = profileFor(qualityRef.current, auto.level()).frameMs;
+        if (now - lastDraw < frameMs) return;
+        const dt = lastDraw ? Math.min(0.1, (now - lastDraw) / 1000) : frameMs / 1000;
         lastDraw = now;
         try {
           const drawStart = performance.now();
@@ -466,6 +478,16 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           if (now - lastPerf >= 1000) {
             lastPerf = now;
             const snap = meter.take();
+            if (snap && qualityRef.current === 'auto') {
+              const before = auto.level();
+              const changed = auto.sample(snap);
+              if (changed) track('quality_change', { from: before, to: changed, auto: true });
+            }
+            if (lastSample === null) lastSample = now;
+            if (snap && now - lastSample >= PERF_SAMPLE_MS) {
+              lastSample = now;
+              track('perf_sample', { area: 'world', fps: snap.fps, ms: snap.drawMs });
+            }
             if (snap && propsRef.current.showPerf) {
               let full = 0;
               for (const slot of slots.values()) if (slot.rig && slot.ready) full++;

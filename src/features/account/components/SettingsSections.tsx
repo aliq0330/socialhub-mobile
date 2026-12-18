@@ -71,9 +71,13 @@ export function AccountSettingsSection() {
 /** Settings, "Privacy" group: opens the privacy screen. */
 export function PrivacySettingsSection() {
   const t = useT();
+  const { status } = useAuthState();
   return (
     <ListGroup title={t('settings.accountSettingsSection.privacyTitle')}>
         <ListRow title={t('common.shared.privacy')} subtitle={t('settings.accountSettingsSection.whoSeeContact')} onPress={() => router.push('/privacy')} />
+        {status === 'signedIn' ? (
+          <ListRow icon="trash" danger title={t('profile.deleteAccount.title')} subtitle={t('profile.deleteAccount.rowHint')} onPress={() => router.push('/delete-account')} />
+        ) : null}
     </ListGroup>
   );
 }

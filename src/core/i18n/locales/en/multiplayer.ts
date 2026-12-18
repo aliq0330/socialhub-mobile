@@ -386,4 +386,20 @@ export default {
     perRoom: 'Per room',
     placeDoesExist: 'This place does not exist.',
   },
+  quality: {
+    section: '3D graphics',
+    title: 'Graphics quality',
+    level: {
+      auto: 'Automatic',
+      low: 'Low',
+      medium: 'Medium',
+      high: 'High',
+    },
+    hint: {
+      auto: 'Starts at medium and lowers itself if the room runs slowly.',
+      low: 'Fewer detailed avatars and a lower frame rate. Easiest on battery.',
+      medium: 'Balanced: up to 8 nearby avatars in full detail at 30 fps.',
+      high: 'More detailed avatars, up to 60 fps. Needs a recent phone.',
+    },
+  },
 } as const;

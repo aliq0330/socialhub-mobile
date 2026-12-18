@@ -50,6 +50,7 @@ export {
   ForgotPasswordScreen,
   LoginScreen,
   PrivacySettingsScreen,
+  DeleteAccountScreen,
   PublicProfileScreen,
   ResetPasswordScreen,
   SignUpScreen,

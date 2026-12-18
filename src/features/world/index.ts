@@ -1,5 +1,6 @@
 import { withModuleGate, type FeatureModule } from '@/core/modules';
 
+import { GraphicsSettingsSection } from './components/GraphicsSettingsSection';
 import { LiveWorldSection } from './components/LiveWorldSection';
 import { manifest } from './manifest';
 import { CreateRoomScreen as CreateRoomScreenBase } from './screens/CreateRoomScreen';
@@ -13,6 +14,7 @@ export const worldModule: FeatureModule = {
   manifest,
   contributions: {
     homeSections: [{ id: 'world.live-world', order: 2, component: LiveWorldSection }],
+    settingsSections: [{ id: 'world.graphics', order: 6, component: GraphicsSettingsSection }],
   },
 };
 
