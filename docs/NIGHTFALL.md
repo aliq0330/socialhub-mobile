@@ -55,7 +55,7 @@ is checked by a test (`engine.test.ts`: both teams can walk from their spawn to 
 src/features/games/games/nightfall/
   engine/      pure, deterministic, shared with the server: map, movement (30 Hz), combat, weapons, economy, protocol, room
                (authoritative match), matchmaker, netclient (clock, interpolation, prediction + reconciliation)
-  client/      net.ts (WebSocket client, reconnect, zustand UI store), input.ts, useKeyboardMouse.ts, useGyroAim.ts, audio.ts
+  client/      net.ts (WebSocket client, reconnect, zustand UI store), input.ts, useKeyboardMouse.ts, useGyroAim.ts + gyroMath.ts (pure), audio.ts
                (expo-audio, 3D panning by position and distance), settingsModel.ts / settingsStore.ts (persisted settings,
                loadouts, career), hud.ts (HUD frame store), orientation.ts (landscape lock)
   render/      three.js: world, characters (soldier GLB, blended animations, crouch leg IK, team colours), viewmodel (first-person
@@ -91,6 +91,8 @@ events; the stage reads them every frame. Wire format and authority: `docs/NIGHT
   you can plant or defuse), jump, crouch (toggle). Top right: quick buy (your loadout), buy menu, scoreboard, pause menu. Dead: "Next
   player" to change the teammate you watch. Two fingers work at once (react-native-gesture-handler).
 - **Gyroscope aim** (expo-sensors): on/off, sensitivity, separate aiming sensitivity, horizontal and vertical each on/off, invert each,
+  The mapping comes from gravity (accelerometer), not from a screen-orientation flag: yaw = rotation about the world's vertical, pitch = rotation about the screen's horizontal axis, so it is right in both landscape directions and portrait (`client/gyroMath.ts`, tested with the physical cases).
+- **Menus over the match** (pause, buy, settings) are plain views (`components/MatchSheet.tsx`), not native Modals: an iOS Modal is another view controller with its own orientation and turned the locked landscape screen (Expo Go closed when settings opened).
   calibration (measures the sensor's drift while the phone lies still), follows the screen orientation; a small dead zone removes jitter.
 - **Keyboard and mouse (web):** WASD/arrows, mouse look with pointer lock (click the view; Esc releases), left click fire, right click aim,
   middle click knife stab, wheel or 1-6 weapons, Q last weapon, R reload, Space jump, Ctrl/C crouch, Shift sprint, E/F use, G drop, B buy,

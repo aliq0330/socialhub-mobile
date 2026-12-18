@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { ActionMenu, Button, Icon, Sheet, Text } from '@/shared/components';
+import { ActionList, Button, Icon, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils';
 
 import { useNightfallHud } from '../client/hud.ts';
@@ -23,6 +23,7 @@ import { useLandscape } from '../client/orientation.ts';
 import { BuyMenu } from './BuyMenu.tsx';
 import { NightfallHud } from './NightfallHud.tsx';
 import { NightfallStage, type NightfallStageHandle } from './NightfallStage.tsx';
+import { MatchSheet } from './MatchSheet.tsx';
 import { Scoreboard } from './Scoreboard.tsx';
 import { SettingsPanel } from './SettingsPanel.tsx';
 import { TouchControls } from './TouchControls.tsx';
@@ -275,32 +276,34 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
 
       <BuyMenu visible={buy} onClose={() => setBuy(false)} onBuy={(item: BuyItem) => client.buy(item)} onDrop={() => client.drop()} team={myTeam} training={training} />
 
-      <ActionMenu
-        visible={menu}
-        title={t('nightfall.pause.title')}
-        onClose={() => setMenu(false)}
-        actions={[
-          { key: 'resume', label: t('nightfall.pause.resume'), icon: 'play', onPress: () => setMenu(false) },
-          { key: 'board', label: t('nightfall.pause.scoreboard'), icon: 'list', onPress: () => {
-            setMenu(false);
-            setBoard(true);
-          } },
-          ...(canBuy ? [{ key: 'buy', label: t('nightfall.pause.buy'), icon: 'cart-outline' as const, onPress: () => {
-            setMenu(false);
-            setBuy(true);
-          } }] : []),
-          { key: 'settings', label: t('nightfall.pause.settings'), icon: 'settings-outline', onPress: () => {
-            setMenu(false);
-            setSettingsOpen(true);
-          } },
-          { key: 'leave', label: t('nightfall.pause.leave'), icon: 'exit-outline', danger: true, onPress: leave },
-        ]}
-      />
-      <Sheet visible={settingsOpen} title={t('nightfall.settings.title')} onClose={() => setSettingsOpen(false)}>
-        <ScrollView>
+      <MatchSheet visible={menu} title={t('nightfall.pause.title')} onClose={() => setMenu(false)}>
+        <ScrollView style={{ flexShrink: 1 }}>
+          <ActionList
+            onClose={() => setMenu(false)}
+            actions={[
+            { key: 'resume', label: t('nightfall.pause.resume'), icon: 'play', onPress: () => setMenu(false) },
+            { key: 'board', label: t('nightfall.pause.scoreboard'), icon: 'list', onPress: () => {
+              setMenu(false);
+              setBoard(true);
+            } },
+            ...(canBuy ? [{ key: 'buy', label: t('nightfall.pause.buy'), icon: 'cart-outline' as const, onPress: () => {
+              setMenu(false);
+              setBuy(true);
+            } }] : []),
+            { key: 'settings', label: t('nightfall.pause.settings'), icon: 'settings-outline', onPress: () => {
+              setMenu(false);
+              setSettingsOpen(true);
+            } },
+            { key: 'leave', label: t('nightfall.pause.leave'), icon: 'exit-outline', danger: true, onPress: leave },
+            ]}
+          />
+        </ScrollView>
+      </MatchSheet>
+      <MatchSheet visible={settingsOpen} title={t('nightfall.settings.title')} onClose={() => setSettingsOpen(false)}>
+        <ScrollView style={{ flexShrink: 1 }}>
           <SettingsPanel />
         </ScrollView>
-      </Sheet>
+      </MatchSheet>
     </GestureHandlerRootView>
   );
 }
