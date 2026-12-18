@@ -3,14 +3,15 @@ import { Pressable, Share, View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, Icon, IconButton, ListGroup, ListRow, Notice, StatCell, Text, TextField } from '@/shared/components';
+import { Button, Icon, IconButton, ListGroup, ListRow, Notice, Segmented, StatCell, Text, TextField } from '@/shared/components';
 import { confirmAction } from '@/shared/utils';
 
 import type { NightfallClient, OverInfo } from '../client/net.ts';
 import { useNightfallNet } from '../client/net.ts';
 import { useNightfallSettings } from '../client/settingsStore.ts';
 import type { Team } from '../engine/map.ts';
-import { MAX_TEAM_SIZE, MIN_TEAM_SIZE, NAME_MAX, cleanCode, cleanName } from '../engine/protocol.ts';
+import type { BotLevel } from '../engine/protocol.ts';
+import { BOT_LEVELS, MAX_TEAM_SIZE, MIN_TEAM_SIZE, NAME_MAX, cleanCode, cleanName } from '../engine/protocol.ts';
 
 /**
  * The NIGHTFALL screens around a match: the main menu (name, team size, quick match, private room, join by code), the room lobby
@@ -58,6 +59,14 @@ export function MenuView({ client, onPage, token }: { client: NightfallClient; o
     const intent = kind === 'join' ? { kind, code: cleanCode(code) ?? '' } : { kind, size };
     client.connect(settings.serverUrl, name, token, intent);
   };
+  const level = settings.gameplay.botLevel;
+  const solo = (mode: 'bots' | 'training') => {
+    if (!name) return;
+    if (name !== settings.name) update((s) => ({ ...s, name }));
+    client.connect(settings.serverUrl, name, token, { kind: 'solo', mode, level, size });
+  };
+  const setLevel = (l: BotLevel) => update((s) => ({ ...s, gameplay: { ...s.gameplay, botLevel: l } }));
+  const levelOptions = BOT_LEVELS.map((l) => ({ value: l, label: t(`nightfall.menu.levels.${l}`) }));
   const setSize = (n: number) => update((s) => ({ ...s, gameplay: { ...s.gameplay, teamSize: Math.max(MIN_TEAM_SIZE, Math.min(MAX_TEAM_SIZE, n)) } }));
   const validCode = cleanCode(code) !== null;
 
@@ -118,6 +127,16 @@ export function MenuView({ client, onPage, token }: { client: NightfallClient; o
             </View>
             <Button label={t('nightfall.menu.join')} variant="secondary" disabled={!name || !validCode} onPress={() => go('join')} />
           </View>
+          <View style={styles.card}>
+            <Text variant="bodyStrong">{t('nightfall.menu.soloTitle')}</Text>
+            <Button label={t('nightfall.menu.training')} icon="locate-outline" variant="secondary" disabled={!name} onPress={() => solo('training')} fullWidth />
+            <Text variant="caption" tone="secondary">{t('nightfall.menu.trainingHint')}</Text>
+            <Text variant="caption" tone="secondary">{t('nightfall.menu.botLevel')}</Text>
+            <Segmented options={levelOptions} value={level} onChange={setLevel} accessibilityLabel={t('nightfall.menu.botLevel')} />
+            <Text variant="caption" tone="muted">{t(`nightfall.menu.levelHints.${level}`)}</Text>
+            <Button label={t('nightfall.menu.vsBots')} icon="hardware-chip-outline" disabled={!name} onPress={() => solo('bots')} fullWidth />
+            <Text variant="caption" tone="secondary">{t('nightfall.menu.vsBotsHint')}</Text>
+          </View>
           {status === 'error' ? <Button variant="ghost" icon="refresh" label={t('nightfall.errors.retry')} disabled={!name} onPress={() => go('quick')} /> : null}
         </View>
       )}
@@ -145,6 +164,8 @@ export function LobbyView({ client }: { client: NightfallClient }) {
   if (!lobby) return null;
   const me = lobby.players.find((p) => p.id === myId);
   const running = lobby.phase === 'match' || lobby.phase === 'over';
+  const botRoom = lobby.mode === 'bots';
+  const level = lobby.level ?? 'medium';
   const list = (team: Team) => {
     const ps = lobby.players.filter((p) => p.team === team);
     const free = Math.max(0, lobby.size - ps.length);
@@ -167,7 +188,7 @@ export function LobbyView({ client }: { client: NightfallClient }) {
         {Array.from({ length: Math.min(free, 10) }, (_, i) => (
           <View key={`free${i}`} style={styles.player}>
             <Icon name="person-add-outline" size={18} color={colors.textMuted} />
-            <Text variant="caption" tone="muted">{t('nightfall.lobby.empty')}</Text>
+            <Text variant="caption" tone="muted">{botRoom ? t('nightfall.lobby.botSlot') : t('nightfall.lobby.empty')}</Text>
           </View>
         ))}
         {me && me.team !== team && !running ? (
@@ -182,7 +203,7 @@ export function LobbyView({ client }: { client: NightfallClient }) {
   return (
     <View style={styles.col}>
       <View style={styles.block}>
-        <Text variant="caption" tone="secondary">{lobby.priv ? t('nightfall.lobby.private') : t('nightfall.lobby.public')}</Text>
+        <Text variant="caption" tone="secondary">{botRoom ? t('nightfall.lobby.botRoom') : lobby.priv ? t('nightfall.lobby.private') : t('nightfall.lobby.public')}</Text>
         <Pressable onPress={share} accessibilityRole="button" accessibilityLabel={t('nightfall.lobby.shareCode', { code: lobby.code })} style={styles.row}>
           <Text style={styles.code}>{lobby.code}</Text>
           <Icon name="share-outline" size={22} color={colors.primary} />
@@ -191,6 +212,19 @@ export function LobbyView({ client }: { client: NightfallClient }) {
         <Text variant="caption" tone="secondary">{t('nightfall.lobby.players', { count: lobby.players.length, max: lobby.size * 2 })}</Text>
       </View>
       {status === 'reconnecting' ? <Notice tone="warning" message={t('nightfall.menu.reconnecting')} /> : null}
+      {botRoom ? (
+        <View style={styles.card}>
+          <Text variant="bodyStrong">{t('nightfall.lobby.botLevel')}</Text>
+          <Segmented
+            options={BOT_LEVELS.map((l) => ({ value: l, label: t(`nightfall.menu.levels.${l}`) }))}
+            value={level}
+            onChange={(l) => client.setLevel(l)}
+            accessibilityLabel={t('nightfall.lobby.botLevel')}
+          />
+          <Text variant="caption" tone="secondary">{t(`nightfall.menu.levelHints.${level}`)}</Text>
+          <Text variant="caption" tone="muted">{t('nightfall.lobby.botFill')}</Text>
+        </View>
+      ) : null}
       {lobby.phase === 'countdown' ? (
         <View style={styles.card}>
           <Text variant="title">{t('nightfall.lobby.countdown', { count: Math.ceil(lobby.countdown) })}</Text>
@@ -198,7 +232,7 @@ export function LobbyView({ client }: { client: NightfallClient }) {
       ) : running ? (
         <Notice tone="info" message={t('nightfall.lobby.matchRunning')} />
       ) : (
-        <Text variant="caption" tone="secondary">{t('nightfall.lobby.waiting')}</Text>
+        <Text variant="caption" tone="secondary">{botRoom ? t('nightfall.lobby.waitingBots') : t('nightfall.lobby.waiting')}</Text>
       )}
       <View style={styles.teams}>
         {list('attackers')}
@@ -317,6 +351,7 @@ export function HowToView() {
     ['bombTitle', 'bomb'],
     ['controlsTitle', 'controls'],
     ['keysTitle', 'keys'],
+    ['soloTitle', 'solo'],
     ['fairTitle', 'fair'],
   ] as const;
   return (

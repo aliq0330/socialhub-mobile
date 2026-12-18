@@ -15,6 +15,15 @@ export const MIN_TEAM_SIZE = 1;
 export const MAX_TEAM_SIZE = 10;
 export const DEFAULT_TEAM_SIZE = 4;
 
+/** How a room is played: with people only, with computer players filling the teams, or alone on the shooting range. */
+export type RoomMode = 'normal' | 'bots' | 'training';
+export type BotLevel = 'easy' | 'medium' | 'hard';
+export const BOT_LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
+
+export function isBotLevel(v: unknown): v is BotLevel {
+  return v === 'easy' || v === 'medium' || v === 'hard';
+}
+
 /** An input command on the wire: [seq, mx, mz, yaw, pitch, buttons, slot, renderTick]. */
 export type WireCmd = [number, number, number, number, number, number, number, number];
 
@@ -27,6 +36,10 @@ export type ClientMsg =
   | { t: 'hello'; v: number; name: string; token: string | null; rejoin: string | null }
   | { t: 'quick'; size: number }
   | { t: 'create'; size: number }
+  /** A private room for one person: `bots` = a match against computer players of a level, `training` = the shooting range. */
+  | { t: 'solo'; mode: 'bots' | 'training'; level: BotLevel; size: number }
+  /** Changes the difficulty of the computer players in the lobby of a bot room. */
+  | { t: 'level'; level: BotLevel }
   | { t: 'join'; code: string }
   | { t: 'leave' }
   | { t: 'team'; team: Team | 'auto' }
@@ -96,6 +109,10 @@ export function parseClientMsg(raw: string): ClientMsg | null {
       return { t: 'quick', size: teamSize(o.size) };
     case 'create':
       return { t: 'create', size: teamSize(o.size) };
+    case 'solo':
+      return o.mode === 'bots' || o.mode === 'training' ? { t: 'solo', mode: o.mode, level: isBotLevel(o.level) ? o.level : 'medium', size: teamSize(o.size) } : null;
+    case 'level':
+      return isBotLevel(o.level) ? { t: 'level', level: o.level } : null;
     case 'join': {
       const code = cleanCode(o.code);
       return code ? { t: 'join', code } : null;
@@ -154,6 +171,10 @@ export interface LobbyPlayer {
 export type RoomPhase = 'lobby' | 'countdown' | 'match' | 'over';
 
 export interface LobbyState {
+  /** Absent on servers older than the computer players (= normal). */
+  mode?: RoomMode;
+  /** Difficulty of the computer players (bot rooms). */
+  level?: BotLevel;
   code: string;
   priv: boolean;
   size: number;
@@ -288,6 +309,8 @@ export interface RosterEntry {
   name: string;
   team: Team;
   verified: boolean;
+  /** A computer player (or a shooting-range target in training). */
+  bot?: boolean;
 }
 
 export type ServerMsg =
@@ -295,7 +318,7 @@ export type ServerMsg =
   | { t: 'err'; code: ErrCode }
   | { t: 'lobby'; room: LobbyState }
   | { t: 'left' }
-  | { t: 'match'; map: string; you: number; size: number; maxRounds: number; winRounds: number; tick: number; roster: RosterEntry[] }
+  | { t: 'match'; map: string; you: number; size: number; maxRounds: number; winRounds: number; tick: number; roster: RosterEntry[]; mode?: RoomMode }
   | { t: 'roster'; roster: RosterEntry[] }
   | Snapshot
   | { t: 'ping'; s: number }

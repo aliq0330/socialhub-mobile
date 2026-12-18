@@ -5,7 +5,7 @@ import { INDUSTRIAL_DISTRICT, collisionBoxes } from '../engine/map.ts';
 import { DT } from '../engine/movement.ts';
 import type { MoveLimits } from '../engine/movement.ts';
 import { Interpolator, Predictor, ServerClock } from '../engine/netclient.ts';
-import type { CmdWithTime, ErrCode, GameEvent, LobbyState, RosterEntry, ScoreWire, ServerMsg, Snapshot } from '../engine/protocol.ts';
+import type { BotLevel, CmdWithTime, ErrCode, GameEvent, LobbyState, RoomMode, RosterEntry, ScoreWire, ServerMsg, Snapshot } from '../engine/protocol.ts';
 import { PROTOCOL_VERSION, SLOT, encodeCmd, wireRound } from '../engine/protocol.ts';
 import { wrapAngle } from '../engine/math.ts';
 import type { BuyItem } from '../engine/weapons.ts';
@@ -17,7 +17,8 @@ import { WEAPONS, isWeaponId } from '../engine/weapons.ts';
  * `client` every frame; React screens read the small `useNightfallNet` store.
  */
 export type NetStatus = 'idle' | 'connecting' | 'menu' | 'lobby' | 'match' | 'reconnecting' | 'error';
-export type Intent = { kind: 'quick'; size: number } | { kind: 'create'; size: number } | { kind: 'join'; code: string };
+export type Intent = { kind: 'quick'; size: number } | { kind: 'create'; size: number } | { kind: 'join'; code: string }
+  | { kind: 'solo'; mode: 'bots' | 'training'; level: BotLevel; size: number };
 
 export interface KillFeedEntry {
   id: number;
@@ -38,6 +39,8 @@ export interface MatchInfo {
   maxRounds: number;
   winRounds: number;
   roster: RosterEntry[];
+  /** 'normal' for a match between people, 'bots' against computer players, 'training' for the shooting range. */
+  mode: RoomMode;
 }
 
 export interface OverInfo {
@@ -173,6 +176,10 @@ export class NightfallClient {
     this.send({ t: 'ready', on });
   }
 
+  setLevel(level: BotLevel): void {
+    this.send({ t: 'level', level });
+  }
+
   setTeam(team: Team | 'auto'): void {
     this.send({ t: 'team', team });
   }
@@ -223,6 +230,7 @@ export class NightfallClient {
           const i = this.intent;
           if (!i) set({ status: 'menu' });
           else if (i.kind === 'quick') this.send({ t: 'quick', size: i.size });
+          else if (i.kind === 'solo') this.send({ t: 'solo', mode: i.mode, level: i.level, size: i.size });
           else if (i.kind === 'create') this.send({ t: 'create', size: i.size });
           else this.send({ t: 'join', code: i.code });
         } else {
@@ -256,7 +264,7 @@ export class NightfallClient {
         this.lostAt = 0;
         this.matchStats = { kills: 0, deaths: 0, assists: 0, headshots: 0, damage: 0, plants: 0, defuses: 0 };
         this.interp.clear();
-        set({ status: 'match', myId: m.you, over: null, match: { map: m.map, you: m.you, size: m.size, maxRounds: m.maxRounds, winRounds: m.winRounds, roster: m.roster } });
+        set({ status: 'match', myId: m.you, over: null, match: { map: m.map, you: m.you, size: m.size, maxRounds: m.maxRounds, winRounds: m.winRounds, roster: m.roster, mode: m.mode ?? 'normal' } });
         return;
       case 'roster': {
         this.roster = m.roster;

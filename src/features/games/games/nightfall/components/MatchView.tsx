@@ -63,6 +63,7 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
   const status = useNightfallNet((s) => s.status);
   const alive = useNightfallHud((s) => s.frame.alive);
   const canBuy = useNightfallHud((s) => s.frame.canBuy);
+  const training = useNightfallNet((s) => s.match?.mode === 'training');
   const canUse = useNightfallHud((s) => s.frame.canUse);
   const myTeam = useNightfallHud((s) => s.frame.myTeam);
   const aim = useNightfallHud((s) => s.frame.aim);
@@ -272,7 +273,7 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
         </View>
       ) : null}
 
-      <BuyMenu visible={buy} onClose={() => setBuy(false)} onBuy={(item: BuyItem) => client.buy(item)} onDrop={() => client.drop()} team={myTeam} />
+      <BuyMenu visible={buy} onClose={() => setBuy(false)} onBuy={(item: BuyItem) => client.buy(item)} onDrop={() => client.drop()} team={myTeam} training={training} />
 
       <ActionMenu
         visible={menu}

@@ -128,6 +128,8 @@ export class Hub {
         return this.enter(c, this.mm.quick(msg.size));
       case 'create':
         return this.enter(c, this.mm.create(msg.size, true));
+      case 'solo':
+        return this.enter(c, this.mm.createSolo(msg.mode, msg.level, msg.size));
       case 'join': {
         const room = this.mm.get(msg.code);
         if (!room) return this.err(c, 'not_found');
