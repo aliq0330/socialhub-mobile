@@ -4,6 +4,7 @@ import { Pressable, RefreshControl, ScrollView, Share, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCurrentUserId } from '@/features/account/public';
+import { ReportButton } from '@/features/moderation';
 import { mediaProvider } from '@/features/voice/public';
 import { ROUTES } from '@/core/config';
 import { formatDate, formatTime, getActiveLanguage, INTL_LOCALES, useT } from '@/core/i18n';
@@ -177,6 +178,7 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
           {event.tags.length > 0 ? <View style={styles.badges}>{event.tags.map((tag) => <Badge key={tag} label={`#${tag}`} />)}</View> : null}
 
           {canEdit(event, me) ? <Button label={t('events.detail.edit')} icon="pen" variant="ghost" onPress={() => router.push(ROUTES.eventEdit(event.id))} /> : null}
+          {!host ? <ReportButton targetKind="event" targetId={event.id} targetName={event.title} /> : null}
 
           {host ? (
             <Card>

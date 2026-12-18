@@ -1,5 +1,6 @@
 import { isSupabaseConfigured, supabaseConfig } from '@/core/config';
 import { supabase } from '@/services/supabase/client';
+import { newId } from '@/shared/utils/id';
 
 import type { GamesService } from './gamesService';
 import { SupabaseGamesService } from './supabase/supabaseGamesService';
@@ -14,13 +15,6 @@ function createService(): GamesService {
 export const gamesService: GamesService = createService();
 
 /** Client action id (idempotency key of a move). Not a secret. */
-export function newActionId(): string {
-  const c = globalThis.crypto;
-  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
-    const r = Math.floor(Math.random() * 16);
-    return (ch === 'x' ? r : (r & 0x3) | 0x8).toString(16);
-  });
-}
+export const newActionId: () => string = newId;
 
 export type { CreateRoomInput, GamesService, RealtimeStatus } from './gamesService';

@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { isSupabaseConfigured, supabaseConfig } from '@/core/config';
 import { supabase } from '@/services/supabase/client';
+import { newId } from '@/shared/utils/id';
 import { fail, ok, type ServiceResult } from '@/shared/utils/result';
 
 import { mapRewardError } from '../engine/errors';
@@ -111,11 +112,4 @@ export const economyService: EconomyService | null =
   isSupabaseConfigured && supabase && supabaseConfig.configured ? new SupabaseEconomyService(supabase) : null;
 
 /** A fresh request id (idempotency key of one purchase / gift attempt). Not a secret. */
-export function newRequestId(): string {
-  const c = globalThis.crypto;
-  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
-    const r = Math.floor(Math.random() * 16);
-    return (ch === 'x' ? r : (r & 0x3) | 0x8).toString(16);
-  });
-}
+export const newRequestId: () => string = newId;

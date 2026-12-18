@@ -23,10 +23,12 @@ interface Props {
   moderation?: { onMute: () => void; onKick: () => void; onBan: () => void };
   /** Real accounts only: the demo bots have no profile page. */
   canOpenProfile: boolean;
+  /** Report this person to SocialHub moderators (Phase 9). Undefined when reporting is not available. */
+  onReport?: () => void;
 }
 
 /** Profile card shown when you approach or tap a player. Private messages go through the Messages tab. */
-export function ProfileCard({ player, onClose, moderation, canOpenProfile }: Props) {
+export function ProfileCard({ player, onClose, moderation, canOpenProfile, onReport }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   return (
@@ -65,6 +67,7 @@ export function ProfileCard({ player, onClose, moderation, canOpenProfile }: Pro
                 }}
               />
             ) : null}
+            {onReport ? <Button label={t('moderation.report.button')} icon="flag-outline" variant="ghost" onPress={onReport} /> : null}
             {moderation ? (
               <>
                 <Button label={t('multiplayer.profileCard.mute10Minutes')} icon="volume-mute-outline" variant="secondary" onPress={moderation.onMute} />

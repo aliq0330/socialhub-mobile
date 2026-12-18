@@ -10,6 +10,7 @@ import friends from './friends.ts';
 import games from './games.ts';
 import home from './home.ts';
 import messages from './messages.ts';
+import moderation from './moderation.ts';
 import modules from './modules.ts';
 import multiplayer from './multiplayer.ts';
 import navigation from './navigation.ts';
@@ -20,4 +21,4 @@ import settings from './settings.ts';
 import venues from './venues.ts';
 import voice from './voice.ts';
 
-export const tr = { auth, avatar, avatarCreator, common, communities, create, events, explore, friends, games, home, messages, modules, multiplayer, navigation, notifications, profile, rewards, settings, venues, voice } as const;
+export const tr = { auth, avatar, avatarCreator, common, communities, create, events, explore, friends, games, home, messages, moderation, modules, multiplayer, navigation, notifications, profile, rewards, settings, venues, voice } as const;

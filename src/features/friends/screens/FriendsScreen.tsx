@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
@@ -133,7 +133,8 @@ function BlockedTab() {
 export function FriendsScreen() {
   const t = useT();
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>('friends');
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<Tab>(params.tab === 'blocked' || params.tab === 'requests' ? params.tab : 'friends');
   const incoming = useFriendRequests('incoming');
   const pending = incoming.data?.length ?? 0;
   return (

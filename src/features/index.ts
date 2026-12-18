@@ -67,6 +67,27 @@ export {
 } from './avatar';
 export { FindFriendsScreen, FriendsScreen, usePresenceHeartbeat } from './friends';
 
+// Trust & safety (Phase 9): the person's own tools and the staff panel.
+export {
+  AccountStatusScreen,
+  AdminAppealsScreen,
+  AdminAuditScreen,
+  AdminCommunitiesScreen,
+  AdminCommunityScreen,
+  AdminEconomyScreen,
+  AdminHomeScreen,
+  AdminReportScreen,
+  AdminReportsScreen,
+  AdminRoomScreen,
+  AdminRoomsScreen,
+  AdminSecurityScreen,
+  AdminStaffScreen,
+  AdminUserScreen,
+  AdminUsersScreen,
+  MutedPeopleScreen,
+  MyReportsScreen,
+} from './moderation';
+
 // Screens that route files re-export. Routes import from here, never from deep paths.
 export { ChannelScreen, CommunitiesScreen, CommunityCreateScreen, CommunityManageScreen, CommunityMembersScreen, CommunityScreen, JoinCommunityScreen } from './communities';
 export { ExploreScreen } from './discovery';

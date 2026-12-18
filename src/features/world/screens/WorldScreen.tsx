@@ -11,6 +11,7 @@ import { Button, Icon, IconButton, Text } from '@/shared/components';
 import { useVenueTypes } from '@/features/venues';
 import { useIsModuleAvailable } from '@/core/modules';
 import { VenueGameTables } from '@/features/games';
+import { ReportSheet } from '@/features/moderation';
 
 import { getEmote } from '../engine/interactions';
 import type { PlayerInfo } from '../engine/types';
@@ -71,6 +72,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const focused = useIsFocused();
   const { engine, frame, events, error } = useWorldEngine(active, !focused);
   const gamesAvailable = useIsModuleAvailable('games');
+  const reportsAvailable = useIsModuleAvailable('moderation');
   const venueName = useVenueTypes().find((x) => x.definition.id === active?.room.venueId)?.definition.name;
 
   const [yaw, setYaw] = useState(0);
@@ -83,6 +85,8 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const [runTrial, setRunTrial] = useState(false);
   const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'emotes' | 'settings' | 'games'>('none');
   const [selected, setSelected] = useState<string | null>(null);
+  // Phase 9: the person being reported from the profile card (the card closes first; one sheet at a time).
+  const [reporting, setReporting] = useState<PlayerInfo | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const joystick = useRef({ x: 0, y: 0 });
   /** The renderer puts its name-tag tap handler here; the camera surface calls it for a short tap. */
@@ -339,6 +343,14 @@ export function WorldScreen({ roomId }: { roomId: string }) {
         player={selectedInfo}
         onClose={() => setSelected(null)}
         canOpenProfile={live}
+        onReport={
+          live && reportsAvailable && selectedInfo && selectedInfo.userId !== me.userId
+            ? () => {
+                setReporting(selectedInfo);
+                setSelected(null);
+              }
+            : undefined
+        }
         moderation={
           canModerate && selectedInfo && selectedInfo.userId !== me.userId
             ? {
@@ -359,6 +371,16 @@ export function WorldScreen({ roomId }: { roomId: string }) {
             : undefined
         }
       />
+      {reportsAvailable ? (
+        <ReportSheet
+          visible={reporting !== null}
+          onClose={() => setReporting(null)}
+          targetKind="room_participant"
+          targetId={reporting?.userId ?? ''}
+          contextId={active.room.id}
+          targetName={reporting?.displayName}
+        />
+      ) : null}
       <RoomSettingsSheet
         visible={sheet === 'settings'}
         room={{ ...active.room, members: (frame?.others.length ?? 0) + 1 }}

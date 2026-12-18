@@ -16,7 +16,9 @@ Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buray
 | moderator | moderatör | |
 | kick / remove from room | Odadan çıkar | "Kick" yazılmaz |
 | ban | Odadan yasakla | Geçmiş: "Bu odadan yasaklandınız." |
-| mute | Sustur | |
+| mute | Sustur | Kişisel susturma (bildirim gelmez): "Sessize al" / "Sesi aç" |
+| report (verb / noun) | Bildir / şikayet | Düğme "Bildir"; kayıt "şikayet" ("Şikayetlerim"). "bildirim" = notification, karıştırma |
+| suspend / restrict / appeal | askıya al / kısıtla / itiraz | Faz 9 |
 | invite | davet | |
 | capacity | kapasite | |
 | password | şifre | "parola" kullanılmaz (uygulamada 16 yerde "şifre") |
