@@ -1,0 +1,74 @@
+import type { Rng } from './math.ts';
+import { createRng } from './math.ts';
+import type { Outbox } from './room.ts';
+import { NightfallRoom } from './room.ts';
+
+/**
+ * Rooms of one server: quick match (fills the fullest open public room of the asked team size, else opens a new one) and private rooms
+ * joined by a 5-letter code. Empty rooms close after a minute. Pure: the transport calls `step()` at the tick rate.
+ */
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const MAX_ROOMS = 200;
+
+export class Matchmaker {
+  readonly rooms = new Map<string, NightfallRoom>();
+  private readonly rng: Rng;
+  private readonly out: (code: string) => Outbox;
+
+  constructor(seed: number, out: (code: string) => Outbox) {
+    this.rng = createRng(seed);
+    this.out = out;
+  }
+
+  private newCode(): string {
+    for (;;) {
+      let c = '';
+      for (let i = 0; i < 5; i++) c += CODE_CHARS[Math.floor(this.rng.next() * CODE_CHARS.length)];
+      if (!this.rooms.has(c)) return c;
+    }
+  }
+
+  create(size: number, priv: boolean): NightfallRoom | null {
+    if (this.rooms.size >= MAX_ROOMS) return null;
+    const code = this.newCode();
+    const room = new NightfallRoom({ code, priv, size, seed: Math.floor(this.rng.next() * 2 ** 31) }, this.out(code));
+    this.rooms.set(code, room);
+    return room;
+  }
+
+  /** The best public room for a quick match: same team size, has space; a lobby first (fullest), then a running match with a free slot. */
+  quick(size: number): NightfallRoom | null {
+    let best: NightfallRoom | null = null;
+    let bestScore = -1;
+    for (const r of this.rooms.values()) {
+      if (r.priv || r.size !== size || !r.hasRoom()) continue;
+      const score = (r.phase === 'lobby' || r.phase === 'countdown' ? 1000 : 0) + r.playerCount;
+      if (score > bestScore) {
+        best = r;
+        bestScore = score;
+      }
+    }
+    return best ?? this.create(size, false);
+  }
+
+  get(code: string): NightfallRoom | null {
+    return this.rooms.get(code) ?? null;
+  }
+
+  step(): void {
+    for (const [code, r] of this.rooms) {
+      r.step();
+      if (r.playerCount === 0 && r.emptyFor > 60) this.rooms.delete(code);
+    }
+  }
+
+  stats(): { rooms: number; players: number; matches: number } {
+    let players = 0;
+    let matches = 0;
+    for (const r of this.rooms.values()) {
+      players += r.connectedCount();
+      if (r.phase === 'match') matches++;
+    }
+    return { rooms: this.rooms.size, players, matches };
+  }
+}

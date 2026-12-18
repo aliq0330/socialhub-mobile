@@ -379,16 +379,33 @@ describe('the old models and animations are gone', () => {
   it('no avatar-creator, avatar-stylized or characters assets remain', () => {
     for (const dir of ['avatar-creator', 'avatar-stylized', 'characters']) assert.ok(!existsSync(join(ROOT, 'assets', dir)), dir);
   });
-  it('the only GLB files under assets/ are the three of the avatars and the registered garments', () => {
+  // RULES.md M.6: the NIGHTFALL game's own soldier, weapon and prop models (requested by the owner on 2026-12-18) live in
+  // assets/nightfall/ and are never avatars; that folder is checked by the next test instead.
+  const glbs = (dir: string): string[] => {
     const found: string[] = [];
-    const walk = (dir: string) => {
-      for (const e of readdirSync(dir, { withFileTypes: true })) {
-        const p = join(dir, e.name);
+    const walk = (d: string) => {
+      for (const e of readdirSync(d, { withFileTypes: true })) {
+        const p = join(d, e.name);
         if (e.isDirectory()) walk(p);
         else if (e.name.endsWith('.glb')) found.push(p.slice(ROOT.length + 1));
       }
     };
-    walk(join(ROOT, 'assets'));
-    assert.deepEqual(found.sort(), ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
+    walk(dir);
+    return found.sort();
+  };
+  it('the only GLB files under assets/ are the three of the avatars and the registered garments (plus the NIGHTFALL game folder)', () => {
+    const found = glbs(join(ROOT, 'assets')).filter((p) => !p.startsWith('assets/nightfall/'));
+    assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
+  });
+  it('NIGHTFALL has one soldier model, its weapons and props, each listed with its licence', () => {
+    const found = glbs(join(ROOT, 'assets', 'nightfall'));
+    const licence = readFileSync(join(ROOT, 'assets', 'nightfall', 'THIRD_PARTY.md'), 'utf8');
+    const characters = found.filter((p) => !p.includes('/weapons/') && !p.includes('/props/'));
+    assert.deepEqual(characters, ['assets/nightfall/models/soldier.glb'], 'one game character only');
+    for (const p of found) {
+      const rel = p.replace('assets/nightfall/models/', '');
+      const listed = licence.includes(`\`${rel}\``) || (rel.startsWith('props/') && licence.includes('`props/*.glb`'));
+      assert.ok(listed, `${p} is not in assets/nightfall/THIRD_PARTY.md`);
+    }
   });
 });
