@@ -39,9 +39,9 @@ No secret or API key is needed: the two values in `render.yaml` (Supabase URL an
 3. Connect the repository `aliq0330/socialhub-mobile` (give Render access to it when GitHub asks).
 4. Render finds `render.yaml` and shows one service, `nightfall-server` (built from the `main` branch; every push to `main` redeploys it).
 5. **Apply** / **Deploy Blueprint**. The first build takes 2-4 minutes. When it is "Live", the service page shows its address, for example
-   `https://nightfall-server.onrender.com` (Render may add a suffix if the name is taken).
+   `https://nightfall-server.onrender.com` (Render adds a suffix if the name is taken; the owner's service is `https://nightfall-server-73fm.onrender.com`).
 6. Check it: open `https://<address>/health` (shows `ok`) and `https://<address>/status`.
-7. The game's address is `wss://<address-without-https>/ws`. The app's default is `wss://nightfall-server.onrender.com/ws`
+7. The game's address is `wss://<address-without-https>/ws`. The app's default is `wss://nightfall-server-73fm.onrender.com/ws`
    (`client/settingsModel.ts`, `DEFAULT_SERVER_URL`). If Render gave another name, either tell Claude the address (the default is changed in
    code) or type it in the game: NIGHTFALL → Settings → Game server.
 
