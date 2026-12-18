@@ -4,6 +4,8 @@ import { assetBaseUrl, isSupabaseConfigured, supabaseConfig } from '@/core/confi
 import { supabase } from '@/services/supabase/client';
 
 import { AuthController } from '../authController';
+
+import { MockAccountDeletionService, SupabaseAccountDeletionService, type AccountDeletionService } from './accountDeletion';
 import type { Profile } from '../types';
 
 import type { AuthService } from './authService';
@@ -64,6 +66,7 @@ export interface AccountServices {
   userSettings: UserSettingsService;
   privacySettings: PrivacySettingsService;
   storage: StorageService;
+  deletion: AccountDeletionService;
 }
 
 /**
@@ -84,6 +87,7 @@ function createServices(): AccountServices {
         assetBaseUrl,
         transport: xhrUploadTransport,
       }),
+      deletion: new SupabaseAccountDeletionService(supabase),
     };
   }
   return {
@@ -92,6 +96,7 @@ function createServices(): AccountServices {
     userSettings: new MockUserSettingsService(),
     privacySettings: new MockPrivacySettingsService(),
     storage: new MockStorageService(),
+    deletion: new MockAccountDeletionService(),
   };
 }
 

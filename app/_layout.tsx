@@ -2,14 +2,17 @@ import { Stack, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 
+import { startAnalytics, useScreenTracking } from '@/core/analytics';
 import { AppGateScreen, startAppGate, useAppGateDecision } from '@/core/appGate';
 import { bootstrapModules } from '@/core/bootstrap';
 import { BootReport, markBoot, startBootDiagnostics } from '@/core/diagnostics';
 import { useStackScreenOptions } from '@/core/navigation';
+import { OfflineBanner, startNetworkMonitor } from '@/core/network';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useTheme } from '@/core/theme';
 import { AuthErrorScreen, AuthLoadingScreen, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
 import { useT } from '@/core/i18n';
+import { startTelemetry } from '@/services';
 import { installWebAlert } from '@/shared/utils';
 
 // Start-up trail first: if a later step kills the app, the next launch shows where it stopped (Android closed by itself, no device log).
@@ -21,6 +24,11 @@ markBoot('modules');
 startAppGate();
 // React Native Web's Alert.alert does nothing; show those dialogs with the browser's alert/confirm instead.
 installWebAlert();
+// Error reports and anonymous analytics go to the project's own Supabase; nothing is installed without a backend (docs/ANALYTICS_SPECIFICATION.md).
+startTelemetry();
+startAnalytics();
+// Connection state: pauses queries while offline, shows the offline notice, probes until the server answers again.
+startNetworkMonitor();
 
 function RootStack() {
   const t = useT();
@@ -31,6 +39,8 @@ function RootStack() {
   useAccountRuntime();
   // Lets friends see you as online (only if you allow it in privacy settings).
   usePresenceHeartbeat();
+  // Route patterns only (`/chat/[id]`), never ids; respects the analytics switch in Settings.
+  useScreenTracking();
   const gate = useAppGateDecision();
   const pathname = usePathname();
   useEffect(() => markBoot(`auth:${status}`), [status]);
@@ -63,6 +73,23 @@ function RootStack() {
           <Stack.Screen name="rewards/wallet" options={{ title: t('rewards.wallet.title') }} />
           <Stack.Screen name="rewards/gifts" options={{ title: t('rewards.gifts.title') }} />
           <Stack.Screen name="rewards/showcase" options={{ title: t('rewards.showcase.title') }} />
+          <Stack.Screen name="safety/reports" options={{ title: t('moderation.titles.myReports') }} />
+          <Stack.Screen name="safety/muted" options={{ title: t('moderation.titles.muted') }} />
+          <Stack.Screen name="safety/status" options={{ title: t('moderation.titles.accountStatus') }} />
+          <Stack.Screen name="admin/index" options={{ title: t('moderation.titles.admin') }} />
+          <Stack.Screen name="admin/users" options={{ title: t('moderation.titles.adminUsers') }} />
+          <Stack.Screen name="admin/user/[id]" options={{ title: t('moderation.titles.adminUser') }} />
+          <Stack.Screen name="admin/reports" options={{ title: t('moderation.titles.adminReports') }} />
+          <Stack.Screen name="admin/report/[id]" options={{ title: t('moderation.titles.adminReport') }} />
+          <Stack.Screen name="admin/appeals" options={{ title: t('moderation.titles.adminAppeals') }} />
+          <Stack.Screen name="admin/security" options={{ title: t('moderation.titles.adminSecurity') }} />
+          <Stack.Screen name="admin/audit" options={{ title: t('moderation.titles.adminAudit') }} />
+          <Stack.Screen name="admin/rooms" options={{ title: t('moderation.titles.adminRooms') }} />
+          <Stack.Screen name="admin/room/[id]" options={{ title: t('moderation.titles.adminRoom') }} />
+          <Stack.Screen name="admin/communities" options={{ title: t('moderation.titles.adminCommunities') }} />
+          <Stack.Screen name="admin/community/[id]" options={{ title: t('moderation.titles.adminCommunity') }} />
+          <Stack.Screen name="admin/economy" options={{ title: t('moderation.titles.adminEconomy') }} />
+          <Stack.Screen name="admin/staff" options={{ title: t('moderation.titles.adminStaff') }} />
           <Stack.Screen name="games/index" options={{ headerShown: false }} />
           <Stack.Screen name="games/[gameId]/index" options={{ title: t('common.shared.games') }} />
           <Stack.Screen name="games/[gameId]/new" options={{ title: t('games.create.title') }} />
@@ -91,6 +118,7 @@ function RootStack() {
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="edit-profile" options={{ title: t('common.shared.editProfile') }} />
           <Stack.Screen name="privacy" options={{ title: t('common.shared.privacy') }} />
+          <Stack.Screen name="delete-account" options={{ title: t('profile.deleteAccount.title') }} />
           <Stack.Screen name="user/[username]" options={{ title: t('common.shared.profile') }} />
           <Stack.Screen name="friends" options={{ title: t('common.shared.friends') }} />
           <Stack.Screen name="find-friends" options={{ title: t('common.shared.findPeople') }} />
@@ -115,6 +143,7 @@ function RootStack() {
         {/* Email links land here in any state; the screen finishes the sign-in and routes onward. */}
         <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
       </Stack>
+      <OfflineBanner />
     </>
   );
 }

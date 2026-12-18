@@ -46,6 +46,8 @@
     "@types/react": "~19.3.0",
     "@types/three": "^0.166.0",
     "esbuild": "0.28.2",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "~58.0.4",
     "meshoptimizer": "1.3.0",
     "three-mesh-bvh": "0.10.1",
     "typescript": "~6.0.3"
@@ -63,7 +65,8 @@
     "racing:verifier": "node tools/racing/build-verifier.mjs",
     "studio:build": "node tools/garment-studio/build.mjs",
     "studio:import": "node tools/garment-studio/src/import/cli.ts",
-    "studio:check": "tsc -p tools/garment-studio/tsconfig.json --noEmit && node --test \"tools/garment-studio/__tests__/*.test.ts\""
+    "studio:check": "tsc -p tools/garment-studio/tsconfig.json --noEmit && node --test \"tools/garment-studio/__tests__/*.test.ts\"",
+    "lint": "eslint ."
   },
   "private": true
 }

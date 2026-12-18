@@ -1,6 +1,7 @@
 import { isSupabaseConfigured, supabaseConfig } from '@/core/config';
 import { xhrUploadTransport } from '@/features/account/public';
 import { supabase } from '@/services/supabase/client';
+import { newId } from '@/shared/utils/id';
 
 import type { ChatServices } from './chatService';
 import { MockAttachmentService, MockChatService, MockRealtimeService } from './mock/mockChatService';
@@ -8,15 +9,7 @@ import { SupabaseAttachmentService } from './supabase/supabaseAttachments';
 import { SupabaseChatService } from './supabase/supabaseChatService';
 import { SupabaseRealtimeService } from './supabase/supabaseRealtime';
 
-const randomId = (): string => {
-  const c = globalThis.crypto;
-  if (c && typeof c.randomUUID === 'function') return c.randomUUID();
-  // Same shape as a v4 UUID; used only for storage file names and message ids, never for secrets.
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (ch) => {
-    const r = Math.floor(Math.random() * 16);
-    return (ch === 'x' ? r : (r & 0x3) | 0x8).toString(16);
-  });
-};
+const randomId = newId;
 
 /** The one place that chooses between the real backend and the labelled in-memory demo. */
 function createServices(): ChatServices {

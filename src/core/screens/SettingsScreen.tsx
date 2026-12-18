@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
-import { isSupabaseConfigured, supabaseConfig } from '@/core/config';
+import { environmentIssues, isSupabaseConfigured, releaseInfo, supabaseConfig } from '@/core/config';
 import {
   moduleDescription,
   moduleName,
@@ -14,7 +14,7 @@ import {
   type ModuleState,
 } from '@/core/modules';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { ActionMenu, Badge, Button, Icon, ListGroup, ListRow, NavBar, Screen, Segmented, Text, Toggle, type IconName } from '@/shared/components';
+import { ActionMenu, Badge, Button, Icon, ListGroup, ListRow, NavBar, Notice, Screen, Segmented, Text, Toggle, type IconName } from '@/shared/components';
 import { useSettingsStore, type ThemePreference } from '@/store/settingsStore';
 import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, translate, useLanguage, useLanguageStore, useT } from '@/core/i18n';
 
@@ -110,6 +110,8 @@ export function SettingsScreen() {
   const sections = useContributions('settingsSections');
   const footer = useContributions('settingsFooter');
   const themePreference = useSettingsStore((s) => s.themePreference);
+  const analyticsEnabled = useSettingsStore((s) => s.analyticsEnabled);
+  const setAnalyticsEnabled = useSettingsStore((s) => s.setAnalyticsEnabled);
   const setThemePreference = useSettingsStore((s) => s.setThemePreference);
   const language = useLanguage();
   const chooseLanguage = useLanguageStore((s) => s.choose);
@@ -142,6 +144,15 @@ export function SettingsScreen() {
         <Section key={id} />
       ))}
 
+      <ListGroup title={t('settings.usageData.section')}>
+        <ListRow
+          title={t('settings.usageData.title')}
+          subtitle={t('settings.usageData.hint')}
+          chevron={false}
+          trailing={<Toggle value={analyticsEnabled} onValueChange={setAnalyticsEnabled} accessibilityLabel={t('settings.usageData.title')} />}
+        />
+      </ListGroup>
+
       <View style={{ gap: 12 }}>
         <ListGroup title={t('settings.settingsScreen.features')}>
           {modules.map((state) => (
@@ -153,9 +164,27 @@ export function SettingsScreen() {
 
       <ListGroup title={t('settings.settingsScreen.about')}>
         <ListRow title={t('settings.settingsScreen.backend')} subtitle={backendLabel} />
-        <ListRow title={t('settings.settingsScreen.version')} subtitle={Constants.expoConfig?.version ?? t('settings.settingsScreen.unknownVersion')} />
+        <ListRow
+          title={t('settings.settingsScreen.version')}
+          subtitle={
+            Constants.expoConfig?.version
+              ? releaseInfo.build
+                ? t('settings.release.versionBuild', { version: Constants.expoConfig.version, build: releaseInfo.build })
+                : Constants.expoConfig.version
+              : t('settings.settingsScreen.unknownVersion')
+          }
+        />
+        <ListRow title={t('settings.release.environment')} subtitle={t(`settings.release.env.${releaseInfo.env}`)} />
         <ListRow title={t('settings.settingsScreen.data')} subtitle={t('settings.settingsScreen.contentBuildDemoDataStored')} />
       </ListGroup>
+
+      {environmentIssues.length > 0 ? (
+        <Notice
+          tone={environmentIssues.some((i) => i.severity === 'error') ? 'error' : 'warning'}
+          title={t('settings.release.issuesTitle')}
+          message={environmentIssues.map((i) => t(`settings.release.issue.${i.code}`)).join('\n')}
+        />
+      ) : null}
 
       {footer.map(({ id, component: Section }) => (
         <Section key={id} />

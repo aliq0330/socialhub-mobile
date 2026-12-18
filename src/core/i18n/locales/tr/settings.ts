@@ -117,4 +117,29 @@ export default {
     enableBody_other: '{{names}} gerekiyor. Onları da açalım mı?',
     enableTitle: '{{name}} etkinleştirilsin mi?',
   },
+  usageData: {
+    section: 'Kullanım verileri',
+    title: 'Anonim kullanım verisi paylaş',
+    hint: 'Hangi ekran ve özelliklerin kullanıldığı ve uygulamanın ne kadar hızlı çalıştığı. Mesajlarınız, adınız ya da hesabınız asla gönderilmez. Kapatınca bu telefondan gönderilenler de silinir.',
+  },
+  release: {
+    environment: 'Ortam',
+    versionBuild: '{{version}} (derleme {{build}})',
+    issuesTitle: 'Derleme ayarları',
+    env: {
+      development: 'Geliştirme',
+      staging: 'Test (staging)',
+      production: 'Üretim',
+    },
+    issue: {
+      secret_key: 'Uygulama ayarlarında gizli bir sunucu anahtarı bulundu ve yok sayıldı. O anahtarı yenileyin.',
+      backend_missing: 'Sunucu adresi ayarlanmamış; uygulama demo modunda çalışıyor.',
+      backend_invalid_url: 'Sunucu adresi geçerli bir URL değil.',
+      insecure_url: 'Sunucu adresi https kullanmıyor.',
+      local_backend: 'Bu derleme yerel bir sunucu adresine bağlanıyor.',
+      env_unset: 'Derleme ortamı ayarlanmamış (EXPO_PUBLIC_APP_ENV); üretim ortamı varsayıldı.',
+      staging_uses_production: 'Bu test (staging) derlemesi üretim projesini kullanıyor.',
+      production_other_project: 'Bu üretim derlemesi üretim projesinden farklı bir proje kullanıyor.',
+    },
+  },
 } as const;

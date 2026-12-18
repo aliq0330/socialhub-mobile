@@ -53,6 +53,8 @@ npm ci                    # install
 npx tsc --noEmit          # typecheck (must be clean)
 npm test                  # node --test "src/**/*.test.ts" (includes the translation checks)
 npm run i18n:check        # translation + hard-coded-text checks only
+npm run lint              # ESLint (0 errors required; warnings are the React Compiler backlog)
+node tools/check-migrations.mjs  # migration names, rollbacks, RLS, no secrets
 npm run studio:check      # garment studio typecheck + tests (studio:build, studio:import: docs/GARMENT-STUDIO.md)
 npx expo install <pkg>    # install native-capable packages (never plain npm install)
 ```
@@ -74,7 +76,7 @@ Manual fallbacks (needs the credentials on the environment, never in the repo):
 
 ## Phases
 1, 1.1 shell + venue engine (mock), 2 accounts/profiles, 3 avatar + friends, 4 realtime world, 5 Turkish/English localization (all merged); 5-chat realtime messaging, groups and communities (`docs/PHASE-5-CHAT-COMMUNITIES.md`; PR open, not merged).
-SocialHub Racing (multiplayer racing, other players as ghosts) is done phase by phase; resume it from `docs/HANDOFF-RACING.md`.
+9 trust & safety and moderation (`docs/PHASE-9-TRUST-SAFETY.md`, rules RULES.md section N; PR open). 10 performance, analytics, release (`docs/PHASE-10-PERFORMANCE-RELEASE.md`; builds on Phase 9, PR open). SocialHub Racing (multiplayer racing, other players as ghosts) is done phase by phase; resume it from `docs/HANDOFF-RACING.md`.
 NIGHTFALL (tactical bomb FPS) plays on its own authoritative WebSocket server, not Supabase (`server/nightfall/`, Render Blueprint `render.yaml`): `docs/NIGHTFALL.md`, `docs/NIGHTFALL-SERVER.md`, RULES.md J.11.
 Check `git log`, open PRs and `PROJECT_PROGRESS.md` for the current state; `docs/PHASE-*.md` say exactly what is and is not proven.
 Known unverified areas: no physical-device run, no room with more than 3 real users, Supabase plan quotas, 3D performance, voice/video (interface only).

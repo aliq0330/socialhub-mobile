@@ -23,6 +23,11 @@ export default {
   demoDataNotice: {
     demoDataBackendConnectedYet: 'Demo data. No backend is connected yet.',
   },
+  enforcement: {
+    rateLimited: 'You are doing that too often. Please wait a little and try again.',
+    restricted: 'Your account is limited and cannot do this right now. See Settings, Safety, Account status.',
+    suspended: 'Your account is suspended. See Settings, Safety, Account status to appeal.',
+  },
   errorState: {
     somethingWentWrong: 'Something went wrong',
     weCouldLoadContentCheck: 'We could not load this content. Check your connection and try again.',
@@ -138,5 +143,8 @@ export default {
     justNow: 'Just now',
     today: 'Today',
     tomorrow: 'Tomorrow',
+  },
+  network: {
+    offline: 'No connection. Changes will load when you are back online.',
   },
 } as const;

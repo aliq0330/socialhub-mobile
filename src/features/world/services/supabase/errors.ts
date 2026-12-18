@@ -7,6 +7,8 @@ const CODES: readonly string[] = [
   'invalid_input', 'forbidden', 'not_in_room', 'session_replaced', 'removed', 'moved', 'timed_out', 'muted', 'rate_limited',
   // Backend codes the world screens also handle; surfaced under 'unknown' for the engine but with their own text.
   'too_many_rooms', 'capacity_below_members', 'event_full', 'event_not_live', 'too_early', 'too_many_events',
+  // Phase 9 enforcement
+  'account_suspended', 'account_restricted',
 ];
 
 const MESSAGES: Record<string, string> = {
@@ -34,6 +36,8 @@ const MESSAGES: Record<string, string> = {
   get event_not_live() { return translate('multiplayer.errors.eventStartedYet'); },
   get too_early() { return translate('multiplayer.errors.startEventUp15Minutes'); },
   get too_many_events() { return translate('multiplayer.errors.tooManyUpcomingEvents'); },
+  get account_suspended() { return translate('common.enforcement.suspended'); },
+  get account_restricted() { return translate('common.enforcement.restricted'); },
   get network() { return translate('multiplayer.errors.internetConnectionServerCouldReached'); },
   get unknown() { return translate('common.shared.somethingWentWrongPleaseTry'); },
 };

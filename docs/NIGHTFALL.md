@@ -128,7 +128,7 @@ not an avatar (RULES.md M.6). About 5.8 MB in total.
 
 ## 8. Test results (as run on 2026-12-18; nothing here is a phone run)
 
-Also in PROJECT_PROGRESS.md section 10bl.
+Also in PROJECT_PROGRESS.md section 10bn.
 
 | What | How | Result |
 | --- | --- | --- |
