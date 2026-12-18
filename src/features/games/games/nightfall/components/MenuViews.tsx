@@ -1,0 +1,332 @@
+import { useState } from 'react';
+import { Pressable, Share, View } from 'react-native';
+
+import { formatNumber, useT } from '@/core/i18n';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { Button, Icon, IconButton, ListGroup, ListRow, Notice, StatCell, Text, TextField } from '@/shared/components';
+import { confirmAction } from '@/shared/utils';
+
+import type { NightfallClient, OverInfo } from '../client/net.ts';
+import { useNightfallNet } from '../client/net.ts';
+import { useNightfallSettings } from '../client/settingsStore.ts';
+import type { Team } from '../engine/map.ts';
+import { MAX_TEAM_SIZE, MIN_TEAM_SIZE, NAME_MAX, cleanCode, cleanName } from '../engine/protocol.ts';
+
+/**
+ * The NIGHTFALL screens around a match: the main menu (name, team size, quick match, private room, join by code), the room lobby
+ * (teams, ready, countdown), the match results, the career numbers and the rules. Every action goes to the game server through
+ * `NightfallClient`; nothing here decides anything about a match.
+ */
+const createStyles = (t: Theme) => ({
+  col: { gap: t.spacing.lg },
+  block: { gap: t.spacing.sm },
+  row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm, alignItems: 'center' as const },
+  stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md },
+  teams: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.md },
+  team: { flexGrow: 1, flexBasis: 240, gap: t.spacing.xs, padding: t.spacing.md, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary },
+  player: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, minHeight: 36 },
+  playerName: { flex: 1 },
+  pill: { paddingHorizontal: t.spacing.sm, paddingVertical: 2, borderRadius: t.radius.pill, backgroundColor: t.colors.surface },
+  pillOn: { backgroundColor: t.colors.primarySoft },
+  stats: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.md },
+  stat: { flexBasis: 96, flexGrow: 1 },
+  bigTitle: { fontSize: 34, lineHeight: 40, fontWeight: '900' as const, letterSpacing: 2 },
+  code: { fontSize: 28, lineHeight: 34, fontWeight: '900' as const, letterSpacing: 6 },
+  card: { padding: t.spacing.lg, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary, gap: t.spacing.sm },
+});
+
+export type MenuPage = 'home' | 'loadout' | 'settings' | 'career' | 'howto';
+
+// ---------------------------------------------------------------- Main menu
+
+export function MenuView({ client, onPage, token }: { client: NightfallClient; onPage: (p: MenuPage) => void; token: string | null }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const settings = useNightfallSettings((s) => s.settings);
+  const update = useNightfallSettings((s) => s.update);
+  const status = useNightfallNet((s) => s.status);
+  const error = useNightfallNet((s) => s.error);
+  const [code, setCode] = useState('');
+  const [nameDraft, setNameDraft] = useState(settings.name);
+  const size = settings.gameplay.teamSize;
+  const name = cleanName(nameDraft);
+  const busy = status === 'connecting';
+
+  const go = (kind: 'quick' | 'create' | 'join') => {
+    if (!name) return;
+    if (name !== settings.name) update((s) => ({ ...s, name }));
+    const intent = kind === 'join' ? { kind, code: cleanCode(code) ?? '' } : { kind, size };
+    client.connect(settings.serverUrl, name, token, intent);
+  };
+  const setSize = (n: number) => update((s) => ({ ...s, gameplay: { ...s.gameplay, teamSize: Math.max(MIN_TEAM_SIZE, Math.min(MAX_TEAM_SIZE, n)) } }));
+  const validCode = cleanCode(code) !== null;
+
+  return (
+    <View style={styles.col}>
+      <View style={styles.block}>
+        <Text style={styles.bigTitle}>{t('nightfall.title')}</Text>
+        <Text variant="caption" tone="secondary">{t('nightfall.subtitle')}</Text>
+      </View>
+
+      <TextField
+        label={t('nightfall.menu.name')}
+        value={nameDraft}
+        onChangeText={setNameDraft}
+        maxLength={NAME_MAX}
+        autoCorrect={false}
+        helper={t('nightfall.menu.nameHelper')}
+        error={nameDraft.trim().length > 0 && !name ? t('nightfall.errors.name') : null}
+        icon="person-outline"
+      />
+      <Text variant="caption" tone="muted">{token ? t('nightfall.menu.signedIn') : t('nightfall.menu.guest')}</Text>
+
+      <View style={styles.block}>
+        <Text variant="bodyStrong">{t('nightfall.menu.teamSize')}</Text>
+        <View style={styles.stepper}>
+          <IconButton icon="remove" label={t('nightfall.menu.teamSize')} onPress={() => setSize(size - 1)} disabled={size <= MIN_TEAM_SIZE} />
+          <Text variant="title">{t('nightfall.menu.teamSizeValue', { n: size })}</Text>
+          <IconButton icon="add" label={t('nightfall.menu.teamSize')} onPress={() => setSize(size + 1)} disabled={size >= MAX_TEAM_SIZE} />
+        </View>
+      </View>
+
+      {status === 'error' && error ? (
+        <Notice tone="error" message={t(`nightfall.errors.${error}`)} />
+      ) : null}
+      {busy ? (
+        <View style={styles.card}>
+          <Text variant="bodyStrong">{t('nightfall.menu.connecting')}</Text>
+          <Text variant="caption" tone="secondary">{t('nightfall.menu.serverNote')}</Text>
+          <Button variant="ghost" label={t('nightfall.menu.cancel')} onPress={() => client.close()} />
+        </View>
+      ) : (
+        <View style={styles.block}>
+          <Button label={t('nightfall.menu.quickMatch')} icon="flash" disabled={!name} onPress={() => go('quick')} fullWidth />
+          <Text variant="caption" tone="secondary">{t('nightfall.menu.quickMatchHint')}</Text>
+          <Button label={t('nightfall.menu.createRoom')} icon="lock-closed-outline" variant="secondary" disabled={!name} onPress={() => go('create')} fullWidth />
+          <Text variant="caption" tone="secondary">{t('nightfall.menu.createRoomHint')}</Text>
+          <View style={styles.row}>
+            <View style={{ flex: 1, minWidth: 160 }}>
+              <TextField
+                label={t('nightfall.menu.codeLabel')}
+                value={code}
+                onChangeText={(v) => setCode(v.toUpperCase())}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                maxLength={5}
+                helper={t('nightfall.menu.codeHelper')}
+              />
+            </View>
+            <Button label={t('nightfall.menu.join')} variant="secondary" disabled={!name || !validCode} onPress={() => go('join')} />
+          </View>
+          {status === 'error' ? <Button variant="ghost" icon="refresh" label={t('nightfall.errors.retry')} disabled={!name} onPress={() => go('quick')} /> : null}
+        </View>
+      )}
+
+      <ListGroup>
+        <ListRow title={t('nightfall.menu.loadout')} icon="construct-outline" onPress={() => onPage('loadout')} />
+        <ListRow title={t('nightfall.menu.settings')} icon="settings-outline" onPress={() => onPage('settings')} />
+        <ListRow title={t('nightfall.menu.career')} icon="stats-chart-outline" onPress={() => onPage('career')} />
+        <ListRow title={t('nightfall.menu.howToPlay')} icon="help-circle-outline" onPress={() => onPage('howto')} />
+      </ListGroup>
+      <Text variant="caption" tone="muted">{t('nightfall.menu.serverNote')}</Text>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- Lobby
+
+export function LobbyView({ client }: { client: NightfallClient }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  const lobby = useNightfallNet((s) => s.lobby);
+  const myId = useNightfallNet((s) => s.myId);
+  const status = useNightfallNet((s) => s.status);
+  if (!lobby) return null;
+  const me = lobby.players.find((p) => p.id === myId);
+  const running = lobby.phase === 'match' || lobby.phase === 'over';
+  const list = (team: Team) => {
+    const ps = lobby.players.filter((p) => p.team === team);
+    const free = Math.max(0, lobby.size - ps.length);
+    return (
+      <View style={styles.team}>
+        <Text variant="bodyStrong" tone={team === 'attackers' ? 'accent' : 'info'}>{t(`nightfall.lobby.${team}`)}</Text>
+        {ps.map((p) => (
+          <View key={p.id} style={styles.player}>
+            <Icon name={p.ready ? 'checkmark-circle' : 'ellipse-outline'} size={18} color={p.ready ? colors.success : colors.textMuted} />
+            <Text variant="body" numberOfLines={1} style={styles.playerName}>
+              {p.id === myId ? `${p.name} (${t('nightfall.lobby.you')})` : p.name}
+            </Text>
+            {p.verified ? <Icon name="shield-checkmark" size={16} color={colors.info} /> : null}
+            {!p.connected ? <Text variant="caption" tone="danger">{t('nightfall.lobby.offline')}</Text> : null}
+            <View style={[styles.pill, p.ready && styles.pillOn]}>
+              <Text variant="caption">{p.ready ? t('nightfall.lobby.ready') : t('nightfall.lobby.notReady')}</Text>
+            </View>
+          </View>
+        ))}
+        {Array.from({ length: Math.min(free, 10) }, (_, i) => (
+          <View key={`free${i}`} style={styles.player}>
+            <Icon name="person-add-outline" size={18} color={colors.textMuted} />
+            <Text variant="caption" tone="muted">{t('nightfall.lobby.empty')}</Text>
+          </View>
+        ))}
+        {me && me.team !== team && !running ? (
+          <Button compact variant="ghost" label={team === 'attackers' ? t('nightfall.lobby.switchToAttackers') : t('nightfall.lobby.switchToDefenders')} onPress={() => client.setTeam(team)} />
+        ) : null}
+      </View>
+    );
+  };
+  const share = () => {
+    void Share.share({ message: t('nightfall.lobby.shareCode', { code: lobby.code }) }).catch(() => undefined);
+  };
+  return (
+    <View style={styles.col}>
+      <View style={styles.block}>
+        <Text variant="caption" tone="secondary">{lobby.priv ? t('nightfall.lobby.private') : t('nightfall.lobby.public')}</Text>
+        <Pressable onPress={share} accessibilityRole="button" accessibilityLabel={t('nightfall.lobby.shareCode', { code: lobby.code })} style={styles.row}>
+          <Text style={styles.code}>{lobby.code}</Text>
+          <Icon name="share-outline" size={22} color={colors.primary} />
+        </Pressable>
+        <Text variant="caption" tone="secondary">{t('nightfall.lobby.shareCode', { code: lobby.code })}</Text>
+        <Text variant="caption" tone="secondary">{t('nightfall.lobby.players', { count: lobby.players.length, max: lobby.size * 2 })}</Text>
+      </View>
+      {status === 'reconnecting' ? <Notice tone="warning" message={t('nightfall.menu.reconnecting')} /> : null}
+      {lobby.phase === 'countdown' ? (
+        <View style={styles.card}>
+          <Text variant="title">{t('nightfall.lobby.countdown', { count: Math.ceil(lobby.countdown) })}</Text>
+        </View>
+      ) : running ? (
+        <Notice tone="info" message={t('nightfall.lobby.matchRunning')} />
+      ) : (
+        <Text variant="caption" tone="secondary">{t('nightfall.lobby.waiting')}</Text>
+      )}
+      <View style={styles.teams}>
+        {list('attackers')}
+        {list('defenders')}
+      </View>
+      <View style={styles.row}>
+        {me && !running ? (
+          <Button icon={me.ready ? 'close-circle-outline' : 'checkmark-circle-outline'} label={me.ready ? t('nightfall.lobby.unsetReady') : t('nightfall.lobby.setReady')} variant={me.ready ? 'secondary' : 'primary'} onPress={() => client.setReady(!me.ready)} />
+        ) : null}
+        <Button icon="exit-outline" variant="ghost" label={t('nightfall.lobby.leave')} onPress={() => client.leave()} />
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- Results
+
+export function ResultsView({ client, over, onBack }: { client: NightfallClient; over: OverInfo; onBack: () => void }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const ms = client.matchStats;
+  const outcome = over.win === null ? 'draw' : over.win === over.myTeam ? 'victory' : 'defeat';
+  const mvpName = over.mvp > 0 ? client.nameOf(over.mvp) : null;
+  const cells: { k: keyof typeof ms; label: string }[] = [
+    { k: 'kills', label: t('nightfall.results.kills') },
+    { k: 'deaths', label: t('nightfall.results.deaths') },
+    { k: 'assists', label: t('nightfall.results.assists') },
+    { k: 'headshots', label: t('nightfall.results.headshots') },
+    { k: 'damage', label: t('nightfall.results.damage') },
+    { k: 'plants', label: t('nightfall.results.plants') },
+    { k: 'defuses', label: t('nightfall.results.defuses') },
+  ];
+  return (
+    <View style={styles.col}>
+      <Text style={styles.bigTitle} tone={outcome === 'victory' ? 'success' : outcome === 'defeat' ? 'danger' : 'primary'}>
+        {t(`nightfall.results.${outcome}`)}
+      </Text>
+      <Text variant="title">{t('nightfall.results.final', { a: over.sa, d: over.sd })}</Text>
+      {mvpName ? <Text variant="bodyStrong" tone="accent">{t('nightfall.results.mvp', { name: mvpName })}</Text> : null}
+      <Text variant="bodyStrong">{t('nightfall.results.yourMatch')}</Text>
+      <View style={styles.stats}>
+        {cells.map((c) => (
+          <View key={c.k} style={styles.stat}>
+            <StatCell value={formatNumber(ms[c.k])} label={c.label} />
+          </View>
+        ))}
+      </View>
+      <View style={styles.row}>
+        <Button label={t('nightfall.results.backToRoom')} icon="people-outline" onPress={onBack} />
+        <Button label={t('nightfall.results.leave')} icon="exit-outline" variant="ghost" onPress={() => client.leave()} />
+      </View>
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- Career
+
+export function CareerView() {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const stats = useNightfallSettings((s) => s.stats);
+  const resetStats = useNightfallSettings((s) => s.resetStats);
+  const kd = stats.deaths > 0 ? stats.kills / stats.deaths : stats.kills;
+  const cells: [string, string][] = [
+    [t('nightfall.career.matches'), formatNumber(stats.matches)],
+    [t('nightfall.career.wins'), formatNumber(stats.wins)],
+    [t('nightfall.career.losses'), formatNumber(stats.losses)],
+    [t('nightfall.career.draws'), formatNumber(stats.draws)],
+    [t('nightfall.career.kills'), formatNumber(stats.kills)],
+    [t('nightfall.career.deaths'), formatNumber(stats.deaths)],
+    [t('nightfall.career.kd'), formatNumber(kd, { maximumFractionDigits: 2, minimumFractionDigits: 2 })],
+    [t('nightfall.career.headshots'), formatNumber(stats.headshots)],
+    [t('nightfall.career.damage'), formatNumber(stats.damage)],
+    [t('nightfall.career.plants'), formatNumber(stats.plants)],
+    [t('nightfall.career.defuses'), formatNumber(stats.defuses)],
+    [t('nightfall.career.mvps'), formatNumber(stats.mvps)],
+  ];
+  return (
+    <View style={styles.col}>
+      {stats.matches === 0 ? <Notice tone="info" message={t('nightfall.career.empty')} /> : null}
+      <View style={styles.stats}>
+        {cells.map(([label, value]) => (
+          <View key={label} style={styles.stat}>
+            <StatCell value={value} label={label} />
+          </View>
+        ))}
+      </View>
+      <Button
+        variant="ghost"
+        icon="trash-outline"
+        label={t('nightfall.career.reset')}
+        disabled={stats.matches === 0}
+        onPress={() =>
+          confirmAction({
+            title: t('nightfall.career.resetTitle'),
+            message: t('nightfall.career.empty'),
+            confirmLabel: t('nightfall.career.resetConfirm'),
+            cancelLabel: t('nightfall.menu.cancel'),
+            destructive: true,
+            onConfirm: resetStats,
+          })
+        }
+      />
+    </View>
+  );
+}
+
+// ---------------------------------------------------------------- How to play
+
+export function HowToView() {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const parts = [
+    ['goalTitle', 'goal'],
+    ['moneyTitle', 'money'],
+    ['bombTitle', 'bomb'],
+    ['controlsTitle', 'controls'],
+    ['keysTitle', 'keys'],
+    ['fairTitle', 'fair'],
+  ] as const;
+  return (
+    <View style={styles.col}>
+      {parts.map(([h, b]) => (
+        <View key={h} style={styles.block}>
+          <Text variant="bodyStrong">{t(`nightfall.howto.${h}`)}</Text>
+          <Text variant="body" tone="secondary">{t(`nightfall.howto.${b}`)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}

@@ -99,6 +99,7 @@ function RootStack() {
           <Stack.Screen name="games/history" options={{ title: t('games.history.title') }} />
           <Stack.Screen name="games/solo/subway" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/racing" options={{ headerShown: false }} />
+          <Stack.Screen name="games/solo/nightfall" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/subway-leaderboard" options={{ title: t('games.subway.board.title') }} />
           <Stack.Screen name="games/solo/racing-leaderboard" options={{ title: t('games.racingRoom.board.title') }} />
           <Stack.Screen name="communities" options={{ title: t('common.shared.communities') }} />

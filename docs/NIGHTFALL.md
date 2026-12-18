@@ -1,0 +1,152 @@
+# NIGHTFALL – Tactical Bomb FPS
+
+A first-person tactical shooter in the games module: two teams (attackers and defenders, 1v1 up to 10v10, 4v4 by default), a bomb that the
+attackers plant at site A or B and the defenders stop or defuse, money and a buy menu between rounds. It plays only online, against other
+people, on the NIGHTFALL game server (`docs/NIGHTFALL-SERVER.md`). Route: `/games/solo/nightfall` (games home → "Play alone" → NIGHTFALL card;
+the route sits under `solo/` for its place on the games home, the game itself is multiplayer). iOS, Android and the web build share the code.
+
+Status labels (2026-12-18, RULES.md J.1): see §8. In short: server, rules and network code are tested with real independent clients
+(`LOCAL_SERVER_VERIFIED`), the app screens were driven in a desktop browser and an emulated phone browser against a real server
+(`WEB_TESTED`, software rendering); **not run on a phone (`DEVICE_TESTED` is not claimed), and the Render server is not deployed yet**.
+
+## 1. Rules
+
+- Rounds: 12 seconds buy time (frozen), 1:55 round, 40 s bomb timer, 6 s between rounds; first to 7 wins, sides swap after round 6
+  (money reset), 6-6 after 12 rounds is a draw. A match needs at least 2 players, one per team, everybody ready; a 5 s countdown starts it.
+- Win a round: eliminate the other team; attackers also by the bomb exploding, defenders by defusing it or by the clock running out
+  without a plant. A team whose players all left loses by forfeit (60 s).
+- Bomb: one attacker carries it (dropped on death, picked up by walking over it). Plant: inside site A or B, standing still, hold Use 3.2 s.
+  Defuse: within 1.6 m, hold Use 10 s (5 s with a kit). Letting go cancels. The explosion damages everyone nearby.
+- Money: start $800 (max $9000). Win $3250 ($3500 by bomb or defuse); loss $1900 + $500 per earlier loss in a row (max $3400); a plant gives
+  the whole attacking team $800 and the planter $300 more, a defuse $300; kills pay by weapon (below). Buying only inside your buy zone,
+  during buy time and 15 s into the round.
+- Grenades: HE ($300; 1.6 s fuse, up to 98 damage within 7 m, less through armour and with distance), smoke ($300; 17 s cloud that blocks
+  sight, also for the server's visibility filter). Armour: kevlar $650, helmet $350 more, kit $400 (defenders).
+
+| Weapon (in-game name) | Style | Price | Damage | RPM | Mag/reserve | Reload s | Kill reward | Side |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Volk AR | AK-style rifle | 2700 | 36 | 600 | 30/90 | 2.45 | 300 | attackers |
+| Talon M4 | M4-style rifle | 3100 | 33 | 667 | 30/90 | 3.05 | 300 | defenders |
+| Hornet SMG | MP5-style SMG | 1500 | 27 | 800 | 30/120 | 2.6 | 600 | both |
+| Longbow | bolt-action sniper, 4x scope | 4750 | 115 | 41 | 5/30 | 3.6 | 100 | both |
+| Breacher | pump shotgun | 1200 | 24 × 9 pellets | 68 | 7/32 | shell by shell | 900 | both |
+| Viper | Glock-style pistol (start) | 200 | 28 | 400 | 20/120 | 2.2 | 300 | both |
+| Judge | Deagle-style heavy pistol | 700 | 63 | 222 | 7/35 | 2.2 | 300 | both |
+| Knife | always carried | – | 40 slash, 65 stab, 180 backstab | – | – | – | 1500 | both |
+
+Head ×4, stomach ×1.25, legs ×0.75; armour absorbs body hits (and head hits with a helmet) by each weapon's armour penetration. Spread grows
+when moving, jumping and spraying and shrinks when crouching and aiming; every weapon has its own recoil pattern. All numbers live in
+`engine/weapons.ts` and `engine/economy.ts` and are used by both the server and the screens (stat bars, buy menu, how-to text).
+
+## 2. The map: Abandoned Industrial District
+
+128 × 104 m, night and rain (`engine/map.ts` is the single source for collision, sites, spawns and buy zones; `render/world.ts` draws exactly
+those boxes). Attacker spawn in the south, defender spawn in the north between the sites; site A in the north-west yard by the warehouse,
+site B in the north-east by the loading docks. Routes: long west street, the factory hall in the middle (with a control room upstairs reached
+by stairs), the east alley and the canal side. Cover from car and APC wrecks, barriers, sandbags, containers, crates, pallets, tyres, pipes and
+a water tower (CC0 models whose collision boxes are tested against the built models). Breakable glass in the office windows (server-side
+state: a broken pane no longer stops bullets for anyone). Wet asphalt with lamp reflections and puddles, rain streaks and splashes,
+flickering street lamps with light cones, fog, smoke, lit and dark windows, a distant skyline, lightning with thunder. Every walkable route
+is checked by a test (`engine.test.ts`: both teams can walk from their spawn to both sites; no spawn inside a solid; stairs climbable).
+
+## 3. Code map
+
+```
+src/features/games/games/nightfall/
+  engine/      pure, deterministic, shared with the server: map, movement (30 Hz), combat, weapons, economy, protocol, room
+               (authoritative match), matchmaker, netclient (clock, interpolation, prediction + reconciliation)
+  client/      net.ts (WebSocket client, reconnect, zustand UI store), input.ts, useKeyboardMouse.ts, useGyroAim.ts, audio.ts
+               (expo-audio, 3D panning by position and distance), settingsModel.ts / settingsStore.ts (persisted settings,
+               loadouts, career), hud.ts (HUD frame store), orientation.ts (landscape lock)
+  render/      three.js: world, characters (soldier GLB, blended animations, crouch leg IK, team colours), viewmodel (first-person
+               arms and weapon: draw, fire, reload, inspect, ADS, recoil), effects (tracers, muzzle flash, impacts, blood, glass,
+               explosions, smoke, rain), preview (3D weapon showroom), view (camera, quality), loader / textures / assetFiles
+  components/  NightfallStage (GL view + 30 Hz input loop), NightfallHud, TouchControls, BuyMenu, Scoreboard, LoadoutView,
+               SettingsPanel, MenuViews (menu, lobby, results, career, how to play), MatchView
+  screens/     NightfallScreen (route screen: menu → lobby → match → results)
+server/nightfall/   Node WebSocket server (hub.ts, server.ts), esbuild bundle
+tools/nightfall/    asset build scripts, nav graph, live test clients
+assets/nightfall/   models, textures, audio + THIRD_PARTY.md (all CC0)
+```
+
+The network code knows nothing about rendering: `client/net.ts` + `engine/netclient.ts` produce snapshots, predicted local state and
+events; the stage reads them every frame. Wire format and authority: `docs/NIGHTFALL-SERVER.md`.
+
+### Networking
+- Client → server: one input command per 33 ms, quantised exactly like the server reads it (`wireRound`), so the phone predicts the same
+  numbers. Server → client: a snapshot per tick (30 Hz) with your own full state, visible players only, round, bomb, grenades, smokes,
+  dropped items and events; the scoreboard every second.
+- Prediction: the phone moves its own player immediately and replays unconfirmed commands when a snapshot arrives; positions are rounded to
+  millimetres on both sides (`quantizeMove`). Corrections smaller than 2 cm are ignored. Others are drawn 100 ms in the past, interpolated.
+- Shots are shown at once on the phone (muzzle flash, sound, recoil) but hits, damage and kills only come from the server.
+- Reconnection: a dropped connection retries every 1.5 s for 90 s with the secret rejoin token and gets the same seat, team, money and
+  weapons back. Closing the game screen leaves the room.
+- Scale: rooms of any team size 1..10 (10v10); each player gets only what they can see, so bandwidth grows slowly with the room size
+  (measured: about 11 KB/s per client in 1v1 and about 17 KB/s per client in 4v4; 10v10 was not measured).
+
+## 4. Controls
+
+- **Phone (landscape):** left joystick (push fully forward to sprint), drag anywhere on the right to look, big fire button (drag on it while
+  shooting to aim), small second fire button next to the joystick, aim (hold or tap, setting), reload, switch weapon, use (lights up where
+  you can plant or defuse), jump, crouch (toggle). Top right: quick buy (your loadout), buy menu, scoreboard, pause menu. Dead: "Next
+  player" to change the teammate you watch. Two fingers work at once (react-native-gesture-handler).
+- **Gyroscope aim** (expo-sensors): on/off, sensitivity, separate aiming sensitivity, horizontal and vertical each on/off, invert each,
+  calibration (measures the sensor's drift while the phone lies still), follows the screen orientation; a small dead zone removes jitter.
+- **Keyboard and mouse (web):** WASD/arrows, mouse look with pointer lock (click the view; Esc releases), left click fire, right click aim,
+  middle click knife stab, wheel or 1-6 weapons, Q last weapon, R reload, Space jump, Ctrl/C crouch, Shift sprint, E/F use, G drop, B buy,
+  Tab scoreboard (hold), Esc pause menu. A browser on a touch device gets the touch controls instead.
+
+## 5. Settings (persisted on the device, `nightfall:settings:v1`)
+
+Graphics: presets Ultra / High / Medium / Low / Very low and Custom (changing any value makes it Custom), a device-based suggestion
+(web with a large screen: High, other web: Medium, iPhone: Medium, Android: Low), resolution scale 50-100 %, shadows off/low/high, textures
+low/high, rain-smoke-particle amount, wet reflections, number of moving lights (0-8), view distance 50-160 m, anti-aliasing, FPS limit
+30/45/60/unlimited, automatic quality drop (three 2-second windows below 72 % of the target frame rate lower the preset by one step), FPS and
+ping display. Controls: look sensitivity, aiming sensitivity, invert Y, button size, left-handed layout, hold-to-aim, gyroscope (§4).
+Sound: master, effects, ambience, interface. Gameplay: field of view 60-100°, crosshair colour and size, minimap. Game server address.
+Reset to defaults (keeps name and server). Loadouts per side and the career numbers (matches, wins, losses, draws, kills, deaths, K/D,
+headshots, damage, plants, defuses, MVPs) are stored on the device too and never sent anywhere.
+
+## 6. Presentation
+
+- Characters: one CC0 soldier model for both teams, tinted per team (attackers warm, defenders blue), with idle, walk, run, sprint, crouch
+  (leg IK so feet stay on the ground), jump, aim, shoot, reload, death, plant and defuse, blended by speed and state; the held weapon is
+  attached to the right hand bone.
+- First person: arms and the held weapon with draw, fire (kick and recoil), reload, ADS, knife slash and stab, sniper scope overlay.
+- Effects: tracers, muzzle flashes and light, impact sparks and dust, blood, breaking glass, HE explosion with light and shake, smoke cloud,
+  rain with splashes, lightning.
+- Audio: real recorded sounds (Freesound CC0, list in `assets/nightfall/THIRD_PARTY.md`), positioned by direction and distance (stereo
+  panning and fall-off), wet or dry footsteps, bomb beeps that speed up, rain and city ambience, thunder.
+- HUD: health and armour, money, ammo and weapon slots, round clock and score, alive counts, bomb state, kill feed, dynamic crosshair, hit
+  marker, damage direction, plant/defuse progress, minimap (teammates, visible enemies, the bomb), scoreboard, round result banners.
+
+## 7. Assets and licences
+
+All 3D models, textures and sounds are CC0 (Quaternius, ambientCG, Freesound), listed file by file with source page and licence in
+`assets/nightfall/THIRD_PARTY.md`; nothing is taken from another game, weapon names are invented. The soldier model is a game character,
+not an avatar (RULES.md M.6). About 5.8 MB in total.
+
+## 8. Test results (as run on 2026-12-18; nothing here is a phone run)
+
+Also in PROJECT_PROGRESS.md section 10bn.
+
+| What | How | Result |
+| --- | --- | --- |
+| Engine and room rules | `node --test` (`engine.test.ts`, `room.test.ts`, 33 tests): map reachability, movement determinism, combat, armour, recoil, grenades, protocol hardening, 8-player lobby, buying, headshots, walls stop bullets, plant → explosion, defuse with kit, time-out, half time and draw, faster-than-30 Hz cheat, fire rate and ammo, no data about hidden enemies, hidden bomb carrier, reconnect, weapon drop/pickup | pass |
+| Full app test suite | `npm test`, `npx tsc --noEmit`, `npm run i18n:check` | 1202/1202 pass, typecheck clean, 63/63 |
+| Live 4v4, 8 independent clients | `node tools/nightfall/live-match.mjs 8 4 25` (8 separate processes, real WebSockets, local server, one client drops and rejoins) | **7/7 PASS**: match ended 7-1 for the attackers after 10.2 min (8 rounds), every client saw the same result, 34 kills = 34 deaths, 2 plants, 121 purchases, the dropped client got its seat back, no protocol errors; snapshot gap p50/p99 33/38 ms; server ticks over budget 2 of 18 000; 15-37 prediction corrections per client (max 0.29 m), at weapon switches and plant start; about 17 KB/s per client |
+| Live 1v1 | `node tools/nightfall/live-match.mjs 2 1 4` | 4 min, 6 rounds, 6 kills, corrections 6 per client (max 0.047 m); stopped by the time limit (match not finished, no plant: the attacker won every round by elimination) |
+| App screens in a browser | web export + Playwright: desktop Chromium (English) and an emulated iPhone 13 landscape (Turkish, touch), two real players against a local server: menu, loadout with 3D preview, settings, private room, join by code, ready, countdown, match with HUD and touch controls, buy menu, keyboard movement and fire, scoreboard | works; software rendering only (about 10 FPS, not a performance figure) |
+| Phone (Expo Go) | – | **not done** |
+| Render deployment | – | **not done** (needs the owner's Render account, §"Deploying on Render" in NIGHTFALL-SERVER.md) |
+
+## 9. Known limitations
+
+- Not run on a real phone: frame rate, touch feel, gyroscope, audio latency and landscape lock on iOS/Android are unverified.
+- The server must be deployed once on Render by the owner; until then the app's default address does not answer (the menu shows the
+  connection error with a retry; a local server can be entered in Settings).
+- One map. One character model for both teams (tinted). No voice chat, no friends invite into a room (share the code), no ranked
+  matchmaking or skill rating, no spectating of enemies, no replays.
+- Anti-cheat is server authority and data hiding only (no aim-bot detection, no bans).
+- The free Render plan sleeps after 15 minutes without players (first connection then takes up to a minute).
+- Career numbers are local to the device.

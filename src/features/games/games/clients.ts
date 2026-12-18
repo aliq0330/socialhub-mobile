@@ -14,3 +14,9 @@ export const GAME_CLIENTS: readonly GameClient[] = [triviaClient, wordChainClien
 
 /** The typed clients of the two games that bring their own routes (their `screens` keep their real prop types). */
 export { racingClient, subwayClient };
+
+/**
+ * NIGHTFALL is not a platform room game: it plays on its own real-time game server (docs/NIGHTFALL-SERVER.md) and brings its own
+ * route (/games/solo/nightfall), so it has no definition or room view; only its screen is listed here for the module entry.
+ */
+export { NightfallScreen } from './nightfall/screens/NightfallScreen';

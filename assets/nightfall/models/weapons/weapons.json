@@ -1,0 +1,82 @@
+{
+ "volk": {
+  "source": "AssaultRifle_2",
+  "length": 0.88,
+  "muzzle": [
+   0,
+   0.0531,
+   -0.4664
+  ],
+  "triangles": 1306
+ },
+ "talon": {
+  "source": "AssaultRifle2_2",
+  "length": 0.84,
+  "muzzle": [
+   0.0002,
+   0.0491,
+   -0.4704
+  ],
+  "triangles": 1796
+ },
+ "hornet": {
+  "source": "SubmachineGun_5",
+  "length": 0.62,
+  "muzzle": [
+   0,
+   0.0294,
+   -0.2976
+  ],
+  "triangles": 1440
+ },
+ "longbow": {
+  "source": "SniperRifle_3",
+  "length": 1.18,
+  "muzzle": [
+   -0.0133,
+   0.0068,
+   -0.7072
+  ],
+  "triangles": 1722
+ },
+ "breacher": {
+  "source": "Shotgun_1",
+  "length": 1,
+  "muzzle": [
+   0.0005,
+   0.0285,
+   -0.67
+  ],
+  "triangles": 1270
+ },
+ "viper": {
+  "source": "Pistol_5",
+  "length": 0.19,
+  "muzzle": [
+   0,
+   0.0382,
+   -0.148
+  ],
+  "triangles": 968
+ },
+ "judge": {
+  "source": "Pistol_4",
+  "length": 0.27,
+  "muzzle": [
+   0,
+   0.0681,
+   -0.2022
+  ],
+  "triangles": 1320
+ },
+ "knife": {
+  "source": "Bayonet",
+  "length": 0.3,
+  "muzzle": [
+   -0.0002,
+   0.0068,
+   -0.2508
+  ],
+  "triangles": 240
+ }
+}

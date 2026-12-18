@@ -1,0 +1,1661 @@
+import type { Box, MapDef, SiteId, SpawnPoint, Team } from './map.ts';
+import { MAPS, collisionBoxes, inRect, siteAt } from './map.ts';
+import type { Rng, V3 } from './math.ts';
+import { createRng, q2, q3 } from './math.ts';
+import type { Cmd, MoveState } from './movement.ts';
+import { BTN, DT, SPEED_RUN, TICK_HZ, eyeHeight, groundSpeed, newMoveState, quantizeMove, stepMove } from './movement.ts';
+import type { GrenadeState, HitGroup } from './combat.ts';
+import { GROUP_MULT, applyArmor, blastDamage, bombDamage, lineOfSight, playerHitBoxes, rayBox, rayWorld, spreadDir, stepGrenade } from './combat.ts';
+import type { BuyItem, WeaponDef, WeaponId } from './weapons.ts';
+import { EQUIPMENT, GRENADES, GRENADE_ROLL_SPEED, GRENADE_SPEED, KNIFE_HEAVY, WEAPONS, canTeamBuy, inaccuracy, rangedDamage, recoilOffset } from './weapons.ts';
+import { RULES, SCORE, addMoney, lossReward, winReward } from './economy.ts';
+import type {
+  BombWire,
+  ClientMsg,
+  CmdWithTime,
+  GameEvent,
+  GrenadeWire,
+  ItemWire,
+  LobbyState,
+  MeState,
+  RoomPhase,
+  RosterEntry,
+  RoundEndReason,
+  RoundPhase,
+  RoundWire,
+  ScoreWire,
+  ServerMsg,
+  Slot,
+  SmokeWire,
+  WirePlayer,
+} from './protocol.ts';
+import { HELD, PF, SLOT } from './protocol.ts';
+
+/**
+ * One NIGHTFALL room: the lobby (teams, ready, countdown) and the authoritative match simulation. It does no I/O: the server feeds it
+ * parsed client messages and calls `step()` 30 times a second; everything for the clients goes out through `out`. The same class runs
+ * in the Node server (server/nightfall) and in the tests (which drive real rooms with many independent players).
+ */
+export interface RoomOptions {
+  code: string;
+  priv: boolean;
+  /** Players per team (1..10). */
+  size: number;
+  seed: number;
+  mapId?: string;
+}
+
+export type Outbox = (playerId: number, msg: ServerMsg) => void;
+
+export interface JoinInfo {
+  name: string;
+  userId: string | null;
+  verified: boolean;
+  rejoin: string;
+}
+
+interface Gun {
+  id: WeaponId;
+  mag: number;
+  reserve: number;
+}
+
+interface Hist {
+  tick: number;
+  x: number;
+  y: number;
+  z: number;
+  crouch: number;
+  alive: boolean;
+}
+
+interface Action {
+  k: 'plant' | 'defuse';
+  start: number;
+  dur: number;
+}
+
+export interface RoomPlayer {
+  id: number;
+  name: string;
+  userId: string | null;
+  verified: boolean;
+  rejoin: string;
+  team: Team;
+  ready: boolean;
+  connected: boolean;
+  /** Room time when the socket closed, -1 while connected. */
+  goneAt: number;
+  inMatch: boolean;
+  mv: MoveState;
+  alive: boolean;
+  hp: number;
+  armor: number;
+  helmet: boolean;
+  kit: boolean;
+  money: number;
+  primary: Gun | null;
+  secondary: Gun | null;
+  he: number;
+  smoke: number;
+  bomb: boolean;
+  slot: Slot;
+  lastGunSlot: Slot;
+  /** The player's own command clock (seconds): weapon timers run on it, it advances one DT per applied command. */
+  clock: number;
+  drawUntil: number;
+  reloadUntil: number;
+  nextFire: number;
+  shots: number;
+  lastShot: number;
+  bloom: number;
+  buttons: number;
+  queue: CmdWithTime[];
+  lastSeq: number;
+  tokens: number;
+  rt: number;
+  action: Action | null;
+  hist: Hist[];
+  firedAt: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  score: number;
+  mvps: number;
+  damage: number;
+  roundKills: number;
+  roundDamage: Map<number, number>;
+  ping: number;
+  events: GameEvent[];
+  malformed: number;
+}
+
+interface Item {
+  id: number;
+  kind: WeaponId;
+  gun: Gun;
+  x: number;
+  y: number;
+  z: number;
+}
+
+interface BombState {
+  state: 'carried' | 'dropped' | 'planted' | 'defused' | 'exploded' | 'none';
+  carrier: number;
+  x: number;
+  y: number;
+  z: number;
+  site: SiteId | null;
+  explodeAt: number;
+  planter: number;
+}
+
+interface Smoke {
+  x: number;
+  y: number;
+  z: number;
+  until: number;
+  r: number;
+}
+
+const HISTORY = 12;
+const LAG_COMP_TICKS = 9;
+const MAX_QUEUE = 12;
+const MAX_TOKENS = 8;
+const PER_TICK = 4;
+const ASSIST_DAMAGE = 40;
+const PICKUP_R = 1.0;
+const OTHER: Record<Team, Team> = { attackers: 'defenders', defenders: 'attackers' };
+
+function freshPlayer(id: number, info: JoinInfo, team: Team): RoomPlayer {
+  return {
+    id,
+    name: info.name,
+    userId: info.userId,
+    verified: info.verified,
+    rejoin: info.rejoin,
+    team,
+    ready: false,
+    connected: true,
+    goneAt: -1,
+    inMatch: false,
+    mv: newMoveState(0, 0, 0, 0),
+    alive: false,
+    hp: 0,
+    armor: 0,
+    helmet: false,
+    kit: false,
+    money: RULES.startMoney,
+    primary: null,
+    secondary: null,
+    he: 0,
+    smoke: 0,
+    bomb: false,
+    slot: SLOT.SECONDARY,
+    lastGunSlot: SLOT.SECONDARY,
+    clock: 0,
+    drawUntil: 0,
+    reloadUntil: -1,
+    nextFire: 0,
+    shots: 0,
+    lastShot: -10,
+    bloom: 0,
+    buttons: 0,
+    queue: [],
+    lastSeq: -1,
+    tokens: 2,
+    rt: 0,
+    action: null,
+    hist: [],
+    firedAt: -100,
+    kills: 0,
+    deaths: 0,
+    assists: 0,
+    score: 0,
+    mvps: 0,
+    damage: 0,
+    roundKills: 0,
+    roundDamage: new Map(),
+    ping: 0,
+    events: [],
+    malformed: 0,
+  };
+}
+
+const fullGun = (id: WeaponId): Gun => ({ id, mag: WEAPONS[id].mag, reserve: WEAPONS[id].reserve });
+
+export class NightfallRoom {
+  readonly code: string;
+  readonly priv: boolean;
+  readonly size: number;
+  readonly map: MapDef;
+  readonly boxes: Box[];
+  private readonly out: Outbox;
+  private readonly rng: Rng;
+  readonly players = new Map<number, RoomPlayer>();
+  private nextId = 1;
+  phase: RoomPhase = 'lobby';
+  private countdownEnd = 0;
+  tick = 0;
+  time = 0;
+  /** Seconds since the room was last non-empty (the matchmaker closes empty rooms). */
+  emptyFor = 0;
+  private lobbyDirty = true;
+
+  // Match state.
+  roundNo = 0;
+  roundPhase: RoundPhase = 'buy';
+  private phaseEnd = 0;
+  private liveStart = 0;
+  score: Record<Team, number> = { attackers: 0, defenders: 0 };
+  private lossStreak: Record<Team, number> = { attackers: 0, defenders: 0 };
+  private roundWinner: Team | null = null;
+  private roundWhy: RoundEndReason | null = null;
+  private bomb: BombState = { state: 'none', carrier: -1, x: 0, y: 0, z: 0, site: null, explodeAt: 0, planter: -1 };
+  private grenades: GrenadeState[] = [];
+  private smokes: Smoke[] = [];
+  private items: Item[] = [];
+  private brokenGlass = new Set<number>();
+  private nextObj = 1;
+  private globalEvents: GameEvent[] = [];
+  private teamEvents: Record<Team, GameEvent[]> = { attackers: [], defenders: [] };
+  private overEnd = 0;
+  private emptyTeamSince: Record<Team, number> = { attackers: -1, defenders: -1 };
+  private visible = new Map<number, Set<number>>();
+  private spotted = new Set<number>();
+  matchesPlayed = 0;
+
+  constructor(opts: RoomOptions, out: Outbox) {
+    this.code = opts.code;
+    this.priv = opts.priv;
+    this.size = Math.max(1, Math.min(10, Math.round(opts.size)));
+    this.map = MAPS[opts.mapId ?? 'industrial'] ?? (MAPS.industrial as MapDef);
+    this.boxes = collisionBoxes(this.map);
+    this.out = out;
+    this.rng = createRng(opts.seed);
+  }
+
+  // ------------------------------------------------------------------ membership
+
+  get playerCount(): number {
+    return this.players.size;
+  }
+
+  connectedCount(): number {
+    let n = 0;
+    for (const p of this.players.values()) if (p.connected) n++;
+    return n;
+  }
+
+  teamCount(team: Team, connectedOnly = false): number {
+    let n = 0;
+    for (const p of this.players.values()) if (p.team === team && (!connectedOnly || p.connected)) n++;
+    return n;
+  }
+
+  /** Can a new player get a place now (lobby, countdown, or a match with a free slot)? */
+  hasRoom(): boolean {
+    if (this.phase === 'over') return false;
+    return this.players.size < this.size * 2;
+  }
+
+  join(info: JoinInfo): number | null {
+    if (!this.hasRoom()) return null;
+    const team: Team = this.teamCount('attackers') <= this.teamCount('defenders') ? 'attackers' : 'defenders';
+    const id = this.nextId++;
+    const p = freshPlayer(id, info, team);
+    this.players.set(id, p);
+    this.lobbyDirty = true;
+    if (this.phase === 'match') {
+      // Joins a running match: waits for the next round, starts with the opening money.
+      p.inMatch = true;
+      p.clock = this.time;
+      this.globalEvents.push({ k: 'join', p: id });
+      this.sendMatchInfo(p);
+      this.broadcastRoster();
+    }
+    return id;
+  }
+
+  findByRejoin(token: string): RoomPlayer | null {
+    for (const p of this.players.values()) if (p.rejoin === token) return p;
+    return null;
+  }
+
+  /** A socket came back with its rejoin token. */
+  reconnect(id: number): boolean {
+    const p = this.players.get(id);
+    if (!p) return false;
+    p.connected = true;
+    p.goneAt = -1;
+    p.queue = [];
+    p.tokens = 2;
+    this.lobbyDirty = true;
+    if (this.phase === 'match' || this.phase === 'over') {
+      this.sendMatchInfo(p);
+      this.broadcastRoster();
+    }
+    return true;
+  }
+
+  disconnect(id: number): void {
+    const p = this.players.get(id);
+    if (!p) return;
+    p.connected = false;
+    p.goneAt = this.time;
+    p.ready = false;
+    p.queue = [];
+    p.buttons = 0;
+    this.cancelAction(p);
+    this.lobbyDirty = true;
+    if (this.phase === 'lobby' || this.phase === 'countdown') {
+      // In the lobby a closed socket is gone after a short wait (see step).
+    } else if (p.bomb && p.alive) {
+      this.dropBomb(p);
+    }
+  }
+
+  leave(id: number): void {
+    const p = this.players.get(id);
+    if (!p) return;
+    if (this.phase === 'match' && p.alive) {
+      if (p.bomb) this.dropBomb(p);
+      this.dropGun(p);
+      p.alive = false;
+    }
+    this.players.delete(id);
+    this.visible.delete(id);
+    this.lobbyDirty = true;
+    if (this.phase === 'match') {
+      this.globalEvents.push({ k: 'leave', p: id });
+      this.broadcastRoster();
+    }
+  }
+
+  // ------------------------------------------------------------------ messages
+
+  handle(id: number, msg: ClientMsg): void {
+    const p = this.players.get(id);
+    if (!p) return;
+    switch (msg.t) {
+      case 'team':
+        if (this.phase !== 'lobby' && this.phase !== 'countdown') return;
+        this.switchTeam(p, msg.team);
+        return;
+      case 'ready':
+        if (this.phase !== 'lobby' && this.phase !== 'countdown') return;
+        p.ready = msg.on;
+        this.lobbyDirty = true;
+        return;
+      case 'in':
+        if (this.phase !== 'match' && this.phase !== 'over') return;
+        for (const c of msg.c) {
+          if (c.seq <= p.lastSeq) continue;
+          const last = p.queue.at(-1)?.seq ?? p.lastSeq;
+          if (c.seq <= last) continue;
+          p.queue.push(c);
+        }
+        // A client that floods commands (speed hack) loses the oldest ones.
+        if (p.queue.length > MAX_QUEUE) p.queue.splice(0, p.queue.length - MAX_QUEUE);
+        return;
+      case 'buy':
+        if (this.phase === 'match') this.buy(p, msg.item);
+        return;
+      case 'drop':
+        if (this.phase === 'match') this.dropCurrent(p);
+        return;
+      case 'pong':
+        p.ping = Math.max(0, Math.min(2000, Math.round(this.time * 1000 - msg.s)));
+        return;
+      default:
+        return;
+    }
+  }
+
+  private switchTeam(p: RoomPlayer, want: Team | 'auto'): void {
+    const team: Team = want === 'auto' ? (this.teamCount('attackers') <= this.teamCount('defenders') ? 'attackers' : 'defenders') : want;
+    if (team === p.team) return;
+    if (this.teamCount(team) >= this.size) return;
+    p.team = team;
+    p.ready = false;
+    this.lobbyDirty = true;
+  }
+
+  lobbyState(): LobbyState {
+    return {
+      code: this.code,
+      priv: this.priv,
+      size: this.size,
+      phase: this.phase,
+      countdown: this.phase === 'countdown' ? Math.max(0, Math.ceil(this.countdownEnd - this.time)) : 0,
+      players: [...this.players.values()].map((p) => ({ id: p.id, name: p.name, team: p.team, ready: p.ready, connected: p.connected, verified: p.verified })),
+    };
+  }
+
+  private sendLobby(): void {
+    const room = this.lobbyState();
+    for (const p of this.players.values()) if (p.connected) this.out(p.id, { t: 'lobby', room });
+  }
+
+  roster(): RosterEntry[] {
+    return [...this.players.values()].filter((p) => p.inMatch).map((p) => ({ id: p.id, name: p.name, team: p.team, verified: p.verified }));
+  }
+
+  private sendMatchInfo(p: RoomPlayer): void {
+    this.out(p.id, {
+      t: 'match',
+      map: this.map.id,
+      you: p.id,
+      size: this.size,
+      maxRounds: RULES.maxRounds,
+      winRounds: RULES.winRounds,
+      tick: this.tick,
+      roster: this.roster(),
+    });
+  }
+
+  private broadcastRoster(): void {
+    const roster = this.roster();
+    for (const p of this.players.values()) if (p.connected) this.out(p.id, { t: 'roster', roster });
+  }
+
+  // ------------------------------------------------------------------ main loop
+
+  step(): void {
+    this.tick++;
+    this.time = this.tick * DT;
+    if (this.players.size === 0) this.emptyFor += DT;
+    else this.emptyFor = 0;
+
+    // Players whose socket is gone for too long lose their place.
+    const grace = this.phase === 'match' ? RULES.reconnectGrace : 15;
+    for (const p of [...this.players.values()]) if (!p.connected && p.goneAt >= 0 && this.time - p.goneAt > grace) this.leave(p.id);
+
+    if (this.phase === 'lobby' || this.phase === 'countdown') this.stepLobby();
+    else if (this.phase === 'match' || this.phase === 'over') this.stepMatch();
+    if (this.lobbyDirty && this.phase !== 'match') {
+      this.lobbyDirty = false;
+      this.sendLobby();
+    }
+  }
+
+  private stepLobby(): void {
+    const ps = [...this.players.values()];
+    const ok =
+      ps.length >= 2 &&
+      ps.every((p) => p.ready && p.connected) &&
+      this.teamCount('attackers') >= 1 &&
+      this.teamCount('defenders') >= 1;
+    if (this.phase === 'lobby' && ok) {
+      this.phase = 'countdown';
+      this.countdownEnd = this.time + RULES.countdown;
+      this.lobbyDirty = true;
+    } else if (this.phase === 'countdown') {
+      if (!ok) {
+        this.phase = 'lobby';
+        this.lobbyDirty = true;
+      } else if (this.time >= this.countdownEnd) {
+        this.startMatch();
+      } else if (this.tick % TICK_HZ === 0) this.lobbyDirty = true;
+    }
+  }
+
+  // ------------------------------------------------------------------ match flow
+
+  private startMatch(): void {
+    this.phase = 'match';
+    this.matchesPlayed++;
+    // Balance: never more than one player difference.
+    const list = [...this.players.values()];
+    for (;;) {
+      const a = list.filter((p) => p.team === 'attackers');
+      const d = list.filter((p) => p.team === 'defenders');
+      const la = a.at(-1);
+      const ld = d.at(-1);
+      if (a.length - d.length > 1 && la) la.team = 'defenders';
+      else if (d.length - a.length > 1 && ld) ld.team = 'attackers';
+      else break;
+    }
+    this.score = { attackers: 0, defenders: 0 };
+    this.lossStreak = { attackers: 0, defenders: 0 };
+    this.roundNo = 0;
+    this.emptyTeamSince = { attackers: -1, defenders: -1 };
+    for (const p of this.players.values()) {
+      p.inMatch = true;
+      p.money = RULES.startMoney;
+      p.kills = p.deaths = p.assists = p.score = p.mvps = p.damage = 0;
+      p.alive = false;
+      p.primary = null;
+      p.secondary = null;
+      p.armor = 0;
+      p.helmet = false;
+      p.kit = false;
+      p.he = p.smoke = 0;
+      p.clock = this.time;
+      p.lastSeq = -1;
+      p.queue = [];
+    }
+    for (const p of this.players.values()) if (p.connected) this.sendMatchInfo(p);
+    this.startRound();
+  }
+
+  private startRound(): void {
+    this.roundNo++;
+    this.roundPhase = 'buy';
+    this.phaseEnd = this.time + RULES.buyPhase;
+    this.liveStart = this.phaseEnd;
+    this.roundWinner = null;
+    this.roundWhy = null;
+    this.items = [];
+    this.grenades = [];
+    this.smokes = [];
+    this.brokenGlass.clear();
+    this.bomb = { state: 'none', carrier: -1, x: 0, y: 0, z: 0, site: null, explodeAt: 0, planter: -1 };
+    const spawnIdx: Record<Team, number> = { attackers: 0, defenders: 0 };
+    const attackers: RoomPlayer[] = [];
+    for (const p of this.players.values()) {
+      if (!p.inMatch) continue;
+      p.roundKills = 0;
+      p.roundDamage.clear();
+      p.action = null;
+      p.bomb = false;
+      if (!p.connected) {
+        p.alive = false;
+        continue;
+      }
+      if (!p.alive) {
+        // Died last round (or new): pistol and knife only.
+        p.primary = null;
+        p.secondary = fullGun('viper');
+        p.armor = 0;
+        p.helmet = false;
+        p.kit = false;
+        p.he = 0;
+        p.smoke = 0;
+      }
+      if (!p.secondary && !p.primary) p.secondary = fullGun('viper');
+      const spawns = this.map.spawns[p.team];
+      const sp = spawns[spawnIdx[p.team]++ % spawns.length] as SpawnPoint;
+      p.mv = newMoveState(sp.x, 0, sp.z, sp.yaw);
+      p.alive = true;
+      p.hp = 100;
+      p.slot = p.primary ? SLOT.PRIMARY : SLOT.SECONDARY;
+      p.lastGunSlot = p.slot;
+      p.drawUntil = p.clock;
+      p.reloadUntil = -1;
+      p.shots = 0;
+      p.bloom = 0;
+      p.queue = [];
+      p.hist = [];
+      if (p.team === 'attackers') attackers.push(p);
+    }
+    if (attackers.length) {
+      const carrier = attackers[Math.floor(this.rng.next() * attackers.length)] as RoomPlayer;
+      carrier.bomb = true;
+      this.bomb = { state: 'carried', carrier: carrier.id, x: carrier.mv.x, y: 0, z: carrier.mv.z, site: null, explodeAt: 0, planter: -1 };
+    }
+  }
+
+  private endRound(win: Team, why: RoundEndReason): void {
+    if (this.roundPhase !== 'live' && this.roundPhase !== 'planted' && this.roundPhase !== 'buy') return;
+    this.roundWinner = win;
+    this.roundWhy = why;
+    this.roundPhase = 'end';
+    this.phaseEnd = this.time + RULES.endPhase;
+    this.score[win]++;
+    const lose = OTHER[win];
+    const planted = this.bomb.state === 'planted' || this.bomb.state === 'exploded' || this.bomb.state === 'defused';
+    for (const p of this.players.values()) {
+      if (!p.inMatch) continue;
+      if (p.team === win) p.money = addMoney(p.money, winReward(why));
+      else {
+        p.money = addMoney(p.money, lossReward(this.lossStreak[lose]));
+        if (p.team === 'attackers' && planted) p.money = addMoney(p.money, RULES.plantTeamBonus);
+      }
+    }
+    this.lossStreak[lose] = Math.min(4, this.lossStreak[lose] + 1);
+    this.lossStreak[win] = Math.max(0, this.lossStreak[win] - 1);
+    // MVP: the objective player, else most kills on the winning team.
+    let mvp = -1;
+    if (why === 'bomb') mvp = this.bomb.planter;
+    else if (why === 'defuse') mvp = this.lastDefuser;
+    if (mvp < 0) {
+      let best = -1;
+      for (const p of this.players.values())
+        if (p.inMatch && p.team === win && (p.roundKills > best || (p.roundKills === best && p.alive))) {
+          best = p.roundKills;
+          mvp = p.id;
+        }
+    }
+    const mp = this.players.get(mvp);
+    if (mp) mp.mvps++;
+    this.globalEvents.push({ k: 'round', win, why, mvp });
+  }
+
+  private lastDefuser = -1;
+
+  private matchWinner(): Team | null | 'none' {
+    const played = this.score.attackers + this.score.defenders;
+    if (this.score.attackers >= RULES.winRounds) return 'attackers';
+    if (this.score.defenders >= RULES.winRounds) return 'defenders';
+    if (played >= RULES.maxRounds) return null;
+    return 'none';
+  }
+
+  private finishMatch(win: Team | null): void {
+    this.roundPhase = 'over';
+    this.phase = 'over';
+    this.overEnd = this.time + RULES.overPhase;
+    let mvp = -1;
+    let best = -1;
+    for (const p of this.players.values())
+      if (p.inMatch && p.score > best) {
+        best = p.score;
+        mvp = p.id;
+      }
+    for (const p of this.players.values()) if (p.connected) this.out(p.id, { t: 'over', win, sa: this.score.attackers, sd: this.score.defenders, mvp });
+  }
+
+  private backToLobby(): void {
+    this.phase = 'lobby';
+    for (const p of [...this.players.values()]) {
+      if (!p.connected) {
+        this.players.delete(p.id);
+        continue;
+      }
+      p.ready = false;
+      p.inMatch = false;
+      p.alive = false;
+    }
+    this.lobbyDirty = true;
+  }
+
+  private swapSides(): void {
+    for (const p of this.players.values()) {
+      p.team = OTHER[p.team];
+      p.money = RULES.startMoney;
+      p.alive = false;
+      p.primary = null;
+      p.secondary = null;
+      p.armor = 0;
+      p.helmet = false;
+      p.kit = false;
+      p.he = p.smoke = 0;
+    }
+    this.score = { attackers: this.score.defenders, defenders: this.score.attackers };
+    this.lossStreak = { attackers: 0, defenders: 0 };
+    this.globalEvents.push({ k: 'half' });
+    this.broadcastRoster();
+  }
+
+  private stepMatch(): void {
+    if (this.phase === 'over') {
+      // Players can still walk around and see the result; then back to the lobby for a rematch.
+      for (const p of this.players.values()) this.applyCommands(p);
+      if (this.time >= this.overEnd) this.backToLobby();
+      else this.sendSnapshots();
+      return;
+    }
+    // Round timers.
+    if (this.roundPhase === 'buy' && this.time >= this.phaseEnd) {
+      this.roundPhase = 'live';
+      this.phaseEnd = this.time + RULES.roundTime;
+      this.liveStart = this.time;
+    } else if (this.roundPhase === 'live' && this.time >= this.phaseEnd) {
+      this.endRound('defenders', 'time');
+    } else if (this.roundPhase === 'end' && this.time >= this.phaseEnd) {
+      const w = this.matchWinner();
+      if (w !== 'none') {
+        this.finishMatch(w);
+        this.sendSnapshots();
+        return;
+      }
+      if (this.score.attackers + this.score.defenders === RULES.maxRounds / 2) {
+        this.roundPhase = 'half';
+        this.phaseEnd = this.time + RULES.halfPhase;
+        this.swapSides();
+      } else this.startRound();
+    } else if (this.roundPhase === 'half' && this.time >= this.phaseEnd) {
+      this.startRound();
+    }
+
+    for (const p of this.players.values()) this.applyCommands(p);
+    this.updateActions();
+    this.updateGrenades();
+    this.updateBomb();
+    this.updatePickups();
+    this.recordHistory();
+    this.checkRoundEnd();
+    this.checkForfeit();
+    this.sendSnapshots();
+  }
+
+  private checkRoundEnd(): void {
+    if (this.roundPhase !== 'live' && this.roundPhase !== 'planted') return;
+    const alive = (t: Team) => [...this.players.values()].some((p) => p.inMatch && p.team === t && p.alive);
+    const hasA = this.teamCount('attackers') > 0;
+    const hasD = this.teamCount('defenders') > 0;
+    if (!hasA || !hasD) return;
+    if (!alive('defenders')) this.endRound('attackers', 'elim');
+    else if (!alive('attackers') && this.roundPhase === 'live') this.endRound('defenders', 'elim');
+  }
+
+  private checkForfeit(): void {
+    for (const t of ['attackers', 'defenders'] as Team[]) {
+      const n = this.teamCount(t, true);
+      if (n > 0) this.emptyTeamSince[t] = -1;
+      else if (this.emptyTeamSince[t] < 0) this.emptyTeamSince[t] = this.time;
+      else if (this.time - this.emptyTeamSince[t] > RULES.forfeitAfter) {
+        if (this.teamCount(OTHER[t], true) === 0) {
+          this.backToLobby();
+          return;
+        }
+        this.finishMatch(OTHER[t]);
+        return;
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ per-player simulation
+
+  private applyCommands(p: RoomPlayer): void {
+    p.tokens = Math.min(MAX_TOKENS, p.tokens + 1);
+    let n = 0;
+    while (p.queue.length && p.tokens >= 1 && n < PER_TICK) {
+      const c = p.queue.shift() as CmdWithTime;
+      p.tokens--;
+      n++;
+      p.lastSeq = c.seq;
+      p.rt = c.rt;
+      this.applyCommand(p, c);
+    }
+    if (n === 0 && p.alive && !p.mv.onGround) {
+      // No input arrived (lag): keep gravity going so nobody hangs in the air.
+      this.applyCommand(p, { seq: p.lastSeq, mx: 0, mz: 0, yaw: p.mv.yaw, pitch: p.mv.pitch, b: p.buttons & (BTN.CROUCH | BTN.USE), slot: -1, rt: p.rt }, true);
+    }
+  }
+
+  private frozen(p: RoomPlayer): boolean {
+    return this.roundPhase === 'buy' || this.roundPhase === 'half' || p.action !== null;
+  }
+
+  private weaponSpeed(p: RoomPlayer): number {
+    const id = this.heldWeapon(p);
+    return id ? WEAPONS[id].speed : 1;
+  }
+
+  heldWeapon(p: RoomPlayer): WeaponId | null {
+    if (p.slot === SLOT.PRIMARY) return p.primary ? p.primary.id : null;
+    if (p.slot === SLOT.SECONDARY) return p.secondary ? p.secondary.id : null;
+    if (p.slot === SLOT.KNIFE) return 'knife';
+    return null;
+  }
+
+  private gunInHand(p: RoomPlayer): Gun | null {
+    if (p.slot === SLOT.PRIMARY) return p.primary;
+    if (p.slot === SLOT.SECONDARY) return p.secondary;
+    return null;
+  }
+
+  private hasSlot(p: RoomPlayer, s: number): boolean {
+    switch (s) {
+      case SLOT.PRIMARY:
+        return p.primary !== null;
+      case SLOT.SECONDARY:
+        return p.secondary !== null;
+      case SLOT.KNIFE:
+        return true;
+      case SLOT.HE:
+        return p.he > 0;
+      case SLOT.SMOKE:
+        return p.smoke > 0;
+      case SLOT.BOMB:
+        return p.bomb;
+      default:
+        return false;
+    }
+  }
+
+  private selectSlot(p: RoomPlayer, s: Slot): void {
+    if (s === p.slot || !this.hasSlot(p, s)) return;
+    if (p.slot <= SLOT.KNIFE) p.lastGunSlot = p.slot;
+    p.slot = s;
+    p.reloadUntil = -1;
+    const id = this.heldWeapon(p);
+    p.drawUntil = p.clock + (id ? WEAPONS[id].draw : 0.5);
+    p.shots = 0;
+  }
+
+  private bestSlot(p: RoomPlayer): Slot {
+    if (this.hasSlot(p, p.lastGunSlot) && p.lastGunSlot <= SLOT.KNIFE) return p.lastGunSlot;
+    if (p.primary) return SLOT.PRIMARY;
+    if (p.secondary) return SLOT.SECONDARY;
+    return SLOT.KNIFE;
+  }
+
+  private applyCommand(p: RoomPlayer, c: CmdWithTime, synthetic = false): void {
+    if (!synthetic) p.clock += DT;
+    const prev = p.buttons;
+    p.buttons = c.b;
+    if (!p.alive) {
+      // Dead: keep the view direction for spectating, nothing else.
+      p.mv.yaw = c.yaw;
+      p.mv.pitch = c.pitch;
+      return;
+    }
+    if (c.slot >= 0 && !p.action) this.selectSlot(p, c.slot as Slot);
+    const frozen = this.frozen(p);
+    const cmd: Cmd = c;
+    stepMove(p.mv, cmd, this.boxes, { weaponSpeed: this.weaponSpeed(p), frozen });
+    // Keep exactly the numbers the snapshot sends (millimetres): the client's replay then starts from the same state, and a player
+    // sliding along a wall is not judged differently on each side because of rounding.
+    quantizeMove(p.mv);
+    if (p.mv.y < -12) {
+      // Fell out of the world (should not happen; the map is closed): back to spawn instead of dying.
+      const sp = this.map.spawns[p.team][0] as SpawnPoint;
+      p.mv = newMoveState(sp.x, 0, sp.z, sp.yaw);
+    }
+    if (synthetic) return;
+
+    // Recovery.
+    const def = this.heldDef(p);
+    if (def) p.bloom = Math.max(0, p.bloom - def.recover * DT);
+    // The spray pattern unwinds when the trigger rests (a few shots' worth per interval), like the view kick on screen.
+    if (def && p.shots > 0 && p.clock - p.lastShot > def.interval * 1.15) p.shots = Math.max(0, p.shots - DT / Math.max(0.04, def.interval * 0.75));
+
+    this.updateReload(p);
+    const pressed = (b: number) => (c.b & b) !== 0 && (prev & b) === 0;
+    const held = (b: number) => (c.b & b) !== 0;
+
+    // Plant / defuse.
+    if (held(BTN.USE)) this.tryAction(p);
+    else this.cancelAction(p);
+    if (p.action) return;
+
+    if (this.roundPhase === 'buy' || this.roundPhase === 'half') return;
+
+    if (pressed(BTN.RELOAD)) this.startReload(p);
+
+    if (p.slot === SLOT.HE || p.slot === SLOT.SMOKE) {
+      if (pressed(BTN.FIRE) || pressed(BTN.ALT)) this.throwGrenade(p, c, held(BTN.ALT));
+      return;
+    }
+    if (p.slot === SLOT.BOMB) return;
+    if (!def) return;
+    if (p.clock < p.drawUntil || p.clock < p.nextFire) return;
+
+    if (def.cls === 'melee') {
+      if (held(BTN.ALT)) this.knife(p, c, true);
+      else if (held(BTN.FIRE)) this.knife(p, c, false);
+      return;
+    }
+    const gun = this.gunInHand(p);
+    if (!gun) return;
+    const wantFire = def.auto ? held(BTN.FIRE) : pressed(BTN.FIRE);
+    if (!wantFire) return;
+    if (gun.mag <= 0) {
+      this.startReload(p);
+      return;
+    }
+    if (p.reloadUntil >= 0) {
+      // Shotguns can stop loading shells to fire.
+      if (def.shellReload && gun.mag > 0) p.reloadUntil = -1;
+      else return;
+    }
+    this.fire(p, c, def, gun);
+  }
+
+  private heldDef(p: RoomPlayer): WeaponDef | null {
+    const id = this.heldWeapon(p);
+    return id ? WEAPONS[id] : null;
+  }
+
+  private startReload(p: RoomPlayer): void {
+    const gun = this.gunInHand(p);
+    if (!gun || p.reloadUntil >= 0) return;
+    const def = WEAPONS[gun.id];
+    if (gun.mag >= def.mag || gun.reserve <= 0) return;
+    p.reloadUntil = p.clock + def.reload;
+    p.shots = 0;
+    this.globalEvents.push({ k: 'reload', p: p.id, w: gun.id });
+  }
+
+  private updateReload(p: RoomPlayer): void {
+    if (p.reloadUntil < 0 || p.clock < p.reloadUntil) return;
+    const gun = this.gunInHand(p);
+    if (!gun) {
+      p.reloadUntil = -1;
+      return;
+    }
+    const def = WEAPONS[gun.id];
+    if (def.shellReload) {
+      if (gun.reserve > 0 && gun.mag < def.mag) {
+        gun.mag++;
+        gun.reserve--;
+      }
+      p.reloadUntil = gun.mag < def.mag && gun.reserve > 0 ? p.clock + def.reload : -1;
+      return;
+    }
+    const need = def.mag - gun.mag;
+    const take = Math.min(need, gun.reserve);
+    gun.mag += take;
+    gun.reserve -= take;
+    p.reloadUntil = -1;
+  }
+
+  private eye(p: RoomPlayer): V3 {
+    return { x: p.mv.x, y: p.mv.y + eyeHeight(p.mv), z: p.mv.z };
+  }
+
+  /** Where `q` was at server tick `rt` (lag compensation), from the history ring. */
+  private histAt(q: RoomPlayer, rt: number): Hist | null {
+    const h = q.hist;
+    const last = h.at(-1);
+    if (!last) return null;
+    if (rt >= last.tick) return last;
+    for (let i = h.length - 1; i > 0; i--) {
+      const b = h[i] as Hist;
+      const a = h[i - 1] as Hist;
+      if (rt >= a.tick && rt <= b.tick) {
+        const t = (rt - a.tick) / Math.max(1, b.tick - a.tick);
+        if (!a.alive || !b.alive) return t < 0.5 ? a : b;
+        return { tick: rt, x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: a.z + (b.z - a.z) * t, crouch: a.crouch + (b.crouch - a.crouch) * t, alive: true };
+      }
+    }
+    return h[0] ?? null;
+  }
+
+  private compensatedTick(p: RoomPlayer): number {
+    return Math.max(this.tick - LAG_COMP_TICKS, Math.min(this.tick, p.rt));
+  }
+
+  private fire(p: RoomPlayer, c: CmdWithTime, def: WeaponDef, gun: Gun): void {
+    gun.mag--;
+    p.nextFire = p.clock + def.interval;
+    p.lastShot = p.clock;
+    p.firedAt = this.time;
+    const speed01 = groundSpeed(p.mv) / SPEED_RUN;
+    const aiming = (c.b & BTN.AIM) !== 0;
+    const inacc = inaccuracy(def, { speed01, air: !p.mv.onGround, crouch: p.mv.crouch, aiming, bloom: p.bloom });
+    const n = Math.floor(p.shots);
+    const [ry, rp] = recoilOffset(def, n);
+    p.shots = n + 1;
+    p.bloom += def.bloom;
+    const eye = this.eye(p);
+    const rt = this.compensatedTick(p);
+    const targets: { q: RoomPlayer; h: Hist }[] = [];
+    for (const q of this.players.values()) {
+      if (q === p || !q.alive || !q.inMatch || q.team === p.team) continue;
+      const h = this.histAt(q, rt);
+      if (h && h.alive) targets.push({ q, h });
+    }
+    const ends: [number, number, number, number][] = [];
+    const dealt = new Map<number, { raw: number; group: HitGroup; head: boolean }>();
+    for (let i = 0; i < def.pellets; i++) {
+      const d = spreadDir(p.mv.yaw - ry, p.mv.pitch + rp, inacc, this.rng.next(), this.rng.next());
+      const glass: number[] = [];
+      const w = rayWorld(this.boxes, eye, d, def.range, this.brokenGlass, glass);
+      let maxT = w ? w.t : def.range;
+      let hit: { q: RoomPlayer; group: HitGroup; t: number } | null = null;
+      for (const tg of targets) {
+        for (const hb of playerHitBoxes(tg.h.x, tg.h.y, tg.h.z, tg.h.crouch)) {
+          const t = rayBox(eye, d, hb.min, hb.max, maxT);
+          if (t >= 0 && t < maxT) {
+            maxT = t;
+            hit = { q: tg.q, group: hb.group, t };
+          }
+        }
+      }
+      for (const gid of glass) this.breakGlass(gid, eye, d, maxT);
+      const end: [number, number, number, number] = [q2(eye.x + d.x * maxT), q2(eye.y + d.y * maxT), q2(eye.z + d.z * maxT), hit ? 1 : w ? 0 : 3];
+      ends.push(end);
+      if (hit) {
+        const raw = rangedDamage(def, hit.t) * GROUP_MULT[hit.group] * (hit.group === 'head' ? def.headMult : 1);
+        const prevD = dealt.get(hit.q.id);
+        if (prevD) {
+          prevD.raw += raw;
+          if (hit.group === 'head') prevD.head = true;
+        } else dealt.set(hit.q.id, { raw, group: hit.group, head: hit.group === 'head' });
+      }
+    }
+    const muzzle: [number, number, number] = [q2(eye.x), q2(eye.y), q2(eye.z)];
+    this.globalEvents.push({ k: 'shot', p: p.id, w: def.id, o: muzzle, h: ends });
+    for (const [qid, dmg] of dealt) {
+      const q = this.players.get(qid);
+      if (q) this.damage(q, p, dmg.raw, dmg.group, def.armorPen, def.id, dmg.head);
+    }
+  }
+
+  private breakGlass(id: number, eye: V3, d: V3, t: number): void {
+    if (this.brokenGlass.has(id)) return;
+    this.brokenGlass.add(id);
+    const at = { x: eye.x + d.x * t, y: eye.y + d.y * t, z: eye.z + d.z * t };
+    // Find the window's centre for the shatter effect.
+    for (const b of this.boxes)
+      if (b.glass === id) {
+        at.x = (b.min[0] + b.max[0]) / 2;
+        at.y = (b.min[1] + b.max[1]) / 2;
+        at.z = (b.min[2] + b.max[2]) / 2;
+        break;
+      }
+    this.globalEvents.push({ k: 'glass', id, x: q2(at.x), y: q2(at.y), z: q2(at.z) });
+  }
+
+  private knife(p: RoomPlayer, c: CmdWithTime, heavy: boolean): void {
+    p.nextFire = p.clock + (heavy ? KNIFE_HEAVY.interval : WEAPONS.knife.interval);
+    p.firedAt = this.time;
+    const range = heavy ? KNIFE_HEAVY.range : WEAPONS.knife.range;
+    const eye = this.eye(p);
+    const rt = this.compensatedTick(p);
+    let best: { q: RoomPlayer; t: number; group: HitGroup } | null = null;
+    for (const off of [0, -0.14, 0.14]) {
+      const d = spreadDir(p.mv.yaw + off, p.mv.pitch, 0, 0, 0);
+      const w = rayWorld(this.boxes, eye, d, range, this.brokenGlass);
+      const maxT = w ? w.t : range;
+      for (const q of this.players.values()) {
+        if (q === p || !q.alive || q.team === p.team || !q.inMatch) continue;
+        const h = this.histAt(q, rt);
+        if (!h || !h.alive) continue;
+        for (const hb of playerHitBoxes(h.x, h.y, h.z, h.crouch)) {
+          const t = rayBox(eye, d, hb.min, hb.max, maxT);
+          if (t >= 0 && (!best || t < best.t)) best = { q, t, group: hb.group };
+        }
+      }
+    }
+    this.globalEvents.push({ k: 'knife', p: p.id, heavy, hit: best !== null });
+    if (!best) return;
+    let raw = heavy ? KNIFE_HEAVY.damage : WEAPONS.knife.damage;
+    // From behind: the victim faces away from the attacker.
+    const fx = -Math.sin(best.q.mv.yaw);
+    const fz = -Math.cos(best.q.mv.yaw);
+    const tx = best.q.mv.x - p.mv.x;
+    const tz = best.q.mv.z - p.mv.z;
+    const tl = Math.hypot(tx, tz) || 1;
+    const behind = (fx * tx + fz * tz) / tl > 0.5;
+    if (heavy && behind) raw = KNIFE_HEAVY.backstab;
+    this.damage(best.q, p, raw, best.group === 'head' ? 'head' : 'chest', WEAPONS.knife.armorPen, 'knife', false);
+  }
+
+  private throwGrenade(p: RoomPlayer, c: CmdWithTime, roll: boolean): void {
+    if (p.clock < p.drawUntil) return;
+    const kind = p.slot === SLOT.HE ? 'he' : 'smoke';
+    if (kind === 'he') p.he--;
+    else p.smoke--;
+    const pitch = roll ? Math.min(c.pitch, -0.2) : c.pitch + 0.12;
+    const d = spreadDir(c.yaw, pitch, 0, 0, 0);
+    const eye = this.eye(p);
+    const speed = roll ? GRENADE_ROLL_SPEED : GRENADE_SPEED;
+    let sx = eye.x + d.x * 0.35;
+    let sy = eye.y + d.y * 0.35 - 0.1;
+    let sz = eye.z + d.z * 0.35;
+    if (!lineOfSight(this.boxes, eye, { x: sx, y: sy, z: sz })) {
+      sx = eye.x;
+      sy = eye.y - 0.1;
+      sz = eye.z;
+    }
+    this.grenades.push({
+      id: this.nextObj++,
+      kind,
+      owner: p.id,
+      x: sx,
+      y: sy,
+      z: sz,
+      vx: d.x * speed + p.mv.vx * 0.6,
+      vy: d.y * speed + p.mv.vy * 0.4,
+      vz: d.z * speed + p.mv.vz * 0.6,
+      age: 0,
+      cloud: 0,
+      bounced: false,
+      rest: false,
+    });
+    this.globalEvents.push({ k: 'throw', p: p.id, g: kind });
+    const next = this.hasSlot(p, p.slot) ? p.slot : this.bestSlot(p);
+    if (next !== p.slot) this.selectSlot(p, next);
+    else p.drawUntil = p.clock + 0.6;
+  }
+
+  /** Damage to `q` from `from` (null: the world). Handles armour, death, money, assists and events. */
+  private damage(q: RoomPlayer, from: RoomPlayer | null, raw: number, group: HitGroup, armorPen: number, weapon: WeaponId | 'he' | 'bomb', headshot: boolean): void {
+    if (!q.alive) return;
+    const dmg = applyArmor(raw, group, armorPen, q.armor, q.helmet);
+    const health = Math.min(q.hp, Math.max(1, dmg.health));
+    q.hp -= health;
+    q.armor = Math.max(0, q.armor - dmg.armor);
+    if (q.armor === 0) q.helmet = false;
+    if (from && from !== q) {
+      from.damage += health;
+      q.roundDamage.set(from.id, (q.roundDamage.get(from.id) ?? 0) + health);
+      from.events.push({ k: 'hit', hs: headshot, d: health, kill: q.hp <= 0 });
+    }
+    const src = from ?? q;
+    q.events.push({ k: 'hurt', x: q2(src.mv.x), z: q2(src.mv.z), d: health });
+    if (q.hp <= 0) this.kill(q, from, weapon, headshot);
+  }
+
+  private kill(q: RoomPlayer, from: RoomPlayer | null, weapon: WeaponId | 'he' | 'bomb', headshot: boolean): void {
+    q.hp = 0;
+    q.alive = false;
+    q.deaths++;
+    this.cancelAction(q);
+    if (q.bomb) this.dropBomb(q);
+    this.dropGun(q);
+    q.he = q.smoke = 0;
+    q.kit = false;
+    let assist = -1;
+    for (const [aid, d] of q.roundDamage) {
+      if (from && aid === from.id) continue;
+      const a = this.players.get(aid);
+      if (a && d >= ASSIST_DAMAGE && a.team !== q.team) {
+        a.assists++;
+        a.score += SCORE.assist;
+        assist = aid;
+        break;
+      }
+    }
+    if (from && from !== q && from.team !== q.team) {
+      from.kills++;
+      from.roundKills++;
+      from.score += SCORE.kill;
+      const reward = weapon === 'he' ? 300 : weapon === 'bomb' ? 0 : WEAPONS[weapon].killReward;
+      from.money = addMoney(from.money, reward);
+    }
+    this.globalEvents.push({ k: 'kill', a: from ? from.id : -1, v: q.id, w: weapon, hs: headshot, ast: assist });
+  }
+
+  private dropGun(p: RoomPlayer): void {
+    const gun = p.primary ?? p.secondary;
+    if (!gun) return;
+    if (gun === p.primary) p.primary = null;
+    else p.secondary = null;
+    this.items.push({ id: this.nextObj++, kind: gun.id, gun: { ...gun }, x: p.mv.x, y: p.mv.y, z: p.mv.z });
+  }
+
+  private dropCurrent(p: RoomPlayer): void {
+    if (!p.alive) return;
+    if (p.slot === SLOT.BOMB && p.bomb) {
+      this.dropBomb(p, true);
+      this.selectSlot(p, this.bestSlot(p));
+      return;
+    }
+    const gun = this.gunInHand(p);
+    if (!gun) return;
+    const d = spreadDir(p.mv.yaw, 0, 0, 0, 0);
+    // Thrown a step forward (if there is room), so the dropper does not pick it up again at once.
+    const tx = p.mv.x + d.x * 1.6;
+    const tz = p.mv.z + d.z * 1.6;
+    const clear = lineOfSight(this.boxes, { x: p.mv.x, y: p.mv.y + 0.5, z: p.mv.z }, { x: tx, y: p.mv.y + 0.5, z: tz });
+    this.items.push({ id: this.nextObj++, kind: gun.id, gun: { ...gun }, x: clear ? tx : p.mv.x, y: p.mv.y, z: clear ? tz : p.mv.z });
+    if (p.slot === SLOT.PRIMARY) p.primary = null;
+    else p.secondary = null;
+    p.reloadUntil = -1;
+    this.selectSlot(p, this.bestSlot(p));
+  }
+
+  private dropBomb(p: RoomPlayer, forward = false): void {
+    p.bomb = false;
+    let x = p.mv.x;
+    let z = p.mv.z;
+    if (forward) {
+      const d = spreadDir(p.mv.yaw, 0, 0, 0, 0);
+      const tx = x + d.x * 1.6;
+      const tz = z + d.z * 1.6;
+      if (lineOfSight(this.boxes, { x, y: p.mv.y + 0.5, z }, { x: tx, y: p.mv.y + 0.5, z: tz })) {
+        x = tx;
+        z = tz;
+      }
+    }
+    this.bomb = { ...this.bomb, state: 'dropped', carrier: -1, x, y: p.mv.y, z };
+    if (p.slot === SLOT.BOMB) p.slot = this.bestSlot(p);
+  }
+
+  private updatePickups(): void {
+    for (const p of this.players.values()) {
+      if (!p.alive || !p.inMatch) continue;
+      if (this.bomb.state === 'dropped' && p.team === 'attackers' && Math.hypot(p.mv.x - this.bomb.x, p.mv.z - this.bomb.z) < PICKUP_R && Math.abs(p.mv.y - this.bomb.y) < 1.5) {
+        p.bomb = true;
+        this.bomb = { ...this.bomb, state: 'carried', carrier: p.id };
+        p.events.push({ k: 'pickup', p: p.id, item: 'bomb' });
+      }
+      for (let i = this.items.length - 1; i >= 0; i--) {
+        const it = this.items[i] as Item;
+        if (Math.hypot(p.mv.x - it.x, p.mv.z - it.z) > PICKUP_R || Math.abs(p.mv.y - it.y) > 1.5) continue;
+        const primary = WEAPONS[it.kind].slot === 'primary';
+        if (primary ? p.primary : p.secondary) continue;
+        if (primary) p.primary = it.gun;
+        else p.secondary = it.gun;
+        this.items.splice(i, 1);
+        p.events.push({ k: 'pickup', p: p.id, item: it.kind });
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ buying
+
+  canBuy(p: RoomPlayer): boolean {
+    if (!p.alive || this.phase !== 'match') return false;
+    const inTime = this.roundPhase === 'buy' || (this.roundPhase === 'live' && this.time - this.liveStart < RULES.buyTimeAfter);
+    return inTime && inRect(this.map.buyZones[p.team], p.mv.x, p.mv.z);
+  }
+
+  private buy(p: RoomPlayer, item: BuyItem): void {
+    const reply = (ok: boolean, why: 'money' | 'zone' | 'time' | 'team' | 'owned' | null): void => {
+      p.events.push({ k: 'buy', item, ok, why });
+    };
+    if (!p.alive) return reply(false, 'time');
+    const inTime = this.roundPhase === 'buy' || (this.roundPhase === 'live' && this.time - this.liveStart < RULES.buyTimeAfter);
+    if (!inTime) return reply(false, 'time');
+    if (!inRect(this.map.buyZones[p.team], p.mv.x, p.mv.z)) return reply(false, 'zone');
+    if (!canTeamBuy(p.team, item)) return reply(false, 'team');
+    let price: number;
+    if (item === 'kevlar') {
+      if (p.armor >= 100) return reply(false, 'owned');
+      price = EQUIPMENT.kevlar.price;
+    } else if (item === 'kevlar_helmet') {
+      if (p.armor >= 100 && p.helmet) return reply(false, 'owned');
+      price = p.armor >= 100 ? EQUIPMENT.helmet.price : EQUIPMENT.kevlar.price + EQUIPMENT.helmet.price;
+    } else if (item === 'kit') {
+      if (p.kit) return reply(false, 'owned');
+      price = EQUIPMENT.kit.price;
+    } else if (item === 'he' || item === 'smoke') {
+      if ((item === 'he' ? p.he : p.smoke) >= 1) return reply(false, 'owned');
+      price = GRENADES[item].price;
+    } else {
+      const def = WEAPONS[item];
+      const cur = def.slot === 'primary' ? p.primary : p.secondary;
+      if (cur && cur.id === item) return reply(false, 'owned');
+      price = def.price;
+    }
+    if (p.money < price) return reply(false, 'money');
+    p.money -= price;
+    if (item === 'kevlar') p.armor = 100;
+    else if (item === 'kevlar_helmet') {
+      p.armor = 100;
+      p.helmet = true;
+    } else if (item === 'kit') p.kit = true;
+    else if (item === 'he') p.he = 1;
+    else if (item === 'smoke') p.smoke = 1;
+    else {
+      const def = WEAPONS[item];
+      if (def.slot === 'primary') {
+        if (p.primary) this.dropSlot(p, SLOT.PRIMARY);
+        p.primary = fullGun(item);
+        this.selectSlot(p, SLOT.PRIMARY);
+      } else {
+        if (p.secondary) this.dropSlot(p, SLOT.SECONDARY);
+        p.secondary = fullGun(item);
+        this.selectSlot(p, SLOT.SECONDARY);
+      }
+    }
+    reply(true, null);
+  }
+
+  /** Buying over a weapon drops the old one at the buyer's feet (a teammate can take it). */
+  private dropSlot(p: RoomPlayer, s: Slot): void {
+    const gun = s === SLOT.PRIMARY ? p.primary : p.secondary;
+    if (!gun) return;
+    this.items.push({ id: this.nextObj++, kind: gun.id, gun: { ...gun }, x: p.mv.x + 0.01, y: p.mv.y, z: p.mv.z + 0.01 });
+    if (s === SLOT.PRIMARY) p.primary = null;
+    else p.secondary = null;
+    // Do not pick it straight back up: move it slightly behind.
+    const it = this.items[this.items.length - 1] as Item;
+    const d = spreadDir(p.mv.yaw + Math.PI, 0, 0, 0, 0);
+    const bx = p.mv.x + d.x * 1.3;
+    const bz = p.mv.z + d.z * 1.3;
+    if (lineOfSight(this.boxes, { x: p.mv.x, y: p.mv.y + 0.4, z: p.mv.z }, { x: bx, y: p.mv.y + 0.4, z: bz })) {
+      it.x = bx;
+      it.z = bz;
+    }
+  }
+
+  // ------------------------------------------------------------------ bomb
+
+  private tryAction(p: RoomPlayer): void {
+    if (p.action || !p.alive || !p.mv.onGround) return;
+    if (p.team === 'attackers' && p.bomb && this.roundPhase === 'live') {
+      const site = siteAt(this.map, p.mv.x, p.mv.z, p.mv.y);
+      if (!site) return;
+      p.action = { k: 'plant', start: this.time, dur: RULES.plantTime };
+      p.slot = SLOT.BOMB;
+      this.globalEvents.push({ k: 'planting', p: p.id });
+    } else if (p.team === 'defenders' && this.bomb.state === 'planted' && this.roundPhase === 'planted') {
+      const d = Math.hypot(p.mv.x - this.bomb.x, p.mv.z - this.bomb.z);
+      if (d > RULES.defuseRange || Math.abs(p.mv.y - this.bomb.y) > 1.6) return;
+      // One defuser at a time.
+      for (const o of this.players.values()) if (o !== p && o.action && o.action.k === 'defuse') return;
+      p.action = { k: 'defuse', start: this.time, dur: p.kit ? RULES.defuseKitTime : RULES.defuseTime };
+      this.globalEvents.push({ k: 'defusing', p: p.id, kit: p.kit });
+    }
+  }
+
+  private cancelAction(p: RoomPlayer): void {
+    if (!p.action) return;
+    if (p.action.k === 'plant') p.slot = this.hasSlot(p, p.lastGunSlot) ? p.lastGunSlot : this.bestSlot(p);
+    p.action = null;
+  }
+
+  private updateActions(): void {
+    for (const p of this.players.values()) {
+      const a = p.action;
+      if (!a) continue;
+      if (!p.alive || !p.connected) {
+        this.cancelAction(p);
+        continue;
+      }
+      if (this.time - a.start < a.dur) continue;
+      p.action = null;
+      if (a.k === 'plant') {
+        if (!p.bomb || this.roundPhase !== 'live') continue;
+        const site = siteAt(this.map, p.mv.x, p.mv.z, p.mv.y);
+        if (!site) continue;
+        p.bomb = false;
+        p.slot = this.bestSlot(p);
+        p.drawUntil = p.clock + 0.5;
+        p.money = addMoney(p.money, RULES.plantReward);
+        p.score += SCORE.plant;
+        this.bomb = { state: 'planted', carrier: -1, x: p.mv.x, y: p.mv.y, z: p.mv.z, site, explodeAt: this.time + RULES.bombTime, planter: p.id };
+        this.roundPhase = 'planted';
+        this.phaseEnd = this.bomb.explodeAt;
+        this.globalEvents.push({ k: 'plant', site, p: p.id });
+      } else {
+        if (this.bomb.state !== 'planted') continue;
+        this.bomb = { ...this.bomb, state: 'defused' };
+        p.money = addMoney(p.money, RULES.defuseReward);
+        p.score += SCORE.defuse;
+        this.lastDefuser = p.id;
+        this.globalEvents.push({ k: 'defused', p: p.id });
+        if (this.roundPhase === 'planted') this.endRound('defenders', 'defuse');
+      }
+    }
+  }
+
+  private updateBomb(): void {
+    const b = this.bomb;
+    if (b.state === 'carried') {
+      const c = this.players.get(b.carrier);
+      if (!c || !c.alive || !c.bomb) {
+        this.bomb = { ...b, state: 'dropped', carrier: -1 };
+        return;
+      }
+      b.x = c.mv.x;
+      b.y = c.mv.y;
+      b.z = c.mv.z;
+    } else if (b.state === 'planted' && this.time >= b.explodeAt) {
+      b.state = 'exploded';
+      this.globalEvents.push({ k: 'explode', x: q2(b.x), y: q2(b.y), z: q2(b.z) });
+      const planter = this.players.get(b.planter) ?? null;
+      for (const q of this.players.values()) {
+        if (!q.alive) continue;
+        const d = Math.hypot(q.mv.x - b.x, q.mv.y - b.y, q.mv.z - b.z);
+        const dmg = bombDamage(d);
+        if (dmg > 0) this.damage(q, q.team === 'attackers' ? null : planter, dmg, 'chest', 1, 'bomb', false);
+      }
+      if (this.roundPhase === 'planted') this.endRound('attackers', 'bomb');
+    }
+  }
+
+  // ------------------------------------------------------------------ grenades
+
+  private updateGrenades(): void {
+    for (let i = this.grenades.length - 1; i >= 0; i--) {
+      const g = this.grenades[i] as GrenadeState;
+      const glass = stepGrenade(g, this.boxes, DT, this.brokenGlass);
+      if (glass >= 0) this.breakGlass(glass, { x: g.x, y: g.y, z: g.z }, { x: 0, y: 0, z: 0 }, 0);
+      const def = GRENADES[g.kind];
+      if (g.kind === 'he' && g.age >= def.fuse) {
+        this.grenades.splice(i, 1);
+        this.explodeHe(g);
+      } else if (g.kind === 'smoke' && g.age >= def.fuse && (g.rest || g.age >= def.fuse + 1.2)) {
+        this.grenades.splice(i, 1);
+        this.smokes.push({ x: g.x, y: g.y, z: g.z, until: this.time + def.duration, r: def.radius });
+        this.globalEvents.push({ k: 'smoke', x: q2(g.x), y: q2(g.y), z: q2(g.z) });
+      } else if (g.age > 12) this.grenades.splice(i, 1);
+    }
+    this.smokes = this.smokes.filter((s) => s.until > this.time);
+  }
+
+  private explodeHe(g: GrenadeState): void {
+    this.globalEvents.push({ k: 'boom', x: q2(g.x), y: q2(g.y), z: q2(g.z) });
+    const owner = this.players.get(g.owner) ?? null;
+    const at = { x: g.x, y: g.y + 0.15, z: g.z };
+    for (const q of this.players.values()) {
+      if (!q.alive) continue;
+      if (owner && q !== owner && q.team === owner.team) continue;
+      const chest = { x: q.mv.x, y: q.mv.y + 1.1, z: q.mv.z };
+      const d = Math.hypot(chest.x - at.x, chest.y - at.y, chest.z - at.z);
+      const raw = blastDamage(GRENADES.he.damage, GRENADES.he.radius, d);
+      if (raw <= 0) continue;
+      if (!lineOfSight(this.boxes, at, chest) && !lineOfSight(this.boxes, at, { x: q.mv.x, y: q.mv.y + 0.3, z: q.mv.z })) continue;
+      this.damage(q, owner, raw, 'chest', 0.57, 'he', false);
+    }
+  }
+
+  // ------------------------------------------------------------------ snapshots
+
+  private recordHistory(): void {
+    for (const p of this.players.values()) {
+      p.hist.push({ tick: this.tick, x: p.mv.x, y: p.mv.y, z: p.mv.z, crouch: p.mv.crouch, alive: p.alive });
+      if (p.hist.length > HISTORY) p.hist.shift();
+    }
+  }
+
+  private smokeBlocks(a: V3, b: V3): boolean {
+    for (const s of this.smokes) {
+      // Distance from the smoke centre (raised a bit) to the segment.
+      const cx = s.x;
+      const cy = s.y + 1.2;
+      const cz = s.z;
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dz = b.z - a.z;
+      const l2 = dx * dx + dy * dy + dz * dz || 1;
+      const t = Math.max(0, Math.min(1, ((cx - a.x) * dx + (cy - a.y) * dy + (cz - a.z) * dz) / l2));
+      const px = a.x + dx * t - cx;
+      const py = a.y + dy * t - cy;
+      const pz = a.z + dz * t - cz;
+      // Only the dense core blocks (the edge of a cloud is see-through on screen as well).
+      if (px * px + py * py * 0.5 + pz * pz < (s.r * 0.8) ** 2) return true;
+    }
+    return false;
+  }
+
+  /** Could `viewer` possibly see `q`? A few rays from the eye to the head, chest and feet (and slightly ahead of where q moves). */
+  private canSee(viewer: RoomPlayer, q: RoomPlayer): boolean {
+    const eye = this.eye(viewer);
+    const lead = 0.18;
+    const pts = [0.3, 1.1, eyeHeight(q.mv) + 0.1];
+    for (const ahead of [0, lead]) {
+      const x = q.mv.x + q.mv.vx * ahead;
+      const z = q.mv.z + q.mv.vz * ahead;
+      for (const h of pts) {
+        for (const side of [-0.28, 0.28]) {
+          // Sideways offset across the line of sight: shoulders visible past a corner.
+          const dx = x - eye.x;
+          const dz = z - eye.z;
+          const l = Math.hypot(dx, dz) || 1;
+          const target = { x: x + (-dz / l) * side, y: q.mv.y + h, z: z + (dx / l) * side };
+          if (lineOfSight(this.boxes, eye, target) && !this.smokeBlocks(eye, target)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  private computeVisibility(): void {
+    this.spotted.clear();
+    const alive = [...this.players.values()].filter((p) => p.inMatch && p.alive);
+    for (const v of this.players.values()) {
+      const set = new Set<number>();
+      if (v.inMatch && v.alive) {
+        for (const q of alive) {
+          if (q.team === v.team) continue;
+          const d = Math.hypot(q.mv.x - v.mv.x, q.mv.z - v.mv.z);
+          const loud = (this.time - q.firedAt < 1.5 && d < 70) || (groundSpeed(q.mv) > SPEED_RUN * 0.8 && d < 20) || d < 5;
+          if (this.canSee(v, q)) {
+            set.add(q.id);
+            this.spotted.add(q.id);
+          } else if (loud) set.add(q.id);
+        }
+      }
+      this.visible.set(v.id, set);
+    }
+    // Dead players and players outside the match see what their living teammates see.
+    for (const v of this.players.values()) {
+      if (v.inMatch && v.alive) continue;
+      const set = this.visible.get(v.id) as Set<number>;
+      for (const o of this.players.values()) if (o.team === v.team && o.alive) for (const id of this.visible.get(o.id) ?? []) set.add(id);
+    }
+  }
+
+  private flags(q: RoomPlayer, viewer: RoomPlayer): number {
+    let f = 0;
+    if (q.alive) f |= PF.ALIVE;
+    if (q.mv.onGround) f |= PF.ON_GROUND;
+    if (q.buttons & BTN.AIM) f |= PF.AIM;
+    if (q.reloadUntil >= 0) f |= PF.RELOAD;
+    if (q.action && q.action.k === 'plant') f |= PF.PLANT;
+    if (q.action && q.action.k === 'defuse') f |= PF.DEFUSE;
+    if (q.bomb && q.team === viewer.team) f |= PF.BOMB;
+    if (this.spotted.has(q.id)) f |= PF.SPOTTED;
+    if (q.buttons & BTN.SPRINT && groundSpeed(q.mv) > SPEED_RUN) f |= PF.SPRINT;
+    if (q.connected) f |= PF.CONNECTED;
+    if (this.time - q.firedAt < 0.12) f |= PF.FIRE;
+    return f;
+  }
+
+  private heldIndex(p: RoomPlayer): number {
+    if (p.slot === SLOT.HE) return HELD.indexOf('he');
+    if (p.slot === SLOT.SMOKE) return HELD.indexOf('smoke');
+    if (p.slot === SLOT.BOMB) return HELD.indexOf('bomb');
+    const w = this.heldWeapon(p);
+    return w ? HELD.indexOf(w) : HELD.indexOf('knife');
+  }
+
+  private meState(p: RoomPlayer): MeState {
+    const m = p.mv;
+    const pg = p.primary;
+    const sg = p.secondary;
+    let rl = -1;
+    if (p.reloadUntil >= 0) {
+      const gun = this.gunInHand(p);
+      const dur = gun ? WEAPONS[gun.id].reload : 1;
+      rl = Math.max(0, Math.min(1, 1 - (p.reloadUntil - p.clock) / dur));
+    }
+    return {
+      mv: [q3(m.x), q3(m.y), q3(m.z), q3(m.vx), q3(m.vy), q3(m.vz), m.onGround ? 1 : 0, q3(m.crouch), q3(m.air)],
+      hp: p.hp,
+      ar: p.armor,
+      hm: p.helmet,
+      kit: p.kit,
+      money: p.money,
+      alive: p.alive,
+      slot: p.slot,
+      inv: [pg ? pg.id : '', pg ? pg.mag : 0, pg ? pg.reserve : 0, sg ? sg.id : '', sg ? sg.mag : 0, sg ? sg.reserve : 0, p.he, p.smoke, p.bomb ? 1 : 0],
+      rl: q2(rl),
+      act: p.action ? { k: p.action.k, p: q2(Math.min(1, (this.time - p.action.start) / p.action.dur)) } : null,
+      sh: Math.floor(p.shots),
+      canBuy: this.canBuy(p),
+    };
+  }
+
+  private roundWire(): RoundWire {
+    const buyLeft = this.roundPhase === 'buy' ? this.phaseEnd - this.time + RULES.buyTimeAfter : this.roundPhase === 'live' ? RULES.buyTimeAfter - (this.time - this.liveStart) : 0;
+    return {
+      n: this.roundNo,
+      ph: this.roundPhase,
+      tl: Math.max(0, Math.round((this.phaseEnd - this.time) * 10) / 10),
+      sa: this.score.attackers,
+      sd: this.score.defenders,
+      site: this.bomb.state === 'planted' || this.bomb.state === 'defused' || this.bomb.state === 'exploded' ? this.bomb.site : null,
+      win: this.roundWinner,
+      why: this.roundWhy,
+      bt: Math.max(0, Math.round(buyLeft * 10) / 10),
+    };
+  }
+
+  private bombWire(viewer: RoomPlayer): BombWire {
+    const b = this.bomb;
+    const states = { carried: 0, dropped: 1, planted: 2, defused: 3, exploded: 4, none: 5 } as const;
+    // Defenders do not learn who carries the bomb or where a dropped one lies (unless they could see it).
+    if (viewer.team === 'defenders' && (b.state === 'carried' || b.state === 'dropped')) {
+      if (b.state === 'dropped' && viewer.alive && lineOfSight(this.boxes, this.eye(viewer), { x: b.x, y: b.y + 0.15, z: b.z }))
+        return [1, q2(b.x), q2(b.y), q2(b.z), -1];
+      return [5, 0, 0, 0, -1];
+    }
+    return [states[b.state], q2(b.x), q2(b.y), q2(b.z), b.state === 'carried' ? b.carrier : -1];
+  }
+
+  private sendSnapshots(): void {
+    this.computeVisibility();
+    const r = this.roundWire();
+    const g: GrenadeWire[] = this.grenades.map((n) => [n.id, n.kind === 'he' ? 0 : 1, q2(n.x), q2(n.y), q2(n.z)]);
+    const sm: SmokeWire[] = this.smokes.map((s) => [q2(s.x), q2(s.y), q2(s.z), Math.round(s.until - this.time)]);
+    const it: ItemWire[] = this.items.map((i) => [i.id, HELD.indexOf(i.kind), q2(i.x), q2(i.y), q2(i.z)]);
+    const withScores = this.tick % 15 === 0;
+    const ping = this.tick % (TICK_HZ * 2) === 0;
+    const global = this.globalEvents;
+    this.globalEvents = [];
+    const teamEv = this.teamEvents;
+    this.teamEvents = { attackers: [], defenders: [] };
+    for (const v of this.players.values()) {
+      if (!v.connected) {
+        v.events = [];
+        continue;
+      }
+      if (!v.inMatch) continue;
+      const vis = this.visible.get(v.id) ?? new Set<number>();
+      const p: WirePlayer[] = [];
+      for (const q of this.players.values()) {
+        if (q === v || !q.inMatch) continue;
+        const show = q.team === v.team || vis.has(q.id) || !q.alive || this.phase === 'over';
+        if (!show) continue;
+        const enemyDeadOrHidden = q.team !== v.team;
+        p.push([
+          q.id,
+          q2(q.mv.x),
+          q2(q.mv.y),
+          q2(q.mv.z),
+          q3(q.mv.yaw),
+          q3(q.mv.pitch),
+          q2(q.mv.crouch),
+          this.flags(q, v),
+          this.heldIndex(q),
+          enemyDeadOrHidden ? -1 : q.hp,
+        ]);
+      }
+      const snap = {
+        t: 's' as const,
+        k: this.tick,
+        a: v.lastSeq,
+        me: this.meState(v),
+        p,
+        r,
+        b: this.bombWire(v),
+        g,
+        sm,
+        it,
+        e: [...global, ...teamEv[v.team], ...v.events],
+        sb: withScores ? this.scoreWire(v) : undefined,
+      };
+      v.events = [];
+      if (!snap.sb) delete snap.sb;
+      this.out(v.id, snap);
+      if (ping) this.out(v.id, { t: 'ping', s: Math.round(this.time * 1000) });
+    }
+  }
+
+  private scoreWire(viewer: RoomPlayer): ScoreWire[] {
+    return [...this.players.values()]
+      .filter((p) => p.inMatch)
+      .map((p) => [p.id, p.kills, p.deaths, p.assists, p.score, p.ping, p.team === viewer.team ? p.money : -1, p.alive ? 1 : 0, p.mvps, p.damage]);
+  }
+
+  // ------------------------------------------------------------------ test helpers (read-only views)
+
+  debugPlayer(id: number): Readonly<RoomPlayer> | undefined {
+    return this.players.get(id);
+  }
+
+  debugBomb(): Readonly<BombState> {
+    return this.bomb;
+  }
+}

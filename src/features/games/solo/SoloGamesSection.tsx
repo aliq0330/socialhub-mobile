@@ -11,6 +11,7 @@ import { useSubwayBest } from '../games/subway/store';
 const createStyles = (t: Theme) => ({
   grid: { flexDirection: 'row' as const, gap: 12 },
   well: { flex: 1, padding: 14, gap: 8, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary },
+  wide: { marginTop: 12 },
 });
 
 /** "Play alone": the games that run on this phone only. Shown on the games home in every state, also without an account or a connection. */
@@ -31,6 +32,10 @@ export function SoloGamesSection() {
           <Text variant="caption" tone="secondary" numberOfLines={2}>{t('games.racing.practiceTitle')}</Text>
         </Pressable>
       </View>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('nightfall.card.title')} onPress={() => router.push(ROUTES.gameSolo('nightfall'))} style={[styles.well, styles.wide]}>
+        <Text variant="bodyStrong" numberOfLines={1}>{t('nightfall.card.title')}</Text>
+        <Text variant="caption" tone="secondary" numberOfLines={2}>{t('nightfall.card.subtitle')}</Text>
+      </Pressable>
     </View>
   );
 }

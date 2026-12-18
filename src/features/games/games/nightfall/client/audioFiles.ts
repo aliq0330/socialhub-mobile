@@ -1,0 +1,57 @@
+/* Generated from assets/nightfall/audio (tools/nightfall/build_audio.py). Static requires so the bundler ships the files. */
+
+export const SPATIAL_CLIPS = {
+  beep: [require('../../../../../../assets/nightfall/audio/beep_l.m4a'), require('../../../../../../assets/nightfall/audio/beep_c.m4a'), require('../../../../../../assets/nightfall/audio/beep_r.m4a')] as [number, number, number],
+  body_fall: [require('../../../../../../assets/nightfall/audio/body_fall_l.m4a'), require('../../../../../../assets/nightfall/audio/body_fall_c.m4a'), require('../../../../../../assets/nightfall/audio/body_fall_r.m4a')] as [number, number, number],
+  explosion: [require('../../../../../../assets/nightfall/audio/explosion_l.m4a'), require('../../../../../../assets/nightfall/audio/explosion_c.m4a'), require('../../../../../../assets/nightfall/audio/explosion_r.m4a')] as [number, number, number],
+  fire_ak: [require('../../../../../../assets/nightfall/audio/fire_ak_l.m4a'), require('../../../../../../assets/nightfall/audio/fire_ak_c.m4a'), require('../../../../../../assets/nightfall/audio/fire_ak_r.m4a')] as [number, number, number],
+  fire_deagle: [require('../../../../../../assets/nightfall/audio/fire_deagle_l.m4a'), require('../../../../../../assets/nightfall/audio/fire_deagle_c.m4a'), require('../../../../../../assets/nightfall/audio/fire_deagle_r.m4a')] as [number, number, number],
+  fire_glock: [require('../../../../../../assets/nightfall/audio/fire_glock_l.m4a'), require('../../../../../../assets/nightfall/audio/fire_glock_c.m4a'), require('../../../../../../assets/nightfall/audio/fire_glock_r.m4a')] as [number, number, number],
+  fire_m4: [require('../../../../../../assets/nightfall/audio/fire_m4_l.m4a'), require('../../../../../../assets/nightfall/audio/fire_m4_c.m4a'), require('../../../../../../assets/nightfall/audio/fire_m4_r.m4a')] as [number, number, number],
+  fire_shotgun: [require('../../../../../../assets/nightfall/audio/fire_shotgun_l.m4a'), require('../../../../../../assets/nightfall/audio/fire_shotgun_c.m4a'), require('../../../../../../assets/nightfall/audio/fire_shotgun_r.m4a')] as [number, number, number],
+  fire_smg: [require('../../../../../../assets/nightfall/audio/fire_smg_l.m4a'), require('../../../../../../assets/nightfall/audio/fire_smg_c.m4a'), require('../../../../../../assets/nightfall/audio/fire_smg_r.m4a')] as [number, number, number],
+  fire_sniper: [require('../../../../../../assets/nightfall/audio/fire_sniper_l.m4a'), require('../../../../../../assets/nightfall/audio/fire_sniper_c.m4a'), require('../../../../../../assets/nightfall/audio/fire_sniper_r.m4a')] as [number, number, number],
+  glass: [require('../../../../../../assets/nightfall/audio/glass_l.m4a'), require('../../../../../../assets/nightfall/audio/glass_c.m4a'), require('../../../../../../assets/nightfall/audio/glass_r.m4a')] as [number, number, number],
+  impact: [require('../../../../../../assets/nightfall/audio/impact_l.m4a'), require('../../../../../../assets/nightfall/audio/impact_c.m4a'), require('../../../../../../assets/nightfall/audio/impact_r.m4a')] as [number, number, number],
+  knife_swing: [require('../../../../../../assets/nightfall/audio/knife_swing_l.m4a'), require('../../../../../../assets/nightfall/audio/knife_swing_c.m4a'), require('../../../../../../assets/nightfall/audio/knife_swing_r.m4a')] as [number, number, number],
+  land: [require('../../../../../../assets/nightfall/audio/land_l.m4a'), require('../../../../../../assets/nightfall/audio/land_c.m4a'), require('../../../../../../assets/nightfall/audio/land_r.m4a')] as [number, number, number],
+  metal_hit: [require('../../../../../../assets/nightfall/audio/metal_hit_l.m4a'), require('../../../../../../assets/nightfall/audio/metal_hit_c.m4a'), require('../../../../../../assets/nightfall/audio/metal_hit_r.m4a')] as [number, number, number],
+  ricochet: [require('../../../../../../assets/nightfall/audio/ricochet_l.m4a'), require('../../../../../../assets/nightfall/audio/ricochet_c.m4a'), require('../../../../../../assets/nightfall/audio/ricochet_r.m4a')] as [number, number, number],
+  splash: [require('../../../../../../assets/nightfall/audio/splash_l.m4a'), require('../../../../../../assets/nightfall/audio/splash_c.m4a'), require('../../../../../../assets/nightfall/audio/splash_r.m4a')] as [number, number, number],
+  step_1: [require('../../../../../../assets/nightfall/audio/step_1_l.m4a'), require('../../../../../../assets/nightfall/audio/step_1_c.m4a'), require('../../../../../../assets/nightfall/audio/step_1_r.m4a')] as [number, number, number],
+  step_2: [require('../../../../../../assets/nightfall/audio/step_2_l.m4a'), require('../../../../../../assets/nightfall/audio/step_2_c.m4a'), require('../../../../../../assets/nightfall/audio/step_2_r.m4a')] as [number, number, number],
+  step_3: [require('../../../../../../assets/nightfall/audio/step_3_l.m4a'), require('../../../../../../assets/nightfall/audio/step_3_c.m4a'), require('../../../../../../assets/nightfall/audio/step_3_r.m4a')] as [number, number, number],
+  step_4: [require('../../../../../../assets/nightfall/audio/step_4_l.m4a'), require('../../../../../../assets/nightfall/audio/step_4_c.m4a'), require('../../../../../../assets/nightfall/audio/step_4_r.m4a')] as [number, number, number],
+  step_wet_1: [require('../../../../../../assets/nightfall/audio/step_wet_1_l.m4a'), require('../../../../../../assets/nightfall/audio/step_wet_1_c.m4a'), require('../../../../../../assets/nightfall/audio/step_wet_1_r.m4a')] as [number, number, number],
+  step_wet_2: [require('../../../../../../assets/nightfall/audio/step_wet_2_l.m4a'), require('../../../../../../assets/nightfall/audio/step_wet_2_c.m4a'), require('../../../../../../assets/nightfall/audio/step_wet_2_r.m4a')] as [number, number, number],
+};
+
+export const MONO_CLIPS = {
+  bolt: require('../../../../../../assets/nightfall/audio/bolt.m4a') as number,
+  bomb_armed: require('../../../../../../assets/nightfall/audio/bomb_armed.m4a') as number,
+  city: require('../../../../../../assets/nightfall/audio/city.m4a') as number,
+  defuse_cut: require('../../../../../../assets/nightfall/audio/defuse_cut.m4a') as number,
+  electric_hum: require('../../../../../../assets/nightfall/audio/electric_hum.m4a') as number,
+  hit_flesh: require('../../../../../../assets/nightfall/audio/hit_flesh.m4a') as number,
+  jump: require('../../../../../../assets/nightfall/audio/jump.m4a') as number,
+  keypad: require('../../../../../../assets/nightfall/audio/keypad.m4a') as number,
+  knife_draw: require('../../../../../../assets/nightfall/audio/knife_draw.m4a') as number,
+  knife_hit: require('../../../../../../assets/nightfall/audio/knife_hit.m4a') as number,
+  radio: require('../../../../../../assets/nightfall/audio/radio.m4a') as number,
+  rain: require('../../../../../../assets/nightfall/audio/rain.m4a') as number,
+  reload_pistol: require('../../../../../../assets/nightfall/audio/reload_pistol.m4a') as number,
+  reload_rifle: require('../../../../../../assets/nightfall/audio/reload_rifle.m4a') as number,
+  reload_smg: require('../../../../../../assets/nightfall/audio/reload_smg.m4a') as number,
+  round_lose: require('../../../../../../assets/nightfall/audio/round_lose.m4a') as number,
+  round_win: require('../../../../../../assets/nightfall/audio/round_win.m4a') as number,
+  shell: require('../../../../../../assets/nightfall/audio/shell.m4a') as number,
+  shotgun_pump: require('../../../../../../assets/nightfall/audio/shotgun_pump.m4a') as number,
+  switch: require('../../../../../../assets/nightfall/audio/switch.m4a') as number,
+  thunder_1: require('../../../../../../assets/nightfall/audio/thunder_1.m4a') as number,
+  thunder_2: require('../../../../../../assets/nightfall/audio/thunder_2.m4a') as number,
+  ui_click: require('../../../../../../assets/nightfall/audio/ui_click.m4a') as number,
+  wind: require('../../../../../../assets/nightfall/audio/wind.m4a') as number,
+};
+
+export type SpatialClip = keyof typeof SPATIAL_CLIPS;
+export type MonoClip = keyof typeof MONO_CLIPS;

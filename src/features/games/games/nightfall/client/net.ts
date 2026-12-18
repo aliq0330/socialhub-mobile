@@ -1,0 +1,341 @@
+import { create } from 'zustand';
+
+import type { Box, Team } from '../engine/map.ts';
+import { INDUSTRIAL_DISTRICT, collisionBoxes } from '../engine/map.ts';
+import { DT } from '../engine/movement.ts';
+import type { MoveLimits } from '../engine/movement.ts';
+import { Interpolator, Predictor, ServerClock } from '../engine/netclient.ts';
+import type { CmdWithTime, ErrCode, GameEvent, LobbyState, RosterEntry, ScoreWire, ServerMsg, Snapshot } from '../engine/protocol.ts';
+import { PROTOCOL_VERSION, SLOT, encodeCmd, wireRound } from '../engine/protocol.ts';
+import { wrapAngle } from '../engine/math.ts';
+import type { BuyItem } from '../engine/weapons.ts';
+import { WEAPONS, isWeaponId } from '../engine/weapons.ts';
+
+/**
+ * The phone's side of a NIGHTFALL connection: one WebSocket to the game server, the handshake, quick match / private rooms,
+ * automatic reconnection to the same seat (rejoin token, up to 90 s), the clock, prediction and interpolation. The 3D stage reads
+ * `client` every frame; React screens read the small `useNightfallNet` store.
+ */
+export type NetStatus = 'idle' | 'connecting' | 'menu' | 'lobby' | 'match' | 'reconnecting' | 'error';
+export type Intent = { kind: 'quick'; size: number } | { kind: 'create'; size: number } | { kind: 'join'; code: string };
+
+export interface KillFeedEntry {
+  id: number;
+  killer: string;
+  killerTeam: Team | null;
+  victim: string;
+  victimTeam: Team | null;
+  weapon: string;
+  headshot: boolean;
+  mine: boolean;
+  at: number;
+}
+
+export interface MatchInfo {
+  map: string;
+  you: number;
+  size: number;
+  maxRounds: number;
+  winRounds: number;
+  roster: RosterEntry[];
+}
+
+export interface OverInfo {
+  win: Team | null;
+  sa: number;
+  sd: number;
+  mvp: number;
+  myTeam: Team | null;
+}
+
+interface NetUi {
+  status: NetStatus;
+  error: ErrCode | 'connect' | 'closed' | null;
+  myId: number;
+  verified: boolean;
+  lobby: LobbyState | null;
+  match: MatchInfo | null;
+  scores: ScoreWire[];
+  feed: KillFeedEntry[];
+  over: OverInfo | null;
+  buyNotice: { item: BuyItem; ok: boolean; why: 'money' | 'zone' | 'time' | 'team' | 'owned' | null; at: number } | null;
+  ping: number;
+}
+
+export const useNightfallNet = create<NetUi>(() => ({
+  status: 'idle',
+  error: null,
+  myId: 0,
+  verified: false,
+  lobby: null,
+  match: null,
+  scores: [],
+  feed: [],
+  over: null,
+  buyNotice: null,
+  ping: 0,
+}));
+
+const set = useNightfallNet.setState;
+const RECONNECT_FOR_MS = 90_000;
+
+export class NightfallClient {
+  readonly boxes: Box[] = collisionBoxes(INDUSTRIAL_DISTRICT);
+  readonly clock = new ServerClock();
+  readonly interp = new Interpolator();
+  readonly pred = new Predictor();
+  latest: Snapshot | null = null;
+  /** Events not yet shown by the stage / played by the audio (drained every frame). */
+  readonly events: GameEvent[] = [];
+  /** Shots the local player predicted (muzzle flash before the server answers). */
+  roster: RosterEntry[] = [];
+  myId = 0;
+  private ws: WebSocket | null = null;
+  private url = '';
+  private name = '';
+  private token: string | null = null;
+  private rejoin: string | null = null;
+  private intent: Intent | null = null;
+  private seq = 0;
+  private closedByUs = false;
+  private lostAt = 0;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+  private roundNo = -1;
+  /** Statistics of the current match for the career numbers. */
+  matchStats = { kills: 0, deaths: 0, assists: 0, headshots: 0, damage: 0, plants: 0, defuses: 0 };
+
+  connect(url: string, name: string, token: string | null, intent: Intent): void {
+    this.url = url;
+    this.name = name;
+    this.token = token;
+    this.intent = intent;
+    this.closedByUs = false;
+    set({ status: 'connecting', error: null, over: null, lobby: null, match: null, feed: [], scores: [] });
+    this.open();
+  }
+
+  private open(): void {
+    this.ws?.close();
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(this.url);
+    } catch {
+      set({ status: 'error', error: 'connect' });
+      return;
+    }
+    this.ws = ws;
+    ws.onopen = () => this.send({ t: 'hello', v: PROTOCOL_VERSION, name: this.name, token: this.token, rejoin: this.rejoin });
+    ws.onmessage = (ev) => {
+      try {
+        this.onMessage(JSON.parse(String(ev.data)) as ServerMsg);
+      } catch {
+        // a broken message is ignored; the server validates everything anyway
+      }
+    };
+    ws.onclose = () => {
+      if (this.ws !== ws) return;
+      this.ws = null;
+      if (this.closedByUs) return;
+      const st = useNightfallNet.getState().status;
+      if (st === 'lobby' || st === 'match' || st === 'reconnecting') {
+        if (!this.lostAt) this.lostAt = Date.now();
+        if (Date.now() - this.lostAt > RECONNECT_FOR_MS) {
+          set({ status: 'error', error: 'closed' });
+          return;
+        }
+        set({ status: 'reconnecting' });
+        this.retryTimer = setTimeout(() => this.open(), 1500);
+      } else set({ status: 'error', error: st === 'connecting' ? 'connect' : 'closed' });
+    };
+  }
+
+  send(msg: object): void {
+    if (this.ws && this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(msg));
+  }
+
+  leave(): void {
+    this.send({ t: 'leave' });
+    this.close();
+  }
+
+  close(): void {
+    this.closedByUs = true;
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.ws?.close();
+    this.ws = null;
+    this.rejoin = null;
+    this.latest = null;
+    this.interp.clear();
+    set({ status: 'idle', lobby: null, match: null, over: null });
+  }
+
+  setReady(on: boolean): void {
+    this.send({ t: 'ready', on });
+  }
+
+  setTeam(team: Team | 'auto'): void {
+    this.send({ t: 'team', team });
+  }
+
+  buy(item: BuyItem): void {
+    this.send({ t: 'buy', item });
+  }
+
+  drop(): void {
+    this.send({ t: 'drop' });
+  }
+
+  /** Sends one input step and predicts it locally. */
+  sendCmd(c: Omit<CmdWithTime, 'seq'>, limits: MoveLimits): void {
+    const cmd = wireRound({ ...c, yaw: wrapAngle(c.yaw), seq: ++this.seq });
+    // The server does not move a dead player: predicting one would only produce corrections.
+    if (!this.latest || this.latest.me.alive) this.pred.apply(cmd, this.boxes, limits);
+    this.send({ t: 'in', c: [encodeCmd(cmd)] });
+  }
+
+  /** The server has not confirmed this many of our commands (lag): the stage waits instead of piling more up. */
+  backlog(): number {
+    return this.pred.pendingCount();
+  }
+
+  limits(s: Snapshot | null = this.latest): MoveLimits {
+    if (!s) return { weaponSpeed: 1, frozen: true };
+    const inv = s.me.inv;
+    const id = s.me.slot === SLOT.PRIMARY ? inv[0] : s.me.slot === SLOT.SECONDARY ? inv[3] : s.me.slot === SLOT.KNIFE ? 'knife' : '';
+    return { weaponSpeed: isWeaponId(id) ? WEAPONS[id].speed : 1, frozen: s.r.ph === 'buy' || s.r.ph === 'half' || s.me.act !== null };
+  }
+
+  teamOf(id: number): Team | null {
+    return this.roster.find((r) => r.id === id)?.team ?? null;
+  }
+
+  nameOf(id: number): string {
+    return this.roster.find((r) => r.id === id)?.name ?? '?';
+  }
+
+  private onMessage(m: ServerMsg): void {
+    switch (m.t) {
+      case 'welcome':
+        this.rejoin = m.rejoin;
+        set({ verified: m.verified });
+        if (m.id === 0) {
+          // Fresh connection: do what the player asked for.
+          const i = this.intent;
+          if (!i) set({ status: 'menu' });
+          else if (i.kind === 'quick') this.send({ t: 'quick', size: i.size });
+          else if (i.kind === 'create') this.send({ t: 'create', size: i.size });
+          else this.send({ t: 'join', code: i.code });
+        } else {
+          this.myId = m.id;
+          this.lostAt = 0;
+          set({ myId: m.id });
+        }
+        return;
+      case 'err':
+        set({ error: m.code });
+        if (m.code === 'not_found' || m.code === 'full' || m.code === 'version') {
+          this.close();
+          set({ status: 'error', error: m.code });
+        }
+        return;
+      case 'lobby': {
+        const st = useNightfallNet.getState();
+        if (m.room.phase === 'lobby' || m.room.phase === 'countdown') {
+          set({ status: 'lobby', lobby: m.room, match: st.over ? st.match : null });
+          this.latest = null;
+          this.roundNo = -1;
+        } else set({ lobby: m.room });
+        return;
+      }
+      case 'left':
+        this.close();
+        return;
+      case 'match':
+        this.myId = m.you;
+        this.roster = m.roster;
+        this.lostAt = 0;
+        this.matchStats = { kills: 0, deaths: 0, assists: 0, headshots: 0, damage: 0, plants: 0, defuses: 0 };
+        this.interp.clear();
+        set({ status: 'match', myId: m.you, over: null, match: { map: m.map, you: m.you, size: m.size, maxRounds: m.maxRounds, winRounds: m.winRounds, roster: m.roster } });
+        return;
+      case 'roster': {
+        this.roster = m.roster;
+        const match = useNightfallNet.getState().match;
+        if (match) set({ match: { ...match, roster: m.roster } });
+        return;
+      }
+      case 'ping':
+        this.send({ t: 'pong', s: m.s });
+        return;
+      case 'over': {
+        const myTeam = this.teamOf(this.myId);
+        set({ over: { win: m.win, sa: m.sa, sd: m.sd, mvp: m.mvp, myTeam } });
+        return;
+      }
+      case 's':
+        this.onSnapshot(m);
+        return;
+      default:
+        return;
+    }
+  }
+
+  private onSnapshot(s: Snapshot): void {
+    const now = nowMs();
+    this.clock.onSnapshot(s.k, now);
+    const newRound = s.r.n !== this.roundNo;
+    this.roundNo = s.r.n;
+    if (!this.latest || newRound) this.pred.reset(s.me.mv[0], s.me.mv[1], s.me.mv[2], 0);
+    this.latest = s;
+    this.interp.push(s.k, s.p);
+    this.pred.reconcile(s.a, s.me, this.boxes, this.limits(s));
+    const feedAdd: KillFeedEntry[] = [];
+    for (const e of s.e) {
+      this.events.push(e);
+      if (e.k === 'kill') {
+        feedAdd.push({
+          id: s.k * 100 + feedAdd.length,
+          killer: e.a > 0 ? this.nameOf(e.a) : '',
+          killerTeam: e.a > 0 ? this.teamOf(e.a) : null,
+          victim: this.nameOf(e.v),
+          victimTeam: this.teamOf(e.v),
+          weapon: e.w,
+          headshot: e.hs,
+          mine: e.a === this.myId || e.v === this.myId,
+          at: now,
+        });
+        if (e.a === this.myId && e.v !== this.myId) {
+          this.matchStats.kills++;
+          if (e.hs) this.matchStats.headshots++;
+        }
+        if (e.v === this.myId) this.matchStats.deaths++;
+        if (e.ast === this.myId) this.matchStats.assists++;
+      } else if (e.k === 'hit') this.matchStats.damage += e.d;
+      else if (e.k === 'plant' && e.p === this.myId) this.matchStats.plants++;
+      else if (e.k === 'defused' && e.p === this.myId) this.matchStats.defuses++;
+      else if (e.k === 'buy') set({ buyNotice: { item: e.item, ok: e.ok, why: e.why, at: now } });
+    }
+    if (this.events.length > 300) this.events.splice(0, this.events.length - 300);
+    const ui = useNightfallNet.getState();
+    const patch: Partial<NetUi> = {};
+    if (feedAdd.length) patch.feed = [...ui.feed.filter((f) => now - f.at < 8000), ...feedAdd].slice(-6);
+    if (s.sb) {
+      patch.scores = s.sb;
+      const me = s.sb.find((r) => r[0] === this.myId);
+      if (me) patch.ping = me[5];
+    }
+    if (Object.keys(patch).length) set(patch);
+  }
+
+  /** Server tick the remote players are drawn at (100 ms in the past). */
+  renderTick(now = nowMs()): number {
+    return this.clock.tick(now) - 3;
+  }
+
+  /** Commands due per frame are paced on a clock: exactly 30 per second on average. */
+  static readonly STEP_MS = DT * 1000;
+}
+
+export function nowMs(): number {
+  return typeof performance !== 'undefined' ? performance.now() : Date.now();
+}

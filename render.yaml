@@ -1,0 +1,20 @@
+# NIGHTFALL game server on Render (docs/NIGHTFALL-SERVER.md).
+# Render dashboard → New → Blueprint → this repository. No secret is needed: the Supabase URL and the publishable (anon) key are
+# public by design; they only let the server mark signed-in players as verified.
+services:
+  - type: web
+    name: nightfall-server
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: cd server/nightfall && npm ci && npm run build
+    startCommand: node server/nightfall/dist/server.js
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SUPABASE_URL
+        value: https://utidpxgtiqmxdxtbkojc.supabase.co
+      - key: SUPABASE_ANON_KEY
+        value: sb_publishable_zysbwF7zi7S_57WH-2FuaA_G7Zxlw_F
