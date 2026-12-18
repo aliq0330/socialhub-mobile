@@ -6,8 +6,7 @@ services:
     name: nightfall-server
     runtime: node
     plan: free
-    # Until the NIGHTFALL pull request is merged the server code lives on this branch; switch to main after the merge.
-    branch: claude/wizardly-darwin-6ek39g
+    branch: main
     buildCommand: cd server/nightfall && npm ci && npm run build
     startCommand: node server/nightfall/dist/server.js
     healthCheckPath: /health
