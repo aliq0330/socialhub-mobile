@@ -110,7 +110,7 @@ export function devicePreset(platform: string, screenPixels: number): Exclude<Qu
   return 'low';
 }
 
-export const DEFAULT_SERVER_URL = 'wss://nightfall-server.onrender.com/ws';
+export const DEFAULT_SERVER_URL = 'wss://nightfall-server-73fm.onrender.com/ws';
 
 export function defaultSettings(platform = 'ios', screenPixels = 1_000_000): NightfallSettings {
   const preset = devicePreset(platform, screenPixels);
