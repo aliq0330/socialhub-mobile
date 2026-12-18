@@ -23,6 +23,11 @@ export default {
   demoDataNotice: {
     demoDataBackendConnectedYet: 'Demo verisi. Henüz bir sunucuya bağlı değil.',
   },
+  enforcement: {
+    rateLimited: 'Bunu çok sık yapıyorsunuz. Biraz bekleyip tekrar deneyin.',
+    restricted: 'Hesabınız kısıtlı olduğu için bunu şu an yapamazsınız. Ayarlar > Güvenlik > Hesap durumu bölümüne bakın.',
+    suspended: 'Hesabınız askıya alındı. İtiraz etmek için Ayarlar > Güvenlik > Hesap durumu bölümüne bakın.',
+  },
   errorState: {
     somethingWentWrong: 'Bir şeyler ters gitti',
     weCouldLoadContentCheck: 'Bu içerik yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.',

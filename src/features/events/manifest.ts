@@ -9,7 +9,7 @@ export const manifest: ModuleManifest = {
   status: 'preview',
   icon: 'calendar-outline',
   dependencies: [],
-  optionalDependencies: ['voice', 'games', 'venues'],
+  optionalDependencies: ['voice', 'games', 'venues', 'moderation'],
   defaultEnabled: true,
   requires: { backend: true },
 };

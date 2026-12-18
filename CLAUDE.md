@@ -74,7 +74,7 @@ Manual fallbacks (needs the credentials on the environment, never in the repo):
 
 ## Phases
 1, 1.1 shell + venue engine (mock), 2 accounts/profiles, 3 avatar + friends, 4 realtime world, 5 Turkish/English localization (all merged); 5-chat realtime messaging, groups and communities (`docs/PHASE-5-CHAT-COMMUNITIES.md`; PR open, not merged).
-SocialHub Racing (multiplayer racing, other players as ghosts) is done phase by phase; resume it from `docs/HANDOFF-RACING.md`.
+9 trust & safety and moderation (`docs/PHASE-9-TRUST-SAFETY.md`, rules RULES.md section N; PR open). SocialHub Racing (multiplayer racing, other players as ghosts) is done phase by phase; resume it from `docs/HANDOFF-RACING.md`.
 Check `git log`, open PRs and `PROJECT_PROGRESS.md` for the current state; `docs/PHASE-*.md` say exactly what is and is not proven.
 Known unverified areas: no physical-device run, no room with more than 3 real users, Supabase plan quotas, 3D performance, voice/video (interface only).
 

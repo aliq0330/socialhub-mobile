@@ -48,6 +48,9 @@ const CODE_KEYS: Record<string, TKey> = {
   empty: 'messages.errors.empty',
   too_long: 'messages.errors.tooLong',
   not_configured: 'messages.errors.notConfigured',
+  // Phase 9: a restriction or suspension refused the action (raised by the enforcement triggers on every write path).
+  account_suspended: 'common.enforcement.suspended',
+  account_restricted: 'common.enforcement.restricted',
 };
 
 export function chatError(code: string): ServiceError {

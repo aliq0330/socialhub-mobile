@@ -8,6 +8,7 @@ import { ROUTES } from '@/core/config';
 import { useT, useTDynamic } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { can } from '@/features/chat/public';
+import { ReportButton } from '@/features/moderation';
 import { Badge, Button, DemoDataNotice, ErrorState, Icon, LoadingState, Notice, Screen, SectionHeader, Tabs, Text, TextField } from '@/shared/components';
 import { useAccentColor } from '@/shared/hooks';
 import { formatCount } from '@/shared/utils';
@@ -196,6 +197,8 @@ export function CommunityScreen({ communityId }: { communityId: string }) {
               ))}
             </View>
           ) : null}
+
+          {role !== 'owner' && !isDemoCommunities ? <ReportButton targetKind="community" targetId={c.id} targetName={c.name} /> : null}
         </View>
       </Screen>
     </>

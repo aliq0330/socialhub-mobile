@@ -63,6 +63,23 @@ function RootStack() {
           <Stack.Screen name="rewards/wallet" options={{ title: t('rewards.wallet.title') }} />
           <Stack.Screen name="rewards/gifts" options={{ title: t('rewards.gifts.title') }} />
           <Stack.Screen name="rewards/showcase" options={{ title: t('rewards.showcase.title') }} />
+          <Stack.Screen name="safety/reports" options={{ title: t('moderation.titles.myReports') }} />
+          <Stack.Screen name="safety/muted" options={{ title: t('moderation.titles.muted') }} />
+          <Stack.Screen name="safety/status" options={{ title: t('moderation.titles.accountStatus') }} />
+          <Stack.Screen name="admin/index" options={{ title: t('moderation.titles.admin') }} />
+          <Stack.Screen name="admin/users" options={{ title: t('moderation.titles.adminUsers') }} />
+          <Stack.Screen name="admin/user/[id]" options={{ title: t('moderation.titles.adminUser') }} />
+          <Stack.Screen name="admin/reports" options={{ title: t('moderation.titles.adminReports') }} />
+          <Stack.Screen name="admin/report/[id]" options={{ title: t('moderation.titles.adminReport') }} />
+          <Stack.Screen name="admin/appeals" options={{ title: t('moderation.titles.adminAppeals') }} />
+          <Stack.Screen name="admin/security" options={{ title: t('moderation.titles.adminSecurity') }} />
+          <Stack.Screen name="admin/audit" options={{ title: t('moderation.titles.adminAudit') }} />
+          <Stack.Screen name="admin/rooms" options={{ title: t('moderation.titles.adminRooms') }} />
+          <Stack.Screen name="admin/room/[id]" options={{ title: t('moderation.titles.adminRoom') }} />
+          <Stack.Screen name="admin/communities" options={{ title: t('moderation.titles.adminCommunities') }} />
+          <Stack.Screen name="admin/community/[id]" options={{ title: t('moderation.titles.adminCommunity') }} />
+          <Stack.Screen name="admin/economy" options={{ title: t('moderation.titles.adminEconomy') }} />
+          <Stack.Screen name="admin/staff" options={{ title: t('moderation.titles.adminStaff') }} />
           <Stack.Screen name="games/index" options={{ headerShown: false }} />
           <Stack.Screen name="games/[gameId]/index" options={{ title: t('common.shared.games') }} />
           <Stack.Screen name="games/[gameId]/new" options={{ title: t('games.create.title') }} />

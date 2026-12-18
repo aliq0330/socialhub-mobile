@@ -80,6 +80,11 @@ export function mapDbError(error: unknown): ServiceError {
   if (isNetworkError(error)) return NETWORK_ERROR;
   const e = asErrorLike(error);
   const text = `${e.message ?? ''} ${e.details ?? ''}`.toLowerCase();
+  // Phase 9: the profile trigger refuses edits from a suspended account and rate-limits username changes.
+  const raised = (e.message ?? '').trim();
+  if (raised === 'account_suspended') return { code: raised, message: translate('common.enforcement.suspended') };
+  if (raised === 'account_restricted') return { code: raised, message: translate('common.enforcement.restricted') };
+  if (raised === 'rate_limited') return { code: raised, message: translate('common.enforcement.rateLimited') };
   switch (e.code) {
     case '23505':
       return text.includes('username')

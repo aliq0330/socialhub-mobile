@@ -1,8 +1,58 @@
-import type { FeatureModule } from '@/core/modules';
+import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
+import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
+import { ProfileSafetySection } from './components/ProfileSafetySection';
+import { RestrictionBanner } from './components/RestrictionBanner';
+import { SafetySettingsSection } from './components/SafetySettingsSection';
 import { manifest } from './manifest';
+import { AccountStatusScreen as AccountStatusScreenBase } from './screens/AccountStatusScreen';
+import { MutedPeopleScreen as MutedPeopleScreenBase } from './screens/MutedPeopleScreen';
+import { MyReportsScreen as MyReportsScreenBase } from './screens/MyReportsScreen';
+import { AdminAppealsScreen as AdminAppealsBase } from './screens/admin/AdminAppealsScreen';
+import { AdminAuditScreen as AdminAuditBase } from './screens/admin/AdminAuditScreen';
+import { AdminCommunitiesScreen as AdminCommunitiesBase, AdminCommunityScreen as AdminCommunityBase } from './screens/admin/AdminCommunitiesScreen';
+import { AdminEconomyScreen as AdminEconomyBase } from './screens/admin/AdminEconomyScreen';
+import { AdminHomeScreen as AdminHomeBase } from './screens/admin/AdminHomeScreen';
+import { AdminReportScreen as AdminReportBase } from './screens/admin/AdminReportScreen';
+import { AdminReportsScreen as AdminReportsBase } from './screens/admin/AdminReportsScreen';
+import { AdminRoomScreen as AdminRoomBase, AdminRoomsScreen as AdminRoomsBase } from './screens/admin/AdminRoomsScreen';
+import { AdminSecurityScreen as AdminSecurityBase } from './screens/admin/AdminSecurityScreen';
+import { AdminStaffScreen as AdminStaffBase } from './screens/admin/AdminStaffScreen';
+import { AdminUserScreen as AdminUserBase } from './screens/admin/AdminUserScreen';
+import { AdminUsersScreen as AdminUsersBase } from './screens/admin/AdminUsersScreen';
 
-export const moderationModule: FeatureModule = { manifest };
+const publicProfileSection: PublicProfileSection = { id: 'moderation.safety', order: 90, component: withSectionGate(manifest.id, ProfileSafetySection) };
 
+export const moderationModule: FeatureModule = {
+  manifest,
+  contributions: {
+    homeSections: [{ id: 'moderation.restriction', order: 0, component: withSectionGate(manifest.id, RestrictionBanner) }],
+    settingsHeader: [{ id: 'moderation.restriction', order: 10, component: withSectionGate(manifest.id, RestrictionBanner) }],
+    settingsSections: [{ id: 'moderation.safety', order: 3, component: withSectionGate(manifest.id, SafetySettingsSection) }],
+  },
+  extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection] },
+};
+
+export const MyReportsScreen = withModuleGate(manifest.id, MyReportsScreenBase);
+export const MutedPeopleScreen = withModuleGate(manifest.id, MutedPeopleScreenBase);
+export const AccountStatusScreen = withModuleGate(manifest.id, AccountStatusScreenBase);
+export const AdminHomeScreen = withModuleGate(manifest.id, AdminHomeBase);
+export const AdminUsersScreen = withModuleGate(manifest.id, AdminUsersBase);
+export const AdminUserScreen = withModuleGate(manifest.id, AdminUserBase);
+export const AdminReportsScreen = withModuleGate(manifest.id, AdminReportsBase);
+export const AdminReportScreen = withModuleGate(manifest.id, AdminReportBase);
+export const AdminAppealsScreen = withModuleGate(manifest.id, AdminAppealsBase);
+export const AdminSecurityScreen = withModuleGate(manifest.id, AdminSecurityBase);
+export const AdminAuditScreen = withModuleGate(manifest.id, AdminAuditBase);
+export const AdminRoomsScreen = withModuleGate(manifest.id, AdminRoomsBase);
+export const AdminRoomScreen = withModuleGate(manifest.id, AdminRoomBase);
+export const AdminCommunitiesScreen = withModuleGate(manifest.id, AdminCommunitiesBase);
+export const AdminCommunityScreen = withModuleGate(manifest.id, AdminCommunityBase);
+export const AdminEconomyScreen = withModuleGate(manifest.id, AdminEconomyBase);
+export const AdminStaffScreen = withModuleGate(manifest.id, AdminStaffBase);
+
+// For other modules: the one report form and button, and the person's own standing.
+export { ReportButton, ReportSheet, type ReportSheetProps } from './components/ReportSheet';
+export { useAccountStatus, useStaffRole } from './hooks/useModeration';
 export type { ModerationService } from './services/moderationService';
-export type { Report, ReportReason, ReportTargetKind } from './types';
+export type { AccountStatus, ReportTargetKind, Restriction, RestrictionKind, StaffRole } from './types';

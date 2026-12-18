@@ -32,6 +32,13 @@ export function mapSocialError(error: unknown): ServiceError {
       return { code: 'too_many_requests', message: translate('friends.errors.tooManyPendingRequestsWait') };
     case 'not_signed_in':
       return { code: 'not_signed_in', message: translate('common.shared.signContinue') };
+    // Phase 9 enforcement (restriction, suspension, friend-request rate limit)
+    case 'account_suspended':
+      return { code: 'account_suspended', message: translate('common.enforcement.suspended') };
+    case 'account_restricted':
+      return { code: 'account_restricted', message: translate('common.enforcement.restricted') };
+    case 'rate_limited':
+      return { code: 'rate_limited', message: translate('common.enforcement.rateLimited') };
     default:
       break;
   }
