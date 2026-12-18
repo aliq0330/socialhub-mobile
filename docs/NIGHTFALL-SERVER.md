@@ -15,6 +15,14 @@ whether a player's session token is valid (the name then shows as verified).
 | Build | `server/nightfall/package.json` | `npm ci && npm run build` → `dist/server.js` (esbuild bundle, needs only `ws`). Node 22. |
 | Hosting | `render.yaml` (repository root) | Render Blueprint, free plan. |
 
+### Solo rooms (training range, computer players)
+
+`{t:'solo', mode:'bots'|'training', level, size}` (any time after `welcome`) makes the hub open a private room of that mode
+(`Matchmaker.createSolo`); `{t:'level', level}` changes the bot difficulty in the lobby. Bots are room players without a socket: the room
+drops every message addressed to them, they count as 0 in `playerCount`, and a room with no people is closed after 60 s (training: 3 s).
+Bot thinking costs about 0.3 ms per tick for eight bots. The server builds the walk graph (~8 000 nodes) at start and logs
+`walk graph: N nodes in X ms`. All additions to the protocol are optional fields (`mode`, `level`, `bot`), protocol version unchanged.
+
 ### Authority and anti-cheat (what the server enforces)
 
 - The client sends only inputs (`[seq, moveX, moveZ, yaw, pitch, buttons, slot, renderTick]`) at 30 Hz. Position, speed, jumping, crouching,
