@@ -8,6 +8,9 @@ import { useTheme } from '@/core/theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
+/** iOS gives a Modal only portrait by default, which turns a landscape screen (the 3D games) while a sheet is open. */
+const SUPPORTED_ORIENTATIONS = ['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right'] as const;
+
 interface SheetProps {
   visible: boolean;
   title?: string;
@@ -26,7 +29,14 @@ export function Sheet({ visible, title, onClose, children, dim = true }: SheetPr
   const { colors, shadow } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+      statusBarTranslucent
+      supportedOrientations={SUPPORTED_ORIENTATIONS}
+    >
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <Pressable
           style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: dim ? colors.overlay : 'transparent' }}
