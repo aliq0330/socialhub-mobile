@@ -52,7 +52,7 @@ const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.m
  * From left to right: plate column (corner slot, plate, corner slot) | felt in two halves | info column (badges, indicator, pile)
  * | pairs strip | action column | plate column. The rack with "Çift Diz" / "Seri Diz" lies along the bottom, the own plate above it.
  */
-export function tableLayout(width: number, height: number, insets: Insets): TableLayout {
+export function tableLayout(width: number, height: number, insets: Insets, withActions = true): TableLayout {
   const metrics = tileMetrics(width, height, insets);
   const topH = 36;
   const left = insets.left + 4;
@@ -60,7 +60,8 @@ export function tableLayout(width: number, height: number, insets: Insets): Tabl
   const usable = right - left;
   const sideW = clamp(Math.round(usable * 0.06), 40, 58);
   const infoW = clamp(Math.round(usable * 0.09), 60, 76);
-  const actW = clamp(Math.round(usable * 0.1), 64, 96);
+  // the action column only exists on my turn in 101; otherwise its room goes to the felt
+  const actW = withActions ? clamp(Math.round(usable * 0.1), 64, 96) : 0;
   const gap = 4;
   const rackW = metrics.rackW + 28;
   const rackH = metrics.rackH + 12;
@@ -71,8 +72,8 @@ export function tableLayout(width: number, height: number, insets: Insets): Tabl
   // The felt is a grid of 13 x 13 cells per half; a tile is as large as a cell. The width left over is shared as margins.
   const pad = 2;
   const cellH = Math.max(8, Math.floor((feltH - 6 - pad * 2) / 13));
-  const fixed = sideW * 2 + infoW + actW + gap * 5 + pad * 6 + 6;
-  const cellW = Math.max(7, Math.min(Math.floor(cellH * 0.9), Math.floor((usable - fixed) / 32)));
+  const fixed = sideW * 2 + infoW + actW + gap * (withActions ? 5 : 4) + pad * 6 + 6;
+  const cellW = Math.max(7, Math.min(Math.floor(cellH * (withActions ? 0.9 : 1.05)), Math.floor((usable - fixed) / 32)));
   const feltW = cellW * 26 + pad * 3 + 2 + 6;
   const pairsW = cellW * 6 + pad * 2 + 6;
   const extra = Math.max(0, usable - (fixed - pad * 6 - 6 + feltW + pairsW));
@@ -111,7 +112,7 @@ export function tableLayout(width: number, height: number, insets: Insets): Tabl
   const grid = { cellW, cellH, pad, laneX: [pad, pad + cellW * 13 + pad + 2] as [number, number] };
   const pairGrid = { cellW, cellH, pad, laneX: [pad, pad + cellW * 2, pad + cellW * 4] as [number, number, number] };
   const hint = R(Math.max(left, rack.x - 150), rack.y - 32, Math.max(90, Math.min(150, rack.x - left - 4)), 30);
-  const actions = R(pairs.x + pairs.w + gap, feltTop, actW, feltH);
+  const actions = R(pairs.x + pairs.w + (withActions ? gap : 0), feltTop, actW, feltH);
   const pill = R(infoX, rack.y - 30, infoW, 24);
   const timer = R(left + 44, insets.top + 10, Math.max(60, usable - 44 - 96), 18);
   const actionW = Math.max(52, Math.min(78, Math.round((width - rackW) / 2 - 14)));

@@ -44,6 +44,9 @@ Turn order runs to the right; a player takes the top tile of the previous seat's
 - **Pairs strip:** three lanes of 13 rows, one pair per row, filled lane by lane (the reference shows them stacked vertically; the exact fill order of the real game is not known).
 - **İşlek:** on assisted tables only, on my turn, after opening with runs/sets, a tile of my rack that fits a meld on the table gets a red bullseye in its ring (`OkeyTile islek`, `rackModel.islekTiles`). The real okey is never marked, nor the last tile. Selecting a tile makes the melds that can take it glow; tapping one adds it. Unassisted tables show nothing.
 - **Two screens:** my turn = green clock across the top, the action column (Seri Aç, Çift Aç, Geri Topla, Taşları İşle), **no plates**; not my turn = all four plates (own plate above the rack), no clock, no actions.
+- **Turn clock on the plate:** the border of the plate of the seat to move is the clock (`components/TurnRing.tsx`): full at 100 %, half at 50 %, gone at 0 %. Colour from `client/turnColor.ts`: green 100-70 %, yellow 70-35 %, red 35-0 %, blended smoothly at the borders. The bar across the top on my turn uses the same colours. Only people have a clock, so a computer player's plate keeps the plain yellow "to move" border.
+- **Where to draw from:** while I still have to draw, the draw pile and the previous player's top discard pulse softly in green (`Blink`).
+- **Room on other turns:** the action column only exists on my turn (101). On other turns it is not reserved: the felt, its cells and the pairs strip grow into that room (`tableLayout(..., withActions)`).
 - Cells are small (10x12 pt on the smallest phone, 12x14 on a 844x390 phone, same order as the reference); not compared pixel by pixel.
 
 ### Not implemented (said plainly)
