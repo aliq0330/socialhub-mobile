@@ -73,6 +73,10 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
     reason: 'NIGHTFALL rendering: bone and animation clip names inside the soldier GLB, GLSL shader source of the particles, and a three.js loader platform tag; never shown to users.',
   },
   {
+    pattern: /^src\/features\/okey\/engine\/bots\.ts$/,
+    reason: 'Okey computer players sit under plain first names, like any other player name (user-generated content, never translated).',
+  },
+  {
     pattern: /^src\/features\/games\/games\/nightfall\/engine\/bots\.ts$/,
     reason: 'NIGHTFALL computer players play under plain first names, like any other player name (user-generated content, never translated).',
   },

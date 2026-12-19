@@ -1,0 +1,95 @@
+import type { Rack } from '../engine/assist.ts';
+import { RACK_COLS, RACK_SLOTS } from '../engine/assist.ts';
+import { meldPoints, readMeld, readPair } from '../engine/melds.ts';
+import type { Okey, TileId } from '../engine/tiles.ts';
+import { faceOf, isWild } from '../engine/tiles.ts';
+
+/**
+ * Pure rack logic (the two-row tile holder), tested without a screen. Slots 0..14 are the upper row, 15..29 the lower row.
+ */
+export { RACK_COLS, RACK_SLOTS };
+
+/** Drop a tile on a slot: an empty slot takes it, an occupied slot swaps with it. Returns a new rack. */
+export function moveTile(rack: Rack, from: number, to: number): Rack {
+  if (from === to || from < 0 || to < 0 || from >= RACK_SLOTS || to >= RACK_SLOTS) return rack;
+  const next = rack.slice();
+  const a = next[from] ?? null;
+  if (a === null) return rack;
+  next[from] = next[to] ?? null;
+  next[to] = a;
+  return next;
+}
+
+/** Slot index under a touch point inside the rack area, or -1 outside it. Tiles are laid out in `cols` x 2 equal cells. */
+export function slotAt(x: number, y: number, cellW: number, cellH: number, padX = 0, padY = 0): number {
+  const col = Math.floor((x - padX) / cellW);
+  const row = Math.floor((y - padY) / cellH);
+  if (col < 0 || col >= RACK_COLS || row < 0 || row > 1) return -1;
+  return row * RACK_COLS + col;
+}
+
+export type SortKey = 'color' | 'number';
+
+/** Sorts the tiles in place of their positions: by colour then number, or by number then colour; wildcards go to the far end. */
+export function sortRack(rack: Rack, okey: Okey, by: SortKey): Rack {
+  const tiles = rack.filter((x): x is TileId => x !== null);
+  const key = (id: TileId): number => {
+    if (isWild(id, okey)) return 9999;
+    const f = faceOf(id, okey);
+    if (!f) return 9998;
+    return by === 'color' ? f.color * 100 + f.value : f.value * 10 + f.color;
+  };
+  tiles.sort((a, b) => key(a) - key(b) || a - b);
+  const out: Rack = new Array(RACK_SLOTS).fill(null);
+  tiles.forEach((id, i) => { out[i < RACK_COLS ? i : RACK_COLS + (i - RACK_COLS)] = id; });
+  return out;
+}
+
+export interface TileMetrics {
+  tileW: number;
+  tileH: number;
+  gap: number;
+  rackW: number;
+  rackH: number;
+  /** Smallest side of a tile, always at least `MIN_TOUCH` so a finger can pick it. */
+  fits: boolean;
+}
+export const MIN_TOUCH = 30;
+
+/** Tile size from the screen: 15 columns across about 62% of the width, limited by the height available for two rows. */
+export function tileMetrics(screenW: number, screenH: number, insets: { left: number; right: number; top: number; bottom: number }): TileMetrics {
+  const usableW = Math.max(0, screenW - insets.left - insets.right);
+  const usableH = Math.max(0, screenH - insets.top - insets.bottom);
+  const gap = Math.max(1, Math.round(usableW / 420));
+  const byWidth = (usableW * 0.66 - gap * (RACK_COLS + 1)) / RACK_COLS;
+  const byHeight = ((usableH * 0.40) - gap * 3) / 2 / 1.38;
+  const tileW = Math.floor(Math.max(18, Math.min(byWidth, byHeight, 54)));
+  const tileH = Math.round(tileW * 1.38);
+  return { tileW, tileH, gap, rackW: tileW * RACK_COLS + gap * (RACK_COLS + 1), rackH: tileH * 2 + gap * 3, fits: tileW >= MIN_TOUCH * 0.7 };
+}
+
+/**
+ * The groups the player has put side by side: tiles next to each other in one row, separated by an empty slot (or the row's end).
+ * "Open" sends exactly these groups, so the player decides which tiles belong together and the server checks them.
+ */
+export function groupsOfRack(rack: Rack): TileId[][] {
+  const out: TileId[][] = [];
+  for (let row = 0; row < RACK_SLOTS / RACK_COLS; row++) {
+    let cur: TileId[] = [];
+    for (let c = 0; c < RACK_COLS; c++) {
+      const id = rack[row * RACK_COLS + c];
+      if (id === null || id === undefined) { if (cur.length) out.push(cur); cur = []; } else cur.push(id);
+    }
+    if (cur.length) out.push(cur);
+  }
+  return out;
+}
+
+/** Groups on the rack that read as a set or a run (for "open"), and pairs (for "open with pairs"). The server checks them again. */
+export function openableGroups(rack: Rack, okey: Okey): { groups: TileId[][]; pairs: TileId[][]; points: number } {
+  const all = groupsOfRack(rack);
+  const groups = all.filter((g) => g.length >= 3 && readMeld(g, okey) !== null);
+  const pairs = all.filter((g) => g.length === 2 && readPair(g, okey) !== null);
+  const points = groups.reduce((sum, g) => { const m = readMeld(g, okey); return sum + (m ? meldPoints(m) : 0); }, 0);
+  return { groups, pairs, points };
+}
