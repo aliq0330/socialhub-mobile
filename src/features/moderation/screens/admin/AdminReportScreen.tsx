@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
+import { Image, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { formatDateTime, formatRelative, useT } from '@/core/i18n';
@@ -10,8 +11,8 @@ import { AdminGate } from '../../components/AdminGate';
 import { PersonLine, TextPrompt, byLine } from '../../components/Bits';
 import { statusTone, useModerationLabels } from '../../components/labels';
 import { needsResolution, nextStatuses } from '../../domain/policy';
-import { useAddReportNote, useAdminReport, useAssignReport, useSetReportStatus } from '../../hooks/useAdmin';
-import { useModerationUser } from '../../hooks/useModeration';
+import { useAddReportNote, useAdminReport, useAssignReport, useRemoveContent, useSetReportStatus } from '../../hooks/useAdmin';
+import { need, useModerationUser } from '../../hooks/useModeration';
 import type { ReportStatus, StaffRole } from '../../types';
 
 /** A frozen copy of what was reported, as plain key/value text (it is data, never rendered as markup or links). */
@@ -29,6 +30,42 @@ function Snapshot({ data }: { data: Record<string, unknown> }) {
   );
 }
 
+interface EvidenceFile {
+  kind: string;
+  bucket: string;
+  path: string;
+}
+
+function filesOf(snapshot: Record<string, unknown>): EvidenceFile[] {
+  const raw = snapshot.media;
+  if (!Array.isArray(raw)) return [];
+  const out: EvidenceFile[] = [];
+  for (const m of raw) {
+    const o = m && typeof m === 'object' ? (m as Record<string, unknown>) : null;
+    if (o && typeof o.bucket === 'string' && typeof o.path === 'string') out.push({ kind: typeof o.kind === 'string' ? o.kind : 'image', bucket: o.bucket, path: o.path });
+  }
+  return out;
+}
+
+/** The photos of a reported post, shown to staff from short-lived links (a video is only named: it is opened from its link). */
+function EvidenceMedia({ files }: { files: EvidenceFile[] }) {
+  const t = useT();
+  const key = files.map((f) => `${f.bucket}/${f.path}`).join('|');
+  const urls = useQuery({ queryKey: ['moderation', 'evidenceMedia', key], queryFn: () => need().signedUrls(files), staleTime: 5 * 60_000 });
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+      {files.map((f) => {
+        const url = urls.data?.[`${f.bucket}/${f.path}`];
+        return f.kind === 'image' && url ? (
+          <Image key={f.path} source={{ uri: url }} style={{ width: 96, height: 96, borderRadius: 10 }} resizeMode="cover" accessibilityIgnoresInvertColors />
+        ) : (
+          <Text key={f.path} variant="caption" tone="secondary" selectable>{f.kind === 'video' ? t('moderation.admin.report.videoFile') : t('moderation.admin.report.fileMissing')}</Text>
+        );
+      })}
+    </View>
+  );
+}
+
 function Detail({ role, reportId }: { role: StaffRole; reportId: string }) {
   const t = useT();
   const labels = useModerationLabels();
@@ -37,6 +74,8 @@ function Detail({ role, reportId }: { role: StaffRole; reportId: string }) {
   const assign = useAssignReport();
   const note = useAddReportNote();
   const setStatus = useSetReportStatus();
+  const remove = useRemoveContent();
+  const [removing, setRemoving] = useState(false);
   const [noting, setNoting] = useState(false);
   const [moving, setMoving] = useState<ReportStatus | null>(null);
   if (q.isPending) return <Screen><LoadingState layout="list" count={4} /></Screen>;
@@ -44,7 +83,8 @@ function Detail({ role, reportId }: { role: StaffRole; reportId: string }) {
   const r = q.data;
   const own = r.reporter?.id === user;
   const moves = own ? [] : nextStatuses(r.status, role);
-  const failure = [assign, setStatus].find((m) => m.isError)?.error;
+  const removable = (r.targetKind === 'post' || r.targetKind === 'comment') && !own;
+  const failure = [assign, setStatus, remove].find((m) => m.isError)?.error;
   return (
     <Screen refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       <Card>
@@ -83,6 +123,15 @@ function Detail({ role, reportId }: { role: StaffRole; reportId: string }) {
               onPress={() => (needsResolution(s) || s === 'escalated' ? setMoving(s) : setStatus.mutate({ reportId, status: s, resolution: null }))} />
           ))}
         </View>
+        {removable && !remove.isSuccess ? (
+          <Button
+            label={r.targetKind === 'post' ? t('moderation.admin.report.removePost') : t('moderation.admin.report.removeComment')}
+            icon="trash-outline"
+            variant="secondary"
+            onPress={() => setRemoving(true)}
+          />
+        ) : null}
+        {remove.isSuccess ? <Notice tone="success" message={t('moderation.admin.report.removed')} /> : null}
         {failure ? <Notice tone="error" message={failure.message} /> : null}
       </View>
 
@@ -92,6 +141,7 @@ function Detail({ role, reportId }: { role: StaffRole; reportId: string }) {
           <View style={{ gap: 6 }}>
             <Text variant="captionStrong">{`${e.kind} · ${formatRelative(e.createdAt)}`}</Text>
             <Snapshot data={e.snapshot} />
+            {filesOf(e.snapshot).length > 0 ? <EvidenceMedia files={filesOf(e.snapshot)} /> : null}
           </View>
         </Card>
       ))}
@@ -112,6 +162,20 @@ function Detail({ role, reportId }: { role: StaffRole; reportId: string }) {
         </Card>
       )}
 
+      <TextPrompt
+        visible={removing}
+        title={r.targetKind === 'post' ? t('moderation.admin.report.removePost') : t('moderation.admin.report.removeComment')}
+        message={t('moderation.admin.report.removeHint')}
+        label={t('moderation.admin.report.removeReason')}
+        confirmLabel={t('moderation.admin.report.removeConfirm')}
+        destructive
+        min={3}
+        max={500}
+        loading={remove.isPending}
+        error={remove.isError ? remove.error.message : null}
+        onClose={() => { setRemoving(false); remove.reset(); }}
+        onConfirm={(reason) => remove.mutate({ kind: r.targetKind === 'post' ? 'post' : 'comment', id: r.targetId, reason, reportId: r.id }, { onSuccess: () => setRemoving(false) })}
+      />
       <TextPrompt
         visible={noting}
         title={t('moderation.admin.report.addNote')}

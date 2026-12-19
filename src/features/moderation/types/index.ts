@@ -5,7 +5,7 @@
 
 export type ReportTargetKind =
   | 'user' | 'profile' | 'message' | 'conversation' | 'community' | 'community_member'
-  | 'room' | 'room_participant' | 'event' | 'game_room' | 'economy';
+  | 'room' | 'room_participant' | 'event' | 'game_room' | 'economy' | 'post' | 'comment';
 
 export type ReportStatus = 'pending' | 'under_review' | 'escalated' | 'action_taken' | 'dismissed' | 'closed';
 

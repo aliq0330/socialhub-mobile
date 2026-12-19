@@ -1,62 +1,63 @@
-import { delay, hoursFromNow } from '@/shared/utils';
+import type { ServiceResult } from '../../../shared/utils/result.ts';
+import type {
+  CommentSort,
+  CommunityRef,
+  FeedScope,
+  LikeState,
+  PickedMedia,
+  Post,
+  PostComment,
+  PostCursor,
+  PostVisibility,
+  TrendingTag,
+} from '../types/index.ts';
 
-import type { Post } from '../types';
+export type Source = 'supabase' | 'unavailable';
 
-export interface PostsService {
-  listRecent(): Promise<Post[]>;
+export const PAGE_SIZE = 20;
+export const COMMENT_PAGE_SIZE = 20;
+export const REPLY_PAGE_SIZE = 20;
+
+export interface PublishInput {
+  id: string;
+  body: string;
+  visibility: PostVisibility;
+  communityId: string | null;
+  files: PickedMedia[];
+  onProgress?: (fraction: number) => void;
 }
 
-const MOCK_POSTS: Post[] = [
-  {
-    id: 'post-1',
-    authorName: 'Maya Chen',
-    authorHandle: 'mayachen',
-    body: 'Just wrapped the lo-fi room with 120+ listeners. You all picked the best tracks tonight. Same time next week?',
-    createdAt: hoursFromNow(-0.4),
-    likeCount: 342,
-    commentCount: 48,
-    media: null,
-    communityName: 'Night Owls Radio',
-    accent: 0,
-  },
-  {
-    id: 'post-2',
-    authorName: 'Diego Alvarez',
-    authorHandle: 'diegodev',
-    body: 'Prototype of our co-op puzzle game is playable! Looking for 5 testers for the weekend playtest.',
-    createdAt: hoursFromNow(-2),
-    likeCount: 189,
-    commentCount: 27,
-    media: 'video',
-    communityName: 'Ship It Studio',
-    accent: 1,
-  },
-  {
-    id: 'post-3',
-    authorName: 'Sofia Rossi',
-    authorHandle: 'sofiar',
-    body: 'Sunset from last week meetup. Cannot wait to see everyone again in Lisbon.',
-    createdAt: hoursFromNow(-5),
-    likeCount: 521,
-    commentCount: 63,
-    media: 'photo',
-    accent: 2,
-  },
-  {
-    id: 'post-4',
-    authorName: 'Tom Okafor',
-    authorHandle: 'tomtrivia',
-    body: 'Friday trivia is back with a 90s special. Bring your team name and your worst music takes.',
-    createdAt: hoursFromNow(-9),
-    likeCount: 97,
-    commentCount: 14,
-    media: null,
-    accent: 3,
-  },
-];
+/**
+ * Posts, comments, likes and trending tags over the database functions of migration 20261223000000. Who may see or do what is
+ * decided by the database; this port only carries the calls and the file uploads. There is no demo data: without a backend
+ * every call answers `not_configured` and the screens say so.
+ */
+export interface PostsService {
+  readonly source: Source;
 
-export const mockPostsService: PostsService = {
-  listRecent: () => delay([...MOCK_POSTS]),
-};
+  feed(scope: FeedScope, cursor: PostCursor | null, limit?: number): Promise<ServiceResult<Post[]>>;
+  userPosts(userId: string, cursor: PostCursor | null, limit?: number): Promise<ServiceResult<Post[]>>;
+  tagPosts(tag: string, cursor: PostCursor | null, limit?: number): Promise<ServiceResult<Post[]>>;
+  communityPosts(communityId: string, cursor: PostCursor | null, limit?: number): Promise<ServiceResult<Post[]>>;
+  get(id: string): Promise<ServiceResult<Post>>;
+  trending(limit?: number): Promise<ServiceResult<TrendingTag[]>>;
+  /** Communities the caller may post in right now. */
+  myCommunities(): Promise<ServiceResult<CommunityRef[]>>;
 
-export const postsService: PostsService = mockPostsService;
+  /** Uploads the files, then creates the post (same `id` twice gives the same post). Files of a failed attempt are removed. */
+  publish(input: PublishInput): Promise<ServiceResult<Post>>;
+  edit(id: string, body: string): Promise<ServiceResult<Post>>;
+  /** Deletes the post and removes its files from storage (best effort). */
+  remove(id: string): Promise<ServiceResult<true>>;
+  setLike(id: string, liked: boolean): Promise<ServiceResult<LikeState>>;
+
+  listComments(postId: string, sort: CommentSort, offset: number, limit?: number): Promise<ServiceResult<PostComment[]>>;
+  listReplies(commentId: string, offset: number, limit?: number): Promise<ServiceResult<PostComment[]>>;
+  addComment(input: { id: string; postId: string; body: string; parentId: string | null }): Promise<ServiceResult<PostComment>>;
+  editComment(id: string, body: string): Promise<ServiceResult<PostComment>>;
+  removeComment(id: string): Promise<ServiceResult<true>>;
+  setCommentLike(id: string, liked: boolean): Promise<ServiceResult<LikeState>>;
+
+  /** Short-lived signed URLs of private files, keyed `bucket/path`. A file that cannot be signed has no entry. */
+  signedUrls(items: ReadonlyArray<{ bucket: string; path: string }>): Promise<Record<string, string>>;
+}

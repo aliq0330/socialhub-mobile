@@ -8,9 +8,3 @@ export interface ExploreCategory {
   moduleId: string;
   href: string;
 }
-
-export interface TrendingTopic {
-  id: string;
-  label: string;
-  postCount: number;
-}

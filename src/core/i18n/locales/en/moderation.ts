@@ -81,6 +81,8 @@ export default {
     event: 'Event',
     game_room: 'Game',
     economy: 'Coins and rewards',
+    post: 'Post',
+    comment: 'Comment',
   },
   status: {
     pending: 'Pending',
@@ -146,6 +148,8 @@ export default {
     abnormal_api_usage: 'Unusual use of the service',
   },
   action: {
+    post_remove: 'Post removed',
+    comment_remove: 'Comment removed',
     room_kick: 'Removed from room',
     room_ban: 'Banned from room',
     room_unban: 'Room ban lifted',
@@ -366,6 +370,14 @@ export default {
       priority: 'Priority {{value}}',
     },
     report: {
+      removePost: 'Remove post',
+      removeComment: 'Remove comment',
+      removeHint: 'The content is hidden from everyone and its author is told. The action goes into the audit log.',
+      removeReason: 'Reason for removal',
+      removeConfirm: 'Remove',
+      removed: 'The content was removed.',
+      videoFile: 'Video file (no preview)',
+      fileMissing: 'File cannot be shown',
       fromChat: 'From chat',
       created: 'Reported {{when}}',
       resolution: 'Resolution',

@@ -9,13 +9,11 @@ export default {
   exploreScreen: {
     all: 'All',
     browse: 'Browse',
-    demoData: 'Demo data',
     discoveryCategoriesEnabled: 'No discovery categories are enabled.',
     matchingCategories: 'No matching categories',
+    openTag: 'Open #{{tag}}',
     nothingMatches: 'Nothing matches "{{query}}".',
-    nothingTrending: 'Nothing trending',
     searchCategoriesTopics: 'Search categories and topics',
-    trendingTopics: 'Trending topics',
     venueCount: '{{count}} places',
   },
 } as const;

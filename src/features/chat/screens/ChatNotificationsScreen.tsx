@@ -24,12 +24,13 @@ const createStyles = (t: Theme) => ({
 const ICON: Record<string, IconName> = {
   direct_message: 'messages', group_message: 'messages', mention: 'messages', group_invite: 'people', group_removed: 'people', muted_by_admin: 'bell-off',
   community_join_request: 'people', community_request_approved: 'check', community_request_rejected: 'close', community_invite: 'people', community_announcement: 'bell', game_invite: 'gamepad',
+  post_like: 'heart', comment_like: 'heart', post_comment: 'chatbubble-outline', comment_reply: 'chatbubble-outline', post_mention: 'pen', content_removed: 'flag-outline',
   account_restricted: 'shield-outline', restriction_lifted: 'shield-checkmark-outline', report_update: 'flag-outline', appeal_decided: 'shield-checkmark-outline',
 };
 
 /** Phase 9 account notifications open the account status screen; report updates open my reports. */
 const SAFETY_ROUTE: Record<string, string> = {
-  account_restricted: ROUTES.safetyStatus, restriction_lifted: ROUTES.safetyStatus, appeal_decided: ROUTES.safetyStatus, report_update: ROUTES.safetyReports,
+  account_restricted: ROUTES.safetyStatus, content_removed: ROUTES.safetyStatus, restriction_lifted: ROUTES.safetyStatus, appeal_decided: ROUTES.safetyStatus, report_update: ROUTES.safetyReports,
 };
 
 /**
@@ -45,13 +46,14 @@ export function ChatNotificationsScreen() {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
 
-  const open = async (id: string, conversationId: string | null, unread: boolean, gameRoomId: string | null, type?: string) => {
+  const open = async (id: string, conversationId: string | null, unread: boolean, gameRoomId: string | null, type?: string, postId?: string | null) => {
     if (unread) {
       await chatServices.chat.markNotificationsRead([id]);
       void queryClient.invalidateQueries({ queryKey: chatKeys.notifications() });
     }
     if (conversationId) router.push(ROUTES.chat(conversationId));
     else if (gameRoomId) router.push(ROUTES.gameRoom(gameRoomId));
+    else if (postId) router.push(ROUTES.post(postId));
     else if (type && SAFETY_ROUTE[type]) router.push(SAFETY_ROUTE[type]);
   };
   const markAll = async () => {
@@ -67,7 +69,7 @@ export function ChatNotificationsScreen() {
       <Pressable
         key={n.id}
         accessibilityRole="button"
-        onPress={() => void open(n.id, n.conversationId, unread, n.type === 'game_invite' && typeof n.params.room_id === 'string' ? n.params.room_id : null, n.type)}
+        onPress={() => void open(n.id, n.conversationId, unread, n.type === 'game_invite' && typeof n.params.room_id === 'string' ? n.params.room_id : null, n.type, typeof n.params.post_id === 'string' && n.type !== 'content_removed' ? n.params.post_id : null)}
         style={styles.row}
       >
         <View style={[styles.well, unread && styles.wellNew]}>

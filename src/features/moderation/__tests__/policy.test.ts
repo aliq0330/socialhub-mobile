@@ -10,6 +10,7 @@ import {
 import type { ReportStatus, StaffRole } from '../types/index.ts';
 
 const SQL = readFileSync(new URL('../../../../supabase/migrations/20261219000000_trust_safety_phase9.sql', import.meta.url), 'utf8');
+const POSTS_SQL = readFileSync(new URL('../../../../supabase/migrations/20261223000000_social_posts.sql', import.meta.url), 'utf8');
 
 /** The quoted values of the first `check (<col> in (...))` after `anchor`. */
 function checkList(anchor: string): string[] {
@@ -21,7 +22,12 @@ function checkList(anchor: string): string[] {
 }
 
 describe('the client mirror matches the Phase 9 migration', () => {
-  it('report target kinds', () => assert.deepEqual([...REPORT_TARGET_KINDS], checkList('target_kind    text not null check')));
+  it('report target kinds: Phase 9 plus the post kinds of the posts migration', () => {
+    const phase9 = checkList('target_kind    text not null check');
+    const widened = [...(/check \(target_kind in \(([^)]*)\)/.exec(POSTS_SQL.replace(/\s+/g, ' '))?.[1] ?? '').matchAll(/'([a-z_]+)'/g)].map((x) => x[1] as string);
+    assert.deepEqual(widened, [...phase9, 'post', 'comment']);
+    assert.deepEqual([...REPORT_TARGET_KINDS], widened);
+  });
   it('report statuses', () => assert.deepEqual([...REPORT_STATUSES], checkList("check (status in ('pending', 'under_review'")));
   it('restriction kinds', () => assert.deepEqual([...RESTRICTION_KINDS], checkList("kind          text not null check (kind in ('suspended'")));
   it('security event kinds, severities and statuses', () => {

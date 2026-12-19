@@ -110,6 +110,6 @@ export { GameCareerScreen, GameItemsScreen, GiftsScreen, RewardsCenterScreen, Re
 export { OkeyLobbyScreen, OkeyTableScreen } from './okey';
 export { CreateGameRoomScreen, GameDetailScreen, GameHistoryScreen, GameLeaderboardScreen, GameRoomScreen, GamesScreen, NightfallScreen, QuickMatchScreen, RacingLeaderboardScreen, RacingScreen, SubwayGameScreen, SubwayLeaderboardScreen } from './games';
 export { ChatNotificationsScreen, ChatScreen, ChatSearchScreen, GroupInfoScreen, JoinGroupScreen, MessagesScreen, NewChatScreen, NewGroupScreen } from './chat';
-export { CreateScreen } from './social';
+export { CommunityPostsScreen, ComposePostScreen, CreateScreen, PostDetailScreen, TagScreen } from './social';
 export { VenueDetailScreen, VenueRoomScreen, VirtualPlacesScreen } from './venues';
 export { RoomDetailsScreen, VoiceRoomsScreen } from './voice';

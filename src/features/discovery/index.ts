@@ -6,5 +6,4 @@ import { ExploreScreen as ExploreScreenBase } from './screens/ExploreScreen';
 export const discoveryModule: FeatureModule = { manifest };
 
 export const ExploreScreen = withModuleGate(manifest.id, ExploreScreenBase);
-export { useTrendingTopics } from './hooks/useDiscovery';
-export type { ExploreCategory, TrendingTopic } from './types';
+export type { ExploreCategory } from './types';

@@ -48,10 +48,6 @@ export default {
     uploadingPercent: 'Uploading {{percent}} percent',
     wideUp8MBJPEG: 'Wide, up to 8 MB. JPEG, PNG or WebP.',
   },
-  placeholderCard: {
-    eventsBadges: 'Events and badges',
-    eventsPersonJoinedBadgesThey: 'Events this person joined and badges they earned will appear here once those features are live.',
-  },
   profileCard: {
     coverPhoto: '{{name}} cover photo',
     joined: 'Joined {{value}}',
