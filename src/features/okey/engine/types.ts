@@ -22,6 +22,11 @@ export const DEFAULT_HANDS = 3;
 export const OPEN_POINTS = 101;
 export const OPEN_PAIRS = 5;
 export const UNOPENED_PENALTY = 202;
+/** 101: dealt tiles of the starter (the others get one less), and the penalty for a wrong move / taking the hand back / an okey left in a hand. */
+export const DEAL_101 = 22;
+export const WRONG_MOVE_PENALTY = 101;
+/** One turn lasts one minute; after the player opens, a fresh minute starts (adding and laying more is allowed in it). */
+export const TURN_MS = 60_000;
 
 export type Action =
   | { t: 'draw'; from: 'pile' | 'discard' }
@@ -33,12 +38,17 @@ export type Action =
   /** 101: open with pairs (çift açma). */
   | { t: 'openPairs'; pairs: TileId[][] }
   /** 101: add one tile to a meld on the table (işleme). */
-  | { t: 'add'; tile: TileId; meld: number };
+  | { t: 'add'; tile: TileId; meld: number }
+  /**
+   * 101 "Geri Topla": take back everything laid or added this turn (costs 101). With nothing laid it only puts the tile taken from
+   * the ground back (free) so the player can draw from the pile instead.
+   */
+  | { t: 'takeBack' };
 
 export type ErrorCode =
   | 'bad_action' | 'not_your_turn' | 'wrong_phase' | 'game_over' | 'tile_not_in_hand' | 'pile_empty' | 'no_discard'
   | 'not_winning' | 'not_allowed_in_mode' | 'invalid_group' | 'below_limit' | 'pairs_below_limit' | 'must_open_with_taken_tile'
-  | 'keep_one_tile' | 'not_opened' | 'cannot_add' | 'pair_opener' | 'already_opened_by_pairs' | 'duplicate_tile';
+  | 'keep_one_tile' | 'must_use_taken_tile' | 'nothing_to_take_back' | 'not_opened' | 'cannot_add' | 'pair_opener' | 'already_opened_by_pairs' | 'duplicate_tile';
 
 export interface OnTable { id: number; owner: Seat; meld: TableMeld }
 
@@ -49,10 +59,22 @@ export interface HandSummary {
   finisher: Seat | null;
   kind: FinishKind;
   multiplier: number;
+  /** True when the finisher opened and finished in the same turn (elden bitiş, 101): doubles. */
+  elden?: boolean;
   /** Classic: points won (+) or lost (-). 101: penalty points (lower is better). Per seat. */
   deltas: number[];
   /** Every seat's tiles at the end of the hand (public once the hand is over). */
   hands: TileId[][];
+}
+
+export interface UndoPoint {
+  seat: Seat;
+  hand: TileId[];
+  melds: OnTable[];
+  nextMeldId: number;
+  opened: boolean;
+  openedByPairs: boolean;
+  limit: { points: number; pairs: number };
 }
 
 export interface HandState {
@@ -67,13 +89,19 @@ export interface HandState {
   melds: OnTable[];
   nextMeldId: number;
   turn: Seat;
+  /** Counts the turns of this hand (a discard passes the turn); the room clock uses it to tell one turn from the next. */
+  turnNo: number;
   phase: 'draw' | 'act';
   starter: Seat;
   opened: boolean[];
   openedByPairs: boolean[];
   limit: { points: number; pairs: number };
-  /** The tile the current player took from the ground this turn (101 rule: it must be used to open). */
+  /** The tile the current player took from the ground this turn (101 rule: it must be used to open, or to add to a meld). */
   fromGround: TileId | null;
+  /** 101: penalty points collected during this hand (wrong open, wrong add, geri topla), per seat; added to the result. */
+  extra: number[];
+  /** 101: the state before the current player first laid something this turn, so "Geri Topla" can undo it. null = nothing laid. */
+  undo: UndoPoint | null;
   over: HandSummary | null;
 }
 
@@ -94,6 +122,8 @@ export type PublicEvent =
   | { e: 'discard'; seat: Seat; tile: TileId }
   | { e: 'open'; seat: Seat; melds: OnTable[]; total: number; pairs: boolean }
   | { e: 'add'; seat: Seat; tile: TileId; meld: number }
+  | { e: 'penalty'; seat: Seat; points: number; reason: 'wrong_open' | 'wrong_add' | 'take_back' }
+  | { e: 'takeBack'; seat: Seat; ground: boolean }
   | { e: 'handOver'; summary: HandSummary }
   | { e: 'gameOver' }
   | { e: 'handStart'; handNo: number };

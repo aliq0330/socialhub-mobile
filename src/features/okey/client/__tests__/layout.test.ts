@@ -27,6 +27,14 @@ test('the table fits every phone and tablet: rack, felt, plates and buttons insi
     assert.ok(!overlaps(L.rack, L.seriDiz) && !overlaps(L.rack, L.ciftDiz), `${p.name}: buttons beside the rack`);
     for (const rel of [1, 2, 3] as const) assert.ok(inside(L.plate[rel], p.w, p.h), `${p.name}: plate ${rel} inside`);
     assert.ok(!overlaps(L.pile, L.indicator), `${p.name}: pile and indicator apart`);
+    for (const [k, r] of Object.entries({ info: L.info, badges: L.badges, indicator: L.indicator, pile: L.pile, pairs: L.pairs, actions: L.actions, pill: L.pill, timer: L.timer })) assert.ok(inside(r, p.w, p.h), `${p.name}: ${k} inside the screen`);
+    assert.ok(L.pile.y + L.pile.h <= L.info.y + L.info.h + 0.5, `${p.name}: badges, indicator and pile fit the info column`);
+    const cols = [L.discard[3], L.plate[3], L.felt, L.info, L.pairs, L.actions, L.plate[1]];
+    for (let k = 0; k + 1 < cols.length; k++) assert.ok(!overlaps(cols[k] as never, cols[k + 1] as never), `${p.name}: columns ${k} and ${k + 1} do not overlap`);
+    assert.ok(!overlaps(L.plate[3], L.discard[3]) && !overlaps(L.plate[3], L.discard[2]) && !overlaps(L.plate[1], L.discard[0]) && !overlaps(L.plate[1], L.discard[1]), `${p.name}: side plates between the corner slots`);
+    for (const rel of [0, 1, 2, 3] as const) assert.ok(!overlaps(L.discard[rel], L.felt), `${p.name}: corner slot ${rel} is outside the felt`);
+    assert.ok(!overlaps(L.pill, L.rack) && !overlaps(L.pill, L.plate[0]), `${p.name}: pill above the rack, beside the own plate`);
+    assert.ok(L.actions.w >= 60 && L.pairs.w >= 44, `${p.name}: action and pair columns are wide enough`);
     for (const rel of [0, 1, 2, 3] as const) assert.ok(inside(L.discard[rel], p.w, p.h), `${p.name}: discard ${rel} inside`);
     assert.ok(L.felt.h > 100, `${p.name}: felt has room (${L.felt.h})`);
   }
@@ -99,4 +107,25 @@ test('groupsOfRack: tiles side by side form a group, an empty slot or the row en
   rack[14] = 20; rack[15] = 21; // end of row 1 and start of row 2 are different groups
   assert.deepEqual(groupsOfRack(rack), [[1, 2, 3], [7, 8], [20], [21]]);
   assert.deepEqual(groupsOfRack(new Array(30).fill(null)), []);
+});
+
+test('Taşları İşle plans every fitting tile (not the okey, never the last tile) on a copy, so later tiles see earlier ones', async () => {
+  const { planAutoAdd } = await import('../rackModel.ts');
+  const { readMeld } = await import('../../engine/melds.ts');
+  const { viewFor } = await import('../../engine/view.ts');
+  const { makeConfig } = await import('../../engine/config.ts');
+  const { newGame } = await import('../../engine/game.ts');
+  const { seededRng } = await import('../../engine/tiles.ts');
+  const g = newGame(makeConfig('e101'), seededRng(3), 0);
+  const hs = g.hand;
+  hs.okey = { color: 3, value: 9, runWrap: false };
+  hs.hands[0] = [T(0, 10), T(0, 9), T(3, 9), T(1, 4), T(0, 5)];
+  hs.opened[0] = true;
+  const run = readMeld([T(0, 11), T(0, 12), T(0, 13)], hs.okey);
+  assert.ok(run);
+  hs.melds = [{ id: 1, owner: 1, meld: run as NonNullable<typeof run> }];
+  const plan = planAutoAdd(viewFor(g, 0));
+  assert.deepEqual(plan, [{ t: 'add', tile: T(0, 10), meld: 1 }, { t: 'add', tile: T(0, 9), meld: 1 }], '10 first, then the 9 that only fits after the 10; okey kept; 4 and 5 do not fit');
+  hs.hands[0] = [T(0, 10)];
+  assert.deepEqual(planAutoAdd(viewFor(g, 0)), [], 'the last tile stays in the hand');
 });

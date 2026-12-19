@@ -20,7 +20,7 @@ server.stdout.on('data', (d) => { serverLog += d; });
 server.stderr.on('data', (d) => { serverLog += d; });
 await new Promise((r) => setTimeout(r, 800));
 
-const game = { mode: 'classic', team: false, fold: false, assisted: false, hands: 3 };
+const game = { mode: process.env.OKEY_LIVE_MODE === 'e101' ? 'e101' : 'classic', team: false, fold: false, assisted: false, hands: 3 };
 const url = `ws://127.0.0.1:${port}/ws`;
 const plans = [{}, { dropAfterMoves: 2, offlineMs: 1000 }, { dropAfterMoves: 2, offlineMs: 5000 }, { quitAfterMoves: 3 }];
 const reports = [];

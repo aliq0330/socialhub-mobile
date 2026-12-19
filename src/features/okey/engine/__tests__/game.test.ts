@@ -112,12 +112,17 @@ test('101: cannot open below 101; opening with enough points works and the limit
   const hand = [...run, ...set, ...set2, T(1, 2), T(2, 4), T(3, 6), T(1, 9)];
   const g = rigged(makeConfig('e101'), [hand.concat([T(2, 1)]), filler(14, 30), filler(14, 50), filler(14, 70)]);
   const low = applyAction(g, 0, { t: 'open', groups: [run] });
-  assert.deepEqual(low, { ok: false, error: 'below_limit' });
+  assert.equal(low.ok && low.events.some((e) => e.e === 'penalty' && e.reason === 'wrong_open' && e.points === 101), true, 'a wrong opening costs 101');
+  assert.equal(g.hand.opened[0], false, 'nothing was laid');
+  assert.equal(g.hand.melds.length, 0);
+  assert.equal((g.hand.hands[0] as number[]).length, 14, 'the tiles stay in the hand');
+  assert.equal(g.hand.extra[0], 101);
   const ok = applyAction(g, 0, { t: 'open', groups: [run, set, set2] });
   assert.equal(ok.ok, true, JSON.stringify(ok));
   assert.equal(g.hand.opened[0], true);
   assert.equal(g.hand.limit.points, 101, 'no folding: the limit stays');
   assert.equal(g.hand.melds.length, 3);
+  assert.equal(g.hand.extra[0], 101, 'the 101 of the wrong try stays');
 });
 
 test('101: fold ("katlamalı") raises the limit for the next opener to the previous total + 1; pairs raise the pair limit', () => {
@@ -131,7 +136,9 @@ test('101: fold ("katlamalı") raises the limit for the next opener to the previ
   assert.equal(g2.hand.limit.points, 101);
   const pairs = [T(0, 1), T(0, 1, 1), T(1, 2), T(1, 2, 1), T(2, 3), T(2, 3, 1), T(0, 4), T(0, 4, 1), T(0, 6), T(0, 6, 1), T(1, 8)];
   const g3 = rigged(makeConfig('e101', { fold: true }), [[...pairs, T(2, 12), T(3, 13), T(1, 10), T(1, 11)], filler(14, 30), filler(14, 50), filler(14, 70)]);
-  assert.deepEqual(applyAction(g3, 0, { t: 'openPairs', pairs: [[T(0, 1), T(0, 1, 1)], [T(1, 2), T(1, 2, 1)], [T(2, 3), T(2, 3, 1)], [T(0, 4), T(0, 4, 1)]] }), { ok: false, error: 'pairs_below_limit' });
+  const four = applyAction(g3, 0, { t: 'openPairs', pairs: [[T(0, 1), T(0, 1, 1)], [T(1, 2), T(1, 2, 1)], [T(2, 3), T(2, 3, 1)], [T(0, 4), T(0, 4, 1)]] });
+  assert.equal(four.ok && four.events[0]?.e === 'penalty', true, '4 pairs instead of 5 is a wrong opening');
+  assert.equal(g3.hand.opened[0], false);
   assert.equal(applyAction(g3, 0, { t: 'openPairs', pairs: [[T(0, 1), T(0, 1, 1)], [T(1, 2), T(1, 2, 1)], [T(2, 3), T(2, 3, 1)], [T(0, 4), T(0, 4, 1)], [T(0, 6), T(0, 6, 1)]] }).ok, true);
   assert.equal(g3.hand.limit.pairs, 6);
   assert.equal(g3.hand.limit.points, 101);
@@ -146,7 +153,8 @@ test('101: a tile taken from the ground must be used to open in the same turn', 
     turn: 1, phase: 'draw', discards: [[taken], [], [], []],
   });
   assert.equal(applyAction(g, 1, { t: 'draw', from: 'discard' }).ok, true);
-  assert.deepEqual(applyAction(g, 1, { t: 'open', groups: [run, set, set2] }), { ok: false, error: 'must_open_with_taken_tile' });
+  const wrong = applyAction(g, 1, { t: 'open', groups: [run, set, set2] });
+  assert.equal(wrong.ok && wrong.events[0]?.e === 'penalty', true, 'opening without the taken tile is a wrong opening');
   const hand = g.hand.hands[1] as number[];
   assert.deepEqual(applyAction(g, 1, { t: 'discard', tile: hand[0] as number }), { ok: false, error: 'must_open_with_taken_tile' });
 });
@@ -162,14 +170,19 @@ test('101: processing (işleme) adds to table melds only after opening; pair ope
   const setId = g.hand.melds[1]?.id as number;
   assert.equal(applyAction(g, 0, { t: 'add', tile: T(0, 10), meld: runId }).ok, true, 'red 10 before 11-12-13');
   assert.equal(applyAction(g, 0, { t: 'add', tile: T(3, 13), meld: setId }).ok, true, 'yellow 13 completes the four 13s');
-  assert.deepEqual(applyAction(g, 0, { t: 'add', tile: T(1, 4), meld: runId }), { ok: false, error: 'cannot_add' });
-  assert.equal(applyAction(g, 0, { t: 'add', tile: T(1, 4), meld: 99 }).ok, false);
+  const bad = applyAction(g, 0, { t: 'add', tile: T(1, 4), meld: runId });
+  assert.equal(bad.ok && bad.events[0]?.e === 'penalty', true, 'a tile that does not fit costs 101');
+  assert.equal(g.hand.extra[0], 101);
+  g.hand.extra[0] = 0;
+  const gone = applyAction(g, 0, { t: 'add', tile: T(1, 4), meld: 99 });
+  assert.equal(gone.ok && gone.events[0]?.e === 'penalty', true);
+  g.hand.extra[0] = 0;
   // two tiles left: adding one is fine, the final one must be thrown
   assert.equal((g.hand.hands[0] as number[]).length, 2);
   assert.equal(applyAction(g, 0, { t: 'discard', tile: T(1, 4) }).ok, true);
 });
 
-test('101: a hand ends when the last tile is thrown; penalties 202 unopened, leftovers when opened, okey 25, x2 for an okey throw', () => {
+test('101: a hand ends when the last tile is thrown; 202 unopened, leftovers when opened, winner -101; okey throw x2 and elden x2 multiply', () => {
   const run = [T(0, 11), T(0, 12), T(0, 13)];
   const set = [T(0, 13, 1), T(1, 13), T(2, 13)];
   const set2 = [T(0, 12, 1), T(1, 12), T(2, 12)];
@@ -180,9 +193,38 @@ test('101: a hand ends when the last tile is thrown; penalties 202 unopened, lef
   const r = applyAction(g, 0, { t: 'discard', tile: T(3, 9) });
   assert.equal(r.ok, true);
   assert.equal(g.hand.over?.kind, 'okey');
+  assert.equal(g.hand.over?.elden, true, 'opened and finished in one turn');
+  assert.equal(g.hand.over?.multiplier, 4, 'okey throw x2, elden x2');
+  assert.deepEqual(g.hand.over?.deltas, [-404, 28, 808, 808]);
+  assert.deepEqual(g.scores, [-404, 28, 808, 808]);
+});
+
+test('101: finishing by throwing the okey, opened in an earlier turn, is x2 (not elden); the winner takes -202', () => {
+  const run = [T(0, 11), T(0, 12), T(0, 13)];
+  const g = rigged(makeConfig('e101'), [[...run, T(3, 9)], [T(0, 3), T(0, 4)], filler(14, 50), filler(14, 70)]);
+  g.hand.opened[0] = true; // opened in an earlier turn: no undo point, so no elden
+  const r = applyAction(g, 0, { t: 'open', groups: [run] });
+  assert.equal(r.ok, true);
+  g.hand.undo = null; // the laying above belonged to an earlier turn in this scenario
+  applyAction(g, 0, { t: 'discard', tile: T(3, 9) });
   assert.equal(g.hand.over?.multiplier, 2);
-  assert.deepEqual(g.hand.over?.deltas, [0, 14, 404, 404]);
-  assert.deepEqual(g.scores, [0, 14, 404, 404]);
+  assert.equal(g.hand.over?.elden, undefined);
+  assert.equal((g.hand.over?.deltas as number[])[0], -202);
+});
+
+test('101: an okey left in an opened hand counts its value + 101 (the 101 is not multiplied); penalties of the hand are added', () => {
+  const run = [T(0, 11), T(0, 12), T(0, 13)];
+  const g = rigged(makeConfig('e101'), [[...run, T(1, 2)], [T(3, 9), T(0, 3)], filler(14, 50), filler(14, 70)]);
+  g.hand.opened[1] = true;
+  g.hand.opened[0] = true;
+  g.hand.extra[2] = 101;
+  applyAction(g, 0, { t: 'discard', tile: T(1, 2) });
+  assert.equal(g.hand.over, null, 'the hand goes on while tiles are left');
+  const h = rigged(makeConfig('e101'), [[T(1, 2)], [T(3, 9), T(0, 3)], filler(14, 50), filler(14, 70)]);
+  h.hand.opened[1] = true; h.hand.opened[0] = true;
+  h.hand.extra[2] = 101;
+  applyAction(h, 0, { t: 'discard', tile: T(1, 2) });
+  assert.deepEqual(h.hand.over?.deltas, [-101, 9 + 3 + 101, 202 + 101, 202]);
 });
 
 test('101 team game: the winner\'s partner takes no penalty; draw hand has no multiplier and no exemption', () => {
@@ -192,7 +234,8 @@ test('101 team game: the winner\'s partner takes no penalty; draw hand has no mu
   const g = rigged(makeConfig('e101', { team: true }), [[...run, ...set, ...set2, T(1, 2)], filler(14, 30), filler(14, 50), filler(14, 70)]);
   applyAction(g, 0, { t: 'open', groups: [run, set, set2] });
   applyAction(g, 0, { t: 'discard', tile: T(1, 2) });
-  assert.deepEqual(g.hand.over?.deltas, [0, 202, 0, 202]);
+  assert.equal(g.hand.over?.multiplier, 2, 'opened and finished in one turn: elden');
+  assert.deepEqual(g.hand.over?.deltas, [-202, 404, 0, 404]);
   const d = rigged(makeConfig('e101', { team: true }), [filler(15, 0), filler(14, 30), filler(14, 50), filler(14, 70)], { pile: [] });
   applyAction(d, 0, { t: 'discard', tile: 0 });
   assert.equal(d.hand.over?.kind, 'draw');

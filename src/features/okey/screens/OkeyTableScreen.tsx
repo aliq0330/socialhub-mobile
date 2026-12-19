@@ -124,7 +124,7 @@ function errorText(t: ReturnType<typeof useT>, e: string): string {
     bad_action: t('okey.err.bad_action'), not_your_turn: t('okey.err.not_your_turn'), wrong_phase: t('okey.err.wrong_phase'), game_over: t('okey.err.game_over'),
     tile_not_in_hand: t('okey.err.tile_not_in_hand'), pile_empty: t('okey.err.pile_empty'), no_discard: t('okey.err.no_discard'), not_winning: t('okey.err.not_winning'),
     not_allowed_in_mode: t('okey.err.not_allowed_in_mode'), invalid_group: t('okey.err.invalid_group'), below_limit: t('okey.err.below_limit'),
-    pairs_below_limit: t('okey.err.pairs_below_limit'), must_open_with_taken_tile: t('okey.err.must_open_with_taken_tile'), keep_one_tile: t('okey.err.keep_one_tile'),
+    pairs_below_limit: t('okey.err.pairs_below_limit'), must_open_with_taken_tile: t('okey.err.must_open_with_taken_tile'), keep_one_tile: t('okey.err.keep_one_tile'), must_use_taken_tile: t('okey.err.must_use_taken_tile'), nothing_to_take_back: t('okey.err.nothing_to_take_back'),
     not_opened: t('okey.err.not_opened'), cannot_add: t('okey.err.cannot_add'), pair_opener: t('okey.err.pair_opener'), already_opened_by_pairs: t('okey.err.already_opened_by_pairs'),
     duplicate_tile: t('okey.err.duplicate_tile'), assist_disabled: t('okey.err.assist_disabled'), rate_limited: t('okey.err.rate_limited'), bad_rack: t('okey.err.bad_rack'),
     auth_required: t('okey.err.auth_required'), no_room: t('okey.err.no_room'), room_full: t('okey.err.room_full'), room_started: t('okey.err.room_started'),

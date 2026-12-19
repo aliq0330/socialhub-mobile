@@ -39,19 +39,38 @@ function SeatPlateBase({ seat, score, tiles, active, clock, opened, tint, width,
       style={[styles.plate, { width, height, borderColor: active ? TABLE_ART.turn : TABLE_ART.plateEdge, backgroundColor: TABLE_ART.plate }, active && styles.active]}
     >
       <View style={[styles.tint, { backgroundColor: tint }]} />
-      <View style={compact ? styles.colCompact : styles.row}>
-        <Avatar name={name} size={compact ? 26 : 28} uri={seat?.avatar ?? null} online={seat?.presence === 'online' && !bot} />
-        <View style={[styles.texts, compact && styles.textsCompact]}>
-          <Text variant="caption" numberOfLines={1} style={[styles.name, compact && styles.center]}>{name}</Text>
-          <Text variant="caption" numberOfLines={1} style={[styles.sub, compact && styles.center]}>
-            {!compact && sub ? `${sub} · ` : ''}{t('okey.seat.score', { score })}{tiles !== null ? ` · ${tiles}` : ''}
-          </Text>
-          {compact && sub ? <Text variant="caption" numberOfLines={1} style={[styles.sub, styles.center]}>{sub}</Text> : null}
+      {clock !== null && active && compact ? (
+        // vertical plates fill with green from the bottom while the player's minute runs down
+        <View pointerEvents="none" style={[styles.fill, { height: `${Math.round(Math.max(0, Math.min(1, clock)) * 100)}%`, backgroundColor: clock < 0.25 ? 'rgba(240,96,90,0.45)' : 'rgba(70,179,100,0.5)' }]} />
+      ) : null}
+      {compact ? (
+        <View style={styles.colCompact}>
+          <Avatar name={name} size={22} uri={seat?.avatar ?? null} online={seat?.presence === 'online' && !bot} />
+          <View style={styles.rotBox}>
+            <View style={[styles.rotInner, { width: Math.max(30, height - 56) }]}>
+              <Text variant="caption" numberOfLines={1} style={[styles.name, styles.center]}>{name}</Text>
+            </View>
+          </View>
+          <View style={styles.marks}>
+            {bot ? <Icon name="hardware-chip-outline" size={11} color={TABLE_ART.text} /> : null}
+            {opened ? <Icon name="checkmark-circle" size={11} color={TABLE_ART.turn} /> : null}
+            <Text variant="caption" numberOfLines={1} style={styles.sub}>{score}{tiles !== null ? ` · ${tiles}` : ''}</Text>
+          </View>
         </View>
-        {bot ? <Icon name="hardware-chip-outline" size={14} color={TABLE_ART.text} /> : null}
-        {opened ? <Icon name="checkmark-circle" size={14} color={TABLE_ART.turn} /> : null}
-      </View>
-      {clock !== null && active ? (
+      ) : (
+        <View style={styles.row}>
+          <Avatar name={name} size={28} uri={seat?.avatar ?? null} online={seat?.presence === 'online' && !bot} />
+          <View style={styles.texts}>
+            <Text variant="caption" numberOfLines={1} style={styles.name}>{name}</Text>
+            <Text variant="caption" numberOfLines={1} style={styles.sub}>
+              {sub ? `${sub} · ` : ''}{t('okey.seat.score', { score })}{tiles !== null ? ` · ${tiles}` : ''}
+            </Text>
+          </View>
+          {bot ? <Icon name="hardware-chip-outline" size={14} color={TABLE_ART.text} /> : null}
+          {opened ? <Icon name="checkmark-circle" size={14} color={TABLE_ART.turn} /> : null}
+        </View>
+      )}
+      {clock !== null && active && !compact ? (
         <View style={styles.clockTrack}><View style={[styles.clockFill, { width: `${Math.round(Math.max(0, Math.min(1, clock)) * 100)}%`, backgroundColor: clock < 0.25 ? TABLE_ART.hurry : TABLE_ART.turn }]} /></View>
       ) : null}
       {bubble ? <View style={styles.bubble}><Text variant="caption" numberOfLines={2} style={styles.bubbleText}>{bubble}</Text></View> : null}
@@ -61,12 +80,15 @@ function SeatPlateBase({ seat, score, tiles, active, clock, opened, tint, width,
 export const SeatPlate = memo(SeatPlateBase);
 
 const styles = StyleSheet.create({
-  plate: { borderRadius: 12, borderWidth: 1.5, padding: 4, justifyContent: 'center', overflow: 'visible' },
+  plate: { borderRadius: 12, borderWidth: 1.5, padding: 3, justifyContent: 'center', overflow: 'visible' },
   active: { shadowColor: '#FFD54A', shadowOpacity: 0.8, shadowRadius: 8, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
   tint: { position: 'absolute', left: 0, top: 6, bottom: 6, width: 3, borderRadius: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4 },
-  colCompact: { alignItems: 'center', gap: 2, width: '100%' },
-  textsCompact: { alignSelf: 'stretch', alignItems: 'center' },
+  colCompact: { alignItems: 'center', gap: 2, width: '100%', flex: 1, justifyContent: 'space-between' },
+  rotBox: { flex: 1, width: 16, alignItems: 'center', justifyContent: 'center' },
+  rotInner: { height: 16, justifyContent: 'center', transform: [{ rotate: '-90deg' }] },
+  marks: { flexDirection: 'row', gap: 2, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' },
+  fill: { position: 'absolute', left: 0, right: 0, bottom: 0, borderRadius: 10 },
   center: { textAlign: 'center', alignSelf: 'stretch' },
   texts: { flexShrink: 1, minWidth: 0 },
   name: { color: TABLE_ART.text, fontWeight: '700' },

@@ -4,17 +4,19 @@ import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from 'reac
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
-import { Icon, Text } from '@/shared/components';
+import { Button, Icon, Sheet, Text } from '@/shared/components';
 
 import { groundTile } from '../engine/view.ts';
 import type { OkeySession, SessionState } from '../client/session.ts';
-import { openableGroups } from '../client/rackModel.ts';
+import { groupsOfRack, openableGroups, planAutoAdd } from '../client/rackModel.ts';
 import { relOf, tableLayout } from '../client/tableLayout.ts';
 import type { Rect, Rel } from '../client/tableLayout.ts';
 import type { Rack } from '../engine/assist.ts';
 import { rackOf } from '../engine/assist.ts';
 import type { TileId } from '../engine/tiles.ts';
+import { leftoverPoints } from '../engine/tiles.ts';
 import type { Seat } from '../engine/types.ts';
+import { TURN_MS } from '../engine/types.ts';
 import { MELD_OWNER, TABLE_ART, TILE } from './art.ts';
 import { MeldsView } from './MeldsView.tsx';
 import { OkeyTile, TileBack } from './OkeyTile.tsx';
@@ -47,7 +49,9 @@ function Pop({ tileKey, children }: { tileKey: number | string; children: React.
   return <Animated.View style={{ transform: [{ scale: v }] }}>{children}</Animated.View>;
 }
 
-/** The landscape Okey table: felt, four seats, ground piles, indicator and draw pile, melds, the rack with its buttons, and the info badges. */
+interface Confirm { title: string; body: string; go: string; run: () => void }
+
+/** The landscape Okey table: felt in two halves, four seats with the corner ground slots, indicator and draw pile, melds and the pairs strip, the rack with its buttons, and (101, my turn) the action column and the turn clock. */
 export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: Props) {
   const t = useT();
   const { width, height } = useWindowDimensions();
@@ -55,6 +59,8 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   const view = state.view;
   const room = state.room;
   const [selected, setSelected] = useState<TileId | null>(null);
+  const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [banner, setBanner] = useState<string | null>(null);
   const L = useMemo(() => tableLayout(width, height, insets), [width, height, insets]);
   const clockOn = state.turnEndsAt > 0;
   const now = useNow(true, clockOn ? 250 : 1000);
@@ -63,6 +69,21 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
 
   // A tile that left the hand (thrown, laid down) cannot stay selected.
   useEffect(() => { if (selected !== null && view && !view.hand.includes(selected)) setSelected(null); }, [view, selected]);
+
+  // A short banner for penalties and a tile put back (everyone at the table sees what happened).
+  useEffect(() => {
+    if (!room) return undefined;
+    let text: string | null = null;
+    for (const e of state.events) {
+      if (e.e === 'penalty') text = t(`okey.toast.penalty.${e.reason}` as 'okey.toast.penalty.wrong_open', { name: room.seats[e.seat]?.name ?? '' });
+      else if (e.e === 'takeBack' && e.ground && e.seat === view?.seat) text = t('okey.toast.groundBack');
+    }
+    if (!text) return undefined;
+    setBanner(text);
+    const h = setTimeout(() => setBanner(null), 3200);
+    return () => clearTimeout(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.eventSeq]);
 
   if (!view || !room || !rack) return null;
   const me = view.seat;
@@ -74,8 +95,9 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   const opened = view.opened[me] === true;
   const byPairs = view.openedByPairs[me] === true;
   const open = is101 ? openableGroups(rack, view.okey) : null;
-  const clockFrac = clockOn ? Math.max(0, Math.min(1, (state.turnEndsAt - now) / 45000)) : null;
+  const clockFrac = clockOn ? Math.max(0, Math.min(1, (state.turnEndsAt - now) / TURN_MS)) : null;
   const seatOf = (rel: Rel): Seat => (((me + rel) % 4) as Seat);
+  const takenInHand = view.fromGround !== null && view.hand.includes(view.fromGround);
   const draw = (from: 'pile' | 'discard') => {
     if (!drawing) return;
     if (from === 'discard' && ground === null) return;
@@ -86,17 +108,91 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
     setSelected(null);
     session.move({ t: 'discard', tile: id });
   };
-  const bottom = tableBadges(view.config, t, view.handNo);
+  const say = (text: string) => { setBanner(text); };
+  const badges = tableBadges(view.config, t, view.handNo);
+
+  // ---- 101 actions ----
+  const attemptSeries = () => {
+    if (!acting || !open || byPairs) return;
+    const valid = open.groups;
+    const all = groupsOfRack(rack).filter((g) => g.length >= 3);
+    if (opened) { if (valid.length === 0) say(t('okey.toast.groupFirst')); else session.move({ t: 'open', groups: valid }); return; }
+    const usesTaken = view.fromGround === null || valid.flat().includes(view.fromGround);
+    if (valid.length > 0 && open.points >= view.limit.points && usesTaken) { session.move({ t: 'open', groups: valid }); return; }
+    if (all.length === 0) { say(t('okey.toast.groupFirst')); return; }
+    setConfirm({ title: t('okey.confirm.wrongOpenTitle'), body: t('okey.confirm.wrongOpenPoints', { points: open.points, limit: view.limit.points }), go: t('okey.confirm.wrongOpenGo'), run: () => session.move({ t: 'open', groups: valid.length ? valid : all }) });
+  };
+  const attemptPairs = () => {
+    if (!acting || !open || (opened && !byPairs)) return;
+    const valid = open.pairs;
+    const twos = groupsOfRack(rack).filter((g) => g.length === 2);
+    if (opened) { if (valid.length === 0) say(t('okey.toast.pairsFirst')); else session.move({ t: 'openPairs', pairs: valid }); return; }
+    const usesTaken = view.fromGround === null || valid.flat().includes(view.fromGround);
+    if (valid.length >= view.limit.pairs && usesTaken) { session.move({ t: 'openPairs', pairs: valid }); return; }
+    if (twos.length === 0) { say(t('okey.toast.pairsFirst')); return; }
+    setConfirm({ title: t('okey.confirm.wrongOpenTitle'), body: t('okey.confirm.wrongOpenPairs', { count: valid.length, limit: view.limit.pairs }), go: t('okey.confirm.wrongOpenGo'), run: () => session.move({ t: 'openPairs', pairs: valid.length ? valid : twos }) });
+  };
+  const attemptTakeBack = () => {
+    if (!acting) return;
+    if (view.laid) { setConfirm({ title: t('okey.confirm.takeBackTitle'), body: t('okey.confirm.takeBackBody'), go: t('okey.confirm.takeBackGo'), run: () => session.move({ t: 'takeBack' }) }); return; }
+    if (takenInHand) session.move({ t: 'takeBack' });
+  };
+  const attemptAdd = () => {
+    if (!acting || !opened || byPairs) return;
+    const plan = planAutoAdd(view);
+    if (plan.length === 0) { say(t('okey.toast.nothingToAdd')); return; }
+    for (const a of plan) session.move(a);
+    setSelected(null);
+  };
+
+  const showActions = is101 && mine;
+  const pillValue = !is101 ? null : opened ? view.hand.reduce((sum, id) => sum + leftoverPoints(id, view.okey), 0) : (open?.points ?? 0);
+  const hint = view.status !== 'playing' ? t('okey.table.handOver')
+    : drawing ? t('okey.table.hintDraw')
+    : acting ? (takenInHand && is101 ? t('okey.table.hintUseTaken') : is101 && !opened ? t('okey.table.hintOpen') : t('okey.table.hintThrow'))
+    : t('okey.table.waiting', { name: room.seats[view.turn]?.name ?? '' });
 
   return (
     <View style={StyleSheet.absoluteFill}>
       <LinearGradient colors={[TABLE_ART.bgA, TABLE_ART.bgB]} style={StyleSheet.absoluteFill} />
-      <View style={[abs(L.felt), styles.felt]}>
-        <View style={styles.gridH} /><View style={styles.gridV} />
-      </View>
 
-      {/* seats */}
+      {/* corner slots: the ground piles lie outside the felt, in front of the player who may take the top tile */}
       {([0, 1, 2, 3] as Rel[]).map((rel) => {
+        const seat = seatOf(rel);
+        const pile = view.discards[seat] ?? [];
+        const top = pile.length ? (pile[pile.length - 1] as TileId) : null;
+        const takeable = rel === 3 && drawing && top !== null;
+        return (
+          <Pressable key={`d${rel}`} accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} disabled={!takeable} onPress={() => draw('discard')} style={[abs(L.discard[rel]), styles.slot, top === null && styles.slotEmpty, takeable && styles.slotGlow]}>
+            {top !== null ? (
+              <Pop tileKey={top}><OkeyTile id={top} okey={view.okey} box={L.small} /></Pop>
+            ) : null}
+            {pile.length > 1 ? <View style={styles.count}><Text variant="caption" style={styles.countText}>{pile.length}</Text></View> : null}
+          </Pressable>
+        );
+      })}
+
+      {/* the felt: two halves with a line between them */}
+      <View style={[abs(L.felt), styles.felt]}>
+        <View style={styles.gridV} />
+      </View>
+      {/* the strip of pairs laid by pair openers */}
+      <View style={[abs(L.pairs), styles.felt]}>
+        {view.melds.some((m) => m.meld.kind === 'pair') ? (
+          <MeldsView mode="pairs" melds={view.melds} okey={view.okey} me={me} w={L.pairs.w - 6} h={L.pairs.h - 6} box={{ w: Math.max(12, Math.round(L.small.w * 0.62)), h: Math.max(17, Math.round(L.small.h * 0.62)) }} canAdd={false} onAdd={() => undefined} />
+        ) : null}
+      </View>
+      {view.melds.some((m) => m.meld.kind !== 'pair') ? (
+        <View style={abs({ x: L.felt.x + 4, y: L.felt.y + 4, w: L.felt.w - 8, h: L.felt.h - 8 })}>
+          <MeldsView melds={view.melds} okey={view.okey} me={me} w={L.felt.w - 8} h={L.felt.h - 8} box={{ w: Math.max(14, Math.round(L.small.w * 0.72)), h: Math.max(20, Math.round(L.small.h * 0.72)) }}
+            canAdd={acting && selected !== null && opened && !byPairs && is101}
+            onAdd={(id) => { if (selected !== null) { session.move({ t: 'add', tile: selected, meld: id }); setSelected(null); } }} />
+        </View>
+      ) : null}
+
+      {/* seats: left and right vertical, across at the top (hidden on my turn: the turn clock takes its place), mine above the rack */}
+      {([0, 1, 2, 3] as Rel[]).map((rel) => {
+        if (rel === 2 && mine) return null;
         const seat = seatOf(rel);
         const info = room.seats[seat];
         const c = tableBubbles(state, seat, now, t);
@@ -120,74 +216,30 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
         );
       })}
 
-      {/* hidden tiles of the others: only their number is known */}
-      {([1, 2, 3] as Rel[]).map((rel) => {
-        const n = Math.min(view.counts[seatOf(rel)] ?? 0, 15);
-        const r = L.backs[rel];
-        const horizontal = rel === 2;
-        const bw = horizontal ? Math.max(10, Math.min(20, Math.floor(r.w / 12))) : Math.max(14, Math.floor(r.w / 3));
-        const bh = Math.round(bw * 1.38);
-        return (
-          <View key={`b${rel}`} pointerEvents="none" style={[abs(r), horizontal ? styles.backsRow : styles.backsCol]}>
-            {Array.from({ length: n }, (_, i) => (
-              <View key={i} style={horizontal ? { marginLeft: i === 0 ? 0 : -Math.round(bw * 0.35) } : { marginTop: i === 0 ? 0 : -Math.round(bh * 0.72) }}>
-                <TileBack box={{ w: bw, h: bh }} />
-              </View>
-            ))}
-          </View>
-        );
-      })}
-
-      {/* ground piles: the top tile of each, and how many lie there */}
-      {([0, 1, 2, 3] as Rel[]).map((rel) => {
-        const seat = seatOf(rel);
-        const pile = view.discards[seat] ?? [];
-        const top = pile.length ? (pile[pile.length - 1] as TileId) : null;
-        const takeable = rel === 3 && drawing && top !== null;
-        return (
-          <Pressable key={`d${rel}`} accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} disabled={!takeable} onPress={() => draw('discard')} style={[abs(L.discard[rel]), styles.slot, top === null && styles.slotEmpty, takeable && styles.slotGlow]}>
-            {top !== null ? (
-              <Pop tileKey={top}><OkeyTile id={top} okey={view.okey} box={L.small} /></Pop>
-            ) : null}
-            {pile.length > 1 ? <View style={styles.count}><Text variant="caption" style={styles.countText}>{pile.length}</Text></View> : null}
-          </Pressable>
-        );
-      })}
-
-      {/* indicator tile and the draw pile */}
+      {/* info column: badges, indicator, draw pile with its count */}
+      <View style={[abs(L.badges), styles.badges]} pointerEvents="none">
+        {badges.map((b) => (<View key={b.key} style={[styles.badge, b.tone === 'on' && styles.badgeOn, b.tone === 'fold' && styles.badgeFold]}><Text variant="caption" style={styles.badgeText} numberOfLines={1}>{b.label}</Text></View>))}
+      </View>
       <View style={abs(L.indicator)} pointerEvents="none">
-        <OkeyTile id={view.indicator} okey={view.okey} box={L.small} />
-        <Text variant="caption" style={styles.label}>{t('okey.table.indicator')}</Text>
+        <OkeyTile id={view.indicator} okey={view.okey} box={L.infoTile} />
       </View>
       <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} disabled={!drawing} onPress={() => draw('pile')} style={[abs(L.pile), drawing && styles.slotGlow, styles.slot]}>
-        <TileBack box={L.small} />
-        <View style={styles.count}><Text variant="caption" style={styles.countText}>{view.pileCount}</Text></View>
+        <TileBack box={L.infoTile} />
+        <View style={styles.pileCount}><Text variant="caption" style={styles.countText}>{view.pileCount}</Text></View>
       </Pressable>
 
-      {/* melds on the felt */}
-      {view.melds.length ? (
-        <View style={abs(L.melds)}>
-          <MeldsView melds={view.melds} okey={view.okey} me={me} w={L.melds.w} h={L.melds.h} box={{ w: Math.max(14, Math.round(L.small.w * 0.72)), h: Math.max(20, Math.round(L.small.h * 0.72)) }}
-            canAdd={acting && selected !== null && opened && !byPairs && view.config.mode === 'e101'}
-            onAdd={(id) => { if (selected !== null) { session.move({ t: 'add', tile: selected, meld: id }); setSelected(null); } }} />
+      {/* hint line at the foot of the felt */}
+      <View style={[styles.hint, { left: L.felt.x + L.felt.w / 2 - 150, top: L.felt.y + L.felt.h - 20 }]} pointerEvents="none">
+        <Text variant="caption" style={styles.hintText} numberOfLines={1}>{hint}</Text>
+      </View>
+      {is101 && !opened && view.status === 'playing' ? (
+        <View style={[styles.hint, { left: L.felt.x + L.felt.w / 2 - 150, top: L.felt.y + L.felt.h - 40 }]} pointerEvents="none">
+          <Text variant="caption" style={styles.limitText} numberOfLines={1}>{t('okey.table.limitLine', { points: view.limit.points, pairs: view.limit.pairs })}</Text>
         </View>
       ) : null}
 
-      {/* info badges (right side of the felt) */}
-      <View style={[abs(L.info), styles.badges]} pointerEvents="none">
-        {bottom.map((b) => (<View key={b.key} style={[styles.badge, b.tone === 'on' && styles.badgeOn, b.tone === 'fold' && styles.badgeFold]}><Text variant="caption" style={styles.badgeText} numberOfLines={1}>{b.label}</Text></View>))}
-        {is101 ? <View style={styles.badge}><Text variant="caption" style={styles.badgeText} numberOfLines={1}>{t('okey.table.limit', { points: view.limit.points, pairs: view.limit.pairs })}</Text></View> : null}
-      </View>
-
-      {/* hint line */}
-      <View style={[styles.hint, { left: L.felt.x + L.felt.w / 2 - 120, top: L.felt.y + L.felt.h / 2 + L.small.h / 2 + 26 }]} pointerEvents="none">
-        <Text variant="caption" style={styles.hintText} numberOfLines={2}>
-          {view.status !== 'playing' ? t('okey.table.handOver') : drawing ? t('okey.table.hintDraw') : acting ? (is101 && !opened ? t('okey.table.hintOpen') : t('okey.table.hintThrow')) : t('okey.table.waiting', { name: room.seats[view.turn]?.name ?? '' })}
-        </Text>
-      </View>
-
-      {/* top bar */}
-      <View style={[abs(L.top), styles.top]}>
+      {/* top bar: my turn shows the green turn clock across it */}
+      <View style={[abs(L.top), styles.top]} pointerEvents="box-none">
         <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.menu')} onPress={onMenu} style={styles.topBtn}><Icon name="menu" size={20} color={TABLE_ART.text} /></Pressable>
         <View style={styles.topRight}>
           {state.local ? null : <Text variant="caption" style={styles.topCode}>{room.code}</Text>}
@@ -195,6 +247,31 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
           {state.link !== 'open' ? <View style={styles.topBtn}><Icon name="cloud-offline-outline" size={20} color={TABLE_ART.hurry} /></View> : null}
         </View>
       </View>
+      {mine && clockFrac !== null ? (
+        <View style={[abs(L.timer), styles.timer]} pointerEvents="none" accessibilityLabel={t('okey.table.clock')}>
+          <Icon name="time-outline" size={16} color={TABLE_ART.text} />
+          <View style={styles.timerTrack}>
+            <View style={[styles.timerFill, { width: `${Math.round(clockFrac * 100)}%`, backgroundColor: clockFrac < 0.25 ? TABLE_ART.hurry : '#8DC63F' }]} />
+          </View>
+        </View>
+      ) : null}
+
+      {/* 101: the action column on my turn */}
+      {showActions ? (
+        <View style={[abs(L.actions), styles.actions101]} pointerEvents="box-none">
+          <ActionButton label={t('okey.action.openSeries')} icon="albums-outline" enabled={acting && !byPairs} onPress={attemptSeries} />
+          <ActionButton label={t('okey.action.openPairsBtn')} icon="copy-outline" enabled={acting && (!opened || byPairs)} onPress={attemptPairs} />
+          <ActionButton label={t('okey.action.takeBack')} enabled={acting && (view.laid || takenInHand)} onPress={attemptTakeBack} />
+          <ActionButton label={t('okey.action.addTiles')} enabled={acting && opened && !byPairs && view.hand.length > 1} onPress={attemptAdd} />
+        </View>
+      ) : null}
+
+      {/* the number pill: arranged groups (blue, before opening) or tiles left (red, after opening) */}
+      {pillValue !== null ? (
+        <View style={[abs(L.pill), styles.pill, opened ? styles.pillRed : styles.pillBlue]} pointerEvents="none">
+          <Text variant="caption" style={styles.pillText}>{pillValue}</Text>
+        </View>
+      ) : null}
 
       {/* rack, its side buttons and the actions */}
       <View style={abs(L.rack)}>
@@ -220,15 +297,28 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
         {view.config.assisted ? <Chip label={t('okey.assist.more')} onPress={onAssist} /> : null}
         {acting && selected !== null ? <Chip label={t('okey.action.throw')} primary onPress={() => throwTile(selected)} /> : null}
         {acting && selected !== null && view.config.mode === 'classic' ? <Chip label={t('okey.action.finish')} primary onPress={() => { session.move({ t: 'finish', tile: selected }); setSelected(null); }} /> : null}
-        {acting && is101 && open && !byPairs && open.groups.length > 0 ? (
-          <Chip label={opened ? t('okey.action.openMore', { points: open.points }) : t('okey.action.open', { points: open.points, limit: view.limit.points })} primary
-            onPress={() => session.move({ t: 'open', groups: open.groups })} />
-        ) : null}
-        {acting && is101 && open && !opened && open.pairs.length > 0 ? (
-          <Chip label={t('okey.action.openPairs', { count: open.pairs.length, limit: view.limit.pairs })} primary onPress={() => session.move({ t: 'openPairs', pairs: open.pairs })} />
-        ) : null}
       </View>
+
+      {banner ? (
+        <View pointerEvents="none" style={styles.bannerWrap}><View style={styles.banner}><Text variant="caption" style={styles.bannerText}>{banner}</Text></View></View>
+      ) : null}
+      <Sheet visible={confirm !== null} title={confirm?.title ?? ''} onClose={() => setConfirm(null)}>
+        <View style={{ gap: 12 }}>
+          <Text variant="body">{confirm?.body ?? ''}</Text>
+          <Button label={confirm?.go ?? ''} onPress={() => { const run = confirm?.run; setConfirm(null); run?.(); }} />
+          <Button label={t('okey.confirm.stay')} variant="ghost" onPress={() => setConfirm(null)} />
+        </View>
+      </Sheet>
     </View>
+  );
+}
+
+function ActionButton({ label, icon, enabled, onPress }: { label: string; icon?: 'albums-outline' | 'copy-outline'; enabled: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !enabled }} disabled={!enabled} onPress={onPress} style={[styles.act, enabled ? styles.actOn : styles.actOff]}>
+      {icon ? <Icon name={icon} size={14} color={enabled ? '#16324A' : '#6F8798'} /> : null}
+      <Text variant="caption" numberOfLines={2} style={[styles.actText, !enabled && styles.actTextOff]}>{label}</Text>
+    </Pressable>
   );
 }
 
@@ -269,15 +359,14 @@ function tableBadges(c: { mode: string; team: boolean; fold: boolean; assisted: 
     { key: 'team', label: c.team ? t('okey.badge.team') : t('okey.badge.single') },
     { key: 'assist', label: c.assisted ? t('okey.badge.assisted') : t('okey.badge.plain'), tone: c.assisted ? 'on' : undefined },
   ];
-  if (c.fold) out.push({ key: 'fold', label: t('okey.badge.fold'), tone: 'fold' });
+  if (c.mode === 'e101') out.push({ key: 'fold', label: c.fold ? t('okey.badge.fold') : t('okey.badge.nofold'), tone: c.fold ? 'fold' : undefined });
   out.push({ key: 'hand', label: t('okey.badge.hand', { no: handNo, total: c.hands }) });
   return out;
 }
 
 const styles = StyleSheet.create({
-  felt: { borderRadius: 16, backgroundColor: TABLE_ART.feltB, borderWidth: 3, borderColor: TABLE_ART.rim, overflow: 'hidden' },
-  gridH: { position: 'absolute', left: 0, right: 0, top: '50%', height: 1, backgroundColor: TABLE_ART.grid },
-  gridV: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: 1, backgroundColor: TABLE_ART.grid },
+  felt: { borderRadius: 10, backgroundColor: TABLE_ART.feltB, borderWidth: 3, borderColor: TABLE_ART.rim, overflow: 'hidden' },
+  gridV: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: 2, backgroundColor: 'rgba(214,190,140,0.35)' },
   slot: { alignItems: 'center', justifyContent: 'center' },
   slotEmpty: { borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.22)' },
   slotGlow: { borderRadius: 6, borderWidth: 2, borderColor: TILE.select },
@@ -286,13 +375,31 @@ const styles = StyleSheet.create({
   label: { position: 'absolute', bottom: -18, left: -24, right: -24, textAlign: 'center', color: TABLE_ART.textDim, fontSize: 10 },
   backsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   backsCol: { alignItems: 'center', justifyContent: 'flex-start', overflow: 'hidden' },
-  badges: { gap: 4, alignItems: 'flex-end' },
-  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: 9, backgroundColor: TABLE_ART.badge, borderWidth: 1, borderColor: TABLE_ART.plateEdge },
+  badges: { gap: 2, alignItems: 'stretch' },
+  badge: { paddingHorizontal: 2, paddingVertical: 1, borderRadius: 5, backgroundColor: TABLE_ART.badge, borderWidth: 1, borderColor: TABLE_ART.plateEdge, alignItems: 'center' },
   badgeOn: { backgroundColor: '#1F7A52' },
   badgeFold: { backgroundColor: '#A8342F' },
-  badgeText: { color: TABLE_ART.text, fontSize: 11, lineHeight: 15, fontWeight: '700' },
-  hint: { position: 'absolute', width: 240, alignItems: 'center' },
-  hintText: { color: TABLE_ART.textDim, textAlign: 'center' },
+  badgeText: { color: TABLE_ART.text, fontSize: 9, lineHeight: 12, fontWeight: '700' },
+  hint: { position: 'absolute', width: 300, alignItems: 'center' },
+  hintText: { color: TABLE_ART.text, textAlign: 'center', fontSize: 11, backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 8, borderRadius: 8, overflow: 'hidden' },
+  limitText: { color: TABLE_ART.turn, textAlign: 'center', fontSize: 11, fontWeight: '700', backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 8, borderRadius: 8, overflow: 'hidden' },
+  pileCount: { position: 'absolute', alignSelf: 'center', top: '35%', minWidth: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(8,24,38,0.75)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
+  timer: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 9, backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 6 },
+  timerTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
+  timerFill: { height: 6, borderRadius: 3 },
+  actions101: { gap: 6, justifyContent: 'flex-start' },
+  act: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 32, flexGrow: 1, flexShrink: 1, borderRadius: 8, paddingHorizontal: 4, borderWidth: 1 },
+  actOn: { backgroundColor: '#F3F0E6', borderColor: '#FFFFFF' },
+  actOff: { backgroundColor: 'rgba(120,150,170,0.45)', borderColor: 'rgba(255,255,255,0.18)' },
+  actText: { color: '#16324A', fontWeight: '800', fontSize: 11, lineHeight: 13, textAlign: 'center', flexShrink: 1 },
+  actTextOff: { color: '#6F8798' },
+  pill: { alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1.5 },
+  pillBlue: { backgroundColor: '#1F4E8C', borderColor: '#7FB0F0' },
+  pillRed: { backgroundColor: '#A8342F', borderColor: '#F09A96' },
+  pillText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14, lineHeight: 18 },
+  bannerWrap: { position: 'absolute', left: 0, right: 0, top: 64, alignItems: 'center' },
+  banner: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 14, backgroundColor: TABLE_ART.text, maxWidth: 460 },
+  bannerText: { color: TABLE_ART.bg, fontWeight: '700', textAlign: 'center' },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 4 },
   topRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   topCode: { color: TABLE_ART.textDim, fontWeight: '700', letterSpacing: 1 },

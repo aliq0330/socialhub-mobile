@@ -3,9 +3,10 @@ import type { Rack } from '../engine/assist.ts';
 import type { BotLevel } from '../engine/bots.ts';
 import { BOT_NAMES, botAction, thinkTime } from '../engine/bots.ts';
 import { comboKey } from '../engine/config.ts';
-import { applyAction, gameWinners, newGame, startNextHand } from '../engine/game.ts';
+import { applyAction, gameWinners, newGame, safeMove, startNextHand } from '../engine/game.ts';
 import type { Rng, TileId } from '../engine/tiles.ts';
 import type { Action, GameConfig, GameState, HandSummary, PublicEvent, Seat } from '../engine/types.ts';
+import { TURN_MS } from '../engine/types.ts';
 import { viewFor } from '../engine/view.ts';
 import type { AssistKind, ClientMsg, Controller, Presence, RoomFilter, RoomInfo, RoomListEntry, RoomSettings, RoomStatus, SeatInfo, ServerErr, ServerMsg } from './protocol.ts';
 import { MAX_CHAT_CHARS } from './protocol.ts';
@@ -52,9 +53,11 @@ export interface Timing {
   botThinkMs: ((level: BotLevel, rng: Rng) => number) | null;
 }
 export const DEFAULT_TIMING: Timing = {
-  turnMs: 45_000, graceOfflineMs: 30_000, graceAwayMs: 90_000, lobbyGraceMs: 20_000, maxTimeouts: 2, handPauseMs: 9_000,
+  turnMs: TURN_MS, graceOfflineMs: 30_000, graceAwayMs: 90_000, lobbyGraceMs: 20_000, maxTimeouts: 2, handPauseMs: 9_000,
   startCountdownMs: 3_000, emptyRoomMs: 120_000, finishedLingerMs: 90_000, takeoverLevel: 'medium', botThinkMs: null,
 };
+
+interface TurnClock { handNo: number; turnNo: number; seat: Seat; endsAt: number; reset: boolean }
 
 export interface SeatSnapshot { userId: string | null; name: string; avatar: string | null; isBot: boolean; botLevel: BotLevel | null; controller: Controller; occupied: boolean; rack: Rack | null }
 export interface RoomSnapshot { id: string; code: string; settings: RoomSettings; status: RoomStatus; hostSeat: Seat | null; seats: SeatSnapshot[]; game: GameState | null; startedAt: number | null; createdAt: number }
@@ -105,6 +108,8 @@ interface Room {
   startedAt: number | null;
   createdAt: number;
   turnEndsAt: number;
+  /** The clock of the person to move: one minute per turn, and a fresh minute once they have opened. */
+  clock: TurnClock | null;
   turnTimer: Timer | null;
   botTimer: Timer | null;
   phaseTimer: Timer | null;
@@ -277,7 +282,7 @@ export class RoomManager {
   private makeRoom(settings: RoomSettings): Room {
     const room: Room = {
       id: this.env.newId(), code: this.uniqueCode(), settings, status: 'lobby', hostSeat: null, seats: ([0, 1, 2, 3] as Seat[]).map((s) => this.newSeat(s)), game: null,
-      startedAt: null, createdAt: this.env.now(), turnEndsAt: 0, turnTimer: null, botTimer: null, phaseTimer: null, closeTimer: null, idleSince: null,
+      startedAt: null, createdAt: this.env.now(), turnEndsAt: 0, clock: null, turnTimer: null, botTimer: null, phaseTimer: null, closeTimer: null, idleSince: null,
     };
     this.rooms.set(room.id, room);
     this.byCode.set(room.code, room.id);
@@ -518,8 +523,20 @@ export class RoomManager {
       const think = this.timing.botThinkMs ? this.timing.botThinkMs(level, this.env.rng) : thinkTime(level, this.env.rng);
       room.botTimer = this.env.after(think, () => { room.botTimer = null; this.botStep(room, seat, version, epoch); });
     } else {
-      room.turnEndsAt = this.env.now() + this.timing.turnMs;
-      room.turnTimer = this.env.after(this.timing.turnMs, () => { room.turnTimer = null; this.turnTimeout(room, seat, version); });
+      const hs = game.hand;
+      const now = this.env.now();
+      let c = room.clock;
+      if (!c || c.handNo !== game.handNo || c.turnNo !== hs.turnNo || c.seat !== seat.seat) {
+        c = { handNo: game.handNo, turnNo: hs.turnNo, seat: seat.seat, endsAt: now + this.timing.turnMs, reset: hs.opened[seat.seat] as boolean };
+        room.clock = c;
+      } else if (!c.reset && hs.opened[seat.seat]) {
+        // the player has just opened: a fresh minute for adding tiles and laying more
+        c.reset = true;
+        c.endsAt = now + this.timing.turnMs;
+      }
+      const clock = c;
+      room.turnEndsAt = clock.endsAt;
+      room.turnTimer = this.env.after(Math.max(0, clock.endsAt - now), () => { room.turnTimer = null; this.turnTimeout(room, seat, clock); });
     }
   }
 
@@ -544,22 +561,15 @@ export class RoomManager {
     return true;
   }
 
-  /** The simplest legal move: draw from the pile, or throw the last tile (not the one just taken from the ground in 101). */
-  private safeMove(game: GameState, seat: Seat): Action {
-    const hs = game.hand;
-    if (hs.phase === 'draw') return { t: 'draw', from: 'pile' };
-    const hand = hs.hands[seat] as TileId[];
-    const pick = [...hand].reverse().find((t) => t !== hs.fromGround) ?? (hand[hand.length - 1] as TileId);
-    return { t: 'discard', tile: pick };
-  }
+  private safeMove(game: GameState, seat: Seat): Action { return safeMove(game, seat); }
 
   /** A person ran out of time: play the rest of their turn for them (medium level, no clock tricks), count it, and hand the seat over after repeated misses. */
-  private turnTimeout(room: Room, seat: SeatState, version: number): void {
+  private turnTimeout(room: Room, seat: SeatState, clock: TurnClock): void {
     const game = room.game;
-    if (!game || room.status !== 'playing' || game.status !== 'playing' || game.version !== version || game.hand.turn !== seat.seat || seat.controller !== 'human') return;
+    if (!game || room.status !== 'playing' || game.status !== 'playing' || room.clock !== clock || game.hand.turn !== seat.seat || seat.controller !== 'human') return;
     seat.timeouts += 1;
     const turnOf = game.hand.turn;
-    for (let step = 0; step < 14 && room.game && room.game.status === 'playing' && room.game.hand.turn === turnOf; step++) {
+    for (let step = 0; step < 40 && room.game && room.game.status === 'playing' && room.game.hand.turn === turnOf; step++) {
       let action = botAction(viewFor(game, seat.seat), 'medium', this.env.rng);
       if (!this.tryApplySilently(room, seat, action)) { action = this.safeMove(game, seat.seat); if (!this.tryApplySilently(room, seat, action)) break; }
     }
@@ -697,8 +707,15 @@ export class RoomManager {
       const room: Room = {
         id: sn.id, code: sn.code, settings: sn.settings, status: sn.status, hostSeat: sn.hostSeat, game: sn.game, startedAt: sn.startedAt, createdAt: sn.createdAt,
         seats: sn.seats.map((x, i) => ({ ...this.newSeat(i as Seat), userId: x.userId, name: x.name, avatar: x.avatar, isBot: x.isBot, botLevel: x.botLevel, controller: x.controller, occupied: x.occupied, presence: x.isBot ? 'online' : 'offline', rack: x.rack, epoch: x.controller === 'bot' ? 1 : 0 })),
-        turnEndsAt: 0, turnTimer: null, botTimer: null, phaseTimer: null, closeTimer: null, idleSince: null,
+        turnEndsAt: 0, clock: null, turnTimer: null, botTimer: null, phaseTimer: null, closeTimer: null, idleSince: null,
       };
+      if (room.game) {
+        // a table saved by an older server has none of the fields added later
+        const h = room.game.hand as Partial<typeof room.game.hand> & typeof room.game.hand;
+        if (!Array.isArray(h.extra)) h.extra = [0, 0, 0, 0];
+        if (h.undo === undefined) h.undo = null;
+        if (typeof h.turnNo !== 'number') h.turnNo = 0;
+      }
       this.rooms.set(room.id, room);
       this.byCode.set(room.code, room.id);
       for (const s of room.seats) {

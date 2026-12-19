@@ -136,7 +136,7 @@ export function ResultSheet({ session, state, onLeave }: { session: OkeySession;
       <View style={styles.col}>
         <Text variant="caption" tone="secondary">
           {over.finisher === null ? t('okey.result.draw') : t('okey.result.finishedBy', { name: state.room.seats[over.finisher]?.name ?? '', kind })}
-          {over.multiplier > 1 ? ` ×${over.multiplier}` : ''}
+          {over.elden ? ` (${t('okey.result.elden')})` : ''}{over.multiplier > 1 ? ` ×${over.multiplier}` : ''}
         </Text>
         {([0, 1, 2, 3] as Seat[]).map((s) => (
           <View key={s} style={styles.rowBetween}>

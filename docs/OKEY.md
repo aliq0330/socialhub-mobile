@@ -11,7 +11,7 @@ Two games on one engine, played at a table of four:
 | | Classic Okey | 101 Okey |
 | --- | --- | --- |
 | Goal | finish the hand: 14 tiles in sets/runs + one thrown, or seven pairs | open with 101 points (or 5 pairs), add tiles to melds, get rid of all tiles |
-| Score | winner `+` / losers `-` per hand (zero-sum). Finishing on the okey tile x2, with seven pairs x2, both x4 | penalty points, **lowest total wins**: unopened 202, opened = sum of the tiles left (real okey 25), x2 okey throw, x2 pairs finish, x4 both |
+| Score | winner `+` / losers `-` per hand (zero-sum). Finishing on the okey tile x2, with seven pairs x2, both x4 | penalty points, **lowest total wins**: winner -101, unopened 202, opened = sum of the tiles left + 101 for every okey left; x2 okey throw, x2 pairs finish, x2 "elden" (opened and finished in the same turn); the multipliers multiply (up to x8) |
 | Options | single or teams, assisted or not | single or teams, assisted or not, **folding** (katlamalı) |
 
 12 table kinds exist (`engine/config.ts`, `allCombinations`); folding is 101 only, and nothing else can be created (also checked by the server).
@@ -20,14 +20,23 @@ Tiles: ids 0..105. 0..103 are the 104 numbered tiles (4 colours x 13 x 2); 104 a
 the real okey is the indicator's colour with value + 1 (13 wraps to 1). **Only the real okey is a wildcard. A false okey is an ordinary tile that wears
 the okey's face** (the solver of the ZIP the owner sent treated it as a wildcard; that is the one rule we do differently, see `NOTICE.okey.md`).
 
-Turn order runs to the right; a player takes the top tile of the previous seat's ground pile or the draw pile, then throws. The starter has 15 tiles.
+Turn order runs to the right; a player takes the top tile of the previous seat's ground pile or the draw pile, then throws. Classic: the starter has 15 tiles, the others 14 (48 in the pile). **101: the starter has 22, the others 21, 20 tiles stay in the pile** (the owner's rule text; pagat.com says the same).
 
-### 101 details implemented
+### 101 details implemented (rules of the owner's text "101 Okey – A'dan Z'ye", checked against pagat.com and okey.gg, 2026-12-19)
 
-- Opening: groups worth >= 101 points in total, or >= 5 pairs. Folding: after an opening, the next opener needs that total + 1 (pairs: count + 1).
-- A tile taken from the ground by an unopened player must be used in that turn's opening.
-- After opening: more melds, and adding single tiles to melds on the table (işleme). Pair openers cannot add. The last tile cannot be added, it must be thrown.
-- A drawn game (empty pile) has no multiplier and no exemption.
+- **Deal** 22 / 21 / 21 / 21, indicator, 20 in the pile. **12-13-1 is not a run** (classic: it is; the flag `Okey.runWrap === false` travels with the round's okey), 13-1-2 never.
+- **Opening:** groups worth >= 101 in total (an okey counts as the tile it stands for), or >= 5 pairs. Folding: after an opening, the next opener needs that total + 1 (pairs: count + 1).
+- **Ground tile:** a tile taken from the previous player's ground pile must be used in the same turn: by an unopened player in the opening, by an opened player added to a meld (`must_use_taken_tile`).
+  If it cannot be used, `takeBack` with nothing laid puts it back on the ground **for free** and the player draws from the pile instead.
+- **Wrong opening** (not enough points/pairs, invalid group, opening without the taken tile, a tile that does not fit a meld): accepted as a move, nothing is laid, the tiles stay in the hand, **101 penalty** (`PublicEvent penalty`). The screen asks first.
+- **Geri Topla** (`takeBack` action): everything laid or added in this turn goes back to the hand (opening, limits and melds are restored from `hand.undo`), **101 penalty**.
+- After opening: more melds and adding single tiles to melds on the table (işleme, own or other players'); "Taşları İşle" in the app adds every fitting tile at once. Pair openers cannot add. The last tile cannot be added, it must be thrown.
+- **Scoring:** winner -101 x multiplier; unopened 202 x multiplier; opened = value of the tiles left x multiplier + 101 for every okey left (the 101 is not multiplied); penalties of the hand (wrong opening, Geri Topla) are added to the player who caused them.
+  Multipliers: finishing by throwing the real okey x2, finishing with pairs x2, **elden** (the finisher opened in this very turn) x2, they multiply. Teams: the finisher's partner takes 0.
+  A drawn game (empty pile) has no winner and no multiplier.
+- **Clocks:** one minute per turn for every person (server and offline game). The clock is per turn, a move does not restart it; **when the player opens, a fresh minute starts** (for adding and laying more).
+  Running out plays the rest of the turn for the person (medium level); after 2 missed turns a bot takes the seat.
+- Not taken from the sources, said plainly: pagat/okey.gg also give 101 for throwing the okey, 101 for throwing a tile that could have been added to a meld, a "siler" bonus (opening with 150+) and swapping an okey out of a meld. The owner's text does not list them, so they are **not** implemented.
 
 ### Not implemented (said plainly)
 
@@ -65,7 +74,7 @@ Rack order is the player's own business; the server keeps it only so a reconnect
   turn, opening state and score stay with the seat.
 - Disconnect: 30 s grace (90 s when the app reported `away`), 20 s in the waiting room. Short drops change nothing. Backgrounding the app is `away`, not "left".
 - After the grace, or when the player leaves, or after `maxTimeouts` = 2 missed turns: a medium-level bot plays the seat (a table's own computer seats keep their level).
-  A timed-out turn is auto-played once at medium level (45 s turn clock).
+  A timed-out turn is auto-played once at medium level (60 s turn clock; a fresh 60 s once the player has opened in 101).
 - A bot move planned under an older epoch or version is dropped, so a player and a bot never move at once.
 - Reconnecting with the same account reclaims the seat atomically (`epoch++`, bot timers cancelled). A second device replaces the first (`closed: replaced`).
 - Server restart: snapshots (`okey_room_snapshots`, service role only) are restored; everyone starts offline with grace timers, so bots take over after the grace unless
@@ -91,7 +100,7 @@ closed lists) and rate-limited per connection. Moves are never replayed after a 
 `okey_games`, `okey_game_players`, `okey_game_history`, `okey_game_events`, `okey_player_stats` (own rows readable by their players only through RLS and `okey_in_game`),
 `okey_room_snapshots` (RLS on, no policy: service role only). `okey_record_game(jsonb)` is `service_role`-only and idempotent (a finished game is stored once);
 `okey_my_stats`, `okey_my_history`, `okey_user_summary` (respects `user_blocks`). Stats are separate from XP and every other game. Offline games against bots are **not** recorded
-(a score sent by a phone cannot be trusted, RULES.md J.9). Rollback: `supabase/rollback/20261221000000_okey.down.sql`. Verification: `python3 supabase/verification/local_okey.py ok`
+(a score sent by a phone cannot be trusted, RULES.md J.9). Rollback: `supabase/rollback/20261221000000_okey.down.sql`. Second migration `20261222000000_okey_multiplier_up_to_8.sql` (+ rollback): the hand multiplier CHECK is 1..8 because okey throw, pairs and elden multiply. Verification: `python3 supabase/verification/local_okey.py ok`
 (49 checks against a throw-away Postgres). **Not applied to the live project**: the `deploy.yml` workflow applies it after the merge to `main`.
 
 ## Deploying the server (owner steps, once)
@@ -107,9 +116,9 @@ Environment of the server: `SUPABASE_URL`, `SUPABASE_ANON_KEY` (public), `SUPABA
 
 ## Tests and how they were run
 
-- `npm test` (engine 12-combination bot simulations, hidden-information checks, assistant, 101 edge cases, room manager incl. takeover/reclaim/restart/rate limit, protocol, sessions with fake sockets and timers, layout for six phone sizes).
-- `node tools/okey/live-match.mjs`: starts the real server process and four independent client processes; a full 3-hand game of 219 moves, all clients saw identical final scores; one client dropped briefly (no bot), one long (bot took over, then the person came back), one left for good (a bot finished). No message contained another player's tile or the pile. Run with guests and without persistence.
-- `python3 supabase/verification/local_okey.py ok`: 49/49 on a local Postgres 16.
+- `npm test` (engine 12-combination bot simulations, the 101 rules file `rules101.test.ts`, hidden-information checks, assistant, 101 edge cases, room manager incl. takeover/reclaim/restart/rate limit, protocol, sessions with fake sockets and timers, layout for six phone sizes).
+- `node tools/okey/live-match.mjs`: starts the real server process and four independent client processes; a full 3-hand game of 219 moves (classic; `OKEY_LIVE_MODE=e101` runs the same with a 101 table, 17/17 as well), all clients saw identical final scores; one client dropped briefly (no bot), one long (bot took over, then the person came back), one left for good (a bot finished). No message contained another player's tile or the pile. Run with guests and without persistence.
+- `python3 supabase/verification/local_okey.py ok`: 57/57 on a local Postgres 16 (both migrations, rollbacks, a recorded x8 hand, x9 refused).
 - Web export checked in headless Chromium at 844x390 and 667x375: table renders, a tile can be selected, thrown (button and drag-up), reordered by drag, the bots answer, the draw pile works.
 
 ## Known limits

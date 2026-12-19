@@ -27,6 +27,10 @@ export interface PlayerView {
   opened: boolean[];
   openedByPairs: boolean[];
   limit: { points: number; pairs: number };
+  /** 101 penalty points collected so far in this hand (wrong open / geri topla), per seat. */
+  extra: number[];
+  /** True when the player to move has laid or added something this turn, so "Geri Topla" would cost 101. */
+  laid: boolean;
   /** Only for the player whose turn it is: the tile just taken from the ground. */
   fromGround: TileId | null;
   /** Set when the hand is over: the result, with every seat's tiles revealed. */
@@ -57,6 +61,8 @@ export function viewFor(g: GameState, seat: Seat): PlayerView {
     opened: hs.opened.slice(),
     openedByPairs: hs.openedByPairs.slice(),
     limit: { ...hs.limit },
+    extra: hs.extra.slice(),
+    laid: hs.undo !== null,
     fromGround: hs.turn === seat ? hs.fromGround : null,
     over: hs.over ? { ...hs.over, hands: hs.over.hands.map((x) => x.slice()) } : null,
   };

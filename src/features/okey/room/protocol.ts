@@ -141,6 +141,7 @@ function parseAction(x: unknown): Action | null {
     case 'draw': return x.from === 'pile' || x.from === 'discard' ? { t: 'draw', from: x.from } : null;
     case 'discard': return isTile(x.tile) ? { t: 'discard', tile: x.tile } : null;
     case 'finish': return isTile(x.tile) ? { t: 'finish', tile: x.tile } : null;
+    case 'takeBack': return { t: 'takeBack' };
     case 'add': return isTile(x.tile) && isInt(x.meld, 1, 1000) ? { t: 'add', tile: x.tile, meld: x.meld } : null;
     case 'open': {
       if (!Array.isArray(x.groups) || x.groups.length < 1 || x.groups.length > 8) return null;

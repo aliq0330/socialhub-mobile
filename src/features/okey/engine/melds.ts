@@ -12,6 +12,8 @@ export type TableMeld = Meld | PairMeld;
 
 export const MAX_RUN = 13;
 const posValue = (p: number): number => (p === 14 ? 1 : p);
+/** Highest run position: 14 (a 1 after the 13) when 12-13-1 is allowed, else 13. */
+export const maxPosition = (okey: Okey): number => (okey.runWrap === false ? 13 : 14);
 
 export function meldPoints(m: TableMeld): number {
   let s = 0;
@@ -47,7 +49,7 @@ export function readSet(ids: readonly TileId[], okey: Okey): SetMeld | null {
   return { kind: 'set', value, tiles };
 }
 
-/** Every way the tiles can be read as one run (seri): same colour, consecutive values, 3+ tiles, 12-13-1 allowed, no 13-1-2. */
+/** Every way the tiles can be read as one run (seri): same colour, consecutive values, 3+ tiles, 12-13-1 allowed unless `okey.runWrap === false` (101), never 13-1-2. */
 export function readRuns(ids: readonly TileId[], okey: Okey): RunMeld[] {
   const n = ids.length;
   if (n < 3 || n > MAX_RUN) return [];
@@ -63,8 +65,9 @@ export function readRuns(ids: readonly TileId[], okey: Okey): RunMeld[] {
   const out: RunMeld[] = [];
   const ones = fixed.filter((x) => x.f.value === 1);
   const others = fixed.filter((x) => x.f.value !== 1);
-  // each 1 can sit at position 1 or at position 14
-  for (let mask = 0; mask < 1 << ones.length; mask++) {
+  const top = maxPosition(okey);
+  // each 1 can sit at position 1 or (when 12-13-1 is allowed) at position 14
+  for (let mask = 0; mask < (top === 14 ? 1 << ones.length : 1); mask++) {
     const at = new Map<number, TileId>();
     let clash = false;
     for (const x of others) { if (at.has(x.f.value)) clash = true; at.set(x.f.value, x.id); }
@@ -77,7 +80,7 @@ export function readRuns(ids: readonly TileId[], okey: Okey): RunMeld[] {
     const ps = [...at.keys()];
     const lo = Math.min(...ps);
     const hi = Math.max(...ps);
-    for (let s = Math.max(1, hi - n + 1); s <= Math.min(lo, 15 - n); s++) {
+    for (let s = Math.max(1, hi - n + 1); s <= Math.min(lo, top + 1 - n); s++) {
       const need = n - at.size;
       if (need !== wilds.length) continue;
       const slots: Slot[] = [];
@@ -114,11 +117,11 @@ export function readPair(ids: readonly TileId[], okey: Okey): PairMeld | null {
 }
 
 /** The face a tile must show to be added at the low or high end of a run, or null when the run cannot grow there. */
-export function runEnds(m: RunMeld): { low: Face | null; high: Face | null } {
+export function runEnds(m: RunMeld, top = 14): { low: Face | null; high: Face | null } {
   const len = m.tiles.length;
   const low = m.start > 1 ? { color: m.color, value: posValue(m.start - 1) } : null;
   const endPos = m.start + len - 1;
-  const high = endPos < 14 && len < MAX_RUN ? { color: m.color, value: posValue(endPos + 1) } : null;
+  const high = endPos < top && len < MAX_RUN ? { color: m.color, value: posValue(endPos + 1) } : null;
   return { low, high };
 }
 
@@ -134,7 +137,7 @@ export function extendMeld(m: TableMeld, id: TileId, okey: Okey): Meld | null {
     if (!f || f.value !== m.value || !free.includes(f.color)) return null;
     return { kind: 'set', value: m.value, tiles: [...m.tiles, slotOf(id, f, okey)].sort((a, b) => a.color - b.color) };
   }
-  const { low, high } = runEnds(m);
+  const { low, high } = runEnds(m, maxPosition(okey));
   const fits = (want: Face | null): boolean => !!want && (wild || (!!f && f.color === want.color && f.value === want.value));
   if (fits(high)) return { kind: 'run', color: m.color, start: m.start, tiles: [...m.tiles, slotOf(id, high as Face, okey)] };
   if (fits(low)) return { kind: 'run', color: m.color, start: m.start - 1, tiles: [slotOf(id, low as Face, okey), ...m.tiles] };
