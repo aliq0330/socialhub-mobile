@@ -17,6 +17,8 @@ interface IconProps {
   tone?: IconTone;
   /** Explicit colour taken from the theme (e.g. `colors.onPrimary`). Never a raw hex. */
   color?: string;
+  /** Fills the shape of a SocialHub glyph (a liked heart). Ionicons names ignore it. */
+  filled?: boolean;
 }
 
 function glyphFor(name: string): GlyphName | null {
@@ -26,7 +28,7 @@ function glyphFor(name: string): GlyphName | null {
 }
 
 /** Line icon: the SocialHub glyph when one exists for the name, otherwise Ionicons. */
-export function Icon({ name, size = 20, tone = 'primary', color }: IconProps) {
+export function Icon({ name, size = 20, tone = 'primary', color, filled }: IconProps) {
   const { colors } = useTheme();
   const resolved =
     color ??
@@ -44,7 +46,7 @@ export function Icon({ name, size = 20, tone = 'primary', color }: IconProps) {
   if (!glyph) return <Ionicons name={name as IoniconName} size={size} color={resolved} />;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessibilityElementsHidden importantForAccessibility="no">
-      <Path d={GLYPHS[glyph]} stroke={resolved} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d={GLYPHS[glyph]} stroke={resolved} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" fill={filled ? resolved : 'none'} />
     </Svg>
   );
 }

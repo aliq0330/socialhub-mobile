@@ -60,11 +60,15 @@ export interface ModerationService {
   economy(): Promise<EconomyOverview>;
   walletTxs(userId: string | null, limit: number, before: number | null): Promise<WalletTx[]>;
   adjustCoins(userId: string, coins: number, reason: string, requestId: string): Promise<ServiceResult<void>>;
+  /** Removes a reported (or any) post or comment. The server records the reason and tells its author. */
+  removeContent(kind: 'post' | 'comment', id: string, reason: string, reportId: string | null): Promise<ServiceResult<void>>;
+  /** Short-lived links to the files of a reported post (staff only: the storage policies check the role). */
+  signedUrls(items: ReadonlyArray<{ bucket: string; path: string }>): Promise<Record<string, string>>;
   staff(): Promise<StaffMember[]>;
   setStaffRole(userId: string, role: StaffRole | null): Promise<ServiceResult<void>>;
 }
 
-type Rpc = Pick<SupabaseClient, 'rpc'>;
+type Rpc = Pick<SupabaseClient, 'rpc'> & Partial<Pick<SupabaseClient, 'storage'>>;
 const none = () => undefined;
 
 export class SupabaseModerationService implements ModerationService {
@@ -170,6 +174,24 @@ export class SupabaseModerationService implements ModerationService {
     this.read('admin_list_wallet_transactions', { uid: userId, type_filter: null, lim: limit, before_id: before }, mapWalletTxs);
   adjustCoins = (userId: string, coins: number, reason: string, requestId: string) =>
     this.act('admin_economy_adjust', { uid: userId, coins, reason: reason.trim(), request_id: requestId }, none);
+  removeContent = (kind: 'post' | 'comment', id: string, reason: string, reportId: string | null) =>
+    this.act(kind === 'post' ? 'admin_remove_post' : 'admin_remove_comment', { p_id: id, p_reason: reason.trim(), p_report_id: reportId }, none);
+  signedUrls = async (items: ReadonlyArray<{ bucket: string; path: string }>) => {
+    const out: Record<string, string> = {};
+    const storage = this.client.storage;
+    if (!storage) return out;
+    const byBucket = new Map<string, string[]>();
+    for (const i of items) byBucket.set(i.bucket, [...(byBucket.get(i.bucket) ?? []), i.path]);
+    for (const [bucket, paths] of byBucket) {
+      try {
+        const { data } = await storage.from(bucket).createSignedUrls(paths, 600);
+        for (const row of data ?? []) if (row.path && row.signedUrl) out[`${bucket}/${row.path}`] = row.signedUrl;
+      } catch {
+        // No preview for a file that cannot be signed.
+      }
+    }
+    return out;
+  };
   staff = () => this.read('admin_list_staff', undefined, mapStaff);
   setStaffRole = (userId: string, role: StaffRole | null) => this.act('admin_set_staff_role', { uid: userId, new_role: role }, none);
 }

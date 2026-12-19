@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 
-import { Button, Card, EmptyState, ErrorState, LoadingState, Screen, Text } from '@/shared/components';
+import { Button, EmptyState, ErrorState, LoadingState, Screen } from '@/shared/components';
 
 import { ProfileCard } from '../components/ProfileCard';
 import { useMyProfile, useProfileByUsername } from '../hooks/useAccountData';
@@ -11,17 +11,6 @@ import { useT } from '@/core/i18n';
  * Another person's public profile. A profile that does not exist and one that its owner keeps
  * private look the same on purpose, so privacy settings cannot be probed.
  */
-function PlaceholderCard() {
-  const t = useT();
-  return (
-    <Card>
-      <Text variant="subheading">{t('profile.placeholderCard.eventsBadges')}</Text>
-      <Text variant="caption" tone="secondary">
-        {t('profile.placeholderCard.eventsPersonJoinedBadgesThey')}</Text>
-    </Card>
-  );
-}
-
 export function PublicProfileScreen({ username }: { username: string }) {
   const t = useT();
   const query = useProfileByUsername(username);
@@ -56,8 +45,6 @@ export function PublicProfileScreen({ username }: { username: string }) {
       {sections.map(({ id, component: Section }) => (
         <Section key={id} userId={profile.id} username={profile.username} isMine={isMine} />
       ))}
-      {/* Reserved, extensible area. Nothing here is faked: it is empty until those features exist. */}
-      <PlaceholderCard />
     </Screen>
   );
 }

@@ -61,6 +61,10 @@ function RootStack() {
         <Stack.Protected guard={inApp}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="create" options={{ headerShown: false, presentation: 'modal' }} />
+          <Stack.Screen name="post/[id]" options={{ title: t('posts.detail.title') }} />
+          <Stack.Screen name="compose" options={{ title: t('posts.compose.title') }} />
+          <Stack.Screen name="tag/[tag]" options={{ title: t('posts.tag.title') }} />
+          <Stack.Screen name="community/[id]/posts" options={{ title: t('posts.community.title') }} />
           <Stack.Screen name="events/index" options={{ headerShown: false }} />
           <Stack.Screen name="events/new" options={{ title: t('events.form.newTitle') }} />
           <Stack.Screen name="events/[id]/index" options={{ headerShown: false }} />

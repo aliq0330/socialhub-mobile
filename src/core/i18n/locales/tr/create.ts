@@ -1,24 +1,10 @@
 export default {
   createScreen: {
-    goLiveTalkCrowd: 'Canlı yayına çıkın ve kalabalıkla konuşun.',
     photo: 'Fotoğraf',
     recordUploadShortClip: 'Kısa bir klip kaydedin veya yükleyin.',
-    shareThoughtFollowers: 'Takipçilerinizle bir düşünce paylaşın.',
-    textPost: 'Metin gönderisi',
+    shareThoughtFollowers: 'Arkadaşlarınla veya herkesle bir düşünce paylaş.',
+    textPost: 'Gönderi',
     uploadPhotosLibrary: 'Kitaplığınızdan fotoğraf yükleyin.',
-    voiceRoom: 'Sesli oda',
-  },
-  optionRow: {
-    soon: 'Yakında',
-  },
-  postCard: {
-    in: ' · {{communityName}} topluluğunda',
-  },
-  recentPostsSection: {
-    nothingHereYet: 'Burada henüz bir şey yok',
-    peopleCommunitiesFollow: 'Takip ettiğiniz kişi ve topluluklardan',
-    postsPeopleFollowShowUp: 'Takip ettiğiniz kişilerin gönderileri burada görünecek.',
-    recentPosts: 'Son gönderiler',
   },
   screen: {
     heading: 'Ne başlatalım?',

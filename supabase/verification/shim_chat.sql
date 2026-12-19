@@ -10,3 +10,6 @@ grant usage, select on all sequences in schema realtime to authenticated;
 -- real Supabase grants table privileges on storage.objects to authenticated; RLS policies then decide.
 grant select, insert, update, delete on storage.objects to authenticated;
 grant select on storage.buckets to authenticated;
+
+-- real Supabase keeps the object size in storage.objects.metadata ->> 'size' (the post migration reads it)
+alter table storage.objects add column if not exists metadata jsonb;

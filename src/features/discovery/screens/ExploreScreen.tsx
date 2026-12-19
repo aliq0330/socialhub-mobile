@@ -5,17 +5,16 @@ import { ScrollView, View } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { useIsModuleAvailable } from '@/core/modules';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { normalizeTag, TrendingTags, useTrendingTags } from '@/features/social/public';
 import { useVenueTypes } from '@/features/venues';
-import { Chip, EarthTile, EmptyState, QueryBoundary, Screen, SearchField, SectionHeader, type IconName } from '@/shared/components';
-import { formatCount } from '@/shared/utils';
+import { Chip, EarthTile, EmptyState, Icon, ListItem, Screen, SearchField, SectionHeader, type IconName } from '@/shared/components';
 
 import { CategoryTile } from '../components/CategoryTile';
-import { useAvailableCategories, useTrendingTopics } from '../hooks/useDiscovery';
+import { useAvailableCategories } from '../hooks/useDiscovery';
 import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   list: { gap: t.spacing.md },
-  chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
   bleed: { marginHorizontal: -t.layout.screenPadding, flexGrow: 0 },
   bleedContent: { paddingHorizontal: t.layout.screenPadding, gap: 8 },
   tiles: { paddingHorizontal: t.layout.screenPadding, gap: 12 },
@@ -28,7 +27,7 @@ export function ExploreScreen() {
   const [term, setTerm] = useState('');
   const [selected, setSelected] = useState<string | null>(null);
   const categories = useAvailableCategories();
-  const trending = useTrendingTopics();
+  const trending = useTrendingTags();
   const venues = useVenueTypes();
   const venuesOn = useIsModuleAvailable('venues');
 
@@ -44,6 +43,7 @@ export function ExploreScreen() {
     () => (needle ? venues.filter((v) => `${v.definition.name} ${v.definition.visual.tagline}`.toLowerCase().includes(needle)) : venues),
     [venues, needle],
   );
+  const tagMatch = normalizeTag(needle);
   const feature = venuesOn && !needle && !selected ? (venues.find((v) => v.definition.featured) ?? venues[0]) : undefined;
 
   return (
@@ -105,20 +105,16 @@ export function ExploreScreen() {
         )}
       </View>
 
-      <View>
-        <SectionHeader title={t('explore.exploreScreen.trendingTopics')} subtitle={t('explore.exploreScreen.demoData')} />
-        <QueryBoundary query={trending} loadingLayout="list" loadingCount={1} emptyTitle={t('explore.exploreScreen.nothingTrending')} emptyIcon="trending-up">
-          {(topics) => (
-            <View style={styles.chips}>
-              {topics
-                .filter((tp) => !needle || tp.label.toLowerCase().includes(needle))
-                .map((topic) => (
-                  <Chip key={topic.id} label={`${topic.label} · ${formatCount(topic.postCount)}`} />
-                ))}
-            </View>
-          )}
-        </QueryBoundary>
-      </View>
+      {tagMatch ? (
+        <ListItem
+          title={t('explore.exploreScreen.openTag', { tag: tagMatch })}
+          leading={<Icon name="search" size={20} tone="secondary" />}
+          trailing={<Icon name="chevron-forward" size={18} tone="muted" />}
+          onPress={() => router.push(ROUTES.tag(tagMatch))}
+        />
+      ) : null}
+
+      <TrendingTags />
     </Screen>
   );
 }
