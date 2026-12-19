@@ -7,9 +7,10 @@ import { Chip, Segmented, Tabs, Text, TextField } from '@/shared/components';
 
 import { avatarClip } from '../engine/animations';
 import { clothesFor, withoutClothes } from '../engine/clothes';
+import { WINGS } from '../engine/wings';
 import { AVATAR_HEIGHT_CM } from '../engine/config';
-import { AVATAR_CLIPS, CLOTH_SLOTS, SEXES, type AvatarClipId, type AvatarCreatorConfig, type ClothId, type ClothSlot, type Sex } from '../engine/types';
-import { clipLabel, clothLabel, clothSlotLabel, sexLabel } from '../labels';
+import { AVATAR_CLIPS, CLOTH_SLOTS, SEXES, type AvatarClipId, type AvatarCreatorConfig, type ClothId, type ClothSlot, type Sex, type WingId } from '../engine/types';
+import { clipLabel, clothLabel, clothSlotLabel, sexLabel, wingLabel } from '../labels';
 
 import { FacePanel } from './FacePanel';
 
@@ -48,7 +49,7 @@ export function SexSwitch({ config, onChange, onFocusFace }: Pick<Props, 'config
 
 /**
  * The creator's panel below the stage, in four tabs: the character (name, fixed body), the face (eyes, brows, mouth, shape,
- * colours), the clothes (only garments made for that body are offered) and the animation that plays on the profile page.
+ * colours), the clothes (only garments made for that body are offered; the wings, which fit both bodies, are listed after them) and the animation that plays on the profile page.
  */
 export function AvatarChoicePanel({ config, onChange, onFocusFace, name, onNameChange }: Props) {
   const t = useT();
@@ -64,6 +65,14 @@ export function AvatarChoicePanel({ config, onChange, onFocusFace, name, onNameC
     const next: AvatarCreatorConfig = { ...config };
     if (id === null) delete next[slot];
     else next[slot] = id;
+    onChange(next);
+  };
+  // the wings fit both bodies and stay when the body changes
+  const pickWings = (id: WingId | null) => {
+    onFocusFace?.(false);
+    const next: AvatarCreatorConfig = { ...config };
+    if (id === null) delete next.wings;
+    else next.wings = id;
     onChange(next);
   };
   const pickClip = (animation: AvatarClipId) => {
@@ -128,6 +137,15 @@ export function AvatarChoicePanel({ config, onChange, onFocusFace, name, onNameC
               </View>
             ))
           )}
+          <View style={styles.group}>
+            <Text variant="captionStrong">{t('avatarCreator.ui.chooseWings')}</Text>
+            <View style={styles.chips}>
+              <Chip label={t('avatarCreator.ui.clothesNone')} selected={!config.wings} onPress={() => pickWings(null)} />
+              {WINGS.map((w) => (
+                <Chip key={w.id} label={wingLabel(w.id)} selected={config.wings === w.id} onPress={() => pickWings(w.id)} />
+              ))}
+            </View>
+          </View>
         </View>
       ) : null}
 

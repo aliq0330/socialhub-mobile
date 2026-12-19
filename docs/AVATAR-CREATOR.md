@@ -95,6 +95,31 @@ a change of stitch direction, as on a sewn top; the cuffs are plain cut edges (n
 the hips (hem parameter `--hem`); the man's sweater has 19 folded triangles left at the bottom of the buttocks and the hip sides (not seen in
 the renders); the garment does not move on its own (no cloth simulation): it follows the skin.
 
+## Wings (`assets/avatars/wings/`, added 2026-12-19)
+
+One pair so far: `celestial` ("Göksel kanatlar" / "Celestial wings"), the owner's Meshy "Celestial Wings" model: 10,000 triangles, a 20-bone wing rig, 873 KB
+mesh plus three pictures (base 283 KB and normal 372 KB at 1024 px, metallic/roughness 47 KB at 512 px), built by `tools/avatars/build_wings.py`
+(the 16.7 MB source is not in the repository, RULES.md M.3). Unlike a garment, the wings are **not skinned to the body and belong to no
+body**: both avatars can wear them, a change of body keeps them, and the config stores `wings: 'celestial'` (schema 6; an older document without
+the key reads as no wings; the database check is unchanged).
+
+How they sit (`runtime/wings.ts`, placement numbers in `engine/wings.ts` `WING_PLACEMENT`): the wings' bounding-box middle is the pivot; the pivot is
+placed at the middle of the body's two collar bones (`LeftShoulder`/`RightShoulder`), 12 cm behind them (z -0.12 of the 1.9 m model), scaled 0.78,
+turned half a circle so they face the back, and the mount is attached to the **`Spine2` bone** with its place kept, so every clip of the body carries
+them. The numbers are the ones the owner fitted in the wing lab page the owner used (defaults of its sliders) and found exact on the body; the models are scaled by the
+rig (`AVATAR_HEIGHT_CM`) and the wings inherit that scale, so the same numbers fit the man and the woman. Flutter (`wingPose`): the two wing arm bones
+(`Wing_Bone_002`, `Wing_Bone_004`) turn around their own Y axis in opposite directions, 30° x 0.08 at rest, x 0.12 walking, x 0.20 running, and the
+whole wing leans back 0.16 rad walking / 0.48 rad running; the clip decides (`wingMotionFor`: `Running`, `Walking` and `Walk_Backward_with_Grenade_inplace`, everything else
+is rest). Wings that cannot be loaded or a body without those bones leave the avatar without wings, never without its body. The rig key
+includes the wings (`rigKeyOf`: `male:male_sweater_taupe_knit|celestial`; it is the key of what was asked for, so a failed load cannot make the world rebuild forever).
+Choice: Character screen > Clothes tab > "Wings" (None / Göksel kanatlar). Cost: about 10,000 triangles and 1.6 MB per wearer (the whole assets folder is now
+7.1 MB; the test limit went from 6 to 7.5 MB for the wings).
+
+**Checked (2026-12-19, desktop Chromium with software WebGL, the real `createRigFor` with the repository's own files):** both bodies, with and without a
+garment, rest / walk / run / cheer clips from front, side and back; `node --test` loads the same Three.js code and checks the wings' middle against
+the collar bones (x/y/z within 3 cm), the size, the fixed link to the back bone and the flutter. **Not checked:** a phone (expo-gl), the frame rate of a
+room with several winged players (the 3D budget is `docs/MOBILE-3D-PERFORMANCE.md`), the wing arms' axis against other clips than the three above.
+
 ## Face (added 2026-12-16)
 Body and height stay fixed; the face is adjustable on both avatars. The "Face" view chip (and opening the face section) turns the camera to
 a close-up that follows the head bone. Sixteen sliders in four groups (`engine/face.ts`, `FACE_SLIDERS`), each -1..1, centre = as made:

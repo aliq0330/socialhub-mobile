@@ -2,6 +2,7 @@ import { avatarClip, isAvatarClip } from './animations.ts';
 import { isClothFor } from './clothes.ts';
 import { faceLooksEqual, isBrowColor, isEyeColor, isLipColor, normalizeFaceValues } from './face.ts';
 import { CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, SEXES, type AvatarCreatorConfig, type Sex } from './types.ts';
+import { isWingId } from './wings.ts';
 
 /** Standing height in centimetres (fixed: the models are made 1.9 m and scaled to these). */
 export const AVATAR_HEIGHT_CM: Readonly<Record<Sex, number>> = { male: 178, female: 166 };
@@ -26,6 +27,7 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
     const id = raw[slot];
     if (isClothFor(id, sex, slot)) config[slot] = id;
   }
+  if (isWingId(raw.wings)) config.wings = raw.wings;
   // the face: unknown sliders and colours are dropped, values are kept in -1..1 (a face saved before version 4 is the face as made)
   const face = normalizeFaceValues(raw.face);
   if (face) config.face = face;
@@ -40,6 +42,7 @@ export function serializeCreatorConfig(config: AvatarCreatorConfig): Record<stri
   const out: Record<string, unknown> = { schemaVersion: CREATOR_SCHEMA_VERSION, sex: config.sex, updatedAt: config.updatedAt };
   if (config.animation) out.animation = config.animation;
   for (const slot of CLOTH_SLOTS) if (config[slot]) out[slot] = config[slot];
+  if (isWingId(config.wings)) out.wings = config.wings;
   const face = normalizeFaceValues(config.face);
   if (face) out.face = face;
   if (config.eyeColor) out.eyeColor = config.eyeColor;
@@ -55,7 +58,7 @@ export function creatorConfigBytes(config: AvatarCreatorConfig): number {
   return JSON.stringify(serializeCreatorConfig(config)).length;
 }
 
-/** Same avatar (sex, animation, clothes and face); the time of saving does not count. */
+/** Same avatar (sex, animation, clothes, wings and face); the time of saving does not count. */
 export function creatorConfigsEqual(a: AvatarCreatorConfig, b: AvatarCreatorConfig): boolean {
-  return a.sex === b.sex && avatarClip(a) === avatarClip(b) && CLOTH_SLOTS.every((s) => a[s] === b[s]) && faceLooksEqual(a, b);
+  return a.sex === b.sex && avatarClip(a) === avatarClip(b) && CLOTH_SLOTS.every((s) => a[s] === b[s]) && a.wings === b.wings && faceLooksEqual(a, b);
 }

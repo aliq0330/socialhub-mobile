@@ -28,6 +28,7 @@ export default {
     skipForNow: "Şimdilik geç",
     chooseBody: "Karakter",
     chooseClothes: "Kıyafet",
+    chooseWings: "Kanat",
     clothesNone: "Yok",
     noClothes: "Bu karakter için henüz kıyafet yok.",
     chooseAnimation: "Animasyon",
@@ -67,6 +68,9 @@ export default {
   cloth: {
     female_top_beige_knit: "Bej örgü üst",
     male_sweater_taupe_knit: "Vizon örgü kazak",
+  },
+  wing: {
+    celestial: "Göksel kanatlar",
   },
   faceGroup: {
     eyes: "Gözler",
