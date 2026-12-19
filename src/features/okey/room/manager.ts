@@ -709,6 +709,13 @@ export class RoomManager {
         seats: sn.seats.map((x, i) => ({ ...this.newSeat(i as Seat), userId: x.userId, name: x.name, avatar: x.avatar, isBot: x.isBot, botLevel: x.botLevel, controller: x.controller, occupied: x.occupied, presence: x.isBot ? 'online' : 'offline', rack: x.rack, epoch: x.controller === 'bot' ? 1 : 0 })),
         turnEndsAt: 0, clock: null, turnTimer: null, botTimer: null, phaseTimer: null, closeTimer: null, idleSince: null,
       };
+      if (room.game) {
+        // a table saved by an older server has none of the fields added later
+        const h = room.game.hand as Partial<typeof room.game.hand> & typeof room.game.hand;
+        if (!Array.isArray(h.extra)) h.extra = [0, 0, 0, 0];
+        if (h.undo === undefined) h.undo = null;
+        if (typeof h.turnNo !== 'number') h.turnNo = 0;
+      }
       this.rooms.set(room.id, room);
       this.byCode.set(room.code, room.id);
       for (const s of room.seats) {

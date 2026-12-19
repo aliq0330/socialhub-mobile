@@ -9,6 +9,7 @@ PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v
 passed = failed = 0
 MIGS = ("20260101000000_create_profiles.sql", "20260210000000_phase2_auth_profiles.sql", "20260301000000_phase3_avatar_social.sql")
 OKEY = "20261221000000_okey.sql"
+MULT8 = "20261222000000_okey_multiplier_up_to_8.sql"
 
 
 def run(sql, user=None, role="authenticated", file=None):
@@ -68,6 +69,10 @@ check("migration applies", "ERROR" not in err, err[:200])
 out, err = run("", role=None, file=ROOT / "migrations" / OKEY)
 check("migration applies a second time", "ERROR" not in err, err[:200])
 run("grant all on all tables in schema public to service_role; grant execute on all functions in schema public to service_role;", role=None)
+out, err = run("", role=None, file=ROOT / "migrations" / MULT8)
+check("multiplier migration applies", "ERROR" not in err, err[:200])
+out, err = run("", role=None, file=ROOT / "migrations" / MULT8)
+check("multiplier migration applies a second time", "ERROR" not in err, err[:200])
 
 TABLES = ["okey_games", "okey_game_players", "okey_game_history", "okey_game_events", "okey_room_snapshots", "okey_player_stats"]
 for t in TABLES:
@@ -187,7 +192,27 @@ check("a block hides the summary both ways", v == "" or v == "0", v)
 ok, d = refused(f"select * from public.okey_user_summary('{alice}')", None, "anon")
 check("anon cannot read summaries", ok, d)
 
+# ---- 101 hands multiplied by x8 (okey throw x2, pairs x2, elden x2) are stored; x9 is still refused
+g8 = str(uuid.uuid4())
+h8 = [{"handNo": 1, "finisher": 0, "kind": "okey_pairs", "multiplier": 8, "elden": True, "deltas": [-808, 24, 1616, 1616]}]
+o8, e8 = record(payload(g8, [alice, bob, carol, dave], mode="e101", scores=(-808, 24, 1616, 1616), hands=h8))
+v, _ = val(f"select multiplier from public.okey_game_history where game_id = '{g8}'", role=None)
+check("a hand with multiplier 8 is recorded", v == "8", f"{v} {e8[:160]}")
+bad = [{"handNo": 1, "finisher": 0, "kind": "normal", "multiplier": 9, "deltas": [0, 0, 0, 0]}]
+g9 = str(uuid.uuid4())
+before9, _ = val("select count(*) from public.okey_games", role=None)
+record(payload(g9, [alice, bob, carol, dave], mode="e101", scores=(0, 0, 0, 0), hands=bad))
+after9, _ = val("select count(*) from public.okey_games", role=None)
+check("a hand with multiplier 9 is refused (nothing stored)", before9 == after9, f"{before9} {after9}")
+
 # ---- rollback and re-apply
+out, err = run("", role=None, file=ROOT / "rollback" / "20261222000000_okey_multiplier_up_to_8.down.sql")
+check("multiplier rollback runs", "ERROR" not in err, err[:200])
+v, _ = val("select multiplier from public.okey_game_history where game_id = '%s'" % g8, role=None)
+check("multiplier rollback caps stored x8 hands at 4", v == "4", v)
+out, err = run("", role=None, file=ROOT / "migrations" / MULT8)
+check("multiplier migration re-applies after its rollback", "ERROR" not in err, err[:200])
+out, err = run("", role=None, file=ROOT / "rollback" / "20261222000000_okey_multiplier_up_to_8.down.sql")
 out, err = run("", role=None, file=ROOT / "rollback" / "20261221000000_okey.down.sql")
 check("rollback runs", "ERROR" not in err, err[:200])
 v, _ = val("select count(*) from pg_tables where schemaname='public' and tablename like 'okey_%'", role=None)
@@ -196,6 +221,8 @@ v, _ = val("select count(*) from public.profiles", role=None)
 check("rollback leaves other tables alone", v != "", v)
 out, err = run("", role=None, file=ROOT / "migrations" / OKEY)
 check("re-apply after rollback", "ERROR" not in err, err[:200])
+out, err = run("", role=None, file=ROOT / "migrations" / MULT8)
+check("multiplier migration re-applies on top", "ERROR" not in err, err[:200])
 
 print(f"okey migration: {passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

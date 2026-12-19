@@ -1,8 +1,10 @@
 import type { Rack } from '../engine/assist.ts';
 import { RACK_COLS, RACK_SLOTS } from '../engine/assist.ts';
-import { meldPoints, readMeld, readPair } from '../engine/melds.ts';
+import { extendMeld, meldPoints, readMeld, readPair } from '../engine/melds.ts';
 import type { Okey, TileId } from '../engine/tiles.ts';
 import { faceOf, isWild } from '../engine/tiles.ts';
+import type { Action } from '../engine/types.ts';
+import type { PlayerView } from '../engine/view.ts';
 
 /**
  * Pure rack logic (the two-row tile holder), tested without a screen. Slots 0..14 are the upper row, 15..29 the lower row.
@@ -93,3 +95,30 @@ export function openableGroups(rack: Rack, okey: Okey): { groups: TileId[][]; pa
   const points = groups.reduce((sum, g) => { const m = readMeld(g, okey); return sum + (m ? meldPoints(m) : 0); }, 0);
   return { groups, pairs, points };
 }
+
+/** "Taşları İşle": every tile (not the okey, and never the last one) that fits a set or run on the table, planned on a copy so later tiles see earlier ones. */
+export function planAutoAdd(view: PlayerView): Action[] {
+  const out: Action[] = [];
+  const hand = view.hand.slice();
+  const melds = view.melds.map((m) => ({ id: m.id, meld: m.meld }));
+  for (let pass = 0; pass < 6; pass++) {
+    let moved = false;
+    for (const id of hand.slice()) {
+      if (hand.length <= 1) return out;
+      if (isWild(id, view.okey)) continue;
+      for (const m of melds) {
+        if (m.meld.kind === 'pair') continue;
+        const next = extendMeld(m.meld, id, view.okey);
+        if (!next) continue;
+        m.meld = next;
+        out.push({ t: 'add', tile: id, meld: m.id });
+        hand.splice(hand.indexOf(id), 1);
+        moved = true;
+        break;
+      }
+    }
+    if (!moved) break;
+  }
+  return out;
+}
+

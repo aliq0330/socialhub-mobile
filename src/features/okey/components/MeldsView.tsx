@@ -16,13 +16,16 @@ interface Props {
   /** A tile is selected and may be added to a meld. */
   canAdd: boolean;
   onAdd: (meldId: number) => void;
+  /** felt: sets and runs in rows; pairs: the narrow strip of pairs laid by pair openers, one pair under the other. */
+  mode?: 'felt' | 'pairs';
 }
 
 /** The melds laid on the felt, one row per meld, each with the colour of the player who opened it. A selected tile can be added to a meld by tapping it. */
-export function MeldsView({ melds, okey, w, h, box, canAdd, onAdd }: Props) {
+export function MeldsView({ melds, okey, w, h, box, canAdd, onAdd, mode = 'felt' }: Props) {
+  const list = melds.filter((m) => (mode === 'pairs' ? m.meld.kind === 'pair' : m.meld.kind !== 'pair'));
   return (
-    <ScrollView style={{ width: w, height: h }} contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false}>
-      {melds.map((m) => (
+    <ScrollView style={{ width: w, height: h }} contentContainerStyle={mode === 'pairs' ? styles.col : styles.wrap} showsVerticalScrollIndicator={false}>
+      {list.map((m) => (
         <Pressable
           key={m.id}
           accessibilityRole="button"
@@ -42,6 +45,7 @@ export function MeldsView({ melds, okey, w, h, box, canAdd, onAdd }: Props) {
 }
 
 const styles = StyleSheet.create({
+  col: { gap: 4, alignItems: 'center', paddingTop: 2 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignContent: 'flex-start' },
   meld: { paddingBottom: 3, borderBottomWidth: 3, borderRadius: 3 },
   addable: { backgroundColor: 'rgba(255,213,74,0.14)' },
