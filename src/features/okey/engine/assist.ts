@@ -1,0 +1,125 @@
+import { bestPacking, bestPairs, candidates, findFinish } from './solver.ts';
+import type { Okey, TileId } from './tiles.ts';
+import { OPEN_PAIRS, OPEN_POINTS } from './types.ts';
+import type { Mode } from './types.ts';
+
+/**
+ * The helper of "yardımlı" tables. Every function takes ONLY the player's own tiles and the round's okey, and uses the same solver
+ * as the rules, so it never suggests a group the game would refuse. It never draws, throws or opens for the player.
+ */
+export const RACK_COLS = 15;
+export const RACK_SLOTS = 30; // two rows of 15
+
+export type Rack = (TileId | null)[];
+
+export interface StraightCount {
+  /** Sum of the points of the sets and runs found (okey counted as the tile it replaces). */
+  points: number;
+  groups: TileId[][];
+  leftover: TileId[];
+  /** 101: the opening limit reached. Classic: the hand can finish by throwing one of `finishWith`. */
+  limit: number;
+  reachesLimit: boolean;
+  finishWith: TileId[];
+}
+
+export interface PairCount { pairs: number; groups: TileId[][]; leftover: TileId[]; limit: number; reachesLimit: boolean; finishWith: TileId[] }
+
+/** Lays tiles into the 30 slots: each group together, one empty slot between groups, then the loose tiles. Rows are kept intact. */
+export function layout(groups: readonly (readonly TileId[])[], leftover: readonly TileId[]): Rack {
+  const rack: Rack = new Array(RACK_SLOTS).fill(null);
+  let row = 0; let col = 0;
+  const place = (id: TileId): boolean => {
+    if (row > 1) return false;
+    rack[row * RACK_COLS + col] = id;
+    col += 1;
+    return true;
+  };
+  const room = () => RACK_COLS - col;
+  for (const g of groups) {
+    if (g.length > room()) { row += 1; col = 0; }
+    for (const id of g) if (!place(id)) return fallback(groups, leftover);
+    col += 1; // gap between groups
+  }
+  for (const id of leftover) {
+    if (col >= RACK_COLS) { row += 1; col = 0; }
+    if (!place(id)) return fallback(groups, leftover);
+  }
+  return rack;
+}
+
+function fallback(groups: readonly (readonly TileId[])[], leftover: readonly TileId[]): Rack {
+  const flat = [...groups.flat(), ...leftover];
+  const rack: Rack = new Array(RACK_SLOTS).fill(null);
+  flat.forEach((id, i) => { rack[i] = id; });
+  return rack;
+}
+
+export function straightGroups(hand: readonly TileId[], okey: Okey): { groups: TileId[][]; leftover: TileId[]; points: number } {
+  const pack = bestPacking(hand.length, candidates(hand, okey), 'points');
+  const used = new Set<number>();
+  const groups = pack.melds.map((c) => c.ids.slice());
+  for (const c of pack.melds) for (let i = 0; i < hand.length; i++) if (c.mask & (1 << i)) used.add(i);
+  const leftover = hand.filter((_, i) => !used.has(i));
+  return { groups, leftover, points: pack.points };
+}
+
+/** "Düz Diz": sets and runs together, best-scoring first, loose tiles after. */
+export function arrangeStraight(hand: readonly TileId[], okey: Okey): Rack {
+  const s = straightGroups(hand, okey);
+  const ordered = s.groups.slice().sort((a, b) => (b.length - a.length));
+  return layout(ordered, s.leftover);
+}
+
+/** "Çift Diz": identical pairs side by side, loose tiles after. */
+export function arrangePairs(hand: readonly TileId[], okey: Okey): Rack {
+  const r = bestPairs(hand, okey);
+  return layout(r.pairs.map((p) => [p[0], p[1]]), r.singles);
+}
+
+/** "Otomatik Diz": the better of the two, judged by how many tiles end up in valid groups. */
+export function arrangeAuto(hand: readonly TileId[], okey: Okey, mode: Mode): Rack {
+  const s = straightGroups(hand, okey);
+  const p = bestPairs(hand, okey);
+  const straightCovered = hand.length - s.leftover.length;
+  const pairCovered = p.pairs.length * 2;
+  const pairWins = mode === 'classic' ? p.pairs.length >= 7 && straightCovered < hand.length - 1 : pairCovered > straightCovered + 2 && p.pairs.length >= OPEN_PAIRS - 1;
+  return pairWins ? arrangePairs(hand, okey) : arrangeStraight(hand, okey);
+}
+
+/** "Düz Say". */
+export function countStraight(hand: readonly TileId[], okey: Okey, mode: Mode, limit: number = OPEN_POINTS): StraightCount {
+  const s = straightGroups(hand, okey);
+  const finishWith = mode === 'classic' && hand.length === 15 ? findFinish(hand, okey).filter((f) => !f.byPairs).map((f) => f.discard) : [];
+  return { points: s.points, groups: s.groups, leftover: s.leftover, limit, reachesLimit: mode === 'e101' && s.points >= limit, finishWith };
+}
+
+/** "Çift Say". */
+export function countPairs(hand: readonly TileId[], okey: Okey, mode: Mode, limit: number = OPEN_PAIRS): PairCount {
+  const r = bestPairs(hand, okey);
+  const finishWith = mode === 'classic' && hand.length === 15 ? findFinish(hand, okey).filter((f) => f.byPairs).map((f) => f.discard) : [];
+  return { pairs: r.pairs.length, groups: r.pairs.map((p) => [p[0], p[1]]), leftover: r.singles, limit, reachesLimit: mode === 'e101' && r.pairs.length >= limit, finishWith };
+}
+
+/** Rack helpers (the arrangement itself is the player's own business; the server only keeps it so a reconnect restores it). */
+export function rackOf(hand: readonly TileId[], previous: Rack | null): Rack {
+  const rack: Rack = new Array(RACK_SLOTS).fill(null);
+  const left = new Set(hand);
+  if (previous) previous.forEach((id, i) => { if (id !== null && left.has(id)) { rack[i] = id; left.delete(id); } });
+  for (const id of hand) {
+    if (!left.has(id)) continue;
+    const at = rack.indexOf(null);
+    if (at >= 0) { rack[at] = id; left.delete(id); }
+  }
+  return rack;
+}
+
+/** True when `rack` holds exactly the tiles of `hand`, each once, in slots 0..29. */
+export function isRackOf(rack: readonly (TileId | null)[], hand: readonly TileId[]): boolean {
+  if (rack.length !== RACK_SLOTS) return false;
+  const tiles = rack.filter((x): x is TileId => x !== null);
+  if (tiles.length !== hand.length) return false;
+  const a = [...tiles].sort((x, y) => x - y);
+  const b = [...hand].sort((x, y) => x - y);
+  return a.every((x, i) => x === b[i]);
+}
