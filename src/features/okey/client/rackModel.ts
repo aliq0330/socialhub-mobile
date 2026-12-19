@@ -1,5 +1,6 @@
 import type { Rack } from '../engine/assist.ts';
 import { RACK_COLS, RACK_SLOTS } from '../engine/assist.ts';
+import { meldPoints, readMeld, readPair } from '../engine/melds.ts';
 import type { Okey, TileId } from '../engine/tiles.ts';
 import { faceOf, isWild } from '../engine/tiles.ts';
 
@@ -65,4 +66,30 @@ export function tileMetrics(screenW: number, screenH: number, insets: { left: nu
   const tileW = Math.floor(Math.max(18, Math.min(byWidth, byHeight, 54)));
   const tileH = Math.round(tileW * 1.38);
   return { tileW, tileH, gap, rackW: tileW * RACK_COLS + gap * (RACK_COLS + 1), rackH: tileH * 2 + gap * 3, fits: tileW >= MIN_TOUCH * 0.7 };
+}
+
+/**
+ * The groups the player has put side by side: tiles next to each other in one row, separated by an empty slot (or the row's end).
+ * "Open" sends exactly these groups, so the player decides which tiles belong together and the server checks them.
+ */
+export function groupsOfRack(rack: Rack): TileId[][] {
+  const out: TileId[][] = [];
+  for (let row = 0; row < RACK_SLOTS / RACK_COLS; row++) {
+    let cur: TileId[] = [];
+    for (let c = 0; c < RACK_COLS; c++) {
+      const id = rack[row * RACK_COLS + c];
+      if (id === null || id === undefined) { if (cur.length) out.push(cur); cur = []; } else cur.push(id);
+    }
+    if (cur.length) out.push(cur);
+  }
+  return out;
+}
+
+/** Groups on the rack that read as a set or a run (for "open"), and pairs (for "open with pairs"). The server checks them again. */
+export function openableGroups(rack: Rack, okey: Okey): { groups: TileId[][]; pairs: TileId[][]; points: number } {
+  const all = groupsOfRack(rack);
+  const groups = all.filter((g) => g.length >= 3 && readMeld(g, okey) !== null);
+  const pairs = all.filter((g) => g.length === 2 && readPair(g, okey) !== null);
+  const points = groups.reduce((sum, g) => { const m = readMeld(g, okey); return sum + (m ? meldPoints(m) : 0); }, 0);
+  return { groups, pairs, points };
 }

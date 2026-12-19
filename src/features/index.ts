@@ -10,6 +10,7 @@ import { friendsModule } from './friends';
 import { gamesModule } from './games';
 import { moderationModule } from './moderation';
 import { notificationsModule } from './notifications';
+import { okeyModule } from './okey';
 import { rewardsModule } from './rewards';
 import { socialModule } from './social';
 import { venuesModule } from './venues';
@@ -30,6 +31,7 @@ export const featureModules: readonly FeatureModule[] = [
   communitiesModule,
   eventsModule,
   gamesModule,
+  okeyModule,
   voiceModule,
   videoModule,
   avatarModule,
@@ -105,6 +107,7 @@ export {
 } from './world';
 // Rewards, progression and the game economy (Phase 8).
 export { GameCareerScreen, GameItemsScreen, GiftsScreen, RewardsCenterScreen, RewardsLeaderboardScreen, ShowcaseScreen, WalletScreen } from './rewards';
+export { OkeyLobbyScreen, OkeyTableScreen } from './okey';
 export { CreateGameRoomScreen, GameDetailScreen, GameHistoryScreen, GameLeaderboardScreen, GameRoomScreen, GamesScreen, NightfallScreen, QuickMatchScreen, RacingLeaderboardScreen, RacingScreen, SubwayGameScreen, SubwayLeaderboardScreen } from './games';
 export { ChatNotificationsScreen, ChatScreen, ChatSearchScreen, GroupInfoScreen, JoinGroupScreen, MessagesScreen, NewChatScreen, NewGroupScreen } from './chat';
 export { CreateScreen } from './social';

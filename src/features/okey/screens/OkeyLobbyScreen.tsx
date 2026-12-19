@@ -1,0 +1,224 @@
+import { router } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { ROUTES } from '@/core/config';
+import { formatNumber, useT } from '@/core/i18n';
+import { useStyles, type Theme } from '@/core/theme';
+import { useCurrentUserId, useMyProfile } from '@/features/account/public';
+import { Badge, Button, Card, Chip, EmptyState, Notice, Screen, SectionHeader, Segmented, StatCell, Text, TextField } from '@/shared/components';
+
+import { connectOnline, startPractice } from '../client/start.ts';
+import { currentSession, setSession, useSessionHandle, useSessionState } from '../client/host.ts';
+import { RulesForm } from '../components/RulesForm.tsx';
+import { botLevelLabel, configBadges, modeLabel } from '../components/labels.ts';
+import { BOT_LEVELS } from '../engine/bots.ts';
+import type { BotLevel } from '../engine/bots.ts';
+import { makeConfig } from '../engine/config.ts';
+import type { GameConfig, Mode } from '../engine/types.ts';
+import type { RoomFilter, RoomListEntry } from '../room/protocol.ts';
+import { totals, useOkeyHistory, useOkeyStats } from '../services/stats.ts';
+
+const createStyles = (t: Theme) => ({
+  col: { gap: t.spacing.md },
+  row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8, alignItems: 'center' as const },
+  cards: { flexDirection: 'row' as const, gap: 12 },
+  mode: { flex: 1, padding: 14, gap: 6, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary, borderWidth: 2, borderColor: 'transparent' },
+  modeOn: { borderColor: t.colors.primary },
+  table: { padding: 12, gap: 6, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary },
+  between: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, gap: 8 },
+  stats: { flexDirection: 'row' as const, gap: 8 },
+});
+
+type Tri = 'all' | 'yes' | 'no';
+interface Filters { mode: 'all' | Mode; team: Tri; fold: Tri; assisted: Tri; players: 'all' | 'humans' | 'bots'; bot: 'all' | BotLevel; fill: 'all' | 'empty' | 'open' | 'almost' }
+const NO_FILTER: Filters = { mode: 'all', team: 'all', fold: 'all', assisted: 'all', players: 'all', bot: 'all', fill: 'all' };
+
+function toFilter(f: Filters): RoomFilter {
+  const out: RoomFilter = {};
+  if (f.mode !== 'all') out.mode = f.mode;
+  if (f.team !== 'all') out.team = f.team === 'yes';
+  if (f.fold !== 'all') out.fold = f.fold === 'yes';
+  if (f.assisted !== 'all') out.assisted = f.assisted === 'yes';
+  if (f.players !== 'all') out.players = f.players;
+  if (f.bot !== 'all') out.botLevel = f.bot;
+  if (f.fill !== 'all') out.fill = f.fill;
+  return out;
+}
+
+function FilterRow<V extends string>({ label, value, options, onChange }: { label: string; value: V; options: { value: V; label: string }[]; onChange: (v: V) => void }) {
+  const styles = useStyles(createStyles);
+  return (
+    <View style={{ gap: 4 }}>
+      <Text variant="caption" tone="secondary">{label}</Text>
+      <View style={styles.row}>{options.map((o) => (<Chip key={o.value} label={o.label} selected={o.value === value} onPress={() => onChange(o.value)} />))}</View>
+    </View>
+  );
+}
+
+/** The Okey lobby: mode cards, quick play, private tables, join by code, the list of open tables with filters, practice against computer players, and my numbers. */
+export function OkeyLobbyScreen() {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const userId = useCurrentUserId();
+  const profile = useMyProfile();
+  const name = profile.data?.displayName ?? profile.data?.username ?? t('okey.you');
+  const session = useSessionHandle();
+  const state = useSessionState();
+  const [config, setConfig] = useState<GameConfig>(() => makeConfig('classic'));
+  const [level, setLevel] = useState<BotLevel>('medium');
+  const [fill, setFill] = useState<'none' | BotLevel>('none');
+  const [visibility, setVisibility] = useState<'private' | 'public'>('private');
+  const [code, setCode] = useState('');
+  const [filters, setFilters] = useState<Filters>(NO_FILTER);
+  const [showFilters, setShowFilters] = useState(false);
+  const stats = useOkeyStats(userId);
+  const history = useOkeyHistory(userId, 8);
+  const sum = useMemo(() => totals(stats.data ?? []), [stats.data]);
+  const online = state.link === 'open' && !state.local;
+
+  // One connection to the game server for as long as the lobby is open and the person is signed in.
+  useEffect(() => {
+    if (userId === null) return undefined;
+    const s = currentSession();
+    if (!s || s.getState().local) connectOnline(name);
+    return undefined;
+  }, [userId, name, session]);
+  useEffect(() => () => {
+    const s = currentSession();
+    if (s && !s.getState().room) setSession(null);
+  }, []);
+
+  // A table was created or joined: go to it (once).
+  const went = useRef<string | null>(null);
+  useEffect(() => {
+    if (state.room && went.current !== state.room.id) {
+      went.current = state.room.id;
+      router.push(ROUTES.okeyTable);
+    }
+    if (!state.room) went.current = null;
+  }, [state.room]);
+
+  // The list of open tables follows the filters and is refreshed while the lobby is open.
+  const filterKey = JSON.stringify(filters);
+  useEffect(() => {
+    if (!online || !session || state.room) return undefined;
+    const ask = () => session.listRooms(toFilter(filters));
+    ask();
+    const h = setInterval(ask, 8000);
+    return () => clearInterval(h);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [online, session, filterKey, state.room]);
+
+  const practice = () => { startPractice(config, [level, level, level], name); router.push(ROUTES.okeyTable); };
+  const quick = () => session?.quick(config);
+  const create = () => session?.create({ game: config, visibility, botFill: fill === 'none' ? null : fill });
+  const join = (c: string) => session?.join(c.trim().toUpperCase());
+  const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setFilters((f) => ({ ...f, [k]: v }));
+  const tri = (label: string, k: 'team' | 'fold' | 'assisted', yes: string, no: string) => (
+    <FilterRow<Tri> label={label} value={filters[k]} onChange={(v) => set(k, v)} options={[{ value: 'all', label: t('okey.filter.all') }, { value: 'yes', label: yes }, { value: 'no', label: no }]} />
+  );
+
+  return (
+    <Screen title={t('okey.title')} subtitle={t('okey.subtitle')}>
+      <View style={styles.cards}>
+        {(['classic', 'e101'] as const).map((m) => (
+          <Pressable key={m} accessibilityRole="button" accessibilityState={{ selected: config.mode === m }} onPress={() => setConfig(makeConfig(m, config))} style={[styles.mode, config.mode === m && styles.modeOn]}>
+            <Text variant="bodyStrong">{modeLabel(t, m)}</Text>
+            <Text variant="caption" tone="secondary">{m === 'classic' ? t('okey.mode.classicHint') : t('okey.mode.e101Hint')}</Text>
+          </Pressable>
+        ))}
+      </View>
+
+      <View style={styles.col}>
+        <SectionHeader title={t('okey.section.rules')} />
+        <RulesForm value={config} onChange={setConfig} />
+      </View>
+
+      <View style={styles.col}>
+        <SectionHeader title={t('okey.section.play')} />
+        {userId === null ? <Notice tone="info" message={t('okey.signIn')} /> : state.link !== 'open' || state.local ? <Notice tone="info" message={state.link === 'reconnecting' ? t('okey.status.reconnecting') : t('okey.status.connecting')} /> : null}
+        <Button label={t('okey.action.quick')} icon="flash-outline" onPress={quick} disabled={!online} />
+        <Segmented<'private' | 'public'> accessibilityLabel={t('okey.form.visibility')} value={visibility} onChange={setVisibility}
+          options={[{ value: 'private', label: t('okey.form.private') }, { value: 'public', label: t('okey.form.public') }]} />
+        <View style={styles.row}>
+          <Chip label={t('okey.form.noBots')} selected={fill === 'none'} onPress={() => setFill('none')} />
+          {BOT_LEVELS.map((l) => (<Chip key={l} label={t('okey.form.fillWith', { level: botLevelLabel(t, l) })} selected={fill === l} onPress={() => setFill(l)} />))}
+        </View>
+        <Button label={t('okey.action.create')} icon="add-circle-outline" variant="secondary" onPress={create} disabled={!online} />
+        <TextField label={t('okey.join.label')} value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={8} returnKeyType="go" onSubmitEditing={() => join(code)} helper={t('okey.join.helper')} />
+        <Button label={t('okey.join.button')} variant="secondary" onPress={() => join(code)} disabled={!online || code.trim().length < 4} />
+      </View>
+
+      <View style={styles.col}>
+        <SectionHeader title={t('okey.section.practice')} />
+        <Text variant="caption" tone="secondary">{t('okey.practice.note')}</Text>
+        <Segmented<BotLevel> accessibilityLabel={t('okey.practice.level')} value={level} onChange={setLevel} options={BOT_LEVELS.map((l) => ({ value: l, label: botLevelLabel(t, l) }))} />
+        <Button label={t('okey.practice.start')} icon="hardware-chip-outline" onPress={practice} />
+      </View>
+
+      <View style={styles.col}>
+        <View style={styles.between}>
+          <SectionHeader title={t('okey.section.tables')} />
+          <Chip label={showFilters ? t('okey.filter.hide') : t('okey.filter.show')} icon="options-outline" selected={showFilters} onPress={() => setShowFilters((v) => !v)} />
+        </View>
+        {showFilters ? (
+          <View style={styles.col}>
+            <FilterRow<Filters['mode']> label={t('okey.form.mode')} value={filters.mode} onChange={(v) => set('mode', v)} options={[{ value: 'all', label: t('okey.filter.all') }, { value: 'classic', label: t('okey.mode.classic') }, { value: 'e101', label: t('okey.mode.e101') }]} />
+            {tri(t('okey.form.team'), 'team', t('okey.badge.team'), t('okey.badge.single'))}
+            {tri(t('okey.badge.fold'), 'fold', t('okey.filter.yes'), t('okey.filter.no'))}
+            {tri(t('okey.badge.assisted'), 'assisted', t('okey.badge.assisted'), t('okey.badge.plain'))}
+            <FilterRow<Filters['players']> label={t('okey.filter.players')} value={filters.players} onChange={(v) => set('players', v)} options={[{ value: 'all', label: t('okey.filter.all') }, { value: 'humans', label: t('okey.filter.humans') }, { value: 'bots', label: t('okey.filter.withBots') }]} />
+            <FilterRow<Filters['bot']> label={t('okey.filter.botLevel')} value={filters.bot} onChange={(v) => set('bot', v)} options={[{ value: 'all', label: t('okey.filter.all') }, ...BOT_LEVELS.map((l) => ({ value: l, label: botLevelLabel(t, l) }))]} />
+            <FilterRow<Filters['fill']> label={t('okey.filter.fill')} value={filters.fill} onChange={(v) => set('fill', v)} options={[{ value: 'all', label: t('okey.filter.all') }, { value: 'empty', label: t('okey.filter.empty') }, { value: 'open', label: t('okey.filter.open') }, { value: 'almost', label: t('okey.filter.almost') }]} />
+            <Button label={t('okey.filter.clear')} variant="ghost" compact onPress={() => setFilters(NO_FILTER)} />
+          </View>
+        ) : null}
+        {state.rooms.length === 0 ? <EmptyState title={t('okey.tables.empty')} description={online ? t('okey.tables.emptyHint') : t('okey.tables.offline')} /> : state.rooms.map((r) => (
+          <TableRow key={r.id} room={r} onJoin={() => join(r.code)} />
+        ))}
+      </View>
+
+      {userId !== null ? (
+        <View style={styles.col}>
+          <SectionHeader title={t('okey.section.stats')} />
+          <View style={styles.stats}>
+            <StatCell label={t('okey.stats.games')} value={formatNumber(sum.games)} />
+            <StatCell label={t('okey.stats.wins')} value={formatNumber(sum.wins)} />
+            <StatCell label={t('okey.stats.winRate')} value={formatNumber(sum.winRate, { style: 'percent', maximumFractionDigits: 0 })} />
+          </View>
+          {stats.isError ? <Notice tone="warning" message={t('okey.stats.error')} /> : null}
+          <Text variant="caption" tone="secondary">{t('okey.stats.note')}</Text>
+          {(history.data ?? []).map((g) => (
+            <Card key={g.id}>
+              <View style={styles.between}>
+                <Text variant="bodyStrong" numberOfLines={1}>{modeLabel(t, g.mode)}</Text>
+                <Badge label={g.winners.length && g.players?.some((p) => p.userId === userId && p.won) ? t('okey.history.won') : t('okey.history.lost')} />
+              </View>
+              <Text variant="caption" tone="secondary" numberOfLines={2}>{(g.players ?? []).map((p) => `${p.name} ${p.score}`).join(' · ')}</Text>
+              {!g.complete ? <Text variant="caption" tone="secondary">{t('okey.history.incomplete')}</Text> : null}
+            </Card>
+          ))}
+        </View>
+      ) : null}
+    </Screen>
+  );
+}
+
+function TableRow({ room, onJoin }: { room: RoomListEntry; onJoin: () => void }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const badges = configBadges(t, room.settings.game);
+  return (
+    <View style={styles.table}>
+      <View style={styles.between}>
+        <Text variant="bodyStrong">{t('okey.tables.seats', { humans: room.humans, free: room.free })}</Text>
+        <Button label={t('okey.join.button')} compact onPress={onJoin} disabled={room.free === 0} />
+      </View>
+      <View style={styles.row}>
+        {badges.map((b) => (<Badge key={b.key} label={b.label} />))}
+        {room.settings.botFill ? <Badge label={t('okey.form.fillWith', { level: botLevelLabel(t, room.settings.botFill) })} /> : null}
+      </View>
+    </View>
+  );
+}

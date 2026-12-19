@@ -1,8 +1,7 @@
 import type { Rack } from '../engine/assist.ts';
-import type { PublicEvent, Action, Seat } from '../engine/types.ts';
+import type { Action, GameConfig, PublicEvent, Seat } from '../engine/types.ts';
 import type { PlayerView } from '../engine/view.ts';
 import type { AssistKind, EmoteId, RoomFilter, RoomInfo, RoomListEntry, RoomSettings, ServerErr } from '../room/protocol.ts';
-import type { GameConfig } from '../engine/types.ts';
 
 /**
  * What a screen talks to. Two implementations behind one interface: `RemoteSession` (the Okey game server, other people) and

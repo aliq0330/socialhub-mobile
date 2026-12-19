@@ -36,6 +36,10 @@ export function SoloGamesSection() {
         <Text variant="bodyStrong" numberOfLines={1}>{t('nightfall.card.title')}</Text>
         <Text variant="caption" tone="secondary" numberOfLines={2}>{t('nightfall.card.subtitle')}</Text>
       </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('okey.card.title')} onPress={() => router.push(ROUTES.okey)} style={[styles.well, styles.wide]}>
+        <Text variant="bodyStrong" numberOfLines={1}>{t('okey.card.title')}</Text>
+        <Text variant="caption" tone="secondary" numberOfLines={2}>{t('okey.card.subtitle')}</Text>
+      </Pressable>
     </View>
   );
 }

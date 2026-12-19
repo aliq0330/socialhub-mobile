@@ -16,10 +16,11 @@ import multiplayer from './multiplayer.ts';
 import navigation from './navigation.ts';
 import nightfall from './nightfall.ts';
 import notifications from './notifications.ts';
+import okey from './okey.ts';
 import profile from './profile.ts';
 import rewards from './rewards.ts';
 import settings from './settings.ts';
 import venues from './venues.ts';
 import voice from './voice.ts';
 
-export const en = { auth, avatar, avatarCreator, common, communities, create, events, explore, friends, games, home, messages, moderation, modules, multiplayer, navigation, nightfall, notifications, profile, rewards, settings, venues, voice } as const;
+export const en = { auth, avatar, avatarCreator, common, communities, create, events, explore, friends, games, home, messages, moderation, modules, multiplayer, navigation, nightfall, notifications, okey, profile, rewards, settings, venues, voice } as const;

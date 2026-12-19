@@ -29,6 +29,9 @@ export const ROUTES = {
   gameRoom: (roomId: string) => `/games/room/${encodeURIComponent(roomId)}`,
   /** A solo game that runs on the phone alone (no room, no server), by its id. */
   gameSolo: (soloId: string) => `/games/solo/${encodeURIComponent(soloId)}`,
+  /** Okey (Classic and 101): the lobby, and the table of the open session. */
+  okey: '/okey',
+  okeyTable: '/okey/table',
   gameLeaderboard: '/games/leaderboard',
   subwayLeaderboard: (mode?: 'solo' | 'race') => `/games/solo/subway-leaderboard${mode ? `?mode=${mode}` : ''}`,
   racingLeaderboard: (key?: { track: string; laps: number; mode: string }, tab?: 'history') =>

@@ -1,0 +1,22 @@
+import type { Color } from '../engine/tiles.ts';
+
+/**
+ * Game art colours of the Okey table: tile ivory, the four tile inks, rack wood, table felt. These are illustration colours of the
+ * game's own artwork (like the 3D scene colours of the world module), not interface colours: buttons, sheets, lists and text around the
+ * table still use the theme (RULES.md C.10).
+ */
+export const TILE_INK: Record<Color, string> = { 0: '#C62F2A', 1: '#202026', 2: '#1B5FB4', 3: '#E19A00' };
+export const TILE = {
+  face: '#F6F0E1',
+  faceLow: '#E9DFC6',
+  edge: '#CFC09B',
+  edgeDark: '#B3A47C',
+  back: '#D9C79B',
+  backLine: '#B9A678',
+  shadow: '#000000',
+  select: '#FFD54A',
+  wild: '#C62F2A',
+};
+export const RACK_ART = { woodTop: '#C98E3C', woodMid: '#B07328', woodBottom: '#8A5518', well: '#6B4210', lip: '#E7B766', cap: '#9AA3AD', capDark: '#5E666F' };
+export const TABLE_ART = { feltA: '#0F2A45', feltB: '#143658', grid: 'rgba(255,255,255,0.05)', rim: '#0A1C30', bgA: '#0D3B4F', bgB: '#082633', plate: 'rgba(8,24,38,0.82)', plateEdge: 'rgba(255,255,255,0.14)', turn: '#FFD54A', hurry: '#F0605A', text: '#F2F5F7', textDim: '#A9BAC4', bg: '#0B2233', badge: 'rgba(8,24,38,0.7)' };
+export const MELD_OWNER: readonly string[] = ['#46B38A', '#E0A23B', '#5B8FE0', '#D96AA7'];
