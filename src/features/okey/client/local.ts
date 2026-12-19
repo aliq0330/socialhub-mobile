@@ -2,9 +2,10 @@ import { arrangeAuto, arrangePairs, arrangeStraight, countPairs, countStraight, 
 import type { Rack } from '../engine/assist.ts';
 import type { BotLevel } from '../engine/bots.ts';
 import { BOT_NAMES, botAction, thinkTime } from '../engine/bots.ts';
-import { applyAction, newGame, startNextHand } from '../engine/game.ts';
+import { applyAction, newGame, safeMove, startNextHand } from '../engine/game.ts';
 import type { Rng, TileId } from '../engine/tiles.ts';
 import type { Action, GameConfig, GameState, Seat } from '../engine/types.ts';
+import { TURN_MS } from '../engine/types.ts';
 import { viewFor } from '../engine/view.ts';
 import type { AssistKind, EmoteId, RoomFilter, RoomInfo, RoomSettings, SeatInfo } from '../room/protocol.ts';
 import type { OkeySession, SessionState } from './session.ts';
@@ -23,6 +24,8 @@ export interface LocalOptions {
   handPauseMs?: number;
   /** null = no think delay (tests). */
   thinkMs?: ((level: BotLevel, rng: Rng) => number) | null;
+  /** Length of the person's turn clock; 0 = no clock. Default one minute, like the server. */
+  turnMs?: number;
 }
 
 /**
@@ -34,6 +37,9 @@ export class LocalSession implements OkeySession {
   private game: GameState;
   private opts: LocalOptions;
   private timer: unknown = null;
+  private clockTimer: unknown = null;
+  private clock: { handNo: number; turnNo: number; endsAt: number; reset: boolean } | null = null;
+  private endsAt = 0;
   private hand: unknown = null;
   private disposed = false;
   private seq = 0;
@@ -62,13 +68,47 @@ export class LocalSession implements OkeySession {
     const view = viewFor(this.game, 0);
     const prev = s.rack;
     const rack = rackOf(view.hand, prev);
-    this.store.set({ phase: 'playing', room: this.room, view, rack, events, eventSeq: s.eventSeq + (events.length ? 1 : 0), turnEndsAt: 0 });
+    this.store.set({ phase: 'playing', room: this.room, view, rack, events, eventSeq: s.eventSeq + (events.length ? 1 : 0), turnEndsAt: this.endsAt });
+  }
+
+  private now(): number { return (this.opts.now ?? Date.now)(); }
+
+  /** The person's clock: one minute per turn, a fresh minute once they have opened (101). Running out plays the turn for them. */
+  private planClock(): void {
+    this.cancel(this.clockTimer);
+    this.clockTimer = null;
+    this.endsAt = 0;
+    const g = this.game;
+    const len = this.opts.turnMs ?? TURN_MS;
+    if (len <= 0 || g.status !== 'playing' || g.hand.turn !== 0) { this.clock = null; return; }
+    const hs = g.hand;
+    const now = this.now();
+    let c = this.clock;
+    if (!c || c.handNo !== g.handNo || c.turnNo !== hs.turnNo) {
+      c = { handNo: g.handNo, turnNo: hs.turnNo, endsAt: now + len, reset: hs.opened[0] as boolean };
+      this.clock = c;
+    } else if (!c.reset && hs.opened[0]) { c.reset = true; c.endsAt = now + len; }
+    this.endsAt = c.endsAt;
+    const mine = c;
+    this.clockTimer = this.after(() => {
+      this.clockTimer = null;
+      if (this.disposed || this.clock !== mine || this.game.status !== 'playing' || this.game.hand.turn !== 0) return;
+      for (let step = 0; step < 40 && this.game.status === 'playing' && this.game.hand.turn === 0; step++) {
+        let a = botAction(viewFor(this.game, 0), 'medium', this.opts.rng);
+        let r = applyAction(this.game, 0, a);
+        if (!r.ok) { a = safeMove(this.game, 0); r = applyAction(this.game, 0, a); if (!r.ok) break; }
+      }
+      this.publish([]);
+      this.plan();
+    }, Math.max(0, c.endsAt - now));
   }
 
   private plan(): void {
     this.cancel(this.timer);
     this.timer = null;
     if (this.disposed) return;
+    this.planClock();
+    this.store.set({ turnEndsAt: this.endsAt });
     const g = this.game;
     if (g.status === 'handOver') {
       this.cancel(this.hand);
@@ -86,8 +126,7 @@ export class LocalSession implements OkeySession {
       let action = botAction(viewFor(this.game, seat), level, this.opts.rng);
       let r = applyAction(this.game, seat, action);
       if (!r.ok) {
-        const hs = this.game.hand;
-        action = hs.phase === 'draw' ? { t: 'draw', from: 'pile' } : { t: 'discard', tile: ([...(hs.hands[seat] as TileId[])].reverse().find((x) => x !== hs.fromGround) ?? (hs.hands[seat] as TileId[])[0]) as TileId };
+        action = safeMove(this.game, seat);
         r = applyAction(this.game, seat, action);
       }
       this.publish(r.ok ? r.events : []);
@@ -138,7 +177,7 @@ export class LocalSession implements OkeySession {
   }
 
   leave(): void { this.dispose(); this.store.set({ phase: 'closed' }); }
-  dispose(): void { this.disposed = true; this.cancel(this.timer); this.cancel(this.hand); this.timer = null; this.hand = null; }
+  dispose(): void { this.disposed = true; this.cancel(this.timer); this.cancel(this.clockTimer); this.cancel(this.hand); this.timer = null; this.hand = null; }
 
   // Not applicable to a game on this phone.
   create(_s: RoomSettings): void { void _s; }

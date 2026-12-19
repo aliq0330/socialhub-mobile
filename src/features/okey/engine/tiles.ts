@@ -18,7 +18,11 @@ export const FALSE_OKEY_A = 104;
 export const FALSE_OKEY_B = 105;
 
 export interface Face { color: Color; value: number }
-export interface Okey extends Face {}
+/**
+ * The okey of a round. `runWrap === false` is a rule flag of the round (101: a run may not go 12-13-1); it travels with the okey
+ * because every meld function already receives it. Missing or true = 12-13-1 is a valid run (classic).
+ */
+export interface Okey extends Face { runWrap?: boolean }
 
 export function isFalseOkey(id: TileId): boolean { return id >= 104; }
 export function tileColor(id: TileId): Color { return (Math.floor((id % 52) / 13)) as Color; }
@@ -47,9 +51,12 @@ export function faceOf(id: TileId, okey: Okey): Face | null {
   return { color: tileColor(id), value: tileValue(id) };
 }
 
-/** Points a tile is worth when it is counted as a leftover (101 penalty): numbered tiles their value, the real okey 25. */
+/**
+ * Points a tile is worth when it is counted as a leftover (101 penalty): its printed value; the real okey its own face value (the
+ * extra 101 for an okey left in the hand is added by the penalty code).
+ */
 export function leftoverPoints(id: TileId, okey: Okey): number {
-  if (isWild(id, okey)) return 25;
+  if (isWild(id, okey)) return okey.value;
   const f = faceOf(id, okey);
   return f ? f.value : 0;
 }
@@ -84,12 +91,15 @@ export interface Deal {
   okey: Okey;
 }
 
-/** Shuffle and deal: the starter gets 15 tiles, the others 14; the indicator is taken from the pile (never a false okey). */
-export function deal(rng: Rng, starter: number, players = 4): Deal {
+/**
+ * Shuffle and deal: the starter gets `starterTiles` tiles, the others one less (classic 15/14, 101 22/21); the indicator is taken
+ * from the pile first (never a false okey).
+ */
+export function deal(rng: Rng, starter: number, players = 4, starterTiles = 15): Deal {
   const deck = shuffle(fullDeck(), rng);
   const at = deck.findIndex((id) => !isFalseOkey(id));
   const indicator = deck.splice(at, 1)[0] as TileId;
   const hands: TileId[][] = [];
-  for (let p = 0; p < players; p++) hands.push(deck.splice(0, p === starter ? 15 : 14));
+  for (let p = 0; p < players; p++) hands.push(deck.splice(0, p === starter ? starterTiles : starterTiles - 1));
   return { hands, pile: deck, indicator, okey: okeyFor(indicator) };
 }

@@ -3,7 +3,9 @@ import { extendMeld, meldPoints, readMeld, readPair } from './melds.ts';
 import { isWild, leftoverPoints } from './tiles.ts';
 import type { TileId } from './tiles.ts';
 import type { ErrorCode, GameConfig, HandState, OnTable, Seat } from './types.ts';
-import { OPEN_PAIRS, OPEN_POINTS, UNOPENED_PENALTY, partnerOf } from './types.ts';
+import { OPEN_PAIRS, OPEN_POINTS, UNOPENED_PENALTY, WRONG_MOVE_PENALTY, partnerOf } from './types.ts';
+
+export const WINNER_BONUS = 101;
 
 /**
  * Rule engine of 101 OKEY. Same tiles and indicator as classic, but a player must first OPEN: lay down sets/runs worth at least the
@@ -98,19 +100,29 @@ export function planAdd(hs: HandState, seat: Seat, tile: TileId, meldId: number)
 export interface Penalties { multiplier: number; deltas: number[] }
 
 /**
- * Penalty points per seat (lower is better). A player who never opened takes 202; an opened player takes the value of the tiles left
- * (the real okey counts 25). The finisher takes 0, in teams the partner too. Finishing by throwing the real okey doubles, finishing
- * with pairs doubles, both multiply. A hand nobody finishes (pile empty) is counted without a multiplier and without an exemption.
+ * Penalty points per seat (lower is better). A player who never opened takes 202; an opened player takes the value of the tiles
+ * left, and every real okey left in the hand adds 101 on top. The finisher gets -101, in teams the partner 0.
+ * Multipliers (they multiply each other): finishing by throwing the real okey x2, finishing with pairs x2, finishing in the very
+ * turn of the first opening (elden) x2. They apply to the winner's -101 and to every other player's points; the 101 for an okey in
+ * the hand is not multiplied. A hand nobody finishes (pile empty) is counted without a multiplier and without a winner.
+ * Penalties collected during the hand (`hs.extra`: wrong open, geri topla) are added to the player who caused them.
  */
-export function penalties101(config: GameConfig, hs: HandState, finisher: Seat | null, thrown: TileId | null): Penalties {
+export function penalties101(config: GameConfig, hs: HandState, finisher: Seat | null, thrown: TileId | null, elden = false): Penalties {
   const pairs = finisher !== null && hs.openedByPairs[finisher];
   const okeyThrow = thrown !== null && isWild(thrown, hs.okey);
-  const multiplier = finisher === null ? 1 : (okeyThrow ? 2 : 1) * (pairs ? 2 : 1);
+  const multiplier = finisher === null ? 1 : (okeyThrow ? 2 : 1) * (pairs ? 2 : 1) * (elden ? 2 : 1);
   const deltas = [0, 0, 0, 0];
   for (let s = 0; s < 4; s++) {
-    if (finisher !== null && (s === finisher || (config.team && s === partnerOf(finisher)))) continue;
-    const base = hs.opened[s] ? (hs.hands[s] as TileId[]).reduce((sum, id) => sum + leftoverPoints(id, hs.okey), 0) : UNOPENED_PENALTY;
-    deltas[s] = base * multiplier;
+    const extra = hs.extra[s] ?? 0;
+    if (finisher !== null && s === finisher) { deltas[s] = -WINNER_BONUS * multiplier + extra; continue; }
+    if (finisher !== null && config.team && s === partnerOf(finisher)) continue;
+    const hand = hs.hands[s] as TileId[];
+    let base: number;
+    if (hs.opened[s]) {
+      const okeys = hand.filter((id) => isWild(id, hs.okey)).length;
+      base = hand.reduce((sum, id) => sum + leftoverPoints(id, hs.okey), 0) * multiplier + okeys * WRONG_MOVE_PENALTY;
+    } else base = UNOPENED_PENALTY * multiplier;
+    deltas[s] = base + extra;
   }
   return { multiplier, deltas };
 }

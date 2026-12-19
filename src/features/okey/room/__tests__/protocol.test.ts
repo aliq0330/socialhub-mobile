@@ -86,3 +86,8 @@ test('protocol: assistant kinds are a closed list; seats are 0..3; table filters
   assert.equal(p({ t: 'rooms', filter: { mode: 'poker' } }), null);
   assert.equal(p({ t: 'rooms', filter: { fill: 'full' } }), null);
 });
+
+test('takeBack (Geri Topla) is a valid move message without payload', () => {
+  const m = p({ t: 'move', aid: 'x1', action: { t: 'takeBack' } });
+  assert.deepEqual(m && m.t === 'move' ? m.action : null, { t: 'takeBack' });
+});

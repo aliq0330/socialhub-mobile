@@ -3,41 +3,45 @@ import { configError } from './config.ts';
 import { applyOpen, newLimits, penalties101, planAdd, planOpen, planOpenPairs } from './e101.ts';
 import type { Rng, TileId } from './tiles.ts';
 import { deal, isWild } from './tiles.ts';
-import type { Action, ApplyResult, ErrorCode, FinishKind, GameConfig, GameState, HandState, HandSummary, PublicEvent, Seat } from './types.ts';
-import { nextSeat, prevSeat } from './types.ts';
+import type { Action, ApplyResult, ErrorCode, FinishKind, GameConfig, GameState, HandState, HandSummary, Mode, PublicEvent, Seat } from './types.ts';
+import { DEAL_101, WRONG_MOVE_PENALTY, nextSeat, prevSeat } from './types.ts';
 
 /**
  * The game: one state object (plain JSON, so it can be stored and restored), changed only by `applyAction`. This is the single
  * judge of every move; the server calls it for people and for bots alike. Nothing here knows about sockets, accounts or screens.
  */
-export function newHandState(rng: Rng, starter: Seat): HandState {
-  const d = deal(rng, starter);
+export function newHandState(rng: Rng, starter: Seat, mode: Mode = 'classic'): HandState {
+  const e101 = mode === 'e101';
+  // 101: 22 tiles for the starter, 21 for the others (85 dealt + the indicator, 20 left in the pile); classic: 15/14.
+  const d = deal(rng, starter, 4, e101 ? DEAL_101 : 15);
+  // 101: a run may not go 12-13-1.
+  const okey = e101 ? { ...d.okey, runWrap: false } : d.okey;
   return {
-    hands: d.hands, pile: d.pile, indicator: d.indicator, okey: d.okey,
+    hands: d.hands, pile: d.pile, indicator: d.indicator, okey,
     discards: [[], [], [], []], taken: [[], [], [], []], melds: [], nextMeldId: 1,
-    turn: starter, phase: 'act', starter,
+    turn: starter, turnNo: 0, phase: 'act', starter,
     opened: [false, false, false, false], openedByPairs: [false, false, false, false],
-    limit: newLimits(), fromGround: null, over: null,
+    limit: newLimits(), fromGround: null, extra: [0, 0, 0, 0], undo: null, over: null,
   };
 }
 
 export function newGame(config: GameConfig, rng: Rng, firstStarter: Seat = 0): GameState {
   const bad = configError(config);
   if (bad) throw new Error(`invalid table rules: ${bad}`);
-  return { config, handNo: 1, scores: [0, 0, 0, 0], history: [], hand: newHandState(rng, firstStarter), status: 'playing', version: 0 };
+  return { config, handNo: 1, scores: [0, 0, 0, 0], history: [], hand: newHandState(rng, firstStarter, config.mode), status: 'playing', version: 0 };
 }
 
 /** Starts the next hand after `handOver`. The starter moves one seat on. */
 export function startNextHand(g: GameState, rng: Rng): PublicEvent[] {
   if (g.status !== 'handOver') return [];
   g.handNo += 1;
-  g.hand = newHandState(rng, nextSeat(g.hand.starter));
+  g.hand = newHandState(rng, nextSeat(g.hand.starter), g.config.mode);
   g.status = 'playing';
   g.version += 1;
   return [{ e: 'handStart', handNo: g.handNo }];
 }
 
-function endHand(g: GameState, finisher: Seat | null, kind: FinishKind, thrown: TileId | null, events: PublicEvent[]): void {
+function endHand(g: GameState, finisher: Seat | null, kind: FinishKind, thrown: TileId | null, events: PublicEvent[], elden = false): void {
   const hs = g.hand;
   let deltas: number[];
   let multiplier = 1;
@@ -48,10 +52,10 @@ function endHand(g: GameState, finisher: Seat | null, kind: FinishKind, thrown: 
       deltas = classicDeltas(g.config, finisher, multiplier);
     }
   } else {
-    const p = penalties101(g.config, hs, finisher, thrown);
+    const p = penalties101(g.config, hs, finisher, thrown, elden);
     deltas = p.deltas; multiplier = p.multiplier;
   }
-  const summary: HandSummary = { handNo: g.handNo, finisher, kind, multiplier, deltas, hands: hs.hands.map((h) => h.slice()) };
+  const summary: HandSummary = { handNo: g.handNo, finisher, kind, multiplier, ...(elden ? { elden: true } : {}), deltas, hands: hs.hands.map((h) => h.slice()) };
   hs.over = summary;
   g.history.push(summary);
   for (let s = 0; s < 4; s++) g.scores[s] = (g.scores[s] as number) + (deltas[s] as number);
@@ -63,6 +67,23 @@ function pass101Kind(hs: HandState, finisher: Seat, thrown: TileId): FinishKind 
   const okey = isWild(thrown, hs.okey);
   const pairs = hs.openedByPairs[finisher];
   return okey && pairs ? 'okey_pairs' : okey ? 'okey' : pairs ? 'pairs' : 'normal';
+}
+
+/** Reasons that make an opening a wrong opening (101 penalty) instead of a plain rejected message. */
+const WRONG_OPEN: ReadonlySet<ErrorCode> = new Set<ErrorCode>(['invalid_group', 'below_limit', 'pairs_below_limit', 'must_open_with_taken_tile', 'already_opened_by_pairs']);
+
+function penalise(hs: HandState, seat: Seat, reason: 'wrong_open' | 'wrong_add' | 'take_back', events: PublicEvent[]): void {
+  hs.extra[seat] = (hs.extra[seat] ?? 0) + WRONG_MOVE_PENALTY;
+  events.push({ e: 'penalty', seat, points: WRONG_MOVE_PENALTY, reason });
+}
+
+/** Remembers the state before the first thing a player lays this turn, so "Geri Topla" can undo the turn's laying. */
+function markUndo(hs: HandState, seat: Seat): void {
+  if (hs.undo) return;
+  hs.undo = {
+    seat, hand: (hs.hands[seat] as TileId[]).slice(), melds: JSON.parse(JSON.stringify(hs.melds)) as typeof hs.melds, nextMeldId: hs.nextMeldId,
+    opened: hs.opened[seat] as boolean, openedByPairs: hs.openedByPairs[seat] as boolean, limit: { ...hs.limit },
+  };
 }
 
 /** The one entry point for a move. Validates first, changes the state only when the move is legal. */
@@ -98,19 +119,22 @@ export function applyAction(g: GameState, seat: Seat, action: Action): ApplyResu
     case 'discard': {
       if (hs.phase !== 'act') return fail('wrong_phase');
       if (!hand.includes(action.tile)) return fail('tile_not_in_hand');
-      if (mode === 'e101') {
-        if (hs.fromGround !== null && !hs.opened[seat]) return fail('must_open_with_taken_tile');
-        if (hs.fromGround === action.tile) return fail('bad_action');
+      if (mode === 'e101' && hs.fromGround !== null && hand.includes(hs.fromGround)) {
+        // The tile taken from the ground must be used in this turn: to open (not opened yet) or to add to a meld (already opened).
+        return fail(hs.opened[seat] ? 'must_use_taken_tile' : 'must_open_with_taken_tile');
       }
+      const elden = mode === 'e101' && hs.undo !== null && !hs.undo.opened && hs.opened[seat];
       hand.splice(hand.indexOf(action.tile), 1);
       (hs.discards[seat] as TileId[]).push(action.tile);
       events.push({ e: 'discard', seat, tile: action.tile });
       hs.fromGround = null;
+      hs.undo = null;
       if (mode === 'e101' && hand.length === 0) {
-        endHand(g, seat, pass101Kind(hs, seat, action.tile), action.tile, events);
+        endHand(g, seat, pass101Kind(hs, seat, action.tile), action.tile, events, elden);
         break;
       }
       hs.turn = nextSeat(seat);
+      hs.turnNo += 1;
       hs.phase = 'draw';
       if (hs.pile.length === 0) endHand(g, null, 'draw', null, events);
       break;
@@ -132,7 +156,12 @@ export function applyAction(g: GameState, seat: Seat, action: Action): ApplyResu
       if (hs.phase !== 'act') return fail('wrong_phase');
       const groups = action.t === 'open' ? action.groups : action.pairs;
       const plan = action.t === 'open' ? planOpen(hs, g.config, seat, groups) : planOpenPairs(hs, g.config, seat, groups);
-      if (typeof plan === 'string') return fail(plan);
+      if (typeof plan === 'string') {
+        // A wrong opening is allowed to be tried: nothing is laid, the tiles stay in the hand, the player takes 101.
+        if (WRONG_OPEN.has(plan)) { penalise(hs, seat, 'wrong_open', events); break; }
+        return fail(plan);
+      }
+      markUndo(hs, seat);
       const placed = applyOpen(hs, g.config, seat, plan, groups.flat());
       events.push({ e: 'open', seat, melds: placed, total: plan.total, pairs: plan.pairs });
       break;
@@ -141,12 +170,48 @@ export function applyAction(g: GameState, seat: Seat, action: Action): ApplyResu
       if (mode !== 'e101') return fail('not_allowed_in_mode');
       if (hs.phase !== 'act') return fail('wrong_phase');
       const plan = planAdd(hs, seat, action.tile, action.meld);
-      if (typeof plan === 'string') return fail(plan);
+      if (typeof plan === 'string') {
+        if (plan === 'cannot_add') { penalise(hs, seat, 'wrong_add', events); break; }
+        return fail(plan);
+      }
+      markUndo(hs, seat);
       hand.splice(hand.indexOf(action.tile), 1);
       const target = hs.melds[plan.index];
       if (target) target.meld = plan.next;
       events.push({ e: 'add', seat, tile: action.tile, meld: action.meld });
       break;
+    }
+    case 'takeBack': {
+      if (mode !== 'e101') return fail('not_allowed_in_mode');
+      if (hs.phase !== 'act') return fail('wrong_phase');
+      if (hs.undo) {
+        // Geri Topla: everything laid or added this turn goes back to the hand, and it costs 101.
+        const u = hs.undo;
+        hs.hands[seat] = u.hand.slice();
+        hs.melds = JSON.parse(JSON.stringify(u.melds)) as typeof hs.melds;
+        hs.nextMeldId = u.nextMeldId;
+        hs.opened[seat] = u.opened;
+        hs.openedByPairs[seat] = u.openedByPairs;
+        hs.limit = { ...u.limit };
+        hs.undo = null;
+        events.push({ e: 'takeBack', seat, ground: false });
+        penalise(hs, seat, 'take_back', events);
+        break;
+      }
+      const gt = hs.fromGround;
+      if (gt !== null && hand.includes(gt)) {
+        // Nothing laid: the tile from the ground goes back where it came from (free) and the player draws from the pile instead.
+        hand.splice(hand.indexOf(gt), 1);
+        (hs.discards[prevSeat(seat)] as TileId[]).push(gt);
+        const tk = hs.taken[seat] as TileId[];
+        const at = tk.lastIndexOf(gt);
+        if (at >= 0) tk.splice(at, 1);
+        hs.fromGround = null;
+        hs.phase = 'draw';
+        events.push({ e: 'takeBack', seat, ground: true });
+        break;
+      }
+      return fail('nothing_to_take_back');
     }
     default:
       return fail('bad_action');
@@ -173,4 +238,17 @@ export function gameWinners(g: GameState): Seat[] {
   let best = g.scores[0] as number;
   for (const x of g.scores) if (better(x, best)) best = x;
   return ([0, 1, 2, 3] as Seat[]).filter((s) => g.scores[s] === best);
+}
+
+/**
+ * The simplest legal move for the player to move (used when a bot's pick is refused and when a person's clock runs out): draw from
+ * the pile; put back a tile taken from the ground that cannot be used; else throw a tile that was not just taken.
+ */
+export function safeMove(game: GameState, seat: Seat): Action {
+  const hs = game.hand;
+  if (hs.phase === 'draw') return { t: 'draw', from: 'pile' };
+  const hand = hs.hands[seat] as TileId[];
+  if (game.config.mode === 'e101' && hs.fromGround !== null && hand.includes(hs.fromGround)) return { t: 'takeBack' };
+  const pick = [...hand].reverse().find((t) => t !== hs.fromGround) ?? (hand[hand.length - 1] as TileId);
+  return { t: 'discard', tile: pick };
 }

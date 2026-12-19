@@ -42,7 +42,8 @@ test('101: the real okey stands in for the missing tile and counts as that tile\
 test('101: a false okey is not a wildcard, so it cannot complete a run', () => {
   const g = rigged([[T(0, 11), T(0, 12), F1, T(1, 2), T(2, 3), T(3, 4), T(1, 5), T(2, 6), T(3, 1), T(0, 2), T(1, 8), T(2, 10), T(3, 12), T(0, 5), T(1, 13)], ...others]);
   const r = applyAction(g, 0, { t: 'open', groups: [[T(0, 11), T(0, 12), F1]] });
-  assert.deepEqual(r, { ok: false, error: 'invalid_group' });
+  assert.equal(r.ok && r.events[0]?.e === 'penalty', true, 'the false okey is no wildcard: the try is a wrong opening (101)');
+  assert.equal(g.hand.opened[0], false);
 });
 
 test('101: after opening, more melds may be laid in the same turn or later without reaching the limit again', () => {

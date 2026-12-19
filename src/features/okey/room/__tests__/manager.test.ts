@@ -434,3 +434,38 @@ test('malformed or abusive input is dropped without harm', () => {
   send(t, 0, { t: 'say', text: 'merhaba' });
   assert.ok(t.conns.every((x) => x.inbox.some((m) => m.t === 'chat' && m.text === 'merhaba')));
 });
+
+test('101 clock: one clock per turn (a move does not restart it); after the person opens a fresh turn length starts', () => {
+  const t = fourPlayers(makeConfig('e101'));
+  const g = t.mgr.gameByCode(t.code)!;
+  const first = g.hand.turn;
+  assert.deepEqual(g.hand.hands.map((h) => h.length), g.hand.hands.map((_, s) => (s === first ? 22 : 21)));
+  humanTurn(t, connIndexOfSeat(t, first)); // the starter throws first
+  const seat = turnSeat(t);
+  assert.notEqual(seat, first);
+  const i = connIndexOfSeat(t, seat);
+  const start = t.clock.t;
+  t.clock.advance(10_000);
+  send(t, i, { t: 'move', aid: 'draw1', action: { t: 'draw', from: 'pile' } });
+  const afterDraw = t.mgr.gameByCode(t.code)!.version;
+  assert.equal((t.conns[i] as FakeConn).lastState()?.turnEndsAt, start + 20_000, 'the draw did not restart the clock');
+  // rig an opening for this player
+  const gg = t.mgr.gameByCode(t.code)!;
+  const T = (c: number, v: number, copy = 0): number => copy * 52 + c * 13 + (v - 1);
+  gg.hand.okey = { color: 3, value: 9, runWrap: false };
+  const run = [T(0, 11), T(0, 12), T(0, 13)];
+  const set = [T(0, 13, 1), T(1, 13), T(2, 13)];
+  const set2 = [T(0, 12, 1), T(1, 12), T(2, 12)];
+  gg.hand.hands[seat] = [...run, ...set, ...set2, T(1, 2), T(2, 4)];
+  t.clock.advance(5_000);
+  send(t, i, { t: 'move', aid: 'open1', action: { t: 'open', groups: [run, set, set2] } });
+  assert.equal(t.mgr.gameByCode(t.code)!.hand.opened[seat], true);
+  assert.equal((t.conns[i] as FakeConn).lastState()?.turnEndsAt, t.clock.t + 20_000, 'a fresh turn length after opening');
+  const v = t.mgr.gameByCode(t.code)!.version;
+  assert.ok(v > afterDraw);
+  t.clock.advance(19_000);
+  assert.equal(t.mgr.gameByCode(t.code)!.version, v, 'still the person\'s turn inside the fresh window');
+  t.clock.advance(1_500);
+  assert.ok(t.mgr.gameByCode(t.code)!.version > v, 'then the turn is played for them');
+  assert.ok(t.store.moves.some((m) => m.actor === 'timeout' && m.seat === seat));
+});

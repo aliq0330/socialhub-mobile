@@ -33,7 +33,7 @@ test('real okey is the wildcard, the false okey is an ordinary tile with the oke
   assert.equal(isWild(FALSE_OKEY_A, okey), false);
   assert.deepEqual(faceOf(FALSE_OKEY_A, okey), { color: 0, value: 5 });
   assert.equal(faceOf(makeTile(0, 5), okey), null);
-  assert.equal(leftoverPoints(makeTile(0, 5), okey), 25);
+  assert.equal(leftoverPoints(makeTile(0, 5), okey), 5, 'a leftover okey counts its own value; the extra 101 is added by the penalty code');
   assert.equal(leftoverPoints(makeTile(3, 9), okey), 9);
 });
 

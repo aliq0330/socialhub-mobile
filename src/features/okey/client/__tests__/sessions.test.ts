@@ -280,3 +280,15 @@ test('remote: join codes are sent upper-case and trimmed; chat and emotes arrive
   assert.equal(r.getState().emotes[0]?.emote, 'clap');
   r.dispose();
 });
+
+test('local game: the person has a one-minute turn clock; running out plays the turn for them', () => {
+  const timers = new Timers();
+  const s = local(timers, { mode: 'e101' });
+  const st = s.getState();
+  assert.equal(st.view?.hand.length, 22, '101: the starter holds 22 tiles');
+  assert.equal(st.turnEndsAt, 60_000, 'one minute from the start of the turn');
+  const v0 = st.view?.version ?? 0;
+  while (s.getState().view?.turn === 0 && timers.step()) { /* nothing else is pending but the clock */ }
+  assert.ok((s.getState().view?.version ?? 0) > v0, 'the turn was played for the person');
+  assert.notEqual(s.getState().view?.turn, 0);
+});

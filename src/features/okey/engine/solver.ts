@@ -1,5 +1,5 @@
 import type { Meld } from './melds.ts';
-import { meldPoints, readMeld } from './melds.ts';
+import { maxPosition, meldPoints, readMeld } from './melds.ts';
 import type { Face, Okey, TileId } from './tiles.ts';
 import { COLOR_IDS, faceOf, isWild } from './tiles.ts';
 
@@ -59,10 +59,11 @@ export function candidates(hand: readonly TileId[], okey: Okey): Candidate[] {
       }
     }
   }
+  const top = maxPosition(okey);
   // runs: colour c, positions s..s+len-1 (14 = the 1 after the 13); each position is a tile of that face or a wildcard
   for (const c of COLOR_IDS) {
     for (let len = 3; len <= RUN_CAP; len++) {
-      for (let s = 1; s + len - 1 <= 14; s++) {
+      for (let s = 1; s + len - 1 <= top; s++) {
         const slots: number[][] = [];
         let gaps = 0;
         let live = 0;
