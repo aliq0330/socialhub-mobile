@@ -8,7 +8,7 @@ import { Button, Icon, Sheet, Text } from '@/shared/components';
 
 import { groundTile } from '../engine/view.ts';
 import type { OkeySession, SessionState } from '../client/session.ts';
-import { groupsOfRack, openableGroups, planAutoAdd } from '../client/rackModel.ts';
+import { addTargets, groupsOfRack, islekTiles, openableGroups, planAutoAdd } from '../client/rackModel.ts';
 import { relOf, tableLayout } from '../client/tableLayout.ts';
 import type { Rect, Rel } from '../client/tableLayout.ts';
 import type { Rack } from '../engine/assist.ts';
@@ -146,6 +146,8 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   };
 
   const showActions = is101 && mine;
+  const islek = acting ? islekTiles(view) : undefined;
+  const aimed = acting && selected !== null && opened && !byPairs && is101 ? addTargets(view, selected) : [];
   const pillValue = !is101 ? null : opened ? view.hand.reduce((sum, id) => sum + leftoverPoints(id, view.okey), 0) : (open?.points ?? 0);
   const hint = view.status !== 'playing' ? t('okey.table.handOver')
     : drawing ? t('okey.table.hintDraw')
@@ -176,23 +178,21 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       <View style={[abs(L.felt), styles.felt]}>
         <View style={styles.gridV} />
       </View>
-      {/* the strip of pairs laid by pair openers */}
+      {/* the strip of pairs laid by pair openers: three lanes of 13 rows */}
       <View style={[abs(L.pairs), styles.felt]}>
-        {view.melds.some((m) => m.meld.kind === 'pair') ? (
-          <MeldsView mode="pairs" melds={view.melds} okey={view.okey} me={me} w={L.pairs.w - 6} h={L.pairs.h - 6} box={{ w: Math.max(12, Math.round(L.small.w * 0.62)), h: Math.max(17, Math.round(L.small.h * 0.62)) }} canAdd={false} onAdd={() => undefined} />
-        ) : null}
+        <MeldsView mode="pairs" melds={view.melds} okey={view.okey} layout={L} onAdd={() => undefined} />
       </View>
-      {view.melds.some((m) => m.meld.kind !== 'pair') ? (
-        <View style={abs({ x: L.felt.x + 4, y: L.felt.y + 4, w: L.felt.w - 8, h: L.felt.h - 8 })}>
-          <MeldsView melds={view.melds} okey={view.okey} me={me} w={L.felt.w - 8} h={L.felt.h - 8} box={{ w: Math.max(14, Math.round(L.small.w * 0.72)), h: Math.max(20, Math.round(L.small.h * 0.72)) }}
-            canAdd={acting && selected !== null && opened && !byPairs && is101}
+      {/* sets and runs: both halves are a 13 x 13 grid, column k = tile number k */}
+      <View style={abs(L.felt)} pointerEvents="box-none">
+        <View style={{ position: 'absolute', left: 3, top: 3, width: L.felt.w - 6, height: L.felt.h - 6 }} pointerEvents="box-none">
+          <MeldsView melds={view.melds} okey={view.okey} layout={L} targets={aimed}
             onAdd={(id) => { if (selected !== null) { session.move({ t: 'add', tile: selected, meld: id }); setSelected(null); } }} />
         </View>
-      ) : null}
+      </View>
 
-      {/* seats: left and right vertical, across at the top (hidden on my turn: the turn clock takes its place), mine above the rack */}
+      {/* seats: all four plates when it is not my turn; on my turn none (the turn clock and the actions take their place) */}
       {([0, 1, 2, 3] as Rel[]).map((rel) => {
-        if (rel === 2 && mine) return null;
+        if (mine) return null;
         const seat = seatOf(rel);
         const info = room.seats[seat];
         const c = tableBubbles(state, seat, now, t);
@@ -228,15 +228,11 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
         <View style={styles.pileCount}><Text variant="caption" style={styles.countText}>{view.pileCount}</Text></View>
       </Pressable>
 
-      {/* hint line at the foot of the felt */}
-      <View style={[styles.hint, { left: L.felt.x + L.felt.w / 2 - 150, top: L.felt.y + L.felt.h - 20 }]} pointerEvents="none">
-        <Text variant="caption" style={styles.hintText} numberOfLines={1}>{hint}</Text>
+      {/* what to do next, left of the rack */}
+      <View style={[abs(L.hint), styles.hint]} pointerEvents="none">
+        {is101 && !opened && view.status === 'playing' ? <Text variant="caption" style={styles.limitText} numberOfLines={1}>{t('okey.table.limitLine', { points: view.limit.points, pairs: view.limit.pairs })}</Text> : null}
+        <Text variant="caption" style={styles.hintText} numberOfLines={is101 && !opened && view.status === 'playing' ? 1 : 2}>{hint}</Text>
       </View>
-      {is101 && !opened && view.status === 'playing' ? (
-        <View style={[styles.hint, { left: L.felt.x + L.felt.w / 2 - 150, top: L.felt.y + L.felt.h - 40 }]} pointerEvents="none">
-          <Text variant="caption" style={styles.limitText} numberOfLines={1}>{t('okey.table.limitLine', { points: view.limit.points, pairs: view.limit.pairs })}</Text>
-        </View>
-      ) : null}
 
       {/* top bar: my turn shows the green turn clock across it */}
       <View style={[abs(L.top), styles.top]} pointerEvents="box-none">
@@ -280,6 +276,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
           okey={view.okey}
           metrics={L.metrics}
           selected={selected}
+          islek={islek}
           canThrow={acting}
           onSelect={setSelected}
           onRack={(next) => session.setRack(next)}
@@ -380,9 +377,9 @@ const styles = StyleSheet.create({
   badgeOn: { backgroundColor: '#1F7A52' },
   badgeFold: { backgroundColor: '#A8342F' },
   badgeText: { color: TABLE_ART.text, fontSize: 9, lineHeight: 12, fontWeight: '700' },
-  hint: { position: 'absolute', width: 300, alignItems: 'center' },
-  hintText: { color: TABLE_ART.text, textAlign: 'center', fontSize: 11, backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 8, borderRadius: 8, overflow: 'hidden' },
-  limitText: { color: TABLE_ART.turn, textAlign: 'center', fontSize: 11, fontWeight: '700', backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 8, borderRadius: 8, overflow: 'hidden' },
+  hint: { justifyContent: 'flex-end', gap: 1 },
+  hintText: { color: TABLE_ART.text, textAlign: 'center', fontSize: 10, lineHeight: 13, backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden' },
+  limitText: { color: TABLE_ART.turn, textAlign: 'center', fontSize: 10, lineHeight: 13, fontWeight: '700', backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden' },
   pileCount: { position: 'absolute', alignSelf: 'center', top: '35%', minWidth: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(8,24,38,0.75)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 9, backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 6 },
   timerTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },

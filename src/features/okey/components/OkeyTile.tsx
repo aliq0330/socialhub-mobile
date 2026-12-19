@@ -6,6 +6,8 @@ import type { Okey, TileId } from '../engine/tiles.ts';
 import { faceOf, isFalseOkey, isWild, printedFace } from '../engine/tiles.ts';
 import { TILE, TILE_INK } from './art.ts';
 
+const ISLEK = '#E5252A';
+
 export interface TileBox { w: number; h: number }
 
 interface Props {
@@ -17,10 +19,12 @@ interface Props {
   stands?: { color: number; value: number } | null;
   dim?: boolean;
   glow?: string | null;
+  /** "İşlek": the tile can be added to a meld on the table (assisted tables only). Drawn as a red bullseye where the ring is. */
+  islek?: boolean;
 }
 
 /** One Okey tile: ivory body with a lower edge for thickness, ink number, a small ring under it. Real okey = red ring; false okey = a star. */
-function OkeyTileBase({ id, okey, box, selected, stands, dim, glow }: Props) {
+function OkeyTileBase({ id, okey, box, selected, stands, dim, glow, islek }: Props) {
   const wild = isWild(id, okey);
   const fake = isFalseOkey(id);
   const printed = printedFace(id);
@@ -41,7 +45,13 @@ function OkeyTileBase({ id, okey, box, selected, stands, dim, glow }: Props) {
             {shown ? shown.value : ''}
           </RNText>
         )}
-        <View style={[styles.ring, { width: Math.round(box.w * 0.26), height: Math.round(box.w * 0.26), borderRadius: box.w, borderColor: wild ? TILE.wild : TILE.edge, backgroundColor: wild ? TILE.wild : 'transparent' }]} />
+        {islek ? (
+          <View style={[styles.ring, styles.bull, { width: Math.round(box.w * 0.34), height: Math.round(box.w * 0.34), borderRadius: box.w }]}>
+            <View style={{ width: Math.round(box.w * 0.14), height: Math.round(box.w * 0.14), borderRadius: box.w, backgroundColor: ISLEK }} />
+          </View>
+        ) : (
+          <View style={[styles.ring, { width: Math.round(box.w * 0.26), height: Math.round(box.w * 0.26), borderRadius: box.w, borderColor: wild ? TILE.wild : TILE.edge, backgroundColor: wild ? TILE.wild : 'transparent' }]} />
+        )}
       </LinearGradient>
     </View>
   );
@@ -65,4 +75,5 @@ const styles = StyleSheet.create({
   edge: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
   face: { position: 'absolute', left: 0, right: 0, top: 0, alignItems: 'center', justifyContent: 'center' },
   ring: { position: 'absolute', bottom: '9%', borderWidth: 1.5 },
+  bull: { borderColor: ISLEK, alignItems: 'center', justifyContent: 'center' },
 });

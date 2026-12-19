@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { readMeld } from '../../engine/melds.ts';
+import { makeConfig } from '../../engine/config.ts';
+import { newGame } from '../../engine/game.ts';
+import { makeTile as T, seededRng } from '../../engine/tiles.ts';
+import type { Okey } from '../../engine/tiles.ts';
+import type { OnTable } from '../../engine/types.ts';
+import { viewFor } from '../../engine/view.ts';
+import { GRID_COLS, placeMelds, placePairs, spanOf } from '../meldGrid.ts';
+import { addTargets, islekTiles } from '../rackModel.ts';
+import { tableLayout } from '../tableLayout.ts';
+
+const okey: Okey = { color: 3, value: 9, runWrap: false };
+const set = (v: number, colors: number[]) => readMeld(colors.map((c) => T(c, v)), okey) as NonNullable<ReturnType<typeof readMeld>>;
+const run = (c: number, from: number, to: number) => readMeld(Array.from({ length: to - from + 1 }, (_, i) => T(c, from + i)), okey) as NonNullable<ReturnType<typeof readMeld>>;
+
+test('a run starts under its first number; a set starts at its number up to 7 and ends at it above 7 (the reference picture)', () => {
+  assert.deepEqual(spanOf(run(0, 4, 8)), { col: 4, len: 5 });
+  assert.deepEqual(spanOf(set(1, [0, 1, 2])), { col: 1, len: 3 });
+  assert.deepEqual(spanOf(set(5, [0, 1, 2])), { col: 5, len: 3 });
+  assert.deepEqual(spanOf(set(9, [0, 1, 2])), { col: 7, len: 3 });
+  assert.deepEqual(spanOf(set(12, [0, 1, 2, 3])), { col: 9, len: 4 });
+  assert.deepEqual(spanOf(set(13, [0, 1, 2])), { col: 11, len: 3 });
+  assert.deepEqual(spanOf(run(0, 11, 13)), { col: 11, len: 3 });
+});
+
+test('every meld gets its own row: left half first, then the right half; nothing leaves the 13 columns', () => {
+  const melds: OnTable[] = [];
+  for (let i = 0; i < 30; i++) melds.push({ id: i + 1, owner: (i % 4) as 0, meld: i % 2 ? run(i % 4, 9, 13) : set(13, [0, 1, 2]) });
+  const spots = placeMelds(melds);
+  assert.equal(spots.length, 30);
+  assert.deepEqual(spots.slice(0, 3).map((s) => [s.lane, s.row]), [[0, 0], [0, 1], [0, 2]]);
+  assert.deepEqual([spots[12]?.lane, spots[12]?.row, spots[13]?.lane, spots[13]?.row], [0, 12, 1, 0]);
+  for (const s of spots) assert.ok(s.col >= 1 && s.col + s.len - 1 <= GRID_COLS, `meld ${s.id} inside the grid`);
+  const again = placeMelds(melds.slice().reverse());
+  assert.deepEqual(again, spots, 'order of the list does not matter: same picture on every phone');
+  const used = new Set<string>();
+  for (const s of spots.slice(0, 26)) { const k = `${s.lane}:${s.row}`; assert.ok(!used.has(k)); used.add(k); }
+});
+
+test('a meld keeps its row when it grows', () => {
+  const a: OnTable = { id: 1, owner: 0, meld: run(0, 3, 5) };
+  const b: OnTable = { id: 2, owner: 1, meld: set(9, [0, 1, 2]) };
+  const before = placeMelds([a, b]);
+  const grown = placeMelds([{ ...a, meld: run(0, 3, 6) }, b]);
+  assert.equal(before[0]?.row, grown[0]?.row);
+  assert.equal(grown[0]?.len, 4);
+  assert.equal(before[1]?.row, grown[1]?.row);
+});
+
+test('pairs fill three lanes of 13 rows, one pair per row, lane by lane', () => {
+  const pairs: OnTable[] = Array.from({ length: 16 }, (_, i) => ({ id: i + 1, owner: 0, meld: { kind: 'pair', tiles: [] } }));
+  const spots = placePairs(pairs);
+  assert.deepEqual([spots[0]?.lane, spots[0]?.row, spots[12]?.lane, spots[12]?.row, spots[13]?.lane, spots[13]?.row], [0, 0, 0, 12, 1, 0]);
+  assert.equal(placePairs([{ id: 9, owner: 0, meld: run(0, 1, 3) }]).length, 0, 'sets and runs are not pairs');
+  assert.equal(placeMelds(pairs).length, 0, 'pairs are not on the felt');
+});
+
+test('the grid fits the felt and the pairs strip on every phone', () => {
+  for (const [w, h, i] of [[667, 375, { left: 0, right: 0, top: 0, bottom: 0 }], [844, 390, { left: 47, right: 47, top: 0, bottom: 21 }], [932, 430, { left: 59, right: 59, top: 0, bottom: 21 }], [640, 360, { left: 0, right: 0, top: 24, bottom: 0 }], [1133, 744, { left: 0, right: 0, top: 24, bottom: 20 }]] as const) {
+    const L = tableLayout(w, h, i);
+    const g = L.grid;
+    assert.ok((g.laneX[1] + g.cellW * 13) <= L.felt.w - 6 + 0.5, `${w}x${h}: both lanes inside the felt`);
+    assert.ok(g.pad + g.cellH * 13 <= L.felt.h - 6 + 0.5, `${w}x${h}: 13 rows inside the felt`);
+    const pg = L.pairGrid;
+    assert.ok(pg.laneX[2] + pg.cellW * 2 <= L.pairs.w - 6 + 0.5, `${w}x${h}: three pair lanes inside the strip`);
+    assert.ok(pg.pad + pg.cellH * 13 <= L.pairs.h - 6 + 0.5, `${w}x${h}: 13 pair rows inside the strip`);
+    assert.ok(g.cellW >= 10 && g.cellH >= 12, `${w}x${h}: a cell is large enough to read (${g.cellW}x${g.cellH})`);
+  }
+});
+
+test('işlek: only on assisted 101 tables, on my turn, after opening by series; never the okey or the last tile', () => {
+  const g = newGame(makeConfig('e101', { assisted: true }), seededRng(3), 0);
+  const hs = g.hand;
+  hs.okey = okey;
+  hs.turn = 0; hs.phase = 'act'; hs.status = 'playing';
+  hs.hands[0] = [T(0, 10), T(3, 9), T(1, 4), T(0, 5)];
+  hs.opened[0] = true;
+  hs.melds = [{ id: 1, owner: 1, meld: run(0, 11, 13) }];
+  const v = viewFor(g, 0);
+  assert.deepEqual([...islekTiles(v)], [T(0, 10)], 'only the 10 fits; the okey is never marked');
+  assert.deepEqual(addTargets(v, T(0, 10)), [1]);
+  assert.deepEqual(addTargets(v, T(1, 4)), []);
+  hs.opened[0] = false;
+  assert.equal(islekTiles(viewFor(g, 0)).size, 0, 'not opened yet');
+  hs.opened[0] = true; hs.phase = 'draw';
+  assert.equal(islekTiles(viewFor(g, 0)).size, 0, 'only while I may play');
+  hs.phase = 'act';
+  const plain = newGame(makeConfig('e101', { assisted: false }), seededRng(3), 0);
+  Object.assign(plain.hand, { okey, turn: 0, phase: 'act', hands: [[T(0, 10), T(1, 4)], ...plain.hand.hands.slice(1)], opened: [true, false, false, false], melds: [{ id: 1, owner: 1, meld: run(0, 11, 13) }] });
+  assert.equal(islekTiles(viewFor(plain, 0)).size, 0, 'no marker on an unassisted table');
+});

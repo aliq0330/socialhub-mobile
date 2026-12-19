@@ -1,53 +1,74 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { OnTable } from '../engine/types.ts';
 import type { Okey } from '../engine/tiles.ts';
+import { GRID_COLS, GRID_ROWS, PAIR_LANES, placeMelds, placePairs } from '../client/meldGrid.ts';
+import type { TableLayout } from '../client/tableLayout.ts';
 import { MELD_OWNER } from './art.ts';
 import { OkeyTile } from './OkeyTile.tsx';
 
 interface Props {
   melds: readonly OnTable[];
   okey: Okey;
-  me: number;
-  w: number;
-  h: number;
-  /** Tile size inside melds. */
-  box: { w: number; h: number };
-  /** A tile is selected and may be added to a meld. */
-  canAdd: boolean;
-  onAdd: (meldId: number) => void;
-  /** felt: sets and runs in rows; pairs: the narrow strip of pairs laid by pair openers, one pair under the other. */
+  layout: TableLayout;
+  /** felt: sets and runs on the 13 x 13 grid of both halves; pairs: the strip of three lanes of pairs. */
   mode?: 'felt' | 'pairs';
+  /** Melds that may take the selected tile (they glow and are tappable). */
+  targets?: readonly number[];
+  onAdd: (meldId: number) => void;
 }
 
-/** The melds laid on the felt, one row per meld, each with the colour of the player who opened it. A selected tile can be added to a meld by tapping it. */
-export function MeldsView({ melds, okey, w, h, box, canAdd, onAdd, mode = 'felt' }: Props) {
-  const list = melds.filter((m) => (mode === 'pairs' ? m.meld.kind === 'pair' : m.meld.kind !== 'pair'));
+/**
+ * The melds laid on the felt. Every half of the felt is 13 columns x 13 rows and column k is tile number k: a run starts under its first number,
+ * each meld takes its own row (`client/meldGrid.ts`). A tile fills one cell. The pairs strip has three lanes of 13 rows, one pair per row.
+ */
+export function MeldsView({ melds, okey, layout, mode = 'felt', targets, onAdd }: Props) {
+  const aimed = new Set(targets ?? []);
+  const byId = new Map(melds.map((m) => [m.id, m] as const));
+  if (mode === 'pairs') {
+    const { cellW, cellH, pad, laneX } = layout.pairGrid;
+    return (
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        {placePairs(melds).map((p) => {
+          const m = byId.get(p.id);
+          if (!m) return null;
+          return (
+            <View key={p.id} style={[styles.row, { left: (laneX[Math.min(p.lane, PAIR_LANES - 1)] ?? pad), top: pad + p.row * cellH, height: cellH, borderBottomColor: MELD_OWNER[m.owner] ?? MELD_OWNER[0] }]}>
+              {m.meld.tiles.map((s) => (<OkeyTile key={s.id} id={s.id} okey={okey} box={{ w: cellW - 1, h: cellH - 1 }} stands={s.wild ? { color: s.color, value: s.value } : null} />))}
+            </View>
+          );
+        })}
+      </View>
+    );
+  }
+  const { cellW, cellH, pad, laneX } = layout.grid;
   return (
-    <ScrollView style={{ width: w, height: h }} contentContainerStyle={mode === 'pairs' ? styles.col : styles.wrap} showsVerticalScrollIndicator={false}>
-      {list.map((m) => (
-        <Pressable
-          key={m.id}
-          accessibilityRole="button"
-          disabled={!canAdd || m.meld.kind === 'pair'}
-          onPress={() => onAdd(m.id)}
-          style={[styles.meld, { borderBottomColor: MELD_OWNER[m.owner] ?? MELD_OWNER[0], opacity: canAdd && m.meld.kind !== 'pair' ? 1 : 0.95 }, canAdd && m.meld.kind !== 'pair' && styles.addable]}
-        >
-          <View style={styles.row}>
-            {m.meld.tiles.map((s) => (
-              <OkeyTile key={s.id} id={s.id} okey={okey} box={box} stands={s.wild ? { color: s.color, value: s.value } : null} />
-            ))}
-          </View>
-        </Pressable>
-      ))}
-    </ScrollView>
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      {Array.from({ length: 2 }, (_, lane) => Array.from({ length: GRID_ROWS }, (_, row) => (
+        <View key={`g${lane}-${row}`} style={[styles.guide, { left: laneX[lane] as number, top: pad + row * cellH, width: cellW * GRID_COLS, height: cellH }]} pointerEvents="none" />
+      )))}
+      {placeMelds(melds).map((p) => {
+        const m = byId.get(p.id);
+        if (!m) return null;
+        const hit = aimed.has(p.id);
+        return (
+          <Pressable
+            key={p.id}
+            accessibilityRole="button"
+            disabled={!hit}
+            onPress={() => onAdd(p.id)}
+            style={[styles.row, { left: (laneX[p.lane] as number) + (p.col - 1) * cellW, top: pad + p.row * cellH, height: cellH, borderBottomColor: MELD_OWNER[m.owner] ?? MELD_OWNER[0] }, hit && styles.hit]}
+          >
+            {m.meld.tiles.map((s) => (<OkeyTile key={s.id} id={s.id} okey={okey} box={{ w: cellW - 1, h: cellH - 1 }} stands={s.wild ? { color: s.color, value: s.value } : null} />))}
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  col: { gap: 4, alignItems: 'center', paddingTop: 2 },
-  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignContent: 'flex-start' },
-  meld: { paddingBottom: 3, borderBottomWidth: 3, borderRadius: 3 },
-  addable: { backgroundColor: 'rgba(255,213,74,0.14)' },
-  row: { flexDirection: 'row', gap: 1 },
+  row: { position: 'absolute', flexDirection: 'row', borderBottomWidth: 2, borderRadius: 2 },
+  guide: { position: 'absolute', borderWidth: StyleSheet.hairlineWidth, borderColor: 'rgba(214,190,140,0.14)', borderRadius: 2 },
+  hit: { backgroundColor: 'rgba(255,213,74,0.35)', borderRadius: 3 },
 });
