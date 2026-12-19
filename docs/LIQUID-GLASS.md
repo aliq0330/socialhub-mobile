@@ -24,6 +24,11 @@ Uygulamanın yüzen ve üste binen yüzeyleri cam olarak çizilir. Tek giriş no
 - Küçük kontroller (`Chip`, `Segmented`): her biri için ayrı sistem camı çizilmez (listede onlarca olabilir); yalnız ince yıkama + kenar (`liteGlass`).
 - `Screen` arkasında iki soluk renk yıkaması (`GlassBackdrop`): düz grafit zeminde cam gri bir etiket gibi görünürdü; cam kapalıyken çizilmez.
 
+## Geçiş animasyonları (2026-12-19, ikinci tur)
+- Alt sekme çubuğunda aktif hap tek bir şekildir ve sekmeden sekmeye yaylanarak kayar (`react-native-reanimated`, kısa bir yatay gerilme); "Hareketi Azalt" açıkken anında yer değiştirir.
+- Sekmeler arası içerik geçişi `animation: 'fade'` (kısa çapraz solma); sahne rengi `sceneStyle` ile ayarlıdır, yoksa solma sırasında gezinti temasının açık varsayılanı camın arkasında beyaz parlama yapar.
+- **Yapılmadı:** Apple'daki gibi camın birbirine akışması (`GlassContainer` birleşme/morph) ve hap içinde ayrı sistem camı; bunlar telefonda görülmeden yazılmadı.
+
 ## Bilerek cam olmayan yerler
 - 3D odalar, oyun ekranları ve HUD düğmeleri: GL görüntüsünün üstünde canlı bulanıklık 3D bütçesini (`docs/MOBILE-3D-PERFORMANCE.md`) yer; `hud` değişkeni olduğu gibi kaldı.
 - Kartlar, listeler, form alanları: Apple da camı gezinme ve yüzen kontrollerde kullanır; okunabilirlik için içerik katmanı düz kalır.

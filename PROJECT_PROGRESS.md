@@ -1074,7 +1074,19 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Doğrulanmadı:** (1) iOS 26/27'de `GlassView` (köşe, kenar, `isInteractive`, sekme çubuğunda kullanım) ve Android görünümü hiç çalıştırılmadı; web çıktısı `native` değil. (2) Expo Go'nun iOS ikilisinde `expo-glass-effect` ve `expo-blur` modüllerinin bulunduğu varsayıldı; yoksa kod blur/flat'a düşer ama bunu gören olmadı. (3) Yüzen sekme çubuğunun altında kalan içerik tüm sekme ekranlarında sonuna kadar kaydırılabiliyor mu telefonda denenmedi (`Screen` ve `ProfileScreen` için boşluk eklendi). (4) Pinch-zoom ve fotoğraf görüntüleyici telefonda denenmedi. (5) Yeni migration canlıda: merge sonrası `deploy.yml` sonucuna bakılır, doğrudan sorguyla doğrulanmadı.
 - **Açık işler:** cam ince ayarı telefonda görülenlere göre (opaklık, bulanıklık, sekme çubuğu yüksekliği); `NavBar` sağ eylemleri hâlâ düz; sihirbaz/yerel başlıklı ekranlarda cam yok.
 
+## 10bv. Sekme geçiş animasyonları (2026-12-19, dal `claude/happy-brown-uzwgux`, sahibin geri bildirimi: "Expo Go'da sistemin Liquid Glass'ı yazıyor ancak geçiş animasyonları yok")
+- **Neden yoktu:** sistem camı çalışıyordu (Ayarlar "Etkin görünüm: sistemin Liquid Glass'ı"), ama geçiş animasyonlarını yazmamıştım: aktif sekme hapı anında yer değiştiriyor, sekmeler arası içerik anında değişiyordu.
+- **Yapılan:** aktif hap yaylanarak kayan tek şekil (`AppTabBar`, reanimated spring + kısa gerilme, Hareketi Azalt'ta anında); sekmeler arası `animation: 'fade'` ve `sceneStyle` (çapraz solmada gezinti temasının açık varsayılanı camın arkasında beyaz parlama yapıyordu, web denemesinde görülüp düzeltildi).
+- **Test (çalıştırıldı):** `tsc` temiz, `npm test`, `i18n:check`, lint sonuçları aşağıdaki son güncellemede; web dışa aktarımında Chromium'da dört ardışık kare: hap Explore'dan Messages'a kayıyor ve gerilip oturuyor. **Telefonda denenmedi**; yayla/gerilme hissi ve solma süresi iPhone'da değerlendirilmeli.
+- **Yapılmadı (açıkça):** Apple tarzı cam birleşmesi (`GlassContainer` morph) ve hap içinde ayrı sistem camı; telefonda görülmeden yazmadım.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-19 (yirmi birinci kayıt)
+- **Görev:** Alt sekme çubuğunda kayan hap ve sekmeler arası solma geçişi (bölüm 10bv); sahibin geri bildirimi, "merge et" onayı süren işin devamı.
+- **Önemli dosyalar:** `src/core/navigation/AppTabBar.tsx`, `app/(tabs)/_layout.tsx`, `docs/LIQUID-GLASS.md`.
+- **Son durum:** bkz. bölüm 10bv; **telefonda denenmedi.**
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-19 (yirminci kayıt)
 - **Görev:** Liquid Glass Faz A + B (bölüm 10bu) ve gönderi sisteminin açık işleri (yetkili silme, tam ekran görüntüleyici); PR #118 sahibin "merge et" onayıyla birleştirildi (CI, Web, Deploy yeşil).
 - **Önemli dosyalar:** `src/core/theme/{glass,GlassProvider,glassModules}.ts(x)`, `src/shared/components/{GlassSurface,GlassBackdrop}.tsx`, `src/core/navigation/AppTabBar.tsx`, `supabase/migrations/20261224000000_post_staff_flag.sql`, `docs/LIQUID-GLASS.md`.
