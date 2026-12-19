@@ -6,6 +6,7 @@ import { Avatar, Icon, Text } from '@/shared/components';
 
 import type { SeatInfo } from '../room/protocol.ts';
 import { TABLE_ART } from './art.ts';
+import { TurnRing } from './TurnRing.tsx';
 
 interface Props {
   seat: SeatInfo | undefined;
@@ -36,13 +37,9 @@ function SeatPlateBase({ seat, score, tiles, active, clock, opened, tint, width,
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${t('okey.seat.score', { score })}`}
       onPress={onPress}
-      style={[styles.plate, { width, height, borderColor: active ? TABLE_ART.turn : TABLE_ART.plateEdge, backgroundColor: TABLE_ART.plate }, active && styles.active]}
+      style={[styles.plate, { width, height, borderColor: active && clock === null ? TABLE_ART.turn : TABLE_ART.plateEdge, backgroundColor: TABLE_ART.plate }, active && clock === null && styles.active]}
     >
       <View style={[styles.tint, { backgroundColor: tint }]} />
-      {clock !== null && active && compact ? (
-        // vertical plates fill with green from the bottom while the player's minute runs down
-        <View pointerEvents="none" style={[styles.fill, { height: `${Math.round(Math.max(0, Math.min(1, clock)) * 100)}%`, backgroundColor: clock < 0.25 ? 'rgba(240,96,90,0.45)' : 'rgba(70,179,100,0.5)' }]} />
-      ) : null}
       {compact ? (
         <View style={styles.colCompact}>
           <Avatar name={name} size={22} uri={seat?.avatar ?? null} online={seat?.presence === 'online' && !bot} />
@@ -70,9 +67,7 @@ function SeatPlateBase({ seat, score, tiles, active, clock, opened, tint, width,
           {opened ? <Icon name="checkmark-circle" size={14} color={TABLE_ART.turn} /> : null}
         </View>
       )}
-      {clock !== null && active && !compact ? (
-        <View style={styles.clockTrack}><View style={[styles.clockFill, { width: `${Math.round(Math.max(0, Math.min(1, clock)) * 100)}%`, backgroundColor: clock < 0.25 ? TABLE_ART.hurry : TABLE_ART.turn }]} /></View>
-      ) : null}
+      {clock !== null && active ? <TurnRing width={width} height={height} radius={12} left={clock} /> : null}
       {bubble ? <View style={styles.bubble}><Text variant="caption" numberOfLines={2} style={styles.bubbleText}>{bubble}</Text></View> : null}
     </Pressable>
   );
@@ -88,13 +83,10 @@ const styles = StyleSheet.create({
   rotBox: { flex: 1, width: 16, alignItems: 'center', justifyContent: 'center' },
   rotInner: { height: 16, justifyContent: 'center', transform: [{ rotate: '-90deg' }] },
   marks: { flexDirection: 'row', gap: 2, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap' },
-  fill: { position: 'absolute', left: 0, right: 0, bottom: 0, borderRadius: 10 },
   center: { textAlign: 'center', alignSelf: 'stretch' },
   texts: { flexShrink: 1, minWidth: 0 },
   name: { color: TABLE_ART.text, fontWeight: '700' },
   sub: { color: TABLE_ART.textDim, fontSize: 11, lineHeight: 14 },
-  clockTrack: { position: 'absolute', left: 6, right: 6, bottom: 2, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.15)' },
-  clockFill: { height: 3, borderRadius: 2 },
   bubble: { position: 'absolute', top: -22, alignSelf: 'center', maxWidth: 160, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: TABLE_ART.text },
   bubbleText: { color: TABLE_ART.bg, fontWeight: '600' },
 });

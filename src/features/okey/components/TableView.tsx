@@ -10,6 +10,7 @@ import { groundTile } from '../engine/view.ts';
 import type { OkeySession, SessionState } from '../client/session.ts';
 import { addTargets, groupsOfRack, islekTiles, openableGroups, planAutoAdd } from '../client/rackModel.ts';
 import { relOf, tableLayout } from '../client/tableLayout.ts';
+import { turnColor } from '../client/turnColor.ts';
 import type { Rect, Rel } from '../client/tableLayout.ts';
 import type { Rack } from '../engine/assist.ts';
 import { rackOf } from '../engine/assist.ts';
@@ -49,6 +50,20 @@ function Pop({ tileKey, children }: { tileKey: number | string; children: React.
   return <Animated.View style={{ transform: [{ scale: v }] }}>{children}</Animated.View>;
 }
 
+/** A soft green pulse over a place the player may take a tile from (not too bright). */
+function Blink({ radius = 6 }: { radius?: number }) {
+  const [v] = useState(() => new Animated.Value(0.15));
+  useEffect(() => {
+    const loop = Animated.loop(Animated.sequence([
+      Animated.timing(v, { toValue: 0.75, duration: 850, useNativeDriver: true }),
+      Animated.timing(v, { toValue: 0.15, duration: 850, useNativeDriver: true }),
+    ]));
+    loop.start();
+    return () => loop.stop();
+  }, [v]);
+  return <Animated.View pointerEvents="none" style={[styles.blink, { borderRadius: radius, opacity: v }]} />;
+}
+
 interface Confirm { title: string; body: string; go: string; run: () => void }
 
 /** The landscape Okey table: felt in two halves, four seats with the corner ground slots, indicator and draw pile, melds and the pairs strip, the rack with its buttons, and (101, my turn) the action column and the turn clock. */
@@ -61,7 +76,9 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   const [selected, setSelected] = useState<TileId | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [banner, setBanner] = useState<string | null>(null);
-  const L = useMemo(() => tableLayout(width, height, insets), [width, height, insets]);
+  // the action column (101, my turn) is the only thing that needs the room right of the pairs strip: on other turns the felt takes it
+  const actionCol = view !== null && view.config.mode === 'e101' && view.turn === view.seat && view.status === 'playing';
+  const L = useMemo(() => tableLayout(width, height, insets, actionCol), [width, height, insets, actionCol]);
   const clockOn = state.turnEndsAt > 0;
   const now = useNow(true, clockOn ? 250 : 1000);
 
@@ -165,10 +182,11 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
         const top = pile.length ? (pile[pile.length - 1] as TileId) : null;
         const takeable = rel === 3 && drawing && top !== null;
         return (
-          <Pressable key={`d${rel}`} accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} disabled={!takeable} onPress={() => draw('discard')} style={[abs(L.discard[rel]), styles.slot, top === null && styles.slotEmpty, takeable && styles.slotGlow]}>
+          <Pressable key={`d${rel}`} accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} disabled={!takeable} onPress={() => draw('discard')} style={[abs(L.discard[rel]), styles.slot, top === null && styles.slotEmpty]}>
             {top !== null ? (
               <Pop tileKey={top}><OkeyTile id={top} okey={view.okey} box={L.small} /></Pop>
             ) : null}
+            {takeable ? <Blink /> : null}
             {pile.length > 1 ? <View style={styles.count}><Text variant="caption" style={styles.countText}>{pile.length}</Text></View> : null}
           </Pressable>
         );
@@ -223,8 +241,9 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       <View style={abs(L.indicator)} pointerEvents="none">
         <OkeyTile id={view.indicator} okey={view.okey} box={L.infoTile} />
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} disabled={!drawing} onPress={() => draw('pile')} style={[abs(L.pile), drawing && styles.slotGlow, styles.slot]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} disabled={!drawing} onPress={() => draw('pile')} style={[abs(L.pile), styles.slot]}>
         <TileBack box={L.infoTile} />
+        {drawing ? <Blink /> : null}
         <View style={styles.pileCount}><Text variant="caption" style={styles.countText}>{view.pileCount}</Text></View>
       </Pressable>
 
@@ -247,7 +266,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
         <View style={[abs(L.timer), styles.timer]} pointerEvents="none" accessibilityLabel={t('okey.table.clock')}>
           <Icon name="time-outline" size={16} color={TABLE_ART.text} />
           <View style={styles.timerTrack}>
-            <View style={[styles.timerFill, { width: `${Math.round(clockFrac * 100)}%`, backgroundColor: clockFrac < 0.25 ? TABLE_ART.hurry : '#8DC63F' }]} />
+            <View style={[styles.timerFill, { width: `${Math.round(clockFrac * 100)}%`, backgroundColor: turnColor(clockFrac) }]} />
           </View>
         </View>
       ) : null}
@@ -366,7 +385,7 @@ const styles = StyleSheet.create({
   gridV: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: 2, backgroundColor: 'rgba(214,190,140,0.35)' },
   slot: { alignItems: 'center', justifyContent: 'center' },
   slotEmpty: { borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.22)' },
-  slotGlow: { borderRadius: 6, borderWidth: 2, borderColor: TILE.select },
+  blink: { position: 'absolute', left: -2, right: -2, top: -2, bottom: -2, borderWidth: 2, borderColor: '#46B364', backgroundColor: 'rgba(70,179,100,0.14)' },
   count: { position: 'absolute', right: -6, bottom: -6, minWidth: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: TABLE_ART.rim, alignItems: 'center' },
   countText: { color: TABLE_ART.text, fontSize: 11, lineHeight: 15, fontWeight: '700' },
   label: { position: 'absolute', bottom: -18, left: -24, right: -24, textAlign: 'center', color: TABLE_ART.textDim, fontSize: 10 },

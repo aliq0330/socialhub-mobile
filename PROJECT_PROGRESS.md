@@ -1050,7 +1050,17 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Testler (gerçekten çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` 1456/1456 (yeni `meldGrid.test.ts` 6: sütun kuralı, satır ataması, büyüyünce satır sabit, çift şeridi, ızgara 5 ekranda sığıyor, işlek koşulları); lint 0 hata (230 uyarı, eski birikim); `i18n:check` yeşil; web dışa aktarımı Chromium'da 844x390 ve 667x375'te iki durum (sıra bende / değil) ve botların koyduğu perlerle görüldü.
 - **Sınırlar (açıkça):** hücreler küçük (en küçük telefonda 10x12 pt, 844x390'da 12x14); çift şeridinin gerçek oyundaki doldurma sırası bilinmiyor (şerit şerit varsayıldı); görsellerle piksel karşılaştırması yapılmadı; **telefonda denenmedi (`DEVICE_TESTED` yok).**
 
+## 10bs. Okey 101: süre halkası, çekme yeri yanıp sönmesi, sıra bende değilken geniş fanila (2026-12-19, dal `claude/hopeful-pasteur-5jzytp`, sahibin isteği: "taş çekme yerinde yeşil yanıp sönsün ... sıra kimdeyse çerçevesindeki border süre olsun ... yeşil/sarı/kırmızı ... sıra bende değilken kırmızı alanı fanila alsın ... merge et")
+- **Yapılan:** (1) Çekmediysem deste ve soldakinin attığı üstteki taş yumuşak yeşil yanıp söner (`Blink`, parlak değil). (2) Sırası olan oyuncunun levha çerçevesi süre halkasıdır (`TurnRing`, SVG): süre 100'de tam, 50'de yarım, 0'da yok; renk `client/turnColor.ts`: %100-70 yeşil, %70-35 sarı, %35-0 kırmızı, sınırlarda yumuşak geçiş; üstteki süre çubuğu da aynı renkleri kullanır. (3) Sıra bende değilken eylem sütunu ayrılmaz, fanila/hücreler/çift şeridi o alana büyür (`tableLayout(..., withActions)`).
+- **Sınır (açıkça):** süre yalnız insan oyuncularda var; bilgisayar (bot) oyuncunun levhası eskisi gibi sarı "sıra onda" çerçevesi alır, halka çalışmaz (bot zaten 1-2 sn'de oynuyor). Halka 0.95/0.5/0.2 değerleriyle web'de görüldü (tam yeşil, yarım sarı, kısa kırmızı) ama gerçek bir insan rakiple denenmedi; telefonda denenmedi (`DEVICE_TESTED` yok).
+- **Testler (çalıştırıldı):** `tsc` temiz; `npm test` 1458/1458 (yeni `turnColor.test.ts`: renk eşikleri, sıçrama yok, eylem sütunsuz yerleşim 5 ekranda); lint 0 hata (230 uyarı); web dışa aktarımı Chromium'da 932x430 ve 844x390.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-19 (on sekizinci kayıt)
+- **Görev:** Okey 101: süre halkası (levha çerçevesi), çekme yerinde yeşil nabız, sıra bende değilken geniş fanila (bölüm 10bs); sahibin "merge et" onayıyla.
+- **Son durum:** `tsc` temiz; `npm test` 1458/1458; lint 0 hata; **telefonda denenmedi.** Bot oyuncuda halka yok (yalnız insanda süre var).
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-19 (on yedinci kayıt)
 - **Görev:** Okey 101: 13x13 meld ızgarası, 3 şeritli çift şeridi, işlek (işlenebilir taş) işareti, sıra bende / değil ekranları (bölüm 10br); sahibin "merge et" onayıyla PR açılıp birleştirilir.
 - **Önemli dosyalar:** `src/features/okey/client/{meldGrid,tableLayout,rackModel}.ts`, `src/features/okey/components/{TableView,MeldsView,OkeyTile,RackView}.tsx`, `src/features/okey/client/__tests__/meldGrid.test.ts`, `docs/OKEY.md`.
