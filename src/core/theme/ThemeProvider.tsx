@@ -3,6 +3,7 @@ import { StyleSheet, useColorScheme, type ImageStyle, type TextStyle, type ViewS
 
 import { useSettingsStore } from '@/store/settingsStore';
 
+import { GlassProvider } from './GlassProvider';
 import { themes, type Theme } from './theme';
 
 const ThemeContext = createContext<Theme>(themes.dark);
@@ -16,7 +17,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return themes[preference];
   }, [preference, systemScheme]);
 
-  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={theme}>
+      <GlassProvider>{children}</GlassProvider>
+    </ThemeContext.Provider>
+  );
 }
 
 export function useTheme(): Theme {

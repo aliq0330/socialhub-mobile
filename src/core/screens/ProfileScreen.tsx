@@ -1,6 +1,7 @@
+import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 
 import { useContributions } from '@/core/modules';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
@@ -22,6 +23,7 @@ export function ProfileScreen() {
   const hero = useContributions('profileHero');
   const sections = useContributions('profileSections');
   const [refreshing, setRefreshing] = useState(false);
+  const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {
@@ -47,6 +49,8 @@ export function ProfileScreen() {
           <Section key={id} />
         ))}
       </View>
+      {/* The floating tab bar covers the bottom of the screen: keep the last section reachable. */}
+      <View style={{ height: tabBarHeight }} />
     </ScrollView>
   );
 }

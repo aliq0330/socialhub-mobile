@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 
+import { GlassSurface } from './GlassSurface';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
@@ -26,7 +27,7 @@ interface SheetProps {
  */
 export function Sheet({ visible, title, onClose, children, dim = true }: SheetProps) {
   const t = useT();
-  const { colors, shadow } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -43,23 +44,16 @@ export function Sheet({ visible, title, onClose, children, dim = true }: SheetPr
           onPress={onClose}
           accessibilityLabel={t('common.shared.close')}
         >
-          <Pressable
-            onPress={() => undefined}
-            style={{
-              maxHeight: '82%',
-              backgroundColor: colors.surface,
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
-              borderWidth: 1,
-              borderBottomWidth: 0,
-              borderColor: colors.border,
-              paddingHorizontal: 20,
-              paddingTop: 10,
-              paddingBottom: Math.max(insets.bottom, 12) + 8,
-              gap: 14,
-              ...shadow.floating,
-            }}
-          >
+          <Pressable onPress={() => undefined} style={{ maxHeight: '82%' }}>
+            <GlassSurface
+              radius={28}
+              topOnly
+              role="sheet"
+              floating
+              flatColor={colors.surface}
+              style={{ flexShrink: 1 }}
+              contentStyle={{ flexShrink: 1, paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 8, gap: 14 }}
+            >
             <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong }} />
             {title ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -77,6 +71,7 @@ export function Sheet({ visible, title, onClose, children, dim = true }: SheetPr
               </View>
             ) : null}
             {children}
+            </GlassSurface>
           </Pressable>
         </Pressable>
       </KeyboardAvoidingView>

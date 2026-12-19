@@ -44,6 +44,8 @@ export default {
     shareMessage: '{{name}} SocialHub’da bir gönderi paylaştı: {{link}}',
     deleteTitle: 'Gönderi silinsin mi?',
     deleteText: 'Bu işlem geri alınamaz. Fotoğraf ve videolar da silinir.',
+    removeStaff: 'Yetkili olarak kaldır',
+    removeStaffText: 'Bu gönderi herkesten kaldırılır ve yazarına bildirilir. Bu işlem geri alınamaz.',
     deleteConfirm: 'Sil',
     cancel: 'Vazgeç',
     editTitle: 'Gönderiyi düzenle',
@@ -68,6 +70,10 @@ export default {
     loadMoreReplies: 'Daha fazla yanıt',
     loadingReplies: 'Yanıtlar yükleniyor…',
   },
+  viewer: {
+    counter: '{{index}} / {{total}}',
+    openHint: 'Fotoğrafı tam ekran açar',
+  },
   comment: {
     placeholder: 'Yorum yaz…',
     replyPlaceholder: '{{name}} kişisine yanıt yaz…',
@@ -88,6 +94,8 @@ export default {
     report: 'Şikayet et',
     deleteTitle: 'Yorum silinsin mi?',
     deleteText: 'Bu yorumun yanıtları varsa görünür kalır.',
+    removeStaff: 'Yetkili olarak kaldır',
+    removeStaffText: 'Bu yorum herkesten kaldırılır ve yazarına bildirilir. Yanıtlar görünür kalır.',
     deleteConfirm: 'Sil',
     replyToMention: 'Yanıt: {{name}}',
   },

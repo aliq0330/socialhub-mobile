@@ -52,6 +52,8 @@ export const ROUTES = {
     const query = [options?.community ? `community=${encodeURIComponent(options.community)}` : '', options?.pick ? `pick=${options.pick}` : ''].filter(Boolean).join('&');
     return `/compose${query ? `?${query}` : ''}`;
   },
+  /** Full-screen viewer of a post's photos, opened on photo number `index` (0-based). */
+  postMedia: (id: string, index = 0) => `/post/${encodeURIComponent(id)}/media?index=${index}`,
   tag: (tag: string) => `/tag/${encodeURIComponent(tag)}`,
   communities: '/communities',
   community: (id: string) => `/community/${encodeURIComponent(id)}`,

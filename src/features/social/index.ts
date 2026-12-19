@@ -8,6 +8,7 @@ import { CommunityPostsScreen as CommunityPostsScreenBase } from './screens/Comm
 import { ComposePostScreen as ComposePostScreenBase } from './screens/ComposePostScreen';
 import { CreateScreen as CreateScreenBase } from './screens/CreateScreen';
 import { PostDetailScreen as PostDetailScreenBase } from './screens/PostDetailScreen';
+import { PostMediaScreen as PostMediaScreenBase } from './screens/PostMediaScreen';
 import { TagScreen as TagScreenBase } from './screens/TagScreen';
 
 const publicProfileSection: PublicProfileSection = {
@@ -27,6 +28,7 @@ export const socialModule: FeatureModule = {
 
 export const CreateScreen = withModuleGate(manifest.id, CreateScreenBase);
 export const PostDetailScreen = withModuleGate(manifest.id, PostDetailScreenBase);
+export const PostMediaScreen = withModuleGate(manifest.id, PostMediaScreenBase);
 export const ComposePostScreen = withModuleGate(manifest.id, ComposePostScreenBase);
 export const TagScreen = withModuleGate(manifest.id, TagScreenBase);
 export const CommunityPostsScreen = withModuleGate(manifest.id, CommunityPostsScreenBase);

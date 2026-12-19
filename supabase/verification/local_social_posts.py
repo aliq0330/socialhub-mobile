@@ -8,6 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "sp"
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
 NEW, DOWN = "20261223000000_social_posts.sql", "20261223000000_social_posts.down.sql"
+NEW2, DOWN2 = "20261224000000_post_staff_flag.sql", "20261224000000_post_staff_flag.down.sql"
 passed = failed = 0
 
 
@@ -570,6 +571,36 @@ run(f"select public.add_comment('{KC}', '{PC}', 'a comment in the community')", 
 r, e = js(f"select public.delete_comment('{KC}')", H)
 check("the community owner removes a comment", r == {"ok": True}, (r, e))
 
+# ---------------------------------------------------------------- staff flag (migration 2)
+print("== can_moderate flag (20261224000000_post_staff_flag.sql)")
+f1 = apply(NEW2)
+check("the staff-flag migration applies", "ERROR" not in f1, f1)
+f2 = apply(NEW2)
+check("... and applies a second time (idempotent)", "ERROR" not in f2, f2)
+CF, KF = str(uuid.uuid4()), str(uuid.uuid4())
+run(f"select public.create_post('{CF}', 'flag post', 'community', '{COM}')", E)
+run(f"select public.add_comment('{KF}', '{CF}', 'flag comment')", E)
+r, e = js(f"select public.get_post('{CF}')", H)
+check("the community owner sees can_moderate on a member's post", r and r["can_moderate"] is True and r["mine"] is False, (r, e))
+r, e = js(f"select public.get_post('{CF}')", E)
+check("the author's own post is not flagged (mine covers it)", r and r["can_moderate"] is False and r["mine"] is True, (r, e))
+r, e = js(f"select public.get_post('{CF}')", C)
+check("a stranger who can see the post gets false", r is None or r.get("can_moderate") is False, (r, e))
+r, e = js(f"select public.list_comments('{CF}', 'oldest')", H)
+check("the owner sees can_moderate on a member's comment", r and r[0]["can_moderate"] is True, (r, e))
+r, e = js(f"select public.list_comments('{CF}', 'oldest')", E)
+check("the comment author gets false", r and r[0]["can_moderate"] is False and r[0]["mine"] is True, (r, e))
+run(f"update public.community_members set role='moderator' where community_id='{COM}' and user_id='{E}'")
+CF2 = str(uuid.uuid4())
+run(f"select public.create_post('{CF2}', 'owner flag post', 'community', '{COM}')", H)
+r, e = js(f"select public.get_post('{CF2}')", E)
+check("a moderator does not get the flag on the owner's post (rank)", r and r["can_moderate"] is False, (r, e))
+run(f"update public.community_members set role='member' where community_id='{COM}' and user_id='{E}'")
+r, e = js(f"select public.get_post('{P1}')", H)
+check("a post outside any community is never flagged for community staff", r and r["can_moderate"] is False, (r, e))
+r, e = js(f"select public.delete_post('{CF}')", H)
+check("what the flag promised works: the owner removes the post", r and r["ok"], (r, e))
+
 # ---------------------------------------------------------------- restrictions and rate limits
 print("== restrictions and rate limits")
 run(f"insert into public.user_restrictions(user_id, kind, reason, created_by) values ('{J}', 'social', 'test', '{F}')")
@@ -704,6 +735,10 @@ check("the author of the tombstone is null", r and any(c["deleted"] and c["autho
 
 # ---------------------------------------------------------------- rollback and re-apply
 print("== rollback")
+eb2 = apply(DOWN2, "rollback")
+check("the staff-flag rollback runs without errors", "ERROR" not in eb2, eb2)
+r, e = js(f"select public.get_post('{PX}')", C)
+check("after it the JSON has no can_moderate key again", r is not None and "can_moderate" not in r, (r, e))
 eb = apply(DOWN, "rollback")
 check("the rollback runs without errors", "ERROR" not in eb, eb)
 check("the post tables are gone", val("select count(*) from pg_class where relname in ('posts','post_media','post_likes','post_comments','comment_likes','post_hashtags') and relnamespace='public'::regnamespace")[0] == "0")
@@ -720,6 +755,8 @@ r, e = js(f"select public.account_delete_begin('{B}', 'user_bx')")
 check("account_delete_begin is the Phase 10 version again (still works)", r is not None and "objects" in r, (r, e))
 e3 = apply(NEW)
 check("re-apply after the rollback works", "ERROR" not in e3, e3)
+e4 = apply(NEW2)
+check("and the staff-flag migration re-applies on top", "ERROR" not in e4, e4)
 check("and the tables are back, empty", val("select count(*) from public.posts")[0] == "0")
 r, e = js("select public.trending_tags(5)", C)
 check("and the functions answer", r == [], (r, e))

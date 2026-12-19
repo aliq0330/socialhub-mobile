@@ -1,0 +1,38 @@
+# Liquid Glass (cam görünümü)
+
+Uygulamanın yüzen ve üste binen yüzeyleri cam olarak çizilir. Tek giriş noktası `src/shared/components/GlassSurface.tsx`; kurallar ve sayılar saf dosyada: `src/core/theme/glass.ts` (testi `src/core/theme/__tests__/glass.test.ts`).
+
+## Üç görünüm
+| Görünüm | Ne zaman | Nasıl çizilir |
+| --- | --- | --- |
+| `native` | iOS 26 ve üstü (`isLiquidGlassAvailable()` ve `isGlassEffectAPIAvailable()` ikisi de doğru) | `expo-glass-effect` `GlassView`: camı işletim sistemi çizer |
+| `blur` | eski iPhone'lar, web; Android'de yalnız Ayarlar'da "Açık" seçilirse | `expo-blur` `BlurView` + ince beyaz yıkama + ince kenar |
+| `flat` | Android (varsayılan), Ayarlar'da "Kapalı", iOS "Saydamlığı Azalt" açıkken | bulanıklıksız, neredeyse opak yüzey (%88–98) + ince kenar |
+
+`GlassProvider` (`src/core/theme/GlassProvider.tsx`, `ThemeProvider` içinde) görünümü **bir kez** belirler; yüzeyler `useGlass()` ile okur, hiçbiri kendi dinleyicisini açmaz. "Saydamlığı Azalt" ve "Kapalı" her zaman kazanır.
+
+## Ayarlar (Ayarlar → Görünüm ve dil)
+- **Cam efekti:** Otomatik / Açık / Kapalı (`settingsStore.glassSetting`, kalıcı). Ekranda "Etkin görünüm" satırı hangi görünümün çalıştığını söyler.
+- **Cam gücü:** Hafif / Standart / Güçlü (`glassIntensity`; yalnız cam açıkken görünür). Bulanıklık, yıkama ve (native) sistem camı türü buna göre değişir.
+- Depolanan değer tanıdık değilse varsayılana düşer (`merge`).
+
+## Nerede cam var
+- Alt sekme çubuğu (yüzen hap, ekranlar altında kayar; `Screen` ve `ProfileScreen` altına sekme yüksekliği kadar boşluk bırakır).
+- Geri düğmesi (`NavBar` → `IconButton variant="glass"`).
+- `Sheet` ve `ActionMenu` (alt sayfa; `flat`ta eski opak yüzey rengini korur).
+- Yorum ve sohbet yazma kutusu.
+- Küçük kontroller (`Chip`, `Segmented`): her biri için ayrı sistem camı çizilmez (listede onlarca olabilir); yalnız ince yıkama + kenar (`liteGlass`).
+- `Screen` arkasında iki soluk renk yıkaması (`GlassBackdrop`): düz grafit zeminde cam gri bir etiket gibi görünürdü; cam kapalıyken çizilmez.
+
+## Bilerek cam olmayan yerler
+- 3D odalar, oyun ekranları ve HUD düğmeleri: GL görüntüsünün üstünde canlı bulanıklık 3D bütçesini (`docs/MOBILE-3D-PERFORMANCE.md`) yer; `hud` değişkeni olduğu gibi kaldı.
+- Kartlar, listeler, form alanları: Apple da camı gezinme ve yüzen kontrollerde kullanır; okunabilirlik için içerik katmanı düz kalır.
+- Yerel yığın başlığı: iOS 26'da `react-native-screens` kendi camını zaten çizer.
+
+## Kural (RULES.md C.10)
+Yeni yüzen/üste binen yüzey `GlassSurface` ile yapılır; ekranda ham `BlurView`/`GlassView` yok. Boyut `contentStyle`e, konum ve kenar boşluğu `style`a yazılır. Yeni renk gerekirse `ColorPalette`e (`glassTint`, `glassFlat`, `glassEdge` gibi) eklenir.
+
+## Doğrulama durumu
+- Saf kurallar birim testli (görünüm seçimi, sayılar, renk yardımcısı, palet).
+- Web dışa aktarımı Chromium'da denendi: `blur` (koyu ve açık tema, üç güç) ve `flat` görünüm, sekme çubuğu, alt sayfa, Ayarlar. Bu tarayıcı görünümü `native` değildir.
+- **iOS 26+ `native` cam ve Android bu oturumda hiç çalıştırılmadı.** `GlassView`'in gerçek telefonda köşe yarıçapı, kenar ve dokunma tepkisi, `isInteractive` davranışı, iOS 27'de çalıştığı **Doğrulanması gerekiyor**.
