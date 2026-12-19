@@ -41,7 +41,7 @@ export function tableLayout(width: number, height: number, insets: Insets): Tabl
   const rackH = metrics.rackH + 12;
   const rack = R(Math.round((width - rackW) / 2), height - insets.bottom - rackH - 4, rackW, rackH);
   const feltTop = insets.top + topH + 2;
-  const feltBottom = rack.y - 24; // own plate sits between the felt and the rack
+  const feltBottom = rack.y - 38; // own plate sits between the felt and the rack
   const felt = R(left + sideW, feltTop, right - left - sideW * 2, Math.max(60, feltBottom - feltTop));
   const sw = Math.max(20, Math.round(metrics.tileW * 0.9));
   const sh = Math.round(sw * 1.38);
@@ -59,7 +59,7 @@ export function tableLayout(width: number, height: number, insets: Insets): Tabl
   const pile = R(Math.round(cx + 6), Math.round(cy - sh / 2), sw, sh);
   const plateH = Math.min(felt.h * 0.9, 150);
   const plate: Record<Rel, Rect> = {
-    0: R(Math.round(rack.x + 8), rack.y - 22, 190, 22),
+    0: R(Math.round(rack.x + 8), rack.y - 34, 190, 30),
     1: R(right - sideW + 2, feltTop + 8, sideW - 4, plateH),
     2: R(Math.round(cx - 95), insets.top + 2, 190, 40),
     3: R(left, feltTop + 8, sideW - 4, plateH),

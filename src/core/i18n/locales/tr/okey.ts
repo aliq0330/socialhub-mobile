@@ -3,6 +3,7 @@ export default {
   subtitle: 'Klasik Okey ve 101 Okey',
   you: 'Sen',
   signIn: 'Çevrimiçi masalar için giriş yapmalısın. Bilgisayara karşı oyun girişsiz de çalışır.',
+  noBackend: 'Çevrimiçi masalar için oyun sunucusu ve hesap gerekir; bu derlemede arka uç yok. Bilgisayara karşı oyun çalışır.',
   card: {
     title: 'Okey',
     subtitle: 'Klasik ve 101 Okey: gerçek oyuncularla veya bilgisayara karşı',

@@ -8,6 +8,8 @@ import { useStyles, type Theme } from '@/core/theme';
 import { useCurrentUserId, useMyProfile } from '@/features/account/public';
 import { Badge, Button, Card, Chip, EmptyState, Notice, Screen, SectionHeader, Segmented, StatCell, Text, TextField } from '@/shared/components';
 
+import { supabase } from '@/services/supabase/client';
+
 import { connectOnline, startPractice } from '../client/start.ts';
 import { currentSession, setSession, useSessionHandle, useSessionState } from '../client/host.ts';
 import { RulesForm } from '../components/RulesForm.tsx';
@@ -76,14 +78,14 @@ export function OkeyLobbyScreen() {
   const history = useOkeyHistory(userId, 8);
   const sum = useMemo(() => totals(stats.data ?? []), [stats.data]);
   const online = state.link === 'open' && !state.local;
+  const backend = supabase !== null;
 
   // One connection to the game server for as long as the lobby is open and the person is signed in.
   useEffect(() => {
-    if (userId === null) return undefined;
-    const s = currentSession();
-    if (!s || s.getState().local) connectOnline(name);
-    return undefined;
-  }, [userId, name, session]);
+    if (userId === null || !backend) return;
+    // Only when nothing is open: a practice game (local session) that was just started must not be replaced.
+    if (!currentSession()) connectOnline(name);
+  }, [userId, backend, name, session]);
   useEffect(() => () => {
     const s = currentSession();
     if (s && !s.getState().room) setSession(null);
@@ -137,7 +139,7 @@ export function OkeyLobbyScreen() {
 
       <View style={styles.col}>
         <SectionHeader title={t('okey.section.play')} />
-        {userId === null ? <Notice tone="info" message={t('okey.signIn')} /> : state.link !== 'open' || state.local ? <Notice tone="info" message={state.link === 'reconnecting' ? t('okey.status.reconnecting') : t('okey.status.connecting')} /> : null}
+        {!backend ? <Notice tone="info" message={t('okey.noBackend')} /> : userId === null ? <Notice tone="info" message={t('okey.signIn')} /> : state.link !== 'open' || state.local ? <Notice tone="info" message={state.link === 'reconnecting' ? t('okey.status.reconnecting') : t('okey.status.connecting')} /> : null}
         <Button label={t('okey.action.quick')} icon="flash-outline" onPress={quick} disabled={!online} />
         <Segmented<'private' | 'public'> accessibilityLabel={t('okey.form.visibility')} value={visibility} onChange={setVisibility}
           options={[{ value: 'private', label: t('okey.form.private') }, { value: 'public', label: t('okey.form.public') }]} />

@@ -106,6 +106,12 @@ export function rackOf(hand: readonly TileId[], previous: Rack | null): Rack {
   const rack: Rack = new Array(RACK_SLOTS).fill(null);
   const left = new Set(hand);
   if (previous) previous.forEach((id, i) => { if (id !== null && left.has(id)) { rack[i] = id; left.delete(id); } });
+  if (!previous) {
+    // A fresh deal fills both rows, like tiles laid out on a real rack: the first half in the upper row, the rest in the lower row.
+    const upper = Math.ceil(hand.length / 2);
+    hand.forEach((id, i) => { rack[i < upper ? i : RACK_COLS + (i - upper)] = id; });
+    return rack;
+  }
   for (const id of hand) {
     if (!left.has(id)) continue;
     const at = rack.indexOf(null);

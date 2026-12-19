@@ -145,7 +145,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
         const top = pile.length ? (pile[pile.length - 1] as TileId) : null;
         const takeable = rel === 3 && drawing && top !== null;
         return (
-          <Pressable key={`d${rel}`} accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} disabled={!takeable} onPress={() => draw('discard')} style={[abs(L.discard[rel]), styles.slot, takeable && styles.slotGlow]}>
+          <Pressable key={`d${rel}`} accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} disabled={!takeable} onPress={() => draw('discard')} style={[abs(L.discard[rel]), styles.slot, top === null && styles.slotEmpty, takeable && styles.slotGlow]}>
             {top !== null ? (
               <Pop tileKey={top}><OkeyTile id={top} okey={view.okey} box={L.small} /></Pop>
             ) : null}
@@ -180,7 +180,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       </View>
 
       {/* hint line */}
-      <View style={[styles.hint, { left: L.felt.x + L.felt.w / 2 - 120, top: L.felt.y + L.felt.h / 2 + L.small.h / 2 + 8 }]} pointerEvents="none">
+      <View style={[styles.hint, { left: L.felt.x + L.felt.w / 2 - 120, top: L.felt.y + L.felt.h / 2 + L.small.h / 2 + 26 }]} pointerEvents="none">
         <Text variant="caption" style={styles.hintText} numberOfLines={2}>
           {view.status !== 'playing' ? t('okey.table.handOver') : drawing ? t('okey.table.hintDraw') : acting ? (is101 && !opened ? t('okey.table.hintOpen') : t('okey.table.hintThrow')) : t('okey.table.waiting', { name: room.seats[view.turn]?.name ?? '' })}
         </Text>
@@ -190,7 +190,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       <View style={[abs(L.top), styles.top]}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.menu')} onPress={onMenu} style={styles.topBtn}><Icon name="menu" size={20} color={TABLE_ART.text} /></Pressable>
         <View style={styles.topRight}>
-          <Text variant="caption" style={styles.topCode}>{room.code}</Text>
+          {state.local ? null : <Text variant="caption" style={styles.topCode}>{room.code}</Text>}
           <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.chat')} onPress={onChat} style={styles.topBtn}><Icon name="chatbubble-ellipses-outline" size={20} color={TABLE_ART.text} /></Pressable>
           {state.link !== 'open' ? <View style={styles.topBtn}><Icon name="cloud-offline-outline" size={20} color={TABLE_ART.hurry} /></View> : null}
         </View>
@@ -270,7 +270,7 @@ function tableBadges(c: { mode: string; team: boolean; fold: boolean; assisted: 
     { key: 'assist', label: c.assisted ? t('okey.badge.assisted') : t('okey.badge.plain'), tone: c.assisted ? 'on' : undefined },
   ];
   if (c.fold) out.push({ key: 'fold', label: t('okey.badge.fold'), tone: 'fold' });
-  out.push({ key: 'hand', label: t('okey.badge.hand', { no: handNo + 1, total: c.hands }) });
+  out.push({ key: 'hand', label: t('okey.badge.hand', { no: handNo, total: c.hands }) });
   return out;
 }
 
@@ -279,10 +279,11 @@ const styles = StyleSheet.create({
   gridH: { position: 'absolute', left: 0, right: 0, top: '50%', height: 1, backgroundColor: TABLE_ART.grid },
   gridV: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: 1, backgroundColor: TABLE_ART.grid },
   slot: { alignItems: 'center', justifyContent: 'center' },
+  slotEmpty: { borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.22)' },
   slotGlow: { borderRadius: 6, borderWidth: 2, borderColor: TILE.select },
   count: { position: 'absolute', right: -6, bottom: -6, minWidth: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: TABLE_ART.rim, alignItems: 'center' },
   countText: { color: TABLE_ART.text, fontSize: 11, lineHeight: 15, fontWeight: '700' },
-  label: { position: 'absolute', bottom: -16, left: 0, right: 0, textAlign: 'center', color: TABLE_ART.textDim, fontSize: 10 },
+  label: { position: 'absolute', bottom: -18, left: -24, right: -24, textAlign: 'center', color: TABLE_ART.textDim, fontSize: 10 },
   backsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
   backsCol: { alignItems: 'center', justifyContent: 'flex-start', overflow: 'hidden' },
   badges: { gap: 4, alignItems: 'flex-end' },

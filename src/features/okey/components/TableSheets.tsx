@@ -132,7 +132,7 @@ export function ResultSheet({ session, state, onLeave }: { session: OkeySession;
   const classic = v.config.mode === 'classic';
   const kind = t(`okey.result.kind.${over.kind}` as 'okey.result.kind.normal');
   return (
-    <Sheet visible title={gameOver ? t('okey.result.gameOver') : t('okey.result.handOver', { no: over.handNo + 1 })} onClose={gameOver ? onLeave : () => session.nextHand()} dim={false}>
+    <Sheet visible title={gameOver ? t('okey.result.gameOver') : t('okey.result.handOver', { no: over.handNo })} onClose={gameOver ? onLeave : () => session.nextHand()} dim={false}>
       <View style={styles.col}>
         <Text variant="caption" tone="secondary">
           {over.finisher === null ? t('okey.result.draw') : t('okey.result.finishedBy', { name: state.room.seats[over.finisher]?.name ?? '', kind })}

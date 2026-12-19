@@ -40,12 +40,13 @@ function SeatPlateBase({ seat, score, tiles, active, clock, opened, tint, width,
     >
       <View style={[styles.tint, { backgroundColor: tint }]} />
       <View style={compact ? styles.colCompact : styles.row}>
-        <Avatar name={name} size={compact ? 26 : 30} uri={seat?.avatar ?? null} online={seat?.presence === 'online' && !bot} />
-        <View style={styles.texts}>
-          <Text variant="caption" numberOfLines={1} style={styles.name}>{name}</Text>
-          <Text variant="caption" numberOfLines={1} style={styles.sub}>
-            {sub ? `${sub} · ` : ''}{t('okey.seat.score', { score })}{tiles !== null ? ` · ${tiles}` : ''}
+        <Avatar name={name} size={compact ? 26 : 28} uri={seat?.avatar ?? null} online={seat?.presence === 'online' && !bot} />
+        <View style={[styles.texts, compact && styles.textsCompact]}>
+          <Text variant="caption" numberOfLines={1} style={[styles.name, compact && styles.center]}>{name}</Text>
+          <Text variant="caption" numberOfLines={1} style={[styles.sub, compact && styles.center]}>
+            {!compact && sub ? `${sub} · ` : ''}{t('okey.seat.score', { score })}{tiles !== null ? ` · ${tiles}` : ''}
           </Text>
+          {compact && sub ? <Text variant="caption" numberOfLines={1} style={[styles.sub, styles.center]}>{sub}</Text> : null}
         </View>
         {bot ? <Icon name="hardware-chip-outline" size={14} color={TABLE_ART.text} /> : null}
         {opened ? <Icon name="checkmark-circle" size={14} color={TABLE_ART.turn} /> : null}
@@ -60,11 +61,13 @@ function SeatPlateBase({ seat, score, tiles, active, clock, opened, tint, width,
 export const SeatPlate = memo(SeatPlateBase);
 
 const styles = StyleSheet.create({
-  plate: { borderRadius: 12, borderWidth: 1.5, padding: 5, justifyContent: 'center', overflow: 'visible' },
+  plate: { borderRadius: 12, borderWidth: 1.5, padding: 4, justifyContent: 'center', overflow: 'visible' },
   active: { shadowColor: '#FFD54A', shadowOpacity: 0.8, shadowRadius: 8, shadowOffset: { width: 0, height: 0 }, elevation: 6 },
   tint: { position: 'absolute', left: 0, top: 6, bottom: 6, width: 3, borderRadius: 2 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 4 },
-  colCompact: { alignItems: 'center', gap: 2 },
+  colCompact: { alignItems: 'center', gap: 2, width: '100%' },
+  textsCompact: { alignSelf: 'stretch', alignItems: 'center' },
+  center: { textAlign: 'center', alignSelf: 'stretch' },
   texts: { flexShrink: 1, minWidth: 0 },
   name: { color: TABLE_ART.text, fontWeight: '700' },
   sub: { color: TABLE_ART.textDim, fontSize: 11, lineHeight: 14 },

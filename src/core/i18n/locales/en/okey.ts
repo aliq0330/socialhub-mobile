@@ -3,6 +3,7 @@ export default {
   subtitle: 'Classic Okey and 101 Okey',
   you: 'You',
   signIn: 'Sign in to play at online tables. Games against the computer work without an account.',
+  noBackend: 'Online tables need the game server and an account; this build has no backend. Games against the computer work.',
   card: {
     title: 'Okey',
     subtitle: 'Classic and 101 Okey: with real players or against the computer',
