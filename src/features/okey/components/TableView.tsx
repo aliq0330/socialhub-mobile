@@ -8,7 +8,7 @@ import { Button, Icon, Sheet, Text } from '@/shared/components';
 
 import { groundTile } from '../engine/view.ts';
 import type { OkeySession, SessionState } from '../client/session.ts';
-import { addTargets, groupsOfRack, islekTiles, openableGroups, planAutoAdd } from '../client/rackModel.ts';
+import { addPlans, groupsOfRack, islekTiles, openableGroups, planAutoAdd } from '../client/rackModel.ts';
 import { relOf, tableLayout } from '../client/tableLayout.ts';
 import { turnColor } from '../client/turnColor.ts';
 import type { Rect, Rel } from '../client/tableLayout.ts';
@@ -19,10 +19,12 @@ import { leftoverPoints } from '../engine/tiles.ts';
 import type { Seat } from '../engine/types.ts';
 import { TURN_MS } from '../engine/types.ts';
 import { MELD_OWNER, TABLE_ART, TILE } from './art.ts';
+import { Blink } from './Blink.tsx';
 import { MeldsView } from './MeldsView.tsx';
 import { OkeyTile, TileBack } from './OkeyTile.tsx';
 import { RackView } from './RackView.tsx';
 import { SeatPlate } from './SeatPlate.tsx';
+import { ScoreSheet } from './ScoreSheet.tsx';
 import { useNow } from './useNow.ts';
 
 type T = ReturnType<typeof useT>;
@@ -50,20 +52,6 @@ function Pop({ tileKey, children }: { tileKey: number | string; children: React.
   return <Animated.View style={{ transform: [{ scale: v }] }}>{children}</Animated.View>;
 }
 
-/** A soft green pulse over a place the player may take a tile from (not too bright). */
-function Blink({ radius = 6 }: { radius?: number }) {
-  const [v] = useState(() => new Animated.Value(0.15));
-  useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(v, { toValue: 0.75, duration: 850, useNativeDriver: true }),
-      Animated.timing(v, { toValue: 0.15, duration: 850, useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [v]);
-  return <Animated.View pointerEvents="none" style={[styles.blink, { borderRadius: radius, opacity: v }]} />;
-}
-
 interface Confirm { title: string; body: string; go: string; run: () => void }
 
 /** The landscape Okey table: felt in two halves, four seats with the corner ground slots, indicator and draw pile, melds and the pairs strip, the rack with its buttons, and (101, my turn) the action column and the turn clock. */
@@ -75,6 +63,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   const room = state.room;
   const [selected, setSelected] = useState<TileId | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [scoreOpen, setScoreOpen] = useState(false);
   const [banner, setBanner] = useState<string | null>(null);
   // the action column (101, my turn) is the only thing that needs the room right of the pairs strip: on other turns the felt takes it
   const actionCol = view !== null && view.config.mode === 'e101' && view.turn === view.seat && view.status === 'playing';
@@ -114,6 +103,8 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   const open = is101 ? openableGroups(rack, view.okey) : null;
   const clockFrac = clockOn ? Math.max(0, Math.min(1, (state.turnEndsAt - now) / TURN_MS)) : null;
   const seatOf = (rel: Rel): Seat => (((me + rel) % 4) as Seat);
+  // opened with runs/sets: more pairs may be laid once somebody has opened with pairs; a pair opener may always lay more
+  const tablePairs = view.melds.some((m) => m.meld.kind === 'pair');
   const takenInHand = view.fromGround !== null && view.hand.includes(view.fromGround);
   const draw = (from: 'pile' | 'discard') => {
     if (!drawing) return;
@@ -140,7 +131,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
     setConfirm({ title: t('okey.confirm.wrongOpenTitle'), body: t('okey.confirm.wrongOpenPoints', { points: open.points, limit: view.limit.points }), go: t('okey.confirm.wrongOpenGo'), run: () => session.move({ t: 'open', groups: valid.length ? valid : all }) });
   };
   const attemptPairs = () => {
-    if (!acting || !open || (opened && !byPairs)) return;
+    if (!acting || !open || (opened && !byPairs && !tablePairs)) return;
     const valid = open.pairs;
     const twos = groupsOfRack(rack).filter((g) => g.length === 2);
     if (opened) { if (valid.length === 0) say(t('okey.toast.pairsFirst')); else session.move({ t: 'openPairs', pairs: valid }); return; }
@@ -164,7 +155,9 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
 
   const showActions = is101 && mine;
   const islek = acting ? islekTiles(view) : undefined;
-  const aimed = acting && selected !== null && opened && !byPairs && is101 ? addTargets(view, selected) : [];
+  const canAdd = acting && selected !== null && opened && !byPairs && is101;
+  // where the selected tile fits (assisted tables only): the empty cell at the end of each meld it can join
+  const aims = canAdd && view.config.assisted && selected !== null ? addPlans(view, selected) : [];
   const pillValue = !is101 ? null : opened ? view.hand.reduce((sum, id) => sum + leftoverPoints(id, view.okey), 0) : (open?.points ?? 0);
   const hint = view.status !== 'playing' ? t('okey.table.handOver')
     : drawing ? t('okey.table.hintDraw')
@@ -203,7 +196,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       {/* sets and runs: both halves are a 13 x 13 grid, column k = tile number k */}
       <View style={abs(L.felt)} pointerEvents="box-none">
         <View style={{ position: 'absolute', left: 3, top: 3, width: L.felt.w - 6, height: L.felt.h - 6 }} pointerEvents="box-none">
-          <MeldsView melds={view.melds} okey={view.okey} layout={L} targets={aimed}
+          <MeldsView melds={view.melds} okey={view.okey} layout={L} aims={aims} canAdd={canAdd}
             onAdd={(id) => { if (selected !== null) { session.move({ t: 'add', tile: selected, meld: id }); setSelected(null); } }} />
         </View>
       </View>
@@ -258,6 +251,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
         <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.menu')} onPress={onMenu} style={styles.topBtn}><Icon name="menu" size={20} color={TABLE_ART.text} /></Pressable>
         <View style={styles.topRight}>
           {state.local ? null : <Text variant="caption" style={styles.topCode}>{room.code}</Text>}
+          <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.scores')} onPress={() => setScoreOpen(true)} style={styles.topBtn}><Icon name="podium-outline" size={20} color={TABLE_ART.text} /></Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.chat')} onPress={onChat} style={styles.topBtn}><Icon name="chatbubble-ellipses-outline" size={20} color={TABLE_ART.text} /></Pressable>
           {state.link !== 'open' ? <View style={styles.topBtn}><Icon name="cloud-offline-outline" size={20} color={TABLE_ART.hurry} /></View> : null}
         </View>
@@ -275,7 +269,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       {showActions ? (
         <View style={[abs(L.actions), styles.actions101]} pointerEvents="box-none">
           <ActionButton label={t('okey.action.openSeries')} icon="albums-outline" enabled={acting && !byPairs} onPress={attemptSeries} />
-          <ActionButton label={t('okey.action.openPairsBtn')} icon="copy-outline" enabled={acting && (!opened || byPairs)} onPress={attemptPairs} />
+          <ActionButton label={t('okey.action.openPairsBtn')} icon="copy-outline" enabled={acting && (!opened || byPairs || tablePairs)} onPress={attemptPairs} />
           <ActionButton label={t('okey.action.takeBack')} enabled={acting && (view.laid || takenInHand)} onPress={attemptTakeBack} />
           <ActionButton label={t('okey.action.addTiles')} enabled={acting && opened && !byPairs && view.hand.length > 1} onPress={attemptAdd} />
         </View>
@@ -318,6 +312,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       {banner ? (
         <View pointerEvents="none" style={styles.bannerWrap}><View style={styles.banner}><Text variant="caption" style={styles.bannerText}>{banner}</Text></View></View>
       ) : null}
+      <ScoreSheet visible={scoreOpen} onClose={() => setScoreOpen(false)} state={state} />
       <Sheet visible={confirm !== null} title={confirm?.title ?? ''} onClose={() => setConfirm(null)}>
         <View style={{ gap: 12 }}>
           <Text variant="body">{confirm?.body ?? ''}</Text>
@@ -385,7 +380,6 @@ const styles = StyleSheet.create({
   gridV: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: 2, backgroundColor: 'rgba(214,190,140,0.35)' },
   slot: { alignItems: 'center', justifyContent: 'center' },
   slotEmpty: { borderRadius: 6, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.22)' },
-  blink: { position: 'absolute', left: -2, right: -2, top: -2, bottom: -2, borderWidth: 2, borderColor: '#46B364', backgroundColor: 'rgba(70,179,100,0.14)' },
   count: { position: 'absolute', right: -6, bottom: -6, minWidth: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: TABLE_ART.rim, alignItems: 'center' },
   countText: { color: TABLE_ART.text, fontSize: 11, lineHeight: 15, fontWeight: '700' },
   label: { position: 'absolute', bottom: -18, left: -24, right: -24, textAlign: 'center', color: TABLE_ART.textDim, fontSize: 10 },

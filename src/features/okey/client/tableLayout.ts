@@ -114,7 +114,7 @@ export function tableLayout(width: number, height: number, insets: Insets, withA
   const hint = R(Math.max(left, rack.x - 150), rack.y - 32, Math.max(90, Math.min(150, rack.x - left - 4)), 30);
   const actions = R(pairs.x + pairs.w + (withActions ? gap : 0), feltTop, actW, feltH);
   const pill = R(infoX, rack.y - 30, infoW, 24);
-  const timer = R(left + 44, insets.top + 10, Math.max(60, usable - 44 - 96), 18);
+  const timer = R(left + 44, insets.top + 10, Math.max(60, usable - 44 - 140), 18);
   const actionW = Math.max(52, Math.min(78, Math.round((width - rackW) / 2 - 14)));
   const seriDiz = R(Math.min(right - actionW, rack.x + rack.w + 6), rack.y + 4, actionW, rackH - 8);
   const ciftDiz = R(Math.max(left, rack.x - actionW - 6), rack.y + 4, actionW, rackH - 8);

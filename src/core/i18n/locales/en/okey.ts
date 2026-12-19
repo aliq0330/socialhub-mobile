@@ -125,6 +125,7 @@ export default {
     waiting: '{{name}} is playing',
     limitLine: 'Opening limit: {{points}} points / {{pairs}} pairs',
     hintUseTaken: 'Add the tile you took from the ground to a meld (or put it back with Take Back)',
+    scores: 'Scoreboard',
     clock: 'Time',
     handOver: 'Hand over',
   },
@@ -201,6 +202,12 @@ export default {
     kicked: 'The host removed you from the table.',
     replaced: 'You connected from another device; this session has ended.',
     back: 'Back to Okey',
+  },
+  score: {
+    hand: 'Hand {{no}}',
+    total: 'Total',
+    rule101: 'Lowest total wins.',
+    ruleClassic: 'Highest total wins.',
   },
   result: {
     handOver: 'Hand {{no}} is over',

@@ -1089,7 +1089,19 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Doğrulanmadı (açıkça):** yerel sekmeler, `formSheet`, iOS 27 cam malzemesi, Expo Go ikilisinde modüllerin varlığı, klavyeyle `fitToContents`, alt boşluk tahmini. Etiket: `UI_ONLY`; `DEVICE_TESTED` değil.
 - **Kapsam dışı (bilerek):** 3D oda/oyun/HUD sayfaları (`dim={false}` ve `world/components/Sheet.tsx`), yerel başlık çubuğu özelleştirmesi, `GlassContainer` morph.
 
+## 10bx. Okey 101: işlek yuvası, seriden sonra çift indirme, skor tabelası (2026-12-19, dal `claude/hopeful-pasteur-5jzytp`, sahibin isteği: "bir taş birden fazla yere işlek olabilir ... yeşil yansın ... seri açtıktan sonra çift açan varsa çiftlerimizi indirebiliriz ... skor tabelası ilk el dahi olsa olmalı ... yap ve merge et")
+- **İşlek yuvası (yalnız yardımlı):** taş seçilince, işleneceği yerin **boş hücresi** yeşil nabızla yanar (kırmızı 789'un solunda kırmızı 6; 5'li perin sağı; 12'li perin solu). Bir taş birden çok yere uyuyorsa hepsi yanar; hücreye ya da pere dokununca taş işlenir. Yardımsız masada işaret yok ama pere dokunup deneme (yanlış = 101) sürüyor. `meldGrid.growthCol`, `rackModel.addPlans`, `components/{MeldsView,Blink}.tsx`.
+- **Çift indirme:** seriyle açan, masada başkasının çifti varsa kendi çiftlerini de indirebilir (`planOpenPairs`); çiftle açan zaten her zaman daha çift açabilir (testle doğrulandı). Masada çift yokken seriyle açanın çift indirmesi reddedilir (ceza yok). **Yorum:** sahibin cümlesi "çiftlerimizi indirebiliriz" diye okundu; gerçek oyundaki kuralı kaynaklarda bulamadım.
+- **Skor tabelası:** üst çubukta kürsü düğmesi, ilk elde de açılır: her koltuk, el başına sütun (biten elin puanı, süren el "…"), toplam; 101'de en düşük, klasikte en yüksek kazanır (`components/ScoreSheet.tsx`). Yeni metinler tr/en (`okey.table.scores`, `okey.score.*`).
+- **Testler (çalıştırıldı):** `tsc` temiz; `npm test` 1462/1462 (yeni: `pairsAfterSeries.test.ts` 3, `meldGrid.test.ts` +1 yuva sütunu ve çok yerli taş); lint 0 hata; `i18n:check` 63/63; web'de skor tabelası Chromium'da görüldü (844x390, ilk el).
+- **DOĞRULANMADI:** işlek yuvasının ekranda görünüşü (yardımlı masada açılmış oyuncuyla web'de sürülemedi; yalnız birim test ve kod), telefon (`DEVICE_TESTED` yok), seriden sonra çift indirmenin gerçek oyun kuralı olduğu.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-19 (yirmi üçüncü kayıt)
+- **Görev:** Okey 101: işlek yuvası (yeşil nabız), seriden sonra çift indirme, skor tabelası (bölüm 10bx); sahibin "merge et" onayıyla.
+- **Son durum:** `tsc` temiz; `npm test` 1462/1462; lint 0 hata; i18n 63/63; **telefonda denenmedi; işlek yuvası ekranda görülmedi.**
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-19 (yirmi ikinci kayıt)
 - **Görev:** Yerel iOS görünümü: gerçek sekme çubuğu + yerel alt sayfalar, ayarla açılan ve varsayılan kapalı (bölüm 10bw). Not: PR #120 (sekme animasyonu) sahibin "merge et" onayıyla birleştirildi; Deploy ve EAS yayını yeşil.
 - **Önemli dosyalar:** `app/(tabs)/_layout.tsx`, `src/core/navigation/{nativeUi.ts,NativeUiBoundary.tsx,useTabBarSpace.ts,tabs.ts}`, `src/shared/components/{Sheet,NativeSheet}.tsx`, `src/store/settingsStore.ts`, `src/core/screens/{SettingsScreen,ProfileScreen}.tsx`, `docs/LIQUID-GLASS.md`.

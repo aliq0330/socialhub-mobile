@@ -49,7 +49,8 @@ export function planOpen(hs: HandState, config: GameConfig, seat: Seat, groups: 
 }
 
 export function planOpenPairs(hs: HandState, config: GameConfig, seat: Seat, pairs: readonly (readonly TileId[])[]): ErrorCode | OpenPlan {
-  if (hs.opened[seat] && !hs.openedByPairs[seat]) return 'bad_action';
+  // Opened with sets/runs: more pairs may be laid only once someone has opened with pairs (their pairs are on the table). A pair opener may always lay more.
+  if (hs.opened[seat] && !hs.openedByPairs[seat] && !hs.melds.some((m) => m.meld.kind === 'pair')) return 'bad_action';
   if (pairs.length === 0) return 'bad_action';
   const all = pairs.flat();
   const bad = uniqueInHand(hs, seat, all);
