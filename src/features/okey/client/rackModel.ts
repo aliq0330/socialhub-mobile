@@ -1,6 +1,7 @@
 import type { Rack } from '../engine/assist.ts';
 import { RACK_COLS, RACK_SLOTS } from '../engine/assist.ts';
 import { extendMeld, meldPoints, readMeld, readPair } from '../engine/melds.ts';
+import type { Meld } from '../engine/melds.ts';
 import type { Okey, TileId } from '../engine/tiles.ts';
 import { faceOf, isWild } from '../engine/tiles.ts';
 import type { Action } from '../engine/types.ts';
@@ -123,10 +124,21 @@ export function planAutoAdd(view: PlayerView): Action[] {
 }
 
 
-/** Table melds (not pairs) a tile can be added to: the targets that glow when the tile is selected. */
-export function addTargets(view: PlayerView, id: TileId): number[] {
+/** Every table meld (not pairs) a tile can be added to, with the meld it would become. One tile can fit several places. */
+export function addPlans(view: PlayerView, id: TileId): { id: number; next: Meld }[] {
   if (isWild(id, view.okey)) return [];
-  return view.melds.filter((m) => m.meld.kind !== 'pair' && extendMeld(m.meld, id, view.okey) !== null).map((m) => m.id);
+  const out: { id: number; next: Meld }[] = [];
+  for (const m of view.melds) {
+    if (m.meld.kind === 'pair') continue;
+    const next = extendMeld(m.meld, id, view.okey);
+    if (next) out.push({ id: m.id, next });
+  }
+  return out;
+}
+
+/** Ids of the melds a tile can be added to. */
+export function addTargets(view: PlayerView, id: TileId): number[] {
+  return addPlans(view, id).map((p) => p.id);
 }
 
 /** "İşlek" tiles: the ones in my hand that fit a meld on the table right now (never the okey, never the last tile). Assisted tables only. */

@@ -125,6 +125,7 @@ export default {
     waiting: '{{name}} oynuyor',
     limitLine: 'Açma sınırı: {{points}} puan / {{pairs}} çift',
     hintUseTaken: 'Yerden aldığın taşı masaya işle (ya da Geri Topla ile bırak)',
+    scores: 'Skor tablosu',
     clock: 'Süre',
     handOver: 'El bitti',
   },
@@ -201,6 +202,12 @@ export default {
     kicked: 'Masa kurucusu seni masadan çıkardı.',
     replaced: 'Başka bir cihazdan bağlandın; bu cihazdaki oturum kapandı.',
     back: 'Okey ana sayfasına dön',
+  },
+  score: {
+    hand: 'El {{no}}',
+    total: 'Toplam',
+    rule101: 'En düşük toplam kazanır.',
+    ruleClassic: 'En yüksek toplam kazanır.',
   },
   result: {
     handOver: '{{no}}. el bitti',

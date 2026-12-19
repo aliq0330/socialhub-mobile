@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { readMeld } from '../../engine/melds.ts';
+import { extendMeld, readMeld } from '../../engine/melds.ts';
 import { makeConfig } from '../../engine/config.ts';
 import { newGame } from '../../engine/game.ts';
 import { makeTile as T, seededRng } from '../../engine/tiles.ts';
 import type { Okey } from '../../engine/tiles.ts';
 import type { OnTable } from '../../engine/types.ts';
 import { viewFor } from '../../engine/view.ts';
-import { GRID_COLS, placeMelds, placePairs, spanOf } from '../meldGrid.ts';
-import { addTargets, islekTiles } from '../rackModel.ts';
+import { GRID_COLS, growthCol, placeMelds, placePairs, spanOf } from '../meldGrid.ts';
+import { addPlans, addTargets, islekTiles } from '../rackModel.ts';
 import { tableLayout } from '../tableLayout.ts';
 
 const okey: Okey = { color: 3, value: 9, runWrap: false };
@@ -91,4 +91,25 @@ test('işlek: only on assisted 101 tables, on my turn, after opening by series; 
   const plain = newGame(makeConfig('e101', { assisted: false }), seededRng(3), 0);
   Object.assign(plain.hand, { okey, turn: 0, phase: 'act', hands: [[T(0, 10), T(1, 4)], ...plain.hand.hands.slice(1)], opened: [true, false, false, false], melds: [{ id: 1, owner: 1, meld: run(0, 11, 13) }] });
   assert.equal(islekTiles(viewFor(plain, 0)).size, 0, 'no marker on an unassisted table');
+});
+
+test('the empty cell where a tile would go: left of a run, right of a short set, left of a high set; one tile may fit several places', () => {
+  const grow = (m: ReturnType<typeof run>, id: number) => extendMeld(m, id, okey) as NonNullable<ReturnType<typeof extendMeld>>;
+  const r = run(0, 7, 9);
+  assert.equal(growthCol(r, grow(r, T(0, 6))), 6, 'red 6 goes left of the red 7-8-9');
+  assert.equal(growthCol(r, grow(r, T(0, 10))), 10, 'red 10 goes right');
+  const lowSet = set(5, [0, 1, 2]);
+  assert.equal(growthCol(lowSet, grow(lowSet, T(3, 5))), 8, 'a set of 5s grows to the right of 5..7');
+  const highSet = set(12, [0, 1, 2]);
+  assert.equal(growthCol(highSet, grow(highSet, T(3, 12))), 9, 'a set of 12s grows to the left of 10..12');
+  // a red 6 fits the red 7-8-9 (left) and a set of 6s
+  const g = newGame(makeConfig('e101', { assisted: true }), seededRng(3), 0);
+  const hs = g.hand;
+  hs.okey = okey; hs.turn = 0; hs.phase = 'act'; hs.status = 'playing';
+  hs.hands[0] = [T(0, 6), T(1, 1), T(2, 3)];
+  hs.opened[0] = true;
+  hs.melds = [{ id: 1, owner: 1, meld: run(0, 7, 9) }, { id: 2, owner: 2, meld: set(6, [1, 2, 3]) }];
+  const v = viewFor(g, 0);
+  assert.deepEqual(addPlans(v, T(0, 6)).map((p) => p.id), [1, 2], 'two places for one tile');
+  assert.deepEqual(addTargets(v, T(1, 1)), []);
 });

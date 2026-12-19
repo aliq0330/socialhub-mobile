@@ -1055,7 +1055,19 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Sınır (açıkça):** süre yalnız insan oyuncularda var; bilgisayar (bot) oyuncunun levhası eskisi gibi sarı "sıra onda" çerçevesi alır, halka çalışmaz (bot zaten 1-2 sn'de oynuyor). Halka 0.95/0.5/0.2 değerleriyle web'de görüldü (tam yeşil, yarım sarı, kısa kırmızı) ama gerçek bir insan rakiple denenmedi; telefonda denenmedi (`DEVICE_TESTED` yok).
 - **Testler (çalıştırıldı):** `tsc` temiz; `npm test` 1458/1458 (yeni `turnColor.test.ts`: renk eşikleri, sıçrama yok, eylem sütunsuz yerleşim 5 ekranda); lint 0 hata (230 uyarı); web dışa aktarımı Chromium'da 932x430 ve 844x390.
 
+## 10bt. Okey 101: işlek yuvası, seriden sonra çift indirme, skor tabelası (2026-12-19, dal `claude/hopeful-pasteur-5jzytp`, sahibin isteği: "bir taş birden fazla yere işlek olabilir ... yeşil yansın ... seri açtıktan sonra çift açan varsa çiftlerimizi indirebiliriz ... skor tabelası ilk el dahi olsa olmalı ... yap ve merge et")
+- **İşlek yuvası (yalnız yardımlı):** taş seçilince, işleneceği yerin **boş hücresi** yeşil nabızla yanar (kırmızı 789'un solunda kırmızı 6; 5'li perin sağı; 12'li perin solu). Bir taş birden çok yere uyuyorsa hepsi yanar; hücreye ya da pere dokununca taş işlenir. Yardımsız masada işaret yok ama pere dokunup deneme (yanlış = 101) sürüyor. `meldGrid.growthCol`, `rackModel.addPlans`, `components/{MeldsView,Blink}.tsx`.
+- **Çift indirme:** seriyle açan, masada başkasının çifti varsa kendi çiftlerini de indirebilir (`planOpenPairs`); çiftle açan zaten her zaman daha çift açabilir (testle doğrulandı). Masada çift yokken seriyle açanın çift indirmesi reddedilir (ceza yok). **Yorum:** sahibin cümlesi "çiftlerimizi indirebiliriz" diye okundu; gerçek oyundaki kuralı kaynaklarda bulamadım.
+- **Skor tabelası:** üst çubukta kürsü düğmesi, ilk elde de açılır: her koltuk, el başına sütun (biten elin puanı, süren el "…"), toplam; 101'de en düşük, klasikte en yüksek kazanır (`components/ScoreSheet.tsx`). Yeni metinler tr/en (`okey.table.scores`, `okey.score.*`).
+- **Testler (çalıştırıldı):** `tsc` temiz; `npm test` 1462/1462 (yeni: `pairsAfterSeries.test.ts` 3, `meldGrid.test.ts` +1 yuva sütunu ve çok yerli taş); lint 0 hata; `i18n:check` 63/63; web'de skor tabelası Chromium'da görüldü (844x390, ilk el).
+- **DOĞRULANMADI:** işlek yuvasının ekranda görünüşü (yardımlı masada açılmış oyuncuyla web'de sürülemedi; yalnız birim test ve kod), telefon (`DEVICE_TESTED` yok), seriden sonra çift indirmenin gerçek oyun kuralı olduğu.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-19 (on dokuzuncu kayıt)
+- **Görev:** Okey 101: işlek yuvası (yeşil nabız), seriden sonra çift indirme, skor tabelası (bölüm 10bt); sahibin "merge et" onayıyla.
+- **Son durum:** `tsc` temiz; `npm test` 1462/1462; lint 0 hata; i18n 63/63; **telefonda denenmedi; işlek yuvası ekranda görülmedi.**
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-19 (on sekizinci kayıt)
 - **Görev:** Okey 101: süre halkası (levha çerçevesi), çekme yerinde yeşil nabız, sıra bende değilken geniş fanila (bölüm 10bs); sahibin "merge et" onayıyla.
 - **Son durum:** `tsc` temiz; `npm test` 1458/1458; lint 0 hata; **telefonda denenmedi.** Bot oyuncuda halka yok (yalnız insanda süre var).

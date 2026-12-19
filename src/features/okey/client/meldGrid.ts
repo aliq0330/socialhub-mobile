@@ -50,3 +50,10 @@ export function placePairs(melds: readonly OnTable[]): PairSpot[] {
   const cap = PAIR_LANES * GRID_ROWS;
   return list.map((m, i) => { const k = Math.min(i, cap - 1); return { id: m.id, lane: Math.floor(k / GRID_ROWS), row: k % GRID_ROWS }; });
 }
+
+/** The column (1..13) of the cell a meld gains when it grows into `next`: the empty place where the tile would go. */
+export function growthCol(old: TableMeld, next: TableMeld): number {
+  const a = spanOf(old);
+  const b = spanOf(next);
+  return b.col < a.col ? b.col : a.col + a.len;
+}
