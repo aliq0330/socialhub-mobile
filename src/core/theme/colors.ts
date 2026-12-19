@@ -58,6 +58,10 @@ export interface ColorPalette {
   slate: string;
   slateDim: string;
   slateAccent: string;
+  /** Liquid Glass (`glass.ts`): the wash laid over a blur, the solid used when there is no blur, and the colour of the thin edge. */
+  glassTint: string;
+  glassFlat: string;
+  glassEdge: string;
   /** Switch knob. */
   knob: string;
 }
@@ -100,6 +104,9 @@ export const darkColors: ColorPalette = {
   slate: '#33383F',
   slateDim: '#D9D1C5',
   slateAccent: '#F8B88C',
+  glassTint: '#FFFFFF',
+  glassFlat: '#2B2824',
+  glassEdge: '#FFFFFF',
   knob: '#FBF8F3',
 };
 
@@ -141,5 +148,8 @@ export const lightColors: ColorPalette = {
   slate: '#33383F',
   slateDim: '#D9D1C5',
   slateAccent: '#F8B88C',
+  glassTint: '#FFFFFF',
+  glassFlat: '#FFFFFF',
+  glassEdge: '#FFFFFF',
   knob: '#FBF8F3',
 };

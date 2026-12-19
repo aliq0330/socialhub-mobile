@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import { isGlassIntensity, isGlassSetting, type GlassIntensity, type GlassSetting } from '@/core/theme/glass';
+
 export type ThemePreference = 'dark' | 'light' | 'system';
 /** 3D quality: `auto` starts at medium and steps down when frames drop (src/features/world/rendering/three/quality.ts). */
 export type GraphicsQuality = 'auto' | 'low' | 'medium' | 'high';
@@ -13,11 +15,16 @@ interface SettingsState {
   /** Anonymous usage analytics (docs/ANALYTICS_SPECIFICATION.md). On by default; the person can switch it off in Settings. */
   analyticsEnabled: boolean;
   graphicsQuality: GraphicsQuality;
+  /** Liquid Glass: `auto` = the best look the device offers, `on` = also the (experimental) Android blur, `off` = flat surfaces. */
+  glassSetting: GlassSetting;
+  glassIntensity: GlassIntensity;
   setThemePreference: (preference: ThemePreference) => void;
   setModuleOverride: (moduleId: string, enabled: boolean) => void;
   clearModuleOverrides: () => void;
   setAnalyticsEnabled: (enabled: boolean) => void;
   setGraphicsQuality: (quality: GraphicsQuality) => void;
+  setGlassSetting: (setting: GlassSetting) => void;
+  setGlassIntensity: (intensity: GlassIntensity) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -27,12 +34,16 @@ export const useSettingsStore = create<SettingsState>()(
       moduleOverrides: {},
       analyticsEnabled: true,
       graphicsQuality: 'auto',
+      glassSetting: 'auto',
+      glassIntensity: 'regular',
       setThemePreference: (themePreference) => set({ themePreference }),
       setModuleOverride: (moduleId, enabled) =>
         set((state) => ({ moduleOverrides: { ...state.moduleOverrides, [moduleId]: enabled } })),
       clearModuleOverrides: () => set({ moduleOverrides: {} }),
       setAnalyticsEnabled: (analyticsEnabled) => set({ analyticsEnabled }),
       setGraphicsQuality: (graphicsQuality) => set({ graphicsQuality }),
+      setGlassSetting: (glassSetting) => set({ glassSetting }),
+      setGlassIntensity: (glassIntensity) => set({ glassIntensity }),
     }),
     {
       name: 'socialhub.settings.v1',
@@ -42,7 +53,19 @@ export const useSettingsStore = create<SettingsState>()(
         moduleOverrides: state.moduleOverrides,
         analyticsEnabled: state.analyticsEnabled,
         graphicsQuality: state.graphicsQuality,
+        glassSetting: state.glassSetting,
+        glassIntensity: state.glassIntensity,
       }),
+      // A stored value that is not one of ours (older app, hand-edited) falls back to the default instead of breaking the look.
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<SettingsState>;
+        return {
+          ...current,
+          ...saved,
+          glassSetting: isGlassSetting(saved.glassSetting) ? saved.glassSetting : current.glassSetting,
+          glassIntensity: isGlassIntensity(saved.glassIntensity) ? saved.glassIntensity : current.glassIntensity,
+        };
+      },
     },
   ),
 );

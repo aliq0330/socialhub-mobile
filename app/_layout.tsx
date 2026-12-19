@@ -62,6 +62,7 @@ function RootStack() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="create" options={{ headerShown: false, presentation: 'modal' }} />
           <Stack.Screen name="post/[id]" options={{ title: t('posts.detail.title') }} />
+          <Stack.Screen name="post/[id]/media" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="compose" options={{ title: t('posts.compose.title') }} />
           <Stack.Screen name="tag/[tag]" options={{ title: t('posts.tag.title') }} />
           <Stack.Screen name="community/[id]/posts" options={{ title: t('posts.community.title') }} />

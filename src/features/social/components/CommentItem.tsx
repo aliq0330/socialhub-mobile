@@ -64,10 +64,10 @@ export function CommentItem({ comment, post, threadAuthorId, onReply, onEdit }: 
     setProblem(null);
     like.mutate({ id: comment.id, liked: !comment.likedByMe }, { onError: (e) => setProblem(errorText(e, t('messages.errors.unknown'))) });
   };
-  const askDelete = () =>
+  const askDelete = (asStaff = false) =>
     confirmAction({
       title: t('posts.comment.deleteTitle'),
-      message: t('posts.comment.deleteText'),
+      message: asStaff ? t('posts.comment.removeStaffText') : t('posts.comment.deleteText'),
       confirmLabel: t('posts.comment.deleteConfirm'),
       cancelLabel: t('posts.card.cancel'),
       destructive: true,
@@ -76,8 +76,9 @@ export function CommentItem({ comment, post, threadAuthorId, onReply, onEdit }: 
 
   const actions: MenuAction[] = [
     ...(comment.mine ? [{ key: 'edit', label: t('posts.comment.edit'), icon: 'pen' as const, onPress: () => onEdit(comment) }] : []),
-    ...(comment.mine || post.mine ? [{ key: 'delete', label: t('posts.comment.delete'), icon: 'trash' as const, danger: true, onPress: askDelete }] : []),
+    ...(comment.mine || post.mine ? [{ key: 'delete', label: t('posts.comment.delete'), icon: 'trash' as const, danger: true, onPress: () => askDelete() }] : []),
     ...(!comment.mine && live ? [{ key: 'report', label: t('posts.comment.report'), icon: 'flag' as const, danger: true, onPress: () => setReporting(true) }] : []),
+    ...(!comment.mine && !post.mine && comment.canModerate ? [{ key: 'remove', label: t('posts.comment.removeStaff'), icon: 'trash' as const, danger: true, onPress: () => askDelete(true) }] : []),
   ];
 
   return (

@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import { useTheme } from '@/core/theme';
+import { liteGlass, useGlass, useTheme, withAlpha } from '@/core/theme';
 
 import { Text } from './Text';
 
@@ -18,12 +18,14 @@ interface SegmentedProps<T extends string> {
 
 /** Equal-width choice control: a well with a raised thumb under the selected option. */
 export function Segmented<T extends string>({ options, value, onChange, accessibilityLabel }: SegmentedProps<T>) {
-  const { colors, shadow } = useTheme();
+  const { colors, shadow, isDark } = useTheme();
+  const glass = useGlass();
+  const lite = liteGlass(glass.mode, glass.intensity, isDark);
   return (
     <View
       accessibilityRole="radiogroup"
       accessibilityLabel={accessibilityLabel}
-      style={{ flexDirection: 'row', padding: 3, borderRadius: 12, backgroundColor: colors.surfaceSecondary }}
+      style={{ flexDirection: 'row', padding: 3, borderRadius: 12, backgroundColor: lite ? withAlpha(colors.glassTint, lite.fillAlpha * 0.8) : colors.surfaceSecondary, borderWidth: lite ? 1 : 0, borderColor: lite ? withAlpha(colors.glassEdge, lite.edgeAlpha * 0.6) : 'transparent' }}
     >
       {options.map((o) => {
         const on = o.value === value;
@@ -35,7 +37,7 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
             onPress={() => onChange(o.value)}
             style={[
               { flex: 1, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-              on && { backgroundColor: colors.surface, ...shadow.thumb },
+              on && { backgroundColor: lite ? withAlpha(colors.glassTint, Math.min(0.9, lite.fillAlpha * 2.2)) : colors.surface, ...shadow.thumb },
             ]}
           >
             <Text variant="caption" numberOfLines={1} style={{ color: on ? colors.text : colors.textSecondary, fontWeight: on ? '700' : '500' }}>

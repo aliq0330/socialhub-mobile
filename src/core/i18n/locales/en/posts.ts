@@ -44,6 +44,8 @@ export default {
     shareMessage: '{{name}} shared a post on SocialHub: {{link}}',
     deleteTitle: 'Delete this post?',
     deleteText: 'This cannot be undone. Photos and videos are deleted too.',
+    removeStaff: 'Remove as moderator',
+    removeStaffText: 'This post is removed for everyone and its author is told. This cannot be undone.',
     deleteConfirm: 'Delete',
     cancel: 'Cancel',
     editTitle: 'Edit post',
@@ -68,6 +70,10 @@ export default {
     loadMoreReplies: 'More replies',
     loadingReplies: 'Loading replies…',
   },
+  viewer: {
+    counter: '{{index}} / {{total}}',
+    openHint: 'Opens the photo full screen',
+  },
   comment: {
     placeholder: 'Write a comment…',
     replyPlaceholder: 'Reply to {{name}}…',
@@ -88,6 +94,8 @@ export default {
     report: 'Report',
     deleteTitle: 'Delete this comment?',
     deleteText: 'Replies to this comment stay visible.',
+    removeStaff: 'Remove as moderator',
+    removeStaffText: 'This comment is removed for everyone and its author is told. Replies stay visible.',
     deleteConfirm: 'Delete',
     replyToMention: 'Reply to {{name}}',
   },

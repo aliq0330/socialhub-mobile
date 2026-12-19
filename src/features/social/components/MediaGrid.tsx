@@ -1,7 +1,9 @@
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { Image, Pressable, View } from 'react-native';
 
+import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { Icon, Text } from '@/shared/components';
@@ -26,17 +28,25 @@ function Placeholder({ failed }: { failed?: boolean }) {
   );
 }
 
-function PhotoTile({ url, index, total }: { url: string | undefined; index: number; total: number }) {
+function PhotoTile({ url, index, total, onOpen }: { url: string | undefined; index: number; total: number; onOpen?: () => void }) {
   const t = useT();
   const [failed, setFailed] = useState(false);
+  const label = t('posts.card.photoOf', { index: index + 1, total });
   return (
-    <View style={{ flex: 1 }} accessible accessibilityRole="image" accessibilityLabel={t('posts.card.photoOf', { index: index + 1, total })}>
+    <Pressable
+      style={{ flex: 1 }}
+      disabled={!onOpen || !url || failed}
+      onPress={onOpen}
+      accessibilityRole={onOpen ? 'imagebutton' : 'image'}
+      accessibilityLabel={label}
+      accessibilityHint={onOpen ? t('posts.viewer.openHint') : undefined}
+    >
       {url && !failed ? (
         <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} resizeMode="cover" onError={() => setFailed(true)} accessibilityIgnoresInvertColors />
       ) : (
         <Placeholder failed={failed} />
       )}
-    </View>
+    </Pressable>
   );
 }
 
@@ -74,7 +84,7 @@ function ActiveVideo({ url }: { url: string }) {
  * The files of a post. In the feed (`full` off) one to four photos form a compact grid; on the post page (`full`) every photo
  * is shown at its own proportions. Files are private: each one is shown from a short-lived signed URL.
  */
-export function MediaGrid({ media, full = false }: { media: readonly PostMedia[]; full?: boolean }) {
+export function MediaGrid({ media, full = false, postId }: { media: readonly PostMedia[]; full?: boolean; postId?: string }) {
   const { colors } = useTheme();
   const urls = useMediaUrls(media);
   if (media.length === 0) return null;
@@ -95,7 +105,7 @@ export function MediaGrid({ media, full = false }: { media: readonly PostMedia[]
       <View style={{ gap: GAP }}>
         {media.map((m, i) => (
           <View key={mediaKey(m)} style={[frame, { borderRadius: 14, aspectRatio: clampRatio(m, 0.6, 1.9, 4 / 3) }]}>
-            <PhotoTile url={url(m)} index={i} total={media.length} />
+            <PhotoTile url={url(m)} index={i} total={media.length} onOpen={postId ? () => router.push(ROUTES.postMedia(postId, i)) : undefined} />
           </View>
         ))}
       </View>

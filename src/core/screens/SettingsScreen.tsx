@@ -13,15 +13,27 @@ import {
   useModuleStates,
   type ModuleState,
 } from '@/core/modules';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useGlass, useStyles, useTheme, type GlassIntensity, type GlassSetting, type Theme } from '@/core/theme';
 import { ActionMenu, Badge, Button, Icon, ListGroup, ListRow, NavBar, Notice, Screen, Segmented, Text, Toggle, type IconName } from '@/shared/components';
 import { useSettingsStore, type ThemePreference } from '@/store/settingsStore';
+
 import { LANGUAGE_NAMES, SUPPORTED_LANGUAGES, translate, useLanguage, useLanguageStore, useT } from '@/core/i18n';
 
 const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: 'system', get label() { return translate('settings.settingsScreen.system'); } },
   { value: 'light', get label() { return translate('settings.settingsScreen.lightPreview'); } },
   { value: 'dark', get label() { return translate('settings.settingsScreen.dark'); } },
+];
+
+const GLASS_OPTIONS: { value: GlassSetting; label: string }[] = [
+  { value: 'auto', get label() { return translate('settings.settingsScreen.glassAuto'); } },
+  { value: 'on', get label() { return translate('settings.settingsScreen.glassOn'); } },
+  { value: 'off', get label() { return translate('settings.settingsScreen.glassOff'); } },
+];
+const GLASS_INTENSITY_OPTIONS: { value: GlassIntensity; label: string }[] = [
+  { value: 'soft', get label() { return translate('settings.settingsScreen.glassSoft'); } },
+  { value: 'regular', get label() { return translate('settings.settingsScreen.glassRegular'); } },
+  { value: 'strong', get label() { return translate('settings.settingsScreen.glassStrong'); } },
 ];
 
 const STATUS_KEYS = { active: 'settings.status.active', preview: 'settings.status.preview', planned: 'settings.status.planned' } as const;
@@ -113,6 +125,11 @@ export function SettingsScreen() {
   const analyticsEnabled = useSettingsStore((s) => s.analyticsEnabled);
   const setAnalyticsEnabled = useSettingsStore((s) => s.setAnalyticsEnabled);
   const setThemePreference = useSettingsStore((s) => s.setThemePreference);
+  const glassSetting = useSettingsStore((s) => s.glassSetting);
+  const setGlassSetting = useSettingsStore((s) => s.setGlassSetting);
+  const glassIntensity = useSettingsStore((s) => s.glassIntensity);
+  const setGlassIntensity = useSettingsStore((s) => s.setGlassIntensity);
+  const glass = useGlass();
   const language = useLanguage();
   const chooseLanguage = useLanguageStore((s) => s.choose);
   const [pickLanguage, setPickLanguage] = useState(false);
@@ -136,6 +153,20 @@ export function SettingsScreen() {
         <View style={styles.themeRow}>
           <Text variant="body">{t('settings.settingsScreen.theme')}</Text>
           <Segmented options={THEME_OPTIONS} value={themePreference} onChange={setThemePreference} accessibilityLabel={t('settings.settingsScreen.theme')} />
+        </View>
+        <View style={styles.themeRow}>
+          <Text variant="body">{t('settings.settingsScreen.glass')}</Text>
+          <Segmented options={GLASS_OPTIONS} value={glassSetting} onChange={setGlassSetting} accessibilityLabel={t('settings.settingsScreen.glass')} />
+          <Text variant="caption" tone="secondary">
+            {glass.mode === 'native' ? t('settings.settingsScreen.glassNowNative') : glass.mode === 'blur' ? t('settings.settingsScreen.glassNowBlur') : t('settings.settingsScreen.glassNowFlat')}
+          </Text>
+          {glass.mode !== 'flat' ? (
+            <>
+              <Text variant="body">{t('settings.settingsScreen.glassIntensity')}</Text>
+              <Segmented options={GLASS_INTENSITY_OPTIONS} value={glassIntensity} onChange={setGlassIntensity} accessibilityLabel={t('settings.settingsScreen.glassIntensity')} />
+            </>
+          ) : null}
+          <Text variant="caption" tone="muted">{t('settings.settingsScreen.glassHint')}</Text>
         </View>
         <ListRow title={t('settings.language.title')} value={LANGUAGE_NAMES[language]} onPress={() => setPickLanguage(true)} />
       </ListGroup>

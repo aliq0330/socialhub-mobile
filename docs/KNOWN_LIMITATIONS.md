@@ -31,8 +31,8 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 - An account deletion blanks the person's messages for everyone and hands their groups/communities to the next admin or member.
 
 - Posts (`docs/SOCIAL-POSTS.md`): the migration, storage policies and upload path were verified only on a local Postgres and with unit tests, not against the live project or on a phone.
-- Posts: files of abandoned uploads and of posts removed by staff stay in Storage (Storage objects cannot be deleted from SQL); photos open stacked at full width, not in a lightbox.
-- Posts: community staff can remove posts/comments through the report screen; the post screen itself only offers delete for the author (and comment delete for the post author).
+- Posts: files of abandoned uploads and of posts removed by staff stay in Storage (Storage objects cannot be deleted from SQL and the storage delete policy only lets the uploader delete).
+- Liquid Glass (`docs/LIQUID-GLASS.md`): the native iOS 26+ glass and Android were never run in this project's sessions (only a web build); 3D rooms and HUD buttons are deliberately not glass; Android blur is experimental and off by default.
 
 ## Pre-existing
 - `npx expo-doctor` / `npx expo install --check`: four patch versions behind the SDK's recommendation (`expo` 58.1.2 vs ~58.1.4,

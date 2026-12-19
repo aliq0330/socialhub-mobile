@@ -61,6 +61,7 @@ export function mapPost(v: unknown): Post | null {
     createdAt: str(o.created_at) ?? new Date(0).toISOString(),
     editedAt: str(o.edited_at),
     mine: o.mine === true,
+    canModerate: o.can_moderate === true,
   };
 }
 
@@ -87,6 +88,7 @@ export function mapComment(v: unknown): PostComment | null {
     createdAt: str(o.created_at) ?? new Date(0).toISOString(),
     editedAt: str(o.edited_at),
     mine: o.mine === true,
+    canModerate: o.can_moderate === true,
   };
 }
 

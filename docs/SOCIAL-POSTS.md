@@ -19,6 +19,8 @@ verification: `supabase/verification/local_social_posts.py`).
 - **Community:** each community page has a "Posts" entry (`/community/<id>/posts`).
 - **Report** post or comment (`submit_report`, kinds `post` and `comment`); moderators/admins can **remove** a post or comment from the report screen with a reason
   (`admin_remove_post` / `admin_remove_comment`); the author gets a `content_removed` notification.
+- **Community staff** (moderator and above) see "Remove as moderator" on posts and comments of lower-ranked members (flag `can_moderate`, decided in SQL by migration `20261224000000_post_staff_flag.sql` with the same rule as `delete_post`/`delete_comment`).
+- **Photo viewer** (`/post/<id>/media?index=`): on the post page a tap on a photo opens it full screen; swipe between photos, pinch to zoom (iOS).
 - **Notifications** (written by the SQL functions, shown in the existing notification box): `post_like`, `post_comment`, `comment_reply`, `comment_like`, `post_mention`, `content_removed`.
 
 ## Security model

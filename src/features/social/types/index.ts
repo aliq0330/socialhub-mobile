@@ -40,6 +40,8 @@ export interface Post {
   createdAt: string;
   editedAt: string | null;
   mine: boolean;
+  /** Community staff of a higher rank than the author may remove it (decided by the database, `can_moderate`). */
+  canModerate: boolean;
 }
 
 export interface PostComment {
@@ -60,6 +62,8 @@ export interface PostComment {
   createdAt: string;
   editedAt: string | null;
   mine: boolean;
+  /** Community staff of a higher rank than the author may remove it (decided by the database, `can_moderate`). */
+  canModerate: boolean;
 }
 
 export interface TrendingTag {

@@ -107,10 +107,10 @@ export function PostCard({ post, detail = false, onCommentPress, onDeleted }: Po
     await Clipboard.setStringAsync(link);
     flash(t('posts.card.linkCopied'));
   };
-  const askDelete = () =>
+  const askDelete = (asStaff = false) =>
     confirmAction({
       title: t('posts.card.deleteTitle'),
-      message: t('posts.card.deleteText'),
+      message: asStaff ? t('posts.card.removeStaffText') : t('posts.card.deleteText'),
       confirmLabel: t('posts.card.deleteConfirm'),
       cancelLabel: t('posts.card.cancel'),
       destructive: true,
@@ -123,11 +123,12 @@ export function PostCard({ post, detail = false, onCommentPress, onDeleted }: Po
     ...(post.mine
       ? [
           { key: 'edit', label: t('posts.card.edit'), icon: 'pen' as const, onPress: () => setEditing(true) },
-          { key: 'delete', label: t('posts.card.delete'), icon: 'trash' as const, danger: true, onPress: askDelete },
+          { key: 'delete', label: t('posts.card.delete'), icon: 'trash' as const, danger: true, onPress: () => askDelete() },
         ]
-      : live
-        ? [{ key: 'report', label: t('posts.card.report'), icon: 'flag' as const, danger: true, onPress: () => setReporting(true) }]
-        : []),
+      : [
+          ...(live ? [{ key: 'report', label: t('posts.card.report'), icon: 'flag' as const, danger: true, onPress: () => setReporting(true) }] : []),
+          ...(post.canModerate ? [{ key: 'remove', label: t('posts.card.removeStaff'), icon: 'trash' as const, danger: true, onPress: () => askDelete(true) }] : []),
+        ]),
   ];
 
   return (
@@ -155,7 +156,7 @@ export function PostCard({ post, detail = false, onCommentPress, onDeleted }: Po
 
       <Pressable onPress={onTap} accessibilityHint={t('posts.card.doubleTapHint')} style={styles.content}>
         {post.body ? <RichText text={post.body} numberOfLines={detail ? undefined : 12} /> : null}
-        {post.media.length > 0 ? <MediaGrid media={post.media} full={detail} /> : null}
+        {post.media.length > 0 ? <MediaGrid media={post.media} full={detail} postId={post.id} /> : null}
         <HeartBurst burst={burst} />
       </Pressable>
 

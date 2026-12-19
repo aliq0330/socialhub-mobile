@@ -134,6 +134,14 @@ describe('mappers', () => {
     assert.equal(p.media[0]?.durationMs, 3000);
     assert.equal(p.likedByMe, true);
   });
+  it('reads the staff flag only when the database says true (absent = false)', () => {
+    assert.equal(mapPost(post)?.canModerate, false);
+    assert.equal(mapPost({ ...post, can_moderate: true })?.canModerate, true);
+    assert.equal(mapPost({ ...post, can_moderate: 'yes' })?.canModerate, false);
+    const c = { id: 'c1', post_id: 'p1', parent_id: null, author: person, reply_to: null, body: 'x', deleted: false, like_count: 0, reply_count: 0, liked_by_me: false, created_at: 't', edited_at: null, mine: false };
+    assert.equal(mapComment(c)?.canModerate, false);
+    assert.equal(mapComment({ ...c, can_moderate: true })?.canModerate, true);
+  });
   it('is tolerant: junk becomes nothing, an unknown visibility becomes friends', () => {
     assert.equal(mapPost(null), null);
     assert.equal(mapPost({ id: 'x' }), null);
