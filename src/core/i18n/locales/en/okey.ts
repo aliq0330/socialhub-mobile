@@ -3,6 +3,15 @@ export default {
   subtitle: 'Classic Okey and 101 Okey',
   you: 'You',
   signIn: 'Sign in to play at online tables. Games against the computer work without an account.',
+  server: {
+    change: 'Change server address',
+    title: 'Okey server',
+    note: 'Online tables are played on the game server at this address. Enter it here once the server is set up. Games against the computer do not use it.',
+    label: 'Server address (wss://…)',
+    invalid: 'Enter an address that starts with ws:// or wss://.',
+    save: 'Save and reconnect',
+    reset: 'Back to default',
+  },
   noBackend: 'Online tables need the game server and an account; this build has no backend. Games against the computer work.',
   card: {
     title: 'Okey',
@@ -25,7 +34,7 @@ export default {
     hands_other: '{{count}} hands',
   },
   level: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
-  section: { rules: 'Table rules', play: 'Play', practice: 'Against the computer', tables: 'Open tables', stats: 'My Okey stats' },
+  section: { server: 'Game server', rules: 'Table rules', play: 'Play', practice: 'Against the computer', tables: 'Open tables', stats: 'My Okey stats' },
   form: {
     mode: 'Game type',
     team: 'Players',

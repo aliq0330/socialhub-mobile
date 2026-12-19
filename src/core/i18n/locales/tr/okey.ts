@@ -3,6 +3,15 @@ export default {
   subtitle: 'Klasik Okey ve 101 Okey',
   you: 'Sen',
   signIn: 'Çevrimiçi masalar için giriş yapmalısın. Bilgisayara karşı oyun girişsiz de çalışır.',
+  server: {
+    change: 'Sunucu adresini değiştir',
+    title: 'Okey sunucusu',
+    note: 'Çevrimiçi masalar bu adresteki oyun sunucusunda oynanır. Adresi sunucuyu kurduktan sonra buraya yaz. Bilgisayara karşı oyun bunu kullanmaz.',
+    label: 'Sunucu adresi (wss://…)',
+    invalid: 'ws:// veya wss:// ile başlayan bir adres yaz.',
+    save: 'Kaydet ve yeniden bağlan',
+    reset: 'Varsayılana dön',
+  },
   noBackend: 'Çevrimiçi masalar için oyun sunucusu ve hesap gerekir; bu derlemede arka uç yok. Bilgisayara karşı oyun çalışır.',
   card: {
     title: 'Okey',
@@ -25,7 +34,7 @@ export default {
     hands_other: '{{count}} el',
   },
   level: { easy: 'Kolay', medium: 'Orta', hard: 'Zor' },
-  section: { rules: 'Masa kuralları', play: 'Oyna', practice: 'Bilgisayara karşı', tables: 'Açık masalar', stats: 'Okey istatistiklerim' },
+  section: { server: 'Oyun sunucusu', rules: 'Masa kuralları', play: 'Oyna', practice: 'Bilgisayara karşı', tables: 'Açık masalar', stats: 'Okey istatistiklerim' },
   form: {
     mode: 'Oyun türü',
     team: 'Oyuncu düzeni',

@@ -6,10 +6,12 @@ import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { useCurrentUserId, useMyProfile } from '@/features/account/public';
-import { Badge, Button, Card, Chip, EmptyState, Notice, Screen, SectionHeader, Segmented, StatCell, Text, TextField } from '@/shared/components';
+import { Badge, Button, Card, Chip, EmptyState, Notice, Screen, SectionHeader, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
 
 import { supabase } from '@/services/supabase/client';
 
+import { isServerUrl, okeyServerUrl, savedServerUrl } from '../client/config.ts';
+import { loadServerUrl, saveServerUrl } from '../client/serverStore.ts';
 import { connectOnline, startPractice } from '../client/start.ts';
 import { currentSession, setSession, useSessionHandle, useSessionState } from '../client/host.ts';
 import { RulesForm } from '../components/RulesForm.tsx';
@@ -74,6 +76,9 @@ export function OkeyLobbyScreen() {
   const [code, setCode] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTER);
   const [showFilters, setShowFilters] = useState(false);
+  const [serverOpen, setServerOpen] = useState(false);
+  const [serverText, setServerText] = useState('');
+  const [serverReady, setServerReady] = useState(false);
   const stats = useOkeyStats(userId);
   const history = useOkeyHistory(userId, 8);
   const sum = useMemo(() => totals(stats.data ?? []), [stats.data]);
@@ -81,11 +86,12 @@ export function OkeyLobbyScreen() {
   const backend = supabase !== null;
 
   // One connection to the game server for as long as the lobby is open and the person is signed in.
+  useEffect(() => { void loadServerUrl().then(() => setServerReady(true)); }, []);
   useEffect(() => {
-    if (userId === null || !backend) return;
+    if (userId === null || !backend || !serverReady) return;
     // Only when nothing is open: a practice game (local session) that was just started must not be replaced.
     if (!currentSession()) connectOnline(name);
-  }, [userId, backend, name, session]);
+  }, [userId, backend, serverReady, name, session]);
   useEffect(() => () => {
     const s = currentSession();
     if (s && !s.getState().room) setSession(null);
@@ -148,8 +154,14 @@ export function OkeyLobbyScreen() {
           {BOT_LEVELS.map((l) => (<Chip key={l} label={t('okey.form.fillWith', { level: botLevelLabel(t, l) })} selected={fill === l} onPress={() => setFill(l)} />))}
         </View>
         <Button label={t('okey.action.create')} icon="add-circle-outline" variant="secondary" onPress={create} disabled={!online} />
-        <TextField label={t('okey.join.label')} value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={8} returnKeyType="go" onSubmitEditing={() => join(code)} helper={t('okey.join.helper')} />
-        <Button label={t('okey.join.button')} variant="secondary" onPress={() => join(code)} disabled={!online || code.trim().length < 4} />
+        <TextField label={t('okey.join.label')} value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={5} returnKeyType="go" onSubmitEditing={() => join(code)} helper={t('okey.join.helper')} />
+        <Button label={t('okey.join.button')} variant="secondary" onPress={() => join(code)} disabled={!online || code.trim().length !== 5} />
+      </View>
+
+      <View style={styles.col}>
+        <SectionHeader title={t('okey.section.server')} />
+        <Text variant="caption" tone="secondary" numberOfLines={2}>{okeyServerUrl()}</Text>
+        <Button label={t('okey.server.change')} variant="ghost" compact onPress={() => { setServerText(savedServerUrl() ?? okeyServerUrl()); setServerOpen(true); }} />
       </View>
 
       <View style={styles.col}>
@@ -203,6 +215,15 @@ export function OkeyLobbyScreen() {
           ))}
         </View>
       ) : null}
+      <Sheet visible={serverOpen} title={t('okey.server.title')} onClose={() => setServerOpen(false)}>
+        <View style={styles.col}>
+          <Text variant="caption" tone="secondary">{t('okey.server.note')}</Text>
+          <TextField label={t('okey.server.label')} value={serverText} onChangeText={setServerText} autoCapitalize="none" autoCorrect={false} keyboardType="url"
+            error={serverText.trim().length > 0 && !isServerUrl(serverText) ? t('okey.server.invalid') : null} />
+          <Button label={t('okey.server.save')} disabled={!isServerUrl(serverText)} onPress={() => { void saveServerUrl(serverText).then(() => { setServerOpen(false); setSession(null); }); }} />
+          <Button label={t('okey.server.reset')} variant="ghost" onPress={() => { void saveServerUrl(null).then(() => { setServerOpen(false); setSession(null); }); }} />
+        </View>
+      </Sheet>
     </Screen>
   );
 }

@@ -1,6 +1,6 @@
-# NIGHTFALL game server on Render (docs/NIGHTFALL-SERVER.md).
-# Render dashboard → New → Blueprint → this repository. No secret is needed: the Supabase URL and the publishable (anon) key are
-# public by design; they only let the server mark signed-in players as verified.
+# NIGHTFALL and Okey game servers on Render (docs/NIGHTFALL-SERVER.md, docs/OKEY.md).
+# Render dashboard → New → Blueprint → this repository. NIGHTFALL needs no secret: the Supabase URL and the publishable (anon) key are
+# public by design; they only let the server mark signed-in players as verified. Okey asks for one secret in the dashboard (see below).
 services:
   - type: web
     name: nightfall-server
@@ -18,3 +18,24 @@ services:
         value: https://utidpxgtiqmxdxtbkojc.supabase.co
       - key: SUPABASE_ANON_KEY
         value: sb_publishable_zysbwF7zi7S_57WH-2FuaA_G7Zxlw_F
+
+  # Okey game server (docs/OKEY.md). Same public values as above; the service-role key that lets the server save finished games is a
+  # SECRET: it is asked for in the Render dashboard (sync: false) and is never written into this file.
+  - type: web
+    name: okey-server
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: cd server/okey && npm ci && npm run build
+    startCommand: node server/okey/dist/server.js
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SUPABASE_URL
+        value: https://utidpxgtiqmxdxtbkojc.supabase.co
+      - key: SUPABASE_ANON_KEY
+        value: sb_publishable_zysbwF7zi7S_57WH-2FuaA_G7Zxlw_F
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
