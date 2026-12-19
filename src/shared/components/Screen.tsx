@@ -1,8 +1,8 @@
-import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
-import { useContext, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useTabBarSpace } from '@/core/navigation/useTabBarSpace';
 import { useGlass, useStyles, useTheme, type Theme } from '@/core/theme';
 
 import { GlassBackdrop } from './GlassBackdrop';
@@ -59,7 +59,7 @@ export function Screen({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   // Inside the tab navigator the floating tab bar covers the bottom of the screen: leave room for it.
-  const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
+  const tabBarHeight = useTabBarSpace();
   const { mode } = useGlass();
   const glassy = mode !== 'flat';
   const bottomPadding = { paddingBottom: 32 + tabBarHeight };

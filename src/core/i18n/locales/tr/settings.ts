@@ -91,6 +91,8 @@ export default {
     glassSoft: 'Hafif',
     glassRegular: 'Standart',
     glassStrong: 'Güçlü',
+    nativeUi: 'Yerel iOS görünümü (deneysel)',
+    nativeUiHint: 'Sekme çubuğunu ve alt sayfaları iPhone’un kendi bileşenleriyle çizer. Değişiklik uygulamayı yeniden açınca geçerli olur. Bir sorun görürseniz kapatın.',
     features: 'Özellikler',
   },
   settingsSections: {

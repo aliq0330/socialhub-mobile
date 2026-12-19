@@ -1,9 +1,9 @@
-import { BottomTabBarHeightContext } from 'expo-router/js-tabs';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useContext, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { useContributions } from '@/core/modules';
+import { useTabBarSpace } from '@/core/navigation/useTabBarSpace';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
 const createStyles = (t: Theme) => ({
@@ -23,7 +23,7 @@ export function ProfileScreen() {
   const hero = useContributions('profileHero');
   const sections = useContributions('profileSections');
   const [refreshing, setRefreshing] = useState(false);
-  const tabBarHeight = useContext(BottomTabBarHeightContext) ?? 0;
+  const tabBarHeight = useTabBarSpace();
   const refresh = useCallback(async () => {
     setRefreshing(true);
     try {

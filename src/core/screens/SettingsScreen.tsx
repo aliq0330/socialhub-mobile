@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, Platform, View } from 'react-native';
 
 import { environmentIssues, isSupabaseConfigured, releaseInfo, supabaseConfig } from '@/core/config';
 import {
@@ -129,6 +129,8 @@ export function SettingsScreen() {
   const setGlassSetting = useSettingsStore((s) => s.setGlassSetting);
   const glassIntensity = useSettingsStore((s) => s.glassIntensity);
   const setGlassIntensity = useSettingsStore((s) => s.setGlassIntensity);
+  const nativeUi = useSettingsStore((s) => s.nativeUi);
+  const setNativeUi = useSettingsStore((s) => s.setNativeUi);
   const glass = useGlass();
   const language = useLanguage();
   const chooseLanguage = useLanguageStore((s) => s.choose);
@@ -168,6 +170,13 @@ export function SettingsScreen() {
           ) : null}
           <Text variant="caption" tone="muted">{t('settings.settingsScreen.glassHint')}</Text>
         </View>
+        {Platform.OS === 'ios' ? (
+          <ListRow
+            title={t('settings.settingsScreen.nativeUi')}
+            subtitle={t('settings.settingsScreen.nativeUiHint')}
+            trailing={<Toggle value={nativeUi} onValueChange={setNativeUi} accessibilityLabel={t('settings.settingsScreen.nativeUi')} />}
+          />
+        ) : null}
         <ListRow title={t('settings.language.title')} value={LANGUAGE_NAMES[language]} onPress={() => setPickLanguage(true)} />
       </ListGroup>
 

@@ -6,7 +6,7 @@ import { startAnalytics, useScreenTracking } from '@/core/analytics';
 import { AppGateScreen, startAppGate, useAppGateDecision } from '@/core/appGate';
 import { bootstrapModules } from '@/core/bootstrap';
 import { BootReport, markBoot, startBootDiagnostics } from '@/core/diagnostics';
-import { useStackScreenOptions } from '@/core/navigation';
+import { useNativeUiAppearance, useStackScreenOptions } from '@/core/navigation';
 import { OfflineBanner, startNetworkMonitor } from '@/core/network';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useTheme } from '@/core/theme';
@@ -33,6 +33,7 @@ startNetworkMonitor();
 function RootStack() {
   const t = useT();
   const { isDark } = useTheme();
+  useNativeUiAppearance(isDark);
   const screenOptions = useStackScreenOptions();
   const { status } = useAuthState();
   // Starts the session check, keeps token refresh in step with the app state, mirrors the profile.
