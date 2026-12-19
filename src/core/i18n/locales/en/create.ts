@@ -1,24 +1,10 @@
 export default {
   createScreen: {
-    goLiveTalkCrowd: 'Go live and talk with a crowd.',
     photo: 'Photo',
     recordUploadShortClip: 'Record or upload a short clip.',
-    shareThoughtFollowers: 'Share a thought with your followers.',
-    textPost: 'Text post',
+    shareThoughtFollowers: 'Share a thought with friends or everyone.',
+    textPost: 'Post',
     uploadPhotosLibrary: 'Upload photos from your library.',
-    voiceRoom: 'Voice room',
-  },
-  optionRow: {
-    soon: 'Soon',
-  },
-  postCard: {
-    in: ' · in {{communityName}}',
-  },
-  recentPostsSection: {
-    nothingHereYet: 'Nothing here yet',
-    peopleCommunitiesFollow: 'From people and communities you follow',
-    postsPeopleFollowShowUp: 'Posts from people you follow will show up here.',
-    recentPosts: 'Recent posts',
   },
   screen: {
     heading: 'What shall we start?',

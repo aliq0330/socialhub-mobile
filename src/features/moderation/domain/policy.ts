@@ -6,7 +6,7 @@
 import type { ReportStatus, ReportTargetKind, RestrictionKind, SecuritySeverity, SecurityStatus, StaffRole } from '../types/index.ts';
 
 export const REPORT_TARGET_KINDS: readonly ReportTargetKind[] = [
-  'user', 'profile', 'message', 'conversation', 'community', 'community_member', 'room', 'room_participant', 'event', 'game_room', 'economy',
+  'user', 'profile', 'message', 'conversation', 'community', 'community_member', 'room', 'room_participant', 'event', 'game_room', 'economy', 'post', 'comment',
 ];
 
 export const REPORT_STATUSES: readonly ReportStatus[] = ['pending', 'under_review', 'escalated', 'action_taken', 'dismissed', 'closed'];

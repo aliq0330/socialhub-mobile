@@ -81,6 +81,8 @@ export default {
     event: 'Etkinlik',
     game_room: 'Oyun',
     economy: 'Jeton ve ödüller',
+    post: 'Gönderi',
+    comment: 'Yorum',
   },
   status: {
     pending: 'Bekliyor',
@@ -146,6 +148,8 @@ export default {
     abnormal_api_usage: 'Hizmetin olağandışı kullanımı',
   },
   action: {
+    post_remove: 'Gönderi kaldırıldı',
+    comment_remove: 'Yorum kaldırıldı',
     room_kick: 'Odadan çıkarıldı',
     room_ban: 'Odadan yasaklandı',
     room_unban: 'Oda yasağı kaldırıldı',
@@ -366,6 +370,14 @@ export default {
       priority: 'Öncelik {{value}}',
     },
     report: {
+      removePost: 'Gönderiyi kaldır',
+      removeComment: 'Yorumu kaldır',
+      removeHint: 'İçerik herkesten gizlenir ve yazarına haber verilir. İşlem denetim kaydına yazılır.',
+      removeReason: 'Kaldırma nedeni',
+      removeConfirm: 'Kaldır',
+      removed: 'İçerik kaldırıldı.',
+      videoFile: 'Video dosyası (önizleme yok)',
+      fileMissing: 'Dosya gösterilemiyor',
       fromChat: 'Sohbetten',
       created: '{{when}} bildirildi',
       resolution: 'Sonuç',

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { Icon, Text } from '@/shared/components';
+import { GlassSurface, Icon, Text } from '@/shared/components';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
 import { useMediaPicker, type PickResult } from '../hooks/useMediaPicker';
@@ -13,7 +13,7 @@ const createStyles = (t: Theme) => ({
   wrap: { borderTopWidth: 1, borderTopColor: t.colors.border, backgroundColor: t.colors.background, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 10, gap: t.spacing.xs },
   context: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.sm, paddingVertical: t.spacing.xs, borderLeftWidth: 3, borderLeftColor: t.colors.primary, backgroundColor: t.colors.surfaceSecondary, borderRadius: t.radius.sm },
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
-  input: { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surfaceSecondary, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 15 },
+  input: { minHeight: 44, maxHeight: 120, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 15 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const },
   send: { backgroundColor: t.colors.primary },
   menu: { flexDirection: 'row' as const, gap: t.spacing.sm, paddingBottom: t.spacing.xs },
@@ -138,6 +138,7 @@ export function Composer({ disabled, disabledReason, replyTo, editing, onCancelC
             {busy ? <ActivityIndicator color={colors.primary} /> : <Icon name={menu ? 'close' : 'plus'} size={24} tone="primary" />}
           </Pressable>
         ) : null}
+        <GlassSurface radius={22} style={{ flex: 1 }}>
         <TextInput
           value={text}
           onChangeText={change}
@@ -148,6 +149,7 @@ export function Composer({ disabled, disabledReason, replyTo, editing, onCancelC
           style={styles.input}
           accessibilityLabel={t('messages.room.placeholder')}
         />
+        </GlassSurface>
         {hasText ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t('messages.room.send')} onPress={submit} style={[styles.round, styles.send]}>
             <Icon name={editing ? 'check' : 'arrow-up'} size={20} color={colors.onPrimary} />

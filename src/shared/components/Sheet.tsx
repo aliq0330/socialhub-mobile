@@ -3,9 +3,13 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
+import { NativeUiBoundary } from '@/core/navigation/NativeUiBoundary';
+import { disableNativeUi, useNativeUiActive } from '@/core/navigation/nativeUi';
 import { useTheme } from '@/core/theme';
 
+import { GlassSurface } from './GlassSurface';
 import { Icon } from './Icon';
+import { NativeSheet } from './NativeSheet';
 import { Text } from './Text';
 
 /** iOS gives a Modal only portrait by default, which turns a landscape screen (the 3D games) while a sheet is open. */
@@ -23,10 +27,24 @@ interface SheetProps {
 /**
  * The one bottom sheet. Menus, pickers, confirmations and forms all open in it:
  * radius 28 top, grabber, scrim, close button. Replaces every ad-hoc Modal.
+ * With the native iOS look on (Settings), it is a real UIKit form sheet instead (`NativeSheet`); if that fails it falls back to the drawn one.
+ * A sheet that must leave the world visible (`dim={false}`, the 3D room) always stays the drawn one.
  */
-export function Sheet({ visible, title, onClose, children, dim = true }: SheetProps) {
+export function Sheet(props: SheetProps) {
+  const native = useNativeUiActive();
+  if (!native || props.dim === false) return <DrawnSheet {...props} />;
+  return (
+    <NativeUiBoundary fallback={<DrawnSheet {...props} />} onError={disableNativeUi}>
+      <NativeSheet visible={props.visible} title={props.title} onClose={props.onClose}>
+        {props.children}
+      </NativeSheet>
+    </NativeUiBoundary>
+  );
+}
+
+function DrawnSheet({ visible, title, onClose, children, dim = true }: SheetProps) {
   const t = useT();
-  const { colors, shadow } = useTheme();
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -43,23 +61,16 @@ export function Sheet({ visible, title, onClose, children, dim = true }: SheetPr
           onPress={onClose}
           accessibilityLabel={t('common.shared.close')}
         >
-          <Pressable
-            onPress={() => undefined}
-            style={{
-              maxHeight: '82%',
-              backgroundColor: colors.surface,
-              borderTopLeftRadius: 28,
-              borderTopRightRadius: 28,
-              borderWidth: 1,
-              borderBottomWidth: 0,
-              borderColor: colors.border,
-              paddingHorizontal: 20,
-              paddingTop: 10,
-              paddingBottom: Math.max(insets.bottom, 12) + 8,
-              gap: 14,
-              ...shadow.floating,
-            }}
-          >
+          <Pressable onPress={() => undefined} style={{ maxHeight: '82%' }}>
+            <GlassSurface
+              radius={28}
+              topOnly
+              role="sheet"
+              floating
+              flatColor={colors.surface}
+              style={{ flexShrink: 1 }}
+              contentStyle={{ flexShrink: 1, paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 8, gap: 14 }}
+            >
             <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong }} />
             {title ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -77,6 +88,7 @@ export function Sheet({ visible, title, onClose, children, dim = true }: SheetPr
               </View>
             ) : null}
             {children}
+            </GlassSurface>
           </Pressable>
         </Pressable>
       </KeyboardAvoidingView>

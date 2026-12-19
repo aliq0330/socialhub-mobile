@@ -181,6 +181,17 @@ export function CommunityScreen({ communityId }: { communityId: string }) {
           ) : null}
 
           {c.full && (active || c.visibility === 'public') ? (
+            <Pressable accessibilityRole="button" onPress={() => router.push(ROUTES.communityPosts(c.id))} style={styles.channel}>
+              <View style={styles.hash}><Icon name="newspaper-outline" size={18} tone="secondary" /></View>
+              <View style={styles.chBody}>
+                <Text variant="bodyStrong" numberOfLines={1}>{t('posts.community.title')}</Text>
+                <Text variant="caption" tone="secondary" numberOfLines={1}>{t('posts.community.entryText')}</Text>
+              </View>
+              <Icon name="chevron-forward" size={18} tone="muted" />
+            </Pressable>
+          ) : null}
+
+          {c.full && (active || c.visibility === 'public') ? (
             <View>
               {!active ? <SectionHeader title={t('communities.detail.channels')} /> : null}
               {channels.isPending ? <LoadingState layout="list" count={3} /> : null}

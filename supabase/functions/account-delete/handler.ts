@@ -30,7 +30,7 @@ export const MAX_BODY = 2048;
 export const STORAGE_BATCH = 100;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const BUCKETS = new Set(['avatars', 'profile-covers', 'chat-images', 'chat-videos', 'chat-audio', 'chat-files']);
+const BUCKETS = new Set(['avatars', 'profile-covers', 'chat-images', 'chat-videos', 'chat-audio', 'chat-files', 'post-images', 'post-videos']);
 
 function reply(status: number, body: Record<string, unknown>): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });

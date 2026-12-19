@@ -30,6 +30,10 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 - Automatic 3D quality never raises itself above MEDIUM; HIGH is a manual choice.
 - An account deletion blanks the person's messages for everyone and hands their groups/communities to the next admin or member.
 
+- Posts (`docs/SOCIAL-POSTS.md`): the migration, storage policies and upload path were verified only on a local Postgres and with unit tests, not against the live project or on a phone.
+- Posts: files of abandoned uploads and of posts removed by staff stay in Storage (Storage objects cannot be deleted from SQL and the storage delete policy only lets the uploader delete).
+- Liquid Glass (`docs/LIQUID-GLASS.md`): the native iOS 26+ glass and Android were never run in this project's sessions (only a web build); 3D rooms and HUD buttons are deliberately not glass; Android blur is experimental and off by default.
+
 ## Pre-existing
 - `npx expo-doctor` / `npx expo install --check`: four patch versions behind the SDK's recommendation (`expo` 58.1.2 vs ~58.1.4,
   `expo-router` 58.0.35 vs ~58.1.1, `react-native` 0.88.1 vs 0.88.2, `react-native-worklets` 0.13.0 vs 0.13.3). Unchanged by Phases 9/10;

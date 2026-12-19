@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useTabBarSpace } from '@/core/navigation/useTabBarSpace';
+import { useGlass, useStyles, useTheme, type Theme } from '@/core/theme';
 
+import { GlassBackdrop } from './GlassBackdrop';
 import { Text } from './Text';
 
 interface ScreenProps {
@@ -29,6 +31,7 @@ interface ScreenProps {
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
+  fill: { flex: 1 },
   content: { paddingHorizontal: t.layout.screenPadding, paddingBottom: t.spacing.xxxl, gap: t.spacing.xxl },
   header: {
     flexDirection: 'row' as const,
@@ -55,6 +58,11 @@ export function Screen({
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  // Inside the tab navigator the floating tab bar covers the bottom of the screen: leave room for it.
+  const tabBarHeight = useTabBarSpace();
+  const { mode } = useGlass();
+  const glassy = mode !== 'flat';
+  const bottomPadding = { paddingBottom: 32 + tabBarHeight };
   const topPadding = safeTop ? insets.top + 12 : 8;
   const gapStyle = gap === undefined ? null : { gap };
 
@@ -79,17 +87,18 @@ export function Screen({
 
   if (!scroll) {
     return (
-      <View style={[styles.root, styles.content, gapStyle, { paddingTop: topPadding }]}>
+      <View style={[styles.root, styles.content, gapStyle, { paddingTop: topPadding }, bottomPadding]}>
+        <GlassBackdrop />
         {header}
         {children}
       </View>
     );
   }
 
-  return (
+  const scroller = (
     <ScrollView
-      style={styles.root}
-      contentContainerStyle={[styles.content, gapStyle, { paddingTop: topPadding }, contentContainerStyle]}
+      style={glassy ? styles.fill : styles.root}
+      contentContainerStyle={[styles.content, gapStyle, { paddingTop: topPadding }, bottomPadding, contentContainerStyle]}
       contentInsetAdjustmentBehavior="never"
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
@@ -102,5 +111,15 @@ export function Screen({
       {header}
       {children}
     </ScrollView>
+  );
+
+  // With glass on, the colour glows sit behind a transparent scroller; flat keeps the single scroller exactly as before.
+  return glassy ? (
+    <View style={styles.root}>
+      <GlassBackdrop />
+      {scroller}
+    </View>
+  ) : (
+    scroller
   );
 }

@@ -45,9 +45,20 @@ export const ROUTES = {
   rewardsWallet: '/rewards/wallet',
   rewardsGifts: '/rewards/gifts',
   rewardsShowcase: '/rewards/showcase',
+  /** One post with its comments (also the target of the share link). */
+  post: (postId: string) => `/post/${encodeURIComponent(postId)}`,
+  /** New post. `community` preselects a community; `pick` opens the photo or video picker at once. */
+  compose: (options?: { community?: string; pick?: 'photo' | 'video' }) => {
+    const query = [options?.community ? `community=${encodeURIComponent(options.community)}` : '', options?.pick ? `pick=${options.pick}` : ''].filter(Boolean).join('&');
+    return `/compose${query ? `?${query}` : ''}`;
+  },
+  /** Full-screen viewer of a post's photos, opened on photo number `index` (0-based). */
+  postMedia: (id: string, index = 0) => `/post/${encodeURIComponent(id)}/media?index=${index}`,
+  tag: (tag: string) => `/tag/${encodeURIComponent(tag)}`,
   communities: '/communities',
   community: (id: string) => `/community/${encodeURIComponent(id)}`,
   communityNew: '/community/new',
+  communityPosts: (id: string) => `/community/${encodeURIComponent(id)}/posts`,
   communityMembers: (id: string) => `/community/${encodeURIComponent(id)}/members`,
   communityManage: (id: string) => `/community/${encodeURIComponent(id)}/manage`,
   communityChannel: (id: string, channelId: string) => `/community/${encodeURIComponent(id)}/channel/${encodeURIComponent(channelId)}`,

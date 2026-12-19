@@ -159,6 +159,13 @@ describe('account-delete Edge Function', () => {
     assert.deepEqual(objectsFrom(null), []);
   });
 
+  it('also empties the two post buckets (photos and videos of posts)', () => {
+    assert.deepEqual(
+      objectsFrom({ objects: [{ bucket: 'post-images', path: 'p/u/a.jpg' }, { bucket: 'post-videos', path: 'p/u/v.mp4' }, { bucket: 'post-audio', path: 'p/u/x' }] }),
+      [{ bucket: 'post-images', path: 'p/u/a.jpg' }, { bucket: 'post-videos', path: 'p/u/v.mp4' }],
+    );
+  });
+
   it('reads the service key from either runtime variable', () => {
     assert.equal(serviceKeyFrom((n) => (n === 'SUPABASE_SERVICE_ROLE_KEY' ? 'legacy' : undefined)), 'legacy');
     assert.equal(serviceKeyFrom((n) => (n === 'SUPABASE_SECRET_KEYS' ? '{"default":"new"}' : undefined)), 'new');

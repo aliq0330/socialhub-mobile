@@ -1,17 +1,37 @@
-import { withModuleGate, type FeatureModule } from '@/core/modules';
+import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
+import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
-import { RecentPostsSection } from './components/RecentPostsSection';
+import { FeedSection } from './components/FeedSection';
+import { MyPostsSection, PublicPostsSection } from './components/UserPostsSection';
 import { manifest } from './manifest';
+import { CommunityPostsScreen as CommunityPostsScreenBase } from './screens/CommunityPostsScreen';
+import { ComposePostScreen as ComposePostScreenBase } from './screens/ComposePostScreen';
 import { CreateScreen as CreateScreenBase } from './screens/CreateScreen';
+import { PostDetailScreen as PostDetailScreenBase } from './screens/PostDetailScreen';
+import { PostMediaScreen as PostMediaScreenBase } from './screens/PostMediaScreen';
+import { TagScreen as TagScreenBase } from './screens/TagScreen';
+
+const publicProfileSection: PublicProfileSection = {
+  id: 'social.posts',
+  order: 40,
+  component: withSectionGate(manifest.id, PublicPostsSection),
+};
 
 export const socialModule: FeatureModule = {
   manifest,
   contributions: {
-    homeSections: [{ id: 'social.recent-posts', order: 50, component: RecentPostsSection }],
+    homeSections: [{ id: 'social.feed', order: 50, component: withSectionGate(manifest.id, FeedSection) }],
+    profileSections: [{ id: 'social.my-posts', order: 40, component: withSectionGate(manifest.id, MyPostsSection) }],
   },
+  extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection] },
 };
 
 export const CreateScreen = withModuleGate(manifest.id, CreateScreenBase);
+export const PostDetailScreen = withModuleGate(manifest.id, PostDetailScreenBase);
+export const PostMediaScreen = withModuleGate(manifest.id, PostMediaScreenBase);
+export const ComposePostScreen = withModuleGate(manifest.id, ComposePostScreenBase);
+export const TagScreen = withModuleGate(manifest.id, TagScreenBase);
+export const CommunityPostsScreen = withModuleGate(manifest.id, CommunityPostsScreenBase);
 export { PostCard } from './components/PostCard';
-export { useRecentPosts } from './hooks/usePosts';
+export { TrendingTags } from './components/TrendingTags';
 export type { Post, PostMedia } from './types';

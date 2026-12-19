@@ -14,7 +14,7 @@ export function NavBar({ right, onBack }: { right?: ReactNode; onBack?: () => vo
   const t = useT();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: -8, marginRight: -8, marginTop: -8, marginBottom: -8 }}>
-      <IconButton icon="chevron-left" variant="ghost" label={t('common.shared.back')} onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} />
+      <IconButton icon="chevron-left" variant="glass" label={t('common.shared.back')} onPress={onBack ?? (() => (router.canGoBack() ? router.back() : router.replace('/')))} />
       <View style={{ flex: 1 }} />
       {right}
     </View>

@@ -136,6 +136,8 @@ export const useAssignReport = () => useAdminAction((v: { reportId: string; assi
 export const useAddReportNote = () => useAdminAction((v: { reportId: string; body: string }) => unwrap(need().addNote(v.reportId, v.body)));
 export const useSetReportStatus = () =>
   useAdminAction((v: { reportId: string; status: ReportStatus; resolution: string | null }) => unwrap(need().setReportStatus(v.reportId, v.status, v.resolution)));
+export const useRemoveContent = () =>
+  useAdminAction((v: { kind: 'post' | 'comment'; id: string; reason: string; reportId: string | null }) => unwrap(need().removeContent(v.kind, v.id, v.reason, v.reportId)));
 export const useReviewAppeal = () => useAdminAction((v: { appealId: string; approve: boolean; decision: string }) => unwrap(need().reviewAppeal(v.appealId, v.approve, v.decision)));
 export const useUpdateSecurityEvent = () =>
   useAdminAction((v: { id: number; status: Exclude<SecurityStatus, 'open'>; resolution: string | null }) => unwrap(need().updateSecurityEvent(v.id, v.status, v.resolution)));

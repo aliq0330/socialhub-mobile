@@ -30,4 +30,5 @@ export { AvatarFigure, type FigureSex } from './AvatarFigure';
 export { SearchField } from './SearchField';
 export { EarthTile } from './EarthTile';
 export { StatCell } from './StatCell';
+export { GlassSurface } from './GlassSurface';
 export { NavBar } from './NavBar';

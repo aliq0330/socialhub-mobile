@@ -48,10 +48,6 @@ export default {
     uploadingPercent: 'Yükleniyor, yüzde {{percent}}',
     wideUp8MBJPEG: 'Geniş, en fazla 8 MB. JPEG, PNG veya WebP.',
   },
-  placeholderCard: {
-    eventsBadges: 'Etkinlikler ve rozetler',
-    eventsPersonJoinedBadgesThey: 'Bu kişinin katıldığı etkinlikler ve kazandığı rozetler, bu özellikler yayına girdiğinde burada görünecek.',
-  },
   profileCard: {
     coverPhoto: '{{name}} kapak fotoğrafı',
     joined: '{{value}} tarihinde katıldı',

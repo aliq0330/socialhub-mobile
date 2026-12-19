@@ -27,7 +27,8 @@ Sistem yazı tipi (Inter mockup'ta; uygulamada yüklü değil, sistem yazı tipi
 Köşe: 8 / 11 (küçük düğme) / 14 (düğme, alan) / 16 / 20 (kart) / 28 (alt sayfa) / hap. Ekran kenar boşluğu 20. Düğme 50 (kompakt 36), alan 52, simge düğmesi 44 × 44 r14, çip 34 hap (seçili = metin renginde dolgu, zemin renginde yazı), rozet 22, sekme çubuğu hapı 52 × 30.
 
 ## Bileşenler
-`Text` `Button` `IconButton` `Card` `Chip` `Badge` `TextField` `SearchField` `Toggle` `Segmented` `Tabs` `Check` `ListGroup/ListRow` `Sheet/ActionMenu/ActionList` `Slider` `Avatar` `AvatarFigure` `Stage` `EarthTile` `GradientCover` `StatCell` `NavBar` `Notice` `ProgressBar` `StateViews` (boş/yükleniyor/hata) `Screen` `SectionHeader`.
+`Text` `Button` `IconButton` `Card` `Chip` `Badge` `TextField` `SearchField` `Toggle` `Segmented` `Tabs` `Check` `ListGroup/ListRow` `Sheet/ActionMenu/ActionList` `Slider` `Avatar` `AvatarFigure` `Stage` `EarthTile` `GradientCover` `StatCell` `NavBar` `GlassSurface` `Notice` `ProgressBar` `StateViews` (boş/yükleniyor/hata) `Screen` `SectionHeader`.
 - `Card`: dış görünümde gölge, iç görünümde kırpma (iOS). `style` içindeki yerleşim anahtarları (gap, flexDirection, padding…) iç görünüme, boyutlar dış görünüme gider.
 - Simgeler: 24'lük ızgarada çizgi simgeler (`glyphs.ts`); eski Ionicons adları `IONICON_TO_GLYPH` ile eşlenir, eşlenmeyenler Ionicons'a düşer.
+- **Cam (2026-12-19):** yüzen ve üste binen yüzeyler (sekme çubuğu hapı 66 yüksek r33, geri düğmesi, alt sayfa, yazma kutusu) `GlassSurface` ile çizilir; çip ve segment yalnız ince yıkama alır. Üç görünüm (native / blur / flat), Ayarlar'da Otomatik/Açık/Kapalı + güç: `docs/LIQUID-GLASS.md`. Sekme çubuğu artık ekranların üstünde yüzer; `Screen` altına boşluk bırakır.
 - Sekme çubuğu, başlıklar ve 3D oda düğmeleri aynı belirteçleri kullanır; 3D oda düzeni "H" (RULES.md C.5–C.9) korunmuştur.

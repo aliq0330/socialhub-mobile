@@ -2,14 +2,15 @@ import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/core/theme';
 
+import { GlassSurface } from './GlassSurface';
 import { Icon, type IconName } from './Icon';
 
 interface IconButtonProps {
   icon: IconName;
   label: string;
   onPress?: () => void;
-  /** `ghost` has no border or fill (navigation bars). `solid` is the accent button. `hud` sits on the 3D view. */
-  variant?: 'outline' | 'ghost' | 'solid' | 'hud';
+  /** `ghost` has no border or fill (navigation bars). `solid` is the accent button. `hud` sits on the 3D view. `glass` is a round Liquid Glass button floating over content. */
+  variant?: 'outline' | 'ghost' | 'solid' | 'hud' | 'glass';
   size?: number;
   /** Small brass dot (unread). */
   dot?: boolean;
@@ -23,6 +24,23 @@ export function IconButton({ icon, label, onPress, variant = 'outline', size = 4
   const { colors, radius } = useTheme();
   const bg = variant === 'solid' ? colors.primary : variant === 'outline' ? colors.surface : variant === 'hud' ? colors.hud : 'transparent';
   const fg = variant === 'solid' ? colors.onPrimary : variant === 'hud' ? colors.onHud : colors.text;
+  if (variant === 'glass') {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        disabled={disabled || !onPress}
+        onPress={onPress}
+        hitSlop={size < 44 ? 6 : 0}
+        style={({ pressed }) => ({ opacity: disabled ? 0.45 : pressed ? 0.8 : 1 })}
+      >
+        <GlassSurface radius={size / 2} floating interactive contentStyle={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={icon} size={22} color={fg} />
+          {dot ? <View style={{ position: 'absolute', top: 10, right: 11, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary }} /> : null}
+        </GlassSurface>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       accessibilityRole="button"

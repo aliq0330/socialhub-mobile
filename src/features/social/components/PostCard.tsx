@@ -1,59 +1,215 @@
-import { View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import * as Linking from 'expo-linking';
+import { router } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, Share, View } from 'react-native';
 
-import { useStyles, type Theme } from '@/core/theme';
-import { Avatar, Card, GradientCover, Icon, Text } from '@/shared/components';
-import { useAccentColor } from '@/shared/hooks';
-import { formatCount, formatRelativeTime } from '@/shared/utils';
-
-import type { Post } from '../types';
+import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { ReportSheet } from '@/features/moderation';
+import { ActionMenu, Avatar, Card, Icon, IconButton, Notice, Text, type MenuAction } from '@/shared/components';
+import { formatCount, formatRelativeTime } from '@/shared/utils';
+import { confirmAction } from '@/shared/utils/dialog';
+
+import { errorText, useDeletePost, useEditPost, usePostsUser, useTogglePostLike } from '../hooks/postQueries';
+import { useDoubleTap } from '../hooks/useDoubleTap';
+import type { Post } from '../types';
+
+import { EditTextSheet } from './EditTextSheet';
+import { HeartBurst } from './HeartBurst';
+import { MediaGrid } from './MediaGrid';
+import { RichText } from './RichText';
 
 const createStyles = (t: Theme) => ({
   header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md },
-  headerText: { flex: 1 },
-  media: { borderRadius: t.radius.md, overflow: 'hidden' as const },
-  stats: { flexDirection: 'row' as const, gap: t.spacing.xl },
-  stat: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.xs },
+  headerText: { flex: 1, minWidth: 0 },
+  meta: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.xs, flexWrap: 'wrap' as const },
+  content: { gap: t.spacing.md },
+  actions: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.xs },
+  action: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, minHeight: 40, paddingHorizontal: t.spacing.sm, borderRadius: t.radius.pill },
+  spacer: { flex: 1 },
 });
 
-export function PostCard({ post }: { post: Post }) {
+const VISIBILITY_ICON = { public: 'globe', friends: 'people', community: 'people' } as const;
+const VISIBILITY_LABEL = { public: 'posts.compose.visibilityPublic', friends: 'posts.compose.visibilityFriends', community: 'posts.compose.visibilityCommunity' } as const;
+
+interface PostCardProps {
+  post: Post;
+  /** On the post page: the whole text and every photo are shown, and a single tap does nothing. */
+  detail?: boolean;
+  /** The comment button (on the post page it focuses the comment box instead of opening the page). */
+  onCommentPress?: () => void;
+  /** After the post was deleted from its page. */
+  onDeleted?: () => void;
+}
+
+/**
+ * A post: author, text (with tappable #tags and @names), photos or video, like / comment / share, and a menu (edit, delete, report).
+ * Double-tapping the text or the files likes it, with a heart that pops over the post.
+ */
+export function PostCard({ post, detail = false, onCommentPress, onDeleted }: PostCardProps) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const accent = useAccentColor(post.accent);
+  const { colors } = useTheme();
+  const { live } = usePostsUser();
+  const like = useTogglePostLike();
+  const del = useDeletePost();
+  const edit = useEditPost();
+  const [menu, setMenu] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [burst, setBurst] = useState(0);
+  const [note, setNote] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const noteTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+  }, []);
+
+  const name = post.author.displayName ?? post.author.username ?? t('posts.card.unknownAuthor');
+  const link = Linking.createURL(`post/${post.id}`);
+  const openPost = () => router.push(ROUTES.post(post.id));
+  const openAuthor = () => post.author.username && router.push(ROUTES.user(post.author.username));
+
+  const toggleLike = () => {
+    setProblem(null);
+    like.mutate({ id: post.id, liked: !post.likedByMe }, { onError: (e) => setProblem(errorText(e, t('messages.errors.unknown'))) });
+  };
+  // Double tap: like (never unlike), with the heart. A single tap opens the post page when this is a feed card.
+  const onTap = useDoubleTap(
+    () => {
+      setBurst((n) => n + 1);
+      if (!post.likedByMe && !like.isPending) toggleLike();
+    },
+    detail ? undefined : openPost,
+  );
+
+  const flash = (text: string) => {
+    setNote(text);
+    if (noteTimer.current) clearTimeout(noteTimer.current);
+    noteTimer.current = setTimeout(() => setNote(null), 2500);
+  };
+  const share = async () => {
+    const message = t('posts.card.shareMessage', { name, link });
+    try {
+      if (Platform.OS === 'web') {
+        await Clipboard.setStringAsync(link);
+        flash(t('posts.card.linkCopied'));
+      } else {
+        await Share.share({ message });
+      }
+    } catch {
+      // The person closed the share sheet.
+    }
+  };
+  const copyLink = async () => {
+    await Clipboard.setStringAsync(link);
+    flash(t('posts.card.linkCopied'));
+  };
+  const askDelete = (asStaff = false) =>
+    confirmAction({
+      title: t('posts.card.deleteTitle'),
+      message: asStaff ? t('posts.card.removeStaffText') : t('posts.card.deleteText'),
+      confirmLabel: t('posts.card.deleteConfirm'),
+      cancelLabel: t('posts.card.cancel'),
+      destructive: true,
+      onConfirm: () => del.mutate(post.id, { onSuccess: () => onDeleted?.(), onError: (e) => setProblem(errorText(e, t('messages.errors.unknown'))) }),
+    });
+
+  const actions: MenuAction[] = [
+    { key: 'share', label: t('posts.card.shareAction'), icon: 'share', onPress: () => void share() },
+    { key: 'copy', label: t('posts.card.copyLink'), icon: 'copy-outline', onPress: () => void copyLink() },
+    ...(post.mine
+      ? [
+          { key: 'edit', label: t('posts.card.edit'), icon: 'pen' as const, onPress: () => setEditing(true) },
+          { key: 'delete', label: t('posts.card.delete'), icon: 'trash' as const, danger: true, onPress: () => askDelete() },
+        ]
+      : [
+          ...(live ? [{ key: 'report', label: t('posts.card.report'), icon: 'flag' as const, danger: true, onPress: () => setReporting(true) }] : []),
+          ...(post.canModerate ? [{ key: 'remove', label: t('posts.card.removeStaff'), icon: 'trash' as const, danger: true, onPress: () => askDelete(true) }] : []),
+        ]),
+  ];
+
   return (
     <Card style={{ gap: 12 }}>
       <View style={styles.header}>
-        <Avatar name={post.authorName} size={40} />
-        <View style={styles.headerText}>
-          <Text variant="bodyStrong" numberOfLines={1}>
-            {post.authorName}
-          </Text>
-          <Text variant="caption" tone="secondary" numberOfLines={1}>
-            @{post.authorHandle}
-            {post.communityName ? t('create.postCard.in', { communityName: post.communityName }) : ''} · {formatRelativeTime(post.createdAt)}
-          </Text>
-        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={openAuthor}>
+          <Avatar name={name} size={42} uri={post.author.avatarUrl} />
+        </Pressable>
+        <Pressable style={styles.headerText} onPress={openAuthor} accessibilityRole="button">
+          <Text variant="bodyStrong" numberOfLines={1}>{name}</Text>
+          <View style={styles.meta}>
+            <View accessible accessibilityLabel={t(VISIBILITY_LABEL[post.visibility])}>
+              <Icon name={VISIBILITY_ICON[post.visibility]} size={13} tone="muted" />
+            </View>
+            <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
+              {post.visibility === 'community' && post.community ? t('posts.card.inCommunity', { name: post.community.name }) : post.author.username ? `@${post.author.username}` : ''}
+              {' · '}
+              {formatRelativeTime(post.createdAt)}
+              {post.editedAt ? ` · ${t('posts.card.edited')}` : ''}
+            </Text>
+          </View>
+        </Pressable>
+        <IconButton icon="more" variant="ghost" size={40} label={t('posts.card.more')} onPress={() => setMenu(true)} />
       </View>
-      <Text variant="body">{post.body}</Text>
-      {post.media ? (
-        <View style={styles.media}>
-          <GradientCover color={accent} icon={post.media === 'video' ? 'play-circle' : 'image'} height={150} />
-        </View>
-      ) : null}
-      <View style={styles.stats}>
-        <View style={styles.stat}>
-          <Icon name="heart-outline" size={18} tone="secondary" />
-          <Text variant="captionStrong" tone="secondary">
+
+      <Pressable onPress={onTap} accessibilityHint={t('posts.card.doubleTapHint')} style={styles.content}>
+        {post.body ? <RichText text={post.body} numberOfLines={detail ? undefined : 12} /> : null}
+        {post.media.length > 0 ? <MediaGrid media={post.media} full={detail} postId={post.id} /> : null}
+        <HeartBurst burst={burst} />
+      </Pressable>
+
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: post.likedByMe }}
+          accessibilityLabel={post.likedByMe ? t('posts.card.unlike') : t('posts.card.like')}
+          onPress={toggleLike}
+          style={styles.action}
+          hitSlop={4}
+        >
+          <Icon name="heart" size={22} color={post.likedByMe ? colors.primary : colors.textSecondary} filled={post.likedByMe} />
+          <Text variant="captionStrong" tone={post.likedByMe ? 'accent' : 'secondary'} accessibilityLabel={t('posts.card.likesCount', { count: post.likeCount })}>
             {formatCount(post.likeCount)}
           </Text>
-        </View>
-        <View style={styles.stat}>
-          <Icon name="chatbubble-outline" size={17} tone="secondary" />
-          <Text variant="captionStrong" tone="secondary">
+        </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('posts.card.comment')} onPress={onCommentPress ?? openPost} style={styles.action} hitSlop={4}>
+          <Icon name="chatbubble-outline" size={21} tone="secondary" />
+          <Text variant="captionStrong" tone="secondary" accessibilityLabel={t('posts.card.commentsCount', { count: post.commentCount })}>
             {formatCount(post.commentCount)}
           </Text>
-        </View>
+        </Pressable>
+        <View style={styles.spacer} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('posts.card.share')} onPress={() => void share()} style={styles.action} hitSlop={4}>
+          <Icon name="share" size={20} tone="secondary" />
+        </Pressable>
       </View>
+      {note ? <Text variant="caption" tone="accent" accessibilityLiveRegion="polite">{note}</Text> : null}
+      {problem ? <Notice tone="error" message={problem} /> : null}
+
+      <ActionMenu visible={menu} title={t('posts.card.menuTitle')} actions={actions} onClose={() => setMenu(false)} />
+      {post.mine ? (
+        <EditTextSheet
+          visible={editing}
+          title={t('posts.card.editTitle')}
+          label={t('posts.card.editLabel')}
+          helper={post.media.length > 0 ? t('posts.card.editHelper') : undefined}
+          initial={post.body}
+          maxLength={2000}
+          allowEmpty={post.media.length > 0}
+          saveLabel={t('posts.card.save')}
+          busy={edit.isPending}
+          error={edit.isError ? edit.error.message : null}
+          onClose={() => {
+            setEditing(false);
+            edit.reset();
+          }}
+          onSave={(body) => edit.mutate({ id: post.id, body }, { onSuccess: () => setEditing(false) })}
+        />
+      ) : (
+        <ReportSheet visible={reporting} onClose={() => setReporting(false)} targetKind="post" targetId={post.id} targetName={name} contextId={post.community?.id} />
+      )}
     </Card>
   );
 }
