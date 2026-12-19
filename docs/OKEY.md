@@ -38,6 +38,14 @@ Turn order runs to the right; a player takes the top tile of the previous seat's
   Running out plays the rest of the turn for the person (medium level); after 2 missed turns a bot takes the seat.
 - Not taken from the sources, said plainly: pagat/okey.gg also give 101 for throwing the okey, 101 for throwing a tile that could have been added to a meld, a "siler" bonus (opening with 150+) and swapping an okey out of a meld. The owner's text does not list them, so they are **not** implemented.
 
+### The 101 table screen (felt grid, işlek, two screens)
+
+- **Felt grid** (`client/meldGrid.ts`, `components/MeldsView.tsx`): each half of the felt is 13 columns x 13 rows, column k is tile number k. A run starts under its first number; a set of value v starts at v when v <= 7 and ends at v above 7 (this reproduces the reference picture: 5-5-5 at 5..7, 9-9-9 at 7..9, 13-13-13 at 11..13). One meld per row, left half top to bottom, then the right half; in order of the meld id, so the picture is the same on every phone and a meld keeps its row when it grows. Okey sits in the column of the number it stands for.
+- **Pairs strip:** three lanes of 13 rows, one pair per row, filled lane by lane (the reference shows them stacked vertically; the exact fill order of the real game is not known).
+- **İşlek:** on assisted tables only, on my turn, after opening with runs/sets, a tile of my rack that fits a meld on the table gets a red bullseye in its ring (`OkeyTile islek`, `rackModel.islekTiles`). The real okey is never marked, nor the last tile. Selecting a tile makes the melds that can take it glow; tapping one adds it. Unassisted tables show nothing.
+- **Two screens:** my turn = green clock across the top, the action column (Seri Aç, Çift Aç, Geri Topla, Taşları İşle), **no plates**; not my turn = all four plates (own plate above the rack), no clock, no actions.
+- Cells are small (10x12 pt on the smallest phone, 12x14 on a 844x390 phone, same order as the reference); not compared pixel by pixel.
+
 ### Not implemented (said plainly)
 
 Swapping the okey out of a laid meld, ending a hand by *adding* the last tile (101 variant), "ceza" extras, XP/rewards for Okey (stats are separate on purpose),

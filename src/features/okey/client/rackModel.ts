@@ -122,3 +122,19 @@ export function planAutoAdd(view: PlayerView): Action[] {
   return out;
 }
 
+
+/** Table melds (not pairs) a tile can be added to: the targets that glow when the tile is selected. */
+export function addTargets(view: PlayerView, id: TileId): number[] {
+  if (isWild(id, view.okey)) return [];
+  return view.melds.filter((m) => m.meld.kind !== 'pair' && extendMeld(m.meld, id, view.okey) !== null).map((m) => m.id);
+}
+
+/** "İşlek" tiles: the ones in my hand that fit a meld on the table right now (never the okey, never the last tile). Assisted tables only. */
+export function islekTiles(view: PlayerView): Set<TileId> {
+  const out = new Set<TileId>();
+  if (!view.config.assisted || view.config.mode !== 'e101' || view.hand.length <= 1) return out;
+  if (view.turn !== view.seat || view.status !== 'playing' || view.phase !== 'act') return out;
+  if (view.opened[view.seat] !== true || view.openedByPairs[view.seat] === true) return out;
+  for (const id of view.hand) if (addTargets(view, id).length > 0) out.add(id);
+  return out;
+}

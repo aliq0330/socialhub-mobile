@@ -17,6 +17,8 @@ interface Props {
   selected: TileId | null;
   /** Tiles to draw with a highlight (assistant: groups found). */
   marks?: Record<number, string>;
+  /** Tiles that can be added to a meld on the table ("işlek"): drawn with a red bullseye. */
+  islek?: ReadonlySet<number>;
   canThrow: boolean;
   onSelect: (id: TileId | null) => void;
   onRack: (next: Rack) => void;
@@ -26,7 +28,7 @@ interface Props {
 }
 
 /** The wooden tile holder: two rows of 15 slots. Tap lifts a tile, drag re-orders (drop on a slot swaps), drag up and out throws it. */
-export function RackView({ rack, okey, metrics, selected, marks, canThrow, onSelect, onRack, onThrow, onBlocked }: Props) {
+export function RackView({ rack, okey, metrics, selected, marks, islek, canThrow, onSelect, onRack, onThrow, onBlocked }: Props) {
   const { tileW, tileH, gap, rackW, rackH } = metrics;
   const pos = (slot: number) => ({ x: gap + (slot % RACK_COLS) * (tileW + gap), y: gap + Math.floor(slot / RACK_COLS) * (tileH + gap) });
   return (
@@ -39,7 +41,7 @@ export function RackView({ rack, okey, metrics, selected, marks, canThrow, onSel
           <View key={`w${i}`} style={[styles.well, { left: pos(i).x, top: pos(i).y, width: tileW, height: tileH }]} />
         ))}
         {rack.map((id, slot) => (id === null ? null : (
-          <RackTile key={id} id={id} slot={slot} okey={okey} metrics={metrics} x={pos(slot).x} y={pos(slot).y} selected={selected === id} mark={marks?.[id] ?? null}
+          <RackTile key={id} id={id} slot={slot} okey={okey} metrics={metrics} x={pos(slot).x} y={pos(slot).y} selected={selected === id} mark={marks?.[id] ?? null} islek={islek?.has(id) ?? false}
             canThrow={canThrow} onSelect={onSelect} rack={rack} onRack={onRack} onThrow={onThrow} onBlocked={onBlocked} />
         )))}
         {/* tapping an empty slot moves the selected tile there */}
@@ -53,11 +55,11 @@ export function RackView({ rack, okey, metrics, selected, marks, canThrow, onSel
 }
 
 interface TileProps {
-  id: TileId; slot: number; okey: Okey; metrics: TileMetrics; x: number; y: number; selected: boolean; mark: string | null; canThrow: boolean;
+  id: TileId; slot: number; okey: Okey; metrics: TileMetrics; x: number; y: number; selected: boolean; mark: string | null; islek: boolean; canThrow: boolean;
   rack: Rack; onSelect: (id: TileId | null) => void; onRack: (next: Rack) => void; onThrow: (id: TileId) => void; onBlocked: () => void;
 }
 
-function RackTile({ id, slot, okey, metrics, x, y, selected, mark, canThrow, rack, onSelect, onRack, onThrow, onBlocked }: TileProps) {
+function RackTile({ id, slot, okey, metrics, x, y, selected, mark, islek, canThrow, rack, onSelect, onRack, onThrow, onBlocked }: TileProps) {
   const { tileW, tileH, gap } = metrics;
   const drag = useRef(new Animated.ValueXY({ x: 0, y: 0 })).current;
   const [lifted, setLifted] = useState(false);
@@ -97,7 +99,7 @@ function RackTile({ id, slot, okey, metrics, x, y, selected, mark, canThrow, rac
   return (
     <GestureDetector gesture={pan}>
       <Animated.View style={style} accessibilityRole="button" accessible>
-        <OkeyTile id={id} okey={okey} box={{ w: tileW, h: tileH }} selected={selected} glow={mark} />
+        <OkeyTile id={id} okey={okey} box={{ w: tileW, h: tileH }} selected={selected} glow={mark} islek={islek} />
       </Animated.View>
     </GestureDetector>
   );
