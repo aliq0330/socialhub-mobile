@@ -1,13 +1,13 @@
+import { NativeTabs } from 'expo-router/native-tabs';
 import { Tabs } from 'expo-router/js-tabs';
 
-import { AppTabBar, TAB_ITEMS } from '@/core/navigation';
+import { disableNativeUi, NativeTabsScope, NativeUiBoundary, AppTabBar, TAB_ITEMS, useNativeUiResolved } from '@/core/navigation';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { useAvatarOnboardingRedirect } from '@/features';
 
-export default function TabsLayout() {
-  // Everyone has a 3D avatar: an account without one goes to the 3D creator first (required).
-  useAvatarOnboardingRedirect();
+/** The regular tabs: our own floating glass bar (web, Android, and iOS when the native look is off or failed). */
+function JsTabs() {
   const t = useT();
   const { colors } = useTheme();
   return (
@@ -21,5 +21,38 @@ export default function TabsLayout() {
         <Tabs.Screen key={tab.name} name={tab.name} options={{ title: tab.title(t) }} />
       ))}
     </Tabs>
+  );
+}
+
+/** iOS only: the system's own UITabBarController. On iOS 26+ UIKit draws the Liquid Glass bar, its selection pill and its morphing. */
+function SystemTabs() {
+  const t = useT();
+  const { colors } = useTheme();
+  return (
+    <NativeTabsScope.Provider value>
+    <NativeTabs tintColor={colors.primary}>
+      {TAB_ITEMS.map((tab) => (
+        <NativeTabs.Trigger key={tab.name} name={tab.name} disableAutomaticContentInsets>
+          <NativeTabs.Trigger.Icon sf={tab.sf} />
+          <NativeTabs.Trigger.Label>{tab.title(t)}</NativeTabs.Trigger.Label>
+        </NativeTabs.Trigger>
+      ))}
+    </NativeTabs>
+    </NativeTabsScope.Provider>
+  );
+}
+
+export default function TabsLayout() {
+  // Everyone has a 3D avatar: an account without one goes to the 3D creator first (required).
+  useAvatarOnboardingRedirect();
+  // Decided once per app start, after the saved settings are loaded (Settings → native iOS look).
+  const native = useNativeUiResolved();
+  if (native === null) return null;
+  if (!native) return <JsTabs />;
+  // If the native bar cannot be created (module missing in the app binary), fall back to our own bar instead of crashing.
+  return (
+    <NativeUiBoundary fallback={<JsTabs />} onError={disableNativeUi}>
+      <SystemTabs />
+    </NativeUiBoundary>
   );
 }

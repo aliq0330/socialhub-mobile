@@ -91,6 +91,8 @@ export default {
     glassSoft: 'Soft',
     glassRegular: 'Normal',
     glassStrong: 'Strong',
+    nativeUi: 'Native iOS look (experimental)',
+    nativeUiHint: 'Draws the tab bar and bottom sheets with the iPhone’s own components. The change takes effect the next time you open the app. Turn it off if something looks wrong.',
     features: 'Features',
   },
   settingsSections: {

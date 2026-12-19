@@ -18,6 +18,8 @@ interface SettingsState {
   /** Liquid Glass: `auto` = the best look the device offers, `on` = also the (experimental) Android blur, `off` = flat surfaces. */
   glassSetting: GlassSetting;
   glassIntensity: GlassIntensity;
+  /** iOS only: real UIKit tab bar and sheets (Liquid Glass drawn by the system). Off by default; read once at start (docs/LIQUID-GLASS.md). */
+  nativeUi: boolean;
   setThemePreference: (preference: ThemePreference) => void;
   setModuleOverride: (moduleId: string, enabled: boolean) => void;
   clearModuleOverrides: () => void;
@@ -25,6 +27,7 @@ interface SettingsState {
   setGraphicsQuality: (quality: GraphicsQuality) => void;
   setGlassSetting: (setting: GlassSetting) => void;
   setGlassIntensity: (intensity: GlassIntensity) => void;
+  setNativeUi: (enabled: boolean) => void;
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -36,6 +39,7 @@ export const useSettingsStore = create<SettingsState>()(
       graphicsQuality: 'auto',
       glassSetting: 'auto',
       glassIntensity: 'regular',
+      nativeUi: false,
       setThemePreference: (themePreference) => set({ themePreference }),
       setModuleOverride: (moduleId, enabled) =>
         set((state) => ({ moduleOverrides: { ...state.moduleOverrides, [moduleId]: enabled } })),
@@ -44,6 +48,7 @@ export const useSettingsStore = create<SettingsState>()(
       setGraphicsQuality: (graphicsQuality) => set({ graphicsQuality }),
       setGlassSetting: (glassSetting) => set({ glassSetting }),
       setGlassIntensity: (glassIntensity) => set({ glassIntensity }),
+      setNativeUi: (nativeUi) => set({ nativeUi }),
     }),
     {
       name: 'socialhub.settings.v1',
@@ -55,6 +60,7 @@ export const useSettingsStore = create<SettingsState>()(
         graphicsQuality: state.graphicsQuality,
         glassSetting: state.glassSetting,
         glassIntensity: state.glassIntensity,
+        nativeUi: state.nativeUi,
       }),
       // A stored value that is not one of ours (older app, hand-edited) falls back to the default instead of breaking the look.
       merge: (persisted, current) => {
@@ -64,6 +70,7 @@ export const useSettingsStore = create<SettingsState>()(
           ...saved,
           glassSetting: isGlassSetting(saved.glassSetting) ? saved.glassSetting : current.glassSetting,
           glassIntensity: isGlassIntensity(saved.glassIntensity) ? saved.glassIntensity : current.glassIntensity,
+          nativeUi: saved.nativeUi === true,
         };
       },
     },
