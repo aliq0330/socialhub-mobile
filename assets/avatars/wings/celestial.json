@@ -1,0 +1,31 @@
+{
+  "id": "celestial",
+  "triangles": 10000,
+  "vertices": 15495,
+  "joints": 20,
+  "size": [
+    2.8212,
+    1.9,
+    0.2176
+  ],
+  "centre": [
+    0.0,
+    0.95,
+    0.0
+  ],
+  "scale": 0.78,
+  "offset": [
+    0.0,
+    0.0,
+    -0.12
+  ],
+  "arms": [
+    "Wing_Bone_002",
+    "Wing_Bone_004"
+  ],
+  "pictures": {
+    "base": 1024,
+    "normal": 1024,
+    "mr": 512
+  }
+}

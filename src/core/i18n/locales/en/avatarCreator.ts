@@ -28,6 +28,7 @@ export default {
     skipForNow: "Skip for now",
     chooseBody: "Character",
     chooseClothes: "Clothes",
+    chooseWings: "Wings",
     clothesNone: "None",
     noClothes: "There are no clothes for this character yet.",
     chooseAnimation: "Animation",
@@ -67,6 +68,9 @@ export default {
   cloth: {
     female_top_beige_knit: "Beige knit top",
     male_sweater_taupe_knit: "Taupe knit sweater",
+  },
+  wing: {
+    celestial: "Celestial wings",
   },
   faceGroup: {
     eyes: "Eyes",

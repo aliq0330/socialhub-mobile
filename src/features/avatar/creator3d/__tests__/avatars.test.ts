@@ -7,7 +7,7 @@ import { rawMessage } from '../../../../core/i18n/translate.ts';
 import { IDLE_CLIP, avatarClip, isAvatarClip } from '../engine/animations.ts';
 import { CLOTHES, clothesFor, isClothFor, slotOf, withoutClothes, wornClothes } from '../engine/clothes.ts';
 import { AVATAR_HEIGHT_CM, CREATOR_CONFIG_MAX_BYTES, createDefaultCreatorConfig, creatorConfigBytes, creatorConfigsEqual, normalizeCreatorConfig, serializeCreatorConfig } from '../engine/config.ts';
-import { AVATAR_CLIPS, CLOTH_IDS, CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, SEXES, type ClothSlot } from '../engine/types.ts';
+import { AVATAR_CLIPS, CLOTH_IDS, CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, SEXES, WING_IDS, type ClothSlot } from '../engine/types.ts';
 import { DEFAULT_GARMENT_LOOK, decodeBase64, encodeBase64, maskBodyIndex, maskBodyIndexAll, readBodyMask, readGarmentLook } from '../runtime/bodyMask.ts';
 import { demoCreatorConfig } from '../demo.ts';
 
@@ -23,10 +23,10 @@ function glb(file: string): { doc: Record<string, unknown> & { nodes: Array<{ na
 }
 
 describe('the avatar config: the man or the woman and an animation', () => {
-  it('a new config is schema 5 with the sex and nothing else', () => {
+  it('a new config is schema 6 with the sex and nothing else', () => {
     const c = createDefaultCreatorConfig('female', '2026-12-16T00:00:00Z');
     assert.deepEqual(c, { schemaVersion: CREATOR_SCHEMA_VERSION, sex: 'female', updatedAt: '2026-12-16T00:00:00Z' });
-    assert.equal(CREATOR_SCHEMA_VERSION, 5);
+    assert.equal(CREATOR_SCHEMA_VERSION, 6);
   });
   it('a config saved by the old creators (MakeHuman, stylized) opens as its sex; the old settings are dropped', () => {
     const old = {
@@ -41,14 +41,14 @@ describe('the avatar config: the man or the woman and an animation', () => {
       updatedAt: '2026-12-01T00:00:00Z',
     };
     const c = normalizeCreatorConfig(old);
-    assert.deepEqual(c, { schemaVersion: 5, sex: 'female', updatedAt: '2026-12-01T00:00:00Z' });
+    assert.deepEqual(c, { schemaVersion: 6, sex: 'female', updatedAt: '2026-12-01T00:00:00Z' });
     assert.deepEqual(Object.keys(serializeCreatorConfig(c)).sort(), ['schemaVersion', 'sex', 'updatedAt']);
   });
   it('damaged input becomes a valid config; an unknown animation is dropped, a known one kept', () => {
     for (const bad of [null, undefined, 42, 'x', [], { sex: 'robot' }, { sex: 7 }]) {
       const c = normalizeCreatorConfig(bad);
       assert.ok(SEXES.includes(c.sex));
-      assert.equal(c.schemaVersion, 5);
+      assert.equal(c.schemaVersion, 6);
       assert.equal(typeof c.updatedAt, 'string');
     }
     assert.equal(normalizeCreatorConfig({ sex: 'male', animation: 'macarena' }).animation, undefined);
@@ -162,11 +162,11 @@ describe('texts: every animation has English and Turkish text', () => {
 
 describe('the avatar files (assets/avatars)', () => {
   const files = ['male.glb', 'female.glb', 'clips.glb', 'male_base.jpg', 'male_normal.jpg', 'male_mr.jpg', 'female_base.jpg', 'female_normal.jpg', 'female_mr.jpg', 'info.json'];
-  it('are all there, and a phone can carry them (the whole folder stays under 6 MB)', () => {
+  it('are all there, and a phone can carry them (the whole folder stays under 7.5 MB: 6 MB before the wings, which are 1.6 MB)', () => {
     for (const f of files) assert.ok(existsSync(join(AVATARS, f)), f);
     const sizeOf = (p: string): number => (statSync(p).isDirectory() ? readdirSync(p).reduce((sum, f) => sum + sizeOf(join(p, f)), 0) : statSync(p).size);
     const total = sizeOf(AVATARS);
-    assert.ok(total < 6 * 1024 * 1024, `${total} bytes`);
+    assert.ok(total < 7.5 * 1024 * 1024, `${total} bytes`);
   });
   it('each body is one skinned mesh on the 52-joint Mixamo skeleton, without pictures or animations inside (React Native cannot decode them)', () => {
     for (const sex of SEXES) {
@@ -393,9 +393,9 @@ describe('the old models and animations are gone', () => {
     walk(dir);
     return found.sort();
   };
-  it('the only GLB files under assets/ are the three of the avatars and the registered garments (plus the NIGHTFALL game folder)', () => {
+  it('the only GLB files under assets/ are the three of the avatars, the registered garments and the wings (plus the NIGHTFALL game folder)', () => {
     const found = glbs(join(ROOT, 'assets')).filter((p) => !p.startsWith('assets/nightfall/'));
-    assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
+    assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
   });
   it('NIGHTFALL has one soldier model, its weapons and props, each listed with its licence', () => {
     const found = glbs(join(ROOT, 'assets', 'nightfall'));

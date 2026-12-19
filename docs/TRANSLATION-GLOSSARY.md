@@ -73,6 +73,7 @@ Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buray
 | steering sensitivity | direksiyon hassasiyeti | |
 | km/h | km/sa | |
 | animation (creator tab) | animasyon | Avatar oluşturucunun üçüncü sekmesi (Fizik / Kıyafet / Animasyon) |
+| wings (creator, Clothes tab) | kanat / kanatlar ("Göksel kanatlar") | Avatarın sırtındaki aksesuar; iki gövdeye de uyar |
 | dance (creator) | dans | 20 dans; özel adlar (YMCA, K-Pop, Twist, Salsa, Rumba, Charleston, Shim Sham) iki dilde aynı kalır |
 
 Yazım kuralları: Türkçe karakterler (ç, ğ, ı, İ, ö, ş, ü) her zaman doğru yazılır; büyük/küçük harf dönüşümü `toLocaleUpperCase('tr-TR')` ile yapılır (İ/ı sorunu).

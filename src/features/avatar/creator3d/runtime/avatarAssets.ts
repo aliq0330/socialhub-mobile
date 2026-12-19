@@ -1,4 +1,4 @@
-import type { ClothId, Sex } from '../engine/types';
+import type { ClothId, Sex, WingId } from '../engine/types';
 
 /** The bundled files of the two avatars (`assets/avatars/`, built by `tools/avatars/build_avatars.py`). */
 export interface AvatarFiles {
@@ -54,5 +54,23 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     mesh: require('../../../../../assets/avatars/clothes/male_sweater_taupe_knit.glb'),
     base: require('../../../../../assets/avatars/clothes/male_sweater_taupe_knit_base.jpg'),
     normal: require('../../../../../assets/avatars/clothes/male_sweater_taupe_knit_normal.jpg'),
+  },
+};
+
+/** The files of one pair of wings: the skinned mesh with its own small rig and its three pictures. */
+export interface WingFiles {
+  mesh: number;
+  base: number;
+  normal: number;
+  mr: number;
+}
+
+/** The bundled wings (`assets/avatars/wings/`, built by `tools/avatars/build_wings.py`). */
+export const WING_FILES: Readonly<Record<WingId, WingFiles>> = {
+  celestial: {
+    mesh: require('../../../../../assets/avatars/wings/celestial.glb'),
+    base: require('../../../../../assets/avatars/wings/celestial_base.jpg'),
+    normal: require('../../../../../assets/avatars/wings/celestial_normal.jpg'),
+    mr: require('../../../../../assets/avatars/wings/celestial_mr.jpg'),
   },
 };
