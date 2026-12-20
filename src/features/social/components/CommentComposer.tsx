@@ -1,9 +1,9 @@
 import { forwardRef, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { GlassSurface, Icon, Notice, Text, type TextFieldHandle } from '@/shared/components';
+import { GlassSurface, Icon, IconButton, Notice, Text, type TextFieldHandle } from '@/shared/components';
 
 import { MAX_COMMENT_CHARS, validateComment } from '../domain/validation';
 import type { PostComment } from '../types';
@@ -13,7 +13,6 @@ const createStyles = (t: Theme) => ({
   context: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.sm, paddingVertical: t.spacing.xs, borderLeftWidth: 3, borderLeftColor: t.colors.primary, backgroundColor: t.colors.surfaceSecondary, borderRadius: t.radius.sm },
   row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 8 },
   input: { minHeight: 44, maxHeight: 120, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 15 },
-  send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.primary },
 });
 
 export type CommentContext = { kind: 'reply'; comment: PostComment } | { kind: 'edit'; comment: PostComment } | null;
@@ -75,16 +74,7 @@ export const CommentComposer = forwardRef<TextFieldHandle, CommentComposerProps>
           accessibilityLabel={t('posts.comment.placeholder')}
         />
         </GlassSurface>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('posts.comment.send')}
-          accessibilityState={{ disabled: problem !== null || busy }}
-          disabled={problem !== null || busy}
-          onPress={() => void submit()}
-          style={[styles.send, (problem !== null || busy) && { opacity: 0.45 }]}
-        >
-          {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Icon name="send" size={20} color={colors.onPrimary} />}
-        </Pressable>
+        <IconButton variant="solid" shape="round" icon="send" busy={busy} disabled={problem !== null} label={t('posts.comment.send')} onPress={() => void submit()} />
       </View>
     </View>
   );

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { GlassSurface, Icon, Text } from '@/shared/components';
+import { Chip, GlassSurface, IconButton, Icon, Text } from '@/shared/components';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
 import { useMediaPicker, type PickResult } from '../hooks/useMediaPicker';
@@ -14,10 +14,7 @@ const createStyles = (t: Theme) => ({
   context: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.sm, paddingVertical: t.spacing.xs, borderLeftWidth: 3, borderLeftColor: t.colors.primary, backgroundColor: t.colors.surfaceSecondary, borderRadius: t.radius.sm },
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   input: { minHeight: 44, maxHeight: 120, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 15 },
-  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const },
-  send: { backgroundColor: t.colors.primary },
   menu: { flexDirection: 'row' as const, gap: t.spacing.sm, paddingBottom: t.spacing.xs },
-  menuItem: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.xs, paddingHorizontal: t.spacing.md, height: 36, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceSecondary },
 });
 
 interface Props {
@@ -95,16 +92,12 @@ export function Composer({ disabled, disabledReason, replyTo, editing, onCancelC
     const clock = `${formatNumber(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, '0')}`;
     return (
       <View style={[styles.wrap, styles.row, { alignItems: 'center' }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('messages.attach.cancelRecording')} onPress={() => void stopAndSend(false)} style={styles.round}>
-          <Icon name="trash-outline" tone="danger" />
-        </Pressable>
+        <IconButton variant="glass" shape="round" icon="trash-outline" color={colors.danger} label={t('messages.attach.cancelRecording')} onPress={() => void stopAndSend(false)} />
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Icon name="radio-button-on" size={14} tone="danger" />
           <Text variant="bodyStrong">{t('messages.attach.recording', { time: clock })}</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('messages.attach.stopRecording')} onPress={() => void stopAndSend(true)} style={[styles.round, styles.send]}>
-          <Icon name="send" size={20} color={colors.onPrimary} />
-        </Pressable>
+        <IconButton variant="solid" shape="round" icon="send" label={t('messages.attach.stopRecording')} onPress={() => void stopAndSend(true)} />
       </View>
     );
   }
@@ -127,16 +120,14 @@ export function Composer({ disabled, disabledReason, replyTo, editing, onCancelC
       ) : null}
       {menu && attachmentsEnabled ? (
         <View style={styles.menu}>
-          <Pressable accessibilityRole="button" style={styles.menuItem} onPress={() => void handle(picker.library)}><Icon name="images-outline" size={16} tone="accent" /><Text variant="captionStrong">{t('messages.attach.photo')}</Text></Pressable>
-          <Pressable accessibilityRole="button" style={styles.menuItem} onPress={() => void handle(picker.camera)}><Icon name="camera-outline" size={16} tone="accent" /><Text variant="captionStrong">{t('messages.attach.camera')}</Text></Pressable>
-          <Pressable accessibilityRole="button" style={styles.menuItem} onPress={() => void handle(picker.file)}><Icon name="document-outline" size={16} tone="accent" /><Text variant="captionStrong">{t('messages.attach.file')}</Text></Pressable>
+          <Chip icon="images-outline" label={t('messages.attach.photo')} onPress={() => void handle(picker.library)} />
+          <Chip icon="camera-outline" label={t('messages.attach.camera')} onPress={() => void handle(picker.camera)} />
+          <Chip icon="document-outline" label={t('messages.attach.file')} onPress={() => void handle(picker.file)} />
         </View>
       ) : null}
       <View style={styles.row}>
         {attachmentsEnabled && !editing ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={t('messages.room.attach')} onPress={() => setMenu((v) => !v)} style={styles.round}>
-            {busy ? <ActivityIndicator color={colors.primary} /> : <Icon name={menu ? 'close' : 'plus'} size={24} tone="primary" />}
-          </Pressable>
+          <IconButton variant="glass" shape="round" icon={menu ? 'close' : 'plus'} color={colors.primary} busy={busy} label={t('messages.room.attach')} onPress={() => setMenu((v) => !v)} />
         ) : null}
         <GlassSurface radius={22} style={{ flex: 1 }}>
         <TextInput
@@ -151,13 +142,9 @@ export function Composer({ disabled, disabledReason, replyTo, editing, onCancelC
         />
         </GlassSurface>
         {hasText ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={t('messages.room.send')} onPress={submit} style={[styles.round, styles.send]}>
-            <Icon name={editing ? 'check' : 'arrow-up'} size={20} color={colors.onPrimary} />
-          </Pressable>
+          <IconButton variant="solid" shape="round" icon={editing ? 'check' : 'arrow-up'} label={t('messages.room.send')} onPress={submit} />
         ) : attachmentsEnabled && !editing ? (
-          <Pressable accessibilityRole="button" accessibilityLabel={t('messages.attach.voice')} onPress={() => void voice.start().then((problem) => { if (problem) onProblem(problem); })} style={styles.round}>
-            <Icon name="mic" size={24} tone="secondary" />
-          </Pressable>
+          <IconButton variant="glass" shape="round" icon="mic" label={t('messages.attach.voice')} onPress={() => void voice.start().then((problem) => { if (problem) onProblem(problem); })} />
         ) : null}
       </View>
     </View>

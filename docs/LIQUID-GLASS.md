@@ -39,6 +39,15 @@ Sahibin isteği: "alt sayfalar dahil hepsini yerel liquid glass yap". Bizim çub
 - **Emniyet ağları (telefon yokken yazıldığı için):** (1) `NativeUiBoundary`: yerel bileşen render'da hata verirse çizili sürüme düşer ve ayar kapanır; (2) **açılış işareti**: yerel mod açılırken `AsyncStorage`'a işaret yazılır, 8 sn sorunsuz çalışınca silinir; işaret bir sonraki açılışta duruyorsa uygulama çökmüş demektir ve ayar kendiliğinden kapatılır (çökme döngüsüne girilemez). Yan etki: yerel modda ilk 8 sn içinde uygulamayı elle kapatırsanız ayar kapanır.
 - **Durum: `UI_ONLY`/doğrulanmadı.** Yerel sekmeler ve `formSheet` bu oturumda hiç çalıştırılmadı (telefon yok, web'de yerel bileşen yok). Bilinmeyenler: Expo Go ikilisinin bu bileşenleri içerip içermediği, 0×0 `ScreenStack` ev sahibinden sunumun sorunsuz çalışıp çalışmadığı, klavye açıkken `fitToContents` davranışı, alt boşluk tahmininin yeterliliği, iOS 27'de cam malzemesinin sayfada görünüp görünmediği. Web/Android yolu değişmedi (web dışa aktarımı yeniden denendi).
 
+## Düğmeler ve girdi alanları (2026-12-20, sahibin isteği: "butonlar dahil hersey liquid glass olmalı, eksik yerleri tespit et")
+Denetim sonucu: `Button` (316 kullanım) ve `IconButton` `outline`/`solid` varyantları, `SearchField`, `TextField`, sohbet ve yorum yazma çubuklarındaki yuvarlak düğmeler ve ekleme menüsü hapları düz opak yüzeydi.
+- **`Button`:** tam boy birincil = pirinç **tonlu cam** (`GlassSurface tint`), tam boy ikincil = cam (`interactive`). `compact` ve `ghost` düğmeler satır/liste içinde onlarca olabildiği için ince yıkama + kenar alır (`liteGlass`, çip gibi). `glass={false}` ile kapatılır (3D üstü). Düz görünüm ve "Saydamlığı Azalt": eski opak stiller.
+- **`IconButton`:** `outline` ve `solid` (pirinç cam) artık cam; `ghost` (çıplak gezinti ikonları) ve `hud` (3D üstü) bilerek düz. Yeni: `busy` (döner gösterge), `color`, `shape="round"` cam varyantlarında yuvarlak.
+- **`SearchField`, `TextField`:** kutu ince cam yıkama + kenar; odaktayken pirinç kenar ve biraz koyulaşan yıkama.
+- **Sohbet `Composer` ve `CommentComposer`:** ekle/mikrofon/gönder düğmeleri `IconButton`, ekleme menüsü `Chip`.
+- **Bilerek düz kalanlar:** 3D oda, oyun ekranı ve HUD üstü düğmeler (`world/*`, oyun kontrolleri, Okey masası, Nightfall HUD); lobinin kendi renk şemasındaki "kodu kopyala" düğmesi; kartlar, listeler, rozetler, `Toggle`, `Slider`, `Tabs` alt çizgisi (içerik katmanı veya kontrol, cam değil).
+- **Doğrulama:** `tsc`, `npm test` 1533/1533, lint 0 hata; web'de koyu/açık temada Profil ekranı Chromium'da görüldü. **iOS 26+ yerel camda düğmeler (özellikle pirinç tonlu cam yazı okunurluğu ve `isInteractive` tepkisi) telefonda görülmedi.**
+
 ## Bilerek cam olmayan yerler
 - 3D odalar, oyun ekranları ve HUD düğmeleri: GL görüntüsünün üstünde canlı bulanıklık 3D bütçesini (`docs/MOBILE-3D-PERFORMANCE.md`) yer; `hud` değişkeni olduğu gibi kaldı.
 - Kartlar, listeler, form alanları: Apple da camı gezinme ve yüzen kontrollerde kullanır; okunabilirlik için içerik katmanı düz kalır.

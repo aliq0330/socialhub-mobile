@@ -1,7 +1,7 @@
 import { useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { liteGlass, useGlass, useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -64,18 +64,21 @@ const createStyles = (t: Theme) => ({
 export function TextField({ label, error, success, helper, secure, icon, trailing, inputRef, multiline, ...input }: TextFieldProps) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const glass = useGlass();
+  const lite = liteGlass(glass.mode, glass.intensity, isDark);
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const message = error ?? success ?? helper;
-  const borderColor = error ? colors.danger : focused ? colors.primary : 'transparent';
+  const borderColor = error ? colors.danger : focused ? colors.primary : lite ? withAlpha(colors.glassEdge, lite.edgeAlpha) : 'transparent';
+  const washFill = lite ? { backgroundColor: withAlpha(colors.glassTint, focused && !error ? Math.min(0.9, lite.fillAlpha * 1.6) : lite.fillAlpha) } : null;
 
   return (
     <View style={styles.wrap}>
       <Text variant="captionStrong" tone="secondary">
         {label}
       </Text>
-      <View style={[styles.box, { borderColor }, focused && !error && { backgroundColor: colors.surface }]}>
+      <View style={[styles.box, { borderColor }, washFill ?? (focused && !error ? { backgroundColor: colors.surface } : null)]}>
         {icon ? <Icon name={icon} size={20} color={focused ? colors.primary : colors.textMuted} /> : null}
         <TextInput
           ref={inputRef}
