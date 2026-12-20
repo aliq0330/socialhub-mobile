@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,8 +9,8 @@ import { useCurrentUserId } from '@/features/account/public';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, Icon, Text } from '@/shared/components';
+import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
+import { Button, Icon, Segmented, Text, type IconName } from '@/shared/components';
 
 import { formatRaceTime } from '../room';
 import { gamesService } from '../../../services';
@@ -18,11 +19,12 @@ import { useKeyboardControls } from '../components/useKeyboardControls';
 import { SubwayGame, sameFrame, type GameStatus, type SubwayFrame, type SubwayGameHandle } from '../components/SubwayGame';
 import type { RunResult } from '../engine/session';
 import { CUE_LABEL, FAIL_HINT } from '../labels';
-import { useSubwayBest } from '../store';
+import { winRate } from '../engine/stats';
+import { useSubwayBest, useSubwayStats } from '../store';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
-  top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: t.spacing.md, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
+  top: { position: 'absolute' as const, zIndex: 5, left: 0, right: 0, paddingHorizontal: t.spacing.md, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
   hud: { alignItems: 'center' as const, gap: 2, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, backgroundColor: t.colors.overlay },
   hudLight: { color: t.colors.onAccent },
@@ -42,7 +44,17 @@ const createStyles = (t: Theme) => ({
   replayBar: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: t.spacing.lg, gap: t.spacing.sm, alignItems: 'center' as const },
   replayRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm, justifyContent: 'center' as const },
   center: { alignItems: 'center' as const, gap: t.spacing.md },
+  heroText: { height: 170, justifyContent: 'flex-end' as const, paddingHorizontal: 20, paddingBottom: 14, gap: 4 },
+  page: { backgroundColor: t.colors.background, paddingHorizontal: 20, gap: 20 },
+  stats: { flexDirection: 'row' as const, gap: 10 },
+  stat: { flex: 1, gap: 4, padding: 12, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border },
+  tiles: { flexDirection: 'row' as const, gap: 10 },
+  tile: { flex: 1, alignItems: 'center' as const, gap: 8, paddingVertical: 14, paddingHorizontal: 8, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border },
+  tileIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.primarySoft },
+  startBar: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, gap: 10, paddingHorizontal: 20, paddingTop: 14, backgroundColor: t.colors.surface, borderTopWidth: 1, borderTopColor: t.colors.border },
 });
+
+type HomeMode = 'run' | 'watch' | 'knot';
 
 /** The server's answer for a finished solo run (only full runs that beat the ghost are sent, and only when signed in). */
 type Verify = { state: 'idle' } | { state: 'sending' } | { state: 'recorded'; timeMs: number; today: number | null } | { state: 'failed'; message: string };
@@ -60,7 +72,6 @@ export function SubwayGameScreen() {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
   useNoSwipeBack();
 
   const game = useRef<SubwayGameHandle>(null);
@@ -74,6 +85,8 @@ export function SubwayGameScreen() {
   const [paused, setPausedState] = useState(false);
   const [showHow, setShowHow] = useState(false);
   const { best, record } = useSubwayBest();
+  const { stats, record: recordStats } = useSubwayStats();
+  const [homeMode, setHomeMode] = useState<HomeMode>('run');
   const me = useCurrentUserId();
   const [verify, setVerify] = useState<Verify>({ state: 'idle' });
 
@@ -107,6 +120,7 @@ export function SubwayGameScreen() {
     (r: RunResult) => {
       setResult(r);
       setNewBest(record(r));
+      recordStats(r);
       const tape = r.won && !r.practice ? game.current?.fullRunTape() : null;
       if (!tape || !me || gamesService.source === 'unavailable') {
         setVerify({ state: 'idle' });
@@ -118,7 +132,7 @@ export function SubwayGameScreen() {
         else setVerify({ state: 'failed', message: answer.error.message });
       });
     },
-    [record, me],
+    [record, recordStats, me],
   );
 
   const close = () => {
@@ -138,7 +152,6 @@ export function SubwayGameScreen() {
   const playing = frame.mode === 'play';
   useKeyboardControls(held, () => game.current?.jump(), () => game.current?.flip(), playing && !paused);
   const home = frame.mode === 'home' && status === 'ready';
-  const cardMax = windowHeight - insets.top - insets.bottom - 48;
 
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -224,20 +237,58 @@ export function SubwayGameScreen() {
       ) : null}
 
       {home ? (
-        <View style={[styles.scrim, { paddingTop: insets.top + 60, paddingBottom: insets.bottom + 16 }]}>
-          <View style={[styles.card, { maxHeight: cardMax }]}>
-            <ScrollView contentContainerStyle={styles.cardBody} showsVerticalScrollIndicator={false}>
-              <View style={styles.gap}>
-                <Text variant="heading">{t('games.solo.subway.name')}</Text>
-                <Text variant="bodyStrong" tone="accent">{t('games.solo.subway.tagline')}</Text>
-                <Text variant="body" tone="secondary">{t('games.solo.subway.description')}</Text>
+        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 150 }}>
+            <LinearGradient colors={[withAlpha(colors.background, 0), colors.background]} style={styles.heroText}>
+              <Text variant="overline" style={{ color: colors.primaryInk }}>{t('games.solo.subway.home.overline')}</Text>
+              <Text variant="display" accessibilityRole="header">{t('games.solo.subway.name')}</Text>
+            </LinearGradient>
+            <View style={[styles.page, { paddingBottom: insets.bottom + 110 }]}>
+              <View style={styles.stats}>
+                <View style={styles.stat}>
+                  <Text variant="overline">{t('games.solo.subway.home.statBest')}</Text>
+                  <Text variant="heading" tone="accent" style={{ fontVariant: ['tabular-nums'] }}>{best === null ? '–' : seconds(best)}</Text>
+                </View>
+                <View style={styles.stat}>
+                  <Text variant="overline">{t('games.solo.subway.home.statRuns')}</Text>
+                  <Text variant="heading" style={{ fontVariant: ['tabular-nums'] }}>{formatNumber(stats.runs)}</Text>
+                </View>
+                <View style={styles.stat}>
+                  <Text variant="overline">{t('games.solo.subway.home.statWins')}</Text>
+                  <Text variant="heading" style={{ fontVariant: ['tabular-nums'] }}>{winRate(stats) === null ? '–' : formatNumber(winRate(stats) ?? 0, { style: 'percent', maximumFractionDigits: 0 })}</Text>
+                </View>
               </View>
-              <Text variant="captionStrong" tone="secondary">{best === null ? t('games.solo.noBest') : t('games.solo.bestLabel', { time: seconds(best) })}</Text>
-              <Button label={t('games.solo.subway.menu.start')} icon="play" onPress={run(() => game.current?.start())} fullWidth />
-              <Button label={t('games.solo.subway.menu.watch')} icon="eye-outline" variant="secondary" onPress={run(() => game.current?.watch())} fullWidth />
-              <Button label={t('games.solo.subway.menu.knot')} icon="barbell-outline" variant="secondary" onPress={run(() => game.current?.practiceKnot())} fullWidth />
+
+              <View style={styles.gap}>
+                <Text variant="subheading">{t('games.solo.subway.home.mode')}</Text>
+                <Segmented<HomeMode>
+                  accessibilityLabel={t('games.solo.subway.home.mode')}
+                  value={homeMode}
+                  onChange={setHomeMode}
+                  options={[
+                    { value: 'run', label: t('games.solo.subway.home.modeRun') },
+                    { value: 'watch', label: t('games.solo.subway.home.modeWatch') },
+                    { value: 'knot', label: t('games.solo.subway.home.modeKnot') },
+                  ]}
+                />
+                <Text variant="caption" tone="muted">{homeMode === 'run' ? t('games.solo.subway.home.modeRunHint') : homeMode === 'watch' ? t('games.solo.subway.home.modeWatchHint') : t('games.solo.subway.home.modeKnotHint')}</Text>
+              </View>
+
+              <View style={styles.gap}>
+                <Text variant="subheading">{t('games.solo.subway.home.controls')}</Text>
+                <View style={styles.tiles}>
+                  {([['chevron-right', 'games.solo.subway.home.tileSteer'], ['arrow-up', 'games.solo.subway.home.tileJump'], ['refresh', 'games.solo.subway.home.tileFlip']] as const).map(([icon, key]) => (
+                    <View key={key} style={styles.tile}>
+                      <View style={styles.tileIcon}>
+                        <Icon name={icon as IconName} size={20} color={colors.primary} />
+                      </View>
+                      <Text variant="caption" style={{ textAlign: 'center', fontWeight: '600' }}>{t(key)}</Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
+
               <Button label={t('games.subway.solo.race')} icon="people-outline" variant="secondary" onPress={() => router.push(ROUTES.gameNew('subway'))} fullWidth />
-              <Button label={t('games.subway.board.open')} icon="trophy-outline" variant="secondary" onPress={() => router.push(ROUTES.subwayLeaderboard('solo'))} fullWidth />
               <Button label={showHow ? t('games.solo.subway.close') : t('games.solo.subway.menu.howTitle')} icon="help-circle-outline" variant="ghost" onPress={() => setShowHow((v) => !v)} fullWidth />
               {showHow ? (
                 <View style={styles.gap}>
@@ -252,7 +303,19 @@ export function SubwayGameScreen() {
               ) : null}
               <Text variant="caption" tone="muted">{t('games.solo.subway.status')}</Text>
               <Text variant="caption" tone="muted">{t('games.solo.subway.about')}</Text>
-            </ScrollView>
+            </View>
+          </ScrollView>
+
+          <View style={[styles.startBar, { paddingBottom: insets.bottom + 12 }]}>
+            <Button label={t('games.solo.subway.home.times')} variant="secondary" onPress={() => router.push(ROUTES.subwayLeaderboard('solo'))} />
+            <View style={{ flex: 1 }}>
+              <Button
+                label={t('games.solo.subway.home.start')}
+                icon="play"
+                fullWidth
+                onPress={run(() => (homeMode === 'run' ? game.current?.start() : homeMode === 'watch' ? game.current?.watch() : game.current?.practiceKnot()))}
+              />
+            </View>
           </View>
         </View>
       ) : null}

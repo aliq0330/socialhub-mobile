@@ -27,6 +27,8 @@ export const ROUTES = {
   gameNewAtVenue: (gameId: string, venueRoomId: string) => `/games/${encodeURIComponent(gameId)}/new?venue=${encodeURIComponent(venueRoomId)}`,
   gameMatch: (gameId: string) => `/games/${encodeURIComponent(gameId)}/match`,
   gameRoom: (roomId: string) => `/games/room/${encodeURIComponent(roomId)}`,
+  /** The "play on your phone" page: the games that run on the phone alone. */
+  gamesSolo: '/games/solo',
   /** A solo game that runs on the phone alone (no room, no server), by its id. */
   gameSolo: (soloId: string) => `/games/solo/${encodeURIComponent(soloId)}`,
   /** Okey (Classic and 101): the lobby, and the table of the open session. */
