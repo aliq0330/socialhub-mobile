@@ -21,7 +21,7 @@ What the repository already has and the racing game reuses:
 | Server-verified times | `subway-verify` Edge Function replays an input tape with the same engine and stores only the replayed time | yes for the "verify a finished race" path (§3.4) |
 | Full-screen 3D on the phone | expo-gl `GLView` + Three.js 0.166, `gl.endFrameEXP()`, render scale, no post-processing (Subway Game) | yes, same pattern |
 | Two thumbs at once | `react-native-gesture-handler` pads (RULES C.7) | yes |
-| Solo games list | `src/features/games/solo/catalog.ts`, `SoloGamesSection` | yes: racing card added |
+| Solo games list | `src/features/games/solo/catalog.ts`, `SoloGamesScreen` | yes: racing card added |
 | i18n | `src/core/i18n`, tr default + en | yes: `games.racing.*` |
 
 Compatibility problems found (none blocks Phase 1; each one is listed with what it means):

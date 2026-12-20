@@ -32,7 +32,7 @@ and in a replay without change.
 ```
 src/features/games/solo/
   catalog.ts                 solo games by id (not in the server catalogue)
-  SoloGamesSection.tsx       "Play alone" section on the Games home (shown in every state, also offline / demo)
+  SoloGamesScreen.tsx        "Play on your phone" page (/games/solo): Subway and Racing practice cards; the Games home links to it from every state, also offline / demo
 src/features/games/games/subway/      (moved here from solo/subway on 2026-12-13; the whole game now lives in one folder)
   engine/   course.ts sim.ts tape.ts      ported 1:1 to strict TypeScript (relative .ts imports, node-testable)
             session.ts                    game flow without keys/audio/DOM (menu, run, replay, practice, take over, cues)

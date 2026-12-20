@@ -1096,7 +1096,37 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Testler (çalıştırıldı):** `tsc` temiz; `npm test` 1462/1462 (yeni: `pairsAfterSeries.test.ts` 3, `meldGrid.test.ts` +1 yuva sütunu ve çok yerli taş); lint 0 hata; `i18n:check` 63/63; web'de skor tabelası Chromium'da görüldü (844x390, ilk el).
 - **DOĞRULANMADI:** işlek yuvasının ekranda görünüşü (yardımlı masada açılmış oyuncuyla web'de sürülemedi; yalnız birim test ve kod), telefon (`DEVICE_TESTED` yok), seriden sonra çift indirmenin gerçek oyun kuralı olduğu.
 
+## 10by. Oyunlar sayfası ve "Telefonda oyna" (yerel) sayfası: tasarım örnekleri (2026-12-20, sahibin isteği: "Oyunlar sayfası ve oyun local sayfası için örnek tasarım örnekleri yap tuvale")
+- **Durum:** tuval tamam, **uygulamaya geçilmedi** (kod değişmedi). Tuval: claude.ai'da özel tasarım tuvali "Oyunlar ve yerel oyun sayfası tasarım örnekleri" (https://claude.ai/artifact/PBpmYVV8JqKXBozn5ptcQE, yalnız sahibine açık).
+- **Yapılan:** uygulamanın koyu tema belirteçleriyle (`docs/design/DESIGN_SYSTEM.md`: zemin #121110, mandalina turuncusu vurgu, 20 kenar boşluğu, r14/r20 köşeler, yüzen cam sekme çubuğu) dört telefon panosu: Oyunlar A "Vitrin" (arama, kategori çipleri, hızlı eşleşme kartı, 2 sütunlu oyun ızgarası, "Telefonda oyna" girişi), Oyunlar B "Öne çıkan + liste" (Okey öne çıkan kartı, Çok oyunculu / Telefonda segmenti, oyun listesi, arkadaşların masaları), Telefonda oyna A (Subway ve Racing antrenmanı kartları, en iyi süre, son koşular, "sıralamaya girmez" notu), Telefonda oyna B (Subway'in kendi sayfası: istatistik, mod segmenti, kontroller, Ses/Titreşim/Yatay ekran anahtarları, sabit Başla çubuğu). Panolar birbirine bağlı (Oynat'ta gezilebilir); çip, segment ve anahtarlar tıklanır.
+- **Yorum:** "oyun local sayfası" telefonda tek başına çalışan oyunların sayfası (`src/features/games/solo`, rota `/games/solo/<id>`) diye okundu.
+- **Örnek veri:** oyuncu adları, süreler, XP, masa sayıları ve "Rekor hayaleti" modu tasarım örneğidir; uygulamada karşılığı doğrulanmadı (tek kişilik Subway'de hayalet modu yok).
+- **Doğrulandı:** tuval masaüstü görünümünde dört pano olarak incelendi (taşma düzeltildi). **Doğrulanmadı:** telefonda görünüm; `tsc`/`npm test` çalıştırılmadı (kod değişmedi).
+- **Sonraki adım:** sahibin hangi örneği (A/B ya da karışık) seçtiği → `GamesHomeScreen` ve `solo/` ekranlarına uygulama (tr/en metinler, paylaşılan bileşenler), ayrı PR.
+
+## 10bz. Oyunlar sayfası ve "Telefonda oyna" tuvaldeki gibi uygulandı (2026-12-20, dal `claude/stoic-clarke-sfdhf4`, sahibin isteği: "Bunu birebir tuvaldeki gibi uygulamaya geçir")
+- **Seçilen örnekler (tuval bölüm 10by):** Oyunlar = "A · Vitrin"; Telefonda oyna = "A · Liste" + Subway'in kendi sayfası = "B · Oyun sayfası" (tuvaldeki Oynat akışı bunları birbirine bağlıyor). "Oyunlar B" (öne çıkan Okey kartı, Çok oyunculu/Telefonda segmenti) **yapılmadı**; sahibin A mı B mi istediği sorulmadı, bu yorum aşağıda.
+- **Oyunlar (`GamesHomeScreen`):** başlık satırında geçmiş + sıralama düğmeleri, arama, kategori çipleri, "Hızlı eşleşme" kartı (oyun çipleri + tam genişlik "Eşleşme ara"), davetler/devam eden odalar/arkadaşlar (eskisi gibi), **"Çok oyunculu" 2 sütunlu kapaklı ızgara** (`components/GameCoverCard.tsx`: katalog oyunları + Okey + NIGHTFALL, açık oda rozeti), "Telefonda oyna" kapısı (`components/PhoneGamesEntry.tsx`), açık odalar, kodla katıl. Okey ve NIGHTFALL eskiden "Tek başına oyna" bölümündeydi; artık ızgarada (Supabase kataloğunda değiller, filtre/kategori seçiliyken gizlenir, arama metnine göre süzülür). Bağlantı yok / demo durumunda aynı kapı + iki kart gösterilir.
+- **Telefonda oyna (yeni sayfa `/games/solo`, `ROUTES.gamesSolo`, `solo/SoloGamesScreen.tsx`; eski `SoloGamesSection` silindi):** "İnternet gerekmez" rozeti, Subway kartı (en iyi süre), Racing antrenman kartı, "sıralamaya girmez" notu (Subway yarışı odasına gider).
+- **Subway ana sayfası (`SubwayGameScreen`, `home` modu):** 3D sahne üstte kahraman, altında sayfa: en iyi / koşu / bitirme, mod seçici (Yarış / İzle / Düğüm = eski üç düğmenin yerine), kontroller, "Arkadaşlarınla yarış", nasıl oynanır, sabit "Süreler" + "Başla" çubuğu. Yeni **yerel sayaçlar** (`engine/stats.ts`, `store.ts` `useSubwayStats`, yalnız bu telefonda, antrenman sayılmaz).
+- **Tuvalden bilerek ayrılanlar:** (1) "Son koşular" listesi yok: koşu geçmişi hiç tutulmuyor, uydurulmadı. (2) Racing kartında "En iyi" yok: süreler pist/tur/moda göre tabloda, tek sayı anlamsız. (3) Subway sayfasında Ses/Titreşim/Yatay ekran anahtarları yok: Subway'de bu ayarlar yok. (4) "Rekor hayaleti" modu yok; yerine gerçek üç mod. (5) Kontrol kutuları gerçek kontrolleri gösteriyor (basılı tut sol/sağ, zıpla, çevir). (6) Alt sekme çubuğuna dokunulmadı (Oyunlar sekme değil, yığın rotası; geri düğmesi korundu). (7) Subway açıklama paragrafı (`games.solo.subway.description`) kalktı; mod ipuçları var.
+- **Küçük düzeltme:** Hızlı eşleşme kartında seçili oyun çipinin yazısı koyu temada görünmüyordu (krem üstüne krem); `colors.feature` yapıldı.
+- **Testler (çalıştırıldı):** `tsc` temiz; `npm test` 1533/1533 (yeni: `engine/stats.test.ts` 5); `i18n:check` 63/63 (ölü anahtarlar silindi); lint 0 hata; `check-migrations` yeşil. Web dışa aktarımı Chromium'da (390 px) görüldü: Telefonda oyna, Subway sayfası (yazılım WebGL, tr), Oyunlar demo hâli. **Oyunlar ana ızgarası yalnız geçici sahte katalogla görüldü** (yama geri alındı, commit'te yok); gerçek katalog/oda verisiyle ve oturum açıkken görülmedi.
+- **DOĞRULANMADI:** telefon (`DEVICE_TESTED` yok), oturum açıkken gerçek veriyle Oyunlar sayfası, açık tema, Subway sayfasının gerçek GPU'da performansı. Etiket: `UI_ONLY`.
+- **Sonraki adım:** sahibin görüş/onayı; istenirse "Oyunlar B" düzeni, PR.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-20 (yirmi beşinci kayıt)
+- **Görev:** Tuvaldeki Oyunlar ve "Telefonda oyna" tasarımlarının uygulamaya geçirilmesi (bölüm 10bz).
+- **Önemli dosyalar:** `src/features/games/screens/GamesHomeScreen.tsx`, `src/features/games/components/{GameCoverCard,PhoneGamesEntry}.tsx`, `src/features/games/solo/SoloGamesScreen.tsx`, `app/games/solo/index.tsx`, `src/features/games/games/subway/{screens/SubwayGameScreen.tsx,store.ts,engine/stats.ts}`, `src/core/i18n/locales/{en,tr}/games.ts`.
+- **Son durum:** `tsc` temiz; `npm test` 1533/1533; `i18n:check` 63/63; lint 0 hata; **telefonda denenmedi; PR açılmadı.**
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-20 (yirmi dördüncü kayıt)
+- **Görev:** Oyunlar sayfası ve "Telefonda oyna" sayfası için tuvalde dört tasarım örneği (bölüm 10by); kod değişmedi.
+- **Son durum:** tuval hazır, sahibin seçimi bekleniyor; uygulamaya geçilmedi, telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-19 (yirmi üçüncü kayıt)
 - **Görev:** Okey 101: işlek yuvası (yeşil nabız), seriden sonra çift indirme, skor tabelası (bölüm 10bx); sahibin "merge et" onayıyla.
 - **Son durum:** `tsc` temiz; `npm test` 1462/1462; lint 0 hata; i18n 63/63; **telefonda denenmedi; işlek yuvası ekranda görülmedi.**
