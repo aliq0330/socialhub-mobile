@@ -2,7 +2,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { useState } from 'react';
 
 import { useT } from '@/core/i18n';
-import { useTheme } from '@/core/theme';
+import { liteGlass, useGlass, useTheme, withAlpha } from '@/core/theme';
 
 import { Icon } from './Icon';
 
@@ -19,7 +19,9 @@ interface SearchFieldProps {
 /** The one search input: a well with a search glyph, brass border while focused, clear button when it has text. */
 export function SearchField({ value, onChangeText, placeholder, height = 52, onSubmit, autoFocus }: SearchFieldProps) {
   const t = useT();
-  const { colors, radius } = useTheme();
+  const { colors, radius, isDark } = useTheme();
+  const glass = useGlass();
+  const lite = liteGlass(glass.mode, glass.intensity, isDark);
   const [focused, setFocused] = useState(false);
   return (
     <View
@@ -30,9 +32,9 @@ export function SearchField({ value, onChangeText, placeholder, height = 52, onS
         gap: 10,
         paddingHorizontal: 16,
         borderRadius: height === 44 ? 12 : radius.md,
-        backgroundColor: focused ? colors.surface : colors.surfaceSecondary,
+        backgroundColor: lite ? withAlpha(colors.glassTint, focused ? Math.min(0.9, lite.fillAlpha * 1.6) : lite.fillAlpha) : focused ? colors.surface : colors.surfaceSecondary,
         borderWidth: 1,
-        borderColor: focused ? colors.primary : 'transparent',
+        borderColor: focused ? colors.primary : lite ? withAlpha(colors.glassEdge, lite.edgeAlpha) : 'transparent',
       }}
     >
       <Icon name="search" size={height === 44 ? 18 : 20} color={colors.textMuted} />

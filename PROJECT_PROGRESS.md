@@ -1115,7 +1115,19 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **DOĞRULANMADI:** telefon (`DEVICE_TESTED` yok), oturum açıkken gerçek veriyle Oyunlar sayfası, açık tema, Subway sayfasının gerçek GPU'da performansı. Etiket: `UI_ONLY`.
 - **Sonraki adım:** sahibin görüş/onayı; istenirse "Oyunlar B" düzeni, PR.
 
+## 10bx. Düğmeler ve girdi alanları cam (2026-12-20, dal `claude/happy-brown-uzwgux`, sahibin isteği: "Uygulamadaki butonlar dahil hersey liquid glass olmalı eksik yerleri tespit et")
+- **Denetim (bulunan eksikler):** `Button` (316 kullanım) tamamen opaktı; `IconButton` `outline`/`solid`; `SearchField`; `TextField`; sohbet `Composer` ve `CommentComposer` yuvarlak düğmeleri; ekleme menüsü hapları. Ayrıntı ve bilerek düz bırakılanlar: `docs/LIQUID-GLASS.md` "Düğmeler ve girdi alanları".
+- **Yapılan:** `GlassSurface` `tint` (renkli cam); `Button` tam boy birincil pirinç cam, ikincil cam, `compact`/`ghost` ince yıkama, `glass={false}` seçeneği; `IconButton` cam varyantları + `busy`/`color`/`shape`; `SearchField`/`TextField` yıkama; yazma çubuklarındaki düğmeler ortak bileşene taşındı. RULES.md C.10 ve tasarım sistemi güncellendi (elle düz düğme çizilmez).
+- **Test (çalıştırıldı):** `tsc` temiz, `npm test` 1533/1533, lint 0 hata, web dışa aktarımı; Chromium'da koyu ve açık tema Profil/Karşılama ekranları. **iOS 26+ yerel cam ve tonlu cam okunurluğu telefonda görülmedi (`UI_ONLY`).**
+- **Bilerek düz:** 3D/HUD üstü düğmeler (3D bütçesi), Okey/Nightfall/yarış kontrolleri, lobi kopyala düğmesi, kartlar/rozetler/`Toggle`/`Slider`.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-20 (yirmi üçüncü kayıt)
+- **Görev:** Düğmeler ve girdi alanları cam (bölüm 10bx); denetim + uygulama.
+- **Önemli dosyalar:** `src/shared/components/{Button,IconButton,SearchField,TextField,GlassSurface}.tsx`, `src/features/chat/components/Composer.tsx`, `src/features/social/components/CommentComposer.tsx`, `docs/LIQUID-GLASS.md`.
+- **Son durum:** testler yeşil; **telefonda denenmedi.** Yerel iOS görünümü (PR #121) birleşti, telefonda sonuç bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-20 (yirmi beşinci kayıt)
 - **Görev:** Tuvaldeki Oyunlar ve "Telefonda oyna" tasarımlarının uygulamaya geçirilmesi (bölüm 10bz).
 - **Önemli dosyalar:** `src/features/games/screens/GamesHomeScreen.tsx`, `src/features/games/components/{GameCoverCard,PhoneGamesEntry}.tsx`, `src/features/games/solo/SoloGamesScreen.tsx`, `app/games/solo/index.tsx`, `src/features/games/games/subway/{screens/SubwayGameScreen.tsx,store.ts,engine/stats.ts}`, `src/core/i18n/locales/{en,tr}/games.ts`.

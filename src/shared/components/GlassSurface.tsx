@@ -4,6 +4,10 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { glassSpec, useGlass, useTheme, withAlpha, type GlassRole } from '@/core/theme';
 import { BlurViewNative, GlassViewNative } from '@/core/theme/glassModules';
 
+/** A tinted (coloured) glass stays see-through but must carry white/dark text: strong enough to read, weak enough to stay glass. */
+const TINT_NATIVE_ALPHA = 0.8;
+const TINT_FILL_ALPHA = 0.82;
+
 interface GlassSurfaceProps {
   children?: ReactNode;
   /** Corner radius of the glass (a pill = half the height). */
@@ -18,6 +22,8 @@ interface GlassSurfaceProps {
   interactive?: boolean;
   /** Solid colour used when the look is `flat` instead of the translucent default (a sheet keeps its normal surface colour). */
   flatColor?: string;
+  /** Colour the glass itself (a prominent button: brass glass). The glass stays translucent; text on it should use the matching `on…` colour. */
+  tint?: string;
   /** A soft drop shadow under the glass (floating bars and buttons). */
   floating?: boolean;
   /** Only the top corners are rounded (bottom sheets). */
@@ -30,7 +36,7 @@ interface GlassSurfaceProps {
  * Android: a translucent solid (blur only when turned on in Settings); "Reduce Transparency" or glass off: the same translucent solid.
  * Rules and numbers: `src/core/theme/glass.ts`.
  */
-export function GlassSurface({ children, radius, style, contentStyle, role = 'control', interactive, flatColor, floating, topOnly, testID }: GlassSurfaceProps) {
+export function GlassSurface({ children, radius, style, contentStyle, role = 'control', interactive, flatColor, floating, topOnly, tint, testID }: GlassSurfaceProps) {
   const { colors, isDark, shadow } = useTheme();
   const { mode, intensity } = useGlass();
   const spec = glassSpec(mode, intensity, isDark, role);
@@ -47,7 +53,7 @@ export function GlassSurface({ children, radius, style, contentStyle, role = 'co
           glassEffectStyle={spec.nativeStyle}
           isInteractive={interactive}
           colorScheme={isDark ? 'dark' : 'light'}
-          tintColor={spec.nativeTintAlpha > 0 ? withAlpha(colors.glassFlat, spec.nativeTintAlpha) : undefined}
+          tintColor={tint ? withAlpha(tint, TINT_NATIVE_ALPHA) : spec.nativeTintAlpha > 0 ? withAlpha(colors.glassFlat, spec.nativeTintAlpha) : undefined}
           style={[corners, { overflow: 'hidden' }, contentStyle]}
         >
           {children}
@@ -57,7 +63,7 @@ export function GlassSurface({ children, radius, style, contentStyle, role = 'co
   }
 
   const base = flatColor ?? colors.glassFlat;
-  const fill = mode === 'blur' ? withAlpha(colors.glassTint, spec.fillAlpha) : flatColor ? flatColor : withAlpha(base, spec.fillAlpha);
+  const fill = tint ? withAlpha(tint, mode === 'flat' ? 1 : TINT_FILL_ALPHA) : mode === 'blur' ? withAlpha(colors.glassTint, spec.fillAlpha) : flatColor ? flatColor : withAlpha(base, spec.fillAlpha);
   return (
     <View style={outer} testID={testID}>
       <View style={[corners, { overflow: 'hidden', borderWidth: StyleSheet.hairlineWidth * 2, borderColor: edge, backgroundColor: mode === 'flat' ? fill : 'transparent' }, topOnly ? { borderBottomWidth: 0 } : null, contentStyle]}>
