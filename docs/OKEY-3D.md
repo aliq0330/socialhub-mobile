@@ -47,7 +47,7 @@ frame budget is missed for long, the screen falls back to the 2D table with a tr
 
 **Rack shape (owner, 2026-12-21: "istakanın dik olması iyi değil, eğimli olmalı", then a photo of a classic Turkish istaka: "güzel yap şunu"):**
 the classic wedge: **vertical flat back, sloped front in two steps** (lower ledge with a small lip at the bottom, an upper ledge half way up), about
-7.7 cm deep and 8.5 cm high, **light beech wood**, **white end caps** shaped like the profile with two screws each. Tiles lean back about 27-30° against the front slopes.
+7.7 cm deep and 8.5 cm high, **medium honey-brown wood** (owner: darker than light beech), **white end caps** shaped like the profile with two screws each. Tiles lean back about 27-30° against the front slopes.
 Opponents see the same racks from behind (flat wood backs and the white caps). Wood grain is a procedural texture (the Meshy wood picture was not usable); soft painted
 contact shadows under racks and tiles. Render-tested in headless Chromium (seat view, close three-quarter view like the photo, 101 top view);
 the profile points and the tile pose on a slope are a small pure function, to become `render3d/rack.ts` with a test.
@@ -71,6 +71,14 @@ Rendered with the Meshy table and chairs in headless Chromium (three.js), three 
   Cost: the rack covers the lowest grid rows (about rows 10-13); when a meld lands there, the rack slides down or turns translucent while the felt is touched.
 - The opening itself: the chosen tiles lift off the rack, fly in an arc to their grid cells (0.3 s, one after another), an owner-colour line appears under the meld;
   a wrong opening shows the penalty banner and the tiles fly back.
+
+### Where opened melds lie (owner asked, 2026-12-21; decision open)
+Two layouts were rendered from the 101 top camera with the same melds:
+- **A. Shared 13 x 13 grid** (the 2D table's layout, `client/meldGrid.ts`): one meld per row, column = number; same picture on every phone. Orderly, but most of the
+  felt is empty grid early in a hand and the melds bunch in the top-left.
+- **B. In front of each player** (like a real table): my melds in a row between my rack and the pile, each opponent's melds beside their own rack, an owner-colour
+  line under every meld, **all tiles turned to face the viewer** (never upside down). Reads like a real game; the melds of the player across are smaller (perspective).
+  Needs a new pure layout (per seat zones, rows that wrap) instead of `meldGrid.ts` for the 3D view; işlek cells work the same (both ends of a meld).
 
 ## 4. Input and animation
 
