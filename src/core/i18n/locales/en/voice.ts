@@ -18,7 +18,7 @@ export default {
     roomMayEnded: 'This room may have ended.',
   },
   voiceRoomsScreen: {
-    demoRoomsLiveAudioArrives: 'Demo rooms. Live audio arrives in a later phase (it needs a development build).',
+    demoRoomsLiveAudioArrives: 'Voice chat does not work yet: this screen is a preview of the interface.',
     roomsAppearHereSoonSomeone: 'Rooms will appear here as soon as someone goes live.',
   },
   home: {

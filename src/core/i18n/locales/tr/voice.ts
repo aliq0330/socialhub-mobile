@@ -18,7 +18,7 @@ export default {
     roomMayEnded: 'Bu oda sona ermiş olabilir.',
   },
   voiceRoomsScreen: {
-    demoRoomsLiveAudioArrives: 'Demo odaları. Canlı ses sonraki bir aşamada gelecek (geliştirme sürümü gerekir).',
+    demoRoomsLiveAudioArrives: 'Sesli sohbet henüz çalışmıyor: bu ekran arayüz önizlemesidir.',
     roomsAppearHereSoonSomeone: 'Biri canlı yayına çıkar çıkmaz odalar burada görünecek.',
   },
   home: {

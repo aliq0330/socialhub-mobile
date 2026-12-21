@@ -26,6 +26,8 @@ interface AvatarProps {
   square?: boolean;
   /** Lime ring (selected, or online). */
   ring?: boolean;
+  /** Background tone (index into `colors.accents`); picked from the person otherwise. */
+  tone?: number;
 }
 
 function initials(name: string): string {
@@ -42,13 +44,13 @@ function toneIndex(key: string, count: number): number {
   return h % count;
 }
 
-export function Avatar({ name, size = 40, online, uri, userId, sex, square, ring }: AvatarProps) {
+export function Avatar({ name, size = 40, online, uri, userId, sex, square, ring, tone: fixedTone }: AvatarProps) {
   const t = useT();
   const { colors } = useTheme();
   const loaded = useFaceSex(uri || sex || square ? null : userId);
   const face = sex ?? loaded;
   const r = square ? Math.round(size / 3) : size / 2;
-  const tone = colors.accents[toneIndex(userId || name, colors.accents.length)]!;
+  const tone = colors.accents[(fixedTone ?? toneIndex(userId || name, colors.accents.length)) % colors.accents.length]!;
   const inner = { position: 'absolute' as const, width: size, height: size, borderRadius: r };
   return (
     <View accessibilityLabel={t('common.avatar.avatarOf', { name })} style={{ width: size, height: size }}>

@@ -19,7 +19,7 @@ export function RoomCard({ room }: { room: VoiceRoom }) {
       </View>
       <Text variant="caption" tone="secondary" style={{ marginTop: 4, marginBottom: 12 }}>{room.topic}</Text>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <FaceStack size={36} people={room.speakerNames.map((name) => ({ name }))} />
+        <FaceStack size={36} people={room.speakerNames.map((name, i) => ({ name, sex: i % 2 ? ('male' as const) : ('female' as const), tone: i }))} />
         <Button compact label={t('voice.card.listen')} onPress={open} />
       </View>
     </Card>
