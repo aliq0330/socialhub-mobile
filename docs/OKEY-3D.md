@@ -1,0 +1,121 @@
+# Okey 3D table: plan
+
+Status (2026-12-21): **PLAN ONLY.** No code was written for it. The visual draft is a private design canvas (CSS 3D, not app code):
+"3D Okey masası" (boards "Sıra sende · 3D masa" and "Taşlar ve ıstaka yakından"). Nothing here was tried on a phone.
+
+The owner asked (2026-12-21): "Okey oyununu 3d yapmak istiyorum" and then "Masa ekranının da 3d görünümünü planla, gerekirse 3d asset bulabilirim
+meshy.ai'dan ya da üretebilirim".
+
+## 1. What changes and what does not
+
+| Stays as it is | Changes |
+| --- | --- |
+| Rules engine, solver, bots (`src/features/okey/engine/`) | The table drawing: a three.js scene in an expo-gl view replaces the felt, tiles, racks and piles of `components/TableView.tsx` |
+| Server, protocol, rooms, clocks (`server/okey/`, `client/session.ts`, `client/remote.ts`) | Input on the table: taps and drags hit 3D objects (raycast) instead of RN views |
+| Rack model: 30 slots, two rows of 15 (`engine/assist.ts` `RACK_SLOTS`), `client/rackModel.ts` (groups, işlek, add plans) | A thin 3D layout module maps seats, slots, piles and meld cells to world positions |
+| Everything around the table: buttons, sheets, score sheet, seat plates, turn ring, banners, confirm dialogs (RN, `t()`, design system) | Plates are placed at projected 3D anchor points (like the world's name tags) |
+| Database, Supabase, migrations | nothing (this is a client-only change) |
+
+**The 2D table stays.** The 3D table is a second view of the same `SessionState`. A setting chooses between them (section 7). If WebGL 2 is missing, the scene fails to load or a
+frame budget is missed for long, the screen falls back to the 2D table with a translated note. No game state lives in the 3D view.
+
+## 2. Scene
+
+- **Camera:** two presets, tweened (0.5 s, ease-out):
+  - `seat`: from my seat, about 52° down, the near edge under my rack (the draft canvas);
+  - `top`: steeper (about 70°), further back: everything readable, the default for **101** (melds need it).
+  No free orbit in v1 (it would fight the rack drag and the throw gesture). A small left/right look (±12°) on a two-finger drag can come later.
+- **Light:** one hemisphere light + one directional light, no shadow maps, no point lights (`docs/MOBILE-3D-PERFORMANCE.md`). Contact shadows are painted: one soft
+  blob per tile inside the tile shader and one baked shadow under each rack and the table.
+- **Render on demand:** a frame is drawn only while something moves (tween, drag, blink, clock ring) or the state changes. A card game sits still most of the time;
+  this keeps the battery and the phone cool. The turn clock and the green blink run on the RN overlay or as a cheap uniform with a capped 30 fps.
+- **Background:** a dark vignette in v1 (no room). A coffee-house set (section 5) is optional, later.
+
+## 3. Objects
+
+### Tiles (procedural, never a Meshy model)
+- One rounded-box geometry (about 200 triangles), **one `InstancedMesh` for all 106 tiles** (1 draw call). Faces from one **tile atlas** (1024², 8 × 8 cells of
+  128 px: 4 colours × 13 numbers, the false-okey star, the back, the okey ring variant) baked at build time by a new `tools/okey/build_tile_atlas.mjs` from the colours in
+  `components/art.ts` (ivory face, the four inks, the red ring). A per-instance attribute selects the cell and the face-up/face-down side.
+- Why not Meshy: 106 copies, numbers must be pixel-exact and identical, the solver's colours must match; a generated mesh is heavier and irregular.
+- Tile numbers in the atlas are game art (like printed tiles), not interface text, so they are not translated. Every word on screen stays RN text with `t()`.
+
+### Racks (ıstaka), procedural
+- One extruded profile (two shelves, a lip on each) along 15 slots, `ExtrudeGeometry`, a wood texture (512², repeating). My rack in front of the camera, the three others as
+  instances. Slot positions come from the 3D layout module, so they are exact (a Meshy rack would not give exact slot spacing).
+- Opponents: their tiles stand on their racks face away (backs instanced). The number of tiles per seat comes from the public view.
+
+### Table
+- v1: procedural (rounded box, wood rim, felt top with a subtle noise texture, the colours of `TABLE_ART`).
+- v2 (optional): the owner's Meshy table (section 5), reduced and baked.
+
+### Piles, indicator, ground tiles, melds
+- Draw pile: a stack in the centre (height follows the count), count as RN text on a projected anchor.
+- Indicator face up beside it; the corner ground tiles where `tableLayout` puts them today (each player's discard to their right).
+- **101 melds** lie flat on the felt on the same 13 × 13 grid per half (`client/meldGrid.ts`), the pairs strip beside it. Grid lines are drawn into the felt
+  (one quad), işlek cells are emissive quads that pulse (one small mesh), meld owner colours from `MELD_OWNER` as a thin tint line under each meld.
+
+## 4. Input and animation
+
+- **Tap:** raycast against the tile instances (instance id → tile id), the pile, the ground tile and (101) the grid cells. Same callbacks as today
+  (`onSelect`, draw, take, add to meld, open).
+- **Drag on my rack:** `react-native-gesture-handler` Pan (CLAUDE.md "Lessons"), the finger ray meets the rack's front plane, the nearest slot wins; dropping on a slot
+  swaps exactly like `RackView` today (`onRack(next)`), dragging up past the rack throws (`onThrow`) when allowed, otherwise `onBlocked`.
+- **Animations (tween table, pure):** tile flying pile → rack and rack → ground on an arc (0.25-0.35 s), opponents' draws and throws from the public events, the
+  deal at the start of a hand, the indicator flip, a selected tile lifting. Reduce Motion: jumps to the end position.
+- No haptics: the app has no haptics package today (`expo-haptics` is not installed); adding it is a separate decision.
+
+## 5. Assets: what the owner can bring from Meshy
+
+The owner offered to find or generate models on meshy.ai. Useful, in this order:
+
+| # | Asset | Needed? | Meshy prompt idea | Budget after our build step |
+| --- | --- | --- | --- | --- |
+| 1 | **Okey table** | optional (v2) | "square wooden okey / card table, dark navy felt top, raised wooden rim, four legs, low poly, game asset" | ≤ 6k triangles, one baked texture ≤ 1024² |
+| 2 | **Coffee-house set** (backdrop) | optional | "Turkish coffee house interior corner, wooden chairs, tea glasses on saucers, warm pendant lamp, low poly" | ≤ 15k triangles in all, merged, vertex colours or one 1024² texture |
+| 3 | Tea glass + saucer (table prop) | nice to have | "Turkish tea glass on a small saucer, low poly" | ≤ 800 triangles |
+| 4 | Wood texture for the racks | optional | Meshy texture of a warm varnished wood | 512² JPEG |
+
+**Not from Meshy:** the tiles, the racks' shape (exact slots), any character. Players sitting at the table as their avatars is **not** planned: RULES.md M.1 and M.6
+keep the two avatars out of games unless the owner asks; it is an open question (section 9).
+
+How a Meshy file comes in: the owner sends the GLB (not committed, RULES.md M.3 style); a build script `tools/okey/build_props.py` (same approach as
+`tools/avatars/build_wings.py`) reduces it, bakes it to one texture or vertex colours, centres and scales it to the table's metres, and writes
+`assets/okey/models/<id>.glb`; each file is listed in `assets/okey/THIRD_PARTY.md` with its source and licence (RULES.md A.7). Folder budget: `assets/okey/` ≤ 3 MB.
+
+## 6. Performance budget (to be measured, not yet)
+
+| | v1 target |
+| --- | --- |
+| Draw calls | ≤ 12 (table 2, tiles 1, racks 1-2, felt grid + işlek 2, shadows 1, props ≤ 3) |
+| Triangles | ≤ 40k with props, ≤ 25k without |
+| Textures | atlas 1024², felt 512², wood 512², optional table 1024² |
+| Frame | render on demand; while animating 60 fps target, 30 fps floor; three quality levels like Racing (pixel ratio 1-2) |
+| Load | first frame ≤ 1.5 s on a mid phone after the bundle is cached |
+
+## 7. Setting and fallback
+
+- Okey settings sheet gains "Masa görünümü / Table view": `2D`, `3D` (default `2D` until a device run; the owner decides when 3D becomes the default).
+- `assertWebGL2` + `withWebGL2Context` (`src/core/gl`) before the renderer, like every other 3D view. A load error, a WebGL 1 context or repeated frames over
+  50 ms for 5 s switch to 2D for this session with a translated note. New texts in `src/core/i18n/locales/{tr,en}/okey.ts`.
+
+## 8. Phases
+
+| Phase | Content | Done when |
+| --- | --- | --- |
+| **3D-0** | `src/features/okey/render3d/`: GL view, renderer, camera presets, procedural table, lights, render-on-demand loop, setting + 2D fallback | the table renders on web; tests for camera presets and fallback logic |
+| **3D-1** | tile atlas tool + instanced tiles; pile, indicator, ground tiles, opponents' racks and backs, all read from `SessionState` (view only) | a running hand looks right from both presets; `layout3d` tests (seat transforms, slot positions, pile height) |
+| **3D-2** | my rack in 3D; tap/drag/throw/draw/take via raycast + RNGH; RN overlay (plates on projected anchors, buttons, clock, banners) | a full classic hand playable against bots in the browser; hit-test tests (ray → slot/instance) |
+| **3D-3** | animations (fly, deal, flip, lift), işlek pulse, draw-place blink, Reduce Motion | tween tests (deterministic, end states) |
+| **3D-4** | 101: melds on the 3D grid, pairs strip, işlek cells, action column, `top` camera by default | a full 101 hand with opening, adding, take-back against bots |
+| **3D-5** | Meshy props (if the owner sends them), quality levels, measured budget, web export check | asset tests (listed in THIRD_PARTY, size), numbers written here |
+
+Each phase: `npx tsc --noEmit`, `npm test`, `npm run i18n:check`, lint, a browser look at 844×390 and 667×375. A device run is the owner's (`DEVICE_TESTED` is never claimed
+without one).
+
+## 9. Open questions for the owner
+
+1. Default view: keep 2D as default until you have tried 3D on the iPhone? (plan: yes)
+2. Backdrop: plain dark vignette, or a coffee-house set from Meshy?
+3. Players at the table as their 3D avatars (sitting, the existing `Sit_and_Drink` clip)? Not planned without your explicit request (RULES.md M).
+4. 101 camera: always the steep `top` view, or the seat view with a button?

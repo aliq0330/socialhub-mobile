@@ -62,6 +62,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Okey 3D masa (2026-12-21, bölüm 10ca):** tuval taslağı + plan (`docs/OKEY-3D.md`); kod yok. Açık: sahibin kararları (varsayılan görünüm, arka plan, avatarlar, 101 kamerası), isteğe bağlı Meshy dosyaları, faz 3D-0.
 - **Uygulama geneli yeniden tasarım (2026-12-17, bölüm 10bj + 10bk):** mockup'a göre tüm ekranlar ve paylaşılan bileşenler yazıldı (`UI_ONLY`, masaüstü Chromium'da görüldü, **telefonda denenmedi**); dalda, PR açılmadı. Açık: telefon denemesi, mockup farkları listesi (10bk), demo kipinde görülemeyen ekranlar.
 - **YERİNE GEÇİLDİ (2026-12-16, bölüm 10bd): aşağıdaki stilize avatar sistemi (gövdeler, öğeler, kıyafetler, danslar) kaldırıldı; yalnız iki yeni Meshy modeli var.** Eski kayıt:
 - **Stilize avatarlar (2026-12-14, bölüm 10at):** iki sabit gövde (Meshy), Fizik/Kıyafet oluşturucu, cinsiyete özel öğeler; PR [#80](https://github.com/aliq0330/socialhub-mobile/pull/80). Kıyafetler bedene oturtuldu, erkek tişörtü içeride (bölüm 10av, PR #83). **Gövdeler değişti (bölüm 10aw):** erkek = Meshy "Bald_Avatar_T-Pose", kadın = Meshy "Open_Arms_Avatar"; tüm öğeler yeni gövdelere yeniden oturtuldu. **Eller ve kulak üstü saç düzeltildi (bölüm 10ax):** bilek eklemi gerçek bilekte, eller %88, saç kulağın üstünde bitiyor. Açık: sahibin iPhone'da denemesi (yükleme, fps, görünüm), eski MakeHuman modellerinin kaldırılması, küçük öğe kusurları, daha çok kıyafet. **Karar bekliyor (bölüm 10bc, 2026-12-15):** yeni Meshy kadın modeli kadın gövdesinin yerini alsın mı (iskelet/klip uyumlu, oluşturucu katmanı yeniden yapılmalı, erkekle stil uyumu, lisans).
@@ -1121,7 +1122,20 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Test (çalıştırıldı):** `tsc` temiz, `npm test` 1533/1533, lint 0 hata, web dışa aktarımı; Chromium'da koyu ve açık tema Profil/Karşılama ekranları. **iOS 26+ yerel cam ve tonlu cam okunurluğu telefonda görülmedi (`UI_ONLY`).**
 - **Bilerek düz:** 3D/HUD üstü düğmeler (3D bütçesi), Okey/Nightfall/yarış kontrolleri, lobi kopyala düğmesi, kartlar/rozetler/`Toggle`/`Slider`.
 
+## 10ca. Okey 3D: görsel taslak + masa ekranı planı (2026-12-21, dal `claude/awesome-keller-nmohag`, sahibin isteği: "Okey oyununu 3d yapmak istiyorum nasıl görünürdü onu gösterir misin tuvalde" ve "Masa ekranının da 3d görünümünü planla gerekirse 3d asset bulabilirim meshy.ai dan yada üretebilirim")
+- **Durum:** yalnız **taslak + plan**, uygulama kodu yazılmadı.
+- **Tuval:** claude.ai'da özel tasarım tuvali "3D Okey masası" (https://claude.ai/artifact/KQbA1Ry6iaNH7vkxik7oHa, yalnız sahibine açık): "Sıra sende · 3D masa" (844x390, CSS 3D; taş seçme, At, Kamera 3D/Üstten tıklanır) ve "Taşlar ve ıstaka yakından". Renkler `okey/components/art.ts`'den. Tarayıcı CSS 3D'si, uygulamadaki three.js değil.
+- **Plan:** `docs/OKEY-3D.md`. Özet: motor/sunucu/oturum/raf modeli aynen kalır; yalnız masa çizimi expo-gl + three.js sahnesine geçer, düğmeler/levhalar/sayfalar RN üst katmanı olarak kalır; 2D masa yedek ve ayar ("Masa görünümü" 2D/3D, cihaz denemesine kadar varsayılan 2D). Taşlar Meshy değil: tek `InstancedMesh` (106 taş, 1 çizim) + derleme anında üretilen taş atlası; ıstaka ve masa v1'de kodla; Meshy'den isteğe bağlı: okey masası, kahvehane arka planı, çay bardağı, ahşap doku (bütçe ve istem önerileri planda). Fazlar 3D-0 … 3D-5.
+- **Sahibe açık sorular:** varsayılan görünüm, arka plan (düz / kahvehane), oyuncuların avatarlarıyla masada oturması (RULES M gereği sahibin açık isteği olmadan yok), 101 kamerası.
+- **Doğrulandı:** tuval masaüstü görünümünde incelendi (masa taşları büyütüldü, sarı mürekkep koyulaştırıldı, ıstaka yukarı alındı). **Doğrulanmadı:** telefonda hiçbir şey; performans bütçesi ölçülmedi (plan hedefleri tahmindir). Yalnız belge değişti; yine de `npx tsc --noEmit` temiz, `npm test` 1533/1533 (2026-12-21).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-21 (yirmi dördüncü kayıt)
+- **Görev:** Okey 3D görsel taslağı (tuval) ve masa ekranı planı (bölüm 10ca).
+- **Önemli dosyalar:** `docs/OKEY-3D.md`, `docs/OKEY.md` (plana bağlantı).
+- **Son durum:** plan; kod yok. Sahibin açık sorulara cevabı ve isterse Meshy dosyaları bekleniyor; sonra faz 3D-0.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-20 (yirmi üçüncü kayıt)
 - **Görev:** Düğmeler ve girdi alanları cam (bölüm 10bx); denetim + uygulama.
 - **Önemli dosyalar:** `src/shared/components/{Button,IconButton,SearchField,TextField,GlassSurface}.tsx`, `src/features/chat/components/Composer.tsx`, `src/features/social/components/CommentComposer.tsx`, `docs/LIQUID-GLASS.md`.
