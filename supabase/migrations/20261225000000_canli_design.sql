@@ -212,5 +212,176 @@ language sql stable security definer set search_path = '' as $$
   from public.posts p where p.id = pid;
 $$;
 
+-- ---------------------------------------------------------------------------
+-- A photo on a comment (the comment box has an attach button)
+-- ---------------------------------------------------------------------------
+alter table public.post_comments add column if not exists image jsonb;
+alter table public.post_comments drop constraint if exists post_comments_image_ck;
+alter table public.post_comments add constraint post_comments_image_ck check (image is null or jsonb_typeof(image) = 'object');
+
+-- Commenters put a photo into their own folder under a post they can see.
+create or replace function public.can_upload_comment_media(pid uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select pid is not null and (select auth.uid()) is not null
+     and not public.is_restricted((select auth.uid()), 'social')
+     and exists (select 1 from public.posts p where p.id = pid and public._post_visible(p, (select auth.uid())));
+$$;
+revoke execute on function public.can_upload_comment_media(uuid) from public, anon;
+grant execute on function public.can_upload_comment_media(uuid) to authenticated;
+
+drop policy if exists "post-images_comment_insert" on storage.objects;
+create policy "post-images_comment_insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'post-images' and (storage.foldername(name))[2] = (select auth.uid())::text
+              and public.can_upload_comment_media(public.try_uuid((storage.foldername(name))[1])));
+
+create or replace function public._comment_json(cid uuid, uid uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'id', c.id,
+    'post_id', c.post_id,
+    'parent_id', c.parent_id,
+    'author', public._person_json(c.author_id),
+    'reply_to', public._person_json(c.reply_to_user_id),
+    'body', case when c.deleted_at is null then c.body else '' end,
+    'deleted', c.deleted_at is not null,
+    'image', case when c.deleted_at is null then c.image end,
+    'like_count', c.like_count,
+    'reply_count', c.reply_count,
+    'liked_by_me', exists (select 1 from public.comment_likes l where l.comment_id = c.id and l.user_id = uid),
+    'created_at', c.created_at,
+    'edited_at', c.edited_at,
+    'mine', coalesce(c.author_id = uid, false))
+  from public.post_comments c where c.id = cid;
+$$;
+
+create or replace function public._comment_snapshot(cid uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('comment_id', c.id, 'post_id', c.post_id, 'parent_id', c.parent_id, 'author_id', c.author_id,
+           'body', left(c.body, 1000), 'image', c.image, 'created_at', c.created_at)
+  from public.post_comments c where c.id = cid;
+$$;
+
+-- The new argument has a default, so older app versions keep calling it with four.
+drop function if exists public.add_comment(uuid, uuid, text, uuid);
+create or replace function public.add_comment(p_id uuid, p_post_id uuid, p_body text, p_parent_id uuid default null,
+                                              p_image jsonb default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  me      uuid := (select auth.uid());
+  txt     text := btrim(coalesce(p_body, ''));
+  p       public.posts;
+  ex      public.post_comments;
+  parent  public.post_comments;
+  answers uuid := null;
+  pid     uuid := p_parent_id;
+  img     jsonb := null;
+  pth     text;
+  mime    text;
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  if p_id is null or p_post_id is null then raise exception 'invalid_input' using errcode = 'P0001'; end if;
+  select * into ex from public.post_comments where id = p_id;
+  if found then
+    if ex.author_id is distinct from me then raise exception 'conflict' using errcode = 'P0001'; end if;
+    return public._comment_json(p_id, me);
+  end if;
+  if (txt = '' and p_image is null) or char_length(txt) > coalesce(public._limit('post_comment_max_chars'), 1000) then
+    raise exception 'invalid_input' using errcode = 'P0001';
+  end if;
+  select * into p from public.posts where id = p_post_id for update;
+  if not found or not public._post_visible(p, me) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  perform public._assert_not_restricted('social');
+
+  -- A photo must already be in my own folder under this post (the storage policy put it there).
+  if p_image is not null then
+    if jsonb_typeof(p_image) <> 'object' then raise exception 'invalid_input' using errcode = 'P0001'; end if;
+    pth := p_image ->> 'path';
+    mime := p_image ->> 'mime';
+    if pth is null or pth not like p_post_id::text || '/' || me::text || '/%' or pth like '%..%'
+       or coalesce(mime, '') not in ('image/jpeg', 'image/png', 'image/webp')
+       or not exists (select 1 from storage.objects o where o.bucket_id = 'post-images' and o.name = pth) then
+      raise exception 'invalid_input' using errcode = 'P0001';
+    end if;
+    img := jsonb_build_object('bucket', 'post-images', 'path', pth, 'mime', mime,
+             'width', case when (p_image ->> 'width') ~ '^[0-9]{1,5}$' then (p_image ->> 'width')::integer end,
+             'height', case when (p_image ->> 'height') ~ '^[0-9]{1,5}$' then (p_image ->> 'height')::integer end);
+  end if;
+
+  if pid is not null then
+    select * into parent from public.post_comments where id = pid and post_id = p_post_id and deleted_at is null;
+    if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+    answers := parent.author_id;
+    if parent.parent_id is not null then   -- a reply to a reply stays in the same thread
+      pid := parent.parent_id;
+      select * into parent from public.post_comments where id = pid;
+    end if;
+  end if;
+
+  insert into public.post_comments (id, post_id, parent_id, author_id, reply_to_user_id, body, image)
+  values (p_id, p_post_id, pid, me, answers, txt, img);
+  update public.posts set comment_count = comment_count + 1 where id = p_post_id;
+  if pid is not null then update public.post_comments set reply_count = reply_count + 1 where id = pid; end if;
+
+  if pid is null then
+    perform public._post_notify(p.author_id, me, 'post_comment', p_post_id, p_id, 'post_comment:' || p_id::text);
+  else
+    perform public._post_notify(answers, me, 'comment_reply', p_post_id, p_id, 'comment_reply:' || p_id::text);
+    if p.author_id is distinct from answers then
+      perform public._post_notify(p.author_id, me, 'post_comment', p_post_id, p_id, 'post_comment:' || p_id::text);
+    end if;
+  end if;
+  perform public._notify_mentions(txt, me, p_post_id, p_id);
+  return public._comment_json(p_id, me);
+end;
+$$;
+revoke execute on function public.add_comment(uuid, uuid, text, uuid, jsonb) from public, anon;
+grant execute on function public.add_comment(uuid, uuid, text, uuid, jsonb) to authenticated;
+
+create or replace function public.edit_comment(p_id uuid, p_body text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); txt text := btrim(coalesce(p_body, '')); c public.post_comments;
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  select * into c from public.post_comments where id = p_id for update;
+  if not found or c.deleted_at is not null or c.author_id is distinct from me then raise exception 'not_found' using errcode = 'P0001'; end if;
+  perform public._assert_not_restricted('social');
+  if (txt = '' and c.image is null) or char_length(txt) > coalesce(public._limit('post_comment_max_chars'), 1000) then raise exception 'invalid_input' using errcode = 'P0001'; end if;
+  if txt <> c.body then update public.post_comments set body = txt, edited_at = now() where id = p_id; end if;
+  return public._comment_json(p_id, me);
+end;
+$$;
+
+create or replace function public.delete_comment(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); c public.post_comments; p public.posts; allowed boolean; files jsonb := '[]'::jsonb;
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  select * into c from public.post_comments where id = p_id;
+  if not found then raise exception 'not_found' using errcode = 'P0001'; end if;
+  select * into p from public.posts where id = c.post_id for update;   -- lock order everywhere: the post first, then its comments
+  select * into c from public.post_comments where id = p_id for update;
+  if c.deleted_at is not null then
+    if c.author_id is not distinct from me then return jsonb_build_object('ok', true); end if;
+    raise exception 'not_found' using errcode = 'P0001';
+  end if;
+  allowed := c.author_id is not distinct from me or p.author_id = me
+          or (p.community_id is not null and public._cm_can(p.community_id, me, 'moderate_messages')
+              and public._cm_rank(p.community_id, me) > public._cm_rank(p.community_id, c.author_id));
+  if not allowed then raise exception 'forbidden' using errcode = 'P0001'; end if;
+  -- The author's phone removes the photo; anyone else's removal only hides it (storage lets you delete your own files).
+  if c.author_id is not distinct from me and c.image is not null then
+    files := jsonb_build_array(jsonb_build_object('bucket', c.image ->> 'bucket', 'path', c.image ->> 'path'));
+  end if;
+  update public.post_comments set deleted_at = now(), image = null, body = '', removed_by = case when c.author_id is distinct from me then me end where id = p_id;
+  update public.posts set comment_count = greatest(0, comment_count - 1) where id = c.post_id;
+  if c.parent_id is not null then update public.post_comments set reply_count = greatest(0, reply_count - 1) where id = c.parent_id; end if;
+  if c.author_id is distinct from me and c.author_id is not null and p.community_id is not null and public._cm_can(p.community_id, me, 'moderate_messages') then
+    perform public._mod_action(me, c.author_id, 'community', p.community_id, 'comment_remove', null, jsonb_build_object('comment_id', p_id, 'post_id', c.post_id));
+    perform public._notify(c.author_id, 'content_removed', jsonb_build_object('kind', 'comment'), 'content_removed:comment:' || p_id::text);
+  end if;
+  return jsonb_build_object('ok', true, 'files', files);
+end;
+$$;
+
 revoke execute on function public._shown_name(uuid), public._notify_friendship(), public._notify_room_invite(),
   public._notify_level_up(), public._notify_tag_followers() from public, anon, authenticated;

@@ -10,7 +10,7 @@ import { IconBox, IconButton, Text, type IconName } from '@/shared/components';
 
 const createStyles = (t: Theme) => ({
   scrim: { flex: 1, justifyContent: 'flex-end' as const, backgroundColor: t.colors.overlay },
-  sheet: { maxHeight: '86%' as const, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: t.colors.background, paddingHorizontal: 16, paddingTop: 10, gap: 12 },
+  sheet: { minHeight: 520, maxHeight: '90%' as const, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: t.colors.background, paddingHorizontal: 16, paddingTop: 10, gap: 12 },
   handle: { alignSelf: 'center' as const, width: 40, height: 5, borderRadius: 3, backgroundColor: t.colors.border },
   head: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
   title: { fontSize: 24, lineHeight: 30, fontWeight: '800' as const, letterSpacing: -1 },

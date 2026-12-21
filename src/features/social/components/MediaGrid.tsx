@@ -92,20 +92,16 @@ export function MediaGrid({ media, full = false, postId, height }: { media: read
   const frame = { overflow: 'hidden' as const, backgroundColor: colors.surfaceSecondary };
 
   const first = media[0]!;
-  // A fixed-height strip (the feed card in the design): one picture, or two side by side with the rest behind "+n".
+  // A fixed height (the cards of the design): the first picture, the others behind "+n" (the viewer pages through all of them).
   if (height !== undefined && first.kind !== 'video') {
     return (
-      <View style={{ height, flexDirection: 'row', gap: GAP, borderRadius: 18, overflow: 'hidden' }}>
-        {media.slice(0, 2).map((m, i) => (
-          <View key={mediaKey(m)} style={[frame, { flex: 1 }]}>
-            <PhotoTile url={url(m)} index={i} total={media.length} />
-            {i === 1 && media.length > 2 ? (
-              <View pointerEvents="none" style={{ position: 'absolute', right: 8, bottom: 8, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.hud }}>
-                <Text variant="captionStrong" style={{ color: colors.onHud }}>+{media.length - 2}</Text>
-              </View>
-            ) : null}
+      <View style={[frame, { height, borderRadius: full ? 24 : 18 }]}>
+        <PhotoTile url={url(first)} index={0} total={media.length} onOpen={full && postId ? () => router.push(ROUTES.postMedia(postId, 0)) : undefined} />
+        {media.length > 1 ? (
+          <View pointerEvents="none" style={{ position: 'absolute', right: 8, bottom: 8, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.hud }}>
+            <Text variant="captionStrong" style={{ color: colors.onHud }}>+{media.length - 1}</Text>
           </View>
-        ))}
+        ) : null}
       </View>
     );
   }

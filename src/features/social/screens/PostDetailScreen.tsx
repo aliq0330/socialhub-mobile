@@ -1,26 +1,25 @@
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
 import { newId } from '@/shared/utils/id';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Button, EmptyState, ErrorState, LoadingState, Notice, Segmented, Text, type TextFieldHandle } from '@/shared/components';
+import { ActionMenu, Button, EmptyState, ErrorState, LoadingState, Notice, Text, type TextFieldHandle } from '@/shared/components';
 
 import { CommentComposer, type CommentContext } from '../components/CommentComposer';
 import { CommentThread } from '../components/CommentThread';
 import { PostCard } from '../components/PostCard';
 import { useAddComment, useComments, useEditComment, usePost } from '../hooks/postQueries';
 import { postsService } from '../services';
-import type { CommentSort, PostComment } from '../types';
+import type { CommentSort, PickedMedia, PostComment } from '../types';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
-  list: { paddingHorizontal: t.layout.screenPadding, paddingTop: t.spacing.sm, paddingBottom: t.spacing.xl, gap: t.spacing.lg },
-  head: { gap: t.spacing.lg, paddingBottom: t.spacing.sm },
-  commentsHead: { gap: t.spacing.md },
+  list: { paddingHorizontal: t.layout.screenPadding, paddingBottom: t.spacing.xl, gap: 12 },
+  head: { gap: 12 },
 });
 
 /** One post with its comments: sort, replies, likes on comments, and the comment box at the bottom. */
@@ -49,7 +48,8 @@ export function PostDetailScreen({ postId }: { postId: string }) {
     input.current?.focus();
   }, []);
 
-  const submit = async (text: string): Promise<boolean> => {
+  const [sorting, setSorting] = useState(false);
+  const submit = async (text: string, photo: PickedMedia | null): Promise<boolean> => {
     setError(null);
     try {
       if (context?.kind === 'edit') {
@@ -57,7 +57,7 @@ export function PostDetailScreen({ postId }: { postId: string }) {
       } else {
         const parent = context?.kind === 'reply' ? context.comment : null;
         const top = parent ? (parent.parentId ?? parent.id) : null;
-        await add.mutateAsync({ id: draftId.current, body: text, parentId: parent ? parent.id : null });
+        await add.mutateAsync({ id: draftId.current, body: text, parentId: parent ? parent.id : null, file: photo });
         draftId.current = newId();
         if (top) setExpandId(top);
         else if (sort === 'oldest') void comments.fetchNextPage();
@@ -92,19 +92,9 @@ export function PostDetailScreen({ postId }: { postId: string }) {
   const header = (
     <View style={styles.head}>
       <PostCard post={p} detail onCommentPress={() => input.current?.focus()} onDeleted={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.home))} />
-      <View style={styles.commentsHead}>
-        <Text variant="subheading" accessibilityRole="header">{t('posts.detail.commentsTitle')} · {p.commentCount}</Text>
-        <Segmented
-          accessibilityLabel={t('posts.detail.sortLabel')}
-          options={[
-            { value: 'popular', label: t('posts.detail.sortPopular') },
-            { value: 'newest', label: t('posts.detail.sortNewest') },
-            { value: 'oldest', label: t('posts.detail.sortOldest') },
-          ]}
-          value={sort}
-          onChange={setSort}
-        />
-      </View>
+      <Pressable accessibilityRole="button" accessibilityHint={t('posts.detail.sortLabel')} onPress={() => setSorting(true)} style={{ marginTop: 6 }}>
+        <Text variant="subheading" accessibilityRole="header">{t('posts.card.comments', { count: p.commentCount })}</Text>
+      </Pressable>
     </View>
   );
 
@@ -155,6 +145,17 @@ export function PostDetailScreen({ postId }: { postId: string }) {
           setError(null);
         }}
         onSubmit={submit}
+      />
+      <ActionMenu
+        visible={sorting}
+        title={t('posts.detail.sortLabel')}
+        onClose={() => setSorting(false)}
+        actions={(['popular', 'newest', 'oldest'] as const).map((value) => ({
+          key: value,
+          label: { popular: t('posts.detail.sortPopular'), newest: t('posts.detail.sortNewest'), oldest: t('posts.detail.sortOldest') }[value],
+          selected: sort === value,
+          onPress: () => setSort(value),
+        }))}
       />
     </KeyboardAvoidingView>
   );

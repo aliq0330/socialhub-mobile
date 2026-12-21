@@ -175,10 +175,58 @@ check("a venue id that is no id is refused", "invalid_input" in e, e)
 j, e = js(f"select public.get_post('{pid}')", C)
 check("readers see the venue", j and (j.get("post") or j).get("venue_id") == "beach", e or j)
 
+print("== comment photos")
+def add(user, post, body, image=None, parent=None):
+    cid = str(uuid.uuid4())
+    img = f"'{image}'::jsonb" if image else "null"
+    par = f"'{parent}'" if parent else "null"
+    j, e = js(f"select public.add_comment('{cid}', '{post}', '{body}', {par}, {img})", user)
+    return cid, j, e
+
+
+def upload(user, post, name="c.jpg"):
+    path = f"{post}/{user}/{name}"
+    _, e = val(f"insert into storage.objects(bucket_id, name) values ('post-images', '{path}') returning name", user)
+    return path, e
+
+
+path, e = upload(C, pid)
+check("someone who sees the post can upload a photo into their own folder", not e, e)
+_, e = val(f"insert into storage.objects(bucket_id, name) values ('post-images', '{pid}/{A}/x.jpg')", C)
+check("but not into another person's folder", "row-level security" in e, e)
+hidden = str(uuid.uuid4())
+val(f"select public.create_post('{hidden}', 'sadece arkadaslar', 'friends')", B)
+_, e = upload(C, hidden)
+check("nor under a post they cannot see", "row-level security" in e, e)
+img = json.dumps({"path": path, "mime": "image/jpeg", "width": 800, "height": 600})
+cid, j, e = add(C, pid, "bak", img)
+check("a comment keeps its photo", j and j["image"]["path"] == path and j["image"]["width"] == 800, e or j)
+only, j, e = add(C, pid, "", img)
+check("a photo alone is a comment", j and j["body"] == "" and j["image"], e or j)
+_, _, e = add(C, pid, "")
+check("an empty comment without a photo is refused", "invalid_input" in e, e)
+_, _, e = add(A, pid, "calinti", img)
+check("another person's file cannot be attached", "invalid_input" in e, e)
+_, _, e = add(C, pid, "yok", json.dumps({"path": f"{pid}/{C}/missing.jpg", "mime": "image/jpeg"}))
+check("a file that was never uploaded is refused", "invalid_input" in e, e)
+j, e = js(f"select public.add_comment('{uuid.uuid4()}', '{pid}', 'eski cagri', null)", A)
+check("the four-argument call of older apps still works", j and j.get("image") is None, e or j)
+v, e = val(f"select count(*) from storage.objects where name='{path}'", A)
+check("the post's reader can read the photo", v == "1", e or v)
+j, e = js(f"select public.edit_comment('{only}', '')", C)
+check("a photo-only comment can be saved without text", j and j["body"] == "", e or j)
+j, e = js(f"select public.delete_comment('{cid}')", C)
+check("deleting my comment lists its file for removal", j and j["files"] == [{"bucket": "post-images", "path": path}], e or j)
+check("and hides the photo", val(f"select image is null from public.post_comments where id='{cid}'")[0] == "t")
+j, e = js(f"select public.delete_comment('{only}')", A)
+check("the post author removing it gets no file list", j and j["files"] == [], e or j)
+
 print("== rollback")
 e = apply(DOWN, "rollback")
 check("rollback applies", "ERROR" not in e, e)
 check("post JSON works without the venue column", js(f"select public.get_post('{pid}')", A)[0] is not None)
+check("comments work as before", js(f"select public.add_comment('{uuid.uuid4()}', '{pid}', 'geri', null)", A)[0] is not None)
+check("comment photo column gone", val("select count(*) from information_schema.columns where table_name='post_comments' and column_name='image'")[0] == "0")
 check("table gone", val("select to_regclass('public.tag_follows') is null")[0] == "t")
 check("functions gone", val("select count(*) from pg_proc where proname in ('live_venue_summary','tag_stats','_notify_friendship','_notify_room_invite','_notify_level_up','_notify_tag_followers','_shown_name')")[0] == "0")
 e = apply(NEW)

@@ -55,7 +55,8 @@ export interface PostsService {
 
   listComments(postId: string, sort: CommentSort, offset: number, limit?: number): Promise<ServiceResult<PostComment[]>>;
   listReplies(commentId: string, offset: number, limit?: number): Promise<ServiceResult<PostComment[]>>;
-  addComment(input: { id: string; postId: string; body: string; parentId: string | null }): Promise<ServiceResult<PostComment>>;
+  /** `file` is an optional photo, uploaded before the comment is written. */
+  addComment(input: { id: string; postId: string; body: string; parentId: string | null; file?: PickedMedia | null }): Promise<ServiceResult<PostComment>>;
   editComment(id: string, body: string): Promise<ServiceResult<PostComment>>;
   removeComment(id: string): Promise<ServiceResult<true>>;
   setCommentLike(id: string, liked: boolean): Promise<ServiceResult<LikeState>>;

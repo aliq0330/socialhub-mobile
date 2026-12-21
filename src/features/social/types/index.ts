@@ -46,6 +46,13 @@ export interface Post {
   canModerate: boolean;
 }
 
+export interface CommentImage {
+  bucket: string;
+  path: string;
+  width: number | null;
+  height: number | null;
+}
+
 export interface PostComment {
   id: string;
   postId: string;
@@ -56,6 +63,8 @@ export interface PostComment {
   /** Who a reply answers (shown as "@name"). */
   replyTo: PersonRef | null;
   body: string;
+  /** A photo attached to the comment (a private file, shown from a signed URL). */
+  image: CommentImage | null;
   /** Emptied by its author or a moderator; kept only because replies hang under it. */
   deleted: boolean;
   likeCount: number;

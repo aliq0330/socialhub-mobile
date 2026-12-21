@@ -46,7 +46,6 @@ export default {
     title: 'Post',
     notFoundTitle: 'Post not found',
     notFoundText: 'It may have been deleted, or you may not be allowed to see it.',
-    commentsTitle: 'Comments',
     sortLabel: 'Sort',
     sortPopular: 'Most popular',
     sortNewest: 'Newest',
@@ -64,7 +63,7 @@ export default {
     openHint: 'Opens the photo full screen',
   },
   comment: {
-    placeholder: 'Write a comment…',
+    placeholder: 'Write a comment',
     replyPlaceholder: 'Reply to {{name}}…',
     send: 'Send',
     replyingTo: 'Replying to {{name}}',
@@ -87,6 +86,8 @@ export default {
     removeStaffText: 'This comment is removed for everyone and its author is told. Replies stay visible.',
     deleteConfirm: 'Delete',
     replyToMention: 'Reply to {{name}}',
+    attach: 'Attach a photo',
+    photo: 'Photo in the comment',
   },
   compose: {
     title: 'New post',

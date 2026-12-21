@@ -7,8 +7,7 @@ import type {
   PostComment,
   PostMedia,
   PostVisibility,
-  TrendingTag,
-} from '../types/index.ts';
+  TrendingTag, CommentImage } from '../types/index.ts';
 
 type Json = Record<string, unknown>;
 
@@ -70,6 +69,14 @@ export function mapPosts(v: unknown): Post[] {
   return (Array.isArray(v) ? v : []).map(mapPost).filter((p): p is Post => p !== null);
 }
 
+function mapCommentImage(v: unknown): CommentImage | null {
+  const o = obj(v);
+  const bucket = o ? str(o.bucket) : null;
+  const path = o ? str(o.path) : null;
+  if (!o || !bucket || !path) return null;
+  return { bucket, path, width: typeof o.width === 'number' ? o.width : null, height: typeof o.height === 'number' ? o.height : null };
+}
+
 export function mapComment(v: unknown): PostComment | null {
   const o = obj(v);
   const id = o ? str(o.id) : null;
@@ -82,6 +89,7 @@ export function mapComment(v: unknown): PostComment | null {
     author: mapPerson(o.author),
     replyTo: mapPerson(o.reply_to),
     body: str(o.body) ?? '',
+    image: mapCommentImage(o.image),
     deleted: o.deleted === true,
     likeCount: num(o.like_count),
     replyCount: num(o.reply_count),

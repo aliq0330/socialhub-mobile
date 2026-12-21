@@ -14,7 +14,7 @@ export { Screen } from './Screen';
 export { SectionHeader } from './SectionHeader';
 export { Skeleton } from './Skeleton';
 export { EmptyState, ErrorState, LoadingState } from './StateViews';
-export { Text, type TextProps, type TextTone } from './Text';
+export { Text, withFont, type TextProps, type TextTone } from './Text';
 export { TextField, type TextFieldHandle, type TextFieldProps } from './TextField';
 export { GradientCover } from './GradientCover';
 export { Stage } from './Stage';

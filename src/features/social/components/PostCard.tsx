@@ -10,7 +10,7 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { ReportSheet } from '@/features/moderation';
 import { useVenueTypes } from '@/features/venues';
 import { ActionMenu, Avatar, Card, Icon, IconButton, Notice, Text, type MenuAction } from '@/shared/components';
-import { formatCount } from '@/shared/utils';
+import { formatCount, formatRelativeTime } from '@/shared/utils';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { errorText, useDeletePost, useEditPost, usePostsUser, useTogglePostLike } from '../hooks/postQueries';
@@ -86,7 +86,7 @@ export function PostCard({ post, detail = false, variant = 'card', onCommentPres
   const link = Linking.createURL(`post/${post.id}`);
   const feed = variant === 'feed' && !detail;
   const place = post.community ? post.community.name : venueTypes.find((v) => v.definition.id === post.venueId)?.definition.name;
-  const where = [formatAge(post.createdAt), place, post.editedAt ? t('posts.card.edited') : null].filter(Boolean).join(' · ');
+  const where = [detail ? formatRelativeTime(post.createdAt) : formatAge(post.createdAt), place, post.editedAt ? t('posts.card.edited') : null].filter(Boolean).join(' · ');
   const openPost = () => router.push(ROUTES.post(post.id));
   const openAuthor = () => post.author.username && router.push(ROUTES.user(post.author.username));
 
@@ -150,8 +150,8 @@ export function PostCard({ post, detail = false, variant = 'card', onCommentPres
   ];
 
   const menuAction = { name: 'menu', label: t('posts.card.more') };
-  return (
-    <Card style={{ padding: 14 }}>
+  const inner = (
+    <>
       <Pressable
         accessible={false}
         onLongPress={() => setMenu(true)}
@@ -176,13 +176,13 @@ export function PostCard({ post, detail = false, variant = 'card', onCommentPres
         {feed ? null : <IconButton icon="more" label={t('posts.card.more')} onPress={() => setMenu(true)} />}
       </Pressable>
 
-      <Pressable onPress={onTap} onLongPress={() => setMenu(true)} accessibilityHint={t('posts.card.doubleTapHint')} style={styles.content}>
-        {post.body ? <RichText text={post.body} numberOfLines={detail ? undefined : 12} /> : null}
-        {post.media.length > 0 ? <MediaGrid media={post.media} full={detail} postId={post.id} height={feed ? 190 : undefined} /> : null}
+      <Pressable onPress={onTap} onLongPress={() => setMenu(true)} accessibilityHint={t('posts.card.doubleTapHint')} style={[styles.content, detail && { gap: 12, marginTop: 12 }]}>
+        {post.body ? <RichText text={post.body} numberOfLines={detail ? undefined : 12} style={detail ? { fontSize: 15, lineHeight: 22 } : undefined} /> : null}
+        {post.media.length > 0 ? <MediaGrid media={post.media} full={detail} postId={post.id} height={detail ? 230 : feed ? 190 : undefined} /> : null}
         <HeartBurst burst={burst} />
       </Pressable>
 
-      <View style={styles.actions}>
+      <View style={[styles.actions, detail && { marginTop: 12 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ selected: post.likedByMe }}
@@ -192,13 +192,20 @@ export function PostCard({ post, detail = false, variant = 'card', onCommentPres
         >
           <Icon name="heart" size={20} color={post.likedByMe ? colors.primaryInk : colors.text} filled={post.likedByMe} />
           <Text style={[styles.actionText, post.likedByMe && { color: colors.primaryInk }]} accessibilityLabel={t('posts.card.likesCount', { count: post.likeCount })}>
-            {formatCount(post.likeCount)}
+            {detail ? t('posts.card.likesCount', { count: post.likeCount }) : formatCount(post.likeCount)}
           </Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('posts.card.comment')} onPress={onCommentPress ?? openPost} style={styles.action}>
-          <Icon name="chatbubble-outline" size={20} color={colors.text} />
-          <Text style={styles.actionText}>{t('posts.card.comments', { count: post.commentCount })}</Text>
-        </Pressable>
+        {detail ? (
+          <Pressable accessibilityRole="button" onPress={() => void share()} style={styles.action}>
+            <Icon name="send" size={20} color={colors.text} />
+            <Text style={styles.actionText}>{t('posts.card.shareAction')}</Text>
+          </Pressable>
+        ) : (
+          <Pressable accessibilityRole="button" accessibilityLabel={t('posts.card.comment')} onPress={onCommentPress ?? openPost} style={styles.action}>
+            <Icon name="chatbubble-outline" size={20} color={colors.text} />
+            <Text style={styles.actionText}>{t('posts.card.comments', { count: post.commentCount })}</Text>
+          </Pressable>
+        )}
       </View>
       {note ? <Text variant="caption" tone="accent" accessibilityLiveRegion="polite">{note}</Text> : null}
       {problem ? <Notice tone="error" message={problem} /> : null}
@@ -225,6 +232,8 @@ export function PostCard({ post, detail = false, variant = 'card', onCommentPres
       ) : (
         <ReportSheet visible={reporting} onClose={() => setReporting(false)} targetKind="post" targetId={post.id} targetName={name} contextId={post.community?.id} />
       )}
-    </Card>
+    </>
   );
+  // On its own page the post is the page itself; in lists it is a card.
+  return detail ? <View>{inner}</View> : <Card style={{ padding: 14 }}>{inner}</Card>;
 }

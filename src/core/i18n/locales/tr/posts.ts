@@ -46,7 +46,6 @@ export default {
     title: 'Gönderi',
     notFoundTitle: 'Gönderi bulunamadı',
     notFoundText: 'Silinmiş olabilir ya da görmen için izin yok.',
-    commentsTitle: 'Yorumlar',
     sortLabel: 'Sıralama',
     sortPopular: 'En popüler',
     sortNewest: 'En yeni',
@@ -64,7 +63,7 @@ export default {
     openHint: 'Fotoğrafı tam ekran açar',
   },
   comment: {
-    placeholder: 'Yorum yaz…',
+    placeholder: 'Yorum yaz',
     replyPlaceholder: '{{name}} kişisine yanıt yaz…',
     send: 'Gönder',
     replyingTo: '{{name}} kişisine yanıt veriyorsun',
@@ -87,6 +86,8 @@ export default {
     removeStaffText: 'Bu yorum herkesten kaldırılır ve yazarına bildirilir. Yanıtlar görünür kalır.',
     deleteConfirm: 'Sil',
     replyToMention: 'Yanıt: {{name}}',
+    attach: 'Ek ekle',
+    photo: 'Yorumdaki fotoğraf',
   },
   compose: {
     title: 'Yeni gönderi',
