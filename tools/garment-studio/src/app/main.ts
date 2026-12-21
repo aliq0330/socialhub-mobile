@@ -295,10 +295,18 @@ function pictureKey(slot: Slot, p: FitParams): string {
   return JSON.stringify([v.fileSeq, v.fitted?.uvMode, p.tint, p.knitColour, p.textureSize, p.texture, p.detail, topo]);
 }
 
+/** The view shows the largest arm clearance of the worn tops (the app takes the largest of the worn garments). */
+function syncArmSpread(): void {
+  let d = 0;
+  for (const s of SLOTS) if (views[s].info && s === 'top') d = Math.max(d, paramsOf(s).armSpread ?? 0);
+  viewer.setArmSpread(d);
+}
+
 /** Fits the slot's garment (the chosen slot unless named) and makes its pictures; a change while it runs fits again after. */
 async function refit(slot: Slot = state.slot): Promise<void> {
   const v = views[slot];
   if (!v.info) return;
+  syncArmSpread();
   if (v.fitting) {
     v.again = true;
     return;
@@ -324,6 +332,7 @@ async function refit(slot: Slot = state.slot): Promise<void> {
         await viewer.setBody(state.sex);
         viewer.showGarment(slot, m.mesh);
         viewer.setSurface(slot, p.roughness, p.metalness);
+        syncArmSpread();
         v.fitMs = performance.now() - t0;
       }
       const pk = pictureKey(slot, p);
@@ -407,6 +416,7 @@ async function closeSlot(slot: Slot): Promise<void> {
   renderStatus();
   renderReport();
   renderPane();
+  syncArmSpread();
   try {
     await call<'unloaded'>({ t: 'unload', slot });
   } catch {
@@ -622,6 +632,7 @@ $('pane').addEventListener('input', (e) => {
     setParams({ ...prm, [s.key]: v }, false);
     rowUpdate(s, v);
     if (s.key === 'roughness' || s.key === 'metalness') viewer.setSurface(state.slot, prm.roughness, prm.metalness);
+    if (s.key === 'armSpread') syncArmSpread();
   } else if (t.dataset.brush) {
     const v = parseFloat(t.value);
     if (t.dataset.brush === 'radius') state.brush.radius = v;

@@ -340,7 +340,7 @@ async function handle(m: ToWorker): Promise<void> {
       const r = await fit(m.seq, m.sex, m.slot, m.prm);
       const b = await body(m.sex);
       const lk = look(m.prm, r.uvMode);
-      const glb = writeGarmentGlb(b, r, m.meta.id, r.hides, lk, { version: 1, settings: m.prm, report: r.report });
+      const glb = writeGarmentGlb(b, r, m.meta.id, r.hides, lk, { version: 1, settings: m.prm, report: r.report }, m.slot === 'top' ? m.prm.armSpread : 0);
       if (glb.length > LIMITS.maxGlbBytes) throw new Error(`GLB ${Math.round(glb.length / 1024)} KB > ${LIMITS.maxGlbBytes / 1024} KB: lower the triangle budget`);
       const p = await pictures(m.slot, m.prm, r.uvMode, m.seq);
       const pkg: GarmentPackage = {

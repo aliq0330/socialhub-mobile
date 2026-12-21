@@ -55,7 +55,7 @@ const res = await page.evaluate(async ({ sex, slot, id, tr, en, params, name }) 
     rotY: 0, scale: 1, offsetX: 0, offsetY: 0, offsetZ: 0, widthScale: 1, depthScale: 1, limbAngle: 0, limbScale: 1, lengthScale: 1,
     triangles: 10000, ease: 0.009, hemEase: 0.01, looseness: 0.15, smooth: 10, drape: 0, straightEdges: true, thickEdges: true,
     hemCut: 0, sleeveCut: 0, legCut: 0, texture: 'source', tint: [1, 1, 1], knitColour: null, roughness: 0.9, metalness: 0,
-    textureSize: 1024, detail: 1, strokes: [],
+    textureSize: 1024, detail: 1, armSpread: 0, strokes: [],
   };
   const perSlot = {
     top: { drape: 0.015 },

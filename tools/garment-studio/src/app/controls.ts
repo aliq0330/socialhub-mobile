@@ -42,6 +42,7 @@ export const SLIDERS: readonly Slider[] = [
   { key: 'looseness', tab: 'fit', label: 'Serbestlik', hint: '0: bedene sarar · 1: giysinin kendi biçimi kalır', min: 0, max: 1, step: 0.01, scale: 100, unit: '%', digits: 0, slots: CLOTH },
   { key: 'smooth', tab: 'fit', label: 'Yumuşatma', hint: 'Yüzeyin düzeltme turu', min: 0, max: 30, step: 1, scale: 1, unit: 'tur', digits: 0, slots: CLOTH },
   { key: 'drape', tab: 'fit', label: 'Dökülme', hint: 'Göğüsten bele düz inen kumaş (en çok)', min: 0, max: 0.04, step: 0.001, scale: 1000, unit: 'mm', digits: 0, slots: ['top'] },
+  { key: 'armSpread', tab: 'fit', label: 'Kol açıklığı', hint: 'Kalın giysi: kollar gövdeden bu kadar açılır (uygulama her karede uygular); puf mont 6–8°', min: 0, max: 15, step: 0.5, scale: 1, unit: '°', digits: 1, slots: ['top'] },
   { key: 'triangles', tab: 'fit', label: 'Üçgen bütçesi', hint: 'En çok 12 000; az üçgen küçük dosya', min: 3000, max: 12000, step: 250, scale: 1, unit: '', digits: 0, slots: ALL },
   { key: 'hemCut', tab: 'cut', label: 'Etek boyu', hint: 'Alt kenarın yerden yüksekliği', min: 0.75, max: 1.3, step: 0.005, scale: 100, unit: 'cm', digits: 1, slots: ['top'], cut: { on: () => 1.0 } },
   { key: 'sleeveCut', tab: 'cut', label: 'Kol boyu', hint: 'Omuz ekleminden', min: 0.05, max: 0.55, step: 0.005, scale: 100, unit: 'cm', digits: 1, slots: ['top'], cut: { on: () => 0.25 } },

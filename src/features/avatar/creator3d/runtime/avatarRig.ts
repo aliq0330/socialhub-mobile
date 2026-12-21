@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 
+import { outfitArmSpread, readArmSpread } from '../engine/armSpread';
 import { AVATAR_HEIGHT_CM } from '../engine/config';
 import type { FaceLook } from '../engine/face';
 import { FACE_LANDMARKS } from '../engine/faceLandmarks';
 import { wornClothes } from '../engine/clothes';
 import type { AvatarCreatorConfig, ClothId, ClothSlot, Sex, WingId } from '../engine/types';
 import { wingMotionFor } from '../engine/wings';
+import { createArmSpread } from './armSpread';
 import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES, WING_FILES } from './avatarAssets';
 import { DEFAULT_GARMENT_LOOK, maskBodyIndexAll, readBodyMask, readGarmentLook, type BodyMask } from './bodyMask';
 import { createFaceController } from './faceLook';
@@ -141,6 +143,7 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   // BODY's skeleton, so the animation that moves the body moves them (checked by `__tests__/avatars.test.ts`).
   const garments: THREE.SkinnedMesh[] = [];
   const masks: BodyMask[] = [];
+  const spreads: number[] = [];
   garmentFiles.forEach((files, i) => {
     if (!files) return;
     const found: THREE.SkinnedMesh[] = [];
@@ -174,6 +177,8 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     garments.push(mesh);
     const mask = readBodyMask(src.userData) ?? readBodyMask(src.parent?.userData);
     if (mask) masks.push(mask);
+    // a bulky garment asks for the arms a few degrees further from the body (`engine/armSpread.ts`)
+    spreads.push(Math.max(readArmSpread(src.userData), readArmSpread(src.parent?.userData)));
   });
   // the body under the garments is not drawn (the body's geometry is this rig's own: every rig parses its GLB)
   const index = bodyMesh.geometry.index;
@@ -221,6 +226,10 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     clips.set(clip.name, clip);
   }
 
+  // the arm clearance of the worn garments, applied after the mixer every frame (taken in the rest pose, before any clip)
+  const spread = outfitArmSpread(spreads);
+  const armSpread = spread > 0 ? createArmSpread(model, spread) : null;
+
   const mixer = new THREE.AnimationMixer(root);
   let action: THREE.AnimationAction | null = null;
   let currentClip = '';
@@ -246,7 +255,9 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
       face.apply(next);
     },
     update(dt, time) {
+      armSpread?.restore();
       mixer.update(dt);
+      armSpread?.apply();
       wings?.update(time);
     },
     height: () => AVATAR_HEIGHT_CM[sex] / 100,

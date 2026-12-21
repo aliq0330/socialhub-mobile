@@ -61,6 +61,8 @@ export interface FitParams {
   textureSize: 512 | 1024;
   /** the file's fine geometry (seams, stitches, ribbing) written into the normal map: 0 = off, 1 = as in the file */
   detail: number;
+  /** tops: degrees the wearer's upper arms stand further from the body (the app turns them after every clip frame, `armSpread.ts`) */
+  armSpread: number;
   strokes: Stroke[];
 }
 
@@ -81,7 +83,7 @@ export function defaultParams(slot: Slot): FitParams {
     rotY: 0, scale: 1, offsetX: 0, offsetY: 0, offsetZ: 0, widthScale: 1, depthScale: 1, limbAngle: 0, limbScale: 1, lengthScale: 1,
     triangles: 10000, ease: 0.009, hemEase: 0.01, looseness: 0.15, smooth: 10, drape: 0, straightEdges: true, thickEdges: true,
     hemCut: 0, sleeveCut: 0, legCut: 0, texture: 'source', tint: [1, 1, 1], knitColour: null, roughness: 0.9, metalness: 0,
-    textureSize: 1024, detail: 1, strokes: [],
+    textureSize: 1024, detail: 1, armSpread: 0, strokes: [],
   };
   switch (slot) {
     case 'top':
@@ -106,8 +108,8 @@ export const LIMITS = {
 /** Parameters that change the garment's topology stage (placement, layers, holes, triangle budget): the rest only reshape it. */
 export const TOPOLOGY_KEYS: ReadonlyArray<keyof FitParams> = ['rotY', 'scale', 'offsetX', 'offsetY', 'offsetZ', 'widthScale', 'depthScale', 'limbAngle', 'limbScale', 'lengthScale', 'triangles'];
 
-/** Settings that change only the pictures or the material, never the mesh (the studio does not refit for them). */
-export const LOOK_KEYS: ReadonlyArray<keyof FitParams> = ['tint', 'knitColour', 'roughness', 'metalness', 'textureSize', 'detail'];
+/** Settings that change only the pictures, the material or the pose, never the mesh (the studio does not refit for them). */
+export const LOOK_KEYS: ReadonlyArray<keyof FitParams> = ['tint', 'knitColour', 'roughness', 'metalness', 'textureSize', 'detail', 'armSpread'];
 
 /** A key of everything that shapes the mesh (the settings minus `LOOK_KEYS`). */
 export function geometryKey(prm: FitParams): string {

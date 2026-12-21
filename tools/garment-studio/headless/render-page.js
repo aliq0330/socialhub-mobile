@@ -1,7 +1,10 @@
-// The page of render.mjs (bundled by it with esbuild): a body with one registered garment, put together the way
-// creator3d/runtime/avatarRig.ts does (the garment's geometry bound to the BODY's skeleton, the covered body triangles left out).
+// The page of render.mjs (bundled by it with esbuild): a body with its registered garments, put together the way
+// creator3d/runtime/avatarRig.ts does (the garment's geometry bound to the BODY's skeleton, the covered body triangles left out,
+// the garments' arm clearance applied after the clip).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { outfitArmSpread, readArmSpread } from '../../../src/features/avatar/creator3d/engine/armSpread.ts';
+import { createArmSpread } from '../../../src/features/avatar/creator3d/runtime/armSpread.ts';
 import { DEFAULT_GARMENT_LOOK, maskBodyIndexAll, readBodyMask, readGarmentLook } from '../../../src/features/avatar/creator3d/runtime/bodyMask.ts';
 
 const A = '/a/';
@@ -41,6 +44,7 @@ window.setup = async (sex, garments) => {
   bm.frustumCulled = false;
   bm.material = new THREE.MeshStandardMaterial({ map: base, normalMap: normal, metalnessMap: mr, roughnessMap: mr, metalness: 1, roughness: 1, side: THREE.DoubleSide });
   const masks = [];
+  const spreads = [];
   for (const [i, id] of garments.entries()) {
     const [g, gb, gn] = await Promise.all([loader.loadAsync(`${A}clothes/${id}.glb`), picture(`clothes/${id}_base.jpg`, true), picture(`clothes/${id}_normal.jpg`, false)]);
     let src = null;
@@ -55,7 +59,11 @@ window.setup = async (sex, garments) => {
     mesh.bind(bm.skeleton, bm.bindMatrix);
     const mask = readBodyMask(src.userData) ?? readBodyMask(src.parent?.userData);
     if (mask) masks.push(mask);
+    spreads.push(Math.max(readArmSpread(src.userData), readArmSpread(src.parent?.userData)));
   }
+  // the arm clearance of the worn garments, as avatarRig.ts applies it after the mixer (made in the rest pose)
+  const spread = outfitArmSpread(spreads) > 0 ? createArmSpread(model, outfitArmSpread(spreads)) : null;
+  window.armSpread = spread?.degrees ?? 0;
   const kept = masks.length ? maskBodyIndexAll(bm.geometry.index.array, masks) : null;
   if (kept) bm.geometry.setIndex(new THREE.BufferAttribute(kept, 1));
   const box = new THREE.Box3().setFromObject(model);
@@ -64,11 +72,13 @@ window.setup = async (sex, garments) => {
   const mixer = new THREE.AnimationMixer(model);
   // view: front | side | back | three (45°); close: the upper two thirds, near
   window.shot = (clip, time, view, close) => {
+    spread?.restore();
     mixer.stopAllAction();
     const c = clip && (clips.animations.find((a) => a.name === `${clip}.${sex === 'female' ? 'f' : 'm'}`) ?? clips.animations.find((a) => a.name === clip));
     if (c) {
       mixer.clipAction(c).play();
       mixer.setTime(time);
+      spread?.apply();
     } else {
       bm.skeleton.pose();
     }
