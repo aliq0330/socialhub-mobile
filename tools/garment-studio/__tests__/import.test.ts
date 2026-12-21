@@ -101,7 +101,7 @@ test('the registry changes land in the real files and are idempotent', async () 
   assert.equal(isRegistered(texts.types, 'male_sweater_taupe_knit'), true);
   const out = registryChanges(texts, pkg, 9000);
   assert.ok(isRegistered(out.types, pkg.id));
-  assert.match(out.types, /'male_sweater_taupe_knit', 'male_top_test_tube'\] as const;/);
+  assert.match(out.types, /', 'male_top_test_tube'\] as const;/);
   assert.match(out.clothes, /\{ id: 'male_top_test_tube', slot: 'top', sex: 'male' \},\n\];/);
   assert.match(out.assets, /male_top_test_tube: \{\n {4}mesh: require\('\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/assets\/avatars\/clothes\/male_top_test_tube\.glb'\),/);
   assert.match(out.tr, /\n {4}male_top_test_tube: "Deneme tüp üst",\n {2}\},/);

@@ -55,6 +55,11 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     base: require('../../../../../assets/avatars/clothes/male_sweater_taupe_knit_base.jpg'),
     normal: require('../../../../../assets/avatars/clothes/male_sweater_taupe_knit_normal.jpg'),
   },
+  female_top_navy_puffer_coat: {
+    mesh: require('../../../../../assets/avatars/clothes/female_top_navy_puffer_coat.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_top_navy_puffer_coat_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_top_navy_puffer_coat_normal.jpg'),
+  },
 };
 
 /** The files of one pair of wings: the skinned mesh with its own small rig and its three pictures. */
