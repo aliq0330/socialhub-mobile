@@ -103,7 +103,6 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
         <ListRow icon="trophy" title={t('games.detail.ranking')} subtitle={myRank ? t('games.detail.myRank', { rank: myRank }) : t('games.detail.noRank')} onPress={() => router.push(ROUTES.gameLeaderboardFor(gameId))} />
       </ListGroup>
 
-      {multi ? <Button label={t('games.detail.playWithFriends')} variant="secondary" icon="person-add" onPress={() => router.push(ROUTES.gameNew(gameId, 'private'))} /> : null}
       {game.minPlayers === 1 ? <Button label={t('games.detail.playSolo')} variant="secondary" loading={action.isPending} onPress={() => void playSolo()} /> : null}
       {gameId === 'subway' ? <Button label={t('games.subway.detail.solo')} variant="secondary" onPress={() => router.push(ROUTES.gameSolo('subway'))} /> : null}
       {gameId === 'racing' ? <Button label={t('games.racingRoom.detail.practice')} variant="secondary" onPress={() => router.push(ROUTES.gameSolo('racing'))} /> : null}

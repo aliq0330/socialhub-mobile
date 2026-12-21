@@ -8,13 +8,13 @@ import { useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
 import { supabase } from '@/services/supabase/client';
-import { NavBar } from '@/shared/components';
+import { IconButton, NavBar } from '@/shared/components';
 
 import { NightfallClient, useNightfallNet } from '../client/net.ts';
 import { useNightfallSettings } from '../client/settingsStore.ts';
 import { LoadoutView } from '../components/LoadoutView.tsx';
 import { MatchView } from '../components/MatchView.tsx';
-import { CareerView, HowToView, LobbyView, MenuView, ResultsView, type MenuPage } from '../components/MenuViews.tsx';
+import { CareerView, HowToView, LobbyView, MenuView, PracticeView, ResultsView, type MenuPage } from '../components/MenuViews.tsx';
 import { SettingsPanel } from '../components/SettingsPanel.tsx';
 
 /**
@@ -110,6 +110,10 @@ export function NightfallScreen() {
   } else if (status === 'lobby' || (status === 'reconnecting' && useNightfallNet.getState().lobby)) {
     title = t('nightfall.lobby.title', { code: useNightfallNet.getState().lobby?.code ?? '' });
     content = <LobbyView client={client} />;
+  } else if (page === 'practice') {
+    title = t('nightfall.menu.practiceTitle');
+    content = <PracticeView client={client} onPage={setPage} token={token} />;
+    back = () => setPage('home');
   } else if (page === 'loadout') {
     title = t('nightfall.loadout.title');
     content = <LoadoutView />;
@@ -132,7 +136,7 @@ export function NightfallScreen() {
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <NavBar title={home ? undefined : title} onBack={back ?? close} />
+        <NavBar title={home ? undefined : title} onBack={back ?? close} right={home ? <IconButton icon="gamepad" label={t('nightfall.menu.practiceTitle')} onPress={() => setPage('practice')} /> : undefined} />
       </View>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
         {content}

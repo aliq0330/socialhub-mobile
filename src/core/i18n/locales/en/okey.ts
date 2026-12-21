@@ -33,7 +33,7 @@ export default {
     hands_other: '{{count}} hands',
   },
   level: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
-  section: { server: 'Game server', rules: 'Table rules', tables: 'Open tables', stats: 'My Okey stats' },
+  section: { server: 'Game server', rules: 'Rules', tables: 'Open tables', stats: 'My Okey stats' },
   form: {
     mode: 'Game type',
     team: 'Players',

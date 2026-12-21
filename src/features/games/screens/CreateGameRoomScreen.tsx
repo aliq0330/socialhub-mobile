@@ -47,7 +47,7 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
   const atVenue = !!venueRoomId;
   // A race (autoStart): the host picks how many riders / drivers (plus the game's own settings); it starts by itself when the last one joins.
   const autoStart = manifest?.autoStart === true;
-  const [visibility, setVisibility] = useState<Visibility>(atVenue ? 'private' : initialVisibility === 'private' || initialVisibility === 'friends' ? initialVisibility : 'public');
+  const [visibility, setVisibility] = useState<Visibility>(atVenue ? 'private' : initialVisibility === 'private' || initialVisibility === 'public' ? initialVisibility : 'friends');
   const [maxPlayers, setMax] = useState(() => (manifest ? Math.min(manifest.maxPlayers, Math.max(manifest.minPlayers, 4)) : 2));
   const [minPlayers, setMin] = useState(() => manifest?.minPlayers ?? 2);
   const [spectators, setSpectators] = useState(true);
@@ -79,7 +79,7 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
 
   const fields = GAME_SETTINGS[gameId] ?? [];
   const topic = fields.find((f) => f.key === 'category' && f.kind === 'choice');
-  const rows = fields.filter((f) => f !== topic);
+  const rows = fields.filter((f) => f !== topic).sort((a, b) => Number(b.key === 'seconds') - Number(a.key === 'seconds'));
   const openField = rows.find((f) => f.key === picking);
   // The topics people ask for most come first; the rest follow in their own order.
   const topics = topic && topic.kind === 'choice' ? [...topic.options].sort((a, b) => rank(a) - rank(b)) : [];

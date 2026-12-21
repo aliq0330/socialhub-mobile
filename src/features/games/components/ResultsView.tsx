@@ -8,7 +8,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { SessionRewardFeedback } from '@/features/rewards';
 import { DAILY_GAME_CAP } from '@/features/rewards/public';
-import { Avatar, Badge, Button, ListGroup, ListRow, NavBar, Text } from '@/shared/components';
+import { Avatar, Badge, Button, IconButton, ListGroup, ListRow, NavBar, Text } from '@/shared/components';
 
 import { useGameReward } from '../hooks/gameQueries';
 import { formatClock } from '../engine/sync';
@@ -70,7 +70,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
   return (
     <View style={styles.root}>
       <View style={[styles.top, { paddingTop: insets.top }]}>
-        <NavBar title={t('games.results.screenTitle')} onBack={() => router.replace(ROUTES.games)} />
+        <NavBar title={t('games.results.screenTitle')} onBack={() => router.replace(ROUTES.games)} right={mine ? <IconButton icon="share" label={t('games.results.share')} onPress={share} /> : undefined} />
       </View>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <ResultHeading title={headline} subtitle={subtitle} />
@@ -94,8 +94,6 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
         ) : null}
         {Extra ? <Extra snapshot={snapshot} me={me} /> : null}
         {reward && session?.id ? <SessionRewardFeedback sessionId={session.id} /> : null}
-        {mine ? <Button label={t('games.results.share')} icon="share-outline" variant="ghost" onPress={share} /> : null}
-        <Button label={t('games.results.challenge')} icon="people-outline" variant="ghost" onPress={() => router.push(ROUTES.gameNew(room.gameId))} />
         {isHost ? null : <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>{t('games.results.waitRematch')}</Text>}
       </ScrollView>
 

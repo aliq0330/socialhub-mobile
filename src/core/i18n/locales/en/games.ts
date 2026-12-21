@@ -3,7 +3,7 @@ export default {
     trivia: {
       name: 'Trivia',
       tagline: 'Answer fast, answer right',
-      description: 'Everyone gets the same question at the same moment. A correct answer scores 100 points plus up to 50 for speed. The answer is revealed only when time runs out or everyone has answered.',
+      description: 'Everyone gets the same question. A fast and correct answer scores more.',
       rule1: 'Each question has four choices and one correct answer.',
       rule2: 'A correct answer scores 100 points plus a speed bonus of up to 50 points.',
       rule3: 'A wrong answer or no answer scores 0. You can answer only once.',
@@ -153,7 +153,6 @@ export default {
   },
   detail: {
     rules: 'How to play',
-    playWithFriends: 'Play with friends',
     playSolo: 'Play alone',
     topPlayers: 'Top players this week',
     notFound: 'This game is not available.',
@@ -296,7 +295,7 @@ export default {
     secondsLeft_other: '{{count}} s',
   },
   trivia: {
-    question: 'Question {{index}}/{{total}}',
+    question: 'Question {{index}} / {{total}}',
     answered: '{{count}}/{{total}} answered',
     correct: 'Correct! +{{points}}',
     wrong: 'Wrong answer',
@@ -345,7 +344,6 @@ export default {
     waitRematch: 'The host can start a rematch.',
     share: 'Share result',
     shareText: 'I scored {{score}} points (rank {{rank}}) in {{game}} on SocialHub!',
-    challenge: 'Challenge a friend',
     backToGames: 'Back to games',
     cancelled: 'This game was cancelled because everyone left.',
     expired: 'This room closed after being idle.',
@@ -371,9 +369,9 @@ export default {
     week: 'Week',
     month: 'Month',
     empty: 'No results for this selection yet.',
-    note: 'Built only from results the server verified.',
     friendsOnly: 'Friends only',
     okeyNote: 'The Okey ranking counts wins at tables that finished with real players only.',
+    wordShort: 'Words',
   },
   history: {
     title: 'History',
@@ -447,7 +445,6 @@ export default {
   },
   solo: {
     subway: {
-      name: 'Subway Game',
       rules: {
         rule1: 'Lap one: carve left and right around the red barriers and jump the gold arrows before the deck ends. Your path is recorded.',
         rule2: 'Lap two: the road breaks apart and your line becomes a rail. Hold left or right to choose a side, flip under the rail to dodge the fans, and release at the brass ring.',
@@ -710,6 +707,7 @@ export default {
       rulesSolo: 'Solo: only full runs that beat the ghost count. The server checks every time by replaying the run’s buttons.',
       rulesRace: 'Multiplayer: the race time, crashes included. The server checks every time by replaying the race’s buttons.',
       resets: 'Day, week (Monday) and year start at midnight Turkey time.',
+      filters: 'Filters',
     },
   },
   racing: {

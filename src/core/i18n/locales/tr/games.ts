@@ -3,7 +3,7 @@ export default {
     trivia: {
       name: 'Bil Bakalım',
       tagline: 'Hızlı ve doğru cevapla',
-      description: 'Herkes aynı soruyu aynı anda görür. Doğru cevap 100 puan ve hız için 50 puana kadar bonus kazandırır. Doğru cevap ancak süre dolunca ya da herkes cevaplayınca gösterilir.',
+      description: 'Herkese aynı soru gelir. Hızlı ve doğru cevap daha çok puan getirir.',
       rule1: 'Her sorunun dört seçeneği ve bir doğru cevabı vardır.',
       rule2: 'Doğru cevap 100 puan ve 50 puana kadar hız bonusu kazandırır.',
       rule3: 'Yanlış cevap ya da cevapsız kalmak 0 puandır. Yalnızca bir kez cevap verebilirsin.',
@@ -153,7 +153,6 @@ export default {
   },
   detail: {
     rules: 'Nasıl oynanır',
-    playWithFriends: 'Arkadaşlarla oyna',
     playSolo: 'Tek başına oyna',
     topPlayers: 'Bu haftanın en iyileri',
     notFound: 'Bu oyun kullanılamıyor.',
@@ -296,7 +295,7 @@ export default {
     secondsLeft_other: '{{count}} sn',
   },
   trivia: {
-    question: 'Soru {{index}}/{{total}}',
+    question: 'Soru {{index}} / {{total}}',
     answered: '{{count}}/{{total}} cevapladı',
     correct: 'Doğru! +{{points}}',
     wrong: 'Yanlış cevap',
@@ -345,7 +344,6 @@ export default {
     waitRematch: 'Rövanşı oda kurucusu başlatabilir.',
     share: 'Sonucu paylaş',
     shareText: 'SocialHub’da {{game}} oyununda {{score}} puan aldım ({{rank}}. oldum)!',
-    challenge: 'Arkadaşına meydan oku',
     backToGames: 'Oyunlara dön',
     cancelled: 'Herkes ayrıldığı için bu oyun iptal edildi.',
     expired: 'Bu oda uzun süre boş kaldığı için kapandı.',
@@ -371,9 +369,9 @@ export default {
     week: 'Hafta',
     month: 'Ay',
     empty: 'Bu seçim için henüz sonuç yok.',
-    note: 'Yalnızca sunucunun doğruladığı sonuçlardan hesaplanır.',
     friendsOnly: 'Yalnızca arkadaşlar',
     okeyNote: 'Okey sıralaması, yalnız gerçek oyuncularla biten masalardaki galibiyetlerden oluşur.',
+    wordShort: 'Kelime',
   },
   history: {
     title: 'Geçmiş',
@@ -447,7 +445,6 @@ export default {
   },
   solo: {
     subway: {
-      name: 'Subway Game',
       rules: {
         rule1: 'Birinci tur: kırmızı bariyerlerin etrafından sağa sola kıvrıl, güverte bitmeden altın oklardan zıpla. Gittiğin yol kaydedilir.',
         rule2: 'İkinci tur: yol parçalanır ve çizgin ray olur. Taraf seçmek için sola ya da sağa basılı tut, fanlardan kaçmak için rayın altına geç, pirinç halkada bırak.',
@@ -710,6 +707,7 @@ export default {
       rulesSolo: 'Tek kişilik: yalnızca hayaleti geçen tam koşular sayılır. Her süreyi sunucu, koşunun tuşlarını baştan oynatarak doğrular.',
       rulesRace: 'Çok oyunculu: düşüşler dahil yarış süresi. Her süreyi sunucu, yarışın tuşlarını baştan oynatarak doğrular.',
       resets: 'Gün, hafta (pazartesi) ve yıl Türkiye saatiyle gece yarısı başlar.',
+      filters: 'Filtreler',
     },
   },
   racing: {

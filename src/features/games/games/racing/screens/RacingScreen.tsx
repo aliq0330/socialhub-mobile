@@ -15,6 +15,7 @@ import { Button, Chip, Icon, ListGroup, ListRow, NavBar, ProgressBar, SectionHea
 import { CoverHero } from '../../../components/Covers';
 import { useRacingLeaderboard } from '../../../hooks/gameQueries';
 import { personName } from '../../../labels';
+import { formatClock } from '../../../engine/sync';
 import { racingBoardKey } from '../room';
 
 import { bestKey, formatLapTime } from '../engine/best';
@@ -67,6 +68,9 @@ const createStyles = (t: Theme) => ({
   centerCol: { alignItems: 'center' as const, gap: t.spacing.md },
   light: { color: t.colors.onAccent },
 });
+
+const TRACK_ORDER = ['coastal_highway', 'city_night', 'mountain_pass'] as const;
+const clock = (ms: number) => formatClock(ms / 1000).padStart(5, '0');
 
 const SENSITIVITIES = Object.keys(STEER_SENSITIVITY) as SteerSensitivity[];
 
@@ -184,7 +188,7 @@ export function RacingScreen() {
     const bars = statBars(spec);
     const best = table[bestKey(prefs.trackId, prefs.laps, prefs.mode)];
     const top = board.data?.entries[0];
-    const record_ = top ? `${personName(top.user)} · ${formatLapTime(top.timeMs)}` : best ? formatLapTime(best.timeMs) : t('games.racing.noBest');
+    const record_ = top ? `${personName(top.user)} · ${clock(top.timeMs)}` : best ? clock(best.timeMs) : t('games.racing.noBest');
     return (
       <View style={styles.root}>
         <View style={[styles.menuTop, { paddingTop: insets.top }]}>
@@ -194,13 +198,13 @@ export function RacingScreen() {
           <CoverHero gameId="racing" title={t('games.home.tileRacing')} subtitle={t('games.racing.lead')} />
           <SectionHeader flush title={t('games.racing.track')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
-            {TRACKS.map((d) => (
+            {TRACK_ORDER.map((id) => TRACKS.find((d) => d.id === id)!).map((d) => (
               <Chip key={d.id} label={td(`games.racing.tracksShort.${d.id}`)} selected={prefs.trackId === d.id} onPress={() => setPrefs({ trackId: d.id })} />
             ))}
           </ScrollView>
           <SectionHeader flush title={t('games.racing.car')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
-            {VEHICLES.map((v) => {
+            {[...VEHICLES].sort((a, b) => Number(vehicleUnlocked(b.id, owned)) - Number(vehicleUnlocked(a.id, owned))).map((v) => {
               const open = vehicleUnlocked(v.id, owned);
               const on = vehicleId === v.id;
               return (

@@ -1,16 +1,18 @@
-import { useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Stack } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, View } from 'react-native';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { formatDateTime, formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Avatar, Chip, LoadingState, Notice, Screen, Text } from '@/shared/components';
+import { Avatar, Chip, IconButton, LoadingState, Notice, Screen, Sheet, Text } from '@/shared/components';
 
 import { BoardList, TimesSwitch } from '../../../components/Boards';
 
 import { RACING_LAPS, RACING_MODES, RACING_PERIODS, RACING_TRACK_IDS, racingBoardKey, type RacingBoardKey, type RacingPeriod } from '../room';
 import { useRacingHistory, useRacingLeaderboard } from '../../../hooks/gameQueries';
 import { DRIVER_STATUS_LABEL, personName } from '../../../labels';
+import { formatClock } from '../../../engine/sync';
 import { formatLapTime } from '../engine/best';
 import { gamesService } from '../../../services';
 
@@ -36,6 +38,7 @@ export function RacingLeaderboardScreen({ initial, initialTab }: { initial?: { t
   const [tab, setTab] = useState<Tab>(initialTab === 'history' ? 'history' : 'board');
   const [key, setKey] = useState<RacingBoardKey>(() => racingBoardKey(initial ?? {}));
   const [period, setPeriod] = useState<RacingPeriod>('all');
+  const [filtering, setFiltering] = useState(false);
 
   if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
   if (!me) return <Screen><Notice tone="info" message={t('games.racingRoom.board.signIn')} /></Screen>;
@@ -80,37 +83,33 @@ export function RacingLeaderboardScreen({ initial, initialTab }: { initial?: { t
   );
   return (
     <Screen gap={12}>
+      <Stack.Screen options={{ headerRight: () => <IconButton icon="sliders" label={t('games.subway.board.filters')} onPress={() => setFiltering(true)} /> }} />
       <TimesSwitch game="racing" />
-      {tab === 'board' ? <Board boardKey={key} period={period} periodLabel={PERIOD_LABEL[period]} filters={filters} /> : <History />}
-      <View style={styles.chips}>
-        <Chip label={t('games.racingRoom.board.tabBoard')} selected={tab === 'board'} onPress={() => setTab('board')} />
-        <Chip label={t('games.racingRoom.board.tabHistory')} selected={tab === 'history'} onPress={() => setTab('history')} />
-      </View>
+      {tab === 'board' ? <Board boardKey={key} period={period} /> : <History />}
+      <Sheet visible={filtering} title={t('games.subway.board.filters')} onClose={() => setFiltering(false)}>
+        <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
+          <View style={styles.chips}>
+            <Chip label={t('games.racingRoom.board.tabBoard')} selected={tab === 'board'} onPress={() => setTab('board')} />
+            <Chip label={t('games.racingRoom.board.tabHistory')} selected={tab === 'history'} onPress={() => setTab('history')} />
+          </View>
+          {tab === 'board' ? <MyRacingLine boardKey={key} period={period} periodLabel={PERIOD_LABEL[period]} /> : null}
+          {tab === 'board' ? filters : null}
+          <Text variant="caption" tone="muted">{t('games.racingRoom.board.rules')}</Text>
+          <Text variant="caption" tone="muted">{t('games.racingRoom.board.resets')}</Text>
+        </ScrollView>
+      </Sheet>
     </Screen>
   );
 }
 
-function Board({ boardKey, period, periodLabel, filters }: { boardKey: RacingBoardKey; period: RacingPeriod; periodLabel: string; filters: ReactNode }) {
+/** Which board is shown and where I stand on it. */
+function MyRacingLine({ boardKey, period, periodLabel }: { boardKey: RacingBoardKey; period: RacingPeriod; periodLabel: string }) {
   const t = useT();
   const td = useTDynamic();
-  const query = useRacingLeaderboard(boardKey, period);
-  const board = query.data;
+  const board = useRacingLeaderboard(boardKey, period).data;
   const drift = boardKey.mode === 'drift';
   return (
     <>
-      {query.isPending ? <LoadingState layout="list" /> : null}
-      {query.isError ? <Notice tone="error" message={query.error.message} /> : null}
-      {board && board.entries.length === 0 ? <Text variant="body" tone="secondary">{t('games.racingRoom.board.empty')}</Text> : null}
-      <BoardList
-        rows={(board?.entries ?? []).map((r) => ({
-          userId: r.userId,
-          rank: r.rank,
-          name: personName(r.user),
-          avatarUrl: r.user?.avatarUrl ?? null,
-          isMe: r.isMe,
-          value: drift ? formatNumber(r.driftScore) : formatLapTime(r.timeMs),
-        }))}
-      />
       <Text variant="caption" tone="secondary">
         {t('games.racingRoom.board.heading', {
           track: td(`games.racing.tracks.${boardKey.track}.name`),
@@ -128,9 +127,30 @@ function Board({ boardKey, period, periodLabel, filters }: { boardKey: RacingBoa
             : t('games.racingRoom.board.noMine')}
         </Text>
       ) : null}
-      {filters}
-      <Text variant="caption" tone="muted">{t('games.racingRoom.board.rules')}</Text>
-      <Text variant="caption" tone="muted">{t('games.racingRoom.board.resets')}</Text>
+    </>
+  );
+}
+
+function Board({ boardKey, period }: { boardKey: RacingBoardKey; period: RacingPeriod }) {
+  const t = useT();
+  const query = useRacingLeaderboard(boardKey, period);
+  const board = query.data;
+  const drift = boardKey.mode === 'drift';
+  return (
+    <>
+      {query.isPending ? <LoadingState layout="list" /> : null}
+      {query.isError ? <Notice tone="error" message={query.error.message} /> : null}
+      {board && board.entries.length === 0 ? <Text variant="body" tone="secondary">{t('games.racingRoom.board.empty')}</Text> : null}
+      <BoardList
+        rows={(board?.entries ?? []).map((r) => ({
+          userId: r.userId,
+          rank: r.rank,
+          name: personName(r.user),
+          avatarUrl: r.user?.avatarUrl ?? null,
+          isMe: r.isMe,
+          value: drift ? formatNumber(r.driftScore) : formatClock(r.timeMs / 1000).padStart(5, '0'),
+        }))}
+      />
     </>
   );
 }

@@ -83,7 +83,11 @@ export function RewardSummary({ gameId, xp, coins, capped, note }: { gameId: str
             {capped ? (note ?? '') : t('games.results.reward.amounts', { xp: formatNumber(xp), coins: formatNumber(coins) })}
           </Text>
         </View>
-        {capped ? null : <Badge label={t('games.results.reward.earned')} tone="live" />}
+        {capped ? null : (
+          <View>
+            <Badge label={t('games.results.reward.earned')} tone="live" />
+          </View>
+        )}
       </View>
       {progress ? (
         <View accessibilityLabel={t('games.results.reward.progress')}>

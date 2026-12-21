@@ -37,6 +37,7 @@ export default {
     loadoutHint: 'Pistol, rifle',
     fewer: 'Decrease',
     more: 'Increase',
+    practiceTitle: 'Training and bots',
   },
   errors: {
     version: 'This app is older than the game server. Update the app.',

@@ -33,7 +33,7 @@ export default {
     hands_other: '{{count}} el',
   },
   level: { easy: 'Kolay', medium: 'Orta', hard: 'Zor' },
-  section: { server: 'Oyun sunucusu', rules: 'Masa kuralları', tables: 'Açık masalar', stats: 'Okey istatistiklerim' },
+  section: { server: 'Oyun sunucusu', rules: 'Kurallar', tables: 'Açık masalar', stats: 'Okey istatistiklerim' },
   form: {
     mode: 'Oyun türü',
     team: 'Oyuncu düzeni',

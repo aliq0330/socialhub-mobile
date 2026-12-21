@@ -1,10 +1,10 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Chip, ListGroup, ListRow, LoadingState, Notice, Screen, Segmented, Text, Toggle } from '@/shared/components';
+import { Chip, IconButton, LoadingState, Notice, Screen, Segmented, Text } from '@/shared/components';
 
 import { BoardList } from '../components/Boards';
 import type { LeaderboardPeriod, LeaderboardScope } from '../engine/types';
@@ -32,6 +32,13 @@ export function LeaderboardScreen() {
 
   return (
     <Screen refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <IconButton icon="people" variant={scope === 'friends' ? 'solid' : 'ghost'} label={t('games.leaderboard.friendsOnly')} onPress={() => setScope(scope === 'friends' ? 'global' : 'friends')} />
+          ),
+        }}
+      />
       <Segmented<LeaderboardPeriod>
         value={period}
         onChange={setPeriod}
@@ -42,20 +49,13 @@ export function LeaderboardScreen() {
         ]}
       />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
-        {boards.map((id) => <Chip key={id} label={id === 'okey' ? t('okey.title') : gameName(id)} selected={gameId === id} onPress={() => setGameId(id)} />)}
+        {boards.map((id) => <Chip key={id} label={id === 'okey' ? t('okey.title') : id === 'word_chain' ? t('games.leaderboard.wordShort') : gameName(id)} selected={gameId === id} onPress={() => setGameId(id)} />)}
       </ScrollView>
       {query.isPending ? <LoadingState layout="list" /> : null}
       {query.isError ? <Notice tone="error" message={query.error.message} /> : null}
       {query.isSuccess && rows.length === 0 ? <Text variant="body" tone="secondary">{t('games.leaderboard.empty')}</Text> : null}
       <BoardList rows={rows.map((r) => ({ userId: r.userId, rank: r.rank, name: personName(r.user), avatarUrl: r.user?.avatarUrl ?? null, isMe: r.isMe, value: formatNumber(gameId === 'okey' ? r.wins : r.totalScore) }))} />
-      <ListGroup>
-        <ListRow
-          icon="people"
-          title={t('games.leaderboard.friendsOnly')}
-          trailing={<Toggle value={scope === 'friends'} onValueChange={(on) => setScope(on ? 'friends' : 'global')} accessibilityLabel={t('games.leaderboard.friendsOnly')} />}
-        />
-      </ListGroup>
-      <Text variant="caption" tone="muted">{gameId === 'okey' ? t('games.leaderboard.okeyNote') : t('games.leaderboard.note')}</Text>
+      {gameId === 'okey' ? <Text variant="caption" tone="muted">{t('games.leaderboard.okeyNote')}</Text> : null}
     </Screen>
   );
 }

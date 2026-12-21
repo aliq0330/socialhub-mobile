@@ -37,6 +37,7 @@ export default {
     loadoutHint: 'Tabanca, tüfek',
     fewer: 'Azalt',
     more: 'Artır',
+    practiceTitle: 'Antrenman ve botlar',
   },
   errors: {
     version: 'Bu uygulama oyun sunucusundan eski. Uygulamayı güncelle.',

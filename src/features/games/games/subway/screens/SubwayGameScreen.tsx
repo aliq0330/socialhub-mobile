@@ -261,9 +261,7 @@ export function SubwayGameScreen() {
               <ListRow icon="chevron-right" title={t('games.solo.subway.home.controls')} subtitle={t('games.solo.subway.home.controlsShort')} onPress={() => setShowHow(true)} />
               <ListRow icon="people" title={t('games.subway.solo.race')} onPress={() => router.push(ROUTES.gameNew('subway'))} />
             </ListGroup>
-            <Text variant="caption" tone="muted">{homeMode === 'run' ? t('games.solo.subway.home.modeRunHint') : homeMode === 'watch' ? t('games.solo.subway.home.modeWatchHint') : t('games.solo.subway.home.modeKnotHint')}</Text>
-            <Text variant="caption" tone="muted">{t('games.solo.subway.status')}</Text>
-            <Text variant="caption" tone="muted">{t('games.solo.subway.about')}</Text>
+            {homeMode === 'run' ? null : <Text variant="caption" tone="muted">{homeMode === 'watch' ? t('games.solo.subway.home.modeWatchHint') : t('games.solo.subway.home.modeKnotHint')}</Text>}
           </ScrollView>
 
           <View style={[styles.startBar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
@@ -280,6 +278,9 @@ export function SubwayGameScreen() {
                   <Text variant="body" style={{ flex: 1 }}>{rule}</Text>
                 </View>
               ))}
+              <Text variant="caption" tone="muted">{t('games.solo.subway.home.modeRunHint')}</Text>
+              <Text variant="caption" tone="muted">{t('games.solo.subway.status')}</Text>
+              <Text variant="caption" tone="muted">{t('games.solo.subway.about')}</Text>
             </ScrollView>
           </Sheet>
         </View>

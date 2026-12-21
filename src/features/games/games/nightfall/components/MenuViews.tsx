@@ -39,48 +39,23 @@ const createStyles = (t: Theme) => ({
   card: { padding: t.spacing.lg, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary, gap: t.spacing.sm },
 });
 
-export type MenuPage = 'home' | 'loadout' | 'settings' | 'career' | 'howto';
+export type MenuPage = 'home' | 'practice' | 'loadout' | 'settings' | 'career' | 'howto';
 
 // ---------------------------------------------------------------- Main menu
 
-export function MenuView({ client, onPage, token }: { client: NightfallClient; onPage: (p: MenuPage) => void; token: string | null }) {
+/** The fighter's name (the saved one, or the profile's until one is written) and the field that changes it. */
+function useFighterName() {
   const t = useT();
-  const styles = useStyles(createStyles);
   const settings = useNightfallSettings((s) => s.settings);
   const update = useNightfallSettings((s) => s.update);
-  const status = useNightfallNet((s) => s.status);
-  const error = useNightfallNet((s) => s.error);
-  const [code, setCode] = useState('');
-  const [joining, setJoining] = useState(false);
   const profile = useMyProfile().data;
   const [nameDraft, setNameDraft] = useState<string | null>(null);
-  // The saved fighter name, or the profile's name until one is written.
   const draft = nameDraft ?? (settings.name || profile?.displayName?.slice(0, NAME_MAX) || '');
-  const size = settings.gameplay.teamSize;
   const name = cleanName(draft);
-  const busy = status === 'connecting';
-
   const keepName = () => {
     if (name && name !== settings.name) update((s) => ({ ...s, name }));
   };
-  const go = (kind: 'quick' | 'create' | 'join') => {
-    if (!name) return;
-    keepName();
-    const intent = kind === 'join' ? { kind, code: cleanCode(code) ?? '' } : { kind, size };
-    client.connect(settings.serverUrl, name, token, intent);
-  };
-  const level = settings.gameplay.botLevel;
-  const solo = (mode: 'bots' | 'training') => {
-    if (!name) return;
-    keepName();
-    client.connect(settings.serverUrl, name, token, { kind: 'solo', mode, level, size });
-  };
-  const setLevel = (l: BotLevel) => update((s) => ({ ...s, gameplay: { ...s.gameplay, botLevel: l } }));
-  const levelOptions = BOT_LEVELS.map((l) => ({ value: l, label: t(`nightfall.menu.levels.${l}`) }));
-  const setSize = (n: number) => update((s) => ({ ...s, gameplay: { ...s.gameplay, teamSize: Math.max(MIN_TEAM_SIZE, Math.min(MAX_TEAM_SIZE, n)) } }));
-  const validCode = cleanCode(code) !== null;
-
-  const nameField = (
+  const field = (
     <TextField
       label={t('nightfall.menu.name')}
       value={draft}
@@ -92,21 +67,53 @@ export function MenuView({ client, onPage, token }: { client: NightfallClient; o
       icon="person-outline"
     />
   );
+  return { name, keepName, field, saved: settings.name };
+}
+
+/** What the game server is doing: an error, or the wait for an answer. */
+function ConnectionState({ client }: { client: NightfallClient }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const status = useNightfallNet((s) => s.status);
+  const error = useNightfallNet((s) => s.error);
+  if (status === 'error' && error) return <Notice tone="error" message={t(`nightfall.errors.${error}`)} />;
+  if (status !== 'connecting') return null;
+  return (
+    <View style={styles.card}>
+      <Text variant="bodyStrong">{t('nightfall.menu.connecting')}</Text>
+      <Text variant="caption" tone="secondary">{t('nightfall.menu.serverNote')}</Text>
+      <Button variant="ghost" label={t('nightfall.menu.cancel')} onPress={() => client.close()} />
+    </View>
+  );
+}
+
+export function MenuView({ client, onPage, token }: { client: NightfallClient; onPage: (p: MenuPage) => void; token: string | null }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const settings = useNightfallSettings((s) => s.settings);
+  const status = useNightfallNet((s) => s.status);
+  const [code, setCode] = useState('');
+  const [joining, setJoining] = useState(false);
+  const { name, keepName, field, saved } = useFighterName();
+  const size = settings.gameplay.teamSize;
+  const busy = status === 'connecting';
+
+  const go = (kind: 'quick' | 'create' | 'join') => {
+    if (!name) return;
+    keepName();
+    const intent = kind === 'join' ? { kind, code: cleanCode(code) ?? '' } : { kind, size };
+    client.connect(settings.serverUrl, name, token, intent);
+  };
+  const validCode = cleanCode(code) !== null;
 
   return (
     <View style={styles.col}>
-      <CoverHero gameId="nightfall" title={t('nightfall.title')} subtitle={t('nightfall.menu.lead', { size })} />
+      <CoverHero gameId="nightfall" title={t('games.home.tileNightfall')} subtitle={t('nightfall.menu.lead', { size })} />
       {/* Without a name nobody can join: then the field comes first. */}
-      {!name && !settings.name ? nameField : null}
+      {!name && !saved ? field : null}
 
-      {status === 'error' && error ? <Notice tone="error" message={t(`nightfall.errors.${error}`)} /> : null}
-      {busy ? (
-        <View style={styles.card}>
-          <Text variant="bodyStrong">{t('nightfall.menu.connecting')}</Text>
-          <Text variant="caption" tone="secondary">{t('nightfall.menu.serverNote')}</Text>
-          <Button variant="ghost" label={t('nightfall.menu.cancel')} onPress={() => client.close()} />
-        </View>
-      ) : (
+      <ConnectionState client={client} />
+      {busy ? null : (
         <>
           <Button label={t('nightfall.menu.quickMatch')} icon="play" disabled={!name} onPress={() => go('quick')} fullWidth />
           <View style={styles.pair}>
@@ -123,8 +130,48 @@ export function MenuView({ client, onPage, token }: { client: NightfallClient; o
         <ListRow title={t('nightfall.menu.howToPlay')} icon="smile" onPress={() => onPage('howto')} />
       </ListGroup>
 
-      {!name && !settings.name ? null : nameField}
+      <Sheet visible={joining} title={t('nightfall.menu.joinByCode')} onClose={() => setJoining(false)}>
+        <View style={styles.block}>
+          <TextField
+            label={t('nightfall.menu.codeLabel')}
+            value={code}
+            onChangeText={(v) => setCode(v.toUpperCase())}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={5}
+            helper={t('nightfall.menu.codeHelper')}
+          />
+          <Button label={t('nightfall.menu.join')} disabled={!name || !validCode} onPress={() => { setJoining(false); go('join'); }} fullWidth />
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
+/** Name, team size, training and matches against computer players, and my numbers (the gamepad button of the main menu). */
+export function PracticeView({ client, onPage, token }: { client: NightfallClient; onPage: (p: MenuPage) => void; token: string | null }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const settings = useNightfallSettings((s) => s.settings);
+  const update = useNightfallSettings((s) => s.update);
+  const busy = useNightfallNet((s) => s.status) === 'connecting';
+  const { name, keepName, field } = useFighterName();
+  const size = settings.gameplay.teamSize;
+  const level = settings.gameplay.botLevel;
+  const solo = (mode: 'bots' | 'training') => {
+    if (!name) return;
+    keepName();
+    client.connect(settings.serverUrl, name, token, { kind: 'solo', mode, level, size });
+  };
+  const setLevel = (l: BotLevel) => update((s) => ({ ...s, gameplay: { ...s.gameplay, botLevel: l } }));
+  const levelOptions = BOT_LEVELS.map((l) => ({ value: l, label: t(`nightfall.menu.levels.${l}`) }));
+  const setSize = (n: number) => update((s) => ({ ...s, gameplay: { ...s.gameplay, teamSize: Math.max(MIN_TEAM_SIZE, Math.min(MAX_TEAM_SIZE, n)) } }));
+
+  return (
+    <View style={styles.col}>
+      {field}
       <Text variant="caption" tone="muted">{token ? t('nightfall.menu.signedIn') : t('nightfall.menu.guest')}</Text>
+      <ConnectionState client={client} />
 
       <ListGroup>
         <ListRow
@@ -155,21 +202,6 @@ export function MenuView({ client, onPage, token }: { client: NightfallClient; o
         </View>
       )}
       <Text variant="caption" tone="muted">{t('nightfall.menu.serverNote')}</Text>
-
-      <Sheet visible={joining} title={t('nightfall.menu.joinByCode')} onClose={() => setJoining(false)}>
-        <View style={styles.block}>
-          <TextField
-            label={t('nightfall.menu.codeLabel')}
-            value={code}
-            onChangeText={(v) => setCode(v.toUpperCase())}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            maxLength={5}
-            helper={t('nightfall.menu.codeHelper')}
-          />
-          <Button label={t('nightfall.menu.join')} disabled={!name || !validCode} onPress={() => { setJoining(false); go('join'); }} fullWidth />
-        </View>
-      </Sheet>
     </View>
   );
 }

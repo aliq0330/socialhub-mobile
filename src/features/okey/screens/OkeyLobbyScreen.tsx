@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -6,7 +6,7 @@ import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useCurrentUserId, useMyProfile } from '@/features/account/public';
-import { Badge, Button, Card, Chip, EmptyState, ListGroup, ListRow, Notice, Screen, SectionHeader, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
+import { Badge, Button, Card, Chip, EmptyState, IconButton, ListGroup, ListRow, Notice, Screen, SectionHeader, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
 
 import { supabase } from '@/services/supabase/client';
 
@@ -88,7 +88,7 @@ export function OkeyLobbyScreen() {
   const [code, setCode] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTER);
   const [showFilters, setShowFilters] = useState(false);
-  const [sheet, setSheet] = useState<'create' | 'join' | 'rules' | 'tables' | 'server' | null>(null);
+  const [sheet, setSheet] = useState<'create' | 'join' | 'rules' | 'tables' | 'server' | 'stats' | null>(null);
   const { colors } = useTheme();
   const view = useTableView((v) => v.mode);
   const setView = useTableView((v) => v.setMode);
@@ -157,6 +157,9 @@ export function OkeyLobbyScreen() {
         </View>
       }
     >
+      {userId === null ? null : (
+        <Stack.Screen options={{ headerRight: () => <IconButton icon="chart" label={t('okey.section.stats')} onPress={() => setSheet('stats')} /> }} />
+      )}
       <View style={[styles.hero, { backgroundColor: colors.covers.okey }]}>
         <View style={styles.tiles} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {HERO_TILES.map((tile) => (
@@ -190,13 +193,8 @@ export function OkeyLobbyScreen() {
       </ListGroup>
       {status ? <Notice tone="info" message={status} /> : null}
 
-      <SectionHeader flush title={t('okey.practice.level')} />
-      <Segmented<BotLevel> accessibilityLabel={t('okey.practice.level')} value={level} onChange={setLevel} options={BOT_LEVELS.map((l) => ({ value: l, label: botLevelLabel(t, l) }))} />
-      <Text variant="caption" tone="muted">{t('okey.practice.note')}</Text>
-
-      {userId !== null ? (
-        <View style={styles.col}>
-          <SectionHeader flush title={t('okey.section.stats')} />
+      <Sheet visible={sheet === 'stats'} title={t('okey.section.stats')} onClose={() => setSheet(null)}>
+        <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.col}>
           <View style={styles.stats}>
             <StatCell label={t('okey.stats.games')} value={formatNumber(sum.games)} />
             <StatCell label={t('okey.stats.wins')} value={formatNumber(sum.wins)} />
@@ -214,8 +212,8 @@ export function OkeyLobbyScreen() {
               {!g.complete ? <Text variant="caption" tone="secondary">{t('okey.history.incomplete')}</Text> : null}
             </Card>
           ))}
-        </View>
-      ) : null}
+        </ScrollView>
+      </Sheet>
 
       <Sheet visible={sheet === 'create'} title={t('okey.action.setUp')} onClose={() => setSheet(null)}>
         <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.col}>
@@ -239,8 +237,11 @@ export function OkeyLobbyScreen() {
       </Sheet>
 
       <Sheet visible={sheet === 'rules'} title={t('okey.section.rules')} onClose={() => setSheet(null)}>
-        <ScrollView style={styles.sheetScroll}>
+        <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.col}>
           <RulesForm value={config} onChange={setConfig} />
+          <Text variant="captionStrong" tone="secondary">{t('okey.practice.level')}</Text>
+          <Segmented<BotLevel> accessibilityLabel={t('okey.practice.level')} value={level} onChange={setLevel} options={BOT_LEVELS.map((l) => ({ value: l, label: botLevelLabel(t, l) }))} />
+          <Text variant="caption" tone="muted">{t('okey.practice.note')}</Text>
         </ScrollView>
       </Sheet>
 

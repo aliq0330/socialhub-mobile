@@ -59,7 +59,9 @@ export function TriviaView({ session, me, playing, offset, act, pending }: GameV
 
   const left = useCountdown(reveal ? null : session.deadline, offset);
   const seconds = left === null ? null : Math.ceil(left / 1000);
-  const chips = [...session.players].sort((a, b) => (session.scores[b.id] ?? 0) - (session.scores[a.id] ?? 0)).slice(0, 4);
+  const ranked = [...session.players].sort((a, b) => (session.scores[b.id] ?? 0) - (session.scores[a.id] ?? 0));
+  const mine = ranked.findIndex((p) => p.id === me);
+  const chips = mine > 2 ? [...ranked.slice(0, 2), ranked[mine]!] : ranked.slice(0, 3);
 
   return (
     <View style={styles.gap}>

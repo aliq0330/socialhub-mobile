@@ -30,7 +30,7 @@ export function SoloGamesScreen() {
   const { best } = useSubwayBest();
 
   const cards = [
-    { id: 'subway', name: t('games.solo.subway.name'), text: t('games.local.subwayText'), pill: best === null ? t('games.home.noTime') : t('games.home.bestTime', { time: formatClock(best).padStart(5, '0') }), open: () => router.push(ROUTES.gameSolo('subway')) },
+    { id: 'subway', name: t('games.home.tileSubway'), text: t('games.local.subwayText'), pill: best === null ? t('games.home.noTime') : t('games.home.bestTime', { time: formatClock(best).padStart(5, '0') }), open: () => router.push(ROUTES.gameSolo('subway')) },
     { id: 'racing', name: t('games.racing.name'), text: t('games.local.racingText'), pill: t('games.home.tracks', { count: RACING_TRACKS.length }), open: () => router.push(ROUTES.gameSolo('racing')) },
     { id: 'nightfall', name: t('games.home.tileNightfall'), text: t('games.local.nightfallText'), pill: t('games.home.teams', { size: DEFAULT_TEAM_SIZE }), open: () => router.push(ROUTES.gameSolo('nightfall')) },
     { id: 'okey', name: t('okey.title'), text: t('games.local.okeyText'), pill: t('games.local.okeyModes'), open: () => router.push(ROUTES.okey) },
