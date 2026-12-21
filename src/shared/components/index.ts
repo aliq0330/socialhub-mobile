@@ -36,3 +36,4 @@ export { IconBox } from './IconBox';
 export { ImageTile } from './ImageTile';
 export { FaceStack } from './FaceStack';
 export { Spinner } from './Spinner';
+export { PickerField } from './PickerField';

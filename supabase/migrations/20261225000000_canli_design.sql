@@ -584,3 +584,87 @@ $$;
 
 revoke execute on function public._shown_name(uuid), public._notify_friendship(), public._notify_room_invite(),
   public._notify_level_up(), public._notify_tag_followers(), public._notify_targets() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Events: the reminder bell, the scheduler for reminders, and how I relate to the people who are coming
+-- ---------------------------------------------------------------------------
+create table if not exists public.event_reminders (
+  user_id    uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  event_id   uuid not null references public.world_events(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, event_id)
+);
+create index if not exists event_reminders_event_idx on public.event_reminders (event_id);
+alter table public.event_reminders enable row level security;
+revoke all on public.event_reminders from public, anon, authenticated;
+grant select, insert, delete on public.event_reminders to authenticated;
+drop policy if exists event_reminders_select_own on public.event_reminders;
+create policy event_reminders_select_own on public.event_reminders for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists event_reminders_insert_own on public.event_reminders;
+create policy event_reminders_insert_own on public.event_reminders for insert to authenticated
+  with check (user_id = (select auth.uid()) and public.can_see_event(event_id));
+drop policy if exists event_reminders_delete_own on public.event_reminders;
+create policy event_reminders_delete_own on public.event_reminders for delete to authenticated using (user_id = (select auth.uid()));
+
+-- The Phase 6 reminder writer, now also for people who rang the bell. Removed and blocked people get nothing.
+create or replace function public.create_event_reminders()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare n integer := 0; r integer; kind text; lo interval; hi interval;
+begin
+  for kind, lo, hi in values ('evrem60', interval '15 minutes', interval '60 minutes'), ('evrem15', interval '0', interval '15 minutes') loop
+    insert into public.notification_events (user_id, type, params, dedupe_key)
+      select w.user_id, 'event_starting_soon',
+             jsonb_build_object('event_title', e.title, 'minutes', greatest(1, ceil(extract(epoch from (e.starts_at - now())) / 60)::integer)),
+             kind || ':' || e.id::text || ':' || w.user_id::text
+        from public.world_events e
+        cross join lateral (
+          select p.user_id from public.world_event_participants p where p.event_id = e.id and p.status = 'going'
+          union
+          select m.user_id from public.event_reminders m
+           where m.event_id = e.id and not public.is_blocked_between(m.user_id, e.owner_id)
+             and not exists (select 1 from public.world_event_participants x where x.event_id = e.id and x.user_id = m.user_id and x.status in ('removed', 'blocked'))
+        ) w
+       where e.status in ('scheduled', 'preparing') and e.starts_at > now() + lo and e.starts_at <= now() + hi
+    on conflict (user_id, dedupe_key) do nothing;
+    get diagnostics r = row_count; n := n + r;
+  end loop;
+  return n;
+end;
+$$;
+revoke execute on function public.create_event_reminders() from public, anon, authenticated;
+
+-- Runs the writer every five minutes where pg_cron exists (Supabase has it; a plain local Postgres may not).
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron;
+    perform cron.schedule('socialhub-event-reminders', '*/5 * * * *', 'select public.create_event_reminders()');
+  end if;
+exception when others then
+  raise warning 'event reminders are not scheduled: %', sqlerrm;
+end $$;
+
+-- For the list of who is coming: is each person my friend, is a request open, how many friends we share, are they new.
+-- Only people that list_event_participants already shows me.
+create or replace function public.event_people_meta(eid uuid)
+returns table (user_id uuid, friend boolean, requested boolean, mutual integer, new_member boolean)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+declare me uuid := (select auth.uid());
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  return query
+    select l.user_id,
+           public.are_friends(me, l.user_id),
+           exists (select 1 from public.friendships f where f.user_low = least(me, l.user_id) and f.user_high = greatest(me, l.user_id) and f.status = 'pending'),
+           (select count(*)::integer from public.friendships a
+             where a.status = 'accepted' and me in (a.user_low, a.user_high)
+               and l.user_id <> case when a.user_low = me then a.user_high else a.user_low end
+               and public.are_friends(case when a.user_low = me then a.user_high else a.user_low end, l.user_id)),
+           p.created_at > now() - interval '30 days'
+      from public.list_event_participants(eid, 200, 0) l
+      join public.profiles p on p.id = l.user_id;
+end;
+$$;
+revoke execute on function public.event_people_meta(uuid) from public, anon;
+grant execute on function public.event_people_meta(uuid) to authenticated;

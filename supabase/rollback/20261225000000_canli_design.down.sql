@@ -1,4 +1,40 @@
 -- Rollback of 20261225000000_canli_design.sql. Removes only what that migration added; followed hashtags and post venues are lost.
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.unschedule(jobid) from cron.job where jobname = 'socialhub-event-reminders';
+  end if;
+exception when others then
+  raise warning 'could not remove the reminder job: %', sqlerrm;
+end $$;
+drop function if exists public.event_people_meta(uuid);
+
+-- The reminder writer as Phase 6 defined it.
+create or replace function public.create_event_reminders()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare n integer := 0; r integer;
+begin
+  insert into public.notification_events (user_id, type, params, dedupe_key)
+    select p.user_id, 'event_starting_soon',
+           jsonb_build_object('event_title', e.title, 'minutes', greatest(1, ceil(extract(epoch from (e.starts_at - now())) / 60)::integer)),
+           'evrem60:' || e.id::text || ':' || p.user_id::text
+      from public.world_events e join public.world_event_participants p on p.event_id = e.id and p.status = 'going'
+     where e.status in ('scheduled', 'preparing') and e.starts_at > now() + interval '15 minutes' and e.starts_at <= now() + interval '60 minutes'
+  on conflict (user_id, dedupe_key) do nothing;
+  get diagnostics r = row_count; n := n + r;
+  insert into public.notification_events (user_id, type, params, dedupe_key)
+    select p.user_id, 'event_starting_soon',
+           jsonb_build_object('event_title', e.title, 'minutes', greatest(1, ceil(extract(epoch from (e.starts_at - now())) / 60)::integer)),
+           'evrem15:' || e.id::text || ':' || p.user_id::text
+      from public.world_events e join public.world_event_participants p on p.event_id = e.id and p.status = 'going'
+     where e.status in ('scheduled', 'preparing') and e.starts_at > now() and e.starts_at <= now() + interval '15 minutes'
+  on conflict (user_id, dedupe_key) do nothing;
+  get diagnostics r = row_count; n := n + r;
+  return n;
+end;
+$$;
+drop table if exists public.event_reminders;
+
 drop trigger if exists friendships_notify on public.friendships;
 drop trigger if exists room_invites_notify on public.room_invites;
 drop trigger if exists reward_profiles_level_notify on public.reward_profiles;

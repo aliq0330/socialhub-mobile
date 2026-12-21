@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
+import { Image, Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCurrentUserId } from '@/features/account/public';
@@ -9,28 +9,29 @@ import { mediaProvider } from '@/features/voice/public';
 import { ROUTES } from '@/core/config';
 import { formatDate, formatTime, getActiveLanguage, INTL_LOCALES, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Badge, Button, Card, EmptyState, Icon, IconButton, Notice, Screen, Text } from '@/shared/components';
+import { venueCardArt } from '@/core/venueArt';
+import { useVenueTypes } from '@/features/venues';
+import { Avatar, Badge, Button, Card, EmptyState, FaceStack, Icon, IconButton, ListGroup, ListRow, Notice, Screen, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { clockDiffers, clockInZone, deviceTimeZone } from '../engine/time';
 import { HOST_ACTION_STATUS, canEdit, displayCategory, hostActions, isHost, isStaff, primaryAction, startsIn, type HostAction } from '../engine/rules';
-import { useEvent, useEventAction } from '../hooks/eventQueries';
+import { useEvent, useEventAction, useEventPeople, useEventReminder } from '../hooks/eventQueries';
 import { ACCESS_LABEL, CATEGORY_LABEL, HOST_ACTION_LABEL, JOIN_MODE_LABEL, PRIMARY_ACTION_LABEL, STATUS_LABEL } from '../labels';
 import { eventsService } from '../services';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
-  header: { backgroundColor: t.colors.slate, paddingHorizontal: 12, paddingBottom: 26, gap: 22, overflow: 'hidden' as const },
-  topRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
-  titleBlock: { paddingHorizontal: 8, gap: 10 },
-  hostRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
-  hostMark: { width: 24, height: 24, borderRadius: 7, backgroundColor: t.colors.primary, alignItems: 'center' as const, justifyContent: 'center' as const },
-  body: { paddingHorizontal: t.layout.screenPadding, paddingTop: 18, paddingBottom: t.spacing.xl, gap: 16 },
-  infoRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 14, paddingVertical: 12 },
-  infoBody: { flex: 1, minWidth: 0 },
+  picture: { position: 'absolute' as const, left: 0, right: 0, top: 0, width: '100%' as const, height: 330 },
+  floating: { position: 'absolute' as const, left: 16, right: 16, flexDirection: 'row' as const, justifyContent: 'space-between' as const },
+  sheet: { flex: 1, marginTop: 300, borderTopLeftRadius: 30, borderTopRightRadius: 30, overflow: 'hidden' as const, backgroundColor: t.colors.background },
+  body: { paddingTop: 20, paddingHorizontal: 16, paddingBottom: 16, gap: 14 },
+  pill: { alignSelf: 'flex-start' as const, flexDirection: 'row' as const, gap: 6 },
+  going: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, padding: 16, borderRadius: 24, backgroundColor: t.colors.surface },
   badges: { flexDirection: 'row' as const, gap: t.spacing.xs, flexWrap: 'wrap' as const },
   row: { flexDirection: 'row' as const, gap: t.spacing.sm, flexWrap: 'wrap' as const },
-  bar: { paddingTop: 12, paddingHorizontal: t.layout.screenPadding, borderTopWidth: 1, borderTopColor: t.colors.border, backgroundColor: t.colors.background, gap: 10 },
+  bar: { flexDirection: 'row' as const, gap: 10, paddingTop: 12, paddingHorizontal: 16 },
+  bell: { width: 60, height: 60, borderRadius: 30, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.surfaceSecondary },
 });
 
 export function EventDetailScreen({ eventId }: { eventId: string }) {
@@ -41,6 +42,9 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
   const me = useCurrentUserId();
   const query = useEvent(eventId);
   const action = useEventAction();
+  const venues = useVenueTypes();
+  const people = useEventPeople(eventId, query.data !== undefined);
+  const reminder = useEventReminder(eventId);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const event = query.data;
@@ -103,79 +107,101 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
     } else go();
   };
 
-  const initials = event.ownerName.trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase();
   const share = () => void Share.share({ message: `${event.title} · ${formatDate(event.startsAt, 'long')} ${formatTime(event.startsAt)}` });
   const decline = event.myStatus === 'invited';
+  const venue = venues.find((v) => v.definition.id === event.venueId)?.definition.name ?? event.venueId;
+  const going = (people.data ?? []).filter((p) => p.status === 'going');
+  const primaryIcon = main === 'enter' || main === 'start' ? 'arrow-right' : main === 'leave' || main === 'withdraw' || main === 'leaveWaitlist' ? 'close' : 'check';
+  const quiet = main === 'leave' || main === 'withdraw' || main === 'leaveWaitlist';
+  const back = () => (router.canGoBack() ? router.back() : router.replace(ROUTES.events));
 
   return (
     <View style={styles.root}>
-      <ScrollView showsVerticalScrollIndicator={false} refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.primary} />}>
-        <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-          <View style={{ position: 'absolute', right: -20, bottom: -40, flexDirection: 'row', gap: 10, alignItems: 'flex-end', opacity: 0.22 }}>
-            {[60, 110, 84, 140, 96].map((h, i) => <View key={i} style={{ width: 18, height: h, borderRadius: 9, backgroundColor: colors.primary }} />)}
-          </View>
-          <View style={styles.topRow}>
-            <IconButton icon="chevron-left" variant="ghost" label={t('common.shared.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-            <View style={{ flex: 1 }} />
-            <IconButton icon="share" variant="ghost" label={t('events.detail.share')} onPress={share} />
-          </View>
-          <View style={styles.titleBlock}>
-            <Text variant="overline" style={{ color: colors.slateAccent, fontSize: 13, letterSpacing: 1 }}>{formatDate(event.startsAt, 'long')} · {formatTime(event.startsAt)}</Text>
-            <Text variant="display" style={{ color: colors.onFeature, fontSize: 38, lineHeight: 42, letterSpacing: -1.2 }}>{event.title}</Text>
-            <View style={styles.hostRow}>
-              <View style={styles.hostMark}><Text variant="captionStrong" style={{ color: colors.onPrimary, fontSize: 10, fontWeight: '800' }}>{initials}</Text></View>
-              <Text variant="caption" style={{ color: colors.slateDim, fontSize: 14, flexShrink: 1 }}>{t('events.card.host', { name: event.ownerName })}</Text>
-            </View>
-          </View>
-        </View>
+      <Image source={event.coverImage ? { uri: event.coverImage } : venueCardArt(event.venueId)} resizeMode="cover" style={styles.picture} accessibilityLabel={venue} accessible />
+      <View style={[styles.floating, { top: insets.top + 4 }]}>
+        <IconButton icon="chevron-left" variant="glass" label={t('common.shared.back')} onPress={back} />
+        <IconButton icon="send" variant="glass" label={t('events.detail.share')} onPress={share} />
+      </View>
 
-        <View style={styles.body}>
-          <View style={styles.badges}>
-            <Badge label={CATEGORY_LABEL[category]} />
-            <Badge label={STATUS_LABEL[event.status]} tone={event.status === 'live' ? 'live' : event.status === 'cancelled' || event.status === 'draft' ? 'warning' : 'neutral'} dot={event.status === 'live'} />
+      <View style={styles.sheet}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.body}
+          refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={colors.primary} />}
+        >
+          <View>
+            <View style={styles.pill}>
+              <Badge label={CATEGORY_LABEL[category]} tone="primary" />
+              {event.status === 'scheduled' ? null : (
+                <Badge label={STATUS_LABEL[event.status]} tone={event.status === 'live' ? 'live' : event.status === 'cancelled' || event.status === 'draft' ? 'warning' : 'neutral'} dot={event.status === 'live'} />
+              )}
+            </View>
+            <Text variant="display" accessibilityRole="header" style={{ marginTop: 10, fontSize: 30, lineHeight: 34, letterSpacing: -1.4 }}>
+              {event.title}
+            </Text>
           </View>
 
           {event.status === 'cancelled' ? <Notice tone="warning" message={t('events.detail.cancelledNotice')} /> : null}
           {event.status === 'ended' ? <Notice tone="info" message={t('events.detail.endedNotice')} /> : null}
           {(event.status === 'live' || event.status === 'paused') && !mediaProvider.available ? <Notice tone="info" message={t('events.media.unavailable')} /> : null}
           {event.myStatus === 'invited' ? <Notice tone="info" title={t('events.detail.invitedTitle')} message={t('events.detail.invitedMessage')} /> : null}
+          {decline ? <Button label={t('events.actions.decline')} variant="secondary" compact disabled={action.isPending} onPress={() => void run(() => eventsService.leave(event.id), () => t('events.detail.declined'))} /> : null}
           {event.myStatus === 'requested' ? <Notice tone="info" message={t('events.detail.requestedNotice')} /> : null}
           {event.myStatus === 'waitlisted' ? <Notice tone="info" message={t('events.detail.waitlistedNotice')} /> : null}
           {event.myStatus === 'removed' || event.myStatus === 'blocked' ? <Notice tone="error" message={t('events.detail.removedNotice')} /> : null}
           {error ? <Notice tone="error" message={error} /> : null}
           {message ? <Notice tone="success" message={message} /> : null}
 
-          <Card padded={false}>
-            <View style={{ paddingHorizontal: 16, paddingVertical: 4 }}>
-              <View style={[styles.infoRow, { borderBottomWidth: 1, borderBottomColor: colors.border }]}>
-                <Icon name="clock" size={24} tone="muted" />
-                <View style={styles.infoBody}>
-                  <Text variant="bodyStrong">{formatTime(event.startsAt)} – {formatTime(event.endsAt)}</Text>
-                  {zoneDiffers ? <Text variant="caption" tone="muted">{t('events.detail.inEventZone', { time: clockInZone(event.startsAt, event.timezone, locale), zone: event.timezone })}</Text> : null}
-                  {soon ? <Text variant="caption" tone="muted">{t(soon.unit === 'minutes' ? 'events.detail.startsInMinutes' : soon.unit === 'hours' ? 'events.detail.startsInHours' : 'events.detail.startsInDays', { count: soon.value })}</Text> : null}
-                </View>
-              </View>
-              <View style={[styles.infoRow, { borderBottomWidth: 1, borderBottomColor: colors.border }]}>
-                <Icon name="lock-open-outline" size={24} tone="muted" />
-                <View style={styles.infoBody}>
-                  <Text variant="bodyStrong">{ACCESS_LABEL[event.access]}</Text>
-                  <Text variant="caption" tone="muted">{JOIN_MODE_LABEL[event.joinMode]}</Text>
-                </View>
-              </View>
-              <Pressable accessibilityRole="button" onPress={() => router.push(ROUTES.eventPeople(event.id))} style={styles.infoRow}>
-                <Icon name="people" size={24} tone="muted" />
-                <View style={styles.infoBody}>
-                  <Text variant="bodyStrong">{t('events.card.going', { count: event.goingCount, capacity: event.maxParticipants })}</Text>
-                  <Text variant="caption" tone="muted">{staff && event.waitlistCount > 0 ? t('events.detail.waiting', { count: event.waitlistCount }) : t('events.detail.people')}</Text>
-                </View>
-                <Icon name="chevron-right" size={20} tone="muted" />
-              </Pressable>
-            </View>
-          </Card>
+          <ListGroup>
+            <ListRow
+              icon="calendar"
+              title={formatDate(event.startsAt, 'dayMonthWeekday')}
+              subtitle={[`${formatTime(event.startsAt)} – ${formatTime(event.endsAt)}`, soon && soon.unit !== 'days' ? t(soon.unit === 'minutes' ? 'events.detail.startsInMinutes' : 'events.detail.startsInHours', { count: soon.value }) : null, zoneDiffers ? t('events.detail.inEventZone', { time: clockInZone(event.startsAt, event.timezone, locale), zone: event.timezone }) : null].filter(Boolean).join(' · ')}
+            />
+            <ListRow icon="pin" title={venue} subtitle={t('events.detail.virtualPlace')} onPress={() => router.push(ROUTES.worldVenue(event.venueId))} />
+            <ListRow leading={<Avatar name={event.ownerName} userId={event.ownerId} size={44} />} title={t('events.card.host', { name: event.ownerName })} subtitle={`@${event.ownerUsername}`} onPress={() => router.push(ROUTES.user(event.ownerUsername))} />
+          </ListGroup>
 
-          {event.description ? <View style={{ gap: 6 }}><Text variant="subheading">{t('events.detail.about')}</Text><Text variant="body" tone="secondary">{event.description}</Text></View> : null}
-          {event.rules ? <View style={{ gap: 6 }}><Text variant="subheading">{t('events.detail.rules')}</Text><Text variant="body" tone="secondary">{event.rules}</Text></View> : null}
-          {event.tags.length > 0 ? <View style={styles.badges}>{event.tags.map((tag) => <Badge key={tag} label={`#${tag}`} />)}</View> : null}
+          {event.description ? (
+            <Text variant="body" tone="secondary" style={{ fontSize: 13, lineHeight: 21 }}>
+              {event.description}
+            </Text>
+          ) : null}
+
+          <Pressable accessibilityRole="button" accessibilityLabel={t('events.detail.people')} onPress={() => router.push(ROUTES.eventPeople(event.id))} style={styles.going}>
+            <FaceStack size={36} people={going.map((p) => ({ id: p.userId, name: p.displayName, uri: p.avatarUrl }))} />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text variant="bodyStrong" style={{ fontSize: 13 }}>
+                {t('events.card.joining', { count: event.goingCount })}
+              </Text>
+              {staff && event.waitlistCount > 0 ? (
+                <Text variant="caption" tone="secondary">
+                  {t('events.detail.waiting', { count: event.waitlistCount })}
+                </Text>
+              ) : null}
+            </View>
+            <Icon name="chevron-right" size={18} color={colors.textSecondary} />
+          </Pressable>
+
+          <ListGroup title={t('events.detail.details')}>
+            <ListRow icon="lock-open-outline" title={ACCESS_LABEL[event.access]} subtitle={JOIN_MODE_LABEL[event.joinMode]} />
+            <ListRow icon="people" title={t('events.card.going', { count: event.goingCount, capacity: event.maxParticipants })} />
+          </ListGroup>
+          {event.rules ? (
+            <View style={{ gap: 6 }}>
+              <Text variant="subheading">{t('events.detail.rules')}</Text>
+              <Text variant="body" tone="secondary">
+                {event.rules}
+              </Text>
+            </View>
+          ) : null}
+          {event.tags.length > 0 ? (
+            <View style={styles.badges}>
+              {event.tags.map((tag) => (
+                <Badge key={tag} label={`#${tag}`} />
+              ))}
+            </View>
+          ) : null}
 
           {canEdit(event, me) ? <Button label={t('events.detail.edit')} icon="pen" variant="ghost" onPress={() => router.push(ROUTES.eventEdit(event.id))} /> : null}
           {!host ? <ReportButton targetKind="event" targetId={event.id} targetName={event.title} /> : null}
@@ -192,15 +218,24 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
               </View>
             </Card>
           ) : null}
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </View>
 
-      {main !== 'none' || decline ? (
-        <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) + 10 }]}>
-          {main !== 'none' ? <Button label={PRIMARY_ACTION_LABEL[main]} fullWidth loading={action.isPending} onPress={onPrimary} /> : null}
-          {decline ? <Button label={t('events.actions.decline')} variant="secondary" fullWidth disabled={action.isPending} onPress={() => void run(() => eventsService.leave(event.id), () => t('events.detail.declined'))} /> : null}
-        </View>
-      ) : null}
+      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        {reminder.available && event.status !== 'ended' && event.status !== 'cancelled' ? (
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: reminder.on }}
+            accessibilityLabel={t('events.detail.remind')}
+            disabled={reminder.set.isPending}
+            onPress={() => reminder.set.mutate(!reminder.on, { onSuccess: () => setMessage(reminder.on ? t('events.detail.reminderOff') : t('events.detail.reminderOn')), onError: (e) => setError(e.message) })}
+            style={({ pressed }) => [styles.bell, { opacity: pressed ? 0.75 : 1 }]}
+          >
+            <Icon name="bell" size={22} color={reminder.on ? colors.primaryInk : colors.text} />
+          </Pressable>
+        ) : null}
+        {main !== 'none' ? <Button label={PRIMARY_ACTION_LABEL[main]} icon={primaryIcon} variant={quiet ? 'secondary' : 'primary'} height={60} flex loading={action.isPending} onPress={onPrimary} /> : null}
+      </View>
     </View>
   );
 }

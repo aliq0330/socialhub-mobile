@@ -68,7 +68,7 @@ export function Screen({
   const { mode } = useGlass();
   const glassy = mode !== 'flat';
   const bottomPadding = { paddingBottom: footer ? 20 : 32 + tabBarHeight };
-  const topPadding = safeTop ? insets.top + 4 : 8;
+  const topPadding = safeTop ? insets.top + 4 : 0;
   const gapStyle = gap === undefined ? null : { gap };
 
   const header =
