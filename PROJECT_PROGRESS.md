@@ -1161,7 +1161,19 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1553/1553**; `npm run studio:check` 31/31; `npm run i18n:check` geçti; avatar ve içe aktarıcı lint 0 hata. **Görsel:** atölye görüntüleyicisinde ve uygulamanın giydirme yöntemiyle (gövde iskeletine bağlama + gizli deri maskesi, three.js, masaüstü Chromium yazılım WebGL) içe aktarılan dosyalarla önden, yandan, arkadan, yakından; Idle, Walking, Running, Sit_and_Drink, Cheer. Görüntüler sohbette sahibe gösterildi (repoya resim konmadı).
 - **Doğrulanmadı:** uygulamanın kendi Karakter ekranı (Expo web ya da telefon), Expo Go'da yükleme süresi ve kare hızı. Bilinen sınır: mont "üst" yuvasında, kazağın üstüne giyilemez (dış giyim yuvası yok); koşarken etek içi bir an görünüyor (koyu).
 
+## 10cc. Ana sayfa: 6 yeni düzen ve 8 tema, tasarım tuvali (2026-12-21, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Ana sayfa için daha farklı tasarımlar göster tuvale ayrıca farklı temalar göster")
+- **Durum:** tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). Tuval: claude.ai'da özel tasarım tuvali "SocialHub ana sayfa: yeni tasarımlar ve temalar" (https://claude.ai/artifact/1XwsKLaqPFQ7dAf1yghevU, yalnız sahibine açık).
+- **Düzenler:** A Sahne (tam ekran mekân ve avatarlar), B Harita (mekânlar haritada), C Akış (hikâye sırası + gönderiler), D Kutular (bento), E Bu akşam (ajanda), F Kendi karakterin (lobi). **Temalar** (aynı düzen): Grafit (şimdiki), Kum, Gece Neon, Gün Batımı, Okyanus, Orman, Şeker, Siyah Beyaz.
+- **Not:** isim, sayı ve etkinlikler örnek veridir; harita, hikâye sırası, günlük ödül gibi öğelerin uygulamada karşılığı yoktur. Yeni temalar ya da düzenler RULES.md C.10'a göre önce paylaşılan bileşen/belirteçlere eklenir.
+- **Doğrulanmadı:** tuval tarayıcıda görülerek kontrol edilmedi (yalnız kaynaktan yerleşim hesabı; tema metin karşıtlığı betikle 4,5:1 üstü ölçüldü); telefonda görülmedi; `tsc`/`npm test` çalıştırılmadı (kod değişmedi).
+- **Sonraki adım:** sahibin düzen ve tema seçimi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-21 (yirmi dokuzuncu kayıt)
+- **Görev:** Ana sayfa için 6 düzen ve 8 tema tasarım tuvali (bölüm 10cc); kod değişmedi.
+- **Son durum:** tuval hazır, sahibin seçimi bekleniyor; telefonda görülmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi sekizinci kayıt)
 - **Görev:** Kadın için Meshy ile puf mont üretildi, Giysi Atölyesi motoruyla bedene oturtuldu, listeye eklendi (bölüm 10cb); sahibin "listeye ekle ve merge et" onayıyla.
 - **Önemli dosyalar:** `assets/avatars/clothes/female_top_navy_puffer_coat*`, `src/features/avatar/creator3d/{engine/types.ts,engine/clothes.ts,runtime/avatarAssets.ts,__tests__/avatars.test.ts}`, çeviriler, `tools/garment-studio/src/import/{registry,cli}.ts`, `tools/garment-studio/__tests__/import.test.ts`, `RULES.md` M.3/M.5, `docs/AVATAR-CREATOR.md`, `docs/GARMENT-STUDIO.md`, `assets/avatars/THIRD_PARTY.md`.
