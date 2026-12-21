@@ -1126,6 +1126,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Durum:** yalnız **taslak + plan**, uygulama kodu yazılmadı.
 - **Tuval:** claude.ai'da özel tasarım tuvali "3D Okey masası" (https://claude.ai/artifact/KQbA1Ry6iaNH7vkxik7oHa, yalnız sahibine açık): "Sıra sende · 3D masa" (844x390, CSS 3D; taş seçme, At, Kamera 3D/Üstten tıklanır) ve "Taşlar ve ıstaka yakından". Renkler `okey/components/art.ts`'den. Tarayıcı CSS 3D'si, uygulamadaki three.js değil.
 - **Plan:** `docs/OKEY-3D.md`. Özet: motor/sunucu/oturum/raf modeli aynen kalır; yalnız masa çizimi expo-gl + three.js sahnesine geçer, düğmeler/levhalar/sayfalar RN üst katmanı olarak kalır; 2D masa yedek ve ayar ("Masa görünümü" 2D/3D, cihaz denemesine kadar varsayılan 2D). Taşlar Meshy değil: tek `InstancedMesh` (106 taş, 1 çizim) + derleme anında üretilen taş atlası; ıstaka ve masa v1'de kodla; Meshy'den isteğe bağlı: okey masası, kahvehane arka planı, çay bardağı, ahşap doku (bütçe ve istem önerileri planda). Fazlar 3D-0 … 3D-5.
+- **Meshy assetleri (2026-12-21, sahibin seçimi "Geniş: ~154 kredi"):** bu ortamın Meshy bağlantısıyla 6 referans görsel + 5 model üretildi; bakiye 840 → 686 (**154 kredi**). İyi: okey masası, sandalye, sarkıt lamba; kullanılabilir: çay bardağı (cam mat kırmızı, kodda saydamlaştırılacak); **kullanılamaz:** kahvehane köşesi (duvarlar çerçeveye dönüştü) ve ıstaka ahşap dokusu (koyu, döşenemez). Görev kimlikleri `docs/OKEY-3D.md` §5'te; kaynak GLB'ler repoya konmadı. Masaüstü Chromium'da three.js deneme sahnesi çizildi (gerçek boyut, oturma kamerası); telefonda görülmedi.
 - **Sahibe açık sorular:** varsayılan görünüm, arka plan (düz / kahvehane), oyuncuların avatarlarıyla masada oturması (RULES M gereği sahibin açık isteği olmadan yok), 101 kamerası.
 - **Doğrulandı:** tuval masaüstü görünümünde incelendi (masa taşları büyütüldü, sarı mürekkep koyulaştırıldı, ıstaka yukarı alındı). **Doğrulanmadı:** telefonda hiçbir şey; performans bütçesi ölçülmedi (plan hedefleri tahmindir). Yalnız belge değişti; yine de `npx tsc --noEmit` temiz, `npm test` 1533/1533 (2026-12-21).
 
@@ -1133,7 +1134,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Tarih:** 2026-12-21 (yirmi dördüncü kayıt)
 - **Görev:** Okey 3D görsel taslağı (tuval) ve masa ekranı planı (bölüm 10ca).
 - **Önemli dosyalar:** `docs/OKEY-3D.md`, `docs/OKEY.md` (plana bağlantı).
-- **Son durum:** plan; kod yok. Sahibin açık sorulara cevabı ve isterse Meshy dosyaları bekleniyor; sonra faz 3D-0.
+- **Son durum:** plan; kod yok. Meshy ile 5 model üretildi (154 kredi; 3 iyi, 1 kullanılabilir, 1 kullanılamaz). Sahibin açık sorulara cevabı bekleniyor; sonra faz 3D-0.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-20 (yirmi üçüncü kayıt)

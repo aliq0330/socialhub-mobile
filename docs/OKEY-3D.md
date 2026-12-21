@@ -83,6 +83,26 @@ How a Meshy file comes in: the owner sends the GLB (not committed, RULES.md M.3 
 `tools/avatars/build_wings.py`) reduces it, bakes it to one texture or vertex colours, centres and scales it to the table's metres, and writes
 `assets/okey/models/<id>.glb`; each file is listed in `assets/okey/THIRD_PARTY.md` with its source and licence (RULES.md A.7). Folder budget: `assets/okey/` ≤ 3 MB.
 
+### Generated on 2026-12-21 (owner's choice: the "wide" package, about 154 credits)
+
+Made through the Meshy connection of this environment: one reference picture each (`text_to_image`, 9 credits), then `image_to_3d` with geometry
+`meshy-smart-topology-latest` (triangles, a face budget per prop) and texture `meshy-n1` (10 + 10 credits). Balance 840 -> 686 (**154 credits**, as estimated).
+Each GLB has one 2048² base-colour texture (to be reduced to 1024² or baked to vertex colours by the build step). The source GLBs are **not committed**;
+they stay in the owner's Meshy account under these task ids:
+
+| Asset | Meshy task | Result | Triangles |
+| --- | --- | --- | --- |
+| Okey table | `01a297a1-d6c7-73af-aa2a-ae5939560f1b` (image `01a297a0-bbbc-7672-ab36-70330aadc15c`) | **good**: walnut rim, navy felt, turned legs | 6,000 |
+| Coffee-house chair (straw seat) | `01a297a1-e1f8-749a-b877-c6e949f67e23` (image `01a297a0-cdda-71c5-bc53-d73f198a710c`) | **good** | 3,806 |
+| Pendant lamp (green enamel, brass) | `01a297a1-e6be-7676-b543-f1b9ba20a349` (image `01a297a0-d49a-7688-ba4f-cfbffd385f77`) | **good** | 2,666 |
+| Tea glass + saucer | `01a297a1-dbdd-7396-bbe0-acb9fb0840e0` (image `01a297a0-c3c1-7034-b53d-3133fa892414`) | usable: the glass came out opaque red; make it translucent in code | 1,818 |
+| Coffee-house corner (backdrop) | `01a297a1-ebad-7241-bba5-9e1506610068` (image `01a297a0-dd19-70b9-b7b7-19804aa4ce68`) | **not usable**: the walls became open frames | 6,848 |
+| Rack wood texture | image `01a297a0-e21f-71df-857f-f82273496ef3` | **not usable**: too dark, transparent borders, not tileable | - |
+
+A test scene (table, three chairs, lamp, tea glass, procedural racks and tiles, seat camera) was rendered in headless Chromium with three.js: the table and chairs
+fit at real size (table 0.92 m). At real size tiles are small from the seat camera; the game will draw them about 1.3-1.5x larger than life. Open:
+the backdrop (rebuild in code, or another Meshy try) and the rack wood (procedural in code, or another try).
+
 ## 6. Performance budget (to be measured, not yet)
 
 | | v1 target |
