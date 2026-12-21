@@ -77,3 +77,17 @@ test('trousers made from the body: waist and two leg ends, no skirt', async () =
   assert.ok(weightsOk(made.result.weights));
   assert.ok(skirtJoinHeight(body) > body.lm.crotchY);
 });
+
+test('the studio defaults make a top in time and the largest budget stays under the limit', async () => {
+  await simplifierReady;
+  // the page's first "Bedenden üret": the slot's defaults and the body's cut heights (this once hung in the atlas on a
+  // zero-area triangle); then the largest budget, with a short skirt that must not push the result past 12,000
+  for (const triangles of [10000, 12000]) {
+    const prm: FitParams = { ...defaultParams('top'), ...bodyDefaults(body, 'top'), triangles };
+    const t0 = Date.now();
+    const r = makeFromBody(body, 'top', prm).result.report;
+    assert.ok(Date.now() - t0 < 20000, `${triangles}: ${Date.now() - t0} ms`);
+    assert.ok(r.triangles <= LIMITS.maxTriangles, `${triangles}: ${r.triangles} triangles`);
+    assert.equal(r.inside, 0);
+  }
+});

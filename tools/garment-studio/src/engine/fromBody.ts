@@ -438,7 +438,9 @@ export function makeFromBody(body: Body, slot: Slot, prm: FitParams, progress: P
       const edge = per / loop0.length;
       skirtRows = Math.max(2, Math.round((low - c.hem) / edge));
       skirtTris = skirtRows * loop0.length * 2;
-      if (skirtTris > budget * 0.05) body0 = simplifyMesh(m, Math.max(2000, Math.round((budget - skirtTris) * 1.02)));
+      // the skirt comes out of the budget (the result never passes the app's limit: the thick edges get what room is left)
+      const target = Math.min(Math.round((budget - skirtTris) * 1.02), LIMITS.maxTriangles - skirtTris);
+      if (skirtTris > budget * 0.05 || triCount(body0) + skirtTris > LIMITS.maxTriangles) body0 = simplifyMesh(m, Math.max(2000, target));
     }
   }
   m = body0;
