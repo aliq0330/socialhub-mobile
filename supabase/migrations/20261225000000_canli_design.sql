@@ -803,3 +803,109 @@ end;
 $$;
 revoke execute on function public.community_channel_previews(uuid) from public, anon;
 grant execute on function public.community_channel_previews(uuid) to authenticated;
+
+-- ============================================================ games: room chat, Okey ranking, quick-match waiting time
+
+-- A short chat that lives with a game room (lobby and match). Text only, no files. Clients have no table access: they read and
+-- write through the two functions below, which only answer people who are joined to the room right now.
+create table if not exists public.game_room_messages (
+  id         bigint generated always as identity primary key,
+  room_id    uuid not null references public.game_rooms (id) on delete cascade,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  body       text not null check (char_length(body) between 1 and 300),
+  client_id  uuid not null,
+  created_at timestamptz not null default now(),
+  unique (room_id, user_id, client_id)
+);
+create index if not exists game_room_messages_room_idx on public.game_room_messages (room_id, id);
+alter table public.game_room_messages enable row level security;
+revoke all on public.game_room_messages from anon, authenticated;
+
+insert into public.chat_limits (action, max_count, window_seconds, note)
+values ('game_chat', 20, 60, 'messages in a game room chat per user per minute')
+on conflict (action) do nothing;
+
+-- The same restriction guard as every other place a person writes (Phase 9).
+drop trigger if exists game_room_messages_p9_enforce on public.game_room_messages;
+create trigger game_room_messages_p9_enforce before insert on public.game_room_messages
+  for each row execute function public._enforce_restriction('chat', '', 'user_id');
+
+create or replace function public.game_room_chat(room uuid, after_id bigint default 0) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := public._game_me();
+begin
+  if not exists (select 1 from public.game_room_participants p where p.room_id = room and p.user_id = me and p.status = 'joined') then
+    raise exception 'not_allowed' using errcode = 'P0001';
+  end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'user', public._game_profile(x.user_id), 'user_id', x.user_id,
+                                                       'body', x.body, 'created_at', x.created_at, 'mine', x.user_id = me) order by x.id), '[]'::jsonb)
+    from (select m.* from public.game_room_messages m
+           where m.room_id = room and m.id > coalesce(after_id, 0)
+             and (m.user_id = me or not public.is_blocked_between(me, m.user_id))
+           order by m.id desc limit 100) x);
+end;
+$$;
+revoke execute on function public.game_room_chat(uuid, bigint) from public, anon;
+grant execute on function public.game_room_chat(uuid, bigint) to authenticated;
+
+create or replace function public.game_room_say(room uuid, body text, client_id uuid) returns bigint
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare
+  me  uuid := public._game_me();
+  txt text := btrim(coalesce(body, ''));
+  mid bigint;
+begin
+  if client_id is null or char_length(txt) not between 1 and 300 then raise exception 'invalid_input' using errcode = 'P0001'; end if;
+  if not exists (select 1 from public.game_room_participants p where p.room_id = room and p.user_id = me and p.status = 'joined') then
+    raise exception 'not_allowed' using errcode = 'P0001';
+  end if;
+  select m.id into mid from public.game_room_messages m where m.room_id = room and m.user_id = me and m.client_id = client_id;
+  if mid is not null then return mid; end if;
+  perform public._check_rate('game_chat');
+  insert into public.game_room_messages (room_id, user_id, body, client_id) values (room, me, txt, client_id) returning id into mid;
+  perform public._game_emit(room, 'chat');
+  return mid;
+end;
+$$;
+revoke execute on function public.game_room_say(uuid, text, uuid) from public, anon;
+grant execute on function public.game_room_say(uuid, text, uuid) to authenticated;
+
+-- How long quick match took to seat people, per game, over the last week. Games with no match yet are absent.
+create or replace function public.game_match_wait() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(x.game_id, x.seconds), '{}'::jsonb) from (
+    select q.game_id, greatest(1, round(avg(extract(epoch from (q.matched_at - q.queued_at))))::int) as seconds
+      from public.game_matchmaking_queue q
+     where q.status = 'matched' and q.matched_at is not null and q.queued_at > now() - interval '7 days'
+     group by q.game_id) x;
+$$;
+revoke execute on function public.game_match_wait() from public, anon;
+grant execute on function public.game_match_wait() to authenticated;
+
+-- Okey ranking by games won. Only finished tables where all four seats were people count (a table with computer players
+-- would let a ranking be farmed). Same row shape as game_leaderboard.
+create or replace function public.okey_leaderboard(period text default 'all', scope text default 'global', lim integer default 50) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  me    uuid := public._game_me();
+  since timestamptz := case period when 'week' then now() - interval '7 days' when 'month' then now() - interval '30 days' else '-infinity'::timestamptz end;
+begin
+  if period not in ('all', 'week', 'month') or scope not in ('global', 'friends') then raise exception 'invalid_settings' using errcode = 'P0001'; end if;
+  return (select coalesce(jsonb_agg(jsonb_build_object('rank', t.rk, 'user', public._game_profile(t.user_id), 'user_id', t.user_id,
+                                                       'total_score', t.wins, 'wins', t.wins, 'games', t.games, 'is_me', t.user_id = me) order by t.rk, t.user_id), '[]'::jsonb)
+    from (
+      select p.user_id, count(*) filter (where p.won)::int as wins, count(*)::int as games,
+             rank() over (order by count(*) filter (where p.won) desc, count(*) asc) as rk
+        from public.okey_game_players p join public.okey_games g on g.id = p.game_id
+       where g.complete and not g.with_bots and p.user_id is not null and g.ended_at >= since
+         and (p.user_id = me or not public.is_blocked_between(me, p.user_id))
+         and (scope = 'global' or p.user_id = me or public.are_friends(me, p.user_id))
+       group by p.user_id
+       order by wins desc, games asc
+       limit greatest(1, least(coalesce(lim, 50), 100))
+    ) t);
+end;
+$$;
+revoke execute on function public.okey_leaderboard(text, text, integer) from public, anon;
+grant execute on function public.okey_leaderboard(text, text, integer) to authenticated;

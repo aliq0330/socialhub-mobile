@@ -35,6 +35,10 @@ export const ROUTES = {
   okey: '/okey',
   okeyTable: '/okey/table',
   gameLeaderboard: '/games/leaderboard',
+  /** The leaderboard opened on one game. */
+  gameLeaderboardFor: (gameId: string) => `/games/leaderboard?game=${encodeURIComponent(gameId)}`,
+  /** One finished game from my history. */
+  gameResult: (sessionId: string) => `/games/result/${encodeURIComponent(sessionId)}`,
   subwayLeaderboard: (mode?: 'solo' | 'race') => `/games/solo/subway-leaderboard${mode ? `?mode=${mode}` : ''}`,
   racingLeaderboard: (key?: { track: string; laps: number; mode: string }, tab?: 'history') =>
     `/games/solo/racing-leaderboard${key ? `?track=${key.track}&laps=${key.laps}&mode=${key.mode}` : tab ? `?tab=${tab}` : ''}`,

@@ -7,6 +7,12 @@ begin
 exception when others then
   raise warning 'could not remove the reminder job: %', sqlerrm;
 end $$;
+drop function if exists public.okey_leaderboard(text, text, integer);
+drop function if exists public.game_match_wait();
+drop function if exists public.game_room_say(uuid, text, uuid);
+drop function if exists public.game_room_chat(uuid, bigint);
+drop table if exists public.game_room_messages;
+delete from public.chat_limits where action = 'game_chat';
 drop function if exists public.event_people_meta(uuid);
 
 drop function if exists public.community_channel_previews(uuid);

@@ -113,16 +113,18 @@ function RootStack() {
           <Stack.Screen name="admin/economy" options={{ title: t('moderation.titles.adminEconomy') }} />
           <Stack.Screen name="admin/staff" options={{ title: t('moderation.titles.adminStaff') }} />
           <Stack.Screen name="games/index" options={{ headerShown: false }} />
-          <Stack.Screen name="games/[gameId]/index" options={{ title: t('common.shared.games') }} />
+          <Stack.Screen name="games/[gameId]/index" options={{ title: '' }} />
           <Stack.Screen name="games/[gameId]/new" options={{ title: t('games.create.title') }} />
           <Stack.Screen name="games/[gameId]/match" options={{ title: t('games.match.title') }} />
           <Stack.Screen name="games/room/[roomId]" options={{ title: t('common.shared.games') }} />
           <Stack.Screen name="games/leaderboard" options={{ title: t('games.leaderboard.title') }} />
+          <Stack.Screen name="games/solo/index" options={{ title: t('games.local.title') }} />
+          <Stack.Screen name="games/result/[sessionId]" options={{ title: t('games.results.screenTitle') }} />
           <Stack.Screen name="games/history" options={{ title: t('games.history.title') }} />
           <Stack.Screen name="games/solo/subway" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/racing" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/nightfall" options={{ headerShown: false }} />
-          <Stack.Screen name="okey/index" options={{ title: t('okey.title') }} />
+          <Stack.Screen name="okey/index" options={{ title: '' }} />
           <Stack.Screen name="okey/table" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="games/solo/subway-leaderboard" options={{ title: t('games.subway.board.title') }} />
           <Stack.Screen name="games/solo/racing-leaderboard" options={{ title: t('games.racingRoom.board.title') }} />

@@ -10,7 +10,12 @@ import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useOwnedRewardItems } from '@/features/rewards';
 import { paintUnlocked, usableVehicle, vehicleUnlocked } from '@/features/rewards/public';
-import { Button, Chip, Icon, ProgressBar, Text } from '@/shared/components';
+import { Button, Chip, Icon, ListGroup, ListRow, NavBar, ProgressBar, SectionHeader, Sheet, Text } from '@/shared/components';
+
+import { CoverHero } from '../../../components/Covers';
+import { useRacingLeaderboard } from '../../../hooks/gameQueries';
+import { personName } from '../../../labels';
+import { racingBoardKey } from '../room';
 
 import { bestKey, formatLapTime } from '../engine/best';
 import { LAP_OPTIONS } from '../engine/config';
@@ -32,13 +37,17 @@ import { DEFAULT_RACING_PREFS, sanitizeRacingPrefs, useRacingBests, useRacingPre
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
-  menu: { padding: t.spacing.lg, gap: t.spacing.lg },
-  header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md },
-  headerText: { flex: 1, gap: 2 },
+  menuTop: { paddingHorizontal: t.layout.screenPadding, paddingBottom: 10 },
+  menu: { paddingHorizontal: t.layout.screenPadding, gap: 12, paddingBottom: 20 },
+  bleed: { marginHorizontal: -t.layout.screenPadding, flexGrow: 0 },
+  row: { paddingHorizontal: t.layout.screenPadding, gap: 8 },
+  car: { width: 112, height: 76, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4, padding: 8, backgroundColor: t.colors.surface },
+  carOn: { backgroundColor: t.colors.primary },
+  carName: { fontSize: 13, lineHeight: 17, textAlign: 'center' as const },
+  footer: { flexDirection: 'row' as const, gap: 10, paddingHorizontal: t.layout.screenPadding, paddingTop: 10, borderTopWidth: 1, borderTopColor: t.colors.border },
+  sheet: { gap: t.spacing.lg, paddingBottom: 8 },
   section: { gap: t.spacing.sm },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
-  option: { padding: t.spacing.md, borderRadius: t.radius.md, borderWidth: 2, borderColor: t.colors.border, backgroundColor: t.colors.surface, gap: 4 },
-  optionOn: { borderColor: t.colors.primary, backgroundColor: t.colors.primarySoft },
   statRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm },
   statLabel: { width: 110 },
   statBar: { flex: 1 },
@@ -94,6 +103,8 @@ export function RacingScreen() {
   const [results, setResults] = useState<RaceResult[] | null>(null);
   const [newBest, setNewBest] = useState(false);
   const [paused, setPausedState] = useState(false);
+  const [showOptions, setShowOptions] = useState(false);
+  const board = useRacingLeaderboard(racingBoardKey({ track: prefs.trackId, laps: prefs.laps, mode: prefs.mode }), 'all');
   const stage = useRef<RacingStageHandle>(null);
   const held = useRef<HeldControls>({ ...NO_CONTROLS });
   const sensitivity = useRef<SteerSensitivity>(prefs.sensitivity);
@@ -172,53 +183,62 @@ export function RacingScreen() {
     const spec = getVehicle(vehicleId);
     const bars = statBars(spec);
     const best = table[bestKey(prefs.trackId, prefs.laps, prefs.mode)];
+    const top = board.data?.entries[0];
+    const record_ = top ? `${personName(top.user)} · ${formatLapTime(top.timeMs)}` : best ? formatLapTime(best.timeMs) : t('games.racing.noBest');
     return (
-      <View style={[styles.root, { paddingTop: insets.top }]}>
-        <ScrollView contentContainerStyle={[styles.menu, { paddingBottom: insets.bottom + 24 }]}>
-          <View style={styles.header}>
-            <Pressable style={styles.round} onPress={close} accessibilityRole="button" accessibilityLabel={t('games.racing.close')}>
-              <Icon name="close" size={22} color={colors.onAccent} />
-            </Pressable>
-            <View style={styles.headerText}>
-              <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit>{t('games.racing.name')}</Text>
-              <Text variant="caption" tone="secondary">{t('games.racing.practiceTitle')}</Text>
-            </View>
-          </View>
-          <View style={styles.note}>
-            <Text variant="caption" tone="secondary">{t('games.racing.practiceNote')}</Text>
-            <Text variant="caption" tone="muted">{t('games.racing.multiplayerSoon')}</Text>
-          </View>
-
-          <View style={styles.section}>
-            <Text variant="subheading">{t('games.racing.track')}</Text>
+      <View style={styles.root}>
+        <View style={[styles.menuTop, { paddingTop: insets.top }]}>
+          <NavBar onBack={close} />
+        </View>
+        <ScrollView contentContainerStyle={styles.menu} showsVerticalScrollIndicator={false}>
+          <CoverHero gameId="racing" title={t('games.home.tileRacing')} subtitle={t('games.racing.lead')} />
+          <SectionHeader flush title={t('games.racing.track')} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
             {TRACKS.map((d) => (
-              <Pressable key={d.id} onPress={() => setPrefs({ trackId: d.id })} accessibilityRole="button" accessibilityState={{ selected: prefs.trackId === d.id }} style={[styles.option, prefs.trackId === d.id && styles.optionOn]}>
-                <Text variant="bodyStrong">{td(`games.racing.tracks.${d.id}.name`)}</Text>
-                <Text variant="caption" tone="secondary">{td(`games.racing.tracks.${d.id}.tagline`)}</Text>
-              </Pressable>
+              <Chip key={d.id} label={td(`games.racing.tracksShort.${d.id}`)} selected={prefs.trackId === d.id} onPress={() => setPrefs({ trackId: d.id })} />
             ))}
-          </View>
-
-          <View style={styles.section}>
-            <Text variant="subheading">{t('games.racing.car')}</Text>
-            <View style={styles.chips}>
-              {VEHICLES.map((v) => (
-                <Chip
+          </ScrollView>
+          <SectionHeader flush title={t('games.racing.car')} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
+            {VEHICLES.map((v) => {
+              const open = vehicleUnlocked(v.id, owned);
+              const on = vehicleId === v.id;
+              return (
+                <Pressable
                   key={v.id}
-                  label={td(`games.racing.cars.${v.id}.name`)}
-                  icon={vehicleUnlocked(v.id, owned) ? undefined : 'lock-closed'}
-                  selected={vehicleId === v.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={td(`games.racing.cars.${v.id}.name`)}
                   onPress={() => {
-                    if (vehicleUnlocked(v.id, owned)) {
+                    if (open) {
                       setLockedCar(null);
                       setPrefs({ vehicleId: v.id });
                     } else setLockedCar(v.id);
                   }}
-                />
-              ))}
-            </View>
-            <View style={[styles.option, styles.optionOn]}>
-              <Text variant="bodyStrong">{td(`games.racing.cars.${spec.id}.name`)}</Text>
+                  style={[styles.car, on && styles.carOn]}
+                >
+                  {open ? null : <Icon name="lock" size={16} color={colors.textSecondary} />}
+                  <Text variant="bodyStrong" tone={on ? 'onPrimary' : 'primary'} numberOfLines={2} style={styles.carName}>{td(`games.racing.cars.${v.id}.name`)}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+          {lockedCar ? <Text variant="caption" tone="secondary">{t('games.racing.carLocked', { car: td(`games.racing.cars.${lockedCar}.name`) })}</Text> : null}
+          <ListGroup>
+            <ListRow icon="trophy" title={t('games.racing.trackRecord')} subtitle={record_} onPress={() => router.push(ROUTES.racingLeaderboard({ track: prefs.trackId, laps: prefs.laps, mode: prefs.mode }))} />
+            <ListRow icon="sliders" title={t('games.racing.moreSettings')} subtitle={`${t('games.racing.lapsValue', { count: prefs.laps })} · ${td(`games.racing.modes.${prefs.mode}.name`)}`} onPress={() => setShowOptions(true)} />
+          </ListGroup>
+        </ScrollView>
+
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
+          <Button label={t('games.detail.shortCreate')} variant="secondary" flex onPress={() => router.push(ROUTES.gameNew('racing'))} />
+          <Button label={t('games.racing.start')} icon="play" flex onPress={start} />
+        </View>
+
+        <Sheet visible={showOptions} title={t('games.racing.moreSettings')} onClose={() => setShowOptions(false)}>
+          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={styles.sheet}>
+            <View style={styles.section}>
+              <Text variant="subheading">{td(`games.racing.cars.${spec.id}.name`)}</Text>
               <Text variant="caption" tone="secondary">{td(`games.racing.cars.${spec.id}.tagline`)}</Text>
               {(['speed', 'accel', 'handling', 'drift', 'nitro'] as const).map((k) => (
                 <View key={k} style={styles.statRow}>
@@ -228,63 +248,48 @@ export function RacingScreen() {
                   </View>
                 </View>
               ))}
+              <Text variant="caption" tone="muted">{t('games.racing.credits')}</Text>
             </View>
-            {lockedCar ? <Text variant="caption" tone="secondary">{t('games.racing.carLocked', { car: td(`games.racing.cars.${lockedCar}.name`) })}</Text> : null}
-            <Text variant="caption" tone="muted">{t('games.racing.credits')}</Text>
-          </View>
-
-          <View style={styles.section}>
-            <Text variant="subheading">{t('games.racing.paint')}</Text>
-            <PaintPicker spec={spec} selected={paint} owned={owned} onSelect={(i) => setPrefs({ paint: i })} />
-          </View>
-
-          <View style={styles.section}>
-            <Text variant="subheading">{t('games.racing.laps')}</Text>
-            <View style={styles.chips}>
-              {LAP_OPTIONS.map((n) => (
-                <Chip key={n} label={t('games.racing.lapsValue', { count: n })} selected={prefs.laps === n} onPress={() => setPrefs({ laps: n })} />
-              ))}
+            <View style={styles.section}>
+              <Text variant="subheading">{t('games.racing.paint')}</Text>
+              <PaintPicker spec={spec} selected={paint} owned={owned} onSelect={(i) => setPrefs({ paint: i })} />
             </View>
-          </View>
-
-          <View style={styles.section}>
-            <Text variant="subheading">{t('games.racing.orientation.label')}</Text>
-            <View style={styles.chips}>
-              <Chip label={t('games.racing.orientation.landscape')} selected={prefs.landscape} onPress={() => setPrefs({ landscape: true })} />
-              <Chip label={t('games.racing.orientation.portrait')} selected={!prefs.landscape} onPress={() => setPrefs({ landscape: false })} />
+            <View style={styles.section}>
+              <Text variant="subheading">{t('games.racing.laps')}</Text>
+              <View style={styles.chips}>
+                {LAP_OPTIONS.map((n) => (
+                  <Chip key={n} label={t('games.racing.lapsValue', { count: n })} selected={prefs.laps === n} onPress={() => setPrefs({ laps: n })} />
+                ))}
+              </View>
             </View>
-          </View>
-
-          <View style={styles.section}>
-            <Text variant="subheading">{t('games.racing.mode')}</Text>
-            <View style={styles.chips}>
-              {RACE_MODES.map((m) => (
-                <Chip key={m.id} label={td(`games.racing.modes.${m.id}.name`)} selected={prefs.mode === m.id} onPress={() => setPrefs({ mode: m.id })} />
-              ))}
+            <View style={styles.section}>
+              <Text variant="subheading">{t('games.racing.mode')}</Text>
+              <View style={styles.chips}>
+                {RACE_MODES.map((m) => (
+                  <Chip key={m.id} label={td(`games.racing.modes.${m.id}.name`)} selected={prefs.mode === m.id} onPress={() => setPrefs({ mode: m.id })} />
+                ))}
+              </View>
+              <Text variant="caption" tone="secondary">{td(`games.racing.modes.${prefs.mode}.tagline`)}</Text>
             </View>
-            <Text variant="caption" tone="secondary">{td(`games.racing.modes.${prefs.mode}.tagline`)}</Text>
-          </View>
-
-          <View style={styles.section}>
-            <Text variant="subheading">{t('games.racing.quality')}</Text>
-            <View style={styles.chips}>
-              {QUALITY_LEVELS.map((q) => (
-                <Chip key={q} label={td(`games.racing.qualityLevels.${q}`)} selected={prefs.quality === q} onPress={() => setPrefs({ quality: q as QualityLevel })} />
-              ))}
+            <View style={styles.section}>
+              <Text variant="subheading">{t('games.racing.orientation.label')}</Text>
+              <View style={styles.chips}>
+                <Chip label={t('games.racing.orientation.landscape')} selected={prefs.landscape} onPress={() => setPrefs({ landscape: true })} />
+                <Chip label={t('games.racing.orientation.portrait')} selected={!prefs.landscape} onPress={() => setPrefs({ landscape: false })} />
+              </View>
             </View>
-          </View>
-
-          <Text variant="captionStrong" tone="secondary">{best ? t('games.racing.bestLabel', { time: formatLapTime(best.timeMs) }) : t('games.racing.noBest')}</Text>
-          <Text variant="caption" tone="muted">{t('games.racing.controls.hint')}</Text>
-          <Button label={t('games.racing.start')} icon="flag-outline" onPress={start} fullWidth />
-          <Button
-            label={t('games.racingRoom.detail.board')}
-            icon="trophy-outline"
-            variant="ghost"
-            onPress={() => router.push(ROUTES.racingLeaderboard({ track: prefs.trackId, laps: prefs.laps, mode: prefs.mode }))}
-            fullWidth
-          />
-        </ScrollView>
+            <View style={styles.section}>
+              <Text variant="subheading">{t('games.racing.quality')}</Text>
+              <View style={styles.chips}>
+                {QUALITY_LEVELS.map((q) => (
+                  <Chip key={q} label={td(`games.racing.qualityLevels.${q}`)} selected={prefs.quality === q} onPress={() => setPrefs({ quality: q as QualityLevel })} />
+                ))}
+              </View>
+            </View>
+            <Text variant="caption" tone="muted">{t('games.racing.practiceNote')}</Text>
+            <Text variant="caption" tone="muted">{t('games.racing.controls.hint')}</Text>
+          </ScrollView>
+        </Sheet>
       </View>
     );
   }

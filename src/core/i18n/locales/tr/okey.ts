@@ -1,6 +1,5 @@
 export default {
   title: 'Okey',
-  subtitle: 'Klasik Okey ve 101 Okey',
   you: 'Sen',
   signIn: 'Çevrimiçi masalar için giriş yapmalısın. Bilgisayara karşı oyun girişsiz de çalışır.',
   server: {
@@ -15,13 +14,12 @@ export default {
   noBackend: 'Çevrimiçi masalar için oyun sunucusu ve hesap gerekir; bu derlemede arka uç yok. Bilgisayara karşı oyun çalışır.',
   card: {
     title: 'Okey',
-    subtitle: 'Klasik ve 101 Okey: gerçek oyuncularla veya bilgisayara karşı',
   },
   mode: {
     classic: 'Klasik Okey',
-    classicHint: 'Elini bitir: seri ve perlerle ya da 7 çiftle. Okey atarak bitirmek puanı katlar.',
     e101: '101 Okey',
-    e101Hint: '101 puanla aç, taşları işle, en az ceza puanı alan kazanır.',
+    classicShort: 'Klasik',
+    e101Short: '101',
   },
   badge: {
     single: 'Tek',
@@ -35,7 +33,7 @@ export default {
     hands_other: '{{count}} el',
   },
   level: { easy: 'Kolay', medium: 'Orta', hard: 'Zor' },
-  section: { server: 'Oyun sunucusu', rules: 'Masa kuralları', play: 'Oyna', practice: 'Bilgisayara karşı', tables: 'Açık masalar', stats: 'Okey istatistiklerim' },
+  section: { server: 'Oyun sunucusu', rules: 'Masa kuralları', tables: 'Açık masalar', stats: 'Okey istatistiklerim' },
   form: {
     mode: 'Oyun türü',
     team: 'Oyuncu düzeni',
@@ -59,12 +57,13 @@ export default {
     openPairsBtn: 'Çift Aç',
     takeBack: 'Geri Topla',
     addTiles: 'Taşları İşle',
+    bots: 'Botlara karşı',
+    setUp: 'Masa kur',
   },
-  join: { label: 'Masa kodu', helper: 'Arkadaşının verdiği kod', button: 'Katıl' },
+  join: { title: 'Kodla katıl', label: 'Masa kodu', helper: 'Arkadaşının verdiği kod', button: 'Katıl' },
   practice: {
     note: 'Bu telefonda, internetsiz oynanır. Sonuçlar kaydedilmez ve istatistiğe girmez.',
     level: 'Bilgisayar seviyesi',
-    start: 'Oyunu başlat',
   },
   filter: {
     show: 'Filtreler',
@@ -87,6 +86,8 @@ export default {
     emptyHint: 'Bir masa kur veya hızlı oyuna gir.',
     offline: 'Masaları görmek için sunucuya bağlanmalısın.',
     seats: '{{humans}} oyuncu, {{free}} boş koltuk',
+    withSpace_one: '{{count}} masada yer var',
+    withSpace_other: '{{count}} masada yer var',
   },
   stats: {
     games: 'Oyun',
@@ -262,5 +263,10 @@ export default {
     text_too_long: 'Mesaj çok uzun.',
     bad_version: 'Uygulamayı güncelle.',
     server_closing: 'Sunucu yeniden başlıyor, birazdan tekrar dene.',
+  },
+  view: {
+    title: 'Masa görünümü',
+    three: '3D',
+    top: 'Üstten',
   },
 } as const;

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { ActionMenu, Avatar, Button, Card, Icon, Notice, Sheet, Text } from '@/shared/components';
+import { ActionMenu, Avatar, Button, Card, Icon, IconButton, ListGroup, ListRow, NavBar, Notice, Sheet, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { GAME_MANIFESTS, sanitizeSettings } from '../engine/catalog';
@@ -15,32 +15,27 @@ import { autoStartTexts, gameName, gameTexts, personName, settingLabel, settingV
 import { useCountdown } from '../hooks/useGameRoom';
 import { gamesService } from '../services';
 
-import { InvitePanel } from './InvitePanel';
-import { ShareToChatPanel } from './ShareToChatPanel';
 import { ConnectionBadge } from './ConnectionBadge';
+import { InvitePanel } from './InvitePanel';
 import { PlayerList } from './PlayerList';
+import { RoomChat } from './RoomChat';
 import { SettingsForm } from './SettingsForm';
+import { ShareToChatPanel } from './ShareToChatPanel';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
-  header: { backgroundColor: t.colors.lobby, paddingHorizontal: 12, paddingBottom: 22, gap: 14 },
-  topRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
-  topTitle: { flex: 1 },
-  titleBlock: { paddingHorizontal: 8, gap: 6 },
-  codeBox: { marginHorizontal: 8, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: t.radius.button, backgroundColor: t.colors.lobbyWell },
-  codeText: { flex: 1, gap: 2 },
-  copyBtn: { height: 36, paddingHorizontal: 14, borderRadius: t.radius.buttonSmall, backgroundColor: t.colors.onLobby, alignItems: 'center' as const, justifyContent: 'center' as const },
-  iconHit: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
-  body: { padding: t.layout.screenPadding, gap: 14, paddingBottom: t.spacing.xxl },
-  playersHead: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
-  grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 10 },
-  seatWrap: { width: '48%' as const, flexGrow: 1 },
-  seat: { minHeight: 64, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingVertical: 10, paddingHorizontal: 12 },
-  seatBody: { flex: 1, minWidth: 0 },
-  empty: { width: '48%' as const, flexGrow: 1, height: 64, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 12, borderRadius: t.radius.xl, borderWidth: 1.5, borderStyle: 'dashed' as const, borderColor: t.colors.borderStrong },
-  well: { padding: 14, gap: 4, borderRadius: t.radius.xl, backgroundColor: t.colors.surfaceSecondary },
-  inner: { gap: t.spacing.md },
-  bar: { flexDirection: 'row' as const, gap: 10, paddingTop: 12, paddingHorizontal: t.layout.screenPadding, borderTopWidth: 1, borderTopColor: t.colors.border, backgroundColor: t.colors.background },
+  top: { paddingHorizontal: t.layout.screenPadding, paddingBottom: 10 },
+  body: { paddingHorizontal: t.layout.screenPadding, gap: 12, paddingBottom: 20 },
+  codeRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
+  grow: { flex: 1, minWidth: 0 },
+  code: { fontSize: 30, lineHeight: 38, fontWeight: '800' as const, letterSpacing: 6, fontVariant: ['tabular-nums' as const] },
+  row: { flexDirection: 'row' as const, gap: 10 },
+  seat: { minHeight: 120, borderRadius: 24, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, padding: 10, backgroundColor: t.colors.surface },
+  seatName: { fontSize: 13, lineHeight: 17, fontWeight: '700' as const },
+  seatState: { fontSize: 11, lineHeight: 15 },
+  empty: { borderWidth: 1.5, borderStyle: 'dashed' as const, borderColor: t.colors.borderStrong, backgroundColor: 'transparent', gap: 8 },
+  inner: { gap: t.spacing.md, paddingBottom: 8 },
+  bar: { flexDirection: 'row' as const, gap: 10, paddingTop: 10, paddingHorizontal: t.layout.screenPadding, borderTopWidth: 1, borderTopColor: t.colors.border, backgroundColor: t.colors.background },
 });
 
 type Run = <T>(call: () => Promise<{ ok: true; value: T } | { ok: false; error: { code: string; message: string } }>) => Promise<T | undefined>;
@@ -75,6 +70,8 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   const [copied, setCopied] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [showChat, setShowChat] = useState(false);
+  const [showHow, setShowHow] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Record<string, string | number>>(() => sanitizeSettings(room.gameId, room.settings));
   const [saved, setSaved] = useState(false);
@@ -133,85 +130,90 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
         ? t('games.lobby.readyToStart')
         : t('games.lobby.waitingForHost');
 
-  const summary = Object.entries(sanitizeSettings(room.gameId, room.settings))
-    .map(([k, v]) => `${settingLabel(k)}: ${settingValueLabel(k, v)}`)
+  const settings = sanitizeSettings(room.gameId, room.settings);
+  const summary = Object.entries(settings)
+    .filter(([k]) => k !== 'category')
+    .map(([k, v]) => (k === 'rounds' ? t('games.lobby.questions', { count: Number(v) }) : k === 'seconds' ? settingValueLabel(k, v) : `${settingLabel(k)}: ${settingValueLabel(k, v)}`))
     .join(' · ');
+  const topicLine = settings.category === undefined ? t('games.lobby.settings') : t('games.lobby.topicLine', { topic: settingValueLabel('category', settings.category) });
 
-  const readyCount = players.filter((p) => p.isReady || p.userId === room.hostId).length;
   const emptySeats = Math.max(0, Math.min(room.maxPlayers - players.length, 6));
+  const seats: (Participant | null)[] = [...players, ...Array.from({ length: emptySeats }, () => null)];
+  const seatRows = Array.from({ length: Math.ceil(seats.length / 2) }, (_, i) => seats.slice(i * 2, i * 2 + 2));
   const texts = gameTexts(room.gameId);
   const seatState = (p: Participant): { label: string; ok: boolean } => {
     if (!p.online) return { label: t('games.lobby.offline'), ok: false };
     if (p.userId === room.hostId) return { label: `${t('games.lobby.host')} · ${t('games.lobby.ready').toLowerCase()}`, ok: true };
     return p.isReady ? { label: t('games.lobby.ready'), ok: true } : { label: t('games.lobby.notReady'), ok: false };
   };
-  const seatName = (p: Participant) => (p.userId === me ? `${personName(p.user)} (${t('games.lobby.you').toLowerCase()})` : personName(p.user));
+
+  const seat = (p: Participant | null, key: string) => {
+    if (!p) {
+      return (
+        <Pressable key={key} accessibilityRole="button" accessibilityLabel={t('games.lobby.inviteShort')} onPress={() => setShowInvite(true)} style={[styles.seat, styles.empty, styles.grow]}>
+          <Icon name="plus" size={24} color={colors.textSecondary} />
+          <Text variant="caption" tone="secondary">{t('games.lobby.inviteShort')}</Text>
+        </Pressable>
+      );
+    }
+    const st = seatState(p);
+    const canManage = lobby.isHost && p.userId !== me;
+    return (
+      <Pressable key={p.userId} accessibilityRole={canManage ? 'button' : undefined} accessibilityLabel={canManage ? t('games.lobby.seatActions') : undefined} disabled={!canManage} onPress={() => setSeatMenu(p)} style={[styles.seat, styles.grow]}>
+        <Avatar name={personName(p.user)} uri={p.user?.avatarUrl ?? null} userId={p.userId} size={48} ring={st.ok} />
+        <Text variant="bodyStrong" numberOfLines={1} style={styles.seatName}>{personName(p.user)}</Text>
+        <Text variant="caption" numberOfLines={1} style={[styles.seatState, { color: st.ok ? colors.success : colors.textSecondary }]}>{st.label}</Text>
+        {PlayerTag ? <PlayerTag snapshot={snapshot} userId={p.userId} /> : null}
+      </Pressable>
+    );
+  };
 
   return (
     <View style={styles.root}>
-      <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
-        <View style={styles.topRow}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('games.lobby.leave')} onPress={onLeave} style={styles.iconHit}>
-            <Icon name="chevron-left" size={22} color={colors.onLobby} />
-          </Pressable>
-          <Text variant="subheading" style={[styles.topTitle, { color: colors.onLobby, fontSize: 15, lineHeight: 20 }]} numberOfLines={1}>{texts.name}</Text>
-          {connection ? <ConnectionBadge status={connection} /> : null}
-          {lobby.isHost ? (
-            <Pressable accessibilityRole="button" accessibilityLabel={t('games.lobby.settings')} onPress={() => { setSaved(false); setEditing((v) => !v); }} style={styles.iconHit}>
-              <Icon name="sliders" size={22} color={colors.onLobby} />
-            </Pressable>
-          ) : null}
-        </View>
-        <View style={styles.titleBlock}>
-          <Text variant="display" style={{ color: colors.onLobby, fontSize: 30, lineHeight: 36, letterSpacing: -0.6 }} numberOfLines={2}>{room.name}</Text>
-          {summary ? <Text variant="caption" style={{ color: colors.onLobbyDim, fontSize: 14, lineHeight: 20 }}>{summary}</Text> : null}
-        </View>
-        {room.code ? (
-          <View style={styles.codeBox}>
-            <View style={styles.codeText}>
-              <Text variant="overline" style={{ color: colors.onLobbyDim }}>{t('games.lobby.code')}</Text>
-              <Text variant="heading" selectable style={{ color: colors.onLobby, letterSpacing: 2, fontVariant: ['tabular-nums'] }}>{room.code}</Text>
-            </View>
-            <Pressable accessibilityRole="button" onPress={() => void copy()} style={styles.copyBtn}>
-              <Text variant="captionStrong" style={{ color: colors.lobby }}>{copied ? t('games.lobby.copied') : t('games.lobby.copyCode')}</Text>
-            </Pressable>
-          </View>
-        ) : null}
+      <View style={[styles.top, { paddingTop: insets.top }]}>
+        <NavBar title={gameName(room.gameId)} onBack={onLeave} right={<IconButton icon="messages" label={t('games.lobby.chat')} onPress={() => setShowChat(true)} />} />
       </View>
 
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {error ? <Notice tone="error" message={error} /> : null}
-        <View style={styles.playersHead}>
-          <Text variant="subheading">{t('games.lobby.playersTitle')}</Text>
-          <Text variant="caption" tone="secondary">{t('games.lobby.playersMeta', { count: players.length, max: room.maxPlayers, ready: readyCount })}</Text>
-        </View>
-        <View style={styles.grid}>
-          {players.map((p) => {
-            const st = seatState(p);
-            const canManage = lobby.isHost && p.userId !== me;
-            return (
-              <Pressable key={p.userId} accessibilityRole={canManage ? 'button' : undefined} accessibilityLabel={canManage ? t('games.lobby.seatActions') : undefined} disabled={!canManage} onPress={() => setSeatMenu(p)} style={styles.seatWrap}>
-                <Card padded={false}>
-                  <View style={styles.seat}>
-                  <Avatar name={personName(p.user)} uri={p.user?.avatarUrl ?? null} size={40} />
-                  <View style={styles.seatBody}>
-                    <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15 }}>{seatName(p)}</Text>
-                    <Text variant="caption" style={{ color: st.ok ? colors.success : colors.textMuted, fontSize: 12, lineHeight: 16 }} numberOfLines={1}>{st.label}</Text>
-                    {PlayerTag ? <PlayerTag snapshot={snapshot} userId={p.userId} /> : null}
-                  </View>
-                  </View>
-                </Card>
-              </Pressable>
-            );
-          })}
-          {Array.from({ length: emptySeats }, (_, i) => (
-            <Pressable key={`e${i}`} accessibilityRole="button" onPress={() => setShowInvite(true)} style={styles.empty}>
-              <Icon name="plus" size={20} tone="secondary" />
-              <Text variant="bodyStrong" tone="secondary" style={{ fontSize: 15 }}>{t('games.lobby.inviteShort')}</Text>
-            </Pressable>
+        {connection === 'reconnecting' || connection === 'closed' ? <ConnectionBadge status={connection} /> : null}
+
+        {room.code ? (
+          <Card>
+            <View style={styles.codeRow}>
+              <View style={styles.grow}>
+                <Text variant="caption" tone="secondary" style={{ fontSize: 11 }}>{t('games.lobby.code')}</Text>
+                <Text variant="heading" selectable numberOfLines={1} adjustsFontSizeToFit style={styles.code}>{room.code}</Text>
+              </View>
+              <IconButton icon={copied ? 'check' : 'copy'} label={copied ? t('games.lobby.copied') : t('games.lobby.copyCode')} onPress={() => void copy()} />
+              <IconButton icon="send" variant="solid" label={t('games.lobby.shareToChat')} onPress={() => setShowShare(true)} />
+            </View>
+          </Card>
+        ) : null}
+
+        <View style={{ gap: 10 }}>
+          {seatRows.map((pair, i) => (
+            <View key={i} style={styles.row}>
+              {pair.map((p, j) => seat(p, `e${i}-${j}`))}
+              {pair.length === 1 ? <View style={styles.grow} /> : null}
+            </View>
           ))}
         </View>
-        <Text variant="caption" tone="secondary">{waiting}</Text>
+
+        {Extra ? <Extra snapshot={snapshot} me={me} /> : null}
+
+        <ListGroup>
+          <ListRow icon="smile" title={t('games.lobby.howTo')} onPress={() => setShowHow(true)} />
+          <ListRow
+            icon="gear"
+            title={summary || t('games.lobby.settings')}
+            subtitle={topicLine}
+            onPress={lobby.isHost ? () => { setSaved(false); setEditing(true); } : undefined}
+          />
+        </ListGroup>
+
+        {saved ? <Notice tone="success" message={t('games.lobby.settingsSaved')} /> : null}
+        {autoStart || !lobby.canStart ? <Text variant="caption" tone="secondary">{waiting}</Text> : null}
 
         {spectators.length > 0 ? (
           <>
@@ -219,47 +221,21 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
             <PlayerList people={spectators} hostId={room.hostId} me={me} canKick={lobby.isHost} onKick={kick} />
           </>
         ) : null}
-
-        {Extra ? <Extra snapshot={snapshot} me={me} /> : null}
-
-        {saved ? <Notice tone="success" message={t('games.lobby.settingsSaved')} /> : null}
-        {editing ? (
-          <Card>
-            <View style={styles.inner}>
-              <Text variant="subheading">{t('games.lobby.settings')}</Text>
-              <SettingsForm gameId={room.gameId} value={draft} onChange={setDraft} />
-              <Button label={t('games.lobby.saveSettings')} loading={busy} onPress={() => void save()} />
-            </View>
-          </Card>
-        ) : null}
-
-        {texts.description ? (
-          <View style={styles.well}>
-            <Text variant="bodyStrong" style={{ fontSize: 15 }}>{t('games.lobby.howTo')}</Text>
-            <Text variant="caption" tone="secondary">{texts.description}</Text>
-          </View>
-        ) : null}
       </ScrollView>
 
-      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 12) + 10 }]}>
-        <View style={{ flex: 1 }}>
-          <Button label={t('games.lobby.shareToChat')} variant="secondary" fullWidth onPress={() => setShowShare(true)} />
-        </View>
+      <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
+        <Button label={t('games.lobby.leaveShort')} variant="secondary" onPress={onLeave} />
         {myRole === 'player' && !lobby.isHost ? (
-          <View style={{ flex: 1.3 }}>
-            <Button
-              label={snapshot.me?.isReady ? t('games.lobby.setNotReady') : t('games.lobby.setReady')}
-              variant={snapshot.me?.isReady ? 'ghost' : 'primary'}
-              fullWidth
-              loading={busy}
-              onPress={() => void run(() => gamesService.setReady(room.id, !snapshot.me?.isReady))}
-            />
-          </View>
+          <Button
+            label={snapshot.me?.isReady ? t('games.lobby.setNotReady') : t('games.lobby.setReady')}
+            variant={snapshot.me?.isReady ? 'secondary' : 'primary'}
+            flex
+            loading={busy}
+            onPress={() => void run(() => gamesService.setReady(room.id, !snapshot.me?.isReady))}
+          />
         ) : null}
         {lobby.isHost ? (
-          <View style={{ flex: 1.3 }}>
-            <Button label={t('games.lobby.start')} fullWidth loading={busy} disabled={!lobby.canStart} onPress={() => void run(() => gamesService.start(room.id))} />
-          </View>
+          <Button label={t('games.lobby.startShort')} flex loading={busy} disabled={!lobby.canStart} onPress={() => void run(() => gamesService.start(room.id))} />
         ) : null}
       </View>
 
@@ -268,6 +244,21 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
       </Sheet>
       <Sheet visible={showShare} title={t('games.lobby.shareToChat')} onClose={() => setShowShare(false)}>
         <ShareToChatPanel roomId={room.id} />
+      </Sheet>
+      <Sheet visible={showChat} title={t('games.lobby.chat')} onClose={() => setShowChat(false)}>
+        {showChat ? <RoomChat roomId={room.id} /> : null}
+      </Sheet>
+      <Sheet visible={showHow} title={t('games.lobby.howTo')} onClose={() => setShowHow(false)}>
+        <View style={styles.inner}>
+          <Text variant="body" tone="secondary">{texts.description}</Text>
+          {texts.rules.map((r) => <Text key={r} variant="body">{r}</Text>)}
+        </View>
+      </Sheet>
+      <Sheet visible={editing} title={t('games.lobby.settings')} onClose={() => setEditing(false)}>
+        <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={styles.inner}>
+          <SettingsForm gameId={room.gameId} value={draft} onChange={setDraft} />
+          <Button label={t('games.lobby.saveSettings')} loading={busy} onPress={() => void save()} />
+        </ScrollView>
       </Sheet>
       <ActionMenu
         visible={seatMenu !== null}

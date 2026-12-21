@@ -55,9 +55,11 @@ export interface ColorPalette {
   heroBg: string;
   heroWord: string;
   /** Game cover blocks (white content on every one). */
-  covers: { okey: string; trivia: string; words: string; memory: string; subway: string; racing: string; nightfall: string };
+  covers: { okey: string; trivia: string; words: string; memory: string; subway: string; racing: string; nightfall: string; coin: string };
   /** Avatar stage: warm studio light behind a 3D avatar (centre, middle, edge). */
   stage: readonly [string, string, string];
+  /** Cream Okey tiles on the green hero (the same in both themes: it is a picture of the table). */
+  okeyTile: { face: string; edge: string; red: string; blue: string };
   /** Round controls floating on the 3D room (same in both themes: the room is always a dark scene). */
   /** The one dark feature card (quick match) and its text, identical in both themes. */
   feature: string;
@@ -86,7 +88,8 @@ export interface ColorPalette {
 }
 
 const ACCENTS = ['#5B3FD6', '#0E6E8C', '#8A2F6B', '#6B4A0E', '#2F6B4A', '#8C3A2A'] as const;
-const COVERS = { okey: '#1E5B45', trivia: '#5B3FD6', words: '#8A2F6B', memory: '#0E5C76', subway: '#7A3D12', racing: '#2B3A9E', nightfall: '#5A1F1F' };
+const COVERS = { okey: '#1E5B45', trivia: '#5B3FD6', words: '#8A2F6B', memory: '#0E5C76', subway: '#7A3D12', racing: '#2B3A9E', nightfall: '#5A1F1F', coin: '#6B4A0E' };
+const OKEY_TILE = { face: '#FBF7EC', edge: '#CFC6AE', red: '#B4232E', blue: '#14304F' };
 const PHOTO = { photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF', neutralAccent: '#3A3A52' };
 
 export const darkColors: ColorPalette = {
@@ -137,6 +140,7 @@ export const darkColors: ColorPalette = {
   knob: '#0B0D05',
   accents: ACCENTS,
   covers: COVERS,
+  okeyTile: OKEY_TILE,
   ...PHOTO,
 };
 
@@ -188,5 +192,6 @@ export const lightColors: ColorPalette = {
   knob: '#0B0D05',
   accents: ACCENTS,
   covers: COVERS,
+  okeyTile: OKEY_TILE,
   ...PHOTO,
 };
