@@ -84,7 +84,7 @@ Two layouts were rendered from the 101 top camera with the same melds:
 "Herkes kendi perini kendi önüne açar, desteler ortada olur ... normal oyunda öyle oluyor." Rendered and recorded as the 3D layout:
 - every player lays their melds **in front of their own rack**, rows **parallel to that rack**, tiles **facing their owner** (as on a real table: the left and right
   players' melds read sideways, the player across upside down);
-- a seat's melds start in one row centred about 0.34 m from the table centre (between the rack and the pile) and wrap toward the centre (about 0.44 m per row);
+- **one meld per row, stacked one under the other** (owner, 2026-12-21: "açtığı her elde her per alt alta olmalı"): the first meld next to the owner's rack (about 0.37 m from the centre), each next meld one row (about 4.9 cm) closer to the centre, all aligned to the owner's left; pairs the same way, one pair per row;
 - an owner-colour line under every meld; işlek cells glow at both ends of a meld that can take the selected tile;
 - the **draw pile and the indicator in the middle**, the four discards in the corners;
 - my rack stays fixed to the camera at the bottom of the screen; camera about 50-55° down from above my seat.
