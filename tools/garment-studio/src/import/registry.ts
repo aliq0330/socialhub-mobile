@@ -242,5 +242,5 @@ export function registryChanges(texts: Record<RegistryFile, string>, pkg: Checke
   };
 }
 
-/** The limit of the whole `assets/avatars` folder (RULES M.3, tested by the app). */
-export const AVATAR_FOLDER_LIMIT = 6 * 1024 * 1024;
+/** The limit of the whole `assets/avatars` folder (RULES M.3, tested by the app): 8.5 MB since 2026-12-21 (owner's request for the puffer coat). */
+export const AVATAR_FOLDER_LIMIT = 8.5 * 1024 * 1024;

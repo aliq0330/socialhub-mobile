@@ -6,7 +6,7 @@
  * The package is the file the studio's "İndir" saves, or the asset its "Gönder" uploads (read with the artifact tools and saved to a
  * file). It is checked (`registry.ts`), its files are written to `assets/avatars/clothes/` and the garment is registered in the
  * app's lists, its two names and `assets/avatars/THIRD_PARTY.md`. Nothing is written when a check fails or the avatar folder would
- * pass its 6 MB limit. `--replace` writes new files (and names) for a garment that is already registered.
+ * pass its limit (8.5 MB, RULES M.3). `--replace` writes new files (and names) for a garment that is already registered.
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -48,7 +48,7 @@ try {
   const mb = (b: number) => `${(b / 1024 / 1024).toFixed(2)} MB`;
   console.log(`${pkg.id} (${pkg.sex}, ${pkg.slot}): ${triangles} triangles, GLB ${(pkg.glb.length / 1024).toFixed(0)} KB, pictures ${(pkg.base.length / 1024).toFixed(0)} + ${(pkg.normal.length / 1024).toFixed(0)} KB, hides ${hidden} body triangles`);
   console.log(`assets/avatars: ${mb(after)} after the import (limit ${mb(AVATAR_FOLDER_LIMIT)})`);
-  if (after >= AVATAR_FOLDER_LIMIT) throw new Error('the avatar folder would pass its 6 MB limit (RULES M.3): the owner decides (a higher limit, smaller pictures, or another garment out)');
+  if (after >= AVATAR_FOLDER_LIMIT) throw new Error(`the avatar folder would pass its ${mb(AVATAR_FOLDER_LIMIT)} limit (RULES M.3): the owner decides (a higher limit, smaller pictures, or another garment out)`);
   const changed = registryChanges(texts, pkg, triangles);
   if (dry) {
     console.log('dry run: nothing written');

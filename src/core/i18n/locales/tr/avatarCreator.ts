@@ -68,6 +68,7 @@ export default {
   cloth: {
     female_top_beige_knit: "Bej örgü üst",
     male_sweater_taupe_knit: "Vizon örgü kazak",
+    female_top_navy_puffer_coat: "Lacivert puf mont",
   },
   wing: {
     celestial: "Göksel kanatlar",

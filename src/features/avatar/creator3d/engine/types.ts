@@ -34,7 +34,7 @@ export const AVATAR_CLIPS = [
 export type AvatarClipId = (typeof AVATAR_CLIPS)[number];
 
 /** The garments in `assets/avatars/clothes/` (data: shown to people through `avatarCreator.cloth.<id>`). */
-export const CLOTH_IDS = ['female_top_beige_knit', 'male_sweater_taupe_knit'] as const;
+export const CLOTH_IDS = ['female_top_beige_knit', 'male_sweater_taupe_knit', 'female_top_navy_puffer_coat'] as const;
 export type ClothId = (typeof CLOTH_IDS)[number];
 
 /** Where a garment is worn. One garment per slot; the order is the order they are drawn and listed in. */

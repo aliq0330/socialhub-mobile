@@ -1153,13 +1153,26 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
   - **Kapatılamayan açık iş:** telefonda deneme (telefon gerekiyor; `DEVICE_TESTED` verilemez).
 - **Test sonuçları (açık işler):** `npx tsc --noEmit` temiz; `npm test` 1553/1553 (yeni 8 test: `tween.test.ts` 5, `room.test.ts` 3); `npm run i18n:check` 63/63; `src/features/okey` lint 0 hata, uyarı sayısı değişmedi (34). Web dışa aktarımı masaüstü Chromium'da (SwiftShader) 844x390: klasik oyunda arka plan, skor tablosu açma/kapama, desteden çekme ve atma animasyonu (oyun saati 7 kat yavaşlatılarak kareler yakalandı: taş üstten ıstakaya iniyor, atılan taş köşeye uçuyor); 101 oyununda 9 tur, bilgisayarların perleri açıldıktan sonra yakından bakma ve geri dönme (ilk denemede perler çapraz görünüyordu ve şerit rozetlerin üstüne biniyordu, ikisi düzeltildi), 2D→3D geçişi, ikinci ele geçiş (dağıtma) hatasız. **Telefonda denenmedi** (`UI_ONLY`): hareket sırasında kare hızı, Expo Go'da `DataTexture` mipmap'leri bilinmiyor; çevrimiçi masada gerçek oyuncularla denenmedi.
 
+## 10cb. Kadın için Meshy puf mont: üretildi, bedene oturtuldu, listeye eklendi (2026-12-21, dal `claude/exciting-goldberg-3cpdsi`, sahibin istekleri: "kadın için mont üretsene bi tane" ve "Sen giydir ama bu mont ona göre yap kadin için listeye ekle ve merge et")
+- **Durum:** `female_top_navy_puffer_coat` ("Lacivert puf mont" / "Navy puffer coat") kadının ikinci üst giysisi olarak kayıtlı; PR ile `main`e birleştirildi (PR bağlantısı bölüm 9'da). Telefonda görülmedi (`UI_ONLY`).
+- **Meshy:** metinden 3D, sadece giysi (içinde beden yok), kollar yana açık. Önizleme `01a299cb-5d4b-7555-b425-2afe95a69dee` (meshy-7.5), doku `01a299cc-6ca8-765f-9692-a0ac35d149fc` (meshy-7, PBR 2k); 30.000 üçgen, 4,5 MB. Bakiye 686 → 656 (**30 kredi**). Kaynak GLB repoya konmadı (M.3).
+- **Oturtma:** Giysi Atölyesi'nin kendi motoru (`FitJob` + paket, worker) başsız Chromium'da çalıştırıldı; ayarlar: 7.000 üçgen bütçesi, bolluk 0,35, deri payı 12 mm, etek payı 20 mm, yumuşatma 14, boy x1,08. Sonuç 9.148 üçgen (kalın kenarlarla), deri içinde **0** nokta, 4.298 gövde üçgeni gizli, GLB 569 KB, resimler 43 + 219 KB. İlk denemeler: 10.000 ve 8.000 üçgen GLB sınırını (600 KB) geçti; boy x1,2 yürürken etekte açıldı; boy x1,0'da 12-21 nokta deri içindeydi. Renk resminde fermuar ve astarın açık gri parçaları (piksellerin %1,6'sı) oturtmada dalgalandığı için koyu metal tonuna çekildi. `npm run studio:import` ile içe aktarıldı.
+- **Değişen kurallar/testler:** `assets/avatars` sınırı 7,5 → **8,5 MB** (klasör şimdi 7,6 MB; uygulama testi + içe aktarıcı, içe aktarıcıdaki 6 MB eski kalmıştı); üst giysinin en alt noktası y 0,85 → 0,75 (mont uyluğa iner); içe aktarma testi kayıttaki son giysinin adına bağlıydı, genelleştirildi. RULES M.3 ve M.5 (sahip isterse Claude'un giysiyi kendisinin üretip oturtma yolu), `docs/AVATAR-CREATOR.md`, `docs/GARMENT-STUDIO.md`, sözlük satırı.
+- **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1553/1553**; `npm run studio:check` 31/31; `npm run i18n:check` geçti; avatar ve içe aktarıcı lint 0 hata. **Görsel:** atölye görüntüleyicisinde ve uygulamanın giydirme yöntemiyle (gövde iskeletine bağlama + gizli deri maskesi, three.js, masaüstü Chromium yazılım WebGL) içe aktarılan dosyalarla önden, yandan, arkadan, yakından; Idle, Walking, Running, Sit_and_Drink, Cheer. Görüntüler sohbette sahibe gösterildi (repoya resim konmadı).
+- **Doğrulanmadı:** uygulamanın kendi Karakter ekranı (Expo web ya da telefon), Expo Go'da yükleme süresi ve kare hızı. Bilinen sınır: mont "üst" yuvasında, kazağın üstüne giyilemez (dış giyim yuvası yok); koşarken etek içi bir an görünüyor (koyu).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-21 (yirmi sekizinci kayıt)
+- **Görev:** Kadın için Meshy ile puf mont üretildi, Giysi Atölyesi motoruyla bedene oturtuldu, listeye eklendi (bölüm 10cb); sahibin "listeye ekle ve merge et" onayıyla.
+- **Önemli dosyalar:** `assets/avatars/clothes/female_top_navy_puffer_coat*`, `src/features/avatar/creator3d/{engine/types.ts,engine/clothes.ts,runtime/avatarAssets.ts,__tests__/avatars.test.ts}`, çeviriler, `tools/garment-studio/src/import/{registry,cli}.ts`, `tools/garment-studio/__tests__/import.test.ts`, `RULES.md` M.3/M.5, `docs/AVATAR-CREATOR.md`, `docs/GARMENT-STUDIO.md`, `assets/avatars/THIRD_PARTY.md`.
+- **Son durum:** `tsc` temiz; `npm test` 1553/1553; `studio:check` 31/31; `i18n:check` geçti; masaüstü Chromium'da bedende çizildi; **telefonda denenmedi.**
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi yedinci kayıt)
 - **Görev:** Okey 3D açık işleri (taş hareketleri, rakip perlerine yakından bakma, kahvehane arka planı) ve masanın üstünde açılan skor tablosu (bölüm 10ca); sahibin "Yapınca merge et" onayıyla. PR #127'nin birleşmesi kaydedildi.
 - **Önemli dosyalar:** `src/features/okey/render3d/{tween,room,scene}.ts`, `src/features/okey/components/{ScoreBoard,Table3D,TableView}.tsx`, `art.ts`, `docs/OKEY-3D.md` §10, `docs/OKEY.md`.
 - **Son durum:** `tsc` temiz; `npm test` 1553/1553; `i18n:check` 63/63; lint 0 hata; masaüstü Chromium'da oynandı; **telefonda denenmedi.**
 
-**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi altıncı kayıt)
 - **Görev:** Okey 2D -> 3D geçiş animasyonu (bölüm 10ca); önce örnek video, sonra sahibin "Yap ve merge et" onayı. PR #125 ve #126'nın birleşmesi de kaydedildi.
 - **Önemli dosyalar:** `src/features/okey/render3d/{intro,scene}.ts`, `src/features/okey/components/{Table3D,TableView}.tsx`, `src/features/okey/client/tableViewPref.ts`, `docs/OKEY-3D.md` §10.

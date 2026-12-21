@@ -162,11 +162,11 @@ describe('texts: every animation has English and Turkish text', () => {
 
 describe('the avatar files (assets/avatars)', () => {
   const files = ['male.glb', 'female.glb', 'clips.glb', 'male_base.jpg', 'male_normal.jpg', 'male_mr.jpg', 'female_base.jpg', 'female_normal.jpg', 'female_mr.jpg', 'info.json'];
-  it('are all there, and a phone can carry them (the whole folder stays under 7.5 MB: 6 MB before the wings, which are 1.6 MB)', () => {
+  it('are all there, and a phone can carry them (the whole folder stays under 8.5 MB: 6 MB before the wings (1.6 MB), 7.5 MB before the woman\'s puffer coat (0.8 MB))', () => {
     for (const f of files) assert.ok(existsSync(join(AVATARS, f)), f);
     const sizeOf = (p: string): number => (statSync(p).isDirectory() ? readdirSync(p).reduce((sum, f) => sum + sizeOf(join(p, f)), 0) : statSync(p).size);
     const total = sizeOf(AVATARS);
-    assert.ok(total < 7.5 * 1024 * 1024, `${total} bytes`);
+    assert.ok(total < 8.5 * 1024 * 1024, `${total} bytes`);
   });
   it('each body is one skinned mesh on the 52-joint Mixamo skeleton, without pictures or animations inside (React Native cannot decode them)', () => {
     for (const sex of SEXES) {
@@ -206,12 +206,12 @@ describe('the avatar files (assets/avatars)', () => {
 });
 
 /**
- * Where each slot's garment may lie on the 1.9 m model (file units). A top: from the hips to the neck, sleeves ending at the wrist,
+ * Where each slot's garment may lie on the 1.9 m model (file units). A top: from the hips (a coat: the upper thigh, y 0.75) to the neck, sleeves ending at the wrist,
  * not over the hand (the woman's wrist is at x = 0.70, the man's at 0.72 with the hand from 0.74). A bottom: from the waist down to
  * the ankle, not below the sole. Shoes: round the feet. Hair: on the head, down to the shoulders at most.
  */
 const SLOT_RANGE: Record<ClothSlot, (sex: 'male' | 'female') => { minY: number; maxY: number; maxX: number }> = {
-  top: (sex) => ({ minY: 0.85, maxY: 1.7, maxX: sex === 'male' ? 0.725 : 0.7 }),
+  top: (sex) => ({ minY: 0.75, maxY: 1.7, maxX: sex === 'male' ? 0.725 : 0.7 }),
   bottom: () => ({ minY: 0.03, maxY: 1.25, maxX: 0.36 }),
   shoes: () => ({ minY: -0.02, maxY: 0.3, maxX: 0.3 }),
   hair: () => ({ minY: 1.2, maxY: 1.95, maxX: 0.3 }),
