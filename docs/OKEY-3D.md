@@ -80,6 +80,17 @@ Two layouts were rendered from the 101 top camera with the same melds:
   line under every meld, **all tiles turned to face the viewer** (never upside down). Reads like a real game; the melds of the player across are smaller (perspective).
   Needs a new pure layout (per seat zones, rows that wrap) instead of `meldGrid.ts` for the 3D view; işlek cells work the same (both ends of a meld).
 
+### Owner's choice (2026-12-21): the real-table layout
+"Herkes kendi perini kendi önüne açar, desteler ortada olur ... normal oyunda öyle oluyor." Rendered and recorded as the 3D layout:
+- every player lays their melds **in front of their own rack**, rows **parallel to that rack**, tiles **facing their owner** (as on a real table: the left and right
+  players' melds read sideways, the player across upside down);
+- a seat's melds start in one row centred about 0.34 m from the table centre (between the rack and the pile) and wrap toward the centre (about 0.44 m per row);
+- an owner-colour line under every meld; işlek cells glow at both ends of a meld that can take the selected tile;
+- the **draw pile and the indicator in the middle**, the four discards in the corners;
+- my rack stays fixed to the camera at the bottom of the screen; camera about 50-55° down from above my seat.
+Cost to watch: the opponents' melds are small and turned (about 10-14 px digits on a 844 x 390 screen). Planned help: tapping a seat's melds zooms the
+camera to that zone for a moment (or a long press shows them turned toward me in a sheet). The 2D table keeps the 13 x 13 grid.
+
 ## 4. Input and animation
 
 - **Tap:** raycast against the tile instances (instance id → tile id), the pile, the ground tile and (101) the grid cells. Same callbacks as today
