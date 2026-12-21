@@ -33,6 +33,7 @@ export default {
     resendVerificationEmail: 'Resend verification email',
     welcomeBack: 'Welcome back',
     or: 'or',
+    subtitle: 'Pick up where you left off.',
   },
   mockAuthService: {
     supabaseConfiguredSoAccountsUnavailabl: 'Supabase is not configured, so accounts are unavailable. You can continue in demo mode.',

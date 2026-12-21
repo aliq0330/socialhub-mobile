@@ -9,7 +9,7 @@ export function NotFoundScreen() {
   return (
     <Screen scroll={false} safeTop>
       <Text variant="heading" style={{ fontWeight: '800' }}>{t('auth.welcomeScreen.brand')}</Text>
-      <View style={{ paddingTop: 70 }}>
+      <View style={{ paddingTop: 106 }}>
       <EmptyState
         icon="compass-outline"
         title={t('home.notFoundScreen.pageFound')}

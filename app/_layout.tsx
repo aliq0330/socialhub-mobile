@@ -164,6 +164,8 @@ function RootStack() {
           <Stack.Screen name="reset-password" options={{ headerShown: false }} />
         </Stack.Protected>
 
+        <Stack.Screen name="+not-found" options={{ headerShown: false }} />
+
         {/* Email links land here in any state; the screen finishes the sign-in and routes onward. */}
         <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
       </Stack>

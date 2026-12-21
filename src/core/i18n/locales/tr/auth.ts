@@ -33,6 +33,7 @@ export default {
     resendVerificationEmail: 'Doğrulama e-postasını tekrar gönder',
     welcomeBack: 'Tekrar hoş geldin',
     or: 'ya da',
+    subtitle: 'Kaldığın yerden devam et.',
   },
   mockAuthService: {
     supabaseConfiguredSoAccountsUnavailabl: 'Supabase yapılandırılmadığı için hesaplar kullanılamıyor. Demo modunda devam edebilirsiniz.',

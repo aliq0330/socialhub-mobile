@@ -63,7 +63,7 @@ export function Button({ label, onPress, variant = 'primary', icon, loading, dis
         <>
           {icon ? <Icon name={icon} size={20} color={fg} /> : null}
           <View style={{ flexShrink: 1 }}>
-            <Text variant="bodyStrong" style={{ color: fg, fontSize: compact ? 13 : 15, fontWeight: '700', textAlign: 'center' }} numberOfLines={2}>
+            <Text variant="bodyStrong" style={{ color: fg, fontSize: 15, fontWeight: '700', textAlign: 'center' }} numberOfLines={2}>
               {label}
             </Text>
           </View>

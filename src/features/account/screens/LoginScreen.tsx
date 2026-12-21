@@ -41,7 +41,7 @@ export function LoginScreen() {
   };
 
   return (
-    <AuthLayout title={t('auth.loginScreen.welcomeBack')} subtitle={t('common.shared.signContinue')}>
+    <AuthLayout title={t('auth.loginScreen.welcomeBack')} subtitle={t('auth.loginScreen.subtitle')}>
       {error ? <Notice tone="error" message={error.message} /> : null}
       {error?.code === 'email_not_confirmed' ? (
         <Button label={t('auth.loginScreen.resendVerificationEmail')} variant="secondary" fullWidth loading={busy} onPress={() => void resend()} />

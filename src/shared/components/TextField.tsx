@@ -45,7 +45,7 @@ export interface TextFieldProps
 
 const createStyles = (t: Theme) => ({
   wrap: { gap: 6 },
-  label: { marginLeft: 4, color: t.colors.textSecondary, fontWeight: '600' as const },
+  label: { marginLeft: 4, lineHeight: 15, color: t.colors.textSecondary, fontWeight: '600' as const },
   box: {
     minHeight: t.layout.fieldHeight,
     flexDirection: 'row' as const,
