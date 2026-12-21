@@ -22,6 +22,8 @@ interface SheetProps {
   children: ReactNode;
   /** Dim the content behind (default). The 3D room passes false so the world stays visible. */
   dim?: boolean;
+  /** The drawn sheet is at least this high (the fixed sheet heights of the design). */
+  minHeight?: number;
 }
 
 /**
@@ -42,7 +44,7 @@ export function Sheet(props: SheetProps) {
   );
 }
 
-function DrawnSheet({ visible, title, onClose, children, dim = true }: SheetProps) {
+function DrawnSheet({ visible, title, onClose, children, dim = true, minHeight }: SheetProps) {
   const t = useT();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -63,7 +65,7 @@ function DrawnSheet({ visible, title, onClose, children, dim = true }: SheetProp
         >
           <Pressable onPress={() => undefined} style={{ maxHeight: '82%' }}>
             <View
-              style={{ flexShrink: 1, backgroundColor: colors.background, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 8, gap: 12 }}
+              style={{ flexShrink: 1, minHeight, backgroundColor: colors.background, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 8, gap: 12 }}
             >
               <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border }} />
               {title ? (

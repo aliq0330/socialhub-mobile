@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { formatDate, formatTime, useT } from '@/core/i18n';
+import { eventWhen, useT } from '@/core/i18n';
 import { useIsModuleAvailable } from '@/core/modules';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
@@ -22,8 +22,6 @@ const createStyles = (t: Theme) => ({
   columns: { flexDirection: 'row' as const, gap: 10 },
   column: { flex: 1, minWidth: 0, gap: 10 },
 });
-
-const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 /** The Explore tab: a search field, filters and every venue as a picture, with who is there or what is next. */
 export function ExploreScreen() {
@@ -44,9 +42,7 @@ export function ExploreScreen() {
     if (people(id) > 0) return t('explore.screen.people', { count: people(id) });
     const event = next(id);
     if (!event) return t('explore.screen.idle');
-    const start = new Date(event.startsAt);
-    if (sameDay(start, new Date())) return `${event.title} ${formatTime(start)}`;
-    return formatDate(start, start.getTime() - Date.now() < 7 * 86_400_000 ? 'weekdayLong' : 'medium');
+    return eventWhen(event.title, event.startsAt);
   };
 
   const shown = venuesOn ? filterVenueIds(types.map((v) => v.definition.id), filter, people) : [];

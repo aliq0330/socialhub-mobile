@@ -76,7 +76,7 @@ describe('data-driven text is translated in both languages', () => {
   it('translates emotes, event times and shared interaction labels', () => {
     setActiveLanguage('tr');
     assert.equal(EMOTES.find((e) => e.id === 'wave')!.label, 'El salla');
-    assert.equal(EMOTES.find((e) => e.id === 'clap')!.label, 'Alkışla');
+    assert.equal(EMOTES.find((e) => e.id === 'clap')!.label, 'Alkış');
     setActiveLanguage('en');
     assert.equal(EMOTES.find((e) => e.id === 'wave')!.label, 'Wave');
     const soon = { id: 'e', status: 'scheduled', startsAt: new Date(Date.now() + 30 * 60_000 + 5_000).toISOString() } as Parameters<typeof eventTimeLabel>[0];

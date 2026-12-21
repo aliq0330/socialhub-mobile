@@ -3,6 +3,7 @@ import { withModuleGate, type FeatureModule } from '@/core/modules';
 import { GraphicsSettingsSection } from './components/GraphicsSettingsSection';
 import { HomeHero } from './components/HomeHero';
 import { manifest } from './manifest';
+import { CodeJoinScreen as CodeJoinScreenBase } from './screens/CodeJoinScreen';
 import { CreateRoomScreen as CreateRoomScreenBase } from './screens/CreateRoomScreen';
 import { JoinRoomScreen as JoinRoomScreenBase } from './screens/JoinRoomScreen';
 import { RoomsListScreen as RoomsListScreenBase } from './screens/RoomsListScreen';
@@ -23,6 +24,7 @@ export const WorldVenueScreen = withModuleGate(manifest.id, WorldVenueScreenBase
 export const WorldRoomsScreen = withModuleGate(manifest.id, RoomsListScreenBase);
 export const WorldCreateRoomScreen = withModuleGate(manifest.id, CreateRoomScreenBase);
 export const WorldJoinRoomScreen = withModuleGate(manifest.id, JoinRoomScreenBase);
+export const WorldCodeJoinScreen = withModuleGate(manifest.id, CodeJoinScreenBase);
 export const WorldScreen = withModuleGate(manifest.id, WorldScreenBase);
 
 // Public API for other modules.

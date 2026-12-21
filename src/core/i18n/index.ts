@@ -5,6 +5,7 @@ export { useLanguage, useT, useTDynamic, type TFunction, type TText } from './us
 export { useLanguageStore } from './languageStore.ts';
 export {
   formatCompactNumber,
+  eventWhen,
   formatDate,
   formatDateTime,
   formatNumber,

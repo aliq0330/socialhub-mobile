@@ -58,7 +58,6 @@ export default {
     create: 'Create',
     createAccount: 'Create account',
     createRoom: 'Create a room',
-    dance: 'Dance',
     decline: 'Decline',
     demoMode: 'Demo mode',
     doPermissionDo: 'You do not have permission to do that.',
@@ -78,7 +77,6 @@ export default {
     join: 'Join',
     joinRoom: 'Join room',
     leaveRoom: 'Leave room',
-    live: 'Live',
     liveRooms: 'No live rooms',
     locked: 'Locked',
     messages: 'Messages',
@@ -115,6 +113,7 @@ export default {
     voiceRooms: 'Voice rooms',
     wave: 'Wave',
     you: 'You',
+    joinWithCode: 'Join with code',
   },
   textField: {
     show: 'Show',

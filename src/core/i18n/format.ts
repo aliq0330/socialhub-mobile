@@ -39,6 +39,13 @@ export function formatDateTime(value: Date | string | number, language?: Languag
   return `${formatDate(value, 'medium', language, timeZone)}, ${formatTime(value, language, timeZone)}`;
 }
 
+/** The short line under a venue picture: the event and its time when it is today, the weekday within a week, else the date. */
+export function eventWhen(title: string, startsAt: Date | string, now = new Date(), language?: Language): string {
+  const start = new Date(startsAt);
+  if (start.toDateString() === now.toDateString()) return `${title} ${formatTime(start, language)}`;
+  return formatDate(start, start.getTime() - now.getTime() < 7 * 86_400_000 ? 'weekdayLong' : 'medium', language);
+}
+
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions, language?: Language): string {
   return new Intl.NumberFormat(locale(language), options).format(value);
 }

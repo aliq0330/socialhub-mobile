@@ -9,7 +9,7 @@ import { createBuiltInLayoutRegistry, type WorldLayoutRegistry } from '../../eng
 import { systemScheduler } from '../../engine/scheduler.ts';
 import type { PlayerInfo, RoomId } from '../../engine/types.ts';
 import { WorldEngine } from '../../engine/worldEngine.ts';
-import type { ChatMessage, ChatStatus, CreateEventInput, RoomAdminService, RoomChatService, RoomSettingsInput, WorldEventsService } from '../types.ts';
+import type { ChatMessage, ChatStatus, CreateEventInput, RoomAdminService, RoomChatService, RoomExtrasService, RoomFace, RoomSettingsInput, WorldEventsService } from '../types.ts';
 import type { WorldEvent } from '../../engine/worldEvents.ts';
 import { translate } from '../../../../core/i18n/translate.ts';
 
@@ -223,6 +223,37 @@ export class DemoAdminService implements RoomAdminService {
   }
   async invite(): Promise<RoomResult<true>> {
     return this.ok();
+  }
+}
+
+/** Demo codes and favourites live in memory only. */
+export class DemoExtrasService implements RoomExtrasService {
+  private readonly world: DemoWorld;
+  private readonly favs = new Set<string>();
+  constructor(world: DemoWorld) {
+    this.world = world;
+  }
+  private codeOf(roomId: string): string {
+    return roomId.replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase().padStart(6, 'X');
+  }
+  async roomCode(roomId: RoomId): Promise<RoomResult<string | null>> {
+    return { ok: true, value: this.codeOf(roomId) };
+  }
+  async redeemCode(code: string): Promise<RoomResult<RoomId | null>> {
+    const wanted = code.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    const found = this.world.layouts.list().flatMap((l) => this.world.backend.list(l.venueId)).find((r) => this.codeOf(r.id) === wanted);
+    return { ok: true, value: found?.id ?? null };
+  }
+  async roomFaces(): Promise<RoomResult<Record<RoomId, RoomFace[]>>> {
+    return { ok: true, value: {} };
+  }
+  async favorites(): Promise<RoomResult<string[]>> {
+    return { ok: true, value: [...this.favs] };
+  }
+  async setFavorite(_userId: string, venueId: string, on: boolean): Promise<RoomResult<true>> {
+    if (on) this.favs.add(venueId);
+    else this.favs.delete(venueId);
+    return { ok: true, value: true };
   }
 }
 

@@ -722,7 +722,7 @@ export default {
     civic: 'Kamusal',
     entertainment: 'Eğlence',
     dining: 'Yeme-içme',
-    social: 'Buluşma',
+    social: 'Sosyal',
     outdoor: 'Açık hava',
     sports: 'Spor',
     custom: 'Özel',

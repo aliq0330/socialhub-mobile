@@ -58,7 +58,6 @@ export default {
     create: 'Oluştur',
     createAccount: 'Hesap oluştur',
     createRoom: 'Oda oluştur',
-    dance: 'Dans et',
     decline: 'Reddet',
     demoMode: 'Demo modu',
     doPermissionDo: 'Bunu yapma izniniz yok.',
@@ -78,7 +77,6 @@ export default {
     join: 'Katıl',
     joinRoom: 'Odaya katıl',
     leaveRoom: 'Odadan ayrıl',
-    live: 'Canlı',
     liveRooms: 'Canlı oda yok',
     locked: 'Kilitli',
     messages: 'Mesajlar',
@@ -115,6 +113,7 @@ export default {
     voiceRooms: 'Sesli odalar',
     wave: 'El salla',
     you: 'Siz',
+    joinWithCode: 'Koda katıl',
   },
   textField: {
     show: 'Göster',

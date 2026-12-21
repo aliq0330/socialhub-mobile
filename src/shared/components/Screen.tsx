@@ -27,6 +27,8 @@ interface ScreenProps {
   contentContainerStyle?: ScrollViewProps['contentContainerStyle'];
   /** Space between the screen's blocks (default 24). */
   gap?: number;
+  /** Fixed bar under the scrolling content (the screen's main button). */
+  footer?: ReactNode;
 }
 
 const createStyles = (t: Theme) => ({
@@ -41,6 +43,7 @@ const createStyles = (t: Theme) => ({
     paddingTop: t.spacing.xs,
   },
   headerTitles: { flex: 1, gap: t.spacing.xxs },
+  footer: { paddingTop: 10, paddingHorizontal: t.layout.screenPadding, gap: 10, borderTopWidth: 1, borderTopColor: t.colors.border, backgroundColor: t.colors.background },
 });
 
 /** Base container for every screen: background, safe areas, scrolling, title. */
@@ -55,6 +58,7 @@ export function Screen({
   onRefresh,
   contentContainerStyle,
   gap,
+  footer,
 }: ScreenProps) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -63,7 +67,7 @@ export function Screen({
   const tabBarHeight = useTabBarSpace();
   const { mode } = useGlass();
   const glassy = mode !== 'flat';
-  const bottomPadding = { paddingBottom: 32 + tabBarHeight };
+  const bottomPadding = { paddingBottom: footer ? 20 : 32 + tabBarHeight };
   const topPadding = safeTop ? insets.top + 4 : 8;
   const gapStyle = gap === undefined ? null : { gap };
 
@@ -113,6 +117,15 @@ export function Screen({
       {children}
     </ScrollView>
   );
+
+  if (footer) {
+    return (
+      <View style={styles.root}>
+        {scroller}
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + tabBarHeight }]}>{footer}</View>
+      </View>
+    );
+  }
 
   // With glass on, the colour glows sit behind a transparent scroller; flat keeps the single scroller exactly as before.
   return glassy ? (
