@@ -1,6 +1,10 @@
 # Handoff: garments made from the body ("bedenden üret"), skirt weights, arm clearance
 
-Status on 2026-12-21: **PLANNED, not started.** Written so that another session (the owner will use another account) can start the
+Status on 2026-12-21 (later the same day, the owner's second account): **steps 1-4 DONE** on branch `claude/jolly-dijkstra-99ym4x`
+(PR, not merged): skirt weights, `armSpread`, "Bedenden üret" (`fromBody.ts`, `legs.ts`) and the coat remade from the body; the
+details and the checks are in `docs/GARMENT-STUDIO.md` ("Made from the body", "Skirt weights and arm clearance"),
+`docs/AVATAR-CREATOR.md` and `PROJECT_PROGRESS.md` 10cc. Meshy retexture of our own mesh was not used (the quilt and colour are
+procedural). The "Not in this plan" list below is still open. Original status: **PLANNED, not started.** Written so that another session (the owner will use another account) can start the
 work without this conversation. Read `CLAUDE.md`, `RULES.md` (section M) and `PROJECT_PROGRESS.md` (section 10cb) first, then
 `docs/GARMENT-STUDIO.md` and `docs/AVATAR-CREATOR.md`.
 
