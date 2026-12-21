@@ -1176,7 +1176,22 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Doğrulanmadı:** tuval ekranları görülerek kontrol edilmedi (kaynaktan yerleşim hesabı); telefonda görülmedi; `tsc`/`npm test` çalıştırılmadı (kod değişmedi).
 - **Sonraki adım:** sahibin yön seçimi.
 
+## 10ce. "Canlı" yönü: bütün sayfalar, koyu ve açık tema, tasarım tuvali (2026-12-21, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Yön 1 i açık ve koyu temasının bütün sayfalar için detaylı göster")
+- **Yön seçimi:** sahibi 10cd'deki Yön 1'i ("Canlı") seçip bütün sayfalarda görmek istedi.
+- **Durum:** tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). "SocialHub Canlı: bütün sayfalar (koyu + açık)" (https://claude.ai/artifact/FT9FBa5kVfABaLrpK898Rw, yalnız sahibine açık).
+- **İçerik:** 91 ekran, her biri koyu ve açık (182). Tuval sekmeleri: Giriş, Ana sayfa ve Keşfet, Dünya (3D oda içi dahil), Etkinlik, Mesaj ve Arkadaş, Topluluk, Oyun, Profil ve Ayarlar, Ödül, Güvenlik, Yönetim. Yazı Sora, vurgu limon yeşili (açık temada yazı ve seçim çerçevesi koyu yeşil).
+- **Kapsam dışı:** Subway, Racing, Nightfall ve okey masasının oyun içi (3D/HUD) görünümleri çizilmedi; yalnız menü sayfaları var. Racing/Nightfall pist, araç ve teçhizat adları örnektir.
+- **Tasarımda olup uygulamada karşılığı doğrulanmayanlar:** isim, sayı ve içerikler örnek veridir; bazı öğeler (ör. ana sayfanın tam ekran mekân akışı, "Yanına git", etiket takibi) uygulamada olmayabilir. Uygulanırken her ekran gerçek özelliklerle karşılaştırılmalı; yeni renk ve yazı tipi önce tema belirteçlerine girer (RULES.md C.10).
+- **Görseller:** mekân ve avatar resimleri uygulamanın kendi 3D kodu ve dosyalarıyla masaüstünde çizildi (betik yalnız oturumun geçici klasöründe). Avatarlar saçsız ve alt giysisiz: depoda saç, alt ve ayakkabı giysisi yok.
+- **Kontrol:** 182 ekran yerelde Chromium ile çizilip gözle bakıldı (taşma ve üst üste binme düzeltildi); bu, tuvalin kendi görüntüleyicisinde ya da telefonda bakmak değildir. `tsc`/`npm test` çalıştırılmadı (kod değişmedi).
+- **Sonraki adım:** sahibin onayı ve hangi sayfadan uygulamaya başlanacağı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-21 (otuz birinci kayıt)
+- **Görev:** "Canlı" yönünün bütün sayfaları, koyu + açık tasarım tuvali (bölüm 10ce); kod değişmedi.
+- **Son durum:** tuval hazır (182 ekran), sahibin onayı bekleniyor; uygulanmadı, telefonda görülmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (otuzuncu kayıt)
 - **Görev:** Baştan tasarım tuvali, iki yön (bölüm 10cd); 10cc beğenilmedi; kod değişmedi.
 - **Son durum:** tuval hazır, sahibin seçimi bekleniyor; telefonda görülmedi.
