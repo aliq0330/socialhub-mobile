@@ -3,6 +3,7 @@
 --   * In-app notifications for a friend request, an accepted request, a room invite and a new level.
 --   * Following a hashtag, and the three numbers on a hashtag page.
 --   * search_users() also answers how many friends I share with each person.
+--   * 3D rooms: a join code per room, a chat switch, the faces inside a room, favourite venues.
 -- Additive only. Rollback: supabase/rollback/20261225000000_canli_design.down.sql
 
 -- ---------------------------------------------------------------------------
@@ -83,6 +84,135 @@ end;
 $$;
 revoke execute on function public.search_users(text, integer) from public, anon;
 grant execute on function public.search_users(text, integer) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 3D rooms: join codes, chat switch, who is inside, favourite venues
+-- ---------------------------------------------------------------------------
+-- A six character code per room. The column is not granted to clients: members ask room_code().
+alter table public.virtual_rooms add column if not exists code text;
+
+create or replace function public._new_room_code() returns text
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  alphabet constant text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   -- no O/0, I/1
+  bytes bytea; c text;
+begin
+  loop
+    bytes := extensions.gen_random_bytes(6);
+    c := '';
+    for i in 0..5 loop c := c || substr(alphabet, (get_byte(bytes, i) % 32) + 1, 1); end loop;
+    exit when not exists (select 1 from public.virtual_rooms r where r.code = c);
+  end loop;
+  return c;
+end;
+$$;
+
+create or replace function public._set_room_code() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  new.code := public._new_room_code();
+  return new;
+end;
+$$;
+drop trigger if exists virtual_rooms_code on public.virtual_rooms;
+create trigger virtual_rooms_code before insert on public.virtual_rooms for each row execute function public._set_room_code();
+do $$
+declare r record;
+begin
+  for r in select id from public.virtual_rooms where code is null and status <> 'closed' loop
+    update public.virtual_rooms set code = public._new_room_code() where id = r.id;
+  end loop;
+end $$;
+create unique index if not exists virtual_rooms_code_idx on public.virtual_rooms (code);
+
+-- The code is a key to the room. Anyone inside may pass on the code of a public room; the code of a restricted room is
+-- for its host and moderators only, so a guest cannot widen who gets in.
+create or replace function public.room_code(rid uuid) returns text
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); r public.virtual_rooms;
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  select * into r from public.virtual_rooms where id = rid and status <> 'closed';
+  if not found or not public.in_room(rid, me) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if r.access <> 'public' and not public.is_room_staff(rid, me) then return null; end if;
+  return r.code;
+end;
+$$;
+
+insert into public.chat_limits (action, window_seconds, max_count) values ('join_code', 600, 20)
+  on conflict (action) do nothing;
+
+-- Turns a code into an invitation for the caller, then the normal join applies (capacity, bans, locks).
+-- A wrong code is answered with null, not an error, so the attempt stays counted by the rate limit.
+create or replace function public.redeem_room_code(p_code text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); r public.virtual_rooms; c text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  perform public._check_rate('join_code');
+  if char_length(c) <> 6 then return null; end if;
+  select * into r from public.virtual_rooms where code = c and status <> 'closed';
+  if not found or (r.host_id is not null and public.is_blocked_between(me, r.host_id)) then return null; end if;
+  if exists (select 1 from public.room_bans b where b.room_id = r.id and b.user_id = me and (b.expires_at is null or b.expires_at > now())) then return null; end if;
+  insert into public.room_invites (room_id, user_id, invited_by) values (r.id, me, null) on conflict do nothing;
+  return r.id;
+end;
+$$;
+
+-- "Room chat" switched off in a room's settings really stops messages.
+create or replace function public._room_chat_guard() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.virtual_rooms r where r.id = new.room_id and r.settings ->> 'chat' = 'false') then
+    raise exception 'chat_off' using errcode = 'P0001';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists room_messages_chat_guard on public.room_messages;
+create trigger room_messages_chat_guard before insert on public.room_messages for each row execute function public._room_chat_guard();
+
+-- The faces shown on a room card: up to six people of each room the caller may see, friends first.
+create or replace function public.venue_room_faces(p_venue text)
+returns table (room_id uuid, people jsonb)
+language sql stable security definer set search_path = '' as $$
+  with inside as (
+    select p.room_id, pr.id, coalesce(pr.display_name, pr.username) as name, pr.avatar_url, p.joined_at,
+           public.are_friends((select auth.uid()), pr.id) as friend,
+           row_number() over (partition by p.room_id order by public.are_friends((select auth.uid()), pr.id) desc, p.joined_at) as n
+      from public.virtual_rooms r
+      join public.room_participants p on p.room_id = r.id
+      join public.profiles pr on pr.id = p.user_id
+     where (select auth.uid()) is not null and r.venue_id = p_venue and r.status <> 'closed'
+       and p.left_at is null and p.last_seen_at > now() - public.room_stale_after()
+       and public.can_see_room(r.id) and not public.is_blocked_between((select auth.uid()), pr.id)
+  )
+  select i.room_id,
+         jsonb_agg(jsonb_build_object('user_id', i.id, 'name', i.name, 'avatar_url', i.avatar_url, 'friend', i.friend) order by i.n)
+    from inside i where i.n <= 6 group by i.room_id;
+$$;
+
+create table if not exists public.venue_favorites (
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  venue_id   text not null check (venue_id ~ '^[a-z0-9][a-z0-9-]{1,63}$'),
+  created_at timestamptz not null default now(),
+  primary key (user_id, venue_id)
+);
+comment on table public.venue_favorites is 'Venues a person marked as favourite. Each person reads, adds and removes only their own rows.';
+alter table public.venue_favorites enable row level security;
+revoke all on public.venue_favorites from public, anon, authenticated;
+grant select, delete on public.venue_favorites to authenticated;
+grant insert (user_id, venue_id) on public.venue_favorites to authenticated;
+drop policy if exists venue_favorites_select_own on public.venue_favorites;
+create policy venue_favorites_select_own on public.venue_favorites for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists venue_favorites_insert_own on public.venue_favorites;
+create policy venue_favorites_insert_own on public.venue_favorites for insert to authenticated with check (user_id = (select auth.uid()));
+drop policy if exists venue_favorites_delete_own on public.venue_favorites;
+create policy venue_favorites_delete_own on public.venue_favorites for delete to authenticated using (user_id = (select auth.uid()));
+
+revoke execute on function public._new_room_code(), public._set_room_code(), public._room_chat_guard() from public, anon, authenticated;
+revoke execute on function public.room_code(uuid), public.redeem_room_code(text), public.venue_room_faces(text) from public, anon;
+grant execute on function public.room_code(uuid), public.redeem_room_code(text), public.venue_room_faces(text) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Notifications (notification_events is read only by its owner; these triggers are the only new writers)

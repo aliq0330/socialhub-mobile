@@ -13,6 +13,17 @@ drop function if exists public._notify_level_up();
 drop function if exists public._notify_tag_followers();
 drop function if exists public._shown_name(uuid);
 drop table if exists public.tag_follows;
+drop table if exists public.venue_favorites;
+drop trigger if exists virtual_rooms_code on public.virtual_rooms;
+drop trigger if exists room_messages_chat_guard on public.room_messages;
+drop function if exists public.room_code(uuid);
+drop function if exists public.redeem_room_code(text);
+drop function if exists public.venue_room_faces(text);
+drop function if exists public._set_room_code();
+drop function if exists public._new_room_code();
+drop function if exists public._room_chat_guard();
+alter table public.virtual_rooms drop column if exists code;
+delete from public.chat_limits where action = 'join_code';
 
 -- `search_users` as 20260301000000_phase3_avatar_social.sql had it.
 drop function if exists public.search_users(text, integer);
