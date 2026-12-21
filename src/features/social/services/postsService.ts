@@ -9,8 +9,7 @@ import type {
   PostComment,
   PostCursor,
   PostVisibility,
-  TrendingTag,
-} from '../types/index.ts';
+  TrendingTag, TagStats } from '../types/index.ts';
 
 export type Source = 'supabase' | 'unavailable';
 
@@ -43,6 +42,9 @@ export interface PostsService {
   communityPosts(communityId: string, cursor: PostCursor | null, limit?: number): Promise<ServiceResult<Post[]>>;
   get(id: string): Promise<ServiceResult<Post>>;
   trending(limit?: number): Promise<ServiceResult<TrendingTag[]>>;
+  tagStats(tag: string): Promise<ServiceResult<TagStats>>;
+  /** Follow or stop following a tag: new public posts with it notify you once a day. */
+  followTag(tag: string, follow: boolean): Promise<ServiceResult<true>>;
   /** Communities the caller may post in right now. */
   myCommunities(): Promise<ServiceResult<CommunityRef[]>>;
 

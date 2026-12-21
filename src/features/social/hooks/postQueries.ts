@@ -19,6 +19,7 @@ export const postKeys = {
   comments: (u: string | null, postId: string, sort: CommentSort) => ['posts', 'comments', u, postId, sort] as const,
   replies: (u: string | null, commentId: string) => ['posts', 'replies', u, commentId] as const,
   trending: (u: string | null) => ['posts', 'trending', u] as const,
+  tagStats: (u: string | null, tag: string) => ['posts', 'tagStats', u, tag] as const,
   myCommunities: (u: string | null) => ['posts', 'myCommunities', u] as const,
 };
 
@@ -68,6 +69,28 @@ export function useUserPosts(userId: string) {
 export function useTagPosts(tag: string) {
   const { user, live } = usePostsUser();
   return usePostPages(postKeys.tag(user, tag), live && tag !== '', (c) => postsService.tagPosts(tag, c));
+}
+
+/** The numbers of a tag page. Null when the database has no `tag_stats` yet: the page then shows only the posts. */
+export function useTagStats(tag: string) {
+  const { user, live } = usePostsUser();
+  return useQuery({
+    queryKey: postKeys.tagStats(user, tag),
+    enabled: live && tag !== '',
+    queryFn: async () => {
+      const result = await postsService.tagStats(tag);
+      return result.ok ? result.value : null;
+    },
+  });
+}
+
+export function useFollowTag(tag: string) {
+  const { user } = usePostsUser();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (follow: boolean) => unwrap(await postsService.followTag(tag, follow)),
+    onSettled: () => void qc.invalidateQueries({ queryKey: postKeys.tagStats(user, tag) }),
+  });
 }
 
 export function useCommunityPosts(communityId: string) {

@@ -7,7 +7,7 @@ import type {
   PostComment,
   PostMedia,
   PostVisibility,
-  TrendingTag, CommentImage } from '../types/index.ts';
+  TrendingTag, CommentImage, TagStats } from '../types/index.ts';
 
 type Json = Record<string, unknown>;
 
@@ -113,6 +113,11 @@ export function mapTrending(v: unknown): TrendingTag[] {
     if (o && tag) out.push({ tag, postCount: num(o.post_count), authorCount: num(o.author_count) });
   }
   return out;
+}
+
+export function mapTagStats(v: unknown): TagStats {
+  const o = obj(v) ?? {};
+  return { posts: num(o.posts), people: num(o.people), today: num(o.today), following: o.following === true };
 }
 
 export function mapCommunities(v: unknown): CommunityRef[] {

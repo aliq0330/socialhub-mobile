@@ -3,12 +3,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { call, mapResult, type RpcClient } from '../../../../shared/utils/rpc.ts';
 import { chatError } from '../../../../shared/utils/messagingErrors.ts';
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
-import { mapComment, mapComments, mapCommunities, mapDeletedFiles, mapLike, mapPost, mapPosts, mapTrending } from '../../domain/mappers.ts';
+import { mapComment, mapComments, mapCommunities, mapDeletedFiles, mapLike, mapPost, mapPosts, mapTagStats, mapTrending } from '../../domain/mappers.ts';
 import { BUCKET_FOR, extensionFor, mediaKind, validateDraft, validateMedia } from '../../domain/validation.ts';
 import type { PickedMedia, Post, PostComment, PostCursor, UploadedMedia } from '../../types/index.ts';
 import { COMMENT_PAGE_SIZE, PAGE_SIZE, REPLY_PAGE_SIZE, type PostsService, type PublishInput } from '../postsService.ts';
 
-export type PostsClient = RpcClient & Pick<SupabaseClient, 'auth' | 'storage'>;
+export type PostsClient = RpcClient & Pick<SupabaseClient, 'auth' | 'storage' | 'from'>;
 
 export interface UploadRequest {
   url: string;
@@ -64,6 +64,18 @@ export class SupabasePostsService implements PostsService {
   }
   trending(limit = 10) {
     return mapResult(this.rpc('trending_tags', { p_lim: limit }), mapTrending);
+  }
+  tagStats(tag: string) {
+    return mapResult(this.rpc('tag_stats', { p_tag: tag }), mapTagStats);
+  }
+
+  async followTag(tag: string, follow: boolean): Promise<ServiceResult<true>> {
+    const user = (await this.deps.client.auth.getSession()).data.session?.user.id;
+    if (!user) return failed('not_signed_in');
+    const table = this.deps.client.from('tag_follows');
+    const { error } = follow ? await table.insert({ user_id: user, tag }) : await table.delete().eq('user_id', user).eq('tag', tag);
+    // Following a tag you already follow is fine.
+    return error && error.code !== '23505' ? failed('unknown') : ok(true as const);
   }
   myCommunities() {
     return mapResult(this.rpc('my_post_communities'), mapCommunities);

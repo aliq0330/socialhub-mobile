@@ -1,6 +1,6 @@
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { useTheme } from '@/core/theme';
+import { useTheme, withAlpha } from '@/core/theme';
 
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -11,9 +11,10 @@ interface IconButtonProps {
   onPress?: () => void;
   /**
    * `outline` (default) is the grey circle, `solid` the lime one, `ghost` has no fill, `glass` floats over pictures,
-   * `hud` sits on the 3D view.
+   * `hud` sits on the 3D view,
+   * `onPhoto` sits on the black photo viewer in both themes.
    */
-  variant?: 'outline' | 'ghost' | 'solid' | 'hud' | 'glass';
+  variant?: 'outline' | 'ghost' | 'solid' | 'hud' | 'glass' | 'onPhoto';
   size?: number;
   /** Small lime dot (unread). */
   dot?: boolean;
@@ -32,8 +33,8 @@ interface IconButtonProps {
 export function IconButton({ icon, label, onPress, variant = 'outline', size, dot, count, disabled, busy, color }: IconButtonProps) {
   const { colors } = useTheme();
   const s = size ?? (variant === 'hud' ? 48 : 44);
-  const bg = { outline: colors.surfaceSecondary, ghost: 'transparent', solid: colors.primary, hud: colors.hud, glass: colors.glassBar }[variant];
-  const fg = color ?? (variant === 'solid' ? colors.onPrimary : variant === 'hud' ? colors.onHud : colors.text);
+  const bg = { outline: colors.surfaceSecondary, ghost: 'transparent', solid: colors.primary, hud: colors.hud, glass: colors.glassBar, onPhoto: withAlpha(colors.onPhoto, 0.14) }[variant];
+  const fg = color ?? (variant === 'solid' ? colors.onPrimary : variant === 'hud' ? colors.onHud : variant === 'onPhoto' ? colors.onPhoto : colors.text);
   return (
     <Pressable
       accessibilityRole="button"

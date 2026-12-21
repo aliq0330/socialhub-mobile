@@ -61,6 +61,7 @@ export default {
   viewer: {
     counter: '{{index}} / {{total}}',
     openHint: 'Opens the photo full screen',
+    openPost: 'Open the post',
   },
   comment: {
     placeholder: 'Write a comment',
@@ -133,6 +134,11 @@ export default {
     invalid: 'Invalid tag',
     emptyTitle: 'No posts with this tag',
     emptyText: 'Posts you can see that use this tag are listed here.',
+    follow: 'Follow',
+    following: 'Following',
+    posts: 'posts',
+    people: 'people',
+    today: 'today',
   },
   trending: {
     title: 'Trending tags',

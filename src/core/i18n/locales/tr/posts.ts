@@ -61,6 +61,7 @@ export default {
   viewer: {
     counter: '{{index}} / {{total}}',
     openHint: 'Fotoğrafı tam ekran açar',
+    openPost: 'Gönderiye git',
   },
   comment: {
     placeholder: 'Yorum yaz',
@@ -133,6 +134,11 @@ export default {
     invalid: 'Geçersiz etiket',
     emptyTitle: 'Bu etikette gönderi yok',
     emptyText: 'Bu etiketle paylaşılan ve senin görebileceğin gönderiler burada listelenir.',
+    follow: 'Takip et',
+    following: 'Takip ediliyor',
+    posts: 'gönderi',
+    people: 'kişi',
+    today: 'bugün',
   },
   trending: {
     title: 'Gündemdeki etiketler',

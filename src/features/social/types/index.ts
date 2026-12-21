@@ -77,6 +77,14 @@ export interface PostComment {
   canModerate: boolean;
 }
 
+/** What a tag page shows above its posts, counted over what the person may see. */
+export interface TagStats {
+  posts: number;
+  people: number;
+  today: number;
+  following: boolean;
+}
+
 export interface TrendingTag {
   tag: string;
   postCount: number;

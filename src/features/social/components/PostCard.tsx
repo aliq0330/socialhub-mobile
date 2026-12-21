@@ -52,6 +52,10 @@ interface PostCardProps {
   detail?: boolean;
   /** `feed`: the compact home card (menu on long press instead of a button, photos in a fixed strip). */
   variant?: 'card' | 'feed';
+  /** Shown after the time instead of the venue or community (a tag page names the tag). */
+  place?: string;
+  /** No like or comment buttons under the text (the tag page's cards). */
+  quiet?: boolean;
   /** The comment button (on the post page it focuses the comment box instead of opening the page). */
   onCommentPress?: () => void;
   /** After the post was deleted from its page. */
@@ -62,7 +66,7 @@ interface PostCardProps {
  * A post: author, text (with tappable #tags and @names), photos or video, like / comment / share, and a menu (edit, delete, report).
  * Double-tapping the text or the files likes it, with a heart that pops over the post.
  */
-export function PostCard({ post, detail = false, variant = 'card', onCommentPress, onDeleted }: PostCardProps) {
+export function PostCard({ post, detail = false, variant = 'card', place: context, quiet, onCommentPress, onDeleted }: PostCardProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -85,7 +89,7 @@ export function PostCard({ post, detail = false, variant = 'card', onCommentPres
   const name = post.author.displayName ?? post.author.username ?? t('posts.card.unknownAuthor');
   const link = Linking.createURL(`post/${post.id}`);
   const feed = variant === 'feed' && !detail;
-  const place = post.community ? post.community.name : venueTypes.find((v) => v.definition.id === post.venueId)?.definition.name;
+  const place = context ?? (post.community ? post.community.name : venueTypes.find((v) => v.definition.id === post.venueId)?.definition.name);
   const where = [detail ? formatRelativeTime(post.createdAt) : formatAge(post.createdAt), place, post.editedAt ? t('posts.card.edited') : null].filter(Boolean).join(' · ');
   const openPost = () => router.push(ROUTES.post(post.id));
   const openAuthor = () => post.author.username && router.push(ROUTES.user(post.author.username));
@@ -182,6 +186,7 @@ export function PostCard({ post, detail = false, variant = 'card', onCommentPres
         <HeartBurst burst={burst} />
       </Pressable>
 
+      {quiet ? null : (
       <View style={[styles.actions, detail && { marginTop: 12 }]}>
         <Pressable
           accessibilityRole="button"
@@ -207,6 +212,7 @@ export function PostCard({ post, detail = false, variant = 'card', onCommentPres
           </Pressable>
         )}
       </View>
+      )}
       {note ? <Text variant="caption" tone="accent" accessibilityLiveRegion="polite">{note}</Text> : null}
       {problem ? <Notice tone="error" message={problem} /> : null}
 
@@ -235,5 +241,5 @@ export function PostCard({ post, detail = false, variant = 'card', onCommentPres
     </>
   );
   // On its own page the post is the page itself; in lists it is a card.
-  return detail ? <View>{inner}</View> : <Card style={{ padding: 14 }}>{inner}</Card>;
+  return detail ? <View>{inner}</View> : <Card style={{ padding: quiet ? 16 : 14 }}>{inner}</Card>;
 }

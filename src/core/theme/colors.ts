@@ -45,6 +45,8 @@ export interface ColorPalette {
   glassLine: string;
   /** Dark fade and labels laid over a venue picture (the same in both themes: the picture decides). */
   photoShade: string;
+  /** The black behind a full-screen photo, the same in both themes. */
+  photoStage: string;
   onPhoto: string;
   onPhotoAccent: string;
   /** Profile hero: the block behind the avatar and the big name painted on it. */
@@ -83,7 +85,7 @@ export interface ColorPalette {
 
 const ACCENTS = ['#5B3FD6', '#0E6E8C', '#8A2F6B', '#6B4A0E', '#2F6B4A', '#8C3A2A'] as const;
 const COVERS = { okey: '#1E5B45', trivia: '#5B3FD6', words: '#8A2F6B', memory: '#0E5C76', subway: '#7A3D12', racing: '#2B3A9E', nightfall: '#5A1F1F' };
-const PHOTO = { photoShade: '#05050A', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF' };
+const PHOTO = { photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF' };
 
 export const darkColors: ColorPalette = {
   background: '#05050A',
