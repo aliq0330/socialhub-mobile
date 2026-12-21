@@ -1153,6 +1153,12 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
   - **Kapatılamayan açık iş:** telefonda deneme (telefon gerekiyor; `DEVICE_TESTED` verilemez).
 - **Test sonuçları (açık işler):** `npx tsc --noEmit` temiz; `npm test` 1553/1553 (yeni 8 test: `tween.test.ts` 5, `room.test.ts` 3); `npm run i18n:check` 63/63; `src/features/okey` lint 0 hata, uyarı sayısı değişmedi (34). Web dışa aktarımı masaüstü Chromium'da (SwiftShader) 844x390: klasik oyunda arka plan, skor tablosu açma/kapama, desteden çekme ve atma animasyonu (oyun saati 7 kat yavaşlatılarak kareler yakalandı: taş üstten ıstakaya iniyor, atılan taş köşeye uçuyor); 101 oyununda 9 tur, bilgisayarların perleri açıldıktan sonra yakından bakma ve geri dönme (ilk denemede perler çapraz görünüyordu ve şerit rozetlerin üstüne biniyordu, ikisi düzeltildi), 2D→3D geçişi, ikinci ele geçiş (dağıtma) hatasız. **Telefonda denenmedi** (`UI_ONLY`): hareket sırasında kare hızı, Expo Go'da `DataTexture` mipmap'leri bilinmiyor; çevrimiçi masada gerçek oyuncularla denenmedi.
 
+## 10cb. Kadın için Meshy mont denemesi (2026-12-21, dal `claude/exciting-goldberg-3cpdsi`, sahibin isteği: "Avatara tam olarak meshy de üretmek nasıl olur zor mu kadın için mont üretsene bi tane")
+- **Durum:** yalnız kaynak dosya üretildi; **uygulamaya alınmadı** (RULES M.5: giysi Giysi Atölyesi'nden ve `npm run studio:import` ile gelir). Repoya dosya konmadı (M.3).
+- **Üretilen:** bu ortamın Meshy bağlantısıyla lacivert, dik yakalı, fermuarlı, uyluk ortası boyunda kadın puf montu, sadece giysi (içinde beden yok), kollar yana açık. Önizleme `01a299cb-5d4b-7555-b425-2afe95a69dee` (meshy-7.5 geometri), doku `01a299cc-6ca8-765f-9692-a0ac35d149fc` (meshy-7, PBR 2k). 30.000 üçgen, GLB 4,5 MB, 3 resim. Bakiye 686 → 656 (**30 kredi**).
+- **Görülen (yalnız Meshy'nin önizleme resmi):** doğru nesne, doku var, kollar tam yatay değil (yaklaşık 15° aşağı); bedene oturtulmadı, iskelete bağlanmadı, uygulamada ve telefonda görülmedi.
+- **Sıradaki:** sahip dosyayı Giysi Atölyesi'nde Kadın > Üst yuvasına bırakır (kol açısı Yerleşim sekmesinden), gönderir; Claude `studio:import` ile alır. Not: `assets/avatars` 6 MB sınırına yakın (yaklaşık 4,9 MB).
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-21 (yirmi yedinci kayıt)
 - **Görev:** Okey 3D açık işleri (taş hareketleri, rakip perlerine yakından bakma, kahvehane arka planı) ve masanın üstünde açılan skor tablosu (bölüm 10ca); sahibin "Yapınca merge et" onayıyla. PR #127'nin birleşmesi kaydedildi.
