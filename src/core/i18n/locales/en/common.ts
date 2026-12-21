@@ -49,7 +49,6 @@ export default {
     cancel: 'Cancel',
     checkConnectionTryAgain: 'Check your connection and try again.',
     checkEmail: 'Check your email',
-    checkingAvailability: 'Checking availability…',
     clear: 'Clear',
     close: 'Close',
     communities: 'Communities',

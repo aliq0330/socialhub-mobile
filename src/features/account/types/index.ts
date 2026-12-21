@@ -28,6 +28,8 @@ export interface Profile {
   username: string;
   displayName: string | null;
   bio: string | null;
+  /** Optional town. Absent where the backend has no such column yet. */
+  city?: string | null;
   avatarUrl: string | null;
   coverUrl: string | null;
   createdAt: string;
@@ -37,6 +39,7 @@ export interface Profile {
 /** Fields a user may change. `null` clears an optional field. */
 export interface ProfileUpdate {
   username?: string;
+  city?: string | null;
   displayName?: string | null;
   bio?: string | null;
   avatarUrl?: string | null;

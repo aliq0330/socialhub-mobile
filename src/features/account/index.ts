@@ -9,6 +9,7 @@ import { EditProfileScreen as EditProfileScreenBase } from './screens/EditProfil
 import { ForgotPasswordScreen } from './screens/ForgotPasswordScreen';
 import { LoginScreen } from './screens/LoginScreen';
 import { PrivacySettingsScreen as PrivacySettingsScreenBase } from './screens/PrivacySettingsScreen';
+import { PrivacyTextScreen } from './screens/PrivacyTextScreen';
 import { PublicProfileScreen as PublicProfileScreenBase } from './screens/PublicProfileScreen';
 import { ResetPasswordScreen } from './screens/ResetPasswordScreen';
 import { SignUpScreen } from './screens/SignUpScreen';
@@ -32,7 +33,7 @@ export const accountModule: FeatureModule = {
 };
 
 // Authentication screens are not module-gated: the module is locked and they must always work.
-export { AuthErrorScreen, AuthLoadingScreen, ForgotPasswordScreen, LoginScreen, ResetPasswordScreen, SignUpScreen, VerifyEmailScreen, WelcomeScreen };
+export { PrivacyTextScreen, AuthErrorScreen, AuthLoadingScreen, ForgotPasswordScreen, LoginScreen, ResetPasswordScreen, SignUpScreen, VerifyEmailScreen, WelcomeScreen };
 export const AuthCallbackScreen = AuthCallbackScreenBase;
 
 export const EditProfileScreen = withModuleGate(manifest.id, EditProfileScreenBase);

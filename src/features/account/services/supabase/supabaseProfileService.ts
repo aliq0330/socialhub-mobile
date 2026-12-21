@@ -9,7 +9,9 @@ import { translate } from '../../../../core/i18n/translate.ts';
 
 export type DbClient = Pick<SupabaseClient, 'from' | 'rpc'>;
 
-const COLUMNS = 'id, username, display_name, bio, avatar_url, cover_url, created_at, updated_at';
+/** Before the "Canlı" migration is applied there is no `city` column; the app then keeps working without it. */
+const LEGACY_COLUMNS = 'id, username, display_name, bio, avatar_url, cover_url, created_at, updated_at';
+const COLUMNS = `${LEGACY_COLUMNS}, city`;
 
 interface ProfileRow {
   id: string;
@@ -18,6 +20,7 @@ interface ProfileRow {
   bio: string | null;
   avatar_url: string | null;
   cover_url: string | null;
+  city?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -30,6 +33,7 @@ export function toProfile(row: ProfileRow): Profile {
     bio: row.bio,
     avatarUrl: row.avatar_url,
     coverUrl: row.cover_url,
+    ...(row.city === undefined ? {} : { city: row.city }),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -40,14 +44,26 @@ export class SupabaseProfileService implements ProfileService {
   readonly source = 'supabase' as const;
 
   private readonly client: DbClient;
+  /** True once the backend reported that `city` is missing (migration not applied yet). */
+  private legacy = false;
 
   constructor(client: DbClient) {
     this.client = client;
   }
 
+  /** Runs a query with the newest columns and, if the database does not have them yet, again without. */
+  private async read(query: (columns: string) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>) {
+    let result = await query(this.legacy ? LEGACY_COLUMNS : COLUMNS);
+    if (!this.legacy && result.error?.code === '42703') {
+      this.legacy = true;
+      result = await query(LEGACY_COLUMNS);
+    }
+    return result;
+  }
+
   async getProfile(userId: string): Promise<ServiceResult<Profile | null>> {
     try {
-      const { data, error } = await this.client.from('profiles').select(COLUMNS).eq('id', userId).maybeSingle();
+      const { data, error } = await this.read((c) => this.client.from('profiles').select(c).eq('id', userId).maybeSingle());
       if (error) {
         const mapped = mapDbError(error);
         return fail(mapped.code, mapped.message);
@@ -61,11 +77,7 @@ export class SupabaseProfileService implements ProfileService {
 
   async getProfileByUsername(username: string): Promise<ServiceResult<Profile | null>> {
     try {
-      const { data, error } = await this.client
-        .from('profiles')
-        .select(COLUMNS)
-        .eq('username', normalizeUsername(username))
-        .maybeSingle();
+      const { data, error } = await this.read((c) => this.client.from('profiles').select(c).eq('username', normalizeUsername(username)).maybeSingle());
       if (error) {
         const mapped = mapDbError(error);
         return fail(mapped.code, mapped.message);
@@ -116,12 +128,13 @@ export class SupabaseProfileService implements ProfileService {
       }
       row.bio = update.bio?.trim() || null;
     }
+    if (update.city !== undefined && !this.legacy) row.city = update.city?.trim().slice(0, 60) || null;
     if (update.avatarUrl !== undefined) row.avatar_url = update.avatarUrl;
     if (update.coverUrl !== undefined) row.cover_url = update.coverUrl;
     if (Object.keys(row).length === 0) return fail('nothing_to_update', translate('common.shared.thereNothingSave'));
 
     try {
-      const { data, error } = await this.client.from('profiles').update(row).eq('id', userId).select(COLUMNS).maybeSingle();
+      const { data, error } = await this.read((c) => this.client.from('profiles').update(row).eq('id', userId).select(c).maybeSingle());
       if (error) {
         const mapped = mapDbError(error);
         return fail(mapped.code, mapped.message);

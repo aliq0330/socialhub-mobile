@@ -6,6 +6,7 @@
 --   * 3D rooms: a join code per room, a chat switch, the faces inside a room, favourite venues.
 --   * Privacy: who may invite me, whether friends see where I am, whether search finds me.
 --   * profile_stats(): friends, events, level and shared friends on a profile, and where a friend is now.
+--   * A town on the profile (optional, at most 60 characters).
 -- Additive only. Rollback: supabase/rollback/20261225000000_canli_design.down.sql
 
 -- ---------------------------------------------------------------------------
@@ -1021,3 +1022,15 @@ end;
 $$;
 revoke execute on function public.profile_stats(uuid) from public, anon;
 grant execute on function public.profile_stats(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Profile: an optional town. Seen by whoever may see the profile (the same row policy), written only by its owner.
+-- ---------------------------------------------------------------------------
+alter table public.profiles add column if not exists city text;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'profiles_city_length') then
+    alter table public.profiles add constraint profiles_city_length check (city is null or char_length(city) between 1 and 60);
+  end if;
+end $$;
+grant insert (city), update (city) on public.profiles to authenticated;

@@ -456,6 +456,13 @@ run(f"insert into public.user_settings(user_id, notification_preferences) values
 check("the master switch turns every kind off", val(f"select public._notification_wanted('{R}', 'friend_requests')")[0] == "f")
 check("clients cannot call the helpers", val("select has_function_privilege('authenticated', 'public._may_invite(uuid,uuid)', 'execute') or has_function_privilege('authenticated', 'public._notification_wanted(uuid,text)', 'execute')")[0] == "f")
 
+_, e = run(f"update public.profiles set city = 'İzmir' where id = '{P}'", P)
+check("a town can be written by its owner", "ERROR" not in e and val(f"select city from public.profiles where id = '{P}'")[0] == "İzmir", e)
+run(f"update public.profiles set city = 'x' where id = '{P}'", Q)
+check("not by anyone else", val(f"select city from public.profiles where id = '{P}'")[0] == "İzmir")
+_, e = run(f"update public.profiles set city = repeat('a', 61) where id = '{P}'", P)
+check("at most sixty characters", "ERROR" in e, e)
+
 print("== rollback")
 e = apply(DOWN, "rollback")
 check("rollback applies", "ERROR" not in e, e)
@@ -468,6 +475,7 @@ check("reminder table gone", val("select to_regclass('public.event_reminders') i
 check("the reminder writer is the Phase 6 one again", val("select prosrc not like '%event_reminders%' from pg_proc where proname='create_event_reminders'")[0] == "t")
 check("game chat gone", val("select to_regclass('public.game_room_messages') is null")[0] == "t")
 check("game functions gone", val("select count(*) from pg_proc where proname in ('game_room_chat','game_room_say','game_match_wait','okey_leaderboard')")[0] == "0")
+check("town column gone", val("select count(*) from information_schema.columns where table_name='profiles' and column_name='city'")[0] == "0")
 check("privacy columns gone", val("select count(*) from information_schema.columns where table_name='user_privacy_settings' and column_name in ('allow_invites','show_location','searchable')")[0] == "0")
 check("profile numbers gone", val("select count(*) from pg_proc where proname in ('profile_stats','_may_invite')")[0] == "0")
 e = apply(NEW)

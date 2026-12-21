@@ -74,6 +74,7 @@ export const ROUTES = {
   settings: '/settings',
   editProfile: '/edit-profile',
   privacy: '/privacy',
+  privacyText: '/privacy-text',
   friends: '/friends',
   /** The friends screen opened on its "blocked" tab. */
   friendsBlocked: '/friends?tab=blocked',

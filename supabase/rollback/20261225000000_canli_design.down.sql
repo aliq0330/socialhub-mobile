@@ -287,3 +287,6 @@ alter table public.post_comments drop column if exists image;
 alter table public.user_privacy_settings drop constraint if exists user_privacy_settings_allow_invites_check;
 alter table public.user_privacy_settings
   drop column if exists allow_invites, drop column if exists show_location, drop column if exists searchable;
+
+alter table public.profiles drop constraint if exists profiles_city_length;
+alter table public.profiles drop column if exists city;

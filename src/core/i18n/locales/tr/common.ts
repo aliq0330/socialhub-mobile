@@ -49,7 +49,6 @@ export default {
     cancel: 'Vazgeç',
     checkConnectionTryAgain: 'Bağlantınızı kontrol edip tekrar deneyin.',
     checkEmail: 'E-postanızı kontrol edin',
-    checkingAvailability: 'Uygunluk kontrol ediliyor…',
     clear: 'Temizle',
     close: 'Kapat',
     communities: 'Topluluklar',
