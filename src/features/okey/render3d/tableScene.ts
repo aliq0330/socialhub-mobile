@@ -172,53 +172,59 @@ export function hiddenSlots(count: number): number[] {
 }
 
 /**
- * The camera: above my seat, looking down at the table. What matters is framed into the band of the screen between the top bar and my
- * rack (`band` = top and bottom of that band as fractions of the screen height); the near edge of the table may go on behind my rack,
- * like at a real table.
- * The tilt is searched so the table fills the band as well as possible: a wide, low band gets a flatter view (perspective shortens
- * the depth), a taller band a steeper one. Every point of `FRAME_POINTS` (my meld rows and the near discards, the far corners, the
- * racks across and at the sides) is inside the band.
+ * The camera: above my seat, looking down at the table, close like a player leaning in. The picture fills the whole screen; the table's
+ * near edge goes on behind my rack and the far rack may be cut by the top of the screen. What must be seen is framed between two lines
+ * (screen points from the top): `top` (the top bar) and `near` (just above my seat plate): my meld rows and the two near corners stay
+ * above `near`, the far player's first meld row and the far corners below `top`. The camera tilt is fixed (`CAMERA_PITCH`); the field
+ * of view and a vertical shift of the picture centre (a view offset) are solved so both lines hold. If the width does not fit, the
+ * picture zooms out keeping the near line.
  */
-export interface CameraPlan { position: [number, number, number]; target: [number, number, number]; fov: number; bandAspect: number }
-
-export const FRAME_POINTS: readonly (readonly [number, number, number])[] = [
-  [-0.6, 0, 0.47], [0.6, 0, 0.47], [0, 0, 0.42], [-0.62, 0, -0.6], [0.62, 0, -0.6], [0, 0.09, -0.68], [-0.68, 0.09, 0], [0.68, 0.09, 0],
-];
+export const CAMERA_PITCH = 40;
+export const NEAR_POINTS: readonly (readonly [number, number, number])[] = [[-0.58, 0, 0.46], [0.58, 0, 0.46], [0, 0, 0.41]];
+export const FAR_POINTS: readonly (readonly [number, number, number])[] = [[0, 0, -0.42], [-0.55, 0.01, -0.52], [0.55, 0.01, -0.52]];
 const CAM_DIST = 1.55;
-const MARGIN = 1.04;
 
-/** Tangent-space extents of the frame points seen from a camera at `pitch` (down from horizontal) aimed at (0, 0, tz). */
-function extents(pitch: number, tz: number): { x: number; y0: number; y1: number } {
-  const cy = Math.sin(pitch) * CAM_DIST;
-  const cz = tz + Math.cos(pitch) * CAM_DIST;
-  // camera axes: forward f = (0, -sin p, -cos p), up u = (0, cos p, -sin p), right r = (1, 0, 0)
-  let x = 0; let y0 = Infinity; let y1 = -Infinity;
-  for (const [px, py, pz] of FRAME_POINTS) {
-    const dx = px; const dy = py - cy; const dz = pz - cz;
-    const fwd = -Math.sin(pitch) * dy - Math.cos(pitch) * dz;
-    const up = Math.cos(pitch) * dy - Math.sin(pitch) * dz;
-    x = Math.max(x, Math.abs(dx / fwd));
-    y0 = Math.min(y0, up / fwd); y1 = Math.max(y1, up / fwd);
-  }
-  return { x, y0, y1 };
+export interface CameraPlan {
+  position: [number, number, number];
+  target: [number, number, number];
+  /** Vertical field of view and aspect of the virtual picture; the screen shows rows `offsetY .. offsetY + height` of it. */
+  fov: number;
+  aspect: number;
+  fullHeight: number;
+  offsetY: number;
 }
 
-export function planCamera(width: number, height: number, band: { top: number; bottom: number }): CameraPlan {
-  const bandH = Math.max(1, (band.bottom - band.top) * height);
-  const aspect = width / bandH;
-  let best: { score: number; pitch: number; tz: number; half: number } | null = null;
-  for (let deg = 42; deg <= 60; deg += 1) {
-    let pitch = (deg * Math.PI) / 180;
-    // aim so the points sit centred vertically (a few passes)
-    let e = extents(pitch, -0.05);
-    for (let k = 0; k < 4; k++) { pitch -= Math.atan((e.y0 + e.y1) / 2); e = extents(pitch, -0.05); }
-    const half = Math.max(Math.abs(e.y0), Math.abs(e.y1), e.x / aspect) * MARGIN;
-    // share of the picture the table takes, with a small preference for a steeper (more readable) view
-    const fill = ((e.y1 - e.y0) * 2 * e.x) / (4 * half * half * aspect);
-    const score = fill + 0.002 * deg;
-    if (!best || score > best.score) best = { score, pitch, tz: -0.05, half };
-  }
-  const b = best as { pitch: number; tz: number; half: number };
-  const fov = Math.max(14, Math.min(75, 2 * Math.atan(b.half) * (180 / Math.PI)));
-  return { position: [0, Math.sin(b.pitch) * CAM_DIST, b.tz + Math.cos(b.pitch) * CAM_DIST], target: [0, 0, b.tz], fov, bandAspect: aspect };
+/** Tangent-space position of a point seen from the camera at `pitch` aimed at the table centre (x right, y up). */
+export function tangentOf(pitch: number, p: readonly [number, number, number]): { x: number; y: number } {
+  const cy = Math.sin(pitch) * CAM_DIST;
+  const cz = Math.cos(pitch) * CAM_DIST;
+  const dy = p[1] - cy;
+  const dz = p[2] - cz;
+  const fwd = -Math.sin(pitch) * dy - Math.cos(pitch) * dz;
+  return { x: p[0] / fwd, y: (Math.cos(pitch) * dy - Math.sin(pitch) * dz) / fwd };
+}
+
+/** Screen row (points from the top) where a point lands with a plan (for tests and touch targets). */
+export function screenRow(plan: CameraPlan, height: number, pitch: number, p: readonly [number, number, number]): number {
+  const t = tangentOf(pitch, p).y;
+  const h = Math.tan((plan.fov * Math.PI) / 360) * (height / plan.fullHeight);
+  const c = (plan.fullHeight / 2 - plan.offsetY) / height;
+  return (c - t / (2 * h)) * height;
+}
+
+export function planCamera(width: number, height: number, lines: { top: number; near: number }, pitchDeg = CAMERA_PITCH): CameraPlan {
+  const pitch = (pitchDeg * Math.PI) / 180;
+  const sTop = lines.top / height;
+  const sNear = Math.max(sTop + 0.2, lines.near / height);
+  const tn = Math.min(...NEAR_POINTS.map((p) => tangentOf(pitch, p).y));
+  const tf = Math.max(...FAR_POINTS.map((p) => tangentOf(pitch, p).y));
+  const xm = Math.max(...[...NEAR_POINTS, ...FAR_POINTS].map((p) => Math.abs(tangentOf(pitch, p).x)));
+  const aspect = width / height;
+  // h = tan of half the screen's vertical view; c = where the picture centre sits (fraction of the screen from the top)
+  const h = Math.max((tf - tn) / (2 * (sNear - sTop)), xm / (aspect * 0.96));
+  const c = sNear + tn / (2 * h);
+  const fullHeight = 2 * Math.max(c, 1 - c) * height;
+  const offsetY = fullHeight / 2 - c * height;
+  const fov = 2 * Math.atan(h * (fullHeight / height)) * (180 / Math.PI);
+  return { position: [0, Math.sin(pitch) * CAM_DIST, Math.cos(pitch) * CAM_DIST], target: [0, 0, 0], fov, aspect: width / fullHeight, fullHeight, offsetY };
 }

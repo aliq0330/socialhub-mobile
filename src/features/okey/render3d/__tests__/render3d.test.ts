@@ -8,7 +8,7 @@ import { BACK_CELL, CELL_UV, FACES, SIDE_CELL, STAR_FACE, cellOrigin, faceIndex,
 import { PROFILE, SLOT_STEP, TILE_W, liftedPose, slotPose } from '../rackShape.ts';
 import {
   CELL_W, DISCARD_SHOWN, MELD_D0, MELD_ROWS, PILE_SPOT, ROW_GAP, discardSpot, discardTiles, growthEnd, hiddenSlots, pileTiles, placeMelds3d,
-  FRAME_POINTS, planCamera, rackSpot, relOf, seatAngle, toTable,
+  CAMERA_PITCH, FAR_POINTS, NEAR_POINTS, planCamera, rackSpot, relOf, screenRow, seatAngle, tangentOf, toTable,
 } from '../tableScene.ts';
 
 const slot = (color: 0 | 1 | 2 | 3, value: number, copy: 0 | 1 = 0, wild = false): Slot => ({ id: makeTile(color, value, copy), color, value, wild });
@@ -121,25 +121,24 @@ test('discards and pile: corners follow the 2D table, at most four discards are 
   assert.equal(hiddenSlots(40).length, 30);
 });
 
-test('camera: the whole table (felt corners, racks, corner discards) is inside the band on wide and narrow phones', () => {
-  for (const [w, h, band] of [[844, 390, { top: 0.1, bottom: 0.62 }], [667, 375, { top: 0.1, bottom: 0.6 }], [1920, 1080, { top: 0.05, bottom: 0.7 }], [932, 430, { top: 0.12, bottom: 0.6 }]] as const) {
-    const c = planCamera(w, h, band);
-    assert.ok(c.fov >= 14 && c.fov <= 75, `fov ${c.fov}`);
-    const [px, py, pz] = c.position;
-    const [tx, ty, tz] = c.target;
-    const f = [tx - px, ty - py, tz - pz];
-    const fl = Math.hypot(f[0]!, f[1]!, f[2]!);
-    const fw = f.map((v) => v / fl);
-    const right = [1, 0, 0];
-    const up = [right[1]! * fw[2]! - right[2]! * fw[1]!, right[2]! * fw[0]! - right[0]! * fw[2]!, right[0]! * fw[1]! - right[1]! * fw[0]!];
-    const tanV = Math.tan((c.fov * Math.PI) / 360);
-    for (const p of FRAME_POINTS) {
-      const d = [p[0] - px, p[1] - py, p[2] - pz];
-      const z = d[0]! * fw[0]! + d[1]! * fw[1]! + d[2]! * fw[2]!;
-      const y = d[0]! * up[0]! + d[1]! * up[1]! + d[2]! * up[2]!;
-      assert.ok(z > 0, 'in front of the camera');
-      assert.ok(Math.abs(d[0]! / z) <= tanV * c.bandAspect + 1e-6, `point ${p} fits horizontally on ${w}x${h}`);
-      assert.ok(Math.abs(y / z) <= tanV + 1e-6, `point ${p} fits vertically on ${w}x${h}`);
+test('camera: my melds and near corners stay above my seat plate, the far melds and corners below the top bar, the width fits', () => {
+  for (const [w, h, top, near] of [[844, 390, 38, 238], [667, 375, 38, 228], [1920, 1080, 40, 760], [932, 430, 50, 270]] as const) {
+    for (const pitch of [36, CAMERA_PITCH, 55]) {
+      const c = planCamera(w, h, { top, near }, pitch);
+      const rad = (pitch * Math.PI) / 180;
+      for (const p of NEAR_POINTS) assert.ok(screenRow(c, h, rad, p) <= near + 0.5, `near ${p} on ${w}x${h} at ${pitch}°`);
+      for (const p of FAR_POINTS) assert.ok(screenRow(c, h, rad, p) >= top - 0.5, `far ${p} on ${w}x${h} at ${pitch}°`);
+      const tanH = Math.tan((c.fov * Math.PI) / 360) * c.aspect;
+      for (const p of [...NEAR_POINTS, ...FAR_POINTS]) assert.ok(Math.abs(tangentOf(rad, p).x) <= tanH + 1e-9, 'fits the width');
+      assert.ok(c.fov > 10 && c.fov < 120);
     }
   }
+});
+
+test('camera: the table is drawn larger than with the old whole-table framing (near meld row spans more of the screen)', () => {
+  const c = planCamera(844, 390, { top: 38, near: 238 });
+  const rad = (CAMERA_PITCH * Math.PI) / 180;
+  const half = Math.tan((c.fov * Math.PI) / 360) * c.aspect;
+  const span = tangentOf(rad, [0.58, 0, 0.46]).x / half;
+  assert.ok(span > 0.45, `the near meld row spans ${span.toFixed(2)} of the half width`);
 });
