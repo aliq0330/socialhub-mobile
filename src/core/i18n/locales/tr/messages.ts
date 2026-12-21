@@ -75,6 +75,8 @@ export default {
     online: 'çevrimiçi',
     members_one: '{{count}} üye',
     members_other: '{{count}} üye',
+    channelPlaceholder: '#{{name}} kanalına yaz',
+    pinnedLine: 'Sabit: {{text}}',
   },
   actions: {
     reply: 'Yanıtla',

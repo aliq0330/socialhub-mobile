@@ -155,8 +155,7 @@ export default {
     newPost: 'Gönderi paylaş',
   },
   community: {
-    title: 'Topluluk gönderileri',
-    entryText: 'Üyelerin paylaştığı gönderiler',
+    title: 'Gönderiler',
     emptyTitle: 'Bu toplulukta henüz gönderi yok',
     emptyText: 'Üyeler paylaştıkça burada görünür.',
     newPost: 'Gönderi paylaş',

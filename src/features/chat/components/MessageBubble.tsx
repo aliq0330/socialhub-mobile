@@ -37,6 +37,8 @@ interface Props {
   status: DeliveryStatus;
   /** Show the time line under the bubble: the last one of my own run. A tap shows it on any other. */
   showTime?: boolean;
+  /** A community channel: every message on the left, with its author and time inside the bubble. */
+  channel?: boolean;
   /** Name of a member by id, for system messages ("Maya added Kai"). */
   nameOf(userId: string | null): string;
   error?: string;
@@ -46,7 +48,7 @@ interface Props {
   onDiscard(message: ChatMessage): void;
 }
 
-function Attachments({ items, mine }: { items: Attachment[]; mine: boolean }) {
+function Attachments({ items, mine, wide = false }: { items: Attachment[]; mine: boolean; wide?: boolean }) {
   const t = useT();
   const { colors } = useTheme();
   const urls = useAttachmentUrls(items);
@@ -57,7 +59,7 @@ function Attachments({ items, mine }: { items: Attachment[]; mine: boolean }) {
         const url = a.bucket === '' ? a.path : urls[attachmentKey(a)];
         if (a.mime.startsWith('image/')) {
           return url ? (
-            <Image key={a.id} source={{ uri: url }} accessibilityLabel={a.name} style={{ width: 220, aspectRatio: a.width && a.height ? Math.min(Math.max(a.width / a.height, 0.6), 1.8) : 1, borderRadius: 12, backgroundColor: colors.border }} resizeMode="cover" />
+            <Image key={a.id} source={{ uri: url }} accessibilityLabel={a.name} style={wide ? { width: '100%', height: 170, borderRadius: 20, backgroundColor: colors.border } : { width: 220, aspectRatio: a.width && a.height ? Math.min(Math.max(a.width / a.height, 0.6), 1.8) : 1, borderRadius: 12, backgroundColor: colors.border }} resizeMode="cover" />
           ) : (
             <View key={a.id} style={{ width: 220, height: 140, borderRadius: 12, backgroundColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="image-outline" tone="muted" />
@@ -78,7 +80,7 @@ function Attachments({ items, mine }: { items: Attachment[]; mine: boolean }) {
   );
 }
 
-function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTime = false, nameOf, error, onLongPress, onReact, onRetry, onDiscard }: Props) {
+function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTime = false, channel = false, nameOf, error, onLongPress, onReact, onRetry, onDiscard }: Props) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const t = useT();
@@ -111,6 +113,76 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
     mine && (showTime || tapped) ? statusText : null,
   ].filter(Boolean).join(' · ');
   const senderName = message.sender?.displayName ?? message.sender?.username ?? t('messages.room.senderUnknown');
+  const failed = status === 'failed' ? (
+    <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'flex-end', alignItems: 'center' }}>
+      <Text variant="caption" tone="danger" style={{ flexShrink: 1 }}>{error ?? t('messages.room.statusFailed')}</Text>
+      <Pressable accessibilityRole="button" onPress={() => onRetry(message)} hitSlop={8}><Text variant="captionStrong" tone="accent">{t('messages.room.retry')}</Text></Pressable>
+      <Pressable accessibilityRole="button" onPress={() => onDiscard(message)} hitSlop={8}><Text variant="captionStrong" tone="muted">{t('messages.room.discard')}</Text></Pressable>
+    </View>
+  ) : null;
+  const reactions = message.reactions.length && !deleted ? (
+    <View style={[styles.reactions, mine && !channel && { justifyContent: 'flex-end' }]}>
+      {message.reactions.map((r) => (
+        <Pressable key={r.emoji} accessibilityRole="button" accessibilityLabel={t('messages.actions.react', { emoji: r.emoji })} onPress={() => onReact(message, r.emoji)} style={[styles.chip, r.mine && styles.chipMine]}>
+          <Text variant="caption">{r.emoji}</Text>
+          <Text variant="captionStrong" tone={r.mine ? 'accent' : 'secondary'}>{r.count}</Text>
+        </Pressable>
+      ))}
+    </View>
+  ) : null;
+  const open = () => (status === 'sending' || status === 'failed' ? undefined : onLongPress(message));
+
+  if (channel) {
+    // A picture on its own takes the whole width, without a bubble or a face.
+    const pictureOnly = !deleted && !message.content && message.attachments.length === 1 && message.attachments[0]!.mime.startsWith('image/');
+    const extra = [message.pinnedAt && !deleted ? t('messages.list.pinned') : null, message.editedAt && !deleted ? t('messages.room.edited') : null];
+    return (
+      <View style={{ paddingHorizontal: 16, marginVertical: 6, gap: 4 }}>
+        {pictureOnly ? (
+          <Pressable accessibilityLabel={t('messages.room.messageActions')} onLongPress={open} delayLongPress={250}>
+            <Attachments items={message.attachments} mine={false} wide />
+          </Pressable>
+        ) : (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Avatar name={senderName} uri={message.sender?.avatarUrl} userId={message.sender?.id} size={36} />
+            <Pressable
+              accessibilityLabel={t('messages.room.messageActions')}
+              onLongPress={open}
+              delayLongPress={250}
+              style={{ flex: 1, minWidth: 0, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10, backgroundColor: colors.surface, gap: 4, opacity: status === 'sending' ? 0.7 : 1 }}
+            >
+              <Text variant="caption" tone="secondary" numberOfLines={1}>
+                <Text variant="captionStrong">{senderName}</Text>
+                {[null, formatTime(message.createdAt), ...extra].filter((part, i) => i === 0 || part).join(' · ')}
+              </Text>
+              {message.replyTo ? (
+                <View style={[styles.reply, { borderLeftColor: colors.primary }]}>
+                  <Text variant="captionStrong" numberOfLines={1}>{message.replyTo.senderName ?? ''}</Text>
+                  <Text variant="caption" tone="secondary" numberOfLines={2}>{message.replyTo.deleted ? t('messages.list.messageDeleted') : (message.replyTo.content ?? '')}</Text>
+                </View>
+              ) : null}
+              {deleted ? (
+                <Text variant="body" tone="muted" style={{ fontSize: 13, fontStyle: 'italic' }}>{t('messages.list.messageDeleted')}</Text>
+              ) : (
+                <>
+                  {message.attachments.length ? <Attachments items={message.attachments} mine={false} /> : null}
+                  {message.content ? (
+                    <Text variant="body" style={{ fontSize: 13, lineHeight: 19 }}>
+                      {splitMentions(message.content).map((part, i) => (
+                        <Text key={i} variant={part.mention ? 'bodyStrong' : 'body'} style={{ fontSize: 13, lineHeight: 19 }}>{part.text}</Text>
+                      ))}
+                    </Text>
+                  ) : null}
+                </>
+              )}
+            </Pressable>
+          </View>
+        )}
+        {failed}
+        {reactions ? <View style={{ paddingLeft: pictureOnly ? 0 : 46 }}>{reactions}</View> : null}
+      </View>
+    );
+  }
   return (
     <View style={[styles.row, mine && styles.rowMine]}>
       {!mine && isGroup ? (
@@ -158,23 +230,8 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
             {meta}
           </Text>
         ) : null}
-        {status === 'failed' ? (
-          <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'flex-end', alignItems: 'center' }}>
-            <Text variant="caption" tone="danger" style={{ flexShrink: 1 }}>{error ?? t('messages.room.statusFailed')}</Text>
-            <Pressable accessibilityRole="button" onPress={() => onRetry(message)} hitSlop={8}><Text variant="captionStrong" tone="accent">{t('messages.room.retry')}</Text></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => onDiscard(message)} hitSlop={8}><Text variant="captionStrong" tone="muted">{t('messages.room.discard')}</Text></Pressable>
-          </View>
-        ) : null}
-        {message.reactions.length && !deleted ? (
-          <View style={[styles.reactions, mine && { justifyContent: 'flex-end' }]}>
-            {message.reactions.map((r) => (
-              <Pressable key={r.emoji} accessibilityRole="button" accessibilityLabel={t('messages.actions.react', { emoji: r.emoji })} onPress={() => onReact(message, r.emoji)} style={[styles.chip, r.mine && styles.chipMine]}>
-                <Text variant="caption">{r.emoji}</Text>
-                <Text variant="captionStrong" tone={r.mine ? 'accent' : 'secondary'}>{r.count}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
+        {failed}
+        {reactions}
       </View>
     </View>
   );

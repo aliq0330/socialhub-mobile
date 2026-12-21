@@ -344,6 +344,27 @@ check("a wrong link is refused", pv is None and "invalid_invite" in str(e), pv)
 still, e = js(f"select to_jsonb(public.join_group_by_invite('{token}'))", C)
 check("previewing uses nothing up", still == g, e or still)
 
+print("== community channel previews")
+run("delete from public.user_blocks")
+made, e = js("select public.create_community('Onizleme Kulubu', null, null, 'social', 'public', null, true)", A)
+check("a community to preview", made is not None, e)
+com = made["id"]
+js(f"select to_jsonb(public.join_community('{com}'))", B)
+chid = val(f"select id from public.community_channels where community_id = '{com}' limit 1")[0]
+conv = val(f"select conversation_id from public.community_channels where id = '{chid}'")[0]
+run(f"insert into public.messages(conversation_id, sender_id, type, content) values ('{conv}', '{A}', 'text', 'merhaba'), ('{conv}', '{A}', 'text', 'yarin parkta')")
+q_prev = f"select coalesce(jsonb_agg(to_jsonb(t)), '[]') from public.community_channel_previews('{com}') t"
+pv, e = js(q_prev, B)
+check("the last message and the unread count", pv is not None and pv[0]["content"] == "yarin parkta" and pv[0]["unread"] == 2 and pv[0]["images"] == 0, e or pv)
+pv, e = js(q_prev, A)
+check("my own messages are not unread", pv is not None and pv[0]["unread"] == 0, e or pv)
+pv, e = js(q_prev, C)
+check("a person outside sees nothing", pv is None, pv)
+run(f"insert into public.user_blocks(blocker_id, blocked_id) values ('{B}','{A}')")
+pv, e = js(q_prev, B)
+check("a blocked person's messages are left out", pv is not None and pv[0]["content"] is None and pv[0]["unread"] == 0, e or pv)
+run("delete from public.user_blocks")
+
 print("== rollback")
 e = apply(DOWN, "rollback")
 check("rollback applies", "ERROR" not in e, e)

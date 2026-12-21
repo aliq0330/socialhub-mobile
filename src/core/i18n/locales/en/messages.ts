@@ -75,6 +75,8 @@ export default {
     online: 'online',
     members_one: '{{count}} member',
     members_other: '{{count}} members',
+    channelPlaceholder: 'Write in #{{name}}',
+    pinnedLine: 'Pinned: {{text}}',
   },
   actions: {
     reply: 'Reply',

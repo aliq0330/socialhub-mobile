@@ -54,7 +54,7 @@ export function ListRow({ title, subtitle, value, icon, iconColor, leading, onPr
   const { colors } = useTheme();
   const body = (
     <>
-      {leading ?? (icon ? <IconBox icon={icon} color={iconColor} tint={danger ? colors.danger : undefined} /> : null)}
+      {leading ?? (icon ? <IconBox icon={icon} color={iconColor} /> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" style={danger ? { color: colors.danger } : undefined} numberOfLines={2}>
           {title}

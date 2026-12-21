@@ -770,3 +770,36 @@ end;
 $$;
 revoke execute on function public.preview_group_invite(text) from public, anon;
 grant execute on function public.preview_group_invite(text) to authenticated;
+
+-- What each channel of a community shows in its list: the last message and how much of it I have not read. Only the
+-- channels I may open are returned, and nothing from somebody I blocked (or who blocked me).
+create or replace function public.community_channel_previews(cid uuid)
+returns table (channel_id uuid, sender_name text, content text, message_type text, unread integer, images integer)
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := (select auth.uid());
+begin
+  perform public._assert_cm(cid, me, null);
+  return query
+    select ch.id, coalesce(p.display_name, p.username), left(l.content, 120), l.type,
+           (select count(*)::integer from (select 1 from public.messages m
+                                            where m.conversation_id = ch.conversation_id and m.seq > coalesce(s.last_read_seq, 0)
+                                              and m.deleted_at is null and m.type <> 'system' and m.sender_id is distinct from me
+                                              and (m.sender_id is null or not public.is_blocked_between(me, m.sender_id))
+                                            limit 99) u),
+           (select count(*)::integer from (select 1 from public.messages m
+                                            where m.conversation_id = ch.conversation_id and m.seq > coalesce(s.last_read_seq, 0)
+                                              and m.deleted_at is null and m.type = 'image' and m.sender_id is distinct from me
+                                              and (m.sender_id is null or not public.is_blocked_between(me, m.sender_id))
+                                            limit 99) i)
+      from public.community_channels ch
+      left join public.conversation_user_state s on s.conversation_id = ch.conversation_id and s.user_id = me
+      left join lateral (select m.sender_id, m.content, m.type from public.messages m
+                          where m.conversation_id = ch.conversation_id and m.deleted_at is null and m.type <> 'system'
+                            and (m.sender_id is null or not public.is_blocked_between(me, m.sender_id))
+                          order by m.seq desc limit 1) l on true
+      left join public.profiles p on p.id = l.sender_id
+     where ch.community_id = cid and public._can_access_channel(ch.id, me);
+end;
+$$;
+revoke execute on function public.community_channel_previews(uuid) from public, anon;
+grant execute on function public.community_channel_previews(uuid) to authenticated;

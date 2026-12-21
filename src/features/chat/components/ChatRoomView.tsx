@@ -36,13 +36,16 @@ interface Props {
   canReact?: boolean;
   /** What the empty input says (a channel names itself). */
   placeholder?: string;
+  /** How the list reads: a conversation between sides, or a community channel. */
+  variant?: 'chat' | 'channel';
 }
 
 /**
  * The message list and input of one conversation. Direct chats, group chats and community channels all use it:
  * they share one message core on the server, so they share this view too.
  */
-export function ChatRoomView({ conversationId, scope = 'group', myRole = null, isGroup, members, readOnlyReason = null, canReact = true, placeholder }: Props) {
+export function ChatRoomView({ conversationId, scope = 'group', myRole = null, isGroup, members, readOnlyReason = null, canReact = true, placeholder, variant = 'chat' }: Props) {
+  const channel = variant === 'channel';
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const t = useT();
@@ -104,7 +107,11 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
       <ConnectionBanner status={room.connection} demo={isDemoChat} />
-      {pinned ? (
+      {pinned && channel ? (
+        <View style={{ paddingHorizontal: 16, paddingBottom: 6 }}>
+          <Notice tone="info" icon="flag" message={t('messages.room.pinnedLine', { text: pinned.content ?? '' })} />
+        </View>
+      ) : pinned ? (
         <View style={styles.pinned}>
           <Text variant="captionStrong" tone="accent">{t('messages.room.pinnedMessage')}</Text>
           <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>{pinned.content ?? ''}</Text>
@@ -131,7 +138,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
           const list = room.messages;
           return (
             <View>
-              {startsNewDay(list, chronological) ? (
+              {startsNewDay(list, chronological) && (!channel || new Date(item.createdAt).toDateString() !== new Date().toDateString()) ? (
                 <View style={styles.day}>
                   <Text variant="caption" tone="secondary" style={{ fontSize: 11 }}>{dayLabel(item.createdAt)}</Text>
                 </View>
@@ -143,6 +150,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
                 isGroup={isGroup}
                 status={room.statusOf(item)}
                 showTime={item.id === lastMineId}
+                channel={channel}
                 nameOf={nameOf}
                 error={room.errors[item.clientId]}
                 onLongPress={setSelected}

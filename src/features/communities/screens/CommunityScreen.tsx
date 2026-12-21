@@ -1,53 +1,53 @@
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { ROUTES } from '@/core/config';
 import { useT, useTDynamic } from '@/core/i18n';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useTheme } from '@/core/theme';
+import { venueCardArt } from '@/core/venueArt';
 import { can } from '@/features/chat/public';
 import { ReportButton } from '@/features/moderation';
-import { Badge, Button, DemoDataNotice, ErrorState, Icon, LoadingState, Notice, Screen, SectionHeader, Tabs, Text, TextField } from '@/shared/components';
-import { useAccentColor } from '@/shared/hooks';
-import { formatCount } from '@/shared/utils';
-import { withAlpha } from '@/shared/utils/color';
+import { Button, DemoDataNotice, ErrorState, IconButton, ListGroup, ListRow, LoadingState, Notice, Screen, Segmented, Text, TextField } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
-import { accentIndex } from '../domain/mappers';
-import { communityKeys, useCommunity, useCommunityChannels } from '../hooks/communityQueries';
+import { useCommunityLine } from '../components/CommunityCard';
+import { CATEGORY_VENUES } from '../domain/mappers';
+import { communityKeys, useChannelPreviews, useCommunity, useCommunityChannels, useCommunityImages } from '../hooks/communityQueries';
 import { communityService, isDemoCommunities } from '../services';
+import type { ChannelPreview, CommunityChannel } from '../types';
 
-const createStyles = (t: Theme) => ({
-  cover: { height: 168, overflow: 'hidden' as const },
-  ring: { position: 'absolute' as const, borderWidth: 1.5, borderRadius: 999 },
-  coverBar: { position: 'absolute' as const, left: 12, right: 12, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
-  logo: { width: 76, height: 76, borderRadius: 22, backgroundColor: t.colors.primary, borderWidth: 4, borderColor: t.colors.background, alignItems: 'center' as const, justifyContent: 'center' as const, marginTop: -36 },
-  block: { gap: t.spacing.md },
-  head: { gap: 6 },
-  buttons: { flexDirection: 'row' as const, gap: 10 },
-  row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm, alignItems: 'center' as const },
-  channel: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingVertical: 10 },
-  hash: { width: 36, height: 36, borderRadius: t.radius.buttonSmall, backgroundColor: t.colors.surfaceSecondary, alignItems: 'center' as const, justifyContent: 'center' as const },
-  chBody: { flex: 1, minWidth: 0 },
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: t.colors.primary },
-});
+type Tab = 'channels' | 'posts' | 'about';
 
-/** One community: the header, how to join (by visibility), the channels I can open, and the entries for members and management. */
+/** The unread count at the end of a channel row. */
+function Unread({ count, label }: { count: number; label: string }) {
+  const { colors } = useTheme();
+  return (
+    <View accessible accessibilityLabel={label} style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}>
+      <Text variant="captionStrong" style={{ color: colors.onPrimary, fontSize: 11, lineHeight: 14, fontWeight: '800' }}>{count}</Text>
+    </View>
+  );
+}
+
+/** One community: the cover, how to join (by visibility), the channels I can open, the posts and what it is about. */
 export function CommunityScreen({ communityId }: { communityId: string }) {
   const t = useT();
   const td = useTDynamic();
   const router = useRouter();
-  const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const accent = useAccentColor(accentIndex(communityId));
   const queryClient = useQueryClient();
+  const line = useCommunityLine();
   const community = useCommunity(communityId);
   const c = community.data;
   const active = c?.myStatus === 'active';
-  const channels = useCommunityChannels(communityId, !!c && c.full && (active || c.visibility === 'public'));
+  const visible = !!c && c.full && (active || c.visibility === 'public');
+  const channels = useCommunityChannels(communityId, visible);
+  const previews = useChannelPreviews(communityId, !!c && active);
+  const images = useCommunityImages([c?.coverPath, c?.avatarPath]);
+  const [tab, setTab] = useState<'channels' | 'about'>('channels');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
@@ -80,66 +80,57 @@ export function CommunityScreen({ communityId }: { communityId: string }) {
   const role = c.myRole;
   const canManage = can('community', role, 'manage_settings') || can('community', role, 'review_requests') || can('community', role, 'view_reports');
   const banned = c.myStatus === 'banned';
+  const coverUrl = c.coverPath ? images[c.coverPath] : undefined;
+  const logoUrl = c.avatarPath ? images[c.avatarPath] : undefined;
+  const main = channels.data?.find((ch) => ch.type === 'text') ?? channels.data?.[0];
+  const byChannel = new Map((previews.data ?? []).map((p) => [p.channelId, p]));
 
-  const initials = c.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0] ?? '').join('').toUpperCase();
-  const ringColor = withAlpha(colors.onLobbyDim, 0.16);
-  const ringColorSoft = withAlpha(colors.onLobbyDim, 0.12);
-  const barBg = colors.hud;
+  const channelIcon = (ch: CommunityChannel) =>
+    ch.access !== 'everyone' ? 'lock' : ch.type === 'media' ? 'image' : ch.type === 'announcement' ? 'bell' : ch.type === 'voice' ? 'mic' : ch.type === 'event' ? 'calendar' : 'messages';
+  const channelLine = (ch: CommunityChannel, p: ChannelPreview | undefined) => {
+    if (ch.access === 'admins') return t('communities.detail.adminsOnly');
+    if (ch.type === 'media' && p && p.images > 0) return t('communities.detail.newPhotos', { count: p.images });
+    if (p?.type) {
+      const what = p.content?.trim() || (p.type === 'image' ? t('communities.detail.photo') : t('communities.detail.attachment'));
+      // An announcement speaks for the community, not for whoever typed it.
+      return ch.type === 'announcement' || !p.senderName ? what : `${p.senderName}: ${what}`;
+    }
+    return ch.description ?? td(`communities.channelTypes.${ch.type}`, ch.type);
+  };
 
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <Screen gap={0} refreshing={community.isRefetching} onRefresh={() => void community.refetch()} contentContainerStyle={{ paddingHorizontal: 0 }}>
-        <View style={[styles.cover, { backgroundColor: accent, marginTop: -8 }]}>
-          <View style={[styles.ring, { left: -40, top: 40, width: 260, height: 260, borderColor: ringColor }]} />
-          <View style={[styles.ring, { left: 10, top: 90, width: 160, height: 160, borderColor: ringColor }]} />
-          <View style={[styles.ring, { right: -60, top: -60, width: 220, height: 220, borderColor: ringColorSoft }]} />
-          <View style={[styles.coverBar, { top: insets.top + 8 }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('common.shared.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: barBg, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="chevron-left" size={22} color={colors.onHud} />
-            </Pressable>
-            <View style={{ flex: 1 }} />
-            {active && canManage ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={t('communities.detail.manage')} onPress={() => router.push(ROUTES.communityManage(c.id))} style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: barBg, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="more" size={22} color={colors.onHud} />
-              </Pressable>
-            ) : null}
+      <Screen gap={0} refreshing={community.isRefetching} onRefresh={() => { void community.refetch(); void previews.refetch(); }} contentContainerStyle={{ paddingHorizontal: 0 }}>
+        <View style={{ height: 190 }}>
+          <Image source={coverUrl ? { uri: coverUrl } : venueCardArt(CATEGORY_VENUES[c.category])} resizeMode="cover" accessibilityIgnoresInvertColors accessibilityLabel={t('communities.detail.cover')} style={{ width: '100%', height: 190 }} />
+          <View style={{ position: 'absolute', left: 16, right: 16, top: Math.max(insets.top, 44), flexDirection: 'row', justifyContent: 'space-between' }}>
+            <IconButton icon="chevron-left" variant="glass" label={t('common.shared.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.communities))} />
+            {active && canManage ? <IconButton icon="gear" variant="glass" label={t('communities.detail.manage')} onPress={() => router.push(ROUTES.communityManage(c.id))} /> : null}
           </View>
         </View>
 
-        <View style={{ paddingHorizontal: 20, gap: 14 }}>
-          <View style={styles.logo}>
-            <Text variant="title" style={{ color: colors.onPrimary, fontSize: 26, fontWeight: '800' }}>{initials}</Text>
-          </View>
+        <View style={{ paddingHorizontal: 16, paddingTop: 14, gap: 14 }}>
           {isDemoCommunities ? <DemoDataNotice message={t('communities.communitiesScreen.demoCommunitiesJoiningCreatingChannel')} /> : null}
-          <View style={styles.head}>
-            <Text variant="title" accessibilityRole="header">{c.name}</Text>
-            {c.description ? <Text variant="bodyStrong" tone="secondary" style={{ fontWeight: '500' }}>{c.description}</Text> : null}
-          </View>
-          <View style={styles.row}>
-            <Badge label={td(`communities.categories.${c.category}`, c.category)} />
-            <Badge label={td(`communities.visibility.${c.visibility}`, c.visibility)} />
-            <Text variant="caption" tone="secondary">{t('communities.communityCard.members', { count: c.memberCount, formatted: formatCount(c.memberCount) })}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            {logoUrl ? <Image source={{ uri: logoUrl }} accessibilityIgnoresInvertColors style={{ width: 52, height: 52, borderRadius: 18 }} /> : null}
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text variant="title" accessibilityRole="header" style={{ fontSize: 26, lineHeight: 32, letterSpacing: -1.2, fontWeight: '800' }}>{c.name}</Text>
+              <Text variant="caption" tone="secondary">{line(c)}</Text>
+            </View>
           </View>
           {message ? <Notice tone={message.tone} message={message.text} /> : null}
-
           {banned ? <Notice tone="error" message={t('communities.detail.banned')} /> : null}
 
           {active ? (
-            <View style={styles.buttons}>
-              <View style={{ flex: 1 }}>
-                <Button label={role === 'owner' ? t('communities.detail.owner') : t('communities.detail.memberOf')} icon="check" variant="secondary" height={44} fullWidth loading={busy} disabled={role === 'owner'} onPress={confirmLeave} />
-              </View>
-              {canManage ? (
-                <View style={{ flex: 1 }}>
-                  <Button label={t('communities.detail.manage')} variant="ghost" height={44} fullWidth onPress={() => router.push(ROUTES.communityManage(c.id))} />
-                </View>
-              ) : null}
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button flex height={48} icon="messages" label={t('communities.detail.chat')} disabled={!main} onPress={() => main && router.push(ROUTES.communityChannel(c.id, main.id))} />
+              <Button flex height={48} icon="people" variant="secondary" label={t('communities.detail.members')} onPress={() => router.push(ROUTES.communityMembers(c.id))} />
             </View>
           ) : null}
 
           {!active && !banned ? (
-            <View style={styles.block}>
+            <View style={{ gap: 12 }}>
               {c.visibility === 'public' ? <Button label={t('communities.detail.join')} fullWidth loading={busy} onPress={() => void run(communityService.join(c.id), t('communities.detail.joined'))} /> : null}
               {c.visibility === 'private' && c.requestStatus !== 'pending' ? (
                 <>
@@ -157,59 +148,58 @@ export function CommunityScreen({ communityId }: { communityId: string }) {
             </View>
           ) : null}
 
-          {!c.full && !active ? (
-            <View style={styles.block}>
-              <Icon name="lock-closed-outline" size={24} tone="secondary" />
-              <Text variant="subheading">{t('communities.detail.hiddenTitle')}</Text>
-              <Text tone="secondary">{t('communities.detail.hiddenText')}</Text>
-            </View>
-          ) : null}
+          {!c.full && !active ? <Notice tone="info" icon="lock" title={t('communities.detail.hiddenTitle')} message={t('communities.detail.hiddenText')} /> : null}
 
-          {active ? (
-            <Tabs
-              options={[{ value: 'channels', label: t('communities.detail.channels') }, { value: 'members', label: t('communities.detail.members') }]}
-              value="channels"
-              onChange={(v) => { if (v === 'members') router.push(ROUTES.communityMembers(c.id)); }}
-            />
-          ) : null}
-
-          {c.full && c.rules ? (
-            <View style={styles.block}>
-              <SectionHeader title={t('communities.detail.rules')} />
-              <Text tone="secondary">{c.rules}</Text>
-            </View>
-          ) : null}
-
-          {c.full && (active || c.visibility === 'public') ? (
-            <Pressable accessibilityRole="button" onPress={() => router.push(ROUTES.communityPosts(c.id))} style={styles.channel}>
-              <View style={styles.hash}><Icon name="newspaper-outline" size={18} tone="secondary" /></View>
-              <View style={styles.chBody}>
-                <Text variant="bodyStrong" numberOfLines={1}>{t('posts.community.title')}</Text>
-                <Text variant="caption" tone="secondary" numberOfLines={1}>{t('posts.community.entryText')}</Text>
-              </View>
-              <Icon name="chevron-forward" size={18} tone="muted" />
-            </Pressable>
-          ) : null}
-
-          {c.full && (active || c.visibility === 'public') ? (
-            <View>
-              {!active ? <SectionHeader title={t('communities.detail.channels')} /> : null}
-              {channels.isPending ? <LoadingState layout="list" count={3} /> : null}
-              {channels.data && channels.data.length === 0 ? <Text tone="secondary">{t('communities.detail.noChannels')}</Text> : null}
-              {channels.data?.map((ch) => (
-                <Pressable key={ch.id} accessibilityRole="button" onPress={() => router.push(ROUTES.communityChannel(c.id, ch.id))} style={styles.channel}>
-                  <View style={styles.hash}><Text variant="bodyStrong" tone="secondary" style={{ fontSize: 16 }}>#</Text></View>
-                  <View style={styles.chBody}>
-                    <Text variant="bodyStrong" numberOfLines={1} style={{ fontWeight: ch.hasUnread ? '700' : '600' }}>{ch.name}</Text>
-                    <Text variant="caption" tone="secondary" numberOfLines={1}>{ch.description ?? td(`communities.channelTypes.${ch.type}`, ch.type)}</Text>
+          {visible ? (
+            <>
+              <Segmented<Tab>
+                accessibilityLabel={c.name}
+                options={[{ value: 'channels', label: t('communities.detail.channels') }, { value: 'posts', label: t('communities.detail.posts') }, { value: 'about', label: t('communities.detail.about') }]}
+                value={tab}
+                onChange={(next) => (next === 'posts' ? router.push(ROUTES.communityPosts(c.id)) : setTab(next))}
+              />
+              {tab === 'channels' ? (
+                <>
+                  {channels.isPending ? <LoadingState layout="list" count={3} /> : null}
+                  {channels.data && channels.data.length === 0 ? <Text tone="secondary">{t('communities.detail.noChannels')}</Text> : null}
+                  {channels.data && channels.data.length > 0 ? (
+                    <ListGroup>
+                      {channels.data.map((ch) => {
+                        const p = byChannel.get(ch.id);
+                        const unread = p && !(ch.type === 'media' && p.images > 0) ? p.unread : 0;
+                        return (
+                          <ListRow
+                            key={ch.id}
+                            icon={channelIcon(ch)}
+                            title={`# ${ch.name}`}
+                            subtitle={channelLine(ch, p)}
+                            chevron={false}
+                            trailing={unread > 0 ? <Unread count={unread} label={t('communities.detail.unread')} /> : undefined}
+                            onPress={() => router.push(ROUTES.communityChannel(c.id, ch.id))}
+                          />
+                        );
+                      })}
+                    </ListGroup>
+                  ) : null}
+                </>
+              ) : (
+                <View style={{ gap: 14 }}>
+                  <View style={{ padding: 14, borderRadius: 24, backgroundColor: colors.surface, gap: 8 }}>
+                    {c.description ? <Text>{c.description}</Text> : null}
+                    <Text variant="caption" tone="secondary">{td(`communities.categories.${c.category}`, c.category)}</Text>
+                    {c.rules ? (
+                      <>
+                        <Text variant="bodyStrong" accessibilityRole="header">{t('communities.detail.rules')}</Text>
+                        <Text tone="secondary">{c.rules}</Text>
+                      </>
+                    ) : null}
                   </View>
-                  {ch.hasUnread ? <View accessibilityLabel={t('communities.detail.unread')} style={styles.dot} /> : null}
-                </Pressable>
-              ))}
-            </View>
+                  {role !== 'owner' && !isDemoCommunities ? <ReportButton targetKind="community" targetId={c.id} targetName={c.name} /> : null}
+                  {active && role !== 'owner' ? <Button label={t('communities.detail.leave')} variant="danger" fullWidth loading={busy} onPress={confirmLeave} /> : null}
+                </View>
+              )}
+            </>
           ) : null}
-
-          {role !== 'owner' && !isDemoCommunities ? <ReportButton targetKind="community" targetId={c.id} targetName={c.name} /> : null}
         </View>
       </Screen>
     </>

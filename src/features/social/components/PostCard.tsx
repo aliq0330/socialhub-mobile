@@ -54,6 +54,8 @@ interface PostCardProps {
   variant?: 'card' | 'feed';
   /** Shown after the time instead of the venue or community (a tag page names the tag). */
   place?: string;
+  /** Photos above the text (the posts page of a community). */
+  mediaFirst?: boolean;
   /** No like or comment buttons under the text (the tag page's cards). */
   quiet?: boolean;
   /** The comment button (on the post page it focuses the comment box instead of opening the page). */
@@ -66,7 +68,7 @@ interface PostCardProps {
  * A post: author, text (with tappable #tags and @names), photos or video, like / comment / share, and a menu (edit, delete, report).
  * Double-tapping the text or the files likes it, with a heart that pops over the post.
  */
-export function PostCard({ post, detail = false, variant = 'card', place: context, quiet, onCommentPress, onDeleted }: PostCardProps) {
+export function PostCard({ post, detail = false, variant = 'card', place: context, quiet, mediaFirst, onCommentPress, onDeleted }: PostCardProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -169,7 +171,7 @@ export function PostCard({ post, detail = false, variant = 'card', place: contex
         <Pressable style={styles.headerText} onPress={openAuthor} onLongPress={() => setMenu(true)} accessibilityRole="button" accessibilityActions={[menuAction]} onAccessibilityAction={() => setMenu(true)}>
           <Text variant="bodyStrong" numberOfLines={1} style={styles.name}>{name}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            {post.visibility !== 'public' ? (
+            {post.visibility !== 'public' && !mediaFirst ? (
               <View accessible accessibilityLabel={t(VISIBILITY_LABEL[post.visibility])} style={styles.sub}>
                 <Icon name={VISIBILITY_ICON[post.visibility]} size={13} tone="muted" />
               </View>
@@ -181,8 +183,9 @@ export function PostCard({ post, detail = false, variant = 'card', place: contex
       </Pressable>
 
       <Pressable onPress={onTap} onLongPress={() => setMenu(true)} accessibilityHint={t('posts.card.doubleTapHint')} style={[styles.content, detail && { gap: 12, marginTop: 12 }]}>
-        {post.body ? <RichText text={post.body} numberOfLines={detail ? undefined : 12} style={detail ? { fontSize: 15, lineHeight: 22 } : undefined} /> : null}
-        {post.media.length > 0 ? <MediaGrid media={post.media} full={detail} postId={post.id} height={detail ? 230 : feed ? 190 : undefined} /> : null}
+        {post.body && !mediaFirst ? <RichText text={post.body} numberOfLines={detail ? undefined : 12} style={detail ? { fontSize: 15, lineHeight: 22 } : undefined} /> : null}
+        {post.media.length > 0 ? <MediaGrid media={post.media} full={detail} postId={post.id} height={detail ? 230 : mediaFirst ? 200 : feed ? 190 : undefined} /> : null}
+        {post.body && mediaFirst ? <RichText text={post.body} numberOfLines={12} /> : null}
         <HeartBurst burst={burst} />
       </Pressable>
 

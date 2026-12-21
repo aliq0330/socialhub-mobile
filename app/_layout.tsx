@@ -126,9 +126,9 @@ function RootStack() {
           <Stack.Screen name="okey/table" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="games/solo/subway-leaderboard" options={{ title: t('games.subway.board.title') }} />
           <Stack.Screen name="games/solo/racing-leaderboard" options={{ title: t('games.racingRoom.board.title') }} />
-          <Stack.Screen name="communities" options={{ title: t('common.shared.communities') }} />
-          <Stack.Screen name="community/new" options={{ title: t('communities.list.create') }} />
-          <Stack.Screen name="community/[id]/index" options={{ title: t('communities.detail.channels') }} />
+          <Stack.Screen name="communities" options={{ headerShown: false }} />
+          <Stack.Screen name="community/new" options={{ title: t('communities.create.title') }} />
+          <Stack.Screen name="community/[id]/index" options={{ headerShown: false }} />
           <Stack.Screen name="community/[id]/members" options={{ title: t('communities.members.title') }} />
           <Stack.Screen name="community/[id]/manage" options={{ title: t('communities.manage.title') }} />
           <Stack.Screen name="community/[id]/channel/[channelId]" options={{ title: t('communities.detail.channels') }} />

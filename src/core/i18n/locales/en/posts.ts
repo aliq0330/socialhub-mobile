@@ -155,8 +155,7 @@ export default {
     newPost: 'Create a post',
   },
   community: {
-    title: 'Community posts',
-    entryText: 'Posts shared by members',
+    title: 'Posts',
     emptyTitle: 'No posts in this community yet',
     emptyText: 'They show up here as members share.',
     newPost: 'Create a post',

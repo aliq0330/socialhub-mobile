@@ -9,6 +9,7 @@ exception when others then
 end $$;
 drop function if exists public.event_people_meta(uuid);
 
+drop function if exists public.community_channel_previews(uuid);
 drop function if exists public.preview_group_invite(text);
 drop function if exists public.friend_suggestions(integer);
 drop function if exists public.mutual_friends(uuid[]);
