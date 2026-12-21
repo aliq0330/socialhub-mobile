@@ -18,5 +18,5 @@ export const EventsScreen = withModuleGate(manifest.id, EventsScreenBase);
 export const EventDetailScreen = withModuleGate(manifest.id, EventDetailScreenBase);
 export const EventFormScreen = withModuleGate(manifest.id, EventFormScreenBase);
 export const EventPeopleScreen = withModuleGate(manifest.id, EventPeopleScreenBase);
-export { useUpcomingEvents } from './hooks/eventQueries';
+export { useDiscoverEvents, useUpcomingEvents } from './hooks/eventQueries';
 export type { EventCategory, EventItem } from './engine/types';

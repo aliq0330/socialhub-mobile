@@ -105,10 +105,10 @@ export class SupabaseUserSearchService implements UserSearchService {
   async search(term: string): Promise<ServiceResult<SearchResult[]>> {
     const cleaned = cleanSearchTerm(term);
     if (!cleaned) return ok([]); // never hit the network for an empty or one-letter search
-    const result = await call<Array<CardRow & { relation: string }>>(this.client, 'search_users', { term: cleaned, max_results: 20 });
+    const result = await call<Array<CardRow & { relation: string; mutual?: number }>>(this.client, 'search_users', { term: cleaned, max_results: 20 });
     if (!result.ok) return result;
     const known: readonly SearchRelation[] = ['none', 'friends', 'outgoing', 'incoming'];
-    return ok((result.value ?? []).map((r) => ({ ...card(r), relation: known.find((k) => k === r.relation) ?? 'none' })));
+    return ok((result.value ?? []).map((r) => ({ ...card(r), relation: known.find((k) => k === r.relation) ?? 'none', mutual: r.mutual ?? 0 })));
   }
 }
 

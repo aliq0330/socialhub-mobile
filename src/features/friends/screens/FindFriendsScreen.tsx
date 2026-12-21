@@ -3,23 +3,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { Badge, Button, Card, DemoDataNotice, EmptyState, ErrorState, LoadingState, Notice, Screen, TextField } from '@/shared/components';
+import { Card, DemoDataNotice, EmptyState, ErrorState, LoadingState, Notice, Screen, TextField } from '@/shared/components';
 
+import { AddFriendAction } from '../components/AddFriendAction';
 import { PersonRow } from '../components/PersonRow';
 import { errorMessageOf, useSendFriendRequest, useUserSearch } from '../hooks/friendQueries';
 import { isDemoSocial } from '../services';
-import type { SearchResult } from '../types';
 import { useT } from '@/core/i18n';
-
-function ResultAction({ result }: { result: SearchResult }) {
-  const t = useT();
-  const send = useSendFriendRequest();
-  if (result.relation === 'friends') return <Badge label={t('common.shared.friends')} tone="primary" />;
-  if (result.relation === 'outgoing' || send.data === 'pending') return <Badge label={t('friends.resultAction.requested')} />;
-  if (result.relation === 'incoming') return <Badge label={t('friends.resultAction.wantsAdd')} tone="warning" />;
-  if (send.data === 'accepted') return <Badge label={t('common.shared.friends')} tone="primary" />;
-  return <Button label={t('friends.resultAction.add')} icon="person-add-outline" compact loading={send.isPending} onPress={() => send.mutate(result.userId)} />;
-}
 
 /** Search by username or display name. Results are minimal cards; the profile itself obeys its privacy settings. */
 export function FindFriendsScreen() {
@@ -55,7 +45,7 @@ export function FindFriendsScreen() {
         <View style={{ gap: 8 }}>
           {query.data.map((r) => (
             <Card key={r.userId} padded={false}>
-              <PersonRow person={r} onPress={() => router.push(ROUTES.user(r.username))} trailing={<ResultAction result={r} />} />
+              <PersonRow person={r} onPress={() => router.push(ROUTES.user(r.username))} trailing={<AddFriendAction result={r} />} />
             </Card>
           ))}
         </View>

@@ -179,6 +179,17 @@ check("other notifications are left alone", v == {"status": "resolved"}, v)
 v = json.loads(put(A, "game_invite", {}, "ginv:not-a-uuid"))
 check("a dedupe key without an id is left alone", v == {}, v)
 
+print("== mutual friends in search")
+# A and B are friends (above). C becomes B's friend only: A shares B with C.
+run(f"insert into public.friendships(requester_id, addressee_id, status) values ('{C}','{B}','accepted')")
+s, e = js("select coalesce(jsonb_agg(to_jsonb(t)), '[]') from public.search_users('user_', 20) t", A)
+by = {r["username"]: r for r in (s or [])}
+check("search counts the friends I share", by.get("user_cx", {}).get("mutual") == 1, e or s)
+check("a friend with no one in common counts zero", by.get("user_bx", {}).get("mutual") == 0, e or s)
+_, e = val("select * from public.search_users('user_')", role="anon")
+check("signed-out callers cannot search", "permission denied" in e, e)
+run(f"delete from public.friendships where requester_id='{C}' and addressee_id='{B}'")
+
 print("== post venue")
 pid = str(uuid.uuid4())
 val(f"select public.create_post('{pid}', 'sahilden', 'public')", A)

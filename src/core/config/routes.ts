@@ -66,6 +66,7 @@ export const ROUTES = {
   communityChannel: (id: string, channelId: string) => `/community/${encodeURIComponent(id)}/channel/${encodeURIComponent(channelId)}`,
   communityJoin: (token: string) => `/community/join/${encodeURIComponent(token)}`,
   voiceRooms: '/voice-rooms',
+  search: '/search',
   settings: '/settings',
   editProfile: '/edit-profile',
   privacy: '/privacy',

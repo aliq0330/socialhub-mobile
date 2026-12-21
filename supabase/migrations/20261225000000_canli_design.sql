@@ -2,6 +2,7 @@
 --   * live_venue_summary(): how many people are in each venue's rooms right now, and which of my friends.
 --   * In-app notifications for a friend request, an accepted request, a room invite and a new level.
 --   * Following a hashtag, and the three numbers on a hashtag page.
+--   * search_users() also answers how many friends I share with each person.
 -- Additive only. Rollback: supabase/rollback/20261225000000_canli_design.down.sql
 
 -- ---------------------------------------------------------------------------
@@ -37,6 +38,51 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke execute on function public.live_venue_summary() from public, anon;
 grant execute on function public.live_venue_summary() to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Search: how many friends I share with each person found
+-- ---------------------------------------------------------------------------
+-- The same function as Phase 3 with one more column, so its return type has to be recreated. Older apps ignore the column.
+drop function if exists public.search_users(text, integer);
+create function public.search_users(term text, max_results integer default 20)
+returns table (user_id uuid, username text, display_name text, avatar_url text, relation text, mutual integer)
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  me      uuid := (select auth.uid());
+  cleaned text := lower(btrim(regexp_replace(coalesce(term, ''), '^@+', '')));
+  pattern text;
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  if char_length(cleaned) < 2 or char_length(cleaned) > 40 then return; end if;
+  -- Escape LIKE wildcards so "%" or "_" in the search are plain characters.
+  pattern := replace(replace(replace(cleaned, '\', '\\'), '%', '\%'), '_', '\_');
+  return query
+    select p.id, p.username, p.display_name, p.avatar_url,
+           case
+             when f.status = 'accepted' then 'friends'
+             when f.status = 'pending' and f.requester_id = me then 'outgoing'
+             when f.status = 'pending' then 'incoming'
+             else 'none'
+           end,
+           -- Counted only over my own friend list: how many of my friends are also theirs.
+           (select count(*)::integer from public.friendships a
+             where a.status = 'accepted' and me in (a.user_low, a.user_high)
+               and p.id <> case when a.user_low = me then a.user_high else a.user_low end
+               and public.are_friends(case when a.user_low = me then a.user_high else a.user_low end, p.id))
+    from public.profiles p
+    left join public.user_privacy_settings s on s.user_id = p.id
+    left join public.friendships f on f.user_low = least(me, p.id) and f.user_high = greatest(me, p.id)
+    where p.id <> me
+      and coalesce(s.profile_visibility, 'friends') <> 'private'
+      and not public.is_blocked_between(p.id, me)
+      and (p.username like pattern || '%' escape '\'
+           or lower(coalesce(p.display_name, '')) like '%' || pattern || '%' escape '\')
+    order by (p.username = cleaned) desc, p.username
+    limit greatest(1, least(coalesce(max_results, 20), 50));
+end;
+$$;
+revoke execute on function public.search_users(text, integer) from public, anon;
+grant execute on function public.search_users(text, integer) to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Notifications (notification_events is read only by its owner; these triggers are the only new writers)

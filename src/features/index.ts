@@ -93,7 +93,7 @@ export {
 
 // Screens that route files re-export. Routes import from here, never from deep paths.
 export { ChannelScreen, CommunitiesScreen, CommunityCreateScreen, CommunityManageScreen, CommunityMembersScreen, CommunityScreen, JoinCommunityScreen } from './communities';
-export { ExploreScreen } from './discovery';
+export { ExploreScreen, SearchScreen } from './discovery';
 export { EventDetailScreen, EventFormScreen, EventPeopleScreen, EventsScreen } from './events';
 
 // Realtime virtual world (Phase 4).

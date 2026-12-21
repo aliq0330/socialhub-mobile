@@ -39,7 +39,7 @@ export function SearchField({ value, onChangeText, placeholder, onSubmit, autoFo
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         accessibilityLabel={placeholder}
-        style={withFont({ flex: 1, minWidth: 0, color: colors.text, fontSize: 14, paddingVertical: 0, height: '100%', outlineWidth: 0 })}
+        style={withFont({ flex: 1, minWidth: 0, color: colors.text, fontSize: 14, paddingVertical: 0, height: '100%', outlineWidth: 0, outlineStyle: 'solid' })}
       />
       {value.length > 0 ? (
         <Pressable accessibilityRole="button" accessibilityLabel={t('common.shared.clear')} hitSlop={10} onPress={() => onChangeText('')}>

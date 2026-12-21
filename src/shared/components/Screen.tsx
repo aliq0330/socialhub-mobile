@@ -69,7 +69,7 @@ export function Screen({
 
   const header =
     title || headerRight ? (
-      <View style={styles.header}>
+      <View style={[styles.header, safeTop && { paddingTop: 0 }]}>
         <View style={styles.headerTitles}>
           {title ? (
             <Text variant="display" accessibilityRole="header">

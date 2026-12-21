@@ -26,6 +26,7 @@ export interface TextFieldProps
     | 'maxLength'
     | 'editable'
     | 'multiline'
+    | 'autoFocus'
     | 'blurOnSubmit'
   > {
   label: string;
@@ -58,7 +59,7 @@ const createStyles = (t: Theme) => ({
     paddingHorizontal: 16,
     gap: 10,
   },
-  input: { flex: 1, paddingVertical: t.spacing.md, fontSize: 14, minHeight: t.layout.minTouchTarget, outlineWidth: 0 },
+  input: { flex: 1, paddingVertical: t.spacing.md, fontSize: 14, minHeight: t.layout.minTouchTarget, outlineWidth: 0, outlineStyle: 'solid' as const },
   multiline: { minHeight: 90, textAlignVertical: 'top' as const },
   toggle: { minWidth: t.layout.minTouchTarget, minHeight: t.layout.minTouchTarget, alignItems: 'center' as const, justifyContent: 'center' as const },
 });

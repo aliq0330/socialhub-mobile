@@ -13,6 +13,48 @@ drop function if exists public._notify_level_up();
 drop function if exists public._notify_tag_followers();
 drop function if exists public._shown_name(uuid);
 drop table if exists public.tag_follows;
+
+-- `search_users` as 20260301000000_phase3_avatar_social.sql had it.
+drop function if exists public.search_users(text, integer);
+create or replace function public.search_users(term text, max_results integer default 20)
+returns table (user_id uuid, username text, display_name text, avatar_url text, relation text)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  me      uuid := (select auth.uid());
+  cleaned text := lower(btrim(regexp_replace(coalesce(term, ''), '^@+', '')));
+  pattern text;
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  if char_length(cleaned) < 2 or char_length(cleaned) > 40 then return; end if;
+  -- Escape LIKE wildcards so "%" or "_" in the search are plain characters.
+  pattern := replace(replace(replace(cleaned, '\', '\\'), '%', '\%'), '_', '\_');
+  return query
+    select p.id, p.username, p.display_name, p.avatar_url,
+           case
+             when f.status = 'accepted' then 'friends'
+             when f.status = 'pending' and f.requester_id = me then 'outgoing'
+             when f.status = 'pending' then 'incoming'
+             else 'none'
+           end
+    from public.profiles p
+    left join public.user_privacy_settings s on s.user_id = p.id
+    left join public.friendships f on f.user_low = least(me, p.id) and f.user_high = greatest(me, p.id)
+    where p.id <> me
+      and coalesce(s.profile_visibility, 'friends') <> 'private'
+      and not public.is_blocked_between(p.id, me)
+      and (p.username like pattern || '%' escape '\'
+           or lower(coalesce(p.display_name, '')) like '%' || pattern || '%' escape '\')
+    order by (p.username = cleaned) desc, p.username
+    limit greatest(1, least(coalesce(max_results, 20), 50));
+end;
+$$;
+revoke execute on function public.search_users(text, integer) from public, anon;
+grant execute on function public.search_users(text, integer) to authenticated;
+
 drop function if exists public.set_post_venue(uuid, text);
 
 -- `_post_json` as 20261224000000_post_staff_flag.sql had it.

@@ -133,6 +133,7 @@ function RootStack() {
           <Stack.Screen name="community/[id]/manage" options={{ title: t('communities.manage.title') }} />
           <Stack.Screen name="community/[id]/channel/[channelId]" options={{ title: t('communities.detail.channels') }} />
           <Stack.Screen name="community/join/[token]" options={{ title: t('communities.join.title') }} />
+          <Stack.Screen name="search" options={{ title: t('explore.search.title') }} />
           <Stack.Screen name="voice-rooms" options={{ title: t('common.shared.voiceRooms') }} />
           <Stack.Screen name="room/[id]" options={{ title: t('navigation.rootStack.room') }} />
           <Stack.Screen name="venues" options={{ title: t('common.shared.virtualPlaces') }} />

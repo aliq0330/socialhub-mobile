@@ -24,4 +24,5 @@ export const friendsModule: FeatureModule = {
 export { useBlockUser, useFriendsList, usePresenceHeartbeat, useUserSearch } from './hooks/friendQueries';
 export const FindFriendsScreen = withModuleGate(manifest.id, FindFriendsScreenBase);
 export const FriendsScreen = withModuleGate(manifest.id, FriendsScreenBase);
-export type { Friend, PersonCard } from './types';
+export { AddFriendAction } from './components/AddFriendAction';
+export type { Friend, PersonCard, SearchResult } from './types';

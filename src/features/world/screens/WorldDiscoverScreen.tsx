@@ -51,7 +51,7 @@ export function WorldDiscoverScreen() {
       )}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
-        <Chip label={t('explore.exploreScreen.all')} selected={category === null} onPress={() => setCategory(null)} />
+        <Chip label={t('explore.screen.all')} selected={category === null} onPress={() => setCategory(null)} />
         {categories.map((c) => (
           <Chip key={c} label={td(`venues.category.${c}`, c)} selected={category === c} onPress={() => setCategory(category === c ? null : c)} />
         ))}
