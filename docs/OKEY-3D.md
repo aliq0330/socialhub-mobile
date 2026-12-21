@@ -193,6 +193,10 @@ changed. The 2D table is still there.
 | View | `components/Table3D.tsx` | `GLView`, `assertWebGL2` + `withWebGL2Context`, draws only when the game, the selection or a drag changes (no frame loop). A failure switches to 2D with a note (`okey.table3d.failed`). |
 | Touch | `components/Rack3DTouch.tsx`, `TableView.tsx` | Invisible React Native targets over the 3D picture: rack slots (tap lifts, drag re-orders, drag up throws, empty slot takes the lifted tile; the finger carries a flat copy of the tile), draw pile, the corner I may take from, melds (when a tile is lifted) and the green cells where it fits. |
 | Setting | `client/tableViewPref.ts`, `OkeyTableScreen.tsx` | Table menu: "2D masaya geç" / "3D masaya geç", saved on the phone (AsyncStorage `okey:tableView:v1`). |
+| Tile movement | `render3d/tween.ts`, `scene.ts` `tick`/`setMotion` | Flights, slides, deal, indicator flip; Reduce Motion snaps. Tested. |
+| Close look | `scene.ts` `setFocus`, `TableView.tsx` | Tap another player's melds: the camera moves to their side; "Masaya dön". |
+| Room | `render3d/room.ts` | Floor boards, lamp-light pool, panelled walls, all painted in code. Tested. |
+| Scoreboard | `components/ScoreBoard.tsx` | Score card in a wooden frame over the table (not a sheet). |
 | Switch animation | `render3d/intro.ts`, `scene.ts` `setIntro`, `Table3D.tsx`, `TableView.tsx` | 2D -> 3D from the menu: the flat table fades over a top-down 3D picture, the camera tilts down and moves in, my rack rises and its tiles stand up (~1.9 s). Tested timing. |
 
 Differences from the plan, found while building:
@@ -217,11 +221,31 @@ Differences from the plan, found while building:
   backs, one column after another from the left. One picture per screen frame only for those ~2 s, then back to drawing on change. No touch
   targets are reported during the move (they would point at moving tiles). Timing is pure and tested (`render3d/intro.ts`); the scene takes
   it through `setIntro(t)`; the store counts switches (`tableViewPref.ts` `intro`). Switching 3D -> 2D has no animation.
-- No other animations yet (phase 3D-3): tiles jump to their new place. No tap-to-zoom on the other players' melds.
+- **Tile movement (phase 3D-3, built 2026-12-21, the owner's "açık işleri kapat").** `render3d/tween.ts` (pure, tested): every drawn tile
+  has a key (`t<id>` felt tiles, `m<id>` my rack, `h<rel>.<slot>` the others' hidden tiles, `p<i>` the pile, `i<id>` the indicator) and a
+  target pose; a new target starts a flight from where the tile is drawn now, a tile that appears starts from a spawn pose. Thrown and laid
+  tiles fly from the thrower's rack (mine: from under the bottom of the screen) in a 7 cm arc (320 ms, ease out); a meld that shifts slides
+  (200 ms); a tile drawn into my rack drops into its slot from above; a lifted tile rises (110 ms); a tile moved to another slot slides;
+  the others' new tiles fly from the pile top (or from the corner they took from). A new hand deals: my rack fills slot by slot and the
+  others' racks fill from the pile, 28 ms apart, then the indicator turns face up. The first picture, the switch animation and Reduce
+  Motion (`useReducedMotion`) snap. Shadows follow a flying tile and widen with its height. `Table3D` draws frame by frame only while
+  something moves (`tick()`), then stops; touch targets are measured again once all is still. Not done: işlek pulse, draw-place blink.
+- **A close look at another player's melds.** Tapping a player's meld area (only when no lifted tile can be added) moves the camera there
+  (480 ms): seen from that player's side at 64°, so their rows read level, framed between the top bar and my rack. A strip shows
+  "<name>: açılan perler" and "Masaya dön"; a tap anywhere on the felt also returns. It ends by itself when that player's melds are gone
+  (new hand). Other touch targets are hidden meanwhile; my rack still works.
+- **Kahvehane background** (`render3d/room.ts`, painted in code, no picture files): floor boards, a pool of lamp light under the table that
+  darkens toward the walls (a black disc with alpha on the floor), and a round wall 3.2 m away with dark wood panelling up to about 1 m,
+  a rail and a warm diamond-pattern wallpaper. Three extra draw calls, three small `DataTexture`s (128², 64², 128×256).
+- **Scoreboard is part of the table** (`components/ScoreBoard.tsx`, replaces the `ScoreSheet` bottom sheet): a kahvehane score card,
+  ivory paper with ruled lines in a wooden frame, laid over the middle of the table (not full screen; the table stays visible around it,
+  dimmed). Owner-colour dots by the names, the running hand's column tinted, the leader's total circled in red pen; it pops in (a still
+  fade with Reduce Motion) and closes with its button or a tap outside. Colours in `art.ts` `SCORE_ART`.
 
 Budget (counted, not measured on a phone): about 18 draw calls (main pass: floor, table, shadows, table tiles, owner lines, green cells, 3 racks × 3;
 rack pass: wood, caps, tiles); tiles are 300-triangle rounded boxes, about 40-50k triangles in a full 101 hand plus the 6k table; textures
-2048² atlas, 1024² table, 512×128 wood.
+2048² atlas, 1024² table, 512×128 wood. The room adds 2 draw calls (floor + light pool, wall) and three small code-made textures.
+While tiles or the camera move (a few hundred ms per move) the table is drawn every screen frame; otherwise only on change.
 
 Checked: `npx tsc --noEmit`; `npm test` (pure modules in `render3d/__tests__/render3d.test.ts`; the asset inventory test now also checks that
 `assets/okey/` holds only the table and lists it); `npm run i18n:check`; lint 0 errors. In desktop Chromium (SwiftShader WebGL 2) on the web

@@ -189,7 +189,7 @@ export default {
   },
   emote: { clap: 'Clap', laugh: 'Haha', wow: 'Wow!', sad: 'Sad', angry: 'Angry', thumb: 'Nice', fire: 'Fire', gg: 'Good game' },
   menu: { title: 'Table', leave: 'Leave table', view3d: 'Switch to the 3D table', view2d: 'Switch to the 2D table' },
-  table3d: { loading: 'Preparing the 3D table…', failed: 'The 3D table could not start on this device; showing the 2D table.' },
+  table3d: { loading: 'Preparing the 3D table…', failed: 'The 3D table could not start on this device; showing the 2D table.', zoom: "Look closely at {{name}}'s melds", back: 'Back to the table', melds: '{{name}}: laid melds' },
   leave: {
     title: 'Leave the table?',
     online: 'If you leave, a computer player takes your seat and the game goes on.',
@@ -205,6 +205,8 @@ export default {
     back: 'Back to Okey',
   },
   score: {
+    close: 'Close the scoreboard',
+    handOf: 'Hand {{no}} of {{of}}',
     hand: 'Hand {{no}}',
     total: 'Total',
     rule101: 'Lowest total wins.',
