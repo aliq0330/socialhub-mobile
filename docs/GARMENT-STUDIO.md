@@ -36,6 +36,11 @@ On an upright phone the view takes the top half and the settings the bottom half
 settings on the right. In both phone layouts the settings scroll inside their half, and the six figures sit on one line that scrolls
 sideways (owner's request, 2026-12-17).
 
+## Headless (without the page)
+`tools/garment-studio/headless/fit.mjs` runs the studio's own worker in headless Chromium and writes the same package the page sends
+(after `npm run studio:build`); `headless/render.mjs` renders registered garments on a body like the app's rig. Usage in the files' headers
+and in `docs/HANDOFF-GARMENT-FROM-BODY.md`.
+
 ## How Claude imports a sent garment
 1. `db_list(slug, "packages")`: the row has `id`, `names`, `sex`, `slot`, `asset` (the package) and `preview` (a PNG).
 2. `read_asset(slug, asset)` (in parts with `byte_offset` when it is over 4 MB), saved to a file outside the repository.
