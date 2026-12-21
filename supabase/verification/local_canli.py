@@ -160,8 +160,24 @@ s, e = js("select public.tag_stats('plaj')", C)
 check("a stranger does not count the friends-only post", s == {"posts": 3, "people": 2, "today": 3, "following": False}, e or s)
 _, e = val("select public.tag_stats('plaj')", role="anon")
 check("signed-out callers cannot run it", "permission denied" in e, e)
-for fn in ("_notify_friendship()", "_notify_room_invite()", "_notify_level_up()", "_notify_tag_followers()", "_shown_name(uuid)"):
+for fn in ("_notify_friendship()", "_notify_room_invite()", "_notify_level_up()", "_notify_tag_followers()", "_notify_targets()", "_shown_name(uuid)"):
     check(f"{fn} is not callable by clients", val(f"select has_function_privilege('authenticated', 'public.{fn}', 'execute')")[0] == "f")
+
+print("== notification targets")
+def put(user, typ, params, dedupe):
+    run(f"insert into public.notification_events(user_id, type, params, dedupe_key) values ('{user}','{typ}','{json.dumps(params)}','{dedupe}')")
+    return val(f"select params::text from public.notification_events where user_id='{user}' and dedupe_key='{dedupe}'")[0]
+
+
+ref = str(uuid.uuid4())
+v = json.loads(put(A, "event_updated", {"event_title": "x"}, f"evupd:{ref}:{A}:1"))
+check("an event notification carries the event id", v.get("event_id") == ref, v)
+v = json.loads(put(A, "community_invite", {"community_name": "x"}, f"cinv:{ref}:{A}:1"))
+check("a community invite carries the community id", v.get("community_id") == ref, v)
+v = json.loads(put(A, "report_update", {"status": "resolved"}, f"report:{ref}:resolved"))
+check("other notifications are left alone", v == {"status": "resolved"}, v)
+v = json.loads(put(A, "game_invite", {}, "ginv:not-a-uuid"))
+check("a dedupe key without an id is left alone", v == {}, v)
 
 print("== post venue")
 pid = str(uuid.uuid4())

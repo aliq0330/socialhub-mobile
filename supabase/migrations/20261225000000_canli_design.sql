@@ -94,6 +94,29 @@ drop trigger if exists reward_profiles_level_notify on public.reward_profiles;
 create trigger reward_profiles_level_notify after update of xp on public.reward_profiles
   for each row execute function public._notify_level_up();
 
+-- A tapped notification needs to know what it is about. The older writers put the event or community only in the
+-- dedupe key, so it is copied into params here instead of redefining every writer.
+create or replace function public._notify_targets() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare part text := split_part(new.dedupe_key, ':', 2); ref uuid; cid uuid;
+begin
+  if part !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then return new; end if;
+  ref := part::uuid;
+  if left(new.type, 6) = 'event_' then
+    new.params := new.params || jsonb_build_object('event_id', ref);
+  elsif new.type in ('community_invite', 'muted_by_admin') then
+    new.params := new.params || jsonb_build_object('community_id', ref);
+  elsif new.type in ('community_join_request', 'community_request_approved', 'community_request_rejected') then
+    select r.community_id into cid from public.community_join_requests r where r.id = ref;
+    if cid is not null then new.params := new.params || jsonb_build_object('community_id', cid); end if;
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists notification_events_targets on public.notification_events;
+create trigger notification_events_targets before insert on public.notification_events
+  for each row execute function public._notify_targets();
+
 -- ---------------------------------------------------------------------------
 -- Following a hashtag
 -- ---------------------------------------------------------------------------
@@ -384,4 +407,4 @@ end;
 $$;
 
 revoke execute on function public._shown_name(uuid), public._notify_friendship(), public._notify_room_invite(),
-  public._notify_level_up(), public._notify_tag_followers() from public, anon, authenticated;
+  public._notify_level_up(), public._notify_tag_followers(), public._notify_targets() from public, anon, authenticated;

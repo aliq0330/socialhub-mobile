@@ -3,6 +3,8 @@ drop trigger if exists friendships_notify on public.friendships;
 drop trigger if exists room_invites_notify on public.room_invites;
 drop trigger if exists reward_profiles_level_notify on public.reward_profiles;
 drop trigger if exists post_hashtags_notify on public.post_hashtags;
+drop trigger if exists notification_events_targets on public.notification_events;
+drop function if exists public._notify_targets();
 drop function if exists public.live_venue_summary();
 drop function if exists public.tag_stats(text);
 drop function if exists public._notify_friendship();
