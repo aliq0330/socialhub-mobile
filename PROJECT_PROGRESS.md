@@ -1168,7 +1168,20 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Doğrulanmadı:** tuval tarayıcıda görülerek kontrol edilmedi (yalnız kaynaktan yerleşim hesabı; tema metin karşıtlığı betikle 4,5:1 üstü ölçüldü); telefonda görülmedi; `tsc`/`npm test` çalıştırılmadı (kod değişmedi).
 - **Sonraki adım:** sahibin düzen ve tema seçimi.
 
+## 10cd. Baştan tasarım: "Canlı" ve "Stüdyo" yönleri, tasarım tuvali (2026-12-21, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Daha modern yapsana hiçbirini beğenmedim ana sayfayı falan hepsini baştan farklı tuvale yap")
+- **10cc reddedildi:** sahibi o düzen ve temaların hiçbirini beğenmedi (kayıt silinmedi, geçerli değil).
+- **Durum:** yeni tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). "SocialHub baştan tasarım: Canlı ve Stüdyo" (https://claude.ai/artifact/5uH2vVmirEXM249i8xoAsW, yalnız sahibine açık).
+- **İçerik:** Canlı (koyu, tam ekran mekân görüntüsü, limon yeşili vurgu): Ana sayfa, Keşfet, Mesajlar, Profil. Stüdyo (açık, beyaz, 3D maket odalar, mavi vurgu): Ana sayfa, Mekân, Mesajlar, Profil.
+- **Görseller:** uygulamanın `buildScene` / mekân dekoru / avatar + giysi dosyaları masaüstünde başsız Chromium ile çizildi (betik yalnız oturumun geçici klasöründe, depoda değil). Uygulanırsa bu resimlerin `assets/`'e konması ya da canlı 3D çizilmesi ayrıca kararlaştırılır (paket boyutu / performans). Avatarlar saçsız: depoda saç giysisi yok.
+- **Doğrulanmadı:** tuval ekranları görülerek kontrol edilmedi (kaynaktan yerleşim hesabı); telefonda görülmedi; `tsc`/`npm test` çalıştırılmadı (kod değişmedi).
+- **Sonraki adım:** sahibin yön seçimi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-21 (otuzuncu kayıt)
+- **Görev:** Baştan tasarım tuvali, iki yön (bölüm 10cd); 10cc beğenilmedi; kod değişmedi.
+- **Son durum:** tuval hazır, sahibin seçimi bekleniyor; telefonda görülmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi dokuzuncu kayıt)
 - **Görev:** Ana sayfa için 6 düzen ve 8 tema tasarım tuvali (bölüm 10cc); kod değişmedi.
 - **Son durum:** tuval hazır, sahibin seçimi bekleniyor; telefonda görülmedi.
