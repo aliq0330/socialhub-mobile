@@ -1,90 +1,97 @@
-import { router } from 'expo-router';
-import { View } from 'react-native';
+import { router, type Href } from 'expo-router';
+import { Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useIsModuleAvailable } from '@/core/modules';
-import { useStyles, type Theme } from '@/core/theme';
-import { Card, Icon, IconButton, Screen, Text, type IconName } from '@/shared/components';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { IconBox, IconButton, Text, type IconName } from '@/shared/components';
 
 const createStyles = (t: Theme) => ({
-  grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 12 },
-  cell: { width: '47.8%' as const },
-  action: { height: 150, justifyContent: 'space-between' as const },
-  glyph: {
-    width: 44,
-    height: 44,
-    borderRadius: t.radius.button,
-    backgroundColor: t.colors.primarySoft,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-  },
+  scrim: { flex: 1, justifyContent: 'flex-end' as const, backgroundColor: t.colors.overlay },
+  sheet: { maxHeight: '86%' as const, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: t.colors.background, paddingHorizontal: 16, paddingTop: 10, gap: 12 },
+  handle: { alignSelf: 'center' as const, width: 40, height: 5, borderRadius: 3, backgroundColor: t.colors.border },
+  head: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
+  title: { fontSize: 24, lineHeight: 30, fontWeight: '800' as const, letterSpacing: -1 },
+  grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 10 },
+  tile: { height: 120, padding: 14, borderRadius: 24, backgroundColor: t.colors.surface, justifyContent: 'space-between' as const },
+  tileTitle: { fontSize: 14, fontWeight: '700' as const },
+  tileText: { fontSize: 11, lineHeight: 15 },
 });
 
 interface Action {
   id: string;
-  moduleId: string;
+  on: boolean;
   icon: IconName;
   title: string;
   subtitle: string;
   href: string;
 }
 
-/** The page behind the + on Home: everything that can be started right now. */
+/** The sheet behind the + on Home: everything that can be started right now. */
 export function CreateScreen() {
   const t = useT();
   const styles = useStyles(createStyles);
-  const venues = useIsModuleAvailable('world');
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const world = useIsModuleAvailable('world');
   const games = useIsModuleAvailable('games');
   const events = useIsModuleAvailable('events');
   const chat = useIsModuleAvailable('chat');
+  const communities = useIsModuleAvailable('communities');
+  const close = () => (router.canGoBack() ? router.back() : router.replace(ROUTES.home));
 
-  const actions: Action[] = [
-    { id: 'post', moduleId: 'social', icon: 'pen', title: t('create.createScreen.textPost'), subtitle: t('create.createScreen.shareThoughtFollowers'), href: ROUTES.compose() },
-    { id: 'photo', moduleId: 'social', icon: 'image', title: t('create.createScreen.photo'), subtitle: t('create.createScreen.uploadPhotosLibrary'), href: ROUTES.compose({ pick: 'photo' }) },
-    { id: 'video', moduleId: 'social', icon: 'video', title: t('common.shared.video'), subtitle: t('create.createScreen.recordUploadShortClip'), href: ROUTES.compose({ pick: 'video' }) },
-    { id: 'room', moduleId: 'world', icon: 'cube', title: t('create.screen.roomTitle'), subtitle: t('create.screen.roomText'), href: ROUTES.world },
-    { id: 'game', moduleId: 'games', icon: 'gamepad', title: t('create.screen.gameTitle'), subtitle: t('create.screen.gameText'), href: ROUTES.games },
-    { id: 'event', moduleId: 'events', icon: 'calendar', title: t('create.screen.eventTitle'), subtitle: t('create.screen.eventText'), href: ROUTES.eventNew },
-    { id: 'group', moduleId: 'chat', icon: 'messages', title: t('create.screen.groupTitle'), subtitle: t('create.screen.groupText'), href: ROUTES.chatNewGroup },
+  // The order and the colour of each tile follow the design.
+  const actions: Array<Action & { color: string }> = [
+    { id: 'post', on: true, icon: 'pen', color: colors.accents[0], title: t('create.screen.postTitle'), subtitle: t('create.screen.postText'), href: ROUTES.compose() },
+    { id: 'room', on: world, icon: 'world', color: colors.accents[1], title: t('create.screen.roomTitle'), subtitle: t('create.screen.roomText'), href: ROUTES.world },
+    { id: 'event', on: events, icon: 'calendar', color: colors.accents[2], title: t('create.screen.eventTitle'), subtitle: t('create.screen.eventText'), href: ROUTES.eventNew },
+    { id: 'game', on: games, icon: 'play', color: colors.accents[4], title: t('create.screen.gameTitle'), subtitle: t('create.screen.gameText'), href: ROUTES.games },
+    { id: 'group', on: chat, icon: 'people', color: colors.accents[3], title: t('create.screen.groupTitle'), subtitle: t('create.screen.groupText'), href: ROUTES.chatNewGroup },
+    { id: 'community', on: communities, icon: 'globe', color: colors.accents[5], title: t('create.screen.communityTitle'), subtitle: t('create.screen.communityText'), href: ROUTES.communityNew },
   ];
-  const on: Record<string, boolean> = { social: true, world: venues, games, events, chat };
+  const shown = actions.filter((a) => a.on);
+  const rows: (typeof shown)[] = [];
+  for (let i = 0; i < shown.length; i += 2) rows.push(shown.slice(i, i + 2));
 
   return (
-    <Screen safeTop>
-      <View style={{ marginLeft: -8, marginTop: -8, marginBottom: -12 }}>
-        <IconButton icon="close" variant="ghost" label={t('common.shared.close')} onPress={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.home))} />
-      </View>
-      <View style={{ gap: 6 }}>
-        <Text variant="title" accessibilityRole="header">
-          {t('create.screen.heading')}
-        </Text>
-        <Text variant="body" tone="secondary">
-          {t('create.screen.subheading')}
-        </Text>
-      </View>
-
-      <View style={styles.grid}>
-        {actions
-          .filter((a) => on[a.moduleId])
-          .map((a) => (
-            <View key={a.id} style={styles.cell}>
-              <Card onPress={() => router.replace(a.href)} accessibilityLabel={a.title}>
-                <View style={styles.action}>
-                  <View style={styles.glyph}>
-                    <Icon name={a.icon} size={22} tone="accent" />
-                  </View>
-                  <View style={{ gap: 2 }}>
-                    <Text variant="bodyStrong">{a.title}</Text>
-                    <Text variant="caption" tone="secondary" numberOfLines={2}>
+    <Pressable style={styles.scrim} onPress={close} accessibilityLabel={t('common.shared.close')}>
+      <Pressable style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 12) + 12 }]} onPress={() => undefined} accessible={false}>
+        <View style={styles.handle} />
+        <View style={styles.head}>
+          <Text variant="title" accessibilityRole="header" style={styles.title}>
+            {t('create.screen.heading')}
+          </Text>
+          <IconButton icon="close" label={t('common.shared.close')} onPress={close} />
+        </View>
+        <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }} showsVerticalScrollIndicator={false}>
+          {rows.map((row) => (
+            <View key={row[0]!.id} style={styles.grid}>
+              {row.map((a) => (
+                <Pressable
+                  key={a.id}
+                  accessibilityRole="button"
+                  accessibilityLabel={a.title}
+                  onPress={() => router.replace(a.href as Href)}
+                  style={({ pressed }) => [styles.tile, { flex: 1, opacity: pressed ? 0.85 : 1 }]}
+                >
+                  <IconBox icon={a.icon} color={a.color} />
+                  <View>
+                    <Text variant="bodyStrong" numberOfLines={1} style={styles.tileTitle}>
+                      {a.title}
+                    </Text>
+                    <Text variant="caption" tone="secondary" numberOfLines={1} style={styles.tileText}>
                       {a.subtitle}
                     </Text>
                   </View>
-                </View>
-              </Card>
+                </Pressable>
+              ))}
+              {row.length === 1 ? <View style={{ flex: 1 }} /> : null}
             </View>
           ))}
-      </View>
-    </Screen>
+        </ScrollView>
+      </Pressable>
+    </Pressable>
   );
 }

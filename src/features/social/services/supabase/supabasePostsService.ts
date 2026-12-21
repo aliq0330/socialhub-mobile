@@ -109,8 +109,14 @@ export class SupabasePostsService implements PostsService {
         p_media: uploaded.map((u) => ({ bucket: u.bucket, path: u.path, mime: u.mime, size: u.size, width: u.width ?? null, height: u.height ?? null, duration_ms: u.durationMs ?? null })),
       }),
     );
-    if (!created.ok) await this.removeFiles(uploaded);
-    return created;
+    if (!created.ok) {
+      await this.removeFiles(uploaded);
+      return created;
+    }
+    if (!input.venueId) return created;
+    // The venue tag is an extra on top of a post that already exists: if it cannot be saved, the post still stands.
+    const tagged = await this.requirePost(this.rpc('set_post_venue', { p_id: created.value.id, p_venue: input.venueId }));
+    return tagged.ok ? tagged : created;
   }
 
   private async upload(file: PickedMedia, postId: string, userId: string, token: string, onProgress: (fraction: number) => void): Promise<ServiceResult<UploadedMedia>> {

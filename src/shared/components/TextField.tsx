@@ -41,6 +41,8 @@ export interface TextFieldProps
   /** Content shown at the end of the input (e.g. a spinner). */
   trailing?: ReactNode;
   inputRef?: ComponentProps<typeof TextInput>['ref'];
+  /** Height of a tall text box (the composer). */
+  boxHeight?: number;
 }
 
 const createStyles = (t: Theme) => ({
@@ -62,7 +64,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /** Labelled text input with validation feedback. All form screens use this. */
-export function TextField({ label, error, success, helper, secure, icon, trailing, inputRef, multiline, ...input }: TextFieldProps) {
+export function TextField({ label, error, success, helper, secure, icon, trailing, inputRef, multiline, boxHeight, ...input }: TextFieldProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -76,7 +78,7 @@ export function TextField({ label, error, success, helper, secure, icon, trailin
       <Text variant="caption" style={styles.label}>
         {label}
       </Text>
-      <View style={[styles.box, multiline && { alignItems: 'flex-start' }, { borderColor }]}>
+      <View style={[styles.box, multiline && { alignItems: 'flex-start' }, boxHeight !== undefined && { minHeight: boxHeight }, { borderColor }]}>
         {icon ? (
           <View style={multiline ? { paddingTop: 16 } : null}>
             <Icon name={icon} size={18} color={colors.textSecondary} />

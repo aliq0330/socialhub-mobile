@@ -77,7 +77,7 @@ function RootStack() {
         {/* Every screen of the app lives behind this guard: signed-out users cannot reach them. */}
         <Stack.Protected guard={inApp}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="create" options={{ headerShown: false, presentation: 'modal' }} />
+          <Stack.Screen name="create" options={{ headerShown: false, presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="post/[id]" options={{ title: t('posts.detail.title') }} />
           <Stack.Screen name="post/[id]/media" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="compose" options={{ title: t('posts.compose.title') }} />

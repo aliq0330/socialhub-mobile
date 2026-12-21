@@ -24,6 +24,8 @@ export interface PublishInput {
   visibility: PostVisibility;
   communityId: string | null;
   files: PickedMedia[];
+  /** A venue type id the author tagged the post with. */
+  venueId?: string | null;
   onProgress?: (fraction: number) => void;
 }
 

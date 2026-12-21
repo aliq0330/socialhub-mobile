@@ -168,6 +168,7 @@ export interface PublishArgs {
   visibility: Post['visibility'];
   communityId: string | null;
   files: Parameters<typeof postsService.publish>[0]['files'];
+  venueId?: string | null;
   onProgress?: (fraction: number) => void;
 }
 
