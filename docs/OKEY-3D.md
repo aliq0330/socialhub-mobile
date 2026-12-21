@@ -1,7 +1,9 @@
-# Okey 3D table: plan
+# Okey 3D table
 
-Status (2026-12-21): **PLAN ONLY.** No code was written for it. The visual draft is a private design canvas (CSS 3D, not app code):
-"3D Okey masası" (boards "Sıra sende · 3D masa" and "Taşlar ve ıstaka yakından"). Nothing here was tried on a phone.
+Status (2026-12-21): **BUILT (v1), `UI_ONLY`.** The owner said "Tamam siteye entegre et ancak o sandalyeler gözükmesin yap ve merge et": the 3D table is
+in the app and on the web build, without chairs. It was played in desktop Chromium (web export, 844×390 and 667×375, practice games against
+the computer, classic and 101). **Not tried on a phone** (`DEVICE_TESTED` is not claimed). What was built and how it differs from the plan
+below: section 10. The visual draft is a private design canvas (CSS 3D, not app code): "3D Okey masası".
 
 The owner asked (2026-12-21): "Okey oyununu 3d yapmak istiyorum" and then "Masa ekranının da 3d görünümünü planla, gerekirse 3d asset bulabilirim
 meshy.ai'dan ya da üretebilirim".
@@ -169,9 +171,50 @@ the backdrop (rebuild in code, or another Meshy try) and the rack wood (procedur
 Each phase: `npx tsc --noEmit`, `npm test`, `npm run i18n:check`, lint, a browser look at 844×390 and 667×375. A device run is the owner's (`DEVICE_TESTED` is never claimed
 without one).
 
-## 9. Open questions for the owner
+## 9. Open questions for the owner (still open)
 
 1. Default view: keep 2D as default until you have tried 3D on the iPhone? (plan: yes)
 2. Backdrop: plain dark vignette, or a coffee-house set from Meshy?
 3. Players at the table as their 3D avatars (sitting, the existing `Sit_and_Drink` clip)? Not planned without your explicit request (RULES.md M).
 4. 101 camera: always the steep `top` view, or the seat view with a button?
+
+## 10. What was built (v1, 2026-12-21)
+
+The rules engine, server, session, rack model and every button stay as they were; only the drawing of the felt, the tiles and the racks
+changed. The 2D table is still there.
+
+| Part | File | Notes |
+| --- | --- | --- |
+| Tile faces | `assets/okey/tiles_atlas.png`, `render3d/atlas.ts` | 2048² atlas from `tools/okey/build_okey3d_assets.py` (PIL, DejaVu Sans Bold): 53 faces × 3 ring styles (plain, real okey's red ring, işlek bullseye) + side + back cells. Cell order tested. |
+| Rack shape | `render3d/rackShape.ts` | The classic wedge from the owner's photo (profile, caps, slot poses, lifted pose). Tested. |
+| Table layout | `render3d/tableScene.ts` | Real-table layout (one meld per row in front of the owner, next rows toward the centre, a second column after 5 rows), corner discards (at most 4 drawn, newest on top), pile stacks, indicator, opponents' racks, hidden-tile slots, camera fit. Tested. |
+| Scene | `render3d/scene.ts` | three.js: Meshy table (no chairs), floor, hemisphere + one directional light, no shadow maps, painted blob shadows (a `DataTexture` made in code), every tile one instance of a rounded box (one `InstancedMesh` for the table, one for my rack) with a small `onBeforeCompile` that takes the face from the atlas per instance. Reports screen rectangles for touch targets. |
+| Assets | `render3d/assets.ts`, `assets/okey/` | The Meshy table as `table.glb` (geometry only) + `table.jpg` (1024²), the rack wood `rack_wood.png`. Licences: `assets/okey/THIRD_PARTY.md`. 828 KB in all. |
+| View | `components/Table3D.tsx` | `GLView`, `assertWebGL2` + `withWebGL2Context`, draws only when the game, the selection or a drag changes (no frame loop). A failure switches to 2D with a note (`okey.table3d.failed`). |
+| Touch | `components/Rack3DTouch.tsx`, `TableView.tsx` | Invisible React Native targets over the 3D picture: rack slots (tap lifts, drag re-orders, drag up throws, empty slot takes the lifted tile; the finger carries a flat copy of the tile), draw pile, the corner I may take from, melds (when a tile is lifted) and the green cells where it fits. |
+| Setting | `client/tableViewPref.ts`, `OkeyTableScreen.tsx` | Table menu: "2D masaya geç" / "3D masaya geç", saved on the phone (AsyncStorage `okey:tableView:v1`). |
+
+Differences from the plan, found while building:
+
+- **Default is 3D** (the owner asked to integrate it), with the automatic 2D fallback and the menu switch. The plan said 2D until a device run.
+- **The switch is in the table menu**, not in the Okey settings sheet (it is used at the table).
+- **My rack has its own small scene and camera** and is drawn in a second pass over the bottom of the screen (the 2D rack's place). Hung on the
+  table camera it was stretched by the wide angle at the screen edge. It is seen from the front, 34° above, and is as large as that place allows.
+- **The camera frames the table into the band between the top bar and my seat plate**, with the tilt searched per screen (42-60° down; the steepest
+  that still fits wins ties). The near edge of the table goes on behind my rack, like at a real table.
+- **The two near corners (my discards and the left player's, which I may take) are pulled in** (z 0.43 instead of 0.50) so they stay above the
+  seat plate and the number pill.
+- **Tiles on the felt are 1.2× the rack tiles** (cells 3.6 × 5.2 cm, rows 5.8 cm apart) so melds stay readable from the steeper camera.
+- No animations yet (phase 3D-3): tiles jump to their new place. No tap-to-zoom on the other players' melds.
+
+Budget (counted, not measured on a phone): about 18 draw calls (main pass: floor, table, shadows, table tiles, owner lines, green cells, 3 racks × 3;
+rack pass: wood, caps, tiles); tiles are 300-triangle rounded boxes, about 40-50k triangles in a full 101 hand plus the 6k table; textures
+2048² atlas, 1024² table, 512×128 wood.
+
+Checked: `npx tsc --noEmit`; `npm test` (pure modules in `render3d/__tests__/render3d.test.ts`; the asset inventory test now also checks that
+`assets/okey/` holds only the table and lists it); `npm run i18n:check`; lint 0 errors. In desktop Chromium (SwiftShader WebGL 2) on the web
+export: practice games, classic and 101, at 844×390 (1× and 2×) and 667×375: drawing from the pile, lifting and throwing with the chip,
+dragging a tile to another slot, dragging a tile up to throw it, melds laid by the computer players in front of their racks, the menu switch to
+2D and back. **Not checked:** any phone (Expo Go on iOS: texture upload from Expo assets, mipmaps of the atlas, the shader patch, frame time),
+online tables with real players, Safari.
+

@@ -188,7 +188,8 @@ export default {
     localNote: 'Bilgisayara karşı oyunda sohbet yok; hızlı tepkiler kullanılabilir.',
   },
   emote: { clap: 'Alkış', laugh: 'Kahkaha', wow: 'Vay!', sad: 'Üzgün', angry: 'Kızgın', thumb: 'Güzel', fire: 'Ateş', gg: 'İyi oyun' },
-  menu: { title: 'Masa', leave: 'Masadan ayrıl' },
+  menu: { title: 'Masa', leave: 'Masadan ayrıl', view3d: '3D masaya geç', view2d: '2D masaya geç' },
+  table3d: { loading: '3D masa hazırlanıyor…', failed: '3D masa bu cihazda açılamadı; 2D masa gösteriliyor.' },
   leave: {
     title: 'Masadan ayrıl?',
     online: 'Ayrılırsan koltuğuna bir bilgisayar oturur ve oyun devam eder.',

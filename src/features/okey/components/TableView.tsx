@@ -25,6 +25,10 @@ import { OkeyTile, TileBack } from './OkeyTile.tsx';
 import { RackView } from './RackView.tsx';
 import { SeatPlate } from './SeatPlate.tsx';
 import { ScoreSheet } from './ScoreSheet.tsx';
+import { Rack3DTouch } from './Rack3DTouch.tsx';
+import { Table3D } from './Table3D.tsx';
+import { useTableView } from '../client/tableViewPref.ts';
+import type { SceneFrame, SceneHits, SceneModel } from '../render3d/scene.ts';
 import { useNow } from './useNow.ts';
 
 type T = ReturnType<typeof useT>;
@@ -72,6 +76,29 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   const now = useNow(true, clockOn ? 250 : 1000);
 
   const rack: Rack | null = useMemo(() => (view ? (state.rack && state.rack.length === 30 ? state.rack : rackOf(view.hand, null)) : null), [view, state.rack]);
+
+  // 3D table (default) or the flat one; a phone that cannot draw it falls back to 2D for this table
+  const mode = useTableView((s) => s.mode);
+  const [failed3d, setFailed3d] = useState(false);
+  const use3d = mode === '3d' && !failed3d;
+  const [hits, setHits] = useState<SceneHits | null>(null);
+  const [dragging, setDragging] = useState<TileId | null>(null);
+  const frame: SceneFrame = useMemo(() => ({ width, height, bandTop: L.felt.y, bandBottom: L.plate[0].y, rack: L.rack }), [width, height, L]);
+  const model: SceneModel | null = useMemo(() => {
+    if (!view || !rack) return null;
+    const acting3d = view.turn === view.seat && view.status === 'playing' && view.phase === 'act';
+    const canAdd3d = acting3d && selected !== null && view.opened[view.seat] === true && view.openedByPairs[view.seat] !== true && view.config.mode === 'e101';
+    return {
+      view, rack, selected, hidden: dragging,
+      islek: acting3d ? islekTiles(view) : undefined,
+      aims: canAdd3d && view.config.assisted && selected !== null ? addPlans(view, selected) : [],
+    };
+  }, [view, rack, selected, dragging]);
+  const fail3d = useMemo(() => () => {
+    setFailed3d(true);
+    setBanner(t('okey.table3d.failed'));
+    setTimeout(() => setBanner(null), 4000);
+  }, [t]);
 
   // A tile that left the hand (thrown, laid down) cannot stay selected.
   useEffect(() => { if (selected !== null && view && !view.hand.includes(selected)) setSelected(null); }, [view, selected]);
@@ -167,7 +194,37 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   return (
     <View style={StyleSheet.absoluteFill}>
       <LinearGradient colors={[TABLE_ART.bgA, TABLE_ART.bgB]} style={StyleSheet.absoluteFill} />
+      {use3d && model ? <Table3D model={model} frame={frame} onHits={setHits} onFailed={fail3d} /> : null}
+      {use3d && hits ? (
+        <>
+          {/* touch targets over the 3D picture: the corner the left player threw to, the draw pile, the melds and the cells where the tile fits */}
+          {([0, 1, 2, 3] as Rel[]).map((rel) => {
+            const pile = view.discards[seatOf(rel)] ?? [];
+            const takeable = rel === 3 && drawing && pile.length > 0;
+            const lbl = hits.discardLabels[rel];
+            return (
+              <View key={`d3${rel}`} style={StyleSheet.absoluteFill} pointerEvents="box-none">
+                {takeable ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.ground')} onPress={() => draw('discard')} style={abs(hits.discards[rel])}><Blink /></Pressable>
+                ) : null}
+                {pile.length > 1 ? <View pointerEvents="none" style={[styles.badge3d, { left: lbl.x - 9, top: lbl.y - 9 }]}><Text variant="caption" style={styles.countText}>{pile.length}</Text></View> : null}
+              </View>
+            );
+          })}
+          <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table.pile', { count: view.pileCount })} disabled={!drawing} onPress={() => draw('pile')} style={abs(hits.pile)}>
+            {drawing ? <Blink /> : null}
+          </Pressable>
+          <View pointerEvents="none" style={[styles.pile3d, { left: hits.pileLabel.x - 11, top: hits.pileLabel.y - 24 }]}><Text variant="caption" style={styles.countText}>{view.pileCount}</Text></View>
+          {canAdd ? hits.melds.map((m) => (
+            <Pressable key={`m3${m.id}`} accessibilityRole="button" onPress={() => { if (selected !== null) { session.move({ t: 'add', tile: selected, meld: m.id }); setSelected(null); } }} style={abs(m.rect)} />
+          )) : null}
+          {hits.aims.map((a) => (
+            <Pressable key={`a3${a.id}`} accessibilityRole="button" onPress={() => { if (selected !== null) { session.move({ t: 'add', tile: selected, meld: a.id }); setSelected(null); } }} style={abs(a.rect)}><Blink /></Pressable>
+          ))}
+        </>
+      ) : null}
 
+      {!use3d ? (<>
       {/* corner slots: the ground piles lie outside the felt, in front of the player who may take the top tile */}
       {([0, 1, 2, 3] as Rel[]).map((rel) => {
         const seat = seatOf(rel);
@@ -201,6 +258,8 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
         </View>
       </View>
 
+      </>) : null}
+
       {/* seats: all four plates when it is not my turn; on my turn none (the turn clock and the actions take their place) */}
       {([0, 1, 2, 3] as Rel[]).map((rel) => {
         if (mine) return null;
@@ -231,6 +290,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       <View style={[abs(L.badges), styles.badges]} pointerEvents="none">
         {badges.map((b) => (<View key={b.key} style={[styles.badge, b.tone === 'on' && styles.badgeOn, b.tone === 'fold' && styles.badgeFold]}><Text variant="caption" style={styles.badgeText} numberOfLines={1}>{b.label}</Text></View>))}
       </View>
+      {!use3d ? (<>
       <View style={abs(L.indicator)} pointerEvents="none">
         <OkeyTile id={view.indicator} okey={view.okey} box={L.infoTile} />
       </View>
@@ -239,6 +299,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
         {drawing ? <Blink /> : null}
         <View style={styles.pileCount}><Text variant="caption" style={styles.countText}>{view.pileCount}</Text></View>
       </Pressable>
+      </>) : null}
 
       {/* what to do next, left of the rack */}
       <View style={[abs(L.hint), styles.hint]} pointerEvents="none">
@@ -283,6 +344,10 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       ) : null}
 
       {/* rack, its side buttons and the actions */}
+      {use3d ? (hits ? (
+        <Rack3DTouch slots={hits.slots} rackBox={hits.rackBox} rack={rack} okey={view.okey} selected={selected} islek={islek} canThrow={acting}
+          onSelect={setSelected} onRack={(next) => session.setRack(next)} onThrow={throwTile} onBlocked={() => undefined} onDrag={setDragging} />
+      ) : null) : (
       <View style={abs(L.rack)}>
         <RackView
           rack={rack}
@@ -297,6 +362,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
           onBlocked={() => undefined}
         />
       </View>
+      )}
       {view.config.assisted ? (
         <>
           <SideButton rect={L.ciftDiz} label={t('okey.assist.pairs')} onPress={() => session.assist('pairs')} />
@@ -393,6 +459,8 @@ const styles = StyleSheet.create({
   hint: { justifyContent: 'flex-end', gap: 1 },
   hintText: { color: TABLE_ART.text, textAlign: 'center', fontSize: 10, lineHeight: 13, backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden' },
   limitText: { color: TABLE_ART.turn, textAlign: 'center', fontSize: 10, lineHeight: 13, fontWeight: '700', backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden' },
+  badge3d: { position: 'absolute', minWidth: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: TABLE_ART.rim, alignItems: 'center' },
+  pile3d: { position: 'absolute', minWidth: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(8,24,38,0.75)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   pileCount: { position: 'absolute', alignSelf: 'center', top: '35%', minWidth: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(8,24,38,0.75)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
   timer: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 9, backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 6 },
   timerTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },

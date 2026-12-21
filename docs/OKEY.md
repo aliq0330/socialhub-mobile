@@ -4,7 +4,7 @@ Status labels (2026-12-19): engine, bots, rooms, takeover, protocol `COMPLETED` 
 client processes, **not** deployed); database `LOCAL_SQL_VERIFIED` (throw-away Postgres 16, **not** applied to the live project); screens `UI_ONLY`
 checked in headless Chromium only. **Nothing was tested on a phone (`DEVICE_TESTED` is not claimed).**
 
-A 3D table view is planned, not built: `docs/OKEY-3D.md`.
+The table is drawn in 3D by default (switch to the flat 2D table from the table menu): `docs/OKEY-3D.md`.
 
 ## What it is
 

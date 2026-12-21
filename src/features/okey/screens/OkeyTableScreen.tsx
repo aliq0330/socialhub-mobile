@@ -8,6 +8,7 @@ import { useTheme } from '@/core/theme';
 import { ActionMenu, Button, Sheet, Text, type MenuAction } from '@/shared/components';
 
 import { useLandscape } from '../client/orientation.ts';
+import { useTableView } from '../client/tableViewPref.ts';
 import { currentSession, setSession, useSessionHandle, useSessionState } from '../client/host.ts';
 import type { Seat } from '../engine/types.ts';
 import { TABLE_ART } from '../components/art.ts';
@@ -32,6 +33,11 @@ export function OkeyTableScreen() {
   const [confirmLeave, setConfirmLeave] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const left = useRef(false);
+  const tableMode = useTableView((s) => s.mode);
+  const setTableMode = useTableView((s) => s.setMode);
+
+  // the 2D/3D choice saved on this phone
+  useEffect(() => { void useTableView.getState().load(); }, []);
 
   // No session (the app was reopened on this route): back to the lobby.
   useEffect(() => { if (!session) router.replace(ROUTES.okey); }, [session]);
@@ -69,6 +75,9 @@ export function OkeyTableScreen() {
   const playing = state.room?.status === 'playing' || state.room?.status === 'finished';
 
   const menuActions: MenuAction[] = [
+    tableMode === '3d'
+      ? { key: 'view', label: t('okey.menu.view2d'), icon: 'grid-outline', onPress: () => setTableMode('2d') }
+      : { key: 'view', label: t('okey.menu.view3d'), icon: 'cube-outline', onPress: () => setTableMode('3d') },
     { key: 'leave', label: t('okey.menu.leave'), icon: 'exit-outline', danger: true, onPress: () => setConfirmLeave(true) },
   ];
 

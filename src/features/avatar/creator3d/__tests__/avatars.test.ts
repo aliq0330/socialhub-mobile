@@ -393,9 +393,15 @@ describe('the old models and animations are gone', () => {
     walk(dir);
     return found.sort();
   };
-  it('the only GLB files under assets/ are the three of the avatars, the registered garments and the wings (plus the NIGHTFALL game folder)', () => {
-    const found = glbs(join(ROOT, 'assets')).filter((p) => !p.startsWith('assets/nightfall/'));
+  it('the only GLB files under assets/ are the three of the avatars, the registered garments and the wings (plus the NIGHTFALL and Okey game folders)', () => {
+    const found = glbs(join(ROOT, 'assets')).filter((p) => !p.startsWith('assets/nightfall/') && !p.startsWith('assets/okey/'));
     assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
+  });
+  it('Okey has its table and no character model (no chairs, no people), listed with its licence', () => {
+    const found = glbs(join(ROOT, 'assets', 'okey'));
+    assert.deepEqual(found, ['assets/okey/table.glb'], 'the 3D Okey table only: no chairs, no characters (docs/OKEY-3D.md)');
+    const licence = readFileSync(join(ROOT, 'assets', 'okey', 'THIRD_PARTY.md'), 'utf8');
+    for (const p of found) assert.ok(licence.includes(`\`${p.replace('assets/okey/', '')}\``), `${p} is not in assets/okey/THIRD_PARTY.md`);
   });
   it('NIGHTFALL has one soldier model, its weapons and props, each listed with its licence', () => {
     const found = glbs(join(ROOT, 'assets', 'nightfall'));

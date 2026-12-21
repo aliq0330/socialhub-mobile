@@ -188,7 +188,8 @@ export default {
     localNote: 'No chat against the computer; quick reactions work.',
   },
   emote: { clap: 'Clap', laugh: 'Haha', wow: 'Wow!', sad: 'Sad', angry: 'Angry', thumb: 'Nice', fire: 'Fire', gg: 'Good game' },
-  menu: { title: 'Table', leave: 'Leave table' },
+  menu: { title: 'Table', leave: 'Leave table', view3d: 'Switch to the 3D table', view2d: 'Switch to the 2D table' },
+  table3d: { loading: 'Preparing the 3D table…', failed: 'The 3D table could not start on this device; showing the 2D table.' },
   leave: {
     title: 'Leave the table?',
     online: 'If you leave, a computer player takes your seat and the game goes on.',
