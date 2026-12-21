@@ -10,6 +10,9 @@ import { MELD_OWNER, TILE } from '../components/art.ts';
 import { BACK_CELL, CELL_UV, cellOrigin, tileCell } from './atlas.ts';
 import { CAP_DEPTH, CAP_PROFILE, PROFILE, RACK_WIDTH, SLOT_COUNT, SLOT_STEP, TILE_D, TILE_H, TILE_W, liftedPose, slotPose } from './rackShape.ts';
 import { introPitch, rackSlide, tileRise } from './intro.ts';
+import { floorPixels, shadePixels, wallPixels } from './room.ts';
+import { DEAL_STEP_MS, FLY_ARC, FLY_MS, LIFT_MS, SHIFT_MS, createTweens, easeOut } from './tween.ts';
+import type { Move, Pose } from './tween.ts';
 import type { Rel } from './tableScene.ts';
 import {
   CELL_H, CELL_W, FLAT_SCALE, INDICATOR_SPOT, PILE_SPOT, TABLE_WIDTH, discardSpot, discardTiles, growthEnd, hiddenSlots, pileTiles, pileTop, placeMelds3d,
@@ -56,7 +59,12 @@ export interface SceneHits {
   discardLabels: Record<Rel, { x: number; y: number }>;
   melds: { id: number; rect: Rect }[];
   aims: { id: number; rect: Rect }[];
+  /** Where each other player's melds lie (only players who laid some): tapping there looks at them closely. */
+  zones: { rel: FocusRel; rect: Rect }[];
 }
+
+/** Another player (1 right, 2 across, 3 left) whose melds the camera can look at closely. */
+export type FocusRel = 1 | 2 | 3;
 
 export interface OkeyScene {
   setFrame(frame: SceneFrame): void;
@@ -65,6 +73,12 @@ export interface OkeyScene {
   hits(): SceneHits;
   /** The 2D -> 3D switch animation (intro.ts): 0 = seen from above with my rack below the screen, 1 = the playing view (the default). Call update() after it. */
   setIntro(t: number): void;
+  /** Look closely at another player's melds from their side (null: back to the playing view); `animate` moves the camera there. */
+  setFocus(rel: FocusRel | null, animate: boolean): void;
+  /** Tile movement on or off (off: Reduce Motion, and while the switch animation runs). */
+  setMotion(on: boolean): void;
+  /** Draw the next step of the tile movement (call render after it); true while something still moves. */
+  tick(): boolean;
   dispose(): void;
 }
 
@@ -76,6 +90,8 @@ const RACK_FOV = 24;
 const RACK_ELEVATION = (34 * Math.PI) / 180;
 const RACK_FULL_W = RACK_WIDTH + 0.02;
 const FELT_ABOVE = 0.016;
+/** Radius of the room around the table (metres): where the walls stand. */
+const ROOM_R = 3.2;
 const SELECT_TINT = new THREE.Color(1, 0.9, 0.55);
 const WHITE = new THREE.Color(1, 1, 1);
 
@@ -194,9 +210,36 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
   const disposables: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(x: T): T => { disposables.push(x); return x; };
 
-  const floor = new THREE.Mesh(keep(new THREE.PlaneGeometry(14, 14)), keep(new THREE.MeshStandardMaterial({ color: 0x3b2616, roughness: 0.92 })));
+  // ---- the kahvehane around it (room.ts, painted in code): floor boards, the lamp's pool of light, panelled walls ----
+  const dataTex = (data: Uint8Array<ArrayBuffer>, w: number, h: number, repeatX: number, repeatY: number): THREE.DataTexture => {
+    const tex = keep(new THREE.DataTexture(data, w, h, THREE.RGBAFormat));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    tex.magFilter = THREE.LinearFilter;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    tex.generateMipmaps = true;
+    tex.needsUpdate = true;
+    return tex;
+  };
+  const floor = new THREE.Mesh(keep(new THREE.PlaneGeometry(ROOM_R * 2.2, ROOM_R * 2.2)), keep(new THREE.MeshStandardMaterial({ map: dataTex(floorPixels(128), 128, 128, (ROOM_R * 2.2) / 0.72, (ROOM_R * 2.2) / 0.72), roughness: 0.8 })));
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
+  const shadeTex = keep(new THREE.DataTexture(shadePixels(64, ROOM_R), 64, 64, THREE.RGBAFormat));
+  shadeTex.magFilter = THREE.LinearFilter;
+  shadeTex.minFilter = THREE.LinearFilter;
+  shadeTex.needsUpdate = true;
+  const shade = new THREE.Mesh(keep(new THREE.PlaneGeometry(ROOM_R * 2, ROOM_R * 2)), keep(new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, depthWrite: false, color: 0x000000 })));
+  shade.rotation.x = -Math.PI / 2;
+  shade.position.y = 0.002;
+  scene.add(shade);
+  const wall = new THREE.Mesh(
+    keep(new THREE.CylinderGeometry(ROOM_R, ROOM_R, 3, 40, 1, true)),
+    keep(new THREE.MeshStandardMaterial({ map: dataTex(wallPixels(128, 256), 128, 256, (2 * Math.PI * ROOM_R) / 1.3, 1), roughness: 0.85, side: THREE.BackSide })),
+  );
+  wall.position.y = 1.5;
+  scene.add(wall);
 
   // ---- the table (no chairs: the owner asked for none) ----
   let top = 0.75;
@@ -354,17 +397,88 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
     new THREE.Vector3(x - hw, feltY, z - hd), new THREE.Vector3(x + hw, feltY, z - hd), new THREE.Vector3(x + hw, feltY, z + hd), new THREE.Vector3(x - hw, feltY, z + hd),
   ], pad);
 
+  // ---- the table camera: the playing view (planCamera) or a close look at another player's melds, and the move between them ----
+  interface CamPose { pos: [number, number, number]; look: [number, number, number]; fov: number; fullHeight: number; offsetY: number }
+  let focus: FocusRel | null = null;
+  let cam: CamPose | null = null;
+  let camMove: { from: CamPose; start: number; dur: number } | null = null;
+  const CAM_MS = 480;
+  function playCam(): CamPose {
+    const plan = planCamera(frame.width, frame.height, { top: frame.bandTop, near: frame.bandBottom }, introPitch(intro));
+    return {
+      pos: [plan.position[0], feltY + plan.position[1], plan.position[2]],
+      look: [plan.target[0], feltY + plan.target[1], plan.target[2]],
+      fov: plan.fov, fullHeight: plan.fullHeight, offsetY: plan.offsetY,
+    };
+  }
+  /** Seen from the owner's side, so their tiles read upright, framed between the top bar and my rack. */
+  function focusCam(rel: FocusRel): CamPose {
+    const mine3 = melds.filter((p) => ((((p.owner - (model?.view.seat ?? 0)) % 4) + 4) % 4) === rel);
+    let x0 = Infinity; let z0 = Infinity; let x1 = -Infinity; let z1 = -Infinity;
+    for (const p of mine3) for (const c of p.corners) { x0 = Math.min(x0, c.x); z0 = Math.min(z0, c.z); x1 = Math.max(x1, c.x); z1 = Math.max(z1, c.z); }
+    if (!mine3.length) { const r = rackSpot(rel); x0 = x1 = r.x * 0.6; z0 = z1 = r.z * 0.6; }
+    const cx = (x0 + x1) / 2;
+    const cz = (z0 + z1) / 2;
+    // look straight from the owner's side (their rack's direction from the centre), so the rows run level across the screen
+    const r = rackSpot(rel);
+    const dx = r.x;
+    const dz = r.z;
+    const dl = Math.hypot(dx, dz) || 1;
+    // the zone's size across and along the owner's view
+    const ax = Math.abs(Math.cos(r.yaw)) * (x1 - x0) + Math.abs(Math.sin(r.yaw)) * (z1 - z0);
+    const az = Math.abs(Math.sin(r.yaw)) * (x1 - x0) + Math.abs(Math.cos(r.yaw)) * (z1 - z0);
+    const dist = 0.5;
+    const pitch = (64 * Math.PI) / 180;
+    const pos: [number, number, number] = [cx + (dx / dl) * Math.cos(pitch) * dist, feltY + Math.sin(pitch) * dist, cz + (dz / dl) * Math.cos(pitch) * dist];
+    // fit between the top bar and the top of my rack, like planCamera (h = tan of half the screen's height)
+    const H = frame.height;
+    const top = frame.bandTop / H;
+    const bottom = Math.max(top + 0.2, (frame.rack.y - 14) / H);
+    const band = bottom - top;
+    const half = Math.max((az / 2 + 0.04) * Math.sin(pitch), 0.06) / dist;
+    const halfW = (ax / 2 + 0.05) / dist;
+    const aspect = frame.width / H;
+    const h = Math.max(half / band, halfW / (aspect * 0.92), 0.12);
+    const c = (top + bottom) / 2;
+    const fullHeight = 2 * Math.max(c, 1 - c) * H;
+    return { pos, look: [cx, feltY, cz], fov: 2 * Math.atan(h * (fullHeight / H)) * (180 / Math.PI), fullHeight, offsetY: fullHeight / 2 - c * H };
+  }
+  function applyCam(c: CamPose): void {
+    cam = c;
+    camera.fov = c.fov;
+    camera.aspect = frame.width / c.fullHeight;
+    camera.position.set(c.pos[0], c.pos[1], c.pos[2]);
+    camera.lookAt(c.look[0], c.look[1], c.look[2]);
+    camera.setViewOffset(frame.width, c.fullHeight, 0, c.offsetY, frame.width, frame.height);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld(true);
+  }
+  const mix = (a: number, b: number, u: number) => a + (b - a) * u;
+  /** Step the camera move; true while it still moves. */
+  function stepCam(now: number): boolean {
+    if (!camMove) return false;
+    const to = focus ? focusCam(focus) : playCam();
+    const u = easeOut((now - camMove.start) / camMove.dur);
+    const f = camMove.from;
+    applyCam({
+      pos: [mix(f.pos[0], to.pos[0], u), mix(f.pos[1], to.pos[1], u), mix(f.pos[2], to.pos[2], u)],
+      look: [mix(f.look[0], to.look[0], u), mix(f.look[1], to.look[1], u), mix(f.look[2], to.look[2], u)],
+      fov: mix(f.fov, to.fov, u), fullHeight: mix(f.fullHeight, to.fullHeight, u), offsetY: mix(f.offsetY, to.offsetY, u),
+    });
+    if (u >= 1) { camMove = null; return false; }
+    return true;
+  }
+  function setFocus(rel: FocusRel | null, animate: boolean): void {
+    if (rel === focus) return;
+    focus = rel;
+    if (animate && cam) camMove = { from: cam, start: Date.now(), dur: CAM_MS };
+    else { camMove = null; applyCam(focus ? focusCam(focus) : playCam()); }
+  }
+
   let intro = 1;
   function setFrame(next: SceneFrame): void {
     frame = next;
-    const plan = planCamera(next.width, next.height, { top: next.bandTop, near: next.bandBottom }, introPitch(intro));
-    camera.fov = plan.fov;
-    camera.aspect = plan.aspect;
-    camera.position.set(plan.position[0], feltY + plan.position[1], plan.position[2]);
-    camera.lookAt(plan.target[0], feltY + plan.target[1], plan.target[2]);
-    camera.setViewOffset(next.width, plan.fullHeight, 0, plan.offsetY, next.width, next.height);
-    camera.updateProjectionMatrix();
-    camera.updateMatrixWorld(true);
+    if (!camMove) applyCam(focus ? focusCam(focus) : playCam());
     // my rack: in the 2D rack's place (a little taller, for the lifted tile), as large as fits, seen from the front
     const r = next.rack;
     rackView = { x: r.x, y: r.y - 12 + rackSlide(intro) * (r.h + 30), w: r.w, h: r.h + 12 };
@@ -383,36 +497,73 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
     mine.updateMatrixWorld(true);
   }
 
+  // ---- tile movement (tween.ts): every drawn tile has a key and a target pose; tick() draws them where they are on the way ----
+  const tweens = createTweens();
+  let motion = true;
+  let prev: SceneModel | null = null;
+  const clock = (): number => Date.now();
+  const eul = new THREE.Euler(0, 0, 0, 'YXZ');
+  const qv = new THREE.Quaternion();
+  const pv = new THREE.Vector3();
+  const sv = new THREE.Vector3();
+  const poseOf = (x: number, y: number, z: number, rx: number, yaw: number, scale: number): Pose => {
+    qv.setFromEuler(eul.set(rx, yaw, 0, 'YXZ'));
+    return { p: [x, y, z], q: [qv.x, qv.y, qv.z, qv.w], s: scale };
+  };
+  const poseOfMatrix = (m: THREE.Matrix4): Pose => {
+    m.decompose(pv, qv, sv);
+    return { p: [pv.x, pv.y, pv.z], q: [qv.x, qv.y, qv.z, qv.w], s: sv.x };
+  };
+  const lifted = (p: Pose, dy: number): Pose => ({ p: [p.p[0], p.p[1] + dy, p.p[2]], q: p.q, s: p.s });
+  const at = (p: Pose, x: number, y: number, z: number): Pose => ({ p: [x, y, z], q: p.q, s: p.s });
+  /** Where a tile thrown or laid by the player at `rel` starts: above that player's rack (mine is under the bottom of the screen). */
+  const fromRack = (rel: Rel, target: Pose): Pose => {
+    const r = rackSpot(rel);
+    return { p: [r.x, feltY + 0.06, r.z], q: target.q, s: 1 };
+  };
+
+  interface Item { key: string; pose: Pose; cell: number; shadow: number | null; tint: THREE.Color }
+  let tableItems: Item[] = [];
+  let rackItems: Item[] = [];
+
   function update(next: SceneModel): void {
     model = next;
     const view = next.view;
     const me = view.seat;
     const okey = view.okey;
-    let n = 0;
-    let nb = 0;
-    const flat = (x: number, y: number, z: number, yaw: number, up: boolean, cell: number, shadow: boolean) => {
-      if (n >= MAX_TABLE_TILES) return;
-      dummy.position.set(x, feltY + y * FLAT_SCALE, z);
-      dummy.rotation.set(up ? -Math.PI / 2 : Math.PI / 2, yaw, 0, 'YXZ');
-      dummy.scale.setScalar(FLAT_SCALE);
-      dummy.updateMatrix();
-      tableTiles.setMatrixAt(n, dummy.matrix);
-      tableTiles.setColorAt(n, WHITE);
-      setCell(tableTiles, n, cell);
-      n++;
-      if (shadow && nb < MAX_TABLE_TILES) {
-        dummy.position.set(x + 0.002, feltY + 0.0008, z + 0.003);
-        dummy.rotation.set(0, yaw, 0, 'YXZ');
-        dummy.scale.set(TILE_W * 1.9 * FLAT_SCALE, 1, TILE_H * 1.5 * FLAT_SCALE);
-        dummy.updateMatrix();
-        blobs.setMatrixAt(nb++, dummy.matrix);
-      }
+    const now = clock();
+    const before = prev;
+    prev = next;
+    // no movement for the first picture, a new hand's table (only the deal moves), or when motion is off
+    const live = motion && before !== null;
+    const deal = live && before !== null && before.view.handNo !== view.handNo;
+    const wasMine = new Set<number>();
+    if (before) for (const id of before.rack) if (id !== null) wasMine.add(id);
+    const pileDrew = before !== null && view.pileCount < before.view.pileCount;
+    const keep = new Set<string>();
+    const items: Item[] = [];
+    const aim = (item: Item, move: Move) => {
+      keep.add(item.key);
+      tweens.aim(item.key, item.pose, now, live ? move : { kind: 'snap' });
+      items.push(item);
+    };
+    const flatPose = (x: number, y: number, z: number, yaw: number, up: boolean) => poseOf(x, feltY + y * FLAT_SCALE, z, up ? -Math.PI / 2 : Math.PI / 2, yaw, FLAT_SCALE);
+    /** A face-up tile on the felt that belongs to the player at `rel` (meld or discard). */
+    const tableTile = (id: number, x: number, y: number, z: number, yaw: number, rel: Rel, cell: number, shadow: boolean) => {
+      const key = `t${id}`;
+      const pose = flatPose(x, y, z, yaw, true);
+      const fresh = !tweens.has(key);
+      const move: Move = !fresh ? { kind: 'fly', dur: SHIFT_MS, arc: 0.02 }
+        : deal ? { kind: 'snap' }
+        : { kind: 'fly', from: fromRack(wasMine.has(id) ? 0 : rel, pose), dur: FLY_MS, arc: FLY_ARC };
+      aim({ key, pose, cell, shadow: shadow ? yaw : null, tint: WHITE }, move);
     };
     // melds
     melds = placeMelds3d(view.melds, me);
     let ns = 0;
     for (const p of melds) {
-      for (const t of p.tiles) flat(t.x, t.y, t.z, t.yaw, true, tileCell(t.id, okey, { stands: t.stands }), true);
+      const rel = (((p.owner - me) % 4) + 4) % 4 as Rel;
+      for (const t of p.tiles) tableTile(t.id, t.x, t.y, t.z, t.yaw, rel, tileCell(t.id, okey, { stands: t.stands }), true);
       if (ns < MAX_STRIPS) {
         dummy.position.set(p.strip.x, feltY + 0.0009, p.strip.z);
         dummy.rotation.set(0, p.strip.yaw, 0, 'YXZ');
@@ -443,60 +594,131 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
     for (const rel of [0, 1, 2, 3] as const) {
       const seat = (me + rel) % 4;
       const pile = view.discards[seat] ?? [];
-      discardTiles(pile, rel).forEach((t, i) => flat(t.x, t.y, t.z, t.yaw, true, tileCell(t.id, okey), i === 0));
+      discardTiles(pile, rel).forEach((t, i) => tableTile(t.id, t.x, t.y, t.z, t.yaw, rel, tileCell(t.id, okey), i === 0));
     }
-    // draw pile (face down) and the indicator
-    pileTiles(view.pileCount).forEach((t, i) => flat(t.x, t.y, t.z, t.yaw, false, BACK_CELL, i < 2));
-    flat(INDICATOR_SPOT.x, TILE_D / 2, INDICATOR_SPOT.z, 0.12, true, tileCell(view.indicator, okey), true);
-    // the other players' tiles in their racks: we see the backs
+    // draw pile (face down, never moves) and the indicator (turned face up when a hand is dealt)
+    const pileList = pileTiles(view.pileCount);
+    pileList.forEach((t, i) => aim({ key: `p${i}`, pose: flatPose(t.x, t.y, t.z, t.yaw, false), cell: BACK_CELL, shadow: i < 2 ? t.yaw : null, tint: WHITE }, { kind: 'snap' }));
+    const top = pileList.length ? pileList[pileList.length - 1]! : { x: PILE_SPOT.x, y: 0, z: PILE_SPOT.z };
+    const pileTopPose = (target: Pose): Pose => at(target, top.x, feltY + (top.y + TILE_D) * FLAT_SCALE, top.z);
+    {
+      const pose = flatPose(INDICATOR_SPOT.x, TILE_D / 2, INDICATOR_SPOT.z, 0.12, true);
+      const faceDown = lifted(flatPose(INDICATOR_SPOT.x, TILE_D / 2, INDICATOR_SPOT.z, 0.12, false), 0);
+      aim({ key: `i${view.indicator}`, pose, cell: tileCell(view.indicator, okey), shadow: 0.12, tint: WHITE },
+        deal || !tweens.has(`i${view.indicator}`) ? { kind: 'fly', from: faceDown, dur: FLY_MS * 1.4, arc: 0.05, delay: 15 * DEAL_STEP_MS } : { kind: 'snap' });
+    }
+    // the other players' tiles in their racks: we see the backs; a new one comes from the pile (or the corner it was taken from)
     for (const rel of [1, 2, 3] as const) {
       const seat = (me + rel) % 4;
       const group = others[rel];
-      for (const slot of hiddenSlots(view.counts[seat] ?? 0)) {
-        if (n >= MAX_TABLE_TILES) break;
+      hiddenSlots(view.counts[seat] ?? 0).forEach((slot, i) => {
         const p = slotPose(slot);
         dummy.position.set(p.x, p.y, p.z);
         dummy.rotation.set(p.rx, 0, 0, 'YXZ');
         dummy.scale.setScalar(1);
         dummy.updateMatrix();
         m4.multiplyMatrices(group.matrixWorld, dummy.matrix);
-        tableTiles.setMatrixAt(n, m4);
-        tableTiles.setColorAt(n, WHITE);
-        setCell(tableTiles, n, BACK_CELL);
-        n++;
-      }
+        const pose = poseOfMatrix(m4);
+        const key = `h${rel}.${slot}`;
+        let move: Move = { kind: 'snap' };
+        if (deal) move = { kind: 'fly', from: pileTopPose(pose), dur: FLY_MS, arc: FLY_ARC, delay: i * DEAL_STEP_MS };
+        else if (!tweens.has(key)) {
+          const corner = discardSpot(((rel + 3) % 4) as Rel);
+          move = { kind: 'fly', from: pileDrew ? pileTopPose(pose) : at(pose, corner.x, feltY + 0.01, corner.z), dur: FLY_MS, arc: FLY_ARC };
+        }
+        aim({ key, pose, cell: BACK_CELL, shadow: null, tint: WHITE }, move);
+      });
     }
-    tableTiles.count = n;
-    blobs.count = nb;
-    tableTiles.instanceMatrix.needsUpdate = true;
-    if (tableTiles.instanceColor) tableTiles.instanceColor.needsUpdate = true;
-    (tableTiles.geometry.attributes.aCell as THREE.InstancedBufferAttribute).needsUpdate = true;
-    blobs.instanceMatrix.needsUpdate = true;
-    strips.instanceMatrix.needsUpdate = true;
-    if (strips.instanceColor) strips.instanceColor.needsUpdate = true;
-    glows.instanceMatrix.needsUpdate = true;
+    tableItems = items.slice();
 
-    // my rack
-    let k = 0;
+    // my rack (in its own scene): a drawn tile drops into its slot, a moved one slides, a lifted one rises; the deal fills it slot by slot
+    const rack: Item[] = [];
+    let order = 0;
     next.rack.forEach((id, slot) => {
       if (id === null || id === next.hidden) return;
       const sel = id === next.selected;
       const p = sel ? liftedPose(slot) : slotPose(slot);
       // the switch animation: tiles lie on their backs and stand up one column after another
       const up = tileRise(intro, slot % (SLOT_COUNT / 2));
-      dummy.position.set(p.x, p.y - 0.01 * (1 - up), p.z);
-      dummy.rotation.set(-Math.PI / 2 + (p.rx + Math.PI / 2) * up, 0, 0, 'YXZ');
-      dummy.scale.setScalar(1);
-      dummy.updateMatrix();
-      myTiles.setMatrixAt(k, dummy.matrix);
-      myTiles.setColorAt(k, sel ? SELECT_TINT : WHITE);
-      setCell(myTiles, k, tileCell(id, okey, { islek: next.islek?.has(id) ?? false }));
-      k++;
+      const pose = poseOf(p.x, p.y - 0.01 * (1 - up), p.z, -Math.PI / 2 + (p.rx + Math.PI / 2) * up, 0, 1);
+      const key = `m${id}`;
+      const fresh = !tweens.has(key);
+      const selChanged = before !== null && ((before.selected === id) !== sel);
+      const move: Move = deal ? { kind: 'fly', from: lifted(pose, 0.12), dur: FLY_MS, arc: 0, delay: order * DEAL_STEP_MS }
+        : !fresh ? { kind: 'fly', dur: selChanged ? LIFT_MS : SHIFT_MS, arc: selChanged ? 0 : 0.012 }
+        : before?.hidden === id ? { kind: 'snap' }
+        : { kind: 'fly', from: lifted(pose, 0.1), dur: FLY_MS, arc: 0 };
+      order++;
+      keep.add(key);
+      tweens.aim(key, pose, now, live ? move : { kind: 'snap' });
+      rack.push({ key, pose, cell: tileCell(id, okey, { islek: next.islek?.has(id) ?? false }), shadow: null, tint: sel ? SELECT_TINT : WHITE });
     });
+    rackItems = rack;
+    tweens.drop(keep);
+    write(now);
+  }
+
+  /** Put every tile where it is at `now`: table tiles with their painted shadows, and my rack. */
+  function write(now: number): void {
+    let n = 0;
+    let nb = 0;
+    for (const it of tableItems) {
+      if (n >= MAX_TABLE_TILES) break;
+      const pose = tweens.at(it.key, now) ?? it.pose;
+      pv.set(pose.p[0], pose.p[1], pose.p[2]);
+      qv.set(pose.q[0], pose.q[1], pose.q[2], pose.q[3]);
+      sv.setScalar(pose.s);
+      m4.compose(pv, qv, sv);
+      tableTiles.setMatrixAt(n, m4);
+      tableTiles.setColorAt(n, it.tint);
+      setCell(tableTiles, n, it.cell);
+      n++;
+      if (it.shadow !== null && nb < MAX_TABLE_TILES) {
+        const h = Math.max(0, pose.p[1] - feltY);
+        dummy.position.set(pose.p[0] + 0.002, feltY + 0.0008, pose.p[2] + 0.003);
+        dummy.rotation.set(0, it.shadow, 0, 'YXZ');
+        const spread = 1 + h * 3;
+        dummy.scale.set(TILE_W * 1.9 * FLAT_SCALE * spread, 1, TILE_H * 1.5 * FLAT_SCALE * spread);
+        dummy.updateMatrix();
+        blobs.setMatrixAt(nb++, dummy.matrix);
+      }
+    }
+    tableTiles.count = n;
+    blobs.count = nb;
+    let k = 0;
+    for (const it of rackItems) {
+      const pose = tweens.at(it.key, now) ?? it.pose;
+      pv.set(pose.p[0], pose.p[1], pose.p[2]);
+      qv.set(pose.q[0], pose.q[1], pose.q[2], pose.q[3]);
+      sv.setScalar(pose.s);
+      m4.compose(pv, qv, sv);
+      myTiles.setMatrixAt(k, m4);
+      myTiles.setColorAt(k, it.tint);
+      setCell(myTiles, k, it.cell);
+      k++;
+    }
     myTiles.count = k;
-    myTiles.instanceMatrix.needsUpdate = true;
-    if (myTiles.instanceColor) myTiles.instanceColor.needsUpdate = true;
-    (myTiles.geometry.attributes.aCell as THREE.InstancedBufferAttribute).needsUpdate = true;
+    for (const mesh of [tableTiles, myTiles]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      (mesh.geometry.attributes.aCell as THREE.InstancedBufferAttribute).needsUpdate = true;
+    }
+    blobs.instanceMatrix.needsUpdate = true;
+    strips.instanceMatrix.needsUpdate = true;
+    if (strips.instanceColor) strips.instanceColor.needsUpdate = true;
+    glows.instanceMatrix.needsUpdate = true;
+  }
+
+  function tick(): boolean {
+    const now = clock();
+    const moving = stepCam(now);
+    write(now);
+    return tweens.busy(now) || moving;
+  }
+
+  function setMotion(on: boolean): void {
+    motion = on;
+    if (!on) tweens.settle();
   }
 
   function render(bufferW: number, bufferH: number): void {
@@ -561,7 +783,12 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
         aimRects.push({ id: a.id, rect: feltBox(end.x, end.z, CELL_W * 0.6, CELL_H * 0.6, 4) });
       }
     }
-    return { slots, rackBox, pile, pileLabel: pl, discards, discardLabels, melds: meldRects, aims: aimRects };
+    const zones: { rel: FocusRel; rect: Rect }[] = [];
+    for (const rel of [1, 2, 3] as const) {
+      const pts = melds.filter((p) => ((((p.owner - (model?.view.seat ?? 0)) % 4) + 4) % 4) === rel).flatMap((p) => p.corners.map((c) => new THREE.Vector3(c.x, feltY, c.z)));
+      if (pts.length) zones.push({ rel, rect: boxOf(pts, 8) });
+    }
+    return { slots, rackBox, pile, pileLabel: pl, discards, discardLabels, melds: meldRects, aims: aimRects, zones };
   }
 
   function dispose(): void {
@@ -578,5 +805,5 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
     setFrame(frame);
   }
 
-  return { setFrame, update, render, hits, setIntro, dispose };
+  return { setFrame, update, render, hits, setIntro, setFocus, setMotion, tick, dispose };
 }

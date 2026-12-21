@@ -1,6 +1,7 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import * as THREE from 'three';
 
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
@@ -10,7 +11,7 @@ import { Text } from '@/shared/components';
 import { loadTableAssets } from '../render3d/assets.ts';
 import { introTime } from '../render3d/intro.ts';
 import { createOkeyScene } from '../render3d/scene.ts';
-import type { OkeyScene, SceneFrame, SceneHits, SceneModel } from '../render3d/scene.ts';
+import type { FocusRel, OkeyScene, SceneFrame, SceneHits, SceneModel } from '../render3d/scene.ts';
 import { TABLE_ART } from './art.ts';
 
 interface Props {
@@ -26,10 +27,12 @@ interface Props {
   onIntroStart?: () => void;
   /** The animation reached the playing view; touch targets are reported from now on. */
   onIntroEnd?: () => void;
+  /** Another player whose melds the camera looks at closely (1 right, 2 across, 3 left), or null for the playing view. */
+  focus?: FocusRel | null;
 }
 
-/** The 3D table picture (docs/OKEY-3D.md). Drawn only when something changes (no frame loop); all controls stay React Native. */
-export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, onIntroEnd }: Props) {
+/** The 3D table picture (docs/OKEY-3D.md). Drawn when something changes, and frame by frame only while tiles or the camera move; all controls stay React Native. */
+export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, onIntroEnd, focus }: Props) {
   const t = useT();
   const sceneRef = useRef<OkeyScene | null>(null);
   const glRef = useRef<ExpoWebGLRenderingContext | null>(null);
@@ -42,22 +45,56 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
   // the switch animation runs while this is true; the tiles and slots move, so no touch targets are reported meanwhile
   const animating = useRef(intro === true);
 
-  const draw = useCallback(() => {
+  const reduce = useReducedMotion();
+  const reduceRef = useRef(reduce);
+  useEffect(() => { reduceRef.current = reduce; }, [reduce]);
+  const loop = useRef<number | null>(null);
+  const introStart = useRef<number | null>(null);
+
+  /** One picture: the switch animation's next step, moving tiles and the camera where they are now. Touch targets once all is still. */
+  const paint = useCallback((fresh: boolean): boolean => {
     const s = sceneRef.current;
     const gl = glRef.current;
-    if (!s || !gl) return;
+    if (!s || !gl) return false;
     const { model: m, frame: f, onHits: report } = latest.current;
     try {
       const key = JSON.stringify(f);
       if (key !== lastFrame.current) { s.setFrame(f); lastFrame.current = key; }
-      s.update(m);
+      let more = false;
+      if (animating.current && introStart.current !== null) {
+        const ti = introTime(Date.now() - introStart.current);
+        s.setIntro(ti);
+        if (ti >= 1) {
+          animating.current = false;
+          s.setMotion(!reduceRef.current);
+          latest.current.onIntroEnd?.();
+        } else more = true;
+        fresh = true;
+      }
+      if (fresh) s.update(m);
+      more = s.tick() || more;
       s.render(gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.endFrameEXP();
-      if (!animating.current) report(s.hits());
+      if (!more && !animating.current) report(s.hits());
+      return more;
     } catch {
       latest.current.onFailed();
+      return false;
     }
   }, []);
+
+  /** Keep drawing one picture per screen frame while something moves; then stop (no idle frame loop). */
+  const kick = useCallback(() => {
+    if (loop.current !== null) return;
+    const step = () => {
+      loop.current = null;
+      if (!alive.current) return;
+      if (paint(false)) loop.current = requestAnimationFrame(step);
+    };
+    loop.current = requestAnimationFrame(step);
+  }, [paint]);
+
+  const draw = useCallback(() => { if (paint(true)) kick(); }, [paint, kick]);
 
   useEffect(() => {
     if (!ready) return undefined;
@@ -67,30 +104,27 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
     return () => clearTimeout(h);
   }, [ready, model, frame, draw]);
 
-  // the 2D -> 3D switch animation (render3d/intro.ts): one picture per screen frame for about two seconds, then back to drawing on change
+  // the 2D -> 3D switch animation (render3d/intro.ts) starts once the first picture is drawn; tiles do not fly meanwhile
   useEffect(() => {
-    if (!ready || !animating.current) return undefined;
+    if (!ready || !animating.current) return;
     latest.current.onIntroStart?.();
-    const start = Date.now();
-    let handle: number | null = null;
-    const step = () => {
-      const s = sceneRef.current;
-      if (!s || !alive.current) return;
-      const t = introTime(Date.now() - start);
-      s.setIntro(t);
-      if (t >= 1) {
-        animating.current = false;
-        handle = null;
-        draw();
-        latest.current.onIntroEnd?.();
-        return;
-      }
-      draw();
-      handle = requestAnimationFrame(step);
-    };
-    handle = requestAnimationFrame(step);
-    return () => { if (handle !== null) cancelAnimationFrame(handle); };
-  }, [ready, draw]);
+    introStart.current = Date.now();
+    kick();
+  }, [ready, kick]);
+
+  // Reduce Motion: tiles jump to their places
+  useEffect(() => {
+    if (ready && !animating.current) sceneRef.current?.setMotion(!reduce);
+  }, [ready, reduce]);
+
+  // looking at another player's melds (or back): the camera moves there
+  useEffect(() => {
+    if (!ready) return;
+    sceneRef.current?.setFocus(focus ?? null, !reduce);
+    kick();
+  }, [ready, focus, reduce, kick]);
+
+  useEffect(() => () => { if (loop.current !== null) cancelAnimationFrame(loop.current); loop.current = null; }, []);
 
   useEffect(() => () => {
     alive.current = false;
@@ -120,7 +154,7 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
         const assets = await loadTableAssets();
         if (!alive.current) return;
         const scene = createOkeyScene(renderer, assets);
-        if (animating.current) scene.setIntro(0);
+        if (animating.current) { scene.setIntro(0); scene.setMotion(false); }
         sceneRef.current = scene;
         glRef.current = gl;
         setReady(true);

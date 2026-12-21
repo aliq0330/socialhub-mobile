@@ -20,3 +20,18 @@ export const TILE = {
 export const RACK_ART = { woodTop: '#C98E3C', woodMid: '#B07328', woodBottom: '#8A5518', well: '#6B4210', lip: '#E7B766', cap: '#9AA3AD', capDark: '#5E666F' };
 export const TABLE_ART = { feltA: '#0F2A45', feltB: '#143658', grid: 'rgba(255,255,255,0.05)', rim: '#0A1C30', bgA: '#0D3B4F', bgB: '#082633', plate: 'rgba(8,24,38,0.82)', plateEdge: 'rgba(255,255,255,0.14)', turn: '#FFD54A', hurry: '#F0605A', text: '#F2F5F7', textDim: '#A9BAC4', bg: '#0B2233', badge: 'rgba(8,24,38,0.7)' };
 export const MELD_OWNER: readonly string[] = ['#46B38A', '#E0A23B', '#5B8FE0', '#D96AA7'];
+/** The score board: a kahvehane score card (ivory paper with ruled lines and pen ink) in a wooden frame, laid over the table. */
+export const SCORE_ART = {
+  frame: '#7A4A1E',
+  frameLight: '#A8743A',
+  frameDark: '#4A2C10',
+  paper: '#F4ECD8',
+  paperNow: '#FBE7A6',
+  line: '#D9CBA8',
+  ink: '#22324A',
+  inkDim: '#7D7461',
+  inkRed: '#B3261E',
+  title: '#F6E7C6',
+  dim: 'rgba(6,4,2,0.55)',
+  shadow: '#000000',
+};

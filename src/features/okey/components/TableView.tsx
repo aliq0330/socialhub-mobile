@@ -24,12 +24,12 @@ import { MeldsView } from './MeldsView.tsx';
 import { OkeyTile, TileBack } from './OkeyTile.tsx';
 import { RackView } from './RackView.tsx';
 import { SeatPlate } from './SeatPlate.tsx';
-import { ScoreSheet } from './ScoreSheet.tsx';
+import { ScoreBoard } from './ScoreBoard.tsx';
 import { Rack3DTouch } from './Rack3DTouch.tsx';
 import { Table3D } from './Table3D.tsx';
 import { useTableView } from '../client/tableViewPref.ts';
 import { INTRO_FADE_MS } from '../render3d/intro.ts';
-import type { SceneFrame, SceneHits, SceneModel } from '../render3d/scene.ts';
+import type { FocusRel, SceneFrame, SceneHits, SceneModel } from '../render3d/scene.ts';
 import { useNow } from './useNow.ts';
 
 type T = ReturnType<typeof useT>;
@@ -87,6 +87,8 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   const [failed3d, setFailed3d] = useState(false);
   const use3d = mode === '3d' && !failed3d;
   const [hits, setHits] = useState<SceneHits | null>(null);
+  // a close look at another player's melds (3D): tapping their meld area moves the camera there, "back" or a tap returns
+  const [focus, setFocus] = useState<FocusRel | null>(null);
   const [dragging, setDragging] = useState<TileId | null>(null);
   const frame: SceneFrame = useMemo(() => ({ width, height, bandTop: L.felt.y, bandBottom: L.plate[0].y, rack: L.rack }), [width, height, L]);
   const model: SceneModel | null = useMemo(() => {
@@ -157,6 +159,10 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
     Animated.timing(value, { toValue: 0, duration: INTRO_FADE_MS, useNativeDriver: true }).start(() => setFlatGoneFor(intro));
   };
   const showFlatFade = use3d && intro !== 0 && flatGoneFor !== intro;
+  // touch targets are measured again once the camera has moved (the old ones point at the other view)
+  const look = (rel: FocusRel | null) => { setHits(null); setFocus(rel); };
+  // the close look ends by itself when the table is not 3D, the switch animation plays, or that player has no melds any more (new hand)
+  const focused = focus !== null && use3d && !showFlatFade && intro === 0 && view.melds.some((m) => m.owner === seatOf(focus)) ? focus : null;
   const badges = tableBadges(view.config, t, view.handNo);
 
   // ---- 101 actions ----
@@ -272,7 +278,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       <LinearGradient colors={[TABLE_ART.bgA, TABLE_ART.bgB]} style={StyleSheet.absoluteFill} />
       {use3d && model ? (
         <Table3D model={model} frame={frame} onHits={setHits} onFailed={fail3d}
-          intro={intro !== 0} onIntroStart={startIntro} onIntroEnd={() => useTableView.getState().endIntro()} />
+          intro={intro !== 0} onIntroStart={startIntro} onIntroEnd={() => useTableView.getState().endIntro()} focus={focused} />
       ) : null}
       {showFlatFade ? (
         <Animated.View style={[StyleSheet.absoluteFill, { opacity: flatFade?.intro === intro ? flatFade.value : 1 }]} pointerEvents="none">
@@ -282,8 +288,12 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
           {flatRack()}
         </Animated.View>
       ) : null}
-      {use3d && hits && !showFlatFade ? (
+      {use3d && hits && !showFlatFade && focused === null ? (
         <>
+          {/* the other players' meld areas: a tap looks at them closely (not while a lifted tile can be added to melds) */}
+          {canAdd ? null : hits.zones.map((z) => (
+            <Pressable key={`z${z.rel}`} accessibilityRole="button" accessibilityLabel={t('okey.table3d.zoom', { name: room.seats[seatOf(z.rel)]?.name ?? '' })} onPress={() => look(z.rel)} style={abs(z.rect)} />
+          ))}
           {/* touch targets over the 3D picture: the corner the left player threw to, the draw pile, the melds and the cells where the tile fits */}
           {([0, 1, 2, 3] as Rel[]).map((rel) => {
             const pile = view.discards[seatOf(rel)] ?? [];
@@ -312,6 +322,19 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       ) : null}
 
       {!use3d ? flatBoard() : null}
+
+      {focused !== null ? (
+        <>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('okey.table3d.back')} onPress={() => look(null)} style={[styles.focusArea, { top: L.felt.y, height: Math.max(40, L.rack.y - 30 - L.felt.y) }]} />
+          <View style={[styles.focusBar, { top: L.felt.y + 6, left: L.felt.x, width: Math.max(160, L.badges.x - 8 - L.felt.x) }]} pointerEvents="box-none">
+            <View style={styles.focusName} pointerEvents="none">
+              <View style={[styles.focusDot, { backgroundColor: MELD_OWNER[seatOf(focused)] ?? MELD_OWNER[0] }]} />
+              <Text variant="caption" numberOfLines={1} style={styles.chipText}>{t('okey.table3d.melds', { name: room.seats[seatOf(focused)]?.name ?? '' })}</Text>
+            </View>
+            <Chip label={t('okey.table3d.back')} primary onPress={() => look(null)} />
+          </View>
+        </>
+      ) : null}
 
       {/* seats: all four plates when it is not my turn; on my turn none (the turn clock and the actions take their place) */}
       {([0, 1, 2, 3] as Rel[]).map((rel) => {
@@ -406,10 +429,10 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
         {acting && selected !== null && view.config.mode === 'classic' ? <Chip label={t('okey.action.finish')} primary onPress={() => { session.move({ t: 'finish', tile: selected }); setSelected(null); }} /> : null}
       </View>
 
+      <ScoreBoard visible={scoreOpen} onClose={() => setScoreOpen(false)} state={state} />
       {banner ? (
         <View pointerEvents="none" style={styles.bannerWrap}><View style={styles.banner}><Text variant="caption" style={styles.bannerText}>{banner}</Text></View></View>
       ) : null}
-      <ScoreSheet visible={scoreOpen} onClose={() => setScoreOpen(false)} state={state} />
       <Sheet visible={confirm !== null} title={confirm?.title ?? ''} onClose={() => setConfirm(null)}>
         <View style={{ gap: 12 }}>
           <Text variant="body">{confirm?.body ?? ''}</Text>
@@ -517,6 +540,10 @@ const styles = StyleSheet.create({
   sideText: { color: '#2B1A05', fontWeight: '800', textAlign: 'center', fontSize: 12, lineHeight: 15 },
   actions: { position: 'absolute', flexDirection: 'row', justifyContent: 'flex-end', gap: 6, height: 26 },
   chip: { height: 26, paddingHorizontal: 10, borderRadius: 13, justifyContent: 'center', backgroundColor: TABLE_ART.badge, borderWidth: 1, borderColor: TABLE_ART.plateEdge },
+  focusArea: { position: 'absolute', left: 0, right: 0 },
+  focusBar: { position: 'absolute', flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
+  focusName: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: TABLE_ART.badge, borderWidth: 1, borderColor: TABLE_ART.plateEdge, flexShrink: 1 },
+  focusDot: { width: 8, height: 8, borderRadius: 4 },
   chipPrimary: { backgroundColor: TILE.select, borderColor: TILE.select },
   chipText: { color: TABLE_ART.text, fontWeight: '700', fontSize: 12, lineHeight: 16 },
   chipTextPrimary: { color: '#2B1A05' },
