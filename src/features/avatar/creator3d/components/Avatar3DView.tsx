@@ -25,13 +25,15 @@ interface Props {
   label: string;
   /** No rounded well and no turn hint: the view sits on a stage drawn by the screen (profile). */
   bare?: boolean;
+  /** See-through, head and chest only: the opening of a profile page, which draws the wall and the name behind. */
+  portrait?: boolean;
 }
 
 /**
  * A saved 3D avatar shown live (idle animation, sideways swipe turns it). The 3D scene only exists while the screen is in front:
  * another tab or a screen pushed on top unmounts it, which frees the GPU memory.
  */
-export function Avatar3DView({ config, height, label, bare }: Props) {
+export function Avatar3DView({ config, height, label, bare, portrait }: Props) {
   const t = useT();
   const theme = useTheme();
   const styles = useStyles(createStyles);
@@ -45,9 +47,17 @@ export function Avatar3DView({ config, height, label, bare }: Props) {
   }, []);
 
   return (
-    <View style={[styles.stage, bare && styles.bare, { height }]} accessible accessibilityRole="image" accessibilityLabel={label}>
+    <View style={[styles.stage, (bare || portrait) && styles.bare, { height }]} accessible accessibilityRole="image" accessibilityLabel={label}>
       {focused ? (
-        <CreatorViewport key={attempt} config={config} clip={avatarClip(config)} background={bare ? theme.colors.stage[1] : theme.colors.surfaceSecondary} onStatus={onStatus} gesture="turn" />
+        <CreatorViewport
+          key={attempt}
+          config={config}
+          clip={avatarClip(config)}
+          background={portrait ? null : bare ? theme.colors.stage[1] : theme.colors.surfaceSecondary}
+          frame={portrait ? 'bust' : 'full'}
+          onStatus={onStatus}
+          gesture="turn"
+        />
       ) : null}
       {status !== 'ready' ? (
         <View style={styles.centre} pointerEvents={status === 'error' ? 'auto' : 'none'}>
@@ -72,7 +82,7 @@ export function Avatar3DView({ config, height, label, bare }: Props) {
             />
           ) : null}
         </View>
-      ) : bare ? null : (
+      ) : bare || portrait ? null : (
         <Text variant="caption" tone="muted" style={styles.hint} pointerEvents="none">
           {t('avatarCreator.profile.turnHint')}
         </Text>

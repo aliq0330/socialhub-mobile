@@ -1,6 +1,5 @@
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
-import { CommunitiesStat } from './components/CommunitiesStat';
 import { manifest } from './manifest';
 import { ChannelScreen as ChannelScreenBase } from './screens/ChannelScreen';
 import { CommunitiesScreen as CommunitiesScreenBase } from './screens/CommunitiesScreen';
@@ -13,7 +12,6 @@ import { JoinCommunityScreen as JoinCommunityScreenBase } from './screens/JoinCo
 export const communitiesModule: FeatureModule = {
   manifest,
   contributions: {
-    profileStats: [{ id: 'communities.stat', order: 20, component: withSectionGate(manifest.id, CommunitiesStat) }],
   },
 };
 

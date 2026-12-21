@@ -56,6 +56,7 @@ export default {
     accountExistsButItsProfile: 'Hesabınız var ancak profiliniz yüklenemedi.',
     demoProfileAccount: 'Demo profili · hesap değil',
     rewards: 'Ödüller',
+    changeLook: 'Görünümü değiştir',
   },
   publicProfileScreen: {
     goBack: 'Geri dön',
@@ -102,6 +103,10 @@ export default {
   stats: {
     xp: 'XP',
     level: 'Seviye {{level}}',
+    friends: 'arkadaş',
+    levelLabel: 'seviye',
+    events: 'etkinlik',
+    mutual: 'ortak',
   },
   deleteAccount: {
     title: 'Hesabı sil',
@@ -134,5 +139,8 @@ export default {
       demo: 'Demo modunda silinecek bir hesap yok.',
       failed: 'Silme işlemi tamamlanamadı. Başka bir şey silinmedi; lütfen tekrar deneyin.',
     },
+  },
+  links: {
+    rewardReady: 'Günlük görev hazır',
   },
 } as const;

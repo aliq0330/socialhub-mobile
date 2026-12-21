@@ -2,8 +2,7 @@ import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
 import { PublicEconomySection } from './components/PublicEconomySection';
-import { LevelBadge, XpStat } from './components/ProfileStatsBits';
-import { RewardsSection } from './components/RewardsSection';
+import { GiftsRow, LevelStat, RewardsRow } from './components/ProfileStatsBits';
 import { manifest } from './manifest';
 import { GameCareerScreen as GameCareerScreenBase } from './screens/GameCareerScreen';
 import { GameItemsScreen as GameItemsScreenBase } from './screens/GameItemsScreen';
@@ -18,9 +17,11 @@ const publicProfileSection: PublicProfileSection = { id: 'rewards.public', order
 export const rewardsModule: FeatureModule = {
   manifest,
   contributions: {
-    profileBadges: [{ id: 'rewards.level', order: 10, component: withSectionGate(manifest.id, LevelBadge) }],
-    profileStats: [{ id: 'rewards.xp', order: 30, component: withSectionGate(manifest.id, XpStat) }],
-    profileSections: [{ id: 'rewards.summary', order: 20, component: withSectionGate(manifest.id, RewardsSection) }],
+    profileStats: [{ id: 'rewards.level', order: 20, component: withSectionGate(manifest.id, LevelStat) }],
+    profileLinks: [
+      { id: 'rewards.center', order: 10, component: withSectionGate(manifest.id, RewardsRow) },
+      { id: 'rewards.gifts', order: 30, component: withSectionGate(manifest.id, GiftsRow) },
+    ],
   },
   extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection] },
 };

@@ -32,11 +32,13 @@ export function toNotificationPreferences(raw: Record<string, unknown> | null): 
     mentions: flag(r.mentions, d.mentions),
     friendRequests: flag(r.friend_requests, d.friendRequests),
     venueInvites: flag(r.venue_invites, d.venueInvites),
+    messages: flag(r.messages, d.messages),
+    eventReminders: flag(r.event_reminders, d.eventReminders),
   };
 }
 
 function toRowPreferences(p: NotificationPreferences): Record<string, boolean> {
-  return { push: p.push, email: p.email, mentions: p.mentions, friend_requests: p.friendRequests, venue_invites: p.venueInvites };
+  return { push: p.push, email: p.email, mentions: p.mentions, friend_requests: p.friendRequests, venue_invites: p.venueInvites, messages: p.messages, event_reminders: p.eventReminders };
 }
 
 export function toUserSettings(row: SettingsRow): UserSettings {

@@ -1,8 +1,7 @@
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
-import { FriendsSection } from './components/FriendsSection';
-import { FriendsStat } from './components/FriendsStat';
+import { FriendsRow, FriendsStat } from './components/FriendsStat';
 import { OnlineFriendsSection } from './components/OnlineFriendsSection';
 import { FriendshipSection } from './components/FriendshipSection';
 import { manifest } from './manifest';
@@ -16,7 +15,7 @@ export const friendsModule: FeatureModule = {
   contributions: {
     homeSections: [{ id: 'friends.online', order: 8, component: withSectionGate(manifest.id, OnlineFriendsSection) }],
     profileStats: [{ id: 'friends.stat', order: 10, component: withSectionGate(manifest.id, FriendsStat) }],
-    profileSections: [{ id: 'friends.list', order: 30, component: withSectionGate(manifest.id, FriendsSection) }],
+    profileLinks: [{ id: 'friends.list', order: 20, component: withSectionGate(manifest.id, FriendsRow) }],
   },
   extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection] },
 };

@@ -1,7 +1,7 @@
 import { withModuleGate, type FeatureModule } from '@/core/modules';
 
 import { NotificationSettingsSection, AccountSettingsSection, PrivacySettingsSection, SignOutSection } from './components/SettingsSections';
-import { ProfileSection } from './components/ProfileSection';
+import { ProfileLinksSection, ProfileSection } from './components/ProfileSection';
 import { manifest } from './manifest';
 import { AuthCallbackScreen as AuthCallbackScreenBase, AuthErrorScreen, AuthLoadingScreen } from './screens/AuthStatusScreens';
 import { DeleteAccountScreen as DeleteAccountScreenBase } from './screens/DeleteAccountScreen';
@@ -18,7 +18,10 @@ import { WelcomeScreen } from './screens/WelcomeScreen';
 export const accountModule: FeatureModule = {
   manifest,
   contributions: {
-    profileSections: [{ id: 'account.profile', order: 0, component: ProfileSection }],
+    profileSections: [
+      { id: 'account.profile', order: 0, component: ProfileSection },
+      { id: 'account.links', order: 20, component: ProfileLinksSection },
+    ],
     settingsHeader: [{ id: 'account.settings', order: 0, component: AccountSettingsSection }],
     settingsSections: [
       { id: 'account.privacy', order: 0, component: PrivacySettingsSection },

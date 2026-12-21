@@ -466,4 +466,9 @@ export default {
     closed: 'Oda kapandı',
     join: 'Katıl',
   },
+  myRoom: {
+    title: 'Odam',
+    enter: 'Gir',
+    name: '{{name}} odası',
+  },
 } as const;

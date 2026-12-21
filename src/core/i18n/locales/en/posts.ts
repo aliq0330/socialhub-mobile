@@ -153,6 +153,9 @@ export default {
     emptyMine: 'You have not posted anything yet.',
     emptyOther: 'There are no posts to show.',
     newPost: 'Create a post',
+    titleMine: 'My posts',
+    new: 'New',
+    openPost: 'Open post',
   },
   community: {
     title: 'Posts',

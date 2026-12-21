@@ -4,7 +4,26 @@
 --   * Following a hashtag, and the three numbers on a hashtag page.
 --   * search_users() also answers how many friends I share with each person.
 --   * 3D rooms: a join code per room, a chat switch, the faces inside a room, favourite venues.
+--   * Privacy: who may invite me, whether friends see where I am, whether search finds me.
+--   * profile_stats(): friends, events, level and shared friends on a profile, and where a friend is now.
 -- Additive only. Rollback: supabase/rollback/20261225000000_canli_design.down.sql
+
+-- ---------------------------------------------------------------------------
+-- Privacy: three more choices (the functions below read them)
+-- ---------------------------------------------------------------------------
+alter table public.user_privacy_settings
+  add column if not exists allow_invites text not null default 'friends',
+  add column if not exists show_location boolean not null default true,
+  add column if not exists searchable boolean not null default true;
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'user_privacy_settings_allow_invites_check') then
+    alter table public.user_privacy_settings add constraint user_privacy_settings_allow_invites_check
+      check (allow_invites in ('everyone', 'friends', 'nobody'));
+  end if;
+end $$;
+grant insert (allow_invites, show_location, searchable), update (allow_invites, show_location, searchable)
+  on public.user_privacy_settings to authenticated;
 
 -- ---------------------------------------------------------------------------
 -- Who is where
@@ -33,6 +52,7 @@ language sql stable security definer set search_path = '' as $$
                                         'avatar_url', pr.avatar_url, 'room_id', l.room_id) order by l.last_seen_at desc) as friends
       from latest l join public.profiles pr on pr.id = l.user_id
      where l.user_id <> (select auth.uid()) and public.are_friends((select auth.uid()), l.user_id) and public.can_see_presence(l.user_id)
+       and coalesce((select s.show_location from public.user_privacy_settings s where s.user_id = l.user_id), true)
      group by l.venue_id
   )
   select c.venue_id, c.people, coalesce(m.friends, '[]'::jsonb) from counts c left join mates m on m.venue_id = c.venue_id;
@@ -75,6 +95,7 @@ begin
     left join public.friendships f on f.user_low = least(me, p.id) and f.user_high = greatest(me, p.id)
     where p.id <> me
       and coalesce(s.profile_visibility, 'friends') <> 'private'
+      and (coalesce(s.searchable, true) or f.user_low is not null)
       and not public.is_blocked_between(p.id, me)
       and (p.username like pattern || '%' escape '\'
            or lower(coalesce(p.display_name, '')) like '%' || pattern || '%' escape '\')
@@ -225,7 +246,7 @@ $$;
 create or replace function public._notify_friendship() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  if tg_op = 'INSERT' and new.status = 'pending' then
+  if tg_op = 'INSERT' and new.status = 'pending' and public._notification_wanted(new.addressee_id, 'friend_requests') then
     perform public._notify(new.addressee_id, 'friend_request_received',
       jsonb_build_object('sender_name', public._shown_name(new.requester_id), 'user_id', new.requester_id), 'friendreq:' || new.id::text);
   elsif tg_op = 'UPDATE' and old.status = 'pending' and new.status = 'accepted' then
@@ -244,6 +265,7 @@ language plpgsql security definer set search_path = '' as $$
 declare r public.virtual_rooms;
 begin
   if new.invited_by is null or new.invited_by = new.user_id then return null; end if;
+  if not public._notification_wanted(new.user_id, 'venue_invites') then return null; end if;
   select * into r from public.virtual_rooms where id = new.room_id;
   if not found then return null; end if;
   perform public._notify(new.user_id, 'venue_invite_received',
@@ -625,6 +647,7 @@ begin
              and not exists (select 1 from public.world_event_participants x where x.event_id = e.id and x.user_id = m.user_id and x.status in ('removed', 'blocked'))
         ) w
        where e.status in ('scheduled', 'preparing') and e.starts_at > now() + lo and e.starts_at <= now() + hi
+         and public._notification_wanted(w.user_id, 'event_reminders')
     on conflict (user_id, dedupe_key) do nothing;
     get diagnostics r = row_count; n := n + r;
   end loop;
@@ -733,6 +756,7 @@ language sql stable security definer set search_path = '' as $$
    where me.id is not null and p.id <> me.id
      and coalesce(s.profile_visibility, 'friends') <> 'private'
      and coalesce(s.allow_friend_requests, true)
+     and coalesce(s.searchable, true)
      and not public.is_blocked_between(p.id, me.id)
      and not exists (select 1 from public.friendships f where f.user_low = least(me.id, p.id) and f.user_high = greatest(me.id, p.id))
    order by coalesce(v.mutual, 0) desc, (r.venue_id is not null) desc, (c.id is not null) desc, p.username
@@ -909,3 +933,91 @@ end;
 $$;
 revoke execute on function public.okey_leaderboard(text, text, integer) from public, anon;
 grant execute on function public.okey_leaderboard(text, text, integer) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Notification choices: "push" is the master switch, then one key per kind. A missing key means "yes".
+-- ---------------------------------------------------------------------------
+create or replace function public._notification_wanted(uid uuid, kind text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select coalesce((s.notification_preferences ->> 'push')::boolean, true)
+                      and coalesce((s.notification_preferences ->> kind)::boolean, true)
+                     from public.user_settings s where s.user_id = uid), true);
+$$;
+revoke execute on function public._notification_wanted(uuid, text) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- "Who may invite me": applies to room and event invitations. A blocked invitation is dropped without saying so,
+-- so the setting cannot be probed. Joining something myself is not an invitation.
+-- ---------------------------------------------------------------------------
+create or replace function public._may_invite(inviter uuid, target uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select inviter is null or inviter = target
+      or case coalesce((select s.allow_invites from public.user_privacy_settings s where s.user_id = target), 'friends')
+           when 'everyone' then true
+           when 'friends' then public.are_friends(inviter, target)
+           else false
+         end;
+$$;
+
+create or replace function public._guard_room_invite() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public._may_invite(new.invited_by, new.user_id) then return new; end if;
+  -- Someone who joined the room's event themselves gets the key to its room.
+  if exists (select 1 from public.world_event_participants p join public.world_events e on e.id = p.event_id
+              where e.room_id = new.room_id and p.user_id = new.user_id and p.status in ('going', 'waitlisted', 'requested')) then
+    return new;
+  end if;
+  return null;
+end;
+$$;
+drop trigger if exists room_invites_privacy on public.room_invites;
+create trigger room_invites_privacy before insert on public.room_invites
+  for each row execute function public._guard_room_invite();
+
+create or replace function public._guard_event_invite() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.status = 'invited' and not public._may_invite(new.invited_by, new.user_id) then return null; end if;
+  return new;
+end;
+$$;
+drop trigger if exists world_event_participants_privacy on public.world_event_participants;
+create trigger world_event_participants_privacy before insert on public.world_event_participants
+  for each row execute function public._guard_event_invite();
+revoke execute on function public._may_invite(uuid, uuid), public._guard_room_invite(), public._guard_event_invite()
+  from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- The numbers on a profile. Null when the caller may not see that profile.
+-- ---------------------------------------------------------------------------
+create or replace function public.profile_stats(target uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); here_venue text; here_room uuid;
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  if not public.can_view_profile(target) then return null; end if;
+  if target <> me and public.are_friends(me, target) and public.can_see_presence(target)
+     and coalesce((select s.show_location from public.user_privacy_settings s where s.user_id = target), true) then
+    select r.venue_id, r.id into here_venue, here_room
+      from public.room_participants p join public.virtual_rooms r on r.id = p.room_id
+     where p.user_id = target and p.left_at is null and p.last_seen_at > now() - public.room_stale_after()
+       and r.status <> 'closed' and public.can_see_room(r.id)
+     order by p.last_seen_at desc limit 1;
+  end if;
+  return jsonb_build_object(
+    'friends', (select count(*) from public.friendships f where f.status = 'accepted' and target in (f.user_low, f.user_high)),
+    'events', (select count(*) from public.world_event_participants p join public.world_events e on e.id = p.event_id
+                where p.user_id = target and p.status = 'going' and e.status not in ('draft', 'cancelled')),
+    'level', public._reward_level(coalesce((select w.xp from public.reward_profiles w where w.user_id = target), 0)),
+    'mutual', case when target = me then 0 else
+       (select count(*) from public.friendships a
+         where a.status = 'accepted' and me in (a.user_low, a.user_high)
+           and target <> case when a.user_low = me then a.user_high else a.user_low end
+           and public.are_friends(case when a.user_low = me then a.user_high else a.user_low end, target)) end,
+    'venue_id', here_venue,
+    'room_id', here_room);
+end;
+$$;
+revoke execute on function public.profile_stats(uuid) from public, anon;
+grant execute on function public.profile_stats(uuid) to authenticated;

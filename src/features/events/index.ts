@@ -1,5 +1,6 @@
-import { withModuleGate, type FeatureModule } from '@/core/modules';
+import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
+import { EventsStat } from './components/EventsStat';
 import { UpcomingEventsSection } from './components/UpcomingEventsSection';
 import { manifest } from './manifest';
 import { EventDetailScreen as EventDetailScreenBase } from './screens/EventDetailScreen';
@@ -11,6 +12,7 @@ export const eventsModule: FeatureModule = {
   manifest,
   contributions: {
     homeSections: [{ id: 'events.upcoming', order: 20, component: UpcomingEventsSection }],
+    profileStats: [{ id: 'events.stat', order: 30, component: withSectionGate(manifest.id, EventsStat) }],
   },
 };
 

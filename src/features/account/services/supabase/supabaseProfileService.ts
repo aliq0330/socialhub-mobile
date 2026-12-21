@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import { mapDbError } from '../../errors.ts';
-import type { Profile, ProfileUpdate } from '../../types/index.ts';
+import type { Profile, ProfileStats, ProfileUpdate } from '../../types/index.ts';
 import { normalizeUsername, validateBio, validateDisplayName, validateUsername } from '../../validation.ts';
 import type { ProfileService } from '../profileService.ts';
 import { translate } from '../../../../core/i18n/translate.ts';
@@ -71,6 +71,24 @@ export class SupabaseProfileService implements ProfileService {
         return fail(mapped.code, mapped.message);
       }
       return ok(data ? toProfile(data as ProfileRow) : null);
+    } catch (error) {
+      const mapped = mapDbError(error);
+      return fail(mapped.code, mapped.message);
+    }
+  }
+
+  async stats(userId: string): Promise<ServiceResult<ProfileStats | null>> {
+    try {
+      const { data, error } = await this.client.rpc('profile_stats', { target: userId });
+      if (error) {
+        // PGRST202: the function is not there yet (migration not applied): no numbers rather than an error.
+        if (error.code === 'PGRST202') return ok(null);
+        const mapped = mapDbError(error);
+        return fail(mapped.code, mapped.message);
+      }
+      if (!data) return ok(null);
+      const row = data as { friends?: number; events?: number; level?: number; mutual?: number; venue_id?: string | null; room_id?: string | null };
+      return ok({ friends: row.friends ?? 0, events: row.events ?? 0, level: row.level ?? 1, mutual: row.mutual ?? 0, venueId: row.venue_id ?? null, roomId: row.room_id ?? null });
     } catch (error) {
       const mapped = mapDbError(error);
       return fail(mapped.code, mapped.message);

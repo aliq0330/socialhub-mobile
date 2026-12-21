@@ -56,6 +56,7 @@ export default {
     accountExistsButItsProfile: 'Your account exists but its profile could not be loaded.',
     demoProfileAccount: 'Demo profile · not an account',
     rewards: 'Rewards',
+    changeLook: 'Change your look',
   },
   publicProfileScreen: {
     goBack: 'Go back',
@@ -102,6 +103,10 @@ export default {
   stats: {
     xp: 'XP',
     level: 'Level {{level}}',
+    friends: 'friends',
+    levelLabel: 'level',
+    events: 'events',
+    mutual: 'in common',
   },
   deleteAccount: {
     title: 'Delete account',
@@ -134,5 +139,8 @@ export default {
       demo: 'Demo mode has no account to delete.',
       failed: 'The deletion could not be completed. Nothing more was removed; please try again.',
     },
+  },
+  links: {
+    rewardReady: 'Your daily reward is ready',
   },
 } as const;

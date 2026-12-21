@@ -10,12 +10,14 @@ import { GuestGate } from '@/features/account/public';
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   content: { paddingBottom: t.spacing.xxxl },
-  body: { paddingHorizontal: t.layout.screenPadding, paddingTop: 18, gap: t.spacing.xxl },
+  /** The name starts a little way up the fade of the hero above it. */
+  body: { paddingHorizontal: t.layout.screenPadding, marginTop: -30, gap: 12 },
 });
 
 /**
- * The Profile tab is a shell: modules fill it through three slots. `profileHero` is the full-width stage at the top
- * (the 3D avatar), `profileSections` are the cards below it (the account module contributes the name and stats first).
+ * The Profile tab is a shell: modules fill it through slots. `profileHero` is the full-width opening (the 3D avatar in
+ * front of the name), `profileSections` follow (the account module contributes the name, the `profileStats` numbers and
+ * the `profileLinks` list).
  */
 function ProfileScreenContent() {
   const styles = useStyles(createStyles);
@@ -45,7 +47,7 @@ function ProfileScreenContent() {
       {hero.map(({ id, component: Hero }) => (
         <Hero key={id} />
       ))}
-      <View style={styles.body}>
+      <View style={[styles.body, hero.length === 0 && { marginTop: 0, paddingTop: 56 }]}>
         {sections.map(({ id, component: Section }) => (
           <Section key={id} />
         ))}

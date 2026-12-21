@@ -153,6 +153,9 @@ export default {
     emptyMine: 'Henüz gönderi paylaşmadın.',
     emptyOther: 'Gösterilecek gönderi yok.',
     newPost: 'Gönderi paylaş',
+    titleMine: 'Gönderilerim',
+    new: 'Yeni',
+    openPost: 'Gönderiyi aç',
   },
   community: {
     title: 'Gönderiler',

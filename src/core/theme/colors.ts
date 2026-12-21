@@ -58,6 +58,9 @@ export interface ColorPalette {
   covers: { okey: string; trivia: string; words: string; memory: string; subway: string; racing: string; nightfall: string; coin: string };
   /** Avatar stage: warm studio light behind a 3D avatar (centre, middle, edge). */
   stage: readonly [string, string, string];
+  /** The opening of a profile page: the wall behind the avatar, and the large first name written on it. */
+  profileStage: string;
+  profileWord: string;
   /** Cream Okey tiles on the green hero (the same in both themes: it is a picture of the table). */
   okeyTile: { face: string; edge: string; red: string; blue: string };
   /** Round controls floating on the 3D room (same in both themes: the room is always a dark scene). */
@@ -114,6 +117,8 @@ export const darkColors: ColorPalette = {
   infoSoft: '#202029',
   overlay: 'rgba(5, 5, 10, 0.45)',
   stage: ['#2D2466', '#0B0920', '#05050A'],
+  profileStage: '#17123A',
+  profileWord: '#4A34C9',
   heroBg: '#17123A',
   heroWord: '#4A34C9',
   inverse: '#FFFFFF',
@@ -166,6 +171,8 @@ export const lightColors: ColorPalette = {
   infoSoft: '#EAEAE3',
   overlay: 'rgba(5, 5, 10, 0.45)',
   stage: ['#FFFFFF', '#D9D4FA', '#F5F5F0'],
+  profileStage: '#DAD5FF',
+  profileWord: '#FFFFFF',
   heroBg: '#DAD5FF',
   heroWord: '#FFFFFF',
   inverse: '#0B0D05',

@@ -7,6 +7,17 @@ begin
 exception when others then
   raise warning 'could not remove the reminder job: %', sqlerrm;
 end $$;
+drop function if exists public.profile_stats(uuid);
+drop trigger if exists room_invites_privacy on public.room_invites;
+drop trigger if exists world_event_participants_privacy on public.world_event_participants;
+drop function if exists public._guard_room_invite();
+drop function if exists public._guard_event_invite();
+drop function if exists public._may_invite(uuid, uuid);
+-- The notification choice as the chat core defined it.
+create or replace function public._notification_wanted(uid uuid, kind text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select (s.notification_preferences ->> kind)::boolean from public.user_settings s where s.user_id = uid), true);
+$$;
 drop function if exists public.okey_leaderboard(text, text, integer);
 drop function if exists public.game_match_wait();
 drop function if exists public.game_room_say(uuid, text, uuid);
@@ -271,3 +282,8 @@ $$;
 
 alter table public.post_comments drop constraint if exists post_comments_image_ck;
 alter table public.post_comments drop column if exists image;
+
+-- The three privacy choices (the functions that read them are gone or restored above).
+alter table public.user_privacy_settings drop constraint if exists user_privacy_settings_allow_invites_check;
+alter table public.user_privacy_settings
+  drop column if exists allow_invites, drop column if exists show_location, drop column if exists searchable;
