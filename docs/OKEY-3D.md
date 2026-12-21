@@ -55,6 +55,16 @@ frame budget is missed for long, the screen falls back to the 2D table with a tr
 - **101 melds** lie flat on the felt on the same 13 × 13 grid per half (`client/meldGrid.ts`), the pairs strip beside it. Grid lines are drawn into the felt
   (one quad), işlek cells are emissive quads that pulse (one small mesh), meld owner colours from `MELD_OWNER` as a thin tint line under each meld.
 
+### Opening a hand in 101 (render test, 2026-12-21)
+Rendered with the Meshy table and chairs in headless Chromium (three.js), three cameras compared:
+- **Seat camera** (about 35° down): the melds on the 13 x 13 grid are **not readable**, the far rows shrink to a few pixels. Not usable for 101.
+- **Steep camera with a real-size table:** the grid sits in the far half of the picture; still too small.
+- **Chosen: steep top camera (about 70° down) over a game-size table (1.42 m, tiles 1.1x real size), my rack fixed to the camera** at the bottom
+  of the screen (it moves with the camera, like a HUD in 3D). Melds, owner colour lines, the pairs strip, the pile, the indicator and the green işlek cells are all readable.
+  Cost: the rack covers the lowest grid rows (about rows 10-13); when a meld lands there, the rack slides down or turns translucent while the felt is touched.
+- The opening itself: the chosen tiles lift off the rack, fly in an arc to their grid cells (0.3 s, one after another), an owner-colour line appears under the meld;
+  a wrong opening shows the penalty banner and the tiles fly back.
+
 ## 4. Input and animation
 
 - **Tap:** raycast against the tile instances (instance id → tile id), the pile, the ground tile and (101) the grid cells. Same callbacks as today
