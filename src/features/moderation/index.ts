@@ -21,7 +21,7 @@ import { AdminStaffScreen as AdminStaffBase } from './screens/admin/AdminStaffSc
 import { AdminUserScreen as AdminUserBase } from './screens/admin/AdminUserScreen';
 import { AdminUsersScreen as AdminUsersBase } from './screens/admin/AdminUsersScreen';
 
-const publicProfileSection: PublicProfileSection = { id: 'moderation.safety', order: 90, component: withSectionGate(manifest.id, ProfileSafetySection) };
+const publicProfileSection: PublicProfileSection = { id: 'moderation.safety', order: 20, area: 'menu', component: withSectionGate(manifest.id, ProfileSafetySection) };
 
 export const moderationModule: FeatureModule = {
   manifest,

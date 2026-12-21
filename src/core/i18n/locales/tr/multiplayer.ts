@@ -471,4 +471,8 @@ export default {
     enter: 'Gir',
     name: '{{name}} odası',
   },
+  presence: {
+    nowAt: 'Şu an: {{venue}}',
+    join: 'Yanına git',
+  },
 } as const;

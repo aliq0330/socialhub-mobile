@@ -36,14 +36,8 @@ export default {
     requestsCount: 'İstekler · {{count}}',
   },
   friendsSection: {
-    demoPeopleNothingHereReal: 'Demo kişileri. Supabase bağlanana kadar buradaki hiçbir şey gerçek değildir.',
-    friendCount_one: '{{count}} arkadaş',
-    friendCount_other: '{{count}} arkadaş',
-    friendsCouldLoaded: 'Arkadaşlar yüklenemedi.',
     onlineCount_one: '{{count}} çevrimiçi',
     onlineCount_other: '{{count}} çevrimiçi',
-    requestCount_one: '{{count}} istek',
-    requestCount_other: '{{count}} istek',
   },
   friendsTab: {
     couldLoadFriends: 'Arkadaşlarınız yüklenemedi',
@@ -54,8 +48,6 @@ export default {
     message: '{{name}} kişisine mesaj yaz',
   },
   friendshipSection: {
-    lastSeenAgo: 'Son görülme: {{value}}',
-    onlineNow: 'Şu an çevrimiçi',
   },
   mockSocialGraph: {
     tooManyPendingRequestsWait: 'Çok fazla bekleyen isteğiniz var. Bazılarının yanıtlanmasını bekleyin.',
@@ -65,12 +57,11 @@ export default {
     block: '{{name}} engellensin mi?',
     block2: 'Engelle',
     cancelRequest: 'İsteği iptal et',
-    cannotInteractProfile: 'Bu profille etkileşime giremezsiniz.',
-    friendsRemove: 'Arkadaşsınız · Çıkar',
     loading: 'Yükleniyor…',
     longerFriendsSendNewRequest: 'Artık arkadaş olmayacaksınız. Daha sonra yeni bir istek gönderebilirsiniz.',
     remove: '{{name}} arkadaşlıktan çıkarılsın mı?',
     theyAbleFindContactAny: 'Sizi bulamaz ve size ulaşamaz; arkadaşlık veya istek de sona erer.',
+    youAreFriends: 'Arkadaşsınız',
   },
   requestsTab: {
     pendingRequests: 'Bekleyen istek yok',

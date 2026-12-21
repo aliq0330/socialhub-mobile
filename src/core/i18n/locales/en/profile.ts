@@ -55,13 +55,13 @@ export default {
   profileSection: {
     accountExistsButItsProfile: 'Your account exists but its profile could not be loaded.',
     demoProfileAccount: 'Demo profile · not an account',
-    rewards: 'Rewards',
     changeLook: 'Change your look',
   },
   publicProfileScreen: {
     goBack: 'Go back',
     profileDoesExistItsOwner: 'This profile does not exist, or its owner keeps it private.',
     profileUnavailable: 'Profile unavailable',
+    options: 'Options',
   },
   supabaseStorageService: {
     internetConnectionServerCouldReached: 'No internet connection, or the server could not be reached. Check your connection and try again.',
@@ -98,11 +98,8 @@ export default {
     useMostCharacters: 'Use at most {{max}} characters.',
   },
   stage: {
-    share: 'Share profile',
   },
   stats: {
-    xp: 'XP',
-    level: 'Level {{level}}',
     friends: 'friends',
     levelLabel: 'level',
     events: 'events',

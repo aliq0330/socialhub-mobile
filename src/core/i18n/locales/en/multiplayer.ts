@@ -471,4 +471,8 @@ export default {
     enter: 'Enter',
     name: '{{name}}’s room',
   },
+  presence: {
+    nowAt: 'Now at: {{venue}}',
+    join: 'Join them',
+  },
 } as const;

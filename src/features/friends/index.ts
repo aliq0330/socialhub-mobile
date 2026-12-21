@@ -3,12 +3,15 @@ import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modu
 
 import { FriendsRow, FriendsStat } from './components/FriendsStat';
 import { OnlineFriendsSection } from './components/OnlineFriendsSection';
-import { FriendshipSection } from './components/FriendshipSection';
+import { BlockUserButton, FriendshipButton } from './components/FriendshipSection';
 import { manifest } from './manifest';
 import { FindFriendsScreen as FindFriendsScreenBase } from './screens/FindFriendsScreen';
 import { FriendsScreen as FriendsScreenBase } from './screens/FriendsScreen';
 
-const publicProfileSection: PublicProfileSection = { id: 'friends.relationship', order: 20, component: withSectionGate(manifest.id, FriendshipSection) };
+const publicProfileSections: PublicProfileSection[] = [
+  { id: 'friends.relationship', order: 20, area: 'actions', component: withSectionGate(manifest.id, FriendshipButton) },
+  { id: 'friends.block', order: 10, area: 'menu', component: withSectionGate(manifest.id, BlockUserButton) },
+];
 
 export const friendsModule: FeatureModule = {
   manifest,
@@ -17,7 +20,7 @@ export const friendsModule: FeatureModule = {
     profileStats: [{ id: 'friends.stat', order: 10, component: withSectionGate(manifest.id, FriendsStat) }],
     profileLinks: [{ id: 'friends.list', order: 20, component: withSectionGate(manifest.id, FriendsRow) }],
   },
-  extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection] },
+  extensions: { [PUBLIC_PROFILE_EXTENSION]: publicProfileSections },
 };
 
 export { useBlockUser, useFriendsList, usePresenceHeartbeat, useUserSearch } from './hooks/friendQueries';

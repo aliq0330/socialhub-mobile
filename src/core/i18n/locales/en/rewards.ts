@@ -1,20 +1,9 @@
 export default {
   rewardsSection: {
-    rewards: 'Rewards',
-    fromRaces: 'Earned in online races and games, counted by the server',
-    demoProgress: 'Demo progress (sign in to earn real rewards)',
-    level: 'Level',
     coins: '{{coins}} coins',
     dayStreak: '{{streakDays}}-day streak',
-    xpToLevel: '{{xp}} / {{next}} XP to level {{level}}',
     maxLevel: '{{xp}} XP · highest level',
-    counters: 'Races {{races}} · Wins {{wins}} · Podiums {{podiums}}',
-    gameCounters: 'Games {{games}} · Game wins {{wins}}',
-    today: 'Rewarded races today: {{count}} of {{cap}}',
-    gamesToday: 'Rewarded games today: {{count}} of {{cap}}',
-    earnByRacing: 'Race online in SocialHub Racing or play a game with friends to earn XP and coins.',
     achievements: 'Achievements',
-    achievementProgress: '{{description}} · {{progress}}/{{goal}}',
   },
   achievements: {
     first_race: { title: 'Lights out', description: 'Finish or take part in an online race' },
@@ -47,8 +36,6 @@ export default {
     word_chain_wins_10: { title: 'Word chain champion', description: 'Win 10 word chain games' },
   },
   shop: {
-    title: 'Racing paints',
-    hint: 'Unlock with level and coins. Unlocked paints appear in the lobby and in practice.',
     requirement: 'Level {{level}} · {{coins}} coins',
     owned: 'Unlocked',
     unlock: 'Unlock',
@@ -104,13 +91,9 @@ export default {
     global_title_legend: 'SocialHub legend',
   },
   recent: {
-    title: 'Latest rewards',
-    race: 'Race: place {{place}} of {{drivers}}',
     game: 'Game: place {{place}} of {{players}}',
     raceOut: 'Race with {{drivers}} drivers: not finished',
-    unlock: 'Unlocked: {{item}}',
     earned: '+{{xp}} XP · +{{coins}} coins',
-    spent: '−{{coins}} coins',
     capped: 'Daily limit reached',
   },
   errors: {
@@ -221,8 +204,6 @@ export default {
     careersHint: 'Every game has its own level, rewards and items.',
     careerLine: '{{games}} games · {{wins}} wins',
     notPlayed: 'Not played yet',
-    profileHint: 'Level, coins, missions, garage and leaderboards.',
-    open: 'Open',
     heading: 'Rewards',
     levelShort: 'Level',
     xpOf: '{{xp}} / {{next}} XP',

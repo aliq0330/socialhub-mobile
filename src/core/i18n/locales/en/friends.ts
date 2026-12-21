@@ -36,14 +36,8 @@ export default {
     requestsCount: 'Requests · {{count}}',
   },
   friendsSection: {
-    demoPeopleNothingHereReal: 'Demo people. Nothing here is real until Supabase is connected.',
-    friendCount_one: '{{count}} friend',
-    friendCount_other: '{{count}} friends',
-    friendsCouldLoaded: 'Friends could not be loaded.',
     onlineCount_one: '{{count}} online',
     onlineCount_other: '{{count}} online',
-    requestCount_one: '{{count}} request',
-    requestCount_other: '{{count}} requests',
   },
   friendsTab: {
     couldLoadFriends: 'Could not load your friends',
@@ -54,8 +48,6 @@ export default {
     message: 'Message {{name}}',
   },
   friendshipSection: {
-    lastSeenAgo: 'Last seen {{value}}',
-    onlineNow: 'Online now',
   },
   mockSocialGraph: {
     tooManyPendingRequestsWait: 'You have too many pending requests. Wait for some to be answered.',
@@ -65,12 +57,11 @@ export default {
     block: 'Block {{name}}?',
     block2: 'Block',
     cancelRequest: 'Cancel request',
-    cannotInteractProfile: 'You cannot interact with this profile.',
-    friendsRemove: 'Friends · Remove',
     loading: 'Loading…',
     longerFriendsSendNewRequest: 'You will no longer be friends. You can send a new request later.',
     remove: 'Remove {{name}}?',
     theyAbleFindContactAny: 'They will not be able to find you or contact you, and any friendship or request ends.',
+    youAreFriends: 'Friends',
   },
   requestsTab: {
     pendingRequests: 'No pending requests',

@@ -10,7 +10,7 @@ import { manifest } from './manifest';
 // Lists show each person's avatar face (shared `Avatar`).
 installFaceLoader();
 
-const publicProfileSection: PublicProfileSection = { id: 'avatar.preview', order: 10, component: withSectionGate(manifest.id, PublicAvatarSection) };
+const publicProfileSection: PublicProfileSection = { id: 'avatar.preview', order: 10, area: 'hero', component: withSectionGate(manifest.id, PublicAvatarSection) };
 
 export const avatarModule: FeatureModule = {
   manifest,

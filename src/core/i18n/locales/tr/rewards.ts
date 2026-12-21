@@ -1,20 +1,9 @@
 export default {
   rewardsSection: {
-    rewards: 'Ödüller',
-    fromRaces: 'Çevrimiçi yarış ve oyunlardan kazanılır, sunucu hesaplar',
-    demoProgress: 'Demo ilerlemesi (gerçek ödül için giriş yapın)',
-    level: 'Seviye',
     coins: '{{coins}} coin',
     dayStreak: '{{streakDays}} günlük seri',
-    xpToLevel: '{{level}}. seviyeye {{xp}} / {{next}} XP',
     maxLevel: '{{xp}} XP · en yüksek seviye',
-    counters: 'Yarış {{races}} · Galibiyet {{wins}} · Podyum {{podiums}}',
-    gameCounters: 'Oyun {{games}} · Oyun galibiyeti {{wins}}',
-    today: 'Bugün ödüllü yarış: {{count}} / {{cap}}',
-    gamesToday: 'Bugün ödüllü oyun: {{count}} / {{cap}}',
-    earnByRacing: 'XP ve coin kazanmak için SocialHub Racing’de çevrimiçi yarışın ya da arkadaşlarınızla oyun oynayın.',
     achievements: 'Başarımlar',
-    achievementProgress: '{{description}} · {{progress}}/{{goal}}',
   },
   achievements: {
     first_race: { title: 'Işıklar söndü', description: 'Bir çevrimiçi yarışa katılın' },
@@ -47,8 +36,6 @@ export default {
     word_chain_wins_10: { title: 'Kelime zinciri şampiyonu', description: '10 kelime zinciri oyunu kazanın' },
   },
   shop: {
-    title: 'Yarış boyaları',
-    hint: 'Seviye ve coin ile açılır. Açılan boyalar lobide ve antrenmanda görünür.',
     requirement: 'Seviye {{level}} · {{coins}} coin',
     owned: 'Açık',
     unlock: 'Aç',
@@ -104,13 +91,9 @@ export default {
     global_title_legend: 'SocialHub efsanesi',
   },
   recent: {
-    title: 'Son ödüller',
-    race: 'Yarış: {{drivers}} sürücü arasında {{place}}.',
     game: 'Oyun: {{players}} oyuncu arasında {{place}}.',
     raceOut: '{{drivers}} sürücülü yarış: bitirilmedi',
-    unlock: 'Açıldı: {{item}}',
     earned: '+{{xp}} XP · +{{coins}} coin',
-    spent: '−{{coins}} coin',
     capped: 'Günlük sınır doldu',
   },
   errors: {
@@ -221,8 +204,6 @@ export default {
     careersHint: 'Her oyunun kendi seviyesi, ödülleri ve öğeleri vardır.',
     careerLine: '{{games}} oyun · {{wins}} galibiyet',
     notPlayed: 'Henüz oynanmadı',
-    profileHint: 'Seviye, coin, görevler, garaj ve sıralamalar.',
-    open: 'Aç',
     heading: 'Ödüller',
     levelShort: 'Seviye',
     xpOf: '{{xp}} / {{next}} XP',

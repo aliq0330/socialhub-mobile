@@ -55,13 +55,13 @@ export default {
   profileSection: {
     accountExistsButItsProfile: 'Hesabınız var ancak profiliniz yüklenemedi.',
     demoProfileAccount: 'Demo profili · hesap değil',
-    rewards: 'Ödüller',
     changeLook: 'Görünümü değiştir',
   },
   publicProfileScreen: {
     goBack: 'Geri dön',
     profileDoesExistItsOwner: 'Bu profil mevcut değil veya sahibi gizli tutuyor.',
     profileUnavailable: 'Profil kullanılamıyor',
+    options: 'Seçenekler',
   },
   supabaseStorageService: {
     internetConnectionServerCouldReached: 'İnternet bağlantısı yok veya sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.',
@@ -98,11 +98,8 @@ export default {
     useMostCharacters: 'En fazla {{max}} karakter kullanın.',
   },
   stage: {
-    share: 'Profili paylaş',
   },
   stats: {
-    xp: 'XP',
-    level: 'Seviye {{level}}',
     friends: 'arkadaş',
     levelLabel: 'seviye',
     events: 'etkinlik',

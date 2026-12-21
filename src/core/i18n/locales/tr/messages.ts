@@ -270,7 +270,6 @@ export default {
   },
   profile: {
     message: 'Mesaj gönder',
-    hint: 'Mesajlar yalnızca ikinizin arasında kalır.',
   },
   errors: {
     notSignedIn: 'Devam etmek için giriş yapın.',

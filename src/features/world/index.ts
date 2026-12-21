@@ -1,9 +1,11 @@
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
+import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
 import { CHAT_MESSAGE_CARD_EXTENSION, type ChatMessageCard } from '@/features/chat/public';
 
 import { GraphicsSettingsSection } from './components/GraphicsSettingsSection';
 import { HomeHero } from './components/HomeHero';
 import { MyRoomSection } from './components/MyRoomSection';
+import { PresenceSection } from './components/PresenceSection';
 import { RoomInviteCard } from './components/RoomInviteCard';
 import { manifest } from './manifest';
 import { CodeJoinScreen as CodeJoinScreenBase } from './screens/CodeJoinScreen';
@@ -14,6 +16,7 @@ import { WorldDiscoverScreen as WorldDiscoverScreenBase } from './screens/WorldD
 import { WorldScreen as WorldScreenBase } from './screens/WorldScreen';
 import { WorldVenueScreen as WorldVenueScreenBase } from './screens/WorldVenueScreen';
 
+const presenceSection: PublicProfileSection = { id: 'world.presence', order: 10, component: PresenceSection };
 const roomCard: ChatMessageCard = { type: 'room_invite', component: RoomInviteCard };
 
 export const worldModule: FeatureModule = {
@@ -23,7 +26,7 @@ export const worldModule: FeatureModule = {
     profileSections: [{ id: 'world.my-room', order: 10, component: withSectionGate(manifest.id, MyRoomSection) }],
     settingsSections: [{ id: 'world.graphics', order: 6, component: GraphicsSettingsSection }],
   },
-  extensions: { [CHAT_MESSAGE_CARD_EXTENSION]: [roomCard] },
+  extensions: { [CHAT_MESSAGE_CARD_EXTENSION]: [roomCard], [PUBLIC_PROFILE_EXTENSION]: [presenceSection] },
 };
 
 export const WorldDiscoverScreen = withModuleGate(manifest.id, WorldDiscoverScreenBase);
