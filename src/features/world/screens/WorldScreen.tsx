@@ -14,6 +14,7 @@ import { useVenueTypes } from '@/features/venues';
 import { useIsModuleAvailable } from '@/core/modules';
 import { VenueGameTables } from '@/features/games';
 import { ReportSheet } from '@/features/moderation';
+import { chatServices, newMessageId } from '@/features/chat/public';
 
 import { getEmote } from '../engine/interactions';
 import type { PlayerInfo } from '../engine/types';
@@ -358,7 +359,14 @@ export function WorldScreen({ roomId }: { roomId: string }) {
         }}
         onInvite={canModerate && live ? async (id) => {
           const r = await services.admin.invite(active.room.id, id);
-          return r.ok ? null : r.message;
+          if (!r.ok) return r.message;
+          // The invite also lands in the chat with them, as a card. If messaging them is not allowed, the invite alone stands.
+          const direct = await chatServices.chat.startDirect(id);
+          if (direct.ok) {
+            const link = Linking.createURL(`world/join/${active.room.id}`, { queryParams: { v: active.room.venueId } });
+            await chatServices.chat.send({ conversationId: direct.value, clientId: newMessageId(), type: 'text', content: link });
+          }
+          return null;
         } : undefined}
         onCopyLink={copyLink}
       />

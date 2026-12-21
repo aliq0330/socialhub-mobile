@@ -70,7 +70,7 @@ export function ListRow({ title, subtitle, value, icon, iconColor, leading, onPr
           {value}
         </Text>
       ) : null}
-      {trailing}
+      {trailing ? <View>{trailing}</View> : null}
       {onPress && chevron && !trailing ? <Icon name="chevron-right" size={18} color={colors.textSecondary} /> : null}
     </>
   );

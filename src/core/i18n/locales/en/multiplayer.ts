@@ -460,4 +460,10 @@ export default {
     wrong: 'No room was found with this code.',
     nothingToPaste: 'There is no room code on the clipboard.',
   },
+  roomInvite: {
+    title: 'Invite to a {{venue}} room',
+    people: '{{current}} / {{capacity}} people',
+    closed: 'The room has closed',
+    join: 'Join',
+  },
 } as const;

@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useState } from 'react';
 import { Image, Linking, Pressable, View } from 'react-native';
 
 import { formatTime, useT, useTDynamic } from '@/core/i18n';
@@ -6,23 +6,22 @@ import { Avatar, Icon, Text } from '@/shared/components';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
 import { splitMentions } from '../domain/mentions';
+import { roomInviteIn } from '../domain/roomInvite';
 import { useChatMessageCard } from '../messageCards';
 import { attachmentKey, useAttachmentUrls } from '../hooks/useAttachmentUrls';
 import type { Attachment, ChatMessage, DeliveryStatus } from '../types';
 import { AudioBubble } from './AudioBubble';
-import { DeliveryTicks } from './StatusBits';
 import { VideoBubble } from './VideoBubble';
 
 const createStyles = (t: Theme) => ({
-  row: { flexDirection: 'row' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.lg, marginVertical: 2 },
+  row: { flexDirection: 'row' as const, gap: t.spacing.sm, paddingHorizontal: 16, marginVertical: 4 },
   rowMine: { justifyContent: 'flex-end' as const },
-  column: { maxWidth: '78%' as const, gap: 2 },
-  bubble: { paddingHorizontal: 13, paddingVertical: 9, gap: t.spacing.xs, borderTopLeftRadius: 18, borderTopRightRadius: 18 },
-  mine: { backgroundColor: t.colors.primary, borderBottomLeftRadius: 18, borderBottomRightRadius: 6 },
-  theirs: { backgroundColor: t.colors.surfaceSecondary, borderBottomLeftRadius: 6, borderBottomRightRadius: 18 },
+  column: { maxWidth: 270, flexShrink: 1, gap: 2 },
+  bubble: { paddingHorizontal: 15, paddingVertical: 11, gap: t.spacing.xs, borderTopLeftRadius: 22, borderTopRightRadius: 22 },
+  mine: { backgroundColor: t.colors.primary, borderBottomLeftRadius: 22, borderBottomRightRadius: 6, alignSelf: 'flex-end' as const },
+  theirs: { backgroundColor: t.colors.surface, borderBottomLeftRadius: 6, borderBottomRightRadius: 22, alignSelf: 'flex-start' as const },
   cardOnly: { backgroundColor: 'transparent', padding: 0, borderRadius: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   reply: { borderLeftWidth: 3, paddingLeft: t.spacing.sm, gap: 1, opacity: 0.85 },
-  meta: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'flex-end' as const, gap: t.spacing.xs },
   reactions: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.xs, marginTop: 2 },
   chip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, borderRadius: t.radius.pill, paddingHorizontal: t.spacing.sm, height: 26, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface },
   chipMine: { borderColor: t.colors.primary, backgroundColor: t.colors.primarySoft },
@@ -36,6 +35,8 @@ interface Props {
   showSender: boolean;
   isGroup: boolean;
   status: DeliveryStatus;
+  /** Show the time line under the bubble: the last one of my own run. A tap shows it on any other. */
+  showTime?: boolean;
   /** Name of a member by id, for system messages ("Maya added Kai"). */
   nameOf(userId: string | null): string;
   error?: string;
@@ -77,13 +78,15 @@ function Attachments({ items, mine }: { items: Attachment[]; mine: boolean }) {
   );
 }
 
-function MessageBubbleBase({ message, mine, showSender, isGroup, status, nameOf, error, onLongPress, onReact, onRetry, onDiscard }: Props) {
+function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTime = false, nameOf, error, onLongPress, onReact, onRetry, onDiscard }: Props) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const t = useT();
   const td = useTDynamic();
   const textTone = mine ? 'onPrimary' : 'primary';
   const Card = useChatMessageCard('game_invite');
+  const RoomCard = useChatMessageCard('room_invite');
+  const [tapped, setTapped] = useState(false);
 
   if (message.type === 'system') {
     const e = message.system;
@@ -98,6 +101,15 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, nameOf,
 
   const deleted = message.deletedAt !== null;
   const invite = !deleted && message.type === 'game_invite' ? message.gameInvite : null;
+  const room = !deleted && message.type === 'text' ? roomInviteIn(message.content) : null;
+  const card = (invite && Card) || (room && RoomCard);
+  const statusText = { sending: t('messages.room.statusSending'), sent: t('messages.room.statusSent'), delivered: t('messages.room.statusDelivered'), read: t('messages.room.statusRead'), failed: t('messages.room.statusFailed') }[status];
+  const meta = [
+    message.pinnedAt && !deleted ? t('messages.list.pinned') : null,
+    message.editedAt && !deleted ? t('messages.room.edited') : null,
+    showTime || tapped ? formatTime(message.createdAt) : null,
+    mine && (showTime || tapped) ? statusText : null,
+  ].filter(Boolean).join(' · ');
   const senderName = message.sender?.displayName ?? message.sender?.username ?? t('messages.room.senderUnknown');
   return (
     <View style={[styles.row, mine && styles.rowMine]}>
@@ -108,9 +120,10 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, nameOf,
         {!mine && isGroup && showSender ? <Text variant="captionStrong" tone="secondary">{senderName}</Text> : null}
         <Pressable
           accessibilityLabel={t('messages.room.messageActions')}
+          onPress={() => setTapped((v) => !v)}
           onLongPress={() => (status === 'sending' || status === 'failed' ? undefined : onLongPress(message))}
           delayLongPress={250}
-          style={[styles.bubble, mine ? styles.mine : styles.theirs, invite && Card && styles.cardOnly]}
+          style={[styles.bubble, mine ? styles.mine : styles.theirs, card ? styles.cardOnly : null, status === 'sending' ? { opacity: 0.7 } : null]}
         >
           {message.replyTo ? (
             <View style={[styles.reply, { borderLeftColor: mine ? colors.onPrimary : colors.primary }]}>
@@ -125,11 +138,13 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, nameOf,
               {message.attachments.length ? <Attachments items={message.attachments} mine={mine} /> : null}
               {invite && Card ? (
                 <Card.component messageId={message.id} roomId={invite.roomId} gameId={invite.gameId} mine={mine} />
+              ) : room && RoomCard ? (
+                <RoomCard.component messageId={message.id} roomId={room.roomId} gameId={room.venueId} mine={mine} />
               ) : message.type === 'game_invite' && !deleted ? (
                 <Text variant="captionStrong" tone={textTone}>{t('messages.list.gameInvite')}</Text>
               ) : null}
-              {invite && Card ? null : message.content ? (
-                <Text variant="body" tone={textTone} style={{ lineHeight: 21 }}>
+              {card ? null : message.content ? (
+                <Text variant="body" tone={textTone} style={{ lineHeight: 20 }}>
                   {splitMentions(message.content).map((part, i) => (
                     <Text key={i} variant={part.mention ? 'bodyStrong' : 'body'} tone={textTone}>{part.text}</Text>
                   ))}
@@ -137,13 +152,12 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, nameOf,
               ) : null}
             </>
           )}
-          <View style={styles.meta}>
-            {message.pinnedAt && !deleted ? <Icon name="pin" size={12} color={mine ? colors.onPrimary : colors.textMuted} /> : null}
-            {message.editedAt && !deleted ? <Text variant="caption" tone={mine ? 'onPrimary' : 'muted'} style={{ fontSize: 11 }}>{t('messages.room.edited')}</Text> : null}
-            <Text variant="caption" tone={mine ? 'onPrimary' : 'muted'} style={{ fontSize: 11 }}>{formatTime(message.createdAt)}</Text>
-            {mine ? <DeliveryTicks status={status} /> : null}
-          </View>
         </Pressable>
+        {meta ? (
+          <Text variant="caption" tone="secondary" style={{ fontSize: 10, lineHeight: 14, alignSelf: mine ? 'flex-end' : 'flex-start', paddingHorizontal: 2 }}>
+            {meta}
+          </Text>
+        ) : null}
         {status === 'failed' ? (
           <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'flex-end', alignItems: 'center' }}>
             <Text variant="caption" tone="danger" style={{ flexShrink: 1 }}>{error ?? t('messages.room.statusFailed')}</Text>

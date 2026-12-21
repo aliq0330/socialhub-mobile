@@ -668,3 +668,105 @@ end;
 $$;
 revoke execute on function public.event_people_meta(uuid) from public, anon;
 grant execute on function public.event_people_meta(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Friends: "people you may know", friends in common, group invite preview
+-- ---------------------------------------------------------------------------
+-- How many of MY friends are also friends of each person asked about. Counted over my own friend list only.
+create or replace function public.mutual_friends(targets uuid[])
+returns table (user_id uuid, mutual integer)
+language sql stable security definer set search_path = '' as $$
+  with mine as (
+    select case when f.user_low = (select auth.uid()) then f.user_high else f.user_low end as friend
+      from public.friendships f
+     where f.status = 'accepted' and (select auth.uid()) in (f.user_low, f.user_high)
+  )
+  select t.id, count(m.friend)::integer
+    from unnest((targets)[1:100]) as t(id)
+    left join mine m on m.friend <> t.id and public.are_friends(m.friend, t.id)
+   where (select auth.uid()) is not null and t.id <> (select auth.uid()) and not public.is_blocked_between(t.id, (select auth.uid()))
+   group by t.id;
+$$;
+revoke execute on function public.mutual_friends(uuid[]) from public, anon;
+grant execute on function public.mutual_friends(uuid[]) to authenticated;
+
+-- People with a reason to know each other: a friend in common, the same community, or the same room lately. Nobody who is
+-- blocked, private, already a friend or asked, or who does not take requests.
+create or replace function public.friend_suggestions(max_results integer default 8)
+returns table (user_id uuid, username text, display_name text, avatar_url text, mutual integer, same_community boolean, met_venue text)
+language sql stable security definer set search_path = '' as $$
+  with me as (select (select auth.uid()) as id),
+  mine as (
+    select case when f.user_low = me.id then f.user_high else f.user_low end as friend
+      from public.friendships f, me where f.status = 'accepted' and me.id in (f.user_low, f.user_high)
+  ),
+  via_friends as (
+    select case when f.user_low = m.friend then f.user_high else f.user_low end as id, count(*)::integer as mutual
+      from mine m join public.friendships f on f.status = 'accepted' and m.friend in (f.user_low, f.user_high)
+     group by 1
+  ),
+  via_community as (
+    select distinct o.user_id as id
+      from me
+      join public.community_members a on a.user_id = me.id and a.status = 'active'
+      join public.community_members o on o.community_id = a.community_id and o.status = 'active' and o.user_id <> me.id
+  ),
+  via_room as (
+    select distinct on (o.user_id) o.user_id as id, r.venue_id
+      from me
+      join public.room_participants a on a.user_id = me.id and a.joined_at > now() - interval '30 days'
+      join public.room_participants o on o.room_id = a.room_id and o.user_id <> me.id
+      join public.virtual_rooms r on r.id = a.room_id
+     order by o.user_id, a.joined_at desc
+  ),
+  candidates as (
+    select id from via_friends union select id from via_community union select id from via_room
+  )
+  select p.id, p.username, p.display_name, p.avatar_url, coalesce(v.mutual, 0), c.id is not null, r.venue_id
+    from candidates x
+    cross join me
+    join public.profiles p on p.id = x.id
+    left join public.user_privacy_settings s on s.user_id = p.id
+    left join via_friends v on v.id = p.id
+    left join via_community c on c.id = p.id
+    left join via_room r on r.id = p.id
+   where me.id is not null and p.id <> me.id
+     and coalesce(s.profile_visibility, 'friends') <> 'private'
+     and coalesce(s.allow_friend_requests, true)
+     and not public.is_blocked_between(p.id, me.id)
+     and not exists (select 1 from public.friendships f where f.user_low = least(me.id, p.id) and f.user_high = greatest(me.id, p.id))
+   order by coalesce(v.mutual, 0) desc, (r.venue_id is not null) desc, (c.id is not null) desc, p.username
+   limit greatest(1, least(coalesce(max_results, 8), 20));
+$$;
+revoke execute on function public.friend_suggestions(integer) from public, anon;
+grant execute on function public.friend_suggestions(integer) to authenticated;
+
+-- What a group invite leads to, before joining: the name, how many are in it and up to three of them. It answers only a
+-- link that would still work, consumes nothing and reads nothing for a blocked inviter.
+create or replace function public.preview_group_invite(token text)
+returns table (title text, members integer, sample jsonb)
+language plpgsql stable security definer set search_path = '' as $$
+declare me uuid := (select auth.uid()); i public.group_invites; c public.conversations;
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  select * into i from public.group_invites g where g.token_hash = public._hash_token(coalesce(token, ''));
+  if not found then raise exception 'invalid_invite' using errcode = 'P0001'; end if;
+  if i.revoked_at is not null then raise exception 'invite_revoked' using errcode = 'P0001'; end if;
+  if i.expires_at <= now() then raise exception 'invite_expired' using errcode = 'P0001'; end if;
+  if i.max_uses is not null and i.use_count >= i.max_uses then raise exception 'invite_used_up' using errcode = 'P0001'; end if;
+  select * into c from public.conversations x where x.id = i.conversation_id;
+  if c.closed_at is not null then raise exception 'closed' using errcode = 'P0001'; end if;
+  if i.created_by is not null and public.is_blocked_between(me, i.created_by) then raise exception 'blocked' using errcode = 'P0001'; end if;
+  return query
+    select c.title,
+           (select count(*)::integer from public.conversation_members m where m.conversation_id = c.id and m.left_at is null),
+           coalesce((select jsonb_agg(jsonb_build_object('user_id', s.id, 'name', s.name, 'avatar_url', s.avatar_url))
+                       from (select p.id, coalesce(p.display_name, p.username) as name, p.avatar_url
+                               from public.conversation_members m join public.profiles p on p.id = m.user_id
+                              where m.conversation_id = c.id and m.left_at is null and not public.is_blocked_between(me, p.id)
+                              order by (p.id = i.created_by) desc nulls last, m.joined_at
+                              limit 3) s), '[]'::jsonb);
+end;
+$$;
+revoke execute on function public.preview_group_invite(text) from public, anon;
+grant execute on function public.preview_group_invite(text) to authenticated;

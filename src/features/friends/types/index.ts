@@ -32,6 +32,14 @@ export interface SearchResult extends PersonCard {
   mutual?: number;
 }
 
+/** Somebody I may know, and why. */
+export interface FriendSuggestion extends PersonCard {
+  mutual: number;
+  sameCommunity: boolean;
+  /** The venue of the room we were both in lately. */
+  metVenue: string | null;
+}
+
 /** How the signed-in user relates to another user. */
 export type Relation = 'self' | 'none' | 'friends' | 'outgoing' | 'incoming' | 'blocked' | 'unavailable';
 

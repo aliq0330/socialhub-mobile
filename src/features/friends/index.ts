@@ -26,3 +26,4 @@ export const FindFriendsScreen = withModuleGate(manifest.id, FindFriendsScreenBa
 export const FriendsScreen = withModuleGate(manifest.id, FriendsScreenBase);
 export { AddFriendAction } from './components/AddFriendAction';
 export type { Friend, PersonCard, SearchResult } from './types';
+export { useFriendPlaces, type FriendPlace } from './hooks/useFriendPlaces';

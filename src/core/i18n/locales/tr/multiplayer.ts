@@ -460,4 +460,10 @@ export default {
     wrong: 'Bu kodla bir oda bulunamadı.',
     nothingToPaste: 'Panoda bir oda kodu yok.',
   },
+  roomInvite: {
+    title: '{{venue}} odasına davet',
+    people: '{{current}} / {{capacity}} kişi',
+    closed: 'Oda kapandı',
+    join: 'Katıl',
+  },
 } as const;

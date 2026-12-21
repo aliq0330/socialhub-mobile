@@ -146,7 +146,7 @@ function RootStack() {
           <Stack.Screen name="delete-account" options={{ title: t('profile.deleteAccount.title') }} />
           <Stack.Screen name="user/[username]" options={{ title: t('common.shared.profile') }} />
           <Stack.Screen name="friends" options={{ title: t('common.shared.friends') }} />
-          <Stack.Screen name="find-friends" options={{ title: t('common.shared.findPeople') }} />
+          <Stack.Screen name="find-friends" options={{ title: t('friends.findFriendsScreen.title') }} />
           <Stack.Screen name="chat/[id]" options={{ title: t('messages.room.title') }} />
           <Stack.Screen name="chat/search/[id]" options={{ title: t('messages.room.searchInChat') }} />
           <Stack.Screen name="chat/new" options={{ title: t('messages.newChat.title') }} />

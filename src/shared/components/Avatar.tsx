@@ -38,7 +38,7 @@ function initials(name: string): string {
 }
 
 /** A stable tone per person. */
-function toneIndex(key: string, count: number): number {
+export function toneIndex(key: string, count: number): number {
   let h = 0;
   for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
   return h % count;

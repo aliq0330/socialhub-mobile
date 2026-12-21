@@ -5,22 +5,24 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { Chip, DemoDataNotice, IconButton, QueryBoundary, Screen, SearchField, Text } from '@/shared/components';
+import { Chip, DemoDataNotice, IconButton, QueryBoundary, Screen, SearchField } from '@/shared/components';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { GuestGate } from '@/features/account/public';
 
 import { ConversationMenu } from '../components/ConversationMenu';
 import { ConversationRow } from '../components/ConversationRow';
+import { NowRow } from '../components/NowRow';
 import { chatKeys, useConversations, useInboxSync } from '../hooks/chatQueries';
 import { chatServices, isDemoChat } from '../services';
 import type { ConversationState } from '../services/chatService';
 import type { Conversation, ConversationFilter } from '../types';
 
 type View_ = ConversationFilter | 'archived';
-const FILTERS: View_[] = ['all', 'unread', 'direct', 'groups', 'archived'];
+/** The four chips of the design first ("requests" opens the friend requests), the other filters after them. */
+const FILTERS: (View_ | 'requests')[] = ['all', 'unread', 'groups', 'requests', 'direct', 'archived'];
 
-/** The Messages tab: conversation list with filters and search, plus entry points for new chats and notifications. */
+/** The Messages tab: who is where right now, then the conversations. */
 function MessagesScreenContent() {
   const t = useT();
   const router = useRouter();
@@ -32,11 +34,15 @@ function MessagesScreenContent() {
   const query = useConversations(filter === 'archived' ? 'all' : filter, filter === 'archived');
   useInboxSync();
 
-  const labels: Record<View_, string> = {
-    all: t('messages.list.filterAll'), unread: t('messages.list.filterUnread'), direct: t('messages.list.filterDirect'), groups: t('messages.list.filterGroups'), archived: t('messages.list.showArchived'),
+  const labels: Record<View_ | 'requests', string> = {
+    all: t('messages.list.filterAll'), unread: t('messages.list.filterUnread'), direct: t('messages.list.filterDirect'), groups: t('messages.list.filterGroups'), archived: t('messages.list.showArchived'), requests: t('messages.list.filterRequests'),
   };
   const change = (c: Conversation, state: ConversationState) => {
     void chatServices.chat.setState(c.id, state).then(() => queryClient.invalidateQueries({ queryKey: chatKeys.conversationsAll() }));
+  };
+  const openWith = async (userId: string) => {
+    const r = await chatServices.chat.startDirect(userId);
+    if (r.ok) router.push(ROUTES.chat(r.value));
   };
   const needle = term.trim().toLowerCase();
   const filtered = useMemo(
@@ -45,23 +51,27 @@ function MessagesScreenContent() {
   );
 
   return (
-    <Screen safeTop refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
-      <View style={{ gap: 14 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Text variant="title" style={{ flex: 1 }} accessibilityRole="header">
-            {t('common.shared.messages')}
-          </Text>
-          <IconButton icon="bell" label={t('messages.list.openNotifications')} onPress={() => router.push(ROUTES.chatNotifications)} />
+    <Screen
+      safeTop
+      gap={12}
+      title={t('common.shared.messages')}
+      headerRight={
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <IconButton icon="people" label={t('common.shared.friends')} onPress={() => router.push(ROUTES.friends)} />
           <IconButton icon="pen" variant="solid" label={t('messages.list.newChat')} onPress={() => router.push(ROUTES.chatNew)} />
         </View>
-        {isDemoChat ? <DemoDataNotice message={t('messages.messagesScreen.demoConversationsSendingReceivingMessa')} /> : null}
-        <SearchField value={term} onChangeText={setTerm} placeholder={t('messages.list.searchPlaceholder')} height={44} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}>
-          {FILTERS.map((f) => (
-            <Chip key={f} label={labels[f]} selected={filter === f} onPress={() => setFilter(f)} />
-          ))}
-        </ScrollView>
-      </View>
+      }
+      refreshing={query.isRefetching}
+      onRefresh={() => void query.refetch()}
+    >
+      {isDemoChat ? <DemoDataNotice message={t('messages.messagesScreen.demoConversationsSendingReceivingMessa')} /> : null}
+      <SearchField value={term} onChangeText={setTerm} placeholder={t('messages.list.searchPlaceholder')} />
+      <NowRow onPress={(userId) => void openWith(userId)} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+        {FILTERS.map((f) => (
+          <Chip key={f} label={labels[f]} selected={filter === f} onPress={() => (f === 'requests' ? router.push(`${ROUTES.friends}?tab=requests`) : setFilter(f))} />
+        ))}
+      </ScrollView>
       <QueryBoundary
         query={filtered}
         loadingLayout="list"
@@ -71,7 +81,7 @@ function MessagesScreenContent() {
         emptyIcon="messages"
       >
         {(conversations) => (
-          <View style={{ marginTop: -16 }}>
+          <View style={{ gap: 4 }}>
             {conversations.map((conversation) => (
               <ConversationRow key={conversation.id} conversation={conversation} me={me} onPress={() => router.push(ROUTES.chat(conversation.id))} onLongPress={() => setMenu(conversation)} />
             ))}

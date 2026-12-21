@@ -9,6 +9,10 @@ exception when others then
 end $$;
 drop function if exists public.event_people_meta(uuid);
 
+drop function if exists public.preview_group_invite(text);
+drop function if exists public.friend_suggestions(integer);
+drop function if exists public.mutual_friends(uuid[]);
+
 -- The reminder writer as Phase 6 defined it.
 create or replace function public.create_event_reminders()
 returns integer language plpgsql security definer set search_path = '' as $$

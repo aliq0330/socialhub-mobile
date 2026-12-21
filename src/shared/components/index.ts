@@ -1,4 +1,4 @@
-export { Avatar } from './Avatar';
+export { Avatar, toneIndex } from './Avatar';
 export { Badge, type BadgeTone } from './Badge';
 export { Button } from './Button';
 export { Card } from './Card';
