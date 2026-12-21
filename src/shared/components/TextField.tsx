@@ -31,7 +31,7 @@ export interface TextFieldProps
   label: string;
   /** Error message. Takes precedence over `helper` and marks the field invalid. */
   error?: string | null;
-  /** Positive feedback, e.g. "Username is available". */
+  /** Positive feedback, e.g. "Username is available". An empty string shows only the check mark. */
   success?: string | null;
   helper?: string;
   /** Password field with a show/hide toggle. */
@@ -96,7 +96,7 @@ export function TextField({ label, error, success, helper, secure, icon, trailin
           onBlur={() => setFocused(false)}
           style={withFont([styles.input, multiline && styles.multiline, { color: colors.text }])}
         />
-        {success ? <Icon name="check" size={18} color={colors.success} /> : null}
+        {success != null ? <Icon name="checkmark" size={18} color={colors.success} /> : null}
         {trailing}
         {secure ? (
           <Pressable

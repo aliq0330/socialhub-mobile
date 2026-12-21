@@ -9,10 +9,11 @@ export default function AuthLayout() {
   return (
     <Stack screenOptions={screenOptions}>
       <Stack.Screen name="welcome" options={{ headerShown: false }} />
-      <Stack.Screen name="sign-up" options={{ title: '' }} />
-      <Stack.Screen name="login" options={{ title: '' }} />
-      <Stack.Screen name="forgot-password" options={{ title: '' }} />
-      <Stack.Screen name="verify-email" options={{ title: '', headerBackVisible: false }} />
+      {/* Each of these draws its own back button above the headline (AuthLayout). */}
+      <Stack.Screen name="sign-up" options={{ headerShown: false }} />
+      <Stack.Screen name="login" options={{ headerShown: false }} />
+      <Stack.Screen name="forgot-password" options={{ headerShown: false }} />
+      <Stack.Screen name="verify-email" options={{ headerShown: false }} />
     </Stack>
   );
 }

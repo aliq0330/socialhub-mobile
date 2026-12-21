@@ -17,7 +17,7 @@ export default {
     turnedOff: 'The {{name}} module is turned off. You can enable it in Settings.',
   },
   notFoundScreen: {
-    goHome: 'Go home',
+    goHome: 'Back to home',
     linkDoesLeadAnywhereSocialHub: 'This link does not lead anywhere in SocialHub.',
     pageFound: 'Page not found',
   },

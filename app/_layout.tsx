@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { Stack, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
@@ -11,6 +12,7 @@ import { OfflineBanner, startNetworkMonitor } from '@/core/network';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useAppFonts, useTheme } from '@/core/theme';
 import { AuthErrorScreen, AuthLoadingScreen, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
+import { GuestGate } from '@/features/account/public';
 import { useT } from '@/core/i18n';
 import { startTelemetry } from '@/services';
 import { installWebAlert } from '@/shared/utils';
@@ -29,6 +31,16 @@ startTelemetry();
 startAnalytics();
 // Connection state: pauses queries while offline, shows the offline notice, probes until the server answers again.
 startNetworkMonitor();
+
+/** Screens a guest (browsing without an account) may open; every other one asks them to sign in. */
+const GUEST_ROUTES = new Set([
+  '(tabs)', '(auth)', 'auth-callback', 'reset-password', '+not-found', 'settings', 'venues', 'venue/[id]', 'world',
+  'games/index', 'games/[gameId]/index', 'games/solo/subway', 'games/solo/racing',
+]);
+
+function guestLayout({ children, route }: { children: ReactElement; route: { name: string } }) {
+  return GUEST_ROUTES.has(route.name) ? children : <GuestGate>{children}</GuestGate>;
+}
 
 function RootStack() {
   const t = useT();
@@ -61,7 +73,7 @@ function RootStack() {
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Stack screenOptions={screenOptions}>
+      <Stack screenOptions={screenOptions} screenLayout={guestLayout}>
         {/* Every screen of the app lives behind this guard: signed-out users cannot reach them. */}
         <Stack.Protected guard={inApp}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

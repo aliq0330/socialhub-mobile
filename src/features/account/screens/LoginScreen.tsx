@@ -3,7 +3,6 @@ import { useRef, useState } from 'react';
 
 import { View } from 'react-native';
 
-import { useTheme } from '@/core/theme';
 import { Button, Notice, Text, TextField, type TextFieldHandle } from '@/shared/components';
 
 import { AuthLayout } from '../components/AuthLayout';
@@ -13,8 +12,6 @@ import { useT } from '@/core/i18n';
 
 export function LoginScreen() {
   const t = useT();
-  const { colors } = useTheme();
-  const configured = authController.isBackendConfigured;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -44,17 +41,7 @@ export function LoginScreen() {
   };
 
   return (
-    <AuthLayout
-      title={t('auth.loginScreen.welcomeBack')}
-      subtitle={t('common.shared.signContinue')}
-      footer={
-        <Text variant="caption" tone="secondary">
-          {t('auth.loginScreen.newHere')}{' '}
-          <Text variant="captionStrong" tone="accent" onPress={() => router.replace('/sign-up')} accessibilityRole="link">
-            {t('auth.loginScreen.createAccount')}</Text>
-        </Text>
-      }
-    >
+    <AuthLayout title={t('auth.loginScreen.welcomeBack')} subtitle={t('common.shared.signContinue')}>
       {error ? <Notice tone="error" message={error.message} /> : null}
       {error?.code === 'email_not_confirmed' ? (
         <Button label={t('auth.loginScreen.resendVerificationEmail')} variant="secondary" fullWidth loading={busy} onPress={() => void resend()} />
@@ -87,19 +74,13 @@ export function LoginScreen() {
         returnKeyType="go"
         onSubmitEditing={() => void submit()}
       />
-      <Text variant="captionStrong" tone="accent" onPress={() => router.push('/forgot-password')} accessibilityRole="link" style={{ alignSelf: 'flex-end' }}>
-        {t('auth.loginScreen.forgotPassword')}</Text>
+      <View style={{ alignItems: 'flex-end' }}>
+        <Button label={t('auth.loginScreen.forgotPassword')} variant="ghost" compact onPress={() => router.push('/forgot-password')} />
+      </View>
       <Button label={t('common.shared.sign')} fullWidth loading={busy} onPress={() => void submit()} />
-      {!configured ? (
-        <>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-            <Text variant="caption" tone="muted">{t('auth.loginScreen.or')}</Text>
-            <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
-          </View>
-          <Button label={t('auth.welcomeScreen.browseDemo')} variant="ghost" fullWidth onPress={() => authController.enterDemo()} />
-        </>
-      ) : null}
+      <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>{t('auth.loginScreen.or')}</Text>
+      <Button label={t('auth.welcomeScreen.browseDemo')} variant="outline" fullWidth onPress={() => authController.enterGuest()} />
+      <Button label={t('auth.loginScreen.newHere')} variant="ghost" compact fullWidth onPress={() => router.replace('/sign-up')} />
     </AuthLayout>
   );
 }

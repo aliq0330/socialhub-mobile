@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { useContributions } from '@/core/modules';
 import { useTabBarSpace } from '@/core/navigation/useTabBarSpace';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { GuestGate } from '@/features/account/public';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -16,7 +17,7 @@ const createStyles = (t: Theme) => ({
  * The Profile tab is a shell: modules fill it through three slots. `profileHero` is the full-width stage at the top
  * (the 3D avatar), `profileSections` are the cards below it (the account module contributes the name and stats first).
  */
-export function ProfileScreen() {
+function ProfileScreenContent() {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const queryClient = useQueryClient();
@@ -52,5 +53,14 @@ export function ProfileScreen() {
       {/* The floating tab bar covers the bottom of the screen: keep the last section reachable. */}
       <View style={{ height: tabBarHeight }} />
     </ScrollView>
+  );
+}
+
+/** A guest (browsing without an account) is asked to sign in instead. */
+export function ProfileScreen() {
+  return (
+    <GuestGate>
+      <ProfileScreenContent />
+    </GuestGate>
   );
 }

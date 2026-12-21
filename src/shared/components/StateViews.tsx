@@ -12,9 +12,9 @@ const createStyles = (t: Theme) => ({
   center: {
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    gap: t.spacing.sm,
-    paddingVertical: t.spacing.xxxl,
-    paddingHorizontal: t.spacing.xl,
+    gap: t.spacing.md,
+    paddingVertical: 40,
+    paddingHorizontal: t.spacing.xxl,
   },
   iconWrap: {
     width: 72,
@@ -23,10 +23,10 @@ const createStyles = (t: Theme) => ({
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     backgroundColor: t.colors.surfaceSecondary,
-    marginBottom: t.spacing.xs,
   },
   centerText: { textAlign: 'center' as const },
-  action: { marginTop: t.spacing.md },
+  description: { textAlign: 'center' as const, fontSize: 13, lineHeight: 20 },
+  action: {},
   skeletonRow: { flexDirection: 'row' as const, gap: t.spacing.md },
 });
 
@@ -44,13 +44,13 @@ export function EmptyState({ icon = 'sparkles-outline', title, description, acti
   return (
     <View style={styles.center} accessibilityRole="summary">
       <View style={styles.iconWrap}>
-        <Icon name={icon} size={26} color={colors.textSecondary} />
+        <Icon name={icon} size={20} color={colors.textSecondary} />
       </View>
       <Text variant="subheading" style={[styles.centerText, { fontSize: 18, lineHeight: 24 }]}>
         {title}
       </Text>
       {description ? (
-        <Text variant="body" tone="secondary" style={styles.centerText}>
+        <Text variant="body" tone="secondary" style={styles.description}>
           {description}
         </Text>
       ) : null}
@@ -80,12 +80,12 @@ export function ErrorState({
   return (
     <View style={styles.center} accessibilityRole="alert">
       <View style={styles.iconWrap}>
-        <Icon name="cloud-offline-outline" size={26} color={colors.danger} />
+        <Icon name="cloud-offline-outline" size={20} color={colors.danger} />
       </View>
       <Text variant="subheading" style={[styles.centerText, { fontSize: 18, lineHeight: 24 }]}>
         {title ?? t('common.errorState.somethingWentWrong')}
       </Text>
-      <Text variant="body" tone="secondary" style={styles.centerText}>
+      <Text variant="body" tone="secondary" style={styles.description}>
         {message ?? t('common.errorState.weCouldLoadContentCheck')}
       </Text>
       {onRetry ? (

@@ -4,7 +4,7 @@ import { reconcileLanguage, useLanguageStore } from '@/core/i18n';
 import { useCurrentUserStore } from '@/store/currentUserStore';
 import { useSettingsStore } from '@/store/settingsStore';
 
-import { useAuthLifecycle, useAuthState } from './useAuth';
+import { useAuthLifecycle, useAuthState, useIsGuest } from './useAuth';
 import { useMyProfile, useUpdateUserSettings, useUserSettings } from './useAccountData';
 
 /** Mirrors the profile into the shell's lightweight "current user" store (used by Home). */
@@ -12,9 +12,10 @@ function useSyncCurrentUser(): void {
   const { status } = useAuthState();
   const profile = useMyProfile().data;
   const setUser = useCurrentUserStore((s) => s.setUser);
+  const guest = useIsGuest();
 
   useEffect(() => {
-    if ((status !== 'signedIn' && status !== 'demo') || !profile) {
+    if ((status !== 'signedIn' && status !== 'demo') || guest || !profile) {
       if (status !== 'loading') setUser(null);
       return;
     }
@@ -27,7 +28,7 @@ function useSyncCurrentUser(): void {
       avatarUrl: profile.avatarUrl,
       source: status === 'demo' ? 'demo' : 'account',
     });
-  }, [status, profile, setUser]);
+  }, [status, guest, profile, setUser]);
 }
 
 /**

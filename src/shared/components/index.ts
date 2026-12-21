@@ -35,3 +35,4 @@ export { NavBar } from './NavBar';
 export { IconBox } from './IconBox';
 export { ImageTile } from './ImageTile';
 export { FaceStack } from './FaceStack';
+export { Spinner } from './Spinner';

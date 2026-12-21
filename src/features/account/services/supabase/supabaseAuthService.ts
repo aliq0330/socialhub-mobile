@@ -80,7 +80,7 @@ export class SupabaseAuthService implements AuthService {
         options: {
           emailRedirectTo: this.options.redirectTo(),
           // Read by the database trigger that creates the profile in the same transaction.
-          data: { username: input.username, display_name: input.displayName ?? input.username },
+          data: { username: input.username, display_name: input.displayName ?? input.username, terms_accepted_at: input.acceptedTermsAt ?? null },
         },
       });
       if (error) {

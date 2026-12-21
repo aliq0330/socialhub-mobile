@@ -8,6 +8,7 @@ import { useT } from '@/core/i18n';
 import { Chip, DemoDataNotice, IconButton, QueryBoundary, Screen, SearchField, Text } from '@/shared/components';
 
 import { useCurrentUserId } from '@/features/account/public';
+import { GuestGate } from '@/features/account/public';
 
 import { ConversationMenu } from '../components/ConversationMenu';
 import { ConversationRow } from '../components/ConversationRow';
@@ -20,7 +21,7 @@ type View_ = ConversationFilter | 'archived';
 const FILTERS: View_[] = ['all', 'unread', 'direct', 'groups', 'archived'];
 
 /** The Messages tab: conversation list with filters and search, plus entry points for new chats and notifications. */
-export function MessagesScreen() {
+function MessagesScreenContent() {
   const t = useT();
   const router = useRouter();
   const me = useCurrentUserId();
@@ -79,5 +80,14 @@ export function MessagesScreen() {
       </QueryBoundary>
       <ConversationMenu conversation={menu} onClose={() => setMenu(null)} onChange={change} />
     </Screen>
+  );
+}
+
+/** A guest (browsing without an account) is asked to sign in instead. */
+export function MessagesScreen() {
+  return (
+    <GuestGate>
+      <MessagesScreenContent />
+    </GuestGate>
   );
 }
