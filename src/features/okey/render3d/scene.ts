@@ -42,7 +42,7 @@ export interface SceneModel {
   aims: readonly { id: number; next: TableMeld }[];
 }
 
-/** Size of the screen in points, the band left to the table (between the top bar and my rack) and where my rack goes. */
+/** Size of the screen in points; the top line (top bar) and the near line (above my seat plate) the table is framed between; where my rack goes. */
 export interface SceneFrame { width: number; height: number; bandTop: number; bandBottom: number; rack: Rect }
 
 export interface SceneHits {
@@ -353,13 +353,12 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
 
   function setFrame(next: SceneFrame): void {
     frame = next;
-    const bandH = Math.max(1, next.bandBottom - next.bandTop);
-    const plan = planCamera(next.width, next.height, { top: next.bandTop / next.height, bottom: next.bandBottom / next.height });
+    const plan = planCamera(next.width, next.height, { top: next.bandTop, near: next.bandBottom });
     camera.fov = plan.fov;
-    camera.aspect = next.width / bandH;
+    camera.aspect = plan.aspect;
     camera.position.set(plan.position[0], feltY + plan.position[1], plan.position[2]);
     camera.lookAt(plan.target[0], feltY + plan.target[1], plan.target[2]);
-    camera.setViewOffset(next.width, bandH, 0, -next.bandTop, next.width, next.height);
+    camera.setViewOffset(next.width, plan.fullHeight, 0, plan.offsetY, next.width, next.height);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
     // my rack: in the 2D rack's place (a little taller, for the lifted tile), as large as fits, seen from the front

@@ -200,8 +200,12 @@ Differences from the plan, found while building:
 - **The switch is in the table menu**, not in the Okey settings sheet (it is used at the table).
 - **My rack has its own small scene and camera** and is drawn in a second pass over the bottom of the screen (the 2D rack's place). Hung on the
   table camera it was stretched by the wide angle at the screen edge. It is seen from the front, 34° above, and is as large as that place allows.
-- **The camera frames the table into the band between the top bar and my seat plate**, with the tilt searched per screen (42-60° down; the steepest
-  that still fits wins ties). The near edge of the table goes on behind my rack, like at a real table.
+- **The camera is close, like a player leaning in** (changed the same day after the owner's "masa çok uzak kalıyor"): the picture fills the
+  whole screen, the table's near edge goes on behind my rack and the far rack may be cut by the top of the screen. Tilt fixed at 40° down
+  (`CAMERA_PITCH`); the field of view and a vertical view offset are solved so my meld rows and the near corners stay above my seat plate and
+  the far player's first meld row and the far corners stay below the top bar. The first version framed the whole table (both far corners and
+  every rack) into the strip between the top bar and the plate, which left the table small in the middle of a wide screen. A 52° variant
+  was also drawn for the owner.
 - **The two near corners (my discards and the left player's, which I may take) are pulled in** (z 0.43 instead of 0.50) so they stay above the
   seat plate and the number pill.
 - **Tiles on the felt are 1.2× the rack tiles** (cells 3.6 × 5.2 cm, rows 5.8 cm apart) so melds stay readable from the steeper camera.
