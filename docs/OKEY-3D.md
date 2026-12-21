@@ -45,10 +45,12 @@ frame budget is missed for long, the screen falls back to the 2D table with a tr
   instances. Slot positions come from the 3D layout module, so they are exact (a Meshy rack would not give exact slot spacing).
 - Opponents: their tiles stand on their racks face away (backs instanced). The number of tiles per seat comes from the public view.
 
-**Rack shape (owner, 2026-12-21: "istakanın dik olması iyi değil, eğimli olmalı"):** a stepped, sloped profile like a real istaka: front lip, lower ledge,
-slope 1, upper ledge with a small lip, slope 2, flat back (about 12 cm deep, 10 cm high). The tiles **lean back about 37-40°** against the slopes, the lower row in front, the upper row higher and further back.
-Opponents' racks are the same profile at 80-85 % size so they do not wall off the felt. Wood grain is a procedural texture along the rack (the Meshy wood picture was not usable).
-Render-tested in headless Chromium (seat view, side view, 101 top view); profile points and the tile pose on a slope are a small pure function, to become `render3d/rack.ts` with a test.
+**Rack shape (owner, 2026-12-21: "istakanın dik olması iyi değil, eğimli olmalı", then a photo of a classic Turkish istaka: "güzel yap şunu"):**
+the classic wedge: **vertical flat back, sloped front in two steps** (lower ledge with a small lip at the bottom, an upper ledge half way up), about
+7.7 cm deep and 8.5 cm high, **light beech wood**, **white end caps** shaped like the profile with two screws each. Tiles lean back about 27-30° against the front slopes.
+Opponents see the same racks from behind (flat wood backs and the white caps). Wood grain is a procedural texture (the Meshy wood picture was not usable); soft painted
+contact shadows under racks and tiles. Render-tested in headless Chromium (seat view, close three-quarter view like the photo, 101 top view);
+the profile points and the tile pose on a slope are a small pure function, to become `render3d/rack.ts` with a test.
 
 ### Table
 - v1: procedural (rounded box, wood rim, felt top with a subtle noise texture, the colours of `TABLE_ART`).
