@@ -113,6 +113,8 @@ class Heap {
 }
 
 function basis(N: V3): [V3, V3] {
+  // a chart of zero-area triangles has no direction (their normals are 0): any plane lays them flat
+  if (!(Math.hypot(...N) > 1e-12)) N = [0, 0, 1];
   const a: V3 = Math.abs(N[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
   let t1: V3 = [a[1] * N[2] - a[2] * N[1], a[2] * N[0] - a[0] * N[2], a[0] * N[1] - a[1] * N[0]];
   const l = Math.hypot(...t1);
@@ -345,7 +347,7 @@ export function makeAtlas(m: Mesh, pad = 8 / 1024): Atlas {
   let total = 0;
   for (const c of charts) total += (c.w + 1e-9) * (c.h + 1e-9);
   let lo = 0, hi = 1 / Math.sqrt(total);
-  while (shelfPack(charts, hi, pad)) hi *= 1.5;
+  while (hi < 1e9 && shelfPack(charts, hi, pad)) hi *= 1.5;
   for (let i = 0; i < 40; i += 1) {
     const mid = (lo + hi) / 2;
     if (shelfPack(charts, mid, pad)) lo = mid;

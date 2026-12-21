@@ -15,7 +15,7 @@ import { FitError, LIMITS, TOPOLOGY_KEYS, type FitParams, type Slot } from './pa
 import { place } from './place.ts';
 import { simplifyMesh, subdivide } from './simplify.ts';
 import { clothThickness, EDGE_ROWS, thickenEdges, THICKNESS } from './edges.ts';
-import { skinWeights } from './skin.ts';
+import { skinWeights, skirtWeights } from './skin.ts';
 import { applyCuts, applyStrokes, conform, drape, gapStats, pushOutRigid, relaxFolds } from './fit.ts';
 import { knitUvs } from './uv.ts';
 
@@ -342,7 +342,18 @@ export class FitJob {
     const nor = new Float32Array(r.pos.length);
     for (let i = 0; i < r.src.length; i += 1) nor.set(vn.subarray(r.src[i]! * 3, r.src[i]! * 3 + 3), i * 3);
     const t7 = Date.now();
-    const skin = skinWeights(r.pos, body, this.slot);
+    // per garment vertex (the render copies of a vertex share its weights), then the skirt rule for a long top
+    let meshSkin = skinWeights(mesh.pos, body, this.slot);
+    if (this.slot === 'top') {
+      const sk = skirtWeights(mesh, meshSkin, body);
+      meshSkin = sk.skin;
+      if (sk.blended) notes.push(`skirt weights: ${sk.blended} vertices below the crotch follow both thighs and the hips towards the centre`);
+    }
+    const skin = { joints: new Uint16Array(r.src.length * 4), weights: new Float32Array(r.src.length * 4) };
+    for (let i = 0; i < r.src.length; i += 1) {
+      skin.joints.set(meshSkin.joints.subarray(r.src[i]! * 4, r.src[i]! * 4 + 4), i * 4);
+      skin.weights.set(meshSkin.weights.subarray(r.src[i]! * 4, r.src[i]! * 4 + 4), i * 4);
+    }
     ms.skin = Date.now() - t7;
     const gaps = gapStats(mesh.pos, body);
     progress('done', 1);

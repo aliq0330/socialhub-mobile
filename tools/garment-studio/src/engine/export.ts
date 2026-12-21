@@ -22,7 +22,7 @@ export interface GarmentGeometry {
   weights: Float32Array;
 }
 
-export function writeGarmentGlb(body: Body, g: GarmentGeometry, name: string, hides: { count: number; mask: string }, look: GarmentLook, studio: Record<string, unknown>): Uint8Array {
+export function writeGarmentGlb(body: Body, g: GarmentGeometry, name: string, hides: { count: number; mask: string }, look: GarmentLook, studio: Record<string, unknown>, armSpread = 0): Uint8Array {
   const w = new GlbWriter();
   const attrs = {
     POSITION: w.accessor(g.pos, 5126, 'VEC3', 34962, true),
@@ -49,7 +49,8 @@ export function writeGarmentGlb(body: Body, g: GarmentGeometry, name: string, hi
       name,
       primitives: [{ attributes: attrs, indices, material: 0 }],
       // read by the app (three.js puts a mesh's extras in its userData)
-      extras: { hidesBodyTriangles: { count: hides.count, mask: hides.mask }, garmentLook: look, studio },
+      // armSpread (degrees, only when asked for): the app turns the upper arms that far from the body (`creator3d/engine/armSpread.ts`)
+      extras: { hidesBodyTriangles: { count: hides.count, mask: hides.mask }, garmentLook: look, ...(armSpread > 0 ? { armSpread } : {}), studio },
     }],
     materials: [{ name, doubleSided: true, pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], metallicFactor: look.metalness, roughnessFactor: look.roughness } }],
   };

@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+import { createArmSpread, type ArmSpreadHandle } from '../../../../src/features/avatar/creator3d/runtime/armSpread.ts';
 import type { Slot } from '../engine/params.ts';
 import { fileResolver } from './files.ts';
 import type { FittedMesh, Sex } from './protocol.ts';
@@ -23,6 +24,8 @@ interface BodyRig {
   fullIndex: THREE.BufferAttribute;
   mixer: THREE.AnimationMixer;
   clips: Map<string, THREE.AnimationClip>;
+  /** the worn garments' arm clearance, as the app applies it after every clip frame */
+  spread: ArmSpreadHandle | null;
 }
 
 const FOCUS: Record<Slot, { y: number; dist: number }> = {
@@ -68,6 +71,7 @@ function gapColours(gap: Float32Array): Float32Array {
 }
 
 export class Viewer {
+  private armSpread = 0;
   readonly canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -169,7 +173,10 @@ export class Viewer {
       const dt = Math.min(0.05, this.clock.getDelta());
       const moved = this.controls.update();
       if (this.playing && this.rig) {
+        this.rig.spread?.restore();
         this.rig.mixer.update(dt);
+        if (this.rig.spread) this.rig.spread.degrees = this.armSpread;
+        this.rig.spread?.apply();
         this.dirty = true;
       }
       if (!this.dirty && !moved) return;
@@ -238,7 +245,7 @@ export class Viewer {
           }
           clips.set(clip.name, clip);
         }
-        return { sex, root: gltf.scene, mesh: m, fullIndex, mixer: new THREE.AnimationMixer(gltf.scene), clips };
+        return { sex, root: gltf.scene, mesh: m, fullIndex, mixer: new THREE.AnimationMixer(gltf.scene), clips, spread: createArmSpread(gltf.scene, 0) };
       })();
       this.rigs.set(sex, p);
       p.catch(() => this.rigs.delete(sex));
@@ -255,6 +262,12 @@ export class Viewer {
     this.scene.add(rig.root);
     for (const slot of [...this.worn.keys()]) this.clearGarment(slot, false);
     this.applySkin();
+    this.dirty = true;
+  }
+
+  /** The arm clearance of the worn garments (degrees, the largest asked for); shown while a clip plays, as in the app. */
+  setArmSpread(degrees: number): void {
+    this.armSpread = degrees;
     this.dirty = true;
   }
 
@@ -282,6 +295,7 @@ export class Viewer {
   stop(): void {
     this.playing = false;
     if (!this.rig) return;
+    this.rig.spread?.restore();
     this.rig.mixer.stopAllAction();
     this.rig.mesh.skeleton.pose();
     this.rig.root.updateMatrixWorld(true);

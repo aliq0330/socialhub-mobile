@@ -125,6 +125,26 @@ test's lowest point for a top went from y 0.85 to 0.75. **Checked:** renders in 
 side, back and close, and in the Walking, Running, Sit_and_Drink and Cheer clips; while walking and running the inside of the hem (dark) shows
 for a moment. **Not checked:** the app's own creator screen, a phone.
 
+### The puffer coat remade from the body; skirt weights; arm clearance (2026-12-21)
+The first coat (above) reached the phone and the owner found it bad (hands inside it, the front splitting between the legs, a
+warped shape: `docs/HANDOFF-GARMENT-FROM-BODY.md`). It was replaced under the same id by a coat **made from the woman's own body**
+with the garment studio's "Bedenden üret" mode (`docs/GARMENT-STUDIO.md` "Made from the body"): 8,538 triangles, GLB 446 KB,
+pictures 46 + 92 KB, 0 points inside the skin, 5,292 body triangles hidden, hem at 0.76 m as one skirt round both legs, quilted
+channels every 9 cm and a zipper drawn procedurally (no outside model left in it). Two app-side changes came with it:
+- **Skirt weights** (studio, every top that reaches below the legs' join): the front of a long top follows both thighs and the hips
+  towards the centre, so it no longer splits between the legs in a stride.
+- **Arm clearance:** a garment GLB may carry `armSpread` (degrees) in its mesh extras; `avatarRig.ts` reads it per garment
+  (`engine/armSpread.ts` `readArmSpread` / `outfitArmSpread`: the largest of the worn garments, at most 15°) and
+  `runtime/armSpread.ts` turns `LeftArm` / `RightArm` that much further from the body after every mixer update (restoring the clip's
+  own rotation before the next one), about the chest's forward axis. The world's avatars use the same rig. The coat has 7°; the knit
+  tops have none (no change for them). Tests: `creator3d/__tests__/armSpread.test.ts` (reading, the largest value, the turn's
+  direction for each side and that it is a pure rotation).
+**Checked:** renders with `tools/garment-studio/headless/render.mjs` (desktop Chromium, software WebGL, the repository's files put together
+like the app's rig, `armSpread` included) from the front, side, back and close and in Idle_11, Walking, Running, Sit_and_Drink and Cheer,
+side by side with the old coat: straight channels and zipper, no wedge between the legs in Cheer or Idle, the hands outside the coat.
+Still seen: a small slit at the hem's front in a long stride, and the thighs coming through the lower skirt when sitting with the knees
+wide (Sit_and_Drink; the old coat split open there). **Not checked:** the app's own creator screen, a phone.
+
 **Checked (2026-12-19, desktop Chromium with software WebGL, the real `createRigFor` with the repository's own files):** both bodies, with and without a
 garment, rest / walk / run / cheer clips from front, side and back; `node --test` loads the same Three.js code and checks the wings' middle against
 the collar bones (x/y/z within 3 cm), the size, the fixed link to the back bone and the flutter. **Not checked:** a phone (expo-gl), the frame rate of a

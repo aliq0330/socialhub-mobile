@@ -171,6 +171,10 @@ test('a tube top in centimetres is scaled, fitted outside the skin and skinned',
     assert.equal(ex.hidesBodyTriangles.count, body(sex).idx.length / 3);
     assert.equal(fromBase64(ex.hidesBodyTriangles.mask).length, Math.ceil(ex.hidesBodyTriangles.count / 8));
     assert.equal(ex.garmentLook.wrap, 'repeat');
+    // no arm clearance unless asked for; asked for, it is in the mesh's extras for the app (creator3d/engine/armSpread.ts)
+    assert.equal((ex as { armSpread?: number }).armSpread, undefined);
+    const spread = readGlb(writeGarmentGlb(body(sex), r, `${sex}_top_test`, r.hides, { wrap: 'repeat', roughness: 0.9, metalness: 0 }, {}, 7)).doc.meshes![0]!.extras as { armSpread?: number };
+    assert.equal(spread.armSpread, 7);
     assert.equal(back.doc.skins![0]!.joints.length, 52);
     const ibm = readAccessor(back, back.doc.skins![0]!.inverseBindMatrices!).data;
     const ibm0 = readAccessor(body(sex).glb, body(sex).glb.doc.skins![0]!.inverseBindMatrices!).data;

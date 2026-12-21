@@ -3,10 +3,14 @@
 A private page that only the owner opens. In it the owner fits a garment file to one of the two fixed bodies and sends it to Claude,
 who brings it into the app. Owner's request (2026-12-17): "Araç sadece benim açtığım bir sayfa olsun … AAA kalitesinde olsun".
 
-- **Page:** a claude.ai artifact, private to the owner: <https://claude.ai/artifact/LzZYxEECFDpqagpNnSvCHV>
-  (slug `a1e716f2-4d7f-4e8c-984b-e5c52ae53c00`, title "Giysi Atölyesi"). Nobody else can open it unless the owner shares it.
+- **Page:** a claude.ai artifact, private to the owner. **Current page (2026-12-21, the owner's second account, with "Bedenden üret"):**
+  <https://claude.ai/artifact/CQ9YCVYajzyTbuwaeDqPgM> (slug `5c4fe4c5-6626-45fc-95a9-810f211eb3a2`, title "Giysi Atölyesi").
+  The first page <https://claude.ai/artifact/LzZYxEECFDpqagpNnSvCHV> (slug `a1e716f2-4d7f-4e8c-984b-e5c52ae53c00`) belongs to the owner's
+  first account, which alone can republish it; it does not have the 2026-12-21 changes. Packages sent from one page are read from that
+  page's own database. Nobody else can open either page unless the owner shares it.
 - **Code:** `tools/garment-studio/` (not part of the app bundle; the root `tsconfig.json` leaves it out, it has its own).
-- **Status:** `UI_ONLY` tool. Checked in headless Chromium (desktop and 390×844) with made-up garments. **Not yet used with a real file
+- **Status:** `UI_ONLY` tool. "Bedenden üret" was checked on the built page in headless Chromium (make a top, the cut/look tabs,
+  quilting on), not on the live page or a phone. Checked in headless Chromium (desktop and 390×844) with made-up garments. **Not yet used with a real file
   by the owner, not tried on the iPhone.**
 
 ## How the owner uses it
@@ -17,10 +21,13 @@ who brings it into the app. Owner's request (2026-12-17): "Araç sadece benim a�
    a dot marks the slots that hold a garment, the status line names the others. Each slot keeps its own settings, undo history,
    names and file (in the browser). **Yerleşim → "… giysisini çıkar"** takes a slot's garment off. A body triangle is hidden when
    any worn garment hides it. Changing the body fits every worn garment again.
+   **Or "Bedenden üret"** (2026-12-21, tops and bottoms): no file at all; the garment is made from the body's own surface (see
+   "Made from the body" below). The button is on the empty view's card and in **Yerleşim** for the Üst and Alt slots.
 3. Refines it in the tabs:
    - **Yerleşim** (scale, width, depth, length, position, turn, limb angle);
-   - **Oturma** (ease off the skin, looseness, smoothing, drape);
-   - **Kesim** (hem, sleeve and leg lengths, clean edges, thick edges);
+   - **Oturma** (ease off the skin, looseness, smoothing, drape, **Kol açıklığı** = `armSpread` for tops, and for a made top
+     **Etek açılımı** = the skirt's flare);
+   - **Kesim** (hem, sleeve and leg lengths, clean edges, thick edges; a made garment also has **Yaka / bel yüksekliği**);
    - **Doku** (the file's own picture or a repeating knit, colour, roughness, picture size, and **Dikiş ve kıvrım detayı**: see below);
    - **Fırça** (push / pull / smooth strokes on the cloth).
    The view has front/side/back/close cameras, texture/clay/gap-heatmap/wire looks, the hidden skin shown three ways, and the 13 clips
@@ -36,6 +43,47 @@ On an upright phone the view takes the top half and the settings the bottom half
 settings on the right. In both phone layouts the settings scroll inside their half, and the six figures sit on one line that scrolls
 sideways (owner's request, 2026-12-17).
 
+## Headless (without the page)
+`tools/garment-studio/headless/fit.mjs` runs the studio's own worker in headless Chromium and writes the same package the page sends
+(after `npm run studio:build`); with `--body` in place of the file it makes the garment from the body. `headless/render.mjs` renders
+registered garments on a body like the app's rig (with the garments' `armSpread`). Usage in the files' headers and in
+`docs/HANDOFF-GARMENT-FROM-BODY.md`. The navy puffer coat was made with:
+`node tools/garment-studio/headless/fit.mjs --body female top female_top_navy_puffer_coat "Lacivert puf mont" "Navy puffer coat"
+'{"triangles":8000,"ease":0.012,"hemEase":0.01,"hemCut":0.76,"flare":0.06,"drape":0.035,"quiltSpacing":0.09,"quiltDepth":0.004,"knitColour":[30,38,70],"armSpread":7,"roughness":0.55}' <out>`.
+
+## Made from the body ("Bedenden üret", `fromBody.ts`, 2026-12-21)
+Owner's question after the first puffer coat: "bizim modele göre net üretemiyor muyuz". A fitted file keeps its own shape (the coat's
+hip balloon, open slit, wavy zipper); a garment made from the body has none of that by construction.
+- **Shape:** the body's welded surface in the garment's region (top: collar `upperEdge` to the hem `hemCut`, the arms to `sleeveCut`
+  from the shoulder joint; bottom: waist `upperEdge` to the leg ends `legCut`), cut by exact planes, the largest piece kept,
+  subdivided then reduced to the budget (even triangles: a straight zipper in every pose), moved off the skin along the body's
+  normals by the clearance (ease + hem ease), smoothed over the body's hollows (`conform`, looseness 1), `drape`, the brush strokes,
+  fold relaxing. The cut heights start at the body's measures (`bodyDefaults`) and 0 means that default.
+- **Skirt:** a top whose hem is below the legs' join (`skirtJoinHeight` in `legs.ts`: the lowest height where the body's slice is one
+  loop; woman 1.05 m, man 1.01 m, measured) continues as one ring of rows round both legs, at least the legs' outline plus the
+  clearance away and widened by `flare` (metres per metre down). The thighs under it are hidden down to 3.5 cm above the hem.
+- **Weights:** each body-part vertex keeps the weights of the skin point it came from; the skirt and the edge strips take the
+  nearest; then the skirt rule (`skirtWeights`, below) for a top.
+- **Pictures:** the garment's own atlas (`atlas.ts`), drawn procedurally (`quiltPictures`): one colour (**Kumaş rengi**, navy by
+  default, times the tint) and, with **Kapitone aralığı** > 0, quilted channels (horizontal on the body and the skirt, counted from
+  the hem; rings round the sleeves from the cuff; a seam at the armhole), the seams a little darker, and for a top a zipper down the
+  front (tape and teeth). The channels are a height field written into the normal map (strength = the detail slider, 6 mm at 100 %)
+  and, by **Kapitone kabarıklığı**, into the geometry. Thick edges are 8 mm on a quilted garment, 4 mm on plain cloth.
+- **Limits:** the skirt comes out of the triangle budget; the result never passes 12,000 (the thick edges get what is left).
+- The package's `source` is `{ fileName: "made from the body", triangles: 0 }`; the page remembers a made slot in the browser
+  (`#made`) and makes it again on reload.
+
+## Skirt weights and arm clearance (2026-12-21, `docs/HANDOFF-GARMENT-FROM-BODY.md` steps 1-2)
+- **Skirt weights (`skin.ts` `skirtWeights`, every top):** below the legs' join `c`, each vertex's share
+  `s = smoothstep((c - y) / 0.04) · (1 - smoothstep(|x| / 0.24))` of its nearest weights goes to 0.25 LeftUpLeg + 0.25 RightUpLeg +
+  0.5 Hips, smoothed over the neighbours for 6 rounds (below `c` only), four strongest kept. The handoff's first guess (0.12 / 0.08 /
+  4 rounds) still stretched the front centre 3.7x in a 30° stride; these constants give about 1.5x at 20° (nearest weights: 24x).
+  A top that ends above `c` keeps exactly the nearest weights (tested).
+- **Arm clearance (`armSpread`, tops):** degrees written into the garment GLB's extras (only when > 0). The app
+  (`creator3d/engine/armSpread.ts`, `runtime/armSpread.ts`, used by `avatarRig.ts`, so the world too) turns both upper arms that much
+  further from the body after every clip frame, about the chest's forward axis (the largest value of the worn garments). The studio's
+  viewer and `render.mjs` do the same. The puffer coat uses 7°.
+
 ## How Claude imports a sent garment
 1. `db_list(slug, "packages")`: the row has `id`, `names`, `sex`, `slot`, `asset` (the package) and `preview` (a PNG).
 2. `read_asset(slug, asset)` (in parts with `byte_offset` when it is over 4 MB), saved to a file outside the repository.
@@ -44,7 +92,7 @@ sideways (owner's request, 2026-12-17).
    - checks the files against the body: one mesh, one skin, the body's 52 joints and node names, its inverse bind matrices, the
      attributes, ≤ 12,000 triangles, GLB ≤ 600 KB, a body mask for that body, two square power-of-two JPEGs < 300 KB;
    - refuses an id that is already registered unless `--replace`;
-   - refuses when `assets/avatars` would pass **8.5 MB** (RULES M.3; 7.6 MB now, each garment adds 0.3–0.8 MB);
+   - refuses when `assets/avatars` would pass **8.5 MB** (RULES M.3; 7.35 MB now, each garment adds 0.3–0.8 MB);
    - writes `assets/avatars/clothes/<id>.glb`, `<id>_base.jpg`, `<id>_normal.jpg`;
    - registers the garment in `CLOTH_IDS`, `CLOTHES`, `CLOTH_FILES`, `avatarCreator.cloth.<id>` (tr, en) and `assets/avatars/THIRD_PARTY.md`.
 4. `npx tsc --noEmit`, `npm test` (the avatar tests check every garment file), renders on the body for the owner (RULES M.5), PR.
@@ -147,7 +195,9 @@ as it faced away from the body, and where it stopped jumped from one triangle to
 | `holes.ts` | openings picked by position (hem, neck, cuffs, waist, leg ends); other holes filled, slits zipped |
 | `simplify.ts` | meshoptimizer reduction, subdivision |
 | `fit.ts` | conform to the skin, clean curved edge cuts at most 6 mm deep (`cutLine`; rim held above the skin), drape, strokes, fold relaxing; `pushOutRigid` for shoes and hair |
-| `skin.ts`, `hide.ts` | the body's weights; which body triangles the garment hides (tops/bottoms by distance from the openings, shoes/hair by enclosure) |
+| `skin.ts`, `hide.ts` | the body's weights and the skirt rule (`skirtWeights`); which body triangles the garment hides (tops/bottoms by distance from the openings, shoes/hair by enclosure) |
+| `legs.ts` | the body's welded surface, which skin is on the arms, and the legs' join height (`skirtJoinHeight`) |
+| `fromBody.ts` | "Bedenden üret": a top or bottom made from the body (`makeFromBody`), its skirt, the quilt shape and its pictures (`quiltPictures`) |
 | `knit.ts`, `uv.ts` | the procedural knit pictures and their UVs |
 | `atlas.ts` | the garment's own picture layout (charts by direction, projection, overlap split, row packing) |
 | `bake.ts` | the file's fine geometry (stitches, ribbing, folds) written into the normal map: into the file's UVs (shoes, hair) or, with the colour, into the garment's atlas (tops, bottoms) |
@@ -158,10 +208,10 @@ as it faced away from the body, and where it stopped jumped from one triangle to
 - `npm run studio:build` writes `tools/garment-studio/dist/` (git-ignored): `index.html`, `app.js`, `worker.js`, the body pictures and,
   for a local run, the three GLBs (`clips.glb`, `female.glb`, `male.glb`) and an empty `files.json`.
 - The artifact service does not serve `.glb` files beside the page. So the three GLBs are the artifact's **assets** (uploaded with
-  `upload_asset`), and the page's `files.json` maps each name to its `/_blob/<id>` address (`src/app/files.ts`). Live map:
-  `clips.glb` → `/_blob/24feadd2f1c0f309a1046fb41fd7de4e`, `female.glb` → `/_blob/caa7abf9f83bca986398268587928fdd`,
-  `male.glb` → `/_blob/ea4f3314bce42b1e41e289c3e16b9e95`. When a body or the clips change, upload the new file and update `files.json`.
-- Republish a change: build, then `publish_files` with `app.js`, `worker.js` (and `index.html` if it changed) on the slug above.
+  `upload_asset`), and the page's `files.json` maps each name to its `/_blob/<id>` address (`src/app/files.ts`). Live map of the current
+  page: `clips.glb` → `/_blob/9596a42c032a0135a063518bfcf0676c`, `female.glb` → `/_blob/87d94d609881f3e6058f0a3a143a90ea`,
+  `male.glb` → `/_blob/0ac4afbcfb1f1a723f4549e07776d4ab` (the first page: `24feadd2…`, `caa7abf9…`, `ea4f3314…`). When a body or the clips change, upload the new file and update `files.json`.
+- Republish a change: build, then `publish_files` with `app.js`, `worker.js` (and `index.html` if it changed) on the current slug.
   Capabilities: `{db:{}, assets:{}, downloads:true, ui:{claims:"all"}}`.
 - Checks: `npm run studio:check` (studio typecheck + tests); `npm test` runs the studio tests too; CI typechecks the studio.
 
@@ -175,7 +225,10 @@ none turned over, no texel shared between charts, one scale), the way back to th
 and its text changes on the real registry files (in memory). `edges.test.ts` checks the turn under a hem taken off (the edge at the
 crest, an opening with no turn untouched), the thickness of a two-sheet tube (5 mm; one sheet: none), the roll (rows × 2 triangles
 per edge, the inner side the thickness in, one picture point per strip vertex, fewer rows or none with less room) and a fitted tube
-top with thick edges (under 12,000 triangles at any budget, nothing inside the body).
+top with thick edges (under 12,000 triangles at any budget, nothing inside the body). `skin.test.ts` checks the skirt rule on a
+tube round the real woman's hips and legs (front stretch in a 20° stride under 1.6x; a short top unchanged) and the join height on
+both bodies. `fromBody.test.ts` makes the puffer coat and trousers from the real woman (limits, nothing inside the skin, the right
+openings: one hem round both legs, weights, GLB size, quilt relief), the page's defaults in time and the largest budget under 12,000.
 
 ## Known limits
 - No cloth simulation: the garment follows the skin through the body's weights.
@@ -186,4 +239,7 @@ top with thick edges (under 12,000 triangles at any budget, nothing inside the b
   is a simple roll of one measured thickness for the whole garment (a neck rib and a hem get the same), and at a budget near
   12,000 it has fewer rows or none.
 - The send flow (assets + db) was checked with a stand-in runtime in Chromium, not on the live page.
-- `assets/avatars` has an 8.5 MB limit (6 MB until 2026-12-21; 7.6 MB used with the woman's puffer coat): more garments need the owner's decision (smaller pictures, a higher limit, or fewer garments).
+- Made from the body: the cloth still follows the skin through the weights; sitting with the knees wide (`Sit_and_Drink`) the thighs
+  come through the lower skirt, and in a long stride a small slit opens at the hem's front. Only straight horizontal cuts and
+  channels; no collar, pockets, buttons or hood.
+- `assets/avatars` has an 8.5 MB limit (6 MB until 2026-12-21; 7.6 MB used with the first puffer coat, 7.35 MB with the coat made from the body): more garments need the owner's decision (smaller pictures, a higher limit, or fewer garments).

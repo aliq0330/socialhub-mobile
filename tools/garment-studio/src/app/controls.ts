@@ -21,38 +21,47 @@ export interface Slider {
   slots: readonly Slot[];
   /** a cut: off at 0, a switch turns it on at `on` */
   cut?: { on: (slot: Slot) => number };
+  /** only for a garment from a file, or only for one made from the body ("Bedenden üret"); both when absent */
+  only?: 'file' | 'made';
+  /** 0 is kept as "the default" when read back (a made garment's cut heights before the body measured them) */
+  zeroDefault?: true;
 }
 
 const ALL: readonly Slot[] = ['top', 'bottom', 'shoes', 'hair'];
 const CLOTH: readonly Slot[] = ['top', 'bottom'];
 
 export const SLIDERS: readonly Slider[] = [
-  { key: 'scale', tab: 'place', label: 'Ölçek', hint: 'Otomatik ölçeğin üstüne çarpan', min: 0.7, max: 1.4, step: 0.005, scale: 1, unit: '×', digits: 3, slots: ALL },
-  { key: 'widthScale', tab: 'place', label: 'Genişlik', hint: 'Yalnız yana doğru', min: 0.8, max: 1.3, step: 0.005, scale: 1, unit: '×', digits: 3, slots: ALL },
-  { key: 'depthScale', tab: 'place', label: 'Derinlik', hint: 'Önden arkaya kalınlık', min: 0.7, max: 1.4, step: 0.005, scale: 1, unit: '×', digits: 3, slots: ALL },
-  { key: 'lengthScale', tab: 'place', label: 'Boy', hint: 'Üst: koltuk altından aşağısı · Alt: ağdan aşağısı · Saç: tepeden aşağısı', min: 0.7, max: 1.5, step: 0.005, scale: 1, unit: '×', digits: 3, slots: ['top', 'bottom', 'hair'] },
-  { key: 'offsetY', tab: 'place', label: 'Yükseklik', hint: 'Yukarı / aşağı', min: -0.08, max: 0.08, step: 0.001, scale: 100, unit: 'cm', digits: 1, slots: ALL },
-  { key: 'offsetZ', tab: 'place', label: 'İleri – geri', hint: 'Öne / arkaya', min: -0.06, max: 0.06, step: 0.001, scale: 100, unit: 'cm', digits: 1, slots: ALL },
-  { key: 'offsetX', tab: 'place', label: 'Yana', hint: 'Sola / sağa', min: -0.04, max: 0.04, step: 0.001, scale: 100, unit: 'cm', digits: 1, slots: ALL },
-  { key: 'rotY', tab: 'place', label: 'Dönüş', hint: 'Dosya ters bakıyorsa 180°', min: -180, max: 180, step: 1, scale: 1, unit: '°', digits: 0, slots: ALL },
-  { key: 'limbAngle', tab: 'place', label: 'Kol / paça açısı', hint: '+ yukarı ya da dışa', min: -20, max: 20, step: 0.5, scale: 1, unit: '°', digits: 1, slots: CLOTH },
-  { key: 'limbScale', tab: 'place', label: 'Kol / paça kalınlığı', hint: 'Kesitin çarpanı', min: 0.7, max: 1.5, step: 0.01, scale: 1, unit: '×', digits: 2, slots: CLOTH },
+  { key: 'scale', tab: 'place', label: 'Ölçek', hint: 'Otomatik ölçeğin üstüne çarpan', min: 0.7, max: 1.4, step: 0.005, scale: 1, unit: '×', digits: 3, slots: ALL, only: 'file' },
+  { key: 'widthScale', tab: 'place', label: 'Genişlik', hint: 'Yalnız yana doğru', min: 0.8, max: 1.3, step: 0.005, scale: 1, unit: '×', digits: 3, slots: ALL, only: 'file' },
+  { key: 'depthScale', tab: 'place', label: 'Derinlik', hint: 'Önden arkaya kalınlık', min: 0.7, max: 1.4, step: 0.005, scale: 1, unit: '×', digits: 3, slots: ALL, only: 'file' },
+  { key: 'lengthScale', tab: 'place', label: 'Boy', hint: 'Üst: koltuk altından aşağısı · Alt: ağdan aşağısı · Saç: tepeden aşağısı', min: 0.7, max: 1.5, step: 0.005, scale: 1, unit: '×', digits: 3, slots: ['top', 'bottom', 'hair'], only: 'file' },
+  { key: 'offsetY', tab: 'place', label: 'Yükseklik', hint: 'Yukarı / aşağı', min: -0.08, max: 0.08, step: 0.001, scale: 100, unit: 'cm', digits: 1, slots: ALL, only: 'file' },
+  { key: 'offsetZ', tab: 'place', label: 'İleri – geri', hint: 'Öne / arkaya', min: -0.06, max: 0.06, step: 0.001, scale: 100, unit: 'cm', digits: 1, slots: ALL, only: 'file' },
+  { key: 'offsetX', tab: 'place', label: 'Yana', hint: 'Sola / sağa', min: -0.04, max: 0.04, step: 0.001, scale: 100, unit: 'cm', digits: 1, slots: ALL, only: 'file' },
+  { key: 'rotY', tab: 'place', label: 'Dönüş', hint: 'Dosya ters bakıyorsa 180°', min: -180, max: 180, step: 1, scale: 1, unit: '°', digits: 0, slots: ALL, only: 'file' },
+  { key: 'limbAngle', tab: 'place', label: 'Kol / paça açısı', hint: '+ yukarı ya da dışa', min: -20, max: 20, step: 0.5, scale: 1, unit: '°', digits: 1, slots: CLOTH, only: 'file' },
+  { key: 'limbScale', tab: 'place', label: 'Kol / paça kalınlığı', hint: 'Kesitin çarpanı', min: 0.7, max: 1.5, step: 0.01, scale: 1, unit: '×', digits: 2, slots: CLOTH, only: 'file' },
   { key: 'ease', tab: 'fit', label: 'Deri payı', hint: 'Kumaşın deriden en az uzaklığı', min: 0, max: 0.025, step: 0.0005, scale: 1000, unit: 'mm', digits: 1, slots: ALL },
   { key: 'hemEase', tab: 'fit', label: 'Etek / paça payı', hint: 'Alt kenara doğru artan ek pay', min: 0, max: 0.03, step: 0.0005, scale: 1000, unit: 'mm', digits: 1, slots: CLOTH },
-  { key: 'looseness', tab: 'fit', label: 'Serbestlik', hint: '0: bedene sarar · 1: giysinin kendi biçimi kalır', min: 0, max: 1, step: 0.01, scale: 100, unit: '%', digits: 0, slots: CLOTH },
+  { key: 'looseness', tab: 'fit', label: 'Serbestlik', hint: '0: bedene sarar · 1: giysinin kendi biçimi kalır', min: 0, max: 1, step: 0.01, scale: 100, unit: '%', digits: 0, slots: CLOTH, only: 'file' },
   { key: 'smooth', tab: 'fit', label: 'Yumuşatma', hint: 'Yüzeyin düzeltme turu', min: 0, max: 30, step: 1, scale: 1, unit: 'tur', digits: 0, slots: CLOTH },
   { key: 'drape', tab: 'fit', label: 'Dökülme', hint: 'Göğüsten bele düz inen kumaş (en çok)', min: 0, max: 0.04, step: 0.001, scale: 1000, unit: 'mm', digits: 0, slots: ['top'] },
+  { key: 'armSpread', tab: 'fit', label: 'Kol açıklığı', hint: 'Kalın giysi: kollar gövdeden bu kadar açılır (uygulama her karede uygular); puf mont 6–8°', min: 0, max: 15, step: 0.5, scale: 1, unit: '°', digits: 1, slots: ['top'] },
+  { key: 'flare', tab: 'fit', label: 'Etek açılımı', hint: 'Bacakların altında etek, her metrede bu kadar genişler (A kesim)', min: 0, max: 0.3, step: 0.005, scale: 100, unit: 'cm/m', digits: 1, slots: ['top'], only: 'made' },
   { key: 'triangles', tab: 'fit', label: 'Üçgen bütçesi', hint: 'En çok 12 000; az üçgen küçük dosya', min: 3000, max: 12000, step: 250, scale: 1, unit: '', digits: 0, slots: ALL },
+  { key: 'upperEdge', tab: 'cut', label: 'Yaka / bel yüksekliği', hint: 'Üst: yakanın yerden yüksekliği · Alt: belin yerden yüksekliği', min: 0.85, max: 1.75, step: 0.005, scale: 100, unit: 'cm', digits: 1, slots: CLOTH, only: 'made', zeroDefault: true },
   { key: 'hemCut', tab: 'cut', label: 'Etek boyu', hint: 'Alt kenarın yerden yüksekliği', min: 0.75, max: 1.3, step: 0.005, scale: 100, unit: 'cm', digits: 1, slots: ['top'], cut: { on: () => 1.0 } },
   { key: 'sleeveCut', tab: 'cut', label: 'Kol boyu', hint: 'Omuz ekleminden', min: 0.05, max: 0.55, step: 0.005, scale: 100, unit: 'cm', digits: 1, slots: ['top'], cut: { on: () => 0.25 } },
   { key: 'legCut', tab: 'cut', label: 'Paça yüksekliği', hint: 'Paçanın yerden yüksekliği', min: 0.03, max: 0.6, step: 0.005, scale: 100, unit: 'cm', digits: 1, slots: ['bottom'], cut: { on: () => 0.08 } },
   { key: 'detail', tab: 'look', label: 'Dikiş ve kıvrım detayı', hint: 'Dosyanın ince geometrisi (dikiş, ribana, kıvrım) normal haritaya işlenir; 0 = kapalı', min: 0, max: 2, step: 0.05, scale: 100, unit: '%', digits: 0, slots: ALL },
+  { key: 'quiltSpacing', tab: 'look', label: 'Kapitone aralığı', hint: 'Puf montun dikişli kanalları bu aralıkla; 0 = düz kumaş', min: 0, max: 0.15, step: 0.005, scale: 100, unit: 'cm', digits: 1, slots: CLOTH, only: 'made' },
+  { key: 'quiltDepth', tab: 'look', label: 'Kapitone kabarıklığı', hint: 'Kanalların geometride ne kadar kabardığı (gölgesi normal haritada)', min: 0, max: 0.008, step: 0.0005, scale: 1000, unit: 'mm', digits: 1, slots: CLOTH, only: 'made' },
   { key: 'roughness', tab: 'look', label: 'Pürüzlülük', hint: 'Mat ↔ parlak', min: 0, max: 1, step: 0.01, scale: 100, unit: '%', digits: 0, slots: ALL },
   { key: 'metalness', tab: 'look', label: 'Metalik', hint: 'Kumaşta 0', min: 0, max: 1, step: 0.01, scale: 100, unit: '%', digits: 0, slots: ALL },
 ];
 
-export function slidersFor(tab: Tab, slot: Slot): Slider[] {
-  return SLIDERS.filter((s) => s.tab === tab && s.slots.includes(slot));
+export function slidersFor(tab: Tab, slot: Slot, made = false): Slider[] {
+  return SLIDERS.filter((s) => s.tab === tab && s.slots.includes(slot) && (!s.only || (s.only === 'made') === made));
 }
 
 export interface Preset {
@@ -161,7 +170,7 @@ export function sanitiseParams(slot: Slot, raw: unknown): FitParams {
   for (const s of SLIDERS) {
     const v = r[s.key];
     if (typeof v !== 'number' || !Number.isFinite(v)) continue;
-    if (s.cut && v === 0) {
+    if ((s.cut || s.zeroDefault) && v === 0) {
       (out as unknown as Record<string, number>)[s.key] = 0;
       continue;
     }
