@@ -9,7 +9,7 @@ import { BootReport, markBoot, startBootDiagnostics } from '@/core/diagnostics';
 import { useNativeUiAppearance, useStackScreenOptions } from '@/core/navigation';
 import { OfflineBanner, startNetworkMonitor } from '@/core/network';
 import { AppProviders } from '@/core/providers/AppProviders';
-import { useTheme } from '@/core/theme';
+import { useAppFonts, useTheme } from '@/core/theme';
 import { AuthErrorScreen, AuthLoadingScreen, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
 import { useT } from '@/core/i18n';
 import { startTelemetry } from '@/services';
@@ -44,8 +44,12 @@ function RootStack() {
   useScreenTracking();
   const gate = useAppGateDecision();
   const pathname = usePathname();
+  const fontsReady = useAppFonts();
   useEffect(() => markBoot(`auth:${status}`), [status]);
   useEffect(() => markBoot(`route:${pathname}`), [pathname]);
+
+  // The splash screen stays up for the moment the typeface takes to load (bundled files; a failure falls back to the system font).
+  if (!fontsReady) return null;
 
   // The owner can stop an old or broken release remotely; this shows instead of the whole app.
   if (gate.state !== 'ok') return <AppGateScreen decision={gate} />;

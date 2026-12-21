@@ -2,8 +2,8 @@
  * Semantic colour roles. Components must only use these names (never raw hex),
  * so a new theme is just another `ColorPalette` object.
  *
- * Design language "Grafit ve Pirinç" (docs/design/DESIGN_SYSTEM.md): warm graphite surfaces, one brass accent,
- * sage green only for "live" and success. The two palettes are designed independently, not derived from each other.
+ * Design language "Canlı" (docs/design/canli/, approved by the owner on 2026-12-21): near-black or warm off-white surfaces,
+ * one lime accent, pictures of the real 3D venues. The two palettes are designed independently, not derived from each other.
  */
 export interface ColorPalette {
   background: string;
@@ -17,7 +17,7 @@ export interface ColorPalette {
   text: string;
   textSecondary: string;
   textMuted: string;
-  /** The brass accent: fills (buttons, selected states). */
+  /** The lime accent: fills (buttons, selected states). */
   primary: string;
   /** Text/icon colour used on top of `primary`. */
   onPrimary: string;
@@ -25,7 +25,7 @@ export interface ColorPalette {
   primarySoft: string;
   /** The accent as text or icon colour on a normal surface (links, selected tab). */
   primaryInk: string;
-  /** Sage green: someone is online, a room is live, a step succeeded. */
+  /** Green: someone is online, a room is live, a step succeeded. */
   success: string;
   successSoft: string;
   warning: string;
@@ -35,8 +35,23 @@ export interface ColorPalette {
   overlay: string;
   /** Text/icon colour on top of the categorical `accents` (covers, avatars). */
   onAccent: string;
-  /** Categorical earth tones for venue tiles, communities and covers (cream text on every one). */
-  accents: readonly [string, string, string, string, string];
+  /** Categorical tones for avatar circles, icon boxes, communities and covers (white text on every one). */
+  accents: readonly [string, string, string, string, string, string];
+  /** Selected filter chips: the text colour as a fill, the background colour as the label. */
+  inverse: string;
+  onInverse: string;
+  /** The floating tab bar, pills over pictures and the 3D room's buttons, with their hairline. */
+  glassBar: string;
+  glassLine: string;
+  /** Dark fade and labels laid over a venue picture (the same in both themes: the picture decides). */
+  photoShade: string;
+  onPhoto: string;
+  onPhotoAccent: string;
+  /** Profile hero: the block behind the avatar and the big name painted on it. */
+  heroBg: string;
+  heroWord: string;
+  /** Game cover blocks (white content on every one). */
+  covers: { okey: string; trivia: string; words: string; memory: string; subway: string; racing: string; nightfall: string };
   /** Avatar stage: warm studio light behind a 3D avatar (centre, middle, edge). */
   stage: readonly [string, string, string];
   /** Round controls floating on the 3D room (same in both themes: the room is always a dark scene). */
@@ -62,94 +77,112 @@ export interface ColorPalette {
   glassTint: string;
   glassFlat: string;
   glassEdge: string;
-  /** Switch knob. */
+  /** Switch knob when on (on the accent); off uses `textSecondary`. */
   knob: string;
 }
 
+const ACCENTS = ['#5B3FD6', '#0E6E8C', '#8A2F6B', '#6B4A0E', '#2F6B4A', '#8C3A2A'] as const;
+const COVERS = { okey: '#1E5B45', trivia: '#5B3FD6', words: '#8A2F6B', memory: '#0E5C76', subway: '#7A3D12', racing: '#2B3A9E', nightfall: '#5A1F1F' };
+const PHOTO = { photoShade: '#05050A', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF' };
+
 export const darkColors: ColorPalette = {
-  background: '#121110',
-  surface: '#1B1A18',
-  surfaceSecondary: '#24221F',
-  surfaceRaised: '#2B2824',
-  border: '#34312C',
-  borderStrong: '#45413A',
-  text: '#F4F0EA',
-  textSecondary: '#BDB5AA',
-  textMuted: '#948C80',
-  primary: '#F28C4A',
-  onPrimary: '#1F1008',
-  primarySoft: 'rgba(242, 140, 74, 0.14)',
-  primaryInk: '#F8B88C',
-  success: '#86BD99',
-  successSoft: 'rgba(134, 189, 153, 0.14)',
-  warning: '#E2B86B',
-  danger: '#EC7A86',
-  info: '#9DB5CC',
-  infoSoft: 'rgba(157, 181, 204, 0.13)',
-  overlay: 'rgba(10, 9, 8, 0.62)',
-  onAccent: '#FBF5EC',
-  accents: ['#6B4F3A', '#4F5E48', '#5A3A3A', '#4A4E5A', '#7A4A2A'],
-  stage: ['#3A342C', '#1E1B18', '#121110'],
-  feature: '#2A2D31',
-  onFeature: '#F4F0EA',
-  hud: 'rgba(16, 14, 12, 0.58)',
-  hudSoft: 'rgba(16, 14, 12, 0.34)',
-  hudHair: 'rgba(255, 248, 236, 0.08)',
-  hudLine: 'rgba(255, 248, 236, 0.22)',
-  onHud: '#F4F0EA',
-  lobby: '#6E3418',
-  onLobby: '#FBF5EC',
-  onLobbyDim: '#E8DCC8',
-  lobbyWell: 'rgba(16, 12, 8, 0.28)',
-  slate: '#33383F',
-  slateDim: '#D9D1C5',
-  slateAccent: '#F8B88C',
+  background: '#05050A',
+  surface: '#14141A',
+  surfaceSecondary: '#202029',
+  surfaceRaised: '#202029',
+  border: '#2A2A35',
+  borderStrong: '#2A2A35',
+  text: '#FFFFFF',
+  textSecondary: '#A6A6B3',
+  textMuted: '#A6A6B3',
+  primary: '#D7FF3E',
+  onPrimary: '#0B0D05',
+  primarySoft: 'rgba(215, 255, 62, 0.14)',
+  primaryInk: '#D7FF3E',
+  success: '#6EE7A0',
+  successSoft: '#202029',
+  warning: '#FFC857',
+  danger: '#FF8A94',
+  info: '#9FC2FF',
+  infoSoft: '#202029',
+  overlay: 'rgba(5, 5, 10, 0.45)',
+  stage: ['#2D2466', '#0B0920', '#05050A'],
+  heroBg: '#17123A',
+  heroWord: '#4A34C9',
+  inverse: '#FFFFFF',
+  onInverse: '#05050A',
+  glassBar: 'rgba(20, 20, 26, 0.86)',
+  glassLine: 'rgba(255, 255, 255, 0.12)',
+  feature: '#14141A',
+  onFeature: '#FFFFFF',
+  hud: 'rgba(20, 20, 26, 0.86)',
+  hudSoft: 'rgba(20, 20, 26, 0.6)',
+  hudHair: 'rgba(255, 255, 255, 0.12)',
+  hudLine: 'rgba(255, 255, 255, 0.22)',
+  onHud: '#FFFFFF',
+  lobby: '#14141A',
+  onLobby: '#FFFFFF',
+  onLobbyDim: '#A6A6B3',
+  lobbyWell: '#202029',
+  slate: '#14141A',
+  slateDim: '#A6A6B3',
+  slateAccent: '#D7FF3E',
   glassTint: '#FFFFFF',
-  glassFlat: '#2B2824',
+  glassFlat: '#14141A',
   glassEdge: '#FFFFFF',
-  knob: '#FBF8F3',
+  knob: '#0B0D05',
+  accents: ACCENTS,
+  covers: COVERS,
+  ...PHOTO,
 };
 
 export const lightColors: ColorPalette = {
-  background: '#F7F4EF',
+  background: '#F5F5F0',
   surface: '#FFFFFF',
-  surfaceSecondary: '#EFEBE4',
+  surfaceSecondary: '#EAEAE3',
   surfaceRaised: '#FFFFFF',
-  border: '#E4DED5',
-  borderStrong: '#D3CCC1',
-  text: '#1B1916',
-  textSecondary: '#544D46',
-  textMuted: '#6F675E',
-  primary: '#C2531B',
-  onPrimary: '#FFFFFF',
-  primarySoft: 'rgba(194, 83, 27, 0.10)',
-  primaryInk: '#A8441A',
-  success: '#2E7650',
-  successSoft: 'rgba(46, 118, 80, 0.10)',
-  warning: '#9A6A10',
-  danger: '#B4344A',
-  info: '#3D6386',
-  infoSoft: 'rgba(61, 99, 134, 0.10)',
-  overlay: 'rgba(27, 25, 22, 0.42)',
-  onAccent: '#FBF5EC',
-  accents: ['#6B4F3A', '#4F5E48', '#5A3A3A', '#4A4E5A', '#7A4A2A'],
-  stage: ['#FFFFFF', '#EFE8DD', '#E6DDCF'],
-  feature: '#2A2D31',
-  onFeature: '#F4F0EA',
-  hud: 'rgba(16, 14, 12, 0.58)',
-  hudSoft: 'rgba(16, 14, 12, 0.34)',
-  hudHair: 'rgba(255, 248, 236, 0.08)',
-  hudLine: 'rgba(255, 248, 236, 0.22)',
-  onHud: '#F4F0EA',
-  lobby: '#6E3418',
-  onLobby: '#FBF5EC',
-  onLobbyDim: '#E8DCC8',
-  lobbyWell: 'rgba(16, 12, 8, 0.28)',
-  slate: '#33383F',
-  slateDim: '#D9D1C5',
-  slateAccent: '#F8B88C',
+  border: '#DEDED5',
+  borderStrong: '#DEDED5',
+  text: '#0B0D05',
+  textSecondary: '#565861',
+  textMuted: '#565861',
+  primary: '#C8F526',
+  onPrimary: '#0B0D05',
+  primarySoft: 'rgba(69, 96, 0, 0.12)',
+  primaryInk: '#456000',
+  success: '#14683A',
+  successSoft: '#EAEAE3',
+  warning: '#855800',
+  danger: '#B71F38',
+  info: '#2F5C99',
+  infoSoft: '#EAEAE3',
+  overlay: 'rgba(5, 5, 10, 0.45)',
+  stage: ['#FFFFFF', '#D9D4FA', '#F5F5F0'],
+  heroBg: '#DAD5FF',
+  heroWord: '#FFFFFF',
+  inverse: '#0B0D05',
+  onInverse: '#FFFFFF',
+  glassBar: 'rgba(255, 255, 255, 0.9)',
+  glassLine: 'rgba(11, 13, 5, 0.1)',
+  feature: '#FFFFFF',
+  onFeature: '#0B0D05',
+  hud: 'rgba(255, 255, 255, 0.9)',
+  hudSoft: 'rgba(255, 255, 255, 0.6)',
+  hudHair: 'rgba(11, 13, 5, 0.1)',
+  hudLine: 'rgba(11, 13, 5, 0.22)',
+  onHud: '#0B0D05',
+  lobby: '#FFFFFF',
+  onLobby: '#0B0D05',
+  onLobbyDim: '#565861',
+  lobbyWell: '#EAEAE3',
+  slate: '#FFFFFF',
+  slateDim: '#565861',
+  slateAccent: '#456000',
   glassTint: '#FFFFFF',
   glassFlat: '#FFFFFF',
   glassEdge: '#FFFFFF',
-  knob: '#FBF8F3',
+  knob: '#0B0D05',
+  accents: ACCENTS,
+  covers: COVERS,
+  ...PHOTO,
 };

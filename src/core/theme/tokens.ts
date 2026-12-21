@@ -13,15 +13,15 @@ export const spacing = {
   huge: 48,
 } as const;
 
-/** 8 badge/row · 11 small button · 14 button, field, icon button · 16 inner well · 20 card · 28 sheet · pill. */
+/** 10 chip/badge · 14 icon box · 20 stat tile and note · 24 card and picture · 32 sheet · pill. Buttons are pills. */
 export const radius = {
-  sm: 8,
+  sm: 10,
   md: 14,
-  lg: 16,
-  xl: 20,
-  xxl: 28,
-  button: 14,
-  buttonSmall: 11,
+  lg: 20,
+  xl: 24,
+  xxl: 32,
+  button: 28,
+  buttonSmall: 22,
   pill: 999,
 } as const;
 
@@ -36,26 +36,26 @@ export type TypographyVariant =
   | 'captionStrong'
   | 'overline';
 
-/** System font (SF Pro on iOS, Roboto on Android) with the Grafit ve Pirinç scale. */
+/** Sora (`fonts.ts` turns each weight into its own font file) with the "Canlı" scale. */
 export const typography: Record<TypographyVariant, TextStyle> = {
-  display: { fontSize: 34, lineHeight: 40, fontWeight: '700', letterSpacing: -0.9 },
-  title: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.6 },
-  heading: { fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.3 },
-  subheading: { fontSize: 17, lineHeight: 22, fontWeight: '600', letterSpacing: -0.2 },
-  body: { fontSize: 15, lineHeight: 22, fontWeight: '400' },
-  bodyStrong: { fontSize: 15, lineHeight: 22, fontWeight: '600' },
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
-  captionStrong: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  overline: { fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0.9 },
+  display: { fontSize: 34, lineHeight: 40, fontWeight: '800', letterSpacing: -1.6 },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '800', letterSpacing: -1.4 },
+  heading: { fontSize: 19, lineHeight: 25, fontWeight: '700', letterSpacing: -0.6 },
+  subheading: { fontSize: 16, lineHeight: 21, fontWeight: '700', letterSpacing: -0.4 },
+  body: { fontSize: 14, lineHeight: 21, fontWeight: '400' },
+  bodyStrong: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  caption: { fontSize: 12, lineHeight: 17, fontWeight: '400' },
+  captionStrong: { fontSize: 12, lineHeight: 17, fontWeight: '700' },
+  overline: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
 };
 
 export const layout = {
   /** Horizontal padding of every screen. */
-  screenPadding: spacing.xl,
+  screenPadding: spacing.lg,
   /** Bottom tab bar content height (the safe-area inset is added on top). */
-  tabBarHeight: 60,
+  tabBarHeight: 64,
   minTouchTarget: 44,
-  /** Field and large button height. */
-  controlHeight: 50,
-  fieldHeight: 52,
+  /** Large button height and field height. */
+  controlHeight: 56,
+  fieldHeight: 54,
 } as const;

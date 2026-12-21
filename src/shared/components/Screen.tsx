@@ -32,14 +32,15 @@ interface ScreenProps {
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   fill: { flex: 1 },
-  content: { paddingHorizontal: t.layout.screenPadding, paddingBottom: t.spacing.xxxl, gap: t.spacing.xxl },
+  content: { paddingHorizontal: t.layout.screenPadding, paddingBottom: t.spacing.xxxl, gap: t.spacing.md },
   header: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
-    paddingTop: t.spacing.sm,
+    gap: t.spacing.sm,
+    paddingTop: t.spacing.xs,
   },
-  headerTitles: { flex: 1, gap: t.spacing.xs },
+  headerTitles: { flex: 1, gap: t.spacing.xxs },
 });
 
 /** Base container for every screen: background, safe areas, scrolling, title. */
@@ -63,7 +64,7 @@ export function Screen({
   const { mode } = useGlass();
   const glassy = mode !== 'flat';
   const bottomPadding = { paddingBottom: 32 + tabBarHeight };
-  const topPadding = safeTop ? insets.top + 12 : 8;
+  const topPadding = safeTop ? insets.top + 4 : 8;
   const gapStyle = gap === undefined ? null : { gap };
 
   const header =
@@ -71,12 +72,12 @@ export function Screen({
       <View style={styles.header}>
         <View style={styles.headerTitles}>
           {title ? (
-            <Text variant="title" accessibilityRole="header">
+            <Text variant="display" accessibilityRole="header">
               {title}
             </Text>
           ) : null}
           {subtitle ? (
-            <Text variant="body" tone="secondary">
+            <Text variant="body" tone="secondary" style={{ fontSize: 13 }}>
               {subtitle}
             </Text>
           ) : null}

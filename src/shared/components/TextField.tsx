@@ -1,10 +1,10 @@
 import { useState, type ComponentProps, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 
-import { liteGlass, useGlass, useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
 
 import { Icon } from './Icon';
-import { Text } from './Text';
+import { Text, withFont } from './Text';
 import { useT } from '@/core/i18n';
 
 /** Handle for `inputRef`, e.g. to move focus to the next field. */
@@ -45,18 +45,19 @@ export interface TextFieldProps
 
 const createStyles = (t: Theme) => ({
   wrap: { gap: 6 },
+  label: { marginLeft: 4, color: t.colors.textSecondary, fontWeight: '600' as const },
   box: {
     minHeight: t.layout.fieldHeight,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    borderRadius: t.radius.md,
+    borderRadius: 22,
     borderWidth: 1,
-    backgroundColor: t.colors.surfaceSecondary,
+    backgroundColor: t.colors.surface,
     paddingHorizontal: 16,
     gap: 10,
   },
-  input: { flex: 1, paddingVertical: t.spacing.md, fontSize: 15, minHeight: t.layout.minTouchTarget },
-  multiline: { minHeight: 96, textAlignVertical: 'top' as const },
+  input: { flex: 1, paddingVertical: t.spacing.md, fontSize: 14, minHeight: t.layout.minTouchTarget, outlineWidth: 0 },
+  multiline: { minHeight: 90, textAlignVertical: 'top' as const },
   toggle: { minWidth: t.layout.minTouchTarget, minHeight: t.layout.minTouchTarget, alignItems: 'center' as const, justifyContent: 'center' as const },
 });
 
@@ -64,22 +65,23 @@ const createStyles = (t: Theme) => ({
 export function TextField({ label, error, success, helper, secure, icon, trailing, inputRef, multiline, ...input }: TextFieldProps) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const { colors, isDark } = useTheme();
-  const glass = useGlass();
-  const lite = liteGlass(glass.mode, glass.intensity, isDark);
+  const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const message = error ?? success ?? helper;
-  const borderColor = error ? colors.danger : focused ? colors.primary : lite ? withAlpha(colors.glassEdge, lite.edgeAlpha) : 'transparent';
-  const washFill = lite ? { backgroundColor: withAlpha(colors.glassTint, focused && !error ? Math.min(0.9, lite.fillAlpha * 1.6) : lite.fillAlpha) } : null;
+  const borderColor = error ? colors.danger : focused ? colors.primaryInk : colors.border;
 
   return (
     <View style={styles.wrap}>
-      <Text variant="captionStrong" tone="secondary">
+      <Text variant="caption" style={styles.label}>
         {label}
       </Text>
-      <View style={[styles.box, { borderColor }, washFill ?? (focused && !error ? { backgroundColor: colors.surface } : null)]}>
-        {icon ? <Icon name={icon} size={20} color={focused ? colors.primary : colors.textMuted} /> : null}
+      <View style={[styles.box, multiline && { alignItems: 'flex-start' }, { borderColor }]}>
+        {icon ? (
+          <View style={multiline ? { paddingTop: 16 } : null}>
+            <Icon name={icon} size={18} color={colors.textSecondary} />
+          </View>
+        ) : null}
         <TextInput
           ref={inputRef}
           {...input}
@@ -88,12 +90,13 @@ export function TextField({ label, error, success, helper, secure, icon, trailin
           accessibilityLabel={label}
           accessibilityState={{ disabled: input.editable === false }}
           accessibilityHint={error ?? undefined}
-          placeholderTextColor={colors.textMuted}
-          selectionColor={colors.primary}
+          placeholderTextColor={colors.textSecondary}
+          selectionColor={colors.primaryInk}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={[styles.input, multiline && styles.multiline, { color: colors.text }]}
+          style={withFont([styles.input, multiline && styles.multiline, { color: colors.text }])}
         />
+        {success ? <Icon name="check" size={18} color={colors.success} /> : null}
         {trailing}
         {secure ? (
           <Pressable
@@ -103,16 +106,17 @@ export function TextField({ label, error, success, helper, secure, icon, trailin
             style={styles.toggle}
             hitSlop={8}
           >
-            <Icon name={revealed ? 'eye-off-outline' : 'eye-outline'} size={20} tone="secondary" />
+            <Text variant="captionStrong">{revealed ? t('common.textField.hide') : t('common.textField.show')}</Text>
           </Pressable>
         ) : null}
       </View>
       {message ? (
         <Text
           variant="caption"
-          tone={error ? 'danger' : success ? 'accent' : 'muted'}
+          tone={error ? 'danger' : success ? 'success' : 'secondary'}
           accessibilityRole={error ? 'alert' : undefined}
           accessibilityLiveRegion="polite"
+          style={{ marginLeft: 4 }}
         >
           {message}
         </Text>

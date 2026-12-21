@@ -120,6 +120,8 @@ export default {
     you: 'You',
   },
   textField: {
+    show: 'Show',
+    hide: 'Hide',
     hidePassword: 'Hide password',
     showPassword: 'Show password',
   },

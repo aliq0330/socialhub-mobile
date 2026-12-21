@@ -4,7 +4,11 @@ import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modu
 import { AvatarStage } from './components/AvatarStage';
 import { PublicAvatarSection } from './components/PublicAvatarSection';
 import { AvatarCreatorScreen as AvatarCreatorScreenBase } from './creator3d/screens/AvatarCreatorScreen';
+import { installFaceLoader } from './creator3d/services/faceService';
 import { manifest } from './manifest';
+
+// Lists show each person's avatar face (shared `Avatar`).
+installFaceLoader();
 
 const publicProfileSection: PublicProfileSection = { id: 'avatar.preview', order: 10, component: withSectionGate(manifest.id, PublicAvatarSection) };
 

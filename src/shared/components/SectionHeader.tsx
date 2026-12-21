@@ -9,19 +9,20 @@ interface SectionHeaderProps {
   subtitle?: string;
   actionLabel?: string;
   onActionPress?: () => void;
-  /** 20 px title instead of 17 (used on detail screens). */
+  /** 19 px title instead of 16 (used on detail screens). */
   large?: boolean;
 }
 
-const createStyles = (t: Theme) => ({
+const createStyles = (_t: Theme) => ({
   row: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
-    marginBottom: 12,
+    marginTop: 6,
+    marginBottom: 10,
   },
   titles: { flex: 1, gap: 2 },
-  action: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingLeft: t.spacing.md, minHeight: 32 },
+  action: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingLeft: 12, minHeight: 28 },
 });
 
 export function SectionHeader({ title, subtitle, actionLabel, onActionPress, large }: SectionHeaderProps) {
@@ -39,8 +40,8 @@ export function SectionHeader({ title, subtitle, actionLabel, onActionPress, lar
         ) : null}
       </View>
       {actionLabel && onActionPress ? (
-        <Pressable accessibilityRole="button" onPress={onActionPress} style={styles.action} hitSlop={8}>
-          <Text variant="captionStrong" tone="accent">
+        <Pressable accessibilityRole="button" onPress={onActionPress} style={styles.action} hitSlop={10}>
+          <Text variant="captionStrong" tone="accent" style={{ fontSize: 13 }}>
             {actionLabel}
           </Text>
         </Pressable>

@@ -32,3 +32,6 @@ export { EarthTile } from './EarthTile';
 export { StatCell } from './StatCell';
 export { GlassSurface } from './GlassSurface';
 export { NavBar } from './NavBar';
+export { IconBox } from './IconBox';
+export { ImageTile } from './ImageTile';
+export { FaceStack } from './FaceStack';

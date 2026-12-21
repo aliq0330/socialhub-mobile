@@ -120,6 +120,8 @@ export default {
     you: 'Siz',
   },
   textField: {
+    show: 'Göster',
+    hide: 'Gizle',
     hidePassword: 'Şifreyi gizle',
     showPassword: 'Şifreyi göster',
   },

@@ -17,9 +17,9 @@ const createStyles = (t: Theme) => ({
     paddingHorizontal: t.spacing.xl,
   },
   iconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 72,
+    height: 72,
+    borderRadius: 24,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
     backgroundColor: t.colors.surfaceSecondary,
@@ -46,7 +46,7 @@ export function EmptyState({ icon = 'sparkles-outline', title, description, acti
       <View style={styles.iconWrap}>
         <Icon name={icon} size={26} color={colors.textSecondary} />
       </View>
-      <Text variant="subheading" style={styles.centerText}>
+      <Text variant="subheading" style={[styles.centerText, { fontSize: 18, lineHeight: 24 }]}>
         {title}
       </Text>
       {description ? (
@@ -56,7 +56,7 @@ export function EmptyState({ icon = 'sparkles-outline', title, description, acti
       ) : null}
       {actionLabel && onAction ? (
         <View style={styles.action}>
-          <Button label={actionLabel} onPress={onAction} variant="secondary" compact />
+          <Button label={actionLabel} onPress={onAction} height={48} />
         </View>
       ) : null}
     </View>
@@ -82,7 +82,7 @@ export function ErrorState({
       <View style={styles.iconWrap}>
         <Icon name="cloud-offline-outline" size={26} color={colors.danger} />
       </View>
-      <Text variant="subheading" style={styles.centerText}>
+      <Text variant="subheading" style={[styles.centerText, { fontSize: 18, lineHeight: 24 }]}>
         {title ?? t('common.errorState.somethingWentWrong')}
       </Text>
       <Text variant="body" tone="secondary" style={styles.centerText}>
@@ -112,7 +112,7 @@ export function LoadingState({ count = 3, layout = 'row' }: LoadingStateProps) {
     return (
       <View style={{ gap: 12 }} accessibilityLabel={t('common.loadingState.loading')} accessibilityRole="progressbar">
         {items.map((i) => (
-          <Skeleton key={i} height={72} radius={16} />
+          <Skeleton key={i} height={72} radius={24} />
         ))}
       </View>
     );
@@ -120,7 +120,7 @@ export function LoadingState({ count = 3, layout = 'row' }: LoadingStateProps) {
   return (
     <View style={styles.skeletonRow} accessibilityLabel={t('common.loadingState.loading')} accessibilityRole="progressbar">
       {items.map((i) => (
-        <Skeleton key={i} width={220} height={140} radius={16} />
+        <Skeleton key={i} width={220} height={140} radius={24} />
       ))}
     </View>
   );
