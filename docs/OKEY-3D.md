@@ -193,6 +193,7 @@ changed. The 2D table is still there.
 | View | `components/Table3D.tsx` | `GLView`, `assertWebGL2` + `withWebGL2Context`, draws only when the game, the selection or a drag changes (no frame loop). A failure switches to 2D with a note (`okey.table3d.failed`). |
 | Touch | `components/Rack3DTouch.tsx`, `TableView.tsx` | Invisible React Native targets over the 3D picture: rack slots (tap lifts, drag re-orders, drag up throws, empty slot takes the lifted tile; the finger carries a flat copy of the tile), draw pile, the corner I may take from, melds (when a tile is lifted) and the green cells where it fits. |
 | Setting | `client/tableViewPref.ts`, `OkeyTableScreen.tsx` | Table menu: "2D masaya geç" / "3D masaya geç", saved on the phone (AsyncStorage `okey:tableView:v1`). |
+| Switch animation | `render3d/intro.ts`, `scene.ts` `setIntro`, `Table3D.tsx`, `TableView.tsx` | 2D -> 3D from the menu: the flat table fades over a top-down 3D picture, the camera tilts down and moves in, my rack rises and its tiles stand up (~1.9 s). Tested timing. |
 
 Differences from the plan, found while building:
 
@@ -209,7 +210,14 @@ Differences from the plan, found while building:
 - **The two near corners (my discards and the left player's, which I may take) are pulled in** (z 0.43 instead of 0.50) so they stay above the
   seat plate and the number pill.
 - **Tiles on the felt are 1.2× the rack tiles** (cells 3.6 × 5.2 cm, rows 5.8 cm apart) so melds stay readable from the steeper camera.
-- No animations yet (phase 3D-3): tiles jump to their new place. No tap-to-zoom on the other players' melds.
+- **2D -> 3D switch animation** (added after the owner saw an example video: "Yap ve merge et"). Plays only when the player switches from the
+  2D table to the 3D table in the table menu, never when a table opens in 3D. The flat table stays on top, untouchable, until the 3D
+  picture is ready (so no loading screen), then fades out in 0.35 s over a 3D picture of the same game seen from straight above (88°); the
+  camera then tilts down to 40° and moves in over 1.5 s while my rack slides up from below and its tiles stand up from lying on their
+  backs, one column after another from the left. One picture per screen frame only for those ~2 s, then back to drawing on change. No touch
+  targets are reported during the move (they would point at moving tiles). Timing is pure and tested (`render3d/intro.ts`); the scene takes
+  it through `setIntro(t)`; the store counts switches (`tableViewPref.ts` `intro`). Switching 3D -> 2D has no animation.
+- No other animations yet (phase 3D-3): tiles jump to their new place. No tap-to-zoom on the other players' melds.
 
 Budget (counted, not measured on a phone): about 18 draw calls (main pass: floor, table, shadows, table tiles, owner lines, green cells, 3 racks × 3;
 rack pass: wood, caps, tiles); tiles are 300-triangle rounded boxes, about 40-50k triangles in a full 101 hand plus the 6k table; textures

@@ -5,6 +5,7 @@ import type { OnTable } from '../../engine/types.ts';
 import type { Slot } from '../../engine/melds.ts';
 import { makeTile, okeyFor } from '../../engine/tiles.ts';
 import { BACK_CELL, CELL_UV, FACES, SIDE_CELL, STAR_FACE, cellOrigin, faceIndex, tileCell } from '../atlas.ts';
+import { INTRO_FADE_MS, INTRO_MOVE_MS, INTRO_START_PITCH, ease, introPitch, introTime, rackSlide, tileRise } from '../intro.ts';
 import { PROFILE, SLOT_STEP, TILE_W, liftedPose, slotPose } from '../rackShape.ts';
 import {
   CELL_W, DISCARD_SHOWN, MELD_D0, MELD_ROWS, PILE_SPOT, ROW_GAP, discardSpot, discardTiles, growthEnd, hiddenSlots, pileTiles, placeMelds3d,
@@ -141,4 +142,42 @@ test('camera: the table is drawn larger than with the old whole-table framing (n
   const half = Math.tan((c.fov * Math.PI) / 360) * c.aspect;
   const span = tangentOf(rad, [0.58, 0, 0.46]).x / half;
   assert.ok(span > 0.45, `the near meld row spans ${span.toFixed(2)} of the half width`);
+});
+
+test('switch animation: starts from above with the rack below and the tiles lying down, ends exactly in the playing view', () => {
+  assert.equal(introTime(0), 0);
+  assert.equal(introTime(INTRO_FADE_MS), 0, 'the picture holds still while the flat table fades');
+  assert.equal(introTime(INTRO_FADE_MS + INTRO_MOVE_MS), 1);
+  assert.equal(introTime(1e9), 1);
+  assert.equal(introPitch(0), INTRO_START_PITCH);
+  assert.equal(introPitch(1), CAMERA_PITCH);
+  assert.equal(rackSlide(0), 1);
+  assert.equal(rackSlide(1), 0);
+  for (let col = 0; col < 15; col++) {
+    assert.equal(tileRise(0, col), 0);
+    assert.equal(tileRise(1, col), 1, `column ${col} stands up by the end`);
+  }
+  // the left column stands up first, and everything moves only forward
+  assert.ok(tileRise(0.5, 0) > tileRise(0.5, 14));
+  let last = { pitch: Infinity, slide: Infinity, rise: -Infinity };
+  for (let i = 0; i <= 100; i++) {
+    const t = i / 100;
+    const now = { pitch: introPitch(t), slide: rackSlide(t), rise: tileRise(t, 7) };
+    assert.ok(now.pitch <= last.pitch && now.slide <= last.slide && now.rise >= last.rise);
+    last = now;
+  }
+  assert.equal(ease(-1), 0);
+  assert.equal(ease(Number.NaN), 0);
+  assert.equal(ease(2), 1);
+});
+
+test('switch animation: the camera can be planned at every pitch the animation passes through', () => {
+  for (const [w, h, top, near] of [[844, 390, 38, 238], [667, 375, 38, 228], [1920, 1080, 40, 760]] as const) {
+    for (let i = 0; i <= 20; i++) {
+      const c = planCamera(w, h, { top, near }, introPitch(i / 20));
+      assert.ok(Number.isFinite(c.fov) && c.fov > 5 && c.fov < 150, `fov ${c.fov} at step ${i} on ${w}x${h}`);
+      assert.ok(Number.isFinite(c.offsetY) && c.fullHeight >= h);
+      assert.ok(c.position[1] > 0, 'the camera stays above the table');
+    }
+  }
 });

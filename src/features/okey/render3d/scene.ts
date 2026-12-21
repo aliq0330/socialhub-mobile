@@ -9,6 +9,7 @@ import type { PlayerView } from '../engine/view.ts';
 import { MELD_OWNER, TILE } from '../components/art.ts';
 import { BACK_CELL, CELL_UV, cellOrigin, tileCell } from './atlas.ts';
 import { CAP_DEPTH, CAP_PROFILE, PROFILE, RACK_WIDTH, SLOT_COUNT, SLOT_STEP, TILE_D, TILE_H, TILE_W, liftedPose, slotPose } from './rackShape.ts';
+import { introPitch, rackSlide, tileRise } from './intro.ts';
 import type { Rel } from './tableScene.ts';
 import {
   CELL_H, CELL_W, FLAT_SCALE, INDICATOR_SPOT, PILE_SPOT, TABLE_WIDTH, discardSpot, discardTiles, growthEnd, hiddenSlots, pileTiles, pileTop, placeMelds3d,
@@ -62,6 +63,8 @@ export interface OkeyScene {
   update(model: SceneModel): void;
   render(bufferW: number, bufferH: number): void;
   hits(): SceneHits;
+  /** The 2D -> 3D switch animation (intro.ts): 0 = seen from above with my rack below the screen, 1 = the playing view (the default). Call update() after it. */
+  setIntro(t: number): void;
   dispose(): void;
 }
 
@@ -351,9 +354,10 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
     new THREE.Vector3(x - hw, feltY, z - hd), new THREE.Vector3(x + hw, feltY, z - hd), new THREE.Vector3(x + hw, feltY, z + hd), new THREE.Vector3(x - hw, feltY, z + hd),
   ], pad);
 
+  let intro = 1;
   function setFrame(next: SceneFrame): void {
     frame = next;
-    const plan = planCamera(next.width, next.height, { top: next.bandTop, near: next.bandBottom });
+    const plan = planCamera(next.width, next.height, { top: next.bandTop, near: next.bandBottom }, introPitch(intro));
     camera.fov = plan.fov;
     camera.aspect = plan.aspect;
     camera.position.set(plan.position[0], feltY + plan.position[1], plan.position[2]);
@@ -363,7 +367,7 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
     camera.updateMatrixWorld(true);
     // my rack: in the 2D rack's place (a little taller, for the lifted tile), as large as fits, seen from the front
     const r = next.rack;
-    rackView = { x: r.x, y: r.y - 12, w: r.w, h: r.h + 12 };
+    rackView = { x: r.x, y: r.y - 12 + rackSlide(intro) * (r.h + 30), w: r.w, h: r.h + 12 };
     const aspect = rackView.w / rackView.h;
     rackCam.aspect = aspect;
     rackCam.fov = RACK_FOV;
@@ -478,8 +482,10 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
       if (id === null || id === next.hidden) return;
       const sel = id === next.selected;
       const p = sel ? liftedPose(slot) : slotPose(slot);
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(p.rx, 0, 0, 'YXZ');
+      // the switch animation: tiles lie on their backs and stand up one column after another
+      const up = tileRise(intro, slot % (SLOT_COUNT / 2));
+      dummy.position.set(p.x, p.y - 0.01 * (1 - up), p.z);
+      dummy.rotation.set(-Math.PI / 2 + (p.rx + Math.PI / 2) * up, 0, 0, 'YXZ');
       dummy.scale.setScalar(1);
       dummy.updateMatrix();
       myTiles.setMatrixAt(k, dummy.matrix);
@@ -567,5 +573,10 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
     glows.dispose();
   }
 
-  return { setFrame, update, render, hits, dispose };
+  function setIntro(t: number): void {
+    intro = Math.max(0, Math.min(1, t));
+    setFrame(frame);
+  }
+
+  return { setFrame, update, render, hits, setIntro, dispose };
 }
