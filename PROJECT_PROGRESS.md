@@ -1161,7 +1161,25 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1553/1553**; `npm run studio:check` 31/31; `npm run i18n:check` geçti; avatar ve içe aktarıcı lint 0 hata. **Görsel:** atölye görüntüleyicisinde ve uygulamanın giydirme yöntemiyle (gövde iskeletine bağlama + gizli deri maskesi, three.js, masaüstü Chromium yazılım WebGL) içe aktarılan dosyalarla önden, yandan, arkadan, yakından; Idle, Walking, Running, Sit_and_Drink, Cheer. Görüntüler sohbette sahibe gösterildi (repoya resim konmadı).
 - **Doğrulanmadı:** uygulamanın kendi Karakter ekranı (Expo web ya da telefon), Expo Go'da yükleme süresi ve kare hızı. Bilinen sınır: mont "üst" yuvasında, kazağın üstüne giyilemez (dış giyim yuvası yok); koşarken etek içi bir an görünüyor (koyu).
 
+## 10cc. 3D oda ifade çarkı (PUBG Mobile tarzı): tasarım tuvali (2026-12-21, dal `claude/friendly-maxwell-7flywk`, sahibin isteği: "3d odalarda emoji secim ekranlarını pubg mobiledaki gibi yapmak mümkün mü bunun için tuvalde ornek göster ... 3 d odalarda ekranlar nasıl görünmeli örnekler göster ve bu görseldeki gibi de yap göster")
+- **Durum:** tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). Tuval: "3D oda ifade çarkı ve ekranları" (https://claude.ai/artifact/QXPK3AmjUJoKHiHQh4Ge1A, yalnız sahibine açık).
+- **Panolar:** denenebilir prototip (basılı tut → kaydır → bırak ya da dokunup seç; Emoji / Hareket sekmeleri); sahibin gönderdiği görseldeki 8 dilimli çark; dikey oda ekranları (boşta, Hareket çarkı, emoji gönderildi, sohbet, kişiler); yatay seçenek (boşta, çark açık).
+- **Araştırma (yalnız üçüncü taraf kaynaklar):** PUBG Mobile'da maçta gülen yüz simgesine dokununca ifade menüsü açılıyor; konsolda basılı tut → yönlendir → bırak. Telefonda sürükle-bırak olduğu **doğrulanamadı**; o hareket bizim önerimiz.
+- **Uygulanırsa gerekenler (sahibin onayı bekleniyor):**
+  - İfade düğmesi üstteki ikinci sıradan sağ alta taşınır: onaylı düzen "H" (RULES.md C.9) değişir, kural da güncellenir.
+  - **Emoji sekmesi yeni özellik:** baş üstü balon uygulamada yok (bugün 9 hareket var; yalnız kalp ve konfeti parçacık gösteriyor). Yeni ifade kimlikleri, 3D görünümde balon ve yürürken iptal olmama gerekir. Veritabanı değişikliği gerekmediği koddan beklenir, **doğrulanmadı**.
+  - Hareket sekmesinde 8 dilim: bugünkü `heart` Emoji sekmesindeki "Kalp"e devredilir, diğer 8 hareket kalır.
+  - Sürükleme `react-native-gesture-handler` ile (C.7); çark açıkken joystick çalışmalı.
+  - Sohbet sayfasındaki hızlı emoji sırası tuval önerisidir. Yatay ekran ayrı karar: uygulama dikey (`app.json`).
+- **Doğrulandı:** panoların yerel Chromium önizlemesi (sekmeler joystick'e biniyordu, düzeltildi); prototipin seçim mantığı Node'da (8 dilime sürükleme, kısa dokunuş, ortaya bırakıp vazgeçme). **Doğrulanmadı:** tuvalin Play modunda gerçek dokunmayla deneme, telefonda görünüm; `tsc`/`npm test` çalıştırılmadı (kod değişmedi). Oda arka planı ekran görüntüsü değil, çizimdir; kişi ve mesajlar örnektir.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-21 (yirmi dokuzuncu kayıt)
+- **Görev:** 3D odalar için PUBG Mobile tarzı ifade çarkı ve oda ekranları tasarım tuvali (bölüm 10cc).
+- **Önemli dosyalar:** yalnız `PROJECT_PROGRESS.md` (tasarım claude.ai tuvalinde).
+- **Son durum:** kod değişmedi; uygulamaya geçiş sahibin seçim/onayını bekliyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi sekizinci kayıt)
 - **Görev:** Kadın için Meshy ile puf mont üretildi, Giysi Atölyesi motoruyla bedene oturtuldu, listeye eklendi (bölüm 10cb); sahibin "listeye ekle ve merge et" onayıyla.
 - **Önemli dosyalar:** `assets/avatars/clothes/female_top_navy_puffer_coat*`, `src/features/avatar/creator3d/{engine/types.ts,engine/clothes.ts,runtime/avatarAssets.ts,__tests__/avatars.test.ts}`, çeviriler, `tools/garment-studio/src/import/{registry,cli}.ts`, `tools/garment-studio/__tests__/import.test.ts`, `RULES.md` M.3/M.5, `docs/AVATAR-CREATOR.md`, `docs/GARMENT-STUDIO.md`, `assets/avatars/THIRD_PARTY.md`.
