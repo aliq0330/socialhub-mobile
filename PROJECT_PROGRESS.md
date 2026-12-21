@@ -1172,6 +1172,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
   - Sürükleme `react-native-gesture-handler` ile (C.7); çark açıkken joystick çalışmalı.
   - Sohbet sayfasındaki hızlı emoji sırası tuval önerisidir. Yatay ekran ayrı karar: uygulama dikey (`app.json`).
 - **Doğrulandı:** panoların yerel Chromium önizlemesi (sekmeler joystick'e biniyordu, düzeltildi); prototipin seçim mantığı Node'da (8 dilime sürükleme, kısa dokunuş, ortaya bırakıp vazgeçme). **Doğrulanmadı:** tuvalin Play modunda gerçek dokunmayla deneme, telefonda görünüm; `tsc`/`npm test` çalıştırılmadı (kod değişmedi). Oda arka planı ekran görüntüsü değil, çizimdir; kişi ve mesajlar örnektir.
+- **Düğme yerleşimi alternatifleri (2026-12-21, sahibin isteği: "Çark çok iyi ancak ekrandaki buton yerleşimleri nasıl olmalı peki alternatifler sun"):** çark onaylandı ("çok iyi"). Aynı tuvale beş denenebilir pano eklendi: Şimdiki (çark eklenmiş), A "Başparmak yayı" (önerilen), B "Sağ sütun", C "Sohbet önde", D "Sade". **Yerleşim seçimi bekleniyor**; kod değişmedi. A-D, RULES.md C.9'daki onaylı "H" düzenini değiştirir. Panolar yerel Chromium önizlemesiyle bakıldı; telefonda denenmedi.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-21 (yirmi dokuzuncu kayıt)
