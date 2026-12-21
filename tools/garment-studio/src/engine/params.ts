@@ -63,6 +63,14 @@ export interface FitParams {
   detail: number;
   /** tops: degrees the wearer's upper arms stand further from the body (the app turns them after every clip frame, `armSpread.ts`) */
   armSpread: number;
+  /** made from the body (`fromBody.ts`): height of the top opening (tops: the collar; bottoms: the waist); 0 = the default */
+  upperEdge: number;
+  /** made from the body: a skirt's widening, metres per metre down (an A-line) */
+  flare: number;
+  /** made from the body: quilted channels every this many metres (0 = plain cloth) */
+  quiltSpacing: number;
+  /** made from the body: how far a channel's crown stands out in the geometry (m) */
+  quiltDepth: number;
   strokes: Stroke[];
 }
 
@@ -83,7 +91,7 @@ export function defaultParams(slot: Slot): FitParams {
     rotY: 0, scale: 1, offsetX: 0, offsetY: 0, offsetZ: 0, widthScale: 1, depthScale: 1, limbAngle: 0, limbScale: 1, lengthScale: 1,
     triangles: 10000, ease: 0.009, hemEase: 0.01, looseness: 0.15, smooth: 10, drape: 0, straightEdges: true, thickEdges: true,
     hemCut: 0, sleeveCut: 0, legCut: 0, texture: 'source', tint: [1, 1, 1], knitColour: null, roughness: 0.9, metalness: 0,
-    textureSize: 1024, detail: 1, armSpread: 0, strokes: [],
+    textureSize: 1024, detail: 1, armSpread: 0, upperEdge: 0, flare: 0, quiltSpacing: 0, quiltDepth: 0, strokes: [],
   };
   switch (slot) {
     case 'top':

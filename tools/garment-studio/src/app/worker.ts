@@ -9,6 +9,7 @@ import { writeGarmentGlb, ID_PATTERN, type GarmentLook, type GarmentPackage } fr
 import { toBase64 } from '../engine/hide.ts';
 import { bakeAtlas, blendNormals, encodeDetail, flipGreen, sampleDetail, scaleDetail, type AtlasBake, type DetailBake, type DetailSamples, type Picture } from '../engine/bake.ts';
 import { knitPictures } from '../engine/knit.ts';
+import { bodyDefaults, makeFromBody, quiltPictures, type MadeGarment } from '../engine/fromBody.ts';
 import { FitError, geometryKey, LIMITS, type FitParams, type Slot } from '../engine/params.ts';
 import { FitJob, prepareSource, topologyKey, type FitResult, type UvMode } from '../engine/pipeline.ts';
 import { simplifierReady, simplifyMesh } from '../engine/simplify.ts';
@@ -36,6 +37,10 @@ const bodies = new Map<Sex, Promise<Body>>();
 /** the file of each slot, and its last fit */
 const files = new Map<Slot, Loaded>();
 const lastFits = new Map<Slot, { key: string; prm: string; result: FitResult }>();
+/** slots whose garment is made from the body (no file), and the last one made */
+const made = new Map<Slot, { key: string; prm: string; garment: MadeGarment } | null>();
+/** the navy of the puffer coat: a made garment's colour until the owner picks one */
+const MADE_COLOUR: [number, number, number] = [30, 38, 70];
 
 function fileOf(slot: Slot): Loaded {
   const l = files.get(slot);
@@ -185,7 +190,20 @@ function atlasBake(slot: Slot, prm: FitParams, seq: number): AtlasBake {
 
 const FLAT_NORMAL = [128, 128, 255];
 
+/** A garment made from the body: its own atlas, one colour (tinted) and the quilting as the normal map. */
+async function madePictures(slot: Slot, prm: FitParams, seq: number): Promise<Pictures> {
+  const g = made.get(slot);
+  if (!g) throw new Error('made: no garment made yet');
+  post({ t: 'progress', seq, stage: 'detail', f: 0.9 });
+  const S = prm.textureSize;
+  const colour = (prm.knitColour ?? MADE_COLOUR).map((c, k) => Math.min(255, c * prm.tint[k]!));
+  const q = quiltPictures(g.garment.mesh, await body(g.key.startsWith('male') ? 'male' : 'female'), g.garment.quilt, colour, 0.006 * prm.detail, S);
+  const [b, n] = await Promise.all([jpeg(fromPixels(S, q.base)), jpeg(fromPixels(S, q.normal))]);
+  return { base: b, normal: n, baseBytes: b.byteLength, normalBytes: n.byteLength, wrap: 'clamp', detail: { state: 'made', covered: q.covered, quilted: g.garment.quilt.spacing > 0 } };
+}
+
 async function pictures(slot: Slot, prm: FitParams, uvMode: UvMode, seq: number): Promise<Pictures> {
+  if (made.has(slot)) return madePictures(slot, prm, seq);
   const S = prm.textureSize;
   const loaded = fileOf(slot);
   const info = loaded.info;
@@ -265,6 +283,17 @@ function look(prm: FitParams, uvMode: UvMode): GarmentLook {
 }
 
 async function fit(seq: number, sex: Sex, slot: Slot, prm: FitParams): Promise<FitResult> {
+  if (made.has(slot)) {
+    const key = `${sex}/${slot}`;
+    const prmKey = geometryKey(prm);
+    const last = made.get(slot);
+    if (last && last.key === key && last.prm === prmKey) return last.garment.result;
+    await simplifierReady;
+    const b = await body(sex);
+    const garment = makeFromBody(b, slot, prm, (stage, f) => post({ t: 'progress', seq, stage, f }));
+    made.set(slot, { key, prm: prmKey, garment });
+    return garment.result;
+  }
   const loaded = fileOf(slot);
   const key = `${sex}/${slot}`;
   const last = lastFits.get(slot);
@@ -308,6 +337,7 @@ async function handle(m: ToWorker): Promise<void> {
       };
       files.set(m.slot, { src, info, picture, normalPicture, jobs: new Map(), prepared, samples: null, baked: null, atlas: null, pixels: null });
       lastFits.delete(m.slot);
+      made.delete(m.slot);
       post({ t: 'loaded', seq: m.seq, info });
       return;
     }
@@ -322,14 +352,30 @@ async function handle(m: ToWorker): Promise<void> {
       post({ t: 'fitted', seq: m.seq, mesh }, [mesh.pos.buffer, mesh.nor.buffer, mesh.uv.buffer, mesh.index.buffer, mesh.joints.buffer, mesh.weights.buffer, mesh.gap.buffer, mesh.hidden.buffer]);
       return;
     }
+    case 'make': {
+      if (m.slot !== 'top' && m.slot !== 'bottom') throw new Error('only a top or a bottom is made from the body');
+      const b = await body(m.sex);
+      files.delete(m.slot);
+      lastFits.delete(m.slot);
+      made.set(m.slot, null);
+      const d = bodyDefaults(b, m.slot);
+      const info: SourceInfo = {
+        fileName: m.slot === 'top' ? 'Bedenden üretildi (üst)' : 'Bedenden üretildi (alt)',
+        triangles: 0, workingTriangles: 0, hasUv: true, hasPicture: false, hasNormalPicture: false, meanColour: MADE_COLOUR,
+        size: [0, 0, 0], made: d,
+      };
+      post({ t: 'loaded', seq: m.seq, info });
+      return;
+    }
     case 'unload': {
       files.delete(m.slot);
+      made.delete(m.slot);
       lastFits.delete(m.slot);
       post({ t: 'unloaded', seq: m.seq });
       return;
     }
     case 'pictures': {
-      const uvMode = lastFits.get(m.slot)?.result.uvMode ?? (m.prm.texture === 'knit' ? 'knit' : 'source');
+      const uvMode = made.has(m.slot) ? 'atlas' : lastFits.get(m.slot)?.result.uvMode ?? (m.prm.texture === 'knit' ? 'knit' : 'source');
       const p = await pictures(m.slot, m.prm, uvMode, m.seq);
       post({ t: 'pictures', seq: m.seq, pictures: p }, [p.base, p.normal]);
       return;
@@ -352,7 +398,7 @@ async function handle(m: ToWorker): Promise<void> {
           sex: m.sex,
           names: m.meta.names,
           triangles: r.report.triangles,
-          source: { fileName: fileOf(m.slot).info.fileName, triangles: fileOf(m.slot).info.triangles },
+          source: made.has(m.slot) ? { fileName: 'made from the body', triangles: 0 } : { fileName: fileOf(m.slot).info.fileName, triangles: fileOf(m.slot).info.triangles },
           settings: { ...m.prm, look: lk },
           report: { ...r.report },
           createdAt: new Date().toISOString(),

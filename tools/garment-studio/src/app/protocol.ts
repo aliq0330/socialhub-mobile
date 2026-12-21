@@ -18,6 +18,8 @@ export interface SourceInfo {
   meanColour: [number, number, number];
   /** size of the file's bounding box, in its own units */
   size: [number, number, number];
+  /** made from the body ("Bedenden üret"): no file; the cut heights the sliders start at (m) */
+  made?: { upperEdge: number; sleeveCut: number; hemCut: number; legCut: number };
 }
 
 export interface FittedMesh {
@@ -39,6 +41,7 @@ export interface FittedMesh {
 export type DetailState =
   | { state: 'baked'; fileTriangles: number; texels: number; share: number; meanTiltDeg: number; conflicts: number; turned: number; ms: number }
   | { state: 'atlas'; fileTriangles: number; texels: number; share: number; meanTiltDeg: number; covered: number; used: number; ms: number }
+  | { state: 'made'; covered: number; quilted: boolean }
   | { state: 'off' | 'knit' | 'no_uv' | 'overlap' };
 
 export interface Pictures {
@@ -57,6 +60,7 @@ export interface PackageMeta {
 
 export type ToWorker =
   | { t: 'load'; seq: number; slot: Slot; file: ArrayBuffer; name: string }
+  | { t: 'make'; seq: number; sex: Sex; slot: Slot }
   | { t: 'unload'; seq: number; slot: Slot }
   | { t: 'fit'; seq: number; sex: Sex; slot: Slot; prm: FitParams }
   | { t: 'pictures'; seq: number; slot: Slot; prm: FitParams }

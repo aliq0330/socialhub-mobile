@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { loadBody, type Body } from '../src/engine/body.ts';
 import type { Mesh } from '../src/engine/mesh.ts';
+import { skirtJoinHeight } from '../src/engine/legs.ts';
 import { skinWeights, skirtWeights, type Skin } from '../src/engine/skin.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -79,6 +80,14 @@ function frontStretch(m: Mesh, posed: Float64Array): number {
   return worst;
 }
 
+test('the legs part above the lowest skin point between them (both bodies), below the hips', () => {
+  const male = loadBody('male', new Uint8Array(readFileSync(join(here, '..', '..', '..', 'assets', 'avatars', 'male.glb'))));
+  for (const b of [body, male]) {
+    const j = skirtJoinHeight(b);
+    assert.ok(j > b.lm.crotchY + 0.02 && j < b.lm.hipsY, `${b.sex}: ${j} (crotch ${b.lm.crotchY}, hips ${b.lm.hipsY})`);
+  }
+});
+
 test('a long coat: in a stride the front centre stays together (both thighs and the hips), the old weights split it', () => {
   const lm = body.lm;
   const coat = tube(lm.waistY, lm.crotchY - 0.3);
@@ -105,9 +114,9 @@ test('a long coat: in a stride the front centre stays together (both thighs and 
   assert.ok(n.has('Hips') && n.has('LeftUpLeg') && n.has('RightUpLeg'), [...n].join(','));
 });
 
-test('a short top (hem above the crotch) keeps exactly the nearest-vertex weights', () => {
+test('a short top (hem above where the legs part) keeps exactly the nearest-vertex weights', () => {
   const lm = body.lm;
-  const top = tube(lm.waistY + 0.1, lm.crotchY + 0.02);
+  const top = tube(lm.waistY + 0.1, skirtJoinHeight(body) + 0.01);
   const nearest = skinWeights(top.pos, body, 'top');
   const sk = skirtWeights(top, nearest, body);
   assert.equal(sk.blended, 0);

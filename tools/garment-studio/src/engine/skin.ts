@@ -4,6 +4,7 @@
  * follows the head (blending into the neck and upper back where it hangs below the head).
  */
 import type { Body } from './body.ts';
+import { skirtJoinHeight } from './legs.ts';
 import { adjacency, smoothstep, type Mesh } from './mesh.ts';
 import type { Slot } from './params.ts';
 
@@ -94,7 +95,8 @@ export const SKIRT = { depth: 0.04, centre: 0.24, rounds: 6 } as const;
  */
 export function skirtWeights(m: Mesh, skin: Skin, body: Body, rounds: number = SKIRT.rounds): { skin: Skin; blended: number } {
   const nv = m.pos.length / 3;
-  const c = body.lm.crotchY;
+  // where the two legs part (the landmark crotchY is the lowest skin point between them, lower on these bodies)
+  const c = skirtJoinHeight(body);
   const below: number[] = [];
   for (let v = 0; v < nv; v += 1) if (m.pos[v * 3 + 1]! < c) below.push(v);
   if (!below.length) return { skin, blended: 0 };

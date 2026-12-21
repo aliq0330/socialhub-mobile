@@ -28,7 +28,7 @@ const SLOTS_TR: Record<Slot, string> = { top: 'Üst', bottom: 'Alt', shoes: 'Aya
 const SEX_TR: Record<Sex, string> = { female: 'Kadın', male: 'Erkek' };
 const STAGES: Record<string, string> = {
   read: 'Dosya okunuyor', prepare: 'Hazırlanıyor', place: 'Yerleştiriliyor', layer: 'Dış yüzey ayrılıyor', reduce: 'Sadeleştiriliyor',
-  fit: 'Bedene oturtuluyor', cut: 'Kenarlar temizleniyor', skin: 'İskelete bağlanıyor', done: 'Hazır', pictures: 'Dokular', detail: 'Detay işleniyor', package: 'Paketleniyor',
+  fit: 'Bedene oturtuluyor', region: 'Beden bölgesi kesiliyor', offset: 'Deriden ayrılıyor', cut: 'Kenarlar temizleniyor', skin: 'İskelete bağlanıyor', done: 'Hazır', pictures: 'Dokular', detail: 'Detay işleniyor', package: 'Paketleniyor',
 };
 const fmt = (v: number, d: number) => v.toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
 const kb = (b: number) => `${fmt(b / 1024, 0)} KB`;
@@ -81,6 +81,12 @@ const V = (): SlotView => views[state.slot];
 const namesOf = (slot: Slot): Names => (state.names[slot] ??= { tr: '', en: '', suffix: '', touched: false });
 const paramsOf = (slot: Slot): FitParams => (slot === state.slot ? prm : state.params[slot] ?? defaultParams(slot));
 const wornSlots = (): Slot[] => SLOTS.filter((s) => views[s].info);
+/** the slot's garment is made from the body ("Bedenden üret"), not read from a file */
+const isMade = (slot: Slot = state.slot): boolean => !!views[slot].info?.made;
+/** a made garment's cut heights and the slot's name of the default, for the sliders that start at the body's defaults */
+const MADE_CUTS = ['upperEdge', 'hemCut', 'sleeveCut', 'legCut'] as const;
+/** the marker kept in IndexedDB for a slot whose garment is made from the body (no file to keep) */
+const MADE_MARK = '#made';
 
 function loadSaved(raw: unknown): void {
   if (!raw || typeof raw !== 'object') return;
@@ -235,7 +241,8 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme
 function renderStatus(): void {
   const { info, fitted } = V();
   const chips: string[] = [];
-  if (info) chips.push(`<span class="chip">${esc(SLOTS_TR[state.slot])}: ${esc(info.fileName)} · <b class="num">${fmt(info.triangles, 0)}</b> üçgen</span>`);
+  if (info?.made) chips.push(`<span class="chip">${esc(SLOTS_TR[state.slot])}: bedenden üretildi</span>`);
+  else if (info) chips.push(`<span class="chip">${esc(SLOTS_TR[state.slot])}: ${esc(info.fileName)} · <b class="num">${fmt(info.triangles, 0)}</b> üçgen</span>`);
   else if (wornSlots().length) chips.push(`<span class="chip">${esc(SLOTS_TR[state.slot])} yuvası boş · Dosya ile ekle</span>`);
   const others = wornSlots().filter((s) => s !== state.slot);
   if (others.length) chips.push(`<span class="chip">Giyili: ${esc(others.map((s) => SLOTS_TR[s]).join(', '))}</span>`);
@@ -272,6 +279,12 @@ function detailNote(): string {
   if (!info || !d) return '';
   if (d.state === 'no_uv') return '<p class="note">Dosyada UV yok: dikiş ve kıvrım detayı dokuya işlenemez.</p>';
   if (d.state === 'knit') return '<p class="note">Örgü seçiliyken dosyanın dikiş detayı işlenmez (örgünün kendi deseni var).</p>';
+  if (d.state === 'made') {
+    const pct = `%${fmt(d.covered * 100, 0)}`;
+    return `<p class="note">${esc(d.quilted
+      ? `Giysi bedenden üretildi: kapitone kanalları ve fermuar normal haritaya çizildi (kanallar düz ve eşit aralıklı) · doku alanı ${pct}. Detay kaydırıcısı kabartmanın gücüdür.`
+      : `Giysi bedenden üretildi: düz kumaş · doku alanı ${pct}. Kapitone için Kapitone aralığını aç.`)}</p>`;
+  }
   if (d.state === 'overlap') return '<p class="note">Dosyanın UV\'leri kumaşın birçok yerini dokunun aynı noktasına koyuyor: detay işlenemedi, normal harita dosyanınki (yoksa düz).</p>';
   if (d.state !== 'atlas' && d.state !== 'baked') return '<p class="note">Detay kapalı.</p>';
   const pct = (x: number) => `%${fmt(x * 100, 0)}`;
@@ -291,7 +304,9 @@ function detailNote(): string {
 function pictureKey(slot: Slot, p: FitParams): string {
   const v = views[slot];
   // the detail map and the atlas pictures follow the garment's parts and triangle budget (the topology settings), not the fit
-  const topo = (p.detail > 0 && v.fitted?.uvMode === 'source') || v.fitted?.uvMode === 'atlas' ? [state.sex, slot, ...TOPOLOGY_KEYS.map((k) => p[k])] : null;
+  // a made garment's pictures are drawn on its finished mesh: every change of its shape makes them again
+  const topo = v.info?.made ? [state.sex, slot, geometryKey(p)]
+    : (p.detail > 0 && v.fitted?.uvMode === 'source') || v.fitted?.uvMode === 'atlas' ? [state.sex, slot, ...TOPOLOGY_KEYS.map((k) => p[k])] : null;
   return JSON.stringify([v.fileSeq, v.fitted?.uvMode, p.tint, p.knitColour, p.textureSize, p.texture, p.detail, topo]);
 }
 
@@ -399,6 +414,53 @@ async function openFile(name: string, bytes: ArrayBuffer, remember: boolean, slo
   }
 }
 
+/**
+ * "Bedenden üret": the slot's garment is made from the body itself (a top or a bottom), no file. Its cut heights start at the
+ * body's defaults when the slot's settings have none.
+ */
+async function makeIn(slot: Slot, remember: boolean): Promise<void> {
+  if (slot !== 'top' && slot !== 'bottom') {
+    toast('Bedenden yalnız üst ve alt giysi üretilir.', true);
+    return;
+  }
+  try {
+    const m = await call<'loaded'>({ t: 'make', sex: state.sex, slot }, [], busy);
+    const v = views[slot];
+    v.info = m.info;
+    v.fileSeq += 1;
+    v.lastGeom = v.lastPictures = '';
+    v.detailState = null;
+    v.fitted = null;
+    v.pictureBytes = { base: 0, normal: 0 };
+    const d = m.info.made!;
+    const p = { ...paramsOf(slot) };
+    let filled = false;
+    for (const k of MADE_CUTS) if (!p[k]) {
+      p[k] = d[k];
+      filled = true;
+    }
+    if (filled) {
+      if (slot === state.slot) setParams(p, true);
+      else state.params[slot] = p;
+      persist();
+    }
+    $('drop').style.display = 'none';
+    if (remember) void keepFile(`slot:${slot}`, MADE_MARK, new ArrayBuffer(0));
+    if (!namesOf(slot).touched && !namesOf(slot).en) {
+      state.names[slot] = { tr: '', en: '', suffix: '', touched: false };
+      persist();
+    }
+    renderSlots();
+    renderStatus();
+    if (slot === state.slot) renderPane();
+    await refit(slot);
+    if (slot === state.slot) viewer.shot('front');
+  } catch (e) {
+    busy('', 0);
+    toast(`${SLOTS_TR[slot]}: bedenden üretilemedi: ${e instanceof Error ? e.message : String(e)}`, true);
+  }
+}
+
 /** Takes the slot's garment off the body and closes its file (its settings and names stay). */
 async function closeSlot(slot: Slot): Promise<void> {
   const v = views[slot];
@@ -429,7 +491,7 @@ function renderSlots(): void {
   for (const b of $('slot').querySelectorAll<HTMLButtonElement>('button[data-v]')) {
     const has = !!views[b.dataset.v as Slot]?.info;
     b.classList.toggle('has', has);
-    b.title = has ? `${SLOTS_TR[b.dataset.v as Slot]}: ${views[b.dataset.v as Slot].info!.fileName}` : `${SLOTS_TR[b.dataset.v as Slot]}: boş`;
+    b.title = has ? `${SLOTS_TR[b.dataset.v as Slot]}: ${views[b.dataset.v as Slot].info!.made ? 'bedenden üretildi' : views[b.dataset.v as Slot].info!.fileName}` : `${SLOTS_TR[b.dataset.v as Slot]}: boş`;
   }
 }
 
@@ -493,13 +555,16 @@ function pressed(groupId: string, v: string): void {
 function sliderRow(s: Slider): string {
   const v = prm[s.key] as number;
   const d = defaultParams(state.slot)[s.key] as number;
-  const off = !!s.cut && v === 0;
-  const shown = off ? s.cut!.on(state.slot) : v;
+  const made = V().info?.made;
+  // a made garment's cut heights are always on: 0 means the body's default
+  const off = !!s.cut && v === 0 && !made;
+  const madeDefault = made && (MADE_CUTS as readonly string[]).includes(s.key) ? made[s.key as (typeof MADE_CUTS)[number]] : 0;
+  const shown = off ? s.cut!.on(state.slot) : v === 0 && madeDefault ? madeDefault : v;
   const p = ((shown - s.min) / (s.max - s.min)) * 100;
   const changed = Math.abs(v - d) > s.step / 2;
   return `<div class="row${changed ? ' changed' : ''}${off ? ' off' : ''}" data-k="${s.key}">
     <div class="top"><label for="r-${s.key}">${esc(s.label)}</label>
-      ${s.cut ? `<span class="sw"><input type="checkbox" data-cut="${s.key}" ${off ? '' : 'checked'} aria-label="${esc(s.label)} kesimi">Kes</span>` : ''}
+      ${s.cut && !made ? `<span class="sw"><input type="checkbox" data-cut="${s.key}" ${off ? '' : 'checked'} aria-label="${esc(s.label)} kesimi">Kes</span>` : ''}
       <button class="reset" data-reset="${s.key}" aria-label="${esc(s.label)} varsayılan">Sıfırla</button>
       <span class="val"><input class="num" inputmode="decimal" id="n-${s.key}" data-num="${s.key}" value="${off ? '—' : fmt(shown * s.scale, s.digits)}" ${off ? 'disabled' : ''} aria-label="${esc(s.label)} değeri"><span class="unit">${esc(s.unit)}</span></span>
     </div>
@@ -511,25 +576,48 @@ function sliderRow(s: Slider): string {
 function renderPane(): void {
   const { info, fitted, pictureBytes, fitMs } = V();
   const tab = state.tab;
+  const made = !!info?.made;
+  const canMake = state.slot === 'top' || state.slot === 'bottom';
   for (const b of $('tabs').querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-selected', String(b.dataset.v === tab));
   const slot = state.slot;
   let html = '';
   if (tab === 'place') {
-    html += `<p class="note">Otomatik yerleşimin üstüne ince ayar. Ölçek ve konum ${esc(SLOTS_TR[slot].toLocaleLowerCase('tr'))} için bedenden ölçülür.</p>`;
-    html += slidersFor('place', slot).map(sliderRow).join('');
-    if (info) html += `<div class="actions"><button class="btn" data-act="close">${esc(SLOTS_TR[slot])} giysisini çıkar</button></div>`;
-    else html += `<p class="note">${esc(SLOTS_TR[slot])} yuvası boş. Dosya ile bir GLB aç: diğer yuvalardaki giysiler üstünde kalır.</p>`;
+    if (made) html += `<p class="note">Bu giysi bedenden üretildi: biçimi bedenin kendi yüzeyi, yerleştirme gerekmez. Boyları Kesim, bolluğu Oturtma, rengi ve kapitoneyi Görünüm sekmesinde ayarla.</p>`;
+    else {
+      html += `<p class="note">Otomatik yerleşimin üstüne ince ayar. Ölçek ve konum ${esc(SLOTS_TR[slot].toLocaleLowerCase('tr'))} için bedenden ölçülür.</p>`;
+      html += slidersFor('place', slot).map(sliderRow).join('');
+    }
+    const makeBtn = canMake ? `<button class="btn" data-act="make">${made ? 'Bedenden yeniden üret' : 'Bedenden üret'}</button>` : '';
+    if (info) html += `<div class="actions"><button class="btn" data-act="close">${esc(SLOTS_TR[slot])} giysisini çıkar</button>${made ? makeBtn : ''}</div>`;
+    else {
+      html += `<p class="note">${esc(SLOTS_TR[slot])} yuvası boş. Dosya ile bir GLB aç${canMake ? ' ya da giysiyi bedenden üret (dosya gerekmez: bedenin kendi yüzeyinden, düz kesimli)' : ''}: diğer yuvalardaki giysiler üstünde kalır.</p>`;
+      if (makeBtn) html += `<div class="actions">${makeBtn}</div>`;
+    }
   } else if (tab === 'fit') {
     const ps = PRESETS.filter((p) => p.slots.includes(slot));
     if (ps.length) html += `<div class="presets">${ps.map((p) => `<button class="btn" data-preset="${p.id}">${esc(p.label)}</button>`).join('')}</div>`;
-    html += slidersFor('fit', slot).map(sliderRow).join('');
+    html += slidersFor('fit', slot, made).map(sliderRow).join('');
   } else if (tab === 'cut') {
-    const rows = slidersFor('cut', slot);
-    if (slot === 'top' || slot === 'bottom') {
+    const rows = slidersFor('cut', slot, made);
+    if (made) html += '<p class="note">Bedenden üretilen giysi tam düz düzlemlerle kesilir; boylar bedenin ölçülerinden başlar.</p>';
+    if ((slot === 'top' || slot === 'bottom') && !made) {
       html += `<div class="row"><div class="top"><label for="se">Düz kenarlar</label><span class="sw"><input type="checkbox" id="se" data-bool="straightEdges" ${prm.straightEdges ? 'checked' : ''}></span></div><div class="hint">Yaka, etek ve kol ağızlarındaki tırtıklı kenarı düzgün bir çizgiyle keser; en çok 6 mm, kenardaki dikişli şerit kalır.</div></div>`;
-      html += `<div class="row"><div class="top"><label for="te">Kalın kenarlar</label><span class="sw"><input type="checkbox" id="te" data-bool="thickEdges" ${prm.thickEdges ? 'checked' : ''}></span></div><div class="hint">Yaka, etek ve kol ağızlarını kumaşın kalınlığı kadar yuvarlak kıvırır; kalınlık dosyadan ölçülür. Şerit bütçenin üstüne eklenir; 12 000 sınırına sığmazsa daha az sıra (bütçeyi düşürünce daha yuvarlak).</div></div>`;
+    }
+    if (slot === 'top' || slot === 'bottom') {
+      html += `<div class="row"><div class="top"><label for="te">Kalın kenarlar</label><span class="sw"><input type="checkbox" id="te" data-bool="thickEdges" ${prm.thickEdges ? 'checked' : ''}></span></div><div class="hint">${made
+        ? 'Yaka, etek ve kol ağızlarını yuvarlak kıvırır: kapitoneli giyside 8 mm, düz kumaşta 4 mm.'
+        : 'Yaka, etek ve kol ağızlarını kumaşın kalınlığı kadar yuvarlak kıvırır; kalınlık dosyadan ölçülür.'} Şerit bütçenin üstüne eklenir; 12 000 sınırına sığmazsa daha az sıra (bütçeyi düşürünce daha yuvarlak).</div></div>`;
     }
     html += rows.length ? rows.map(sliderRow).join('') : '<p class="note">Bu yuvada kesim yok: ayakkabı ve saç olduğu gibi kalır.</p>';
+  } else if (tab === 'look' && made) {
+    const c = prm.knitColour ?? info!.meanColour;
+    html += `<div class="colour"><input type="color" id="knitc" value="${hex(c)}" aria-label="Kumaş rengi"><div><div style="font-weight:500">Kumaş rengi</div><div class="note">${prm.knitColour ? 'Seçilen renk' : 'Lacivert (varsayılan)'}</div></div>
+      ${prm.knitColour ? '<button class="btn" data-act="meancolour">Varsayılana dön</button>' : ''}</div>`;
+    html += `<div class="sub">Doku boyutu</div><div class="seg" role="group" aria-label="Doku boyutu">
+      <button data-size="512" aria-pressed="${prm.textureSize === 512}">512 px</button><button data-size="1024" aria-pressed="${prm.textureSize === 1024}">1024 px</button></div>`;
+    html += slidersFor('look', slot, true).map(sliderRow).join('');
+    html += detailNote();
+    if (pictureBytes.base) html += `<p class="note">Dokular: renk ${kb(pictureBytes.base)} · normal ${kb(pictureBytes.normal)} (her biri en çok ${kb(LIMITS.maxPictureBytes)})</p>`;
   } else if (tab === 'look') {
     const knitOk = slot === 'top';
     html += `<div class="sub">Doku kaynağı</div><div class="seg" role="group" aria-label="Doku kaynağı">
@@ -577,7 +665,7 @@ function checks(): Array<[boolean, string, string]> {
   const id = garmentId(state.sex, state.slot, n.suffix);
   const r = fitted?.report;
   return [
-    [!!info, 'Giysi dosyası açıldı', info ? `${info.fileName}` : 'Önce bir GLB aç'],
+    [!!info, info?.made ? 'Bedenden üretildi' : 'Giysi dosyası açıldı', info ? (info.made ? 'Dosya yok: bedenin kendi yüzeyi' : `${info.fileName}`) : 'Önce bir GLB aç ya da bedenden üret'],
     [!!fitted && !busyStage, 'Oturtma bitti', fitted ? `${fmt(r!.triangles, 0)} üçgen` : ''],
     [!!r && r.triangles <= LIMITS.maxTriangles, `En çok ${fmt(LIMITS.maxTriangles, 0)} üçgen`, ''],
     [!!fitted && fitted.glbBytes <= LIMITS.maxGlbBytes, `GLB en çok ${kb(LIMITS.maxGlbBytes)}`, fitted ? kb(fitted.glbBytes) : ''],
@@ -753,6 +841,7 @@ $('pane').addEventListener('click', (e) => {
     renderPane();
     void refit();
   } else if (d.act === 'close') void closeSlot(state.slot);
+  else if (d.act === 'make') void makeIn(state.slot, true);
   else if (d.act === 'send') void send();
   else if (d.act === 'download') void download();
   else if (d.del) void removeSent(d.del, b);
@@ -834,6 +923,7 @@ addEventListener('keydown', (e) => {
 
 const fileInput = $<HTMLInputElement>('file');
 for (const id of ['open', 'open2']) $(id).addEventListener('click', () => fileInput.click());
+$('make2').addEventListener('click', () => void makeIn(state.slot === 'top' || state.slot === 'bottom' ? state.slot : 'top', true));
 fileInput.addEventListener('change', async () => {
   const f = fileInput.files?.[0];
   fileInput.value = '';
@@ -1099,7 +1189,8 @@ async function start(hotData: unknown): Promise<void> {
   // each slot's kept file, the chosen slot first; the page's one file from before the slots had their own goes to the chosen slot
   for (const s of [state.slot, ...SLOTS.filter((x) => x !== state.slot)]) {
     const kept = await keptFile(`slot:${s}`);
-    if (kept) await openFile(kept.name, kept.bytes, false, s);
+    if (kept?.name === MADE_MARK) await makeIn(s, false);
+    else if (kept) await openFile(kept.name, kept.bytes, false, s);
   }
   if (!wornSlots().length) {
     const old = await keptFile('last');
