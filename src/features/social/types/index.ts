@@ -32,6 +32,8 @@ export interface Post {
   body: string;
   visibility: PostVisibility;
   community: CommunityRef | null;
+  /** The venue the author tagged the post with (a venue type id), if any. */
+  venueId: string | null;
   media: PostMedia[];
   likeCount: number;
   commentCount: number;

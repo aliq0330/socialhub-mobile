@@ -54,6 +54,7 @@ export function mapPost(v: unknown): Post | null {
     body: str(o.body) ?? '',
     visibility,
     community: mapCommunity(o.community),
+    venueId: str(o.venue_id),
     media: (Array.isArray(o.media) ? o.media : []).map(mapMedia).filter((m): m is PostMedia => m !== null),
     likeCount: num(o.like_count),
     commentCount: num(o.comment_count),

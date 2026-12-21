@@ -49,7 +49,7 @@ interface ListRowProps {
   accessibilityLabel?: string;
 }
 
-/** One row of a ListGroup: 44 pt icon box, 14 px title, 12 px line under it, at least 56 high. */
+/** One row of a ListGroup: 44 pt icon box, 14 px title, 12 px line under it, at least 72 high (56 of content, as in the design). */
 export function ListRow({ title, subtitle, value, icon, iconColor, leading, onPress, trailing, chevron = true, danger, disabled, accessibilityLabel }: ListRowProps) {
   const { colors } = useTheme();
   const body = (
@@ -74,7 +74,7 @@ export function ListRow({ title, subtitle, value, icon, iconColor, leading, onPr
       {onPress && chevron && !trailing ? <Icon name="chevron-right" size={18} color={colors.textSecondary} /> : null}
     </>
   );
-  const row = { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, minHeight: 56, opacity: disabled ? 0.5 : 1 } as const;
+  const row = { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, minHeight: 72, opacity: disabled ? 0.5 : 1 } as const;
   if (!onPress) return <View style={row}>{body}</View>;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} disabled={disabled} onPress={onPress} style={({ pressed }) => [row, pressed && { opacity: 0.7 }]}>

@@ -10,7 +10,7 @@ function locale(language?: Language): string {
   return INTL_LOCALES[language ?? getActiveLanguage()];
 }
 
-export type DateStyle = 'short' | 'medium' | 'long' | 'weekday' | 'monthYear' | 'dayNumber' | 'monthShort' | 'weekdayShort';
+export type DateStyle = 'short' | 'medium' | 'long' | 'weekday' | 'monthYear' | 'dayNumber' | 'monthShort' | 'weekdayShort' | 'weekdayLong';
 
 const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   short: { day: 'numeric', month: 'numeric', year: 'numeric' },
@@ -21,6 +21,7 @@ const DATE_OPTIONS: Record<DateStyle, Intl.DateTimeFormatOptions> = {
   dayNumber: { day: 'numeric' },
   monthShort: { month: 'short' },
   weekdayShort: { weekday: 'short' },
+  weekdayLong: { weekday: 'long' },
 };
 
 export function formatDate(value: Date | string | number, style: DateStyle = 'long', language?: Language, timeZone?: string): string {
@@ -76,4 +77,22 @@ export function formatRelative(iso: string | number | Date, now: number = Date.n
   if (abs < 45) return translateIn(lang, 'common.time.justNow');
   const [unit, count] = abs < 3600 ? (['minutes', Math.round(abs / 60)] as const) : abs < 86_400 ? (['hours', Math.round(abs / 3600)] as const) : (['days', Math.round(abs / 86_400)] as const);
   return translateIn(lang, `common.time.${past ? 'ago' : 'in'}.${unit}`, { count });
+}
+
+/**
+ * The short age used in lists: "Just now", "12 min", "3 h", "Yesterday", then the weekday name, then the date. Days are
+ * counted by the calendar in the viewer's time zone, not by 24-hour blocks.
+ */
+export function formatAge(iso: string | number | Date, now: number = Date.now(), language?: Language): string {
+  const lang = language ?? getActiveLanguage();
+  const then = new Date(iso);
+  const seconds = Math.max(0, Math.round((now - then.getTime()) / 1000));
+  if (seconds < 45) return translateIn(lang, 'common.time.justNow');
+  if (seconds < 3600) return translateIn(lang, 'common.time.short.minutes', { count: Math.max(1, Math.round(seconds / 60)) });
+  const dayOf = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const days = Math.round((dayOf(new Date(now)) - dayOf(then)) / 86_400_000);
+  if (days === 0) return translateIn(lang, 'common.time.short.hours', { count: Math.max(1, Math.floor(seconds / 3600)) });
+  if (days === 1) return translateIn(lang, 'common.time.yesterday');
+  if (days < 7) return formatDate(then, 'weekdayLong', lang);
+  return formatDate(then, 'medium', lang);
 }

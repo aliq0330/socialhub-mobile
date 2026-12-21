@@ -1,14 +1,7 @@
 export default {
-  greeting: {
-    goodAfternoon: 'İyi günler',
-    goodEvening: 'İyi akşamlar',
-    goodMorning: 'Günaydın',
-    stillUp: 'Hâlâ uyanık mısınız',
-  },
   homeScreen: {
     allContentModulesTurnedOff: 'Tüm içerik modülleri kapalı. Ayarlar\'dan bazılarını açın.',
     nothingShow: 'Gösterilecek bir şey yok',
-    welcome: 'Hoş geldiniz',
   },
   moduleGate: {
     moduleUnavailable: 'Modül kullanılamıyor',
@@ -32,13 +25,17 @@ export default {
     requiresWhichRegistered: '"{{id}}" için "{{dep}}" gerekiyor ancak kayıtlı değil.',
   },
   hero: {
-    live: 'Şu an canlı',
-    demo: 'Demo dünya',
-    enter: 'Dünyaya gir',
+    enter: 'İçeri gir',
+    oneFriend: '{{name}} içeride',
+    twoFriends: '{{first}} ve {{second}} içeride',
+    manyFriends: '{{name}} ve {{count}} arkadaşın içeride',
+    inside: '{{count}} kişi içeride',
+    next: 'Sonraki mekân',
+    inviteFriends: 'Arkadaş çağır',
+    roomName: '{{name}} · {{venue}}',
   },
   friends: {
     title: 'Çevrimiçi arkadaşlar',
-    all: 'Tümü',
   },
   header: {
     notifications: 'Bildirimler',
@@ -46,5 +43,14 @@ export default {
   },
   games: {
     title: 'Birlikte oyna',
+  },
+  links: {
+    all: 'Tümü',
+    calendar: 'Takvim',
+    write: 'Yeni yaz',
+  },
+  events: {
+    line_one: '{{day}} {{time}} · {{count}} katılıyor',
+    line_other: '{{day}} {{time}} · {{count}} katılıyor',
   },
 } as const;

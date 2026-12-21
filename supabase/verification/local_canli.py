@@ -1,0 +1,187 @@
+# SocialHub "Canli" screens: migration 20261225000000_canli_design.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every
+# earlier migration applied first. Not for production. Users are independent auth.users rows acting through their own JWT claim.
+# Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 cl && python3 local_canli.py cl
+import json, pathlib, subprocess, sys, uuid
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DB = sys.argv[1] if len(sys.argv) > 1 else "cl"
+PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
+NEW, DOWN = "20261225000000_canli_design.sql", "20261225000000_canli_design.down.sql"
+passed = failed = 0
+
+
+def run(sql, user=None, file=None, role=None):
+    pre = ""
+    if user:
+        pre = f"set role authenticated; select set_config('request.jwt.claim.sub','{user}',false);"
+    elif role:
+        pre = f"set role {role}; select set_config('request.jwt.claim.sub','',false);"
+    p = subprocess.run(PG + (["-f", str(file)] if file else ["-c", pre + sql]), capture_output=True, text=True)
+    out = [l for l in p.stdout.split("\n") if l != ""]
+    if pre:
+        out = out[2:] if user else out[1:]
+    return out, p.stderr.strip()
+
+
+def val(sql, user=None, role=None):
+    out, err = run(sql, user, role=role)
+    return (out[-1] if out else ""), err
+
+
+def js(sql, user=None, role=None):
+    v, err = val(sql, user, role)
+    try:
+        return (json.loads(v) if v else None), err
+    except json.JSONDecodeError:
+        return None, err or v
+
+
+def check(name, cond, info=""):
+    global passed, failed
+    if cond:
+        passed += 1
+        print("  PASS", name)
+    else:
+        failed += 1
+        print("  FAIL", name, str(info)[:500])
+
+
+def refused(err, code):
+    return code in (err or "")
+
+
+def apply(f, folder="migrations"):
+    o, e = run("", file=ROOT / folder / f)
+    return e
+
+
+def q(s):
+    return s.replace("'", "''")
+
+
+# ---------------------------------------------------------------- setup
+for f in ("verification/shim.sql", "verification/shim_realtime.sql", "verification/shim_chat.sql"):
+    run("", file=ROOT / f)
+run("do $$ begin if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin; end if; end $$;"
+    "grant usage on schema public to service_role")
+for m in sorted(p.name for p in (ROOT / "migrations").glob("*.sql")):
+    if m >= NEW:
+        continue
+    e = apply(m)
+    assert "ERROR" not in e, (m, e)
+
+print("== apply")
+e1 = apply(NEW)
+check("migration applies on top of every earlier one", "ERROR" not in e1, e1)
+e2 = apply(NEW)
+check("migration applies a second time (idempotent)", "ERROR" not in e2, e2)
+
+U = {n: str(uuid.uuid4()) for n in "abcd"}
+for n, i in U.items():
+    run(f"insert into auth.users(id,email,raw_user_meta_data) values('{i}','{n}@x.co','{{\"username\":\"user_{n}x\",\"display_name\":\"User {n}\"}}')")
+A, B, C, D = (U[n] for n in "abcd")
+
+
+def notes(user, typ):
+    return int(val(f"select count(*) from public.notification_events where user_id='{user}' and type='{typ}'")[0] or 0)
+
+
+print("== friendships")
+run(f"insert into public.friendships(requester_id, addressee_id, status) values ('{B}','{A}','pending')")
+check("a friend request notifies the addressee once", notes(A, "friend_request_received") == 1)
+check("the request names the sender", val(f"select params->>'sender_name' from public.notification_events where user_id='{A}' and type='friend_request_received'")[0] == "User b")
+run(f"update public.friendships set status='accepted' where requester_id='{B}' and addressee_id='{A}'")
+check("accepting notifies the requester", notes(B, "friend_request_accepted") == 1)
+run(f"insert into public.user_blocks(blocker_id, blocked_id) values ('{D}','{A}')")
+
+print("== venues")
+r, e = js(f"select public.create_room('beach', 'Sahil', 10, 'public')", A)
+check("A opens a public beach room", r and "room_id" in r, e)
+rid = r["room_id"]
+for u in (B, C):
+    _, e = val(f"select public.join_room('{rid}')", u)
+    assert not e, e
+q_sum = "select coalesce(jsonb_agg(to_jsonb(s) order by s.venue_id), '[]') from public.live_venue_summary() s"
+s, e = js(q_sum, A)
+check("a friend who hides their online status is not named", s and s[0]["friends"] == [], e or s)
+run(f"insert into public.user_privacy_settings(user_id, show_online_status) values ('{B}', true), ('{A}', true) on conflict (user_id) do update set show_online_status = true")
+s, e = js(q_sum, A)
+check("A sees three people on the beach", s and s[0]["venue_id"] == "beach" and s[0]["people"] == 3, e or s)
+check("A's friends there: only B", s and [f["name"] for f in s[0]["friends"]] == ["User b"], s)
+check("the friend entry carries the room id", s and s[0]["friends"][0]["room_id"] == rid, s)
+s, e = js(q_sum, C)
+check("a stranger gets the count without names", s and s[0]["people"] == 3 and s[0]["friends"] == [], e or s)
+s, e = js(q_sum, D)
+check("someone who blocked the host does not count that room", s == [], e or s)
+_, e = val(q_sum, role="anon")
+check("signed-out callers cannot run it", "permission denied" in e, e)
+r2, e = js(f"select public.create_room('park', 'Arkadaşlar', 10, 'friends')", A)
+rid2 = r2["room_id"]
+s, _ = js(q_sum, C)
+check("a friends-only room is not counted for a stranger", s is not None and all(x["venue_id"] != "park" for x in s), s)
+
+print("== room invite")
+_, e = val(f"select public.invite_to_room('{rid2}', '{C}')", A)
+check("inviting notifies the invited person", not e and notes(C, "venue_invite_received") == 1, e)
+check("the invite names the room and venue", val(f"select params->>'venue_name' || '/' || (params->>'venue_id') from public.notification_events where user_id='{C}' and type='venue_invite_received'")[0] == "Arkadaşlar/park")
+val(f"select public.invite_to_room('{rid2}', '{C}')", A)
+check("inviting again does not notify twice", notes(C, "venue_invite_received") == 1)
+
+print("== level up")
+run(f"insert into public.reward_profiles(user_id, xp) values ('{A}', 0) on conflict (user_id) do update set xp = 0")
+run(f"update public.reward_profiles set xp = xp + 1 where user_id='{A}'")
+check("XP inside the same level says nothing", notes(A, "level_up") == 0)
+run(f"update public.reward_profiles set xp = public._reward_level_xp(3) where user_id='{A}'")
+check("reaching a new level notifies once", notes(A, "level_up") == 1)
+check("with the level number", val(f"select params->>'level' from public.notification_events where user_id='{A}' and type='level_up'")[0] == "3")
+
+print("== followed tags")
+_, e = val("insert into public.tag_follows(user_id, tag) values ('%s','plaj') returning tag" % A, A)
+check("A follows #plaj", not e, e)
+_, e = val(f"insert into public.tag_follows(user_id, tag) values ('{B}','plaj')", A)
+check("A cannot follow for B", "row-level security" in e, e)
+v, e = val("select count(*) from public.tag_follows", C)
+check("others do not see the follow", v == "0", e or v)
+_, e = val(f"insert into public.tag_follows(user_id, tag) values ('{A}','BAD TAG')", A)
+check("a tag that is no tag is refused", "check constraint" in e, e)
+_, e = val(f"select public.create_post('{uuid.uuid4()}', 'kumsal #plaj', 'public')", C)
+check("a public post with the tag notifies the follower", not e and notes(A, "followed_tag_post") == 1, e)
+val(f"select public.create_post('{uuid.uuid4()}', 'yine #plaj', 'public')", C)
+check("only once a day per tag", notes(A, "followed_tag_post") == 1)
+val(f"select public.create_post('{uuid.uuid4()}', 'benim #plaj', 'public')", A)
+check("not for my own post", notes(A, "followed_tag_post") == 1)
+val(f"select public.create_post('{uuid.uuid4()}', 'gizli #plaj', 'friends')", B)
+check("not for a friends-only post", notes(A, "followed_tag_post") == 1)
+
+print("== tag numbers")
+s, e = js("select public.tag_stats('PLAJ')", A)
+check("posts, people, today and following", s == {"posts": 4, "people": 3, "today": 4, "following": True}, e or s)
+s, e = js("select public.tag_stats('plaj')", C)
+check("a stranger does not count the friends-only post", s == {"posts": 3, "people": 2, "today": 3, "following": False}, e or s)
+_, e = val("select public.tag_stats('plaj')", role="anon")
+check("signed-out callers cannot run it", "permission denied" in e, e)
+for fn in ("_notify_friendship()", "_notify_room_invite()", "_notify_level_up()", "_notify_tag_followers()", "_shown_name(uuid)"):
+    check(f"{fn} is not callable by clients", val(f"select has_function_privilege('authenticated', 'public.{fn}', 'execute')")[0] == "f")
+
+print("== post venue")
+pid = str(uuid.uuid4())
+val(f"select public.create_post('{pid}', 'sahilden', 'public')", A)
+j, e = js(f"select public.set_post_venue('{pid}', 'beach')", A)
+check("the author sets the venue and the post JSON carries it", j and j.get("venue_id") == "beach" and "can_moderate" in j, e or j)
+_, e = val(f"select public.set_post_venue('{pid}', 'park')", C)
+check("someone else cannot", "not_found" in e, e)
+_, e = val(f"select public.set_post_venue('{pid}', 'Bad Venue')", A)
+check("a venue id that is no id is refused", "invalid_input" in e, e)
+j, e = js(f"select public.get_post('{pid}')", C)
+check("readers see the venue", j and (j.get("post") or j).get("venue_id") == "beach", e or j)
+
+print("== rollback")
+e = apply(DOWN, "rollback")
+check("rollback applies", "ERROR" not in e, e)
+check("post JSON works without the venue column", js(f"select public.get_post('{pid}')", A)[0] is not None)
+check("table gone", val("select to_regclass('public.tag_follows') is null")[0] == "t")
+check("functions gone", val("select count(*) from pg_proc where proname in ('live_venue_summary','tag_stats','_notify_friendship','_notify_room_invite','_notify_level_up','_notify_tag_followers','_shown_name')")[0] == "0")
+e = apply(NEW)
+check("applies again after a rollback", "ERROR" not in e, e)
+print(f"\n{passed} passed, {failed} failed")
+sys.exit(1 if failed else 0)

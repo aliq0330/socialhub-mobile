@@ -31,7 +31,7 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
       pointerEvents="box-none"
       onLayout={(e) => reportHeight?.(e.nativeEvent.layout.height)}
     >
-      <GlassSurface radius={32} role="bar" floating flatColor={colors.glassBar} contentStyle={styles.bar}>
+      <GlassSurface radius={32} role="bar" flatColor={colors.glassBar} contentStyle={styles.bar}>
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} accessibilityRole="tablist">
           {state.routes.map((route, index) => {
             const item = TAB_ITEMS.find((tab) => tab.name === route.name);

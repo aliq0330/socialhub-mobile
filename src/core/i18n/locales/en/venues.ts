@@ -713,7 +713,6 @@ export default {
     virtualPlaces: 'No virtual places',
   },
   virtualPlacesSection: {
-    stepAvatar: 'Step in with your avatar',
   },
   zoneTile: {
     people: '{{label}}: {{count}} people',

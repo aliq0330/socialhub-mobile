@@ -138,10 +138,6 @@ export default {
     volleyballNet: 'Volleyball net',
     witnessStand: 'Witness stand',
   },
-  liveWorldSection: {
-    openVirtualWorld: 'Open the virtual world',
-    walkAroundSharedPlacesOther: 'Walk around shared places with other people',
-  },
   media: {
     available: 'Not available.',
     voiceVideoAvailableYetThey: 'Voice and video are not available yet. They need a development build and a media server that this project does not have.',

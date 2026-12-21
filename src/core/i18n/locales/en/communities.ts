@@ -6,12 +6,6 @@ export default {
     members_one: '{{formatted}} member',
     members_other: '{{formatted}} members',
   },
-  recommendedCommunitiesSection: {
-    basedWhatPopular: 'Based on what is popular',
-    joinFewCommunitiesWeSuggest: 'Join a few communities and we will suggest more.',
-    recommendationsYet: 'No recommendations yet',
-    recommendedCommunities: 'Recommended communities',
-  },
   categories: {
     gaming: 'Gaming',
     music: 'Music',

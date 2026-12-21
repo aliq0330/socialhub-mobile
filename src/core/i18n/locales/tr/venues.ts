@@ -193,7 +193,7 @@ export default {
         laugh: 'Gül',
         'pass-popcorn': 'Patlamış mısır uzat',
       },
-      name: 'Sinema salonu',
+      name: 'Sinema',
       phases: {
         ended: 'Jenerik',
         intermission: 'Ara',
@@ -231,7 +231,7 @@ export default {
         'drop-beat': 'Ritmi patlat',
         wave: 'El salla',
       },
-      name: 'Konser arenası',
+      name: 'Konser Arenası',
       phases: {
         'doors-open': 'Kapılar açık',
         ended: 'Gösteri sona erdi',
@@ -274,7 +274,7 @@ export default {
         objection: 'İtiraz ediyorum!',
         'raise-hand': 'Elini kaldır',
       },
-      name: 'Mahkeme salonu',
+      name: 'Mahkeme Salonu',
       phases: {
         adjourned: 'Ertelendi',
         'in-session': 'Oturumda',
@@ -318,7 +318,7 @@ export default {
         cheer: 'Tezahürat yap',
         wave: 'El salla',
       },
-      name: 'Festival alanı',
+      name: 'Festival',
       roles: {
         attendee: {
           description: 'Kalabalığın içinde.',
@@ -343,7 +343,7 @@ export default {
         cheer: 'Tezahürat yap',
         wave: 'El salla',
       },
-      name: 'Oyun salonu',
+      name: 'Oyun Salonu',
       roles: {
         organizer: {
           description: 'Oyun gecesini yönetir.',
@@ -416,7 +416,7 @@ export default {
         toast: 'Kadeh kaldır',
         wave: 'El salla',
       },
-      name: 'Gece kulübü',
+      name: 'Gece Kulübü',
       roles: {
         bouncer: {
           description: 'Mekânı güvende tutar.',
@@ -516,7 +516,7 @@ export default {
         cheer: 'Tezahürat yap',
         wave: 'El salla',
       },
-      name: 'Alışveriş merkezi',
+      name: 'Alışveriş Merkezi',
       roles: {
         host: {
           description: 'Buluşmayı yönetir.',
@@ -587,7 +587,7 @@ export default {
         'throw-confetti': 'Konfeti at',
         wave: 'El salla',
       },
-      name: 'Evlendirme dairesi',
+      name: 'Nikâh Salonu',
       phases: {
         celebration: 'Kutlama',
         ceremony: 'Tören',
@@ -713,7 +713,6 @@ export default {
     virtualPlaces: 'Sanal mekan yok',
   },
   virtualPlacesSection: {
-    stepAvatar: 'Avatarınızla içeri girin',
   },
   zoneTile: {
     people: '{{label}}: {{count}} kişi',

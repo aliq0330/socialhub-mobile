@@ -11,6 +11,8 @@ interface SectionHeaderProps {
   onActionPress?: () => void;
   /** 19 px title instead of 16 (used on detail screens). */
   large?: boolean;
+  /** No space underneath: for a title inside a column that already spaces its children (the design's `sec`). */
+  flush?: boolean;
 }
 
 const createStyles = (_t: Theme) => ({
@@ -25,10 +27,10 @@ const createStyles = (_t: Theme) => ({
   action: { flexDirection: 'row' as const, alignItems: 'center' as const, paddingLeft: 12, minHeight: 28 },
 });
 
-export function SectionHeader({ title, subtitle, actionLabel, onActionPress, large }: SectionHeaderProps) {
+export function SectionHeader({ title, subtitle, actionLabel, onActionPress, large, flush }: SectionHeaderProps) {
   const styles = useStyles(createStyles);
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, flush && { marginBottom: 0 }]}>
       <View style={styles.titles}>
         <Text variant={large ? 'heading' : 'subheading'} accessibilityRole="header">
           {title}

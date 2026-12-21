@@ -21,7 +21,7 @@ export function RichText({ text, variant = 'body', numberOfLines, tone }: { text
             key={i}
             variant={variant}
             accessibilityRole="link"
-            style={{ color: colors.primaryInk, fontWeight: '600' }}
+            style={{ color: colors.primaryInk, fontWeight: '700' }}
             onPress={() => router.push(s.kind === 'tag' ? ROUTES.tag(s.tag) : ROUTES.user(s.username))}
           >
             {s.text}

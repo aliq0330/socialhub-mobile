@@ -22,7 +22,7 @@ export function VoiceRoomsScreen() {
         {(rooms) => (
           <View style={{ gap: 12 }}>
             {rooms.map((room) => (
-              <RoomCard key={room.id} room={room} fullWidth />
+              <RoomCard key={room.id} room={room} />
             ))}
           </View>
         )}

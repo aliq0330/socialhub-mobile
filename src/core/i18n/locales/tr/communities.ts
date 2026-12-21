@@ -6,12 +6,6 @@ export default {
     members_one: '{{formatted}} üye',
     members_other: '{{formatted}} üye',
   },
-  recommendedCommunitiesSection: {
-    basedWhatPopular: 'Popüler olanlara göre',
-    joinFewCommunitiesWeSuggest: 'Birkaç topluluğa katılın, daha fazlasını önerelim.',
-    recommendationsYet: 'Henüz öneri yok',
-    recommendedCommunities: 'Önerilen topluluklar',
-  },
   categories: {
     gaming: 'Oyun',
     music: 'Müzik',

@@ -138,10 +138,6 @@ export default {
     volleyballNet: 'Voleybol filesi',
     witnessStand: 'Tanık kürsüsü',
   },
-  liveWorldSection: {
-    openVirtualWorld: 'Sanal dünyayı aç',
-    walkAroundSharedPlacesOther: 'Diğer insanlarla ortak mekanlarda dolaşın',
-  },
   media: {
     available: 'Kullanılamıyor.',
     voiceVideoAvailableYetThey: 'Ses ve görüntü henüz kullanılamıyor. Bir geliştirme sürümü ve bu projede bulunmayan bir medya sunucusu gerektirir.',

@@ -141,6 +141,10 @@ export default {
     quickMatchSearch: 'Find a match',
     phoneTitle: 'Play on your phone',
     phoneHint: 'No internet needed: Subway, Racing practice',
+    waiting_one: '{{count}} waiting',
+    waiting_other: '{{count}} waiting',
+    openRoom: 'Create a room',
+    okeyModes: 'Classic and 101',
   },
   detail: {
     players: 'Players',
@@ -406,9 +410,6 @@ export default {
     verifyFailed: 'The verification service could not be reached. Try again.',
     notConfigured: 'Games are not available in this build.',
     unknown: 'Something went wrong. Try again.',
-  },
-  popularGamesSection: {
-    gamesListedHere: 'Games will be listed here.',
   },
   local: {
     title: 'Play on your phone',

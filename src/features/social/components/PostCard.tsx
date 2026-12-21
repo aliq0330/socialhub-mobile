@@ -5,11 +5,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, Share, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { useT } from '@/core/i18n';
+import { formatAge, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { ReportSheet } from '@/features/moderation';
+import { useVenueTypes } from '@/features/venues';
 import { ActionMenu, Avatar, Card, Icon, IconButton, Notice, Text, type MenuAction } from '@/shared/components';
-import { formatCount, formatRelativeTime } from '@/shared/utils';
+import { formatCount } from '@/shared/utils';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { errorText, useDeletePost, useEditPost, usePostsUser, useTogglePostLike } from '../hooks/postQueries';
@@ -22,22 +23,35 @@ import { MediaGrid } from './MediaGrid';
 import { RichText } from './RichText';
 
 const createStyles = (t: Theme) => ({
-  header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md },
+  header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 72, paddingVertical: 8 },
   headerText: { flex: 1, minWidth: 0 },
-  meta: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.xs, flexWrap: 'wrap' as const },
-  content: { gap: t.spacing.md },
-  actions: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.xs },
-  action: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, minHeight: 40, paddingHorizontal: t.spacing.sm, borderRadius: t.radius.pill },
+  name: { fontSize: 14, fontWeight: '600' as const },
+  sub: { marginTop: 2 },
+  content: { gap: 10, marginTop: 4 },
+  actions: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, marginTop: 10 },
+  action: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    height: 44,
+    paddingHorizontal: 20,
+    borderRadius: 22,
+    backgroundColor: t.colors.surfaceSecondary,
+  },
+  actionText: { fontSize: 15, fontWeight: '700' as const, color: t.colors.text },
   spacer: { flex: 1 },
 });
 
-const VISIBILITY_ICON = { public: 'globe', friends: 'people', community: 'people' } as const;
+const VISIBILITY_ICON = { friends: 'people', community: 'people' } as const;
 const VISIBILITY_LABEL = { public: 'posts.compose.visibilityPublic', friends: 'posts.compose.visibilityFriends', community: 'posts.compose.visibilityCommunity' } as const;
 
 interface PostCardProps {
   post: Post;
   /** On the post page: the whole text and every photo are shown, and a single tap does nothing. */
   detail?: boolean;
+  /** `feed`: the compact home card (menu on long press instead of a button, photos in a fixed strip). */
+  variant?: 'card' | 'feed';
   /** The comment button (on the post page it focuses the comment box instead of opening the page). */
   onCommentPress?: () => void;
   /** After the post was deleted from its page. */
@@ -48,10 +62,11 @@ interface PostCardProps {
  * A post: author, text (with tappable #tags and @names), photos or video, like / comment / share, and a menu (edit, delete, report).
  * Double-tapping the text or the files likes it, with a heart that pops over the post.
  */
-export function PostCard({ post, detail = false, onCommentPress, onDeleted }: PostCardProps) {
+export function PostCard({ post, detail = false, variant = 'card', onCommentPress, onDeleted }: PostCardProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
+  const venueTypes = useVenueTypes();
   const { live } = usePostsUser();
   const like = useTogglePostLike();
   const del = useDeletePost();
@@ -69,6 +84,9 @@ export function PostCard({ post, detail = false, onCommentPress, onDeleted }: Po
 
   const name = post.author.displayName ?? post.author.username ?? t('posts.card.unknownAuthor');
   const link = Linking.createURL(`post/${post.id}`);
+  const feed = variant === 'feed' && !detail;
+  const place = post.community ? post.community.name : venueTypes.find((v) => v.definition.id === post.venueId)?.definition.name;
+  const where = [formatAge(post.createdAt), place, post.editedAt ? t('posts.card.edited') : null].filter(Boolean).join(' · ');
   const openPost = () => router.push(ROUTES.post(post.id));
   const openAuthor = () => post.author.username && router.push(ROUTES.user(post.author.username));
 
@@ -131,32 +149,36 @@ export function PostCard({ post, detail = false, onCommentPress, onDeleted }: Po
         ]),
   ];
 
+  const menuAction = { name: 'menu', label: t('posts.card.more') };
   return (
-    <Card style={{ gap: 12 }}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={openAuthor}>
-          <Avatar name={name} size={42} uri={post.author.avatarUrl} />
+    <Card style={{ padding: 14 }}>
+      <Pressable
+        accessible={false}
+        onLongPress={() => setMenu(true)}
+        accessibilityActions={[menuAction]}
+        onAccessibilityAction={() => setMenu(true)}
+        style={styles.header}
+      >
+        <Pressable accessibilityRole="button" accessibilityLabel={name} onPress={openAuthor} onLongPress={() => setMenu(true)}>
+          <Avatar name={name} userId={post.author.id} size={feed ? 40 : 44} uri={post.author.avatarUrl} />
         </Pressable>
-        <Pressable style={styles.headerText} onPress={openAuthor} accessibilityRole="button">
-          <Text variant="bodyStrong" numberOfLines={1}>{name}</Text>
-          <View style={styles.meta}>
-            <View accessible accessibilityLabel={t(VISIBILITY_LABEL[post.visibility])}>
-              <Icon name={VISIBILITY_ICON[post.visibility]} size={13} tone="muted" />
-            </View>
-            <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>
-              {post.visibility === 'community' && post.community ? t('posts.card.inCommunity', { name: post.community.name }) : post.author.username ? `@${post.author.username}` : ''}
-              {' · '}
-              {formatRelativeTime(post.createdAt)}
-              {post.editedAt ? ` · ${t('posts.card.edited')}` : ''}
-            </Text>
+        <Pressable style={styles.headerText} onPress={openAuthor} onLongPress={() => setMenu(true)} accessibilityRole="button" accessibilityActions={[menuAction]} onAccessibilityAction={() => setMenu(true)}>
+          <Text variant="bodyStrong" numberOfLines={1} style={styles.name}>{name}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            {post.visibility !== 'public' ? (
+              <View accessible accessibilityLabel={t(VISIBILITY_LABEL[post.visibility])} style={styles.sub}>
+                <Icon name={VISIBILITY_ICON[post.visibility]} size={13} tone="muted" />
+              </View>
+            ) : null}
+            <Text variant="caption" tone="secondary" numberOfLines={1} style={[styles.sub, { flexShrink: 1 }]}>{where}</Text>
           </View>
         </Pressable>
-        <IconButton icon="more" variant="ghost" size={40} label={t('posts.card.more')} onPress={() => setMenu(true)} />
-      </View>
+        {feed ? null : <IconButton icon="more" label={t('posts.card.more')} onPress={() => setMenu(true)} />}
+      </Pressable>
 
-      <Pressable onPress={onTap} accessibilityHint={t('posts.card.doubleTapHint')} style={styles.content}>
+      <Pressable onPress={onTap} onLongPress={() => setMenu(true)} accessibilityHint={t('posts.card.doubleTapHint')} style={styles.content}>
         {post.body ? <RichText text={post.body} numberOfLines={detail ? undefined : 12} /> : null}
-        {post.media.length > 0 ? <MediaGrid media={post.media} full={detail} postId={post.id} /> : null}
+        {post.media.length > 0 ? <MediaGrid media={post.media} full={detail} postId={post.id} height={feed ? 190 : undefined} /> : null}
         <HeartBurst burst={burst} />
       </Pressable>
 
@@ -167,22 +189,15 @@ export function PostCard({ post, detail = false, onCommentPress, onDeleted }: Po
           accessibilityLabel={post.likedByMe ? t('posts.card.unlike') : t('posts.card.like')}
           onPress={toggleLike}
           style={styles.action}
-          hitSlop={4}
         >
-          <Icon name="heart" size={22} color={post.likedByMe ? colors.primary : colors.textSecondary} filled={post.likedByMe} />
-          <Text variant="captionStrong" tone={post.likedByMe ? 'accent' : 'secondary'} accessibilityLabel={t('posts.card.likesCount', { count: post.likeCount })}>
+          <Icon name="heart" size={20} color={post.likedByMe ? colors.primaryInk : colors.text} filled={post.likedByMe} />
+          <Text style={[styles.actionText, post.likedByMe && { color: colors.primaryInk }]} accessibilityLabel={t('posts.card.likesCount', { count: post.likeCount })}>
             {formatCount(post.likeCount)}
           </Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('posts.card.comment')} onPress={onCommentPress ?? openPost} style={styles.action} hitSlop={4}>
-          <Icon name="chatbubble-outline" size={21} tone="secondary" />
-          <Text variant="captionStrong" tone="secondary" accessibilityLabel={t('posts.card.commentsCount', { count: post.commentCount })}>
-            {formatCount(post.commentCount)}
-          </Text>
-        </Pressable>
-        <View style={styles.spacer} />
-        <Pressable accessibilityRole="button" accessibilityLabel={t('posts.card.share')} onPress={() => void share()} style={styles.action} hitSlop={4}>
-          <Icon name="share" size={20} tone="secondary" />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('posts.card.comment')} onPress={onCommentPress ?? openPost} style={styles.action}>
+          <Icon name="chatbubble-outline" size={20} color={colors.text} />
+          <Text style={styles.actionText}>{t('posts.card.comments', { count: post.commentCount })}</Text>
         </Pressable>
       </View>
       {note ? <Text variant="caption" tone="accent" accessibilityLiveRegion="polite">{note}</Text> : null}

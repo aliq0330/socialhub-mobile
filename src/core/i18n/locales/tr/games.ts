@@ -1,7 +1,7 @@
 export default {
   catalog: {
     trivia: {
-      name: 'Bilgi Yarışması',
+      name: 'Bil Bakalım',
       tagline: 'Hızlı ve doğru cevapla',
       description: 'Herkes aynı soruyu aynı anda görür. Doğru cevap 100 puan ve hız için 50 puana kadar bonus kazandırır. Doğru cevap ancak süre dolunca ya da herkes cevaplayınca gösterilir.',
       rule1: 'Her sorunun dört seçeneği ve bir doğru cevabı vardır.',
@@ -141,6 +141,10 @@ export default {
     quickMatchSearch: 'Eşleşme ara',
     phoneTitle: 'Telefonda oyna',
     phoneHint: 'İnternetsiz: Subway, Racing antrenmanı',
+    waiting_one: '{{count}} bekliyor',
+    waiting_other: '{{count}} bekliyor',
+    openRoom: 'Oda kur',
+    okeyModes: 'Klasik ve 101',
   },
   detail: {
     players: 'Oyuncu',
@@ -406,9 +410,6 @@ export default {
     verifyFailed: 'Doğrulama servisine ulaşılamadı. Tekrar dene.',
     notConfigured: 'Oyunlar bu sürümde kullanılamıyor.',
     unknown: 'Bir sorun oluştu. Tekrar dene.',
-  },
-  popularGamesSection: {
-    gamesListedHere: 'Oyunlar burada listelenecek.',
   },
   local: {
     title: 'Telefonda oyna',

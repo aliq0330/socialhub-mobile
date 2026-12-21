@@ -10,6 +10,7 @@ export {
   formatNumber,
   formatPercent,
   formatRelative,
+  formatAge,
   formatTime,
   type DateStyle,
 } from './format.ts';
