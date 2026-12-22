@@ -101,7 +101,7 @@ export default {
     health: 'Health',
     armor: 'Armour',
     money: '$ {{amount}}',
-    fpsPing: '{{fps}} FPS · {{ping}} ms',
+    fpsPing: '{{fps}} FPS ({{worst}} ms) · ping {{ping}}',
     planting: 'Planting the bomb…',
     defusing: 'Defusing…',
     holdToPlant: 'Hold Use to plant the bomb',

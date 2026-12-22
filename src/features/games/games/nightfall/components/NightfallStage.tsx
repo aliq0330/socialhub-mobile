@@ -3,13 +3,15 @@ import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, 
 import { Animated, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as THREE from 'three';
 
+import { track } from '@/core/analytics';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { Text } from '@/shared/components';
 
-import { bufferOf, pictureCost } from '../../../kit/stage/frameCost.ts';
+import { bufferOf, pictureCost, screenQueueOf } from '../../../kit/stage/frameCost.ts';
 import { fitScale, tooEarly } from '../../../kit/stage/pace.ts';
+import { createRelief, easedShare, type Relief } from '../../../kit/stage/relief.ts';
 import { createSound, type SoundOut } from '../client/audio.ts';
 import type { SpatialClip } from '../client/audioFiles.ts';
 import { createFeel } from '../client/feel.ts';
@@ -48,7 +50,7 @@ interface Props {
   /** True while a menu covers the match (no commands are sent; the player stands still). */
   paused: MutableRefObject<boolean>;
   onError: (message: string) => void;
-  /** Automatic quality: the frame rate stayed low, use this graphics setting. */
+  /** Automatic quality: the frame rate stayed low with everything tried; use this graphics setting for the next match (called when the stage closes). */
   onQualityDrop: (g: GraphicsSettings) => void;
 }
 
@@ -70,7 +72,11 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   // Share of the chosen sharpness this phone can carry (automatic quality; measured behind the curtain).
   const [fit, setFit] = useState(1);
-  const scale = settings.graphics.renderScale * (settings.graphics.autoQuality ? fit : 1);
+  const fitted = useRef(fit);
+  fitted.current = fit;
+  // On the settings without a finishing pass the steps taken while playing go here as well (`relief`).
+  const [eased, setEased] = useState(1);
+  const scale = settings.graphics.renderScale * (settings.graphics.autoQuality ? fit * eased : 1);
   const surface = useRef({ size, scale });
   surface.current = { size, scale };
   const settingsRef = useRef(settings);
@@ -134,6 +140,8 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
           assertWebGL2(gl);
           renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: g.antialias, powerPreference: 'high-performance' }));
           renderer.setPixelRatio(1);
+          // Asking for a shader's messages waits for the graphics thread, several times per shader.
+          renderer.debug.checkShaderErrors = __DEV__;
         }
         view?.dispose();
         const buffer = bufferOf(gl, surface.current.size, surface.current.scale);
@@ -142,8 +150,25 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
         renderer.setSize(bufW, bufH, false);
         view = createNightfallView(renderer, bufW, bufH, MAP, g);
         builtWith = graphicsKey(g);
+        relief = newRelief(g);
+        setEased(1);
         // A new view has intact glass and no smoke: show the round as it is now.
         brokenGlass.forEach((id) => view?.world.setGlassBroken(id, true));
+      };
+
+      const queue = screenQueueOf(gl);
+      const newRelief = (g: GraphicsSettings) =>
+        createRelief({
+          // 45 a second is 30 on a screen that shows 60.
+          fps: () => (settingsRef.current.graphics.fpsCap === 45 ? 30 : settingsRef.current.graphics.fpsCap || 60),
+          workSteps: g.shadows === 'off' ? 1 : 2,
+          measures: queue.measures,
+        });
+      let relief = newRelief(settingsRef.current.graphics);
+      const ease = (r: Readonly<Relief>) => {
+        const share = easedShare(r.picture, fitted.current);
+        if (!view?.setPicture(share)) setEased(share);
+        view?.setWork(r.work);
       };
 
       // ---- per-match state kept by the loop ----
@@ -153,6 +178,7 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
       let last = 0;
       let lastDraw = 0;
       let lastHud = 0;
+      let hudAt = 0;
       let roundNo = -1;
       let prevButtons = 0;
       let nextLocalShot = 0;
@@ -190,7 +216,10 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
       let fpsFrames = 0;
       let fpsT = 0;
       let fps = 0;
-      let lowWindows = 0;
+      let worst = 0;
+      let worstNow = 0;
+      // The whole match, for the performance numbers (docs/ANALYTICS_SPECIFICATION.md).
+      const played = { frames: 0, ms: 0, longest: 0 };
       let lastSnapAt = 0;
       let lastSnapTick = -1;
       const remoteSteps = new Map<number, { x: number; z: number; d: number }>();
@@ -221,7 +250,8 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
           // FPS cap: skip frames that come too early (the browser / phone still calls us at its own rate).
           const cap = set.graphics.fpsCap;
           if (tooEarly(now, lastDraw, cap)) return;
-          const dt = Math.min(0.1, last ? (now - last) / 1000 : 1 / 60);
+          const frameMs = last ? now - last : 1000 / 60;
+          const dt = Math.min(0.1, frameMs / 1000);
           last = now;
           lastDraw = now;
           const s = client.latest;
@@ -239,8 +269,9 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
           while (sent < due && n < MAX_STEPS_PER_FRAME) {
             sent++;
             n++;
+            client.pred.hold();
             if (!s || paused.current || useNightfallNet.getState().status !== 'match') continue;
-            if (client.backlog() > 10) continue;
+            if (client.behind()) continue;
             sendStep(s, t);
           }
           if (due - sent > 30) sent = due;
@@ -278,9 +309,10 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
           }
           let yaw = inp.yaw;
           let pitch = inp.pitch;
-          let crouch = st.crouch;
+          const own = pred.at((t - start) / NightfallClient.STEP_MS - sent);
+          let crouch = own.crouch;
           if (alivePlayer) {
-            eye.set(st.x + pred.smooth.x, st.y + pred.smooth.y + eyeHeight(st), st.z + pred.smooth.z);
+            eye.set(own.x, own.y + eyeHeight(own), own.z);
           } else if (specView) {
             eye.set(specView.x, specView.y + 1.62 - specView.crouch * 0.57, specView.z);
             yaw = specView.yaw;
@@ -417,7 +449,10 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
             if (thunderSoundAt < 0) sound?.play(Math.random() < 0.5 ? 'thunder_1' : 'thunder_2', { channel: 'ambience', volume: 0.8 });
           }
 
+          sound?.frame(t);
+
           // ---- draw ----
+          const waited = queue.wait();
           const buffer = bufferOf(gl, surface.current.size, surface.current.scale);
           if (buffer.w !== bufW || buffer.h !== bufH) {
             bufW = buffer.w;
@@ -460,9 +495,14 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
           if (!openedAt) {
             // Behind the curtain: wait for the files, then draw every weapon, soldier and effect once.
             const late = Date.now() - bornAt > CURTAIN_MAX_MS;
-            if ((filesPending() === 0 || late) && warm <= WARM.length) {
+            if (((filesPending() === 0 && (sound?.ready() ?? true)) || late) && warm <= WARM.length) {
               if (warm < WARM.length) warmUp(picture, warm);
-              else view.fx.clearSmokes();
+              else {
+                for (const r of client.roster) if (r.id !== client.myId) view.chars.prepare(r.id, r.team);
+                warmUp(picture, 0);
+                view.warm(picture);
+                view.fx.clearSmokes();
+              }
               warm++;
             }
             if (warm > WARM.length) {
@@ -492,22 +532,27 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
             fps = fpsFrames / fpsT;
             fpsFrames = 0;
             fpsT = 0;
-            const g = set.graphics;
-            const target = g.fpsCap > 0 ? g.fpsCap : 60;
-            if (g.autoQuality && fps < target * 0.72) lowWindows++;
-            else lowWindows = 0;
-            if (lowWindows >= 3) {
-              lowWindows = 0;
-              const next = lowerPreset(g.preset);
-              if (next) cb.current.onQualityDrop(applyPreset(g, next));
-            }
+            worst = worstNow;
+            worstNow = 0;
+          }
+          worstNow = Math.max(worstNow, frameMs);
+          if (openedAt && frameMs < 5000) {
+            played.frames++;
+            played.ms += frameMs;
+            played.longest = Math.max(played.longest, frameMs);
+          }
+          if (openedAt && set.graphics.autoQuality) {
+            // Small steps that cost nothing: the view is never built again in the middle of a match.
+            const next = relief.frame(frameMs, waited);
+            if (next) ease(next);
           }
 
           // ---- HUD ----
-          if (t - lastHud >= HUD_MS) {
-            lastHud = t;
-            hurt = hurt.map((h) => ({ a: h.a, age: h.age + HUD_MS / 1000 })).filter((h) => h.age < 1.6);
-            useNightfallHud.setState({ frame: hudFrame(s, held, aimT, scoped, players, yaw, eye, specName, fps, t - lastSnapAt > 1500) });
+          if (t - lastHud >= HUD_MS * (relief.now.work > 0 ? 1.5 : 1)) {
+            const since = Math.min(300, t - hudAt);
+            lastHud = hudAt = t;
+            hurt = hurt.map((h) => ({ a: h.a, age: h.age + since / 1000 })).filter((h) => h.age < 1.6);
+            useNightfallHud.setState({ frame: hudFrame(s, held, aimT, scoped, players, yaw, eye, specName, fps, worst, t - lastSnapAt > 1500) });
           }
         };
 
@@ -749,9 +794,10 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
           eye: THREE.Vector3,
           spectating: string | null,
           fps: number,
+          worst: number,
           lagging: boolean,
         ): HudFrame => {
-          if (!s) return { ...EMPTY_HUD, fps: Math.round(fps), lagging };
+          if (!s) return { ...EMPTY_HUD, fps: Math.round(fps), worst: Math.round(worst), lagging };
           const me = s.me;
           const inv = me.inv;
           const myTeam = client.teamOf(client.myId);
@@ -830,6 +876,7 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
             matesAlive,
             enemiesAlive,
             fps: Math.round(fps),
+            worst: Math.round(worst),
             ping: useNightfallNet.getState().ping,
             lagging,
           };
@@ -843,6 +890,10 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
         clearTimeout(startTimer);
         cancelAnimationFrame(raf);
         rebuild.current = null;
+        const g = settingsRef.current.graphics;
+        if (played.ms > 20_000) track('perf_sample', { area: 'nightfall', fps: Math.round((played.frames * 1000) / played.ms), ms: Math.round(played.longest) });
+        const lower = relief.spent && g.autoQuality ? lowerPreset(g.preset) : null;
+        if (lower) cb.current.onQualityDrop(applyPreset(g, lower));
         sound?.dispose();
         sound = null;
         view?.dispose();

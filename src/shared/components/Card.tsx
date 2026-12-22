@@ -13,9 +13,9 @@ interface CardProps {
   accessibilityLabel?: string;
 }
 
-/** Card: radius 24, a flat surface (no border, no shadow). */
+/** Card: radius 24, a surface with a thick lower edge (no outline, no shadow). */
 const createStyles = (t: Theme) => ({
-  shadow: { borderRadius: t.radius.xl, backgroundColor: t.colors.surface },
+  shadow: { borderRadius: t.radius.xl, backgroundColor: t.colors.surface, borderBottomWidth: 4, borderBottomColor: t.colors.edge },
   clip: {
     borderRadius: t.radius.xl,
     overflow: 'hidden' as const,

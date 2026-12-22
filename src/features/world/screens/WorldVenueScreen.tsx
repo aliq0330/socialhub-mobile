@@ -128,7 +128,7 @@ export function WorldVenueScreen({ venueId }: { venueId: string }) {
           />
           {rooms.isPending ? <LoadingState layout="list" count={2} /> : null}
           {rooms.isError ? <ErrorState message={rooms.error.message} onRetry={() => void rooms.refetch()} /> : null}
-          {rooms.isSuccess && rooms.data.length === 0 ? <EmptyState title={t('common.shared.roomsYet')} description={t('multiplayer.worldVenueScreen.firstCreateRoomJoinAny')} /> : null}
+          {rooms.isSuccess && rooms.data.length === 0 ? <EmptyState icon="globe" title={t('common.shared.roomsYet')} description={t('multiplayer.worldVenueScreen.firstCreateRoomJoinAny')} /> : null}
           {rooms.data?.length ? (
             <ListGroup>
               {rooms.data.slice(0, 4).map((r, i) => (

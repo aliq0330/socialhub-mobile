@@ -1,9 +1,11 @@
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
+import { DailyBanner } from './components/DailyBanner';
 import { PublicEconomySection } from './components/PublicEconomySection';
 import { GiftsRow, LevelStat, RewardsRow } from './components/ProfileStatsBits';
 import { manifest } from './manifest';
+import { installFrameLoader } from './services/frameService';
 import { GameCareerScreen as GameCareerScreenBase } from './screens/GameCareerScreen';
 import { GameItemsScreen as GameItemsScreenBase } from './screens/GameItemsScreen';
 import { GiftsScreen as GiftsScreenBase } from './screens/GiftsScreen';
@@ -12,11 +14,15 @@ import { RewardsCenterScreen as RewardsCenterScreenBase } from './screens/Reward
 import { ShowcaseScreen as ShowcaseScreenBase } from './screens/ShowcaseScreen';
 import { WalletScreen as WalletScreenBase } from './screens/WalletScreen';
 
+// Round pictures show the frame a person wears (shared `Avatar`).
+installFrameLoader();
+
 const publicProfileSection: PublicProfileSection = { id: 'rewards.public', order: 60, component: withSectionGate(manifest.id, PublicEconomySection) };
 
 export const rewardsModule: FeatureModule = {
   manifest,
   contributions: {
+    homeSections: [{ id: 'rewards.daily', order: 5, component: withSectionGate(manifest.id, DailyBanner) }],
     profileStats: [{ id: 'rewards.level', order: 20, component: withSectionGate(manifest.id, LevelStat) }],
     profileLinks: [
       { id: 'rewards.center', order: 10, component: withSectionGate(manifest.id, RewardsRow) },
@@ -40,3 +46,6 @@ export type { Achievement, RecentReward, RewardItem, RewardsSummary } from './ty
 export { useEconomyMe, useGameCareer, useOwnedScopeItemIds, useRefreshEconomy, useScopeItems, useSessionReward } from './hooks/useEconomy';
 export { RewardFeedbackView, SessionRewardFeedback } from './components/RewardFeedback';
 export type { EconomyItem, EconomyMe, GameCareer, RewardFeedbackData, ScopeItems } from './types/economy';
+/** The daily login and the missions of a scope as cards, for sheets on other pages. */
+export { DailyLoginCard } from './components/DailyLoginCard';
+export { MissionList } from './components/MissionList';

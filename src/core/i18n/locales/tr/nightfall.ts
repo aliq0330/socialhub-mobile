@@ -101,7 +101,7 @@ export default {
     health: 'Can',
     armor: 'Zırh',
     money: '$ {{amount}}',
-    fpsPing: '{{fps}} FPS · {{ping}} ms',
+    fpsPing: '{{fps}} FPS ({{worst}} ms) · gecikme {{ping}}',
     planting: 'Bomba kuruluyor…',
     defusing: 'Bomba çözülüyor…',
     holdToPlant: 'Bombayı kurmak için Kullan’a basılı tut',

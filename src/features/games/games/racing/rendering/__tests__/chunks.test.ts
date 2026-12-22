@@ -16,11 +16,22 @@ describe('prop chunks (phase 7: frustum culling per chunk)', () => {
     const meshes = chunkedInstances(geo, mat, list, box, PROP_CELLS);
     assert.ok(meshes.length <= PROP_CELLS * PROP_CELLS && meshes.length > 1);
     assert.equal(meshes.reduce((n, m) => n + m.count, 0), list.length);
+    assert.equal(new Set(meshes.map((m) => m.geometry)).size, meshes.length);
     for (const m of meshes) {
-      assert.equal(m.geometry, geo, 'geometry is shared');
+      // Its own name (one layout on the graphics chip per chunk), the same data: nothing is copied or uploaded twice.
+      for (const name of ['position', 'normal', 'uv']) assert.equal(m.geometry.getAttribute(name), geo.getAttribute(name), 'the model is shared');
+      assert.equal(m.geometry.index, geo.index, 'the model is shared');
       assert.equal(m.material, mat, 'material is shared');
       assert.ok(m.boundingSphere && m.boundingSphere.radius < 300, 'a chunk is smaller than the whole box');
     }
+  });
+
+  it('lets go of a chunk together with its layout', () => {
+    const [m] = chunkedInstances(new T.BoxGeometry(), new T.MeshBasicMaterial(), [at(10, 10)], box, 3);
+    let gone = 0;
+    m!.geometry.addEventListener('dispose', () => void gone++);
+    m!.dispose();
+    assert.equal(gone, 1);
   });
 
   it('makes no mesh for empty cells and clamps instances outside the box', () => {

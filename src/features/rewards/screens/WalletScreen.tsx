@@ -1,9 +1,11 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 
+import { ART } from '@/core/art';
 import { formatNumber, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { Button, Card, Chip, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Screen, Text, type IconName } from '@/shared/components';
+import { Button, Chip, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Rays, Screen, Text, type IconName } from '@/shared/components';
 
 import { dayLabel } from '../components/dayLabel';
 import { useEconomyLabels } from '../components/economyLabels';
@@ -52,13 +54,17 @@ export function WalletScreen() {
 
   return (
     <Screen gap={12} refreshing={q.isRefetching && !q.isFetchingNextPage} onRefresh={() => void q.refetch()}>
-      <Card>
-        <View style={{ padding: 4 }}>
-          <Text variant="caption" tone="secondary">{t('rewards.wallet.balance')}</Text>
-          <Text variant="display" style={{ fontSize: 46, lineHeight: 54, letterSpacing: -2 }}>{formatNumber(w.balance)}</Text>
-          <Text variant="caption" tone="secondary">{t('rewards.center.coins')}</Text>
-        </View>
-      </Card>
+      <View style={{ borderRadius: 28, overflow: 'hidden', backgroundColor: colors.medals[0].bottom, paddingBottom: 6 }}>
+        <LinearGradient colors={[colors.medals[0].top, colors.medals[0].bottom]} style={{ borderRadius: 28, overflow: 'hidden', padding: 20, minHeight: 148, justifyContent: 'center' }}>
+          <Rays color={colors.onAccent} opacity={0.2} />
+          <View accessible accessibilityLabel={`${t('rewards.wallet.balance')}: ${formatNumber(w.balance)} ${t('rewards.center.coins')}`}>
+            <Text variant="captionStrong" style={{ color: colors.onMedal }}>{t('rewards.wallet.balance')}</Text>
+            <Text variant="display" numberOfLines={1} adjustsFontSizeToFit style={{ color: colors.onMedal, fontSize: 46, lineHeight: 54, letterSpacing: -2, paddingRight: 130 }}>{formatNumber(w.balance)}</Text>
+            <Text variant="captionStrong" style={{ color: colors.onMedal }}>{t('rewards.center.coins')}</Text>
+          </View>
+          <Image source={ART.coins} accessibilityIgnoresInvertColors style={{ position: 'absolute', right: 10, top: 12, width: 128, height: 128 }} />
+        </LinearGradient>
+      </View>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {FILTERS.map((f) => <Chip key={f} label={t(`rewards.wallet.filter.${f}`)} selected={filter === f} onPress={() => setFilter(f)} />)}
       </View>

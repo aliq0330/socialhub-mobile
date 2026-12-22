@@ -98,7 +98,7 @@ export function NightfallScreen() {
   const close = () => {
     client.leave();
     if (router.canGoBack()) router.back();
-    else router.replace(ROUTES.games);
+    else router.dismissTo(ROUTES.games);
   };
 
   const inMatch = (status === 'match' || (status === 'reconnecting' && useNightfallNet.getState().match !== null)) && !(over && showResults);

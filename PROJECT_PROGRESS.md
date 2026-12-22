@@ -1402,7 +1402,145 @@ Sahibin bildirimi (iPhone 14 Pro): iki oyun en düşük ayarda da kasıyor, oyun
 - **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` dosyaları **1934/1934** (üç parça halinde); çeviri denetimi 63/63; ESLint 0 hata; `check-migrations` geçti; `local_referee.sh` korebe 57/57, platform 38/38; iOS paketi çıktı (774 dosya, sınır 1000); derlenmiş sunucu + gerçek WebSocket'lerle 6 ve 9 maç aynı anda, beş denetim PASS. Masaüstü Chromium'da bilgisayara karşı oynandı: dikey 390x844 ve 360x640, yatay 844x390, gündüz ve gece, ebe ve kaçan, tahmin, son, sonuç, ayarlar.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, dokunuş hissi), canlı sunucuda gerçek oyuncular ve gerçek gecikme, sesler kulakla dinlenmedi, oturma hareketleri her mekânın her koltuğunda bakılmadı.
 
+## 10cz. TopTop / WePlay renk analizi (2026-12-22, dal `claude/jolly-ramanujan-lposox`, sahibin isteği: "toptop weplay çok renkli cafcaflı duruyor, görüntülerine bakarak sebebini çıkar, bizde ne yapılabilir")
+- **Yapılan:** iki uygulamanın App Store görselleri incelendi, bizim web derlemesiyle ölçülerek karşılaştırıldı. Sonuç ve öneriler: `docs/design/RENK-ANALIZI.md`. **Uygulama kodu değişmedi.**
+- **Ana sonuç:** kart renklerimiz daha doygun (0,73'e karşı 0,63) ama koyu (parlaklık 0,52'ye karşı 0,85) ve resimsiz. Oyunların çizimleri ve yazı tipleri zaten var, oyunlar sayfasında kullanılmıyor.
+- **Deneme:** oyun kartları mevcut çizimlerle parlak hâle getirildi, masaüstü Chromium'da görüldü, geri alındı (dalda yok).
+- **Doğrulanmadı:** rakip uygulamalar açılıp gezilmedi (yalnız mağaza görselleri); deneme telefonda görülmedi. Kod değişmediği için test çalıştırılmadı.
+- **Açık:** sahibin hangi önerilerin yapılacağını seçmesi.
+
+## 10da. Renkli tasarım mockup'ı (2026-12-22, dal `claude/jolly-ramanujan-lposox`, sahibin isteği: "hepsini bir tuvale mockup yaparak göster, premium bir iş istiyorum")
+- **Yapılan:** `docs/design/RENK-ANALIZI.md` içindeki 8 önerinin tamamı tek tuvalde, 16 panoda: https://claude.ai/artifact/D3B3JfbtyWBCbstHR4tR2z (yalnız sahibine açık). **Uygulama kodu değişmedi.**
+- **Panolar:** Oyunlar (koyu ve açık), oyun tanıtımı, rakipler bulundu, Kızma Birader maçı, Pişti anı, Kazandın, Ana sayfa, Ödüller, çerçeve mağazası, hediye, 21 oyunun kapakları, önce/sonra, maskot Limo, simgeler ve çerçeveler, renkler ve düğmeler.
+- **Çizimler:** 21 oyun kapağı, simgeler, 5 çerçeve, maskot ve Kızma Birader tahtası Blender'da kodla çizildi; avatarlar uygulamanın kendi iki avatarı ve kostümleri. Meshy kredisi harcanmadı. Kaynaklar: `docs/design/renkli-mockup/`.
+- **Ölçüm:** aynı sekiz oyunun kart alanında ortalama parlaklık 0,42 -> 0,68, doygunluk 0,65 -> 0,67 (önce/sonra panosu).
+- **Denenen:** ekranlar masaüstü Chromium'da tek tek görüldü; tuvalde tepki seçimi, zar, sonuca geçiş ve çerçeve seçimi çalıştı. Tuvalin kontrol aracı yüklenen görselleri gösteremedi, görselli hâl yalnız yerelde görüldü.
+- **Doğrulanmadı:** iPhone'da görülmedi; yazı karşıtlığı ölçülmedi; uygulamada performans denenmedi. Kod değişmediği için test çalıştırılmadı.
+- **Açık (sahibin kararı):** hangi ekranın önce yapılacağı; onaylanırsa RULES.md C.10 ("Canlı" zemin ve tek vurgu) güncellenmeli; maskot için RULES.md M (yalnız iki avatar) değişmeli. Coin fiyatları ve ödül miktarları örnektir.
+
+## 10db. Renkli tasarım uygulamada, 1. parça: mor zemin ve Oyunlar sayfası (2026-12-22, dal `claude/jolly-ramanujan-lposox`, sahibin isteği ve birleştirme onayı: "Oyunlar sayfasından başlayarak yavaş yavaş komple uygulamayı merge ede ede git", siyah zeminin mora dönmesi: "evet dönsün")
+- **Bütün uygulama:** siyah zemin derin mora (açık temada soluk lilaya) döndü; ışık üstten aşağı akar (`GlassBackdrop`). Dolgulu düğmeler, kartlar, listeler ve sayı kutuları kalınlaştı (üstte ışık, altta koyu kenar); ikincil düğme mor. Kural: RULES.md C.10 yenilendi, `docs/design/DESIGN_SYSTEM.md`.
+- **Oyunlar artık sekme:** alt çubuğun ortasında taşan büyük limon düğme. Keşfet sekme olmaktan çıktı, Ana sayfanın üstündeki pusuladan açılan sayfa oldu. Bütün sekmelerin adı yazar.
+- **Oyunlar sayfası:** 22 oyunun her birinin 3D resimli, kendi yazı tipli parlak kartı (Körebe'nin kapağı yeni çizildi); üstte yüzün, seviyen, jetonun; sıralama, görev, günlük ödül ve hediye kısayolları (bekleyen sayısı gerçek sunucu verisi, görev ve günlük ödül oldukları yerde açılır); kral ve büyücülü hızlı eşleşme kartı. "Popüler" etiketi yalnız sunucuya göre bu hafta en çok oynanan oyunda. Eski özelliklerin hepsi duruyor (davetler, odalar, kodla katılma, arama, geçmiş).
+- Oyundan "oyunlara dön" artık yeni bir sayfa yığmadan sekmeye döner (`router.dismissTo`).
+- **Resimler:** `assets/art/` (yaklaşık 0,6 MB, lisans satırları içinde; hepsi bu depoda çizildi, Meshy kredisi harcanmadı).
+- **Doğrulama:** `tsc` temiz; `npm test` dosyaları **1941/1941** (üç parça halinde; ilk çalıştırmada görünüm testi yeni renk grubunu tanımadığı için kaldı, test düzeltilip yeniden çalıştırıldı); ESLint 0 hata; `i18n:check` ve `check-migrations` geçti; metin karşıtlığı için yeni test (`colorful.test.ts`). Web derlemesinde 16 ekran iki temada, girişli hâl sahte bir yerel sunucuyla, oyun menüleri ayrıca Chromium'da görüldü.
+- **Etiket:** `WEB_TESTED`. **Doğrulanmadı:** iPhone'da hiçbir ekran görülmedi (cam çubuk iOS 26'da, yazı tiplerinin yüklenmesi, 22 kapakla kaydırma akıcılığı); deneysel "yerel iOS görünümü"nde sekme çubuğu.
+- **Açık:** 2. parça oyun tanıtımı ve maç ekranları, sonra Ana sayfa ve ödüller, çerçeveler ve hediyeler, kalan ekranlar. Maskot Limo için sahibin cevabı bekleniyor; o gelene kadar uygulamada yok.
+
+## 10dc. Renkli tasarım uygulamada, 2. parça: oyun tanıtımı, hızlı eşleşme, sonuç (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
+- 1. parça (10db) PR #154 ile birleşti; CI, Deploy ve Web işleri yeşil bitti.
+- **Oyun tanıtımı** (`GameHero`): oyunun kendi renginde ışınlı büyük giriş, 3D resmi, adı afiş harfleriyle (`Lettering`). Sayılar girişin üstüne biner, kurallar altın numaralı; altta tek büyük "Hızlı eşleş", yanında "Oda kur" ve "Bilgisayara karşı". Adın iki kez yazılması düzeldi.
+- **Hızlı eşleşme:** kırmızı/mavi iki yarı; bende kral, rakipte karanlık bir siluet. Ortada süre sayan halka; rakip bulununca siluet açılır, 0,7 saniye sonra odaya girilir. Bulunamazsa "Tekrar dene" ve "Oda kur".
+- **Sonuç:** ışınlar, altın/gümüş/bronz kürsü (`colors.medals`), birincide taç, kazanınca kâğıt yağmuru (`Confetti`), jeton ve XP kartları, seviye çubuğu. Oyunların kendi görünümü olduğu yerde renkler oyunun kalır (RULES.md J.12).
+- **Maçta** sırası gelen kişinin yüzü büyür ve kendi renginde parlar (`kit/Seats.tsx`).
+- Yeni paylaşılan parçalar: `Rays`, `Lettering`, `Confetti`; "Hareketi Azalt" açıkken kâğıt, atma ve yükselme yoktur.
+- **Doğrulama:** `tsc` temiz, `npm test` 1942/1942 (ilk çalıştırmada doğrudan yazılmış bir metin yakalandı, düzeltilip o test yeniden çalıştırıldı), ESLint 0 hata, `i18n:check` ve `check-migrations` geçti. Web derlemesinde iki temada, iki dilde, 390 ve 360 genişlikte görüldü (sahte sunucu); bilgisayara karşı bir Kafa Topu maçı sonuna kadar oynandı. İki gerçek kişinin eşleşmesi bu parçada denenmedi.
+- **Etiket:** `WEB_TESTED`. Telefonda görülmedi.
+
+## 10dd. Renkli tasarım uygulamada, 3. parça: Ana sayfa ve Ödüller (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
+- 2. parça (10dc) PR #155 ile birleşti.
+- **Ana sayfa:** günlük ödül alınmadıysa sandıklı altın kart (`DailyBanner`; alınınca kaybolur). "Birlikte oyna" artık Okey ve en çok oynanan üç oyunun 3D kartları ve yukarıda, çevrim içi arkadaşların hemen altında.
+- **Ödüller:** seviye halkasının arkasında ışınlar; jeton, XP ve seri kendi resimleriyle; cüzdan, mağaza, hediyeler ve sıralama renkli kutularda (`ArtTile`, Oyunlar sayfasıyla ortak); görevler günlük ödülün hemen altında. Vitrin listede en altta.
+- **Günlük ödül:** yedi gün iki sıra, son gün geniş ve sandıklı, bugün altın, alınanlar tikli. **Görevler:** her biri resimli ayrı kart.
+- Miktarlar, seri ve ilerleme eskisi gibi sunucudan gelir; sunucu değişikliği yok.
+- **Doğrulama:** `tsc` temiz; `npm test` dosyaları 1942/1942 (ilk çalıştırmada kullanılmayan bir çeviri anahtarı yakalandı, silinip çeviri testleri yeniden çalıştırıldı); değişen klasörlerde ESLint 0 hata; `check-migrations` geçti.
+- **Etiket:** `WEB_TESTED` (sahte sunucu, iki tema, iki dil, 390 ve 360 genişlik). Telefonda görülmedi.
+
+## 10de. Renkli tasarım uygulamada, 4. parça: profil çerçeveleri ve hediyeler (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
+- 3. parça (10dd) PR #156 ile birleşti.
+- **Çerçeveler artık görünüyor.** Sunucuda satılıyor ve takılabiliyordu ama hiçbir ekranda çizilmiyordu. Şimdi 44 ve daha büyük her yuvarlak profil resminde 3D çerçeve var (arkadaşlar, kürsü, sıralama, Oyunlar sayfası).
+  Altı çerçeve: Neon, Altın, Şampiyon (eskiden vardı) ve yeni Bahar, Buz (450 jeton), Alev (600 jeton, 5. seviye). Fiyatları ben önerdim, sahibi değiştirebilir.
+- **Mağaza** çerçeveyi kendi yüzünün üstünde gösterir ve önce "Genel" açılır.
+- **Hediyeler** resimli: gül, kalp, kupa, yıldız, taç ve yeni pasta (80), roket (500). Yollanınca ya da açılınca hediye ekranı kaplar (roket uçar, taç yağar).
+- **Sunucu:** migration `20270102000000_frames_and_gifts.sql`, geri alma dosyası ve `local_frames_gifts.py` (yerel Postgres 16'da **28/28**, CI'a eklendi). Yeni `people_frames`, profilini göremediğin ya da seni engelleyen kişinin çerçevesini söylemez. Var olan fiyat, kural ve bakiyelere dokunulmadı. Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
+- **Doğrulama:** `tsc` temiz, `npm test` dosyaları 1942/1942, değişen klasörlerde ESLint 0 hata, `i18n:check` ve `check-migrations` geçti.
+- **Etiket:** `WEB_TESTED` (sahte sunucu) + `LOCAL_SQL_VERIFIED`; gerçek sunucuda gerçek kullanıcılarla denenmedi, telefonda görülmedi.
+
+## 10df. Renkli tasarım uygulamada, 5. parça: kalan ekranlar (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
+- 4. parça (10de) PR #157 ile birleşti.
+- 38 ekran iki temada tarandı; zemin, kalın yüzey ve düğmeler hepsine ulaşmış. Sönük kalanlar düzeltildi:
+  **boş ekranlar** (küçük gri simge yerine sekiz yeni 3D resim: sohbet, insanlar, büyüteç, dünya, kalkan, zil, fotoğraf, kilit; ve eldeki takvim, kupa, sandık), **cüzdan** (altın bakiye kartı), **mekân kartları ve sayfası** (renkli kutu yerine mekânın kendi görüntüsü), **sıralama** (ilk üçe madalya).
+- Mesaj, ayar, güvenlik ve yönetim ekranları bilerek sakin bırakıldı.
+- **Doğrulama:** `tsc` temiz, `npm test` dosyaları 1942/1942, değişen klasörlerde ESLint 0 hata, `i18n:check` ve `check-migrations` geçti; ekranlar web'de sahte sunucuyla.
+- **Etiket:** `WEB_TESTED`; telefonda görülmedi.
+- **Bekleyen karar:** maskot Limo (RULES.md M "başka karakter modeli yok" diyor); sahibi "evet" demeden uygulamaya girmez. Yüzlü emoji tepkileri de buna bağlı.
+
+## 10dg. Limo uygulamada, fiyatlar ve resim kuralı onaylandı (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
+- 5. parça (10df) PR #158 ile birleşti. Sahibi üç soruya "Hepsini yap ve merge et" dedi: Limo kalsın, fiyatlar (Bahar ve Buz 450, Alev 600, pasta 80, roket 500) aynı, yeni kural yazılsın.
+- **Limo** yalnız resim olarak: boş ekranlarda el sallar ya da zar tutar, kazanınca sonuç ekranında taçla sevinir, sohbette tepkilerin yüzüdür (❤️ 😂 😮 😢 👏 👍; 🔥 alev resmi). Saklanan ve gönderilen yine emoji: sunucuda değişiklik yok, eski sürümler aynı tepkiyi emoji olarak görür. 👏 ve 👍 için iki yeni poz çizildi (`docs/design/renkli-mockup/models4.py`).
+- **Kurallar:** RULES.md M.7 (Limo maskottur, avatar değildir; nerede durmaz) ve L.8 (yeni çerçeve ve hediye 3D resmiyle gelir). L.8'i `src/features/rewards/engine/__tests__/art.test.ts` denetler.
+- Limo çerçevesi eklenmedi (yeni ürün ve fiyat ister; sahibine sorulmadı).
+- **Doğrulama:** `tsc` temiz, `npm test` dosyaları 1944/1944, değişen klasörlerde ESLint 0 hata, `i18n:check` ve `check-migrations` geçti; sohbet, sonuç ve boş ekranlar web'de iki temada, sahte sunucuyla.
+- **Etiket:** `WEB_TESTED`; telefonda görülmedi.
+
+## 10dh. NIGHTFALL ve Yarış'ta kasma ve donma: asıl nedenler (2026-12-22, dal `claude/loving-pascal-kz34hg`, sahibin isteği ve birleştirme onayı: "bu sorunları bul ve çöz ... görüntü ses kalitesinden çok ciddi eksiltme yapma yap bitir ve merge et")
+Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-audio'nun telefondaki kodu okundu, maç ve yarışın her çizim çağrısı kaydedildi.
+- **Asıl donma:** otomatik kalite, oyunun ortasında bütün sahneyi yeniden kuruyordu (ölçülen tek kare: Sahil 1922 ms, Şehir 625 ms). Artık oyun sırasında hiçbir şey yeniden kurulmaz; telefon yetişemezse bedelsiz küçük adımlar atılır (`kit/stage/relief.ts`), düşük ayar ancak bir sonraki oyunda başlar.
+- **İlk görüşte derleme:** nitro, kıvılcım, bomba, rakip gibi şeyler ilk göründüğünde gölgelendirici derleniyordu. Hepsi yükleme ekranında bir kez çizilir; oyunda derleme 0.
+- **Biriken resimler:** expo-gl oyunu hiç bekletmiyor, geride kalan grafik işlemcisinin önünde resimler birikiyordu. En çok iki resim yolda olur (`kit/stage/screenQueue.ts`).
+- **NIGHTFALL hareketi:** kendi oyuncun saniyede 30 adımla çiziliyordu; şimdi adımların arası da çizilir. Diğer oyuncuların saati sıçramaz. Gecikmesi yüksek oyuncunun durup durup yürümesi giderildi. Hareket çubuğu React'i çalıştırmaz.
+- **Ses:** oyuncular maçtan önce hazırlanır, karede en çok iki ses başlar, önemli olan önce; yarışta motor sesleri durmadan açılıp kapanmaz. Ses dosyaları aynı.
+- **Yarış:** çevrim içi rakiplerin arabaları yarıştan önce yüklenir; ağaç ve bina parçaları her karede baştan tanıtılmaz (City Night 710 → 594 çağrı).
+- **Ölçüm (masaüstü Chromium, JIT kapalı, yazılımla çizim; telefon değil), en uzun JavaScript karesi:** NIGHTFALL antrenman 31-37 → 17 ms; bot maçı 24 → 20-39 ms (bir ölçümde tek kare 39, ikincisinde yok); Şehir 53-625 → 13-14 ms; Sahil 1922 → 12 ms. Görüntü öncekiyle yan yana bakıldı, fark yok.
+- **Doğrulama (`main` alındıktan sonra):** `tsc` temiz; testler 1963/1963 (iki parça); çeviri denetimi, ESLint 0 hata, `check-migrations` geçti; iOS paketi çıktı. Yarış doğrulayıcısının paketi yeniden üretildi (kural değişmedi).
+- **Etiket:** `CODE_COMPLETE` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, ses zamanlaması, grafik kuyruğunun beklemesi yalnız telefonda çalışır), iki gerçek oyuncuyla yarış, uzak sunucuda gerçek gecikme. Render'daki NIGHTFALL sunucusunun bölgesi `render.yaml`'da yazmıyor; uzak bir bölgedeyse gecikme kalır.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (elli sekizinci kayıt)
+- **Görev:** NIGHTFALL ve Yarış'ta kasma ve donmanın asıl nedenleri (bölüm 10dh).
+- **Önemli dosyalar:** `src/features/games/kit/{voices.ts,stage/relief.ts,stage/screenQueue.ts}`, `src/features/games/games/nightfall/{components,engine/netclient.ts,render,client}/`, `src/features/games/games/racing/{components,rendering,audio}/`, `RULES.md` J.14.
+- **Son durum:** testler 1963/1963; sahibin birleştirme onayı var; **telefonda denenmedi.**
+- **Açık:** sahibinin iPhone'da iki oyunu denemesi; NIGHTFALL'da "FPS göster" açıkken parantezdeki sayı son iki saniyenin en uzun karesidir.
+
+- **Tarih:** 2026-12-22 (elli yedinci kayıt)
+- **Görev:** Limo'nun uygulamaya girmesi, resim kuralı (bölüm 10dg).
+- **Önemli dosyalar:** `assets/art/limo/`, `src/features/chat/components/ReactionPicture.tsx`, `src/shared/components/StateViews.tsx`, `src/features/games/components/ResultSummary.tsx`, `src/features/rewards/engine/__tests__/art.test.ts`, `RULES.md`.
+- **Son durum:** bkz. 10dg; **telefonda denenmedi.**
+- **Açık:** sahibinin telefonda bakması.
+
+- **Tarih:** 2026-12-22 (elli altıncı kayıt)
+- **Görev:** renkli tasarım uygulamada, 5. ve son parça (bölüm 10df).
+- **Önemli dosyalar:** `src/shared/components/{StateViews,GradientCover}.tsx`, `src/core/art.ts`, `src/features/rewards/screens/WalletScreen.tsx`, `src/features/venues/`, `docs/design/renkli-mockup/models4.py`.
+- **Son durum:** bkz. 10df; **telefonda denenmedi.**
+- **Açık:** Limo kararı; sahibinin telefonda bakması.
+
+- **Tarih:** 2026-12-22 (elli beşinci kayıt)
+- **Görev:** renkli tasarım uygulamada, 4. parça (bölüm 10de).
+- **Önemli dosyalar:** `supabase/migrations/20270102000000_frames_and_gifts.sql`, `src/core/{personCache.ts,frames/index.ts}`, `src/shared/components/Avatar.tsx`, `src/features/rewards/components/{GiftBurst.tsx,giftArt.ts}`, `src/features/rewards/screens/GiftsScreen.tsx`.
+- **Son durum:** bkz. 10de; **telefonda denenmedi.**
+- **Açık:** kalan ekranların taranması; Limo kararı.
+
+- **Tarih:** 2026-12-22 (elli dördüncü kayıt)
+- **Görev:** renkli tasarım uygulamada, 3. parça (bölüm 10dd).
+- **Önemli dosyalar:** `src/features/rewards/components/{DailyBanner,DailyLoginCard,MissionList}.tsx`, `src/features/rewards/screens/RewardsCenterScreen.tsx`, `src/features/games/components/PopularGamesSection.tsx`, `src/shared/components/ArtTile.tsx`.
+- **Son durum:** bkz. 10dd; **telefonda denenmedi.**
+- **Açık:** profil çerçeveleri ve hediyeler, kalan ekranlar; Limo kararı.
+
+- **Tarih:** 2026-12-22 (elli üçüncü kayıt)
+- **Görev:** renkli tasarım uygulamada, 2. parça (bölüm 10dc).
+- **Önemli dosyalar:** `src/features/games/components/{GameHero,ResultSummary}.tsx`, `src/features/games/screens/{GameDetailScreen,QuickMatchScreen}.tsx`, `src/shared/components/{Rays,Lettering,Confetti}.tsx`.
+- **Son durum:** bkz. 10dc; **telefonda denenmedi.**
+- **Açık:** Ana sayfa ve ödüller, çerçeveler ve hediyeler, kalan ekranlar; Limo kararı.
+
+- **Tarih:** 2026-12-22 (elli ikinci kayıt)
+- **Görev:** renkli tasarım uygulamada, 1. parça (bölüm 10db).
+- **Önemli dosyalar:** `src/core/theme/colors.ts`, `src/shared/components/{Button,Card,ListGroup,GlassBackdrop}.tsx`, `src/core/navigation/{AppTabBar.tsx,tabs.ts}`, `src/features/games/components/{Covers,GamesHeader}.tsx`, `src/core/art.ts`, `assets/art/`, `RULES.md` C.10.
+- **Son durum:** bkz. 10db; **telefonda denenmedi.**
+- **Açık:** sahibin iPhone'da bakması; Limo kararı; sonraki parçalar.
+
+- **Tarih:** 2026-12-22 (elli birinci kayıt)
+- **Görev:** renkli tasarım mockup'ı (bölüm 10da).
+- **Önemli dosyalar:** `docs/design/renkli-mockup/`, `docs/design/RENK-ANALIZI.md`.
+- **Son durum:** 16 panoluk tuval hazır; uygulama kodu değişmedi, sahibin seçimi bekleniyor.
+- **Açık:** önce hangi ekranın yapılacağı, maskot ve C.10 kural değişikliği.
+
+- **Tarih:** 2026-12-22 (ellinci kayıt)
+- **Görev:** TopTop / WePlay renk analizi (bölüm 10cz).
+- **Önemli dosyalar:** `docs/design/RENK-ANALIZI.md`.
+- **Son durum:** analiz ve öneri; kod değişmedi, sahibin seçimi bekleniyor.
+- **Açık:** hangi önerilerin yapılacağı.
+
 - **Tarih:** 2026-12-22 (kırk dokuzuncu kayıt)
 - **Görev:** Körebe oyunu ve bütün avatarlara yeni hareketler (bölüm 10cy).
 - **Önemli dosyalar:** `src/features/games/games/korebe/`, `src/features/games/kit/arena/{party,useParty,Joystick}`, `src/features/games/kit/stage/{Stage3D,warm}`, `assets/games/korebe/`, `assets/avatars/clips.glb`, `tools/{animations,games/korebe}/`, `supabase/migrations/20270101000000_games_wave6.sql`.

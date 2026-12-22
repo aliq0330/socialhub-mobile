@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
 import { releasePlayer } from '../../../kit/releasePlayer.ts';
+import { GAME_PLAYER } from '../../../kit/voices.ts';
 import { useNightfallSettings } from './settingsStore.ts';
 
 /**
@@ -38,7 +39,7 @@ function createMusic() {
     if (want && !live.has(want)) {
       const t = want;
       guard(() => {
-        const p = createAudioPlayer(FILES[t]);
+        const p = createAudioPlayer(FILES[t], GAME_PLAYER);
         p.loop = t === 'menu';
         p.volume = 0;
         p.play();

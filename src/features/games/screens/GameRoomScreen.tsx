@@ -50,7 +50,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
     if (room.error) {
       return (
         <Screen>
-          <EmptyState icon="game-controller-outline" title={room.errorCode === 'not_found' ? t('games.errors.roomClosed') : room.error} actionLabel={t('games.results.backToGames')} onAction={() => router.replace(ROUTES.games)} />
+          <EmptyState icon="game-controller-outline" title={room.errorCode === 'not_found' ? t('games.errors.roomClosed') : room.error} actionLabel={t('games.results.backToGames')} onAction={() => router.dismissTo(ROUTES.games)} />
         </Screen>
       );
     }
@@ -74,7 +74,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
       onConfirm: () =>
         void (async () => {
           const ok = await cmd.run(() => gamesService.leaveRoom(snap.room.id));
-          if (ok) router.replace(ROUTES.games);
+          if (ok) router.dismissTo(ROUTES.games);
         })(),
     });
 
@@ -152,7 +152,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
     body = (
       <View style={styles.gap}>
         <Notice tone="info" message={snap.room.status === 'expired' ? t('games.results.expired') : t('games.results.cancelled')} />
-        <Button label={t('games.results.backToGames')} onPress={() => router.replace(ROUTES.games)} />
+        <Button label={t('games.results.backToGames')} onPress={() => router.dismissTo(ROUTES.games)} />
       </View>
     );
   }

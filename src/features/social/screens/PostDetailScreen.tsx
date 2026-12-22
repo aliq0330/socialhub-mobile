@@ -7,7 +7,7 @@ import { ROUTES } from '@/core/config';
 import { newId } from '@/shared/utils/id';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { ActionMenu, Button, EmptyState, ErrorState, LoadingState, Notice, Text, type TextFieldHandle } from '@/shared/components';
+import { ActionMenu, Button, EmptyState, ErrorState, GlassBackdrop, LoadingState, Notice, Text, type TextFieldHandle } from '@/shared/components';
 
 import { CommentComposer, type CommentContext } from '../components/CommentComposer';
 import { CommentThread } from '../components/CommentThread';
@@ -100,6 +100,7 @@ export function PostDetailScreen({ postId }: { postId: string }) {
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0}>
+      <GlassBackdrop />
       <FlatList
         data={comments.data?.comments ?? []}
         keyExtractor={(c) => c.id}

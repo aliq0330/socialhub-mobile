@@ -35,7 +35,7 @@ startNetworkMonitor();
 /** Screens a guest (browsing without an account) may open; every other one asks them to sign in. */
 const GUEST_ROUTES = new Set([
   '(tabs)', '(auth)', 'auth-callback', 'reset-password', '+not-found', 'settings', 'venues', 'venue/[id]', 'world',
-  'games/index', 'games/[gameId]/index', 'games/solo/subway', 'games/solo/racing',
+  'explore', 'games/[gameId]/index', 'games/solo/subway', 'games/solo/racing',
 ]);
 
 function guestLayout({ children, route }: { children: ReactElement; route: { name: string } }) {
@@ -115,7 +115,6 @@ function RootStack() {
           <Stack.Screen name="admin/economy" options={{ title: t('moderation.titles.adminEconomy') }} />
           <Stack.Screen name="admin/staff" options={{ title: t('moderation.titles.adminStaff') }} />
           <Stack.Screen name="admin/demo" options={{ title: t('moderation.titles.adminDemo') }} />
-          <Stack.Screen name="games/index" options={{ headerShown: false }} />
           <Stack.Screen name="games/[gameId]/index" options={{ title: '' }} />
           <Stack.Screen name="games/[gameId]/new" options={{ title: t('games.create.title') }} />
           <Stack.Screen name="games/[gameId]/match" options={{ title: t('games.match.title') }} />
@@ -138,6 +137,7 @@ function RootStack() {
           <Stack.Screen name="community/[id]/manage" options={{ title: t('communities.manage.title') }} />
           <Stack.Screen name="community/[id]/channel/[channelId]" options={{ title: t('communities.detail.channels') }} />
           <Stack.Screen name="community/join/[token]" options={{ title: t('communities.join.title') }} />
+          <Stack.Screen name="explore" options={{ headerShown: false }} />
           <Stack.Screen name="search" options={{ title: t('explore.search.title') }} />
           <Stack.Screen name="voice-rooms" options={{ title: t('common.shared.voiceRooms') }} />
           <Stack.Screen name="room/[id]" options={{ title: t('navigation.rootStack.room') }} />
