@@ -6,6 +6,7 @@ import { createPersonCache } from '../personCache';
 /** The picture of each frame, by item id (assets/art/frames; the hole is `FRAME_HOLE` of its width). A frame this version does not know is not drawn. */
 export const FRAME_ART: Readonly<Record<string, ImageSourcePropType>> = {
   global_frame_neon: require('../../../assets/art/frames/neon.webp') as ImageSourcePropType,
+  global_frame_limo: require('../../../assets/art/frames/limo.webp') as ImageSourcePropType,
   global_frame_flower: require('../../../assets/art/frames/flower.webp') as ImageSourcePropType,
   global_frame_ice: require('../../../assets/art/frames/ice.webp') as ImageSourcePropType,
   global_frame_flame: require('../../../assets/art/frames/flame.webp') as ImageSourcePropType,

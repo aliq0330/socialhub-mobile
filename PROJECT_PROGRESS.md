@@ -1486,7 +1486,19 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama (`main` alındıktan sonra):** `tsc` temiz; testler 1963/1963 (iki parça); çeviri denetimi, ESLint 0 hata, `check-migrations` geçti; iOS paketi çıktı. Yarış doğrulayıcısının paketi yeniden üretildi (kural değişmedi).
 - **Etiket:** `CODE_COMPLETE` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, ses zamanlaması, grafik kuyruğunun beklemesi yalnız telefonda çalışır), iki gerçek oyuncuyla yarış, uzak sunucuda gerçek gecikme. Render'daki NIGHTFALL sunucusunun bölgesi `render.yaml`'da yazmıyor; uzak bir bölgedeyse gecikme kalır.
 
+## 10di. Limo çerçevesi mağazada (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
+- Limo (10dg) PR #159 ile birleşti ve yayımlandı. Sahibi "Limo çerçevesini 300 jetona mağazaya ekleyeyim mi?" sorusuna "Ekle, merge et" dedi.
+- Yeni çerçeve `global_frame_limo`: 300 jeton, seviye şartı yok, mağazada ilk sırada. Migration `20270103000000_frame_limo.sql` (yalnız satır ekler) + geri alma dosyası.
+- **Doğrulama:** yerel Postgres 16'da `local_frames_gifts.py` 35/35 (7'si bu çerçeve: satın alma, takma, ikinci kez satılmama, geri alma); `tsc` temiz, `npm test` dosyaları 1963/1963, değişen klasörlerde ESLint 0 hata, `i18n:check` ve `check-migrations` geçti; mağaza web'de iki temada, sahte sunucuyla.
+- **Etiket:** `WEB_TESTED` + `LOCAL_SQL_VERIFIED`; gerçek sunucuda satın alınmadı, telefonda görülmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (elli dokuzuncu kayıt)
+- **Görev:** Limo çerçevesi (bölüm 10di).
+- **Önemli dosyalar:** `supabase/migrations/20270103000000_frame_limo.sql`, `assets/art/frames/limo.webp`, `src/core/frames/index.ts`, `supabase/verification/local_frames_gifts.py`.
+- **Son durum:** bkz. 10di; **telefonda denenmedi.**
+- **Açık:** sahibinin renkli tasarıma telefonda bakması.
+
 - **Tarih:** 2026-12-22 (elli sekizinci kayıt)
 - **Görev:** NIGHTFALL ve Yarış'ta kasma ve donmanın asıl nedenleri (bölüm 10dh).
 - **Önemli dosyalar:** `src/features/games/kit/{voices.ts,stage/relief.ts,stage/screenQueue.ts}`, `src/features/games/games/nightfall/{components,engine/netclient.ts,render,client}/`, `src/features/games/games/racing/{components,rendering,audio}/`, `RULES.md` J.14.
