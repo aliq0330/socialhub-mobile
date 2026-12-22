@@ -27,7 +27,7 @@ they say. Code: `src/core/analytics` (client), `src/services/telemetry.ts` (tran
 | `screen_view` | `screen` (route pattern) | the route changes (`useScreenTracking` in `app/_layout.tsx`) |
 | `offline` | `duration_s` | the connection returns after being offline |
 | `quality_change` | `from`, `to`, `auto` | Automatic 3D quality changes level |
-| `perf_sample` | `area`, `fps`, `ms` | once a minute in a 3D room (fps and JavaScript draw time) |
+| `perf_sample` | `area`, `fps`, `ms` | once a minute in a 3D room (fps and JavaScript draw time); once when leaving NIGHTFALL or a race of over 20 s (`area` `nightfall` / `racing`, average fps, `ms` = the longest frame) |
 | `account_delete` | `outcome` | the delete-account request finished (`ok` or an error code) |
 | `sign_in`, `sign_up`, `room_join`, `room_leave`, `message_send`, `friend_request`, `event_rsvp`, `game_start`, `game_finish`, `store_purchase`, `report_submit` | see `schema.ts` | **declared, not yet sent**: the schema accepts them; wiring each call site is follow-up work |
 

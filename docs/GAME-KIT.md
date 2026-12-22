@@ -18,6 +18,9 @@
 
 **Always-moving games** (Racing, NIGHTFALL) own their loop and use `stage/pace.ts` (`tooEarly`: frame limit in whole refreshes; `fitScale`) and
 `stage/frameCost.ts` (`bufferOf`: true drawing size; `pictureCost`: time of a finished picture, only behind a loading screen).
+They also need `screenQueueOf(gl).wait()` before the first drawing call of a frame (at most two pictures on their way), `stage/relief.ts` instead of
+any rebuilding while somebody plays, `showingAll` (`stage/warm.ts`) behind the loading screen, and for sounds `voices.ts` (`GAME_PLAYER` for every
+player, `createVoiceDesk` for sounds that can come many at a time).
 **`releasePlayer(player)`** is the only way to let go of a `createAudioPlayer` player (`remove()` alone keeps playing on iOS); tested over the whole source.
 
 Music and effects are made by `tools/games/music.py` and `effects.py` (numpy + ffmpeg), pictures by `tools/games/build_textures.py`; sources and licences:

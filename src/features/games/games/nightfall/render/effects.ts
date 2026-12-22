@@ -22,6 +22,8 @@ export interface Effects {
   shards(x: number, y: number, z: number): void;
   explosion(x: number, y: number, z: number, big: boolean): void;
   smokeCloud(x: number, y: number, z: number, seconds: number): void;
+  /** Fewer drops on the ground while the phone needs a rest. */
+  setSparing(on: boolean): void;
   /** New round: smoke, holes and soot are gone. */
   clearSmokes(): void;
   dispose(): void;
@@ -343,6 +345,7 @@ export function createEffects(particles: number, roof: RoofMap, flashLightCount 
   // ------------------------------------------------------------ smoke grenade clouds
   const clouds: { x: number; y: number; z: number; until: number; nextPuff: number }[] = [];
   let now = 0;
+  let sparing = false;
   const camPos = new THREE.Vector3();
 
   return {
@@ -353,7 +356,7 @@ export function createEffects(particles: number, roof: RoofMap, flashLightCount 
       rainMat.uniforms.time!.value = time;
       (rainMat.uniforms.center!.value as THREE.Vector3).copy(camPos);
       // Splashes on open ground around the player.
-      const want = 40 * k * dt * 10;
+      const want = 40 * k * dt * (sparing ? 4 : 10);
       for (let i = 0; i < want; i++) {
         const x = camPos.x + (Math.random() - 0.5) * 24;
         const z = camPos.z + (Math.random() - 0.5) * 24;
@@ -502,6 +505,9 @@ export function createEffects(particles: number, roof: RoofMap, flashLightCount 
         const r = Math.random() * 3;
         smoke.spawn({ x: x + Math.cos(a) * r, y: y + 0.4 + Math.random() * 2.2, z: z + Math.sin(a) * r, vx: Math.cos(a) * 0.8, vy: 0.1, vz: Math.sin(a) * 0.8, max: 5, size: 3.4, grow: 0.25, r: 0.3, g: 0.34, b: 0.42, a: 0.8, drag: 0.6 });
       }
+    },
+    setSparing(on) {
+      sparing = on;
     },
     clearSmokes() {
       clouds.length = 0;

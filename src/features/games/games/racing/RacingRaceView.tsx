@@ -195,6 +195,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
   const online = useMemo<OnlineRace | null>(() => {
     if (!mine || !me) return null;
     return {
+      vehicles: [...new Set(othersRef.current.map((id) => carsRef.current[id]?.vehicleId).filter((v): v is string => !!v))],
       slot: mine.slot,
       raceClock,
       ghosts: (raceTime: number) => ghostCars(tracks.current, raceTime),

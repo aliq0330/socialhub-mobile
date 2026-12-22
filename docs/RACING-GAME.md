@@ -66,7 +66,7 @@ src/features/games/games/racing/
     checkpoints.ts   ordered checkpoints, lap counting, lap times
     race.ts          race state machine: grid → countdown → racing → finish window → results; events for effects/HUD
     modes.ts         classic / nitro / drift challenge
-    quality.ts       low/medium/high budgets + frame-time governor
+    quality.ts       low/medium/high budgets
     best.ts          personal bests on this phone
     autopilot.ts     line follower for tests only (never stands in for a player)
   rendering/         Three.js only (no React): materials, carModel, trackMesh, environment, effects, chaseCamera, racingView
@@ -177,7 +177,7 @@ client prediction + reconciliation. It would allow car contact but needs a host,
   Function invocations and database size are far from their limits. Estimated from the phase 4 load test; the dashboard was not read.
 - **Phone GPU/CPU:** measured only on desktop software GL. Scene budget per circuit (headless Chromium, 8 cars, High): City 37 draw calls /
   41 k triangles, Coast 40 / 109 k, Mountain 34 / 178 k (phase 1 measure; phase 5 numbers with its own method in §10). Engine cost: an 8-car, 40 s race simulates in ~84 ms in Node (~4 µs per car-step),
-  far inside a 16 ms frame. The quality governor steps Low/Medium/High down (never up) when the average frame is too slow.
+  far inside a 16 ms frame. The profile is fixed for a race; a phone that falls behind takes small steps (§14).
   Mountain terrain triangle count is the first thing to cut on a phone (height-field resolution in `environment.ts`).
 - **Expo Go limits:** no native modules beyond the SDK (no custom audio engine). Landscape works through `expo-screen-orientation`, which
   is part of Expo Go (§12.1), but iOS may ignore the lock; the race works in both orientations. Shader compile time on iOS not measured.
@@ -201,7 +201,7 @@ client prediction + reconciliation. It would allow car contact but needs a host,
   drift, Shift/N = nitro).
 - Tests: `src/features/games/games/racing/engine/__tests__/racing.test.ts` (26 tests: track geometry and checkpoints, physics, drift, barrier,
   wall slide, determinism, respawn, every car finishes every circuit under the test autopilot, countdown, collisions on/off, checkpoint
-  order, drift ranking, 8-car determinism and speed, input encoding, quality governor, personal bests).
+  order, drift ranking, 8-car determinism and speed, input encoding, quality profiles, personal bests).
 
 Checked in the real app's web build (demo mode, headless desktop Chromium, software GL, 390×844, en and tr): Games → Play alone →
 SocialHub Racing → menu → Coastal Highway / Nomad X / 1 lap → countdown → race with the keyboard (137 km/h) → Gas + Left held together with
@@ -457,11 +457,18 @@ Engine rules, physics and the server are unchanged; only `engine/{quality,tracks
 
 - **60 pictures a second** at most (`tooEarly`): a 120 Hz screen no longer asks for twice the work.
 - **No MSAA** (`msaaSamples={0}`): expo-gl's default on iOS is 4 samples, also on Low. Medium and High have FXAA.
-- **Resolution** follows the governor's level, and the time of a finished picture is measured once behind the loading card (`settle`), because
+- **Resolution** follows the level, and the time of a finished picture is measured once behind the loading card (`settle`), because
   expo-gl never tells JavaScript that the graphics chip is behind. The drawing size comes from the layout (`bufferOf`), so it is right after
   turning the phone or a level change.
 - **Display** (`hudStore.ts`): the stage writes the numbers ten times a second into a store; the clock, place, gauge, map dots and messages each
   follow only their own. The screen, the stage and the buttons are no longer rendered again with them.
-- **Sound**: at most eight rounds of volume/rate calls a second instead of fifteen, and only for a change one can hear.
+- **Nothing is built or compiled during a race** (second report, same day): the level is chosen behind the loading card. `view.warm()` draws
+  every flame, spark, ribbon and see-through car there once, `view.verify()` looks for a black picture there, and online the cars of the
+  other drivers are loaded there (`OnlineRace.vehicles`). A restart shows the card again for a moment.
+- **Falling behind while racing** (`kit/stage/relief.ts`): the 3D picture gets softer in three steps (88, 78, 70 % a side, the display stays
+  sharp), or the wet road's mirror and far wheels rest. If all of it was not enough, the next race starts one level lower.
+- **No pile of pictures** (`kit/stage/screenQueue.ts`): at most two are on their way to the graphics chip.
+- **Sound**: one engine or road loop per frame gets a new level, each at most ten times a second, and only for a change one can hear; a loop
+  that is silent for a moment keeps running unheard, because starting and stopping costs more.
 - Fixed on the way: messages such as "last lap" were compared with the wrong clock and never showed.
 - **Not checked:** any phone.

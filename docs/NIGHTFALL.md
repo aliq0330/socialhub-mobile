@@ -191,6 +191,18 @@ Measured in a browser without a JIT (as in Expo Go), JavaScript per frame, softw
 - **MSAA** is asked for only when the scene is drawn straight to the screen with antialiasing on. expo-gl's default is 4 samples on iOS.
 - **HUD** (`client/hud.ts` `useHudPart`): each part follows only its own numbers; no picture the size of the screen is redrawn. The crosshair
   and the minimap players are small views, the district map is drawn once.
+- **Nothing is built or compiled in a match** (second report, same day): `view.warm()` draws everything hidden once behind the curtain, the
+  soldiers of the whole roster are made there, and the curtain waits for the sounds. The preset is fixed for a match; a phone that falls
+  behind takes small steps (`kit/stage/relief.ts`: a softer 3D picture, or soldiers posed less often, fewer splashes, the moon's shadows every
+  third picture). Only if all of it was not enough is the next lower preset saved, when the match is left.
+- **No pile of pictures** (`kit/stage/screenQueue.ts`): at most two are on their way to the graphics chip.
+- **Own movement** is drawn between two of the 30 steps a second (`Predictor.at`, at most 33 ms later; turning the view is not delayed). A
+  snapshot that agrees with the prediction is not worked out again. The clock for the others glides, and on an uneven connection they are
+  drawn up to 200 ms in the past instead of 100 (`ServerClock.delay`; the server looks back 300 ms).
+- **Far from the server**: commands were left out as soon as ten waited for an answer, which is normal at 330 ms there and back: the player
+  stopped and went. The limit now follows the ping (`backlogLimit`).
+- **Sounds** (`kit/voices.ts`): at most two start per frame, the important ones first; the same sound twice within 50 ms rings once.
+- **Joystick**: moves without React.
 - **Leaving** lets go of every player through `kit/releasePlayer.ts` (pause first): expo-audio's `remove()` alone leaves the music playing on iOS.
 
 ## 7. Assets and licences
