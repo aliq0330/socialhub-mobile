@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image,ImageFilter
 from scipy import ndimage
 import face_map as fm
-A=str(__import__('pathlib').Path(__file__).resolve().parents[3])+'/assets/avatars/'
+A=str(__import__('pathlib').Path(__file__).resolve().parent)+'/pictures/'
 N=512;rr,cc=np.mgrid[0:N,0:N];X=(cc+.5)/N*.22-.11;Y=1.765+.11-(rr+.5)/N*.22
 CFG=json.load(open(__import__('pathlib').Path(__file__).with_name('faces.json')))
 blur=ndimage.gaussian_filter

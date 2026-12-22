@@ -1,12 +1,12 @@
 /**
  * The face settings of the two avatars (pure, runs under `node --test`).
  *
- * The bodies and heights stay fixed; the face can be adjusted. Two kinds of setting:
- *  - painted features (eyes, brows, mouth, eye and brow colour): the Meshy faces are painted on the body picture, so the body
- *    shader moves, scales, turns and recolours them by reading the baked front view of the face (`tools/avatars/face_map.py`)
- *    at warped points (`faceShaderParams`, used by `runtime/faceLook.ts`);
- *  - the face's shape (width, jaw, chin, nose, cheeks): vertices are moved (morph targets, `faceShapeTargets`).
- * Every slider is -1..1 with 0 = the model as made; the colours (eyes, brows, lips) are named ids, absent = the painted colour.
+ * The bodies and heights stay fixed; the face can be adjusted. Three kinds of setting:
+ *  - the shape of the face, the mouth and the eyes: points of the head are moved (`faceTargets` weighted with `faceDeform`); the paint
+ *    of the face goes with the skin it lies on, so lids, lips and their paint stay one;
+ *  - the brows: only paint, moved, scaled and turned by the head's shader (`faceShaderParams`, used by `runtime/faceLook.ts`);
+ *  - the colours of eyes, brows and lips (named ids, absent = the painted colour).
+ * Every slider is -1..1 with 0 = the model as made.
  */
 import { FACE_LANDMARKS, type FaceLandmarks, type FaceSpot } from './faceLandmarks.ts';
 import type { Sex } from './types.ts';
@@ -39,11 +39,14 @@ export const FACE_GROUPS: ReadonlyArray<{ id: 'eyes' | 'brows' | 'mouth' | 'shap
   { id: 'shape', sliders: ['faceWidth', 'jawWidth', 'chinLength', 'noseWidth', 'noseSize', 'cheeks'] },
 ];
 
-/** The sliders that move vertices (morph targets, in this order); the others are drawn by the shader. */
+/** The sliders of the face's shape, in the order of their targets (`faceShapeTargets`). */
 export const SHAPE_SLIDERS = ['faceWidth', 'jawWidth', 'chinLength', 'noseWidth', 'noseSize', 'cheeks'] as const satisfies readonly FaceSliderId[];
 
-/** The mouth sliders: painted on the original faces; on a face model, whose lips have real relief, morph targets too (`mouthShapeTargets`), so paint and relief move as one. */
+/** The mouth sliders, in the order of their targets (`mouthShapeTargets`). */
 export const MOUTH_SLIDERS = ['mouthWidth', 'lipFullness', 'mouthHeight'] as const satisfies readonly FaceSliderId[];
+
+/** The eye sliders, in the order of their targets (`eyeShapeTargets`). */
+export const EYE_SLIDERS = ['eyeSize', 'eyeSpacing', 'eyeHeight', 'eyeTilt'] as const satisfies readonly FaceSliderId[];
 
 /** Eye colours (sRGB hex; data, shown through `avatarCreator.eyeColor.<id>`). Absent = the painted colour. */
 export const EYE_COLORS = {
@@ -147,34 +150,25 @@ export function faceLookKey(look: FaceLook): string {
 
 // ---------------------------------------------------------------- painted features: what the shader does
 
-/**
- * One painted feature (an eye, a brow, the mouth) as a layer: the shader draws the face's bare skin, then each feature at its
- * new place (moved, scaled, turned) with its own mask, so moving one never drags another. Rest pose, metres, face plane x/y.
- */
+/** A painted brow as a layer: the shader draws it over the skin at its new place (moved, scaled, turned) with its own mask. Rest pose, metres, face plane x/y. */
 export interface FeatureWarp {
   /** Where the feature is painted. */
   center: [number, number];
   /** Half sizes of the ellipse that holds the painted feature (what is taken from the picture). */
   own: [number, number];
-  /** Half sizes of the region round `center` that is redrawn: it holds the feature where it was and where it goes. */
-  radii: [number, number];
   /** How far it moves. */
   shift: [number, number];
   /** Its scale across and up. */
   scale: [number, number];
   /** Its turn, radians (counter-clockwise seen from the front). */
   turn: number;
-  /** The mask channel of its layer: 0 = eyes and mouth (blue), 1 = brows (green). */
-  layer: 0 | 1;
 }
 
 export interface FaceShaderParams {
   /** The baked front view: its lower-left corner and size (metres). */
   view: { x0: number; y0: number; span: number };
-  /** Only the front of the head uses the view (rest z beyond this). */
-  frontZ: number;
-  /** Eyes [right, left], the mouth, brows [right, left] (drawn in this order). */
-  features: [FeatureWarp, FeatureWarp, FeatureWarp, FeatureWarp, FeatureWarp];
+  /** Brows [right, left]. */
+  brows: [FeatureWarp, FeatureWarp];
   /** New colour (sRGB 0..1) and how much of it (0 = painted colour). */
   irisTint: [number, number, number, number];
   browTint: [number, number, number, number];
@@ -192,12 +186,11 @@ function hexToRgb(hex: string): [number, number, number] {
 }
 
 /**
- * The mouth sliders of a face model as morph targets (order of `MOUTH_SLIDERS`): the lips are scaled and lifted over the smooth
- * surface round the mouth, their relief kept, and it fades out before the nose, the chin and the cheeks. Empty for an original face.
+ * The mouth sliders as targets (order of `MOUTH_SLIDERS`): the lips are scaled and lifted over the smooth surface round the mouth,
+ * their relief kept, and it fades out before the nose, the chin and the cheeks.
  */
 export function mouthShapeTargets(positions: ArrayLike<number>, lm: FaceLandmarks): Float32Array[] {
   const surface = lm.mouthSurface;
-  if (!surface) return [];
   const n = Math.floor(positions.length / 3);
   const out = MOUTH_SLIDERS.map(() => new Float32Array(n * 3));
   for (let i = 0; i < n; i += 1) {
@@ -222,44 +215,94 @@ export function mouthShapeTargets(positions: ArrayLike<number>, lm: FaceLandmark
   return out;
 }
 
-/** Region edge: the redrawn region fades into the untouched body from 0.7 of its size on (the shader's smoothstep). */
-export const REGION_CORE = 0.7;
+/** Reach of an eye's sliders round its middle (metres): all of the lids, fading out before the nose, the temple and the cheek. */
+const EYE_REACH: readonly [number, number] = [0.066, 0.056];
 
-function layerOf(s: FaceSpot, shift: [number, number], scale: [number, number], turn: number, layer: 0 | 1): FeatureWarp {
-  const own: [number, number] = [s.halfWidth, s.halfHeight];
-  // the box round the feature where it was and where it goes (scaled, turned, moved), measured from where it was
-  const a = own[0] * scale[0];
-  const b = own[1] * scale[1];
-  const boxX = Math.max(own[0], Math.hypot(a * Math.cos(turn), b * Math.sin(turn)) + Math.abs(shift[0]));
-  const boxY = Math.max(own[1], Math.hypot(a * Math.sin(turn), b * Math.cos(turn)) + Math.abs(shift[1]));
-  // the smallest ellipse of the box's proportions that holds its corners (x √2), with the box inside its full-strength core
-  const radii: [number, number] = [(boxX * Math.SQRT2) / REGION_CORE + 0.001, (boxY * Math.SQRT2) / REGION_CORE + 0.001];
-  return { center: [s.x, s.y], own, radii, shift, scale, turn, layer };
+/**
+ * The eye sliders as targets (order of `EYE_SLIDERS`): the lids and the eye between them are scaled, moved and turned as one over the
+ * smooth surface they lie in (fitted here), so nothing sinks into the head or stands off it.
+ */
+export function eyeShapeTargets(positions: ArrayLike<number>, lm: FaceLandmarks): Float32Array[] {
+  const n = Math.floor(positions.length / 3);
+  const out = EYE_SLIDERS.map(() => new Float32Array(n * 3));
+  for (const eye of lm.eyes) {
+    const side = eye.x < 0 ? -1 : 1;
+    const near: Array<{ i: number; x: number; y: number; g: number }> = [];
+    for (let i = 0; i < n; i += 1) {
+      const x = positions[i * 3]! - eye.x;
+      const y = positions[i * 3 + 1]! - eye.y;
+      const front = smoothstep(0.02, 0.05, positions[i * 3 + 2]! - lm.head.centerZ) * smoothstep(0, 0.014, positions[i * 3]! * side) * (1 - smoothstep(0.066, 0.088, positions[i * 3]! * side));
+      const g = front * (1 - smoothstep(0.18, 1, Math.hypot(x / EYE_REACH[0], y / EYE_REACH[1])));
+      if (g > 0) near.push({ i, x, y, g });
+    }
+    const s = fitSurface(near.map(({ i, x, y, g }) => [x, y, positions[i * 3 + 2]!, g]));
+    for (const { i, x, y, g } of near) {
+      const moves: Array<[number, number]> = [
+        [0.26 * x * g, 0.26 * y * g],
+        [side * 0.006 * g, 0],
+        [0, 0.006 * g],
+        [-side * 0.25 * y * g, side * 0.25 * x * g],
+      ];
+      moves.forEach(([dx, dy], k) => {
+        const t = out[k]!;
+        t[i * 3] = dx;
+        t[i * 3 + 1] = dy;
+        const dz = s.x * dx + s.y * dy + s.xx * ((x + dx) ** 2 - x * x) + s.xy * ((x + dx) * (y + dy) - x * y) + s.yy * ((y + dy) ** 2 - y * y);
+        // far from the eye the fitted surface is only a guess: never steeper than the temple
+        const most = 0.8 * Math.hypot(dx, dy);
+        t[i * 3 + 2] = Math.min(most, Math.max(-most, dz));
+      });
+    }
+  }
+  return out;
+}
+
+/** Weighted least squares of z = c + x X + y Y + xx X² + xy X Y + yy Y² over points [X, Y, z, weight]; metres, worked in centimetres to stay well conditioned. */
+function fitSurface(points: ReadonlyArray<readonly number[]>): { x: number; y: number; xx: number; xy: number; yy: number } {
+  const M = Array.from({ length: 6 }, () => new Array<number>(7).fill(0));
+  for (const [px, py, z, w] of points as ReadonlyArray<readonly [number, number, number, number]>) {
+    const x = px * 100;
+    const y = py * 100;
+    const row = [1, x, y, x * x, x * y, y * y, z * 100];
+    for (let r = 0; r < 6; r += 1) for (let c = 0; c < 7; c += 1) M[r]![c]! += w * row[r]! * row[c]!;
+  }
+  for (let r = 0; r < 6; r += 1) {
+    M[r]![r]! += 1e-6;
+    const d = M[r]![r]!;
+    for (let c = r; c < 7; c += 1) M[r]![c]! /= d;
+    for (let q = 0; q < 6; q += 1) {
+      const f = q === r ? 0 : M[q]![r]!;
+      if (f !== 0) for (let c = r; c < 7; c += 1) M[q]![c]! -= f * M[r]![c]!;
+    }
+  }
+  const v = (r: number) => M[r]![6]!;
+  return { x: v(1), y: v(2), xx: v(3) * 100, xy: v(4) * 100, yy: v(5) * 100 };
+}
+
+/** Every target of the head in one list (shape, mouth, eyes): weight them with `faceDeform` and add them to the rest positions. */
+export function faceTargets(sex: Sex, positions: ArrayLike<number>, lm: FaceLandmarks = FACE_LANDMARKS[sex]): Float32Array[] {
+  return [...faceShapeTargets(sex, positions, lm), ...mouthShapeTargets(positions, lm), ...eyeShapeTargets(positions, lm)];
+}
+
+/** How much of each target of `faceTargets` this face takes. */
+export function faceDeform(look: FaceLook): number[] {
+  return [...SHAPE_SLIDERS, ...MOUTH_SLIDERS, ...EYE_SLIDERS].map((id) => faceValue(look, id));
 }
 
 export function faceShaderParams(sex: Sex, look: FaceLook, lm: FaceLandmarks = FACE_LANDMARKS[sex]): FaceShaderParams {
   const v = (id: FaceSliderId) => faceValue(look, id);
-  const eyeScale = 1 + 0.22 * v('eyeSize');
-  const spacing = 0.006 * v('eyeSpacing');
-  const eyeUp = 0.006 * v('eyeHeight');
-  const eyeTurn = 0.25 * v('eyeTilt');
-  const browUp = 0.007 * v('browHeight');
-  const browTurn = 0.22 * v('browTilt');
-  const browThick = 1 + 0.45 * v('browThickness');
-  const mouthWide = 1 + 0.25 * v('mouthWidth');
-  const lips = 1 + 0.5 * v('lipFullness');
-  const mouthUp = 0.005 * v('mouthHeight');
-  // the outer side of each eye/brow is away from the middle: a tilt lifts the outer corners on both sides
-  const side = (s: FaceSpot) => (s.x < 0 ? -1 : 1);
-  const eye = (s: FaceSpot) => layerOf(s, [side(s) * spacing, eyeUp], [eyeScale, eyeScale], side(s) * eyeTurn, 0);
-  const brow = (s: FaceSpot) => layerOf(s, [0, browUp], [1, browThick], side(s) * browTurn, 1);
-  // a face model's mouth is moved as geometry and takes its paint along
-  const mouth = lm.mouthSurface ? layerOf(lm.mouth, [0, 0], [1, 1], 0, 0) : layerOf(lm.mouth, [0, mouthUp], [mouthWide, lips], 0, 0);
+  // the outer side of a brow is away from the middle: a tilt lifts the outer ends on both sides
+  const brow = (s: FaceSpot): FeatureWarp => ({
+    center: [s.x, s.y],
+    own: [s.halfWidth, s.halfHeight],
+    shift: [0, 0.007 * v('browHeight')],
+    scale: [1, 1 + 0.45 * v('browThickness')],
+    turn: (s.x < 0 ? -1 : 1) * 0.22 * v('browTilt'),
+  });
   const tint = (hex: string | undefined): [number, number, number, number] => (hex ? [...hexToRgb(hex), 1] : [0, 0, 0, 0]);
   return {
     view: { x0: lm.view.centerX - lm.view.span / 2, y0: lm.view.centerY - lm.view.span / 2, span: lm.view.span },
-    frontZ: lm.frontZ,
-    features: [eye(lm.eyes[0]), eye(lm.eyes[1]), mouth, brow(lm.brows[0]), brow(lm.brows[1])],
+    brows: [brow(lm.brows[0]), brow(lm.brows[1])],
     irisTint: tint(look.eyeColor ? EYE_COLORS[look.eyeColor] : undefined),
     browTint: tint(look.browColor ? BROW_COLORS[look.browColor] : undefined),
     lipTint: tint(look.lipColor ? LIP_COLORS[look.lipColor] : undefined),
@@ -270,26 +313,18 @@ export function faceShaderParams(sex: Sex, look: FaceLook, lm: FaceLandmarks = F
   };
 }
 
-/** True when the face looks as made (the shader can skip the face). */
-export function faceIsAsMade(p: FaceShaderParams): boolean {
-  return p.irisTint[3] === 0 && p.browTint[3] === 0 && p.lipTint[3] === 0 && p.features.every((f) => f.shift[0] === 0 && f.shift[1] === 0 && f.scale[0] === 1 && f.scale[1] === 1 && f.turn === 0);
-}
-
 /**
- * What the shader does at one point of the face plane, for one feature (here for tests and documentation): how much of the
- * redrawn region the point is in (`region`, 0..1), where in the picture the feature's layer is read (`source`), and whether that
- * is inside the feature's own ellipse (`own`, 0..1; outside it the layer is not drawn, so no other feature can come along).
+ * Where in the picture the shader reads a brow at one point of the face plane (`source`), and whether that is inside the brow's own
+ * ellipse (`own`, 0..1; outside it the layer is not drawn, so no other feature can come along). Here for tests and documentation.
  */
-export function featureAt(p: [number, number], f: FeatureWarp): { region: number; source: [number, number]; own: number } {
-  const e = Math.hypot((p[0] - f.center[0]) / f.radii[0], (p[1] - f.center[1]) / f.radii[1]);
-  const region = e >= 1 ? 0 : 1 - smoothstep(REGION_CORE, 1, e);
+export function featureAt(p: [number, number], f: FeatureWarp): { source: [number, number]; own: number } {
   const rx = p[0] - f.center[0] - f.shift[0];
   const ry = p[1] - f.center[1] - f.shift[1];
   const c = Math.cos(-f.turn);
   const s = Math.sin(-f.turn);
   const source: [number, number] = [f.center[0] + (c * rx - s * ry) / f.scale[0], f.center[1] + (s * rx + c * ry) / f.scale[1]];
   const eo = Math.hypot((source[0] - f.center[0]) / f.own[0], (source[1] - f.center[1]) / f.own[1]);
-  return { region, source, own: 1 - smoothstep(0.9, 1, eo) };
+  return { source, own: 1 - smoothstep(0.9, 1, eo) };
 }
 
 function smoothstep(a: number, b: number, x: number): number {
@@ -297,7 +332,7 @@ function smoothstep(a: number, b: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-// ---------------------------------------------------------------- the face's shape: morph targets
+// ---------------------------------------------------------------- the face's shape
 
 /** Soft round bump: 1 at the middle, 0 from `r` on. */
 function bump(d: number, r: number): number {
@@ -334,35 +369,30 @@ export function faceShapeTargets(sex: Sex, positions: ArrayLike<number>, lm: Fac
     const aboveNeck = smoothstep(chinBottom - 0.02, chinBottom + 0.005, y);
     const o = i * 3;
     // face width: the cheeks and jaw outwards, most at cheek height
-    const wFace = front * aboveNeck * bump(Math.abs(y - (cheekY - 0.01)), 0.07);
-    faceWidth[o] = x * 0.14 * wFace;
+    const wFace = front * aboveNeck * bump(Math.abs(y - (cheekY - 0.01)), 0.085);
+    faceWidth[o] = x * 0.1 * wFace;
     // jaw width: the lower face, most between the mouth and the chin
-    const wJaw = front * aboveNeck * bump(Math.abs(y - (mouthY - 0.022)), 0.045);
-    jawWidth[o] = x * 0.24 * wJaw;
-    // chin length: the chin down (and a little forward)
-    const wChin = front * aboveNeck * bump(Math.hypot(x / 1.3, y - lm.chin.y, (z - lm.chin.z) * 0.8), 0.04) * smoothstep(mouthY + 0.004, mouthY - 0.012, y);
-    chinLength[o + 1] = -0.015 * wChin;
+    const wJaw = front * aboveNeck * bump(Math.abs(y - (mouthY - 0.022)), 0.055);
+    jawWidth[o] = x * 0.17 * wJaw;
+    // chin length: the chin down (and a little forward), fading out over the whole way up to the lips: a shorter fade folds the skin under them
+    const wChin = front * aboveNeck * bump(Math.hypot(x / 1.3, y - lm.chin.y, (z - lm.chin.z) * 0.8), 0.04) * smoothstep(mouthY, lm.chin.y, y);
+    chinLength[o + 1] = -0.0095 * wChin;
     chinLength[o + 2] = 0.004 * wChin;
     // the nose: wider at its wings, longer forward and a little down
     const dNose = Math.hypot(x, (y - (lm.nose.y - 0.004)) * 0.9, Math.max(0, lm.nose.z - 0.02 - z) * 1.5);
     const wNose = front * bump(dNose, 0.024) * smoothstep(lm.nose.z - 0.03, lm.nose.z - 0.012, z);
-    noseWidth[o] = x * 0.45 * wNose;
+    noseWidth[o] = x * 0.32 * wNose;
     noseSize[o + 1] = -0.0025 * wNose;
-    noseSize[o + 2] = 0.009 * wNose;
+    noseSize[o + 2] = 0.0065 * wNose;
     // the cheeks: fuller (outwards from the head's axis) on both sides
     const wCheek = front * aboveNeck * bump(Math.hypot(Math.abs(x) - cheekX, (y - cheekY) * 1.1), 0.032);
     if (wCheek > 0) {
       const ax = x;
       const az = z - cz;
       const len = Math.hypot(ax, az) || 1;
-      cheeks[o] = (ax / len) * 0.008 * wCheek;
-      cheeks[o + 2] = (az / len) * 0.008 * wCheek;
+      cheeks[o] = (ax / len) * 0.006 * wCheek;
+      cheeks[o + 2] = (az / len) * 0.006 * wCheek;
     }
   }
   return out;
-}
-
-/** The influence of each morph target (`SHAPE_SLIDERS` order) for a face. */
-export function faceShapeInfluences(look: FaceLook): number[] {
-  return SHAPE_SLIDERS.map((id) => faceValue(look, id));
 }

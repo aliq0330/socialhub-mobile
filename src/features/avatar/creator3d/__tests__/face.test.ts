@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
@@ -12,12 +12,14 @@ import {
   FACE_SLIDERS,
   LIP_COLOR_IDS,
   SHAPE_SLIDERS,
+  MOUTH_SLIDERS,
+  EYE_SLIDERS,
   cleanFaceValue,
-  faceIsAsMade,
   faceLookKey,
   faceShaderParams,
-  faceShapeInfluences,
   faceShapeTargets,
+  faceDeform,
+  faceTargets,
   featureAt,
   normalizeFaceValues,
 } from '../engine/face.ts';
@@ -113,51 +115,36 @@ describe('the face settings in the avatar config', () => {
 });
 
 describe('the painted features (what the body shader draws)', () => {
-  it('the face as made draws nothing new; any change or colour turns the face layer on', () => {
+  it('as made, a brow is read at its own place, and only brow settings and colours are painted: everything else is geometry', () => {
     for (const sex of SEXES) {
-      assert.ok(faceIsAsMade(faceShaderParams(sex, {})));
-      assert.ok(!faceIsAsMade(faceShaderParams(sex, { face: { browTilt: 0.1 } })));
-      assert.ok(!faceIsAsMade(faceShaderParams(sex, { eyeColor: 'green' })));
-      assert.ok(!faceIsAsMade(faceShaderParams(sex, { lipColor: 'rose' })), 'a lip colour on the man too (his lips are shaped round the line)');
-      assert.ok(faceIsAsMade(faceShaderParams(sex, { face: { cheeks: 1 } })), 'shape sliders are geometry, not paint');
+      const made = faceShaderParams(sex, {});
+      for (const f of made.brows) assert.deepEqual(featureAt(f.center, f), { source: f.center, own: 1 });
+      const shapes = Object.fromEntries([...SHAPE_SLIDERS, ...MOUTH_SLIDERS, ...EYE_SLIDERS].map((id) => [id, 1]));
+      assert.deepEqual(faceShaderParams(sex, { face: shapes }), made);
+      assert.notDeepEqual(faceShaderParams(sex, { face: { browTilt: 0.1 } }), made);
     }
   });
-  it('as made, every point of a feature reads its own place (the layers reproduce the painted face)', () => {
-    const p = faceShaderParams('female', {});
-    for (const f of p.features) {
-      const at = featureAt(f.center, f);
-      assert.deepEqual(at.source, f.center);
-      assert.equal(at.region, 1);
-      assert.equal(at.own, 1);
-    }
-  });
-  it('a moved, scaled or turned feature is drawn inside its redrawn region, and its old place is redrawn too', () => {
+  it('a moved, thicker or turned brow is read whole, and nothing beside it comes along', () => {
     for (const sex of SEXES) {
-      for (const look of [{ face: { eyeSize: 1, eyeSpacing: 1, eyeHeight: -1, eyeTilt: 1 } }, { face: { browHeight: 1, browThickness: 1, browTilt: -1 } }, { face: { mouthWidth: 1, lipFullness: 1, mouthHeight: -1 } }]) {
-        for (const f of faceShaderParams(sex, look).features) {
-          // the feature's ellipse at its new place: sample its rim; there the region must be at full strength
-          for (let k = 0; k < 32; k += 1) {
-            const a = (k / 32) * Math.PI * 2;
-            const lx = Math.cos(a) * f.own[0] * f.scale[0];
-            const ly = Math.sin(a) * f.own[1] * f.scale[1];
-            const c = Math.cos(f.turn);
-            const s = Math.sin(f.turn);
-            const moved: [number, number] = [f.center[0] + f.shift[0] + c * lx - s * ly, f.center[1] + f.shift[1] + s * lx + c * ly];
-            assert.equal(featureAt(moved, f).region, 1, `${sex}: feature cut off by its region`);
-            const old: [number, number] = [f.center[0] + Math.cos(a) * f.own[0], f.center[1] + Math.sin(a) * f.own[1]];
-            assert.equal(featureAt(old, f).region, 1, `${sex}: old place not redrawn`);
-          }
+      for (const f of faceShaderParams(sex, { face: { browHeight: 1, browThickness: 1, browTilt: -1 } }).brows) {
+        for (let k = 0; k < 32; k += 1) {
+          const a = (k / 32) * Math.PI * 2;
+          const at = (r: number): [number, number] => {
+            const [lx, ly] = [Math.cos(a) * f.own[0] * f.scale[0] * r, Math.sin(a) * f.own[1] * f.scale[1] * r];
+            const [c, n] = [Math.cos(f.turn), Math.sin(f.turn)];
+            return [f.center[0] + f.shift[0] + c * lx - n * ly, f.center[1] + f.shift[1] + n * lx + c * ly];
+          };
+          assert.equal(featureAt(at(0.88), f).own, 1);
+          assert.equal(featureAt(at(1.02), f).own, 0);
         }
       }
     }
   });
-  it('a tilt lifts the outer corners on both sides (mirror image), spacing moves the eyes apart', () => {
-    const p = faceShaderParams('male', { face: { eyeTilt: 1, eyeSpacing: 1 } });
-    const [right, left] = p.features;
-    assert.ok(right!.center[0] < 0 && left!.center[0] > 0);
-    assert.equal(right!.turn, -left!.turn);
-    assert.ok(left!.turn > 0);
-    assert.ok(right!.shift[0] < 0 && left!.shift[0] > 0);
+  it('a tilt lifts the outer ends of both brows (mirror image)', () => {
+    const [right, left] = faceShaderParams('male', { face: { browTilt: 1 } }).brows;
+    assert.ok(right.center[0] < 0 && left.center[0] > 0);
+    assert.equal(right.turn, -left.turn);
+    assert.ok(left.turn > 0);
   });
   it('a colour is used as given (sRGB) and "as made" leaves the paint alone', () => {
     const p = faceShaderParams('female', { eyeColor: 'blue', browColor: 'blonde', lipColor: 'red' });
@@ -173,17 +160,7 @@ describe('the painted features (what the body shader draws)', () => {
   });
 });
 
-describe('the face landmarks and pictures (tools/avatars/face_map.py)', () => {
-  it('each face has its pictures, and they are small', () => {
-    for (const sex of SEXES) {
-      for (const f of [`${sex}_face.jpg`, `${sex}_face_skin.jpg`, `${sex}_face_mask.png`]) {
-        assert.ok(existsSync(join(AVATARS, f)), f);
-        assert.ok(readFileSync(join(AVATARS, f)).length < 64 * 1024, f);
-      }
-      const assets = readFileSync(join(ROOT, 'src', 'features', 'avatar', 'creator3d', 'runtime', 'avatarAssets.ts'), 'utf8');
-      for (const f of [`${sex}_face.jpg`, `${sex}_face_skin.jpg`, `${sex}_face_mask.png`]) assert.ok(assets.includes(f), `${f} is not required`);
-    }
-  });
+describe('the face landmarks (tools/avatars/heads)', () => {
   it('the landmarks are where a face is: eyes above the nose above the mouth above the chin, mirrored, on the head of the 1.9 m model', () => {
     for (const sex of SEXES) {
       const lm = FACE_LANDMARKS[sex];
@@ -199,7 +176,7 @@ describe('the face landmarks and pictures (tools/avatars/face_map.py)', () => {
   });
 });
 
-describe('the face shape (morph targets)', () => {
+describe('the face shape (what each slider moves)', () => {
   for (const sex of SEXES) {
     const pos = bodyPositions(sex);
     const targets = faceShapeTargets(sex, pos);
@@ -237,7 +214,9 @@ describe('the face shape (morph targets)', () => {
       }
     });
   }
-  it('the influences are the slider values in the target order', () => {
-    assert.deepEqual(faceShapeInfluences({ face: { cheeks: 0.5, faceWidth: -1 } }), SHAPE_SLIDERS.map((id) => (id === 'cheeks' ? 0.5 : id === 'faceWidth' ? -1 : 0)));
+  it('the head takes each target by its slider, in the same order: shape, mouth, eyes', () => {
+    const ids = [...SHAPE_SLIDERS, ...MOUTH_SLIDERS, ...EYE_SLIDERS];
+    assert.deepEqual(faceDeform({ face: { cheeks: 0.5, faceWidth: -1, eyeTilt: 0.25 } }), ids.map((id) => (id === 'cheeks' ? 0.5 : id === 'faceWidth' ? -1 : id === 'eyeTilt' ? 0.25 : 0)));
+    assert.equal(faceTargets('male', [0, 1.7, 0.1]).length, ids.length);
   });
 });

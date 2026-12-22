@@ -1,0 +1,872 @@
+{
+ "male": {
+  "view": {
+   "centerX": 0,
+   "centerY": 1.765,
+   "span": 0.22
+  },
+  "frontZ": -0.02858,
+  "eyes": [
+   {
+    "x": -0.04297,
+    "y": 1.74929,
+    "halfWidth": 0.03438,
+    "halfHeight": 0.01891,
+    "iris": 0.01053,
+    "irisX": -0.04146,
+    "irisY": 1.74996
+   },
+   {
+    "x": 0.04297,
+    "y": 1.749,
+    "halfWidth": 0.03416,
+    "halfHeight": 0.01891,
+    "iris": 0.01053,
+    "irisX": 0.04189,
+    "irisY": 1.74953
+   }
+  ],
+  "brows": [
+   {
+    "x": -0.04383,
+    "y": 1.77596,
+    "halfWidth": 0.03391,
+    "halfHeight": 0.01931
+   },
+   {
+    "x": 0.04383,
+    "y": 1.77596,
+    "halfWidth": 0.03343,
+    "halfHeight": 0.01931
+   }
+  ],
+  "mouth": {
+   "x": 0,
+   "y": 1.68272,
+   "halfWidth": 0.0304,
+   "halfHeight": 0.0086
+  },
+  "nose": {
+   "x": 0.0,
+   "y": 1.7147,
+   "z": 0.0962
+  },
+  "chin": {
+   "x": 0,
+   "y": 1.64812,
+   "z": 0.06674,
+   "bottomY": 1.60761
+  },
+  "head": {
+   "centerZ": -0.02858,
+   "halfWidth": 0.101,
+   "jawHalfWidth": 0.05607,
+   "eyeY": 1.75383,
+   "jointY": 1.6625
+  },
+  "irisLuminance": 0.31016,
+  "browLuminance": 0.15284,
+  "skinLuminance": 0.81542,
+  "lipLuminance": 0.77768,
+  "pictureSkin": [
+   [
+    0.99608,
+    0.75686,
+    0.64314
+   ],
+   [
+    0.99216,
+    0.75294,
+    0.63922
+   ]
+  ],
+  "mouthSurface": {
+   "xx": -18.37146,
+   "y": 0.43029,
+   "yy": -5.36425
+  }
+ },
+ "female_mature": {
+  "view": {
+   "centerX": 0,
+   "centerY": 1.765,
+   "span": 0.22
+  },
+  "frontZ": -0.04074,
+  "eyes": [
+   {
+    "x": -0.04404,
+    "y": 1.75515,
+    "halfWidth": 0.02857,
+    "halfHeight": 0.01676,
+    "iris": 0.01182,
+    "irisX": -0.04185,
+    "irisY": 1.75483
+   },
+   {
+    "x": 0.04426,
+    "y": 1.75502,
+    "halfWidth": 0.02836,
+    "halfHeight": 0.01676,
+    "iris": 0.01182,
+    "irisX": 0.04213,
+    "irisY": 1.75485
+   }
+  ],
+  "brows": [
+   {
+    "x": -0.04469,
+    "y": 1.78111,
+    "halfWidth": 0.04185,
+    "halfHeight": 0.01103
+   },
+   {
+    "x": 0.04469,
+    "y": 1.78111,
+    "halfWidth": 0.04118,
+    "halfHeight": 0.01102
+   }
+  ],
+  "mouth": {
+   "x": 0,
+   "y": 1.6819,
+   "halfWidth": 0.03376,
+   "halfHeight": 0.01556
+  },
+  "nose": {
+   "x": 0.0,
+   "y": 1.71879,
+   "z": 0.08486
+  },
+  "chin": {
+   "x": 0,
+   "y": 1.65521,
+   "z": 0.05935,
+   "bottomY": 1.60388
+  },
+  "head": {
+   "centerZ": -0.04074,
+   "halfWidth": 0.1007,
+   "jawHalfWidth": 0.05115,
+   "eyeY": 1.75673,
+   "jointY": 1.64766
+  },
+  "irisLuminance": 0.25172,
+  "browLuminance": 0.42085,
+  "skinLuminance": 0.79569,
+  "lipLuminance": 0.63182,
+  "mouthSurface": {
+   "xx": -19.74327,
+   "y": 0.40284,
+   "yy": -10.98084
+  },
+  "pictureSkin": [
+   [
+    0.98824,
+    0.73333,
+    0.61176
+   ],
+   [
+    0.98824,
+    0.7451,
+    0.62745
+   ]
+  ]
+ },
+ "male_sharp": {
+  "view": {
+   "centerX": 0,
+   "centerY": 1.765,
+   "span": 0.22
+  },
+  "frontZ": -0.02858,
+  "eyes": [
+   {
+    "x": -0.04146,
+    "y": 1.75693,
+    "halfWidth": 0.02771,
+    "halfHeight": 0.01396,
+    "iris": 0.00924,
+    "irisX": -0.03945,
+    "irisY": 1.75679
+   },
+   {
+    "x": 0.04125,
+    "y": 1.75551,
+    "halfWidth": 0.0275,
+    "halfHeight": 0.01396,
+    "iris": 0.00924,
+    "irisX": 0.03918,
+    "irisY": 1.75672
+   }
+  ],
+  "brows": [
+   {
+    "x": -0.04146,
+    "y": 1.77166,
+    "halfWidth": 0.04316,
+    "halfHeight": 0.01541
+   },
+   {
+    "x": 0.04125,
+    "y": 1.77166,
+    "halfWidth": 0.04284,
+    "halfHeight": 0.01541
+   }
+  ],
+  "mouth": {
+   "x": 0,
+   "y": 1.6849,
+   "halfWidth": 0.03944,
+   "halfHeight": 0.01038
+  },
+  "nose": {
+   "x": 0.0,
+   "y": 1.72161,
+   "z": 0.09813
+  },
+  "chin": {
+   "x": 0,
+   "y": 1.65506,
+   "z": 0.07027,
+   "bottomY": 1.60761
+  },
+  "head": {
+   "centerZ": -0.02858,
+   "halfWidth": 0.101,
+   "jawHalfWidth": 0.05607,
+   "eyeY": 1.75383,
+   "jointY": 1.6625
+  },
+  "irisLuminance": 0.36173,
+  "browLuminance": 0.22728,
+  "skinLuminance": 0.81308,
+  "lipLuminance": 0.72924,
+  "mouthSurface": {
+   "xx": -17.87515,
+   "y": 0.28849,
+   "yy": -11.62321
+  },
+  "pictureSkin": [
+   [
+    0.98824,
+    0.75686,
+    0.64314
+   ],
+   [
+    0.99216,
+    0.75686,
+    0.64314
+   ]
+  ]
+ },
+ "male_slim": {
+  "view": {
+   "centerX": 0,
+   "centerY": 1.765,
+   "span": 0.22
+  },
+  "frontZ": -0.02858,
+  "eyes": [
+   {
+    "x": -0.04168,
+    "y": 1.75603,
+    "halfWidth": 0.02729,
+    "halfHeight": 0.01225,
+    "iris": 0.00967,
+    "irisX": -0.03999,
+    "irisY": 1.75571
+   },
+   {
+    "x": 0.04146,
+    "y": 1.75606,
+    "halfWidth": 0.02771,
+    "halfHeight": 0.01375,
+    "iris": 0.00967,
+    "irisX": 0.03959,
+    "irisY": 1.75556
+   }
+  ],
+  "brows": [
+   {
+    "x": -0.04297,
+    "y": 1.77746,
+    "halfWidth": 0.03948,
+    "halfHeight": 0.01026
+   },
+   {
+    "x": 0.04275,
+    "y": 1.77746,
+    "halfWidth": 0.03647,
+    "halfHeight": 0.01003
+   }
+  ],
+  "mouth": {
+   "x": 0,
+   "y": 1.6827,
+   "halfWidth": 0.03474,
+   "halfHeight": 0.0098
+  },
+  "nose": {
+   "x": 0.0,
+   "y": 1.71883,
+   "z": 0.09228
+  },
+  "chin": {
+   "x": 0,
+   "y": 1.65103,
+   "z": 0.06493,
+   "bottomY": 1.60761
+  },
+  "head": {
+   "centerZ": -0.02858,
+   "halfWidth": 0.101,
+   "jawHalfWidth": 0.05607,
+   "eyeY": 1.75383,
+   "jointY": 1.6625
+  },
+  "irisLuminance": 0.2611,
+  "browLuminance": 0.34705,
+  "skinLuminance": 0.81655,
+  "lipLuminance": 0.74769,
+  "mouthSurface": {
+   "xx": -18.65709,
+   "y": 0.38736,
+   "yy": -9.74138
+  },
+  "pictureSkin": [
+   [
+    0.99216,
+    0.76078,
+    0.64314
+   ],
+   [
+    0.99216,
+    0.75294,
+    0.63922
+   ]
+  ]
+ },
+ "male_soft": {
+  "view": {
+   "centerX": 0,
+   "centerY": 1.765,
+   "span": 0.22
+  },
+  "frontZ": -0.02858,
+  "eyes": [
+   {
+    "x": -0.04168,
+    "y": 1.75878,
+    "halfWidth": 0.02643,
+    "halfHeight": 0.01396,
+    "iris": 0.00924,
+    "irisX": -0.03949,
+    "irisY": 1.75801
+   },
+   {
+    "x": 0.04061,
+    "y": 1.75892,
+    "halfWidth": 0.02514,
+    "halfHeight": 0.01332,
+    "iris": 0.00924,
+    "irisX": 0.03965,
+    "irisY": 1.75766
+   }
+  ],
+  "brows": [
+   {
+    "x": -0.04168,
+    "y": 1.77789,
+    "halfWidth": 0.04255,
+    "halfHeight": 0.01248
+   },
+   {
+    "x": 0.04146,
+    "y": 1.77789,
+    "halfWidth": 0.04187,
+    "halfHeight": 0.01237
+   }
+  ],
+  "mouth": {
+   "x": 0,
+   "y": 1.684,
+   "halfWidth": 0.04717,
+   "halfHeight": 0.01305
+  },
+  "nose": {
+   "x": 0.0,
+   "y": 1.71889,
+   "z": 0.09539
+  },
+  "chin": {
+   "x": 0,
+   "y": 1.65363,
+   "z": 0.06888,
+   "bottomY": 1.60761
+  },
+  "head": {
+   "centerZ": -0.02858,
+   "halfWidth": 0.101,
+   "jawHalfWidth": 0.05607,
+   "eyeY": 1.75383,
+   "jointY": 1.6625
+  },
+  "irisLuminance": 0.31095,
+  "browLuminance": 0.35178,
+  "skinLuminance": 0.81538,
+  "lipLuminance": 0.79469,
+  "mouthSurface": {
+   "xx": -18.92268,
+   "y": 0.34105,
+   "yy": -8.17069
+  },
+  "pictureSkin": [
+   [
+    0.98824,
+    0.76078,
+    0.64314
+   ],
+   [
+    0.99608,
+    0.75686,
+    0.64314
+   ]
+  ]
+ },
+ "male_stubble": {
+  "view": {
+   "centerX": 0,
+   "centerY": 1.765,
+   "span": 0.22
+  },
+  "frontZ": -0.02858,
+  "eyes": [
+   {
+    "x": -0.04039,
+    "y": 1.7566,
+    "halfWidth": 0.02643,
+    "halfHeight": 0.01289,
+    "iris": 0.00924,
+    "irisX": -0.03932,
+    "irisY": 1.756
+   },
+   {
+    "x": 0.04039,
+    "y": 1.75621,
+    "halfWidth": 0.02578,
+    "halfHeight": 0.01268,
+    "iris": 0.00924,
+    "irisX": 0.03923,
+    "irisY": 1.75599
+   }
+  ],
+  "brows": [
+   {
+    "x": -0.04061,
+    "y": 1.77467,
+    "halfWidth": 0.04239,
+    "halfHeight": 0.01229
+   },
+   {
+    "x": 0.04104,
+    "y": 1.77467,
+    "halfWidth": 0.04176,
+    "halfHeight": 0.01228
+   }
+  ],
+  "mouth": {
+   "x": 0,
+   "y": 1.6831,
+   "halfWidth": 0.03701,
+   "halfHeight": 0.01002
+  },
+  "nose": {
+   "x": 0.0,
+   "y": 1.71737,
+   "z": 0.09548
+  },
+  "chin": {
+   "x": 0,
+   "y": 1.64917,
+   "z": 0.0661,
+   "bottomY": 1.60761
+  },
+  "head": {
+   "centerZ": -0.02858,
+   "halfWidth": 0.101,
+   "jawHalfWidth": 0.05607,
+   "eyeY": 1.75383,
+   "jointY": 1.6625
+  },
+  "irisLuminance": 0.33087,
+  "browLuminance": 0.4328,
+  "skinLuminance": 0.81655,
+  "lipLuminance": 0.57384,
+  "mouthSurface": {
+   "xx": -18.36503,
+   "y": 0.36167,
+   "yy": -3.24017
+  },
+  "pictureSkin": [
+   [
+    0.99216,
+    0.76078,
+    0.64314
+   ],
+   [
+    0.71765,
+    0.52157,
+    0.43137
+   ]
+  ]
+ },
+ "female": {
+  "view": {
+   "centerX": 0,
+   "centerY": 1.765,
+   "span": 0.22
+  },
+  "frontZ": -0.04074,
+  "eyes": [
+   {
+    "x": -0.04447,
+    "y": 1.75018,
+    "halfWidth": 0.03609,
+    "halfHeight": 0.02814,
+    "iris": 0.01203,
+    "irisX": -0.04039,
+    "irisY": 1.74803
+   },
+   {
+    "x": 0.04469,
+    "y": 1.75048,
+    "halfWidth": 0.03717,
+    "halfHeight": 0.02793,
+    "iris": 0.01203,
+    "irisX": 0.04167,
+    "irisY": 1.74995
+   }
+  ],
+  "brows": [
+   {
+    "x": -0.04426,
+    "y": 1.78326,
+    "halfWidth": 0.0315,
+    "halfHeight": 0.01493
+   },
+   {
+    "x": 0.04555,
+    "y": 1.78326,
+    "halfWidth": 0.03199,
+    "halfHeight": 0.01493
+   }
+  ],
+  "mouth": {
+   "x": 0,
+   "y": 1.68098,
+   "halfWidth": 0.0304,
+   "halfHeight": 0.01598
+  },
+  "nose": {
+   "x": 0.0,
+   "y": 1.71421,
+   "z": 0.08813
+  },
+  "chin": {
+   "x": 0,
+   "y": 1.64423,
+   "z": 0.05406,
+   "bottomY": 1.60388
+  },
+  "head": {
+   "centerZ": -0.04074,
+   "halfWidth": 0.1007,
+   "jawHalfWidth": 0.05115,
+   "eyeY": 1.75673,
+   "jointY": 1.64766
+  },
+  "irisLuminance": 0.31488,
+  "browLuminance": 0.45445,
+  "skinLuminance": 0.79569,
+  "lipLuminance": 0.67579,
+  "pictureSkin": [
+   [
+    0.98824,
+    0.73333,
+    0.61176
+   ],
+   [
+    0.98824,
+    0.7451,
+    0.62353
+   ]
+  ],
+  "mouthSurface": {
+   "xx": -16.85174,
+   "y": 0.49258,
+   "yy": -1.98607
+  }
+ },
+ "female_fierce": {
+  "view": {
+   "centerX": 0,
+   "centerY": 1.765,
+   "span": 0.22
+  },
+  "frontZ": -0.04074,
+  "eyes": [
+   {
+    "x": -0.04469,
+    "y": 1.75316,
+    "halfWidth": 0.03158,
+    "halfHeight": 0.01977,
+    "iris": 0.01182,
+    "irisX": -0.04282,
+    "irisY": 1.75409
+   },
+   {
+    "x": 0.04447,
+    "y": 1.75469,
+    "halfWidth": 0.0318,
+    "halfHeight": 0.01998,
+    "iris": 0.01182,
+    "irisX": 0.04254,
+    "irisY": 1.75411
+   }
+  ],
+  "brows": [
+   {
+    "x": -0.04404,
+    "y": 1.77789,
+    "halfWidth": 0.04503,
+    "halfHeight": 0.01729
+   },
+   {
+    "x": 0.04426,
+    "y": 1.77768,
+    "halfWidth": 0.04437,
+    "halfHeight": 0.01749
+   }
+  ],
+  "mouth": {
+   "x": 0,
+   "y": 1.6814,
+   "halfWidth": 0.03445,
+   "halfHeight": 0.01681
+  },
+  "nose": {
+   "x": 0.0,
+   "y": 1.7159,
+   "z": 0.08595
+  },
+  "chin": {
+   "x": 0,
+   "y": 1.6498,
+   "z": 0.05387,
+   "bottomY": 1.60388
+  },
+  "head": {
+   "centerZ": -0.04074,
+   "halfWidth": 0.1007,
+   "jawHalfWidth": 0.05115,
+   "eyeY": 1.75673,
+   "jointY": 1.64766
+  },
+  "irisLuminance": 0.32804,
+  "browLuminance": 0.31386,
+  "skinLuminance": 0.79524,
+  "lipLuminance": 0.51127,
+  "mouthSurface": {
+   "xx": -20.75132,
+   "y": 0.40652,
+   "yy": -11.78905
+  },
+  "pictureSkin": [
+   [
+    0.98824,
+    0.73333,
+    0.60784
+   ],
+   [
+    0.98431,
+    0.74902,
+    0.62745
+   ]
+  ]
+ },
+ "female_round": {
+  "view": {
+   "centerX": 0,
+   "centerY": 1.765,
+   "span": 0.22
+  },
+  "frontZ": -0.04074,
+  "eyes": [
+   {
+    "x": -0.04426,
+    "y": 1.75424,
+    "halfWidth": 0.02857,
+    "halfHeight": 0.01826,
+    "iris": 0.01268,
+    "irisX": -0.04203,
+    "irisY": 1.75254
+   },
+   {
+    "x": 0.04469,
+    "y": 1.75365,
+    "halfWidth": 0.02836,
+    "halfHeight": 0.01826,
+    "iris": 0.01268,
+    "irisX": 0.04241,
+    "irisY": 1.75251
+   }
+  ],
+  "brows": [
+   {
+    "x": -0.04555,
+    "y": 1.78541,
+    "halfWidth": 0.03951,
+    "halfHeight": 0.0111
+   },
+   {
+    "x": 0.04598,
+    "y": 1.78562,
+    "halfWidth": 0.03982,
+    "halfHeight": 0.01086
+   }
+  ],
+  "mouth": {
+   "x": 0,
+   "y": 1.6819,
+   "halfWidth": 0.0359,
+   "halfHeight": 0.01735
+  },
+  "nose": {
+   "x": 0.0,
+   "y": 1.71617,
+   "z": 0.08431
+  },
+  "chin": {
+   "x": 0,
+   "y": 1.65716,
+   "z": 0.0563,
+   "bottomY": 1.60388
+  },
+  "head": {
+   "centerZ": -0.04074,
+   "halfWidth": 0.1007,
+   "jawHalfWidth": 0.05115,
+   "eyeY": 1.75673,
+   "jointY": 1.64766
+  },
+  "irisLuminance": 0.33203,
+  "browLuminance": 0.46886,
+  "skinLuminance": 0.79569,
+  "lipLuminance": 0.64188,
+  "mouthSurface": {
+   "xx": -17.10086,
+   "y": 0.35382,
+   "yy": -13.87944
+  },
+  "pictureSkin": [
+   [
+    0.98824,
+    0.73333,
+    0.61176
+   ],
+   [
+    0.98824,
+    0.7451,
+    0.62745
+   ]
+  ]
+ },
+ "female_sweet": {
+  "view": {
+   "centerX": 0,
+   "centerY": 1.765,
+   "span": 0.22
+  },
+  "frontZ": -0.04074,
+  "eyes": [
+   {
+    "x": -0.04447,
+    "y": 1.75162,
+    "halfWidth": 0.02943,
+    "halfHeight": 0.02191,
+    "iris": 0.01396,
+    "irisX": -0.04239,
+    "irisY": 1.7513
+   },
+   {
+    "x": 0.04447,
+    "y": 1.75149,
+    "halfWidth": 0.02879,
+    "halfHeight": 0.02256,
+    "iris": 0.01396,
+    "irisX": 0.0423,
+    "irisY": 1.75131
+   }
+  ],
+  "brows": [
+   {
+    "x": -0.04662,
+    "y": 1.7867,
+    "halfWidth": 0.03892,
+    "halfHeight": 0.01187
+   },
+   {
+    "x": 0.04598,
+    "y": 1.78713,
+    "halfWidth": 0.03852,
+    "halfHeight": 0.01119
+   }
+  ],
+  "mouth": {
+   "x": 0,
+   "y": 1.6819,
+   "halfWidth": 0.03788,
+   "halfHeight": 0.01521
+  },
+  "nose": {
+   "x": 0.0,
+   "y": 1.71547,
+   "z": 0.08093
+  },
+  "chin": {
+   "x": 0,
+   "y": 1.6494,
+   "z": 0.04831,
+   "bottomY": 1.60388
+  },
+  "head": {
+   "centerZ": -0.04074,
+   "halfWidth": 0.1007,
+   "jawHalfWidth": 0.05115,
+   "eyeY": 1.75673,
+   "jointY": 1.64766
+  },
+  "irisLuminance": 0.3273,
+  "browLuminance": 0.49127,
+  "skinLuminance": 0.79569,
+  "lipLuminance": 0.61922,
+  "mouthSurface": {
+   "xx": -18.74555,
+   "y": 0.41386,
+   "yy": -10.70875
+  },
+  "pictureSkin": [
+   [
+    0.98824,
+    0.73333,
+    0.61176
+   ],
+   [
+    0.99216,
+    0.74118,
+    0.62353
+   ]
+  ]
+ }
+}

@@ -25,9 +25,9 @@ function lamp(color: string, intensity: number, x: number, y: number, z: number)
 }
 
 export function addStudio(scene: THREE.Scene): Studio {
-  scene.add(new THREE.HemisphereLight('#fff6ec', '#4c4640', 0.95));
+  scene.add(new THREE.HemisphereLight('#fff3e6', '#6b6670', 0.70));
   const lamps = new THREE.Group();
-  lamps.add(lamp('#fff0e0', 2.15, 1.8, 2.7, 2.4), lamp('#ffd9b8', 2, -2.4, 2, -1.8), lamp('#dfe8ff', 1.3, 2.4, 1.6, -2.2), lamp('#ffffff', 0.4, -2, 1.2, 2));
+  lamps.add(lamp('#fff1e2', 2.35, 2.3, 2.5, 2.3), lamp('#ffd9b8', 2, -2.4, 2, -1.8), lamp('#eaeeff', 1.15, 2.4, 1.6, -2.2), lamp('#ffffff', 0.4, -2, 1.2, 2));
   scene.add(lamps);
   // drawn by a shader: a phone has no 2D canvas to paint a shadow picture with
   const geometry = new THREE.PlaneGeometry(1.1, 0.9);

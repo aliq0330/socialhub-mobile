@@ -60,23 +60,47 @@ export function maskBodyIndex<T extends Uint16Array | Uint32Array>(index: T, mas
   return out;
 }
 
-/** The body index without the triangles of any of the masks (each garment worn hides its own). Masks made for another body are skipped. */
-export function maskBodyIndexAll<T extends Uint16Array | Uint32Array>(index: T, masks: readonly BodyMask[]): T | null {
-  let out: T | null = null;
+/**
+ * Which triangle of the body as it was made each triangle of this mesh lies on (`extras.bodyTriangles` of a body or a head of
+ * `tools/avatars/heads/`: `{ count, of }`, `of` = base64 of one little-endian 16-bit number per triangle). The garments' masks speak of those.
+ */
+export interface TriangleSource {
+  count: number;
+  of: Uint16Array;
+}
+
+export function readTriangleSource(userData: unknown): TriangleSource | null {
+  const raw = (userData as { bodyTriangles?: unknown } | null | undefined)?.bodyTriangles as { count?: unknown; of?: unknown } | undefined;
+  if (!raw || typeof raw.count !== 'number' || typeof raw.of !== 'string' || !Number.isInteger(raw.count) || raw.count <= 0) return null;
+  const bytes = decodeBase64(raw.of);
+  const of = new Uint16Array(bytes.length >> 1);
+  for (let i = 0; i < of.length; i += 1) of[i] = bytes[i * 2]! | (bytes[i * 2 + 1]! << 8);
+  return { count: raw.count, of };
+}
+
+/** The index without the triangles of any of the masks (each garment worn hides its own); null: nothing to hide. Masks made for another body are skipped. */
+export function maskBodyIndexAll<T extends Uint16Array | Uint32Array>(index: T, masks: readonly BodyMask[], source: TriangleSource | null = null): T | null {
   const triangles = Math.floor(index.length / 3);
+  const count = source?.count ?? triangles;
+  if (source && source.of.length !== triangles) return null;
   // the union of the masks as one mask over the original triangles, then one pass
-  const union = new Uint8Array(Math.ceil(triangles / 8));
+  const union = new Uint8Array(Math.ceil(count / 8));
   let any = false;
   for (const m of masks) {
-    if (m.count !== triangles) continue;
+    if (m.count !== count) continue;
     const bits = decodeBase64(m.mask);
     if (bits.length < union.length) continue;
     for (let i = 0; i < union.length; i += 1) union[i]! |= bits[i]!;
     any = true;
   }
   if (!any) return null;
-  out = maskBodyIndex(index, { count: triangles, mask: encodeBase64(union) });
-  return out;
+  if (!source) return maskBodyIndex(index, { count, mask: encodeBase64(union) });
+  const kept: number[] = [];
+  for (let t = 0; t < triangles; t += 1) {
+    const s = source.of[t]!;
+    if (!((union[s >> 3]! >> (s & 7)) & 1)) kept.push(index[t * 3]!, index[t * 3 + 1]!, index[t * 3 + 2]!);
+  }
+  return kept.length === index.length ? null : new (index.constructor as { new (values: number[]): T })(kept);
 }
 
 /** Bytes to base64 (the inverse of `decodeBase64`). */

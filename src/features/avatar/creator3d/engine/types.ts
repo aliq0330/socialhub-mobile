@@ -198,7 +198,7 @@ export const WING_IDS = ['celestial'] as const;
 export type WingId = (typeof WING_IDS)[number];
 
 /**
- * The other faces in `assets/avatars/faces/` (data: shown to people through `avatarCreator.faceModel.<id>`). A face belongs to one body and
+ * The other faces in `assets/avatars/heads/` (data: shown to people through `avatarCreator.faceModel.<id>`). A face belongs to one body and
  * replaces the front of its head (`engine/faceModels.ts`); the face the body was made with has no id.
  */
 export const FACE_IDS = ['male_soft', 'male_sharp', 'male_stubble', 'male_slim', 'female_mature', 'female_sweet', 'female_fierce', 'female_round'] as const;
