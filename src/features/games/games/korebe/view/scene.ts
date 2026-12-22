@@ -151,7 +151,7 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
       scene.add(f.root);
       figures[i] = f;
       look[i] = bits;
-      if (!seatRings[i]) { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: SEAT_COLORS[i % 7]!, transparent: true, opacity: 0.85, depthWrite: false })); m.position.y = 0.028; m.renderOrder = 2; scene.add(m); seatRings[i] = m; }
+      if (!seatRings[i]) { const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: SEAT_COLORS[i % 7]!, transparent: true, opacity: 0.85, depthWrite: false })); m.position.y = 0.028; m.renderOrder = 2; m.name = `seat${i}`; scene.add(m); seatRings[i] = m; }
       before[i] = { x: 0, z: 0, v: 0 };
       mode[i] = { until: 0 };
     });

@@ -99,15 +99,15 @@ export function ColorstormView({ session, me, playing, offset, act, pending, onL
         if (n === GUST) audio.play('gust');
         else if (n === WHIRL) { audio.play('whirl'); setCall({ k: e.seq, text: t('arcade.colorstorm.sign11'), sub: t('arcade.colorstorm.turned'), color: GLOW[e.color!]!, element: e.color! }); }
         else if (n === HAIL) audio.play('hail');
-        else if (n === STORM || n === HURRICANE) { audio.play('thunder'); feel('heavy'); setCall({ k: e.seq, text: element(e.color!), sub: t('arcade.colorstorm.chose', { name: name(e.by) }), color: GLOW[e.color!]!, element: e.color! }); }
+        else if (n === STORM || n === HURRICANE) { audio.play('thunder'); feel('heavy'); setCall({ k: e.seq, text: element(e.color!), sub: t(e.by === me ? 'arcade.colorstorm.choseYou' : 'arcade.colorstorm.chose', { name: name(e.by) }), color: GLOW[e.color!]!, element: e.color! }); }
       }, FLY);
     } else if (e.kind === 'draw') {
       setFlight({ seq: e.seq, to: e.by, n: Math.min(5, e.count!) });
       audio.play('deal', { volume: 0.7 });
-      if (e.why === 'debt') { setCall({ k: e.seq, text: `+${e.count}`, sub: t('arcade.colorstorm.drew', { name: name(e.by), count: e.count! }), color: colors.danger, element: shown.color }); if (e.by === me) feel('bad'); }
-    } else if (e.kind === 'skip') setCall({ k: e.seq, text: t('arcade.colorstorm.sign10'), sub: t('arcade.colorstorm.skipped', { name: name(e.by) }), color: GLOW[shown.color]!, element: shown.color });
+      if (e.why === 'debt') { setCall({ k: e.seq, text: `+${e.count}`, sub: t(e.by === me ? 'arcade.colorstorm.drewYou' : 'arcade.colorstorm.drew', { name: name(e.by), count: e.count! }), color: colors.danger, element: shown.color }); if (e.by === me) feel('bad'); }
+    } else if (e.kind === 'skip') setCall({ k: e.seq, text: t('arcade.colorstorm.sign10'), sub: t(e.by === me ? 'arcade.colorstorm.skippedYou' : 'arcade.colorstorm.skipped', { name: name(e.by) }), color: GLOW[shown.color]!, element: shown.color });
     else if (e.kind === 'last') { audio.play('last'); feel(e.by === me ? 'good' : 'tap'); setCall({ k: e.seq, text: t('arcade.colorstorm.last'), sub: name(e.by), color: colors.primary, element: shown.color }); }
-    else if (e.kind === 'caught') { audio.play('caught'); feel('heavy'); setCall({ k: e.seq, text: t('arcade.colorstorm.caught'), sub: t('arcade.colorstorm.caughtBy', { name: name(e.by) }), color: colors.danger, element: shown.color }); }
+    else if (e.kind === 'caught') { audio.play('caught'); feel('heavy'); setCall({ k: e.seq, text: t('arcade.colorstorm.caught'), sub: t(e.by === me ? 'arcade.colorstorm.caughtByYou' : 'arcade.colorstorm.caughtBy', { name: name(e.by) }), color: colors.danger, element: shown.color }); }
     else if (e.kind === 'round') { const mine = e.by === me || !seated; audio.play(over ? (Math.max(...Object.values(v.points)) === v.points[meId] || !seated ? 'win' : 'lose') : mine ? 'good' : 'turn'); feel(mine ? 'good' : 'heavy'); }
   }, () => undefined);
   const busy = now !== null || coming.length > 0;
@@ -194,7 +194,7 @@ export function ColorstormView({ session, me, playing, offset, act, pending, onL
   const ending = (v.phase === 'break' || over) && !busy && v.tally !== null;
   const best = Math.max(...Object.values(v.points));
   const winner = v.players.find((p) => v.points[p] === best)!;
-  const title = over ? t('games.results.won', { name: name(winner) }) : pause ? t('arcade.colorstorm.roundWon', { name: name(v.winner ?? winner) }) : v.turn === me ? t('games.play.yourTurn') : t('arcade.kit.turnOf', { name: name(v.turn) });
+  const title = over ? (winner === me ? t('games.results.youWon') : t('games.results.won', { name: name(winner) })) : pause ? t((v.winner ?? winner) === me ? 'arcade.colorstorm.roundWonYou' : 'arcade.colorstorm.roundWon', { name: name(v.winner ?? winner) }) : v.turn === me ? t('games.play.yourTurn') : t('arcade.kit.turnOf', { name: name(v.turn) });
   const line = over || pause ? t('arcade.colorstorm.round', { n: v.round, all: v.rounds })
     : options.hints && myTurn ? (hand.raised !== null ? t('arcade.kit.againHint') : v.debt > 0 ? t(playable.length > 0 ? 'arcade.colorstorm.debtPass' : 'arcade.colorstorm.debtHint', { count: v.debt }) : v.drawn !== null ? t('arcade.colorstorm.drawnHint') : playable.length === 0 ? t('arcade.colorstorm.noneHint') : t('arcade.colorstorm.playHint', { color: element(v.color) }))
     : t('arcade.colorstorm.now', { color: element(color) });

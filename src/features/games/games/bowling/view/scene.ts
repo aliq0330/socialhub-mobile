@@ -198,6 +198,7 @@ export async function buildBowling(renderer: THREE.WebGLRenderer, quality: { ref
     ball.visible = false;
     const ghost = rich ? add(ballShape, paint, x, BALL, 0, mirror) : null;
     if (ghost) ghost.visible = false;
+    if (i === 0) ball.name = 'my-ball';
     return { x, roll: null, mask: ALL, next: ALL, clock: 0, heard: 0, told: true, machine: 0, up: [], fresh: false, late: 0, ball, ghost, pins: SPOTS.map(([px, pz]) => ({ x: px, y: PIN.middle, z: pz, q: new THREE.Quaternion(), shown: true })) };
   });
   // The arm that clears the deck.

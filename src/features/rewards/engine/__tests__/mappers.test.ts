@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import { mapStoreOffers } from '../economyMappers.ts';
 import { demoRewardsSummary, mapRewardsSummary, ownedItemIds, summaryProgress } from '../mappers.ts';
 import { ACHIEVEMENTS, REWARD_ITEMS } from '../rewards.ts';
 
@@ -70,5 +71,17 @@ describe('rewards_me mapping', () => {
     assert.ok(d.items.every((i) => !i.owned));
     assert.ok(d.achievements.every((a) => a.progress <= a.goal));
     assert.ok(summaryProgress(d) > 0 && summaryProgress(d) < 1);
+  });
+});
+
+describe('offers of a store', () => {
+  it('reads the deal and the set', () => {
+    const o = mapStoreOffers({ ends_at: '2027-01-06T00:00:00+00:00', deal: { item: 'chess_board_onyx', full: 520, price: 390 }, set: { items: ['a', 'b'], full: 1720, price: 1370, min_level: 6 } });
+    assert.deepEqual(o, { endsAt: '2027-01-06T00:00:00+00:00', deal: { item: 'chess_board_onyx', full: 520, price: 390 }, set: { items: ['a', 'b'], full: 1720, price: 1370, minLevel: 6 } });
+  });
+  it('drops what makes no sense', () => {
+    assert.deepEqual(mapStoreOffers(null), { endsAt: '', deal: null, set: null });
+    assert.equal(mapStoreOffers({ deal: { item: 'x', full: 100, price: 100 } }).deal, null);
+    assert.equal(mapStoreOffers({ set: { items: ['a'], full: 100, price: 80 } }).set, null);
   });
 });

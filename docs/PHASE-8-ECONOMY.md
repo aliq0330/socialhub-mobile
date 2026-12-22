@@ -43,3 +43,6 @@ Boards: `xp`, `wins`, `coins` (coins = `earned_play` ledger entries only, so spe
   the catalogue: `pop`, `float`, `sparkle`, `burst`, `rain`, `fly`.
 - Verified by `supabase/verification/local_frames_gifts.py` (28 checks on a local Postgres 16, also in CI): buying, wearing, who sees a frame (friend, stranger, blocked, anonymous),
   the new gifts, rollback and re-apply. Not run with real users on the real project.
+
+## Offers of the game stores (2026-12-22, `20270105000000_store_offers.sql`)
+Each game store has one deal a day (25 % off) and its set in one purchase (20 % off). Both are priced and booked by the server (`store_offers`, `store_buy`, `store_buy_set`; ledger lines like every other purchase). Details: `docs/GAME-STORE.md`.

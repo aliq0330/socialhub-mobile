@@ -105,6 +105,7 @@ export default {
   },
   errors: {
     notEnoughCoins: 'You do not have enough coins yet.',
+    priceChanged: "Today's price has changed. Nothing was charged; look at the new price and try again.",
     levelTooLow: 'Your level is not high enough yet.',
     alreadyOwned: 'You have already unlocked this.',
     unknownItem: 'This item does not exist.',
@@ -259,6 +260,7 @@ export default {
     more: 'Show more',
   },
   wallet: {
+    set: '{{game}}: collection set',
     title: 'Wallet',
     balance: 'Balance',
     empty: 'No coin movements yet',

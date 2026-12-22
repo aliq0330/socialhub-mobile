@@ -43,12 +43,12 @@ export const ShowcaseScreen = withModuleGate(manifest.id, ShowcaseScreenBase);
 export { useAchievements, useOwnedRewardItems, useRefreshRewards, useRewardsSummary, useUnlockReward } from './hooks/useRewards';
 export { RewardPaintShop } from './components/RewardShop';
 export type { Achievement, RecentReward, RewardItem, RewardsSummary } from './types';
-export { useAchievementProgress, useEconomyMe, useEconomyUser, useEquip, useGameCareer, useMissionList, useOwnedScopeItemIds, usePurchase, useRefreshEconomy, useScopeItems, useSessionReward } from './hooks/useEconomy';
+export { useAchievementProgress, useEconomyMe, useEconomyUser, useEquip, useGameCareer, useMissionList, useOwnedScopeItemIds, usePurchase, usePurchaseSet, useRefreshEconomy, useScopeItems, useSessionReward, useStoreOffers } from './hooks/useEconomy';
 export { useEconomyLabels } from './components/economyLabels';
 export { useRuleText } from './components/ItemCard';
-export { useSyncWorn, useWear, useWorn } from './hooks/useWorn';
+export { TryOn, useSyncWorn, useWear, useWorn } from './hooks/useWorn';
 export { RewardFeedbackView, SessionRewardFeedback } from './components/RewardFeedback';
-export type { EconomyItem, EconomyMe, GameCareer, RewardFeedbackData, ScopeItems } from './types/economy';
+export type { EconomyItem, EconomyMe, GameCareer, RewardFeedbackData, ScopeItems, StoreOffers } from './types/economy';
 /** The daily login and the missions of a scope as cards, for sheets on other pages. */
 export { DailyLoginCard } from './components/DailyLoginCard';
 export { MissionList } from './components/MissionList';

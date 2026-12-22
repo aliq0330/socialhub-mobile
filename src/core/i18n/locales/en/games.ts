@@ -515,6 +515,8 @@ export default {
     cancelled: 'This game was cancelled because everyone left.',
     expired: 'This room closed after being idle.',
     won: '{{name}} won',
+    wonMany_one: '{{name}} and {{count}} more won',
+    wonMany_other: '{{name}} and {{count}} more won',
     screenTitle: 'Result',
     youWon: 'You won!',
     toLobby: 'Back to lobby',

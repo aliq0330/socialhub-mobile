@@ -14,6 +14,7 @@ export const REWARD_CODE_KEYS: Record<string, TKey> = {
   not_owned: 'rewards.errors.notOwned',
   not_compatible: 'rewards.errors.notCompatible',
   item_locked: 'rewards.errors.itemLocked',
+  price_changed: 'rewards.errors.priceChanged',
   request_conflict: 'rewards.errors.requestConflict',
   invalid_request: 'rewards.errors.invalidRequest',
   not_completed: 'rewards.errors.notCompleted',

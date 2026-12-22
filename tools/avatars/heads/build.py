@@ -2,6 +2,7 @@
 
     python3 tools/avatars/heads/build.py --male <Crimson Sentinel, untextured>.glb --female <Female Character Model, untextured>.glb \\
         --male-painted <the same, textured>.glb --female-painted <...>.glb [--only male_soft,...]
+    python3 tools/avatars/heads/build.py --lids        after a change of lids.json: only the masks and the eyes' landmarks (no model needed)
 
 Writes assets/avatars/heads/<id>.glb (10 heads), assets/avatars/bodies/<sex>.glb, the pictures assets/avatars/faces/<id>_face.jpg and _mask.png and
 src/features/avatar/creator3d/engine/faceLandmarks.ts + faceModelLandmarks.ts. Needs numpy, scipy, Pillow, trimesh, rtree, embreex, fast-simplification.
@@ -17,7 +18,6 @@ from shape import *  # noqa: F401,F403
 from shape import AV, COL, CUT, HERE, MODELS, N512, PX, ROW, SEXES, XX, YY, above_cut, at, blur, crop, ears_of, eye_openings, fm, head_of, lid_y, load_source, ndimage
 
 TRIANGLES = 9000
-BLINK_REACH = 0.032  # metres that a full byte of the blink direction stands for
 BIG = 1024
 OFF = {'male': 0.0021, 'female': 0.0014}  # metres a body triangle may lie off the sculpt before it is split
 lin = lambda c: np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -156,36 +156,59 @@ def front_view(path, sex):
 def face_mask(x, op, mask):
     """Red: 0.5 between the lids, 1 on the iris and the lips; green: the brows; blue: what is drawn of an eye and of the mouth."""
     up = YY > 1.72
-    iris = blur(mask[:, :, 0], 0.7) * up * op
-    red = np.where(up, np.maximum(blur(op.astype(float), 0.8) * 0.5, 0.5 * op + 0.5 * iris), mask[:, :, 0])
+    iris = mask[:, :, 0] * up
+    if x == 'female':
+        # her red iris is painted larger than the mask's circle: the rest of the red is iris too, or it stays red under another eye colour
+        rgb = np.asarray(Image.open(AV / 'faces' / f'{x}_face.jpg').convert('RGB').resize((N512, N512), Image.LANCZOS)).astype(float)
+        red = (rgb[:, :, 0] > 90) & (rgb.min(2) < 0.45 * rgb[:, :, 0]) & op & ndimage.binary_dilation(iris > 0.5, iterations=9)
+        iris = np.maximum(iris, red)
+    iris = blur(iris.astype(float), 0.7) * op
+    red = np.where(up, 0.5 * blur(op.astype(float), 0.8) + 0.5 * iris, mask[:, :, 0])
     m = np.stack([red, blur(mask[:, :, 1], 0.8), blur(mask[:, :, 2], 1.0)], 2)
     Image.fromarray((m.clip(0, 1) * 85).round().astype('u1') * 3).save(AV / 'faces' / f'{x}_mask.png', optimize=True)
 
 
-def blink(P, N, lids, mask):
-    """Where each point goes when the eyes close: the upper lid comes down to the lower one and the skin above it follows."""
-    D = np.zeros_like(P)
-    front = (P[:, 2] > 0) & (N[:, 2] > -0.1)
-    for lid in lids:
-        x0, x1 = lid['x']
-        m = 0.004
-        k = front & (P[:, 0] > x0 - m) & (P[:, 0] < x1 + m) & (P[:, 1] > 1.72) & (P[:, 1] < 1.80)
-        q = P[k]
-        up, low = lid_y(lid, q[:, 0], 'upper'), lid_y(lid, q[:, 0], 'lower')
-        gap = np.maximum(up - low, 0)
-        close = low + gap * 0.03
-        y = q[:, 1]
-        # how far above the lid the skin still moves: up to the brow, which stays
-        brow = (mask[:, :, 1] > 0.25) & (YY > 1.72)
-        low_edge = np.where(brow.any(0), ROW[np.minimum(N512 - 1 - np.argmax(brow[::-1], 0), N512 - 1)], 9.0)
-        room = np.interp(q[:, 0], COL, ndimage.minimum_filter1d(low_edge, 9)) - up - 0.0006
-        soft = np.clip(gap * 0.9 + 0.006, 0.002, np.maximum(room, 0.002))
-        shut = np.where(y < low, y, np.where(y < up, low + (y - low) * (close - low) / np.maximum(gap, 1e-6), y + (close - up) * (1 - sm(0, 1, (y - up) / soft) ** 1.0)))
-        # the upper lid passes over the ball: a little outwards on the way
-        out = 0.0012 * np.where(y > low, np.exp(-((y - up) / (gap * 0.6 + 0.002)) ** 2), 0) * sm(0, 0.004, gap)
-        w = sm(-m, 0.001, q[:, 0] - x0) * sm(-m, 0.001, x1 - q[:, 0])
-        D[k] = np.c_[np.zeros(len(q)), (shut - y) * w, out * w]
-    return D
+def lash_height(x, lid):
+    """How high the painted upper lashes stand over the lid's edge along the middle of the eye (metres)."""
+    lum = np.asarray(Image.open(AV / 'faces' / f'{x}_face.jpg').convert('L').resize((N512, N512), Image.LANCZOS)).astype(float)
+    out = []
+    for t in np.linspace(0.3, 0.7, 9):
+        X = lid['x'][0] + t * (lid['x'][1] - lid['x'][0])
+        up = float(lid_y(lid, np.array(X), 'upper'))
+        col = lum[:, int((X + 0.11) / PX)]
+        h = np.arange(0.0004, 0.012, PX / 2)
+        dark = col[((1.875 - up - h) / PX).astype(int)] < 105
+        out.append(h[np.argmin(dark)] if dark[0] and not dark.all() else h[0])
+    return float(np.median(out))
+
+
+def eye_spots(x, old, op, mask, lids):
+    """The eyes of the landmarks: the middle of each opening, what is painted of it, the iris and the lids' curves (the shader closes the eye along them)."""
+    eyes = []
+    for s, e, lid in zip((-1, 1), old, lids):
+        r, cc = np.where((mask[:, :, 2] > 0.02) & (YY > 1.72) & (XX * s > 0))
+        ri, ci = np.where((mask[:, :, 0] > 0.5) & (YY > 1.72) & (XX * s > 0))
+        mid = np.array(sum(lid['x']) / 2)
+        eyes.append(dict(e, x=float(mid), y=float((lid_y(lid, mid, 'upper') + lid_y(lid, mid, 'lower')) / 2),
+                         halfWidth=float(np.ptp(COL[cc]) / 2 + PX * 2), halfHeight=float(np.ptp(ROW[r]) / 2 + PX * 2), irisX=float(COL[ci].mean()), irisY=float(ROW[ri].mean()),
+                         lid=dict(lid, lashes=lash_height(x, lid))))
+    return eyes
+
+
+def iris_luminance(rgb, op, mask):
+    lum = rgb @ [0.299, 0.587, 0.114] / 255
+    return float(lum[(mask[:, :, 0] > 0.9) & (YY > 1.72) & op & (lum > 0.10) & (lum < 0.68)].mean())
+
+
+def lids_only():
+    """After a change of lids.json: the masks and the eyes of the landmarks again. Needs no full-resolution model."""
+    done = json.loads((HERE / 'landmarks.out.json').read_text())
+    for x in done:
+        op, _, _, mask, lids = eye_openings(x)
+        face_mask(x, op, mask)
+        rgb = np.asarray(Image.open(AV / 'faces' / f'{x}_face.jpg').convert('RGB').resize((512, 512), Image.LANCZOS)).astype(float)
+        done[x].update(eyes=eye_spots(x, done[x]['eyes'], op, mask, lids), irisLuminance=iris_luminance(rgb, op, mask))
+    return done
 
 
 def glb(path, name, doc_nodes, skin, ibm, arrays, index, extras, rough):
@@ -273,7 +296,6 @@ def build_head(job):
     skin = np.tile(lin(np.median(skin[near], 0)), (len(q), 1))
     c = colours(x, sex, q, n, ao, skin)
     a = 1 - beard(q, n, 0) if x == 'male_stubble' else np.ones(len(q))
-    shut = blink(q, n, lids, mask)
     # below the cut the head slips under the body
     cut = above_cut(q, sex)
     q2 = q - n * (0.0022 * sm(0.001, -0.014, cut))[:, None]
@@ -283,7 +305,7 @@ def build_head(job):
     ibm = np.frombuffer(fm.ba.accessor_raw(doc, bin_, sk['inverseBindMatrices']), '<f4').reshape(-1, 16)
     p4 = q2.astype('<f4')
     arrays = [('POSITION', p4, 5126, 'VEC3', {'min': [float(v) for v in p4.min(0)], 'max': [float(v) for v in p4.max(0)]}), ('NORMAL', i1(n), 5120, 'VEC3', {'normalized': True}),
-              ('COLOR_0', np.round(np.c_[np.sqrt(c), a] * 255).astype('u1'), 5121, 'VEC4', {'normalized': True}), ('_BLINK', i1(shut / BLINK_REACH), 5120, 'VEC3', {'normalized': True}),
+              ('COLOR_0', np.round(np.c_[np.sqrt(c), a] * 255).astype('u1'), 5121, 'VEC4', {'normalized': True}),
               ('JOINTS_0', J, 5121, 'VEC4', {}), ('WEIGHTS_0', W, 5123, 'VEC4', {'normalized': True})]
     extras = dict(bodyTriangles=dict(count=len(idx), of=b64(ctri.astype('<u2'))))
     size = glb(AV / 'heads' / f'{x}.glb', x, names_only(doc), sk, ibm, arrays, f.astype('<u2') if len(q) < 65536 else f.astype('<u4'), extras, 0.5)
@@ -296,18 +318,12 @@ def build_head(job):
 def landmarks(x, sex, P, N, mask, op, lids, rgb):
     old = json.loads((HERE / 'landmarks.json').read_text())[x]
     lum = rgb @ [0.299, 0.587, 0.114] / 255
-    iris = (mask[:, :, 0] > 0.9) & (YY > 1.72) & op & (lum > 0.10) & (lum < 0.68)
     my = old['mouth']['y']
     y = P[:, 1] - my
     k = (abs(P[:, 0]) < 0.044) & (y > -0.028) & (y < 0.014) & (P[:, 2] > 0.02)
     A = np.c_[np.ones(k.sum()), P[k, 0] ** 2, y[k], y[k] ** 2]
     c = np.linalg.lstsq(A, P[k, 2], rcond=None)[0]
-    eyes = []
-    for s, e, lid in zip((-1, 1), old['eyes'], lids):
-        r, cc = np.where((mask[:, :, 2] > 0.02) & (YY > 1.72) & (XX * s > 0))
-        ri, ci = np.where((mask[:, :, 0] > 0.5) & (YY > 1.72) & (XX * s > 0))
-        eyes.append(dict(e, x=(lid['x'][0] + lid['x'][1]) / 2, y=float((lid_y(lid, np.array(sum(lid['x']) / 2), 'upper') + lid_y(lid, np.array(sum(lid['x']) / 2), 'lower')) / 2),
-                         halfWidth=float(np.ptp(COL[cc]) / 2 + PX * 2), halfHeight=float(np.ptp(ROW[r]) / 2 + PX * 2), irisX=float(COL[ci].mean()), irisY=float(ROW[ri].mean())))
+    eyes = eye_spots(x, old['eyes'], op, mask, lids)
     nose = P[(abs(P[:, 0]) < 0.012) & (P[:, 1] < 1.735) & (P[:, 1] > my + 0.005)]
     nose = nose[nose[:, 2].argmax()]
     # the picture's own colours: its skin beside the eyes and round the mouth, and how bright iris, brows and lips are (a new colour keeps their shading)
@@ -316,7 +332,7 @@ def landmarks(x, sex, P, N, mask, op, lids, rgb):
     skins = [side(YY > 1.72), side(YY < 1.72)]
     lum_of = lambda k: float(np.median(lum[k]))
     more = dict(browLuminance=lum_of(mask[:, :, 1] > 0.85), lipLuminance=lum_of((mask[:, :, 0] > 0.9) & (YY < 1.72)), skinLuminance=float(np.array(skins[0]) @ [0.299, 0.587, 0.114]), pictureSkin=skins)
-    return dict(old, **more, eyes=eyes, nose={'x': 0.0, 'y': float(nose[1]), 'z': float(nose[2])}, irisLuminance=float(lum[iris].mean()), mouthSurface={'xx': float(c[1]), 'y': float(c[2]), 'yy': float(c[3])})
+    return dict(old, **more, eyes=eyes, nose={'x': 0.0, 'y': float(nose[1]), 'z': float(nose[2])}, irisLuminance=iris_luminance(rgb, op, mask), mouthSurface={'xx': float(c[1]), 'y': float(c[2]), 'yy': float(c[3])})
 
 
 def build_body(sex, V, F):
@@ -377,7 +393,13 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     for k in ('male', 'female', 'male-painted', 'female-painted', 'only'):
         ap.add_argument('--' + k)
+    ap.add_argument('--lids', action='store_true', help='only the masks and the eyes of the landmarks, after a change of lids.json')
     a = ap.parse_args()
+    LM = HERE / 'landmarks.out.json'
+    if a.lids:
+        LM.write_text(json.dumps(fm.rounded(lids_only()), indent=1))
+        write_ts(json.loads(LM.read_text()))
+        raise SystemExit
     only = a.only.split(',') if a.only else None
     jobs = []
     for sex, path, painted in ((SEXES[0], a.male, a.male_painted), (SEXES[1], a.female, a.female_painted)):
@@ -387,7 +409,6 @@ if __name__ == '__main__':
         S = crop(V, F, sex)
         near = compact(V, F[V[F].mean(1)[:, 1] > 1.35])
         jobs += [(x, S, near, painted) for x in [sex, *MODELS[sex]] if not only or x in only]
-    LM = HERE / 'landmarks.out.json'
     done = json.loads(LM.read_text()) if LM.exists() else {}
     with ProcessPoolExecutor(4) as e:
         for x, lm, text in e.map(build_head, jobs):

@@ -15,7 +15,7 @@ export interface StoredMatch {
 
 /** What `referee_commit` writes. `views` holds one ready, redacted view per player and `_` for spectators. */
 export interface CommittedStep {
-  state: { settings: Settings; engine: unknown; gone: string[]; scores: Record<string, number>; views: Record<string, unknown> };
+  state: { settings: Settings; engine: unknown; gone: string[]; scores: Record<string, number>; winners?: string[]; views: Record<string, unknown> };
   phase: string;
   round: number;
   /** ms since the epoch. */
@@ -83,7 +83,7 @@ export function referee(game: RefereeGame, match: StoredMatch, move: { actor: st
   for (const p of match.players) views[p] = game.view(s.state, p);
   return {
     step: {
-      state: { settings, engine: s.state, gone, scores: s.scores, views },
+      state: { settings, engine: s.state, gone, scores: s.scores, ...(s.done && s.winners?.length ? { winners: [...s.winners] } : {}), views },
       phase: s.phase, round: s.round, deadline: s.done ? null : s.deadline, done: s.done === true, event: s.event, payload: s.payload ?? {},
     },
     error,

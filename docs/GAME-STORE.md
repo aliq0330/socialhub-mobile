@@ -1,14 +1,14 @@
 # The stores of the games
 
-Added 2026-12-22 (migration `20270104000000_game_stores.sql`, rollback `supabase/rollback/20270104000000_game_stores.down.sql`). Every one of the 22 games has its own store, in
-its own look, with goods that change what the player sees in that game. The 20 games whose results the server confirms also have missions, level rewards and achievements.
+Added 2026-12-22 (migration `20270104000000_game_stores.sql`, rollback `supabase/rollback/20270104000000_game_stores.down.sql`). Wave 7 (migration `20270106000000_games_wave7.sql`: Bowling, Renk Fırtınası, Yasak Kelime) brought 60 more goods. Every one of the 25 games has its own store, in
+its own look, with goods that change what the player sees in that game. The 23 games whose results the server confirms also have missions, level rewards and achievements.
 Coins are the ones of `docs/PHASE-8-ECONOMY.md`: earned by playing, missions, achievements and the daily reward. Nothing is sold for money.
 
 ## What is in it
 | | Number | What |
 | --- | --- | --- |
 | Looks | 11 to 18 per game | boards, pieces, tables, cloths, cues, balls, courts, heads, shirts, card backs, moons, suits, liveries … (`shop/catalog.ts`) |
-| Victory shows | 3 per room game (60) | play over the podium when I win (`shop/victory.ts`, `VictoryEffect`) |
+| Victory shows | 3 per room game (69) | play over the podium when I win (`shop/victory.ts`, `VictoryEffect`) |
 | Titles and badges | 6 per judged game | earned only: levels 5 and 15, 50 wins; first win, 5 wins in a row, the collection |
 | Missions | 9 per judged game | 3 a day, 3 a week, 3 once |
 | Achievements | 10 per judged game | with coins; `wins_10` also gives a look |
@@ -22,10 +22,33 @@ see (head football's head and shirt, air hockey's mallet), which travel as a sho
 ## Where things are
 - `games/<id>/skins.ts` (Okey: `okey/skins.ts`): the palettes, pure data. The game's scene, the store's pictures and the tests read the same table. Shared: `kit/stage/tables.ts` (table tops),
   `kit/stage/diceLooks.ts`, `kit/cards/styles.ts`.
-- `src/features/games/shop/`: `catalog.ts` (slots, goods, rarity, set, what is earned), `shelf.ts` (pure: counters, today's three, the guest's shelf, the set), `SkinArt.tsx` + `previews*.tsx`
-  (every good drawn as SVG from its own palette, no picture files), `GameShopScreen` (Mağaza / Görevler / Ödül yolu), `ShopHubScreen`, `ItemSheet` (buy, use, take off, watch), `ShopEntry` (the row in menus).
+- `src/features/games/shop/`: `catalog.ts` (slots, goods, rarity, set, what is earned), `shelf.ts` (pure: counters, today's three, the guest's shelf, the set), `SkinArt.tsx` (a photograph from the game's own
+  3D scene, `pictures.ts`; flat games: drawn as SVG from the palette, `previews*.tsx`), `Studio.tsx` (the lit stage every picture stands on), `fitting/` (the fitting room), `Reveal.tsx` (the show after buying), `GameShopScreen` (Mağaza / Görevler / Ödül yolu), `ShopHubScreen`, `ItemSheet` (buy, use, take off, watch), `ShopEntry` (the row in menus).
 - Routes: `/games/shop`, `/games/shop/<game>[?tab=missions|road]` (guests may look). `/rewards/items/global` stays the store of profile frames.
 - Texts: `locales/{en,tr}/gameStores.ts` (names, missions, achievements, counters; spread into `rewards` and `gameShop`) and `gameShop.ts` (the pages).
+
+## Fitting room (added 2026-12-22)
+`/games/shop/<game>/try?item=<id>` (`FittingRoomScreen`): any look can be tried before it is bought, in the real view of the game, for everybody, guests too. `stages.tsx` chooses the stage: games of the
+referee and the arena open a real practice match on the phone (`useLocalMatch`, `solo/bots.ts`); trivia, memory and word chain a sample round (`samples.ts`); Racing a car on a turning stand, NIGHTFALL the rifle and
+the crosshair, the Subway Game a running ride, Okey its table and rack; victory shows play over the podium. The tried look lives in the `TryOn` context of `useWorn`: it reaches the scene the way a worn one does and
+is never sent to the server. Buying, wearing and "not enough coins" are the same code as on the item sheet (`useShopAction.ts`).
+
+## Offers (added 2026-12-22, migration `20270105000000_store_offers.sql`)
+| Offer | Price | Who decides |
+| --- | --- | --- |
+| Deal of the day: one rare or epic good per game, the same for everybody, until midnight UTC | 25 % off | `_store_deal(scope, day)` |
+| The set in one purchase: what is missing of the three | 20 % off | `_store_set(scope, user)` |
+
+The app never computes a price: `store_offers(scope)` tells it, `store_buy` / `store_buy_set` charge what holds at that moment. The app sends the price it showed; if the day has turned meanwhile the server answers
+`price_changed` and nothing is booked. `store_purchase` of older apps charges the price of the day too. Levels, ownership, idempotency and rate limits are as before (`docs/PHASE-8-ECONOMY.md`).
+
+## The photographs
+`assets/art/store/<game>_<slot>.webp` (one sheet per counter, 640 x 480 a good; one file per good would break the 1000 files of an EAS update) are taken in the games' own scenes by `tools/store-pictures/`; nothing is generated or downloaded. When a palette or a 3D good is new or changed:
+1. `EXPO_PUBLIC_STORE_PICTURES=1 npx expo export -p web --output-dir <outside the repo>` and serve it (unknown paths -> `index.html`). Only this flag lets `src/core/gl` show its scenes to the tool.
+2. `node tools/store-pictures/capture.mjs http://127.0.0.1:8099 [--force] [item, slot or game ...]` (without names: what is missing). Camera places: `shots.mjs`, one per counter.
+   The photographs go to `tools/store-pictures/out/` (not in the repository). Look at them: a scene that was not ready gives an empty board. Cars and paints need `STORE_SESSION` (see the file).
+3. `node tools/store-pictures/sheets.mjs` puts them together and writes `shop/pictures.ts`; a counter is photographed as a whole.
+`shop/__tests__/offers.test.ts` fails when a good with a camera place has no picture. Titles, badges, victory shows, the crosshair and the flat games are drawn, not photographed.
 
 ## Worn looks
 - The server keeps what is worn (`game_equipped_items`); `useWorn(gameId)` (`rewards/hooks/useWorn.ts`) is the copy on this phone, ready before a scene is built.
@@ -34,13 +57,15 @@ see (head football's head and shirt, air hockey's mallet), which travel as a sho
 
 ## Adding a good
 1. The palette in `games/<id>/skins.ts` (the scene and the picture then know it). 2. The row in `shop/catalog.ts`. 3. Name in `gameStores.ts`, both languages.
-4. A new migration: item `<game>_<slot>_<value>` in category `<game>_<slot>`, its rule and its `game_store_products` row, with rollback and verification.
-`shop/__tests__/catalog.test.ts` fails when one of the four is missing. Paint over a photographed texture must drop the texture's own colour first
+4. For a 3D good its photograph (above). 5. A new migration: item `<game>_<slot>_<value>` in category `<game>_<slot>`, its rule and its `game_store_products` row, with rollback and verification.
+`shop/__tests__/catalog.test.ts` fails when one of them is missing. Paint over a photographed texture must drop the texture's own colour first
 (`felt` in `kit/stage/table.ts`, `lacquer` in `okey/render3d/scene.ts`): a green tint on red velvet is black.
 
 ## What is verified (and what is not)
-- `supabase/verification/local_game_stores.py`, 70 checks on a local Postgres 16, also in CI: every game has a full store, buying, levels, coins, the set, missions, achievements, concurrency, refusals,
+- `supabase/verification/local_game_stores.py`, 91 checks on a local Postgres 16, also in CI: every game has a full store, buying, levels, coins, the set, missions, achievements, concurrency, refusals,
   older goods and prices untouched, second apply, rollback. `LOCAL_SQL_VERIFIED`.
 - Desktop Chromium with the real SQL behind it (one local user): buying, wearing, mission list, reward road, settings list, and legendary looks inside all 22 games (3D on a software renderer), a won Word chain match
   with its victory show.
+- `supabase/verification/local_store_offers.py`, 41 checks, also in CI: the deal, the set, `price_changed`, concurrency, refusals, older `store_purchase`, rollback. `LOCAL_SQL_VERIFIED`.
+- Fitting room opened in desktop Chromium for all 25 games, each drew its game with the tried look.
 - **Not verified:** a phone; a live run with real users on the real project.

@@ -210,7 +210,7 @@ export function ForbiddenView({ session, me, playing, offset, act, onLeave, conn
             <Pop k={cheer.k} hold={ms(1000)} still={!motion}>
               <View style={{ paddingHorizontal: 26, paddingVertical: 8, borderRadius: 14, borderWidth: 4, borderColor: '#1A1206', backgroundColor: '#FFFFFF', alignItems: 'center', transform: [{ rotate: '-3deg' }] }}>
                 <Text maxFontSizeMultiplier={1.1} style={{ fontFamily: typography.heading.fontFamily, fontSize: 36, lineHeight: 50, color: colors.success }}>{upper(cheer.word)}</Text>
-                <Text variant="captionStrong" style={{ color: '#1A1206' }}>{t('arcade.forbidden.foundBy', { name: name(cheer.by) })}</Text>
+                <Text variant="captionStrong" style={{ color: '#1A1206' }}>{t(cheer.by === me ? 'arcade.forbidden.foundByYou' : 'arcade.forbidden.foundBy', { name: name(cheer.by) })}</Text>
               </View>
             </Pop>
           </View>
@@ -219,7 +219,7 @@ export function ForbiddenView({ session, me, playing, offset, act, onLeave, conn
           <View style={styles.over}>
             <Pop k={`r${v.turn}`} still={!motion} style={{ width: '100%', alignItems: 'center' }}>
               <View style={styles.card}>
-                <Text variant="heading" style={{ textAlign: 'center' }}>{over ? (lead === null ? t('arcade.forbidden.draw') : t('arcade.forbidden.won', { team: teamName(lead) })) : t('arcade.forbidden.recapOf', { name: name(v.speaker) })}</Text>
+                <Text variant="heading" style={{ textAlign: 'center' }}>{over ? (lead === null ? t('arcade.forbidden.draw') : t('arcade.forbidden.won', { team: teamName(lead) })) : t(speaking ? 'arcade.forbidden.recapOfYou' : 'arcade.forbidden.recapOf', { name: name(v.speaker) })}</Text>
                 <ScrollView style={{ flexGrow: 0 }} showsVerticalScrollIndicator={false}>
                   {v.played.length === 0 ? <Text variant="body" tone="secondary" style={{ textAlign: 'center' }}>{t('arcade.forbidden.nothing')}</Text> : v.played.map((p, i) => {
                     const h = HOW[p.how];

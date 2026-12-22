@@ -1468,12 +1468,16 @@ function legalCards(hand, trick, trump, broken) {
 }
 function step6(s, ctx, event) {
   const over2 = s.phase === "done";
+  const top = Math.max(...s.points);
+  const best = s.sides.filter((_, i) => s.points[i] === top);
+  const winners = over2 && s.sides.some((x) => x.length > 1) && best.length === 1 ? best[0] : void 0;
   const pause = s.trick.length === 0 && s.phase === "play" ? 1500 : 0;
   return {
     state: s,
     phase: s.phase,
     round: s.hand,
     scores: Object.fromEntries(s.players.map((p) => [p, s.points[sideOf3(s, p)]])),
+    winners,
     event,
     done: over2,
     deadline: over2 ? null : ctx.now + (s.phase === "break" ? BREAK_MS3 : away(s, s.turn) ? 1100 + pause : s.seconds * 1e3 + pause)
@@ -1695,13 +1699,12 @@ function rolesFor(n, extra) {
   return out2;
 }
 function step7(s, event) {
-  const score = (p) => {
-    if (s.winner === null) return 0;
+  const won = (p) => {
     const r = s.roles[p];
-    const won = s.winner === "jester" ? r === "jester" : s.winner === "vampires" ? r === "vampire" : r !== "vampire" && r !== "jester";
-    return (won ? 10 : 0) + (won && !s.dead[p] ? 2 : 0);
+    return s.winner !== null && (s.winner === "jester" ? r === "jester" : s.winner === "vampires" ? r === "vampire" : r !== "vampire" && r !== "jester");
   };
-  return { state: s, phase: s.phase, round: s.day, scores: Object.fromEntries(s.players.map((p) => [p, score(p)])), event, deadline: s.phase === "done" ? null : s.until, done: s.phase === "done" };
+  const score = (p) => (won(p) ? 10 : 0) + (won(p) && !s.dead[p] ? 2 : 0);
+  return { state: s, phase: s.phase, round: s.day, scores: Object.fromEntries(s.players.map((p) => [p, score(p)])), winners: s.players.filter(won), event, deadline: s.phase === "done" ? null : s.until, done: s.phase === "done" };
 }
 function over(s) {
   const live2 = alive(s);
@@ -3670,6 +3673,7 @@ var step11 = (s, event) => ({
   phase: s.phase,
   round: Math.min(s.turns, s.turn + 1),
   scores: Object.fromEntries(s.players.map((p) => [p, s.points[teamOf(s, p)]])),
+  winners: s.points[0] === s.points[1] ? void 0 : s.teams[s.points[0] > s.points[1] ? 0 : 1],
   event,
   done: s.phase === "done",
   deadline: s.phase === "done" ? null : s.until
@@ -5404,7 +5408,7 @@ function referee(game, match, move2, ctx) {
   for (const p of match.players) views[p] = game.view(s.state, p);
   return {
     step: {
-      state: { settings, engine: s.state, gone, scores: s.scores, views },
+      state: { settings, engine: s.state, gone, scores: s.scores, ...s.done && s.winners?.length ? { winners: [...s.winners] } : {}, views },
       phase: s.phase,
       round: s.round,
       deadline: s.done ? null : s.deadline,

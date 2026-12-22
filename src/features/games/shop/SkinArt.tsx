@@ -1,7 +1,6 @@
 import { memo } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
-
 
 import { CardBack, CardFace } from '../kit/cards/CardFace';
 import { CROSSHAIRS } from '../games/nightfall/skins';
@@ -12,6 +11,7 @@ import { PAINT_COLORS, VEHICLE_ART } from './garage';
 import { StormBack, StormCard } from '../games/colorstorm/view/StormCard';
 import { ARENA_DRAWS, car } from './previewsArena';
 import { TABLE_DRAWS } from './previewsTable';
+import { PICTURES } from './pictures';
 import { WAVE7_DRAWS } from './previewsWave7';
 import { Piece } from './VictoryEffect';
 import { victoryShow } from './victory';
@@ -54,10 +54,28 @@ export interface SkinArtProps {
   width: number;
 }
 
-/** The picture of a thing in a game's store, 4:3, drawn from the palettes the game itself uses. Decoration: its name stands beside it. */
+/** One photograph out of the sheet of its counter. A hair larger than its frame, so no neighbour shines through at the edge. */
+function Photo({ of, at, width, height }: { of: (typeof PICTURES)[string]; at: number; width: number; height: number }) {
+  const w = width * 1.02;
+  const h = height * 1.02;
+  const rows = Math.ceil(of.values.length / 2);
+  return (
+    <View style={{ width, height, overflow: 'hidden' }}>
+      <Image source={of.sheet} fadeDuration={0} resizeMode="stretch" accessibilityIgnoresInvertColors style={{ position: 'absolute', width: w * 2, height: h * rows, left: -(at % 2) * w - (w - width) / 2, top: -Math.floor(at / 2) * h - (h - height) / 2 }} />
+    </View>
+  );
+}
+
+/**
+ * The picture of a thing in a game's store, 4:3: a photograph from the game's own 3D scene (`tools/store-pictures`), for the flat games a drawing
+ * from the palettes the game itself uses. Decoration: its name stands beside it.
+ */
 export const SkinArt = memo(function SkinArt({ gameId, slot, value, rarity, width }: SkinArtProps) {
   const height = width * 0.75;
   const key = `${gameId}_${slot}`;
+  const photos = PICTURES[`${gameId}_${slot}`];
+  const at = photos?.values.indexOf(value) ?? -1;
+  if (photos && at >= 0) return <Photo of={photos} at={at} width={width} height={height} />;
   const box = { width, height, alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'hidden' as const };
   if (slot === 'back' && (gameId === 'pisti' || gameId === 'batak')) {
     const w = width * 0.36;
@@ -97,7 +115,7 @@ export const SkinArt = memo(function SkinArt({ gameId, slot, value, rarity, widt
   );
 });
 
-/** The ground a tile's picture stands on: the glow of its rarity on dark. */
-const lighter = (hex: string, k: number): string => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k + 255 * (1 - k)).toString(16).padStart(2, '0')).join('')}`;
-const GROUNDS = Object.fromEntries(Object.entries(RARITY_INK).map(([r, [a, b]]) => [r, [lighter(a, 0.62), lighter(b, 0.9)]])) as unknown as Record<keyof typeof RARITY_INK, readonly [string, string]>;
+/** The ground of a store picture: a dark studio with a breath of the colour of its rarity. */
+const mix = (hex: string, over: string, k: number): string => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k + parseInt(over.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('')}`;
+const GROUNDS = Object.fromEntries(Object.entries(RARITY_INK).map(([r, [a, b]]) => [r, [mix(a, '#1B1F2A', 0.3), mix(b, '#080A10', 0.2)]])) as unknown as Record<keyof typeof RARITY_INK, readonly [string, string]>;
 export const tileGround = (rarity: keyof typeof RARITY_INK): readonly [string, string] => GROUNDS[rarity];

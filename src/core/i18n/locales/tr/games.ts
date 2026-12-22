@@ -515,6 +515,8 @@ export default {
     cancelled: 'Herkes ayrıldığı için bu oyun iptal edildi.',
     expired: 'Bu oda uzun süre boş kaldığı için kapandı.',
     won: '{{name}} kazandı',
+    wonMany_one: '{{name}} ve {{count}} kişi kazandı',
+    wonMany_other: '{{name}} ve {{count}} kişi kazandı',
     screenTitle: 'Sonuç',
     youWon: 'Kazandın!',
     toLobby: 'Lobiye dön',

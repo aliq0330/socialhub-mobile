@@ -42,6 +42,8 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | **Gönderiler (bölüm 10bt)** | Gönderi sistemi: herkese açık / arkadaşlar / topluluk gönderileri, fotoğraf ve video, çift dokunuşla beğeni, gönderi sayfası, yorum + yanıt + yorum beğenisi, gerçek trend etiketler, şikayet ve moderatör kaldırma | **MERGED** (PR [#116](https://github.com/aliq0330/socialhub-mobile/pull/116), sahibin açık onayı "merge et"; CI, Web ve Deploy yeşil: `deploy.yml` migration'ı uyguladı, `account-delete` işlevini dağıttı, EAS `preview` güncellemesini yayınladı) — veritabanı `LOCAL_SQL_VERIFIED` (306 kontrol), istemci mantığı birim testli, ekranlar `UI_ONLY` (web önizlemesinde görüldü) | Migration `deploy.yml` ile uygulandı (Actions kaydında başarılı) ama canlıda **doğrudan sorguyla/kullanıcıyla doğrulanmadı** (bu oturumda Management API ve MCP kullanılamadı), gerçek yükleme yolu ve video oynatma denenmedi, **telefonda denenmedi**. Ayrıntı: `docs/SOCIAL-POSTS.md`. |
 | **Liquid Glass + gönderi açık işleri (bölüm 10bu)** | Cam görünümü (yüzen sekme çubuğu, geri düğmesi, alt sayfalar, yazma kutuları, çip/segment), Ayarlar'da cam efekti Otomatik/Açık/Kapalı + güç; önceki işin açık kalanları: topluluk yetkilisi silme (`can_moderate`), tam ekran fotoğraf görüntüleyici | **MERGED** (PR [#118](https://github.com/aliq0330/socialhub-mobile/pull/118), sahibin açık onayı "merge et"; CI, Web ve Deploy yeşil: migration uygulandı, EAS `preview` güncellemesi yayınlandı) — SQL `LOCAL_SQL_VERIFIED` (319 kontrol), cam kuralları birim testli, ekranlar `UI_ONLY` (web'de görüldü) | **iOS 26+ gerçek cam ve Android hiç çalıştırılmadı**, telefonda denenmedi. Ayrıntı: `docs/LIQUID-GLASS.md`. |
 | **Yerel iOS görünümü (bölüm 10bw)** | Ayarlar'da iOS'a özel anahtar (varsayılan kapalı): gerçek `UITabBarController` sekme çubuğu (`NativeTabs`) ve yerel `formSheet` alt sayfalar; hata sınırı + çökme döngüsü koruması | **REVIEW** (PR açık, birleştirilmedi) — `tsc`/test/lint yeşil, web yolu değişmedi; `UI_ONLY` | **Yerel sekme ve formSheet hiç çalıştırılmadı**; Expo Go ikilisinde varlığı, klavye, alt boşluk, iOS 27 cam malzemesi doğrulanmadı |
+| **Avatar göz kapakları (bölüm 10dn)** | Kırpma artık boyalı deriyi aşağı çekmiyor: kapak, elle işaretlenmiş göz kenarı boyunca çizilerek iniyor; 10 yüzün göz kenarı ve kapak kabartması yerine oturdu | **REVIEW** (2026-12-22, dal `claude/nifty-cray-s9t8ly`, birleştirme onayı görevle verildi) — `CODE_COMPLETE` | **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
+| **3 yeni oyun, yeni liste 1. dalga (bölüm 10dp)** | Bowling (3D), Renk Fırtınası, Yasak Kelime; her biri mağaza, görev, ödül yoluyla; takım galibiyeti artık galibiyet sayılıyor | **REVIEW** (2026-12-22, dal `claude/inspiring-heisenberg-tf28x0`, sahibin birleştirme onayı var) — `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; gerçek insanlarla canlı maç yapılmadı. `docs/GAME-REFEREE.md` |
 | **NIGHTFALL: iki yeni harita (bölüm 10dm)** | Kızıl Pazar (çöl kasabası) ve Buzul Üssü (karlı üs): Poly Haven CC0 modelleri, önceden hesaplanmış ışık, menüde ve odada harita seçimi | **REVIEW** (2026-12-22, dal `claude/elegant-hamilton-6uj2vo`, PR açılmadı) — `CODE_COMPLETE` + `WEB_TESTED` | Yeni haritalar çevrimiçi sunucuda ancak birleştirmeden sonra açılır. **Telefonda denenmedi.** `docs/NIGHTFALL.md` §2 |
 | **NIGHTFALL mavi saat (bölüm 10ct)** | Önceden hesaplanmış ışık, gökyüzü, parlama, 4 Meshy askeri, eldivenli kollar, vuruş/hasar hissi, titreşim, ses tasarımı ve müzik, canlı menü sahnesi | **REVIEW** (dal `claude/laughing-euler-85fl54`; sahibin birleştirme onayı var) | `WEB_TESTED` (masaüstü, yazılım WebGL). **Telefonda denenmedi.** `docs/NIGHTFALL.md` |
 
@@ -66,7 +68,8 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Oyun mağazaları (2026-12-22, bölüm 10dl):** uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
+- **Yeni oyun listesi (2026-12-22, bölüm 10dp):** 1. dalga bitti (Bowling, Renk Fırtınası, Yasak Kelime). Sıradaki dalgalar: uzay gemisinde hain (kendi avatarlarımızla, 3D), emlak oyunu (3D tahta); King, 51, blöf, dama, dörtle, domino, mangala; kelime tahtası, 5 harfli kelime düellosu, "Ben kimim?", iki doğru bir yalan; dart, masa tenisi, penaltı, engelli parkur, bomba kimde, saklambaç; tek kişilik blok bulmaca, 2048, sudoku. Marka adı ve tasarımı kullanılmaz.
+- **Oyun mağazaları (2026-12-22, bölüm 10dl, 10do):** sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Racing yenilemesi (2026-12-22, bölüm 10cv):** yeni araçlar, pistler, sesler ve kamera uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) 2. dalga (Satranç, Tavla, Pişti, Batak; PR #145 `MERGED`) 3. dalga (Vampir Köylü, Çiz ve Tahmin Et; bölüm 10cr, PR #146 `MERGED`) 4. dalga (Bilardo, Mini Golf, Basket Atışı; bölüm 10cs, PR #147 `MERGED`) ve 5. dalga (Hava Hokeyi, Kafa Topu; bölüm 10cw) bitti: 13 oyunun 13'ü yazıldı. Açık: hepsinin telefonda denenmesi.
 - **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
@@ -1525,6 +1528,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bulunup düzeltilenler:** kırmızı kadife dokusunun üstündeki yeşil/mavi masa siyah çıkıyordu; Okey'de altın ıstaka turuncu ahşap kalıyordu. İkisinde de önce dokunun kendi rengi kaldırılıyor.
 - **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` **2061/2061**; ESLint 0 hata; `i18n:check` ve `check-migrations` geçti; yerel Postgres 16'da **70/70**. Masaüstü Chromium'da, arkasında gerçek SQL ile: satın alma, takma, görev listesi, ödül yolu; 22 oyunun hepsinde görünümler maçın içinde görüldü (yazılım çizimi); kazanılan bir Kelime Zinciri maçının sonunda zafer şovu oynadı.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek projede gerçek kullanıcılarla satın alma.
+- **Birleşme:** PR [#164](https://github.com/aliq0330/socialhub-mobile/pull/164) `MERGED` (2026-12-22); CI, Deploy ve Web yeşil. Deploy kaydına göre migration canlıya uygulandı ve EAS `preview` güncellemesi yayımlandı (grup `596b0ad7`). Canlıdaki ürün sayısı ayrıca sorgulanamadı (yönetim API'si bu oturuma yetki vermedi).
 
 ## 10dm. NIGHTFALL: iki yeni harita ve harita seçimi (2026-12-22, dal `claude/elegant-hamilton-6uj2vo`, sahibin isteği: "Silah oyununda yine aynı kalitede haritalar ekle modeller cc0 bul")
 - **Haritalar:** **Kızıl Pazar** (gün batımına yakın çöl kasabası: çeşmeli meydan, kapalı çarşı, hamam, çatı katlı ev, kemerli avlu, surlar) ve **Buzul Üssü** (güneşli karlı sabah: radar kubbesi, laboratuvar, galerili hangar, buz tüneli, iniş pisti). Modeller, dokular ve gökyüzü yalnız Poly Haven'dan, hepsi CC0; tek tek `assets/nightfall/THIRD_PARTY.md`.
@@ -1536,7 +1540,53 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Etiket:** `CODE_COMPLETE` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, ekran parlaklığında kar), Render'daki canlı sunucu, sesler kulakla dinlenmedi, gerçek insanlarla maç.
 - **Açık:** birleştirmeden sonra Render sunucusunun yeni sürüme geçtiğini görmek; o zamana kadar uygulama yalnız eski haritayı oynar.
 
+## 10dn. Avatar göz kapakları (2026-12-22, dal `claude/nifty-cray-s9t8ly`, sahibin isteği ve birleştirme onayı: "Avatarların göz kapakları kötü duruyor kontrol et düzelt ve merge et özenerek yap hatayı bul")
+- **Hata 1 (kırpma):** göz kapanırken yüzün köşe noktaları aşağı çekiliyordu; üstündeki boyalı kıvrım ve kirpikler de birlikte uzayıp gözün üstünde yırtık kahverengi/siyah şeritlere dönüşüyordu, iris eziliyordu.
+- **Hata 2 (açık göz):** göz kenarı renklerden tahmin ediliyordu ve yanlıştı (kirpiğin üstünden deriye taşıyor, bir yüzde irisin içinden geçiyordu); derinin bir kısmı ıslak göz gibi parlıyor, 8 yüz modelinde kapak kabartması yanlış yerde duruyordu.
+- **Çözüm:** 20 gözün kenarı elle işaretlendi (`tools/avatars/heads/lids.json`). Göz yerinde duruyor; düz ten renginde bir kapak bu kenar boyunca iniyor ve kirpikleri taşıyor (`runtime/faceLook.ts`). Göz ve kapak yumuşak bir yüzeyle ışıklanıyor. Başlardan `_BLINK` verisi kalktı (baş başına ~30 KB daha küçük), kapak kabartması yeni kenara taşındı, maskeler ve kart resimleri yenilendi. Kural: RULES.md M.5a.
+- **Doğrulama (çalıştırıldı):** `tsc` temiz; `npm test` dosyaları **2095/2095** (parçalar halinde; yeni kapak testi 10 başın hepsinde); çeviri 63/63; `check-migrations` geçti; ESLint (yalnız avatar klasörü) 0 hata; web derlemesi çıktı, avatar ekranı masaüstü Chromium'da 390x844 hatasız açıldı. 10 yüz açık, yarı kapalı ve kapalı gözle, önden ve yandan, yakın ve portre uzaklığında; ayar uçları 5 yüzde, göz rengi üç renkte bakıldı.
+- **Bilinen:** çok yakından (yaklaşık 5 kat) kırparken orijinal kadının eski kirpik uçlarının silik izi ve iç köşede kirpik çizgisinin küçük bir kırığı, keskin erkeğin sağ kapak kıvrımının üstünde minik pürüzler seçilebilir.
+- **Etiket:** `CODE_COMPLETE`. **Doğrulanmadı:** telefon.
+
+## 10do. Oyun mağazaları premium: deneme odası, gerçek 3D fotoğraflar, fırsatlar, açılış gösterisi (2026-12-22, dal `claude/laughing-knuth-2lvxfr`, sahibin isteği ve birleştirme onayı: "Dahada gelistir premium seviyede olsun" + "Sonra merge et")
+- **Deneme odası:** 22 oyunun hepsinde bir görünüm alınmadan önce oyunun gerçek ekranında denenir (`/games/shop/<oyun>/try`): gerçek deneme maçı, dönen vitrinde araba ve silah, akan Subway sürüşü, Okey masası, kürsüde zafer şovu. Misafirler de deneyebilir. Denenen görünüm sunucuya gitmez.
+- **Gerçek fotoğraflar:** 3D oyunların 179 ürünü, oyunların kendi sahnelerinden çekildi (`tools/store-pictures/`, 40 dosya, 5 MB); düz oyunlar, ünvan, rozet ve zafer şovları çizim olarak kaldı. Yeni indirme, yeni lisans, kredi harcaması yok.
+- **Fırsatlar:** her oyunda günün fırsatı (%25 indirim, gece yarısı UTC'de değişir) ve seti tek seferde alma (%20 indirim). Fiyatı yalnız sunucu belirler (`20270105000000_store_offers.sql`: `store_offers`, `store_buy`, `store_buy_set`; fiyat değiştiyse `price_changed`, para düşmez).
+- **Görünüm:** nadirliğe göre ışıklı koyu stüdyo, vitrin, yeniden yazılan kartlar ve ürün sayfası, satın alınca açılış gösterisi ("Hemen tak" / "Oyunda dene").
+- **Bulunup düzeltilenler:** tek tek 170 fotoğraf EAS Update'in 1000 dosya sınırını aşıyordu (testte yakalandı; reyon başına tek dosya yapıldı); NIGHTFALL silah kaplamaları koyu ve bulanık renkteydi (metal/ahşap ayrımı kaplamanın rengine bakıyordu).
+- **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` **2104/2104**; ESLint 0 hata; `i18n:check` ve `check-migrations` geçti; yerel Postgres 16'da **40/40** (`local_store_offers.py`, CI'da). Masaüstü Chromium'da (yazılım çizimi), arkasında yerel gerçek SQL ile: günün fırsatından alma, seti tek seferde alma, açılış gösterisi, misafir görünümü, İngilizce 360 px; 22 oyunun deneme odası açıldı.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek projede gerçek kullanıcılarla fırsat ve set alımı.
+
+
+## 10dp. Yeni oyun listesi, 1. dalga: Bowling (3D), Renk Fırtınası, Yasak Kelime (2026-12-22, dal `claude/inspiring-heisenberg-tf28x0`, sahibin isteği ve birleştirme onayı: "Hepsini yüksek kalite hd kalitede premium sekilde yap … ödüller ve mağazasında yapman lazım … hepsi yap ve merge et")
+- **Bowling (3D, 2–6 kişi):** neon salon, herkes kendi pistinde aynı anda atar; kaydırmanın yönü nişan, hızı güç, kavisi falso. Top, lobutlar, yağlı parke ve oluklar gerçek fizikle; kamera topu izler; gerçek bowling puanı. 3 / 5 / 10 kare, iki parke yağı, yan bariyer seçeneği.
+- **Renk Fırtınası (2–8 kişi):** dört elementli kendi kartlarımız (108 kart), yön değiştirme, sıra atlatma, +2 / +4 biriktirme, renk seçme çarkı, son kartta "TEK!" deme ve unutanı yakalama. Gökyüzü ve masa ışığı oynanan renge döner.
+- **Yasak Kelime (4–8 kişi, iki takım):** kelimeyi beş yasak kelimeyi yazmadan anlat; yazarken yasak kelime yanar, ekli hâli de sayılır; süre bitince karşı takım kelimeyi çalabilir. Türkçe ve İngilizce ayrı kelime desteleri.
+- **Her birinde:** kendi görünümü, yazı tipi, 3D kapağı, müziği (3 yeni müzik, 16 yeni efekt), geniş ayarları, bilgisayara karşı oyun; mağazada 20'şer ürün (toplam 60; oyun başına 9 görev, 10 başarım, 3'lü set, 3 zafer şovu), deneme odası ve bowlingde gerçek sahneden 12 ürün fotoğrafı. Dışarıdan model alınmadı, ücretli üretim yok; yazı tipleri OFL.
+- **Bulunup düzeltilenler:** (1) Yasak Kelime sunucuda hiç başlamıyordu: olay adı `GO` veritabanının en az üç harf kuralına takılıyordu; bütün oyunlar için test eklendi. (2) **Eski hata:** birlikte kazanan takım "berabere" yazılıyordu (eşli Batak, Vampir Köylü), "kazan" görevleri ilerlemiyordu; migration `20270107000000_team_wins.sql`. Eski sonuçlar değiştirilmedi.
+- **Veri:** `20270106000000_games_wave7.sql`, `20270107000000_team_wins.sql`, geri almaları.
+- **Doğrulama (çalıştırıldı):** `main` alındıktan sonra `tsc` temiz; `npm test` **2215/2215**; ESLint 0 hata; `i18n:check` 63/63; `check-migrations` geçti; yerel Postgres 16'da mağaza **91/91**, fırsatlar **41/41**, hakem: Bowling 50, Renk Fırtınası 50, Yasak Kelime 43, Vampir Köylü 53, Batak 41, ortak 41, hepsi hatasız; iOS paketi 953 dosya (sınır 1000). Masaüstü Chromium'da üç oyun bilgisayara karşı oynandı (320x568, 390x844, 1024x768), mağaza ve deneme odası görüldü. (2215 testten sonra yalnız duyuru metinleri değişti; son hâli CI'da çalışır.)
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, dokunma hissi), gerçek insanlarla canlı maç, sesler kulakla dinlenmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (altmış beşinci kayıt)
+- **Görev:** Yeni oyun listesi, 1. dalga: Bowling, Renk Fırtınası, Yasak Kelime (bölüm 10dp).
+- **Önemli dosyalar:** `src/features/games/games/{bowling,colorstorm,forbidden}/`, `src/features/games/shop/previewsWave7.tsx`, `src/features/games/engine/headline.ts`, `supabase/migrations/20270106000000_games_wave7.sql`, `20270107000000_team_wins.sql`.
+- **Son durum:** bölüm 10dp; telefonda denenmedi. Sıradaki dalgalar bölüm 4'te.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (altmış dördüncü kayıt)
+- **Görev:** Oyun mağazaları premium (bölüm 10do).
+- **Önemli dosyalar:** `src/features/games/shop/` (`fitting/`, `Studio.tsx`, `Reveal.tsx`, `pictures.ts`), `tools/store-pictures/`, `assets/art/store/`, `supabase/migrations/20270105000000_store_offers.sql`, `docs/GAME-STORE.md`.
+- **Son durum:** bölüm 10do; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (altmış üçüncü kayıt)
+- **Görev:** Avatar göz kapakları (bölüm 10dn).
+- **Önemli dosyalar:** `src/features/avatar/creator3d/runtime/faceLook.ts`, `engine/blink.ts`, `engine/faceModelLandmarks.ts`, `tools/avatars/heads/lids.json`, `shape.py`, `build.py`, `assets/avatars/heads/`, `assets/avatars/faces/`.
+- **Son durum:** bölüm 10dn; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (altmış ikinci kayıt)
 - **Görev:** NIGHTFALL'a iki yeni harita ve harita seçimi (bölüm 10dm).
 - **Önemli dosyalar:** `src/features/games/games/nightfall/engine/maps/`, `render/looks.ts`, `render/dressBazaar.ts`, `render/dressGlacier.ts`, `components/MapPicker.tsx`, `tools/nightfall/build_map_*.py`, `assets/nightfall/maps/`.

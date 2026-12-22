@@ -60,7 +60,8 @@ const log = (s: State, e: Omit<TalkEvent, 'seq'>): State => ({ ...s, seq: s.seq 
 const live = (s: State, team: 0 | 1): string[] => s.teams[team].filter((p) => !s.gone.includes(p));
 
 const step = (s: State, event: string): Step<State> => ({
-  state: s, phase: s.phase, round: Math.min(s.turns, s.turn + 1), scores: Object.fromEntries(s.players.map((p) => [p, s.points[teamOf(s, p)]])), event, done: s.phase === 'done', deadline: s.phase === 'done' ? null : s.until,
+  state: s, phase: s.phase, round: Math.min(s.turns, s.turn + 1), scores: Object.fromEntries(s.players.map((p) => [p, s.points[teamOf(s, p)]])),
+  winners: s.points[0] === s.points[1] ? undefined : s.teams[s.points[0] > s.points[1] ? 0 : 1], event, done: s.phase === 'done', deadline: s.phase === 'done' ? null : s.until,
 });
 
 function open(s: State, ctx: RefereeContext): State {
