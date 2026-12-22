@@ -82,7 +82,7 @@ describe('venue files', () => {
       }
       // four bytes a texel, a third more for the mipmaps
       const mb = (texels * 4 * 1.33) / 1048576;
-      assert.ok(mb < 230, `pictures on the GPU ${mb.toFixed(0)} MB`);
+      assert.ok(mb < 140, `pictures on the GPU ${mb.toFixed(0)} MB`);
     });
   }
 });
