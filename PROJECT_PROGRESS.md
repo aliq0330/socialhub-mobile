@@ -1388,7 +1388,22 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Doğrulanmadı:** rakip uygulamalar açılıp gezilmedi (yalnız mağaza görselleri); deneme telefonda görülmedi. Kod değişmediği için test çalıştırılmadı.
 - **Açık:** sahibin hangi önerilerin yapılacağını seçmesi.
 
+## 10cy. Renkli tasarım mockup'ı (2026-12-22, dal `claude/jolly-ramanujan-lposox`, sahibin isteği: "hepsini bir tuvale mockup yaparak göster, premium bir iş istiyorum")
+- **Yapılan:** `docs/design/RENK-ANALIZI.md` içindeki 8 önerinin tamamı tek tuvalde, 16 panoda: https://claude.ai/artifact/D3B3JfbtyWBCbstHR4tR2z (yalnız sahibine açık). **Uygulama kodu değişmedi.**
+- **Panolar:** Oyunlar (koyu ve açık), oyun tanıtımı, rakipler bulundu, Kızma Birader maçı, Pişti anı, Kazandın, Ana sayfa, Ödüller, çerçeve mağazası, hediye, 21 oyunun kapakları, önce/sonra, maskot Limo, simgeler ve çerçeveler, renkler ve düğmeler.
+- **Çizimler:** 21 oyun kapağı, simgeler, 5 çerçeve, maskot ve Kızma Birader tahtası Blender'da kodla çizildi; avatarlar uygulamanın kendi iki avatarı ve kostümleri. Meshy kredisi harcanmadı. Kaynaklar: `docs/design/renkli-mockup/`.
+- **Ölçüm:** aynı sekiz oyunun kart alanında ortalama parlaklık 0,42 -> 0,68, doygunluk 0,65 -> 0,67 (önce/sonra panosu).
+- **Denenen:** ekranlar masaüstü Chromium'da tek tek görüldü; tuvalde tepki seçimi, zar, sonuca geçiş ve çerçeve seçimi çalıştı. Tuvalin kontrol aracı yüklenen görselleri gösteremedi, görselli hâl yalnız yerelde görüldü.
+- **Doğrulanmadı:** iPhone'da görülmedi; yazı karşıtlığı ölçülmedi; uygulamada performans denenmedi. Kod değişmediği için test çalıştırılmadı.
+- **Açık (sahibin kararı):** hangi ekranın önce yapılacağı; onaylanırsa RULES.md C.10 ("Canlı" zemin ve tek vurgu) güncellenmeli; maskot için RULES.md M (yalnız iki avatar) değişmeli. Coin fiyatları ve ödül miktarları örnektir.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (kırk dokuzuncu kayıt)
+- **Görev:** renkli tasarım mockup'ı (bölüm 10cy).
+- **Önemli dosyalar:** `docs/design/renkli-mockup/`, `docs/design/RENK-ANALIZI.md`.
+- **Son durum:** 16 panoluk tuval hazır; uygulama kodu değişmedi, sahibin seçimi bekleniyor.
+- **Açık:** önce hangi ekranın yapılacağı, maskot ve C.10 kural değişikliği.
+
 - **Tarih:** 2026-12-22 (kırk sekizinci kayıt)
 - **Görev:** TopTop / WePlay renk analizi (bölüm 10cx).
 - **Önemli dosyalar:** `docs/design/RENK-ANALIZI.md`.

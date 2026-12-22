@@ -1,0 +1,291 @@
+import sys
+from lib import *
+A={}
+def art(**kw):
+    def d(f): A[f.__name__]=(f,kw); return f
+    return d
+W='#FFFDF6'; RED='#FF3448'; BLUE='#2A86FF'; YEL='#FFC01A'; GRN='#23C46B'; PUR='#7A3DFF'; PINK='#FF4FA3'; INK='#1C1433'; LIME='#C9F227'; ORG='#FF7A1F'; CYAN='#22D3F5'
+def card(suit,label,col,loc,rot,back=False):
+    o=[extr(rrect(1.5,2.1,.2),.09,M(W,.3),bevel=.03)]
+    m=M(col)
+    if back: o+=[extr(rrect(1.26,1.86,.14),.1,M(PUR),bevel=.02),extr(soft(star(.42)),.14,M(YEL),bevel=.04)]
+    else:
+        s={'h':heart(.85),'s':spade(.8),'d':[(0,.5),(.36,0),(0,-.5),(-.36,0)]}[suit]
+        o.append((puffy(s,.14,m,(0,-.04,-.12)) if suit!='d' else extr(s,.16,m,(0,0,-.12),bevel=.05)))
+        if suit=='s': o.append(extr([(-.04,0),(.04,0),(.17,-.36),(-.17,-.36)],.14,m,(0,0,-.32),bevel=.02))
+        o.append(text(label,'Baloo2_800ExtraBold',.5,.12,m,(-.5,-.01,.74)))
+    return grp(o,loc,rot)
+@art()
+def ludo():
+    die(1.25,M(W,.2),M(RED),(0.1,0,.95),(18,-16,28))
+    pawn(M(RED),(-1.05,-.25,-.1),.95,(0,-6,0)); pawn(M(BLUE),(1.15,.1,-.05),1,(0,8,0)); pawn(M(YEL),(.35,-.95,-.35),.8)
+@art(rim='#FFB05A')
+def okey():
+    T=[('7',RED,-1.25,14),('8',INK,-.42,5),('9',BLUE,.42,-4),('10','#F2A900',1.25,-13)]
+    for i,(n,c,x,r) in enumerate(T):
+        g=[box((.86,.3,1.3),M('#FFF6DE',.25),bevel=.12),text(n,'Baloo2_800ExtraBold',.72 if len(n)<2 else .6,.1,M(c),(0,-.16,.18)),sph(.13,M(c),(0,-.15,-.38),(1,.35,1))]
+        grp(g,(x,-.1*abs(i-1.5),1.02-.12*abs(i-1.5)),(-10,-r*-.8,0))
+    box((3.9,1.0,.34),M('#A4551E',.35),(0,.05,.2),bevel=.14); box((3.9,.3,.5),M('#C06A2A',.35),(0,-.42,.28),bevel=.13)
+@art(rim='#FF6BC1')
+def trivia():
+    text('?','PaytoneOne_400Regular',2.9,.7,M(YEL,.2),(0.05,0,1.85),(90,0,-8),bevel=.09)
+    slathe([(0,0),(1.3,0),(1.42,.1),(1.36,.28),(1.1,.36),(0,.36)],M(PUR),(0,0,-.35)); slathe([(0,0),(.98,0),(1.0,.1),(.9,.34),(.5,.52),(0,.56)],M(RED),(0,0,.02))
+    for x,z,r in((-1.15,2.3,.17),(1.2,1.4,.14),(1.15,2.6,.2)): extr(soft(star(r*1.5)),.16,M(CYAN),(x,-.2,z),bevel=.05)
+@art()
+def word_chain():
+    for t,c,x,z,r in(('A',PINK,-.95,.55,(4,-9,16)),('B',CYAN,.95,.5,(4,8,-14)),('C',YEL,.02,1.85,(6,4,8))):
+        grp([box((1.35,1.35,1.35),M(c),bevel=.24),extr(rrect(1.0,1.0,.18),.05,M(W),(0,-.67,0),bevel=.02),text(t,'Baloo2_800ExtraBold',1.05,.14,M(INK),(0,-.72,0))],(x,0,z),r)
+    for i,(x,z,ry) in enumerate(((-.42,-.45,90),(0.0,-.55,0),(.42,-.45,90))): tor(.3,.085,M('#FFD35C',.2,.7),(x,-.75,z),(90,0,0) if i%2 else (60,30,0),(1.25,.9,1))
+@art(rim='#FFD35C')
+def memory():
+    def tile(c,shape,sc,loc,rot): grp([box((1.55,.32,1.55),M(W),bevel=.15),extr(rrect(1.26,1.26,.2),.06,M(c),(0,-.155,0),bevel=.02),puffy(shape,.17,M(sc),(0,-.17,0))],loc,rot)
+    s=soft(star(.55)); tile(CYAN,s,YEL,(-.95,.1,1.05),(0,-11,10)); tile(CYAN,s,YEL,(.95,.1,1.0),(0,10,-10)); tile(PINK,heart(.72),W,(0,-.75,-.25),(-14,3,0))
+@art(rim='#7FE3FF')
+def battleship():
+    h=M('#4F6BFF'); 
+    v=[(-2.1,.55),(2.35,.62),(1.75,-.5),(-1.7,-.5)]
+    extr(soft(v,2),1.25,h,(0,0,.2),bevel=.18); extr(soft([(-1.95,.0),(2.0,.02),(1.7,-.55),(-1.68,-.55)],2),1.3,M(RED),(0,0,.12),bevel=.16)
+    box((2.2,.95,.42),M(W),(-.1,0,.98),bevel=.12); box((1.2,.8,.45),M('#DCE4FF'),(-.25,0,1.36),bevel=.12); box((.8,.7,.16),M(CYAN,.1),(-.12,-.08,1.4),bevel=.05)
+    for x in(-.65,-.1): cyl(.2,.7,M(RED),(x,0,1.85),bevel=.05); 
+    for x in(-.65,-.1): cyl(.215,.16,M(W),(x,0,2.0),bevel=.03)
+    for x,s in((1.35,1),(-1.5,-1)): sph(.32,h,(x,0,.95),(1,1,.8)); cyl(.085,.85,M('#33448F'),(x+s*.5,0,1.12),(0,s*72,0),bevel=.03)
+    for x,r in((-1.7,.42),(-.85,.5),(0,.46),(.9,.5),(1.75,.42)): sph(r,M('#5FD8FF',.12),(x,-.45,-.42),(1.15,.9,.62))
+    for x,z,r in((2.5,.1,.13),(2.75,.45,.08),(-2.4,.15,.11)): sph(r,M('#BDF1FF',.1),(x,-.3,z))
+@art(rim='#FFD35C')
+def categories():
+    g=[box((2.3,.34,2.9),M('#FF9E1B'),bevel=.14),box((2.16,.3,2.7),M(W),(0.06,-.09,0),bevel=.08)]
+    for i in range(4): g.append(tube([(-.7,-.25,-.35-i*.27),(.9,-.25,-.35-i*.27)],.028,M('#8FC7FF')))
+    g.append(text('A','Baloo2_800ExtraBold',1.35,.16,M(RED),(.1,-.27,.58)))
+    for i in range(6): g.append(tor(.17,.045,M('#C9CEE8',.15,.8),(-1.12,-.02,1.1-i*.44),(90,0,0),(1.2,1,1)))
+    grp(g,(0,0,1.2),(-6,-9,10))
+    p=[cyl(.2,2.0,M(BLUE),(0,0,0),bevel=.02),cyl(.205,.22,M('#D8DCEC',.15,.8),(0,0,1.05),bevel=.02),cyl(.2,.3,M(PINK),(0,0,1.28),bevel=.09),lathe([(.2,0),(.075,-.42),(.0001,-.6)],M('#FFDFB0'),(0,0,-1.0)),lathe([(.08,-.4),(.0001,-.62)],M(INK),(0,0,-.99))]
+    grp(p,(1.35,-.75,.95),(12,28,0))
+@art(rim='#7FE3FF',yaw=-24)
+def chess():
+    o=glb('assets/games/chess/chess.glb'); ms=[x for x in o if x.type=='MESH']
+
+    for x in ms:
+        n=(x.name+' '+(x.parent.name if x.parent else '')).lower()
+        x.hide_render = x.name.lower()!='n'
+    k=[x for x in ms if not x.hide_render][0]; me=k.data.copy(); s=2.9/max(k.dimensions)
+    for i,(c,loc,sc,r) in enumerate((('#FFF3DC',(-.45,.2,0),1,20),('#6B3BFF',(1.0,-.35,0),.8,-25))):
+        q=bpy.data.objects.new('kn',me.copy()); bpy.context.collection.objects.link(q); mw=k.matrix_world.to_3x3(); q.data.transform(mw.to_4x4()); q.data.materials.clear(); q.data.materials.append(M(c,.2)); q.data.shade_smooth()
+        zs=[v.co.z for v in q.data.vertices]; cx=sum(v.co.x for v in q.data.vertices)/len(zs); cy=sum(v.co.y for v in q.data.vertices)/len(zs)
+        for v in q.data.vertices: v.co=((v.co.x-cx)*s,(v.co.y-cy)*s,(v.co.z-min(zs))*s)
+        q.location=loc; q.scale=(sc,)*3; q.rotation_euler=(0,0,math.radians(r+90))
+    k.hide_render=True
+@art(rim='#FFB05A')
+def backgammon():
+    def ch(c,c2,loc,rot=(0,0,0)): grp([cyl(.62,.26,M(c),bevel=.1),tor(.4,.045,M(c2),(0,0,.12)),tor(.4,.045,M(c2),(0,0,-.12))],loc,rot)
+    for i in range(4): ch('#FFF3DC','#E2B565',(-.85,.1,i*.27),(0,0,0))
+    for i in range(3): ch('#C2182E','#FF8A7A',(.55,.25,i*.27))
+    ch('#C2182E','#FF8A7A',(-.05,-1.0,.5),(68,0,-14))
+    die(.62,M(W,.2),M(INK),(.75,.1,1.22),(12,20,25)); die(.56,M(W,.2),M(INK),(1.1,-.95,.2),(0,0,-28))
+@art(rim='#FFD35C')
+def pisti():
+    card('s','A',INK,(-.95,.25,1.0),(0,-20,0)); card('d','10',RED,(.95,.12,1.0),(0,20,0)); card('h','J',PINK,(0,-.12,1.2),(-4,0,0))
+    for x,z,r,c in((-1.7,2.35,.26,YEL),(1.75,2.3,.3,YEL),(1.5,-.15,.2,CYAN),(-1.6,-.1,.22,PINK)): extr(soft(star(r*1.3)),.2,M(c),(x,-.3,z),bevel=.06)
+def crown(loc=(0,0,0),s=1,rot=(0,0,0)):
+    g=GOLD(); n=100; v=[];f=[]
+    for i in range(n):
+        a=2*math.pi*i/n; t=(i/n*5)%1; h=.42+.55*(1-abs(t-.5)*2)
+        for r,z in((.86,0),(.98,h),(.90,h),(.78,0)): v.append((r*math.sin(a),-r*math.cos(a),z))
+    for i in range(n):
+        k=(i+1)%n
+        for q in range(4): w=(q+1)%4; f.append((i*4+q,k*4+q,k*4+w,i*4+w))
+    m=mesh('cr',v,f); fin(m,g,smooth=False); b=m.modifiers.new('b','BEVEL'); b.width=.02; b.segments=3
+    o=[m,tor(.84,.1,g,(0,0,.04)),tor(.88,.05,g,(0,0,.3))]
+    for i in range(5):
+        a=2*math.pi*(i+.5)/5; o.append(sph(.13,g,(.95*math.sin(a),-.95*math.cos(a),1.02)))
+    for i in range(10): a=2*math.pi*i/10; o.append(sph(.1,M([RED,CYAN][i%2],.08),(.9*math.sin(a),-.9*math.cos(a),.17),(1,1,1)))
+    return grp(o,loc,rot,s)
+@art(rim='#FFD35C',yaw=-10)
+def batak():
+    m=M('#2B1B5E',.12); puffy(spade(2.6),.6,m,(0,0,1.1),c=(0,0)); extr(soft([(-.1,.5),(.1,.5),(.3,-.25),(.75,-.62),(-.75,-.62),(-.3,-.25)],2),.6,m,(0,0,-.15),bevel=.12)
+    crown((0,-.02,2.72),.62,(-6,8,0))
+@art(rim='#B57BFF',yaw=-8,pitch=8)
+def vampire():
+    skin=M('#D9CCFF'); hair=M('#1B1236',.2)
+    extr(soft([(-1.55,.55),(-.75,-.5),(0,-.85),(.75,-.5),(1.55,.55),(1.05,-1.25),(-1.05,-1.25)],2),.5,M(RED),(0,.35,.42),bevel=.1)
+    extr(soft([(-1.75,.75),(-.75,-.35),(.75,-.35),(1.75,.75),(1.25,-1.3),(-1.25,-1.3)],2),.35,M('#2A1550'),(0,.7,.4),bevel=.1)
+    sph(1.05,skin,(0,0,1.05),(1,.9,1.0)); sph(1.1,hair,(0,.16,1.22),(1.0,.9,.96))
+    extr(soft([(-.6,.35),(.6,.35),(0,-.35)],2),.3,hair,(0,-.86,1.72),(72,0,0),bevel=.08)
+    for s in(-1,1):
+        lathe([(.2,0),(.12,.3),(.0001,.62)],skin,(s*.98,.05,1.1),(0,s*62,0)); sph(.17,M(INK,.05),(s*.36,-.86,1.08),(.85,.35,1.15)); sph(.055,M('#FFFFFF',.1,emit=1),(s*.36-.05,-.94,1.17),(1,.5,1))
+        sph(.15,M(PINK),(s*.62,-.72,.78),(1,.3,.6)); tube([(s*.18,-.93,1.38),(s*.52,-.84,1.46)],.045,hair)
+        lathe([(.085,0),(.05,-.14),(.0001,-.24)],M('#FFFFFF'),(s*.16,-.93,.68))
+    tube([(-.34,-.87,.74),(-.17,-.93,.67),(0,-.95,.65),(.17,-.93,.67),(.34,-.87,.74)],.035,M(INK))
+    for x,z,s,r in((-1.3,2.35,.5,-14),(1.35,2.2,.58,12)):
+        extr(soft([(0,.2),(.18,.42),(.24,.2),(.8,.45),(1.3,.1),(1.0,-.02),(.85,-.25),(.6,-.1),(.35,-.35),(0,-.3),(-.35,-.35),(-.6,-.1),(-.85,-.25),(-1.0,-.02),(-1.3,.1),(-.8,.45),(-.24,.2),(-.18,.42)],2),.2,M('#3C2A78'),(x,.3,z),(90,r,0),bevel=.06,scale=s)
+@art()
+def sketch():
+    pl=soft([(-1.6,.2),(-1.2,1.15),(0,1.45),(1.3,1.1),(1.7,.1),(1.2,-.55),(.45,-.5),(.3,-1.05),(-.5,-1.25),(-1.4,-.8)],3)
+    g=[extr(pl,.24,M('#FFD9A0'),bevel=.09,holes=[circ(.24,32,.62,-.05)])]
+    for x,z,c in((-1.0,.35,RED),(-.55,.9,YEL),(.2,1.0,GRN),(.95,.72,BLUE),(-.85,-.42,PUR)): g.append(sph(.27,M(c,.15),(x,-.14,z),(1,.5,.95)))
+    grp(g,(0,0,1),(-12,-8,10))
+    p=[cyl(.13,2.3,M(PINK),(0,0,.2),bevel=.05),cyl(.16,.4,M('#D8DCEC',.15,.8),(0,0,-1.05),bevel=.03),slathe([(0,0),(.15,.02),(.2,-.22),(.1,-.5),(0,-.68)],M(CYAN),(0,0,-1.2))]
+    grp(p,(1.0,-.85,1.35),(14,34,0))
+def ball(r,col,num,loc,rot,stripe=False):
+    m=M(W if stripe else col,.06,0,1); o=[sph(r,m)]
+    if stripe: o.append(lathe([(math.sqrt(max(0,1-z*z))*r*1.004,z*r*1.004) for z in [-.5+i/20 for i in range(21)]],M(col,.06,0,1)))
+    cap=[(.0001 if i==0 else r*1.008*math.sin(i*.47/12),r*1.008*math.cos(i*.47/12)) for i in range(13)]
+    o.append(lathe(cap,M(W,.1),rot=(90,0,0))); o.append(text(num,'Baloo2_800ExtraBold',r*.62,.03,M(INK),(0,-r*1.0,0),bevel=.008)); return grp(o,loc,rot)
+@art(rim='#7FE3FF',yaw=0)
+def pool():
+    ball(1.15,'#17131F','8',(0,0,1.15),(-14,0,-8)); ball(.82,'#FFB800','1',(-1.55,-.35,.82),(-10,10,14)); ball(.78,RED,'3',(1.5,-.5,.78),(-6,-12,-22)); ball(.62,BLUE,'10',(.25,-1.3,.5),(-20,6,6),True)
+    grp([cyl(.1,3.6,M('#D98A3A'),bevel=.03),cyl(.105,.25,M(W),(0,0,1.85),bevel=.02),cyl(.11,.1,M(BLUE),(0,0,2.0),bevel=.03)],(.55,1.0,1.7),(0,48,0))
+@art(rim='#FFF08A')
+def golf():
+    slathe([(0,-.45),(1.4,-.42),(1.85,-.2),(1.6,.1),(.9,.32),(0,.4)],M('#3FD65C')); cyl(.3,.06,M('#0D5C2B'),(.35,-.25,.41),bevel=.02)
+    cyl(.05,2.6,M(W),(.35,-.25,1.65),bevel=.02); extr(soft([(0,.45),(1.25,.05),(0,-.42)],2),.14,M(RED),(.38,-.25,2.5),bevel=.05); sph(.09,GOLD(),(.35,-.25,2.98))
+    sph(.6,M(W,.25,bump=9),(-.85,-.75,.72))
+    for x,y,s in((1.2,-.7,.2),(-1.35,.35,.24),(1.1,.5,.18)): sph(s,M('#7BEB6B'),(x,y,.2),(1,1,1.1))
+def bball(loc,r,rot=(0,0,0)):
+    k=M('#4A1A08',.5); o=[sph(r,M('#FF7A1F',.42,bump=26))]
+    for q in((0,0,0),(90,0,0),): o.append(tor(r*1.0,r*.022,k,rot=q))
+    for s in(-1,1): o.append(tube([(r*1.005*math.cos(t)*.80*s*1.0+0,0,0) for t in [0,.01]],.001,k))
+    for s in(-1,1):
+        pts=[]
+        for i in range(49):
+            a=2*math.pi*i/48; v=Vector((s*(.62+.16*math.cos(2*a)),.8*math.cos(a),.8*math.sin(a))).normalized()*r*1.002; pts.append(tuple(v))
+        o.append(tube(pts,r*.022,k,True))
+    return grp(o,loc,rot)
+@art(rim='#FFD35C',yaw=-24,pitch=10)
+def hoops():
+    extr(rrect(3.0,2.1,.26),.18,M(W),(0,.75,1.75),bevel=.06); 
+    extr(rrect(2.72,1.82,.18),.2,M('#FF3448'),(0,.74,1.75),bevel=.02,holes=[rrect(2.5,1.6,.14)]); extr(rrect(1.2,.85,.1),.24,M('#FF3448'),(0,.74,1.45),bevel=.02,holes=[rrect(1.0,.65,.06)])
+    tor(.78,.075,M(ORG),(0,-.25,1.02)); box((.5,.3,.16),M(ORG),(0,.55,1.02),bevel=.05)
+    n=12
+    for i in range(n):
+        for d in(-1,1):
+            P=[]
+            for j in range(9):
+                t=j/8; a=2*math.pi*(i+d*t*1.6)/n; r=.76-.32*t+.05*math.sin(t*6); P.append((r*math.cos(a),-.25+r*math.sin(a),1.0-1.15*t))
+            tube(P,.024,M(W,.5))
+    bball((.1,-.42,2.05),.68,(20,24,10))
+@art(rim='#FF6BC1',yaw=-14,pitch=30)
+def hockey():
+    def mal(c,loc,rot): grp([slathe([(0,0),(.95,0),(1.02,.1),(.96,.26),(.6,.32),(.4,.36),(.36,.7),(.42,.9),(.3,1.06),(0,1.1)],M(c)),tor(.78,.05,M(W,emit=1),(0,0,.31))],loc,rot)
+    mal(PINK,(-.95,.25,0),(0,0,0)); mal(CYAN,(1.05,.5,0),(0,0,0)); grp([cyl(.62,.3,M(YEL),bevel=.12),tor(.42,.04,M(W,emit=1.5),(0,0,.15))],(.1,-1.05,.35),(-42,12,0),1.15)
+    pass
+def flame(s,loc=(0,0,0),rot=(0,0,0),cols=(ORG,YEL,W),y=0):
+    P=[(0,-.9),(.62,-.75),(.86,-.2),(.7,.35),(.42,.62),(.4,.2),(.18,.75),(-.02,1.45),(-.32,.85),(-.5,.45),(-.62,.1),(-.86,-.25),(-.62,-.75)]
+    return grp([extr(soft(P),.5,M(cols[0],.25,emit=.25),bevel=.18),extr([(x*.62,z*.62-.28) for x,z in soft(P)],.66,M(cols[1],.25,emit=.35),bevel=.18),extr([(x*.3,z*.3-.5) for x,z in soft(P)],.78,M(cols[2],.25,emit=.4),bevel=.1)],loc,rot,s)
+def football(r,loc,rot):
+    k=M('#1B1730',.25); o=[sph(r,M(W,.18))]; g=(1+5**.5)/2; V=[Vector(p).normalized() for p in [(0,a,b*g) for a in(-1,1) for b in(-1,1)]+[(a,b*g,0) for a in(-1,1) for b in(-1,1)]+[(b*g,0,a) for a in(-1,1) for b in(-1,1)]]
+    for p in V:
+        nb=sorted([q for q in V if q is not p],key=lambda q:(q-p).length)[:5]; ax=p.orthogonal().normalized(); ay=p.cross(ax)
+        cs=sorted([(p*.66+q*.34).normalized() for q in nb],key=lambda q:math.atan2(q.dot(ay),q.dot(ax))); rim=[]
+        for i in range(5):
+            for t in range(6): rim.append((cs[i].lerp(cs[(i+1)%5],t/6)).normalized())
+        vs=[p*r*1.006]; fs=[]; n=len(rim)
+        for kk in range(1,7):
+            for q in rim: vs.append((p.lerp(q,kk/6)).normalized()*r*1.006)
+        for i in range(n):
+            fs.append((0,1+i,1+(i+1)%n))
+            for kk in range(5): a=1+kk*n; fs.append((a+i,a+n+i,a+n+(i+1)%n,a+(i+1)%n))
+        o.append(fin(mesh('pent',vs,fs),k))
+        for q in nb:
+            if V.index(q)>V.index(p): o.append(tube([tuple(((p*.66+q*.34).normalized().lerp((q*.66+p*.34).normalized(),t/6)).normalized()*r*1.0) for t in range(7)],r*.014,k))
+    return grp(o,loc,rot)
+@art(rim='#FFB05A',yaw=-6,pitch=8)
+def headball():
+    g=flame(1.75,(.65,.75,1.75),(0,34,0)); football(1.05,(-.35,-.3,.95),(14,-10,20))
+@art(rim='#7FE3FF',yaw=-34,pitch=20)
+def racing():
+    red=M('#FF2A3C',.1,.1,1); k=M('#1A1626',.35)
+    b=soft([(-2.0,.25),(-1.95,.85),(-1.1,.95),(-.35,1.0),(1.1,.72),(2.05,.5),(2.1,.22)],2); extr(b,1.7,red,bevel=.2)
+    extr(soft([(-1.15,.9),(-.75,1.42),(.25,1.42),(.95,.8)],2),1.3,M('#152A55',.05,0,1),bevel=.16); extr(soft([(-.85,1.36),(-.65,1.5),(.15,1.5),(.35,1.38)],2),1.25,red,bevel=.06)
+    box((4.05,.36,.06),M(W),(0.03,-.0,1.03),(0,9,0),bevel=.02) if 0 else None
+    for y in(-.8,.8): box((.1,.08,.42),k,(-1.75,y*.7,1.15),bevel=.03)
+    box((.5,1.75,.09),k,(-1.82,0,1.4),(0,-8,0),bevel=.04)
+    for x in(-1.2,1.25):
+        for y in(-.86,.86): grp([cyl(.44,.36,k,bevel=.12),cyl(.26,.4,M('#E8ECFF',.15,.85),bevel=.04),sph(.09,M(YEL),(0,0,.2))],(x,y,.38),(90 if y<0 else -90,0,0))
+    for y in(-.55,.55): sph(.16,M('#FFF7C8',.1,emit=2),(1.98,y,.52),(.5,1.3,.7))
+    text('7','Baloo2_800ExtraBold',.62,.05,M(W),(-.35,-.88,.62),(90,0,0)); 
+@art(rim='#FFD35C',yaw=-26,pitch=14)
+def subway():
+    y=M(YEL,.2); box((1.9,3.0,1.9),y,(0,.8,1.35),bevel=.34); box((1.5,.12,.72),M('#1B2C5E',.05,0,1),(0,-.68,1.72),bevel=.05); box((1.93,3.0,.22),M(RED),(0,.8,.82),bevel=.08)
+    for x in(-.6,.6): sph(.17,M('#FFFBE0',.1,emit=2),(x,-.7,.98),(1,.4,1))
+    for yy in(.0,.95,1.8): box((.1,.62,.62),M('#1B2C5E',.05,0,1),(-.92,yy,1.72),bevel=.04)
+    box((1.2,.14,.26),M(INK),(0,-.69,2.16),bevel=.05); text('M2','Overpass_800ExtraBold',.24,.03,M(YEL,emit=1),(0,-.77,2.16),bevel=.004)
+    box((1.6,.4,.34),M('#3B3558'),(0,-.55,.45),bevel=.12)
+    for x in(-.62,.62): tube([(x,-1.9,.06),(x,2.6,.06)],.06,M('#C9CEE8',.15,.8))
+    for yy in(-1.7,-1.1,-.5,.1,.7,1.3,1.9): box((1.9,.24,.12),M('#A4551E'),(0,yy,-.04),bevel=.04)
+@art(rim='#5CFFB0',yaw=-10,pitch=12)
+def nightfall():
+    sph(1.15,M('#262B45',.16),(0,0,1.15)); cyl(.36,.34,M('#8E97BF',.2,.7),(.55,0,2.18),(0,28,0),bevel=.06)
+    tube([(.68,0,2.4),(.85,0,2.7),(1.15,0,2.8),(1.4,0,2.65)],.07,M('#E8C08A')); extr(soft(star(.42,.42,7)),.3,M(YEL,emit=1.5),(1.5,-.02,2.6),bevel=.08); extr(soft(star(.24,.42,7)),.4,M(W,emit=2),(1.5,-.05,2.6),bevel=.05)
+    extr(rrect(1.35,.62,.12),.24,M('#10131F'),(-.05,-1.05,1.2),(80,0,0),bevel=.05); text('00:12','Overpass_800ExtraBold',.38,.04,M('#54FFA0',emit=2.2),(-.05,-1.2,1.21),(80,0,0),bevel=.004)
+    for x,c in((-.55,RED),(-.3,BLUE),(.45,YEL)): tube([(x,-1.02,.95),(x*1.2,-1.05,.55),(x*1.0,-.75,.25)],.05,M(c))
+# --- ödül simgeleri
+def coin1(loc,rot,s=1): return grp([cyl(1,.26,GOLD(),bevel=.09),tor(.8,.07,M('#FFE07A',.18,.7,.6),(0,0,.12)),extr(soft(star(.55,.52)),.16,M('#FFF0A8',.18,.55,.6),(0,0,.13),(0,0,0),bevel=.05)],loc,rot,s)
+@art(yaw=-20,pitch=6)
+def coin(): coin1((0,0,0),(78,0,0))
+@art()
+def coins():
+    for i in range(5): coin1((-.95,.2,i*.27),(0,0,i*30))
+    for i in range(3): coin1((1.0,.35,i*.27),(0,0,i*50))
+    coin1((.25,-.85,.95),(72,0,-12),1.02)
+@art(rim='#FFF08A',yaw=-12,pitch=8)
+def trophy():
+    g=GOLD(); slathe([(0,1.2),(.12,1.2),(.45,1.35),(.85,1.75),(1.0,2.3),(1.04,2.95),(1.12,3.02),(1.02,3.08),(.92,3.0),(0,2.9)],g); slathe([(0,1.3),(.14,1.25),(.13,.9),(.24,.72),(.5,.62),(0,.6)],g)
+    cyl(.72,.5,M(PUR),(0,0,.36),bevel=.1); cyl(.9,.2,M('#4A1FB8'),(0,0,.06),bevel=.07)
+    for s in(-1,1): tube(smoothp([(s*.95,0,2.7),(s*1.4,0,2.75),(s*1.55,0,2.35),(s*1.25,0,1.9),(s*.7,0,1.7)]),.085,g)
+    extr(soft(star(.46)),.2,M(W),(0,-.98,2.35),(84,0,0),bevel=.06)
+@art(yaw=-14)
+def quest():
+    g=[box((2.3,.26,2.9),M(PUR),bevel=.2),box((1.95,.2,2.45),M(W),(0,-.1,-.08),bevel=.12),box((1.0,.36,.4),GOLD(),(0,-.05,1.4),bevel=.12)]
+    for i,c in enumerate((GRN,GRN,'#D7D0F0')):
+        z=.72-i*.72; g.append(box((.44,.12,.44),M(c),(-.58,-.22,z),bevel=.1)); g.append(tube([(-.1,-.22,z+.02),(.72-.2*i,-.22,z+.02)],.075,M('#BDB2E6')))
+        if i<2: g.append(tube([(-.7,-.3,z),(-.6,-.3,z-.1),(-.45,-.3,z+.11)],.045,M(W)))
+    grp(g,(0,0,1.4),(-6,-7,8))
+@art()
+def gift():
+    box((2,2,1.45),M(PUR),(0,0,.72),bevel=.16); box((2.24,2.24,.5),M('#9A66FF'),(0,0,1.58),bevel=.14)
+    for r in((.42,2.06,1.5),(2.06,.42,1.5)): box(r,M(LIME),(0,0,.73),bevel=.05)
+    for r in((.46,2.3,.54),(2.3,.46,.54)): box(r,M(LIME),(0,0,1.58),bevel=.05)
+    for s in(-1,1):
+        tor(.42,.17,M(LIME),(s*.5,-.05,2.12),(90,s*-28,0),(1.15,.75,1))
+    sph(.24,M(LIME),(0,-.05,1.98))
+@art(rim='#FFF08A',yaw=-24,pitch=20)
+def chest():
+    w=M('#B4541C',.35); g=GOLD(); box((2.7,1.7,1.25),w,(0,0,.62),bevel=.14)
+    P=[(.9*math.cos(math.radians(a)),.85*math.sin(math.radians(a))) for a in range(0,181,9)]
+    grp([extr(P,2.7,M('#D46A24',.35),rot=(90,0,90),bevel=.1)]+[extr([(x*1.05,z*1.05) for x,z in P],.26,g,(xx,0,0),(90,0,90),bevel=.04) for xx in(-1.05,1.05)],(0,.78,1.3),(-58,0,0))
+    for x in(-1.05,1.05): box((.26,1.78,1.32),g,(x,0,.62),bevel=.06)
+    box((2.78,1.78,.2),g,(0,0,1.18),bevel=.06); box((.5,.24,.56),g,(0,-.86,.98),bevel=.1); sph(.09,M(INK),(0,-1.0,.96))
+    import random; random.seed(4)
+    for i in range(17): coin1((random.uniform(-.95,.95),random.uniform(-.55,.4),1.32+random.uniform(0,.42)),(random.uniform(-50,60),random.uniform(-40,40),0),.4)
+    coin1((-.5,-1.35,.08),(4,0,20),.4); coin1((.75,-1.4,.3),(66,0,-20),.42); extr([(0,.34),(.3,.1),(0,-.34),(-.3,.1)],.3,M(CYAN,.05),(.35,-.3,1.9),bevel=.08); extr([(0,.3),(.26,.08),(0,-.3),(-.26,.08)],.3,M(PINK,.05),(-.5,-.2,1.95),(90,20,0),bevel=.08)
+@art(yaw=-14)
+def calendar():
+    g=[box((2.5,.5,2.4),M(W),bevel=.24),box((2.52,.54,.75),M(RED),(0,0,.84),bevel=.24),text('7','PaytoneOne_400Regular',1.55,.18,M(PUR),(0,-.3,-.3))]
+    for x in(-.62,.62): g.append(tube([(x,0,1.0),(x,0,1.45)],.11,GOLD()))
+    grp(g,(0,0,1.3),(-6,-7,8))
+@art(yaw=-8,pitch=6)
+def streak(): flame(1.4)
+@art(yaw=-10,pitch=16,rim='#FFF08A')
+def crown_i(): crown()
+@art(yaw=-10,pitch=6)
+def bolt(): extr(soft([(.25,1.5),(-.95,-.15),(-.12,-.15),(-.4,-1.5),(.95,.3),(.12,.3),(.62,1.5)],2),.6,M(LIME,.15),bevel=.1)
+@art(yaw=-14,pitch=6)
+def heart_i(): puffy(heart(2.2,120),.62,M(PINK,.12),c=(0,.15))
+@art(yaw=-12,pitch=10,rim='#FFB05A')
+def rocket():
+    g=[slathe([(0,2.6),(.35,2.2),(.72,1.4),(.8,.6),(.68,-.2),(.5,-.5),(0,-.5)],M(W)),slathe([(0,2.64),(.36,2.2),(.6,1.72),(.0,1.72)],M(RED)),tor(.36,.09,GOLD(),(0,-.74,1.0),(84,0,0)),sph(.34,M(CYAN,.05),(0,-.68,1.0),(1,.35,1)),cyl(.46,.24,M('#8E97BF',.2,.7),(0,0,-.55))]
+    for a in(0,120,240): g.append(grp([extr(soft([(.55,.5),(1.25,-.35),(1.2,-.85),(.5,-.35)],2),.2,M(RED),bevel=.06)],rot=(0,0,a+90+180*0)))
+    g.append(grp([flame(.62,(0,0,0),(180,0,0))],(0,0,-1.25))); grp(g,(0,0,0),(0,26,0))
+@art(rim='#FF6BC1',pitch=16)
+def cake():
+    cyl(1.35,.8,M('#FFD9A0'),(0,0,.4),bevel=.12); cyl(1.38,.34,M(PINK),(0,0,.82),bevel=.15); cyl(.9,.62,M('#FFF6DE'),(0,0,1.25),bevel=.1); cyl(.93,.28,M(PUR),(0,0,1.56),bevel=.13)
+    for i in range(12): a=2*math.pi*i/12; sph(.17,M(PINK),(1.3*math.cos(a),1.3*math.sin(a),.66-.06*(i%2)),(1,1,1.4))
+    for i in range(8): a=2*math.pi*(i+.5)/8; sph(.14,M(W),(1.12*math.cos(a),1.12*math.sin(a),1.02))
+    for x,c in((-.4,CYAN),(0,LIME),(.4,YEL)): cyl(.07,.6,M(c),(x,-.1,1.95),bevel=.02); sph(.1,M(YEL,emit=3),(x,-.1,2.36),(.8,.8,1.5))
+@art(rim='#FF6BC1',yaw=-10,pitch=10)
+def rose():
+    r=M('#FF2E63',.25); r2=M('#FF6C93',.25)
+    for a,m in((90,r),(210,r),(330,r)): t=math.radians(a); sph(.62,m,(.24*math.cos(t),.24*math.sin(t),2.62),(.8,.8,1.35),(16*-math.sin(t),16*math.cos(t),0))
+    for a in(270,30,150): t=math.radians(a); sph(.62,r2,(.34*math.cos(t),.34*math.sin(t),2.45),(.78,.78,1.2),(24*-math.sin(t),24*math.cos(t),0))
+    tube([(0,0,2),(.05,0,1),(0,0,-.2)],.09,M(GRN))
+    for s,z in((1,1.05),(-1,.55)): sph(.5,M('#2FD873'),(s*.5,0,z+.1),(1.05,.4,.42),(0,-s*32,0))

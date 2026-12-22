@@ -30,6 +30,8 @@ Sonuç: eksik olan renk değil, **ışık ve resim**. Renklerimiz onlardan daha 
 `expo-linear-gradient`, `react-native-svg`, `reanimated`, `expo-haptics`, `expo-audio` kurulu. Yeni paket gerekmez.
 
 ## Öneriler (etki / iş sırasıyla)
+Hepsinin mockup'ı: https://claude.ai/artifact/D3B3JfbtyWBCbstHR4tR2z (yalnız sahibine açık; kaynaklar `renkli-mockup/`).
+
 1. **Oyun kartları:** parlak gradyan (doygunluk 0,55 - 0,78, parlaklık 0,86 - 1), `LookArt`, oyunun yazı tipi, üst parlama, 6 px koyu alt kenar. Denendi, çalıştı.
    Eksiği: beyaz yazı açık yeşil, sarı ve turkuazda yeterince okunmuyor (RULES.md J.12: 4,5:1); bu renkler koyulaştırılmalı ya da yazı koyu olmalı. Kelime Zinciri ve Hafıza çizimleri sönük, Bil Bakalım'ın perdesi karanlık.
 2. **Zemin:** siyah yerine koyu mor/lacivert geçiş (örnek #1A1230 - #0E0B1E), bölüm başına hafif renk.
