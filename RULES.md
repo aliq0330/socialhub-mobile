@@ -81,6 +81,8 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 3. The PR description lists what changed, test results as run, migrations, known gaps, and ends with the attribution lines from the session instructions.
 4. Commit messages end with the attribution lines from the session instructions. Do not commit secrets, `.env` files or build output (`dist/`, export folders).
 5. `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` live in the repository root and are committed. A change that removes or moves one is rejected.
+6. **Native change = new app version** (added 2026-12-22 with the first Android APK, `docs/ANDROID-APK.md`): a PR that adds or upgrades a native package, upgrades the Expo SDK
+   or changes native settings in `app.json` raises `expo.version` in the same PR, and testers get a new APK. Installed APKs take every `preview` update of their own version.
 
 ## I. Messaging (chat, groups, communities)
 1. One message system: DMs, groups and community channels all store messages in `messages` under a `conversations` row. Do not build a second chat store; a new surface (events, venues) gets a conversation row.
