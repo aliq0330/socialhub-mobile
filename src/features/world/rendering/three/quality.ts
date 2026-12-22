@@ -31,6 +31,14 @@ export function surfaceScale(p: QualityProfile, screenRatio: number): number {
   return screenRatio > 0 ? Math.min(1, p.pixelRatio / screenRatio) : 1;
 }
 
+/** The drawing surface for a view of this size: its size in points (whole ones, so rounding never resizes it) and in pixels. */
+export function surfaceSize(p: QualityProfile, width: number, height: number, screenRatio: number): { w: number; h: number; pixelW: number; pixelH: number } {
+  const k = surfaceScale(p, screenRatio);
+  const w = Math.max(1, Math.round(width * k));
+  const h = Math.max(1, Math.round(height * k));
+  return { w, h, pixelW: Math.round(w * screenRatio), pixelH: Math.round(h * screenRatio) };
+}
+
 export const QUALITY_PROFILES: Record<QualityLevel, QualityProfile> = {
   low: { level: 'low', frameMs: 40, fullDetailCount: 3, fullDetailRange: 9, seatRingRange: 12, pixelRatio: 1.5 },
   medium: { level: 'medium', frameMs: 33, fullDetailCount: 8, fullDetailRange: 14, seatRingRange: 22, pixelRatio: 2 },

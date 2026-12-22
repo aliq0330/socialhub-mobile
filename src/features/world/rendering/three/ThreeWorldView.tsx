@@ -1,6 +1,6 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { PixelRatio, StyleSheet, View } from 'react-native';
+import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import * as THREE from 'three';
 
 import { createRigFor, rigKeyOf, rigKeyOfRig, type CreatorAvatarRig } from '@/features/avatar';
@@ -24,7 +24,7 @@ import { useT, translate } from '@/core/i18n';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 import { track } from '@/core/analytics';
 import { useSettingsStore } from '@/store/settingsStore';
-import { createAutoQuality, profileFor, surfaceScale, QUALITY_PROFILES, type QualityLevel } from './quality';
+import { createAutoQuality, profileFor, surfaceSize, QUALITY_PROFILES, type QualityLevel } from './quality';
 
 const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉', handOnHip: '💁' };
 // Frame cap, avatar detail and seat range come from the quality profile (quality.ts); MEDIUM = the former fixed 30 fps / 8 avatars.
@@ -140,6 +140,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   const [level, setLevel] = useState<QualityLevel>(() => profileFor(qualitySetting, 'medium').level);
   const stop = useRef<(() => void) | null>(null);
   const labelsRef = useRef<Label[]>([]);
+  /** The drawing surface as it is laid out now. */
+  const surfaceRef = useRef<ReturnType<typeof surfaceSize> | null>(null);
   labelsRef.current = labels;
   const seatSpotsRef = useRef<SeatSpot[]>([]);
 
@@ -285,9 +287,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         const time = now / 1000;
         sceneClock.value = time;
 
-        if (gl.drawingBufferWidth !== sizeW || gl.drawingBufferHeight !== sizeH) {
-          sizeW = gl.drawingBufferWidth;
-          sizeH = gl.drawingBufferHeight;
+        // On a phone expo-gl resizes the surface with the view (a turned phone, another quality) but gl.drawingBufferWidth keeps its first value for good.
+        const native = Platform.OS === 'web' ? null : surfaceRef.current;
+        const bufferW = native?.pixelW ?? gl.drawingBufferWidth;
+        const bufferH = native?.pixelH ?? gl.drawingBufferHeight;
+        if (bufferW !== sizeW || bufferH !== sizeH) {
+          sizeW = bufferW;
+          sizeH = bufferH;
           renderer.setSize(sizeW, sizeH, false);
           camera.aspect = sizeW / sizeH;
         }
@@ -558,9 +564,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   }
 
   // fewer pixels than the screen has, stretched to it (whole points, so the surface is not resized by a rounding)
-  const scale = surfaceScale(QUALITY_PROFILES[level], PixelRatio.get());
-  const surfaceW = Math.max(1, Math.round(props.width * scale));
-  const surfaceH = Math.max(1, Math.round(props.height * scale));
+  const surface = surfaceSize(QUALITY_PROFILES[level], props.width, props.height, PixelRatio.get());
+  surfaceRef.current = surface;
+  const { w: surfaceW, h: surfaceH } = surface;
 
   return (
     <View style={{ width: props.width, height: props.height, overflow: 'hidden' }} accessibilityLabel={t('multiplayer.threeWorldViewBase.virtualWorld3DView')}>

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { FULL_DETAIL_COUNT, FULL_DETAIL_RANGE, chooseDetail } from '../camera.ts';
-import { QUALITY_PROFILES, SETTLE_WINDOWS, SLOW_WINDOWS, SMOOTH_WINDOWS, createAutoQuality, profileFor, surfaceScale, targetFps } from '../quality.ts';
+import { QUALITY_PROFILES, SETTLE_WINDOWS, SLOW_WINDOWS, SMOOTH_WINDOWS, createAutoQuality, profileFor, surfaceScale, surfaceSize, targetFps } from '../quality.ts';
 
 describe('quality profiles', () => {
   it('MEDIUM: 30 fps cap, 8 avatars within 14 m, seats within 22 m, two pixels per point', () => {
@@ -24,6 +24,12 @@ describe('quality profiles', () => {
     assert.equal(surfaceScale(QUALITY_PROFILES.high, 3), 1);
     assert.equal(surfaceScale(QUALITY_PROFILES.low, 3), 0.5);
     assert.equal(surfaceScale(QUALITY_PROFILES.low, 1), 1);
+  });
+  it('turning the phone turns the drawing surface: whole points, and the pixels the phone gives them', () => {
+    const up = surfaceSize(QUALITY_PROFILES.medium, 393, 852, 3);
+    assert.deepEqual(up, { w: 262, h: 568, pixelW: 786, pixelH: 1704 });
+    const side = surfaceSize(QUALITY_PROFILES.medium, 852, 393, 3);
+    assert.deepEqual([side.pixelW, side.pixelH], [up.pixelH, up.pixelW]);
   });
   it('a fixed choice ignores the automatic level', () => {
     assert.equal(profileFor('high', 'low').level, 'high');
