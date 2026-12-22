@@ -19,6 +19,7 @@ import {
   faceShaderParams,
   faceShapeTargets,
   faceDeform,
+  faceRestraint,
   faceTargets,
   featureAt,
   normalizeFaceValues,
@@ -218,5 +219,22 @@ describe('the face shape (what each slider moves)', () => {
     const ids = [...SHAPE_SLIDERS, ...MOUTH_SLIDERS, ...EYE_SLIDERS];
     assert.deepEqual(faceDeform({ face: { cheeks: 0.5, faceWidth: -1, eyeTilt: 0.25 } }), ids.map((id) => (id === 'cheeks' ? 0.5 : id === 'faceWidth' ? -1 : id === 'eyeTilt' ? 0.25 : 0)));
     assert.equal(faceTargets('male', [0, 1.7, 0.1]).length, ids.length);
+  });
+  it('up to three full sliders act at full strength; more of them share it, and each one still counts', () => {
+    const all = (v: number, n: number) => ({ face: Object.fromEntries(FACE_SLIDERS.slice(0, n).map((id) => [id, v])) });
+    assert.equal(faceRestraint({}), 1);
+    assert.equal(faceRestraint(all(-1, 3)), 1);
+    assert.equal(faceRestraint(all(0.15, FACE_SLIDERS.length)), 1);
+    let before = 0;
+    for (let n = 1; n <= FACE_SLIDERS.length; n++) {
+      const k = faceRestraint(all(1, n));
+      assert.ok(k <= 1 && k * n > before, 'one more slider still changes the face more');
+      before = k * n;
+    }
+    const k = faceRestraint(all(1, FACE_SLIDERS.length));
+    assert.ok(k > 0.4 && k < 0.55, `everything at its end: ${k}`);
+    // the brows are held back with the rest
+    const brow = faceShaderParams('male', all(1, FACE_SLIDERS.length)).brows[0]!;
+    assert.ok(Math.abs(brow.shift[1] - 0.007 * k) < 1e-9);
   });
 });
