@@ -7,7 +7,7 @@ import { rawMessage } from '../../../../core/i18n/translate.ts';
 import { IDLE_CLIP, avatarClip, isAvatarClip } from '../engine/animations.ts';
 import { CLOTHES, clothesFor, isClothFor, slotOf, withoutClothes, wornClothes } from '../engine/clothes.ts';
 import { AVATAR_HEIGHT_CM, CREATOR_CONFIG_MAX_BYTES, createDefaultCreatorConfig, creatorConfigBytes, creatorConfigsEqual, normalizeCreatorConfig, serializeCreatorConfig } from '../engine/config.ts';
-import { AVATAR_CLIPS, CLOTH_IDS, CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, SEXES, WING_IDS, type ClothSlot } from '../engine/types.ts';
+import { AVATAR_CLIPS, CLOTH_IDS, CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, FACE_IDS, SEXES, WING_IDS, type ClothSlot } from '../engine/types.ts';
 import { DEFAULT_GARMENT_LOOK, decodeBase64, encodeBase64, indexBelow, maskBodyIndex, maskBodyIndexAll, readBodyMask, readGarmentLook } from '../runtime/bodyMask.ts';
 import { holdTextures } from '../runtime/textureUse.ts';
 import { demoCreatorConfig } from '../demo.ts';
@@ -24,10 +24,10 @@ function glb(file: string): { doc: Record<string, unknown> & { nodes: Array<{ na
 }
 
 describe('the avatar config: the man or the woman and an animation', () => {
-  it('a new config is schema 6 with the sex and nothing else', () => {
+  it('a new config is schema 7 with the sex and nothing else', () => {
     const c = createDefaultCreatorConfig('female', '2026-12-16T00:00:00Z');
     assert.deepEqual(c, { schemaVersion: CREATOR_SCHEMA_VERSION, sex: 'female', updatedAt: '2026-12-16T00:00:00Z' });
-    assert.equal(CREATOR_SCHEMA_VERSION, 6);
+    assert.equal(CREATOR_SCHEMA_VERSION, 7);
   });
   it('a config saved by the old creators (MakeHuman, stylized) opens as its sex; the old settings are dropped', () => {
     const old = {
@@ -42,14 +42,14 @@ describe('the avatar config: the man or the woman and an animation', () => {
       updatedAt: '2026-12-01T00:00:00Z',
     };
     const c = normalizeCreatorConfig(old);
-    assert.deepEqual(c, { schemaVersion: 6, sex: 'female', updatedAt: '2026-12-01T00:00:00Z' });
+    assert.deepEqual(c, { schemaVersion: 7, sex: 'female', updatedAt: '2026-12-01T00:00:00Z' });
     assert.deepEqual(Object.keys(serializeCreatorConfig(c)).sort(), ['schemaVersion', 'sex', 'updatedAt']);
   });
   it('damaged input becomes a valid config; an unknown animation is dropped, a known one kept', () => {
     for (const bad of [null, undefined, 42, 'x', [], { sex: 'robot' }, { sex: 7 }]) {
       const c = normalizeCreatorConfig(bad);
       assert.ok(SEXES.includes(c.sex));
-      assert.equal(c.schemaVersion, 6);
+      assert.equal(c.schemaVersion, 7);
       assert.equal(typeof c.updatedAt, 'string');
     }
     assert.equal(normalizeCreatorConfig({ sex: 'male', animation: 'macarena' }).animation, undefined);
@@ -442,9 +442,9 @@ describe('the old models and animations are gone', () => {
     walk(dir);
     return found.sort();
   };
-  it('the only GLB files under assets/ are the three of the avatars, the registered garments and the wings (plus the NIGHTFALL and Okey game folders)', () => {
+  it('the only GLB files under assets/ are the three of the avatars, the registered garments, face models and wings (plus the NIGHTFALL and Okey game folders)', () => {
     const found = glbs(join(ROOT, 'assets')).filter((p) => !p.startsWith('assets/nightfall/') && !p.startsWith('assets/okey/'));
-    assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
+    assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), ...FACE_IDS.map((id) => `assets/avatars/faces/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
   });
   it('Okey has its table and no character model (no chairs, no people), listed with its licence', () => {
     const found = glbs(join(ROOT, 'assets', 'okey'));

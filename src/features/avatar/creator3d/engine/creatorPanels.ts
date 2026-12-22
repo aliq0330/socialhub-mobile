@@ -1,7 +1,8 @@
 import { isClothFor, withoutClothes } from './clothes.ts';
 import { creatorConfigsEqual, normalizeCreatorConfig } from './config.ts';
 import type { EyeColorId } from './face.ts';
-import { CLOTH_SLOTS, type AvatarClipId, type AvatarCreatorConfig, type ClothId, type ClothSlot, type Sex } from './types.ts';
+import { isFaceFor } from './faceModels.ts';
+import { CLOTH_SLOTS, type AvatarClipId, type AvatarCreatorConfig, type ClothId, type ClothSlot, type FaceId, type Sex } from './types.ts';
 
 /** What the panels of the creator show and in which order, and the steps "undo" takes back (pure). */
 
@@ -37,24 +38,28 @@ const FIRST_CLOTHES: Readonly<Record<Sex, Partial<Record<ClothSlot, ClothId>>>> 
   male: { top: 'male_sweater_taupe_knit', bottom: 'male_bottom_blue_jeans', shoes: 'male_shoes_white_sneakers' },
 };
 
-export type Outfit = Partial<Record<ClothSlot, ClothId>>;
+/** What belongs to one body: its clothes and its face model. */
+export type Outfit = Partial<Record<ClothSlot, ClothId>> & { faceId?: FaceId };
 export type Wardrobe = Partial<Record<Sex, Outfit>>;
 
 export function outfitOf(config: AvatarCreatorConfig): Outfit {
   const out: Outfit = {};
   for (const slot of CLOTH_SLOTS) if (config[slot]) out[slot] = config[slot];
+  if (config.faceId) out.faceId = config.faceId;
   return out;
 }
 
-/** The other body, in what it wore last here (a garment is made for one body, so the clothes cannot come along). */
+/** The other body, in what it wore last here and with the face it had (a garment or a face model is made for one body, so it cannot come along). */
 export function changeBody(config: AvatarCreatorConfig, sex: Sex, wardrobe: Wardrobe): AvatarCreatorConfig {
   if (sex === config.sex) return config;
-  const next: AvatarCreatorConfig = { ...withoutClothes(config), sex };
-  const outfit = wardrobe[sex] ?? FIRST_CLOTHES[sex];
+  const { faceId: _face, ...rest } = withoutClothes(config);
+  const next: AvatarCreatorConfig = { ...rest, sex };
+  const outfit: Outfit = wardrobe[sex] ?? FIRST_CLOTHES[sex];
   for (const slot of CLOTH_SLOTS) {
     const id = outfit[slot];
     if (isClothFor(id, sex, slot)) next[slot] = id;
   }
+  if (isFaceFor(outfit.faceId, sex)) next.faceId = outfit.faceId;
   return next;
 }
 

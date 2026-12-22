@@ -1217,7 +1217,24 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Kontrol:** web derlemesinde (masaüstü Chromium, yazılımsal WebGL, demo modu) 8 pano 390x844'te tuvalle yan yana karşılaştırıldı; ayrıca 375x667, 440x956, 1280x800, İngilizce, ilk kurulum, yükleme hatası, geri al, sürükleme, bedeni değiştirme, kaydet ve profile geçiş denendi. `tsc` temiz; `npm test` 1592/1592; lint 0 hata; `studio:check` ve `check-migrations` geçti.
 - **Doğrulanmadı:** telefon (Expo Go): saydam 3D görünümün arkasındaki ad, kare hızı, klavye, iki parmakla yakınlaştırma; canlı hesapla kayıt. Etiket: `UI_ONLY`, `DEVICE_TESTED` değil.
 
+## 10cj. Yeni yüzler: her bedene 4 yeni yüz (2026-12-22, dal `claude/charming-cori-ohe2kl`, sahibin isteği: "sadece yüz ... erkek için 4/5 farklı yüz kadın içinde ... bedenleri aynı olsa"; onay: "Evet kusursuz bir şekilde yap herhangi bir hata olmasın sonra merge et")
+- **Durum:** `UI_ONLY` (3B ve seçim ekranı, web derlemesinde demo modunda denendi), kayıt `avatars.creator_config` içindeki yeni `faceId` alanıyla (veritabanı göçü yok). Telefonda görülmedi.
+- **Ne var:** Avatar ekranı > Yüz > "Yüz seçimi" (ilk sekme, resimli kartlar; bölüm 10ci'nin tasarım parçalarıyla): orijinal + 4 yüz. Erkek: Sıcak, Keskin, Sakallı, İnce; kadın: Zarif, Şirin, Güçlü, Yuvarlak. Beden, boy, kafatası, kulak, boyun, saçlar, kıyafetler ve hareketler aynı. 16 kaydırıcı ile göz/kaş/dudak renkleri her yüzde çalışır. Beden değişince o bedenin bu ziyaretteki yüzü geri gelir, kaydırıcılar kalır; geri al yüz seçimini de geri alır.
+- **Yöntem:** yüz, kafanın ön kısmının sık örgülü parçası; kenarı bedenin kendi köşelerinde (test: her kenar, her şekil ve ağız kaydırıcısı). Araç: `tools/avatars/faces/` (README). Yüklenemeyen yüz modelinde orijinal yüz kalır. Kayıt sürümü 6 -> 7.
+- **Denerken bulunup düzeltilen iki kusur:** yeni yüzlerde dudak kabartması gerçek olduğundan ağız kaydırıcıları yalnız boyayı oynatınca ruj kabartmadan ayrılıyordu (artık kabartma da birlikte hareket eder); açık renkli gözde seçilen renk irisin bir bölümünde kalıyordu (artık bütün irisi kaplar).
+- **Boyut:** 8 yüz 1,56 MB + 10 kart resmi 0,1 MB. **`assets/avatars` artık 30 MB sınırının hemen altında (yaklaşık 17 KB boş):** #136 ile birleşince sınır aşıldığı için yüz dosyaları küçültüldü (8 bit normaller, kullanılmayan kemik dönüşümleri çıkarıldı); sıradaki yeni parça için sahibin sınırı yükseltmesi ya da bir şeyin çıkarılması gerekir. Yüz modeli takılı bir avatar yaklaşık 6-7 bin üçgen fazla çizer.
+- **Meshy:** deneme 48 + üretim 168 = **216 kredi**, bakiye 440. Görev kimlikleri `assets/avatars/THIRD_PARTY.md`. Anahtar ortamın gizli bilgilerinde, değeri görülmez.
+- **Görsel kontrol (masaüstü Chromium, yazılım WebGL, uygulamanın web derlemesi, 390x844, demo):** 8 yüz; bütün kaydırıcılar iki uçta; ağız uçları; renkler; 20 saç (her biri bir yüzle); seçme, kaydetme, yeniden açma, beden değiştirme; oturma klibi; Gece Kulübü odası (yalnız geçici derlemede varsayılan karaktere yüz verilerek). #136 birleştikten sonra yeni ekranda yeniden: kartlar, geri al, beden değiştirip dönme, ağız ayarı, 375x667, İngilizce, açık tema. Konsol hatası yok.
+- **Test:** `npx tsc --noEmit` temiz; `npm test` 1638/1638 (46'sı yeni yüz testleri); `npm run i18n:check` 63/63; `npm run lint` 0 hata; `npm run studio:check` 31/31; migration denetimi geçti.
+- **Doğrulanmadı / açık:** telefon (Expo Go) ve kalabalık odada kare hızı; canlı hesapla kaydetme; listelerdeki küçük yuvarlak resimler hâlâ bedenin genel yüzünü gösterir (saç ve renklerde de böyleydi).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (otuz beşinci kayıt)
+- **Görev:** Her bedene 4 yeni yüz modeli (bölüm 10cj).
+- **Son durum:** PR_LINE
+- **Açık:** sahibin Expo Go'da bakması; kalabalık odada kare hızı ölçülmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (otuz dördüncü kayıt)
 - **Görev:** Avatar oluşturma ekranının tuval tasarımının uygulanması (bölüm 10ci).
 - **Son durum:** uygulandı, PR açılıyor (sahibin birleştirme onayı var). Telefonda görülmedi. Önceki kayıt: "Canlı" tasarımı PR #134 ile birleştirildi (bölüm 10cg).

@@ -1,6 +1,7 @@
 import { avatarClip, isAvatarClip } from './animations.ts';
 import { isClothFor } from './clothes.ts';
 import { faceLooksEqual, isBrowColor, isEyeColor, isLipColor, normalizeFaceValues } from './face.ts';
+import { isFaceFor } from './faceModels.ts';
 import { CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, SEXES, type AvatarCreatorConfig, type Sex } from './types.ts';
 import { isWingId } from './wings.ts';
 
@@ -16,7 +17,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 /**
  * Tolerant reader: anything stored (older or newer versions, hand-edited JSON) becomes a valid config. A look saved by the old
  * creator keeps only its sex; everything else of it is gone with the old models. A garment that does not fit the body is dropped.
- * The face is kept on a change of sex (both faces take the same settings).
+ * The face settings are kept on a change of sex (every face takes the same settings); a face model of the other body is dropped.
  */
 export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
   const raw = isRecord(input) ? input : {};
@@ -28,6 +29,7 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
     if (isClothFor(id, sex, slot)) config[slot] = id;
   }
   if (isWingId(raw.wings)) config.wings = raw.wings;
+  if (isFaceFor(raw.faceId, sex)) config.faceId = raw.faceId;
   // the face: unknown sliders and colours are dropped, values are kept in -1..1 (a face saved before version 4 is the face as made)
   const face = normalizeFaceValues(raw.face);
   if (face) config.face = face;
@@ -43,6 +45,7 @@ export function serializeCreatorConfig(config: AvatarCreatorConfig): Record<stri
   if (config.animation) out.animation = config.animation;
   for (const slot of CLOTH_SLOTS) if (config[slot]) out[slot] = config[slot];
   if (isWingId(config.wings)) out.wings = config.wings;
+  if (isFaceFor(config.faceId, config.sex)) out.faceId = config.faceId;
   const face = normalizeFaceValues(config.face);
   if (face) out.face = face;
   if (config.eyeColor) out.eyeColor = config.eyeColor;
@@ -58,7 +61,7 @@ export function creatorConfigBytes(config: AvatarCreatorConfig): number {
   return JSON.stringify(serializeCreatorConfig(config)).length;
 }
 
-/** Same avatar (sex, animation, clothes, wings and face); the time of saving does not count. */
+/** Same avatar (sex, animation, clothes, wings, face model and face settings); the time of saving does not count. */
 export function creatorConfigsEqual(a: AvatarCreatorConfig, b: AvatarCreatorConfig): boolean {
-  return a.sex === b.sex && avatarClip(a) === avatarClip(b) && CLOTH_SLOTS.every((s) => a[s] === b[s]) && a.wings === b.wings && faceLooksEqual(a, b);
+  return a.sex === b.sex && avatarClip(a) === avatarClip(b) && CLOTH_SLOTS.every((s) => a[s] === b[s]) && a.wings === b.wings && a.faceId === b.faceId && faceLooksEqual(a, b);
 }

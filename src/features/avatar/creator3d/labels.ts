@@ -7,6 +7,7 @@ export const clothLabel = (id: string) => translateDynamic(`avatarCreator.cloth.
 export const clothSlotLabel = (slot: string) => translateDynamic(`avatarCreator.clothSlot.${slot}`);
 export const faceShortLabel = (id: string) => translateDynamic(`avatarCreator.faceShort.${id}`);
 export const wingLabel = (id: string) => translateDynamic(`avatarCreator.wing.${id}`);
+export const faceModelLabel = (id: string) => translateDynamic(`avatarCreator.faceModel.${id}`);
 export const faceSliderLabel = (id: string) => translateDynamic(`avatarCreator.face.${id}`);
 export const faceGroupLabel = (id: string) => translateDynamic(`avatarCreator.faceGroup.${id}`);
 export const eyeColorLabel = (id: string) => translateDynamic(`avatarCreator.eyeColor.${id}`);

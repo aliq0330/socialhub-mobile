@@ -1,5 +1,5 @@
 // Written by tools/avatars/pictures/make.mjs: do not edit by hand.
-import type { AvatarClipId, ClothId, Sex, WingId } from './engine/types.ts';
+import type { AvatarClipId, ClothId, FaceId, Sex, WingId } from './engine/types.ts';
 
 /** The pictures on the creator's cards (`assets/avatars/pictures/`), drawn from the avatars' own 3D files. */
 export const CLOTH_PICTURES: Readonly<Record<ClothId, number>> = {
@@ -95,6 +95,20 @@ export const WING_PICTURES: Readonly<Record<WingId, number>> = {
 export const BUST_PICTURES: Readonly<Record<Sex, number>> = {
   male: require('../../../../assets/avatars/pictures/bust_male.webp'),
   female: require('../../../../assets/avatars/pictures/bust_female.webp'),
+};
+
+/** The face models, and under the body's name the face it was made with. */
+export const FACE_PICTURES: Readonly<Record<Sex | FaceId, number>> = {
+  male: require('../../../../assets/avatars/pictures/face_male.webp'),
+  female: require('../../../../assets/avatars/pictures/face_female.webp'),
+  male_soft: require('../../../../assets/avatars/pictures/face_male_soft.webp'),
+  male_sharp: require('../../../../assets/avatars/pictures/face_male_sharp.webp'),
+  male_stubble: require('../../../../assets/avatars/pictures/face_male_stubble.webp'),
+  male_slim: require('../../../../assets/avatars/pictures/face_male_slim.webp'),
+  female_mature: require('../../../../assets/avatars/pictures/face_female_mature.webp'),
+  female_sweet: require('../../../../assets/avatars/pictures/face_female_sweet.webp'),
+  female_fierce: require('../../../../assets/avatars/pictures/face_female_fierce.webp'),
+  female_round: require('../../../../assets/avatars/pictures/face_female_round.webp'),
 };
 
 export const POSE_PICTURES: Readonly<Record<Sex, Readonly<Record<AvatarClipId, number>>>> = {

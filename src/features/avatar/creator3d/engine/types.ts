@@ -12,8 +12,8 @@ import type { BrowColorId, EyeColorId, FaceValues, LipColorId } from './face.ts'
 export type Sex = 'male' | 'female';
 export const SEXES: readonly Sex[] = ['male', 'female'];
 
-/** Version 6: adds the wings. Version 5: adds the bottom, shoes and hair slots. Version 4: adds the face. Version 3: adds the worn top. Version 2: the two Meshy avatars. Version 1 (the old MakeHuman creator and the stylized bodies) is read as "this sex". */
-export const CREATOR_SCHEMA_VERSION = 6;
+/** Version 7: adds the face model (`faceId`). Version 6: adds the wings. Version 5: adds the bottom, shoes and hair slots. Version 4: adds the face. Version 3: adds the worn top. Version 2: the two Meshy avatars. Version 1 (the old MakeHuman creator and the stylized bodies) is read as "this sex". */
+export const CREATOR_SCHEMA_VERSION = 7;
 
 /** The clips in `assets/avatars/clips.glb` (names as they are in the file; shown to people through `avatarCreator.clip.<id>`). */
 export const AVATAR_CLIPS = [
@@ -132,6 +132,13 @@ export type ClothSlot = (typeof CLOTH_SLOTS)[number];
 export const WING_IDS = ['celestial'] as const;
 export type WingId = (typeof WING_IDS)[number];
 
+/**
+ * The other faces in `assets/avatars/faces/` (data: shown to people through `avatarCreator.faceModel.<id>`). A face belongs to one body and
+ * replaces the front of its head (`engine/faceModels.ts`); the face the body was made with has no id.
+ */
+export const FACE_IDS = ['male_soft', 'male_sharp', 'male_stubble', 'male_slim', 'female_mature', 'female_sweet', 'female_fierce', 'female_round'] as const;
+export type FaceId = (typeof FACE_IDS)[number];
+
 export interface AvatarCreatorConfig {
   schemaVersion: number;
   sex: Sex;
@@ -144,6 +151,8 @@ export interface AvatarCreatorConfig {
   hair?: ClothId;
   /** The wings on the back; absent = none. They fit both bodies, so a change of body keeps them. */
   wings?: WingId;
+  /** The face model; absent = the face the body was made with. Only a face made for this sex is kept. */
+  faceId?: FaceId;
   /** Face sliders (-1..1, 0 = as made; zeros are not stored). Absent = the face as made. */
   face?: FaceValues;
   /** Absent = the painted colour. */

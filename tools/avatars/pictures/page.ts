@@ -19,6 +19,8 @@ export interface Picture {
   height: number;
   /** The avatar: these heights (metres) are the top and the bottom of the picture. Absent: only the garments, fitted into `box`. */
   span?: [number, number];
+  /** Metres the avatar's middle lies to the left of the picture's middle (a head leans forward out of the body's axis). */
+  aside?: number;
   box?: [number, number];
   shadow?: boolean;
   /** A pair (shoes): the empty space between the two is closed, so each is drawn larger. */
@@ -53,6 +55,8 @@ async function draw(p: Picture): Promise<string> {
   let distance: number;
   if (p.span) {
     target.y = (p.span[0] + p.span[1]) / 2;
+    target.x = -Math.cos(yaw) * (p.aside ?? 0);
+    target.z = Math.sin(yaw) * (p.aside ?? 0);
     distance = (p.span[0] - p.span[1]) / 2 / half;
   } else {
     const box = new THREE.Box3();

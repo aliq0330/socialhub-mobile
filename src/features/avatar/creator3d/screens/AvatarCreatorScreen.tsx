@@ -317,7 +317,7 @@ export function AvatarCreatorScreen() {
 
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: bottomOf(104), height: 220 }}>
             {part === 'body' ? <CharacterPanel sex={config.sex} name={name} onSex={pickSex} onName={(v) => edit({ name: v }, 'name')} /> : null}
-            {part === 'face' ? <FacePanel config={config} onChange={changeFace} /> : null}
+            {part === 'face' ? <FacePanel config={config} width={panelWidth} onChange={changeFace} /> : null}
             {part === 'clothes' ? <ClothesPanel config={config} part={wardrobePart} width={panelWidth} onPart={goToWardrobe} onCloth={pickCloth} onWings={pickWings} /> : null}
             {part === 'animation' ? <MovePanel sex={config.sex} clip={avatarClip(config)} width={panelWidth} onClip={pickClip} /> : null}
           </View>

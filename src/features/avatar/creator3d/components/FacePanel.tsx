@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { Image, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Svg, { Circle } from 'react-native-svg';
 
@@ -7,13 +7,16 @@ import { useT } from '@/core/i18n';
 
 import { CREATOR_EYE_COLORS, RULER_TICKS, rulerTick, rulerValue, signedPercent } from '../engine/creatorPanels';
 import { BROW_COLORS, BROW_COLOR_IDS, EYE_COLORS, FACE_GROUPS, LIP_COLORS, LIP_COLOR_IDS, cleanFaceValue, faceValue, type FaceSliderId } from '../engine/face';
-import type { AvatarCreatorConfig } from '../engine/types';
-import { browColorLabel, eyeColorLabel, faceGroupLabel, faceShortLabel, faceSliderLabel, lipColorLabel } from '../labels';
+import { facesFor } from '../engine/faceModels';
+import type { AvatarCreatorConfig, FaceId } from '../engine/types';
+import { browColorLabel, eyeColorLabel, faceGroupLabel, faceModelLabel, faceShortLabel, faceSliderLabel, lipColorLabel } from '../labels';
+import { FACE_PICTURES } from '../pictures';
 
-import { CreatorText, HEAVY, ICONS, LineIcon, MEDIUM, OriginalSwatch, Press, WordTab, useCreatorColors } from './creatorUi';
+import { CardRail, CardRing, CreatorText, HEAVY, ICONS, LineIcon, MEDIUM, OriginalSwatch, Press, WordTab, useCreatorColors } from './creatorUi';
 
 interface Props {
   config: AvatarCreatorConfig;
+  width: number;
   /** `kind` names the control: a drag of one control is one undo step. */
   onChange: (next: AvatarCreatorConfig, kind: string) => void;
 }
@@ -21,13 +24,14 @@ interface Props {
 type ColorKey = 'eyeColor' | 'browColor' | 'lipColor';
 
 /**
- * "Yüz": one setting at a time. The rings show the value of every setting of the chosen part of the face and pick the one the ruler
+ * "Yüz": first which face (the one the body was made with or another model), then one setting at a time. The rings show the value of every setting of the chosen part of the face and pick the one the ruler
  * below sets; under it the colours of that part (eyes, brows, lips).
  */
-export function FacePanel({ config, onChange }: Props) {
+export function FacePanel({ config, width, onChange }: Props) {
   const t = useT();
   const c = useCreatorColors();
-  const [group, setGroup] = useState(FACE_GROUPS[0]!);
+  const [groupId, setGroupId] = useState<'model' | (typeof FACE_GROUPS)[number]['id']>('model');
+  const group = FACE_GROUPS.find((g) => g.id === groupId) ?? FACE_GROUPS[0]!;
   const [picked, setPicked] = useState<FaceSliderId>('eyeSize');
   const slider = group.sliders.includes(picked) ? picked : group.sliders[0]!;
 
@@ -43,6 +47,11 @@ export function FacePanel({ config, onChange }: Props) {
     const { [key]: _old, ...rest } = config;
     onChange((id ? { ...rest, [key]: id } : rest) as AvatarCreatorConfig, '');
   };
+  const pickModel = (id: FaceId | null) => {
+    const { faceId: _old, ...rest } = config;
+    onChange(id ? { ...rest, faceId: id } : rest, '');
+  };
+  // the settings; the chosen face stays
   const reset = () => {
     const { face: _f, eyeColor: _e, browColor: _b, lipColor: _l, ...rest } = config;
     onChange(rest, '');
@@ -61,8 +70,8 @@ export function FacePanel({ config, onChange }: Props) {
     <View>
       <View style={{ height: 44, paddingRight: 12, flexDirection: 'row', alignItems: 'center' }}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 20, paddingHorizontal: 20 }}>
-          {FACE_GROUPS.map((g) => (
-            <WordTab key={g.id} label={faceGroupLabel(g.id)} on={g.id === group.id} onPress={() => setGroup(g)} />
+          {(['model', ...FACE_GROUPS.map((g) => g.id)] as const).map((id) => (
+            <WordTab key={id} label={faceGroupLabel(id)} on={id === groupId} onPress={() => setGroupId(id)} />
           ))}
         </ScrollView>
         <Pressable accessibilityRole="button" accessibilityLabel={t('avatarCreator.ui.faceReset')} onPress={reset} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
@@ -70,29 +79,64 @@ export function FacePanel({ config, onChange }: Props) {
         </Pressable>
       </View>
 
-      <ScrollView key={group.id} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, gap: 6, paddingHorizontal: 16, paddingTop: 2 }}>
-        {group.sliders.map((id) => (
-          <Ring key={id} id={id} value={faceValue(config, id)} on={id === slider} onPress={() => setPicked(id)} />
-        ))}
-      </ScrollView>
+      {groupId === 'model' ? (
+        <FaceModels config={config} width={width} onPick={pickModel} />
+      ) : (
+        <>
+          <ScrollView key={group.id} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, gap: 6, paddingHorizontal: 16, paddingTop: 2 }}>
+            {group.sliders.map((id) => (
+              <Ring key={id} id={id} value={faceValue(config, id)} on={id === slider} onPress={() => setPicked(id)} />
+            ))}
+          </ScrollView>
 
-      <Ruler label={faceSliderLabel(slider)} value={faceValue(config, slider)} onChange={setValue} />
+          <Ruler label={faceSliderLabel(slider)} value={faceValue(config, slider)} onChange={setValue} />
 
-      {colours ? (
-        <ScrollView key={colours.key} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }} accessibilityLabel={colours.title}>
-          {[null, ...colours.ids].map((id) => {
-            const on = (config[colours.key] ?? null) === id;
-            return (
-              <Press key={id ?? 'original'} label={`${colours.title}: ${id ? colours.label(id) : t('avatarCreator.ui.colorOriginal')}`} selected={on} onPress={() => setColor(colours.key, id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-                {/* the colour is data (the colour itself), not a theme colour */}
-                {id ? <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colours.hex[id] }} /> : <OriginalSwatch />}
-                <View pointerEvents="none" style={[{ position: 'absolute' }, on ? { width: 41, height: 41, borderRadius: 20.5, borderWidth: 2.5, borderColor: c.accent } : { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: c.tick }]} />
-              </Press>
-            );
-          })}
-        </ScrollView>
-      ) : null}
+          {colours ? (
+            <ScrollView key={colours.key} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16 }} accessibilityLabel={colours.title}>
+              {[null, ...colours.ids].map((id) => {
+                const on = (config[colours.key] ?? null) === id;
+                return (
+                  <Press key={id ?? 'original'} label={`${colours.title}: ${id ? colours.label(id) : t('avatarCreator.ui.colorOriginal')}`} selected={on} onPress={() => setColor(colours.key, id)} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                    {/* the colour is data (the colour itself), not a theme colour */}
+                    {id ? <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colours.hex[id] }} /> : <OriginalSwatch />}
+                    <View pointerEvents="none" style={[{ position: 'absolute' }, on ? { width: 41, height: 41, borderRadius: 20.5, borderWidth: 2.5, borderColor: c.accent } : { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: c.tick }]} />
+                  </Press>
+                );
+              })}
+            </ScrollView>
+          ) : null}
+        </>
+      )}
     </View>
+  );
+}
+
+const CARD = 104;
+const GAP = 10;
+
+/** The faces of this body as a rail of pictures: the one it was made with first. */
+function FaceModels({ config, width, onPick }: { config: AvatarCreatorConfig; width: number; onPick: (id: FaceId | null) => void }) {
+  const c = useCreatorColors();
+  const faces: readonly (FaceId | null)[] = [null, ...facesFor(config.sex)];
+  const chosen = faces.indexOf(config.faceId ?? null);
+  return (
+    // the rail opens with the chosen card on screen
+    <CardRail key={config.sex} start={Math.max(0, 20 + chosen * (CARD + GAP) + CARD + GAP - width)} gap={GAP} side={20} paddingVertical={2}>
+      {faces.map((id, i) => {
+        const label = faceModelLabel(id ?? 'original');
+        return (
+          <Press key={id ?? 'original'} label={label} selected={i === chosen} onPress={() => onPick(id)} style={{ width: CARD, height: 156, borderRadius: 22, overflow: 'hidden', backgroundColor: c.well }}>
+            <Image source={FACE_PICTURES[id ?? config.sex]} style={{ position: 'absolute', left: 0, top: 4, width: CARD, height: 120 }} />
+            <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 36, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: c.well2 }}>
+              <CreatorText size={13} weight="600" numberOfLines={1}>
+                {label}
+              </CreatorText>
+            </View>
+            <CardRing on={i === chosen} radius={22} />
+          </Press>
+        );
+      })}
+    </CardRail>
   );
 }
 

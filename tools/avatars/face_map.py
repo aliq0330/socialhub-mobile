@@ -420,6 +420,8 @@ export interface FaceLandmarks {{
   browLuminance: number;
   skinLuminance: number;
   lipLuminance: number;
+  /** Only a face model (`faceModelLandmarks.ts`): the smooth surface its lips lie on, z = xx x² + y (Y - mouth.y) + yy (Y - mouth.y)² + a constant. */
+  mouthSurface?: {{ xx: number; y: number; yy: number }};
 }}
 
 export const FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = {body};

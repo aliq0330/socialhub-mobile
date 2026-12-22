@@ -1,5 +1,5 @@
-// Draws the pictures of the creator screen into assets/avatars/pictures/: every garment and the wings on its own, both busts and
-// every animation. Run it after a garment, a clip or a body is added or changed (needs Playwright with Chromium):
+// Draws the pictures of the creator screen into assets/avatars/pictures/: every garment and the wings on its own, both busts, every
+// face and every animation. Run it after a garment, a face, a clip or a body is added or changed (needs Playwright with Chromium):
 // node tools/avatars/pictures/make.mjs            all pictures, and the list src/features/avatar/creator3d/pictures.ts
 // node tools/avatars/pictures/make.mjs male_hair  only the pictures whose name matches, and the list
 import { build } from 'esbuild';
@@ -10,7 +10,7 @@ import path from 'node:path';
 
 import { CLOTHES } from '../../../src/features/avatar/creator3d/engine/clothes.ts';
 import { createDefaultCreatorConfig } from '../../../src/features/avatar/creator3d/engine/config.ts';
-import { AVATAR_CLIPS, SEXES, WING_IDS } from '../../../src/features/avatar/creator3d/engine/types.ts';
+import { AVATAR_CLIPS, FACE_IDS, SEXES, WING_IDS } from '../../../src/features/avatar/creator3d/engine/types.ts';
 
 const here = import.meta.dirname;
 const root = path.join(here, '..', '..', '..');
@@ -39,6 +39,8 @@ const bundle = await build({
 /** What the avatar wears in the busts and the animations. */
 const DRESSED = { female: { top: 'female_top_navy_puffer_coat', eyeColor: 'brown' }, male: { top: 'male_sweater_taupe_knit' } };
 const HEIGHT = { female: 1.66, male: 1.78 };
+/** Top and bottom of a face's picture, metres. */
+const FACE_SPAN = { female: [1.618, 1.32], male: [1.73, 1.42] };
 /** The moment of each clip that shows it best, and the side it is seen from. */
 const POSE = {
   Idle_11: [1, 24],
@@ -68,6 +70,10 @@ for (const id of WING_IDS) jobs.push({ name: `wings_${id}`, config: { ...base('f
 for (const sex of SEXES) {
   const h = HEIGHT[sex];
   jobs.push({ name: `bust_${sex}`, config: base(sex), clip: 'Idle_11', at: 0.05, turn: sex === 'female' ? -14 : 14, pitch: 0.05, width: 480, height: 480, span: [h + 0.03, h - 0.42] });
+  // the face the body was made with, and the other face models of that body
+  for (const faceId of [undefined, ...FACE_IDS.filter((id) => id.startsWith(`${sex}_`))]) {
+    jobs.push({ name: `face_${faceId ?? sex}`, config: { ...createDefaultCreatorConfig(sex), ...(faceId ? { faceId } : null) }, clip: 'Idle_11', at: 0.05, turn: 0, pitch: -0.05, width: 312, height: 360, span: FACE_SPAN[sex], aside: 0.012 });
+  }
   for (const clip of AVATAR_CLIPS) {
     if (!POSE[clip]) throw new Error(`no moment chosen for the clip ${clip}: add it to POSE`);
     const [at, turn] = POSE[clip];
@@ -124,7 +130,7 @@ const line = (key, name) => `  ${key}: require('../../../../assets/avatars/pictu
 writeFileSync(
   path.join(root, 'src', 'features', 'avatar', 'creator3d', 'pictures.ts'),
   `// Written by tools/avatars/pictures/make.mjs: do not edit by hand.
-import type { AvatarClipId, ClothId, Sex, WingId } from './engine/types.ts';
+import type { AvatarClipId, ClothId, FaceId, Sex, WingId } from './engine/types.ts';
 
 /** The pictures on the creator's cards (\`assets/avatars/pictures/\`), drawn from the avatars' own 3D files. */
 export const CLOTH_PICTURES: Readonly<Record<ClothId, number>> = {
@@ -137,6 +143,11 @@ ${WING_IDS.map((id) => line(id, `wings_${id}`)).join('\n')}
 
 export const BUST_PICTURES: Readonly<Record<Sex, number>> = {
 ${SEXES.map((s) => line(s, `bust_${s}`)).join('\n')}
+};
+
+/** The face models, and under the body's name the face it was made with. */
+export const FACE_PICTURES: Readonly<Record<Sex | FaceId, number>> = {
+${[...SEXES, ...FACE_IDS].map((id) => line(id, `face_${id}`)).join('\n')}
 };
 
 export const POSE_PICTURES: Readonly<Record<Sex, Readonly<Record<AvatarClipId, number>>>> = {
