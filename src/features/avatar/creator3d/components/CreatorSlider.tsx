@@ -4,27 +4,15 @@ import { PanResponder, View, type LayoutChangeEvent } from 'react-native';
 import { useStyles, type Theme } from '@/core/theme';
 import { Text } from '@/shared/components';
 
-const THUMB = 22;
+const THUMB = 28;
 
 const createStyles = (t: Theme) => ({
   root: { gap: 2 },
   head: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
   label: { flex: 1 },
-  hit: { height: 36, justifyContent: 'center' as const },
-  track: { height: 4, borderRadius: 2, backgroundColor: t.colors.surfaceSecondary },
-  fill: { position: 'absolute' as const, top: 16, height: 4, borderRadius: 2, backgroundColor: t.colors.primary },
-  centre: { position: 'absolute' as const, top: 12, width: 2, height: 12, backgroundColor: t.colors.borderStrong },
-  thumb: {
-    position: 'absolute' as const,
-    top: 7,
-    width: THUMB,
-    height: THUMB,
-    borderRadius: THUMB / 2,
-    backgroundColor: t.colors.knob,
-    borderWidth: 1,
-    borderColor: t.colors.borderStrong,
-    ...t.shadow.thumb,
-  },
+  hit: { height: 32, justifyContent: 'center' as const },
+  track: { height: 8, borderRadius: 4, backgroundColor: t.colors.surfaceSecondary },
+  thumb: { position: 'absolute' as const, top: 2, width: THUMB, height: THUMB, borderRadius: THUMB / 2, backgroundColor: t.colors.primary },
 });
 
 export interface CreatorSliderProps {
@@ -32,8 +20,6 @@ export interface CreatorSliderProps {
   value: number;
   min: number;
   max: number;
-  /** Marks a neutral point on the track (0 for bipolar sliders). */
-  centre?: number;
   step?: number;
   /** While dragging (live 3D update). */
   onChange: (value: number) => void;
@@ -48,7 +34,7 @@ const defaultFormat = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`
  * Horizontal slider for the creator (the shared component library has none). The whole row is the touch target; a drag
  * moves the 3D model live and a release becomes one undo step. Accessible as an adjustable control (VoiceOver swipe up/down).
  */
-export const CreatorSlider = memo(function CreatorSlider({ label, value, min, max, centre, step = 0.01, onChange, onCommit, format = defaultFormat }: CreatorSliderProps) {
+export const CreatorSlider = memo(function CreatorSlider({ label, value, min, max, step = 0.01, onChange, onCommit, format = defaultFormat }: CreatorSliderProps) {
   const styles = useStyles(createStyles);
   const [width, setWidth] = useState(0);
   const [drag, setDrag] = useState<number | null>(null);
@@ -96,8 +82,6 @@ export const CreatorSlider = memo(function CreatorSlider({ label, value, min, ma
   const f = (shown - min) / (max - min || 1);
   const usable = Math.max(0, width - THUMB);
   const x = THUMB / 2 + f * usable;
-  const c = centre === undefined ? min : centre;
-  const cx = THUMB / 2 + ((c - min) / (max - min || 1)) * usable;
   const bump = (dir: 1 | -1) => {
     const v = Math.min(max, Math.max(min, Math.round((value + dir * (max - min) * 0.1) / step) * step));
     onCommit(v);
@@ -125,13 +109,7 @@ export const CreatorSlider = memo(function CreatorSlider({ label, value, min, ma
         {...pan.panHandlers}
       >
         <View style={styles.track} />
-        {width > 0 ? (
-          <>
-            <View style={[styles.fill, { left: Math.min(x, cx), width: Math.abs(x - cx) }]} />
-            {centre !== undefined ? <View style={[styles.centre, { left: cx - 1 }]} /> : null}
-            <View style={[styles.thumb, { left: x - THUMB / 2 }]} />
-          </>
-        ) : null}
+        {width > 0 ? <View style={[styles.thumb, { left: x - THUMB / 2 }]} /> : null}
       </View>
     </View>
   );

@@ -3,11 +3,11 @@ import { Pressable, View } from 'react-native';
 
 import { useTheme } from '@/core/theme';
 
-import { Card } from './Card';
 import { Icon, type IconName } from './Icon';
+import { IconBox } from './IconBox';
 import { Text } from './Text';
 
-/** A card holding settings-style rows separated by hairlines. */
+/** A card holding rows separated by hairlines. */
 export function ListGroup({ children, title }: { children: ReactNode; title?: string }) {
   const { colors } = useTheme();
   const items = Children.toArray(children).filter(isValidElement);
@@ -18,13 +18,13 @@ export function ListGroup({ children, title }: { children: ReactNode; title?: st
           {title}
         </Text>
       ) : null}
-      <Card padded={false}>
+      <View style={{ borderRadius: 24, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 2 }}>
         {items.map((child, i) => (
           <View key={child.key ?? i} style={i < items.length - 1 ? { borderBottomWidth: 1, borderBottomColor: colors.border } : null}>
             {child}
           </View>
         ))}
-      </Card>
+      </View>
     </View>
   );
 }
@@ -35,6 +35,10 @@ interface ListRowProps {
   /** Right-aligned value text (e.g. the current language). */
   value?: string;
   icon?: IconName;
+  /** Colour of the icon box (one of `colors.accents`); the box is grey without it. */
+  iconColor?: string;
+  /** Any element in front of the text instead of the icon box (an avatar, a picture). */
+  leading?: ReactNode;
   onPress?: () => void;
   /** Control shown at the end (Toggle, Check, Badge…). */
   trailing?: ReactNode;
@@ -42,20 +46,21 @@ interface ListRowProps {
   chevron?: boolean;
   danger?: boolean;
   disabled?: boolean;
+  accessibilityLabel?: string;
 }
 
-/** One row of a ListGroup, min height 50, 16 side padding. */
-export function ListRow({ title, subtitle, value, icon, onPress, trailing, chevron = true, danger, disabled }: ListRowProps) {
+/** One row of a ListGroup: 44 pt icon box, 14 px title, 12 px line under it, at least 72 high (56 of content, as in the design). */
+export function ListRow({ title, subtitle, value, icon, iconColor, leading, onPress, trailing, chevron = true, danger, disabled, accessibilityLabel }: ListRowProps) {
   const { colors } = useTheme();
   const body = (
     <>
-      {icon ? <Icon name={icon} size={20} color={danger ? colors.danger : colors.textSecondary} /> : null}
+      {leading ?? (icon ? <IconBox icon={icon} color={iconColor} /> : null)}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="body" style={danger ? { color: colors.danger } : undefined} numberOfLines={2}>
+        <Text variant="bodyStrong" style={danger ? { color: colors.danger } : undefined} numberOfLines={2}>
           {title}
         </Text>
         {subtitle ? (
-          <Text variant="caption" tone="secondary" numberOfLines={2}>
+          <Text variant="caption" tone="secondary" numberOfLines={2} style={{ marginTop: 2 }}>
             {subtitle}
           </Text>
         ) : null}
@@ -65,14 +70,14 @@ export function ListRow({ title, subtitle, value, icon, onPress, trailing, chevr
           {value}
         </Text>
       ) : null}
-      {trailing}
-      {onPress && chevron && !trailing ? <Icon name="chevron-right" size={18} color={colors.textMuted} /> : null}
+      {trailing ? <View>{trailing}</View> : null}
+      {onPress && chevron && !trailing ? <Icon name="chevron-right" size={18} color={colors.textSecondary} /> : null}
     </>
   );
-  const row = { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 8, minHeight: 50, opacity: disabled ? 0.5 : 1 } as const;
+  const row = { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, minHeight: 72, opacity: disabled ? 0.5 : 1 } as const;
   if (!onPress) return <View style={row}>{body}</View>;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled} onPress={onPress} style={({ pressed }) => [row, pressed && { backgroundColor: colors.surfaceSecondary }]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} disabled={disabled} onPress={onPress} style={({ pressed }) => [row, pressed && { opacity: 0.7 }]}>
       {body}
     </Pressable>
   );

@@ -116,7 +116,7 @@ export function SeatSheet({ seat, onClose, state }: { seat: Seat | null; onClose
           {actions.length ? <ActionList actions={actions} onClose={() => undefined} /> : null}
         </View>
       </Sheet>
-      {report?.userId ? <ReportSheet visible onClose={() => setReport(null)} targetKind="user" targetId={report.userId} targetName={report.name} /> : null}
+      {report?.userId ? <ReportSheet visible onClose={() => setReport(null)} targetKind="user" targetId={report.userId} /> : null}
     </>
   );
 }

@@ -1,70 +1,91 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
-import { Chip, Segmented, Tabs, Text, TextField } from '@/shared/components';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { Chip, Segmented, Text, TextField } from '@/shared/components';
 
 import { avatarClip } from '../engine/animations';
 import { clothesFor, withoutClothes } from '../engine/clothes';
-import { WINGS } from '../engine/wings';
 import { AVATAR_HEIGHT_CM } from '../engine/config';
+import { CLOTH_SWATCHES, WING_SWATCHES } from '../engine/swatches';
 import { AVATAR_CLIPS, CLOTH_SLOTS, SEXES, type AvatarClipId, type AvatarCreatorConfig, type ClothId, type ClothSlot, type Sex, type WingId } from '../engine/types';
+import { WINGS } from '../engine/wings';
 import { clipLabel, clothLabel, clothSlotLabel, sexLabel, wingLabel } from '../labels';
 
 import { FacePanel } from './FacePanel';
 
 const createStyles = (t: Theme) => ({
-  root: { gap: t.spacing.lg },
-  group: { gap: t.spacing.sm },
-  chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
+  root: { gap: 12 },
+  group: { gap: 8 },
+  chips: { flexDirection: 'row' as const, gap: 8 },
+  wrap: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
+  tiles: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 10 },
+  tile: {
+    flexBasis: '30%' as const,
+    flexGrow: 1,
+    height: 96,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    backgroundColor: t.colors.surfaceSecondary,
+    alignItems: 'center' as const,
+    justifyContent: 'center' as const,
+    gap: 8,
+    paddingHorizontal: 6,
+  },
+  tileOn: { borderColor: t.colors.text },
+  square: { width: 40, height: 40, borderRadius: 14 },
 });
 
-type PanelTab = 'body' | 'face' | 'clothes' | 'animation';
+export type PanelTab = 'body' | 'face' | 'clothes' | 'animation';
+type ClothTab = ClothSlot | 'wings';
 
 interface Props {
   config: AvatarCreatorConfig;
   onChange: (next: AvatarCreatorConfig) => void;
+  tab: PanelTab;
+  onTabChange: (tab: PanelTab) => void;
+  /** The shoe slot is open (the stage then shows the feet). */
+  onShoes?: (on: boolean) => void;
   /** The creator shows the face up close (`true`) while the face is being set, the whole body otherwise. */
   onFocusFace?: (on: boolean) => void;
   name: string;
   onNameChange: (name: string) => void;
+  /** Extra controls of the "character" tab (view buttons, model facts). */
+  characterExtra?: React.ReactNode;
 }
 
-/** Man / woman switch. A garment is made for one body: none follows to the other one. */
-export function SexSwitch({ config, onChange, onFocusFace }: Pick<Props, 'config' | 'onChange' | 'onFocusFace'>) {
-  const t = useT();
+function Tile({ label, colour, selected, onPress }: { label: string; colour: string; selected: boolean; onPress: () => void }) {
+  const styles = useStyles(createStyles);
   return (
-    <Segmented<Sex>
-      accessibilityLabel={t('avatarCreator.ui.chooseBody')}
-      options={SEXES.map((sex) => ({ value: sex, label: sexLabel(sex) }))}
-      value={config.sex}
-      onChange={(sex) => {
-        onFocusFace?.(false);
-        if (sex !== config.sex) onChange({ ...withoutClothes(config), sex });
-      }}
-    />
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={[styles.tile, selected && styles.tileOn]}>
+      {/* the colour is data (it describes the garment), not a theme colour */}
+      <View style={[styles.square, { backgroundColor: colour }]} />
+      <Text variant="captionStrong" numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center' }}>
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
 /**
- * The creator's panel below the stage, in four tabs: the character (name, fixed body), the face (eyes, brows, mouth, shape,
- * colours), the clothes (only garments made for that body are offered; the wings, which fit both bodies, are listed after them) and the animation that plays on the profile page.
+ * The creator's panel below the stage, in four tabs: the character (man or woman, name, fixed body), the face (eyes, brows,
+ * mouth, shape, colours), the clothes (only garments made for that body are offered; the wings fit both) and the animation
+ * that plays on the profile page.
  */
-export function AvatarChoicePanel({ config, onChange, onFocusFace, name, onNameChange }: Props) {
+export function AvatarChoicePanel({ config, onChange, tab, onTabChange, onFocusFace, name, onNameChange, characterExtra, onShoes }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const [tab, setTab] = useState<PanelTab>('face');
+  const { colors } = useTheme();
+  const [slot, setSlot] = useState<ClothTab>('top');
   const current = avatarClip(config);
 
-  // only the slots that have a garment for this body are offered
-  const slots = CLOTH_SLOTS.map((slot) => ({ slot, clothes: clothesFor(config.sex, slot) })).filter((s) => s.clothes.length > 0);
-
-  const pickCloth = (slot: ClothSlot, id: ClothId | null) => {
+  const pickCloth = (at: ClothSlot, id: ClothId | null) => {
     onFocusFace?.(false);
     const next: AvatarCreatorConfig = { ...config };
-    if (id === null) delete next[slot];
-    else next[slot] = id;
+    if (id === null) delete next[at];
+    else next[at] = id;
     onChange(next);
   };
   // the wings fit both bodies and stay when the body changes
@@ -80,36 +101,40 @@ export function AvatarChoicePanel({ config, onChange, onFocusFace, name, onNameC
     onChange({ ...config, animation });
   };
   const change = (next: PanelTab) => {
-    setTab(next);
+    onTabChange(next);
     onFocusFace?.(next === 'face');
   };
 
   return (
-    <View style={{ gap: 16 }}>
-      <View style={{ marginHorizontal: -20 }}>
-        <View style={{ paddingHorizontal: 8 }}>
-          <Tabs<PanelTab>
-            value={tab}
-            onChange={change}
-            options={[
-              { value: 'body', label: t('avatarCreator.ui.chooseBody') },
-              { value: 'face', label: t('avatarCreator.ui.chooseFace') },
-              { value: 'clothes', label: t('avatarCreator.ui.chooseClothes') },
-              { value: 'animation', label: t('avatarCreator.ui.chooseAnimation') },
-            ]}
-          />
-        </View>
-      </View>
+    <View style={styles.root}>
+      <Segmented<PanelTab>
+        value={tab}
+        onChange={change}
+        options={[
+          { value: 'body', label: t('avatarCreator.ui.chooseBody') },
+          { value: 'face', label: t('avatarCreator.ui.chooseFace') },
+          { value: 'clothes', label: t('avatarCreator.ui.chooseClothes') },
+          { value: 'animation', label: t('avatarCreator.ui.chooseAnimation') },
+        ]}
+      />
 
       {tab === 'body' ? (
         <View style={styles.root}>
+          <Segmented<Sex>
+            accessibilityLabel={t('avatarCreator.ui.chooseBody')}
+            options={SEXES.map((sex) => ({ value: sex, label: sexLabel(sex) }))}
+            value={config.sex}
+            onChange={(sex) => {
+              onFocusFace?.(false);
+              // a garment is made for one body: none follows to the other one
+              if (sex !== config.sex) onChange({ ...withoutClothes(config), sex });
+            }}
+          />
           <TextField label={t('avatarCreator.ui.nameLabel')} placeholder={t('avatarCreator.ui.namePlaceholder')} value={name} onChangeText={onNameChange} maxLength={40} />
-          <View style={styles.group}>
-            <Text variant="captionStrong">{sexLabel(config.sex)}</Text>
-            <Text variant="caption" tone="secondary">
-              {t('avatarCreator.ui.heightCm', { cm: AVATAR_HEIGHT_CM[config.sex], note: t('avatarCreator.ui.fixedNote') })}
-            </Text>
-          </View>
+          <Text variant="caption" tone="secondary">
+            {t('avatarCreator.ui.heightCm', { cm: AVATAR_HEIGHT_CM[config.sex], note: t('avatarCreator.ui.fixedNote') })}
+          </Text>
+          {characterExtra}
         </View>
       ) : null}
 
@@ -117,35 +142,23 @@ export function AvatarChoicePanel({ config, onChange, onFocusFace, name, onNameC
 
       {tab === 'clothes' ? (
         <View style={styles.root}>
-          <Text variant="caption" tone="secondary">
-            {t('avatarCreator.ui.chooseClothes')}
-          </Text>
-          {slots.length === 0 ? (
-            <Text variant="caption" tone="muted">
-              {t('avatarCreator.ui.noClothes')}
-            </Text>
-          ) : (
-            slots.map(({ slot, clothes }) => (
-              <View key={slot} style={styles.group}>
-                <Text variant="captionStrong">{clothSlotLabel(slot)}</Text>
-                <View style={styles.chips}>
-                  <Chip label={t('avatarCreator.ui.clothesNone')} selected={!config[slot]} onPress={() => pickCloth(slot, null)} />
-                  {clothes.map((c) => (
-                    <Chip key={c.id} label={clothLabel(c.id)} selected={config[slot] === c.id} onPress={() => pickCloth(slot, c.id)} />
-                  ))}
-                </View>
-              </View>
-            ))
-          )}
-          <View style={styles.group}>
-            <Text variant="captionStrong">{t('avatarCreator.ui.chooseWings')}</Text>
-            <View style={styles.chips}>
-              <Chip label={t('avatarCreator.ui.clothesNone')} selected={!config.wings} onPress={() => pickWings(null)} />
-              {WINGS.map((w) => (
-                <Chip key={w.id} label={wingLabel(w.id)} selected={config.wings === w.id} onPress={() => pickWings(w.id)} />
-              ))}
-            </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            {[...CLOTH_SLOTS.map((s) => ({ id: s as ClothTab, label: clothSlotLabel(s) })), { id: 'wings' as ClothTab, label: t('avatarCreator.ui.chooseWings') }].map((o) => (
+              <Chip key={o.id} label={o.label} selected={slot === o.id} onPress={() => { setSlot(o.id); onShoes?.(o.id === 'shoes'); }} />
+            ))}
+          </ScrollView>
+          <View style={styles.tiles}>
+            {slot === 'wings'
+              ? WINGS.map((w) => <Tile key={w.id} label={wingLabel(w.id)} colour={WING_SWATCHES[w.id] ?? colors.textMuted} selected={config.wings === w.id} onPress={() => pickWings(w.id)} />)
+              : clothesFor(config.sex, slot).map((c) => <Tile key={c.id} label={clothLabel(c.id)} colour={CLOTH_SWATCHES[c.id] ?? colors.textMuted} selected={config[slot] === c.id} onPress={() => pickCloth(slot, c.id)} />)}
+            <Tile label={t('avatarCreator.ui.clothesNone')} colour={colors.border} selected={slot === 'wings' ? !config.wings : !config[slot]} onPress={() => (slot === 'wings' ? pickWings(null) : pickCloth(slot, null))} />
           </View>
+          <Text variant="caption" tone="secondary">
+            {slot !== 'wings' && clothesFor(config.sex, slot).length === 0 ? t('avatarCreator.ui.noClothes') : t('avatarCreator.ui.fixedBodyNote')}
+          </Text>
+          <Text variant="caption" tone="muted">
+            {t('avatarCreator.ui.clothesCredit')}
+          </Text>
         </View>
       ) : null}
 
@@ -154,7 +167,7 @@ export function AvatarChoicePanel({ config, onChange, onFocusFace, name, onNameC
           <Text variant="caption" tone="secondary">
             {t('avatarCreator.ui.animationHint')}
           </Text>
-          <View style={styles.chips}>
+          <View style={styles.wrap}>
             {AVATAR_CLIPS.map((clip) => (
               <Chip key={clip} label={clipLabel(clip)} selected={clip === current} onPress={() => pickClip(clip)} />
             ))}

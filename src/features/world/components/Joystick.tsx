@@ -8,7 +8,7 @@ import { Icon, Text } from '@/shared/components';
 
 import { sprintZone, type SprintZone } from '../engine/sprintLock';
 
-const SIZE = 128;
+const SIZE = 124;
 const KNOB = 56;
 const RADIUS = (SIZE - KNOB) / 2 + 8;
 /** The run target above the stick: small, with its centre 140 pt above the stick's centre (`SPRINT_LOCK_PULL` is 112: the thumb's edge reaches it). */
@@ -20,7 +20,7 @@ const createStyles = (t: Theme) => ({
   wrap: { width: SIZE, height: TOTAL_HEIGHT },
   base: { position: 'absolute' as const, left: 0, bottom: 0, width: SIZE, height: SIZE, borderRadius: SIZE / 2, backgroundColor: t.colors.hudSoft, borderWidth: 1.5, borderColor: t.colors.hudLine, alignItems: 'center' as const, justifyContent: 'center' as const },
   baseHot: { borderColor: t.colors.primary },
-  knob: { width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: t.colors.onHud, opacity: 0.82 },
+  knob: { width: KNOB, height: KNOB, borderRadius: KNOB / 2, backgroundColor: t.colors.primary },
   target: { position: 'absolute' as const, left: (SIZE - TARGET) / 2, top: 0, width: TARGET, height: TARGET, borderRadius: TARGET / 2, alignItems: 'center' as const, justifyContent: 'center' as const, borderWidth: 2, borderColor: t.colors.primary, backgroundColor: t.colors.primarySoft },
   targetArmed: { backgroundColor: t.colors.primary },
   targetOn: { backgroundColor: t.colors.primary },

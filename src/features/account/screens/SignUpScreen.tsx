@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
+import { View } from 'react-native';
 
-import { Button, Notice, Text, TextField, type TextFieldHandle } from '@/shared/components';
+import { useTheme } from '@/core/theme';
+import { Button, Icon, Notice, ProgressBar, Text, TextField, Toggle, type TextFieldHandle } from '@/shared/components';
 
 import { AuthLayout } from '../components/AuthLayout';
 import { useUsernameAvailability } from '../hooks/useUsernameAvailability';
 import { authController } from '../services';
-import { normalizeUsername, validateDisplayName, validateEmail, validatePassword, validateUsername } from '../validation';
+import { normalizeUsername, passwordStrength, validateDisplayName, validateEmail, validatePassword, validateUsername } from '../validation';
 import { useT } from '@/core/i18n';
 
 export function SignUpScreen() {
@@ -18,6 +20,9 @@ export function SignUpScreen() {
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState(false);
+  const usernameRef = useRef<TextFieldHandle>(null);
+  const { colors } = useTheme();
   const emailRef = useRef<TextFieldHandle>(null);
   const passwordRef = useRef<TextFieldHandle>(null);
   const availability = useUsernameAvailability(username);
@@ -27,30 +32,26 @@ export function SignUpScreen() {
   const passwordError = submitted ? validatePassword(password) : null;
   const displayNameError = submitted && displayName.trim() ? validateDisplayName(displayName) : null;
 
-  const usernameFeedback =
-    availability.state === 'taken'
-      ? { error: t('common.shared.usernameAlreadyTaken') }
-      : availability.state === 'invalid'
-        ? { error: availability.message }
-        : availability.state === 'available'
-          ? { success: t('auth.signUpScreen.available', { value: normalizeUsername(username) }) }
-          : availability.state === 'checking'
-            ? { helper: t('common.shared.checkingAvailability') }
-            : availability.state === 'error'
-              ? { helper: t('auth.signUpScreen.couldCheckAvailabilityWeCheck') }
-              : { helper: t('auth.signUpScreen.text320CharactersLettersNumbers') };
+  // Only problems are written under the field; a free name shows the green check inside it.
+  const usernameProblem =
+    usernameError ?? (availability.state === 'taken' ? t('common.shared.usernameAlreadyTaken') : availability.state === 'invalid' ? availability.message : null);
 
   const submit = async () => {
     setSubmitted(true);
     setFormError(null);
     if (validateUsername(username) || validateEmail(email) || validatePassword(password) || (displayName.trim() && validateDisplayName(displayName))) return;
     if (availability.state === 'taken') return;
+    if (!accepted) {
+      setFormError(t('auth.signUpScreen.acceptTermsFirst'));
+      return;
+    }
     setBusy(true);
     const result = await authController.signUp({
       email: email.trim(),
       password,
       username: normalizeUsername(username),
       displayName: displayName.trim() || undefined,
+      acceptedTermsAt: new Date().toISOString(),
     });
     setBusy(false);
     if (!result.ok) {
@@ -64,32 +65,11 @@ export function SignUpScreen() {
   };
 
   return (
-    <AuthLayout
-      title={t('auth.signUpScreen.createAccount')}
-      subtitle={t('auth.signUpScreen.pickUsernameThenConfirmEmail')}
-      footer={
-        <Text variant="caption" tone="secondary">
-          {t('auth.signUpScreen.alreadyAccount')}{' '}
-          <Text variant="captionStrong" tone="accent" onPress={() => router.replace('/login')} accessibilityRole="link">
-            {t('common.shared.sign')}</Text>
-        </Text>
-      }
-    >
+    <AuthLayout title={t('auth.signUpScreen.createAccount')} subtitle={t('auth.signUpScreen.pickUsernameThenConfirmEmail')} gap={12}>
       {formError ? <Notice tone="error" message={formError} /> : null}
       <TextField
-        label={t('common.shared.username')}
-        value={username}
-        onChangeText={setUsername}
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="username-new"
-        maxLength={21}
-        returnKeyType="next"
-        onSubmitEditing={() => emailRef.current?.focus()}
-        {...(usernameError ? { error: usernameError } : usernameFeedback)}
-      />
-      <TextField
         label={t('auth.signUpScreen.displayNameOptional')}
+        icon="person-outline"
         value={displayName}
         onChangeText={setDisplayName}
         autoComplete="name"
@@ -97,9 +77,32 @@ export function SignUpScreen() {
         maxLength={60}
         error={displayNameError}
         returnKeyType="next"
+        onSubmitEditing={() => usernameRef.current?.focus()}
+      />
+      <TextField
+        label={t('common.shared.username')}
+        icon="people-outline"
+        inputRef={usernameRef}
+        value={username ? `@${username}` : ''}
+        onChangeText={(next) => setUsername(next.replace(/^@+/, ''))}
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="username-new"
+        maxLength={21}
+        returnKeyType="next"
+        onSubmitEditing={() => emailRef.current?.focus()}
+        error={usernameProblem}
+        trailing={
+          availability.state === 'available' ? (
+            <View accessible accessibilityLabel={t('auth.signUpScreen.available', { value: normalizeUsername(username) })}>
+              <Icon name="checkmark" size={18} color={colors.success} />
+            </View>
+          ) : null
+        }
       />
       <TextField
         label={t('common.shared.email')}
+        icon="mail"
         inputRef={emailRef}
         value={email}
         onChangeText={setEmail}
@@ -114,6 +117,7 @@ export function SignUpScreen() {
       />
       <TextField
         label={t('common.shared.password')}
+        icon="lock"
         inputRef={passwordRef}
         value={password}
         onChangeText={setPassword}
@@ -122,11 +126,17 @@ export function SignUpScreen() {
         autoComplete="password-new"
         textContentType="newPassword"
         error={passwordError}
-        helper={t('auth.signUpScreen.least8CharactersLetterNumber')}
         returnKeyType="go"
         onSubmitEditing={() => void submit()}
       />
-      <Button label={t('common.shared.createAccount')} fullWidth loading={busy} onPress={() => void submit()} />
+      <View accessibilityLabel={t('auth.signUpScreen.passwordStrength')}>
+        <ProgressBar value={passwordStrength(password)} />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Toggle value={accepted} onValueChange={setAccepted} accessibilityLabel={t('auth.signUpScreen.acceptTerms')} />
+        <Text variant="caption" tone="secondary" style={{ flex: 1 }}>{t('auth.signUpScreen.acceptTerms')}</Text>
+      </View>
+      <Button label={t('auth.signUpScreen.submit')} fullWidth loading={busy} onPress={() => void submit()} />
     </AuthLayout>
   );
 }

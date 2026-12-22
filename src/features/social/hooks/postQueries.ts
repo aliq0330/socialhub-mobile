@@ -7,7 +7,7 @@ import type { ServiceResult } from '@/shared/utils/result';
 import { nextCursor, nextOffset, patchCommentInPages, patchPostInPages, prependPost, removePostFromPages, withLike } from '../domain/cache';
 import { COMMENT_PAGE_SIZE, PAGE_SIZE, REPLY_PAGE_SIZE } from '../services/postsService';
 import { newPostId, postsService } from '../services';
-import type { CommentSort, FeedScope, Post, PostComment, PostCursor, PostMedia } from '../types';
+import type { CommentSort, FeedScope, Post, PostComment, PostCursor, PostMedia, PickedMedia } from '../types';
 
 export const postKeys = {
   all: ['posts'] as const,
@@ -19,6 +19,7 @@ export const postKeys = {
   comments: (u: string | null, postId: string, sort: CommentSort) => ['posts', 'comments', u, postId, sort] as const,
   replies: (u: string | null, commentId: string) => ['posts', 'replies', u, commentId] as const,
   trending: (u: string | null) => ['posts', 'trending', u] as const,
+  tagStats: (u: string | null, tag: string) => ['posts', 'tagStats', u, tag] as const,
   myCommunities: (u: string | null) => ['posts', 'myCommunities', u] as const,
 };
 
@@ -68,6 +69,28 @@ export function useUserPosts(userId: string) {
 export function useTagPosts(tag: string) {
   const { user, live } = usePostsUser();
   return usePostPages(postKeys.tag(user, tag), live && tag !== '', (c) => postsService.tagPosts(tag, c));
+}
+
+/** The numbers of a tag page. Null when the database has no `tag_stats` yet: the page then shows only the posts. */
+export function useTagStats(tag: string) {
+  const { user, live } = usePostsUser();
+  return useQuery({
+    queryKey: postKeys.tagStats(user, tag),
+    enabled: live && tag !== '',
+    queryFn: async () => {
+      const result = await postsService.tagStats(tag);
+      return result.ok ? result.value : null;
+    },
+  });
+}
+
+export function useFollowTag(tag: string) {
+  const { user } = usePostsUser();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (follow: boolean) => unwrap(await postsService.followTag(tag, follow)),
+    onSettled: () => void qc.invalidateQueries({ queryKey: postKeys.tagStats(user, tag) }),
+  });
 }
 
 export function useCommunityPosts(communityId: string) {
@@ -168,6 +191,7 @@ export interface PublishArgs {
   visibility: Post['visibility'];
   communityId: string | null;
   files: Parameters<typeof postsService.publish>[0]['files'];
+  venueId?: string | null;
   onProgress?: (fraction: number) => void;
 }
 
@@ -219,7 +243,8 @@ export function useDeletePost() {
 export function useAddComment(postId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, body, parentId }: { id: string; body: string; parentId: string | null }) => unwrap(await postsService.addComment({ id, postId, body, parentId })),
+    mutationFn: async ({ id, body, parentId, file }: { id: string; body: string; parentId: string | null; file?: PickedMedia | null }) =>
+      unwrap(await postsService.addComment({ id, postId, body, parentId, file })),
     onSuccess: (comment) => {
       patchEverywhere(qc, postId, (p) => ({ ...p, commentCount: p.commentCount + 1 }));
       void qc.invalidateQueries({ queryKey: [...postKeys.all, 'comments'] });
@@ -259,7 +284,7 @@ const keyOf = (m: Pick<PostMedia, 'bucket' | 'path'>) => `${m.bucket}/${m.path}`
 const SIGNED_LIFETIME_MS = 55 * 60_000;
 
 /** Signed URLs of a post's files, cached until shortly before they expire. A file that cannot be signed has no entry. */
-export function useMediaUrls(media: readonly PostMedia[]): Record<string, string> {
+export function useMediaUrls(media: ReadonlyArray<Pick<PostMedia, 'bucket' | 'path'>>): Record<string, string> {
   const [urls, setUrls] = useState<Record<string, string>>({});
   const signature = useMemo(() => media.map(keyOf).join('|'), [media]);
 
@@ -267,7 +292,7 @@ export function useMediaUrls(media: readonly PostMedia[]): Record<string, string
     let live = true;
     const now = Date.now();
     const known: Record<string, string> = {};
-    const missing: PostMedia[] = [];
+    const missing: Array<Pick<PostMedia, 'bucket' | 'path'>> = [];
     for (const m of media) {
       const hit = urlCache.get(keyOf(m));
       if (hit && hit.expiresAt > now) known[keyOf(m)] = hit.url;

@@ -3,71 +3,101 @@ import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { useT, useTDynamic } from '@/core/i18n';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { eventWhen, useT, useTDynamic } from '@/core/i18n';
+import { useStyles, type Theme } from '@/core/theme';
+import { venueCardArt, venueHeroArt } from '@/core/venueArt';
 import { useVenueTypes } from '@/features/venues';
-import { Chip, DemoDataNotice, EarthTile, IconButton, Notice, Screen, Text, type IconName } from '@/shared/components';
+import { Chip, DemoDataNotice, IconButton, ImageTile, Screen } from '@/shared/components';
 
-import { useWorldContext } from '../hooks';
+import { orderVenues, sortCategories } from '../engine/discoverOrder';
+import { useFavoriteVenues, useWorldContext, useWorldEvents } from '../hooks';
+import { useLiveVenues } from '../hooks/useLiveVenues';
+import { useWorldSessionStore } from '../store/worldSessionStore';
 
 const createStyles = (t: Theme) => ({
-  header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
   bleed: { marginHorizontal: -t.layout.screenPadding, flexGrow: 0 },
   chips: { paddingHorizontal: t.layout.screenPadding, gap: 8 },
-  grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 12 },
-  cell: { width: '47.8%' as const },
+  actions: { flexDirection: 'row' as const, gap: 8 },
+  columns: { flexDirection: 'row' as const, gap: 10 },
+  column: { flex: 1, gap: 10 },
 });
 
-/** The Dünya tab: every place of the virtual world as an earth-tone tile, filtered by what kind of place it is. */
+/** The Dünya tab: the place you are in (or the busiest one) large, then every other venue as a picture with who is inside. */
 export function WorldDiscoverScreen() {
   const t = useT();
   const td = useTDynamic();
   const styles = useStyles(createStyles);
-  const { colors } = useTheme();
   const { live } = useWorldContext();
   const types = useVenueTypes();
+  const venues = useLiveVenues();
+  const events = useWorldEvents();
+  const { favorites } = useFavoriteVenues();
+  const joined = useWorldSessionStore((s) => s.joined);
   const [category, setCategory] = useState<string | null>(null);
-  const categories = useMemo(() => [...new Set(types.map((x) => x.definition.category))], [types]);
-  const shown = category ? types.filter((x) => x.definition.category === category) : types;
+  const categories = useMemo(() => sortCategories(types.map((x) => x.definition.category)), [types]);
+
+  const people = (id: string) => venues[id]?.people ?? 0;
+  const friends = (id: string) => venues[id]?.friends.length ?? 0;
+  const next = (id: string) => events.data?.find((e) => e.venueId === id && Date.parse(e.startsAt) > Date.now());
+  const line = (id: string) => {
+    if (people(id) > 0) {
+      const inside = t('explore.screen.people', { count: people(id) });
+      return friends(id) > 0 ? `${inside} · ${t('multiplayer.worldDiscoverScreen.friends', { count: friends(id) })}` : inside;
+    }
+    const event = next(id);
+    return event ? eventWhen(event.title, event.startsAt) : t('multiplayer.worldDiscoverScreen.empty');
+  };
+
+  const shown = types.filter((x) => !category || x.definition.category === category).map((x) => x.definition.id);
+  const ordered = orderVenues(shown, { favorites, people, current: joined?.room.venueId ?? null });
+  const hero = ordered.hero;
+  const name = (id: string) => types.find((x) => x.definition.id === id)!.definition.name;
+  const total = types.reduce((n, x) => n + people(x.definition.id), 0);
+  const count = t('multiplayer.worldDiscoverScreen.venueCount', { count: types.length });
 
   return (
-    <Screen safeTop gap={20}>
-      <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text variant="title" accessibilityRole="header">
-            {t('navigation.tabs.world')}
-          </Text>
-          <Text variant="caption" tone="secondary">
-            {t('multiplayer.worldDiscoverScreen.venueCount', { count: types.length })}
-          </Text>
+    <Screen
+      safeTop
+      gap={12}
+      title={t('navigation.tabs.world')}
+      subtitle={total > 0 ? `${count} · ${t('home.hero.inside', { count: total })}` : count}
+      headerRight={
+        <View style={styles.actions}>
+          <IconButton icon="search" label={t('explore.screen.searchPlaceholder')} onPress={() => router.push(ROUTES.search)} />
+          <IconButton icon="plus" variant="solid" label={t('common.shared.createRoom')} onPress={() => router.push(ROUTES.worldCreate(hero ?? 'cafe'))} />
         </View>
-        <IconButton icon="calendar" label={t('common.shared.events')} onPress={() => router.push(ROUTES.events)} />
-      </View>
-
-      {live ? (
-        <Notice tone="info" title={t('common.shared.live')} message={t('multiplayer.worldDiscoverScreen.roomsPlayersRealMovementSynced')} />
-      ) : (
-        <DemoDataNotice message={t('multiplayer.worldDiscoverScreen.demoWorldOtherPeopleRooms')} />
-      )}
+      }
+      refreshing={events.isRefetching}
+      onRefresh={() => void events.refetch()}
+    >
+      {live ? null : <DemoDataNotice message={t('multiplayer.worldDiscoverScreen.demoWorldOtherPeopleRooms')} />}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
-        <Chip label={t('explore.exploreScreen.all')} selected={category === null} onPress={() => setCategory(null)} />
+        <Chip label={t('explore.screen.all')} selected={category === null} onPress={() => setCategory(null)} />
         {categories.map((c) => (
           <Chip key={c} label={td(`venues.category.${c}`, c)} selected={category === c} onPress={() => setCategory(category === c ? null : c)} />
         ))}
       </ScrollView>
 
-      <View style={styles.grid}>
-        {shown.map((x) => (
-          <View key={x.definition.id} style={styles.cell}>
-            <EarthTile
-              color={colors.accents[x.definition.visual.accent % colors.accents.length] ?? colors.primary}
-              icon={x.definition.visual.icon as IconName}
-              title={x.definition.name}
-              subtitle={x.definition.visual.tagline}
-              height={118}
-              onPress={() => router.push(ROUTES.worldVenue(x.definition.id))}
-            />
+      {hero ? (
+        <ImageTile
+          source={venueHeroArt(hero)}
+          height={220}
+          title={name(hero)}
+          subtitle={line(hero)}
+          badge={joined?.room.venueId === hero ? t('multiplayer.worldDiscoverScreen.resume') : undefined}
+          onPress={() => router.push(joined?.room.venueId === hero ? ROUTES.worldRoom(joined.room.id) : ROUTES.worldVenue(hero))}
+        />
+      ) : null}
+
+      <View style={styles.columns}>
+        {[0, 1].map((column) => (
+          <View key={column} style={styles.column}>
+            {ordered.rest
+              .filter((_, i) => i % 2 === column)
+              .map((id) => (
+                <ImageTile key={id} source={venueCardArt(id)} height={150} radius={20} title={name(id)} subtitle={line(id)} onPress={() => router.push(ROUTES.worldVenue(id))} />
+              ))}
           </View>
         ))}
       </View>

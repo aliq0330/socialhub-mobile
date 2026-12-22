@@ -1,5 +1,5 @@
 import type { ServiceResult } from '../../../shared/utils/result.ts';
-import type { BlockedUser, Friend, FriendRequest, RequestDirection, Relationship, SearchResult, ServiceSource } from '../types/index.ts';
+import type { BlockedUser, Friend, FriendRequest, RequestDirection, Relationship, FriendSuggestion, SearchResult, ServiceSource } from '../types/index.ts';
 
 export interface FriendshipService {
   readonly source: ServiceSource;
@@ -19,6 +19,9 @@ export interface UserSearchService {
   readonly source: ServiceSource;
   /** Finds people by username or display name. Queries under 2 characters return nothing. */
   search(term: string): Promise<ServiceResult<SearchResult[]>>;
+  suggestions(): Promise<ServiceResult<FriendSuggestion[]>>;
+  /** How many of my friends each of these people also has. */
+  mutual(userIds: string[]): Promise<ServiceResult<Record<string, number>>>;
 }
 
 export interface BlockService {

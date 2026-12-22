@@ -59,7 +59,6 @@ describe('game contract', () => {
     ['services/supabase/supabaseGamesService.ts', 'maps the racing/subway RPC answers'],
     ['labels.ts', 'status/category label tables use the games\' status types'],
     ['public.ts', 'pure public surface: racing paints for the rewards module'],
-    ['solo/SoloGamesScreen.tsx', 'the "play on your phone" page reads the subway best time store'],
   ]);
 
   it('only the documented platform files import into a game folder', () => {

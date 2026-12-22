@@ -27,19 +27,23 @@ interface ScreenProps {
   contentContainerStyle?: ScrollViewProps['contentContainerStyle'];
   /** Space between the screen's blocks (default 24). */
   gap?: number;
+  /** Fixed bar under the scrolling content (the screen's main button). */
+  footer?: ReactNode;
 }
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   fill: { flex: 1 },
-  content: { paddingHorizontal: t.layout.screenPadding, paddingBottom: t.spacing.xxxl, gap: t.spacing.xxl },
+  content: { paddingHorizontal: t.layout.screenPadding, paddingBottom: t.spacing.xxxl, gap: t.spacing.md },
   header: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     justifyContent: 'space-between' as const,
-    paddingTop: t.spacing.sm,
+    gap: t.spacing.sm,
+    paddingTop: t.spacing.xs,
   },
-  headerTitles: { flex: 1, gap: t.spacing.xs },
+  headerTitles: { flex: 1, gap: t.spacing.xxs },
+  footer: { paddingTop: 10, paddingHorizontal: t.layout.screenPadding, gap: 10, borderTopWidth: 1, borderTopColor: t.colors.border, backgroundColor: t.colors.background },
 });
 
 /** Base container for every screen: background, safe areas, scrolling, title. */
@@ -54,6 +58,7 @@ export function Screen({
   onRefresh,
   contentContainerStyle,
   gap,
+  footer,
 }: ScreenProps) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -62,21 +67,21 @@ export function Screen({
   const tabBarHeight = useTabBarSpace();
   const { mode } = useGlass();
   const glassy = mode !== 'flat';
-  const bottomPadding = { paddingBottom: 32 + tabBarHeight };
-  const topPadding = safeTop ? insets.top + 12 : 8;
+  const bottomPadding = { paddingBottom: footer ? 20 : 32 + tabBarHeight };
+  const topPadding = safeTop ? insets.top + 4 : 0;
   const gapStyle = gap === undefined ? null : { gap };
 
   const header =
     title || headerRight ? (
-      <View style={styles.header}>
+      <View style={[styles.header, safeTop && { paddingTop: 0 }]}>
         <View style={styles.headerTitles}>
           {title ? (
-            <Text variant="title" accessibilityRole="header">
+            <Text variant="display" accessibilityRole="header">
               {title}
             </Text>
           ) : null}
           {subtitle ? (
-            <Text variant="body" tone="secondary">
+            <Text variant="body" tone="secondary" style={{ fontSize: 13 }}>
               {subtitle}
             </Text>
           ) : null}
@@ -112,6 +117,15 @@ export function Screen({
       {children}
     </ScrollView>
   );
+
+  if (footer) {
+    return (
+      <View style={styles.root}>
+        {scroller}
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + tabBarHeight }]}>{footer}</View>
+      </View>
+    );
+  }
 
   // With glass on, the colour glows sit behind a transparent scroller; flat keeps the single scroller exactly as before.
   return glassy ? (

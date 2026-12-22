@@ -1,14 +1,7 @@
 export default {
-  greeting: {
-    goodAfternoon: 'Good afternoon',
-    goodEvening: 'Good evening',
-    goodMorning: 'Good morning',
-    stillUp: 'Still up',
-  },
   homeScreen: {
     allContentModulesTurnedOff: 'All content modules are turned off. Enable some in Settings.',
     nothingShow: 'Nothing to show',
-    welcome: 'Welcome',
   },
   moduleGate: {
     moduleUnavailable: 'Module unavailable',
@@ -17,7 +10,7 @@ export default {
     turnedOff: 'The {{name}} module is turned off. You can enable it in Settings.',
   },
   notFoundScreen: {
-    goHome: 'Go home',
+    goHome: 'Back to home',
     linkDoesLeadAnywhereSocialHub: 'This link does not lead anywhere in SocialHub.',
     pageFound: 'Page not found',
   },
@@ -32,13 +25,18 @@ export default {
     requiresWhichRegistered: '"{{id}}" requires "{{dep}}", which is not registered.',
   },
   hero: {
-    live: 'Live now',
-    demo: 'Demo world',
-    enter: 'Enter the world',
+    enter: 'Go in',
+    oneFriend: '{{name}} is {{spot}}',
+    twoFriends: '{{first}} and {{second}} are {{spot}}',
+    manyFriends: '{{name}} and {{count}} of your friends are {{spot}}',
+    inside: '{{count}} inside',
+    next: 'Next place',
+    inviteFriends: 'Call friends',
+    roomName: '{{name}} · {{venue}}',
+    somewhere: 'inside',
   },
   friends: {
     title: 'Friends online',
-    all: 'All',
   },
   header: {
     notifications: 'Notifications',
@@ -46,5 +44,14 @@ export default {
   },
   games: {
     title: 'Play together',
+  },
+  links: {
+    all: 'All',
+    calendar: 'Calendar',
+    write: 'Write',
+  },
+  events: {
+    line_one: '{{day}} {{time}} · {{count}} going',
+    line_other: '{{day}} {{time}} · {{count}} going',
   },
 } as const;

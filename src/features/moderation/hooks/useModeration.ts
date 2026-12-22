@@ -83,7 +83,7 @@ export function useIsMuted(userId: string) {
 export function useSetMuted() {
   const refresh = useRefreshModeration();
   return useMutation({
-    mutationFn: (v: { userId: string; muted: boolean }) => unwrap(v.muted ? need().mute(v.userId) : need().unmute(v.userId)),
+    mutationFn: (v: { userId: string; muted: boolean; days?: number | null }) => unwrap(v.muted ? need().mute(v.userId, v.days) : need().unmute(v.userId)),
     onSettled: () => void refresh(),
   });
 }

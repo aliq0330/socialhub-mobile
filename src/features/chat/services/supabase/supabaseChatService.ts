@@ -207,6 +207,13 @@ export class SupabaseChatService implements ChatService {
     return call<string>(this.client, 'join_group_by_invite', { token });
   }
 
+  previewInvite(token: string) {
+    return mapResult(call<unknown>(this.client, 'preview_group_invite', { token }), (raw) => {
+      const row = list(raw)[0] as { title?: string; members?: number; sample?: { user_id: string; name: string; avatar_url: string | null }[] } | undefined;
+      return { title: row?.title ?? '', members: row?.members ?? 0, sample: (row?.sample ?? []).map((s) => ({ userId: s.user_id, name: s.name, avatarUrl: s.avatar_url })) };
+    });
+  }
+
   listNotifications(unreadOnly = false) {
     return mapResult(call<unknown>(this.client, 'list_notifications', { unread_only: unreadOnly, lim: 50 }), (raw) => list(raw).map(mapNotification));
   }

@@ -7,8 +7,7 @@ import type {
   PostComment,
   PostMedia,
   PostVisibility,
-  TrendingTag,
-} from '../types/index.ts';
+  TrendingTag, CommentImage, TagStats } from '../types/index.ts';
 
 type Json = Record<string, unknown>;
 
@@ -54,6 +53,7 @@ export function mapPost(v: unknown): Post | null {
     body: str(o.body) ?? '',
     visibility,
     community: mapCommunity(o.community),
+    venueId: str(o.venue_id),
     media: (Array.isArray(o.media) ? o.media : []).map(mapMedia).filter((m): m is PostMedia => m !== null),
     likeCount: num(o.like_count),
     commentCount: num(o.comment_count),
@@ -69,6 +69,14 @@ export function mapPosts(v: unknown): Post[] {
   return (Array.isArray(v) ? v : []).map(mapPost).filter((p): p is Post => p !== null);
 }
 
+function mapCommentImage(v: unknown): CommentImage | null {
+  const o = obj(v);
+  const bucket = o ? str(o.bucket) : null;
+  const path = o ? str(o.path) : null;
+  if (!o || !bucket || !path) return null;
+  return { bucket, path, width: typeof o.width === 'number' ? o.width : null, height: typeof o.height === 'number' ? o.height : null };
+}
+
 export function mapComment(v: unknown): PostComment | null {
   const o = obj(v);
   const id = o ? str(o.id) : null;
@@ -81,6 +89,7 @@ export function mapComment(v: unknown): PostComment | null {
     author: mapPerson(o.author),
     replyTo: mapPerson(o.reply_to),
     body: str(o.body) ?? '',
+    image: mapCommentImage(o.image),
     deleted: o.deleted === true,
     likeCount: num(o.like_count),
     replyCount: num(o.reply_count),
@@ -104,6 +113,11 @@ export function mapTrending(v: unknown): TrendingTag[] {
     if (o && tag) out.push({ tag, postCount: num(o.post_count), authorCount: num(o.author_count) });
   }
   return out;
+}
+
+export function mapTagStats(v: unknown): TagStats {
+  const o = obj(v) ?? {};
+  return { posts: num(o.posts), people: num(o.people), today: num(o.today), following: o.following === true };
 }
 
 export function mapCommunities(v: unknown): CommunityRef[] {

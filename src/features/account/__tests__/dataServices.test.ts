@@ -164,9 +164,9 @@ describe('user settings', () => {
   });
   it('updates own settings and writes notification keys in snake_case', async () => {
     const { settings, db } = settingsSetup();
-    const result = await settings.update('me', { theme: 'light', notificationPreferences: { push: false, email: true, mentions: true, friendRequests: false, venueInvites: true } });
+    const result = await settings.update('me', { theme: 'light', notificationPreferences: { push: false, email: true, mentions: true, friendRequests: false, venueInvites: true, messages: true, eventReminders: false } });
     assert.equal(result.ok && result.value.theme, 'light');
-    assert.deepEqual(db.tables.user_settings?.[0]?.notification_preferences, { push: false, email: true, mentions: true, friend_requests: false, venue_invites: true });
+    assert.deepEqual(db.tables.user_settings?.[0]?.notification_preferences, { push: false, email: true, mentions: true, friend_requests: false, venue_invites: true, messages: true, event_reminders: false });
   });
   it('unauthorised: cannot change another user\'s settings', async () => {
     const { settings, db } = settingsSetup();

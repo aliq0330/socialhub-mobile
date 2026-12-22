@@ -67,10 +67,10 @@ describe('date, time and number formatting per language', () => {
     assert.equal(formatRelative(ago(10_000), now, 'en'), 'Just now');
     assert.equal(formatRelative(ago(10_000), now, 'tr'), 'Az önce');
     assert.equal(formatRelative(ago(5 * 60_000), now, 'en'), '5 min. ago');
-    assert.equal(formatRelative(ago(5 * 60_000), now, 'tr'), '5 dk. önce');
-    assert.equal(formatRelative(ago(3 * 3_600_000), now, 'tr'), '3 sa. önce');
+    assert.equal(formatRelative(ago(5 * 60_000), now, 'tr'), '5 dk önce');
+    assert.equal(formatRelative(ago(3 * 3_600_000), now, 'tr'), '3 saat önce');
     assert.equal(formatRelative(ago(86_400_000), now, 'en'), '1 day ago');
     assert.equal(formatRelative(ago(3 * 86_400_000), now, 'en'), '3 days ago');
-    assert.equal(formatRelative(new Date(now + 2 * 3_600_000).toISOString(), now, 'tr'), '2 sa. sonra');
+    assert.equal(formatRelative(new Date(now + 2 * 3_600_000).toISOString(), now, 'tr'), '2 saat sonra');
   });
 });

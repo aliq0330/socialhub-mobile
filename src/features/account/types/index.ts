@@ -28,6 +28,8 @@ export interface Profile {
   username: string;
   displayName: string | null;
   bio: string | null;
+  /** Optional town. Absent where the backend has no such column yet. */
+  city?: string | null;
   avatarUrl: string | null;
   coverUrl: string | null;
   createdAt: string;
@@ -37,10 +39,21 @@ export interface Profile {
 /** Fields a user may change. `null` clears an optional field. */
 export interface ProfileUpdate {
   username?: string;
+  city?: string | null;
   displayName?: string | null;
   bio?: string | null;
   avatarUrl?: string | null;
   coverUrl?: string | null;
+}
+
+/** The numbers on a profile page, and (for a friend who shows it) the place they are in right now. */
+export interface ProfileStats {
+  friends: number;
+  events: number;
+  level: number;
+  mutual: number;
+  venueId: string | null;
+  roomId: string | null;
 }
 
 export interface NotificationPreferences {
@@ -49,6 +62,8 @@ export interface NotificationPreferences {
   mentions: boolean;
   friendRequests: boolean;
   venueInvites: boolean;
+  messages: boolean;
+  eventReminders: boolean;
 }
 
 export interface UserSettings {
@@ -68,6 +83,12 @@ export interface PrivacySettings {
   showOnlineStatus: boolean;
   allowFriendRequests: boolean;
   allowMessages: MessagePolicy;
+  /** Who may send me a room or event invitation. */
+  allowInvites: MessagePolicy;
+  /** Friends who see me online may also see which place I am in. */
+  showLocation: boolean;
+  /** People who are not my friends can find me by searching. */
+  searchable: boolean;
   updatedAt: string | null;
 }
 
@@ -96,6 +117,8 @@ export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   mentions: true,
   friendRequests: true,
   venueInvites: true,
+  messages: true,
+  eventReminders: true,
 };
 
 /** Mirrors the column defaults in the database migration. */
@@ -113,5 +136,8 @@ export const DEFAULT_PRIVACY_SETTINGS: PrivacySettings = {
   showOnlineStatus: false,
   allowFriendRequests: true,
   allowMessages: 'friends',
+  allowInvites: 'friends',
+  showLocation: true,
+  searchable: true,
   updatedAt: null,
 };
