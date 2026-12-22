@@ -1,5 +1,6 @@
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 
+import { ART, type ArtName } from '@/core/art';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
 import { Button } from './Button';
@@ -22,13 +23,29 @@ const createStyles = (t: Theme) => ({
     borderRadius: 24,
     alignItems: 'center' as const,
     justifyContent: 'center' as const,
-    backgroundColor: t.colors.surfaceSecondary,
+    backgroundColor: t.colors.surface,
+    borderBottomWidth: 4,
+    borderBottomColor: t.colors.edge,
   },
   centerText: { textAlign: 'center' as const },
   description: { textAlign: 'center' as const, fontSize: 13, lineHeight: 20 },
   action: {},
   skeletonRow: { flexDirection: 'row' as const, gap: t.spacing.md },
 });
+
+/** The picture for each kind of "nothing here yet"; an icon without one is drawn as an icon. */
+const PICTURES: Partial<Record<IconName, ArtName>> = {
+  'log-in-outline': 'key', 'lock-closed-outline': 'key', lock: 'key',
+  'people-outline': 'people', 'people-circle-outline': 'people', 'person-outline': 'people', profile: 'people',
+  search: 'search', 'search-outline': 'search', 'trending-up': 'flame',
+  'business-outline': 'globe', globe: 'globe', 'compass-outline': 'globe', 'cube-outline': 'chest', apps: 'chest',
+  gamepad: 'bolt', 'game-controller-outline': 'bolt',
+  shield: 'shield', 'shield-outline': 'shield', check: 'shield', flag: 'shield', 'flag-outline': 'shield', ban: 'shield',
+  'receipt-outline': 'coins', coin: 'coins', 'trophy-outline': 'trophy', 'podium-outline': 'trophy', chart: 'trophy',
+  'calendar-outline': 'calendar', calendar: 'calendar', 'notifications-outline': 'bell', bell: 'bell',
+  'newspaper-outline': 'photo', 'images-outline': 'photo',
+  'chatbubbles-outline': 'talk', 'chatbubble-outline': 'talk', 'mail-open-outline': 'talk', mail: 'talk', messages: 'talk', 'mic-outline': 'talk',
+};
 
 interface EmptyStateProps {
   icon?: IconName;
@@ -41,11 +58,16 @@ interface EmptyStateProps {
 export function EmptyState({ icon = 'sparkles-outline', title, description, actionLabel, onAction }: EmptyStateProps) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
+  const picture = PICTURES[icon];
   return (
     <View style={styles.center} accessibilityRole="summary">
-      <View style={styles.iconWrap}>
-        <Icon name={icon} size={20} color={colors.textSecondary} />
-      </View>
+      {picture ? (
+        <Image source={ART[picture]} accessibilityIgnoresInvertColors style={{ width: 112, height: 112 }} />
+      ) : (
+        <View style={styles.iconWrap}>
+          <Icon name={icon} size={30} color={colors.textSecondary} />
+        </View>
+      )}
       <Text variant="subheading" style={[styles.centerText, { fontSize: 18, lineHeight: 24 }]}>
         {title}
       </Text>
@@ -80,7 +102,7 @@ export function ErrorState({
   return (
     <View style={styles.center} accessibilityRole="alert">
       <View style={styles.iconWrap}>
-        <Icon name="cloud-offline-outline" size={20} color={colors.danger} />
+        <Icon name="cloud-offline-outline" size={30} color={colors.danger} />
       </View>
       <Text variant="subheading" style={[styles.centerText, { fontSize: 18, lineHeight: 24 }]}>
         {title ?? t('common.errorState.somethingWentWrong')}
