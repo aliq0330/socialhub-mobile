@@ -9,6 +9,7 @@ import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
+import { ShopEntry } from '../../../shop/ShopEntry';
 import { Button, Icon, ListGroup, ListRow, NavBar, Segmented, Sheet, StatCell, Text } from '@/shared/components';
 
 import { CoverHero } from '../../../components/Covers';
@@ -258,6 +259,7 @@ export function SubwayGameScreen() {
               ]}
             />
             <ListGroup>
+              <ShopEntry gameId="subway" bare />
               <ListRow icon="chevron-right" title={t('games.solo.subway.home.controls')} subtitle={t('games.solo.subway.home.controlsShort')} onPress={() => setShowHow(true)} />
               <ListRow icon="people" title={t('games.subway.solo.race')} onPress={() => router.push(ROUTES.gameNew('subway'))} />
             </ListGroup>

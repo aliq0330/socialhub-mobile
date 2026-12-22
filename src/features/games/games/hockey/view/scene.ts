@@ -11,7 +11,7 @@ import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, lightStudio, spotTexture } from '../../../kit/stage/studio';
 import { GOAL, HALF, MALLET, PUCK, goalHalf, malletSize, type HockeyState } from '../engine/sim';
 
-import { MOODS, PAINT } from '../skins';
+import { MALLETS, MOODS, PAINT } from '../skins';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const ARCADE = require('../../../../../../assets/games/hockey/arcade.glb') as number;
@@ -184,17 +184,13 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
   /* ------------------------------------------------ mallets, pucks, tokens */
   const lathe = (pts: readonly (readonly [number, number])[], n = 40) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), quality.detail < 1 ? 26 : n);
   const M = MALLET;
-  const PROFILES: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
-    classic: [[0, 0.004], [M * 0.94, 0.004], [M, 0.012], [M, 0.03], [M * 0.95, 0.038], [M * 0.8, 0.04], [M * 0.5, 0.036], [M * 0.4, 0.045], [M * 0.36, 0.072], [M * 0.42, 0.09], [M * 0.44, 0.1], [M * 0.38, 0.112], [M * 0.2, 0.118], [0, 0.119]],
-    flat: [[0, 0.004], [M * 0.94, 0.004], [M, 0.012], [M, 0.036], [M * 0.94, 0.046], [M * 0.72, 0.046], [M * 0.66, 0.036], [M * 0.46, 0.036], [M * 0.42, 0.05], [M * 0.3, 0.056], [0, 0.057]],
-    crown: [[0, 0.004], [M * 0.94, 0.004], [M, 0.012], [M, 0.028], [M * 0.92, 0.036], [M * 0.4, 0.04], [M * 0.3, 0.062], [M * 0.34, 0.082], [M * 0.5, 0.104], [M * 0.52, 0.112], [M * 0.44, 0.112], [M * 0.3, 0.09], [0, 0.088]],
-  };
   const mallets = style.colors.map((name, i) => {
     const g = new THREE.Group();
     const tone = PAINT[name] ?? PAINT.red!;
-    const shape = PROFILES[style.shapes[i]!] ? style.shapes[i]! : 'classic';
-    add(lathe(PROFILES[shape]!), new THREE.MeshPhysicalMaterial({ color: tone, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1, emissive: tone, emissiveIntensity: 0.16 }), 0, 0, 0, g);
+    const shape = MALLETS[style.shapes[i]!] ? style.shapes[i]! : 'classic';
+    add(lathe(MALLETS[shape]!.map(([r, y]) => [r * M, y])), new THREE.MeshPhysicalMaterial({ color: tone, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1, emissive: tone, emissiveIntensity: 0.16 }), 0, 0, 0, g);
     add(new THREE.TorusGeometry(M * 0.985, 0.0042, 8, 44).rotateX(Math.PI / 2), lit('#FFFFFF'), 0, 0.021, 0, g);
+    if (shape === 'star') for (let k = 0; k < 5; k += 1) add(new THREE.SphereGeometry(0.012, 14, 10), new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: tone, emissiveIntensity: 0.9, roughness: 0.2 }), Math.cos((k * Math.PI * 2) / 5) * M * 0.72, 0.046, Math.sin((k * Math.PI * 2) / 5) * M * 0.72, g);
     if (shape === 'crown') for (let k = 0; k < 6; k += 1) add(new THREE.SphereGeometry(0.0085, 12, 8), new THREE.MeshStandardMaterial({ color: '#FFF3C4', emissive: '#FFD23F', emissiveIntensity: 0.5, roughness: 0.2 }), Math.cos((k * Math.PI) / 3) * M * 0.48, 0.118, Math.sin((k * Math.PI) / 3) * M * 0.48, g);
     scene.add(g);
     return g;
@@ -214,7 +210,7 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
   const inside = [0, 1, 2, 3].map((k) => {
     const g = new THREE.Group();
     const m = new THREE.MeshStandardMaterial({ color: EXTRA_COLORS[k]!, emissive: EXTRA_COLORS[k]!, emissiveIntensity: 0.6, roughness: 0.3 });
-    if (k === 0) { const q = add(lathe(PROFILES.classic!, 24), m, 0, -0.035, 0, g); q.scale.setScalar(0.62); }
+    if (k === 0) { const q = add(lathe(MALLETS.classic!.map(([r, y]) => [r * M, y]), 24), m, 0, -0.035, 0, g); q.scale.setScalar(0.62); }
     else if (k === 1) for (const x of [-0.022, 0.022]) add(new THREE.CylinderGeometry(0.024, 0.024, 0.014, 20), m, x, x, 0, g).rotation.x = 0.7;
     else if (k === 2) { const s = add(new THREE.CylinderGeometry(0.04, 0.012, 0.018, 6), m, 0, 0, 0, g); s.rotation.x = Math.PI / 2; }
     else { add(new THREE.ConeGeometry(0.018, 0.05, 16), m, 0, 0.022, 0, g); add(new THREE.CylinderGeometry(0.018, 0.018, 0.034, 16), lit('#FFFFFF'), 0, -0.018, 0, g); }

@@ -10,6 +10,7 @@ import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { useCurrentUserId, useMyProfile } from '@/features/account/public';
 import { DailyLoginCard, MissionList, useEconomyMe } from '@/features/rewards';
+import { ReadyMissions } from '../shop/ShopEntry';
 import { ArtTile, Avatar, Button, ProgressBar, Sheet, Text } from '@/shared/components';
 
 const createStyles = (t: Theme) => ({
@@ -75,7 +76,11 @@ export function RewardShortcuts() {
       <ArtTile art="calendar" tone={colors.covers.memory} label={t('games.home.shortcuts.daily')} count={me?.loginClaimable ? 1 : 0} onPress={() => show('daily')} />
       <ArtTile art="gift" tone={colors.warm} label={t('games.home.shortcuts.gifts')} count={me?.giftsUnseen} onPress={() => router.push(me ? ROUTES.rewardsGifts : ROUTES.rewards)} />
       <Sheet visible={open === 'missions'} title={t('rewards.missions.title')} onClose={() => setOpen(null)}>
-        <MissionList scope="global" />
+        <View style={{ gap: 12 }}>
+          <ReadyMissions withApp={false} onLeave={() => setOpen(null)} />
+          <MissionList scope="global" />
+          <Button label={t('gameShop.hubTitle')} variant="secondary" onPress={() => { setOpen(null); router.push(ROUTES.gameShops); }} />
+        </View>
       </Sheet>
       <Sheet visible={open === 'daily'} title={t('rewards.login.title')} onClose={() => setOpen(null)}>
         <DailyLoginCard />

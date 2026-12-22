@@ -46,7 +46,7 @@ function bodyMaterial(car: CarAssets, paint: { value: T.Color }, lamps: Lamps, e
     s.uniforms.ghostK = lamps.ghost;
     s.uniforms.maskMap = { value: car.mask };
     if (livery) Object.assign(s.uniforms, { livA: { value: new T.Color(...livery.a) }, livB: { value: new T.Color(...livery.b) } });
-    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying float vAlong;${livery ? ' varying vec3 vCar;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvAlong = position.z;${livery ? ' vCar = position;' : ''}`);
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying float vAlong;${livery ? ' varying vec3 vCar;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvAlong = position.z;${livery ? ' vCar = position;' : ''}`); // i18n-ignore: shader code
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 paint; uniform float headK; uniform float tailK; uniform float ghostK; uniform sampler2D maskMap; varying float vAlong;\nvec3 carMask;' + (livery ? LIVERY_GLSL(livery.art) : ''))
       .replace('#include <map_fragment>', '#include <map_fragment>\ncarMask = texture2D(maskMap, vUv).rgb;\n' + (livery ? 'vec4 liv = livery(vCar);\ndiffuseColor.rgb *= mix(vec3(1.0), mix(paint, liv.rgb, liv.a), carMask.r);' : 'diffuseColor.rgb *= mix(vec3(1.0), paint, carMask.r);'))
@@ -74,7 +74,7 @@ const PATTERNS: Readonly<Record<number, string>> = {
   6: 'float n = sin(p.z * 3.1 + 2.0 * sin(p.x * 3.7 + p.y * 2.0)) + sin(p.y * 6.3 + p.x * 4.1 + 1.7 * sin(p.z * 2.3)); return vec4(n > 0.75 ? livB * 0.35 : n > -0.25 ? livA : livB, 1.0);',
   7: 'float n = 0.5 + 0.5 * sin(p.z * 1.7 + 1.5 * sin(p.x * 2.3 + p.y * 3.1)); vec2 c = floor(vec2(p.z, p.x + p.y) * 26.0); float star = step(0.965, fract(sin(dot(c, vec2(12.99, 78.23))) * 43758.5)); return vec4(mix(livA, livB, n * n) + star * 0.9, 1.0);',
 };
-const LIVERY_GLSL = (art: number): string => `\nuniform vec3 livA; uniform vec3 livB; varying vec3 vCar;\nvec4 livery(vec3 p) { ${PATTERNS[art] ?? 'return vec4(0.0);'} }`;
+const LIVERY_GLSL = (art: number): string => `\nuniform vec3 livA; uniform vec3 livB; varying vec3 vCar;\nvec4 livery(vec3 p) { ${PATTERNS[art] ?? 'return vec4(0.0);'} }`; // i18n-ignore: shader code
 
 /** Coloured light on the road under the car: one additive plane. */
 function makeUnderglow(color: readonly [number, number, number], night: boolean): { mesh: T.Mesh; dispose(): void } {

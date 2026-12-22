@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Redirect, Stack } from 'expo-router';
 
+import { ROUTES } from '@/core/config';
 import { FRAME_ART } from '@/core/frames';
 import { formatNumber, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
@@ -13,23 +14,28 @@ import { RewardGrid, RewardTile } from '../components/RewardGrid';
 import { useEconomyLabels } from '../components/economyLabels';
 import { itemLook } from '../components/itemLook';
 import { canBuy, coinRule } from '../engine/economy';
-import { useEconomyMe, useEconomyUser, useEquip, usePurchase, useScopeItems, useUnequip } from '../hooks/useEconomy';
+import { useEconomyUser, useEquip, usePurchase, useScopeItems, useUnequip } from '../hooks/useEconomy';
 import type { EconomyItem } from '../types/economy';
 
 type Filter = 'all' | 'owned' | 'store' | 'locked';
 
 /**
- * The store: the items of one game (or the general ones) as tiles; buying, equipping and the rules behind a tile. Everything is
+ * The general store (profile frames, titles of all games) as tiles; buying, equipping and the rules behind a tile. Everything is
  * the server's state (economy_items); store_purchase / inventory_equip check ownership, level and coins.
  */
-export function GameItemsScreen({ scope: initial }: { scope: string }) {
+export function GameItemsScreen({ scope }: { scope: string }) {
+  // A game has its own store (docs/GAME-STORE.md); old links to its items lead there.
+  return scope === 'global' ? <GlobalItems /> : <Redirect href={ROUTES.gameShop(scope) as never} />;
+}
+
+const scope = 'global';
+
+function GlobalItems() {
   const t = useT();
   const { colors } = useTheme();
   const labels = useEconomyLabels();
   const { live } = useEconomyUser();
-  const me = useEconomyMe();
   const profile = useMyProfile().data;
-  const [scope, setScope] = useState(initial);
   const q = useScopeItems(scope);
   const buy = usePurchase();
   const equip = useEquip();
@@ -44,7 +50,6 @@ export function GameItemsScreen({ scope: initial }: { scope: string }) {
   const data = q.data;
   const name = profile?.displayName || profile?.username || '';
   const framed = (id: string, size: number) => (FRAME_ART[id] ? <Avatar name={name} uri={profile?.avatarUrl} userId={profile?.id} frame={id} size={size} /> : undefined);
-  const scopes = [...new Set([...(me.data?.games ?? []), 'global', initial])].sort((a, b) => Number(b === 'global') - Number(a === 'global'));
   const shown: EconomyItem[] = (data?.items ?? []).filter((i) => (filter === 'owned' ? i.owned : filter === 'store' ? !i.owned && i.listed : filter === 'locked' ? !i.owned : true));
   const open = data?.items.find((i) => i.id === openId) ?? null;
 
@@ -80,9 +85,6 @@ export function GameItemsScreen({ scope: initial }: { scope: string }) {
   return (
     <Screen gap={12} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       <Stack.Screen options={{ headerRight: () => (data ? <Badge label={t('rewards.rewardsSection.coins', { coins: formatNumber(data.coins) })} tone="primary" /> : null) }} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {scopes.map((s) => <Chip key={s} label={s === 'global' ? t('rewards.leaderboard.global') : labels.scope(s)} selected={scope === s} onPress={() => { setScope(s); setNotice(null); }} />)}
-      </ScrollView>
       {notice ? <Notice tone={notice.tone} message={notice.message} /> : null}
       {q.isPending ? <LoadingState layout="list" count={4} /> : null}
       {q.isError ? <ErrorState message={q.error.message} onRetry={() => void q.refetch()} /> : null}

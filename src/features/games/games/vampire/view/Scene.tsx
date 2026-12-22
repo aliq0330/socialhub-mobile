@@ -90,6 +90,10 @@ function Bat({ y, delay, size, length, w }: { y: number; delay: number; size: nu
   return <Animated.View style={[{ position: 'absolute', left: 0, top: 0 }, box]}><Svg width={size} height={size * 0.6} viewBox="0 0 50 30"><Path d="M25 12L22 7L20 12C14 2 6 4 0 8C6 10 7 14 8 18C13 14 17 16 20 22L25 28L30 22C33 16 37 14 42 18C43 14 44 10 50 8C44 4 36 2 30 12L28 7Z" fill="#120A22" /></Svg></Animated.View>;
 }
 
+/** One still picture of a place (the store): dusk, so that a small picture still shows the place. */
+const DUSK: Tone = { sky: ['#2B1E66', '#7A46AE', '#F08A8A'], far: '#6A3F92', mid: '#38206A', near: '#1A0E36', window: '#FFD479', ground: ['#2A1848', '#150B28'] };
+export const PlacePicture = ({ scene }: { scene: string }) => <Land tone={DUSK} id={`still-${scene}`} scene={scene} stars />;
+
 /** The sky and the village behind the players. `night` moves the moon and the sun and changes the light. */
 export const Scene = memo(function Scene({ night, moon, scene, bats, motion, w, top }: { night: boolean; moon: string; scene: string; bats: boolean; motion: boolean; w: number; /** Lower edge of the bar at the top. */ top: number }) {
   const n = useSharedValue(night ? 1 : 0);

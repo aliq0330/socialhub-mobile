@@ -1,3 +1,5 @@
+import { storeAchievements, storeItems, storeMissions, storeScopes, storeSlotNames } from './gameStores.ts';
+
 export default {
   rewardsSection: {
     coins: '{{coins}} jeton',
@@ -5,6 +7,7 @@ export default {
     achievements: 'Başarımlar',
   },
   achievements: {
+    ...storeAchievements,
     first_race: { title: 'Işıklar söndü', description: 'Bir çevrimiçi yarışa katılın' },
     first_win: { title: 'İlk zafer', description: 'Bir çevrimiçi yarışı kazanın' },
     podiums_10: { title: 'Podyumun müdavimi', description: '10 kez ilk üçte bitirin' },
@@ -44,6 +47,7 @@ export default {
     unlocked: '{{item}} açıldı.',
   },
   items: {
+    ...storeItems,
     racing_paint_neon_pink: 'Neon pembe',
     racing_paint_neon_cyan: 'Neon camgöbeği',
     racing_paint_chrome: 'Krom',
@@ -119,6 +123,7 @@ export default {
     invalidBoard: 'Böyle bir sıralama yok.',
   },
   scopes: {
+    ...storeScopes,
     global: 'SocialHub (tüm oyunlar)',
     racing: 'Racing',
     trivia: 'Bil Bakalım',
@@ -128,6 +133,7 @@ export default {
     okey: 'Okey',
   },
   slots: {
+    ...storeSlotNames,
     vehicle: 'Arabalar',
     paint: 'Boyalar',
     wheels: 'Jantlar',
@@ -179,7 +185,6 @@ export default {
     equip: 'Kuşan',
     unequip: 'Çıkar',
     wearOnProfile: 'Profilde göster',
-    garage: 'Garaj',
     itemsButton: 'Öğeler ({{owned}}/{{total}})',
     filter: {
       all: 'Tümü',
@@ -326,6 +331,7 @@ export default {
     achievement: 'Başarım: {{title}}',
   },
   missions: {
+    ...storeMissions,
     none: 'Şu anda görev yok',
     claimed: '+{{xp}} XP · +{{coins}} jeton',
     reward: '+{{xp}} XP · +{{coins}} jeton',

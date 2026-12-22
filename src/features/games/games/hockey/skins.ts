@@ -13,3 +13,13 @@ export const MOODS: Readonly<Record<string, Mood>> = {
   royal: { ice: '#3A1B66', ice2: '#2B1250', lines: '#FFD667', hole: '#5E3496', body: '#1E0D38', rail: '#C99A3C', tube: '#FFD667', far: '#FF5C8A', top: '#07020F', low: '#4A1F7A', carpet: ['#1C0C36', '#FFD667', '#B07CFF'], glow: 0.38, power: 1.85, key: '#FFEBC2', rim: '#C79BFF', shine: 0.8, stars: true, puck: '#FFD23F', gloss: 0.15 },
 };
 export const PAINT: Readonly<Record<string, string>> = { red: '#FF3B4E', orange: '#FF8A1E', green: '#2EE07A', pink: '#FF4FC3', gold: '#FFCE2E', blue: '#2E8BFF', cyan: '#27E3F5', violet: '#A45CFF', coral: '#FF7F6A', white: '#F4F7FF', lime: '#B9FF3C' };
+
+/** Turned outlines of the mallets: share of its radius, height over the ice. The physics never look at them. */
+export const MALLETS: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
+  classic: [[0, 0.004], [0.94, 0.004], [1, 0.012], [1, 0.03], [0.95, 0.038], [0.8, 0.04], [0.5, 0.036], [0.4, 0.045], [0.36, 0.072], [0.42, 0.09], [0.44, 0.1], [0.38, 0.112], [0.2, 0.118], [0, 0.119]],
+  flat: [[0, 0.004], [0.94, 0.004], [1, 0.012], [1, 0.036], [0.94, 0.046], [0.72, 0.046], [0.66, 0.036], [0.46, 0.036], [0.42, 0.05], [0.3, 0.056], [0, 0.057]],
+  crown: [[0, 0.004], [0.94, 0.004], [1, 0.012], [1, 0.028], [0.92, 0.036], [0.4, 0.04], [0.3, 0.062], [0.34, 0.082], [0.5, 0.104], [0.52, 0.112], [0.44, 0.112], [0.3, 0.09], [0, 0.088]],
+  // From the store (docs/GAME-STORE.md).
+  dome: [[0, 0.004], [0.94, 0.004], [1, 0.012], [1, 0.026], [0.96, 0.044], [0.86, 0.064], [0.68, 0.084], [0.44, 0.099], [0.2, 0.106], [0, 0.107]],
+  star: [[0, 0.004], [0.94, 0.004], [1, 0.012], [1, 0.028], [0.92, 0.038], [0.5, 0.04], [0.3, 0.05], [0.2, 0.07], [0.22, 0.082], [0.36, 0.094], [0.4, 0.106], [0.34, 0.118], [0.2, 0.126], [0, 0.128]],
+};

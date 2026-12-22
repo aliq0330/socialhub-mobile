@@ -9,6 +9,7 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Avatar, Button, Chip, ListGroup, ListRow, Notice, Screen, SearchField, SectionHeader, Sheet, Text, TextField } from '@/shared/components';
 
 import { GameCard } from '../components/Covers';
+import { StoreBanner } from '../shop/StoreBanner';
 import { PlayerBar, QuickMatchCard, RewardShortcuts } from '../components/GamesHeader';
 import { RoomRow } from '../components/RoomRow';
 import { GAME_MANIFESTS } from '../engine/catalog';
@@ -126,6 +127,7 @@ export function GamesHomeScreen() {
       {catalog.isError ? <Notice tone="error" message={catalog.error.message} /> : null}
 
       <RewardShortcuts />
+      <StoreBanner />
 
       {quick ? (
         <QuickMatchCard

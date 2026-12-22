@@ -27,3 +27,5 @@ export const CLOTHS: Readonly<Record<string, { a: string; b: string; tint: strin
   black: { a: '#15161B', b: '#24262E', tint: '#33363F' },
   gold: { a: '#5A3E0A', b: '#8A6216', tint: '#B8861F' },
 };
+export type TileLook = (typeof TILE_LOOKS)[string];
+export type RackLook = (typeof RACKS)[string];
