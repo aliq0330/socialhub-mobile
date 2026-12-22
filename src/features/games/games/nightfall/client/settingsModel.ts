@@ -4,6 +4,7 @@
  */
 import { MAP_IDS, type MapChoice } from '../engine/map.ts';
 import { BOT_LEVELS, type BotLevel } from '../engine/protocol.ts';
+import { LAYOUT_SLOTS, cleanLayouts, type HudLayout } from './layout.ts';
 
 export type QualityPreset = 'ultra' | 'high' | 'medium' | 'low' | 'verylow' | 'custom';
 export const QUALITY_PRESETS: Exclude<QualityPreset, 'custom'>[] = ['ultra', 'high', 'medium', 'low', 'verylow'];
@@ -59,6 +60,9 @@ export interface ControlSettings {
   leftHanded: boolean;
   /** Aim-down-sights by holding the button instead of tapping. */
   holdToAim: boolean;
+  /** The player's own arrangements of buttons and panels (layout.ts), and which one is played with. */
+  layouts: HudLayout[];
+  layout: number;
 }
 
 export interface AudioSettings {
@@ -141,6 +145,8 @@ export function defaultSettings(platform = 'ios', screenPixels = 1_000_000): Nig
       buttonScale: 1,
       leftHanded: false,
       holdToAim: false,
+      layouts: Array.from({ length: LAYOUT_SLOTS }, () => ({})),
+      layout: 0,
     },
     audio: { master: 0.9, effects: 1, ambience: 0.7, ui: 0.8, music: 0.6 },
     gameplay: { fov: 80, crosshairColor: 'green', crosshairSize: 1, showMinimap: true, teamSize: 4, botLevel: 'medium', map: 'any', haptics: true },
@@ -206,6 +212,8 @@ export function sanitizeSettings(raw: unknown, base: NightfallSettings = default
       buttonScale: num(c.buttonScale, 0.75, 1.4, bc.buttonScale),
       leftHanded: bool(c.leftHanded, bc.leftHanded),
       holdToAim: bool(c.holdToAim, bc.holdToAim),
+      layouts: cleanLayouts(c.layouts, bc.layouts),
+      layout: Math.round(num(c.layout, 0, LAYOUT_SLOTS - 1, bc.layout)),
     },
     audio: {
       master: num(a.master, 0, 1, base.audio.master),

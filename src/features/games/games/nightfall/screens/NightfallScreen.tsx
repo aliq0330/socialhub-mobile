@@ -14,6 +14,7 @@ import { useNightfallHud } from '../client/hud.ts';
 import { useNightfallMusic } from '../client/music.ts';
 import { NightfallClient, useNightfallNet } from '../client/net.ts';
 import { useNightfallSettings } from '../client/settingsStore.ts';
+import { LayoutScreen } from '../components/HudEditor.tsx';
 import { LoadoutView } from '../components/LoadoutView.tsx';
 import { MatchView } from '../components/MatchView.tsx';
 import { CareerView, HowToView, LobbyView, MenuView, PracticeView, ResultsView, type MenuPage } from '../components/MenuViews.tsx';
@@ -53,6 +54,8 @@ export function NightfallScreen() {
   const [token, setToken] = useState<string | null>(null);
   const [showResults, setShowResults] = useState(false);
   const recorded = useRef<object | null>(null);
+  /** Back from the arrangement screen: the settings open where they were left. */
+  const [fromLayout, setFromLayout] = useState(false);
 
   useEffect(() => {
     void load();
@@ -106,6 +109,8 @@ export function NightfallScreen() {
   useNightfallMusic(inMatch ? (ticking ? 'tension' : null) : 'menu');
   if (inMatch) return <MatchView client={client} onLeft={() => setPage('home')} />;
 
+  if (page === 'layout' && status !== 'lobby' && !(over && showResults)) return <LayoutScreen onClose={() => setPage('settings')} />;
+
   let title = t('nightfall.title');
   let content: React.ReactNode;
   let back: (() => void) | null = null;
@@ -124,8 +129,14 @@ export function NightfallScreen() {
     back = () => setPage('home');
   } else if (page === 'settings') {
     title = t('nightfall.settings.title');
-    content = <SettingsPanel />;
-    back = () => setPage('home');
+    content = <SettingsPanel initial={fromLayout ? 'controls' : undefined} onEditLayout={() => {
+      setFromLayout(true);
+      setPage('layout');
+    }} />;
+    back = () => {
+      setFromLayout(false);
+      setPage('home');
+    };
   } else if (page === 'career') {
     title = t('nightfall.career.title');
     content = <CareerView />;

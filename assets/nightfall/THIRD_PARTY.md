@@ -3,7 +3,7 @@
 Every file under `assets/nightfall/` comes from a source listed here. All outside sources are **CC0 1.0 (public domain dedication)**: no attribution
 is required, it is given anyway; the rest is this project's own work. Nothing was taken from another game. The source files are not committed; only the built output is.
 Rebuild: `tools/nightfall/build_models.mjs`, `tools/nightfall/build_textures.py`, `tools/nightfall/build_audio.py`, then
-`tools/nightfall/build_sound_design.py`; `build_soldiers.mjs`, `build_soldier_textures.py`; `build_map_props.py`, `build_map_pictures.py`, `build_mountains.py`, `build_trees.py`; `bake_light.mts`, then `build_pictures.py` (each file's header says how).
+`tools/nightfall/build_sound_design.py`; `build_soldiers.mjs`, `add_twist.mjs`, `build_soldier_textures.py`; `build_map_props.py`, `build_map_pictures.py`, `build_mountains.py`, `build_trees.py`; `bake_light.mts`, then `build_pictures.py` (each file's header says how).
 Checked on 2026-12-18, the soldiers on 2026-12-22 (each licence was read on the source page or in the pack's `License.txt`).
 
 ## 3D models (`models/`)

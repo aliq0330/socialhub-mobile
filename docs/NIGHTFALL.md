@@ -121,13 +121,13 @@ src/features/games/games/nightfall/
                (authoritative match), matchmaker, netclient (clock, interpolation, prediction + reconciliation)
   client/      net.ts (WebSocket client, reconnect, zustand UI store), input.ts, useKeyboardMouse.ts, useGyroAim.ts + gyroMath.ts (pure), audio.ts
                (expo-audio, 3D panning by position and distance), settingsModel.ts / settingsStore.ts (persisted settings,
-               loadouts, career), hud.ts (HUD frame store), orientation.ts (landscape lock), feel.ts (pure: what a hit, shot, landing or
+               loadouts, career), layout.ts (pure: where buttons and panels sit), hud.ts (HUD frame store), orientation.ts (landscape lock), feel.ts (pure: what a hit, shot, landing or
                explosion does to the head and the ears), haptics.ts, music.ts
   render/      three.js: world + dressing (decals, cables, windows, skyline), sky, baked (light pictures in the materials), post
                (bloom, grading, hit look), characters (four soldiers) + limbs (arm and leg IK) + grips (hand points per weapon),
                rig + poseRate (cheap skeletons), lamps, viewmodel (gloved arms and weapon) + weaponLook, effects + surface (which way a wall faces), hero (menu scene),
                preview (3D weapon showroom), view (camera, quality), loader / textures / assetFiles
-  components/  NightfallStage (GL view + 30 Hz input loop), NightfallHud, TouchControls, BuyMenu, Scoreboard, LoadoutView,
+  components/  NightfallStage (GL view + 30 Hz input loop), NightfallHud, TouchControls, HudEditor (button layout), BuyMenu, Scoreboard, LoadoutView,
                SettingsPanel, MapPicker, MenuHero (live 3D menu scene), MenuViews (menu, lobby, results, career, how to play), MatchView
   screens/     NightfallScreen (route screen: menu → lobby → match → results)
 server/nightfall/   Node WebSocket server (hub.ts, server.ts), esbuild bundle
@@ -156,6 +156,12 @@ events; the stage reads them every frame. Wire format and authority: `docs/NIGHT
   shooting to aim), small second fire button next to the joystick, aim (hold or tap, setting), reload, switch weapon, use (lights up where
   you can plant or defuse), jump, crouch (toggle). Top right: quick buy (your loadout), buy menu, scoreboard, pause menu. Dead: "Next
   player" to change the teammate you watch. Two fingers work at once (react-native-gesture-handler).
+- **Button layout** (`components/HudEditor.tsx`, rules in `client/layout.ts`; Settings → Controls, or the pause menu of a match): every button and
+  panel is dragged where the player wants it (it lines up with the others), with its own size (60-180 %) and visibility (15-100 %); with nothing
+  selected the sliders change all buttons. The left fire button, quick buy, minimap, score and kill feed can be hidden; what the game cannot be
+  played or left without cannot. Three saved layouts, ready-made ones for two (default), three and four fingers, fine arrows, undo, reset per item, a warning when
+  buttons overlap. Only changes are stored, as shares of the screen, so a layout fits another phone; items always stay wholly on the screen,
+  and the left-handed setting mirrors the buttons. A new button or panel must be added to `layout.ts` (it then appears in the editor).
 - **Gyroscope aim** (expo-sensors): on/off, sensitivity, separate aiming sensitivity, horizontal and vertical each on/off, invert each,
   The mapping comes from gravity (accelerometer), not from a screen-orientation flag: yaw = rotation about the world's vertical, pitch = rotation about the screen's horizontal axis, so it is right in both landscape directions and portrait (`client/gyroMath.ts`, tested with the physical cases).
 - **Menus over the match** (pause, buy, settings) are plain views (`components/MatchSheet.tsx`), not native Modals: an iOS Modal is another view controller with its own orientation and turned the locked landscape screen (Expo Go closed when settings opened).
@@ -170,7 +176,7 @@ Graphics: presets Ultra / High / Medium / Low / Very low and Custom (changing an
 (web with a large screen: High, other web: Medium, iPhone: Medium, Android: Low), resolution scale 50-100 %, shadows off/low/high, textures
 low/high, rain-smoke-particle amount, wet reflections, number of moving lights (0-8), view distance 50-160 m, anti-aliasing, FPS limit
 30/45/60/unlimited, brightness, finishing effects (bloom, grading, hit look; off on Low and Very low), automatic quality drop (three 2-second windows below 72 % of the target frame rate lower the preset by one step), FPS and
-ping display. Controls: look sensitivity, aiming sensitivity, invert Y, button size, left-handed layout, hold-to-aim, gyroscope (§4).
+ping display. Controls: look sensitivity, aiming sensitivity, invert Y, button layout (§4), button size, left-handed layout, hold-to-aim, gyroscope (§4).
 Sound: master, effects, ambience, interface, music. Gameplay: vibration (phones), field of view 60-100°, crosshair colour and size, minimap. Game server address.
 Reset to defaults (keeps name and server). Loadouts per side and the career numbers (matches, wins, losses, draws, kills, deaths, K/D,
 headshots, damage, plants, defuses, MVPs) are stored on the device too and never sent anywhere.
@@ -195,6 +201,14 @@ headshots, damage, plants, defuses, MVPs) are stored on the device too and never
   distance; wet or dry steps, rain, thunder. Menu music, and a 40 s track that rises with the planted bomb. Music and hit tones are original.
 - **No hitches:** everything is loaded and drawn once behind a black curtain ("Preparing the scene") before the match shows, so nothing is
   compiled or uploaded in a fight.
+- **How soldiers and hands hold a weapon** (`render/characters.ts`, `viewmodel.ts`, `limbs.ts`, `grips.ts`): back, neck and head are led to fixed
+  world turns that follow the aim, on top of the clip's own pose. three.js writes a bone only when its clip changes it, so anything added to a bone
+  must start from the clip's pose again: always go through `rig.animate`, or the turn piles up (soldiers whose chest spun round and folded,
+  found 2026-12-22). The wrist goes where the palm lies on the measured grip; the roll of the hand is shared between the elbow (40 %) and two extra
+  forearm bones, else the skin at the wrist is wrung thin. Those bones are put into the soldier files by `tools/nightfall/add_twist.mjs` (run it after
+  `build_soldiers.mjs`; a test checks they are there).
+- **Looking at poses:** `node tools/nightfall/preview/poses.cjs <out> [sheet]` draws contact sheets (standing 0.5-33 s, all weapons, moving, aiming, reload,
+  first-person hands from four sides); `hero.cjs` draws the menu scene over time and `hero.jpg`. Look at them after any change to these files.
 - **HUD:** health and armour, money, ammo and weapon slots, round clock and score, alive counts, bomb state, kill feed, crosshair that opens with
   the real spread, hit marker, kill note, damage direction, plant/defuse progress, minimap, scoreboard, round banners.
 - **Menu:** the four soldiers in the live scene; a still picture of it (`hero.jpg`) on the low presets and until the scene is ready.
@@ -250,6 +264,7 @@ Also in PROJECT_PROGRESS.md section 10bn.
 | Bots and range on the real server code | local build of `server/nightfall` (esbuild bundle) and a WebSocket client: `solo` training → `match` with `mode: training`, 8 bots in the roster, 360 snapshots in 12 s; `solo` bots/hard → lobby `mode: bots, level: hard`, ready, match after the 5 s countdown with 7 bots | works (local, no phone) |
 | Blue hour look (2026-12-22) | web export + Playwright (Turkish) against a local server: menu scene, loadout, training range (buy, aim, hits, headshots, streak), a match against hard bots (damage, death, spectating, next round) | works, no page errors; desktop software rendering, not a performance figure |
 | Maps Red Bazaar and Glacier Base (2026-12-22) | `NF_MAP=bazaar` / `glacier` `live-match.mjs 4 2 22` (4 separate clients, local server, one drops and rejoins); `maps.test.ts`; web export + Playwright (Turkish): picker, bot room, match on both maps; old app with new server and new app with old server | both matches 7/7 PASS (9.8 min each, 7-0 and 7-1); no page errors; desktop software rendering |
+| Poses and button layout (2026-12-22) | `limbs.test.ts` (400 frames without drift, forearm roll, forearm bones in all six files), `layout.test.ts` (5 screens, 3 ready-made layouts, left-handed); contact sheets of all poses; menu scene over 24 s; web export + Playwright (touch, 844x390 Turkish, 667x375 English) with a local server: editor from the settings and from the pause menu of a running training match, drag, size, visibility, undo, ready-made layouts, hide, save, then firing with the new layout | pass, no page errors; one finger at a time, desktop software rendering |
 | Phone (Expo Go) | – | **not done** |
 | Render deployment | – | **not done** (needs the owner's Render account, §"Deploying on Render" in NIGHTFALL-SERVER.md) |
 
