@@ -113,7 +113,7 @@ export function TriviaView({ session, me, playing, offset, act, pending, onLeave
   };
 
   let status = { text: t('games.trivia.answered', { count: v.answered.length, total: session.active.length }), color: colors.textSecondary };
-  if (!reveal && v.myChoice !== null) status = { text: t('games.trivia.yourAnswer'), color: colors.primaryInk };
+  if (!reveal && v.myChoice !== null) status = { ...status, color: colors.primaryInk };
   else if (reveal && playing && v.myChoice === null) status = { text: t('games.trivia.noAnswer'), color: colors.textSecondary };
   else if (reveal && playing && v.myChoice === v.correct) status = { text: t('games.trivia.correct', { points: v.myPoints ?? 0 }), color: colors.success };
   else if (reveal && playing) status = { text: t('games.trivia.wrong'), color: colors.danger };

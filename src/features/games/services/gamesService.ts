@@ -1,7 +1,7 @@
 import type { ServiceResult } from '../../../shared/utils/result.ts';
 import type {
   ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
-  LeaderboardScope, QueueEntry, RoomSnapshot, Visibility,
+  LeaderboardScope, QueueEntry, RoomMessage, RoomSnapshot, Visibility,
 } from '../engine/types.ts';
 import type { SubwayBoard, SubwayMode, SubwayPeriod, SubwaySubmitResult } from '../games/subway/room.ts';
 import type { GhostPacket } from '../games/subway/engine/ghost.ts';
@@ -106,6 +106,13 @@ export interface GamesService {
   racingSetCar(roomId: string, car: { vehicleId: string; paint: number }): Promise<ServiceResult<true>>;
   /** The ghost topic of a racing room (same private topic and rules as subwayGhosts): my car out, the other drivers in. */
   racingGhosts(roomId: string, onPacket: (raw: unknown) => void): { send(packet: RacingGhostPacket): void; close(): void };
+
+  /** The room's chat, oldest first, only the lines after `after` (server: game_room_chat; joined people only). */
+  roomChat(roomId: string, after: number): Promise<ServiceResult<RoomMessage[]>>;
+  /** Writes one line. `clientId` makes a retry harmless. */
+  say(roomId: string, body: string, clientId: string): Promise<ServiceResult<number>>;
+  /** Average quick-match waiting time in seconds by game id, over the last week (server: game_match_wait). */
+  matchWait(): Promise<ServiceResult<Record<string, number>>>;
 
   /** Realtime "changed" hints for one room (private topic `game:<room id>`). Returns the unsubscribe function. */
   subscribeRoom(roomId: string, handlers: { onChange(): void; onStatus(status: RealtimeStatus): void }): () => void;

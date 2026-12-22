@@ -12,10 +12,10 @@ import type { TypographyVariant } from './tokens';
 
 const LookContext = createContext<GameLook | null>(null);
 
-/** Text sizes drawn in the game's display typeface; running text stays in the system font (it must be readable at 13-15 pt). */
+/** Text sizes drawn in the game's display typeface; running text stays in the app font (it must be readable at 13-15 pt). */
 const DISPLAY: readonly TypographyVariant[] = ['display', 'title', 'heading', 'subheading'];
 
-/** `family` is null until the typeface is loaded (or if it cannot be): titles use the system font meanwhile, nothing waits for it. */
+/** `family` is null until the typeface is loaded (or if it cannot be): titles use the app font meanwhile, nothing waits for it. */
 export function buildLookTheme(look: GameLook, family: string | null): Theme {
   const base = look.isDark ? themes.dark : themes.light;
   const typography = { ...base.typography };
@@ -56,7 +56,7 @@ function LookScope({ look, children }: { look: GameLook; children: ReactNode }) 
 
 /**
  * Weight of big numbers and short shouts (score, clock, GO!) in style factories: the game's display typeface when a look with a loaded
- * typeface is on, otherwise the heavy system font. Never set `fontWeight` next to it (Android falls back to the system font then).
+ * typeface is on, otherwise the heavy app font. Never set `fontWeight` next to it (Android falls back to the system font then).
  */
 export function displayText(t: Theme): TextStyle {
   const family = t.typography.title.fontFamily;

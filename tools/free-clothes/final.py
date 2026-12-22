@@ -37,6 +37,8 @@ def skin(R,p,f,slot):
         W=np.zeros((len(q),nj)); 
         for s,m in((q[:,0]>0,'Left'),(q[:,0]<=0,'Right')):
             a=J(m+'Foot'); b=J(m+'ToeBase'); ok=np.where(BW[:,a]+BW[:,b]>.7)[0]; d,i=cKDTree(B.pos[ok]).query(q[s],k=6); w=1/(d+2e-3); w/=w.sum(1,keepdims=True); X=(BW[ok][i]*w[...,None]).sum(1); Y=np.zeros_like(X); Y[:,[a,b]]=X[:,[a,b]]; W[s]=Y
+            if q[:,1].max()>.32:  # the shaft of a high boot bends with the leg, not with the foot
+                c=[J(m+x) for x in('UpLeg','Leg','Foot')]; ok=np.where(BW[:,c].sum(1)>.7)[0]; d,i=cKDTree(B.pos[ok]).query(q[s],k=6); w=1/(d+2e-3); w/=w.sum(1,keepdims=True); X=(BW[ok][i]*w[...,None]).sum(1); Z=np.zeros_like(X); Z[:,c]=X[:,c]; Z/=Z.sum(1,keepdims=True); k=np.clip((q[s][:,1:2]-.1)/.1,0,1); Y=Y/np.maximum(Y.sum(1,keepdims=True),1e-9); W[s]=Y*(1-k)+Z*k
     else:
         cp,d,fi=trimesh.proximity.closest_point(R.mesh,q); T=B.idx[fi]; b=np.clip(trimesh.triangles.points_to_barycentric(B.pos[T],cp),0,1); W=(BW[T]*b[...,None]).sum(1)
     e=np.concatenate([g[:,[0,1]],g[:,[1,2]],g[:,[2,0]]]); d,i=cKDTree(q).query(q,k=min(6,len(q))); j=np.repeat(np.arange(len(q)),i.shape[1]-1); m=d[:,1:].ravel()<.006; e=np.concatenate([e,e[:,::-1],np.stack([j[m],i[:,1:].ravel()[m]],1)]); e=np.unique(e,axis=0)
@@ -47,17 +49,21 @@ def top4(W):
     i=np.argsort(-W,1)[:,:4]; w=np.take_along_axis(W,i,1); w/=w.sum(1,keepdims=True); q=np.floor(w*255).astype(int); q[:,0]+=255-q.sum(1); return i.astype(np.uint8),q.astype(np.uint8)
 def dirs(n):
     i=np.arange(n); y=1-2*(i+.5)/n; r=np.sqrt(1-y*y); t=i*np.pi*(3-5**.5); return np.stack([np.cos(t)*r,y,np.sin(t)*r],1)
+def rim(p,f):
+    """How high a shoe may hide the leg: .2 for a shoe, just under the lowest point of its opening for a high boot."""
+    if p[:,1].max()<=.32: return .2
+    q,g,_=weld(p,f); E=np.sort(np.r_[g[:,[0,1]],g[:,[1,2]],g[:,[2,0]]],1); u,c=np.unique(E,axis=0,return_counts=True); y=q[np.unique(u[c==1]),1]; y=y[y>.55*p[:,1].max()]; return (np.percentile(y,4) if len(y) else p[:,1].max()-.1)-.02
 def hides(R,p,f,slot,opt={}):
     B=R.B; n=len(B.pos); J=B.names.index; dom=np.array(B.names)[B.J[np.arange(n),B.W.argmax(1)]]; arm=np.array([bool(re.search('(Arm|Hand)',x)) for x in dom]); x,y,z=B.pos.T
     ax=B.jp['LeftArm'][0]
-    allow={'top':~np.isin(dom,['LeftHand','RightHand'])&(np.abs(x)<(.7 if R.sex=='male' else .68)),'bottom':~arm&~np.isin(dom,['LeftFoot','LeftToeBase','RightFoot','RightToeBase']),'shoes':y<.2,'hair':(dom=='Head')&((y>EYE[R.sex]+.035)|(z<B.jp['Head'][2]-.01))}[slot]
-    reach={'top':.1,'bottom':.13,'shoes':.09,'hair':.3}[slot]; margin={'top':.022,'bottom':.022,'shoes':.008,'hair':.035}[slot]
-    m=trimesh.Trimesh(p,f,process=False); D=dirs(48); ids=np.where(allow)[0]; soft=slot in('top','bottom'); cosmin=.4 if soft else .2
+    allow={'top':~np.isin(dom,['LeftHand','RightHand'])&(np.abs(x)<(.7 if R.sex=='male' else .68)),'full':~np.isin(dom,['LeftHand','RightHand'])&(np.abs(x)<(.7 if R.sex=='male' else .68))&(bool(opt.get('feet'))|~np.isin(dom,['LeftFoot','LeftToeBase','RightFoot','RightToeBase'])),'bottom':~arm&~np.isin(dom,['LeftFoot','LeftToeBase','RightFoot','RightToeBase']),'shoes':y<rim(p,f),'hair':(dom=='Head')&((y>EYE[R.sex]+.035)|(z<B.jp['Head'][2]-.01))}[slot]
+    reach={'full':opt.get('reach',.13),'top':.1,'bottom':.13,'shoes':.13 if p[:,1].max()>.32 else .09,'hair':.3}[slot]; margin={'full':.022,'top':.022,'bottom':.022,'shoes':.008,'hair':.035}[slot]
+    m=trimesh.Trimesh(p,f,process=False); D=dirs(48); ids=np.where(allow)[0]; soft=slot in('top','bottom','full'); cosmin=.4 if soft else .2
     hit=np.zeros(len(ids)); tot=np.zeros(len(ids))
     for d in list(D)+[None]:
         c=np.ones(len(ids)) if d is None else B.nor[ids]@d; s=c>cosmin; o=B.pos[ids[s]]+B.nor[ids[s]]*.0005; dv=B.nor[ids[s]] if d is None else np.repeat(d[None],len(o),0)
         loc,ir,_=m.ray.intersects_location(o,dv,multiple_hits=False); h=np.zeros(len(o),bool); dd=np.linalg.norm(loc-o[ir],axis=1); h[ir[dd<reach]]=True; w=3 if d is None else 1; hit[s]+=h*w; tot[s]+=w
-    back={'top':.014,'bottom':.014,'shoes':.03,'hair':0}[slot]; out=np.zeros(len(ids),bool)
+    back={'full':.014,'top':.014,'bottom':.014,'shoes':.03,'hair':0}[slot]; out=np.zeros(len(ids),bool)
     if back:
         loc,ir,_=m.ray.intersects_location(B.pos[ids]+B.nor[ids]*.0005,-B.nor[ids],multiple_hits=False); out[ir[np.linalg.norm(loc-B.pos[ids][ir],axis=1)<back]]=True
     r=np.where(out,1.,hit/tot); cov=np.zeros(n,bool); cov[ids]=r>(.8 if soft else opt.get('hide',.8) if slot=='shoes' else .97)
@@ -71,8 +77,8 @@ def hides(R,p,f,slot,opt={}):
         q_,g_,inv_=weld(B.pos,B.idx); cq=np.ones(len(q_),bool); np.logical_and.at(cq,inv_,cov); g2=g_[~cq[g_].any(1)]
         A_=sp.csr_matrix((np.ones(len(g2)*2),(np.r_[g2[:,0],g2[:,1]],np.r_[g2[:,1],g2[:,2]])),shape=(len(q_),)*2); _,l_=connected_components(A_,False); n_=np.bincount(l_); ext=np.zeros(len(n_))
         for a_ in range(3): lo_=np.full(len(n_),9.); hi_=np.full(len(n_),-9.); np.minimum.at(lo_,l_,q_[:,a_]); np.maximum.at(hi_,l_,q_[:,a_]); ext=np.maximum(ext,hi_-lo_)
-        gm=trimesh.Trimesh(p,f,process=False).bounds; small=(ext<.11)[l_]&(~cq); near=cKDTree(p).query(q_)[0]<.05; cq|=small&near; al_=np.zeros(n,bool); al_[ids]=True; cov|=cq[inv_]&(al_|(near[inv_]&(slot=='top')&(np.abs(x)<.68)))
-    if slot=='top':
+        gm=trimesh.Trimesh(p,f,process=False).bounds; small=(ext<.11)[l_]&(~cq); near=cKDTree(p).query(q_)[0]<.05; cq|=small&near; al_=np.zeros(n,bool); al_[ids]=True; cov|=cq[inv_]&(al_|(near[inv_]&(slot in('top','full'))&(np.abs(x)<.68)))
+    if slot in('top','full') and not opt.get('sleeveless'):
         ay=B.jp['LeftArm'][1]; pit=(np.abs(x)>ax-.05)&(np.abs(x)<ax+.075)&(y<ay+.0)&(y>ay-.18); cov|=pit&(cKDTree(p).query(B.pos)[0]<.05)
     margin=np.where(arm[cov]&(np.abs(x[cov])>ax+.05),.035,margin)
     if cov.any() and not cov.all(): d=cKDTree(B.pos[~cov]).query(B.pos[cov])[0]; k=np.where(cov)[0]; cov[k[d<margin]]=False
@@ -138,7 +144,7 @@ def bleed(im,al):
     if not k.any() or k.all(): return im
     i=edt(~k,return_distances=False,return_indices=True); return Image.fromarray(x[i[0],i[1]])
 def pictures(a,out,opt,slot):
-    S=opt.get('size',1024 if slot in('top','bottom') else 512); SN=opt.get('nsize',512); t=opt.get('tex') or a['mat'].get('diffuseTexture'); um=usedmask(a,S); used=np.asarray(um)>0; al=None
+    S=opt.get('size',1024 if slot in('top','bottom','full') else 512); SN=opt.get('nsize',512); t=opt.get('tex') or a['mat'].get('diffuseTexture'); um=usedmask(a,S); used=np.asarray(um)>0; al=None
     if t: im=Image.open(os.path.join(a['dir'],t)).convert('RGBA').resize((S,S),Image.LANCZOS)
     else:
         c=[float(v) for v in a['mat'].get('diffuseColor','.8 .8 .8').split()]; im=Image.new('RGBA',(S,S),tuple(int(v*255) for v in c)+(255,))
@@ -189,20 +195,20 @@ def subset(a,keep):
 def build(sex,slot,name,id_,opt={},outdir='q'):
     R=reg(sex); a=load(name,sex)
     if opt.get('part'): a=opt['part'](a) if callable(opt['part']) else PARTS[opt['part']](a)
-    lim=opt.get('tris',9500 if slot=='hair' else 7000)
+    lim=opt.get('tris',{'hair':9500,'full':9500}.get(slot,7000))
     if len(a['f'])>lim*1.05: a=simplify(a,lim)
     p=transport(R,a,kind=slot,smooth=opt.get('smooth',(.2 if sex=='male' else .07) if slot=='shoes' else .02))
     if opt.get('scale'): c=p.mean(0); p=(p-c)*np.array(opt['scale'])+c
     if opt.get('move'): p=p+np.array(opt['move'])
-    if opt.get('len'): y0=opt.get('len_from',{'top':1.36,'bottom':.9}.get(slot,1.6)); m=p[:,1]<y0; p[m,1]=y0-(y0-p[m,1])*opt['len']
+    if opt.get('len'): y0=opt.get('len_from',{'top':1.36,'full':1.36,'bottom':.9}.get(slot,1.6)); m=p[:,1]<y0; p[m,1]=y0-(y0-p[m,1])*opt['len']
     while len(a['f'])<opt.get('subd',1900): p,a=subdivide(p,a)
-    e=np.full(len(p),opt.get('ease',{'top':.007,'bottom':.005,'shoes':.001,'hair':.004}[slot])); t=cKDTree(R.B.pos)
+    e=np.full(len(p),opt.get('ease',{'full':.007,'top':.007,'bottom':.005,'shoes':.001,'hair':.004}[slot])); t=cKDTree(R.B.pos)
     def env(kind,add,cap):
         f_=f'{WORK}/env_{kind}_{sex}.npy'
         if not os.path.exists(f_): return
         E=np.load(f_); x=np.minimum(E[t.query(p,k=3)[1]].max(1),cap); np.maximum(e,np.where(x>0,x+add,0),out=e)
     if slot=='top' and not opt.get('tucked'): env('bottom',.004,.02)
-    if slot=='bottom' and not opt.get('slim'): env('shoes',.008,.034)
+    if slot in('bottom','full') and not opt.get('slim'): env('shoes',.008,.034)
     if slot=='hair': m=p[:,1]<R.B.jp['Neck'][1]+.05; e[m]=opt.get('back',.03)
     if slot=='shoes':
         lo=p[:,1].min(); y1=.03; m=p[:,1]<y1
@@ -220,7 +226,7 @@ def build(sex,slot,name,id_,opt={},outdir='q'):
     W=skin(R,p,a['f'],slot); fl=hides(R,p,a['f'],slot,opt); look=dict(wrap='clamp',roughness=opt.get('rough',{'shoes':.6,'hair':.7}.get(slot,.88)),metalness=0)
     uv=a['vt'][a['ft']]; 
     if (uv.max()>1.001 or uv.min()<-.001): look['wrap']='repeat'
-    if slot=='bottom' and p[:,1].min()<.2 and not opt.get('slim'):
+    if slot in('bottom','full') and p[:,1].min()<.2 and not opt.get('slim'):
         # a long loose leg: whatever a boot has above its hem is not drawn (runtime/bodyMask.ts, clipAbove)
         q_,g_,_i=weld(p,a['f']); E_=np.sort(np.r_[g_[:,[0,1]],g_[:,[1,2]],g_[:,[2,0]]],1); u_,c_=np.unique(E_,axis=0,return_counts=True); yy=q_[np.unique(u_[c_==1]),1]; yy=yy[yy<p[:,1].min()+.09]; look['hem']=round(float(np.percentile(yy,90)) if len(yy) else float(p[:,1].min()+.03),3)
     o=f'{outdir}/{id_}'; al=pictures(a,o,opt,slot)
@@ -249,7 +255,7 @@ def uvsplit(a,up):
     for c in np.unique(l): m=l==c; keep[m]=(y[m].mean()>1.02)==up
     return subset(a,keep)
 PARTS={k:(lambda a,k=k:split(a,k)) for k in('up','down','nosock','nosock2','upnocuff')}; PARTS['uvup']=lambda a:uvsplit(a,True); PARTS['uvdown']=lambda a:uvsplit(a,False)
-CAMS={'top':[dict(az=20,at='chest',d=2.9),dict(az=200,at='chest',d=2.9)],'bottom':[dict(az=20,y=.55,d=3.4),dict(az=200,y=.55,d=3.4)],'shoes':[dict(az=35,el=20,at='feet',d=1.5),dict(az=100,el=8,at='feet',d=1.5)],'hair':[dict(az=20,at='head',d=1.7,dy=.02),dict(az=150,at='head',d=1.7,dy=.02)]}
+CAMS={'full':[dict(az=20,y=.95,d=4.8),dict(az=200,y=.95,d=4.8)],'top':[dict(az=20,at='chest',d=2.9),dict(az=200,at='chest',d=2.9)],'bottom':[dict(az=20,y=.55,d=3.4),dict(az=200,y=.55,d=3.4)],'shoes':[dict(az=35,el=20,at='feet',d=1.5),dict(az=100,el=8,at='feet',d=1.5)],'hair':[dict(az=20,at='head',d=1.7,dy=.02),dict(az=150,at='head',d=1.7,dy=.02)]}
 def item(o): 
     it=dict(glb=f'/w/{o}.glb',base=f'/w/{o}_base.jpg',normal=f'/w/{o}_normal.jpg')
     if os.path.exists(f'{o}_alpha.png'): it['alpha']=f'/w/{o}_alpha.png'

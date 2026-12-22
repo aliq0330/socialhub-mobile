@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
-import { Card, EmptyState, ErrorState, LoadingState, Screen, Text } from '@/shared/components';
+import { useTheme } from '@/core/theme';
+import { EmptyState, ErrorState, LoadingState, Screen, Text } from '@/shared/components';
 
+import { staffRank } from '../domain/policy';
 import { useModerationUser, useStaffRole } from '../hooks/useModeration';
 import type { StaffRole } from '../types';
 import { SignInRequired } from './Bits';
@@ -20,29 +21,29 @@ export function AdminGate({ min = 'moderator', children }: { min?: StaffRole; ch
   if (!live) return <Screen><SignInRequired /></Screen>;
   if (role.isPending) return <Screen><LoadingState layout="list" count={3} /></Screen>;
   if (role.isError) return <Screen><ErrorState message={role.error.message} onRetry={() => void role.refetch()} /></Screen>;
-  if (!role.data || (min === 'admin' && role.data !== 'admin')) {
+  if (!role.data || staffRank(role.data) < staffRank(min)) {
     return <Screen><EmptyState icon="lock-closed-outline" title={t('moderation.admin.noAccessTitle')} description={t('moderation.admin.noAccessBody')} /></Screen>;
   }
   return <>{children(role.data)}</>;
 }
 
-const createStyles = (t: Theme) => ({
-  grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
-  cell: { flexGrow: 1, flexBasis: '45%' as const, minWidth: 140 },
-});
-
-/** A wrapping grid of number + label tiles (the dashboard, economy overview). */
+/** Number + label tiles, two to a row (the panel's start, the economy overview). */
 export function StatGrid({ items }: { items: ReadonlyArray<{ key: string; label: string; value: number; onPress?: () => void }> }) {
-  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
   return (
-    <View style={styles.grid}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
       {items.map((i) => (
-        <View key={i.key} style={styles.cell}>
-          <Card onPress={i.onPress} accessibilityLabel={i.label}>
-            <Text variant="title">{formatNumber(i.value)}</Text>
-            <Text variant="caption" tone="secondary" numberOfLines={2}>{i.label}</Text>
-          </Card>
-        </View>
+        <Pressable
+          key={i.key}
+          accessibilityRole={i.onPress ? 'button' : 'text'}
+          accessibilityLabel={`${formatNumber(i.value)} ${i.label}`}
+          onPress={i.onPress}
+          disabled={!i.onPress}
+          style={{ flexGrow: 1, flexBasis: '45%', padding: 14, borderRadius: 22, backgroundColor: colors.surface }}
+        >
+          <Text variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 28, lineHeight: 34, letterSpacing: -1, fontVariant: ['tabular-nums'] }}>{formatNumber(i.value)}</Text>
+          <Text variant="caption" tone="secondary" numberOfLines={2} style={{ fontSize: 11, lineHeight: 15 }}>{i.label}</Text>
+        </Pressable>
       ))}
     </View>
   );

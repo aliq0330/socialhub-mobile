@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View, type DimensionValue } from 'react-native';
 
-import { useTheme } from '@/core/theme';
+import { useTheme, withAlpha } from '@/core/theme';
 
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
@@ -19,7 +19,7 @@ interface EarthTileProps {
   corner?: ReactNode;
 }
 
-/** Venue / category tile: a flat earth tone, a glyph top-left, the name and one line bottom-left, cream text on every tone. */
+/** Category tile: a flat tone, a glyph in a light square top-left, the name and one line bottom-left, white text on every tone. */
 export function EarthTile({ color, icon, title, subtitle, width, height, onPress, corner }: EarthTileProps) {
   const { colors } = useTheme();
   return (
@@ -30,7 +30,7 @@ export function EarthTile({ color, icon, title, subtitle, width, height, onPress
       style={({ pressed }) => ({
         width,
         height,
-        borderRadius: 20,
+        borderRadius: 24,
         backgroundColor: color,
         padding: 14,
         justifyContent: 'space-between',
@@ -39,7 +39,9 @@ export function EarthTile({ color, icon, title, subtitle, width, height, onPress
       })}
     >
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Icon name={icon} size={22} color={colors.onAccent} />
+        <View style={{ width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: withAlpha(colors.onAccent, 0.18) }}>
+          <Icon name={icon} size={22} color={colors.onAccent} />
+        </View>
         {corner}
       </View>
       <View>

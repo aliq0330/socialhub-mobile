@@ -6,6 +6,8 @@ export interface SignUpInput {
   password: string;
   username: string;
   displayName?: string;
+  /** When the person accepted the terms of use on the sign-up screen (kept in the account's metadata). */
+  acceptedTermsAt?: string;
 }
 
 export interface SignUpOutcome {

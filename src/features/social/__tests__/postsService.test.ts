@@ -154,6 +154,27 @@ describe('SupabasePostsService', () => {
     assert.deepEqual(f.calls[2]?.args, { p_post_id: 'p1', p_sort: 'newest', p_offset: 20, p_lim: 20 });
   });
 
+  it('a comment photo is uploaded into the post folder, sent with the comment, and removed again when the comment is refused', async () => {
+    const comment = { id: 'c2', post_id: 'p1', parent_id: null, author: person, reply_to: null, body: '', deleted: false, like_count: 0, reply_count: 0, liked_by_me: false, created_at: 't', edited_at: null, mine: true, image: { bucket: 'post-images', path: 'p1/u1/r1.jpg', width: 10, height: 20 } };
+    const ok = fake({ rpc: () => ({ data: comment }) });
+    const added = await ok.service.addComment({ id: 'c2', postId: 'p1', body: '', parentId: null, file: photo });
+    assert.ok(added.ok && added.value.image?.path === 'p1/u1/r1.jpg');
+    assert.equal(ok.uploads[0]?.url, 'https://x.supabase.co/storage/v1/object/post-images/p1/u1/r1.jpg');
+    assert.deepEqual(ok.calls[0]?.args, { p_id: 'c2', p_post_id: 'p1', p_body: '', p_parent_id: null, p_image: { path: 'p1/u1/r1.jpg', mime: 'image/jpeg', width: 10, height: 20 } });
+
+    const refused = fake({ rpc: () => ({ error: { message: 'rate_limited' } }) });
+    const r = await refused.service.addComment({ id: 'c3', postId: 'p1', body: 'x', parentId: null, file: photo });
+    assert.equal(r.ok, false);
+    assert.deepEqual(refused.removed, [{ bucket: 'post-images', paths: ['p1/u1/r1.jpg'] }]);
+  });
+
+  it('deleting my comment removes its photo file', async () => {
+    const f = fake({ rpc: () => ({ data: { ok: true, files: [{ bucket: 'post-images', path: 'p1/u1/r1.jpg' }] } }) });
+    const r = await f.service.removeComment('c2');
+    assert.ok(r.ok);
+    assert.deepEqual(f.removed, [{ bucket: 'post-images', paths: ['p1/u1/r1.jpg'] }]);
+  });
+
   it('signs urls per bucket', async () => {
     const f = fake();
     const urls = await f.service.signedUrls([{ bucket: 'post-images', path: 'a' }, { bucket: 'post-videos', path: 'b' }]);

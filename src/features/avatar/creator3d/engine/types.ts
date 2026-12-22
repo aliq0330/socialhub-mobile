@@ -12,8 +12,8 @@ import type { BrowColorId, EyeColorId, FaceValues, LipColorId } from './face.ts'
 export type Sex = 'male' | 'female';
 export const SEXES: readonly Sex[] = ['male', 'female'];
 
-/** Version 6: adds the wings. Version 5: adds the bottom, shoes and hair slots. Version 4: adds the face. Version 3: adds the worn top. Version 2: the two Meshy avatars. Version 1 (the old MakeHuman creator and the stylized bodies) is read as "this sex". */
-export const CREATOR_SCHEMA_VERSION = 6;
+/** Version 7: adds the face model (`faceId`). Version 6: adds the wings. Version 5: adds the bottom, shoes and hair slots. Version 4: adds the face. Version 3: adds the worn top. Version 2: the two Meshy avatars. Version 1 (the old MakeHuman creator and the stylized bodies) is read as "this sex". */
+export const CREATOR_SCHEMA_VERSION = 7;
 
 /** The clips in `assets/avatars/clips.glb` (names as they are in the file; shown to people through `avatarCreator.clip.<id>`). */
 export const AVATAR_CLIPS = [
@@ -118,6 +118,49 @@ export const CLOTH_IDS = [
   'male_hair_spiky',
   'male_hair_afro',
   'male_hair_slicked',
+  'male_top_knight',
+  'male_top_black_knight',
+  'male_hair_knight_helmet',
+  'male_top_spartan',
+  'male_hair_spartan_helmet',
+  'male_top_ninja',
+  'male_shoes_war_sandals',
+  'female_top_knight',
+  'female_top_black_knight',
+  'female_hair_knight_helmet',
+  'female_top_spartan',
+  'female_hair_spartan_helmet',
+  'female_top_ninja',
+  'female_shoes_war_sandals',
+  'male_hair_dark_helmet',
+  'female_hair_dragon_helmet',
+  'male_top_king',
+  'male_hair_king_crown',
+  'male_top_royal_guard',
+  'male_hair_chainmail_hood',
+  'male_top_viking_tunic',
+  'male_bottom_viking_trousers',
+  'male_shoes_viking_boots',
+  'male_hair_viking_helmet',
+  'male_top_wizard',
+  'male_hair_wizard_hat',
+  'male_top_monk',
+  'male_hair_monk_hood',
+  'female_top_queen',
+  'female_hair_queen_crown',
+  'female_top_princess',
+  'female_hair_princess_braid',
+  'female_top_viking_tunic',
+  'female_bottom_viking_trousers',
+  'female_shoes_fur_boots',
+  'female_hair_viking_helmet',
+  'female_top_witch',
+  'female_hair_witch_hat',
+  'female_top_goddess',
+  'female_hair_goddess_bun',
+  'female_shoes_gold_sandals',
+  'female_top_elf',
+  'female_hair_elf_hair',
 ] as const;
 export type ClothId = (typeof CLOTH_IDS)[number];
 
@@ -132,6 +175,13 @@ export type ClothSlot = (typeof CLOTH_SLOTS)[number];
 export const WING_IDS = ['celestial'] as const;
 export type WingId = (typeof WING_IDS)[number];
 
+/**
+ * The other faces in `assets/avatars/faces/` (data: shown to people through `avatarCreator.faceModel.<id>`). A face belongs to one body and
+ * replaces the front of its head (`engine/faceModels.ts`); the face the body was made with has no id.
+ */
+export const FACE_IDS = ['male_soft', 'male_sharp', 'male_stubble', 'male_slim', 'female_mature', 'female_sweet', 'female_fierce', 'female_round'] as const;
+export type FaceId = (typeof FACE_IDS)[number];
+
 export interface AvatarCreatorConfig {
   schemaVersion: number;
   sex: Sex;
@@ -144,6 +194,8 @@ export interface AvatarCreatorConfig {
   hair?: ClothId;
   /** The wings on the back; absent = none. They fit both bodies, so a change of body keeps them. */
   wings?: WingId;
+  /** The face model; absent = the face the body was made with. Only a face made for this sex is kept. */
+  faceId?: FaceId;
   /** Face sliders (-1..1, 0 = as made; zeros are not stored). Absent = the face as made. */
   face?: FaceValues;
   /** Absent = the painted colour. */

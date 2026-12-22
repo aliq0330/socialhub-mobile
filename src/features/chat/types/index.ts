@@ -183,3 +183,10 @@ export interface OutgoingMessage {
   files?: PickedFile[];
   mentions?: string[];
 }
+
+/** What a group invite link leads to, shown before joining. */
+export interface InvitePreview {
+  title: string;
+  members: number;
+  sample: { userId: string; name: string; avatarUrl: string | null }[];
+}

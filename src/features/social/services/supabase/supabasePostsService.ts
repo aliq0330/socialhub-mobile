@@ -3,12 +3,12 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { call, mapResult, type RpcClient } from '../../../../shared/utils/rpc.ts';
 import { chatError } from '../../../../shared/utils/messagingErrors.ts';
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
-import { mapComment, mapComments, mapCommunities, mapDeletedFiles, mapLike, mapPost, mapPosts, mapTrending } from '../../domain/mappers.ts';
+import { mapComment, mapComments, mapCommunities, mapDeletedFiles, mapLike, mapPost, mapPosts, mapTagStats, mapTrending } from '../../domain/mappers.ts';
 import { BUCKET_FOR, extensionFor, mediaKind, validateDraft, validateMedia } from '../../domain/validation.ts';
-import type { PickedMedia, Post, PostCursor, UploadedMedia } from '../../types/index.ts';
+import type { PickedMedia, Post, PostComment, PostCursor, UploadedMedia } from '../../types/index.ts';
 import { COMMENT_PAGE_SIZE, PAGE_SIZE, REPLY_PAGE_SIZE, type PostsService, type PublishInput } from '../postsService.ts';
 
-export type PostsClient = RpcClient & Pick<SupabaseClient, 'auth' | 'storage'>;
+export type PostsClient = RpcClient & Pick<SupabaseClient, 'auth' | 'storage' | 'from'>;
 
 export interface UploadRequest {
   url: string;
@@ -65,6 +65,18 @@ export class SupabasePostsService implements PostsService {
   trending(limit = 10) {
     return mapResult(this.rpc('trending_tags', { p_lim: limit }), mapTrending);
   }
+  tagStats(tag: string) {
+    return mapResult(this.rpc('tag_stats', { p_tag: tag }), mapTagStats);
+  }
+
+  async followTag(tag: string, follow: boolean): Promise<ServiceResult<true>> {
+    const user = (await this.deps.client.auth.getSession()).data.session?.user.id;
+    if (!user) return failed('not_signed_in');
+    const table = this.deps.client.from('tag_follows');
+    const { error } = follow ? await table.insert({ user_id: user, tag }) : await table.delete().eq('user_id', user).eq('tag', tag);
+    // Following a tag you already follow is fine.
+    return error && error.code !== '23505' ? failed('unknown') : ok(true as const);
+  }
   myCommunities() {
     return mapResult(this.rpc('my_post_communities'), mapCommunities);
   }
@@ -109,8 +121,14 @@ export class SupabasePostsService implements PostsService {
         p_media: uploaded.map((u) => ({ bucket: u.bucket, path: u.path, mime: u.mime, size: u.size, width: u.width ?? null, height: u.height ?? null, duration_ms: u.durationMs ?? null })),
       }),
     );
-    if (!created.ok) await this.removeFiles(uploaded);
-    return created;
+    if (!created.ok) {
+      await this.removeFiles(uploaded);
+      return created;
+    }
+    if (!input.venueId) return created;
+    // The venue tag is an extra on top of a post that already exists: if it cannot be saved, the post still stands.
+    const tagged = await this.requirePost(this.rpc('set_post_venue', { p_id: created.value.id, p_venue: input.venueId }));
+    return tagged.ok ? tagged : created;
   }
 
   private async upload(file: PickedMedia, postId: string, userId: string, token: string, onProgress: (fraction: number) => void): Promise<ServiceResult<UploadedMedia>> {
@@ -176,15 +194,30 @@ export class SupabasePostsService implements PostsService {
     const comment = mapComment(result.value);
     return comment ? ok(comment) : failed<NonNullable<typeof comment>>('unknown');
   }
-  addComment(input: { id: string; postId: string; body: string; parentId: string | null }) {
-    return this.requireComment(this.rpc('add_comment', { p_id: input.id, p_post_id: input.postId, p_body: input.body.trim(), p_parent_id: input.parentId }));
+  async addComment(input: { id: string; postId: string; body: string; parentId: string | null; file?: PickedMedia | null }): Promise<ServiceResult<PostComment>> {
+    const args = { p_id: input.id, p_post_id: input.postId, p_body: input.body.trim(), p_parent_id: input.parentId };
+    const file = input.file;
+    // Without a photo the call is the one every database version understands.
+    if (!file) return this.requireComment(this.rpc('add_comment', args));
+    const bad = validateMedia(file);
+    if (bad || mediaKind(file.mime) !== 'image') return failed(bad === 'file_too_large' ? 'file_too_large' : 'unsupported_type');
+    const session = (await this.deps.client.auth.getSession()).data.session;
+    if (!session) return failed('not_signed_in');
+    const uploaded = await this.upload(file, input.postId, session.user.id, session.access_token, () => undefined);
+    if (!uploaded.ok) return uploaded;
+    const image = { path: uploaded.value.path, mime: uploaded.value.mime, width: uploaded.value.width ?? null, height: uploaded.value.height ?? null };
+    const created = await this.requireComment(this.rpc('add_comment', { ...args, p_image: image }));
+    if (!created.ok) await this.removeFiles([uploaded.value]);
+    return created;
   }
   editComment(id: string, body: string) {
     return this.requireComment(this.rpc('edit_comment', { p_id: id, p_body: body.trim() }));
   }
   async removeComment(id: string): Promise<ServiceResult<true>> {
     const result = await this.rpc<unknown>('delete_comment', { p_id: id });
-    return result.ok ? ok(true as const) : result;
+    if (!result.ok) return result;
+    await this.removeFiles(mapDeletedFiles(result.value));
+    return ok(true as const);
   }
   setCommentLike(id: string, liked: boolean) {
     return mapResult(this.rpc('set_comment_like', { p_id: id, p_liked: liked }), mapLike);

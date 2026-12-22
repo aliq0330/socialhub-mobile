@@ -1,149 +1,141 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 
+import { useCurrentUserId } from '@/features/account/public';
+import { useGameCareer } from '@/features/rewards';
 import { ROUTES } from '@/core/config';
-import { useT } from '@/core/i18n';
+import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Avatar, Badge, Button, Card, EmptyState, GradientCover, Icon, LookArt, Notice, Screen, Text, type IconName } from '@/shared/components';
-import { useAccentColor } from '@/shared/hooks';
+import { venueCardArt } from '@/core/venueArt';
+import { Avatar, Button, Card, EmptyState, ListGroup, ListRow, Notice, Screen, SectionHeader, Sheet, StatCell, Text } from '@/shared/components';
 
-import { defaultSettings } from '../engine/catalog';
-import { GAME_CATEGORIES } from '../engine/types';
-import { gameLook } from '../games/looks';
-import { gameRegistry } from '../games/registry';
-import { useGameAction, useGameCatalog, useLeaderboard } from '../hooks/gameQueries';
-import { CATEGORY_LABEL, gameTexts, personName } from '../labels';
+import { RoomRow } from '../components/RoomRow';
+import { useGameAction, useGameCatalog, useLeaderboard, useOpenRooms } from '../hooks/gameQueries';
+import { gameTexts, personName } from '../labels';
 import { gamesService } from '../services';
 
 const createStyles = (t: Theme) => ({
-  gap: { gap: t.spacing.lg },
-  cover: { height: 150, padding: t.spacing.md, alignItems: 'flex-start' as const, justifyContent: 'flex-end' as const },
-  inner: { gap: t.spacing.md, padding: t.spacing.lg },
-  meta: { flexDirection: 'row' as const, gap: t.spacing.sm, alignItems: 'center' as const },
-  rule: { flexDirection: 'row' as const, gap: t.spacing.sm, alignItems: 'flex-start' as const },
-  ruleText: { flex: 1 },
-  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, minHeight: 40 },
-  name: { flex: 1 },
-  section: { gap: t.spacing.sm },
+  picture: { width: '100%' as const, height: 220, borderRadius: 28, backgroundColor: t.colors.surface },
+  stats: { flexDirection: 'row' as const, gap: 8 },
+  footer: { flexDirection: 'row' as const, gap: 10 },
+  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 48 },
+  grow: { flex: 1, minWidth: 0 },
 });
 
+/** The venue picture each game is shown with. */
+const ART: Record<string, string> = { trivia: 'shopping-mall', word_chain: 'cafe', memory: 'home', subway: 'park', racing: 'stadium' };
+
+/** One game: what it is, my numbers in it, open rooms and ranking, then playing (quick match or a new room). */
 export function GameDetailScreen({ gameId }: { gameId: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const me = useCurrentUserId();
   const catalog = useGameCatalog();
   const top = useLeaderboard(gameId, 'week', 'global');
+  const open = useOpenRooms(gameId);
+  const career = useGameCareer(gameId);
   const action = useGameAction();
   const [error, setError] = useState<string | null>(null);
+  const [showRooms, setShowRooms] = useState(false);
   const game = catalog.data?.find((g) => g.id === gameId);
-  const accent = useAccentColor(game ? GAME_CATEGORIES.indexOf(game.category) : 0);
+  const texts = gameTexts(gameId);
 
-  if (catalog.isPending) return <Screen><Text variant="body" tone="secondary">{t('games.play.updating')}</Text></Screen>;
-  if (!game || !gameRegistry.has(gameId)) {
-    return <Screen><EmptyState icon="game-controller-outline" title={t('games.detail.notFound')} actionLabel={t('games.results.backToGames')} onAction={() => router.replace(ROUTES.games)} /></Screen>;
-  }
-  const look = gameLook(game.id);
-  const texts = gameTexts(game.id);
+  if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
+  if (!me) return <Screen><Notice tone="info" title={t('games.home.signInTitle')} message={t('games.home.signInMessage')} /></Screen>;
+  if (catalog.isSuccess && !game) return <Screen><EmptyState icon="gamepad" title={t('games.detail.notFound')} /></Screen>;
+  if (!game) return <Screen>{catalog.isError ? <Notice tone="error" message={catalog.error.message} /> : null}</Screen>;
+
   const range = game.minPlayers === game.maxPlayers ? String(game.minPlayers) : `${game.minPlayers}–${game.maxPlayers}`;
+  const multi = game.maxPlayers > 1;
+  const waiting = (open.data ?? []).length;
+  const myRank = (top.data ?? []).find((r) => r.isMe)?.rank;
+  const progress = career.data?.progress;
 
-  const playSolo = async () => {
+  const run = async (call: () => ReturnType<typeof gamesService.joinRoom>) => {
     setError(null);
     try {
-      const roomId = await action.run(() =>
-        gamesService.createRoom({ gameId, name: t('games.create.defaultName', { name: texts.name }), visibility: 'private', maxPlayers: 1, minPlayers: 1, settings: defaultSettings(gameId), allowSpectators: false }),
-      );
-      await action.run(() => gamesService.start(roomId));
-      router.push(ROUTES.gameRoom(roomId));
+      const roomId = await action.run(call);
+      if (roomId) router.push(ROUTES.gameRoom(roomId));
     } catch (e) {
       setError(e instanceof Error ? e.message : t('games.errors.unknown'));
     }
   };
+  const playSolo = () => run(async () => {
+    const room = await gamesService.createRoom({ gameId, name: t('games.create.defaultName', { name: texts.name }), visibility: 'private', maxPlayers: 1, minPlayers: 1, settings: {}, allowSpectators: false });
+    if (!room.ok) return room;
+    const started = await gamesService.start(room.value);
+    return started.ok ? room : started;
+  });
 
   return (
-    <Screen refreshing={catalog.isRefetching} onRefresh={() => void catalog.refetch()}>
-      <View style={styles.gap}>
-        <Card padded={false}>
-          {look ? (
-            <View style={styles.cover}>
-              <LookArt look={look} />
-              <Badge label={CATEGORY_LABEL[game.category]} />
-            </View>
-          ) : (
-            <GradientCover color={accent} icon={game.icon as IconName} height={110}>
-              <Badge label={CATEGORY_LABEL[game.category]} />
-            </GradientCover>
-          )}
-          <View style={styles.inner}>
-            <Text variant="title">{texts.name}</Text>
-            <Text variant="body" tone="secondary">{texts.description}</Text>
-            <View style={styles.meta}>
-              <Icon name="people-outline" tone="secondary" />
-              <Text variant="body">{`${t('games.detail.players')}: ${t('games.card.players', { count: game.maxPlayers, range })}`}</Text>
-            </View>
-            <View style={styles.meta}>
-              <Icon name="time-outline" tone="secondary" />
-              <Text variant="body">{`${t('games.detail.duration')}: ${t('games.card.minutes', { count: game.estimatedMinutes })}`}</Text>
-            </View>
-            <View style={styles.meta}>
-              <Icon name="pricetag-outline" tone="secondary" />
-              <Text variant="body">{`${t('games.detail.category')}: ${CATEGORY_LABEL[game.category]}`}</Text>
-            </View>
-          </View>
-        </Card>
-
-        {error ? <Notice tone="error" message={error} /> : null}
-        {game.maxPlayers > 1 ? <Button label={t('games.detail.quickMatch')} icon="flash" onPress={() => router.push(ROUTES.gameMatch(gameId))} /> : null}
-        <Button label={t('games.detail.createRoom')} icon="add-circle-outline" variant="secondary" onPress={() => router.push(ROUTES.gameNew(gameId))} />
-        {game.maxPlayers > 1 ? (
-          <View style={styles.section}>
-            <Button label={t('games.detail.playWithFriends')} icon="people-outline" variant="secondary" onPress={() => router.push(ROUTES.gameNew(gameId, 'private'))} />
-            <Text variant="caption" tone="secondary">{t('games.detail.playWithFriendsHint')}</Text>
-          </View>
-        ) : null}
-        {game.minPlayers === 1 ? <Button label={t('games.detail.playSolo')} icon="person-outline" variant="secondary" loading={action.isPending} onPress={() => void playSolo()} /> : null}
-        {gameId === 'subway' ? (
-          // The race also has a solo time trial (no room) and its own time-based leaderboards.
-          <>
-            <Button label={t('games.subway.detail.solo')} icon="person-outline" variant="secondary" onPress={() => router.push(ROUTES.gameSolo('subway'))} />
-            <Button label={t('games.subway.board.open')} icon="trophy-outline" variant="secondary" onPress={() => router.push(ROUTES.subwayLeaderboard())} />
-          </>
-        ) : null}
-        {gameId === 'racing' ? (
-          // Racing also has a practice mode on the phone alone (no room, no ranking).
-          <>
-            <Button label={t('games.racingRoom.detail.practice')} icon="person-outline" variant="secondary" onPress={() => router.push(ROUTES.gameSolo('racing'))} />
-            <Button label={t('games.racingRoom.detail.board')} icon="trophy-outline" variant="secondary" onPress={() => router.push(ROUTES.racingLeaderboard())} />
-          </>
-        ) : null}
-
-        <Card>
-          <View style={styles.section}>
-            <Text variant="subheading">{t('games.detail.rules')}</Text>
-            {texts.rules.map((r, i) => (
-              <View key={i} style={styles.rule}>
-                <Icon name="checkmark-circle-outline" tone="accent" size={18} />
-                <Text variant="body" style={styles.ruleText}>{r}</Text>
-              </View>
-            ))}
-          </View>
-        </Card>
-
-        <Card>
-          <View style={styles.section}>
-            <Text variant="subheading">{t('games.detail.topPlayers')}</Text>
-            {top.isSuccess && top.data.length === 0 ? <Text variant="body" tone="secondary">{t('games.detail.noScores')}</Text> : null}
-            {(top.data ?? []).slice(0, 5).map((r) => (
-              <View key={r.userId} style={styles.row}>
-                <Text variant="bodyStrong">{t('games.results.rank', { rank: r.rank })}</Text>
-                <Avatar name={personName(r.user)} uri={r.user?.avatarUrl ?? null} size={28} />
-                <Text variant={r.isMe ? 'bodyStrong' : 'body'} numberOfLines={1} style={styles.name}>{personName(r.user)}</Text>
-                <Text variant="bodyStrong">{t('games.results.points', { count: r.totalScore })}</Text>
-              </View>
-            ))}
-            <Button label={t('games.detail.seeLeaderboard')} variant="ghost" compact onPress={() => router.push(ROUTES.gameLeaderboard)} />
-          </View>
-        </Card>
+    <Screen
+      refreshing={catalog.isRefetching}
+      onRefresh={() => void Promise.all([catalog.refetch(), open.refetch(), top.refetch(), career.refetch()])}
+      footer={
+        <View style={styles.footer}>
+          <Button label={t('games.detail.shortCreate')} variant="secondary" flex onPress={() => router.push(ROUTES.gameNew(gameId))} />
+          {multi ? <Button label={t('games.detail.quickPlay')} icon="play" flex onPress={() => router.push(ROUTES.gameMatch(gameId))} /> : null}
+        </View>
+      }
+    >
+      <Image source={venueCardArt(ART[gameId] ?? 'game-arcade')} resizeMode="cover" style={styles.picture} accessibilityIgnoresInvertColors />
+      <View>
+        <Text variant="display" accessibilityRole="header" style={{ fontSize: 32, lineHeight: 40 }}>{texts.name}</Text>
+        <Text variant="body" tone="secondary" style={{ fontSize: 13 }}>{t('games.detail.meta', { range, count: game.estimatedMinutes })}</Text>
       </View>
+      <View style={styles.stats}>
+        <StatCell value={formatNumber(progress?.games ?? 0)} label={t('games.detail.statGames')} />
+        <StatCell value={formatNumber(progress?.wins ?? 0)} label={t('games.detail.statWins')} />
+        <StatCell value={formatNumber(progress?.level ?? 1)} label={t('games.detail.statLevel')} />
+      </View>
+      <Card>
+        <Text variant="body" style={{ fontSize: 13 }}>{texts.description}</Text>
+      </Card>
+      {error ? <Notice tone="error" message={error} /> : null}
+      <ListGroup>
+        <ListRow
+          icon="people"
+          title={t('games.detail.openRooms')}
+          subtitle={waiting > 0 ? t('games.detail.openRoomsCount', { count: waiting }) : t('games.detail.noOpenRooms')}
+          onPress={() => setShowRooms(true)}
+        />
+        <ListRow icon="trophy" title={t('games.detail.ranking')} subtitle={myRank ? t('games.detail.myRank', { rank: myRank }) : t('games.detail.noRank')} onPress={() => router.push(ROUTES.gameLeaderboardFor(gameId))} />
+      </ListGroup>
+
+      {game.minPlayers === 1 ? <Button label={t('games.detail.playSolo')} variant="secondary" loading={action.isPending} onPress={() => void playSolo()} /> : null}
+      {gameId === 'subway' ? <Button label={t('games.subway.detail.solo')} variant="secondary" onPress={() => router.push(ROUTES.gameSolo('subway'))} /> : null}
+      {gameId === 'racing' ? <Button label={t('games.racingRoom.detail.practice')} variant="secondary" onPress={() => router.push(ROUTES.gameSolo('racing'))} /> : null}
+
+      <SectionHeader flush title={t('games.detail.rules')} />
+      <ListGroup>
+        {texts.rules.map((r, i) => (
+          <View key={i} style={[styles.row, { paddingVertical: 12 }]}>
+            <Text variant="bodyStrong" tone="accent">{formatNumber(i + 1)}</Text>
+            <Text variant="body" style={[styles.grow, { fontSize: 13 }]}>{r}</Text>
+          </View>
+        ))}
+      </ListGroup>
+
+      {(top.data ?? []).length > 0 ? (
+        <>
+          <SectionHeader flush title={t('games.detail.topPlayers')} />
+          <ListGroup>
+            {(top.data ?? []).slice(0, 3).map((r) => (
+              <ListRow key={r.userId} leading={<Avatar name={personName(r.user)} uri={r.user?.avatarUrl ?? null} size={40} />} title={personName(r.user)} subtitle={t('games.results.points', { count: r.totalScore })} />
+            ))}
+          </ListGroup>
+        </>
+      ) : null}
+
+      <Sheet visible={showRooms} title={t('games.detail.openRooms')} onClose={() => setShowRooms(false)}>
+        <View style={{ paddingBottom: 8 }}>
+          {waiting === 0 ? <Text variant="body" tone="secondary">{t('games.home.noOpenRooms')}</Text> : null}
+          {(open.data ?? []).map((r) => (
+            <RoomRow key={r.id} room={r} actionLabel={t('games.home.join')} onPress={() => { setShowRooms(false); void run(() => gamesService.joinRoom(r.id, false)); }} />
+          ))}
+        </View>
+      </Sheet>
     </Screen>
   );
 }

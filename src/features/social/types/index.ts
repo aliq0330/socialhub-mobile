@@ -32,6 +32,8 @@ export interface Post {
   body: string;
   visibility: PostVisibility;
   community: CommunityRef | null;
+  /** The venue the author tagged the post with (a venue type id), if any. */
+  venueId: string | null;
   media: PostMedia[];
   likeCount: number;
   commentCount: number;
@@ -44,6 +46,13 @@ export interface Post {
   canModerate: boolean;
 }
 
+export interface CommentImage {
+  bucket: string;
+  path: string;
+  width: number | null;
+  height: number | null;
+}
+
 export interface PostComment {
   id: string;
   postId: string;
@@ -54,6 +63,8 @@ export interface PostComment {
   /** Who a reply answers (shown as "@name"). */
   replyTo: PersonRef | null;
   body: string;
+  /** A photo attached to the comment (a private file, shown from a signed URL). */
+  image: CommentImage | null;
   /** Emptied by its author or a moderator; kept only because replies hang under it. */
   deleted: boolean;
   likeCount: number;
@@ -64,6 +75,14 @@ export interface PostComment {
   mine: boolean;
   /** Community staff of a higher rank than the author may remove it (decided by the database, `can_moderate`). */
   canModerate: boolean;
+}
+
+/** What a tag page shows above its posts, counted over what the person may see. */
+export interface TagStats {
+  posts: number;
+  people: number;
+  today: number;
+  following: boolean;
 }
 
 export interface TrendingTag {

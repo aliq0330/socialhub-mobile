@@ -15,6 +15,8 @@ export const communityKeys = {
   requests: (id: string) => [...communityKeys.all, 'requests', id] as const,
   invites: (id: string) => [...communityKeys.all, 'invites', id] as const,
   reports: (id: string) => [...communityKeys.all, 'reports', id] as const,
+  previews: (id: string) => [...communityKeys.all, 'previews', id] as const,
+  images: (paths: string) => [...communityKeys.all, 'images', paths] as const,
   myInvites: () => [...communityKeys.all, 'myInvites'] as const,
 };
 
@@ -52,4 +54,20 @@ export function useCommunityChannels(id: string, enabled: boolean) {
 
 export function useCommunityMembers(id: string) {
   return useQuery({ queryKey: communityKeys.members(id), queryFn: async () => unwrap(await communityService.listMembers(id)) });
+}
+
+export function useChannelPreviews(id: string, enabled: boolean) {
+  return useQuery({ queryKey: communityKeys.previews(id), queryFn: async () => unwrap(await communityService.channelPreviews(id)), enabled });
+}
+
+/** Signed links for the covers and logos on screen; refreshed before they run out. */
+export function useCommunityImages(paths: ReadonlyArray<string | null | undefined>): Record<string, string> {
+  const wanted = [...new Set(paths.filter((p): p is string => !!p))].sort();
+  const query = useQuery({
+    queryKey: communityKeys.images(wanted.join('|')),
+    queryFn: async () => unwrap(await communityService.imageUrls(wanted)),
+    enabled: wanted.length > 0,
+    staleTime: 45 * 60_000,
+  });
+  return query.data ?? {};
 }

@@ -1,86 +1,105 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 
-import { useT, useTDynamic } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
+import { ROUTES } from '@/core/config';
+import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useCurrentUserId } from '@/features/account/public';
 import { assignableRoles, can, outranks } from '@/features/chat/public';
-import { Avatar, Badge, Button, ListItem, Notice, QueryBoundary, Screen } from '@/shared/components';
+import { ActionMenu, Avatar, Badge, IconButton, ListGroup, ListRow, Notice, QueryBoundary, Screen, SearchField, type MenuAction } from '@/shared/components';
+import { confirmAction } from '@/shared/utils/dialog';
 
 import { communityKeys, useCommunity, useCommunityMembers } from '../hooks/communityQueries';
 import { communityService } from '../services';
 import type { CommunityMember } from '../types';
 
-const createStyles = (t: Theme) => ({
-  actions: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm, paddingBottom: t.spacing.md },
-});
-
-/** The member list with role changes, mute, kick and ban. The buttons only mirror what the server will allow. */
+/** The member list: who runs the community first, then everyone else with the actions my role allows. */
 export function CommunityMembersScreen({ communityId }: { communityId: string }) {
   const t = useT();
   const td = useTDynamic();
-  const styles = useStyles(createStyles);
+  const router = useRouter();
   const queryClient = useQueryClient();
   const me = useCurrentUserId();
   const community = useCommunity(communityId);
   const members = useCommunityMembers(communityId);
-  const [open, setOpen] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<CommunityMember | null>(null);
   const [error, setError] = useState<string | null>(null);
   const myRole = community.data?.myRole ?? null;
-  const roleLabel = (role: string) => td(`messages.group.role${role.charAt(0).toUpperCase()}${role.slice(1)}`, role);
+  const roleLabel = (role: string) => (role === 'owner' ? t('communities.members.founder') : td(`messages.group.role${role.charAt(0).toUpperCase()}${role.slice(1)}`, role));
 
   const run = async (action: Promise<{ ok: true } | { ok: false; error: { message: string } }>) => {
     setError(null);
     const r = await action;
     if (!r.ok) setError(r.error.message);
-    else void queryClient.invalidateQueries({ queryKey: communityKeys.members(communityId) });
+    else void queryClient.invalidateQueries({ queryKey: communityKeys.all });
   };
-  const confirm = (title: string, action: () => void) =>
-    Alert.alert(title, undefined, [{ text: t('common.shared.cancel'), style: 'cancel' }, { text: t('communities.manage.confirm'), style: 'destructive', onPress: action }]);
+  const ask = (title: string, action: () => void) =>
+    confirmAction({ title, message: '', confirmLabel: t('communities.manage.confirm'), cancelLabel: t('common.shared.cancel'), destructive: true, onConfirm: action });
 
-  const controls = (m: CommunityMember) => {
-    if (m.userId === me || !outranks(myRole, m.role)) return null;
-    const roles = assignableRoles('community', myRole).filter((r) => r !== m.role);
+  const actionsFor = (m: CommunityMember): MenuAction[] => {
+    const list: MenuAction[] = [{ key: 'profile', label: t('communities.members.profile'), icon: 'person-outline', onPress: () => router.push(ROUTES.user(m.username)) }];
+    if (m.userId === me || !outranks(myRole, m.role)) return list;
+    const manage = can('community', myRole, 'manage_members');
+    if (m.status === 'banned') {
+      if (manage) list.push({ key: 'unban', label: t('communities.members.unban'), icon: 'check', onPress: () => void run(communityService.unban(communityId, m.userId)) });
+      return list;
+    }
+    for (const r of assignableRoles('community', myRole)) {
+      if (r !== m.role) list.push({ key: r, label: t('communities.members.setRole', { role: roleLabel(r) }), icon: 'shield', onPress: () => void run(communityService.setRole(communityId, m.userId, r)) });
+    }
     const muted = m.mutedUntil !== null && new Date(m.mutedUntil).getTime() > Date.now();
+    if (can('community', myRole, 'mute_members')) list.push({ key: 'mute', label: muted ? t('communities.members.unmute') : t('communities.members.mute'), icon: 'volume-off', onPress: () => void run(communityService.mute(communityId, m.userId, muted ? 0 : 60)) });
+    if (manage) {
+      list.push({ key: 'kick', label: t('communities.members.kick'), icon: 'exit', danger: true, onPress: () => ask(t('communities.members.kick'), () => void run(communityService.kick(communityId, m.userId))) });
+      list.push({ key: 'ban', label: t('communities.members.ban'), icon: 'ban', danger: true, onPress: () => ask(t('communities.members.ban'), () => void run(communityService.ban(communityId, m.userId))) });
+    }
+    return list;
+  };
+
+  const term = search.trim().toLocaleLowerCase();
+  const row = (m: CommunityMember, staff: boolean) => {
+    const name = m.displayName ?? m.username;
     return (
-      <View style={styles.actions}>
-        {m.status === 'active' ? roles.map((r) => <Button key={r} compact variant="secondary" label={t('communities.members.setRole', { role: roleLabel(r) })} onPress={() => void run(communityService.setRole(communityId, m.userId, r))} />) : null}
-        {m.status === 'active' && can('community', myRole, 'mute_members') ? (
-          <Button compact variant="secondary" label={muted ? t('communities.members.unmute') : t('communities.members.mute')} onPress={() => void run(communityService.mute(communityId, m.userId, muted ? 0 : 60))} />
-        ) : null}
-        {m.status === 'active' && can('community', myRole, 'manage_members') ? (
-          <>
-            <Button compact variant="secondary" label={t('communities.members.kick')} onPress={() => confirm(t('communities.members.kick'), () => void run(communityService.kick(communityId, m.userId)))} />
-            <Button compact variant="secondary" label={t('communities.members.ban')} onPress={() => confirm(t('communities.members.ban'), () => void run(communityService.ban(communityId, m.userId)))} />
-          </>
-        ) : null}
-        {m.status === 'banned' && can('community', myRole, 'manage_members') ? <Button compact variant="secondary" label={t('communities.members.unban')} onPress={() => void run(communityService.unban(communityId, m.userId))} /> : null}
-      </View>
+      <ListRow
+        key={m.userId}
+        title={name}
+        subtitle={`@${m.username}`}
+        leading={<Avatar name={name} userId={m.userId} uri={m.avatarUrl} size={44} />}
+        chevron={false}
+        onPress={() => router.push(ROUTES.user(m.username))}
+        trailing={
+          staff && (m.userId === me || !outranks(myRole, m.role)) ? (
+            <Badge tone="primary" label={roleLabel(m.role)} />
+          ) : (
+            <IconButton icon="more" label={t('communities.members.options', { name })} onPress={() => setSelected(m)} />
+          )
+        }
+      />
     );
   };
 
   return (
     <Screen refreshing={members.isRefetching} onRefresh={() => void members.refetch()}>
+      <SearchField value={search} onChangeText={setSearch} placeholder={t('communities.members.search')} />
       {error ? <Notice tone="error" message={error} /> : null}
       <QueryBoundary query={members} loadingLayout="list" emptyTitle={t('communities.members.empty')} emptyIcon="people-outline">
-        {(items) => (
-          <View>
-            {items.map((m) => (
-              <View key={m.userId}>
-                <ListItem
-                  title={m.displayName ?? m.username}
-                  subtitle={`@${m.username}`}
-                  leading={<Avatar name={m.displayName ?? m.username} uri={m.avatarUrl} size={40} />}
-                  trailing={<Badge label={m.status === 'banned' ? t('communities.members.banned') : roleLabel(m.role)} />}
-                  onPress={() => setOpen(open === m.userId ? null : m.userId)}
-                />
-                {open === m.userId ? controls(m) : null}
-              </View>
-            ))}
-          </View>
-        )}
+        {(items) => {
+          const found = term ? items.filter((m) => `${m.displayName ?? ''} ${m.username}`.toLocaleLowerCase().includes(term)) : items;
+          const staff = found.filter((m) => m.status === 'active' && m.role !== 'member');
+          const others = found.filter((m) => m.status === 'active' && m.role === 'member');
+          const banned = found.filter((m) => m.status === 'banned');
+          const total = community.data?.memberCount ?? items.length;
+          return (
+            <>
+              {staff.length > 0 ? <ListGroup title={t('communities.members.staff')}>{staff.map((m) => row(m, true))}</ListGroup> : null}
+              {others.length > 0 ? <ListGroup title={t('communities.members.allCount', { formatted: formatNumber(total) })}>{others.map((m) => row(m, false))}</ListGroup> : null}
+              {banned.length > 0 ? <ListGroup title={t('communities.members.banned')}>{banned.map((m) => row(m, false))}</ListGroup> : null}
+            </>
+          );
+        }}
       </QueryBoundary>
+      <ActionMenu visible={selected !== null} title={selected?.displayName ?? selected?.username ?? ''} actions={selected ? actionsFor(selected) : []} onClose={() => setSelected(null)} />
     </Screen>
   );
 }

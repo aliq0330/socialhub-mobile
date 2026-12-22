@@ -41,7 +41,8 @@ describe('game looks', () => {
   it('fills the whole palette and corner scale', () => {
     for (const look of GAME_LOOKS) {
       for (const [key, value] of Object.entries(lookPalette(look))) {
-        for (const v of Array.isArray(value) ? value : [value]) assert.match(v as string, /^(#[0-9A-Fa-f]{6}|rgba\()/, `${look.id}.${key}`);
+        // Some roles are groups of colours (accents, covers, the Okey tiles).
+        for (const v of typeof value === 'object' ? Object.values(value) : [value]) assert.match(v as string, /^(#[0-9A-Fa-f]{6}|rgba\()/, `${look.id}.${key}`);
       }
       assert.ok(LOOK_RADIUS[look.corners].button > 0);
       assert.ok(look.fontScale > 0.7 && look.fontScale < 1.3);

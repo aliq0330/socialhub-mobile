@@ -157,6 +157,8 @@ export default {
         sand: 'Sand',
         shore: 'Shoreline',
       },
+      here: 'at the beach',
+      spot: 'on the sand',
     },
     cafe: {
       description: 'A cosy place for small talk: counter, tables and a terrace.',
@@ -185,6 +187,8 @@ export default {
         tables: 'Tables',
         terrace: 'Terrace',
       },
+      here: 'at the cafe',
+      spot: 'at a table',
     },
     'cinema-hall': {
       description: 'Watch together: seats, a screen, a projection booth and a group chat.',
@@ -222,6 +226,8 @@ export default {
         'front-row': 'Front row',
         seats: 'Seats',
       },
+      here: 'at the cinema',
+      spot: 'in the screening room',
     },
     'concert-arena': {
       description: 'A big live-music venue with a stage, DJs, a VIP area and a dance floor.',
@@ -266,6 +272,8 @@ export default {
         stage: 'Stage',
         'vip-area': 'VIP area',
       },
+      here: 'at the concert arena',
+      spot: 'by the stage',
     },
     courtroom: {
       description: 'A mock-trial courtroom with a judge, lawyers, participants and a public gallery.',
@@ -311,6 +319,8 @@ export default {
         gallery: 'Public gallery',
         'participant-area': 'Participant area',
       },
+      here: 'in the courtroom',
+      spot: 'in the courtroom',
     },
     festival: {
       description: 'Main stage, food trucks and a chill-out lawn.',
@@ -336,6 +346,8 @@ export default {
         'food-trucks': 'Food trucks',
         'main-stage': 'Main stage',
       },
+      here: 'at the festival',
+      spot: 'on the festival grounds',
     },
     'game-arcade': {
       description: 'Cabinets, a prize counter and a tournament floor.',
@@ -360,6 +372,8 @@ export default {
         lounge: 'Lounge',
         tournament: 'Tournament floor',
       },
+      here: 'at the arcade',
+      spot: 'at the arcade machines',
     },
     home: {
       description: 'Your own living space: a lounge, a kitchen and a balcony.',
@@ -384,6 +398,8 @@ export default {
         kitchen: 'Kitchen',
         'living-room': 'Living room',
       },
+      here: 'at home',
+      spot: 'in the living room',
     },
     'hotel-lobby': {
       description: 'A lobby, a lounge and a rooftop terrace.',
@@ -408,6 +424,8 @@ export default {
         lounge: 'Lounge',
         rooftop: 'Rooftop',
       },
+      here: 'at the hotel',
+      spot: 'in the lobby',
     },
     nightclub: {
       description: 'Dance floor, DJ booth, bar and a VIP lounge, with bouncers keeping it friendly.',
@@ -450,6 +468,8 @@ export default {
         'dj-booth': 'DJ booth',
         'vip-lounge': 'VIP lounge',
       },
+      here: 'at the nightclub',
+      spot: 'on the dance floor',
     },
     park: {
       description: 'Open-air hangout: a lawn, a pond and a pavilion.',
@@ -478,6 +498,8 @@ export default {
         pavilion: 'Pavilion',
         pond: 'Pond',
       },
+      here: 'in the park',
+      spot: 'on the grass',
     },
     restaurant: {
       description: 'Dine together: a dining hall, a bar and a private room.',
@@ -509,6 +531,8 @@ export default {
         'dining-hall': 'Dining hall',
         'private-room': 'Private room',
       },
+      here: 'at the restaurant',
+      spot: 'at a table',
     },
     'shopping-mall': {
       description: 'A bright atrium with shops, a food court and benches.',
@@ -533,6 +557,8 @@ export default {
         benches: 'Benches',
         'food-court': 'Food court',
       },
+      here: 'at the mall',
+      spot: 'window shopping',
     },
     stadium: {
       description: 'Match-day atmosphere with stands, a VIP box and a commentator.',
@@ -577,6 +603,8 @@ export default {
         stands: 'Stands',
         'vip-box': 'VIP box',
       },
+      here: 'at the stadium',
+      spot: 'in the stands',
     },
     'wedding-registry-office': {
       description: 'A ceremony space with a registrar, a couple, witnesses and guests.',
@@ -623,6 +651,8 @@ export default {
         'ceremony-table': 'Ceremony table',
         'guest-seating': 'Guest seating',
       },
+      here: 'at the registry office',
+      spot: 'in the registry hall',
     },
   },
   utils: {
@@ -713,7 +743,6 @@ export default {
     virtualPlaces: 'No virtual places',
   },
   virtualPlacesSection: {
-    stepAvatar: 'Step in with your avatar',
   },
   zoneTile: {
     people: '{{label}}: {{count}} people',

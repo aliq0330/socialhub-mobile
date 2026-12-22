@@ -10,3 +10,5 @@ export const okeyModule: FeatureModule = { manifest };
 
 export const OkeyLobbyScreen = withModuleGate(manifest.id, withGameLook(okeyLook, OkeyLobbyScreenBase));
 export const OkeyTableScreen = withModuleGate(manifest.id, withGameLook(okeyLook, OkeyTableScreenBase));
+
+export { useOkeyWaiting } from './hooks/useOkeyWaiting';

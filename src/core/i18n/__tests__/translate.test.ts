@@ -28,12 +28,12 @@ describe('translate()', () => {
 
   it('chooses plural forms with the language rules', () => {
     setActiveLanguage('en');
-    assert.equal(translate('friends.friendsSection.friendCount', { count: 1 }), '1 friend');
-    assert.equal(translate('friends.friendsSection.friendCount', { count: 3 }), '3 friends');
-    assert.equal(translate('friends.friendsSection.friendCount', { count: 0 }), '0 friends');
+    assert.equal(translate('friends.findFriendsScreen.mutual', { count: 1 }), '1 mutual friend');
+    assert.equal(translate('friends.findFriendsScreen.mutual', { count: 3 }), '3 mutual friends');
+    assert.equal(translate('friends.findFriendsScreen.mutual', { count: 0 }), '0 mutual friends');
     setActiveLanguage('tr');
-    assert.equal(translate('friends.friendsSection.friendCount', { count: 1 }), '1 arkadaş');
-    assert.equal(translate('friends.friendsSection.friendCount', { count: 3 }), '3 arkadaş');
+    assert.equal(translate('friends.findFriendsScreen.mutual', { count: 1 }), '1 ortak arkadaş');
+    assert.equal(translate('friends.findFriendsScreen.mutual', { count: 3 }), '3 ortak arkadaş');
   });
 
   it('translateIn() ignores the active language', () => {

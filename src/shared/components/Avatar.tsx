@@ -1,18 +1,33 @@
-import { Image, View } from 'react-native';
+import { Image, View, type ImageSourcePropType } from 'react-native';
 
+import { useFaceSex, type FaceSex } from '@/core/faces';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 
 import { Text } from './Text';
 
+/** Head renders of the app's two avatars (assets/canli, made from assets/avatars). */
+const FACES: Record<FaceSex, ImageSourcePropType> = {
+  female: require('../../../assets/canli/face_female.webp'),
+  male: require('../../../assets/canli/face_male.webp'),
+};
+
 interface AvatarProps {
   name: string;
   size?: number;
   online?: boolean;
-  /** Photo URL. Falls back to the monogram when missing. */
+  /** Photo URL. Without one the person's avatar face is shown, and without an avatar their initials. */
   uri?: string | null;
+  /** Whose face to show. */
+  userId?: string | null;
+  /** The face, when the caller already knows it. */
+  sex?: FaceSex | null;
   /** Rounded square instead of a circle (groups, communities). */
   square?: boolean;
+  /** Lime ring (selected, or online). */
+  ring?: boolean;
+  /** Background tone (index into `colors.accents`); picked from the person otherwise. */
+  tone?: number;
 }
 
 function initials(name: string): string {
@@ -22,54 +37,35 @@ function initials(name: string): string {
   return (first + second).toUpperCase();
 }
 
-/** Photo when `uri` is given, otherwise the monogram: raised fill, hairline border, text-colour letters. */
-export function Avatar({ name, size = 40, online, uri, square }: AvatarProps) {
+/** A stable tone per person. */
+export function toneIndex(key: string, count: number): number {
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return h % count;
+}
+
+export function Avatar({ name, size = 40, online, uri, userId, sex, square, ring, tone: fixedTone }: AvatarProps) {
   const t = useT();
   const { colors } = useTheme();
-  const dot = Math.max(10, Math.round(size * 0.26));
-  const r = square ? Math.round(size * 0.3) : size / 2;
+  const loaded = useFaceSex(uri || sex || square ? null : userId);
+  const face = sex ?? loaded;
+  const r = square ? Math.round(size / 3) : size / 2;
+  const tone = colors.accents[(fixedTone ?? toneIndex(userId || name, colors.accents.length)) % colors.accents.length]!;
+  const inner = { position: 'absolute' as const, width: size, height: size, borderRadius: r };
   return (
-    <View
-      accessibilityLabel={t('common.avatar.avatarOf', { name })}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: r,
-        backgroundColor: colors.surfaceRaised,
-        borderWidth: 1,
-        borderColor: colors.border,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Text
-        variant="captionStrong"
-        style={{ color: colors.text, fontWeight: '700', fontSize: Math.round(size * 0.36), lineHeight: Math.round(size * 0.46) }}
-      >
-        {initials(name)}
-      </Text>
-      {uri ? (
-        <Image
-          source={{ uri }}
-          accessibilityIgnoresInvertColors
-          style={{ position: 'absolute', width: size - 2, height: size - 2, borderRadius: r }}
-        />
-      ) : null}
-      {online ? (
-        <View
-          style={{
-            position: 'absolute',
-            right: -2,
-            bottom: -2,
-            width: dot,
-            height: dot,
-            borderRadius: dot / 2,
-            backgroundColor: colors.success,
-            borderWidth: 2,
-            borderColor: colors.background,
-          }}
-        />
-      ) : null}
+    <View accessibilityLabel={t('common.avatar.avatarOf', { name })} style={{ width: size, height: size }}>
+      <View style={{ width: size, height: size, borderRadius: r, overflow: 'hidden', backgroundColor: tone, alignItems: 'center', justifyContent: 'center' }}>
+        {uri ? (
+          <Image source={{ uri }} accessibilityIgnoresInvertColors style={inner} />
+        ) : face && !square ? (
+          <Image source={FACES[face]} accessibilityIgnoresInvertColors style={inner} />
+        ) : (
+          <Text variant="captionStrong" style={{ color: colors.onAccent, fontSize: Math.round(size * 0.34), lineHeight: Math.round(size * 0.46) }}>
+            {initials(name)}
+          </Text>
+        )}
+      </View>
+      {online || ring ? <View pointerEvents="none" style={{ position: 'absolute', left: -2, top: -2, right: -2, bottom: -2, borderRadius: r + 2, borderWidth: 2, borderColor: colors.primary }} /> : null}
     </View>
   );
 }

@@ -1,19 +1,20 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { GameLookHeader } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
 import { useCurrentUserId, useMyProfile } from '@/features/account/public';
-import { Badge, Button, Card, Chip, EmptyState, LookBanner, Notice, Screen, SectionHeader, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
+import { Badge, Button, Card, Chip, EmptyState, IconButton, ListGroup, ListRow, LookBanner, Notice, Screen, SectionHeader, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
 
 import { supabase } from '@/services/supabase/client';
 
 import { isServerUrl, okeyServerUrl, savedServerUrl } from '../client/config.ts';
 import { loadServerUrl, saveServerUrl } from '../client/serverStore.ts';
 import { connectOnline, startPractice } from '../client/start.ts';
+import { useTableView, type TableMode } from '../client/tableViewPref.ts';
 import { currentSession, setSession, useSessionHandle, useSessionState } from '../client/host.ts';
 import { RulesForm } from '../components/RulesForm.tsx';
 import { botLevelLabel, configBadges, modeLabel } from '../components/labels.ts';
@@ -27,9 +28,8 @@ import { totals, useOkeyHistory, useOkeyStats } from '../services/stats.ts';
 const createStyles = (t: Theme) => ({
   col: { gap: t.spacing.md },
   row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8, alignItems: 'center' as const },
-  cards: { flexDirection: 'row' as const, gap: 12 },
-  mode: { flex: 1, padding: 14, gap: 6, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary, borderWidth: 2, borderColor: 'transparent' },
-  modeOn: { borderColor: t.colors.primary },
+  footer: { flexDirection: 'row' as const, gap: 10 },
+  sheetScroll: { flexGrow: 0 },
   table: { padding: 12, gap: 6, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary },
   between: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, gap: 8 },
   stats: { flexDirection: 'row' as const, gap: 8 },
@@ -77,7 +77,10 @@ export function OkeyLobbyScreen() {
   const [code, setCode] = useState('');
   const [filters, setFilters] = useState<Filters>(NO_FILTER);
   const [showFilters, setShowFilters] = useState(false);
-  const [serverOpen, setServerOpen] = useState(false);
+  const [sheet, setSheet] = useState<'create' | 'join' | 'rules' | 'tables' | 'server' | 'stats' | null>(null);
+  const view = useTableView((v) => v.mode);
+  const setView = useTableView((v) => v.setMode);
+  const loadView = useTableView((v) => v.load);
   const [serverText, setServerText] = useState('');
   const [serverReady, setServerReady] = useState(false);
   const stats = useOkeyStats(userId);
@@ -87,6 +90,7 @@ export function OkeyLobbyScreen() {
   const backend = supabase !== null;
 
   // One connection to the game server for as long as the lobby is open and the person is signed in.
+  useEffect(() => { void loadView(); }, [loadView]);
   useEffect(() => { void loadServerUrl().then(() => setServerReady(true)); }, []);
   useEffect(() => {
     if (userId === null || !backend || !serverReady) return;
@@ -128,77 +132,49 @@ export function OkeyLobbyScreen() {
     <FilterRow<Tri> label={label} value={filters[k]} onChange={(v) => set(k, v)} options={[{ value: 'all', label: t('okey.filter.all') }, { value: 'yes', label: yes }, { value: 'no', label: no }]} />
   );
 
+  const openTables = state.rooms.filter((r) => r.free > 0).length;
+  const status = !backend ? t('okey.noBackend') : userId === null ? t('okey.signIn') : state.link !== 'open' || state.local ? (state.link === 'reconnecting' ? t('okey.status.reconnecting') : t('okey.status.connecting')) : null;
+
   return (
-    <Screen>
+    <Screen
+      gap={12}
+      footer={
+        <View style={styles.footer}>
+          <Button label={t('okey.action.bots')} variant="secondary" flex onPress={practice} />
+          <Button label={t('okey.action.setUp')} flex onPress={() => setSheet('create')} />
+        </View>
+      }
+    >
       <GameLookHeader />
-      <LookBanner title={t('okey.title')} subtitle={t('okey.subtitle')} />
-      <View style={styles.cards}>
-        {(['classic', 'e101'] as const).map((m) => (
-          <Pressable key={m} accessibilityRole="button" accessibilityState={{ selected: config.mode === m }} onPress={() => setConfig(makeConfig(m, config))} style={[styles.mode, config.mode === m && styles.modeOn]}>
-            <Text variant="bodyStrong">{modeLabel(t, m)}</Text>
-            <Text variant="caption" tone="secondary">{m === 'classic' ? t('okey.mode.classicHint') : t('okey.mode.e101Hint')}</Text>
-          </Pressable>
-        ))}
-      </View>
+      {userId === null ? null : (
+        <Stack.Screen options={{ headerRight: () => <IconButton icon="chart" label={t('okey.section.stats')} onPress={() => setSheet('stats')} /> }} />
+      )}
+      <LookBanner title={t('okey.title')} />
 
-      <View style={styles.col}>
-        <SectionHeader title={t('okey.section.rules')} />
-        <RulesForm value={config} onChange={setConfig} />
-      </View>
+      <Segmented<Mode>
+        accessibilityLabel={t('okey.form.mode')}
+        value={config.mode}
+        onChange={(m) => setConfig(makeConfig(m, config))}
+        options={[{ value: 'classic', label: t('okey.mode.classicShort') }, { value: 'e101', label: t('okey.mode.e101Short') }]}
+      />
 
-      <View style={styles.col}>
-        <SectionHeader title={t('okey.section.play')} />
-        {!backend ? <Notice tone="info" message={t('okey.noBackend')} /> : userId === null ? <Notice tone="info" message={t('okey.signIn')} /> : state.link !== 'open' || state.local ? <Notice tone="info" message={state.link === 'reconnecting' ? t('okey.status.reconnecting') : t('okey.status.connecting')} /> : null}
-        <Button label={t('okey.action.quick')} icon="flash-outline" onPress={quick} disabled={!online} />
-        <Segmented<'private' | 'public'> accessibilityLabel={t('okey.form.visibility')} value={visibility} onChange={setVisibility}
-          options={[{ value: 'private', label: t('okey.form.private') }, { value: 'public', label: t('okey.form.public') }]} />
-        <View style={styles.row}>
-          <Chip label={t('okey.form.noBots')} selected={fill === 'none'} onPress={() => setFill('none')} />
-          {BOT_LEVELS.map((l) => (<Chip key={l} label={t('okey.form.fillWith', { level: botLevelLabel(t, l) })} selected={fill === l} onPress={() => setFill(l)} />))}
-        </View>
-        <Button label={t('okey.action.create')} icon="add-circle-outline" variant="secondary" onPress={create} disabled={!online} />
-        <TextField label={t('okey.join.label')} value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={5} returnKeyType="go" onSubmitEditing={() => join(code)} helper={t('okey.join.helper')} />
-        <Button label={t('okey.join.button')} variant="secondary" onPress={() => join(code)} disabled={!online || code.trim().length !== 5} />
-      </View>
+      <SectionHeader flush title={t('okey.view.title')} />
+      <Segmented<TableMode>
+        accessibilityLabel={t('okey.view.title')}
+        value={view}
+        onChange={setView}
+        options={[{ value: '3d', label: t('okey.view.three') }, { value: '2d', label: t('okey.view.top') }]}
+      />
 
-      <View style={styles.col}>
-        <SectionHeader title={t('okey.section.server')} />
-        <Text variant="caption" tone="secondary" numberOfLines={2}>{okeyServerUrl()}</Text>
-        <Button label={t('okey.server.change')} variant="ghost" compact onPress={() => { setServerText(savedServerUrl() ?? okeyServerUrl()); setServerOpen(true); }} />
-      </View>
+      <ListGroup>
+        <ListRow icon="people" title={t('okey.section.tables')} subtitle={online ? t('okey.tables.withSpace', { count: openTables }) : t('okey.tables.offline')} onPress={() => setSheet('tables')} />
+        <ListRow icon="lock" title={t('okey.join.title')} onPress={() => setSheet('join')} />
+        <ListRow icon="smile" title={t('okey.section.rules')} onPress={() => setSheet('rules')} />
+      </ListGroup>
+      {status ? <Notice tone="info" message={status} /> : null}
 
-      <View style={styles.col}>
-        <SectionHeader title={t('okey.section.practice')} />
-        <Text variant="caption" tone="secondary">{t('okey.practice.note')}</Text>
-        <Segmented<BotLevel> accessibilityLabel={t('okey.practice.level')} value={level} onChange={setLevel} options={BOT_LEVELS.map((l) => ({ value: l, label: botLevelLabel(t, l) }))} />
-        <Button label={t('okey.practice.start')} icon="hardware-chip-outline" onPress={practice} />
-      </View>
-
-      <View style={styles.col}>
-        <View style={styles.between}>
-          <SectionHeader title={t('okey.section.tables')} />
-          <Chip label={showFilters ? t('okey.filter.hide') : t('okey.filter.show')} icon="options-outline" selected={showFilters} onPress={() => setShowFilters((v) => !v)} />
-        </View>
-        {showFilters ? (
-          <View style={styles.col}>
-            <FilterRow<Filters['mode']> label={t('okey.form.mode')} value={filters.mode} onChange={(v) => set('mode', v)} options={[{ value: 'all', label: t('okey.filter.all') }, { value: 'classic', label: t('okey.mode.classic') }, { value: 'e101', label: t('okey.mode.e101') }]} />
-            {tri(t('okey.form.team'), 'team', t('okey.badge.team'), t('okey.badge.single'))}
-            {tri(t('okey.badge.fold'), 'fold', t('okey.filter.yes'), t('okey.filter.no'))}
-            {tri(t('okey.badge.assisted'), 'assisted', t('okey.badge.assisted'), t('okey.badge.plain'))}
-            <FilterRow<Filters['players']> label={t('okey.filter.players')} value={filters.players} onChange={(v) => set('players', v)} options={[{ value: 'all', label: t('okey.filter.all') }, { value: 'humans', label: t('okey.filter.humans') }, { value: 'bots', label: t('okey.filter.withBots') }]} />
-            <FilterRow<Filters['bot']> label={t('okey.filter.botLevel')} value={filters.bot} onChange={(v) => set('bot', v)} options={[{ value: 'all', label: t('okey.filter.all') }, ...BOT_LEVELS.map((l) => ({ value: l, label: botLevelLabel(t, l) }))]} />
-            <FilterRow<Filters['fill']> label={t('okey.filter.fill')} value={filters.fill} onChange={(v) => set('fill', v)} options={[{ value: 'all', label: t('okey.filter.all') }, { value: 'empty', label: t('okey.filter.empty') }, { value: 'open', label: t('okey.filter.open') }, { value: 'almost', label: t('okey.filter.almost') }]} />
-            <Button label={t('okey.filter.clear')} variant="ghost" compact onPress={() => setFilters(NO_FILTER)} />
-          </View>
-        ) : null}
-        {state.rooms.length === 0 ? <EmptyState title={t('okey.tables.empty')} description={online ? t('okey.tables.emptyHint') : t('okey.tables.offline')} /> : state.rooms.map((r) => (
-          <TableRow key={r.id} room={r} onJoin={() => join(r.code)} />
-        ))}
-      </View>
-
-      {userId !== null ? (
-        <View style={styles.col}>
-          <SectionHeader title={t('okey.section.stats')} />
+      <Sheet visible={sheet === 'stats'} title={t('okey.section.stats')} onClose={() => setSheet(null)}>
+        <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.col}>
           <View style={styles.stats}>
             <StatCell label={t('okey.stats.games')} value={formatNumber(sum.games)} />
             <StatCell label={t('okey.stats.wins')} value={formatNumber(sum.wins)} />
@@ -216,15 +192,70 @@ export function OkeyLobbyScreen() {
               {!g.complete ? <Text variant="caption" tone="secondary">{t('okey.history.incomplete')}</Text> : null}
             </Card>
           ))}
+        </ScrollView>
+      </Sheet>
+
+      <Sheet visible={sheet === 'create'} title={t('okey.action.setUp')} onClose={() => setSheet(null)}>
+        <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.col}>
+          {status ? <Notice tone="info" message={status} /> : null}
+          <Button label={t('okey.action.quick')} icon="flash-outline" onPress={() => { setSheet(null); quick(); }} disabled={!online} />
+          <Segmented<'private' | 'public'> accessibilityLabel={t('okey.form.visibility')} value={visibility} onChange={setVisibility}
+            options={[{ value: 'private', label: t('okey.form.private') }, { value: 'public', label: t('okey.form.public') }]} />
+          <View style={styles.row}>
+            <Chip label={t('okey.form.noBots')} selected={fill === 'none'} onPress={() => setFill('none')} />
+            {BOT_LEVELS.map((l) => (<Chip key={l} label={t('okey.form.fillWith', { level: botLevelLabel(t, l) })} selected={fill === l} onPress={() => setFill(l)} />))}
+          </View>
+          <Button label={t('okey.action.create')} variant="secondary" onPress={() => { setSheet(null); create(); }} disabled={!online} />
+        </ScrollView>
+      </Sheet>
+
+      <Sheet visible={sheet === 'join'} title={t('okey.join.title')} onClose={() => setSheet(null)}>
+        <View style={styles.col}>
+          <TextField label={t('okey.join.label')} value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={5} returnKeyType="go" onSubmitEditing={() => { setSheet(null); join(code); }} helper={t('okey.join.helper')} />
+          <Button label={t('okey.join.button')} onPress={() => { setSheet(null); join(code); }} disabled={!online || code.trim().length !== 5} />
         </View>
-      ) : null}
-      <Sheet visible={serverOpen} title={t('okey.server.title')} onClose={() => setServerOpen(false)}>
+      </Sheet>
+
+      <Sheet visible={sheet === 'rules'} title={t('okey.section.rules')} onClose={() => setSheet(null)}>
+        <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.col}>
+          <RulesForm value={config} onChange={setConfig} />
+          <Text variant="captionStrong" tone="secondary">{t('okey.practice.level')}</Text>
+          <Segmented<BotLevel> accessibilityLabel={t('okey.practice.level')} value={level} onChange={setLevel} options={BOT_LEVELS.map((l) => ({ value: l, label: botLevelLabel(t, l) }))} />
+          <Text variant="caption" tone="muted">{t('okey.practice.note')}</Text>
+        </ScrollView>
+      </Sheet>
+
+      <Sheet visible={sheet === 'tables'} title={t('okey.section.tables')} onClose={() => setSheet(null)}>
+        <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.col}>
+          <Chip label={showFilters ? t('okey.filter.hide') : t('okey.filter.show')} icon="options-outline" selected={showFilters} onPress={() => setShowFilters((v) => !v)} />
+          {showFilters ? (
+            <View style={styles.col}>
+              <FilterRow<Filters['mode']> label={t('okey.form.mode')} value={filters.mode} onChange={(v) => set('mode', v)} options={[{ value: 'all', label: t('okey.filter.all') }, { value: 'classic', label: t('okey.mode.classic') }, { value: 'e101', label: t('okey.mode.e101') }]} />
+              {tri(t('okey.form.team'), 'team', t('okey.badge.team'), t('okey.badge.single'))}
+              {tri(t('okey.badge.fold'), 'fold', t('okey.filter.yes'), t('okey.filter.no'))}
+              {tri(t('okey.badge.assisted'), 'assisted', t('okey.badge.assisted'), t('okey.badge.plain'))}
+              <FilterRow<Filters['players']> label={t('okey.filter.players')} value={filters.players} onChange={(v) => set('players', v)} options={[{ value: 'all', label: t('okey.filter.all') }, { value: 'humans', label: t('okey.filter.humans') }, { value: 'bots', label: t('okey.filter.withBots') }]} />
+              <FilterRow<Filters['bot']> label={t('okey.filter.botLevel')} value={filters.bot} onChange={(v) => set('bot', v)} options={[{ value: 'all', label: t('okey.filter.all') }, ...BOT_LEVELS.map((l) => ({ value: l, label: botLevelLabel(t, l) }))]} />
+              <FilterRow<Filters['fill']> label={t('okey.filter.fill')} value={filters.fill} onChange={(v) => set('fill', v)} options={[{ value: 'all', label: t('okey.filter.all') }, { value: 'empty', label: t('okey.filter.empty') }, { value: 'open', label: t('okey.filter.open') }, { value: 'almost', label: t('okey.filter.almost') }]} />
+              <Button label={t('okey.filter.clear')} variant="ghost" compact onPress={() => setFilters(NO_FILTER)} />
+            </View>
+          ) : null}
+          {state.rooms.length === 0 ? <EmptyState title={t('okey.tables.empty')} description={online ? t('okey.tables.emptyHint') : t('okey.tables.offline')} /> : state.rooms.map((r) => (
+            <TableRow key={r.id} room={r} onJoin={() => { setSheet(null); join(r.code); }} />
+          ))}
+          <Text variant="captionStrong" tone="secondary">{t('okey.section.server')}</Text>
+          <Text variant="caption" tone="secondary" numberOfLines={2}>{okeyServerUrl()}</Text>
+          <Button label={t('okey.server.change')} variant="ghost" compact onPress={() => { setServerText(savedServerUrl() ?? okeyServerUrl()); setSheet('server'); }} />
+        </ScrollView>
+      </Sheet>
+
+      <Sheet visible={sheet === 'server'} title={t('okey.server.title')} onClose={() => setSheet(null)}>
         <View style={styles.col}>
           <Text variant="caption" tone="secondary">{t('okey.server.note')}</Text>
           <TextField label={t('okey.server.label')} value={serverText} onChangeText={setServerText} autoCapitalize="none" autoCorrect={false} keyboardType="url"
             error={serverText.trim().length > 0 && !isServerUrl(serverText) ? t('okey.server.invalid') : null} />
-          <Button label={t('okey.server.save')} disabled={!isServerUrl(serverText)} onPress={() => { void saveServerUrl(serverText).then(() => { setServerOpen(false); setSession(null); }); }} />
-          <Button label={t('okey.server.reset')} variant="ghost" onPress={() => { void saveServerUrl(null).then(() => { setServerOpen(false); setSession(null); }); }} />
+          <Button label={t('okey.server.save')} disabled={!isServerUrl(serverText)} onPress={() => { void saveServerUrl(serverText).then(() => { setSheet(null); setSession(null); }); }} />
+          <Button label={t('okey.server.reset')} variant="ghost" onPress={() => { void saveServerUrl(null).then(() => { setSheet(null); setSession(null); }); }} />
         </View>
       </Sheet>
     </Screen>

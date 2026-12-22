@@ -1,4 +1,4 @@
-import type { ColorPalette } from './colors.ts';
+import { darkColors, lightColors, type ColorPalette } from './colors.ts';
 import { withAlpha } from './glass.ts';
 
 /**
@@ -68,6 +68,8 @@ export const LOOK_RADIUS: Readonly<Record<GameLook['corners'], { sm: number; md:
 export function lookPalette(look: GameLook): ColorPalette {
   const c = look.colors;
   return {
+    // Picture content (photos, tiles, covers of other games) and the avatar creator's own colours are nobody's look: they stay the app's.
+    ...(look.isDark ? darkColors : lightColors),
     background: c.ground,
     surface: c.surface,
     surfaceSecondary: c.well,
@@ -89,7 +91,17 @@ export function lookPalette(look: GameLook): ColorPalette {
     infoSoft: withAlpha(c.info, 0.14),
     overlay: look.isDark ? withAlpha(c.ground, 0.72) : withAlpha(c.ink, 0.6),
     onAccent: '#FFFFFF',
-    accents: [c.header, c.raised, c.header, c.raised, c.header],
+    // Avatar circles carry white initials: a light look has no dark raised tone, so it keeps the app's.
+    accents: look.isDark ? [c.header, c.raised, c.header, c.raised, c.header, c.raised] : lightColors.accents,
+    inverse: c.ink,
+    onInverse: c.ground,
+    glassBar: withAlpha(c.raised, 0.92),
+    glassLine: withAlpha(c.ink, 0.12),
+    neutralAccent: c.header,
+    heroBg: c.header,
+    heroWord: c.onHeader,
+    profileStage: c.header,
+    profileWord: c.onHeader,
     stage: [c.raised, c.surface, c.ground],
     feature: c.header,
     onFeature: c.onHeader,

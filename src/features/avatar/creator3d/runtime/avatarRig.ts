@@ -4,11 +4,12 @@ import { AVATAR_HEIGHT_CM } from '../engine/config';
 import type { FaceLook } from '../engine/face';
 import { FACE_LANDMARKS } from '../engine/faceLandmarks';
 import { slotOf, wornClothes } from '../engine/clothes';
-import type { AvatarCreatorConfig, ClothId, ClothSlot, Sex, WingId } from '../engine/types';
+import { landmarksFor } from '../engine/faceModels';
+import type { AvatarCreatorConfig, ClothId, ClothSlot, FaceId, Sex, WingId } from '../engine/types';
 import { wingMotionFor } from '../engine/wings';
-import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES, WING_FILES } from './avatarAssets';
+import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES, FACE_FILES, WING_FILES } from './avatarAssets';
 import { DEFAULT_GARMENT_LOOK, HEM_OVERLAP, indexBelow, maskBodyIndexAll, readBodyMask, readGarmentLook, type BodyMask } from './bodyMask';
-import { createFaceController } from './faceLook';
+import { createFaceController, type FacePictures } from './faceLook';
 import { loadTexture, parseGlb, readBytes } from './files';
 import { reportStage } from './stage';
 import { holdTextures } from './textureUse';
@@ -16,7 +17,7 @@ import { attachWings, type WingsHandle } from './wings';
 
 /**
  * The live 3D character: one skinned Meshy body with its pictures (base colour, normal map, metallic/roughness) and its face
- * settings (`faceLook.ts`), the garments it wears (one per slot: each a skinned mesh that shares the body's skeleton, so every clip moves them all), the wings on its back (hung on the upper-back bone, `wings.ts`) and the shared clips. The models are 1.9 m tall as exported and are scaled to a fixed height per sex (`AVATAR_HEIGHT_CM`).
+ * settings (`faceLook.ts`), the face model that replaces the front of its head (`engine/faceModels.ts`), the garments it wears (one per slot: each a skinned mesh that shares the body's skeleton, so every clip moves them all), the wings on its back (hung on the upper-back bone, `wings.ts`) and the shared clips. The models are 1.9 m tall as exported and are scaled to a fixed height per sex (`AVATAR_HEIGHT_CM`).
  *
  * STATUS: rendered in a desktop browser (headless Chromium, software WebGL); never run on a phone (Expo Go / expo-gl).
  */
@@ -28,7 +29,7 @@ export interface CreatorStats {
 
 export interface AvatarRig {
   readonly sex: Sex;
-  /** What this rig draws (`rigKeyOf` of the config it was built for): the sex, the garments and the wings. */
+  /** What this rig draws (`rigKeyOf` of the config it was built for): the sex, the face model, the garments and the wings. */
   readonly key: string;
   readonly root: THREE.Group;
   /** Plays a clip by name (a name of `AVATAR_CLIPS`); an unknown name is ignored. */
@@ -104,19 +105,52 @@ async function loadWings(id: WingId): Promise<LoadedWings> {
   return { gltf, base, normal, mr };
 }
 
-export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], look: FaceLook = {}, wingsId?: WingId): Promise<AvatarRig> {
+interface LoadedFace extends FacePictures {
+  /** The face model; null: the face the body was made with. */
+  gltf: Awaited<ReturnType<typeof parseGlb>> | null;
+  /** The pictures only this face model uses. */
+  own: THREE.Texture[];
+}
+
+async function loadFace(sex: Sex, faceId?: FaceId): Promise<LoadedFace> {
+  const body = AVATAR_FILES[sex];
+  if (faceId) {
+    const files = FACE_FILES[faceId];
+    try {
+      const [gltf, map, skin, mask] = await Promise.all([bytesOnce(files.mesh).then(parseGlb), loadTexture(files.face, true), loadTexture(files.skin ?? body.faceSkin, true), loadTexture(files.mask, false)]);
+      // a file without a usable mesh or mask must not leave a hole in the head
+      if (faceMeshOf(gltf)) return { gltf, map, skin, mask, lm: landmarksFor(sex, faceId), own: files.skin === undefined ? [map, mask] : [map, mask, skin] };
+    } catch {
+      // a face model that cannot be loaded leaves the avatar with the face it was made with
+    }
+  }
+  const [map, skin, mask] = await Promise.all([loadTexture(body.face, true), loadTexture(body.faceSkin, true), loadTexture(body.faceMask, false)]);
+  return { gltf: null, map, skin, mask, lm: landmarksFor(sex), own: [] };
+}
+
+/** The skinned mesh of a face model and the body triangles it replaces. */
+function faceMeshOf(gltf: LoadedFace['gltf']): { mesh: THREE.SkinnedMesh; mask: BodyMask } | null {
+  let found: { mesh: THREE.SkinnedMesh; mask: BodyMask } | null = null;
+  gltf?.scene.traverse((n) => {
+    const mesh = n as THREE.SkinnedMesh;
+    if (found || !mesh.isSkinnedMesh) return;
+    const mask = readBodyMask(mesh.userData) ?? readBodyMask(mesh.parent?.userData);
+    if (mask) found = { mesh, mask };
+  });
+  return found;
+}
+
+export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], look: FaceLook = {}, wingsId?: WingId, faceId?: FaceId): Promise<AvatarRig> {
   const started = Date.now();
   reportStage('rig:files');
   const files = AVATAR_FILES[sex];
-  const [bodyGltf, clipsGltf, base, normal, mr, faceMap, faceSkin, faceMask, wingFiles, ...garmentFiles] = await Promise.all([
+  const [bodyGltf, clipsGltf, base, normal, mr, faceFiles, wingFiles, ...garmentFiles] = await Promise.all([
     bytesOnce(files.body).then(parseGlb),
     bytesOnce(CLIPS_FILE).then(parseGlb),
     loadTexture(files.base, true),
     loadTexture(files.normal, false),
     loadTexture(files.mr, false),
-    loadTexture(files.face, true),
-    loadTexture(files.faceSkin, true),
-    loadTexture(files.faceMask, false),
+    loadFace(sex, faceId),
     // wings that cannot be loaded leave the avatar without them; the body is never lost for them
     wingsId ? loadWings(wingsId).catch(() => null) : Promise.resolve(null),
     // a garment that cannot be loaded leaves the avatar without it; the body is never lost for it
@@ -142,14 +176,30 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   // metalness and roughness come from one picture (glTF: roughness in green, metalness in blue); the factors multiply it
   const bodyMaterial = new THREE.MeshStandardMaterial({ map: base, normalMap: normal, metalnessMap: mr, roughnessMap: mr, metalness: 1, roughness: 1, side: THREE.DoubleSide });
   bodyMesh.material = bodyMaterial;
-  const face = createFaceController(sex, bodyMesh, bodyMaterial, faceMap, faceSkin, faceMask);
-  face.apply(look);
+  const faces = [createFaceController(sex, bodyMesh, bodyMaterial, faceFiles)];
+  const masks: BodyMask[] = [];
+
+  // ---- the face model: the front of the head as a finer mesh, bound to the body's skeleton like a garment
+  let faceMesh: THREE.SkinnedMesh | null = null;
+  const faceSource = faceMeshOf(faceFiles.gltf);
+  if (faceSource) {
+    const src = faceSource.mesh;
+    const material = new THREE.MeshStandardMaterial({ map: faceFiles.map, roughness: (src.material as THREE.MeshStandardMaterial).roughness, metalness: 0, side: THREE.DoubleSide });
+    (src.material as THREE.Material).dispose();
+    faceMesh = new THREE.SkinnedMesh(src.geometry, material);
+    faceMesh.name = `Face:${faceId}`;
+    faceMesh.frustumCulled = false;
+    (bodyMesh.parent ?? model).add(faceMesh);
+    faceMesh.bind(bodyMesh.skeleton, bodyMesh.bindMatrix);
+    masks.push(faceSource.mask);
+    faces.push(createFaceController(sex, faceMesh, material, faceFiles));
+  }
+  for (const f of faces) f.apply(look);
 
   // ---- the garments: each its own geometry (joint indexes are those of the body's skin: same 52 joints, same order), bound to the
   // BODY's skeleton, so the animation that moves the body moves them (checked by `__tests__/avatars.test.ts`).
   const garments: THREE.SkinnedMesh[] = [];
-  const masks: BodyMask[] = [];
-  const pictures: THREE.Texture[] = [];
+  const pictures: THREE.Texture[] = [...faceFiles.own];
   // the hem of the trousers worn (the slots come in order: the bottom before the shoes)
   let hem: number | null = null;
   garmentFiles.forEach((files, i) => {
@@ -203,7 +253,7 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     if (mask) masks.push(mask);
   });
   const releasePictures = holdTextures(pictures);
-  // the body under the garments is not drawn (the body's geometry is this rig's own: every rig parses its GLB)
+  // the body under the garments and the face model is not drawn (the body's geometry is this rig's own: every rig parses its GLB)
   const index = bodyMesh.geometry.index;
   const kept = masks.length && index ? maskBodyIndexAll(index.array as Uint16Array | Uint32Array, masks) : null;
   if (kept) bodyMesh.geometry.setIndex(new THREE.BufferAttribute(kept, 1));
@@ -255,7 +305,7 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
 
   const rig: AvatarRig = {
     sex,
-    key: rigKeyOfWorn(sex, worn, wingsId), // what was asked for, even if the wings could not load: the world compares it with the config and must not rebuild for ever
+    key: rigKeyOfWorn(sex, worn, wingsId, faceId), // what was asked for, even if the wings or the face could not load: the world compares it with the config and must not rebuild for ever
     root,
     play(clip) {
       if (clip === currentClip) return;
@@ -271,7 +321,7 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
       wings?.setMotion(wingMotionFor(clip));
     },
     applyLook(next) {
-      face.apply(next);
+      for (const f of faces) f.apply(next);
     },
     update(dt, time) {
       mixer.update(dt);
@@ -295,13 +345,15 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     },
     stats(): CreatorStats {
       const triangles = (m: THREE.Mesh | null) => (m?.geometry.index ? Math.round(m.geometry.index.count / 3) : 0);
-      return { loadMs: Date.now() - started, triangles: garments.reduce((n, g) => n + triangles(g), triangles(bodyMesh)) + wingTriangles, heightCm: AVATAR_HEIGHT_CM[sex] };
+      return { loadMs: Date.now() - started, triangles: garments.reduce((n, g) => n + triangles(g), triangles(bodyMesh) + triangles(faceMesh)) + wingTriangles, heightCm: AVATAR_HEIGHT_CM[sex] };
     },
     dispose() {
       mixer.stopAllAction();
       wings?.dispose();
       bodyMesh.geometry.dispose();
       (bodyMesh.material as THREE.Material).dispose();
+      faceMesh?.geometry.dispose();
+      (faceMesh?.material as THREE.Material | undefined)?.dispose();
       for (const g of garments) {
         g.geometry.dispose();
         (g.material as THREE.Material).dispose();
@@ -314,14 +366,15 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   return rig;
 }
 
-function rigKeyOfWorn(sex: Sex, worn: readonly ClothId[], wings?: WingId): string {
-  const body = worn.length ? `${sex}:${worn.join('+')}` : sex;
+function rigKeyOfWorn(sex: Sex, worn: readonly ClothId[], wings?: WingId, faceId?: FaceId): string {
+  const head = faceId ?? sex; // a face id names its body too
+  const body = worn.length ? `${head}:${worn.join('+')}` : head;
   return wings ? `${body}|${wings}` : body;
 }
 
-/** A rig is reused for a new config only when the body and every garment are the same. */
-export function rigKeyOf(config: Pick<AvatarCreatorConfig, 'sex' | ClothSlot | 'wings'>): string {
-  return rigKeyOfWorn(config.sex, wornClothes(config), config.wings);
+/** A rig is reused for a new config only when the body, the face model and every garment are the same. */
+export function rigKeyOf(config: Pick<AvatarCreatorConfig, 'sex' | ClothSlot | 'wings' | 'faceId'>): string {
+  return rigKeyOfWorn(config.sex, wornClothes(config), config.wings, config.faceId);
 }
 
 export function rigKeyOfRig(rig: AvatarRig): string {
@@ -329,6 +382,6 @@ export function rigKeyOfRig(rig: AvatarRig): string {
 }
 
 /** Builds the rig that draws this config (its face included; later face changes go through `applyLook`, without a rebuild). */
-export function createRigFor(config: Pick<AvatarCreatorConfig, 'sex' | ClothSlot | 'wings' | 'face' | 'eyeColor' | 'browColor' | 'lipColor'>): Promise<AvatarRig> {
-  return createAvatarRig(config.sex, wornClothes(config), config, config.wings);
+export function createRigFor(config: Pick<AvatarCreatorConfig, 'sex' | ClothSlot | 'wings' | 'faceId' | 'face' | 'eyeColor' | 'browColor' | 'lipColor'>): Promise<AvatarRig> {
+  return createAvatarRig(config.sex, wornClothes(config), config, config.wings, config.faceId);
 }

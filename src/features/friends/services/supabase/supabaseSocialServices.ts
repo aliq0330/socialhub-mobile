@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import { mapSocialError } from '../../errors.ts';
-import type { BlockedUser, Friend, FriendRequest, Relation, Relationship, RequestDirection, SearchRelation, SearchResult } from '../../types/index.ts';
+import type { BlockedUser, Friend, FriendRequest, FriendSuggestion, Relation, Relationship, RequestDirection, SearchRelation, SearchResult } from '../../types/index.ts';
 import { cleanSearchTerm, type BlockService, type FriendshipService, type PresenceService, type UserSearchService } from '../socialServices.ts';
 
 export type RpcClient = Pick<SupabaseClient, 'rpc'>;
@@ -105,10 +105,23 @@ export class SupabaseUserSearchService implements UserSearchService {
   async search(term: string): Promise<ServiceResult<SearchResult[]>> {
     const cleaned = cleanSearchTerm(term);
     if (!cleaned) return ok([]); // never hit the network for an empty or one-letter search
-    const result = await call<Array<CardRow & { relation: string }>>(this.client, 'search_users', { term: cleaned, max_results: 20 });
+    const result = await call<Array<CardRow & { relation: string; mutual?: number }>>(this.client, 'search_users', { term: cleaned, max_results: 20 });
     if (!result.ok) return result;
     const known: readonly SearchRelation[] = ['none', 'friends', 'outgoing', 'incoming'];
-    return ok((result.value ?? []).map((r) => ({ ...card(r), relation: known.find((k) => k === r.relation) ?? 'none' })));
+    return ok((result.value ?? []).map((r) => ({ ...card(r), relation: known.find((k) => k === r.relation) ?? 'none', mutual: r.mutual ?? 0 })));
+  }
+
+  async suggestions(): Promise<ServiceResult<FriendSuggestion[]>> {
+    const result = await call<Array<CardRow & { mutual: number; same_community: boolean; met_venue: string | null }>>(this.client, 'friend_suggestions', { max_results: 8 });
+    if (!result.ok) return result;
+    return ok((result.value ?? []).map((r) => ({ ...card(r), mutual: r.mutual ?? 0, sameCommunity: r.same_community === true, metVenue: r.met_venue })));
+  }
+
+  async mutual(userIds: string[]): Promise<ServiceResult<Record<string, number>>> {
+    if (userIds.length === 0) return ok({});
+    const result = await call<Array<{ user_id: string; mutual: number }>>(this.client, 'mutual_friends', { targets: userIds });
+    if (!result.ok) return result;
+    return ok(Object.fromEntries((result.value ?? []).map((r) => [r.user_id, r.mutual])));
   }
 }
 

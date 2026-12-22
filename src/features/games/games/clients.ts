@@ -24,3 +24,8 @@ export { racingClient, subwayClient };
  * route (/games/solo/nightfall), so it has no definition or room view; only its screen is listed here for the module entry.
  */
 export const NightfallScreen = withGameLook(nightfallLook, NightfallScreenBase);
+
+/** What the platform's home and "play on your phone" pages say about the games that run on the phone. */
+export { DEFAULT_TEAM_SIZE } from './nightfall/engine/protocol';
+export { TRACKS as RACING_TRACKS } from './racing/engine/tracks';
+export { useSubwayBest } from './subway/store';

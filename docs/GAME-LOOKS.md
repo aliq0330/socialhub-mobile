@@ -1,7 +1,8 @@
 # Game looks: every game in its own theme
 
 Added 2026-12-22 (owner's request: every game has its own theme and its own in-game screens). A game no longer looks like the app around it:
-its lobby, play screen, results, menu and cover card are drawn in its own colours, typeface and artwork.
+its lobby, play screen, results, menu and best-times screens are drawn in its own colours, typeface and artwork. The pages around the games (games home,
+game detail, "play on your phone", history) keep the app's "Canlı" design with their cover colours (`components/Covers.tsx`).
 
 | Game | Idea | Typeface | Artwork (`LookArtId`) |
 | --- | --- | --- | --- |
@@ -20,10 +21,12 @@ its lobby, play screen, results, menu and cover card are drawn in its own colour
   without knowing about it. Screens keep using `useTheme().colors` and `useStyles`. Glass is flat inside a look; the status bar is light.
 - A look is the same in the app's light and dark theme.
 - `withGameLook(look, Screen)` wraps a game's own routes (Subway, Racing, Okey, NIGHTFALL). `GameRoomScreen` wraps lobby, play and results.
-- `LookArt` draws the artwork (SVG, no picture files). `quiet` is the version for blocks full of words (lobby and results headers): the motif stays
-  faint or at the bottom edge so nothing crosses the text. `LookBanner` is the sign over a game's menu, `GameLookHeader` the native header.
-- Typefaces are loaded at run time with `expo-font` (`src/core/theme/gameFonts.ts`), only when a look is on screen; until then titles use the system font.
-  Files and licences: `assets/fonts/games/` (SIL OFL 1.1, `THIRD_PARTY.md`). Titles, numbers and buttons use them where legible; body text stays the system font.
+- `LookArt` draws the artwork (SVG, no picture files). `quiet` is the version for blocks full of words (the lobby's room sign, the results stage): the motif stays
+  faint or at the bottom edge so nothing crosses the text. `LookBanner` is the sign over a game's menu, `GameLookHeader` draws the stack header in the look.
+- Layout is the app's "Canlı" design; radii of shared controls come from `theme.radius`, so a look's corner style reaches buttons, chips, lists and fields.
+  Never hard-code a radius in a shared component.
+- Typefaces are loaded at run time with `expo-font` (`src/core/theme/gameFonts.ts`), only when a look is on screen; until then titles use the app's font.
+  Files and licences: `assets/fonts/games/` (SIL OFL 1.1, `THIRD_PARTY.md`). Titles, numbers and buttons use them where legible; body text stays the app's typeface (Sora).
 
 ## The three rebuilt play screens (all `fullScreen: true`)
 - **Trivia** (`TriviaView.tsx`, `bulbs.ts`): bulbs = time left; all light up for a correct answer. Phones under 720 pt get smaller contestants.

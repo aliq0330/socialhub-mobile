@@ -14,7 +14,7 @@ import { MessagesScreen as MessagesScreenBase } from './screens/MessagesScreen';
 import { NewChatScreen as NewChatScreenBase } from './screens/NewChatScreen';
 import { NewGroupScreen as NewGroupScreenBase } from './screens/NewGroupScreen';
 
-const messageSection: PublicProfileSection = { id: 'chat.message', order: 25, component: MessageUserSection };
+const messageSection: PublicProfileSection = { id: 'chat.message', order: 10, area: 'actions', component: MessageUserSection };
 
 export const chatModule: FeatureModule = {
   manifest,

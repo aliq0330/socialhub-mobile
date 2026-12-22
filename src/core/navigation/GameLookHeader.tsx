@@ -1,13 +1,22 @@
 import { Stack } from 'expo-router';
+import { useMemo } from 'react';
 
-import { useTheme } from '@/core/theme';
+import { ThemeContext, useTheme } from '@/core/theme';
+import { StackHeader } from '@/shared/components/StackHeader';
 
-import { useStackScreenOptions } from './useStackScreenOptions';
-
-/** Gives the native header of a screen the colours and typeface of the game look it is in (the stack itself only knows the app theme). */
+/** Draws the header of a screen in the game look the screen is in (the stack above it only knows the app theme). */
 export function GameLookHeader() {
-  const { typography } = useTheme();
-  const options = useStackScreenOptions();
-  const fontFamily = typography.subheading.fontFamily;
-  return <Stack.Screen options={{ ...options, headerTitleStyle: { ...options.headerTitleStyle, ...(fontFamily ? { fontFamily, fontWeight: '400' } : null) } }} />;
+  const theme = useTheme();
+  const options = useMemo(
+    () => ({
+      header: (props: Parameters<typeof StackHeader>[0]) => (
+        <ThemeContext.Provider value={theme}>
+          <StackHeader {...props} />
+        </ThemeContext.Provider>
+      ),
+      contentStyle: { backgroundColor: theme.colors.background },
+    }),
+    [theme],
+  );
+  return <Stack.Screen options={options} />;
 }

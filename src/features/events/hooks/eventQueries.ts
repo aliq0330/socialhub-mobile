@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
 import { useCurrentUserId } from '@/features/account/public';
@@ -65,4 +65,21 @@ export function useEventAction() {
     [client],
   );
   return { run, isPending };
+}
+
+export function useEventPeopleMeta(id: string, enabled = true) {
+  return useQuery({ queryKey: [...eventKeys.people(id), 'meta'], queryFn: async () => unwrap(await eventsService.peopleMeta(id)), enabled: enabled && id !== '' });
+}
+
+/** The bell of an event: whether it is on, and the switch. */
+export function useEventReminder(id: string) {
+  const me = useCurrentUserId();
+  const client = useQueryClient();
+  const key = [...eventKeys.detail(id), me, 'reminder'];
+  const query = useQuery({ queryKey: key, queryFn: async () => unwrap(await eventsService.reminder(id)), enabled: id !== '' && me !== null, retry: false });
+  const set = useMutation({
+    mutationFn: async (on: boolean) => unwrap(await eventsService.setReminder(id, on)),
+    onSettled: () => client.invalidateQueries({ queryKey: key }),
+  });
+  return { on: query.data === true, available: query.isSuccess, set };
 }

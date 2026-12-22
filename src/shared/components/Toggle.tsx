@@ -9,7 +9,7 @@ interface ToggleProps {
   accessibilityLabel?: string;
 }
 
-/** On/off switch, 46 × 28. On = sage ("live"), off = strong hairline. The same control everywhere. */
+/** On/off switch, 52 × 32. On = lime. The same control everywhere. */
 export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: ToggleProps) {
   const { colors } = useTheme();
   return (
@@ -20,31 +20,9 @@ export function Toggle({ value, onValueChange, disabled, accessibilityLabel }: T
       disabled={disabled}
       onPress={() => onValueChange?.(!value)}
       hitSlop={8}
-      style={{
-        width: 46,
-        height: 28,
-        borderRadius: 14,
-        backgroundColor: value ? colors.success : colors.borderStrong,
-        opacity: disabled ? 0.45 : 1,
-        justifyContent: 'center',
-      }}
+      style={{ width: 52, height: 32, borderRadius: 16, backgroundColor: value ? colors.primary : colors.surfaceSecondary, opacity: disabled ? 0.45 : 1 }}
     >
-      <View
-        style={{
-          position: 'absolute',
-          top: 3,
-          left: value ? 21 : 3,
-          width: 22,
-          height: 22,
-          borderRadius: 11,
-          backgroundColor: colors.knob,
-          shadowColor: '#000000',
-          shadowOpacity: 0.3,
-          shadowRadius: 2,
-          shadowOffset: { width: 0, height: 1 },
-          elevation: 2,
-        }}
-      />
+      <View style={{ position: 'absolute', top: 3, left: value ? 23 : 3, width: 26, height: 26, borderRadius: 13, backgroundColor: value ? colors.onPrimary : colors.textSecondary }} />
     </Pressable>
   );
 }
