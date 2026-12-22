@@ -10,7 +10,7 @@ import { wingMotionFor } from '../engine/wings';
 import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES, FACE_FILES, WING_FILES } from './avatarAssets';
 import { DEFAULT_GARMENT_LOOK, HEM_OVERLAP, indexBelow, maskBodyIndexAll, readBodyMask, readGarmentLook, type BodyMask } from './bodyMask';
 import { createFaceController, type FacePictures } from './faceLook';
-import { loadTexture, parseGlb, readBytes } from './files';
+import { loadTexture, parseGlb, readBytes, type FileRef } from './files';
 import { reportStage } from './stage';
 import { holdTextures } from './textureUse';
 import { attachWings, type WingsHandle } from './wings';
@@ -51,8 +51,8 @@ export interface AvatarRig {
 /** The exported height of both models. */
 const SOURCE_HEIGHT_M = 1.9;
 
-const sharedBytes = new Map<number, Promise<ArrayBuffer>>();
-function bytesOnce(module: number): Promise<ArrayBuffer> {
+const sharedBytes = new Map<FileRef, Promise<ArrayBuffer>>();
+function bytesOnce(module: FileRef): Promise<ArrayBuffer> {
   let p = sharedBytes.get(module);
   if (!p) {
     p = readBytes(module);

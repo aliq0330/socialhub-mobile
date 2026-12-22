@@ -8,6 +8,7 @@
  * app's lists, its two names and `assets/avatars/THIRD_PARTY.md`. Nothing is written when a check fails or the avatar folder would
  * pass its limit (46 MB, RULES M.3). `--replace` writes new files (and names) for a garment that is already registered.
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -58,6 +59,7 @@ try {
     writeFileSync(out.base, pkg.base);
     writeFileSync(out.normal, pkg.normal);
     for (const k of Object.keys(changed) as RegistryFile[]) if (changed[k] !== texts[k]) writeFileSync(join(root, REGISTRY_FILES[k]), changed[k]);
+    execFileSync(process.execPath, [join(root, 'tools/packs.mjs')], { stdio: 'inherit' }); // the app reads garments out of packs
     console.log(`written: assets/avatars/clothes/${pkg.id}{.glb,_base.jpg,_normal.jpg}; registry updated. Next: npx tsc --noEmit, npm test, renders for the owner (RULES M.5).`);
   }
 } catch (e) {

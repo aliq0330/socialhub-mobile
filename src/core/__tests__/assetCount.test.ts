@@ -36,6 +36,6 @@ describe('files in one app update', () => {
   it('stays under the limit of EAS Update', () => {
     const n = bundled();
     assert.ok(n > 500, `only ${n} files found: the count itself is broken`);
-    assert.ok(n + FRAMEWORK <= LIMIT, `${n} files + about ${FRAMEWORK} of the framework: over ${LIMIT}, the phone would get no update. Pack small files together (tools/venues/packs.mjs shows how).`);
+    assert.ok(n + FRAMEWORK <= LIMIT, `${n} files + about ${FRAMEWORK} of the framework: over ${LIMIT}, the phone would get no update. Pack small files together (tools/packs.mjs).`);
   });
 });

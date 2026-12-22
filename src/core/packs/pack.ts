@@ -1,4 +1,4 @@
-/** The list at the start of a venue pack (tools/venues/packs.mjs writes them). Pure: the reading itself is in packFile.ts. */
+/** The list at the start of a pack (tools/packs.mjs writes them). Pure: the reading itself is in packFile.ts. */
 export interface PackEntry {
   /** Where the file starts, counted from the start of the pack. */
   offset: number;
@@ -11,12 +11,12 @@ export interface PackEntry {
 export type PackIndex = ReadonlyMap<string, PackEntry>;
 
 /** Enough for the list of every pack; a longer one asks for a second read. */
-export const PACK_HEAD_BYTES = 32768;
+export const PACK_HEAD_BYTES = 8192;
 
 /** The number of bytes the list and its header take, or an error when this is no pack. */
 export function packHeadSize(data: ArrayBuffer): number {
   const dv = new DataView(data);
-  if (data.byteLength < 8 || dv.getUint32(0, false) !== 0x53485650) throw new Error('not a venue pack');
+  if (data.byteLength < 8 || dv.getUint32(0, false) !== 0x53485650) throw new Error('not a pack');
   return 8 + dv.getUint32(4, true);
 }
 

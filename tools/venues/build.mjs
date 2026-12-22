@@ -163,22 +163,11 @@ const pack = (f) => `require('${at}/${f}.bin')`;
 const tex = [...surfaces].sort().map((t) => line(t, file(has(`textures/${t}.jpg`) ? `textures/${t}.jpg` : `art/${t}.jpg`)));
 fs.writeFileSync(
   path.join(ROOT, 'src/features/world/rendering/three/venue/assets.ts'),
-  `/* Written by tools/venues/build.mjs: the files of the dressed venues (names under assets/venues) and the packs they travel in (tools/venues/packs.mjs). Do not edit by hand. */
+  `/* Written by tools/venues/build.mjs: the files of the dressed venues (names under assets/venues) and the packs they travel in (tools/packs.mjs). Do not edit by hand. */
 /* eslint-disable @typescript-eslint/no-require-imports */
 
 /** A file's name under assets/venues, as the packs list it. */
 export type FileRef = string;
-/** What Metro gives for a bundled file: a number on the phone, a small object or an address on the web. */
-export type PackRef = number;
-
-/** The venue's own pack: its building and the furniture only it has. */
-export const VENUE_PACKS: Readonly<Record<string, PackRef>> = {
-${[...scenes.keys()].map((id) => line(id, pack(id))).join('\n')}
-};
-
-/** Surfaces, paintings and skies, and the furniture that several venues use. */
-export const SHARED_PACKS: readonly PackRef[] = [${['surfaces', 'models-1', 'models-2', 'models-3'].map(pack).join(', ')}];
-
 export interface SceneFiles {
   scene: FileRef;
   light: FileRef;
@@ -227,6 +216,6 @@ export function venueSolids(venueId: string): Rect[] {
 }
 `,
 );
-const kb = (d) => fs.readdirSync(d, { withFileTypes: true }).filter((f) => f.name !== 'packs').reduce((s, f) => s + (f.isDirectory() ? kb(path.join(d, f.name)) : fs.statSync(path.join(d, f.name)).size / 1024), 0);
+const kb = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((s, f) => s + (f.isDirectory() ? kb(path.join(d, f.name)) : fs.statSync(path.join(d, f.name)).size / 1024), 0);
 console.log('venues', scenes.size, 'models used', used.size, 'all assets MB', (kb(OUT) / 1024).toFixed(1));
-await import('./packs.mjs');
+await import('../packs.mjs');

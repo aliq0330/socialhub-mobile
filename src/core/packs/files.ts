@@ -1,0 +1,59 @@
+/* Written by tools/packs.mjs: the packs of bundled files. Do not edit by hand. */
+/* eslint-disable @typescript-eslint/no-require-imports */
+
+/** What Metro gives for a bundled file: a number on the phone, a small object or an address on the web. */
+export type PackRef = number;
+
+/** A venue's own pack: its building and the furniture only it has. */
+export const VENUE_PACKS: Readonly<Record<string, PackRef>> = {
+  beach: require('../../../assets/packs/venue-beach.bin'),
+  cafe: require('../../../assets/packs/venue-cafe.bin'),
+  'cinema-hall': require('../../../assets/packs/venue-cinema-hall.bin'),
+  'concert-arena': require('../../../assets/packs/venue-concert-arena.bin'),
+  courtroom: require('../../../assets/packs/venue-courtroom.bin'),
+  festival: require('../../../assets/packs/venue-festival.bin'),
+  'game-arcade': require('../../../assets/packs/venue-game-arcade.bin'),
+  home: require('../../../assets/packs/venue-home.bin'),
+  'hotel-lobby': require('../../../assets/packs/venue-hotel-lobby.bin'),
+  nightclub: require('../../../assets/packs/venue-nightclub.bin'),
+  park: require('../../../assets/packs/venue-park.bin'),
+  'park-evening': require('../../../assets/packs/venue-park-evening.bin'),
+  restaurant: require('../../../assets/packs/venue-restaurant.bin'),
+  'shopping-mall': require('../../../assets/packs/venue-shopping-mall.bin'),
+  stadium: require('../../../assets/packs/venue-stadium.bin'),
+  'wedding-registry-office': require('../../../assets/packs/venue-wedding-registry-office.bin'),
+};
+
+/** Surfaces, paintings and skies, and the furniture that several venues use (assets/venues). */
+export const SHARED_VENUE_PACKS: readonly PackRef[] = [
+  require('../../../assets/packs/venues-1.bin'),
+  require('../../../assets/packs/venues-2.bin'),
+  require('../../../assets/packs/venues-3.bin'),
+  require('../../../assets/packs/venues-4.bin'),
+  require('../../../assets/packs/venues-5.bin'),
+  require('../../../assets/packs/venues-6.bin'),
+];
+
+/** assets/avatars/clothes */
+export const CLOTHES_PACKS: readonly PackRef[] = [
+  require('../../../assets/packs/clothes-1.bin'),
+  require('../../../assets/packs/clothes-2.bin'),
+  require('../../../assets/packs/clothes-3.bin'),
+  require('../../../assets/packs/clothes-4.bin'),
+  require('../../../assets/packs/clothes-5.bin'),
+  require('../../../assets/packs/clothes-6.bin'),
+  require('../../../assets/packs/clothes-7.bin'),
+  require('../../../assets/packs/clothes-8.bin'),
+  require('../../../assets/packs/clothes-9.bin'),
+  require('../../../assets/packs/clothes-10.bin'),
+];
+
+/** assets/racing (the menu pictures are ordinary files) */
+export const RACING_PACKS: readonly PackRef[] = [
+  require('../../../assets/packs/racing-1.bin'),
+  require('../../../assets/packs/racing-2.bin'),
+  require('../../../assets/packs/racing-3.bin'),
+  require('../../../assets/packs/racing-4.bin'),
+  require('../../../assets/packs/racing-5.bin'),
+  require('../../../assets/packs/racing-6.bin'),
+];

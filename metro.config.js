@@ -1,4 +1,4 @@
-// Metro treats .glb (binary glTF) and .bin (the venues' packs, tools/venues/packs.mjs) as bundled assets.
+// Metro treats .glb (binary glTF) and .bin (packs of small files, tools/packs.mjs) as bundled assets.
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);

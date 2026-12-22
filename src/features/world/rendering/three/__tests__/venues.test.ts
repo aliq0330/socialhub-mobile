@@ -11,7 +11,6 @@ import { SEAT_REACH_FAR, seatApproaches } from '../../../engine/pathfinding.ts';
 import type { WorldLayout } from '../../../engine/types.ts';
 import { decorFor, groundHeight } from '../decor/index.ts';
 import { bytesOf } from '../venue/glb.ts';
-import { PACK_HEAD_BYTES, packHeadSize, readPackIndex } from '../venue/pack.ts';
 import { ASSETS, assertSigns, jpegSize, readGlb, readScene, walkableFromSpawn } from './support.ts';
 
 const SCENES = [...BUILT_IN_LAYOUTS.map((l) => ({ id: l.venueId, layout: l })), { id: 'park-evening', layout: BUILT_IN_LAYOUTS.find((l) => l.venueId === 'park')! }];
@@ -39,33 +38,8 @@ describe('venue files', () => {
     };
     scan('');
     assert.deepEqual(all.filter((f) => /\.(glb|jpg)$/.test(f) && !listed.has(f)), []);
-    const total = all.filter((f) => !f.startsWith('packs/')).reduce((s, f) => s + fs.statSync(path.join(ASSETS, f)).size, 0) / 1048576;
+    const total = all.reduce((s, f) => s + fs.statSync(path.join(ASSETS, f)).size, 0) / 1048576;
     assert.ok(total < 60, `all venues together: ${total.toFixed(1)} MB`);
-  });
-
-  it('the packs hold every listed file once, byte for byte (npm install makes them: tools/venues/packs.mjs)', () => {
-    const packs = [...LIST.matchAll(/require\('[^']*assets\/venues\/packs\/([^']+)'\)/g)].map((m) => m[1]!);
-    assert.deepEqual([...packs].sort(), fs.readdirSync(path.join(ASSETS, 'packs')).sort());
-    const where = new Map<string, string>();
-    for (const p of packs) {
-      const b = fs.readFileSync(path.join(ASSETS, 'packs', p));
-      const data = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-      assert.ok(packHeadSize(data) <= PACK_HEAD_BYTES, `${p}: its list needs a second read`);
-      for (const [name, e] of readPackIndex(data)) {
-        assert.ok(!where.has(name), `${name} is in two packs`);
-        where.set(name, p);
-        assert.ok(fs.readFileSync(path.join(ASSETS, name)).equals(b.subarray(e.offset, e.offset + e.bytes)), name);
-        if (name.endsWith('.jpg')) assert.deepEqual({ w: e.width, h: e.height }, { w: jpegSize(name).w, h: jpegSize(name).h }, name);
-      }
-    }
-    assert.deepEqual([...listed].filter((f) => !where.has(f)), []);
-    // a venue looks only into its own pack and the shared ones
-    for (const { id } of SCENES) {
-      for (const b of readScene(id).data.props) {
-        const p = where.get(`models/${b.m}.glb`)!;
-        assert.ok(p === `${id}.bin` || p.startsWith('models-'), `${id} needs ${b.m} from ${p}`);
-      }
-    }
   });
 
   for (const { id } of SCENES) {

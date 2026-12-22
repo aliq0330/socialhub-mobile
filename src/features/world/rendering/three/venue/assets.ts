@@ -1,34 +1,8 @@
-/* Written by tools/venues/build.mjs: the files of the dressed venues (names under assets/venues) and the packs they travel in (tools/venues/packs.mjs). Do not edit by hand. */
+/* Written by tools/venues/build.mjs: the files of the dressed venues (names under assets/venues) and the packs they travel in (tools/packs.mjs). Do not edit by hand. */
 /* eslint-disable @typescript-eslint/no-require-imports */
 
 /** A file's name under assets/venues, as the packs list it. */
 export type FileRef = string;
-/** What Metro gives for a bundled file: a number on the phone, a small object or an address on the web. */
-export type PackRef = number;
-
-/** The venue's own pack: its building and the furniture only it has. */
-export const VENUE_PACKS: Readonly<Record<string, PackRef>> = {
-  cafe: require('../../../../../../assets/venues/packs/cafe.bin'),
-  'cinema-hall': require('../../../../../../assets/venues/packs/cinema-hall.bin'),
-  'wedding-registry-office': require('../../../../../../assets/venues/packs/wedding-registry-office.bin'),
-  'game-arcade': require('../../../../../../assets/venues/packs/game-arcade.bin'),
-  nightclub: require('../../../../../../assets/venues/packs/nightclub.bin'),
-  'concert-arena': require('../../../../../../assets/venues/packs/concert-arena.bin'),
-  restaurant: require('../../../../../../assets/venues/packs/restaurant.bin'),
-  park: require('../../../../../../assets/venues/packs/park.bin'),
-  stadium: require('../../../../../../assets/venues/packs/stadium.bin'),
-  'shopping-mall': require('../../../../../../assets/venues/packs/shopping-mall.bin'),
-  beach: require('../../../../../../assets/venues/packs/beach.bin'),
-  'hotel-lobby': require('../../../../../../assets/venues/packs/hotel-lobby.bin'),
-  home: require('../../../../../../assets/venues/packs/home.bin'),
-  courtroom: require('../../../../../../assets/venues/packs/courtroom.bin'),
-  festival: require('../../../../../../assets/venues/packs/festival.bin'),
-  'park-evening': require('../../../../../../assets/venues/packs/park-evening.bin'),
-};
-
-/** Surfaces, paintings and skies, and the furniture that several venues use. */
-export const SHARED_PACKS: readonly PackRef[] = [require('../../../../../../assets/venues/packs/surfaces.bin'), require('../../../../../../assets/venues/packs/models-1.bin'), require('../../../../../../assets/venues/packs/models-2.bin'), require('../../../../../../assets/venues/packs/models-3.bin')];
-
 export interface SceneFiles {
   scene: FileRef;
   light: FileRef;

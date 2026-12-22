@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { describe, it } from 'node:test';
+
+import { PACK_HEAD_BYTES, packHeadSize, readPackIndex } from '../pack.ts';
+
+const ROOT = resolve(import.meta.dirname, '../../../..');
+const PACKS = join(ROOT, 'assets/packs');
+const src = (f: string) => readFileSync(join(ROOT, 'src', f), 'utf8');
+const LIST = src('core/packs/files.ts');
+/** Group of packs -> its folder in assets/ and the names the app asks for. */
+const names = (file: string, re: RegExp) => new Set([...src(file).matchAll(re)].map((m) => m[1]!));
+const GROUPS: ReadonlyArray<{ pack: RegExp; root: string; asked: Set<string> }> = [
+  { pack: /^venues?-/, root: 'venues', asked: names('features/world/rendering/three/venue/assets.ts', /'([^'/]+\/[^'/]+\.(?:glb|jpg))'/g) },
+  { pack: /^clothes-/, root: 'avatars', asked: names('features/avatar/creator3d/runtime/avatarAssets.ts', /[: ]'(clothes\/[^']+)'/g) },
+  { pack: /^racing-/, root: 'racing', asked: names('features/games/games/racing/rendering/assetFiles.ts', /'((?:cars|world)\/[^']+)'/g) },
+];
+const bytes = (f: string) => {
+  const b = readFileSync(f);
+  return { b, data: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer };
+};
+
+describe('packs of bundled files (npm install makes them: tools/packs.mjs)', () => {
+  it('the list the app reads names exactly the packs that are there', () => {
+    const listed = [...LIST.matchAll(/assets\/packs\/([^']+)'/g)].map((m) => m[1]!);
+    assert.deepEqual([...listed].sort(), readdirSync(PACKS).sort());
+    assert.ok(listed.length < 60, `${listed.length} packs`);
+  });
+
+  for (const g of GROUPS) {
+    it(`${g.root}: every file the app asks for is in one pack, byte for byte, with its size, and nothing else is`, () => {
+      const where = new Map<string, string>();
+      for (const p of readdirSync(PACKS).filter((f) => g.pack.test(f))) {
+        const { b, data } = bytes(join(PACKS, p));
+        assert.ok(packHeadSize(data) <= PACK_HEAD_BYTES, `${p}: its list needs a second read`);
+        for (const [name, e] of readPackIndex(data)) {
+          assert.ok(!where.has(name), `${name} is in two packs`);
+          where.set(name, p);
+          assert.equal(e.offset % 4, 0, name);
+          assert.ok(readFileSync(join(ROOT, 'assets', g.root, name)).equals(b.subarray(e.offset, e.offset + e.bytes)), `${name}: the packs are old, run node tools/packs.mjs`);
+          assert.equal(e.width > 0 && e.height > 0, !name.endsWith('.glb'), name);
+        }
+      }
+      assert.ok(g.asked.size > 50, `${g.asked.size} names`);
+      assert.deepEqual([...where.keys()].sort(), [...g.asked].sort());
+    });
+  }
+
+  it('a venue finds its furniture in its own pack or in the shared ones', () => {
+    for (const p of readdirSync(PACKS).filter((f) => f.startsWith('venue-'))) {
+      const id = p.slice('venue-'.length, -'.bin'.length);
+      const near = new Set([p, ...readdirSync(PACKS).filter((f) => f.startsWith('venues-'))].flatMap((f) => [...readPackIndex(bytes(join(PACKS, f)).data).keys()]));
+      const b = readFileSync(join(ROOT, 'assets/venues', id, 'scene.glb'));
+      const scene = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()) as { scenes: { extras: { props: { m: string }[] } }[] };
+      for (const { m } of scene.scenes[0]!.extras.props) assert.ok(near.has(`models/${m}.glb`), `${id}: ${m}`);
+    }
+  });
+
+  it('something that is no pack is refused', () => {
+    assert.throws(() => packHeadSize(new ArrayBuffer(16)));
+    assert.throws(() => packHeadSize(new ArrayBuffer(2)));
+  });
+
+  it('packs are made here and stay out of git', () => {
+    assert.equal(execFileSync('git', ['ls-files', 'assets/packs'], { cwd: ROOT, encoding: 'utf8' }).trim(), '');
+  });
+});

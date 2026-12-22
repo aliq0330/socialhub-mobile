@@ -1,14 +1,15 @@
 import { Platform } from 'react-native';
 import * as THREE from 'three';
 
-import { SHARED_PACKS, VENUE_ART, VENUE_MODELS, VENUE_PACKS, VENUE_SCENES, VENUE_SKIES, VENUE_SURFACES, type FileRef } from './assets';
+import { packedBytes, packedPicture, SHARED_VENUE_PACKS, VENUE_PACKS, type PackRef } from '@/core/packs';
+
+import { VENUE_ART, VENUE_MODELS, VENUE_SCENES, VENUE_SKIES, VENUE_SURFACES, type FileRef } from './assets';
 import { parseGlb, type GlbFile } from './glb';
-import { openPack, type OpenPack } from './packFile';
 import type { VenueSceneData } from './sceneFile';
 import type { VenueParts } from './venueScene';
 
 /**
- * Brings the files of one venue from the app bundle to the renderer. The files travel in a few packs (packFile.ts). React Native has no decoder for pictures inside a
+ * Brings the files of one venue from the app bundle to the renderer. The files travel in a few packs (`src/core/packs`). React Native has no decoder for pictures inside a
  * GLB, so the pictures are JPEG files of their own; on phones expo-gl reads them from the cache. Everything loaded here belongs to the caller, who frees it with `free`.
  */
 export interface LoadedVenue {
@@ -20,28 +21,11 @@ export interface LoadedVenue {
 
 type Wrap = 'tile' | 'clamp' | 'round';
 
-/** The venue's own pack and the shared ones, as one shelf of files. */
-interface Shelf {
-  packs: readonly OpenPack[];
-  find(name: FileRef): OpenPack;
-}
-
-async function openShelf(sceneId: string): Promise<Shelf> {
-  const opened = await Promise.allSettled([VENUE_PACKS[sceneId]!, ...SHARED_PACKS].map(openPack));
-  // without a shared pack the venue is poorer, without its own there is none (its files are then not found below)
-  const packs = opened.flatMap((o) => (o.status === 'fulfilled' ? [o.value] : []));
-  return {
-    packs,
-    find: (name) => {
-      const p = packs.find((x) => x.index.has(name));
-      if (!p) throw new Error(`${name} is in no pack`);
-      return p;
-    },
-  };
-}
+/** Where a venue's files are: its own pack and the shared ones. */
+type Shelf = readonly PackRef[];
 
 async function picture(shelf: Shelf, ref: FileRef, wrap: Wrap, mipmaps = true): Promise<THREE.Texture> {
-  const source = await shelf.find(ref).picture(ref);
+  const source = await packedPicture(shelf, ref);
   let tex: THREE.Texture;
   if (Platform.OS === 'web') {
     tex = await new THREE.TextureLoader().loadAsync(source.uri).finally(source.release);
@@ -62,7 +46,7 @@ async function picture(shelf: Shelf, ref: FileRef, wrap: Wrap, mipmaps = true): 
   return tex;
 }
 
-const model = async (shelf: Shelf, ref: FileRef): Promise<GlbFile> => parseGlb(await shelf.find(ref).bytes(ref));
+const model = async (shelf: Shelf, ref: FileRef): Promise<GlbFile> => parseGlb(await packedBytes(shelf, ref));
 
 /** Runs the jobs a few at a time: a phone that opens a hundred files at once stutters. */
 async function inTurn(jobs: ReadonlyArray<() => Promise<void>>, lanes: number): Promise<void> {
@@ -100,9 +84,8 @@ export async function loadVenue(sceneId: string, onProgress: (done: number) => v
     for (const t of textures) t.dispose();
     textures.length = 0;
   };
-  let shelf: Shelf | null = null;
   try {
-    const from = (shelf = await openShelf(sceneId));
+    const from: Shelf = [VENUE_PACKS[sceneId]!, ...SHARED_VENUE_PACKS];
     const [file, light, env] = await Promise.all([model(from, files.scene), picture(from, files.light, 'clamp', false).then(own), picture(from, files.env, 'round').then(own)]);
     const data = file.extras as unknown as VenueSceneData;
     const surfaces = new Map<string, THREE.Texture>();
@@ -143,7 +126,5 @@ export async function loadVenue(sceneId: string, onProgress: (done: number) => v
   } catch (e) {
     free();
     throw e;
-  } finally {
-    for (const p of shelf?.packs ?? []) p.close();
   }
 }

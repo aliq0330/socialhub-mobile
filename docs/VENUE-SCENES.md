@@ -12,7 +12,7 @@ All 15 venues (plus the park's evening) are scenes of real models with light cal
 | Light | `tools/venues/scenes/bake.py` | Blender Cycles + denoiser: light map of the building, light from six sides for every piece of furniture, a grid of light for people, a mirror picture of the room (`--fast` for a quick look; 2 to 10 minutes per venue in full quality) |
 | App files | `tools/venues/build.mjs <bake dir> <models dir> <venue>` | `assets/venues/<venue>/`, `venue/assets.ts`, `engine/layouts/solids.ts` |
 | Pictures in lists | `tools/venues/covers.mjs <working dir> [venue ...]` | `assets/canli/<name>.webp` (tiles, venue page, home screen; `src/core/venueArt.ts`); run it again after a venue's look has changed |
-| Packs | `tools/venues/packs.mjs` (by itself after `npm install` and `build.mjs`) | `assets/venues/packs/*.bin`, not in git: the ~760 files in 20 packs, because one Expo update may hold 1000 files. Phones read single files out of a pack and keep the pictures in the cache; the web asks for byte ranges (`venue/pack.ts`, `packFile.ts`) |
+| Packs | `tools/packs.mjs` (by itself after `npm install` and `build.mjs`) | `assets/packs/*.bin`, not in git: one Expo update may hold 1000 files, so the venues travel in 22 packs (the clothes and Racing in 16 more). Phones read single files out of a pack and keep the pictures in the cache; the web asks for byte ranges (`src/core/packs`) |
 | Names | `tools/venues/credits.mjs` | `ASSET_CREDITS.md` and the Credits screen |
 | Look | `tools/venues/preview/run.cjs` | Screenshots of a venue from any point, in headless Chromium |
 

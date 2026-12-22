@@ -1,14 +1,15 @@
-import { Asset } from 'expo-asset';
 import { Platform } from 'react-native';
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+import { packedBytes, packedPicture, RACING_PACKS } from '@/core/packs';
 
 import type { EnvironmentKind } from '../engine/tracks';
 import { CAR_FILES, WORLD_FILES } from './assetFiles';
 
 /**
  * Bundled files -> three.js objects, on phones and in browsers (the technique of the NIGHTFALL loader: GLBs without pictures through
- * GLTFLoader.parse, pictures uploaded by expo-gl straight from the Expo asset). A race keeps its own textures and frees them in
+ * GLTFLoader.parse, pictures uploaded by expo-gl from a file). A race keeps its own textures and frees them in
  * `dispose`: five cars and a world at full size would not fit in a phone's memory for long.
  */
 
@@ -44,17 +45,8 @@ export interface RacingAssets {
   dispose(): void;
 }
 
-async function assetOf(module: number): Promise<Asset> {
-  const asset = Asset.fromModule(module);
-  await asset.downloadAsync();
-  return asset;
-}
-
-async function loadGlb(module: number): Promise<GLTF> {
-  const asset = await assetOf(module);
-  const res = await fetch(asset.localUri ?? asset.uri);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const bytes = await res.arrayBuffer();
+async function loadGlb(file: string): Promise<GLTF> {
+  const bytes = await packedBytes(RACING_PACKS, file);
   const nav = (globalThis as { navigator?: { userAgent?: string } }).navigator;
   if (nav && typeof nav.userAgent !== 'string') nav.userAgent = 'ReactNative';
   return new Promise<GLTF>((resolve, reject) => new GLTFLoader().parse(bytes, '', resolve, reject));
@@ -64,17 +56,16 @@ interface TextureOptions {
   srgb?: boolean;
   repeat?: boolean;
   mipmaps?: boolean;
-  size?: readonly [number, number];
 }
 
-async function loadTexture(module: number, { srgb = true, repeat = false, mipmaps = true, size = [1024, 1024] }: TextureOptions = {}): Promise<THREE.Texture> {
-  const asset = await assetOf(module);
+async function loadTexture(file: string, { srgb = true, repeat = false, mipmaps = true }: TextureOptions = {}): Promise<THREE.Texture> {
+  const source = await packedPicture(RACING_PACKS, file);
   let tex: THREE.Texture;
-  if (Platform.OS === 'web') tex = await new THREE.TextureLoader().loadAsync(asset.localUri ?? asset.uri);
+  if (Platform.OS === 'web') tex = await new THREE.TextureLoader().loadAsync(source.uri).finally(source.release);
   else {
     tex = new THREE.Texture();
     (tex as unknown as { isDataTexture: boolean }).isDataTexture = true;
-    (tex as unknown as { image: unknown }).image = { data: asset, width: asset.width ?? size[0], height: asset.height ?? size[1] };
+    (tex as unknown as { image: unknown }).image = { data: { localUri: source.uri }, width: source.width, height: source.height };
   }
   tex.flipY = false; // the first row of the picture is v = 0 everywhere, like in the GLBs
   tex.generateMipmaps = mipmaps;
@@ -106,7 +97,7 @@ async function loadCar(id: string, full: boolean): Promise<CarAssets | null> {
   if (!f) return null;
   const [gltf, colour, colourSmall, mask, normal] = await Promise.all([
     loadGlb(f.glb),
-    full ? loadTexture(f.colour, { size: [2048, 2048] }) : null,
+    full ? loadTexture(f.colour) : null,
     full ? null : loadTexture(f.colourSmall),
     loadTexture(f.mask, { srgb: false }),
     full ? loadTexture(f.normal, { srgb: false }) : null,
@@ -160,9 +151,9 @@ export async function loadRacingAssets(kind: EnvironmentKind, focusVehicle: stri
   const textures: Record<string, THREE.Texture> = {};
   const props: Record<string, PropAssets> = {};
   const jobs: Promise<unknown>[] = [];
-  for (const [name, module] of Object.entries(files.textures)) {
+  for (const [name, file] of Object.entries(files.textures)) {
     const data = name === 'asphalt';
-    jobs.push(step(loadTexture(module, { srgb: !data, repeat: !name.startsWith('tree'), size: name.startsWith('tree') ? [512, 1024] : [1024, 1024] }).then((t) => void (textures[name] = keep(t)))));
+    jobs.push(step(loadTexture(file, { srgb: !data, repeat: !name.startsWith('tree') }).then((t) => void (textures[name] = keep(t)))));
   }
   for (const [name, f] of Object.entries(files.props)) {
     jobs.push(
@@ -182,7 +173,7 @@ export async function loadRacingAssets(kind: EnvironmentKind, focusVehicle: stri
   }
   jobs.push(step(addCar(focusVehicle, true)));
   for (const v of new Set(vehicles)) if (v !== focusVehicle) jobs.push(step(addCar(v, false)));
-  const [env, sky] = await Promise.all([step(loadTexture(files.env, { mipmaps: false, size: [768, 1024] })), files.sky ? step(loadTexture(files.sky, { srgb: false, mipmaps: false, repeat: true, size: [4096, 1024] })) : null, ...jobs]);
+  const [env, sky] = await Promise.all([step(loadTexture(files.env, { mipmaps: false })), files.sky ? step(loadTexture(files.sky, { srgb: false, mipmaps: false, repeat: true })) : null, ...jobs]);
   env.mapping = THREE.CubeUVReflectionMapping;
   keep(env);
   if (sky) {
