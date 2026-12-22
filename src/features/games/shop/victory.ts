@@ -41,6 +41,21 @@ export const VICTORIES: Readonly<Record<string, Readonly<Record<string, VictoryS
     fire: { shape: 'flame', motion: 'rise', colours: ['#FF4A1E', '#FFB03A', '#FFE94A'] },
     allstar: { shape: 'star', motion: 'orbit', colours: ['#FFD23F', '#5CC8FF', '#FFFFFF'] },
   },
+  bowling: {
+    pins: { shape: 'pin', motion: 'rain', colours: ['#FFFFFF', '#F4F0FF', '#D8E8FF'] },
+    lightning: { shape: 'bolt', motion: 'burst', colours: ['#2BE0F5', '#FF4AD0', '#FFE94A'] },
+    champion: { shape: 'trophy', motion: 'orbit', colours: ['#FFD23F', '#FFF0B0', '#FF7AE0'] },
+  },
+  colorstorm: {
+    cards: { shape: 'playcard', motion: 'rain', colours: ['#FF5A4A', '#3FA9FF', '#3FDC84', '#FFCB2E'] },
+    drops: { shape: 'drop', motion: 'rise', colours: ['#3FA9FF', '#FF5A4A', '#FFCB2E', '#3FDC84'] },
+    thunder: { shape: 'bolt', motion: 'orbit', colours: ['#FFCB2E', '#FFFFFF', '#8FA4FF'] },
+  },
+  forbidden: {
+    megaphones: { shape: 'megaphone', motion: 'burst', colours: ['#D3202A', '#FFFFFF', '#FFD43A'] },
+    stamps: { shape: 'cross', motion: 'rain', colours: ['#D3202A', '#E0483A', '#1B57C4'] },
+    headline: { shape: 'star', motion: 'orbit', colours: ['#FFD43A', '#FFFFFF', '#D3202A'] },
+  },
   pool: {
     balls: { shape: 'poolball', motion: 'burst', colours: ['#FFD23F', '#E0384A', '#3A6BFF', '#2FA86A'] },
     smoke: { shape: 'bubble', motion: 'rise', colours: ['#35F0FF', '#FF4AD0', '#B07CFF'] },

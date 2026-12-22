@@ -212,6 +212,9 @@ for (const g of games) {
     const end = await watch(players[0]);
     check(`${count} players finish a whole match (${moves} moves)`, end.room.status === 'completed' && !refused, refused ?? end.room.status);
     check('one result per player, the best score first', end.results.length === count && end.results.every((r, i, l) => i === 0 || l[i - 1].score >= r.score), end.results);
+    const top = end.results.filter((r) => r.score === end.results[0].score);
+    if (g.id === 'forbidden') check('the side with more points wins together, equal sides draw', end.results.every((r) => r.outcome === (top.length === count ? 'draw' : top.includes(r) ? 'win' : 'loss')), end.results);
+    if (g.id === 'vampire') check('everybody of the winning side wins, nobody draws', end.results.some((r) => r.outcome === 'win') && end.results.every((r) => r.outcome === (r.score > 0 ? 'win' : 'loss')), end.results);
     check('rewards come from the server', Number(await admin(`select count(*) from public.reward_events where session_id = '${end.session.id}';`)) <= count);
     for (const p of players) await client(p, 'game_leave_room', { room: id });
   }

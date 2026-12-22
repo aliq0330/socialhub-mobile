@@ -3,7 +3,7 @@ import { CHAT_MESSAGE_CARD_EXTENSION, type ChatMessageCard } from '@/features/ch
 
 import { GameInviteCard } from './components/GameInviteCard';
 import { PopularGamesSection } from './components/PopularGamesSection';
-import { NightfallScreen as NightfallScreenBase, racingClient, subwayClient } from './games/clients';
+import { EnkazScreen as EnkazScreenBase, NightfallScreen as NightfallScreenBase, racingClient, subwayClient } from './games/clients';
 import { manifest } from './manifest';
 import { CreateGameRoomScreen as CreateGameRoomScreenBase } from './screens/CreateGameRoomScreen';
 import { GameDetailScreen as GameDetailScreenBase } from './screens/GameDetailScreen';
@@ -48,6 +48,7 @@ export const SubwayLeaderboardScreen = withModuleGate(manifest.id, subwayClient.
 export const RacingLeaderboardScreen = withModuleGate(manifest.id, racingClient.screens.leaderboard);
 export const RacingScreen = withModuleGate(manifest.id, racingClient.screens.play);
 export const NightfallScreen = withModuleGate(manifest.id, NightfallScreenBase);
+export const EnkazScreen = withModuleGate(manifest.id, EnkazScreenBase);
 export { useGameCatalog } from './hooks/gameQueries';
 // The virtual venue (world module) shows a venue room's game tables with this panel.
 export { VenueGameTables } from './components/VenueGameTables';

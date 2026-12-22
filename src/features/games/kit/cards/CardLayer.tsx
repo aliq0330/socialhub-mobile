@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef } from 'react';
+import { memo, useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { GestureDetector, useExclusiveGestures, usePanGesture, useTapGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
@@ -25,9 +25,12 @@ export interface Sprite extends Spot {
   dim?: boolean;
 }
 
-interface Props extends Sprite { width: number; ms: number; style: CardStyle; four: boolean; back: BackStyle; onPlay(card: number, thrown: boolean): void; id: string }
+/** A game with its own pack draws the faces and backs itself (a stable function: cards are only drawn again when it changes). */
+export interface Pack { face(card: number, width: number): ReactNode; back(width: number): ReactNode }
 
-const One = memo(function One({ x, y, rot = 0, scale = 1, opacity = 1, card, z, from, flip, delay = 0, label, live, dim, width, ms, style, four, back, onPlay }: Props) {
+interface Props extends Sprite { pack?: Pack; width: number; ms: number; style: CardStyle; four: boolean; back: BackStyle; onPlay(card: number, thrown: boolean): void; id: string }
+
+const One = memo(function One({ x, y, rot = 0, scale = 1, opacity = 1, card, z, from, flip, delay = 0, label, live, dim, width, ms, style, four, back, pack, onPlay }: Props) {
   const px = useSharedValue(from?.x ?? x);
   const py = useSharedValue(from?.y ?? y);
   const pr = useSharedValue(from?.rot ?? rot);
@@ -82,10 +85,10 @@ const One = memo(function One({ x, y, rot = 0, scale = 1, opacity = 1, card, z, 
       accessible={label !== undefined} accessibilityRole={live ? 'button' : undefined} accessibilityLabel={label} accessibilityState={live ? { disabled: dim === true } : undefined}
       onAccessibilityTap={live ? () => onPlay(card, true) : undefined}
     >
-      {card < 0 ? <CardBack width={width} back={back} /> : (
+      {card < 0 ? (pack ? pack.back(width) : <CardBack width={width} back={back} />) : (
         <>
-          <Animated.View style={front}><CardFace card={card} width={width} style={style} four={four} /></Animated.View>
-          {flip ? <Animated.View style={[StyleSheet.absoluteFill, behind]}><CardBack width={width} back={back} /></Animated.View> : null}
+          <Animated.View style={front}>{pack ? pack.face(card, width) : <CardFace card={card} width={width} style={style} four={four} />}</Animated.View>
+          {flip ? <Animated.View style={[StyleSheet.absoluteFill, behind]}>{pack ? pack.back(width) : <CardBack width={width} back={back} />}</Animated.View> : null}
         </>
       )}
       {dim ? <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(8,10,18,0.5)', borderRadius: width * 0.085 }]} pointerEvents="none" /> : null}
@@ -99,13 +102,13 @@ const styles = StyleSheet.create({
 });
 
 /** Every card on the table in one layer, so a card keeps being the same card from the hand to the pile to the winner. */
-export function CardLayer({ sprites, width, ms, style, four, back, onPlay }: { sprites: readonly Sprite[]; width: number; ms: number; style: CardStyle; four: boolean; back: BackStyle; onPlay(card: number, thrown: boolean): void }) {
+export function CardLayer({ sprites, width, ms, style = 'classic', four = false, back = 'royal', pack, onPlay }: { sprites: readonly Sprite[]; width: number; ms: number; style?: CardStyle; four?: boolean; back?: BackStyle; pack?: Pack; onPlay(card: number, thrown: boolean): void }) {
   const play = useRef(onPlay);
   play.current = onPlay;
   const stable = useRef((card: number, thrown: boolean) => play.current(card, thrown)).current;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      {sprites.map(({ key, ...s }) => <One key={key} id={key} {...s} width={width} ms={ms} style={style} four={four} back={back} onPlay={stable} />)}
+      {sprites.map(({ key, ...s }) => <One key={key} id={key} {...s} width={width} ms={ms} style={style} four={four} back={back} pack={pack} onPlay={stable} />)}
     </View>
   );
 }

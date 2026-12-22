@@ -25,6 +25,8 @@ export interface Step<S> {
   round: number;
   /** Points by player id; they decide the ranking when the match is over. */
   scores: Record<string, number>;
+  /** Games with sides: everybody of the side that won, named when the match is over. Without it the best score wins and an equal one is a draw. */
+  winners?: readonly string[];
   /** Event name for the match log, `A-Z_`. */
   event: string;
   payload?: Record<string, unknown>;

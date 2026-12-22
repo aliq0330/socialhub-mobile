@@ -9,6 +9,9 @@ import { batakClient } from './batak/client';
 import { vampireClient } from './vampire/client';
 import { golfClient } from './golf/client';
 import { headballClient } from './headball/client';
+import { bowlingClient } from './bowling/client';
+import { colorstormClient } from './colorstorm/client';
+import { forbiddenClient } from './forbidden/client';
 import { korebeClient } from './korebe/client';
 import { hockeyClient } from './hockey/client';
 import { hoopsClient } from './hoops/client';
@@ -30,7 +33,7 @@ import { wordChainClient } from './word_chain/client';
  * Nothing else in the platform imports a game's folder.
  */
 export const GAME_CLIENTS: readonly GameClient[] = [triviaClient, wordChainClient, memoryClient, subwayClient, racingClient, battleshipClient, ludoClient, categoriesClient,
-  chessClient, backgammonClient, pistiClient, batakClient, vampireClient, sketchClient, poolClient, golfClient, hoopsClient, hockeyClient, headballClient, korebeClient];
+  chessClient, backgammonClient, pistiClient, batakClient, vampireClient, sketchClient, poolClient, golfClient, hoopsClient, hockeyClient, headballClient, korebeClient, bowlingClient, colorstormClient, forbiddenClient];
 
 /** The typed clients of the two games that bring their own routes (their `screens` keep their real prop types). */
 export { racingClient, subwayClient };
@@ -40,6 +43,9 @@ export { racingClient, subwayClient };
  * route (/games/solo/nightfall), so it has no definition or room view; only its screen is listed here for the module entry.
  */
 export const NightfallScreen = withGameLook(nightfallLook, NightfallScreenBase);
+
+/** ENKAZ is a web page of its own (docs/ENKAZ.md): this screen shows it. */
+export { EnkazScreen } from './enkaz/EnkazScreen';
 
 /** What the platform's home and "play on your phone" pages say about the games that run on the phone. */
 export { DEFAULT_TEAM_SIZE } from './nightfall/engine/protocol';

@@ -33,6 +33,7 @@ Music and effects are made by `tools/games/music.py` and `effects.py` (numpy + f
 - `CardLayer` holds all cards of the table in one layer: a sprite keeps its `key`, so a card that gets a new place travels there. Cards of the hand can be tapped or thrown (pan).
   `useThrown` takes a played card out of the hand at once and puts it back when the referee refuses it.
 - What the table shows while events are played is a pure reducer next to the game (`games/<id>/view/shown.ts`), tested to end at the referee's table.
+- A game with cards of its own hands `CardLayer` a `pack` (`face`, `back`): Renk Fırtınası draws its 108 storm cards that way (`colorstorm/view/StormCard.tsx`).
 - `Chair` is a person or a computer (`cpu:n`, no person) at the table. Empty chairs are played by the referee through short deadlines.
 - `createTable` is the wooden or velvet table under every 3D board. Stage gestures listen at the same time (`useSimultaneousGestures`): a tap that waits for the pinch never fires.
 

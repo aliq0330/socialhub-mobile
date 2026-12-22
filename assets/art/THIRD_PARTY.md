@@ -5,6 +5,7 @@ Added 2026-12-22 with the colourful design (`docs/design/RENK-ANALIZI.md`). Noth
 | File | What | Source | Licence |
 | --- | --- | --- | --- |
 | `covers/*.webp` | The picture on each game's card | Modelled in code and rendered with Blender in this repository (`docs/design/renkli-mockup/models.py`) | the project's own |
+| `covers/enkaz.webp` | The monster of ENKAZ | A picture of the game itself (`enkaz/`, model by `enkaz/tools/sculpt_monster.py`) | the project's own |
 | `covers/chess.webp` | The same, with two pieces of the game's own chess set | `assets/games/chess/chess.glb` (Poly Haven `chess_set`) rendered by the same script | CC0 1.0 |
 | `icons/*.webp` | Coin, cup, list, calendar, gift, chest, crown, bolt, flame | `docs/design/renkli-mockup/models.py` | the project's own |
 | `icons/{talk,people,search,globe,shield,bell,photo,key}.webp` | Empty screens | `docs/design/renkli-mockup/models4.py` | the project's own |

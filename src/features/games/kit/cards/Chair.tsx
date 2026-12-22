@@ -10,8 +10,9 @@ import { personName } from '../../labels';
 import { CARD_RATIO, CardBack, type BackStyle } from './CardFace';
 
 /** Someone at a card table: face, name, what counts now, and the backs of the cards in their hand. */
-export function Chair({ x, y, wide = 104, person, name, line, active, out, cards, back, motion, badge, mark, flip }: {
-  x: number; y: number; wide?: number; person: Person | undefined; name: string; line: string; active: boolean; out: boolean; cards: number; back: BackStyle; motion: boolean;
+export function Chair({ x, y, wide = 104, person, name, line, active, out, cards, back = 'royal', drawBack, motion, badge, mark, flip, ring }: {
+  x: number; y: number; wide?: number; person: Person | undefined; name: string; line: string; active: boolean; out: boolean; cards: number; back?: BackStyle; /** The back of a game with its own pack. */ drawBack?(width: number): ReactNode; motion: boolean;
+  /** Colour of the ring around whose turn it is. */ ring?: string;
   /** Small number on the face (tricks, cards won). */ badge?: string; mark?: ReactNode;
   /** Cards to the left of the face (chairs at the right edge). */ flip?: boolean;
 }) {
@@ -30,11 +31,11 @@ export function Chair({ x, y, wide = 104, person, name, line, active, out, cards
   return (
     <View style={{ position: 'absolute', left: x - wide / 2, top: y - 26, width: wide, alignItems: 'center', opacity: out ? 0.55 : 1 }} pointerEvents="box-none" accessible accessibilityLabel={`${name}, ${line}`} accessibilityState={{ selected: active }}>
       <View style={{ height: 52, alignItems: 'center', justifyContent: 'center' }}>
-        {active ? <Animated.View style={[{ position: 'absolute', width: 54, height: 54, borderRadius: 27, borderWidth: 3, borderColor: colors.primary }, halo]} /> : null}
+        {active ? <Animated.View style={[{ position: 'absolute', width: 54, height: 54, borderRadius: 27, borderWidth: 3, borderColor: ring ?? colors.primary }, halo]} /> : null}
         {shown > 0 ? (
           <View style={{ position: 'absolute', ...(flip ? { right: 30 } : { left: 30 }), top: 14, flexDirection: 'row' }} pointerEvents="none">
             {Array.from({ length: shown }, (_, i) => (
-              <View key={i} style={{ width: i === shown - 1 ? cw : step, height: cw * CARD_RATIO, transform: [{ rotate: `${(i - (shown - 1) / 2) * 3}deg` }] }}><CardBack width={cw} back={back} /></View>
+              <View key={i} style={{ width: i === shown - 1 ? cw : step, height: cw * CARD_RATIO, transform: [{ rotate: `${(i - (shown - 1) / 2) * 3}deg` }] }}>{drawBack ? drawBack(cw) : <CardBack width={cw} back={back} />}</View>
             ))}
           </View>
         ) : null}

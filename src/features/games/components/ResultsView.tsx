@@ -13,7 +13,8 @@ import { Avatar, Badge, Button, IconButton, ListGroup, ListRow, NavBar, Text } f
 import { useGameReward } from '../hooks/gameQueries';
 import { formatClock } from '../engine/sync';
 import type { RoomSnapshot } from '../engine/types';
-import { gameName, personName } from '../labels';
+import { headline } from '../engine/headline';
+import { gameName, headlineText, personName } from '../labels';
 import { gamesService } from '../services';
 
 import { ResultStage, RewardSummary, type PodiumEntry } from './ResultSummary';
@@ -35,8 +36,6 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
   const { room, session } = snapshot;
   const byId = new Map((session?.players ?? []).map((p) => [p.id, p]));
   const results = [...snapshot.results].sort((a, b) => a.rank - b.rank);
-  const winners = results.filter((r) => r.rank === 1 && r.outcome !== 'loss');
-  const draw = winners.length > 1 || results.some((r) => r.outcome === 'draw');
   const mine = results.find((r) => r.userId === me);
   const isHost = me === room.hostId;
   const duration = results[0]?.durationSeconds ?? 0;
@@ -57,13 +56,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
     const p = byId.get(r.userId);
     return { userId: r.userId, name: personName(p), avatarUrl: p?.avatarUrl ?? null, score: r.score, rank: r.rank, isMe: r.userId === me };
   });
-  const headline = draw
-    ? t('games.results.draw')
-    : mine && winners[0]?.userId === me
-      ? t('games.results.youWon')
-      : winners[0]
-        ? t('games.results.won', { name: personName(byId.get(winners[0].userId)) })
-        : t('games.results.title');
+  const title = headlineText(headline(results, me), (id) => personName(byId.get(id)));
   const rounds = room.gameId === 'trivia' ? Number(room.settings.rounds ?? 0) : 0;
   const subtitle = `${gameName(room.gameId)} · ${rounds > 0 ? t('games.lobby.questions', { count: rounds }) : formatClock(duration)}`;
 
@@ -73,7 +66,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
         <NavBar title={t('games.results.screenTitle')} onBack={() => router.dismissTo(ROUTES.games)} right={mine ? <IconButton icon="share" label={t('games.results.share')} onPress={share} /> : undefined} />
       </View>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <ResultStage title={headline} subtitle={subtitle} entries={podium} />
+        <ResultStage title={title} subtitle={subtitle} entries={podium} />
         {reward ? <RewardSummary gameId={room.gameId} xp={reward.xp} coins={reward.coins} capped={reward.capped} note={t('games.results.reward.capped', { cap: DAILY_GAME_CAP })} /> : null}
         {results.length > 3 ? (
           <ListGroup>

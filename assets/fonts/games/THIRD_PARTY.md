@@ -28,3 +28,6 @@ Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
 | Hava Hokeyi | `Audiowide_400Regular.ttf` | `OFL-audiowide.txt` | @expo-google-fonts/audiowide 0.4.1 |
 | Kafa Topu | `Lalezar_400Regular.ttf` | `OFL-lalezar.txt` | @expo-google-fonts/lalezar 0.4.1 |
 | Körebe | `BerkshireSwash_400Regular.ttf` | `OFL-berkshire-swash.txt` | @expo-google-fonts/berkshire-swash 0.4.1 |
+| Bowling | `Lobster_400Regular.ttf` | `OFL-lobster.txt` | @expo-google-fonts/lobster 0.4.1 |
+| Renk Fırtınası | `Bungee_400Regular.ttf` | `OFL-bungee.txt` | @expo-google-fonts/bungee 0.4.1 |
+| Yasak Kelime | `Anton_400Regular.ttf` | `OFL-anton.txt` | @expo-google-fonts/anton 0.4.2 |

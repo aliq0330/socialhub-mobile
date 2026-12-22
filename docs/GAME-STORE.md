@@ -1,14 +1,14 @@
 # The stores of the games
 
-Added 2026-12-22 (migration `20270104000000_game_stores.sql`, rollback `supabase/rollback/20270104000000_game_stores.down.sql`). Every one of the 22 games has its own store, in
-its own look, with goods that change what the player sees in that game. The 20 games whose results the server confirms also have missions, level rewards and achievements.
+Added 2026-12-22 (migration `20270104000000_game_stores.sql`, rollback `supabase/rollback/20270104000000_game_stores.down.sql`). Wave 7 (migration `20270106000000_games_wave7.sql`: Bowling, Renk Fırtınası, Yasak Kelime) brought 60 more goods. Every one of the 25 games has its own store, in
+its own look, with goods that change what the player sees in that game. The 23 games whose results the server confirms also have missions, level rewards and achievements.
 Coins are the ones of `docs/PHASE-8-ECONOMY.md`: earned by playing, missions, achievements and the daily reward. Nothing is sold for money.
 
 ## What is in it
 | | Number | What |
 | --- | --- | --- |
 | Looks | 11 to 18 per game | boards, pieces, tables, cloths, cues, balls, courts, heads, shirts, card backs, moons, suits, liveries … (`shop/catalog.ts`) |
-| Victory shows | 3 per room game (60) | play over the podium when I win (`shop/victory.ts`, `VictoryEffect`) |
+| Victory shows | 3 per room game (69) | play over the podium when I win (`shop/victory.ts`, `VictoryEffect`) |
 | Titles and badges | 6 per judged game | earned only: levels 5 and 15, 50 wins; first win, 5 wins in a row, the collection |
 | Missions | 9 per judged game | 3 a day, 3 a week, 3 once |
 | Achievements | 10 per judged game | with coins; `wins_10` also gives a look |
@@ -62,10 +62,10 @@ The app never computes a price: `store_offers(scope)` tells it, `store_buy` / `s
 (`felt` in `kit/stage/table.ts`, `lacquer` in `okey/render3d/scene.ts`): a green tint on red velvet is black.
 
 ## What is verified (and what is not)
-- `supabase/verification/local_game_stores.py`, 70 checks on a local Postgres 16, also in CI: every game has a full store, buying, levels, coins, the set, missions, achievements, concurrency, refusals,
+- `supabase/verification/local_game_stores.py`, 91 checks on a local Postgres 16, also in CI: every game has a full store, buying, levels, coins, the set, missions, achievements, concurrency, refusals,
   older goods and prices untouched, second apply, rollback. `LOCAL_SQL_VERIFIED`.
 - Desktop Chromium with the real SQL behind it (one local user): buying, wearing, mission list, reward road, settings list, and legendary looks inside all 22 games (3D on a software renderer), a won Word chain match
   with its victory show.
-- `supabase/verification/local_store_offers.py`, 40 checks, also in CI: the deal, the set, `price_changed`, concurrency, refusals, older `store_purchase`, rollback. `LOCAL_SQL_VERIFIED`.
-- Fitting room opened in desktop Chromium for all 22 games, each drew its game with the tried look.
+- `supabase/verification/local_store_offers.py`, 41 checks, also in CI: the deal, the set, `price_changed`, concurrency, refusals, older `store_purchase`, rollback. `LOCAL_SQL_VERIFIED`.
+- Fitting room opened in desktop Chromium for all 25 games, each drew its game with the tried look.
 - **Not verified:** a phone; a live run with real users on the real project.

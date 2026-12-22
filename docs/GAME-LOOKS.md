@@ -14,6 +14,11 @@ colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`
 | Racing | Asphalt, signal red, chequered flag | Barlow Condensed ExtraBold Italic | `checkers` |
 | Okey | Coffeehouse: walnut, brass, ivory tiles, blue felt | Yeseva One | `felt` |
 | NIGHTFALL | Night scope: phosphor green, stencil letters | Saira Stencil One | `scope` |
+| Bowling | Neon hall at night: turquoise and pink on violet black | Lobster | `lane` |
+| Renk Fırtınası (Color Storm) | Night sky over a round table, a pinwheel of four elements | Bungee | `storm` |
+| Yasak Kelime (Forbidden Words) | Stage and posters: sun yellow, black, red; light ground | Anton | `megaphone` |
+
+The other arcade games: `games/<id>/look.ts`.
 
 ## How it works
 - A look is **data**: `games/<id>/look.ts` (Okey: `src/features/okey/look.ts`), type `GameLook` in `src/core/theme/gameLook.ts` (colours as `#RRGGBB`, one

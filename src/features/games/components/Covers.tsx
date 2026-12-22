@@ -12,7 +12,7 @@ import { COVER_ART } from './coverArt';
 const ICONS: Readonly<Record<string, IconName>> = {
   okey: 'cube', trivia: 'smile', word_chain: 'pen', memory: 'copy', subway: 'play', racing: 'target', battleship: 'target', ludo: 'dice',
   categories: 'list', chess: 'trophy', backgammon: 'dice', pisti: 'copy', vampire: 'moon', sketch: 'pen', batak: 'heart', pool: 'target',
-  golf: 'pin', hockey: 'disc', korebe: 'eye-off', headball: 'football', hoops: 'flame', nightfall: 'shield',
+  golf: 'pin', hockey: 'disc', korebe: 'eye-off', headball: 'football', hoops: 'flame', nightfall: 'shield', enkaz: 'flame', bowling: 'disc', colorstorm: 'palette', forbidden: 'mic',
 };
 
 /** The three colours of a game's card; a game this version does not know gets the neutral ones. */

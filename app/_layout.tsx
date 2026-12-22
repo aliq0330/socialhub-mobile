@@ -129,6 +129,7 @@ function RootStack() {
           <Stack.Screen name="games/solo/subway" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/racing" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/nightfall" options={{ headerShown: false }} />
+          <Stack.Screen name="games/solo/enkaz" options={{ headerShown: false }} />
           <Stack.Screen name="okey/index" options={{ title: '' }} />
           <Stack.Screen name="okey/table" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="games/solo/subway-leaderboard" options={{ title: t('games.subway.board.title') }} />
