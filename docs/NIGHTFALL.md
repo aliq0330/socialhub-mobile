@@ -102,7 +102,7 @@ src/features/games/games/nightfall/
                explosion does to the head and the ears), haptics.ts, music.ts
   render/      three.js: world + dressing (decals, cables, windows, skyline), sky, baked (light pictures in the materials), post
                (bloom, grading, hit look), characters (four soldiers) + limbs (arm and leg IK) + grips (hand points per weapon),
-               viewmodel (gloved arms and weapon) + weaponLook, effects + surface (which way a wall faces), hero (menu scene),
+               rig + poseRate (cheap skeletons), lamps, viewmodel (gloved arms and weapon) + weaponLook, effects + surface (which way a wall faces), hero (menu scene),
                preview (3D weapon showroom), view (camera, quality), loader / textures / assetFiles
   components/  NightfallStage (GL view + 30 Hz input loop), NightfallHud, TouchControls, BuyMenu, Scoreboard, LoadoutView,
                SettingsPanel, MenuHero (live 3D menu scene), MenuViews (menu, lobby, results, career, how to play), MatchView
@@ -175,6 +175,23 @@ headshots, damage, plants, defuses, MVPs) are stored on the device too and never
 - **HUD:** health and armour, money, ammo and weapon slots, round clock and score, alive counts, bomb state, kill feed, crosshair that opens with
   the real spread, hit marker, kill note, damage direction, plant/defuse progress, minimap, scoreboard, round banners.
 - **Menu:** the four soldiers in the live scene; a still picture of it (`hero.jpg`) on the low presets and until the scene is ready.
+
+## 6b. What keeps it fast (2026-12-22)
+
+Measured in a browser without a JIT (as in Expo Go), JavaScript per frame, software GL; before → after. **Not phone numbers:** Very low
+18.6-22.6 → 7.2 ms, Low 21.5-22.5 → 7.0-7.4 ms, High 22-25.9 → 11-11.5 ms, eight soldiers in view; draw calls 102 → 73, 115 → 74, 161 → 120.
+
+- **Soldiers** (`render/rig.ts`, `limbs.ts`, `poseRate.ts`): the mixer and the arm/leg IK turn bones and work out only the matrices they
+  touched; three.js's own update of every skeleton is switched off. Far soldiers are posed every second or third frame (position and direction
+  every frame), nearer ones too on Low and Very low; one who shoots or is hit is posed more often. Unseen soldiers cost nothing.
+- **Lamps** (`render/lamps.ts`): all bulbs, glows and light cones are three instanced draws. Things that never move keep their matrices.
+- **Effects**: an empty particle pool is not drawn and not uploaded.
+- **Pace** (`kit/stage/pace.ts`, `frameCost.ts`): the frame limit counts whole screen refreshes; with automatic quality the phone's real time
+  for a finished picture is measured behind the "Preparing the scene" curtain and the resolution is chosen from it (at least 60 % of the preset).
+- **MSAA** is asked for only when the scene is drawn straight to the screen with antialiasing on. expo-gl's default is 4 samples on iOS.
+- **HUD** (`client/hud.ts` `useHudPart`): each part follows only its own numbers; no picture the size of the screen is redrawn. The crosshair
+  and the minimap players are small views, the district map is drawn once.
+- **Leaving** lets go of every player through `kit/releasePlayer.ts` (pause first): expo-audio's `remove()` alone leaves the music playing on iOS.
 
 ## 7. Assets and licences
 

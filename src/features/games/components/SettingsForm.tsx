@@ -16,9 +16,9 @@ function options(f: SettingField): (string | number)[] {
 }
 
 /** The settings of one game as chips. Values are limited to what the server accepts (`_game_settings`). */
-export function SettingsForm({ gameId, value, onChange, disabled }: { gameId: string; value: Record<string, string | number>; onChange: (next: Record<string, string | number>) => void; disabled?: boolean }) {
+export function SettingsForm({ gameId, value, onChange, disabled, without }: { gameId: string; value: Record<string, string | number>; onChange: (next: Record<string, string | number>) => void; disabled?: boolean; /** Keys that mean nothing here. */ without?: readonly string[] }) {
   const styles = useStyles(createStyles);
-  const fields = GAME_SETTINGS[gameId] ?? [];
+  const fields = (GAME_SETTINGS[gameId] ?? []).filter((f) => !without?.includes(f.key));
   return (
     <View style={styles.wrap}>
       {fields.map((f) => (

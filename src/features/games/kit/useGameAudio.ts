@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { AppState } from 'react-native';
 
 import type { GameOptions } from './options';
+import { releasePlayer } from './releasePlayer';
 
 /**
  * A game's own music (one loop) and its effects. Sound is a bonus: every call is guarded and the game never waits for it. Players are made
@@ -36,9 +37,11 @@ export function useGameAudio<K extends string>(sounds: GameSounds<K>, options: P
   level.current = options;
   const on = useRef(playing);
   on.current = playing;
+  const open = useRef(false);
 
   useEffect(() => {
     const pool = voices.current;
+    open.current = true;
     guard(() => void setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' }).catch(() => {}));
     guard(() => {
       const p = createAudioPlayer(sounds.music);
@@ -57,9 +60,10 @@ export function useGameAudio<K extends string>(sounds: GameSounds<K>, options: P
     });
     return () => {
       sub.remove();
-      guard(() => music.current?.remove());
+      open.current = false;
+      releasePlayer(music.current);
       music.current = null;
-      for (const v of pool.values()) for (const p of v.players) guard(() => p.remove());
+      for (const v of pool.values()) for (const p of v.players) releasePlayer(p);
       pool.clear();
     };
   }, [sounds]);
@@ -78,7 +82,8 @@ export function useGameAudio<K extends string>(sounds: GameSounds<K>, options: P
     () => ({
       play(name, opts) {
         const volume = level.current.effects * (opts?.volume ?? 1);
-        if (volume <= 0) return;
+        // A last effect after the game closed must not make a player nobody lets go of.
+        if (volume <= 0 || !open.current) return;
         guard(() => {
           let v = voices.current.get(name);
           if (!v) {

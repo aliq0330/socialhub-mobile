@@ -15,7 +15,7 @@ if __name__=='__main__':
         if not J: continue
         for j,(al,msg) in batch(J):
             print(msg)
-            if al is not None: sh.append(dict(out=f'{out}/{j[3]}.png',sex=j[0],items=[item(f'{out}/{j[3]}')],cams=CAMS[j[1]],w=230,h=300,clip='Idle_11'))
+            if al is not None: sh.append(dict(out=f'{out}/{j[3]}.png',sex=j[0],items=[item(f'{out}/{j[3]}')],cams=CAMS[j[1]],w=230,h=300,clip='Idle'))
         for s in('female','male'):
             ids=[i for x,l,n,i,_,_,o in C if not o.get('noenv') and x==s and l==slots[0] and os.path.exists(f'{out}/{i}.npz')]
             if slots[0]!='top' and ids: envs(slots[0],s,ids,out)

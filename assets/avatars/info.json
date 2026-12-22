@@ -24,65 +24,149 @@
     "hipsRestY": 1.1801
   },
   "clips": {
-    "Running": {
-      "seconds": 0.633,
-      "inPlaceLocked": false
+    "Idle": {
+      "seconds": 4.433,
+      "source": "animations/idle/general/male-standing-idle-01.fbx"
     },
-    "Walking": {
-      "seconds": 1.033,
-      "inPlaceLocked": false
+    "Idle.f": {
+      "seconds": 10.0,
+      "source": "animations/idle/general/female-idle.fbx"
     },
-    "Big_Heart_Gesture": {
-      "seconds": 6.167,
-      "inPlaceLocked": false
+    "Relaxed": {
+      "seconds": 16.633,
+      "source": "animations/idle/general/weight-shift-idle.fbx"
     },
-    "Cheer_with_Both_Hands_1": {
-      "seconds": 2.167,
-      "inPlaceLocked": false
+    "Hands_on_hips": {
+      "seconds": 10.0,
+      "source": "animations/idle/general/female-standing-idle.fbx"
     },
-    "Fall1": {
-      "seconds": 4.5,
-      "inPlaceLocked": false
+    "Walk": {
+      "seconds": 0.867,
+      "source": "animations/locomotion/walk/male-hurried-walk.fbx",
+      "metresPerSecond": 1.897
     },
-    "Idle_11": {
-      "seconds": 1.867,
-      "inPlaceLocked": false
+    "Walk.f": {
+      "seconds": 1.0,
+      "source": "animations/locomotion/walk/female-walk.fbx",
+      "metresPerSecond": 2.019
     },
-    "Idle_12": {
-      "seconds": 6.0,
-      "inPlaceLocked": false
+    "Run": {
+      "seconds": 0.733,
+      "source": "animations/locomotion/run/standard-running.fbx",
+      "metresPerSecond": 5.177
     },
-    "Scheming_Hand_Rub": {
-      "seconds": 3.3,
-      "inPlaceLocked": true
+    "Run.f": {
+      "seconds": 0.6,
+      "source": "animations/locomotion/run/female-run-forward.fbx",
+      "metresPerSecond": 6.139
     },
-    "Sit_and_Drink": {
-      "seconds": 11.167,
-      "inPlaceLocked": false
+    "Sit": {
+      "seconds": 4.3,
+      "source": "animations/postures/seated/sitting-with-breathing-idle.fbx"
     },
-    "Stand_Clap_and_Sit_Down": {
+    "Sit_clap": {
       "seconds": 4.167,
-      "inPlaceLocked": true
+      "source": "animations/postures/seated/sitting-ethusiastic-clap.fbx"
     },
-    "Step_Right_for_Exercise": {
-      "seconds": 2.5,
-      "inPlaceLocked": true
+    "Sit_laugh": {
+      "seconds": 8.333,
+      "source": "animations/postures/seated/sitting-while-laughing.fbx"
     },
-    "Walk_Backward_with_Grenade_inplace": {
-      "seconds": 1.2,
-      "inPlaceLocked": false
+    "Wave": {
+      "seconds": 0.533,
+      "source": "animations/gestures/greeting/waving.fbx"
     },
-    "mage_soell_cast_4": {
-      "seconds": 2.2,
-      "inPlaceLocked": true
+    "Clap": {
+      "seconds": 1.167,
+      "source": "animations/gestures/applause/clap-while-standing.fbx"
     },
-    "Running.f": {
-      "seconds": 0.633,
-      "inPlaceLocked": false
+    "Salute": {
+      "seconds": 2.833,
+      "source": "animations/gestures/greeting/formal-military-salute.fbx"
     },
-    "Walking.f": {
-      "seconds": 1.033,
-      "inPlaceLocked": false
+    "Bow": {
+      "seconds": 2.733,
+      "source": "animations/combat-armed/bow/quick-formal-bow.fbx"
+    },
+    "Kiss": {
+      "seconds": 4.567,
+      "source": "animations/gestures/affection/blowing-a-kiss.fbx"
+    },
+    "Laugh": {
+      "seconds": 9.767,
+      "source": "animations/expressions/happy/laughing-standing.fbx"
+    },
+    "Cry": {
+      "seconds": 6.267,
+      "source": "animations/expressions/sad/crying-and-rubbing-eyes.fbx"
+    },
+    "Celebrate": {
+      "seconds": 8.533,
+      "source": "animations/expressions/victory-defeat/celebrating-after-a-win.fbx"
+    },
+    "Victory": {
+      "seconds": 1.867,
+      "source": "animations/expressions/victory-defeat/big-vegas-victory-idle.fbx"
+    },
+    "Excited": {
+      "seconds": 6.567,
+      "source": "animations/expressions/happy/super-excited.fbx"
+    },
+    "Think": {
+      "seconds": 4.233,
+      "source": "animations/expressions/altered-state/thinking-while-standing.fbx"
+    },
+    "Yawn": {
+      "seconds": 8.333,
+      "source": "animations/expressions/tired-bored/big-yawn-while-standing.fbx"
+    },
+    "Macarena": {
+      "seconds": 8.233,
+      "source": "animations/dance/general/dancing-the-macarena.fbx"
+    },
+    "Twist": {
+      "seconds": 9.433,
+      "source": "animations/dance/novelty/doing-the-twist-dance.fbx"
+    },
+    "Ymca": {
+      "seconds": 4.5,
+      "source": "animations/dance/novelty/doing-the-ymca-dance.fbx"
+    },
+    "Salsa": {
+      "seconds": 4.5,
+      "source": "animations/dance/latin/female-salsa-dancing.fbx"
+    },
+    "Rumba": {
+      "seconds": 2.367,
+      "source": "animations/dance/latin/female-rumba-dancing-loop.fbx"
+    },
+    "Samba": {
+      "seconds": 11.0,
+      "source": "animations/dance/latin/female-samba-pagode-variation-five-loop.fbx"
+    },
+    "Belly_dance": {
+      "seconds": 11.0,
+      "source": "animations/dance/club-world/belly-dancing-variation-one.fbx"
+    },
+    "Hip_hop": {
+      "seconds": 11.0,
+      "source": "animations/dance/hip-hop/hip-hop-dancing-with-arms.fbx"
+    },
+    "Robot": {
+      "seconds": 15.433,
+      "source": "animations/dance/hip-hop/robot-hip-hop-dance-variation-one.fbx"
+    },
+    "Shuffle": {
+      "seconds": 7.5,
+      "source": "animations/dance/club-world/doing-the-shuffling-dance.fbx"
+    },
+    "K_pop": {
+      "seconds": 12.367,
+      "source": "animations/dance/club-world/the-popular-k-pop-dance.fbx"
+    },
+    "Chicken": {
+      "seconds": 4.767,
+      "source": "animations/dance/general/doing-the-chicken-dance.fbx"
     }
   }
 }

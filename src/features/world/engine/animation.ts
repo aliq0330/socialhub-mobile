@@ -1,4 +1,4 @@
-import { getEmote } from './interactions.ts';
+import { getEmote, isDance } from './interactions.ts';
 import { animationForMovement } from './protocol.ts';
 import type { MovementState, PlayerAnimation } from './types.ts';
 
@@ -44,7 +44,7 @@ export class AnimationController {
   resolve(movement: MovementState, now: number): PlayerAnimation {
     if (this.active) {
       if (movement === 'walk' || movement === 'run' || now >= this.active.until) this.active = null;
-      else if (movement === 'sit' && this.active.animation === 'dance') this.active = null;
+      else if (movement === 'sit' && isDance(this.active.animation)) this.active = null;
       else return this.active.animation;
     }
     return animationForMovement(movement);

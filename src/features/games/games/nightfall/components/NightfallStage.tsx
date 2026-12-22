@@ -1,5 +1,5 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type MutableRefObject } from 'react';
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, useState, type MutableRefObject } from 'react';
 import { Animated, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as THREE from 'three';
 
@@ -8,6 +8,8 @@ import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { Text } from '@/shared/components';
 
+import { bufferOf, pictureCost } from '../../../kit/stage/frameCost.ts';
+import { fitScale, tooEarly } from '../../../kit/stage/pace.ts';
 import { createSound, type SoundOut } from '../client/audio.ts';
 import type { SpatialClip } from '../client/audioFiles.ts';
 import { createFeel } from '../client/feel.ts';
@@ -64,8 +66,13 @@ const SHOT_WEIGHT: Record<string, number> = { rifle: 0.6, smg: 0.4, pistol: 0.55
 /** Sound for a weapon's shot (engine sound ids are the clip names). */
 const fireClip = (w: WeaponId): SpatialClip => WEAPONS[w].sound;
 
-export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function NightfallStage({ client, settings, input, paused, onError, onQualityDrop }, ref) {
+export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(function NightfallStage({ client, settings, input, paused, onError, onQualityDrop }, ref) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  // Share of the chosen sharpness this phone can carry (automatic quality; measured behind the curtain).
+  const [fit, setFit] = useState(1);
+  const scale = settings.graphics.renderScale * (settings.graphics.autoQuality ? fit : 1);
+  const surface = useRef({ size, scale });
+  surface.current = { size, scale };
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const cb = useRef({ onError, onQualityDrop });
@@ -129,9 +136,11 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
           renderer.setPixelRatio(1);
         }
         view?.dispose();
-        view = createNightfallView(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight, MAP, g);
-        bufW = gl.drawingBufferWidth;
-        bufH = gl.drawingBufferHeight;
+        const buffer = bufferOf(gl, surface.current.size, surface.current.scale);
+        bufW = buffer.w;
+        bufH = buffer.h;
+        renderer.setSize(bufW, bufH, false);
+        view = createNightfallView(renderer, bufW, bufH, MAP, g);
         builtWith = graphicsKey(g);
         // A new view has intact glass and no smoke: show the round as it is now.
         brokenGlass.forEach((id) => view?.world.setGlassBroken(id, true));
@@ -211,7 +220,7 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
           const set = settingsRef.current;
           // FPS cap: skip frames that come too early (the browser / phone still calls us at its own rate).
           const cap = set.graphics.fpsCap;
-          if (cap > 0 && lastDraw && now - lastDraw < 1000 / cap - 2) return;
+          if (tooEarly(now, lastDraw, cap)) return;
           const dt = Math.min(0.1, last ? (now - last) / 1000 : 1 / 60);
           last = now;
           lastDraw = now;
@@ -409,9 +418,10 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
           }
 
           // ---- draw ----
-          if (gl.drawingBufferWidth !== bufW || gl.drawingBufferHeight !== bufH) {
-            bufW = gl.drawingBufferWidth;
-            bufH = gl.drawingBufferHeight;
+          const buffer = bufferOf(gl, surface.current.size, surface.current.scale);
+          if (buffer.w !== bufW || buffer.h !== bufH) {
+            bufW = buffer.w;
+            bufH = buffer.h;
             if (bufW > 1 && bufH > 1) view.resize(bufW, bufH);
           }
           view.setBrightness(set.graphics.brightness);
@@ -457,6 +467,16 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
             }
             if (warm > WARM.length) {
               openedAt = t;
+              const v = view;
+              const ms = set.graphics.autoQuality
+                ? pictureCost(gl, () => {
+                    v.render(picture);
+                    gl.endFrameEXP();
+                  })
+                : null;
+              if (ms !== null && fitScale(ms) < 1) setFit(fitScale(ms));
+              lastDraw = 0;
+              last = 0;
               fpsFrames = 0;
               fpsT = 0;
               Animated.timing(curtain, { toValue: 0, duration: 700, useNativeDriver: true }).start(() => alive && setClosed(false));
@@ -836,7 +856,6 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
 
   const w = size?.w ?? 0;
   const h = size?.h ?? 0;
-  const scale = settings.graphics.renderScale;
   const glW = Math.max(1, Math.round(w * scale));
   const glH = Math.max(1, Math.round(h * scale));
   return (
@@ -845,6 +864,8 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
         <GLView
           style={{ position: 'absolute', left: (w - glW) / 2, top: (h - glH) / 2, width: glW, height: glH, transform: [{ scale: 1 / scale }] }}
           onContextCreate={onContextCreate}
+          // Read once, when the context is made. With the finishing pass the scene is drawn elsewhere: samples here would only cost.
+          msaaSamples={settings.graphics.antialias && !settings.graphics.effects ? 4 : 0}
         />
       ) : null}
       {closed ? (
@@ -854,7 +875,7 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
       ) : null}
     </View>
   );
-});
+}));
 
 /** What the local player holds, from the inventory on the wire. */
 export function heldOf(slot: number, inv: Snapshot['me']['inv']): HeldItem {

@@ -27,3 +27,4 @@ Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
 | Basket Atışı | `BebasNeue_400Regular.ttf` | `OFL-bebas-neue.txt` | @expo-google-fonts/bebas-neue 0.4.1 |
 | Hava Hokeyi | `Audiowide_400Regular.ttf` | `OFL-audiowide.txt` | @expo-google-fonts/audiowide 0.4.1 |
 | Kafa Topu | `Lalezar_400Regular.ttf` | `OFL-lalezar.txt` | @expo-google-fonts/lalezar 0.4.1 |
+| Körebe | `BerkshireSwash_400Regular.ttf` | `OFL-berkshire-swash.txt` | @expo-google-fonts/berkshire-swash 0.4.1 |

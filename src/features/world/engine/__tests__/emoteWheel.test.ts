@@ -3,15 +3,16 @@ import { describe, it } from 'node:test';
 
 import { AnimationController } from '../animation.ts';
 import { WHEEL_POP, WHEEL_SLICES, slicePath, sliceAngle, wheelGeometry, wheelHit, wheelPoint } from '../emoteWheel.ts';
-import { MOVE_WHEEL, REACTION_WHEEL, getEmote } from '../interactions.ts';
+import { DANCE_WHEEL, MOVE_WHEEL, REACTION_WHEEL, getEmote } from '../interactions.ts';
 
 describe('emote wheel', () => {
-  it('has two full pages of known emotes: reactions on one, body moves on the other', () => {
+  it('has three full pages of known emotes: reactions, body moves, dances', () => {
     assert.equal(REACTION_WHEEL.length, WHEEL_SLICES);
     assert.equal(MOVE_WHEEL.length, WHEEL_SLICES);
+    assert.equal(new Set(DANCE_WHEEL).size, WHEEL_SLICES);
     for (const id of REACTION_WHEEL) assert.equal(getEmote(id)?.kind, 'reaction', id);
-    for (const id of MOVE_WHEEL) assert.equal(getEmote(id)?.kind, undefined, id);
-    for (const id of [...REACTION_WHEEL, ...MOVE_WHEEL]) assert.ok(id.length <= 24, `${id} fits the packet limit`);
+    for (const id of [...MOVE_WHEEL, ...DANCE_WHEEL]) assert.equal(getEmote(id)?.kind, undefined, id);
+    for (const id of [...REACTION_WHEEL, ...MOVE_WHEEL, ...DANCE_WHEEL]) assert.ok(id.length <= 24, `${id} fits the packet limit`);
   });
 
   it('finds the slice under the finger: first at the top, then clockwise', () => {

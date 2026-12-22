@@ -38,8 +38,8 @@ export type WingMotion = 'idle' | 'walk' | 'run';
 
 /** The wing motion that goes with a clip: the running clip beats the wings hard, the walking ones softly, everything else breathes. */
 export function wingMotionFor(clip: string): WingMotion {
-  if (clip === 'Running') return 'run';
-  if (clip === 'Walking' || clip === 'Walk_Backward_with_Grenade_inplace') return 'walk';
+  if (clip === 'Run') return 'run'; // i18n-ignore: clip name
+  if (clip === 'Walk') return 'walk'; // i18n-ignore: clip name
   return 'idle';
 }
 

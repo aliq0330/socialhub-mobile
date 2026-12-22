@@ -18,7 +18,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /** Time left as m:ss, or "golden goal". Red in the last ten seconds. */
-export function ArenaClock({ hud }: { hud: ArenaHud }) {
+export function ArenaClock({ hud }: { hud: Pick<ArenaHud, 'left'> }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -32,7 +32,7 @@ export function ArenaClock({ hud }: { hud: ArenaHud }) {
 }
 
 /** Before the match and when the line breaks: what everybody is waiting for. */
-export function ArenaWait({ hud, other, motion }: { hud: ArenaHud; other: string; motion: boolean }) {
+export function ArenaWait({ hud, other, motion }: { hud: Pick<ArenaHud, 'status' | 'count' | 'error' | 'waitUntil' | 'tries'>; other: string; motion: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();

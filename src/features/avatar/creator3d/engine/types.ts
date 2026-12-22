@@ -15,21 +15,43 @@ export const SEXES: readonly Sex[] = ['male', 'female'];
 /** Version 7: adds the face model (`faceId`). Version 6: adds the wings. Version 5: adds the bottom, shoes and hair slots. Version 4: adds the face. Version 3: adds the worn top. Version 2: the two Meshy avatars. Version 1 (the old MakeHuman creator and the stylized bodies) is read as "this sex". */
 export const CREATOR_SCHEMA_VERSION = 7;
 
-/** The clips in `assets/avatars/clips.glb` (names as they are in the file; shown to people through `avatarCreator.clip.<id>`). */
+/**
+ * The clips in `assets/avatars/clips.glb` (names as they are in the file, made by `tools/avatars/build_clips.py`; shown to people through
+ * `avatarCreator.clip.<id>`).
+ */
 export const AVATAR_CLIPS = [
-  'Idle_11',
-  'Idle_12',
-  'Walking', // i18n-ignore: clip name inside the GLB file
-  'Running', // i18n-ignore: clip name inside the GLB file
-  'Big_Heart_Gesture',
-  'Cheer_with_Both_Hands_1',
-  'Scheming_Hand_Rub',
-  'Stand_Clap_and_Sit_Down',
-  'Step_Right_for_Exercise',
-  'mage_soell_cast_4',
-  'Walk_Backward_with_Grenade_inplace',
-  'Sit_and_Drink',
-  'Fall1', // i18n-ignore: clip name inside the GLB file
+  'Idle', // i18n-ignore: clip name inside the GLB file
+  'Relaxed', // i18n-ignore: clip name inside the GLB file
+  'Hands_on_hips', // i18n-ignore: clip name inside the GLB file
+  'Walk', // i18n-ignore: clip name inside the GLB file
+  'Run', // i18n-ignore: clip name inside the GLB file
+  'Sit', // i18n-ignore: clip name inside the GLB file
+  'Sit_clap', // i18n-ignore: clip name inside the GLB file
+  'Sit_laugh', // i18n-ignore: clip name inside the GLB file
+  'Wave', // i18n-ignore: clip name inside the GLB file
+  'Clap', // i18n-ignore: clip name inside the GLB file
+  'Salute', // i18n-ignore: clip name inside the GLB file
+  'Bow', // i18n-ignore: clip name inside the GLB file
+  'Kiss', // i18n-ignore: clip name inside the GLB file
+  'Laugh', // i18n-ignore: clip name inside the GLB file
+  'Cry', // i18n-ignore: clip name inside the GLB file
+  'Celebrate', // i18n-ignore: clip name inside the GLB file
+  'Victory', // i18n-ignore: clip name inside the GLB file
+  'Excited', // i18n-ignore: clip name inside the GLB file
+  'Think', // i18n-ignore: clip name inside the GLB file
+  'Yawn', // i18n-ignore: clip name inside the GLB file
+  'Macarena', // i18n-ignore: clip name inside the GLB file
+  'Twist', // i18n-ignore: clip name inside the GLB file
+  'Ymca', // i18n-ignore: clip name inside the GLB file
+  'Salsa', // i18n-ignore: clip name inside the GLB file
+  'Rumba', // i18n-ignore: clip name inside the GLB file
+  'Samba', // i18n-ignore: clip name inside the GLB file
+  'Belly_dance', // i18n-ignore: clip name inside the GLB file
+  'Hip_hop', // i18n-ignore: clip name inside the GLB file
+  'Robot', // i18n-ignore: clip name inside the GLB file
+  'Shuffle', // i18n-ignore: clip name inside the GLB file
+  'K_pop', // i18n-ignore: clip name inside the GLB file
+  'Chicken', // i18n-ignore: clip name inside the GLB file
 ] as const;
 export type AvatarClipId = (typeof AVATAR_CLIPS)[number];
 

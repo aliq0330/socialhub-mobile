@@ -7,7 +7,7 @@ import { createRigFor, rigKeyOf, rigKeyOfRig, type CreatorAvatarRig } from '@/fe
 import { useTheme } from '@/core/theme';
 import { Button, ProgressBar, Text } from '@/shared/components';
 
-import type { AvatarCreatorConfig } from '../../../avatar/public.ts';
+import { clipPace, type AvatarCreatorConfig } from '../../../avatar/public.ts';
 import { ReactionArt } from '../../components/EmoteArt';
 import type { WorldRendererProps } from '../rendererRegistry';
 
@@ -87,6 +87,10 @@ interface Slot {
   wantedAt: number;
   /** 0 standing .. 1 settled on a seat: eases the avatar onto the cushion (`HIP_ABOVE_SEAT`). */
   sit: number;
+  /** Where they were in the last picture and how fast they really go (metres a second, smoothed): the feet keep that pace. */
+  x: number;
+  z: number;
+  speed: number;
   /** The player left while their model was loading: the model is freed when it arrives. */
   gone: boolean;
 }
@@ -320,7 +324,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           const key = config.sex;
           let slot = slots.get(pl.userId);
           if (!slot) {
-            slot = { standIn: new THREE.Mesh(standInGeometry(avatarHeightM(config), false, standInColors(config)), standInMaterial()), shadow: new THREE.Mesh(geo.plane, contactShadowMaterial()), standInKey: key, rig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, gone: false };
+            slot = { standIn: new THREE.Mesh(standInGeometry(avatarHeightM(config), false, standInColors(config)), standInMaterial()), shadow: new THREE.Mesh(geo.plane, contactShadowMaterial()), standInKey: key, rig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, x: pl.x, z: pl.z, speed: 0, gone: false };
             slots.set(pl.userId, slot);
             slot.shadow.rotation.x = -Math.PI / 2;
             slot.shadow.renderOrder = 3;
@@ -371,6 +375,10 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               rig.play(clip);
               slot.clip = clip;
             }
+            if (dt > 0) slot.speed += (Math.min(8, Math.hypot(pl.x - slot.x, pl.z - slot.z) / dt) - slot.speed) * Math.min(1, dt * 8);
+            slot.x = pl.x;
+            slot.z = pl.z;
+            rig.pace(clipPace(clip, config.sex, slot.speed, avatarHeightM(config)));
             rig.applyLook(config); // the face settings (a no-op while they stay the same)
             rig.update(dt, time);
             // Seated: ease the hips onto the seat's cushion (the sitting clip's own hip position is measured from the pose, not guessed).

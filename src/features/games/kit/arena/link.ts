@@ -1,5 +1,4 @@
-import { Predictor } from './predict.ts';
-import type { ArenaResult, ArenaSim, ArenaState, Input } from './types.ts';
+import type { ArenaResult, Input } from './types.ts';
 
 /**
  * The phone's line to the arena server (docs/ARENA.md): joins with the login and the room, sends my inputs, keeps the predicted match, and comes
@@ -7,9 +6,18 @@ import type { ArenaResult, ArenaSim, ArenaState, Input } from './types.ts';
  */
 export type LinkStatus = 'connect' | 'wait' | 'gone' | 'play' | 'over' | 'closed';
 
-export interface LinkOptions<S extends ArenaState> {
+/** What shows the match between two of the server's pictures (`predict.ts`, `party.ts`). */
+export interface LineRunner<S> {
+  advance(dt: number, mine: Input): void;
+  correct(state: S, ack: number): void;
+  send(): { from: number; list: Input[] };
+  readonly unsent: number;
+}
+
+export interface LinkOptions<S, R extends LineRunner<S>> {
   url: string;
-  sim: ArenaSim<S>;
+  /** The first picture came (also after a broken line). */
+  make(start: S, seat: number): R;
   room: string;
   /** How my figure looks, for the others: `a-z0-9_,`, 60 characters. */
   look: string;
@@ -26,27 +34,27 @@ const PING_MS = 3000;
 /** Without a word for this long the line counts as broken. */
 const SILENCE_MS = 9000;
 
-export class ArenaLink<S extends ArenaState = ArenaState> {
+export class ArenaLink<S, R extends LineRunner<S>> {
   status: LinkStatus = 'connect';
   /** Milliseconds the server still waits (`wait`, `gone`), counted from `at`. */
   wait: { ms: number; at: number } | null = null;
-  looks: [string, string] = ['', ''];
-  runner: Predictor<S> | null = null;
+  looks: string[] = [];
+  runner: R | null = null;
   result: ArenaResult | null = null;
   /** Why it was refused for good. */
   error: string | null = null;
   ping = 0;
   tries = 0;
   private ws: WebSocket | null = null;
-  private seat: 0 | 1 | -1 = -1;
+  private seat = -1;
   private greeted = false;
   private fresh = false;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private beat: ReturnType<typeof setInterval> | null = null;
   private heardAt = 0;
-  private readonly o: LinkOptions<S>;
+  private readonly o: LinkOptions<S, R>;
 
-  constructor(o: LinkOptions<S>) {
+  constructor(o: LinkOptions<S, R>) {
     this.o = o;
     void this.connect();
   }
@@ -95,7 +103,7 @@ export class ArenaLink<S extends ArenaState = ArenaState> {
 
   private read(text: string): void {
     this.heardAt = Date.now();
-    let m: { t?: string; seat?: 0 | 1 | -1; looks?: [string, string]; ms?: number; why?: string; a?: number; s?: S; result?: ArenaResult; code?: string; at?: number };
+    let m: { t?: string; seat?: number; looks?: string[]; ms?: number; why?: string; a?: number; s?: S; result?: ArenaResult; code?: string; at?: number };
     try {
       m = JSON.parse(text) as typeof m;
     } catch {
@@ -103,7 +111,7 @@ export class ArenaLink<S extends ArenaState = ArenaState> {
     }
     if (m.t === 's' && m.s) {
       if (!this.greeted) return;
-      if (this.fresh || !this.runner) { this.runner = new Predictor(this.o.sim, m.s, this.seat); this.fresh = false; this.o.changed(); }
+      if (this.fresh || !this.runner) { this.runner = this.o.make(m.s, this.seat); this.fresh = false; this.o.changed(); }
       else this.runner.correct(m.s, m.a ?? 0);
       return;
     }
@@ -113,7 +121,7 @@ export class ArenaLink<S extends ArenaState = ArenaState> {
     else if (m.t === 'wait') { this.status = m.why === 'gone' ? 'gone' : 'wait'; this.wait = { ms: m.ms ?? 0, at: Date.now() }; }
     else if (m.t === 'go') { this.status = 'play'; this.wait = null; }
     else if (m.t === 'over' && m.result && m.s) {
-      if (this.runner) this.runner.correct(m.s, Number.MAX_SAFE_INTEGER); else this.runner = new Predictor(this.o.sim, m.s, this.seat);
+      if (this.runner) this.runner.correct(m.s, Number.MAX_SAFE_INTEGER); else this.runner = this.o.make(m.s, this.seat);
       this.result = m.result;
       this.status = 'over';
       this.ws?.close();

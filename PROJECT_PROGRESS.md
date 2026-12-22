@@ -1381,7 +1381,28 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`; arena yalnız bu makinede gerçek WebSocket'lerle denendi. **Doğrulanmadı:** telefon (kare hızı, dokunuş hissi, yan ekran), canlı sunucuda iki gerçek oyuncu, gerçek gecikme.
 - **Bilinen sınır:** Render ücretsiz planı 15 dakika boş kalınca uyur (ilk maçta bir dakikaya kadar bekleme) ve küçüktür: aynı anda en çok 16 maç. Sunucu maç sırasında yeniden başlarsa o maç 0-0'dan başlar.
 
-## 10cx. İlk Android APK (2026-12-22, dal `claude/determined-mayer-6szzhi`, sahibin isteği: "Uygulamayı bana apk olarak verebilir misin arkadaşlarıma denetcem")
+## 10cx. Yarış ve NIGHTFALL'da takılma, çıkınca süren müzik (2026-12-22, dal `claude/zealous-wright-u5n56h`)
+Sahibin bildirimi (iPhone 14 Pro): iki oyun en düşük ayarda da kasıyor, oyundan çıkınca müzik çalmaya devam ediyor.
+- **Müzik:** iOS'ta expo-audio'nun `remove()` çağrısı oynatıcıyı yalnız listeden çıkarıyor, susturmuyor. Artık her oynatıcı `kit/releasePlayer.ts` ile önce durdurulup sonra bırakılıyor (NIGHTFALL ve oyun kiti; test bütün kaynağı tarıyor).
+- **Takılmanın nedenleri (ayardan bağımsız oldukları için "Düşük" işe yaramıyordu):** expo-gl iOS'ta kendiliğinden 4x MSAA açıyordu; ekran göstergeleri saniyede 10-12 kez baştan çiziliyordu (tam ekran SVG, harita, Yarış'ta bütün ekran); NIGHTFALL'da asker iskeletleri her karenin JavaScript süresinin yarısından fazlasıydı; Yarış'ta 120 Hz ekranda kare sınırı yoktu; otomatik kalite ekran kartının geride kaldığını göremiyordu.
+- **NIGHTFALL:** iskelet matrisleri elle hesaplanıyor (`rig.ts`, `limbs.ts`), uzaktaki askerler daha seyrek pozlanıyor (`poseRate.ts`), lambalar 3 çizim (`lamps.ts`), boş efektler bedava, gösterge parçalı (`useHudPart`).
+- **Yarış:** saniyede en çok 60 kare, MSAA kapalı, çözünürlük kaliteyi izliyor, gösterge ayrı depoda (`hudStore.ts`), ses çağrıları azaldı. "Son tur" gibi mesajlar yanlış saatle karşılaştırıldığı için hiç görünmüyordu; düzeldi.
+- **İkisi:** açılışta, yükleme ekranının arkasında telefonun gerçek hızı ölçülüp çözünürlük ona göre seçiliyor (`kit/stage/{pace,frameCost}.ts`); görüntü boyutu yerleşimden hesaplanıyor.
+- **Ölçüm (bu makine, JIT'siz tarayıcı, kare başına JavaScript; telefon rakamı değildir):** NIGHTFALL 8 askerle Çok düşük 18,6-22,6 → 7,2 ms, Düşük 21,5-22,5 → 7,0-7,4 ms, Yüksek 22-25,9 → 11-11,5 ms; çizim çağrısı 102 → 73, 115 → 74, 161 → 120. Göstergelerin saniyede DOM değişikliği: NIGHTFALL 65 → 22, Yarış 77 → 45.
+- **Doğrulama:** `tsc` temiz; test dosyaları 1895/1895 (üç parça halinde); ESLint 0 hata; `i18n:check` ve `check-migrations` geçti. Web derlemesinde iki oyun Chromium'da açıldı (yatay, dikey), eski ve yeni görüntü yan yana karşılaştırıldı; sayfadan çıkınca çalan ses kalmadı (Yarış 3 → 0). `racing/engine` değişmedi, hakem paketi aynı.
+- **Etiket:** `WEB_TESTED`. **Doğrulanmadı:** telefonda kare hızı, iOS'ta müziğin sustuğu (kök neden expo-audio kaynağından okundu), açılıştaki ölçümün iPhone'da seçtiği çözünürlük, iki gerçek oyuncuyla maç, bot maçında gerçek hasar anı (gösterge zorlanarak görüldü).
+
+## 10cy. Körebe oyunu ve bütün avatarlara yeni hareketler (2026-12-22, dal `claude/wonderful-cray-farla5`, sahibin isteği ve birleştirme onayı: "iskelet için 12 kredi harcayabilirsin ancak mockupdalinden cok daha iyi bir oyun bekliyorum premium kalitede olmalı avatarlarada bu repodaki hareketleri uygula ve merge et en sonda")
+- **Körebe** (`docs/KOREBE.md`): 2-7 kişi, boş yerleri bilgisayar doldurur. Gözü bağlı ebe kimseyi görmez, sesleri halka olarak duyar; yakalayınca üç isimden kim olduğunu bilmesi gerekir. Sessiz yürüme, koşma, atılma, alkışla puan, ebeye arkadan dokunma, lokum, gong, dinleme. Oda ayarları: süre, tempo, ebenin kulağı, kişi sayısı, bilgisayarın gücü; kişisel 10 ayar (karakter, gündüz/fener ışığı, kamera, göz bağı, düğmeler...).
+- **Hile yok:** sunucu ebenin telefonuna diğerlerinin yerini hiç göndermez (test ve gerçek bağlantı denetimi var). Arena sunucusu artık ikiden çok kişilik maç da oynatır (`party.ts`, `docs/ARENA.md`); bağlantısı kopanın yerini 5 saniye sonra bilgisayar alır.
+- **Görüntü:** sahibin Meshy saray seti salona dönüştürüldü (1,17 milyon üçgenden 54 bine), öğleden sonra ve fener ışığı önceden hesaplandı; sahibin kız ve erkek modelleri yedi ayrı kıyafet renginde. Kendi müziği (9/8, 74 sn, burada üretildi) ve 8 yeni ses. Toplam yaklaşık 10 MB. **Harcanan Meshy kredisi: 12** (yalnız iki iskelet; bakiye 361).
+- **Hareketler** (`docs/ANIMATIONS.md`): SeedeXR/fbx-animations-curated deposundan avatarlara 32 (eskiden 13), Körebe'ye 21 hareket; dans çarkında yeni danslar. FBX dosyaları depoda yok. **Lisans notu:** depo MIT diyor, ama hareketler Mixamo kaynaklı görünüyor; mağaza yayınından önce Adobe koşullarına bakılmalı.
+- **Takılmaya karşı:** `Stage3D lively`: gölgelendiriciler ve resimler yükleme ekranında hazırlanır, telefonun gücü orada ölçülür, 4x kenar yumuşatma yok, zayıf telefonda ayna ve ışık huzmeleri kalkar. Bir karede 36-39 çizim / ~173 bin üçgen, hafiflemiş hali 28-31 / ~124 bin (tarayıcıda sayıldı).
+- Migration `20270101000000_games_wave6.sql` (rollback'iyle): oyunun kataloğu ve ödül kuralı.
+- **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` dosyaları **1934/1934** (üç parça halinde); çeviri denetimi 63/63; ESLint 0 hata; `check-migrations` geçti; `local_referee.sh` korebe 57/57, platform 38/38; iOS paketi çıktı (774 dosya, sınır 1000); derlenmiş sunucu + gerçek WebSocket'lerle 6 ve 9 maç aynı anda, beş denetim PASS. Masaüstü Chromium'da bilgisayara karşı oynandı: dikey 390x844 ve 360x640, yatay 844x390, gündüz ve gece, ebe ve kaçan, tahmin, son, sonuç, ayarlar.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, dokunuş hissi), canlı sunucuda gerçek oyuncular ve gerçek gecikme, sesler kulakla dinlenmedi, oturma hareketleri her mekânın her koltuğunda bakılmadı.
+
+## 10cz. İlk Android APK (2026-12-22, dal `claude/determined-mayer-6szzhi`, sahibin isteği: "Uygulamayı bana apk olarak verebilir misin arkadaşlarıma denetcem")
 - `eas.json` `preview` profili APK üretiyor (yalnız `arm64-v8a` + `armeabi-v7a`); `expo-updates` artık normal bağımlılık, kurulu APK'lar `preview` güncellemelerini kendisi alır. Expo hesabında imza anahtarı ve `preview` kanalı oluşturuldu.
 - 1. derleme (`3ebc0e44-…`) **başarısız**: `locales/*.json` içindeki iOS metinleri Android'e sızıyordu, `lintVitalRelease` reddetti. Metinler `ios` altına alındı, `nativeLocales.test.ts` eklendi. 2. derleme (`3ddd9ea8-19d6-468a-8673-8b9d5e43ecca`) **başarılı**: 175 MB, Android 7.0+, sürüm 0.1.0, dosya 2027-01-05'te silinir.
 - **Doğrulama:** `tsc` temiz; `npm test` 1915/1915; lint 0 hata; APK indirildi, imzası geçerli, içinde paket, production Supabase adresi ve `preview` kanalı var. `expo-doctor` 19/20 (dört Expo/RN paketinin yeni sürümü var).
@@ -1390,11 +1411,25 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - Yeni kural: `RULES.md` F.6; rehber `docs/ANDROID-APK.md`.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-22 (kırk sekizinci kayıt)
-- **Görev:** Arkadaşların denemesi için ilk Android APK (bölüm 10cx).
+- **Tarih:** 2026-12-22 (ellinci kayıt)
+- **Görev:** Arkadaşların denemesi için ilk Android APK (bölüm 10cz).
 - **Önemli dosyalar:** `eas.json`, `package.json`, `locales/*.json`, `src/core/__tests__/nativeLocales.test.ts`, `docs/ANDROID-APK.md`, `RULES.md` F.6.
 - **Son durum:** APK derlendi ve dosya olarak doğrulandı; PR açık, birleştirilmedi; **telefonda denenmedi.**
 - **Açık:** APK'nın bir Android telefonda açılması; e-posta onayı sınırı için sahibin kararı.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (kırk dokuzuncu kayıt)
+- **Görev:** Körebe oyunu ve bütün avatarlara yeni hareketler (bölüm 10cy).
+- **Önemli dosyalar:** `src/features/games/games/korebe/`, `src/features/games/kit/arena/{party,useParty,Joystick}`, `src/features/games/kit/stage/{Stage3D,warm}`, `assets/games/korebe/`, `assets/avatars/clips.glb`, `tools/{animations,games/korebe}/`, `supabase/migrations/20270101000000_games_wave6.sql`.
+- **Son durum:** testler 1934/1934; sahibin birleştirme onayı var; **telefonda denenmedi.**
+- **Açık:** iPhone'da Körebe ve yeni hareketler; hareketlerin lisansı mağaza yayınından önce.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (kırk sekizinci kayıt)
+- **Görev:** Yarış ve NIGHTFALL'da takılma ve oyundan çıkınca süren müzik (bölüm 10cx).
+- **Önemli dosyalar:** `src/features/games/kit/{releasePlayer.ts,stage/pace.ts,stage/frameCost.ts}`, `src/features/games/games/nightfall/{render,components,client}/`, `src/features/games/games/racing/{hudStore.ts,components,screens}/`, `RULES.md` J.14, `docs/{NIGHTFALL,RACING-GAME,GAME-KIT,MOBILE-3D-PERFORMANCE}.md`.
+- **Son durum:** testler 1895/1895, `tsc` temiz, lint 0 hata; dal gönderildi, PR açılmadı. **Telefonda denenmedi.**
+- **Açık:** birleştirme sonrası sahibin iPhone'da Düşük ve Yüksek ayarı ve çıkışta sesin sustuğunu denemesi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (kırk yedinci kayıt)

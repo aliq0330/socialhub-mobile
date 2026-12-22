@@ -6,27 +6,46 @@ import { CLOTH_SLOTS, type AvatarClipId, type AvatarCreatorConfig, type ClothId,
 
 /** What the panels of the creator show and in which order, and the steps "undo" takes back (pure). */
 
-/** The clips in the order of the cards: calm ones first, falling last. */
+/** The clips in the order of the cards: standing, greetings and feelings, dances, sitting, walking. */
 export const CREATOR_CLIPS: readonly AvatarClipId[] = [
-  'Idle_11',
-  'Idle_12',
-  'Big_Heart_Gesture',
-  'Cheer_with_Both_Hands_1',
-  'Step_Right_for_Exercise',
-  'mage_soell_cast_4',
-  'Scheming_Hand_Rub',
-  'Walking', // i18n-ignore: clip name inside the GLB file
-  'Running', // i18n-ignore: clip name inside the GLB file
-  'Walk_Backward_with_Grenade_inplace',
-  'Stand_Clap_and_Sit_Down',
-  'Sit_and_Drink',
-  'Fall1', // i18n-ignore: clip name inside the GLB file
+  'Idle', // i18n-ignore: clip name
+  'Relaxed', // i18n-ignore: clip name
+  'Hands_on_hips', // i18n-ignore: clip name
+  'Wave', // i18n-ignore: clip name
+  'Kiss', // i18n-ignore: clip name
+  'Clap', // i18n-ignore: clip name
+  'Laugh', // i18n-ignore: clip name
+  'Celebrate', // i18n-ignore: clip name
+  'Excited', // i18n-ignore: clip name
+  'Victory', // i18n-ignore: clip name
+  'Salute', // i18n-ignore: clip name
+  'Bow', // i18n-ignore: clip name
+  'Think', // i18n-ignore: clip name
+  'Cry', // i18n-ignore: clip name
+  'Yawn', // i18n-ignore: clip name
+  'Macarena', // i18n-ignore: clip name
+  'Twist', // i18n-ignore: clip name
+  'Ymca', // i18n-ignore: clip name
+  'Salsa', // i18n-ignore: clip name
+  'Rumba', // i18n-ignore: clip name
+  'Samba', // i18n-ignore: clip name
+  'Belly_dance', // i18n-ignore: clip name
+  'Hip_hop', // i18n-ignore: clip name
+  'Robot', // i18n-ignore: clip name
+  'Shuffle', // i18n-ignore: clip name
+  'K_pop', // i18n-ignore: clip name
+  'Chicken', // i18n-ignore: clip name
+  'Sit', // i18n-ignore: clip name
+  'Sit_clap', // i18n-ignore: clip name
+  'Sit_laugh', // i18n-ignore: clip name
+  'Walk', // i18n-ignore: clip name
+  'Run', // i18n-ignore: clip name
 ];
 
 /** What plays while the face, the clothes or the character are being set. */
-export const POSING_CLIP: AvatarClipId = 'Idle_12';
+export const POSING_CLIP: AvatarClipId = 'Relaxed'; // i18n-ignore: clip name
 /** What plays once the avatar is saved. */
-export const SAVED_CLIP: AvatarClipId = 'Cheer_with_Both_Hands_1';
+export const SAVED_CLIP: AvatarClipId = 'Celebrate'; // i18n-ignore: clip name
 
 export const CREATOR_EYE_COLORS: readonly EyeColorId[] = ['brown', 'hazel', 'amber', 'green', 'blue', 'grey', 'violet', 'black', 'auburn'];
 

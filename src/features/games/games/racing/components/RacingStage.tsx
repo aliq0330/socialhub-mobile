@@ -1,5 +1,5 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type MutableRefObject } from 'react';
+import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, useState, type MutableRefObject } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as THREE from 'three';
 
@@ -18,44 +18,23 @@ import { loadRacingAssets, type RacingAssets } from '../rendering/assets';
 import { createRacingView, type RacingView } from '../rendering/racingView';
 import { gearbox } from '../audio/mix';
 import { useRacingSound } from '../audio/useRacingSound';
+import { bufferOf, pictureCost } from '../../../kit/stage/frameCost';
+import { fitScale, LEAST_FIT, tooEarly } from '../../../kit/stage/pace';
+import type { RacingHudFrame } from '../hudStore';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 
 /** HUD numbers go to React at most this often (the 3D view itself draws every frame). */
-const HUD_INTERVAL_MS = 80;
+const HUD_INTERVAL_MS = 100;
+/** How long a message (checkpoint, lap, drift points) stays. */
+const FLASH_MS = 1600;
+/** Pictures a second: a 120 Hz screen would ask for twice as many, and the simulation runs at 60. */
+const FPS = 60;
 /** An online race hands its tape so far to the screen this often, to be kept on the phone (resume after the app was closed). */
 const SAVE_INTERVAL_MS = 3000;
 const AWAY_INPUT = Object.freeze({ ...NO_INPUT, brake: 1 });
 const PLAYER = 'me';
 
 export type StageStatus = 'loading' | 'ready' | 'error';
-
-export interface RacingHudFrame {
-  phase: RaceState['phase'];
-  countdown: number;
-  time: number;
-  lap: number;
-  laps: number;
-  position: number;
-  total: number;
-  kmh: number;
-  /** Gear 1..6 and revs 0..1 of the made-up gearbox (the same one the engine sound uses). */
-  gear: number;
-  revs: number;
-  nitro: number;
-  nitroOn: boolean;
-  drifting: boolean;
-  driftCombo: number;
-  driftScore: number;
-  nextCheckpoint: number;
-  checkpoints: number;
-  wrongWay: boolean;
-  lastLapMs: number | null;
-  bestLapMs: number | null;
-  /** Cars on the minimap: x, z and whether it is the player. */
-  dots: { x: number; z: number; me: boolean }[];
-  /** Short-lived messages from race events (checkpoint, lap, drift points). */
-  flash: { kind: 'checkpoint' | 'lap' | 'drift' | 'driftLost'; value: number; at: number } | null;
-}
 
 export interface RacingStageHandle {
   restart(): void;
@@ -125,8 +104,18 @@ interface Props {
  * steps (an accumulator, at most MAX_STEPS_PER_FRAME per frame); the view draws between the last two steps. Touch buttons are
  * read from `held` every physics step; the HUD gets a snapshot ten times a second.
  */
-export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, held, sensitivity, onHud, onFinish, onStatus, onProgress, attempt, sound = true }, ref) {
+export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, held, sensitivity, onHud, onFinish, onStatus, onProgress, attempt, sound = true }, ref) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  // The quality now in use: the governor may step down from the chosen one, and the sharpness goes with it. `fit`: what this phone can carry of it.
+  const [level, setLevel] = useState(quality);
+  const [fit, setFit] = useState(1);
+  useEffect(() => {
+    setLevel(quality);
+    setFit(1);
+  }, [quality, attempt]);
+  const scale = QUALITY[level].renderScale * fit;
+  const surface = useRef({ size, scale });
+  surface.current = { size, scale };
   const audio = useRacingSound(sound);
   const audioRef = useRef(audio);
   audioRef.current = audio;
@@ -253,9 +242,11 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
           renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'high-performance' }));
           renderer.setPixelRatio(1);
         }
-        view = createRacingView(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight, race, PLAYER, governor.level, assets);
-        bufW = gl.drawingBufferWidth;
-        bufH = gl.drawingBufferHeight;
+        const buffer = bufferOf(gl, surface.current.size, surface.current.scale);
+        bufW = buffer.w;
+        bufH = buffer.h;
+        renderer.setSize(bufW, bufH, false);
+        view = createRacingView(renderer, bufW, bufH, race, PLAYER, governor.level, assets);
         view.camera.intro = 1;
         steer = 0;
         acc = 0;
@@ -265,12 +256,29 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
         pending.length = 0;
       };
 
+      /** Behind the loading card: a phone that cannot carry the chosen picture gets a softer one before the race, not a slow race. */
+      const settle = () => {
+        const v = view;
+        if (!v) return;
+        const ms = pictureCost(gl, () => {
+          v.draw(0, 1 / FPS, []);
+          gl.endFrameEXP();
+        });
+        const share = ms === null ? 1 : fitScale(ms);
+        if (share <= LEAST_FIT && governor.level !== 'low') {
+          governor.level = governor.level === 'high' ? 'medium' : 'low';
+          v.setQuality(governor.level);
+          setLevel(governor.level);
+        } else if (share < 1) setFit(share);
+      };
+
       // Let the loading card paint first: building the circuit is one synchronous step.
       const startTimer = setTimeout(async () => {
         if (!alive) return;
         try {
           if (!(await load())) return;
           build();
+          settle();
           cb.current.onStatus('ready', null);
         } catch (e) {
           if (alive) cb.current.onStatus('error', e instanceof Error ? e.message : String(e));
@@ -280,6 +288,7 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
           if (!alive) return;
           raf = requestAnimationFrame(frame);
           if (!view || !race) return; // a restart is loading another car
+          if (tooEarly(now, last, FPS)) return;
           const dtMs = last ? now - last : 16.7;
           last = now;
           const net = onlineRef.current;
@@ -298,7 +307,10 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
           }
           // A long gap (the app was in the background) says nothing about the phone's speed: it never lowers the quality.
           const lowered = dtMs < 500 ? feedGovernor(governor, dtMs) : null;
-          if (lowered) view.setQuality(lowered);
+          if (lowered) {
+            view.setQuality(lowered);
+            setLevel(lowered);
+          }
           const mine = race.cars[0]!;
           const step = (away: boolean) => {
             let input;
@@ -361,10 +373,11 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
               net.onPose({ t: myTime, x: c.x, y: c.y, z: c.z, heading: c.heading, vx: c.vx, vz: c.vz, d: mine.progress.distance, lap: mine.progress.lap }, mine.progress.finishTick !== null);
             }
           }
-          if (gl.drawingBufferWidth !== bufW || gl.drawingBufferHeight !== bufH) {
-            // expo-gl gave the GL view a new buffer (the screen turned): camera aspect and viewport follow.
-            bufW = gl.drawingBufferWidth;
-            bufH = gl.drawingBufferHeight;
+          const buffer = bufferOf(gl, surface.current.size, surface.current.scale);
+          if (buffer.w !== bufW || buffer.h !== bufH) {
+            // The GL view has a new buffer (the screen turned, the quality stepped down): camera aspect and viewport follow.
+            bufW = buffer.w;
+            bufH = buffer.h;
             if (bufW > 1 && bufH > 1) view.resize(bufW, bufH);
           }
           view.draw(alpha, Math.min(dtMs, 100) / 1000, pending);
@@ -389,6 +402,7 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
           }
           if (now - lastHud > HUD_INTERVAL_MS) {
             lastHud = now;
+            if (flash && now - flash.at > FLASH_MS) flash = null;
             const hud = hudOf(race, flash);
             if (net) {
               const place = net.place({ distance: mine.progress.distance, lap: mine.progress.lap, crossedMs }, ghosts);
@@ -437,7 +451,6 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
 
   const w = size?.w ?? 0;
   const h = size?.h ?? 0;
-  const scale = QUALITY[quality].renderScale;
   const glW = Math.max(1, Math.round(w * scale));
   const glH = Math.max(1, Math.round(h * scale));
   return (
@@ -447,11 +460,12 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
           key={attempt}
           style={{ position: 'absolute', left: (w - glW) / 2, top: (h - glH) / 2, width: glW, height: glH, transform: [{ scale: 1 / scale }] }}
           onContextCreate={onContextCreate}
+          msaaSamples={0}
         />
       ) : null}
     </View>
   );
-});
+}));
 
 function hudOf(r: RaceState, flash: RacingHudFrame['flash']): RacingHudFrame {
   const me = r.cars.find((c) => c.id === PLAYER) ?? r.cars[0]!;

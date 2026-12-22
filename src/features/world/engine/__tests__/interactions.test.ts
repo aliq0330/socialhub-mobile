@@ -46,7 +46,7 @@ describe('animation controller', () => {
     const a = new AnimationController();
     assert.equal(a.play('wave', 0), 'wave');
     assert.equal(a.resolve('idle', 1000), 'wave');
-    assert.equal(a.resolve('idle', 2100), 'idle');
+    assert.equal(a.resolve('idle', 2700), 'idle');
     assert.equal(a.currentEmote, null);
   });
 
