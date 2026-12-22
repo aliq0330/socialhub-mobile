@@ -7,6 +7,7 @@ import { useCurrentUserId } from '@/features/account/public';
 import { ReportButton } from '@/features/moderation';
 import { mediaProvider } from '@/features/voice/public';
 import { ROUTES } from '@/core/config';
+import { isDemoId } from '@/core/demo';
 import { formatDate, formatTime, getActiveLanguage, INTL_LOCALES, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
@@ -141,6 +142,7 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
             </Text>
           </View>
 
+          {isDemoId(event.ownerId) ? <Notice tone="info" message={t('common.demo.eventNotice')} /> : null}
           {event.status === 'cancelled' ? <Notice tone="warning" message={t('events.detail.cancelledNotice')} /> : null}
           {event.status === 'ended' ? <Notice tone="info" message={t('events.detail.endedNotice')} /> : null}
           {(event.status === 'live' || event.status === 'paused') && !mediaProvider.available ? <Notice tone="info" message={t('events.media.unavailable')} /> : null}

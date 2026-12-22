@@ -2,7 +2,7 @@
 import { REPORT_STATUSES, REPORT_TARGET_KINDS, RESTRICTION_KINDS, SECURITY_SEVERITIES, SECURITY_STATUSES } from '../domain/policy.ts';
 import type {
   AccountStatus, AdminAppeal, AdminCommunity, AdminCommunityDetail, AdminReportDetail, AdminReportRow, AdminRoom, AdminRoomDetail, AdminUserDetail,
-  AdminUserRow, AppealStatus, AppealSummary, AuditEntry, DashboardStats, EconomyOverview, Evidence, HistoryEntry, ModerationActionEntry, MutedPerson,
+  AdminUserRow, AppealStatus, AppealSummary, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, Evidence, HistoryEntry, ModerationActionEntry, MutedPerson,
   MyReport, Person, ReportNote, RewardConfig, ReportReason, ReportStatus, ReportTargetKind, Restriction, RestrictionKind, SecurityEvent, SecuritySeverity, SecurityStatus,
   StaffMember, StaffRole, SubmitReportResult, UserStatus, WalletTx,
 } from '../types/index.ts';
@@ -282,4 +282,9 @@ export function mapStaff(raw: unknown): StaffMember[] {
 /** The cursor of the next page: the last row's created_at (or id) when the page was full, else none. */
 export function nextCursor<T>(rows: readonly T[], pageSize: number, key: (row: T) => string | number): string | number | undefined {
   return rows.length >= pageSize && rows.length > 0 ? key(rows[rows.length - 1] as T) : undefined;
+}
+
+export function mapDemoCounts(raw: unknown): DemoCounts {
+  const r = obj(raw);
+  return { accounts: int(r.accounts), posts: int(r.posts), comments: int(r.comments), communities: int(r.communities), events: int(r.events) };
 }
