@@ -128,3 +128,18 @@ def fr_limo():
     puffy(leaf,.1,M('#35C759',.22),(.0,-.05,1.16),(90,-32,0),.52,c=(.5,.06)); puffy(leaf,.1,M('#6BE37A',.22),(-.02,-.05,1.16),(90,-148,0),.4,c=(.5,.06))
     for a in(215,235,305,325): p=(1.12*math.cos(math.radians(a)),-.1,1.12*math.sin(math.radians(a))); sph(.1,M(YEL if a in(215,325) else PINK),p)
     extr(soft(star(.24)),.16,M(YEL),(0,-.12,-1.12),bevel=.05)
+@art(rim='#22D3EE',**FX)
+def fr_neon():
+    tor(1.1,.07,M('#2A1468',.3),rot=(90,0,0)); tor(1.16,.035,M(CYAN,emit=3),(0,-.07,0),(90,0,0)); tor(1.04,.03,M(PINK,emit=3),(0,-.07,0),(90,0,0))
+    tor(1.27,.022,M(PUR,emit=2),(0,-.05,0),(90,0,0))
+    around(12,lambda i,a,p: sph(.1 if i%3 else .17,M((CYAN,PINK,YEL)[i%3] if i%3 else YEL,emit=1.2),(p[0],-.14,p[2])),1.27,90)
+@art(rim='#FF6BC1',**FX)
+def fr_champion():
+    g=GOLD(); tor(1.1,.1,M(PINK,.12),rot=(90,0,0)); tor(1.1,.035,g,(0,-.09,0),(90,0,0))
+    for s in(-1,1):
+        for k in range(7):
+            a=-68+k*20; r=1.27; p=(s*r*math.cos(math.radians(a)),-.08,r*math.sin(math.radians(a))); puffy(ell(.2,.085),.05,g,p,(90,-(a+58) if s>0 else a+58+180,0))
+    extr(soft(star(.34)),.18,M(YEL),(0,-.14,1.16),bevel=.05); extr(soft(star(.18)),.14,M(W),(0,-.24,1.16),bevel=.04)
+    sph(.12,M(PINK,.05),(0,-.12,-1.12))
+@art(yaw=-12,pitch=8,res=520)
+def star_i(): puffy(soft(star(1.25,.52)),.5,M(YEL,.12)); [puffy(soft(star(r,.5)),.12,M(c),p) for r,c,p in((.26,PINK,(-1.15,-.3,.85)),(.2,CYAN,(1.2,-.3,.7)),(.18,W,(.95,-.4,-.95)))]

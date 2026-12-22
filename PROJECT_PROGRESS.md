@@ -1447,7 +1447,23 @@ Sahibin bildirimi (iPhone 14 Pro): iki oyun en düşük ayarda da kasıyor, oyun
 - **Doğrulama:** `tsc` temiz; `npm test` dosyaları 1942/1942 (ilk çalıştırmada kullanılmayan bir çeviri anahtarı yakalandı, silinip çeviri testleri yeniden çalıştırıldı); değişen klasörlerde ESLint 0 hata; `check-migrations` geçti.
 - **Etiket:** `WEB_TESTED` (sahte sunucu, iki tema, iki dil, 390 ve 360 genişlik). Telefonda görülmedi.
 
+## 10de. Renkli tasarım uygulamada, 4. parça: profil çerçeveleri ve hediyeler (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
+- 3. parça (10dd) PR #156 ile birleşti.
+- **Çerçeveler artık görünüyor.** Sunucuda satılıyor ve takılabiliyordu ama hiçbir ekranda çizilmiyordu. Şimdi 44 ve daha büyük her yuvarlak profil resminde 3D çerçeve var (arkadaşlar, kürsü, sıralama, Oyunlar sayfası).
+  Altı çerçeve: Neon, Altın, Şampiyon (eskiden vardı) ve yeni Bahar, Buz (450 jeton), Alev (600 jeton, 5. seviye). Fiyatları ben önerdim, sahibi değiştirebilir.
+- **Mağaza** çerçeveyi kendi yüzünün üstünde gösterir ve önce "Genel" açılır.
+- **Hediyeler** resimli: gül, kalp, kupa, yıldız, taç ve yeni pasta (80), roket (500). Yollanınca ya da açılınca hediye ekranı kaplar (roket uçar, taç yağar).
+- **Sunucu:** migration `20270102000000_frames_and_gifts.sql`, geri alma dosyası ve `local_frames_gifts.py` (yerel Postgres 16'da **28/28**, CI'a eklendi). Yeni `people_frames`, profilini göremediğin ya da seni engelleyen kişinin çerçevesini söylemez. Var olan fiyat, kural ve bakiyelere dokunulmadı. Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
+- **Doğrulama:** `tsc` temiz, `npm test` dosyaları 1942/1942, değişen klasörlerde ESLint 0 hata, `i18n:check` ve `check-migrations` geçti.
+- **Etiket:** `WEB_TESTED` (sahte sunucu) + `LOCAL_SQL_VERIFIED`; gerçek sunucuda gerçek kullanıcılarla denenmedi, telefonda görülmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (elli beşinci kayıt)
+- **Görev:** renkli tasarım uygulamada, 4. parça (bölüm 10de).
+- **Önemli dosyalar:** `supabase/migrations/20270102000000_frames_and_gifts.sql`, `src/core/{personCache.ts,frames/index.ts}`, `src/shared/components/Avatar.tsx`, `src/features/rewards/components/{GiftBurst.tsx,giftArt.ts}`, `src/features/rewards/screens/GiftsScreen.tsx`.
+- **Son durum:** bkz. 10de; **telefonda denenmedi.**
+- **Açık:** kalan ekranların taranması; Limo kararı.
+
 - **Tarih:** 2026-12-22 (elli dördüncü kayıt)
 - **Görev:** renkli tasarım uygulamada, 3. parça (bölüm 10dd).
 - **Önemli dosyalar:** `src/features/rewards/components/{DailyBanner,DailyLoginCard,MissionList}.tsx`, `src/features/rewards/screens/RewardsCenterScreen.tsx`, `src/features/games/components/PopularGamesSection.tsx`, `src/shared/components/ArtTile.tsx`.

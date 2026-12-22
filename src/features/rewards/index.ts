@@ -5,6 +5,7 @@ import { DailyBanner } from './components/DailyBanner';
 import { PublicEconomySection } from './components/PublicEconomySection';
 import { GiftsRow, LevelStat, RewardsRow } from './components/ProfileStatsBits';
 import { manifest } from './manifest';
+import { installFrameLoader } from './services/frameService';
 import { GameCareerScreen as GameCareerScreenBase } from './screens/GameCareerScreen';
 import { GameItemsScreen as GameItemsScreenBase } from './screens/GameItemsScreen';
 import { GiftsScreen as GiftsScreenBase } from './screens/GiftsScreen';
@@ -12,6 +13,9 @@ import { LeaderboardScreen } from './screens/LeaderboardScreen';
 import { RewardsCenterScreen as RewardsCenterScreenBase } from './screens/RewardsCenterScreen';
 import { ShowcaseScreen as ShowcaseScreenBase } from './screens/ShowcaseScreen';
 import { WalletScreen as WalletScreenBase } from './screens/WalletScreen';
+
+// Round pictures show the frame a person wears (shared `Avatar`).
+installFrameLoader();
 
 const publicProfileSection: PublicProfileSection = { id: 'rewards.public', order: 60, component: withSectionGate(manifest.id, PublicEconomySection) };
 

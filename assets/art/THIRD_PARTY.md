@@ -7,4 +7,6 @@ Added 2026-12-22 with the colourful design (`docs/design/RENK-ANALIZI.md`). Noth
 | `covers/*.webp` | The picture on each game's card | Modelled in code and rendered with Blender in this repository (`docs/design/renkli-mockup/models.py`) | the project's own |
 | `covers/chess.webp` | The same, with two pieces of the game's own chess set | `assets/games/chess/chess.glb` (Poly Haven `chess_set`) rendered by the same script | CC0 1.0 |
 | `icons/*.webp` | Coin, cup, list, calendar, gift, chest, crown, bolt, flame | `docs/design/renkli-mockup/models.py` | the project's own |
+| `frames/*.webp` | The six profile frames | `docs/design/renkli-mockup/models2.py` | the project's own |
+| `gifts/*.webp` | Rose, heart, cake, star, rocket | `docs/design/renkli-mockup/models.py`, `models2.py` | the project's own |
 | `people/a_king.webp`, `people/a_wizard.webp` | The app's own avatar in the king and the wizard costume | `assets/avatars/male.glb` and its registered garments, rendered by `docs/design/renkli-mockup/avas.py` | as in `assets/avatars/THIRD_PARTY.md` |

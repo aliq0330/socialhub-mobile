@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef } from 'react';
 
+import { FRAME_ART, rememberFrame } from '@/core/frames';
 import { DEMO_USER_ID, useCurrentUserId } from '@/features/account/public';
 
 import { economyService, newRequestId } from '../services/economyService';
@@ -178,10 +179,12 @@ export function usePurchase() {
 
 export function useEquip() {
   const refresh = useRefresh();
+  const { user } = useEconomyUser();
   return useMutation({
     mutationFn: async (v: { itemId: string; scope: string | null }) => {
       const r = await need().equip(v.itemId, v.scope);
       if (!r.ok) throw new Error(r.error.message);
+      if (user && FRAME_ART[v.itemId]) rememberFrame(user, v.itemId);
     },
     onSettled: () => void refresh(),
   });
@@ -189,10 +192,12 @@ export function useEquip() {
 
 export function useUnequip() {
   const refresh = useRefresh();
+  const { user } = useEconomyUser();
   return useMutation({
     mutationFn: async (v: { scope: string; slot: string }) => {
       const r = await need().unequip(v.scope, v.slot);
       if (!r.ok) throw new Error(r.error.message);
+      if (user && v.scope === 'global' && v.slot === 'frame') rememberFrame(user, null);
     },
     onSettled: () => void refresh(),
   });
