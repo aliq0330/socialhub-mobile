@@ -25,18 +25,12 @@ export function MyHomeScreen() {
   const { service, session, view, ready, error, reload } = useHomeSession();
   const { visit, busy, problem } = useVisit();
   const open = useOpenHomes();
-  const [back, setBack] = useState(0);
-  const photo = useHomePhoto(me.userId, back);
+  const photo = useHomePhoto(me.userId);
   const [versions, setVersions] = useState(false);
   const [name, setName] = useState('');
   const [failed, setFailed] = useState<string | null>(null);
   const [entering, setEntering] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      setBack((n) => n + 1);
-      return reload();
-    }, [reload]),
-  );
+  useFocusEffect(useCallback(() => reload(), [reload]));
   const info = view.info;
   useEffect(() => setName(info?.name ?? ''), [info?.name]);
   const doc = view.history?.now ?? null;

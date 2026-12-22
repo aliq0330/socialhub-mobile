@@ -1,4 +1,3 @@
-import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { View, useWindowDimensions } from 'react-native';
@@ -33,7 +32,7 @@ import { VersionsSheet } from '../components/VersionsSheet';
 import { EditorController } from '../editor/controller';
 import { withinReach, withState } from '../engine/live';
 import { TEMPLATES } from '../engine/templates';
-import { takeHomePhoto } from '../hooks/homePhoto';
+import { keepHomePhoto } from '../hooks/homePhoto';
 import { useHomeSession } from '../hooks/useHomeSession';
 import { Drawings } from '../rendering/drawings';
 import type { HomeRenderer, HomeView } from '../rendering/homeRenderer';
@@ -141,10 +140,10 @@ export function HomeEditorScreen() {
   Object.assign(live.current, { width, height, used, walking });
   const drawings = useRef<Drawings | null>(null);
   const home = useRef<HomeRenderer | null>(null);
-  const glRef = useRef<ExpoWebGLRenderingContext | null>(null);
-  const onReady = useCallback((h: HomeRenderer, gl: ExpoWebGLRenderingContext) => {
+  const photo = useRef<(() => Promise<string | null>) | null>(null);
+  const onReady = useCallback((h: HomeRenderer, take: () => Promise<string | null>) => {
     home.current = h;
-    glRef.current = gl;
+    photo.current = take;
     drawings.current = new Drawings();
     h.guests.add(drawings.current.group);
   }, []);
@@ -154,7 +153,7 @@ export function HomeEditorScreen() {
     drawings.current?.dispose();
     drawings.current = null;
     home.current = null;
-    glRef.current = null;
+    photo.current = null;
   }, []);
 
   const shown = useMemo(() => (doc && walking ? withState(doc, used) : doc), [doc, walking, used]);
@@ -222,7 +221,7 @@ export function HomeEditorScreen() {
   const close = async () => {
     if (closing.current) return;
     closing.current = true;
-    if (glRef.current && home.current && !home.current.busy()) await takeHomePhoto(glRef.current, me.userId);
+    if (photo.current && home.current && home.current.progress() > 0.7) await keepHomePhoto(photo.current(), me.userId);
     if (router.canGoBack()) router.back();
     else router.replace(ROUTES.homes);
   };

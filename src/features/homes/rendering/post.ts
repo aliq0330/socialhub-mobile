@@ -55,10 +55,15 @@ export function createPost(renderer: THREE.WebGLRenderer, w: number, h: number, 
     new THREE.ShaderMaterial({ defines, uniforms, vertexShader: VERT, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false, transparent: add, blending: add ? THREE.AdditiveBlending : THREE.NoBlending });
   const px = () => ({ value: new THREE.Vector2(1, 1) });
 
-  const blend = pass({ t: { value: null }, old: { value: null }, k: { value: 1 } }, /* glsl */ `uniform sampler2D t, old; uniform float k; varying vec2 vUv;
+  const blend = pass({ t: { value: null }, old: { value: null }, k: { value: 1 }, px: px() }, /* glsl */ `uniform sampler2D t, old; uniform vec2 px; uniform float k; varying vec2 vUv;
     // added up the way the eye sees it: one very bright picture does not eat a thin dark line
     vec4 lo(vec4 c) { return vec4(c.rgb / (1.0 + max(c.r, max(c.g, c.b))), c.a); }
+    // a number that is none, from an edge seen exactly from the side, would stay in the sum as a black point: the neighbour stands in
+    bool ok(vec4 c) { float v = c.r + c.g + c.b; return v >= 0.0 && v < 3000.0; }
     void main() { vec4 c = texture2D(t, vUv);
+      if (!ok(c)) c = texture2D(t, vUv + px);
+      if (!ok(c)) c = texture2D(t, vUv - px);
+      if (!ok(c)) c = vec4(0.0, 0.0, 0.0, 1.0);
       if (k < 0.999) { c = mix(lo(texture2D(old, vUv)), lo(c), k); c.rgb /= max(0.01, 1.0 - max(c.r, max(c.g, c.b))); }
       gl_FragColor = c; }`);
   const shade = pass(
@@ -197,6 +202,7 @@ export function createPost(renderer: THREE.WebGLRenderer, w: number, h: number, 
       seed = (seed + 1) % 64;
       set(blend, 't', scene.texture);
       set(blend, 'old', sum.texture);
+      size(blend, scene);
       set(blend, 'k', 1 / (f.still + 1));
       draw(blend, sum2);
       [sum, sum2] = [sum2, sum];

@@ -12,6 +12,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 
 import type { HomeDoc, Id } from '../engine/types';
 import type { Plan } from '../engine/plan';
+import { pictureOf } from '../hooks/homePhoto';
 import { HomeRenderer, type HomeView } from '../rendering/homeRenderer';
 import { packAssets } from '../rendering/packAssets';
 
@@ -28,7 +29,8 @@ export interface SurfaceProps {
   paused?: boolean;
   /** Called before every picture: moves the camera and whatever else lives in the scene. True = something moved. */
   onFrame(home: HomeRenderer, now: number, dt: number): boolean;
-  onReady?(home: HomeRenderer, gl: ExpoWebGLRenderingContext): void;
+  /** `photo` takes the next picture as a file. */
+  onReady?(home: HomeRenderer, photo: () => Promise<string | null>): void;
   onGone?(): void;
   children?: ReactNode;
 }
@@ -95,7 +97,8 @@ function HomeSurfaceBase(props: SurfaceProps) {
       let spent = 0;
       let since = 0;
       let bar = 0;
-      ref.current.onReady?.(home, gl);
+      let ask: ((uri: Promise<string | null>) => void) | null = null;
+      ref.current.onReady?.(home, () => new Promise((resolve) => (ask = resolve)));
       const loop = (now: number) => {
         if (!alive) return;
         raf = requestAnimationFrame(loop);
@@ -121,7 +124,10 @@ function HomeSurfaceBase(props: SurfaceProps) {
           if (p.open) home.setOpen(p.open);
           if (p.marks) home.setMarks(p.marks);
           const moving = p.onFrame(home, now, dt);
-          if (home.render({ now, dt, width: w, height: h, moving })) {
+          if (home.render({ now, dt, width: w, height: h, moving: moving || !!ask })) {
+            // before the frame is handed over: afterwards a browser has forgotten it
+            ask?.(pictureOf(gl));
+            ask = null;
             (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
             drawn += 1;
             spent += performance.now() - t0;

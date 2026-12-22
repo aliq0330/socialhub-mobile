@@ -734,7 +734,7 @@ def _(k):
 
 # ---- garden and pool -------------------------------------------------------------------------------------------------
 
-@piece('lounger', 'garden', {'wood': ('teak', '#ffffff'), 'fabric': ('linen', '#eee7da')}, seats=[[0, .42, .1, 0, 'lie']])
+@piece('lounger', 'garden', {'wood': ('teak', '#ffffff'), 'fabric': ('linen', '#eee7da')}, seats=[[0, .42, .18, 0, 'lie']])
 def _(k):
     for x in (-.31, .31):
         k.box('wood', (.045, .07, 1.95), (x, .2, 0), .006, grain='z')
@@ -743,8 +743,8 @@ def _(k):
     for i in range(k.hi(11, 6)):
         k.box('wood', (.58, .018, .07), (0, .25, -.2 + i * (1.1 / k.hi(10, 5))), .004)
     k.cushion('fabric', (.62, .09, 1.3), (0, .27, .31), r=.036, crown=.012, wrinkle=.002, pipe='fabric')
-    k.cushion('fabric', (.62, .09, .74), (0, 0, 0), r=.036, crown=.012, wrinkle=.002, pipe='fabric').move((0, .44, -.63), (33, 0, 0))
-    k.pillow('fabric', .5, .3, .13, (0, .72, -.72), (35, 0, 0))
+    k.cushion('fabric', (.62, .09, .74), (0, 0, 0), r=.036, crown=.012, wrinkle=.002, pipe='fabric').move((0, .315, -.68), (11, 0, 0))
+    k.pillow('fabric', .5, .28, .1, (0, .47, -.84), (11, 0, 0))
 
 
 @piece('sofa-outdoor', 'garden', {'frame': ('teak', '#ffffff'), 'fabric': ('linen', '#d5d0c4'), 'pillow': ('stripes', '#7e9a9c')}, seats=[[-.55, .45, .05, 0, 'sit'], [.55, .45, .05, 0, 'sit']])
