@@ -608,6 +608,15 @@ export default {
     notConfigured: 'Games are not available in this build.',
     unknown: 'Something went wrong. Try again.',
   },
+  enkaz: {
+    name: 'ENKAZ',
+    line: 'Against the monster that eats the city',
+    tag: 'New',
+    failedTitle: 'The game did not open',
+    failedText: 'Check your internet connection and try again.',
+    back: 'Go back',
+    browser: 'Open in the browser',
+  },
   local: {
     title: 'Play on your phone',
     racingText: 'Race the ghosts',

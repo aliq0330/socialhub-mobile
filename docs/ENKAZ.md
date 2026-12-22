@@ -1,7 +1,7 @@
 # ENKAZ
 
 A game of its own at `https://aliq0330.github.io/socialhub-mobile/enkaz/`: 12 people with hooks against a monster that builds its body from the city it
-eats. First step (2026-12-22): one person plays, the other 11 are played by the computer. It is a web page, not a module of the app: `enkaz/` has its own
+eats. First step (2026-12-22): one person plays, the other 11 are played by the computer. It is a web page, not a module of the app, and the app shows it: `enkaz/` has its own
 `package.json`, its own three.js (0.188, WebGPU, with WebGL 2 where there is none) and shares no code, account or database with SocialHub.
 
 ## A match
@@ -30,6 +30,11 @@ floors are gone comes down, wherever it stands.
   Without that every new match kept 18 textures and 13 render targets.
 - If WebGPU ended the page once, the next visit uses WebGL 2.
 
+## In the app
+Games page → "Telefonda oyna" → ENKAZ (`/games/solo/enkaz`, `src/features/games/games/enkaz/`): the page over the whole screen with the phone on its side, through
+`react-native-webview` (in Expo Go) and an `<iframe>` in the web build. The app opens it with `?app=1&lang=..`; the page then has a "back to the app" button and says
+`enkaz:leave`. It needs the internet; without it the app offers to try again. A new version of the game reaches the app with the web site, without an app update.
+
 ## Commands (in `enkaz/`)
 ```bash
 npm ci
@@ -42,7 +47,7 @@ Address options: `?q=low|medium|high`, `gl=1` (WebGL 2), `lang=tr|en`, `seed=11`
 
 ## Not there yet
 - **Other real people.** Needs a server of its own (like `server/nightfall/`, RULES.md J.11) that runs `src/sim/` and receives only inputs.
-- Playing as the monster; accounts, coins, missions, store and a card on the app's games page (RULES.md J.12, L.9 apply when it becomes a game of the app).
+- Playing as the monster; accounts, coins, missions and a store (RULES.md L.9).
 - Never run on a phone: frame rate, heat, touch feel and sound are unknown. In the test computer there is no graphics chip, so its pace says nothing.
 
 Sources and licences: `enkaz/THIRD_PARTY.md` (also shown from the game's settings: the ninja outfit is CC BY and its author must stay named there).
