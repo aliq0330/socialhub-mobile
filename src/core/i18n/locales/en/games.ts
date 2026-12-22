@@ -852,7 +852,7 @@ export default {
     errorMessage: 'This device could not start the 3D view. Try again, or close other apps first.',
     retry: 'Try again',
     close: 'Close',
-    credits: 'Cars: “Car Kit” by Kenney. Engine, tyre and crash sounds: “Starter Kit Racing” by Kenney. Both CC0 (kenney.nl).',
+    credits: 'Cars: Meshy models from the owner and mint.gg (CC0). Engine: “Racing car engine sound loops”, OpenGameArt (CC0). Textures and skies: ambientCG, Poly Haven (CC0).',
     sound: {
       label: 'Race sounds',
     },
@@ -865,7 +865,7 @@ export default {
     cars: {
       aurora_gt: { name: 'Aurora GT', tagline: 'Balanced coupé' },
       vortex_r: { name: 'Vortex R', tagline: 'Fastest on the straights' },
-      nomad_x: { name: 'Nomad X', tagline: 'Nimble hot hatch, easy drifts' },
+      nomad_x: { name: 'Nomad X', tagline: 'Nimble drift coupé, easy slides' },
       falcon_s: { name: 'Falcon S', tagline: 'Heavy muscle car, huge nitro' },
       pulse_e: { name: 'Pulse E', tagline: 'Electric: instant pull, long nitro' },
     },

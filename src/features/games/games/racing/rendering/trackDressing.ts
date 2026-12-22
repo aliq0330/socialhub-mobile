@@ -4,13 +4,15 @@ import { hash01 } from '../engine/math';
 import type { QualityProfile } from '../engine/quality';
 import type { TrackDef } from '../engine/tracks';
 import { pointAt, type Track } from '../engine/trackGeometry';
-import { box, merge, type RGB } from './materials';
+import type { RacingAssets } from './assets';
+import { box, colored, merge, type RGB } from './materials';
+import { OUTPUT_GLSL, SCENE_GLSL, solidMaterial, withScene, type SceneUniforms } from './shading';
 
 /**
  * Track dressing (phase 5): a grandstand with a crowd after the finish line, flags on the straights and chevron boards on the
- * outside of sharp corners. All of it stands behind the barriers (the cars never reach it) and is one vertex-coloured mesh:
- * one draw call. The amount follows the quality level (`propDensity`); the grandstand is always there.
- * Procedural like the rest of the circuit (no third-party files).
+ * outside of sharp corners. All of it stands behind the barriers (the cars never reach it) and is one vertex-coloured mesh;
+ * the crowd (instanced people who jump) and the advert boards are one draw call each. The amount follows the quality level
+ * (`propDensity`); the grandstand is always there.
  */
 
 export interface TrackDressing {
@@ -42,14 +44,16 @@ const CROWD: readonly RGB[] = [
   [0.1, 0.1, 0.12],
 ];
 
-export function buildTrackDressing(def: TrackDef, track: Track, quality: QualityProfile, groundAt: (x: number, z: number) => number): TrackDressing {
+export function buildTrackDressing(def: TrackDef, track: Track, quality: QualityProfile, groundAt: (x: number, z: number) => number, assets: RacingAssets, scene: SceneUniforms): TrackDressing {
   const look = def.look;
   const density = quality.propDensity;
   const parts: T.BufferGeometry[] = [];
+  const crowd: { m: T.Matrix4; c: RGB }[] = [];
+  const boards: { m: T.Matrix4; cell: readonly number[] }[] = [];
   const concrete: RGB = look.kind === 'mountain' ? [0.33, 0.31, 0.29] : [0.4, 0.4, 0.43];
   const steel: RGB = [0.22, 0.23, 0.26];
   const accent: RGB = look.kind === 'city' ? [0.55, 0.12, 0.6] : look.kind === 'coast' ? [0.05, 0.45, 0.6] : [0.7, 0.25, 0.08];
-  const flagColours: readonly RGB[] = look.kind === 'city' ? [[0.9, 0.15, 0.55], [0.1, 0.7, 0.85], [0.95, 0.9, 0.95]] : [[0.85, 0.12, 0.1], [0.95, 0.95, 0.95], [0.08, 0.35, 0.8]];
+  const flagColours: readonly RGB[] = look.kind === 'city' ? [[0.3, 0.03, 0.16], [0.02, 0.2, 0.3], [0.24, 0.24, 0.28]] : [[0.85, 0.12, 0.1], [0.95, 0.95, 0.95], [0.08, 0.35, 0.8]];
   const ok = (i: number) => !track.tunnel[i] && !track.bridge[i];
   /** A point `lat` metres to the right of the centre line (negative: left) at distance `s`, and the heading there. */
   const at = (s: number, lat: number) => {
@@ -88,7 +92,7 @@ export function buildTrackDressing(def: TrackDef, track: Track, quality: Quality
         const along = sc - seg / 2 + (k + 0.5) * (seg / 3);
         const q = at(along, standSide * (lat + 0.15));
         const c = CROWD[Math.floor(hash01(h * 91.7) * CROWD.length)]!;
-        parts.push(box(0.4, 0.62, 0.42, q.x, top + 0.31, q.z, c, 0, base.yaw));
+        crowd.push({ m: new T.Matrix4().compose(new T.Vector3(q.x, top, q.z), new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), base.yaw + (standSide * Math.PI) / 2 + (hash01(h * 17) - 0.5) * 0.7), new T.Vector3(1, 0.9 + 0.22 * hash01(h * 31), 1)), c });
       }
     }
     // Back wall and a roof on posts every 8 m.
@@ -144,13 +148,91 @@ export function buildTrackDressing(def: TrackDef, track: Track, quality: Quality
     }
   }
 
+  // ---------- Advert boards: roadside billboards and a row of boards on the front of the grandstand ----------
+  const up = new T.Vector3(0, 1, 0);
+  const board = (x: number, y: number, z: number, yaw: number, w: number, h: number, n: number) =>
+    boards.push({ m: new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromAxisAngle(up, yaw), new T.Vector3(w, h, 1)), cell: [0, (n % 8) / 8, 0.5, 1 / 8] });
+  const poles: T.Matrix4[] = [];
+  let ad = 0;
+  for (let s = 90; s < track.length - 60; s += look.kind === 'city' ? 210 : 260) {
+    const i = index(s);
+    if (!ok(i) || Math.abs(track.curve[i]!) > 1 / 160) continue;
+    const side = ad % 2 ? 1 : -1;
+    const p = at(s, side * (barrier(track.width[i]! / 2) + 5.2));
+    const y = Math.max(groundAt(p.x, p.z), p.y - 3) - 0.2;
+    poles.push(new T.Matrix4().compose(new T.Vector3(p.x, y, p.z), new T.Quaternion().setFromAxisAngle(up, p.yaw + Math.PI + side * 0.35), new T.Vector3(1, 1, 1)));
+    const yaw = p.yaw + Math.PI + side * 0.35;
+    board(p.x + Math.sin(yaw) * 0.62, y + 8.9, p.z + Math.cos(yaw) * 0.62, yaw, 7.5, 3.4, ad++);
+  }
+  for (let s = STAND.from + 2; s < STAND.to - 4; s += 9) {
+    const p = at(s + 4, standSide * (barrier(at(s, 0).half) + STAND.gap - 0.1));
+    if (ok(index(s))) board(p.x, p.y + 1.55, p.z, p.yaw + (standSide * Math.PI) / 2, 8.6, 1.0, ad++);
+  }
+
   const group = new T.Group();
+  const own: { dispose(): void }[] = [];
   let triangles = 0;
+  if (crowd.length) {
+    // One spectator: legs, torso, arms and head in a few triangles; everybody bounces a little in their own rhythm.
+    const person = merge([
+      colored(new T.CylinderGeometry(0.13, 0.15, 0.42, 5, 1, true).translate(0, 0.21, 0), [0.12, 0.13, 0.2]),
+      colored(new T.CylinderGeometry(0.2, 0.15, 0.5, 6, 1).translate(0, 0.66, 0), [1, 1, 1]),
+      colored(new T.BoxGeometry(0.56, 0.13, 0.13).translate(0, 0.78, 0.05), [0.95, 0.95, 0.95]),
+      colored(new T.IcosahedronGeometry(0.125, 0).translate(0, 1.05, 0), [0.7, 0.46, 0.34]),
+    ]);
+    const mat = new T.ShaderMaterial({
+      vertexShader: `attribute vec3 color; varying vec3 vC; varying vec3 vN; varying vec3 vW; uniform float clock;
+void main(){ float seed = instanceMatrix[3].x * 3.1 + instanceMatrix[3].z * 1.7; vec3 p = position; float hop = max(0.0, sin(clock * (5.0 + fract(seed) * 3.0) + seed)); p.y += hop * 0.09 * step(0.35, fract(seed * 0.37)); if (abs(p.x) > 0.21) p.y += hop * 0.28;
+ vC = color * (color.r > 0.9 ? instanceColor : vec3(1.0)); vN = normalize(mat3(instanceMatrix) * normal); vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `varying vec3 vC; varying vec3 vN; varying vec3 vW;
+${SCENE_GLSL}
+void main(){ vec3 n = normalize(vN); vec3 l = skyAmbient(n) + sunColor * max(dot(n, sunDir), 0.0) * 0.7 + night * vec3(0.55, 0.5, 0.6); gl_FragColor = vec4(applyFog(vC * l, distance(cameraPosition, vW)), 1.0);
+${OUTPUT_GLSL} }`,
+      uniforms: withScene(scene, {}),
+    });
+    const mesh = new T.InstancedMesh(person, mat, crowd.length);
+    const c3 = new T.Color();
+    crowd.forEach((p, k) => {
+      mesh.setMatrixAt(k, p.m);
+      mesh.setColorAt(k, c3.setRGB(p.c[0], p.c[1], p.c[2]));
+    });
+    mesh.computeBoundingSphere();
+    group.add(mesh);
+    own.push(person, mat, mesh);
+    triangles += crowd.length * (person.getAttribute('position').count / 3);
+  }
+  if (boards.length && assets.textures.signs) {
+    const g = new T.PlaneGeometry(1, 1);
+    g.setAttribute('cell', new T.InstancedBufferAttribute(new Float32Array(boards.flatMap((b) => [...b.cell])), 4));
+    const mat = new T.ShaderMaterial({
+      vertexShader: `attribute vec4 cell; varying vec2 vUv; varying vec3 vW; void main(){ vUv = cell.xy + vec2(uv.x, 1.0 - uv.y) * cell.zw; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `uniform sampler2D atlas; varying vec2 vUv; varying vec3 vW;
+${SCENE_GLSL}
+void main(){ vec3 t = texture2D(atlas, vUv).rgb; gl_FragColor = vec4(applyFog(vec3(0.02, 0.022, 0.03) + t * t * (night > 0.5 ? 2.6 : 1.5), distance(cameraPosition, vW)), 1.0);
+${OUTPUT_GLSL} }`,
+      uniforms: withScene(scene, { atlas: { value: assets.textures.signs } }),
+    });
+    const mesh = new T.InstancedMesh(g, mat, boards.length);
+    boards.forEach((b, k) => mesh.setMatrixAt(k, b.m));
+    mesh.computeBoundingSphere();
+    group.add(mesh);
+    own.push(g, mat, mesh);
+    triangles += boards.length * 2;
+  }
+  const hoarding = assets.props.billboard;
+  if (poles.length && hoarding) {
+    const mat = solidMaterial(scene, { map: hoarding.colour, tint: 0.7 });
+    const mesh = new T.InstancedMesh(hoarding.geometry, mat, poles.length);
+    poles.forEach((m, k) => mesh.setMatrixAt(k, m));
+    mesh.computeBoundingSphere();
+    group.add(mesh);
+    own.push(mat, mesh);
+  }
   let geo: T.BufferGeometry | null = null;
-  const mat = new T.MeshLambertMaterial({ vertexColors: true });
+  const mat = solidMaterial(scene, { tint: 0.6 });
   if (parts.length) {
     geo = merge(parts);
-    triangles = geo.getAttribute('position').count / 3;
+    triangles += geo.getAttribute('position').count / 3;
     group.add(new T.Mesh(geo, mat));
   }
   return {
@@ -158,6 +240,7 @@ export function buildTrackDressing(def: TrackDef, track: Track, quality: Quality
     triangles,
     dispose: () => {
       geo?.dispose();
+      for (const o of own) o.dispose();
       mat.dispose();
     },
   };

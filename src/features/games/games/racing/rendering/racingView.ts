@@ -1,6 +1,6 @@
 import * as T from 'three';
 
-import { clamp, mix, wrapAngle } from '../engine/math';
+import { clamp, damp, mix, smooth, wrapAngle } from '../engine/math';
 import { QUALITY, type QualityLevel, type QualityProfile } from '../engine/quality';
 import type { RaceEvent, RaceState } from '../engine/race';
 import type { GhostCar } from '../engine/ghost';
@@ -8,17 +8,24 @@ import { pointAt, project } from '../engine/trackGeometry';
 import { getVehicle, paintOf } from '../engine/vehicles';
 import { buildCarModel, type CarModel } from './carModel';
 import { createChaseCamera, type ChaseCamera } from './chaseCamera';
-import { buildEffects, makeFlameAssets, type Effects } from './effects';
+import type { RacingAssets } from './assets';
+import { buildEffects, makeFlameAssets, makeTrail, type Effects, type LightTrail } from './effects';
 import { buildEnvironment, type Environment } from './environment';
-import { disposeTree, rgb, skyCube } from './materials';
+import { rgb } from './materials';
+import { createMirror, mirrorUniforms, type Mirror } from './mirror';
+import { createPost, supportsHalfFloat, type Post, type PostGrade } from './post';
+import { lampAt, lampRow, sceneUniforms } from './shading';
 import { buildTrackDressing, type TrackDressing } from './trackDressing';
-import { buildTrackMeshes, type TrackMeshes } from './trackMesh';
+import { buildTrackMeshes, tunnelCover, type TrackMeshes } from './trackMesh';
 
 /**
  * RacingView: the three.js scene of one race. It never changes the race; each frame it draws the cars between the last two
  * physics steps (`alpha`), turns the race events into effects and camera shake, and follows one car (`focusId`).
- * No shadow maps, no point lights, no post-processing pass (mobile budget, docs/MOBILE-3D-PERFORMANCE.md): lights are a sun and a
- * hemisphere, glow and lights are painted (additive quads), reflections come from a 16-px sky cube.
+ *
+ * Light: a sun or moon and the sky; two point lights that only touch the cars (the nearest street lamp, the nitro flame); lamps and
+ * headlights on the road are computed in the shaders (`shading.ts`). By day the sun throws shadows in a box around the followed
+ * car. At night the wet road mirrors the scene (`mirror.ts`). The picture is finished by `post.ts`. Low quality has none of the
+ * extra passes (budget: docs/MOBILE-3D-PERFORMANCE.md).
  */
 
 export interface RacingView {
@@ -37,71 +44,141 @@ interface CarView {
   id: string;
   model: CarModel;
   flames: T.Mesh[];
-  beam: T.Mesh | null;
   wheelIds: number[];
 }
 
-const BEAM_FRAG = `varying vec2 vUv; void main(){ float x = abs(vUv.x - 0.5) * 2.0; float y = vUv.y; float a = (1.0 - smoothstep(0.25 + 0.75 * y, 1.0, x)) * smoothstep(0.0, 0.12, y) * (1.0 - y); gl_FragColor = vec4(vec3(1.0, 0.92, 0.75) * a * 0.16, 1.0); }`;
+/** Look of the finished picture per world. */
+const GRADE: Readonly<Record<string, PostGrade & { env: number }>> = {
+  city: { exposure: 1.5, bloom: 0.62, threshold: 0.85, lift: [0.006, 0.008, 0.02], gain: [1.02, 0.99, 1.05], saturation: 1.1, env: 1.0 },
+  coast: { exposure: 0.95, bloom: 0.42, threshold: 1.9, lift: [0.012, 0.008, 0.02], gain: [1.05, 1.0, 0.95], saturation: 1.08, env: 0.9 },
+  mountain: { exposure: 1.12, bloom: 0.3, threshold: 2.0, lift: [0.0, 0.006, 0.014], gain: [1.02, 1.0, 0.98], saturation: 1.1, env: 1.0 },
+};
+/** The cars' physical materials divide light by pi, the scenery shaders do not. */
+const CAR_SUN = 2.4;
+/** Half the side of the sun's shadow box around the followed car (m). */
+const SHADOW_BOX = 34;
 
-export function createRacingView(renderer: T.WebGLRenderer, width: number, height: number, race: RaceState, focusId: string, level: QualityLevel): RacingView {
+export function createRacingView(renderer: T.WebGLRenderer, width: number, height: number, race: RaceState, focusId: string, level: QualityLevel, assets: RacingAssets): RacingView {
   let quality: QualityProfile = QUALITY[level];
   const look = race.def.look;
+  const grade = GRADE[look.kind]!;
   renderer.setSize(width, height, false);
   renderer.outputColorSpace = T.SRGBColorSpace;
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = look.night ? 1.15 : 1.0;
+  renderer.toneMappingExposure = grade.exposure;
+  renderer.info.autoReset = false;
   const scene = new T.Scene();
   scene.background = rgb(look.fog);
   scene.fog = new T.FogExp2(rgb(look.fog), look.fogDensity);
-  const cam = new T.PerspectiveCamera(62, width / Math.max(1, height), 0.15, quality.drawDistance);
-  const sun = new T.DirectionalLight(rgb(look.sunColor), look.sunIntensity);
-  sun.position.set(...look.sun).multiplyScalar(100);
-  scene.add(sun);
-  scene.add(new T.HemisphereLight(rgb(look.hemiSky), rgb(look.hemiGround), look.hemiIntensity));
-  const env = skyCube(look);
+  const cam = new T.PerspectiveCamera(58, width / Math.max(1, height), 0.15, quality.drawDistance);
+  const sunDir = new T.Vector3(...look.sun).normalize();
+  const sun = new T.DirectionalLight(rgb(look.sunColor), CAR_SUN * look.sunIntensity);
+  sun.position.copy(sunDir).multiplyScalar(120);
+  scene.add(sun, sun.target);
+  const casts = !look.night;
+  const applyShadows = () => {
+    const on = casts && quality.shadowMap > 0;
+    renderer.shadowMap.enabled = casts;
+    renderer.shadowMap.type = T.PCFShadowMap;
+    sun.castShadow = on;
+    if (!on) return;
+    sun.shadow.map?.dispose();
+    sun.shadow.map = null;
+    sun.shadow.mapSize.set(quality.shadowMap, quality.shadowMap);
+    const c = sun.shadow.camera;
+    c.left = c.bottom = -SHADOW_BOX;
+    c.right = c.top = SHADOW_BOX;
+    c.near = 1;
+    c.far = 260;
+    c.updateProjectionMatrix();
+    sun.shadow.bias = -0.0006;
+    sun.shadow.normalBias = 0.04;
+  };
+  applyShadows();
+  const hemi = new T.HemisphereLight(rgb(look.hemiSky), rgb(look.hemiGround), look.hemiIntensity);
+  scene.add(hemi);
+  // Two lights that travel with the followed car.
+  const lamps = lampRow(look);
+  const lampLight = new T.PointLight(new T.Color(1.0, 0.82, 0.62), 0, 26, 1.6);
+  const nitroLight = new T.PointLight(new T.Color(0.25, 0.5, 1.0), 0, 14, 1.8);
+  scene.add(lampLight, nitroLight);
 
-  const trackMeshes: TrackMeshes = buildTrackMeshes(race.def, race.track);
+  const uniforms = sceneUniforms(race.def, race.track);
+  const mirrorU = mirrorUniforms();
+  let mirror: Mirror | null = null;
+  let post: Post | null = null;
+  let postBroken = false;
+  let viewW = width,
+    viewH = height;
+  const applyPasses = () => {
+    mirror?.dispose();
+    mirror = null;
+    if (look.wet > 0.5 && quality.mirror > 0) mirror = createMirror(mirrorU, viewW * quality.mirror, viewH * quality.mirror, supportsHalfFloat(renderer));
+    post?.dispose();
+    post = quality.post && !postBroken ? createPost(renderer, viewW, viewH, grade) : null;
+    // Straight to the screen there is no grading that holds the lights back.
+    renderer.toneMappingExposure = grade.exposure * (post ? 1 : 0.8);
+  };
+  applyPasses();
+
+  /** How far the followed car is inside a tunnel (0..1): the lamps there light the walls. */
+  const insideU = { value: 0 };
+  const trackMeshes: TrackMeshes = buildTrackMeshes(race.def, race.track, assets, uniforms, mirrorU, casts, insideU);
   scene.add(trackMeshes.group);
-  let environment: Environment = buildEnvironment(race.def, race.track, quality);
+  let environment: Environment = buildEnvironment(race.def, race.track, quality, assets, uniforms);
   scene.add(environment.group);
-  let dressing: TrackDressing = buildTrackDressing(race.def, race.track, quality, environment.heightAt);
+  let dressing: TrackDressing = buildTrackDressing(race.def, race.track, quality, environment.heightAt, assets, uniforms);
   scene.add(dressing.group);
   let effects: Effects = buildEffects(look, quality);
   scene.add(effects.group);
 
   const flameAssets = makeFlameAssets();
-  const beamGeo = new T.PlaneGeometry(7, 22);
-  beamGeo.rotateX(-Math.PI / 2);
-  beamGeo.translate(0, 0.08, 12.5);
-  const beamMat = new T.ShaderMaterial({
-    vertexShader: `varying vec2 vUv; void main(){ vUv = vec2(uv.x, 1.0 - uv.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: BEAM_FRAG,
+  // A soft blot under every car: contact with the road even where no shadow map is drawn.
+  const blotGeo = new T.PlaneGeometry(2.9, 5.7);
+  blotGeo.rotateX(-Math.PI / 2);
+  blotGeo.translate(0, 0.035, -0.02);
+  const blotMat = new T.ShaderMaterial({
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float strength; varying vec2 vUv; void main(){ vec2 q = abs(vUv - 0.5) * 2.0; float a = smoothstep(1.0, 0.52, q.x) * smoothstep(1.0, 0.66, q.y); gl_FragColor = vec4(0.0, 0.0, 0.0, a * strength); }`,
     transparent: true,
     depthWrite: false,
-    blending: T.AdditiveBlending,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    uniforms: { strength: { value: look.night ? 0.86 : 0.74 } },
   });
+  const addBlot = (model: CarModel) => {
+    const m = new T.Mesh(blotGeo, blotMat);
+    m.renderOrder = 1;
+    model.root.add(m);
+  };
+  const carLook = (full: boolean) => ({ assets, full, envK: grade.env, night: look.night, shadows: casts });
 
   const cars: CarView[] = race.cars.map((c, k) => {
-    const model = buildCarModel(c.spec, paintOf(c.spec, c.paint), env);
+    const model = buildCarModel(c.spec, paintOf(c.spec, c.paint), carLook(c.id === focusId));
     model.setHeadlights(look.night ? 1 : 0.3);
+    addBlot(model);
     scene.add(model.root);
     const flames = model.exhausts.map((p) => {
       const f = new T.Mesh(flameAssets.geo, flameAssets.mat);
       f.position.copy(p);
       f.visible = false;
+      f.renderOrder = 6;
       model.body.add(f);
       return f;
     });
-    let beam: T.Mesh | null = null;
-    if (look.night) {
-      beam = new T.Mesh(beamGeo, beamMat);
-      beam.renderOrder = 3;
-      model.root.add(beam);
-    }
-    return { id: c.id, model, flames, beam, wheelIds: [k * 2, k * 2 + 1] };
+    return { id: c.id, model, flames, wheelIds: [k * 2, k * 2 + 1] };
   });
+  const trails: LightTrail[] = [1, -1].map(() => makeTrail(new T.Color(3.4, 0.16, 0.1)));
+  for (const t of trails) scene.add(t.mesh);
   const camera = createChaseCamera(cam);
   let time = 0;
+  let frames = 0;
+  /** Smoothed 0..1: speed look and nitro look of the finishing pass, brake glow. */
+  let fast = 0,
+    boost = 0,
+    brakeGlow = 0,
+    inTunnel = 0;
   /** Ghost cars by driver id (built the first time a driver is seen). */
   const ghosts = new Map<string, { model: CarModel; key: string; seg: number }>();
   const GHOST_ALPHA = 0.6;
@@ -112,7 +189,9 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
     const seen = new Set<string>();
     for (const g of list) {
       seen.add(g.id);
-      const key = `${g.vehicleId}:${g.paint}`;
+      // A driver whose car is not loaded yet appears with the simple car and gets the real one when its files are there.
+      if (assets.car(g.vehicleId) === null) void assets.ensureCar(g.vehicleId);
+      const key = `${g.vehicleId}:${g.paint}:${assets.car(g.vehicleId) ? 1 : 0}`;
       let gv = ghosts.get(g.id);
       if (!gv || gv.key !== key) {
         if (gv) {
@@ -120,10 +199,9 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
           gv.model.dispose();
         }
         const spec = getVehicle(g.vehicleId);
-        const model = buildCarModel(spec, paintOf(spec, g.paint), env);
+        const model = buildCarModel(spec, paintOf(spec, g.paint), { ...carLook(false), shadows: false });
         model.setHeadlights(look.night ? 1 : 0.3);
         model.setOpacity(GHOST_ALPHA);
-        model.setDetail(false);
         model.root.renderOrder = 2;
         // A small floating marker above the roof (the red dot of the minimap), so a ghost is easy to find in traffic.
         const marker = new T.Mesh(markerGeo, markerMat);
@@ -187,7 +265,7 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
       const flameOn = s.nitroOn;
       for (const f of v.flames) {
         f.visible = flameOn;
-        if (flameOn) f.scale.set(1, 1, 0.75 + 0.5 * Math.abs(Math.sin(time * 37 + i)));
+        if (flameOn) f.scale.set(1, 1, 0.8 + 0.25 * Math.abs(Math.sin(time * 37 + i)) + 0.1 * Math.sin(time * 83));
       }
       // Distant cars drop their wheels (they spin too fast to read anyway) on lower quality.
       const dist = tmp.set(p.x, p.y, p.z).distanceTo(cam.position);
@@ -209,12 +287,19 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
         }
         if (s.drifting && Math.random() < dt * 6) effects.glow.emit(wx, p.y + 0.1, wz, -fx * 6 + (Math.random() - 0.5) * 4, 1.5 + Math.random() * 2, -fz * 6, 0.25, 0.05, 0.01, 2.0, 1.0, 0.3, 1, 14);
       });
-      if (flameOn && Math.random() < dt * 40) {
+      if (flameOn && Math.random() < dt * 34) {
         for (const e of v.model.exhausts) {
-          const ex = p.x + fz * e.x + fx * e.z,
-            ez = p.z - fx * e.x + fz * e.z;
-          effects.glow.emit(ex, p.y + e.y, ez, -fx * 9 + s.vx * 0.6, 0.2, -fz * 9 + s.vz * 0.6, 0.22, 0.32, 0.05, 0.5, 0.75, 1.6, 0.9);
+          const ex = p.x + fz * e.x + fx * (e.z - 1.2),
+            ez = p.z - fx * e.x + fz * (e.z - 1.2);
+          // Hot sparks torn out of the flame.
+          effects.glow.emit(ex, p.y + e.y, ez, -fx * 7 + s.vx * 0.55 + (Math.random() - 0.5) * 3, 0.4 + Math.random() * 1.6, -fz * 7 + s.vz * 0.55 + (Math.random() - 0.5) * 3, 0.28, 0.07, 0.01, 0.9, 1.3, 3.2, 1, 3);
         }
+      }
+      // Spray behind the wheels on the wet road.
+      if (look.wet > 0.5 && s.grounded && Math.abs(s.speed) > 14 && dist < 60 && Math.random() < dt * (i === focusIndex ? 26 : 12)) {
+        const w = v.model.rearWheels[Math.random() < 0.5 ? 0 : 1]!;
+        const k = clamp(Math.abs(s.speed) / 60);
+        effects.smoke.emit(p.x + fz * w.x + fx * (w.z - 0.5), p.y + 0.14, p.z - fx * w.x + fz * (w.z - 0.5), s.vx * 0.45, 0.9 + Math.random() * 1.3 * k, s.vz * 0.45, 0.42, 0.25, 1.3 + k, 0.7, 0.72, 0.8, 0.13 * k, 3, 0.8);
       }
     }
     // Events: impacts, landings; the camera shakes when they concern the followed car.
@@ -231,12 +316,79 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
     effects.update(dt);
     flameAssets.mat.uniforms.clock!.value = time;
 
-    const fs = race.cars[focusIndex]!.state;
+    const focus = race.cars[focusIndex]!;
+    const fs = focus.state;
     const fp = poseOf(focusIndex, alpha);
+    const fx = Math.sin(fp.heading),
+      fz = Math.cos(fp.heading);
+    const k = clamp(Math.abs(fs.speed) / Math.max(1, focus.spec.stats.maxSpeed));
+    fast = damp(fast, k, 4, dt);
+    boost = damp(boost, fs.nitroOn ? 1 : 0, fs.nitroOn ? 9 : 4, dt);
+    brakeGlow = damp(brakeGlow, fs.braking ? 1 : 0, 14, dt);
+    // Tail light ribbons: under nitro, and a hint of them at speed by night.
+    const body = cars[focusIndex]!.model;
+    trails.forEach((t, j) => {
+      const side = j ? -0.62 : 0.62,
+        z = (body.rearWheels[0]?.z ?? -1.3) - 0.78;
+      t.push(fp.x + fz * side + fx * z, fp.y + 0.72, fp.z - fx * side + fz * z, clamp(boost * (look.night ? 1 : 0.62) + (look.night ? 0.35 * smooth(0.6, 1, k) : 0)));
+      t.update(dt);
+    });
+
     camera.update({ ...fp, speed: fs.speed, vx: fs.vx, vz: fs.vz, yawRate: fs.yawRate, drifting: fs.drifting, nitroOn: fs.nitroOn, grounded: fs.grounded }, dt, time);
+    cam.updateMatrixWorld();
+
+    // Shared light: headlights, flames and brake lamps on the road, the nearest street lamp on the cars.
+    uniforms.clock!.value = time % 3600;
+    (uniforms.carPos!.value as T.Vector3).set(fp.x, fp.y, fp.z);
+    (uniforms.carDir!.value as T.Vector3).set(fx, 0, fz);
+    uniforms.nitroLight!.value = boost * (0.85 + 0.15 * Math.sin(time * 61)) * (look.night ? 1 : 0.35);
+    uniforms.brakeLight!.value = brakeGlow * (look.night ? 0.5 : 0.08);
+    nitroLight.position.set(fp.x - fx * 3.1, fp.y + 0.7, fp.z - fz * 3.1);
+    nitroLight.intensity = boost * 26;
+    if (lamps && look.night) {
+      const n = Math.round(fs.s / lamps.step);
+      const l = lampAt(lamps, race.track, n);
+      const p = pointAt(race.track, l.s);
+      lampLight.position.set(p.x - p.tz * l.lat, p.y + lamps.height - 1.5, p.z + p.tx * l.lat);
+      let ds = Math.abs(fs.s - l.s);
+      ds = Math.min(ds, Math.abs(race.track.length - ds));
+      lampLight.intensity = 150 * Math.cos((Math.min(1, ds / (lamps.step / 2)) * Math.PI) / 2) ** 2;
+    }
+    const cover = tunnelCover(race.track, Math.floor(fs.s / race.track.spacing) % race.track.n);
+    inTunnel = damp(inTunnel, cover, 6, dt);
+    insideU.value = inTunnel;
+    sun.intensity = CAR_SUN * look.sunIntensity * (1 - 0.92 * inTunnel);
+    hemi.intensity = look.hemiIntensity * (1 - 0.45 * inTunnel);
+    uniforms.carLight!.value = look.night ? 1 : 0.8 * inTunnel;
+    if (sun.castShadow) {
+      // The box moves in whole shadow points, so that edges do not crawl.
+      const grid = (SHADOW_BOX * 2) / quality.shadowMap;
+      const ahead = 14;
+      sun.target.position.set(Math.round((fp.x + fx * ahead) / grid) * grid, fp.y, Math.round((fp.z + fz * ahead) / grid) * grid);
+      sun.position.copy(sun.target.position).addScaledVector(sunDir, 130);
+    }
+
     environment.update(time, cam);
-    trackMeshes.update(time);
-    renderer.render(scene, cam);
+    renderer.info.reset();
+    if (mirror) mirror.render(renderer, scene, cam, [...trackMeshes.ground, ...environment.ground, dressing.group, effects.group]);
+    if (post) {
+      renderer.setRenderTarget(post.target);
+      renderer.render(scene, cam);
+      post.render({ speed: smooth(0.45, 1.05, fast), nitro: boost, time });
+      // A phone that cannot really draw these passes gives a black picture: go back to drawing straight to the screen.
+      frames += 1;
+      if ((frames === 2 || frames === 12) && !post.check()) {
+        postBroken = true;
+        post.dispose();
+        post = null;
+        renderer.toneMappingExposure = grade.exposure * 0.8;
+        renderer.setRenderTarget(null);
+        renderer.render(scene, cam);
+      }
+    } else {
+      renderer.setRenderTarget(null);
+      renderer.render(scene, cam);
+    }
   }
 
   return {
@@ -245,6 +397,10 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
     camera,
     resize(w, h) {
       renderer.setSize(w, h, false);
+      viewW = w;
+      viewH = h;
+      post?.setSize(w, h);
+      mirror?.setSize(w * quality.mirror, h * quality.mirror);
       cam.aspect = w / Math.max(1, h);
       cam.updateProjectionMatrix();
     },
@@ -253,14 +409,16 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
       quality = QUALITY[next];
       cam.far = quality.drawDistance;
       cam.updateProjectionMatrix();
+      applyPasses();
+      applyShadows();
       // Props and particle pools are rebuilt at the new density (a one-off cost when the governor steps down).
       scene.remove(environment.group);
       environment.dispose();
-      environment = buildEnvironment(race.def, race.track, quality);
+      environment = buildEnvironment(race.def, race.track, quality, assets, uniforms);
       scene.add(environment.group);
       scene.remove(dressing.group);
       dressing.dispose();
-      dressing = buildTrackDressing(race.def, race.track, quality, environment.heightAt);
+      dressing = buildTrackDressing(race.def, race.track, quality, environment.heightAt, assets, uniforms);
       scene.add(dressing.group);
       scene.remove(effects.group);
       effects.dispose();
@@ -281,15 +439,18 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
       markerGeo.dispose();
       markerMat.dispose();
       flameAssets.dispose();
-      beamGeo.dispose();
-      beamMat.dispose();
+      blotGeo.dispose();
+      blotMat.dispose();
+      for (const t of trails) t.dispose();
+      post?.dispose();
+      mirror?.dispose();
+      sun.shadow.map?.dispose();
+      sun.dispose();
       trackMeshes.dispose();
       environment.dispose();
       dressing.dispose();
       effects.dispose();
-      env.dispose();
-      disposeTree(scene);
-      renderer.dispose();
+      // Models and pictures belong to `assets`, the renderer to the stage (both outlive a restart).
     },
   };
 }

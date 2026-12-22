@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { impactVolume, mixChanged, mixSound, revs, SILENT, type SoundSample } from '../mix.ts';
+import { ENGINE_LAYERS, engineLayers, gearbox, impactVolume, mixChanged, mixSound, revs, SILENT, type SoundMix, type SoundSample } from '../mix.ts';
 
 const CRUISE: SoundSample = { speed: 30, maxSpeed: 60, throttle: 1, slip: 0, drifting: false, braking: false, grounded: true, nitroOn: false, live: true };
+
+/** Loudness of all engine layers together (equal power), and the firing rate they sound at. */
+const loud = (m: SoundMix) => Math.hypot(...m.engine.map((l) => l.volume));
+const pitch = (m: SoundMix) => {
+  let i = 0;
+  m.engine.forEach((l, k) => l.volume > m.engine[i]!.volume && (i = k));
+  return m.engine[i]!.rate * ENGINE_LAYERS[i]!;
+};
 
 describe('racing sound mix', () => {
   it('is silent when the race is not live', () => {
@@ -24,15 +32,15 @@ describe('racing sound mix', () => {
     for (let speed = -20; speed <= 100; speed += 0.5) {
       for (const nitroOn of [false, true]) {
         const m = mixSound({ ...CRUISE, speed, nitroOn });
-        assert.ok(m.engineRate >= 0.5 && m.engineRate <= 2, `rate ${m.engineRate}`);
-        assert.ok(m.engineVolume > 0 && m.engineVolume <= 1);
+        for (const l of m.engine) assert.ok(l.rate >= 0.5 && l.rate <= 2 && l.volume >= 0 && l.volume <= 1, `rate ${l.rate} volume ${l.volume}`);
+        assert.ok(loud(m) > 0.3, `engine audible at ${speed}`);
       }
     }
   });
 
   it('gas makes the engine louder; in the air the revs follow the throttle', () => {
-    assert.ok(mixSound(CRUISE).engineVolume > mixSound({ ...CRUISE, throttle: 0 }).engineVolume);
-    assert.ok(mixSound({ ...CRUISE, grounded: false }).engineRate > mixSound({ ...CRUISE, grounded: false, throttle: 0 }).engineRate);
+    assert.ok(loud(mixSound(CRUISE)) > loud(mixSound({ ...CRUISE, throttle: 0 })));
+    assert.ok(pitch(mixSound({ ...CRUISE, grounded: false })) > pitch(mixSound({ ...CRUISE, grounded: false, throttle: 0 })));
   });
 
   it('tyres squeal only when sliding (or braking hard) at speed, never in the air', () => {
@@ -48,7 +56,7 @@ describe('racing sound mix', () => {
     assert.equal(mixSound(CRUISE).nitroVolume, 0);
     const n = mixSound({ ...CRUISE, nitroOn: true });
     assert.ok(n.nitroVolume > 0);
-    assert.ok(n.engineRate > mixSound(CRUISE).engineRate);
+    assert.ok(pitch(n) > pitch(mixSound(CRUISE)));
   });
 
   it('soft touches make no crash sound; hard hits are louder, up to full', () => {
@@ -60,8 +68,36 @@ describe('racing sound mix', () => {
 
   it('sends a new mix to the players only when it changed audibly', () => {
     const a = mixSound(CRUISE);
-    assert.equal(mixChanged(a, { ...a, engineRate: a.engineRate + 0.005 }), false);
-    assert.equal(mixChanged(a, { ...a, engineRate: a.engineRate + 0.1 }), true);
+    assert.equal(mixChanged(a, { ...a, engine: a.engine.map((l) => ({ ...l, rate: l.rate + 0.005 })) }), false);
+    assert.equal(mixChanged(a, { ...a, engine: a.engine.map((l) => ({ ...l, rate: l.rate + 0.1 })) }), true);
     assert.equal(mixChanged(a, mixSound({ ...CRUISE, nitroOn: true })), true);
+  });
+
+  it('blends at most two engine layers, keeps the loudness and never bends a layer far from its own pitch', () => {
+    for (let hz = 30; hz <= 280; hz += 1) {
+      const l = engineLayers(hz, 0.8);
+      const on = l.filter((x) => x.volume > 0);
+      assert.ok(on.length >= 1 && on.length <= 2, `${on.length} layers at ${hz}`);
+      assert.ok(Math.abs(Math.hypot(...l.map((x) => x.volume)) - 0.8) < 0.02, `loudness at ${hz}`);
+      for (const x of on) assert.ok(x.rate > 0.4 && x.rate < 2.31, `rate ${x.rate} at ${hz}`);
+    }
+  });
+
+  it('shifts up one gear at a time as the car gets faster', () => {
+    let last = 1;
+    for (let v = 0; v <= 1.2; v += 0.005) {
+      const g = gearbox(v).gear;
+      assert.ok(g === last || g === last + 1, `gear ${last} to ${g}`);
+      last = g;
+    }
+    assert.equal(last, 6);
+  });
+
+  it('the electric car has a motor and no engine; wind grows with speed', () => {
+    const ev = mixSound({ ...CRUISE, vehicleId: 'pulse_e' });
+    assert.ok(ev.motor.volume > 0 && loud(ev) === 0);
+    assert.equal(mixSound(CRUISE).motor.volume, 0);
+    assert.equal(mixSound({ ...CRUISE, speed: 10 }).windVolume, 0);
+    assert.ok(mixSound({ ...CRUISE, speed: 60 }).windVolume > mixSound({ ...CRUISE, speed: 35 }).windVolume);
   });
 });

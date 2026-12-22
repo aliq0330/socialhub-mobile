@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 import type { QualityProfile } from '../engine/quality';
-import { FOG_GLSL, fogUniforms } from './materials';
+import { FOG_GLSL, fogUniforms, rgb } from './materials';
 import type { TrackLook } from '../engine/tracks';
 
 /**
@@ -22,12 +22,14 @@ void main(){
   vDist = distance(cameraPosition, w);
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`;
-const SMOKE_FRAG = `varying vec2 vUv; varying vec4 vColor; varying float vDist;
+const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
+/** Tyre smoke: a puff with a ragged, slowly turning outline, lit by the sky colour of the circuit. */
+const SMOKE_FRAG = `uniform vec3 light; varying vec2 vUv; varying vec4 vColor; varying float vDist;
 ${FOG_GLSL}
-void main(){ float d = length(vUv - 0.5) * 2.0; float a = smoothstep(1.0, 0.2, d) * vColor.a; if (a < 0.01) discard; gl_FragColor = vec4(applyFog(vColor.rgb, vDist), a); }`;
+void main(){ vec2 q = vUv - 0.5; float d = length(q) * 2.0; float an = atan(q.y, q.x); d += 0.10 * sin(an * 5.0) + 0.07 * sin(an * 9.0 + 2.0); float a = pow(smoothstep(1.0, 0.0, d), 1.3) * vColor.a; if (a < 0.01) discard; gl_FragColor = vec4(applyFog(vColor.rgb * light, vDist), a); ${OUT} }`;
 const GLOW_FRAG = `varying vec2 vUv; varying vec4 vColor; varying float vDist;
 uniform float fogDensity;
-void main(){ float d = length(vUv - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 1.6) * vColor.a; float f = exp(-fogDensity * fogDensity * vDist * vDist); gl_FragColor = vec4(vColor.rgb * a * f, 1.0); }`;
+void main(){ float d = length(vUv - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 1.6) * vColor.a; float f = exp(-fogDensity * fogDensity * vDist * vDist); gl_FragColor = vec4(vColor.rgb * a * f * 1.6, 1.0); ${OUT} }`;
 
 /** Floats per particle in the simulation array. */
 const F = 17;
@@ -61,7 +63,7 @@ function makePool(max: number, additive: boolean, look: TrackLook): ParticlePool
     transparent: true,
     depthWrite: false,
     blending: additive ? T.AdditiveBlending : T.NormalBlending,
-    uniforms: fogUniforms(look),
+    uniforms: { ...fogUniforms(look), light: { value: look.night ? new T.Color(0.5, 0.42, 0.55) : rgb(look.hemiSky).multiplyScalar(1.1) } },
   });
   const mesh = new T.Mesh(geo, mat);
   mesh.frustumCulled = false;
@@ -152,7 +154,7 @@ function makeSkids(max: number, look: TrackLook): SkidMarks {
   geo.setIndex(idx);
   const mat = new T.ShaderMaterial({
     vertexShader: `attribute float skid; varying float vA; varying vec3 vW; void main(){ vA = skid; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `varying float vA; varying vec3 vW; ${FOG_GLSL} void main(){ gl_FragColor = vec4(applyFog(vec3(0.01), distance(cameraPosition, vW)), vA); }`,
+    fragmentShader: `varying float vA; varying vec3 vW; ${FOG_GLSL} void main(){ gl_FragColor = vec4(applyFog(vec3(0.008), distance(cameraPosition, vW)), vA); ${OUT} }`,
     transparent: true,
     depthWrite: false,
     polygonOffset: true,
@@ -208,14 +210,48 @@ function makeSkids(max: number, look: TrackLook): SkidMarks {
   };
 }
 
-/** A nitro flame cone (additive) that flickers: one shared geometry and material for every car. */
+/**
+ * Nitro: a jet of two crossed cards per exhaust with a white-blue core, bright shock diamonds and a violet-orange edge that licks
+ * and flickers. One geometry and material for every car (`power` per car comes from the mesh's scale).
+ */
 export function makeFlameAssets(): { geo: T.BufferGeometry; mat: T.ShaderMaterial; dispose(): void } {
-  const geo = new T.ConeGeometry(0.11, 1.1, 10, 1, true);
-  geo.rotateX(-Math.PI / 2);
-  geo.translate(0, 0, -0.55);
+  const W = 0.62,
+    L = 2.3;
+  const a = new T.PlaneGeometry(W, L);
+  a.rotateX(-Math.PI / 2); // lies flat, uv.y = 1 at the far (-z) end
+  a.translate(0, 0, -L / 2 + 0.12);
+  const parts = [0, Math.PI / 3, (2 * Math.PI) / 3].map((r) => a.clone().rotateZ(r));
+  const pos: number[] = [],
+    uv: number[] = [],
+    idx: number[] = [];
+  for (const g of parts) {
+    const base = pos.length / 3;
+    pos.push(...(g.getAttribute('position').array as Float32Array));
+    uv.push(...(g.getAttribute('uv').array as Float32Array));
+    for (let i = 0; i < g.index!.count; i++) idx.push(base + g.index!.getX(i));
+    g.dispose();
+  }
+  a.dispose();
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
   const mat = new T.ShaderMaterial({
-    vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `uniform float clock; varying vec3 vP; void main(){ float t = clamp(-vP.z / 1.1, 0.0, 1.0); vec3 hot = vec3(0.7, 0.85, 1.6); vec3 fire = vec3(1.6, 0.55, 0.12); vec3 c = mix(hot, fire, smoothstep(0.1, 0.6, t)); float a = (1.0 - t) * (0.7 + 0.3 * sin(clock * 60.0 + t * 12.0)); gl_FragColor = vec4(c * a, 1.0); }`,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float clock; varying vec2 vUv;
+float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
+void main(){
+  float t = vUv.y; float x = abs(vUv.x - 0.5) * 2.0;
+  float wob = (n(vec2(vUv.x * 3.0, t * 5.0 - clock * 22.0)) - 0.5) * t * 0.9;
+  x = abs((vUv.x - 0.5) * 2.0 + wob);
+  float w = mix(0.24, 0.46, smoothstep(0.0, 0.22, t)) * (1.0 - smoothstep(0.35, 1.0, t) * 0.85);
+  float body = exp(-pow(x / w, 2.0) * 2.4) * (1.0 - smoothstep(0.55, 1.0, t + 0.22 * n(vec2(vUv.x * 6.0, clock * 14.0))));
+  float core = exp(-pow(x / (w * 0.36), 2.0) * 2.0) * (1.0 - smoothstep(0.1, 0.72, t));
+  float dia = pow(0.5 + 0.5 * cos(t * 44.0 - 0.6), 4.0) * core * (1.0 - smoothstep(0.05, 0.6, t));
+  vec3 edge = mix(vec3(0.10, 0.32, 1.9), vec3(1.5, 0.35, 0.9), smoothstep(0.2, 0.75, t)); edge = mix(edge, vec3(2.0, 0.65, 0.12), smoothstep(0.62, 0.95, t));
+  vec3 c = edge * body * 1.5 + vec3(0.75, 1.3, 3.0) * core * 1.9 + vec3(2.6, 3.0, 4.0) * dia * 1.6;
+  gl_FragColor = vec4(c * smoothstep(0.0, 0.03, t) * (0.85 + 0.15 * sin(clock * 90.0)), 1.0); ${OUT} }`,
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
@@ -223,6 +259,80 @@ export function makeFlameAssets(): { geo: T.BufferGeometry; mat: T.ShaderMateria
     uniforms: { clock: { value: 0 } },
   });
   return { geo, mat, dispose: () => (geo.dispose(), mat.dispose()) };
+}
+
+/**
+ * Light trails: ribbons of light the tail lamps draw behind the car (nitro and night speed). A ring of points per lamp; the ribbon
+ * faces up and fades with age.
+ */
+export interface LightTrail {
+  mesh: T.Mesh;
+  push(x: number, y: number, z: number, strength: number): void;
+  update(dt: number): void;
+  dispose(): void;
+}
+export function makeTrail(colour: T.Color, width = 0.08, points = 26): LightTrail {
+  const LIFE = 0.2; // seconds a point glows
+  const pts: { x: number; y: number; z: number; age: number; k: number }[] = [];
+  const pos = new Float32Array(points * 2 * 3),
+    alpha = new Float32Array(points * 2);
+  const idx: number[] = [];
+  for (let i = 0; i < points - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+  const geo = new T.BufferGeometry();
+  const pa = new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage),
+    aa = new T.BufferAttribute(alpha, 1).setUsage(T.DynamicDrawUsage);
+  geo.setAttribute('position', pa);
+  geo.setAttribute('fade', aa);
+  geo.setIndex(idx);
+  const mat = new T.ShaderMaterial({
+    vertexShader: `attribute float fade; varying float vF; void main(){ vF = fade; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform vec3 tint; varying float vF; void main(){ gl_FragColor = vec4(tint * vF * vF * vF, 1.0); ${OUT} }`,
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    blending: T.AdditiveBlending,
+    uniforms: { tint: { value: colour } },
+  });
+  const mesh = new T.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 5;
+  return {
+    mesh,
+    push(x, y, z, strength) {
+      const last = pts[0];
+      if (last && Math.hypot(last.x - x, last.z - z) > 12) pts.length = 0; // respawned
+      if (last && pts.length > 1 && Math.hypot(pts[1]!.x - x, pts[1]!.z - z) < 0.7) {
+        last.x = x;
+        last.y = y;
+        last.z = z;
+        return;
+      }
+      pts.unshift({ x, y, z, age: 0, k: strength });
+      if (pts.length > points) pts.length = points;
+    },
+    update(dt) {
+      for (const p of pts) p.age += dt;
+      while (pts.length && pts[pts.length - 1]!.age > LIFE) pts.pop();
+      mesh.visible = pts.length > 2 && pts.some((p) => p.k > 0.02);
+      if (!mesh.visible) return;
+      for (let i = 0; i < points; i++) {
+        const p = pts[Math.min(i, pts.length - 1)]!,
+          a = pts[Math.max(0, Math.min(i, pts.length - 1) - 1)]!,
+          b = pts[Math.min(pts.length - 1, i + 1)]!;
+        const dx = a.x - b.x,
+          dz = a.z - b.z,
+          d = Math.hypot(dx, dz) || 1;
+        const w = width * 0.5;
+        pos.set([p.x - (dz / d) * w, p.y, p.z + (dx / d) * w, p.x + (dz / d) * w, p.y, p.z - (dx / d) * w], i * 6);
+        alpha[i * 2] = alpha[i * 2 + 1] = i < pts.length ? p.k * Math.max(0, 1 - p.age / LIFE) : 0;
+      }
+      pa.needsUpdate = aa.needsUpdate = true;
+    },
+    dispose() {
+      geo.dispose();
+      mat.dispose();
+    },
+  };
 }
 
 export interface Effects {

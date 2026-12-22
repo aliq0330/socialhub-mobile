@@ -122,14 +122,14 @@ Chromium denemesi: dışa aktarılan klasörü SPA sunucusuyla aç, "Continue in
 
 ## Önemli dosyalar
 - Motor: `src/features/games/games/racing/engine/` (saf TS, `.ts` göreli importlar, deterministik; `race.ts` yarış durum makinesi, `input.ts` 16 bit kodlama).
-- Çizim: `src/features/games/games/racing/rendering/` (`racingView.ts` sahne, `carModel.ts` + `meshCar.ts` + `carGlb.ts` + `carMeshes.data.ts` araçlar, `trackDressing.ts`, `chaseCamera.ts`, `effects.ts`).
-- Ses: `src/features/games/games/racing/audio/` (`mix.ts` saf, `useRacingSound.ts`); dosyalar ve lisans kaydı `src/features/games/games/racing/assets/`. Araçları yeniden pişirmek: `tools/racing/bake_cars.py`.
+- Çizim: `src/features/games/games/racing/rendering/` (`racingView.ts` sahne, `pbrCar.ts` araçlar, `carModel.ts` yedek araç, `assets.ts` + `assetFiles.ts` dosyalar, `trackMesh.ts`, `environment.ts`, `trackDressing.ts`, `shading.ts`, `mirror.ts`, `post.ts`, `chaseCamera.ts`, `effects.ts`; `docs/RACING-GAME.md` §13).
+- Ses: `src/features/games/games/racing/audio/` (`mix.ts` saf, `useRacingSound.ts`); dosyalar ve lisans kaydı `src/features/games/games/racing/assets/`. Araç, çevre ve ses üretimi: `tools/racing/*.py` (`docs/RACING-GAME.md` §13); model lisansları `assets/racing/THIRD_PARTY.md`.
 - Ekran: `src/features/games/games/racing/screens/RacingScreen.tsx`, `components/RacingStage.tsx` (GLView döngüsü).
 - Örnek alınacak çok oyunculu oyun: Subway yarışı (`supabase/migrations/20261212000000_subway_race.sql`, `supabase/functions/subway-verify/`,
   `tools/subway/`, `src/features/games/games/subway/`, `supabase/verification/{local,live}_subway.*`, `docs/SUBWAY-GAME.md` §5).
 
 ## Bilinen açıklar
-Ödüller canlıda denenmedi (yönetim token'ı çalışmadı). Telefonda hiç denenmedi (yatay ekranın iOS'ta dönüp dönmediği bilinmiyor; ses iOS'ta duyulmadı: AVPlayer varispeed perde, döngü başındaki kısa boşluk, sessiz anahtarı denenmedi); lobi gerçek sunucuya karşı tarayıcıda görülmedi (yalnızca test sayfasıyla); post-processing yok; Realtime kotası ayda ~80 dolu oda (tahmin).
+Ödüller canlıda denenmedi (yönetim token'ı çalışmadı). Telefonda hiç denenmedi (yatay ekranın iOS'ta dönüp dönmediği bilinmiyor; ses iOS'ta duyulmadı: AVPlayer varispeed perde, döngü başındaki kısa boşluk, sessiz anahtarı denenmedi); lobi gerçek sunucuya karşı tarayıcıda görülmedi (yalnızca test sayfasıyla); Realtime kotası ayda ~80 dolu oda (tahmin).
 
 ## Orijinal görev özeti
 "SOCIALHUB – REAL-TIME MULTIPLAYER CAR RACING GAME": gerçek zamanlı çok oyunculu 3D arcade yarış; nitro, drift; 3 pist (City Night,
@@ -139,6 +139,7 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/games/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
+- 2026-12-22: **Görünüm, ses ve kamera baştan** (PROJECT_PROGRESS.md 10cv, `docs/RACING-GAME.md` §13): Kenney arabaları ve sesleri kalktı, gerçek dokulu araçlar ve pistler geldi, post-processing var. Telefonda denenmedi.
 - 2026-12-12: **Faz 6 + 7 birleşti.** PR [#67](https://github.com/aliq0330/socialhub-mobile/pull/67) **MERGED** (`d4c3593`; CI, Web, Deploy yeşil; Deploy günlüğünde "Applying migration 20261215000000_racing_rewards.sql", "Deployed Functions ... racing-verify", EAS `preview` "Published!"). Yönetim API'si merge sonrası da "JWT could not be decoded": canlı test yapılamadı. Sıradaki: token çalışınca canlı ödül testi; sahibin iPhone'da `docs/RACING-DEVICE-TEST.md` listesini doldurması.
 - 2026-12-12: **Faz 6 + 7 tek PR'da** (sahibin isteği "Kalan 2 fazı beraber yap ve merge et"). Ödüller sunucuda (yerel 94/94), yatay ekran, performans, kota tahmini, cihaz listesi. `npm test` 1095/1095, i18n 63/63. Telefon testi ve canlı test yok (yönetim token'ı çalışmadı). 
 - 2026-12-12: **Faz 5 bitti.** PR #65 MERGED (`69a74a6`); CI, Web, Deploy yeşil; Deploy'da migration yok ("Remote database is up to date"), EAS `preview` "Published!". Sıradaki: **Faz 6** (ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de). Sahibin iPhone'da yeni arabaları ve sesleri denemesi bekleniyor.

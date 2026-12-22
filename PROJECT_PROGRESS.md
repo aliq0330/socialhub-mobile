@@ -63,6 +63,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Racing yenilemesi (2026-12-22, bölüm 10cv):** yeni araçlar, pistler, sesler ve kamera uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) 2. dalga (Satranç, Tavla, Pişti, Batak; PR #145 `MERGED`) 3. dalga (Vampir Köylü, Çiz ve Tahmin Et; bölüm 10cr, PR #146 `MERGED`) ve 4. dalga (Bilardo, Mini Golf, Basket Atışı; bölüm 10cs) bitti; 2 oyun sırada (Hava Hokeyi, Kafa Topu).
 - **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Okey 3D masa (2026-12-21, bölüm 10ca):** v1 uygulamada (PR #125, #126, #127 birleşti), varsayılan 3D, masa menüsünden 2D'ye geçilir; sandalye yok; 2D -> 3D geçiş animasyonu, taş hareketleri (3D-3), rakip perlerine yakından bakma, kahvehane arka planı ve masanın üstünde açılan skor tablosu eklendi. Telefonda denenmedi. Açık: telefonda deneme, işlek nabzı / çekme yeri yanıp sönmesi, avatarlar (RULES M; sahibin açık isteği gerekir).
@@ -1355,7 +1356,26 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Testler:** eski dekorun 18 test dosyası dekorla birlikte kalktı; yerlerine her mekân için aynı güvenceleri veren `three/__tests__/venues.test.ts` (dosyalar, bütçe, koltuk/giriş/etkileşim noktalarına yürüme, oturup kalkma, basamaklar, tabela çevirileri) ve `camera-space.test.ts` geldi. Bu yüzden toplam test sayısı 1553'ten düştü.
 - **Doğrulanmayan:** telefonda hiç açılmadı (hız, bellek, ısınma, yükleme süresi, yatay çevirme); gerçek kullanıcılarla çok oyunculu denenmedi (eşitleme kodu değişmedi; benzetim testleri geçti). Durum: `UI_ONLY`.
 
+## 10cv. Racing baştan: gerçek 3D araçlar, pistler, ışık, nitro, ses, kamera (2026-12-22, dal `claude/admiring-lamport-s1gqzz`, sahibin isteği ve birleştirme onayı: "Racing oyununda araçlar çok kötü gerçek 3d modeller ... premium ... meshy hesabımda ki iki arabayıda kullan ve kendinde cc0 lisanslı arabalar bul ... yap ve merge et")
+- **Durum:** `UI_ONLY` (masaüstü Chromium'da görüldü; telefonda denenmedi). Oyun kuralları, fizik ve veritabanı değişmedi; motor kaynak özeti değiştiği için `racing-verify` paketi yeniden üretildi. **Harcanan Meshy kredisi: 0** (hesaptaki iki hazır model kullanıldı).
+- **Araçlar:** Aurora GT ve Vortex R sahibin Meshy modelleri; Nomad X, Falcon S, Pulse E mint.gg CC0. Oyuncunun boyası, ayrı tekerlek ve fren, far, stop, yakın ve uzak sürüm (`tools/racing/{build,paint,finish}_cars.py`). Kenney arabaları kalktı.
+- **Pistler:** dokulu asfalt, bordür, ışıklı bariyer / ray, tünel, su birikintisi ve gece şehrinde yansıma; 18 bina ve çevre modeli, neon tabelalar, ağaçlar, fotoğraf gökyüzü, hareketli seyirci. Lisanslar: `assets/racing/THIRD_PARTY.md`.
+- **Görüntü (`rendering/post.ts`):** parlama, renk düzeni, kenar yumuşatma, hız bulanıklığı; katmanlı nitro alevi, ışık izi, duman. Düşük kalitede kapalı; ekran kartı desteklemezse kendiliğinden kapanır.
+- **Kamera:** dünya konumu yumuşatması kalktı (hız arttıkça 5-6 m geri düşüyordu); artık en hızlıda bile 0,5 m'den az uzaklaşıyor (testli). Dikey telefonda görüş biraz daha geniş.
+- **Ses:** dört devirde kayıtlı motor katmanı (OpenGameArt CC0), vites ve turbo, rüzgâr, lastik, nitro ateşlemesi, çarpma, elektrikli motor (`tools/racing/make_sounds.py`).
+- **Ekran:** devirli hız kadranı (vites, nitro yayı), araba resimli seçim kartları (antrenman ve lobi), araba resimli yükleme ekranı. `main`'in oyun görünümüne (#133) uyduruldu.
+- **Boyut:** `assets/racing` yaklaşık 20 MB. **Sahne (Yüksek, 5 araba, masaüstü):** şehir ~130 çizim / ~375 bin üçgen, sahil ~103 / ~474 bin; Düşük: ~65 / ~206 bin ve ~60 / ~328 bin.
+- **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` dosyaları **1826/1826** (çeviri denetimi dahil; `main` alındıktan sonra, üç parça halinde); `npm run lint` 0 hata (551 uyarı); migration denetimi yeşil; web dışa aktarımı ve gerçek uygulamada antrenman (dikey; yatay `main` alınmadan önce) Chromium'da, sayfa hatası yok.
+- **Doğrulanmadı:** telefon / Expo Go (kare hızı, ısınma, bellek, ilk indirme süresi, kaplamaların iOS'ta açılması); sesler kulakla dinlenmedi (yalnızca ölçüldü); gerçek kullanıcılarla çevrimiçi yarış yeni görünümle denenmedi. **Not:** Aurora GT'nin biçimi bilinen bir seri üretim kupeye benziyor; marka amblemi silindi, adı uydurma.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (kırk altıncı kayıt)
+- **Görev:** SocialHub Racing'in araçları, pistleri, ışığı, sesi, kamerası ve göstergesi yenilendi (bölüm 10cv).
+- **Önemli dosyalar:** `assets/racing/`, `src/features/games/games/racing/{rendering,audio,components}/`, `tools/racing/`, `docs/RACING-GAME.md` §13.
+- **Son durum:** `npx tsc --noEmit` temiz; `npm test` dosyaları **1826/1826** (çeviri denetimi dahil; `main` alındıktan sonra, üç parça halinde); `npm run lint` 0 hata (551 uyarı); migration denetimi yeşil; web dışa aktarımı ve gerçek uygulamada antrenman (dikey; yatay `main` alınmadan önce) Chromium'da, sayfa hatası yok. **Telefonda denenmedi.**
+- **Açık:** sahibin iPhone'da `docs/RACING-DEVICE-TEST.md` bölüm 1'i denemesi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (kırk beşinci kayıt)
 - **Görev:** 15 mekânın 3D sahnesi baştan yapıldı; kamera duvarların içinde kalıyor; odalarda yatay ekran (bölüm 10cu).
 - **Önemli dosyalar:** `tools/venues/`, `assets/venues/`, `src/features/world/{rendering/three/venue,rendering/three/camera.ts,rendering/three/ThreeWorldView.tsx,engine/layouts,orientation.ts,screens/WorldScreen.tsx,screens/CreditsScreen.tsx}`, `ASSET_CREDITS.md`, `docs/VENUE-SCENES.md`, `docs/MOBILE-3D-PERFORMANCE.md`, `RULES.md` C.6/C.9/K.

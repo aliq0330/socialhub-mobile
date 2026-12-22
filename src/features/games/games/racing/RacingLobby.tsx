@@ -11,11 +11,13 @@ import { racingCars, type RacingCarChoice } from './room';
 import type { RoomSnapshot } from '../../engine/types';
 import { gamesService } from '../../services';
 import { VEHICLES, getVehicle, paintOf } from './engine/vehicles';
+import { CarPicture } from './components/CarPicture';
 import { PaintPicker } from './components/PaintPicker';
 import { paintCss } from './components/paint';
 import { DEFAULT_RACING_PREFS, sanitizeRacingPrefs, useRacingPrefs } from './store';
 
 const createStyles = (t: Theme) => ({
+  picture: { alignSelf: 'center' as const },
   inner: { gap: t.spacing.md },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
   tag: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.xs },
@@ -105,6 +107,7 @@ export function RacingLobby({ snapshot, me }: { snapshot: RoomSnapshot; me: stri
     <Card>
       <View style={styles.inner}>
         <Text variant="subheading">{t('games.racingRoom.lobby.yourCar')}</Text>
+        <CarPicture vehicleId={spec.id} width={260} style={styles.picture} />
         <View style={styles.chips}>
           {VEHICLES.map((v) => (
             <Chip
