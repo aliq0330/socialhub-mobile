@@ -1276,13 +1276,13 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Doğrulanmadı:** telefon (Expo Go'da yazı tiplerinin yüklenmesi, kelime oyununda klavye, VoiceOver), gerçek kullanıcılarla canlı oda. Bilinen sınır: sonuç ekranındaki küçük büyük-harfli üst satır ("OYUN BITTI") Türkçe İ harfini web'de noktasız gösteriyor; uygulamanın genelinde olan eski bir sorun, bu işte değiştirilmedi.
 
 ## 10co. Örnek içerik ve ilk yönetici (2026-12-22, dal `claude/jolly-ritchie-9lris4`, PR [#142](https://github.com/aliq0330/socialhub-mobile/pull/142), sahibin isteği ve birleştirme onayı: "Yönetici yerine nereden giricem benim hesabımi yönetici yap aliq03 ayrıca sahte hesaplar avatarlar vs etkinler vs oluştur site dolu gözüksün en az 15 hesap ... istediğim zaman yönetici hesabımdan kaldırabilim bunu yap ve merge et")
-- **Durum:** `BACKEND_CONNECTED` (yerel Postgres'te kanıtlı); üretime dağıtım birleştirmeden sonra Deploy işiyle yapılır. Telefonda denenmedi.
+- **Durum:** `BACKEND_CONNECTED`; PR #142 birleşti (`4d2193a`), Deploy işinin bütün adımları geçti. Üretimde 16 örnek kullanıcı adının hepsi kayıtlı (`username_available` ile bakıldı). Telefonda denenmedi.
 - **Yönetici:** `aliq03` migration ile platform yöneticisi oluyor (denetim kaydıyla). Giriş: Ayarlar → Yönetim paneli → Örnek içerik (`/admin/demo`).
 - **İçerik:** 16 hesap (avatar + portre), 40 gönderi, 83 yorum, beğeniler, kanal mesajlarıyla 5 topluluk, 8 etkinlik. Yöneticinin üç düğmesi: kaldır, tarihleri yenileyerek baştan yükle, yükle. Yalnız yönetici, SQL'de denetleniyor.
 - **Etiket:** RULES C.4 gereği hesaplarda "Örnek hesap", topluluk ve etkinliklerde "Örnek" yazıyor. Bu hesaplarla giriş yapılamaz; gerçek kişilere bildirim gitmez.
 - **Kod:** `supabase/migrations/20261226000000_demo_content.sql` (+ rollback + `local_demo_content.py`), `src/core/demo/`, `AdminDemoScreen`, `assets/demo/`, `tools/demo/portraits.mjs`. Belge: `docs/DEMO-CONTENT.md`.
 - **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1672/1672** (son hâli üç parçada: 856 + 785 + kıyafet stüdyosu 31); lint 0 hata; `check-migrations` geçti; yerel Postgres 16: `local_demo_content.py` 48/48, `local_social_posts.py` 319/319, `local_trust_safety.py` 195/195; web derlemesi tamam. **Görsel:** Chromium 390×844, yerel Postgres'e bağlı sahte Supabase uç noktasıyla: ana sayfa, keşfet, etkinlikler, topluluklar, profil, gönderi, yönetim paneli; "kaldır" düğmesi onaydan sonra bütün sayıları 0'a indirdi.
-- **Doğrulanmadı:** telefon / Expo Go; gerçek Supabase'in `auth.users` tablosuna yazma (birleştirme öncesi denenemedi, bu oturumun üretim veritabanına erişimi yok).
+- **Doğrulanmadı:** telefon / Expo Go; üretimde yönetici rolü ve gönderi/etkinlik sayıları doğrudan okunmadı (bu oturumun üretim veritabanına erişimi yok; Supabase CLI `raise notice` satırlarını günlüğe yazmıyor). Aynı işlemde yüklendikleri için hesapların varlığından çıkarılıyor.
 - **Bilinen sınırlar:** gönderilerde fotoğraf yok; örnek etkinlikler başlatılmaz; yönetim panelindeki kullanıcı sayısı örnek hesapları da sayar.
 
 ## 11. Son güncelleme
@@ -1290,7 +1290,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Görev:** `aliq03` yönetici, 16 örnek hesap ve içerikleri, yöneticiden tek tuşla kaldırma (bölüm 10co).
 - **Önemli dosyalar:** `supabase/migrations/20261226000000_demo_content.sql`, `src/core/demo/`, `src/features/moderation/screens/admin/AdminDemoScreen.tsx`, `docs/DEMO-CONTENT.md`.
 - **Son durum:** testler geçti (10co); sahibin birleştirme onayı var; **telefonda denenmedi.**
-- **Açık:** Deploy günlüğünde "demo content" satırlarının görülmesi; sahibin telefonda paneli açıp içeriği görmesi.
+- **Açık:** sahibin telefonda paneli açıp içeriği görmesi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (otuz sekizinci kayıt)
