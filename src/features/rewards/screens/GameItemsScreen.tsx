@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Stack } from 'expo-router';
 
+import { FRAME_ART } from '@/core/frames';
 import { formatNumber, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { Badge, Button, Chip, EmptyState, ErrorState, LoadingState, Notice, Screen, Sheet } from '@/shared/components';
+import { useMyProfile } from '@/features/account/public';
+import { Avatar, Badge, Button, Chip, EmptyState, ErrorState, LoadingState, Notice, Screen, Sheet } from '@/shared/components';
 
 import { ItemCard } from '../components/ItemCard';
 import { RewardGrid, RewardTile } from '../components/RewardGrid';
@@ -26,6 +28,7 @@ export function GameItemsScreen({ scope: initial }: { scope: string }) {
   const labels = useEconomyLabels();
   const { live } = useEconomyUser();
   const me = useEconomyMe();
+  const profile = useMyProfile().data;
   const [scope, setScope] = useState(initial);
   const q = useScopeItems(scope);
   const buy = usePurchase();
@@ -39,7 +42,9 @@ export function GameItemsScreen({ scope: initial }: { scope: string }) {
 
   if (!live) return <Screen><EmptyState icon="log-in-outline" title={t('rewards.economy.signInTitle')} description={t('rewards.economy.signInHint')} /></Screen>;
   const data = q.data;
-  const scopes = [...new Set([...(me.data?.games ?? []), 'global', initial])].sort((a, b) => Number(a === 'global') - Number(b === 'global'));
+  const name = profile?.displayName || profile?.username || '';
+  const framed = (id: string, size: number) => (FRAME_ART[id] ? <Avatar name={name} uri={profile?.avatarUrl} userId={profile?.id} frame={id} size={size} /> : undefined);
+  const scopes = [...new Set([...(me.data?.games ?? []), 'global', initial])].sort((a, b) => Number(b === 'global') - Number(a === 'global'));
   const shown: EconomyItem[] = (data?.items ?? []).filter((i) => (filter === 'owned' ? i.owned : filter === 'store' ? !i.owned && i.listed : filter === 'locked' ? !i.owned : true));
   const open = data?.items.find((i) => i.id === openId) ?? null;
 
@@ -87,7 +92,7 @@ export function GameItemsScreen({ scope: initial }: { scope: string }) {
           const look = itemLook(item.slot, item.category);
           const a = action(item);
           return (
-            <RewardTile key={item.id} name={labels.item(item.id)} icon={look.icon} color={colors.covers[look.cover]} action={a.label} primary={a.primary} busy={busyId === item.id} onAction={a.run} onPress={() => setOpenId(item.id)} />
+            <RewardTile key={item.id} name={labels.item(item.id)} icon={look.icon} color={FRAME_ART[item.id] ? colors.covers.locked : colors.covers[look.cover]} picture={framed(item.id, 84)} action={a.label} primary={a.primary} busy={busyId === item.id} onAction={a.run} onPress={() => setOpenId(item.id)} />
           );
         })}
       </RewardGrid>
@@ -99,6 +104,7 @@ export function GameItemsScreen({ scope: initial }: { scope: string }) {
         </ScrollView>
       </Sheet>
       <Sheet visible={open !== null} title={open ? labels.item(open.id) : ''} onClose={() => setOpenId(null)}>
+        {open && FRAME_ART[open.id] ? <View style={{ alignItems: 'center', paddingVertical: 22 }}>{framed(open.id, 140)}</View> : null}
         {open && data ? (
           <ItemCard
             item={open}

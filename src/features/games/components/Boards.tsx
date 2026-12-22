@@ -36,7 +36,7 @@ export function BoardList({ rows }: { rows: readonly BoardRow[] }) {
           leading={
             <View style={styles.lead}>
               <Text variant="bodyStrong" tone={r.rank <= 3 ? 'accent' : 'secondary'} style={styles.rank}>{r.rank}</Text>
-              <Avatar name={r.name} uri={r.avatarUrl} userId={r.userId} size={40} ring={r.isMe} />
+              <Avatar name={r.name} uri={r.avatarUrl} userId={r.userId} size={46} ring={r.isMe} />
             </View>
           }
           title={r.name}

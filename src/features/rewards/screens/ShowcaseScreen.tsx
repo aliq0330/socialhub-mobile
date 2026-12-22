@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { FRAME_ART } from '@/core/frames';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { useMyProfile } from '@/features/account/public';
@@ -72,7 +73,7 @@ export function ShowcaseScreen() {
           const look = itemLook(i.slot, i.category);
           const on = shown.includes(i.id);
           return (
-            <RewardTile key={i.id} name={labels.item(i.id)} icon={look.icon} color={colors.covers[look.cover]} action={on ? t('rewards.showcase.remove') : t('rewards.showcase.add')} primary={!on} busy={save.isPending && (save.variables?.includes(i.id) ?? false) !== on} onAction={() => void toggle(i.id)} />
+            <RewardTile key={i.id} name={labels.item(i.id)} icon={look.icon} color={FRAME_ART[i.id] ? colors.covers.locked : colors.covers[look.cover]} picture={FRAME_ART[i.id] ? <Avatar name={name} uri={profile?.avatarUrl} userId={profile?.id} frame={i.id} size={84} /> : undefined} action={on ? t('rewards.showcase.remove') : t('rewards.showcase.add')} primary={!on} busy={save.isPending && (save.variables?.includes(i.id) ?? false) !== on} onAction={() => void toggle(i.id)} />
           );
         })}
       </RewardGrid>
