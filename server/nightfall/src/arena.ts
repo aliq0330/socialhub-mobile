@@ -1,0 +1,141 @@
+import { headballSim } from '../../../src/features/games/games/headball/engine/sim.ts';
+import { hockeySim } from '../../../src/features/games/games/hockey/engine/sim.ts';
+import { ArenaMatch, type Send } from '../../../src/features/games/kit/arena/match.ts';
+import type { ArenaResult, ArenaSettings, ArenaSim } from '../../../src/features/games/kit/arena/types.ts';
+
+/**
+ * The arena (docs/ARENA.md): the platform's games of reflexes, Hava Hokeyi and Kafa Topu, simulated 60 times a second. A phone joins with its
+ * Supabase login and its room; the database says who may play and by which rules, never the phone. The `game-referee` function asks for the result.
+ */
+const SIMS: Readonly<Record<string, ArenaSim>> = { hockey: hockeySim as unknown as ArenaSim, headball: headballSim as unknown as ArenaSim };
+
+/** What the database says about a person in a room. */
+export interface Ticket { user: string; session: string; game: string; players: string[]; settings: ArenaSettings; live: boolean }
+export type Admit = (token: string, room: string) => Promise<Ticket | null>;
+
+export const MAX_ARENA_MESSAGE = 8192;
+/** Matches being played; the free plan of the host has a tenth of a processor (ten matches need about 6 % of a full one here). */
+const MAX_MATCHES = 16;
+const MAX_KEPT = 300;
+const MAX_WATCHERS = 30;
+/** Messages a second a connection may send for long; bursts up to three times that. */
+const RATE = 75;
+const MAX_LIST = 60;
+/** Finished matches are kept so that the referee can ask, empty ones so that a player can come back. */
+const KEEP_OVER_MS = 15 * 60_000;
+const KEEP_EMPTY_MS = 90_000;
+
+export interface Wire { send: Send; close(code: number, reason: string): void; buffered(): number }
+interface Conn { wire: Wire; send: Send; match: ArenaMatch | null; seat: 0 | 1 | -1; joining: boolean; tokens: number; seen: number; since: number }
+
+export class ArenaHub {
+  private readonly matches = new Map<string, ArenaMatch>();
+  private readonly conns = new Set<Conn>();
+  private readonly admit: Admit;
+  private readonly now: () => number;
+  private swept = 0;
+
+  constructor(admit: Admit, now: () => number = Date.now) {
+    this.admit = admit;
+    this.now = now;
+  }
+
+  open(wire: Wire): Conn {
+    const now = this.now();
+    const c: Conn = {
+      wire, match: null, seat: -1, joining: false, tokens: RATE * 3, seen: now, since: now,
+      // A phone that cannot keep up gets fewer pictures, never an ever longer queue.
+      send: (text) => { if (wire.buffered() < 64_000 || !text.startsWith('{"t":"s"')) wire.send(text); },
+    };
+    this.conns.add(c);
+    return c;
+  }
+
+  close(c: Conn): void {
+    this.conns.delete(c);
+    c.match?.drop(c.send, this.now());
+    c.match = null;
+  }
+
+  async message(c: Conn, text: string): Promise<void> {
+    const now = this.now();
+    c.tokens = Math.min(RATE * 3, c.tokens + ((now - c.seen) / 1000) * RATE);
+    c.seen = now;
+    c.tokens -= 1;
+    if (c.tokens < 0) return this.refuse(c, 'rate_limited');
+    let m: { t?: unknown; q?: unknown; l?: unknown; at?: unknown; token?: unknown; room?: unknown; look?: unknown };
+    try {
+      m = JSON.parse(text) as typeof m;
+    } catch {
+      return this.refuse(c, 'invalid_action');
+    }
+    if (!m || typeof m !== 'object') return this.refuse(c, 'invalid_action');
+    if (m.t === 'ping') return c.wire.send(JSON.stringify({ t: 'pong', at: typeof m.at === 'number' ? m.at : 0 }));
+    if (m.t === 'i') {
+      if (!c.match || c.seat === -1) return;
+      if (!Number.isInteger(m.q) || (m.q as number) < 1 || !Array.isArray(m.l) || m.l.length > MAX_LIST || !c.match.input(c.seat, m.q as number, m.l)) return this.refuse(c, 'invalid_action');
+      return;
+    }
+    if (m.t !== 'join' || c.match || c.joining || typeof m.token !== 'string' || typeof m.room !== 'string' || !/^[0-9a-f-]{36}$/i.test(m.room)) return this.refuse(c, 'invalid_action');
+    c.joining = true;
+    const ticket = await this.admit(m.token, m.room).catch(() => null);
+    c.joining = false;
+    if (!this.conns.has(c)) return;
+    if (!ticket) return this.refuse(c, 'not_found');
+    const sim = Object.hasOwn(SIMS, ticket.game) ? SIMS[ticket.game] : undefined;
+    if (!sim || ticket.players.length !== 2) return this.refuse(c, 'unknown_game');
+    let match = this.matches.get(ticket.session);
+    if (!match) {
+      if (!ticket.live) return this.refuse(c, 'not_in_progress');
+      if (this.stats().matches >= MAX_MATCHES) return this.refuse(c, 'server_busy');
+      match = new ArenaMatch(sim, ticket.settings, [ticket.players[0]!, ticket.players[1]!], Math.floor(Math.random() * 2 ** 32), this.now());
+      this.matches.set(ticket.session, match);
+    }
+    if (!ticket.players.includes(ticket.user) && [...this.conns].filter((x) => x.match === match && x.seat === -1).length >= MAX_WATCHERS) return this.refuse(c, 'server_busy');
+    const look = typeof m.look === 'string' && /^[a-z0-9_,]{0,60}$/.test(m.look) ? m.look : '';
+    // The same person again (a second phone, or a line that broke without a word): the new connection takes over.
+    if (ticket.players.includes(ticket.user)) for (const x of [...this.conns]) if (x !== c && x.match === match && x.seat !== -1 && match.players[x.seat] === ticket.user) { x.match = null; x.wire.close(4001, 'replaced'); }
+    c.match = match;
+    c.seat = match.join(ticket.user, look, c.send, this.now());
+  }
+
+  private refuse(c: Conn, code: string): void {
+    c.wire.send(JSON.stringify({ t: 'error', code }));
+    c.wire.close(4000, code);
+  }
+
+  /** One sixtieth of a second for every match. */
+  tick(): void {
+    const now = this.now();
+    for (const m of this.matches.values()) m.tick(now);
+    if (now - this.swept > 5000) { this.swept = now; this.sweep(); for (const c of this.conns) if (!c.match && !c.joining && now - c.since > 20_000) c.wire.close(4002, 'idle'); }
+  }
+
+  private sweep(): void {
+    const now = this.now();
+    for (const [id, m] of this.matches) if (now - m.idleSince > (m.phase === 'over' ? KEEP_OVER_MS : KEEP_EMPTY_MS)) this.matches.delete(id);
+    for (const [id, m] of this.matches) if (this.matches.size > MAX_KEPT && m.phase === 'over') this.matches.delete(id);
+  }
+
+  result(session: string): ArenaResult | { over: false } { return this.matches.get(session)?.result ?? { over: false }; }
+  get busy(): boolean { return this.matches.size > 0 || this.conns.size > 0; }
+  stats(): { matches: number; connections: number } { return { matches: [...this.matches.values()].filter((m) => m.phase !== 'over').length, connections: this.conns.size }; }
+}
+
+/** Asks Supabase with the player's own login; both addresses and the key are public. */
+export function supabaseAdmit(url: string, anon: string, http: typeof fetch = fetch): Admit {
+  return async (token, room) => {
+    if (!url || !anon || !/^[\w.-]{20,6000}$/.test(token)) return null;
+    const headers = { apikey: anon, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const signal = AbortSignal.timeout(8000);
+    const [who, state] = await Promise.all([
+      http(`${url}/auth/v1/user`, { headers, signal }),
+      http(`${url}/rest/v1/rpc/game_state`, { method: 'POST', headers, body: JSON.stringify({ room }), signal }),
+    ]);
+    if (!who.ok || !state.ok) return null;
+    const user = ((await who.json()) as { id?: unknown }).id;
+    const s = (await state.json()) as { room?: { game_id?: unknown; settings?: ArenaSettings }; session?: { id?: unknown; status?: unknown; players?: { id?: unknown }[]; active?: unknown[] } | null };
+    if (typeof user !== 'string' || typeof s.session?.id !== 'string' || typeof s.room?.game_id !== 'string') return null;
+    return { user, session: s.session.id, game: s.room.game_id, players: (s.session.players ?? []).map((p) => String(p.id)), settings: s.room.settings ?? {}, live: s.session.status === 'in_progress' };
+  };
+}

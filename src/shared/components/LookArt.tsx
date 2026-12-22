@@ -62,6 +62,8 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'balls':
     case 'links':
     case 'hoop':
+    case 'rink':
+    case 'pitch':
     case 'notebook':
     case 'cross':
     case 'fleet':
@@ -257,6 +259,26 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           <Path d="M300 92H362" stroke={c.accent} strokeWidth={9} strokeLinecap="round" />
           <Path d="M304 98L316 146H346L358 98M318 98L340 146M332 98L322 146M346 98L330 146M308 116H354M313 132H349" stroke={c.onHeader} strokeWidth={2.5} fill="none" opacity={0.85} />
           <Circle cx={250} cy={128} r={34} fill={c.accent} /><Path d="M216 128H284M250 94V162M226 104C246 116 246 140 226 152M274 104C254 116 254 140 274 152" stroke={c.ground} strokeWidth={3} fill="none" />
+        </>
+      );
+    case 'rink':
+      return (
+        <>
+          <Path d="M232 214L268 -10H400V214Z" fill={c.well} /><Path d="M232 214L268 -10" stroke={c.accent} strokeWidth={5} />
+          <Path d="M250 104H400" stroke={c.accent} strokeWidth={3} opacity={0.7} /><Circle cx={332} cy={104} r={34} fill="none" stroke={c.accent} strokeWidth={3} opacity={0.7} />
+          <Path d="M300 -4a34 20 0 0 0 68 0" fill="none" stroke={c.danger} strokeWidth={5} />
+          <Path d="M292 78L352 44" stroke={c.danger} strokeWidth={9} strokeLinecap="round" opacity={0.35} /><Circle cx={290} cy={80} r={13} fill={c.danger} /><Circle cx={290} cy={80} r={8} fill="none" stroke={c.onHeader} strokeWidth={2} />
+          <Circle cx={318} cy={154} r={32} fill={c.accent} /><Circle cx={318} cy={154} r={25} fill="none" stroke={c.well} strokeWidth={3} opacity={0.5} /><Circle cx={318} cy={150} r={13} fill={c.onHeader} />
+        </>
+      );
+    case 'pitch':
+      return (
+        <>
+          <Path d="M200 160H400V210H200Z" fill={c.success} opacity={0.85} /><Path d="M374 160V74H400M374 74L400 92M374 100H400M374 126H400M388 74V160" stroke={c.onHeader} strokeWidth={4} fill="none" />
+          <Circle cx={300} cy={96} r={44} fill={c.warning} /><Path d="M256 92C258 44 338 38 346 88C330 70 296 66 256 92Z" fill={c.ground} />
+          <Circle cx={312} cy={92} r={11} fill={c.onHeader} /><Circle cx={333} cy={92} r={9} fill={c.onHeader} /><Circle cx={315} cy={90} r={5} fill={c.ground} /><Circle cx={335} cy={90} r={4.5} fill={c.ground} />
+          <Path d="M308 116C318 126 330 124 336 116Z" fill={c.ground} /><Path d="M280 138H320L328 162H272Z" fill={c.accent} />
+          <Circle cx={236} cy={48} r={19} fill={c.onHeader} /><Path d="M236 40L244 46L241 55H231L228 46Z" fill={c.ground} />
         </>
       );
     case 'spade':

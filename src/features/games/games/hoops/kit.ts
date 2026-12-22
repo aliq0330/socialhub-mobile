@@ -6,6 +6,7 @@ export type HoopsSound = 'tap' | 'turn' | 'throw' | 'bounce' | 'swish' | 'rim' |
 export const hoopsKit: KitSpec<HoopsSound> = {
   id: 'hoops',
   is3d: true,
+  without: ['speed', 'confirm'],
   options: [
     { key: 'court', kind: 'choice', options: ['arena', 'street', 'neon'], default: 'arena' },
     { key: 'ball', kind: 'choice', options: ['classic', 'tricolor', 'neon'], default: 'classic' },

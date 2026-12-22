@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { hasMessage, rawMessage } from '../../../../core/i18n/translate.ts';
@@ -22,6 +22,14 @@ describe('arcade games: settings, music and texts', () => {
           for (const l of ['tr', 'en'] as const) assert.ok(rawMessage(l, k), `${l}: ${k}`);
         }
       }
+    });
+    it(`${id}: shows no setting that does nothing`, () => {
+      const dir = new URL(`../../games/${id}/`, import.meta.url);
+      const screens = (readdirSync(dir, { recursive: true }) as string[]).filter((f) => f.endsWith('.tsx')).map((f) => readFileSync(new URL(f, dir), 'utf8')).join('\n');
+      const without = /without: \[([^\]]*)\]/.exec(src)?.[1] ?? '';
+      const used = { speed: /\bms\(/.test(screens), hints: screens.includes('options.hints'), confirm: screens.includes('options.confirm') };
+      for (const [k, u] of Object.entries(used)) assert.equal(!without.includes(`'${k}'`), u, k);
+      for (const [, key] of src.matchAll(/\{ key: '(\w+)', kind/g)) assert.ok(screens.includes(`options.${key}`), `own setting ${key}`);
     });
     it(`${id}: every room setting has a text`, () => {
       for (const f of settings) {

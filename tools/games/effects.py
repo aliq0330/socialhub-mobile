@@ -338,7 +338,71 @@ def fire():
     return room(fade(lowpass(noise(.6), 1500) * np.clip(t / .12, 0, 1) * np.exp(-t * 5) * 1.5 + np.sin(2 * np.pi * np.cumsum(140 + 420 * t / .6) / SR) * np.exp(-t * 5) * .35), .25, .6)
 
 
-ALL = [cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+def puck():
+    """A mallet meets the puck: hard plastic."""
+    return fade(ring(.12, (1950, .9, 60), (3100, .6, 80), (820, .8, 45)) + highpass(noise(.12), 3000) * np.exp(-t_(.12) * 220) * .5)
+
+
+def boards():
+    """The puck at the rail."""
+    return room(fade(ring(.16, (620, .9, 38), (1240, .5, 50), (290, .7, 30))), .12, .3)
+
+
+def horn():
+    """Goal on the neon table: a horn and a falling siren."""
+    t = t_(1.1)
+    siren = np.sin(2 * np.pi * np.cumsum(900 + 420 * np.sign(np.sin(2 * np.pi * 7 * t))) / SR) * np.exp(-t * 1.6) * .28
+    return room(fade(sum(2 * ((f * t) % 1) - 1 for f in (220, 277, 330, 440)) * .12 * np.exp(-t * 1.8) + siren, .01, .1), .35, .9)
+
+
+def power():
+    """Something special is picked up."""
+    return room(mix(*[(lead(n, .1, .9), i * .055) for i, n in enumerate(['A4', 'C#5', 'E5', 'A5', 'C#6'])]), .3)
+
+
+def ice():
+    """Frozen."""
+    g = np.random.default_rng(9)
+    return room(mix(*[(bell(int(88 + g.integers(0, 20)), .1, .5)[:16000], float(g.uniform(0, .22))) for _ in range(9)]), .35)
+
+
+def whistle():
+    """The referee."""
+    t = t_(.55)
+    return room(fade(np.sin(2 * np.pi * np.cumsum(2300 + 160 * np.sin(2 * np.pi * 34 * t)) / SR) * .4 + bandpass(noise(.55), 1800, 3200) * .12, .012, .08), .2, .5)
+
+
+def kickball():
+    """A boot hits a football."""
+    t = t_(.24)
+    return fade(np.sin(2 * np.pi * np.cumsum(70 + 150 * np.exp(-t * 40)) / SR) * np.exp(-t * 18) + bandpass(noise(.24), 700, 3200) * np.exp(-t * 70) * .7)
+
+
+def bonk():
+    """A header."""
+    return fade(ring(.18, (330, 1, 30), (505, .5, 38), (720, .4, 50)))
+
+
+def bar():
+    """The crossbar."""
+    return room(fade(ring(.7, (840, .8, 7), (1310, .6, 9), (2230, .4, 12), (420, .5, 8))), .25, .7)
+
+
+def jump():
+    t = t_(.16)
+    return fade(np.sin(2 * np.pi * np.cumsum(240 + 380 * t / .16) / SR) * np.exp(-t * 12) * .5)
+
+
+def roar():
+    """Goal: the whole stand."""
+    d = 2.6
+    t = t_(d)
+    g = np.random.default_rng(12)
+    crowd = sum(bandpass(noise(d), f, f * 1.6) * (1 + .4 * np.sin(2 * np.pi * g.uniform(2, 6) * t + g.uniform(0, 6))) for f in (300, 480, 760, 1150, 1800))
+    return fade(crowd * np.clip(t / .12, 0, 1) * np.clip((d - t) / 1.9, 0, 1) * .4, .02, .15)
+
+
+ALL = [puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

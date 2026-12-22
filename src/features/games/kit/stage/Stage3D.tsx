@@ -1,6 +1,6 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
-import { Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import * as THREE from 'three';
 
@@ -9,7 +9,7 @@ import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { Button, Spinner, Text } from '@/shared/components';
 
-import { frameGap, nextScale, startScale, type GameOptions } from '../options';
+import { frameGap, nextScale, startScale, surfaceOf, type GameOptions } from '../options';
 
 import type { OrbitCamera } from './orbit';
 
@@ -85,11 +85,14 @@ export function Stage3D({ build, options, onReady, ref, label }: Props) {
     let more = false;
     try {
       const { gl, renderer, stage } = h;
-      const key = `${gl.drawingBufferWidth}x${gl.drawingBufferHeight}`;
       const s = live.current.size;
+      // On a phone the surface changes with the view, but `drawingBufferWidth` keeps its first value for good.
+      const native = Platform.OS === 'web' || !s ? null : surfaceOf(s, live.current.scale, PixelRatio.get());
+      const [bufferW, bufferH] = [native?.pixelW ?? gl.drawingBufferWidth, native?.pixelH ?? gl.drawingBufferHeight];
+      const key = `${bufferW}x${bufferH}`;
       if (key !== buffer.current && s) {
         buffer.current = key;
-        renderer.setSize(gl.drawingBufferWidth, gl.drawingBufferHeight, false);
+        renderer.setSize(bufferW, bufferH, false);
         stage.camera.aspect = s.w / Math.max(1, s.h);
         stage.resize?.(s.w, s.h);
         stage.camera.updateProjectionMatrix();
@@ -233,7 +236,8 @@ export function Stage3D({ build, options, onReady, ref, label }: Props) {
     );
   }
   // A smaller drawing buffer, stretched to the full size: the view itself is laid out small and scaled up.
-  const inner = size ? { position: 'absolute' as const, left: 0, top: 0, width: size.w * scale, height: size.h * scale, transformOrigin: 'top left' as const, transform: [{ scale: 1 / scale }] } : null;
+  const small = size ? surfaceOf(size, scale, 1) : null;
+  const inner = size && small ? { position: 'absolute' as const, left: 0, top: 0, width: small.w, height: small.h, transformOrigin: 'top left' as const, transform: [{ scaleX: size.w / small.w }, { scaleY: size.h / small.h }] } : null;
   return (
     <GestureHandlerRootView style={styles.fill}>
     <GestureDetector gesture={gesture}>

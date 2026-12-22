@@ -2,7 +2,7 @@ import { ScrollView, View, useWindowDimensions } from 'react-native';
 
 import { translateDynamic, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Button, Icon, ListGroup, Segmented, Sheet, Slider, Text, Toggle, type IconName } from '@/shared/components';
+import { Button, Chip, Icon, ListGroup, Segmented, Sheet, Slider, Text, Toggle, type IconName } from '@/shared/components';
 
 import { FPS_LIMITS, QUALITIES, SPEEDS, type GameOption } from './options';
 import type { OptionsHandle } from './useGameOptions';
@@ -12,8 +12,12 @@ const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 56, paddingVertical: 8 },
   grow: { flex: 1, minWidth: 0 },
   block: { gap: 8, paddingVertical: 12 },
+  chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
   head: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12 },
 });
+
+/** Settings every game has unless its kit says they mean nothing there. */
+export type CommonOption = 'speed' | 'hints' | 'confirm';
 
 function ToggleRow({ icon, title, hint, value, onChange }: { icon: IconName; title: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
   const styles = useStyles(createStyles);
@@ -31,6 +35,9 @@ function ToggleRow({ icon, title, hint, value, onChange }: { icon: IconName; tit
 
 function ChoiceRow<T extends string>({ icon, title, hint, options, value, onChange }: { icon: IconName; title: string; hint?: string; options: readonly { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   const styles = useStyles(createStyles);
+  const { width } = useWindowDimensions();
+  // One bar of equal parts, or, when a word would be cut, buttons that go on in the next line.
+  const fits = options.length * (Math.max(...options.map((o) => o.label.length)) * 8.5 + 20) <= width - 60;
   return (
     <View style={styles.block}>
       <View style={styles.head}>
@@ -40,7 +47,8 @@ function ChoiceRow<T extends string>({ icon, title, hint, options, value, onChan
           {hint ? <Text variant="caption" tone="secondary">{hint}</Text> : null}
         </View>
       </View>
-      <Segmented options={options} value={value} onChange={onChange} accessibilityLabel={title} />
+      {fits ? <Segmented options={options} value={value} onChange={onChange} accessibilityLabel={title} />
+        : <View style={styles.chips} accessibilityLabel={title}>{options.map((o) => <Chip key={o.value} label={o.label} selected={o.value === value} onPress={() => onChange(o.value)} />)}</View>}
     </View>
   );
 }
@@ -64,7 +72,7 @@ function LevelRow({ icon, title, value, onChange }: { icon: IconName; title: str
 export const optionText = (gameId: string, key: string): string => translateDynamic(`arcade.${gameId}.options.${key}`);
 
 /** The wide settings page of a game: sound, feel, the game's own choices, picture. Changes count at once and stay on this phone. */
-export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose }: { gameId: string; own: readonly GameOption[]; is3d: boolean; handle: OptionsHandle; visible: boolean; onClose: () => void }) {
+export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, without = [] }: { gameId: string; own: readonly GameOption[]; is3d: boolean; without?: readonly CommonOption[]; handle: OptionsHandle; visible: boolean; onClose: () => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { height } = useWindowDimensions();
@@ -89,9 +97,9 @@ export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose }: { 
           <ToggleRow icon="pulse" title={t('arcade.kit.haptics')} value={o.haptics} onChange={(haptics) => set({ haptics })} />
         </ListGroup>
         <ListGroup title={t('arcade.kit.groupPlay')}>
-          <ChoiceRow icon="flash" title={t('arcade.kit.speed')} options={SPEEDS.map((v) => ({ value: v, label: t(`arcade.kit.speed_${v}`) }))} value={o.speed} onChange={(speed) => set({ speed })} />
-          <ToggleRow icon="sun" title={t('arcade.kit.hints')} hint={t('arcade.kit.hintsHint')} value={o.hints} onChange={(hints) => set({ hints })} />
-          <ToggleRow icon="shield" title={t('arcade.kit.confirm')} hint={t('arcade.kit.confirmHint')} value={o.confirm} onChange={(confirm) => set({ confirm })} />
+          {without.includes('speed') ? null : <ChoiceRow icon="flash" title={t('arcade.kit.speed')} options={SPEEDS.map((v) => ({ value: v, label: t(`arcade.kit.speed_${v}`) }))} value={o.speed} onChange={(speed) => set({ speed })} />}
+          {without.includes('hints') ? null : <ToggleRow icon="sun" title={t('arcade.kit.hints')} hint={t('arcade.kit.hintsHint')} value={o.hints} onChange={(hints) => set({ hints })} />}
+          {without.includes('confirm') ? null : <ToggleRow icon="shield" title={t('arcade.kit.confirm')} hint={t('arcade.kit.confirmHint')} value={o.confirm} onChange={(confirm) => set({ confirm })} />}
           <ToggleRow icon="eye" title={t('arcade.kit.bigText')} value={o.bigText} onChange={(bigText) => set({ bigText })} />
           <ToggleRow icon="pause" title={t('arcade.kit.calmMotion')} hint={t('arcade.kit.calmMotionHint')} value={o.calmMotion} onChange={(calmMotion) => set({ calmMotion })} />
         </ListGroup>

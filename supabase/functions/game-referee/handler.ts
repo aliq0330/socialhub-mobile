@@ -1,4 +1,4 @@
-import { judge } from './engine.bundle.js';
+import { isArena, judge } from './engine.bundle.js';
 
 /*
  * game-referee: the judge of the games whose rules are a TypeScript engine (docs/GAME-REFEREE.md). A phone sends an intent
@@ -13,6 +13,8 @@ export interface Env {
   url: string;
   /** The service-role key (set by the Edge runtime; never in the repository). */
   serviceKey: string;
+  /** `https://host/arena` of the arena server (docs/ARENA.md): it plays the games of reflexes and says how a match ended. */
+  arena?: string;
 }
 
 export const CORS: Record<string, string> = {
@@ -69,6 +71,28 @@ export function secureRandom(): number {
   return ((a[0]! >>> 5) * 67108864 + (a[1]! >>> 6)) / 9007199254740992;
 }
 
+/** How a match of reflexes ended, from the arena server; null while it is still played, or when the server does not answer in time. */
+async function report(env: Env, http: typeof fetch, session: string): Promise<unknown> {
+  if (!env.arena) return null;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 6000);
+  try {
+    const res = await http(`${env.arena}/result?session=${encodeURIComponent(session)}`, { signal: ctrl.signal });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Is the result needed now: someone reports the end, the time is up, or a player has left? */
+function wantsReport(match: unknown, action: unknown, now: number): boolean {
+  const m = (match ?? {}) as { deadline?: unknown; players?: unknown[]; active?: unknown[]; state?: { engine?: unknown } };
+  if (m.state?.engine === undefined) return false;
+  return (action as { type?: unknown } | null)?.type === 'report' || (typeof m.deadline === 'number' && m.deadline <= now) || (m.active?.length ?? 0) < (m.players?.length ?? 0);
+}
+
 interface Opened {
   session?: unknown;
   duplicate?: unknown;
@@ -116,7 +140,8 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch,
     if (o.duplicate === true) error = 'duplicate';
     else if (!o.session) error = action === null ? null : 'not_in_progress';
     else {
-      const out = judge(o.game_id, o.match, action === null ? null : { actor: user.id, action }, { now: Number(o.now_ms), rand });
+      const said = isArena(o.game_id) && wantsReport(o.match, action, Number(o.now_ms)) ? await report(env, http, String(o.session)) : undefined;
+      const out = judge(o.game_id, o.match, action === null ? null : { actor: user.id, action }, { now: Number(o.now_ms), rand, report: said });
       step = out.step;
       error = out.error;
     }

@@ -6,7 +6,7 @@
 - **`useMatchKit(spec)`** -> `options`, `audio.play(name)`, `feel(kind)`, `motion` (false with "less movement" or the phone's reduced motion),
   `ms(n)` (animation length at the player's speed), `openSettings`, `sheet`.
 - **Shared settings**: music, effects, vibration, animation speed, hints, ask before a move, large text, less movement; in 3D also quality, frame rate limit, frame rate display.
-  They are kept on the phone per game.
+  They are kept on the phone per game. A setting that means nothing in a game is listed in `without` and not shown; `specs.test.ts` fails when a game shows a setting it does not use.
 - **`usePlayback(log, ...)`**: events of the match are played one after another; a result is not shown before its animation.
 - **`MatchTop`, `Seats`, `TimeRing`, `Pop`**: the top row, the players, the clock, and short calls.
 - **`stage/Stage3D`**: owns the GL context, the frame loop, touches and picture quality. It draws **only while something moves**; `auto` quality lowers the

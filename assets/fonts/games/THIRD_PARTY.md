@@ -25,3 +25,5 @@ Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
 | Bilardo | `CarterOne_400Regular.ttf` | `OFL-carter-one.txt` | @expo-google-fonts/carter-one 0.4.1 |
 | Mini Golf | `PaytoneOne_400Regular.ttf` | `OFL-paytone-one.txt` | @expo-google-fonts/paytone-one 0.4.2 |
 | Basket Atışı | `BebasNeue_400Regular.ttf` | `OFL-bebas-neue.txt` | @expo-google-fonts/bebas-neue 0.4.1 |
+| Hava Hokeyi | `Audiowide_400Regular.ttf` | `OFL-audiowide.txt` | @expo-google-fonts/audiowide 0.4.1 |
+| Kafa Topu | `Lalezar_400Regular.ttf` | `OFL-lalezar.txt` | @expo-google-fonts/lalezar 0.4.1 |

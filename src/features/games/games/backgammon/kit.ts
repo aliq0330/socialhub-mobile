@@ -6,6 +6,7 @@ export type TavlaSound = 'tap' | 'turn' | 'checker' | 'dice' | 'capture' | 'home
 export const backgammonKit: KitSpec<TavlaSound> = {
   id: 'backgammon',
   is3d: true,
+  without: ['confirm'],
   options: [
     { key: 'view', kind: 'choice', options: ['seat', 'top'], default: 'seat' },
     { key: 'board', kind: 'choice', options: ['walnut', 'sedef', 'felt'], default: 'walnut' },

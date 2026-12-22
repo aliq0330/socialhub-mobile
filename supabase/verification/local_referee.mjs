@@ -86,6 +86,7 @@ const admin = async (sql) => { const { out, err } = await db().sql(sql); const c
 /** The network between the function and Supabase, answered by the database. The token is the user's id. */
 const http = async (input, init) => {
   const url = String(input);
+  if (url.startsWith('http://arena')) return new Response(JSON.stringify(arena.get(url.split('session=')[1]) ?? { over: false }));
   if (url.endsWith('/auth/v1/user')) return new Response(JSON.stringify({ id: init.headers.Authorization.slice(7) }));
   const fn = url.split('/rpc/')[1];
   const list = Object.entries(JSON.parse(init.body)).map(([k, v]) => `${k} => ${lit(v)}`).join(', ');
@@ -93,7 +94,9 @@ const http = async (input, init) => {
   const code = errCode(err);
   return code ? new Response(JSON.stringify({ message: code }), { status: 400 }) : new Response(out || 'null');
 };
-const ENV = { url: 'http://db', serviceKey: 'local' };
+/** The results the arena server would give (docs/ARENA.md), by session. */
+const arena = new Map();
+const ENV = { url: 'http://db', serviceKey: 'local', arena: 'http://arena' };
 async function referee(uid, room, action = null, id = randomUUID()) {
   const res = await handle(new Request('http://f', { method: 'POST', headers: { Authorization: `Bearer ${uid}` }, body: JSON.stringify(action ? { room, action, action_id: id } : { room }) }), ENV, http);
   return { status: res.status, ...(await res.json()) };
@@ -161,6 +164,16 @@ for (const g of games) {
     let stuck = 0;
     let waits = 0;
     let retried = false;
+    if (g.arena) {
+      // The match itself runs on the arena server; here only its result reaches the database.
+      const claim = { type: 'report', result: { over: true, score: [0, 9], won: 1, how: 'played', stats: {} } };
+      check('a report before the end changes nothing', (await referee(players[1], id, claim)).error === 'wrong_phase');
+      check('a player cannot move past the arena', (await referee(players[0], id, { type: 'win' })).error === 'invalid_action');
+      arena.set(v0.id, { over: true, score: [5, 2], won: 0, how: 'played', stats: { hits: [7, 8] } });
+      const both = await Promise.all(players.map((p) => referee(p, id, claim)));
+      check('both report at the same time: it is booked once', both.filter((x) => x.ok).length === 1, both.map((x) => x.error));
+      moves += 1;
+    }
     while (moves < 4000 && !refused) {
       let moved = false;
       let over = false;

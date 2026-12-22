@@ -75,3 +75,10 @@ export function nextScale(scale: number, fps: number, wanted: number): number | 
   if (fps >= wanted * 0.8 || scale <= 0.5) return null;
   return Math.max(0.5, Math.round((scale - 0.15) * 100) / 100);
 }
+
+/** The view of the picture in whole points, and its drawing buffer in real pixels. Worked out here because expo-gl never updates `gl.drawingBufferWidth` after a turned phone or another scale. */
+export function surfaceOf(size: { w: number; h: number }, scale: number, screenRatio: number): { w: number; h: number; pixelW: number; pixelH: number } {
+  const w = Math.max(1, Math.round(size.w * scale));
+  const h = Math.max(1, Math.round(size.h * scale));
+  return { w, h, pixelW: Math.round(w * screenRatio), pixelH: Math.round(h * screenRatio) };
+}

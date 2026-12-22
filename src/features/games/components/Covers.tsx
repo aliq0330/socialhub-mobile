@@ -23,6 +23,8 @@ export function gameCover(gameId: string, colors: ColorPalette): { color: string
     batak: { color: colors.covers.batak, icon: 'heart' },
     pool: { color: colors.covers.pool, icon: 'target' },
     golf: { color: colors.covers.golf, icon: 'pin' },
+    hockey: { color: colors.covers.hockey, icon: 'disc' },
+    headball: { color: colors.covers.headball, icon: 'football' },
     hoops: { color: colors.covers.hoops, icon: 'flame' },
     nightfall: { color: colors.covers.nightfall, icon: 'shield' },
   };

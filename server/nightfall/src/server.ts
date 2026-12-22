@@ -8,11 +8,13 @@ import { INDUSTRIAL_DISTRICT } from '../../../src/features/games/games/nightfall
 import { TICK_HZ } from '../../../src/features/games/games/nightfall/engine/movement.ts';
 import { getNav } from '../../../src/features/games/games/nightfall/engine/nav.ts';
 import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION } from '../../../src/features/games/games/nightfall/engine/protocol.ts';
+import { ArenaHub, MAX_ARENA_MESSAGE, supabaseAdmit } from './arena.ts';
 import { Hub } from './hub.ts';
 import type { Verifier } from './hub.ts';
 
 /**
  * NIGHTFALL server: one Node process, HTTP for health/status, WebSocket at /ws for the game. 30 Hz fixed tick.
+ * The same process runs the arena (Hava Hokeyi, Kafa Topu; docs/ARENA.md): WebSocket at /arena, results at /arena/result. 60 Hz.
  * Environment: PORT (Render sets it), SUPABASE_URL + SUPABASE_ANON_KEY (public values, optional: signed-in players are marked verified).
  * Docs: docs/NIGHTFALL-SERVER.md.
  */
@@ -49,6 +51,7 @@ const navNodes = getNav(INDUSTRIAL_DISTRICT).nodes.length;
 log(`walk graph: ${navNodes} nodes in ${Math.round(performance.now() - navStart)} ms`);
 
 const hub = new Hub(Date.now() & 0x7fffffff, verify, log);
+const arena = new ArenaHub(supabaseAdmit(SUPABASE_URL, SUPABASE_ANON_KEY));
 
 const http = createServer((req, res) => {
   const url = (req.url ?? '/').split('?')[0];
@@ -60,14 +63,31 @@ const http = createServer((req, res) => {
   }
   if (url === '/' || url === '/status') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ name: 'nightfall', protocol: PROTOCOL_VERSION, uptime: Math.round((Date.now() - started) / 1000), auth: verify !== null, ...hub.stats() }));
+    res.end(JSON.stringify({ name: 'nightfall', protocol: PROTOCOL_VERSION, uptime: Math.round((Date.now() - started) / 1000), auth: verify !== null, ...hub.stats(), arena: arena.stats() }));
+    return;
+  }
+  if (url === '/arena/result') {
+    // Who won is no secret; the id is a random uuid only the room and the referee know.
+    const session = new URL(req.url ?? '/', 'http://x').searchParams.get('session') ?? '';
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(arena.result(session)));
     return;
   }
   res.writeHead(404);
   res.end();
 });
 
-const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false });
+const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BYTES, perMessageDeflate: false });
+const ring = new WebSocketServer({ noServer: true, maxPayload: MAX_ARENA_MESSAGE, perMessageDeflate: false });
+http.on('upgrade', (req, socket, head) => {
+  const path = (req.url ?? '/').split('?')[0];
+  const to = path === '/ws' ? wss : path === '/arena' ? ring : null;
+  if (!to) {
+    socket.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n');
+    return;
+  }
+  to.handleUpgrade(req, socket, head, (ws) => to.emit('connection', ws, req));
+});
 const alive = new WeakMap<WebSocket, boolean>();
 
 wss.on('connection', (ws) => {
@@ -89,9 +109,27 @@ wss.on('connection', (ws) => {
   ws.on('error', () => hub.close(conn));
 });
 
+ring.on('connection', (ws) => {
+  alive.set(ws, true);
+  const conn = arena.open({
+    send: (data) => {
+      if (ws.readyState === ws.OPEN) ws.send(data);
+    },
+    close: (code, reason) => ws.close(code, reason),
+    buffered: () => ws.bufferedAmount,
+  });
+  ws.on('pong', () => alive.set(ws, true));
+  ws.on('message', (data, isBinary) => {
+    if (isBinary) return;
+    arena.message(conn, data.toString()).catch((e: unknown) => log(`arena message error ${String(e)}`));
+  });
+  ws.on('close', () => arena.close(conn));
+  ws.on('error', () => arena.close(conn));
+});
+
 // Dead sockets (phone lost signal without closing).
 const heartbeat = setInterval(() => {
-  for (const ws of wss.clients) {
+  for (const ws of [...wss.clients, ...ring.clients]) {
     if (!alive.get(ws)) {
       ws.terminate();
       continue;
@@ -120,6 +158,24 @@ const loop = setInterval(() => {
   if (now - next > STEP_MS * 10) next = now;
 }, 4);
 
+// The arena's own 60 Hz clock; it costs nothing while nobody plays.
+const ARENA_MS = 1000 / 60;
+let beat = performance.now();
+const arenaLoop = setInterval(() => {
+  const now = performance.now();
+  if (!arena.busy) {
+    beat = now;
+    return;
+  }
+  let n = 0;
+  while (now >= beat && n < 6) {
+    arena.tick();
+    beat += ARENA_MS;
+    n++;
+  }
+  if (now - beat > ARENA_MS * 12) beat = now;
+}, 4);
+
 setInterval(() => {
   const s = hub.stats();
   if (s.sockets || s.rooms) log(`stats rooms=${s.rooms} players=${s.players} matches=${s.matches} sockets=${s.sockets} ticks=${ticks} slow=${slowTicks}`);
@@ -131,8 +187,9 @@ http.listen(PORT, () => log(`nightfall server listening on :${PORT} (ws path /ws
 function shutdown(): void {
   log('shutting down');
   clearInterval(loop);
+  clearInterval(arenaLoop);
   clearInterval(heartbeat);
-  for (const ws of wss.clients) ws.close(1012, 'restart');
+  for (const ws of [...wss.clients, ...ring.clients]) ws.close(1012, 'restart');
   http.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 3000).unref();
 }

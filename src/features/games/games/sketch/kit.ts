@@ -6,6 +6,7 @@ export type SketchSound = 'tap' | 'turn' | 'draw' | 'swap' | 'guessed' | 'close'
 export const sketchKit: KitSpec<SketchSound> = {
   id: 'sketch',
   is3d: false,
+  without: ['confirm'],
   options: [
     { key: 'paper', kind: 'choice', options: ['white', 'dots', 'grid', 'kraft'], default: 'white' },
     { key: 'hand', kind: 'choice', options: ['right', 'left'], default: 'right' },

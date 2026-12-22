@@ -6,6 +6,7 @@ export type CategoriesSound = 'tap' | 'spin' | 'pen' | 'stamp' | 'bell' | 'good'
 export const categoriesKit: KitSpec<CategoriesSound> = {
   id: 'categories',
   is3d: false,
+  without: ['confirm'],
   options: [
     { key: 'paper', kind: 'choice', options: ['lined', 'grid', 'kraft'], default: 'lined' },
     { key: 'ink', kind: 'choice', options: ['blue', 'black', 'green', 'purple'], default: 'blue' },
