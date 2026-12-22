@@ -44,7 +44,7 @@ const PICTURES: Partial<Record<IconName, ArtName>> = {
   'receipt-outline': 'coins', coin: 'coins', 'trophy-outline': 'trophy', 'podium-outline': 'trophy', chart: 'trophy',
   'calendar-outline': 'calendar', calendar: 'calendar', 'notifications-outline': 'bell', bell: 'bell',
   'newspaper-outline': 'photo', 'images-outline': 'photo',
-  'chatbubbles-outline': 'talk', 'chatbubble-outline': 'talk', 'mail-open-outline': 'talk', mail: 'talk', messages: 'talk', chat: 'talk', 'mic-outline': 'talk',
+  'chatbubbles-outline': 'talk', 'chatbubble-outline': 'talk', 'mail-open-outline': 'talk', mail: 'talk', messages: 'talk', 'mic-outline': 'talk',
 };
 
 interface EmptyStateProps {
