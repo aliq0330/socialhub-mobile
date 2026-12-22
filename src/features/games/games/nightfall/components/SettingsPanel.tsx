@@ -124,6 +124,7 @@ export function SettingsPanel({ initial = 'graphics' }: { initial?: Section }) {
             </View>
           </ListGroup>
           <ListGroup>
+            <SliderRow label={t('nightfall.settings.brightness')} value={g.brightness} lo={0} hi={1} step={0.05} text={pct(g.brightness)} onChange={(v) => gfxKeep({ brightness: v })} />
             <SliderRow label={t('nightfall.settings.renderScale')} value={g.renderScale} lo={0.5} hi={1} step={0.05} text={pct(g.renderScale)} onChange={(v) => gfx({ renderScale: v })} />
             <View style={styles.pad}>
               <Text variant="body">{t('nightfall.settings.shadows')}</Text>
@@ -143,6 +144,7 @@ export function SettingsPanel({ initial = 'graphics' }: { initial?: Section }) {
             <SliderRow label={t('nightfall.settings.dynamicLights')} value={g.dynamicLights} lo={0} hi={8} step={1} text={formatNumber(g.dynamicLights)} onChange={(v) => gfx({ dynamicLights: Math.round(v) })} />
             <SliderRow label={t('nightfall.settings.viewDistance')} value={g.viewDistance} lo={50} hi={160} step={5} text={t('nightfall.stat.meters', { n: Math.round(g.viewDistance) })} onChange={(v) => gfx({ viewDistance: v })} />
             <ToggleRow title={t('nightfall.settings.reflections')} value={g.reflections} onChange={(v) => gfx({ reflections: v })} />
+            <ToggleRow title={t('nightfall.settings.postEffects')} value={g.effects} onChange={(v) => gfx({ effects: v })} />
             <ToggleRow title={t('nightfall.settings.antialias')} value={g.antialias} onChange={(v) => gfx({ antialias: v })} />
           </ListGroup>
           <ListGroup title={t('nightfall.settings.fpsCap')}>
@@ -201,6 +203,7 @@ export function SettingsPanel({ initial = 'graphics' }: { initial?: Section }) {
           <SliderRow label={t('nightfall.settings.effects')} value={s.audio.effects} lo={0} hi={1} step={0.05} text={pct(s.audio.effects)} onChange={(v) => aud({ effects: v })} />
           <SliderRow label={t('nightfall.settings.ambience')} value={s.audio.ambience} lo={0} hi={1} step={0.05} text={pct(s.audio.ambience)} onChange={(v) => aud({ ambience: v })} />
           <SliderRow label={t('nightfall.settings.ui')} value={s.audio.ui} lo={0} hi={1} step={0.05} text={pct(s.audio.ui)} onChange={(v) => aud({ ui: v })} />
+          <SliderRow label={t('nightfall.settings.music')} value={s.audio.music} lo={0} hi={1} step={0.05} text={pct(s.audio.music)} onChange={(v) => aud({ music: v })} />
         </ListGroup>
       ) : null}
 
@@ -217,6 +220,7 @@ export function SettingsPanel({ initial = 'graphics' }: { initial?: Section }) {
           </View>
           <SliderRow label={t('nightfall.settings.crosshairSize')} value={s.gameplay.crosshairSize} lo={0.5} hi={2} step={0.05} text={mult(s.gameplay.crosshairSize)} onChange={(v) => play({ crosshairSize: v })} />
           <ToggleRow title={t('nightfall.settings.showMinimap')} value={s.gameplay.showMinimap} onChange={(v) => play({ showMinimap: v })} />
+          {Platform.OS !== 'web' ? <ToggleRow title={t('nightfall.settings.haptics')} value={s.gameplay.haptics} onChange={(v) => play({ haptics: v })} /> : null}
         </ListGroup>
       ) : null}
 

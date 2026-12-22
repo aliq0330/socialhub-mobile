@@ -8,6 +8,7 @@ import { translate, useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   bar: {
+    alignSelf: 'stretch' as const,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: t.spacing.sm,

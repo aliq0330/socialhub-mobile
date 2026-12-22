@@ -1,47 +1,34 @@
-import type { Rect, Seat } from '../types.ts';
+import type { RaisedArea, Seat } from '../types.ts';
+
+import { ring } from './builder.ts';
 
 /**
- * The spatial data of the shopping mall that the walking engine needs: its solid pieces and its seats.
- * The 3D decoration (`rendering/three/decor/shoppingMall.ts`) is drawn around exactly these numbers.
- * The mall is 44 m by 30 m: three shops along the north wall (clothing, food court, electronics) and two along the south wall (books, sports) with the entrance hall between them,
- * the fountain in the middle, two kiosks, four big planters, the information desk by the door and an escalator in the north-east corridor.
- * Five benches face the fountain and four chairs stand at the two food-court tables in front of the food shop.
+ * Seats and floors of the shopping mall (44 m by 30 m): the entrance at -z, the fountain, shops along both sides, and two escalators that people really ride up to the
+ * food floor (4.2 m up, over the shops at +z). The galleries of the other floors are scenery. The building is tools/venues/scenes/shopping_mall.py.
  */
+export const MALL_FLOOR = 4.2;
+/** The food floor begins here. */
+export const MALL_EDGE = 7;
+/** Two lanes side by side, from z = -1 up to the edge. */
+export const MALL_ESCALATOR = { half: 1.55, bottom: -1 } as const;
+export const MALL_FOUNTAIN = { x: 0, z: -7 } as const;
+export const MALL_TABLES: ReadonlyArray<readonly [number, number]> = [[-15.5, 10.4], [-10.8, 9.6], [-6.2, 10.6], [6.2, 10.6], [10.8, 9.6], [15.5, 10.4]];
 
-const rect = (cx: number, cz: number, w: number, d: number): Rect => ({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 });
-
-/** The five shops: centre x and z, 8 m wide and 4.8 m deep; the northern ones stop 0.2 m short of the wall, the southern ones likewise. */
-export const MALL_SHOPS: ReadonlyArray<{ id: string; x: number; z: number }> = [
-  { id: 'clothing', x: -14, z: 12.4 },
-  { id: 'food', x: 0, z: 12.4 },
-  { id: 'tech', x: 14, z: 12.4 },
-  { id: 'books', x: -14, z: -12.4 },
-  { id: 'sports', x: 14, z: -12.4 },
-];
-export const MALL_SHOP = { w: 8, d: 4.8 } as const;
-export const MALL_FOUNTAIN = { x: 0, z: 0, size: 3.6 } as const;
-export const MALL_KIOSKS: ReadonlyArray<readonly [number, number]> = [[-9, 2], [9, 2]];
-export const MALL_PLANTERS: ReadonlyArray<readonly [number, number]> = [[-6, 6], [6, 6], [-6, -6], [6, -6]];
-export const MALL_INFO = { x: 6.5, z: -12.6, w: 2.4, d: 1.0 } as const;
-export const MALL_ESCALATOR = { x: 7, z: 12.4, w: 2.6, d: 4.6 } as const;
-export const MALL_TABLES: ReadonlyArray<readonly [number, number]> = [[-2.2, 7.6], [2.2, 7.6]];
-
-export const MALL_COLLIDERS: readonly Rect[] = [
-  ...MALL_SHOPS.map((s) => rect(s.x, s.z, MALL_SHOP.w, MALL_SHOP.d)),
-  rect(MALL_FOUNTAIN.x, MALL_FOUNTAIN.z, MALL_FOUNTAIN.size, MALL_FOUNTAIN.size),
-  ...MALL_KIOSKS.map(([x, z]) => rect(x, z, 2.4, 1.2)),
-  ...MALL_PLANTERS.map(([x, z]) => rect(x, z, 1.2, 1.2)),
-  rect(MALL_INFO.x, MALL_INFO.z, MALL_INFO.w, MALL_INFO.d),
-  rect(MALL_ESCALATOR.x, MALL_ESCALATOR.z, MALL_ESCALATOR.w, MALL_ESCALATOR.d),
-  ...MALL_TABLES.map(([x, z]) => rect(x, z, 0.9, 0.9)),
+export const MALL_RAISED: readonly RaisedArea[] = [
+  { rect: { minX: -MALL_ESCALATOR.half, maxX: MALL_ESCALATOR.half, minZ: MALL_EDGE, maxZ: 15 }, height: MALL_FLOOR, ramp: MALL_EDGE - MALL_ESCALATOR.bottom },
+  { rect: { minX: -22, maxX: 22, minZ: MALL_EDGE + 0.02, maxZ: 15 }, height: MALL_FLOOR, ramp: 0.02 },
 ];
 
-/** Benches `b1`–`b5` facing the fountain (north), food-court chairs `f1`–`f4` facing their table. */
 export function mallSeats(): Seat[] {
   const seats: Seat[] = [];
-  for (let i = 0; i < 5; i += 1) seats.push({ id: `b${i + 1}`, x: -8 + i * 4, z: -3, rot: 0, zoneId: 'benches' });
-  MALL_TABLES.forEach(([x, z], t) => {
-    seats.push({ id: `f${t * 2 + 1}`, x: x - 0.9, z, rot: Math.PI / 2, zoneId: 'food-court' }, { id: `f${t * 2 + 2}`, x: x + 0.9, z, rot: -Math.PI / 2, zoneId: 'food-court' });
+  // benches round the planted islands of the ground floor
+  [-1, 1].forEach((s, k) => {
+    [[-10.4, 1], [-3.2, 2]].forEach(([z, n]) => {
+      seats.push({ id: `b${k * 4 + n! * 2 - 1}`, x: s * 6.2, z: z! - 0.4, rot: (-s * Math.PI) / 2, zoneId: 'benches' }, { id: `b${k * 4 + n! * 2}`, x: s * 6.2, z: z! + 0.4, rot: (-s * Math.PI) / 2, zoneId: 'benches' });
+    });
   });
+  MALL_TABLES.forEach(([x, z], t) => seats.push(...ring(`f${t + 1}`, x, z, [[-0.62, -0.62], [0.62, -0.62], [-0.62, 0.62], [0.62, 0.62]], 'food-court', true)));
+  // the lounge by the west shops
+  seats.push({ id: 'l1', x: -11.6, z: 2.9, rot: 0, zoneId: 'lounge' }, { id: 'l2', x: -10.6, z: 2.9, rot: 0, zoneId: 'lounge' }, { id: 'l3', x: -11.6, z: 5.5, rot: Math.PI, zoneId: 'lounge' }, { id: 'l4', x: -10.6, z: 5.5, rot: Math.PI, zoneId: 'lounge' });
   return seats;
 }

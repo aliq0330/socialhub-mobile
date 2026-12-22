@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * Small textures drawn in code (no image decoding needed on phones): soft glow, smoke puff, spark, muzzle flash star and the
- * window pattern of the distant city. DataTextures upload the same in expo-gl and browsers.
+ * Small textures drawn in code (no image decoding needed on phones): soft glow, smoke puff and muzzle flash star. DataTextures upload the same in expo-gl and browsers.
  */
 function make(size: number, fn: (u: number, v: number) => [number, number, number, number]): THREE.DataTexture {
   const data = new Uint8Array(size * size * 4);
@@ -55,43 +54,59 @@ function build() {
     const a = Math.max(0, 1 - d) ** 1.5 * (0.55 + 0.45 * n);
     return [1, 1, 1, a];
   });
-  const flash = make(64, (u, v) => {
+  // Muzzle flash: a ragged burst with a white-hot middle, a few uneven tongues of flame and soft edges.
+  const flash = make(128, (u, v) => {
     const x = u - 0.5;
     const y = v - 0.5;
     const d = Math.hypot(x, y) * 2;
-    const ang = Math.atan2(y, x);
-    const star = Math.pow(Math.abs(Math.cos(ang * 3)), 8) * 0.8;
-    const a = Math.max(0, 1 - d / (0.35 + star)) ** 1.6;
-    return [1, 0.85 + 0.15 * (1 - d), 0.55 + 0.4 * (1 - d), a];
+    const ang = Math.atan2(y, x) / Math.PI + 1; // 0..2
+    const ring = (k: number, s: number) => {
+      const p = ang * k * 0.5;
+      const i = Math.floor(p);
+      const t = p - i;
+      const e = t * t * (3 - 2 * t);
+      return hash(i % k, s) * (1 - e) + hash((i + 1) % k, s) * e;
+    };
+    const reach = 0.16 + 0.5 * ring(9, 3) ** 2.4 + 0.24 * ring(23, 8) ** 2;
+    const n = 0.7 + 0.3 * noise(u * 14, v * 14);
+    const flame = Math.max(0, 1 - d / reach) ** 1.25 * n;
+    const core = Math.max(0, 1 - d / 0.24) ** 1.5;
+    const a = Math.min(1, flame * 1.1 + core) * Math.min(1, (1 - d) * 5);
+    return [1, 0.62 + 0.38 * Math.min(1, core * 1.6 + flame * 0.3), 0.3 + 0.7 * core, Math.max(0, a)];
   });
-  // Distant city: rows of windows, some lit.
-  const city = make(128, (u, v) => {
-    const wx = Math.floor(u * 32);
-    const wy = Math.floor(v * 64);
-    const inX = (u * 32) % 1 > 0.3;
-    const inY = (v * 64) % 1 > 0.35;
-    const lit = hash(wx, wy) > 0.72;
-    const warm = hash(wy, wx) > 0.4;
-    if (inX && inY && lit) return warm ? [1, 0.78, 0.45, 1] : [0.7, 0.85, 1, 1];
-    return [0.025, 0.03, 0.045, 1];
-  });
-  city.wrapS = THREE.RepeatWrapping;
-  city.wrapT = THREE.RepeatWrapping;
-  city.magFilter = THREE.NearestFilter;
-  // Ground decals: a dark wet blotch for puddles (alpha falls off at the rim).
-  const puddle = make(64, (u, v) => {
+  // Fire: a billowing cloud with bright folds and dark gaps, so many of them together boil instead of melting into one ball.
+  const flame = make(128, (u, v) => {
     const d = Math.hypot(u - 0.5, v - 0.5) * 2;
-    const n = noise(u * 5 + 3, v * 5) * 0.35;
-    const a = Math.max(0, Math.min(1, (1 - d - n * 0.5) * 4));
-    return [1, 1, 1, a];
+    const wx = noise(u * 5 + 3, v * 5) - 0.5;
+    const wy = noise(u * 5, v * 5 + 7) - 0.5;
+    const n = noise((u + wx * 0.3) * 7, (v + wy * 0.3) * 7) * 0.55 + noise((u + wx * 0.2) * 16, (v + wy * 0.2) * 16) * 0.3 + noise(u * 34, v * 34) * 0.15;
+    const fold = Math.max(0, 1 - Math.abs(n - 0.5) * 3.4);
+    const edge = Math.max(0, 1 - d - (n - 0.45) * 0.9);
+    const a = Math.min(1, edge * 2.4) * (0.12 + 0.88 * fold ** 1.6);
+    return [1, 0.75 + 0.25 * fold, 0.5 + 0.5 * fold, Math.max(0, a) * Math.min(1, (1 - d) * 4)];
   });
-  // Light streak on wet asphalt (reflection of a lamp): soft vertical bar.
-  const streak = make(64, (u, v) => {
-    const x = Math.abs(u - 0.5) * 2;
-    const a = Math.max(0, 1 - x) ** 2 * Math.sin(v * Math.PI) ** 0.8;
-    return [1, 1, 1, a];
+  // Bullet hole: a dark pit, a bright chipped rim and fine cracks. Scorch: soot thrown outward by an explosion.
+  const hole = make(64, (u, v) => {
+    const x = u - 0.5;
+    const y = v - 0.5;
+    const ang = Math.atan2(y, x);
+    const d = Math.hypot(x, y) * 2 * (1 + 0.22 * (noise(ang * 2.2 + 9, 3) - 0.5));
+    const pit = Math.max(0, 1 - d / 0.24) ** 0.5;
+    const chip = Math.max(0, 1 - Math.abs(d - 0.34) / 0.16) * (0.4 + 0.6 * noise(u * 18, v * 18));
+    const crack = Math.max(0, 1 - Math.abs(Math.sin(ang * 3.5 + noise(d * 5, 1) * 2)) * 14 * d) * Math.max(0, 0.95 - d) * 0.8;
+    const c = pit > 0.05 ? 0.02 : 0.5 * chip;
+    return [c, c, c, Math.min(1, pit * 1.3 + chip * 0.75 + crack)];
   });
-  return { glow, smoke, flash, city, puddle, streak };
+  const scorch = make(128, (u, v) => {
+    const x = u - 0.5;
+    const y = v - 0.5;
+    const ang = Math.atan2(y, x);
+    const d = Math.hypot(x, y) * 2;
+    const ray = 0.55 + 0.45 * noise(Math.cos(ang) * 7 + 20, Math.sin(ang) * 7 + 20);
+    const a = Math.max(0, 1 - d / ray) ** 0.8 * (0.6 + 0.4 * noise(u * 22, v * 22));
+    return [0.012, 0.011, 0.012, Math.min(1, a * 1.25)];
+  });
+  return { glow, smoke, flash, flame, hole, scorch };
 }
 
 export function proceduralTextures() {

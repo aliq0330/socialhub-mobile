@@ -1,54 +1,39 @@
-import type { Rect, Seat } from '../types.ts';
+import type { RaisedArea, Seat } from '../types.ts';
+
+import { ring } from './builder.ts';
 
 /**
- * The spatial data of the park that the walking engine needs: its solid pieces and its ten seats.
- * The 3D decoration (`rendering/three/decor/park.ts`) is drawn around exactly these numbers.
- * The park is 50 m by 50 m inside a 3 m belt of forest on all four sides (the gate in the south is the only gap): a fountain plaza in the middle, the pond in the north-west
- * with a bench beside it, a gazebo with four benches in the north-east, a playground in the south-east, a picnic table and a chess table on the lawn, four big oaks.
+ * Seats and raised places of the park (50 m by 50 m): the gate and a blossom avenue at -z, the fountain square in the middle, the pond with its stream and bridge in the
+ * north-west, the pavilion in the north-east, the playground in the south-east and the picnic lawn in the west. The scenery is tools/venues/scenes/park.py.
  */
+export const PARK_FOUNTAIN = { x: 0, z: 1 } as const;
+export const PARK_PAVILION = { x: 13, z: 12 } as const;
+export const PARK_CHESS = { x: 11, z: -1.6 } as const;
+export const PARK_PICNIC: ReadonlyArray<readonly [string, number, number]> = [['n', -16.5, -5], ['m', -12, -9.5]];
+/** The bridge over the stream: people walk over it along x. */
+export const PARK_BRIDGE = { x: -14, z: 19.4, half: 0.7, side: 2.1, width: 2.4, height: 0.5 } as const;
 
-const rect = (cx: number, cz: number, w: number, d: number): Rect => ({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 });
-
-export const PARK_BELT = 3;
-export const PARK_POND = { x: -11, z: 10, w: 12, d: 9 } as const;
-export const PARK_FOUNTAIN = { x: 0, z: 2, size: 3 } as const;
-export const PARK_GAZEBO = { x: 12, z: 12 } as const;
-export const PARK_PICNIC = { x: -16, z: -6, w: 2.2, d: 0.9 } as const;
-export const PARK_CHESS = { x: 10, z: -2 } as const;
-export const PARK_OAKS: ReadonlyArray<readonly [number, number]> = [[-6, -8], [19, 2], [-19, 16], [4, 17]];
-
-export const PARK_COLLIDERS: readonly Rect[] = [
-  // the forest belt (it stops 0.1 m short of the boundary: a collider touching the boundary would be drawn as an outer wall)
-  rect(-23.4, 0, PARK_BELT, 49.8),
-  rect(23.4, 0, PARK_BELT, 49.8),
-  rect(0, 23.4, 43.8, PARK_BELT),
-  rect(-11.95, -23.4, 19.9, PARK_BELT),
-  rect(11.95, -23.4, 19.9, PARK_BELT),
-  rect(PARK_POND.x, PARK_POND.z, PARK_POND.w, PARK_POND.d),
-  rect(PARK_FOUNTAIN.x, PARK_FOUNTAIN.z, PARK_FOUNTAIN.size, PARK_FOUNTAIN.size),
-  rect(PARK_GAZEBO.x, PARK_GAZEBO.z, 1.0, 1.0), // the round table inside the gazebo
-  rect(12, -10, 1.0, 3.4), // the slide
-  rect(17, -12, 0.4, 4.2), // the swing frame
-  rect(17.5, -6, 2, 2), // the climbing frame
-  rect(PARK_PICNIC.x, PARK_PICNIC.z, PARK_PICNIC.w, PARK_PICNIC.d),
-  rect(PARK_CHESS.x, PARK_CHESS.z, 1.0, 1.0),
-  ...PARK_OAKS.map(([x, z]) => rect(x, z, 0.8, 0.8)),
+export const PARK_RAISED: readonly RaisedArea[] = [
+  { rect: { minX: PARK_BRIDGE.x - PARK_BRIDGE.half, maxX: PARK_BRIDGE.x + PARK_BRIDGE.half, minZ: PARK_BRIDGE.z - 1.2, maxZ: PARK_BRIDGE.z + 1.2 }, height: PARK_BRIDGE.height, ramp: 0.02, sideRamp: PARK_BRIDGE.side },
+  { rect: { minX: PARK_PAVILION.x - 2.9, maxX: PARK_PAVILION.x + 2.9, minZ: PARK_PAVILION.z - 2.9, maxZ: PARK_PAVILION.z + 2.9 }, height: 0.16, ramp: 0.35, sideRamp: 0.35 },
 ];
 
-/** Gazebo benches `b1`–`b4` facing the middle, picnic seats `n1`–`n4`, pond bench `w1`–`w2`. */
 export function parkSeats(): Seat[] {
-  const g = PARK_GAZEBO;
-  const p = PARK_PICNIC;
-  return [
-    { id: 'b1', x: g.x, z: g.z - 2.2, rot: 0, zoneId: 'pavilion' },
-    { id: 'b2', x: g.x, z: g.z + 2.2, rot: Math.PI, zoneId: 'pavilion' },
-    { id: 'b3', x: g.x - 2.2, z: g.z, rot: Math.PI / 2, zoneId: 'pavilion' },
-    { id: 'b4', x: g.x + 2.2, z: g.z, rot: -Math.PI / 2, zoneId: 'pavilion' },
-    { id: 'n1', x: p.x - 0.8, z: p.z - 0.95, rot: 0, zoneId: 'lawn' },
-    { id: 'n2', x: p.x + 0.8, z: p.z - 0.95, rot: 0, zoneId: 'lawn' },
-    { id: 'n3', x: p.x - 0.8, z: p.z + 0.95, rot: Math.PI, zoneId: 'lawn' },
-    { id: 'n4', x: p.x + 0.8, z: p.z + 0.95, rot: Math.PI, zoneId: 'lawn' },
-    { id: 'w1', x: PARK_POND.x - 1.4, z: PARK_POND.z - 5.6, rot: 0, zoneId: 'pond' },
-    { id: 'w2', x: PARK_POND.x + 1.4, z: PARK_POND.z - 5.6, rot: 0, zoneId: 'pond' },
-  ];
+  const g = PARK_PAVILION;
+  const seats: Seat[] = [];
+  // benches around the fountain square, two places each
+  for (const [k, deg] of [45, 90, 135, 225, 270, 315].entries()) {
+    const a = (deg * Math.PI) / 180;
+    for (const s of [-1, 1]) {
+      seats.push({ id: `q${k + 1}-${s < 0 ? 1 : 2}`, x: PARK_FOUNTAIN.x + Math.sin(a) * 6.1 + Math.cos(a) * 0.36 * s, z: PARK_FOUNTAIN.z + Math.cos(a) * 6.1 - Math.sin(a) * 0.36 * s, rot: a + Math.PI, zoneId: 'square' });
+    }
+  }
+  seats.push(...ring('b', g.x, g.z, [[-1.5, -1.5], [1.5, -1.5], [-1.5, 1.5], [1.5, 1.5]], 'pavilion', true));
+  for (const [id, x, z] of PARK_PICNIC) seats.push(...ring(id, x, z, [[-0.7, -0.88], [0.7, -0.88], [-0.7, 0.88], [0.7, 0.88]], 'lawn'));
+  // by the water
+  seats.push({ id: 'w1', x: -12.9, z: 4.1, rot: 0, zoneId: 'pond' }, { id: 'w2', x: -12.2, z: 4.1, rot: 0, zoneId: 'pond' }, { id: 'w3', x: -16.9, z: 4.4, rot: 0.2, zoneId: 'pond' }, { id: 'w4', x: -16.2, z: 4.26, rot: 0.2, zoneId: 'pond' });
+  seats.push(...ring('game', PARK_CHESS.x, PARK_CHESS.z, [[0, -0.92], [-0.92, 0], [0.92, 0], [0, 0.92]], 'lawn', true));
+  // parents by the playground
+  seats.push({ id: 'y1', x: 11.1, z: -13.9, rot: Math.PI / 2, zoneId: 'playground' }, { id: 'y2', x: 11.1, z: -13.2, rot: Math.PI / 2, zoneId: 'playground' });
+  return seats;
 }

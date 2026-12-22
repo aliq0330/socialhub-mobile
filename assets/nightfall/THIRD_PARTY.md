@@ -1,14 +1,20 @@
 # NIGHTFALL: third-party assets and licences
 
-Every file under `assets/nightfall/` comes from a source listed here. All sources are **CC0 1.0 (public domain dedication)**: no attribution
-is required, it is given anyway. Nothing was taken from another game. The source files are not committed; only the built output is.
-Rebuild: `tools/nightfall/build_models.mjs`, `tools/nightfall/build_textures.py`, `tools/nightfall/build_audio.py` (each file's header says how).
-Checked on 2026-12-18 (each licence was read on the source page or in the pack's `License.txt`).
+Every file under `assets/nightfall/` comes from a source listed here. All outside sources are **CC0 1.0 (public domain dedication)**: no attribution
+is required, it is given anyway; the rest is this project's own work. Nothing was taken from another game. The source files are not committed; only the built output is.
+Rebuild: `tools/nightfall/build_models.mjs`, `tools/nightfall/build_textures.py`, `tools/nightfall/build_audio.py`, then
+`tools/nightfall/build_sound_design.py`; `build_soldiers.mjs`, `build_soldier_textures.py`; `bake_light.mts`, then `build_pictures.py` (each file's header says how).
+Checked on 2026-12-18, the soldiers on 2026-12-22 (each licence was read on the source page or in the pack's `License.txt`).
 
 ## 3D models (`models/`)
 | Output | Source | Author | Where | Licence |
 | --- | --- | --- | --- | --- |
-| `soldier.glb` (both teams, recoloured at run time) | "Ultimate Modular Characters", character `Swat` (glTF, 62-joint skeleton, 15 of its 24 clips kept) | Quaternius | https://quaternius.com/packs/ultimatemodularcharacters.html (Google Drive folder linked there) | CC0 1.0 (pack `License.txt`) |
+| `soldiers/sentinel.glb`, `sentinel_*.jpg` (defenders) | "Frontline Sentinel", task `01a29c56-5597-7537-b102-b5b148d3ef92`, remesh `01a29c61-782e-7461-897f-3672341b18a3`, rig `01a29c62-1e67-772b-98dd-c96053b032ee` | the owner, with Meshy | https://www.meshy.ai (the owner's workspace; Meshy reports the licence of each task as `cc0`) | CC0 1.0 |
+| `soldiers/visor.glb`, `visor_*.jpg` (defenders) | "soldier_textured", task `01a29c5a-b352-74f8-950e-151785a3c734`, remesh `01a29c63-50da-77a5-9e58-cd1c001a2e12`, rigged on Meshy | the owner, with Meshy | https://www.meshy.ai (the owner's workspace; Meshy reports the licence of each task as `cc0`) | CC0 1.0 |
+| `soldiers/balaclava.glb`, `balaclava_*.jpg` (attackers) | "tr_soldier_3d", task `01a29c5d-2b4f-752d-8c84-efd9a028a98b`, remesh `01a29c63-50bd-74c6-b988-53f03670cbf2`, rigged on Meshy | the owner, with Meshy | https://www.meshy.ai (the owner's workspace; Meshy reports the licence of each task as `cc0`) | CC0 1.0 |
+| `soldiers/shemagh.glb`, `shemagh_*.jpg` (attackers) | "Tactical Survivor", task `01a29c5c-6a1f-724e-8381-17d4f0ff4fd2`, remesh `01a29c63-50c8-7594-9cc6-1fbd4f50eb19`, rigged on Meshy | the owner, with Meshy | https://www.meshy.ai (the owner's workspace; Meshy reports the licence of each task as `cc0`) | CC0 1.0 |
+| `soldiers/arms_defenders.glb`, `soldiers/arms_attackers.glb` + `arms_*.jpg` (first person) | the arms of `visor` and `shemagh`, cut out | the owner, with Meshy | https://www.meshy.ai (the owner's workspace; Meshy reports the licence of each task as `cc0`) | CC0 1.0 |
+| `soldiers/clips.glb`, `clips.json` | movements from Meshy's animation library (actions 98, 170, 183, 184, 233, 234, 258, 511, 524) on the sentinel's rig; the rest of the poses are made in code | the owner, with Meshy | https://www.meshy.ai (the owner's workspace; Meshy reports the licence of each task as `cc0`) | CC0 1.0 |
 | `weapons/volk.glb` (AK-style) | "Ultimate Gun Pack", `AssaultRifle_2` | Quaternius | https://quaternius.com/packs/ultimategun.html | CC0 1.0 (pack `License.txt`) |
 | `weapons/talon.glb` (M4-style) | same pack, `AssaultRifle2_2` | Quaternius | same | CC0 1.0 |
 | `weapons/hornet.glb` (SMG) | same pack, `SubmachineGun_5` | Quaternius | same | CC0 1.0 |
@@ -34,10 +40,15 @@ Weapon names in the game (Volk, Talon, Hornet, Longbow, Breacher, Viper, Judge) 
 | `rust` | Rust004 |
 | `wood` | Planks021 |
 | `tiles` | Facade001 |
+Own work of this project (no outside source): `light_lamp`, `light_sky`, `light.json` (the light of the map, `bake_light.mts`), `sky`, `windows`,
+`decals`, `grime` (`build_pictures.py`), and `hero.jpg` (a picture of the game itself).
 Pages: `https://ambientcg.com/view?id=<set>`. Colour (`_c`) and OpenGL normal (`_n`) maps, 512 px and 256 px (`_lo`).
 
 ## Sounds (`audio/`), Freesound, every clip CC0 1.0
 Downloaded as Freesound's high-quality previews, cut and levelled by `tools/nightfall/build_audio.py`; spatial sounds have `_l`/`_c`/`_r` stereo files.
+`tools/nightfall/build_sound_design.py` then adds a low body, a sharper start and the echo of a street to the shots, the explosion, steps, landing and
+impacts. **Own work of this project, synthesised without samples:** `music_menu`, `music_tension`, `round_start`, `kill_confirm`, `hit_tick`,
+`hit_head`, `heartbeat`, `ear_ring`, `whiz_1`, `whiz_2`; `hurt_1`, `hurt_2` add synthesis to `hit_flesh` below.
 | Output | Original | Page | Licence |
 | --- | --- | --- | --- |
 | `beep` | "Digital watch beep" by cb9382 | [freesound.org/s/875010](https://freesound.org/s/875010/) | CC0 1.0 |

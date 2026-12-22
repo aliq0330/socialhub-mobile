@@ -139,7 +139,7 @@ mini harita, kontrol noktası, drift, geri sayım); kovalayan kamera; modüler d
 (`src/features/games/games/subway/`).
 
 ## İlerleme günlüğü (en yeni üstte)
-- 2026-12-22: **Görünüm, ses ve kamera baştan** (PROJECT_PROGRESS.md 10ct, `docs/RACING-GAME.md` §13): Kenney arabaları ve sesleri kalktı, gerçek dokulu araçlar ve pistler geldi, post-processing var. Telefonda denenmedi.
+- 2026-12-22: **Görünüm, ses ve kamera baştan** (PROJECT_PROGRESS.md 10cv, `docs/RACING-GAME.md` §13): Kenney arabaları ve sesleri kalktı, gerçek dokulu araçlar ve pistler geldi, post-processing var. Telefonda denenmedi.
 - 2026-12-12: **Faz 6 + 7 birleşti.** PR [#67](https://github.com/aliq0330/socialhub-mobile/pull/67) **MERGED** (`d4c3593`; CI, Web, Deploy yeşil; Deploy günlüğünde "Applying migration 20261215000000_racing_rewards.sql", "Deployed Functions ... racing-verify", EAS `preview` "Published!"). Yönetim API'si merge sonrası da "JWT could not be decoded": canlı test yapılamadı. Sıradaki: token çalışınca canlı ödül testi; sahibin iPhone'da `docs/RACING-DEVICE-TEST.md` listesini doldurması.
 - 2026-12-12: **Faz 6 + 7 tek PR'da** (sahibin isteği "Kalan 2 fazı beraber yap ve merge et"). Ödüller sunucuda (yerel 94/94), yatay ekran, performans, kota tahmini, cihaz listesi. `npm test` 1095/1095, i18n 63/63. Telefon testi ve canlı test yok (yönetim token'ı çalışmadı). 
 - 2026-12-12: **Faz 5 bitti.** PR #65 MERGED (`69a74a6`); CI, Web, Deploy yeşil; Deploy'da migration yok ("Remote database is up to date"), EAS `preview` "Published!". Sıradaki: **Faz 6** (ödüller: XP/coin/açılan içerik, sunucu sonucundan SQL'de). Sahibin iPhone'da yeni arabaları ve sesleri denemesi bekleniyor.

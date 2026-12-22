@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
@@ -22,6 +22,8 @@ interface SheetProps {
   children: ReactNode;
   /** Dim the content behind (default). The 3D room passes false so the world stays visible. */
   dim?: boolean;
+  /** On a low landscape screen the content scrolls inside the sheet. Leave it off when the content is itself a list. */
+  scroll?: boolean;
   /** The drawn sheet is at least this high (the fixed sheet heights of the design). */
   minHeight?: number;
 }
@@ -32,8 +34,20 @@ interface SheetProps {
  * With the native iOS look on (Settings), it is a real UIKit form sheet instead (`NativeSheet`); if that fails it falls back to the drawn one.
  * A sheet that must leave the world visible (`dim={false}`, the 3D room) always stays the drawn one.
  */
-export function Sheet(props: SheetProps) {
+export function Sheet({ scroll, children, ...rest }: SheetProps) {
   const native = useNativeUiActive();
+  const low = useLowScreen();
+  const props = {
+    ...rest,
+    children:
+      scroll && low ? (
+        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled">
+          {children}
+        </ScrollView>
+      ) : (
+        children
+      ),
+  };
   if (!native || props.dim === false) return <DrawnSheet {...props} />;
   return (
     <NativeUiBoundary fallback={<DrawnSheet {...props} />} onError={disableNativeUi}>
@@ -44,10 +58,18 @@ export function Sheet(props: SheetProps) {
   );
 }
 
+/** A phone held sideways: low and wide. */
+function useLowScreen(): boolean {
+  const { width, height } = useWindowDimensions();
+  return width > height && height < 600;
+}
+
 function DrawnSheet({ visible, title, onClose, children, dim = true, minHeight }: SheetProps) {
   const t = useT();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  // a landscape screen is low and wide: the sheet uses more of its height and stays a readable column in the middle
+  const wide = useLowScreen();
   return (
     <Modal
       visible={visible}
@@ -63,9 +85,9 @@ function DrawnSheet({ visible, title, onClose, children, dim = true, minHeight }
           onPress={onClose}
           accessibilityLabel={t('common.shared.close')}
         >
-          <Pressable onPress={() => undefined} style={{ maxHeight: '82%' }}>
+          <Pressable onPress={() => undefined} style={wide ? { maxHeight: '94%', width: '100%', maxWidth: 560, alignSelf: 'center' } : { maxHeight: '82%' }}>
             <View
-              style={{ flexShrink: 1, minHeight, backgroundColor: colors.background, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 8, gap: 12 }}
+              style={{ flexShrink: 1, minHeight: wide ? undefined : minHeight, backgroundColor: colors.background, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 8, gap: 12 }}
             >
               <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border }} />
               {title ? (

@@ -24,11 +24,50 @@ export function seatRow(prefix: string, count: number, x: number, z: number, dx:
   return Array.from({ length: count }, (_, i) => ({ id: `${prefix}${i + 1}`, x: x + dx * i, z: z + dz * i, rot, ...(zoneId ? { zoneId } : {}) }));
 }
 
-export function spawnRing(cx: number, cz: number, radius: number, count: number): SpawnPoint[] {
-  return Array.from({ length: count }, (_, i) => {
-    const a = (i / count) * Math.PI * 2;
-    return { x: cx + Math.sin(a) * radius, z: cz + Math.cos(a) * radius, rot: a + Math.PI };
-  });
+/** Two seats that look at each other over a table at (x, z): `<id>-1` south of it, `<id>-2` north of it. */
+export function facing(id: string, x: number, z: number, away: number, zoneId?: string): Seat[] {
+  const zone = zoneId ? { zoneId } : {};
+  return [{ id: `${id}-1`, x, z: z - away, rot: 0, ...zone }, { id: `${id}-2`, x, z: z + away, rot: Math.PI, ...zone }];
+}
+
+/** Seats next to each other on one line, all looking the same way. */
+export function across(id: string, xs: readonly number[], z: number, rot: number, zoneId?: string): Seat[] {
+  return xs.map((x, i) => ({ id: `${id}-${i + 1}`, x, z, rot, ...(zoneId ? { zoneId } : {}) }));
+}
+
+/** Seats around a point, given as offsets; each looks towards the point's own line (long tables) or, with `centre`, at the point itself (round tables). */
+export function ring(id: string, x: number, z: number, offsets: ReadonlyArray<readonly [number, number]>, zoneId?: string, centre = false): Seat[] {
+  return offsets.map(([dx, dz], i) => ({
+    id: `${id}-${i + 1}`,
+    x: x + dx,
+    z: z + dz,
+    rot: centre ? Math.atan2(-dx, -dz) : dz < 0 ? 0 : dz > 0 ? Math.PI : dx < 0 ? Math.PI / 2 : -Math.PI / 2,
+    ...(zoneId ? { zoneId } : {}),
+  }));
+}
+
+/** `count` seats evenly around a round table, looking at its middle. */
+export function round(id: string, x: number, z: number, radius: number, count: number, zoneId?: string, turn = 0): Seat[] {
+  return ring(id, x, z, Array.from({ length: count }, (_, i) => {
+    const a = turn + (i / count) * Math.PI * 2;
+    return [Math.sin(a) * radius, Math.cos(a) * radius] as const;
+  }), zoneId, true);
+}
+
+/**
+ * Where people come in: `rows` rows of `cols` places around (x, z), all looking the way `rot` points (0 = toward +z), nearest the middle first. The venue is laid out so that
+ * the follow camera has its full length behind every one of them.
+ */
+export function spawnRows(x: number, z: number, cols: number, rows: number, rot = 0, gap = 1.2): SpawnPoint[] {
+  const out: Array<SpawnPoint & { d: number }> = [];
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const side = (c - (cols - 1) / 2) * gap;
+      const back = (r - (rows - 1) / 2) * gap;
+      out.push({ x: x + Math.cos(rot) * side - Math.sin(rot) * back, z: z - Math.sin(rot) * side - Math.cos(rot) * back, rot, d: Math.abs(side) + r * 0.1 });
+    }
+  }
+  return out.sort((a, b) => a.d - b.d).map((s) => ({ x: s.x, z: s.z, rot: s.rot }));
 }
 
 export interface LayoutInput {

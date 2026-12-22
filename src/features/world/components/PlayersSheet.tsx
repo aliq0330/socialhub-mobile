@@ -10,7 +10,7 @@ import type { PlayerInfo } from '../engine/types';
 
 import { Sheet } from './Sheet';
 
-const createStyles = (_t: Theme) => ({ list: { maxHeight: 300, flexGrow: 0 } });
+const createStyles = (_t: Theme) => ({ list: { maxHeight: 300, flexGrow: 0, flexShrink: 1 } });
 
 export type PlayerDoing = 'sitting' | 'walking' | 'standing';
 

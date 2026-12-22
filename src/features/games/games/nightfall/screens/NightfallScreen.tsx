@@ -10,6 +10,8 @@ import { useStyles, type Theme } from '@/core/theme';
 import { supabase } from '@/services/supabase/client';
 import { IconButton, NavBar } from '@/shared/components';
 
+import { useNightfallHud } from '../client/hud.ts';
+import { useNightfallMusic } from '../client/music.ts';
 import { NightfallClient, useNightfallNet } from '../client/net.ts';
 import { useNightfallSettings } from '../client/settingsStore.ts';
 import { LoadoutView } from '../components/LoadoutView.tsx';
@@ -100,6 +102,8 @@ export function NightfallScreen() {
   };
 
   const inMatch = (status === 'match' || (status === 'reconnecting' && useNightfallNet.getState().match !== null)) && !(over && showResults);
+  const ticking = useNightfallHud((s) => s.frame.phase === 'planted');
+  useNightfallMusic(inMatch ? (ticking ? 'tension' : null) : 'menu');
   if (inMatch) return <MatchView client={client} onLeft={() => setPage('home')} />;
 
   let title = t('nightfall.title');

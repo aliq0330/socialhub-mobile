@@ -54,7 +54,12 @@ export interface HudFrame {
   spread: number;
   /** Directions (radians, relative to the view) damage came from, with its age in seconds. */
   hurt: { a: number; age: number }[];
-  hitMarker: { hs: boolean; kill: boolean; age: number } | null;
+  /** `seq` changes with every hit: the marker plays again. */
+  hitMarker: { hs: boolean; kill: boolean; seq: number } | null;
+  /** The enemy just taken out by this player. */
+  killNote: { name: string; hs: boolean; streak: number; seq: number } | null;
+  /** 0..1 red edge, only where the picture itself cannot show the damage. */
+  edge: number;
   dots: HudDot[];
   bombDot: { x: number; z: number } | null;
   yaw: number;
@@ -105,6 +110,8 @@ export const EMPTY_HUD: HudFrame = {
   spread: 0,
   hurt: [],
   hitMarker: null,
+  killNote: null,
+  edge: 0,
   dots: [],
   bombDot: null,
   yaw: 0,

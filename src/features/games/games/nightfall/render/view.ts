@@ -10,7 +10,9 @@ import type { Characters } from './characters.ts';
 import { createEffects } from './effects.ts';
 import type { Effects } from './effects.ts';
 import { WEAPON_GLB } from './assetFiles.ts';
-import { loadGlb } from './loader.ts';
+import { createPost } from './post.ts';
+import { FOG_COLOR, SKY_GLSL } from './sky.ts';
+import { loadWeapon } from './weaponLook.ts';
 import { proceduralTextures } from './textures.ts';
 import { createViewModel } from './viewmodel.ts';
 import type { Held, ViewModel } from './viewmodel.ts';
@@ -19,7 +21,8 @@ import type { WorldView } from './world.ts';
 
 /**
  * The whole NIGHTFALL picture for one frame: world, other players, first-person weapon, effects, grenades, dropped weapons and the
- * bomb. Two passes: the world with the player's camera, then the weapon on top with its own camera.
+ * bomb. Two passes: the world with the player's camera, then the weapon on top with its own camera; then the finishing pass (`post.ts`)
+ * when the settings and the phone allow it.
  */
 export interface FrameInput {
   dt: number;
@@ -30,6 +33,8 @@ export interface FrameInput {
   /** Extra camera kick (recoil, landing), radians. */
   kickPitch: number;
   kickYaw: number;
+  /** Head tilt (hits, landing), radians. */
+  roll: number;
   /** Field of view (vertical degrees) after zoom. */
   fov: number;
   players: { id: number; team: Team; view: RemoteView; mate: boolean }[];
@@ -46,26 +51,42 @@ export interface FrameInput {
   grenades: GrenadeWire[];
   items: ItemWire[];
   bombBlink: number;
+  /** Whose hands are drawn. */
+  team: Team;
+  /** 0..1: how hard the player was just hit, how low the health is, a kill just made, a close explosion. */
+  hurt: number;
+  dirX: number;
+  dirY: number;
+  low: number;
+  kill: number;
+  white: number;
 }
 
 export interface NightfallView {
   camera: THREE.PerspectiveCamera;
   fx: Effects;
+  /** False where the phone cannot do the finishing pass (the HUD then shows the damage tint). */
+  finishing: boolean;
   world: WorldView;
   chars: Characters;
   vm: ViewModel;
   resize(w: number, h: number): void;
+  /** 0..1 (0.5 = as designed); may change without rebuilding the view. */
+  setBrightness(v: number): void;
   render(f: FrameInput): void;
   /** Muzzle of the first-person weapon in world space (for the local flash and tracer). */
   muzzleWorld(): THREE.Vector3;
   dispose(): void;
 }
 
+/** How bright the finished picture is at the middle of the brightness slider. */
+const EXPOSURE = 1.35;
+
 export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h: number, map: MapDef, gfx: GraphicsSettings): NightfallView {
   const scene = new THREE.Scene();
-  const fogColor = new THREE.Color(0x0b0f16);
+  const fogColor = new THREE.Color().setRGB(...(FOG_COLOR as [number, number, number]));
   scene.background = fogColor;
-  scene.fog = new THREE.FogExp2(fogColor, 1.9 / gfx.viewDistance);
+  scene.fog = new THREE.FogExp2(fogColor, 1.15 / gfx.viewDistance);
   const camera = new THREE.PerspectiveCamera(70, w / h, 0.05, gfx.viewDistance * 3 + 300);
   camera.rotation.order = 'YXZ';
   scene.add(camera);
@@ -73,7 +94,7 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
   renderer.shadowMap.enabled = gfx.shadows !== 'off';
   renderer.shadowMap.type = gfx.shadows === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.25;
+  let exposure = EXPOSURE;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.autoClear = false;
 
@@ -83,12 +104,16 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
   if (gfx.reflections) {
     const envScene = new THREE.Scene();
     const sky = new THREE.Mesh(
-      new THREE.SphereGeometry(10, 16, 8),
+      new THREE.SphereGeometry(10, 24, 12),
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
+        toneMapped: false,
+        uniforms: { pano: { value: null } },
         vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-        fragmentShader:
-          'varying vec3 vP; void main(){ vec3 n = normalize(vP); float h = n.y; vec3 c = mix(vec3(0.22,0.15,0.11), vec3(0.02,0.03,0.05), smoothstep(-0.05,0.5,h)); c += vec3(0.9,0.7,0.45) * pow(max(0.0, 1.0 - abs(h*6.0)), 6.0) * 0.6; gl_FragColor = vec4(c,1.0); }',
+        // The evening sky; below the horizon the dim street with a warm belt of lamps.
+        fragmentShader: `uniform sampler2D pano; varying vec3 vP; ${SKY_GLSL} // i18n-ignore: shader code
+          void main(){ vec3 n = normalize(vP); vec3 c = nfSkyColor(normalize(vec3(n.x, max(n.y, 0.01), n.z)), pano, 0.0, 0.0, 0.0);
+          c = mix(c, vec3(0.03, 0.04, 0.065), smoothstep(0.02, -0.12, n.y)); c += vec3(0.7, 0.42, 0.2) * pow(max(0.0, 1.0 - abs(n.y * 5.0)), 6.0) * 0.5; gl_FragColor = vec4(c, 1.0); }`,
       }),
     );
     envScene.add(sky);
@@ -101,9 +126,11 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
   }
   const fx = createEffects(gfx.particles, roofMap(map));
   scene.add(fx.group);
-  const chars = createCharacters();
+  const chars = createCharacters(gfx);
   scene.add(chars.group);
-  const vm = createViewModel();
+  const vm = createViewModel(gfx);
+  vm.scene.environment = scene.environment;
+  const post = gfx.effects ? createPost(renderer, w, h) : null;
 
   // Grenades in flight, dropped weapons, the bomb.
   const tex = proceduralTextures();
@@ -112,8 +139,8 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
   const nades = new Map<number, THREE.Mesh>();
   const itemModels = new Map<string, THREE.Object3D>();
   for (const id of Object.keys(WEAPON_GLB) as (keyof typeof WEAPON_GLB)[])
-    loadGlb(WEAPON_GLB[id])
-      .then((g) => itemModels.set(id, g.scene))
+    loadWeapon(id, 'object', gfx.effects)
+      .then((g) => itemModels.set(id, g))
       .catch(() => undefined);
   const items = new Map<number, THREE.Object3D>();
   const bomb = new THREE.Group();
@@ -131,12 +158,15 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
   bomb.visible = false;
   scene.add(bomb);
 
+  const seenN = new Set<number>();
+  const seenI = new Set<number>();
   let width = w;
   let height = h;
 
   return {
     camera,
     fx,
+    finishing: post !== null,
     world,
     chars,
     vm,
@@ -144,20 +174,25 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
       width = nw;
       height = nh;
       renderer.setSize(nw, nh, false);
+      post?.resize(nw, nh);
+    },
+    setBrightness(v) {
+      exposure = Math.pow(2, (v - 0.5) * 2.4) * EXPOSURE;
     },
     render(f) {
       camera.position.copy(f.eye);
-      camera.rotation.set(f.pitch + f.kickPitch, f.yaw + f.kickYaw, 0);
+      camera.rotation.set(f.pitch + f.kickPitch, f.yaw + f.kickYaw, f.roll);
       camera.fov = f.fov;
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
 
+      chars.begin(camera);
       for (const p of f.players) chars.pose(p.id, p.team, p.view, p.mate, f.dt);
       chars.endFrame();
 
       // Grenades.
-      const seenN = new Set<number>();
+      seenN.clear();
       for (const g of f.grenades) {
         seenN.add(g[0]);
         let m = nades.get(g[0]);
@@ -175,7 +210,7 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
           nades.delete(id);
         }
       // Dropped weapons.
-      const seenI = new Set<number>();
+      seenI.clear();
       for (const it of f.items) {
         seenI.add(it[0]);
         let m = items.get(it[0]);
@@ -204,13 +239,20 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
       world.update(f.dt, f.time, camera);
       fx.update(f.dt, f.time, camera);
 
+      renderer.toneMappingExposure = exposure * 1.3;
+      if (post) renderer.setRenderTarget(post.target);
       renderer.clear();
       renderer.render(scene, camera);
       if (f.firstPerson && f.held) {
+        vm.setTeam(f.team);
         vm.setHeld(f.held);
-        vm.update({ dt: f.dt, time: f.time, speed: f.speed, onGround: f.onGround, lookDX: f.lookDX, lookDY: f.lookDY, aim: f.aim, reload: f.reload, crouch: f.crouch, flash: 0, aspect: width / height });
+        vm.update({ dt: f.dt, time: f.time, speed: f.speed, onGround: f.onGround, lookDX: f.lookDX, lookDY: f.lookDY, aim: f.aim, reload: f.reload, crouch: f.crouch, aspect: width / height, view: camera.quaternion });
         renderer.clearDepth();
         renderer.render(vm.scene, vm.camera);
+      }
+      if (post) {
+        renderer.setRenderTarget(null);
+        post.finish({ exposure, time: f.time, hurt: f.hurt, dirX: f.dirX, dirY: f.dirY, low: f.low, kill: f.kill, white: f.white });
       }
     },
     muzzleWorld() {
@@ -223,6 +265,7 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
       fx.dispose();
       chars.dispose();
       vm.dispose();
+      post?.dispose();
       nadeGeo.dispose();
       for (const m of nadeMat) m.dispose();
       scene.environment?.dispose();

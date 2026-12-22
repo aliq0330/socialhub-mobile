@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { FlatList, Pressable, TextInput, View } from 'react-native';
+import { FlatList, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 
 import { formatTime, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
@@ -11,7 +11,8 @@ import type { ChatMessage } from '../services/types';
 import { Sheet } from './Sheet';
 
 const createStyles = (t: Theme) => ({
-  list: { flexGrow: 1, flexBasis: 0, minHeight: 250 },
+  list: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 250 },
+  listLow: { minHeight: 48 },
   msg: { flexDirection: 'row' as const, gap: 10, paddingBottom: 10 },
   bubble: { flex: 1, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 18, backgroundColor: t.colors.surface },
   meta: { flexDirection: 'row' as const, gap: 4, alignItems: 'baseline' as const },
@@ -64,11 +65,13 @@ export function ChatPanel({ visible, onClose, messages, players, meId, canModera
     if (!err) setText('');
   };
 
+  const { height } = useWindowDimensions();
+
   return (
     <Sheet visible={visible} title={t('common.shared.roomChat')} onClose={onClose} minHeight={480}>
       <FlatList
         ref={listRef}
-        style={styles.list}
+        style={[styles.list, height < 500 && styles.listLow]}
         data={messages}
         keyExtractor={(m) => m.id}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
