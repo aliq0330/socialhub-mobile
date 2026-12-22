@@ -1161,23 +1161,32 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1553/1553**; `npm run studio:check` 31/31; `npm run i18n:check` geçti; avatar ve içe aktarıcı lint 0 hata. **Görsel:** atölye görüntüleyicisinde ve uygulamanın giydirme yöntemiyle (gövde iskeletine bağlama + gizli deri maskesi, three.js, masaüstü Chromium yazılım WebGL) içe aktarılan dosyalarla önden, yandan, arkadan, yakından; Idle, Walking, Running, Sit_and_Drink, Cheer. Görüntüler sohbette sahibe gösterildi (repoya resim konmadı).
 - **Doğrulanmadı:** uygulamanın kendi Karakter ekranı (Expo web ya da telefon), Expo Go'da yükleme süresi ve kare hızı. Bilinen sınır: mont "üst" yuvasında, kazağın üstüne giyilemez (dış giyim yuvası yok); koşarken etek içi bir an görünüyor (koyu).
 
-## 10cc. Ana sayfa: 6 yeni düzen ve 8 tema, tasarım tuvali (2026-12-21, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Ana sayfa için daha farklı tasarımlar göster tuvale ayrıca farklı temalar göster")
+## 10cc. 80 ücretsiz kıyafet ve saç: her bedene 10 saç, 10 üst, 10 alt, 10 ayakkabı (2026-12-22, dal `claude/gracious-archimedes-ek3p6s`, sahibin isteği: "Kesinlikle hiçbir kredi harcamadan ücretsiz olanlardan ... erkek ve kadına ayrı ayrı 10 sac 10 üst 10 alt 10 ayakkabı ... hepsi cuk otursun ... yap ve göster")
+- **Durum:** 80 parça üretildi, kaydedildi, Karakter ekranında seçilebiliyor (`UI_ONLY`). PR açılmadı, `main`e girmedi, telefonda görülmedi. **Harcanan Meshy kredisi: 0.**
+- **Kaynak:** MakeHuman topluluğunun CC0 ve CC BY paketleri; her parçanın kaynağı, sahibi ve lisansı `assets/avatars/THIRD_PARTY.md` tablosunda. Kendi dosyasında AGPL yazan iki saç ve bir ayakkabı elendi, yerlerine başkası kondu. CC BY sahipleri uygulamada kıyafet listesinin altında anılıyor.
+- **Araç:** `tools/free-clothes/` (README'si var); depodaki kopya 80 parçayı bayt bayt aynı üretti. Kaynak paketler repoda yok.
+- **Kod:** saçlar için kesme resmi (`alpha`), uzun paçanın altındaki ayakkabının paçadan yukarısını çizmeme (`hem`), kimsenin giymediği resimleri ekran belleğinden bırakma (`textureUse.ts`; öncesinde denenen her giysi bellekte kalıyordu). Stüdyo içe aktarıcısı kimlikleri artık satır satır yazıyor.
+- **Boyut:** 20,2 MB eklendi; `assets/avatars` 28,2 MB, sınır 8,5 → **30 MB**. Giyinik avatar tipik 29-34 bin, en kötü 44,6 bin üçgen (çıplak 20 bin).
+- **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1557/1557**; `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (329 uyarı). **Görsel:** her parça ve 20 kombin beş klipte; ayrıca web sürümünde gerçek Karakter ekranında tıklanarak giydirildi (iki beden, eski kazaklar ve montla birlikte), konsolda hata yok.
+- **Doğrulanmadı:** telefon / Expo Go (sıkıştırılmış ağlar ve kesme resimleri dahil), kalabalık odada kare hızı, ilk güncellemenin indirme süresi, "CC BY" yazıp sürüm belirtmeyen dosyaların sürümü. **Bilinen sınırlar:** etek otururken bacakla gerilir, uzun saç sallanmaz, kısa kolda kol çok açılınca koltuk altında ince ten izi görülebilir.
+
+## 10cd. Ana sayfa: 6 yeni düzen ve 8 tema, tasarım tuvali (2026-12-21, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Ana sayfa için daha farklı tasarımlar göster tuvale ayrıca farklı temalar göster")
 - **Durum:** tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). Tuval: claude.ai'da özel tasarım tuvali "SocialHub ana sayfa: yeni tasarımlar ve temalar" (https://claude.ai/artifact/1XwsKLaqPFQ7dAf1yghevU, yalnız sahibine açık).
 - **Düzenler:** A Sahne (tam ekran mekân ve avatarlar), B Harita (mekânlar haritada), C Akış (hikâye sırası + gönderiler), D Kutular (bento), E Bu akşam (ajanda), F Kendi karakterin (lobi). **Temalar** (aynı düzen): Grafit (şimdiki), Kum, Gece Neon, Gün Batımı, Okyanus, Orman, Şeker, Siyah Beyaz.
 - **Not:** isim, sayı ve etkinlikler örnek veridir; harita, hikâye sırası, günlük ödül gibi öğelerin uygulamada karşılığı yoktur. Yeni temalar ya da düzenler RULES.md C.10'a göre önce paylaşılan bileşen/belirteçlere eklenir.
 - **Doğrulanmadı:** tuval tarayıcıda görülerek kontrol edilmedi (yalnız kaynaktan yerleşim hesabı; tema metin karşıtlığı betikle 4,5:1 üstü ölçüldü); telefonda görülmedi; `tsc`/`npm test` çalıştırılmadı (kod değişmedi).
 - **Sonraki adım:** sahibin düzen ve tema seçimi.
 
-## 10cd. Baştan tasarım: "Canlı" ve "Stüdyo" yönleri, tasarım tuvali (2026-12-21, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Daha modern yapsana hiçbirini beğenmedim ana sayfayı falan hepsini baştan farklı tuvale yap")
-- **10cc reddedildi:** sahibi o düzen ve temaların hiçbirini beğenmedi (kayıt silinmedi, geçerli değil).
+## 10ce. Baştan tasarım: "Canlı" ve "Stüdyo" yönleri, tasarım tuvali (2026-12-21, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Daha modern yapsana hiçbirini beğenmedim ana sayfayı falan hepsini baştan farklı tuvale yap")
+- **10cd reddedildi:** sahibi o düzen ve temaların hiçbirini beğenmedi (kayıt silinmedi, geçerli değil).
 - **Durum:** yeni tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). "SocialHub baştan tasarım: Canlı ve Stüdyo" (https://claude.ai/artifact/5uH2vVmirEXM249i8xoAsW, yalnız sahibine açık).
 - **İçerik:** Canlı (koyu, tam ekran mekân görüntüsü, limon yeşili vurgu): Ana sayfa, Keşfet, Mesajlar, Profil. Stüdyo (açık, beyaz, 3D maket odalar, mavi vurgu): Ana sayfa, Mekân, Mesajlar, Profil.
 - **Görseller:** uygulamanın `buildScene` / mekân dekoru / avatar + giysi dosyaları masaüstünde başsız Chromium ile çizildi (betik yalnız oturumun geçici klasöründe, depoda değil). Uygulanırsa bu resimlerin `assets/`'e konması ya da canlı 3D çizilmesi ayrıca kararlaştırılır (paket boyutu / performans). Avatarlar saçsız: depoda saç giysisi yok.
 - **Doğrulanmadı:** tuval ekranları görülerek kontrol edilmedi (kaynaktan yerleşim hesabı); telefonda görülmedi; `tsc`/`npm test` çalıştırılmadı (kod değişmedi).
 - **Sonraki adım:** sahibin yön seçimi.
 
-## 10ce. "Canlı" yönü: bütün sayfalar, koyu ve açık tema, tasarım tuvali (2026-12-21, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Yön 1 i açık ve koyu temasının bütün sayfalar için detaylı göster")
-- **Yön seçimi:** sahibi 10cd'deki Yön 1'i ("Canlı") seçip bütün sayfalarda görmek istedi.
+## 10cf. "Canlı" yönü: bütün sayfalar, koyu ve açık tema, tasarım tuvali (2026-12-21, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Yön 1 i açık ve koyu temasının bütün sayfalar için detaylı göster")
+- **Yön seçimi:** sahibi 10ce'deki Yön 1'i ("Canlı") seçip bütün sayfalarda görmek istedi.
 - **Durum:** tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). "SocialHub Canlı: bütün sayfalar (koyu + açık)" (https://claude.ai/artifact/FT9FBa5kVfABaLrpK898Rw, yalnız sahibine açık).
 - **İçerik:** 91 ekran, her biri koyu ve açık (182). Tuval sekmeleri: Giriş, Ana sayfa ve Keşfet, Dünya (3D oda içi dahil), Etkinlik, Mesaj ve Arkadaş, Topluluk, Oyun, Profil ve Ayarlar, Ödül, Güvenlik, Yönetim. Yazı Sora, vurgu limon yeşili (açık temada yazı ve seçim çerçevesi koyu yeşil).
 - **Kapsam dışı:** Subway, Racing, Nightfall ve okey masasının oyun içi (3D/HUD) görünümleri çizilmedi; yalnız menü sayfaları var. Racing/Nightfall pist, araç ve teçhizat adları örnektir.
@@ -1186,31 +1195,37 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Kontrol:** 182 ekran yerelde Chromium ile çizilip gözle bakıldı (taşma ve üst üste binme düzeltildi); bu, tuvalin kendi görüntüleyicisinde ya da telefonda bakmak değildir. `tsc`/`npm test` çalıştırılmadı (kod değişmedi).
 - **Sonraki adım:** sahibin onayı ve hangi sayfadan uygulamaya başlanacağı.
 
-## 10cf. "Canlı" tasarımı uygulamaya geçirildi: 91 ekran, koyu + açık (2026-12-22, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Tamam hepsini birebir koda uygula ... en sonunda da merge et")
+## 10cg. "Canlı" tasarımı uygulamaya geçirildi: 91 ekran, koyu + açık (2026-12-22, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Tamam hepsini birebir koda uygula ... en sonunda da merge et")
 - **Uygulanan:** yeni renk belirteçleri, Sora yazı tipi, ortak bileşenler, yüzen sekme çubuğu; giriş, ana sayfa ve keşfet, dünya ve 3D oda düzeni, etkinlik, mesaj ve arkadaş, topluluk, oyun, profil/ayarlar/avatar, ödül, güvenlik ve yönetim ekranları (`docs/design/canli/CHECKLIST.md`). RULES.md C.10, `docs/design/DESIGN_SYSTEM.md` ve `docs/LIQUID-GLASS.md` güncellendi (düğmeler artık düz).
 - **Yeni sunucu özellikleri** (`20261225000000_canli_design.sql`, geri alma ve `local_canli.py`): etkinlik hatırlatmaları, gizlilik alanları, profil istatistikleri ve şehir, cüzdan geçmişinde alıcı adı, hediye kabulü, süreli sessize alma (`user_mutes.expires_at`), yalnız görme + not yetkili **Destek** ekip rolü, yönetim ekranları için ek alanlar ve `admin_list_reward_configs`.
 - **Bilinçli farklar:** `docs/design/canli/CHECKLIST.md`. Özellikle: gizlilik metni yeni yazıldı (sahibin okuması gerekiyor), "Okey sırası sende" bildirimi yok.
 - **Kontrol:** web derlemesi örnek sunucu verisiyle Chromium'da ekran ekran tasarımla yan yana bakıldı (koyu ve açık). **Telefonda (Expo Go) denenmedi**; iOS 26+ yerel cam, 3D oda performansı ve klavye davranışı doğrulanmadı.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-22 (otuz ikinci kayıt)
-- **Görev:** "Canlı" tasarımının bütün ekranlara koyu + açık uygulanması (bölüm 10cf).
+- **Tarih:** 2026-12-22 (otuz üçüncü kayıt)
+- **Görev:** "Canlı" tasarımının bütün ekranlara koyu + açık uygulanması (bölüm 10cg).
 - **Son durum:** kod tamam, yerel kontroller yeşil; migration, PR ve merge sonucu aşağıdaki teslim satırına yazılır. Telefonda görülmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (otuz birinci kayıt)
-- **Görev:** "Canlı" yönünün bütün sayfaları, koyu + açık tasarım tuvali (bölüm 10ce); kod değişmedi.
+- **Görev:** "Canlı" yönünün bütün sayfaları, koyu + açık tasarım tuvali (bölüm 10cf); kod değişmedi.
 - **Son durum:** tuval hazır (182 ekran), sahibin onayı bekleniyor; uygulanmadı, telefonda görülmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (otuzuncu kayıt)
-- **Görev:** Baştan tasarım tuvali, iki yön (bölüm 10cd); 10cc beğenilmedi; kod değişmedi.
+- **Görev:** Baştan tasarım tuvali, iki yön (bölüm 10ce); 10cd beğenilmedi; kod değişmedi.
 - **Son durum:** tuval hazır, sahibin seçimi bekleniyor; telefonda görülmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi dokuzuncu kayıt)
-- **Görev:** Ana sayfa için 6 düzen ve 8 tema tasarım tuvali (bölüm 10cc); kod değişmedi.
+- **Görev:** Ana sayfa için 6 düzen ve 8 tema tasarım tuvali (bölüm 10cd); kod değişmedi.
 - **Son durum:** tuval hazır, sahibin seçimi bekleniyor; telefonda görülmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (yirmi dokuzuncu kayıt)
+- **Görev:** 80 ücretsiz kıyafet ve saç (bölüm 10cc).
+- **Önemli dosyalar:** `assets/avatars/clothes/*`, `assets/avatars/THIRD_PARTY.md`, `tools/free-clothes/*`, `src/features/avatar/creator3d/{engine/types.ts,engine/clothes.ts,runtime/avatarAssets.ts,runtime/avatarRig.ts,runtime/bodyMask.ts,runtime/textureUse.ts,components/AvatarChoicePanel.tsx,__tests__/avatars.test.ts}`, çeviriler, `tools/garment-studio/src/import/registry.ts`, `RULES.md` M.3/M.5, `docs/AVATAR-CREATOR.md`.
+- **Son durum:** `tsc` temiz; `npm test` 1557/1557; `studio:check` 31/31; `i18n:check` 63/63; lint 0 hata; masaüstü Chromium'da gerçek Karakter ekranında denendi; **telefonda denenmedi, PR açılmadı.**
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi sekizinci kayıt)

@@ -156,6 +156,9 @@ export function AvatarChoicePanel({ config, onChange, tab, onTabChange, onFocusF
           <Text variant="caption" tone="secondary">
             {slot !== 'wings' && clothesFor(config.sex, slot).length === 0 ? t('avatarCreator.ui.noClothes') : t('avatarCreator.ui.fixedBodyNote')}
           </Text>
+          <Text variant="caption" tone="muted">
+            {t('avatarCreator.ui.clothesCredit')}
+          </Text>
         </View>
       ) : null}
 

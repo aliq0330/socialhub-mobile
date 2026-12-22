@@ -182,7 +182,7 @@ export function addToTypes(text: string, id: string): string {
   const m = once(text, /export const CLOTH_IDS = \[([^\]]*)\] as const;/, REGISTRY_FILES.types);
   const ids = m[1]!.split(',').map((s) => s.trim()).filter(Boolean);
   if (ids.includes(`'${id}'`)) return text;
-  return text.replace(m[0], `export const CLOTH_IDS = [${[...ids, `'${id}'`].join(', ')}] as const;`);
+  return text.replace(m[0], `export const CLOTH_IDS = [\n${[...ids, `'${id}'`].map((x) => `  ${x},\n`).join('')}] as const;`);
 }
 
 export function addToClothes(text: string, pkg: Pick<CheckedPackage, 'id' | 'slot' | 'sex'>): string {
@@ -212,8 +212,10 @@ export function addThirdParty(text: string, pkg: CheckedPackage, triangles: numb
   if (text.includes(`| \`clothes/${pkg.id}.glb\` |`)) return text;
   const lines = text.split('\n');
   let last = -1;
+  // the table of the free clothes is written whole by tools/free-clothes/register.py: a studio garment never goes into it
+  const free = lines.findIndex((l) => l.startsWith('<!-- free-clothes:start'));
   lines.forEach((l, i) => {
-    if (l.startsWith('| `clothes/')) last = i;
+    if (l.startsWith('| `clothes/') && (free < 0 || i < free)) last = i;
   });
   if (last < 0) throw new Error(`${REGISTRY_FILES.thirdParty}: no garment row to add after`);
   const date = /^\d{4}-\d{2}-\d{2}/.exec(pkg.createdAt)?.[0] ?? 'unknown date';
@@ -242,5 +244,5 @@ export function registryChanges(texts: Record<RegistryFile, string>, pkg: Checke
   };
 }
 
-/** The limit of the whole `assets/avatars` folder (RULES M.3, tested by the app): 8.5 MB since 2026-12-21 (owner's request for the puffer coat). */
-export const AVATAR_FOLDER_LIMIT = 8.5 * 1024 * 1024;
+/** The limit of the whole `assets/avatars` folder (RULES M.3, tested by the app): 30 MB since 2026-12-22 (the owner's request for 80 free clothes and hairs). */
+export const AVATAR_FOLDER_LIMIT = 30 * 1024 * 1024;

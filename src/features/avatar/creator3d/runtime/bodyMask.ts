@@ -99,14 +99,40 @@ export interface GarmentLook {
   wrap: 'repeat' | 'clamp';
   roughness: number;
   metalness: number;
+  /** Only with an `alpha` picture (hair cards, lace): texels below this are not drawn. */
+  alphaTest?: number;
+  /** Trousers that fall over the shoes: the height of their hem (body file units). See `indexBelow`. */
+  hem?: number;
 }
 
 export const DEFAULT_GARMENT_LOOK: GarmentLook = { wrap: 'repeat', roughness: 0.95, metalness: 0 };
 
 /** Reads `extras.garmentLook`; null when it is absent or not an object. Bad fields take the defaults. */
 export function readGarmentLook(userData: unknown): GarmentLook | null {
-  const raw = (userData as { garmentLook?: unknown } | null | undefined)?.garmentLook as { wrap?: unknown; roughness?: unknown; metalness?: unknown } | undefined;
+  const raw = (userData as { garmentLook?: unknown } | null | undefined)?.garmentLook as { wrap?: unknown; roughness?: unknown; metalness?: unknown; alphaTest?: unknown; hem?: unknown } | undefined;
   if (!raw || typeof raw !== 'object') return null;
   const num = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : d);
-  return { wrap: raw?.wrap === 'clamp' ? 'clamp' : 'repeat', roughness: num(raw?.roughness, 0.95), metalness: num(raw?.metalness, 0) };
+  const look: GarmentLook = { wrap: raw?.wrap === 'clamp' ? 'clamp' : 'repeat', roughness: num(raw?.roughness, 0.95), metalness: num(raw?.metalness, 0) };
+  if (typeof raw.alphaTest === 'number' && raw.alphaTest > 0 && raw.alphaTest < 1) look.alphaTest = raw.alphaTest;
+  if (typeof raw.hem === 'number' && raw.hem > 0 && raw.hem < 1) look.hem = raw.hem;
+  return look;
+}
+
+/** How far above a trouser hem a shoe is still drawn (body file units): the hem moves a little over the shaft in a stride. */
+export const HEM_OVERLAP = 0.03;
+
+/**
+ * The triangles that reach below `top` (any corner's y under it). A boot worn under trousers keeps only what shows below the hem,
+ * so its shaft never pokes through the fabric. `heights` is the y of every vertex. Null when nothing has to go.
+ */
+export function indexBelow<T extends Uint16Array | Uint32Array>(index: T, heights: (vertex: number) => number, top: number): T | null {
+  const kept: number[] = [];
+  for (let i = 0; i + 2 < index.length; i += 3) {
+    const a = index[i]!;
+    const b = index[i + 1]!;
+    const c = index[i + 2]!;
+    if (Math.min(heights(a), heights(b), heights(c)) < top) kept.push(a, b, c);
+  }
+  if (kept.length === index.length) return null;
+  return new (index.constructor as { new (values: number[]): T })(kept);
 }
