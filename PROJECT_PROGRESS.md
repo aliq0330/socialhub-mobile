@@ -1161,7 +1161,21 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1553/1553**; `npm run studio:check` 31/31; `npm run i18n:check` geçti; avatar ve içe aktarıcı lint 0 hata. **Görsel:** atölye görüntüleyicisinde ve uygulamanın giydirme yöntemiyle (gövde iskeletine bağlama + gizli deri maskesi, three.js, masaüstü Chromium yazılım WebGL) içe aktarılan dosyalarla önden, yandan, arkadan, yakından; Idle, Walking, Running, Sit_and_Drink, Cheer. Görüntüler sohbette sahibe gösterildi (repoya resim konmadı).
 - **Doğrulanmadı:** uygulamanın kendi Karakter ekranı (Expo web ya da telefon), Expo Go'da yükleme süresi ve kare hızı. Bilinen sınır: mont "üst" yuvasında, kazağın üstüne giyilemez (dış giyim yuvası yok); koşarken etek içi bir an görünüyor (koyu).
 
+## 10cc. Mağaza: tasarım örnekleri (2026-12-22, dal `claude/elegant-goldberg-egohvg`, sahibin isteği: "Mağaza nasıl olmalı tasarım örnekleri göster internetten bulduğun görselleri kullan tuvalde gösterirken")
+- **Durum:** tuval tamam, **uygulamaya geçilmedi** (kod değişmedi). Özel tuval: "SocialHub mağaza tasarım örnekleri" (https://claude.ai/artifact/5SXGe8uENJiyjXUWdTfSKX).
+- **Panolar (390 px telefon, uygulamanın tema belirteçleri):** A "Vitrin" (haftanın parçası, kategori çipleri, 2 sütunlu ızgara, favori), B "Deneme odası" (avatar sahnesi, yuva sekmeleri, denenenlerin toplamıyla satın alma), C "Kombinler" (açık tema, fotoğraf üstünde numaralı parçalar, takım indirimi), D "Günün rafı" (nadirliğe göre altı kutu, yenilenme süresi, seçili parça çubuğu), ortak ürün sayfası (seviye şartı, "Avatarda dene", hediye). Oynat'ta düğmeler çalışır.
+- **Görseller:** ürün fotoğrafları Unsplash'tan, yalnız tuvalde; **repoya görsel eklenmedi** ve satılacak ürün değiller (RULES M.5: giysi yalnız Giysi Atölyesi'nden ya da sahibin isteğiyle). B'deki avatar, puf mont, bej örgü ve göksel kanat uygulamanın kendi dosyalarından `createAvatarRig` ile çizildi (`Idle_11`, masaüstü Chromium).
+- **Uygulamada henüz olmayanlar:** avatar giysilerinin coin ile satışı (giysiler ekonomiye bağlı değil, `docs/PHASE-8-ECONOMY.md`), günlük dönen raf, kombin/takım indirimi, mağaza favorileri; ayakkabı/alt/saç/aksesuar için model yok (kanat hariç). Fiyatlar ve bakiye örnektir.
+- **Doğrulandı:** tuvalin görüntüleyicisinde beş pano ve dokunuşlar. **Doğrulanmadı:** telefonda görünüm. `tsc`/`npm test` çalıştırılmadı (yalnız belge değişti).
+- **Sonraki adım:** sahibin A/B/C/D ya da karışım seçimi; sonra ekran + gereken migration ayrı PR.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (yirmi dokuzuncu kayıt)
+- **Görev:** Mağaza için tuvalde tasarım örnekleri (bölüm 10cc); kod değişmedi.
+- **Önemli dosyalar:** yalnız `PROJECT_PROGRESS.md`.
+- **Son durum:** sahibin hangi yönü seçeceği bekleniyor.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi sekizinci kayıt)
 - **Görev:** Kadın için Meshy ile puf mont üretildi, Giysi Atölyesi motoruyla bedene oturtuldu, listeye eklendi (bölüm 10cb); sahibin "listeye ekle ve merge et" onayıyla.
 - **Önemli dosyalar:** `assets/avatars/clothes/female_top_navy_puffer_coat*`, `src/features/avatar/creator3d/{engine/types.ts,engine/clothes.ts,runtime/avatarAssets.ts,__tests__/avatars.test.ts}`, çeviriler, `tools/garment-studio/src/import/{registry,cli}.ts`, `tools/garment-studio/__tests__/import.test.ts`, `RULES.md` M.3/M.5, `docs/AVATAR-CREATOR.md`, `docs/GARMENT-STUDIO.md`, `assets/avatars/THIRD_PARTY.md`.
