@@ -38,6 +38,7 @@ Boards: `xp`, `wins`, `coins` (coins = `earned_play` ledger entries only, so spe
 - `people_frames(uuid[])` answers which of up to 200 people wear which frame, only for profiles the caller may see (`can_view_profile`). The phone asks once per person and run
   (`src/core/personCache.ts`, the same cache as the faces); my own changes at once.
 - New in the store: spring and ice (450 coins), flame (600 coins, level 5). Neon 300, gold 800 and champion (25 wins) are unchanged.
+- Limo's frame (300 coins, no level; migration `20270103000000_frame_limo.sql`, owner's price of 2026-12-22).
 - New gifts: cake (80) and rocket (500). Every gift has a picture (`giftArt.ts`); giving or opening one fills the screen for 2.4 seconds (`GiftBurst`), led by the `animation` key of
   the catalogue: `pop`, `float`, `sparkle`, `burst`, `rain`, `fly`.
 - Verified by `supabase/verification/local_frames_gifts.py` (28 checks on a local Postgres 16, also in CI): buying, wearing, who sees a frame (friend, stranger, blocked, anonymous),

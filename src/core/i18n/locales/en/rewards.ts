@@ -81,6 +81,7 @@ export default {
     subway_title_runner: 'Runner',
     subway_badge_winner: 'Subway winner badge',
     global_frame_neon: 'Neon frame',
+    global_frame_limo: 'Limo frame',
     global_frame_flower: 'Spring frame',
     global_frame_ice: 'Ice frame',
     global_frame_flame: 'Flame frame',

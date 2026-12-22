@@ -1499,7 +1499,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bilinen:** keşiş cübbesinin iç kıvrımları tam koşuda görünebilir; gri kapüşonlunun fermuar kenarı çok yakından pürüzlü; 16 ayarın hepsi birden uçtayken yüz karikatür gibi olur.
 - **Etiket:** `CODE_COMPLETE`. **Doğrulanmadı:** telefon (görünüm, kare hızı, bellek, kalabalık odada pelerin maliyeti).
 
+## 10dj. Limo çerçevesi mağazada (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
+- Limo (10dg) PR #159 ile birleşti ve yayımlandı. Sahibi "Limo çerçevesini 300 jetona mağazaya ekleyeyim mi?" sorusuna "Ekle, merge et" dedi.
+- Yeni çerçeve `global_frame_limo`: 300 jeton, seviye şartı yok, mağazada ilk sırada. Migration `20270103000000_frame_limo.sql` (yalnız satır ekler) + geri alma dosyası.
+- **Doğrulama:** yerel Postgres 16'da `local_frames_gifts.py` 35/35 (7'si bu çerçeve: satın alma, takma, ikinci kez satılmama, geri alma); `tsc` temiz, `npm test` dosyaları 1963/1963 (#161 alındıktan sonra 1975/1975), değişen klasörlerde ESLint 0 hata, `i18n:check` ve `check-migrations` geçti; mağaza web'de iki temada, sahte sunucuyla.
+- **Etiket:** `WEB_TESTED` + `LOCAL_SQL_VERIFIED`; gerçek sunucuda satın alınmadı, telefonda görülmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (elli dokuzuncu kayıt)
+- **Görev:** Limo çerçevesi (bölüm 10dj).
+- **Önemli dosyalar:** `supabase/migrations/20270103000000_frame_limo.sql`, `assets/art/frames/limo.webp`, `src/core/frames/index.ts`, `supabase/verification/local_frames_gifts.py`.
+- **Son durum:** bkz. 10dj; **telefonda denenmedi.**
+- **Açık:** sahibinin renkli tasarıma telefonda bakması.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (10di kaydı)
 - **Görev:** Avatar görünümü baştan: başlar, kıyafetler, pelerinler, omuzlar (bölüm 10di).
 - **Önemli dosyalar:** `assets/avatars/{heads,bodies,faces,clothes}/`, `src/features/avatar/creator3d/{engine/{cape,blink,face}.ts,runtime/{studioShade,capeMotion,faceLook,avatarRig}.ts}`, `tools/avatars/{heads,polish}/`, `RULES.md` M.3 ve M.5a.

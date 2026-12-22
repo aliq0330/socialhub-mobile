@@ -81,6 +81,7 @@ export default {
     subway_title_runner: 'Koşucu',
     subway_badge_winner: 'Metro koşusu galibi rozeti',
     global_frame_neon: 'Neon çerçeve',
+    global_frame_limo: 'Limo çerçevesi',
     global_frame_flower: 'Bahar çerçevesi',
     global_frame_ice: 'Buz çerçeve',
     global_frame_flame: 'Alev çerçeve',
