@@ -1,4 +1,4 @@
-import { copy, type ArenaResult, type ArenaSettings, type ArenaSim, type ArenaState, type Input } from './types.ts';
+import { copy, type ArenaMatchLike, type ArenaResult, type ArenaSettings, type ArenaSim, type ArenaState, type Input } from './types.ts';
 
 /** One match on the arena server: two seats, spectators, the simulation and its clock. Pure: time and sending come from outside. */
 export const WAIT_MS = 45_000;
@@ -15,7 +15,7 @@ const WINDOW = 30;
 
 export type ArenaPhase = 'wait' | 'play' | 'gone' | 'over';
 
-export class ArenaMatch<S extends ArenaState = ArenaState> {
+export class ArenaMatch<S extends ArenaState = ArenaState> implements ArenaMatchLike {
   readonly players: readonly [string, string];
   phase: ArenaPhase = 'wait';
   state: S;
@@ -65,9 +65,9 @@ export class ArenaMatch<S extends ArenaState = ArenaState> {
     if (this.phase === 'play' && this.seats.some((s) => !s.send)) { this.phase = 'gone'; this.tellWait(now); }
   }
 
-  input(n: 0 | 1, from: number, list: readonly unknown[]): boolean {
+  input(n: number, from: number, list: readonly unknown[]): boolean {
     const s = this.seats[n];
-    if (this.phase !== 'play') return true;
+    if (!s || this.phase !== 'play') return true;
     let q = from;
     for (const raw of list) {
       const i = this.sim.clean(raw);

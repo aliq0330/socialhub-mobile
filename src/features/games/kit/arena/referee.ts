@@ -4,7 +4,7 @@ import type { RefereeContext, RefereeGame, Settings, Step } from '../../referee/
 import type { ArenaResult } from './types.ts';
 
 /** The match as the platform sees it: started, and one day over with what the arena server says. The phones only ask to look. */
-export interface ArenaMatchState { players: string[]; begun: number; result: ArenaResult | null; how: 'played' | 'walkover' | 'left' | 'lost' | null; tries: number }
+export interface ArenaMatchState { players: string[]; begun: number; result: ArenaResult | null; how: 'played' | 'walkover' | 'left' | 'lost' | null; tries: number; /** More than two seats: who left, and when to look at the latest. */ gone?: string[]; until?: number }
 export type ArenaView = ArenaMatchState;
 
 /** Time to wake the server and to meet, besides the match itself. */
@@ -12,18 +12,19 @@ const SPARE_MS = 150_000;
 const AGAIN_MS = 30_000;
 
 /** Reads what the arena (or, on the phone against the computer, the local match) reports. Never trusts a field it did not check. */
-export function readResult(raw: unknown): ArenaResult | null {
+export function readResult(raw: unknown, most = 2, points = 99): ArenaResult | null {
   const r = raw as Partial<ArenaResult> | null | undefined;
-  if (!r || r.over !== true || !Array.isArray(r.score) || r.score.length !== 2 || !r.score.every((x) => Number.isInteger(x) && x >= 0 && x <= 99)) return null;
-  if (r.won !== 0 && r.won !== 1 && r.won !== -1) return null;
-  const stats: Record<string, [number, number]> = {};
-  for (const [k, v] of Object.entries(r.stats ?? {}).slice(0, 8)) if (/^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === 'number' && Number.isFinite(x))) stats[k] = [Number(v[0]), Number(v[1])];
-  return { over: true, score: [r.score[0]!, r.score[1]!], won: r.won, how: r.how === 'walkover' ? 'walkover' : 'played', stats };
+  if (!r || r.over !== true || !Array.isArray(r.score) || r.score.length < 2 || r.score.length > most || !r.score.every((x) => Number.isInteger(x) && x >= 0 && x <= points)) return null;
+  const seats = r.score.length;
+  if (!Number.isInteger(r.won) || r.won! < -1 || r.won! >= seats) return null;
+  const stats: Record<string, number[]> = {};
+  for (const [k, v] of Object.entries(r.stats ?? {}).slice(0, 8)) if (/^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length === seats && v.every((x) => typeof x === 'number' && Number.isFinite(x))) stats[k] = v.map(Number);
+  return { over: true, score: [...r.score], won: r.won!, how: r.how === 'walkover' ? 'walkover' : 'played', stats };
 }
 
 export function arenaReferee(id: string, seconds: (settings: Settings) => number): RefereeGame<ArenaMatchState> {
   const finish = (s: ArenaMatchState, result: ArenaResult | null, how: ArenaMatchState['how']): Step<ArenaMatchState> => {
-    const [a, b] = result?.score ?? [0, 0];
+    const [a = 0, b = 0] = result?.score ?? [];
     return { state: { ...s, result, how }, phase: 'done', round: 1, scores: { [s.players[0]!]: a, [s.players[1]!]: b }, event: 'MATCH_OVER', deadline: null, done: true };
   };
   return {
@@ -52,6 +53,51 @@ export function arenaReferee(id: string, seconds: (settings: Settings) => number
       if (r) return finish(s, r, r.how);
       const n = s.players.indexOf(actor) === 0 ? 1 : 0;
       return finish(s, { over: true, score: n === 0 ? [1, 0] : [0, 1], won: n, how: 'walkover', stats: {} }, 'left');
+    },
+    view: (s) => s,
+    bot: () => null,
+  };
+}
+
+/**
+ * A match for more than two (`kit/arena/party.ts`): people sit in the first seats, the computer in the rest. Who leaves is played on by the computer
+ * and ranks last; the match only stops here when nobody is left.
+ */
+export function partyReferee(id: string, seconds: (settings: Settings) => number): RefereeGame<ArenaMatchState> {
+  const read = (ctx: RefereeContext, s: ArenaMatchState): ArenaResult | null => { const r = readResult(ctx.report, 8, 99_999); return r && r.score.length >= s.players.length ? r : null; };
+  const zero = (s: ArenaMatchState) => Object.fromEntries(s.players.map((p) => [p, 0]));
+  const finish = (s: ArenaMatchState, result: ArenaResult | null, how: ArenaMatchState['how']): Step<ArenaMatchState> => ({
+    // Who stayed to the end has at least one point: somebody who left has none and ranks behind them.
+    state: { ...s, result, how }, phase: 'done', round: 1, scores: Object.fromEntries(s.players.map((p, i) => [p, result && !s.gone?.includes(p) ? Math.max(1, result.score[i]!) : 0])), event: 'MATCH_OVER', deadline: null, done: true,
+  });
+  const going = (s: ArenaMatchState, event: string, deadline: number | null): Step<ArenaMatchState> => ({ state: s, phase: 'play', round: 1, scores: zero(s), event, deadline });
+  return {
+    id,
+    arena: true,
+    init(players, settings, ctx: RefereeContext) {
+      const until = ctx.now + seconds(settings) * 1000 + SPARE_MS;
+      return going({ players: [...players], begun: ctx.now, result: null, how: null, tries: 0, gone: [], until }, 'KICK_OFF', until);
+    },
+    act(s, _actor, a, ctx) {
+      if (a.type !== 'report') throw new RuleError('invalid_action');
+      const r = read(ctx, s);
+      if (!r) throw new RuleError('wrong_phase');
+      return finish(s, r, r.how);
+    },
+    timeout(s, ctx) {
+      const r = read(ctx, s);
+      if (r) return finish(s, r, r.how);
+      if (s.tries < 6) return going({ ...s, tries: s.tries + 1 }, 'WAITING', ctx.now + AGAIN_MS);
+      return finish(s, null, 'lost');
+    },
+    leave(s, actor, ctx) {
+      const r = read(ctx, s);
+      if (r) return finish(s, r, r.how);
+      const gone = [...(s.gone ?? []), actor];
+      const rest = s.players.filter((p) => !gone.includes(p));
+      // One person among computers would play for a ranking nobody else is in.
+      if (rest.length < 2) { return finish({ ...s, gone }, { over: true, score: s.players.map(() => 0), won: s.players.indexOf(rest[0] ?? ''), how: 'walkover', stats: {} }, 'left'); }
+      return going({ ...s, gone }, 'LEFT', s.until ?? ctx.now + AGAIN_MS);
     },
     view: (s) => s,
     bot: () => null,

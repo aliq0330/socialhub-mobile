@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { headballSim } from '../../src/features/games/games/headball/engine/sim.ts';
 import { hockeySim } from '../../src/features/games/games/hockey/engine/sim.ts';
 import { ArenaLink } from '../../src/features/games/kit/arena/link.ts';
+import { Predictor } from '../../src/features/games/kit/arena/predict.ts';
 
 const N = Number(process.argv[2] ?? 8);
 const LENGTH = Number(process.argv[3] ?? 60);
@@ -43,7 +44,7 @@ for (let i = 0; i < 50; i += 1) { try { await get('/status'); break; } catch { a
 const link = (n, who) => {
   const sim = n % 2 ? headballSim : hockeySim;
   const token = `p${n}${who}.${'x'.repeat(24)}`;
-  const l = new ArenaLink({ url: `ws://127.0.0.1:${PORT}/arena`, sim, room: uuid(n), look: '', token: async () => token, changed: () => {}, socket: (u) => new WebSocket(u) });
+  const l = new ArenaLink({ url: `ws://127.0.0.1:${PORT}/arena`, make: (first, seat) => new Predictor(sim, first, seat), room: uuid(n), look: '', token: async () => token, changed: () => {}, socket: (u) => new WebSocket(u) });
   return { l, sim, memory: {}, seat: who === 'a' ? 0 : 1, level: who === 'a' ? 'hard' : 'medium' };
 };
 const phones = Array.from({ length: N }, (_, n) => [link(n, 'a'), link(n, 'b')]).flat();

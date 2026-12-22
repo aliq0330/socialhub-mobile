@@ -1,13 +1,17 @@
 import { headballSim } from '../../../src/features/games/games/headball/engine/sim.ts';
 import { hockeySim } from '../../../src/features/games/games/hockey/engine/sim.ts';
+import { korebeSim } from '../../../src/features/games/games/korebe/engine/sim.ts';
 import { ArenaMatch, type Send } from '../../../src/features/games/kit/arena/match.ts';
-import type { ArenaResult, ArenaSettings, ArenaSim } from '../../../src/features/games/kit/arena/types.ts';
+import { PartyMatch, type PartySim } from '../../../src/features/games/kit/arena/party.ts';
+import type { ArenaMatchLike, ArenaResult, ArenaSettings, ArenaSim } from '../../../src/features/games/kit/arena/types.ts';
 
 /**
- * The arena (docs/ARENA.md): the platform's games of reflexes, Hava Hokeyi and Kafa Topu, simulated 60 times a second. A phone joins with its
+ * The arena (docs/ARENA.md): the platform's games of reflexes, Hava Hokeyi, Kafa Topu and Körebe. The clock beats 60 times a second. A phone joins with its
  * Supabase login and its room; the database says who may play and by which rules, never the phone. The `game-referee` function asks for the result.
  */
 const SIMS: Readonly<Record<string, ArenaSim>> = { hockey: hockeySim as unknown as ArenaSim, headball: headballSim as unknown as ArenaSim };
+/** Games with more than two seats; the computer plays the empty ones (docs/ARENA.md). */
+const PARTIES: Readonly<Record<string, { sim: PartySim; most: number }>> = { korebe: { sim: korebeSim as unknown as PartySim, most: 7 } };
 
 /** What the database says about a person in a room. */
 export interface Ticket { user: string; session: string; game: string; players: string[]; settings: ArenaSettings; live: boolean }
@@ -26,10 +30,10 @@ const KEEP_OVER_MS = 15 * 60_000;
 const KEEP_EMPTY_MS = 90_000;
 
 export interface Wire { send: Send; close(code: number, reason: string): void; buffered(): number }
-interface Conn { wire: Wire; send: Send; match: ArenaMatch | null; seat: 0 | 1 | -1; joining: boolean; tokens: number; seen: number; since: number }
+interface Conn { wire: Wire; send: Send; match: ArenaMatchLike | null; seat: number; joining: boolean; tokens: number; seen: number; since: number }
 
 export class ArenaHub {
-  private readonly matches = new Map<string, ArenaMatch>();
+  private readonly matches = new Map<string, ArenaMatchLike>();
   private readonly conns = new Set<Conn>();
   private readonly admit: Admit;
   private readonly now: () => number;
@@ -83,12 +87,15 @@ export class ArenaHub {
     if (!this.conns.has(c)) return;
     if (!ticket) return this.refuse(c, 'not_found');
     const sim = Object.hasOwn(SIMS, ticket.game) ? SIMS[ticket.game] : undefined;
-    if (!sim || ticket.players.length !== 2) return this.refuse(c, 'unknown_game');
+    const party = Object.hasOwn(PARTIES, ticket.game) ? PARTIES[ticket.game] : undefined;
+    const people = ticket.players.length;
+    if (party ? people < 2 || people > party.most : !sim || people !== 2) return this.refuse(c, 'unknown_game');
     let match = this.matches.get(ticket.session);
     if (!match) {
       if (!ticket.live) return this.refuse(c, 'not_in_progress');
       if (this.stats().matches >= MAX_MATCHES) return this.refuse(c, 'server_busy');
-      match = new ArenaMatch(sim, ticket.settings, [ticket.players[0]!, ticket.players[1]!], Math.floor(Math.random() * 2 ** 32), this.now());
+      const seed = Math.floor(Math.random() * 2 ** 32);
+      match = party ? new PartyMatch(party.sim, ticket.settings, ticket.players, seed, this.now()) : new ArenaMatch(sim!, ticket.settings, [ticket.players[0]!, ticket.players[1]!], seed, this.now());
       this.matches.set(ticket.session, match);
     }
     if (!ticket.players.includes(ticket.user) && [...this.conns].filter((x) => x.match === match && x.seat === -1).length >= MAX_WATCHERS) return this.refuse(c, 'server_busy');
