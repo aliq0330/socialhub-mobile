@@ -71,6 +71,8 @@ export interface HudFrame {
   matesAlive: number;
   enemiesAlive: number;
   fps: number;
+  /** Longest frame (ms) of the last two seconds. */
+  worst: number;
   ping: number;
   /** Seconds the connection has been silent (reconnect banner). */
   lagging: boolean;
@@ -123,6 +125,7 @@ export const EMPTY_HUD: HudFrame = {
   matesAlive: 0,
   enemiesAlive: 0,
   fps: 0,
+  worst: 0,
   ping: 0,
   lagging: false,
 };

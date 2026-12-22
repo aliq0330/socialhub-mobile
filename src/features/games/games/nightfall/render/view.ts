@@ -10,6 +10,7 @@ import type { Characters } from './characters.ts';
 import { createEffects } from './effects.ts';
 import type { Effects } from './effects.ts';
 import { WEAPON_GLB } from './assetFiles.ts';
+import { showingAll } from '../../../kit/stage/warm.ts';
 import { createPost } from './post.ts';
 import { FOG_COLOR, SKY_GLSL } from './sky.ts';
 import { loadWeapon } from './weaponLook.ts';
@@ -71,6 +72,12 @@ export interface NightfallView {
   chars: Characters;
   vm: ViewModel;
   resize(w: number, h: number): void;
+  /** Draws the world with this share of the sharpness (each side) and stretches it in the finishing pass; false where there is no such pass. */
+  setPicture(share: number): boolean;
+  /** Less to work out per frame (0 = everything), without building anything again. */
+  setWork(step: number): void;
+  /** Draws everything there is once, hidden or behind the camera, so that nothing is compiled or sent in the middle of a fight. */
+  warm(f: FrameInput): void;
   /** 0..1 (0.5 = as designed); may change without rebuilding the view. */
   setBrightness(v: number): void;
   render(f: FrameInput): void;
@@ -160,10 +167,103 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
   bomb.visible = false;
   scene.add(bomb);
 
+  let calm = false;
+  let drawn = 0;
+  if (world.moon.castShadow) world.moon.shadow.autoUpdate = false;
+
+  const flight = new THREE.Vector3();
   const seenN = new Set<number>();
   const seenI = new Set<number>();
   let width = w;
   let height = h;
+  let share = 1;
+  const fitPost = () => post?.resize(Math.max(8, Math.round(width * share)), Math.max(8, Math.round(height * share)));
+
+  const update = (f: FrameInput): void => {
+    camera.position.copy(f.eye);
+    camera.rotation.set(f.pitch + f.kickPitch, f.yaw + f.kickYaw, f.roll);
+    camera.fov = f.fov;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+
+    chars.begin(camera);
+    for (const p of f.players) chars.pose(p.id, p.team, p.view, p.mate, f.dt);
+    chars.endFrame();
+
+    // Grenades.
+    seenN.clear();
+    for (const g of f.grenades) {
+      seenN.add(g[0]);
+      let m = nades.get(g[0]);
+      flight.set(g[2], g[3], g[4]);
+      if (!m) {
+        m = new THREE.Mesh(nadeGeo, nadeMat[g[1]] ?? nadeMat[0]);
+        m.position.copy(flight);
+        scene.add(m);
+        nades.set(g[0], m);
+      }
+      // The server tells the place 30 times a second: glide there instead of jumping.
+      m.position.lerp(flight, 1 - Math.exp(-f.dt * 28));
+      m.rotation.x += f.dt * 12;
+    }
+    for (const [id, m] of nades)
+      if (!seenN.has(id)) {
+        scene.remove(m);
+        nades.delete(id);
+      }
+    // Dropped weapons.
+    seenI.clear();
+    for (const it of f.items) {
+      seenI.add(it[0]);
+      let m = items.get(it[0]);
+      if (!m) {
+        const name = HELD[it[1]];
+        const src = name ? itemModels.get(name) : undefined;
+        if (!src) continue;
+        m = src.clone();
+        m.rotation.set(0, (it[0] * 1.7) % (Math.PI * 2), Math.PI / 2);
+        scene.add(m);
+        items.set(it[0], m);
+      }
+      m.position.set(it[2], it[3] + 0.05, it[4]);
+    }
+    for (const [id, m] of items)
+      if (!seenI.has(id)) {
+        scene.remove(m);
+        items.delete(id);
+      }
+    // Bomb (dropped or planted).
+    const bs = f.bomb[0];
+    bomb.visible = bs === 1 || bs === 2 || bs === 3;
+    if (bomb.visible) bomb.position.set(f.bomb[1], f.bomb[2], f.bomb[3]);
+    bombLight.visible = bs === 2 && f.bombBlink > 0.5;
+
+    world.update(f.dt, f.time, camera);
+    fx.update(f.dt, f.time, camera);
+    if (f.firstPerson && f.held) {
+      vm.setTeam(f.team);
+      vm.setHeld(f.held);
+      vm.update({ dt: f.dt, time: f.time, speed: f.speed, onGround: f.onGround, lookDX: f.lookDX, lookDY: f.lookDY, aim: f.aim, reload: f.reload, crouch: f.crouch, aspect: width / height, view: camera.quaternion });
+    }
+  };
+  const paint = (f: FrameInput): void => {
+    // The moon's shadows are drawn again every second picture (every third when the phone needs a rest): nobody walks fast enough to tell.
+    if (world.moon.castShadow) world.moon.shadow.needsUpdate = drawn % (calm ? 3 : 2) === 0;
+    drawn++;
+    renderer.toneMappingExposure = exposure * 1.3;
+    if (post) renderer.setRenderTarget(post.target);
+    renderer.clear();
+    renderer.render(scene, camera);
+    if (f.firstPerson && f.held) {
+      renderer.clearDepth();
+      renderer.render(vm.scene, vm.camera);
+    }
+    if (post) {
+      renderer.setRenderTarget(null);
+      post.finish({ exposure, time: f.time, hurt: f.hurt, dirX: f.dirX, dirY: f.dirY, low: f.low, kill: f.kill, white: f.white });
+    }
+  };
 
   return {
     camera,
@@ -176,86 +276,37 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
       width = nw;
       height = nh;
       renderer.setSize(nw, nh, false);
-      post?.resize(nw, nh);
+      fitPost();
+    },
+    setPicture(k) {
+      if (!post) return false;
+      if (k !== share) {
+        share = k;
+        fitPost();
+      }
+      return true;
+    },
+    setWork(step) {
+      chars.setSparing(step > 0);
+      fx.setSparing(step > 0);
+      calm = step > 1;
+    },
+    warm(f) {
+      // The pieces that come and go: one of each has to be there to be drawn.
+      const own = new THREE.Group();
+      own.add(new THREE.Mesh(nadeGeo, nadeMat[0]), new THREE.Mesh(nadeGeo, nadeMat[1]));
+      own.position.copy(f.eye);
+      update(f);
+      scene.add(own);
+      showingAll(scene, () => showingAll(vm.scene, () => paint(f)));
+      scene.remove(own);
     },
     setBrightness(v) {
       exposure = Math.pow(2, (v - 0.5) * 2.4) * EXPOSURE;
     },
     render(f) {
-      camera.position.copy(f.eye);
-      camera.rotation.set(f.pitch + f.kickPitch, f.yaw + f.kickYaw, f.roll);
-      camera.fov = f.fov;
-      camera.aspect = width / height;
-      camera.updateProjectionMatrix();
-      camera.updateMatrixWorld();
-
-      chars.begin(camera);
-      for (const p of f.players) chars.pose(p.id, p.team, p.view, p.mate, f.dt);
-      chars.endFrame();
-
-      // Grenades.
-      seenN.clear();
-      for (const g of f.grenades) {
-        seenN.add(g[0]);
-        let m = nades.get(g[0]);
-        if (!m) {
-          m = new THREE.Mesh(nadeGeo, nadeMat[g[1]] ?? nadeMat[0]);
-          scene.add(m);
-          nades.set(g[0], m);
-        }
-        m.position.set(g[2], g[3], g[4]);
-        m.rotation.x += f.dt * 12;
-      }
-      for (const [id, m] of nades)
-        if (!seenN.has(id)) {
-          scene.remove(m);
-          nades.delete(id);
-        }
-      // Dropped weapons.
-      seenI.clear();
-      for (const it of f.items) {
-        seenI.add(it[0]);
-        let m = items.get(it[0]);
-        if (!m) {
-          const name = HELD[it[1]];
-          const src = name ? itemModels.get(name) : undefined;
-          if (!src) continue;
-          m = src.clone();
-          m.rotation.set(0, (it[0] * 1.7) % (Math.PI * 2), Math.PI / 2);
-          scene.add(m);
-          items.set(it[0], m);
-        }
-        m.position.set(it[2], it[3] + 0.05, it[4]);
-      }
-      for (const [id, m] of items)
-        if (!seenI.has(id)) {
-          scene.remove(m);
-          items.delete(id);
-        }
-      // Bomb (dropped or planted).
-      const bs = f.bomb[0];
-      bomb.visible = bs === 1 || bs === 2 || bs === 3;
-      if (bomb.visible) bomb.position.set(f.bomb[1], f.bomb[2], f.bomb[3]);
-      bombLight.visible = bs === 2 && f.bombBlink > 0.5;
-
-      world.update(f.dt, f.time, camera);
-      fx.update(f.dt, f.time, camera);
-
-      renderer.toneMappingExposure = exposure * 1.3;
-      if (post) renderer.setRenderTarget(post.target);
-      renderer.clear();
-      renderer.render(scene, camera);
-      if (f.firstPerson && f.held) {
-        vm.setTeam(f.team);
-        vm.setHeld(f.held);
-        vm.update({ dt: f.dt, time: f.time, speed: f.speed, onGround: f.onGround, lookDX: f.lookDX, lookDY: f.lookDY, aim: f.aim, reload: f.reload, crouch: f.crouch, aspect: width / height, view: camera.quaternion });
-        renderer.clearDepth();
-        renderer.render(vm.scene, vm.camera);
-      }
-      if (post) {
-        renderer.setRenderTarget(null);
-        post.finish({ exposure, time: f.time, hurt: f.hurt, dirX: f.dirX, dirY: f.dirY, low: f.low, kill: f.kill, white: f.white });
-      }
+      update(f);
+      paint(f);
     },
     muzzleWorld() {
       const v = vm.muzzleView();

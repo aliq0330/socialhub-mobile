@@ -200,9 +200,12 @@ export class NightfallClient {
     this.send({ t: 'in', c: [encodeCmd(cmd)] });
   }
 
-  /** The server has not confirmed this many of our commands (lag): the stage waits instead of piling more up. */
-  backlog(): number {
-    return this.pred.pendingCount();
+  /**
+   * True when far more commands wait for the server than the way there and back explains (a hiccup): the stage then leaves one out instead
+   * of piling more up. The way itself is no reason to stand still: with a fixed limit a player 300 ms from the server could hardly walk.
+   */
+  behind(): boolean {
+    return this.pred.pendingCount() > backlogLimit(useNightfallNet.getState().ping);
   }
 
   limits(s: Snapshot | null = this.latest): MoveLimits {
@@ -335,14 +338,17 @@ export class NightfallClient {
     if (Object.keys(patch).length) set(patch);
   }
 
-  /** Server tick the remote players are drawn at (100 ms in the past). */
+  /** Server tick the remote players are drawn at (100 ms in the past, a little more on an uneven connection). */
   renderTick(now = nowMs()): number {
-    return this.clock.tick(now) - 3;
+    return this.clock.tick(now) - this.clock.delay();
   }
 
   /** Commands due per frame are paced on a clock: exactly 30 per second on average. */
   static readonly STEP_MS = DT * 1000;
 }
+
+/** Commands that may wait for the server's answer at a round trip of `pingMs`. */
+export const backlogLimit = (pingMs: number): number => Math.max(10, Math.min(26, Math.ceil(pingMs / NightfallClient.STEP_MS) + 7));
 
 export function nowMs(): number {
   return typeof performance !== 'undefined' ? performance.now() : Date.now();

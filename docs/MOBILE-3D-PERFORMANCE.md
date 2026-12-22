@@ -192,11 +192,29 @@ was at hand): 4x MSAA by default on iOS; the display (full-screen SVG, map, the 
 every quality; NIGHTFALL's skeletons, more than half of each frame's JavaScript; no frame limit in Racing on a 120 Hz screen; no way to see that
 the graphics chip is behind. Fixes: `docs/NIGHTFALL.md` §6b, `docs/RACING-GAME.md` §14; rule: RULES.md J.14. Phone numbers: **not measured**.
 
+### The second report, and what was still wrong (2026-12-22)
+
+The first round made each frame cheaper; the owner still saw stutter AND freezes. The freezes had other causes, found by reading expo-gl's and
+expo-audio's native code and by recording every GL call of a match and a race (Chromium without a JIT, software GL, 320x160, Medium):
+
+| Cause | Before | After |
+| --- | --- | --- |
+| The automatic quality built the whole scene again in the middle of the game | Coastal Highway: one frame of **1922 ms**; City Night: **625 ms** and 19 shaders compiled | no such frame; small steps only (`stage/relief.ts`) |
+| Shaders compiled when something is seen for the first time (nitro, sparks, a grenade, a rival) | NIGHTFALL 1-2, Racing 2 per game | **0** (`warm()` behind the loading picture) |
+| Longest JavaScript frame of about 25 s: NIGHTFALL training / bots, City, Coast | 31-37 / 24, 53-625, 1922 ms | 17 / 20-39, 13-14, 12 ms |
+| expo-gl never makes the game wait: a late graphics chip gets ever more pictures, the thumb is answered later and later, then all stands still | no limit | at most two pictures on their way (`stage/screenQueue.ts`) |
+| NIGHTFALL drew its own player at 30 steps a second on a 60 Hz picture | every second picture stood still | evenly between two steps (`Predictor.at`) |
+| Every sound call waits for the phone's audio system; players made in the middle of a fight; audio session off and on between two sounds | no limit | at most two starts a frame, all players made before the match (`kit/voices.ts`) |
+
+Racing's chunks of trees and houses shared one geometry name, so the graphics chip was told their layout again for every chunk in every
+frame: 710 → 594 calls a frame in City Night (`rendering/chunks.ts`). **Phone numbers: not measured.** Both games now send `perf_sample`
+(average rate and longest frame of the whole game) for players who allow analytics, and NIGHTFALL's "Show FPS" shows the longest frame of the last two seconds in brackets.
+
 ## SocialHub Racing (2026-12-22, desktop software GL only)
 
 New look (`docs/RACING-GAME.md` §13), 5 cars. Draw calls / triangles including the mirror and shadow passes: City Night High 130 / 372 k,
 Medium 127 / 344 k, Low 65 / 206 k; Coastal Highway High 103 / 474 k, Medium 103 / 459 k, Low 60 / 328 k; Mountain Pass High about 110 / 431 k.
-Low has no picture effects, shadows or mirror. The frame-time governor still steps the level down. Phone numbers: **not measured**.
+Low has no picture effects, shadows or mirror. A phone that falls behind takes small steps (`kit/stage/relief.ts`). Phone numbers: **not measured**.
 The paragraph below is the earlier look (2026-12-12), kept for comparison.
 
 
@@ -204,5 +222,5 @@ Full-screen GLView like the Subway Game, no post-processing, render scale 0.55 /
 on High in headless Chromium: City Night 37 draw calls / ~41 k triangles, Coastal Highway 40 / ~109 k, Mountain Pass 34 / ~178 k (the
 height-field terrain is most of it). Each car is ~9 draws; cars farther than a distance scaled by `detailedCars` (3 / 5 / 8) hide their wheel-spin detail (a small saving; a real
 level-of-detail mesh is still open).
-A frame-time governor steps the level down (never up) when the average frame is too slow. Phone numbers: **not measured**.
+The level is fixed for a race; a phone that falls behind takes small steps (`kit/stage/relief.ts`). Phone numbers: **not measured**.
 See `docs/RACING-GAME.md` §5.

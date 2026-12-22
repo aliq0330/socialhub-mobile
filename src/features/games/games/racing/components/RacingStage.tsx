@@ -8,7 +8,7 @@ import { COUNTDOWN_SECONDS, GHOST_HZ, MAX_STEPS_PER_FRAME, PHYSICS_HZ, STEP } fr
 import type { GhostCar, GhostPose } from '../engine/ghost';
 import { inputFromControls, NO_INPUT, steerFromButtons, type HeldControls, type SteerSensitivity } from '../engine/input';
 import { smooth } from '../engine/math';
-import { feedGovernor, newGovernor, QUALITY, type QualityLevel } from '../engine/quality';
+import { lowerQuality, QUALITY, type QualityLevel } from '../engine/quality';
 import { countdownLeft, createRace, raceResults, raceTime, stepRace, type RaceEvent, type RaceResult, type RaceSettings, type RaceState } from '../engine/race';
 import { getTrackDef } from '../engine/tracks';
 import { replayInto } from '../engine/resume';
@@ -18,9 +18,11 @@ import { loadRacingAssets, type RacingAssets } from '../rendering/assets';
 import { createRacingView, type RacingView } from '../rendering/racingView';
 import { gearbox } from '../audio/mix';
 import { useRacingSound } from '../audio/useRacingSound';
-import { bufferOf, pictureCost } from '../../../kit/stage/frameCost';
+import { bufferOf, pictureCost, screenQueueOf } from '../../../kit/stage/frameCost';
 import { fitScale, LEAST_FIT, tooEarly } from '../../../kit/stage/pace';
+import { createRelief, easedShare, type Relief } from '../../../kit/stage/relief';
 import type { RacingHudFrame } from '../hudStore';
+import { track } from '@/core/analytics';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 
 /** HUD numbers go to React at most this often (the 3D view itself draws every frame). */
@@ -64,6 +66,8 @@ export interface MyLiveCar {
  * verifier, sends its pose for the others and draws their ghosts. Without it the stage runs a practice race.
  */
 export interface OnlineRace {
+  /** The cars the other drivers chose in the lobby: loaded before the race, so that no file arrives during it. */
+  vehicles: readonly string[];
   /** Grid slot of this driver (its place in the room's player list). */
   slot: number;
   /** Server race clock: seconds since the green light (negative before it), null while unknown. */
@@ -106,14 +110,19 @@ interface Props {
  */
 export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, held, sensitivity, onHud, onFinish, onStatus, onProgress, attempt, sound = true }, ref) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  // The quality now in use: the governor may step down from the chosen one, and the sharpness goes with it. `fit`: what this phone can carry of it.
+  // The quality now in use: a phone that cannot carry the chosen one starts lower. `fit`: what this phone can carry of its sharpness;
+  // `eased`: the steps taken while racing where there is no finishing pass to take them (Low).
   const [level, setLevel] = useState(quality);
   const [fit, setFit] = useState(1);
+  const [eased, setEased] = useState(1);
+  const fitted = useRef(fit);
+  fitted.current = fit;
   useEffect(() => {
     setLevel(quality);
     setFit(1);
+    setEased(1);
   }, [quality, attempt]);
-  const scale = QUALITY[level].renderScale * fit;
+  const scale = QUALITY[level].renderScale * fit * eased;
   const surface = useRef({ size, scale });
   surface.current = { size, scale };
   const audio = useRacingSound(sound);
@@ -167,7 +176,17 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
       let assetsFor = '';
       let loading = 0;
       cb.current.onStatus('loading', null);
-      const governor = newGovernor(quality);
+      let using: QualityLevel = quality;
+      const queue = screenQueueOf(gl);
+      const newRelief = () => createRelief({ fps: () => FPS, workSteps: 1, measures: queue.measures });
+      let relief = newRelief();
+      const ease = (r: Readonly<Relief>) => {
+        const share = easedShare(r.picture, fitted.current);
+        if (!view?.setPicture(share)) setEased(share);
+        view?.setWork(r.work);
+      };
+      // The whole race, for the performance numbers (docs/ANALYTICS_SPECIFICATION.md).
+      const driven = { frames: 0, ms: 0, longest: 0 };
       let steer = 0;
       let acc = 0;
       let last = 0;
@@ -193,7 +212,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
         const vehicles = createRace(s.settings, [{ id: PLAYER, vehicleId: s.vehicleId, paint: s.paint }]).cars.map((c) => c.spec.id);
         const key = `${kind}:${s.vehicleId}`;
         if (!assets || assetsFor !== key) {
-          const next = await loadRacingAssets(kind, s.vehicleId, onlineRef.current ? [] : vehicles, (k) => alive && turn === loading && cb.current.onProgress?.(k));
+          const next = await loadRacingAssets(kind, s.vehicleId, onlineRef.current ? onlineRef.current.vehicles : vehicles, (k) => alive && turn === loading && cb.current.onProgress?.(k));
           if (!alive || turn !== loading) {
             next.dispose();
             return false;
@@ -206,11 +225,20 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
         } else await Promise.all(vehicles.map((v) => assets!.ensureCar(v)));
         return alive && turn === loading;
       };
+      const warm = () => view?.warm(onlineRef.current?.vehicles.length ? onlineRef.current.vehicles : [setupRef.current.vehicleId]);
       const build = () => {
         if (!assets) throw new Error('assets');
         const s = setupRef.current;
-        view?.dispose();
+        // The old scene goes after the new one was drawn: the shaders they share are then not compiled again.
+        const old = view;
         view = null;
+        if (relief.spent) {
+          // Everything was tried in the race before and it was still slow: this one starts lower.
+          using = lowerQuality(using);
+          setLevel(using);
+        }
+        relief = newRelief();
+        setEased(1);
         const net = onlineRef.current;
         race = net
           ? createRace(ghostSettings(s.settings), [{ id: PLAYER, vehicleId: s.vehicleId, paint: s.paint, slot: net.slot }], COUNTDOWN_SECONDS)
@@ -241,13 +269,20 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
           assertWebGL2(gl);
           renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'high-performance' }));
           renderer.setPixelRatio(1);
+          // Asking for a shader's messages waits for the graphics thread, several times per shader.
+          renderer.debug.checkShaderErrors = __DEV__;
         }
         const buffer = bufferOf(gl, surface.current.size, surface.current.scale);
         bufW = buffer.w;
         bufH = buffer.h;
         renderer.setSize(bufW, bufH, false);
-        view = createRacingView(renderer, bufW, bufH, race, PLAYER, governor.level, assets);
+        view = createRacingView(renderer, bufW, bufH, race, PLAYER, using, assets);
         view.camera.intro = 1;
+        warm();
+        if (old) {
+          old.dispose();
+          warm();
+        }
         steer = 0;
         acc = 0;
         last = 0;
@@ -265,11 +300,16 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
           gl.endFrameEXP();
         });
         const share = ms === null ? 1 : fitScale(ms);
-        if (share <= LEAST_FIT && governor.level !== 'low') {
-          governor.level = governor.level === 'high' ? 'medium' : 'low';
-          v.setQuality(governor.level);
-          setLevel(governor.level);
+        if (share <= LEAST_FIT && using !== 'low') {
+          using = lowerQuality(using);
+          v.setQuality(using);
+          setLevel(using);
+          warm();
         } else if (share < 1) setFit(share);
+      };
+      /** A black picture is found here, not in the race. */
+      const verify = () => {
+        if (view && !view.verify()) warm();
       };
 
       // Let the loading card paint first: building the circuit is one synchronous step.
@@ -279,6 +319,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
           if (!(await load())) return;
           build();
           settle();
+          verify();
           cb.current.onStatus('ready', null);
         } catch (e) {
           if (alive) cb.current.onStatus('error', e instanceof Error ? e.message : String(e));
@@ -304,12 +345,6 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
           if (!started && sec !== null && sec >= -COUNTDOWN_SECONDS) {
             started = true;
             acc = 0;
-          }
-          // A long gap (the app was in the background) says nothing about the phone's speed: it never lowers the quality.
-          const lowered = dtMs < 500 ? feedGovernor(governor, dtMs) : null;
-          if (lowered) {
-            view.setQuality(lowered);
-            setLevel(lowered);
           }
           const mine = race.cars[0]!;
           const step = (away: boolean) => {
@@ -380,7 +415,16 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
             bufH = buffer.h;
             if (bufW > 1 && bufH > 1) view.resize(bufW, bufH);
           }
+          const waited = queue.wait();
           view.draw(alpha, Math.min(dtMs, 100) / 1000, pending);
+          // Small steps that cost nothing: the scene is never built again in the middle of a race.
+          const eased = relief.frame(dtMs, waited);
+          if (eased) ease(eased);
+          if (dtMs < 5000) {
+            driven.frames++;
+            driven.ms += dtMs;
+            driven.longest = Math.max(driven.longest, dtMs);
+          }
           const me = mine.state;
           audioRef.current.sample({
             vehicleId: mine.spec.id,
@@ -422,9 +466,15 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
         if (net && recorder && started && race && race.cars[0]!.progress.finishTick === null) net.onTape(recorder.tape());
       };
       restartRef.current = () => {
+        cb.current.onStatus('loading', null);
         load()
+          // Let the loading card paint first.
+          .then((ok) => new Promise<boolean>((done) => setTimeout(() => done(ok && alive), 60)))
           .then((ok) => {
-            if (ok) build();
+            if (!ok) return;
+            build();
+            verify();
+            cb.current.onStatus('ready', null);
           })
           .catch((e: unknown) => {
             if (alive) cb.current.onStatus('error', e instanceof Error ? e.message : String(e));
@@ -435,6 +485,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
         clearTimeout(startTimer);
         cancelAnimationFrame(raf);
         audioRef.current.silence();
+        if (driven.ms > 20_000) track('perf_sample', { area: 'racing', fps: Math.round((driven.frames * 1000) / driven.ms), ms: Math.round(driven.longest) });
         view?.dispose();
         view = null;
         assets?.dispose();
