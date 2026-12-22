@@ -5,7 +5,8 @@ import { AVATAR_CLIPS, AVATAR_HEIGHT_CM } from '../../../../avatar/public.ts';
 import { BUILT_IN_LAYOUTS } from '../../../engine/layouts/index.ts';
 import type { PlayerAnimation } from '../../../engine/types.ts';
 import { FULL_DETAIL_COUNT, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, chooseDetail, computeCamera, dragCamera, pinchZoom, toScene } from '../camera.ts';
-import { tagAt, type TagSpot } from '../labelHit.ts';
+import { disposeStandIns, standInGeometry } from '../standIn.ts';
+import { TAG_HEIGHT, arrangeTags, tagAt, type TagSpot } from '../labelHit.ts';
 import { avatarHeightM, clipFor, defaultAvatarFor, sceneYaw, standInColors } from '../roomAvatars.ts';
 import { WALL_HEIGHT, buildSceneSpec, classifyCollider } from '../sceneSpec.ts';
 
@@ -49,7 +50,23 @@ describe('players drawn with their 3D avatars', () => {
   });
 });
 
-describe('3D venue recipe', () => {
+describe('stand-in figure', () => {
+  it('is one small shared shape per height and pose: feet on the floor when standing, hips on the cushion when sitting', () => {
+    const c = standInColors(defaultAvatarFor('m'));
+    const stand = standInGeometry(1.8, false, c);
+    assert.equal(standInGeometry(1.8, false, c), stand);
+    stand.computeBoundingBox();
+    assert.ok(Math.abs(stand.boundingBox!.min.y) < 0.03 && Math.abs(stand.boundingBox!.max.y - 1.8) < 0.08, JSON.stringify(stand.boundingBox));
+    const sit = standInGeometry(1.8, true, c);
+    sit.computeBoundingBox();
+    assert.ok(sit.boundingBox!.max.y > 0.8 && sit.boundingBox!.max.y < 1.1 && sit.boundingBox!.min.y < -0.3 && sit.boundingBox!.max.z > 0.4);
+    assert.ok(stand.index!.count / 3 < 2500);
+    assert.ok(stand.attributes.position!.array.every(Number.isFinite) && stand.attributes.normal!.array.every(Number.isFinite));
+    disposeStandIns();
+  });
+});
+
+describe('plain room (stands in when a venue\'s files cannot be read)', () => {
   it('turns every layout into a scene whose boxes are exactly the colliders and whose seats are the seats', () => {
     for (const l of BUILT_IN_LAYOUTS) {
       const s = buildSceneSpec(l);
@@ -89,12 +106,10 @@ describe('follow camera', () => {
     assert.ok(east.position.x < 0 && east.target.x > 0, 'yaw +90deg looks toward +x');
   });
 
-  it('zooming in brings the camera closer; it is not dragged into the player at a wall', () => {
+  it('zooming in brings the camera closer', () => {
     const far = computeCamera({ x: 0, z: 0 }, 0, 0.7);
     const near = computeCamera({ x: 0, z: 0 }, 0, 2);
     assert.ok(Math.hypot(far.position.z, far.position.y) > Math.hypot(near.position.z, near.position.y));
-    const atWall = computeCamera({ x: 0, z: -9.5 }, 0, 1);
-    assert.ok(Math.hypot(atWall.position.z - toScene(0, -9.5).z, atWall.position.y) > 4, 'keeps its distance');
     assert.equal(toScene(2, 3, 1).z, -3);
   });
 
@@ -156,6 +171,19 @@ describe('camera gestures (drag the 3D view)', () => {
     assert.equal(pinchZoom(1.3, Number.NaN), 1.3);
     assert.equal(pinchZoom(1.3, 0), 1.3);
     assert.equal(pinchZoom(1.3, -2), 1.3);
+  });
+});
+
+describe('name tags in a crowd', () => {
+  const tag = (id: string, x: number, y: number, far: number, self = false) => ({ id, x, y, far, self });
+  it('the nearest keeps its place, others move up a line, none covers another or the buttons at the top', () => {
+    const out = arrangeTags([tag('far', 100, 300, 9), tag('near', 104, 302, 2), tag('me', 300, 300, 0, true), tag('high', 100, 90, 3)], 112);
+    assert.equal(out.find((t) => t.id === 'near')!.y, 302);
+    assert.ok(out.find((t) => t.id === 'far')!.y <= 302 - TAG_HEIGHT);
+    assert.equal(out.some((t) => t.id === 'high'), false);
+    const crowd = arrangeTags(Array.from({ length: 12 }, (_, i) => tag(`p${i}`, 100 + i, 300, i)), 0);
+    for (const a of crowd) for (const b of crowd) if (a !== b) assert.ok(Math.abs(a.y - b.y) >= TAG_HEIGHT);
+    assert.ok(crowd.length >= 3);
   });
 });
 

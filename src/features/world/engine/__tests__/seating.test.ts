@@ -4,10 +4,10 @@ import { describe, it } from 'node:test';
 import { isWalkable } from '../layout.ts';
 import { LoopbackHub, MOCK_PLAYER, MockRoomBackend, MockRoomService } from '../mock.ts';
 import { createPlayerState, seatToOffer, sitAt, sitDown, standUp, stepPlayer } from '../movement.ts';
-import { findPath, findSeatPath, SEAT_APPROACH, seatApproaches } from '../pathfinding.ts';
+import { findPath, findSeatPath, SEAT_APPROACH, SEAT_REACH_FAR, seatApproaches } from '../pathfinding.ts';
 import { createBuiltInLayoutRegistry } from '../registry.ts';
 import { FakeClock } from '../scheduler.ts';
-import { canUseSeat, SEAT_REACH, seatRoleOf, seatStates } from '../seating.ts';
+import { canUseSeat, seatRoleOf, seatStates } from '../seating.ts';
 import { WorldEngine, type WorldEngineEvent } from '../worldEngine.ts';
 
 const layout = createBuiltInLayoutRegistry().get('wedding-registry-office')!;
@@ -17,9 +17,9 @@ const MOD = { isHost: false, isModerator: true };
 const settle = () => new Promise<void>((r) => setImmediate(r));
 
 describe('seat roles', () => {
-  it('the five ceremony seats carry a role, the thirty guest seats are guest seats', () => {
+  it('the five ceremony seats carry a role, the sixty seats at the round tables are guest seats', () => {
     const roles = layout.seats.map((s) => seatRoleOf(s));
-    assert.equal(roles.filter((r) => r === 'guest').length, 30);
+    assert.equal(roles.filter((r) => r === 'guest').length, 60);
     assert.deepEqual(roles.filter((r) => r !== 'guest').sort(), ['partner', 'partner', 'registrar', 'witness', 'witness']);
   });
 
@@ -123,6 +123,7 @@ describe('path finding', () => {
   const entrance = layout.spawnPoints[0]!;
 
   it('reaches the side of every seat from the entrance along a walkable way, and every leg is a free straight line', () => {
+    let beside = 0;
     for (const seat of layout.seats) {
       const path = findSeatPath(layout, entrance, seat);
       assert.ok(path, `a way to ${seat.id}`);
@@ -134,9 +135,11 @@ describe('path finding', () => {
         from = wp;
       }
       const end = path![path!.length - 1]!;
-      assert.ok(Math.hypot(end.x - seat.x, end.z - seat.z) <= SEAT_REACH, `${seat.id}: the walk ends within sitting reach`);
-      assert.ok(Math.abs(Math.hypot(end.x - seat.x, end.z - seat.z) - SEAT_APPROACH) < 1e-6, `${seat.id}: the walk ends beside the chair`);
+      const left = Math.hypot(end.x - seat.x, end.z - seat.z);
+      assert.ok(left <= SEAT_REACH_FAR + 1e-6, `${seat.id}: the walk ends within sitting reach`);
+      if (left <= 1.01) beside += 1; // 0.6 m, or 0.8 m where chairs stand turned at a round table
     }
+    assert.ok(beside >= layout.seats.length * 0.75, `most walks end right beside the chair: ${beside} of ${layout.seats.length}`);
   });
 
   it('a chair is solid: nobody walks through it, a seat itself is not a place to walk to', () => {
@@ -167,7 +170,7 @@ describe('path finding', () => {
   });
 
   it('answers null when the goal is inside a wall', () => {
-    assert.equal(findPath(layout, entrance, { x: 0, z: 9.4 }), null);
+    assert.equal(findPath(layout, entrance, { x: 0, z: 11.5 }), null);
   });
 });
 

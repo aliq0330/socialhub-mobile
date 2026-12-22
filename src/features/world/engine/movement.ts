@@ -1,4 +1,5 @@
 import { isWalkable, nearestSeat, resolveCollisions } from './layout.ts';
+import { seatApproaches } from './pathfinding.ts';
 import { canUseSeat, SEAT_PROMPT_REACH, SEAT_REACH, type SeatUser } from './seating.ts';
 import type { MovementState, PlayerState, Seat, SpawnPoint, WorldLayout } from './types.ts';
 
@@ -60,8 +61,10 @@ export function stepPlayer(layout: WorldLayout, state: PlayerState, input: MoveI
     else if (isWalkable(layout, state.x, nz)) nx = state.x;
     else {
       const r = resolveCollisions(layout, nx, nz);
-      nx = r.x;
-      nz = r.z;
+      // in a corner too narrow for a person the push can end inside the other side: then they simply stop
+      const free = isWalkable(layout, r.x, r.z);
+      nx = free ? r.x : state.x;
+      nz = free ? r.z : state.z;
     }
   }
   const moved = Math.hypot(nx - state.x, nz - state.z);
@@ -113,6 +116,9 @@ export function standUp(layout: WorldLayout, state: PlayerState): PlayerState {
       if (isWalkable(layout, x, z)) return { ...state, x, z, movement: 'idle', seatId: null };
     }
   }
+  // a seat in the corner of a long bench or booth: the nearest free ground within sitting reach
+  const near = seatApproaches(layout, state)[0];
+  if (near) return { ...state, x: near.x, z: near.z, movement: 'idle', seatId: null };
   const spot = resolveCollisions(layout, state.x + Math.sin(state.rot) * 0.9, state.z + Math.cos(state.rot) * 0.9);
   return { ...state, x: spot.x, z: spot.z, movement: 'idle', seatId: null };
 }

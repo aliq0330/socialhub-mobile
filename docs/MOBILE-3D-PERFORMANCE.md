@@ -1,5 +1,38 @@
 # Mobile 3D and performance
 
+## Update 2026-12-22: all venues are real models with baked light (the venue sections of 2026-12-11 and 2026-12-12 below are history)
+
+* **New budget (owner's request of 2026-12-21, RULES.md K.2):** the old "fewer than 3000 parts, 22 meshes" limit went with the box decoration. How the venues are made: `docs/VENUE-SCENES.md`.
+* **What a venue costs** (counted from the files). "Furniture" is everything in the venue in its light meshes / full meshes; only what is in view is drawn and only the nearest pieces with the full mesh.
+  In desktop Chromium one picture had 45k to 145k triangles (park up to 260k at high quality) in 31 to 76 draw calls, people not counted.
+
+| Venue | Models | Pieces | Building (triangles) | Furniture light / full | Files to read (MB) | Pictures on the GPU (MB) |
+| --- | --- | --- | --- | --- | --- | --- |
+| beach | 40 | 247 | 11k | 110k / 341k | 6.5 | 108 |
+| cafe | 50 | 217 | 5k | 78k / 265k | 7.0 | 111 |
+| cinema-hall | 20 | 167 | 11k | 56k / 194k | 3.8 | 65 |
+| concert-arena | 33 | 243 | 25k | 86k / 276k | 5.1 | 67 |
+| courtroom | 19 | 49 | 19k | 24k / 83k | 3.9 | 72 |
+| festival | 54 | 239 | 18k | 125k / 413k | 9.0 | 109 |
+| game-arcade | 38 | 123 | 8k | 62k / 195k | 5.4 | 95 |
+| home | 50 | 83 | 3k | 35k / 124k | 5.9 | 95 |
+| hotel-lobby | 37 | 96 | 15k | 51k / 183k | 5.8 | 93 |
+| nightclub | 21 | 137 | 18k | 68k / 221k | 3.2 | 40 |
+| park | 34 | 548 | 15k | 268k / 924k | 7.8 | 126 |
+| park-evening | 34 | 548 | 15k | 268k / 924k | 7.3 | 109 |
+| restaurant | 46 | 270 | 14k | 124k / 421k | 6.4 | 101 |
+| shopping-mall | 59 | 349 | 39k | 159k / 549k | 7.4 | 116 |
+| stadium | 30 | 412 | 27k | 81k / 263k | 4.4 | 63 |
+| wedding-registry-office | 20 | 374 | 22k | 168k / 590k | 4.3 | 77 |
+
+* **Why it is cheap to draw:** no lights are calculated for the venue (light map, light per piece, mirror picture of the room), no shadow maps, instanced furniture sorted by distance every few pictures, quantised meshes read without WASM.
+* **No huge triangles near people:** `build.mjs` cuts every side longer than 6 m (`cutBig`, tested). A floor made of two triangles has corners right beside the camera; its depth is then so coarse on some devices that it covered the rugs 1 cm above it.
+* **Loading:** only the venue you enter is read, six files at a time, two pictures per step go to the GPU, a progress bar shows it; leaving or changing the venue frees everything. A file that cannot be read gives the plain room, never an error.
+* **Quality profiles** (`quality.ts`): `low` / `medium` / `high` now also set the pixels per point (1.5 / 2 / 3), the distance of the full meshes and how far small pieces are drawn. Automatic quality steps down as before.
+* **People far away** are one shared figure per height and pose: one draw call each (it was four).
+* **App size:** all venues together are about 48 MB in the update. Expo downloads them once with the update.
+* **Not measured on a phone:** frame rate, memory, heat and load time. First levers if it is slow: quality `low`, then fewer full meshes (`VENUE_*` in `venue/venueScene.ts`), then 256 px pictures.
+
 ## Update 2026-12-13: WebGL 2 is required (Android OpenGL ES 2 phones)
 - Found with the start-up trail on the owner's Android phone: `creator:gl:context`, then `Error: THREE.WebGLRenderer: WebGL 1 is not supported since r163.` (fatal). Expo Go's expo-gl on Android asks for OpenGL ES 3 and falls back to OpenGL ES 2 (= WebGL 1) when the driver refuses; three.js 0.166 only renders into WebGL 2. The throw was not caught in the creator, so the app closed.
 - Every expo-gl view now calls `assertWebGL2(gl)` (`src/core/gl`) before `new THREE.WebGLRenderer`. On a WebGL 1 context it records `gl:webgl1 <driver version>` in the start-up trail, remembers it on the device (the 3D creator is then not opened automatically) and throws an error whose message is translated (`common.gl.webgl2Unsupported`); each view shows it in its error card. A new 3D view must do the same.

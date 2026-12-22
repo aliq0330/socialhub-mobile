@@ -1,0 +1,11 @@
+{
+"_note": "far views: name -> polyhaven.com HDRI (CC0), width of the picture, exposure, the rows kept (0 = straight up, 1 = straight down)",
+"canal": {"ref": "san_giuseppe_bridge", "size": 4096, "ev": 0.0, "band": [0.16, 0.62]},
+"harbour": {"ref": "venice_sunset", "size": 4096, "ev": 0.0, "band": [0.14, 0.62]},
+"garden": {"ref": "suburban_garden", "size": 4096, "ev": 0.0, "band": [0.16, 0.6]},
+"city": {"ref": "shanghai_bund", "size": 4096, "ev": -1.6, "sat": 0.72, "band": [0.16, 0.6]},
+"clouds": {"ref": "kloofendal_48d_partly_cloudy_puresky", "size": 4096, "ev": 0.0, "band": [0.0, 0.52]},
+"sunset": {"ref": "industrial_sunset_puresky", "size": 4096, "ev": -0.3, "sat": 1.25, "band": [0.0, 0.52]},
+"shore": {"ref": "umhlanga_sunrise", "size": 4096, "ev": 0.0, "band": [0.0, 0.52]},
+"dusk": {"ref": "qwantani_dusk_2_puresky", "size": 2048, "ev": -0.6, "sat": 1.3, "band": [0.0, 0.52]}
+}

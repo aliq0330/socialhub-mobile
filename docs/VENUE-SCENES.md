@@ -1,0 +1,27 @@
+# How the 3D venues are made
+
+All 15 venues (plus the park's evening) are scenes of real models with light calculated beforehand. The phone draws pictures of light; it does not calculate any.
+
+## From idea to phone
+| Step | File | What it does |
+| --- | --- | --- |
+| Models | `tools/venues/models.json`, `sources.json`, `convert.py`, `pictures.py`, `pack.mjs` | A downloaded model becomes a clean mesh in metres with a near and a far version (`<id>.glb`, quantised) and two pictures (`_c.jpg` colour, `_n.jpg` bumps/roughness or leaf cut-out) |
+| Trees, own models, posters | `trees.mjs`, `own_models.py`, `posters.py` | EZ-Tree (MIT) trees; models and pictures drawn here |
+| Seats and walkable ground | `src/features/world/engine/layouts/<venue>.ts` | Seats, spawn rows, raised floors. `node tools/venues/layouts.mjs <out.json>` hands them to Blender |
+| Scene | `tools/venues/scenes/<venue>.py` | The venue itself: walls, floors, furniture, lamps, moving effects, solids (`S.solid`), things the camera may not enter (`S.occluder`). Helpers: `kit.py`, `common.py`, `outdoor.py` |
+| Light | `tools/venues/scenes/bake.py` | Blender Cycles + denoiser: light map of the building, light from six sides for every piece of furniture, a grid of light for people, a mirror picture of the room (`--fast` for a quick look; 2 to 10 minutes per venue in full quality) |
+| App files | `tools/venues/build.mjs <bake dir> <models dir> <venue>` | `assets/venues/<venue>/`, `venue/assets.ts`, `engine/layouts/solids.ts` |
+| Pictures in lists | `tools/venues/covers.mjs <working dir> [venue ...]` | `assets/canli/<name>.webp` (tiles, venue page, home screen; `src/core/venueArt.ts`); run it again after a venue's look has changed |
+| Names | `tools/venues/credits.mjs` | `ASSET_CREDITS.md` and the Credits screen |
+| Look | `tools/venues/preview/run.cjs` | Screenshots of a venue from any point, in headless Chromium |
+
+`VENUE_PYTHON` names a Python with `bpy`, `numpy` and `Pillow`. Source models are not in the repository.
+
+## In the app (`src/features/world/rendering/three/venue/`)
+- `loader.ts` reads the files of one venue (six at a time), `glb.ts` parses them without WASM, `venueLayer.ts` shows one venue at a time: progress, upload in small steps, plain room when a file cannot be read, everything freed on leaving.
+- `props.ts`: every model is one instanced mesh per surface; copies outside the view are not drawn, far ones use the far mesh. Quality `low` / `medium` / `high` sets distances and pixels (`quality.ts`).
+- `shaders.ts`, `effects.ts`: light map, room mirror, leaves in the wind, water, flames, beams, screens; all on one clock.
+- The park opens in its evening scene between 18:00 and 06:00 on the phone's clock (`sceneIdFor`); seats and ground are the same.
+
+## A new venue
+Layout first, then the scene file, `--fast` bake, look at it from all sides, full bake, `credits.mjs`, `npm test`. The tests in `three/__tests__/venues.test.ts` and `camera-space.test.ts` take it up by themselves.

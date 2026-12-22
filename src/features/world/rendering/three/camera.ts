@@ -21,10 +21,14 @@ const MIN_HEIGHT = 0.55;
 /**
  * Depth range of the 3D camera. Many phones give the world view a 16-bit depth buffer, whose smallest step grows with the square of the distance and
  * shrinks with the near plane: at 0.1 m it is 3.4 cm at 15 m (clothes, hair and floor layers tore apart when zoomed out), at 0.4 m it is 8.6 mm.
- * The camera is never nearer than about 2.4 m to the player, so nothing that matters is cut off.
+ * So the near plane is 0.4 m while the camera keeps its distance and moves in only when a wall pushed the camera close to the player (`nearPlane`).
  */
 export const CAMERA_NEAR = 0.4;
-export const CAMERA_FAR = 80;
+export const CAMERA_FAR = 170;
+/** Free space kept between the camera and walls, ceilings and big solid pieces (metres): more than half the near plane is wide, so the picture never cuts into a wall. */
+export const WALL_GAP = 0.5;
+/** Nearer to the player than this the camera would sit inside their body: they are not drawn then. */
+export const HIDE_SELF_WITHIN = 1.0;
 
 export const clampZoom = (zoom: number): number => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
 export const clampPitch = (pitch: number): number => Math.min(MAX_PITCH, Math.max(MIN_PITCH, pitch));
@@ -50,24 +54,140 @@ export function toScene(x: number, z: number, y = 0): { x: number; y: number; z:
   return { x, y, z: -z };
 }
 
-/**
- * The camera is NOT clamped to the room: standing against a wall puts it outside, and boundary walls are drawn so they
- * never hide the player (see `buildScene`). Clamping would instead drag the camera into the player's back.
- * `pitch` (default 0) lifts or lowers the camera on its orbit around the player; the height never drops below the ground.
- */
-export function computeCamera(self: { x: number; z: number }, yaw: number, zoom: number, pitch = 0): CameraRig {
+/** Six numbers: minX, maxX, minY, maxY, minZ, maxZ in three.js axes (as the venue files write them). */
+export type CameraBox = readonly [number, number, number, number, number, number];
+
+/** What the camera has to respect in a venue. */
+export interface CameraSpace {
+  /** Inside of the room (an open-air venue: its grounds, with the sky as the ceiling). */
+  room: CameraBox;
+  /** Solid pieces big enough to hide the player: inner walls, stages, stands, upper floors. */
+  solids: readonly CameraBox[];
+  /** Height of the ground at an engine position. */
+  ground?: (x: number, z: number) => number;
+}
+
+/** The engine's bounds as a camera space, for a venue whose own file is not there (yet). */
+export function plainSpace(b: { minX: number; maxX: number; minZ: number; maxZ: number }, height: number, ground?: CameraSpace['ground']): CameraSpace {
+  return { room: [b.minX, b.maxX, 0, height, -b.maxZ, -b.minZ], solids: [], ground };
+}
+
+export interface CameraOptions {
+  /** The screen is wider than it is high. */
+  landscape?: boolean;
+  /** Height of the ground under the player. */
+  ground?: number;
+}
+
+/** Vertical field of view: in landscape the picture is low and wide, so it takes a smaller angle to show the player at the same size. */
+export const PORTRAIT_FOV = 62;
+export const LANDSCAPE_FOV = 46;
+
+/** Where the camera would like to be: behind the player on its orbit. `pitch` (default 0) lifts or lowers it. `fitCamera` then keeps it inside the venue. */
+export function computeCamera(self: { x: number; z: number }, yaw: number, zoom: number, pitch = 0, options: CameraOptions = {}): CameraRig {
   const k = clampZoom(zoom);
-  const dist = 5.2 / k;
-  const height = Math.max(MIN_HEIGHT, 2.9 / Math.sqrt(k) + clampPitch(pitch) * dist * 1.25);
+  const y0 = options.ground ?? 0;
+  const dist = (options.landscape ? 5.4 : 5.2) / k;
+  const height = Math.max(MIN_HEIGHT, (options.landscape ? 2.55 : 2.9) / Math.sqrt(k) + clampPitch(pitch) * dist * 1.25);
   const fx = Math.sin(yaw);
   const fz = Math.cos(yaw);
   const cx = self.x - fx * dist;
   const cz = self.z - fz * dist;
   return {
-    position: toScene(cx, cz, height),
-    target: toScene(self.x + fx * 1.4, self.z + fz * 1.4, 1.0),
-    fov: 62,
+    position: toScene(cx, cz, y0 + height),
+    // portrait: the player stands a little below the middle, so the venue fills the picture and not its floor
+    target: toScene(self.x + fx * 1.4, self.z + fz * 1.4, y0 + (options.landscape ? 1.1 : 1.55)),
+    fov: options.landscape ? LANDSCAPE_FOV : PORTRAIT_FOV,
   };
+}
+
+/** The point the camera must always be able to see: the player's head. */
+const HEAD = 1.5;
+
+/** How far along the line from `p` to `q` (0..1) a box, grown by `gap`, is met; 1 when it is not in the way. */
+function meets(p: readonly number[], q: readonly number[], b: CameraBox, gap: number): number {
+  // a player who stands right beside the piece: the gap shrinks to what is there, so the line still starts outside it
+  let clear = -Infinity;
+  for (let a = 0; a < 3; a += 1) clear = Math.max(clear, b[a * 2]! - p[a]!, p[a]! - b[a * 2 + 1]!);
+  if (clear <= 0) return 1; // the head itself is inside: a low bench or a rail someone sits on
+  const g = Math.min(gap, clear * 0.9);
+  let t0 = 0;
+  let t1 = 1;
+  for (let a = 0; a < 3; a += 1) {
+    const d = q[a]! - p[a]!;
+    const lo = b[a * 2]! - g;
+    const hi = b[a * 2 + 1]! + g;
+    if (Math.abs(d) < 1e-9) {
+      if (p[a]! < lo || p[a]! > hi) return 1;
+      continue;
+    }
+    const u = (lo - p[a]!) / d;
+    const v = (hi - p[a]!) / d;
+    t0 = Math.max(t0, Math.min(u, v));
+    t1 = Math.min(t1, Math.max(u, v));
+    if (t0 > t1) return 1;
+  }
+  return t0;
+}
+
+export interface FittedCamera {
+  position: { x: number; y: number; z: number };
+  /** Metres from the player's head. */
+  distance: number;
+}
+
+/**
+ * Keeps the camera inside the venue: never behind a wall, above a ceiling, under a raised floor or inside a big solid piece, and always with a free line to the
+ * player's head. A wall in the way brings the camera nearer. Under a low ceiling the camera keeps its tilt and comes nearer instead of going flat.
+ * `reach` (metres) is the longest distance allowed now: the renderer lets it grow slowly, so the camera glides back after a wall.
+ */
+export function fitCamera(self: { x: number; z: number }, rig: CameraRig, space: CameraSpace, groundAtSelf = 0, reach = Infinity): FittedCamera {
+  const [x0, x1, y0, y1, z0, z1] = space.room;
+  const into = (v: number, lo: number, hi: number) => (lo > hi ? (lo + hi) / 2 : Math.min(hi, Math.max(lo, v)));
+  const g = WALL_GAP;
+  const head = [into(self.x, x0 + g, x1 - g), into(groundAtSelf + HEAD, y0 + g, y1 - g), into(-self.z, z0 + g, z1 - g)];
+  const want = [rig.position.x, rig.position.y, rig.position.z];
+
+  // the ceiling: same tilt, shorter arm
+  const top = y1 - g;
+  if (want[1]! > top) {
+    const arm = Math.hypot(want[0]! - head[0]!, want[2]! - head[2]!);
+    const keep = Math.max(Math.min(arm, 2.4), (arm * (top - head[1]!)) / (want[1]! - head[1]!));
+    const k = arm > 0 ? keep / arm : 1;
+    want[0] = head[0]! + (want[0]! - head[0]!) * k;
+    want[2] = head[2]! + (want[2]! - head[2]!) * k;
+    want[1] = top;
+  }
+
+  // the outer walls
+  let t = 1;
+  for (let a = 0; a < 3; a += 1) {
+    const d = want[a]! - head[a]!;
+    if (Math.abs(d) < 1e-9) continue;
+    const limit = d > 0 ? space.room[a * 2 + 1]! - g : space.room[a * 2]! + (a === 1 ? MIN_HEIGHT - 0.15 : g);
+    t = Math.min(t, Math.max(0, (limit - head[a]!) / d));
+  }
+  for (const b of space.solids) t = Math.min(t, meets(head, want, b, g));
+  const full = Math.hypot(want[0]! - head[0]!, want[1]! - head[1]!, want[2]! - head[2]!);
+  if (full * t > reach) t = reach / full;
+  const at = head.map((v, a) => v + (want[a]! - v) * t);
+  // steps and stands: not into the floor behind the player
+  const floor = space.ground ? space.ground(at[0]!, -at[2]!) + 0.4 : 0;
+  if (at[1]! < floor) at[1] = Math.min(floor, top);
+  return { position: { x: at[0]!, y: at[1]!, z: at[2]! }, distance: full * t };
+}
+
+/** Near plane for a camera this far from the player: close to a wall it moves in with the camera. */
+export const nearPlane = (distance: number): number => Math.min(CAMERA_NEAR, Math.max(0.1, distance * 0.2));
+
+/** Next allowed distance: at once shorter, gently longer (`dt` seconds since the last picture). */
+export function easeReach(reach: number, free: number, dt: number): number {
+  return free <= reach ? free : reach + (free - reach) * (1 - Math.exp(-dt * 4.5));
+}
+
+/** Is something solid between the camera and a point? Words on the walls are not shown through other walls. Three.js axes. */
+export function hiddenBehind(eye: { x: number; y: number; z: number }, at: { x: number; y: number; z: number }, solids: readonly CameraBox[]): boolean {
+  return solids.some((b) => meets([eye.x, eye.y, eye.z], [at.x, at.y, at.z], b, 0) < 0.97);
 }
 
 /** Level of detail: the nearest few avatars get the full figure, the rest a simple one. */

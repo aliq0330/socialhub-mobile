@@ -36,3 +36,27 @@ export function tagAt(tags: readonly TagSpot[], x: number, y: number): string | 
   }
   return best;
 }
+
+/** How many times a tag may be moved up out of the way of a nearer one before it is left out. */
+const MAX_LIFTS = 3;
+
+/**
+ * Tags people can read: the nearest person keeps their place, a tag that would cover a nearer one moves up a line (after three lines it is left out),
+ * and none reaches the buttons at the top of the screen (`topEdge`). `far` is the distance to the player, own tag first.
+ */
+export function arrangeTags<T extends TagSpot & { far: number }>(tags: readonly T[], topEdge: number): T[] {
+  const kept: T[] = [];
+  const order = [...tags].sort((a, b) => Number(b.self) - Number(a.self) || a.far - b.far);
+  for (const tag of order) {
+    let y = tag.y;
+    let lifts = 0;
+    const covers = () => kept.some((k) => Math.abs(k.x - tag.x) < TAG_HALF_WIDTH * 1.4 && Math.abs(k.y - y) < TAG_HEIGHT);
+    while (covers() && lifts < MAX_LIFTS) {
+      y -= TAG_HEIGHT;
+      lifts += 1;
+    }
+    if (y - TAG_TOP < topEdge || covers()) continue;
+    kept.push(y === tag.y ? tag : { ...tag, y });
+  }
+  return kept;
+}

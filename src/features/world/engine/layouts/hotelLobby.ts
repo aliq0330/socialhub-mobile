@@ -1,30 +1,32 @@
-import type { Rect } from '../types.ts';
+import type { Seat } from '../types.ts';
+
+import { ring } from './builder.ts';
 
 /**
- * The spatial data of the hotel lobby that the walking engine needs: its solid pieces. The seats (two rows of three armchairs) stay in `index.ts`.
- * The 3D decoration (`rendering/three/decor/hotelLobby.ts`) is drawn around exactly these numbers.
- * The lobby is 26 m by 22 m: the entrance with its revolving door in the south, a red runner to the reception desk and the key wall in the north,
- * a palm garden (west) and a piano on a dais (east) as two 4 by 4 m islands with a row of armchairs in front of each, four columns, the lifts in the east wall
- * and a standing chess table in front of a bookcase in the north-west corner.
+ * Seats of the hotel lobby (28 m by 24 m): the glass front at -z, the reception at +z, two lounges on rugs left and right of the way in, the lifts in the
+ * east wall, a library corner with a chess table in the north-west and the piano bar in the south-east. The building is tools/venues/scenes/hotel_lobby.py.
  */
 
-const rect = (cx: number, cz: number, w: number, d: number): Rect => ({ minX: cx - w / 2, maxX: cx + w / 2, minZ: cz - d / 2, maxZ: cz + d / 2 });
+/** Middles of the two lounges. */
+export const LOBBY_LOUNGES: ReadonlyArray<readonly ['l' | 'm', number, number]> = [['l', -8.2, -3.2], ['m', 8.2, -3.2]];
+export const LOBBY_CHESS = { x: -9.2, z: 6.2 } as const;
 
-export const LOBBY_DESK = { z: 8, w: 8, d: 1.5 } as const;
-/** The four free-standing columns. */
-export const LOBBY_COLUMNS: ReadonlyArray<readonly [number, number]> = [[-4.6, 3], [4.6, 3], [-4.6, -8.2], [4.6, -8.2]];
-export const LOBBY_ISLANDS: ReadonlyArray<readonly [number, number]> = [[-8, -2], [8, -2]];
-export const LOBBY_CHESS = { x: -8, z: 5 } as const;
-/** The big potted plants in the corners and beside the lifts. */
-export const LOBBY_PLANTS: ReadonlyArray<readonly [number, number]> = [[-12, 10], [12, 10.4], [-12, -10], [12, -10], [12.1, 4.8]];
-export const LOBBY_CART = { x: 7, z: -9 } as const;
-
-export const LOBBY_COLLIDERS: readonly Rect[] = [
-  rect(0, 9.0, LOBBY_DESK.w + 0.4, 3.8), // the reception desk and the space behind it (stops 0.1 m short of the wall, see arcade.ts)
-  ...LOBBY_ISLANDS.map(([x, z]) => rect(x, z, 4, 4)),
-  ...LOBBY_COLUMNS.map(([x, z]) => rect(x, z, 1.0, 1.0)),
-  rect(LOBBY_CHESS.x, LOBBY_CHESS.z, 1.1, 1.1),
-  rect(-12.7, 5.2, 0.4, 5.0), // the bookcase along the west wall (0.1 m short of the wall)
-  ...LOBBY_PLANTS.map(([x, z]) => rect(x, z, 0.8, 0.8)),
-  rect(LOBBY_CART.x, LOBBY_CART.z, 0.8, 1.3), // the luggage cart
-];
+export function lobbySeats(): Seat[] {
+  return [
+    ...LOBBY_LOUNGES.flatMap(([id, x, z]): Seat[] => {
+      const out = x < 0 ? -1 : 1;
+      return [
+        // two sofas that face each other, and two armchairs on the outer side
+        { id: `${id}1`, x: x - 0.5, z: z - 2.05, rot: 0, zoneId: 'lounge' },
+        { id: `${id}2`, x: x + 0.5, z: z - 2.05, rot: 0, zoneId: 'lounge' },
+        { id: `${id}3`, x: x - 0.5, z: z + 2.05, rot: Math.PI, zoneId: 'lounge' },
+        { id: `${id}4`, x: x + 0.5, z: z + 2.05, rot: Math.PI, zoneId: 'lounge' },
+        { id: `${id}5`, x: x + out * 2.3, z: z - 0.65, rot: (-out * Math.PI) / 2, zoneId: 'lounge' },
+        { id: `${id}6`, x: x + out * 2.3, z: z + 0.65, rot: (-out * Math.PI) / 2, zoneId: 'lounge' },
+      ];
+    }),
+    ...ring('chess', LOBBY_CHESS.x, LOBBY_CHESS.z, [[0, -0.95], [0, 0.95]], 'library', true),
+    { id: 'read-1', x: -12.1, z: 8.6, rot: 2.2, zoneId: 'library' },
+    { id: 'read-2', x: -9.9, z: 10.2, rot: Math.PI, zoneId: 'library' },
+  ];
+}

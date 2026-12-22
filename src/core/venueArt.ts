@@ -1,5 +1,5 @@
 /**
- * Pictures of the real 3D venues (rendered from the app's own scene builders, docs/design/canli/), by venue type id.
+ * Pictures of the real 3D venues (taken by tools/venues/covers.mjs), by venue type id.
  * `card` is the wide picture used in tiles and lists; `hero` is the tall one that fills the home screen.
  */
 /* eslint-disable @typescript-eslint/no-require-imports */
@@ -10,15 +10,15 @@ const card: Record<string, number> = {
   'concert-arena': require('../../assets/canli/concert.webp'),
   festival: require('../../assets/canli/festival.webp'),
   'game-arcade': require('../../assets/canli/arcade.webp'),
-  home: require('../../assets/canli/home_d.webp'),
-  nightclub: require('../../assets/canli/f_club.webp'),
+  home: require('../../assets/canli/home.webp'),
+  nightclub: require('../../assets/canli/club.webp'),
   park: require('../../assets/canli/park.webp'),
   restaurant: require('../../assets/canli/restaurant.webp'),
   'shopping-mall': require('../../assets/canli/mall.webp'),
   stadium: require('../../assets/canli/stadium.webp'),
   'wedding-registry-office': require('../../assets/canli/wedding.webp'),
-  'hotel-lobby': require('../../assets/canli/mall.webp'),
-  courtroom: require('../../assets/canli/wedding.webp'),
+  'hotel-lobby': require('../../assets/canli/hotel.webp'),
+  courtroom: require('../../assets/canli/courtroom.webp'),
 };
 
 const hero: Record<string, number> = {

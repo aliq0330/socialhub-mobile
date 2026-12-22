@@ -116,15 +116,21 @@ export const SEAT_APPROACH = 0.6;
 export const SEAT_REACH_FAR = 1.6;
 
 /** The spots beside a seat from which it can be sat on: the front first, then the sides and the back (a registrar's chair behind a desk is entered from the back). */
-export function seatApproaches(layout: WorldLayout, seat: Seat): Vec2[] {
+export function seatApproaches(layout: WorldLayout, seat: Pick<Seat, 'x' | 'z' | 'rot'>): Vec2[] {
   const out: Vec2[] = [];
   for (const turn of [0, Math.PI / 2, -Math.PI / 2, Math.PI]) {
     const a = seat.rot + turn;
     const p = { x: seat.x + Math.sin(a) * SEAT_APPROACH, z: seat.z + Math.cos(a) * SEAT_APPROACH };
     if (isWalkable(layout, p.x, p.z)) out.push(p);
   }
-  // a seat built into a sofa or a counter has no free side at chair distance: take the nearest free ground within sitting reach
-  for (let r = 0.8; out.length === 0 && r <= SEAT_REACH_FAR; r += 0.2) {
+  return out.length > 0 ? out : farApproaches(layout, seat, true);
+}
+
+/** A seat built into a sofa, a counter or a tight row has no free side at chair distance: the free ground within sitting reach, nearest first (`first`: only the nearest ring that has some). */
+function farApproaches(layout: WorldLayout, seat: Pick<Seat, 'x' | 'z' | 'rot'>, first = false): Vec2[] {
+  const out: Vec2[] = [];
+  for (let k = 0; k <= 4 && !(first && out.length > 0); k += 1) {
+    const r = 0.8 + k * 0.2; // up to SEAT_REACH_FAR
     for (let i = 0; i < 16; i += 1) {
       const a = seat.rot + (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 8);
       const p = { x: seat.x + Math.sin(a) * r, z: seat.z + Math.cos(a) * r };
@@ -154,5 +160,11 @@ export function findSeatPath(layout: WorldLayout, from: Vec2, seat: Seat): Vec2[
     const cand = { path, len, front: i === 0 };
     if (!best || (cand.front ? len <= best.len * 1.6 + 2 : len * 1.6 + 2 < best.len)) best = cand;
   });
-  return (best as { path: Vec2[] } | null)?.path ?? null;
+  if (best) return (best as { path: Vec2[] }).path;
+  // the free spot right beside it lies in a row too narrow to walk along: sit down from the aisle
+  for (const spot of farApproaches(layout, seat)) {
+    const path = findPath(layout, from, spot);
+    if (path) return path;
+  }
+  return null;
 }
