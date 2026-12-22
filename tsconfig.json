@@ -17,6 +17,7 @@
     "node_modules",
     "tools/garment-studio",
     "server",
+    "enkaz",
     "docs",
     "**/*.test.ts",
     "**/__tests__/support.ts",

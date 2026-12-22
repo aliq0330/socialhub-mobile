@@ -52,6 +52,8 @@ jobs:
         run: |
           cp dist-web/index.html dist-web/404.html
           touch dist-web/.nojekyll
+      - name: ENKAZ, the standalone web game, at /socialhub-mobile/enkaz/ (docs/ENKAZ.md)
+        run: npm ci --prefix enkaz && node enkaz/build.mjs --out dist-web/enkaz
       - name: Publish to the gh-pages branch
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
