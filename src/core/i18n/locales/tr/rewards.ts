@@ -280,12 +280,12 @@ export default {
     streak: 'Seri {{streak}} gün · en iyi {{best}}',
     claim: 'Al',
     claimedToday: 'Bugün alındı',
+    ready: 'Günlük ödülün hazır',
     claimed: '+{{coins}} jeton · +{{xp}} XP · serinin {{streak}}. günü',
     day: '{{day}}. gün',
     grace: 'Serinizi kaybetmeden en fazla {{days}} gün ara verebilirsiniz.',
     todayLine: '{{day}}. gün · +{{coins}} jeton',
     taken: 'Alındı',
-    weekly: 'Haftalık seri',
   },
   season: {
     title: 'Sezon {{number}}',

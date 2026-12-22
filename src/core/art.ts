@@ -11,6 +11,7 @@ export const ART = {
   chest: require('../../assets/art/icons/chest.webp') as ImageSourcePropType,
   crown: require('../../assets/art/icons/crown.webp') as ImageSourcePropType,
   bolt: require('../../assets/art/icons/bolt.webp') as ImageSourcePropType,
+  flame: require('../../assets/art/icons/flame.webp') as ImageSourcePropType,
   king: require('../../assets/art/people/a_king.webp') as ImageSourcePropType,
   wizard: require('../../assets/art/people/a_wizard.webp') as ImageSourcePropType,
 } as const;

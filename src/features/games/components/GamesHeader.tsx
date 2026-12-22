@@ -4,13 +4,13 @@ import { Image, Pressable, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Path } from 'react-native-svg';
 
-import { ART, type ArtName } from '@/core/art';
+import { ART } from '@/core/art';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { useCurrentUserId, useMyProfile } from '@/features/account/public';
 import { DailyLoginCard, MissionList, useEconomyMe } from '@/features/rewards';
-import { Avatar, Button, ProgressBar, Sheet, Text } from '@/shared/components';
+import { ArtTile, Avatar, Button, ProgressBar, Sheet, Text } from '@/shared/components';
 
 const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12 },
@@ -18,7 +18,6 @@ const createStyles = (t: Theme) => ({
   level: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   coins: { height: 44, borderRadius: 22, paddingLeft: 5, paddingRight: 14, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, backgroundColor: t.colors.surface, borderBottomWidth: 4, borderBottomColor: t.colors.edge },
   coin: { width: 32, height: 32 },
-  count: { position: 'absolute' as const, right: -4, top: 0, minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 6, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.badge },
 });
 
 /** The head of the games page: my face, the page's name, how far my level is, and my coins (they open the wallet). */
@@ -60,32 +59,6 @@ export function PlayerBar() {
   );
 }
 
-function Shortcut({ art, tone, label, count, onPress }: { art: ArtName; tone: string; label: string; count?: number; onPress: () => void }) {
-  const styles = useStyles(createStyles);
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={count ? `${label}, ${count}` : label}
-      onPress={onPress}
-      style={({ pressed }) => ({ flex: 1, minWidth: 0, alignItems: 'center', gap: 6, transform: pressed ? [{ translateY: 2 }] : [] })}
-    >
-      <View style={{ width: 68, height: 72, justifyContent: 'flex-end' }}>
-        <View style={{ height: 62, borderRadius: 22, overflow: 'hidden', backgroundColor: tone, borderBottomWidth: 5, borderBottomColor: colors.buttonEdge }}>
-          <LinearGradient pointerEvents="none" colors={[colors.shine, withAlpha(colors.onAccent, 0)]} style={{ height: 30 }} />
-        </View>
-        <Image source={ART[art]} accessibilityIgnoresInvertColors style={{ position: 'absolute', left: 0, top: -2, width: 68, height: 68 }} />
-        {count ? (
-          <View style={styles.count}>
-            <Text variant="captionStrong" style={{ color: colors.onAccent, fontSize: 12, lineHeight: 16, fontWeight: '800' }}>{count > 9 ? '9+' : count}</Text>
-          </View>
-        ) : null}
-      </View>
-      <Text variant="captionStrong" numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
-    </Pressable>
-  );
-}
-
 /** The four ways to what games pay: ranking, missions, the daily reward and gifts, with the number of things waiting to be taken. */
 export function RewardShortcuts() {
   const t = useT();
@@ -97,10 +70,10 @@ export function RewardShortcuts() {
   const show = (which: 'missions' | 'daily') => (me ? setOpen(which) : router.push(ROUTES.rewards));
   return (
     <View style={[styles.row, { gap: 4, alignItems: 'flex-start' }]}>
-      <Shortcut art="trophy" tone={colors.covers.trivia} label={t('games.home.shortcuts.ranking')} onPress={() => router.push(ROUTES.gameLeaderboard)} />
-      <Shortcut art="quest" tone={colors.covers.words} label={t('games.home.shortcuts.missions')} count={me?.missionsReady} onPress={() => show('missions')} />
-      <Shortcut art="calendar" tone={colors.covers.memory} label={t('games.home.shortcuts.daily')} count={me?.loginClaimable ? 1 : 0} onPress={() => show('daily')} />
-      <Shortcut art="gift" tone={colors.warm} label={t('games.home.shortcuts.gifts')} count={me?.giftsUnseen} onPress={() => router.push(me ? ROUTES.rewardsGifts : ROUTES.rewards)} />
+      <ArtTile art="trophy" tone={colors.covers.trivia} label={t('games.home.shortcuts.ranking')} onPress={() => router.push(ROUTES.gameLeaderboard)} />
+      <ArtTile art="quest" tone={colors.covers.words} label={t('games.home.shortcuts.missions')} count={me?.missionsReady} onPress={() => show('missions')} />
+      <ArtTile art="calendar" tone={colors.covers.memory} label={t('games.home.shortcuts.daily')} count={me?.loginClaimable ? 1 : 0} onPress={() => show('daily')} />
+      <ArtTile art="gift" tone={colors.warm} label={t('games.home.shortcuts.gifts')} count={me?.giftsUnseen} onPress={() => router.push(me ? ROUTES.rewardsGifts : ROUTES.rewards)} />
       <Sheet visible={open === 'missions'} title={t('rewards.missions.title')} onClose={() => setOpen(null)}>
         <MissionList scope="global" />
       </Sheet>

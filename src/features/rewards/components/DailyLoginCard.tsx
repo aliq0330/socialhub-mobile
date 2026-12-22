@@ -1,18 +1,20 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 
+import { ART } from '@/core/art';
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, Card, ErrorState, Icon, LoadingState, Notice, Text } from '@/shared/components';
+import { Button, ErrorState, Icon, LoadingState, Notice, Text } from '@/shared/components';
 
 import { useEconomyLabels } from './economyLabels';
 import { useClaimLogin, useDailyLogin } from '../hooks/useEconomy';
 
 const createStyles = (t: Theme) => ({
   gap: { gap: t.spacing.md },
-  days: { flexDirection: 'row' as const, gap: t.spacing.xs },
-  day: { flex: 1, alignItems: 'center' as const, gap: 2, paddingVertical: t.spacing.sm, borderRadius: t.radius.md, backgroundColor: t.colors.surfaceSecondary, borderWidth: 1, borderColor: t.colors.border },
-  dayNext: { borderColor: t.colors.primary, backgroundColor: t.colors.primarySoft },
+  streak: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  days: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, margin: -4 },
+  day: { alignItems: 'center' as const, gap: 2, paddingTop: 8, paddingBottom: 6, paddingHorizontal: 4, borderRadius: 18, backgroundColor: t.colors.surfaceSecondary, borderBottomWidth: 4, borderBottomColor: t.colors.edge },
+  check: { position: 'absolute' as const, right: 0, top: 0, width: 22, height: 22, borderRadius: 11, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.covers.daily },
 });
 
 /** The 7-day login cycle with the streak; the day and the streak come from the server's clock (midnight Europe/Istanbul). */
@@ -42,29 +44,33 @@ export function DailyLoginCard() {
   };
 
   return (
-    <Card style={styles.gap}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <Text variant="subheading">{t('rewards.login.title')}</Text>
-          <Text variant="caption" tone="secondary">{t('rewards.login.streak', { streak: d.streak, best: d.bestStreak })}</Text>
-        </View>
-        <Button compact label={d.claimable ? t('rewards.login.claim') : t('rewards.login.claimedToday')} icon="calendar-outline" disabled={!d.claimable || claim.isPending} loading={claim.isPending} onPress={() => void onClaim()} />
+    <View style={styles.gap}>
+      <View style={styles.streak}>
+        <Image source={ART.flame} accessibilityIgnoresInvertColors style={{ width: 34, height: 34 }} />
+        <Text variant="bodyStrong" style={{ flex: 1 }}>{t('rewards.login.streak', { streak: d.streak, best: d.bestStreak })}</Text>
       </View>
       <View style={styles.days}>
-        {d.cycle.map((c) => {
+        {d.cycle.map((c, i) => {
           const next = d.claimable && c.dayIndex === d.nextDayIndex;
-          const past = (d.claimable ? d.streak : d.streak) > 0 && c.dayIndex < (d.claimable ? d.nextDayIndex : d.nextDayIndex);
+          const past = d.streak > 0 && c.dayIndex < d.nextDayIndex;
+          const last = i === d.cycle.length - 1;
+          const ink = next ? colors.onMedal : colors.text;
           return (
-            <View key={c.dayIndex} style={[styles.day, next && styles.dayNext]}>
-              <Text variant="caption" tone="secondary">{t('rewards.login.day', { day: c.dayIndex })}</Text>
-              {past && !d.claimable ? <Icon name="checkmark-circle" size={16} color={colors.primary} /> : <Icon name={c.item ? 'gift-outline' : 'cash-outline'} size={16} />}
-              <Text variant="captionStrong">{formatNumber(c.coins)}</Text>
+            // Four in the first row, two and the wide last day in the second.
+            <View key={c.dayIndex} style={{ width: last ? '50%' : '25%', padding: 4 }} accessible accessibilityState={{ selected: next, checked: past }} accessibilityLabel={`${t('rewards.login.day', { day: c.dayIndex })}, ${t('rewards.feedback.coins', { coins: formatNumber(c.coins) })}${past ? `, ${t('rewards.login.taken')}` : ''}`}>
+              <View style={[styles.day, next && { backgroundColor: colors.medals[0].top, borderBottomColor: colors.medals[0].edge }]}>
+                <Text variant="captionStrong" numberOfLines={1} adjustsFontSizeToFit style={{ color: ink, fontSize: 11 }}>{t('rewards.login.day', { day: c.dayIndex })}</Text>
+                <Image source={last ? ART.chest : i > 2 ? ART.coins : ART.coin} accessibilityIgnoresInvertColors style={{ width: last ? 62 : 44, height: 44, opacity: past ? 0.45 : 1 }} resizeMode="contain" />
+                <Text variant="bodyStrong" style={{ color: ink, fontWeight: '800' }}>{formatNumber(c.coins)}</Text>
+              </View>
+              {past ? <View style={styles.check}><Icon name="check" size={13} color={colors.onAccent} /></View> : null}
             </View>
           );
         })}
       </View>
-      <Text variant="caption" tone="muted">{t('rewards.login.grace', { days: d.graceDays })}</Text>
       {notice ? <Notice tone={notice.tone} message={notice.message} /> : null}
-    </Card>
+      <Button label={d.claimable ? t('rewards.login.claim') : t('rewards.login.claimedToday')} height={58} disabled={!d.claimable} loading={claim.isPending} onPress={() => void onClaim()} />
+      <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>{t('rewards.login.grace', { days: d.graceDays })}</Text>
+    </View>
   );
 }
