@@ -1218,7 +1218,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Doğrulanmadı:** telefon (Expo Go): saydam 3D görünümün arkasındaki ad, kare hızı, klavye, iki parmakla yakınlaştırma; canlı hesapla kayıt. Etiket: `UI_ONLY`, `DEVICE_TESTED` değil.
 
 ## 10cj. Yeni yüzler: her bedene 4 yeni yüz (2026-12-22, dal `claude/charming-cori-ohe2kl`, sahibin isteği: "sadece yüz ... erkek için 4/5 farklı yüz kadın içinde ... bedenleri aynı olsa"; onay: "Evet kusursuz bir şekilde yap herhangi bir hata olmasın sonra merge et")
-- **Durum:** `UI_ONLY` (3B ve seçim ekranı, web derlemesinde demo modunda denendi), kayıt `avatars.creator_config` içindeki yeni `faceId` alanıyla (veritabanı göçü yok). Telefonda görülmedi.
+- **Durum:** `MERGED` (PR #137, `81504d8`), `UI_ONLY` (3B ve seçim ekranı, web derlemesinde demo modunda denendi), kayıt `avatars.creator_config` içindeki yeni `faceId` alanıyla (veritabanı göçü yok). Telefonda görülmedi.
 - **Ne var:** Avatar ekranı > Yüz > "Yüz seçimi" (ilk sekme, resimli kartlar; bölüm 10ci'nin tasarım parçalarıyla): orijinal + 4 yüz. Erkek: Sıcak, Keskin, Sakallı, İnce; kadın: Zarif, Şirin, Güçlü, Yuvarlak. Beden, boy, kafatası, kulak, boyun, saçlar, kıyafetler ve hareketler aynı. 16 kaydırıcı ile göz/kaş/dudak renkleri her yüzde çalışır. Beden değişince o bedenin bu ziyaretteki yüzü geri gelir, kaydırıcılar kalır; geri al yüz seçimini de geri alır.
 - **Yöntem:** yüz, kafanın ön kısmının sık örgülü parçası; kenarı bedenin kendi köşelerinde (test: her kenar, her şekil ve ağız kaydırıcısı). Araç: `tools/avatars/faces/` (README). Yüklenemeyen yüz modelinde orijinal yüz kalır. Kayıt sürümü 6 -> 7.
 - **Denerken bulunup düzeltilen iki kusur:** yeni yüzlerde dudak kabartması gerçek olduğundan ağız kaydırıcıları yalnız boyayı oynatınca ruj kabartmadan ayrılıyordu (artık kabartma da birlikte hareket eder); açık renkli gözde seçilen renk irisin bir bölümünde kalıyordu (artık bütün irisi kaplar).
@@ -1231,7 +1231,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-22 (otuz beşinci kayıt)
 - **Görev:** Her bedene 4 yeni yüz modeli (bölüm 10cj).
-- **Son durum:** PR_LINE
+- **Son durum:** PR #137 `main`'e birleştirildi (`81504d8`, 2026-12-22). CI, Deploy (EAS `preview` güncellemesi) ve Web iş akışları başarılı; veritabanı göçü yoktu. Telefonda görülmedi.
 - **Açık:** sahibin Expo Go'da bakması; kalabalık odada kare hızı ölçülmedi.
 
 **Önceki güncelleme (korunuyor):**
