@@ -15,6 +15,9 @@ Her madde için not: ✅ çalıştı / ❌ çalışmadı (ne gördünüz, ekran 
 6. Akıcılık: City Night, Coastal Highway ve Mountain Pass'te Orta ve Yüksek kalitede takılma var mı? (Kalite kendiliğinden düşerse not edin.)
 7. Ses: motor, kayma, nitro, çarpma duyuluyor mu? Sessiz anahtarı açıkken ne oluyor? Hoparlör düğmesi sesi kesiyor mu?
 8. İki parmakla aynı anda gaz + direksiyon, gaz + nitro çalışıyor mu?
+9. (2026-12-22) Yeni görünüm: arabalar, binalar ve gökyüzü dokulu mu geliyor (düz renkli kutu gibi bir araba = dosya açılmadı)? İlk açılışta yükleme kaç saniye sürüyor?
+10. (2026-12-22) Nitroda alev, parlama ve hız bulanıklığı görünüyor mu? Hızlanınca kamera arabaya yakın kalıyor mu?
+11. (2026-12-22) Motor sesi devirle birlikte doğal yükseliyor mu, vites geçişi duyuluyor mu, döngüde boşluk var mı?
 
 ## 2. Tek iPhone: ödüller (Profil > Ödüller)
 1. Giriş yapılmışken sayfa gerçek veriyi gösteriyor mu (başta seviye 1, 0 XP, 0 coin; "Demo ilerlemesi" yazısı **olmamalı**)?

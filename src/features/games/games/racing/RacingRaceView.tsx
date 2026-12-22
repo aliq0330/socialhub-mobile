@@ -27,6 +27,7 @@ import { HudCenter, HudMap, HudSpeed, HudTop, hudLayout } from './components/Rac
 import { SoundToggle } from './components/SoundToggle';
 import { OrientationToggle } from './components/OrientationToggle';
 import { useRaceOrientation } from './components/orientation';
+import { RacingLoading } from './components/RacingLoading';
 import { RacingStage, type MyLiveCar, type OnlineRace, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from './components/RacingStage';
 import { useRacingKeyboard } from './components/useRacingKeyboard';
 import { DEFAULT_RACING_PREFS, dropSavedRace, keepSavedRace, loadSavedRace, sanitizeRacingPrefs, useRacingPrefs } from './store';
@@ -49,7 +50,7 @@ const createStyles = (t: Theme) => ({
   pill: { alignItems: 'center' as const, gap: 2, paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, borderRadius: t.radius.lg, backgroundColor: t.colors.overlay },
   cueText: { color: t.colors.warning, fontSize: 22, lineHeight: 26, ...displayText(t), letterSpacing: 1, textAlign: 'center' as const },
   bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: t.spacing.md, gap: t.spacing.sm },
-  speedRow: { alignItems: 'center' as const },
+  gauge: { position: 'absolute' as const, alignItems: 'center' as const },
   scrim: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, padding: t.spacing.lg, backgroundColor: t.colors.overlay },
   centerCol: { alignItems: 'center' as const, gap: t.spacing.md },
   card: { alignSelf: 'stretch' as const, maxWidth: 460, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, padding: t.spacing.xl, gap: t.spacing.md },
@@ -110,6 +111,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
   const sensitivity = useRef<SteerSensitivity>(prefs.sensitivity);
   sensitivity.current = prefs.sensitivity;
   const [status, setStatus] = useState<StageStatus>('loading');
+  const [loaded, setLoaded] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [hud, setHud] = useState<RacingHudFrame | null>(null);
@@ -305,6 +307,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
           onHud={onHud}
           onFinish={onFinish}
           onStatus={onStatus}
+          onProgress={setLoaded}
           attempt={attempt}
           sound={prefs.sound}
         />
@@ -369,23 +372,15 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
       {status === 'ready' && !crossed && !out ? (
         <View style={[styles.bottom, { paddingBottom: insets.bottom + 12, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
           {hud ? (
-            <View style={[styles.speedRow, landscape && { position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 12 }]} pointerEvents="none">
-              <HudSpeed frame={hud} showDrift={drift} />
+            <View style={[styles.gauge, landscape ? { left: insets.left + 200, bottom: insets.bottom + 12 } : { left: insets.left + 28, bottom: insets.bottom + 104 }]} pointerEvents="none">
+              <HudSpeed frame={hud} showDrift={drift} size={landscape ? 124 : 136} />
             </View>
           ) : null}
           <RacingControls held={held} />
         </View>
       ) : null}
 
-      {status === 'loading' || !setup ? (
-        <View style={styles.scrim}>
-          <View style={styles.centerCol}>
-            <Icon name="car-sport-outline" size={40} color={colors.onAccent} />
-            <Text variant="bodyStrong" style={styles.light}>{t('games.racing.loading')}</Text>
-            <Text variant="caption" style={styles.light}>{t('games.racingRoom.race.carHint')}</Text>
-          </View>
-        </View>
-      ) : null}
+      {status === 'loading' || !setup ? <RacingLoading vehicleId={setup?.vehicleId ?? prefs.vehicleId} trackId={view.settings.track} progress={loaded} maxWidth={width} hint={t('games.racingRoom.race.carHint')} /> : null}
 
       {status === 'error' ? (
         <View style={styles.scrim}>

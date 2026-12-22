@@ -1,11 +1,12 @@
 import * as T from 'three';
 
-import { clamp, damp, wrapAngle } from '../engine/math';
+import { clamp, damp, smooth, wrapAngle } from '../engine/math.ts';
 
 /**
- * ChaseCamera + CameraEffects: a follow camera that pulls back and widens its lens with speed, swings out to show a drift,
- * leans into bends, kicks wider while nitro burns, lifts in the air and shakes on hits and landings. Position and orientation
- * are smoothed separately (exponential damping and quaternion slerp), so nothing ever jumps.
+ * ChaseCamera + CameraEffects: a follow camera fixed to the car. Only the angle around the car, the distance and the height are
+ * smoothed, never the position in the world: smoothing the position made the camera fall behind by speed / rate metres (5 to 6 m at
+ * top speed). Speed is shown by a slightly wider lens, a lower camera and the speed blur (`post.ts`), not by distance: the car
+ * keeps almost the same size on screen. Nitro pushes the camera back a little for a moment, then it settles.
  */
 
 export interface CameraTarget {
@@ -32,8 +33,15 @@ export interface ChaseCamera {
   intro: number;
 }
 
-export function createChaseCamera(cam: T.PerspectiveCamera, baseFov = 62): ChaseCamera {
-  const pos = new T.Vector3();
+export const CHASE = { distance: 5.35, height: 1.72 } as const;
+/** Distance behind the car (m): nearly constant; `kick` 0..1 is the nitro push. */
+export function chaseDistance(speed: number, kick: number): number {
+  return CHASE.distance + 0.35 * clamp(Math.abs(speed) / 62) + 0.4 * kick;
+}
+/** 0 on a wide screen, 1 on an upright phone: there the lens is wider and the camera further away, or the car fills the width. */
+export const upright = (aspect: number): number => clamp((1.2 - aspect) / 0.7);
+
+export function createChaseCamera(cam: T.PerspectiveCamera, baseFov = 58): ChaseCamera {
   const look = new T.Vector3();
   const tmp = new T.Vector3();
   const quat = new T.Quaternion();
@@ -44,6 +52,10 @@ export function createChaseCamera(cam: T.PerspectiveCamera, baseFov = 62): Chase
     shakeK = 0,
     roll = 0,
     lift = 0,
+    dist: number = CHASE.distance,
+    kick = 0,
+    sway = 0,
+    ground = 0,
     fresh = true;
   const api: ChaseCamera = {
     intro: 0,
@@ -56,38 +68,47 @@ export function createChaseCamera(cam: T.PerspectiveCamera, baseFov = 62): Chase
     update(t, dt, time) {
       const speed = Math.abs(t.speed);
       const k = clamp(speed / 62);
+      const tall = upright(cam.aspect);
       // Direction the camera sits behind: heading, swung toward the direction of travel in a slide.
       const travel = speed > 4 ? Math.atan2(t.vx, t.vz) : t.heading;
       const want = t.heading + wrapAngle(travel - t.heading) * (t.drifting ? 0.55 : 0.25);
-      yaw = fresh ? want : yaw + wrapAngle(want - yaw) * (1 - Math.exp(-dt * 6));
-      lift = damp(lift, t.grounded ? 0 : 0.8, 4, dt);
-      const dist = 6.4 + 2.4 * k;
-      const height = 2.0 + 0.55 * k + lift;
-      tmp.set(t.x - Math.sin(yaw) * dist, t.y + height, t.z - Math.cos(yaw) * dist);
+      yaw = fresh ? want : yaw + wrapAngle(want - yaw) * (1 - Math.exp(-dt * 7));
+      lift = damp(lift, t.grounded ? 0 : 0.6, 4, dt);
+      kick = damp(kick, t.nitroOn ? 1 : 0, t.nitroOn ? 6 : 2.5, dt);
+      const wantDist = chaseDistance(speed, kick) + 1.5 * tall;
+      dist = fresh ? wantDist : damp(dist, wantDist, 5, dt);
+      ground = fresh ? t.y : damp(ground, t.y, 16, dt);
+      const height = CHASE.height + 0.45 * tall - 0.12 * k + lift;
+      tmp.set(t.x - Math.sin(yaw) * dist, ground + height, t.z - Math.cos(yaw) * dist);
       if (api.intro > 0) {
-        // Countdown flyby: orbit in front of the car, then settle behind it.
-        const a = t.heading + Math.PI * (1 - api.intro) + time * 0.25 * api.intro;
-        const orbit = new T.Vector3(t.x - Math.sin(a) * 9, t.y + 2.6, t.z - Math.cos(a) * 9);
-        tmp.lerp(orbit, api.intro);
+        // Countdown flyby: a low orbit from the front of the car, then settle behind it.
+        const i = smooth(0, 1, api.intro);
+        const a = t.heading + Math.PI * 0.84 * i;
+        const orbitR = 6 + 2 * tall;
+        const orbit = new T.Vector3(t.x - Math.sin(a) * orbitR, t.y + 0.85 + (height - 0.85) * (1 - i), t.z - Math.cos(a) * orbitR);
+        tmp.lerp(orbit, smooth(0, 0.35, api.intro));
       }
-      if (fresh) pos.copy(tmp);
-      else pos.lerp(tmp, 1 - Math.exp(-dt * 11));
-      look.set(t.x + Math.sin(t.heading) * 3.6, t.y + 1.05, t.z + Math.cos(t.heading) * 3.6);
+      // The view point moves a little into the bend, so that the car sits towards the outside.
+      sway = damp(sway, clamp(t.yawRate * 0.9, -0.8, 0.8), 3, dt);
+      const ahead = 4.2 * (1 - api.intro);
+      look.set(t.x + Math.sin(t.heading) * ahead + Math.cos(t.heading) * sway, t.y + 0.95 - 0.35 * api.intro, t.z + Math.cos(t.heading) * ahead - Math.sin(t.heading) * sway);
       // Lean into the bend (roll), a little more in a drift.
       roll = damp(roll, clamp(-t.yawRate * speed * 0.0035 * (t.drifting ? 1.4 : 1), -0.09, 0.09), 5, dt);
       upv.set(-Math.sin(roll) * Math.cos(yaw), Math.cos(roll), Math.sin(roll) * Math.sin(yaw));
       // Shake: small, fast, decaying.
       shakeK *= Math.exp(-dt * 5);
-      const sx = Math.sin(time * 71) * 0.12 * shakeK,
-        sy = Math.sin(time * 89 + 1.3) * 0.1 * shakeK;
-      cam.position.set(pos.x + sx, pos.y + sy, pos.z);
+      // A fine rumble at high speed and under nitro (millimetres to a centimetre) on top of the hits.
+      const rumble = 0.004 * k * k + 0.012 * kick;
+      const sx = Math.sin(time * 71) * 0.12 * shakeK + Math.sin(time * 53) * rumble,
+        sy = Math.sin(time * 89 + 1.3) * 0.1 * shakeK + Math.sin(time * 67 + 0.7) * rumble;
+      cam.position.set(tmp.x + sx * Math.cos(yaw), tmp.y + sy, tmp.z - sx * Math.sin(yaw));
       m.lookAt(cam.position, look, upv);
       const target = new T.Quaternion().setFromRotationMatrix(m);
       if (fresh) quat.copy(target);
-      else quat.slerp(target, 1 - Math.exp(-dt * 16));
+      else quat.slerp(target, 1 - Math.exp(-dt * 22));
       cam.quaternion.copy(quat);
       // Lens: wider with speed, extra kick on nitro.
-      const fovWant = baseFov + 13 * k + (t.nitroOn ? 9 : 0);
+      const fovWant = baseFov + 12 * tall + 8 * k + 6 * kick;
       fov = fresh ? fovWant : damp(fov, fovWant, 3.5, dt);
       if (Math.abs(cam.fov - fov) > 0.01) {
         cam.fov = fov;

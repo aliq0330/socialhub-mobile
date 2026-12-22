@@ -20,12 +20,18 @@ export interface QualityProfile {
   drawDistance: number;
   /** Other cars drawn with full detail (wheels, lights); the rest use the simple body. */
   detailedCars: number;
+  /** Finishing pass: glow, edge smoothing, speed and nitro look (`rendering/post.ts`). */
+  post: boolean;
+  /** Size of the wet road's mirror picture, share of the 3D view (0: no mirror pass, painted streaks instead). */
+  mirror: number;
+  /** Side of the sun's shadow map in points (0: only the soft blot under each car). */
+  shadowMap: number;
 }
 
 export const QUALITY: Readonly<Record<QualityLevel, QualityProfile>> = {
-  low: { level: 'low', renderScale: 0.55, propDensity: 0.45, particles: 160, skidMarks: 300, drawDistance: 450, detailedCars: 3 },
-  medium: { level: 'medium', renderScale: 0.72, propDensity: 0.75, particles: 320, skidMarks: 700, drawDistance: 650, detailedCars: 5 },
-  high: { level: 'high', renderScale: 0.9, propDensity: 1, particles: 600, skidMarks: 1400, drawDistance: 900, detailedCars: 8 },
+  low: { level: 'low', renderScale: 0.55, propDensity: 0.45, particles: 160, skidMarks: 300, drawDistance: 450, detailedCars: 3, post: false, mirror: 0, shadowMap: 0 },
+  medium: { level: 'medium', renderScale: 0.72, propDensity: 0.75, particles: 320, skidMarks: 700, drawDistance: 650, detailedCars: 5, post: true, mirror: 0.35, shadowMap: 1024 },
+  high: { level: 'high', renderScale: 0.9, propDensity: 1, particles: 600, skidMarks: 1400, drawDistance: 900, detailedCars: 8, post: true, mirror: 0.5, shadowMap: 1536 },
 };
 
 /**

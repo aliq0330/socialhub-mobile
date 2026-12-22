@@ -181,7 +181,7 @@ client prediction + reconciliation. It would allow car contact but needs a host,
   Mountain terrain triangle count is the first thing to cut on a phone (height-field resolution in `environment.ts`).
 - **Expo Go limits:** no native modules beyond the SDK (no custom audio engine). Landscape works through `expo-screen-orientation`, which
   is part of Expo Go (§12.1), but iOS may ignore the lock; the race works in both orientations. Shader compile time on iOS not measured.
-- **Look:** since phase 5 the cars are licensed low-poly models (Kenney, CC0, a toy-like style rather than photo-real), §10.
+- **Look:** since 2026-12-22 textured models with reflections and picture effects, §13; their cost on a phone is not measured.
 - **Determinism across engines:** Hermes (phone) and V8 (Edge Function) may differ in the last bits of `Math.sin/cos/atan2`; the segmented
   replay (§3.2) absorbs this and is tested with a run driven under 1-ULP-perturbed maths, but no real Hermes tape has been verified yet.
 - **Touch feel:** button steering with ramp and three sensitivities; not tried with real thumbs.
@@ -312,6 +312,8 @@ No page errors. **Not checked:** a phone; the real lobby against the live server
 
 ## 10. What Phase 5 contains
 
+> **Replaced on 2026-12-22 (§13):** cars, track look, sounds, camera and dial below are history; the Kenney files are gone.
+
 Sources (inspected 2026-12-12): Kenney **"Car Kit" 3.1** (CC0) for the cars and Kenney **"Starter Kit Racing"** (CC0 models and sounds)
 for engine / skid / impact sounds. kenney.nl refuses automated downloads from the build machine; the Car Kit came from an unmodified copy of
 the released pack on GitHub (with Kenney's `License.txt`). The Quaternius Cars Pack (CC0) was not used (its Google Drive was over quota).
@@ -430,3 +432,23 @@ So with ghosts at 5 Hz the Realtime quota runs out first, after roughly 80 full 
 
 ### 12.4 Device tests
 Not possible in this environment (no phone). The owner's checklist is `docs/RACING-DEVICE-TEST.md` (one iPhone and two phones together).
+
+## 13. The new look (2026-12-22)
+
+Engine rules, physics and the server are unchanged; only `engine/{quality,tracks,vehicles}.ts` got new look data (so the verifier bundle was rebuilt).
+
+- **Files:** `assets/racing/{cars,world}/`, licences in `assets/racing/THIRD_PARTY.md`; the table is `rendering/assetFiles.ts`, the loader
+  `rendering/assets.ts` (only the circuit and cars a race needs; a car whose files fail is drawn by the procedural `carModel.ts`).
+- **Cars** (`pbrCar.ts`): nodes `body`, `body_lod`, `well`, `wheel_front/rear`, `brake_front/rear`; colour, normal and surface pictures, a PNG
+  mask (R paint, G roughness, B lamps). Rebuild: `tools/racing/build_cars.py` → `paint_cars.py` → `finish_cars.py`.
+- **Track** (`trackMesh.ts`, `environment.ts`, `trackDressing.ts`, `shading.ts`): the shaders share one light model; every shader ends with
+  `OUTPUT_GLSL`, which tone-maps only when it draws straight to the screen. `mirror.ts` draws the wet city's reflection (Medium and High).
+- **Picture** (`post.ts`): bloom, ACES, grade, FXAA (expo-gl has no multisampled targets), radial blur, nitro streaks. It is probed once and
+  switched off if the phone cannot do half-float targets. Low draws without it.
+- **Camera** (`chaseCamera.ts`): only angle, distance and height are smoothed, never the world position (that lag was speed / rate = 5 to 6 m).
+- **Sound** (`audio/mix.ts`, `useRacingSound.ts`): four engine layers blended at equal power, one voice per car, an electric motor for Pulse E,
+  gear shifts, wind, nitro ignition. Made by `tools/racing/make_sounds.py`.
+- **HUD:** `SpeedGauge.tsx`, `CarPicture.tsx`, `RacingLoading.tsx`.
+- **Tests:** `rendering/__tests__/assetFiles.test.ts` (files, budgets, sizes), `chaseCamera.test.ts` (distance), `audio/__tests__/mix.test.ts`.
+- **Checked** in desktop Chromium (software GL): three circuits, five cars, three quality levels, the real web build upright and wide.
+  **Not checked:** any phone; how the sounds actually sound; ghosts with real players in the new look.
