@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { isDemoId } from '@/core/demo';
 import { formatDate, formatTime, useT } from '@/core/i18n';
 import { venueCardArt } from '@/core/venueArt';
 import { ImageTile, QueryBoundary, SectionHeader } from '@/shared/components';
@@ -30,7 +31,7 @@ export function UpcomingEventsSection() {
               source={event.coverImage ? { uri: event.coverImage } : venueCardArt(event.venueId)}
               height={150}
               title={event.title}
-              subtitle={t('home.events.line', { day: formatDate(event.startsAt, 'weekdayLong'), time: formatTime(event.startsAt), count: event.goingCount })}
+              subtitle={[isDemoId(event.ownerId) ? t('common.demo.item') : null, t('home.events.line', { day: formatDate(event.startsAt, 'weekdayLong'), time: formatTime(event.startsAt), count: event.goingCount })].filter(Boolean).join(' · ')}
               onPress={() => router.push(ROUTES.event(event.id))}
             />
           );

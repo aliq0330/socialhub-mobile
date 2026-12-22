@@ -53,6 +53,9 @@ export interface GamesService {
   /** One move. `actionId` makes a retried request harmless (the server answers `duplicate`). */
   act(roomId: string, actionId: string, action: GameAction): Promise<ServiceResult<ActResult>>;
 
+  /** A referee game (docs/GAME-REFEREE.md): one move, or only "look at the clock" when `move` is null (deals the match, runs overdue phases). */
+  referee(roomId: string, move: { actionId: string; action: GameAction } | null): Promise<ServiceResult<ActResult>>;
+
   invite(roomId: string, userId: string): Promise<ServiceResult<string>>;
   myInvites(): Promise<ServiceResult<Invitation[]>>;
   respondInvite(invitationId: string, accept: boolean): Promise<ServiceResult<string | null>>;
@@ -106,6 +109,12 @@ export interface GamesService {
   racingSetCar(roomId: string, car: { vehicleId: string; paint: number }): Promise<ServiceResult<true>>;
   /** The ghost topic of a racing room (same private topic and rules as subwayGhosts): my car out, the other drivers in. */
   racingGhosts(roomId: string, onPacket: (raw: unknown) => void): { send(packet: RacingGhostPacket): void; close(): void };
+
+  /**
+   * The live drawing of one person in a Çiz ve Tahmin Et room (`game:<room id>:draw:<user id>`, private): only that person can send, the people of
+   * the room receive (server: can_use_draw_topic). Pictures only, validated on receive by the caller.
+   */
+  drawing(roomId: string, drawerId: string, onPacket: (raw: unknown) => void): { send(packet: object): void; close(): void };
 
   /** The room's chat, oldest first, only the lines after `after` (server: game_room_chat; joined people only). */
   roomChat(roomId: string, after: number): Promise<ServiceResult<RoomMessage[]>>;

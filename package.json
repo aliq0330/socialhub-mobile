@@ -68,6 +68,7 @@
     "doctor": "expo-doctor",
     "subway:verifier": "node tools/subway/build-verifier.mjs",
     "racing:verifier": "node tools/racing/build-verifier.mjs",
+    "referee:build": "node tools/games/build-referee.mjs",
     "studio:build": "node tools/garment-studio/build.mjs",
     "studio:import": "node tools/garment-studio/src/import/cli.ts",
     "studio:check": "tsc -p tools/garment-studio/tsconfig.json --noEmit && node --test \"tools/garment-studio/__tests__/*.test.ts\"",

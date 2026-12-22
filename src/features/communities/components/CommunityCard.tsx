@@ -1,5 +1,6 @@
 import { Image, Pressable, View } from 'react-native';
 
+import { isDemoId } from '@/core/demo';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
@@ -19,7 +20,7 @@ export const VISIBILITY_WORD = {
 export function useCommunityLine() {
   const t = useT();
   return (community: Community) =>
-    `${t('communities.communityCard.members', { count: community.memberCount, formatted: formatCount(community.memberCount) })} · ${t(VISIBILITY_WORD[community.visibility])}`;
+    `${isDemoId(community.id) ? `${t('common.demo.item')} · ` : ''}${t('communities.communityCard.members', { count: community.memberCount, formatted: formatCount(community.memberCount) })} · ${t(VISIBILITY_WORD[community.visibility])}`;
 }
 
 interface Props {

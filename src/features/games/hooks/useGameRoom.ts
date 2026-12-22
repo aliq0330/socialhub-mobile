@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
+import { GAME_MANIFESTS } from '../engine/catalog';
 import { clockOffset, isNewer, msLeft, pollInterval } from '../engine/sync';
 import type { GameAction, RoomSnapshot } from '../engine/types';
 import { gamesService, newActionId, type RealtimeStatus } from '../services';
+
+/** Rules of these games run in the game-referee function (docs/GAME-REFEREE.md): moves and overdue phases go there. */
+const REFEREE = new Set(GAME_MANIFESTS.filter((m) => m.referee).map((m) => m.id));
 
 export interface GameRoomState {
   snapshot: RoomSnapshot | null;
@@ -29,7 +33,7 @@ export interface GameRoomState {
  *  - Out-of-order answers never replace a newer snapshot (`isNewer`).
  * The subscription and timers are removed when the screen unmounts.
  */
-export function useGameRoom(roomId: string): GameRoomState {
+export function useGameRoom(roomId: string, me: string | null = null): GameRoomState {
   const [snapshot, setSnapshot] = useState<RoomSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -99,8 +103,12 @@ export function useGameRoom(roomId: string): GameRoomState {
   }, [interval, refresh]);
 
   // Deadline: ask again just after it passes, so the server runs the next phase (or starts a quick-match room whose timer ran out).
+  const refereed = REFEREE.has(snapshot?.room.gameId ?? '');
+  const seat = snapshot?.session?.players.findIndex((p) => p.id === me) ?? -1;
   const deadline =
-    snapshot?.session?.status === 'in_progress'
+    refereed && snapshot?.session?.status === 'in_progress'
+      ? null
+      : snapshot?.session?.status === 'in_progress'
       ? snapshot.session.deadline
       : snapshot?.room.status === 'waiting'
         ? snapshot.lobby.autoStartAt
@@ -112,11 +120,29 @@ export function useGameRoom(roomId: string): GameRoomState {
     return () => clearTimeout(id);
   }, [deadline, offset, refresh]);
 
+  // A referee game has no clock of its own in the database: a player's phone tells the referee that time is up (or that the match must be
+  // dealt). Every player does, a moment apart by seat, so one phone that is asleep stops nobody; the server ignores the ones too many.
+  const session = refereed ? snapshot?.session : null;
+  const overdue = session?.status === 'in_progress' ? session.deadline : null;
+  const version = session?.version ?? 0;
+  useEffect(() => {
+    if (seat < 0 || !overdue) return;
+    let id: ReturnType<typeof setTimeout>;
+    const tick = async () => {
+      const r = await gamesService.referee(roomId, null);
+      if (!mounted.current) return;
+      if (r.ok) accept(r.value.snapshot);
+      id = setTimeout(() => void tick(), 2500 + seat * 400);
+    };
+    id = setTimeout(() => void tick(), (msLeft(overdue, offset, Date.now()) ?? 0) + 150 + seat * 450);
+    return () => clearTimeout(id);
+  }, [roomId, seat, overdue, version, offset, accept]);
+
   const act = useCallback(
     async (action: GameAction): Promise<string | null> => {
       setPendingAction(true);
       try {
-        const r = await gamesService.act(roomId, newActionId(), action);
+        const r = refereed ? await gamesService.referee(roomId, { actionId: newActionId(), action }) : await gamesService.act(roomId, newActionId(), action);
         if (!r.ok) return r.error.code;
         accept(r.value.snapshot);
         return r.value.error;
@@ -124,7 +150,7 @@ export function useGameRoom(roomId: string): GameRoomState {
         if (mounted.current) setPendingAction(false);
       }
     },
-    [roomId, accept],
+    [roomId, accept, refereed],
   );
 
   return { snapshot, error, errorCode, realtime, offset, refresh, act, pendingAction };

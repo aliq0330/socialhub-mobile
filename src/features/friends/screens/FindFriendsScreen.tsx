@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { isDemoId } from '@/core/demo';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { useMyProfile } from '@/features/account/public';
@@ -63,7 +64,7 @@ export function FindFriendsScreen() {
                 key={r.userId}
                 leading={<Avatar name={displayNameOf(r)} userId={r.userId} uri={r.avatarUrl} size={44} />}
                 title={displayNameOf(r)}
-                subtitle={r.mutual ? t('friends.requestsTab.handleMutual', { username: r.username, count: r.mutual }) : `@${r.username}`}
+                subtitle={isDemoId(r.userId) ? `@${r.username} · ${t('common.demo.account')}` : r.mutual ? t('friends.requestsTab.handleMutual', { username: r.username, count: r.mutual }) : `@${r.username}`}
                 chevron={false}
                 trailing={<AddFriendAction result={r} />}
                 onPress={() => router.push(ROUTES.user(r.username))}

@@ -1,4 +1,5 @@
-import { translate } from '../../core/i18n/translate.ts';
+import { translate, translateDynamic } from '../../core/i18n/translate.ts';
+import { GAME_DEFINITIONS } from './games/definitions.ts';
 import type { TriviaCategory } from './games/trivia/rules.ts';
 import type { DriverStatus } from './games/racing/room.ts';
 import type { RiderStatus } from './games/subway/room.ts';
@@ -72,10 +73,18 @@ const TEXTS: Record<string, () => GameTexts> = {
   }),
 };
 
+/** Referee games keep the texts of their own room settings with the game: `arcade.<id>.room.<key>` and `..._<value>`. */
+const REFEREE_IDS: ReadonlySet<string> = new Set(GAME_DEFINITIONS.filter((d) => d.manifest.referee).map((d) => d.manifest.id));
+const SHARED_SETTINGS: ReadonlySet<string> = new Set(['rounds', 'seconds', 'lang']);
+
 /** Name, tagline, description and rules of a game, translated by id. An unknown id gets a neutral name, never raw text. */
 export function gameTexts(id: string): GameTexts {
   const make = TEXTS[id];
   if (make) return make();
+  if (REFEREE_IDS.has(id)) {
+    const text = (key: string) => translateDynamic(`games.catalog.${id}.${key}`);
+    return { name: text('name'), tagline: text('tagline'), description: text('description'), rules: [text('rule1'), text('rule2'), text('rule3'), text('rule4')] };
+  }
   return { name: translate('games.catalog.unknown.name'), tagline: '', description: '', rules: [] };
 }
 
@@ -102,7 +111,8 @@ export const OUTCOME_LABEL: Record<Outcome, string> = {
 };
 
 /** Label of one value of a room setting (category, language, difficulty, seconds...). */
-export function settingValueLabel(key: string, value: string | number): string {
+export function settingValueLabel(key: string, value: string | number, gameId?: string): string {
+  if (gameId && REFEREE_IDS.has(gameId) && !SHARED_SETTINGS.has(key)) return translateDynamic(`arcade.${gameId}.room.${key}_${value}`);
   if (key === 'category' && typeof value === 'string') return TRIVIA_CATEGORY_LABEL[value as TriviaCategory | 'mixed'] ?? String(value);
   if (key === 'lang') return value === 'en' ? translate('games.settings.langEn') : translate('games.settings.langTr');
   if (key === 'difficulty') {
@@ -132,7 +142,8 @@ export function settingValueLabel(key: string, value: string | number): string {
   return String(value);
 }
 
-export function settingLabel(key: string): string {
+export function settingLabel(key: string, gameId?: string): string {
+  if (gameId && REFEREE_IDS.has(gameId) && !SHARED_SETTINGS.has(key)) return translateDynamic(`arcade.${gameId}.room.${key}`);
   switch (key) {
     case 'category': return translate('games.settings.category');
     case 'rounds': return translate('games.settings.rounds');

@@ -12,6 +12,18 @@ export function gameCover(gameId: string, colors: ColorPalette): { color: string
     memory: { color: colors.covers.memory, icon: 'copy' },
     subway: { color: colors.covers.subway, icon: 'play' },
     racing: { color: colors.covers.racing, icon: 'target' },
+    battleship: { color: colors.covers.battleship, icon: 'target' },
+    ludo: { color: colors.covers.ludo, icon: 'dice' },
+    categories: { color: colors.covers.categories, icon: 'list' },
+    chess: { color: colors.covers.chess, icon: 'trophy' },
+    backgammon: { color: colors.covers.backgammon, icon: 'dice' },
+    pisti: { color: colors.covers.pisti, icon: 'copy' },
+    vampire: { color: colors.covers.vampire, icon: 'moon' },
+    sketch: { color: colors.covers.sketch, icon: 'pen' },
+    batak: { color: colors.covers.batak, icon: 'heart' },
+    pool: { color: colors.covers.pool, icon: 'target' },
+    golf: { color: colors.covers.golf, icon: 'pin' },
+    hoops: { color: colors.covers.hoops, icon: 'flame' },
     nightfall: { color: colors.covers.nightfall, icon: 'shield' },
   };
   return map[gameId] ?? { color: colors.neutralAccent, icon: 'gamepad' };

@@ -1,0 +1,85 @@
+/**
+ * The contract of a "referee" game (docs/GAME-REFEREE.md): its rules are ONE pure TypeScript engine. The same code
+ *  - judges online matches inside the `game-referee` Edge Function (the server is the only judge, RULES.md J.1/J.13),
+ *  - runs matches against the computer on the phone (`local.ts`),
+ *  - and is driven by the tests.
+ * An engine never reads a clock or a random source by itself: both come in with the context.
+ */
+export interface RefereeContext {
+  /** Server time, ms since the epoch. */
+  now: number;
+  /** Uniform random number in [0, 1). */
+  rand(): number;
+}
+
+export type Settings = Record<string, string | number | boolean>;
+
+/** What an engine answers to everything that happens. */
+export interface Step<S> {
+  state: S;
+  phase: string;
+  /** When the current phase ends by itself (ms since the epoch); null = no clock. */
+  deadline: number | null;
+  round: number;
+  /** Points by player id; they decide the ranking when the match is over. */
+  scores: Record<string, number>;
+  /** Event name for the match log, `A-Z_`. */
+  event: string;
+  payload?: Record<string, unknown>;
+  done?: boolean;
+}
+
+export type BotLevel = 'easy' | 'medium' | 'hard';
+
+export interface RefAction {
+  type: string;
+  [key: string]: unknown;
+}
+
+export interface RefereeGame<S = unknown> {
+  id: string;
+  init(players: readonly string[], settings: Settings, ctx: RefereeContext): Step<S>;
+  /** One intent of a player who is still in the match. Throws `RuleError` when it is not allowed. Never trusts a field it did not check. */
+  act(state: S, actor: string, action: RefAction, ctx: RefereeContext): Step<S>;
+  /** The phase's deadline passed. */
+  timeout(state: S, ctx: RefereeContext): Step<S>;
+  /** A player left for good; at least one is still there. */
+  leave(state: S, actor: string, ctx: RefereeContext): Step<S>;
+  /** What one viewer may see (null = a spectator). Hidden information must not be in it. */
+  view(state: S, viewer: string | null): unknown;
+  /** How long the computer thinks before this move, ms (matches on the phone). Default: 0.9 to 1.7 s. */
+  think?(view: unknown, me: string, level: BotLevel, rand: () => number): number;
+  /** The computer's next move, from what that seat may see; null when it has nothing to do now. */
+  bot?(view: unknown, me: string, level: BotLevel, rand: () => number): RefAction | null;
+}
+
+/** A refused move. The code is shown translated (`games.errors.*`). */
+export class RuleError extends Error {
+  code: string;
+  constructor(code: string) {
+    super(code);
+    this.code = code;
+  }
+}
+
+/** Checks an integer field of an untrusted action. */
+export function int(v: unknown, min: number, max: number): number {
+  if (typeof v !== 'number' || !Number.isInteger(v) || v < min || v > max) throw new RuleError('invalid_action');
+  return v;
+}
+
+/** Fisher-Yates on a copy. */
+export function shuffled<T>(items: readonly T[], rand: () => number): T[] {
+  const a = items.slice();
+  for (let i = a.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    const x = a[i]!;
+    a[i] = a[j]!;
+    a[j] = x;
+  }
+  return a;
+}
+
+export const die = (rand: () => number): number => 1 + Math.floor(rand() * 6);
+
+export const zeroScores = (players: readonly string[]): Record<string, number> => Object.fromEntries(players.map((p) => [p, 0]));

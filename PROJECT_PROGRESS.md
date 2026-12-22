@@ -40,7 +40,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | **Gönderiler (bölüm 10bt)** | Gönderi sistemi: herkese açık / arkadaşlar / topluluk gönderileri, fotoğraf ve video, çift dokunuşla beğeni, gönderi sayfası, yorum + yanıt + yorum beğenisi, gerçek trend etiketler, şikayet ve moderatör kaldırma | **MERGED** (PR [#116](https://github.com/aliq0330/socialhub-mobile/pull/116), sahibin açık onayı "merge et"; CI, Web ve Deploy yeşil: `deploy.yml` migration'ı uyguladı, `account-delete` işlevini dağıttı, EAS `preview` güncellemesini yayınladı) — veritabanı `LOCAL_SQL_VERIFIED` (306 kontrol), istemci mantığı birim testli, ekranlar `UI_ONLY` (web önizlemesinde görüldü) | Migration `deploy.yml` ile uygulandı (Actions kaydında başarılı) ama canlıda **doğrudan sorguyla/kullanıcıyla doğrulanmadı** (bu oturumda Management API ve MCP kullanılamadı), gerçek yükleme yolu ve video oynatma denenmedi, **telefonda denenmedi**. Ayrıntı: `docs/SOCIAL-POSTS.md`. |
 | **Liquid Glass + gönderi açık işleri (bölüm 10bu)** | Cam görünümü (yüzen sekme çubuğu, geri düğmesi, alt sayfalar, yazma kutuları, çip/segment), Ayarlar'da cam efekti Otomatik/Açık/Kapalı + güç; önceki işin açık kalanları: topluluk yetkilisi silme (`can_moderate`), tam ekran fotoğraf görüntüleyici | **MERGED** (PR [#118](https://github.com/aliq0330/socialhub-mobile/pull/118), sahibin açık onayı "merge et"; CI, Web ve Deploy yeşil: migration uygulandı, EAS `preview` güncellemesi yayınlandı) — SQL `LOCAL_SQL_VERIFIED` (319 kontrol), cam kuralları birim testli, ekranlar `UI_ONLY` (web'de görüldü) | **iOS 26+ gerçek cam ve Android hiç çalıştırılmadı**, telefonda denenmedi. Ayrıntı: `docs/LIQUID-GLASS.md`. |
 | **Yerel iOS görünümü (bölüm 10bw)** | Ayarlar'da iOS'a özel anahtar (varsayılan kapalı): gerçek `UITabBarController` sekme çubuğu (`NativeTabs`) ve yerel `formSheet` alt sayfalar; hata sınırı + çökme döngüsü koruması | **REVIEW** (PR açık, birleştirilmedi) — `tsc`/test/lint yeşil, web yolu değişmedi; `UI_ONLY` | **Yerel sekme ve formSheet hiç çalıştırılmadı**; Expo Go ikilisinde varlığı, klavye, alt boşluk, iOS 27 cam malzemesi doğrulanmadı |
-| **NIGHTFALL mavi saat (bölüm 10co)** | Önceden hesaplanmış ışık, gökyüzü, parlama, 4 Meshy askeri, eldivenli kollar, vuruş/hasar hissi, titreşim, ses tasarımı ve müzik, canlı menü sahnesi | **REVIEW** (dal `claude/laughing-euler-85fl54`; sahibin birleştirme onayı var) | `WEB_TESTED` (masaüstü, yazılım WebGL). **Telefonda denenmedi.** `docs/NIGHTFALL.md` |
+| **NIGHTFALL mavi saat (bölüm 10ct)** | Önceden hesaplanmış ışık, gökyüzü, parlama, 4 Meshy askeri, eldivenli kollar, vuruş/hasar hissi, titreşim, ses tasarımı ve müzik, canlı menü sahnesi | **REVIEW** (dal `claude/laughing-euler-85fl54`; sahibin birleştirme onayı var) | `WEB_TESTED` (masaüstü, yazılım WebGL). **Telefonda denenmedi.** `docs/NIGHTFALL.md` |
 
 Faz 4 ile birlikte birleşen ek işler: PR #6 (CI/deploy boru hattı, CLAUDE.md), PR #7 / #8 (boru hattı düzeltmeleri), PR #9 (deneysel 3D karakter laboratuvarı).
 Bunlar faz değil, altyapı/deney olarak aşağıda izlenir.
@@ -63,6 +63,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) 2. dalga (Satranç, Tavla, Pişti, Batak; PR #145 `MERGED`) 3. dalga (Vampir Köylü, Çiz ve Tahmin Et; bölüm 10cr, PR #146 `MERGED`) ve 4. dalga (Bilardo, Mini Golf, Basket Atışı; bölüm 10cs) bitti; 2 oyun sırada (Hava Hokeyi, Kafa Topu).
 - **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Okey 3D masa (2026-12-21, bölüm 10ca):** v1 uygulamada (PR #125, #126, #127 birleşti), varsayılan 3D, masa menüsünden 2D'ye geçilir; sandalye yok; 2D -> 3D geçiş animasyonu, taş hareketleri (3D-3), rakip perlerine yakından bakma, kahvehane arka planı ve masanın üstünde açılan skor tablosu eklendi. Telefonda denenmedi. Açık: telefonda deneme, işlek nabzı / çekme yeri yanıp sönmesi, avatarlar (RULES M; sahibin açık isteği gerekir).
 - **Uygulama geneli yeniden tasarım (2026-12-17, bölüm 10bj + 10bk):** mockup'a göre tüm ekranlar ve paylaşılan bileşenler yazıldı (`UI_ONLY`, masaüstü Chromium'da görüldü, **telefonda denenmedi**); dalda, PR açılmadı. Açık: telefon denemesi, mockup farkları listesi (10bk), demo kipinde görülemeyen ekranlar.
@@ -1276,25 +1277,96 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Birleştirmeden sonraki test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1668/1668**; `npm run i18n:check` 63/63; lint 0 hata (402 uyarı); `check-migrations` geçti; web derlemesi tamam. Görsel: masaüstü Chromium 390×844; lobi, maç ve sonuçlar uydurma oda verisiyle, Racing/NIGHTFALL/Okey/Subway menüleri gerçek ekranlarında.
 - **Doğrulanmadı:** telefon (Expo Go'da yazı tiplerinin yüklenmesi, kelime oyununda klavye, VoiceOver), gerçek kullanıcılarla canlı oda. Bilinen sınır: sonuç ekranındaki küçük büyük-harfli üst satır ("OYUN BITTI") Türkçe İ harfini web'de noktasız gösteriyor; uygulamanın genelinde olan eski bir sorun, bu işte değiştirilmedi.
 
-## 10co. NIGHTFALL: mavi saat görünümü, 4 asker, his ve ses (2026-12-22, dal `claude/laughing-euler-85fl54`, sahibin isteği: "Oyun mavi saat havasıyla olsun ... premium görünüm için herşeyi yap ... bitirince güzelce merge et")
+## 10co. Örnek içerik ve ilk yönetici (2026-12-22, dal `claude/jolly-ritchie-9lris4`, PR [#142](https://github.com/aliq0330/socialhub-mobile/pull/142), sahibin isteği ve birleştirme onayı: "Yönetici yerine nereden giricem benim hesabımi yönetici yap aliq03 ayrıca sahte hesaplar avatarlar vs etkinler vs oluştur site dolu gözüksün en az 15 hesap ... istediğim zaman yönetici hesabımdan kaldırabilim bunu yap ve merge et")
+- **Durum:** `BACKEND_CONNECTED` (yerel Postgres'te kanıtlı); üretime dağıtım birleştirmeden sonra Deploy işiyle yapılır. Telefonda denenmedi.
+- **Yönetici:** `aliq03` migration ile platform yöneticisi oluyor (denetim kaydıyla). Giriş: Ayarlar → Yönetim paneli → Örnek içerik (`/admin/demo`).
+- **İçerik:** 16 hesap (avatar + portre), 40 gönderi, 83 yorum, beğeniler, kanal mesajlarıyla 5 topluluk, 8 etkinlik. Yöneticinin üç düğmesi: kaldır, tarihleri yenileyerek baştan yükle, yükle. Yalnız yönetici, SQL'de denetleniyor.
+- **Etiket:** RULES C.4 gereği hesaplarda "Örnek hesap", topluluk ve etkinliklerde "Örnek" yazıyor. Bu hesaplarla giriş yapılamaz; gerçek kişilere bildirim gitmez.
+- **Kod:** `supabase/migrations/20261226000000_demo_content.sql` (+ rollback + `local_demo_content.py`), `src/core/demo/`, `AdminDemoScreen`, `assets/demo/`, `tools/demo/portraits.mjs`. Belge: `docs/DEMO-CONTENT.md`.
+- **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1672/1672** (son hâli üç parçada: 856 + 785 + kıyafet stüdyosu 31); lint 0 hata; `check-migrations` geçti; yerel Postgres 16: `local_demo_content.py` 48/48, `local_social_posts.py` 319/319, `local_trust_safety.py` 195/195; web derlemesi tamam. **Görsel:** Chromium 390×844, yerel Postgres'e bağlı sahte Supabase uç noktasıyla: ana sayfa, keşfet, etkinlikler, topluluklar, profil, gönderi, yönetim paneli; "kaldır" düğmesi onaydan sonra bütün sayıları 0'a indirdi.
+- **Doğrulanmadı:** telefon / Expo Go; gerçek Supabase'in `auth.users` tablosuna yazma (birleştirme öncesi denenemedi, bu oturumun üretim veritabanına erişimi yok).
+- **Bilinen sınırlar:** gönderilerde fotoğraf yok; örnek etkinlikler başlatılmaz; yönetim panelindeki kullanıcı sayısı örnek hesapları da sayar.
+
+## 10cp. 13 yeni oyun, 1. dalga: Amiral Battı, Kızma Birader (3D), İsim Şehir (2026-12-22, dal `claude/upbeat-euler-1n7qsm`, sahibin isteği ve birleştirme onayı: "Hepsini olabilecek en premium seviyede yapmanı istiyorum ... oyunların kendi temaları olsun ... kendine has bir müziği olmalı hepsinde bir geniş ayarlar bölümü olmalı ... önce basitlerden başla yapınca merge et")
+- **Hakem altyapısı:** her oyunun kuralları tek bir saf TypeScript motoru; odada Edge Function `game-referee`, bilgisayara karşı telefonda, testlerde aynı kod (`docs/GAME-REFEREE.md`). Migration'lar `20261227000000_game_referee.sql`, `20261227000001_games_wave1.sql` (rollback'leriyle).
+- **Oyun kiti** (`docs/GAME-KIT.md`): oyuna özel geniş ayarlar sayfası, müzik/efekt/titreşim, animasyon hızı, 3D sahne (yalnız hareket varken çizer, yavaşlarsa çözünürlüğü düşürür).
+- **Üç oyun:** kendi teması, yazı tipi, kapak çizimi ve özgün müziği; "Bilgisayara karşı oyna" (3 zorluk) her birinde. Müzik ve efektler depodaki betikle bestelendi; ahşap/kadife dokuları Poly Haven CC0 (`assets/games/THIRD_PARTY.md`). Meshy kredisi harcanmadı.
+- **Doğrulama:** `tsc` temiz; `npm test` 1730/1730; ESLint 0 hata; `check-migrations` geçti; `local_referee.sh` gerçek Postgres'te 26 + 35 + 44 + 19 kontrol (bağımsız kullanıcılar, gerçek işlev kodu), 0 hata. Masaüstü Chromium'da üç oyun bilgisayara karşı oynandı, ekran görüntüleriyle bakıldı.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefonda hiç açılmadı (3D hız, ses, titreşim), canlı sunucuda iki gerçek oyuncuyla maç.
+- **Sırada:** 2. dalga Tavla (3D), Pişti/Batak, Satranç (3D); 3. dalga Vampir Köylü, Çiz ve Tahmin Et; 4. dalga Bilardo, Mini Golf, Basket Atışı; 5. dalga Hava Hokeyi, Kafa Topu (kendi sunucusu).
+
+## 10cq. 13 yeni oyun, 2. dalga: Satranç (3D), Tavla (3D), Pişti, Batak (2026-12-22, dal `claude/upbeat-euler-1n7qsm`, aynı istek ve birleştirme onayı: 10cp)
+- 1. dalga PR [#144](https://github.com/aliq0330/socialhub-mobile/pull/144) ile `MERGED`; main'de CI, Web ve Deploy başarılı.
+- **Satranç:** tam kurallar (rok, geçerken alma, terfi, pat, üç tekrar, 50 hamle, yetersiz taş), kişi başı saat + ek süre, beraberlik önerisi, pes etme. Poly Haven `chess_set` (CC0) taşları; 3D, 3D üstten ve düz 2D tahta; 3 tahta, 3 taş takımı.
+- **Tavla:** kod ile modellenmiş tahta, pullar, zarlar; hamle geri alınabilir ve bütün tur birden gönderilir; mars, isteğe bağlı katlama küpü.
+- **Pişti / Batak:** kodla çizilmiş kartlar, eşli oyun; Batak'ta boş sandalyelere bilgisayar oturur.
+- **Düzeltme (1. dalgayı da kapsar):** 3D sahnelerde tek dokunuş algılanmıyordu (yalnız sürükleme ve düğmeler çalışıyordu); Kızma Birader'de tepsiye dokunma şimdi çalışıyor.
+- Migration `20261228000000_games_wave2.sql` (rollback'iyle).
+- **Doğrulama:** `tsc` temiz; `npm test` 1804/1804; ESLint 0 hata; `check-migrations` geçti; `local_referee.sh`: yedi oyun + platform 255 kontrol, 0 hata. Masaüstü Chromium'da (dokunmatik taklidi) dört oyun bilgisayara karşı oynandı, konsol hatası yok.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefonda hiç açılmadı (3D hız, ses, titreşim), canlı sunucuda iki gerçek oyuncuyla maç.
+- **Sırada:** 3. dalga Vampir Köylü, Çiz ve Tahmin Et; 4. dalga Bilardo, Mini Golf, Basket Atışı; 5. dalga Hava Hokeyi, Kafa Topu.
+
+## 10cr. 13 yeni oyun, 3. dalga: Vampir Köylü, Çiz ve Tahmin Et (2026-12-22, dal `claude/upbeat-euler-1n7qsm`, aynı istek ve birleştirme onayı: 10cp)
+- 2. dalga PR [#145](https://github.com/aliq0330/socialhub-mobile/pull/145) ile `MERGED` (`f79f022`); main'de CI, Web ve Deploy başarılı.
+- **Vampir Köylü:** 3-12 kişi, boş sandalyelere bilgisayarın köylüleri oturur (6/8/10/12). Roller: köylü, vampir, kâhin, doktor, avcı, soytarı; gece, sabah, gündüz konuşması (hazır cümleler + oda sohbeti), oylama. Roller yalnız sunucuda; kimse başkasının rolünü alamaz. Gece/gündüz dönen köy, şato veya orman manzarası.
+- **Çiz ve Tahmin Et:** 2-8 kişi, 350 kelime (tr/en), canlı çizim (kalem, kova, silgi, 16 renk), ipucu harfleri, yakın tahmin uyarısı, beğeni, maç sonunda sergi. Çizgiler özel bir yayın kanalından telefondan telefona gider; kelime, tahmin ve puan hakemindir. Bilgisayara karşı: bilgisayar Google "Quick, Draw!" çizimlerini (CC BY 4.0, kaynak sergide yazılı) çizer, senin çizimini telefondaki küçük bir ağla tanır.
+- Migration `20261229000000_games_wave3.sql` (rollback'iyle): iki oyun, ödül kuralı, `can_use_draw_topic` ve `realtime.messages` politikaları.
+- **Doğrulama:** `tsc` temiz; `npm test` 1837/1837; ESLint 0 hata; `check-migrations` geçti; `local_referee.sh` dokuz oyun + platform (çizim kanalı yetkileri dahil) 0 hata. Masaüstü Chromium'da iki oyun bilgisayara karşı oynandı (390x844 ve 360x640), konsol hatası yok.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefon; canlı çizimin gerçek iki telefon arasında gidişi.
+- **Sırada:** 4. dalga Bilardo, Mini Golf, Basket Atışı; 5. dalga Hava Hokeyi, Kafa Topu.
+
+## 10cs. 13 yeni oyun, 4. dalga: Bilardo, Mini Golf, Basket Atışı (2026-12-22, dal `claude/upbeat-euler-1n7qsm`, aynı istek ve birleştirme onayı: 10cp)
+- 3. dalga PR [#146](https://github.com/aliq0330/socialhub-mobile/pull/146) ile `MERGED` (`7102d41`); main'de CI, Web ve Deploy başarılı.
+- Üçü de gerçek fizikli 3B oyun. Aynı fizik adımları hakemde (Edge Function) ve her telefonda çalışır (`engine/physics.ts`, `kit/physics/num.ts`); telefon kendi vuruşunu hemen gösterir, sonuca hakem karar verir.
+- **Bilardo:** 8 top ve 9 top, 1-3 oyunluk maç, falso (alt/üst/yan), nişan çizgisi (uzun/kısa/kapalı), top elde, isteğe bağlı 8 numara için delik söyleme, fauller; kuş bakışı ve ıstaka görünümü, çuha/ahşap/ıstaka seçenekleri.
+- **Mini Golf:** 12 saha (tepe, kum, su, mantar, yel değirmeni, kale, kayan blok, dönen kol, itici, boru, yanardağ), 2-6 kişi aynı anda oynar; delik başına 8 vuruş sınırı, suda +1; gündüz/gün batımı/gece, üç kamera, skor kartı.
+- **Basket Atışı:** 2-6 kişi aynı anda, 3/5/7 istasyon, 5'er top (sonuncusu altın), üç basketten sonra alev, son istasyonlarda sallanan pota, üç yardım düzeyi (göstergenin yeşil alanı gerçek toleranstır, testli); salon/sokak/neon saha.
+- Modeller ve dokular: Poly Haven (bar taburesi, parke, çim, çuha) ve Kenney Minigolf Kit, hepsi CC0 (`assets/games/THIRD_PARTY.md`); masa, sahalar, pota ve toplar kodla modellendi. Her oyunun kendi müziği, yazı tipi ve teması var.
+- Ortak düzeltmeler: bilgisayara karşı oyunlarda başkasının hamlesi artık diğerlerinin düşünme süresini sıfırlamıyor; yalnız büyük harfli yazı tiplerinde Türkçe "i" noktasını koruyor (Pişti'de de görülüyordu).
+- Migration `20261230000000_games_wave4.sql` (rollback'iyle): üç oyun ve ödül kuralı.
+- **Doğrulama:** `tsc` temiz; `npm test` 1900/1900; ESLint 0 hata; `check-migrations` geçti; `local_referee.sh` 12 oyun + platform 0 hata. Masaüstü Chromium'da üç oyun bilgisayara karşı açılıp oynandı (390x844 ve 360x640), konsol hatası yok; maçlar tarayıcıda sonuna kadar oynanmadı (testlerde ve yerel Postgres'te sonuna kadar oynandı).
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefon (kare hızı, dokunuş hissi), iki gerçek telefon arasında canlı maç.
+- **Sırada:** 5. dalga Hava Hokeyi, Kafa Topu (kendi sunucusu).
+
+## 10ct. NIGHTFALL: mavi saat görünümü, 4 asker, his ve ses (2026-12-22, dal `claude/laughing-euler-85fl54`, sahibin isteği: "Oyun mavi saat havasıyla olsun ... premium görünüm için herşeyi yap ... bitirince güzelce merge et")
 - **Durum:** `CODE_COMPLETE`, ekranlar `WEB_TESTED` (masaüstü Chromium, yazılım WebGL, yerel sunucu). **Telefonda denenmedi: kare hızı, titreşim, sesin kulağa gelişi bilinmiyor.** Ayrıntı: `docs/NIGHTFALL.md` §6.
 - **Işık:** lamba, ay ve gökyüzü ışığı bilgisayarda bir kez hesaplanıp iki resme yazıldı (`tools/nightfall/bake_light.mts`, `build_pictures.py`). Orta tonlar 14-24'ten 42-107'ye çıktı. Parlaklık ayarı eklendi. **Harita değişirse ışık yeniden hesaplanmalı** (`light.test.ts` uyarır).
 - **Sahne:** gökyüzü ve şehir, su birikintileri, pencere içleri, tabela / kir / kablo, temas gölgesi, parlama ve renk ayarı (`render/post.ts`; Düşük ve Çok düşük'te kapalı).
 - **Askerler:** takım başına 2, sahibin Meshy modelleri; **67 / 90 kredi** harcandı (440 → 373). Görev kimlikleri ve lisans: `assets/nightfall/THIRD_PARTY.md`. Eski `soldier.glb` kaldırıldı; RULES.md M.6 ve `avatars.test.ts` tek askerden dörde güncellendi (sahibin isteği).
-- **His:** eldivenli kollar, adım adım şarjör değiştirme, vurulunca itilme ve o yönden kızarma, düşük canda kalp atışı, patlamada körleşme ve kulak çınlaması, yakından geçen mermi, mermi izleri, vuruş işareti ve üst üste sayacı. Titreşim için **yeni paket `expo-haptics`** (ayarlardan kapatılır).
+- **His:** eldivenli kollar, adım adım şarjör değiştirme, vurulunca itilme ve o yönden kızarma, düşük canda kalp atışı, patlamada körleşme ve kulak çınlaması, yakından geçen mermi, mermi izleri, vuruş işareti ve üst üste sayacı. Titreşim `expo-haptics` ile (ayarlardan kapatılır).
 - **Ses:** atış, patlama ve adımlara ağırlık ve sokak yankısı; menü müziği ve bombanın 40 saniyesiyle yükselen müzik (özgün, `build_sound_design.py`). Yalnız düzey ve tayf ölçüldü, kulakla dinlenmedi.
 - **Akıcılık:** maç açılmadan her şey siyah perde arkasında bir kez çiziliyor. 9 asker görünürken Orta: 136 çizim çağrısı, 172 bin üçgen. Zayıf telefonda uzak askerler daha erken sadeleştirilebilir (yapılmadı).
 - **Denerken bulunan ve düzeltilenler:** tepeye bakınca gökte kare leke; nişangâhın atış sürerken ekrandan taşması (açılma, sunucudaki gibi toparlanarak hesaplanıyor); teçhizatta küçük kalan silah.
 - **Sonuçlar (çalıştırıldı):** `main` alındıktan sonra: `npx tsc --noEmit` temiz; `npm test` **1680/1680** (çeviri denetimleri içinde); lint 0 hata (440 uyarı); `check-migrations` geçti; `studio:check` 31/31; oyun sunucusu `tsc` ve derleme temiz; web ve Android derlemesi tamam (iOS derlemesi `main` alınmadan hemen önce tamam). Tarayıcıda: menü, teçhizat, ayarlar, antrenman (isabet, kafa vuruşu, üst üste), zor botlara karşı maç (hasar, ölüm, izleme, yeni raunt); sayfa hatası yok.
-- **Birleştirme:** `main`'deki PR #133 (oyunlara özel temalar) alındı; NIGHTFALL menüsünün çerçevesi ve renkleri oradan, canlı asker sahnesi buradan.
-
+- **Birleştirme:** `main`'deki PR #133 (oyunlara özel temalar) alındı; NIGHTFALL menüsünün çerçevesi ve renkleri oradan, canlı asker sahnesi buradan. Ardından #142, #144–#147 alındı; yalnız bu günlükte çakışma vardı. PR [#143](https://github.com/aliq0330/socialhub-mobile/pull/143). Birlikte yeniden denendi: `tsc` temiz, `npm test` **1912/1912**, lint 0 hata, `check-migrations` ve iOS derlemesi tamam.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-22 (otuz dokuzuncu kayıt)
-- **Görev:** NIGHTFALL mavi saat görünümü, 4 asker, his, ses ve müzik (bölüm 10co); sahibin onayıyla `main`'e alınıyor.
+- **Tarih:** 2026-12-22 (kırk dördüncü kayıt)
+- **Görev:** NIGHTFALL mavi saat görünümü, 4 asker, his, ses ve müzik (bölüm 10ct); sahibin onayıyla `main`'e alınıyor.
 - **Önemli dosyalar:** `src/features/games/games/nightfall/{render,client,components}/*`, `engine/lightGrid.ts`, `assets/nightfall/{models/soldiers,textures,audio,hero.jpg}`, `tools/nightfall/{bake_light.mts,build_pictures.py,build_soldiers.mjs,build_soldier_textures.py,build_sound_design.py}`, `docs/NIGHTFALL.md`, `RULES.md` M.6.
-- **Son durum:** `tsc` temiz; `npm test` 1680/1680; lint 0 hata; web, iOS ve Android derlemesi tamam; **telefonda denenmedi.**
+- **Son durum:** `tsc` temiz; `npm test` 1912/1912; lint 0 hata; web, iOS ve Android derlemesi tamam; **telefonda denenmedi.**
 - **Açık:** sahibin Expo Go'da denemesi: akıcılık, titreşim, ses dengesi, parlaklık.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (kırk üçüncü kayıt)
+- **Görev:** 13 yeni oyunun dördüncü dalgası (bölüm 10cs).
+- **Önemli dosyalar:** `src/features/games/games/{pool,golf,hoops}/`, `src/features/games/kit/physics/`, `supabase/migrations/20261230000000_games_wave4.sql`, `assets/games/{pool,golf}/`, `docs/GAME-REFEREE.md`.
+- **Son durum:** testler geçti; sahibin birleştirme onayı var; **telefonda denenmedi.**
+- **Açık:** 5. dalga (Hava Hokeyi, Kafa Topu).
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (kırk ikinci kayıt)
+- **Görev:** 13 yeni oyunun üçüncü dalgası (bölüm 10cr).
+- **Önemli dosyalar:** `src/features/games/games/{vampire,sketch}/`, `supabase/migrations/20261229000000_games_wave3.sql`, `tools/games/sketch/`, `assets/games/sketch/`, `docs/GAME-REFEREE.md`.
+- **Son durum:** testler geçti; sahibin birleştirme onayı var; **telefonda denenmedi.**
+- **Açık:** 4. ve 5. dalga (5 oyun).
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (otuz dokuzuncu kayıt)
+- **Görev:** `aliq03` yönetici, 16 örnek hesap ve içerikleri, yöneticiden tek tuşla kaldırma (bölüm 10co).
+- **Önemli dosyalar:** `supabase/migrations/20261226000000_demo_content.sql`, `src/core/demo/`, `src/features/moderation/screens/admin/AdminDemoScreen.tsx`, `docs/DEMO-CONTENT.md`.
+- **Son durum:** testler geçti (10co); sahibin birleştirme onayı var; **telefonda denenmedi.**
+- **Açık:** Deploy günlüğünde "demo content" satırlarının görülmesi; sahibin telefonda paneli açıp içeriği görmesi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (otuz sekizinci kayıt)

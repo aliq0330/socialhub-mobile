@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { LOOK_RADIUS, contrast, lookPalette } from '../../../../core/theme/gameLook.ts';
+import { LOOK_RADIUS, contrast, dotted, lookPalette } from '../../../../core/theme/gameLook.ts';
 import { GAME_DEFINITIONS } from '../definitions.ts';
 import { GAME_LOOKS, gameLook } from '../looks.ts';
 
@@ -19,6 +19,14 @@ describe('game looks', () => {
     }
     assert.equal(gameLook('no_such_game'), null);
     assert.equal(gameLook(null), null);
+  });
+
+  it('typefaces of capitals keep the dot of the Turkish i', () => {
+    assert.equal(dotted('1. istasyon', 'BebasNeue_400Regular', 'tr'), '1. İstasyon');
+    assert.equal(dotted('Pişti', 'Bangers_400Regular', 'tr'), 'Pİştİ');
+    assert.equal(dotted('five', 'BebasNeue_400Regular', 'en'), 'five');
+    assert.equal(dotted('istasyon', 'RussoOne_400Regular', 'tr'), 'istasyon');
+    assert.equal(dotted('istasyon', undefined, 'tr'), 'istasyon');
   });
 
   for (const look of GAME_LOOKS) {

@@ -1,0 +1,68 @@
+// Draws a list of avatar pictures as WebP files with the app's own avatar engine, in headless Chromium (needs Playwright). The lists:
+// make.mjs (the creator's cards) and tools/demo/portraits.mjs (the demo accounts).
+import { build } from 'esbuild';
+import { createReadStream, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+
+const here = import.meta.dirname;
+const root = path.join(here, '..', '..', '..');
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.jpg': 'image/jpeg', '.png': 'image/png' };
+/** Draws every job ({ name, config, clip, ... }: `Picture` in page.ts) into `out`; answers how many failed. */
+export async function drawPictures(queue, out) {
+  const bundle = await build({
+    entryPoints: [path.join(here, 'page.ts')],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    target: 'es2022',
+    tsconfigRaw: '{}',
+    plugins: [
+      {
+        name: 'app-assets',
+        setup(b) {
+          b.onResolve({ filter: /^\.\/files$/ }, () => ({ path: path.join(here, 'files.ts') }));
+          b.onResolve({ filter: /\.(glb|jpg|png)$/ }, (a) => ({ path: path.join(a.resolveDir, a.path), namespace: 'asset' }));
+          b.onLoad({ filter: /.*/, namespace: 'asset' }, (a) => ({ contents: `module.exports = ${JSON.stringify(`/${path.relative(root, a.path)}`)}` }));
+        },
+      },
+    ],
+  });
+  const server = http.createServer((q, a) => {
+    const url = decodeURIComponent(q.url.split('?')[0]);
+    if (url === '/') return a.writeHead(200, { 'content-type': 'text/html' }).end('<!doctype html><script src="/page.js"></script>');
+    if (url === '/page.js') return a.writeHead(200, { 'content-type': 'text/javascript' }).end(bundle.outputFiles[0].text);
+    const f = path.join(root, url);
+    if (!f.startsWith(path.join(root, 'assets')) || !existsSync(f)) return a.writeHead(404).end();
+    a.writeHead(200, { 'content-type': TYPES[path.extname(f)] ?? 'application/octet-stream' });
+    return createReadStream(f).pipe(a);
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+
+  mkdirSync(out, { recursive: true });
+  const { chromium } = createRequire('/')('playwright');
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  let failed = 0;
+  await Promise.all(
+    [0, 1, 2, 3].map(async () => {
+      const page = await browser.newPage();
+      page.on('pageerror', (e) => console.error(String(e)));
+      await page.goto(`http://127.0.0.1:${server.address().port}/`);
+      for (let j = queue.shift(); j; j = queue.shift()) {
+        try {
+          const data = await page.evaluate((p) => window.draw(p), j);
+          if (!data.startsWith('data:image/webp')) throw new Error('this browser cannot write WebP');
+          writeFileSync(path.join(out, `${j.name}.webp`), Buffer.from(data.split(',')[1], 'base64'));
+        } catch (e) {
+          failed += 1;
+          console.error(j.name, String(e));
+        }
+      }
+    }),
+  );
+  await browser.close();
+  server.close();
+  return failed;
+}

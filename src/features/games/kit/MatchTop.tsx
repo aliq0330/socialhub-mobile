@@ -1,0 +1,37 @@
+import type { ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useT } from '@/core/i18n';
+import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
+import { Icon, Text } from '@/shared/components';
+
+import { StageClose } from '../components/StageClose';
+
+const createStyles = (t: Theme) => ({
+  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 12, paddingBottom: 8 },
+  words: { flex: 1, minWidth: 0 },
+  title: { color: t.colors.text },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: withAlpha(t.colors.surfaceRaised, 0.85) },
+});
+
+/** Top row of every arcade match: the way out, what is happening now, the clock, the settings. The game colours it through its look. */
+export function MatchTop({ title, line, clock, onLeave, onSettings, big }: { title: string; line?: string | null; clock?: ReactNode; onLeave?: () => void; onSettings: () => void; big?: boolean }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View style={[styles.bar, { paddingTop: insets.top + 6 }]}>
+      <StageClose onLeave={onLeave} color={colors.text} background={withAlpha(colors.surfaceRaised, 0.85)} />
+      <View style={styles.words} accessibilityLiveRegion="polite">
+        <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={[styles.title, big ? { fontSize: 22, lineHeight: 28 } : null]}>{title}</Text>
+        {line ? <Text variant="caption" tone="secondary" numberOfLines={2} style={big ? { fontSize: 14, lineHeight: 18 } : null}>{line}</Text> : null}
+      </View>
+      {clock}
+      <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.kit.settings')} onPress={onSettings} style={({ pressed }) => [styles.round, { opacity: pressed ? 0.75 : 1 }]}>
+        <Icon name="gear" size={21} color={colors.text} />
+      </Pressable>
+    </View>
+  );
+}

@@ -13,6 +13,7 @@ import { AdminAppealsScreen as AdminAppealsBase } from './screens/admin/AdminApp
 import { AdminAuditScreen as AdminAuditBase, AdminSecurityScreen as AdminSecurityBase } from './screens/admin/AdminLogScreen';
 import { AdminCommunityScreen as AdminCommunityBase } from './screens/admin/AdminCommunitiesScreen';
 import { AdminCommunitiesScreen as AdminCommunitiesBase, AdminRoomsScreen as AdminRoomsBase } from './screens/admin/AdminListScreen';
+import { AdminDemoScreen as AdminDemoBase } from './screens/admin/AdminDemoScreen';
 import { AdminEconomyScreen as AdminEconomyBase } from './screens/admin/AdminEconomyScreen';
 import { AdminHomeScreen as AdminHomeBase } from './screens/admin/AdminHomeScreen';
 import { AdminReportScreen as AdminReportBase } from './screens/admin/AdminReportScreen';
@@ -52,6 +53,7 @@ export const AdminRoomScreen = withModuleGate(manifest.id, AdminRoomBase);
 export const AdminCommunitiesScreen = withModuleGate(manifest.id, AdminCommunitiesBase);
 export const AdminCommunityScreen = withModuleGate(manifest.id, AdminCommunityBase);
 export const AdminEconomyScreen = withModuleGate(manifest.id, AdminEconomyBase);
+export const AdminDemoScreen = withModuleGate(manifest.id, AdminDemoBase);
 export const AdminStaffScreen = withModuleGate(manifest.id, AdminStaffBase);
 
 // For other modules: the one report form and button, and the person's own standing.

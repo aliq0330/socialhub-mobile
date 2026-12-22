@@ -51,17 +51,17 @@ describe('game manifests and registry', () => {
   it('registers, rejects duplicates and invalid manifests, enables and disables', () => {
     const reg = createGameRegistry<string>();
     for (const m of GAME_MANIFESTS) reg.register(m, m.id);
-    assert.equal(reg.list().length, 5);
+    assert.equal(reg.list().length, 17);
     assert.throws(() => reg.register(base, 'again'), /duplicate_game:trivia/);
     assert.throws(() => reg.register({ ...base, id: 'x y' }, 'bad'), /invalid_manifest/);
     reg.setEnabled('memory', false);
-    assert.deepEqual(reg.list().map((g) => g.manifest.id), ['trivia', 'word_chain', 'subway', 'racing']);
+    assert.deepEqual(reg.list().map((g) => g.manifest.id), ['trivia', 'word_chain', 'subway', 'racing', 'battleship', 'ludo', 'categories', 'chess', 'backgammon', 'pisti', 'batak', 'vampire', 'sketch', 'pool', 'golf', 'hoops']);
     assert.equal(reg.get('memory'), undefined, 'a disabled game is not offered');
     assert.equal(reg.has('memory'), false);
     reg.setEnabled('memory', true);
     assert.ok(reg.has('memory'));
     assert.throws(() => reg.setEnabled('nope', true), /unknown_game/);
-    assert.deepEqual(reg.byCategory('word').map((g) => g.module), ['word_chain']);
+    assert.deepEqual(reg.byCategory('word').map((g) => g.module), ['word_chain', 'categories']);
     assert.ok(reg.unregister('trivia'));
     assert.ok(!reg.has('trivia'));
   });
