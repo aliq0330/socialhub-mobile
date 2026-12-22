@@ -145,7 +145,43 @@ def spin():
     return mix(*parts, (mallet('C6', .3, .8, False)[:40000], at))
 
 
-ALL = [tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+def check():
+    """The king is attacked."""
+    return room(mix((bell('A5', .3, .9)[:30000], 0), (bell('F5', .3, .9)[:42000], .11)), .35, .9)
+
+
+def card():
+    """A card snapped onto felt."""
+    t = t_(.14)
+    return room(fade(bandpass(noise(.14), 1500, 8000) * np.exp(-t * 60) * .8 + lowpass(noise(.14), 420) * np.exp(-t * 42) * 1.3), .1, .25)
+
+
+def shuffle():
+    """Riffle, bridge, square up."""
+    g = np.random.default_rng(9)
+    parts = [(bandpass(noise(.022), 1800, 8500) * np.exp(-t_(.022) * 150) * g.uniform(.35, .8), .02 + i * .0165 + g.uniform(0, .006)) for i in range(34)]
+    parts += [(bandpass(noise(.016), 2500, 9000) * np.exp(-t_(.016) * 190) * .5, .72 + i * .011) for i in range(22)]
+    return room(mix(*parts, (card()[:5000] * .8, 1.02)), .12, .3)
+
+
+def checker():
+    """A tavla man slapped down."""
+    t = t_(.2)
+    return room(fade(np.sin(2 * np.pi * 330 * t) * np.exp(-t * 48) * .8 + np.sin(2 * np.pi * 910 * t) * np.exp(-t * 80) * .7 + np.sin(2 * np.pi * 1730 * t) * np.exp(-t * 120) * .4 + highpass(noise(.2), 3000) * np.exp(-t * 210) * .8), .18, .3)
+
+
+def pistihit():
+    """Pişti: a slap and three rising bells."""
+    return room(mix((card()[:6000] * 1.3, 0), *[(bell(n, .2, .8)[:36000], .06 + i * .07) for i, n in enumerate(['D6', 'F#6', 'A6'])], (clap(.8), .02)), .3, .8)
+
+
+def trick():
+    """Four cards swept off the table."""
+    t = t_(.34)
+    return fade(bandpass(noise(.34), 900, 5200) * np.sin(np.pi * t / .34) ** 2 * (1 + .5 * np.sin(2 * np.pi * 26 * t)) * .5)
+
+
+ALL = [check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

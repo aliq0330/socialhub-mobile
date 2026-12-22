@@ -73,8 +73,8 @@ function randomFleet(rand) {
   }
 }
 var fleetCells = (ships) => new Set(ships.flatMap((s, i) => shipCells(i, s) ?? []));
-function sunkShips(ships, shots) {
-  const hit = new Set(shots);
+function sunkShips(ships, shots2) {
+  const hit = new Set(shots2);
   return ships.flatMap((s, i) => (shipCells(i, s) ?? []).every((c) => hit.has(c)) ? [i] : []);
 }
 var other = (s, p) => s.players.find((x) => x !== p) ?? p;
@@ -106,8 +106,8 @@ function battle(s, ctx, event) {
   return step(s, "battle", ctx.now + s.seconds * 1e3, event, s.seq);
 }
 function finish(s, winner) {
-  const next = { ...s, winner };
-  return step(next, "done", null, "FLEET_SUNK", next.seq, true);
+  const next2 = { ...s, winner };
+  return step(next2, "done", null, "FLEET_SUNK", next2.seq, true);
 }
 function shoot(s, actor, kind, cells, ctx) {
   const foe = other(s, actor);
@@ -118,10 +118,10 @@ function shoot(s, actor, kind, cells, ctx) {
   const hits = fresh.filter((c) => target.has(c));
   const after = [...before, ...fresh];
   const sunk = sunkShips(ships, after).filter((i) => !sunkShips(ships, before).includes(i));
-  const next = push({ ...s, shots: { ...s.shots, [foe]: after }, idle: { ...s.idle, [actor]: 0 } }, { by: actor, kind, cells: fresh, hits, sunk });
-  if (sunkShips(ships, after).length === FLEET.length) return finish(next, actor);
+  const next2 = push({ ...s, shots: { ...s.shots, [foe]: after }, idle: { ...s.idle, [actor]: 0 } }, { by: actor, kind, cells: fresh, hits, sunk });
+  if (sunkShips(ships, after).length === FLEET.length) return finish(next2, actor);
   const keep = s.again && s.mode !== "salvo" && hits.length > 0;
-  return battle({ ...next, turn: keep ? actor : foe }, ctx, "SHOT");
+  return battle({ ...next2, turn: keep ? actor : foe }, ctx, "SHOT");
 }
 function readFleet(v) {
   if (!Array.isArray(v)) throw new RuleError("invalid_action");
@@ -161,9 +161,9 @@ var battleshipEngine = {
     if (a.type === "place") {
       if (!placing) throw new RuleError("wrong_phase");
       if (s.fleets[actor]) throw new RuleError("already_answered");
-      const next = { ...s, fleets: { ...s.fleets, [actor]: readFleet(a.ships) } };
-      if (next.players.every((p) => next.fleets[p])) return battle(next, ctx, "BATTLE");
-      return step(next, "place", s.placeUntil, "FLEET_READY", 0);
+      const next2 = { ...s, fleets: { ...s.fleets, [actor]: readFleet(a.ships) } };
+      if (next2.players.every((p) => next2.fleets[p])) return battle(next2, ctx, "BATTLE");
+      return step(next2, "place", s.placeUntil, "FLEET_READY", 0);
     }
     if (placing) throw new RuleError("wrong_phase");
     if (s.turn !== actor) throw new RuleError("not_your_turn");
@@ -184,9 +184,9 @@ var battleshipEngine = {
       const cells = specialCells(kind, cell);
       if (kind === "radar") {
         const ships = fleetCells(s.fleets[foe]);
-        const count = cells.filter((c) => ships.has(c)).length;
-        const next = push({ ...left, radar: { ...s.radar, [actor]: { ...s.radar[actor], [cell]: count } }, idle: { ...s.idle, [actor]: 0 } }, { by: actor, kind, cells: [cell], hits: [], sunk: [] });
-        return battle(next, ctx, "RADAR");
+        const count2 = cells.filter((c) => ships.has(c)).length;
+        const next2 = push({ ...left, radar: { ...s.radar, [actor]: { ...s.radar[actor], [cell]: count2 } }, idle: { ...s.idle, [actor]: 0 } }, { by: actor, kind, cells: [cell], hits: [], sunk: [] });
+        return battle(next2, ctx, "RADAR");
       }
       if (cells.every((c) => taken.includes(c))) throw new RuleError("cell_taken");
       return shoot(left, actor, kind, cells, ctx);
@@ -199,10 +199,10 @@ var battleshipEngine = {
       return battle({ ...s, fleets }, ctx, "BATTLE");
     }
     const idle = (s.idle[s.turn] ?? 0) + 1;
-    const next = push({ ...s, idle: { ...s.idle, [s.turn]: idle } }, { by: s.turn, kind: "skip", cells: [], hits: [], sunk: [] });
+    const next2 = push({ ...s, idle: { ...s.idle, [s.turn]: idle } }, { by: s.turn, kind: "skip", cells: [], hits: [], sunk: [] });
     const foe = other(s, s.turn);
-    if (idle >= MAX_IDLE) return finish(next, foe);
-    return battle({ ...next, turn: foe }, ctx, "TURN_TIMEOUT");
+    if (idle >= MAX_IDLE) return finish(next2, foe);
+    return battle({ ...next2, turn: foe }, ctx, "TURN_TIMEOUT");
   },
   leave(s, actor) {
     return finish(s, other(s, actor));
@@ -212,15 +212,15 @@ var battleshipEngine = {
     const placing = s.players.some((p) => !s.fleets[p]);
     const sea = (p) => {
       const ships = s.fleets[p];
-      const shots = s.shots[p] ?? [];
-      const sunk = ships ? sunkShips(ships, shots) : [];
+      const shots2 = s.shots[p] ?? [];
+      const sunk = ships ? sunkShips(ships, shots2) : [];
       const target = ships ? fleetCells(ships) : /* @__PURE__ */ new Set();
       const open = over || p === viewer;
       return {
         ready: ships !== null && ships !== void 0,
         // My own fleet, ships already sunk, and everything once the match is over. Nothing else leaves the server.
         ships: ships ? ships.map((x, i) => open || sunk.includes(i) ? x : null) : FLEET.map(() => null),
-        shots: shots.map((c) => ({ cell: c, hit: target.has(c) })),
+        shots: shots2.map((c) => ({ cell: c, hit: target.has(c) })),
         sunk
       };
     };
@@ -251,7 +251,7 @@ var battleshipEngine = {
     return { type: "fire", cells: best };
   }
 };
-function aim(sea, level, rand, count) {
+function aim(sea, level, rand, count2) {
   const shot = new Map(sea.shots.map((x) => [x.cell, x.hit]));
   const dead = new Set(sea.sunk.flatMap((i) => sea.ships[i] ? shipCells(i, sea.ships[i]) ?? [] : []));
   const open = (c) => shot.get(c) === true && !dead.has(c);
@@ -270,7 +270,7 @@ function aim(sea, level, rand, count) {
   const free = Array.from({ length: CELLS }, (_, c) => c).filter((c) => !shot.has(c));
   const out = [];
   const guess = level === "easy" ? 0.6 : level === "medium" ? 0.15 : 0;
-  while (out.length < Math.min(count, free.length)) {
+  while (out.length < Math.min(count2, free.length)) {
     const rest = free.filter((c) => !out.includes(c));
     const hunting = rest.some((c) => weight[c] >= 60);
     if (rand() < (hunting ? guess / 2 : guess)) {
@@ -446,11 +446,11 @@ var categoriesEngine = {
     if (a.type === "sheet" || a.type === "stop") {
       if (s.phase !== "write" && s.phase !== "grace") throw new RuleError("wrong_phase");
       const mine = readSheet(s, a.words);
-      const next = { ...s, sheets: { ...s.sheets, [actor]: mine } };
-      if (a.type === "sheet") return step2(next, "SHEET");
+      const next2 = { ...s, sheets: { ...s.sheets, [actor]: mine } };
+      if (a.type === "sheet") return step2(next2, "SHEET");
       if (s.phase !== "write") throw new RuleError("wrong_phase");
       if (!mine.every((w) => fits(w, s.letter, s.lang))) throw new RuleError("sheet_not_full");
-      return step2({ ...next, phase: "grace", stoppedBy: actor, deadline: ctx.now + GRACE_MS }, "STOPPED");
+      return step2({ ...next2, phase: "grace", stoppedBy: actor, deadline: ctx.now + GRACE_MS }, "STOPPED");
     }
     if (a.type === "refuse") {
       if (s.phase !== "review") throw new RuleError("wrong_phase");
@@ -462,9 +462,9 @@ var categoriesEngine = {
     }
     if (a.type === "ready") {
       if (s.phase !== "review" && s.phase !== "table") throw new RuleError("wrong_phase");
-      const next = { ...s, ready: s.ready.includes(actor) ? s.ready : [...s.ready, actor] };
-      if (!allReady(next)) return step2(next, "READY");
-      return step2(s.phase === "review" ? toTable(next, ctx) : onward(next, ctx), s.phase === "review" ? "SCORED" : "LETTER");
+      const next2 = { ...s, ready: s.ready.includes(actor) ? s.ready : [...s.ready, actor] };
+      if (!allReady(next2)) return step2(next2, "READY");
+      return step2(s.phase === "review" ? toTable(next2, ctx) : onward(next2, ctx), s.phase === "review" ? "SCORED" : "LETTER");
     }
     throw new RuleError("invalid_action");
   },
@@ -475,11 +475,11 @@ var categoriesEngine = {
     return step2(onward(s, ctx), "LETTER");
   },
   leave(s, actor, ctx) {
-    const next = { ...s, gone: [...s.gone, actor] };
-    if (active(next).length <= 1) return step2({ ...next, phase: "done" }, "PLAYER_OUT");
-    if (s.phase === "review" && allReady(next)) return step2(toTable(next, ctx), "SCORED");
-    if (s.phase === "table" && allReady(next)) return step2(onward(next, ctx), "LETTER");
-    return step2(next, "PLAYER_OUT");
+    const next2 = { ...s, gone: [...s.gone, actor] };
+    if (active(next2).length <= 1) return step2({ ...next2, phase: "done" }, "PLAYER_OUT");
+    if (s.phase === "review" && allReady(next2)) return step2(toTable(next2, ctx), "SCORED");
+    if (s.phase === "table" && allReady(next2)) return step2(onward(next2, ctx), "LETTER");
+    return step2(next2, "PLAYER_OUT");
   },
   view(s, viewer) {
     const open = s.phase === "review" || s.phase === "table" || s.phase === "done";
@@ -524,6 +524,1154 @@ var categoriesEngine = {
   }
 };
 
+// src/features/games/games/chess/engine/board.ts
+var START = "RNBQKBNRPPPPPPPP................................pppppppprnbqkbnr";
+var startPosition = () => ({ board: [...START], turn: "w", castle: "KQkq", ep: -1, half: 0 });
+var sideOf = (p) => p === "." ? null : p < "a" ? "w" : "b";
+var other2 = (s) => s === "w" ? "b" : "w";
+var squareName = (i) => "abcdefgh"[i & 7] + String((i >> 3) + 1);
+var KNIGHT = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
+var DIAG = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+var LINE = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+var ALL = [...DIAG, ...LINE];
+function attacked(b, sq, by) {
+  const f = sq & 7;
+  const r = sq >> 3;
+  const at = (x, y) => x < 0 || x > 7 || y < 0 || y > 7 ? "." : b[y * 8 + x];
+  const own = (p) => by === "w" ? p : p.toLowerCase();
+  const down = by === "w" ? -1 : 1;
+  if (at(f - 1, r + down) === own("P") || at(f + 1, r + down) === own("P")) return true;
+  for (const [x, y] of KNIGHT) if (at(f + x, r + y) === own("N")) return true;
+  for (const [x, y] of ALL) if (at(f + x, r + y) === own("K")) return true;
+  for (const [set, piece] of [[DIAG, own("B")], [LINE, own("R")]]) {
+    for (const [x, y] of set) {
+      for (let k = 1; k < 8; k += 1) {
+        const cx = f + x * k;
+        const cy = r + y * k;
+        if (cx < 0 || cx > 7 || cy < 0 || cy > 7) break;
+        const p = b[cy * 8 + cx];
+        if (p === ".") continue;
+        if (p === piece || p === own("Q")) return true;
+        break;
+      }
+    }
+  }
+  return false;
+}
+var kingSquare = (b, s) => b.indexOf(s === "w" ? "K" : "k");
+var inCheck = (p, s = p.turn) => attacked(p.board, kingSquare(p.board, s), other2(s));
+function pseudoMoves(p, captures = false) {
+  const { board: b, turn } = p;
+  const out = [];
+  const foe = other2(turn);
+  for (let i = 0; i < 64; i += 1) {
+    const piece = b[i];
+    if (sideOf(piece) !== turn) continue;
+    const f = i & 7;
+    const r = i >> 3;
+    const kind = piece.toLowerCase();
+    if (kind === "p") {
+      const up = turn === "w" ? 1 : -1;
+      const last = turn === "w" ? 7 : 0;
+      const push2 = (to) => {
+        if (to >> 3 === last) for (const promo of ["q", "n", "r", "b"]) out.push({ from: i, to, promo });
+        else out.push({ from: i, to });
+      };
+      const one = i + up * 8;
+      if (b[one] === ".") {
+        if (!captures || one >> 3 === last) push2(one);
+        if (!captures && r === (turn === "w" ? 1 : 6) && b[one + up * 8] === ".") out.push({ from: i, to: one + up * 8 });
+      }
+      for (const x of [-1, 1]) {
+        if (f + x < 0 || f + x > 7) continue;
+        const to = one + x;
+        if (sideOf(b[to]) === foe || to === p.ep) push2(to);
+      }
+      continue;
+    }
+    const steps = kind === "n" ? KNIGHT : kind === "b" ? DIAG : kind === "r" ? LINE : ALL;
+    const far = kind === "n" || kind === "k" ? 1 : 7;
+    for (const [x, y] of steps) {
+      for (let k = 1; k <= far; k += 1) {
+        const cx = f + x * k;
+        const cy = r + y * k;
+        if (cx < 0 || cx > 7 || cy < 0 || cy > 7) break;
+        const to = cy * 8 + cx;
+        const s = sideOf(b[to]);
+        if (s === turn) break;
+        if (s === foe) {
+          out.push({ from: i, to });
+          break;
+        }
+        if (!captures) out.push({ from: i, to });
+      }
+    }
+    if (kind === "k" && !captures) {
+      const home = turn === "w" ? 4 : 60;
+      if (i !== home || attacked(b, home, foe)) continue;
+      const [short, long] = turn === "w" ? ["K", "Q"] : ["k", "q"];
+      if (p.castle.includes(short) && b[home + 1] === "." && b[home + 2] === "." && !attacked(b, home + 1, foe) && !attacked(b, home + 2, foe)) out.push({ from: home, to: home + 2 });
+      if (p.castle.includes(long) && b[home - 1] === "." && b[home - 2] === "." && b[home - 3] === "." && !attacked(b, home - 1, foe) && !attacked(b, home - 2, foe)) out.push({ from: home, to: home - 2 });
+    }
+  }
+  return out;
+}
+var LOST = { 0: "Q", 7: "K", 4: "KQ", 56: "q", 63: "k", 60: "kq" };
+function apply(p, m) {
+  const b = p.board.slice();
+  const piece = b[m.from];
+  const kind = piece.toLowerCase();
+  const taken = b[m.to] !== "." || kind === "p" && m.to === p.ep;
+  b[m.from] = ".";
+  if (kind === "p" && m.to === p.ep) b[m.to + (p.turn === "w" ? -8 : 8)] = ".";
+  b[m.to] = m.promo ? p.turn === "w" ? m.promo.toUpperCase() : m.promo : piece;
+  if (kind === "k" && Math.abs(m.to - m.from) === 2) {
+    const [rook, to] = m.to > m.from ? [m.to + 1, m.to - 1] : [m.to - 2, m.to + 1];
+    b[to] = b[rook];
+    b[rook] = ".";
+  }
+  let castle = p.castle;
+  for (const sq of [m.from, m.to]) for (const c of LOST[sq] ?? "") castle = castle.replace(c, "");
+  return { board: b, turn: other2(p.turn), castle, ep: kind === "p" && Math.abs(m.to - m.from) === 16 ? (m.from + m.to) / 2 : -1, half: kind === "p" || taken ? 0 : p.half + 1 };
+}
+function legalMoves(p) {
+  return pseudoMoves(p).filter((m) => !inCheck(apply(p, m), p.turn));
+}
+function deadPosition(b) {
+  const rest = b.flatMap((p, i) => p === "." || p.toLowerCase() === "k" ? [] : [{ k: p.toLowerCase(), c: ((i >> 3) + (i & 7)) % 2 }]);
+  if (rest.length <= 1) return rest.every((x) => x.k === "n" || x.k === "b");
+  return rest.every((x) => x.k === "b" && x.c === rest[0].c);
+}
+var keyOf = (p) => `${p.board.join("")}${p.turn}${p.castle}${p.ep >= 0 && pseudoMoves(p).some((m) => m.to === p.ep && p.board[m.from].toLowerCase() === "p") ? p.ep : ""}`;
+function notation(p, m) {
+  const piece = p.board[m.from].toLowerCase();
+  const next2 = apply(p, m);
+  const tail = inCheck(next2) ? legalMoves(next2).length === 0 ? "#" : "+" : "";
+  if (piece === "k" && Math.abs(m.to - m.from) === 2) return (m.to > m.from ? "O-O" : "O-O-O") + tail;
+  const takes = p.board[m.to] !== "." || piece === "p" && m.to === p.ep;
+  if (piece === "p") return (takes ? `${squareName(m.from)[0]}x` : "") + squareName(m.to) + (m.promo ? `=${m.promo.toUpperCase()}` : "") + tail;
+  const twins = legalMoves(p).filter((x) => x.to === m.to && x.from !== m.from && p.board[x.from] === p.board[m.from]);
+  const file = squareName(m.from)[0];
+  const rank = squareName(m.from)[1];
+  const which = twins.length === 0 ? "" : twins.every((x) => (x.from & 7) !== (m.from & 7)) ? file : twins.every((x) => x.from >> 3 !== m.from >> 3) ? rank : file + rank;
+  return piece.toUpperCase() + which + (takes ? "x" : "") + squareName(m.to) + tail;
+}
+
+// src/features/games/games/chess/engine/think.ts
+var VALUE = { p: 100, n: 320, b: 332, r: 500, q: 920, k: 0 };
+var TABLE = {
+  p: [0, 0, 0, 0, 0, 0, 0, 0, 60, 60, 60, 60, 60, 60, 60, 60, 12, 14, 24, 34, 34, 24, 14, 12, 5, 6, 12, 28, 28, 12, 6, 5, 0, 0, 2, 24, 24, 2, 0, 0, 4, -4, -8, 2, 2, -8, -4, 4, 4, 9, 9, -22, -22, 9, 9, 4, 0, 0, 0, 0, 0, 0, 0, 0],
+  n: [-50, -38, -30, -30, -30, -30, -38, -50, -38, -18, 0, 3, 3, 0, -18, -38, -30, 3, 11, 16, 16, 11, 3, -30, -30, 6, 16, 21, 21, 16, 6, -30, -30, 1, 16, 20, 20, 16, 1, -30, -30, 5, 11, 14, 14, 11, 5, -30, -38, -18, 0, 5, 5, 0, -18, -38, -50, -34, -30, -28, -28, -30, -34, -50],
+  b: [-20, -10, -10, -10, -10, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 6, 10, 10, 6, 0, -10, -10, 6, 6, 10, 10, 6, 6, -10, -10, 1, 11, 10, 10, 11, 1, -10, -10, 10, 10, 9, 9, 10, 10, -10, -10, 8, 0, 1, 1, 0, 8, -10, -20, -10, -14, -10, -10, -14, -10, -20],
+  r: [2, 2, 2, 4, 4, 2, 2, 2, 8, 12, 12, 12, 12, 12, 12, 8, -4, 0, 0, 0, 0, 0, 0, -4, -4, 0, 0, 0, 0, 0, 0, -4, -4, 0, 0, 0, 0, 0, 0, -4, -4, 0, 0, 0, 0, 0, 0, -4, -4, 0, 0, 0, 0, 0, 0, -4, -2, 0, 4, 8, 8, 5, 0, -2],
+  q: [-20, -10, -10, -5, -5, -10, -10, -20, -10, 0, 0, 0, 0, 0, 0, -10, -10, 0, 5, 5, 5, 5, 0, -10, -5, 0, 5, 5, 5, 5, 0, -5, 0, 0, 5, 5, 5, 5, 0, -5, -10, 5, 5, 5, 5, 5, 0, -10, -10, 0, 5, 0, 0, 0, 0, -10, -20, -10, -10, -4, -5, -10, -10, -20],
+  k: [-30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -30, -40, -40, -50, -50, -40, -40, -30, -20, -30, -30, -40, -40, -30, -30, -20, -10, -20, -20, -20, -20, -20, -20, -10, 18, 18, -4, -6, -6, -4, 18, 18, 20, 30, 12, 0, 0, 8, 32, 20]
+};
+var ENDKING = Array.from({ length: 64 }, (_, i) => 24 - 8 * Math.max(Math.abs((i & 7) - 3.5), Math.abs((i >> 3) - 3.5)));
+function evaluate(p) {
+  let sum = 0;
+  let heavy = 0;
+  let bishops = 0;
+  for (let i = 0; i < 64; i += 1) {
+    const c = p.board[i];
+    if (c === ".") continue;
+    const k = c.toLowerCase();
+    if (k !== "p" && k !== "k") heavy += VALUE[k];
+    if (k === "k") continue;
+    const white = c < "a";
+    const v = VALUE[k] + TABLE[k][white ? (7 - (i >> 3)) * 8 + (i & 7) : i];
+    sum += white ? v : -v;
+    if (k === "b") bishops += white ? 1 : 16;
+  }
+  if ((bishops & 15) >= 2) sum += 30;
+  if (bishops >> 4 >= 2) sum -= 30;
+  const wk = p.board.indexOf("K");
+  const bk = p.board.indexOf("k");
+  if (wk >= 0 && bk >= 0) {
+    if (heavy < 2600) {
+      sum += ENDKING[wk] - ENDKING[bk];
+      if (Math.abs(sum) > 350) {
+        const near = 14 - Math.abs((wk & 7) - (bk & 7)) - Math.abs((wk >> 3) - (bk >> 3));
+        sum += sum > 0 ? near * 5 - ENDKING[bk] * 1.5 : -(near * 5 - ENDKING[wk] * 1.5);
+      }
+    } else sum += TABLE.k[(7 - (wk >> 3)) * 8 + (wk & 7)] - TABLE.k[bk];
+  }
+  return p.turn === "w" ? sum : -sum;
+}
+var MATE = 1e5;
+var worth = (p, m) => {
+  const t = p.board[m.to];
+  return (t === "." ? 0 : 10 * VALUE[t.toLowerCase()] - VALUE[p.board[m.from].toLowerCase()] / 10 + 1e3) + (m.promo === "q" ? 9e3 : 0);
+};
+function quiet(p, alpha, beta, s, depth) {
+  s.left -= 1;
+  const stand = evaluate(p);
+  if (stand >= beta || depth === 0 || s.left <= 0) return stand;
+  let a = Math.max(alpha, stand);
+  let best = stand;
+  const list = pseudoMoves(p, true).sort((x, y) => worth(p, y) - worth(p, x));
+  for (const m of list) {
+    const t = p.board[m.to].toLowerCase();
+    if (t === "k") return MATE;
+    if (stand + (VALUE[t] ?? 100) + (m.promo ? 800 : 0) + 120 < a) continue;
+    const next2 = apply(p, m);
+    if (inCheck(next2, p.turn)) continue;
+    const v = -quiet(next2, -beta, -a, s, depth - 1);
+    if (v > best) best = v;
+    if (v > a) a = v;
+    if (a >= beta) break;
+  }
+  return best;
+}
+function search(p, depth, alpha, beta, s, ply) {
+  if (depth <= 0 || s.left <= 0) return quiet(p, alpha, beta, s, 5);
+  s.left -= 1;
+  let a = alpha;
+  let best = -MATE * 2;
+  let any = false;
+  const list = pseudoMoves(p).sort((x, y) => worth(p, y) - worth(p, x));
+  for (const m of list) {
+    const next2 = apply(p, m);
+    if (inCheck(next2, p.turn)) continue;
+    any = true;
+    const v = -search(next2, depth - 1, -beta, -a, s, ply + 1);
+    if (v > best) best = v;
+    if (v > a) a = v;
+    if (a >= beta) break;
+  }
+  if (!any) return inCheck(p) ? -MATE + ply : 0;
+  return best;
+}
+function chooseMove(p, level, rand, avoid = () => false) {
+  const [depth, positions, noise] = { easy: [1, 900, 90], medium: [2, 5e3, 26], hard: [4, 16e3, 4] }[level];
+  let list = legalMoves(p).map((m) => ({ m, v: worth(p, m) }));
+  if (list.length === 0) return null;
+  if (level === "easy" && rand() < 0.16) return list[Math.floor(rand() * list.length)].m;
+  const s = { left: positions };
+  let order = list.sort((a, b) => b.v - a.v);
+  for (let d = 1; d <= depth; d += 1) {
+    const round = [];
+    let alpha = -MATE * 2;
+    let complete = true;
+    for (const x of order) {
+      if (s.left <= 0) {
+        complete = false;
+        break;
+      }
+      const next2 = apply(p, x.m);
+      let v = -search(next2, d - 1, -MATE * 2, -(alpha - noise * 2), s, 1);
+      if (avoid(next2)) v = Math.min(v, 0) - 20;
+      alpha = Math.max(alpha, v);
+      round.push({ m: x.m, v });
+    }
+    if (!complete && d > 1) break;
+    order = round.sort((a, b) => b.v - a.v);
+    if (order[0].v > MATE - 50) break;
+  }
+  list = order.map((x) => ({ m: x.m, v: x.v + rand() * noise })).sort((a, b) => b.v - a.v);
+  return list[0].m;
+}
+
+// src/features/games/games/chess/engine/engine.ts
+var mover = (s) => s.pos.turn === "w" ? s.white : s.black;
+var rival = (s, p) => p === s.white ? s.black : s.white;
+function step3(s, event) {
+  const over = s.ending !== null;
+  const points = (p) => !over ? 0 : s.winner === null ? 1 : s.winner === p ? 2 : 0;
+  return {
+    state: s,
+    phase: over ? "done" : "move",
+    deadline: over ? null : s.since + s.clock[mover(s)],
+    round: s.log.length,
+    scores: { [s.white]: points(s.white), [s.black]: points(s.black) },
+    event,
+    payload: s.ending ? { ending: s.ending } : void 0,
+    done: over
+  };
+}
+function finish2(s, ending, winner, event = "GAME_OVER") {
+  return step3({ ...s, ending, winner, offer: null }, event);
+}
+var canWin = (s, side) => s.pos.board.some((p) => p !== "." && p.toLowerCase() !== "k" && p < "a" === (side === "w"));
+function play(s, actor, m, ctx) {
+  const used = Math.max(0, ctx.now - s.since);
+  const text = notation(s.pos, m);
+  const pawn = s.pos.board[m.from].toLowerCase() === "p";
+  const taken = s.pos.board[m.to] !== "." ? m.to : pawn && m.to === s.pos.ep ? m.to + (s.pos.turn === "w" ? -8 : 8) : void 0;
+  const pos = apply(s.pos, m);
+  const check = inCheck(pos);
+  const key = keyOf(pos);
+  const next2 = {
+    ...s,
+    pos,
+    since: ctx.now,
+    clock: { ...s.clock, [actor]: Math.max(0, s.clock[actor] - used) + s.bonus * 1e3 },
+    offer: s.offer === actor ? s.offer : null,
+    seen: pos.half === 0 ? [key] : [...s.seen, key],
+    log: [...s.log, { seq: s.log.length + 1, by: actor, from: m.from, to: m.to, ...m.promo ? { promo: m.promo } : {}, ...taken === void 0 ? {} : { taken }, text, check }]
+  };
+  if (legalMoves(pos).length === 0) return check ? finish2(next2, "mate", actor) : finish2(next2, "stalemate", null);
+  if (deadPosition(pos.board)) return finish2(next2, "material", null);
+  if (next2.seen.filter((k) => k === key).length >= 3) return finish2(next2, "repetition", null);
+  if (pos.half >= 100) return finish2(next2, "fifty", null);
+  return step3(next2, "MOVED");
+}
+var chessEngine = {
+  id: "chess",
+  init(players, settings, ctx) {
+    const minutes = [3, 5, 10, 20].includes(Number(settings.minutes)) ? Number(settings.minutes) : 10;
+    const flip = ctx.rand() < 0.5;
+    const [white, black] = flip ? [players[1], players[0]] : [players[0], players[1]];
+    const pos = startPosition();
+    return step3({
+      white,
+      black,
+      pos,
+      clock: { [white]: minutes * 6e4, [black]: minutes * 6e4 },
+      bonus: Math.max(0, Math.min(10, Number(settings.bonus) || 0)),
+      since: ctx.now,
+      log: [],
+      seen: [keyOf(pos)],
+      offer: null,
+      offered: {},
+      winner: null,
+      ending: null
+    }, "DEALT");
+  },
+  act(s, actor, a, ctx) {
+    if (a.type === "resign") return finish2(s, "resign", rival(s, actor));
+    if (a.type === "offer") {
+      if (s.offer === rival(s, actor)) return finish2(s, "agreed", null);
+      if (s.offer === actor || s.offered[actor] === s.log.length) throw new RuleError("too_soon");
+      return step3({ ...s, offer: actor, offered: { ...s.offered, [actor]: s.log.length } }, "DRAW_OFFER");
+    }
+    if (a.type === "decline") {
+      if (s.offer !== rival(s, actor)) throw new RuleError("wrong_phase");
+      return step3({ ...s, offer: null }, "DRAW_DECLINED");
+    }
+    if (a.type !== "move") throw new RuleError("invalid_action");
+    if (mover(s) !== actor) throw new RuleError("not_your_turn");
+    const from = int(a.from, 0, 63);
+    const to = int(a.to, 0, 63);
+    const promo = a.promo === void 0 || a.promo === null ? void 0 : String(a.promo);
+    const m = legalMoves(s.pos).find((x) => x.from === from && x.to === to && x.promo === promo);
+    if (!m) throw new RuleError("illegal_move");
+    return play(s, actor, m, ctx);
+  },
+  timeout(s) {
+    const slow = mover(s);
+    const out = { ...s, clock: { ...s.clock, [slow]: 0 } };
+    const foe = rival(s, slow);
+    return canWin(s, foe === s.white ? "w" : "b") ? finish2(out, "time", foe) : finish2(out, "material", null);
+  },
+  leave: (s, actor) => finish2(s, "left", rival(s, actor), "PLAYER_OUT"),
+  view(s) {
+    const { seen: _, ...open } = s;
+    return { ...open, moves: s.ending ? [] : legalMoves(s.pos), check: inCheck(s.pos) };
+  },
+  think: (raw, _me, level, rand) => (level === "easy" ? 700 : level === "medium" ? 900 : 1100) + rand() * 900 + (raw.log.length < 6 ? -400 : 0),
+  bot(raw, me, level, rand) {
+    const v = raw;
+    if (v.ending) return null;
+    if (v.offer && v.offer !== me) return { type: "decline" };
+    if ((v.pos.turn === "w" ? v.white : v.black) !== me) return null;
+    const past = /* @__PURE__ */ new Set();
+    let p = startPosition();
+    for (const e of v.log) {
+      p = apply(p, e);
+      past.add(keyOf(p));
+    }
+    const m = chooseMove(v.pos, level, rand, (next2) => past.has(keyOf(next2)));
+    return m ? { type: "move", ...m } : null;
+  }
+};
+
+// src/features/games/games/backgammon/engine/moves.ts
+var BAR = 25;
+var MEN = 15;
+var START2 = Array.from({ length: 26 }, (_, i) => ({ 24: 2, 13: 5, 8: 3, 6: 5 })[i] ?? 0);
+var pips = (men) => men.reduce((a, n, i) => a + n * i, 0);
+var spread = (dice) => dice[0] === dice[1] ? [dice[0], dice[0], dice[0], dice[0]] : [...dice];
+var farthest = (men) => {
+  for (let i = BAR; i > 0; i -= 1) if (men[i] > 0) return i;
+  return 0;
+};
+function hop(men, foe, from, die2) {
+  if (from < 1 || from > BAR || men[from] < 1 || men[BAR] > 0 && from !== BAR) return null;
+  const to = from - die2;
+  if (to >= 1) return foe[25 - to] > 1 ? null : { from, to, die: die2, hit: foe[25 - to] === 1 };
+  const far = farthest(men);
+  if (far > 6 || to < 0 && far > from) return null;
+  return { from, to: 0, die: die2, hit: false };
+}
+function applyHop(men, foe, h) {
+  const a = men.slice();
+  const b = foe.slice();
+  a[h.from] -= 1;
+  a[h.to] += 1;
+  if (h.hit) {
+    b[25 - h.to] -= 1;
+    b[BAR] += 1;
+  }
+  return { men: a, foe: b };
+}
+var without = (dice, die2) => {
+  const i = dice.indexOf(die2);
+  return dice.filter((_, k) => k !== i);
+};
+function reach(men, foe, dice) {
+  let best = 0;
+  for (const die2 of new Set(dice)) {
+    for (let from = BAR; from > 0; from -= 1) {
+      const h = hop(men, foe, from, die2);
+      if (!h) continue;
+      const rest = without(dice, die2);
+      const next2 = applyHop(men, foe, h);
+      best = Math.max(best, 1 + (rest.length ? reach(next2.men, next2.foe, rest) : 0));
+      if (best === dice.length) return best;
+    }
+  }
+  return best;
+}
+function legalHops(men, foe, dice) {
+  const most = reach(men, foe, dice);
+  if (most === 0) return [];
+  const out = [];
+  for (const die2 of [...new Set(dice)].sort((a, b) => b - a)) {
+    for (let from = BAR; from > 0; from -= 1) {
+      const h = hop(men, foe, from, die2);
+      if (!h) continue;
+      const next2 = applyHop(men, foe, h);
+      if (1 + (dice.length > 1 ? reach(next2.men, next2.foe, without(dice, die2)) : 0) === most) out.push(h);
+    }
+    if (most === 1 && dice.length === 2 && out.length > 0) break;
+  }
+  return out;
+}
+function playTurn(men, foe, dice, wanted) {
+  let a = men.slice();
+  let b = foe.slice();
+  let left = [...dice];
+  const hops = [];
+  for (const w of wanted) {
+    const h = legalHops(a, b, left).find((x) => x.from === w.from && x.die === w.die);
+    if (!h) return null;
+    ({ men: a, foe: b } = applyHop(a, b, h));
+    left = without(left, h.die);
+    hops.push(h);
+    if (a[0] === MEN) return { men: a, foe: b, hops };
+  }
+  return left.length > 0 && legalHops(a, b, left).length > 0 ? null : { men: a, foe: b, hops };
+}
+function allTurns(men, foe, dice) {
+  const found = /* @__PURE__ */ new Map();
+  let most = 0;
+  const walk = (a, b, left, hops) => {
+    let any = false;
+    const same = left.length > 1 && left[0] === left[1];
+    for (const die2 of new Set(left)) {
+      for (let from = same && hops.length ? hops.at(-1).from : BAR; from > 0; from -= 1) {
+        const h = hop(a, b, from, die2);
+        if (!h) continue;
+        any = true;
+        const next2 = applyHop(a, b, h);
+        walk(next2.men, next2.foe, without(left, die2), [...hops, h]);
+      }
+    }
+    if (any || hops.length < most) return;
+    if (hops.length > most) {
+      most = hops.length;
+      found.clear();
+    }
+    const key = `${a.join()}|${b.join()}`;
+    if (!found.has(key)) found.set(key, { men: a, foe: b, hops });
+  };
+  walk(men, foe, [...dice].sort((a, b) => b - a), []);
+  let turns = [...found.values()];
+  if (most === 1 && dice.length === 2) {
+    const top = Math.max(...turns.map((x) => x.hops[0].die));
+    turns = turns.filter((x) => x.hops[0].die === top);
+  }
+  return most === 0 ? [] : turns;
+}
+
+// src/features/games/games/backgammon/engine/think.ts
+function shots(men, foe, p) {
+  let n = 0;
+  const target = 25 - p;
+  for (let a = 1; a <= 6; a += 1) {
+    for (let b = a; b <= 6; b += 1) {
+      const dice = spread([a, b]);
+      let hits = false;
+      for (let from = BAR; from > target && !hits; from -= 1) {
+        if (foe[from] < 1 || foe[BAR] > 0 && from !== BAR) continue;
+        for (const order of a === b ? [dice] : [[a, b], [b, a]]) {
+          let at = from;
+          for (const d of order) {
+            const h = at === from ? hop(foe, men, at, d) : at - d >= 1 && men[25 - (at - d)] <= 1 ? { to: at - d } : null;
+            if (!h || h.to < target) break;
+            at = h.to;
+            if (at === target) {
+              hits = true;
+              break;
+            }
+            if (from === BAR && foe[BAR] > 1) break;
+          }
+          if (hits) break;
+        }
+      }
+      if (hits) n += a === b ? 1 : 2;
+    }
+  }
+  return n;
+}
+var contact = (men, foe) => {
+  const last = (m) => {
+    for (let i = BAR; i > 0; i -= 1) if (m[i] > 0) return i;
+    return 0;
+  };
+  return last(men) + last(foe) > 25;
+};
+function rate(men, foe) {
+  let v = pips(foe) - pips(men) + (men[0] - foe[0]) * 6;
+  if (!contact(men, foe)) {
+    for (let i = 7; i <= 24; i += 1) v -= men[i] * 1.5;
+    return v - Math.max(0, men[1] - 2) * 2;
+  }
+  let home = 0;
+  let run = 0;
+  for (let i = 1; i <= 24; i += 1) {
+    const n = men[i];
+    if (n >= 2) {
+      run += 1;
+      if (i <= 6) home += 1;
+      v += (i >= 4 && i <= 8 ? 9 : i <= 3 ? 4 : i >= 18 && i <= 22 ? 8 : 3) + run * run * 0.9;
+      if (n > 3) v -= (n - 3) * 2.2;
+    } else {
+      run = 0;
+      if (n === 1) v -= shots(men, foe, i) / 36 * (25 - i + 7) * 1.15 + (i > 18 ? 1 : 2);
+    }
+  }
+  v += foe[BAR] * (7 + home * home * 1.7);
+  v -= men[BAR] * 12;
+  return v;
+}
+function bestTurn(men, foe, dice, noise, rand) {
+  const turns = allTurns(men, foe, dice);
+  let best = null;
+  let top = -Infinity;
+  for (const x of turns) {
+    const v = (x.men[0] === 15 ? 1e3 : rate(x.men, x.foe)) + rand() * noise;
+    if (v > top) {
+      top = v;
+      best = x;
+    }
+  }
+  return best;
+}
+function chance(men, foe) {
+  const lead = (pips(foe) - pips(men) + 4) / Math.max(20, pips(men));
+  const place = contact(men, foe) ? (rate(men, foe) - rate(foe, men)) / 260 : 0;
+  return 1 / (1 + Math.exp(-(lead * 9 + place * 3)));
+}
+
+// src/features/games/games/backgammon/engine/engine.ts
+var BREAK_MS = 11e3;
+var IDLE_TURNS = 8;
+var rival2 = (s, p) => s.players[0] === p ? s.players[1] : s.players[0];
+var log = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-12) });
+var mayDouble = (s, p) => s.phase === "roll" && s.turn === p && s.cube !== null && s.crawford !== "now" && (s.cube.owner === null || s.cube.owner === p) && s.cube.value < 64 && s.points[p] + s.cube.value < s.target;
+function step4(s, ctx, event) {
+  const over = s.phase === "done";
+  return {
+    state: s,
+    phase: s.phase,
+    round: s.game,
+    scores: { ...s.points },
+    event,
+    done: over,
+    deadline: over ? null : ctx.now + (s.phase === "break" ? BREAK_MS : s.phase === "move" ? s.seconds * 1e3 : Math.min(s.seconds, 20) * 1e3)
+  };
+}
+function begin(s, ctx, starter) {
+  let next2 = { ...s, men: { [s.players[0]]: START2, [s.players[1]]: START2 }, phase: "roll", dice: [], game: s.game + 1, ready: [], last: null, cube: s.cube ? { value: 1, owner: null } : null };
+  if (starter) return { ...next2, turn: starter };
+  let a = 0;
+  let b = 0;
+  while (a === b) {
+    a = die(ctx.rand);
+    b = die(ctx.rand);
+  }
+  next2 = { ...next2, turn: a > b ? s.players[0] : s.players[1] };
+  return log(next2, { kind: "open", by: next2.turn, dice: [a, b] });
+}
+function win(s, winner, drop) {
+  const mars = !drop && s.men[rival2(s, winner)][0] === 0;
+  const won = (s.cube?.value ?? 1) * (mars ? 2 : 1);
+  const points = { ...s.points, [winner]: Math.min(s.target, s.points[winner] + won) };
+  const over = points[winner] >= s.target;
+  const near = Object.values(points).some((p) => p === s.target - 1);
+  const crawford = s.crawford === "before" ? near ? "now" : "before" : "after";
+  return log({ ...s, points, phase: over ? "done" : "break", crawford, last: { winner, points: won, mars, drop }, dice: [] }, { kind: "game", by: winner, points: won, mars, drop });
+}
+var pass = (s) => ({ ...s, turn: rival2(s, s.turn), phase: "roll", dice: [] });
+function roll(s, ctx) {
+  const dice = [die(ctx.rand), die(ctx.rand)];
+  const next2 = log({ ...s, dice, phase: "move" }, { kind: "roll", by: s.turn, dice });
+  if (legalHops(s.men[s.turn], s.men[rival2(s, s.turn)], spread(dice)).length > 0) return next2;
+  return pass(log(next2, { kind: "pass", by: s.turn }));
+}
+function play2(s, wanted) {
+  const foe = rival2(s, s.turn);
+  const out = playTurn(s.men[s.turn], s.men[foe], spread(s.dice), wanted);
+  if (!out) throw new RuleError("illegal_move");
+  const next2 = log({ ...s, men: { [s.turn]: out.men, [foe]: out.foe } }, { kind: "play", by: s.turn, hops: out.hops });
+  return out.men[0] === MEN ? win(next2, s.turn, false) : pass(next2);
+}
+var backgammonEngine = {
+  id: "backgammon",
+  init(players, settings, ctx) {
+    const target = [1, 3, 5, 7].includes(Number(settings.points)) ? Number(settings.points) : 3;
+    const s = {
+      players: [players[0], players[1]],
+      men: {},
+      turn: players[0],
+      phase: "roll",
+      dice: [],
+      seconds: Number(settings.seconds) || 45,
+      target,
+      points: { [players[0]]: 0, [players[1]]: 0 },
+      cube: settings.cube === "on" && target > 1 ? { value: 1, owner: null } : null,
+      crawford: "before",
+      game: 0,
+      ready: [],
+      idle: 0,
+      last: null,
+      log: [],
+      seq: 0
+    };
+    return step4(begin(s, ctx, null), ctx, "DEALT");
+  },
+  act(old, actor, a, ctx) {
+    const s = { ...old, idle: 0 };
+    if (a.type === "next") {
+      if (s.phase !== "break") throw new RuleError("wrong_phase");
+      const ready = s.ready.includes(actor) ? s.ready : [...s.ready, actor];
+      if (ready.length === 2) return step4(begin(s, ctx, s.last.winner), ctx, "NEXT_GAME");
+      const kept = step4({ ...s, ready }, ctx, "READY");
+      return kept;
+    }
+    if (a.type === "take" || a.type === "drop") {
+      if (s.phase !== "offer") throw new RuleError("wrong_phase");
+      if (s.turn === actor) throw new RuleError("not_your_turn");
+      if (a.type === "drop") return step4(win(s, s.turn, true), ctx, "DROPPED");
+      return step4(log({ ...s, phase: "roll", cube: { value: s.cube.value * 2, owner: actor } }, { kind: "take", by: actor }), ctx, "TAKEN");
+    }
+    if (s.turn !== actor) throw new RuleError("not_your_turn");
+    if (a.type === "double") {
+      if (!mayDouble(s, actor)) throw new RuleError("wrong_phase");
+      return step4(log({ ...s, phase: "offer" }, { kind: "double", by: actor }), ctx, "DOUBLED");
+    }
+    if (a.type === "roll") {
+      if (s.phase !== "roll") throw new RuleError("wrong_phase");
+      return step4(roll(s, ctx), ctx, "ROLLED");
+    }
+    if (a.type === "play") {
+      if (s.phase !== "move") throw new RuleError("wrong_phase");
+      if (!Array.isArray(a.hops) || a.hops.length > 4) throw new RuleError("invalid_action");
+      const hops = a.hops.map((h) => ({ from: int(h?.from, 1, 25), die: int(h?.die, 1, 6) }));
+      return step4(play2(s, hops), ctx, "MOVED");
+    }
+    throw new RuleError("invalid_action");
+  },
+  timeout(old, ctx) {
+    if (old.phase === "break") return step4(begin(old, ctx, old.last.winner), ctx, "NEXT_GAME");
+    const idle = old.idle + 1;
+    if (idle > IDLE_TURNS * 2) return step4({ ...old, phase: "done" }, ctx, "ABANDONED");
+    let s = { ...old, idle };
+    if (s.phase === "offer") return step4(log({ ...s, phase: "roll", cube: { value: s.cube.value * 2, owner: rival2(s, s.turn) } }, { kind: "take", by: rival2(s, s.turn) }), ctx, "TAKEN");
+    const who = s.turn;
+    if (s.phase === "roll") s = roll(s, ctx);
+    if (s.phase === "move" && s.turn === who) s = play2(s, bestTurn(s.men[who], s.men[rival2(s, who)], spread(s.dice), 12, ctx.rand).hops);
+    return step4(s, ctx, "TURN_TIMEOUT");
+  },
+  leave(s, actor, ctx) {
+    const left = rival2(s, actor);
+    return step4({ ...s, phase: "done", points: { ...s.points, [left]: Math.max(s.points[left], s.points[actor] + 1) } }, ctx, "PLAYER_OUT");
+  },
+  view(s) {
+    const { idle: _, ...open } = s;
+    return { ...open, pips: Object.fromEntries(s.players.map((p) => [p, pips(s.men[p])])) };
+  },
+  think: (raw, _me, _level, rand) => raw.phase === "move" ? 1500 + rand() * 900 : 700 + rand() * 500,
+  bot(raw, me, level, rand) {
+    const v = raw;
+    const foe = rival2(v, me);
+    if (v.phase === "break") return v.ready.includes(me) ? null : { type: "next" };
+    if (v.phase === "offer") return v.turn === me ? null : { type: chance(v.men[me], v.men[foe]) < (level === "easy" ? 0.12 : 0.24) ? "drop" : "take" };
+    if (v.phase === "done" || v.turn !== me) return null;
+    if (v.phase === "roll") {
+      const c = level !== "easy" && mayDouble(v, me) ? chance(v.men[me], v.men[foe]) : 0;
+      return { type: c > 0.7 && c < 0.92 ? "double" : "roll" };
+    }
+    const best = bestTurn(v.men[me], v.men[foe], spread(v.dice), level === "easy" ? 45 : level === "medium" ? 10 : 0.5, rand);
+    return { type: "play", hops: (best?.hops ?? []).map(({ from, die: d }) => ({ from, die: d })) };
+  }
+};
+
+// src/features/games/kit/cards/cards.ts
+var suitOf = (c) => Math.floor(c / 13);
+var rankOf = (c) => c % 13;
+var card = (suit, rank) => suit * 13 + rank;
+var PACK = Array.from({ length: 52 }, (_, i) => i);
+var ACE = 0;
+var JACK = 10;
+var power = (c) => rankOf(c) === ACE ? 13 : rankOf(c);
+
+// src/features/games/games/pisti/engine/engine.ts
+var BREAK_MS2 = 14e3;
+var IDLE_TURNS2 = 6;
+var TWO_CLUBS = card(3, 1);
+var TEN_DIAMONDS = card(2, 9);
+var cardPoints = (c) => c === TWO_CLUBS ? 2 : c === TEN_DIAMONDS ? 3 : rankOf(c) === ACE || rankOf(c) === JACK ? 1 : 0;
+var sideOf2 = (s, p) => s.sides.findIndex((x) => x.includes(p));
+var log2 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-14) });
+var present = (s) => s.players.filter((p) => !s.gone.includes(p));
+function step5(s, ctx, event) {
+  const over = s.phase === "done";
+  const away2 = s.gone.includes(s.turn);
+  return {
+    state: s,
+    phase: s.phase,
+    round: s.hand,
+    scores: Object.fromEntries(s.players.map((p) => [p, s.points[sideOf2(s, p)]])),
+    event,
+    done: over,
+    deadline: over ? null : ctx.now + (s.phase === "break" ? BREAK_MS2 : away2 ? 1200 : s.seconds * 1e3)
+  };
+}
+function handOut(s, first) {
+  const stock = s.stock.slice();
+  const hands = {};
+  for (const p of s.players) hands[p] = stock.splice(0, 4);
+  return log2({ ...s, stock, hands }, { kind: "deal", by: s.players[s.starter], first, ...first ? { card: s.pile.at(-1) } : {} });
+}
+function begin2(s, ctx) {
+  const stock = shuffled(PACK, ctx.rand);
+  const pile = stock.splice(0, 4);
+  if (rankOf(pile[3]) === JACK) {
+    const i = stock.findIndex((c) => rankOf(c) !== JACK);
+    const x = pile[3];
+    pile[3] = stock[i];
+    stock[i] = x;
+  }
+  const none = () => s.sides.map(() => []);
+  return handOut({ ...s, stock, pile, covered: 3, taken: none(), hits: none(), bonus: s.sides.map(() => 0), lastTaker: null, turn: s.players[s.starter], phase: "play", hand: s.hand + 1, tally: null, ready: [], peek: null }, true);
+}
+function count(taken, bonus) {
+  const most = Math.max(...taken.map((x) => x.length));
+  const alone = taken.filter((x) => x.length === most).length === 1;
+  return taken.map((x, i) => {
+    const y = { cards: x.length, aces: x.filter((c) => rankOf(c) === ACE).length, jacks: x.filter((c) => rankOf(c) === JACK).length, clubs: x.includes(TWO_CLUBS) ? 2 : 0, diamonds: x.includes(TEN_DIAMONDS) ? 3 : 0, most: alone && x.length === most ? 3 : 0, bonus: bonus[i] };
+    return { ...y, total: y.aces + y.jacks + y.clubs + y.diamonds + y.most + y.bonus };
+  });
+}
+function endHand(s) {
+  let next2 = s;
+  if (s.pile.length > 0 && s.lastTaker !== null) {
+    next2 = log2({ ...s, taken: s.taken.map((x, i) => i === s.lastTaker ? [...x, ...s.pile] : x), pile: [], covered: 0 }, { kind: "sweep", by: s.sides[s.lastTaker][0], takes: s.pile.length });
+  }
+  const tally = count(next2.taken, next2.bonus);
+  const points = next2.points.map((p, i) => p + tally[i].total);
+  const top = Math.max(...points);
+  const over = top >= s.target && points.filter((p) => p === top).length === 1;
+  return log2({ ...next2, tally, points, phase: over ? "done" : "break", starter: (s.starter + 1) % s.players.length }, { kind: "hand", by: next2.sides[points.indexOf(top)][0], points: top });
+}
+function play3(s, by, c) {
+  const top = s.pile.at(-1);
+  const jack = rankOf(c) === JACK;
+  const takes = top !== void 0 && (jack || rankOf(top) === rankOf(c));
+  const side = sideOf2(s, by);
+  const bonus = takes && s.pile.length === 1 && rankOf(top) === rankOf(c) ? jack ? 20 : 10 : 0;
+  const pile = [...s.pile, c];
+  let next2 = { ...s, hands: { ...s.hands, [by]: s.hands[by].filter((x) => x !== c) }, turn: s.players[(s.players.indexOf(by) + 1) % s.players.length] };
+  next2 = takes ? {
+    ...next2,
+    pile: [],
+    covered: 0,
+    lastTaker: side,
+    taken: s.taken.map((x, i) => i === side ? [...x, ...pile] : x),
+    bonus: s.bonus.map((x, i) => i === side ? x + bonus : x),
+    hits: bonus ? s.hits.map((x, i) => i === side ? [...x, c] : x) : s.hits,
+    peek: s.covered > 0 ? { by, cards: s.pile.slice(0, s.covered) } : s.peek
+  } : { ...next2, pile };
+  next2 = log2(next2, { kind: "card", by, card: c, ...takes ? { takes: pile.length, bonus } : {} });
+  if (s.players.some((p) => next2.hands[p].length > 0)) return next2;
+  return next2.stock.length > 0 ? handOut(next2, false) : endHand(next2);
+}
+function choose(v, level, rand) {
+  const top = v.pile.at(-1);
+  const open = v.pile.reduce((a, c) => a + (c >= 0 ? cardPoints(c) : 0.4), 0);
+  const rated = v.mine.map((c) => {
+    const jack = rankOf(c) === JACK;
+    let r = 0;
+    if (top !== void 0 && (jack || rankOf(top) === rankOf(c))) {
+      r = 6 + open * 3 + v.pile.length * 0.7 + (v.pile.length === 1 && rankOf(top) === rankOf(c) ? 40 : 0);
+      if (jack && v.pile.length < 4 && open < 2) r -= 7;
+    } else {
+      if (jack) r -= 9;
+      r -= cardPoints(c) * 3;
+      const own = v.mine.filter((x) => rankOf(x) === rankOf(c)).length;
+      const out = 4 - (v.seen[rankOf(c)] ?? 0) - own;
+      if (level !== "easy") r -= out * (v.pile.length === 0 ? 4 : 1.4 + open * 0.4);
+      if (level === "hard" && own > 1) r += 1.5;
+    }
+    return { c, r: r + rand() * (level === "easy" ? 9 : level === "medium" ? 2.5 : 0.2) };
+  });
+  return rated.sort((a, b) => b.r - a.r)[0].c;
+}
+var pistiEngine = {
+  id: "pisti",
+  init(players, settings, ctx) {
+    const pairs = players.length === 4 && settings.sides === "pairs";
+    const sides = pairs ? [[players[0], players[2]], [players[1], players[3]]] : players.map((p) => [p]);
+    const s = {
+      players: [...players],
+      sides,
+      hands: {},
+      stock: [],
+      pile: [],
+      covered: 0,
+      taken: [],
+      bonus: [],
+      points: sides.map(() => 0),
+      hits: [],
+      lastTaker: null,
+      turn: players[0],
+      starter: Math.floor(ctx.rand() * players.length),
+      phase: "play",
+      seconds: Number(settings.seconds) || 20,
+      target: Number(settings.target) || 101,
+      hand: 0,
+      tally: null,
+      ready: [],
+      gone: [],
+      idle: 0,
+      peek: null,
+      log: [],
+      seq: 0
+    };
+    return step5(begin2(s, ctx), ctx, "DEALT");
+  },
+  act(old, actor, a, ctx) {
+    const s = { ...old, idle: 0 };
+    if (a.type === "next") {
+      if (s.phase !== "break") throw new RuleError("wrong_phase");
+      const ready = s.ready.includes(actor) ? s.ready : [...s.ready, actor];
+      if (present(s).every((p) => ready.includes(p))) return step5(begin2(s, ctx), ctx, "NEXT_HAND");
+      return step5({ ...s, ready }, ctx, "READY");
+    }
+    if (a.type !== "card") throw new RuleError("invalid_action");
+    if (s.phase !== "play") throw new RuleError("wrong_phase");
+    if (s.turn !== actor) throw new RuleError("not_your_turn");
+    const c = int(a.card, 0, 51);
+    if (!s.hands[actor].includes(c)) throw new RuleError("illegal_move");
+    return step5(play3(s, actor, c), ctx, "CARD_PLAYED");
+  },
+  timeout(s, ctx) {
+    if (s.phase === "break") return step5(begin2(s, ctx), ctx, "NEXT_HAND");
+    const away2 = s.gone.includes(s.turn);
+    const idle = s.idle + (away2 ? 0 : 1);
+    if (idle > IDLE_TURNS2 * s.players.length) return step5({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
+    const v = pistiEngine.view(s, s.turn);
+    return step5(play3({ ...s, idle }, s.turn, choose(v, away2 ? "medium" : "easy", ctx.rand)), ctx, away2 ? "CARD_PLAYED" : "TURN_TIMEOUT");
+  },
+  leave(s, actor, ctx) {
+    const gone = [...s.gone, actor];
+    const left = s.players.filter((p) => !gone.includes(p));
+    if (left.length > 1) return step5({ ...s, gone }, ctx, "PLAYER_OUT");
+    const side = sideOf2(s, left[0] ?? actor);
+    const top = Math.max(...s.points);
+    return step5({ ...s, gone, phase: "done", points: s.points.map((p, i) => i === side ? Math.max(p, top + 1) : p) }, ctx, "PLAYER_OUT");
+  },
+  view(s, viewer) {
+    const seen = Array.from({ length: 13 }, () => 0);
+    for (const c of [...s.pile.slice(s.covered), ...s.taken.flat()]) seen[rankOf(c)] += 1;
+    if (s.peek) for (const c of s.peek.cards) seen[rankOf(c)] -= 1;
+    return {
+      players: s.players,
+      sides: s.sides,
+      mine: viewer ? s.hands[viewer] ?? [] : [],
+      counts: Object.fromEntries(s.players.map((p) => [p, s.hands[p]?.length ?? 0])),
+      stock: s.stock.length,
+      pile: s.pile.map((c, i) => i < s.covered ? -1 : c),
+      piles: s.taken.map((x) => x.length),
+      hits: s.hits,
+      points: s.points,
+      turn: s.turn,
+      phase: s.phase,
+      seconds: s.seconds,
+      target: s.target,
+      hand: s.hand,
+      tally: s.tally,
+      ready: s.ready,
+      gone: s.gone,
+      peek: s.peek && s.peek.by === viewer ? s.peek.cards : null,
+      seen,
+      log: s.log,
+      seq: s.seq
+    };
+  },
+  bot(raw, me, level, rand) {
+    const v = raw;
+    if (v.phase === "break") return v.ready.includes(me) ? null : { type: "next" };
+    if (v.phase !== "play" || v.turn !== me || v.mine.length === 0) return null;
+    return { type: "card", card: choose(v, level, rand) };
+  }
+};
+
+// src/features/games/games/batak/engine/engine.ts
+var BREAK_MS3 = 14e3;
+var IDLE_TURNS3 = 5;
+var TRICKS = 13;
+var isCpu = (id) => id.startsWith("cpu:");
+var away = (s, id) => isCpu(id) || s.gone.includes(id);
+var sideOf3 = (s, p) => s.sides.findIndex((x) => x.includes(p));
+var next = (s, p) => s.seats[(s.seats.indexOf(p) + 1) % 4];
+var log3 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-16) });
+var leastBid = (s) => s.sides.length === 2 ? 7 : 4;
+function leading(trick, trump) {
+  let best = trick[0] ?? null;
+  for (const x of trick) {
+    if (!best) break;
+    if (suitOf(x.card) === suitOf(best.card) ? power(x.card) > power(best.card) : suitOf(x.card) === trump) best = x;
+  }
+  return best;
+}
+function legalCards(hand, trick, trump, broken) {
+  if (trick.length === 0) {
+    const other3 = hand.filter((c) => suitOf(c) !== trump);
+    return broken || other3.length === 0 ? [...hand] : other3;
+  }
+  const led = suitOf(trick[0].card);
+  const best = leading(trick, trump).card;
+  const follow = hand.filter((c) => suitOf(c) === led);
+  if (follow.length > 0) {
+    if (suitOf(best) !== led) return follow;
+    const higher2 = follow.filter((c) => power(c) > power(best));
+    return higher2.length > 0 ? higher2 : follow;
+  }
+  const trumps = hand.filter((c) => suitOf(c) === trump);
+  if (trumps.length === 0) return [...hand];
+  const higher = suitOf(best) === trump ? trumps.filter((c) => power(c) > power(best)) : trumps;
+  return higher.length > 0 ? higher : trumps;
+}
+function step6(s, ctx, event) {
+  const over = s.phase === "done";
+  const pause = s.trick.length === 0 && s.phase === "play" ? 1500 : 0;
+  return {
+    state: s,
+    phase: s.phase,
+    round: s.hand,
+    scores: Object.fromEntries(s.players.map((p) => [p, s.points[sideOf3(s, p)]])),
+    event,
+    done: over,
+    deadline: over ? null : ctx.now + (s.phase === "break" ? BREAK_MS3 : away(s, s.turn) ? 1100 + pause : s.seconds * 1e3 + pause)
+  };
+}
+function begin3(s, ctx) {
+  const pack = shuffled(PACK, ctx.rand);
+  const hands = Object.fromEntries(s.seats.map((p, i) => [p, pack.slice(i * 13, i * 13 + 13)]));
+  const first = s.seats[s.starter];
+  return log3({ ...s, hands, phase: "bid", turn: first, bids: {}, high: null, trump: s.fixed ? 0 : null, broken: false, trick: [], last: [], tricks: Object.fromEntries(s.seats.map((p) => [p, 0])), played: [], hand: s.hand + 1, result: null, ready: [] }, { kind: "deal", by: first });
+}
+function settle(s) {
+  const high = s.high ?? { by: s.seats[s.starter], value: leastBid(s) };
+  return { ...s, high, turn: high.by, phase: s.fixed ? "play" : "trump" };
+}
+function bid(s, value) {
+  let n = log3({ ...s, bids: { ...s.bids, [s.turn]: value }, high: value > 0 ? { by: s.turn, value } : s.high }, { kind: "bid", by: s.turn, value });
+  if (value === TRICKS) return settle(n);
+  let p = next(n, n.turn);
+  for (let i = 0; i < 4 && n.bids[p] === 0; i += 1) p = next(n, p);
+  const open = n.seats.filter((x) => n.bids[x] !== 0);
+  if (open.length === 0 || open.length === 1 && n.high?.by === open[0]) return settle(n);
+  n = { ...n, turn: p };
+  return n;
+}
+function finishHand(s) {
+  const { by, value } = s.high;
+  const tricks = s.sides.map((x) => x.reduce((a, p) => a + s.tricks[p], 0));
+  const mine = sideOf3(s, by);
+  const made = tricks[mine] >= value;
+  const gains = tricks.map((n, i) => i === mine ? made ? n : -value : n === 0 ? -value : n);
+  const points = s.points.map((p, i) => p + gains[i]);
+  return log3({
+    ...s,
+    points,
+    result: { made, bid: value, by, gains, tricks },
+    history: [...s.history, { bid: value, by, gains }],
+    phase: s.hand >= s.rounds ? "done" : "break",
+    starter: (s.starter + 1) % 4
+  }, { kind: "hand", by, value: made ? 1 : 0 });
+}
+function play4(s, c) {
+  const by = s.turn;
+  const trick = [...s.trick, { by, card: c }];
+  let n = log3({ ...s, trick, hands: { ...s.hands, [by]: s.hands[by].filter((x) => x !== c) }, played: [...s.played, c], broken: s.broken || suitOf(c) === s.trump, turn: next(s, by) }, { kind: "card", by, card: c });
+  if (trick.length < 4) return n;
+  const winner = leading(trick, s.trump).by;
+  n = log3({ ...n, trick: [], last: trick, turn: winner, tricks: { ...n.tricks, [winner]: n.tricks[winner] + 1 } }, { kind: "trick", by: winner });
+  return n.hands[winner].length === 0 ? finishHand(n) : n;
+}
+function strength(hand, trump) {
+  let n = 0;
+  for (let s = 0; s < 4; s += 1) {
+    const cards = hand.filter((c) => suitOf(c) === s).map(power).sort((a, b) => b - a);
+    if (s === trump) {
+      cards.forEach((p, i) => {
+        n += p === 13 ? 1 : p === 12 ? 0.92 : p === 11 ? 0.75 : p === 10 ? 0.55 : i >= 3 ? 0.9 : 0.25;
+      });
+      continue;
+    }
+    if (cards[0] === 13) n += 0.92;
+    if (cards.includes(12)) n += cards.length > 1 ? cards[0] === 13 ? 0.82 : 0.6 : 0.2;
+    if (cards.includes(11) && cards.length > 2) n += 0.25;
+    const t = hand.filter((c) => suitOf(c) === trump).length;
+    if (cards.length === 0 && t > 2) n += 1;
+    else if (cards.length === 1 && t > 2) n += 0.45;
+  }
+  return n;
+}
+var bestTrump = (hand, fixed) => (fixed ? [0] : [0, 1, 2, 3]).map((suit) => ({ suit, n: strength(hand, suit) })).sort((a, b) => b.n - a.n)[0];
+function pickCard(v, me, level, rand) {
+  const { legal, trick, trump } = v;
+  if (legal.length === 1) return legal[0];
+  if (level === "easy" && rand() < 0.4) return legal[Math.floor(rand() * legal.length)];
+  const low = [...legal].sort((a, b) => (suitOf(a) === trump ? 20 : 0) + power(a) - ((suitOf(b) === trump ? 20 : 0) + power(b)));
+  const out = (c) => !v.played.includes(c) && !v.mine.includes(c);
+  const boss = (c) => PACK.every((x) => suitOf(x) !== suitOf(c) || power(x) <= power(c) || !out(x));
+  const trumpsOut = PACK.filter((x) => suitOf(x) === trump && out(x)).length;
+  if (trick.length === 0) {
+    const sure = legal.filter(boss);
+    const plain = sure.filter((c) => suitOf(c) !== trump);
+    const draw = sure.filter((c) => suitOf(c) === trump);
+    if (draw.length > 0 && trumpsOut > 0 && v.high?.by === me) return draw[0];
+    if (plain.length > 0 && (level !== "hard" || trumpsOut === 0 || v.played.filter((c) => suitOf(c) === suitOf(plain[0])).length < 5)) return plain[0];
+    const short = [...low].sort((a, b) => v.mine.filter((c) => suitOf(c) === suitOf(a)).length - v.mine.filter((c) => suitOf(c) === suitOf(b)).length || power(a) - power(b));
+    return level === "hard" && v.mine.some((c) => suitOf(c) === trump) && suitOf(short[0]) !== trump ? short[0] : low[0];
+  }
+  const best = leading(trick, trump);
+  const mate = v.sides[sideOf3(v, me)].includes(best.by) && best.by !== me;
+  const wins = legal.filter((c) => leading([...trick, { by: me, card: c }], trump).by === me);
+  if (wins.length === 0 || mate && (trick.length === 3 || boss(best.card))) return low[0];
+  const cheap = [...wins].sort((a, b) => (suitOf(a) === trump ? 20 : 0) + power(a) - ((suitOf(b) === trump ? 20 : 0) + power(b)));
+  if (trick.length === 3) return cheap[0];
+  return cheap.find(boss) ?? (suitOf(cheap[0]) === trump ? cheap[0] : low[0]);
+}
+var batakEngine = {
+  id: "batak",
+  init(players, settings, ctx) {
+    const cpus = Array.from({ length: 4 - players.length }, (_, i) => `cpu:${i + 1}`);
+    const seats = players.length === 2 ? [players[0], cpus[0], players[1], cpus[1]] : [...players, ...cpus];
+    const pairs = settings.sides === "pairs" && players.length > 2;
+    const sides = pairs ? [[seats[0], seats[2]], [seats[1], seats[3]]] : seats.map((p) => [p]);
+    const s = {
+      players: [...players],
+      seats,
+      sides,
+      hands: {},
+      phase: "bid",
+      turn: seats[0],
+      starter: Math.floor(ctx.rand() * 4),
+      bids: {},
+      high: null,
+      trump: null,
+      fixed: settings.trump === "spades",
+      broken: false,
+      trick: [],
+      last: [],
+      tricks: {},
+      played: [],
+      points: sides.map(() => 0),
+      hand: 0,
+      rounds: Number(settings.rounds) || 5,
+      seconds: Number(settings.seconds) || 20,
+      result: null,
+      history: [],
+      ready: [],
+      gone: [],
+      idle: 0,
+      log: [],
+      seq: 0
+    };
+    return step6(begin3(s, ctx), ctx, "DEALT");
+  },
+  act(old, actor, a, ctx) {
+    const s = { ...old, idle: 0 };
+    if (a.type === "next") {
+      if (s.phase !== "break") throw new RuleError("wrong_phase");
+      const ready = s.ready.includes(actor) ? s.ready : [...s.ready, actor];
+      if (s.players.every((p) => ready.includes(p) || s.gone.includes(p))) return step6(begin3(s, ctx), ctx, "NEXT_HAND");
+      return step6({ ...s, ready }, ctx, "READY");
+    }
+    if (s.phase === "break") throw new RuleError("wrong_phase");
+    if (s.turn !== actor) throw new RuleError("not_your_turn");
+    if (a.type === "bid") {
+      if (s.phase !== "bid") throw new RuleError("wrong_phase");
+      const value = int(a.value, 0, TRICKS);
+      if (value !== 0 && value < Math.max(leastBid(s), (s.high?.value ?? 0) + 1)) throw new RuleError("illegal_move");
+      return step6(bid(s, value), ctx, "BID");
+    }
+    if (a.type === "trump") {
+      if (s.phase !== "trump") throw new RuleError("wrong_phase");
+      const suit = int(a.suit, 0, 3);
+      return step6(log3({ ...s, trump: suit, phase: "play" }, { kind: "trump", by: actor, value: suit }), ctx, "TRUMP");
+    }
+    if (a.type !== "card") throw new RuleError("invalid_action");
+    if (s.phase !== "play") throw new RuleError("wrong_phase");
+    const c = int(a.card, 0, 51);
+    if (!legalCards(s.hands[actor], s.trick, s.trump, s.broken).includes(c)) throw new RuleError("illegal_move");
+    return step6(play4(s, c), ctx, "CARD_PLAYED");
+  },
+  timeout(s, ctx) {
+    if (s.phase === "break") return step6(begin3(s, ctx), ctx, "NEXT_HAND");
+    const computer = away(s, s.turn);
+    const idle = s.idle + (computer ? 0 : 1);
+    if (idle > IDLE_TURNS3 * s.players.length) return step6({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
+    const actor = s.turn;
+    const action = !computer && s.phase === "bid" ? { type: "bid", value: 0 } : batakEngine.bot(batakEngine.view(s, actor), actor, "medium", ctx.rand);
+    const out = batakEngine.act(s, actor, action, ctx);
+    return { ...out, state: { ...out.state, idle }, event: computer ? out.event : "TURN_TIMEOUT" };
+  },
+  leave(s, actor, ctx) {
+    const gone = [...s.gone, actor];
+    const left = s.players.filter((p) => !gone.includes(p));
+    if (left.length > 1) return step6({ ...s, gone }, ctx, "PLAYER_OUT");
+    const side = sideOf3(s, left[0] ?? actor);
+    const top = Math.max(...s.points);
+    return step6({ ...s, gone, phase: "done", points: s.points.map((p, i) => i === side ? Math.max(p, top + 1) : p) }, ctx, "PLAYER_OUT");
+  },
+  view(s, viewer) {
+    const { hands, idle: _, ...open } = s;
+    const mine = viewer ? hands[viewer] ?? [] : [];
+    return { ...open, mine, counts: Object.fromEntries(s.seats.map((p) => [p, hands[p].length])), least: Math.max(leastBid(s), (s.high?.value ?? 0) + 1), legal: s.phase === "play" && viewer === s.turn ? legalCards(mine, s.trick, s.trump, s.broken) : [] };
+  },
+  think: (raw, _me, _level, rand) => (raw.trick.length === 0 && raw.phase === "play" ? 1900 : 750) + rand() * 500,
+  bot(raw, me, level, rand) {
+    const v = raw;
+    if (v.phase === "break") return v.ready.includes(me) || isCpu(me) ? null : { type: "next" };
+    if (v.phase === "done" || v.turn !== me) return null;
+    if (v.phase === "bid") {
+      const n = bestTrump(v.mine, v.fixed).n + (v.sides.length === 2 ? 2.6 : 0) + (rand() - 0.5) * (level === "easy" ? 3 : 0.8);
+      const value = Math.floor(n + 0.25);
+      return { type: "bid", value: value >= v.least ? v.least : 0 };
+    }
+    if (v.phase === "trump") return { type: "trump", suit: bestTrump(v.mine, false).suit };
+    return { type: "card", card: pickCard(v, me, level, rand) };
+  }
+};
+
 // src/features/games/games/ludo/engine/engine.ts
 var TRACK = 40;
 var HOME = 4;
@@ -532,7 +1680,7 @@ var YARD = -1;
 var TRIES = 3;
 var IDLE_ROUNDS = 3;
 var fieldOf = (color, progress) => progress >= 0 && progress < TRACK ? (progress + color * 10) % TRACK : null;
-function legalMoves(s, player, dice) {
+function legalMoves2(s, player, dice) {
   const mine = s.pawns[player] ?? [];
   return mine.flatMap((p, i) => {
     const to = p === YARD ? dice === 6 ? 0 : null : p + dice;
@@ -569,8 +1717,8 @@ function scores2(s) {
     return [p, run + (place >= 0 ? (s.players.length - place) * 100 : 0)];
   }));
 }
-var log = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-14) });
-function step3(s, ctx, event) {
+var log4 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-14) });
+function step7(s, ctx, event) {
   const over = racing(s).length <= 1;
   return {
     state: s,
@@ -582,16 +1730,16 @@ function step3(s, ctx, event) {
     done: over
   };
 }
-var pass = (s) => ({ ...s, turn: nextPlayer(s), dice: null, tries: 0 });
-function roll(s, ctx) {
+var pass2 = (s) => ({ ...s, turn: nextPlayer(s), dice: null, tries: 0 });
+function roll2(s, ctx) {
   const value = die(ctx.rand);
-  const rolled = log(s, { kind: "roll", by: s.turn, value });
-  if (legalMoves(rolled, s.turn, value).length > 0) return { ...rolled, dice: value };
+  const rolled = log4(s, { kind: "roll", by: s.turn, value });
+  if (legalMoves2(rolled, s.turn, value).length > 0) return { ...rolled, dice: value };
   const mine = s.pawns[s.turn] ?? [];
-  const stuck = mine.every((p, i) => p === YARD || p >= TRACK && ![1, 2, 3].some((d) => legalMoves(s, s.turn, d).includes(i)));
+  const stuck = mine.every((p, i) => p === YARD || p >= TRACK && ![1, 2, 3].some((d) => legalMoves2(s, s.turn, d).includes(i)));
   const tries = s.tries + 1;
   if (value === 6 || stuck && tries < TRIES) return { ...rolled, dice: null, tries: value === 6 ? 0 : tries };
-  return pass(rolled);
+  return pass2(rolled);
 }
 function move(s, pawn) {
   const by = s.turn;
@@ -601,10 +1749,10 @@ function move(s, pawn) {
   const hit = victim(s, by, to);
   const pawns = { ...s.pawns, [by]: s.pawns[by].map((p, i) => i === pawn ? to : p) };
   if (hit) pawns[hit.player] = pawns[hit.player].map((p, i) => i === hit.pawn ? YARD : p);
-  let next = log({ ...s, pawns, dice: null, tries: 0 }, { kind: "move", by, value: dice, pawn, from, to, ...hit ? { hit } : {} });
-  if (pawns[by].every((p) => p >= TRACK)) next = log({ ...next, finished: [...next.finished, by] }, { kind: "finish", by, value: next.finished.length + 1 });
-  if (dice === 6 && !next.finished.includes(by)) return next;
-  return pass(next);
+  let next2 = log4({ ...s, pawns, dice: null, tries: 0 }, { kind: "move", by, value: dice, pawn, from, to, ...hit ? { hit } : {} });
+  if (pawns[by].every((p) => p >= TRACK)) next2 = log4({ ...next2, finished: [...next2.finished, by] }, { kind: "finish", by, value: next2.finished.length + 1 });
+  if (dice === 6 && !next2.finished.includes(by)) return next2;
+  return pass2(next2);
 }
 function rateMove(s, player, pawn, dice) {
   const from = s.pawns[player][pawn];
@@ -652,46 +1800,46 @@ var ludoEngine = {
       log: [],
       seq: 0
     };
-    return step3(s, ctx, "DEALT");
+    return step7(s, ctx, "DEALT");
   },
   act(s, actor, a, ctx) {
     if (s.turn !== actor) throw new RuleError("not_your_turn");
     const awake = { ...s, idle: 0 };
     if (a.type === "roll") {
       if (s.dice !== null) throw new RuleError("wrong_phase");
-      return step3(roll(awake, ctx), ctx, "ROLLED");
+      return step7(roll2(awake, ctx), ctx, "ROLLED");
     }
     if (a.type === "move") {
       if (s.dice === null) throw new RuleError("wrong_phase");
       const pawn = int(a.pawn, 0, 3);
-      if (!legalMoves(s, actor, s.dice).includes(pawn)) throw new RuleError("illegal_move");
-      return step3(move(awake, pawn), ctx, "MOVED");
+      if (!legalMoves2(s, actor, s.dice).includes(pawn)) throw new RuleError("illegal_move");
+      return step7(move(awake, pawn), ctx, "MOVED");
     }
     throw new RuleError("invalid_action");
   },
   timeout(s, ctx) {
     const idle = s.idle + 1;
-    if (idle > IDLE_ROUNDS * 2 * racing(s).length) return { ...step3({ ...s, idle }, ctx, "ABANDONED"), phase: "done", deadline: null, done: true };
-    let next = { ...s, idle };
-    if (next.dice === null) next = roll(next, ctx);
-    if (next.dice !== null && next.turn === s.turn) {
-      const best = legalMoves(next, next.turn, next.dice).sort((x, y) => rateMove(next, next.turn, y, next.dice) - rateMove(next, next.turn, x, next.dice))[0];
-      next = move(next, best);
+    if (idle > IDLE_ROUNDS * 2 * racing(s).length) return { ...step7({ ...s, idle }, ctx, "ABANDONED"), phase: "done", deadline: null, done: true };
+    let next2 = { ...s, idle };
+    if (next2.dice === null) next2 = roll2(next2, ctx);
+    if (next2.dice !== null && next2.turn === s.turn) {
+      const best = legalMoves2(next2, next2.turn, next2.dice).sort((x, y) => rateMove(next2, next2.turn, y, next2.dice) - rateMove(next2, next2.turn, x, next2.dice))[0];
+      next2 = move(next2, best);
     }
-    return step3(next, ctx, "TURN_TIMEOUT");
+    return step7(next2, ctx, "TURN_TIMEOUT");
   },
   leave(s, actor, ctx) {
     const gone = [...s.gone, actor];
-    let next = { ...s, gone, pawns: { ...s.pawns, [actor]: s.pawns[actor].map((p) => p >= TRACK ? p : YARD) } };
-    if (racing(next).length === 1) {
-      const last = racing(next)[0];
-      next = { ...next, finished: [...next.finished, last] };
-    } else if (next.turn === actor) next = pass(next);
-    return step3(next, ctx, "PLAYER_OUT");
+    let next2 = { ...s, gone, pawns: { ...s.pawns, [actor]: s.pawns[actor].map((p) => p >= TRACK ? p : YARD) } };
+    if (racing(next2).length === 1) {
+      const last = racing(next2)[0];
+      next2 = { ...next2, finished: [...next2.finished, last] };
+    } else if (next2.turn === actor) next2 = pass2(next2);
+    return step7(next2, ctx, "PLAYER_OUT");
   },
   view(s) {
     const { players, color, pawns, seconds, turn, dice, finished, seq, gone } = s;
-    return { players, color, pawns, seconds, turn, dice, finished, seq, gone, log: s.log, moves: dice === null ? [] : legalMoves(s, turn, dice) };
+    return { players, color, pawns, seconds, turn, dice, finished, seq, gone, log: s.log, moves: dice === null ? [] : legalMoves2(s, turn, dice) };
   },
   bot(raw, me, level, rand) {
     const v = raw;
@@ -706,7 +1854,7 @@ var ludoEngine = {
 };
 
 // src/features/games/games/referees.ts
-var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine];
+var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine];
 var BY_ID = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
 var refereeGame = (id) => BY_ID.get(id) ?? null;
 
@@ -715,15 +1863,15 @@ var MAX_OVERDUE = 60;
 function referee(game, match, move2, ctx) {
   const settings = match.state.settings ?? {};
   const gone = [...match.state.gone ?? []];
-  let step4 = null;
+  let step8 = null;
   let changed = false;
   const take = (s2) => {
-    step4 = s2;
+    step8 = s2;
     changed = true;
   };
   if (match.state.engine === void 0) take(game.init(match.players, settings, ctx));
-  else step4 = { state: match.state.engine, phase: match.phase, deadline: match.deadline, round: match.round, scores: match.state.scores ?? {}, event: "STATE_CHANGED" };
-  const current = () => step4;
+  else step8 = { state: match.state.engine, phase: match.phase, deadline: match.deadline, round: match.round, scores: match.state.scores ?? {}, event: "STATE_CHANGED" };
+  const current = () => step8;
   for (const p of match.players) {
     if (current().done) break;
     if (match.active.includes(p) || gone.includes(p)) continue;

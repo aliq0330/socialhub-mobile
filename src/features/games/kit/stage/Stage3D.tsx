@@ -1,7 +1,7 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import { GestureDetector, GestureHandlerRootView, useExclusiveGestures, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
+import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import * as THREE from 'three';
 
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
@@ -209,15 +209,15 @@ export function Stage3D({ build, options, onReady, ref, label }: Props) {
   const pan = usePanGesture({
     runOnJS: true,
     maxPointers: 1,
-    minDistance: 6,
+    minDistance: 8,
     onActivate: (e) => onStart(e.x - e.translationX, e.y - e.translationY),
     onUpdate: (e) => onMove(e.x, e.y, e.translationX, e.translationY),
     onDeactivate: (e) => onEnd(e.x, e.y, e.velocityX, e.velocityY),
   });
   const pinch = usePinchGesture({ runOnJS: true, onActivate: () => onPinch(0, 1), onUpdate: (e) => onPinch(1, e.scale) });
-  const tap = useTapGesture({ runOnJS: true, maxDistance: 12, onActivate: (e) => onTap(e.x, e.y) });
-  const both = useSimultaneousGestures(pan, pinch);
-  const gesture = useExclusiveGestures(both, tap);
+  const tap = useTapGesture({ runOnJS: true, maxDistance: 8, onActivate: (e) => onTap(e.x, e.y) });
+  // All three listen at once: a tap that has to wait until the pinch gives up never fires with one finger. The distances keep tap and drag apart.
+  const gesture = useSimultaneousGestures(pan, pinch, tap);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;

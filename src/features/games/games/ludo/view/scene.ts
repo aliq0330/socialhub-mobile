@@ -8,17 +8,10 @@ import { eyeAt, fitDistance, type Point } from '../../../kit/stage/frame';
 import { createOrbit } from '../../../kit/stage/orbit';
 import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, lightStudio } from '../../../kit/stage/studio';
+import { WALNUT, createTable } from '../../../kit/stage/table';
 import { HOME, TRACK, YARD } from '../engine/engine';
 
 import { YARD_MIDDLE, pathOf, seatTurn, seatYaw, spotOf, type Spot } from './track';
-
-/* eslint-disable @typescript-eslint/no-require-imports */
-const TABLES: Readonly<Record<string, { map: number; normal: number; repeat: number; tint: string; rough: number }>> = {
-  walnut: { map: require('../../../../../../assets/games/textures/darkwood.jpg') as number, normal: require('../../../../../../assets/games/textures/darkwood_n.jpg') as number, repeat: 3, tint: '#C9A78C', rough: 0.62 },
-  velvet: { map: require('../../../../../../assets/games/textures/velvet.jpg') as number, normal: require('../../../../../../assets/games/textures/velvet_n.jpg') as number, repeat: 6, tint: '#7A1E2C', rough: 0.95 },
-  oak: { map: require('../../../../../../assets/games/textures/oak.jpg') as number, normal: require('../../../../../../assets/games/textures/oak_n.jpg') as number, repeat: 3, tint: '#E8D2B0', rough: 0.6 },
-};
-const FRAME = { map: require('../../../../../../assets/games/textures/walnut.jpg') as number, normal: require('../../../../../../assets/games/textures/walnut_n.jpg') as number };
 
 const BOARDS: Readonly<Record<string, { plate: string; field: string; ring: string; cup: string }>> = {
   cream: { plate: '#F3E3C3', field: '#FFFBF0', ring: '#7A5A3C', cup: '#FFF6E2' },
@@ -83,21 +76,8 @@ export async function buildLudo(renderer: THREE.WebGLRenderer, quality: { reflec
   const camera = new THREE.PerspectiveCamera(34, 1, 1, 90);
   const freeLight = lightStudio(renderer, scene, { background: '#2A130B', key: '#FFE9C9', rim: '#9CC3FF', sky: '#FFF1DC', ground: '#4A2A18', glow: 0.32, keyPower: 1.75 }, quality.reflections);
   const paint = BOARDS[style.board] ?? BOARDS.cream!;
-  const cloth = TABLES[style.table] ?? TABLES.walnut!;
-  const [tMap, tNor, fMap, fNor] = await Promise.all([
-    loadPicture(cloth.map, { repeat: cloth.repeat }), loadPicture(cloth.normal, { repeat: cloth.repeat, color: false }),
-    loadPicture(FRAME.map), loadPicture(FRAME.normal, { color: false }),
-  ]);
-
-  // Table: a disc that fades into the dark by vertex colours.
-  const ground = new THREE.CircleGeometry(22, 48).rotateX(-Math.PI / 2);
-  {
-    const p = ground.attributes.position!;
-    const c = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i += 1) c.fill(i === 0 ? 1 : 0.02, i * 3, i * 3 + 3);
-    ground.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  }
-  scene.add(new THREE.Mesh(ground, new THREE.MeshStandardMaterial({ map: tMap, normalMap: tNor, color: cloth.tint, roughness: cloth.rough, vertexColors: true, envMapIntensity: 0.4 })));
+  const [table, fMap, fNor] = await Promise.all([createTable(style.table), loadPicture(WALNUT.map), loadPicture(WALNUT.normal, { color: false })]);
+  scene.add(table);
 
   const wood = new THREE.MeshStandardMaterial({ map: fMap, normalMap: fNor, color: '#C98A5A', roughness: 0.34, envMapIntensity: 1.1 });
   const slab = new THREE.Mesh(new RoundedBoxGeometry(12.5, TOP, 12.5, 3, 0.16), wood);

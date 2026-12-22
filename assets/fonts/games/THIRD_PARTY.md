@@ -15,4 +15,8 @@ Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
 | Battleship | `RussoOne_400Regular.ttf` | `OFL-russo-one.txt` | @expo-google-fonts/russo-one 0.4.1 |
 | Kızma Birader | `Baloo2_800ExtraBold.ttf` | `OFL-baloo.txt` | @expo-google-fonts/baloo-2 0.4.2 |
 | İsim Şehir | `Kalam_700Bold.ttf` | `OFL-kalam.txt` | @expo-google-fonts/kalam 0.4.1 |
+| Chess | `PlayfairDisplay_800ExtraBold.ttf` | `OFL-playfair-display.txt` | @expo-google-fonts/playfair-display 0.4.2 |
+| Tavla | `ElMessiri_700Bold.ttf` | `OFL-el-messiri.txt` | @expo-google-fonts/el-messiri 0.4.2 |
+| Pişti | `Bangers_400Regular.ttf` | `OFL-bangers.txt` | @expo-google-fonts/bangers 0.4.1 |
+| Batak | `Limelight_400Regular.ttf` | `OFL-limelight.txt` | @expo-google-fonts/limelight 0.4.1 |
 | NIGHTFALL | `SairaStencilOne_400Regular.ttf` | `OFL-saira-stencil-one.txt` | @expo-google-fonts/saira-stencil-one 0.4.1 |
