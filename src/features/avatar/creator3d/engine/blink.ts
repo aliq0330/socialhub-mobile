@@ -1,3 +1,5 @@
+import type { EyeLid } from './faceLandmarks.ts';
+
 /**
  * When the eyes close (pure). A blink every few seconds, now and then two in a row, quick down and slower up; every avatar has its own
  * rhythm. A blink lasts a fifth of a second and is not a movement of the scene, so "reduce motion" keeps it.
@@ -29,4 +31,12 @@ export function createBlinker(random: () => number = Math.random): (dt: number) 
     if (t >= BLINK_SECONDS) wait = random() < 0.15 ? 0.08 : 2.2 + random() * 3.6;
     return lidAt(t);
   };
+}
+
+/** Height of a lid of the open eye at `x` (rest pose, metres); outside the corners: the corner's height. The head's shader works out the same curve. */
+export function lidHeight(lid: EyeLid, x: number, which: 'upper' | 'lower'): number {
+  const t = Math.min(1, Math.max(0, (x - lid.x[0]) / (lid.x[1] - lid.x[0])));
+  const s = t - 0.5;
+  const [a, b, c, d] = lid[which];
+  return lid.y[0] + (lid.y[1] - lid.y[0]) * t + Math.sin(Math.PI * t) * (a + s * (b + s * (c + s * d)));
 }

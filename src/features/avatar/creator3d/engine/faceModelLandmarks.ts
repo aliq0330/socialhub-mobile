@@ -17,22 +17,68 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     "frontZ": -0.02858,
     "eyes": [
       {
-        "x": -0.04146,
-        "y": 1.75693,
+        "x": -0.04095,
+        "y": 1.75369,
         "halfWidth": 0.02771,
         "halfHeight": 0.01396,
         "iris": 0.00924,
         "irisX": -0.03945,
-        "irisY": 1.75679
+        "irisY": 1.75679,
+        "lid": {
+          "x": [
+            -0.0587,
+            -0.0232
+          ],
+          "y": [
+            1.757,
+            1.752
+          ],
+          "upper": [
+            0.00476,
+            0.00336,
+            0.03096,
+            -0.03057
+          ],
+          "lower": [
+            -0.00638,
+            0.00418,
+            -0.01552,
+            -0.00286
+          ],
+          "lashes": 0.00298
+        }
       },
       {
-        "x": 0.04125,
-        "y": 1.75551,
+        "x": 0.04095,
+        "y": 1.75369,
         "halfWidth": 0.0275,
         "halfHeight": 0.01396,
         "iris": 0.00924,
         "irisX": 0.03918,
-        "irisY": 1.75672
+        "irisY": 1.75672,
+        "lid": {
+          "x": [
+            0.0232,
+            0.0587
+          ],
+          "y": [
+            1.752,
+            1.757
+          ],
+          "upper": [
+            0.00476,
+            -0.00336,
+            0.03096,
+            0.03057
+          ],
+          "lower": [
+            -0.00638,
+            -0.00418,
+            -0.01552,
+            0.00286
+          ],
+          "lashes": 0.00276
+        }
       }
     ],
     "brows": [
@@ -73,7 +119,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75383,
       "jointY": 1.6625
     },
-    "irisLuminance": 0.36173,
+    "irisLuminance": 0.36999,
     "browLuminance": 0.22728,
     "skinLuminance": 0.81308,
     "lipLuminance": 0.72924,
@@ -104,22 +150,68 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     "frontZ": -0.02858,
     "eyes": [
       {
-        "x": -0.04168,
-        "y": 1.75603,
+        "x": -0.0417,
+        "y": 1.75427,
         "halfWidth": 0.02729,
         "halfHeight": 0.01225,
         "iris": 0.00967,
         "irisX": -0.03999,
-        "irisY": 1.75571
+        "irisY": 1.75571,
+        "lid": {
+          "x": [
+            -0.0594,
+            -0.024
+          ],
+          "y": [
+            1.758,
+            1.7515
+          ],
+          "upper": [
+            0.00492,
+            0.00375,
+            0.01871,
+            0.01546
+          ],
+          "lower": [
+            -0.00588,
+            0.00539,
+            -0.0168,
+            0.00256
+          ],
+          "lashes": 0.00255
+        }
       },
       {
-        "x": 0.04146,
-        "y": 1.75606,
+        "x": 0.0417,
+        "y": 1.75427,
         "halfWidth": 0.02771,
         "halfHeight": 0.01375,
         "iris": 0.00967,
         "irisX": 0.03959,
-        "irisY": 1.75556
+        "irisY": 1.75556,
+        "lid": {
+          "x": [
+            0.024,
+            0.0594
+          ],
+          "y": [
+            1.7515,
+            1.758
+          ],
+          "upper": [
+            0.00492,
+            -0.00375,
+            0.01871,
+            -0.01546
+          ],
+          "lower": [
+            -0.00588,
+            -0.00539,
+            -0.0168,
+            -0.00256
+          ],
+          "lashes": 0.00255
+        }
       }
     ],
     "brows": [
@@ -160,7 +252,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75383,
       "jointY": 1.6625
     },
-    "irisLuminance": 0.2611,
+    "irisLuminance": 0.27216,
     "browLuminance": 0.34705,
     "skinLuminance": 0.81655,
     "lipLuminance": 0.74769,
@@ -191,22 +283,68 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     "frontZ": -0.02858,
     "eyes": [
       {
-        "x": -0.04168,
-        "y": 1.75878,
+        "x": -0.0412,
+        "y": 1.75665,
         "halfWidth": 0.02643,
         "halfHeight": 0.01396,
         "iris": 0.00924,
         "irisX": -0.03949,
-        "irisY": 1.75801
+        "irisY": 1.75801,
+        "lid": {
+          "x": [
+            -0.0584,
+            -0.024
+          ],
+          "y": [
+            1.7587,
+            1.7555
+          ],
+          "upper": [
+            0.00591,
+            0.00405,
+            0.02094,
+            -0.00359
+          ],
+          "lower": [
+            -0.0068,
+            0.00478,
+            -0.04279,
+            -0.00563
+          ],
+          "lashes": 0.00255
+        }
       },
       {
-        "x": 0.04061,
-        "y": 1.75892,
+        "x": 0.0412,
+        "y": 1.75665,
         "halfWidth": 0.02514,
         "halfHeight": 0.01332,
         "iris": 0.00924,
         "irisX": 0.03965,
-        "irisY": 1.75766
+        "irisY": 1.75766,
+        "lid": {
+          "x": [
+            0.024,
+            0.0584
+          ],
+          "y": [
+            1.7555,
+            1.7587
+          ],
+          "upper": [
+            0.00591,
+            -0.00405,
+            0.02094,
+            0.00359
+          ],
+          "lower": [
+            -0.0068,
+            -0.00478,
+            -0.04279,
+            0.00563
+          ],
+          "lashes": 0.00298
+        }
       }
     ],
     "brows": [
@@ -247,7 +385,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75383,
       "jointY": 1.6625
     },
-    "irisLuminance": 0.31095,
+    "irisLuminance": 0.33078,
     "browLuminance": 0.35178,
     "skinLuminance": 0.81538,
     "lipLuminance": 0.79469,
@@ -278,22 +416,68 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     "frontZ": -0.02858,
     "eyes": [
       {
-        "x": -0.04039,
-        "y": 1.7566,
+        "x": -0.0405,
+        "y": 1.7542,
         "halfWidth": 0.02643,
         "halfHeight": 0.01289,
         "iris": 0.00924,
         "irisX": -0.03932,
-        "irisY": 1.756
+        "irisY": 1.756,
+        "lid": {
+          "x": [
+            -0.0575,
+            -0.0235
+          ],
+          "y": [
+            1.7564,
+            1.7535
+          ],
+          "upper": [
+            0.00524,
+            0.00317,
+            0.01372,
+            0.01426
+          ],
+          "lower": [
+            -0.00674,
+            0.00357,
+            -0.01986,
+            -0.01559
+          ],
+          "lashes": 0.00212
+        }
       },
       {
-        "x": 0.04039,
-        "y": 1.75621,
+        "x": 0.0405,
+        "y": 1.7542,
         "halfWidth": 0.02578,
         "halfHeight": 0.01268,
         "iris": 0.00924,
         "irisX": 0.03923,
-        "irisY": 1.75599
+        "irisY": 1.75599,
+        "lid": {
+          "x": [
+            0.0235,
+            0.0575
+          ],
+          "y": [
+            1.7535,
+            1.7564
+          ],
+          "upper": [
+            0.00524,
+            -0.00317,
+            0.01372,
+            -0.01426
+          ],
+          "lower": [
+            -0.00674,
+            -0.00357,
+            -0.01986,
+            0.01559
+          ],
+          "lashes": 0.00212
+        }
       }
     ],
     "brows": [
@@ -334,7 +518,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75383,
       "jointY": 1.6625
     },
-    "irisLuminance": 0.33087,
+    "irisLuminance": 0.36687,
     "browLuminance": 0.4328,
     "skinLuminance": 0.81655,
     "lipLuminance": 0.57384,
@@ -365,22 +549,68 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     "frontZ": -0.04074,
     "eyes": [
       {
-        "x": -0.04469,
-        "y": 1.75316,
+        "x": -0.0445,
+        "y": 1.75231,
         "halfWidth": 0.03158,
         "halfHeight": 0.01977,
         "iris": 0.01182,
         "irisX": -0.04282,
-        "irisY": 1.75409
+        "irisY": 1.75409,
+        "lid": {
+          "x": [
+            -0.0642,
+            -0.0248
+          ],
+          "y": [
+            1.7577,
+            1.748
+          ],
+          "upper": [
+            0.00761,
+            0.00395,
+            0.01607,
+            -0.01575
+          ],
+          "lower": [
+            -0.00869,
+            0.00928,
+            -0.03713,
+            0.03729
+          ],
+          "lashes": 0.00448
+        }
       },
       {
-        "x": 0.04447,
-        "y": 1.75469,
+        "x": 0.0445,
+        "y": 1.75231,
         "halfWidth": 0.0318,
         "halfHeight": 0.01998,
         "iris": 0.01182,
         "irisX": 0.04254,
-        "irisY": 1.75411
+        "irisY": 1.75411,
+        "lid": {
+          "x": [
+            0.0248,
+            0.0642
+          ],
+          "y": [
+            1.748,
+            1.7577
+          ],
+          "upper": [
+            0.00761,
+            -0.00395,
+            0.01607,
+            0.01575
+          ],
+          "lower": [
+            -0.00869,
+            -0.00928,
+            -0.03713,
+            -0.03729
+          ],
+          "lashes": 0.00448
+        }
       }
     ],
     "brows": [
@@ -421,7 +651,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75673,
       "jointY": 1.64766
     },
-    "irisLuminance": 0.32804,
+    "irisLuminance": 0.33399,
     "browLuminance": 0.31386,
     "skinLuminance": 0.79524,
     "lipLuminance": 0.51127,
@@ -452,22 +682,68 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     "frontZ": -0.04074,
     "eyes": [
       {
-        "x": -0.04404,
-        "y": 1.75515,
+        "x": -0.0442,
+        "y": 1.75283,
         "halfWidth": 0.02857,
         "halfHeight": 0.01676,
         "iris": 0.01182,
         "irisX": -0.04185,
-        "irisY": 1.75483
+        "irisY": 1.75483,
+        "lid": {
+          "x": [
+            -0.0628,
+            -0.0256
+          ],
+          "y": [
+            1.756,
+            1.75
+          ],
+          "upper": [
+            0.00753,
+            0.00357,
+            0.02248,
+            0.00288
+          ],
+          "lower": [
+            -0.00788,
+            0.00557,
+            -0.02763,
+            -0.00666
+          ],
+          "lashes": 0.00405
+        }
       },
       {
-        "x": 0.04426,
-        "y": 1.75502,
+        "x": 0.0442,
+        "y": 1.75283,
         "halfWidth": 0.02836,
         "halfHeight": 0.01676,
         "iris": 0.01182,
         "irisX": 0.04213,
-        "irisY": 1.75485
+        "irisY": 1.75485,
+        "lid": {
+          "x": [
+            0.0256,
+            0.0628
+          ],
+          "y": [
+            1.75,
+            1.756
+          ],
+          "upper": [
+            0.00753,
+            -0.00357,
+            0.02248,
+            -0.00288
+          ],
+          "lower": [
+            -0.00788,
+            -0.00557,
+            -0.02763,
+            0.00666
+          ],
+          "lashes": 0.00405
+        }
       }
     ],
     "brows": [
@@ -508,7 +784,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75673,
       "jointY": 1.64766
     },
-    "irisLuminance": 0.25172,
+    "irisLuminance": 0.27786,
     "browLuminance": 0.42085,
     "skinLuminance": 0.79569,
     "lipLuminance": 0.63182,
@@ -539,22 +815,68 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     "frontZ": -0.04074,
     "eyes": [
       {
-        "x": -0.04426,
-        "y": 1.75424,
+        "x": -0.04425,
+        "y": 1.75206,
         "halfWidth": 0.02857,
         "halfHeight": 0.01826,
         "iris": 0.01268,
         "irisX": -0.04203,
-        "irisY": 1.75254
+        "irisY": 1.75254,
+        "lid": {
+          "x": [
+            -0.0633,
+            -0.0252
+          ],
+          "y": [
+            1.7527,
+            1.7507
+          ],
+          "upper": [
+            0.01058,
+            0.00596,
+            0.02865,
+            -0.03938
+          ],
+          "lower": [
+            -0.00985,
+            0.00414,
+            -0.06056,
+            -0.05363
+          ],
+          "lashes": 0.00405
+        }
       },
       {
-        "x": 0.04469,
-        "y": 1.75365,
+        "x": 0.04425,
+        "y": 1.75206,
         "halfWidth": 0.02836,
         "halfHeight": 0.01826,
         "iris": 0.01268,
         "irisX": 0.04241,
-        "irisY": 1.75251
+        "irisY": 1.75251,
+        "lid": {
+          "x": [
+            0.0252,
+            0.0633
+          ],
+          "y": [
+            1.7507,
+            1.7527
+          ],
+          "upper": [
+            0.01058,
+            -0.00596,
+            0.02865,
+            0.03938
+          ],
+          "lower": [
+            -0.00985,
+            -0.00414,
+            -0.06056,
+            0.05363
+          ],
+          "lashes": 0.00405
+        }
       }
     ],
     "brows": [
@@ -595,7 +917,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75673,
       "jointY": 1.64766
     },
-    "irisLuminance": 0.33203,
+    "irisLuminance": 0.33564,
     "browLuminance": 0.46886,
     "skinLuminance": 0.79569,
     "lipLuminance": 0.64188,
@@ -626,22 +948,68 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
     "frontZ": -0.04074,
     "eyes": [
       {
-        "x": -0.04447,
-        "y": 1.75162,
+        "x": -0.04435,
+        "y": 1.75177,
         "halfWidth": 0.02943,
         "halfHeight": 0.02191,
         "iris": 0.01396,
         "irisX": -0.04239,
-        "irisY": 1.7513
+        "irisY": 1.7513,
+        "lid": {
+          "x": [
+            -0.0638,
+            -0.0249
+          ],
+          "y": [
+            1.7525,
+            1.7485
+          ],
+          "upper": [
+            0.01446,
+            0.00565,
+            0.06296,
+            -0.00715
+          ],
+          "lower": [
+            -0.01192,
+            0.00441,
+            -0.0595,
+            -0.04031
+          ],
+          "lashes": 0.00405
+        }
       },
       {
-        "x": 0.04447,
-        "y": 1.75149,
+        "x": 0.04435,
+        "y": 1.75177,
         "halfWidth": 0.02879,
         "halfHeight": 0.02256,
         "iris": 0.01396,
         "irisX": 0.0423,
-        "irisY": 1.75131
+        "irisY": 1.75131,
+        "lid": {
+          "x": [
+            0.0249,
+            0.0638
+          ],
+          "y": [
+            1.7485,
+            1.7525
+          ],
+          "upper": [
+            0.01446,
+            -0.00565,
+            0.06296,
+            0.00715
+          ],
+          "lower": [
+            -0.01192,
+            -0.00441,
+            -0.0595,
+            0.04031
+          ],
+          "lashes": 0.00405
+        }
       }
     ],
     "brows": [
@@ -682,7 +1050,7 @@ export const FACE_MODEL_LANDMARKS: Readonly<Record<FaceId, FaceLandmarks>> = {
       "eyeY": 1.75673,
       "jointY": 1.64766
     },
-    "irisLuminance": 0.3273,
+    "irisLuminance": 0.32613,
     "browLuminance": 0.49127,
     "skinLuminance": 0.79569,
     "lipLuminance": 0.61922,

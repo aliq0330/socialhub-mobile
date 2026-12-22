@@ -47,6 +47,10 @@ The owner: faces "simple, pale", dirt at the ears, visible joins; clothes withou
 - **Heads:** one of ten whole heads (`assets/avatars/heads/`, about 14,700 triangles) on a body that ends at the collar (`assets/avatars/bodies/`). Skull,
   ears, face and neck are one surface, so the old seams and the dark specks at the ears are gone. Built by `tools/avatars/heads/` (README there).
 - **Skin and eyes:** `runtime/studioShade.ts` and `faceLook.ts`: warm light through the skin, a soft sheen, wet eyes; the avatar blinks (`engine/blink.ts`).
+- **Lids (corrected the same day):** a blink is drawn by the head's shader, not by moving the mesh: the eyeball stays, a lid of plain skin comes down along
+  the painted curves (`EyeLid` in `engine/faceLandmarks.ts`, `lidHeight`) and carries the lashes. Pulling the skin down smeared the painted crease and
+  lashes over the eye in ragged stripes. The curves are marked by hand per eye (`tools/avatars/heads/lids.json`), because the lashes are as dark as the
+  top of the iris and the guess from the colours ran through skin or iris. Ball and lid are lit as one smooth form fitted to the head, not by the triangles.
 - **Sliders:** eyes, mouth and face shape move the geometry (`faceTargets`, `faceDeform`); brows and colours are paint. The ends of the shape sliders
   are milder than before (chin 9.5 mm instead of 15, face width 10 % instead of 14, jaw 17 % instead of 24): at the old ends the chin folded.
 - **Clothes:** all garments went through `tools/avatars/polish/`: smooth hems, round bends, soft folds; metal, leather and cloth shine differently (`_SURFACE`).
@@ -57,7 +61,7 @@ The owner: faces "simple, pale", dirt at the ears, visible joins; clothes withou
 - **Robes (monk, king, wizard):** one sheet of cloth from the belt to the hem with its own painted picture, instead of pleats that came through each other
   in a run. **Hooded jackets:** a new lining that follows the neck, no folds under the arms. **Brown boots:** closed under the rim.
 - **Known:** a robe worn with low shoes instead of its boots shows an uneven end of the ankle for a moment in a full run (not in the costumes).
-- **Not verified:** everything here on a phone (attributes `_SURFACE` / `_BLINK`, cape cost with several players, memory).
+- **Not verified:** everything here on a phone (the attribute `_SURFACE`, the lids' shader, cape cost with several players, memory).
 
 ## Face models (added 2026-12-22)
 Each body has five faces: the one it was made with ("Orijinal", no id) and four models: man `male_soft`, `male_sharp`, `male_stubble`, `male_slim`;
