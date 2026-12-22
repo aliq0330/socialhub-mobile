@@ -1170,6 +1170,14 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1557/1557**; `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (329 uyarı). **Görsel:** her parça ve 20 kombin beş klipte; ayrıca web sürümünde gerçek Karakter ekranında tıklanarak giydirildi (iki beden, eski kazaklar ve montla birlikte), konsolda hata yok.
 - **Doğrulanmadı:** telefon / Expo Go (sıkıştırılmış ağlar ve kesme resimleri dahil), kalabalık odada kare hızı, ilk güncellemenin indirme süresi, "CC BY" yazıp sürüm belirtmeyen dosyaların sürümü. **Bilinen sınırlar:** etek otururken bacakla gerilir, uzun saç sallanmaz, kısa kolda kol çok açılınca koltuk altında ince ten izi görülebilir.
 
+## 10cd. Eşya, kostüm ve oyun içi mağazalar: "Pasaj" tasarım tuvali (2026-12-22, dal `claude/cool-cerf-a2ggpw`, sahibin isteği: "Uygulama içi esya kostum oyun içi mağazaları ... ultra premium olacak şekilde tuvale yap ve göster")
+- **Durum:** tuval tamam, **uygulamaya geçilmedi** (kod değişmedi; yalnız bu kayıt eklendi). Tuval: "SocialHub mağazaları: ultra premium" (https://claude.ai/artifact/UbVYM6tANebPTtbEP82xn4, yalnız sahibine açık).
+- **Yapılan (18 pano, 390 genişlik):** "Pasaj" girişi (5 dükkân vitrini), Kostüm, Eşya, Garaj (Racing), Okey salonu, Nightfall; satın alma yolu: Ürün, Deneme odası, Onay, Senin oldu, Göksel kanatlar, Coin yetmiyor, Hediye, Dolabım; açık tema: Kostüm, Onay, Coin yetmiyor, Dolabım. Ürün görselleri uygulamanın kendi 3D modellerinden çekildi (stok fotoğraf yok); çekim betikleri depoya konmadı.
+- **Etkileşimli:** puf mont ve kanat 18 karede çevrilir; Deneme odasında 4 üst x 3 alt x kanat birleşir ve toplam hesaplanır; Garaj'da 7 boya x 3 jant; Okey'de taş, ıstaka, çuha; Nightfall'da 6 silah; çerçeve, kategori ve Dolabım seçimleri.
+- **Gerçek veri (migration/i18n'den):** kıyafet adları, araç/boya/jant/neon/çerçeve/rozet fiyat ve koşulları, unvanlar, görev ödülleri. **Örnek:** kıyafet, hazır takım ve kanat fiyatları; oyuncu adları, bakiye, seviyeler. **Yeni öneri, sistemde yok:** Okey taş takımı/ıstaka/çuha, Nightfall kaplamaları ve "Gece birliği" paketi, arkadaşa parça hediye etme.
+- **Doğrulandı:** panolar masaüstü Chromium'da (390 px) tek tek görüldü, 9 panodaki seçimler denendi; tuval yerleşimi kontrol edildi. **Doğrulanmadı:** yüklenen görsellerin tuvalin kendisindeki görünümü (kontrol ortamı yüklemeleri göstermiyor), telefon. `tsc`/`npm test` çalıştırılmadı (kod değişmedi).
+- **Sonraki adım:** sahibin onayı ve seçtiği ekranlar; kıyafet/kanat satışı için fiyat ve sahiplik kaydı (coin yalnız sunucuda, RULES.md L) ayrı iş.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-22 (yirmi dokuzuncu kayıt)
 - **Görev:** 80 ücretsiz kıyafet ve saç (bölüm 10cc).
