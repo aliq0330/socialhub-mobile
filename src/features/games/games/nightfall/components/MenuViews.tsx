@@ -41,7 +41,7 @@ const createStyles = (t: Theme) => ({
   card: { padding: t.spacing.lg, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary, gap: t.spacing.sm },
 });
 
-export type MenuPage = 'home' | 'practice' | 'loadout' | 'settings' | 'career' | 'howto';
+export type MenuPage = 'home' | 'practice' | 'loadout' | 'settings' | 'layout' | 'career' | 'howto';
 
 // ---------------------------------------------------------------- Main menu
 

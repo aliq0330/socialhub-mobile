@@ -10,9 +10,9 @@ import type { WeaponId } from '../engine/weapons.ts';
 import { CLIPS_GLB, SOLDIERS, WEAPON_GLB } from './assetFiles.ts';
 import type { SoldierId } from './assetFiles.ts';
 import { bake } from './baked.ts';
-import { GRIPS, reloadStep } from './grips.ts';
-import { closeHand, makeHand, placeOf, reach, refresh, refreshDown, turnBone, turnHand } from './limbs.ts';
-import type { Hand } from './limbs.ts';
+import { GRIPS, gripHand, reloadStep, supportHand } from './grips.ts';
+import { closeHand, leanTo, makeArm, placeOf, poseArm, reach, refresh, refreshDown, turnBone, wristFor } from './limbs.ts';
+import type { Arm, Hand } from './limbs.ts';
 import { posedNow, poseEvery } from './poseRate.ts';
 import { makeRig } from './rig.ts';
 import type { Rig } from './rig.ts';
@@ -57,6 +57,8 @@ const CLIP_HIPS = 0.9281;
 /** Ground speed of each clip at normal rate, m/s (clips.json). */
 const CLIP_SPEED: Partial<Record<Clip, number>> = { Walk: 1.32, Run: 3.26, Sprint: 6.39, WalkBack: 0.81, CrouchWalk: 1.55 };
 type Clip = 'Stand' | 'Walk' | 'Run' | 'Sprint' | 'WalkBack' | 'Crouch' | 'CrouchWalk' | 'DeathBack' | 'DeathFront';
+/** The bones that hold a soldier upright, hips first. */
+const BACK = ['Spine', 'Spine1', 'Spine2', 'Neck', 'Head'] as const; // i18n-ignore: bone names
 /** Beyond this distance (metres) the light mesh is used; closer on the two lowest settings. */
 const NEAR = 16;
 const NEAR_CHEAP = 9;
@@ -77,6 +79,9 @@ const mat4 = new THREE.Matrix4();
 const box = new THREE.Sphere();
 const frustum = new THREE.Frustum();
 const camPos = new THREE.Vector3();
+const facing = new THREE.Quaternion();
+const bent = new THREE.Quaternion();
+const part = new THREE.Quaternion();
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
@@ -93,7 +98,9 @@ interface Soldier {
   actions: Map<string, THREE.AnimationAction>;
   current: Clip | null;
   bones: Record<string, THREE.Object3D | undefined>;
-  hands: { L: Hand | null; R: Hand | null };
+  arms: { L: Arm | null; R: Arm | null };
+  /** How the back, neck and head are turned on a soldier who stands upright and looks ahead. */
+  upright: Map<THREE.Object3D, THREE.Quaternion>;
   lod: [THREE.Object3D | undefined, THREE.Object3D | undefined];
   weapon: THREE.Object3D | null;
   weaponId: WeaponId | null;
@@ -117,6 +124,8 @@ interface Soldier {
   air: number;
   reloadT: number;
   work: number;
+  /** Seconds this soldier has been drawn. */
+  clock: number;
   frame: number;
   /** Frames since the last pose, the time they took, and where the soldier stood then. */
   waited: number;
@@ -245,7 +254,12 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     });
     root.position.set(0, 0, 0);
     root.updateMatrixWorld(true);
-    const hands = { L: makeHand(bones, 'Left'), R: makeHand(bones, 'Right') };
+    const arms = { L: makeArm(bones, 'Left'), R: makeArm(bones, 'Right') };
+    const upright = new Map<THREE.Object3D, THREE.Quaternion>();
+    for (const n of BACK) {
+      const b = bones[n];
+      if (b) upright.set(b, b.getWorldQuaternion(new THREE.Quaternion()));
+    }
     const mixer = new THREE.AnimationMixer(root);
     const actions = new Map<string, THREE.AnimationAction>();
     for (const clip of t.clips) {
@@ -263,11 +277,11 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     shadow.renderOrder = 1;
     group.add(root, shadow, mark);
     return {
-      id, root, rig: makeRig(root, [bones.Head, bones.LeftHand, bones.RightHand]), mixer, actions, current: null, bones, hands,
+      id, root, rig: makeRig(root, [bones.Head, bones.LeftHand, bones.RightHand]), mixer, actions, current: null, bones, arms, upright,
       lod: [root.getObjectByName('lod0'), root.getObjectByName('lod1')],
       weapon: null, weaponId: null, weaponHeld: -1, drop: null, mark, shadow,
       seen: true, unseen: 0, dead: false, legYaw: 0, ready: 1, flinch: 0, flinchSide: 0, recoil: 0, wasFire: false,
-      lastY: Number.NaN, vy: 0, air: 0, reloadT: -1, work: 0, frame: 0,
+      lastY: Number.NaN, vy: 0, air: 0, reloadT: -1, work: 0, clock: 0, frame: 0,
       waited: 99, owed: 0, posedAt: new THREE.Vector3(), grip: [-1, -1],
     };
   }
@@ -383,7 +397,7 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
       play(s, clip);
       const a = s.actions.get(clip);
       const own = CLIP_SPEED[clip];
-      if (a) a.timeScale = own ? clamp(speed / own, 0.5, clip === 'WalkBack' ? 2.4 : 1.9) * (back && clip !== 'WalkBack' ? -1 : 1) : 1;
+      if (a) a.timeScale = own ? clamp(speed / own, 0.5, clip === 'WalkBack' ? 2.4 : 1.9) * (back && clip !== 'WalkBack' ? -1 : 1) : clip === 'Stand' ? 0 : 1;
     }
     s.legYaw += wrap(legTarget - s.legYaw) * Math.min(1, dt * 9);
     // Vertical speed from the snapshots; a big step is a respawn or a stair, not a jump.
@@ -402,6 +416,7 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     if (alive && v.flags & PF.RELOAD) s.reloadT = s.reloadT < 0 ? 0 : s.reloadT + dt;
     else s.reloadT = -1;
     s.frame++;
+    s.clock += dt;
 
     const flat = 1 - s.air * 0.6;
     s.shadow.position.set(v.x, v.y + 0.02, v.z);
@@ -419,36 +434,44 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     }
     s.waited = 0;
     s.posedAt.copy(s.root.position);
-    s.mixer.update(s.owed);
+    s.rig.animate(s.mixer, s.owed);
     s.owed = 0;
     fwd.set(-Math.sin(v.yaw), 0, -Math.cos(v.yaw));
     right.set(Math.cos(v.yaw), 0, -Math.sin(v.yaw));
     const B = s.bones;
-    // The chest leans into the aim; a hit jerks it back. The head keeps looking along the aim, cheek toward the stock.
-    const lean = v.pitch * 0.5 - 0.06 * s.ready + s.flinch * 0.28 - s.work * 0.35;
-    const cheek = (s.weaponId && GRIPS[s.weaponId].butt ? 0.32 : 0) * s.ready;
+    // The clip moves the legs and hips; the back, the neck and the head stand where the aim wants them. They are told where to point, never
+    // turned a little further, so whatever a clip does up there (looking around, swaying) cannot take the weapon off the target.
+    const long = s.weaponId !== null && GRIPS[s.weaponId].butt !== null;
+    const blade = (long ? 0.42 : 0.08) * s.ready * (1 - s.work);
+    const breath = Math.sin(s.clock * 1.7 + id) * 0.012 * (1 - Math.min(1, speed));
+    const lean = v.pitch * 0.55 - 0.05 * s.ready - (low ? 0.16 : 0) - Math.min(0.14, speed * 0.022) + breath + s.flinch * 0.22 - s.work * 0.45;
+    const hold = low ? 1 : 0.45 + 0.55 * s.ready;
+    facing.copy(s.root.quaternion);
     // From the hips up to the head and the hands, each bone turned while its parent is already in place.
     for (const b of s.rig.chain) {
-      if (alive) {
-        if (b === B.Hips) turnBone(b, up, s.legYaw);
-        else if (b === B.Spine) turnBone(b, up, -s.legYaw);
-        else if (b === B.Spine1) turnBone(b, right, lean * 0.5);
-        else if (b === B.Spine2) {
-          turnBone(b, right, lean * 0.5);
-          turnBone(b, up, -cheek + s.flinch * s.flinchSide);
-        } else if (b === B.Head) {
-          turnBone(b, up, cheek);
-          turnBone(b, right, v.pitch * 0.4 - s.work * 0.4 - (s.reloadT >= 0 ? 0.3 : 0));
-        }
+      const rest = alive ? s.upright.get(b) : undefined;
+      if (!rest) {
+        if (alive && b === B.Hips) turnBone(b, up, s.legYaw);
+        refresh(b);
+        continue;
       }
-      refresh(b);
+      if (b === B.Neck || b === B.Head) {
+        // Eyes on the target; behind a stock the head comes down to it.
+        const nod = v.pitch * (b === B.Head ? 0.95 : 0.75) - s.work * 0.75 - (s.reloadT >= 0 ? 0.3 : 0) + s.flinch * 0.15 - (long ? 0.12 * s.ready : 0);
+        bent.setFromAxisAngle(right, nod).multiply(facing);
+        if (long && b === B.Head) bent.premultiply(part.setFromAxisAngle(fwd, 0.16 * s.ready));
+      } else {
+        const k = b === B.Spine ? 0.3 : b === B.Spine1 ? 0.65 : 1;
+        bent.setFromAxisAngle(right, lean * k).premultiply(part.setFromAxisAngle(up, (-blade + s.flinch * s.flinchSide * 0.6) * k)).multiply(facing);
+      }
+      leanTo(b, bent.multiply(rest), b === B.Head ? 0.97 : b === B.Neck ? 0.6 : (b === B.Spine ? 0.5 : b === B.Spine1 ? 0.75 : 1) * hold);
     }
     if (alive) {
       if (s.air > 0.02) tuck(s);
       holdWeapon(s, v);
-    } else if (s.weapon && s.hands.R) {
-      if (!s.drop) s.drop = new THREE.Matrix4().copy(s.hands.R.bone.matrixWorld).invert().multiply(s.weapon.matrixWorld);
-      mat4.multiplyMatrices(s.hands.R.bone.matrixWorld, s.drop).decompose(s.weapon.position, s.weapon.quaternion, s.weapon.scale);
+    } else if (s.weapon && s.arms.R) {
+      if (!s.drop) s.drop = new THREE.Matrix4().copy(s.arms.R.hand.bone.matrixWorld).invert().multiply(s.weapon.matrixWorld);
+      mat4.multiplyMatrices(s.arms.R.hand.bone.matrixWorld, s.drop).decompose(s.weapon.position, s.weapon.quaternion, s.weapon.scale);
       if (s.weapon.position.y < v.y + 0.06) s.weapon.position.y = v.y + 0.06;
     }
     s.rig.finish();
@@ -480,30 +503,32 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
 
   function holdWeapon(s: Soldier, v: RemoteView): void {
     const B = s.bones;
-    const { L, R } = s.hands;
-    if (!L || !R || !B.RightArm || !B.RightForeArm || !B.LeftArm || !B.LeftForeArm || !B.Spine2) return;
+    const { L, R } = s.arms;
+    if (!L || !R || !B.Spine2 || !B.Head) return;
     // Free hands (grenade, bomb): in front of the chest; on the bomb while planting or defusing.
     if (!s.weapon || !s.weaponId || s.work > 0.5) {
-      const reachOut = 0.34 + s.work * 0.12;
-      const down = 0.22 + s.work * 0.42;
+      const reachOut = 0.36 + s.work * 0.1;
+      const down = 0.12 + s.work * 0.42;
       placeOf(B.Spine2, v2);
-      for (const [h, sgn, u, l] of [[R, 1, B.RightArm, B.RightForeArm], [L, -1, B.LeftArm, B.LeftForeArm]] as const) {
-        v1.copy(v2).addScaledVector(fwd, reachOut).addScaledVector(right, sgn * 0.12).addScaledVector(up, -down + s.work * Math.sin(s.frame * 0.35 + sgn) * 0.02);
+      for (const [m, sgn] of [[R, 1], [L, -1]] as const) {
+        v1.copy(v2).addScaledVector(fwd, reachOut).addScaledVector(right, sgn * 0.13).addScaledVector(up, -down + s.work * Math.sin(s.clock * 9 + sgn) * 0.02);
         pole.set(0, -1, 0).addScaledVector(right, sgn * 0.7);
-        reach(u, l, h.bone, v1, pole);
-        turnHand(h, v3.copy(fwd).addScaledVector(up, -0.3 - s.work), wUp.copy(right).multiplyScalar(-sgn).addScaledVector(up, -s.work));
-        grip(s, h, h === L ? 0 : 1, 0.7, 0.6, 0.5);
+        fingersTo.copy(fwd).addScaledVector(up, 0.15 - s.work * 1.1).addScaledVector(right, -sgn * 0.35);
+        palmTo.copy(right).multiplyScalar(-sgn).addScaledVector(up, -s.work);
+        poseArm(m, v1, pole, fingersTo, palmTo);
+        grip(s, m.hand, m === L ? 0 : 1, 0.6, 0.5, 0.5);
       }
       return;
     }
     const g = GRIPS[s.weaponId];
     const def = WEAPONS[s.weaponId];
+    const melee = def.cls === 'melee';
     const rl = reloadStep(s.reloadT >= 0 ? Math.min(0.99, s.reloadT / Math.max(0.5, def.reload || 1.6)) : -1);
     // Barrel direction: along the aim, or down across the body when running.
     const relax = 1 - s.ready;
-    const pitch = v.pitch * s.ready - relax * 0.55 - rl.lean * 0.15 + s.recoil * 0.03;
+    const pitch = v.pitch * s.ready - relax * 0.55 - rl.lean * 0.15 + s.recoil * 0.03 + (melee ? 0.3 * s.ready : 0);
     aim.copy(fwd).multiplyScalar(Math.cos(pitch)).addScaledVector(up, Math.sin(pitch));
-    aim.addScaledVector(right, -relax * 0.75 - rl.lean * 0.12).normalize();
+    aim.addScaledVector(right, -relax * 0.75 - rl.lean * 0.12 - (melee ? 0.35 : 0)).normalize();
     wRight.crossVectors(aim, up).normalize();
     wUp.crossVectors(wRight, aim);
     const roll = rl.lean * 0.5 + relax * 0.25;
@@ -511,45 +536,48 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     wUp.multiplyScalar(Math.cos(roll)).addScaledVector(wRight, -Math.sin(roll)).normalize();
     wRight.multiplyScalar(Math.cos(roll)).addScaledVector(v1, Math.sin(roll)).normalize();
     const origin = v2;
-    placeOf(B.RightArm, origin);
+    placeOf(R.upper, origin);
     if (g.butt) {
       // Stock in the shoulder; carried a little lower and in front when running.
-      origin.addScaledVector(right, -0.055 - relax * 0.02).addScaledVector(up, 0.055 - relax * 0.17).addScaledVector(fwd, 0.05 + relax * 0.1);
-      origin.addScaledVector(aim, g.butt[2] - s.recoil * 0.025).addScaledVector(wUp, -g.butt[1]);
-    } else if (def.cls === 'melee') {
-      origin.addScaledVector(right, -0.05).addScaledVector(up, -0.24 + (v.flags & PF.FIRE ? 0.15 : 0)).addScaledVector(fwd, 0.3 + (v.flags & PF.FIRE ? 0.18 : 0));
+      origin.addScaledVector(right, -0.055 - relax * 0.02).addScaledVector(up, 0.075 - relax * 0.19).addScaledVector(fwd, 0.05 + relax * 0.1);
+      origin.addScaledVector(aim, g.butt[2] - s.recoil * 0.025).addScaledVector(wUp, -g.butt[1]).addScaledVector(wRight, -g.butt[0]);
+    } else if (melee) {
+      const stab = v.flags & PF.FIRE ? 1 : 0;
+      origin.addScaledVector(right, -0.07).addScaledVector(up, -0.17 + stab * 0.15).addScaledVector(fwd, 0.36 + stab * 0.14);
     } else {
-      origin.addScaledVector(right, -0.15).addScaledVector(up, -0.01 - relax * 0.25).addScaledVector(fwd, -0.02).addScaledVector(aim, 0.46 - relax * 0.16 - s.recoil * 0.03);
+      // A pistol: both arms out, the sights in front of the eyes; low before the belt when running.
+      placeOf(B.Head, v1);
+      v1.addScaledVector(up, 0.035).addScaledVector(aim, 0.5 - s.recoil * 0.03);
+      origin.addScaledVector(right, -0.15).addScaledVector(up, -0.26).addScaledVector(aim, 0.3);
+      origin.lerp(v1, s.ready * (1 - rl.lean * 0.3));
     }
     mat4.makeBasis(wRight, wUp, v1.copy(aim).negate());
     s.weapon.quaternion.setFromRotationMatrix(mat4);
     s.weapon.position.copy(origin);
     refresh(s.weapon);
-    // Right hand: on the pistol grip, fingers forward around it, palm to the left.
+    // Right hand on the grip.
     const weapon = s.weapon.matrixWorld;
-    const f = fingersTo.copy(aim).addScaledVector(wUp, def.cls === 'melee' ? -0.1 : -0.45).normalize();
-    const palm = palmTo.copy(wRight).negate();
-    v1.set(g.right[0], g.right[1], g.right[2]).applyMatrix4(weapon).addScaledVector(f, -0.085).addScaledVector(palm, -0.028);
-    reach(B.RightArm, B.RightForeArm, R.bone, v1, pole.set(0, -1, 0).addScaledVector(right, 0.75).addScaledVector(fwd, -0.2));
-    turnHand(R, f, palm);
-    grip(s, R, 1, 1, s.recoil > 0.1 ? 0.8 : 0.5, 0.8);
-    // Left hand: under the front, around the other hand (pistol), or away with the magazine.
-    if (def.cls === 'melee') {
-      placeOf(B.Spine2, v1).addScaledVector(fwd, 0.3).addScaledVector(right, -0.18).addScaledVector(up, -0.12);
-      reach(B.LeftArm, B.LeftForeArm, L.bone, v1, pole.set(0, -1, 0).addScaledVector(right, -0.7));
-      turnHand(L, f.copy(fwd).addScaledVector(up, 0.8), palm.copy(right));
-      grip(s, L, 0, 0.6, 0.6, 0.4);
+    const f = fingersTo;
+    const palm = palmTo;
+    gripHand(g.tilt, aim, wUp, wRight, f, palm);
+    wristFor(R.hand, v1.set(g.right[0], g.right[1], g.right[2]).applyMatrix4(weapon), f, palm, g.half);
+    poseArm(R, v1, pole.set(0, -1, 0).addScaledVector(right, 0.75).addScaledVector(fwd, -0.2), f, palm);
+    grip(s, R.hand, 1, 1, melee ? 1 : s.recoil > 0.1 ? 0.75 : 0.45, 0.8);
+    // Left hand: carries the front, closes around the other hand (pistol), or goes for the magazine.
+    if (melee) {
+      placeOf(B.Spine2, v1).addScaledVector(fwd, 0.34).addScaledVector(right, -0.14).addScaledVector(up, 0.02);
+      f.copy(fwd).multiplyScalar(0.5).addScaledVector(up, 0.8).addScaledVector(right, 0.35);
+      palm.copy(right).addScaledVector(fwd, 0.3);
+      poseArm(L, v1, pole.set(0, -1, 0).addScaledVector(right, -0.7), f, palm);
+      grip(s, L.hand, 0, 0.75, 0.75, 0.5);
       return;
     }
-    const pistol = !g.butt;
-    f.copy(aim).multiplyScalar(pistol ? 0.8 : 0.85).addScaledVector(wRight, pistol ? 0.35 : 0.42).addScaledVector(wUp, pistol ? -0.35 : 0.12).normalize();
-    palm.copy(pistol ? wRight : wUp).addScaledVector(pistol ? wUp : wRight, 0.25).normalize();
-    v1.set(g.left[0] + (g.mag[0] - g.left[0]) * rl.mag, g.left[1] + (g.mag[1] - g.left[1]) * rl.mag, g.left[2] + (g.mag[2] - g.left[2]) * rl.mag);
-    v1.applyMatrix4(weapon).addScaledVector(f, -0.085).addScaledVector(palm, -0.028);
+    supportHand(!g.butt, aim, wUp, wRight, f, palm);
+    v1.set(g.left[0] + (g.mag[0] - g.left[0]) * rl.mag, g.left[1] + (g.mag[1] - g.left[1]) * rl.mag, g.left[2] + (g.mag[2] - g.left[2]) * rl.mag).applyMatrix4(weapon);
+    wristFor(L.hand, v1, f, palm, g.butt ? 0 : g.half + 0.013);
     v1.addScaledVector(up, -rl.down * 0.32).addScaledVector(fwd, -rl.down * 0.12);
-    reach(B.LeftArm, B.LeftForeArm, L.bone, v1, pole.set(0, -1, 0).addScaledVector(right, -0.65));
-    turnHand(L, f, palm);
-    grip(s, L, 0, 0.8, 0.8, 0.5);
+    poseArm(L, v1, pole.set(0, -1, 0).addScaledVector(right, -0.55), f, palm);
+    grip(s, L.hand, 0, 0.85, 0.8, 0.6);
   }
 
   function endFrame(): void {

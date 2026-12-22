@@ -51,7 +51,7 @@ function ToggleRow({ title, value, onChange, disabled }: { title: string; value:
   return <ListRow title={title} chevron={false} disabled={disabled} trailing={<Toggle value={value} onValueChange={onChange} disabled={disabled} accessibilityLabel={title} />} />;
 }
 
-export function SettingsPanel({ initial = 'graphics' }: { initial?: Section }) {
+export function SettingsPanel({ initial = 'graphics', onEditLayout }: { initial?: Section; /** Opens the button arrangement screen. */ onEditLayout?: () => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const s = useNightfallSettings((st) => st.settings);
@@ -163,6 +163,11 @@ export function SettingsPanel({ initial = 'graphics' }: { initial?: Section }) {
 
       {section === 'controls' ? (
         <View style={styles.block}>
+          {onEditLayout ? (
+            <ListGroup>
+              <ListRow title={t('nightfall.layout.open')} subtitle={t('nightfall.layout.openHint')} icon="move" onPress={onEditLayout} />
+            </ListGroup>
+          ) : null}
           <ListGroup title={t('nightfall.settings.sections.controls')}>
             <SliderRow label={t('nightfall.settings.lookSensitivity')} value={c.lookSensitivity} lo={0.2} hi={3} step={0.05} text={mult(c.lookSensitivity)} onChange={(v) => ctl({ lookSensitivity: v })} />
             <SliderRow label={t('nightfall.settings.adsSensitivity')} value={c.adsSensitivity} lo={0.2} hi={1.5} step={0.05} text={mult(c.adsSensitivity)} onChange={(v) => ctl({ adsSensitivity: v })} />

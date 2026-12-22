@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useReducer, useRef } from 'react';
+import { memo, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import Svg, { Circle, Defs, Line, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
@@ -12,6 +12,7 @@ import { useWorn } from '@/features/rewards';
 import { CROSSHAIRS } from '../skins.ts';
 import { CrossArt } from './CrossArt';
 import { nowMs, useNightfallNet } from '../client/net.ts';
+import type { Place, Places } from '../client/layout.ts';
 import type { CrosshairColor } from '../client/settingsModel.ts';
 import type { Team } from '../engine/map.ts';
 import { mapById, type MapDef } from '../engine/map.ts';
@@ -56,11 +57,22 @@ interface Props {
   fovDeg: number;
   crosshairColor: CrosshairColor;
   crosshairSize: number;
-  showMinimap: boolean;
   showFps: boolean;
-  /** Space kept free at the bottom for the touch controls. */
-  bottomInset: number;
-  topInset: number;
+  /** Where the panels sit (client/layout.ts). */
+  places: Places;
+}
+
+/** One panel at its place; what is in it leans to the side of the screen it is on. */
+function Panel({ place: p, down, children }: { place: Place; down?: boolean; children: ReactNode }) {
+  const { width } = useWindowDimensions();
+  if (p.hidden) return null;
+  const [w, h] = [p.w / p.scale, p.h / p.scale];
+  const side = p.x < width * 0.36 ? 'flex-start' : p.x > width * 0.64 ? 'flex-end' : 'center';
+  return (
+    <View style={{ position: 'absolute', left: p.x - w / 2, top: p.y - h / 2, width: w, height: h, opacity: p.opacity, alignItems: side, justifyContent: down ? 'flex-end' : 'flex-start', gap: 6, transform: [{ scale: p.scale }] }}>
+      {children}
+    </View>
+  );
 }
 
 export const NightfallHud = memo(function NightfallHud(p: Props) {
@@ -69,7 +81,7 @@ export const NightfallHud = memo(function NightfallHud(p: Props) {
   const { width, height } = useWindowDimensions();
   if (!ready) return null;
   const landscape = width > height;
-  const mapSize = Math.round(Math.min(landscape ? height * 0.34 : width * 0.32, 150));
+  const { places } = p;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {scoped ? <ScopeOverlay /> : null}
@@ -77,21 +89,23 @@ export const NightfallHud = memo(function NightfallHud(p: Props) {
       <HurtBlades />
       <DamageEdge />
       <Hits />
-      <View style={{ position: 'absolute', top: p.topInset + 6, left: 0, right: 0, alignItems: 'center' }}>
+      <Panel place={places.score}>
         <TopBar />
-      </View>
-      <View style={{ position: 'absolute', top: p.topInset + 6, left: 10, gap: 6 }}>
-        {p.showMinimap ? <Minimap size={mapSize} /> : null}
+      </Panel>
+      <Panel place={places.map}>
+        <Minimap size={places.map.w / places.map.scale} />
+      </Panel>
+      <Panel place={places.vitals}>
         <Vitals />
-      </View>
-      <View style={{ position: 'absolute', top: p.topInset + 52, right: 10, alignItems: 'flex-end', gap: 3 }}>
+      </Panel>
+      <Panel place={places.feed}>
         <KillFeed />
         {p.showFps ? <Stats /> : null}
-      </View>
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: p.bottomInset + 8, alignItems: 'center', gap: 6 }}>
+      </Panel>
+      <Panel place={places.weapons} down>
         <ActionBar />
         <WeaponBar />
-      </View>
+      </Panel>
       <Banners top={landscape ? height * 0.22 : height * 0.26} />
     </View>
   );

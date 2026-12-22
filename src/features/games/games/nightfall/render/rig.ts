@@ -10,6 +10,11 @@ import { refresh } from './limbs.ts';
 export interface Rig {
   /** Bones from the hips up to the given ends, parents first. The caller turns and `refresh`es them in this order. */
   chain: THREE.Object3D[];
+  /**
+   * Plays the clips on. The mixer leaves a bone alone while its clip holds it still, so whatever was turned on top of the last pose would
+   * be turned again, and again: a chest that spins and folds. Every pose therefore starts from the clip's own one.
+   */
+  animate(mixer: THREE.AnimationMixer, dt: number): void;
   /** Puts the soldier where `root` is now. */
   place(): void;
   /** After the chain is done: everything else (legs, fingers), and the skins take the new pose. */
@@ -27,6 +32,11 @@ export function makeRig(root: THREE.Object3D, ends: (THREE.Object3D | undefined)
     if ((o as THREE.SkinnedMesh).isSkinnedMesh) skins.push(o as THREE.SkinnedMesh);
     else if (o !== root) (inChain.has(o) ? chain : rest).push(o);
   });
+  // Turns and places as the clips left them, before anything was turned on top.
+  // (The clips have no fingers: those stay as the hand closed them.)
+  const bones = [...chain, ...rest].filter((b) => !/Hand(Thumb|Index|Middle|Ring|Pinky)/.test(b.name)); // i18n-ignore: bone names
+  const turns = bones.map((b) => b.quaternion.clone());
+  const places = bones.map((b) => b.position.clone());
   const nothing = () => undefined;
   // The scene's own pass over all matrices stops here.
   root.updateMatrixWorld = nothing;
@@ -42,6 +52,19 @@ export function makeRig(root: THREE.Object3D, ends: (THREE.Object3D | undefined)
   }
   return {
     chain,
+    animate(mixer, dt) {
+      for (let i = 0; i < bones.length; i++) {
+        const b = bones[i]!;
+        b.quaternion.copy(turns[i]!);
+        b.position.copy(places[i]!);
+      }
+      mixer.update(dt);
+      for (let i = 0; i < bones.length; i++) {
+        const b = bones[i]!;
+        turns[i]!.copy(b.quaternion);
+        places[i]!.copy(b.position);
+      }
+    },
     place() {
       refresh(root);
       for (const s of skins) s.matrixWorld.copy(root.matrixWorld);

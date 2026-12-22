@@ -9,9 +9,9 @@ import type { WeaponId } from '../engine/weapons.ts';
 import { WEAPONS, isWeaponId } from '../engine/weapons.ts';
 import { ARMS, WEAPON_GLB } from './assetFiles.ts';
 import { bake } from './baked.ts';
-import { GRIPS, reloadStep } from './grips.ts';
-import { closeHand, makeHand, placeOf, reach, refresh, refreshDown, turnHand } from './limbs.ts';
-import type { Hand } from './limbs.ts';
+import { GRIPS, gripHand, reloadStep, supportHand } from './grips.ts';
+import { closeHand, makeArm, placeOf, poseArm, refresh, refreshDown, wristFor } from './limbs.ts';
+import type { Arm } from './limbs.ts';
 import { loadGlb, loadPicture } from './loader.ts';
 import { proceduralTextures } from './textures.ts';
 import { finishWeapon, loadWeapon } from './weaponLook.ts';
@@ -56,7 +56,7 @@ const HIP: Record<string, [number, number, number]> = {
   smg: [0.145, -0.175, -0.44],
   sniper: [0.155, -0.18, -0.5],
   shotgun: [0.155, -0.18, -0.42],
-  pistol: [0.09, -0.155, -0.46],
+  pistol: [0.1, -0.118, -0.45],
   melee: [0.17, -0.18, -0.42],
   item: [0.14, -0.18, -0.44],
 };
@@ -105,10 +105,9 @@ export function createViewModel(gfx: GraphicsSettings, map: MapDef, finish = 'st
   // ------------------------------------------------------------ arms, one pair per team
   interface Arms {
     root: THREE.Object3D;
-    bones: Record<string, THREE.Object3D | undefined>;
     rest: Map<THREE.Object3D, { p: THREE.Vector3; q: THREE.Quaternion }>;
-    L: Hand;
-    R: Hand;
+    L: Arm;
+    R: Arm;
   }
   const arms: Partial<Record<Team, Arms>> = {};
   const own: { dispose(): void }[] = [];
@@ -134,8 +133,8 @@ export function createViewModel(gfx: GraphicsSettings, map: MapDef, finish = 'st
             rest.set(o, { p: o.position.clone(), q: o.quaternion.clone() });
           }
         });
-        const L = makeHand(bones, 'Left'); // i18n-ignore: bone name
-        const R = makeHand(bones, 'Right'); // i18n-ignore: bone name
+        const L = makeArm(bones, 'Left'); // i18n-ignore: bone name
+        const R = makeArm(bones, 'Right'); // i18n-ignore: bone name
         if (!L || !R) return;
         loadPicture(ARMS[t].color, true, true)
           .then((p) => {
@@ -154,7 +153,7 @@ export function createViewModel(gfx: GraphicsSettings, map: MapDef, finish = 'st
         // Shoulders just under the camera, facing the way it looks.
         root.rotation.y = Math.PI;
         root.position.set(0, -1.66, 0.02);
-        arms[t] = { root, bones, rest, L, R };
+        arms[t] = { root, rest, L, R };
         root.visible = false;
         scene.add(root);
       })
@@ -240,6 +239,7 @@ export function createViewModel(gfx: GraphicsSettings, map: MapDef, finish = 'st
   const sway = new THREE.Vector2();
   const muzzle = new THREE.Vector3(0, 0, -0.5);
   const inv = new THREE.Quaternion();
+  const ahead = new THREE.Vector3();
   const f = new THREE.Vector3();
   const palm = new THREE.Vector3();
   const at = new THREE.Vector3();
@@ -282,57 +282,53 @@ export function createViewModel(gfx: GraphicsSettings, map: MapDef, finish = 'st
     const c = cls(held);
     const g = isWeaponId(held) ? GRIPS[held] : null;
     const rl = reloadStep(reload);
-    const arm = (sd: 'Left' | 'Right', h: Hand, target: THREE.Vector3, sgn: number, grip: number, index: number, thumb: number) => {
-      const u = A.bones[`${sd}Arm`];
-      const l = A.bones[`${sd}ForeArm`];
-      if (!u || !l) return;
+    const arm = (m: Arm, target: THREE.Vector3, sgn: number, grip: number, index: number, thumb: number) => {
+      const u = m.upper;
+      const { bone } = m.hand;
       // The shoulder follows a far target a little (a real one does), so the arm never ends in the air.
       A.root.updateWorldMatrix(true, false);
-      refreshDown(A.root, h.bone);
+      refreshDown(A.root, bone);
       placeOf(u, pole);
       const d = pole.distanceTo(target);
-      const len = 0.5;
+      const len = 0.47;
       if (d > len) {
         pole.lerp(target, (d - len) / d);
         u.position.copy(u.parent!.worldToLocal(pole));
         refresh(u);
-        refreshDown(u, h.bone);
+        refreshDown(u, bone);
       }
-      reach(u, l, h.bone, target, pole.set(sgn * 0.75, -1, 0.25));
-      turnHand(h, f, palm);
-      closeHand(h, grip, index, thumb);
+      poseArm(m, target, pole.set(sgn * (c === 'pistol' ? 0.4 : sgn < 0 && g?.butt ? 0.3 : 0.75), -1, 0.25), f, palm);
+      closeHand(m.hand, grip, index, thumb);
     };
-    // Right hand.
-    f.copy(Z).multiplyScalar(-1).addScaledVector(Y, c === 'melee' ? -0.25 : -0.42).addScaledVector(X, -0.1).normalize();
-    palm.copy(X).multiplyScalar(-1);
+    // Right hand on the grip.
+    ahead.copy(Z).multiplyScalar(-1);
+    gripHand(g ? g.tilt : 0.42, ahead, Y, X, f, palm);
     const rp = g ? g.right : c === 'item' && held === 'bomb' ? [0.1, 0, 0.03] : [0, -0.01, 0.005];
-    at.set(rp[0] as number, rp[1] as number, rp[2] as number).applyMatrix4(holder.matrixWorld).addScaledVector(f, -0.085).addScaledVector(palm, -0.03);
-    arm('Right', A.R, at, 1, 1, back.x > 0.004 ? 0.85 : 0.55, 0.85); // i18n-ignore: bone name
+    wristFor(A.R.hand, at.set(rp[0] as number, rp[1] as number, rp[2] as number).applyMatrix4(holder.matrixWorld), f, palm, g ? g.half : held === 'bomb' ? 0 : 0.03);
+    arm(A.R, at, 1, g ? 1 : 0.8, c === 'melee' || !g ? 0.95 : back.x > 0.004 ? 0.8 : 0.45, 0.85);
     // Left hand.
     if (c === 'melee') {
       at.set(-0.24, -0.33, -0.28).addScaledVector(Y, Math.sin(time * 1.6) * 0.004);
       f.set(0.35, 0.55, -0.7);
       palm.set(0.9, -0.1, 0.2);
-      arm('Left', A.L, at, -1, 0.75, 0.75, 0.5); // i18n-ignore: bone name
+      arm(A.L, at, -1, 0.75, 0.75, 0.5);
       return;
     }
     if (!g) {
       const bombHeld = held === 'bomb';
       f.set(0.35, 0.1, -0.9).normalize();
-      palm.set(1, bombHeld ? 0.1 : 0.4, 0.1);
-      at.set(bombHeld ? -0.1 : -0.09, bombHeld ? 0 : -0.09, 0.03).applyMatrix4(holder.matrixWorld).addScaledVector(f, -0.085).addScaledVector(palm, -0.03);
-      arm('Left', A.L, at, -1, 0.7, 0.7, 0.4); // i18n-ignore: bone name
+      palm.set(1, bombHeld ? 0.1 : 0.4, 0.1).normalize();
+      wristFor(A.L.hand, at.set(bombHeld ? -0.1 : -0.09, bombHeld ? 0 : -0.09, 0.03).applyMatrix4(holder.matrixWorld), f, palm, 0);
+      arm(A.L, at, -1, 0.7, 0.7, 0.4);
       return;
     }
-    const pistol = !g.butt;
-    f.copy(Z).multiplyScalar(pistol ? -0.75 : -0.8).addScaledVector(X, pistol ? 0.4 : 0.45).addScaledVector(Y, pistol ? -0.3 : 0.14).normalize();
-    palm.copy(pistol ? X : Y).addScaledVector(pistol ? Y : X, 0.3).normalize();
-    at.set(g.left[0] + (g.mag[0] - g.left[0]) * rl.mag, g.left[1] + (g.mag[1] - g.left[1]) * rl.mag, g.left[2] + (g.mag[2] - g.left[2]) * rl.mag);
-    at.applyMatrix4(holder.matrixWorld).addScaledVector(f, -0.085).addScaledVector(palm, -0.03);
+    supportHand(!g.butt, ahead, Y, X, f, palm);
+    at.set(g.left[0] + (g.mag[0] - g.left[0]) * rl.mag, g.left[1] + (g.mag[1] - g.left[1]) * rl.mag, g.left[2] + (g.mag[2] - g.left[2]) * rl.mag).applyMatrix4(holder.matrixWorld);
+    wristFor(A.L.hand, at, f, palm, g.butt ? 0 : g.half + 0.013);
     at.y -= rl.down * 0.34;
     at.x -= rl.down * 0.06;
     at.addScaledVector(Y, rl.seat * 0.02);
-    arm('Left', A.L, at, -1, 0.85, 0.85, 0.6); // i18n-ignore: bone name
+    arm(A.L, at, -1, 0.9, 0.85, 0.6);
   }
 
   return {
@@ -398,7 +394,8 @@ export function createViewModel(gfx: GraphicsSettings, map: MapDef, finish = 'st
       const aim = c === 'melee' || c === 'item' ? 0 : o.aim;
       const e = aim * aim * (3 - 2 * aim);
       const top = held ? tops.get(held) : undefined;
-      const ads: [number, number, number] = [0, -(top ?? 0.085) - 0.004, hip[2] + 0.02];
+      // A pistol goes out to the end of the arms, so that the hands stay below its sights.
+      const ads: [number, number, number] = [0, -(top ?? 0.085) - 0.004, hip[2] + (c === 'pistol' ? -0.1 : 0.02)];
       let x = hip[0] + (ads[0] - hip[0]) * e;
       let y = hip[1] + (ads[1] - hip[1]) * e;
       let z = hip[2] + (ads[2] - hip[2]) * e;
