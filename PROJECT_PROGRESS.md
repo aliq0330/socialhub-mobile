@@ -1161,20 +1161,35 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1553/1553**; `npm run studio:check` 31/31; `npm run i18n:check` geçti; avatar ve içe aktarıcı lint 0 hata. **Görsel:** atölye görüntüleyicisinde ve uygulamanın giydirme yöntemiyle (gövde iskeletine bağlama + gizli deri maskesi, three.js, masaüstü Chromium yazılım WebGL) içe aktarılan dosyalarla önden, yandan, arkadan, yakından; Idle, Walking, Running, Sit_and_Drink, Cheer. Görüntüler sohbette sahibe gösterildi (repoya resim konmadı).
 - **Doğrulanmadı:** uygulamanın kendi Karakter ekranı (Expo web ya da telefon), Expo Go'da yükleme süresi ve kare hızı. Bilinen sınır: mont "üst" yuvasında, kazağın üstüne giyilemez (dış giyim yuvası yok); koşarken etek içi bir an görünüyor (koyu).
 
-## 10cc. Her oyunun kendi teması ve kendi oyun içi ekranı (2026-12-22, dal `claude/determined-ptolemy-xfqa9r`, sahibin isteği: "Uygulamadaki her oyunun kendine has teması olmalı ... bilgi yarışması hafıza oyunları mesela direk düz uygulma teması gibi ... her birine ayrı oyun teması oluştur ve ... ekranları kendilerine has olmalı yap ve tuvalde göster")
+## 10cc. 80 ücretsiz kıyafet ve saç: her bedene 10 saç, 10 üst, 10 alt, 10 ayakkabı (2026-12-22, dal `claude/gracious-archimedes-ek3p6s`, sahibin isteği: "Kesinlikle hiçbir kredi harcamadan ücretsiz olanlardan ... erkek ve kadına ayrı ayrı 10 sac 10 üst 10 alt 10 ayakkabı ... hepsi cuk otursun ... yap ve göster")
+- **Durum:** 80 parça üretildi, kaydedildi, Karakter ekranında seçilebiliyor (`UI_ONLY`). PR açılmadı, `main`e girmedi, telefonda görülmedi. **Harcanan Meshy kredisi: 0.**
+- **Kaynak:** MakeHuman topluluğunun CC0 ve CC BY paketleri; her parçanın kaynağı, sahibi ve lisansı `assets/avatars/THIRD_PARTY.md` tablosunda. Kendi dosyasında AGPL yazan iki saç ve bir ayakkabı elendi, yerlerine başkası kondu. CC BY sahipleri uygulamada kıyafet listesinin altında anılıyor.
+- **Araç:** `tools/free-clothes/` (README'si var); depodaki kopya 80 parçayı bayt bayt aynı üretti. Kaynak paketler repoda yok.
+- **Kod:** saçlar için kesme resmi (`alpha`), uzun paçanın altındaki ayakkabının paçadan yukarısını çizmeme (`hem`), kimsenin giymediği resimleri ekran belleğinden bırakma (`textureUse.ts`; öncesinde denenen her giysi bellekte kalıyordu). Stüdyo içe aktarıcısı kimlikleri artık satır satır yazıyor.
+- **Boyut:** 20,2 MB eklendi; `assets/avatars` 28,2 MB, sınır 8,5 → **30 MB**. Giyinik avatar tipik 29-34 bin, en kötü 44,6 bin üçgen (çıplak 20 bin).
+- **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1557/1557**; `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (329 uyarı). **Görsel:** her parça ve 20 kombin beş klipte; ayrıca web sürümünde gerçek Karakter ekranında tıklanarak giydirildi (iki beden, eski kazaklar ve montla birlikte), konsolda hata yok.
+- **Doğrulanmadı:** telefon / Expo Go (sıkıştırılmış ağlar ve kesme resimleri dahil), kalabalık odada kare hızı, ilk güncellemenin indirme süresi, "CC BY" yazıp sürüm belirtmeyen dosyaların sürümü. **Bilinen sınırlar:** etek otururken bacakla gerilir, uzun saç sallanmaz, kısa kolda kol çok açılınca koltuk altında ince ten izi görülebilir.
+
+## 10cd. Her oyunun kendi teması ve kendi oyun içi ekranı (2026-12-22, dal `claude/determined-ptolemy-xfqa9r`, sahibin isteği: "Uygulamadaki her oyunun kendine has teması olmalı ... bilgi yarışması hafıza oyunları mesela direk düz uygulma teması gibi ... her birine ayrı oyun teması oluştur ve ... ekranları kendilerine has olmalı yap ve tuvalde göster")
 - **Durum:** `REVIEW`, `UI_ONLY` (telefonda denenmedi, birleştirilmedi). Oyun kuralları, sunucu ve veritabanı değişmedi.
 - **Temalar:** Bilgi Yarışması = tiyatro sahnesi; Hafıza = çini duvarı; Kelime Zinciri = kara tahta; Subway = metro tabelası; Racing = yarış pisti (kırmızı, damalı); Okey = kahvehane (ceviz, pirinç, mavi çuha); NIGHTFALL = gece dürbünü (fosfor yeşili). Her birinin kendi rengi, yazı tipi, köşesi ve çizimi var; lobi, oyun içi, sonuç, giriş ve kapak kartı aynı görünümde.
 - **Baştan yazılan oyun ekranları (tam ekran):** `TriviaView` (süre bittikçe sönen ampuller, sahne önünde yarışmacılar), `MemoryView` (birleşen çini karolar, 15 özgün desen, dönme animasyonu), `WordChainView` (tebeşirle yazılan, son harften ilk harfe bağlanan kelimeler). Subway, Racing, Okey ve NIGHTFALL'da 3D sahne aynı; göstergeler, menüler ve sıralama ekranları temaya geçti.
 - **Yapı:** `src/core/theme/{gameLook.ts,GameLookProvider.tsx,gameFonts.ts}`, `games/<id>/look.ts`, `games/looks.ts`, `LookArt`, `LookBanner`, `GameLookHeader`; yazı tipleri `assets/fonts/games/` (7 dosya, 876 KB, SIL OFL 1.1). Belge: `docs/GAME-LOOKS.md`; kural RULES J.12.
 - **Tuval:** https://claude.ai/artifact/X9TdEtBcZsW2EnfLrGEpXD (sahibe özel): 7 oyun içi ekran, 7 lobi/giriş, 5 sonuç; ilk üç oyun tuvalde denenebilir, diğerleri uygulamanın web görüntüleri.
-- **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1573/1573**; `npm run i18n:check` 63/63; lint 0 hata (248 uyarı); `check-migrations` geçti; `expo export --platform web` tamamlandı. **Görsel:** masaüstü Chromium'da 390×844, 375×667 ve 844×390; Bilgi/Hafıza/Kelime ile lobi ve sonuçlar geçici bir önizleme sayfasında uydurma oda verisiyle (sayfa repoya konmadı), Subway/Racing/Okey gerçek ekranlarında, NIGHTFALL yerelde çalıştırılan oyun sunucusuyla.
+- **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1577/1577**; `npm run i18n:check` 63/63; lint 0 hata (329 uyarı); `check-migrations` geçti; `expo export --platform web` tamamlandı. **Görsel:** masaüstü Chromium'da 390×844, 375×667 ve 844×390; Bilgi/Hafıza/Kelime ile lobi ve sonuçlar geçici bir önizleme sayfasında uydurma oda verisiyle (sayfa repoya konmadı), Subway/Racing/Okey gerçek ekranlarında, NIGHTFALL yerelde çalıştırılan oyun sunucusuyla.
 - **Doğrulanmadı:** telefon (Expo Go'da yazı tiplerinin yüklenmesi, kelime oyununda klavye, VoiceOver), gerçek kullanıcılarla canlı oda. Bilinen sınır: sonuç ekranındaki küçük büyük-harfli üst satır ("OYUN BITTI") Türkçe İ harfini web'de noktasız gösteriyor; uygulamanın genelinde olan eski bir sorun, bu işte değiştirilmedi.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-22 (yirmi dokuzuncu kayıt)
-- **Görev:** Her oyuna kendi teması ve kendi oyun içi ekranı (bölüm 10cc); tuvalde gösterildi.
+- **Tarih:** 2026-12-22 (otuzuncu kayıt)
+- **Görev:** Her oyuna kendi teması ve kendi oyun içi ekranı (bölüm 10cd); tuvalde gösterildi.
 - **Önemli dosyalar:** `src/core/theme/gameLook.ts`, `GameLookProvider.tsx`, `src/shared/components/LookArt.tsx`, `src/features/games/games/{looks.ts,trivia,memory,word_chain}`, `src/features/okey/look.ts`, `assets/fonts/games/`, `docs/GAME-LOOKS.md`, `RULES.md` J.12.
-- **Son durum:** `tsc` temiz; `npm test` 1573/1573; `i18n:check` 63/63; lint 0 hata; web derlemesi tamam; masaüstü Chromium'da görüldü; **telefonda denenmedi.** PR açık, birleştirilmedi.
+- **Son durum:** `tsc` temiz; `npm test` 1577/1577; `i18n:check` 63/63; lint 0 hata; web derlemesi tamam; masaüstü Chromium'da görüldü; **telefonda denenmedi.** PR açık, birleştirilmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (yirmi dokuzuncu kayıt)
+- **Görev:** 80 ücretsiz kıyafet ve saç (bölüm 10cc).
+- **Önemli dosyalar:** `assets/avatars/clothes/*`, `assets/avatars/THIRD_PARTY.md`, `tools/free-clothes/*`, `src/features/avatar/creator3d/{engine/types.ts,engine/clothes.ts,runtime/avatarAssets.ts,runtime/avatarRig.ts,runtime/bodyMask.ts,runtime/textureUse.ts,components/AvatarChoicePanel.tsx,__tests__/avatars.test.ts}`, çeviriler, `tools/garment-studio/src/import/registry.ts`, `RULES.md` M.3/M.5, `docs/AVATAR-CREATOR.md`.
+- **Son durum:** `tsc` temiz; `npm test` 1557/1557; `studio:check` 31/31; `i18n:check` 63/63; lint 0 hata; masaüstü Chromium'da gerçek Karakter ekranında denendi; **telefonda denenmedi, PR açılmadı.**
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi sekizinci kayıt)

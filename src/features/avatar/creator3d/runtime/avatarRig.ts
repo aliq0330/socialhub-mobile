@@ -3,14 +3,15 @@ import * as THREE from 'three';
 import { AVATAR_HEIGHT_CM } from '../engine/config';
 import type { FaceLook } from '../engine/face';
 import { FACE_LANDMARKS } from '../engine/faceLandmarks';
-import { wornClothes } from '../engine/clothes';
+import { slotOf, wornClothes } from '../engine/clothes';
 import type { AvatarCreatorConfig, ClothId, ClothSlot, Sex, WingId } from '../engine/types';
 import { wingMotionFor } from '../engine/wings';
 import { AVATAR_FILES, CLIPS_FILE, CLOTH_FILES, WING_FILES } from './avatarAssets';
-import { DEFAULT_GARMENT_LOOK, maskBodyIndexAll, readBodyMask, readGarmentLook, type BodyMask } from './bodyMask';
+import { DEFAULT_GARMENT_LOOK, HEM_OVERLAP, indexBelow, maskBodyIndexAll, readBodyMask, readGarmentLook, type BodyMask } from './bodyMask';
 import { createFaceController } from './faceLook';
 import { loadTexture, parseGlb, readBytes } from './files';
 import { reportStage } from './stage';
+import { holdTextures } from './textureUse';
 import { attachWings, type WingsHandle } from './wings';
 
 /**
@@ -75,12 +76,19 @@ interface LoadedGarment {
   gltf: Awaited<ReturnType<typeof parseGlb>>;
   base: THREE.Texture;
   normal: THREE.Texture;
+  /** What is cut out of the garment (hair cards); null for a garment without holes. */
+  alpha: THREE.Texture | null;
 }
 
 async function loadGarment(id: ClothId): Promise<LoadedGarment> {
   const files = CLOTH_FILES[id];
-  const [gltf, base, normal] = await Promise.all([bytesOnce(files.mesh).then(parseGlb), loadTexture(files.base, true), loadTexture(files.normal, false)]);
-  return { gltf, base, normal };
+  const [gltf, base, normal, alpha] = await Promise.all([
+    bytesOnce(files.mesh).then(parseGlb),
+    loadTexture(files.base, true),
+    loadTexture(files.normal, false),
+    files.alpha === undefined ? null : loadTexture(files.alpha, false),
+  ]);
+  return { gltf, base, normal, alpha };
 }
 
 interface LoadedWings {
@@ -141,6 +149,9 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   // BODY's skeleton, so the animation that moves the body moves them (checked by `__tests__/avatars.test.ts`).
   const garments: THREE.SkinnedMesh[] = [];
   const masks: BodyMask[] = [];
+  const pictures: THREE.Texture[] = [];
+  // the hem of the trousers worn (the slots come in order: the bottom before the shoes)
+  let hem: number | null = null;
   garmentFiles.forEach((files, i) => {
     if (!files) return;
     const found: THREE.SkinnedMesh[] = [];
@@ -153,7 +164,9 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     // garment studio keeps its own picture) has one picture over [0, 1]
     const look = readGarmentLook(src.userData) ?? readGarmentLook(src.parent?.userData) ?? DEFAULT_GARMENT_LOOK;
     const wrap = look.wrap === 'clamp' ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping;
-    for (const t of [files.base, files.normal]) {
+    const own = files.alpha ? [files.base, files.normal, files.alpha] : [files.base, files.normal];
+    pictures.push(...own);
+    for (const t of own) {
       if (t.wrapS !== wrap || t.wrapT !== wrap) {
         t.wrapS = wrap;
         t.wrapT = wrap;
@@ -162,8 +175,22 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     }
     const mesh = new THREE.SkinnedMesh(
       src.geometry,
-      new THREE.MeshStandardMaterial({ map: files.base, normalMap: files.normal, roughness: look.roughness, metalness: look.metalness, side: THREE.DoubleSide }),
+      new THREE.MeshStandardMaterial({
+        map: files.base,
+        normalMap: files.normal,
+        roughness: look.roughness,
+        metalness: look.metalness,
+        side: THREE.DoubleSide,
+        // cut out, not blended: no sorting between hair cards, and the depth buffer stays right
+        ...(files.alpha ? { alphaMap: files.alpha, alphaTest: look.alphaTest ?? 0.4 } : null),
+      }),
     );
+    if (look.hem !== undefined) hem = look.hem;
+    if (hem !== null && slotOf(worn[i]!) === 'shoes' && src.geometry.index) {
+      const position = src.geometry.getAttribute('position');
+      const below = indexBelow(src.geometry.index.array as Uint16Array | Uint32Array, (v) => position.getY(v), hem + HEM_OVERLAP);
+      if (below) src.geometry.setIndex(new THREE.BufferAttribute(below, 1));
+    }
     (src.material as THREE.Material).dispose();
     mesh.name = `Garment:${worn[i]}`;
     mesh.frustumCulled = false;
@@ -175,6 +202,7 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     const mask = readBodyMask(src.userData) ?? readBodyMask(src.parent?.userData);
     if (mask) masks.push(mask);
   });
+  const releasePictures = holdTextures(pictures);
   // the body under the garments is not drawn (the body's geometry is this rig's own: every rig parses its GLB)
   const index = bodyMesh.geometry.index;
   const kept = masks.length && index ? maskBodyIndexAll(index.array as Uint16Array | Uint32Array, masks) : null;
@@ -278,6 +306,7 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
         g.geometry.dispose();
         (g.material as THREE.Material).dispose();
       }
+      releasePictures();
       root.removeFromParent();
     },
   };
