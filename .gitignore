@@ -47,3 +47,6 @@ __pycache__/
 
 # web export (GitHub Pages build, made in CI)
 dist-web/
+
+# packs of small files (made by tools/packs.mjs after npm install)
+/assets/packs/

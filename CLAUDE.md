@@ -56,6 +56,7 @@ npm test                  # node --test "src/**/*.test.ts" (includes the transla
 npm run i18n:check        # translation + hard-coded-text checks only
 npm run lint              # ESLint (0 errors required; warnings are the React Compiler backlog)
 node tools/check-migrations.mjs  # migration names, rollbacks, RLS, no secrets
+node tools/packs.mjs      # after adding or changing a file of a venue, a garment or Racing (npm install runs it; docs/VENUE-SCENES.md)
 npm run studio:check      # garment studio typecheck + tests (studio:build, studio:import: docs/GARMENT-STUDIO.md)
 npx expo install <pkg>    # install native-capable packages (never plain npm install)
 ```

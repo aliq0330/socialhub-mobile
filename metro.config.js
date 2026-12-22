@@ -1,7 +1,7 @@
-// Metro treats .glb (binary glTF, used by the 3D character spike) as a bundled asset.
+// Metro treats .glb (binary glTF) and .bin (packs of small files, tools/packs.mjs) as bundled assets.
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
-if (!config.resolver.assetExts.includes('glb')) config.resolver.assetExts.push('glb');
+for (const ext of ['glb', 'bin']) if (!config.resolver.assetExts.includes(ext)) config.resolver.assetExts.push(ext);
 
 module.exports = config;

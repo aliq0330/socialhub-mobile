@@ -15,7 +15,7 @@ import { ASSETS, assertSigns, jpegSize, readGlb, readScene, walkableFromSpawn } 
 
 const SCENES = [...BUILT_IN_LAYOUTS.map((l) => ({ id: l.venueId, layout: l })), { id: 'park-evening', layout: BUILT_IN_LAYOUTS.find((l) => l.venueId === 'park')! }];
 const LIST = fs.readFileSync(path.join(import.meta.dirname, '../venue/assets.ts'), 'utf8');
-const listed = new Set([...LIST.matchAll(/require\('[^']*assets\/venues\/([^']+)'\)/g)].map((m) => m[1]!));
+const listed = new Set([...LIST.matchAll(/'([^'/]+\/[^'/]+\.(?:glb|jpg))'/g)].map((m) => m[1]!));
 const has = (file: string) => listed.has(file) && fs.existsSync(path.join(ASSETS, file));
 
 const reach = new Map<string, Array<[number, number]>>();

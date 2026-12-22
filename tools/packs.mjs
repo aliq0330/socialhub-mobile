@@ -1,0 +1,117 @@
+/**
+ * Packs many small bundled files into a few, because one Expo update may hold at most 1000 files (EAS refuses it only while publishing, after the merge).
+ *   node tools/packs.mjs        (runs by itself after `npm install` / `npm ci`; run it again after adding, changing or removing one of these files)
+ *
+ * Packed: the 3D venues, the clothes and the racing game. The files themselves stay where they are; assets/packs/ is made here and is not in git.
+ *   venue-<venue>.bin                      the building, its light and mirror picture, and the furniture only this venue has
+ *   venues-<n>, clothes-<n>, racing-<n>    everything else of the group. A file's content decides its pack: a new file changes one pack, not all of them,
+ *                                          and the same picture under two names is stored once.
+ * One pack: 'SHVP', the length of the list (uint32), the list as JSON { name: [offset, bytes, width, height] } (ASCII), then the files, each on a multiple of 4.
+ * The app reads single files out of a pack (`src/core/packs`). The same files always give the same packs, byte for byte.
+ */
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const ASSETS = path.join(ROOT, 'assets');
+const OUT = path.join(ASSETS, 'packs');
+const LIST = path.join(ROOT, 'src/core/packs/files.ts');
+
+const written = [];
+fs.rmSync(OUT, { recursive: true, force: true });
+fs.mkdirSync(OUT, { recursive: true });
+
+function pictureSize(b, name) {
+  if (b.readUInt32BE(0) === 0x89504e47) return [b.readUInt32BE(16), b.readUInt32BE(20)];
+  for (let i = 2; i < b.length; ) {
+    const kind = b[i + 1];
+    if (kind >= 0xc0 && kind <= 0xcf && kind !== 0xc4 && kind !== 0xc8 && kind !== 0xcc) return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+    i += 2 + b.readUInt16BE(i + 2);
+  }
+  throw new Error(`${name}: no picture`);
+}
+
+/** Every .glb, .jpg and .png in a folder of a group (`root` is the group's folder, names are counted from it). */
+const files = (root, dir) => fs.readdirSync(path.join(ASSETS, root, dir)).filter((f) => /\.(glb|jpg|png)$/.test(f)).sort().map((f) => `${dir}/${f}`);
+const read = (root, name) => fs.readFileSync(path.join(ASSETS, root, name));
+const hashOf = (b) => createHash('md5').update(b).digest('hex');
+
+function write(pack, root, names) {
+  const index = {};
+  const parts = [];
+  const same = new Map();
+  let at = 0;
+  for (const name of names) {
+    const b = read(root, name);
+    const hash = hashOf(b);
+    if (!same.has(hash)) {
+      same.set(hash, [at, b.length, ...(name.endsWith('.glb') ? [0, 0] : pictureSize(b, name))]);
+      const pad = (4 - (b.length % 4)) % 4;
+      parts.push(b, Buffer.alloc(pad));
+      at += b.length + pad;
+    }
+    index[name] = same.get(hash);
+  }
+  let json = JSON.stringify(index);
+  json = json.padEnd(Math.ceil(json.length / 4) * 4);
+  const head = Buffer.alloc(8);
+  head.write('SHVP', 'latin1');
+  head.writeUInt32LE(json.length, 4);
+  fs.writeFileSync(path.join(OUT, `${pack}.bin`), Buffer.concat([head, Buffer.from(json, 'latin1'), ...parts]));
+  written.push(pack);
+}
+
+function spread(group, root, names, count) {
+  const packs = Array.from({ length: count }, () => []);
+  for (const name of names) packs[parseInt(hashOf(read(root, name)).slice(0, 8), 16) % count].push(name);
+  packs.forEach((list, i) => write(`${group}-${i + 1}`, root, list));
+  return packs.map((_, i) => `${group}-${i + 1}`);
+}
+
+// ---------------------------------------------------------------- venues
+const venues = fs.readdirSync(path.join(ASSETS, 'venues')).filter((d) => fs.existsSync(path.join(ASSETS, 'venues', d, 'scene.glb'))).sort();
+const users = new Map();
+for (const v of venues) {
+  const b = read('venues', `${v}/scene.glb`);
+  const scene = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
+  for (const m of new Set(scene.scenes[0].extras.props.map((p) => p.m))) users.set(m, [...(users.get(m) ?? []), v]);
+}
+const models = files('venues', 'models');
+const only = (f) => {
+  const u = users.get(f.slice('models/'.length).replace(/(\.glb|_c\.jpg|_n\.jpg)$/, '')) ?? [];
+  return u.length === 1 ? u[0] : null;
+};
+for (const v of venues) write(`venue-${v}`, 'venues', [...files('venues', v), ...models.filter((f) => only(f) === v)]);
+const shared = spread('venues', 'venues', [...files('venues', 'textures'), ...files('venues', 'art'), ...files('venues', 'skies'), ...models.filter((f) => !only(f))], 6);
+
+// ---------------------------------------------------------------- clothes and racing
+const clothes = spread('clothes', 'avatars', files('avatars', 'clothes'), 10);
+const racing = spread('racing', 'racing', [...files('racing', 'cars'), ...files('racing', 'world')], 6);
+
+// ---------------------------------------------------------------- the list Metro reads
+const req = (p) => `require('../../../assets/packs/${p}.bin')`;
+const key = (k) => (/^[a-z_$][\w$]*$/i.test(k) ? k : `'${k}'`);
+const list = (names) => `[\n${names.map((p) => `  ${req(p)},`).join('\n')}\n]`;
+const text = `/* Written by tools/packs.mjs: the packs of bundled files. Do not edit by hand. */
+/* eslint-disable @typescript-eslint/no-require-imports */
+
+/** What Metro gives for a bundled file: a number on the phone, a small object or an address on the web. */
+export type PackRef = number;
+
+/** A venue's own pack: its building and the furniture only it has. */
+export const VENUE_PACKS: Readonly<Record<string, PackRef>> = {
+${venues.map((v) => `  ${key(v)}: ${req(`venue-${v}`)},`).join('\n')}
+};
+
+/** Surfaces, paintings and skies, and the furniture that several venues use (assets/venues). */
+export const SHARED_VENUE_PACKS: readonly PackRef[] = ${list(shared)};
+
+/** assets/avatars/clothes */
+export const CLOTHES_PACKS: readonly PackRef[] = ${list(clothes)};
+
+/** assets/racing (the menu pictures are ordinary files) */
+export const RACING_PACKS: readonly PackRef[] = ${list(racing)};
+`;
+if (!fs.existsSync(LIST) || fs.readFileSync(LIST, 'utf8') !== text) fs.writeFileSync(LIST, text);
+console.log(`${written.length} packs, ${(written.reduce((s, p) => s + fs.statSync(path.join(OUT, `${p}.bin`)).size, 0) / 1048576).toFixed(1)} MB`);

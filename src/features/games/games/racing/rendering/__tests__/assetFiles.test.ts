@@ -38,7 +38,7 @@ function size(path: string): [number, number] {
 
 describe('racing models and pictures', () => {
   it('every file named in assetFiles.ts exists', () => {
-    const names = [...TABLE.matchAll(/assets\/racing\/([\w./]+)'/g)].map((m) => m[1]!);
+    const names = [...TABLE.matchAll(/'((?:cars|world)\/[\w.]+)'/g)].map((m) => m[1]!);
     assert.ok(names.length > 60, `${names.length} files`);
     for (const n of names) assert.ok(existsSync(file(n)), n);
   });
@@ -67,7 +67,7 @@ describe('racing models and pictures', () => {
   });
 
   it('no single file is too big to download on a phone', () => {
-    const names = [...TABLE.matchAll(/assets\/racing\/([\w./]+)'/g)].map((m) => m[1]!);
+    const names = [...TABLE.matchAll(/'((?:cars|world)\/[\w.]+)'/g)].map((m) => m[1]!);
     for (const n of names) assert.ok(statSync(file(n)).size < 1.6e6, `${n} ${statSync(file(n)).size}`);
   });
 });

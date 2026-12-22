@@ -32,7 +32,7 @@ edit(f'{A}/engine/clothes.ts', r'export const CLOTHES: readonly ClothDef\[\] = \
 def files(b):
     old = [m.group(0) for m in re.finditer(r'  (\w+): \{\n.*?\n  \},', b, re.S) if m.group(1) not in IDS]; new = []
     for i in IDS:
-        req = lambda f: f"require('../../../../../assets/avatars/clothes/{f}')"
+        req = lambda f: f"'clothes/{f}'"
         al = f"    alpha: {req(i + '_alpha.png')},\n" if os.path.exists(f'{CL}/{i}_alpha.png') else ''
         new.append(f"  {i}: {{\n    mesh: {req(i + '.glb')},\n    base: {req(i + '_base.jpg')},\n    normal: {req(i + '_normal.jpg')},\n{al}  }},")
     return '\n'.join(old + new)

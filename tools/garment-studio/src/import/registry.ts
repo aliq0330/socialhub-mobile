@@ -194,7 +194,7 @@ export function addToClothes(text: string, pkg: Pick<CheckedPackage, 'id' | 'slo
 export function addToAssets(text: string, id: string): string {
   const m = once(text, /export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = \{\n([\s\S]*?)\n\};/, REGISTRY_FILES.assets);
   if (m[1]!.includes(`  ${id}: {`)) return text;
-  const req = (f: string) => `require('../../../../../assets/avatars/clothes/${f}')`;
+  const req = (f: string) => `'clothes/${f}'`;
   const entry = `  ${id}: {\n    mesh: ${req(`${id}.glb`)},\n    base: ${req(`${id}_base.jpg`)},\n    normal: ${req(`${id}_normal.jpg`)},\n  },`;
   return text.replace(m[0], `export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {\n${m[1]}\n${entry}\n};`);
 }

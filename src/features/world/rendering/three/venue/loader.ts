@@ -1,6 +1,7 @@
-import { Asset } from 'expo-asset';
 import { Platform } from 'react-native';
 import * as THREE from 'three';
+
+import { packedBytes, packedPicture, SHARED_VENUE_PACKS, VENUE_PACKS, type PackRef } from '@/core/packs';
 
 import { VENUE_ART, VENUE_MODELS, VENUE_SCENES, VENUE_SKIES, VENUE_SURFACES, type FileRef } from './assets';
 import { parseGlb, type GlbFile } from './glb';
@@ -8,8 +9,8 @@ import type { VenueSceneData } from './sceneFile';
 import type { VenueParts } from './venueScene';
 
 /**
- * Brings the files of one venue from the app bundle to the renderer. React Native has no decoder for pictures inside a GLB, so the pictures are separate JPEG files;
- * on phones expo-gl uploads them from the Expo asset itself. Everything loaded here belongs to the caller, who frees it with `free`.
+ * Brings the files of one venue from the app bundle to the renderer. The files travel in a few packs (`src/core/packs`). React Native has no decoder for pictures inside a
+ * GLB, so the pictures are JPEG files of their own; on phones expo-gl reads them from the cache. Everything loaded here belongs to the caller, who frees it with `free`.
  */
 export interface LoadedVenue {
   parts: VenueParts;
@@ -20,21 +21,18 @@ export interface LoadedVenue {
 
 type Wrap = 'tile' | 'clamp' | 'round';
 
-async function open(ref: FileRef): Promise<Asset> {
-  const asset = Asset.fromModule(ref);
-  await asset.downloadAsync();
-  return asset;
-}
+/** Where a venue's files are: its own pack and the shared ones. */
+type Shelf = readonly PackRef[];
 
-async function picture(ref: FileRef, wrap: Wrap, mipmaps = true): Promise<THREE.Texture> {
-  const asset = await open(ref);
+async function picture(shelf: Shelf, ref: FileRef, wrap: Wrap, mipmaps = true): Promise<THREE.Texture> {
+  const source = await packedPicture(shelf, ref);
   let tex: THREE.Texture;
   if (Platform.OS === 'web') {
-    tex = await new THREE.TextureLoader().loadAsync(asset.localUri ?? asset.uri);
+    tex = await new THREE.TextureLoader().loadAsync(source.uri).finally(source.release);
   } else {
     tex = new THREE.Texture();
     (tex as unknown as { isDataTexture: boolean }).isDataTexture = true;
-    (tex as unknown as { image: unknown }).image = { data: asset, width: asset.width ?? 512, height: asset.height ?? 512 };
+    (tex as unknown as { image: unknown }).image = { data: { localUri: source.uri }, width: source.width, height: source.height };
   }
   tex.flipY = false; // the files count from the picture's top left, as glTF does
   tex.colorSpace = THREE.NoColorSpace; // the venue shaders do their own conversion
@@ -48,12 +46,7 @@ async function picture(ref: FileRef, wrap: Wrap, mipmaps = true): Promise<THREE.
   return tex;
 }
 
-async function model(ref: FileRef): Promise<GlbFile> {
-  const asset = await open(ref);
-  const res = await fetch(asset.localUri ?? asset.uri);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return parseGlb(await res.arrayBuffer());
-}
+const model = async (shelf: Shelf, ref: FileRef): Promise<GlbFile> => parseGlb(await packedBytes(shelf, ref));
 
 /** Runs the jobs a few at a time: a phone that opens a hundred files at once stutters. */
 async function inTurn(jobs: ReadonlyArray<() => Promise<void>>, lanes: number): Promise<void> {
@@ -92,7 +85,8 @@ export async function loadVenue(sceneId: string, onProgress: (done: number) => v
     textures.length = 0;
   };
   try {
-    const [file, light, env] = await Promise.all([model(files.scene), picture(files.light, 'clamp', false).then(own), picture(files.env, 'round').then(own)]);
+    const from: Shelf = [VENUE_PACKS[sceneId]!, ...SHARED_VENUE_PACKS];
+    const [file, light, env] = await Promise.all([model(from, files.scene), picture(from, files.light, 'clamp', false).then(own), picture(from, files.env, 'round').then(own)]);
     const data = file.extras as unknown as VenueSceneData;
     const surfaces = new Map<string, THREE.Texture>();
     const models = new Map<string, { file: GlbFile; color: THREE.Texture; detail: THREE.Texture | null }>();
@@ -102,15 +96,15 @@ export async function loadVenue(sceneId: string, onProgress: (done: number) => v
     const jobs: Array<() => Promise<void>> = [];
     for (const n of names) {
       const ref = VENUE_SURFACES[n];
-      if (ref !== undefined) jobs.push(async () => void surfaces.set(n, own(await picture(ref, VENUE_ART.has(n) ? 'clamp' : 'tile'))));
+      if (ref !== undefined) jobs.push(async () => void surfaces.set(n, own(await picture(from, ref, VENUE_ART.has(n) ? 'clamp' : 'tile'))));
     }
     const skyRef = data.sky ? VENUE_SKIES[data.sky.name] : undefined;
-    if (skyRef !== undefined) jobs.push(async () => void (sky = own(await picture(skyRef, 'round'))));
+    if (skyRef !== undefined) jobs.push(async () => void (sky = own(await picture(from, skyRef, 'round'))));
     for (const id of new Set(data.props.map((b) => b.m))) {
       const refs = VENUE_MODELS[id];
       if (!refs) continue;
       jobs.push(async () => {
-        const [m, color, detail] = await Promise.all([model(refs[0]), picture(refs[1], 'tile').then(own), refs[2] === null ? null : picture(refs[2], 'tile').then(own)]);
+        const [m, color, detail] = await Promise.all([model(from, refs[0]), picture(from, refs[1], 'tile').then(own), refs[2] === null ? null : picture(from, refs[2], 'tile').then(own)]);
         models.set(id, { file: m, color, detail });
       });
     }

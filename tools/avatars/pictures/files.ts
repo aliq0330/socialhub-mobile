@@ -2,8 +2,11 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
+/** A garment is named by its place in assets/avatars (the app reads it from a pack). */
+const urlOf = (module: unknown): string => (String(module).startsWith('clothes/') ? `/assets/avatars/${String(module)}` : String(module));
+
 export async function readBytes(module: unknown): Promise<ArrayBuffer> {
-  const r = await fetch(String(module));
+  const r = await fetch(urlOf(module));
   if (!r.ok) throw new Error(`HTTP ${r.status} ${String(module)}`);
   return r.arrayBuffer();
 }
@@ -14,7 +17,7 @@ export async function parseGlb(bytes: ArrayBuffer): Promise<GLTF> {
 
 const cache = new Map<string, Promise<THREE.Texture>>();
 export function loadTexture(module: unknown, srgb = true): Promise<THREE.Texture> {
-  const url = String(module);
+  const url = urlOf(module);
   let p = cache.get(url);
   if (!p) {
     p = new THREE.TextureLoader().loadAsync(url).then((t) => {
