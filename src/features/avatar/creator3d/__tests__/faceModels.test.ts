@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { rawMessage } from '../../../../core/i18n/translate.ts';
+import { lidHeight } from '../engine/blink.ts';
 import { createDefaultCreatorConfig, creatorConfigsEqual, normalizeCreatorConfig, serializeCreatorConfig } from '../engine/config.ts';
 import { changeBody, outfitOf } from '../engine/creatorPanels.ts';
 import { EYE_SLIDERS, FACE_SLIDERS, MOUTH_SLIDERS, SHAPE_SLIDERS, faceDeform, faceTargets, type FaceValues } from '../engine/face.ts';
@@ -180,11 +181,31 @@ describe('the heads and the bodies the app draws (tools/avatars/heads)', () => {
     const file = open(join(AVATARS, 'heads', `${id}.glb`));
     const pos = file.attribute('POSITION');
     const lm = landmarksFor(sex, id === sex ? undefined : (id as (typeof FACE_IDS)[number]));
-    it(`${id}: one skinned mesh on the body's own joints, with a blink and soft shade, light enough for a phone`, () => {
+    it(`${id}: one skinned mesh on the body's own joints, with soft shade, light enough for a phone`, () => {
       checkSkin(file, bodies[sex]);
       assert.ok(file.index.length / 3 < 16000, `${file.index.length / 3} triangles`);
       const attributes = file.doc.meshes[0]!.primitives[0]!.attributes;
-      assert.ok('_BLINK' in attributes && 'COLOR_0' in attributes);
+      assert.ok('COLOR_0' in attributes);
+      // the eye closes in the shader, along the lids: a head that pulls its skin down smears the painted lashes over the eye
+      assert.ok(!('_BLINK' in attributes));
+    });
+    it(`${id}: the lids of both eyes lie round the iris, meet in the corners and keep clear of the brows`, () => {
+      for (const [k, eye] of lm.eyes.entries()) {
+        const { lid } = eye;
+        assert.ok(lid.x[0] < lid.x[1] && Math.abs(lid.x[1] - lid.x[0] - 0.038) < 0.005, 'the width of an eye');
+        for (const [n, x] of lid.x.entries()) {
+          for (const which of ['upper', 'lower'] as const) assert.ok(Math.abs(lidHeight(lid, x, which) - lid.y[n]!) < 1e-6, 'a corner is open');
+        }
+        for (let n = 1; n < 40; n += 1) {
+          const x = lid.x[0] + ((lid.x[1] - lid.x[0]) * n) / 40;
+          assert.ok(lidHeight(lid, x, 'upper') > lidHeight(lid, x, 'lower'), `the lids cross at ${x}`);
+        }
+        const [up, low] = [lidHeight(lid, eye.irisX, 'upper'), lidHeight(lid, eye.irisX, 'lower')];
+        assert.ok(low < eye.irisY && eye.irisY < up, 'the middle of the iris is not between the lids');
+        // on the eye's edge, not in the skin over it or across the iris: the opening is as high as the iris it shows
+        assert.ok(up - low > eye.iris * 0.95 && up - low < eye.iris * 2.3, `${(up - low) * 1000} mm open, iris ${eye.iris * 1000}`);
+        assert.ok(lid.lashes > 0.0015 && lid.lashes < 0.0085 && up + lid.lashes < lm.brows[k]!.y, 'the lashes reach the brow');
+      }
     });
     it(`${id}: the neck goes down inside the body's collar on every side, so no gap can show`, () => {
       const collar = neckEdges(shown[sex].attribute('POSITION'), shown[sex].index, 1.55, 1.8);

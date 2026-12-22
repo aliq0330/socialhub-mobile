@@ -66,60 +66,49 @@ def picture(name):
     return np.asarray(Image.open(AV / name).convert('RGB')).astype(float)
 
 
-def lid_curves(z):
-    """The two lids of one painted eye as smooth curves through its corners: (x of the corners, their y, the upper and the lower curve's factors)."""
-    c = np.where(z.sum(0) > 2)[0]
-    xs = COL[c]
-    top = np.array([ROW[np.where(z[:, i])[0].min()] for i in c])
-    low = np.array([ROW[np.where(z[:, i])[0].max()] for i in c])
-    x0, x1 = xs.min() - 0.0012, xs.max() + 0.0012
-    e = max(3, len(c) // 14)
-    y0, y1 = (top[:e] + low[:e]).mean() / 2, (top[-e:] + low[-e:]).mean() / 2
-    t = (xs - x0) / (x1 - x0)
-    B = np.sin(np.pi * t)[:, None] * np.stack([np.ones_like(t), t - 0.5, (t - 0.5) ** 2], 1)
+def lid_curves(x):
+    """The two lids of each painted eye ([right, left], x from the left to the right of the picture) as smooth curves through its corners: (x of the
+    corners, their y, the upper and the lower curve's factors). The lids are marked by hand (lids.json: millimetres from the middle and above
+    1.700 m): the lashes are as dark as the top of the iris, so a guess from the colours ran through the skin or the iris."""
+    marks = json.loads((HERE / 'lids.json').read_text())[x]
     out = []
-    for v, up in ((top, 1), (low, -1)):
-        w = np.ones_like(t)
-        r = v - (y0 + (y1 - y0) * t)
-        for _ in range(12):
-            q = np.linalg.lstsq(B * w[:, None], r * w, rcond=None)[0]
-            d = (r - B @ q) * up
-            w = np.where(d < -0.0006, 0.25, 1.0) / (1 + (d / 0.0012) ** 2) ** 0.5  # dents (a highlight, a lash) count little
-        out.append([float(f) for f in q])
-    return {'x': [float(x0), float(x1)], 'y': [float(y0), float(y1)], 'upper': out[0], 'lower': out[1]}
+    for side, s in (('right', -1), ('left', 1)):
+        m = marks[side]
+        ends = [m['outer'], m['inner']][::s * -1]
+        (x0, y0), (x1, y1) = [(s * a / 1000, 1.7 + b / 1000) for a, b in ends]
+        lid = {'x': [x0, x1], 'y': [y0, y1]}
+        for which in ('upper', 'lower'):
+            q = np.array(m[which]) / 1000 * [s, 1] + [0, 1.7]
+            t = (q[:, 0] - x0) / (x1 - x0)
+            B = np.sin(np.pi * t)[:, None] * (t - 0.5)[:, None] ** np.arange(4)
+            f, *_ = np.linalg.lstsq(B, q[:, 1] - (y0 + (y1 - y0) * t), rcond=None)
+            lid[which] = [float(v) for v in f]
+        out.append(lid)
+    return out
 
 
 def lid_y(lid, x, which):
     """Height of a lid at x (outside the corners: the corner's height)."""
     t = np.clip((x - lid['x'][0]) / (lid['x'][1] - lid['x'][0]), 0, 1)
-    a, b, c = lid[which]
-    return lid['y'][0] + (lid['y'][1] - lid['y'][0]) * t + np.sin(np.pi * t) * (a + b * (t - 0.5) + c * (t - 0.5) ** 2)
+    s = t - 0.5
+    a, b, c, d = lid[which]
+    return lid['y'][0] + (lid['y'][1] - lid['y'][0]) * t + np.sin(np.pi * t) * (a + s * (b + s * (c + s * d)))
 
 
 def eye_openings(x, big=1):
     """Between the lids, the whole painted eye, the iris and the mask of the face view; and the lids as curves."""
-    rgb = np.asarray(Image.open(HERE / 'pictures' / f'{x}.jpg').convert('RGB').resize((N512, N512), Image.LANCZOS)).astype(float)
     mask = np.asarray(Image.open(HERE / 'masks' / f'{x}.png').convert('RGB')).astype(float) / 255
-    lum = rgb @ [0.299, 0.587, 0.114]
-    sat = (rgb.max(2) - rgb.min(2)) / np.maximum(rgb.max(2), 1)
     eye = (mask[:, :, 2] > 0.3) & (YY > 1.72)
     iris = (mask[:, :, 0] > 0.5) & (YY > 1.72)
-    white = eye & (sat < 0.24) & (lum > 125)
-    # the round iris of the mask can reach over the lower lid: skin is not eye
-    tone = rgb / np.maximum(rgb.max(2, keepdims=True), 1)
-    skin = (lum > 105) & (abs(tone - np.array([1.0, 0.75, 0.63])).max(2) < 0.13)
-    skin = ndimage.binary_opening(skin, iterations=1)
-    iris &= ~skin
+    rgb = np.asarray(Image.open(HERE / 'pictures' / f'{x}.jpg').convert('RGB').resize((N512, N512), Image.LANCZOS)).astype(float)
+    white = eye & ((rgb.max(2) - rgb.min(2)) / np.maximum(rgb.max(2), 1) < 0.2) & (rgb.min(2) > 150)
+    lids = lid_curves(x)
     out = np.zeros_like(eye)
-    lids = []
-    for s in (-1, 1):
-        z = (white | (iris & (lum > 40))) & (XX * s > 0)
-        z = ndimage.binary_opening(ndimage.binary_fill_holes(ndimage.binary_closing(z, iterations=6)), iterations=2)
-        lab, n = ndimage.label(z)
-        z = lab == 1 + int(np.argmax(ndimage.sum(z, lab, range(1, n + 1))))
-        lid = lid_curves(z)
-        lids.append(lid)
-        out |= (XX > lid['x'][0]) & (XX < lid['x'][1]) & (YY < lid_y(lid, XX, 'upper')) & (YY > lid_y(lid, XX, 'lower'))
+    for lid in lids:
+        across = (XX > lid['x'][0]) & (XX < lid['x'][1]) & (YY < lid_y(lid, XX, 'upper'))
+        low = lid_y(lid, XX, 'lower')
+        # the round end of the lower lid at the nose: the white the curve leaves out
+        out |= across & ((YY > low) | (white & (YY > low - 0.002)))
     return out, eye, iris, mask, lids
 
 

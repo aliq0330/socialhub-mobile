@@ -21,6 +21,19 @@ export interface EyeSpot extends FaceSpot {
   iris: number;
   irisX: number;
   irisY: number;
+  lid: EyeLid;
+}
+
+/**
+ * The lids of an open eye as they are painted: curves through its two corners (`lidHeight` in `blink.ts`). `x` and `y`: the corners
+ * (smaller x first); `upper` / `lower`: the factors of each curve; `lashes`: how high the upper lashes stand over the lid's edge.
+ */
+export interface EyeLid {
+  x: [number, number];
+  y: [number, number];
+  upper: [number, number, number, number];
+  lower: [number, number, number, number];
+  lashes: number;
 }
 
 export interface FaceLandmarks {
@@ -52,22 +65,68 @@ export const FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = {
     "frontZ": -0.02858,
     "eyes": [
       {
-        "x": -0.04297,
-        "y": 1.74929,
+        "x": -0.04185,
+        "y": 1.75083,
         "halfWidth": 0.03438,
         "halfHeight": 0.01891,
         "iris": 0.01053,
         "irisX": -0.04146,
-        "irisY": 1.74996
+        "irisY": 1.74996,
+        "lid": {
+          "x": [
+            -0.0607,
+            -0.023
+          ],
+          "y": [
+            1.756,
+            1.75
+          ],
+          "upper": [
+            0.00473,
+            -0.00149,
+            0.02248,
+            -0.00955
+          ],
+          "lower": [
+            -0.00908,
+            0.00469,
+            -0.02264,
+            0.01945
+          ],
+          "lashes": 0.0047
+        }
       },
       {
-        "x": 0.04297,
-        "y": 1.749,
+        "x": 0.0426,
+        "y": 1.75091,
         "halfWidth": 0.03416,
         "halfHeight": 0.01891,
         "iris": 0.01053,
         "irisX": 0.04189,
-        "irisY": 1.74953
+        "irisY": 1.74953,
+        "lid": {
+          "x": [
+            0.0242,
+            0.061
+          ],
+          "y": [
+            1.75,
+            1.755
+          ],
+          "upper": [
+            0.00538,
+            0.00049,
+            0.02712,
+            0.05407
+          ],
+          "lower": [
+            -0.00857,
+            -0.00316,
+            -0.01553,
+            -0.01979
+          ],
+          "lashes": 0.00448
+        }
       }
     ],
     "brows": [
@@ -108,7 +167,7 @@ export const FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = {
       "eyeY": 1.75383,
       "jointY": 1.6625
     },
-    "irisLuminance": 0.31016,
+    "irisLuminance": 0.30891,
     "browLuminance": 0.15284,
     "skinLuminance": 0.81542,
     "lipLuminance": 0.77768,
@@ -139,22 +198,68 @@ export const FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = {
     "frontZ": -0.04074,
     "eyes": [
       {
-        "x": -0.04447,
-        "y": 1.75018,
+        "x": -0.04445,
+        "y": 1.75124,
         "halfWidth": 0.03609,
         "halfHeight": 0.02814,
         "iris": 0.01203,
         "irisX": -0.04039,
-        "irisY": 1.74803
+        "irisY": 1.74803,
+        "lid": {
+          "x": [
+            -0.0633,
+            -0.0256
+          ],
+          "y": [
+            1.755,
+            1.747
+          ],
+          "upper": [
+            0.0104,
+            0.00648,
+            0.05103,
+            0.03889
+          ],
+          "lower": [
+            -0.00993,
+            0.00651,
+            -0.04918,
+            0.02981
+          ],
+          "lashes": 0.0077
+        }
       },
       {
-        "x": 0.04469,
-        "y": 1.75048,
+        "x": 0.0444,
+        "y": 1.75139,
         "halfWidth": 0.03717,
         "halfHeight": 0.02793,
         "iris": 0.01203,
         "irisX": 0.04167,
-        "irisY": 1.74995
+        "irisY": 1.74995,
+        "lid": {
+          "x": [
+            0.0242,
+            0.0646
+          ],
+          "y": [
+            1.7476,
+            1.754
+          ],
+          "upper": [
+            0.01136,
+            -0.00489,
+            0.03397,
+            0.02997
+          ],
+          "lower": [
+            -0.01017,
+            -0.00307,
+            -0.04539,
+            -0.04287
+          ],
+          "lashes": 0.00685
+        }
       }
     ],
     "brows": [
@@ -195,7 +300,7 @@ export const FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = {
       "eyeY": 1.75673,
       "jointY": 1.64766
     },
-    "irisLuminance": 0.31488,
+    "irisLuminance": 0.31142,
     "browLuminance": 0.45445,
     "skinLuminance": 0.79569,
     "lipLuminance": 0.67579,
