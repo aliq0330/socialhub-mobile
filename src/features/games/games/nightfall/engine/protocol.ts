@@ -1,4 +1,5 @@
-import type { Team } from './map.ts';
+import type { MapChoice, MapId, Team } from './map.ts';
+import { MAP_IDS, isMapId } from './map.ts';
 import type { Cmd } from './movement.ts';
 import type { BuyItem, WeaponId } from './weapons.ts';
 import { isBuyItem } from './weapons.ts';
@@ -33,13 +34,15 @@ export interface CmdWithTime extends Cmd {
 }
 
 export type ClientMsg =
-  | { t: 'hello'; v: number; name: string; token: string | null; rejoin: string | null }
-  | { t: 'quick'; size: number }
-  | { t: 'create'; size: number }
+  | { t: 'hello'; v: number; name: string; token: string | null; rejoin: string | null; maps: MapId[] }
+  | { t: 'quick'; size: number; map: MapChoice }
+  | { t: 'create'; size: number; map: MapChoice }
   /** A private room for one person: `bots` = a match against computer players of a level, `training` = the shooting range. */
-  | { t: 'solo'; mode: 'bots' | 'training'; level: BotLevel; size: number }
+  | { t: 'solo'; mode: 'bots' | 'training'; level: BotLevel; size: number; map: MapChoice }
   /** Changes the difficulty of the computer players in the lobby of a bot room. */
   | { t: 'level'; level: BotLevel }
+  /** The first person of a private room changes its map in the lobby. */
+  | { t: 'map'; map: MapId }
   | { t: 'join'; code: string }
   | { t: 'leave' }
   | { t: 'team'; team: Team | 'auto' }
@@ -48,6 +51,13 @@ export type ClientMsg =
   | { t: 'buy'; item: BuyItem }
   | { t: 'drop' }
   | { t: 'pong'; s: number };
+
+/** Maps came later: a phone that names none has only the first one. */
+const knownMaps = (v: unknown): MapId[] => {
+  const known = Array.isArray(v) ? MAP_IDS.filter((id) => v.includes(id)) : [];
+  return known.length ? known : ['industrial'];
+};
+const mapChoice = (v: unknown): MapChoice => (v === 'any' || isMapId(v) ? v : 'industrial');
 
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
@@ -103,16 +113,18 @@ export function parseClientMsg(raw: string): ClientMsg | null {
       if (!finite(o.v) || !name) return null;
       const token = typeof o.token === 'string' && o.token.length < 4000 ? o.token : null;
       const rejoin = typeof o.rejoin === 'string' && /^[a-f0-9]{32}$/.test(o.rejoin) ? o.rejoin : null;
-      return { t: 'hello', v: o.v, name, token, rejoin };
+      return { t: 'hello', v: o.v, name, token, rejoin, maps: knownMaps(o.maps) };
     }
     case 'quick':
-      return { t: 'quick', size: teamSize(o.size) };
+      return { t: 'quick', size: teamSize(o.size), map: mapChoice(o.map) };
     case 'create':
-      return { t: 'create', size: teamSize(o.size) };
+      return { t: 'create', size: teamSize(o.size), map: mapChoice(o.map) };
     case 'solo':
-      return o.mode === 'bots' || o.mode === 'training' ? { t: 'solo', mode: o.mode, level: isBotLevel(o.level) ? o.level : 'medium', size: teamSize(o.size) } : null;
+      return o.mode === 'bots' || o.mode === 'training' ? { t: 'solo', mode: o.mode, level: isBotLevel(o.level) ? o.level : 'medium', size: teamSize(o.size), map: mapChoice(o.map) } : null;
     case 'level':
       return isBotLevel(o.level) ? { t: 'level', level: o.level } : null;
+    case 'map':
+      return isMapId(o.map) ? { t: 'map', map: o.map } : null;
     case 'join': {
       const code = cleanCode(o.code);
       return code ? { t: 'join', code } : null;
@@ -175,6 +187,8 @@ export interface LobbyState {
   mode?: RoomMode;
   /** Difficulty of the computer players (bot rooms). */
   level?: BotLevel;
+  /** Absent on servers older than the second map. */
+  map?: string;
   code: string;
   priv: boolean;
   size: number;

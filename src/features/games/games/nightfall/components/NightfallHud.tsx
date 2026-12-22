@@ -11,7 +11,7 @@ import { clockText, useHudPart, useNightfallHud, type HudFrame } from '../client
 import { nowMs, useNightfallNet } from '../client/net.ts';
 import type { CrosshairColor } from '../client/settingsModel.ts';
 import type { Team } from '../engine/map.ts';
-import { INDUSTRIAL_DISTRICT } from '../engine/map.ts';
+import { mapById, type MapDef } from '../engine/map.ts';
 import { SLOT } from '../engine/protocol.ts';
 import { WEAPONS, isWeaponId } from '../engine/weapons.ts';
 
@@ -515,10 +515,9 @@ const ScopeOverlay = memo(function ScopeOverlay() {
   );
 });
 
-/** The district from above: some hundred rectangles, drawn once. Players are small views that move over it. */
-const MinimapBase = memo(function MinimapBase({ size, w, h }: { size: number; w: number; h: number }) {
+/** The map from above: some hundred rectangles, drawn once. Players are small views that move over it. */
+const MinimapBase = memo(function MinimapBase({ m, size, w, h }: { m: MapDef; size: number; w: number; h: number }) {
   const { colors } = useTheme();
-  const m = INDUSTRIAL_DISTRICT;
   const view = useMemo(() => {
     const b = m.bounds;
     const k = size / Math.max(b.x1 - b.x0, b.z1 - b.z0);
@@ -559,21 +558,21 @@ const Fallen = memo(function Fallen() {
 
 function Minimap({ size }: { size: number }) {
   const t = useT();
-  const b = INDUSTRIAL_DISTRICT.bounds;
+  const m = mapById(useNightfallNet((s) => s.match?.map));
+  const b = m.bounds;
   const k = size / Math.max(b.x1 - b.x0, b.z1 - b.z0);
   const w = Math.ceil((b.x1 - b.x0) * k);
   const h = Math.ceil((b.z1 - b.z0) * k);
   return (
     <View accessibilityLabel={t('nightfall.hud.minimap')} style={{ width: w, height: h, overflow: 'hidden' }}>
-      <MinimapBase size={size} w={w} h={h} />
-      <MinimapDots k={k} />
+      <MinimapBase m={m} size={size} w={w} h={h} />
+      <MinimapDots k={k} b={b} />
     </View>
   );
 }
 
-function MinimapDots({ k }: { k: number }) {
+function MinimapDots({ k, b }: { k: number; b: MapDef['bounds'] }) {
   const { colors } = useTheme();
-  const b = INDUSTRIAL_DISTRICT.bounds;
   const dots = useNightfallHud((s) => s.frame.dots);
   const bomb = useNightfallHud((s) => s.frame.bombDot);
   const attacker = useNightfallHud((s) => s.frame.myTeam === 'attackers');

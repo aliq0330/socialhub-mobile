@@ -25,6 +25,12 @@ drops every message addressed to them, they count as 0 in `playerCount`, and a r
 Bot thinking costs about 0.3 ms per tick for eight bots. The server builds the walk graph (~8 000 nodes) at start and logs
 `walk graph: N nodes in X ms`. All additions to the protocol are optional fields (`mode`, `level`, `bot`), protocol version unchanged.
 
+### Maps
+
+`hello.maps` lists the maps the app has (missing = `['industrial']`, apps from before 2026-12-22). `quick`, `create` and `solo` take `map` (an id or `any`); `{t:'map', map}`
+changes the map of a private or bot room: only from the first person in it, only in the lobby, only to a map everybody there has. A person whose app
+lacks the room's map gets `err: version`. `lobby.room.map` and `match.map` say what is played. The walk graphs of all maps are built at start.
+
 ### Authority and anti-cheat (what the server enforces)
 
 - The client sends only inputs (`[seq, moveX, moveZ, yaw, pitch, buttons, slot, renderTick]`) at 30 Hz. Position, speed, jumping, crouching,
@@ -82,6 +88,7 @@ defuse, and one of them drops its connection and comes back. It prints each clie
 
 ```bash
 node tools/nightfall/live-match.mjs 8 4 25                                  # 8 players, 4v4, up to 25 minutes, local server
+NF_MAP=bazaar NF_PORT=8788 node tools/nightfall/live-match.mjs 4 2 22           # another map, beside a first run
 node tools/nightfall/live-match.mjs 8 4 25 wss://<address>/ws               # same against the Render server
 ```
 

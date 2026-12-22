@@ -1,12 +1,13 @@
 import { MOON_DIR } from '../engine/lightGrid.ts';
+import type { MapDef } from '../engine/map.ts';
+import { lookOf } from './looks.ts';
 
-/** Colours of the blue hour (linear light): the fog and the lowest sky are the same, so distance melts into the horizon. */
-export const FOG_COLOR: readonly [number, number, number] = [0.05, 0.085, 0.165];
+const FOG_COLOR = lookOf({ id: 'industrial' }).fog;
 
 const v3 = (a: readonly number[]) => `vec3(${a.map((x) => (Number.isInteger(x) ? `${x}.0` : x)).join(', ')})`;
 
 /** GLSL: the evening sky for a direction. `pano`: assets/nightfall/textures/sky.jpg (R clouds, G city, B lit windows). */
-export const SKY_GLSL = ` // i18n-ignore: shader code
+const EVENING = ` // i18n-ignore: shader code
 vec3 nfSkyColor(vec3 n, sampler2D pano, float on, float time, float flash) {
   float el = degrees(asin(clamp(n.y, -1.0, 1.0)));
   // Afterglow of the sunset over the works (south-east), deep blue above.
@@ -35,3 +36,33 @@ vec3 nfSkyColor(vec3 n, sampler2D pano, float on, float time, float flash) {
   return c + vec3(0.55, 0.65, 0.9) * flash * smoothstep(-6.0, 34.0, el);
 }
 `;
+
+/**
+ * GLSL: a real sky for a direction. `pano`: assets/nightfall/maps/<map>/sky.jpg, all round from 6 degrees below to 62 above the
+ * horizon, stored as sqrt(x / (1 + x / 2)) so bright clouds keep their steps. The sun itself is drawn here, where the light comes from.
+ */
+const photo = (map: MapDef): string => {
+  const look = lookOf(map);
+  const fog = v3(look.fog);
+  const sun = v3(map.sun ?? MOON_DIR);
+  const c = [(look.sun.color >> 16) / 255, ((look.sun.color >> 8) & 255) / 255, (look.sun.color & 255) / 255].map((x) => +(x ** 2.2).toFixed(3));
+  return ` // i18n-ignore: shader code
+vec3 nfSkyColor(vec3 n, sampler2D pano, float on, float time, float flash) {
+  float el = degrees(asin(clamp(n.y, -1.0, 1.0)));
+  vec3 c = mix(${fog}, vec3(0.16, 0.3, 0.6), smoothstep(0.0, 60.0, el));
+  if (on > 0.5) {
+    vec2 uv = vec2(atan(n.z, n.x) / 6.2831853, clamp((62.0 - el) / 68.0, 0.003, 0.997));
+    vec3 p = textureLod(pano, uv, 0.0).rgb; p *= p;
+    vec3 top = textureLod(pano, vec2(0.62, 0.02), 6.0).rgb; top *= top;
+    p = mix(p, top, smoothstep(50.0, 61.0, el));
+    c = p / (1.0 - 0.5 * p);
+    c = mix(c, ${fog}, smoothstep(2.5, -4.0, el) * 0.9);
+  }
+  float d = dot(n, ${sun});
+  return c + ${v3(c)} * (smoothstep(0.99985, 0.99995, d) * 30.0 + pow(max(d, 0.0), 1400.0) * 3.0 + pow(max(d, 0.0), 90.0) * 0.35 + pow(max(d, 0.0), 9.0) * 0.12);
+}
+`;
+};
+
+/** `nfSkyColor` of a map. */
+export const skyGlsl = (map: MapDef): string => (lookOf(map).sky === 'photo' ? photo(map) : EVENING);

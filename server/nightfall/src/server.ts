@@ -4,7 +4,7 @@ import { performance } from 'node:perf_hooks';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 
-import { INDUSTRIAL_DISTRICT } from '../../../src/features/games/games/nightfall/engine/map.ts';
+import { MAP_IDS, MAPS } from '../../../src/features/games/games/nightfall/engine/map.ts';
 import { TICK_HZ } from '../../../src/features/games/games/nightfall/engine/movement.ts';
 import { getNav } from '../../../src/features/games/games/nightfall/engine/nav.ts';
 import { MAX_MESSAGE_BYTES, PROTOCOL_VERSION } from '../../../src/features/games/games/nightfall/engine/protocol.ts';
@@ -46,9 +46,10 @@ const verify: Verifier | null =
     : null;
 
 // The computer players walk on a graph of the map that takes a moment to build: do it now, not while a match is running.
-const navStart = performance.now();
-const navNodes = getNav(INDUSTRIAL_DISTRICT).nodes.length;
-log(`walk graph: ${navNodes} nodes in ${Math.round(performance.now() - navStart)} ms`);
+for (const id of MAP_IDS) {
+  const navStart = performance.now();
+  log(`walk graph of ${id}: ${getNav(MAPS[id]).nodes.length} nodes in ${Math.round(performance.now() - navStart)} ms`);
+}
 
 const hub = new Hub(Date.now() & 0x7fffffff, verify, log);
 const arena = new ArenaHub(supabaseAdmit(SUPABASE_URL, SUPABASE_ANON_KEY));

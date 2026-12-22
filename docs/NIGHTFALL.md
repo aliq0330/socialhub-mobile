@@ -78,7 +78,30 @@ different against a person, not balanced against each other. **Not verified agai
 Limitations: bots do not throw grenades or use smoke, do not use the knife, and hold their sites with one plan per round (A or B);
 they do not learn from the person's habits. The attacker side is easier than the defender side.
 
-## 2. The map: Abandoned Industrial District
+## 2. The maps
+
+| Map (id) | Place and light | Size | Way to site A / B, attackers and defenders |
+| --- | --- | --- | --- |
+| Industrial District (`industrial`) | rainy night, blue hour | 128 x 104 m | §2a |
+| Red Bazaar (`bazaar`) | desert town, late sun: square with a fountain, covered market, bath house, house with a roof, arcade court, city walls | 112 x 92 m | A 87 / 32 m, B 94 / 41 m |
+| Glacier Base (`glacier`) | research base in the snow, cold morning sun: radar dome, lab, hangar with a gallery, ice tunnel, landing pad | same | A 105 / 33 m, B 94 / 41 m |
+
+**Choosing** (`components/MapPicker.tsx`): cards in the main menu and on the practice page (Random is the default and is kept on the phone); the one
+who opened a private or bot room can still change the map in its lobby until the countdown. A quick match joins a waiting room of the asked map, or
+opens one. The app tells the server which maps it has (`hello.maps`), so an older app is never put on a map it cannot draw; an older server just
+plays the first map.
+
+**One map = data + a look:** `engine/maps/<id>.ts` (boxes, props, sites, spawns; the only source for collision), `render/looks.ts` (sun, sky, fog,
+weather, colour grade, sounds), `render/dress<Map>.ts` (what has no collision), `assets/nightfall/maps/<id>/`. Models, surfaces and skies of the two later
+maps are Poly Haven, CC0. All models of a map are one file with one pair of pictures, in two versions: near, and far with about a third of the triangles; only
+the ones in view are sent. The sun's shadow of everything that stands still is drawn once at the start (`render/sunShadow.ts`).
+
+**Adding or changing a map:** edit the map file, then bake the light (about 10 s): `node tools/nightfall/bake_light.mts <work> <id>` and
+`python tools/nightfall/build_pictures.py <work> assets/nightfall/maps/<id> light`; look at it without the app with
+`node tools/nightfall/preview/run.cjs <id> <out> 960 540 medium name:x,y,z,yaw,pitch top:top [--people]`. `engine/__tests__/maps.test.ts` checks every map: free spawns,
+both sites reachable and nearer for the defenders, nobody can walk out, light baked from the present layout, menu picture.
+
+### 2a. Abandoned Industrial District
 
 128 × 104 m, night and rain (`engine/map.ts` is the single source for collision, sites, spawns and buy zones; `render/world.ts` draws exactly
 those boxes). Attacker spawn in the south, defender spawn in the north between the sites; site A in the north-west yard by the warehouse,
@@ -105,11 +128,11 @@ src/features/games/games/nightfall/
                rig + poseRate (cheap skeletons), lamps, viewmodel (gloved arms and weapon) + weaponLook, effects + surface (which way a wall faces), hero (menu scene),
                preview (3D weapon showroom), view (camera, quality), loader / textures / assetFiles
   components/  NightfallStage (GL view + 30 Hz input loop), NightfallHud, TouchControls, BuyMenu, Scoreboard, LoadoutView,
-               SettingsPanel, MenuHero (live 3D menu scene), MenuViews (menu, lobby, results, career, how to play), MatchView
+               SettingsPanel, MapPicker, MenuHero (live 3D menu scene), MenuViews (menu, lobby, results, career, how to play), MatchView
   screens/     NightfallScreen (route screen: menu → lobby → match → results)
 server/nightfall/   Node WebSocket server (hub.ts, server.ts), esbuild bundle
 tools/nightfall/    asset build scripts, nav graph, live test clients
-assets/nightfall/   models, textures, audio, hero.jpg + THIRD_PARTY.md (CC0 sources and own work)
+assets/nightfall/   models, textures, maps, audio, hero.jpg + THIRD_PARTY.md (CC0 sources and own work)
 ```
 
 The network code knows nothing about rendering: `client/net.ts` + `engine/netclient.ts` produce snapshots, predicted local state and
@@ -207,7 +230,7 @@ Measured in a browser without a JIT (as in Expo Go), JavaScript per frame, softw
 
 ## 7. Assets and licences
 
-Weapons, props, material textures and recordings are CC0 (Quaternius, ambientCG, Freesound); the four soldiers and their movements were made by
+Weapons, props, material textures and recordings are CC0 (Quaternius, ambientCG, Freesound; the two later maps Poly Haven); the four soldiers and their movements were made by
 the owner with Meshy; light, sky, windows, decals, music and hit tones are this project's own work. Listed file by file in
 `assets/nightfall/THIRD_PARTY.md`; nothing is taken from another game, weapon names are invented. The soldiers are game characters, not
 avatars (RULES.md M.6).
@@ -234,7 +257,7 @@ Also in PROJECT_PROGRESS.md section 10bn.
 - Not run on a real phone: frame rate, touch feel, gyroscope, audio latency and landscape lock on iOS/Android are unverified.
 - The server must be deployed once on Render by the owner; until then the app's default address does not answer (the menu shows the
   connection error with a retry; a local server can be entered in Settings).
-- One map. Two soldiers per team, chosen by the game, not by the player. No voice chat, no friends invite into a room (share the code), no ranked
+- Three maps; public rooms keep their map from match to match (no vote). Two soldiers per team, chosen by the game, not by the player. No voice chat, no friends invite into a room (share the code), no ranked
   matchmaking or skill rating, no spectating of enemies, no replays.
 - Anti-cheat is server authority and data hiding only (no aim-bot detection, no bans).
 - The free Render plan sleeps after 15 minutes without players (first connection then takes up to a minute).

@@ -6,6 +6,7 @@
  *   npm --prefix server/nightfall run build
  *   node tools/nightfall/live-match.mjs [players=8] [teamSize=4] [maxMinutes=25] [url]
  *
+ * NF_MAP=bazaar plays another map, NF_PORT=8788 lets two of these run side by side.
  * With a url (e.g. wss://<your-service>.onrender.com/ws) it plays against that server instead of starting a local one.
  */
 import { spawn } from 'node:child_process';
@@ -15,7 +16,7 @@ const [playersArg = '8', sizeArg = '4', minutesArg = '25', remote = ''] = proces
 const PLAYERS = Number(playersArg);
 const SIZE = Number(sizeArg);
 const MAX_MS = Number(minutesArg) * 60_000;
-const PORT = 8787;
+const PORT = Number(process.env.NF_PORT ?? 8787);
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const url = remote || `ws://127.0.0.1:${PORT}/ws`;
 

@@ -1,7 +1,8 @@
 import type { BotBrain, BotEnemy, BotMate, BotSense, BotSound, BotWorld, DummyMode } from './bots.ts';
 import { BOT_NAMES, createBrain, createDummy, thinkBot } from './bots.ts';
 import type { Box, MapDef, SiteId, SpawnPoint, Team } from './map.ts';
-import { MAPS, collisionBoxes, inRect, siteAt } from './map.ts';
+import type { MapId } from './map.ts';
+import { MAPS, MAP_IDS, collisionBoxes, inRect, siteAt } from './map.ts';
 import type { Rng, V3 } from './math.ts';
 import { createRng, q2, q3 } from './math.ts';
 import type { Nav } from './nav.ts';
@@ -48,7 +49,7 @@ export interface RoomOptions {
   /** Players per team (1..10). */
   size: number;
   seed: number;
-  mapId?: string;
+  mapId?: MapId;
   /** normal: people only; bots: computer players fill the teams; training: one person on the shooting range. */
   mode?: RoomMode;
   /** Difficulty of the computer players. */
@@ -62,6 +63,8 @@ export interface JoinInfo {
   userId: string | null;
   verified: boolean;
   rejoin: string;
+  /** Maps this phone has (absent: all). */
+  maps?: readonly MapId[];
 }
 
 interface Gun {
@@ -91,6 +94,7 @@ export interface RoomPlayer {
   userId: string | null;
   verified: boolean;
   rejoin: string;
+  maps: readonly MapId[];
   team: Team;
   ready: boolean;
   connected: boolean;
@@ -191,6 +195,7 @@ function freshPlayer(id: number, info: JoinInfo, team: Team): RoomPlayer {
     userId: info.userId,
     verified: info.verified,
     rejoin: info.rejoin,
+    maps: info.maps ?? MAP_IDS,
     team,
     ready: false,
     connected: true,
@@ -286,8 +291,10 @@ export class NightfallRoom {
   level: BotLevel;
   private readonly seedBase: number;
   private botWorld: BotWorld | null = null;
-  readonly map: MapDef;
-  readonly boxes: Box[];
+  /** The first person of a private room can change it in the lobby. */
+  mapId: MapId;
+  map: MapDef;
+  boxes: Box[];
   private readonly out: Outbox;
   private readonly rng: Rng;
   readonly players = new Map<number, RoomPlayer>();
@@ -331,7 +338,8 @@ export class NightfallRoom {
     this.seedBase = opts.seed;
     // The shooting range always has the same eight targets.
     this.size = this.mode === 'training' ? 8 : Math.max(1, Math.min(10, Math.round(opts.size)));
-    this.map = MAPS[opts.mapId ?? 'industrial'] ?? (MAPS.industrial as MapDef);
+    this.mapId = opts.mapId ?? 'industrial';
+    this.map = MAPS[this.mapId];
     this.boxes = collisionBoxes(this.map);
     // Computer players have no socket: nothing is ever sent to them.
     this.out = (id, msg) => {
@@ -547,6 +555,9 @@ export class NightfallRoom {
         this.level = msg.level;
         this.lobbyDirty = true;
         return;
+      case 'map':
+        this.setMap(p, msg.map);
+        return;
       case 'pong':
         p.ping = Math.max(0, Math.min(2000, Math.round(this.time * 1000 - msg.s)));
         return;
@@ -564,10 +575,23 @@ export class NightfallRoom {
     this.lobbyDirty = true;
   }
 
+  /** Only the first person of a private room, only in the lobby, only a map every phone here has. */
+  private setMap(p: RoomPlayer, id: MapId): void {
+    if (!this.priv || this.mode === 'training' || this.phase !== 'lobby' || id === this.mapId) return;
+    const people = [...this.players.values()].filter((q) => !q.bot);
+    if (people[0] !== p || people.some((q) => !q.maps.includes(id))) return;
+    this.mapId = id;
+    this.map = MAPS[id];
+    this.boxes = collisionBoxes(this.map);
+    this.botWorld = null;
+    this.lobbyDirty = true;
+  }
+
   lobbyState(): LobbyState {
     return {
       mode: this.mode,
       ...(this.mode === 'bots' ? { level: this.level } : {}),
+      map: this.mapId,
       code: this.code,
       priv: this.priv,
       size: this.size,

@@ -10,9 +10,10 @@ import { confirmAction } from '@/shared/utils';
 import type { NightfallClient, OverInfo } from '../client/net.ts';
 import { useNightfallNet } from '../client/net.ts';
 import { useNightfallSettings } from '../client/settingsStore.ts';
-import type { Team } from '../engine/map.ts';
+import { isMapId, type MapChoice, type Team } from '../engine/map.ts';
 import type { BotLevel } from '../engine/protocol.ts';
 import { BOT_LEVELS, MAX_TEAM_SIZE, MIN_TEAM_SIZE, NAME_MAX, cleanCode, cleanName } from '../engine/protocol.ts';
+import { MapPicker } from './MapPicker.tsx';
 import { MenuHero } from './MenuHero.tsx';
 
 /**
@@ -70,6 +71,14 @@ function useFighterName() {
   return { name, keepName, field, saved: settings.name };
 }
 
+/** The map asked for with the next match (kept on the phone). */
+function useMapChoice() {
+  const map = useNightfallSettings((s) => s.settings.gameplay.map);
+  const update = useNightfallSettings((s) => s.update);
+  const setMap = (m: MapChoice) => update((s) => ({ ...s, gameplay: { ...s.gameplay, map: m } }));
+  return { map, setMap };
+}
+
 /** What the game server is doing: an error, or the wait for an answer. */
 function ConnectionState({ client }: { client: NightfallClient }) {
   const t = useT();
@@ -95,13 +104,14 @@ export function MenuView({ client, onPage, token }: { client: NightfallClient; o
   const [code, setCode] = useState('');
   const [joining, setJoining] = useState(false);
   const { name, keepName, field, saved } = useFighterName();
+  const { map, setMap } = useMapChoice();
   const size = settings.gameplay.teamSize;
   const busy = status === 'connecting';
 
   const go = (kind: 'quick' | 'create' | 'join') => {
     if (!name) return;
     keepName();
-    const intent = kind === 'join' ? { kind, code: cleanCode(code) ?? '' } : { kind, size };
+    const intent = kind === 'join' ? { kind, code: cleanCode(code) ?? '' } : { kind, size, map };
     client.connect(settings.serverUrl, name, token, intent);
   };
   const validCode = cleanCode(code) !== null;
@@ -121,6 +131,7 @@ export function MenuView({ client, onPage, token }: { client: NightfallClient; o
             <Button label={t('nightfall.menu.joinByCode')} variant="secondary" height={52} flex disabled={!name} onPress={() => setJoining(true)} />
           </View>
           {status === 'error' ? <Button variant="ghost" icon="refresh" label={t('nightfall.errors.retry')} disabled={!name} onPress={() => go('quick')} /> : null}
+          <MapPicker any value={map} onChange={setMap} />
         </>
       )}
 
@@ -156,12 +167,13 @@ export function PracticeView({ client, onPage, token }: { client: NightfallClien
   const update = useNightfallSettings((s) => s.update);
   const busy = useNightfallNet((s) => s.status) === 'connecting';
   const { name, keepName, field } = useFighterName();
+  const { map, setMap } = useMapChoice();
   const size = settings.gameplay.teamSize;
   const level = settings.gameplay.botLevel;
   const solo = (mode: 'bots' | 'training') => {
     if (!name) return;
     keepName();
-    client.connect(settings.serverUrl, name, token, { kind: 'solo', mode, level, size });
+    client.connect(settings.serverUrl, name, token, { kind: 'solo', mode, level, size, map });
   };
   const setLevel = (l: BotLevel) => update((s) => ({ ...s, gameplay: { ...s.gameplay, botLevel: l } }));
   const levelOptions = BOT_LEVELS.map((l) => ({ value: l, label: t(`nightfall.menu.levels.${l}`) }));
@@ -189,6 +201,7 @@ export function PracticeView({ client, onPage, token }: { client: NightfallClien
         <ListRow title={t('nightfall.menu.career')} icon="chart" onPress={() => onPage('career')} />
       </ListGroup>
 
+      {busy ? null : <MapPicker any value={map} onChange={setMap} />}
       {busy ? null : (
         <View style={styles.card}>
           <Text variant="bodyStrong">{t('nightfall.menu.soloTitle')}</Text>
@@ -220,6 +233,8 @@ export function LobbyView({ client }: { client: NightfallClient }) {
   const running = lobby.phase === 'match' || lobby.phase === 'over';
   const botRoom = lobby.mode === 'bots';
   const level = lobby.level ?? 'medium';
+  // The one who opened the room picks the map, until the countdown.
+  const picks = lobby.priv && lobby.phase === 'lobby' && lobby.players[0]?.id === myId;
   const list = (team: Team) => {
     const ps = lobby.players.filter((p) => p.team === team);
     const free = Math.max(0, lobby.size - ps.length);
@@ -279,6 +294,8 @@ export function LobbyView({ client }: { client: NightfallClient }) {
           <Text variant="caption" tone="muted">{t('nightfall.lobby.botFill')}</Text>
         </View>
       ) : null}
+      {/* A server from before the maps were added does not say which one it is. */}
+      {lobby.map && isMapId(lobby.map) ? <MapPicker value={lobby.map} onChange={picks ? (m) => m !== 'any' && client.setMap(m) : undefined} /> : null}
       {lobby.phase === 'countdown' ? (
         <View style={styles.card}>
           <Text variant="title">{t('nightfall.lobby.countdown', { count: Math.ceil(lobby.countdown) })}</Text>
