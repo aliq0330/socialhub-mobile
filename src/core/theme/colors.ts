@@ -110,6 +110,9 @@ export interface ColorPalette {
   gameCards: Readonly<Record<string, CardTone>>;
   /** The quick match card: left, right, lower edge. */
   quickMatch: CardTone;
+  /** Winners' blocks: first, second, third, with the dark number that stands on them. The same in both themes. */
+  medals: readonly [CardTone, CardTone, CardTone];
+  onMedal: string;
   /** Avatar stage: warm studio light behind a 3D avatar (centre, middle, edge). */
   stage: readonly [string, string, string];
   creator: CreatorColors;
@@ -174,9 +177,10 @@ const GAME_CARDS: Readonly<Record<string, CardTone>> = {
   korebe: { top: '#FF8A5C', bottom: '#9E1B4A', edge: '#6B0F31' },
 };
 const QUICK_MATCH: CardTone = { top: '#D42E7E', bottom: '#6A2BE0', edge: '#4A1799' };
+const MEDALS = [{ top: '#FFD65A', bottom: '#F0A800', edge: '#A86A00' }, { top: '#DCE6FF', bottom: '#9FB2E2', edge: '#63749F' }, { top: '#FFBE8A', bottom: '#D98549', edge: '#8F4C1C' }] as const;
 const OKEY_TILE = { face: '#FBF7EC', edge: '#CFC6AE', red: '#B4232E', blue: '#14304F' };
 const REACTION_ART = { face: '#E2BC5C', ink: '#2A2013', tear: '#3E8BD8', heart: '#C0302B' };
-const PHOTO = { badge: '#D81F44', warm: '#B86E00', photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF', neutralAccent: '#5A45A8' };
+const PHOTO = { medals: MEDALS, onMedal: '#1D0F47', badge: '#D81F44', warm: '#B86E00', photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF', neutralAccent: '#5A45A8' };
 
 const CREATOR_DARK: CreatorColors = {
   bg: '#121110',

@@ -37,6 +37,12 @@ describe('the colourful palettes', () => {
   });
 });
 
+describe('medals', () => {
+  it('the number on a winner\'s block is readable from top to bottom', () => {
+    for (const m of darkColors.medals) for (const c of [m.top, m.bottom]) assert.ok(contrast(darkColors.onMedal, c) >= 4.5, c);
+  });
+});
+
 describe('game card pictures', () => {
   const src = fs.readFileSync(new URL('../../../features/games/components/coverArt.ts', import.meta.url), 'utf8');
   const listed = [...src.matchAll(/^ {2}(\w+): \{ picture: require\('[./]+(assets\/art\/covers\/\w+\.webp)'\)/gm)];

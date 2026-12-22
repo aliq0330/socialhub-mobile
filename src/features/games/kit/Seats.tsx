@@ -40,13 +40,15 @@ function Seat({ info, me, tall, motion }: { info: SeatInfo; me: string | null; t
     return () => cancelAnimation(pulse);
   }, [info.active, motion, pulse]);
   const halo = useAnimatedStyle(() => ({ opacity: pulse.value }));
+  // Whose turn it is stands out: a bigger face in a disc of the player's colour that breathes.
+  const grow = useAnimatedStyle(() => ({ transform: [{ scale: info.active ? 1.2 - pulse.value * 0.06 : 1 }] }));
   const name = info.person.id === me ? t('games.results.you') : personName(info.person);
   return (
     <View style={[styles.seat, tall ? styles.tall : null, { opacity: info.out ? 0.45 : 1 }]} accessible accessibilityLabel={`${name}, ${info.line}${info.score ? `, ${info.score}` : ''}`} accessibilityState={{ selected: info.active === true }}>
       {info.active ? <Animated.View style={[styles.halo, { borderColor: info.color }, halo]} pointerEvents="none" /> : null}
-      <View style={{ borderRadius: 99, borderWidth: 2.5, borderColor: info.color, padding: 1.5 }}>
+      <Animated.View style={[{ borderRadius: 99, borderWidth: 2.5, borderColor: info.color, padding: 1.5 }, info.active ? { backgroundColor: info.color, shadowColor: info.color, shadowOpacity: 0.9, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } } : null, grow]}>
         <Avatar name={personName(info.person)} uri={info.person.avatarUrl} userId={info.person.id} size={tall ? 28 : 32} />
-      </View>
+      </Animated.View>
       <View style={tall ? styles.wordsTall : styles.words}>
         <Text variant="captionStrong" numberOfLines={1}>{name}</Text>
         <Text variant="caption" tone="secondary" numberOfLines={1} style={{ fontSize: 11 }}>{info.line}</Text>
