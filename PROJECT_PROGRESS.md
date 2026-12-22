@@ -1438,7 +1438,22 @@ Sahibin bildirimi (iPhone 14 Pro): iki oyun en düşük ayarda da kasıyor, oyun
 - **Doğrulama:** `tsc` temiz, `npm test` 1942/1942 (ilk çalıştırmada doğrudan yazılmış bir metin yakalandı, düzeltilip o test yeniden çalıştırıldı), ESLint 0 hata, `i18n:check` ve `check-migrations` geçti. Web derlemesinde iki temada, iki dilde, 390 ve 360 genişlikte görüldü (sahte sunucu); bilgisayara karşı bir Kafa Topu maçı sonuna kadar oynandı. İki gerçek kişinin eşleşmesi bu parçada denenmedi.
 - **Etiket:** `WEB_TESTED`. Telefonda görülmedi.
 
+## 10dd. Renkli tasarım uygulamada, 3. parça: Ana sayfa ve Ödüller (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
+- 2. parça (10dc) PR #155 ile birleşti.
+- **Ana sayfa:** günlük ödül alınmadıysa sandıklı altın kart (`DailyBanner`; alınınca kaybolur). "Birlikte oyna" artık Okey ve en çok oynanan üç oyunun 3D kartları ve yukarıda, çevrim içi arkadaşların hemen altında.
+- **Ödüller:** seviye halkasının arkasında ışınlar; jeton, XP ve seri kendi resimleriyle; cüzdan, mağaza, hediyeler ve sıralama renkli kutularda (`ArtTile`, Oyunlar sayfasıyla ortak); görevler günlük ödülün hemen altında. Vitrin listede en altta.
+- **Günlük ödül:** yedi gün iki sıra, son gün geniş ve sandıklı, bugün altın, alınanlar tikli. **Görevler:** her biri resimli ayrı kart.
+- Miktarlar, seri ve ilerleme eskisi gibi sunucudan gelir; sunucu değişikliği yok.
+- **Doğrulama:** `tsc` temiz; `npm test` dosyaları 1942/1942 (ilk çalıştırmada kullanılmayan bir çeviri anahtarı yakalandı, silinip çeviri testleri yeniden çalıştırıldı); değişen klasörlerde ESLint 0 hata; `check-migrations` geçti.
+- **Etiket:** `WEB_TESTED` (sahte sunucu, iki tema, iki dil, 390 ve 360 genişlik). Telefonda görülmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (elli dördüncü kayıt)
+- **Görev:** renkli tasarım uygulamada, 3. parça (bölüm 10dd).
+- **Önemli dosyalar:** `src/features/rewards/components/{DailyBanner,DailyLoginCard,MissionList}.tsx`, `src/features/rewards/screens/RewardsCenterScreen.tsx`, `src/features/games/components/PopularGamesSection.tsx`, `src/shared/components/ArtTile.tsx`.
+- **Son durum:** bkz. 10dd; **telefonda denenmedi.**
+- **Açık:** profil çerçeveleri ve hediyeler, kalan ekranlar; Limo kararı.
+
 - **Tarih:** 2026-12-22 (elli üçüncü kayıt)
 - **Görev:** renkli tasarım uygulamada, 2. parça (bölüm 10dc).
 - **Önemli dosyalar:** `src/features/games/components/{GameHero,ResultSummary}.tsx`, `src/features/games/screens/{GameDetailScreen,QuickMatchScreen}.tsx`, `src/shared/components/{Rays,Lettering,Confetti}.tsx`.

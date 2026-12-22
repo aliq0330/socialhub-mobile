@@ -280,12 +280,12 @@ export default {
     streak: 'Streak {{streak}} days · best {{best}}',
     claim: 'Claim',
     claimedToday: 'Claimed today',
+    ready: 'Your daily reward is ready',
     claimed: '+{{coins}} coins · +{{xp}} XP · day {{streak}} of your streak',
     day: 'Day {{day}}',
     grace: 'You can miss up to {{days}} day(s) without losing your streak.',
     todayLine: 'Day {{day}} · +{{coins}} coins',
     taken: 'Claimed',
-    weekly: 'Weekly streak',
   },
   season: {
     title: 'Season {{number}}',

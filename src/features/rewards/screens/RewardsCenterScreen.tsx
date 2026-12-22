@@ -1,17 +1,19 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 
+import { ART, type ArtName } from '@/core/art';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Badge, Button, Card, EmptyState, ErrorState, IconBox, ListGroup, ListRow, LoadingState, NavBar, ProgressBar, Screen, SectionHeader, Sheet, StatCell, Text, type IconName } from '@/shared/components';
+import { ArtTile, Badge, Card, EmptyState, ErrorState, IconBox, ListGroup, ListRow, LoadingState, NavBar, ProgressBar, Rays, Screen, SectionHeader, Sheet, Text, type IconName } from '@/shared/components';
 
+import { DailyBanner } from '../components/DailyBanner';
 import { DailyLoginCard } from '../components/DailyLoginCard';
 import { MissionList } from '../components/MissionList';
 import { useEconomyLabels } from '../components/economyLabels';
-import { useAchievementProgress, useClaimLogin, useDailyLogin, useEconomyMe, useEconomyUser, useSeason } from '../hooks/useEconomy';
+import { useAchievementProgress, useDailyLogin, useEconomyMe, useEconomyUser, useSeason } from '../hooks/useEconomy';
 
 const RING = 150;
 const R = 68;
@@ -47,33 +49,37 @@ function LevelRing({ level, ratio }: { level: number; ratio: number }) {
   );
 }
 
-/** The daily login as one line with the way through the week; tapping it opens all seven days. */
+/** One of my three numbers with its picture. */
+function Prize({ art, value, label }: { art: ArtName; value: string; label: string }) {
+  return (
+    <Card style={{ flex: 1, minWidth: 0, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 6 }}>
+      <Image source={ART[art]} accessibilityIgnoresInvertColors style={{ width: 40, height: 40 }} />
+      <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit style={{ fontWeight: '800', fontVariant: ['tabular-nums'] }}>{value}</Text>
+      <Text variant="caption" tone="secondary" numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
+    </Card>
+  );
+}
+
+/** The daily login: the golden card while it waits, one line with the way through the week after that. */
 function DailyRow() {
   const t = useT();
   const q = useDailyLogin();
-  const claim = useClaimLogin();
   const [open, setOpen] = useState(false);
-  const { colors } = useTheme();
   const d = q.data;
   if (!d) return null;
-  const today = d.cycle.find((c) => c.dayIndex === d.nextDayIndex);
   return (
     <>
-      <Card>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('rewards.login.title')} onPress={() => setOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <IconBox icon="gift" color={colors.covers.daily} />
-          <View style={{ flex: 1, minWidth: 0 }}>
+      <DailyBanner />
+      {d.claimable ? null : (
+        <Card onPress={() => setOpen(true)} accessibilityLabel={`${t('rewards.login.title')}, ${t('rewards.login.claimedToday')}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
+          <Image source={ART.calendar} accessibilityIgnoresInvertColors style={{ width: 54, height: 54 }} />
+          <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
             <Text variant="bodyStrong">{t('rewards.login.title')}</Text>
-            <Text variant="caption" tone="secondary" style={{ marginTop: 2 }}>
-              {today ? t('rewards.login.todayLine', { day: today.dayIndex, coins: formatNumber(today.coins) }) : t('rewards.login.claimedToday')}
-            </Text>
+            <ProgressBar value={(d.streak % 7 || (d.streak > 0 ? 7 : 0)) / 7} height={9} />
           </View>
-          <Button label={d.claimable ? t('rewards.login.claim') : t('rewards.login.taken')} compact disabled={!d.claimable} loading={claim.isPending} onPress={() => claim.mutate()} />
-        </Pressable>
-        <View style={{ marginTop: 12 }} accessibilityLabel={t('rewards.login.weekly')}>
-          <ProgressBar value={(d.streak % 7 || (d.streak > 0 ? 7 : 0)) / 7} height={8} />
-        </View>
-      </Card>
+          <Badge label={t('rewards.login.claimedToday')} tone="live" />
+        </Card>
+      )}
       <Sheet visible={open} title={t('rewards.login.title')} onClose={() => setOpen(false)}>
         <DailyLoginCard />
       </Sheet>
@@ -115,6 +121,7 @@ function Achievements() {
 export function RewardsCenterScreen() {
   const t = useT();
   const styles = useStyles(createStyles);
+  const { colors } = useTheme();
   const labels = useEconomyLabels();
   const { live } = useEconomyUser();
   const me = useEconomyMe();
@@ -131,26 +138,26 @@ export function RewardsCenterScreen() {
   return (
     <Screen safeTop gap={12} refreshing={me.isRefetching} onRefresh={() => void me.refetch()}>
       {nav}
-      <LevelRing level={level} ratio={ratio} />
+      <View style={{ marginTop: -8 }}>
+        <Rays color={colors.onAccent} opacity={0.16} fade style={{ top: -70, bottom: -70 }} />
+        <LevelRing level={level} ratio={ratio} />
+      </View>
       <View style={styles.row}>
-        <StatCell value={formatNumber(d.wallet.balance)} label={t('rewards.center.coins')} />
-        <StatCell value={formatNumber(xp)} label={t('rewards.center.xp')} />
-        <StatCell value={formatNumber(streakDays)} label={t('rewards.center.streak')} />
+        <Prize art="coin" value={formatNumber(d.wallet.balance)} label={t('rewards.center.coins')} />
+        <Prize art="bolt" value={formatNumber(xp)} label={t('rewards.center.xp')} />
+        <Prize art="flame" value={formatNumber(streakDays)} label={t('rewards.center.streak')} />
       </View>
       <DailyRow />
-      <View style={styles.row}>
-        <Button flex height={52} variant="secondary" icon="coin" label={t('rewards.wallet.title')} onPress={() => router.push(ROUTES.rewardsWallet as never)} />
-        <Button flex height={52} variant="secondary" icon="gift" label={t('rewards.center.store')} onPress={() => router.push(ROUTES.rewardsItems(d.games.find((g) => g !== 'global') ?? 'global') as never)} />
+      <View style={[styles.row, { gap: 4, marginVertical: 6 }]}>
+        <ArtTile art="coins" tone={colors.covers.daily} label={t('rewards.wallet.title')} onPress={() => router.push(ROUTES.rewardsWallet as never)} />
+        <ArtTile art="chest" tone={colors.covers.words} label={t('rewards.center.store')} onPress={() => router.push(ROUTES.rewardsItems(d.games.find((g) => g !== 'global') ?? 'global') as never)} />
+        <ArtTile art="gift" tone={colors.covers.memory} label={t('rewards.gifts.title')} count={d.giftsUnseen} onPress={() => router.push(ROUTES.rewardsGifts as never)} />
+        <ArtTile art="trophy" tone={colors.covers.trivia} label={t('games.home.shortcuts.ranking')} onPress={() => router.push(ROUTES.rewardsLeaderboard('global') as never)} />
       </View>
-      <View style={styles.row}>
-        <Button flex height={52} variant="secondary" icon="trophy" label={t('rewards.showcase.title')} onPress={() => router.push(ROUTES.rewardsShowcase as never)} />
-        <Button flex height={52} variant="secondary" icon="chart" label={t('rewards.leaderboard.title')} onPress={() => router.push(ROUTES.rewardsLeaderboard('global') as never)} />
-      </View>
+      <SectionHeader flush title={t('rewards.missions.title')} />
+      <MissionList scope="global" />
       <Achievements />
 
-      <SectionHeader flush title={t('rewards.missions.title')} />
-      {d.missionsReady > 0 ? <Badge label={t('rewards.missions.ready', { count: d.missionsReady })} tone="primary" /> : null}
-      <MissionList scope="global" />
       <SectionHeader flush title={t('rewards.center.careers')} />
       <ListGroup>
         {d.games.map((g) => {
@@ -174,7 +181,7 @@ export function RewardsCenterScreen() {
         </Card>
       ) : null}
       <ListGroup>
-        <ListRow icon="gift" title={d.giftsUnseen > 0 ? t('rewards.gifts.titleNew', { count: d.giftsUnseen }) : t('rewards.gifts.title')} onPress={() => router.push(ROUTES.rewardsGifts as never)} />
+        <ListRow icon="star" title={t('rewards.showcase.title')} onPress={() => router.push(ROUTES.rewardsShowcase as never)} />
       </ListGroup>
     </Screen>
   );

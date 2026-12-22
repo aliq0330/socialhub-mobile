@@ -1,6 +1,7 @@
 import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
 import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
 
+import { DailyBanner } from './components/DailyBanner';
 import { PublicEconomySection } from './components/PublicEconomySection';
 import { GiftsRow, LevelStat, RewardsRow } from './components/ProfileStatsBits';
 import { manifest } from './manifest';
@@ -17,6 +18,7 @@ const publicProfileSection: PublicProfileSection = { id: 'rewards.public', order
 export const rewardsModule: FeatureModule = {
   manifest,
   contributions: {
+    homeSections: [{ id: 'rewards.daily', order: 5, component: withSectionGate(manifest.id, DailyBanner) }],
     profileStats: [{ id: 'rewards.level', order: 20, component: withSectionGate(manifest.id, LevelStat) }],
     profileLinks: [
       { id: 'rewards.center', order: 10, component: withSectionGate(manifest.id, RewardsRow) },
