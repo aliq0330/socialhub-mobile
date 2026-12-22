@@ -32,13 +32,15 @@ const createStyles = (t: Theme) => ({
 });
 
 const LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
-const NAMES = 9;
+const NAMES = 12;
+/** More opponents than this do not fit the picker; games that need more fill the chairs themselves. */
+const MOST = 7;
 
 /** The computers of one match: names from the texts, different ones each time. */
 function pickBots(count: number, level: BotLevel): { person: Person; level: BotLevel }[] {
   const from = Math.floor(Math.random() * NAMES);
   return Array.from({ length: count }, (_, i) => {
-    const name = translateDynamic(`arcade.kit.bot${((from + i * 2) % NAMES) + 1}`);
+    const name = translateDynamic(`arcade.kit.bot${((from + i * 5) % NAMES) + 1}`);
     return { person: { id: `bot-${i + 1}`, username: `bot-${i + 1}`, displayName: name, avatarUrl: null }, level };
   });
 }
@@ -92,7 +94,7 @@ function Practice({ gameId, min, max, turns }: { gameId: string; min: number; ma
     return <module.View snapshot={snapshot} session={snapshot.session} me={me.id} playing={running} offset={offset} act={act} pending={false} onLeave={leave} />;
   }
 
-  if (setup && snapshot?.session) {
+  if (setup && snapshot?.session && module) {
     const byId = new Map(snapshot.session.players.map((p) => [p.id, p]));
     const first = snapshot.results[0];
     const mine = snapshot.results.find((r) => r.userId === me.id);
@@ -113,6 +115,7 @@ function Practice({ gameId, min, max, turns }: { gameId: string; min: number; ma
               ))}
             </ListGroup>
           ) : null}
+          {module.Results ? <module.Results snapshot={snapshot} me={me.id} /> : null}
           <Text variant="caption" tone="secondary" style={{ textAlign: 'center' }}>{t('arcade.kit.practiceNote')}</Text>
         </ScrollView>
         <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}>
@@ -123,7 +126,7 @@ function Practice({ gameId, min, max, turns }: { gameId: string; min: number; ma
     );
   }
 
-  const counts = Array.from({ length: max - Math.max(2, min) + 1 }, (_, i) => Math.max(2, min) - 1 + i);
+  const counts = Array.from({ length: Math.min(MOST, max - 1) - Math.max(2, min) + 2 }, (_, i) => Math.max(2, min) - 1 + i);
   return (
     <View style={styles.root}>
       <View style={[styles.top, { paddingTop: insets.top }]}><NavBar title={t('arcade.kit.practice')} onBack={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.games))} /></View>

@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useGameLook, useStyles, type Theme } from '@/core/theme';
 
@@ -18,7 +18,8 @@ export function LookBanner({ title, subtitle }: { title: string; subtitle?: stri
   const look = useGameLook();
   return (
     <View style={styles.banner}>
-      {look ? <LookArt /> : null}
+      {/* A long name runs over the picture: the picture steps back. */}
+      {look ? <View style={[StyleSheet.absoluteFill, { opacity: title.length > 11 ? 0.42 : 1 }]}><LookArt /></View> : null}
       <View style={styles.words}>
         <Text variant="title" accessibilityRole="header" style={styles.title}>{title}</Text>
         {subtitle ? <Text variant="caption" style={styles.subtitle}>{subtitle}</Text> : null}

@@ -62,7 +62,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) ve 2. dalga (Satranç, Tavla, Pişti, Batak) bitti; 6 oyun sırada.
+- **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) 2. dalga (Satranç, Tavla, Pişti, Batak; PR #145 `MERGED`) ve 3. dalga (Vampir Köylü, Çiz ve Tahmin Et; bölüm 10cr) bitti; 5 oyun sırada.
 - **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Okey 3D masa (2026-12-21, bölüm 10ca):** v1 uygulamada (PR #125, #126, #127 birleşti), varsayılan 3D, masa menüsünden 2D'ye geçilir; sandalye yok; 2D -> 3D geçiş animasyonu, taş hareketleri (3D-3), rakip perlerine yakından bakma, kahvehane arka planı ve masanın üstünde açılan skor tablosu eklendi. Telefonda denenmedi. Açık: telefonda deneme, işlek nabzı / çekme yeri yanıp sönmesi, avatarlar (RULES M; sahibin açık isteği gerekir).
 - **Uygulama geneli yeniden tasarım (2026-12-17, bölüm 10bj + 10bk):** mockup'a göre tüm ekranlar ve paylaşılan bileşenler yazıldı (`UI_ONLY`, masaüstü Chromium'da görüldü, **telefonda denenmedi**); dalda, PR açılmadı. Açık: telefon denemesi, mockup farkları listesi (10bk), demo kipinde görülemeyen ekranlar.
@@ -1305,12 +1305,21 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefonda hiç açılmadı (3D hız, ses, titreşim), canlı sunucuda iki gerçek oyuncuyla maç.
 - **Sırada:** 3. dalga Vampir Köylü, Çiz ve Tahmin Et; 4. dalga Bilardo, Mini Golf, Basket Atışı; 5. dalga Hava Hokeyi, Kafa Topu.
 
+## 10cr. 13 yeni oyun, 3. dalga: Vampir Köylü, Çiz ve Tahmin Et (2026-12-22, dal `claude/upbeat-euler-1n7qsm`, aynı istek ve birleştirme onayı: 10cp)
+- 2. dalga PR [#145](https://github.com/aliq0330/socialhub-mobile/pull/145) ile `MERGED` (`f79f022`); main'de CI, Web ve Deploy başarılı.
+- **Vampir Köylü:** 3-12 kişi, boş sandalyelere bilgisayarın köylüleri oturur (6/8/10/12). Roller: köylü, vampir, kâhin, doktor, avcı, soytarı; gece, sabah, gündüz konuşması (hazır cümleler + oda sohbeti), oylama. Roller yalnız sunucuda; kimse başkasının rolünü alamaz. Gece/gündüz dönen köy, şato veya orman manzarası.
+- **Çiz ve Tahmin Et:** 2-8 kişi, 350 kelime (tr/en), canlı çizim (kalem, kova, silgi, 16 renk), ipucu harfleri, yakın tahmin uyarısı, beğeni, maç sonunda sergi. Çizgiler özel bir yayın kanalından telefondan telefona gider; kelime, tahmin ve puan hakemindir. Bilgisayara karşı: bilgisayar Google "Quick, Draw!" çizimlerini (CC BY 4.0, kaynak sergide yazılı) çizer, senin çizimini telefondaki küçük bir ağla tanır.
+- Migration `20261229000000_games_wave3.sql` (rollback'iyle): iki oyun, ödül kuralı, `can_use_draw_topic` ve `realtime.messages` politikaları.
+- **Doğrulama:** `tsc` temiz; `npm test` 1837/1837; ESLint 0 hata; `check-migrations` geçti; `local_referee.sh` dokuz oyun + platform (çizim kanalı yetkileri dahil) 0 hata. Masaüstü Chromium'da iki oyun bilgisayara karşı oynandı (390x844 ve 360x640), konsol hatası yok.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefon; canlı çizimin gerçek iki telefon arasında gidişi.
+- **Sırada:** 4. dalga Bilardo, Mini Golf, Basket Atışı; 5. dalga Hava Hokeyi, Kafa Topu.
+
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-22 (kırk birinci kayıt)
-- **Görev:** 13 yeni oyunun ikinci dalgası (bölüm 10cq).
-- **Önemli dosyalar:** `src/features/games/{referee,kit,solo}/`, `games/{chess,backgammon,pisti,batak}/`, `supabase/functions/game-referee/`, `tools/games/`, `docs/GAME-REFEREE.md`, `docs/GAME-KIT.md`.
+- **Tarih:** 2026-12-22 (kırk ikinci kayıt)
+- **Görev:** 13 yeni oyunun üçüncü dalgası (bölüm 10cr).
+- **Önemli dosyalar:** `src/features/games/games/{vampire,sketch}/`, `supabase/migrations/20261229000000_games_wave3.sql`, `tools/games/sketch/`, `assets/games/sketch/`, `docs/GAME-REFEREE.md`.
 - **Son durum:** testler geçti; sahibin birleştirme onayı var; **telefonda denenmedi.**
-- **Açık:** 3.-5. dalgalar (6 oyun).
+- **Açık:** 4. ve 5. dalga (5 oyun).
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (otuz dokuzuncu kayıt)

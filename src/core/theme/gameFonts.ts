@@ -15,5 +15,7 @@ export const GAME_FONTS: Readonly<Record<LookFont, number>> = {
   ElMessiri_700Bold: require('../../../assets/fonts/games/ElMessiri_700Bold.ttf') as number,
   Bangers_400Regular: require('../../../assets/fonts/games/Bangers_400Regular.ttf') as number,
   Limelight_400Regular: require('../../../assets/fonts/games/Limelight_400Regular.ttf') as number,
+  GrenzeGotisch_700Bold: require('../../../assets/fonts/games/GrenzeGotisch_700Bold.ttf') as number,
+  CaveatBrush_400Regular: require('../../../assets/fonts/games/CaveatBrush_400Regular.ttf') as number,
   SairaStencilOne_400Regular: require('../../../assets/fonts/games/SairaStencilOne_400Regular.ttf') as number,
 };

@@ -187,7 +187,53 @@ def batak():
     return s.finish(0.42, 2.0, 8500)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak)}
+def vampire():
+    """A village asleep under a full moon: church organ, music box and slow strings, a waltz in B minor. 84 bpm, 24 bars of three."""
+    s = Track(84, 24, 3)
+    prog = ['Bm', 'Bm', 'G', 'F#', 'Bm', 'Em', 'F#', 'F#', 'G', 'D', 'Em', 'Bm', 'C', 'G', 'F#', 'F#', 'Bm', 'Bm', 'G', 'F#', 'Em', 'C', 'F#', 'Bm']
+    notes = {'Bm': ('B1', ['F#3', 'B3', 'D4']), 'G': ('G1', ['G3', 'B3', 'D4']), 'F#': ('F#1', ['F#3', 'A#3', 'C#4']), 'Em': ('E2', ['G3', 'B3', 'E4']), 'D': ('D2', ['F#3', 'A3', 'D4']), 'C': ('C2', ['G3', 'C4', 'E4'])}
+    for i, c in enumerate(prog):
+        low, ch = notes[c]
+        at = i * 3
+        s.add(bow(low, 3 * s.beat, 0.7), at, 0.6, 0, 0.5)
+        for n in ch:
+            s.add(pad(n, 3.2 * s.beat, 0.7, 900), at, 0.3, 0.1, 0.6)
+        for q in (1, 2):
+            for k, n in enumerate(ch):
+                s.add(pluck(n, 0.4, 0.5, 0.35), at + q + k * 0.02, 0.34, -0.35, 0.45)
+        if i % 4 == 0:
+            s.add(bell(low.replace('1', '3').replace('2', '3'), 2.5, 0.5), at, 0.22, 0.3, 0.8)
+    box = lambda n, d, v: mallet(n, d, v, False)
+    s.line(box, 'F#5:1 B5:1 D6:1 C#6:1.5 B5:.5 A#5:1 B5:2 G5:1 F#5:3 D5:1 F#5:1 B5:1 G5:1.5 F#5:.5 E5:1 C#5:1 E5:1 G5:1 F#5:3', 0, 0.6, 0.25, 0.6)
+    s.line(bow, 'B4:2 D5:1 F#5:2 E5:1 G5:1.5 F#5:.5 E5:1 D5:3 E5:1 G5:1 C6:1 B5:2 G5:1 A#5:1.5 G#5:.5 F#5:1 C#5:3', 24, 0.55, -0.15, 0.6)
+    s.line(box, 'F#5:1 B5:1 D6:1 F#6:1.5 E6:.5 D6:1 B5:1 D6:1 G6:1 F#6:1 E6:1 C#6:1 G5:1 B5:1 E6:1 E6:1 C6:1 G5:1 A#5:1 C#6:1 F#6:1 B5:3', 48, 0.6, 0.25, 0.65)
+    s.line(bow, 'D4:3 F#4:3 G4:3 A#4:3 B4:3 C5:3 C#5:3 B4:3', 48, 0.42, -0.3, 0.6)
+    return s.finish(0.6, 2.6, 7000)
+
+
+def sketch():
+    """An art class on a sunny morning: ukulele, whistle-like mallets, claps and pizzicato in G major. 128 bpm, 24 bars."""
+    s = Track(128, 24)
+    prog = ['G', 'Em', 'C', 'D', 'G', 'B7', 'C', 'D', 'Em', 'Bm', 'C', 'G', 'Am', 'D', 'G', 'D', 'G', 'Em', 'C', 'D', 'C', 'D', 'G', 'G']
+    notes = {'G': ('G2', ['G4', 'B4', 'D5', 'G5']), 'Em': ('E2', ['G4', 'B4', 'E5', 'G5']), 'C': ('C2', ['G4', 'C5', 'E5', 'G5']), 'D': ('D2', ['F#4', 'A4', 'D5', 'F#5']), 'B7': ('B1', ['F#4', 'A4', 'D#5', 'B5']), 'Bm': ('B1', ['F#4', 'B4', 'D5', 'F#5']), 'Am': ('A1', ['E4', 'A4', 'C5', 'E5'])}
+    for i, c in enumerate(prog):
+        low, ch = notes[c]
+        at = i * 4
+        s.add(upright(low, 0.5, 0.9), at, 0.8)
+        s.add(upright(low, 0.3, 0.7), at + 2.5, 0.65)
+        for b, v, down in ((0, .8, 1), (1, .6, 1), (1.5, .5, 0), (2.5, .6, 0), (3, .7, 1), (3.5, .5, 0)):
+            for k, n in enumerate(ch if down else ch[::-1]):
+                s.add(pluck(n, 0.22, v, 0.7), at + b + k * 0.03, 0.34, -0.35, 0.15)
+    s.beatline(clap, '.x.x', 1, 0, 24, gain=0.4, pan=0.2, wet=0.2)
+    s.beatline(shaker, 'oxox', 0.5, 0, 48, gain=0.45, pan=0.4)
+    s.beatline(kick, 'x.o.', 1, 0, 24, gain=0.5)
+    s.line(mallet, 'D5:.5 G5:.5 B5:1 A5:.5 G5:.5 E5:1 G5:.5 B5:.5 E6:1 D6:.5 B5:.5 G5:1 C6:1 B5:.5 C6:.5 E6:1 C6:1 A5:1.5 B5:.5 A5:1 -:1 D5:.5 G5:.5 B5:1 D6:1 B5:1 D#6:1 B5:.5 A5:.5 F#5:1 B5:1 E6:.5 D6:.5 C6:.5 B5:.5 C6:1 G5:1 F#5:1 A5:1 D6:1 -:1', 0, 0.7, 0.2, 0.3)
+    s.line(pluck, 'E5:1 G5:.5 B5:.5 E6:1 B5:1 D6:1 B5:.5 F#5:.5 B5:2 C6:.5 B5:.5 G5:.5 E5:.5 G5:1 C6:1 B5:2 D5:1 G5:1 C6:1 A5:.5 E5:.5 A5:1 C6:1 B5:.5 A5:.5 F#5:.5 D5:.5 A5:2 G5:3 -:1 F#5:.5 G5:.5 A5:.5 B5:.5 C6:.5 D6:.5 E6:.5 F#6:.5', 32, 0.75, 0.1, 0.3, bright=0.6)
+    s.line(mallet, 'G6:1 D6:.5 B5:.5 G5:1 B5:1 E6:1 B5:.5 G5:.5 E5:1 G5:1 C6:.5 E6:.5 G6:1 E6:.5 C6:.5 G5:1 F#6:1 D6:.5 A5:.5 F#5:1 A5:1 E6:1 C6:1 G5:.5 C6:.5 E6:1 D6:1 A5:1 F#5:.5 A5:.5 D6:1 B5:.5 D6:.5 G6:1.5 D6:.5 B5:1 G5:2 -:2', 64, 0.7, 0.2, 0.3)
+    return s.finish(0.25, 1.1, 12000)
+
+
+PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

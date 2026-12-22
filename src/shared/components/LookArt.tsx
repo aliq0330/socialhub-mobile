@@ -57,6 +57,8 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'pile':
     case 'knight':
     case 'spade':
+    case 'village':
+    case 'easel':
     case 'notebook':
     case 'cross':
     case 'fleet':
@@ -207,6 +209,24 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
             </G>
           ))}
           <G transform="translate(300 98) rotate(13)"><Path d="M0 24C-26 4 -22 -18 -10 -18C-4 -18 0 -12 0 -8C0 -12 4 -18 10 -18C22 -18 26 4 0 24Z" fill={c.accent} stroke={c.ground} strokeWidth={4} /></G>
+        </>
+      );
+    case 'village':
+      return (
+        <>
+          <Circle cx={318} cy={62} r={44} fill={c.onHeader} opacity={0.92} /><Circle cx={304} cy={52} r={8} fill={c.lineStrong} opacity={0.4} /><Circle cx={332} cy={74} r={11} fill={c.lineStrong} opacity={0.35} />
+          {[[352, 40, 1], [262, 34, 0.7], [372, 88, 0.55]].map(([x, y, s]) => <Path key={x} transform={`translate(${x} ${y}) scale(${s})`} d="M0 4L-4 -4L-7 4C-14 -8 -26 -6 -34 0C-26 2 -24 7 -23 12C-16 7 -11 10 -7 17L0 25L7 17C11 10 16 7 23 12C24 7 26 2 34 0C26 -6 14 -8 7 4L4 -4Z" fill={c.ground} />)}
+          <Path d="M150 210V150L178 122L206 150V210ZM214 210V118L230 78L246 118V210ZM252 210V158L282 128L312 158V210ZM322 210V146L348 120L374 146V210ZM380 210V160L402 140V210Z" fill={c.ground} />
+          <Path d="M170 160H184V176H170ZM226 128H234V142H226ZM274 164H288V180H274ZM342 154H354V170H342Z" fill={c.warning} />
+        </>
+      );
+    case 'easel':
+      return (
+        <>
+          <Path d="M250 40L214 214M350 40L386 214M300 20V214" stroke={c.warning} strokeWidth={9} strokeLinecap="round" />
+          <Rect x={228} y={34} width={144} height={118} rx={6} fill={c.onHeader} stroke={c.ground} strokeWidth={5} transform="rotate(-4 300 90)" />
+          <G transform="rotate(-4 300 90)" fill="none" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round"><Path d="M250 128V92L278 68L306 92V128Z" stroke={c.danger} /><Path d="M330 128V104M330 104C312 104 312 78 330 78S348 104 330 104" stroke={c.success} /><Circle cx={344} cy={58} r={8} stroke={c.warning} /></G>
+          <Path d="M390 60L404 30L418 60V130H390Z" fill={c.info} stroke={c.ground} strokeWidth={4} /><Path d="M176 90L190 60L204 90V150H176Z" fill={c.danger} stroke={c.ground} strokeWidth={4} />
         </>
       );
     case 'spade':

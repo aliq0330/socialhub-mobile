@@ -7,6 +7,8 @@ import { chessLook } from './chess/look.ts';
 import { backgammonLook } from './backgammon/look.ts';
 import { pistiLook } from './pisti/look.ts';
 import { batakLook } from './batak/look.ts';
+import { vampireLook } from './vampire/look.ts';
+import { sketchLook } from './sketch/look.ts';
 import { ludoLook } from './ludo/look.ts';
 import { memoryLook } from './memory/look.ts';
 import { nightfallLook } from './nightfall/look.ts';
@@ -20,7 +22,7 @@ import { wordChainLook } from './word_chain/look.ts';
  * Okey is its own module; its look comes through that module's public entry.
  */
 export const GAME_LOOKS: readonly GameLook[] = [triviaLook, memoryLook, wordChainLook, subwayLook, racingLook, okeyLook, nightfallLook,
-  battleshipLook, ludoLook, categoriesLook, chessLook, backgammonLook, pistiLook, batakLook];
+  battleshipLook, ludoLook, categoriesLook, chessLook, backgammonLook, pistiLook, batakLook, vampireLook, sketchLook];
 
 const BY_ID = new Map(GAME_LOOKS.map((l) => [l.id, l]));
 

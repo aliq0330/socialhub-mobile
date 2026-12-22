@@ -181,7 +181,60 @@ def trick():
     return fade(bandpass(noise(.34), 900, 5200) * np.sin(np.pi * t / .34) ** 2 * (1 + .5 * np.sin(2 * np.pi * 26 * t)) * .5)
 
 
-ALL = [check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+def howl():
+    """Night falls: a wolf far away."""
+    d = 2.1
+    t = t_(d)
+    f = 330 + 260 * np.clip(t / .5, 0, 1) ** .7 - 170 * np.clip((t - 1.2) / .9, 0, 1) ** 1.6 + 7 * np.sin(2 * np.pi * 5.2 * t) * np.clip(t - .5, 0, 1)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    e = np.clip(t / .25, 0, 1) * np.clip((d - t) / .7, 0, 1)
+    return room(fade((np.sin(ph) + .28 * np.sin(2 * ph) + .1 * np.sin(3 * ph)) * e * .32 + bandpass(noise(d), 300, 900) * e * .05), 1.1, 1.8)
+
+
+def rooster():
+    """Morning: cock-a-doodle-doo in four blasts."""
+    out = []
+    for at, d, a, b in ((0, .13, 620, 780), (.17, .12, 800, 760), (.32, .2, 760, 980), (.56, .75, 1050, 640)):
+        t = t_(d)
+        ph = 2 * np.pi * np.cumsum(np.linspace(a, b, len(t)) + 16 * np.sin(2 * np.pi * 27 * t)) / SR
+        e = np.sin(np.pi * np.clip(t / d, 0, 1)) ** .5
+        out.append((fade(sum(np.sin(k * ph) / k ** .8 for k in range(1, 8)) * e * .16, .01, .05), at))
+    return room(mix(*out), .4, .8)
+
+
+def bite():
+    """Bad news at dawn: a low stab of strings and a heavy door."""
+    return room(mix(*[(bow(n, 1.1, .8)[:52000] * .6, i * .012) for i, n in enumerate(['B1', 'F2', 'C3', 'F#3'])], (kick(1.0, 90, 34, .6), 0)), .7, 1.6)
+
+
+def gavel():
+    """The village has decided: three knocks."""
+    return room(mix(*[(mix((woodblock(1.0, 420)[:9000], 0), (kick(.6, 160, 70, .12), 0)), i * .19) for i in range(3)]), .35, .6)
+
+
+def bubble():
+    """Somebody says something."""
+    t = t_(.12)
+    return fade(np.sin(2 * np.pi * np.cumsum(420 + 900 * (t / .12) ** 2) / SR) * np.exp(-t * 14) * .5)
+
+
+def draw():
+    """A felt pen touching paper."""
+    t = t_(.11)
+    return fade(bandpass(noise(.11), 1400, 5200) * np.sin(np.pi * t / .11) * .34)
+
+
+def guessed():
+    """Found it: a quick bright run upwards."""
+    return room(mix(*[(mallet(n, .25, .8, False)[:26000], i * .06) for i, n in enumerate(['G5', 'B5', 'D6', 'G6'])]), .25, .6)
+
+
+def close():
+    """So close."""
+    return room(mix((mallet('E5', .2, .6)[:16000], 0), (mallet('F5', .2, .6)[:16000], .1)), .2, .4)
+
+
+ALL = [howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
