@@ -11,7 +11,7 @@ import { GameCard } from '../components/Covers';
 import { SHOPS } from './catalog';
 import { VICTORIES } from './victory';
 import { ReadyMissions } from './ShopEntry';
-import { Coins } from './ShopTile';
+import { Coins } from './Coins';
 
 const GAMES = Object.keys(SHOPS);
 const size = (id: string): number => SHOPS[id]!.slots.reduce((n, s) => n + Object.keys(s.items).length, 0) + Object.keys(VICTORIES[id] ?? {}).length;

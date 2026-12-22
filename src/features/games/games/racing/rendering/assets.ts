@@ -112,6 +112,14 @@ async function loadCar(id: string, full: boolean): Promise<CarAssets | null> {
   return { parts, front: hub('wheel_front'), rear: hub('wheel_rear'), colour, colourSmall, mask, normal };
 }
 
+/** One car with the reflections of the evening city, for the showroom of the store. */
+export async function loadCarOnly(id: string): Promise<{ car: CarAssets; env: THREE.Texture; dispose(): void }> {
+  const [car, env] = await Promise.all([loadCar(id, true), loadTexture(WORLD_FILES.city.env, { mipmaps: false })]);
+  if (!car) throw new Error(`car ${id}: no model`);
+  env.mapping = THREE.CubeUVReflectionMapping;
+  return { car, env, dispose() { disposeCar(car); env.dispose(); } };
+}
+
 /**
  * Loads what one race draws. `focusId` gets the full-size pictures, every other car the small ones. `onProgress` counts files (0..1).
  */

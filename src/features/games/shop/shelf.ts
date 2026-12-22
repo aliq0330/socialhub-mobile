@@ -1,4 +1,4 @@
-import type { EconomyItem, Rarity, UnlockRule } from '@/features/rewards/public';
+import type { EconomyItem, Rarity, StoreOffers, UnlockRule } from '@/features/rewards/public';
 
 import { PRICES, SHOPS } from './catalog.ts';
 import { VICTORIES } from './victory.ts';
@@ -63,3 +63,21 @@ export function setOf(gameId: string, items: readonly EconomyItem[]): { pieces: 
   const prize = by(look ? `${gameId}_${look}` : `${gameId}_badge_collector`) ?? null;
   return pieces.length === 3 ? { pieces, prize, owned: pieces.filter((p) => p.owned).length } : null;
 }
+
+export interface Price { now: number; full: number; minLevel: number; /** Today's deal. */ deal: boolean }
+/** What an item costs me today; null when it is mine or no coin buys it. The server charges the same (`_store_price`) and refuses another number. */
+export function priceOf(item: EconomyItem, offers?: StoreOffers | null): Price | null {
+  const coin = item.owned || !item.listed ? undefined : item.rules.find((r) => r.kind === 'coin');
+  if (!coin) return null;
+  const deal = offers?.deal?.item === item.id && offers.deal.price < coin.price ? offers.deal : null;
+  return { now: deal ? deal.price : coin.price, full: coin.price, minLevel: coin.minLevel, deal: deal !== null };
+}
+/** Whole percent a reduced price is below the full one. */
+export const percentOff = (full: number, now: number): number => (full > 0 ? Math.round((1 - now / full) * 100) : 0);
+/** Hours and minutes until an offer ends; null once it is over. */
+export function leftOf(endsAt: string, now: number): { h: number; m: number } | null {
+  const min = Math.ceil((Date.parse(endsAt) - now) / 60000);
+  return Number.isFinite(min) && min > 0 ? { h: Math.floor(min / 60), m: min % 60 } : null;
+}
+/** Counters whose goods can be tried on in the game: everything but titles, badges and collections. */
+export const triedOn = (slot: string): boolean => !['title', 'badge', 'collection'].includes(slot);

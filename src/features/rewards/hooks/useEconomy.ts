@@ -12,6 +12,7 @@ export const economyKeys = {
   me: (u: string | null) => [...economyKeys.all, 'me', u ?? 'none'] as const,
   career: (u: string | null, g: string) => [...economyKeys.all, 'career', u ?? 'none', g] as const,
   items: (u: string | null, s: string) => [...economyKeys.all, 'items', u ?? 'none', s] as const,
+  offers: (u: string | null, s: string) => [...economyKeys.all, 'offers', u ?? 'none', s] as const,
   missions: (u: string | null, s: string | null) => [...economyKeys.all, 'missions', u ?? 'none', s ?? 'all'] as const,
   achievements: (u: string | null, s: string | null) => [...economyKeys.all, 'achievements', u ?? 'none', s ?? 'all'] as const,
   login: (u: string | null) => [...economyKeys.all, 'login', u ?? 'none'] as const,
@@ -49,6 +50,12 @@ export function useGameCareer(gameId: string) {
 export function useScopeItems(scope: string) {
   const { user, live } = useEconomyUser();
   return useQuery({ queryKey: economyKeys.items(user, scope), queryFn: () => need().items(scope), enabled: live, staleTime: STALE });
+}
+
+/** Today's offers of a game's store: the deal of the day and the set in one purchase. */
+export function useStoreOffers(scope: string) {
+  const { user, live } = useEconomyUser();
+  return useQuery({ queryKey: economyKeys.offers(user, scope), queryFn: () => need().offers(scope), enabled: live, staleTime: STALE });
 }
 
 /** The items of several scopes at once (the showcase picks from every game). */
@@ -165,11 +172,28 @@ export function usePurchase() {
   const refresh = useRefresh();
   const pending = useRef(new Map<string, string>());
   return useMutation({
-    mutationFn: async (itemId: string) => {
+    mutationFn: async (what: string | { itemId: string; expected: number }) => {
+      const { itemId, expected } = typeof what === 'string' ? { itemId: what, expected: undefined } : what;
       const id = pending.current.get(itemId) ?? newRequestId();
       pending.current.set(itemId, id);
-      const r = await need().purchase(itemId, id);
+      const r = await need().purchase(itemId, id, expected);
       if (r.ok || (r.error.code !== 'network' && r.error.code !== 'unknown')) pending.current.delete(itemId);
+      if (!r.ok) throw Object.assign(new Error(r.error.message), { code: r.error.code });
+      return r.value;
+    },
+    onSettled: () => void refresh(),
+  });
+}
+
+/** Buys the missing pieces of a game's set at the price on the screen; the same safety against paying twice as `usePurchase`. */
+export function usePurchaseSet() {
+  const refresh = useRefresh();
+  const pending = useRef<string | null>(null);
+  return useMutation({
+    mutationFn: async (v: { scope: string; expected: number }) => {
+      pending.current ??= newRequestId();
+      const r = await need().purchaseSet(v.scope, pending.current, v.expected);
+      if (r.ok || (r.error.code !== 'network' && r.error.code !== 'unknown')) pending.current = null;
       if (!r.ok) throw Object.assign(new Error(r.error.message), { code: r.error.code });
       return r.value;
     },

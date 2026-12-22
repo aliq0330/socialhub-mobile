@@ -63,6 +63,7 @@ describe('game contract', () => {
     ['shop/SkinArt.tsx', 'pictures of the goods: the games\' own drawings (card backs, places, crosshairs)'],
     ['shop/previewsTable.tsx', 'pictures of the goods: palettes of the board and card games'],
     ['shop/previewsArena.tsx', 'pictures of the goods: palettes of the sport and action games'],
+    ['shop/fitting/stages.tsx', 'the fitting room shows a good in the game\'s own view (car stand, rifle, ride)'],
     ['shop/garage.ts', 'colours of Racing\'s cars and paints'],
   ]);
 

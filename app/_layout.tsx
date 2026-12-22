@@ -35,7 +35,7 @@ startNetworkMonitor();
 /** Screens a guest (browsing without an account) may open; every other one asks them to sign in. */
 const GUEST_ROUTES = new Set([
   '(tabs)', '(auth)', 'auth-callback', 'reset-password', '+not-found', 'settings', 'venues', 'venue/[id]', 'world',
-  'explore', 'games/[gameId]/index', 'games/shop/index', 'games/shop/[gameId]', 'games/solo/subway', 'games/solo/racing',
+  'explore', 'games/[gameId]/index', 'games/shop/index', 'games/shop/[gameId]', 'games/shop/[gameId]/try', 'games/solo/subway', 'games/solo/racing',
 ]);
 
 function guestLayout({ children, route }: { children: ReactElement; route: { name: string } }) {
@@ -121,6 +121,7 @@ function RootStack() {
           <Stack.Screen name="games/room/[roomId]" options={{ title: t('common.shared.games') }} />
           <Stack.Screen name="games/shop/index" options={{ title: t('gameShop.hubTitle'), headerShown: false }} />
           <Stack.Screen name="games/shop/[gameId]" options={{ title: t('gameShop.title'), headerShown: false }} />
+          <Stack.Screen name="games/shop/[gameId]/try" options={{ headerShown: false }} />
           <Stack.Screen name="games/leaderboard" options={{ title: t('games.leaderboard.title') }} />
           <Stack.Screen name="games/solo/index" options={{ title: t('games.local.title') }} />
           <Stack.Screen name="games/result/[sessionId]" options={{ title: t('games.results.screenTitle') }} />

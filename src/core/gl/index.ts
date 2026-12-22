@@ -43,6 +43,32 @@ export async function isWebGL2KnownUnsupported(): Promise<boolean> {
  * `assertWebGL2(gl)` first: a context that really is WebGL 1 is never let through.
  */
 export function withWebGL2Context<T>(gl: GlLike, create: () => T): T {
+  if (process.env.EXPO_PUBLIC_STORE_PICTURES === '1') return watched(made(gl, create));
+  return made(gl, create);
+}
+
+/**
+ * Only in a build made with EXPO_PUBLIC_STORE_PICTURES=1 (never a published one): the scenes a renderer drew stand in `globalThis.__drawn`, for
+ * `tools/store-pictures`, which photographs the goods of the stores in the games' own scenes.
+ */
+function watched<T>(renderer: T): T {
+  type Draws = { render(scene: object, camera: { isPerspectiveCamera?: boolean }): void };
+  const r = renderer as unknown as Draws;
+  const draw = r.render.bind(r);
+  const g = globalThis as { __drawn?: { renderer: Draws; draw: Draws['render']; scenes: Map<object, object> } };
+  g.__drawn = { renderer: r, draw, scenes: new Map() };
+  r.render = (scene, camera) => {
+    if (camera.isPerspectiveCamera) {
+      const seen = g.__drawn!.renderer === r ? g.__drawn! : (g.__drawn = { renderer: r, draw, scenes: new Map() });
+      seen.scenes.delete(scene); // the last one drawn stands last
+      seen.scenes.set(scene, camera);
+    }
+    draw(scene, camera);
+  };
+  return renderer;
+}
+
+function made<T>(gl: GlLike, create: () => T): T {
   if (!needsContextCheckWorkaround(gl)) return create();
   markBoot('gl:webgl2-legacy-prototype');
   const g = globalThis as { WebGLRenderingContext?: unknown };

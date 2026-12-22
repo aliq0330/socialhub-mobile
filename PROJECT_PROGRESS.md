@@ -67,7 +67,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Oyun mağazaları (2026-12-22, bölüm 10dl):** uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
+- **Oyun mağazaları (2026-12-22, bölüm 10dl, 10do):** sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Racing yenilemesi (2026-12-22, bölüm 10cv):** yeni araçlar, pistler, sesler ve kamera uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) 2. dalga (Satranç, Tavla, Pişti, Batak; PR #145 `MERGED`) 3. dalga (Vampir Köylü, Çiz ve Tahmin Et; bölüm 10cr, PR #146 `MERGED`) 4. dalga (Bilardo, Mini Golf, Basket Atışı; bölüm 10cs, PR #147 `MERGED`) ve 5. dalga (Hava Hokeyi, Kafa Topu; bölüm 10cw) bitti: 13 oyunun 13'ü yazıldı. Açık: hepsinin telefonda denenmesi.
 - **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
@@ -1526,6 +1526,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bulunup düzeltilenler:** kırmızı kadife dokusunun üstündeki yeşil/mavi masa siyah çıkıyordu; Okey'de altın ıstaka turuncu ahşap kalıyordu. İkisinde de önce dokunun kendi rengi kaldırılıyor.
 - **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` **2061/2061**; ESLint 0 hata; `i18n:check` ve `check-migrations` geçti; yerel Postgres 16'da **70/70**. Masaüstü Chromium'da, arkasında gerçek SQL ile: satın alma, takma, görev listesi, ödül yolu; 22 oyunun hepsinde görünümler maçın içinde görüldü (yazılım çizimi); kazanılan bir Kelime Zinciri maçının sonunda zafer şovu oynadı.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek projede gerçek kullanıcılarla satın alma.
+- **Birleşme:** PR [#164](https://github.com/aliq0330/socialhub-mobile/pull/164) `MERGED` (2026-12-22); CI, Deploy ve Web yeşil. Deploy kaydına göre migration canlıya uygulandı ve EAS `preview` güncellemesi yayımlandı (grup `596b0ad7`). Canlıdaki ürün sayısı ayrıca sorgulanamadı (yönetim API'si bu oturuma yetki vermedi).
 
 ## 10dm. NIGHTFALL: iki yeni harita ve harita seçimi (2026-12-22, dal `claude/elegant-hamilton-6uj2vo`, sahibin isteği: "Silah oyununda yine aynı kalitede haritalar ekle modeller cc0 bul")
 - **Haritalar:** **Kızıl Pazar** (gün batımına yakın çöl kasabası: çeşmeli meydan, kapalı çarşı, hamam, çatı katlı ev, kemerli avlu, surlar) ve **Buzul Üssü** (güneşli karlı sabah: radar kubbesi, laboratuvar, galerili hangar, buz tüneli, iniş pisti). Modeller, dokular ve gökyüzü yalnız Poly Haven'dan, hepsi CC0; tek tek `assets/nightfall/THIRD_PARTY.md`.
@@ -1545,7 +1546,23 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bilinen:** çok yakından (yaklaşık 5 kat) kırparken orijinal kadının eski kirpik uçlarının silik izi ve iç köşede kirpik çizgisinin küçük bir kırığı, keskin erkeğin sağ kapak kıvrımının üstünde minik pürüzler seçilebilir.
 - **Etiket:** `CODE_COMPLETE`. **Doğrulanmadı:** telefon.
 
+## 10do. Oyun mağazaları premium: deneme odası, gerçek 3D fotoğraflar, fırsatlar, açılış gösterisi (2026-12-22, dal `claude/laughing-knuth-2lvxfr`, sahibin isteği ve birleştirme onayı: "Dahada gelistir premium seviyede olsun" + "Sonra merge et")
+- **Deneme odası:** 22 oyunun hepsinde bir görünüm alınmadan önce oyunun gerçek ekranında denenir (`/games/shop/<oyun>/try`): gerçek deneme maçı, dönen vitrinde araba ve silah, akan Subway sürüşü, Okey masası, kürsüde zafer şovu. Misafirler de deneyebilir. Denenen görünüm sunucuya gitmez.
+- **Gerçek fotoğraflar:** 3D oyunların 179 ürünü, oyunların kendi sahnelerinden çekildi (`tools/store-pictures/`, 40 dosya, 5 MB); düz oyunlar, ünvan, rozet ve zafer şovları çizim olarak kaldı. Yeni indirme, yeni lisans, kredi harcaması yok.
+- **Fırsatlar:** her oyunda günün fırsatı (%25 indirim, gece yarısı UTC'de değişir) ve seti tek seferde alma (%20 indirim). Fiyatı yalnız sunucu belirler (`20270105000000_store_offers.sql`: `store_offers`, `store_buy`, `store_buy_set`; fiyat değiştiyse `price_changed`, para düşmez).
+- **Görünüm:** nadirliğe göre ışıklı koyu stüdyo, vitrin, yeniden yazılan kartlar ve ürün sayfası, satın alınca açılış gösterisi ("Hemen tak" / "Oyunda dene").
+- **Bulunup düzeltilenler:** tek tek 170 fotoğraf EAS Update'in 1000 dosya sınırını aşıyordu (testte yakalandı; reyon başına tek dosya yapıldı); NIGHTFALL silah kaplamaları koyu ve bulanık renkteydi (metal/ahşap ayrımı kaplamanın rengine bakıyordu).
+- **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` **2104/2104**; ESLint 0 hata; `i18n:check` ve `check-migrations` geçti; yerel Postgres 16'da **40/40** (`local_store_offers.py`, CI'da). Masaüstü Chromium'da (yazılım çizimi), arkasında yerel gerçek SQL ile: günün fırsatından alma, seti tek seferde alma, açılış gösterisi, misafir görünümü, İngilizce 360 px; 22 oyunun deneme odası açıldı.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek projede gerçek kullanıcılarla fırsat ve set alımı.
+
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (altmış dördüncü kayıt)
+- **Görev:** Oyun mağazaları premium (bölüm 10do).
+- **Önemli dosyalar:** `src/features/games/shop/` (`fitting/`, `Studio.tsx`, `Reveal.tsx`, `pictures.ts`), `tools/store-pictures/`, `assets/art/store/`, `supabase/migrations/20270105000000_store_offers.sql`, `docs/GAME-STORE.md`.
+- **Son durum:** bölüm 10do; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (altmış üçüncü kayıt)
 - **Görev:** Avatar göz kapakları (bölüm 10dn).
 - **Önemli dosyalar:** `src/features/avatar/creator3d/runtime/faceLook.ts`, `engine/blink.ts`, `engine/faceModelLandmarks.ts`, `tools/avatars/heads/lids.json`, `shape.py`, `build.py`, `assets/avatars/heads/`, `assets/avatars/faces/`.
