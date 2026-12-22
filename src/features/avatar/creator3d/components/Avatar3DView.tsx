@@ -56,7 +56,6 @@ export function Avatar3DView({ config, height, label, bare, portrait }: Props) {
           background={portrait ? null : bare ? theme.colors.stage[1] : theme.colors.surfaceSecondary}
           frame={portrait ? 'bust' : 'full'}
           onStatus={onStatus}
-          gesture="turn"
         />
       ) : null}
       {status !== 'ready' ? (

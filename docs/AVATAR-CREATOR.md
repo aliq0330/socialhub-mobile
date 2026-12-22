@@ -21,9 +21,23 @@ bodies with their hair/clothes/jewellery, the Rocketbox characters and the chara
 their animation clips (CMU, Quaternius, SeedeXR, the 20 dances) and tools (`tools/avatar-creator`, `tools/avatar-stylized`,
 `tools/characters`). They stay in the git history (the last commit that has them is `901af18`).
 
+## The screen (2026-12-22, the owner's canvas design 1:1)
+`/avatar/creator` is one full-screen studio: the live 3D character stands in front of its own name in huge letters (Anton), over a soft studio light.
+Drag to turn, pinch to zoom, or drag the turning ruler (`TurnDial`); the arrows button shows the whole avatar without panels. A floating bar holds four parts:
+**Karakter** (woman/man cards with their pictures, the name), **Yüz** (one setting at a time: rings + ruler, colours), **Kıyafet** (Üst / Alt / Ayakkabı /
+Saç / Kanat, a rail of picture cards, "Yok" too) and **Hareket** (all 13 clips as pose pictures). There is an undo button (30 steps; a drag is one step) and,
+after saving, a "hazır" moment with "Profilimde gör". It closes only with its X; in the required first run it has no X until saved (or "Şimdilik geç" if 3D fails).
+- A new person starts dressed (`FIRST_OUTFIT` in `engine/creatorPanels.ts`); changing the body gives back what that body wore in this visit.
+- Every measure is the canvas' (390x844); `layoutFor`/`mapY` (`engine/studioShot.ts`) stretch only the stage on other phones, the panels keep their size.
+- Colours are the theme role `creator` (`src/core/theme/colors.ts`), the text is the phone's own typeface: this screen deliberately differs from "Canlı" (RULES.md C.10).
+- **Pictures of the cards** (`assets/avatars/pictures/`, 112 webp, 1.5 MB, listed in the generated `creator3d/pictures.ts`): every garment alone, the wings, both
+  busts, every clip of both bodies. Made from the app's own models and lights by `node tools/avatars/pictures/make.mjs [name filter]` (about 40 s for all). **Run it after
+  adding or changing a garment, wing or clip**; the test fails when one is missing or left over.
+- **Checked:** the web build in desktop Chromium (software WebGL, demo mode) beside the canvas, board by board, dark and light; 375x667, 440x956; English; the required
+  and the load-error states. **Not checked:** a phone (see-through GL view over the name, frame rate, keyboard, gestures).
+
 ## What a person chooses
-`/avatar/creator` (full screen, closes only with its X): the live 3D character on top (drag to turn, pinch or +/- to zoom, front/left/back/right),
-below it the man/woman cards, the face settings (see below), the clothes (a row per slot that has garments for that body: Üst / Alt / Ayakkabı / Saç, chips None / the garments; changing the sex drops them) and the animation list. The avatar document is `{ schemaVersion: 5, sex, animation?, top?, bottom?, shoes?, hair?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
+The avatar document is `{ schemaVersion: 5, sex, animation?, top?, bottom?, shoes?, hair?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
 `avatars.creator_config` (+ the character name); documents of the old creators read as their sex, so no database migration is needed
 (`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle_11`); the 3D rooms play
 walk/run/sit/emote clips (`world/rendering/three/roomAvatars.ts`, `clipFor`).
@@ -176,7 +190,7 @@ each sex and `engine/faceLandmarks.ts`; run again whenever a body is rebuilt). G
 `engine/` pure: `types.ts` (Sex, `AVATAR_CLIPS`, `CLOTH_IDS`, config), `clothes.ts` (garment registry), `face.ts` (face sliders, colours,
 shader parameters, shape targets), `faceLandmarks.ts` (generated), `config.ts` (default/normalize/serialize, `AVATAR_HEIGHT_CM`), `animations.ts`,
 `camera.ts`, `launchGuard.ts` (crash breadcrumb, unchanged); `runtime/` three.js: `avatarAssets.ts` (bundled files), `faceLook.ts` (face shader + morphs), `bodyMask.ts` (hidden body triangles), `avatarRig.ts` (the rig,
-also `createRigFor`/`rigKeyOf`), `files.ts`, `stage.ts`; `components/` `CreatorViewport.tsx`, `AvatarChoicePanel.tsx`, `FacePanel.tsx`, `CreatorSlider.tsx`, `Avatar3DView.tsx`;
+also `createRigFor`/`rigKeyOf`), `files.ts`, `stage.ts`; `components/` `CreatorViewport.tsx`, `CreatorStage.tsx` (the creator's own view), `creatorUi.tsx`, `TurnDial.tsx`, `CharacterPanel.tsx`, `FacePanel.tsx`, `ClothesPanel.tsx`, `MovePanel.tsx`, `Avatar3DView.tsx`;
 `screens/AvatarCreatorScreen.tsx`; `services/` (account storage, unchanged apart from the document); `store/` device draft; `demo.ts` demo
 players. Tests: `__tests__/avatars.test.ts` (config, texts, the files themselves: skins, joints, clips, size budget, no old models left),
 `face.test.ts` (face document, texts, shader parameters, landmarks, shape targets), `creatorStorage.test.ts`, `launchGuard.test.ts`, `onboarding.test.ts`.
