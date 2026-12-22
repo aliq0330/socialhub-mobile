@@ -135,7 +135,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   const settings = sanitizeSettings(room.gameId, room.settings);
   const summary = Object.entries(settings)
     .filter(([k]) => k !== 'category')
-    .map(([k, v]) => (k === 'rounds' ? t('games.lobby.questions', { count: Number(v) }) : k === 'seconds' ? settingValueLabel(k, v) : `${settingLabel(k)}: ${settingValueLabel(k, v)}`))
+    .map(([k, v]) => (k === 'rounds' ? t(room.gameId === 'trivia' ? 'games.lobby.questions' : 'games.lobby.rounds', { count: Number(v) }) : k === 'seconds' ? settingValueLabel(k, v) : `${settingLabel(k, room.gameId)}: ${settingValueLabel(k, v, room.gameId)}`))
     .join(' · ');
   const topicLine = settings.category === undefined ? t('games.lobby.settings') : t('games.lobby.topicLine', { topic: settingValueLabel('category', settings.category) });
 

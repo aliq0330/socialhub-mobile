@@ -489,8 +489,8 @@ describe('the old models and animations are gone', () => {
     walk(dir);
     return found.sort();
   };
-  it('the only GLB files under assets/ are the three of the avatars, the registered garments, face models and wings (plus the NIGHTFALL and Okey game folders and the venues)', () => {
-    const found = glbs(join(ROOT, 'assets')).filter((p) => !p.startsWith('assets/nightfall/') && !p.startsWith('assets/okey/') && !p.startsWith('assets/venues/'));
+  it('the only GLB files under assets/ are the three of the avatars, the registered garments, face models and wings (plus the NIGHTFALL, Okey and arcade game folders and the venues)', () => {
+    const found = glbs(join(ROOT, 'assets')).filter((p) => !p.startsWith('assets/nightfall/') && !p.startsWith('assets/okey/') && !p.startsWith('assets/games/') && !p.startsWith('assets/venues/'));
     assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), ...FACE_IDS.map((id) => `assets/avatars/faces/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
   });
   it('the venues hold buildings and furniture only (no skeleton, no animation: no other character), every outside model listed with its licence', () => {
@@ -502,6 +502,12 @@ describe('the old models and animations are gone', () => {
       const model = /^assets\/venues\/models\/(.+)\.glb$/.exec(p)?.[1];
       if (model) assert.ok(credits.includes(`| \`${model}\` |`), `${p} is not in ASSET_CREDITS.md (node tools/venues/credits.mjs)`);
     }
+  });
+  it('the arcade games have only the listed models (things to play with, no characters), each with its licence', () => {
+    const found = glbs(join(ROOT, 'assets', 'games'));
+    assert.deepEqual(found, ['assets/games/chess/chess.glb', 'assets/games/golf/golf.glb', 'assets/games/pool/pool.glb']);
+    const licence = readFileSync(join(ROOT, 'assets', 'games', 'THIRD_PARTY.md'), 'utf8');
+    for (const p of found) assert.ok(licence.includes(`\`${p.replace('assets/games/', '')}\``), `${p} is not in assets/games/THIRD_PARTY.md`);
   });
   it('Okey has its table and no character model (no chairs, no people), listed with its licence', () => {
     const found = glbs(join(ROOT, 'assets', 'okey'));

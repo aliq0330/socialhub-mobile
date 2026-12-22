@@ -24,6 +24,8 @@ export interface GameClientModule {
   View: ComponentType<GameViewProps>;
   /** The view takes the whole screen while the game runs (no header, no scrolling), e.g. the 3D Subway race. */
   fullScreen?: boolean;
+  /** How long the finished match stays on screen before the results (ms), for the last move and the winner's moment. */
+  finaleMs?: number;
   /** Shown above the common results (rank, points) when the game is over, e.g. race times. */
   Results?: ComponentType<{ snapshot: RoomSnapshot; me: string | null }>;
   /** The game's own part of the lobby, e.g. the racing car and paint picker. */

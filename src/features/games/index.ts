@@ -13,6 +13,7 @@ import { GameRoomScreen as GameRoomScreenBase } from './screens/GameRoomScreen';
 import { GamesHomeScreen as GamesHomeScreenBase } from './screens/GamesHomeScreen';
 import { LeaderboardScreen as LeaderboardScreenBase } from './screens/LeaderboardScreen';
 import { QuickMatchScreen as QuickMatchScreenBase } from './screens/QuickMatchScreen';
+import { PracticeScreen as PracticeScreenBase } from './solo/PracticeScreen';
 import { SoloGamesScreen as SoloGamesScreenBase } from './solo/SoloGamesScreen';
 
 const inviteCard: ChatMessageCard = { type: 'game_invite', component: GameInviteCard };
@@ -26,6 +27,7 @@ export const gamesModule: FeatureModule = {
   extensions: { [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard] },
 };
 
+export const PracticeScreen = withModuleGate(manifest.id, PracticeScreenBase);
 export const SoloGamesScreen = withModuleGate(manifest.id, SoloGamesScreenBase);
 export const GamesScreen = withModuleGate(manifest.id, GamesHomeScreenBase);
 export const GameDetailScreen = withModuleGate(manifest.id, GameDetailScreenBase);

@@ -23,10 +23,10 @@ export function SettingsForm({ gameId, value, onChange, disabled }: { gameId: st
     <View style={styles.wrap}>
       {fields.map((f) => (
         <View key={f.key} style={styles.field}>
-          <Text variant="captionStrong" tone="secondary">{settingLabel(f.key)}</Text>
+          <Text variant="captionStrong" tone="secondary">{settingLabel(f.key, gameId)}</Text>
           <View style={styles.chips}>
             {options(f).map((o) => (
-              <Chip key={String(o)} label={settingValueLabel(f.key, o)} selected={value[f.key] === o} onPress={disabled ? undefined : () => onChange({ ...value, [f.key]: o })} />
+              <Chip key={String(o)} label={settingValueLabel(f.key, o, gameId)} selected={value[f.key] === o} onPress={disabled ? undefined : () => onChange({ ...value, [f.key]: o })} />
             ))}
           </View>
         </View>

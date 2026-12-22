@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, Share, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { isDemoId } from '@/core/demo';
 import { formatAge, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { ReportSheet } from '@/features/moderation';
@@ -92,7 +93,7 @@ export function PostCard({ post, detail = false, variant = 'card', place: contex
   const link = Linking.createURL(`post/${post.id}`);
   const feed = variant === 'feed' && !detail;
   const place = context ?? (post.community ? post.community.name : venueTypes.find((v) => v.definition.id === post.venueId)?.definition.name);
-  const where = [detail ? formatRelativeTime(post.createdAt) : formatAge(post.createdAt), place, post.editedAt ? t('posts.card.edited') : null].filter(Boolean).join(' · ');
+  const where = [isDemoId(post.author.id) ? t('common.demo.account') : null, detail ? formatRelativeTime(post.createdAt) : formatAge(post.createdAt), place, post.editedAt ? t('posts.card.edited') : null].filter(Boolean).join(' · ');
   const openPost = () => router.push(ROUTES.post(post.id));
   const openAuthor = () => post.author.username && router.push(ROUTES.user(post.author.username));
 

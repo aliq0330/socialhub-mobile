@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { isDemoId } from '@/core/demo';
 import { formatNumber, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { Button, EmptyState, ErrorState, IconButton, LoadingState, NavBar, ProfileHero, Screen, Sheet, StatCell, Text } from '@/shared/components';
+import { Badge, Button, EmptyState, ErrorState, IconButton, LoadingState, NavBar, ProfileHero, Screen, Sheet, StatCell, Text } from '@/shared/components';
 
 import { useMyProfile, useProfileByUsername, useProfileStats } from '../hooks/useAccountData';
 import { usePublicProfileSections } from '../publicProfileSections';
@@ -70,6 +71,7 @@ export function PublicProfileScreen({ username }: { username: string }) {
             <Text variant="caption" tone="secondary" style={{ fontSize: 13, lineHeight: 18 }} numberOfLines={4}>
               {profile.bio || `@${profile.username}`}
             </Text>
+            {isDemoId(profile.id) ? <Badge icon="flask-outline" label={t('common.demo.account')} /> : null}
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <StatCell value={number(stats?.friends)} label={t('profile.stats.friends')} />

@@ -42,6 +42,7 @@ function Dashboard({ role }: { role: StaffRole }) {
         <ListRow icon="shield" title={t('moderation.admin.nav.staff')} onPress={() => router.push(ROUTES.adminStaff)} />
         {acts ? <ListRow icon="coin" title={t('moderation.admin.nav.economy')} onPress={() => router.push(ROUTES.adminEconomy)} /> : null}
         {acts ? <ListRow icon="chart" title={t('moderation.admin.nav.log')} onPress={() => router.push(role === 'admin' ? ROUTES.adminAudit : ROUTES.adminSecurity)} /> : null}
+        {role === 'admin' ? <ListRow icon="flask-outline" title={t('moderation.admin.nav.demo')} subtitle={t('moderation.admin.demo.hint')} onPress={() => router.push(ROUTES.adminDemo)} /> : null}
       </ListGroup>
 
       {d.securityHigh > 0 ? <Notice tone="warning" message={t('moderation.admin.highSecurity', { count: d.securityHigh })} /> : null}

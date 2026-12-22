@@ -27,6 +27,9 @@ const fine: string[] = [];
 for (let r = 0; r < 2; r += 1) for (let i = r % 2; i < 66; i += 2) fine.push(`M${i * 7 - 30} ${186 + r * 7}h7v7h-7Z`);
 const FINE_CHECKS = fine.join('');
 
+/** A horse's head in a 45 x 45 field, drawn for this project. */
+const KNIGHT = 'M14 34C13.6 26.4 18 23.6 21.4 19.4C18.6 20.6 16.4 22.6 13.4 22.4C11 22.2 10 20 11.2 18C13.4 14.8 16 13.4 17 9.2L17.6 5L21 8.2C29.2 9 34.6 16.6 34.4 26V34ZM11 36H36V41H11Z';
+
 /** Under a title, a room code or a podium: the same motif kept faint, or pushed to the bottom edge, so nothing crosses the words. */
 function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
   const c = look.colors;
@@ -50,6 +53,19 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
           <Path d={FINE_CHECKS} fill={c.onHeader} />
         </>
       );
+    case 'points':
+    case 'pile':
+    case 'knight':
+    case 'spade':
+    case 'village':
+    case 'easel':
+    case 'balls':
+    case 'links':
+    case 'hoop':
+    case 'notebook':
+    case 'cross':
+    case 'fleet':
+      return <G opacity={0.22}><Art id={id} look={look} /></G>;
     case 'scope':
       return <G opacity={0.4}><Art id="scope" look={look} /></G>;
     default:
@@ -133,6 +149,138 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           <Path d="M302 -40V84M302 108V240M166 96H290M314 96H440" />
           <Path d="M296 58H308M296 38H308M296 134H308M296 154H308M340 90V102M360 90V102M264 90V102M244 90V102" strokeWidth={2} />
         </G>
+      );
+    case 'fleet':
+      return (
+        <>
+          <G stroke={c.onHeader} strokeWidth={1.6} fill="none" opacity={0.2}>
+            {[52, 84, 116, 148, 180].map((y) => <Path key={y} d={`M-20 ${y}q16 -10 32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0`} />)}
+          </G>
+          <G transform="translate(232 26) rotate(-8) scale(0.86)">
+            <Path d="M0 34L20 6H148L172 34L148 62H20Z" fill={c.ground} stroke={c.onHeaderDim} strokeWidth={2} />
+            <Path d="M34 24H78V44H34ZM92 20H122V48H92Z" fill={c.lineStrong} />
+            <Circle cx={56} cy={34} r={8} fill={c.onHeaderDim} />
+            <Path d="M56 34H20M107 34H146" stroke={c.onHeaderDim} strokeWidth={4} strokeLinecap="round" />
+          </G>
+          <G stroke={c.accent} strokeWidth={2.4} fill="none"><Circle cx={346} cy={150} r={18} /><Path d="M346 124V142M346 158V176M320 150H338M354 150H372" /></G>
+        </>
+      );
+    case 'cross':
+      return (
+        <G transform="translate(326 92) rotate(14) scale(0.72)">
+          {(['#E4483C', '#2F8FE0', '#F2B32B', '#35A85A'] as const).map((ink, i) => (
+            <G key={ink} transform={`rotate(${i * 90})`}>
+              <Rect x={-26} y={-116} width={52} height={92} rx={12} fill={c.onHeader} />
+              {[-102, -80, -58, -36].map((y) => <Circle key={y} cx={0} cy={y} r={8} fill={ink} />)}
+              {[-102, -80, -58, -36].map((y) => <Circle key={`l${y}`} cx={-17} cy={y} r={5} fill={c.onHeaderDim} />)}
+              {[-102, -80, -58, -36].map((y) => <Circle key={`r${y}`} cx={17} cy={y} r={5} fill={c.onHeaderDim} />)}
+            </G>
+          ))}
+          <Rect x={-26} y={-26} width={52} height={52} rx={12} fill={c.accent} />
+          <Circle cx={-11} cy={-11} r={5} fill={c.onHeader} /><Circle cx={0} cy={0} r={5} fill={c.onHeader} /><Circle cx={11} cy={11} r={5} fill={c.onHeader} />
+        </G>
+      );
+    case 'knight':
+      return (
+        <>
+          <G transform="translate(196 -30) skewY(12)" opacity={0.32}>
+            {Array.from({ length: 28 }, (_, i) => ((Math.floor(i / 5) + i) % 2 === 0 ? <Rect key={i} x={(i % 5) * 52} y={Math.floor(i / 5) * 52} width={52} height={52} fill={c.accent} /> : null))}
+          </G>
+          <G transform="translate(262 18) scale(3.6)">
+            <Path d={KNIGHT} fill={c.onHeader} />
+            <Circle cx={18.4} cy={15.4} r={1.3} fill={c.header} />
+          </G>
+        </>
+      );
+    case 'points':
+      return (
+        <>
+          {Array.from({ length: 8 }, (_, i) => <Path key={i} d={`M${190 + i * 27} 0h27l-13.5 104Z`} fill={i % 2 ? c.accent : c.onHeaderDim} opacity={i % 2 ? 0.85 : 0.5} />)}
+          {Array.from({ length: 8 }, (_, i) => <Path key={i} d={`M${190 + i * 27} 200h27l-13.5 -60Z`} fill={i % 2 ? c.onHeaderDim : c.accent} opacity={i % 2 ? 0.5 : 0.85} />)}
+          {[[284.5, 16, 0], [284.5, 43, 0], [284.5, 70, 0], [338.5, 16, 1], [338.5, 43, 1]].map(([x, y, w]) => (
+            <G key={`${x}${y}`}><Circle cx={x} cy={y} r={13} fill={w ? c.onHeader : c.ground} /><Circle cx={x} cy={y} r={8} fill="none" stroke={w ? c.onHeaderDim : c.accent} strokeWidth={2} /></G>
+          ))}
+        </>
+      );
+    case 'pile':
+      return (
+        <>
+          <G opacity={0.3}>{Array.from({ length: 14 }, (_, i) => <Path key={i} d="M300 96L720 70V122Z" fill={c.warning} transform={`rotate(${i * 25.7} 300 96)`} />)}</G>
+          {[[-24, c.info], [-6, c.warning], [13, c.onHeader]].map(([turn, ink]) => (
+            <G key={String(turn)} transform={`translate(300 98) rotate(${turn})`}>
+              <Rect x={-36} y={-52} width={72} height={104} rx={9} fill={String(ink)} stroke={c.ground} strokeWidth={5} />
+            </G>
+          ))}
+          <G transform="translate(300 98) rotate(13)"><Path d="M0 24C-26 4 -22 -18 -10 -18C-4 -18 0 -12 0 -8C0 -12 4 -18 10 -18C22 -18 26 4 0 24Z" fill={c.accent} stroke={c.ground} strokeWidth={4} /></G>
+        </>
+      );
+    case 'village':
+      return (
+        <>
+          <Circle cx={318} cy={62} r={44} fill={c.onHeader} opacity={0.92} /><Circle cx={304} cy={52} r={8} fill={c.lineStrong} opacity={0.4} /><Circle cx={332} cy={74} r={11} fill={c.lineStrong} opacity={0.35} />
+          {[[352, 40, 1], [262, 34, 0.7], [372, 88, 0.55]].map(([x, y, s]) => <Path key={x} transform={`translate(${x} ${y}) scale(${s})`} d="M0 4L-4 -4L-7 4C-14 -8 -26 -6 -34 0C-26 2 -24 7 -23 12C-16 7 -11 10 -7 17L0 25L7 17C11 10 16 7 23 12C24 7 26 2 34 0C26 -6 14 -8 7 4L4 -4Z" fill={c.ground} />)}
+          <Path d="M150 210V150L178 122L206 150V210ZM214 210V118L230 78L246 118V210ZM252 210V158L282 128L312 158V210ZM322 210V146L348 120L374 146V210ZM380 210V160L402 140V210Z" fill={c.ground} />
+          <Path d="M170 160H184V176H170ZM226 128H234V142H226ZM274 164H288V180H274ZM342 154H354V170H342Z" fill={c.warning} />
+        </>
+      );
+    case 'easel':
+      return (
+        <>
+          <Path d="M250 40L214 214M350 40L386 214M300 20V214" stroke={c.warning} strokeWidth={9} strokeLinecap="round" />
+          <Rect x={228} y={34} width={144} height={118} rx={6} fill={c.onHeader} stroke={c.ground} strokeWidth={5} transform="rotate(-4 300 90)" />
+          <G transform="rotate(-4 300 90)" fill="none" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round"><Path d="M250 128V92L278 68L306 92V128Z" stroke={c.danger} /><Path d="M330 128V104M330 104C312 104 312 78 330 78S348 104 330 104" stroke={c.success} /><Circle cx={344} cy={58} r={8} stroke={c.warning} /></G>
+          <Path d="M390 60L404 30L418 60V130H390Z" fill={c.info} stroke={c.ground} strokeWidth={4} /><Path d="M176 90L190 60L204 90V150H176Z" fill={c.danger} stroke={c.ground} strokeWidth={4} />
+        </>
+      );
+    case 'balls':
+      return (
+        <>
+          <Path d="M-20 178L250 116" stroke={c.warning} strokeWidth={7} strokeLinecap="round" /><Path d="M236 119L252 115" stroke={c.accent} strokeWidth={8} strokeLinecap="round" />
+          <Circle cx={274} cy={108} r={20} fill={c.onHeader} />
+          {([[318, 88, c.warning], [346, 62, c.danger], [354, 104, c.info], [374, 30, c.accent], [382, 76, c.success]] as const).map(([x, y, k]) => <G key={x}><Circle cx={x} cy={y} r={20} fill={k} stroke={c.ground} strokeWidth={2} /><Circle cx={x} cy={y} r={8} fill={c.onHeader} /></G>)}
+          <Path d="M294 100L330 84" stroke={c.onHeader} strokeWidth={2} strokeDasharray="5 5" opacity={0.7} />
+        </>
+      );
+    case 'links':
+      return (
+        <>
+          <Path d="M180 200C200 132 268 118 300 134S372 150 400 120V200Z" fill={c.success} opacity={0.9} /><Path d="M210 200C240 160 300 156 400 168V200Z" fill={c.ground} opacity={0.35} />
+          <Path d="M318 134V34" stroke={c.onHeader} strokeWidth={5} strokeLinecap="round" /><Path d="M318 34L366 52L318 70Z" fill={c.danger} />
+          <Path d="M306 136a12 4 0 1 0 24 0a12 4 0 1 0-24 0Z" fill={c.ground} />
+          <Path d="M226 150C240 92 280 92 300 128" stroke={c.onHeader} strokeWidth={3} strokeDasharray="2 9" strokeLinecap="round" fill="none" /><Circle cx={226} cy={152} r={9} fill={c.onHeader} />
+        </>
+      );
+    case 'hoop':
+      return (
+        <>
+          <Rect x={266} y={-6} width={130} height={92} rx={6} fill="none" stroke={c.onHeader} strokeWidth={7} /><Rect x={306} y={34} width={50} height={36} fill="none" stroke={c.accent} strokeWidth={5} />
+          <Path d="M300 92H362" stroke={c.accent} strokeWidth={9} strokeLinecap="round" />
+          <Path d="M304 98L316 146H346L358 98M318 98L340 146M332 98L322 146M346 98L330 146M308 116H354M313 132H349" stroke={c.onHeader} strokeWidth={2.5} fill="none" opacity={0.85} />
+          <Circle cx={250} cy={128} r={34} fill={c.accent} /><Path d="M216 128H284M250 94V162M226 104C246 116 246 140 226 152M274 104C254 116 254 140 274 152" stroke={c.ground} strokeWidth={3} fill="none" />
+        </>
+      );
+    case 'spade':
+      return (
+        <>
+          <G stroke={c.accent} strokeWidth={2} fill="none" opacity={0.5}>
+            {Array.from({ length: 13 }, (_, i) => <Path key={i} d="M300 210V-60" transform={`rotate(${(i - 6) * 13} 300 210)`} />)}
+            <Circle cx={300} cy={210} r={60} /><Circle cx={300} cy={210} r={190} />
+          </G>
+          <Path d="M300 34C322 66 354 80 354 108C354 130 326 138 309 122C310 138 316 148 326 156H274C284 148 290 138 291 122C274 138 246 130 246 108C246 80 278 66 300 34Z" fill={c.ground} stroke={c.accent} strokeWidth={4} />
+        </>
+      );
+    case 'notebook':
+      return (
+        <>
+          <G stroke={c.onHeader} strokeWidth={1} opacity={0.22}>
+            {[34, 62, 90, 118, 146, 174].map((y) => <Path key={y} d={`M0 ${y}H${W}`} />)}
+          </G>
+          <Path d="M232 -10V210" stroke={c.accent} strokeWidth={2.5} opacity={0.9} />
+          <G fill="none" stroke={c.onHeader} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M268 132L298 58L328 132M280 108H316" />
+          </G>
+          <Path d="M250 100a50 46 -8 1 0 98 -14a52 48 -8 1 0 -98 14" stroke={c.accent} strokeWidth={4} fill="none" opacity={0.95} />
+        </>
       );
   }
 }

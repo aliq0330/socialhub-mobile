@@ -1,5 +1,6 @@
 import { Image, View, type ImageSourcePropType } from 'react-native';
 
+import { demoPortrait } from '@/core/demo';
 import { useFaceSex, type FaceSex } from '@/core/faces';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
@@ -47,7 +48,8 @@ export function toneIndex(key: string, count: number): number {
 export function Avatar({ name, size = 40, online, uri, userId, sex, square, ring, tone: fixedTone }: AvatarProps) {
   const t = useT();
   const { colors } = useTheme();
-  const loaded = useFaceSex(uri || sex || square ? null : userId);
+  const portrait = square ? null : demoPortrait(userId);
+  const loaded = useFaceSex(uri || sex || square || portrait ? null : userId);
   const face = sex ?? loaded;
   const r = square ? Math.round(size / 3) : size / 2;
   const tone = colors.accents[(fixedTone ?? toneIndex(userId || name, colors.accents.length)) % colors.accents.length]!;
@@ -57,6 +59,8 @@ export function Avatar({ name, size = 40, online, uri, userId, sex, square, ring
       <View style={{ width: size, height: size, borderRadius: r, overflow: 'hidden', backgroundColor: tone, alignItems: 'center', justifyContent: 'center' }}>
         {uri ? (
           <Image source={{ uri }} accessibilityIgnoresInvertColors style={inner} />
+        ) : portrait ? (
+          <Image source={portrait} accessibilityIgnoresInvertColors style={inner} />
         ) : face && !square ? (
           <Image source={FACES[face]} accessibilityIgnoresInvertColors style={inner} />
         ) : (
