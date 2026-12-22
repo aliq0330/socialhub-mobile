@@ -1381,7 +1381,21 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`; arena yalnız bu makinede gerçek WebSocket'lerle denendi. **Doğrulanmadı:** telefon (kare hızı, dokunuş hissi, yan ekran), canlı sunucuda iki gerçek oyuncu, gerçek gecikme.
 - **Bilinen sınır:** Render ücretsiz planı 15 dakika boş kalınca uyur (ilk maçta bir dakikaya kadar bekleme) ve küçüktür: aynı anda en çok 16 maç. Sunucu maç sırasında yeniden başlarsa o maç 0-0'dan başlar.
 
+## 10cx. TopTop / WePlay renk analizi (2026-12-22, dal `claude/jolly-ramanujan-lposox`, sahibin isteği: "toptop weplay çok renkli cafcaflı duruyor, görüntülerine bakarak sebebini çıkar, bizde ne yapılabilir")
+- **Yapılan:** iki uygulamanın App Store görselleri incelendi, bizim web derlemesiyle ölçülerek karşılaştırıldı. Sonuç ve öneriler: `docs/design/RENK-ANALIZI.md`. **Uygulama kodu değişmedi.**
+- **Ana sonuç:** kart renklerimiz daha doygun (0,73'e karşı 0,63) ama koyu (parlaklık 0,52'ye karşı 0,85) ve resimsiz. Oyunların çizimleri ve yazı tipleri zaten var, oyunlar sayfasında kullanılmıyor.
+- **Deneme:** oyun kartları mevcut çizimlerle parlak hâle getirildi, masaüstü Chromium'da görüldü, geri alındı (dalda yok).
+- **Doğrulanmadı:** rakip uygulamalar açılıp gezilmedi (yalnız mağaza görselleri); deneme telefonda görülmedi. Kod değişmediği için test çalıştırılmadı.
+- **Açık:** sahibin hangi önerilerin yapılacağını seçmesi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (kırk sekizinci kayıt)
+- **Görev:** TopTop / WePlay renk analizi (bölüm 10cx).
+- **Önemli dosyalar:** `docs/design/RENK-ANALIZI.md`.
+- **Son durum:** analiz ve öneri; kod değişmedi, sahibin seçimi bekleniyor.
+- **Açık:** hangi önerilerin yapılacağı.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (kırk yedinci kayıt)
 - **Görev:** 13 yeni oyunun beşinci ve son dalgası (bölüm 10cw).
 - **Önemli dosyalar:** `src/features/games/games/{hockey,headball}/`, `src/features/games/kit/arena/`, `server/nightfall/src/arena.ts`, `supabase/functions/game-referee/`, `supabase/migrations/20261231000000_games_wave5.sql`, `docs/ARENA.md`.
