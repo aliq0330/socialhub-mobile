@@ -1256,7 +1256,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Doğrulanmadı:** telefonda dokunma hissi, joystick tutarken çarkı kullanma, VoiceOver.
 
 ## 10cm. Temalı kostümler: 9 erkek, 10 kadın (2026-12-22, dal `claude/gracious-archimedes-ek3p6s`, sahibin isteği: "Kesinlikle hiçbir kredi harcamadan ücretsiz olanlardan ortaçağ temalı şövalye temalı kral temalı yada farklı temalara ait kadın ve erkek kostümleri buna uygun saç veya başlık yada miğfer bul ve bunları da yapmaya başla")
-- **Durum:** `UI_ONLY`. 19 kostüm (43 yeni parça) avatar ekranının Kıyafet bölümünde ilk sekmede ("Kostüm"), resimli kartlarla, tek dokunuşla giyiliyor. #136'nın yeni ekranına ve #137'nin yüzlerine `main` alınarak uyarlandı. PR açılmadı; sahibin görsel onayı bekleniyor. **Harcanan Meshy kredisi: 0.**
+- **Durum:** `UI_ONLY`. 19 kostüm (43 yeni parça) avatar ekranının Kıyafet bölümünde ilk sekmede ("Kostüm"), resimli kartlarla, tek dokunuşla giyiliyor. #136'nın yeni ekranına ve #137'nin yüzlerine `main` alınarak uyarlandı. PR #140 sahibin onayıyla `main`e birleştirildi (`cb9ae24`; `main`de CI, Web ve Deploy yeşil, güncelleme yayında 2026-12-22 04:58 UTC). Telefonda görülmedi. **Harcanan Meshy kredisi: 0.**
 - **Erkek:** şövalye, kara şövalye, kral, kraliyet muhafızı, viking, Spartalı, büyücü, keşiş, gölge ninja. **Kadın:** şövalye, kara şövalye, kraliçe, prenses, viking, Spartalı, cadı, tanrıça, elf prensesi, gölge ninja.
 - **Kod:** `engine/costumes.ts` (kostüm = kayıtlı parçaların listesi), `ClothDef.covers` + `putOn` (zırh, cübbe, uzun elbise tek parça; alt ya da ayakkabı seçilince çıkar), `ClothesPanel` içinde "Kostüm" sekmesi, 62 yeni kart resmi (`tools/avatars/pictures/make.mjs`), iki dilde metin.
 - **Lisans:** dosyasının içinde AGPL yazan yedi kaynak kullanılmadı (tapınakçı, Korint, boynuzlu miğfer, büyücü ve cadı şapkası, bir tunik, bir sandalet). Miğferler, şapkalar, kral tacı ve pelerinler projenin kendi modeli (`tools/free-clothes/headwear.py`, `costume.py`). Kalan her kaynak `THIRD_PARTY.md` tablosunda; CC BY sahipleri uygulamada anılıyor.
@@ -1268,7 +1268,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Tarih:** 2026-12-22 (otuz yedinci kayıt)
 - **Görev:** 19 temalı kostüm (bölüm 10cm); PR #132'nin birleşmesi kaydedildi.
 - **Önemli dosyalar:** `src/features/avatar/creator3d/{engine/costumes.ts,engine/clothes.ts,engine/config.ts,components/ClothesPanel.tsx,screens/AvatarCreatorScreen.tsx,pictures.ts,__tests__/avatars.test.ts}`, `assets/avatars/clothes/*`, `tools/free-clothes/{costumes,costume,headwear,cmake,sets,register}.py`, `tools/garment-studio/src/import/registry.ts`, `RULES.md` M.3/M.5.
-- **Son durum:** `npx tsc --noEmit` temiz; `npm test` **1648/1648** (`main` alındıktan sonra); `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (401 uyarı); **telefonda denenmedi, PR açılmadı.**
+- **Son durum:** `npx tsc --noEmit` temiz; `npm test` **1648/1648** (`main` alındıktan sonra); `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (401 uyarı); **PR #140 birleştirildi (`cb9ae24`), telefonda denenmedi.**
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (otuz altıncı kayıt)
