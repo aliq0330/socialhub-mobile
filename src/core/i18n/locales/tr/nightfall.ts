@@ -54,6 +54,16 @@ export default {
     graphics: '3D görünüm başlatılamadı: {{message}}',
     retry: 'Yeniden dene',
   },
+  maps: {
+    title: 'Harita',
+    names: { any: 'Rastgele', industrial: 'Sanayi Bölgesi', bazaar: 'Kızıl Pazar', glacier: 'Buzul Üssü' },
+    hints: {
+      any: 'Hangi haritada oynanacağını sunucu seçer.',
+      industrial: 'Yağmurlu bir gece: depolar, konteynerler, dar geçitler.',
+      bazaar: 'Gün batımına yakın bir çöl kasabası: meydan, kapalı çarşı, hamam, surlar.',
+      glacier: 'Karlı dağların arasında bir araştırma üssü: hangar, laboratuvar, buz tüneli.',
+    },
+  },
   lobby: {
     title: 'Oda {{code}}',
     private: 'Özel oda',

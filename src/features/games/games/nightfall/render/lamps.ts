@@ -15,7 +15,7 @@ export interface LampLooks {
 
 export const hasCone = (d: LightDef): boolean => d.kind === 'street' || d.kind === 'flood' || d.kind === 'hanging';
 
-export function createLampLooks(lights: readonly LightDef[], glow: THREE.Texture, o: { cones: boolean; conePower: number }): LampLooks {
+export function createLampLooks(lights: readonly LightDef[], glow: THREE.Texture, o: { cones: boolean; conePower: number; glow: number }): LampLooks {
   const n = lights.length;
   const color = new THREE.Color();
   const at = new THREE.Matrix4();
@@ -130,7 +130,7 @@ export function createLampLooks(lights: readonly LightDef[], glow: THREE.Texture
   return {
     objects: cones ? [bulbs, glows, cones] : [bulbs, glows],
     update(levels) {
-      for (let i = 0; i < n; i++) glowLevel.array[i] = 0.85 * (levels[i] as number);
+      for (let i = 0; i < n; i++) glowLevel.array[i] = 0.85 * o.glow * (levels[i] as number);
       glowLevel.needsUpdate = true;
       if (!power) return;
       coned.forEach(({ d, i }, k) => {

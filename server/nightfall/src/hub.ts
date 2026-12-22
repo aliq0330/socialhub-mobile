@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
+import type { MapId } from '../../../src/features/games/games/nightfall/engine/map.ts';
 import { Matchmaker } from '../../../src/features/games/games/nightfall/engine/matchmaker.ts';
 import type { ClientMsg, ErrCode, ServerMsg } from '../../../src/features/games/games/nightfall/engine/protocol.ts';
 import { PROTOCOL_VERSION, parseClientMsg } from '../../../src/features/games/games/nightfall/engine/protocol.ts';
@@ -33,6 +34,8 @@ interface Conn {
   lastRefill: number;
   bad: number;
   helloPending: boolean;
+  /** The maps this phone's app has. */
+  maps: MapId[];
 }
 
 const RATE = 90;
@@ -87,6 +90,7 @@ export class Hub {
       lastRefill: Date.now(),
       bad: 0,
       helloPending: false,
+      maps: ['industrial'],
     };
     this.conns.add(c);
     return c;
@@ -125,15 +129,17 @@ export class Hub {
     if (!c.name) return this.err(c, 'not_in_room');
     switch (msg.t) {
       case 'quick':
-        return this.enter(c, this.mm.quick(msg.size));
+        return this.enter(c, this.mm.quick(msg.size, msg.map, c.maps));
       case 'create':
-        return this.enter(c, this.mm.create(msg.size, true));
+        return this.enter(c, this.mm.create(msg.size, true, msg.map, c.maps));
       case 'solo':
-        return this.enter(c, this.mm.createSolo(msg.mode, msg.level, msg.size));
+        return this.enter(c, this.mm.createSolo(msg.mode, msg.level, msg.size, msg.map, c.maps));
       case 'join': {
         const room = this.mm.get(msg.code);
         if (!room) return this.err(c, 'not_found');
         if (!room.hasRoom()) return this.err(c, 'full');
+        // An older app does not have this map.
+        if (!c.maps.includes(room.mapId)) return this.err(c, 'version');
         return this.enter(c, room);
       }
       case 'leave':
@@ -159,6 +165,7 @@ export class Hub {
     if (c.helloPending) return;
     c.helloPending = true;
     c.name = msg.name;
+    c.maps = msg.maps;
     if (msg.token && this.verify) {
       const uid = await this.verify(msg.token).catch(() => null);
       c.userId = uid;
@@ -195,7 +202,7 @@ export class Hub {
   private enter(c: Conn, room: NightfallRoom | null): void {
     if (!room) return this.err(c, 'full');
     this.leaveRoom(c);
-    const id = room.join({ name: c.name ?? 'Player', userId: c.userId, verified: c.verified, rejoin: c.rejoin });
+    const id = room.join({ name: c.name ?? 'Player', userId: c.userId, verified: c.verified, rejoin: c.rejoin, maps: c.maps });
     if (id === null) return this.err(c, 'full');
     c.room = room.code;
     c.player = id;

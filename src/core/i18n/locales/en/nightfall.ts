@@ -54,6 +54,16 @@ export default {
     graphics: 'The 3D view could not start: {{message}}',
     retry: 'Try again',
   },
+  maps: {
+    title: 'Map',
+    names: { any: 'Random', industrial: 'Industrial District', bazaar: 'Red Bazaar', glacier: 'Glacier Base' },
+    hints: {
+      any: 'The server picks the map.',
+      industrial: 'A rainy night: warehouses, containers, narrow passages.',
+      bazaar: 'A desert town in the late sun: the square, the covered market, the bath house, the city walls.',
+      glacier: 'A research base between snowy mountains: the hangar, the lab, the ice tunnel.',
+    },
+  },
   lobby: {
     title: 'Room {{code}}',
     private: 'Private room',

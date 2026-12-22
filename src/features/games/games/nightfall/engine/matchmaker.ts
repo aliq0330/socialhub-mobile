@@ -1,4 +1,6 @@
 import type { BotLevel } from './protocol.ts';
+import type { MapChoice, MapId } from './map.ts';
+import { MAP_IDS } from './map.ts';
 import type { Rng } from './math.ts';
 import { createRng } from './math.ts';
 import type { Outbox } from './room.ts';
@@ -29,36 +31,43 @@ export class Matchmaker {
     }
   }
 
-  create(size: number, priv: boolean): NightfallRoom | null {
+  /** The asked map; for "any" one of those the player's app has. */
+  private pickMap(choice: MapChoice, known: readonly MapId[]): MapId {
+    if (choice !== 'any' && known.includes(choice)) return choice;
+    return known[Math.floor(this.rng.next() * known.length)] ?? 'industrial';
+  }
+
+  create(size: number, priv: boolean, map: MapChoice = 'industrial', known: readonly MapId[] = MAP_IDS): NightfallRoom | null {
     if (this.rooms.size >= MAX_ROOMS) return null;
     const code = this.newCode();
-    const room = new NightfallRoom({ code, priv, size, seed: Math.floor(this.rng.next() * 2 ** 31) }, this.out(code));
+    const room = new NightfallRoom({ code, priv, size, seed: Math.floor(this.rng.next() * 2 ** 31), mapId: this.pickMap(map, known) }, this.out(code));
     this.rooms.set(code, room);
     return room;
   }
 
   /** A private room for one person: a match against computer players, or the shooting range. */
-  createSolo(mode: 'bots' | 'training', level: BotLevel, size: number): NightfallRoom | null {
+  createSolo(mode: 'bots' | 'training', level: BotLevel, size: number, map: MapChoice = 'industrial', known: readonly MapId[] = MAP_IDS): NightfallRoom | null {
     if (this.rooms.size >= MAX_ROOMS) return null;
     const code = this.newCode();
-    const room = new NightfallRoom({ code, priv: true, size, seed: Math.floor(this.rng.next() * 2 ** 31), mode, level }, this.out(code));
+    const room = new NightfallRoom({ code, priv: true, size, seed: Math.floor(this.rng.next() * 2 ** 31), mode, level, mapId: this.pickMap(map, known) }, this.out(code));
     this.rooms.set(code, room);
     return room;
   }
 
-  /** The best public room for a quick match: same team size, has space; a lobby first (fullest), then a running match with a free slot. */
-  quick(size: number): NightfallRoom | null {
+  /** The best public room for a quick match: same team size, a map this player wants and has, space; a lobby first (fullest), then a running match with a free slot. */
+  quick(size: number, map: MapChoice = 'industrial', known: readonly MapId[] = MAP_IDS): NightfallRoom | null {
     let best: NightfallRoom | null = null;
     let bestScore = -1;
     for (const r of this.rooms.values()) {
-      if (r.priv || r.size !== size || !r.hasRoom()) continue;
+      if (r.priv || r.size !== size || !r.hasRoom() || !known.includes(r.mapId)) continue;
+      if (map !== 'any' && r.mapId !== map) continue;
       const score = (r.phase === 'lobby' || r.phase === 'countdown' ? 1000 : 0) + r.playerCount;
       if (score > bestScore) {
         best = r;
         bestScore = score;
       }
     }
-    return best ?? this.create(size, false);
+    return best ?? this.create(size, false, map, known);
   }
 
   get(code: string): NightfallRoom | null {

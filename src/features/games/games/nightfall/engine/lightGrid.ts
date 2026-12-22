@@ -17,13 +17,14 @@ export const MOON_DIR: readonly [number, number, number] = [-0.4915, 0.7213, -0.
 /** Short text that changes when anything that throws light or shadow changes; stored next to the pictures. */
 export function mapFingerprint(map: MapDef): string {
   const text = JSON.stringify([
-    MOON_DIR,
+    map.sun ?? MOON_DIR,
     LIGHT_SLICES,
     map.bounds,
     map.lights,
     map.puddles,
     map.boxes.map((b) => [b.min, b.max, b.glass === undefined, b.tag === 'rail']),
     map.props.map((p) => [p.id, p.x, p.y, p.z, p.q, p.solid]),
+    ...(map.shades ? [map.shades] : []),
   ]);
   let h = 2166136261;
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619);

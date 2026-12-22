@@ -2,6 +2,7 @@
 """NIGHTFALL painted pictures: baked light, evening sky with the city, windows, wall signs and dirt. All drawn here, no outside source.
 
     python3 tools/nightfall/build_pictures.py <work folder of bake_light.mts> assets/nightfall/textures
+    python3 tools/nightfall/build_pictures.py <work folder of bake_light.mts> assets/nightfall/maps/<map id> light      (only the baked light)
 
 light_lamp.jpg  sqrt(lamp light / 6), six slices in 2 x 3 (engine/lightGrid.ts)     light_sky.jpg  R open sky, G puddles, B moonlight
 sky.jpg         R clouds, G city silhouette, B lit city windows (all round, from 4 degrees below to 41 above the horizon)
@@ -95,12 +96,15 @@ ragged = noise(W, H, (48, 40), 4)
 for p in info["puddles"]:
     d = np.hypot((px - p["x"]) / p["rx"], (pz - p["z"]) / p["rz"])
     puddle = np.maximum(puddle, np.clip((1.12 - d - (ragged - 0.5) * 0.9) * 2.2, 0, 1))
-# Shallow wet patches besides the named puddles.
-puddle = np.maximum(puddle, 0.62 * np.clip((noise(W, H, (22, 18), 4) - 0.6) * 9, 0, 1))
+# Shallow wet patches besides the named puddles (it does not rain on a map with a sun).
+if not info.get("sun"):
+    puddle = np.maximum(puddle, 0.62 * np.clip((noise(W, H, (22, 18), 4) - 0.6) * 9, 0, 1))
 A = np.zeros((H * 3, W * 2, 3), np.float32)
 S = np.zeros((H * 3, W * 2, 3), np.float32)
 for s in range(N):
     l = grow(lamp[s], solid[s])
+    if info.get("sun"):  # the bounce was worked out every 50 cm
+        l = np.stack([blur(l[..., c], 1.6) for c in range(3)], -1)
     # One bounce: the lit ground lights what is around it.
     small = np.stack([blur(l[..., c], 14) for c in range(3)], -1) * (~solid[s])[..., None]
     l = l + small * 0.32
@@ -112,6 +116,8 @@ for s in range(N):
 save(A, "light_lamp.jpg", 90)
 save(S, "light_sky.jpg", 90)
 (DST / "light.json").write_text(json.dumps({"fingerprint": info["fingerprint"], "width": W * 2, "height": H * 3}) + "\n")
+if "light" in sys.argv[3:]:
+    raise SystemExit
 
 # ---------------------------------------------------------------- sky and city
 SW, SH = 2048, 512

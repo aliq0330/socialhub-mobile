@@ -2,6 +2,7 @@
  * NIGHTFALL settings: the model, the quality presets and the checks applied to anything read back from storage. Pure (no React,
  * no storage) so `node --test` covers it; settingsStore.ts keeps it on the phone.
  */
+import { MAP_IDS, type MapChoice } from '../engine/map.ts';
 import { BOT_LEVELS, type BotLevel } from '../engine/protocol.ts';
 
 export type QualityPreset = 'ultra' | 'high' | 'medium' | 'low' | 'verylow' | 'custom';
@@ -81,6 +82,8 @@ export interface GameplaySettings {
   teamSize: number;
   /** Difficulty chosen for matches against computer players. */
   botLevel: BotLevel;
+  /** Map asked for in matches. */
+  map: MapChoice;
   /** Taps in the hand for shots, hits and explosions (phones). */
   haptics: boolean;
 }
@@ -140,7 +143,7 @@ export function defaultSettings(platform = 'ios', screenPixels = 1_000_000): Nig
       holdToAim: false,
     },
     audio: { master: 0.9, effects: 1, ambience: 0.7, ui: 0.8, music: 0.6 },
-    gameplay: { fov: 80, crosshairColor: 'green', crosshairSize: 1, showMinimap: true, teamSize: 4, botLevel: 'medium', haptics: true },
+    gameplay: { fov: 80, crosshairColor: 'green', crosshairSize: 1, showMinimap: true, teamSize: 4, botLevel: 'medium', map: 'any', haptics: true },
   };
 }
 
@@ -218,6 +221,7 @@ export function sanitizeSettings(raw: unknown, base: NightfallSettings = default
       showMinimap: bool(p.showMinimap, base.gameplay.showMinimap),
       teamSize: Math.round(num(p.teamSize, 1, 10, base.gameplay.teamSize)),
       botLevel: pick(p.botLevel, BOT_LEVELS, base.gameplay.botLevel),
+      map: pick(p.map, [...MAP_IDS, 'any'] as MapChoice[], base.gameplay.map),
       haptics: bool(p.haptics, base.gameplay.haptics),
     },
   };

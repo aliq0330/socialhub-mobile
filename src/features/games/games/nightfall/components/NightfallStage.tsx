@@ -23,7 +23,7 @@ import { NightfallClient, nowMs, useNightfallNet } from '../client/net.ts';
 import type { GraphicsSettings, NightfallSettings } from '../client/settingsModel.ts';
 import { applyPreset, lowerPreset } from '../client/settingsModel.ts';
 import type { Team } from '../engine/map.ts';
-import { INDUSTRIAL_DISTRICT, isCovered, siteAt } from '../engine/map.ts';
+import { isCovered, mapById, siteAt } from '../engine/map.ts';
 import { BTN, eyeHeight, groundSpeed } from '../engine/movement.ts';
 import type { RemoteView } from '../engine/netclient.ts';
 import { HELD, PF, SLOT, type GameEvent, type ItemWire, type Snapshot } from '../engine/protocol.ts';
@@ -31,6 +31,7 @@ import type { WeaponId } from '../engine/weapons.ts';
 import { WEAPONS, inaccuracy, isWeaponId, recoilOffset } from '../engine/weapons.ts';
 import { filesPending } from '../render/loader.ts';
 import { surfaceNormal } from '../render/surface.ts';
+import { lookOf } from '../render/looks.ts';
 import { createNightfallView, type FrameInput, type NightfallView } from '../render/view.ts';
 
 /**
@@ -55,7 +56,6 @@ interface Props {
   onQualityDrop: (g: GraphicsSettings) => void;
 }
 
-const MAP = INDUSTRIAL_DISTRICT;
 const HUD_MS = 100;
 const MAX_STEPS_PER_FRAME = 4;
 const STEP_SOUND_EVERY = 2.3;
@@ -123,6 +123,9 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
 
   const onContextCreate = useCallback(
     (gl: ExpoWebGLRenderingContext) => {
+      // The stage opens with a match and closes after it: one map for its whole life.
+      const map = mapById(useNightfallNet.getState().match?.map);
+      const air = lookOf(map).sound;
       let alive = true;
       let raf = 0;
       let renderer: THREE.WebGLRenderer | null = null;
@@ -153,7 +156,7 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
         bufW = buffer.w;
         bufH = buffer.h;
         renderer.setSize(bufW, bufH, false);
-        view = createNightfallView(renderer, bufW, bufH, MAP, g, worn.current.weapon);
+        view = createNightfallView(renderer, bufW, bufH, map, g, worn.current.weapon);
         builtWith = graphicsKey(g);
         relief = newRelief(g);
         setEased(1);
@@ -325,7 +328,7 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
             crouch = specView.crouch;
           } else {
             // Nobody to watch (or no snapshot yet): a slow look over the district.
-            eye.set(MAP.overview.x, MAP.overview.y, MAP.overview.z);
+            eye.set(map.overview.x, map.overview.y, map.overview.z);
             yaw = t / 9000;
             pitch = -0.35;
           }
@@ -440,10 +443,10 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
             }
             bombBlink = Math.max(0, 1 - (t - lastBeep) / 150);
           }
-          const roofed = isCovered(MAP, eye.x, eye.z, eye.y - 1.5);
-          sound?.setAmbience({ rain: roofed ? 0.35 : 1, wind: roofed ? 0.15 : 0.45, city: 0.35, hum: roofed ? 0.4 : 0.05 });
+          const roofed = isCovered(map, eye.x, eye.z, eye.y - 1.5);
+          sound?.setAmbience({ rain: air.rain * (roofed ? 0.35 : 1), wind: air.wind * (roofed ? 0.15 : 0.45), city: air.city * 0.35, hum: air.hum * (roofed ? 0.4 : 0.05) });
           sound?.setListener({ x: eye.x, y: eye.y, z: eye.z, yaw });
-          thunderAt -= dt;
+          if (air.thunder) thunderAt -= dt;
           if (thunderAt <= 0) {
             thunderAt = 25 + Math.random() * 45;
             view.world.flash(0.6 + Math.random() * 0.4);
@@ -629,7 +632,7 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
         };
 
         const footstep = (x: number, y: number, z: number, volume: number) => {
-          const wet = !isCovered(MAP, x, z, y) && MAP.puddles.some((p) => ((x - p.x) / p.rx) ** 2 + ((z - p.z) / p.rz) ** 2 < 1);
+          const wet = !isCovered(map, x, z, y) && map.puddles.some((p) => ((x - p.x) / p.rx) ** 2 + ((z - p.z) / p.rz) ** 2 < 1);
           const clip: SpatialClip = wet ? (Math.random() < 0.5 ? 'step_wet_1' : 'step_wet_2') : (`step_${1 + Math.floor(Math.random() * 4)}` as SpatialClip);
           sound?.at(clip, x, y, z, { volume, ref: 3 });
           if (wet) view?.fx.splash(x, y, z);
@@ -657,7 +660,7 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
                 if (h[3] !== 3 && (def.tracer <= 1 || i % def.tracer === 0 || def.pellets > 1)) fx.tracer(from.x, from.y, from.z, h[0], h[1], h[2]);
                 else if (h[3] === 3 && i === 0) fx.tracer(from.x, from.y, from.z, h[0], h[1], h[2]);
                 if (h[3] === 0) {
-                  const flat = surfaceNormal(MAP, h[0], h[1], h[2], normal);
+                  const flat = surfaceNormal(map, h[0], h[1], h[2], normal);
                   fx.impact(h[0], h[1], h[2], 'world', flat ? normal[0] : 0, flat ? normal[1] : 0, flat ? normal[2] : 0);
                   if (i === 0) sound?.at(Math.random() < 0.3 ? 'ricochet' : 'impact', h[0], h[1], h[2], { ref: 2, volume: 0.6 });
                 } else if (h[3] === 1) {
@@ -817,7 +820,7 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
             }
             if (p.mate || p.view.flags & PF.SPOTTED || p.view.stale < 6) dots.push({ x: p.view.x, z: p.view.z, yaw: p.view.yaw, kind: p.mate ? 'mate' : 'enemy' });
           }
-          const site = me.alive ? siteAt(MAP, st.x, st.z, st.y) : null;
+          const site = me.alive ? siteAt(map, st.x, st.z, st.y) : null;
           const canPlant = myTeam === 'attackers' && inv[8] === 1 && !!site && s.r.ph === 'live';
           const canDefuse = myTeam === 'defenders' && s.b[0] === 2 && s.r.ph === 'planted' && Math.hypot(s.b[1] - st.x, s.b[3] - st.z) < 1.6;
           const sb = useNightfallNet.getState().scores;

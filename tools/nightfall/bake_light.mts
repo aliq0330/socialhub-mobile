@@ -1,32 +1,40 @@
 /**
  * NIGHTFALL baked light: what the lamps and the evening sky do to every place of the map, computed once here instead of on the phone.
  *
- *   node tools/nightfall/bake_light.mts <work folder>      then      python3 tools/nightfall/build_pictures.py <work folder> assets/nightfall/textures
+ *   node tools/nightfall/bake_light.mts <work folder>              then   python3 tools/nightfall/build_pictures.py <work folder> assets/nightfall/textures
+ *   node tools/nightfall/bake_light.mts <work folder> bazaar       then   python3 tools/nightfall/build_pictures.py <work folder> assets/nightfall/maps/bazaar light
  *
  * Six horizontal slices through the map (SLICES, metres) hold, per 25 cm, the light of all lamps (colour, soft shadows, one bounce),
- * how much open sky the place sees (corners and interiors get darker) and whether the moon reaches it. `render/baked.ts` reads the two pictures. Run it again
- * whenever `engine/map.ts` changes: `engine/__tests__/light.test.ts` compares the map's fingerprint with `textures/light.json`.
+ * how much open sky the place sees (corners and interiors get darker) and whether the moon reaches it. `render/baked.ts` reads the two pictures. On a map with a sun, what
+ * sunlit walls and ground throw on (one bounce, their own colour) is added to the lamps. Run it again whenever `engine/maps/*.ts` changes: `engine/__tests__/light.test.ts` compares the map's fingerprint with `light.json`.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { INDUSTRIAL_DISTRICT as MAP, propBox } from '../../src/features/games/games/nightfall/engine/map.ts';
+import { isMapId, MAPS, propBox } from '../../src/features/games/games/nightfall/engine/map.ts';
 import { LIGHT_CELL, LIGHT_SLICES, MOON_DIR, mapFingerprint } from '../../src/features/games/games/nightfall/engine/lightGrid.ts';
+import type { SurfaceId } from '../../src/features/games/games/nightfall/engine/map.ts';
+import { lookOf } from '../../src/features/games/games/nightfall/render/looks.ts';
+import { surfaceAverage } from '../../src/features/games/games/nightfall/render/surfaces.ts';
 
 const out = process.argv[2];
-if (!out) throw new Error('usage: node tools/nightfall/bake_light.mts <work folder>');
+if (!out) throw new Error('usage: node tools/nightfall/bake_light.mts <work folder> [map]');
+const mapId = process.argv[3] ?? 'industrial';
+if (!isMapId(mapId)) throw new Error(`no map ${mapId}`);
+const MAP = MAPS[mapId];
 const W = Math.round((MAP.bounds.x1 - MAP.bounds.x0) / LIGHT_CELL);
 const H = Math.round((MAP.bounds.z1 - MAP.bounds.z0) / LIGHT_CELL);
 const N = LIGHT_SLICES.length;
 
 type B6 = [number, number, number, number, number, number];
-const THIN = new Set(['fence', 'street_light', 'water_tower', 'cone', 'debris', 'pallet', 'pallet_broken']);
+const THIN = new Set(['fence', 'street_light', 'water_tower', 'cone', 'debris', 'pallet', 'pallet_broken', 'bz_ladder', 'bz_lamp', 'gl_flood']);
 const solids: B6[] = [
   ...MAP.boxes.filter((b) => b.glass === undefined && b.tag !== 'rail').map((b) => [...b.min, ...b.max] as B6),
   ...MAP.props.filter((p) => p.solid && !THIN.has(p.id)).map((p) => {
     const b = propBox(p);
     return [...b.min, ...b.max] as B6;
   }),
+  ...(MAP.shades ?? []).map((c) => [...c.min, ...c.max] as B6),
 ];
 const inside = (x: number, y: number, z: number) => solids.some((b) => x > b[0] && x < b[3] && y > b[1] && y < b[4] && z > b[2] && z < b[5]);
 
@@ -151,7 +159,7 @@ for (let s = 0; s < N; s++) {
 
 // ---------------------------------------------------------------- moonlight with soft shadows
 const moon = new Float32Array(W * H * N);
-const [mx, my, mz] = MOON_DIR;
+const [mx, my, mz] = MAP.sun ?? MOON_DIR;
 for (let s = 0; s < N; s++) {
   const y = LIGHT_SLICES[s] as number;
   const above = solids.filter((b) => b[4] > y);
@@ -166,6 +174,116 @@ for (let s = 0; s < N; s++) {
     }
 }
 
+// ---------------------------------------------------------------- one bounce of the sunlight and the sky (every 50 cm)
+if (MAP.sun) {
+  const look = lookOf(MAP);
+  const rgb = (hex: number, k: number) => [lin(hex >> 16) * k, lin((hex >> 8) & 255) * k, lin(hex & 255) * k] as const;
+  const sunE = rgb(look.sun.color, look.sun.level);
+  const skyE = rgb(look.hemi.sky, look.hemi.level * 0.8);
+  // Which surface fills a voxel (later boxes win; props are grey-brown on average).
+  const kinds: (readonly [number, number, number])[] = [[0, 0, 0]];
+  const kindOf = new Map<string, number>();
+  const mat = new Uint8Array(vox.length);
+  const fill = (lo: readonly number[], hi: readonly number[], key: string, c: readonly [number, number, number]) => {
+    let id = kindOf.get(key);
+    if (id === undefined) {
+      id = kinds.push(c) - 1;
+      kindOf.set(key, id);
+    }
+    const o = [MAP.bounds.x0, Y0, MAP.bounds.z0];
+    const n = [vw, vy, vh];
+    const a = lo.map((v, i) => Math.max(0, Math.round((v - (o[i] as number)) / V)));
+    const e = hi.map((v, i) => Math.min(n[i] as number, Math.max(Math.round((v - (o[i] as number)) / V), (a[i] as number) + 1)));
+    for (let k = a[1] as number; k < (e[1] as number); k++) for (let j = a[2] as number; j < (e[2] as number); j++) for (let i = a[0] as number; i < (e[0] as number); i++) mat[(k * vh + j) * vw + i] = id;
+  };
+  for (const b of MAP.boxes) if (b.glass === undefined && b.tag !== 'rail') fill(b.min, b.max, b.s, surfaceAverage(b.s as SurfaceId));
+  for (const p of MAP.props) if (p.solid && !THIN.has(p.id)) fill(propBox(p).min, propBox(p).max, 'prop', [0.2, 0.17, 0.14]);
+  for (const c of MAP.shades ?? []) fill(c.min, c.max, 'cloth', [0.4, 0.2, 0.12]);
+  /** The first filled voxel along a ray (cells), and the way the face it hits looks; -1 when it leaves the map. */
+  const face = [0, 0, 0];
+  const hit = (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, far: number): number => {
+    let i = Math.floor(ox);
+    let k = Math.floor(oy);
+    let j = Math.floor(oz);
+    const si = dx > 0 ? 1 : -1;
+    const sk = dy > 0 ? 1 : -1;
+    const sj = dz > 0 ? 1 : -1;
+    const tx = Math.abs(1 / (dx || 1e-9));
+    const ty = Math.abs(1 / (dy || 1e-9));
+    const tz = Math.abs(1 / (dz || 1e-9));
+    let nx = (dx > 0 ? i + 1 - ox : ox - i) * tx;
+    let ny = (dy > 0 ? k + 1 - oy : oy - k) * ty;
+    let nz = (dz > 0 ? j + 1 - oz : oz - j) * tz;
+    for (;;) {
+      let axis = 1;
+      if (nx < ny && nx < nz) axis = 0;
+      else if (nz < ny) axis = 2;
+      const t = axis === 0 ? nx : axis === 1 ? ny : nz;
+      if (t > far) return -1;
+      if (axis === 0) {
+        i += si;
+        nx += tx;
+      } else if (axis === 1) {
+        k += sk;
+        ny += ty;
+      } else {
+        j += sj;
+        nz += tz;
+      }
+      if (i < 0 || j < 0 || k < 0 || i >= vw || j >= vh || k >= vy) return -1;
+      const at = (k * vh + j) * vw + i;
+      if (mat[at]) {
+        face[0] = axis === 0 ? -si : 0;
+        face[1] = axis === 1 ? -sk : 0;
+        face[2] = axis === 2 ? -sj : 0;
+        return at;
+      }
+    }
+  };
+  const sunAt = new Int8Array(vox.length).fill(-1);
+  const RAYS = 72;
+  const dirs = Array.from({ length: RAYS }, (_, i) => {
+    const y = 1 - (2 * (i + 0.5)) / RAYS;
+    const a = i * 2.399963;
+    const c = Math.sqrt(1 - y * y);
+    return [Math.cos(a) * c, y, Math.sin(a) * c] as const;
+  });
+  for (let s = 0; s < N; s++) {
+    const small = new Float32Array(vw * vh * 3);
+    const oy = ((LIGHT_SLICES[s] as number) - Y0) / V;
+    for (let j = 0; j < vh; j++)
+      for (let i = 0; i < vw; i++) {
+        if (mat[(Math.floor(oy) * vh + j) * vw + i]) continue;
+        const sum = [0, 0, 0];
+        for (const [dx, dy, dz] of dirs) {
+          const at = hit(i + 0.5, oy, j + 0.5, dx, dy, dz, 90);
+          if (at < 0) continue;
+          const c = kinds[mat[at] as number] as readonly [number, number, number];
+          const front = at + (face[0] as number) + ((face[2] as number) + (face[1] as number) * vh) * vw;
+          const ndl = Math.max(0, (face[0] as number) * mx + (face[1] as number) * my + (face[2] as number) * mz);
+          let sun = 0;
+          if (ndl > 0) {
+            if (sunAt[front] === -1) {
+              const f = [front % vw, Math.floor(front / vw / vh), Math.floor(front / vw) % vh] as const;
+              sunAt[front] = hit(f[0] + 0.5, f[1] + 0.5, f[2] + 0.5, mx, my, mz, 90) < 0 ? 1 : 0;
+            }
+            sun = sunAt[front] as number;
+          }
+          // The sky over the spot that is hit: a guess from what the light picture knows about its place.
+          const sk = 0.35 + 0.65 * (face[1] as number > 0 ? 1 : 0.4);
+          for (let q = 0; q < 3; q++) sum[q] = (sum[q] as number) + (c[q] as number) * ((sunE[q] as number) * ndl * sun + (skyE[q] as number) * sk * (sun ? 1 : 0.25));
+        }
+        for (let q = 0; q < 3; q++) small[(j * vw + i) * 3 + q] = ((sum[q] as number) / RAYS) * 1.5;
+      }
+    for (let j = 0; j < H; j++)
+      for (let i = 0; i < W; i++)
+        for (let q = 0; q < 3; q++) {
+          const k = (s * W * H + j * W + i) * 3 + q;
+          lamp[k] = (lamp[k] as number) + (small[(Math.min(vh - 1, j >> 1) * vw + Math.min(vw - 1, i >> 1)) * 3 + q] as number);
+        }
+  }
+}
+
 // ---------------------------------------------------------------- places inside walls: marked, filled from outside by the picture script
 const solid = new Uint8Array(W * H * N);
 for (let s = 0; s < N; s++)
@@ -177,5 +295,5 @@ fs.writeFileSync(path.join(out, 'lamp.f32'), Buffer.from(lamp.buffer));
 fs.writeFileSync(path.join(out, 'sky.f32'), Buffer.from(sky.buffer));
 fs.writeFileSync(path.join(out, 'moon.f32'), Buffer.from(moon.buffer));
 fs.writeFileSync(path.join(out, 'solid.u8'), Buffer.from(solid.buffer));
-fs.writeFileSync(path.join(out, 'bake.json'), JSON.stringify({ w: W, h: H, slices: N, x0: MAP.bounds.x0, z0: MAP.bounds.z0, cell: LIGHT_CELL, fingerprint: mapFingerprint(MAP), puddles: MAP.puddles }));
+fs.writeFileSync(path.join(out, 'bake.json'), JSON.stringify({ w: W, h: H, slices: N, x0: MAP.bounds.x0, z0: MAP.bounds.z0, cell: LIGHT_CELL, fingerprint: mapFingerprint(MAP), puddles: MAP.puddles, sun: MAP.sun !== undefined }));
 console.log('light baked', W, H, N, 'max lamp', lamp.reduce((a, b) => Math.max(a, b), 0).toFixed(2));

@@ -3,7 +3,7 @@
 Every file under `assets/nightfall/` comes from a source listed here. All outside sources are **CC0 1.0 (public domain dedication)**: no attribution
 is required, it is given anyway; the rest is this project's own work. Nothing was taken from another game. The source files are not committed; only the built output is.
 Rebuild: `tools/nightfall/build_models.mjs`, `tools/nightfall/build_textures.py`, `tools/nightfall/build_audio.py`, then
-`tools/nightfall/build_sound_design.py`; `build_soldiers.mjs`, `build_soldier_textures.py`; `bake_light.mts`, then `build_pictures.py` (each file's header says how).
+`tools/nightfall/build_sound_design.py`; `build_soldiers.mjs`, `build_soldier_textures.py`; `build_map_props.py`, `build_map_pictures.py`, `build_mountains.py`, `build_trees.py`; `bake_light.mts`, then `build_pictures.py` (each file's header says how).
 Checked on 2026-12-18, the soldiers on 2026-12-22 (each licence was read on the source page or in the pack's `License.txt`).
 
 ## 3D models (`models/`)
@@ -43,6 +43,21 @@ Weapon names in the game (Volk, Talon, Hornet, Longbow, Breacher, Viper, Judge) 
 Own work of this project (no outside source): `light_lamp`, `light_sky`, `light.json` (the light of the map, `bake_light.mts`), `sky`, `windows`,
 `decals`, `grime` (`build_pictures.py`), and `hero.jpg` (a picture of the game itself).
 Pages: `https://ambientcg.com/view?id=<set>`. Colour (`_c`) and OpenGL normal (`_n`) maps, 512 px and 256 px (`_lo`).
+
+## Maps Red Bazaar and Glacier Base (`maps/`), Poly Haven, CC0 1.0 (https://polyhaven.com/license)
+Downloaded on 2026-12-22 from Poly Haven's own API; the page of each source is `https://polyhaven.com/a/<name>`. Nothing on these two maps comes from another site.
+| Output | Poly Haven sources | Made with |
+| --- | --- | --- |
+| `maps/bazaar/props.glb`, `props_*.jpg`, `props.json` | `WoodenTable_03`, `antique_ceramic_vase_01`, `brass_pot_01`, `brass_vase_01`, `cannon_01`, `cement_bag`, `ceramic_pot`, `ceramic_vase_02`, `covered_car`, `exterior_aircon_unit`, `food_pomegranate_01`, `large_castle_door`, `lemon`, `metal_trash_can`, `namaqualand_boulder_02`, `namaqualand_boulder_04`, `old_military_crate`, `painted_wooden_bench`, `planter_box_01`, `planter_pot_clay`, `rollershutter_door`, `small_lpg_tank`, `street_lamp_01`, `street_lamp_02`, `wine_barrel_01`, `wooden_bucket_02`, `wooden_crate_01`, `wooden_crate_02`, `wooden_ladder`, `wooden_military_crate`, `wooden_table_02` | `build_map_props.py` |
+| `maps/glacier/props.glb`, `props_*.jpg`, `props.json` | `Barrel_01`, `ammo_box`, `barrel_03`, `cardboard_box_01`, `concrete_road_barrier`, `concrete_road_barrier_02`, `covered_car`, `flood_lights`, `hand_truck`, `hanging_industrial_lamp`, `industrial_wall_lamp`, `metal_jerrycan`, `metal_jerrycan_green`, `metal_tool_chest`, `old_military_compressor`, `old_military_crate`, `plastic_crate_02`, `portable_generator`, `power_box_01`, `propane_tank`, `rock_07`, `rock_09`, `rock_face_02`, `security_light`, `small_lpg_tank`, `trashbag`, `utility_box_01`, `utility_box_02`, `vintage_radio_transceiver`, `wooden_military_crate`, `wooden_table_02`, `worn_metal_rack` | `build_map_props.py` |
+| `maps/bazaar/trees.jpg` | `quiver_tree_01`, `potted_plant_01`, `searsia_lucida` | `build_trees.py` (pictures of the models) |
+| `maps/glacier/trees.jpg` | `fir_sapling_medium` | `build_trees.py` |
+| `maps/bazaar/sand_*`, `cobble_*`, `plaster_*`, `worn_*`, `sandstone_*`, `bricks_*` | `sandy_gravel_02`, `cobblestone_floor_04`, `plastered_wall_04`, `worn_plaster_wall`, `sandstone_blocks_05`, `white_sandstone_bricks_03` | `build_map_pictures.py` |
+| `maps/glacier/snow_*`, `track_*`, `profile_*`, `rock_*` | `snow_02`, `asphalt_snow`, `box_profile_metal_sheet`, `rock_face` | `build_map_pictures.py` |
+| `maps/bazaar/sky.jpg` | HDRIs `kloofendal_38d_partly_cloudy_puresky` (sky), `rogland_sunset` (horizon) | `build_map_pictures.py` |
+| `maps/glacier/sky.jpg` | HDRI `horn-koppe_snow` (sky); the mountains are own work (`build_mountains.py`) | `build_map_pictures.py` |
+**Own work of this project:** the layout, buildings, domes, arches, awnings, cables, radar dome, masts, icicles and slopes (made in code), the baked light
+(`light_lamp`, `light_sky`, `light.json`) and the menu pictures `maps/card_*.jpg` (pictures of the game itself).
 
 ## Sounds (`audio/`), Freesound, every clip CC0 1.0
 Downloaded as Freesound's high-quality previews, cut and levelled by `tools/nightfall/build_audio.py`; spatial sounds have `_l`/`_c`/`_r` stereo files.
