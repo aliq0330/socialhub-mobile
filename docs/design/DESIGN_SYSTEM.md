@@ -38,3 +38,4 @@ Ekran kenar boşluğu 16, öğe aralığı 12. Köşe: 10 çip/rozet · 14 simge
 ## Renkli resimler
 - `assets/art/` (lisanslar `THIRD_PARTY.md`): `covers/` oyun kapakları, `icons/` jeton, kupa, görev, takvim, hediye, sandık, `people/` kral ve büyücü. Kaynak: `docs/design/renkli-mockup/` (Blender, kodla). Koddan `ART` (`src/core/art.ts`) ve `COVER_ART`.
 - `GameCard` (oyun kartı, resim kartın üstünden taşar), `GameThumb` (liste satırı), `QuickMatchCard`, `RewardShortcuts`, `PlayerBar`: `src/features/games/components/`.
+- `Rays` (ışınlar), `Lettering` (afiş harfi: tek büyük söz), `Confetti` (bir kez yağan kâğıt): `src/shared/components/`. Yalnız kutlanan ya da tanıtılan şeyin arkasında; sakin ekranlarda yok. `GameHero` oyun tanıtımının girişi, `colors.medals` kürsü.

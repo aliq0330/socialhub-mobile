@@ -1428,7 +1428,23 @@ Sahibin bildirimi (iPhone 14 Pro): iki oyun en düşük ayarda da kasıyor, oyun
 - **Etiket:** `WEB_TESTED`. **Doğrulanmadı:** iPhone'da hiçbir ekran görülmedi (cam çubuk iOS 26'da, yazı tiplerinin yüklenmesi, 22 kapakla kaydırma akıcılığı); deneysel "yerel iOS görünümü"nde sekme çubuğu.
 - **Açık:** 2. parça oyun tanıtımı ve maç ekranları, sonra Ana sayfa ve ödüller, çerçeveler ve hediyeler, kalan ekranlar. Maskot Limo için sahibin cevabı bekleniyor; o gelene kadar uygulamada yok.
 
+## 10dc. Renkli tasarım uygulamada, 2. parça: oyun tanıtımı, hızlı eşleşme, sonuç (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
+- 1. parça (10db) PR #154 ile birleşti; CI, Deploy ve Web işleri yeşil bitti.
+- **Oyun tanıtımı** (`GameHero`): oyunun kendi renginde ışınlı büyük giriş, 3D resmi, adı afiş harfleriyle (`Lettering`). Sayılar girişin üstüne biner, kurallar altın numaralı; altta tek büyük "Hızlı eşleş", yanında "Oda kur" ve "Bilgisayara karşı". Adın iki kez yazılması düzeldi.
+- **Hızlı eşleşme:** kırmızı/mavi iki yarı; bende kral, rakipte karanlık bir siluet. Ortada süre sayan halka; rakip bulununca siluet açılır, 0,7 saniye sonra odaya girilir. Bulunamazsa "Tekrar dene" ve "Oda kur".
+- **Sonuç:** ışınlar, altın/gümüş/bronz kürsü (`colors.medals`), birincide taç, kazanınca kâğıt yağmuru (`Confetti`), jeton ve XP kartları, seviye çubuğu. Oyunların kendi görünümü olduğu yerde renkler oyunun kalır (RULES.md J.12).
+- **Maçta** sırası gelen kişinin yüzü büyür ve kendi renginde parlar (`kit/Seats.tsx`).
+- Yeni paylaşılan parçalar: `Rays`, `Lettering`, `Confetti`; "Hareketi Azalt" açıkken kâğıt, atma ve yükselme yoktur.
+- **Doğrulama:** `tsc` temiz, `npm test` 1942/1942 (ilk çalıştırmada doğrudan yazılmış bir metin yakalandı, düzeltilip o test yeniden çalıştırıldı), ESLint 0 hata, `i18n:check` ve `check-migrations` geçti. Web derlemesinde iki temada, iki dilde, 390 ve 360 genişlikte görüldü (sahte sunucu); bilgisayara karşı bir Kafa Topu maçı sonuna kadar oynandı. İki gerçek kişinin eşleşmesi bu parçada denenmedi.
+- **Etiket:** `WEB_TESTED`. Telefonda görülmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (elli üçüncü kayıt)
+- **Görev:** renkli tasarım uygulamada, 2. parça (bölüm 10dc).
+- **Önemli dosyalar:** `src/features/games/components/{GameHero,ResultSummary}.tsx`, `src/features/games/screens/{GameDetailScreen,QuickMatchScreen}.tsx`, `src/shared/components/{Rays,Lettering,Confetti}.tsx`.
+- **Son durum:** bkz. 10dc; **telefonda denenmedi.**
+- **Açık:** Ana sayfa ve ödüller, çerçeveler ve hediyeler, kalan ekranlar; Limo kararı.
+
 - **Tarih:** 2026-12-22 (elli ikinci kayıt)
 - **Görev:** renkli tasarım uygulamada, 1. parça (bölüm 10db).
 - **Önemli dosyalar:** `src/core/theme/colors.ts`, `src/shared/components/{Button,Card,ListGroup,GlassBackdrop}.tsx`, `src/core/navigation/{AppTabBar.tsx,tabs.ts}`, `src/features/games/components/{Covers,GamesHeader}.tsx`, `src/core/art.ts`, `assets/art/`, `RULES.md` C.10.
