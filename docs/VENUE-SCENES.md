@@ -11,6 +11,7 @@ All 15 venues (plus the park's evening) are scenes of real models with light cal
 | Scene | `tools/venues/scenes/<venue>.py` | The venue itself: walls, floors, furniture, lamps, moving effects, solids (`S.solid`), things the camera may not enter (`S.occluder`). Helpers: `kit.py`, `common.py`, `outdoor.py` |
 | Light | `tools/venues/scenes/bake.py` | Blender Cycles + denoiser: light map of the building, light from six sides for every piece of furniture, a grid of light for people, a mirror picture of the room (`--fast` for a quick look; 2 to 10 minutes per venue in full quality) |
 | App files | `tools/venues/build.mjs <bake dir> <models dir> <venue>` | `assets/venues/<venue>/`, `venue/assets.ts`, `engine/layouts/solids.ts` |
+| Pictures in lists | `tools/venues/covers.mjs <working dir> [venue ...]` | `assets/canli/<name>.webp` (tiles, venue page, home screen; `src/core/venueArt.ts`); run it again after a venue's look has changed |
 | Names | `tools/venues/credits.mjs` | `ASSET_CREDITS.md` and the Credits screen |
 | Look | `tools/venues/preview/run.cjs` | Screenshots of a venue from any point, in headless Chromium |
 

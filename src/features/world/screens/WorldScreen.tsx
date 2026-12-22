@@ -63,6 +63,7 @@ const createStyles = (t: Theme) => ({
   peekText: { flex: 1, color: t.colors.onHud, fontSize: 12 },
   peekName: { color: t.colors.onHud, fontSize: 12 },
   notes: { alignItems: 'center' as const, gap: 8 },
+  away: { display: 'none' as const },
   notesWide: { alignSelf: 'center' as const, width: '50%' as const },
   bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const, gap: 12 },
   /** The right thumb's column: what can be done here, the most important one lowest. */
@@ -350,7 +351,8 @@ export function WorldScreen({ roomId }: { roomId: string }) {
             {buttons}
           </View>
         )}
-        <View style={[styles.notes, wide && styles.notesWide]} pointerEvents="box-none">
+        {/* in landscape the open wheel needs this place for its page switch */}
+        <View style={[styles.notes, wide && styles.notesWide, wide && wheel.open && styles.away]} pointerEvents="box-none">
           {peek ? (
             <Pressable style={styles.peek} onPress={() => setSheet('chat')} accessibilityRole="button" accessibilityLabel={t('multiplayer.worldScreen.chat')}>
               <Avatar name={peekName} userId={peek.userId} size={32} />

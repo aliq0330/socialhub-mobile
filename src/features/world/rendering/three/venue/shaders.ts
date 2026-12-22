@@ -61,7 +61,11 @@ vec3 roomAt(vec3 dir, float lod) {
   vec3 q = normalize(vW + dir * d - uEnvAt);
   vec2 uv = vec2(atan(q.x, -q.z) * 0.15915494 + 0.5, acos(clamp(q.y, -1.0, 1.0)) * 0.31830989);
   vec3 c = textureLod(uEnv, uv, lod).rgb;
-  return c * c * uEnvRange;
+  c = c * c * uEnvRange;
+  // the sun and the brightest lamps are cut off in the picture; without this they turn lemon yellow on wet sand and polished floors
+  float lit = min(c.r, c.g);
+  c.b = max(c.b, 0.75 * lit * smoothstep(0.4, 1.0, lit));
+  return c;
 }
 
 // after Khronos PBR Neutral, without its dark offset: colours keep their hue, only the brightest parts are pressed together
