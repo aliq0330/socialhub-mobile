@@ -10,6 +10,7 @@ import { roomInviteIn } from '../domain/roomInvite';
 import { useChatMessageCard } from '../messageCards';
 import { attachmentKey, useAttachmentUrls } from '../hooks/useAttachmentUrls';
 import type { Attachment, ChatMessage, DeliveryStatus } from '../types';
+import { ReactionPicture } from './ReactionPicture';
 import { AudioBubble } from './AudioBubble';
 import { VideoBubble } from './VideoBubble';
 
@@ -23,7 +24,7 @@ const createStyles = (t: Theme) => ({
   cardOnly: { backgroundColor: 'transparent', padding: 0, borderRadius: 0, borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
   reply: { borderLeftWidth: 3, paddingLeft: t.spacing.sm, gap: 1, opacity: 0.85 },
   reactions: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.xs, marginTop: 2 },
-  chip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, borderRadius: t.radius.pill, paddingHorizontal: t.spacing.sm, height: 26, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface },
+  chip: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, borderRadius: t.radius.pill, paddingHorizontal: t.spacing.sm, height: 34, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface },
   chipMine: { borderColor: t.colors.primary, backgroundColor: t.colors.primarySoft },
   system: { alignItems: 'center' as const, paddingVertical: t.spacing.sm, paddingHorizontal: t.spacing.xl },
 });
@@ -124,7 +125,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
     <View style={[styles.reactions, mine && !channel && { justifyContent: 'flex-end' }]}>
       {message.reactions.map((r) => (
         <Pressable key={r.emoji} accessibilityRole="button" accessibilityLabel={t('messages.actions.react', { emoji: r.emoji })} onPress={() => onReact(message, r.emoji)} style={[styles.chip, r.mine && styles.chipMine]}>
-          <Text variant="caption">{r.emoji}</Text>
+          <ReactionPicture emoji={r.emoji} size={28} />
           <Text variant="captionStrong" tone={r.mine ? 'accent' : 'secondary'}>{r.count}</Text>
         </Pressable>
       ))}

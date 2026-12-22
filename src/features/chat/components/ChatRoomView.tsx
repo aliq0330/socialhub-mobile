@@ -128,7 +128,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         keyboardShouldPersistTaps="handled"
         onEndReachedThreshold={0.4}
         onEndReached={() => void room.loadOlder()}
-        ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }] }}><EmptyState icon="chatbubbles-outline" title={t('messages.room.emptyTitle')} description={t('messages.room.emptyText')} /></View>}
+        ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }] }}><EmptyState icon="people-outline" title={t('messages.room.emptyTitle')} description={t('messages.room.emptyText')} /></View>}
         ListFooterComponent={
           room.loadingMore ? <View style={styles.older}><ActivityIndicator color={colors.primary} /></View>
           : room.hasMore ? <View style={styles.older}><Button label={t('messages.room.loadOlder')} variant="ghost" compact onPress={() => void room.loadOlder()} /></View>
