@@ -107,6 +107,8 @@ export function shadeCloth(material: THREE.MeshStandardMaterial, parts = false, 
     if (over) shader.vertexShader = swap(shader.vertexShader, '#include <project_vertex>', OVER_CAPE);
     addStudio(shader, EDGE('( 1.0 - metalnessFactor ) * ( material.diffuseColor * 0.45 + vec3( 0.006 ) )', '2.5'));
     shader.fragmentShader = swap(shader.fragmentShader, '#include <lights_physical_pars_fragment>', swap(THREE.ShaderChunk.lights_physical_pars_fragment, DIRECT, CLOTH_LIGHT));
+    // the inside of a collar or a hem takes light from above: turned away from every lamp it was a black stain beside the neck
+    shader.fragmentShader = swap(shader.fragmentShader, '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n\tif ( ! gl_FrontFacing ) normal = normalize( normal + vec3( 0.0, 1.3, 0.7 ) );');
     if (!parts) return;
     shader.vertexShader = swap(shader.vertexShader, '#include <common>', `#include <common>\n${SURFACE_VERTEX}`);
     shader.vertexShader = swap(shader.vertexShader, '#include <begin_vertex>', '#include <begin_vertex>\n\tvMade = _surface.xy;');
