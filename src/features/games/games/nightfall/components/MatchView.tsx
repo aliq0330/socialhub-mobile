@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AppState, Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AppState, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { ActionList, Button, Icon, Text } from '@/shared/components';
+import { ActionList, Button, Icon, Text, type IconName } from '@/shared/components';
 import { confirmAction } from '@/shared/utils';
 
 import { useNightfallHud } from '../client/hud.ts';
 import { newInput, press } from '../client/input.ts';
 import type { NightfallClient } from '../client/net.ts';
 import { useNightfallNet } from '../client/net.ts';
+import type { TOP_BUTTONS } from '../client/layout.ts';
 import type { GraphicsSettings } from '../client/settingsModel.ts';
 import { useNightfallSettings } from '../client/settingsStore.ts';
 import { useGyroAim } from '../client/useGyroAim.ts';
@@ -21,12 +22,14 @@ import type { BuyItem } from '../engine/weapons.ts';
 import { canTeamBuy } from '../engine/weapons.ts';
 import { useLandscape } from '../client/orientation.ts';
 import { BuyMenu } from './BuyMenu.tsx';
+import { HudEditor } from './HudEditor.tsx';
 import { NightfallHud } from './NightfallHud.tsx';
 import { NightfallStage, type NightfallStageHandle } from './NightfallStage.tsx';
 import { MatchSheet } from './MatchSheet.tsx';
 import { Scoreboard } from './Scoreboard.tsx';
 import { SettingsPanel } from './SettingsPanel.tsx';
 import { TouchControls } from './TouchControls.tsx';
+import { useHudPlaces } from './useHudPlaces.ts';
 
 /**
  * A running NIGHTFALL match: the 3D stage, the HUD, touch controls (phones and touch screens), keyboard and mouse (browsers),
@@ -35,8 +38,7 @@ import { TouchControls } from './TouchControls.tsx';
  */
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
-  topRight: { position: 'absolute' as const, flexDirection: 'row' as const, gap: t.spacing.sm },
-  round: { width: 40, height: 40, borderRadius: 20, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
+  round: { flex: 1, borderRadius: 999, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
   roundOn: { borderColor: t.colors.primary },
   scrim: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, backgroundColor: t.colors.overlay, alignItems: 'center' as const, justifyContent: 'center' as const, padding: t.spacing.lg },
   card: { width: '100%' as const, alignSelf: 'center' as const, maxWidth: 760, maxHeight: '92%' as const, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, padding: t.spacing.lg, gap: t.spacing.md },
@@ -57,7 +59,6 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
   const settings = useNightfallSettings((s) => s.settings);
   const update = useNightfallSettings((s) => s.update);
   const loadouts = useNightfallSettings((s) => s.loadouts);
@@ -84,12 +85,13 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
   const [buy, setBuy] = useState(false);
   const [board, setBoard] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [crouch, setCrouch] = useState(false);
   const [gfxError, setGfxError] = useState<string | null>(null);
   const [locked, setLocked] = useState(false);
 
   // Any menu over the match stops the input.
-  const covered = menu || buy || settingsOpen;
+  const covered = menu || buy || settingsOpen || editing;
   useEffect(() => {
     paused.current = covered;
     if (covered) {
@@ -179,10 +181,19 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
   const onQualityDrop = useCallback((g: GraphicsSettings) => update((s) => ({ ...s, graphics: g })), [update]);
   const onError = useCallback((m: string) => setGfxError(m), []);
 
-  const right = insets.right + 10;
   const top = insets.top + 6;
-  // Landscape phones keep the bottom centre free between the joystick and the buttons; portrait needs room above them.
-  const bottomInset = touch && height > width ? Math.round(150 * settings.controls.buttonScale) : insets.bottom;
+  const places = useHudPlaces();
+  const topButton = (id: (typeof TOP_BUTTONS)[number], icon: IconName, label: string, onPress: () => void, on = false) => {
+    const p = places[id];
+    if (p.hidden) return null;
+    return (
+      <View style={{ position: 'absolute', left: p.x - p.w / 2, top: p.y - p.h / 2, width: p.w, height: p.h, opacity: p.opacity }}>
+        <Pressable style={[styles.round, on && styles.roundOn]} hitSlop={4} onPress={onPress} accessibilityRole="button" accessibilityLabel={label}>
+          <Icon name={icon} size={Math.round(p.w / 2)} color={colors.onHud} />
+        </Pressable>
+      </View>
+    );
+  };
 
   return (
     <GestureHandlerRootView style={styles.root}>
@@ -190,22 +201,19 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
         {orientReady ? (
           <NightfallStage ref={stage} client={client} settings={settings} input={input} paused={paused} onError={onError} onQualityDrop={onQualityDrop} />
         ) : null}
-        <NightfallHud
+        {editing ? null : <NightfallHud
           fovDeg={settings.gameplay.fov}
           crosshairColor={settings.gameplay.crosshairColor}
           crosshairSize={settings.gameplay.crosshairSize}
-          showMinimap={settings.gameplay.showMinimap}
           showFps={settings.graphics.showFps}
-          bottomInset={bottomInset}
-          topInset={top}
-        />
+          places={places}
+        />}
       </View>
       {touch && alive && !covered ? (
         <TouchControls
           input={input}
           look={() => ({ fov: settings.gameplay.fov * zoom(), sensitivity: lookSens(), invertY: settings.controls.invertY })}
-          buttonScale={settings.controls.buttonScale}
-          leftHanded={settings.controls.leftHanded}
+          places={places}
           holdToAim={settings.controls.holdToAim}
           aimOn={aimOn}
           canUse={canUse}
@@ -214,24 +222,14 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
         />
       ) : null}
 
-      <View style={[styles.topRight, { top, right }]} pointerEvents="box-none">
-        {canBuy ? (
-          <>
-            <Pressable style={styles.round} onPress={quickBuy} accessibilityRole="button" accessibilityLabel={t('nightfall.loadout.quickBuy')}>
-              <Icon name="flash" size={20} color={colors.onHud} />
-            </Pressable>
-            <Pressable style={[styles.round, buy && styles.roundOn]} onPress={openBuy} accessibilityRole="button" accessibilityLabel={t('nightfall.controls.buy')}>
-              <Icon name="cart-outline" size={20} color={colors.onHud} />
-            </Pressable>
-          </>
-        ) : null}
-        <Pressable style={[styles.round, board && styles.roundOn]} onPress={() => setBoard((b) => !b)} accessibilityRole="button" accessibilityLabel={t('nightfall.controls.scoreboard')}>
-          <Icon name="list" size={20} color={colors.onHud} />
-        </Pressable>
-        <Pressable style={styles.round} onPress={() => setMenu(true)} accessibilityRole="button" accessibilityLabel={t('nightfall.controls.menu')}>
-          <Icon name="pause" size={20} color={colors.onHud} />
-        </Pressable>
-      </View>
+      {editing ? null : (
+        <>
+          {canBuy ? topButton('quickBuy', 'flash', t('nightfall.loadout.quickBuy'), quickBuy) : null}
+          {canBuy ? topButton('buy', 'cart-outline', t('nightfall.controls.buy'), openBuy, buy) : null}
+          {topButton('board', 'list', t('nightfall.controls.scoreboard'), () => setBoard((b) => !b), board)}
+          {topButton('pause', 'pause', t('nightfall.controls.menu'), () => setMenu(true))}
+        </>
+      )}
 
       {!alive && spectating !== null && phase !== 'buy' ? (
         <View style={[styles.spectate, { bottom: insets.bottom + 70 }]}>
@@ -294,6 +292,10 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
               setMenu(false);
               setSettingsOpen(true);
             } },
+            ...(touch ? [{ key: 'layout', label: t('nightfall.layout.open'), icon: 'move' as const, onPress: () => {
+              setMenu(false);
+              setEditing(true);
+            } }] : []),
             { key: 'leave', label: t('nightfall.pause.leave'), icon: 'exit-outline', danger: true, onPress: leave },
             ]}
           />
@@ -301,9 +303,15 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
       </MatchSheet>
       <MatchSheet visible={settingsOpen} title={t('nightfall.settings.title')} onClose={() => setSettingsOpen(false)}>
         <ScrollView style={{ flexShrink: 1 }}>
-          <SettingsPanel />
+          <SettingsPanel
+            onEditLayout={touch ? () => {
+              setSettingsOpen(false);
+              setEditing(true);
+            } : undefined}
+          />
         </ScrollView>
       </MatchSheet>
+      {editing ? <HudEditor live onClose={() => setEditing(false)} /> : null}
     </GestureHandlerRootView>
   );
 }
