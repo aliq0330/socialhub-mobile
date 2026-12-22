@@ -45,6 +45,8 @@ export interface GameManifest {
   turnBased: boolean;
   /** The room starts by itself (countdown) when its last seat is taken; the host picks the seats (Subway race). */
   autoStart?: boolean;
+  /** Its rules are a TypeScript engine judged by the `game-referee` Edge Function (docs/GAME-REFEREE.md); it can also be played against the computer. */
+  referee?: boolean;
   /** Platforms the client module runs on. */
   platforms: readonly ('ios' | 'android' | 'web')[];
 }
@@ -229,7 +231,9 @@ export type GameAction =
   | { type: 'flip'; index: number }
   | { type: 'giveup' }
   /** SocialHub Racing: my phone crossed the line (the server notes its own clock; phase 3). */
-  | { type: 'crossed' };
+  | { type: 'crossed' }
+  /** A move of a referee game; its engine checks every field (docs/GAME-REFEREE.md). */
+  | { type: string; [key: string]: unknown };
 
 export interface ActResult {
   ok: boolean;

@@ -1,5 +1,8 @@
 import type { GameDefinition } from '../engine/definition.ts';
 
+import { battleshipDefinition } from './battleship/definition.ts';
+import { categoriesDefinition } from './categories/definition.ts';
+import { ludoDefinition } from './ludo/definition.ts';
 import { memoryDefinition } from './memory/definition.ts';
 import { racingDefinition } from './racing/definition.ts';
 import { subwayDefinition } from './subway/definition.ts';
@@ -17,4 +20,7 @@ export const GAME_DEFINITIONS: readonly GameDefinition[] = [
   memoryDefinition,
   subwayDefinition,
   racingDefinition,
+  battleshipDefinition,
+  ludoDefinition,
+  categoriesDefinition,
 ];
