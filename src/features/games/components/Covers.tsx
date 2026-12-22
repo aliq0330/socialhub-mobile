@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 
-import { useTheme, withAlpha, type ColorPalette } from '@/core/theme';
-import { Icon, Text, type IconName } from '@/shared/components';
+import { useGameLook, useTheme, withAlpha, type ColorPalette } from '@/core/theme';
+import { Icon, LookBanner, Text, type IconName } from '@/shared/components';
 
 /** The cover colour and glyph of each game, as on the games screens (white content on every colour, both themes). */
 export function gameCover(gameId: string, colors: ColorPalette): { color: string; icon: IconName } {
@@ -43,10 +43,12 @@ export function CoverTile({ gameId, title, subtitle, height = 150, onPress }: { 
   );
 }
 
-/** The tall coloured block at the head of a game's own screen: a faint large glyph, the name and one line. */
+/** The tall block at the head of a game's own screen: the game's sign inside its look, otherwise a coloured cover with a faint large glyph. */
 export function CoverHero({ gameId, title, subtitle }: { gameId: string; title: string; subtitle: string }) {
   const { colors } = useTheme();
+  const look = useGameLook();
   const cover = gameCover(gameId, colors);
+  if (look) return <LookBanner title={title} subtitle={subtitle} />;
   return (
     <View style={{ height: 220, borderRadius: 28, justifyContent: 'flex-end', gap: 6, padding: 20, overflow: 'hidden', backgroundColor: cover.color }}>
       <View style={{ position: 'absolute', right: -10, top: -6, opacity: 0.22 }} pointerEvents="none">

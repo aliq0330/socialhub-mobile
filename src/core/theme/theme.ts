@@ -9,7 +9,7 @@ export interface Theme {
   isDark: boolean;
   colors: ColorPalette;
   spacing: typeof spacing;
-  radius: typeof radius;
+  radius: Readonly<Record<keyof typeof radius, number>>;
   typography: typeof typography;
   layout: typeof layout;
   /** Card elevation. Dark: a deep soft drop. Light: two soft layers. Never a glowing edge. */

@@ -12,9 +12,9 @@ interface StatCellProps {
 
 /** A number over a caption in its own tile (friends, communities, XP). Put the tiles in a row with an 8 pt gap. */
 export function StatCell({ value, label, onPress }: StatCellProps) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   return (
-    <Pressable accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`${value} ${label}`} onPress={onPress} disabled={!onPress} style={{ flex: 1, minWidth: 0, padding: 12, borderRadius: 20, backgroundColor: colors.surface }}>
+    <Pressable accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`${value} ${label}`} onPress={onPress} disabled={!onPress} style={{ flex: 1, minWidth: 0, padding: 12, borderRadius: radius.lg, backgroundColor: colors.surface }}>
       <Text variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 21, lineHeight: 27, letterSpacing: -1, fontVariant: ['tabular-nums'] }}>
         {value}
       </Text>

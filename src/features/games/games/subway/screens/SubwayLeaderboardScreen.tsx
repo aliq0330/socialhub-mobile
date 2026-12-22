@@ -4,6 +4,7 @@ import { View } from 'react-native';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { useT } from '@/core/i18n';
+import { GameLookHeader } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
 import { Chip, IconButton, LoadingState, Notice, Screen, Sheet, Text } from '@/shared/components';
 
@@ -38,12 +39,13 @@ export function SubwayLeaderboardScreen({ initialMode }: { initialMode?: string 
     all: t('games.subway.board.all'),
   };
 
-  if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
-  if (!me) return <Screen><Notice tone="info" message={t('games.subway.board.signIn')} /></Screen>;
+  if (gamesService.source === 'unavailable') return <Screen><GameLookHeader /><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
+  if (!me) return <Screen><GameLookHeader /><Notice tone="info" message={t('games.subway.board.signIn')} /></Screen>;
 
   const board = query.data;
   return (
     <Screen refreshing={query.isRefetching} onRefresh={() => void query.refetch()} gap={12}>
+      <GameLookHeader />
       <Stack.Screen options={{ headerRight: () => <IconButton icon="sliders" label={t('games.subway.board.filters')} onPress={() => setFiltering(true)} /> }} />
       <TimesSwitch game="subway" />
       {query.isPending ? <LoadingState layout="list" /> : null}

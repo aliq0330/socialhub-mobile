@@ -18,7 +18,8 @@ export const TILE = {
   wild: '#C62F2A',
 };
 export const RACK_ART = { woodTop: '#C98E3C', woodMid: '#B07328', woodBottom: '#8A5518', well: '#6B4210', lip: '#E7B766', cap: '#9AA3AD', capDark: '#5E666F' };
-export const TABLE_ART = { feltA: '#0F2A45', feltB: '#143658', grid: 'rgba(255,255,255,0.05)', rim: '#0A1C30', bgA: '#0D3B4F', bgB: '#082633', plate: 'rgba(8,24,38,0.82)', plateEdge: 'rgba(255,255,255,0.14)', turn: '#FFD54A', hurry: '#F0605A', text: '#F2F5F7', textDim: '#A9BAC4', bg: '#0B2233', badge: 'rgba(8,24,38,0.7)' };
+/** The felt is blue; everything around and over the table is the coffeehouse: walnut, brass edges, ivory text (the okey look, look.ts). */
+export const TABLE_ART = { feltA: '#0F2A45', feltB: '#143658', grid: 'rgba(255,255,255,0.05)', rim: '#4A2C10', bgA: '#3E2714', bgB: '#22140B', plate: 'rgba(34,20,11,0.86)', plateEdge: 'rgba(231,183,102,0.36)', turn: '#FFD54A', hurry: '#F0605A', text: '#F8F1E0', textDim: '#DCC49A', bg: '#22140B', badge: 'rgba(34,20,11,0.78)' };
 export const MELD_OWNER: readonly string[] = ['#46B38A', '#E0A23B', '#5B8FE0', '#D96AA7'];
 /** The score board: a kahvehane score card (ivory paper with ruled lines and pen ink) in a wooden frame, laid over the table. */
 export const SCORE_ART = {

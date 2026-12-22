@@ -6,7 +6,8 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { GlassProvider } from './GlassProvider';
 import { themes, type Theme } from './theme';
 
-const ThemeContext = createContext<Theme>(themes.dark);
+/** Exported for `GameLookProvider` only: screens read the theme with `useTheme` / `useStyles`. */
+export const ThemeContext = createContext<Theme>(themes.dark);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const preference = useSettingsStore((s) => s.themePreference);

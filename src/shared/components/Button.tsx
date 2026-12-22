@@ -26,7 +26,7 @@ interface ButtonProps {
 
 /** A pill: 56 high (44 compact), 15 px bold label. Flat colour, as in the design (no glass on buttons). */
 export function Button({ label, onPress, variant = 'primary', icon, loading, disabled, fullWidth, compact, height, flex }: ButtonProps) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const inactive = disabled || loading;
   const h = height ?? (compact ? 44 : 56);
   const bg = { primary: colors.primary, secondary: colors.surfaceSecondary, inverse: colors.inverse, ghost: 'transparent', outline: 'transparent', danger: colors.surface }[variant];
@@ -41,7 +41,8 @@ export function Button({ label, onPress, variant = 'primary', icon, loading, dis
       style={({ pressed }) => [
         {
           minHeight: h,
-          borderRadius: h / 2,
+          // A pill in the app's theme (28 on 56); a game look with sharper corners scales the same way.
+          borderRadius: (radius.button * h) / 56,
           paddingHorizontal: compact ? 16 : 20,
           flexDirection: 'row',
           alignItems: 'center',

@@ -1,5 +1,8 @@
+import { withGameLook } from '@/core/theme';
+
 import type { GameClient } from '../types';
 
+import { racingLook } from './look';
 import { RacingLobby, RacingPlayerCar } from './RacingLobby';
 import { RacingRaceView } from './RacingRaceView';
 import { RacingResults } from './RacingResults';
@@ -10,5 +13,5 @@ export const racingClient = {
   id: 'racing',
   room: { View: RacingRaceView, fullScreen: true, Results: RacingResults, Lobby: RacingLobby, PlayerTag: RacingPlayerCar },
   // `play` is the solo practice (/games/solo/racing); the multiplayer race is the room view above.
-  screens: { play: RacingScreen, leaderboard: RacingLeaderboardScreen },
+  screens: { play: withGameLook(racingLook, RacingScreen), leaderboard: withGameLook(racingLook, RacingLeaderboardScreen) },
 } satisfies GameClient;

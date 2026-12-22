@@ -29,3 +29,4 @@ Ekran kenar boşluğu 16, öğe aralığı 12. Köşe: 10 çip/rozet · 14 simge
 - Düğmeler, çipler, segment ve alanlar düzdür. Cam yalnız yüzen sekme çubuğu ve alt sayfalardadır (`docs/LIQUID-GLASS.md`).
 - Sekme çubuğu ekranların üstünde yüzer; seçili sekme limon hap ve adıyla gösterilir. `Screen` altına boşluk bırakır.
 - Simgeler: 24'lük ızgarada çizgi simgeler (`glyphs.ts`).
+- **Oyun temaları (2026-12-22):** her oyunun içi (lobi, maç, sonuç, menü) kendi görünümünde çizilir (`GameLookProvider`, `LookArt`, `LookBanner`, `GameLookHeader`; `docs/GAME-LOOKS.md`). Bileşenler aynıdır; renk, köşe ve başlık yazısı oyunun `look.ts` dosyasından gelir, cam düz yüzeye döner. Oyunların dışındaki ekranlar (oyunlar sayfası, oyun tanıtımı, "telefonda oyna") "Canlı" temasındadır.

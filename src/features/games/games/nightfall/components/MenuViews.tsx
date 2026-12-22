@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, Share, View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { useMyProfile } from '@/features/account/public';
 import { Button, Icon, IconButton, ListGroup, ListRow, Notice, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
 import { confirmAction } from '@/shared/utils';
@@ -34,8 +34,8 @@ const createStyles = (t: Theme) => ({
   pillOn: { backgroundColor: t.colors.primarySoft },
   stats: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.md },
   stat: { flexBasis: 96, flexGrow: 1 },
-  bigTitle: { fontSize: 34, lineHeight: 40, fontWeight: '900' as const, letterSpacing: 2 },
-  code: { fontSize: 28, lineHeight: 34, fontWeight: '900' as const, letterSpacing: 6 },
+  bigTitle: { fontSize: 34, lineHeight: 40, ...displayText(t), letterSpacing: 2 },
+  code: { fontSize: 28, lineHeight: 34, ...displayText(t), letterSpacing: 6 },
   card: { padding: t.spacing.lg, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary, gap: t.spacing.sm },
 });
 

@@ -96,9 +96,9 @@ export interface MenuAction {
 
 /** The rows of an action menu (a card, hairline dividers, a tick on the selected row). Used by `ActionMenu` and by sheets that add their own content above it. */
 export function ActionList({ actions, onClose }: { actions: ReadonlyArray<MenuAction>; onClose: () => void }) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   return (
-    <View style={{ borderRadius: 24, backgroundColor: colors.surface, overflow: 'hidden' }}>
+    <View style={{ borderRadius: radius.xl, backgroundColor: colors.surface, overflow: 'hidden' }}>
       {actions.map((a, i) => (
         <Pressable
           key={a.key}

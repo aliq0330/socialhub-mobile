@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { useOwnedRewardItems } from '@/features/rewards';
 import { paintUnlocked, usableVehicle, vehicleUnlocked } from '@/features/rewards/public';
 import { Button, Chip, Icon, ListGroup, ListRow, NavBar, ProgressBar, SectionHeader, Sheet, Text } from '@/shared/components';
@@ -42,7 +42,7 @@ const createStyles = (t: Theme) => ({
   menu: { paddingHorizontal: t.layout.screenPadding, gap: 12, paddingBottom: 20 },
   bleed: { marginHorizontal: -t.layout.screenPadding, flexGrow: 0 },
   row: { paddingHorizontal: t.layout.screenPadding, gap: 8 },
-  car: { width: 112, height: 76, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4, padding: 8, backgroundColor: t.colors.surface },
+  car: { width: 112, height: 76, borderRadius: t.radius.buttonSmall, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4, padding: 8, backgroundColor: t.colors.surface },
   carOn: { backgroundColor: t.colors.primary },
   carName: { fontSize: 13, lineHeight: 17, textAlign: 'center' as const },
   footer: { flexDirection: 'row' as const, gap: 10, paddingHorizontal: t.layout.screenPadding, paddingTop: 10, borderTopWidth: 1, borderTopColor: t.colors.border },
@@ -62,7 +62,7 @@ const createStyles = (t: Theme) => ({
   scrim: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, padding: t.spacing.lg, backgroundColor: t.colors.overlay },
   card: { alignSelf: 'stretch' as const, maxWidth: 460, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, overflow: 'hidden' as const },
   cardBody: { padding: t.spacing.xl, gap: t.spacing.md },
-  resultTitle: { fontSize: 28, lineHeight: 32, fontWeight: '900' as const, letterSpacing: 1 },
+  resultTitle: { fontSize: 28, lineHeight: 32, ...displayText(t), letterSpacing: 1 },
   kv: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, gap: t.spacing.md },
   badge: { alignSelf: 'flex-start' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.pill, backgroundColor: t.colors.primarySoft },
   centerCol: { alignItems: 'center' as const, gap: t.spacing.md },
