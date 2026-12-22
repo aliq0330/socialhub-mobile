@@ -1,6 +1,60 @@
 /* Bundled NIGHTFALL models and textures (assets/nightfall, licences in THIRD_PARTY.md). Static requires for the bundler. */
 
-export const SOLDIER_GLB = require('../../../../../../assets/nightfall/models/soldier.glb') as number;
+/** The four soldiers (two per team): model, colour, normal and roughness/metal pictures. */
+export const SOLDIERS = {
+  sentinel: {
+    glb: require('../../../../../../assets/nightfall/models/soldiers/sentinel.glb') as number,
+    color: require('../../../../../../assets/nightfall/models/soldiers/sentinel_c.jpg') as number,
+    normal: require('../../../../../../assets/nightfall/models/soldiers/sentinel_n.jpg') as number,
+    surface: require('../../../../../../assets/nightfall/models/soldiers/sentinel_m.jpg') as number,
+  },
+  visor: {
+    glb: require('../../../../../../assets/nightfall/models/soldiers/visor.glb') as number,
+    color: require('../../../../../../assets/nightfall/models/soldiers/visor_c.jpg') as number,
+    normal: require('../../../../../../assets/nightfall/models/soldiers/visor_n.jpg') as number,
+    surface: require('../../../../../../assets/nightfall/models/soldiers/visor_m.jpg') as number,
+  },
+  balaclava: {
+    glb: require('../../../../../../assets/nightfall/models/soldiers/balaclava.glb') as number,
+    color: require('../../../../../../assets/nightfall/models/soldiers/balaclava_c.jpg') as number,
+    normal: require('../../../../../../assets/nightfall/models/soldiers/balaclava_n.jpg') as number,
+    surface: require('../../../../../../assets/nightfall/models/soldiers/balaclava_m.jpg') as number,
+  },
+  shemagh: {
+    glb: require('../../../../../../assets/nightfall/models/soldiers/shemagh.glb') as number,
+    color: require('../../../../../../assets/nightfall/models/soldiers/shemagh_c.jpg') as number,
+    normal: require('../../../../../../assets/nightfall/models/soldiers/shemagh_n.jpg') as number,
+    surface: require('../../../../../../assets/nightfall/models/soldiers/shemagh_m.jpg') as number,
+  },
+};
+export type SoldierId = keyof typeof SOLDIERS;
+
+/** First-person arms per team. */
+export const ARMS = {
+  attackers: {
+    glb: require('../../../../../../assets/nightfall/models/soldiers/arms_attackers.glb') as number,
+    color: require('../../../../../../assets/nightfall/models/soldiers/arms_attackers_c.jpg') as number,
+    normal: require('../../../../../../assets/nightfall/models/soldiers/arms_attackers_n.jpg') as number,
+  },
+  defenders: {
+    glb: require('../../../../../../assets/nightfall/models/soldiers/arms_defenders.glb') as number,
+    color: require('../../../../../../assets/nightfall/models/soldiers/arms_defenders_c.jpg') as number,
+    normal: require('../../../../../../assets/nightfall/models/soldiers/arms_defenders_n.jpg') as number,
+  },
+};
+
+/** Movements shared by the four soldiers. */
+export const CLIPS_GLB = require('../../../../../../assets/nightfall/models/soldiers/clips.glb') as number;
+
+/** Pictures drawn by tools/nightfall (baked light, sky, windows, wall marks, dirt). */
+export const PICTURES = {
+  lamp: require('../../../../../../assets/nightfall/textures/light_lamp.jpg') as number,
+  sky: require('../../../../../../assets/nightfall/textures/light_sky.jpg') as number,
+  panorama: require('../../../../../../assets/nightfall/textures/sky.jpg') as number,
+  windows: require('../../../../../../assets/nightfall/textures/windows.jpg') as number,
+  decals: require('../../../../../../assets/nightfall/textures/decals.jpg') as number,
+  grime: require('../../../../../../assets/nightfall/textures/grime.jpg') as number,
+};
 
 export const PROP_GLB = {
   apc_wreck: require('../../../../../../assets/nightfall/models/props/apc_wreck.glb') as number,

@@ -7,13 +7,13 @@ import { useMyProfile } from '@/features/account/public';
 import { Button, Icon, IconButton, ListGroup, ListRow, Notice, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
 import { confirmAction } from '@/shared/utils';
 
-import { CoverHero } from '../../../components/Covers';
 import type { NightfallClient, OverInfo } from '../client/net.ts';
 import { useNightfallNet } from '../client/net.ts';
 import { useNightfallSettings } from '../client/settingsStore.ts';
 import type { Team } from '../engine/map.ts';
 import type { BotLevel } from '../engine/protocol.ts';
 import { BOT_LEVELS, MAX_TEAM_SIZE, MIN_TEAM_SIZE, NAME_MAX, cleanCode, cleanName } from '../engine/protocol.ts';
+import { MenuHero } from './MenuHero.tsx';
 
 /**
  * The NIGHTFALL screens around a match: the main menu (name, team size, quick match, private room, join by code), the room lobby
@@ -108,7 +108,7 @@ export function MenuView({ client, onPage, token }: { client: NightfallClient; o
 
   return (
     <View style={styles.col}>
-      <CoverHero gameId="nightfall" title={t('games.home.tileNightfall')} subtitle={t('nightfall.menu.lead', { size })} />
+      <MenuHero title={t('nightfall.title')} subtitle={t('nightfall.menu.lead', { size })} />
       {/* Without a name nobody can join: then the field comes first. */}
       {!name && !saved ? field : null}
 

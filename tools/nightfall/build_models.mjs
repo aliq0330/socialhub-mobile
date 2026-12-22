@@ -6,12 +6,10 @@
  *
  * <source folder> holds the downloaded packs as they come from the author's shared folders:
  *   ugp/obj/<Name>.obj + .mtl         Ultimate Gun Pack (OBJ)
- *   umc/Swat.gltf                     Ultimate Modular Characters (glTF, skinned, 24 clips)
  *   toon/env/<Name>.gltf              Toon Shooter Game Kit environment (glTF)
  *
  * Output (no textures, colours are baked into COLOR_0 so a phone never decodes an image for them):
  *   weapons/<id>.glb   one mesh, metres, barrel along -Z, origin at the grip; weapons.json: muzzle + grip + length
- *   soldier.glb        the SWAT character, only the clips the game plays (others removed with their data)
  *   props/<id>.glb     one mesh per prop, recoloured to the night district palette; props.json: bounding boxes
  * The script uses no packages: the formats it writes are plain glTF 2.0 binary.
  */
@@ -376,72 +374,7 @@ function buildProps() {
   return meta;
 }
 
-// ---------------------------------------------------------------- character build
-const KEEP_CLIPS = ['Idle_Gun', 'Idle_Gun_Pointing', 'Idle_Gun_Shoot', 'Gun_Shoot', 'Walk', 'Run', 'Run_Back', 'Run_Left', 'Run_Right', 'Run_Shoot', 'Death', 'HitRecieve', 'Interact', 'Idle_Neutral', 'Roll'];
-
-function buildCharacter() {
-  const { json, bin } = readGltf(path.join(SRC, 'umc', 'Swat.gltf'));
-  json.animations = (json.animations ?? []).filter((a) => KEEP_CLIPS.includes(a.name));
-  // Repack only the buffer views that accessors still use.
-  const usedAccessors = new Set();
-  const mark = (i) => i !== undefined && usedAccessors.add(i);
-  for (const m of json.meshes) for (const p of m.primitives) {
-    Object.values(p.attributes).forEach(mark);
-    mark(p.indices);
-    for (const t of p.targets ?? []) Object.values(t).forEach(mark);
-  }
-  for (const s of json.skins ?? []) mark(s.inverseBindMatrices);
-  for (const a of json.animations) for (const smp of a.samplers) {
-    mark(smp.input);
-    mark(smp.output);
-  }
-  const accMap = new Map();
-  const accessors = [];
-  const viewMap = new Map();
-  const views = [];
-  const chunks = [];
-  let offset = 0;
-  [...usedAccessors].sort((a, b) => a - b).forEach((ai) => {
-    const acc = { ...json.accessors[ai] };
-    const vi = acc.bufferView;
-    if (!viewMap.has(vi)) {
-      const v = json.bufferViews[vi];
-      const bytes = bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength);
-      const padded = new Uint8Array(align4(bytes.length));
-      padded.set(bytes);
-      chunks.push(padded);
-      views.push({ ...v, buffer: 0, byteOffset: offset });
-      viewMap.set(vi, views.length - 1);
-      offset += padded.length;
-    }
-    acc.bufferView = viewMap.get(vi);
-    accMap.set(ai, accessors.length);
-    accessors.push(acc);
-  });
-  const remap = (i) => accMap.get(i);
-  for (const m of json.meshes) for (const p of m.primitives) {
-    for (const k of Object.keys(p.attributes)) p.attributes[k] = remap(p.attributes[k]);
-    if (p.indices !== undefined) p.indices = remap(p.indices);
-    if (p.targets) p.targets = p.targets.map((t) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, remap(v)])));
-  }
-  for (const s of json.skins ?? []) if (s.inverseBindMatrices !== undefined) s.inverseBindMatrices = remap(s.inverseBindMatrices);
-  for (const a of json.animations) for (const smp of a.samplers) {
-    smp.input = remap(smp.input);
-    smp.output = remap(smp.output);
-  }
-  json.accessors = accessors;
-  json.bufferViews = views;
-  json.buffers = [{ byteLength: offset }];
-  delete json.images;
-  delete json.textures;
-  delete json.samplers;
-  writeGlb(path.join(DST, 'soldier.glb'), json, concat(chunks, offset));
-  const tris = json.meshes.reduce((n, m) => n + m.primitives.reduce((k, p) => k + json.accessors[p.indices].count / 3, 0), 0);
-  return { clips: json.animations.map((a) => a.name), joints: json.skins?.[0]?.joints.length ?? 0, triangles: tris, materials: json.materials.map((m) => m.name) };
-}
-
 fs.mkdirSync(DST, { recursive: true });
 const weapons = buildWeapons();
 const props = buildProps();
-const character = buildCharacter();
-console.log(JSON.stringify({ weapons, props: Object.fromEntries(Object.entries(props).map(([k, v]) => [k, { size: v.max.map((x, i) => +(x - v.min[i]).toFixed(2)), tris: v.triangles }])), character }, null, 1));
+console.log(JSON.stringify({ weapons, props: Object.fromEntries(Object.entries(props).map(([k, v]) => [k, { size: v.max.map((x, i) => +(x - v.min[i]).toFixed(2)), tris: v.triangles }])) }, null, 1));

@@ -93,6 +93,9 @@ export default {
     over: 'Match over',
   },
   hud: {
+    loading: 'PREPARING THE SCENE',
+    headshot: 'HEADSHOT',
+    streak: '{{n}} IN A ROW',
     alive: '{{count}} alive',
     plantedAt: 'Bomb at {{site}}',
     health: 'Health',
@@ -296,6 +299,8 @@ export default {
     },
     deviceHint: 'Suggested for this device: {{preset}}',
     useSuggested: 'Use suggested',
+    brightness: 'Brightness',
+    postEffects: 'Cinematic effects (glow, colour)',
     renderScale: 'Resolution scale',
     shadows: 'Shadows',
     shadowsValue: {
@@ -341,6 +346,8 @@ export default {
     effects: 'Effects',
     ambience: 'Rain and city',
     ui: 'Interface',
+    music: 'Music',
+    haptics: 'Vibration (shots, hits, explosions)',
     fov: 'Field of view',
     degrees: '{{n}}°',
     crosshairColor: 'Crosshair colour',

@@ -1,0 +1,129 @@
+import * as THREE from 'three';
+
+/**
+ * Arms, legs and hands of the four soldiers and of the first-person arms (Mixamo-style bone names): a two-bone reach, a hand that is
+ * turned by "fingers point there, palm faces there", and fingers that close around what is held. No allocation while playing.
+ */
+const q1 = new THREE.Quaternion();
+const q2 = new THREE.Quaternion();
+const q3 = new THREE.Quaternion();
+const a = new THREE.Vector3();
+const b = new THREE.Vector3();
+const c = new THREE.Vector3();
+const dir = new THREE.Vector3();
+const bend = new THREE.Vector3();
+const want = new THREE.Vector3();
+const m = new THREE.Matrix4();
+const ax = new THREE.Vector3();
+
+/** Turns `bone` so that the world direction `from` (now along the bone) becomes `to` (both unit length). */
+export function aimBone(bone: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3): void {
+  const parent = bone.parent;
+  if (!parent) return;
+  q1.setFromUnitVectors(from, to);
+  bone.getWorldQuaternion(q2).premultiply(q1);
+  parent.getWorldQuaternion(q3).invert();
+  bone.quaternion.copy(q3.multiply(q2));
+  bone.updateMatrixWorld(true);
+}
+
+export function setWorldQuaternion(bone: THREE.Object3D, q: THREE.Quaternion): void {
+  bone.parent?.getWorldQuaternion(q3).invert();
+  bone.quaternion.copy(q3).multiply(q);
+  bone.updateMatrixWorld(true);
+}
+
+/** Rotates a bone around a world axis, keeping its place. */
+export function turnBone(bone: THREE.Object3D, axis: THREE.Vector3, angle: number): void {
+  if (!bone.parent || Math.abs(angle) < 1e-4) return;
+  bone.getWorldQuaternion(q2);
+  q1.setFromAxisAngle(axis, angle);
+  setWorldQuaternion(bone, q2.premultiply(q1));
+}
+
+/** Upper + lower + end bone reach `target`; the middle joint bends toward `pole` (a direction). */
+export function reach(upper: THREE.Object3D, lower: THREE.Object3D, end: THREE.Object3D, target: THREE.Vector3, pole: THREE.Vector3): void {
+  upper.getWorldPosition(a);
+  lower.getWorldPosition(b);
+  end.getWorldPosition(c);
+  const l1 = a.distanceTo(b);
+  const l2 = b.distanceTo(c);
+  dir.subVectors(target, a);
+  const d = Math.min(Math.max(dir.length(), Math.abs(l1 - l2) + 0.02), l1 + l2 - 1e-3);
+  dir.normalize();
+  const k = Math.acos(Math.min(1, Math.max(-1, (l1 * l1 + d * d - l2 * l2) / (2 * l1 * d))));
+  bend.copy(pole).addScaledVector(dir, -pole.dot(dir)).normalize();
+  want.copy(a).addScaledVector(dir, l1 * Math.cos(k)).addScaledVector(bend, l1 * Math.sin(k));
+  aimBone(upper, b.sub(a).normalize(), want.sub(a).normalize());
+  lower.getWorldPosition(b);
+  end.getWorldPosition(c);
+  want.copy(a).addScaledVector(dir, d);
+  aimBone(lower, c.sub(b).normalize(), want.sub(b).normalize());
+}
+
+interface Finger {
+  bone: THREE.Object3D;
+  rest: THREE.Quaternion;
+  axis: THREE.Vector3;
+  kind: 'thumb' | 'index' | 'other';
+  /** 0 knuckle, 1 middle joint. */
+  joint: number;
+}
+
+export interface Hand {
+  bone: THREE.Object3D;
+  /** Hand-local rotation of the (fingers, palm) frame. */
+  frame: THREE.Quaternion;
+  fingers: Finger[];
+}
+
+function frameOf(f: THREE.Vector3, p: THREE.Vector3, out: THREE.Quaternion): THREE.Quaternion {
+  const x = f.clone().normalize();
+  const y = p.clone().addScaledVector(x, -p.dot(x)).normalize();
+  return out.setFromRotationMatrix(m.makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)));
+}
+
+/** Reads a hand in the rest pose. `bones` by name; call once per skeleton, before anything moves. */
+export function makeHand(bones: Record<string, THREE.Object3D | undefined>, side: 'Left' | 'Right'): Hand | null {
+  const bone = bones[`${side}Hand`];
+  const mid = bones[`${side}HandMiddle1`];
+  const thumb = bones[`${side}HandThumb1`];
+  if (!bone || !mid || !thumb) return null;
+  const at = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3());
+  const wrist = at(bone);
+  const f = at(mid).sub(wrist).normalize();
+  const t = at(thumb).sub(wrist);
+  t.addScaledVector(f, -t.dot(f)).normalize();
+  const palm = side === 'Left' ? new THREE.Vector3().crossVectors(f, t) : new THREE.Vector3().crossVectors(t, f);
+  const frame = bone.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(frameOf(f, palm, new THREE.Quaternion()));
+  const fingers: Finger[] = [];
+  for (const name of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']) // i18n-ignore: bone name
+    for (let j = 0; j < 2; j++) {
+      const fb = bones[`${side}Hand${name}${j + 1}`];
+      const next = bones[`${side}Hand${name}${j + 2}`];
+      if (!fb) continue;
+      const along = next ? at(next).sub(at(fb)).normalize() : f;
+      const w = (name === 'Thumb' ? new THREE.Vector3().crossVectors(along, palm) : new THREE.Vector3().crossVectors(f, palm)).normalize();
+      fingers.push({ bone: fb, rest: fb.quaternion.clone(), axis: w.applyQuaternion(fb.getWorldQuaternion(new THREE.Quaternion()).invert()), kind: name === 'Thumb' ? 'thumb' : name === 'Index' ? 'index' : 'other', joint: j });
+    }
+  return { bone, frame, fingers };
+}
+
+/** Closes the fingers (0 flat .. 1 fist); the index finger can rest on the trigger. */
+export function closeHand(h: Hand, grip: number, index: number, thumb: number): void {
+  for (const f of h.fingers) {
+    const k = f.kind === 'thumb' ? thumb * 0.7 : (f.kind === 'index' ? index : grip) * (f.joint === 0 ? 1.15 : 1.35);
+    f.bone.quaternion.copy(f.rest).multiply(q1.setFromAxisAngle(ax.copy(f.axis), k));
+  }
+}
+
+const fq = new THREE.Quaternion();
+const fi = new THREE.Quaternion();
+/** Turns the hand: fingers toward `f`, palm toward `p` (world directions). */
+export function turnHand(h: Hand, f: THREE.Vector3, p: THREE.Vector3): void {
+  a.copy(f).normalize();
+  b.copy(p).addScaledVector(a, -p.dot(a)).normalize();
+  c.crossVectors(a, b);
+  fq.setFromRotationMatrix(m.makeBasis(a, b, c));
+  setWorldQuaternion(h.bone, fq.multiply(fi.copy(h.frame).invert()));
+}

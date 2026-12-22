@@ -2,16 +2,21 @@ import * as THREE from 'three';
 
 import type { Box, LightDef, MapDef, PropId, SurfaceId } from '../engine/map.ts';
 import type { GraphicsSettings } from '../client/settingsModel.ts';
-import { PROP_GLB, TEXTURES } from './assetFiles.ts';
+import { MOON_DIR } from '../engine/lightGrid.ts';
+import { PICTURES, PROP_GLB, TEXTURES } from './assetFiles.ts';
 import type { TextureSet } from './assetFiles.ts';
-import { loadGlb, loadTexture } from './loader.ts';
+import { bake, bakedFrame, bakedMoonShadow } from './baked.ts';
+import { loadGlb, loadPicture, loadTexture } from './loader.ts';
+import { addDressing, decalGeometry } from './dressing.ts';
+import { SKY_GLSL } from './sky.ts';
 import { proceduralTextures } from './textures.ts';
 
 /**
  * The "Abandoned Industrial District" drawn from the same boxes the server collides with: one merged mesh per surface (world-space
- * UVs, vertex-colour ambient occlusion toward the ground), props as instanced CC0 models, lamps with glow, light cones and their
- * streaks on the wet asphalt, a pool of real point lights that follows the player, the moon, lit and broken windows, puddles, the
- * distant city and the sky. Quality settings decide textures, normal maps, shadows, lights and reflections.
+ * UVs), lit by the baked lamps, sky and moon (`baked.ts`), wet ground that mirrors the lamps, props as instanced CC0 models, roof
+ * edges, pipes, cables, signs and paint (`dressing.ts`, looks only), windows with rooms behind them, lamps with glow and soft light
+ * cones, a few real lights that follow the player for the shine and the flicker, and the evening sky with the city. Quality settings
+ * decide textures, normal maps, shadows, lights and reflections.
  */
 export interface WorldView {
   group: THREE.Group;
@@ -26,25 +31,33 @@ export interface WorldView {
   dispose(): void;
 }
 
-const SURFACE_TEX: Record<SurfaceId, { set: TextureSet | null; scale: number; color: number; rough: number; metal: number }> = {
-  asphalt: { set: 'asphalt', scale: 5, color: 0x9a9a9a, rough: 0.42, metal: 0.05 },
-  concrete: { set: 'concrete', scale: 3.5, color: 0xb0aca4, rough: 0.85, metal: 0 },
-  panel: { set: 'panel', scale: 3, color: 0x9aa3a8, rough: 0.6, metal: 0.45 },
-  brick: { set: 'brick', scale: 2.5, color: 0xa88878, rough: 0.9, metal: 0 },
-  sheet: { set: 'sheet', scale: 3, color: 0x8f969a, rough: 0.55, metal: 0.5 },
-  painted: { set: 'painted', scale: 3, color: 0xb0b0b0, rough: 0.6, metal: 0.35 },
-  plate: { set: 'plate', scale: 2, color: 0x8d9296, rough: 0.45, metal: 0.7 },
-  rust: { set: 'rust', scale: 2.5, color: 0xa08070, rough: 0.8, metal: 0.3 },
-  wood: { set: 'wood', scale: 2, color: 0xa89070, rough: 0.85, metal: 0 },
-  tiles: { set: 'tiles', scale: 3, color: 0xa0a0a0, rough: 0.8, metal: 0 },
-  glass: { set: null, scale: 1, color: 0x8fb0c0, rough: 0.05, metal: 0.2 },
-  container_red: { set: 'painted', scale: 2.5, color: 0x9b3a2e, rough: 0.55, metal: 0.4 },
-  container_blue: { set: 'painted', scale: 2.5, color: 0x2e5a8a, rough: 0.55, metal: 0.4 },
-  container_green: { set: 'painted', scale: 2.5, color: 0x3d6b3a, rough: 0.55, metal: 0.4 },
-  container_grey: { set: 'painted', scale: 2.5, color: 0x6b7075, rough: 0.55, metal: 0.4 },
+/** `albedo`: how light the surface is on average; `mean`: the average of its picture (linear), so the colour can be set to match. */
+const SURFACE_TEX: Record<SurfaceId, { set: TextureSet | null; scale: number; color: number; rough: number; metal: number; albedo: number; mean: number }> = {
+  asphalt: { set: 'asphalt', scale: 5, color: 0x9a9ca2, rough: 0.5, metal: 0.02, albedo: 0.062, mean: 0.066 },
+  concrete: { set: 'concrete', scale: 3.5, color: 0xb0aca4, rough: 0.85, metal: 0, albedo: 0.24, mean: 0.092 },
+  panel: { set: 'panel', scale: 3, color: 0x9aa6ae, rough: 0.6, metal: 0.12, albedo: 0.24, mean: 0.114 },
+  brick: { set: 'brick', scale: 2.5, color: 0xb09484, rough: 0.88, metal: 0, albedo: 0.17, mean: 0.072 },
+  sheet: { set: 'sheet', scale: 3, color: 0x93a0a8, rough: 0.5, metal: 0.22, albedo: 0.21, mean: 0.078 },
+  painted: { set: 'painted', scale: 3, color: 0xb0b0b0, rough: 0.6, metal: 0.1, albedo: 0.24, mean: 0.058 },
+  plate: { set: 'plate', scale: 2, color: 0x949ba0, rough: 0.45, metal: 0.35, albedo: 0.2, mean: 0.041 },
+  rust: { set: 'rust', scale: 2.5, color: 0xa88870, rough: 0.8, metal: 0.12, albedo: 0.12, mean: 0.0104 },
+  wood: { set: 'wood', scale: 2, color: 0xb09a78, rough: 0.85, metal: 0, albedo: 0.21, mean: 0.108 },
+  tiles: { set: 'tiles', scale: 3, color: 0xa0a0a0, rough: 0.8, metal: 0, albedo: 0.18, mean: 0.041 },
+  glass: { set: null, scale: 1, color: 0x8fb0c0, rough: 0.05, metal: 0.2, albedo: 0.2, mean: 1 },
+  container_red: { set: 'painted', scale: 2.5, color: 0xa05548, rough: 0.5, metal: 0.15, albedo: 0.15, mean: 0.058 },
+  container_blue: { set: 'painted', scale: 2.5, color: 0x4d6f94, rough: 0.5, metal: 0.15, albedo: 0.15, mean: 0.058 },
+  container_green: { set: 'painted', scale: 2.5, color: 0x5d7d5a, rough: 0.5, metal: 0.15, albedo: 0.15, mean: 0.058 },
+  container_grey: { set: 'painted', scale: 2.5, color: 0x80868c, rough: 0.5, metal: 0.15, albedo: 0.15, mean: 0.058 },
 };
 
-interface GeoBuf {
+/** The surface colour that makes the picture average `albedo`, keeping the hue of `color`. */
+function surfaceColor(d: { color: number; albedo: number; mean: number }, textured: boolean): THREE.Color {
+  const c = new THREE.Color(d.color);
+  const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  return c.multiplyScalar(d.albedo / Math.max(0.01, l) / (textured ? d.mean : 1));
+}
+
+export interface GeoBuf {
   pos: number[];
   nor: number[];
   uv: number[];
@@ -52,15 +65,15 @@ interface GeoBuf {
   idx: number[];
 }
 
-const newBuf = (): GeoBuf => ({ pos: [], nor: [], uv: [], col: [], idx: [] });
+export const newBuf = (): GeoBuf => ({ pos: [], nor: [], uv: [], col: [], idx: [] });
 
-function hash(n: number): number {
+export function hash(n: number): number {
   const s = Math.sin(n * 91.345 + 12.9898) * 43758.5453;
   return s - Math.floor(s);
 }
 
 /** Adds the visible faces of a box with world-space UVs and a darkening toward the ground (cheap ambient occlusion). */
-function addBox(buf: GeoBuf, b: Box, scale: number, seed: number, skipBottom: boolean): void {
+export function addBox(buf: GeoBuf, b: Pick<Box, 'min' | 'max'>, scale: number, seed: number, skipBottom: boolean): void {
   const [x0, y0, z0] = b.min;
   const [x1, y1, z1] = b.max;
   const tint = 0.88 + hash(seed) * 0.16;
@@ -82,7 +95,7 @@ function addBox(buf: GeoBuf, b: Box, scale: number, seed: number, skipBottom: bo
       else if (f.n[1] !== 0) buf.uv.push(v[0] / scale, v[2] / scale);
       else buf.uv.push(v[0] / scale, v[1] / scale);
       // Ambient occlusion: walls get darker in their lowest metre, floors are left as they are.
-      const ao = f.n[1] === 0 ? 0.55 + 0.45 * Math.min(1, Math.max(0, v[1] - Math.max(0, y0)) / 1.2) : f.n[1] < 0 ? 0.5 : 1;
+      const ao = f.n[1] === 0 ? 0.8 + 0.2 * Math.min(1, Math.max(0, v[1] - Math.max(0, y0)) / 1.2) : f.n[1] < 0 ? 0.6 : 1;
       const c = tint * ao;
       buf.col.push(c, c, c);
     }
@@ -90,7 +103,7 @@ function addBox(buf: GeoBuf, b: Box, scale: number, seed: number, skipBottom: bo
   }
 }
 
-function toGeometry(buf: GeoBuf): THREE.BufferGeometry {
+export function toGeometry(buf: GeoBuf): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(buf.pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(buf.nor, 3));
@@ -99,6 +112,27 @@ function toGeometry(buf: GeoBuf): THREE.BufferGeometry {
   g.setIndex(buf.idx);
   g.computeBoundingSphere();
   return g;
+}
+
+/** A light cone that fades at its rim and toward the ground instead of showing a hard triangle. */
+function coneMaterial(color: number): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: { color: { value: new THREE.Color(color) }, power: { value: 0.1 } },
+    vertexShader: `varying vec3 vN; varying vec3 vV; varying float vH; varying float vD;
+      void main(){ vH = -position.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vD = -mv.z; vN = normalMatrix * vec3(normal.x, 0.0, normal.z); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 color; uniform float power; varying vec3 vN; varying vec3 vV; varying float vH; varying float vD;
+      void main(){
+        float rim = abs(dot(normalize(vN), normalize(vV)));
+        float a = pow(rim, 2.4) * pow(1.0 - vH, 1.5) * smoothstep(0.4, 3.0, vD) * exp(-vD * 0.018);
+        gl_FragColor = vec4(color * a * power, 1.0);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    toneMapped: false,
+  });
 }
 
 export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
@@ -115,7 +149,7 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
   // ------------------------------------------------------------ surfaces
   const bySurface = new Map<SurfaceId, GeoBuf>();
   const glassMeshes = new Map<number, THREE.Mesh>();
-  const glassMat = keep(new THREE.MeshStandardMaterial({ color: 0x6f8fa0, roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.28, depthWrite: false }));
+  const glassMat = keep(new THREE.MeshStandardMaterial({ color: 0x5f7f98, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.32, envMapIntensity: 2, depthWrite: false }));
   map.boxes.forEach((b, i) => {
     if (b.glass !== undefined) {
       const geo = keep(new THREE.BoxGeometry(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]));
@@ -134,19 +168,29 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
     }
     addBox(buf, b, SURFACE_TEX[s].scale, i, b.min[1] <= 0.001 && b.tag !== 'ground');
   });
+  // Looks only (no collision): roof edges, plinths, gutters, air units, window sills, cables.
+  addDressing(map, (surface) => {
+    const got = bySurface.get(surface) ?? newBuf();
+    bySurface.set(surface, got);
+    return { buf: got, scale: SURFACE_TEX[surface].scale };
+  });
+  bakedMoonShadow(shadows);
   for (const [s, buf] of bySurface) {
     const def = SURFACE_TEX[s];
     const mat = keep(
       cheap
-        ? new THREE.MeshLambertMaterial({ color: def.color, vertexColors: true })
-        : new THREE.MeshStandardMaterial({ color: def.color, vertexColors: true, roughness: def.rough, metalness: def.metal, envMapIntensity: s === 'asphalt' ? 1.2 : 0.6 }),
+        ? new THREE.MeshLambertMaterial({ vertexColors: true })
+        : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: def.rough, metalness: def.metal, envMapIntensity: 0.9 }),
     );
+    mat.color.copy(surfaceColor(def, false));
+    bake(mat, s === 'asphalt' ? 'ground' : 'wall', { rich: !cheap, ...(def.set ? { flatten: { mean: def.mean, keep: s.startsWith('container') || s === 'painted' || s === 'rust' ? 0.3 : 0.75 } } : {}) });
     if (def.set) {
       const files = TEXTURES[def.set];
       const hi = gfx.textures === 'high';
       loadTexture(hi ? files[0] : files[2], true)
         .then((t) => {
           mat.map = t;
+          mat.color.copy(surfaceColor(def, true));
           mat.needsUpdate = true;
         })
         .catch(() => undefined);
@@ -192,8 +236,12 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
             k++;
             const c = sd.a + step * (i + 0.5);
             const r = hash(k);
-            const buf = r > 0.78 ? lit : dark;
-            const color = r > 0.78 ? (hash(k + 7) > 0.5 ? [1, 0.75, 0.42] : [0.75, 0.88, 1]) : r < 0.18 ? [0.02, 0.02, 0.025] : [0.08, 0.1, 0.12];
+            const on = r > 0.74;
+            const buf = on ? lit : dark;
+            // One of eight pictures: rooms with light, or dark, blinded, broken and boarded panes.
+            const cell = Math.floor(hash(k + 7) * 3.999);
+            const bright = 0.75 + hash(k + 11) * 0.5;
+            const color = [bright, bright, bright];
             const base = buf.pos.length / 3;
             const pts: [number, number][] = [
               [c - ww / 2, fl],
@@ -201,24 +249,51 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
               [c + ww / 2, fl + wh],
               [c - ww / 2, fl + wh],
             ];
-            for (const [u, y] of pts) {
+            const mirror = sd.n[2] === -1 || sd.n[0] === 1;
+            for (const [pi, [u, y]] of pts.entries()) {
               if (sd.axis === 'x') buf.pos.push(u, y, sd.fixed);
               else buf.pos.push(sd.fixed, y, u);
               buf.nor.push(...sd.n);
-              buf.uv.push(0, 0);
+              const left = (pi === 0 || pi === 3) !== mirror;
+              buf.uv.push((cell + (left ? 0.01 : 0.99)) / 4, ((on ? 1 : 0) + (pi < 2 ? 0.99 : 0.01)) / 2);
               buf.col.push(color[0] as number, color[1] as number, color[2] as number);
             }
             // Wind the quad to face outward.
-            const flip = sd.n[2] === -1 || sd.n[0] === 1;
-            if (flip) buf.idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
+            if (mirror) buf.idx.push(base, base + 2, base + 1, base, base + 3, base + 2);
             else buf.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
           }
         }
       }
     }
-    if (lit.idx.length) group.add(new THREE.Mesh(keep(toGeometry(lit)), keep(new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }))));
-    if (dark.idx.length)
-      group.add(new THREE.Mesh(keep(toGeometry(dark)), keep(cheap ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.1, metalness: 0.6 }))));
+    const litMat = keep(new THREE.MeshBasicMaterial({ vertexColors: true, fog: true, color: 0x8a6a40 }));
+    const darkMat = bake(keep(cheap ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.18, metalness: 0, envMapIntensity: 1.6 })), 'object');
+    loadPicture(PICTURES.windows, false, true)
+      .then((t) => {
+        litMat.map = t;
+        litMat.color.setRGB(1.25, 1.2, 1.15);
+        litMat.needsUpdate = true;
+        darkMat.map = t;
+        darkMat.needsUpdate = true;
+      })
+      .catch(() => undefined);
+    if (lit.idx.length) group.add(new THREE.Mesh(keep(toGeometry(lit)), litMat));
+    if (dark.idx.length) group.add(new THREE.Mesh(keep(toGeometry(dark)), darkMat));
+  }
+
+  // ------------------------------------------------------------ paint and dirt marks on walls and ground
+  {
+    const mat = bake(keep(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })), 'object');
+    const mesh = new THREE.Mesh(keep(toGeometry(decalGeometry(map))), mat);
+    mesh.visible = false;
+    mesh.renderOrder = 1;
+    group.add(mesh);
+    loadPicture(PICTURES.decals, false)
+      .then((t) => {
+        mat.alphaMap = t;
+        mat.needsUpdate = true;
+        mesh.visible = true;
+      })
+      .catch(() => undefined);
   }
 
   // ------------------------------------------------------------ props (instanced CC0 models)
@@ -237,11 +312,13 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
             const mesh = o as THREE.Mesh;
             if (!mesh.isMesh) return;
             const src = mesh.material as THREE.MeshStandardMaterial;
-            const mat = cheap ? keep(new THREE.MeshLambertMaterial({ vertexColors: true, color: src.color })) : src;
-            if (!cheap) {
-              src.roughness = Math.min(src.roughness, 0.7);
-              src.envMapIntensity = 0.6;
-            }
+            const mat = bake(
+              cheap
+                ? keep(new THREE.MeshLambertMaterial({ vertexColors: true, color: src.color }))
+                : keep(new THREE.MeshStandardMaterial({ vertexColors: true, color: src.color, roughness: Math.min(src.roughness, 0.7), metalness: Math.min(src.metalness, 0.3), envMapIntensity: 0.8 })),
+              'object',
+            );
+            mat.color.multiplyScalar(id === 'street_light' || id === 'barrier' || id === 'water_tower' || id === 'sandbags' || id === 'sandbags_small' || id === 'barrier_small' ? 0.62 : 0.9);
             const inst = new THREE.InstancedMesh(mesh.geometry, mat, list.length);
             const m = new THREE.Matrix4();
             const q = new THREE.Quaternion();
@@ -261,30 +338,12 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
     }
   }
 
-  // ------------------------------------------------------------ puddles (dark mirror patches; real reflections from the env map)
-  if (!cheap || gfx.reflections) {
-    const mat = keep(
-      new THREE.MeshStandardMaterial({ color: 0x0a0d12, roughness: 0.02, metalness: 0.9, transparent: true, alphaMap: tex.puddle, depthWrite: false, envMapIntensity: 1.6 }),
-    );
-    const geo = keep(new THREE.PlaneGeometry(2, 2));
-    for (const p of map.puddles) {
-      const m = new THREE.Mesh(geo, mat);
-      m.rotation.x = -Math.PI / 2;
-      m.position.set(p.x, 0.012, p.z);
-      m.scale.set(p.rx, p.rz, 1);
-      m.receiveShadow = false;
-      m.renderOrder = 1;
-      group.add(m);
-    }
-  }
-
-  // ------------------------------------------------------------ lamps: bulbs, glows, cones, streaks
+  // ------------------------------------------------------------ lamps: bulbs, glows, soft light cones
   const glowMat = (color: number, opacity: number) =>
     keep(new THREE.SpriteMaterial({ map: tex.glow, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
   interface Lamp {
     def: LightDef;
     glow: THREE.Sprite;
-    streak: THREE.Mesh | null;
     cone: THREE.Mesh | null;
     level: number;
     phase: number;
@@ -293,9 +352,8 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
   const bulbGeo = keep(new THREE.SphereGeometry(0.14, 8, 6));
   const coneGeo = keep(new THREE.ConeGeometry(1, 1, 18, 1, true));
   coneGeo.translate(0, -0.5, 0);
-  const streakGeo = keep(new THREE.PlaneGeometry(1, 1));
   map.lights.forEach((def, i) => {
-    const bulb = new THREE.Mesh(bulbGeo, keep(new THREE.MeshBasicMaterial({ color: def.color })));
+    const bulb = new THREE.Mesh(bulbGeo, keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(def.color).multiplyScalar(5) })));
     bulb.position.set(def.x, def.y, def.z);
     group.add(bulb);
     const glow = new THREE.Sprite(glowMat(def.color, 0.85));
@@ -308,25 +366,13 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
       const h = Math.max(1, def.y);
       cone = new THREE.Mesh(
         coneGeo,
-        keep(new THREE.MeshBasicMaterial({ color: def.color, transparent: true, opacity: 0.045 + 0.015 * def.intensity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true })),
+        keep(coneMaterial(def.color)),
       );
       cone.position.copy(bulb.position);
       cone.scale.set(h * (def.kind === 'flood' ? 0.75 : 0.5), h, h * (def.kind === 'flood' ? 0.75 : 0.5));
       group.add(cone);
     }
-    let streak: THREE.Mesh | null = null;
-    if (gfx.reflections && def.y > 1.5 && def.y < 9) {
-      // The lamp's reflection on the wet ground: a soft streak from under the lamp toward the viewer (turned every frame).
-      streak = new THREE.Mesh(
-        streakGeo,
-        keep(new THREE.MeshBasicMaterial({ color: def.color, map: tex.streak, transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, fog: true })),
-      );
-      streak.rotation.x = -Math.PI / 2;
-      streak.position.set(def.x, 0.02, def.z);
-      streak.renderOrder = 1;
-      group.add(streak);
-    }
-    lamps.push({ def, glow, streak, cone, level: 1, phase: hash(i * 7.7) * 100 });
+    lamps.push({ def, glow, cone, level: 1, phase: hash(i * 7.7) * 100 });
   });
 
   // Real lights: a few point lights move to the lamps nearest to the player.
@@ -341,10 +387,11 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
   let reassignAt = 0;
 
   // ------------------------------------------------------------ sky, moon, city
-  const hemi = new THREE.HemisphereLight(0x4a5a78, 0x141210, cheap ? 1.4 : 0.9);
+  const hemiLevel = cheap ? 2.6 : 2.1;
+  const hemi = new THREE.HemisphereLight(0x7f9fdc, 0x3a3f52, hemiLevel);
   group.add(hemi);
-  const moon = new THREE.DirectionalLight(0x9fb4e0, cheap ? 0.9 : 0.6);
-  moon.position.set(-40, 80, -30);
+  const moon = new THREE.DirectionalLight(0xb4ccff, 2.1);
+  moon.position.set(MOON_DIR[0] * 100, MOON_DIR[1] * 100, MOON_DIR[2] * 100);
   moon.target.position.set(0, 0, 0);
   group.add(moon, moon.target);
   if (shadows) {
@@ -361,46 +408,32 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
     moon.shadow.bias = -0.0008;
     moon.shadow.normalBias = 0.04;
   }
-  if (!cheap) group.add(new THREE.AmbientLight(0x202838, 0.6));
 
-  let skyRef: THREE.ShaderMaterial | null = null;
-  {
-    const skyGeo = keep(new THREE.SphereGeometry(400, 24, 12));
-    const skyMat = keep(
-      new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        fog: false,
-        uniforms: { flash: { value: 0 } },
-        vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-        fragmentShader:
-          'uniform float flash; varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 top = vec3(0.012,0.016,0.03); vec3 hor = vec3(0.16,0.11,0.09); vec3 c = mix(hor, top, smoothstep(-0.02, 0.45, h)); c += vec3(0.55,0.6,0.75) * flash * smoothstep(-0.1,0.6,h); gl_FragColor = vec4(c,1.0); }',
-      }),
-    );
-    const sky = new THREE.Mesh(skyGeo, skyMat);
-    sky.renderOrder = -10;
-    sky.frustumCulled = false;
-    group.add(sky);
-    skyRef = skyMat;
-
-    // City skyline around the district (behind the perimeter): tall boxes with lit windows, fog-tinted.
-    const cityMat = keep(new THREE.MeshBasicMaterial({ map: tex.city, fog: true }));
-    const cityGeo = keep(new THREE.BoxGeometry(1, 1, 1));
-    const count = cheap ? 40 : 90;
-    const inst = new THREE.InstancedMesh(cityGeo, cityMat, count);
-    const m = new THREE.Matrix4();
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + hash(i) * 0.05;
-      const r = 150 + hash(i + 3) * 120;
-      const w = 14 + hash(i + 5) * 26;
-      const h = 20 + hash(i + 9) ** 2 * 110;
-      m.compose(new THREE.Vector3(Math.cos(a) * r, h / 2 - 2, Math.sin(a) * r), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a), new THREE.Vector3(w, h, w));
-      inst.setMatrixAt(i, m);
-    }
-    // Window texture scale follows box size through UV repeat on the shared material (good enough at this distance).
-    tex.city.repeat.set(2, 4);
-    group.add(inst);
-  }
+  // Evening sky: gradient, clouds lit by the city, the moon and the skyline (one picture around the horizon).
+  const skyMat = keep(
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      uniforms: { flash: { value: 0 }, pano: { value: null }, on: { value: 0 }, time: { value: 0 } },
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: `uniform float flash; uniform sampler2D pano; uniform float on; uniform float time; varying vec3 vP; ${SKY_GLSL} // i18n-ignore: shader code
+        void main(){ gl_FragColor = vec4(nfSkyColor(normalize(vP), pano, on, time, flash), 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        }`,
+    }),
+  );
+  const sky = new THREE.Mesh(keep(new THREE.SphereGeometry(300, 32, 16)), skyMat);
+  sky.renderOrder = -10;
+  sky.frustumCulled = false;
+  group.add(sky);
+  loadPicture(PICTURES.panorama, true)
+    .then((t) => {
+      skyMat.uniforms.pano!.value = t;
+      skyMat.uniforms.on!.value = 1;
+    })
+    .catch(() => undefined);
 
   let flashLevel = 0;
   const camPos = new THREE.Vector3();
@@ -411,6 +444,7 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
     moon,
     update(dt, time, cam) {
       cam.getWorldPosition(camPos);
+      bakedFrame(time, camPos);
       // Lamp flicker.
       for (const l of lamps) {
         let level = 1;
@@ -422,18 +456,7 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
         } else if (l.def.kind === 'fire') level = 0.75 + 0.25 * Math.sin(time * 11 + l.phase) * Math.sin(time * 5.3);
         l.level = level;
         (l.glow.material as THREE.SpriteMaterial).opacity = 0.85 * level;
-        if (l.cone) (l.cone.material as THREE.MeshBasicMaterial).opacity = (0.045 + 0.015 * l.def.intensity) * level;
-        if (l.streak) {
-          // Stretch from under the lamp toward the camera (reflections on a wet road point at the eye).
-          const dx = camPos.x - l.def.x;
-          const dz = camPos.z - l.def.z;
-          const d = Math.hypot(dx, dz) || 1;
-          const len = Math.min(9, 2 + l.def.y * 1.2);
-          l.streak.position.set(l.def.x + (dx / d) * len * 0.5, 0.02, l.def.z + (dz / d) * len * 0.5);
-          l.streak.rotation.set(-Math.PI / 2, 0, Math.atan2(dx, dz) + Math.PI);
-          l.streak.scale.set(0.9 + l.def.intensity * 0.25, len, 1);
-          (l.streak.material as THREE.MeshBasicMaterial).opacity = 0.32 * level * Math.min(1, d / 6);
-        }
+        if (l.cone) (l.cone.material as THREE.ShaderMaterial).uniforms.power!.value = (0.1 + 0.035 * l.def.intensity) * level * (gfx.effects ? 1 : 0.4);
       }
       // Re-pick the lamps that get a real light (nearest to the camera) twice a second.
       if (time >= reassignAt && pool.length) {
@@ -453,17 +476,18 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
       }
       pool.forEach((pl, i) => {
         const l = assigned[i];
-        if (l) pl.intensity = l.def.intensity * 9 * l.level;
+        if (l) pl.intensity = l.def.intensity * 3.2 * l.level;
       });
       // Shadows follow the player.
       if (shadows) {
-        moon.position.set(camPos.x - 40, 80, camPos.z - 30);
+        moon.position.set(camPos.x + MOON_DIR[0] * 100, MOON_DIR[1] * 100, camPos.z + MOON_DIR[2] * 100);
         moon.target.position.set(camPos.x, 0, camPos.z);
       }
       flashLevel = Math.max(0, flashLevel - dt * 4);
-      hemi.intensity = (cheap ? 1.4 : 0.9) + flashLevel * 2.5;
-      const sky = skyRef as THREE.ShaderMaterial | null;
-      if (sky) (sky.uniforms.flash as THREE.IUniform<number>).value = flashLevel;
+      hemi.intensity = hemiLevel + flashLevel * 4;
+      skyMat.uniforms.flash!.value = flashLevel;
+      skyMat.uniforms.time!.value = time % 1000;
+      sky.position.set(camPos.x, 0, camPos.z);
     },
     setGlassBroken(id, broken) {
       const m = glassMeshes.get(id);
@@ -490,10 +514,11 @@ export function roofMap(map: MapDef): { data: Float32Array; w: number; h: number
   const h = Math.ceil(map.bounds.z1 - z0);
   const data = new Float32Array(w * h);
   for (const r of map.covered) {
-    // Roof top: the lowest box top above 2.5 m inside the rect (the roof slab).
+    // Roof top: the lowest roof slab over the rect (an inner floor such as the catwalk only counts when there is no roof).
     let top = 99;
+    const roofed = map.boxes.some((b) => b.tag === 'roof' && b.min[0] < r.x1 && b.max[0] > r.x0 && b.min[2] < r.z1 && b.max[2] > r.z0);
     for (const b of map.boxes)
-      if ((b.tag === 'roof' || b.tag === 'floor') && b.min[1] > 2 && b.min[0] < r.x1 && b.max[0] > r.x0 && b.min[2] < r.z1 && b.max[2] > r.z0) top = Math.min(top, b.min[1]);
+      if (b.tag === (roofed ? 'roof' : 'floor') && b.min[1] > 2 && b.min[0] < r.x1 && b.max[0] > r.x0 && b.min[2] < r.z1 && b.max[2] > r.z0) top = Math.min(top, b.min[1]);
     if (top === 99) top = 3;
     for (let z = Math.floor(r.z0 - z0); z < Math.ceil(r.z1 - z0); z++)
       for (let x = Math.floor(r.x0 - x0); x < Math.ceil(r.x1 - x0); x++) if (x >= 0 && z >= 0 && x < w && z < h) data[z * w + x] = top;

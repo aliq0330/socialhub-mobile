@@ -1,4 +1,4 @@
-/* Generated from assets/nightfall/audio (tools/nightfall/build_audio.py). Static requires so the bundler ships the files. */
+/* Generated from assets/nightfall/audio (tools/nightfall/build_audio.py, then build_sound_design.py). Static requires so the bundler ships the files. */
 
 export const SPATIAL_CLIPS = {
   beep: [require('../../../../../../assets/nightfall/audio/beep_l.m4a'), require('../../../../../../assets/nightfall/audio/beep_c.m4a'), require('../../../../../../assets/nightfall/audio/beep_r.m4a')] as [number, number, number],
@@ -24,6 +24,8 @@ export const SPATIAL_CLIPS = {
   step_4: [require('../../../../../../assets/nightfall/audio/step_4_l.m4a'), require('../../../../../../assets/nightfall/audio/step_4_c.m4a'), require('../../../../../../assets/nightfall/audio/step_4_r.m4a')] as [number, number, number],
   step_wet_1: [require('../../../../../../assets/nightfall/audio/step_wet_1_l.m4a'), require('../../../../../../assets/nightfall/audio/step_wet_1_c.m4a'), require('../../../../../../assets/nightfall/audio/step_wet_1_r.m4a')] as [number, number, number],
   step_wet_2: [require('../../../../../../assets/nightfall/audio/step_wet_2_l.m4a'), require('../../../../../../assets/nightfall/audio/step_wet_2_c.m4a'), require('../../../../../../assets/nightfall/audio/step_wet_2_r.m4a')] as [number, number, number],
+  whiz_1: [require('../../../../../../assets/nightfall/audio/whiz_1_l.m4a'), require('../../../../../../assets/nightfall/audio/whiz_1_c.m4a'), require('../../../../../../assets/nightfall/audio/whiz_1_r.m4a')] as [number, number, number],
+  whiz_2: [require('../../../../../../assets/nightfall/audio/whiz_2_l.m4a'), require('../../../../../../assets/nightfall/audio/whiz_2_c.m4a'), require('../../../../../../assets/nightfall/audio/whiz_2_r.m4a')] as [number, number, number],
 };
 
 export const MONO_CLIPS = {
@@ -31,6 +33,14 @@ export const MONO_CLIPS = {
   bomb_armed: require('../../../../../../assets/nightfall/audio/bomb_armed.m4a') as number,
   city: require('../../../../../../assets/nightfall/audio/city.m4a') as number,
   defuse_cut: require('../../../../../../assets/nightfall/audio/defuse_cut.m4a') as number,
+  ear_ring: require('../../../../../../assets/nightfall/audio/ear_ring.m4a') as number,
+  heartbeat: require('../../../../../../assets/nightfall/audio/heartbeat.m4a') as number,
+  hit_head: require('../../../../../../assets/nightfall/audio/hit_head.m4a') as number,
+  hit_tick: require('../../../../../../assets/nightfall/audio/hit_tick.m4a') as number,
+  hurt_1: require('../../../../../../assets/nightfall/audio/hurt_1.m4a') as number,
+  hurt_2: require('../../../../../../assets/nightfall/audio/hurt_2.m4a') as number,
+  kill_confirm: require('../../../../../../assets/nightfall/audio/kill_confirm.m4a') as number,
+  round_start: require('../../../../../../assets/nightfall/audio/round_start.m4a') as number,
   electric_hum: require('../../../../../../assets/nightfall/audio/electric_hum.m4a') as number,
   hit_flesh: require('../../../../../../assets/nightfall/audio/hit_flesh.m4a') as number,
   jump: require('../../../../../../assets/nightfall/audio/jump.m4a') as number,
