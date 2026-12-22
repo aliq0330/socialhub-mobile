@@ -1524,6 +1524,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bulunup düzeltilenler:** kırmızı kadife dokusunun üstündeki yeşil/mavi masa siyah çıkıyordu; Okey'de altın ıstaka turuncu ahşap kalıyordu. İkisinde de önce dokunun kendi rengi kaldırılıyor.
 - **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` **2061/2061**; ESLint 0 hata; `i18n:check` ve `check-migrations` geçti; yerel Postgres 16'da **70/70**. Masaüstü Chromium'da, arkasında gerçek SQL ile: satın alma, takma, görev listesi, ödül yolu; 22 oyunun hepsinde görünümler maçın içinde görüldü (yazılım çizimi); kazanılan bir Kelime Zinciri maçının sonunda zafer şovu oynadı.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek projede gerçek kullanıcılarla satın alma.
+- **Birleşme:** PR [#164](https://github.com/aliq0330/socialhub-mobile/pull/164) `MERGED` (2026-12-22); CI, Deploy ve Web yeşil. Deploy kaydına göre migration canlıya uygulandı ve EAS `preview` güncellemesi yayımlandı (grup `596b0ad7`). Canlıdaki ürün sayısı ayrıca sorgulanamadı (yönetim API'si bu oturuma yetki vermedi).
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-22 (altmış birinci kayıt)
