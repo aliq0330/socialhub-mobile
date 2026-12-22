@@ -53,7 +53,10 @@ The owner: faces "simple, pale", dirt at the ears, visible joins; clothes withou
 - **Capes:** `engine/cape.ts` (pure, 63 points, 60 steps a second) hangs, swings, lags and flies with the body and its speed, never through the back or
   a kicking heel; `runtime/capeMotion.ts` gives it the body. Ten costumes have one. Hair and hoods over a cape are drawn in front of it.
 - **Shoulders:** in the standing clip the man's shoulders were 1.5 cm in front of his neck (the right one 3.2 cm; woman 0.3 cm). `settle_shoulders.py` turned them back.
-- **Known:** the pleats inside the monk's robe can show in a full run. With *every* slider at its end at once a face is a caricature.
+- **Sliders together:** three full sliders act at full strength; more of them share it (`faceRestraint`), so a face with all sixteen at an end stays a face.
+- **Robes (monk, king, wizard):** one sheet of cloth from the belt to the hem with its own painted picture, instead of pleats that came through each other
+  in a run. **Hooded jackets:** a new lining that follows the neck, no folds under the arms. **Brown boots:** closed under the rim.
+- **Known:** a robe worn with low shoes instead of its boots shows an uneven end of the ankle for a moment in a full run (not in the costumes).
 - **Not verified:** everything here on a phone (attributes `_SURFACE` / `_BLINK`, cape cost with several players, memory).
 
 ## Face models (added 2026-12-22)
