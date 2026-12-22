@@ -54,3 +54,4 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 @media (prefers-reduced-motion:reduce){.big.on{animation-timing-function:step-end}}
 .credit{display:block;margin-top:14px;padding:12px 0 2px;font-size:12px;line-height:1.4;color:rgba(205,218,235,.75)}
 @media (max-height:430px){.credit{margin-top:2px;padding:8px 0 0}}
+@media (orientation:landscape) and (max-width:760px){.hint{left:38%;max-width:44vw}}

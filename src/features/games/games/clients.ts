@@ -44,6 +44,9 @@ export { racingClient, subwayClient };
  */
 export const NightfallScreen = withGameLook(nightfallLook, NightfallScreenBase);
 
+/** ENKAZ is a web page of its own (docs/ENKAZ.md): this screen shows it. */
+export { EnkazScreen } from './enkaz/EnkazScreen';
+
 /** What the platform's home and "play on your phone" pages say about the games that run on the phone. */
 export { DEFAULT_TEAM_SIZE } from './nightfall/engine/protocol';
 export { TRACKS as RACING_TRACKS } from './racing/engine/tracks';

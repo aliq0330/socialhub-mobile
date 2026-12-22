@@ -608,6 +608,15 @@ export default {
     notConfigured: 'Oyunlar bu sürümde kullanılamıyor.',
     unknown: 'Bir sorun oluştu. Tekrar dene.',
   },
+  enkaz: {
+    name: 'ENKAZ',
+    line: 'Şehri yiyen canavara karşı',
+    tag: 'Yeni',
+    failedTitle: 'Oyun açılamadı',
+    failedText: 'İnternet bağlantını kontrol edip tekrar dene.',
+    back: 'Geri dön',
+    browser: 'Tarayıcıda aç',
+  },
   local: {
     title: 'Telefonda oyna',
     racingText: 'Hayaletlerle yarış',
