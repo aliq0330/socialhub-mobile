@@ -1474,7 +1474,25 @@ Sahibin bildirimi (iPhone 14 Pro): iki oyun en düşük ayarda da kasıyor, oyun
 - **Doğrulama:** `tsc` temiz, `npm test` dosyaları 1944/1944, değişen klasörlerde ESLint 0 hata, `i18n:check` ve `check-migrations` geçti; sohbet, sonuç ve boş ekranlar web'de iki temada, sahte sunucuyla.
 - **Etiket:** `WEB_TESTED`; telefonda görülmedi.
 
+## 10dh. NIGHTFALL ve Yarış'ta kasma ve donma: asıl nedenler (2026-12-22, dal `claude/loving-pascal-kz34hg`, sahibin isteği ve birleştirme onayı: "bu sorunları bul ve çöz ... görüntü ses kalitesinden çok ciddi eksiltme yapma yap bitir ve merge et")
+Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-audio'nun telefondaki kodu okundu, maç ve yarışın her çizim çağrısı kaydedildi.
+- **Asıl donma:** otomatik kalite, oyunun ortasında bütün sahneyi yeniden kuruyordu (ölçülen tek kare: Sahil 1922 ms, Şehir 625 ms). Artık oyun sırasında hiçbir şey yeniden kurulmaz; telefon yetişemezse bedelsiz küçük adımlar atılır (`kit/stage/relief.ts`), düşük ayar ancak bir sonraki oyunda başlar.
+- **İlk görüşte derleme:** nitro, kıvılcım, bomba, rakip gibi şeyler ilk göründüğünde gölgelendirici derleniyordu. Hepsi yükleme ekranında bir kez çizilir; oyunda derleme 0.
+- **Biriken resimler:** expo-gl oyunu hiç bekletmiyor, geride kalan grafik işlemcisinin önünde resimler birikiyordu. En çok iki resim yolda olur (`kit/stage/screenQueue.ts`).
+- **NIGHTFALL hareketi:** kendi oyuncun saniyede 30 adımla çiziliyordu; şimdi adımların arası da çizilir. Diğer oyuncuların saati sıçramaz. Gecikmesi yüksek oyuncunun durup durup yürümesi giderildi. Hareket çubuğu React'i çalıştırmaz.
+- **Ses:** oyuncular maçtan önce hazırlanır, karede en çok iki ses başlar, önemli olan önce; yarışta motor sesleri durmadan açılıp kapanmaz. Ses dosyaları aynı.
+- **Yarış:** çevrim içi rakiplerin arabaları yarıştan önce yüklenir; ağaç ve bina parçaları her karede baştan tanıtılmaz (City Night 710 → 594 çağrı).
+- **Ölçüm (masaüstü Chromium, JIT kapalı, yazılımla çizim; telefon değil), en uzun JavaScript karesi:** NIGHTFALL antrenman 31-37 → 17 ms; bot maçı 24 → 20-39 ms (bir ölçümde tek kare 39, ikincisinde yok); Şehir 53-625 → 13-14 ms; Sahil 1922 → 12 ms. Görüntü öncekiyle yan yana bakıldı, fark yok.
+- **Doğrulama (`main` alındıktan sonra):** `tsc` temiz; testler 1963/1963 (iki parça); çeviri denetimi, ESLint 0 hata, `check-migrations` geçti; iOS paketi çıktı. Yarış doğrulayıcısının paketi yeniden üretildi (kural değişmedi).
+- **Etiket:** `CODE_COMPLETE` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, ses zamanlaması, grafik kuyruğunun beklemesi yalnız telefonda çalışır), iki gerçek oyuncuyla yarış, uzak sunucuda gerçek gecikme. Render'daki NIGHTFALL sunucusunun bölgesi `render.yaml`'da yazmıyor; uzak bir bölgedeyse gecikme kalır.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (elli sekizinci kayıt)
+- **Görev:** NIGHTFALL ve Yarış'ta kasma ve donmanın asıl nedenleri (bölüm 10dh).
+- **Önemli dosyalar:** `src/features/games/kit/{voices.ts,stage/relief.ts,stage/screenQueue.ts}`, `src/features/games/games/nightfall/{components,engine/netclient.ts,render,client}/`, `src/features/games/games/racing/{components,rendering,audio}/`, `RULES.md` J.14.
+- **Son durum:** testler 1963/1963; sahibin birleştirme onayı var; **telefonda denenmedi.**
+- **Açık:** sahibinin iPhone'da iki oyunu denemesi; NIGHTFALL'da "FPS göster" açıkken parantezdeki sayı son iki saniyenin en uzun karesidir.
+
 - **Tarih:** 2026-12-22 (elli yedinci kayıt)
 - **Görev:** Limo'nun uygulamaya girmesi, resim kuralı (bölüm 10dg).
 - **Önemli dosyalar:** `assets/art/limo/`, `src/features/chat/components/ReactionPicture.tsx`, `src/shared/components/StateViews.tsx`, `src/features/games/components/ResultSummary.tsx`, `src/features/rewards/engine/__tests__/art.test.ts`, `RULES.md`.
