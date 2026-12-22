@@ -3,12 +3,13 @@ import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Avatar, ListGroup, ListRow, Segmented, Text } from '@/shared/components';
 
 const createStyles = (_t: Theme) => ({
   lead: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
-  rank: { width: 22, fontVariant: ['tabular-nums' as const] },
+  medal: { width: 30, height: 30, borderRadius: 15, alignItems: 'center' as const, justifyContent: 'center' as const, borderBottomWidth: 3 },
+  rank: { width: 30, textAlign: 'center' as const, fontVariant: ['tabular-nums' as const] },
   value: { fontVariant: ['tabular-nums' as const] },
 });
 
@@ -27,6 +28,7 @@ export interface BoardRow {
 export function BoardList({ rows }: { rows: readonly BoardRow[] }) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const { colors } = useTheme();
   if (rows.length === 0) return null;
   return (
     <ListGroup>
@@ -35,7 +37,13 @@ export function BoardList({ rows }: { rows: readonly BoardRow[] }) {
           key={r.userId}
           leading={
             <View style={styles.lead}>
-              <Text variant="bodyStrong" tone={r.rank <= 3 ? 'accent' : 'secondary'} style={styles.rank}>{r.rank}</Text>
+              {r.rank <= 3 ? (
+                <View style={[styles.medal, { backgroundColor: colors.medals[(r.rank - 1) as 0 | 1 | 2].top, borderBottomColor: colors.medals[(r.rank - 1) as 0 | 1 | 2].bottom }]}>
+                  <Text variant="bodyStrong" style={{ color: colors.onMedal, fontWeight: '800', lineHeight: 19 }}>{r.rank}</Text>
+                </View>
+              ) : (
+                <Text variant="bodyStrong" tone="secondary" style={styles.rank}>{r.rank}</Text>
+              )}
               <Avatar name={r.name} uri={r.avatarUrl} userId={r.userId} size={46} ring={r.isMe} />
             </View>
           }

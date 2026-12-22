@@ -1457,7 +1457,22 @@ Sahibin bildirimi (iPhone 14 Pro): iki oyun en düşük ayarda da kasıyor, oyun
 - **Doğrulama:** `tsc` temiz, `npm test` dosyaları 1942/1942, değişen klasörlerde ESLint 0 hata, `i18n:check` ve `check-migrations` geçti.
 - **Etiket:** `WEB_TESTED` (sahte sunucu) + `LOCAL_SQL_VERIFIED`; gerçek sunucuda gerçek kullanıcılarla denenmedi, telefonda görülmedi.
 
+## 10df. Renkli tasarım uygulamada, 5. parça: kalan ekranlar (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
+- 4. parça (10de) PR #157 ile birleşti.
+- 38 ekran iki temada tarandı; zemin, kalın yüzey ve düğmeler hepsine ulaşmış. Sönük kalanlar düzeltildi:
+  **boş ekranlar** (küçük gri simge yerine sekiz yeni 3D resim: sohbet, insanlar, büyüteç, dünya, kalkan, zil, fotoğraf, kilit; ve eldeki takvim, kupa, sandık), **cüzdan** (altın bakiye kartı), **mekân kartları ve sayfası** (renkli kutu yerine mekânın kendi görüntüsü), **sıralama** (ilk üçe madalya).
+- Mesaj, ayar, güvenlik ve yönetim ekranları bilerek sakin bırakıldı.
+- **Doğrulama:** `tsc` temiz, `npm test` dosyaları 1942/1942, değişen klasörlerde ESLint 0 hata, `i18n:check` ve `check-migrations` geçti; ekranlar web'de sahte sunucuyla.
+- **Etiket:** `WEB_TESTED`; telefonda görülmedi.
+- **Bekleyen karar:** maskot Limo (RULES.md M "başka karakter modeli yok" diyor); sahibi "evet" demeden uygulamaya girmez. Yüzlü emoji tepkileri de buna bağlı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (elli altıncı kayıt)
+- **Görev:** renkli tasarım uygulamada, 5. ve son parça (bölüm 10df).
+- **Önemli dosyalar:** `src/shared/components/{StateViews,GradientCover}.tsx`, `src/core/art.ts`, `src/features/rewards/screens/WalletScreen.tsx`, `src/features/venues/`, `docs/design/renkli-mockup/models4.py`.
+- **Son durum:** bkz. 10df; **telefonda denenmedi.**
+- **Açık:** Limo kararı; sahibinin telefonda bakması.
+
 - **Tarih:** 2026-12-22 (elli beşinci kayıt)
 - **Görev:** renkli tasarım uygulamada, 4. parça (bölüm 10de).
 - **Önemli dosyalar:** `supabase/migrations/20270102000000_frames_and_gifts.sql`, `src/core/{personCache.ts,frames/index.ts}`, `src/shared/components/Avatar.tsx`, `src/features/rewards/components/{GiftBurst.tsx,giftArt.ts}`, `src/features/rewards/screens/GiftsScreen.tsx`.

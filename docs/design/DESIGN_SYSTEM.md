@@ -39,3 +39,6 @@ Ekran kenar boşluğu 16, öğe aralığı 12. Köşe: 10 çip/rozet · 14 simge
 - `assets/art/` (lisanslar `THIRD_PARTY.md`): `covers/` oyun kapakları, `icons/` jeton, kupa, görev, takvim, hediye, sandık, `people/` kral ve büyücü. Kaynak: `docs/design/renkli-mockup/` (Blender, kodla). Koddan `ART` (`src/core/art.ts`) ve `COVER_ART`.
 - `GameCard` (oyun kartı, resim kartın üstünden taşar), `GameThumb` (liste satırı), `QuickMatchCard`, `RewardShortcuts`, `PlayerBar`: `src/features/games/components/`.
 - `Rays` (ışınlar), `Lettering` (afiş harfi: tek büyük söz), `Confetti` (bir kez yağan kâğıt): `src/shared/components/`. Yalnız kutlanan ya da tanıtılan şeyin arkasında; sakin ekranlarda yok. `GameHero` oyun tanıtımının girişi, `colors.medals` kürsü.
+- **Boş ekran:** `EmptyState`'e verilen simgenin 3D resmi varsa o çizilir (`StateViews.tsx` `PICTURES`: sohbet, insanlar, büyüteç, dünya, kalkan, zil, fotoğraf, kilit, takvim, kupa, sandık); yoksa simge kutusu.
+- **Profil çerçevesi:** 44 ve daha büyük `Avatar` kişinin taktığı çerçeveyi kendisi çizer (`FRAME_ART`, `src/core/frames`); `frame` ile belirli biri gösterilir, `null` ile hiçbiri. Hediye resimleri `giftArt`, hediye anı `GiftBurst` (`features/rewards/components`).
+- Mekân her yerde kendi 3D görüntüsüyle durur (`venueCardArt`; `GradientCover` `picture`), renkli kutu ve simgeyle değil.

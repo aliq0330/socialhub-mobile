@@ -83,7 +83,7 @@ export function RoomsListScreen({ venueId }: { venueId: string }) {
 
       {rooms.isPending ? <LoadingState /> : null}
       {rooms.isError ? <ErrorState message={rooms.error.message} onRetry={() => void rooms.refetch()} /> : null}
-      {rooms.isSuccess && shown.length === 0 ? <EmptyState title={t('multiplayer.roomsListScreen.activeRooms')} description={t('multiplayer.roomsListScreen.createOneVenuePage')} /> : null}
+      {rooms.isSuccess && shown.length === 0 ? <EmptyState icon="globe" title={t('multiplayer.roomsListScreen.activeRooms')} description={t('multiplayer.roomsListScreen.createOneVenuePage')} /> : null}
       {shown.map((r, i) => (
         <View key={r.id} style={styles.card}>
           <View style={styles.head}>
