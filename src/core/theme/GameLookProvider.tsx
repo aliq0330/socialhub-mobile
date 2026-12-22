@@ -1,0 +1,80 @@
+import { useFonts } from 'expo-font';
+import { StatusBar } from 'expo-status-bar';
+import { useContext, useMemo, createContext, type ComponentType, type FunctionComponent, type ReactNode } from 'react';
+import type { TextStyle } from 'react-native';
+
+import { GAME_FONTS } from './gameFonts';
+import { LOOK_RADIUS, lookPalette, type GameLook } from './gameLook';
+import { FlatGlassProvider } from './GlassProvider';
+import { themes, type Theme } from './theme';
+import { ThemeContext } from './ThemeProvider';
+import type { TypographyVariant } from './tokens';
+
+const LookContext = createContext<GameLook | null>(null);
+
+/** Text sizes drawn in the game's display typeface; running text stays in the system font (it must be readable at 13-15 pt). */
+const DISPLAY: readonly TypographyVariant[] = ['display', 'title', 'heading', 'subheading'];
+
+/** `family` is null until the typeface is loaded (or if it cannot be): titles use the system font meanwhile, nothing waits for it. */
+export function buildLookTheme(look: GameLook, family: string | null): Theme {
+  const base = look.isDark ? themes.dark : themes.light;
+  const typography = { ...base.typography };
+  if (family) {
+    for (const v of DISPLAY) {
+      const from = base.typography[v];
+      const size = Math.round((from.fontSize ?? 17) * look.fontScale);
+      const style: TextStyle = { fontFamily: family, fontWeight: '400', letterSpacing: 0, fontSize: size, lineHeight: Math.round(size * 1.24) };
+      typography[v] = style;
+    }
+  }
+  return { ...base, colors: lookPalette(look), radius: LOOK_RADIUS[look.corners], typography };
+}
+
+/**
+ * Draws everything below it in a game's own look (docs/GAME-LOOKS.md): palette, corners, display typeface, solid (not glass) controls and
+ * light status-bar icons (every look has a dark header). Without a look the app theme stays.
+ */
+export function GameLookProvider({ look, children }: { look: GameLook | null | undefined; children: ReactNode }) {
+  if (!look) return <>{children}</>;
+  return <LookScope look={look}>{children}</LookScope>;
+}
+
+function LookScope({ look, children }: { look: GameLook; children: ReactNode }) {
+  const [loaded] = useFonts({ [look.font]: GAME_FONTS[look.font] });
+  const theme = useMemo(() => buildLookTheme(look, loaded ? look.font : null), [look, loaded]);
+  return (
+    <LookContext.Provider value={look}>
+      <ThemeContext.Provider value={theme}>
+        <FlatGlassProvider>
+          <StatusBar style="light" />
+          {children}
+        </FlatGlassProvider>
+      </ThemeContext.Provider>
+    </LookContext.Provider>
+  );
+}
+
+/**
+ * Weight of big numbers and short shouts (score, clock, GO!) in style factories: the game's display typeface when a look with a loaded
+ * typeface is on, otherwise the heavy system font. Never set `fontWeight` next to it (Android falls back to the system font then).
+ */
+export function displayText(t: Theme): TextStyle {
+  const family = t.typography.title.fontFamily;
+  return family ? { fontFamily: family, fontWeight: '400' } : { fontWeight: '900' };
+}
+
+/** A screen drawn in a game's look, whoever opens it (routes, module entry). The wrapper keeps the screen's props. */
+export function withGameLook<P extends object>(look: GameLook, Screen: ComponentType<P>): FunctionComponent<P> {
+  const Looked = (props: P) => (
+    <GameLookProvider look={look}>
+      <Screen {...props} />
+    </GameLookProvider>
+  );
+  Looked.displayName = `Look(${look.id})`;
+  return Looked;
+}
+
+/** The look of the game whose screen this is, or null outside a game. */
+export function useGameLook(): GameLook | null {
+  return useContext(LookContext);
+}

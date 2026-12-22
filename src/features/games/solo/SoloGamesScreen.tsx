@@ -4,13 +4,15 @@ import { Pressable, View } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Badge, Button, GradientCover, Icon, NavBar, Screen, Text } from '@/shared/components';
+import { Badge, Button, Icon, LookArt, NavBar, Screen, Text } from '@/shared/components';
 
+import { gameLook } from '../games/looks';
 import { useSubwayBest } from '../games/subway/store';
 
 const createStyles = (t: Theme) => ({
   intro: { gap: 6 },
   card: { borderRadius: 24, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, overflow: 'hidden' as const },
+  cover: { overflow: 'hidden' as const },
   body: { padding: 18, gap: 14 },
   head: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: 12 },
   headText: { flex: 1, minWidth: 0, gap: 4 },
@@ -37,9 +39,9 @@ export function SoloGamesScreen() {
       </View>
 
       <Pressable accessibilityRole="button" accessibilityLabel={t('games.solo.subway.name')} onPress={() => router.push(ROUTES.gameSolo('subway'))} style={styles.card}>
-        <GradientCover color={colors.lobby} icon="train-outline" height={150}>
-          <Text variant="overline" style={{ position: 'absolute', top: 14, left: 14, color: colors.onLobbyDim }}>{t('games.local.cover.run')}</Text>
-        </GradientCover>
+        <View style={[styles.cover, { height: 150 }]}><LookArt look={gameLook('subway')} />
+          <Text variant="overline" style={{ position: 'absolute', top: 14, left: 14, color: gameLook('subway')?.colors.onHeaderDim }}>{t('games.local.cover.run')}</Text>
+        </View>
         <View style={styles.body}>
           <View style={styles.head}>
             <View style={styles.headText}>
@@ -60,9 +62,9 @@ export function SoloGamesScreen() {
       </Pressable>
 
       <Pressable accessibilityRole="button" accessibilityLabel={t('games.racing.name')} onPress={() => router.push(ROUTES.gameSolo('racing'))} style={styles.card}>
-        <GradientCover color={colors.slate} icon="car-sport-outline" height={130}>
-          <Text variant="overline" style={{ position: 'absolute', top: 14, left: 14, color: colors.slateAccent }}>{t('games.local.cover.practice')}</Text>
-        </GradientCover>
+        <View style={[styles.cover, { height: 130 }]}><LookArt look={gameLook('racing')} />
+          <Text variant="overline" style={{ position: 'absolute', top: 14, left: 14, color: gameLook('racing')?.colors.onHeader }}>{t('games.local.cover.practice')}</Text>
+        </View>
         <View style={styles.body}>
           <View style={styles.headText}>
             <Text variant="heading">{t('games.racing.name')}</Text>

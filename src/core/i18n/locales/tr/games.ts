@@ -278,7 +278,6 @@ export default {
     correct: 'Doğru! +{{points}}',
     wrong: 'Yanlış cevap',
     noAnswer: 'Cevap yok',
-    reveal: 'Doğru cevap',
     next: 'Sıradaki soru birazdan…',
   },
   word: {

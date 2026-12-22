@@ -1,0 +1,43 @@
+# Game looks: every game in its own theme
+
+Added 2026-12-22 (owner's request: every game has its own theme and its own in-game screens). A game no longer looks like the app around it:
+its lobby, play screen, results, menu and cover card are drawn in its own colours, typeface and artwork.
+
+| Game | Idea | Typeface | Artwork (`LookArtId`) |
+| --- | --- | --- | --- |
+| Trivia | Theatre stage: velvet curtain, marquee whose bulbs go out with the time, desks with lamps | Righteous | `curtain` |
+| Memory | Wall of İznik tiles; the only look with a light ground | Reem Kufi Bold | `tiles` |
+| Word chain | School blackboard, every player writes in their own chalk | Patrick Hand | `chalkboard` |
+| Subway | Metro sign: black, white, one yellow line | Overpass ExtraBold | `metro` |
+| Racing | Asphalt, signal red, chequered flag | Barlow Condensed ExtraBold Italic | `checkers` |
+| Okey | Coffeehouse: walnut, brass, ivory tiles, blue felt | Yeseva One | `felt` |
+| NIGHTFALL | Night scope: phosphor green, stencil letters | Saira Stencil One | `scope` |
+
+## How it works
+- A look is **data**: `games/<id>/look.ts` (Okey: `src/features/okey/look.ts`), type `GameLook` in `src/core/theme/gameLook.ts` (colours as `#RRGGBB`, one
+  typeface, font scale, corner style, artwork id). The single list is `src/features/games/games/looks.ts`; `gameLook(id)` finds one.
+- `GameLookProvider` turns the look into a normal `Theme`, so every shared component inside a game takes the game's colours, corners and title font
+  without knowing about it. Screens keep using `useTheme().colors` and `useStyles`. Glass is flat inside a look; the status bar is light.
+- A look is the same in the app's light and dark theme.
+- `withGameLook(look, Screen)` wraps a game's own routes (Subway, Racing, Okey, NIGHTFALL). `GameRoomScreen` wraps lobby, play and results.
+- `LookArt` draws the artwork (SVG, no picture files). `quiet` is the version for blocks full of words (lobby and results headers): the motif stays
+  faint or at the bottom edge so nothing crosses the text. `LookBanner` is the sign over a game's menu, `GameLookHeader` the native header.
+- Typefaces are loaded at run time with `expo-font` (`src/core/theme/gameFonts.ts`), only when a look is on screen; until then titles use the system font.
+  Files and licences: `assets/fonts/games/` (SIL OFL 1.1, `THIRD_PARTY.md`). Titles, numbers and buttons use them where legible; body text stays the system font.
+
+## The three rebuilt play screens (all `fullScreen: true`)
+- **Trivia** (`TriviaView.tsx`, `bulbs.ts`): bulbs = time left; all light up for a correct answer. Phones under 720 pt get smaller contestants.
+- **Memory** (`MemoryView.tsx`, `Tile.tsx`, `tiles.ts`): closed tiles join into one pattern, 15 own motifs differ in shape as well as colour, found pairs are framed
+  in the finder's colour. The flip animation is off with Reduce Motion.
+- **Word chain** (`WordChainView.tsx`, `Chalkboard.tsx`, `chain.ts`): the ring round a word's last letter is tied to the next word (for a closing "ğ" the letter
+  before it, as on the server); what you type appears on the board. Words that no longer fit are listed under the board.
+- `StageNotice` shows error > connection > watching; `StageClose` is the way out. Rules, timing and scores are unchanged: the server still decides everything.
+
+## Adding a look for a new game
+1. `games/<id>/look.ts` + a line in `games/looks.ts`; a new `LookArtId` needs its drawing in `LookArt.tsx`.
+2. A new typeface: check that it has ç ğ ı İ ö ş ü, add the `.ttf` and its licence to `assets/fonts/games/`, `THIRD_PARTY.md` and `gameFonts.ts`.
+3. `npm test`: `games/__tests__/looks.test.ts` fails for a game without a look, two games sharing a colour/font/artwork, text under 4.5:1 contrast, or a font without a licence.
+
+## Not proven
+No phone run (`UI_ONLY`): font loading in Expo Go, VoiceOver order, keyboard behaviour of the blackboard on a real iPhone. Checked only in desktop Chromium
+(390×844, 375×667, 844×390) with made-up room data for the room games.

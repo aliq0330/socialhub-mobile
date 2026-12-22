@@ -8,7 +8,7 @@ import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { SessionRewardFeedback } from '@/features/rewards';
 import { DAILY_GAME_CAP } from '@/features/rewards/public';
-import { Avatar, Button, Card, Icon, Notice, Text } from '@/shared/components';
+import { Avatar, Button, Card, Icon, LookArt, Notice, Text } from '@/shared/components';
 import { withAlpha } from '@/shared/utils/color';
 
 import { useGameReward } from '../hooks/gameQueries';
@@ -19,7 +19,7 @@ import { gamesService } from '../services';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
-  header: { backgroundColor: t.colors.lobby, paddingHorizontal: t.layout.screenPadding, alignItems: 'center' as const, gap: 4 },
+  header: { backgroundColor: t.colors.lobby, overflow: 'hidden' as const, paddingHorizontal: t.layout.screenPadding, alignItems: 'center' as const, gap: 4 },
   closeRow: { alignSelf: 'stretch' as const, marginLeft: -8 },
   closeHit: { width: 44, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
   podium: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 12, marginTop: 18 },
@@ -60,12 +60,14 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
     void Share.share({ message: t('games.results.shareText', { score: mine.score, rank: mine.rank, game: gameName(room.gameId) }) });
   };
 
+  // Where the header already has the accent colour (Memory: cobalt on cobalt) the winner stands on the header's ink instead.
+  const gold = colors.primary === colors.lobby ? { block: colors.onLobby, ink: colors.lobby } : { block: colors.primary, ink: colors.onPrimary };
   const place = (rank: 1 | 2 | 3): ReactNode => {
     const r = results.find((x) => x.rank === rank) ?? results[rank - 1];
     if (!r || (rank !== 1 && results.length < rank)) return null;
     const p = byId.get(r.userId);
     const ring = rank === 1 ? 76 : rank === 2 ? 60 : 56;
-    const ringColor = rank === 1 ? colors.primary : rank === 2 ? withAlpha(colors.onLobby, 0.75) : withAlpha(colors.onLobbyDim, 0.55);
+    const ringColor = rank === 1 ? gold.block : rank === 2 ? withAlpha(colors.onLobby, 0.75) : withAlpha(colors.onLobbyDim, 0.55);
     const w = rank === 1 ? 100 : 92;
     const h = rank === 1 ? 100 : rank === 2 ? 70 : 52;
     const block: ViewStyle = {
@@ -75,7 +77,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
       borderTopRightRadius: 12,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: rank === 1 ? colors.primary : withAlpha(colors.onLobby, rank === 2 ? 0.16 : 0.1),
+      backgroundColor: rank === 1 ? gold.block : withAlpha(colors.onLobby, rank === 2 ? 0.16 : 0.1),
     };
     return (
       <View key={rank} style={[styles.place, { width: w }]}>
@@ -83,8 +85,11 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
           <Avatar name={personName(p)} uri={p?.avatarUrl ?? null} size={ring - 6} />
         </View>
         <Text variant="captionStrong" numberOfLines={1} style={{ color: colors.onLobby, fontSize: rank === 1 ? 14 : 13 }}>{personName(p)}</Text>
-        <View style={block}>
-          <Text variant="title" style={{ color: rank === 1 ? colors.onPrimary : colors.onLobby, fontSize: rank === 1 ? 26 : rank === 2 ? 22 : 20, fontWeight: '800' }}>{rank}</Text>
+        {/* Opaque under the tint: the artwork's line must not run through the numbers. */}
+        <View style={{ backgroundColor: colors.lobby, borderTopLeftRadius: 12, borderTopRightRadius: 12 }}>
+          <View style={block}>
+            <Text variant="title" style={{ color: rank === 1 ? gold.ink : colors.onLobby, fontSize: rank === 1 ? 26 : rank === 2 ? 22 : 20, fontWeight: '800' }}>{rank}</Text>
+          </View>
         </View>
       </View>
     );
@@ -95,6 +100,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
   return (
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <LookArt quiet />
         <View style={styles.closeRow}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('games.results.backToGames')} onPress={() => router.replace(ROUTES.games)} style={styles.closeHit}>
             <Icon name="close" size={22} color={colors.onLobby} />

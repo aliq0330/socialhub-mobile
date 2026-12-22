@@ -278,7 +278,6 @@ export default {
     correct: 'Correct! +{{points}}',
     wrong: 'Wrong answer',
     noAnswer: 'No answer',
-    reveal: 'Correct answer',
     next: 'Next question in a moment…',
   },
   word: {

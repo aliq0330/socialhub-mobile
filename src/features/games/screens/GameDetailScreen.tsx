@@ -5,11 +5,12 @@ import { View } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Avatar, Badge, Button, Card, EmptyState, GradientCover, Icon, Notice, Screen, Text, type IconName } from '@/shared/components';
+import { Avatar, Badge, Button, Card, EmptyState, GradientCover, Icon, LookArt, Notice, Screen, Text, type IconName } from '@/shared/components';
 import { useAccentColor } from '@/shared/hooks';
 
 import { defaultSettings } from '../engine/catalog';
 import { GAME_CATEGORIES } from '../engine/types';
+import { gameLook } from '../games/looks';
 import { gameRegistry } from '../games/registry';
 import { useGameAction, useGameCatalog, useLeaderboard } from '../hooks/gameQueries';
 import { CATEGORY_LABEL, gameTexts, personName } from '../labels';
@@ -17,6 +18,7 @@ import { gamesService } from '../services';
 
 const createStyles = (t: Theme) => ({
   gap: { gap: t.spacing.lg },
+  cover: { height: 150, padding: t.spacing.md, alignItems: 'flex-start' as const, justifyContent: 'flex-end' as const },
   inner: { gap: t.spacing.md, padding: t.spacing.lg },
   meta: { flexDirection: 'row' as const, gap: t.spacing.sm, alignItems: 'center' as const },
   rule: { flexDirection: 'row' as const, gap: t.spacing.sm, alignItems: 'flex-start' as const },
@@ -40,6 +42,7 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
   if (!game || !gameRegistry.has(gameId)) {
     return <Screen><EmptyState icon="game-controller-outline" title={t('games.detail.notFound')} actionLabel={t('games.results.backToGames')} onAction={() => router.replace(ROUTES.games)} /></Screen>;
   }
+  const look = gameLook(game.id);
   const texts = gameTexts(game.id);
   const range = game.minPlayers === game.maxPlayers ? String(game.minPlayers) : `${game.minPlayers}–${game.maxPlayers}`;
 
@@ -60,9 +63,16 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
     <Screen refreshing={catalog.isRefetching} onRefresh={() => void catalog.refetch()}>
       <View style={styles.gap}>
         <Card padded={false}>
-          <GradientCover color={accent} icon={game.icon as IconName} height={110}>
-            <Badge label={CATEGORY_LABEL[game.category]} />
-          </GradientCover>
+          {look ? (
+            <View style={styles.cover}>
+              <LookArt look={look} />
+              <Badge label={CATEGORY_LABEL[game.category]} />
+            </View>
+          ) : (
+            <GradientCover color={accent} icon={game.icon as IconName} height={110}>
+              <Badge label={CATEGORY_LABEL[game.category]} />
+            </GradientCover>
+          )}
           <View style={styles.inner}>
             <Text variant="title">{texts.name}</Text>
             <Text variant="body" tone="secondary">{texts.description}</Text>

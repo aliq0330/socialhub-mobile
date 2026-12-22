@@ -7,10 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { useOwnedRewardItems } from '@/features/rewards';
 import { paintUnlocked, usableVehicle, vehicleUnlocked } from '@/features/rewards/public';
-import { Button, Chip, Icon, ProgressBar, Text } from '@/shared/components';
+import { Button, Chip, Icon, LookBanner, ProgressBar, Text } from '@/shared/components';
 
 import { bestKey, formatLapTime } from '../engine/best';
 import { LAP_OPTIONS } from '../engine/config';
@@ -34,7 +34,6 @@ const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   menu: { padding: t.spacing.lg, gap: t.spacing.lg },
   header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md },
-  headerText: { flex: 1, gap: 2 },
   section: { gap: t.spacing.sm },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
   option: { padding: t.spacing.md, borderRadius: t.radius.md, borderWidth: 2, borderColor: t.colors.border, backgroundColor: t.colors.surface, gap: 4 },
@@ -52,7 +51,7 @@ const createStyles = (t: Theme) => ({
   scrim: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, padding: t.spacing.lg, backgroundColor: t.colors.overlay },
   card: { alignSelf: 'stretch' as const, maxWidth: 460, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, overflow: 'hidden' as const },
   cardBody: { padding: t.spacing.xl, gap: t.spacing.md },
-  resultTitle: { fontSize: 28, lineHeight: 32, fontWeight: '900' as const, letterSpacing: 1 },
+  resultTitle: { fontSize: 28, lineHeight: 32, ...displayText(t), letterSpacing: 1 },
   kv: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, gap: t.spacing.md },
   badge: { alignSelf: 'flex-start' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.pill, backgroundColor: t.colors.primarySoft },
   centerCol: { alignItems: 'center' as const, gap: t.spacing.md },
@@ -179,11 +178,8 @@ export function RacingScreen() {
             <Pressable style={styles.round} onPress={close} accessibilityRole="button" accessibilityLabel={t('games.racing.close')}>
               <Icon name="close" size={22} color={colors.onAccent} />
             </Pressable>
-            <View style={styles.headerText}>
-              <Text variant="heading" numberOfLines={1} adjustsFontSizeToFit>{t('games.racing.name')}</Text>
-              <Text variant="caption" tone="secondary">{t('games.racing.practiceTitle')}</Text>
-            </View>
           </View>
+          <LookBanner title={t('games.racing.name')} subtitle={t('games.racing.practiceTitle')} />
           <View style={styles.note}>
             <Text variant="caption" tone="secondary">{t('games.racing.practiceNote')}</Text>
             <Text variant="caption" tone="muted">{t('games.racing.multiplayerSoon')}</Text>

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { Text } from '@/shared/components';
 
 import { formatLapTime } from '../engine/best';
@@ -10,19 +10,19 @@ import { Minimap } from './Minimap';
 import type { RacingHudFrame } from './RacingStage';
 
 const createStyles = (t: Theme) => ({
-  pill: { alignItems: 'center' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, backgroundColor: t.colors.overlay, gap: 1 },
+  pill: { alignItems: 'center' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, borderBottomWidth: 4, borderBottomColor: t.colors.primary, backgroundColor: t.colors.overlay, gap: 1 },
   light: { color: t.colors.onAccent },
-  big: { color: t.colors.onAccent, fontSize: 26, lineHeight: 30, fontWeight: '900' as const, fontVariant: ['tabular-nums' as const] },
-  time: { color: t.colors.onAccent, fontSize: 18, lineHeight: 22, fontWeight: '800' as const, fontVariant: ['tabular-nums' as const] },
+  big: { color: t.colors.onAccent, fontSize: 26, lineHeight: 30, ...displayText(t), fontVariant: ['tabular-nums' as const] },
+  time: { color: t.colors.onAccent, fontSize: 18, lineHeight: 22, ...displayText(t), fontVariant: ['tabular-nums' as const] },
   center: { position: 'absolute' as const, left: 0, right: 0, alignItems: 'center' as const },
-  count: { color: t.colors.onAccent, fontSize: 96, lineHeight: 104, fontWeight: '900' as const },
-  go: { color: t.colors.primary, fontSize: 72, lineHeight: 80, fontWeight: '900' as const },
+  count: { color: t.colors.onAccent, fontSize: 96, lineHeight: 104, ...displayText(t) },
+  go: { color: t.colors.primary, fontSize: 72, lineHeight: 80, ...displayText(t) },
   banner: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, backgroundColor: t.colors.overlay },
-  bannerText: { color: t.colors.warning, fontSize: 22, lineHeight: 26, fontWeight: '900' as const, letterSpacing: 1 },
-  danger: { color: t.colors.danger, fontSize: 26, lineHeight: 30, fontWeight: '900' as const, letterSpacing: 2 },
+  bannerText: { color: t.colors.warning, fontSize: 22, lineHeight: 26, ...displayText(t), letterSpacing: 1 },
+  danger: { color: t.colors.danger, fontSize: 26, lineHeight: 30, ...displayText(t), letterSpacing: 2 },
   map: { borderRadius: t.radius.md, backgroundColor: t.colors.overlay, padding: 2 },
-  speedo: { alignItems: 'center' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, backgroundColor: t.colors.overlay, minWidth: 116 },
-  kmh: { color: t.colors.onAccent, fontSize: 40, lineHeight: 44, fontWeight: '900' as const, fontVariant: ['tabular-nums' as const] },
+  speedo: { alignItems: 'center' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, borderBottomWidth: 4, borderBottomColor: t.colors.primary, backgroundColor: t.colors.overlay, minWidth: 116 },
+  kmh: { color: t.colors.onAccent, fontSize: 40, lineHeight: 44, ...displayText(t), fontVariant: ['tabular-nums' as const] },
   bar: { width: 100, height: 8, borderRadius: 4, backgroundColor: t.colors.border, overflow: 'hidden' as const, marginTop: 4 },
   fill: { height: 8, borderRadius: 4 },
 });

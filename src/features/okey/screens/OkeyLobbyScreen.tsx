@@ -4,9 +4,10 @@ import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
+import { GameLookHeader } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
 import { useCurrentUserId, useMyProfile } from '@/features/account/public';
-import { Badge, Button, Card, Chip, EmptyState, Notice, Screen, SectionHeader, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
+import { Badge, Button, Card, Chip, EmptyState, LookBanner, Notice, Screen, SectionHeader, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
 
 import { supabase } from '@/services/supabase/client';
 
@@ -128,7 +129,9 @@ export function OkeyLobbyScreen() {
   );
 
   return (
-    <Screen title={t('okey.title')} subtitle={t('okey.subtitle')}>
+    <Screen>
+      <GameLookHeader />
+      <LookBanner title={t('okey.title')} subtitle={t('okey.subtitle')} />
       <View style={styles.cards}>
         {(['classic', 'e101'] as const).map((m) => (
           <Pressable key={m} accessibilityRole="button" accessibilityState={{ selected: config.mode === m }} onPress={() => setConfig(makeConfig(m, config))} style={[styles.mode, config.mode === m && styles.modeOn]}>

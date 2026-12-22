@@ -1,13 +1,13 @@
 import { Pressable, View } from 'react-native';
 
-import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Badge, Icon, Text, type IconName } from '@/shared/components';
+import { useStyles, useTheme, type GameLook, type Theme } from '@/core/theme';
+import { Badge, Icon, LookArt, Text, type IconName } from '@/shared/components';
 
 const createStyles = (t: Theme) => ({
   card: { borderRadius: t.radius.xl, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, overflow: 'hidden' as const },
   cover: { height: 96, alignItems: 'center' as const, justifyContent: 'center' as const },
-  faint: { position: 'absolute' as const, right: -8, bottom: -14, opacity: 0.16 },
-  badge: { position: 'absolute' as const, top: 10, left: 10 },
+  glyph: { position: 'absolute' as const, left: 10, bottom: 10, width: 44, height: 44, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const },
+  badge: { position: 'absolute' as const, top: 10, left: 10, borderRadius: t.radius.pill, backgroundColor: t.colors.background },
   body: { padding: 12, gap: 3 },
   line: { minHeight: 36 },
 });
@@ -16,10 +16,8 @@ interface GameCoverCardProps {
   title: string;
   subtitle: string;
   icon: IconName;
-  /** Cover colour: one of the theme's earth tones or a block colour, never a raw hex. */
-  color: string;
-  /** Glyph colour on the cover. */
-  ink: string;
+  /** The game's look: its artwork and colours make the cover. Null (a game this version does not know): a plain block. */
+  look: GameLook | null;
   /** Live badge on the cover (for example "2 open rooms"). */
   badge?: string;
   width: number;
@@ -27,16 +25,18 @@ interface GameCoverCardProps {
 }
 
 /** One game of the games home grid: a coloured cover with the glyph and an optional live badge, then name and one line. */
-export function GameCoverCard({ title, subtitle, icon, color, ink, badge, width, onPress }: GameCoverCardProps) {
+export function GameCoverCard({ title, subtitle, icon, look, badge, width, onPress }: GameCoverCardProps) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
+  const color = look?.colors.header ?? colors.feature;
+  const ink = look?.colors.onHeader ?? colors.onFeature;
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} style={({ pressed }) => [styles.card, { width, opacity: pressed ? 0.88 : 1 }]}>
       <View style={[styles.cover, { backgroundColor: color }]}>
-        <View style={styles.faint} pointerEvents="none">
-          <Icon name={icon} size={92} color={ink} />
+        <LookArt look={look} />
+        <View style={[styles.glyph, { backgroundColor: color }]}>
+          <Icon name={icon} size={28} color={ink} />
         </View>
-        <Icon name={icon} size={38} color={ink} />
         {badge ? (
           <View style={styles.badge}>
             <Badge label={badge} tone="live" dot />

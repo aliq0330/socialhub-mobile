@@ -13,6 +13,7 @@ import { PhoneGamesEntry } from '../components/PhoneGamesEntry';
 import { RoomRow } from '../components/RoomRow';
 import { EMPTY_FILTER, filterGames, type GameFilter } from '../engine/discovery';
 import { GAME_CATEGORIES } from '../engine/types';
+import { gameLook } from '../games/looks';
 import { useFriendsPlaying, useGameAction, useGameCatalog, useGameInvites, useMyRooms, useOpenRooms } from '../hooks/gameQueries';
 import { CATEGORY_LABEL, gameName, gameTexts, personName } from '../labels';
 import { gamesService } from '../services';
@@ -48,11 +49,10 @@ function extraMatches(search: string, t: Translate): { okey: boolean; nightfall:
 /** Okey and NIGHTFALL sit in the same grid as the catalogue games. */
 function ExtraGames({ width, show }: { width: number; show: { okey: boolean; nightfall: boolean } }) {
   const t = useT();
-  const { colors } = useTheme();
   return (
     <>
-      {show.okey ? <GameCoverCard width={width} title={t('okey.card.title')} subtitle={t('okey.card.subtitle')} icon="game-controller-outline" color={colors.lobby} ink={colors.onLobby} onPress={() => router.push(ROUTES.okey)} /> : null}
-      {show.nightfall ? <GameCoverCard width={width} title={t('nightfall.card.title')} subtitle={t('nightfall.card.subtitle')} icon="flash-outline" color={colors.slate} ink={colors.slateAccent} onPress={() => router.push(ROUTES.gameSolo('nightfall'))} /> : null}
+      {show.okey ? <GameCoverCard width={width} title={t('okey.card.title')} subtitle={t('okey.card.subtitle')} icon="game-controller-outline" look={gameLook('okey')} onPress={() => router.push(ROUTES.okey)} /> : null}
+      {show.nightfall ? <GameCoverCard width={width} title={t('nightfall.card.title')} subtitle={t('nightfall.card.subtitle')} icon="flash-outline" look={gameLook('nightfall')} onPress={() => router.push(ROUTES.gameSolo('nightfall'))} /> : null}
     </>
   );
 }
@@ -243,8 +243,7 @@ export function GamesHomeScreen() {
                 title={x.name}
                 subtitle={t('games.card.players', { count: g.maxPlayers, range })}
                 icon={g.icon as IconName}
-                color={colors.accents[Math.max(0, GAME_CATEGORIES.indexOf(g.category)) % colors.accents.length] ?? colors.primary}
-                ink={colors.onAccent}
+                look={gameLook(g.id)}
                 badge={g.openRooms > 0 ? t('games.card.openRooms', { count: g.openRooms }) : undefined}
                 onPress={() => router.push(ROUTES.gameDetail(g.id))}
               />

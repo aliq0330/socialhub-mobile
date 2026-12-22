@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { useCurrentUserId } from '@/features/account/public';
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
+import { GameLookProvider, useStyles, type Theme } from '@/core/theme';
 import { Button, EmptyState, Notice, Screen, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
@@ -12,6 +12,7 @@ import { ConnectionBadge } from '../components/ConnectionBadge';
 import { LobbyView } from '../components/LobbyView';
 import { ResultsView } from '../components/ResultsView';
 import { roomScreen } from '../engine/lifecycle';
+import { gameLook } from '../games/looks';
 import { gameRegistry } from '../games/registry';
 import { useGameRoom } from '../hooks/useGameRoom';
 import { useRoomCommand } from '../hooks/useRoomCommand';
@@ -69,13 +70,17 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
 
   const subtitle = screen === 'playing' && session ? `${gameName(snap.room.gameId)} · ${t('games.play.round', { round: session.round })}` : gameName(snap.room.gameId);
   const module = gameRegistry.get(snap.room.gameId)?.module;
+  // Lobby, play and results are drawn in the game's own look (docs/GAME-LOOKS.md); the messages around a closed room stay the app's.
+  const look = gameLook(snap.room.gameId);
 
-  // A full-screen game (the 3D race) owns the whole screen while it runs: no header, no scroll view around it.
+  // A full-screen game owns the whole screen while it runs: no header, no scroll view around it.
   if (module?.fullScreen && screen === 'playing' && session && joined) {
     return (
       <>
         <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
-        <module.View snapshot={snap} session={session} me={me} playing={playing} offset={room.offset} act={room.act} pending={room.pendingAction} onLeave={leave} />
+        <GameLookProvider look={look}>
+          <module.View snapshot={snap} session={session} me={me} playing={playing} offset={room.offset} act={room.act} pending={room.pendingAction} onLeave={leave} connection={room.realtime} />
+        </GameLookProvider>
       </>
     );
   }
@@ -98,7 +103,9 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
     return (
       <>
         <Stack.Screen options={{ headerShown: false }} />
-        <LobbyView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} onLeave={leave} offset={room.offset} Extra={module?.Lobby} PlayerTag={module?.PlayerTag} error={cmd.error} connection={room.realtime} />
+        <GameLookProvider look={look}>
+          <LobbyView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} onLeave={leave} offset={room.offset} Extra={module?.Lobby} PlayerTag={module?.PlayerTag} error={cmd.error} connection={room.realtime} />
+        </GameLookProvider>
       </>
     );
   } else if (screen === 'playing' && session) {
@@ -114,7 +121,9 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
     return (
       <>
         <Stack.Screen options={{ headerShown: false }} />
-        <ResultsView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} Extra={module?.Results} />
+        <GameLookProvider look={look}>
+          <ResultsView snapshot={snap} me={me} run={cmd.run} busy={cmd.busy} Extra={module?.Results} />
+        </GameLookProvider>
       </>
     );
   } else {

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { ActionMenu, Avatar, Button, Card, Icon, Notice, Sheet, Text } from '@/shared/components';
+import { ActionMenu, Avatar, Button, Card, Icon, LookArt, Notice, Sheet, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { GAME_MANIFESTS, sanitizeSettings } from '../engine/catalog';
@@ -23,9 +23,10 @@ import { SettingsForm } from './SettingsForm';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
-  header: { backgroundColor: t.colors.lobby, paddingHorizontal: 12, paddingBottom: 22, gap: 14 },
+  header: { backgroundColor: t.colors.lobby, overflow: 'hidden' as const, paddingHorizontal: 12, paddingBottom: 22, gap: 14 },
   topRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   topTitle: { flex: 1 },
+  live: { borderRadius: t.radius.pill, backgroundColor: t.colors.background },
   titleBlock: { paddingHorizontal: 8, gap: 6 },
   codeBox: { marginHorizontal: 8, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: t.radius.button, backgroundColor: t.colors.lobbyWell },
   codeText: { flex: 1, gap: 2 },
@@ -150,12 +151,13 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   return (
     <View style={styles.root}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
+        <LookArt quiet />
         <View style={styles.topRow}>
           <Pressable accessibilityRole="button" accessibilityLabel={t('games.lobby.leave')} onPress={onLeave} style={styles.iconHit}>
             <Icon name="chevron-left" size={22} color={colors.onLobby} />
           </Pressable>
           <Text variant="subheading" style={[styles.topTitle, { color: colors.onLobby, fontSize: 15, lineHeight: 20 }]} numberOfLines={1}>{texts.name}</Text>
-          {connection ? <ConnectionBadge status={connection} /> : null}
+          {connection ? <View style={styles.live}><ConnectionBadge status={connection} /></View> : null}
           {lobby.isHost ? (
             <Pressable accessibilityRole="button" accessibilityLabel={t('games.lobby.settings')} onPress={() => { setSaved(false); setEditing((v) => !v); }} style={styles.iconHit}>
               <Icon name="sliders" size={22} color={colors.onLobby} />

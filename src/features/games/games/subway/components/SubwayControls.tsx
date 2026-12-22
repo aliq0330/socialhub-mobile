@@ -24,7 +24,7 @@ const createStyles = (t: Theme) => ({
   cluster: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: t.spacing.sm },
   column: { alignItems: 'flex-end' as const, gap: t.spacing.sm },
   small: { flexDirection: 'row' as const, gap: t.spacing.sm },
-  button: { alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 2, borderColor: t.colors.border, gap: 2 },
+  button: { alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 2, borderColor: t.colors.primary, gap: 2 },
   buttonDown: { backgroundColor: t.colors.primary, borderColor: t.colors.primary },
   label: { fontWeight: '800' as const },
 });

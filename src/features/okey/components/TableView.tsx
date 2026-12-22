@@ -447,7 +447,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
 function ActionButton({ label, icon, enabled, onPress }: { label: string; icon?: 'albums-outline' | 'copy-outline'; enabled: boolean; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !enabled }} disabled={!enabled} onPress={onPress} style={[styles.act, enabled ? styles.actOn : styles.actOff]}>
-      {icon ? <Icon name={icon} size={14} color={enabled ? '#16324A' : '#6F8798'} /> : null}
+      {icon ? <Icon name={icon} size={14} color={enabled ? '#2B1A05' : '#DCC49A'} /> : null}
       <Text variant="caption" numberOfLines={2} style={[styles.actText, !enabled && styles.actTextOff]}>{label}</Text>
     </Pressable>
   );
@@ -511,20 +511,20 @@ const styles = StyleSheet.create({
   badgeFold: { backgroundColor: '#A8342F' },
   badgeText: { color: TABLE_ART.text, fontSize: 9, lineHeight: 12, fontWeight: '700' },
   hint: { justifyContent: 'flex-end', gap: 1 },
-  hintText: { color: TABLE_ART.text, textAlign: 'center', fontSize: 10, lineHeight: 13, backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden' },
-  limitText: { color: TABLE_ART.turn, textAlign: 'center', fontSize: 10, lineHeight: 13, fontWeight: '700', backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden' },
+  hintText: { color: TABLE_ART.text, textAlign: 'center', fontSize: 10, lineHeight: 13, backgroundColor: 'rgba(34,20,11,0.7)', paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden' },
+  limitText: { color: TABLE_ART.turn, textAlign: 'center', fontSize: 10, lineHeight: 13, fontWeight: '700', backgroundColor: 'rgba(34,20,11,0.7)', paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden' },
   badge3d: { position: 'absolute', minWidth: 18, paddingHorizontal: 4, borderRadius: 9, backgroundColor: TABLE_ART.rim, alignItems: 'center' },
-  pile3d: { position: 'absolute', minWidth: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(8,24,38,0.75)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
-  pileCount: { position: 'absolute', alignSelf: 'center', top: '35%', minWidth: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(8,24,38,0.75)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
-  timer: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 9, backgroundColor: 'rgba(8,24,38,0.7)', paddingHorizontal: 6 },
+  pile3d: { position: 'absolute', minWidth: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(34,20,11,0.75)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
+  pileCount: { position: 'absolute', alignSelf: 'center', top: '35%', minWidth: 22, height: 22, borderRadius: 11, backgroundColor: 'rgba(34,20,11,0.75)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
+  timer: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 9, backgroundColor: 'rgba(34,20,11,0.7)', paddingHorizontal: 6 },
   timerTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.15)', overflow: 'hidden' },
   timerFill: { height: 6, borderRadius: 3 },
   actions101: { gap: 6, justifyContent: 'flex-start' },
   act: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 32, flexGrow: 1, flexShrink: 1, borderRadius: 8, paddingHorizontal: 4, borderWidth: 1 },
   actOn: { backgroundColor: '#F3F0E6', borderColor: '#FFFFFF' },
-  actOff: { backgroundColor: 'rgba(120,150,170,0.45)', borderColor: 'rgba(255,255,255,0.18)' },
-  actText: { color: '#16324A', fontWeight: '800', fontSize: 11, lineHeight: 13, textAlign: 'center', flexShrink: 1 },
-  actTextOff: { color: '#6F8798' },
+  actOff: { backgroundColor: 'rgba(74,47,24,0.7)', borderColor: 'rgba(255,255,255,0.18)' },
+  actText: { color: '#2B1A05', fontWeight: '800', fontSize: 11, lineHeight: 13, textAlign: 'center', flexShrink: 1 },
+  actTextOff: { color: '#DCC49A' },
   pill: { alignItems: 'center', justifyContent: 'center', borderRadius: 12, borderWidth: 1.5 },
   pillBlue: { backgroundColor: '#1F4E8C', borderColor: '#7FB0F0' },
   pillRed: { backgroundColor: '#A8342F', borderColor: '#F09A96' },

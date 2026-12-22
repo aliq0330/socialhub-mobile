@@ -3,7 +3,7 @@ import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { Icon, Text } from '@/shared/components';
 
 import { clockText, useNightfallHud, type HudFrame } from '../client/hud.ts';
@@ -20,13 +20,13 @@ import { WEAPONS, isWeaponId } from '../engine/weapons.ts';
  * bar with ammo, and the round-end banner. Reads the frame the stage writes ten times a second.
  */
 const createStyles = (t: Theme) => ({
-  pill: { paddingHorizontal: t.spacing.md, paddingVertical: 4, borderRadius: t.radius.md, backgroundColor: t.colors.overlay, alignItems: 'center' as const },
+  pill: { paddingHorizontal: t.spacing.md, paddingVertical: 4, borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.borderStrong, backgroundColor: t.colors.overlay, alignItems: 'center' as const },
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm },
   light: { color: t.colors.onHud },
   dim: { color: t.colors.onHud, opacity: 0.7 },
-  num: { color: t.colors.onHud, fontWeight: '900' as const, fontVariant: ['tabular-nums' as const] },
-  big: { color: t.colors.onHud, fontSize: 22, lineHeight: 26, fontWeight: '900' as const, fontVariant: ['tabular-nums' as const] },
-  timer: { color: t.colors.onHud, fontSize: 20, lineHeight: 24, fontWeight: '900' as const, fontVariant: ['tabular-nums' as const], minWidth: 54, textAlign: 'center' as const },
+  num: { color: t.colors.onHud, ...displayText(t), fontVariant: ['tabular-nums' as const] },
+  big: { color: t.colors.onHud, fontSize: 22, lineHeight: 26, ...displayText(t), fontVariant: ['tabular-nums' as const] },
+  timer: { color: t.colors.onHud, fontSize: 20, lineHeight: 24, ...displayText(t), fontVariant: ['tabular-nums' as const], minWidth: 54, textAlign: 'center' as const },
   danger: { color: t.colors.danger },
   att: { color: t.colors.warning },
   def: { color: t.colors.info },
@@ -37,7 +37,7 @@ const createStyles = (t: Theme) => ({
   slot: { paddingHorizontal: t.spacing.sm, paddingVertical: 3, borderRadius: t.radius.sm, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: 'transparent' },
   slotOn: { borderColor: t.colors.primary },
   banner: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, borderRadius: t.radius.lg, backgroundColor: t.colors.overlay, alignItems: 'center' as const, gap: 2 },
-  bannerText: { color: t.colors.onHud, fontSize: 20, lineHeight: 24, fontWeight: '900' as const, textAlign: 'center' as const },
+  bannerText: { color: t.colors.onHud, fontSize: 20, lineHeight: 24, ...displayText(t), textAlign: 'center' as const },
   scope: { position: 'absolute' as const, backgroundColor: t.colors.background },
 });
 

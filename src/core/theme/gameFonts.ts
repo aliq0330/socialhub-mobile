@@ -1,0 +1,12 @@
+import type { LookFont } from './gameLook';
+
+/** The display typeface files of the game looks (SIL OFL 1.1, assets/fonts/games/THIRD_PARTY.md). Only the open game's file is loaded. */
+export const GAME_FONTS: Readonly<Record<LookFont, number>> = {
+  Righteous_400Regular: require('../../../assets/fonts/games/Righteous_400Regular.ttf') as number,
+  ReemKufi_700Bold: require('../../../assets/fonts/games/ReemKufi_700Bold.ttf') as number,
+  PatrickHand_400Regular: require('../../../assets/fonts/games/PatrickHand_400Regular.ttf') as number,
+  Overpass_800ExtraBold: require('../../../assets/fonts/games/Overpass_800ExtraBold.ttf') as number,
+  BarlowCondensed_800ExtraBold_Italic: require('../../../assets/fonts/games/BarlowCondensed_800ExtraBold_Italic.ttf') as number,
+  YesevaOne_400Regular: require('../../../assets/fonts/games/YesevaOne_400Regular.ttf') as number,
+  SairaStencilOne_400Regular: require('../../../assets/fonts/games/SairaStencilOne_400Regular.ttf') as number,
+};

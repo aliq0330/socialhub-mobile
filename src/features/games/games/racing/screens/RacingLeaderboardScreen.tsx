@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { formatDateTime, formatNumber, useT, useTDynamic } from '@/core/i18n';
+import { GameLookHeader } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
 import { Avatar, Card, Chip, ListItem, LoadingState, Notice, Screen, Text } from '@/shared/components';
 
@@ -37,8 +38,8 @@ export function RacingLeaderboardScreen({ initial, initialTab }: { initial?: { t
   const [key, setKey] = useState<RacingBoardKey>(() => racingBoardKey(initial ?? {}));
   const [period, setPeriod] = useState<RacingPeriod>('week');
 
-  if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
-  if (!me) return <Screen><Notice tone="info" message={t('games.racingRoom.board.signIn')} /></Screen>;
+  if (gamesService.source === 'unavailable') return <Screen><GameLookHeader /><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
+  if (!me) return <Screen><GameLookHeader /><Notice tone="info" message={t('games.racingRoom.board.signIn')} /></Screen>;
 
   const PERIOD_LABEL: Record<RacingPeriod, string> = {
     day: t('games.racingRoom.board.day'),
@@ -48,6 +49,7 @@ export function RacingLeaderboardScreen({ initial, initialTab }: { initial?: { t
   };
   return (
     <Screen>
+      <GameLookHeader />
       <View style={styles.gap}>
         <View style={styles.chips}>
           <Chip label={t('games.racingRoom.board.tabBoard')} icon="trophy-outline" selected={tab === 'board'} onPress={() => setTab('board')} />
