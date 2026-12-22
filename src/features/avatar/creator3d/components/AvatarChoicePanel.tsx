@@ -62,7 +62,7 @@ function Tile({ label, colour, selected, onPress }: { label: string; colour: str
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected }} onPress={onPress} style={[styles.tile, selected && styles.tileOn]}>
       {/* the colour is data (it describes the garment), not a theme colour */}
       <View style={[styles.square, { backgroundColor: colour }]} />
-      <Text variant="captionStrong" numberOfLines={1} style={{ fontSize: 11 }}>
+      <Text variant="captionStrong" numberOfLines={2} style={{ fontSize: 11, lineHeight: 14, textAlign: 'center' }}>
         {label}
       </Text>
     </Pressable>
