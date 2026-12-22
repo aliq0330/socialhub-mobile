@@ -249,6 +249,7 @@ Also in PROJECT_PROGRESS.md section 10bn.
 | Bots and training range | `node --test` (`engine/__tests__/bots.test.ts`, 18 tests): protocol, walk graph, shopping limits, bot room fill/start/level/join/back-to-lobby, hard beats easy on both sides, training range rules (start, free buy, target respawn, no round end, closing) | pass |
 | Bots and range on the real server code | local build of `server/nightfall` (esbuild bundle) and a WebSocket client: `solo` training → `match` with `mode: training`, 8 bots in the roster, 360 snapshots in 12 s; `solo` bots/hard → lobby `mode: bots, level: hard`, ready, match after the 5 s countdown with 7 bots | works (local, no phone) |
 | Blue hour look (2026-12-22) | web export + Playwright (Turkish) against a local server: menu scene, loadout, training range (buy, aim, hits, headshots, streak), a match against hard bots (damage, death, spectating, next round) | works, no page errors; desktop software rendering, not a performance figure |
+| Maps Red Bazaar and Glacier Base (2026-12-22) | `NF_MAP=bazaar` / `glacier` `live-match.mjs 4 2 22` (4 separate clients, local server, one drops and rejoins); `maps.test.ts`; web export + Playwright (Turkish): picker, bot room, match on both maps; old app with new server and new app with old server | both matches 7/7 PASS (9.8 min each, 7-0 and 7-1); no page errors; desktop software rendering |
 | Phone (Expo Go) | – | **not done** |
 | Render deployment | – | **not done** (needs the owner's Render account, §"Deploying on Render" in NIGHTFALL-SERVER.md) |
 
