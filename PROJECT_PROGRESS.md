@@ -1170,7 +1170,21 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1557/1557**; `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (329 uyarı). **Görsel:** her parça ve 20 kombin beş klipte; ayrıca web sürümünde gerçek Karakter ekranında tıklanarak giydirildi (iki beden, eski kazaklar ve montla birlikte), konsolda hata yok.
 - **Doğrulanmadı:** telefon / Expo Go (sıkıştırılmış ağlar ve kesme resimleri dahil), kalabalık odada kare hızı, ilk güncellemenin indirme süresi, "CC BY" yazıp sürüm belirtmeyen dosyaların sürümü. **Bilinen sınırlar:** etek otururken bacakla gerilir, uzun saç sallanmaz, kısa kolda kol çok açılınca koltuk altında ince ten izi görülebilir.
 
+## 10cd. Yeni yüz denemesi: 1 erkek + 1 kadın (2026-12-22, dal `claude/charming-cori-ohe2kl`, sahibin isteği: "karekterlere farklı bir yüz yapabilir miyiz meshy de sadece yüz mesela erkek için 4/5 farklı yüz kadın içinde ... bedenleri aynı olsa")
+- **Durum:** `IN_PROGRESS`, yalnız deneme: iki yüz üretildi ve sahibe gösterildi. **Uygulamaya bağlı değil**, `assets/` ve `src/` değişmedi, PR yok. Sahibin onayı bekleniyor.
+- **Yöntem:** yüz, mevcut kafanın ön kısmının sık örgülü bir parçası; kenarı bedenin kendi köşelerinde. Kafatası, kulak, boyun, saç, beden, iskelet, klipler ve kıyafet maskeleri değişmez. Araç ve açıklama: `tools/avatars/faces/README.md`; çıktılar `tools/avatars/faces/pilot/`.
+- **Meshy:** bağlayıcı oturuma gelmedi; sahip API anahtarını ortamın gizli bilgilerine kaydetti (`api.meshy.ai`, değeri görülmez). 2 görsel (4'er) + 2 dokusuz model (20'şer) = **48 kredi**, bakiye 656 -> 608. Görev kimlikleri README'de; Meshy kaynakları 3 gün sonra siliyor.
+- **Ölçüm:** parça erkekte 338 -> 7.502, kadında 865 -> 6.707 üçgen; giyinik avatara yaklaşık 6-7 bin üçgen ekler. Yüz başına resim yaklaşık 20 KB.
+- **Görsel kontrol (masaüstü Chromium, yazılım WebGL, uygulamanınkine benzer deneme görüntüleyicisi):** önden, 35 derece, yandan; 20 saçın hepsi; Walking ve Sit_and_Drink. `npx tsc --noEmit` temiz; `npm test` 1557/1557.
+- **Doğrulanmadı / açık:** uygulamanın kendi Karakter ekranı ve telefon; 16 yüz kaydırıcısı ile göz/kaş/dudak renklerinin yeni yüzlerde çalışması (bağlanırken yapılacak); kalabalık odada kare hızı; seçim ekranı, kayıt alanı, çeviriler, testler.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (otuzuncu kayıt)
+- **Görev:** Avatarlar için yeni yüz denemesi, 1 erkek + 1 kadın (bölüm 10cd).
+- **Önemli dosyalar:** `tools/avatars/faces/*`.
+- **Son durum:** deneme; uygulamaya bağlı değil, sahibin onayı bekleniyor. 48 Meshy kredisi harcandı (bakiye 608). **Telefonda denenmedi.**
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (yirmi dokuzuncu kayıt)
 - **Görev:** 80 ücretsiz kıyafet ve saç (bölüm 10cc).
 - **Önemli dosyalar:** `assets/avatars/clothes/*`, `assets/avatars/THIRD_PARTY.md`, `tools/free-clothes/*`, `src/features/avatar/creator3d/{engine/types.ts,engine/clothes.ts,runtime/avatarAssets.ts,runtime/avatarRig.ts,runtime/bodyMask.ts,runtime/textureUse.ts,components/AvatarChoicePanel.tsx,__tests__/avatars.test.ts}`, çeviriler, `tools/garment-studio/src/import/registry.ts`, `RULES.md` M.3/M.5, `docs/AVATAR-CREATOR.md`.
