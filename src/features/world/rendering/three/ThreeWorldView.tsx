@@ -483,6 +483,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             if (hiddenBehind(camera.position, tmp, space.solids)) continue;
             tmp.project(camera);
             if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.1 || Math.abs(tmp.y) > 1.1) continue;
+            if ((-tmp.y * 0.5 + 0.5) * p.height - 14 < (p.topEdge ?? 0)) continue;
             nextSigns.push({ id: sign.id, x: (tmp.x * 0.5 + 0.5) * p.width, y: (-tmp.y * 0.5 + 0.5) * p.height, text: signText(sign.id) });
           }
           const signSig = nextSigns.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.text}`).join('|');

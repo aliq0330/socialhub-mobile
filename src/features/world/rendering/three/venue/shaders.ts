@@ -252,6 +252,10 @@ vec3 bump(vec3 n, vec2 m) {
 #endif
 
 void main() {
+  #if defined(CUT) || defined(WIND)
+    // a plant right before the camera dissolves, leaves and branches alike, so it never fills the screen
+    if (smoothstep(0.9, 2.2, distance(vW, cameraPosition)) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
+  #endif
   vec3 n = normalize(vN);
   #ifndef CUT
     if (!gl_FrontFacing) n = -n; // a leaf is lit the same from both sides
@@ -262,8 +266,6 @@ void main() {
     vec3 d = texture2D(uDetail, vUv).rgb;
     #ifdef CUT
       if (d.b < 0.38) discard;
-      // leaves right before the camera dissolve, so a branch never fills the screen
-      if (smoothstep(1.0, 3.4, distance(vW, cameraPosition)) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
       rough = 0.75;
     #else
       rough = d.b;

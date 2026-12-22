@@ -95,7 +95,8 @@ export function computeCamera(self: { x: number; z: number }, yaw: number, zoom:
   const cz = self.z - fz * dist;
   return {
     position: toScene(cx, cz, y0 + height),
-    target: toScene(self.x + fx * 1.4, self.z + fz * 1.4, y0 + 1.0),
+    // portrait: the player stands a little below the middle, so the venue fills the picture and not its floor
+    target: toScene(self.x + fx * 1.4, self.z + fz * 1.4, y0 + (options.landscape ? 1.1 : 1.55)),
     fov: options.landscape ? LANDSCAPE_FOV : PORTRAIT_FOV,
   };
 }

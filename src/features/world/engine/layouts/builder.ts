@@ -54,11 +54,20 @@ export function round(id: string, x: number, z: number, radius: number, count: n
   }), zoneId, true);
 }
 
-export function spawnRing(cx: number, cz: number, radius: number, count: number): SpawnPoint[] {
-  return Array.from({ length: count }, (_, i) => {
-    const a = (i / count) * Math.PI * 2;
-    return { x: cx + Math.sin(a) * radius, z: cz + Math.cos(a) * radius, rot: a + Math.PI };
-  });
+/**
+ * Where people come in: `rows` rows of `cols` places around (x, z), all looking the way `rot` points (0 = toward +z), nearest the middle first. The venue is laid out so that
+ * the follow camera has its full length behind every one of them.
+ */
+export function spawnRows(x: number, z: number, cols: number, rows: number, rot = 0, gap = 1.2): SpawnPoint[] {
+  const out: Array<SpawnPoint & { d: number }> = [];
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      const side = (c - (cols - 1) / 2) * gap;
+      const back = (r - (rows - 1) / 2) * gap;
+      out.push({ x: x + Math.cos(rot) * side - Math.sin(rot) * back, z: z - Math.sin(rot) * side - Math.cos(rot) * back, rot, d: Math.abs(side) + r * 0.1 });
+    }
+  }
+  return out.sort((a, b) => a.d - b.d).map((s) => ({ x: s.x, z: s.z, rot: s.rot }));
 }
 
 export interface LayoutInput {

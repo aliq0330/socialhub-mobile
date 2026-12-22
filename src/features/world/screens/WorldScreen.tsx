@@ -172,8 +172,15 @@ export function WorldScreen({ roomId }: { roomId: string }) {
     setPitch((p) => tiltPitch(p, dy));
   }, []);
   const zoomCamera = useCallback((ratio: number) => setZoom((z) => pinchZoom(z, ratio)), []);
+  // The view starts, and is reset, behind the player: they come in looking at what the venue is about.
+  const facing = useRef(0);
+  facing.current = frame?.self.rot ?? 0;
+  const inRoom = frame ? roomId : null;
+  useEffect(() => {
+    if (inRoom) setYaw(facing.current);
+  }, [inRoom]);
   const resetCamera = useCallback(() => {
-    setYaw(0);
+    setYaw(facing.current);
     setPitch(0);
     setZoom(1);
   }, []);

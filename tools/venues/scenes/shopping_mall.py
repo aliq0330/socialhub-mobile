@@ -210,15 +210,20 @@ def build(layouts):
                 S.lathe('gold', s * 17.0, y, z, [(.2, 0), (.3, .3), (.28, .5)], 16), S.prop('plantbush', s * 17.0, z, z * 30, y + .42, s=1.2)
 
     # ---- fountain and planted islands
-    S.prop('fountainb', 0, -7, 0, s=.74), S.solid_box(0, -7, 3.2, 2.2), S.solid_box(0, -7, 2.2, 3.2), S.solid_box(0, -7, 2.8, 2.8)
-    S.effect('water', 0, .93, -7, 3.35, 1, 3.35, v=1, c='#9cc4c8', c2='#5b97a0'), S.effect('jet', 0, 1.9, -7, 1.2, 1.9)
-    for i in range(6):
-        q = i * math.pi / 3
-        S.effect('jet', 1.1 * math.sin(q), .95, -7 + 1.1 * math.cos(q), .6, .9)
+    S.solid_box(0, -7, 3.6, 2.2), S.solid_box(0, -7, 2.2, 3.6), S.solid_box(0, -7, 3.1, 3.1)
+    S.lathe('slab', 0, 0, -7, [(1.7, 0), (1.7, .08), (1.62, .1), (1.62, .38), (1.8, .42), (1.8, .5), (1.46, .5), (1.44, .3), (0, .3)], 48)
+    S.lathe('gold', 0, 0, -7, [(1.815, .44), (1.815, .475)], 48)
+    S.lathe('slab', 0, 0, -7, [(.34, .3), (.3, .5), (.17, .72), (.14, 1.02), (.24, 1.14), (.66, 1.24), (.92, 1.4), (.95, 1.45), (.89, 1.45), (.6, 1.3), (0, 1.28)], 40)
+    S.lathe('gold', 0, 0, -7, [(.11, 1.28), (.07, 1.5), (.09, 1.56), (.045, 1.72), (.0, 1.73)], 18)
+    S.lathe('glow', 0, .0, -7, [(1.69, .015), (1.69, .045)], 48, tint=WARM, alpha=g2a(4), lm=False)
+    S.effect('water', 0, .43, -7, 2.9, 1, 2.9, v=1, c='#9cc4c8', c2='#5b97a0'), S.effect('water', 0, 1.41, -7, 1.76, 1, 1.76, v=1, c='#a8ccd0', c2='#6aa4ac'), S.effect('jet', 0, 1.7, -7, .7, 1.1)
+    for i in range(8):
+        q = i * math.pi / 4
+        S.effect('jet', 1.2 * math.sin(q), .43, -7 + 1.2 * math.cos(q), .45, .75)
     for s in (-1, 1):
         for z in (-10.4, -3.2):
             x = s * 7.2
-            S.cyl('slab', x, 0, z, 1.15, .5, 36, bevel=.05), S.disc('soil', x, .47, z, 1.02, 30), S.lathe('wood', x, .0, z, [(1.18, .36), (1.5, .4), (1.5, .46), (1.18, .46)], 36, arc=(0, 360)), S.solid_box(x, z, 2.0, 2.0)
+            S.cyl('slab', x, 0, z, 1.15, .5, 36, bevel=.05), S.disc('soil', x, .52, z, 1.02, 30), S.lathe('wood', x, .0, z, [(1.18, .36), (1.5, .4), (1.5, .46), (1.18, .46)], 36, arc=(0, 360)), S.solid_box(x, z, 2.0, 2.0)
             S.prop('tree_ficus', x, z, z * 50, .45, s=1.15)
             for q in range(5):
                 S.prop(['fern', 'plantbush', 'calathea'][q % 3], x + .68 * math.sin(q * 1.26), z + .68 * math.cos(q * 1.26), q * 70, .46, s=.75)

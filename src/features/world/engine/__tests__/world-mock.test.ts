@@ -94,13 +94,13 @@ describe('two players in one room (loopback)', () => {
     await s.enter('bob', { roomId: 'room-1' });
     await s.run(500);
     const start = a.getRenderState().self;
-    a.setInput({ dx: 1, dz: 0, run: false });
+    a.setInput({ dx: 0, dz: 1, run: false });
     await s.run(2000);
     a.setInput({ dx: 0, dz: 0, run: false });
     await s.run(600);
     const truth = a.getRenderState().self;
     const seen = s.others('bob').find((p) => p.userId === 'alice')!;
-    assert.ok(truth.x - start.x > 3, 'alice actually walked');
+    assert.ok(truth.z - start.z > 3, 'alice actually walked');
     assert.ok(Math.hypot(seen.x - truth.x, seen.z - truth.z) < 0.3, `bob sees alice ${Math.hypot(seen.x - truth.x, seen.z - truth.z).toFixed(2)} m from the truth`);
     assert.equal(seen.movement, 'idle');
   });

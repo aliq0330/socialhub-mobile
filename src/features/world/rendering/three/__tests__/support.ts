@@ -45,24 +45,30 @@ export function walkableFromSpawn(layout: WorldLayout, step = 0.1): Array<[numbe
   const b = layout.bounds;
   const cols = Math.round((b.maxX - b.minX) / step);
   const rows = Math.round((b.maxZ - b.minZ) / step);
-  const seen = new Uint8Array((cols + 2) * (rows + 2));
+  const seen = new Uint8Array((cols + 1) * (rows + 1));
   const spawn = layout.spawnPoints[0]!;
-  const key = (x: number, z: number) => Math.round((z - b.minZ) / step) * cols + Math.round((x - b.minX) / step);
-  const queue: Array<[number, number]> = [[spawn.x, spawn.z]];
-  seen[key(spawn.x, spawn.z)] = 1;
-  for (let i = 0; i < queue.length; i += 1) {
-    const [x, z] = queue[i]!;
-    for (const [dx, dz] of [[step, 0], [-step, 0], [0, step], [0, -step]] as const) {
-      const nx = x + dx;
-      const nz = z + dz;
-      if (nx < b.minX || nx > b.maxX || nz < b.minZ || nz > b.maxZ) continue;
-      const k = key(nx, nz);
-      if (seen[k] || !isWalkable(layout, nx, nz)) continue;
-      seen[k] = 1;
-      queue.push([nx, nz]);
-    }
+  const out: Array<[number, number]> = [];
+  const queue: Array<[number, number]> = [];
+  const visit = (i: number, j: number) => {
+    if (i < 0 || j < 0 || i > cols || j > rows || seen[j * (cols + 1) + i]) return;
+    seen[j * (cols + 1) + i] = 1;
+    const x = b.minX + i * step;
+    const z = b.minZ + j * step;
+    if (!isWalkable(layout, x, z)) return;
+    queue.push([i, j]);
+    out.push([x, z]);
+  };
+  const si = Math.floor((spawn.x - b.minX) / step);
+  const sj = Math.floor((spawn.z - b.minZ) / step);
+  for (const [i, j] of [[si, sj], [si + 1, sj], [si, sj + 1], [si + 1, sj + 1]] as const) visit(i, j);
+  for (let q = 0; q < queue.length; q += 1) {
+    const [i, j] = queue[q]!;
+    visit(i + 1, j);
+    visit(i - 1, j);
+    visit(i, j + 1);
+    visit(i, j - 1);
   }
-  return queue;
+  return out;
 }
 
 export function assertSigns(decor: VenueDecor): void {
