@@ -1177,7 +1177,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Tarih:** 2026-12-22 (yirmi dokuzuncu kayıt)
 - **Görev:** 15 mekânın 3D sahnesi baştan yapıldı; kamera duvarların içinde kalıyor; odalarda yatay ekran (bölüm 10cc).
 - **Önemli dosyalar:** `tools/venues/`, `assets/venues/`, `src/features/world/{rendering/three/venue,rendering/three/camera.ts,rendering/three/ThreeWorldView.tsx,engine/layouts,orientation.ts,screens/WorldScreen.tsx,screens/CreditsScreen.tsx}`, `ASSET_CREDITS.md`, `docs/VENUE-SCENES.md`, `docs/MOBILE-3D-PERFORMANCE.md`, `RULES.md` C.6/C.9/K.
-- **Son durum:** @@RESULT@@ **telefonda denenmedi.**
+- **Son durum:** `tsc` temiz, `npm test` 1485/1485, `i18n:check` ve migration denetimi geçti, lint 0 hata, web dışa aktarımı çalışıyor; 16 sahnenin (parkın akşamı dahil) hepsi masaüstü tarayıcıda dikey ve yatay açılıp görüldü. Güncelleme yaklaşık 48 MB büyür. PR açık, birleştirilmedi; **telefonda denenmedi.**
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi sekizinci kayıt)

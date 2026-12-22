@@ -125,7 +125,7 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   makeLayout({
     venueId: 'festival', width: 56, depth: 44, tier: 'large', capacity: { default: 50, max: 100 }, theme: 'outdoor', walls: false,
     colliders: venueSolids('festival'),
-    spawns: spawnRows(0, -11, 5, 2),
+    spawns: spawnRows(0, -9.4, 2, 3),
     seats: festivalSeats(),
     points: [point('stage', 'stage', 'Main stage', 0, 11.6, 4, 'main-stage'), point('food', 'shop', 'Food trucks', -14, -11, 3, 'food-trucks'), point('gate', 'door', 'Gate', 0, -19.6, 2)],
   }),
