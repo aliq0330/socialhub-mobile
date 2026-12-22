@@ -38,6 +38,8 @@ export function createLocalMatch(input: LocalMatchInput): LocalMatch {
   const people = [me, ...bots.map((b) => b.person)];
   const level = new Map(bots.map((b) => [b.person.id, b.level]));
   const ids = people.map((p) => p.id);
+  /** A game of reflexes has its own clock (`kit/arena`): the referee only waits for its result, and believes the phone (nothing is earned). */
+  const arena = game.arena === true;
   let now = input.now ?? START;
   const startedAt = now;
   let version = 1;
@@ -49,6 +51,7 @@ export function createLocalMatch(input: LocalMatchInput): LocalMatch {
   let asked = 0;
   let answer = false;
   const mine = (): boolean => {
+    if (arena) return true;
     if (clock || !last || last.done) return false;
     if (asked !== version) {
       asked = version;
@@ -59,7 +62,7 @@ export function createLocalMatch(input: LocalMatchInput): LocalMatch {
 
   const run = (move: { actor: string; action: RefAction } | null): string | null => {
     // Without a clock an overdue turn of mine is simply still my turn.
-    const out = referee(game, mine() ? { ...row, deadline: null } : row, move, { now, rand });
+    const out = referee(game, mine() ? { ...row, deadline: null } : row, move, { now, rand, report: arena ? move?.action.result : undefined });
     if (out.step) {
       // Within a phase the others go on thinking: in games where everybody plays at once, one move must not set all of them back to the start.
       if (last?.phase !== out.step.phase || last.round !== out.step.round) waiting.clear();
@@ -130,7 +133,7 @@ export function createLocalMatch(input: LocalMatchInput): LocalMatch {
           id: 'local', gameId: game.id, name: '', visibility: 'private', status: done ? 'completed' : 'in_progress', host: me, hostId: me.id, minPlayers: ids.length, maxPlayers: ids.length,
           allowSpectators: false, settings, source: 'manual', players: ids.length, code: null, venueRoomId: null, createdAt: new Date(startedAt).toISOString(),
         },
-        me: { role: 'player', status: 'joined', isReady: true }, participants, session, results: results(), lobby: { autoStartAt: null, raw: {} },
+        me: { role: 'player', status: 'joined', isReady: true }, participants, session, results: results(), lobby: { autoStartAt: null, raw: { levels: Object.fromEntries(level) } },
       };
     },
   };

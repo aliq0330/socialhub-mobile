@@ -6,6 +6,7 @@ export type BattleSound = 'tap' | 'turn' | 'place' | 'swap' | 'cannon' | 'splash
 export const battleshipKit: KitSpec<BattleSound> = {
   id: 'battleship',
   is3d: false,
+  without: ['confirm'],
   options: [
     { key: 'sea', kind: 'choice', options: ['night', 'dawn', 'sonar'], default: 'night' },
     { key: 'aim', kind: 'choice', options: ['safe', 'quick'], default: 'safe' },

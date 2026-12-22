@@ -6,6 +6,7 @@ export type PoolSound = 'tap' | 'turn' | 'cue' | 'click' | 'rail' | 'pot' | 'cha
 export const poolKit: KitSpec<PoolSound> = {
   id: 'pool',
   is3d: true,
+  without: ['confirm'],
   options: [
     { key: 'cloth', kind: 'choice', options: ['green', 'blue', 'wine', 'slate'], default: 'green' },
     { key: 'wood', kind: 'choice', options: ['walnut', 'ebony', 'white'], default: 'walnut' },

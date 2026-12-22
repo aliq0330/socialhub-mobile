@@ -3,7 +3,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { feel, type Feel } from './feel';
 import { speedFactor, type GameOption, type GameOptions } from './options';
-import { OptionsSheet } from './OptionsSheet';
+import { OptionsSheet, type CommonOption } from './OptionsSheet';
 import { useGameAudio, type GameAudio, type GameSounds } from './useGameAudio';
 import { useGameOptions } from './useGameOptions';
 
@@ -13,6 +13,8 @@ export interface KitSpec<K extends string> {
   options: readonly GameOption[];
   sounds: GameSounds<K>;
   is3d: boolean;
+  /** Shared settings that mean nothing in this game: not shown (`specs.test.ts` checks both ways). */
+  without?: readonly CommonOption[];
 }
 
 export interface MatchKit<K extends string> {
@@ -44,7 +46,7 @@ export function useMatchKit<K extends string>(spec: KitSpec<K>): MatchKit<K> {
       motion: !reduced && !options.calmMotion,
       ms: (normal) => normal * factor,
       openSettings: () => setOpen(true),
-      sheet: <OptionsSheet gameId={spec.id} own={spec.options} is3d={spec.is3d} handle={handle} visible={open} onClose={() => setOpen(false)} />,
+      sheet: <OptionsSheet gameId={spec.id} own={spec.options} is3d={spec.is3d} without={spec.without} handle={handle} visible={open} onClose={() => setOpen(false)} />,
     }),
     [options, audio, reduced, factor, spec, handle, open],
   );

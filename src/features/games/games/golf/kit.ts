@@ -6,6 +6,7 @@ export type GolfSound = 'tap' | 'turn' | 'putt' | 'cup' | 'bump' | 'sand' | 'spl
 export const golfKit: KitSpec<GolfSound> = {
   id: 'golf',
   is3d: true,
+  without: ['speed', 'confirm'],
   options: [
     { key: 'time', kind: 'choice', options: ['day', 'sunset', 'night'], default: 'day' },
     { key: 'wall', kind: 'choice', options: ['wood', 'white', 'candy'], default: 'wood' },

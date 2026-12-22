@@ -81,6 +81,29 @@ describe('game-referee function', () => {
     assert.equal(calls.find((c) => c.name === 'referee_commit')!.body.p_action_id, null);
   });
 
+  it('asks the arena itself how a match of reflexes ended, and never the phone', async () => {
+    const m = { players: [A, B], active: [A, B], phase: 'play', round: 1, deadline: 1_900_000_000_000, state: { settings: {}, engine: { players: [A, B], begun: 1, result: null, how: null, tries: 0 }, scores: { [A]: 0, [B]: 0 } } };
+    const run = async (result: unknown, over: Record<string, unknown> = {}, action: unknown = { type: 'report', won: 0, result: { over: true, score: [9, 0], won: 0, how: 'played', stats: {} } }) => {
+      const { http, calls } = fake({ opened: { status: 200, body: { session: 'dddddddd-bbbb-4ccc-8ddd-eeeeeeeeeeee', game_id: 'hockey', version: 3, now_ms: 1_800_000_000_000, match: { ...m, ...over } } } });
+      const asked: string[] = [];
+      const both = (async (u: string, i?: RequestInit) => {
+        if (!u.startsWith('https://arena')) return http(u, i);
+        asked.push(u);
+        if (result === 'down') throw new Error('down');
+        return new Response(JSON.stringify(result));
+      }) as unknown as typeof fetch;
+      const res = (await (await handle(post(action ? { room: ROOM, action_id: ACTION, action } : { room: ROOM }), { ...ENV, arena: 'https://arena' }, both)).json()) as { error: string | null };
+      return { asked, error: res.error, step: calls.find((c) => c.name === 'referee_commit')!.body.p_step as { done?: boolean } | null };
+    };
+    const real = { over: true, score: [2, 7], won: 1, how: 'played', stats: { hits: [3, 4] } };
+    const good = await run(real);
+    assert.deepEqual(good.asked, ['https://arena/result?session=dddddddd-bbbb-4ccc-8ddd-eeeeeeeeeeee']);
+    assert.ok(good.step && JSON.stringify(good.step).includes('"score":[2,7]') && !JSON.stringify(good.step).includes('[9,0]'));
+    for (const early of [{ over: false }, 'down']) assert.equal((await run(early)).error, 'wrong_phase');
+    assert.equal((await run(real, {}, null)).asked.length, 0, 'an ordinary look does not bother the arena');
+    assert.equal((await run(real, { active: [A] }, null)).asked.length, 1, 'someone left');
+  });
+
   it('starts again when the match changed meanwhile, counts the rate limit once, and gives up at some point', async () => {
     const { http, calls } = fake({ conflicts: 2 });
     assert.equal((await handle(post({ room: ROOM }), ENV, http)).status, 200);

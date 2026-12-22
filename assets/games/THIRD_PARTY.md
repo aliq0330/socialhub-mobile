@@ -14,7 +14,9 @@
 | `pool/pool.glb`, `pool/stool.jpg` | Bar stool beside the billiard table | Poly Haven `bar_chair_round_01`, https://polyhaven.com/a/bar_chair_round_01, made smaller by `tools/games/build_models.mjs` | CC0 1.0 |
 | `pool/balls.jpg` | Pictures of the fifteen balls | Drawn here (`tools/games/build_pool.py`, numbers in Overpass, `assets/fonts/games/`) | the project's own |
 | `golf/golf.glb` | Windmill, its sails, castle, gate, arch, flag and club | Kenney "Minigolf Kit" 3.1, https://kenney.nl/assets/minigolf-kit, packed by `tools/games/build_models.mjs` | CC0 1.0 |
+| `hockey/arcade.glb` | Arcade machines around the air hockey table | Kenney "Mini Arcade" 1.2, https://kenney.nl/assets/mini-arcade (downloaded from https://opengameart.org/content/mini-arcade), packed by `tools/games/build_models.mjs` | CC0 1.0 |
+| `headball/ball.glb`, `headball/ball.jpg` | Football | Poly Haven `football`, https://polyhaven.com/a/football, picture made smaller | CC0 1.0 |
 | `sketch/doodles.json`, `sketch/net.json` | Drawings of the computer in Çiz ve Tahmin Et (4 per word, chosen and packed), and the small network trained on such drawings by `tools/games/sketch/` | "The Quick, Draw! Dataset" by Google, https://github.com/googlecreativelab/quickdraw-dataset (changed: selected, scaled, packed) | CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ |
 
-The pictures are made smaller by `tools/games/build_textures.py`. Dice, pawns, checkers, the billiard table, the golf holes, the basketball courts and the other boards of the 3D games are modelled in code; playing cards are drawn in code.
+The pictures are made smaller by `tools/games/build_textures.py`. Dice, pawns, checkers, the billiard table, the golf holes, the basketball courts, the air hockey table, the figures and stadium of Kafa Topu and the other boards of the 3D games are modelled in code; playing cards are drawn in code.
 CC BY asks for credit: the exhibition after a match names the source (`arcade.sketch.credit`). CC0 asks for no credit; the sources are written down so that every file can be traced (RULES.md M, J.13).

@@ -328,7 +328,75 @@ def hoops():
     return s.finish(0.3, 1.2, 12500)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops)}
+def saw(n, d, v=1.0, cut=2200):
+    """Three detuned saw voices, the wide synthesiser of the arcade years."""
+    t = t_(d + 0.04)
+    f = hz(n)
+    x = sum(2 * ((f * k * t + p) % 1) - 1 for k, p in ((1, 0), (1.007, .33), (0.993, .71)))
+    return lowpass(x, cut) * adsr(len(t), 0.008, 0.12, 0.65, 0.05) * v * 0.13
+
+
+def hockey():
+    """The arcade at midnight: driving synthwave in F# minor, octave bass, gated chords and a neon lead. 126 bpm, 32 bars."""
+    s = Track(126, 32)
+    prog = [('F#1', ['F#3', 'A3', 'C#4']), ('D2', ['F#3', 'A3', 'D4']), ('A1', ['E3', 'A3', 'C#4']), ('E2', ['E3', 'G#3', 'B3'])] * 6 + [('B1', ['F#3', 'B3', 'D4']), ('D2', ['F#3', 'A3', 'D4']), ('C#2', ['F3', 'G#3', 'C#4']), ('C#2', ['F3', 'B3', 'C#4'])] * 2
+    for i, (b, ch) in enumerate(prog):
+        at = i * 4
+        n = midi(b)
+        for k in range(8):
+            s.add(bass(n + (12 if k % 2 else 0), 0.36 * s.beat, 0.95 if k % 4 == 0 else 0.75, 0.5), at + k * 0.5, 0.62)
+        for e in (0, 0.75, 1.5, 2.25, 3, 3.5):
+            for c in ch:
+                s.add(saw(c, 0.22 * s.beat, 0.8, 1900), at + e, 0.55, -0.3 if e % 1.5 == 0 else 0.3, 0.3)
+        for c in ch:
+            s.add(pad(c, 4 * s.beat, 0.7, 1300), at, 0.55, RNG.uniform(-.5, .5), 0.5)
+    s.beatline(kick, 'x...x...x...x...', 0.25, 0, 32, gain=0.95)
+    s.beatline(snare, '....x.......x...', 0.25, 8, 30, gain=0.62, wet=0.45)
+    s.beatline(hat, '..x...x...x...x.', 0.25, 0, 32, gain=0.55, pan=0.25)
+    s.beatline(hat, 'x.oxx.oxx.oxx.ox', 0.25, 64, 16, gain=0.28, pan=-0.35)
+    s.line(lambda n, d, v: saw(n, d, v, 4200), 'C#5:1.5 A4:.5 F#4:1 A4:1 D5:1.5 C#5:.5 A4:2 E5:1.5 C#5:.5 A4:1 C#5:1 B4:3 G#4:1 C#5:1.5 A4:.5 F#4:1 C#5:1 F#5:1.5 E5:.5 D5:1 A4:1 C#5:1 E5:1 A5:1 G#5:.5 E5:.5 B4:3 -:1', 16, 0.8, 0.12, 0.5)
+    s.line(lambda n, d, v: saw(n, d, v, 4200), 'F#5:.75 F#5:.75 E5:.5 C#5:1 A4:1 F#5:.75 F#5:.75 A5:.5 F#5:1 D5:1 E5:.75 E5:.75 C#5:.5 E5:1 A5:1 G#5:1.5 E5:.5 B4:2 F#5:.75 F#5:.75 E5:.5 C#5:1 F#5:1 A5:.75 A5:.75 B5:.5 A5:1 F#5:1 C#6:1.5 B5:.5 A5:1 E5:1 G#5:2 B5:2', 48, 0.8, -0.1, 0.5)
+    arp = {'F#1': 'F#5 C#5 A5 C#5', 'D2': 'F#5 D5 A5 D5', 'A1': 'E5 C#5 A5 C#5', 'E2': 'E5 B4 G#5 B4', 'B1': 'F#5 D5 B5 D5', 'C#2': 'F5 C#5 G#5 C#5'}
+    s.line(pluck, ' '.join(f'{n}:.25' for b, _ in prog[20:] for n in arp[b].split() * 4), 80, 0.42, 0.4, 0.45, bright=0.7)
+    s.line(lambda n, d, v: saw(n, d, v, 3600), 'D5:2 F#5:1 B5:1 A5:2 F#5:2 G#5:1.5 F5:.5 C#5:1 G#5:1 B5:2 F5:2 D5:1 F#5:1 B5:1 D6:1 C#6:2 A5:2 G#5:1 F5:1 G#5:1 B5:1 C#6:4', 96, 0.75, 0, 0.6)
+    s.beatline(lambda v=1.0: tom('A2', v), 'x.x.x.xxx.xxxxxx', 0.25, 124, 1, gain=0.55, wet=0.4)
+    return s.finish(0.34, 1.6, 13000)
+
+
+def headball():
+    """Match day: a stadium samba in Bb major, whistles, big drums, brass and a tune the stands can sing. 138 bpm, 32 bars."""
+    s = Track(138, 32)
+    prog = ['Bb', 'Bb', 'Eb', 'F', 'Bb', 'Gm', 'Cm', 'F'] * 2 + ['Eb', 'F', 'Dm', 'Gm', 'Cm', 'F', 'Bb', 'Bb7'] + ['Eb', 'F', 'Bb', 'Gm', 'Cm', 'F', 'Bb', 'F']
+    notes = {'Bb': ('Bb1', 'F2', ['Bb3', 'D4', 'F4']), 'Eb': ('Eb2', 'Bb1', ['Bb3', 'Eb4', 'G4']), 'F': ('F2', 'C2', ['A3', 'C4', 'F4']), 'Gm': ('G2', 'D2', ['Bb3', 'D4', 'G4']), 'Cm': ('C2', 'G2', ['C4', 'Eb4', 'G4']), 'Dm': ('D2', 'A2', ['A3', 'D4', 'F4']), 'Bb7': ('Bb1', 'F2', ['Ab3', 'D4', 'F4'])}
+    for i, c in enumerate(prog):
+        a, b, ch = notes[c]
+        at = i * 4
+        for n, e, v in ((a, 0, 1), (a, 1.5, .7), (b, 2, .9), (b, 3.5, .7)):
+            s.add(bass(n, 0.4 * s.beat, v, 0.35), at + e, 0.7)
+        for e in (0.5, 1, 1.75, 2.5, 3.25):
+            for k, n in enumerate(ch):
+                s.add(pluck(n, 0.12, 0.7, 0.8), at + e + k * 0.01, 0.5, 0.35)
+        s.add(tom('F2', 1.0), at + 1, 0.75, -0.1, 0.25)
+        s.add(tom('Bb1', 1.0), at + 3, 0.95, -0.1, 0.25)
+    s.beatline(shaker, 'xoxxxoxxxoxxxoxx', 0.25, 0, 32, gain=0.6, pan=0.4)
+    s.beatline(snare, 'x..x..x.o.x.x..o', 0.25, 0, 32, gain=0.3, wet=0.15)
+    s.beatline(kick, 'x...x...x...x...', 0.25, 0, 32, gain=0.55)
+    s.beatline(woodblock, 'x.x..x.x.x..x.x.', 0.25, 0, 32, gain=0.4, pan=-0.45)
+    s.beatline(clap, '....x...x...x.x.', 0.25, 64, 16, gain=0.5, wet=0.35)
+    sing = 'F5:1 F5:.5 D5:.5 F5:1 Bb5:1 G5:.5 F5:.5 D5:1 F5:2 G5:1 G5:.5 Eb5:.5 G5:1 Bb5:1 A5:.5 G5:.5 F5:1 C5:2 F5:1 F5:.5 D5:.5 F5:1 Bb5:1 D6:.5 C6:.5 Bb5:1 G5:2 Eb5:.5 G5:.5 C6:1 Bb5:.5 G5:.5 Eb5:1 F5:1 A5:1 C6:1 -:1 '
+    s.line(brass, sing, 0, 0.7, -0.05, 0.35)
+    s.line(brass, sing, 32, 0.6, -0.05, 0.35)
+    s.line(brass, ' '.join('D5:1 D5:.5 Bb4:.5 D5:1 F5:1 Eb5:.5 D5:.5 Bb4:1 D5:2 Eb5:1 Eb5:.5 Bb4:.5 Eb5:1 G5:1 F5:.5 Eb5:.5 C5:1 A4:2 D5:1 D5:.5 Bb4:.5 D5:1 F5:1 G5:.5 G5:.5 D5:1 Bb4:2 C5:.5 Eb5:.5 G5:1 G5:.5 Eb5:.5 C5:1 C5:1 F5:1 A5:1 -:1'.split()), 32, 0.45, 0.3, 0.35)
+    s.line(lambda n, d, v: mallet(n, d, v, False), 'G5:.5 Bb5:.5 Eb6:1 D6:.5 Bb5:.5 G5:1 A5:.5 C6:.5 F6:1 Eb6:.5 C6:.5 A5:1 F5:.5 A5:.5 D6:1 C6:.5 A5:.5 F5:1 G5:.5 Bb5:.5 D6:1 G6:1 D6:1 Eb6:.5 C6:.5 G5:1 C6:.5 Eb6:.5 G6:1 F6:.5 C6:.5 A5:1 C6:1 F6:1 D6:1 Bb5:.5 D6:.5 F6:2 D6:.5 Bb5:.5 Ab5:.5 F5:.5 D5:2', 64, 0.55, 0.25, 0.35)
+    s.line(brass, '[Eb4,Bb4]:.5 -:1 [Eb4,Bb4]:.5 -:2 [F4,C5]:.5 -:1 [F4,C5]:.5 -:2 [D4,A4]:.5 -:1 [D4,A4]:.5 -:2 [G4,D5]:.5 -:1 [G4,D5]:.5 -:2 [G4,Eb5]:.5 -:1 [G4,Eb5]:.5 -:2 [A4,F5]:.5 -:1 [A4,F5]:.5 -:2 [Bb4,F5]:1 [Bb4,D5]:1 [F4,Bb4]:2 [Ab4,D5]:3 -:1', 64, 0.5, -0.2, 0.3)
+    s.line(brass, 'G5:1.5 Bb5:.5 Eb6:2 F5:1.5 A5:.5 C6:2 D6:1 C6:.5 Bb5:.5 F5:2 G5:1 Bb5:.5 D6:.5 G5:2 Eb5:1 G5:.5 C6:.5 Eb6:2 D6:.5 C6:.5 A5:1 F5:1 A5:1 Bb5:1 Bb5:.5 C6:.5 D6:1 Bb5:1 C6:2 -:2', 96, 0.7, 0, 0.4)
+    for b in (30, 31, 62, 63, 126, 126.5, 127):
+        t = t_(0.22)
+        s.add(np.sin(2 * np.pi * (2350 + 120 * np.sin(2 * np.pi * 32 * t)) * t) * np.clip(t / .02, 0, 1) * np.clip((.22 - t) / .05, 0, 1) * 0.2, b, 0.45, 0.3, 0.4)
+    return s.finish(0.26, 1.2, 12500)
+
+
+PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

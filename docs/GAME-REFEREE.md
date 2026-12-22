@@ -36,6 +36,10 @@ The function checks the deadline by the server's clock, so an early tick does no
   hoop); the referee accepts it only near its own clock. Basket Atışı sends the throws of a slow line several at once (`{ from, throws }`; `from` makes a repeated message harmless).
 - Computers in such games have no clock either: a move that comes too early is refused (`too_fast`) and tried again. Their thinking time goes on when others move.
 
+## Games of reflexes (Hava Hokeyi, Kafa Topu)
+They run on the arena server (docs/ARENA.md). Their referee game has `arena: true`: it starts the match and later books the result, which the function fetches from the arena itself
+(`ctx.report`) when a phone says the match is over, when the time is up or when somebody left. The phones' own numbers are never used.
+
 ## A new game
 1. `engine/engine.ts` with `init, act, timeout, leave, view, bot`; tests with `seeded`, `makeMatch`, `playOut` (`referee/__tests__/support.ts`).
 2. One line in `games/referees.ts`, `definition.ts` with `referee: true`, one line in `games/definitions.ts`.

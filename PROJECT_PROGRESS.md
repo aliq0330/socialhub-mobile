@@ -64,7 +64,7 @@ Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım 
 
 ## 4. Devam eden işler
 - **Racing yenilemesi (2026-12-22, bölüm 10cv):** yeni araçlar, pistler, sesler ve kamera uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
-- **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) 2. dalga (Satranç, Tavla, Pişti, Batak; PR #145 `MERGED`) 3. dalga (Vampir Köylü, Çiz ve Tahmin Et; bölüm 10cr, PR #146 `MERGED`) ve 4. dalga (Bilardo, Mini Golf, Basket Atışı; bölüm 10cs) bitti; 2 oyun sırada (Hava Hokeyi, Kafa Topu).
+- **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) 2. dalga (Satranç, Tavla, Pişti, Batak; PR #145 `MERGED`) 3. dalga (Vampir Köylü, Çiz ve Tahmin Et; bölüm 10cr, PR #146 `MERGED`) 4. dalga (Bilardo, Mini Golf, Basket Atışı; bölüm 10cs, PR #147 `MERGED`) ve 5. dalga (Hava Hokeyi, Kafa Topu; bölüm 10cw) bitti: 13 oyunun 13'ü yazıldı. Açık: hepsinin telefonda denenmesi.
 - **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Okey 3D masa (2026-12-21, bölüm 10ca):** v1 uygulamada (PR #125, #126, #127 birleşti), varsayılan 3D, masa menüsünden 2D'ye geçilir; sandalye yok; 2D -> 3D geçiş animasyonu, taş hareketleri (3D-3), rakip perlerine yakından bakma, kahvehane arka planı ve masanın üstünde açılan skor tablosu eklendi. Telefonda denenmedi. Açık: telefonda deneme, işlek nabzı / çekme yeri yanıp sönmesi, avatarlar (RULES M; sahibin açık isteği gerekir).
 - **Uygulama geneli yeniden tasarım (2026-12-17, bölüm 10bj + 10bk):** mockup'a göre tüm ekranlar ve paylaşılan bileşenler yazıldı (`UI_ONLY`, masaüstü Chromium'da görüldü, **telefonda denenmedi**); dalda, PR açılmadı. Açık: telefon denemesi, mockup farkları listesi (10bk), demo kipinde görülemeyen ekranlar.
@@ -1369,7 +1369,26 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` dosyaları **1826/1826** (çeviri denetimi dahil; `main` alındıktan sonra, üç parça halinde); `npm run lint` 0 hata (551 uyarı); migration denetimi yeşil; web dışa aktarımı ve gerçek uygulamada antrenman (dikey; yatay `main` alınmadan önce) Chromium'da, sayfa hatası yok.
 - **Doğrulanmadı:** telefon / Expo Go (kare hızı, ısınma, bellek, ilk indirme süresi, kaplamaların iOS'ta açılması); sesler kulakla dinlenmedi (yalnızca ölçüldü); gerçek kullanıcılarla çevrimiçi yarış yeni görünümle denenmedi. **Not:** Aurora GT'nin biçimi bilinen bir seri üretim kupeye benziyor; marka amblemi silindi, adı uydurma.
 
+## 10cw. 13 yeni oyun, 5. dalga: Hava Hokeyi (3D), Kafa Topu (2026-12-22, dal `claude/upbeat-euler-1n7qsm`, aynı istek ve birleştirme onayı: 10cp)
+- 4. dalga PR [#147](https://github.com/aliq0330/socialhub-mobile/pull/147) ile `MERGED` (`2e01c37`); main'de CI, Web ve Deploy başarılı.
+- **Arena sunucusu** (`docs/ARENA.md`): iki oyun gerçek zamanlı; NIGHTFALL'ın Render'daki sunucusunun içinde ayrı bir bölüm (`/arena`), sahibin yapacağı bir kurulum yok. Saniyede 60 adım, telefon kendi hareketini beklemeden gösterir, sonuç hakeme arenadan gelir (telefonun söylediği sonuç kullanılmaz). Bağlantı kopunca maç 20 saniye bekler.
+- **Hava Hokeyi:** 3D neon masa ve atari salonu (Kenney Mini Arcade, CC0), sürüklenen tokmak, dört güç (dev tokmak, ikinci disk, kalkan, roket), altın gol; 4 masa, 5 renk, 3 tokmak, 2 bakış.
+- **Kafa Topu:** 3D stat, hareketli tribün, gözleri topu izleyen kodla yapılmış koca kafalı oyuncular, güç çubuğu ve alevli süper vuruş, dört güç (dondurma, dev kafa, turbo, büyüyen kale); 4 stat, 6 oyuncu, dik ya da yan ekran, büyük düğmeler. Top: Poly Haven (CC0).
+- **Bütün oyunların ayarları:** sığmayan seçenekler artık "Kıs…" diye kesilmiyor, alt satıra geçiyor. On oyunda hiçbir işe yaramayan ortak ayarlar (ör. "hamleden önce sor") görünüyordu; kaldırıldı ve teste bağlandı.
+- **Bütün 3D oyunlarda düzeltme:** expo-gl çizim yüzeyinin boyutunu yalnız açılışta bildiriyor; telefon yan dönünce ya da kalite kendiliğinden düşünce görüntü kayardı. Boyut artık yerleşimden hesaplanıyor (`surfaceOf`, testli; telefonda görülmedi).
+- Migration `20261231000000_games_wave5.sql` (rollback'iyle): iki oyun ve ödül kuralı.
+- **Doğrulama:** `tsc` temiz; `npm test` 1914/1914 (`main` alındıktan sonra); ESLint 0 hata; `check-migrations` geçti; `local_referee.sh` 14 oyun + platform 0 hata; derlenmiş sunucu + gerçek WebSocket'lerle aynı anda 10 maç bitti, sonuçlar iki telefonda ve sunucuda aynı (`tools/nightfall/arena-live.mjs`, bu makinede bir çekirdeğin %6'sı). Masaüstü Chromium'da iki oyun bilgisayara karşı oynandı (390x844, 360x640, yan ekran). Kafa Topu tarayıcıda gerçek arena bağlantısıyla (sahte oturumla) baştan sona görüldü: uyanma, bekleme, kopma, dönüş, bitiş.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`; arena yalnız bu makinede gerçek WebSocket'lerle denendi. **Doğrulanmadı:** telefon (kare hızı, dokunuş hissi, yan ekran), canlı sunucuda iki gerçek oyuncu, gerçek gecikme.
+- **Bilinen sınır:** Render ücretsiz planı 15 dakika boş kalınca uyur (ilk maçta bir dakikaya kadar bekleme) ve küçüktür: aynı anda en çok 16 maç. Sunucu maç sırasında yeniden başlarsa o maç 0-0'dan başlar.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (kırk yedinci kayıt)
+- **Görev:** 13 yeni oyunun beşinci ve son dalgası (bölüm 10cw).
+- **Önemli dosyalar:** `src/features/games/games/{hockey,headball}/`, `src/features/games/kit/arena/`, `server/nightfall/src/arena.ts`, `supabase/functions/game-referee/`, `supabase/migrations/20261231000000_games_wave5.sql`, `docs/ARENA.md`.
+- **Son durum:** testler geçti; sahibin birleştirme onayı var; **telefonda denenmedi.**
+- **Açık:** 13 oyunun telefonda denenmesi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (kırk altıncı kayıt)
 - **Görev:** SocialHub Racing'in araçları, pistleri, ışığı, sesi, kamerası ve göstergesi yenilendi (bölüm 10cv).
 - **Önemli dosyalar:** `assets/racing/`, `src/features/games/games/racing/{rendering,audio,components}/`, `tools/racing/`, `docs/RACING-GAME.md` §13.

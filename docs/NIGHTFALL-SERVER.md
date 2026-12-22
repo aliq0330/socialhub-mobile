@@ -4,6 +4,8 @@ NIGHTFALL plays on its own real-time server, not on Supabase: shooting needs a f
 plant and defuse, so the game runs as one small Node process with WebSockets (`server/nightfall/`). Supabase is only asked, optionally,
 whether a player's session token is valid (the name then shows as verified).
 
+The same process also runs the **arena** for Hava Hokeyi and Kafa Topu (`src/arena.ts`, `/arena`, `/arena/result`; `docs/ARENA.md`). The two parts share nothing but the process.
+
 ## What runs where
 
 | Part | File | Notes |

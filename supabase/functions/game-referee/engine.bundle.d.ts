@@ -8,9 +8,11 @@ export interface JudgedStep {
   event: string;
   payload: Record<string, unknown>;
 }
+/** Games whose result comes from the arena server (docs/ARENA.md). */
+export function isArena(gameId: unknown): boolean;
 export function judge(
   gameId: unknown,
   match: unknown,
   move: { actor: string; action: unknown } | null,
-  ctx: { now: number; rand(): number },
+  ctx: { now: number; rand(): number; report?: unknown },
 ): { step: JudgedStep | null; error: string | null };

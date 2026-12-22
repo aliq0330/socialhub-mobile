@@ -10,6 +10,8 @@ export interface RefereeContext {
   now: number;
   /** Uniform random number in [0, 1). */
   rand(): number;
+  /** What the arena server says about this match (games with `arena`), unchecked. */
+  report?: unknown;
 }
 
 export type Settings = Record<string, string | number | boolean>;
@@ -38,6 +40,8 @@ export interface RefAction {
 
 export interface RefereeGame<S = unknown> {
   id: string;
+  /** The match itself is played on the arena server (docs/ARENA.md); the referee starts it and books its result. */
+  arena?: true;
   init(players: readonly string[], settings: Settings, ctx: RefereeContext): Step<S>;
   /** One intent of a player who is still in the match. Throws `RuleError` when it is not allowed. Never trusts a field it did not check. */
   act(state: S, actor: string, action: RefAction, ctx: RefereeContext): Step<S>;

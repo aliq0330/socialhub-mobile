@@ -11,7 +11,8 @@ const person = (id: string): Person => ({ id, username: id, displayName: null, a
 const ME = person('me');
 
 describe('matches against the computer', () => {
-  for (const game of REFEREE_GAMES) {
+  // Games of reflexes run on the arena's own clock: kit/arena/__tests__.
+  for (const game of REFEREE_GAMES.filter((g) => !g.arena)) {
     const m = GAME_DEFINITIONS.find((d) => d.manifest.id === game.id)!.manifest;
     it(`${game.id}: runs from the first to the last move and ranks everyone`, () => {
       for (const count of new Set([m.minPlayers, m.maxPlayers])) {
