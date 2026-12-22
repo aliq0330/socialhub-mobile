@@ -6,7 +6,7 @@
  * The package is the file the studio's "İndir" saves, or the asset its "Gönder" uploads (read with the artifact tools and saved to a
  * file). It is checked (`registry.ts`), its files are written to `assets/avatars/clothes/` and the garment is registered in the
  * app's lists, its two names and `assets/avatars/THIRD_PARTY.md`. Nothing is written when a check fails or the avatar folder would
- * pass its limit (46 MB, RULES M.3). `--replace` writes new files (and names) for a garment that is already registered.
+ * pass its limit (52 MB, RULES M.3). `--replace` writes new files (and names) for a garment that is already registered.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';

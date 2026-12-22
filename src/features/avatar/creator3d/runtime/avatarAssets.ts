@@ -1,35 +1,25 @@
 import type { ClothId, FaceId, Sex, WingId } from '../engine/types';
 
-/** The bundled files of the two avatars (`assets/avatars/`, built by `tools/avatars/build_avatars.py`). */
+/** The bundled files of the two bodies without their heads (`assets/avatars/bodies/` from `tools/avatars/heads/`, the pictures from `tools/avatars/build_avatars.py`). */
 export interface AvatarFiles {
   body: number;
   base: number;
   normal: number;
   mr: number;
-  /** The face seen from the front, its bare skin and its masks (`tools/avatars/face_map.py`), for the face settings. */
-  face: number;
-  faceSkin: number;
-  faceMask: number;
 }
 
 export const AVATAR_FILES: Readonly<Record<Sex, AvatarFiles>> = {
   male: {
-    body: require('../../../../../assets/avatars/male.glb'),
+    body: require('../../../../../assets/avatars/bodies/male.glb'),
     base: require('../../../../../assets/avatars/male_base.jpg'),
     normal: require('../../../../../assets/avatars/male_normal.jpg'),
     mr: require('../../../../../assets/avatars/male_mr.jpg'),
-    face: require('../../../../../assets/avatars/male_face.jpg'),
-    faceSkin: require('../../../../../assets/avatars/male_face_skin.jpg'),
-    faceMask: require('../../../../../assets/avatars/male_face_mask.png'),
   },
   female: {
-    body: require('../../../../../assets/avatars/female.glb'),
+    body: require('../../../../../assets/avatars/bodies/female.glb'),
     base: require('../../../../../assets/avatars/female_base.jpg'),
     normal: require('../../../../../assets/avatars/female_normal.jpg'),
     mr: require('../../../../../assets/avatars/female_mr.jpg'),
-    face: require('../../../../../assets/avatars/female_face.jpg'),
-    faceSkin: require('../../../../../assets/avatars/female_face_skin.jpg'),
-    faceMask: require('../../../../../assets/avatars/female_face_mask.png'),
   },
 };
 
@@ -718,56 +708,62 @@ export const WING_FILES: Readonly<Record<WingId, WingFiles>> = {
   },
 };
 
-/** The files of one face model: the skinned front of the head, its picture (the app's front view), and its masks. */
-export interface FaceModelFiles {
+/** One head: its skinned mesh, the picture of its face from the front, and which parts of that picture are eyes, brows and mouth. */
+export interface HeadFiles {
   mesh: number;
   face: number;
   mask: number;
-  /** Its bare skin, only where it differs from the body's own (stubble, blush). */
-  skin?: number;
 }
 
-/** The bundled face models (`assets/avatars/faces/`, built by `tools/avatars/faces/`). */
-export const FACE_FILES: Readonly<Record<FaceId, FaceModelFiles>> = {
+/** The bundled heads (`tools/avatars/heads/`): the two the bodies were made with, under the name of the sex, and the face models. */
+export const HEAD_FILES: Readonly<Record<Sex | FaceId, HeadFiles>> = {
+  male: {
+    mesh: require('../../../../../assets/avatars/heads/male.glb'),
+    face: require('../../../../../assets/avatars/faces/male_face.jpg'),
+    mask: require('../../../../../assets/avatars/faces/male_mask.png'),
+  },
+  female: {
+    mesh: require('../../../../../assets/avatars/heads/female.glb'),
+    face: require('../../../../../assets/avatars/faces/female_face.jpg'),
+    mask: require('../../../../../assets/avatars/faces/female_mask.png'),
+  },
   male_soft: {
-    mesh: require('../../../../../assets/avatars/faces/male_soft.glb'),
+    mesh: require('../../../../../assets/avatars/heads/male_soft.glb'),
     face: require('../../../../../assets/avatars/faces/male_soft_face.jpg'),
     mask: require('../../../../../assets/avatars/faces/male_soft_mask.png'),
   },
   male_sharp: {
-    mesh: require('../../../../../assets/avatars/faces/male_sharp.glb'),
+    mesh: require('../../../../../assets/avatars/heads/male_sharp.glb'),
     face: require('../../../../../assets/avatars/faces/male_sharp_face.jpg'),
     mask: require('../../../../../assets/avatars/faces/male_sharp_mask.png'),
   },
   male_stubble: {
-    mesh: require('../../../../../assets/avatars/faces/male_stubble.glb'),
+    mesh: require('../../../../../assets/avatars/heads/male_stubble.glb'),
     face: require('../../../../../assets/avatars/faces/male_stubble_face.jpg'),
     mask: require('../../../../../assets/avatars/faces/male_stubble_mask.png'),
-    skin: require('../../../../../assets/avatars/faces/male_stubble_skin.jpg'),
   },
   male_slim: {
-    mesh: require('../../../../../assets/avatars/faces/male_slim.glb'),
+    mesh: require('../../../../../assets/avatars/heads/male_slim.glb'),
     face: require('../../../../../assets/avatars/faces/male_slim_face.jpg'),
     mask: require('../../../../../assets/avatars/faces/male_slim_mask.png'),
   },
   female_mature: {
-    mesh: require('../../../../../assets/avatars/faces/female_mature.glb'),
+    mesh: require('../../../../../assets/avatars/heads/female_mature.glb'),
     face: require('../../../../../assets/avatars/faces/female_mature_face.jpg'),
     mask: require('../../../../../assets/avatars/faces/female_mature_mask.png'),
   },
   female_sweet: {
-    mesh: require('../../../../../assets/avatars/faces/female_sweet.glb'),
+    mesh: require('../../../../../assets/avatars/heads/female_sweet.glb'),
     face: require('../../../../../assets/avatars/faces/female_sweet_face.jpg'),
     mask: require('../../../../../assets/avatars/faces/female_sweet_mask.png'),
-    skin: require('../../../../../assets/avatars/faces/female_sweet_skin.jpg'),
   },
   female_fierce: {
-    mesh: require('../../../../../assets/avatars/faces/female_fierce.glb'),
+    mesh: require('../../../../../assets/avatars/heads/female_fierce.glb'),
     face: require('../../../../../assets/avatars/faces/female_fierce_face.jpg'),
     mask: require('../../../../../assets/avatars/faces/female_fierce_mask.png'),
   },
   female_round: {
-    mesh: require('../../../../../assets/avatars/faces/female_round.glb'),
+    mesh: require('../../../../../assets/avatars/heads/female_round.glb'),
     face: require('../../../../../assets/avatars/faces/female_round_face.jpg'),
     mask: require('../../../../../assets/avatars/faces/female_round_mask.png'),
   },

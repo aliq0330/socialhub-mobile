@@ -42,19 +42,26 @@ The avatar document is `{ schemaVersion: 7, sex, animation?, top?, bottom?, shoe
 (`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle`); the 3D rooms play
 walk/run/sit/emote clips (`world/rendering/three/roomAvatars.ts`, `clipFor`).
 
-## Face models (`assets/avatars/faces/`, added 2026-12-22)
+## Heads, clothes and capes as drawn (2026-12-22)
+The owner: faces "simple, pale", dirt at the ears, visible joins; clothes without hard lines; capes that move with the body.
+- **Heads:** one of ten whole heads (`assets/avatars/heads/`, about 14,700 triangles) on a body that ends at the collar (`assets/avatars/bodies/`). Skull,
+  ears, face and neck are one surface, so the old seams and the dark specks at the ears are gone. Built by `tools/avatars/heads/` (README there).
+- **Skin and eyes:** `runtime/studioShade.ts` and `faceLook.ts`: warm light through the skin, a soft sheen, wet eyes; the avatar blinks (`engine/blink.ts`).
+- **Sliders:** eyes, mouth and face shape move the geometry (`faceTargets`, `faceDeform`); brows and colours are paint. The ends of the shape sliders
+  are milder than before (chin 9.5 mm instead of 15, face width 10 % instead of 14, jaw 17 % instead of 24): at the old ends the chin folded.
+- **Clothes:** all garments went through `tools/avatars/polish/`: smooth hems, round bends, soft folds; metal, leather and cloth shine differently (`_SURFACE`).
+- **Capes:** `engine/cape.ts` (pure, 63 points, 60 steps a second) hangs, swings, lags and flies with the body and its speed, never through the back or
+  a kicking heel; `runtime/capeMotion.ts` gives it the body. Ten costumes have one. Hair and hoods over a cape are drawn in front of it.
+- **Shoulders:** in the standing clip the man's shoulders were 1.5 cm in front of his neck (the right one 3.2 cm; woman 0.3 cm). `settle_shoulders.py` turned them back.
+- **Known:** the pleats inside the monk's robe can show in a full run. With *every* slider at its end at once a face is a caricature.
+- **Not verified:** everything here on a phone (attributes `_SURFACE` / `_BLINK`, cape cost with several players, memory).
+
+## Face models (added 2026-12-22)
 Each body has five faces: the one it was made with ("Orijinal", no id) and four models: man `male_soft`, `male_sharp`, `male_stubble`, `male_slim`;
 woman `female_mature`, `female_sweet`, `female_fierce`, `female_round`. They are the first tab of the Face part ("Yüz seçimi", a rail of picture cards)
 and stored as `faceId`; changing the body gives back the face that body had in this visit. "Undo" takes a choice back; the reset button keeps the face.
 
-- **What a model is:** a skinned mesh (6,681 to 7,502 triangles, about 180 to 195 KB, 52 body joints) in place of 338 (man) or 865 (woman) body
-  triangles at the front of the head, which it lists as `hidesBodyTriangles`. Its border is the body's own vertices, so nothing else changes.
-- **Pictures:** `<id>_face.jpg` (the 0.22 m front view, also the mesh's own texture), `<id>_mask.png` (as `<sex>_face_mask.png`), `<id>_skin.jpg` only
-  where the skin is its own (stubble, blush; the others use the body's bare skin). The cards of the list are `assets/avatars/pictures/face_*.webp`.
-- **Face settings:** the rig gives the body and the model one controller each with the same landmarks (`engine/faceModelLandmarks.ts`) and pictures,
-  so all 16 sliders and the colours work and the shared border moves alike (tested). The lips of a model have real relief, so its three mouth
-  sliders are morph targets too (`mouthShapeTargets`, made at load along the smooth surface round the mouth, `mouthSurface`), not only paint; an eye
-  colour covers its whole iris, light ones too (`uIrisExact`). The original faces keep their painted mouth and their own rule.
+- **What a model is:** a whole head, see above (until the same day: a patch over the front of the body's head).
 - **If a model cannot load** the avatar keeps its original face. The model is part of the rig's key: choosing another one rebuilds the avatar.
 - **Not done:** the small round pictures of people in lists still show the generic face of the body (as they do for hair and colours).
 - **How to make one:** `tools/avatars/faces/README.md`. Task ids and licence: `assets/avatars/THIRD_PARTY.md`.
@@ -162,7 +169,7 @@ four slots and keeps the face, the wings and the clip; `isWearing` marks the car
   `normalizeCreatorConfig` and `wornClothes` drop covered slots of any stored look, so an odd stored look can never draw trousers through a robe.
 - **Headwear is hair-slot** (one garment per slot): a helmet or crown carries its own hair, beard or mail hood.
 - **Our own models** (no licence of others): capes, king's crown, knight's, horned and Spartan helmets, wizard's and witch's hats. The rest is CC0 / CC BY.
-- **Size:** 13.5 MiB and 0.8 MiB of card pictures; `assets/avatars` is 44.3 MiB, limit 30 -> **46 MB** (the first update after this downloads about 15 MB more). A costumed avatar has about
+- **Size:** 13.5 MiB and 0.8 MiB of card pictures; `assets/avatars` is 44.3 MiB, limit 30 -> **46 MB** (52 MB since the new heads and smooth clothes, 49.6 MB used) (the first update after this downloads about 15 MB more). A costumed avatar has about
   28,000-48,000 triangles before the covered body is left out (princess the most).
 - **Checked:** renders of every costume (idle, running; earlier versions also walking and sitting) and the app's own creator screen (web export, desktop Chromium), both bodies. **Not checked:** a phone,
   frame rate of a room full of costumes. Known limits: no cloth simulation, so a heel can come through a cape or a hem in a full run, and deep sitting stretches a robe.
@@ -190,19 +197,7 @@ a close-up that follows the head bone. Sixteen sliders in four groups (`engine/f
 - mouth: width (±25 %), lip fullness (±50 %), height (±5 mm); lip colour: natural, rose, coral, red, berry, plum, nude, brown, or as
   made (the woman's lips are painted: they take the colour; the man's mouth is a line: the usual lip shape round it takes the colour);
 - face shape: face width, jaw width, chin length, nose width, nose size, cheeks.
-How it is drawn: the models have no face bones or face morphs, and the eyes, brows and mouth are only painted on the body texture. So
-`tools/avatars/face_map.py` (numpy + pillow + scipy) bakes, per body, a front picture of the face (`<sex>_face.jpg`, 512 px, 22 cm across), the
-same picture with the features painted out (`<sex>_face_skin.jpg`, inpainted skin) and a mask (`<sex>_face_mask.png`: blue = each eye's
-layer, a soft ellipse that holds the eye, its lashes and the lid crease above it, and the mouth's; green = the brow hairs; red = the iris
-inside the eyes and the lips inside the mouth), and writes the landmarks (`engine/faceLandmarks.ts`: eye, brow, mouth, nose and chin boxes, head size, the
-head joint's height). `runtime/faceLook.ts` patches the body's `MeshStandardMaterial` (`onBeforeCompile`): on the front of the face it draws
-the skin picture, then each feature (eye, mouth, brow) moved, scaled, turned and tinted by the sliders, each from its own layer, so moving
-the brows does not drag the eyeliner, and the lid crease moves with its eye (left on the skin, it showed as faint specks and a line when
-an eye moved or shrank). Where an eye's ellipse meets a brow's, each pixel belongs to the nearer one. Colour is applied by how dark a pixel is compared with the skin (the iris highlight stays). The face
-shape is six morph targets made at run time from the landmarks (added only once a shape slider is moved); they only move the head in front
-of the ears and are mirror-symmetric (tested). With every slider at the centre the face is exactly the original texture.
-The same shader also fades the normal map to the smooth normal on the front of the head and neck: the Meshy normal maps of both bodies have a
-seam down the middle of the face and neck that showed as a crease (it was there before this change).
+How it is drawn: see "Heads, clothes and capes as drawn" above.
 
 ## Files and how they are built
 `python3 tools/avatars/build_avatars.py --male <source.glb> --female <source.glb> --out assets/avatars` (numpy + pillow). The source GLBs
@@ -210,8 +205,7 @@ are not in the repository. Output: `male.glb`/`female.glb` (one skinned mesh + s
 `<sex>_normal.jpg` (1024 px), `<sex>_mr.jpg` (512 px, metallic in blue, roughness in green), `clips.glb`, `info.json`; the folder is 3.4 MB
 (was about 100 MB). React Native has no decoder for pictures inside a GLB, so the pictures are separate files loaded through `expo-asset`
 (`runtime/files.ts`); `runtime/avatarRig.ts` builds a `MeshStandardMaterial` from them.
-Face pictures: `python3 tools/avatars/face_map.py` (reads `assets/avatars/<sex>.glb` and `<sex>_base.jpg`, writes the three face pictures of
-each sex and `engine/faceLandmarks.ts`; run again whenever a body is rebuilt). Garment: `tools/avatars/fit_garment.py` (above).
+Heads, bodies as drawn, face pictures and landmarks: `tools/avatars/heads/README.md`. Garment: `tools/avatars/fit_garment.py` (above).
 
 ## Code map (`src/features/avatar/creator3d`)
 `engine/` pure: `types.ts` (Sex, `AVATAR_CLIPS`, `CLOTH_IDS`, config), `clothes.ts` (garment registry), `face.ts` (face sliders, colours,
