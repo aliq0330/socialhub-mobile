@@ -34,7 +34,6 @@
 "sand": {"src": "acg", "ref": "Ground080", "size": 512, "mean": 0.72, "sat": 0.75},
 "gravel": {"src": "acg", "ref": "Ground054", "size": 512, "mean": 0.6},
 "deck": {"src": "ph", "ref": "wood_planks_grey", "size": 512, "mean": 0.5},
-"boards": {"src": "ph", "ref": "wood_floor_deck", "size": 512, "mean": 0.45, "sat": 0.7},
 "carpetred": {"src": "acg", "ref": "Carpet013", "size": 512, "mean": 0.42},
 "carpetblue": {"src": "acg", "ref": "Carpet006", "size": 512, "mean": 0.22},
 "carpetbeige": {"src": "acg", "ref": "Carpet008", "size": 512, "mean": 0.68},

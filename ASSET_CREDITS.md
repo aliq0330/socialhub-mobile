@@ -9,7 +9,7 @@ surface picture of 256 to 1024 pixels; some were recoloured, had parts taken off
 Where the licence comes from: Poly Haven and ambientCG publish everything as CC0. The other models were taken from the Objaverse set (Allen Institute for AI), which records title, author and licence of each Sketchfab model at the time
 of its collection; only models recorded as `by` or `cc0` were used. The link opens the model's page.
 
-## Models from outside (216)
+## Models from outside (215)
 
 | File | Title and source | Author | Licence | Downloaded | Venues |
 | --- | --- | --- | --- | --- | --- |
@@ -103,7 +103,6 @@ of its collection; only models recorded as `by` or `cc0` were used. The link ope
 | `foosball` | [Foosball Table](https://sketchfab.com/3d-models/1303a318d4584639acef729b9fd296fc) | owestgate | CC BY 4.0 | 2026-12-21 | game-arcade, stadium |
 | `football` | [Football](https://polyhaven.com/a/football) | Amal Kumar | CC0 1.0 | 2026-12-21 | game-arcade, shopping-mall, stadium |
 | `fountaina` | [Mossy Water Fountain [FREE] / Agustin Honnun](https://sketchfab.com/3d-models/28fdbbf5c2784307b47465b86a40eb45) | Agustín Hönnun | CC BY 4.0 | 2026-12-21 | park, park-evening |
-| `fountainb` | [The Old Fountain](https://sketchfab.com/3d-models/dd7909ffc4a84a45b3111030c51e43c6) | Shaddy | CC BY 4.0 | 2026-12-21 | shopping-mall |
 | `fridge` | [Refrigerator - Grey Polished Metal](https://sketchfab.com/3d-models/2071bda681b642218b6829b82e4fd93b) | Glowbox 3D | CC BY 4.0 | 2026-12-21 | beach, home, restaurant, shopping-mall, stadium |
 | `gallinera` | [Gallinera Chair](https://polyhaven.com/a/gallinera_chair) | Ulan Cabanilla | CC0 1.0 | 2026-12-21 | courtroom |
 | `gamepad` | [Gamepad](https://polyhaven.com/a/gamepad) | Josh Dean | CC0 1.0 | 2026-12-21 | home, shopping-mall |
@@ -246,14 +245,13 @@ of its collection; only models recorded as `by` or `cc0` were used. The link ope
 
 The buildings, stages, counters, signs, stands and everything not listed here are the project's own geometry (`tools/venues/scenes/`), as is the light (rendered with Blender Cycles).
 
-## Surfaces (39)
+## Surfaces (38)
 
 | File | Title and source | Author | Licence | Downloaded | Venues |
 | --- | --- | --- | --- | --- | --- |
-| `boards` | [Wood Floor Deck](https://polyhaven.com/a/wood_floor_deck) | Dimitrios Savva | CC0 1.0 | 2026-12-21 | park |
 | `brick` | [Red Brick](https://polyhaven.com/a/red_brick) | Rob Tuytel | CC0 1.0 | 2026-12-21 | cafe, game-arcade, restaurant |
 | `brickold` | [Brick Wall 006](https://polyhaven.com/a/brick_wall_006) | Jan Burghardt | CC0 1.0 | 2026-12-21 | home, nightclub |
-| `brickpave` | [Herringbone Pavement](https://polyhaven.com/a/herringbone_pavement) | Charlotte Baglioni | CC0 1.0 | 2026-12-21 | park-evening |
+| `brickpave` | [Herringbone Pavement](https://polyhaven.com/a/herringbone_pavement) | Charlotte Baglioni | CC0 1.0 | 2026-12-21 | park, park-evening |
 | `carpetblue` | [Carpet006](https://ambientcg.com/view?id=Carpet006) | ambientCG | CC0 1.0 | 2026-12-21 | cinema-hall, stadium |
 | `carpetred` | [Carpet013](https://ambientcg.com/view?id=Carpet013) | ambientCG | CC0 1.0 | 2026-12-21 | cinema-hall |
 | `checker` | [Tiles074](https://ambientcg.com/view?id=Tiles074) | ambientCG | CC0 1.0 | 2026-12-21 | cafe, cinema-hall |
@@ -271,7 +269,7 @@ The buildings, stages, counters, signs, stands and everything not listed here ar
 | `marbleblack` | [Marble006](https://ambientcg.com/view?id=Marble006) | ambientCG | CC0 1.0 | 2026-12-21 | cinema-hall, hotel-lobby, nightclub, wedding-registry-office |
 | `marblegrey` | [Marble012](https://ambientcg.com/view?id=Marble012) | ambientCG | CC0 1.0 | 2026-12-21 | cinema-hall, wedding-registry-office |
 | `marblewhite` | [Marble021](https://ambientcg.com/view?id=Marble021) | ambientCG | CC0 1.0 | 2026-12-21 | cafe, home, hotel-lobby, restaurant, shopping-mall, wedding-registry-office |
-| `midwood` | [Wood049](https://ambientcg.com/view?id=Wood049) | ambientCG | CC0 1.0 | 2026-12-21 | beach, cafe, festival, park-evening |
+| `midwood` | [Wood049](https://ambientcg.com/view?id=Wood049) | ambientCG | CC0 1.0 | 2026-12-21 | beach, cafe, festival, park, park-evening |
 | `oak` | [Oak Veneer 01](https://polyhaven.com/a/oak_veneer_01) | Jenelle van Heerden | CC0 1.0 | 2026-12-21 | beach, cafe, home, restaurant, shopping-mall |
 | `parquet` | [WoodFloor051](https://ambientcg.com/view?id=WoodFloor051) | ambientCG | CC0 1.0 | 2026-12-21 | courtroom |
 | `parquetdark` | [WoodFloor064](https://ambientcg.com/view?id=WoodFloor064) | ambientCG | CC0 1.0 | 2026-12-21 | nightclub |
@@ -299,8 +297,8 @@ Drawn for this project (`tools/venues/posters.py`): `arcadecarpet`, `seatrow`.
 | `canal` | [San Giuseppe Bridge](https://polyhaven.com/a/san_giuseppe_bridge) | Greg Zaal, Rico Cilliers | CC0 1.0 | 2026-12-21 | cafe |
 | `city` | [Shanghai Bund](https://polyhaven.com/a/shanghai_bund) | Greg Zaal | CC0 1.0 | 2026-12-21 | cinema-hall, game-arcade, hotel-lobby |
 | `clouds` | [Kloofendal 48d Partly Cloudy (Pure Sky)](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) | Greg Zaal, Jarod Guest | CC0 1.0 | 2026-12-21 | park, shopping-mall |
-| `dusk` | [Qwantani Dusk 2 (Pure Sky)](https://polyhaven.com/a/qwantani_dusk_2_puresky) | Greg Zaal, Jarod Guest | CC0 1.0 | 2026-12-21 | festival, home, park-evening, stadium |
-| `garden` | [Suburban Garden](https://polyhaven.com/a/suburban_garden) | Dimitrios Savva, Jarod Guest | CC0 1.0 | 2026-12-21 | courtroom |
+| `dusk` | [Qwantani Dusk 2 (Pure Sky)](https://polyhaven.com/a/qwantani_dusk_2_puresky) | Greg Zaal, Jarod Guest | CC0 1.0 | 2026-12-21 | festival, park-evening, stadium |
+| `garden` | [Suburban Garden](https://polyhaven.com/a/suburban_garden) | Dimitrios Savva, Jarod Guest | CC0 1.0 | 2026-12-21 | courtroom, home |
 | `harbour` | [Venice Sunset](https://polyhaven.com/a/venice_sunset) | Greg Zaal | CC0 1.0 | 2026-12-21 | restaurant, wedding-registry-office |
 | `shore` | [Umhlanga Sunrise](https://polyhaven.com/a/umhlanga_sunrise) | Greg Zaal | CC0 1.0 | 2026-12-21 | beach |
 

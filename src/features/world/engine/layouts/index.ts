@@ -90,14 +90,14 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   makeLayout({
     venueId: 'game-arcade', width: 30, depth: 24, tier: 'medium', capacity: { default: 20, max: 50 }, theme: 'indoor',
     colliders: venueSolids('game-arcade'),
-    spawns: spawnRows(0, -7.4, 6, 1),
+    spawns: spawnRows(0, -7.2, 6, 1),
     seats: arcadeSeats(),
     points: [point('cab1', 'game', 'Racing cabinet', -11.2, 0.9, 1.8, 'cabinets'), point('cab2', 'game', 'Fighting cabinet', 0, -3.6, 1.8, 'cabinets'), point('prize', 'shop', 'Prize counter', 11.4, 7.9, 2.4), point('arena', 'stage', 'Tournament floor', 0, 6.4, 2.4, 'tournament'), point('games', 'game', 'Game table', -10.4, -7.4, 2, 'tables')],
   }),
   makeLayout({
     venueId: 'shopping-mall', width: 44, depth: 30, tier: 'large', capacity: { default: 30, max: 100 }, theme: 'indoor',
     colliders: venueSolids('shopping-mall'),
-    spawns: spawnRows(0, -9.9, 8, 1, 0, 1.1),
+    spawns: spawnRows(0, -9.4, 4, 2, 0, 1.1),
     seats: mallSeats(),
     points: [point('shop1', 'shop', 'Clothing store', -15, -4, 2.2), point('shop2', 'shop', 'Electronics', 15, -4, 2.2), point('fountain', 'info', 'Fountain', 0, -10, 2.4), point('door', 'door', 'Entrance', 0, -14, 2)],
   }),
