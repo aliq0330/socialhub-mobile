@@ -9,7 +9,7 @@ import { withAlpha } from './glass.ts';
  * Pure data (`node --test` checks that every text colour is readable on its surfaces). Each game keeps its look in its own folder
  * (`games/<id>/look.ts`, `okey/look.ts`). Rules and the list: docs/GAME-LOOKS.md.
  */
-export type LookArtId = 'curtain' | 'tiles' | 'chalkboard' | 'metro' | 'checkers' | 'felt' | 'scope' | 'fleet' | 'cross' | 'notebook' | 'knight' | 'points' | 'pile' | 'spade' | 'village' | 'easel' | 'balls' | 'links' | 'hoop' | 'rink' | 'pitch';
+export type LookArtId = 'curtain' | 'tiles' | 'chalkboard' | 'metro' | 'checkers' | 'felt' | 'scope' | 'fleet' | 'cross' | 'notebook' | 'knight' | 'points' | 'pile' | 'spade' | 'village' | 'easel' | 'balls' | 'links' | 'hoop' | 'rink' | 'pitch' | 'blindfold';
 
 export type LookFont =
   | 'Righteous_400Regular'
@@ -27,7 +27,7 @@ export type LookFont =
   | 'Bangers_400Regular'
   | 'Limelight_400Regular' | 'GrenzeGotisch_700Bold' | 'CaveatBrush_400Regular'
   | 'CarterOne_400Regular' | 'PaytoneOne_400Regular' | 'BebasNeue_400Regular'
-  | 'Audiowide_400Regular' | 'Lalezar_400Regular';
+  | 'Audiowide_400Regular' | 'Lalezar_400Regular' | 'BerkshireSwash_400Regular';
 
 /** Typefaces whose small letters are drawn as capitals: their "i" has no dot. */
 const CAPITALS: ReadonlySet<string> = new Set<LookFont>(['Bangers_400Regular', 'BebasNeue_400Regular']);

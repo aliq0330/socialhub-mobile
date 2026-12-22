@@ -2,7 +2,7 @@ import type { BotLevel, Input } from '../../../kit/arena/types.ts';
 import { cos, length, sin } from '../../../kit/physics/num.ts';
 
 import { BLOCKS, BODY, FLOOR } from './hall.ts';
-import { BTN, REACH, TIME, heading, type State } from './sim.ts';
+import { BTN, REACH, TIME, type State } from './sim.ts';
 
 /**
  * The computer's players. The blindfolded one uses only what a blindfolded person has: the sounds it heard and who is within an arm's length. The others

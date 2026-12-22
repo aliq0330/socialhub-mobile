@@ -83,7 +83,7 @@ export interface ColorPalette {
   heroBg: string;
   heroWord: string;
   /** Game cover blocks (white content on every one). */
-  covers: { pool: string; golf: string; hoops: string; hockey: string; headball: string; okey: string; trivia: string; words: string; memory: string; subway: string; racing: string; nightfall: string; battleship: string; ludo: string; categories: string; chess: string; backgammon: string; pisti: string; batak: string; vampire: string; sketch: string; coin: string; daily: string; locked: string };
+  covers: { pool: string; golf: string; hoops: string; hockey: string; headball: string; korebe: string; okey: string; trivia: string; words: string; memory: string; subway: string; racing: string; nightfall: string; battleship: string; ludo: string; categories: string; chess: string; backgammon: string; pisti: string; batak: string; vampire: string; sketch: string; coin: string; daily: string; locked: string };
   /** Avatar stage: warm studio light behind a 3D avatar (centre, middle, edge). */
   stage: readonly [string, string, string];
   creator: CreatorColors;
@@ -122,7 +122,7 @@ export interface ColorPalette {
 }
 
 const ACCENTS = ['#5B3FD6', '#0E6E8C', '#8A2F6B', '#6B4A0E', '#2F6B4A', '#8C3A2A'] as const;
-const COVERS = { pool: '#0F5B45', golf: '#2E6B1F', hoops: '#A33A12', hockey: '#0B4A8F', headball: '#B01F28', okey: '#1E5B45', trivia: '#5B3FD6', words: '#8A2F6B', memory: '#0E5C76', subway: '#7A3D12', racing: '#2B3A9E', nightfall: '#5A1F1F', battleship: '#0E5A80', ludo: '#B4442C', categories: '#7A5B12', chess: '#2B4A57', backgammon: '#7C2A33', pisti: '#A3347A', batak: '#215B52', vampire: '#3B2350', sketch: '#5A3FC0', coin: '#6B4A0E', daily: '#2F6B4A', locked: '#3A3A52' };
+const COVERS = { pool: '#0F5B45', golf: '#2E6B1F', hoops: '#A33A12', hockey: '#0B4A8F', headball: '#B01F28', korebe: '#0D6E73', okey: '#1E5B45', trivia: '#5B3FD6', words: '#8A2F6B', memory: '#0E5C76', subway: '#7A3D12', racing: '#2B3A9E', nightfall: '#5A1F1F', battleship: '#0E5A80', ludo: '#B4442C', categories: '#7A5B12', chess: '#2B4A57', backgammon: '#7C2A33', pisti: '#A3347A', batak: '#215B52', vampire: '#3B2350', sketch: '#5A3FC0', coin: '#6B4A0E', daily: '#2F6B4A', locked: '#3A3A52' };
 const OKEY_TILE = { face: '#FBF7EC', edge: '#CFC6AE', red: '#B4232E', blue: '#14304F' };
 const REACTION_ART = { face: '#E2BC5C', ink: '#2A2013', tear: '#3E8BD8', heart: '#C0302B' };
 const PHOTO = { photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF', neutralAccent: '#3A3A52' };

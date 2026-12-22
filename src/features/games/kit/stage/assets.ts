@@ -32,7 +32,11 @@ export async function loadPicture(module: number, opts: { color?: boolean; repea
   return tex;
 }
 
-export async function loadModel(module: number): Promise<THREE.Object3D> {
+export const loadModel = async (module: number): Promise<THREE.Object3D> => (await loadFile(module)).scene;
+/** The movements of a file that holds nothing else. */
+export const loadClips = async (module: number): Promise<THREE.AnimationClip[]> => (await loadFile(module)).animations;
+
+async function loadFile(module: number): Promise<{ scene: THREE.Object3D; animations: THREE.AnimationClip[] }> {
   const asset = Asset.fromModule(module);
   await asset.downloadAsync();
   const res = await fetch(asset.localUri ?? asset.uri);
@@ -40,8 +44,7 @@ export async function loadModel(module: number): Promise<THREE.Object3D> {
   const bytes = await res.arrayBuffer();
   const nav = (globalThis as { navigator?: { userAgent?: string } }).navigator;
   if (nav && typeof nav.userAgent !== 'string') nav.userAgent = 'ReactNative'; // i18n-ignore: user-agent string GLTFLoader reads, never shown
-  const gltf = await new Promise<{ scene: THREE.Object3D }>((resolve, reject) => new GLTFLoader().parse(bytes, '', resolve, reject));
-  return gltf.scene;
+  return new Promise<{ scene: THREE.Object3D; animations: THREE.AnimationClip[] }>((resolve, reject) => new GLTFLoader().parse(bytes, '', resolve, reject));
 }
 
 /** The geometry of a named mesh, in the model's own coordinates. */

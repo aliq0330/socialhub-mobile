@@ -21,6 +21,7 @@ export const GAME_FONTS: Readonly<Record<LookFont, number>> = {
   BebasNeue_400Regular: require('../../../assets/fonts/games/BebasNeue_400Regular.ttf') as number,
   Audiowide_400Regular: require('../../../assets/fonts/games/Audiowide_400Regular.ttf') as number,
   Lalezar_400Regular: require('../../../assets/fonts/games/Lalezar_400Regular.ttf') as number,
+  BerkshireSwash_400Regular: require('../../../assets/fonts/games/BerkshireSwash_400Regular.ttf') as number,
   CaveatBrush_400Regular: require('../../../assets/fonts/games/CaveatBrush_400Regular.ttf') as number,
   SairaStencilOne_400Regular: require('../../../assets/fonts/games/SairaStencilOne_400Regular.ttf') as number,
 };

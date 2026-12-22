@@ -10,7 +10,9 @@ import { fileURLToPath } from 'node:url';
 
 import { headballSim } from '../../src/features/games/games/headball/engine/sim.ts';
 import { hockeySim } from '../../src/features/games/games/hockey/engine/sim.ts';
+import { korebeSim } from '../../src/features/games/games/korebe/engine/sim.ts';
 import { ArenaLink } from '../../src/features/games/kit/arena/link.ts';
+import { PartyLine } from '../../src/features/games/kit/arena/party.ts';
 import { Predictor } from '../../src/features/games/kit/arena/predict.ts';
 
 const N = Number(process.argv[2] ?? 8);
@@ -22,7 +24,9 @@ let failed = 0;
 const check = (name, ok, info = '') => { console.log(ok ? '  PASS' : '  FAIL', name, info); if (!ok) failed += 1; };
 const uuid = (n) => `aaaaaaaa-bbbb-4ccc-8ddd-${String(n).padStart(12, '0')}`;
 
-// Rooms: even ones play hockey, odd ones head football. A token is "<user>........".
+// Rooms: hockey, head football, Körebe with five people (and two computers), and again. A token is "<user>........".
+const GAMES = [{ id: 'hockey', sim: hockeySim, people: 'ab' }, { id: 'headball', sim: headballSim, people: 'ab' }, { id: 'korebe', sim: korebeSim, people: 'abcde' }];
+const gameOf = (n) => GAMES[n % 3];
 const pretend = createServer((req, res) => {
   const user = (req.headers.authorization ?? '').slice(7).split('.')[0];
   let body = '';
@@ -31,9 +35,9 @@ const pretend = createServer((req, res) => {
     res.setHeader('Content-Type', 'application/json');
     if (req.url === '/auth/v1/user') { res.end(JSON.stringify({ id: user })); return; }
     const n = Number(JSON.parse(body).room.slice(-12));
-    const players = [`p${n}a`, `p${n}b`];
+    const players = [...gameOf(n).people].map((c) => `p${n}${c}`);
     if (!players.includes(user)) { res.statusCode = 400; res.end('{"message":"room_not_found"}'); return; }
-    res.end(JSON.stringify({ room: { game_id: n % 2 ? 'headball' : 'hockey', settings: { length: LENGTH, goals: n % 2 ? 0 : 10 } }, session: { id: `s${n}`, status: 'in_progress', players: players.map((id) => ({ id })) } }));
+    res.end(JSON.stringify({ room: { game_id: gameOf(n).id, settings: { length: LENGTH, goals: n % 3 ? 0 : 10, minutes: Math.max(1, Math.round(LENGTH / 60)) } }, session: { id: `s${n}`, status: 'in_progress', players: players.map((id) => ({ id })) } }));
   });
 }).listen(DB);
 const server = spawn('node', ['dist/server.js'], { cwd: DIR, env: { PATH: process.env.PATH, PORT: String(PORT), SUPABASE_URL: `http://127.0.0.1:${DB}`, SUPABASE_ANON_KEY: 'anon' }, stdio: ['ignore', 'ignore', 'inherit'] });
@@ -42,12 +46,27 @@ const get = async (path) => (await fetch(`http://127.0.0.1:${PORT}${path}`)).jso
 for (let i = 0; i < 50; i += 1) { try { await get('/status'); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
 
 const link = (n, who) => {
-  const sim = n % 2 ? headballSim : hockeySim;
+  const { id, sim } = gameOf(n);
+  const party = id === 'korebe';
   const token = `p${n}${who}.${'x'.repeat(24)}`;
-  const l = new ArenaLink({ url: `ws://127.0.0.1:${PORT}/arena`, make: (first, seat) => new Predictor(sim, first, seat), room: uuid(n), look: '', token: async () => token, changed: () => {}, socket: (u) => new WebSocket(u) });
-  return { l, sim, memory: {}, seat: who === 'a' ? 0 : 1, level: who === 'a' ? 'hard' : 'medium' };
+  const l = new ArenaLink({ url: `ws://127.0.0.1:${PORT}/arena`, make: (first, seat) => (party ? new PartyLine(sim, first, seat) : new Predictor(sim, first, seat)), room: uuid(n), look: '', token: async () => token, changed: () => {}, socket: (u) => new WebSocket(u) });
+  return { l, n, sim, party, memory: {}, seat: who.charCodeAt(0) - 97, level: who === 'a' ? 'hard' : 'medium' };
 };
-const phones = Array.from({ length: N }, (_, n) => [link(n, 'a'), link(n, 'b')]).flat();
+/** A person at Körebe who only knows what the own phone was told: walks about and claps; blindfolded, goes to the last sound and grabs who is near. */
+const wander = (p) => {
+  const v = p.l.runner.sure;
+  const me = v.own;
+  const m = p.memory;
+  if (!me) return [0, 0, 0];
+  if (v.men.some((x, i) => x && i !== v.me) && v.me === v.ebe && v.ph === 'play') p.leak = true;
+  if (v.ph === 'guess' && v.me === v.ebe) return [0, 0, (v.k >> 3) % 2 ? 0 : 32];
+  if (!m.until || v.k > m.until) Object.assign(m, { until: v.k + 40 + Math.random() * 60, x: (Math.random() * 2 - 1) * 5.5, z: Math.random() * 8 - 3.8 });
+  const to = v.me === v.ebe ? (v.near[0] ?? v.heard.at(-1)?.slice(2, 4) ?? [m.x, m.z]) : [m.x, m.z];
+  const [dx, dz] = [to[0] - me.x, to[1] - me.z];
+  const d = Math.hypot(dx, dz) || 1;
+  return [Math.round((dx / d) * 100), Math.round((dz / d) * 100), (v.me === v.ebe ? (v.near.length > 0 && (v.k >> 2) % 2 ? 8 : 0) : v.k % 90 < 4 ? 8 : 0)];
+};
+const phones = Array.from({ length: N }, (_, n) => [...gameOf(n).people].map((who) => link(n, who))).flat();
 const [t0, c0] = [Date.now(), await cpu()];
 let last = Date.now();
 let loops = 0;
@@ -57,7 +76,7 @@ await new Promise((done) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     loops += 1;
-    for (const p of phones) if (p.l.runner) p.l.advance(dt, p.sim.bot(p.l.runner.state, p.seat, p.level, p.memory, Math.random));
+    for (const p of phones) if (p.l.runner) p.l.advance(dt, p.party ? wander(p) : p.sim.bot(p.l.runner.state, p.seat, p.level, p.memory, Math.random));
     if (phones.every((p) => p.l.status === 'over') || now - t0 > (LENGTH * 3 + 60) * 1000) { clearInterval(h); done(); }
   }, 8);
 });
@@ -65,9 +84,14 @@ const seconds = (Date.now() - t0) / 1000;
 const used = (await cpu()) - c0;
 check('every match ended on both phones', phones.every((p) => p.l.status === 'over'), phones.map((p) => p.l.status).filter((s) => s !== 'over').join());
 let same = true;
-for (let n = 0; n < N; n += 1) { const r = JSON.stringify(await get(`/arena/result?session=s${n}`)); if (JSON.stringify(phones[n * 2].l.result) !== r || JSON.stringify(phones[n * 2 + 1].l.result) !== r) same = false; }
+for (let n = 0; n < N; n += 1) { const r = JSON.stringify(await get(`/arena/result?session=s${n}`)); if (phones.some((p) => p.n === n && JSON.stringify(p.l.result) !== r)) same = false; }
 check('phones and server agree on every result', same);
-check('goals were scored', phones.some((p) => p.l.result && p.l.result.score[0] + p.l.result.score[1] > 0), phones.filter((_, i) => i % 2 === 0).map((p) => p.l.result?.score.join(':')).join(' '));
+check('goals were scored', phones.some((p) => !p.party && p.l.result && p.l.result.score[0] + p.l.result.score[1] > 0), phones.filter((p) => p.seat === 0).map((p) => p.l.result?.score.join(':')).join(' '));
+if (N > 2) {
+  const party = phones.filter((p) => p.party);
+  check('Körebe: somebody was caught in every match', party.every((p) => p.l.result?.stats.caught.reduce((a, b) => a + b, 0) > 0), party.filter((p) => p.seat === 0).map((p) => `${p.l.result?.stats.caught.reduce((a, b) => a + b, 0)} catches`).join(' '));
+  check('Körebe: no phone was told where people are while its player was blindfolded', party.every((p) => !p.leak));
+}
 console.log(`  ${N} matches at once, ${seconds.toFixed(0)} s, ${(loops / seconds).toFixed(0)} pictures/s, server CPU ${((used / seconds) * 100).toFixed(1)} % of one core, status ${JSON.stringify((await get('/status')).arena)}`);
 phones.forEach((p) => p.l.close());
 server.kill();

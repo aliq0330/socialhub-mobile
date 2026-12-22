@@ -162,6 +162,15 @@ export default {
       rule3: 'Hit a bubble with the puck: giant mallet, second puck, shield or rocket shots go to whoever hit it last.',
       rule4: 'A puck that stays in one half for more than seven seconds goes to the other side.',
     },
+    korebe: {
+      name: 'Blind Man\'s Buff',
+      tagline: 'Eyes covered, ears open',
+      description: 'Blind man\'s buff for seven in the hall of an Ottoman palace. The seeker only hears; creep up, clap, touch and run.',
+      rule1: 'The seeker is blindfolded: they see nobody and hear every sound as a ring.',
+      rule2: 'Push the stick a little to walk silently. Running, dashing and walking on wood make noise; carpets and the fountain cover it.',
+      rule3: 'Clapping, touching the seeker, staying close and picking up Turkish delight earn points.',
+      rule4: 'Whoever is caught must be named. If the name is right, the blindfold moves on to them.',
+    },
     headball: {
       name: 'Head Football',
       tagline: 'Big heads, one ball',
