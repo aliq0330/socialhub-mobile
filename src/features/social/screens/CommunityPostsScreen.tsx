@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { Button, Notice, Screen } from '@/shared/components';
+import { IconButton, Notice, Screen } from '@/shared/components';
 
 import { PostList } from '../components/PostList';
 import { useCommunityPosts, useMyPostCommunities } from '../hooks/postQueries';
@@ -19,8 +19,14 @@ export function CommunityPostsScreen({ communityId }: { communityId: string }) {
   }
   return (
     <Screen refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
-      {canPost ? <Button label={t('posts.community.newPost')} icon="pen" fullWidth onPress={() => router.push(ROUTES.compose({ community: communityId }))} /> : null}
-      <PostList query={query} emptyTitle={t('posts.community.emptyTitle')} emptyDescription={t('posts.community.emptyText')} />
+      <Stack.Screen
+        options={{
+          headerRight: canPost
+            ? () => <IconButton icon="plus" variant="solid" label={t('posts.community.newPost')} onPress={() => router.push(ROUTES.compose({ community: communityId }))} />
+            : undefined,
+        }}
+      />
+      <PostList query={query} variant="community" emptyTitle={t('posts.community.emptyTitle')} emptyDescription={t('posts.community.emptyText')} />
     </Screen>
   );
 }

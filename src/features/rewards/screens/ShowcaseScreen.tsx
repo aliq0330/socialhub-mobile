@@ -1,78 +1,82 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
-import { Badge, Button, Card, Chip, EmptyState, ErrorState, LoadingState, Notice, Screen, Text } from '@/shared/components';
+import { useTheme } from '@/core/theme';
+import { useMyProfile } from '@/features/account/public';
+import { Avatar, Badge, Card, EmptyState, ErrorState, LoadingState, Notice, Screen, SectionHeader, Text } from '@/shared/components';
 
-import { RARITY_TONE, useEconomyLabels } from '../components/economyLabels';
+import { RewardGrid, RewardTile } from '../components/RewardGrid';
+import { useEconomyLabels } from '../components/economyLabels';
+import { itemLook } from '../components/itemLook';
 import { usableIn } from '../engine/economy';
 import { useEconomyMe, useEconomyUser, useItemsOfScopes, useSetShowcase } from '../hooks/useEconomy';
 
-const createStyles = (t: Theme) => ({
-  gap: { gap: t.spacing.lg },
-  chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
-});
-
 const SHOWCASE_SLOTS = 8;
 
-/** The global showcase: choose up to 8 owned items that may leave their game (profile / venue contexts) to show on the profile and in supported 3D venues. */
+/** The showcase: which owned items (up to 8, those allowed outside their game) appear on the profile and in supported 3D venues. */
 export function ShowcaseScreen() {
   const t = useT();
-  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
   const labels = useEconomyLabels();
   const { live } = useEconomyUser();
+  const profile = useMyProfile().data;
   const me = useEconomyMe();
   const scopes = ['global', ...(me.data?.games ?? [])];
   const queries = useItemsOfScopes(scopes);
   const save = useSetShowcase();
-  const [picked, setPicked] = useState<string[]>([]);
-  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; message: string } | null>(null);
-
-  const stored = me.data?.showcase;
-  const key = (stored ?? []).join(',');
-  useEffect(() => {
-    if (stored) setPicked(stored);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  const [error, setError] = useState<string | null>(null);
 
   if (!live) return <Screen><EmptyState icon="log-in-outline" title={t('rewards.economy.signInTitle')} description={t('rewards.economy.signInHint')} /></Screen>;
   if (me.isPending || queries.some((q) => q.isPending)) return <Screen><LoadingState layout="list" count={3} /></Screen>;
   const failed = queries.find((q) => q.isError) ?? (me.isError ? me : undefined);
   if (failed) return <Screen><ErrorState message={failed.error?.message} onRetry={() => void failed.refetch()} /></Screen>;
 
-  const candidates = queries.flatMap((q) => q.data?.items ?? []).filter((i) => i.owned && (usableIn(i, 'profile') || usableIn(i, 'venue')));
-  const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length >= SHOWCASE_SLOTS ? p : [...p, id]));
-  const onSave = async () => {
-    setNotice(null);
+  const shown = save.isPending ? (save.variables ?? []) : (me.data?.showcase ?? []);
+  const candidates = queries
+    .flatMap((q) => q.data?.items ?? [])
+    .filter((i) => i.owned && (usableIn(i, 'profile') || usableIn(i, 'venue')))
+    .sort((a, b) => Number(shown.includes(b.id)) - Number(shown.includes(a.id)));
+  const name = profile?.displayName ?? profile?.username ?? '';
+  const title = me.data?.worn.title;
+
+  const toggle = async (id: string) => {
+    setError(null);
+    if (!shown.includes(id) && shown.length >= SHOWCASE_SLOTS) {
+      setError(t('rewards.showcase.full', { max: SHOWCASE_SLOTS }));
+      return;
+    }
     try {
-      await save.mutateAsync(picked);
-      setNotice({ tone: 'success', message: t('rewards.showcase.saved') });
+      await save.mutateAsync(shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id]);
     } catch (e) {
-      setNotice({ tone: 'error', message: e instanceof Error ? e.message : t('common.shared.somethingWentWrongPleaseTry') });
+      setError(e instanceof Error ? e.message : t('common.shared.somethingWentWrongPleaseTry'));
     }
   };
 
   return (
-    <Screen>
-      <View style={styles.gap}>
-        <Text variant="caption" tone="secondary">{t('rewards.showcase.hint', { max: SHOWCASE_SLOTS })}</Text>
-        <Text variant="captionStrong">{t('rewards.showcase.count', { count: picked.length, max: SHOWCASE_SLOTS })}</Text>
-        {candidates.length === 0 ? (
-          <EmptyState icon="images-outline" title={t('rewards.showcase.empty')} description={t('rewards.showcase.emptyHint')} />
-        ) : (
-          <Card style={{ gap: 12 }}>
-            <View style={styles.chips}>
-              {candidates.map((i) => <Chip key={i.id} label={labels.item(i.id)} selected={picked.includes(i.id)} onPress={() => toggle(i.id)} />)}
-            </View>
-            <View style={styles.chips}>
-              {candidates.filter((i) => picked.includes(i.id)).map((i) => <Badge key={i.id} label={labels.rarity(i.rarity)} tone={RARITY_TONE[i.rarity]} />)}
-            </View>
-          </Card>
-        )}
-        {notice ? <Notice tone={notice.tone} message={notice.message} /> : null}
-        <Button label={t('rewards.showcase.save')} icon="save-outline" loading={save.isPending} onPress={() => void onSave()} />
-      </View>
+    <Screen gap={12}>
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Avatar name={name} uri={profile?.avatarUrl} userId={profile?.id} size={64} ring />
+          <View style={{ alignItems: 'flex-start', gap: 8 }}>
+            <Text variant="subheading">{name}</Text>
+            {title ? <Badge label={labels.item(title)} tone="primary" /> : null}
+          </View>
+        </View>
+      </Card>
+      <SectionHeader flush title={t('rewards.showcase.shown')} />
+      {error ? <Notice tone="error" message={error} /> : null}
+      {candidates.length === 0 ? <EmptyState icon="images-outline" title={t('rewards.showcase.empty')} description={t('rewards.showcase.emptyHint')} /> : null}
+      <RewardGrid>
+        {candidates.map((i) => {
+          const look = itemLook(i.slot, i.category);
+          const on = shown.includes(i.id);
+          return (
+            <RewardTile key={i.id} name={labels.item(i.id)} icon={look.icon} color={colors.covers[look.cover]} action={on ? t('rewards.showcase.remove') : t('rewards.showcase.add')} primary={!on} busy={save.isPending && (save.variables?.includes(i.id) ?? false) !== on} onAction={() => void toggle(i.id)} />
+          );
+        })}
+      </RewardGrid>
+      <Text variant="caption" tone="muted">{t('rewards.showcase.hint', { max: SHOWCASE_SLOTS })}</Text>
     </Screen>
   );
 }

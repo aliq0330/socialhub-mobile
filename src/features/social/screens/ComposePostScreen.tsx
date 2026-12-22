@@ -1,13 +1,14 @@
-import { router, useLocalSearchParams, usePreventRemove } from 'expo-router';
+import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useMyProfile } from '@/features/account/public';
-import { ActionMenu, Avatar, Button, Check, Chip, Icon, Notice, ProgressBar, Segmented, Text } from '@/shared/components';
+import { useVenueTypes } from '@/features/venues';
+import { ActionMenu, Avatar, Button, Icon, ListGroup, ListRow, Notice, ProgressBar, Text, TextField } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { MAX_POST_CHARS, acceptPicked, mediaKind, validateDraft, type PickProblem } from '../domain/validation';
@@ -18,16 +19,12 @@ import type { PickedMedia, PostVisibility } from '../types';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
-  content: { padding: t.layout.screenPadding, gap: t.spacing.lg, paddingBottom: t.spacing.xxxl },
-  author: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md },
-  input: { minHeight: 140, textAlignVertical: 'top' as const, color: t.colors.text, fontSize: 17, lineHeight: 24, paddingVertical: t.spacing.sm },
-  tools: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
-  thumbs: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
-  thumb: { width: 92, height: 92, borderRadius: t.radius.md, overflow: 'hidden' as const, backgroundColor: t.colors.surfaceSecondary, alignItems: 'center' as const, justifyContent: 'center' as const },
-  remove: { position: 'absolute' as const, top: 4, right: 4, width: 26, height: 26, borderRadius: 13, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.hud },
-  section: { gap: t.spacing.sm },
-  radio: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md, paddingVertical: t.spacing.sm, minHeight: 44 },
-  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const },
+  content: { paddingHorizontal: t.layout.screenPadding, gap: 12, paddingBottom: t.spacing.xxxl },
+  author: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 72, paddingVertical: 8 },
+  strip: { flexDirection: 'row' as const, gap: 10 },
+  thumb: { width: 110, height: 110, borderRadius: 18, overflow: 'hidden' as const, backgroundColor: t.colors.surface, alignItems: 'center' as const, justifyContent: 'center' as const },
+  add: { width: 110, height: 110, borderRadius: 18, borderWidth: 1.5, borderStyle: 'dashed' as const, borderColor: t.colors.border, alignItems: 'center' as const, justifyContent: 'center' as const },
+  remove: { position: 'absolute' as const, top: 6, right: 6, width: 28, height: 28, borderRadius: 14, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.hud },
 });
 
 const PROBLEM_KEY: Record<PickProblem, 'unsupportedType' | 'imageTooLarge' | 'emptyFile' | 'tooMany' | 'mixedMedia'> = {
@@ -50,6 +47,7 @@ export function ComposePostScreen() {
   const picker = usePostMediaPicker();
   const publish = usePublishPost();
   const communities = useMyPostCommunities(live);
+  const venueTypes = useVenueTypes();
 
   const [body, setBody] = useState('');
   const [files, setFiles] = useState<PickedMedia[]>([]);
@@ -57,6 +55,8 @@ export function ComposePostScreen() {
   const [communityId, setCommunityId] = useState<string | null>(params.community ?? null);
   const [problem, setProblem] = useState<string | null>(null);
   const [progress, setProgress] = useState(0);
+  const [venueId, setVenueId] = useState<string | null>(null);
+  const [sheet, setSheet] = useState<'visibility' | 'community' | 'venue' | 'media' | null>(null);
   const dirty = body.trim() !== '' || files.length > 0;
   const name = profile.data?.displayName ?? profile.data?.username ?? '';
 
@@ -82,7 +82,6 @@ export function ComposePostScreen() {
   const pickVideo = () => void picker.library('video', 1).then(addPicked);
   const takePhoto = () => void picker.camera('photo').then(addPicked);
   const recordVideo = () => void picker.camera('video').then(addPicked);
-  const [cameraMenu, setCameraMenu] = useState(false);
 
   // Opened from the Create page with "Photo" or "Video": the picker opens at once.
   const opened = useRef(false);
@@ -123,7 +122,7 @@ export function ComposePostScreen() {
     setProblem(null);
     setProgress(0);
     publish.mutate(
-      { body, visibility, communityId: visibility === 'community' ? communityId : null, files, onProgress: setProgress },
+      { body, visibility, communityId: visibility === 'community' ? communityId : null, files, venueId, onProgress: setProgress },
       {
         onSuccess: (post) => {
           disablePrevention();
@@ -142,90 +141,69 @@ export function ComposePostScreen() {
     );
   }
 
-  const remaining = body.length;
-  const visibilityOptions = [
-    { value: 'public' as const, label: t('posts.compose.visibilityPublic') },
-    { value: 'friends' as const, label: t('posts.compose.visibilityFriends') },
-    { value: 'community' as const, label: t('posts.compose.visibilityCommunity') },
-  ];
-  const visibilityText = { public: 'visibilityPublicText', friends: 'visibilityFriendsText', community: 'visibilityCommunityText' } as const;
+  const visibilityLabel = { public: t('posts.compose.visibilityPublic'), friends: t('posts.compose.visibilityFriends'), community: t('posts.compose.visibilityCommunity') }[visibility];
   const canPublish = draftProblem === null && !publish.isPending && (visibility !== 'community' || communityId !== null);
+  const community = communities.data?.find((c) => c.id === communityId);
+  const venue = venueTypes.find((v) => v.definition.id === venueId);
+  const hasVideo = files.some((f) => mediaKind(f.mime) === 'video');
+  const header = () => <Button compact label={t('posts.compose.publish')} loading={publish.isPending} disabled={!canPublish} onPress={send} />;
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0}>
+    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 60 : 0}>
+      <Stack.Screen options={{ title: t('posts.compose.title'), headerRight: header }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={styles.author}>
-          <Avatar name={name || '?'} size={44} uri={profile.data?.avatarUrl} />
-          <View style={{ flex: 1 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('posts.compose.visibilityTitle')} onPress={() => setSheet('visibility')} style={styles.author}>
+          <Avatar name={name || '?'} userId={profile.data?.id} size={44} uri={profile.data?.avatarUrl} />
+          <View style={{ flex: 1, gap: 2 }}>
             <Text variant="bodyStrong" numberOfLines={1}>{name}</Text>
-            {profile.data?.username ? <Text variant="caption" tone="secondary">@{profile.data.username}</Text> : null}
+            <Text variant="caption" tone="secondary" numberOfLines={1}>{visibilityLabel}</Text>
           </View>
-        </View>
+          <Icon name="chevron-right" size={18} tone="secondary" />
+        </Pressable>
 
-        <TextInput
-          style={styles.input}
+        <TextField
+          label={t('posts.compose.bodyTitle')}
           value={body}
           onChangeText={setBody}
           multiline
+          boxHeight={150}
           maxLength={MAX_POST_CHARS}
-          autoFocus={params.pick === undefined}
           placeholder={t('posts.compose.bodyPlaceholder')}
-          placeholderTextColor={colors.textMuted}
-          accessibilityLabel={t('posts.compose.bodyLabel')}
           editable={!publish.isPending}
+          helper={body.length > MAX_POST_CHARS - 100 ? `${body.length}/${MAX_POST_CHARS}` : undefined}
         />
-        <View style={styles.bar}>
-          <Text variant="caption" tone={remaining > MAX_POST_CHARS - 100 ? 'secondary' : 'muted'}>{remaining}/{MAX_POST_CHARS}</Text>
-        </View>
 
-        {files.length > 0 ? (
-          <View style={styles.thumbs}>
-            {files.map((f) => (
-              <View key={f.uri} style={styles.thumb}>
-                {mediaKind(f.mime) === 'image' ? (
-                  <Image source={{ uri: f.uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
-                ) : (
-                  <View style={{ alignItems: 'center', gap: 4 }}>
-                    <Icon name="video" size={28} tone="secondary" />
-                    <Text variant="caption" tone="secondary">{t('posts.compose.videoAttached')}</Text>
-                  </View>
-                )}
-                <Pressable accessibilityRole="button" accessibilityLabel={t('posts.compose.removeFile')} onPress={() => setFiles((cur) => cur.filter((x) => x.uri !== f.uri))} style={styles.remove} hitSlop={8} disabled={publish.isPending}>
-                  <Icon name="close" size={14} color={colors.onHud} />
-                </Pressable>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        <View style={styles.tools}>
-          <Chip label={t('posts.compose.addPhoto')} icon="image" onPress={publish.isPending ? undefined : pickPhoto} />
-          <Chip label={t('posts.compose.addVideo')} icon="video" onPress={publish.isPending ? undefined : pickVideo} />
-          <Chip label={t('posts.compose.camera')} icon="camera" onPress={publish.isPending ? undefined : () => setCameraMenu(true)} />
-        </View>
-
-        <View style={styles.section}>
-          <Text variant="overline">{t('posts.compose.visibilityTitle')}</Text>
-          <Segmented options={visibilityOptions} value={visibility} onChange={setVisibility} accessibilityLabel={t('posts.compose.visibilityTitle')} />
-          <Text variant="caption" tone="secondary">{t(`posts.compose.${visibilityText[visibility]}`)}</Text>
-        </View>
-
-        {visibility === 'community' ? (
-          <View style={styles.section}>
-            <Text variant="overline">{t('posts.compose.chooseCommunity')}</Text>
-            {communities.data && communities.data.length === 0 ? <Notice tone="warning" message={t('posts.compose.noCommunities')} /> : null}
-            {communities.isError ? <Notice tone="error" message={communities.error.message} /> : null}
-            <View accessibilityRole="radiogroup">
-              {communities.data?.map((c) => (
-                <Pressable key={c.id} accessibilityRole="radio" accessibilityState={{ checked: communityId === c.id }} onPress={() => setCommunityId(c.id)} style={styles.radio}>
-                  <Check checked={communityId === c.id} kind="radio" />
-                  <Text variant="body" style={{ flex: 1 }} numberOfLines={1}>{c.name}</Text>
-                </Pressable>
-              ))}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} keyboardShouldPersistTaps="handled">
+          {files.map((f) => (
+            <View key={f.uri} style={styles.thumb}>
+              {mediaKind(f.mime) === 'image' ? (
+                <Image source={{ uri: f.uri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" accessibilityIgnoresInvertColors />
+              ) : (
+                <View style={{ alignItems: 'center', gap: 4 }}>
+                  <Icon name="video" size={28} tone="secondary" />
+                  <Text variant="caption" tone="secondary">{t('posts.compose.videoAttached')}</Text>
+                </View>
+              )}
+              <Pressable accessibilityRole="button" accessibilityLabel={t('posts.compose.removeFile')} onPress={() => setFiles((cur) => cur.filter((x) => x.uri !== f.uri))} style={styles.remove} hitSlop={8} disabled={publish.isPending}>
+                <Icon name="close" size={14} color={colors.onHud} />
+              </Pressable>
             </View>
-          </View>
-        ) : null}
+          ))}
+          {!hasVideo && files.length < 4 ? (
+            <Pressable accessibilityRole="button" accessibilityLabel={t('posts.compose.addPhoto')} onPress={() => setSheet('media')} disabled={publish.isPending} style={styles.add}>
+              <Icon name="plus" size={26} tone="secondary" />
+            </Pressable>
+          ) : null}
+        </ScrollView>
 
+        <ListGroup>
+          <ListRow icon="globe" title={t('posts.compose.visibilityRow')} subtitle={visibilityLabel} onPress={() => setSheet('visibility')} />
+          <ListRow icon="people" title={t('posts.compose.communityRow')} subtitle={visibility === 'community' && community ? community.name : t('posts.compose.notChosen')} onPress={() => setSheet('community')} />
+          <ListRow icon="pin" title={t('posts.compose.venueRow')} subtitle={venue?.definition.name ?? t('posts.compose.notChosen')} onPress={() => setSheet('venue')} />
+        </ListGroup>
+
+        {visibility === 'community' && communities.data && communities.data.length === 0 ? <Notice tone="warning" message={t('posts.compose.noCommunities')} /> : null}
+        {communities.isError ? <Notice tone="error" message={communities.error.message} /> : null}
         {problem ? <Notice tone="error" message={problem} /> : null}
         {draftProblem === 'too_long' ? <Notice tone="error" message={t('posts.compose.tooLong')} /> : null}
         {publish.isPending && files.length > 0 ? (
@@ -234,16 +212,50 @@ export function ComposePostScreen() {
             <ProgressBar value={progress} />
           </View>
         ) : null}
-
-        <Button label={publish.isPending ? t('posts.compose.publishing') : t('posts.compose.publish')} icon="send" fullWidth loading={publish.isPending} disabled={!canPublish} onPress={send} />
       </ScrollView>
+
       <ActionMenu
-        visible={cameraMenu}
-        title={t('posts.compose.camera')}
-        onClose={() => setCameraMenu(false)}
+        visible={sheet === 'visibility'}
+        title={t('posts.compose.visibilityTitle')}
+        onClose={() => setSheet(null)}
+        actions={(['public', 'friends', 'community'] as const).map((value) => ({
+          key: value,
+          label: { public: t('posts.compose.visibilityPublic'), friends: t('posts.compose.visibilityFriends'), community: t('posts.compose.visibilityCommunity') }[value],
+          selected: visibility === value,
+          onPress: () => {
+            setVisibility(value);
+            // iOS cannot open a second sheet while the first is still closing.
+            if (value === 'community' && communityId === null) setTimeout(() => setSheet('community'), 400);
+          },
+        }))}
+      />
+      <ActionMenu
+        visible={sheet === 'community'}
+        title={communities.data?.length === 0 ? t('posts.compose.noCommunities') : t('posts.compose.chooseCommunity')}
+        onClose={() => setSheet(null)}
         actions={[
-          { key: 'photo', label: t('posts.compose.takePhoto'), icon: 'camera', onPress: takePhoto },
-          { key: 'video', label: t('posts.compose.recordVideo'), icon: 'video', onPress: recordVideo },
+          { key: 'none', label: t('posts.compose.notChosen'), selected: visibility !== 'community', onPress: () => { setCommunityId(null); setVisibility((v) => (v === 'community' ? 'friends' : v)); } },
+          ...(communities.data ?? []).map((c) => ({ key: c.id, label: c.name, selected: visibility === 'community' && communityId === c.id, onPress: () => { setCommunityId(c.id); setVisibility('community'); } })),
+        ]}
+      />
+      <ActionMenu
+        visible={sheet === 'venue'}
+        title={t('posts.compose.venueRow')}
+        onClose={() => setSheet(null)}
+        actions={[
+          { key: 'none', label: t('posts.compose.notChosen'), selected: venueId === null, onPress: () => setVenueId(null) },
+          ...venueTypes.map((v) => ({ key: v.definition.id, label: v.definition.name, selected: venueId === v.definition.id, onPress: () => setVenueId(v.definition.id) })),
+        ]}
+      />
+      <ActionMenu
+        visible={sheet === 'media'}
+        title={t('posts.compose.addPhoto')}
+        onClose={() => setSheet(null)}
+        actions={[
+          { key: 'photo', label: t('posts.compose.addPhoto'), icon: 'image', onPress: pickPhoto },
+          ...(files.length === 0 ? [{ key: 'video', label: t('posts.compose.addVideo'), icon: 'video' as const, onPress: pickVideo }] : []),
+          { key: 'takePhoto', label: t('posts.compose.takePhoto'), icon: 'camera' as const, onPress: takePhoto },
+          ...(files.length === 0 ? [{ key: 'record', label: t('posts.compose.recordVideo'), icon: 'video' as const, onPress: recordVideo }] : []),
         ]}
       />
     </KeyboardAvoidingView>

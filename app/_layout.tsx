@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { Stack, usePathname } from 'expo-router';
 import { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
@@ -9,8 +10,9 @@ import { BootReport, markBoot, startBootDiagnostics } from '@/core/diagnostics';
 import { useNativeUiAppearance, useStackScreenOptions } from '@/core/navigation';
 import { OfflineBanner, startNetworkMonitor } from '@/core/network';
 import { AppProviders } from '@/core/providers/AppProviders';
-import { useTheme } from '@/core/theme';
+import { useAppFonts, useTheme } from '@/core/theme';
 import { AuthErrorScreen, AuthLoadingScreen, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
+import { GuestGate } from '@/features/account/public';
 import { useT } from '@/core/i18n';
 import { startTelemetry } from '@/services';
 import { installWebAlert } from '@/shared/utils';
@@ -30,6 +32,16 @@ startAnalytics();
 // Connection state: pauses queries while offline, shows the offline notice, probes until the server answers again.
 startNetworkMonitor();
 
+/** Screens a guest (browsing without an account) may open; every other one asks them to sign in. */
+const GUEST_ROUTES = new Set([
+  '(tabs)', '(auth)', 'auth-callback', 'reset-password', '+not-found', 'settings', 'venues', 'venue/[id]', 'world',
+  'games/index', 'games/[gameId]/index', 'games/solo/subway', 'games/solo/racing',
+]);
+
+function guestLayout({ children, route }: { children: ReactElement; route: { name: string } }) {
+  return GUEST_ROUTES.has(route.name) ? children : <GuestGate>{children}</GuestGate>;
+}
+
 function RootStack() {
   const t = useT();
   const { isDark } = useTheme();
@@ -44,8 +56,12 @@ function RootStack() {
   useScreenTracking();
   const gate = useAppGateDecision();
   const pathname = usePathname();
+  const fontsReady = useAppFonts();
   useEffect(() => markBoot(`auth:${status}`), [status]);
   useEffect(() => markBoot(`route:${pathname}`), [pathname]);
+
+  // The splash screen stays up for the moment the typeface takes to load (bundled files; a failure falls back to the system font).
+  if (!fontsReady) return null;
 
   // The owner can stop an old or broken release remotely; this shows instead of the whole app.
   if (gate.state !== 'ok') return <AppGateScreen decision={gate} />;
@@ -57,11 +73,11 @@ function RootStack() {
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Stack screenOptions={screenOptions}>
+      <Stack screenOptions={screenOptions} screenLayout={guestLayout}>
         {/* Every screen of the app lives behind this guard: signed-out users cannot reach them. */}
         <Stack.Protected guard={inApp}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="create" options={{ headerShown: false, presentation: 'modal' }} />
+          <Stack.Screen name="create" options={{ headerShown: false, presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="post/[id]" options={{ title: t('posts.detail.title') }} />
           <Stack.Screen name="post/[id]/media" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="compose" options={{ title: t('posts.compose.title') }} />
@@ -74,11 +90,13 @@ function RootStack() {
           <Stack.Screen name="events/[id]/people" options={{ title: t('events.people.title') }} />
           <Stack.Screen name="rewards/index" options={{ headerShown: false }} />
           <Stack.Screen name="rewards/game/[gameId]" options={{ title: t('rewards.career.screenTitle') }} />
-          <Stack.Screen name="rewards/items/[scope]" options={{ title: t('rewards.economy.itemsScreenTitle') }} />
+          <Stack.Screen name="rewards/items/[scope]" options={{ title: t('rewards.center.store') }} />
           <Stack.Screen name="rewards/leaderboard" options={{ title: t('rewards.leaderboard.title') }} />
           <Stack.Screen name="rewards/wallet" options={{ title: t('rewards.wallet.title') }} />
           <Stack.Screen name="rewards/gifts" options={{ title: t('rewards.gifts.title') }} />
           <Stack.Screen name="rewards/showcase" options={{ title: t('rewards.showcase.title') }} />
+           <Stack.Screen name="features" options={{ title: t('settings.settingsScreen.features') }} />
+          <Stack.Screen name="safety/index" options={{ title: t('moderation.settings.title') }} />
           <Stack.Screen name="safety/reports" options={{ title: t('moderation.titles.myReports') }} />
           <Stack.Screen name="safety/muted" options={{ title: t('moderation.titles.muted') }} />
           <Stack.Screen name="safety/status" options={{ title: t('moderation.titles.accountStatus') }} />
@@ -97,26 +115,29 @@ function RootStack() {
           <Stack.Screen name="admin/economy" options={{ title: t('moderation.titles.adminEconomy') }} />
           <Stack.Screen name="admin/staff" options={{ title: t('moderation.titles.adminStaff') }} />
           <Stack.Screen name="games/index" options={{ headerShown: false }} />
-          <Stack.Screen name="games/[gameId]/index" options={{ title: t('common.shared.games') }} />
+          <Stack.Screen name="games/[gameId]/index" options={{ title: '' }} />
           <Stack.Screen name="games/[gameId]/new" options={{ title: t('games.create.title') }} />
           <Stack.Screen name="games/[gameId]/match" options={{ title: t('games.match.title') }} />
           <Stack.Screen name="games/room/[roomId]" options={{ title: t('common.shared.games') }} />
           <Stack.Screen name="games/leaderboard" options={{ title: t('games.leaderboard.title') }} />
+          <Stack.Screen name="games/solo/index" options={{ title: t('games.local.title') }} />
+          <Stack.Screen name="games/result/[sessionId]" options={{ title: t('games.results.screenTitle') }} />
           <Stack.Screen name="games/history" options={{ title: t('games.history.title') }} />
           <Stack.Screen name="games/solo/subway" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/racing" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/nightfall" options={{ headerShown: false }} />
-          <Stack.Screen name="okey/index" options={{ title: t('okey.title') }} />
+          <Stack.Screen name="okey/index" options={{ title: '' }} />
           <Stack.Screen name="okey/table" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="games/solo/subway-leaderboard" options={{ title: t('games.subway.board.title') }} />
           <Stack.Screen name="games/solo/racing-leaderboard" options={{ title: t('games.racingRoom.board.title') }} />
-          <Stack.Screen name="communities" options={{ title: t('common.shared.communities') }} />
-          <Stack.Screen name="community/new" options={{ title: t('communities.list.create') }} />
-          <Stack.Screen name="community/[id]/index" options={{ title: t('communities.detail.channels') }} />
+          <Stack.Screen name="communities" options={{ headerShown: false }} />
+          <Stack.Screen name="community/new" options={{ title: t('communities.create.title') }} />
+          <Stack.Screen name="community/[id]/index" options={{ headerShown: false }} />
           <Stack.Screen name="community/[id]/members" options={{ title: t('communities.members.title') }} />
           <Stack.Screen name="community/[id]/manage" options={{ title: t('communities.manage.title') }} />
           <Stack.Screen name="community/[id]/channel/[channelId]" options={{ title: t('communities.detail.channels') }} />
           <Stack.Screen name="community/join/[token]" options={{ title: t('communities.join.title') }} />
+          <Stack.Screen name="search" options={{ title: t('explore.search.title') }} />
           <Stack.Screen name="voice-rooms" options={{ title: t('common.shared.voiceRooms') }} />
           <Stack.Screen name="room/[id]" options={{ title: t('navigation.rootStack.room') }} />
           <Stack.Screen name="venues" options={{ title: t('common.shared.virtualPlaces') }} />
@@ -126,16 +147,17 @@ function RootStack() {
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="edit-profile" options={{ title: t('common.shared.editProfile') }} />
           <Stack.Screen name="privacy" options={{ title: t('common.shared.privacy') }} />
-          <Stack.Screen name="delete-account" options={{ title: t('profile.deleteAccount.title') }} />
-          <Stack.Screen name="user/[username]" options={{ title: t('common.shared.profile') }} />
+          <Stack.Screen name="privacy-text" options={{ title: t('settings.privacyText.title') }} />
+          <Stack.Screen name="delete-account" options={{ title: '' }} />
+          <Stack.Screen name="user/[username]" options={{ title: t('common.shared.profile'), headerShown: false }} />
           <Stack.Screen name="friends" options={{ title: t('common.shared.friends') }} />
-          <Stack.Screen name="find-friends" options={{ title: t('common.shared.findPeople') }} />
+          <Stack.Screen name="find-friends" options={{ title: t('friends.findFriendsScreen.title') }} />
           <Stack.Screen name="chat/[id]" options={{ title: t('messages.room.title') }} />
           <Stack.Screen name="chat/search/[id]" options={{ title: t('messages.room.searchInChat') }} />
           <Stack.Screen name="chat/new" options={{ title: t('messages.newChat.title') }} />
           <Stack.Screen name="chat/new-group" options={{ title: t('messages.group.newTitle') }} />
           <Stack.Screen name="chat/info/[id]" options={{ title: t('messages.group.infoTitle') }} />
-          <Stack.Screen name="chat/notifications" options={{ headerShown: false }} />
+          <Stack.Screen name="chat/notifications" options={{ title: t('messages.notifications.heading') }} />
           <Stack.Screen name="chat/join/[token]" options={{ title: t('messages.group.joinTitle') }} />
           <Stack.Screen name="avatar" options={{ headerShown: false }} />
         </Stack.Protected>
@@ -147,6 +169,8 @@ function RootStack() {
         <Stack.Protected guard={status === 'recovery'}>
           <Stack.Screen name="reset-password" options={{ headerShown: false }} />
         </Stack.Protected>
+
+        <Stack.Screen name="+not-found" options={{ headerShown: false }} />
 
         {/* Email links land here in any state; the screen finishes the sign-in and routes onward. */}
         <Stack.Screen name="auth-callback" options={{ headerShown: false }} />

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, Card, Chip, Icon, Text, Toggle } from '@/shared/components';
+import { Button, Card, Chip, Icon, Text, Toggle, withFont } from '@/shared/components';
 
 import type { RoomConfigInput, SettingDefinition, SettingValue, VenueDefinition } from '../engine';
 import { useT } from '@/core/i18n';
@@ -83,7 +83,7 @@ export function CreateRoomForm({ definition, disabled, onCreate }: CreateRoomFor
             placeholder={definition.name}
             placeholderTextColor={colors.textMuted}
             maxLength={60}
-            style={styles.input}
+            style={withFont(styles.input)}
             accessibilityLabel={t('common.shared.roomName')}
           />
         </View>
@@ -130,7 +130,7 @@ export function CreateRoomForm({ definition, disabled, onCreate }: CreateRoomFor
                     onChangeText={(v) => set(setting.key, v)}
                     maxLength={setting.maxLength}
                     placeholderTextColor={colors.textMuted}
-                    style={styles.input}
+                    style={withFont(styles.input)}
                     accessibilityLabel={setting.label}
                   />
                 ) : null}

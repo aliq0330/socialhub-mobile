@@ -50,7 +50,7 @@ export const ADJUST_REASON_MIN = 10;
 export const ADJUST_REASON_MAX = 200;
 
 export function staffRank(role: StaffRole | null | undefined): number {
-  return role === 'admin' ? 2 : role === 'moderator' ? 1 : 0;
+  return role === 'admin' ? 3 : role === 'moderator' ? 2 : role === 'support' ? 1 : 0;
 }
 
 export function isOpenReport(status: ReportStatus): boolean {

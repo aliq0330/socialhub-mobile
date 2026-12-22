@@ -28,6 +28,16 @@ export type SearchRelation = 'none' | 'friends' | 'outgoing' | 'incoming';
 
 export interface SearchResult extends PersonCard {
   relation: SearchRelation;
+  /** How many of my friends are also theirs. */
+  mutual?: number;
+}
+
+/** Somebody I may know, and why. */
+export interface FriendSuggestion extends PersonCard {
+  mutual: number;
+  sameCommunity: boolean;
+  /** The venue of the room we were both in lately. */
+  metVenue: string | null;
 }
 
 /** How the signed-in user relates to another user. */

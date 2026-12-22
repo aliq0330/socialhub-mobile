@@ -1,13 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
+import { useTheme } from '@/core/theme';
 import { useFriendsList } from '@/features/friends';
-import { Avatar, Button, ErrorState, Icon, ListItem, LoadingState, Notice, Screen, Text, TextField } from '@/shared/components';
-import { useQueryClient } from '@tanstack/react-query';
+import { Avatar, Button, Check, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen, SearchField, Text, TextField } from '@/shared/components';
 
-import { MAX_DESCRIPTION, MAX_GROUP_TITLE } from '../domain/validation';
+import { MAX_GROUP_TITLE } from '../domain/validation';
 import { chatKeys } from '../hooks/chatQueries';
 import { chatServices } from '../services';
 
@@ -15,10 +17,11 @@ import { chatServices } from '../services';
 export function NewGroupScreen() {
   const t = useT();
   const router = useRouter();
+  const { colors } = useTheme();
   const queryClient = useQueryClient();
   const friends = useFriendsList();
   const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [term, setTerm] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +30,7 @@ export function NewGroupScreen() {
   const create = async () => {
     setBusy(true);
     setError(null);
-    const result = await chatServices.chat.createGroup({ title, description, memberIds: picked });
+    const result = await chatServices.chat.createGroup({ title, description: '', memberIds: picked });
     setBusy(false);
     if (!result.ok) return setError(result.error.message);
     void queryClient.invalidateQueries({ queryKey: chatKeys.conversationsAll() });
@@ -35,25 +38,48 @@ export function NewGroupScreen() {
     return undefined;
   };
 
+  const needle = term.trim().toLowerCase();
+  const all = friends.data ?? [];
+  const list = all.filter((f) => !needle || (f.displayName ?? '').toLowerCase().includes(needle) || f.username.toLowerCase().includes(needle));
+  const chosen = all.filter((f) => picked.includes(f.userId));
+
   return (
-    <Screen>
-      <TextField label={t('messages.group.nameLabel')} value={title} onChangeText={setTitle} maxLength={MAX_GROUP_TITLE} />
-      <TextField label={t('messages.group.descriptionLabel')} value={description} onChangeText={setDescription} maxLength={MAX_DESCRIPTION} multiline />
-      <Text variant="subheading">{t('messages.group.pickMembers')} · {t('messages.group.selected', { count: picked.length })}</Text>
+    <Screen
+      gap={12}
+      footer={<Button label={t('messages.group.createCount', { count: picked.length })} loading={busy} disabled={title.trim().length === 0} onPress={() => void create()} />}
+    >
+      <TextField label={t('messages.group.nameLabel')} icon="people" value={title} onChangeText={setTitle} maxLength={MAX_GROUP_TITLE} />
+      {chosen.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {chosen.map((f) => (
+            <Pressable key={f.userId} accessibilityRole="button" accessibilityLabel={t('messages.group.unpick', { name: f.displayName ?? f.username })} hitSlop={8} onPress={() => toggle(f.userId)} style={{ paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: colors.primary }}>
+              <Text variant="captionStrong" style={{ fontSize: 11, lineHeight: 14, color: colors.onPrimary }}>
+                {(f.displayName ?? f.username).split(/\s+/)[0]} ×
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      <SearchField value={term} onChangeText={setTerm} placeholder={t('messages.group.searchPeople')} />
       {friends.isPending ? <LoadingState layout="list" count={4} /> : null}
       {friends.isError ? <ErrorState message={friends.error.message} onRetry={() => void friends.refetch()} /> : null}
-      {friends.data?.map((f) => (
-        <ListItem
-          key={f.userId}
-          title={f.displayName ?? f.username}
-          subtitle={`@${f.username}`}
-          leading={<Avatar name={f.displayName ?? f.username} uri={f.avatarUrl} size={40} />}
-          trailing={<Icon name={picked.includes(f.userId) ? 'checkmark-circle' : 'ellipse-outline'} size={24} tone={picked.includes(f.userId) ? 'accent' : 'muted'} />}
-          onPress={() => toggle(f.userId)}
-        />
-      ))}
+      {list.length > 0 ? (
+        <ListGroup>
+          {list.map((f) => (
+            <ListRow
+              key={f.userId}
+              leading={<Avatar name={f.displayName ?? f.username} userId={f.userId} uri={f.avatarUrl} size={44} />}
+              title={f.displayName ?? f.username}
+              subtitle={`@${f.username}`}
+              trailing={<Check checked={picked.includes(f.userId)} kind="radio" size={26} />}
+              chevron={false}
+              accessibilityLabel={f.displayName ?? f.username}
+              onPress={() => toggle(f.userId)}
+            />
+          ))}
+        </ListGroup>
+      ) : null}
       {error ? <Notice tone="error" message={error} /> : null}
-      <Button label={t('messages.group.create')} fullWidth loading={busy} disabled={title.trim().length === 0 || busy} onPress={() => void create()} />
     </Screen>
   );
 }

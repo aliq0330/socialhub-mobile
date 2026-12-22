@@ -44,7 +44,7 @@ export default {
     name: 'Bildirimler',
   },
   rewards: {
-    description: 'Çevrimiçi yarışlardan XP, seviye, coin, seri, başarım ve açılan boyalar.',
+    description: 'Çevrimiçi yarışlardan XP, seviye, jeton, seri, başarım ve açılan boyalar.',
     name: 'Ödüller',
   },
   social: {

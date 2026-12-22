@@ -7,8 +7,8 @@ import { NativeUiBoundary } from '@/core/navigation/NativeUiBoundary';
 import { disableNativeUi, useNativeUiActive } from '@/core/navigation/nativeUi';
 import { useTheme } from '@/core/theme';
 
-import { GlassSurface } from './GlassSurface';
 import { Icon } from './Icon';
+import { IconButton } from './IconButton';
 import { NativeSheet } from './NativeSheet';
 import { Text } from './Text';
 
@@ -22,11 +22,13 @@ interface SheetProps {
   children: ReactNode;
   /** Dim the content behind (default). The 3D room passes false so the world stays visible. */
   dim?: boolean;
+  /** The drawn sheet is at least this high (the fixed sheet heights of the design). */
+  minHeight?: number;
 }
 
 /**
  * The one bottom sheet. Menus, pickers, confirmations and forms all open in it:
- * radius 28 top, grabber, scrim, close button. Replaces every ad-hoc Modal.
+ * radius 32 top, grabber, scrim, round close button. Replaces every ad-hoc Modal.
  * With the native iOS look on (Settings), it is a real UIKit form sheet instead (`NativeSheet`); if that fails it falls back to the drawn one.
  * A sheet that must leave the world visible (`dim={false}`, the 3D room) always stays the drawn one.
  */
@@ -42,7 +44,7 @@ export function Sheet(props: SheetProps) {
   );
 }
 
-function DrawnSheet({ visible, title, onClose, children, dim = true }: SheetProps) {
+function DrawnSheet({ visible, title, onClose, children, dim = true, minHeight }: SheetProps) {
   const t = useT();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -62,33 +64,20 @@ function DrawnSheet({ visible, title, onClose, children, dim = true }: SheetProp
           accessibilityLabel={t('common.shared.close')}
         >
           <Pressable onPress={() => undefined} style={{ maxHeight: '82%' }}>
-            <GlassSurface
-              radius={28}
-              topOnly
-              role="sheet"
-              floating
-              flatColor={colors.surface}
-              style={{ flexShrink: 1 }}
-              contentStyle={{ flexShrink: 1, paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 8, gap: 14 }}
+            <View
+              style={{ flexShrink: 1, minHeight, backgroundColor: colors.background, borderTopLeftRadius: 32, borderTopRightRadius: 32, paddingHorizontal: 16, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 8, gap: 12 }}
             >
-            <View style={{ alignSelf: 'center', width: 36, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong }} />
-            {title ? (
-              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                <Text variant="heading" style={{ flex: 1 }} accessibilityRole="header">
-                  {title}
-                </Text>
-                <Pressable
-                  onPress={onClose}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('common.shared.close')}
-                  style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginRight: -10 }}
-                >
-                  <Icon name="close" size={22} tone="secondary" />
-                </Pressable>
-              </View>
-            ) : null}
-            {children}
-            </GlassSurface>
+              <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.border }} />
+              {title ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                  <Text variant="heading" style={{ flex: 1, fontSize: 20, letterSpacing: -0.8 }} accessibilityRole="header">
+                    {title}
+                  </Text>
+                  <IconButton icon="close" label={t('common.shared.close')} onPress={onClose} />
+                </View>
+              ) : null}
+              {children}
+            </View>
           </Pressable>
         </Pressable>
       </KeyboardAvoidingView>
@@ -105,11 +94,11 @@ export interface MenuAction {
   selected?: boolean;
 }
 
-/** The rows of an action menu (rounded well, hairline dividers, brass check on the selected row). Used by `ActionMenu` and by sheets that add their own content above it. */
+/** The rows of an action menu (a card, hairline dividers, a tick on the selected row). Used by `ActionMenu` and by sheets that add their own content above it. */
 export function ActionList({ actions, onClose }: { actions: ReadonlyArray<MenuAction>; onClose: () => void }) {
   const { colors } = useTheme();
   return (
-    <View style={{ borderRadius: 16, backgroundColor: colors.surfaceSecondary, overflow: 'hidden' }}>
+    <View style={{ borderRadius: 24, backgroundColor: colors.surface, overflow: 'hidden' }}>
       {actions.map((a, i) => (
         <Pressable
           key={a.key}
@@ -127,14 +116,14 @@ export function ActionList({ actions, onClose }: { actions: ReadonlyArray<MenuAc
             paddingHorizontal: 16,
             borderTopWidth: i === 0 ? 0 : 1,
             borderTopColor: colors.border,
-            backgroundColor: pressed ? colors.surfaceRaised : 'transparent',
+            backgroundColor: pressed ? colors.surfaceSecondary : 'transparent',
           })}
         >
-          {a.icon ? <Icon name={a.icon} size={20} color={a.danger ? colors.danger : colors.textSecondary} /> : null}
-          <Text variant="body" style={{ flex: 1, color: a.danger ? colors.danger : colors.text }}>
+          {a.icon ? <Icon name={a.icon} size={20} color={a.danger ? colors.danger : colors.text} /> : null}
+          <Text variant="bodyStrong" style={{ flex: 1, color: a.danger ? colors.danger : colors.text }}>
             {a.label}
           </Text>
-          {a.selected ? <Icon name="check" size={20} color={colors.primary} /> : null}
+          {a.selected ? <Icon name="check" size={20} color={colors.primaryInk} /> : null}
         </Pressable>
       ))}
     </View>

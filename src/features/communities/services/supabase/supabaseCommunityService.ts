@@ -1,9 +1,10 @@
 import { chatError } from '../../../../shared/utils/messagingErrors.ts';
 import { call, callVoid, mapResult, type RpcClient } from '../../../../shared/utils/rpc.ts';
-import { fail } from '../../../../shared/utils/result.ts';
-import { mapChannel, mapCommunity, mapInvite, mapJoinRequest, mapMember, mapMyInvite, mapReport } from '../../domain/mappers.ts';
+import { fail, ok } from '../../../../shared/utils/result.ts';
+import { mapChannel, mapPreview, mapCommunity, mapInvite, mapJoinRequest, mapMember, mapMyInvite, mapReport } from '../../domain/mappers.ts';
 import type { CommunityService } from '../communityService.ts';
-import type { Community, CommunityDraft } from '../../types/index.ts';
+import type { Community, CommunityDraft, CommunityImage } from '../../types/index.ts';
+import type { CommunityImages } from '../communityImages.ts';
 
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
@@ -15,8 +16,11 @@ export class SupabaseCommunityService implements CommunityService {
   readonly source = 'supabase' as const;
   private readonly client: RpcClient;
 
-  constructor(client: RpcClient) {
+  private readonly images: CommunityImages | null;
+
+  constructor(client: RpcClient, images: CommunityImages | null = null) {
     this.client = client;
+    this.images = images;
   }
 
   discover(options: { search?: string; category?: string | null; sort?: 'popular' | 'new' }) {
@@ -92,6 +96,14 @@ export class SupabaseCommunityService implements CommunityService {
   mute(id: string, userId: string, minutes: number) { return callVoid(this.client, 'mute_community_member', { cid: id, target: userId, minutes }); }
 
   listChannels(id: string) { return mapResult(call<unknown>(this.client, 'list_channels', { cid: id }), (raw) => list(raw).map(mapChannel)); }
+  channelPreviews(id: string) { return mapResult(call<unknown>(this.client, 'community_channel_previews', { cid: id }), (raw) => list(raw).map(mapPreview)); }
+  async imageUrls(paths: readonly string[]) {
+    return ok(this.images && paths.length > 0 ? await this.images.urls(paths) : {});
+  }
+  async uploadImage(id: string, image: CommunityImage) {
+    const path = this.images ? await this.images.upload(id, image) : null;
+    return path ? ok(path) : fail<string>('unknown', chatError('unknown').message);
+  }
   createChannel(id: string, draft: { name: string; type: string; description?: string | null; access?: string }) {
     return call<string>(this.client, 'create_channel', { cid: id, ch_name: draft.name.trim(), ch_type: draft.type, ch_description: draft.description?.trim() || null, ch_access: draft.access ?? 'everyone' });
   }

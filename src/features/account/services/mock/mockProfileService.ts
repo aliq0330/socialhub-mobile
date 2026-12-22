@@ -16,6 +16,11 @@ export class MockProfileService implements ProfileService {
     for (const profile of seed) this.profiles.set(profile.id, profile);
   }
 
+  /** Demo mode has no friendships or events of its own to count. */
+  stats(): Promise<ServiceResult<null>> {
+    return Promise.resolve(ok(null));
+  }
+
   getProfile(userId: string): Promise<ServiceResult<Profile | null>> {
     return Promise.resolve(ok(this.profiles.get(userId) ?? null));
   }
@@ -30,6 +35,7 @@ export class MockProfileService implements ProfileService {
     const current = this.profiles.get(userId);
     if (!current) return Promise.resolve(fail('forbidden', translate('common.shared.onlyEditOwnProfile')));
     const next: Profile = { ...current };
+    if (update.city !== undefined) next.city = update.city;
     if (update.username !== undefined) {
       const problem = validateUsername(update.username);
       if (problem) return Promise.resolve(fail('invalid_username', problem));

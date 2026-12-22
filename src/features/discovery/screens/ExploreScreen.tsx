@@ -1,120 +1,111 @@
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { eventWhen, useT } from '@/core/i18n';
 import { useIsModuleAvailable } from '@/core/modules';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { normalizeTag, TrendingTags, useTrendingTags } from '@/features/social/public';
+import { venueCardArt } from '@/core/venueArt';
+import { useRecommendedCommunities } from '@/features/communities';
+import { useUpcomingEvents, type EventItem } from '@/features/events';
 import { useVenueTypes } from '@/features/venues';
-import { Chip, EarthTile, EmptyState, Icon, ListItem, Screen, SearchField, SectionHeader, type IconName } from '@/shared/components';
+import { useLiveVenues } from '@/features/world/public';
+import { Chip, EmptyState, Icon, IconButton, ImageTile, ListGroup, ListRow, Screen, Text } from '@/shared/components';
 
-import { CategoryTile } from '../components/CategoryTile';
-import { useAvailableCategories } from '../hooks/useDiscovery';
-import { useT } from '@/core/i18n';
+import { COLUMN_HEIGHTS, filterVenueIds, toColumns, type ExploreFilter } from '../domain/explore';
 
 const createStyles = (t: Theme) => ({
-  list: { gap: t.spacing.md },
+  search: { height: 48, borderRadius: 24, backgroundColor: t.colors.surface, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 16 },
   bleed: { marginHorizontal: -t.layout.screenPadding, flexGrow: 0 },
-  bleedContent: { paddingHorizontal: t.layout.screenPadding, gap: 8 },
-  tiles: { paddingHorizontal: t.layout.screenPadding, gap: 12 },
+  chips: { paddingHorizontal: t.layout.screenPadding, gap: 8 },
+  columns: { flexDirection: 'row' as const, gap: 10 },
+  column: { flex: 1, minWidth: 0, gap: 10 },
 });
 
+/** The Explore tab: a search field, filters and every venue as a picture, with who is there or what is next. */
 export function ExploreScreen() {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
-  const [term, setTerm] = useState('');
-  const [selected, setSelected] = useState<string | null>(null);
-  const categories = useAvailableCategories();
-  const trending = useTrendingTags();
-  const venues = useVenueTypes();
+  const [filter, setFilter] = useState<ExploreFilter>('all');
   const venuesOn = useIsModuleAvailable('venues');
+  const communitiesOn = useIsModuleAvailable('communities');
+  const types = useVenueTypes();
+  const live = useLiveVenues();
+  const events = useUpcomingEvents();
+  const communities = useRecommendedCommunities();
 
-  const needle = term.trim().toLowerCase();
-  const filteredCategories = useMemo(
-    () =>
-      categories
-        .filter((c) => !selected || c.id === selected)
-        .filter((c) => !needle || `${c.title} ${c.description}`.toLowerCase().includes(needle)),
-    [categories, needle, selected],
-  );
-  const shownVenues = useMemo(
-    () => (needle ? venues.filter((v) => `${v.definition.name} ${v.definition.visual.tagline}`.toLowerCase().includes(needle)) : venues),
-    [venues, needle],
-  );
-  const tagMatch = normalizeTag(needle);
-  const feature = venuesOn && !needle && !selected ? (venues.find((v) => v.definition.featured) ?? venues[0]) : undefined;
+  const people = (id: string) => live[id]?.people ?? 0;
+  const next = (id: string): EventItem | undefined => events.data?.find((e) => e.venueId === id);
+  const line = (id: string) => {
+    if (people(id) > 0) return t('explore.screen.people', { count: people(id) });
+    const event = next(id);
+    if (!event) return t('explore.screen.idle');
+    return eventWhen(event.title, event.startsAt);
+  };
+
+  const shown = venuesOn ? filterVenueIds(types.map((v) => v.definition.id), filter, people) : [];
+  const columns = toColumns(shown);
+  const filters: { id: ExploreFilter; label: string }[] = [
+    { id: 'all', label: t('explore.screen.all') },
+    { id: 'live', label: t('explore.screen.live') },
+    { id: 'music', label: t('explore.screen.music') },
+    { id: 'games', label: t('explore.screen.games') },
+    ...(communitiesOn ? [{ id: 'communities' as const, label: t('explore.screen.communities') }] : []),
+  ];
 
   return (
-    <Screen title={t('common.shared.explore')} safeTop refreshing={trending.isRefetching} onRefresh={() => void trending.refetch()}>
-      <SearchField value={term} onChangeText={setTerm} placeholder={t('explore.exploreScreen.searchCategoriesTopics')} />
+    <Screen
+      title={t('common.shared.explore')}
+      safeTop
+      gap={12}
+      headerRight={<IconButton icon="people" label={t('explore.screen.findFriends')} onPress={() => router.push(ROUTES.findFriends)} />}
+      refreshing={events.isRefetching}
+      onRefresh={() => void events.refetch()}
+    >
+      <Pressable accessibilityRole="search" accessibilityLabel={t('explore.screen.searchPlaceholder')} onPress={() => router.push(ROUTES.search)} style={styles.search}>
+        <Icon name="search" size={18} color={colors.textSecondary} />
+        <Text variant="body" tone="secondary">
+          {t('explore.screen.searchPlaceholder')}
+        </Text>
+      </Pressable>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.bleedContent}>
-        <Chip label={t('explore.exploreScreen.all')} selected={selected === null} onPress={() => setSelected(null)} />
-        {categories.map((c) => (
-          <Chip key={c.id} label={c.title} selected={selected === c.id} onPress={() => setSelected(selected === c.id ? null : c.id)} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
+        {filters.map((f) => (
+          <Chip key={f.id} label={f.label} selected={filter === f.id} onPress={() => setFilter(f.id)} />
         ))}
       </ScrollView>
 
-      {feature ? (
-        <EarthTile
-          color={colors.accents[feature.definition.visual.accent % colors.accents.length] ?? colors.primary}
-          icon={feature.definition.visual.icon as IconName}
-          title={feature.definition.name}
-          subtitle={feature.definition.visual.tagline}
-          height={220}
-          onPress={() => router.push(ROUTES.worldVenue(feature.definition.id))}
-        />
-      ) : null}
-
-      {venuesOn && !selected && shownVenues.length > 0 ? (
-        <View>
-          <SectionHeader title={t('common.shared.virtualPlaces')} actionLabel={t('explore.exploreScreen.venueCount', { count: venues.length })} onActionPress={() => router.push(ROUTES.world)} />
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.tiles}>
-            {shownVenues.map((v) => (
-              <EarthTile
-                key={v.definition.id}
-                color={colors.accents[v.definition.visual.accent % colors.accents.length] ?? colors.primary}
-                icon={v.definition.visual.icon as IconName}
-                title={v.definition.name}
-                subtitle={v.definition.visual.tagline}
-                width={132}
-                height={168}
-                onPress={() => router.push(ROUTES.worldVenue(v.definition.id))}
-              />
+      {filter === 'communities' ? (
+        <>
+          <ListGroup>
+            {(communities.data ?? []).map((c) => (
+              <ListRow key={c.id} icon="people" iconColor={colors.accents[1]} title={c.name} subtitle={t('explore.screen.members', { count: c.memberCount })} onPress={() => router.push(ROUTES.community(c.id))} />
             ))}
-          </ScrollView>
+            <ListRow icon="compass-outline" title={t('explore.screen.allCommunities')} onPress={() => router.push(ROUTES.communities)} />
+          </ListGroup>
+        </>
+      ) : shown.length === 0 ? (
+        <EmptyState icon="compass-outline" title={t('explore.screen.emptyTitle')} description={t('explore.screen.emptyText')} />
+      ) : (
+        <View style={styles.columns}>
+          {columns.map((ids, column) => (
+            <View key={column} style={styles.column}>
+              {ids.map((id, row) => (
+                <ImageTile
+                  key={id}
+                  source={venueCardArt(id)}
+                  height={COLUMN_HEIGHTS[column]![row % 4]!}
+                  title={types.find((v) => v.definition.id === id)!.definition.name}
+                  subtitle={line(id)}
+                  onPress={() => router.push(ROUTES.worldVenue(id))}
+                />
+              ))}
+            </View>
+          ))}
         </View>
-      ) : null}
-
-      <View>
-        <SectionHeader title={t('explore.exploreScreen.browse')} />
-        {filteredCategories.length === 0 ? (
-          <EmptyState
-            icon="search"
-            title={t('explore.exploreScreen.matchingCategories')}
-            description={needle ? t('explore.exploreScreen.nothingMatches', { query: term.trim() }) : t('explore.exploreScreen.discoveryCategoriesEnabled')}
-          />
-        ) : (
-          <View style={styles.list}>
-            {filteredCategories.map((category) => (
-              <CategoryTile key={category.id} category={category} />
-            ))}
-          </View>
-        )}
-      </View>
-
-      {tagMatch ? (
-        <ListItem
-          title={t('explore.exploreScreen.openTag', { tag: tagMatch })}
-          leading={<Icon name="search" size={20} tone="secondary" />}
-          trailing={<Icon name="chevron-forward" size={18} tone="muted" />}
-          onPress={() => router.push(ROUTES.tag(tagMatch))}
-        />
-      ) : null}
-
-      <TrendingTags />
+      )}
     </Screen>
   );
 }

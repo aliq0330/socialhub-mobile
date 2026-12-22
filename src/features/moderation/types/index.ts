@@ -11,7 +11,8 @@ export type ReportStatus = 'pending' | 'under_review' | 'escalated' | 'action_ta
 
 export type RestrictionKind = 'suspended' | 'chat' | 'social' | 'community' | 'room' | 'events' | 'games' | 'economy' | 'report';
 
-export type StaffRole = 'admin' | 'moderator';
+/** `support` sees the panel, accounts and reports and may leave a note; only moderators and admins act. */
+export type StaffRole = 'admin' | 'moderator' | 'support';
 
 export type SecuritySeverity = 'low' | 'medium' | 'high' | 'critical';
 export type SecurityStatus = 'open' | 'investigating' | 'resolved' | 'dismissed';
@@ -89,6 +90,8 @@ export interface AccountStatus {
 
 export interface MutedPerson extends Person {
   mutedAt: string;
+  /** When the mute ends by itself; absent = until lifted. */
+  expiresAt?: string;
 }
 
 // ---- staff (admin panel) ----
@@ -96,6 +99,8 @@ export interface MutedPerson extends Person {
 export interface DashboardStats {
   role: StaffRole;
   usersTotal: number;
+  /** Accounts in a room right now. */
+  usersInside: number;
   usersActive24h: number;
   usersNew7d: number;
   usersSuspended: number;
@@ -141,6 +146,7 @@ export interface AdminUserDetail {
   restrictions: Restriction[];
   reportsAgainst: Array<{ id: string; targetKind: ReportTargetKind; reasonId: string; status: ReportStatus; priority: number; createdAt: string }>;
   reportsBy: number;
+  friends: number;
   actions: ModerationActionEntry[];
   securityEvents: number;
   wallet: { balance: number; totalEarned: number; totalSpent: number } | null;
@@ -230,6 +236,8 @@ export interface AuditEntry {
   resourceId: string | null;
   detail: Record<string, unknown>;
   createdAt: string;
+  /** The account acted on, when the entry is about one. */
+  target: Person | null;
 }
 
 export interface AdminRoom {
@@ -308,6 +316,20 @@ export interface EconomyOverview {
   flags7d: number;
   topEarners24h: Array<Person & { earned: number }>;
   recentFlags: EconomyFlag[];
+  /** Items on sale or unlockable. */
+  items: number;
+}
+
+/** What one game pays, as configured now. */
+export interface RewardConfig {
+  gameId: string;
+  version: number;
+  eligible: boolean;
+  participationXp: number;
+  winXp: number;
+  coinParticipation: number;
+  coinWin: number;
+  dailyCoinCap: number | null;
 }
 
 export interface WalletTx {

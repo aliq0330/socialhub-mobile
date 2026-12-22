@@ -38,6 +38,17 @@ describe('account deletion (client)', () => {
     const r2 = await thrown.deleteAccount('alex');
     assert.ok(!r2.ok && r2.error.code === 'network');
   });
+  it('checks the password with Supabase Auth before anything is deleted', async () => {
+    const tries: unknown[] = [];
+    const authClient = (error: unknown) =>
+      ({ auth: { getUser: async () => ({ data: { user: { email: 'a@x.co' } } }), signInWithPassword: async (c: unknown) => (tries.push(c), { error }) } }) as never;
+    assert.deepEqual(await new SupabaseAccountDeletionService(authClient(null)).verifyPassword('pw-123456'), { ok: true, value: true });
+    assert.deepEqual(tries[0], { email: 'a@x.co', password: 'pw-123456' });
+    const bad = await new SupabaseAccountDeletionService(authClient({ status: 400, message: 'Invalid login credentials' })).verifyPassword('no');
+    assert.ok(!bad.ok && bad.error.code === 'wrong_password');
+    const slow = await new SupabaseAccountDeletionService(authClient({ status: 429, message: 'rate limit' })).verifyPassword('no');
+    assert.ok(!slow.ok && slow.error.code === 'rate_limited');
+  });
   it('demo mode refuses', async () => {
     const r = await new MockAccountDeletionService().deleteAccount();
     assert.ok(!r.ok && r.error.code === 'demo_unavailable');

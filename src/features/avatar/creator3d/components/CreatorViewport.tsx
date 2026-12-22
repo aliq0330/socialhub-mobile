@@ -24,8 +24,15 @@ interface Props {
   config: AvatarCreatorConfig;
   /** Clip to play (a name of `AVATAR_CLIPS`). */
   clip: string;
-  /** Background colour of the 3D scene, from the theme. */
-  background: string;
+  /** Background colour of the 3D scene, from the theme; null = see-through (what the screen draws behind shows). */
+  background: string | null;
+  /** The soft disc under the feet; off where the screen draws its own stage. */
+  floor?: boolean;
+  /**
+   * `bust` frames head and chest (the opening of a profile page); `stage` is the creator's larger shot, its feet tucked
+   * behind the panel; `full` is the whole body.
+   */
+  frame?: 'full' | 'bust' | 'stage';
   onStatus: (status: ViewportStatus, stats: CreatorStats | null, error: string | null) => void;
   /**
    * `orbit` (creator): drag turns and tilts, pinch zooms, every touch is taken. `turn` (profile): only a clearly sideways drag
@@ -37,9 +44,20 @@ interface Props {
 const FOV = 30;
 /** The shot frames a fixed 2.05 m (or the character, if taller), so the man and the woman are drawn at their real relative height. */
 const FULL_FRAME_M = 2.05;
-/** The face close-up frames this much (metres), a little below the eyes (so the chin shows above the view buttons). */
-const FACE_FRAME_M = 0.4;
-const FACE_BELOW_EYES_M = 0.035;
+/** The head-and-chest shot: this much of the body (metres), its middle this far below the eyes. */
+const BUST_FRAME_M = 0.6;
+const BUST_BELOW_EYES_M = 0.05;
+/** The creator's stage shot: this much height (metres, or the character if taller), aimed this far above the middle. */
+const STAGE_FRAME_M = 2;
+const STAGE_LIFT_M = 0.1;
+/** The face view frames head and shoulders in the part above the face panel: this much height (metres), centred well below the eyes. */
+const FACE_FRAME_M = 0.9;
+const FACE_BELOW_EYES_M = 0.15;
+
+function stageShot(height: number, aspect: number): { targetY: number; distance: number } {
+  const shot = framing(Math.max(STAGE_FRAME_M, height), FOV, aspect);
+  return { targetY: shot.targetY + STAGE_LIFT_M, distance: shot.distance };
+}
 
 /** Distance between two touches (pinch). */
 function spread(e: GestureResponderEvent): number | null {
@@ -54,9 +72,9 @@ function spread(e: GestureResponderEvent): number | null {
  * The 3D stage of the creator: GLView + three.js renderer + the avatar rig. Drag turns the character (and tilts the camera),
  * pinch zooms; the camera frames the whole body.
  */
-export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function CreatorViewport({ config, clip, background, onStatus, gesture = 'orbit' }, ref) {
-  const want = useRef({ config, clip, background, onStatus });
-  want.current = { config, clip, background, onStatus };
+export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function CreatorViewport({ config, clip, background, onStatus, gesture = 'orbit', frame = 'full', floor: showFloor = true }, ref) {
+  const want = useRef({ config, clip, background, onStatus, frame, showFloor });
+  want.current = { config, clip, background, onStatus, frame, showFloor };
   const orbit = useRef<OrbitState>({ ...DEFAULT_ORBIT });
   const face = useRef(false);
   const stop = useRef<(() => void) | null>(null);
@@ -146,7 +164,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
     try {
       // Android phones whose driver only gives OpenGL ES 2 (WebGL 1) land here: three.js would throw and close the app.
       assertWebGL2(gl);
-      renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: true, powerPreference: 'high-performance' }));
+      renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: true, alpha: true, powerPreference: 'high-performance' }));
     } catch (e) {
       want.current.onStatus('error', null, e instanceof Error ? e.message : String(e));
       return;
@@ -158,7 +176,8 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
     renderer.toneMappingExposure = 1.05;
     const scene = new THREE.Scene();
     let bg = want.current.background;
-    scene.background = new THREE.Color(bg);
+    renderer.setClearAlpha(0);
+    scene.background = bg === null ? null : new THREE.Color(bg);
     // studio light: soft sky/ground fill, warm key, cool rim
     scene.add(new THREE.HemisphereLight('#ffffff', '#5a5f6e', 1.15));
     const key = new THREE.DirectionalLight('#fff4e8', 1.9);
@@ -219,7 +238,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
       const w = want.current;
       if (w.background !== bg) {
         bg = w.background;
-        scene.background = new THREE.Color(bg);
+        scene.background = bg === null ? null : new THREE.Color(bg);
       }
       if (!loading && rigKey !== rigKeyOf(w.config)) void loadRig(w.config);
       if (rig) {
@@ -234,9 +253,16 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
       const width = gl.drawingBufferWidth;
       const height = gl.drawingBufferHeight;
       camera.aspect = width / Math.max(1, height);
+      const bust = w.frame === 'bust';
+      floor.visible = !bust && w.showFloor;
+      const eyes = rig?.eyeHeight() ?? shownHeight * 0.88;
       const fr = face.current
-        ? { targetY: (rig?.eyeHeight() ?? shownHeight * 0.88) - FACE_BELOW_EYES_M, distance: framing(FACE_FRAME_M, FOV, camera.aspect).distance }
-        : framing(Math.max(FULL_FRAME_M, shownHeight), FOV, camera.aspect);
+        ? { targetY: eyes - FACE_BELOW_EYES_M, distance: framing(FACE_FRAME_M, FOV, camera.aspect).distance }
+        : bust
+          ? { targetY: eyes - BUST_BELOW_EYES_M, distance: framing(BUST_FRAME_M, FOV, camera.aspect).distance }
+          : w.frame === 'stage'
+            ? stageShot(shownHeight, camera.aspect)
+            : framing(Math.max(FULL_FRAME_M, shownHeight), FOV, camera.aspect);
       camY = approach(camY, fr.targetY, dt, 5);
       camD = approach(camD, fr.distance, dt, 5);
       const o = orbit.current;

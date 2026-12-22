@@ -1,38 +1,34 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 
-import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Card, Chip, EmptyState, ErrorState, ListItem, LoadingState, Notice, Screen, SectionHeader, Text, Toggle } from '@/shared/components';
+import { ROUTES } from '@/core/config';
+import { translate, useT } from '@/core/i18n';
+import { ActionMenu, Button, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen, Toggle } from '@/shared/components';
 
 import { usePrivacySettings, useUpdatePrivacySettings } from '../hooks/useAccountData';
 import { useAuthState } from '../hooks/useAuth';
 import type { MessagePolicy, PrivacySettings, ProfileVisibility } from '../types';
-import { translate, useT } from '@/core/i18n';
 
-const VISIBILITY: { value: ProfileVisibility; label: string; hint: string }[] = [
-  { value: 'public', get label() { return translate('common.shared.public'); }, get hint() { return translate('settings.privacySettingsScreen.anySignedUserOpenProfile'); } },
-  { value: 'friends', get label() { return translate('common.shared.friends'); }, get hint() { return translate('settings.privacySettingsScreen.friendsOnlyFriendsBuiltYet'); } },
-  { value: 'private', get label() { return translate('settings.privacySettingsScreen.private'); }, get hint() { return translate('settings.privacySettingsScreen.onlySeeProfile'); } },
+const VISIBILITY: { value: ProfileVisibility; label: string }[] = [
+  { value: 'public', get label() { return translate('settings.privacySettingsScreen.everyone'); } },
+  { value: 'friends', get label() { return translate('common.shared.friends'); } },
+  { value: 'private', get label() { return translate('settings.privacySettingsScreen.private'); } },
 ];
-const MESSAGES: { value: MessagePolicy; label: string }[] = [
+const AUDIENCE: { value: MessagePolicy; label: string }[] = [
   { value: 'everyone', get label() { return translate('settings.privacySettingsScreen.everyone'); } },
   { value: 'friends', get label() { return translate('common.shared.friends'); } },
   { value: 'nobody', get label() { return translate('settings.privacySettingsScreen.nobody'); } },
 ];
 
-const createStyles = (t: Theme) => ({
-  chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm },
-  gap: { gap: t.spacing.md },
-});
+type Picker = 'profileVisibility' | 'allowMessages' | 'allowInvites';
 
 export function PrivacySettingsScreen() {
   const t = useT();
-  const styles = useStyles(createStyles);
-  const { colors } = useTheme();
   const { status } = useAuthState();
   const query = usePrivacySettings();
   const update = useUpdatePrivacySettings();
   const [error, setError] = useState<string | null>(null);
+  const [picker, setPicker] = useState<Picker | null>(null);
 
   if (query.isPending) return <Screen scroll={false}><LoadingState layout="list" count={3} /></Screen>;
   if (query.isError) return <Screen scroll={false}><ErrorState message={query.error.message} onRetry={() => void query.refetch()} /></Screen>;
@@ -47,67 +43,45 @@ export function PrivacySettingsScreen() {
       setError(cause instanceof Error ? cause.message : t('settings.privacySettingsScreen.changeCouldSaved'));
     }
   };
-  const hint = VISIBILITY.find((v) => v.value === settings.profileVisibility)?.hint;
+
+  const rows: { key: Picker; icon: 'people' | 'messages' | 'mail'; title: string }[] = [
+    { key: 'profileVisibility', icon: 'people', title: t('settings.privacySettingsScreen.whoSeeProfile') },
+    { key: 'allowMessages', icon: 'messages', title: t('settings.privacySettingsScreen.whoMessageMe') },
+    { key: 'allowInvites', icon: 'mail', title: t('settings.privacySettingsScreen.whoInviteMe') },
+  ];
+  const options: { value: string; label: string }[] = picker === 'profileVisibility' ? VISIBILITY : AUDIENCE;
+  const labelOf = (key: Picker) => (key === 'profileVisibility' ? VISIBILITY : AUDIENCE).find((o) => o.value === settings[key])?.label;
+  const toggle = (key: 'showOnlineStatus' | 'showLocation' | 'searchable' | 'allowFriendRequests', icon: 'globe' | 'pin' | 'search' | 'person-add-outline', title: string) => (
+    <ListRow icon={icon} title={title} trailing={<Toggle value={settings[key]} onValueChange={(value) => void change({ [key]: value })} accessibilityLabel={title} />} />
+  );
 
   return (
-    <Screen>
+    <Screen gap={12}>
       {status === 'demo' ? <Notice tone="warning" title={t('common.shared.demoMode')} message={t('settings.privacySettingsScreen.theseChoicesKeptMemorySession')} /> : null}
       {error ? <Notice tone="error" message={error} /> : null}
 
-      <View style={styles.gap}>
-        <SectionHeader title={t('settings.privacySettingsScreen.whoSeeProfile')} />
-        <View style={styles.chips}>
-          {VISIBILITY.map((option) => (
-            <Chip
-              key={option.value}
-              label={option.label}
-              selected={settings.profileVisibility === option.value}
-              onPress={() => void change({ profileVisibility: option.value })}
-            />
-          ))}
-        </View>
-        {hint ? <Text variant="caption" tone="secondary">{hint}</Text> : null}
-      </View>
+      <ListGroup title={t('settings.privacySettingsScreen.who')}>
+        {rows.map((r) => (
+          <ListRow key={r.key} icon={r.icon} title={r.title} subtitle={labelOf(r.key)} onPress={() => setPicker(r.key)} />
+        ))}
+      </ListGroup>
+      <ListGroup title={t('settings.privacySettingsScreen.visibility')}>
+        {toggle('showOnlineStatus', 'globe', t('settings.privacySettingsScreen.showWhenIAmOnline'))}
+        {toggle('showLocation', 'pin', t('settings.privacySettingsScreen.showLocation'))}
+        {toggle('searchable', 'search', t('settings.privacySettingsScreen.searchable'))}
+      </ListGroup>
+      <Notice tone="info" icon="shield" message={t('settings.privacySettingsScreen.textNote')} />
+      <Button label={t('settings.privacySettingsScreen.readText')} variant="secondary" fullWidth onPress={() => router.push(ROUTES.privacyText)} />
+      <ListGroup title={t('common.shared.friends')}>
+        {toggle('allowFriendRequests', 'person-add-outline', t('settings.privacySettingsScreen.allowFriendRequests'))}
+      </ListGroup>
 
-      <View style={styles.gap}>
-        <SectionHeader title={t('settings.privacySettingsScreen.activityContact')} />
-        <Card>
-          <ListItem
-            title={t('settings.privacySettingsScreen.showWhenIAmOnline')}
-            subtitle={t('settings.privacySettingsScreen.offDefault')}
-            trailing={
-              <Toggle
-                value={settings.showOnlineStatus}
-                onValueChange={(value) => void change({ showOnlineStatus: value })}
-                accessibilityLabel={t('settings.privacySettingsScreen.showWhenIAmOnline')}
-              />
-            }
-          />
-          <ListItem
-            title={t('settings.privacySettingsScreen.allowFriendRequests')}
-            trailing={
-              <Toggle
-                value={settings.allowFriendRequests}
-                onValueChange={(value) => void change({ allowFriendRequests: value })}
-                accessibilityLabel={t('settings.privacySettingsScreen.allowFriendRequests')}
-              />
-            }
-          />
-        </Card>
-        <Text variant="bodyStrong">{t('settings.privacySettingsScreen.whoMessageMe')}</Text>
-        <View style={styles.chips}>
-          {MESSAGES.map((option) => (
-            <Chip
-              key={option.value}
-              label={option.label}
-              selected={settings.allowMessages === option.value}
-              onPress={() => void change({ allowMessages: option.value })}
-            />
-          ))}
-        </View>
-        <Text variant="caption" tone="muted">
-          {t('settings.privacySettingsScreen.friendsRequestsMessagingBuiltYet')}</Text>
-      </View>
+      <ActionMenu
+        visible={picker !== null}
+        title={rows.find((r) => r.key === picker)?.title ?? ''}
+        onClose={() => setPicker(null)}
+        actions={options.map((o) => ({ key: o.value, label: o.label, selected: picker !== null && settings[picker] === o.value, onPress: () => { if (picker) void change({ [picker]: o.value }); } }))}
+      />
     </Screen>
   );
 }

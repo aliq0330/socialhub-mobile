@@ -220,10 +220,23 @@ export function mapPurchase(raw: unknown): PurchaseResult {
   return { item: str(r.item), price: int(r.price), coins: int(r.coins), replayed: r.replayed === true };
 }
 
+/** The parts of a ledger entry's detail the wallet words its line with; only what is there. */
+function ledgerDetail(d: J): Partial<LedgerEntry> {
+  const out: Partial<LedgerEntry> = {};
+  if (d.won === true) out.won = true;
+  if (typeof d.item === 'string') out.itemId = d.item;
+  if (typeof d.gift === 'string') out.giftId = d.gift;
+  if (typeof d.to_name === 'string') out.toName = d.to_name;
+  if (typeof d.achievement === 'string') out.achievementId = d.achievement;
+  if (typeof d.mission === 'string') out.missionId = d.mission;
+  return out;
+}
+
 export function mapWalletPage(raw: unknown): WalletPage {
   const r = obj(raw);
   const entries: LedgerEntry[] = arr(r.entries).map(obj).filter((e) => typeof e.id === 'number' && LEDGER.includes(e.type as LedgerType)).map((e) => ({
     id: e.id as number, amount: int(e.amount), balanceAfter: Math.max(0, int(e.balance_after)), type: e.type as LedgerType, gameId: nstr(e.game_id), createdAt: str(e.created_at),
+    ...ledgerDetail(obj(e.detail)),
   }));
   return {
     wallet: { balance: Math.max(0, int(r.balance)), totalEarned: Math.max(0, int(r.total_earned)), totalSpent: Math.max(0, int(r.total_spent)) },

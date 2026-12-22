@@ -1,6 +1,5 @@
 export default {
   title: 'Okey',
-  subtitle: 'Classic Okey and 101 Okey',
   you: 'You',
   signIn: 'Sign in to play at online tables. Games against the computer work without an account.',
   server: {
@@ -15,13 +14,12 @@ export default {
   noBackend: 'Online tables need the game server and an account; this build has no backend. Games against the computer work.',
   card: {
     title: 'Okey',
-    subtitle: 'Classic and 101 Okey: with real players or against the computer',
   },
   mode: {
     classic: 'Classic Okey',
-    classicHint: 'Finish your hand with runs and sets, or with seven pairs. Finishing on the okey tile doubles the score.',
     e101: '101 Okey',
-    e101Hint: 'Open with 101 points, add tiles to melds, the lowest penalty wins.',
+    classicShort: 'Classic',
+    e101Short: '101',
   },
   badge: {
     single: 'Single',
@@ -35,7 +33,7 @@ export default {
     hands_other: '{{count}} hands',
   },
   level: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
-  section: { server: 'Game server', rules: 'Table rules', play: 'Play', practice: 'Against the computer', tables: 'Open tables', stats: 'My Okey stats' },
+  section: { server: 'Game server', rules: 'Rules', tables: 'Open tables', stats: 'My Okey stats' },
   form: {
     mode: 'Game type',
     team: 'Players',
@@ -59,12 +57,13 @@ export default {
     openPairsBtn: 'Open Pairs',
     takeBack: 'Take Back',
     addTiles: 'Add Tiles',
+    bots: 'Against bots',
+    setUp: 'Set up a table',
   },
-  join: { label: 'Table code', helper: 'The code your friend gave you', button: 'Join' },
+  join: { title: 'Join by code', label: 'Table code', helper: 'The code your friend gave you', button: 'Join' },
   practice: {
     note: 'Plays on this phone, without internet. Results are not saved and do not count in your stats.',
     level: 'Computer level',
-    start: 'Start game',
   },
   filter: {
     show: 'Filters',
@@ -87,6 +86,8 @@ export default {
     emptyHint: 'Create a table or join quick play.',
     offline: 'Connect to the server to see tables.',
     seats: '{{humans}} players, {{free}} free seats',
+    withSpace_one: '{{count}} table has a free seat',
+    withSpace_other: '{{count}} tables have free seats',
   },
   stats: {
     games: 'Games',
@@ -262,5 +263,10 @@ export default {
     text_too_long: 'The message is too long.',
     bad_version: 'Please update the app.',
     server_closing: 'The server is restarting, try again shortly.',
+  },
+  view: {
+    title: 'Table view',
+    three: '3D',
+    top: 'Top down',
   },
 } as const;

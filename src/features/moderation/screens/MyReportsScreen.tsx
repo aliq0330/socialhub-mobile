@@ -1,12 +1,17 @@
-import { View } from 'react-native';
-
-import { formatRelative, useT } from '@/core/i18n';
-import { Badge, Card, EmptyState, ErrorState, ListItem, LoadingState, Screen } from '@/shared/components';
+import { formatDayLabel, useT } from '@/core/i18n';
+import { Badge, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Screen, type BadgeTone } from '@/shared/components';
 
 import { LiveOnly, MoreButton } from '../components/Bits';
-import { statusTone, useModerationLabels } from '../components/labels';
+import { useModerationLabels } from '../components/labels';
 import { useMyReports } from '../hooks/useModeration';
-import { personLabel } from '../services/mappers';
+import type { ReportStatus } from '../types';
+
+/** What a report's state means to the person who sent it. */
+function outcome(status: ReportStatus): { key: 'review' | 'done' | 'rejected'; tone: BadgeTone } {
+  if (status === 'action_taken') return { key: 'done', tone: 'live' };
+  if (status === 'dismissed' || status === 'closed') return { key: 'rejected', tone: 'neutral' };
+  return { key: 'review', tone: 'warning' };
+}
 
 function Body() {
   const t = useT();
@@ -15,29 +20,32 @@ function Body() {
   if (q.isPending) return <LoadingState layout="list" count={4} />;
   if (q.isError) return <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />;
   const rows = q.data.pages.flat();
-  if (rows.length === 0) return <EmptyState icon="flag-outline" title={t('moderation.myReports.empty')} description={t('moderation.myReports.emptyHint')} />;
+  if (rows.length === 0) return <EmptyState icon="flag" title={t('moderation.myReports.empty')} description={t('moderation.myReports.emptyHint')} />;
   return (
-    <View style={{ gap: 12 }}>
-      <Card padded={false}>
-        {rows.map((r) => (
-          <ListItem
-            key={r.id}
-            title={`${labels.kind(r.targetKind)} · ${labels.reason(r.reasonId)}`}
-            subtitle={`${r.target ? `${personLabel(r.target)} · ` : ''}${formatRelative(r.createdAt)}`}
-            trailing={<Badge label={labels.status(r.status)} tone={statusTone(r.status)} />}
-          />
-        ))}
-      </Card>
+    <>
+      <ListGroup>
+        {rows.map((r) => {
+          const state = outcome(r.status);
+          return (
+            <ListRow
+              key={r.id}
+              icon="flag"
+              title={t('moderation.myReports.title', { kind: labels.kind(r.targetKind) })}
+              subtitle={`${formatDayLabel(r.createdAt)} · ${labels.reasonShort(r.reasonId)}`}
+              trailing={<Badge label={t(`moderation.myReports.state.${state.key}`)} tone={state.tone} />}
+            />
+          );
+        })}
+      </ListGroup>
       <MoreButton visible={!!q.hasNextPage} loading={q.isFetchingNextPage} onPress={() => void q.fetchNextPage()} />
-    </View>
+    </>
   );
 }
 
 /** What I reported and where each report stands. Nobody's notes or names of other reporters are shown. */
 export function MyReportsScreen() {
-  const t = useT();
   return (
-    <Screen subtitle={t('moderation.myReports.subtitle')}>
+    <Screen gap={12}>
       <LiveOnly><Body /></LiveOnly>
     </Screen>
   );

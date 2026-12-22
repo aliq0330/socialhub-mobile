@@ -147,6 +147,16 @@ export interface SessionSnapshot {
   view: unknown;
 }
 
+/** One line of a room's chat (`game_room_chat`). */
+export interface RoomMessage {
+  id: number;
+  user: Person | null;
+  userId: string;
+  body: string;
+  createdAt: string;
+  mine: boolean;
+}
+
 /** What game_state adds for the lobby (migration 20261214000000_racing_lobby.sql); empty from an older server. */
 export interface LobbyInfo {
   /** Quick match of a race game: when the room starts by itself (server time), null otherwise. */

@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useCallback, useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, View } from 'react-native';
 
-import { formatDate, formatTime, useT } from '@/core/i18n';
+import { formatDate, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, EmptyState, ErrorState, LoadingState, Notice, Text } from '@/shared/components';
 
@@ -20,8 +20,7 @@ import { ConnectionBanner, TypingLine } from './StatusBits';
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   pinned: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, backgroundColor: t.colors.surface, borderBottomWidth: 1, borderBottomColor: t.colors.border },
-  day: { alignItems: 'center' as const, paddingVertical: t.spacing.sm },
-  dayText: { paddingTop: 6, paddingBottom: 8 },
+  day: { alignItems: 'center' as const, paddingVertical: 8 },
   older: { alignItems: 'center' as const, paddingVertical: t.spacing.md },
 });
 
@@ -35,13 +34,18 @@ interface Props {
   /** The conversation is closed or I may not write in it. */
   readOnlyReason?: string | null;
   canReact?: boolean;
+  /** What the empty input says (a channel names itself). */
+  placeholder?: string;
+  /** How the list reads: a conversation between sides, or a community channel. */
+  variant?: 'chat' | 'channel';
 }
 
 /**
  * The message list and input of one conversation. Direct chats, group chats and community channels all use it:
  * they share one message core on the server, so they share this view too.
  */
-export function ChatRoomView({ conversationId, scope = 'group', myRole = null, isGroup, members, readOnlyReason = null, canReact = true }: Props) {
+export function ChatRoomView({ conversationId, scope = 'group', myRole = null, isGroup, members, readOnlyReason = null, canReact = true, placeholder, variant = 'chat' }: Props) {
+  const channel = variant === 'channel';
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const t = useT();
@@ -60,7 +64,16 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   // The list is inverted (newest at the bottom), so it gets the newest first.
   const data = useMemo(() => [...room.messages].reverse(), [room.messages]);
   const pinned = useMemo(() => room.messages.filter((m) => m.pinnedAt && !m.deletedAt).slice(-1)[0] ?? null, [room.messages]);
+  // Only my latest message says when it left and whether it was seen (a tap shows the time of any other).
+  const lastMineId = useMemo(() => data.find((m) => m.sender?.id === room.userId)?.id ?? null, [data, room.userId]);
   const typerNames = room.typers.map((id) => nameOf(id));
+
+  const dayLabel = (at: string) => {
+    const day = new Date(at).toDateString();
+    if (day === new Date().toDateString()) return t('messages.room.today');
+    if (day === new Date(Date.now() - 86_400_000).toDateString()) return t('messages.list.yesterday');
+    return formatDate(at, 'weekday');
+  };
 
   const sendFile = (file: PickedFile, type: 'image' | 'video' | 'audio' | 'file') => {
     void room.send({ type, files: [file], replyTo });
@@ -94,7 +107,11 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
       <ConnectionBanner status={room.connection} demo={isDemoChat} />
-      {pinned ? (
+      {pinned && channel ? (
+        <View style={{ paddingHorizontal: 16, paddingBottom: 6 }}>
+          <Notice tone="info" icon="flag" message={t('messages.room.pinnedLine', { text: pinned.content ?? '' })} />
+        </View>
+      ) : pinned ? (
         <View style={styles.pinned}>
           <Text variant="captionStrong" tone="accent">{t('messages.room.pinnedMessage')}</Text>
           <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>{pinned.content ?? ''}</Text>
@@ -105,6 +122,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         style={{ flex: 1 }}
         inverted
         data={data}
+        contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end' }}
         keyExtractor={(m) => m.clientId || m.id}
         keyboardShouldPersistTaps="handled"
         onEndReachedThreshold={0.4}
@@ -120,8 +138,10 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
           const list = room.messages;
           return (
             <View>
-              {startsNewDay(list, chronological) ? (
-                <View style={styles.day}><View style={styles.dayText}><Text variant="caption" tone="muted">{formatDate(item.createdAt, 'weekday')} · {formatTime(item.createdAt)}</Text></View></View>
+              {startsNewDay(list, chronological) && (!channel || new Date(item.createdAt).toDateString() !== new Date().toDateString()) ? (
+                <View style={styles.day}>
+                  <Text variant="caption" tone="secondary" style={{ fontSize: 11 }}>{dayLabel(item.createdAt)}</Text>
+                </View>
               ) : null}
               <MessageBubble
                 message={item}
@@ -129,6 +149,8 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
                 showSender={startsGroup(list, chronological)}
                 isGroup={isGroup}
                 status={room.statusOf(item)}
+                showTime={item.id === lastMineId}
+                channel={channel}
                 nameOf={nameOf}
                 error={room.errors[item.clientId]}
                 onLongPress={setSelected}
@@ -142,6 +164,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
       />
       <TypingLine names={typerNames} />
       <Composer
+        placeholder={placeholder}
         disabled={readOnlyReason !== null}
         disabledReason={readOnlyReason ?? undefined}
         replyTo={replyTo}
