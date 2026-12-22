@@ -1,217 +1,329 @@
 import * as THREE from 'three';
 
-import { MOUTH_SLIDERS, REGION_CORE, SHAPE_SLIDERS, faceIsAsMade, faceLookKey, faceShaderParams, faceShapeInfluences, faceShapeTargets, faceValue, mouthShapeTargets, type FaceLook } from '../engine/face';
+import { faceDeform, faceLookKey, faceShaderParams, faceTargets, faceValue, type FaceLook } from '../engine/face';
 import type { FaceLandmarks } from '../engine/faceLandmarks';
 import type { Sex } from '../engine/types';
+import { shadeSkin, SKIN_GRADE } from './studioShade';
 
 /**
- * The face settings on a live body (see `engine/face.ts`):
- *  - the body material's shader redraws the front of the face in layers: the bare skin (`<sex>_face_skin.jpg`), then each eye,
- *    the mouth and each brow at its new place, taken from the baked front view (`<sex>_face.jpg`) with its own mask
- *    (`<sex>_face_mask.png`: blue the eye and mouth layers, green the brow hairs, red the iris and the lips); the iris, brows
- *    and lips can take a new colour;
- *  - the face's shape (and, on a face model, the mouth) is morph targets, made from the landmarks the first time such a slider is not 0.
- * A face as made costs nothing: the shader skips the face (`uFaceOn` = 0) and no morph targets exist. The front of the head and
- * neck ignores the body's normal map (it has a seam down the middle of the face).
+ * The head of an avatar (`assets/avatars/heads/`, built by `tools/avatars/heads/`): one smooth sculpted mesh with its skin colour per
+ * vertex (blood tones and soft shade included, alpha = no stubble). Its shader lays the painted eyes, brows and mouth over the skin,
+ * read straight from the front view (`<id>_face.jpg` with `<id>_mask.png`: red = between the lids 0.5, iris and lips 1; green = the brows; blue = what is
+ * drawn of an eye and of the mouth), gives the eyes a wet, curved front, and can close them (`_BLINK`, a direction per vertex).
+ * The face sliders move the mesh itself (and its paint with it); only the brows are moved as paint.
  *
  * STATUS: rendered in a desktop browser (headless Chromium, software WebGL); never run on a phone (Expo Go / expo-gl).
  */
 export interface FaceController {
   apply(look: FaceLook): void;
+  /** 0 = open, 1 = closed. */
+  blink(amount: number): void;
 }
 
 /** sRGB 0..1 to linear (what the shader works in: the pictures are decoded to linear when sampled). */
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
 
+/** Metres that a full step of the stored blink direction stands for (`BLINK_REACH` of the builder). */
+const BLINK_REACH = 0.032;
+/** Above this height of the rest pose the picture shows eyes, below it the mouth. */
+const EYES_ABOVE = 1.72;
+
 const VERTEX_HEAD = /* glsl */ `
-varying vec3 vFaceRest;
-varying float vFaceNz;
+attribute vec3 aRest;
+attribute vec3 _blink;
+attribute vec4 aSkin;
+uniform float uBlink;
+varying vec3 vRest;
+varying float vRestNz;
+varying vec4 vSkin;
+varying vec3 vAcross;
+varying vec3 vUpward;
+`;
+
+const VERTEX_AXES = /* glsl */ `
+#include <skinnormal_vertex>
+	mat4 toHead = mat4( 1.0 );
+	#ifdef USE_SKINNING
+		toHead = bindMatrixInverse * skinMatrix * bindMatrix;
+	#endif
+	vAcross = normalMatrix * ( toHead * vec4( 1.0, 0.0, 0.0, 0.0 ) ).xyz;
+	vUpward = normalMatrix * ( toHead * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz;
+`;
+
+const VERTEX_MOVE = /* glsl */ `
+#include <begin_vertex>
+	transformed += _blink * ( uBlink * ${BLINK_REACH.toFixed(3)} );
+	vRest = aRest;
+	vRestNz = normalize( normal ).z;
+	vSkin = aSkin;
 `;
 
 const FRAGMENT_HEAD = /* glsl */ `
-varying vec3 vFaceRest;
-varying float vFaceNz;
-uniform float uFaceOn;
-uniform float uFaceFrontZ;
-uniform vec3 uFaceView;
-uniform vec4 uFeatA[5];
-uniform vec4 uFeatB[5];
-uniform vec4 uFeatC[5];
+varying vec3 vRest;
+varying float vRestNz;
+varying vec4 vSkin;
+varying vec3 vAcross;
+varying vec3 vUpward;
+uniform float uFrontZ;
+uniform vec3 uView;
+uniform vec4 uBrowA[2];
+uniform vec4 uBrowB[2];
+uniform vec4 uBrowC[2];
+uniform vec4 uIris[2];
 uniform vec4 uIrisTint;
 uniform vec4 uBrowTint;
 uniform vec4 uLipTint;
-uniform float uLipLum;
-uniform float uIrisLum;
-uniform float uIrisExact;
-uniform float uBrowLum;
-uniform float uSkinLum;
-uniform float uNeckY;
+uniform vec4 uLum;
+uniform vec3 uPictureSkin[2];
 uniform sampler2D uFaceMap;
-uniform sampler2D uFaceSkin;
 uniform sampler2D uFaceMask;
+float eyeWet = 0.0;
+float lipWet = 0.0;
+vec2 eyeTilt = vec2( 0.0 );
 vec2 faceUv( vec2 q ) {
-	return vec2( ( q.x - uFaceView.x ) / uFaceView.z, 1.0 - ( q.y - uFaceView.y ) / uFaceView.z );
+	return vec2( ( q.x - uView.x ) / uView.z, 1.0 - ( q.y - uView.y ) / uView.z );
+}
+float lumOf( vec3 c ) { return dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); }
+float grain( vec3 p ) {
+	vec3 i = floor( p );
+	vec3 f = fract( p );
+	f = f * f * ( 3.0 - 2.0 * f );
+	vec4 h = vec4( dot( i, vec3( 12.99, 78.23, 37.72 ) ) ) + vec4( 0.0, 12.99, 78.23, 91.22 );
+	vec4 a = fract( sin( h ) * 43758.5453 );
+	vec4 b = fract( sin( h + 37.72 ) * 43758.5453 );
+	vec4 m = mix( a, b, f.z );
+	return mix( mix( m.x, m.y, f.x ), mix( m.z, m.w, f.x ), f.y );
 }
 `;
 
-// The Meshy normal maps have a hard seam down the middle of the face and neck (one half lit darker than the other). The face and
-// neck are smooth, so there the shading uses the mesh's own normal (always, whatever the face settings).
-const FRAGMENT_NORMAL = /* glsl */ `
-#include <normal_fragment_maps>
-	float smoothFront = smoothstep( 0.0, 0.25, vFaceNz ) * smoothstep( uNeckY, uNeckY + 0.06, vFaceRest.y ) * ( 1.0 - smoothstep( 0.12, 0.16, abs( vFaceRest.x ) ) );
-	normal = normalize( mix( normal, nonPerturbedNormal, smoothFront ) );
-`;
-
-const FRAGMENT_MAP = /* glsl */ `
-#ifdef USE_MAP
-	vec4 sampledDiffuseColor = texture2D( map, vMapUv );
-	if ( uFaceOn > 0.5 && vFaceNz > 0.2 && vFaceRest.z > uFaceFrontZ ) {
-		vec2 p = vFaceRest.xy;
-		float wmax = 0.0;
-		vec3 col = texture2D( uFaceSkin, faceUv( p ) ).rgb;
-		for ( int i = 0; i < 5; i ++ ) {
-			vec4 a = uFeatA[ i ]; // centre, region half sizes
-			vec4 b = uFeatB[ i ]; // shift, scale
-			vec4 c = uFeatC[ i ]; // turn, own half sizes, layer
-			float e = length( ( p - a.xy ) / a.zw );
-			if ( e < 1.0 ) {
-				float w = 1.0 - smoothstep( REGION_CORE, 1.0, e );
-				wmax = max( wmax, w );
-				vec2 r = p - a.xy - b.xy;
-				float cs = cos( - c.x );
-				float sn = sin( - c.x );
-				vec2 src = a.xy + vec2( cs * r.x - sn * r.y, sn * r.x + cs * r.y ) / b.zw;
-				float own = 1.0 - smoothstep( 0.9, 1.0, length( ( src - a.xy ) / c.yz ) );
-				vec2 suv = faceUv( src );
-				vec4 mask = texture2D( uFaceMask, suv );
-				vec3 layer = texture2D( uFaceMap, suv ).rgb;
-				float lum = dot( layer, vec3( 0.2126, 0.7152, 0.0722 ) );
-				float alpha;
-				if ( i == 2 ) {
-					// the mouth; red is the lips: a lip colour keeps their shading (on the man, whose mouth is a line, it colours the
-					// usual lip shape round the line)
-					float lip = mask.r * uLipTint.a;
-					alpha = max( mask.b, lip );
-					vec3 lips = clamp( uLipTint.rgb * lum / uLipLum, 0.0, 1.0 );
-					layer = mix( layer, lips, lip * 0.8 );
-				} else if ( c.w < 0.5 ) {
-					// an eye; a new eye colour keeps the painted shading (pupil, rim), the white highlight stays white
-					alpha = mask.b;
-					// only what is darker than the skin is iris (not the lids round it); the white highlight stays white
-					float dark = clamp( ( uSkinLum - lum ) / max( uSkinLum - uIrisLum, 0.02 ), 0.0, 1.0 );
-					float keep = smoothstep( 0.45, 0.8, lum );
-					if ( uIrisExact > 0.5 ) {
-						// a face model's mask is the iris itself, light ones too: only the white highlight stays
-						float top = max( layer.r, max( layer.g, layer.b ) );
-						float sat = ( top - min( layer.r, min( layer.g, layer.b ) ) ) / max( top, 0.001 );
-						dark = 1.0;
-						keep = smoothstep( 0.35, 0.6, lum ) * ( 1.0 - smoothstep( 0.2, 0.45, sat ) );
-					}
-					vec3 iris = clamp( uIrisTint.rgb * lum / uIrisLum, 0.0, 1.0 );
-					layer = mix( layer, iris, mask.r * uIrisTint.a * dark * ( 1.0 - keep ) );
-				} else {
-					alpha = mask.g;
-					// the brow's own hairs take the colour, as much as they are darker than the skin (no halo, no stray specks)
-					float dark = smoothstep( 0.2, 0.7, ( uSkinLum - lum ) / max( uSkinLum - uBrowLum, 0.02 ) );
-					vec3 brow = clamp( uBrowTint.rgb * mix( 1.0, lum / uBrowLum, 0.35 ), 0.0, 1.0 );
-					layer = mix( layer, brow, uBrowTint.a * dark );
-				}
-				col = mix( col, layer, alpha * own * w );
+// uLum: mean linear brightness of the painted iris, brows, lips and skin
+const FRAGMENT_PAINT = /* glsl */ `
+	vec3 skin = ${SKIN_GRADE.replace('COLOR', 'vSkin.rgb * vSkin.rgb')};
+	#ifdef STUBBLE
+		float hairs = 1.0 - vSkin.a;
+		float cut = 0.35 + 0.65 * grain( vRest * vec3( 1500.0, 800.0, 1500.0 ) );
+		skin *= mix( vec3( 1.0 ), mix( vec3( 0.52, 0.44, 0.40 ), vec3( 0.16, 0.115, 0.09 ), cut * cut ), hairs * 0.80 );
+	#endif
+	vec3 face = skin;
+	if ( vRestNz > 0.05 && vRest.z > uFrontZ ) {
+		vec2 p = vRest.xy;
+		float seen = smoothstep( 0.05, 0.22, vRestNz );
+		for ( int i = 0; i < 2; i ++ ) {
+			vec2 r = p - uBrowA[ i ].xy - uBrowB[ i ].xy;
+			float cs = cos( - uBrowC[ i ].x );
+			float sn = sin( - uBrowC[ i ].x );
+			vec2 src = uBrowA[ i ].xy + vec2( cs * r.x - sn * r.y, sn * r.x + cs * r.y ) / uBrowB[ i ].zw;
+			float own = 1.0 - smoothstep( 0.9, 1.0, length( ( src - uBrowA[ i ].xy ) / uBrowC[ i ].yz ) );
+			if ( own > 0.0 ) {
+				vec3 hair = texture2D( uFaceMap, faceUv( src ) ).rgb;
+				float lum = lumOf( hair );
+				float dark = clamp( ( uLum.w - lum ) / max( uLum.w - uLum.y, 0.02 ), 0.0, 1.0 );
+				hair = mix( hair, clamp( uBrowTint.rgb * mix( 1.0, min( lum / uLum.y, 1.5 ), 0.35 ), 0.0, 1.0 ), uBrowTint.a * smoothstep( 0.1, 0.5, dark ) );
+				face = mix( face, hair, texture2D( uFaceMask, faceUv( src ) ).g * own * seen * smoothstep( 0.02, 0.3, dark ) );
 			}
 		}
-		if ( wmax > 0.0 ) sampledDiffuseColor = vec4( mix( sampledDiffuseColor.rgb, col, wmax ), sampledDiffuseColor.a );
+		vec4 mask = texture2D( uFaceMask, faceUv( p ) );
+		if ( p.y > ${EYES_ABOVE.toFixed(2)} ) {
+			float open = clamp( mask.r * 2.0, 0.0, 1.0 );
+			vec4 eye = p.x < 0.0 ? uIris[ 0 ] : uIris[ 1 ];
+			vec2 d = ( p - eye.xy ) / eye.z;
+			// the iris lies behind the clear front of the eye: seen from the side it shifts a little
+			vec3 v = normalize( vViewPosition );
+			vec2 deep = vec2( dot( v, normalize( vAcross ) ), dot( v, normalize( vUpward ) ) ) * eye.z * 0.16 * ( 1.0 - smoothstep( 0.6, 1.5, length( d ) ) ) * open;
+			vec3 eyePaint = texture2D( uFaceMap, faceUv( p - deep ) ).rgb;
+			float iris = clamp( texture2D( uFaceMask, faceUv( p - deep ) ).r * 2.0 - 1.0, 0.0, 1.0 ) * open;
+			float lum = lumOf( eyePaint );
+			float top = max( eyePaint.r, max( eyePaint.g, eyePaint.b ) );
+			float sat = ( top - min( eyePaint.r, min( eyePaint.g, eyePaint.b ) ) ) / max( top, 0.001 );
+			float keep = smoothstep( 0.35, 0.6, lum ) * ( 1.0 - smoothstep( 0.2, 0.45, sat ) );
+			eyePaint = mix( eyePaint, clamp( uIrisTint.rgb * lum / uLum.x, 0.0, 1.0 ), iris * uIrisTint.a * ( 1.0 - keep ) );
+			// a deeper ring and a lit lower half: the look of a real iris
+			float ring = length( d );
+			eyePaint *= mix( 1.0, 1.0 + 0.45 * smoothstep( 0.1, -0.8, d.y ) * ( 1.0 - keep ), iris );
+			eyePaint *= mix( 1.0, mix( 1.0, 0.45, smoothstep( 0.78, 1.0, ring ) ), iris * ( 1.0 - keep ) );
+			// round the opening the paint (lashes, folds) darkens the skin that is there
+			vec3 onSkin = skin * clamp( eyePaint / uPictureSkin[ 0 ], 0.0, 1.06 );
+			face = mix( face, mix( onSkin, eyePaint, open ), max( mask.b, open ) * seen );
+			eyeWet = open * seen;
+			skinDry = eyeWet;
+			eyeTilt = d * ( 1.0 - smoothstep( 1.0, 2.2, ring ) );
+		} else {
+			vec3 lips = texture2D( uFaceMap, faceUv( p ) ).rgb;
+			float lum = lumOf( lips );
+			vec3 own = skin * clamp( lips / uPictureSkin[ 1 ], 0.0, 1.1 );
+			own = mix( own, clamp( uLipTint.rgb * lum / uLum.z, 0.0, 1.0 ) * mix( 1.0, lumOf( skin ) / uLum.w, 0.5 ), mask.r * uLipTint.a * 0.88 );
+			face = mix( face, own, max( mask.b, mask.r * uLipTint.a ) * seen );
+			lipWet = mask.r * seen;
+		}
 	}
-	diffuseColor *= sampledDiffuseColor;
-#endif
-`.replace('REGION_CORE', REGION_CORE.toFixed(2));
+	diffuseColor.rgb = face;
+`;
+
+const FRAGMENT_ROUGH = /* glsl */ `
+#include <roughnessmap_fragment>
+	roughnessFactor = mix( roughnessFactor, 0.36, lipWet );
+	roughnessFactor = mix( roughnessFactor, 0.07, eyeWet );
+`;
+
+const FRAGMENT_NORMAL = /* glsl */ `
+#include <normal_fragment_maps>
+	normal = normalize( normal + eyeWet * 0.42 * ( eyeTilt.x * normalize( vAcross ) + eyeTilt.y * normalize( vUpward ) ) );
+`;
 
 /** The pictures of the face shown and where its features are. */
 export interface FacePictures {
   lm: FaceLandmarks;
   map: THREE.Texture;
-  skin: THREE.Texture;
   mask: THREE.Texture;
 }
 
-/**
- * With a face model (`engine/faceModels.ts`) the body and the model each get a controller with the SAME pictures and landmarks: their
- * shared border then moves and is painted alike.
- */
-export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE.MeshStandardMaterial, { lm, map: faceMap, skin: faceSkin, mask: faceMask }: FacePictures): FaceController {
+export function createHeadMaterial(stubble: boolean): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0 });
+  if (stubble) material.defines = { ...material.defines, STUBBLE: '' };
+  return material;
+}
+
+export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE.MeshStandardMaterial, { lm, map, mask }: FacePictures): FaceController {
+  const geometry = mesh.geometry;
+  const position = geometry.getAttribute('position') as THREE.BufferAttribute;
+  const normal = geometry.getAttribute('normal') as THREE.BufferAttribute;
+  // where each point of the skin was before the sliders moved it: that is where its paint is
+  const rest = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i += 1) {
+    rest[i * 3] = position.getX(i);
+    rest[i * 3 + 1] = position.getY(i);
+    rest[i * 3 + 2] = position.getZ(i);
+  }
+  const restNormal = new Float32Array(position.count * 3);
+  for (let i = 0; i < position.count; i += 1) {
+    restNormal[i * 3] = normal.getX(i);
+    restNormal[i * 3 + 1] = normal.getY(i);
+    restNormal[i * 3 + 2] = normal.getZ(i);
+  }
+  geometry.setAttribute('aRest', new THREE.BufferAttribute(rest, 3));
+  // under another name: three.js would multiply the paint by an attribute called color
+  geometry.setAttribute('aSkin', geometry.getAttribute('color'));
+  geometry.deleteAttribute('color');
+
+  const pair = (make: () => THREE.Vector4) => ({ value: [make(), make()] });
   const uniforms = {
-    uFaceOn: { value: 0 },
-    uFaceFrontZ: { value: 0 },
-    uFaceView: { value: new THREE.Vector3() },
-    uFeatA: { value: Array.from({ length: 5 }, () => new THREE.Vector4()) },
-    uFeatB: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 1, 1)) },
-    uFeatC: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, 1, 1, 0)) },
+    uBlink: { value: 0 },
+    uFrontZ: { value: lm.frontZ + 0.02 },
+    uView: { value: new THREE.Vector3() },
+    uBrowA: pair(() => new THREE.Vector4()),
+    uBrowB: pair(() => new THREE.Vector4(0, 0, 1, 1)),
+    uBrowC: pair(() => new THREE.Vector4(0, 1, 1, 0)),
+    uIris: { value: lm.eyes.map((e) => new THREE.Vector4(e.irisX, e.irisY, e.iris, 0)) },
     uIrisTint: { value: new THREE.Vector4() },
     uBrowTint: { value: new THREE.Vector4() },
     uLipTint: { value: new THREE.Vector4() },
-    uLipLum: { value: 0.3 },
-    uIrisLum: { value: 0.2 },
-    uIrisExact: { value: lm.mouthSurface ? 1 : 0 },
-    uBrowLum: { value: 0.2 },
-    uSkinLum: { value: 0.6 },
-    uNeckY: { value: lm.chin.bottomY - 0.2 },
-    uFaceMap: { value: faceMap },
-    uFaceSkin: { value: faceSkin },
-    uFaceMask: { value: faceMask },
+    uLum: { value: new THREE.Vector4() },
+    uPictureSkin: { value: lm.pictureSkin.map(([r, g, b]) => new THREE.Vector3(toLinear(r), toLinear(g), toLinear(b))) },
+    uFaceMap: { value: map },
+    uFaceMask: { value: mask },
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n${VERTEX_HEAD}`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvFaceRest = position;\n\tvFaceNz = normalize( normal ).z;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${FRAGMENT_HEAD}`).replace('#include <map_fragment>', FRAGMENT_MAP).replace('#include <normal_fragment_maps>', FRAGMENT_NORMAL);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${VERTEX_HEAD}`).replace('#include <skinnormal_vertex>', VERTEX_AXES).replace('#include <begin_vertex>', VERTEX_MOVE);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', FRAGMENT_PAINT);
+    shadeSkin(shader);
+    shader.fragmentShader = shader.fragmentShader
+      .replace('float skinDry = 0.0;', `float skinDry = 0.0;\n${FRAGMENT_HEAD}`)
+      .replace('#include <roughnessmap_fragment>', FRAGMENT_ROUGH)
+      .replace('#include <normal_fragment_maps>', FRAGMENT_NORMAL);
   };
-  material.customProgramCacheKey = () => 'avatar-face';
+  material.customProgramCacheKey = () => 'avatar-head';
   material.needsUpdate = true;
 
   let key = '';
-  let morphs = false;
-  const sliders = lm.mouthSurface ? [...SHAPE_SLIDERS, ...MOUTH_SLIDERS] : SHAPE_SLIDERS;
+  let shape = '';
+  let targets: Float32Array[] | null = null;
+  let eyeScale = 1;
 
-  const addMorphs = () => {
-    const geometry = mesh.geometry;
-    const position = geometry.getAttribute('position');
-    const rest = position.array as ArrayLike<number>;
-    const targets = [...faceShapeTargets(sex, rest, lm), ...mouthShapeTargets(rest, lm)];
-    geometry.morphAttributes.position = targets.map((t, i) => {
-      const attr = new THREE.BufferAttribute(t, 3);
-      attr.name = sliders[i]!;
-      return attr;
+  /** The sliders move the mesh here, not in the shader: it happens rarely, and a phone needs no morph pictures for it. */
+  const move = (look: FaceLook) => {
+    const amounts = faceDeform(look);
+    const next = amounts.join(',');
+    if (next === shape) return;
+    if (!shape && amounts.every((v) => v === 0)) return;
+    shape = next;
+    targets ??= faceTargets(sex, rest, lm);
+    const p = rest.slice();
+    targets.forEach((t, k) => {
+      const w = amounts[k]!;
+      if (w !== 0) for (let i = 0; i < p.length; i += 1) p[i]! += w * t[i]!;
     });
-    geometry.morphTargetsRelative = true;
-    mesh.updateMorphTargets();
-    morphs = true;
+    const index = geometry.index!.array;
+    const before = areaNormals(rest, index);
+    const after = areaNormals(p, index);
+    const n = new Float32Array(p.length);
+    for (let i = 0; i < n.length; i += 3) {
+      // the fine shading of the sculpt, turned as much as the surface under it
+      const x = restNormal[i]! + after[i]! - before[i]!;
+      const y = restNormal[i + 1]! + after[i + 1]! - before[i + 1]!;
+      const z = restNormal[i + 2]! + after[i + 2]! - before[i + 2]!;
+      const l = Math.hypot(x, y, z) || 1;
+      n[i] = x / l;
+      n[i + 1] = y / l;
+      n[i + 2] = z / l;
+    }
+    geometry.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    geometry.setAttribute('normal', new THREE.BufferAttribute(n, 3));
   };
 
   return {
+    blink(amount) {
+      uniforms.uBlink.value = amount * eyeScale;
+    },
     apply(look) {
       const next = faceLookKey(look);
       if (next === key) return;
       key = next;
       const p = faceShaderParams(sex, look, lm);
-      uniforms.uFaceOn.value = faceIsAsMade(p) ? 0 : 1;
-      uniforms.uFaceFrontZ.value = p.frontZ;
-      uniforms.uFaceView.value.set(p.view.x0, p.view.y0, p.view.span);
-      p.features.forEach((f, i) => {
-        uniforms.uFeatA.value[i]!.set(f.center[0], f.center[1], f.radii[0], f.radii[1]);
-        uniforms.uFeatB.value[i]!.set(f.shift[0], f.shift[1], f.scale[0], f.scale[1]);
-        uniforms.uFeatC.value[i]!.set(f.turn, f.own[0], f.own[1], f.layer);
+      uniforms.uView.value.set(p.view.x0, p.view.y0, p.view.span);
+      p.brows.forEach((f, i) => {
+        uniforms.uBrowA.value[i]!.set(f.center[0], f.center[1], 0, 0);
+        uniforms.uBrowB.value[i]!.set(f.shift[0], f.shift[1], f.scale[0], f.scale[1]);
+        uniforms.uBrowC.value[i]!.set(f.turn, f.own[0], f.own[1], 0);
       });
-      uniforms.uIrisTint.value.set(toLinear(p.irisTint[0]), toLinear(p.irisTint[1]), toLinear(p.irisTint[2]), p.irisTint[3]);
-      uniforms.uBrowTint.value.set(toLinear(p.browTint[0]), toLinear(p.browTint[1]), toLinear(p.browTint[2]), p.browTint[3]);
-      uniforms.uLipTint.value.set(toLinear(p.lipTint[0]), toLinear(p.lipTint[1]), toLinear(p.lipTint[2]), p.lipTint[3]);
-      uniforms.uLipLum.value = Math.max(0.02, toLinear(p.lipLuminance));
-      uniforms.uIrisLum.value = Math.max(0.02, toLinear(p.irisLuminance));
-      uniforms.uBrowLum.value = Math.max(0.02, toLinear(p.browLuminance));
-      uniforms.uSkinLum.value = toLinear(p.skinLuminance);
-
-      const influences = lm.mouthSurface ? [...faceShapeInfluences(look), ...MOUTH_SLIDERS.map((id) => faceValue(look, id))] : faceShapeInfluences(look);
-      if (!morphs && influences.some((v) => v !== 0)) addMorphs();
-      if (morphs && mesh.morphTargetInfluences) influences.forEach((v, i) => (mesh.morphTargetInfluences![i] = v));
+      const tint = (to: THREE.Vector4, c: readonly [number, number, number, number]) => to.set(toLinear(c[0]), toLinear(c[1]), toLinear(c[2]), c[3]);
+      tint(uniforms.uIrisTint.value, p.irisTint);
+      tint(uniforms.uBrowTint.value, p.browTint);
+      tint(uniforms.uLipTint.value, p.lipTint);
+      const lum = (v: number) => Math.max(0.02, toLinear(v));
+      uniforms.uLum.value.set(lum(p.irisLuminance), lum(p.browLuminance), lum(p.lipLuminance), lum(p.skinLuminance));
+      eyeScale = 1 + 0.22 * faceValue(look, 'eyeSize');
+      move(look);
     },
   };
+}
+
+function areaNormals(p: Float32Array, index: ArrayLike<number>): Float32Array {
+  const n = new Float32Array(p.length);
+  for (let t = 0; t < index.length; t += 3) {
+    const a = index[t]! * 3;
+    const b = index[t + 1]! * 3;
+    const c = index[t + 2]! * 3;
+    const ux = p[b]! - p[a]!;
+    const uy = p[b + 1]! - p[a + 1]!;
+    const uz = p[b + 2]! - p[a + 2]!;
+    const vx = p[c]! - p[a]!;
+    const vy = p[c + 1]! - p[a + 1]!;
+    const vz = p[c + 2]! - p[a + 2]!;
+    const x = uy * vz - uz * vy;
+    const y = uz * vx - ux * vz;
+    const z = ux * vy - uy * vx;
+    for (const v of [a, b, c]) {
+      n[v]! += x;
+      n[v + 1]! += y;
+      n[v + 2]! += z;
+    }
+  }
+  for (let i = 0; i < n.length; i += 3) {
+    const l = Math.hypot(n[i]!, n[i + 1]!, n[i + 2]!) || 1;
+    n[i]! /= l;
+    n[i + 1]! /= l;
+    n[i + 2]! /= l;
+  }
+  return n;
 }

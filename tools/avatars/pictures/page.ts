@@ -12,6 +12,8 @@ export interface Picture {
   clip: string;
   /** Seconds into the clip. */
   at: number;
+  /** Seconds the clip runs on before the picture (capes). */
+  flow?: number;
   /** Turn of the camera, degrees, and its height angle, radians. */
   turn: number;
   pitch: number;
@@ -41,6 +43,8 @@ async function draw(p: Picture): Promise<string> {
   rig.play(p.clip);
   rig.applyLook(p.config);
   rig.update(p.at, 1);
+  // a cape needs time to swing: the clip runs on for `flow` seconds before the picture
+  for (let t = 0; t < (p.flow ?? 0); t += 1 / 60) rig.update(1 / 60, 1 + t);
   rig.root.updateMatrixWorld(true);
   const yaw = (p.turn * Math.PI) / 180;
   studio.lamps.rotation.y = yaw;

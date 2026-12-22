@@ -1,7 +1,7 @@
 /**
- * The faces an avatar can have (pure). A face (`assets/avatars/faces/<id>.glb`, built by `tools/avatars/faces/`) is a skinned mesh that
- * takes the place of the front of one body's head: its border lies on the body's own vertices and it hides the body triangles under it, so
- * the skull, ears, neck, hair, clothes and every clip stay as they are. The face settings (`face.ts`) work on it with its own landmarks.
+ * The faces an avatar can have (pure). A face is a whole head (`assets/avatars/heads/<id>.glb`, built by `tools/avatars/heads/`) whose neck
+ * goes down inside the collar of the body (`assets/avatars/bodies/<sex>.glb`), so clothes, hair and every clip stay as they are. The face
+ * settings (`face.ts`) work on it with its own landmarks.
  */
 import { FACE_LANDMARKS, type FaceLandmarks } from './faceLandmarks.ts';
 import { FACE_MODEL_LANDMARKS } from './faceModelLandmarks.ts';

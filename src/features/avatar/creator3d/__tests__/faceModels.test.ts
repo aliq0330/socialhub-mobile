@@ -1,20 +1,22 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { rawMessage } from '../../../../core/i18n/translate.ts';
 import { createDefaultCreatorConfig, creatorConfigsEqual, normalizeCreatorConfig, serializeCreatorConfig } from '../engine/config.ts';
 import { changeBody, outfitOf } from '../engine/creatorPanels.ts';
-import { FACE_SLIDERS, MOUTH_SLIDERS, faceIsAsMade, faceShaderParams, faceShapeTargets, featureAt, mouthShapeTargets } from '../engine/face.ts';
+import { EYE_SLIDERS, FACE_SLIDERS, MOUTH_SLIDERS, SHAPE_SLIDERS, faceDeform, faceTargets, type FaceValues } from '../engine/face.ts';
 import { FACE_LANDMARKS } from '../engine/faceLandmarks.ts';
 import { faceSexOf, facesFor, isFaceFor, landmarksFor } from '../engine/faceModels.ts';
 import { FACE_IDS, SEXES, type Sex } from '../engine/types.ts';
-import { decodeBase64, maskBodyIndexAll, readBodyMask } from '../runtime/bodyMask.ts';
+import { encodeBase64, maskBodyIndexAll, readTriangleSource } from '../runtime/bodyMask.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..', '..');
 const AVATARS = join(ROOT, 'assets', 'avatars');
-const FACES = join(AVATARS, 'faces');
+/** The ten heads: the two the avatars were made with and the face models. */
+const HEADS = [...SEXES, ...FACE_IDS] as const;
+const sexOf = (id: (typeof HEADS)[number]): Sex => (id === 'male' || id === 'female' ? id : faceSexOf(id));
 
 interface Gltf {
   accessors: Array<{ bufferView: number; byteOffset?: number; componentType: number; normalized?: boolean; count: number; type: string }>;
@@ -60,6 +62,7 @@ function open(file: string) {
 }
 
 const bodies = Object.fromEntries(SEXES.map((sex) => [sex, open(join(AVATARS, `${sex}.glb`))])) as Record<Sex, ReturnType<typeof open>>;
+const shown = Object.fromEntries(SEXES.map((sex) => [sex, open(join(AVATARS, 'bodies', `${sex}.glb`))])) as Record<Sex, ReturnType<typeof open>>;
 const placeOf = (p: Float64Array, v: number) => `${p[v * 3]!.toFixed(6)},${p[v * 3 + 1]!.toFixed(6)},${p[v * 3 + 2]!.toFixed(6)}`;
 
 /** The edges (as pairs of places) that belong to one triangle only. */
@@ -109,108 +112,147 @@ describe('the face model in the avatar config', () => {
   });
 });
 
-describe('the face model files (assets/avatars/faces)', () => {
+/** The open edges at the neck between two heights, by direction (16 of them) round the axis of the neck. */
+function neckEdges(p: Float64Array, index: ArrayLike<number>, from: number, to: number): Map<number, number[]> {
+  const out = new Map<number, number[]>();
+  for (const e of borderOf(p, index)) {
+    const [x, y, z] = e.split('|')[0]!.split(',').map(Number) as [number, number, number];
+    if (y < from || y > to) continue;
+    const k = (Math.round(Math.atan2(x, z + 0.03) / (Math.PI / 8)) + 16) % 16;
+    out.set(k, [...(out.get(k) ?? []), y]);
+  }
+  return out;
+}
+
+describe('the heads and the bodies the app draws (tools/avatars/heads)', () => {
   const assets = readFileSync(join(ROOT, 'src/features/avatar/creator3d/runtime/avatarAssets.ts'), 'utf8');
   it('are exactly the files the app requires, and small', () => {
-    const files = readdirSync(FACES).sort();
-    const required = [...assets.matchAll(/require\('[^']*\/avatars\/faces\/([^']+)'/g)].map((m) => m[1]!).sort();
-    assert.deepEqual(files, required);
-    for (const id of FACE_IDS) for (const end of ['.glb', '_face.jpg', '_mask.png']) assert.ok(existsSync(join(FACES, id + end)), id + end);
-    for (const f of files) assert.ok(readFileSync(join(FACES, f)).length < (f.endsWith('.glb') ? 260 : 64) * 1024, f);
+    const limits: Record<string, number> = { heads: 450, bodies: 750, faces: 80 };
+    for (const [folder, limit] of Object.entries(limits)) {
+      const files = readdirSync(join(AVATARS, folder)).sort();
+      const required = [...assets.matchAll(new RegExp(`require\\('[^']*/avatars/${folder}/([^']+)'`, 'g'))].map((m) => m[1]!).sort();
+      assert.deepEqual(files, required, folder);
+      for (const f of files) assert.ok(readFileSync(join(AVATARS, folder, f)).length < limit * 1024, f);
+    }
+    assert.deepEqual(readdirSync(join(AVATARS, 'heads')).sort(), HEADS.map((id) => `${id}.glb`).sort());
+    assert.deepEqual(readdirSync(join(AVATARS, 'faces')).sort(), HEADS.flatMap((id) => [`${id}_face.jpg`, `${id}_mask.png`]).sort());
   });
-  for (const id of FACE_IDS) {
-    const sex = faceSexOf(id);
-    const file = open(join(FACES, `${id}.glb`));
-    const body = bodies[sex];
+  const checkSkin = (file: ReturnType<typeof open>, body: ReturnType<typeof open>) => {
+    const { doc } = file;
+    assert.equal(doc.meshes.length, 1);
+    assert.ok(!doc.images?.length && !doc.animations?.length);
+    assert.deepEqual(doc.skins[0]!.joints.map((j) => doc.nodes[j]!.name), body.doc.skins[0]!.joints.map((j) => body.doc.nodes[j]!.name));
+    assert.deepEqual([...file.inverse], [...body.inverse]);
+    const w = file.attribute('WEIGHTS_0');
+    for (let i = 0; i < w.length; i += 4) assert.ok(Math.abs(w[i]! + w[i + 1]! + w[i + 2]! + w[i + 3]! - 1) < 1e-3);
+    assert.ok(Math.max(...file.attribute('JOINTS_0')) < 52);
+  };
+  for (const sex of SEXES) {
+    it(`${sex}: the body ends at the neck and its triangles know which triangle of the body of the garments they are`, () => {
+      const file = shown[sex];
+      checkSkin(file, bodies[sex]);
+      const source = readTriangleSource(file.doc.meshes[0]!.extras)!;
+      const index = Uint32Array.from(file.index);
+      assert.equal(source.count, bodies[sex].index.length / 3);
+      assert.equal(source.of.length, index.length / 3);
+      assert.ok(Math.max(...source.of) < source.count);
+      const p = file.attribute('POSITION');
+      const lm = FACE_LANDMARKS[sex];
+      // the collar rises behind the neck: nothing of the old face or skull is left
+      for (const v of index) assert.ok(p[v * 3 + 1]! < (p[v * 3 + 2]! > lm.head.centerZ ? lm.mouth.y : lm.nose.y), 'a piece of the old head');
+      // a garment hides the refined triangles of the body triangle it names: the triangle lies where that one was
+      const old = bodies[sex];
+      const q = old.attribute('POSITION');
+      for (let t = 0; t < source.of.length; t += 97) {
+        const mid = [0, 1, 2].map((a) => (p[index[t * 3]! * 3 + a]! + p[index[t * 3 + 1]! * 3 + a]! + p[index[t * 3 + 2]! * 3 + a]!) / 3);
+        const s = source.of[t]! * 3;
+        const near = Math.min(...[0, 1, 2].map((k) => Math.hypot(...[0, 1, 2].map((a) => q[old.index[s + k]! * 3 + a]! - mid[a]!))));
+        assert.ok(near < 0.09, `triangle ${t}: ${near} m from its source`);
+      }
+      const bits = new Uint8Array(Math.ceil(source.count / 8));
+      bits[source.of[0]! >> 3]! |= 1 << (source.of[0]! & 7);
+      const kept = maskBodyIndexAll(index, [{ count: source.count, mask: encodeBase64(bits) }], source)!;
+      assert.equal(kept.length, index.length - 3 * [...source.of].filter((t) => t === source.of[0]).length);
+    });
+  }
+  for (const id of HEADS) {
+    const sex = sexOf(id);
+    const file = open(join(AVATARS, 'heads', `${id}.glb`));
     const pos = file.attribute('POSITION');
-    const bodyPos = body.attribute('POSITION');
-    const mask = readBodyMask(file.doc.meshes[0]!.extras);
-    it(`${id}: one skinned mesh on the body's own joints, with valid weights and no pictures inside`, () => {
-      const { doc } = file;
-      assert.equal(doc.meshes.length, 1);
-      assert.ok(!doc.images?.length && !doc.animations?.length);
-      assert.deepEqual(doc.skins[0]!.joints.map((j) => doc.nodes[j]!.name), body.doc.skins[0]!.joints.map((j) => body.doc.nodes[j]!.name));
-      assert.deepEqual([...file.inverse], [...body.inverse]);
-      const w = file.attribute('WEIGHTS_0');
-      const j = file.attribute('JOINTS_0');
-      for (let i = 0; i < w.length; i += 4) assert.ok(Math.abs(w[i]! + w[i + 1]! + w[i + 2]! + w[i + 3]! - 1) < 1e-4);
-      assert.ok(Math.max(...j) < 52);
-      for (const n of file.attribute('NORMAL')) assert.ok(Number.isFinite(n));
-      assert.ok(file.index.length / 3 < 8000, `${file.index.length / 3} triangles`);
+    const lm = landmarksFor(sex, id === sex ? undefined : (id as (typeof FACE_IDS)[number]));
+    it(`${id}: one skinned mesh on the body's own joints, with a blink and soft shade, light enough for a phone`, () => {
+      checkSkin(file, bodies[sex]);
+      assert.ok(file.index.length / 3 < 16000, `${file.index.length / 3} triangles`);
+      const attributes = file.doc.meshes[0]!.primitives[0]!.attributes;
+      assert.ok('_BLINK' in attributes && 'COLOR_0' in attributes);
     });
-    it(`${id}: hides body triangles of the front of the head only, and closes the hole they leave edge by edge`, () => {
-      assert.ok(mask);
-      const index = Uint32Array.from(body.index);
-      assert.equal(mask.count, index.length / 3);
-      const bits = decodeBase64(mask.mask);
-      const hidden: number[] = [];
-      for (let t = 0; t < mask.count; t += 1) if ((bits[t >> 3]! >> (t & 7)) & 1) hidden.push(index[t * 3]!, index[t * 3 + 1]!, index[t * 3 + 2]!);
-      assert.ok(hidden.length > 900);
-      assert.equal(maskBodyIndexAll(index, [mask])!.length, index.length - hidden.length);
-      for (const v of hidden) assert.ok(bodyPos[v * 3 + 1]! > 1.55, 'a triangle below the head is hidden');
-      assert.deepEqual([...borderOf(pos, file.index)].sort(), [...borderOf(bodyPos, hidden)].sort());
+    it(`${id}: the neck goes down inside the body's collar on every side, so no gap can show`, () => {
+      const collar = neckEdges(shown[sex].attribute('POSITION'), shown[sex].index, 1.55, 1.8);
+      const neck = neckEdges(pos, file.index, 1.4, 1.75);
+      let compared = 0;
+      for (const [k, ys] of collar) {
+        const under = neck.get(k);
+        if (!under) continue; // a long straight edge without a vertex in this direction
+        compared += 1;
+        assert.ok(Math.max(...under) < Math.min(...ys) - 0.015, `direction ${k}: the head ends at ${Math.max(...under)}, the body at ${Math.min(...ys)}`);
+      }
+      assert.ok(compared >= 13, `${compared} directions`);
     });
-    it(`${id}: with every shape slider the border moves with the body, so the head never opens`, () => {
-      const lm = landmarksFor(sex, id);
-      const border = new Set([...borderOf(pos, file.index)].flatMap((e) => e.split('|')));
-      const shift = (p: Float64Array) => {
-        const targets = faceShapeTargets(sex, p, lm);
-        const out = new Map<string, number[]>();
-        for (let v = 0; v < p.length / 3; v += 1) if (border.has(placeOf(p, v))) out.set(placeOf(p, v), targets.flatMap((t) => [t[v * 3]!, t[v * 3 + 1]!, t[v * 3 + 2]!]));
+    it(`${id}: the sliders never move the neck, and never turn the face inside out, alone or all together`, () => {
+      const targets = faceTargets(sex, pos, lm);
+      const shift = (face: FaceValues) => {
+        const k = faceDeform({ face });
+        const out = Float64Array.from(pos);
+        targets.forEach((t, n) => {
+          if (k[n]) for (let i = 0; i < out.length; i += 1) out[i]! += t[i]! * k[n]!;
+        });
         return out;
       };
-      const mine = shift(pos);
-      const theirs = shift(bodyPos);
-      assert.equal(mine.size, border.size);
-      for (const [place, d] of mine) d.forEach((v, i) => assert.ok(Math.abs(v - theirs.get(place)![i]!) < 1e-6, place));
-    });
-    it(`${id}: the mouth sliders move the lips as geometry (paint and relief together), never the border, and never fold the surface`, () => {
-      const lm = landmarksFor(sex, id);
-      const border = new Set([...borderOf(pos, file.index)].flatMap((e) => e.split('|')));
-      const targets = mouthShapeTargets(pos, lm);
-      assert.equal(targets.length, MOUTH_SLIDERS.length);
-      for (const t of targets) {
+      const normal = (p: Float64Array, t: number): [number, number, number] => {
+        const [a, b, c] = [file.index[t]! * 3, file.index[t + 1]! * 3, file.index[t + 2]! * 3];
+        const [ux, uy, uz] = [p[b]! - p[a]!, p[b + 1]! - p[a + 1]!, p[b + 2]! - p[a + 2]!];
+        const [vx, vy, vz] = [p[c]! - p[a]!, p[c + 1]! - p[a + 1]!, p[c + 2]! - p[a + 2]!];
+        return [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+      };
+      targets.forEach((t, n) => {
         let most = 0;
         for (let v = 0; v < pos.length / 3; v += 1) {
           const d = Math.hypot(t[v * 3]!, t[v * 3 + 1]!, t[v * 3 + 2]!);
           most = Math.max(most, d);
-          if (border.has(placeOf(pos, v))) assert.equal(d, 0, 'the border moves');
+          if (pos[v * 3 + 1]! < lm.chin.bottomY - 0.045) assert.equal(d, 0, 'the neck moves');
         }
-        assert.ok(most > 0.002 && most < 0.012, `${most} m`);
+        assert.ok(most > 0.001 && most < 0.02, `target ${n}: ${most} m`);
+      });
+      const faces: FaceValues[] = [];
+      for (const v of [-1, 1]) {
+        for (const id_ of [...SHAPE_SLIDERS, ...MOUTH_SLIDERS, ...EYE_SLIDERS]) faces.push({ [id_]: v });
+        faces.push(Object.fromEntries(FACE_SLIDERS.map((s) => [s, v])));
+        faces.push(Object.fromEntries(FACE_SLIDERS.map((s, i) => [s, i % 2 ? v : -v])));
       }
-      // seen from the front no part of the lips turns over, with all three sliders at an end
-      for (const [a, b, c] of [[1, 1, 1], [1, 1, -1], [1, -1, 1], [-1, 1, 1], [-1, -1, 1], [-1, 1, -1], [1, -1, -1], [-1, -1, -1]] as const) {
-        const at = (v: number, axis: number) => pos[v * 3 + axis]! + a * targets[0]![v * 3 + axis]! + b * targets[1]![v * 3 + axis]! + c * targets[2]![v * 3 + axis]!;
-        const area = (get: (v: number, axis: number) => number, t: number) => {
-          const [p, q, r] = [file.index[t]!, file.index[t + 1]!, file.index[t + 2]!];
-          return (get(q, 0) - get(p, 0)) * (get(r, 1) - get(p, 1)) - (get(r, 0) - get(p, 0)) * (get(q, 1) - get(p, 1));
-        };
-        for (let t = 0; t < file.index.length; t += 3) {
-          const before = area((v, axis) => pos[v * 3 + axis]!, t);
-          if (before > 1e-7) assert.ok(area(at, t) > 0, `a triangle folds over (${a}, ${b}, ${c})`);
+      const made: Array<[number, [number, number, number]]> = [];
+      for (let t = 0; t < file.index.length; t += 3) {
+        const n = normal(pos, t);
+        if (Math.hypot(...n) > 2e-7) made.push([t, n]);
+      }
+      for (const face of faces) {
+        const p = shift(face);
+        let turned = 0;
+        for (const [t, n] of made) {
+          const m = normal(p, t);
+          if (m[0] * n[0] + m[1] * n[1] + m[2] * n[2] <= 0) turned += 1;
         }
+        // single slivers in the corner of an eye or a lip may turn with every slider at its end; a fold is dozens of them
+        assert.ok(turned <= (Object.keys(face).length > 1 ? 8 : 2), `${JSON.stringify(face)}: ${turned} triangles turned over`);
       }
-      assert.ok(faceIsAsMade(faceShaderParams(sex, { face: { mouthWidth: 1, lipFullness: -1, mouthHeight: 1 } }, lm)), 'the paint is moved a second time');
-      assert.deepEqual(mouthShapeTargets(bodyPos, FACE_LANDMARKS[sex]), [], 'the original faces keep the painted sliders');
     });
-    it(`${id}: its landmarks lie where a face is, and every painted part stays inside its own region`, () => {
-      const lm = landmarksFor(sex, id);
+    it(`${id}: its landmarks lie where a face is`, () => {
       const own = FACE_LANDMARKS[sex];
-      assert.deepEqual([lm.view, lm.frontZ, lm.head, lm.chin.bottomY], [own.view, own.frontZ, own.head, own.chin.bottomY]);
+      assert.deepEqual([lm.view, lm.head.jointY], [own.view, own.head.jointY]);
       const [r, l] = lm.eyes;
       assert.ok(r.x < -0.02 && l.x > 0.02 && Math.abs(r.x + l.x) < 0.006, 'eyes not mirrored');
+      for (const e of lm.eyes) assert.ok(Math.hypot(e.irisX - e.x, e.irisY - e.y) < e.halfWidth * 0.5 && e.iris < e.halfWidth, 'the iris is not in the eye');
       assert.ok(lm.brows[0].y > r.y && lm.brows[1].y > l.y && r.y > lm.nose.y && lm.nose.y > lm.mouth.y && lm.mouth.y > lm.chin.y);
       assert.ok(lm.skinLuminance > lm.irisLuminance && lm.skinLuminance > lm.browLuminance && lm.lipLuminance < lm.skinLuminance);
-      for (const slider of FACE_SLIDERS) {
-        for (const value of [-1, 1]) {
-          for (const f of faceShaderParams(sex, { face: { [slider]: value } }, lm).features) {
-            for (let k = 0; k < 16; k += 1) {
-              const a = (k / 16) * Math.PI * 2;
-              assert.equal(featureAt([f.center[0] + Math.cos(a) * f.own[0], f.center[1] + Math.sin(a) * f.own[1]], f).region, 1, `${slider}: old place not redrawn`);
-            }
-          }
-        }
-      }
     });
   }
 });

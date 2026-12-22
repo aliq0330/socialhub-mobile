@@ -14,6 +14,7 @@ repository** that holds `packs/<pack>/<kind>/<asset>/` (the unpacked packs: `mak
 | 2. Build the pieces of `catalog.py` into `g/` (all: about 50 s; or a regular expression of ids) | `python3 $T/make.py [regex]` |
 | 3. Pictures: each piece, or 10 outfits per body in a clip | `sh $T/render.sh jg.json`; `python3 $T/outfits.py Running 0.35 run 30,210 && sh $T/render.sh jo_run.json` |
 | 4. Copy into the app and register (ids, slots, files, both languages, licence table) | `python3 $T/register.py g` |
+| 5. **Last: soft lines** (`tools/avatars/polish/README.md`), then packs and card pictures | `python3 tools/avatars/polish/polish.py <folder> <new folder>` |
 
 ## Costumes
 `costumes.py` lists the 43 costume pieces and the 19 costumes (`SETS`); `python3 $T/cmake.py [regex]` builds them into `g/`,

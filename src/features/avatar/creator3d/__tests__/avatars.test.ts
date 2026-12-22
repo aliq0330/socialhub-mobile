@@ -202,11 +202,11 @@ describe('texts: every animation has English and Turkish text', () => {
 
 describe('the avatar files (assets/avatars)', () => {
   const files = ['male.glb', 'female.glb', 'clips.glb', 'male_base.jpg', 'male_normal.jpg', 'male_mr.jpg', 'female_base.jpg', 'female_normal.jpg', 'female_mr.jpg', 'info.json'];
-  it('are all there, and a phone can carry them (the whole folder stays under 46 MB: 8.5 MB before the 80 free clothes and hairs of 2026-12-22 (about 20 MB), 30 MB before the themed costumes of the same day (about 15 MB with their card pictures), both the owner\'s request)', () => {
+  it('are all there, and a phone can carry them (the whole folder stays under 52 MB: 8.5 MB before the 80 free clothes and hairs of 2026-12-22 (about 20 MB), 30 MB before the themed costumes of the same day (about 15 MB with their card pictures), 46 MB before the new heads and the smooth clothes, all the owner\'s requests)', () => {
     for (const f of files) assert.ok(existsSync(join(AVATARS, f)), f);
     const sizeOf = (p: string): number => (statSync(p).isDirectory() ? readdirSync(p).reduce((sum, f) => sum + sizeOf(join(p, f)), 0) : statSync(p).size);
     const total = sizeOf(AVATARS);
-    assert.ok(total < 46 * 1024 * 1024, `${total} bytes`);
+    assert.ok(total < 52 * 1024 * 1024, `${total} bytes`);
   });
   it('each body is one skinned mesh on the 52-joint Mixamo skeleton, without pictures or animations inside (React Native cannot decode them)', () => {
     for (const sex of SEXES) {
@@ -349,7 +349,7 @@ describe('the garments (assets/avatars/clothes)', () => {
       assert.deepEqual(doc.nodes.map((n) => n.name), body.nodes.map((n) => n.name), c.id);
       const index = (doc as unknown as { accessors: Array<{ count: number }>; meshes: Array<{ primitives: Array<{ indices: number }> }> });
       const triangles = index.accessors[index.meshes[0]!.primitives[0]!.indices]!.count / 3;
-      assert.ok(triangles <= 12000, `${c.id}: ${triangles} triangles`);
+      assert.ok(triangles <= 15000, `${c.id}: ${triangles} triangles`);
       assert.ok(bytes < 600 * 1024, `${c.id}: ${bytes} bytes`);
     }
   });
@@ -509,9 +509,9 @@ describe('the old models and animations are gone', () => {
     walk(dir);
     return found.sort();
   };
-  it('the only GLB files under assets/ are the three of the avatars, the registered garments, face models and wings (plus the NIGHTFALL, Okey, racing and arcade game folders and the venues)', () => {
+  it('the only GLB files under assets/ are the three of the avatars, their bodies and heads as drawn, the registered garments and wings (plus the NIGHTFALL, Okey, racing and arcade game folders and the venues)', () => {
     const found = glbs(join(ROOT, 'assets')).filter((p) => !/^assets\/(nightfall|okey|racing|games|venues)\//.test(p));
-    assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), ...FACE_IDS.map((id) => `assets/avatars/faces/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
+    assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), ...SEXES.map((sex) => `assets/avatars/bodies/${sex}.glb`), ...[...SEXES, ...FACE_IDS].map((id) => `assets/avatars/heads/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
   });
   it('the venues hold buildings and furniture only (no skeleton, no animation: no other character), every outside model listed with its licence', () => {
     const credits = readFileSync(join(ROOT, 'ASSET_CREDITS.md'), 'utf8');

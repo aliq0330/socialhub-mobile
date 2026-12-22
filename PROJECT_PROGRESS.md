@@ -30,6 +30,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | Avatar Creator düzeltmeleri + Web sitesi | Bilinen sorunların giderilmesi (bel, sakal boyutu, çil/ben, iris, ela/kehribar, cinsiyet değişimi yarışı) ve uygulamanın Expo web derlemesi olarak GitHub Pages'te yayınlanması | **MERGED** (PR [#22](https://github.com/aliq0330/socialhub-mobile/pull/22), sahibinin açık onayı "Sonra merge et"; CI, Deploy, Web yeşil) | Web sitesi `UI_ONLY` (yerel Chromium'da denendi). **Pages adresi henüz 404: sahibinin Pages ayarı gerekiyor** (bölüm 10d). **Telefonda ve Safari'de denenmedi.** `docs/WEB.md` |
 | **Avatarlar: yalnız Meshy erkek + kadın (bölüm 10bd)** | Sahibin iki Meshy modeli oluşturma ekranında ve 3D odalarda tek avatar; diğer tüm avatar/karakter modelleri ve animasyonlar kaldırıldı | **MERGED** (PR [#94](https://github.com/aliq0330/socialhub-mobile/pull/94), 2026-12-16; birleşme sonrası CI/Web/Deploy başarılı) | `UI_ONLY` (3D, masaüstü Chromium'da görüldü) / `BACKEND_CONNECTED` (kayıt, bu değişiklikte canlıda denenmedi). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
 | **Avatar kıyafeti: kadın bej örgü üst (bölüm 10be)** | Meshy gömleği kadının gövdesine uydurulup iskelete bağlandı; oluşturucuda "Kıyafet" seçimi, kayıt belgesine `top`; üretim betiği `tools/avatars/fit_garment.py` | **IN_PROGRESS** (2026-12-16, dal `claude/peaceful-gauss-wyovje`) | `UI_ONLY` (masaüstü Chromium). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` |
+| **Avatar görünümü baştan: tek parça başlar, yumuşak kıyafetler, hareket eden pelerin (bölüm 10di)** | Yüzdeki soluk renk, kulak kirleri ve birleşme izleri giderildi; bütün kıyafetler yumuşatıldı; pelerinler vücutla hareket ediyor; erkeğin omuzları düzeltildi | **REVIEW** (2026-12-22, dal `claude/gallant-johnson-ha8f2e`; sahibi birleştirmeyi istedi) — `CODE_COMPLETE`, telefonda denenmedi |
 | **Avatar kanatları (bölüm 10bo)** | Sahibin Meshy "Celestial Wings" modeli oluşturucunun Kıyafet sekmesinde seçenek; iki gövdede de omurga kemiğine takılı, kliple birlikte hareket eder | **REVIEW** (2026-12-19, dal `claude/zen-rubin-bs2svw`, PR açılmadı) | `UI_ONLY` (masaüstü Chromium, yazılım WebGL). **Telefonda denenmedi.** `docs/AVATAR-CREATOR.md` "Wings" |
 | **Faz 6 (bölüm 10h)** | Etkinlikler, canlı deneyim, sesli/görüntülü iletişim | **IN_PROGRESS** (1. PR: etkinlikler + temel altyapı; **sesli/görüntülü, push, cihaz testi yok**) | Etkinlik veritabanı ve ekranları `BACKEND_CONNECTED` (kodda; telefonda denenmedi); gerçek ses/video **yok**, sağlayıcı hesabı + Edge Function + geliştirme derlemesi gerekiyor. `docs/PHASE-6-AUDIT.md`, `docs/PHASE-6-EVENTS.md` |
 | **Faz 7 (bölüm 10i)** | Oyunlar, çok oyunculu oyun motoru, sosyal aktiviteler | **IN_PROGRESS** (1. PR [#33](https://github.com/aliq0330/socialhub-mobile/pull/33): motor + 3 gerçek çok oyunculu oyun + oda/lobi/davet/hızlı eşleşme/sonuç/geçmiş/liderlik; **takım, turnuva, diğer oyunlar, mekân ve sohbet entegrasyonu, push, cihaz testi yok**) | Lobi, Trivia `REALTIME_CONNECTED` (canlıda gerçek kullanıcılarla + tarayıcı), Kelime zinciri ve Hafıza `REALTIME_CONNECTED` (yalnız Node), keşif/davet/hızlı eşleşme/liderlik/geçmiş `BACKEND_CONNECTED`. Telefonda denenmedi. `docs/PHASE-7-AUDIT.md`, `docs/PHASE-7-GAMES.md`, `docs/GAME-ENGINE.md`. **Devam (bölüm 10j, dal `phase-7-games-integration`, REVIEW):** mekân oyun masaları + sohbete oda paylaşma `BACKEND_CONNECTED` (tarayıcı UI ile), Kelime zinciri ve Hafıza iki tarayıcıda iki gerçek kullanıcıyla oynandı; iPhone testi yok → Faz 7 **COMPLETED değil**. `docs/PHASE-7-DEVICE-TEST.md` |
@@ -1486,19 +1487,39 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama (`main` alındıktan sonra):** `tsc` temiz; testler 1963/1963 (iki parça); çeviri denetimi, ESLint 0 hata, `check-migrations` geçti; iOS paketi çıktı. Yarış doğrulayıcısının paketi yeniden üretildi (kural değişmedi).
 - **Etiket:** `CODE_COMPLETE` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, ses zamanlaması, grafik kuyruğunun beklemesi yalnız telefonda çalışır), iki gerçek oyuncuyla yarış, uzak sunucuda gerçek gecikme. Render'daki NIGHTFALL sunucusunun bölgesi `render.yaml`'da yazmıyor; uzak bir bölgedeyse gecikme kalır.
 
-## 10di. Limo çerçevesi mağazada (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
+## 10di. Avatar görünümü baştan: başlar, kıyafetler, pelerinler, omuzlar (2026-12-22, dal `claude/gallant-johnson-ha8f2e`, sahibin isteği ve birleştirme onayı: "yüzler çok basit ve kötü … soluk … kulakların olduğu yerde kirler birikmiş ve birleşmeler çok belirgin … ultra premium … pelerin karakterin vücut hareketine göre de hareket etsin … yap ve merge et ayrıca erkek avatarın omuzları bi tık önde mi")
+- **Neden kötüydü:** yüz, gövdenin önüne yapıştırılmış bir parçaydı; sınırı ve kulak dibindeki eski boya leke gibi görünüyordu.
+- **Başlar:** 10 yüzün hepsi artık kafatasından boyna **tek parça** (`assets/avatars/heads/`, yaklaşık 14.700 üçgen), sahibin kendi tam çözünürlüklü iki Meshy modelinden; baş gövdenin yakasının en az 2 cm içine giriyor (testli). Cilt daha sıcak ve canlı, gözler ıslak, avatar göz kırpıyor. Yeni model üretilmedi. Araç: `tools/avatars/heads/`.
+- **Yüz ayarları:** göz, ağız ve yüz şekli artık gerçek geometriyle değişiyor. Şekil ayarlarının uçları yumuşatıldı: eski uçta iki kadın yüzünde alt dudağın altı kıvrılıyordu (bulundu, düzeltildi, testi var). Kayıtlı yüzler korunur, uçtakiler biraz daha yumuşak görünür.
+- **Kıyafetler:** yaklaşık 126 parçanın hepsi `tools/avatars/polish/` ile yumuşatıldı (etek ucu, yaka, zırh kenarı, kıvrımlar); metal, deri ve kumaş ayrı parlıyor; beyaz kıyafetlerdeki kirli görünen gölgeler ve yaka içindeki siyahlık giderildi; kumaştan çıkan ten gizlendi.
+- **Pelerinler:** 10 kostümde gerçek zamanlı kumaş (`engine/cape.ts`, saf ve testli): yürürken geride kalır, koşarken uçar, durunca düşer, bacağın üstünden kayar.
+- **Omuzlar:** ölçüldü: erkek dururken omuzları boynundan ortalama 1,5 cm (sağ 3,2 cm) öndeydi, kadında 0,3 cm. `Idle` hareketinde geri alındı (şimdi ortalama 0).
+- **Boyut:** `assets/avatars` 49,6 MiB; sınır 46 → **52 MB** (RULES M.3). İlk güncellemede yaklaşık 5 MB daha fazla iner.
+- **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` dosyaları **1975/1975** (üç parça halinde); çeviri denetimi ve `studio:check` geçti; ESLint 0 hata; web derlemesi çıktı. Masaüstü Chromium'da 390x844: avatar ekranı (kadın, erkek, dört bölüm) ve 10 karakterli demo kafe hatasız; bütün kostümler, 24 kombin ve pelerinler (dururken, yürürken, koşarken, dans ederken, otururken) yakından bakıldı.
+- **Bilinen:** keşiş cübbesinin iç kıvrımları tam koşuda görünebilir; gri kapüşonlunun fermuar kenarı çok yakından pürüzlü; 16 ayarın hepsi birden uçtayken yüz karikatür gibi olur.
+- **Etiket:** `CODE_COMPLETE`. **Doğrulanmadı:** telefon (görünüm, kare hızı, bellek, kalabalık odada pelerin maliyeti).
+
+## 10dj. Limo çerçevesi mağazada (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
 - Limo (10dg) PR #159 ile birleşti ve yayımlandı. Sahibi "Limo çerçevesini 300 jetona mağazaya ekleyeyim mi?" sorusuna "Ekle, merge et" dedi.
 - Yeni çerçeve `global_frame_limo`: 300 jeton, seviye şartı yok, mağazada ilk sırada. Migration `20270103000000_frame_limo.sql` (yalnız satır ekler) + geri alma dosyası.
-- **Doğrulama:** yerel Postgres 16'da `local_frames_gifts.py` 35/35 (7'si bu çerçeve: satın alma, takma, ikinci kez satılmama, geri alma); `tsc` temiz, `npm test` dosyaları 1963/1963, değişen klasörlerde ESLint 0 hata, `i18n:check` ve `check-migrations` geçti; mağaza web'de iki temada, sahte sunucuyla.
+- **Doğrulama:** yerel Postgres 16'da `local_frames_gifts.py` 35/35 (7'si bu çerçeve: satın alma, takma, ikinci kez satılmama, geri alma); `tsc` temiz, `npm test` dosyaları 1963/1963 (#161 alındıktan sonra 1975/1975), değişen klasörlerde ESLint 0 hata, `i18n:check` ve `check-migrations` geçti; mağaza web'de iki temada, sahte sunucuyla.
 - **Etiket:** `WEB_TESTED` + `LOCAL_SQL_VERIFIED`; gerçek sunucuda satın alınmadı, telefonda görülmedi.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-22 (elli dokuzuncu kayıt)
-- **Görev:** Limo çerçevesi (bölüm 10di).
+- **Görev:** Limo çerçevesi (bölüm 10dj).
 - **Önemli dosyalar:** `supabase/migrations/20270103000000_frame_limo.sql`, `assets/art/frames/limo.webp`, `src/core/frames/index.ts`, `supabase/verification/local_frames_gifts.py`.
-- **Son durum:** bkz. 10di; **telefonda denenmedi.**
+- **Son durum:** bkz. 10dj; **telefonda denenmedi.**
 - **Açık:** sahibinin renkli tasarıma telefonda bakması.
 
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (10di kaydı)
+- **Görev:** Avatar görünümü baştan: başlar, kıyafetler, pelerinler, omuzlar (bölüm 10di).
+- **Önemli dosyalar:** `assets/avatars/{heads,bodies,faces,clothes}/`, `src/features/avatar/creator3d/{engine/{cape,blink,face}.ts,runtime/{studioShade,capeMotion,faceLook,avatarRig}.ts}`, `tools/avatars/{heads,polish}/`, `RULES.md` M.3 ve M.5a.
+- **Son durum:** testler 1975/1975; sahibin birleştirme onayı var; **telefonda denenmedi.**
+- **Açık:** iPhone'da yüzler, kıyafetler, pelerinler ve kalabalık odada akıcılık.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (elli sekizinci kayıt)
 - **Görev:** NIGHTFALL ve Yarış'ta kasma ve donmanın asıl nedenleri (bölüm 10dh).
 - **Önemli dosyalar:** `src/features/games/kit/{voices.ts,stage/relief.ts,stage/screenQueue.ts}`, `src/features/games/games/nightfall/{components,engine/netclient.ts,render,client}/`, `src/features/games/games/racing/{components,rendering,audio}/`, `RULES.md` J.14.

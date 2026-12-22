@@ -1,9 +1,9 @@
 # Face models for the two avatars
 
-A face model takes the place of the **front of one body's head**: the body's own triangles there, refined, moved onto a Meshy head and painted
-from the picture that head was made from. Its border lies on the body's own vertices, so the skull, ears, neck, hair, body, skeleton, clips and
-garments do not change; the body triangles it replaces are listed as `hidesBodyTriangles`, as for a garment. In the app: `engine/faceModels.ts`,
-`runtime/avatarRig.ts` (`loadFace`); output: `assets/avatars/faces/`, `engine/faceModelLandmarks.ts`. Checked by `__tests__/faceModels.test.ts`.
+A face model starts as the **front of one body's head**: the body's own triangles there, refined, moved onto a Meshy head and painted from the picture
+that head was made from. Since 2026-12-22 the app does not draw these patches: `tools/avatars/heads/build.py` bends the full head to each of them. What
+`export.py` writes therefore goes to `tools/avatars/heads/` (`patches/`, `pictures/`, `masks/`, `landmarks.json`). `pictures/` here holds the front views
+of the two bodies that `face_map.py` made (input of `paint.py`).
 
 Needs numpy, Pillow, scipy, trimesh, rtree, embreex, `npm ci` and Playwright. In an empty work folder (`HERE` = this folder):
 1. `sh HERE/build.sh` renders the current heads (`ref/<sex>.png`).
@@ -13,8 +13,8 @@ Needs numpy, Pillow, scipy, trimesh, rtree, embreex, `npm ci` and Playwright. In
 4. `python3 HERE/align.py <id>` then `meas.py <id>`: the heights of the nose and the mouth line, sculpted and drawn. Write them in `faces.json`.
 5. `sh HERE/build.sh <id> ...`: `align.py` (fits the head to the skull), `paint.py` (finds eyes, brows, lips and irises; look at `gen/feat_<id>.png`),
    `patch.py` (the mesh, the picture, the skin), `tone.py` (colours checked against a render).
-6. `python3 HERE/export.py` writes the app's files for **every** id in `faces.json` (all of them must be in `gen/`), then, in the repository,
-   `node tools/avatars/pictures/make.mjs face_` draws the cards of the face list.
+6. `python3 HERE/export.py` writes the input of the heads for **every** id in `faces.json` (all of them must be in `gen/`), then build the heads
+   (`tools/avatars/heads/README.md`) and draw the cards of the face list: `node tools/avatars/pictures/make.mjs face_`.
 
 `faces.json`: `nose` / `mouth` = [sculpted, drawn] height in metres; `low` = how far the lips reach below the mouth line; `nose_back` = shortens a
 pointed nose; `cheeks` = fuller cheeks; `beard` = the stubble's colour over the skin; `blush`. The last two give a face its own skin picture.

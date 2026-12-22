@@ -73,9 +73,11 @@ async function makeTexture(module: FileRef, srgb: boolean): Promise<THREE.Textur
     tex = new THREE.Texture();
     (tex as unknown as { isDataTexture: boolean }).isDataTexture = true;
     (tex as unknown as { image: unknown }).image = { data: source.data, width: source.width, height: source.height };
-    tex.generateMipmaps = false;
-    tex.minFilter = THREE.LinearFilter;
+    // smaller copies for far away: without them cloth and skin glitter when the avatar moves (the venues do the same)
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
   }
+  tex.anisotropy = 4;
   tex.flipY = false; // glTF UV origin is top-left
   if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
