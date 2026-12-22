@@ -1,6 +1,6 @@
 import { Stack, router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Children, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, View, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
@@ -78,17 +78,31 @@ function Fitting({ gameId, goods, first, level, coins, onLeave }: { gameId: stri
         {!hasOwnClose(gameId, item.slot) ? <View style={{ position: 'absolute', left: 12 + insets.left, top: own + 8 }}><IconButton icon="close" variant="onPhoto" label={t('common.shared.close')} onPress={onLeave} /></View> : null}
       </View>
       <View style={{ width: wide ? 320 : undefined, justifyContent: 'center', gap: 10, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 12), backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: wide ? 0 : 24, borderBottomLeftRadius: wide ? 24 : 0, borderTopWidth: 1, borderLeftWidth: wide ? 1 : 0, borderColor: colors.edge }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14 }}>
+        <Strip at={counters.indexOf(item.slot)}>
           {counters.map((s) => (
             <Chip key={s} label={counter(gameId, s).title} selected={s === item.slot} onPress={() => { const next = goods.find((i) => i.slot === s && valueOf(i) === look[s]) ?? goods.filter((i) => i.slot === s).sort(byRarity)[0]; if (next) take(next); }} />
           ))}
-        </ScrollView>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14 }}>
+        </Strip>
+        <Strip key={item.slot} at={shelf.indexOf(item)}>
           {shelf.map((i) => <Swatch key={i.id} item={i} on={i.id === item.id} onPress={() => take(i)} />)}
-        </ScrollView>
+        </Strip>
         <Buy key={item.id} item={item} level={level} coins={coins} width={wide ? 320 : Math.min(width, 480)} onLeave={onLeave} />
       </View>
     </View>
+  );
+}
+
+/** A row that runs sideways and brings the chosen one (`at`) into view. */
+function Strip({ at, children }: { at: number; children: ReactNode }) {
+  const box = useRef<ScrollViewInstance | null>(null);
+  const places = useRef(new Map<number, number>());
+  const show = (animated: boolean) => { const x = places.current.get(at); if (x !== undefined) box.current?.scrollTo({ x: Math.max(0, x - 110), animated }); };
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- when another one is chosen
+  useEffect(() => show(true), [at]);
+  return (
+    <ScrollView ref={box} horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 14 }} onContentSizeChange={() => show(false)}>
+      {Children.map(children, (child, i) => <View onLayout={(e) => { places.current.set(i, e.nativeEvent.layout.x); if (i === at) show(false); }}>{child}</View>)}
+    </ScrollView>
   );
 }
 

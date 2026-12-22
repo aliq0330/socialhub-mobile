@@ -237,6 +237,7 @@ export async function buildPool(renderer: THREE.WebGLRenderer, quality: { reflec
   }
   const cue = new THREE.Mesh(cueGeo, new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.28, clearcoat: quality.reflections ? 0.8 : 0, clearcoatRoughness: 0.1, side: THREE.DoubleSide }));
   cue.visible = false;
+  cue.name = 'cue';
   scene.add(cue);
 
   // The aiming line: thin strips and a ring where the cue ball will be.

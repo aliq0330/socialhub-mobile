@@ -79,6 +79,10 @@ function Sampled({ gameId, onLeave }: { gameId: string; onLeave: () => void }) {
   const people = useMemo(() => [me, ...pickBots(gameId === 'memory' ? 1 : gameId === 'trivia' ? 3 : 2, 'easy').map((b) => b.person)], [me, gameId]);
   const [state, setState] = useState(() => ({ s: SAMPLES[gameId]!(people.map((p) => p.id)), v: 1 }));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The clock of the round runs and begins again.
+  const span = Number(state.s.view.seconds) * 1000;
+  const [until, setUntil] = useState(() => Date.now() + span);
+  useEffect(() => { const id = setInterval(() => setUntil(Date.now() + span), span); return () => clearInterval(id); }, [span]);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const act = useCallback(async (action: GameAction): Promise<string | null> => {
     if (timer.current) return null;
@@ -88,7 +92,7 @@ function Sampled({ gameId, onLeave }: { gameId: string; onLeave: () => void }) {
     timer.current = setTimeout(() => { timer.current = null; setState((p) => ({ s: next.later, v: p.v + 1 })); }, 1800);
     return null;
   }, [gameId, me.id, state.s]);
-  const room = useMemo(() => sampleRoom(gameId, state.s, people, state.v), [gameId, state, people]);
+  const room = useMemo(() => sampleRoom(gameId, state.s, people, state.v, until), [gameId, state, people, until]);
   if (!module) return null;
   return <module.View snapshot={room.snapshot} session={room.session} me={me.id} playing offset={0} act={act} pending={false} onLeave={onLeave} />;
 }

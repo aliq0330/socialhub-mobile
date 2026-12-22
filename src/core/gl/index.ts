@@ -48,15 +48,21 @@ export function withWebGL2Context<T>(gl: GlLike, create: () => T): T {
 }
 
 /**
- * A build made with EXPO_PUBLIC_STORE_PICTURES=1 only: the last scene a renderer drew stands in `globalThis.__drawn`, for `tools/store-pictures` (it photographs the goods of
- * the stores in the games' own scenes). No published build sets it.
+ * Only in a build made with EXPO_PUBLIC_STORE_PICTURES=1 (never a published one): the scenes a renderer drew stand in `globalThis.__drawn`, for
+ * `tools/store-pictures`, which photographs the goods of the stores in the games' own scenes.
  */
 function watched<T>(renderer: T): T {
-  type Draws = { render(scene: { children: unknown[] }, camera: { isPerspectiveCamera?: boolean }): void };
+  type Draws = { render(scene: object, camera: { isPerspectiveCamera?: boolean }): void };
   const r = renderer as unknown as Draws;
   const draw = r.render.bind(r);
+  const g = globalThis as { __drawn?: { renderer: Draws; draw: Draws['render']; scenes: Map<object, object> } };
+  g.__drawn = { renderer: r, draw, scenes: new Map() };
   r.render = (scene, camera) => {
-    if (camera.isPerspectiveCamera) (globalThis as { __drawn?: unknown }).__drawn = { renderer: r, scene, camera, draw };
+    if (camera.isPerspectiveCamera) {
+      const seen = g.__drawn!.renderer === r ? g.__drawn! : (g.__drawn = { renderer: r, draw, scenes: new Map() });
+      seen.scenes.delete(scene); // the last one drawn stands last
+      seen.scenes.set(scene, camera);
+    }
     draw(scene, camera);
   };
   return renderer;

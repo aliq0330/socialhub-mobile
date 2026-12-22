@@ -25,10 +25,10 @@ export interface TurntableStyle {
 export function createTurntable(s: TurntableStyle): StageScene {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 80);
   const spot = spotTexture(128, 1.3);
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(s.radius * 7, 48).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: s.floor, roughness: 0.42, metalness: 0.35 }));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(s.radius * 7, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: s.floor }));
   const pool = new THREE.Mesh(
     new THREE.PlaneGeometry(s.radius * 6, s.radius * 6).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ map: spot, color: s.glow, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending }),
+    new THREE.MeshBasicMaterial({ map: spot, color: s.glow, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending }),
   );
   const shade = new THREE.Mesh(new THREE.PlaneGeometry(s.radius * 2.7, s.radius * 2.7).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: spot, color: '#000000', transparent: true, opacity: 0.75, depthWrite: false }));
   const ring = new THREE.Mesh(new THREE.RingGeometry(s.radius * 1.42, s.radius * 1.46, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: s.glow, transparent: true, opacity: 0.85 }));

@@ -161,6 +161,7 @@ export async function buildHoops(renderer: THREE.WebGLRenderer, quality: { refle
   const others = style.colors.map((x) => new THREE.MeshStandardMaterial({ color: x, roughness: 0.5, transparent: true, opacity: 0.5, depthWrite: false }));
   const pool: Ghost[] = Array.from({ length: 16 }, () => { const mesh = new THREE.Mesh(shape, plain); mesh.visible = false; scene.add(mesh); return { who: 0, ball: 0, mesh, f: null, w: null, clock: 0, heard: 0, done: false, fire: false, fade: 0 }; });
   const hand = new THREE.Mesh(shape, plain);
+  hand.name = 'my-ball';
   hand.visible = false;
   scene.add(hand);
   // The cart with the balls that are still to come.

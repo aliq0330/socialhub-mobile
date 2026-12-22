@@ -1,7 +1,6 @@
 import { memo } from 'react';
-import { View } from 'react-native';
+import { Image, View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
-
 
 import { CardBack, CardFace } from '../kit/cards/CardFace';
 import { CROSSHAIRS } from '../games/nightfall/skins';
@@ -11,6 +10,7 @@ import { PlacePicture } from '../games/vampire/view/Scene';
 import { PAINT_COLORS, VEHICLE_ART } from './garage';
 import { ARENA_DRAWS, car } from './previewsArena';
 import { TABLE_DRAWS } from './previewsTable';
+import { PICTURES } from './pictures';
 import { Piece } from './VictoryEffect';
 import { victoryShow } from './victory';
 
@@ -52,10 +52,18 @@ export interface SkinArtProps {
   width: number;
 }
 
-/** The picture of a thing in a game's store, 4:3, drawn from the palettes the game itself uses. Decoration: its name stands beside it. */
+/** The item id of a value in a counter (`valueOf` the other way round). */
+const idOf = (gameId: string, slot: string, value: string): string => (slot === 'vehicle' ? `${gameId}_car_${value}` : `${gameId}_${slot}_${value}`);
+
+/**
+ * The picture of a thing in a game's store, 4:3: a photograph from the game's own 3D scene (`tools/store-pictures`), for the flat games a drawing
+ * from the palettes the game itself uses. Decoration: its name stands beside it.
+ */
 export const SkinArt = memo(function SkinArt({ gameId, slot, value, rarity, width }: SkinArtProps) {
   const height = width * 0.75;
   const key = `${gameId}_${slot}`;
+  const photo = PICTURES[idOf(gameId, slot, value)];
+  if (photo) return <Image source={photo} resizeMode="cover" fadeDuration={0} accessibilityIgnoresInvertColors style={{ width, height }} />;
   const box = { width, height, alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'hidden' as const };
   if (slot === 'back' && (gameId === 'pisti' || gameId === 'batak')) {
     const w = width * 0.36;

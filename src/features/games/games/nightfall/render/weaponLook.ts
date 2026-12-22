@@ -57,6 +57,9 @@ function withEdges(src: THREE.BufferGeometry): THREE.BufferGeometry {
 }
 
 const grime = { value: null as THREE.Texture | null };
+/** The finish on the weapon in my hands: the surface tells wood from metal by the model's OWN colour, not by the finish on it. */
+const worn = { value: new THREE.Color(1, 1, 1) };
+const bare = { value: new THREE.Color(1, 1, 1) };
 
 function material(kind: 'object' | 'hand', rich: boolean): THREE.MeshStandardMaterial {
   const mat = bake(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, metalness: 0.55, envMapIntensity: 1.5 }), kind);
@@ -65,11 +68,12 @@ function material(kind: 'object' | 'hand', rich: boolean): THREE.MeshStandardMat
   mat.onBeforeCompile = (sh, r) => {
     base.call(mat, sh, r);
     sh.uniforms.wGrime = grime;
+    sh.uniforms.wFinish = kind === 'hand' ? worn : bare;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec3 edge; varying vec3 vEdge; varying vec3 vObj; varying vec3 vObjN;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvEdge = edge; vObj = position; vObjN = normal;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vEdge; varying vec3 vObj; varying vec3 vObjN; uniform sampler2D wGrime; float wWear; float wDust;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vEdge; varying vec3 vObj; varying vec3 vObjN; uniform sampler2D wGrime; uniform vec3 wFinish; float wWear; float wDust;')
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -77,7 +81,7 @@ function material(kind: 'object' | 'hand', rich: boolean): THREE.MeshStandardMat
           vec3 n = abs(vObjN);
           vec2 q = n.x > n.y ? vObj.zy : vObj.zx;
           vec3 g = texture2D(wGrime, q * 2.6).rgb; vec3 fine = texture2D(wGrime, q.yx * vec2(9.0, 1.4)).rgb;
-          float wood = step(1.22, diffuseColor.r / max(diffuseColor.b, 0.001));
+          vec3 own = diffuseColor.rgb / wFinish; float wood = step(1.22, own.r / max(own.b, 0.001));
           float e = min(vEdge.x, min(vEdge.y, vEdge.z));
           wWear = (1.0 - smoothstep(0.0003, 0.0011 + g.r * 0.0016, e)) * mix(0.35, 1.0, smoothstep(0.35, 0.7, g.b));
           wDust = g.r;
@@ -99,6 +103,7 @@ const cache = new Map<string, Promise<THREE.Group>>();
 /** The finish I wear on the weapon in my hands (skins.ts): colours the shared 'hand' materials, from their own colour every time. */
 export function finishWeapon(group: THREE.Object3D, finish: string): void {
   const k = FINISHES[finish] ?? [1, 1, 1];
+  worn.value.setRGB(k[0], k[1], k[2]);
   group.traverse((o) => {
     const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
     if (!mat?.color) return;

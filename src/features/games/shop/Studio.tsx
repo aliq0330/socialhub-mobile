@@ -57,7 +57,7 @@ export function Studio({ rarity, width, height, radius, sheen = false, dim = fal
     <LinearGradient colors={strong ? [a, b, withAlpha(a, 0.35), a] : [withAlpha(a, 0.75), withAlpha(b, 0.5)]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[{ width, height, borderRadius: radius, padding: rim }, style]}>
       <LinearGradient colors={tileGround(rarity)} style={{ flex: 1, borderRadius: Math.max(0, radius - rim), overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
         <Light rarity={rarity} />
-        <View style={{ opacity: dim ? 0.55 : 1 }}>{children}</View>
+        <View style={{ opacity: dim ? 0.72 : 1 }}>{children}</View>
         <LinearGradient pointerEvents="none" colors={['#FFFFFF22', '#FFFFFF00']} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: Math.min(26, height * 0.2) }} />
         {sheen ? <Sheen width={width} height={height} /> : null}
       </LinearGradient>

@@ -51,12 +51,12 @@ export function touch(gameId: string, s: Sample, action: { type: string; [k: str
 }
 
 /** The sample as the snapshot of a room. */
-export function sampleRoom(gameId: string, s: Sample, people: readonly Person[], version: number): { snapshot: RoomSnapshot; session: SessionSnapshot } {
+export function sampleRoom(gameId: string, s: Sample, people: readonly Person[], version: number, until: number): { snapshot: RoomSnapshot; session: SessionSnapshot } {
   const at = new Date(0).toISOString();
   const me = people[0]!;
   const ids = people.map((p) => p.id);
   const session: SessionSnapshot = {
-    id: 'sample', status: 'in_progress', phase: s.phase, round: 1, version, deadline: null, startedAt: at, completedAt: null, players: [...people], active: ids,
+    id: 'sample', status: 'in_progress', phase: s.phase, round: 1, version, deadline: new Date(until).toISOString(), startedAt: at, completedAt: null, players: [...people], active: ids,
     scores: Object.fromEntries(ids.map((id, i) => [id, s.scores[i] ?? 0])), view: s.view,
   };
   return {

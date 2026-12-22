@@ -25,7 +25,7 @@ export function OffSeal({ full, now }: { full: number; now: number }) {
   const { colors } = useTheme();
   return (
     <View style={{ height: 24, borderRadius: 12, paddingHorizontal: 9, justifyContent: 'center', backgroundColor: colors.danger }}>
-      <Text variant="captionStrong" style={{ color: colors.onAccent, fontSize: 12, lineHeight: 16 }}>{t('gameShop.off', { percent: formatNumber(percentOff(full, now)) })}</Text>
+      <Text variant="captionStrong" style={{ color: colors.background, fontSize: 12, lineHeight: 16 }}>{t('gameShop.off', { percent: formatNumber(percentOff(full, now)) })}</Text>
     </View>
   );
 }
