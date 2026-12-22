@@ -52,7 +52,8 @@ def curve(pts, n=8):
 
 
 def path(S, mat, pts, w, y=.015, edge=None, n=8, smooth=True):
-    """A path along a smooth line of (x, z) points; edge: the surface of its kerb stones."""
+    """A path along a smooth line of (x, z) points; edge: the surface of its kerb stones.
+    Two paths that cross need different heights (y): at the same height each one shades the other and the light map gets a black hole there."""
     c = curve(pts, n) if smooth else np.asarray(pts, float)
     t = np.gradient(c, axis=0)
     t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
@@ -61,6 +62,8 @@ def path(S, mat, pts, w, y=.015, edge=None, n=8, smooth=True):
     k = S.mats[mat].m
     row = lambda o: np.stack([c[:, 0] + s[:, 0] * o, np.full(len(c), y), c[:, 1] + s[:, 1] * o], 1)
     g = np.stack([row(-w / 2), row(0), row(w / 2)])
+    for e in (g[0], g[2]):  # a bend tighter than half the width folds the strip onto itself: the same black hole
+        assert (np.sum(np.diff(e, axis=0)[:, [0, 2]] * np.diff(c, axis=0), axis=1) > 0).all(), f'path folds onto itself: {mat} {pts}'
     uv = np.stack([np.stack([L / k, np.full(len(c), o / k)], 1) for o in (-w / 2, 0, w / 2)])
     S.patch(mat, g, out=(c[:, 0].mean(), -5, c[:, 1].mean()), uv=uv)
     if edge:
