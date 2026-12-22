@@ -1,6 +1,6 @@
 # Game typefaces
 
-One display typeface per game look (`src/core/theme/gameFonts.ts`, `docs/GAME-LOOKS.md`). All seven are unmodified files taken from the
+One display typeface per game look (`src/core/theme/gameFonts.ts`, `docs/GAME-LOOKS.md`). All are unmodified files taken from the
 `@expo-google-fonts/*` npm packages (Google Fonts), licensed under the SIL Open Font License 1.1; the licence text of each is next to it.
 Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
 
@@ -12,4 +12,7 @@ Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
 | Subway | `Overpass_800ExtraBold.ttf` | `OFL-overpass.txt` | @expo-google-fonts/overpass 0.4.2 |
 | Racing | `BarlowCondensed_800ExtraBold_Italic.ttf` | `OFL-barlow-condensed.txt` | @expo-google-fonts/barlow-condensed 0.4.1 |
 | Okey | `YesevaOne_400Regular.ttf` | `OFL-yeseva-one.txt` | @expo-google-fonts/yeseva-one 0.4.1 |
+| Battleship | `RussoOne_400Regular.ttf` | `OFL-russo-one.txt` | @expo-google-fonts/russo-one 0.4.1 |
+| Kızma Birader | `Baloo2_800ExtraBold.ttf` | `OFL-baloo.txt` | @expo-google-fonts/baloo-2 0.4.2 |
+| İsim Şehir | `Kalam_700Bold.ttf` | `OFL-kalam.txt` | @expo-google-fonts/kalam 0.4.1 |
 | NIGHTFALL | `SairaStencilOne_400Regular.ttf` | `OFL-saira-stencil-one.txt` | @expo-google-fonts/saira-stencil-one 0.4.1 |

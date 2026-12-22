@@ -62,6 +62,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **13 yeni oyun (2026-12-22, bölüm 10cp):** 1. dalga (3 oyun) bitti; 10 oyun sırada.
 - **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Okey 3D masa (2026-12-21, bölüm 10ca):** v1 uygulamada (PR #125, #126, #127 birleşti), varsayılan 3D, masa menüsünden 2D'ye geçilir; sandalye yok; 2D -> 3D geçiş animasyonu, taş hareketleri (3D-3), rakip perlerine yakından bakma, kahvehane arka planı ve masanın üstünde açılan skor tablosu eklendi. Telefonda denenmedi. Açık: telefonda deneme, işlek nabzı / çekme yeri yanıp sönmesi, avatarlar (RULES M; sahibin açık isteği gerekir).
 - **Uygulama geneli yeniden tasarım (2026-12-17, bölüm 10bj + 10bk):** mockup'a göre tüm ekranlar ve paylaşılan bileşenler yazıldı (`UI_ONLY`, masaüstü Chromium'da görüldü, **telefonda denenmedi**); dalda, PR açılmadı. Açık: telefon denemesi, mockup farkları listesi (10bk), demo kipinde görülemeyen ekranlar.
@@ -1285,7 +1286,22 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Doğrulanmadı:** telefon / Expo Go; gerçek Supabase'in `auth.users` tablosuna yazma (birleştirme öncesi denenemedi, bu oturumun üretim veritabanına erişimi yok).
 - **Bilinen sınırlar:** gönderilerde fotoğraf yok; örnek etkinlikler başlatılmaz; yönetim panelindeki kullanıcı sayısı örnek hesapları da sayar.
 
+## 10cp. 13 yeni oyun, 1. dalga: Amiral Battı, Kızma Birader (3D), İsim Şehir (2026-12-22, dal `claude/upbeat-euler-1n7qsm`, sahibin isteği ve birleştirme onayı: "Hepsini olabilecek en premium seviyede yapmanı istiyorum ... oyunların kendi temaları olsun ... kendine has bir müziği olmalı hepsinde bir geniş ayarlar bölümü olmalı ... önce basitlerden başla yapınca merge et")
+- **Hakem altyapısı:** her oyunun kuralları tek bir saf TypeScript motoru; odada Edge Function `game-referee`, bilgisayara karşı telefonda, testlerde aynı kod (`docs/GAME-REFEREE.md`). Migration'lar `20261227000000_game_referee.sql`, `20261227000001_games_wave1.sql` (rollback'leriyle).
+- **Oyun kiti** (`docs/GAME-KIT.md`): oyuna özel geniş ayarlar sayfası, müzik/efekt/titreşim, animasyon hızı, 3D sahne (yalnız hareket varken çizer, yavaşlarsa çözünürlüğü düşürür).
+- **Üç oyun:** kendi teması, yazı tipi, kapak çizimi ve özgün müziği; "Bilgisayara karşı oyna" (3 zorluk) her birinde. Müzik ve efektler depodaki betikle bestelendi; ahşap/kadife dokuları Poly Haven CC0 (`assets/games/THIRD_PARTY.md`). Meshy kredisi harcanmadı.
+- **Doğrulama:** `tsc` temiz; `npm test` 1730/1730; ESLint 0 hata; `check-migrations` geçti; `local_referee.sh` gerçek Postgres'te 26 + 35 + 44 + 19 kontrol (bağımsız kullanıcılar, gerçek işlev kodu), 0 hata. Masaüstü Chromium'da üç oyun bilgisayara karşı oynandı, ekran görüntüleriyle bakıldı.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefonda hiç açılmadı (3D hız, ses, titreşim), canlı sunucuda iki gerçek oyuncuyla maç.
+- **Sırada:** 2. dalga Tavla (3D), Pişti/Batak, Satranç (3D); 3. dalga Vampir Köylü, Çiz ve Tahmin Et; 4. dalga Bilardo, Mini Golf, Basket Atışı; 5. dalga Hava Hokeyi, Kafa Topu (kendi sunucusu).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (kırkıncı kayıt)
+- **Görev:** 13 yeni oyunun ilk dalgası (bölüm 10cp).
+- **Önemli dosyalar:** `src/features/games/{referee,kit,solo}/`, `games/{battleship,ludo,categories}/`, `supabase/functions/game-referee/`, `tools/games/`, `docs/GAME-REFEREE.md`, `docs/GAME-KIT.md`.
+- **Son durum:** testler geçti; sahibin birleştirme onayı var; **telefonda denenmedi.**
+- **Açık:** 2.-5. dalgalar (10 oyun).
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (otuz dokuzuncu kayıt)
 - **Görev:** `aliq03` yönetici, 16 örnek hesap ve içerikleri, yöneticiden tek tuşla kaldırma (bölüm 10co).
 - **Önemli dosyalar:** `supabase/migrations/20261226000000_demo_content.sql`, `src/core/demo/`, `src/features/moderation/screens/admin/AdminDemoScreen.tsx`, `docs/DEMO-CONTENT.md`.

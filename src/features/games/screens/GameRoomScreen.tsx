@@ -1,4 +1,5 @@
 import { Stack, router } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { useCurrentUserId } from '@/features/account/public';
@@ -26,9 +27,22 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const me = useCurrentUserId();
-  const room = useGameRoom(roomId);
+  const room = useGameRoom(roomId, me);
   const cmd = useRoomCommand(room.refresh);
   const snap = room.snapshot;
+  // The last move and the winner's moment stay on screen for a while before the results (only for who saw the match being played).
+  const status = snap?.session?.status;
+  const sessionId = snap?.session?.id;
+  const finaleMs = gameRegistry.get(snap?.room.gameId ?? '')?.module.finaleMs ?? 0;
+  const [watched, setWatched] = useState<string | null>(null);
+  useEffect(() => {
+    if (!sessionId) return;
+    if (status === 'in_progress') setWatched(sessionId);
+    else if (watched === sessionId) {
+      const id = setTimeout(() => setWatched(null), finaleMs);
+      return () => clearTimeout(id);
+    }
+  }, [status, sessionId, watched, finaleMs]);
 
   if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
   if (!me) return <Screen><Notice tone="info" title={t('games.home.signInTitle')} message={t('games.home.signInMessage')} /></Screen>;
@@ -43,10 +57,12 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
     return <Screen><Text variant="body" tone="secondary">{t('games.play.updating')}</Text></Screen>;
   }
 
-  const screen = roomScreen(snap);
+  const lifecycle = roomScreen(snap);
+  const finale = lifecycle === 'results' && finaleMs > 0 && watched !== null && watched === sessionId;
+  const screen = finale ? 'playing' : lifecycle;
   const joined = snap.me?.status === 'joined';
   const session = snap.session;
-  const playing = joined && snap.me?.role === 'player' && !!session && session.active.includes(me);
+  const playing = !finale && joined && snap.me?.role === 'player' && !!session && session.active.includes(me);
 
   const leave = () =>
     confirmAction({

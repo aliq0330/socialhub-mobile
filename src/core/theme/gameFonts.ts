@@ -8,5 +8,8 @@ export const GAME_FONTS: Readonly<Record<LookFont, number>> = {
   Overpass_800ExtraBold: require('../../../assets/fonts/games/Overpass_800ExtraBold.ttf') as number,
   BarlowCondensed_800ExtraBold_Italic: require('../../../assets/fonts/games/BarlowCondensed_800ExtraBold_Italic.ttf') as number,
   YesevaOne_400Regular: require('../../../assets/fonts/games/YesevaOne_400Regular.ttf') as number,
+  RussoOne_400Regular: require('../../../assets/fonts/games/RussoOne_400Regular.ttf') as number,
+  Baloo2_800ExtraBold: require('../../../assets/fonts/games/Baloo2_800ExtraBold.ttf') as number,
+  Kalam_700Bold: require('../../../assets/fonts/games/Kalam_700Bold.ttf') as number,
   SairaStencilOne_400Regular: require('../../../assets/fonts/games/SairaStencilOne_400Regular.ttf') as number,
 };

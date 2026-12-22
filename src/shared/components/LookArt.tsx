@@ -50,6 +50,10 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
           <Path d={FINE_CHECKS} fill={c.onHeader} />
         </>
       );
+    case 'notebook':
+    case 'cross':
+    case 'fleet':
+      return <G opacity={0.22}><Art id={id} look={look} /></G>;
     case 'scope':
       return <G opacity={0.4}><Art id="scope" look={look} /></G>;
     default:
@@ -133,6 +137,49 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           <Path d="M302 -40V84M302 108V240M166 96H290M314 96H440" />
           <Path d="M296 58H308M296 38H308M296 134H308M296 154H308M340 90V102M360 90V102M264 90V102M244 90V102" strokeWidth={2} />
         </G>
+      );
+    case 'fleet':
+      return (
+        <>
+          <G stroke={c.onHeader} strokeWidth={1.6} fill="none" opacity={0.2}>
+            {[52, 84, 116, 148, 180].map((y) => <Path key={y} d={`M-20 ${y}q16 -10 32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0t32 0`} />)}
+          </G>
+          <G transform="translate(232 26) rotate(-8) scale(0.86)">
+            <Path d="M0 34L20 6H148L172 34L148 62H20Z" fill={c.ground} stroke={c.onHeaderDim} strokeWidth={2} />
+            <Path d="M34 24H78V44H34ZM92 20H122V48H92Z" fill={c.lineStrong} />
+            <Circle cx={56} cy={34} r={8} fill={c.onHeaderDim} />
+            <Path d="M56 34H20M107 34H146" stroke={c.onHeaderDim} strokeWidth={4} strokeLinecap="round" />
+          </G>
+          <G stroke={c.accent} strokeWidth={2.4} fill="none"><Circle cx={346} cy={150} r={18} /><Path d="M346 124V142M346 158V176M320 150H338M354 150H372" /></G>
+        </>
+      );
+    case 'cross':
+      return (
+        <G transform="translate(326 92) rotate(14) scale(0.72)">
+          {(['#E4483C', '#2F8FE0', '#F2B32B', '#35A85A'] as const).map((ink, i) => (
+            <G key={ink} transform={`rotate(${i * 90})`}>
+              <Rect x={-26} y={-116} width={52} height={92} rx={12} fill={c.onHeader} />
+              {[-102, -80, -58, -36].map((y) => <Circle key={y} cx={0} cy={y} r={8} fill={ink} />)}
+              {[-102, -80, -58, -36].map((y) => <Circle key={`l${y}`} cx={-17} cy={y} r={5} fill={c.onHeaderDim} />)}
+              {[-102, -80, -58, -36].map((y) => <Circle key={`r${y}`} cx={17} cy={y} r={5} fill={c.onHeaderDim} />)}
+            </G>
+          ))}
+          <Rect x={-26} y={-26} width={52} height={52} rx={12} fill={c.accent} />
+          <Circle cx={-11} cy={-11} r={5} fill={c.onHeader} /><Circle cx={0} cy={0} r={5} fill={c.onHeader} /><Circle cx={11} cy={11} r={5} fill={c.onHeader} />
+        </G>
+      );
+    case 'notebook':
+      return (
+        <>
+          <G stroke={c.onHeader} strokeWidth={1} opacity={0.22}>
+            {[34, 62, 90, 118, 146, 174].map((y) => <Path key={y} d={`M0 ${y}H${W}`} />)}
+          </G>
+          <Path d="M232 -10V210" stroke={c.accent} strokeWidth={2.5} opacity={0.9} />
+          <G fill="none" stroke={c.onHeader} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round">
+            <Path d="M268 132L298 58L328 132M280 108H316" />
+          </G>
+          <Path d="M250 100a50 46 -8 1 0 98 -14a52 48 -8 1 0 -98 14" stroke={c.accent} strokeWidth={4} fill="none" opacity={0.95} />
+        </>
       );
   }
 }

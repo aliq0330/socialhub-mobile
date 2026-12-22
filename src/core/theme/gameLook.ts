@@ -9,7 +9,7 @@ import { withAlpha } from './glass.ts';
  * Pure data (`node --test` checks that every text colour is readable on its surfaces). Each game keeps its look in its own folder
  * (`games/<id>/look.ts`, `okey/look.ts`). Rules and the list: docs/GAME-LOOKS.md.
  */
-export type LookArtId = 'curtain' | 'tiles' | 'chalkboard' | 'metro' | 'checkers' | 'felt' | 'scope';
+export type LookArtId = 'curtain' | 'tiles' | 'chalkboard' | 'metro' | 'checkers' | 'felt' | 'scope' | 'fleet' | 'cross' | 'notebook';
 
 export type LookFont =
   | 'Righteous_400Regular'
@@ -18,7 +18,10 @@ export type LookFont =
   | 'Overpass_800ExtraBold'
   | 'BarlowCondensed_800ExtraBold_Italic'
   | 'YesevaOne_400Regular'
-  | 'SairaStencilOne_400Regular';
+  | 'SairaStencilOne_400Regular'
+  | 'RussoOne_400Regular'
+  | 'Baloo2_800ExtraBold'
+  | 'Kalam_700Bold';
 
 /** The colours a game chooses; everything else of the palette is derived. All are `#RRGGBB`. */
 export interface LookColors {

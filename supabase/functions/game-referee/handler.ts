@@ -1,0 +1,136 @@
+import { judge } from './engine.bundle.js';
+
+/*
+ * game-referee: the judge of the games whose rules are a TypeScript engine (docs/GAME-REFEREE.md). A phone sends an intent
+ * (`{room, action_id, action}`) or a tick (`{room}`: start the match, run overdue phases, take out players who left). This function loads
+ * the match from the database (referee_open), runs the same engine the app and the tests run (engine.bundle.js) and stores the result
+ * (referee_commit). Both database functions are service-role only. A version check makes two calls at once safe: the later one starts
+ * again from the newer state. Kept free of Deno APIs so node --test runs it with a fake fetch.
+ */
+
+export interface Env {
+  /** SUPABASE_URL of the project (set by the Edge runtime). */
+  url: string;
+  /** The service-role key (set by the Edge runtime; never in the repository). */
+  serviceKey: string;
+}
+
+export const CORS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+
+/** Largest request body: the longest intent is a drawn stroke of a few hundred points. */
+export const MAX_BODY = 16 * 1024;
+const ATTEMPTS = 6;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function reply(status: number, body: Record<string, unknown>): Response {
+  return new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+}
+
+/** The service key from the runtime: the legacy service_role key, or the first of the new secret keys. */
+export function serviceKeyFrom(get: (name: string) => string | undefined): string {
+  const legacy = get('SUPABASE_SERVICE_ROLE_KEY');
+  if (legacy) return legacy;
+  try {
+    const keys = JSON.parse(get('SUPABASE_SECRET_KEYS') ?? '{}') as Record<string, string>;
+    return Object.values(keys)[0] ?? '';
+  } catch {
+    return '';
+  }
+}
+
+const STATUS: Record<string, number> = { rate_limited: 429, not_a_player: 403, not_found: 404, invalid_action: 400 };
+
+async function rpc(env: Env, http: typeof fetch, name: string, args: Record<string, unknown>): Promise<{ ok: true; data: unknown } | { ok: false; code: string }> {
+  const res = await http(`${env.url}/rest/v1/rpc/${name}`, {
+    method: 'POST',
+    headers: { apikey: env.serviceKey, Authorization: `Bearer ${env.serviceKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args),
+  });
+  const text = await res.text();
+  if (res.ok) return { ok: true, data: text ? JSON.parse(text) : null };
+  let code = 'server_error';
+  try {
+    const m = (JSON.parse(text) as { message?: unknown }).message;
+    if (typeof m === 'string' && /^[a-z_]{3,40}$/.test(m)) code = m;
+  } catch {
+    // not JSON: keep server_error
+  }
+  return { ok: false, code };
+}
+
+/** Uniform in [0, 1) from the runtime's cryptographic source: nobody can predict a die or a shuffle. */
+export function secureRandom(): number {
+  const a = new Uint32Array(2);
+  crypto.getRandomValues(a);
+  return ((a[0]! >>> 5) * 67108864 + (a[1]! >>> 6)) / 9007199254740992;
+}
+
+interface Opened {
+  session?: unknown;
+  duplicate?: unknown;
+  match?: unknown;
+  game_id?: unknown;
+  version?: unknown;
+  now_ms?: unknown;
+}
+
+export async function handle(req: Request, env: Env, http: typeof fetch = fetch, rand: () => number = secureRandom): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return reply(405, { error: 'method_not_allowed' });
+  if (!env.url || !env.serviceKey) return reply(500, { error: 'server_error' });
+
+  const auth = req.headers.get('Authorization') ?? '';
+  if (!/^Bearer \S+$/.test(auth)) return reply(401, { error: 'not_signed_in' });
+  const raw = await req.text();
+  if (raw.length > MAX_BODY) return reply(413, { error: 'too_large' });
+  let body: { room?: unknown; action_id?: unknown; action?: unknown };
+  try {
+    body = JSON.parse(raw) as typeof body;
+  } catch {
+    return reply(400, { error: 'invalid_action' });
+  }
+  if (!body || typeof body.room !== 'string' || !UUID.test(body.room)) return reply(400, { error: 'invalid_action' });
+  const action = body.action === undefined || body.action === null ? null : body.action;
+  if (action !== null) {
+    if (typeof action !== 'object' || Array.isArray(action) || typeof (action as { type?: unknown }).type !== 'string') return reply(400, { error: 'invalid_action' });
+    if (typeof body.action_id !== 'string' || !UUID.test(body.action_id)) return reply(400, { error: 'invalid_action' });
+  }
+
+  const who = await http(`${env.url}/auth/v1/user`, { headers: { Authorization: auth, apikey: env.serviceKey } });
+  if (!who.ok) return reply(401, { error: 'not_signed_in' });
+  const user = (await who.json()) as { id?: unknown };
+  if (typeof user.id !== 'string' || !UUID.test(user.id)) return reply(401, { error: 'not_signed_in' });
+  const actionId = action === null ? null : (body.action_id as string);
+
+  for (let attempt = 0; attempt < ATTEMPTS; attempt += 1) {
+    // Rate limit (first attempt only), membership, and the match as stored.
+    const opened = await rpc(env, http, 'referee_open', { p_user: user.id, p_room: body.room, p_action_id: actionId, p_attempt: attempt });
+    if (!opened.ok) return reply(STATUS[opened.code] ?? 409, { error: opened.code });
+    const o = (opened.data ?? {}) as Opened;
+    let step: unknown = null;
+    let error: string | null = null;
+    if (o.duplicate === true) error = 'duplicate';
+    else if (!o.session) error = action === null ? null : 'not_in_progress';
+    else {
+      const out = judge(o.game_id, o.match, action === null ? null : { actor: user.id, action }, { now: Number(o.now_ms), rand });
+      step = out.step;
+      error = out.error;
+    }
+    const done = await rpc(env, http, 'referee_commit', {
+      p_user: user.id, p_room: body.room, p_session: o.session ?? null, p_version: o.version ?? null,
+      p_action_id: error === null ? actionId : null, p_step: step,
+    });
+    if (!done.ok) return reply(STATUS[done.code] ?? 409, { error: done.code });
+    const d = (done.data ?? {}) as { conflict?: unknown; state?: unknown };
+    if (d.conflict === true) {
+      await new Promise((r) => setTimeout(r, 15 + rand() * 40 * (attempt + 1)));
+      continue;
+    }
+    return reply(200, { ok: error === null, error, state: d.state ?? null });
+  }
+  return reply(409, { error: 'server_busy' });
+}
