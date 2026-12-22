@@ -1258,7 +1258,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-22 (otuz altıncı kayıt)
 - **Görev:** 3D odalarda ifade çarkının uygulanması ve birleştirilmesi (bölüm 10cl).
-- **Son durum:** uygulandı, PR açılıyor (sahibin birleştirme onayı var). Telefonda görülmedi.
+- **Son durum:** uygulandı, PR #139 açıldı (sahibin birleştirme onayı var). Telefonda görülmedi.
 - **Açık:** sahibin Expo Go'da çarkı denemesi; yerleşim, yatay mod ve sohbet simgesi için karar (10ck).
 
 **Önceki güncelleme (korunuyor):**
