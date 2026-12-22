@@ -37,7 +37,11 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
   },
   {
     pattern: /^src\/features\/avatar\/creator3d\/runtime\//,
-    reason: 'Names inside the 3D files (node and clip names such as Hips, Idle_11) and a user-agent value for the glTF loader. Never shown to people.',
+    reason: 'Names inside the 3D files (node and clip names such as Hips, Idle) and a user-agent value for the glTF loader. Never shown to people.',
+  },
+  {
+    pattern: /^src\/features\/(avatar\/creator3d\/engine\/animations|world\/rendering\/three\/roomAvatars)\.ts$/,
+    reason: 'Tables of clip names inside assets/avatars/clips.glb. Shown to people only through avatarCreator.clip.* and multiplayer.interactions.*.',
   },
   { pattern: /^src\/features\/account\/services\/index\.ts$/, reason: 'MOCK demo profiles (user-generated content).' },
   { pattern: /^src\/features\/venues\/services\/mock\//, reason: 'MOCK demo rooms (user-generated content).' },

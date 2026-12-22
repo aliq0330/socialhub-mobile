@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { rawMessage } from '../../../../core/i18n/translate.ts';
-import { IDLE_CLIP, avatarClip, isAvatarClip } from '../engine/animations.ts';
+import { FORMER_CLIPS, IDLE_CLIP, avatarClip, clipPace, isAvatarClip, readClip } from '../engine/animations.ts';
 import { CLOTHES, clothesFor, coveredBy, isClothFor, putOn, slotOf, withoutClothes, wornClothes, type ClothDef } from '../engine/clothes.ts';
 import { AVATAR_HEIGHT_CM, CREATOR_CONFIG_MAX_BYTES, createDefaultCreatorConfig, creatorConfigBytes, creatorConfigsEqual, normalizeCreatorConfig, serializeCreatorConfig } from '../engine/config.ts';
 import { COSTUMES, costumesFor, isWearing, wearCostume } from '../engine/costumes.ts';
@@ -54,8 +54,8 @@ describe('the avatar config: the man or the woman and an animation', () => {
       assert.equal(typeof c.updatedAt, 'string');
     }
     assert.equal(normalizeCreatorConfig({ sex: 'male', animation: 'macarena' }).animation, undefined);
-    assert.equal(normalizeCreatorConfig({ sex: 'male', animation: 'Fall1' }).animation, 'Fall1');
-    assert.equal(normalizeCreatorConfig({ sex: 'male', animation: 'Walking' }).animation, 'Walking');
+    assert.equal(normalizeCreatorConfig({ sex: 'male', animation: 'Yawn' }).animation, 'Yawn');
+    assert.equal(normalizeCreatorConfig({ sex: 'male', animation: 'Walk' }).animation, 'Walk');
   });
   it('the stored document is tiny and fits the database check (schemaVersion 1-3 digits, sex, 20000 bytes)', () => {
     for (const sex of SEXES) {
@@ -70,14 +70,14 @@ describe('the avatar config: the man or the woman and an animation', () => {
     const a = createDefaultCreatorConfig('male', 'a');
     assert.ok(creatorConfigsEqual(a, createDefaultCreatorConfig('male', 'b')));
     assert.ok(!creatorConfigsEqual(a, createDefaultCreatorConfig('female', 'a')));
-    assert.ok(!creatorConfigsEqual(a, { ...a, animation: 'Fall1' }));
+    assert.ok(!creatorConfigsEqual(a, { ...a, animation: 'Yawn' }));
     assert.ok(creatorConfigsEqual(a, { ...a, animation: IDLE_CLIP }));
   });
   it('the avatar plays its chosen animation, else the idle clip', () => {
     assert.equal(avatarClip({}), IDLE_CLIP);
-    assert.equal(avatarClip({ animation: 'Cheer_with_Both_Hands_1' }), 'Cheer_with_Both_Hands_1');
+    assert.equal(avatarClip({ animation: 'Macarena' }), 'Macarena');
     assert.ok(isAvatarClip(IDLE_CLIP));
-    assert.ok(!isAvatarClip('Idle'));
+    assert.ok(!isAvatarClip('Idle_11'));
   });
   it('heights are fixed per sex and the demo players are the man or the woman, the same every time', () => {
     assert.ok(AVATAR_HEIGHT_CM.male > AVATAR_HEIGHT_CM.female);
@@ -220,14 +220,34 @@ describe('the avatar files (assets/avatars)', () => {
       assert.ok(names.includes('mixamorig:Hips') && names.includes('mixamorig:Head') && names.includes('mixamorig:LeftToeBase'), sex);
     }
   });
-  it('clips.glb has every clip of AVATAR_CLIPS, the woman\'s own walking and running, and only rotations plus the hips\' translation', () => {
+  it('clips.glb has every clip of AVATAR_CLIPS, the woman\'s own standing, walking and running, and only rotations plus the hips\' translation', () => {
     const { doc } = glb(join(AVATARS, 'clips.glb'));
     const names = new Set(doc.animations!.map((a) => a.name));
     for (const clip of AVATAR_CLIPS) assert.ok(names.has(clip), clip);
-    assert.ok(names.has('Walking.f') && names.has('Running.f'));
-    assert.equal(names.size, AVATAR_CLIPS.length + 2);
+    for (const own of ['Idle.f', 'Walk.f', 'Run.f']) assert.ok(names.has(own), own);
+    assert.equal(names.size, AVATAR_CLIPS.length + 3);
     for (const a of doc.animations!) for (const ch of a.channels) assert.ok(ch.target.path === 'rotation' || ch.target.path === 'translation', `${a.name}: ${ch.target.path}`);
     assert.ok(!doc.meshes?.length && !doc.skins?.length);
+  });
+  it('a movement chosen before 2026-12-22 becomes a fitting one of today, and an unknown one is dropped', () => {
+    for (const [old, clip] of Object.entries(FORMER_CLIPS)) {
+      assert.ok(isAvatarClip(clip), old);
+      assert.equal(normalizeCreatorConfig({ schemaVersion: 7, sex: 'male', animation: old }).animation, clip);
+    }
+    assert.equal(readClip('constructor'), null);
+    assert.equal(normalizeCreatorConfig({ schemaVersion: 7, sex: 'male', animation: 'Backflip' }).animation, undefined);
+  });
+  it('walking feet keep pace with the floor: the speeds are those of the built clips', () => {
+    const info = JSON.parse(readFileSync(join(AVATARS, 'info.json'), 'utf8')) as { clips: Record<string, { metresPerSecond?: number }> };
+    for (const [sex, end] of [['male', ''], ['female', '.f']] as const) {
+      for (const clip of ['Walk', 'Run']) {
+        const own = info.clips[clip + end]!.metresPerSecond!;
+        assert.ok(Math.abs(clipPace(clip, sex, own, 1.9) - 1) < 1e-9, `${sex} ${clip}`);
+        assert.ok(Math.abs(clipPace(clip, sex, own * 1.2, 1.9) - 1.2) < 1e-9);
+        assert.ok(clipPace(clip, sex, 0, 1.9) > 0.5 && clipPace(clip, sex, 99, 1.9) < 1.8);
+      }
+      assert.equal(clipPace('Macarena', sex, 3, 1.9), 1);
+    }
   });
   it('the skeleton of clips.glb is the skeleton of both bodies (clips are found by node name)', () => {
     const clips = glb(join(AVATARS, 'clips.glb')).doc;

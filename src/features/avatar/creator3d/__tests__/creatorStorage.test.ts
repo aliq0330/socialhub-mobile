@@ -8,10 +8,10 @@ import { EMPTY_CREATOR_LOCAL, MAX_NAME_LENGTH, cleanName, parseCreatorLocal } fr
 describe('creator local store (device draft)', () => {
   it('turns damaged stored data into a valid state; a look of the old creators comes back as its sex', () => {
     assert.deepEqual(parseCreatorLocal(null), EMPTY_CREATOR_LOCAL);
-    const s = parseCreatorLocal({ draft: { sex: 'female', heightCm: 999, morphs: { nose: 'x' } }, saved: { sex: 'male', animation: 'Fall1' }, name: 42, favourites: [{ id: 1 }], savedView: { yaw: 1 } });
+    const s = parseCreatorLocal({ draft: { sex: 'female', heightCm: 999, morphs: { nose: 'x' } }, saved: { sex: 'male', animation: 'Yawn' }, name: 42, favourites: [{ id: 1 }], savedView: { yaw: 1 } });
     assert.equal(s.draft?.sex, 'female');
     assert.equal(s.draft?.schemaVersion, 7);
-    assert.equal(s.saved?.animation, 'Fall1');
+    assert.equal(s.saved?.animation, 'Yawn');
     assert.equal(s.name, '');
     assert.deepEqual(Object.keys(s).sort(), ['draft', 'name', 'saved', 'savedAt']);
     assert.equal(cleanName('x'.repeat(80)).length, MAX_NAME_LENGTH);
@@ -43,14 +43,14 @@ function fakeClient(script: { select?: { data: unknown; error: unknown }; update
 }
 
 describe('creator account storage (avatars.creator_config)', () => {
-  const cfg = { ...createDefaultCreatorConfig('female'), animation: 'Cheer_with_Both_Hands_1' as const };
+  const cfg = { ...createDefaultCreatorConfig('female'), animation: 'Celebrate' as const };
   it('stores settings JSON with the name, never geometry, and reads it back', () => {
     const doc = toStoredDocument(cfg, 'Ayşe');
     assert.equal(doc.name, 'Ayşe');
     assert.ok(JSON.stringify(doc).length < 300);
     const back = fromStoredDocument(JSON.parse(JSON.stringify(doc)));
     assert.equal(back?.config.sex, 'female');
-    assert.equal(back?.config.animation, 'Cheer_with_Both_Hands_1');
+    assert.equal(back?.config.animation, 'Celebrate');
     assert.equal(back?.name, 'Ayşe');
     assert.equal(fromStoredDocument(null), null);
   });
@@ -94,6 +94,6 @@ describe('creator account storage (avatars.creator_config)', () => {
     const svc = new MockCreatorConfigService();
     assert.ok((await svc.save({ userId: 'u', config: cfg, name: 'N' })).ok);
     const r = await svc.load('u');
-    assert.ok(r.ok && r.value?.name === 'N' && r.value.config.animation === 'Cheer_with_Both_Hands_1');
+    assert.ok(r.ok && r.value?.name === 'N' && r.value.config.animation === 'Celebrate');
   });
 });

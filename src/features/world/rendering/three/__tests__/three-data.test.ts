@@ -10,21 +10,23 @@ import { TAG_HEIGHT, arrangeTags, tagAt, type TagSpot } from '../labelHit.ts';
 import { avatarHeightM, clipFor, defaultAvatarFor, sceneYaw, standInColors } from '../roomAvatars.ts';
 import { WALL_HEIGHT, buildSceneSpec, classifyCollider } from '../sceneSpec.ts';
 
-const ANIMATIONS: PlayerAnimation[] = ['idle', 'walk', 'run', 'wave', 'dance', 'sit', 'stand', 'clap', 'laugh', 'cry', 'celebrate', 'handOnHip'];
+const ANIMATIONS: PlayerAnimation[] = ['idle', 'walk', 'run', 'wave', 'dance', 'sit', 'stand', 'clap', 'laugh', 'cry', 'celebrate', 'handOnHip', 'salute', 'kiss', 'macarena', 'twist', 'salsa', 'robot', 'samba', 'belly', 'shuffle'];
 
 describe('players drawn with their 3D avatars', () => {
   it('movement and emotes pick a clip that exists in the avatar animation file; movement wins over an emote', () => {
     const clips = new Set<string>(AVATAR_CLIPS);
     for (const move of ['idle', 'walk', 'run', 'sit'] as const) for (const a of ANIMATIONS) assert.ok(clips.has(clipFor(move, a)), `${move}/${a}`);
-    assert.equal(clipFor('walk', 'wave'), 'Walking');
-    assert.equal(clipFor('run', 'idle'), 'Running');
-    assert.equal(clipFor('sit', 'dance'), 'Sit_and_Drink');
-    assert.equal(clipFor('idle', 'wave'), 'Big_Heart_Gesture');
-    assert.equal(clipFor('idle', 'dance'), 'Step_Right_for_Exercise');
-    assert.equal(clipFor('idle', 'cry'), 'Idle_11');
-    assert.equal(clipFor('idle', 'handOnHip'), 'Idle_12');
-    assert.equal(clipFor('walk', 'handOnHip'), 'Walking');
-    assert.equal(clipFor('sit', 'handOnHip'), 'Sit_and_Drink');
+    assert.equal(clipFor('walk', 'wave'), 'Walk');
+    assert.equal(clipFor('run', 'idle'), 'Run');
+    assert.equal(clipFor('sit', 'dance'), 'Sit');
+    assert.equal(clipFor('idle', 'wave'), 'Wave');
+    assert.equal(clipFor('idle', 'dance'), 'Hip_hop');
+    assert.equal(clipFor('idle', 'cry'), 'Cry');
+    assert.equal(clipFor('idle', 'handOnHip'), 'Hands_on_hips');
+    assert.equal(clipFor('walk', 'handOnHip'), 'Walk');
+    assert.equal(clipFor('sit', 'handOnHip'), 'Sit');
+    assert.equal(clipFor('sit', 'laugh'), 'Sit_laugh');
+    assert.equal(clipFor('idle', 'stand'), 'Idle');
   });
   it('someone without a 3D avatar gets the default one, the same every time, and both sexes occur', () => {
     const a = defaultAvatarFor('user-1');
