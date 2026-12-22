@@ -1,0 +1,498 @@
+import type { PartySim } from '../../../kit/arena/party.ts';
+import { draw, type ArenaSettings, type BotLevel, type Input } from '../../../kit/arena/types.ts';
+import { clamp, heading, length } from '../../../kit/physics/num.ts';
+
+import { botInput } from './bot.ts';
+import { newGame, run, touch, type Game } from './jobs.ts';
+import { JOBS, LIGHT_PANEL, MONITOR, ROOM_IDS, TABLE, VALVES, VENTS, clearLine, doorsOf, roomAt, seatAt, settle, type Spot } from './ship.ts';
+
+/**
+ * Gemideki Hain: the crew keeps a ship flying, one or two of them freeze the others. Whoever finds somebody frozen calls everybody to the table; there the
+ * crew decides who leaves the ship in an escape pod. A phone is only told who its player can see, and never who the traitor is.
+ */
+export const HZ = 30;
+const DT = 1 / HZ;
+export const MOST = 8;
+const T = (seconds: number): number => Math.round(seconds * HZ);
+/** `use` holds a valve or fills the tank; everything else is said with a word (the fourth number of an input). */
+export const BTN = { use: 1 } as const;
+export const SPEED = { walk: 3.1, ghost: 4.4 } as const;
+export const REACH = { use: 1.0, table: 2.4, freeze: 1.5, report: 2.6, vent: 0.75 } as const;
+export const SIGHT: Readonly<Record<string, number>> = { near: 5, normal: 6.5, far: 8.5 };
+export const SIGHT_DARK = 2.4;
+export const COLD: Readonly<Record<string, number>> = { fast: 16, normal: 25, slow: 34 };
+export const TIME = {
+  intro: T(6), first: T(15), vote: T(25), count: T(4.5), eject: T(7), end: T(4), melt: T(42), doors: T(9), drift: T(14), sabotage: T(24), sabotageFirst: T(16), call: T(16), freeze: T(0.5), valves: T(1.2), lateVote: T(4),
+  /** Everything together never takes longer than the playing time and this. */
+  spare: T(720),
+} as const;
+export const POINTS = { job: 20, vote: 40, stay: 60, find: 30, freeze: 60, win: 500 } as const;
+
+/** Words of an input. */
+export const SAY = {
+  none: 0, alarm: 1, close: 2, open: 3, freeze: 4, report: 5, vent: 6, skip: 7,
+  vote: 10, lights: 20, melt: 21, drift: 22, doors: 24, crawl: 40, touch: 100, talk: 512,
+} as const;
+/** What can be said at the table. `talk` + kind * 128 + seat * 16 + room. */
+export const TALK = ['suspect', 'trust', 'was', 'saw', 'together', 'unsure', 'skip', 'traitorSeen'] as const;
+export type Talk = (typeof TALK)[number];
+export const talkWord = (kind: Talk, seat = 0, room = 0): number => SAY.talk + TALK.indexOf(kind) * 128 + seat * 16 + room;
+const MOST_WORD = SAY.talk + TALK.length * 128;
+/** A word is sent with a number that changes, so that the same word can be said twice. */
+export const wordOf = (word: number, turn: number): number => word * 4 + (turn & 3);
+
+export interface Man {
+  x: number; z: number; vx: number; vz: number; r: number;
+  m: 0 | 1;
+  /** Frozen or gone: flies through everything, seen by nobody alive. */
+  ghost: 0 | 1;
+  /** In the air shaft with this number, -1 = not. */
+  vent: number;
+  /** Steps without moving: just froze somebody. */
+  stiff: number;
+  b: number;
+}
+interface Person extends Man {
+  role: 0 | 1;
+  /** 0 = on board, 1 = frozen, 2 = left in a pod. */
+  out: 0 | 1 | 2;
+  /** The figure of ice that is left, until the next meeting. */
+  ice: { x: number; z: number; r: number } | null;
+  jobs: { at: number; done: 0 | 1 }[];
+  /** The job, panel or monitor in use: index of `JOBS`, 100 = lights, 101 / 102 = valves, 110 = monitor; -1 = none. */
+  at: number;
+  game: Game | null;
+  cold: number; sab: number;
+  calls: number;
+  /** -2 = has not voted, -1 = nobody. */
+  vote: number;
+  word: number;
+  froze: number; good: number; bad: number; found: number;
+}
+export type Phase = 'intro' | 'play' | 'talk' | 'vote' | 'count' | 'eject' | 'end' | 'over';
+export type Happened = readonly [k: number, kind: string, seat: number, x: number, z: number, n: number];
+/** Said at the table: step, by, what, about whom, where. */
+export type Said = readonly [k: number, by: number, kind: number, seat: number, room: number];
+
+export interface State {
+  k: number; rng: number;
+  ph: Phase; t: number; left: number; hard: number;
+  men: Person[];
+  sight: number; cold: number; talk: number; reveal: 0 | 1; perJob: number;
+  /** Bits of the locked doors, and when they open. */
+  shut: number; shutTill: number;
+  /** Switches of the lights still off, as bits; 0 = light. */
+  dark: number;
+  /** Steps until the reactor melts; 0 = all is well. How long both valves have been held. */
+  melt: number; held: number;
+  drift: number;
+  callIn: number;
+  /** Why everybody was called: who called, who was found (-1 = the alarm). */
+  meet: { by: number; found: number; room: number } | null;
+  said: Said[];
+  /** Who leaves: -1 = nobody. */
+  leaves: number;
+  tally: number[];
+  won: 0 | 1 | -1; why: string;
+  /** With who saw it, as bits of the seats. */
+  ev: { e: Happened; by: number }[];
+}
+
+export interface SeenMan { x: number; z: number; r: number; m: 0 | 1; /** FLAG bits. */ f: number }
+export const FLAG = { ghost: 1, busy: 2, scan: 4, vent: 8 } as const;
+export interface View {
+  k: number; me: number; ph: Phase; t: number; left: number;
+  men: (SeenMan | null)[];
+  /** 0 = as far as I know on board, 1 = known to be frozen, 2 = gone. */
+  out: number[];
+  ice: { seat: number; x: number; z: number; r: number }[];
+  own: (Man & { role: 0 | 1; out: 0 | 1 | 2; at: number; cold: number; sab: number; calls: number; vote: number }) | null;
+  /** The other traitors, for a traitor; everybody's side at the end. */
+  mates: number[];
+  sides: number[] | null;
+  jobs: { at: number; done: 0 | 1 }[];
+  game: Game | null;
+  /** All jobs of the crew, 0..100. */
+  bar: number;
+  sight: number; shut: number; dark: number; melt: number; drift: number; callIn: number;
+  valves: number;
+  /** People by room, for who stands at the monitor. */
+  crowd: number[] | null;
+  meet: State['meet']; said: Said[]; voted: number; votes: number[] | null; leaves: number; tally: number[]; reveal: number;
+  won: 0 | 1 | -1; why: string;
+  ev: Happened[];
+}
+
+const down = (v: number): number => (v > 0 ? v - 1 : 0);
+const apart = (a: { x: number; z: number }, b: { x: number; z: number }): number => length(a.x - b.x, a.z - b.z);
+const wrap = (a: number): number => { let v = a; while (v > 3.141592653589793) v -= 6.283185307179586; while (v < -3.141592653589793) v += 6.283185307179586; return v; };
+
+/** One step of one body: the same on the server and, ahead of it, on its own phone. */
+export function drive(p: Man, i: Input, held: boolean, drift: boolean, shut: number): void {
+  p.b = i[2]! & 1;
+  p.stiff = down(p.stiff);
+  if (held || p.vent >= 0 || p.stiff > 0) { p.vx = 0; p.vz = 0; p.m = 0; return; }
+  let dx = i[0]! / 100;
+  let dz = i[1]! / 100;
+  const len = length(dx, dz);
+  if (len > 1) { dx /= len; dz /= len; }
+  const push = Math.min(1, len);
+  const speed = p.ghost ? SPEED.ghost : SPEED.walk;
+  // without gravity one starts and stops slowly
+  const k = drift && !p.ghost ? 0.045 : 0.36;
+  p.vx += (dx * speed - p.vx) * k;
+  p.vz += (dz * speed - p.vz) * k;
+  p.m = push < 0.08 ? 0 : 1;
+  if (p.m === 0 && length(p.vx, p.vz) < 0.05) { p.vx = 0; p.vz = 0; }
+  if (p.m === 1) p.r = wrap(p.r + clamp(wrap(heading(dx, dz) - p.r), -0.4, 0.4));
+  p.x += p.vx * DT;
+  p.z += p.vz * DT;
+  if (p.ghost) { p.x = clamp(p.x, 0.5, 35.5); p.z = clamp(p.z, 0.5, 22.5); } else settle(p, shut);
+}
+
+const say = (s: State, kind: string, seat: number, x: number, z: number, n = 0): void => {
+  const hidden = kind === 'freeze' || kind === 'vent' || kind === 'job';
+  let by = -1;
+  if (hidden) { by = 0; s.men.forEach((p, i) => { if (i === seat || (kind === 'freeze' && i === n) || p.out !== 0 || (kind !== 'job' && canSee(s, p, x, z))) by |= 1 << i; }); }
+  s.ev.push({ e: [s.k, kind, seat, Math.round(x * 100) / 100, Math.round(z * 100) / 100, n], by });
+  if (s.ev.length > 14) s.ev.splice(0, s.ev.length - 14);
+};
+const alive = (s: State): Person[] => s.men.filter((p) => p.out === 0);
+const nearSpot = (p: Man, a: Spot, reach: number = REACH.use): boolean => length(p.x - a.x, p.z - a.z) <= reach;
+
+export const PANEL = { lights: 100, valve: 101, monitor: 110 } as const;
+export const spotOf = (at: number): Spot | null => (at === PANEL.lights ? LIGHT_PANEL : at === PANEL.valve || at === PANEL.valve + 1 ? VALVES[at - PANEL.valve]! : at === PANEL.monitor ? MONITOR : (JOBS[at] ?? null));
+
+/** What this player could use from here, the nearest first; what the round button on the screen does. */
+export function usable(p: Man, jobs: readonly { at: number; done: 0 | 1 }[], world: { dark: number; melt: number }, role: number, out: number): number {
+  let best = -1;
+  let far = 1e9;
+  const see = (at: number) => { const a = spotOf(at)!; const d = length(p.x - a.x, p.z - a.z); if (d <= REACH.use && d < far) { far = d; best = at; } };
+  if (out === 0) {
+    if (world.melt > 0) { see(PANEL.valve); see(PANEL.valve + 1); if (best >= 0) return best; }
+    if (world.dark > 0) { see(PANEL.lights); if (best >= 0) return best; }
+    see(PANEL.monitor);
+  }
+  // a traitor only pretends: the same places, and nothing gets done
+  for (const j of jobs) if (!j.done || role === 1) see(j.at);
+  return best;
+}
+export const ventNear = (p: Man): number => VENTS.findIndex((v) => length(p.x - v.x, p.z - v.z) <= REACH.vent);
+export const ventsFrom = (at: number): number[] => { const v = VENTS[at]; return v ? VENTS.map((_, i) => i).filter((i) => i !== at && VENTS[i]!.net === v.net) : []; };
+
+const sightOf = (s: State, p: Person): number => (p.role === 1 ? Math.max(s.sight, 7.5) : s.dark > 0 ? SIGHT_DARK : s.sight);
+export function canSee(s: State, p: Person, x: number, z: number): boolean {
+  return length(p.x - x, p.z - z) <= sightOf(s, p) && clearLine(p.x, p.z, x, z, s.shut);
+}
+
+function toTable(s: State, by: number, found: number): void {
+  const here = found >= 0 ? s.men[found]!.ice : null;
+  s.meet = { by, found, room: here ? roomAt(here.x, here.z) : -1 };
+  const n = s.men.length;
+  s.men.forEach((p, i) => {
+    Object.assign(p, seatAt(i, n), { vx: 0, vz: 0, m: 0, vent: -1, at: -1, game: null, stiff: 0, vote: -2 });
+    p.ice = null;
+  });
+  Object.assign(s, { ph: 'talk', t: s.talk, said: [], shut: 0, shutTill: 0, melt: 0, held: 0, drift: 0, dark: 0, leaves: -1, tally: [] });
+  say(s, found >= 0 ? 'found' : 'alarm', by, TABLE.x, TABLE.z, found);
+}
+
+function back(s: State): void {
+  s.ph = 'play';
+  s.t = 0;
+  s.meet = null;
+  s.callIn = TIME.call;
+  for (const p of s.men) { p.cold = Math.max(TIME.first >> 1, Math.round(s.cold * 0.6)); p.sab = TIME.sabotageFirst; p.vote = -2; }
+  say(s, 'back', -1, TABLE.x, TABLE.z);
+}
+
+function end(s: State, won: 0 | 1, why: string): void {
+  s.ph = 'end';
+  s.t = TIME.end;
+  s.won = won;
+  s.why = why;
+  say(s, 'won', -1, 0, 0, won);
+}
+
+function judge(s: State): boolean {
+  const crew = alive(s).filter((p) => p.role === 0).length;
+  const bad = alive(s).length - crew;
+  if (bad === 0) { end(s, 0, 'found'); return true; }
+  if (bad >= crew) { end(s, 1, 'frozen'); return true; }
+  if (progress(s) >= 100) { end(s, 0, 'jobs'); return true; }
+  return false;
+}
+function progress(s: State): number {
+  let all = 0;
+  let done = 0;
+  for (const p of s.men) if (p.role === 0) for (const j of p.jobs) { all += 1; done += j.done; }
+  return all > 0 ? Math.floor((done / all) * 100) : 0;
+}
+
+/** A word: a button that was tapped once. */
+function hear(s: State, n: number, word: number): void {
+  const p = s.men[n]!;
+  const playing = s.ph === 'play';
+  if (s.ph === 'talk' || s.ph === 'vote') {
+    if (p.out !== 0) return;
+    if (word >= SAY.talk) {
+      const w = word - SAY.talk;
+      const [kind, seat, room] = [w >> 7, (w >> 4) & 7, w & 15];
+      // no more than one sentence a second and a half
+      if (seat < s.men.length && room < ROOM_IDS.length && !s.said.some((q) => q[1] === n && s.k - q[0] < 45)) { s.said.push([s.k, n, kind, seat, room]); if (s.said.length > 40) s.said.shift(); }
+    } else if (s.ph === 'vote' && p.vote === -2 && s.t > 0) {
+      const to = word === SAY.skip ? -1 : word >= SAY.vote && word < SAY.vote + s.men.length ? word - SAY.vote : -9;
+      if (to === -9 || (to >= 0 && s.men[to]!.out !== 0)) return;
+      p.vote = to;
+      say(s, 'voted', n, 0, 0);
+    }
+    return;
+  }
+  if (!playing) return;
+  if (word === SAY.close) { p.at = -1; p.game = null; return; }
+  if (word >= SAY.touch && word < SAY.talk) {
+    if (p.at === PANEL.lights && s.dark > 0) {
+      const bit = 1 << (word - SAY.touch);
+      if (bit < 32) s.dark ^= bit;
+      if (s.dark === 0) { say(s, 'lit', n, p.x, p.z); for (const q of s.men) if (q.at === PANEL.lights) q.at = -1; }
+    } else if (p.game) touch(p.game, word - SAY.touch, s.k);
+    return;
+  }
+  if (word === SAY.open) {
+    const at = usable(p, p.jobs, s, p.role, p.out);
+    if (at < 0 || p.at === at || p.vent >= 0) return;
+    p.at = at;
+    p.game = p.role === 0 && JOBS[at] ? newGame(JOBS[at]!.kind, s.k, () => draw(s)) : null;
+    p.vx = 0; p.vz = 0;
+    return;
+  }
+  if (p.out !== 0) return;
+  if (word === SAY.alarm) {
+    if (p.calls > 0 && s.callIn === 0 && s.melt === 0 && s.dark === 0 && length(p.x - TABLE.x, p.z - TABLE.z) <= REACH.table) { p.calls -= 1; toTable(s, n, -1); }
+  } else if (word === SAY.report) {
+    let best = -1;
+    let far: number = REACH.report;
+    s.men.forEach((q, i) => { if (q.ice) { const d = apart(p, q.ice); if (d < far && clearLine(p.x, p.z, q.ice.x, q.ice.z, s.shut)) { far = d; best = i; } } });
+    if (best >= 0 && p.vent < 0) { p.found += 1; toTable(s, n, best); }
+  } else if (p.role === 1) {
+    if (word === SAY.freeze && p.cold === 0 && p.vent < 0) {
+      let best = -1;
+      let far: number = REACH.freeze;
+      s.men.forEach((q, i) => { if (q.role === 0 && q.out === 0) { const d = apart(p, q); if (d < far && clearLine(p.x, p.z, q.x, q.z, s.shut)) { far = d; best = i; } } });
+      if (best < 0) return;
+      const q = s.men[best]!;
+      q.out = 1;
+      q.ice = { x: q.x, z: q.z, r: q.r };
+      Object.assign(q, { ghost: 1, at: -1, game: null, vent: -1 });
+      p.r = heading(q.x - p.x, q.z - p.z);
+      p.stiff = TIME.freeze;
+      p.cold = s.cold;
+      p.froze += 1;
+      p.at = -1;
+      say(s, 'freeze', n, q.x, q.z, best);
+      judge(s);
+    } else if (word === SAY.vent) {
+      if (p.vent >= 0) { const v = VENTS[p.vent]!; p.x = v.x; p.z = v.z; p.vent = -1; say(s, 'vent', n, p.x, p.z); } else {
+        const v = ventNear(p);
+        if (v >= 0) { say(s, 'vent', n, p.x, p.z); p.vent = v; p.at = -1; p.x = VENTS[v]!.x; p.z = VENTS[v]!.z; p.vx = 0; p.vz = 0; }
+      }
+    } else if (word >= SAY.crawl && word < SAY.crawl + VENTS.length) {
+      const to = word - SAY.crawl;
+      if (p.vent >= 0 && ventsFrom(p.vent).includes(to)) { p.vent = to; p.x = VENTS[to]!.x; p.z = VENTS[to]!.z; }
+    } else if (word >= SAY.lights && word < SAY.crawl && p.sab === 0 && s.melt === 0 && s.dark === 0) {
+      if (word === SAY.lights) s.dark = 1 + Math.floor(draw(s) * 31);
+      else if (word === SAY.melt) { s.melt = TIME.melt; s.held = 0; } else if (word === SAY.drift) s.drift = TIME.drift;
+      else if (word >= SAY.doors && word - SAY.doors < ROOM_IDS.length - 1) { s.shut = doorsOf(word - SAY.doors); s.shutTill = s.k + TIME.doors; } else return;
+      for (const q of s.men) if (q.role === 1) q.sab = TIME.sabotage;
+      say(s, 'sabotage', n, p.x, p.z, word);
+    }
+  }
+}
+
+export function step(s: State, inputs: readonly Input[]): void {
+  s.k += 1;
+  const stop = s.ph !== 'play';
+  const n = s.men.length;
+  for (let i = 0; i < n; i += 1) drive(s.men[i]!, inputs[i]!, stop, s.drift > 0, s.shut);
+  if (s.ph === 'over') return;
+  for (let i = 0; i < n; i += 1) {
+    const word = inputs[i]![3]!;
+    if (word === s.men[i]!.word) continue;
+    s.men[i]!.word = word;
+    if (word >> 2 > 0) hear(s, i, word >> 2);
+  }
+  if (s.k > s.hard && s.ph !== 'end') { end(s, 0, 'time'); return; }
+
+  if (s.ph === 'intro') {
+    if ((s.t -= 1) <= 0) { s.ph = 'play'; say(s, 'go', -1, TABLE.x, TABLE.z); }
+    return;
+  }
+  if (s.ph === 'talk') { if ((s.t -= 1) <= 0) { s.ph = 'vote'; s.t = TIME.vote; say(s, 'vote', -1, 0, 0); } return; }
+  if (s.ph === 'vote') {
+    s.t -= 1;
+    // everybody has voted: a moment, then the count
+    if (s.t > 0 && alive(s).every((p) => p.vote !== -2)) s.t = Math.min(s.t, 12);
+    if (s.t > 0) return;
+    const tally = Array.from({ length: n + 1 }, () => 0);
+    for (const p of alive(s)) if (p.vote !== -2) tally[p.vote < 0 ? n : p.vote]! += 1;
+    const best = Math.max(...tally);
+    const first = tally.indexOf(best);
+    s.leaves = best > 0 && first !== n && tally.lastIndexOf(best) === first ? first : -1;
+    s.tally = tally;
+    for (const p of alive(s)) if (p.role === 0 && p.vote >= 0) { if (s.men[p.vote]!.role === 1) p.good += 1; else p.bad += 1; }
+    s.ph = 'count';
+    s.t = TIME.count;
+    say(s, 'count', s.leaves, 0, 0);
+    return;
+  }
+  if (s.ph === 'count') {
+    if ((s.t -= 1) > 0) return;
+    if (s.leaves < 0) { back(s); return; }
+    const p = s.men[s.leaves]!;
+    p.out = 2;
+    p.ghost = 1;
+    s.ph = 'eject';
+    s.t = TIME.eject;
+    say(s, 'eject', s.leaves, 0, 0, p.role);
+    return;
+  }
+  if (s.ph === 'eject') { if ((s.t -= 1) <= 0 && !judge(s)) back(s); return; }
+  if (s.ph === 'end') { if ((s.t -= 1) <= 0) { s.ph = 'over'; say(s, 'over', -1, 0, 0); } return; }
+
+  // ---- playing
+  s.left -= 1;
+  s.callIn = down(s.callIn);
+  s.drift = down(s.drift);
+  if (s.shut && s.k >= s.shutTill) { s.shut = 0; s.shutTill = 0; say(s, 'unlock', -1, 0, 0); }
+  const valves = [false, false];
+  for (let i = 0; i < n; i += 1) {
+    const p = s.men[i]!;
+    p.cold = down(p.cold);
+    p.sab = down(p.sab);
+    if (p.at < 0) continue;
+    const spot = spotOf(p.at);
+    // who walks away puts the tool down
+    if (!spot || p.m === 1 || !nearSpot(p, spot, REACH.use + 0.25) || (p.at === PANEL.lights && s.dark === 0) || (p.at >= PANEL.valve && p.at < PANEL.monitor && s.melt === 0)) { p.at = -1; p.game = null; continue; }
+    if (p.at === PANEL.valve || p.at === PANEL.valve + 1) { if (p.b & BTN.use && p.out === 0) valves[p.at - PANEL.valve] = true; continue; }
+    if (!p.game) continue;
+    run(p.game, s.k, (p.b & BTN.use) !== 0);
+    if (p.game.done) {
+      const j = p.jobs.find((q) => q.at === p.at);
+      if (j && !j.done) { j.done = 1; say(s, 'job', i, p.x, p.z, p.at); }
+      p.at = -1;
+      p.game = null;
+    }
+  }
+  if (s.melt > 0) {
+    s.held = valves[0] && valves[1] ? s.held + 1 : 0;
+    if (s.held >= TIME.valves) { s.melt = 0; s.held = 0; say(s, 'cooled', -1, 4, 12); for (const p of s.men) if (p.at >= PANEL.valve && p.at < PANEL.monitor) p.at = -1; } else if ((s.melt -= 1) === 0) { end(s, 1, 'melt'); return; }
+  }
+  if (judge(s)) return;
+  if (s.left <= 0) end(s, 0, 'time');
+}
+
+export function create(settings: ArenaSettings, seats: number, seed: number): State {
+  const minutes = Number(settings.minutes);
+  const left = T((minutes >= 4 && minutes <= 20 ? minutes : 8) * 60);
+  const s: State = {
+    k: 0, rng: seed >>> 0, ph: 'intro', t: TIME.intro, left, hard: left + TIME.spare, men: [],
+    sight: SIGHT[String(settings.sight)] ?? SIGHT.normal!, cold: T(COLD[String(settings.cold)] ?? COLD.normal!), talk: T(clamp(Number(settings.talk) || 25, 10, 90)), reveal: settings.reveal === 'off' ? 0 : 1, perJob: clamp(Number(settings.jobs) || 6, 2, 9),
+    shut: 0, shutTill: 0, dark: 0, melt: 0, held: 0, drift: 0, callIn: TIME.call, meet: null, said: [], leaves: -1, tally: [], won: -1, why: '', ev: [],
+  };
+  for (let i = 0; i < seats; i += 1) {
+    const all = JOBS.map((_, n) => n);
+    for (let a = all.length - 1; a > 0; a -= 1) { const b = Math.floor(draw(s) * (a + 1)); [all[a], all[b]] = [all[b]!, all[a]!]; }
+    // not twice the same kind while there are others
+    const kinds = new Set<string>();
+    const mine: number[] = [];
+    for (const again of [false, true]) for (const a of all) if (mine.length < s.perJob && !mine.includes(a) && (again || !kinds.has(JOBS[a]!.kind))) { kinds.add(JOBS[a]!.kind); mine.push(a); }
+    s.men.push({
+      ...seatAt(i, seats), vx: 0, vz: 0, m: 0, ghost: 0, vent: -1, stiff: 0, b: 0, role: 0, out: 0, ice: null, jobs: mine.map((at) => ({ at, done: 0 as const })), at: -1, game: null, cold: TIME.first, sab: TIME.sabotageFirst, calls: 1, vote: -2, word: 0, froze: 0, good: 0, bad: 0, found: 0,
+    });
+  }
+  const bad = Math.min(Number(settings.traitors) === 2 ? 2 : 1, seats >= 7 ? 2 : 1);
+  // against the computer one may wish for a side; the server's rules have no such word
+  if (settings.wish === 'traitor') s.men[0]!.role = 1;
+  while (s.men.filter((p) => p.role === 1).length < bad) { const i = Math.floor(draw(s) * seats); if (!(settings.wish === 'crew' && i === 0)) s.men[i]!.role = 1; }
+  return s;
+}
+
+export function view(s: State, seat: number): View {
+  const me = s.men[seat];
+  const over = s.ph === 'over' || s.ph === 'end';
+  const round = s.ph !== 'play';
+  const flies = !me || me.out !== 0;
+  const seen = (i: number): SeenMan | null => {
+    const p = s.men[i]!;
+    const mine = i === seat;
+    if (!mine && !over) {
+      if (p.out !== 0 && !flies && !(s.ph === 'eject' && s.leaves === i)) return null;
+      if (p.vent >= 0 && !(me && me.role === 1)) return null;
+      if (!round && !flies && !canSee(s, me!, p.x, p.z)) return null;
+    }
+    // a lamp over who is scanned: the crew's only proof
+    const scan = p.at >= 0 && JOBS[p.at]?.kind === 'scan' && p.game !== null;
+    return { x: p.x, z: p.z, r: p.r, m: p.m, f: (p.ghost ? FLAG.ghost : 0) + (p.at >= 0 ? FLAG.busy : 0) + (scan ? FLAG.scan : 0) + (p.vent >= 0 ? FLAG.vent : 0) };
+  };
+  const ice = s.men.flatMap((p, i) => (p.ice && (flies || canSee(s, me!, p.ice.x, p.ice.z)) ? [{ seat: i, ...p.ice }] : []));
+  const knows = (p: Person, i: number): number => (p.out === 0 ? 0 : flies || p.out === 2 || i === seat || over ? p.out : p.ice ? 0 : 1);
+  const mate = me?.role === 1;
+  const votes = s.ph === 'count' || s.ph === 'eject' ? s.men.map((p) => p.vote) : null;
+  return {
+    k: s.k, me: seat, ph: s.ph, t: s.t, left: s.left,
+    men: s.men.map((_, i) => seen(i)),
+    out: s.men.map(knows),
+    ice,
+    own: me ? { x: me.x, z: me.z, vx: me.vx, vz: me.vz, r: me.r, m: me.m, ghost: me.ghost, vent: me.vent, stiff: me.stiff, b: me.b, role: me.role, out: me.out, at: me.at, cold: me.cold, sab: me.sab, calls: me.calls, vote: me.vote } : null,
+    mates: mate ? s.men.flatMap((p, i) => (p.role === 1 && i !== seat ? [i] : [])) : [],
+    sides: over ? s.men.map((p) => p.role) : null,
+    jobs: me?.jobs ?? [],
+    game: me?.game ?? null,
+    bar: progress(s),
+    sight: me && !flies ? sightOf(s, me) : 99, shut: s.shut, dark: me?.at === PANEL.lights || !s.dark ? s.dark : 32, melt: s.melt, drift: s.drift, callIn: s.callIn,
+    valves: s.melt > 0 ? s.men.reduce((v, p) => (p.b & BTN.use && p.at >= PANEL.valve && p.at < PANEL.monitor ? v | (1 << (p.at - PANEL.valve)) : v), 0) : 0,
+    crowd: me && me.at === PANEL.monitor ? ROOM_IDS.map((_, r) => s.men.filter((p) => (p.out === 0 && p.vent < 0 && roomAt(p.x, p.z) === r) || (p.ice !== null && roomAt(p.ice.x, p.ice.z) === r)).length) : null,
+    meet: s.meet, said: s.said, voted: s.men.reduce((v, p, i) => (p.vote !== -2 ? v | (1 << i) : v), 0), votes,
+    leaves: s.ph === 'count' || s.ph === 'eject' ? s.leaves : -1, tally: s.ph === 'count' || s.ph === 'eject' ? s.tally : [], reveal: s.reveal && s.ph === 'eject' && s.leaves >= 0 ? s.men[s.leaves]!.role : -1,
+    won: over ? s.won : -1, why: over ? s.why : '',
+    // what happened where I did not look stays there
+    ev: s.ev.flatMap(({ e, by }) => {
+      const [k, kind, , , , m] = e;
+      if (kind === 'sabotage') return [[k, kind, -1, 0, 0, m] as const];
+      if (kind === 'eject') return [[k, kind, e[2], 0, 0, s.reveal ? m : -1] as const];
+      return over || !me || by === -1 || by & (1 << seat) ? [e] : [];
+    }),
+  };
+}
+
+export const starshipSim: PartySim<State, View> = {
+  id: 'starship',
+  seats: (settings, people) => clamp(Math.max(people, Number(settings.company) || 7), 5, MOST),
+  create,
+  rest: [0, 0, 0, 0],
+  clean(raw) {
+    if (!Array.isArray(raw) || raw.length !== 4 || !raw.every((v) => Number.isInteger(v))) return null;
+    const [x, z, b, w] = raw as [number, number, number, number];
+    if (Math.abs(x) > 100 || Math.abs(z) > 100 || b < 0 || b > 1 || w < 0 || w >= MOST_WORD * 4) return null;
+    return [x, z, b, w];
+  },
+  step,
+  bot: (s, seat, level: BotLevel, memory, rand) => botInput(s, seat, level, memory, rand),
+  view,
+  predict(v, input) {
+    if (v.own) { drive(v.own, input, v.ph !== 'play', v.drift > 0, v.shut); }
+    // the clocks of my own screen go on between two pictures
+    v.k += 1;
+  },
+  places: (v) => v.men.map((m, i) => (i === v.me && v.own ? [v.own.x, v.own.z, v.own.r] : m ? [m.x, m.z, m.r] : null)),
+  over: (s) => s.ph === 'over',
+  result(s) {
+    const won = (p: Person): boolean => s.won >= 0 && p.role === s.won;
+    const score = s.men.map((p) => p.jobs.reduce((n, j) => n + (p.role === 0 ? j.done * POINTS.job : 0), 0) + p.good * POINTS.vote + p.found * POINTS.find + p.froze * POINTS.freeze + (p.out === 0 ? POINTS.stay : 0) + (won(p) ? POINTS.win : 0));
+    const side = s.men.flatMap((p, i) => (won(p) ? [i] : []));
+    return {
+      score, won: side.length > 0 ? side.reduce((a, b) => (score[b]! > score[a]! ? b : a)) : -1, side,
+      stats: { traitor: s.men.map((p) => p.role), jobs: s.men.map((p) => (p.role === 0 ? p.jobs.filter((j) => j.done).length : 0)), froze: s.men.map((p) => p.froze), good: s.men.map((p) => p.good), out: s.men.map((p) => p.out) },
+    };
+  },
+};

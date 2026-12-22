@@ -1,7 +1,7 @@
 import type { ArenaSettings, BotLevel, Input } from '../../../kit/arena/types.ts';
 import { draw } from '../../../kit/arena/types.ts';
 import type { PartySim } from '../../../kit/arena/party.ts';
-import { clamp, cos, length, sin } from '../../../kit/physics/num.ts';
+import { clamp, cos, heading, length, sin } from '../../../kit/physics/num.ts';
 
 import { botInput } from './bot.ts';
 import { FLOOR, atWater, onCarpet, settle } from './hall.ts';
@@ -114,17 +114,6 @@ const man = (x: number, z: number): Person => ({
   score: 0, frac: 0, way: 0, still: 0, girl: false, tall: false, blind: 0, got: 0, hits: 0, touch: 0, claps: 0, sweets: 0,
 });
 const down = (v: number): number => (v > 0 ? v - 1 : 0);
-/** Direction of a vector, without `atan2` (its last digit differs between machines); good to a hundredth of a degree is not needed for a body's turn. */
-export function heading(x: number, z: number): number {
-  const ax = Math.abs(x);
-  const az = Math.abs(z);
-  if (ax + az < 1e-9) return 0;
-  const lo = Math.min(ax, az) / Math.max(ax, az);
-  const a = lo * (0.9998660 + lo * lo * (-0.3302995 + lo * lo * (0.1801410 + lo * lo * (-0.0851330 + lo * lo * 0.0208351))));
-  const b = ax > az ? 1.5707963267948966 - a : a;
-  const c = z < 0 ? 3.141592653589793 - b : b;
-  return x < 0 ? -c : c;
-}
 const wrap = (a: number): number => { let v = a; while (v > 3.141592653589793) v -= 6.283185307179586; while (v < -3.141592653589793) v += 6.283185307179586; return v; };
 
 /** One step of one body: the same on the server and, ahead of it, on its own phone. */
