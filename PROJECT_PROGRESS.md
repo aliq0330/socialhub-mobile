@@ -1575,6 +1575,12 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama (çalıştırıldı):** `main` alındıktan sonra `tsc` temiz; `npm test` **2228/2228** (NIGHTFALL birleşmesinden sonra); ESLint 0 hata; `i18n:check` 63/63; `check-migrations` geçti; yerel Postgres 16'da mağaza **91/91**, fırsatlar **41/41**, hakem: Bowling 50, Renk Fırtınası 50, Yasak Kelime 43, Vampir Köylü 53, Batak 41, ortak 41, hepsi hatasız; iOS paketi 953 dosya (sınır 1000). Masaüstü Chromium'da üç oyun bilgisayara karşı oynandı (320x568, 390x844, 1024x768), mağaza ve deneme odası görüldü.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, dokunma hissi), gerçek insanlarla canlı maç, sesler kulakla dinlenmedi.
 
+## 10dr. Fikir önizlemesi: dünya haritası ve arazi (2026-12-22, dal `claude/trusting-bell-paysyo`, sahibin isteği: "bir harita olsa ve o haritadan herkes arazi alabilse ... kısa önizleme")
+- **Durum:** yalnız tuvalde tasarım önizlemesi. **Uygulama kodunda, veritabanında ve Supabase'de hiçbir şey değişmedi**; özellik `NOT_STARTED`, sahibin kararı bekleniyor.
+- **Önizleme:** https://claude.ai/artifact/HPeSxdq1DXsiPK1jNNwsRw (özel). 3B ada (Three.js): sürükle, iki parmakla yakınlaş; uzakta bölge adları, ortada 15 mekânın fotoğraflı iğneleri, yakında ev sahipleri ve arazi fiyatları; arazi al, ev tipi ve çatı rengi seç, evi kur, eve ya da mekâna gir (gerçek mekân fotoğrafı). İsimler, fiyatlar ve bakiye örnek veridir.
+- **Önizlemedeki varsayımlar (onaylanmadı):** kişi başına tek arazi; ödeme mevcut coin ile; arkadaş olmayanlar kapıyı çalar; ada dolunca yeni ada açılır.
+- **Denendi:** masaüstü Chromium'da telefon boyutunda (yazılım WebGL) bütün akış ve iki parmak hareketi. **Telefonda denenmedi**; gerçek cihaz hızı ölçülmedi.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-22 (altmış altıncı kayıt)
 - **Görev:** Yeni oyun listesi, 1. dalga: Bowling, Renk Fırtınası, Yasak Kelime (bölüm 10dq).
