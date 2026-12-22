@@ -53,6 +53,7 @@ export const unavailableGamesService: GamesService = {
   racingHistory: () => no(),
   racingSetCar: () => no(),
   racingGhosts: () => ({ send: () => undefined, close: () => undefined }),
+  drawing: () => ({ send: () => undefined, close: () => undefined }),
   subscribeRoom: (_roomId, handlers) => {
     handlers.onStatus('closed');
     return () => undefined;

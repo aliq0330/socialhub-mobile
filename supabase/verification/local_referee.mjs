@@ -99,7 +99,7 @@ async function referee(uid, room, action = null, id = randomUUID()) {
   return { status: res.status, ...(await res.json()) };
 }
 
-const users = Array.from({ length: 12 }, () => randomUUID());
+const users = Array.from({ length: 13 }, () => randomUUID());
 for (const [i, u] of users.entries()) {
   await admin(`insert into auth.users(id,email,raw_user_meta_data) values('${u}','ref${i}-${u.slice(0, 6)}@x.co','{"username":"ref_${i}_${u.slice(0, 6)}","display_name":"Ref ${i}"}');`);
 }
@@ -152,7 +152,7 @@ for (const g of games) {
     const v0 = (await watch(players[0])).session;
     check('dealt once although everyone asked at the same time', v0.phase !== 'setup' && v0.version === 2, { phase: v0.phase, version: v0.version });
     check('a client cannot move past the referee', (await client(players[0], 'game_act', { room: id, action_id: randomUUID(), action: { type: 'roll' } })).value?.error === 'invalid_action');
-    check('a stranger is refused', (await referee(users[11], id)).status === 403);
+    check('a stranger is refused', (await referee(users[12], id)).status === 403);
     check("no secret in anyone's answer", (await Promise.all(players.map(watch))).every((s) => !('state' in s.session) && !JSON.stringify(s).includes('"engine"')));
     let moves = 0;
     let refused = null;
@@ -214,6 +214,13 @@ if (ONLY.length === 0 || ONLY.includes('platform')) {
   const codes = [];
   for (let i = 0; i < 5; i += 1) codes.push((await referee(a, made.value)).status);
   check('too many requests are refused', codes.filter((x) => x === 429).length === 2, codes);
+  const drawn = await room('sketch', [a, b]);
+  const topic = (who, r = drawn.value) => `game:${r}:draw:${who}`;
+  const may = async (uid, t, sending) => (await client(uid, 'can_use_draw_topic', { topic: t, sending })).value === 't';
+  check('live drawing: I send on my own topic only', (await may(a, topic(a), true)) && !(await may(a, topic(b), true)));
+  check('live drawing: the room receives', (await may(a, topic(b), false)) && (await may(b, topic(a), false)));
+  check('live drawing: a stranger neither sends nor receives', !(await may(c, topic(c), true)) && !(await may(c, topic(a), false)));
+  check('live drawing: only in rooms of this game and only with a well-formed topic', !(await may(a, topic(a, made.value), true)) && !(await may(a, `${topic(a)}x`, true)) && !(await may(a, 'game:x:draw:y', false)));
   for (const f of [...NEW].reverse()) check(`rollback of ${f}`, file(`${ROOT}rollback/${f.replace('.sql', '.down.sql')}`) === '');
   check('running referee matches are cancelled by the rollback', (await client(a, 'game_state', { room: made.value })).value.room.status === 'cancelled');
   check('the older games still work after the rollback', !(await room('memory', [b, c])).error);

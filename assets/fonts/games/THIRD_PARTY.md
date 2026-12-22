@@ -19,4 +19,6 @@ Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
 | Tavla | `ElMessiri_700Bold.ttf` | `OFL-el-messiri.txt` | @expo-google-fonts/el-messiri 0.4.2 |
 | Pişti | `Bangers_400Regular.ttf` | `OFL-bangers.txt` | @expo-google-fonts/bangers 0.4.1 |
 | Batak | `Limelight_400Regular.ttf` | `OFL-limelight.txt` | @expo-google-fonts/limelight 0.4.1 |
+| Vampir Köylü | `GrenzeGotisch_700Bold.ttf` | `OFL-grenze-gotisch.txt` | @expo-google-fonts/grenze-gotisch 0.4.2 |
+| Çiz ve Tahmin Et | `CaveatBrush_400Regular.ttf` | `OFL-caveat-brush.txt` | @expo-google-fonts/caveat-brush 0.4.1 |
 | NIGHTFALL | `SairaStencilOne_400Regular.ttf` | `OFL-saira-stencil-one.txt` | @expo-google-fonts/saira-stencil-one 0.4.1 |

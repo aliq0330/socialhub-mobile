@@ -208,14 +208,14 @@ var battleshipEngine = {
     return finish(s, other(s, actor));
   },
   view(s, viewer) {
-    const over = s.winner !== null;
+    const over2 = s.winner !== null;
     const placing = s.players.some((p) => !s.fleets[p]);
     const sea = (p) => {
       const ships = s.fleets[p];
       const shots2 = s.shots[p] ?? [];
       const sunk = ships ? sunkShips(ships, shots2) : [];
       const target = ships ? fleetCells(ships) : /* @__PURE__ */ new Set();
-      const open = over || p === viewer;
+      const open = over2 || p === viewer;
       return {
         ready: ships !== null && ships !== void 0,
         // My own fleet, ships already sunk, and everything once the match is over. Nothing else leaves the server.
@@ -227,7 +227,7 @@ var battleshipEngine = {
     return {
       mode: s.mode,
       seconds: s.seconds,
-      turn: placing || over ? null : s.turn,
+      turn: placing || over2 ? null : s.turn,
       winner: s.winner,
       order: s.players,
       seas: Object.fromEntries(s.players.map((p) => [p, sea(p)])),
@@ -561,18 +561,18 @@ function attacked(b, sq, by) {
 var kingSquare = (b, s) => b.indexOf(s === "w" ? "K" : "k");
 var inCheck = (p, s = p.turn) => attacked(p.board, kingSquare(p.board, s), other2(s));
 function pseudoMoves(p, captures = false) {
-  const { board: b, turn } = p;
+  const { board: b, turn: turn2 } = p;
   const out = [];
-  const foe = other2(turn);
+  const foe = other2(turn2);
   for (let i = 0; i < 64; i += 1) {
     const piece = b[i];
-    if (sideOf(piece) !== turn) continue;
+    if (sideOf(piece) !== turn2) continue;
     const f = i & 7;
     const r = i >> 3;
     const kind = piece.toLowerCase();
     if (kind === "p") {
-      const up = turn === "w" ? 1 : -1;
-      const last = turn === "w" ? 7 : 0;
+      const up = turn2 === "w" ? 1 : -1;
+      const last = turn2 === "w" ? 7 : 0;
       const push2 = (to) => {
         if (to >> 3 === last) for (const promo of ["q", "n", "r", "b"]) out.push({ from: i, to, promo });
         else out.push({ from: i, to });
@@ -580,7 +580,7 @@ function pseudoMoves(p, captures = false) {
       const one = i + up * 8;
       if (b[one] === ".") {
         if (!captures || one >> 3 === last) push2(one);
-        if (!captures && r === (turn === "w" ? 1 : 6) && b[one + up * 8] === ".") out.push({ from: i, to: one + up * 8 });
+        if (!captures && r === (turn2 === "w" ? 1 : 6) && b[one + up * 8] === ".") out.push({ from: i, to: one + up * 8 });
       }
       for (const x of [-1, 1]) {
         if (f + x < 0 || f + x > 7) continue;
@@ -598,7 +598,7 @@ function pseudoMoves(p, captures = false) {
         if (cx < 0 || cx > 7 || cy < 0 || cy > 7) break;
         const to = cy * 8 + cx;
         const s = sideOf(b[to]);
-        if (s === turn) break;
+        if (s === turn2) break;
         if (s === foe) {
           out.push({ from: i, to });
           break;
@@ -607,9 +607,9 @@ function pseudoMoves(p, captures = false) {
       }
     }
     if (kind === "k" && !captures) {
-      const home = turn === "w" ? 4 : 60;
+      const home = turn2 === "w" ? 4 : 60;
       if (i !== home || attacked(b, home, foe)) continue;
-      const [short, long] = turn === "w" ? ["K", "Q"] : ["k", "q"];
+      const [short, long] = turn2 === "w" ? ["K", "Q"] : ["k", "q"];
       if (p.castle.includes(short) && b[home + 1] === "." && b[home + 2] === "." && !attacked(b, home + 1, foe) && !attacked(b, home + 2, foe)) out.push({ from: home, to: home + 2 });
       if (p.castle.includes(long) && b[home - 1] === "." && b[home - 2] === "." && b[home - 3] === "." && !attacked(b, home - 1, foe) && !attacked(b, home - 2, foe)) out.push({ from: home, to: home - 2 });
     }
@@ -776,17 +776,17 @@ function chooseMove(p, level, rand, avoid = () => false) {
 var mover = (s) => s.pos.turn === "w" ? s.white : s.black;
 var rival = (s, p) => p === s.white ? s.black : s.white;
 function step3(s, event) {
-  const over = s.ending !== null;
-  const points = (p) => !over ? 0 : s.winner === null ? 1 : s.winner === p ? 2 : 0;
+  const over2 = s.ending !== null;
+  const points = (p) => !over2 ? 0 : s.winner === null ? 1 : s.winner === p ? 2 : 0;
   return {
     state: s,
-    phase: over ? "done" : "move",
-    deadline: over ? null : s.since + s.clock[mover(s)],
+    phase: over2 ? "done" : "move",
+    deadline: over2 ? null : s.since + s.clock[mover(s)],
     round: s.log.length,
     scores: { [s.white]: points(s.white), [s.black]: points(s.black) },
     event,
     payload: s.ending ? { ending: s.ending } : void 0,
-    done: over
+    done: over2
   };
 }
 function finish2(s, ending, winner, event = "GAME_OVER") {
@@ -1082,15 +1082,15 @@ var rival2 = (s, p) => s.players[0] === p ? s.players[1] : s.players[0];
 var log = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-12) });
 var mayDouble = (s, p) => s.phase === "roll" && s.turn === p && s.cube !== null && s.crawford !== "now" && (s.cube.owner === null || s.cube.owner === p) && s.cube.value < 64 && s.points[p] + s.cube.value < s.target;
 function step4(s, ctx, event) {
-  const over = s.phase === "done";
+  const over2 = s.phase === "done";
   return {
     state: s,
     phase: s.phase,
     round: s.game,
     scores: { ...s.points },
     event,
-    done: over,
-    deadline: over ? null : ctx.now + (s.phase === "break" ? BREAK_MS : s.phase === "move" ? s.seconds * 1e3 : Math.min(s.seconds, 20) * 1e3)
+    done: over2,
+    deadline: over2 ? null : ctx.now + (s.phase === "break" ? BREAK_MS : s.phase === "move" ? s.seconds * 1e3 : Math.min(s.seconds, 20) * 1e3)
   };
 }
 function begin(s, ctx, starter) {
@@ -1109,10 +1109,10 @@ function win(s, winner, drop) {
   const mars = !drop && s.men[rival2(s, winner)][0] === 0;
   const won = (s.cube?.value ?? 1) * (mars ? 2 : 1);
   const points = { ...s.points, [winner]: Math.min(s.target, s.points[winner] + won) };
-  const over = points[winner] >= s.target;
+  const over2 = points[winner] >= s.target;
   const near = Object.values(points).some((p) => p === s.target - 1);
   const crawford = s.crawford === "before" ? near ? "now" : "before" : "after";
-  return log({ ...s, points, phase: over ? "done" : "break", crawford, last: { winner, points: won, mars, drop }, dice: [] }, { kind: "game", by: winner, points: won, mars, drop });
+  return log({ ...s, points, phase: over2 ? "done" : "break", crawford, last: { winner, points: won, mars, drop }, dice: [] }, { kind: "game", by: winner, points: won, mars, drop });
 }
 var pass = (s) => ({ ...s, turn: rival2(s, s.turn), phase: "roll", dice: [] });
 function roll(s, ctx) {
@@ -1238,7 +1238,7 @@ var sideOf2 = (s, p) => s.sides.findIndex((x) => x.includes(p));
 var log2 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-14) });
 var present = (s) => s.players.filter((p) => !s.gone.includes(p));
 function step5(s, ctx, event) {
-  const over = s.phase === "done";
+  const over2 = s.phase === "done";
   const away2 = s.gone.includes(s.turn);
   return {
     state: s,
@@ -1246,8 +1246,8 @@ function step5(s, ctx, event) {
     round: s.hand,
     scores: Object.fromEntries(s.players.map((p) => [p, s.points[sideOf2(s, p)]])),
     event,
-    done: over,
-    deadline: over ? null : ctx.now + (s.phase === "break" ? BREAK_MS2 : away2 ? 1200 : s.seconds * 1e3)
+    done: over2,
+    deadline: over2 ? null : ctx.now + (s.phase === "break" ? BREAK_MS2 : away2 ? 1200 : s.seconds * 1e3)
   };
 }
 function handOut(s, first) {
@@ -1284,8 +1284,8 @@ function endHand(s) {
   const tally = count(next2.taken, next2.bonus);
   const points = next2.points.map((p, i) => p + tally[i].total);
   const top = Math.max(...points);
-  const over = top >= s.target && points.filter((p) => p === top).length === 1;
-  return log2({ ...next2, tally, points, phase: over ? "done" : "break", starter: (s.starter + 1) % s.players.length }, { kind: "hand", by: next2.sides[points.indexOf(top)][0], points: top });
+  const over2 = top >= s.target && points.filter((p) => p === top).length === 1;
+  return log2({ ...next2, tally, points, phase: over2 ? "done" : "break", starter: (s.starter + 1) % s.players.length }, { kind: "hand", by: next2.sides[points.indexOf(top)][0], points: top });
 }
 function play3(s, by, c) {
   const top = s.pile.at(-1);
@@ -1312,7 +1312,7 @@ function play3(s, by, c) {
 function choose(v, level, rand) {
   const top = v.pile.at(-1);
   const open = v.pile.reduce((a, c) => a + (c >= 0 ? cardPoints(c) : 0.4), 0);
-  const rated = v.mine.map((c) => {
+  const rated2 = v.mine.map((c) => {
     const jack = rankOf(c) === JACK;
     let r = 0;
     if (top !== void 0 && (jack || rankOf(top) === rankOf(c))) {
@@ -1328,7 +1328,7 @@ function choose(v, level, rand) {
     }
     return { c, r: r + rand() * (level === "easy" ? 9 : level === "medium" ? 2.5 : 0.2) };
   });
-  return rated.sort((a, b) => b.r - a.r)[0].c;
+  return rated2.sort((a, b) => b.r - a.r)[0].c;
 }
 var pistiEngine = {
   id: "pisti",
@@ -1467,7 +1467,7 @@ function legalCards(hand, trick, trump, broken) {
   return higher.length > 0 ? higher : trumps;
 }
 function step6(s, ctx, event) {
-  const over = s.phase === "done";
+  const over2 = s.phase === "done";
   const pause = s.trick.length === 0 && s.phase === "play" ? 1500 : 0;
   return {
     state: s,
@@ -1475,8 +1475,8 @@ function step6(s, ctx, event) {
     round: s.hand,
     scores: Object.fromEntries(s.players.map((p) => [p, s.points[sideOf3(s, p)]])),
     event,
-    done: over,
-    deadline: over ? null : ctx.now + (s.phase === "break" ? BREAK_MS3 : away(s, s.turn) ? 1100 + pause : s.seconds * 1e3 + pause)
+    done: over2,
+    deadline: over2 ? null : ctx.now + (s.phase === "break" ? BREAK_MS3 : away(s, s.turn) ? 1100 + pause : s.seconds * 1e3 + pause)
   };
 }
 function begin3(s, ctx) {
@@ -1554,10 +1554,10 @@ function pickCard(v, me, level, rand) {
   const trumpsOut = PACK.filter((x) => suitOf(x) === trump && out(x)).length;
   if (trick.length === 0) {
     const sure = legal.filter(boss);
-    const plain = sure.filter((c) => suitOf(c) !== trump);
+    const plain2 = sure.filter((c) => suitOf(c) !== trump);
     const draw = sure.filter((c) => suitOf(c) === trump);
     if (draw.length > 0 && trumpsOut > 0 && v.high?.by === me) return draw[0];
-    if (plain.length > 0 && (level !== "hard" || trumpsOut === 0 || v.played.filter((c) => suitOf(c) === suitOf(plain[0])).length < 5)) return plain[0];
+    if (plain2.length > 0 && (level !== "hard" || trumpsOut === 0 || v.played.filter((c) => suitOf(c) === suitOf(plain2[0])).length < 5)) return plain2[0];
     const short = [...low].sort((a, b) => v.mine.filter((c) => suitOf(c) === suitOf(a)).length - v.mine.filter((c) => suitOf(c) === suitOf(b)).length || power(a) - power(b));
     return level === "hard" && v.mine.some((c) => suitOf(c) === trump) && suitOf(short[0]) !== trump ? short[0] : low[0];
   }
@@ -1672,6 +1672,919 @@ var batakEngine = {
   }
 };
 
+// src/features/games/games/vampire/engine/engine.ts
+var DEAL_MS = 11e3;
+var DAWN_MS = 8e3;
+var VERDICT_MS = 8e3;
+var SHOT_MS = 15e3;
+var ROLES = ["villager", "vampire", "seer", "doctor", "hunter", "jester"];
+var SAYS = ["accuse", "trust", "villager", "seer", "doctor", "found", "cleared", "quiet", "nonsense", "please"];
+var ABOUT = ["accuse", "trust", "found", "cleared", "quiet"];
+var SAYS_PER_DAY = 6;
+var isCpu2 = (id) => id.startsWith("cpu:");
+var alive = (s) => s.seats.filter((p) => !s.dead[p]);
+var log4 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-60) });
+var played = (s, id) => isCpu2(id) || s.gone.includes(id);
+function rolesFor(n, extra) {
+  const out = Array.from({ length: n <= 6 ? 1 : n <= 9 ? 2 : 3 }, () => "vampire");
+  out.push("seer");
+  if (n >= 5) out.push("doctor");
+  if (extra && n >= 7) out.push("hunter");
+  if (extra && n >= 8) out.push("jester");
+  while (out.length < n) out.push("villager");
+  return out;
+}
+function step7(s, event) {
+  const score = (p) => {
+    if (s.winner === null) return 0;
+    const r = s.roles[p];
+    const won = s.winner === "jester" ? r === "jester" : s.winner === "vampires" ? r === "vampire" : r !== "vampire" && r !== "jester";
+    return (won ? 10 : 0) + (won && !s.dead[p] ? 2 : 0);
+  };
+  return { state: s, phase: s.phase, round: s.day, scores: Object.fromEntries(s.players.map((p) => [p, score(p)])), event, deadline: s.phase === "done" ? null : s.until, done: s.phase === "done" };
+}
+function over(s) {
+  const live = alive(s);
+  const vamps = live.filter((p) => s.roles[p] === "vampire").length;
+  if (vamps === 0) return "village";
+  return vamps >= live.length - vamps ? "vampires" : null;
+}
+var finish3 = (s, winner) => log4({ ...s, winner, phase: "done" }, { kind: "end" });
+var nightTurn = (s, ctx) => log4({ ...s, phase: "night", day: s.day + 1, night: {}, votes: {}, ready: [], hunter: null, until: ctx.now + 3e4 }, { kind: "night" });
+var awake = (s) => alive(s).filter((p) => !played(s, p) && !s.night[p]);
+function mayTarget(s, p, t) {
+  if (s.dead[t] || !s.seats.includes(t)) return false;
+  const r = s.roles[p];
+  if (r === "vampire") return s.roles[t] !== "vampire";
+  if (r === "doctor") return t !== s.guarded;
+  return t !== p;
+}
+function dawn(s0, ctx) {
+  let s = s0;
+  const night = { ...s.night };
+  for (const p of alive(s)) if (!night[p] && played(s, p)) night[p] = pickNight(headOf(s, p), p, "medium", ctx.rand) ?? "";
+  const of = (r) => alive(s).filter((p) => s.roles[p] === r);
+  const tally = /* @__PURE__ */ new Map();
+  for (const p of of("vampire")) if (night[p]) tally.set(night[p], (tally.get(night[p]) ?? 0) + 1);
+  const most = Math.max(0, ...tally.values());
+  const chosen = [...tally].filter(([, n]) => n === most).map(([t]) => t);
+  const victim2 = chosen.length > 0 ? chosen[Math.floor(ctx.rand() * chosen.length)] : null;
+  const doctor = of("doctor")[0];
+  const guard = doctor ? night[doctor] || null : null;
+  const seer = of("seer")[0];
+  const look = seer ? night[seer] : void 0;
+  const bitten = victim2 !== null && victim2 !== guard ? victim2 : null;
+  s = { ...s, night, guarded: guard, seen: look ? { ...s.seen, [look]: s.roles[look] === "vampire" } : s.seen, dead: bitten ? { ...s.dead, [bitten]: "bite" } : s.dead, phase: "dawn", until: ctx.now + DAWN_MS };
+  s = log4(s, { kind: "dawn", target: bitten, ...bitten && s.reveal ? { role: s.roles[bitten] } : {} });
+  const w = over(s);
+  if (w && !(bitten && s.roles[bitten] === "hunter")) return finish3(s, w);
+  return bitten && s.roles[bitten] === "hunter" ? { ...s, hunter: bitten, after: "day" } : s;
+}
+function dayTurn(s0, ctx) {
+  let s = log4({ ...s0, phase: "day", votes: {}, ready: [], said: {}, until: ctx.now + s0.talk * 1e3 }, { kind: "day" });
+  const heads = shuffled(alive(s).filter((p) => played(s, p)), ctx.rand);
+  heads.forEach((p, i) => {
+    if (ctx.rand() < 0.2 && heads.length > 2) return;
+    const x = speak(headOf(s, p), p, "medium", ctx.rand);
+    if (x) s = say(s, p, x.say, x.target ?? null, ctx.now + 3e3 + i * 4200 + ctx.rand() * 2500);
+  });
+  return s;
+}
+function say(s, by, what, target, at) {
+  const weight = what === "found" ? 3 : what === "accuse" ? 1 : what === "quiet" ? 0.5 : what === "trust" ? -0.7 : what === "cleared" ? -2 : 0;
+  const n = log4({ ...s, said: { ...s.said, [by]: (s.said[by] ?? 0) + 1 }, suspicion: target ? { ...s.suspicion, [target]: (s.suspicion[target] ?? 0) + weight } : s.suspicion }, { kind: "say", by, say: what, ...target ? { target } : {}, ...at === void 0 ? {} : { at } });
+  return n;
+}
+var voteTurn = (s, ctx) => log4({ ...s, phase: "vote", votes: {}, ready: [], until: ctx.now + 25e3 }, { kind: "voting" });
+function verdict(s0, ctx) {
+  let s = s0;
+  const votes = { ...s.votes };
+  for (const p of alive(s)) if (votes[p] === void 0) votes[p] = played(s, p) ? pickVote({ ...headOf(s, p), votes }, p, "medium", ctx.rand) : null;
+  const n = /* @__PURE__ */ new Map();
+  for (const t of Object.values(votes)) if (t) n.set(t, (n.get(t) ?? 0) + 1);
+  const most = Math.max(0, ...n.values());
+  const top = [...n].filter(([, x]) => x === most).map(([t]) => t);
+  const skip = Object.values(votes).filter((t) => t === null).length;
+  const out = top.length === 1 && most > skip ? top[0] : null;
+  s = { ...s, votes, voteLog: [...s.voteLog, { day: s.day, votes, out }], dead: out ? { ...s.dead, [out]: "vote" } : s.dead, phase: "verdict", until: ctx.now + VERDICT_MS };
+  s = log4(s, { kind: "verdict", target: out, tie: out === null, ...out && s.reveal ? { role: s.roles[out] } : {} });
+  if (out && s.roles[out] === "jester") return finish3(s, "jester");
+  if (out && s.roles[out] === "hunter") return { ...s, hunter: out, after: "night" };
+  const w = over(s);
+  return w ? finish3(s, w) : s;
+}
+function shoot2(s0, target, ctx) {
+  const by = s0.hunter;
+  let s = { ...s0, hunter: null, dead: target ? { ...s0.dead, [target]: "shot" } : s0.dead };
+  s = log4(s, { kind: "shot", by, target, ...target && s.reveal ? { role: s.roles[target] } : {} });
+  const w = over(s);
+  if (w) return finish3(s, w);
+  return s.after === "day" ? dayTurn(s, ctx) : nightTurn(s, ctx);
+}
+var headOf = (s, p) => vampireEngine.view(s, p);
+var others = (v, me) => v.seats.filter((p) => p !== me && !v.dead[p]);
+function doubt(v, me, p) {
+  if (v.seen[p] === true) return 50;
+  if (v.seen[p] === false) return -20;
+  if (v.role === "vampire") return v.known[p] === "vampire" ? -30 : (v.suspicion[p] ?? 0) * 1.4;
+  let d = v.suspicion[p] ?? 0;
+  for (const x of v.voteLog) {
+    const t = x.votes[p];
+    if (t && v.known[t]) d += v.known[t] === "vampire" ? -1.2 : 0.5;
+    if (t === me) d += 0.8;
+  }
+  return d;
+}
+var rated = (v, me, noise, rand) => others(v, me).map((p) => ({ p, d: doubt(v, me, p) + (rand() - 0.5) * noise })).sort((a, b) => b.d - a.d);
+var NOISE = { easy: 5, medium: 2, hard: 0.8 };
+function pickNight(v, me, level, rand) {
+  const list = rated(v, me, NOISE[level], rand);
+  if (v.role === "vampire") {
+    const mates = Object.values(v.pack);
+    if (mates.length > 0) return mates[0];
+    const seer = v.log.filter((e) => e.kind === "say" && (e.say === "seer" || e.say === "found" || e.say === "cleared")).map((e) => e.by).find((p) => !v.dead[p] && v.known[p] !== "vampire");
+    if (seer && seer !== me && level !== "easy") return seer;
+    return list.filter((x) => v.known[x.p] !== "vampire").at(-1)?.p ?? null;
+  }
+  if (v.role === "doctor") {
+    const seer = v.log.filter((e) => e.kind === "say" && e.say === "seer").map((e) => e.by).find((p) => !v.dead[p] && p !== v.guarded);
+    if (seer) return seer;
+    const may = [me, ...others(v, me)].filter((p) => p !== v.guarded);
+    return rand() < 0.4 && v.guarded !== me ? me : may[Math.floor(rand() * may.length)] ?? null;
+  }
+  if (v.role === "seer") return list.find((x) => v.seen[x.p] === void 0)?.p ?? list[0]?.p ?? null;
+  return list[0]?.p ?? null;
+}
+function speak(v, me, level, rand) {
+  const list = rated(v, me, NOISE[level], rand);
+  if (v.role === "seer") {
+    const bad = Object.keys(v.seen).find((p) => v.seen[p] && !v.dead[p]);
+    if (bad) return { say: "found", target: bad };
+    const good = Object.keys(v.seen).find((p) => !v.seen[p] && !v.dead[p]);
+    if (good && rand() < 0.35 && v.day > 1) return { say: "cleared", target: good };
+  }
+  if ((v.suspicion[me] ?? 0) > 1.5) return { say: rand() < 0.5 ? "nonsense" : v.role === "jester" ? "please" : "villager" };
+  const r = rand();
+  if (v.role === "vampire" && r < 0.12) return { say: "seer" };
+  if (r < 0.62 && list[0]) return { say: r < 0.12 ? "quiet" : "accuse", target: list[0].p };
+  if (r < 0.8 && list.length > 1) return { say: "trust", target: list.at(-1).p };
+  return { say: r < 0.92 ? "villager" : "nonsense" };
+}
+function pickVote(v, me, level, rand) {
+  const n = {};
+  for (const t of Object.values(v.votes)) if (t) n[t] = (n[t] ?? 0) + 1;
+  const list = rated(v, me, NOISE[level], rand).map((x) => ({ p: x.p, d: x.d + (n[x.p] ?? 0) * (level === "easy" ? 0.4 : 0.8) })).sort((a, b) => b.d - a.d);
+  const top = list.find((x) => v.known[x.p] !== "vampire" || v.role !== "vampire");
+  if (!top) return null;
+  return v.day === 1 && top.d < 0.4 && rand() < 0.35 ? null : top.p;
+}
+var vampireEngine = {
+  id: "vampire",
+  init(players, settings, ctx) {
+    const size = Math.min(12, Math.max(players.length, Number(settings.seats) || 0, 5));
+    const cpus = Array.from({ length: size - players.length }, (_, i) => `cpu:${i + 1}`);
+    const seats = shuffled([...players, ...cpus], ctx.rand);
+    const roles = shuffled(rolesFor(size, settings.roles !== "classic"), ctx.rand);
+    const s = {
+      players: [...players],
+      seats,
+      roles: Object.fromEntries(seats.map((p, i) => [p, roles[i]])),
+      dead: {},
+      phase: "deal",
+      day: 0,
+      night: {},
+      seen: {},
+      guarded: null,
+      votes: {},
+      ready: [],
+      said: {},
+      suspicion: {},
+      voteLog: [],
+      hunter: null,
+      after: "day",
+      reveal: settings.reveal !== "off",
+      talk: Number(settings.seconds) || 90,
+      winner: null,
+      until: ctx.now + DEAL_MS,
+      idle: 0,
+      gone: [],
+      log: [],
+      seq: 0
+    };
+    return step7(log4(s, { kind: "deal" }), "DEALT");
+  },
+  act(s0, actor, a, ctx) {
+    const s = { ...s0, idle: 0 };
+    const target = () => {
+      if (typeof a.target !== "string" || !s.seats.includes(a.target)) throw new RuleError("invalid_action");
+      return a.target;
+    };
+    if (a.type === "shoot") {
+      if (s.phase !== "shot" || s.hunter !== actor) throw new RuleError("wrong_phase");
+      const t = a.target === null ? null : target();
+      if (t && (s.dead[t] || t === actor)) throw new RuleError("illegal_move");
+      return step7(shoot2(s, t, ctx), "SHOT");
+    }
+    if (s.dead[actor]) throw new RuleError("not_your_turn");
+    if (a.type === "ready") {
+      if (s.phase !== "deal" && s.phase !== "day") throw new RuleError("wrong_phase");
+      const n = { ...s, ready: s.ready.includes(actor) ? s.ready : [...s.ready, actor] };
+      const all = alive(n).filter((p) => !played(n, p)).every((p) => n.ready.includes(p));
+      if (!all) return step7(n, "READY");
+      const last = n.phase === "day" ? Math.max(0, ...n.log.map((e) => e.kind === "say" ? e.at ?? 0 : 0)) + 1200 : 0;
+      if (last > ctx.now) return step7({ ...n, until: Math.min(n.until, last) }, "READY");
+      return step7(n.phase === "deal" ? nightTurn(n, ctx) : voteTurn(n, ctx), "PHASE");
+    }
+    if (a.type === "night") {
+      if (s.phase !== "night") throw new RuleError("wrong_phase");
+      const t = target();
+      if (!mayTarget(s, actor, t)) throw new RuleError("illegal_move");
+      const n = { ...s, night: { ...s.night, [actor]: t } };
+      return awake(n).length === 0 ? step7(dawn(n, ctx), "DAWN") : step7(n, "NIGHT_MOVE");
+    }
+    if (a.type === "say") {
+      if (s.phase !== "day") throw new RuleError("wrong_phase");
+      if (!SAYS.includes(a.say)) throw new RuleError("invalid_action");
+      if ((s.said[actor] ?? 0) >= SAYS_PER_DAY) throw new RuleError("too_many");
+      const about = ABOUT.includes(a.say);
+      const t = about ? target() : null;
+      if (t && (s.dead[t] || t === actor)) throw new RuleError("illegal_move");
+      return step7(say(s, actor, a.say, t), "SAY");
+    }
+    if (a.type === "vote") {
+      if (s.phase !== "vote") throw new RuleError("wrong_phase");
+      const t = a.target === null ? null : target();
+      if (t && (s.dead[t] || t === actor)) throw new RuleError("illegal_move");
+      const n = log4({ ...s, votes: { ...s.votes, [actor]: t } }, { kind: "vote", by: actor, target: t });
+      const waiting = alive(n).filter((p) => !played(n, p) && n.votes[p] === void 0);
+      return waiting.length === 0 ? step7(verdict(n, ctx), "VERDICT") : step7(n, "VOTE");
+    }
+    throw new RuleError("invalid_action");
+  },
+  timeout(s, ctx) {
+    switch (s.phase) {
+      case "deal":
+        return step7(nightTurn(s, ctx), "PHASE");
+      case "night": {
+        const idle = s.idle + 1;
+        if (idle > 4) return step7({ ...s, idle, phase: "done" }, "ABANDONED");
+        return step7(dawn({ ...s, idle }, ctx), "DAWN");
+      }
+      case "dawn":
+      case "verdict":
+        if (s.hunter) return step7({ ...s, phase: "shot", until: ctx.now + (played(s, s.hunter) ? 3e3 : SHOT_MS) }, "PHASE");
+        return step7(s.phase === "dawn" ? dayTurn(s, ctx) : nightTurn(s, ctx), "PHASE");
+      case "day":
+        return step7(voteTurn(s, ctx), "PHASE");
+      case "vote":
+        return step7(verdict(s, ctx), "VERDICT");
+      default:
+        return step7(shoot2(s, played(s, s.hunter) ? rated(headOf(s, s.hunter), s.hunter, 2, ctx.rand)[0]?.p ?? null : null, ctx), "SHOT");
+    }
+  },
+  /** Whoever leaves is out of the village; their role is shown. */
+  leave(s0, actor, ctx) {
+    let s = { ...s0, gone: [...s0.gone, actor] };
+    if (s.players.every((p) => s.gone.includes(p))) return step7({ ...s, phase: "done" }, "PLAYER_OUT");
+    if (s.dead[actor]) return step7(s, "PLAYER_OUT");
+    s = log4({ ...s, dead: { ...s.dead, [actor]: "left" } }, { kind: "left", by: actor, ...s.reveal ? { role: s.roles[actor] } : {} });
+    const w = over(s);
+    if (w) return step7(finish3(s, w), "PLAYER_OUT");
+    if (s.phase === "night" && awake(s).length === 0) return step7(dawn(s, ctx), "DAWN");
+    if (s.phase === "vote" && alive(s).every((p) => played(s, p) || s.votes[p] !== void 0)) return step7(verdict(s, ctx), "VERDICT");
+    return step7(s, "PLAYER_OUT");
+  },
+  view(s, viewer) {
+    const role = viewer ? s.roles[viewer] ?? null : null;
+    const end = s.phase === "done";
+    const known = {};
+    for (const p of s.seats) if (end || p === viewer || s.dead[p] && s.reveal || role === "vampire" && s.roles[p] === "vampire") known[p] = s.roles[p];
+    const pack = role === "vampire" && s.phase === "night" ? Object.fromEntries(Object.entries(s.night).filter(([p]) => p !== viewer && s.roles[p] === "vampire")) : {};
+    const counts = Object.fromEntries(ROLES.map((r) => [r, Object.values(s.roles).filter((x) => x === r).length]));
+    return {
+      players: s.players,
+      seats: s.seats,
+      role,
+      known,
+      seen: role === "seer" || end ? s.seen : {},
+      dead: s.dead,
+      phase: s.phase,
+      day: s.day,
+      mine: viewer ? s.night[viewer] ?? null : null,
+      pack,
+      guarded: role === "doctor" ? s.guarded : null,
+      votes: s.votes,
+      ready: s.ready,
+      left: viewer ? SAYS_PER_DAY - (s.said[viewer] ?? 0) : 0,
+      counts,
+      voteLog: s.voteLog,
+      hunter: s.phase === "shot" ? s.hunter : null,
+      reveal: s.reveal,
+      talk: s.talk,
+      winner: s.winner,
+      until: s.until,
+      gone: s.gone,
+      suspicion: s.suspicion,
+      log: s.log,
+      seq: s.seq
+    };
+  },
+  think: (raw, _me, _level, rand) => {
+    const p = raw.phase;
+    return p === "day" ? 3500 + rand() * 9e3 : p === "vote" ? 2500 + rand() * 6e3 : p === "deal" ? 1500 : 2500 + rand() * 4e3;
+  },
+  bot(raw, me, level, rand) {
+    const v = raw;
+    if (v.phase === "shot") return v.hunter === me ? { type: "shoot", target: rated(v, me, NOISE[level], rand)[0]?.p ?? null } : null;
+    if (v.dead[me] || v.phase === "done") return null;
+    if (v.phase === "deal") return v.ready.includes(me) ? null : { type: "ready" };
+    if (v.phase === "night") {
+      const t = v.mine ? null : pickNight(v, me, level, rand);
+      return t ? { type: "night", target: t } : null;
+    }
+    if (v.phase === "vote") return v.votes[me] === void 0 ? { type: "vote", target: pickVote(v, me, level, rand) } : null;
+    if (v.phase !== "day" || v.ready.includes(me)) return null;
+    const said = SAYS_PER_DAY - v.left;
+    if (said < 1 || said < 2 && rand() < 0.35) {
+      const x = speak(v, me, level, rand);
+      if (x) return { type: "say", say: x.say, ...x.target ? { target: x.target } : {} };
+    }
+    return { type: "ready" };
+  }
+};
+
+// src/features/games/games/sketch/engine/words.ts
+var LIST = `
+uçak|airplane|1|airplane
+çalar saat|alarm clock|2|alarm clock
+melek|angel|2|angel
+karınca|ant|2|ant
+elma|apple|1|apple
+balta|axe|2|axe
+sırt çantası|backpack|2|backpack
+muz|banana|1|banana
+sepet|basket|2|basket
+yarasa|bat|2|bat
+küvet|bathtub|2|bathtub
+ayı|bear|2|bear
+yatak|bed|1|bed
+arı|bee|2|bee
+bisiklet|bicycle|1|bicycle
+dürbün|binoculars|3|binoculars
+kuş|bird|1|bird
+doğum günü pastası|birthday cake|2|birthday cake
+kitap|book|1|book
+papyon|bow tie|2|bowtie
+ekmek|bread|2|bread
+köprü|bridge|2|bridge
+brokoli|broccoli|2|broccoli
+süpürge|broom|2|broom
+kova|bucket|2|bucket
+otobüs|bus|1|bus
+kelebek|butterfly|1|butterfly
+kaktüs|cactus|1|cactus
+takvim|calendar|3|calendar
+deve|camel|2|camel
+kamera|camera|2|camera
+kamp ateşi|campfire|2|campfire
+mum|candle|1|candle
+top arabası|cannon|3|cannon
+araba|car|1|car
+havuç|carrot|1|carrot
+kale|castle|2|castle
+kedi|cat|1|cat
+sandalye|chair|1|chair
+kilise|church|2|church
+bulut|cloud|1|cloud
+fincan|cup|1|cup
+pusula|compass|3|compass
+bilgisayar|computer|1|computer
+kurabiye|cookie|2|cookie
+kanepe|couch|2|couch
+inek|cow|2|cow
+yengeç|crab|2|crab
+timsah|crocodile|2|crocodile
+taç|crown|1|crown
+elmas|diamond|1|diamond
+köpek|dog|1|dog
+yunus|dolphin|2|dolphin
+kapı|door|1|door
+davul|drums|2|drums
+ördek|duck|2|duck
+halter|dumbbell|3|dumbbell
+kulak|ear|1|ear
+fil|elephant|1|elephant
+zarf|envelope|1|envelope
+göz|eye|1|eye
+gözlük|glasses|1|eyeglasses
+vantilatör|fan|2|fan
+tüy|feather|2|feather
+şömine|fireplace|3|fireplace
+itfaiye arabası|fire truck|3|firetruck
+balık|fish|1|fish
+flamingo|flamingo|2|flamingo
+el feneri|flashlight|3|flashlight
+çiçek|flower|1|flower
+uçan daire|flying saucer|2|flying saucer
+çatal|fork|1|fork
+kurbağa|frog|2|frog
+tava|frying pan|2|frying pan
+zürafa|giraffe|1|giraffe
+üzüm|grapes|1|grapes
+gitar|guitar|1|guitar
+hamburger|hamburger|1|hamburger
+çekiç|hammer|2|hammer
+el|hand|1|hand
+arp|harp|3|harp
+şapka|hat|1|hat
+kulaklık|headphones|2|headphones
+kirpi|hedgehog|2|hedgehog
+helikopter|helicopter|2|helicopter
+at|horse|2|horse
+sıcak hava balonu|hot air balloon|2|hot air balloon
+kum saati|hourglass|2|hourglass
+ev|house|1|house
+dondurma|ice cream|1|ice cream
+kanguru|kangaroo|2|kangaroo
+anahtar|key|1|key
+bıçak|knife|1|knife
+merdiven|ladder|1|ladder
+yaprak|leaf|1|leaf
+ampul|light bulb|1|light bulb
+deniz feneri|lighthouse|2|lighthouse
+şimşek|lightning|1|lightning
+aslan|lion|1|lion
+ruj|lipstick|2|lipstick
+istakoz|lobster|3|lobster
+lolipop|lollipop|1|lollipop
+megafon|megaphone|3|megaphone
+deniz kızı|mermaid|2|mermaid
+mikrofon|microphone|2|microphone
+maymun|monkey|2|monkey
+ay|moon|1|moon
+sivrisinek|mosquito|3|mosquito
+motosiklet|motorbike|2|motorbike
+dağ|mountain|1|mountain
+fare|mouse|2|mouse
+bıyık|moustache|1|moustache
+mantar|mushroom|1|mushroom
+kolye|necklace|2|necklace
+ahtapot|octopus|1|octopus
+soğan|onion|2|onion
+baykuş|owl|2|owl
+palmiye|palm tree|1|palm tree
+panda|panda|2|panda
+paraşüt|parachute|2|parachute
+papağan|parrot|2|parrot
+armut|pear|1|pear
+kurşun kalem|pencil|1|pencil
+penguen|penguin|1|penguin
+piyano|piano|2|piano
+domuz|pig|1|pig
+ananas|pineapple|1|pineapple
+pizza|pizza|1|pizza
+polis arabası|police car|2|police car
+patates|potato|3|potato
+tavşan|rabbit|1|rabbit
+radyo|radio|3|radio
+yağmur|rain|1|rain
+gökkuşağı|rainbow|1|rainbow
+gergedan|rhinoceros|2|rhinoceros
+lunapark treni|roller coaster|3|roller coaster
+yelkenli|sailboat|1|sailboat
+testere|saw|2|saw
+saksafon|saxophone|3|saxophone
+makas|scissors|1|scissors
+akrep|scorpion|2|scorpion
+tornavida|screwdriver|3|screwdriver
+tahterevalli|seesaw|3|see saw
+kaplumbağa|turtle|1|sea turtle
+köpek balığı|shark|2|shark
+koyun|sheep|2|sheep
+ayakkabı|shoe|1|shoe
+kürek|shovel|2|shovel
+kaykay|skateboard|1|skateboard
+kafatası|skull|2|skull
+gökdelen|skyscraper|2|skyscraper
+salyangoz|snail|1|snail
+yılan|snake|1|snake
+kar tanesi|snowflake|1|snowflake
+kardan adam|snowman|1|snowman
+futbol topu|soccer ball|1|soccer ball
+çorap|sock|1|sock
+örümcek|spider|1|spider
+kaşık|spoon|1|spoon
+sincap|squirrel|2|squirrel
+yıldız|star|1|star
+trafik lambası|traffic light|1|traffic light
+çilek|strawberry|1|strawberry
+denizaltı|submarine|2|submarine
+bavul|suitcase|2|suitcase
+güneş|sun|1|sun
+kuğu|swan|2|swan
+salıncak|swing|2|swing set
+kılıç|sword|1|sword
+şırınga|syringe|3|syringe
+masa|table|1|table
+çaydanlık|teapot|2|teapot
+oyuncak ayı|teddy bear|2|teddy-bear
+telefon|telephone|1|telephone
+televizyon|television|1|television
+çadır|tent|1|tent
+Eyfel Kulesi|Eiffel Tower|1|The Eiffel Tower
+kaplan|tiger|2|tiger
+diş|tooth|1|tooth
+diş fırçası|toothbrush|1|toothbrush
+hortum|tornado|2|tornado
+traktör|tractor|2|tractor
+tren|train|1|train
+ağaç|tree|1|tree
+kamyon|truck|2|truck
+trompet|trumpet|2|trumpet
+şemsiye|umbrella|1|umbrella
+vazo|vase|2|vase
+keman|violin|2|violin
+çamaşır makinesi|washing machine|2|washing machine
+karpuz|watermelon|1|watermelon
+balina|whale|1|whale
+yel değirmeni|windmill|2|windmill
+kol saati|wristwatch|1|wristwatch
+zebra|zebra|2|zebra
+astronot|astronaut|2|
+roket|rocket|1|
+robot|robot|1|
+korsan|pirate|2|
+hazine sandığı|treasure chest|2|
+hazine haritası|treasure map|3|
+kral|king|2|
+cadı|witch|2|
+hayalet|ghost|1|
+vampir|vampire|2|
+ejderha|dragon|2|
+tek boynuzlu at|unicorn|2|
+dinozor|dinosaur|2|
+mumya|mummy|3|
+piramit|pyramid|1|
+volkan|volcano|2|
+ada|island|1|
+çöl|desert|3|
+şelale|waterfall|2|
+orman|forest|2|
+gölge|shadow|3|
+yansıma|reflection|3|
+yer çekimi|gravity|3|
+rüzgâr|wind|3|
+gece|night|2|
+sabah|morning|3|
+kış|winter|2|
+yaz tatili|summer holiday|3|
+piknik|picnic|3|
+düğün|wedding|3|
+futbolcu|footballer|2|
+kaleci|goalkeeper|3|
+hakem|referee|3|
+basketbol|basketball|1|
+yüzücü|swimmer|2|
+balıkçı|fisherman|2|
+aşçı|cook|2|
+doktor|doctor|2|
+öğretmen|teacher|3|
+itfaiyeci|firefighter|3|
+berber|barber|3|
+postacı|postman|3|
+çiftçi|farmer|3|
+dedektif|detective|3|
+sihirbaz|magician|2|
+palyaço|clown|2|
+dansçı|dancer|2|
+bebek|baby|2|
+dede|grandfather|3|
+ikizler|twins|3|
+kalp|heart|1|
+gülen yüz|smiley face|1|
+kum kalesi|sandcastle|2|
+simit|sesame ring|2|
+çay bardağı|tea glass|2|
+kebap|kebab|3|
+baklava|baklava|3|
+yumurta|egg|1|
+peynir|cheese|2|
+patlamış mısır|popcorn|2|
+makarna|pasta|3|
+sosis|sausage|2|
+limon|lemon|2|
+kiraz|cherry|1|
+patlıcan|aubergine|2|
+buzdolabı|fridge|2|
+ütü|iron|3|
+ayna|mirror|2|
+perde|curtain|3|
+halı|carpet|3|
+yastık|pillow|2|
+battaniye|blanket|3|
+sabun|soap|3|
+duş|shower|2|
+musluk|tap|2|
+kilit|lock|2|
+zincir|chain|2|
+çivi|nail|2|
+mıknatıs|magnet|2|
+pil|battery|2|
+kumanda|remote control|2|
+çöp kutusu|bin|2|
+hediye|present|1|
+balon|balloon|1|
+uçurtma|kite|1|
+satranç|chess|2|
+yapboz|puzzle|2|
+zar|dice|1|
+oyun kolu|gamepad|2|
+bayrak|flag|1|
+madalya|medal|2|
+kupa|trophy|2|
+köy|village|3|
+havaalanı|airport|3|
+hastane|hospital|2|
+okul|school|2|
+cami|mosque|2|
+stadyum|stadium|3|
+tünel|tunnel|2|
+otoyol|motorway|3|
+ceza|penalty|3|
+rüya|dream|3|
+düşünce|thought|3|
+kahkaha|laughter|3|
+gözyaşı|tear|2|
+uyku|sleep|2|
+diş ağrısı|toothache|3|
+alarm|alarm|3|
+patlama|explosion|3|
+kovboy|cowboy|2|
+kılıç balığı|swordfish|3|
+deniz atı|seahorse|2|
+denizanası|jellyfish|2|
+deniz yıldızı|starfish|1|
+tavuk|chicken|2|
+horoz|rooster|3|
+kurt|wolf|3|
+tilki|fox|2|
+geyik|deer|2|
+hamsi|anchovy|3|
+uğur böceği|ladybird|2|
+tırtıl|caterpillar|1|
+örümcek ağı|spider web|1|
+mızrak|spear|3|
+kalkan|shield|2|
+ok ve yay|bow and arrow|2|
+mancınık|catapult|3|
+bomba|bomb|1|
+boğaz köprüsü|suspension bridge|3|
+vapur|ferry|2|
+tramvay|tram|3|
+teleferik|cable car|3|
+kepçe|digger|3|
+ambulans|ambulance|2|
+taksi|taxi|2|
+kask|helmet|2|
+eldiven|glove|2|
+atkı|scarf|2|
+çizme|boot|2|
+etek|skirt|2|
+pantolon|trousers|2|
+düğme|button|2|
+iğne iplik|needle and thread|3|
+fotoğraf|photograph|3|
+gazete|newspaper|3|
+mektup|letter|3|
+defter|notebook|3|
+cetvel|ruler|2|
+silgi|eraser|3|
+boya fırçası|paintbrush|2|
+teleskop|telescope|3|
+mikroskop|microscope|3|
+gezegen|planet|2|
+kuyruklu yıldız|comet|3|
+uydu|satellite|3|
+uzaylı|alien|1|
+`;
+var WORDS = LIST.trim().split("\n").map((line) => {
+  const [tr, en, level, art] = line.split("|");
+  return { tr, en, level: Number(level), ...art ? { art } : {} };
+});
+
+// src/features/games/games/sketch/engine/engine.ts
+var PICK_MS = 15e3;
+var REVEAL_MS = 7e3;
+var MAX_GUESS = 32;
+var letters = (s) => [...s].map((c, i) => c === " " ? -1 : i).filter((i) => i >= 0);
+var wordOf = (i, lang) => WORDS[i][lang];
+function plain(raw) {
+  return raw.toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ğ/g, "g").replace(/ç/g, "c").replace(/ö/g, "o").replace(/ü/g, "u").replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u").normalize("NFD").replace(/[^a-z0-9]/g, "");
+}
+function nearly(a, b) {
+  if (a === b || Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 3) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  let j = 0;
+  while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j += 1;
+  const x = a.slice(i, a.length - j);
+  const y = b.slice(i, b.length - j);
+  return x.length <= 1 && y.length <= 1 || x.length === 2 && y.length === 2 && x[0] === y[1] && x[1] === y[0];
+}
+var log5 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-40) });
+var here = (s) => s.players.filter((p) => !s.gone.includes(p));
+function step8(s, ctx, event) {
+  const hintAt = s.hints < 2 ? s.from + (s.until - s.from) * (s.hints === 0 ? 0.45 : 0.72) : s.until;
+  return {
+    state: s,
+    phase: s.phase,
+    round: s.lap,
+    scores: { ...s.points },
+    event,
+    done: s.phase === "done",
+    deadline: s.phase === "done" ? null : s.phase === "pick" ? s.until : s.phase === "reveal" ? s.until : Math.min(s.until, Math.max(hintAt, ctx.now + 1))
+  };
+}
+function offer(s, ctx) {
+  const free = WORDS.map((w, i) => ({ w, i })).filter(({ i }) => !s.used.includes(i));
+  const take = (n, ok) => shuffled(free.filter(ok), ctx.rand).slice(0, n).map((x) => x.i);
+  if (s.level === "easy") return take(3, ({ w }) => w.level === 1);
+  if (s.level === "hard") return [...take(1, ({ w }) => w.level === 2 && !!w.art), ...take(2, ({ w }) => w.level === 3)];
+  return [1, 2, 3].flatMap((l) => take(1, ({ w }) => w.level === l && (l === 3 || !!w.art)));
+}
+function turn(s, ctx) {
+  let { at, lap } = s;
+  for (let i = 0; i <= s.order.length; i += 1) {
+    at += 1;
+    if (at >= s.order.length) {
+      at = 0;
+      lap += 1;
+    }
+    if (lap > s.laps) return { ...s, phase: "done" };
+    if (!s.gone.includes(s.order[at])) break;
+  }
+  const n = { ...s, at, lap, drawer: s.order[at], phase: "pick", word: null, open: [], hints: 0, solved: [], likes: [], from: ctx.now, until: ctx.now + PICK_MS };
+  return log5({ ...n, options: offer(n, ctx) }, { kind: "turn", by: n.drawer });
+}
+function choose2(s, i, ctx) {
+  const word = s.options[i];
+  return log5({ ...s, word, used: [...s.used, word].slice(-150), phase: "draw", from: ctx.now, until: ctx.now + s.seconds * 1e3 }, { kind: "word", by: s.drawer });
+}
+function reveal(s, ctx) {
+  const others2 = here(s).filter((p) => p !== s.drawer).length;
+  const mine = s.solved.length === 0 || s.gone.includes(s.drawer) ? 0 : Math.round(s.solved.reduce((a, x) => a + 100 + 150 * x.left, 0) / Math.max(1, others2, s.solved.length) / 5) * 5;
+  const gains = Object.fromEntries(s.solved.map((x) => [x.by, x.points]));
+  if (mine > 0) gains[s.drawer] = mine;
+  const points = { ...s.points, [s.drawer]: s.points[s.drawer] + mine };
+  const n = { ...s, points, phase: "reveal", until: ctx.now + REVEAL_MS, silent: s.solved.length > 0 || s.log.some((e) => e.kind === "guess") ? 0 : s.silent + 1, history: [...s.history, { by: s.drawer, word: wordOf(s.word, s.lang), gains, likes: s.likes.length }] };
+  return log5(n, { kind: "reveal", by: s.drawer, text: wordOf(s.word, s.lang), points: mine });
+}
+var allFound = (s) => here(s).every((p) => p === s.drawer || s.solved.some((x) => x.by === p));
+var sketchEngine = {
+  id: "sketch",
+  init(players, settings, ctx) {
+    const s = {
+      players: [...players],
+      order: shuffled(players, ctx.rand),
+      lang: settings.lang === "en" ? "en" : "tr",
+      level: String(settings.words ?? "mixed"),
+      laps: Number(settings.rounds) || 2,
+      lap: 1,
+      at: -1,
+      drawer: players[0],
+      phase: "pick",
+      seconds: Number(settings.seconds) || 80,
+      options: [],
+      word: null,
+      open: [],
+      hints: 0,
+      from: ctx.now,
+      until: ctx.now,
+      solved: [],
+      likes: [],
+      points: Object.fromEntries(players.map((p) => [p, 0])),
+      used: [],
+      gone: [],
+      history: [],
+      silent: 0,
+      log: [],
+      seq: 0
+    };
+    return step8(turn(s, ctx), ctx, "TURN");
+  },
+  act(s, actor, a, ctx) {
+    if (a.type === "pick") {
+      if (s.phase !== "pick") throw new RuleError("wrong_phase");
+      if (actor !== s.drawer) throw new RuleError("not_your_turn");
+      return step8(choose2(s, int(a.index, 0, s.options.length - 1), ctx), ctx, "WORD");
+    }
+    if (a.type === "like") {
+      if (s.phase === "pick" || s.phase === "done" || actor === s.drawer) throw new RuleError("wrong_phase");
+      if (s.likes.includes(actor)) throw new RuleError("duplicate");
+      return step8(log5({ ...s, likes: [...s.likes, actor] }, { kind: "like", by: actor }), ctx, "LIKE");
+    }
+    if (a.type !== "guess") throw new RuleError("invalid_action");
+    if (s.phase !== "draw") throw new RuleError("wrong_phase");
+    if (actor === s.drawer || s.solved.some((x) => x.by === actor)) throw new RuleError("not_your_turn");
+    if (typeof a.text !== "string") throw new RuleError("invalid_action");
+    const text = a.text.replace(/\s+/g, " ").trim().slice(0, MAX_GUESS);
+    const mine = plain(text);
+    if (mine.length === 0) throw new RuleError("invalid_action");
+    const word = plain(wordOf(s.word, s.lang));
+    if (mine !== word) return step8(log5(s, nearly(mine, word) ? { kind: "close", by: actor, text } : { kind: "guess", by: actor, text }), ctx, "GUESS");
+    const left = Math.max(0, (s.until - ctx.now) / (s.until - s.from));
+    const points = Math.round((50 + 200 * left + (s.solved.length === 0 ? 30 : 0)) / 5) * 5;
+    let n = log5({ ...s, solved: [...s.solved, { by: actor, points, left }], points: { ...s.points, [actor]: s.points[actor] + points } }, { kind: "solved", by: actor, points, place: s.solved.length + 1 });
+    if (allFound(n)) n = reveal(n, ctx);
+    return step8(n, ctx, "SOLVED");
+  },
+  timeout(s, ctx) {
+    if (s.phase === "pick") return step8(choose2(s, 0, ctx), ctx, "WORD");
+    if (s.phase === "reveal") {
+      if (s.silent > s.order.length) return step8({ ...s, phase: "done" }, ctx, "ABANDONED");
+      const n = turn(s, ctx);
+      return step8(n, ctx, n.phase === "done" ? "FINISHED" : "TURN");
+    }
+    if (s.hints >= 2 || ctx.now >= s.until) return step8(reveal(s, ctx), ctx, "REVEAL");
+    const all = letters(wordOf(s.word, s.lang));
+    const hidden = all.filter((i) => !s.open.includes(i));
+    const open = s.open.length + 1 <= Math.floor(all.length / 2) ? [...s.open, hidden[Math.floor(ctx.rand() * hidden.length)]] : s.open;
+    return step8({ ...s, hints: s.hints + 1, open }, ctx, "HINT");
+  },
+  leave(s, actor, ctx) {
+    const n = { ...s, gone: [...s.gone, actor] };
+    if (here(n).length < 2) return step8({ ...n, phase: "done" }, ctx, "PLAYER_OUT");
+    if (n.phase === "pick" && n.drawer === actor) return step8(turn(n, ctx), ctx, "TURN");
+    if (n.phase === "draw" && (n.drawer === actor || allFound(n))) return step8(reveal(n, ctx), ctx, "REVEAL");
+    return step8(n, ctx, "PLAYER_OUT");
+  },
+  view(s, viewer) {
+    const word = s.word === null ? "" : wordOf(s.word, s.lang);
+    const knows = s.phase === "reveal" || s.phase === "done" || viewer !== null && (viewer === s.drawer || s.solved.some((x) => x.by === viewer));
+    return {
+      players: s.players,
+      order: s.order,
+      lang: s.lang,
+      laps: s.laps,
+      lap: Math.min(s.lap, s.laps),
+      turn: s.history.length + (s.phase === "reveal" || s.phase === "done" ? 0 : 1),
+      drawer: s.drawer,
+      phase: s.phase,
+      seconds: s.seconds,
+      until: s.until,
+      options: s.phase === "pick" && viewer === s.drawer ? s.options.map((i) => ({ text: wordOf(i, s.lang), level: WORDS[i].level })) : null,
+      word: s.word !== null && knows ? word : null,
+      mask: [...word].map((c, i) => c === " " ? " " : s.open.includes(i) || s.phase === "reveal" ? c : "_").join(""),
+      solved: s.solved.map(({ by, points }) => ({ by, points })),
+      likes: s.likes,
+      points: s.points,
+      gone: s.gone,
+      history: s.history,
+      art: s.word !== null && s.drawer.startsWith("bot-") ? WORDS[s.word].art ?? null : null,
+      // How close somebody is stays between them and the referee.
+      log: s.log.map((e) => e.kind === "close" && e.by !== viewer ? { seq: e.seq, kind: "close", by: e.by } : e),
+      seq: s.seq
+    };
+  },
+  think: (raw, me, level, rand) => {
+    const v = raw;
+    if (v.phase === "pick") return 1800 + rand() * 1500;
+    const base = level === "easy" ? 9e3 : level === "medium" ? 6e3 : 3800;
+    return base * (0.7 + rand() * 0.8) + (v.log.at(-1)?.by === me ? 1500 : 0);
+  },
+  bot(raw, me, level, rand) {
+    const v = raw;
+    if (v.phase === "pick") {
+      if (v.drawer !== me) return null;
+      const drawable = v.options.map((o, index2) => ({ index: index2, art: WORDS.find((w) => w[v.lang] === o.text)?.art })).filter((x) => x.art);
+      const from = drawable.length > 0 ? drawable : v.options.map((_, index2) => ({ index: index2 }));
+      return { type: "pick", index: from[Math.floor(rand() * from.length)].index };
+    }
+    if (v.phase !== "draw" || v.drawer === me || v.solved.some((x) => x.by === me)) return null;
+    const list = fits2(v, new Set(v.log.filter((e) => e.text).map((e) => plain(e.text))));
+    const seen = eyes.look?.() ?? null;
+    if (seen && seen.length === 0) return null;
+    const word = (seen && !(level === "easy" && rand() < 0.45) ? bestOf(list, seen, level, rand) : null) ?? list[Math.floor(rand() * list.length)];
+    return word === void 0 ? null : { type: "guess", text: WORDS[word][v.lang] };
+  }
+};
+function fits2(v, tried) {
+  const out = [];
+  WORDS.forEach((w, i) => {
+    const s = w[v.lang];
+    if (s.length === v.mask.length && [...s].every((c, k) => v.mask[k] === "_" ? c !== " " : v.mask[k] === c) && !tried.has(plain(s))) out.push(i);
+  });
+  return out;
+}
+var eyes = { look: null };
+function bestOf(list, seen, level, rand) {
+  const p = new Map(seen.map((x) => [x.art, x.p]));
+  const rated2 = list.map((i) => ({ i, p: p.get(WORDS[i].art ?? "") ?? 0 })).filter((x) => x.p > (level === "hard" ? 0.015 : 0.03)).sort((a, b) => b.p - a.p);
+  if (rated2.length === 0) return null;
+  const k = level === "hard" ? 0 : Math.floor(rand() * rand() * Math.min(rated2.length, level === "medium" ? 3 : 5));
+  return rated2[k].i;
+}
+
 // src/features/games/games/ludo/engine/engine.ts
 var TRACK = 40;
 var HOME = 4;
@@ -1717,23 +2630,23 @@ function scores2(s) {
     return [p, run + (place >= 0 ? (s.players.length - place) * 100 : 0)];
   }));
 }
-var log4 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-14) });
-function step7(s, ctx, event) {
-  const over = racing(s).length <= 1;
+var log6 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-14) });
+function step9(s, ctx, event) {
+  const over2 = racing(s).length <= 1;
   return {
     state: s,
-    phase: over ? "done" : s.dice === null ? "roll" : "move",
-    deadline: over ? null : ctx.now + s.seconds * 1e3,
+    phase: over2 ? "done" : s.dice === null ? "roll" : "move",
+    deadline: over2 ? null : ctx.now + s.seconds * 1e3,
     round: s.seq,
     scores: scores2(s),
     event,
-    done: over
+    done: over2
   };
 }
 var pass2 = (s) => ({ ...s, turn: nextPlayer(s), dice: null, tries: 0 });
 function roll2(s, ctx) {
   const value = die(ctx.rand);
-  const rolled = log4(s, { kind: "roll", by: s.turn, value });
+  const rolled = log6(s, { kind: "roll", by: s.turn, value });
   if (legalMoves2(rolled, s.turn, value).length > 0) return { ...rolled, dice: value };
   const mine = s.pawns[s.turn] ?? [];
   const stuck = mine.every((p, i) => p === YARD || p >= TRACK && ![1, 2, 3].some((d) => legalMoves2(s, s.turn, d).includes(i)));
@@ -1749,8 +2662,8 @@ function move(s, pawn) {
   const hit = victim(s, by, to);
   const pawns = { ...s.pawns, [by]: s.pawns[by].map((p, i) => i === pawn ? to : p) };
   if (hit) pawns[hit.player] = pawns[hit.player].map((p, i) => i === hit.pawn ? YARD : p);
-  let next2 = log4({ ...s, pawns, dice: null, tries: 0 }, { kind: "move", by, value: dice, pawn, from, to, ...hit ? { hit } : {} });
-  if (pawns[by].every((p) => p >= TRACK)) next2 = log4({ ...next2, finished: [...next2.finished, by] }, { kind: "finish", by, value: next2.finished.length + 1 });
+  let next2 = log6({ ...s, pawns, dice: null, tries: 0 }, { kind: "move", by, value: dice, pawn, from, to, ...hit ? { hit } : {} });
+  if (pawns[by].every((p) => p >= TRACK)) next2 = log6({ ...next2, finished: [...next2.finished, by] }, { kind: "finish", by, value: next2.finished.length + 1 });
   if (dice === 6 && !next2.finished.includes(by)) return next2;
   return pass2(next2);
 }
@@ -1800,33 +2713,33 @@ var ludoEngine = {
       log: [],
       seq: 0
     };
-    return step7(s, ctx, "DEALT");
+    return step9(s, ctx, "DEALT");
   },
   act(s, actor, a, ctx) {
     if (s.turn !== actor) throw new RuleError("not_your_turn");
-    const awake = { ...s, idle: 0 };
+    const awake2 = { ...s, idle: 0 };
     if (a.type === "roll") {
       if (s.dice !== null) throw new RuleError("wrong_phase");
-      return step7(roll2(awake, ctx), ctx, "ROLLED");
+      return step9(roll2(awake2, ctx), ctx, "ROLLED");
     }
     if (a.type === "move") {
       if (s.dice === null) throw new RuleError("wrong_phase");
       const pawn = int(a.pawn, 0, 3);
       if (!legalMoves2(s, actor, s.dice).includes(pawn)) throw new RuleError("illegal_move");
-      return step7(move(awake, pawn), ctx, "MOVED");
+      return step9(move(awake2, pawn), ctx, "MOVED");
     }
     throw new RuleError("invalid_action");
   },
   timeout(s, ctx) {
     const idle = s.idle + 1;
-    if (idle > IDLE_ROUNDS * 2 * racing(s).length) return { ...step7({ ...s, idle }, ctx, "ABANDONED"), phase: "done", deadline: null, done: true };
+    if (idle > IDLE_ROUNDS * 2 * racing(s).length) return { ...step9({ ...s, idle }, ctx, "ABANDONED"), phase: "done", deadline: null, done: true };
     let next2 = { ...s, idle };
     if (next2.dice === null) next2 = roll2(next2, ctx);
     if (next2.dice !== null && next2.turn === s.turn) {
       const best = legalMoves2(next2, next2.turn, next2.dice).sort((x, y) => rateMove(next2, next2.turn, y, next2.dice) - rateMove(next2, next2.turn, x, next2.dice))[0];
       next2 = move(next2, best);
     }
-    return step7(next2, ctx, "TURN_TIMEOUT");
+    return step9(next2, ctx, "TURN_TIMEOUT");
   },
   leave(s, actor, ctx) {
     const gone = [...s.gone, actor];
@@ -1835,11 +2748,11 @@ var ludoEngine = {
       const last = racing(next2)[0];
       next2 = { ...next2, finished: [...next2.finished, last] };
     } else if (next2.turn === actor) next2 = pass2(next2);
-    return step7(next2, ctx, "PLAYER_OUT");
+    return step9(next2, ctx, "PLAYER_OUT");
   },
   view(s) {
-    const { players, color, pawns, seconds, turn, dice, finished, seq, gone } = s;
-    return { players, color, pawns, seconds, turn, dice, finished, seq, gone, log: s.log, moves: dice === null ? [] : legalMoves2(s, turn, dice) };
+    const { players, color, pawns, seconds, turn: turn2, dice, finished, seq, gone } = s;
+    return { players, color, pawns, seconds, turn: turn2, dice, finished, seq, gone, log: s.log, moves: dice === null ? [] : legalMoves2(s, turn2, dice) };
   },
   bot(raw, me, level, rand) {
     const v = raw;
@@ -1847,14 +2760,14 @@ var ludoEngine = {
     if (v.dice === null) return { type: "roll" };
     if (v.moves.length === 0) return null;
     const noise = level === "easy" ? 60 : level === "medium" ? 12 : 0;
-    const rated = v.moves.map((pawn) => ({ pawn, v: rateMove(v, me, pawn, v.dice) + rand() * noise }));
-    rated.sort((x, y) => y.v - x.v);
-    return { type: "move", pawn: rated[0].pawn };
+    const rated2 = v.moves.map((pawn) => ({ pawn, v: rateMove(v, me, pawn, v.dice) + rand() * noise }));
+    rated2.sort((x, y) => y.v - x.v);
+    return { type: "move", pawn: rated2[0].pawn };
   }
 };
 
 // src/features/games/games/referees.ts
-var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine];
+var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine];
 var BY_ID = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
 var refereeGame = (id) => BY_ID.get(id) ?? null;
 
@@ -1863,15 +2776,15 @@ var MAX_OVERDUE = 60;
 function referee(game, match, move2, ctx) {
   const settings = match.state.settings ?? {};
   const gone = [...match.state.gone ?? []];
-  let step8 = null;
+  let step10 = null;
   let changed = false;
   const take = (s2) => {
-    step8 = s2;
+    step10 = s2;
     changed = true;
   };
   if (match.state.engine === void 0) take(game.init(match.players, settings, ctx));
-  else step8 = { state: match.state.engine, phase: match.phase, deadline: match.deadline, round: match.round, scores: match.state.scores ?? {}, event: "STATE_CHANGED" };
-  const current = () => step8;
+  else step10 = { state: match.state.engine, phase: match.phase, deadline: match.deadline, round: match.round, scores: match.state.scores ?? {}, event: "STATE_CHANGED" };
+  const current = () => step10;
   for (const p of match.players) {
     if (current().done) break;
     if (match.active.includes(p) || gone.includes(p)) continue;

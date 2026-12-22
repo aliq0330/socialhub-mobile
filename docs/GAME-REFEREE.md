@@ -21,6 +21,13 @@ interface `RefereeGame` in `referee/types.ts`) that is run in three places:
 A call without an action is a **tick**: when a deadline has passed, any phone in the room may ask the referee to go on (`useGameRoom`, spread out by seat).
 The function checks the deadline by the server's clock, so an early tick does nothing.
 
+## Empty chairs and live pictures
+- `cpu:n` ids inside a state are chairs played by the engine itself (Batak, Vampir Köylü): the engine moves them on `timeout`, so any phone's tick keeps them going.
+- **Live drawing (Çiz ve Tahmin Et):** the lines never go through the referee. The one who draws broadcasts on the private topic `game:<room>:draw:<their id>`
+  (`gamesService.drawing`; policy `can_use_draw_topic`: only that person sends, only the room receives), in packets of new points every 110 ms and the whole sheet every
+  4 s for late joiners and lost packets. `view/ink.ts` checks everything that arrives. The word, the guesses and the points are the referee's alone.
+- Against the computer the phone looks at the drawing with a small network (`view/recognise.ts`, trained by `tools/games/sketch/`); nothing is sent anywhere.
+
 ## A new game
 1. `engine/engine.ts` with `init, act, timeout, leave, view, bot`; tests with `seeded`, `makeMatch`, `playOut` (`referee/__tests__/support.ts`).
 2. One line in `games/referees.ts`, `definition.ts` with `referee: true`, one line in `games/definitions.ts`.

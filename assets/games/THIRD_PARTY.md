@@ -8,6 +8,7 @@
 | `textures/velvet*.jpg` | Velvet (colour, normal) | Poly Haven `velour_velvet`, https://polyhaven.com/a/velour_velvet | CC0 1.0 |
 | `textures/oak*.jpg` | Wooden table (colour, normal) | Poly Haven `wood_table_001`, https://polyhaven.com/a/wood_table_001 | CC0 1.0 |
 | `chess/chess.glb`, `chess/*.jpg` | Chess set: six pieces, marble board (mesh, colour, normal) | Poly Haven `chess_set`, https://polyhaven.com/a/chess_set, made smaller by `tools/games/build_chess.py` | CC0 1.0 |
+| `sketch/doodles.json`, `sketch/net.json` | Drawings of the computer in Çiz ve Tahmin Et (4 per word, chosen and packed), and the small network trained on such drawings by `tools/games/sketch/` | "The Quick, Draw! Dataset" by Google, https://github.com/googlecreativelab/quickdraw-dataset (changed: selected, scaled, packed) | CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ |
 
 The pictures are made smaller by `tools/games/build_textures.py`. Dice, pawns, checkers and the other boards of the 3D games are modelled in code; playing cards are drawn in code.
-CC0 asks for no credit; the sources are written down so that every file can be traced (RULES.md M, J.13).
+CC BY asks for credit: the exhibition after a match names the source (`arcade.sketch.credit`). CC0 asks for no credit; the sources are written down so that every file can be traced (RULES.md M, J.13).

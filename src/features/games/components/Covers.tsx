@@ -18,6 +18,8 @@ export function gameCover(gameId: string, colors: ColorPalette): { color: string
     chess: { color: colors.covers.chess, icon: 'trophy' },
     backgammon: { color: colors.covers.backgammon, icon: 'dice' },
     pisti: { color: colors.covers.pisti, icon: 'copy' },
+    vampire: { color: colors.covers.vampire, icon: 'moon' },
+    sketch: { color: colors.covers.sketch, icon: 'pen' },
     batak: { color: colors.covers.batak, icon: 'heart' },
     nightfall: { color: colors.covers.nightfall, icon: 'shield' },
   };
