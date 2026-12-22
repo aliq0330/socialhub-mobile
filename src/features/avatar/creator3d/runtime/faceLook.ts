@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
-import { faceDeform, faceLookKey, faceShaderParams, faceTargets, faceValue, type FaceLook } from '../engine/face';
-import type { FaceLandmarks } from '../engine/faceLandmarks';
+import { lidHeight } from '../engine/blink';
+import { faceDeform, faceLookKey, faceShaderParams, faceTargets, type FaceLook } from '../engine/face';
+import type { EyeSpot, FaceLandmarks } from '../engine/faceLandmarks';
 import type { Sex } from '../engine/types';
 import { shadeSkin, SKIN_GRADE } from './studioShade';
 
@@ -9,7 +10,9 @@ import { shadeSkin, SKIN_GRADE } from './studioShade';
  * The head of an avatar (`assets/avatars/heads/`, built by `tools/avatars/heads/`): one smooth sculpted mesh with its skin colour per
  * vertex (blood tones and soft shade included, alpha = no stubble). Its shader lays the painted eyes, brows and mouth over the skin,
  * read straight from the front view (`<id>_face.jpg` with `<id>_mask.png`: red = between the lids 0.5, iris and lips 1; green = the brows; blue = what is
- * drawn of an eye and of the mouth), gives the eyes a wet, curved front, and can close them (`_BLINK`, a direction per vertex).
+ * drawn of an eye and of the mouth), gives the eyes a wet, curved front, and can close them.
+ * A closing eye is drawn, not pulled: the ball stays where it is, a lid of plain skin comes down over it along the painted curves
+ * (`EyeLid`) and takes the lashes with it. Moving the mesh instead smeared the painted crease and lashes over the whole eye.
  * The face sliders move the mesh itself (and its paint with it); only the brows are moved as paint.
  *
  * STATUS: rendered in a desktop browser (headless Chromium, software WebGL); never run on a phone (Expo Go / expo-gl).
@@ -23,16 +26,12 @@ export interface FaceController {
 /** sRGB 0..1 to linear (what the shader works in: the pictures are decoded to linear when sampled). */
 const toLinear = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
 
-/** Metres that a full step of the stored blink direction stands for (`BLINK_REACH` of the builder). */
-const BLINK_REACH = 0.032;
 /** Above this height of the rest pose the picture shows eyes, below it the mouth. */
 const EYES_ABOVE = 1.72;
 
 const VERTEX_HEAD = /* glsl */ `
 attribute vec3 aRest;
-attribute vec3 _blink;
 attribute vec4 aSkin;
-uniform float uBlink;
 varying vec3 vRest;
 varying float vRestNz;
 varying vec4 vSkin;
@@ -52,7 +51,6 @@ const VERTEX_AXES = /* glsl */ `
 
 const VERTEX_MOVE = /* glsl */ `
 #include <begin_vertex>
-	transformed += _blink * ( uBlink * ${BLINK_REACH.toFixed(3)} );
 	vRest = aRest;
 	vRestNz = normalize( normal ).z;
 	vSkin = aSkin;
@@ -70,6 +68,13 @@ uniform vec4 uBrowA[2];
 uniform vec4 uBrowB[2];
 uniform vec4 uBrowC[2];
 uniform vec4 uIris[2];
+uniform float uBlink;
+uniform vec4 uLidEnds[2];
+uniform vec4 uLidUpper[2];
+uniform vec4 uLidLower[2];
+uniform vec2 uLashes;
+uniform vec4 uEyeForm[2];
+uniform vec3 uLidSkin[2];
 uniform vec4 uIrisTint;
 uniform vec4 uBrowTint;
 uniform vec4 uLipTint;
@@ -79,9 +84,19 @@ uniform sampler2D uFaceMap;
 uniform sampler2D uFaceMask;
 float eyeWet = 0.0;
 float lipWet = 0.0;
+float lidOver = 0.0;
+vec2 eyeSlope = vec2( 0.0 );
 vec2 eyeTilt = vec2( 0.0 );
 vec2 faceUv( vec2 q ) {
 	return vec2( ( q.x - uView.x ) / uView.z, 1.0 - ( q.y - uView.y ) / uView.z );
+}
+// how much a colour (relative to the skin) is lash: far darker than the painted crease and shade
+float lashOf( vec3 c ) { return 1.0 - smoothstep( 0.12, 0.22, dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ); }
+// the paint at q if it is no lash (rgb times weight, weight)
+vec4 besideLash( vec2 q ) {
+	vec3 c = clamp( texture2D( uFaceMap, faceUv( q ) ).rgb / uPictureSkin[ 0 ], 0.0, 1.0 );
+	float w = 1.0 - lashOf( c );
+	return vec4( c * w, w );
 }
 float lumOf( vec3 c ) { return dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); }
 float grain( vec3 p ) {
@@ -142,9 +157,73 @@ const FRAGMENT_PAINT = /* glsl */ `
 			eyePaint *= mix( 1.0, 1.0 + 0.45 * smoothstep( 0.1, -0.8, d.y ) * ( 1.0 - keep ), iris );
 			eyePaint *= mix( 1.0, mix( 1.0, 0.45, smoothstep( 0.78, 1.0, ring ) ), iris * ( 1.0 - keep ) );
 			// round the opening the paint (lashes, folds) darkens the skin that is there
-			vec3 onSkin = skin * clamp( eyePaint / uPictureSkin[ 0 ], 0.0, 1.06 );
-			face = mix( face, mix( onSkin, eyePaint, open ), max( mask.b, open ) * seen );
-			eyeWet = open * seen;
+			vec4 form = p.x < 0.0 ? uEyeForm[ 0 ] : uEyeForm[ 1 ];
+			eyeSlope = vec2( form.x * d.x + form.y, form.z * d.y + form.w );
+			vec3 shade = clamp( eyePaint / uPictureSkin[ 0 ], 0.0, 1.06 );
+			float drawn = max( mask.b, open );
+			// the lids of the open eye, as painted
+			vec4 ends = p.x < 0.0 ? uLidEnds[ 0 ] : uLidEnds[ 1 ];
+			vec4 upper = p.x < 0.0 ? uLidUpper[ 0 ] : uLidUpper[ 1 ];
+			vec4 lower = p.x < 0.0 ? uLidLower[ 0 ] : uLidLower[ 1 ];
+			float lashes = p.x < 0.0 ? uLashes.x : uLashes.y;
+			float t = clamp( ( p.x - ends.x ) * ends.y, 0.0, 1.0 );
+			float s = t - 0.5;
+			float arch = sin( 3.14159265 * t );
+			vec4 powers = vec4( 1.0, s, s * s, s * s * s ) * arch;
+			float chord = ends.z + ends.w * t;
+			float upY = chord + dot( upper, powers );
+			float lowY = chord + dot( lower, powers );
+			float high = p.y - upY;
+			float ball = smoothstep( - 0.0004, 0.0004, - high ) * smoothstep( - 0.0004, 0.0004, p.y - lowY ) * step( 0.0001, arch );
+			// the upper lid is smooth skin: its small creases are painted, the triangles are too few to shade them
+			float lid = smoothstep( 0.0, 0.12, arch ) * smoothstep( - 0.0035, 0.0005, p.y - lowY );
+			lidOver = 0.65 * lid * smoothstep( - 0.0005, 0.0015, high ) * ( 1.0 - smoothstep( 0.0045, 0.0125, high ) ) * seen;
+			if ( uBlink > 0.0 ) {
+				vec3 lidSkin = ${SKIN_GRADE.replace('COLOR', '( p.x < 0.0 ? uLidSkin[ 0 ] : uLidSkin[ 1 ] )')};
+				// the lids meet in one round line close to the lower lid
+				float meet = mix( lowY, chord + dot( lower.xy, powers.xy ), 0.7 );
+				float edge = mix( upY, meet, uBlink );
+				float rise = mix( lowY, meet, uBlink );
+				float begun = min( uBlink * 6.0, 1.0 );
+				float fine = fwidth( p.y ) * 0.75 + 0.00012;
+				float over = p.y - edge;
+				// what was painted round the open eye: the lashes leave their place (their soft rim too), the crease grows softer as the lid unfolds
+				float above = smoothstep( - 0.0004, 0.0004, p.y - lowY );
+				vec4 beside = besideLash( p + vec2( 0.0011, 0.0 ) ) + besideLash( p - vec2( 0.0011, 0.0 ) ) + besideLash( p + vec2( 0.0, 0.0011 ) ) + besideLash( p - vec2( 0.0, 0.0011 ) );
+				vec3 bare = ( beside.rgb + 0.7 ) / ( beside.a + 0.7 );
+				shade = min( shade, vec3( mix( 1.06, 1.0, begun ) ) );
+				shade = mix( shade, bare, above * begun * max( 1.0 - smoothstep( 0.25, 0.6, lumOf( shade ) ), clamp( 3.0 - beside.a * 0.75, 0.0, 1.0 ) ) );
+				shade = mix( shade, vec3( 1.0 ), above * begun * ( 1.0 - smoothstep( lashes + 0.0006, lashes + 0.0026, high ) ) );
+				float corner = length( vec2( ( step( 0.5, t ) - ( p.x - ends.x ) * ends.y ) / ends.y, p.y - chord ) );
+				shade = mix( shade, vec3( 1.0 ), uBlink * mix( 0.6 * smoothstep( 0.0015, 0.005, corner ), 0.7, above ) );
+				// the lashes ride on the edge of the lid; a thick band turns away from us on the way and looks thinner
+				float thin = mix( 1.0, max( lashes / 0.0022, 1.0 ), uBlink );
+				vec2 from = vec2( p.x, upY + over * thin );
+				vec4 there = texture2D( uFaceMask, faceUv( from ) );
+				vec3 lash = clamp( texture2D( uFaceMap, faceUv( from ) ).rgb / uPictureSkin[ 0 ], 0.0, 1.0 );
+				// inside the band a lighter hair is lash too; above it only what is dark
+				float inBand = ( 1.0 - smoothstep( 0.5, 0.75, ( from.y - upY ) / lashes ) ) * smoothstep( 0.3, 0.6, arch );
+				float isLash = lashOf( lash - 0.14 * inBand ) * max( there.b, clamp( there.r * 2.0, 0.0, 1.0 ) ) * ( 1.0 - there.g ) * smoothstep( - 0.0012, - 0.0003, over );
+				shade = min( shade, mix( vec3( 1.0 ), lash, isLash ) );
+				// their roots: one unbroken line from corner to corner, thinner towards the nose
+				vec3 root = clamp( texture2D( uFaceMap, faceUv( vec2( p.x, upY + lashes * 0.45 ) ) ).rgb / uPictureSkin[ 0 ], 0.0, 0.16 );
+				float outer = p.x < 0.0 ? 1.0 - t : t;
+				float thick = ( 0.0010 + 0.0004 * outer ) * smoothstep( 0.0, mix( 0.10, 0.02, outer ), arch );
+				float isRoot = begun * smoothstep( - 0.0006 - fine, - 0.0006 + fine, over ) * ( 1.0 - smoothstep( thick - fine, thick + fine, over ) ) * step( 0.001, arch );
+				shade = min( shade, mix( vec3( 1.0 ), root, isRoot ) );
+				drawn = max( drawn, max( isLash, isRoot ) );
+				// the lid itself, and its shadow on the ball
+				float cover = max( smoothstep( - fine, fine, over ), 1.0 - smoothstep( - fine, fine, p.y - rise ) * ( 1.0 - smoothstep( 0.92, 1.0, uBlink ) ) );
+				eyePaint *= mix( 1.0, mix( 0.55, 1.0, smoothstep( 0.0, 0.0045, - over ) ), begun );
+				open *= 1.0 - cover * begun;
+				// a closed lid is one smooth round form: the hollow and the rim of the open eye are not seen on it
+				float closed = lid * ( 1.0 - smoothstep( 0.002, 0.0095, high ) ) * mix( uBlink, begun * cover, 1.0 - smoothstep( - 0.001, 0.001, high ) ) * seen;
+				skin = mix( skin, lidSkin, closed * 0.8 );
+				lidOver = max( lidOver, closed );
+				ball *= 1.0 - cover * begun;
+			}
+			face = mix( face, mix( skin * shade, eyePaint, open ), drawn * seen );
+			eyeWet = ball * seen;
 			skinDry = eyeWet;
 			eyeTilt = d * ( 1.0 - smoothstep( 1.0, 2.2, ring ) );
 		} else {
@@ -167,6 +246,12 @@ const FRAGMENT_ROUGH = /* glsl */ `
 
 const FRAGMENT_NORMAL = /* glsl */ `
 #include <normal_fragment_maps>
+	// ball and closed lid: one smooth round form (the triangles there are too few for a wet, shining surface)
+	if ( max( lidOver, eyeWet ) > 0.0 ) {
+		vec3 across = normalize( vAcross );
+		vec3 upward = normalize( vUpward );
+		normal = normalize( mix( normal, normalize( cross( across, upward ) - eyeSlope.x * across - eyeSlope.y * upward ), max( lidOver, eyeWet ) ) );
+	}
 	normal = normalize( normal + eyeWet * 0.42 * ( eyeTilt.x * normalize( vAcross ) + eyeTilt.y * normalize( vUpward ) ) );
 `;
 
@@ -205,6 +290,7 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
   geometry.setAttribute('aSkin', geometry.getAttribute('color'));
   geometry.deleteAttribute('color');
 
+  const lids = lm.eyes.map((eye) => lidOf(eye, rest, restNormal, geometry.getAttribute('aSkin') as THREE.BufferAttribute));
   const pair = (make: () => THREE.Vector4) => ({ value: [make(), make()] });
   const uniforms = {
     uBlink: { value: 0 },
@@ -214,6 +300,12 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
     uBrowB: pair(() => new THREE.Vector4(0, 0, 1, 1)),
     uBrowC: pair(() => new THREE.Vector4(0, 1, 1, 0)),
     uIris: { value: lm.eyes.map((e) => new THREE.Vector4(e.irisX, e.irisY, e.iris, 0)) },
+    uLidEnds: { value: lm.eyes.map(({ lid }) => new THREE.Vector4(lid.x[0], 1 / (lid.x[1] - lid.x[0]), lid.y[0], lid.y[1] - lid.y[0])) },
+    uLidUpper: { value: lm.eyes.map(({ lid }) => new THREE.Vector4(...lid.upper)) },
+    uLidLower: { value: lm.eyes.map(({ lid }) => new THREE.Vector4(...lid.lower)) },
+    uLashes: { value: new THREE.Vector2(lm.eyes[0].lid.lashes, lm.eyes[1].lid.lashes) },
+    uEyeForm: { value: lids.map((l) => new THREE.Vector4(...l.form)) },
+    uLidSkin: { value: lids.map((l) => new THREE.Vector3(...l.skin)) },
     uIrisTint: { value: new THREE.Vector4() },
     uBrowTint: { value: new THREE.Vector4() },
     uLipTint: { value: new THREE.Vector4() },
@@ -238,7 +330,6 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
   let key = '';
   let shape = '';
   let targets: Float32Array[] | null = null;
-  let eyeScale = 1;
 
   /** The sliders move the mesh here, not in the shader: it happens rarely, and a phone needs no morph pictures for it. */
   const move = (look: FaceLook) => {
@@ -273,7 +364,7 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
 
   return {
     blink(amount) {
-      uniforms.uBlink.value = amount * eyeScale;
+      uniforms.uBlink.value = amount;
     },
     apply(look) {
       const next = faceLookKey(look);
@@ -292,10 +383,49 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
       tint(uniforms.uLipTint.value, p.lipTint);
       const lum = (v: number) => Math.max(0.02, toLinear(v));
       uniforms.uLum.value.set(lum(p.irisLuminance), lum(p.browLuminance), lum(p.lipLuminance), lum(p.skinLuminance));
-      eyeScale = 1 + 0.22 * faceValue(look, 'eyeSize');
       move(look);
     },
   };
+}
+
+/**
+ * The form of the ball and of a closed lid, read from the skin round the eye: how its slope changes across and up (per iris radius from the iris'
+ * middle, the shader's `d`), and the colour of that skin.
+ */
+function lidOf(eye: EyeSpot, rest: Float32Array, normals: Float32Array, colour: THREE.BufferAttribute): { form: [number, number, number, number]; skin: [number, number, number] } {
+  const across: Array<[number, number]> = [];
+  const up: Array<[number, number]> = [];
+  const sum = [0, 0, 0];
+  let n = 0;
+  for (let i = 0; i < rest.length / 3; i += 1) {
+    const [x, y, z] = [rest[i * 3]!, rest[i * 3 + 1]!, rest[i * 3 + 2]!];
+    const nz = normals[i * 3 + 2]!;
+    if (z < 0 || nz < 0.3 || Math.abs(x - eye.x) > 0.026) continue;
+    const gap = Math.max(y - lidHeight(eye.lid, x, 'upper'), lidHeight(eye.lid, x, 'lower') - y);
+    if (gap > 0.012 || gap < 0.005) continue;
+    // rims and folds are part of it: only the mean slope across the eye counts
+    across.push([(x - eye.irisX) / eye.iris, -normals[i * 3]! / nz]);
+    up.push([(y - eye.irisY) / eye.iris, -normals[i * 3 + 1]! / nz]);
+    for (let k = 0; k < 3; k += 1) sum[k]! += colour.getComponent(i, k) ** 2; // stored as a square root
+    n += 1;
+  }
+  return { form: [...line(across), ...line(up)], skin: [sum[0]! / n, sum[1]! / n, sum[2]! / n] };
+}
+
+/** Least squares line through [t, value]: slope and value at 0. */
+function line(points: ReadonlyArray<readonly [number, number]>): [number, number] {
+  let [n, x, y, xx, xy] = [0, 0, 0, 0, 0];
+  for (const [a, b] of points) {
+    n += 1;
+    x += a;
+    y += b;
+    xx += a * a;
+    xy += a * b;
+  }
+  const d = n * xx - x * x;
+  if (n < 3 || Math.abs(d) < 1e-9) return [0, n ? y / n : 0];
+  const slope = (n * xy - x * y) / d;
+  return [slope, (y - slope * x) / n];
 }
 
 function areaNormals(p: Float32Array, index: ArrayLike<number>): Float32Array {
