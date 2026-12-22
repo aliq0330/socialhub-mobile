@@ -9,6 +9,9 @@ import { batakDefinition } from './batak/definition.ts';
 import { vampireDefinition } from './vampire/definition.ts';
 import { golfDefinition } from './golf/definition.ts';
 import { headballDefinition } from './headball/definition.ts';
+import { bowlingDefinition } from './bowling/definition.ts';
+import { colorstormDefinition } from './colorstorm/definition.ts';
+import { forbiddenDefinition } from './forbidden/definition.ts';
 import { korebeDefinition } from './korebe/definition.ts';
 import { hockeyDefinition } from './hockey/definition.ts';
 import { hoopsDefinition } from './hoops/definition.ts';
@@ -47,4 +50,7 @@ export const GAME_DEFINITIONS: readonly GameDefinition[] = [
   hockeyDefinition,
   headballDefinition,
   korebeDefinition,
+  bowlingDefinition,
+  colorstormDefinition,
+  forbiddenDefinition,
 ];

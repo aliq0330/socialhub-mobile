@@ -110,13 +110,12 @@ export function rolesFor(n: number, extra: boolean): Role[] {
 }
 
 function step(s: State, event: string): Step<State> {
-  const score = (p: string): number => {
-    if (s.winner === null) return 0;
+  const won = (p: string): boolean => {
     const r = s.roles[p]!;
-    const won = s.winner === 'jester' ? r === 'jester' : s.winner === 'vampires' ? r === 'vampire' : r !== 'vampire' && r !== 'jester';
-    return (won ? 10 : 0) + (won && !s.dead[p] ? 2 : 0);
+    return s.winner !== null && (s.winner === 'jester' ? r === 'jester' : s.winner === 'vampires' ? r === 'vampire' : r !== 'vampire' && r !== 'jester');
   };
-  return { state: s, phase: s.phase, round: s.day, scores: Object.fromEntries(s.players.map((p) => [p, score(p)])), event, deadline: s.phase === 'done' ? null : s.until, done: s.phase === 'done' };
+  const score = (p: string): number => (won(p) ? 10 : 0) + (won(p) && !s.dead[p] ? 2 : 0);
+  return { state: s, phase: s.phase, round: s.day, scores: Object.fromEntries(s.players.map((p) => [p, score(p)])), winners: s.players.filter(won), event, deadline: s.phase === 'done' ? null : s.until, done: s.phase === 'done' };
 }
 
 function over(s: State): State['winner'] {

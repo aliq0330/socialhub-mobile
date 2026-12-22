@@ -8,8 +8,11 @@ import { CLOTHS, RACKS, TILE_LOOKS } from '../../../okey/public.ts';
 import * as backgammon from '../../games/backgammon/skins.ts';
 import * as batak from '../../games/batak/skins.ts';
 import * as battleship from '../../games/battleship/skins.ts';
+import * as bowling from '../../games/bowling/skins.ts';
 import * as categories from '../../games/categories/skins.ts';
 import * as chess from '../../games/chess/skins.ts';
+import * as colorstorm from '../../games/colorstorm/skins.ts';
+import * as forbidden from '../../games/forbidden/skins.ts';
 import * as golf from '../../games/golf/skins.ts';
 import * as headball from '../../games/headball/skins.ts';
 import * as hockey from '../../games/hockey/skins.ts';
@@ -37,9 +40,9 @@ import { VICTORY_SHAPES } from '../victoryShapes.ts';
 
 /** The store of every game (docs/GAME-STORE.md): the goods, their looks, their names and the database rows must say the same. */
 
-const SQL = readFileSync(new URL('../../../../../supabase/migrations/20270104000000_game_stores.sql', import.meta.url), 'utf8');
+const SQL = ['20270104000000_game_stores', '20270106000000_games_wave7'].map((f) => readFileSync(new URL(`../../../../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8')).join('\n');
 const SKINS: Record<string, Record<string, unknown>> = {
-  backgammon, batak, battleship, categories, chess, golf, headball, hockey, hoops, korebe, ludo, memory, nightfall, pisti, pool, racing, sketch, subway, trivia, vampire, word_chain: wordChain,
+  backgammon, batak, battleship, bowling, categories, colorstorm, forbidden, chess, golf, headball, hockey, hoops, korebe, ludo, memory, nightfall, pisti, pool, racing, sketch, subway, trivia, vampire, word_chain: wordChain,
   okey: { CLOTHS, RACKS, TILE_LOOKS },
 };
 const GAMES = Object.keys(SHOPS);

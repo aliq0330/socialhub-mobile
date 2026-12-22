@@ -95,9 +95,13 @@ export function legalCards(hand: readonly number[], trick: readonly { by: string
 
 function step(s: State, ctx: RefereeContext, event: string): Step<State> {
   const over = s.phase === 'done';
+  // Partners win together; everybody for themselves keeps the rule of the best score.
+  const top = Math.max(...s.points);
+  const best = s.sides.filter((_, i) => s.points[i] === top);
+  const winners = over && s.sides.some((x) => x.length > 1) && best.length === 1 ? best[0] : undefined;
   const pause = s.trick.length === 0 && s.phase === 'play' ? 1500 : 0;
   return {
-    state: s, phase: s.phase, round: s.hand, scores: Object.fromEntries(s.players.map((p) => [p, s.points[sideOf(s, p)]!])), event, done: over,
+    state: s, phase: s.phase, round: s.hand, scores: Object.fromEntries(s.players.map((p) => [p, s.points[sideOf(s, p)]!])), winners, event, done: over,
     deadline: over ? null : ctx.now + (s.phase === 'break' ? BREAK_MS : away(s, s.turn) ? 1100 + pause : s.seconds * 1000 + pause),
   };
 }

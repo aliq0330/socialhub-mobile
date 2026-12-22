@@ -79,11 +79,12 @@ export function createLocalMatch(input: LocalMatchInput): LocalMatch {
     if (!last?.done) return [];
     const score = (id: string) => last!.state.scores[id] ?? 0;
     const best = Math.max(...ids.map(score));
-    const winners = ids.filter((id) => score(id) === best).length;
+    const same = ids.filter((id) => score(id) === best).length;
+    const side = last.state.winners;
     return ids
       .map((id) => ({
         userId: id, score: score(id), rank: 1 + ids.filter((x) => score(x) > score(id)).length,
-        outcome: score(id) === best ? (winners > 1 ? ('draw' as const) : ('win' as const)) : ('loss' as const),
+        outcome: side ? (side.includes(id) ? ('win' as const) : ('loss' as const)) : score(id) === best ? (same > 1 ? ('draw' as const) : ('win' as const)) : ('loss' as const),
         durationSeconds: Math.round(((endedAt ?? now) - startedAt) / 1000), left: false,
       }))
       .sort((a, b) => a.rank - b.rank);

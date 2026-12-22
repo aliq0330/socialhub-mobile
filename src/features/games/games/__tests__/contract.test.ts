@@ -62,6 +62,7 @@ describe('game contract', () => {
     // The store draws every game's goods from the game's own palettes (docs/GAME-STORE.md); it reads `skins.ts` and the drawings, no rules.
     ['shop/SkinArt.tsx', 'pictures of the goods: the games\' own drawings (card backs, places, crosshairs)'],
     ['shop/previewsTable.tsx', 'pictures of the goods: palettes of the board and card games'],
+    ['shop/previewsWave7.tsx', 'pictures of the goods: Bowling, Renk Fırtınası and Yasak Kelime'],
     ['shop/previewsArena.tsx', 'pictures of the goods: palettes of the sport and action games'],
     ['shop/fitting/stages.tsx', 'the fitting room shows a good in the game\'s own view (car stand, rifle, ride)'],
     ['shop/garage.ts', 'colours of Racing\'s cars and paints'],

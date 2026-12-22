@@ -17,7 +17,8 @@ import { formatClock } from '../engine/sync';
 import type { Person } from '../engine/types';
 import { gameLook } from '../games/looks';
 import { gameRegistry } from '../games/registry';
-import { gameTexts, personName } from '../labels';
+import { headline } from '../engine/headline';
+import { gameTexts, headlineText, personName } from '../labels';
 import type { BotLevel } from '../referee/types';
 
 import { pickBots } from './bots';
@@ -88,15 +89,14 @@ function Practice({ gameId, min, max, turns }: { gameId: string; min: number; ma
 
   if (setup && snapshot?.session && module) {
     const byId = new Map(snapshot.session.players.map((p) => [p.id, p]));
-    const first = snapshot.results[0];
     const mine = snapshot.results.find((r) => r.userId === me.id);
-    const headline = first?.outcome === 'draw' ? t('games.results.draw') : first?.userId === me.id ? t('games.results.youWon') : t('games.results.won', { name: personName(byId.get(first?.userId ?? '')) });
+    const title = headlineText(headline(snapshot.results, me.id), (id) => personName(byId.get(id)));
     return (
       <View style={styles.root}>
         <View style={[styles.top, { paddingTop: insets.top }]}><NavBar title={t('games.results.screenTitle')} onBack={() => setSetup(null)} /></View>
         <ScrollView contentContainerStyle={styles.body}>
           <ResultStage
-            title={headline}
+            title={title}
             subtitle={`${texts.name} · ${formatClock(mine?.durationSeconds ?? 0)}`}
             entries={snapshot.results.slice(0, 3).map((r) => ({ userId: r.userId, name: personName(byId.get(r.userId)), avatarUrl: null, score: r.score, rank: r.rank, isMe: r.userId === me.id }))}
           />

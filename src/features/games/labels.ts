@@ -3,6 +3,7 @@ import { GAME_DEFINITIONS } from './games/definitions.ts';
 import type { TriviaCategory } from './games/trivia/rules.ts';
 import type { DriverStatus } from './games/racing/room.ts';
 import type { RiderStatus } from './games/subway/room.ts';
+import type { Headline } from './engine/headline.ts';
 import type { ChatInviteState, GameCategory, Outcome } from './engine/types.ts';
 
 /** Label tables use getters so the text follows the language at the moment it is read (never at import time). */
@@ -194,4 +195,12 @@ export function inviteStateLabel(state: ChatInviteState): string {
     case 'joined': return translate('games.chatInvite.stateJoined');
     default: return translate('games.chatInvite.stateOpen');
   }
+}
+
+/** The big words of a result page. */
+export function headlineText(h: Headline, name: (id: string) => string): string {
+  if (h.kind === 'draw') return translate('games.results.draw');
+  if (h.kind === 'me') return translate('games.results.youWon');
+  if (h.kind === 'none') return translate('games.results.title');
+  return h.ids.length === 1 ? translate('games.results.won', { name: name(h.ids[0]!) }) : translate('games.results.wonMany', { name: name(h.ids[0]!), count: h.ids.length - 1 });
 }

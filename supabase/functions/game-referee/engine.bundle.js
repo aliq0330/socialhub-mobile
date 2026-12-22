@@ -96,8 +96,8 @@ function scores(s) {
   return Object.fromEntries(s.players.map((p) => {
     const foe = other(s, p);
     const target = s.fleets[foe] ? fleetCells(s.fleets[foe]) : /* @__PURE__ */ new Set();
-    const hits = (s.shots[foe] ?? []).filter((c) => target.has(c)).length;
-    return [p, hits * 10 + (s.winner === p ? 200 : 0)];
+    const hits2 = (s.shots[foe] ?? []).filter((c) => target.has(c)).length;
+    return [p, hits2 * 10 + (s.winner === p ? 200 : 0)];
   }));
 }
 var step = (s, phase, deadline, event, round4, done = false) => ({ state: s, phase, deadline, round: round4, scores: scores(s), event, done });
@@ -115,12 +115,12 @@ function shoot(s, actor, kind, cells, ctx) {
   const target = fleetCells(ships);
   const before = s.shots[foe] ?? [];
   const fresh = cells.filter((c) => !before.includes(c));
-  const hits = fresh.filter((c) => target.has(c));
-  const after = [...before, ...fresh];
-  const sunk = sunkShips(ships, after).filter((i) => !sunkShips(ships, before).includes(i));
-  const next2 = push({ ...s, shots: { ...s.shots, [foe]: after }, idle: { ...s.idle, [actor]: 0 } }, { by: actor, kind, cells: fresh, hits, sunk });
-  if (sunkShips(ships, after).length === FLEET.length) return finish(next2, actor);
-  const keep = s.again && s.mode !== "salvo" && hits.length > 0;
+  const hits2 = fresh.filter((c) => target.has(c));
+  const after2 = [...before, ...fresh];
+  const sunk = sunkShips(ships, after2).filter((i) => !sunkShips(ships, before).includes(i));
+  const next2 = push({ ...s, shots: { ...s.shots, [foe]: after2 }, idle: { ...s.idle, [actor]: 0 } }, { by: actor, kind, cells: fresh, hits: hits2, sunk });
+  if (sunkShips(ships, after2).length === FLEET.length) return finish(next2, actor);
+  const keep = s.again && s.mode !== "salvo" && hits2.length > 0;
   return battle({ ...next2, turn: keep ? actor : foe }, ctx, "SHOT");
 }
 function readFleet(v) {
@@ -184,8 +184,8 @@ var battleshipEngine = {
       const cells = specialCells(kind, cell);
       if (kind === "radar") {
         const ships = fleetCells(s.fleets[foe]);
-        const count2 = cells.filter((c) => ships.has(c)).length;
-        const next2 = push({ ...left2, radar: { ...s.radar, [actor]: { ...s.radar[actor], [cell]: count2 } }, idle: { ...s.idle, [actor]: 0 } }, { by: actor, kind, cells: [cell], hits: [], sunk: [] });
+        const count3 = cells.filter((c) => ships.has(c)).length;
+        const next2 = push({ ...left2, radar: { ...s.radar, [actor]: { ...s.radar[actor], [cell]: count3 } }, idle: { ...s.idle, [actor]: 0 } }, { by: actor, kind, cells: [cell], hits: [], sunk: [] });
         return battle(next2, ctx, "RADAR");
       }
       if (cells.every((c) => taken.includes(c))) throw new RuleError("cell_taken");
@@ -215,11 +215,11 @@ var battleshipEngine = {
       const shots2 = s.shots[p] ?? [];
       const sunk = ships ? sunkShips(ships, shots2) : [];
       const target = ships ? fleetCells(ships) : /* @__PURE__ */ new Set();
-      const open = over2 || p === viewer;
+      const open2 = over2 || p === viewer;
       return {
         ready: ships !== null && ships !== void 0,
         // My own fleet, ships already sunk, and everything once the match is over. Nothing else leaves the server.
-        ships: ships ? ships.map((x, i) => open || sunk.includes(i) ? x : null) : FLEET.map(() => null),
+        ships: ships ? ships.map((x, i) => open2 || sunk.includes(i) ? x : null) : FLEET.map(() => null),
         shots: shots2.map((c) => ({ cell: c, hit: target.has(c) })),
         sunk
       };
@@ -251,37 +251,37 @@ var battleshipEngine = {
     return { type: "fire", cells: best };
   }
 };
-function aim(sea, level, rand, count2) {
+function aim(sea, level, rand, count3) {
   const shot = new Map(sea.shots.map((x) => [x.cell, x.hit]));
   const dead = new Set(sea.sunk.flatMap((i) => sea.ships[i] ? shipCells(i, sea.ships[i]) ?? [] : []));
-  const open = (c) => shot.get(c) === true && !dead.has(c);
+  const open2 = (c) => shot.get(c) === true && !dead.has(c);
   const weight = new Array(CELLS).fill(0);
   FLEET.forEach((_, id) => {
     if (sea.sunk.includes(id)) return;
     for (let cell = 0; cell < CELLS; cell += 1) {
       for (const vertical of [false, true]) {
         const cells = shipCells(id, { cell, vertical });
-        if (!cells || cells.some((c) => shot.has(c) && !open(c))) continue;
-        const through = cells.filter(open).length;
+        if (!cells || cells.some((c) => shot.has(c) && !open2(c))) continue;
+        const through = cells.filter(open2).length;
         for (const c of cells) if (!shot.has(c)) weight[c] += 1 + through * through * 60;
       }
     }
   });
   const free = Array.from({ length: CELLS }, (_, c) => c).filter((c) => !shot.has(c));
-  const out = [];
+  const out2 = [];
   const guess = level === "easy" ? 0.6 : level === "medium" ? 0.15 : 0;
-  while (out.length < Math.min(count2, free.length)) {
-    const rest = free.filter((c) => !out.includes(c));
+  while (out2.length < Math.min(count3, free.length)) {
+    const rest = free.filter((c) => !out2.includes(c));
     const hunting = rest.some((c) => weight[c] >= 60);
     if (rand() < (hunting ? guess / 2 : guess)) {
-      out.push(rest[Math.floor(rand() * rest.length)]);
+      out2.push(rest[Math.floor(rand() * rest.length)]);
       continue;
     }
     const top = Math.max(...rest.map((c) => weight[c]));
     const bestCells = rest.filter((c) => weight[c] >= top * 0.97);
-    out.push(bestCells[Math.floor(rand() * bestCells.length)]);
+    out2.push(bestCells[Math.floor(rand() * bestCells.length)]);
   }
-  return out;
+  return out2;
 }
 
 // src/features/games/games/categories/engine/book.ts
@@ -308,14 +308,14 @@ var BOOK = {
   }
 };
 function entries(lang, column) {
-  const out = [];
+  const out2 = [];
   const locale = lang === "tr" ? "tr-TR" : "en-US";
   for (const w of BOOK[lang][column].split(" ")) {
     const first = w.charAt(0);
-    if (out.length > 0 && first === first.toLocaleLowerCase(locale)) out[out.length - 1] += ` ${w}`;
-    else out.push(w.replace(/_/g, " "));
+    if (out2.length > 0 && first === first.toLocaleLowerCase(locale)) out2[out2.length - 1] += ` ${w}`;
+    else out2.push(w.replace(/_/g, " "));
   }
-  return out;
+  return out2;
 }
 var index = /* @__PURE__ */ new Map();
 function indexOf(lang, column) {
@@ -482,7 +482,7 @@ var categoriesEngine = {
     return step2(next2, "PLAYER_OUT");
   },
   view(s, viewer) {
-    const open = s.phase === "review" || s.phase === "table" || s.phase === "done";
+    const open2 = s.phase === "review" || s.phase === "table" || s.phase === "done";
     return {
       lang: s.lang,
       columns: s.columns,
@@ -497,10 +497,10 @@ var categoriesEngine = {
       stoppedBy: s.stoppedBy,
       mine: viewer ? s.sheets[viewer] ?? [] : [],
       filled: Object.fromEntries(s.players.map((p) => [p, (s.sheets[p] ?? []).filter((w) => w !== "").length])),
-      sheets: open ? s.sheets : null,
-      points: open ? s.phase === "review" ? marks(s) : s.last : null,
-      book: open ? Object.fromEntries(s.players.map((p) => [p, s.columns.map((c, i) => inBook(s.lang, c, normal(s.sheets[p]?.[i] ?? "", s.lang)))])) : null,
-      against: open ? s.against : {},
+      sheets: open2 ? s.sheets : null,
+      points: open2 ? s.phase === "review" ? marks(s) : s.last : null,
+      book: open2 ? Object.fromEntries(s.players.map((p) => [p, s.columns.map((c, i) => inBook(s.lang, c, normal(s.sheets[p]?.[i] ?? "", s.lang)))])) : null,
+      against: open2 ? s.against : {},
       ready: s.ready,
       total: s.total
     };
@@ -513,11 +513,11 @@ var categoriesEngine = {
         return v.phase === "write" && full && rand() < (level === "hard" ? 0.5 : level === "medium" ? 0.12 : 0) ? { type: "stop", words: v.mine } : null;
       }
       const know = level === "easy" ? 0.55 : level === "medium" ? 0.78 : 0.94;
-      const words = v.columns.map((c) => {
+      const words2 = v.columns.map((c) => {
         const list = bookWords(v.lang, c, v.letter);
         return list.length > 0 && rand() < know ? list[Math.floor(rand() * list.length)] : "";
       });
-      return words.some((w) => w !== "") ? { type: "sheet", words } : null;
+      return words2.some((w) => w !== "") ? { type: "sheet", words: words2 } : null;
     }
     if ((v.phase === "review" || v.phase === "table") && !v.ready.includes(me)) return { type: "ready" };
     return null;
@@ -561,26 +561,26 @@ function attacked(b, sq, by) {
 var kingSquare = (b, s) => b.indexOf(s === "w" ? "K" : "k");
 var inCheck = (p, s = p.turn) => attacked(p.board, kingSquare(p.board, s), other2(s));
 function pseudoMoves(p, captures = false) {
-  const { board: b, turn: turn2 } = p;
-  const out = [];
-  const foe = other2(turn2);
+  const { board: b, turn: turn3 } = p;
+  const out2 = [];
+  const foe = other2(turn3);
   for (let i = 0; i < 64; i += 1) {
     const piece = b[i];
-    if (sideOf(piece) !== turn2) continue;
+    if (sideOf(piece) !== turn3) continue;
     const f = i & 7;
     const r = i >> 3;
     const kind = piece.toLowerCase();
     if (kind === "p") {
-      const up = turn2 === "w" ? 1 : -1;
-      const last = turn2 === "w" ? 7 : 0;
+      const up = turn3 === "w" ? 1 : -1;
+      const last = turn3 === "w" ? 7 : 0;
       const push3 = (to) => {
-        if (to >> 3 === last) for (const promo of ["q", "n", "r", "b"]) out.push({ from: i, to, promo });
-        else out.push({ from: i, to });
+        if (to >> 3 === last) for (const promo of ["q", "n", "r", "b"]) out2.push({ from: i, to, promo });
+        else out2.push({ from: i, to });
       };
       const one = i + up * 8;
       if (b[one] === ".") {
         if (!captures || one >> 3 === last) push3(one);
-        if (!captures && r === (turn2 === "w" ? 1 : 6) && b[one + up * 8] === ".") out.push({ from: i, to: one + up * 8 });
+        if (!captures && r === (turn3 === "w" ? 1 : 6) && b[one + up * 8] === ".") out2.push({ from: i, to: one + up * 8 });
       }
       for (const x of [-1, 1]) {
         if (f + x < 0 || f + x > 7) continue;
@@ -598,23 +598,23 @@ function pseudoMoves(p, captures = false) {
         if (cx < 0 || cx > 7 || cy < 0 || cy > 7) break;
         const to = cy * 8 + cx;
         const s = sideOf(b[to]);
-        if (s === turn2) break;
+        if (s === turn3) break;
         if (s === foe) {
-          out.push({ from: i, to });
+          out2.push({ from: i, to });
           break;
         }
-        if (!captures) out.push({ from: i, to });
+        if (!captures) out2.push({ from: i, to });
       }
     }
     if (kind === "k" && !captures) {
-      const home = turn2 === "w" ? 4 : 60;
+      const home = turn3 === "w" ? 4 : 60;
       if (i !== home || attacked(b, home, foe)) continue;
-      const [short, long] = turn2 === "w" ? ["K", "Q"] : ["k", "q"];
-      if (p.castle.includes(short) && b[home + 1] === "." && b[home + 2] === "." && !attacked(b, home + 1, foe) && !attacked(b, home + 2, foe)) out.push({ from: home, to: home + 2 });
-      if (p.castle.includes(long) && b[home - 1] === "." && b[home - 2] === "." && b[home - 3] === "." && !attacked(b, home - 1, foe) && !attacked(b, home - 2, foe)) out.push({ from: home, to: home - 2 });
+      const [short, long] = turn3 === "w" ? ["K", "Q"] : ["k", "q"];
+      if (p.castle.includes(short) && b[home + 1] === "." && b[home + 2] === "." && !attacked(b, home + 1, foe) && !attacked(b, home + 2, foe)) out2.push({ from: home, to: home + 2 });
+      if (p.castle.includes(long) && b[home - 1] === "." && b[home - 2] === "." && b[home - 3] === "." && !attacked(b, home - 1, foe) && !attacked(b, home - 2, foe)) out2.push({ from: home, to: home - 2 });
     }
   }
-  return out;
+  return out2;
 }
 var LOST = { 0: "Q", 7: "K", 4: "KQ", 56: "q", 63: "k", 60: "kq" };
 function apply(p, m) {
@@ -652,8 +652,8 @@ function notation(p, m) {
   if (piece === "p") return (takes ? `${squareName(m.from)[0]}x` : "") + squareName(m.to) + (m.promo ? `=${m.promo.toUpperCase()}` : "") + tail;
   const twins = legalMoves(p).filter((x) => x.to === m.to && x.from !== m.from && p.board[x.from] === p.board[m.from]);
   const file = squareName(m.from)[0];
-  const rank = squareName(m.from)[1];
-  const which = twins.length === 0 ? "" : twins.every((x) => (x.from & 7) !== (m.from & 7)) ? file : twins.every((x) => x.from >> 3 !== m.from >> 3) ? rank : file + rank;
+  const rank2 = squareName(m.from)[1];
+  const which = twins.length === 0 ? "" : twins.every((x) => (x.from & 7) !== (m.from & 7)) ? file : twins.every((x) => x.from >> 3 !== m.from >> 3) ? rank2 : file + rank2;
   return piece.toUpperCase() + which + (takes ? "x" : "") + squareName(m.to) + tail;
 }
 
@@ -691,8 +691,8 @@ function evaluate(p) {
     if (heavy < 2600) {
       sum += ENDKING[wk] - ENDKING[bk];
       if (Math.abs(sum) > 350) {
-        const near = 14 - Math.abs((wk & 7) - (bk & 7)) - Math.abs((wk >> 3) - (bk >> 3));
-        sum += sum > 0 ? near * 5 - ENDKING[bk] * 1.5 : -(near * 5 - ENDKING[wk] * 1.5);
+        const near2 = 14 - Math.abs((wk & 7) - (bk & 7)) - Math.abs((wk >> 3) - (bk >> 3));
+        sum += sum > 0 ? near2 * 5 - ENDKING[bk] * 1.5 : -(near2 * 5 - ENDKING[wk] * 1.5);
       }
     } else sum += TABLE.k[(7 - (wk >> 3)) * 8 + (wk & 7)] - TABLE.k[bk];
   }
@@ -752,10 +752,10 @@ function chooseMove(p, level, rand, avoid = () => false) {
   for (let d = 1; d <= depth; d += 1) {
     const round4 = [];
     let alpha = -MATE * 2;
-    let complete = true;
+    let complete2 = true;
     for (const x of order) {
       if (s.left <= 0) {
-        complete = false;
+        complete2 = false;
         break;
       }
       const next2 = apply(p, x.m);
@@ -764,7 +764,7 @@ function chooseMove(p, level, rand, avoid = () => false) {
       alpha = Math.max(alpha, v);
       round4.push({ m: x.m, v });
     }
-    if (!complete && d > 1) break;
+    if (!complete2 && d > 1) break;
     order = round4.sort((a, b) => b.v - a.v);
     if (order[0].v > MATE - 50) break;
   }
@@ -777,13 +777,13 @@ var mover = (s) => s.pos.turn === "w" ? s.white : s.black;
 var rival = (s, p) => p === s.white ? s.black : s.white;
 function step3(s, event) {
   const over2 = s.ending !== null;
-  const points = (p) => !over2 ? 0 : s.winner === null ? 1 : s.winner === p ? 2 : 0;
+  const points2 = (p) => !over2 ? 0 : s.winner === null ? 1 : s.winner === p ? 2 : 0;
   return {
     state: s,
     phase: over2 ? "done" : "move",
     deadline: over2 ? null : s.since + s.clock[mover(s)],
     round: s.log.length,
-    scores: { [s.white]: points(s.white), [s.black]: points(s.black) },
+    scores: { [s.white]: points2(s.white), [s.black]: points2(s.black) },
     event,
     payload: s.ending ? { ending: s.ending } : void 0,
     done: over2
@@ -795,7 +795,7 @@ function finish2(s, ending, winner, event = "GAME_OVER") {
 var canWin = (s, side) => s.pos.board.some((p) => p !== "." && p.toLowerCase() !== "k" && p < "a" === (side === "w"));
 function play(s, actor, m, ctx) {
   const used = Math.max(0, ctx.now - s.since);
-  const text = notation(s.pos, m);
+  const text2 = notation(s.pos, m);
   const pawn = s.pos.board[m.from].toLowerCase() === "p";
   const taken = s.pos.board[m.to] !== "." ? m.to : pawn && m.to === s.pos.ep ? m.to + (s.pos.turn === "w" ? -8 : 8) : void 0;
   const pos = apply(s.pos, m);
@@ -808,7 +808,7 @@ function play(s, actor, m, ctx) {
     clock: { ...s.clock, [actor]: Math.max(0, s.clock[actor] - used) + s.bonus * 1e3 },
     offer: s.offer === actor ? s.offer : null,
     seen: pos.half === 0 ? [key] : [...s.seen, key],
-    log: [...s.log, { seq: s.log.length + 1, by: actor, from: m.from, to: m.to, ...m.promo ? { promo: m.promo } : {}, ...taken === void 0 ? {} : { taken }, text, check }]
+    log: [...s.log, { seq: s.log.length + 1, by: actor, from: m.from, to: m.to, ...m.promo ? { promo: m.promo } : {}, ...taken === void 0 ? {} : { taken }, text: text2, check }]
   };
   if (legalMoves(pos).length === 0) return check ? finish2(next2, "mate", actor) : finish2(next2, "stalemate", null);
   if (deadPosition(pos.board)) return finish2(next2, "material", null);
@@ -860,14 +860,14 @@ var chessEngine = {
   },
   timeout(s) {
     const slow = mover(s);
-    const out = { ...s, clock: { ...s.clock, [slow]: 0 } };
+    const out2 = { ...s, clock: { ...s.clock, [slow]: 0 } };
     const foe = rival(s, slow);
-    return canWin(s, foe === s.white ? "w" : "b") ? finish2(out, "time", foe) : finish2(out, "material", null);
+    return canWin(s, foe === s.white ? "w" : "b") ? finish2(out2, "time", foe) : finish2(out2, "material", null);
   },
   leave: (s, actor) => finish2(s, "left", rival(s, actor), "PLAYER_OUT"),
   view(s) {
-    const { seen: _, ...open } = s;
-    return { ...open, moves: s.ending ? [] : legalMoves(s.pos), check: inCheck(s.pos) };
+    const { seen: _, ...open2 } = s;
+    return { ...open2, moves: s.ending ? [] : legalMoves(s.pos), check: inCheck(s.pos) };
   },
   think: (raw, _me, level, rand) => (level === "easy" ? 700 : level === "medium" ? 900 : 1100) + rand() * 900 + (raw.log.length < 6 ? -400 : 0),
   bot(raw, me, level, rand) {
@@ -936,17 +936,17 @@ function reach(men, foe, dice) {
 function legalHops(men, foe, dice) {
   const most = reach(men, foe, dice);
   if (most === 0) return [];
-  const out = [];
+  const out2 = [];
   for (const die2 of [...new Set(dice)].sort((a, b) => b - a)) {
     for (let from = BAR; from > 0; from -= 1) {
       const h = hop(men, foe, from, die2);
       if (!h) continue;
       const next2 = applyHop(men, foe, h);
-      if (1 + (dice.length > 1 ? reach(next2.men, next2.foe, without(dice, die2)) : 0) === most) out.push(h);
+      if (1 + (dice.length > 1 ? reach(next2.men, next2.foe, without(dice, die2)) : 0) === most) out2.push(h);
     }
-    if (most === 1 && dice.length === 2 && out.length > 0) break;
+    if (most === 1 && dice.length === 2 && out2.length > 0) break;
   }
-  return out;
+  return out2;
 }
 function playTurn(men, foe, dice, wanted) {
   let a = men.slice();
@@ -968,9 +968,9 @@ function allTurns(men, foe, dice) {
   let most = 0;
   const walk = (a, b, left2, hops) => {
     let any = false;
-    const same = left2.length > 1 && left2[0] === left2[1];
+    const same2 = left2.length > 1 && left2[0] === left2[1];
     for (const die2 of new Set(left2)) {
-      for (let from = same && hops.length ? hops.at(-1).from : BAR; from > 0; from -= 1) {
+      for (let from = same2 && hops.length ? hops.at(-1).from : BAR; from > 0; from -= 1) {
         const h = hop(a, b, from, die2);
         if (!h) continue;
         any = true;
@@ -1002,8 +1002,8 @@ function shots(men, foe, p) {
   for (let a = 1; a <= 6; a += 1) {
     for (let b = a; b <= 6; b += 1) {
       const dice = spread([a, b]);
-      let hits = false;
-      for (let from = BAR; from > target && !hits; from -= 1) {
+      let hits2 = false;
+      for (let from = BAR; from > target && !hits2; from -= 1) {
         if (foe[from] < 1 || foe[BAR] > 0 && from !== BAR) continue;
         for (const order of a === b ? [dice] : [[a, b], [b, a]]) {
           let at = from;
@@ -1012,15 +1012,15 @@ function shots(men, foe, p) {
             if (!h || h.to < target) break;
             at = h.to;
             if (at === target) {
-              hits = true;
+              hits2 = true;
               break;
             }
             if (from === BAR && foe[BAR] > 1) break;
           }
-          if (hits) break;
+          if (hits2) break;
         }
       }
-      if (hits) n += a === b ? 1 : 2;
+      if (hits2) n += a === b ? 1 : 2;
     }
   }
   return n;
@@ -1108,11 +1108,11 @@ function begin(s, ctx, starter) {
 function win(s, winner, drop) {
   const mars = !drop && s.men[rival2(s, winner)][0] === 0;
   const won = (s.cube?.value ?? 1) * (mars ? 2 : 1);
-  const points = { ...s.points, [winner]: Math.min(s.target, s.points[winner] + won) };
-  const over2 = points[winner] >= s.target;
-  const near = Object.values(points).some((p) => p === s.target - 1);
-  const crawford = s.crawford === "before" ? near ? "now" : "before" : "after";
-  return log({ ...s, points, phase: over2 ? "done" : "break", crawford, last: { winner, points: won, mars, drop }, dice: [] }, { kind: "game", by: winner, points: won, mars, drop });
+  const points2 = { ...s.points, [winner]: Math.min(s.target, s.points[winner] + won) };
+  const over2 = points2[winner] >= s.target;
+  const near2 = Object.values(points2).some((p) => p === s.target - 1);
+  const crawford = s.crawford === "before" ? near2 ? "now" : "before" : "after";
+  return log({ ...s, points: points2, phase: over2 ? "done" : "break", crawford, last: { winner, points: won, mars, drop }, dice: [] }, { kind: "game", by: winner, points: won, mars, drop });
 }
 var pass = (s) => ({ ...s, turn: rival2(s, s.turn), phase: "roll", dice: [] });
 function roll(s, ctx) {
@@ -1123,10 +1123,10 @@ function roll(s, ctx) {
 }
 function play2(s, wanted) {
   const foe = rival2(s, s.turn);
-  const out = playTurn(s.men[s.turn], s.men[foe], spread(s.dice), wanted);
-  if (!out) throw new RuleError("illegal_move");
-  const next2 = log({ ...s, men: { [s.turn]: out.men, [foe]: out.foe } }, { kind: "play", by: s.turn, hops: out.hops });
-  return out.men[0] === MEN ? win(next2, s.turn, false) : pass(next2);
+  const out2 = playTurn(s.men[s.turn], s.men[foe], spread(s.dice), wanted);
+  if (!out2) throw new RuleError("illegal_move");
+  const next2 = log({ ...s, men: { [s.turn]: out2.men, [foe]: out2.foe } }, { kind: "play", by: s.turn, hops: out2.hops });
+  return out2.men[0] === MEN ? win(next2, s.turn, false) : pass(next2);
 }
 var backgammonEngine = {
   id: "backgammon",
@@ -1200,8 +1200,8 @@ var backgammonEngine = {
     return step4({ ...s, phase: "done", points: { ...s.points, [left2]: Math.max(s.points[left2], s.points[actor] + 1) } }, ctx, "PLAYER_OUT");
   },
   view(s) {
-    const { idle: _, ...open } = s;
-    return { ...open, pips: Object.fromEntries(s.players.map((p) => [p, pips(s.men[p])])) };
+    const { idle: _, ...open2 } = s;
+    return { ...open2, pips: Object.fromEntries(s.players.map((p) => [p, pips(s.men[p])])) };
   },
   think: (raw, _me, _level, rand) => raw.phase === "move" ? 1500 + rand() * 900 : 700 + rand() * 500,
   bot(raw, me, level, rand) {
@@ -1222,7 +1222,7 @@ var backgammonEngine = {
 // src/features/games/kit/cards/cards.ts
 var suitOf = (c) => Math.floor(c / 13);
 var rankOf = (c) => c % 13;
-var card = (suit, rank) => suit * 13 + rank;
+var card = (suit, rank2) => suit * 13 + rank2;
 var PACK = Array.from({ length: 52 }, (_, i) => i);
 var ACE = 0;
 var JACK = 10;
@@ -1282,10 +1282,10 @@ function endHand(s) {
     next2 = log2({ ...s, taken: s.taken.map((x, i) => i === s.lastTaker ? [...x, ...s.pile] : x), pile: [], covered: 0 }, { kind: "sweep", by: s.sides[s.lastTaker][0], takes: s.pile.length });
   }
   const tally = count(next2.taken, next2.bonus);
-  const points = next2.points.map((p, i) => p + tally[i].total);
-  const top = Math.max(...points);
-  const over2 = top >= s.target && points.filter((p) => p === top).length === 1;
-  return log2({ ...next2, tally, points, phase: over2 ? "done" : "break", starter: (s.starter + 1) % s.players.length }, { kind: "hand", by: next2.sides[points.indexOf(top)][0], points: top });
+  const points2 = next2.points.map((p, i) => p + tally[i].total);
+  const top = Math.max(...points2);
+  const over2 = top >= s.target && points2.filter((p) => p === top).length === 1;
+  return log2({ ...next2, tally, points: points2, phase: over2 ? "done" : "break", starter: (s.starter + 1) % s.players.length }, { kind: "hand", by: next2.sides[points2.indexOf(top)][0], points: top });
 }
 function play3(s, by, c) {
   const top = s.pile.at(-1);
@@ -1311,19 +1311,19 @@ function play3(s, by, c) {
 }
 function choose(v, level, rand) {
   const top = v.pile.at(-1);
-  const open = v.pile.reduce((a, c) => a + (c >= 0 ? cardPoints(c) : 0.4), 0);
+  const open2 = v.pile.reduce((a, c) => a + (c >= 0 ? cardPoints(c) : 0.4), 0);
   const rated2 = v.mine.map((c) => {
     const jack = rankOf(c) === JACK;
     let r = 0;
     if (top !== void 0 && (jack || rankOf(top) === rankOf(c))) {
-      r = 6 + open * 3 + v.pile.length * 0.7 + (v.pile.length === 1 && rankOf(top) === rankOf(c) ? 40 : 0);
-      if (jack && v.pile.length < 4 && open < 2) r -= 7;
+      r = 6 + open2 * 3 + v.pile.length * 0.7 + (v.pile.length === 1 && rankOf(top) === rankOf(c) ? 40 : 0);
+      if (jack && v.pile.length < 4 && open2 < 2) r -= 7;
     } else {
       if (jack) r -= 9;
       r -= cardPoints(c) * 3;
       const own = v.mine.filter((x) => rankOf(x) === rankOf(c)).length;
-      const out = 4 - (v.seen[rankOf(c)] ?? 0) - own;
-      if (level !== "easy") r -= out * (v.pile.length === 0 ? 4 : 1.4 + open * 0.4);
+      const out2 = 4 - (v.seen[rankOf(c)] ?? 0) - own;
+      if (level !== "easy") r -= out2 * (v.pile.length === 0 ? 4 : 1.4 + open2 * 0.4);
       if (level === "hard" && own > 1) r += 1.5;
     }
     return { c, r: r + rand() * (level === "easy" ? 9 : level === "medium" ? 2.5 : 0.2) };
@@ -1468,12 +1468,16 @@ function legalCards(hand, trick, trump, broken) {
 }
 function step6(s, ctx, event) {
   const over2 = s.phase === "done";
+  const top = Math.max(...s.points);
+  const best = s.sides.filter((_, i) => s.points[i] === top);
+  const winners = over2 && s.sides.some((x) => x.length > 1) && best.length === 1 ? best[0] : void 0;
   const pause = s.trick.length === 0 && s.phase === "play" ? 1500 : 0;
   return {
     state: s,
     phase: s.phase,
     round: s.hand,
     scores: Object.fromEntries(s.players.map((p) => [p, s.points[sideOf3(s, p)]])),
+    winners,
     event,
     done: over2,
     deadline: over2 ? null : ctx.now + (s.phase === "break" ? BREAK_MS3 : away(s, s.turn) ? 1100 + pause : s.seconds * 1e3 + pause)
@@ -1494,8 +1498,8 @@ function bid(s, value) {
   if (value === TRICKS) return settle(n);
   let p = next(n, n.turn);
   for (let i = 0; i < 4 && n.bids[p] === 0; i += 1) p = next(n, p);
-  const open = n.seats.filter((x) => n.bids[x] !== 0);
-  if (open.length === 0 || open.length === 1 && n.high?.by === open[0]) return settle(n);
+  const open2 = n.seats.filter((x) => n.bids[x] !== 0);
+  if (open2.length === 0 || open2.length === 1 && n.high?.by === open2[0]) return settle(n);
   n = { ...n, turn: p };
   return n;
 }
@@ -1505,10 +1509,10 @@ function finishHand(s) {
   const mine = sideOf3(s, by);
   const made = tricks[mine] >= value;
   const gains = tricks.map((n, i) => i === mine ? made ? n : -value : n === 0 ? -value : n);
-  const points = s.points.map((p, i) => p + gains[i]);
+  const points2 = s.points.map((p, i) => p + gains[i]);
   return log3({
     ...s,
-    points,
+    points: points2,
     result: { made, bid: value, by, gains, tricks },
     history: [...s.history, { bid: value, by, gains }],
     phase: s.hand >= s.rounds ? "done" : "break",
@@ -1549,15 +1553,15 @@ function pickCard(v, me, level, rand) {
   if (legal2.length === 1) return legal2[0];
   if (level === "easy" && rand() < 0.4) return legal2[Math.floor(rand() * legal2.length)];
   const low = [...legal2].sort((a, b) => (suitOf(a) === trump ? 20 : 0) + power(a) - ((suitOf(b) === trump ? 20 : 0) + power(b)));
-  const out = (c) => !v.played.includes(c) && !v.mine.includes(c);
-  const boss = (c) => PACK.every((x) => suitOf(x) !== suitOf(c) || power(x) <= power(c) || !out(x));
-  const trumpsOut = PACK.filter((x) => suitOf(x) === trump && out(x)).length;
+  const out2 = (c) => !v.played.includes(c) && !v.mine.includes(c);
+  const boss = (c) => PACK.every((x) => suitOf(x) !== suitOf(c) || power(x) <= power(c) || !out2(x));
+  const trumpsOut = PACK.filter((x) => suitOf(x) === trump && out2(x)).length;
   if (trick.length === 0) {
     const sure = legal2.filter(boss);
-    const plain2 = sure.filter((c) => suitOf(c) !== trump);
-    const draw = sure.filter((c) => suitOf(c) === trump);
-    if (draw.length > 0 && trumpsOut > 0 && v.high?.by === me) return draw[0];
-    if (plain2.length > 0 && (level !== "hard" || trumpsOut === 0 || v.played.filter((c) => suitOf(c) === suitOf(plain2[0])).length < 5)) return plain2[0];
+    const plain3 = sure.filter((c) => suitOf(c) !== trump);
+    const draw2 = sure.filter((c) => suitOf(c) === trump);
+    if (draw2.length > 0 && trumpsOut > 0 && v.high?.by === me) return draw2[0];
+    if (plain3.length > 0 && (level !== "hard" || trumpsOut === 0 || v.played.filter((c) => suitOf(c) === suitOf(plain3[0])).length < 5)) return plain3[0];
     const short = [...low].sort((a, b) => v.mine.filter((c) => suitOf(c) === suitOf(a)).length - v.mine.filter((c) => suitOf(c) === suitOf(b)).length || power(a) - power(b));
     return level === "hard" && v.mine.some((c) => suitOf(c) === trump) && suitOf(short[0]) !== trump ? short[0] : low[0];
   }
@@ -1641,8 +1645,8 @@ var batakEngine = {
     if (idle > IDLE_TURNS3 * s.players.length) return step6({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
     const actor = s.turn;
     const action = !computer && s.phase === "bid" ? { type: "bid", value: 0 } : batakEngine.bot(batakEngine.view(s, actor), actor, "medium", ctx.rand);
-    const out = batakEngine.act(s, actor, action, ctx);
-    return { ...out, state: { ...out.state, idle }, event: computer ? out.event : "TURN_TIMEOUT" };
+    const out2 = batakEngine.act(s, actor, action, ctx);
+    return { ...out2, state: { ...out2.state, idle }, event: computer ? out2.event : "TURN_TIMEOUT" };
   },
   leave(s, actor, ctx) {
     const gone = [...s.gone, actor];
@@ -1653,9 +1657,9 @@ var batakEngine = {
     return step6({ ...s, gone, phase: "done", points: s.points.map((p, i) => i === side ? Math.max(p, top + 1) : p) }, ctx, "PLAYER_OUT");
   },
   view(s, viewer) {
-    const { hands, idle: _, ...open } = s;
+    const { hands, idle: _, ...open2 } = s;
     const mine = viewer ? hands[viewer] ?? [] : [];
-    return { ...open, mine, counts: Object.fromEntries(s.seats.map((p) => [p, hands[p].length])), least: Math.max(leastBid(s), (s.high?.value ?? 0) + 1), legal: s.phase === "play" && viewer === s.turn ? legalCards(mine, s.trick, s.trump, s.broken) : [] };
+    return { ...open2, mine, counts: Object.fromEntries(s.seats.map((p) => [p, hands[p].length])), least: Math.max(leastBid(s), (s.high?.value ?? 0) + 1), legal: s.phase === "play" && viewer === s.turn ? legalCards(mine, s.trick, s.trump, s.broken) : [] };
   },
   think: (raw, _me, _level, rand) => (raw.trick.length === 0 && raw.phase === "play" ? 1900 : 750) + rand() * 500,
   bot(raw, me, level, rand) {
@@ -1686,28 +1690,27 @@ var alive = (s) => s.seats.filter((p) => !s.dead[p]);
 var log4 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-60) });
 var played = (s, id) => isCpu2(id) || s.gone.includes(id);
 function rolesFor(n, extra) {
-  const out = Array.from({ length: n <= 6 ? 1 : n <= 9 ? 2 : 3 }, () => "vampire");
-  out.push("seer");
-  if (n >= 5) out.push("doctor");
-  if (extra && n >= 7) out.push("hunter");
-  if (extra && n >= 8) out.push("jester");
-  while (out.length < n) out.push("villager");
-  return out;
+  const out2 = Array.from({ length: n <= 6 ? 1 : n <= 9 ? 2 : 3 }, () => "vampire");
+  out2.push("seer");
+  if (n >= 5) out2.push("doctor");
+  if (extra && n >= 7) out2.push("hunter");
+  if (extra && n >= 8) out2.push("jester");
+  while (out2.length < n) out2.push("villager");
+  return out2;
 }
 function step7(s, event) {
-  const score = (p) => {
-    if (s.winner === null) return 0;
+  const won = (p) => {
     const r = s.roles[p];
-    const won = s.winner === "jester" ? r === "jester" : s.winner === "vampires" ? r === "vampire" : r !== "vampire" && r !== "jester";
-    return (won ? 10 : 0) + (won && !s.dead[p] ? 2 : 0);
+    return s.winner !== null && (s.winner === "jester" ? r === "jester" : s.winner === "vampires" ? r === "vampire" : r !== "vampire" && r !== "jester");
   };
-  return { state: s, phase: s.phase, round: s.day, scores: Object.fromEntries(s.players.map((p) => [p, score(p)])), event, deadline: s.phase === "done" ? null : s.until, done: s.phase === "done" };
+  const score = (p) => (won(p) ? 10 : 0) + (won(p) && !s.dead[p] ? 2 : 0);
+  return { state: s, phase: s.phase, round: s.day, scores: Object.fromEntries(s.players.map((p) => [p, score(p)])), winners: s.players.filter(won), event, deadline: s.phase === "done" ? null : s.until, done: s.phase === "done" };
 }
 function over(s) {
-  const live = alive(s);
-  const vamps = live.filter((p) => s.roles[p] === "vampire").length;
+  const live2 = alive(s);
+  const vamps = live2.filter((p) => s.roles[p] === "vampire").length;
   if (vamps === 0) return "village";
-  return vamps >= live.length - vamps ? "vampires" : null;
+  return vamps >= live2.length - vamps ? "vampires" : null;
 }
 var finish3 = (s, winner) => log4({ ...s, winner, phase: "done" }, { kind: "end" });
 var nightTurn = (s, ctx) => log4({ ...s, phase: "night", day: s.day + 1, night: {}, votes: {}, ready: [], hunter: null, until: ctx.now + 3e4 }, { kind: "night" });
@@ -1765,11 +1768,11 @@ function verdict(s0, ctx) {
   const most = Math.max(0, ...n.values());
   const top = [...n].filter(([, x]) => x === most).map(([t]) => t);
   const skip = Object.values(votes).filter((t) => t === null).length;
-  const out = top.length === 1 && most > skip ? top[0] : null;
-  s = { ...s, votes, voteLog: [...s.voteLog, { day: s.day, votes, out }], dead: out ? { ...s.dead, [out]: "vote" } : s.dead, phase: "verdict", until: ctx.now + VERDICT_MS };
-  s = log4(s, { kind: "verdict", target: out, tie: out === null, ...out && s.reveal ? { role: s.roles[out] } : {} });
-  if (out && s.roles[out] === "jester") return finish3(s, "jester");
-  if (out && s.roles[out] === "hunter") return { ...s, hunter: out, after: "night" };
+  const out2 = top.length === 1 && most > skip ? top[0] : null;
+  s = { ...s, votes, voteLog: [...s.voteLog, { day: s.day, votes, out: out2 }], dead: out2 ? { ...s.dead, [out2]: "vote" } : s.dead, phase: "verdict", until: ctx.now + VERDICT_MS };
+  s = log4(s, { kind: "verdict", target: out2, tie: out2 === null, ...out2 && s.reveal ? { role: s.roles[out2] } : {} });
+  if (out2 && s.roles[out2] === "jester") return finish3(s, "jester");
+  if (out2 && s.roles[out2] === "hunter") return { ...s, hunter: out2, after: "night" };
   const w = over(s);
   return w ? finish3(s, w) : s;
 }
@@ -2091,15 +2094,15 @@ function solids(h) {
 function wallsOf(h) {
   const known = edges.get(h);
   if (known) return known;
-  const out = [h.out, ...solids(h)].flatMap((ring2) => ring2.map((p, i) => {
+  const out2 = [h.out, ...solids(h)].flatMap((ring2) => ring2.map((p, i) => {
     const q = ring2[(i + 1) % ring2.length];
     return { ax: p[0], az: p[1], bx: q[0], bz: q[1] };
   }));
-  edges.set(h, out);
-  return out;
+  edges.set(h, out2);
+  return out2;
 }
-var sailAngle = (turn2, t) => {
-  const q = t / turn2 * 4;
+var sailAngle = (turn3, t) => {
+  const q = t / turn3 * 4;
   const f = q - Math.floor(q);
   return (f > 0.5 ? f - 1 : f) * (TAU / 4);
 };
@@ -2171,12 +2174,12 @@ function step8(h, b, tick) {
     b.vx *= 1.08;
     b.vz *= 1.08;
   }
-  let near = false;
+  let near2 = false;
   if (h.mill && Math.abs(sailAngle(h.mill.turn, now)) < SHUT) push2(b, clamp(b.x, h.mill.x - MILL.open, h.mill.x + MILL.open), h.mill.z + MILL.deep + 0.12, R + 0.02, 0.6, "move");
   for (const s of h.slides ?? []) {
     const x = slideAt(s, now);
     push2(b, clamp(b.x, x - s.w, x + s.w), clamp(b.z, s.z - s.d, s.z + s.d), R + 0.01, 0.7, "move", s.far * TAU * cos(now / s.turn * TAU) / s.turn, 0);
-    if (Math.abs(b.z - s.z) < s.d + R + 0.02 && Math.abs(b.x - s.x) < s.far + s.w + R) near = true;
+    if (Math.abs(b.z - s.z) < s.d + R + 0.02 && Math.abs(b.x - s.x) < s.far + s.w + R) near2 = true;
   }
   for (const s of h.spins ?? []) {
     const a = spinAt(s, now);
@@ -2184,7 +2187,7 @@ function step8(h, b, tick) {
     const along = clamp((b.x - s.x) * c2 + (b.z - s.z) * i, -s.r, s.r);
     const w = TAU / s.turn;
     push2(b, s.x + c2 * along, s.z + i * along, R + 0.075, 0.7, "move", -i * along * w, c2 * along * w);
-    if ((b.x - s.x) * (b.x - s.x) + (b.z - s.z) * (b.z - s.z) < (s.r + R) * (s.r + R)) near = true;
+    if ((b.x - s.x) * (b.x - s.x) + (b.z - s.z) * (b.z - s.z) < (s.r + R) * (s.r + R)) near2 = true;
   }
   for (const [x, z, w, d] of h.water ?? []) if (Math.abs(b.x - x) < w && Math.abs(b.z - z) < d) {
     b.out = "water";
@@ -2218,7 +2221,7 @@ function step8(h, b, tick) {
     b.vz *= 0.985;
   }
   const steep = Math.sqrt(gx * gx + gz * gz) * G;
-  b.still = v < 0.05 && steep < drag && !near ? b.still + 1 : 0;
+  b.still = v < 0.05 && steep < drag && !near2 ? b.still + 1 : 0;
   return b.still < 3;
 }
 var round = (x) => Math.round(x * 1e4) / 1e4;
@@ -2269,11 +2272,11 @@ function settle2(s, rest, ctx, event, force = false) {
 var golfEngine = {
   id: "golf",
   init(players, settings, ctx) {
-    const count2 = Number(settings.holes) || 6;
+    const count3 = Number(settings.holes) || 6;
     const level = String(settings.course ?? "mixed");
     const pool = level === "easy" ? HOLES.filter((h) => h.level < 3) : level === "hard" ? HOLES.filter((h) => h.level > 1) : HOLES;
-    const course = shuffled(pool, ctx.rand).slice(0, Math.min(count2, pool.length)).sort((a, b) => a.level - b.level).map((h) => h.id);
-    for (const h of HOLES) if (course.length < count2 && !course.includes(h.id)) course.push(h.id);
+    const course = shuffled(pool, ctx.rand).slice(0, Math.min(count3, pool.length)).sort((a, b) => a.level - b.level).map((h) => h.id);
+    for (const h of HOLES) if (course.length < count3 && !course.includes(h.id)) course.push(h.id);
     const s = { players: [...players], seconds: Number(settings.seconds) || 75, course, index: 0, phase: "play", begun: ctx.now, lies: {}, card: Object.fromEntries(players.map((p) => [p, []])), gone: [], log: [], seq: 0 };
     return settle2(begin4(s, 0, ctx), 0, ctx, "HOLE");
   },
@@ -2359,9 +2362,9 @@ var turns = (a) => (Math.round(a / (2 * Math.PI) * TURN) % TURN + TURN) % TURN;
 // src/features/games/kit/arena/referee.ts
 var SPARE_MS = 15e4;
 var AGAIN_MS = 3e4;
-function readResult(raw, most = 2, points = 99) {
+function readResult(raw, most = 2, points2 = 99) {
   const r = raw;
-  if (!r || r.over !== true || !Array.isArray(r.score) || r.score.length < 2 || r.score.length > most || !r.score.every((x) => Number.isInteger(x) && x >= 0 && x <= points)) return null;
+  if (!r || r.over !== true || !Array.isArray(r.score) || r.score.length < 2 || r.score.length > most || !r.score.every((x) => Number.isInteger(x) && x >= 0 && x <= points2)) return null;
   const seats = r.score.length;
   if (!Number.isInteger(r.won) || r.won < -1 || r.won >= seats) return null;
   const stats = {};
@@ -2369,7 +2372,7 @@ function readResult(raw, most = 2, points = 99) {
   return { over: true, score: [...r.score], won: r.won, how: r.how === "walkover" ? "walkover" : "played", stats };
 }
 function arenaReferee(id, seconds) {
-  const finish4 = (s, result, how) => {
+  const finish5 = (s, result, how) => {
     const [a = 0, b = 0] = result?.score ?? [];
     return { state: { ...s, result, how }, phase: "done", round: 1, scores: { [s.players[0]]: a, [s.players[1]]: b }, event: "MATCH_OVER", deadline: null, done: true };
   };
@@ -2384,31 +2387,31 @@ function arenaReferee(id, seconds) {
       if (a.type !== "report") throw new RuleError("invalid_action");
       const r = readResult(ctx.report);
       if (!r) throw new RuleError("wrong_phase");
-      return finish4(s, r, r.how);
+      return finish5(s, r, r.how);
     },
     timeout(s, ctx) {
       const r = readResult(ctx.report);
-      if (r) return finish4(s, r, r.how);
+      if (r) return finish5(s, r, r.how);
       if (s.tries < 6) return { state: { ...s, tries: s.tries + 1 }, phase: "play", round: 1, scores: Object.fromEntries(s.players.map((p) => [p, 0])), event: "WAITING", deadline: ctx.now + AGAIN_MS };
-      return finish4(s, null, "lost");
+      return finish5(s, null, "lost");
     },
     leave(s, actor, ctx) {
       const r = readResult(ctx.report);
-      if (r) return finish4(s, r, r.how);
+      if (r) return finish5(s, r, r.how);
       const n = s.players.indexOf(actor) === 0 ? 1 : 0;
-      return finish4(s, { over: true, score: n === 0 ? [1, 0] : [0, 1], won: n, how: "walkover", stats: {} }, "left");
+      return finish5(s, { over: true, score: n === 0 ? [1, 0] : [0, 1], won: n, how: "walkover", stats: {} }, "left");
     },
     view: (s) => s,
     bot: () => null
   };
 }
 function partyReferee(id, seconds) {
-  const read = (ctx, s) => {
+  const read2 = (ctx, s) => {
     const r = readResult(ctx.report, 8, 99999);
     return r && r.score.length >= s.players.length ? r : null;
   };
   const zero = (s) => Object.fromEntries(s.players.map((p) => [p, 0]));
-  const finish4 = (s, result, how) => ({
+  const finish5 = (s, result, how) => ({
     // Who stayed to the end has at least one point: somebody who left has none and ranks behind them.
     state: { ...s, result, how },
     phase: "done",
@@ -2428,23 +2431,23 @@ function partyReferee(id, seconds) {
     },
     act(s, _actor, a, ctx) {
       if (a.type !== "report") throw new RuleError("invalid_action");
-      const r = read(ctx, s);
+      const r = read2(ctx, s);
       if (!r) throw new RuleError("wrong_phase");
-      return finish4(s, r, r.how);
+      return finish5(s, r, r.how);
     },
     timeout(s, ctx) {
-      const r = read(ctx, s);
-      if (r) return finish4(s, r, r.how);
+      const r = read2(ctx, s);
+      if (r) return finish5(s, r, r.how);
       if (s.tries < 6) return going({ ...s, tries: s.tries + 1 }, "WAITING", ctx.now + AGAIN_MS);
-      return finish4(s, null, "lost");
+      return finish5(s, null, "lost");
     },
     leave(s, actor, ctx) {
-      const r = read(ctx, s);
-      if (r) return finish4(s, r, r.how);
+      const r = read2(ctx, s);
+      if (r) return finish5(s, r, r.how);
       const gone = [...s.gone ?? [], actor];
       const rest = s.players.filter((p) => !gone.includes(p));
       if (rest.length < 2) {
-        return finish4({ ...s, gone }, { over: true, score: s.players.map(() => 0), won: s.players.indexOf(rest[0] ?? ""), how: "walkover", stats: {} }, "left");
+        return finish5({ ...s, gone }, { over: true, score: s.players.map(() => 0), won: s.players.indexOf(rest[0] ?? ""), how: "walkover", stats: {} }, "left");
       }
       return going({ ...s, gone }, "LEFT", s.until ?? ctx.now + AGAIN_MS);
     },
@@ -2456,6 +2459,1407 @@ function partyReferee(id, seconds) {
 // src/features/games/games/headball/engine/engine.ts
 var headballEngine = arenaReferee("headball", (s) => Number(s.length) || 90);
 
+// src/features/games/games/bowling/engine/physics.ts
+var LANE = { half: 0.527, gutter: 0.235, head: -18.288, deck: -19.25, pit: -20.05, sink: -0.42 };
+var BALL = 0.1085;
+var BALL_KG = 6.8;
+var PIN_KG = 1.53;
+var PIN = { tall: 0.381, middle: 0.147, foot: 0.0258 };
+var PROFILE = [[0.05, 0.0462], [0.114, 0.0605], [0.17, 0.0525], [0.222, 0.0305], [0.28, 0.0245], [0.347, 0.0325]];
+var [TIP, TWIST] = [1 / 0.0136, 1 / 19e-4];
+var BALL_TURN = 1 / (0.4 * BALL_KG * BALL * BALL);
+var G2 = 9.81;
+var STEP = 1 / 240;
+var ROW = 0.2639;
+var SIDE = 0.1524;
+var SPOTS = [
+  [0, 0],
+  [-1, 1],
+  [1, 1],
+  [-2, 2],
+  [0, 2],
+  [2, 2],
+  [-3, 3],
+  [-1, 3],
+  [1, 3],
+  [3, 3]
+].map(([x, r]) => [x * SIDE, LANE.head - r * ROW]);
+var ALL2 = 1023;
+var X_MAX = 0.4;
+var speedOf2 = (power2) => 5.4 + power2 / 1e3 * 4.2;
+var slopeOf = (aim3) => aim3 / 1e3 * 0.075;
+var body = (x, y, z) => ({ x, y, z, vx: 0, vy: 0, vz: 0, qx: 0, qy: 0, qz: 0, qw: 1, wx: 0, wy: 0, wz: 0, asleep: false, still: 0 });
+function launch(w, mask, oil, rails) {
+  const v = speedOf2(w.power);
+  const s = slopeOf(w.aim);
+  const n = Math.sqrt(1 + s * s);
+  const ball = { ...body(w.x / 1e3 * X_MAX, BALL, 0), gutter: 0, over: false };
+  ball.vx = v * s / n;
+  ball.vz = -v / n;
+  ball.wx = ball.vz / BALL * 0.35;
+  ball.wz = -(w.spin / 1e3) * 25;
+  const pins = SPOTS.flatMap(([x, z], id) => mask & 1 << id ? [{ ...body(x, PIN.middle, z), asleep: true, id, hit: false, gone: false }] : []);
+  return { t: 0, ball, pins, bangs: [], oil, rails, quiet: 0, done: false };
+}
+var axisOf = (b) => [2 * (b.qx * b.qy - b.qw * b.qz), 1 - 2 * (b.qx * b.qx + b.qz * b.qz), 2 * (b.qy * b.qz + b.qw * b.qx)];
+var stands = (p) => !p.gone && axisOf(p)[1] > 0.94 && p.y > PIN.middle - 0.03;
+function turn(b, dt) {
+  const [x, y, z, w] = [b.qx, b.qy, b.qz, b.qw];
+  const h = dt / 2;
+  b.qx = x + h * (b.wx * w + b.wy * z - b.wz * y);
+  b.qy = y + h * (b.wy * w + b.wz * x - b.wx * z);
+  b.qz = z + h * (b.wz * w + b.wx * y - b.wy * x);
+  b.qw = w - h * (b.wx * x + b.wy * y + b.wz * z);
+  const n = 1 / Math.sqrt(b.qx * b.qx + b.qy * b.qy + b.qz * b.qz + b.qw * b.qw);
+  b.qx *= n;
+  b.qy *= n;
+  b.qz *= n;
+  b.qw *= n;
+}
+var out = [0, 0, 0];
+function answer(b, isBall, x, y, z) {
+  if (isBall) {
+    out[0] = x * BALL_TURN;
+    out[1] = y * BALL_TURN;
+    out[2] = z * BALL_TURN;
+    return;
+  }
+  const ax = 2 * (b.qx * b.qy - b.qw * b.qz);
+  const ay = 1 - 2 * (b.qx * b.qx + b.qz * b.qz);
+  const az = 2 * (b.qy * b.qz + b.qw * b.qx);
+  const k = (x * ax + y * ay + z * az) * (TWIST - TIP);
+  out[0] = x * TIP + ax * k;
+  out[1] = y * TIP + ay * k;
+  out[2] = z * TIP + az * k;
+}
+function touch(a, aBall, b, bBall, px, py, pz, nx, ny, nz, give, rub) {
+  const [rx, ry, rz] = [px - a.x, py - a.y, pz - a.z];
+  let ux = a.vx + a.wy * rz - a.wz * ry;
+  let uy = a.vy + a.wz * rx - a.wx * rz;
+  let uz = a.vz + a.wx * ry - a.wy * rx;
+  let [sx, sy, sz] = [0, 0, 0];
+  if (b) {
+    sx = px - b.x;
+    sy = py - b.y;
+    sz = pz - b.z;
+    ux -= b.vx + b.wy * sz - b.wz * sy;
+    uy -= b.vy + b.wz * sx - b.wx * sz;
+    uz -= b.vz + b.wx * sy - b.wy * sx;
+  }
+  const un = ux * nx + uy * ny + uz * nz;
+  if (un >= 0) return 0;
+  const [ma, mb] = [1 / (aBall ? BALL_KG : PIN_KG), b ? 1 / (bBall ? BALL_KG : PIN_KG) : 0];
+  const ease = (dx, dy, dz) => {
+    let k = ma + mb;
+    answer(a, aBall, ry * dz - rz * dy, rz * dx - rx * dz, rx * dy - ry * dx);
+    k += (out[1] * rz - out[2] * ry) * dx + (out[2] * rx - out[0] * rz) * dy + (out[0] * ry - out[1] * rx) * dz;
+    if (b) {
+      answer(b, bBall, sy * dz - sz * dy, sz * dx - sx * dz, sx * dy - sy * dx);
+      k += (out[1] * sz - out[2] * sy) * dx + (out[2] * sx - out[0] * sz) * dy + (out[0] * sy - out[1] * sx) * dz;
+    }
+    return k;
+  };
+  const push3 = (jx, jy, jz) => {
+    a.vx += jx * ma;
+    a.vy += jy * ma;
+    a.vz += jz * ma;
+    answer(a, aBall, ry * jz - rz * jy, rz * jx - rx * jz, rx * jy - ry * jx);
+    a.wx += out[0];
+    a.wy += out[1];
+    a.wz += out[2];
+    if (!b) return;
+    b.vx -= jx * mb;
+    b.vy -= jy * mb;
+    b.vz -= jz * mb;
+    answer(b, bBall, sy * jz - sz * jy, sz * jx - sx * jz, sx * jy - sy * jx);
+    b.wx -= out[0];
+    b.wy -= out[1];
+    b.wz -= out[2];
+  };
+  const j = -un * (1 + (un < -0.25 ? give : 0)) / ease(nx, ny, nz);
+  const [tx, ty, tz] = [ux - un * nx, uy - un * ny, uz - un * nz];
+  const tt = Math.sqrt(tx * tx + ty * ty + tz * tz);
+  push3(nx * j, ny * j, nz * j);
+  if (tt > 1e-6) {
+    const [dx, dy, dz] = [tx / tt, ty / tt, tz / tt];
+    const f = Math.min(rub * j, tt / ease(dx, dy, dz));
+    push3(-dx * f, -dy * f, -dz * f);
+  }
+  return -un;
+}
+var wake = (p) => {
+  p.asleep = false;
+  p.still = 0;
+  p.hit = true;
+};
+var near = [0, 0, 0, 0, 0, 0, 0];
+function ballStep(r) {
+  const b = r.ball;
+  if (b.over) return;
+  if (b.z < LANE.pit + BALL) {
+    r.bangs.push({ t: r.t, kind: "pit", power: Math.min(1, -b.vz / 8), x: b.x });
+    b.over = true;
+    b.vx = b.vy = b.vz = 0;
+    return;
+  }
+  if (b.gutter === 0 && b.z > LANE.deck && Math.abs(b.x) > LANE.half) {
+    if (r.rails) {
+      const s = b.x > 0 ? 1 : -1;
+      b.x = s * LANE.half;
+      if (b.vx * s > 0) {
+        r.bangs.push({ t: r.t, kind: "rail", power: Math.min(1, Math.abs(b.vx)), x: b.x });
+        b.vx *= -0.75;
+        b.wz *= -0.4;
+      }
+    } else {
+      b.gutter = b.x > 0 ? 1 : -1;
+      r.bangs.push({ t: r.t, kind: "gutter", power: 1, x: b.x });
+    }
+  }
+  b.vy -= G2 * STEP;
+  b.x += b.vx * STEP;
+  b.y += b.vy * STEP;
+  b.z += b.vz * STEP;
+  turn(b, STEP);
+  if (b.gutter !== 0) {
+    const to = b.gutter * (LANE.half + LANE.gutter / 2);
+    b.vx += (to - b.x) * 60 * STEP - b.vx * 7 * STEP;
+    if (b.y < BALL - 0.09) {
+      b.y = BALL - 0.09;
+      b.vy = 0;
+      b.wx = b.vz / BALL;
+      b.wz *= 0.98;
+    }
+    return;
+  }
+  if (b.z < LANE.deck) return;
+  if (b.y > BALL) return;
+  b.y = BALL;
+  if (b.vy < 0) b.vy *= -0.2;
+  const dry = r.oil === "sport" ? clamp((-b.z - 12.6) / 0.8, 0, 1) : clamp((-b.z - 11.2) / 1.6, 0, 1);
+  const grip = (r.oil === "sport" ? 0.032 : 0.04) + dry * (r.oil === "sport" ? 0.2 : 0.17);
+  const ux = b.vx + b.wz * BALL;
+  const uz = b.vz - b.wx * BALL;
+  const u = Math.sqrt(ux * ux + uz * uz);
+  if (u < 1e-5) return;
+  const dv = Math.min(grip * G2 * STEP, u * 2 / 7);
+  const [fx, fz] = [-ux / u * dv, -uz / u * dv];
+  b.vx += fx;
+  b.vz += fz;
+  b.wz += fx * BALL_KG * BALL * BALL_TURN;
+  b.wx -= fz * BALL_KG * BALL * BALL_TURN;
+}
+var floorAt = (x, y, z) => z < LANE.deck || y < -0.15 ? LANE.sink : x > LANE.half || x < -LANE.half ? -0.085 : 0;
+function pinStep(r, p) {
+  if (p.asleep || p.gone) return;
+  p.vy -= G2 * STEP;
+  p.x += p.vx * STEP;
+  p.y += p.vy * STEP;
+  p.z += p.vz * STEP;
+  turn(p, STEP);
+  const drag = 1 - 0.25 * STEP;
+  p.wx *= drag;
+  p.wy *= drag;
+  p.wz *= drag;
+  const [ax, ay, az] = axisOf(p);
+  let deep = 0;
+  const [fx, fy, fz] = [p.x - ax * PIN.middle, p.y - ay * PIN.middle, p.z - az * PIN.middle];
+  const flat = Math.sqrt(Math.max(0, 1 - ay * ay));
+  if (ay > 0.2) {
+    const [ex, ey, ez] = flat > 1e-4 ? [ay * ax / flat, (ay * ay - 1) / flat, ay * az / flat] : [0, 0, 0];
+    const [qx, qy, qz] = [fx + ex * PIN.foot, fy + ey * PIN.foot, fz + ez * PIN.foot];
+    const g = floorAt(qx, qy, qz);
+    if (qy < g) {
+      deep = Math.max(deep, g - qy);
+      touch(p, false, null, false, qx, qy, qz, 0, 1, 0, 0.12, 0.38);
+    }
+  }
+  for (const [h, rad] of PROFILE) {
+    const k = h - PIN.middle;
+    const [cx, cy, cz] = [p.x + ax * k, p.y + ay * k, p.z + az * k];
+    const g = floorAt(cx, cy, cz);
+    if (cy - rad < g) {
+      deep = Math.max(deep, g - cy + rad);
+      touch(p, false, null, false, cx, cy - rad, cz, 0, 1, 0, 0.32, 0.3);
+    }
+    const wall = LANE.half + LANE.gutter + 0.03;
+    if (cx > wall - rad) {
+      p.x -= cx - wall + rad;
+      const f = touch(p, false, null, false, wall, cy, cz, -1, 0, 0, 0.5, 0.2);
+      if (f > 1) r.bangs.push({ t: r.t, kind: "clack", power: Math.min(1, f / 6), x: cx });
+    }
+    if (cx < rad - wall) {
+      p.x -= cx + wall - rad;
+      const f = touch(p, false, null, false, -wall, cy, cz, 1, 0, 0, 0.5, 0.2);
+      if (f > 1) r.bangs.push({ t: r.t, kind: "clack", power: Math.min(1, f / 6), x: cx });
+    }
+    if (cz < LANE.pit + rad) {
+      p.z += LANE.pit + rad - cz;
+      touch(p, false, null, false, cx, cy, LANE.pit, 0, 0, 1, 0.1, 0.5);
+    }
+  }
+  if (deep > 0) p.y += Math.min(0.02, deep * 0.6);
+  const e = p.vx * p.vx + p.vy * p.vy + p.vz * p.vz + (p.wx * p.wx + p.wy * p.wy + p.wz * p.wz) * 0.01;
+  if (e < 6e-3 && (deep > 0 || flat < 0.02)) {
+    p.still += 1;
+    const calm = 1 - 5 * STEP;
+    p.wx *= calm;
+    p.wy *= calm;
+    p.wz *= calm;
+    p.vx *= calm;
+    p.vz *= calm;
+    if (p.still > 45) {
+      p.asleep = true;
+      p.vx = p.vy = p.vz = p.wx = p.wy = p.wz = 0;
+    }
+  } else p.still = 0;
+}
+function pinPin(a, b) {
+  const [ax, ay, az] = axisOf(a);
+  const [bx, by, bz] = axisOf(b);
+  let best = 0;
+  for (const [h, rad] of PROFILE) {
+    const k = h - PIN.middle;
+    const [cx, cy, cz] = [a.x + ax * k, a.y + ay * k, a.z + az * k];
+    const along = (cx - b.x) * bx + (cy - b.y) * by + (cz - b.z) * bz + PIN.middle;
+    for (const [h2, rad2] of PROFILE) {
+      if (h2 - along > 0.1 || along - h2 > 0.1) continue;
+      const m = h2 - PIN.middle;
+      const [dx, dy, dz] = [cx - b.x - bx * m, cy - b.y - by * m, cz - b.z - bz * m];
+      const q = dx * dx + dy * dy + dz * dz;
+      const reach2 = rad + rad2;
+      if (q >= reach2 * reach2 || q < 1e-12) continue;
+      const d = Math.sqrt(q);
+      if (reach2 - d <= best) continue;
+      best = reach2 - d;
+      near[0] = dx / d;
+      near[1] = dy / d;
+      near[2] = dz / d;
+      near[3] = cx - near[0] * rad;
+      near[4] = cy - near[1] * rad;
+      near[5] = cz - near[2] * rad;
+    }
+  }
+  return best;
+}
+function pinBall(a, b) {
+  const [ax, ay, az] = axisOf(a);
+  let best = 0;
+  for (const [h, rad] of PROFILE) {
+    const k = h - PIN.middle;
+    const [dx, dy, dz] = [a.x + ax * k - b.x, a.y + ay * k - b.y, a.z + az * k - b.z];
+    const q = dx * dx + dy * dy + dz * dz;
+    const reach2 = rad + BALL;
+    if (q >= reach2 * reach2 || q < 1e-12) continue;
+    const d = Math.sqrt(q);
+    if (reach2 - d <= best) continue;
+    best = reach2 - d;
+    near[0] = dx / d;
+    near[1] = dy / d;
+    near[2] = dz / d;
+    near[3] = b.x + near[0] * BALL;
+    near[4] = b.y + near[1] * BALL;
+    near[5] = b.z + near[2] * BALL;
+  }
+  return best;
+}
+function step9(r) {
+  if (r.done) return false;
+  r.t += STEP;
+  ballStep(r);
+  const b = r.ball;
+  const close = !b.over && b.gutter === 0 && b.z < LANE.head + 0.3;
+  if (close || r.pins.some((p) => !p.asleep && !p.gone)) {
+    for (const p of r.pins) pinStep(r, p);
+    for (let i = 0; i < r.pins.length; i += 1) {
+      const p = r.pins[i];
+      if (p.gone) continue;
+      if (close) {
+        const [dx, dz] = [p.x - b.x, p.z - b.z];
+        if (dx * dx + dz * dz < 0.16) {
+          const deep = pinBall(p, b);
+          if (deep > 0) {
+            if (p.asleep) wake(p);
+            const f = touch(p, false, b, true, near[3], near[4], near[5], near[0], near[1], near[2], 0.62, 0.12);
+            p.x += near[0] * deep * 0.8;
+            p.y += Math.max(0, near[1] * deep * 0.8);
+            p.z += near[2] * deep * 0.8;
+            if (f > 0.4) r.bangs.push({ t: r.t, kind: "pin", power: Math.min(1, f / 9), x: p.x });
+          }
+        }
+      }
+      for (let k = i + 1; k < r.pins.length; k += 1) {
+        const o = r.pins[k];
+        if (o.gone || p.asleep && o.asleep) continue;
+        const [dx, dy, dz] = [p.x - o.x, p.y - o.y, p.z - o.z];
+        if (dx * dx + dy * dy + dz * dz > 0.2) continue;
+        const deep = pinPin(p, o);
+        if (deep <= 0) continue;
+        if (p.asleep) wake(p);
+        if (o.asleep) wake(o);
+        const [nx, ny, nz] = [near[0], near[1], near[2]];
+        const f = touch(p, false, o, false, near[3], near[4], near[5], nx, ny, nz, 0.6, 0.12);
+        const h = deep * 0.4;
+        p.x += nx * h;
+        p.y += Math.max(0, ny * h);
+        p.z += nz * h;
+        o.x -= nx * h;
+        o.y += Math.max(0, -ny * h);
+        o.z -= nz * h;
+        if (f > 0.6) r.bangs.push({ t: r.t, kind: "clack", power: Math.min(1, f / 7), x: p.x });
+      }
+      if (p.y < LANE.sink + 0.2 && p.z < LANE.deck - 0.05 && p.vx * p.vx + p.vz * p.vz < 0.09) p.asleep = true;
+    }
+  }
+  const calm = b.over && r.pins.every((p) => p.asleep || p.gone);
+  r.quiet = calm ? r.quiet + 1 : 0;
+  if (r.quiet > 30 || r.t > 8 || b.over && r.t > 7) r.done = true;
+  return !r.done;
+}
+function roll3(w, mask, oil, rails) {
+  const r = launch(w, mask, oil, rails);
+  while (step9(r)) ;
+  return resultOf(r, mask);
+}
+function resultOf(r, mask) {
+  let left2 = 0;
+  for (const p of r.pins) if (stands(p)) left2 |= 1 << p.id;
+  return { left: left2, down: count2(mask) - count2(left2), time: r.t, gutter: r.ball.gutter !== 0 };
+}
+var count2 = (mask) => {
+  let n = 0;
+  for (let m = mask; m; m &= m - 1) n += 1;
+  return n;
+};
+
+// src/features/games/games/bowling/engine/score.ts
+var isStrike = (f) => f[0] === 10;
+var isSpare = (f) => f.length > 1 && f[0] !== 10 && f[0] + f[1] === 10;
+function complete(f, last) {
+  if (!last) return isStrike(f) || f.length >= 2;
+  return f.length >= 3 || f.length === 2 && f[0] + f[1] < 10;
+}
+function points(frames) {
+  return frames.reduce((sum, f, i) => {
+    const own = f.reduce((a, x) => a + x, 0);
+    if (i === frames.length - 1) return sum + own;
+    const next2 = frames.slice(i + 1).flat();
+    return sum + own + (isStrike(f) ? (next2[0] ?? 0) + (next2[1] ?? 0) : isSpare(f) ? next2[0] ?? 0 : 0);
+  }, 0);
+}
+function rowOf2(frames) {
+  let n = 0;
+  for (const [i, f] of [...frames.entries()].reverse()) {
+    if (f.length === 0) continue;
+    if (i === frames.length - 1) {
+      for (const x of [...f].reverse()) {
+        if (x !== 10) return n;
+        n += 1;
+      }
+      continue;
+    }
+    if (!isStrike(f)) return n;
+    n += 1;
+  }
+  return n;
+}
+
+// src/features/games/games/bowling/engine/engine.ts
+var COUNT_MS = 2600;
+var CARD_MS2 = 3600;
+var SWEEP_MS = 1500;
+var SLACK_MS = 1200;
+var ASLEEP = 2;
+var log6 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-20) });
+var lastFrame = (s) => s.index === s.frames - 1;
+var finished = (s, p) => complete(s.sheet[p][s.index], lastFrame(s));
+function isSplit(left2) {
+  if (left2 & 1 || count2(left2) < 2) return false;
+  const pins = SPOTS.map((x, i) => ({ x, i })).filter(({ i }) => left2 & 1 << i);
+  const seen = /* @__PURE__ */ new Set([pins[0].i]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const a of pins) for (const b of pins) {
+      if (seen.has(a.i) || !seen.has(b.i)) continue;
+      const [dx, dz] = [a.x[0] - b.x[0], a.x[1] - b.x[1]];
+      if (dx * dx + dz * dz < 0.1) {
+        seen.add(a.i);
+        grew = true;
+      }
+    }
+  }
+  return seen.size < pins.length;
+}
+var begin5 = (s, index2, ctx) => log6({
+  ...s,
+  index: index2,
+  phase: "play",
+  begun: ctx.now + (index2 === 0 ? COUNT_MS : 900),
+  until: ctx.now + (index2 === 0 ? COUNT_MS : 900) + s.seconds * 1e3 * (index2 === s.frames - 1 ? 1.4 : 1),
+  deck: Object.fromEntries(s.players.map((p) => [p, ALL2])),
+  busy: Object.fromEntries(s.players.map((p) => [p, 0]))
+}, { kind: "frame", by: s.players[0] });
+function settle3(s, ctx, event, force = false) {
+  let n = s;
+  let deadline = s.until + SLACK_MS;
+  if (s.phase === "play" && (force || s.players.every((p) => s.gone.includes(p) || finished(s, p)))) {
+    const idle = s.players.some((p) => s.sheet[p][s.index].length > 0) ? 0 : s.idle + 1;
+    const over2 = lastFrame(s) || idle >= ASLEEP;
+    n = log6({ ...s, idle, phase: over2 ? "done" : "card" }, { kind: "card", by: s.players[0] });
+    const rest = Math.max(0, ...s.players.map((p) => s.busy[p] - ctx.now));
+    deadline = over2 ? null : ctx.now + Math.min(9e3, rest) + CARD_MS2;
+  }
+  return { state: n, phase: n.phase, round: n.index + 1, scores: Object.fromEntries(n.players.map((p) => [p, points(n.sheet[p])])), event: n.phase === "play" ? event : "CARD", deadline, done: n.phase === "done" };
+}
+function lineTo(x, z, start2) {
+  const from = start2 / 1e3 * X_MAX;
+  return { x: start2, aim: Math.round((x - from) / -z / slopeOf(1e3) * 1e3) };
+}
+var clip = (v, top) => Math.round(Math.max(-top, Math.min(top, v)));
+var POCKET = { house: { x: 0, aim: -480, power: 600, spin: 600 }, sport: { x: 0, aim: -390, power: 600, spin: 600 } };
+var MISS2 = { easy: 230, medium: 95, hard: 34 };
+function plan(mask, oil) {
+  if (mask & 1 && count2(mask) > 6) return POCKET[oil];
+  const pins = SPOTS.map((x, i) => ({ x, i })).filter(({ i }) => mask & 1 << i);
+  const front = pins[0];
+  const mean = pins.reduce((a, p) => a + p.x[0], 0) / pins.length;
+  const side = Math.max(-0.06, Math.min(0.06, (mean - front.x[0]) * 0.5));
+  return { ...lineTo(front.x[0] + side, front.x[1], clip(-front.x[0] * 900, 1e3)), power: 620, spin: 0 };
+}
+var bowlingEngine = {
+  id: "bowling",
+  init(players, settings, ctx) {
+    const each = (f) => Object.fromEntries(players.map((p) => [p, f()]));
+    const frames = [3, 5, 10].includes(Number(settings.frames)) ? Number(settings.frames) : 5;
+    const s = {
+      players: [...players],
+      frames,
+      seconds: Number(settings.seconds) || 40,
+      oil: settings.oil === "sport" ? "sport" : "house",
+      rails: settings.rails === "on",
+      index: 0,
+      phase: "play",
+      begun: ctx.now,
+      until: ctx.now,
+      sheet: each(() => Array.from({ length: frames }, () => [])),
+      deck: {},
+      busy: {},
+      strikes: each(() => 0),
+      spares: each(() => 0),
+      best: each(() => 0),
+      gone: [],
+      idle: 0,
+      log: [],
+      seq: 0
+    };
+    return settle3(begin5(s, 0, ctx), ctx, "FRAME");
+  },
+  act(s, actor, a, ctx) {
+    if (a.type !== "roll") throw new RuleError("invalid_action");
+    if (s.phase !== "play" || !s.sheet[actor] || s.gone.includes(actor)) throw new RuleError("wrong_phase");
+    const mine = s.sheet[actor][s.index];
+    if (int(a.frame, 0, 9) !== s.index || int(a.ball, 0, 2) !== mine.length) throw new RuleError("duplicate");
+    if (finished(s, actor)) throw new RuleError("wrong_phase");
+    const w = { x: int(a.x, -1e3, 1e3), aim: int(a.aim, -1e3, 1e3), power: int(a.power, 0, 1e3), spin: int(a.spin, -1e3, 1e3) };
+    if (ctx.now < s.begun - SLACK_MS || ctx.now < s.busy[actor] - SLACK_MS) throw new RuleError("too_fast");
+    if (ctx.now > s.until + SLACK_MS) throw new RuleError("time_up");
+    const from = s.deck[actor];
+    const r = roll3(w, from, s.oil, s.rails);
+    const balls = [...mine, r.down];
+    const last = lastFrame(s);
+    const strike2 = from === ALL2 && r.left === 0;
+    const spare = !strike2 && r.left === 0;
+    const what = strike2 ? "strike" : spare ? "spare" : r.gutter && r.down === 0 ? "gutter" : from === ALL2 && isSplit(r.left) ? "split" : void 0;
+    const ms = Math.round(r.time * 1e3);
+    const sheet = { ...s.sheet, [actor]: s.sheet[actor].map((f, i) => i === s.index ? balls : f) };
+    const plus2 = (m, on) => on ? { ...m, [actor]: m[actor] + 1 } : m;
+    const n = log6({
+      ...s,
+      sheet,
+      deck: { ...s.deck, [actor]: r.left === 0 && last ? ALL2 : r.left },
+      busy: { ...s.busy, [actor]: Math.max(ctx.now, s.busy[actor], s.begun) + ms + SWEEP_MS },
+      // Whoever still has a ball in time gets the time for it.
+      until: complete(balls, last) ? s.until : Math.max(s.until, ctx.now + ms + SWEEP_MS + 12e3),
+      strikes: plus2(s.strikes, strike2),
+      spares: plus2(s.spares, spare),
+      best: { ...s.best, [actor]: Math.max(s.best[actor], rowOf2(sheet[actor])) }
+    }, { kind: "roll", by: actor, ball: mine.length, bowl: { w, from, left: r.left, down: r.down, gutter: r.gutter, ms }, ...what ? { what } : {} });
+    return settle3(n, ctx, strike2 ? "STRIKE" : spare ? "SPARE" : "ROLL");
+  },
+  timeout(s, ctx) {
+    if (s.phase === "card") return settle3(begin5(s, s.index + 1, ctx), ctx, "FRAME");
+    const sheet = Object.fromEntries(s.players.map((p) => [p, s.sheet[p].map((f, i) => i === s.index && !complete(f, lastFrame(s)) && f.length > 0 ? lastFrame(s) && f.length === 2 ? [...f, 0] : f[0] === 10 ? [...f, 0, 0] : [...f, 0] : f)]));
+    return settle3({ ...s, sheet }, ctx, "TIME", true);
+  },
+  leave(s, actor, ctx) {
+    const gone = [...s.gone, actor];
+    if (gone.length < s.players.length - 1) return settle3({ ...s, gone }, ctx, "PLAYER_OUT");
+    const last = s.players.find((p) => !gone.includes(p));
+    const scores3 = Object.fromEntries(s.players.map((p) => [p, points(s.sheet[p])]));
+    scores3[last] = Math.max(scores3[last], Math.max(...Object.values(scores3)) + 1);
+    return { state: { ...s, gone, phase: "done" }, phase: "done", round: s.index + 1, scores: scores3, event: "PLAYER_OUT", deadline: null, done: true };
+  },
+  view: (s) => s,
+  think(raw, me, level, rand) {
+    const s = raw;
+    const first = s.sheet[me]?.[s.index]?.length === 0;
+    return (first ? 2600 : 7200) + (level === "hard" ? 400 : 1100) + rand() * 2200;
+  },
+  bot(raw, me, level, rand) {
+    const s = raw;
+    if (s.phase !== "play" || !s.sheet[me] || s.gone.includes(me) || finished(s, me)) return null;
+    const off = () => rand() + rand() - 1;
+    const to = plan(s.deck[me], s.oil);
+    const m = MISS2[level];
+    return { type: "roll", frame: s.index, ball: s.sheet[me][s.index].length, x: clip(to.x + off() * m, 1e3), aim: clip(to.aim + off() * m * 1.6, 1e3), power: Math.max(0, clip(to.power + off() * m * 2, 1e3)), spin: clip(to.spin + off() * m, 1e3) };
+  }
+};
+
+// src/features/games/games/colorstorm/engine/cards.ts
+var CARDS = 108;
+var GUST = 10;
+var WHIRL = 11;
+var HAIL = 12;
+var STORM = 13;
+var HURRICANE = 14;
+var colorOf = (card2) => card2 >= 100 ? -1 : Math.floor(card2 / 25);
+function valueOf(card2) {
+  if (card2 >= 104) return HURRICANE;
+  if (card2 >= 100) return STORM;
+  const k = card2 % 25;
+  return k === 0 ? 0 : k <= 18 ? (k - 1) % 9 + 1 : k <= 20 ? GUST : k <= 22 ? WHIRL : HAIL;
+}
+var worth2 = (card2) => {
+  const v = valueOf(card2);
+  return v < 10 ? v : v < STORM ? 20 : 50;
+};
+var isWild = (card2) => card2 >= 100;
+var debtOf = (card2) => {
+  const v = valueOf(card2);
+  return v === HAIL ? 2 : v === HURRICANE ? 4 : 0;
+};
+var inOrder = (a, b) => (isWild(a) ? 9 : colorOf(a)) - (isWild(b) ? 9 : colorOf(b)) || valueOf(a) - valueOf(b) || a - b;
+
+// src/features/games/games/colorstorm/engine/engine.ts
+var HAND = 7;
+var BREAK_MS4 = 12e3;
+var ASLEEP2 = 3;
+var CAUGHT = 2;
+var PLACES = [20, 10];
+var log7 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-32) });
+var here = (s) => s.players.filter((p) => !s.gone.includes(p));
+function fits2(card2, top, color, debt, stack) {
+  if (debt > 0) return stack && debtOf(card2) > 0 && (valueOf(card2) === HURRICANE || valueOf(top) === HAIL);
+  return isWild(card2) || colorOf(card2) === color || !isWild(top) && valueOf(card2) === valueOf(top);
+}
+function after(s, from, steps = 1) {
+  const n = s.players.length;
+  let i = s.players.indexOf(from);
+  for (let k = 0; k < steps; k += 1) do
+    i = (i + s.dir + n) % n;
+  while (s.gone.includes(s.players[i]));
+  return s.players[i];
+}
+var same = (s, event) => ({ state: s, phase: s.phase, round: s.round, scores: { ...s.points }, event, done: s.phase === "done", deadline: s.phase === "done" ? null : s.due });
+function step10(s, ctx, event) {
+  const ms = s.phase === "break" ? BREAK_MS4 : s.idle > 0 ? Math.min(s.seconds, 10) * 1e3 : s.seconds * 1e3;
+  return same({ ...s, due: ctx.now + ms }, event);
+}
+function take(s, who, n, ctx) {
+  let { deck, pile } = s;
+  let next2 = s;
+  const cards = [];
+  for (let i = 0; i < n; i += 1) {
+    if (deck.length === 0) {
+      if (pile.length < 2) break;
+      deck = shuffled(pile.slice(0, -1), ctx.rand);
+      pile = pile.slice(-1);
+      next2 = log7(next2, { kind: "shuffle", by: who });
+    }
+    cards.push(deck[0]);
+    deck = deck.slice(1);
+  }
+  return { cards, state: { ...next2, deck, pile, hands: { ...next2.hands, [who]: [...next2.hands[who], ...cards] }, called: cards.length ? next2.called.filter((p) => p !== who) : next2.called } };
+}
+function deal(s, round4, ctx) {
+  const deck = shuffled(Array.from({ length: CARDS }, (_, i) => i), ctx.rand);
+  const hands = {};
+  for (const p of s.players) hands[p] = s.gone.includes(p) ? [] : deck.splice(0, HAND);
+  const first = deck.findIndex((c) => valueOf(c) < 10);
+  const [top] = deck.splice(first, 1);
+  const live2 = here(s);
+  const starter = live2[(round4 - 1) % live2.length];
+  return log7({ ...s, round: round4, hands, deck, pile: [top], color: colorOf(top), dir: 1, turn: starter, phase: "play", debt: 0, drawn: null, called: [], open: null, tally: null, winner: null, ready: [], idle: 0 }, { kind: "deal", by: starter, card: top, color: colorOf(top) });
+}
+function finish4(s, winner) {
+  const left2 = Object.fromEntries(s.players.map((p) => [p, s.hands[p].reduce((a, c) => a + worth2(c), 0)]));
+  const gain = Object.fromEntries(s.players.map((p) => [p, 0]));
+  gain[winner] = Object.values(left2).reduce((a, x) => a + x, 0);
+  const rest = here(s).filter((p) => p !== winner).sort((a, b) => left2[a] - left2[b]);
+  rest.forEach((p) => {
+    const place = rest.filter((q) => left2[q] < left2[p]).length;
+    if (place < rest.length - 1) gain[p] = PLACES[place] ?? 0;
+  });
+  const points2 = Object.fromEntries(s.players.map((p) => [p, s.points[p] + gain[p]]));
+  return log7({ ...s, points: points2, tally: { left: left2, gain }, winner, phase: s.round >= s.rounds ? "done" : "break", debt: 0, drawn: null, open: null }, { kind: "round", by: winner });
+}
+var pass2 = (s) => ({ ...s, turn: after(s, s.turn), drawn: null, open: null });
+function play5(s, card2, color, called, ctx) {
+  const me = s.turn;
+  const hand = s.hands[me].filter((c) => c !== card2);
+  const v = valueOf(card2);
+  const said = called && hand.length === 1;
+  let n = { ...s, hands: { ...s.hands, [me]: hand }, pile: [...s.pile, card2], color: isWild(card2) ? color : colorOf(card2), drawn: null, open: null, debt: s.debt + debtOf(card2), dir: v === WHIRL ? s.dir === 1 ? -1 : 1 : s.dir, idle: 0 };
+  n = log7(n, { kind: "card", by: me, card: card2, color: n.color, dir: n.dir });
+  if (said && !n.called.includes(me)) n = log7({ ...n, called: [...n.called, me] }, { kind: "last", by: me });
+  if (hand.length === 0) {
+    if (n.debt > 0) {
+      const to = after(n, me);
+      const got = take(n, to, n.debt, ctx);
+      n = log7(got.state, { kind: "draw", by: to, count: got.cards.length, why: "debt" });
+    }
+    return finish4(n, me);
+  }
+  if (hand.length === 1 && !n.called.includes(me)) n = { ...n, open: me };
+  const two = here(n).length === 2;
+  const skip = v === GUST || v === WHIRL && two;
+  if (skip) n = log7(n, { kind: "skip", by: after(n, me) });
+  return { ...n, turn: after(n, me, skip ? 2 : 1) };
+}
+function draw(s, ctx, mayPlay) {
+  const me = s.turn;
+  if (s.debt > 0) {
+    const got = take(s, me, s.debt, ctx);
+    return pass2(log7({ ...got.state, debt: 0 }, { kind: "draw", by: me, count: got.cards.length, why: "debt" }));
+  }
+  let n = s;
+  let count3 = 0;
+  let last = null;
+  do {
+    const got = take(n, me, 1, ctx);
+    n = got.state;
+    if (got.cards.length === 0) {
+      last = null;
+      break;
+    }
+    count3 += 1;
+    last = got.cards[0];
+  } while (s.until && count3 < 12 && !fits2(last, n.pile.at(-1), n.color, 0, n.stack));
+  n = log7(n, { kind: "draw", by: me, count: count3, why: "turn" });
+  return mayPlay && last !== null && fits2(last, n.pile.at(-1), n.color, 0, n.stack) ? { ...n, drawn: last, open: null } : pass2(n);
+}
+var colorstormEngine = {
+  id: "colorstorm",
+  init(players, settings, ctx) {
+    const s = {
+      players: shuffled(players, ctx.rand),
+      rounds: [1, 3, 5].includes(Number(settings.rounds)) ? Number(settings.rounds) : 3,
+      round: 0,
+      seconds: Number(settings.seconds) || 25,
+      stack: settings.stack !== "off",
+      until: settings.draw === "until",
+      hands: {},
+      deck: [],
+      pile: [],
+      color: 0,
+      dir: 1,
+      turn: players[0],
+      phase: "play",
+      debt: 0,
+      drawn: null,
+      called: [],
+      open: null,
+      points: Object.fromEntries(players.map((p) => [p, 0])),
+      tally: null,
+      winner: null,
+      ready: [],
+      gone: [],
+      idle: 0,
+      due: ctx.now,
+      log: [],
+      seq: 0
+    };
+    return step10(deal(s, 1, ctx), ctx, "DEAL");
+  },
+  act(s, actor, a, ctx) {
+    if (!s.players.includes(actor) || s.gone.includes(actor)) throw new RuleError("wrong_phase");
+    if (a.type === "next") {
+      if (s.phase !== "break") throw new RuleError("wrong_phase");
+      if (s.ready.includes(actor)) throw new RuleError("duplicate");
+      const ready = [...s.ready, actor];
+      if (here(s).every((p) => ready.includes(p))) return step10(deal(s, s.round + 1, ctx), ctx, "DEAL");
+      return same({ ...s, ready }, "READY");
+    }
+    if (s.phase !== "play") throw new RuleError("wrong_phase");
+    if (a.type === "last") {
+      if (s.called.includes(actor)) throw new RuleError("duplicate");
+      if (s.hands[actor].length !== 1) throw new RuleError("wrong_phase");
+      return same(log7({ ...s, called: [...s.called, actor], open: s.open === actor ? null : s.open }, { kind: "last", by: actor }), "LAST");
+    }
+    if (a.type === "catch") {
+      const who = s.open;
+      if (who === null) throw new RuleError("too_late");
+      if (who === actor) throw new RuleError("wrong_phase");
+      const got = take({ ...s, open: null }, who, CAUGHT, ctx);
+      return same(log7(log7(got.state, { kind: "caught", by: actor }), { kind: "draw", by: who, count: got.cards.length, why: "caught" }), "CAUGHT");
+    }
+    if (s.turn !== actor) throw new RuleError("not_your_turn");
+    if (a.type === "card") {
+      const card2 = int(a.card, 0, CARDS - 1);
+      if (!s.hands[actor].includes(card2)) throw new RuleError("invalid_action");
+      if (s.drawn !== null && card2 !== s.drawn) throw new RuleError("illegal_move");
+      if (!fits2(card2, s.pile.at(-1), s.color, s.debt, s.stack)) throw new RuleError("illegal_move");
+      const n = play5(s, card2, isWild(card2) ? int(a.color, 0, 3) : 0, a.last === true, ctx);
+      return step10(n, ctx, n.phase === "play" ? "CARD" : "ROUND");
+    }
+    if (a.type === "draw") {
+      if (s.drawn !== null) throw new RuleError("duplicate");
+      return step10({ ...draw(s, ctx, true), idle: 0 }, ctx, "DRAW");
+    }
+    if (a.type === "pass") {
+      if (s.drawn === null) throw new RuleError("illegal_move");
+      return step10(pass2(s), ctx, "PASS");
+    }
+    throw new RuleError("invalid_action");
+  },
+  timeout(s, ctx) {
+    if (s.phase === "break") return step10(deal(s, s.round + 1, ctx), ctx, "DEAL");
+    const idle = s.idle + 1;
+    if (idle >= ASLEEP2 * here(s).length) return step10({ ...s, phase: "done" }, ctx, "ABANDONED");
+    return step10({ ...s.drawn !== null ? pass2(s) : draw(s, ctx, false), idle }, ctx, "TIME");
+  },
+  leave(s, actor, ctx) {
+    const mine = s.hands[actor] ?? [];
+    let n = { ...s, gone: [...s.gone, actor], open: s.open === actor ? null : s.open };
+    if (here(n).length < 2) {
+      const last = here(n)[0];
+      const top = Math.max(...Object.values(s.points));
+      return step10({ ...n, points: last ? { ...n.points, [last]: Math.max(n.points[last], top + (n.points[last] < top || top === 0 ? 1 : 0)) } : n.points, phase: "done" }, ctx, "PLAYER_OUT");
+    }
+    if (n.phase === "break") return here(n).every((p) => n.ready.includes(p)) ? step10(deal(n, n.round + 1, ctx), ctx, "DEAL") : same(n, "PLAYER_OUT");
+    const turned = n.turn === actor;
+    n = { ...n, deck: [...n.deck, ...shuffled(mine, ctx.rand)], hands: { ...n.hands, [actor]: [] }, ...turned ? { turn: after(n, actor), debt: 0, drawn: null } : {} };
+    return turned ? step10(n, ctx, "PLAYER_OUT") : same(n, "PLAYER_OUT");
+  },
+  view({ hands, deck, drawn, ...s }, viewer) {
+    return {
+      ...s,
+      mine: viewer && hands[viewer] ? [...hands[viewer]].sort(inOrder) : [],
+      counts: Object.fromEntries(s.players.map((p) => [p, hands[p].length])),
+      stock: deck.length,
+      drawn: viewer !== null && viewer === s.turn ? drawn : null,
+      shown: s.phase === "play" ? null : hands
+    };
+  },
+  think(raw, me, level, rand) {
+    const v = raw;
+    if (v.phase === "break") return 1200 + rand() * 1500;
+    const base = level === "easy" ? 1900 : level === "medium" ? 1500 : 1200;
+    if (v.open !== null && v.open !== me && v.turn !== me) return 1500 + rand() * 1800;
+    return base + rand() * 1200;
+  },
+  bot(raw, me, level, rand) {
+    const v = raw;
+    if (v.gone.includes(me) || !v.players.includes(me)) return null;
+    if (v.phase === "break") return v.ready.includes(me) ? null : { type: "next" };
+    if (v.phase !== "play") return null;
+    if (v.open !== null && v.open !== me && rand() < (level === "easy" ? 0.12 : level === "medium" ? 0.35 : 0.7)) return { type: "catch" };
+    if (v.open === me && rand() < 0.5) return { type: "last" };
+    if (v.turn !== me) return null;
+    const top = v.pile.at(-1);
+    const can = (v.drawn !== null ? [v.drawn] : v.mine).filter((c) => fits2(c, top, v.color, v.debt, v.stack));
+    if (can.length === 0) return v.drawn !== null ? { type: "pass" } : { type: "draw" };
+    const card2 = choose2(v, me, can, level, rand);
+    const last = v.mine.length === 2 && rand() > (level === "easy" ? 0.4 : level === "medium" ? 0.15 : 0.03);
+    return { type: "card", card: card2, ...isWild(card2) ? { color: bestColor(v.mine.filter((c) => c !== card2), level, rand) } : {}, last };
+  }
+};
+function bestColor(hand, level, rand) {
+  if (level === "easy" && rand() < 0.5) return Math.floor(rand() * 4);
+  const n = [0, 0, 0, 0];
+  for (const c of hand) if (!isWild(c)) n[colorOf(c)] += 1 + worth2(c) / 40;
+  return n.indexOf(Math.max(...n));
+}
+function choose2(v, me, can, level, rand) {
+  if (level === "easy") return can[Math.floor(rand() * can.length)];
+  const next2 = after(v, me);
+  const danger = v.counts[next2] <= 2;
+  const rate2 = (c) => {
+    const val = valueOf(c);
+    const same2 = v.mine.filter((x) => x !== c && !isWild(x) && (isWild(c) || colorOf(x) === colorOf(c))).length;
+    let r = worth2(c) * 0.5 + same2 * (level === "hard" ? 4 : 2) + rand() * (level === "hard" ? 1 : 8);
+    if (isWild(c)) r -= v.mine.length > 2 && !danger ? 60 : 18;
+    if (danger && level === "hard" && (debtOf(c) > 0 || val === GUST || val === WHIRL)) r += 45;
+    return r;
+  };
+  return can.map((c) => ({ c, r: rate2(c) })).sort((a, b) => b.r - a.r)[0].c;
+}
+
+// src/features/games/games/forbidden/engine/cards.en.ts
+var CARDS_EN = `
+apple|fruit,red,tree,eat,pie|one a day keeps the doctor away;it fell on Newton's head;Snow White took a bite and fell asleep;the logo of a famous phone maker|1
+ocean|water,blue,sea,wave,fish|the Pacific is the biggest one;ships cross it for weeks;whales live there;Titanic lies at the bottom of it|1
+teacher|school,class,student,learn,lesson|gives you homework and grades;writes on the blackboard;you once called her mum by accident;Miss Honey in Matilda|1
+football|ball,goal,kick,team,player|Messi and Ronaldo are famous for it;eleven against eleven, ninety minutes;the referee shows a yellow card;the World Cup is about this|1
+coffee|drink,cup,morning,bean,milk|espresso and latte are kinds of it;keeps you awake, full of caffeine;Starbucks sells it;roasted, ground and brewed|1
+airplane|fly,sky,pilot,wing,airport|the Wright brothers built the first;fasten your seat belt please;goes above the clouds with passengers;leaves white lines behind|1
+telephone|call,talk,number,ring,mobile|Alexander Graham Bell invented it;you say hello first;used to have a cord and a dial;E.T. wanted to use it to reach home|1
+cat|animal,dog,meow,pet,mouse|has nine lives, they say;always lands on its feet;purrs when it is happy;Garfield is a lazy orange one|1
+bicycle|ride,wheel,pedal,two,bike|the Tour de France is raced on it;has a bell, a chain and handlebars;you started with stabilisers;wear a helmet on it|1
+rain|water,wet,umbrella,cloud,weather|falls in drops, cats and dogs;puddles are left behind;April showers bring it;London is known for it|1
+doctor|hospital,sick,medicine,nurse,patient|wears a stethoscope and a white coat;says open wide, say aah;writes a prescription nobody can read;Who travels in a blue box|1
+pizza|Italy,cheese,slice,dough,pepperoni|comes in a flat square box;ninja turtles love it;pineapple on it starts fights;Margherita from Naples|1
+book|read,page,author,novel,library|has a cover and chapters;you put a marker in it;the film is never as good;you find it on a shelf|1
+wedding|bride,groom,marry,ring,church|people throw rice and a bouquet;four of them and a funeral;a big white cake with layers;speak now or forever hold your peace|1
+clock|time,hour,watch,minute,hand|goes tick tock on the wall;a cuckoo jumps out of it;Big Ben is a famous one;the mouse ran up it|1
+lion|king,jungle,mane,animal,roar|Simba is one;the Wizard of Oz had a cowardly one;lives in a pride in Africa;Narnia's Aslan|1
+chocolate|sweet,cocoa,brown,candy,milk|Willy Wonka makes it in his factory;Swiss people are proud of it;melts in your hand;given in a heart shaped box|1
+snow|white,winter,cold,flake,ice|you can build a man with a carrot nose;schools close because of it;skiers wait for it;falls quietly in December|1
+mirror|reflection,look,glass,face,see|break it and get seven years of bad luck;who is the fairest of them all;hangs over the bathroom sink;vampires do not appear in it|1
+cinema|film,movie,watch,screen,popcorn|you sit in the dark with strangers;adverts and trailers first;please turn off your phone;you buy a ticket for row H|1
+key|door,lock,open,metal,car|hidden under the doormat;you hear it jingle in a pocket;a locksmith makes a copy;also a note on a piano|1
+tea|drink,cup,hot,bag,England|the Mad Hatter has a party with it;five o'clock with scones;you put the kettle on for it;green, black or Earl Grey|1
+police|crime,arrest,officer,thief,car|911 sends them;come with sirens and handcuffs;good evening, do you know how fast you were going;eat doughnuts in films|1
+sun|hot,yellow,sky,light,day|rises in the east;you need cream against it;the Earth goes around it;the nearest star|1
+fish|water,swim,sea,catch,fin|Nemo is one;goes well with chips;keeps its mouth opening and closing in a bowl;salmon and tuna|1
+car|drive,wheel,road,engine,vehicle|Herbie and Lightning McQueen;you need a licence for it;boot, bonnet and seat belts;finding a parking space is hard|1
+ice cream|cold,cone,summer,vanilla,eat|a van plays a tune and sells it;one or two scoops;it drips on your hand;Ben and Jerry make it|1
+shoes|feet,wear,walk,laces,pair|Cinderella lost one;Dorothy's were ruby red;come in a box with tissue paper;leave them at the front entrance|1
+glasses|eyes,see,wear,lens,read|Harry Potter's are round;sit on your nose;grandpa looks for them, they are on his head;an optician sells them|1
+dog|bark,animal,pet,cat,bone|man's best friend;Lassie and Scooby Doo;you take it for a walk on a lead;wags its tail when you come home|1
+piano|music,play,keys,black,instrument|Elton John sits at it;eighty eight of them under your fingers;grand ones fill a living room;Beethoven wrote for it|2
+guitar|music,play,string,rock,instrument|Jimi Hendrix set his on fire;you need it around a camp fire;learn three chords and a pick;the air version needs no lessons|1
+flag|country,colour,wave,pole,nation|raised at the Olympics;the moon has an American one;pirates had a black one with a skull;stars and stripes|1
+butterfly|wings,insect,fly,caterpillar,colourful|comes out of a cocoon;you feel them in your stomach in love;also a hard way to swim;the monarch travels to Mexico|1
+fridge|cold,food,kitchen,open,ice|first stop when you are hungry at night;covered in magnets and drawings;hums all day;does the light stay on when it closes|1
+tie|suit,neck,wear,shirt,knot|the usual gift for Father's Day;you put it on for a job interview;also when nobody wins a match;Windsor is a way to do it|1
+carpet|floor,rug,room,walk,wool|Aladdin travels on a magic one;film stars pose on a red one;you hoover it;Persian ones are famous|1
+monkey|banana,animal,tree,ape,jungle|Curious George is one;swings from branch to branch;copies everything you do;Rafiki in The Lion King|1
+penguin|ice,black,white,bird,cold|looks like it wears a tuxedo;Pingu;cannot fly but swims beautifully;Batman's enemy with an umbrella|1
+robot|machine,metal,human,computer,artificial|R2-D2 and WALL-E;beep boop;prove you are not one by finding traffic lights;builds cars in factories|1
+astronaut|space,moon,rocket,planet,star|Neil Armstrong was one;floats without gravity;works for NASA;Houston, we have a problem|1
+library|book,read,quiet,borrow,shelf|shh, whisper please;you pay a fine when you are late;Hermione's favourite place;you need a membership card|1
+earthquake|shake,ground,building,move,disaster|measured on the Richter scale;San Francisco fears a big one;hide under the table;caused by plates below us|2
+tooth|mouth,brush,white,bite,dentist|a fairy pays for it;wisdom ones come late;babies lose the milk ones;fillings and floss|1
+watermelon|fruit,green,red,summer,seed|big and heavy, you knock on it;spit out the little black things;a slice looks like a smile;ninety percent juice|1
+dream|sleep,night,bed,nightmare,think|Martin Luther King had one;you forget it when you wake;Freud explained them;Inception goes three levels deep into it|1
+photograph|camera,picture,take,smile,image|say cheese;goes into an album or a frame;Instagram is full of them;is worth a thousand words|1
+elevator|building,floor,up,down,button|Otis made it safe;awkward silence with strangers;use the stairs in case of fire;plays quiet background music|1
+sock|foot,shoe,wear,pair,smell|one always gets lost in the washing machine;hung at the fireplace for Santa;Dobby was freed by one;make a puppet from it|1
+umbrella|rain,wet,open,water,hold|Mary Poppins travels with it;bad luck inside the house;the wind turns it inside out;you leave it on the bus|1
+baby|small,born,cry,mother,child|wears nappies and says goo goo;crawls before walking;sleeps in a cot;Boss film with a suit|1
+thief|steal,police,crime,rob,money|Robin Hood was a good one;Ali Baba met forty;comes at night with a mask;you shout stop, catch him|1
+truck|big,drive,car,load,road|a bed behind the seats;Optimus Prime turns into one;eighteen wheels;carries goods on the highway|1
+fairy tale|story,princess,once,child,magic|the brothers Grimm collected them;everybody lives happily ever after;Hansel and Gretel;wolves talk in them|1
+magician|magic,trick,hat,rabbit,wand|saws a lady in half;says abracadabra;Houdini was a great one;is this your card|1
+balloon|air,blow,pop,fly,party|the film Up lifts a house with them;filled with helium on a string;afraid of needles;a clown makes a dog from it|1
+theatre|stage,play,actor,watch,curtain|Shakespeare's Globe;break a leg;Broadway is full of them;clap and shout encore at the end|2
+map|country,find,road,place,world|X marks the spot;has a scale and a legend;Dora carries a talking one;we folded it wrongly before satnav|1
+traffic|car,road,jam,light,street|the reason you are late;rush hour at six;everybody honks;red, amber and green control it|1
+neighbour|house,door,next,live,street|Ned Flanders for Homer;borrows sugar;the fence is between you;complains about the noise|1
+pillow|head,bed,sleep,soft,feather|girls fight with them at a sleepover;turn it to the cool side;scream into it;the tooth fairy looks under it|1
+barbecue|grill,meat,fire,summer,sausage|dad wears a funny apron;charcoal and smoke in the garden;flip the burgers;Australians throw a shrimp on it|1
+tip|money,waiter,restaurant,give,service|keep the change;twenty percent in America;also the top of an iceberg;a jar for it stands at the till|2
+jealous|love,envy,want,feeling,partner|green with it;Othello was;the wicked queen of Snow White;why did you like her photo|2
+nostalgia|past,old,remember,memory,miss|those were the good days;hearing a song from your teens;a nineties party is made of it;vinyl records bring it back|2
+gossip|talk,rumour,secret,people,tell|have you heard about Linda;magazines live from it;behind someone's back over coffee;a Girl series in New York|2
+patience|wait,time,calm,slow,virtue|good things come to those who have it;a card game for one;you lose it in a queue;fishermen have lots|2
+shadow|dark,sun,light,follow,black|Peter Pan lost his;make a rabbit with your hands on the wall;longest in the evening;Batman hides there|2
+echo|sound,repeat,voice,mountain,back|hello, hello, hello in a cave;bats find their way with it;an empty room has it;Amazon's speaker|2
+treasure|gold,pirate,chest,find,map|X marks where it is buried;Stevenson wrote about an island;dragons sleep on it;one man's trash is another's|2
+compass|north,direction,needle,map,find|scouts carry it when they hike;Jack Sparrow's does not work;the Chinese invented it;also draws circles in maths|2
+referee|whistle,game,card,match,rule|both sides shout at him;dressed in black or yellow;checks VAR;counts to ten in boxing|1
+waiter|restaurant,food,order,table,serve|are you ready to choose, madam;carries three plates on one arm;there is a fly in my soup;brings the bill|1
+firefighter|fire,water,hose,red,burn|slides down a pole;rescues kittens from trees;long ladder and a helmet;Sam in the children's series|1
+hairdresser|hair,cut,scissors,style,barber|talks about your holiday;a cape around your neck;just a trim please;wash and blow dry|1
+chef|cook,kitchen,food,restaurant,hat|Gordon Ramsay shouts;Remy the rat becomes one;wins Michelin stars;too many spoil the broth|1
+farmer|field,tractor,animal,cow,grow|Old MacDonald;wakes up with the rooster;harvests wheat;babe the pig's owner|1
+lawyer|court,judge,law,defend,crime|objection, your honour;Saul Goodman;you hire one for a divorce;expensive by the hour|2
+painter|paint,brush,picture,canvas,art|Van Gogh lost an ear;Bob Ross and his happy little trees;Picasso;stands at an easel in a beret|1
+detective|crime,clue,solve,murder,police|Sherlock Holmes;the butler did it;magnifying glass and a trench coat;Pikachu played one|2
+pirate|ship,sea,treasure,hook,eye|arrr, matey;a parrot on the shoulder;Captain Jack Sparrow;walk the plank|1
+vampire|blood,bite,night,teeth,bat|sleeps in a coffin;afraid of garlic;Dracula of Transylvania;sparkles in Twilight|1
+dinosaur|extinct,big,animal,old,reptile|Jurassic Park;T. rex with its short arms;a meteor finished them;museums show their bones|1
+giraffe|neck,long,tall,animal,spots|eats leaves from the top;Melman in Madagascar;needs a very big scarf;yellow with brown patches|1
+hedgehog|spikes,animal,small,ball,sharp|Sonic is a blue one;rolls up when scared;walks in the garden at night;do not hug it|1
+chameleon|colour,change,lizard,hide,tongue|its eyes turn separately;Pascal, Rapunzel's friend;master of camouflage;Karma song by Boy George|2
+dolphin|sea,fish,swim,smart,jump|Flipper;clicks and whistles;not a shark although it has the same fin;does shows in a pool|1
+bee|honey,sting,insect,yellow,flower|busy and buzzing;lives in a hive with a queen;Bumble the Transformer;makes hexagons of wax|1
+spider|web,eight,legs,insect,man|bit Peter Parker;Charlotte was a kind one;sits in the corner of the ceiling;Miss Muffet ran away from it|1
+parrot|bird,talk,repeat,colourful,pirate|Polly wants a cracker;copies what you say;Iago in Aladdin;Monty Python's was dead|1
+snail|slow,shell,garden,house,slime|the French eat it with garlic;carries its home;leaves a shiny trail;Gary, SpongeBob's pet|1
+chess|king,board,queen,game,pawn|Kasparov lost to a computer;sixty four squares;the knight goes in an L;checkmate|1
+ring|finger,gold,marry,wedding,wear|Frodo carried one to Mordor;boxers fight in it;a diamond in a small velvet box;Saturn has some|1
+cactus|desert,spikes,plant,water,green|easy to keep on the desk;in every cowboy film;Mexico is full of it;hugging it hurts|1
+volcano|lava,mountain,erupt,hot,fire|Pompeii was buried by one;Etna and Vesuvius;Iceland's stopped all flights;looks asleep for years, then boom|2
+waterfall|river,fall,high,flow,wet|Niagara;people went over it in a barrel;Angel in Venezuela;TLC told you not to chase them|2
+desert|sand,hot,dry,camel,water|the Sahara;you see a mirage there;an oasis saves you;Lawrence of Arabia|1
+rainbow|colour,rain,seven,sun,sky|a pot of gold waits at the end;somewhere over it, sang Dorothy;red to violet;unicorns slide on it|1
+storm|wind,rain,lightning,weather,thunder|gets a name like Katrina;sailors fear it;calm comes before it;in a teacup|2
+present|give,birthday,wrap,box,gift|Santa brings it;ribbon and paper;you shouldn't have;not past, not future|1
+password|secret,login,enter,computer,word|do not use 1234;at least eight characters;open sesame was one;forgot it, click here|1
+internet|computer,web,online,connect,site|turn the router off and on;cat videos live there;the Wi-Fi is down;www|1
+keyboard|type,computer,letter,key,write|QWERTY;next to the mouse;crumbs hide in it;the space bar is the longest|1
+television|watch,screen,channel,programme,remote|the box in the living room;Netflix and the news;couch potatoes love it;had an antenna once|1
+battery|power,charge,energy,electric,phone|not included;the bunny keeps going;plus on one end, minus on the other;AA or AAA|2
+magnet|metal,attract,iron,pull,fridge|opposites like each other;shaped like a horseshoe;holiday souvenir;an X-Men villain rules over it|2
+stairs|up,down,step,climb,elevator|Hogwarts' ones move;better for your heart than the lift;a banister runs along them;Led Zeppelin built some to heaven|1
+window|glass,open,house,look,curtain|Bill Gates named his system after it;you draw a heart when it is foggy;seat with the best view in a plane;Santa knocks, a bird flies into it|1
+broom|clean,sweep,floor,witch,dust|used for Quidditch;stands in the cupboard;a Nimbus 2000;Mickey made them carry buckets|1
+scissors|cut,paper,sharp,hair,two|beats one, loses to rock;Edward had them for hands;do not run with them;left-handed people need special ones|1
+needle|thread,sew,sharp,point,injection|lost in a haystack;sleeping beauty's finger;a loose button calls for it;records are played with it|1
+wallet|money,pocket,card,leather,cash|pickpockets want it;holds your ID and an old photo;Bitcoin has a digital one;you pat your trousers to check|1
+passport|travel,country,airport,border,visa|your worst picture is in it;stamps on the pages;show it at customs;valid for ten years|2
+suitcase|travel,pack,clothes,holiday,luggage|you sit on it to close it;goes round on a belt;wheels and a name tag;no more than twenty kilos|1
+hotel|room,stay,holiday,sleep,reception|do not disturb;Monopoly's red building;breakfast buffet;Grand Budapest|1
+bridge|river,cross,over,water,road|the Golden Gate;London's is falling down;trolls live under it;also a card game|1
+tower|high,building,Eiffel,tall,London|Rapunzel lived in one;Pisa's is leaning;two of them in Tolkien;princesses are locked in it|2
+museum|old,art,history,exhibition,visit|please do not touch;Ben Stiller spends a night there;the Louvre;dinosaur skeleton in the hall|1
+onion|cry,cut,layer,vegetable,cook|Shrek says ogres are like it;rings are fried;makes your breath bad;you peel it with wet eyes|1
+lemon|sour,yellow,fruit,juice,squeeze|life gives you them;tequila and salt;your face twists;a bad second-hand car|1
+potato|fries,chips,vegetable,mash,crisps|Mr Head in Toy Story;Ireland depended on it;hot one, pass it quickly;grows under the soil|1
+sandwich|bread,eat,lunch,cheese,ham|an earl invented it;Joey does not share it;the crusts are cut off for kids;BLT|1
+superhero|cape,power,save,fly,Batman|Marvel has dozens;underwear over the trousers;a secret identity;the Hulk and Wonder Woman|1
+alien|space,planet,UFO,green,Earth|E.T.;Area 51 hides one;Ripley fights it;we come in peace|1
+pumpkin|orange,Halloween,vegetable,carve,autumn|Cinderella's coach at midnight;spice latte;a candle inside, scary face;Charlie Brown's friend waits for the great one|1
+shy|quiet,talk,blush,people,nervous|hides behind mum;looks at the floor;hates presentations;Fluttershy, not outgoing|2
+lazy|work,sleep,do,sofa,tired|maybe tomorrow, says the couch potato;Garfield on Mondays;lies there all Sunday;the quick brown fox jumps over such a dog|1
+frog|green,jump,pond,animal,prince|Kermit;kiss it and see;ribbit;was a tadpole|1
+birthday|cake,present,party,year,candle|happy to you, we sing;make a wish and blow;you get one older;everybody has one, twins share it|1
+time machine|past,future,travel,clock,go|Doc Brown's DeLorean;H. G. Wells wrote about it;the TARDIS;visit the dinosaurs with it|2
+`;
+
+// src/features/games/games/forbidden/engine/cards.tr.ts
+var CARDS_TR = `
+elma|meyve,kırmızı,ağaç,yemek,armut|dalından koparılır, ısırınca çıtır çıtır eder;Newton'un kafasına düşmüş derler;Pamuk Prenses'i uyutan zehirli şey;turtası ve kompostosu yapılır|1
+deniz|su,mavi,plaj,yüzmek,dalga|yazın tatilciler kıyısına koşar;tuzludur, içinde balıklar yaşar;üzerinde gemiler gider;Ege, Marmara ve Adriyatik birer örneğidir|1
+öğretmen|okul,ders,öğrenci,sınıf,tahta|24 Kasım onun günüdür;çocuklara okumayı yazmayı o gösterir;karneleri o doldurur;elinde tebeşir olan meslek|1
+futbol|top,gol,maç,oyuncu,kale|on bir kişilik takımlarla oynanır;hakem düdük çalar, kırmızı kart gösterir;Galatasaray ve Fenerbahçe bunun için yarışır;doksan dakika sürer|1
+kahve|içmek,fincan,Türk,sabah,fal|kırk yıl hatırı vardır;telvesi dibe çöker, yanında lokum gelir;çekirdeği kavrulup öğütülür;uykuyu açar, kafeinlidir|1
+uçak|uçmak,gökyüzü,pilot,kanat,havaalanı|bulutların üstünden gider, hostesleri vardır;kemerini bağla, kalkıyoruz denir;en hızlı yolculuk aracı;Wright kardeşler icat etti|1
+telefon|aramak,konuşmak,cep,ekran,mesaj|alo diye açılır;herkesin elinden düşmeyen alet;şarjı hep biter;Graham Bell icat etti|1
+kedi|hayvan,köpek,miyav,tüy,fare|dört ayak üstüne düşer;bıyıkları vardır, mırıldar;dokuz canlı derler;yumak yün görünce oynar|1
+bisiklet|pedal,tekerlek,sürmek,binmek,iki|çocukken dizimizi onunla yaralardık;zinciri atar, zili çalar;motoru yoktur ama gider;kask takıp yola çıkarsın|1
+yağmur|su,ıslak,şemsiye,bulut,yağmak|gökten damla damla düşer;ardından gökkuşağı çıkar;toprak kokusu yayar;bardaktan boşanırcasına olur bazen|1
+doktor|hasta,hastane,ilaç,iğne,muayene|beyaz önlük giyer;boynunda stetoskop taşır;reçete yazar;geçmiş olsun diyen meslek|1
+pizza|İtalya,peynir,hamur,dilim,sucuk|yuvarlak kutuyla eve gelir;üçgen üçgen paylaşılır;fırından çıkar, üstünde mantar ve zeytin olur;Napoli'nin meşhur lezzeti|1
+kitap|okumak,sayfa,yazar,roman,kütüphane|kapağı ve arkasında özeti olur;ayracı arasına koyarsın;en iyi arkadaş derler ona;fuarı düzenlenir, imza günü yapılır|1
+düğün|gelin,damat,evlenmek,nikah,takı|davullu zurnalı eğlence;halay çekilir, pasta kesilir;davetiyesi dağıtılır;beyaz elbiseyle dans edilen gece|1
+saat|zaman,dakika,kol,akrep,yelkovan|tik tak eder;duvarda asılı durur, pili biter;kaç oldu diye sorarız;guguklu olanı da var|1
+aslan|orman,kral,yele,hayvan,kaplan|kükremesiyle ünlü;Simba'nın ta kendisi;Afrika'nın yırtıcısı, ceylan avlar;sirkin en korkulan gösterisi|1
+çikolata|tatlı,kakao,kahverengi,sütlü,yemek|sevgililer gününde kutuyla verilir;elinde erir, bitteri de olur;İsviçre'nin meşhuru;mutluluk verir ama sivilce yapar derler|1
+kar|beyaz,kış,soğuk,yağmak,adam|okullar tatil olur bunun yüzünden;kayak yapmak için şart;her tanesi farklı şekildedir;Uludağ bununla kaplıdır|1
+ayna|yansıma,bakmak,cam,görmek,yüz|kırılırsa yedi yıl uğursuzluk derler;kim en güzel diye sorulur ona;banyoda lavabonun üstündedir;sağını solun gösterir|1
+sinema|film,izlemek,perde,salon,patlamış mısır|karanlıkta koltukta oturursun;bileti alınır, fragmanla başlar;beyaz camın büyüğü;Yeşilçam bunun Türkiye'deki adı|1
+anahtar|kapı,kilit,açmak,ev,metal|cebinde şıngırdar;paspasın altına saklanır;çilingir kopyasını yapar;kaybedersen dışarıda kalırsın|1
+çay|içmek,bardak,sıcak,demlik,Rize|ince belliyle gelir, iki şekerli;simitin yanına yakışır;tavşan kanı olur;Karadeniz'in yeşil yaprağı|1
+polis|suç,hırsız,karakol,tutuklamak,silah|155 onun numarasıydı;sireni çalan arabasıyla gelir;kelepçe takar;trafikte ceza yazan üniformalı|1
+güneş|sıcak,sarı,gökyüzü,yaz,ışık|doğudan doğar batıdan batar;kremi sürülür, gözlüğü takılır;dünya onun etrafında döner;en yakın yıldızımız|1
+balık|deniz,yüzmek,su,olta,pul|solungacıyla nefes alır;hamsi ve levrek birer çeşididir;akvaryumda besleriz;hafızası üç saniye derler|1
+araba|sürmek,tekerlek,direksiyon,yol,benzin|ehliyet almadan kullanamazsın;park yeri bulmak zordur;kaputu, bagajı ve farı vardır;otomobil de denir|1
+dondurma|soğuk,külah,yemek,yaz,Maraş|top top seçersin, vanilyalı ve çilekli;yalarken eline akar;satıcısı seninle şakalaşır, kaçırır;eridi mi içilir|1
+ayakkabı|giymek,ayak,bağcık,numara,terlik|kapıda çıkarılır;çifti kaybolmasın;boyacısı parlatır;Sindirella bir tekini düşürdü|1
+gözlük|göz,görmek,cam,takmak,numara|burnunun üstünde durur;çerçevesi ve sapı vardır;okurken dede arar, başındadır;bozuk olursa bulanık dünya|1
+köpek|havlamak,kedi,hayvan,kemik,sadık|kuyruğunu sallayarak karşılar;tasmayla gezdirilir;insanın en iyi dostu;Karabaş adı çok yaygındır|1
+piyano|çalmak,müzik,tuş,siyah,beyaz|Fazıl Say'ın aleti;kuyruklu olanı salona sığmaz;Mozart ve Chopin bunun için besteledi;seksen sekiz tane parmak yeri var|2
+gitar|çalmak,tel,müzik,pena,elektro|kamp ateşinin başında olmazsa olmaz;akor basarsın, parmak ucun nasır tutar;Barış Manço sahnede taşırdı;gövdesi sekiz şeklindedir|1
+bayrak|kırmızı,ay,yıldız,ülke,direk|göndere çekilir, İstiklal Marşı okunur;rüzgarda dalgalanır;23 Nisan'da balkonlara asarız;her milletin kendine ait bir tanesi var|1
+kelebek|kanat,böcek,uçmak,renkli,tırtıl|ömrü bir gün derler;kozasından çıkar;midende uçuşur aşık olunca;çiçekten çiçeğe konar|1
+buzdolabı|soğuk,mutfak,yemek,kapak,yiyecek|gece acıkınca ilk durağın;üstünde mıknatıslar olur;fişi çekilirse süt bozulur;vızıldayan büyük beyaz eşya|1
+kravat|takım elbise,boyun,bağlamak,takmak,gömlek|babalar günü hediyesi;düğümünü atmak ustalık ister;iş görüşmesinde boğar insanı;ipekten, çizgili, uzun bir aksesuar|1
+halı|yer,ev,desen,dokumak,yün|sihirli olanıyla Alaaddin gezer;baharda çırpılır, yıkanır;Hereke'nin ve Uşak'ın meşhuru;süpürge en çok onun üstünde gezer|1
+baklava|tatlı,fıstık,Antep,şerbet,yufka|bayramda tepsiyle gelir;kırk kat incecik açılır;dilimi eşkenar dörtgendir;cevizlisi de olur, kilosu pahalıdır|1
+simit|susam,yuvarlak,sokak,yemek,halka|vapurda martılara atılır;tepsisi başta taşınır;gevrek der İzmirliler;üçgen peynirle ayaküstü kahvaltı|1
+maymun|muz,hayvan,ağaç,orman,goril|taklit yapmayı sever;Darwin onu akrabamız sayar;daldan dala atlar;Çarli çok yaygın adıdır|1
+penguen|kutup,buz,siyah,beyaz,kuş|smokin giymiş gibi durur;paytak paytak yürür;uçamaz ama harika dalar;babası yumurtayı ayağında taşır|1
+robot|makine,insan,metal,yapay,teknoloji|pili bitince durur;yerleri kendi süpüren cinsi var;fabrikada kaynak yapar;Transformers'ın kahramanları|1
+astronot|uzay,ay,roket,gezegen,yıldız|Neil Armstrong'un mesleği;yerçekimi olmadan yaşar;kaskı ve kabarık giysisi var;NASA'da çalışır|1
+kütüphane|kitap,okumak,sessiz,raf,ödünç|herkes fısıldar burada;üniversite sınavına hazırlananlar masa kapar;üyelik kartıyla girilir;bilginin deposu gibi bina|1
+deprem|sallanmak,yer,ev,yıkılmak,fay|Richter ölçeğiyle anlatılır;çök kapan tutun;çantası hazır durmalı;Japonya'da çok olur|2
+diş|ağız,fırça,macun,beyaz,ısırmak|yirmi yaşında çıkanı ağrır;perisi yastığın altına para koyar;süt olanı dökülür;çürürse dolgu yapılır|1
+karpuz|yaz,kırmızı,meyve,yeşil,çekirdek|göbeğini en tatlı yer sayarız;peynirle ne güzel gider;Diyarbakır'ınki kocamandır;vurup sesini dinleriz alırken|1
+kardeş|abla,abi,aile,anne,baba|aynı evde büyüyen kavga arkadaşın;ikiz olanı sana benzer;oyuncağını paylaşmak zorunda kaldığın;tek çocukta bulunmaz|1
+rüya|uyku,gece,görmek,kabus,yatak|uyanınca unutulur;Freud bunları yorumlardı;hayırdır inşallah denir anlatınca;gözün kapalıyken yaşadığın macera|1
+fotoğraf|çekmek,kamera,resim,poz,makine|gülümse derler, peynir dersin;albüme konur, çerçeveletilir;Instagram bununla dolu;Ara Güler'in sanatı|1
+asansör|bina,kat,çıkmak,düğme,inmek|elektrik kesilirse içinde kalırsın;merdivene üşenenler bekler;aynası vardır, selfie çekilir;dört kişilik kabin|1
+çorap|ayak,giymek,delik,tek,koku|makineye girer, eşi kaybolur;yılbaşında şömineye asılır;yünlüsünü nineler örer;baş parmağından yırtılır|1
+şemsiye|yağmur,ıslanmak,açmak,sap,su|evin içinde uğursuzluk derler;Mary Poppins onunla uçar;rüzgarda ters döner;otobüste unutulan eşya|1
+bebek|küçük,doğmak,ağlamak,anne,emzik|bezi değiştirilir;agu der, emekler;gece kimseyi uyutmaz;ninniyle pışpışlanır|1
+hırsız|çalmak,polis,suç,para,ev|Ali Baba'nın kırk tanesi vardı;maskesi ve çuvalıyla çizilir;alarm onu kaçırır;gece pencereden girer|1
+kamyon|araba,büyük,yük,şoför,taşımak|arkasında komik yazılar olur;hatalı sollama ölüme götürür yazar;dorsesi vardır;hafriyatta toprak boşaltır|1
+masal|çocuk,anlatmak,uyku,prens,kahraman|bir varmış bir yokmuşla başlar;gökten üç elma düşer sonunda;Keloğlan bunun içindedir;develer tellal, pireler berberken|1
+yıldız|gökyüzü,gece,parlak,ay,uzay|kayanı görünce dilek tutulur;Hollywood'un ünlülerine de böyle denir;kutup olanı kuzeyi gösterir;beş köşeli çizilir|1
+sihirbaz|sihir,şapka,tavşan,numara,gösteri|abrakadabra der;Harry Potter gibi asası var;yardımcısını ikiye böler;iskambilini bulur şaşırtır|2
+balon|hava,uçmak,şişirmek,patlamak,renkli|Kapadokya'da sabah turu yapılır;doğum gününde ipe bağlanır;iğneden korkar;helyumla tavana yapışır|1
+tiyatro|oyun,sahne,oyuncu,perde,salon|Haldun Taner'in sanatı;suflör fısıldar, kostüm giyilir;canlı canlı izler, ayakta alkışlarız;Shakespeare bunun için yazdı|2
+harita|yol,ülke,bulmak,coğrafya,yer|ölçeği ve lejantı olur;define avcıları peşindedir;duvarda asılı dünya;navigasyondan önce kağıt açardık|1
+bankamatik|para,çekmek,kart,şifre,banka|sokakta kuyruğu olur;içinden desteler çıkar, fiş verir;dört hane tuşlarsın;maaş gününde kalabalık kutu|2
+trafik|araba,yol,kırmızı,ışık,sıkışık|İstanbul'un en büyük derdi;işe geç kalmanın bahanesi;korna sesleriyle dolu;akşam altıda köprü|1
+mezuniyet|okul,kep,diploma,bitirmek,öğrenci|cübbe giyip fotoğraf çektirirsin;törende havaya şapkalar atılır;balosu yapılır;dört yılın sonundaki kutlama|2
+komşu|ev,kapı,apartman,yan,bina|tuz istemeye gidersin;külüne bile muhtaçsın derler;aşure götürürsün;gürültü yapınca duvara vurur|1
+yastık|baş,yatak,uyumak,yumuşak,yorgan|kız kıza savaşı yapılır, tüyler uçar;altına mektup saklanır;serin tarafını çevirirsin;boynun tutulursa suçlusu|1
+mangal|et,ateş,kömür,piknik,ızgara|yelleyen baba terler;pazar günü ormanı duman eder;üstünde sucuk ve biber döner;maşayla çevrilir|1
+piknik|mangal,orman,sepet,yemek,çimen|örtü serilir, karıncalar gelir;hafta sonu doğada keyif;top ve hamak götürürsün;Ayı Yogi böyle gelenlerden yiyecek aşırır|1
+bahşiş|para,garson,restoran,vermek,hesap|servisten memnunsan bırakırsın;kuryeye üstü kalsın dersin;Amerika'da yüzde yirmi;kutusu kasanın yanında|2
+kıskanç|sevgili,aşk,istemek,duygu,başkası|Othello böyleydi;yeni bebek gelince büyük çocuk olur;telefonunu karıştıran eş;göz koymak, haset etmek|2
+nostalji|geçmiş,eski,özlemek,hatırlamak,anı|plak dinlerken içine dolar;doksanlar partisi bunun için;ah o günler dedirten his;siyah beyaz film izlemek gibi|2
+dedikodu|konuşmak,arkasından,söylemek,insan,komşu|kahve yanında en çok yapılan;magazin programlarının işi;aramızda kalsın diye başlar;kulaktan kulağa yayılır|2
+sabır|beklemek,taş,sakin,acele,zaman|sonu selamettir derler;derviş bununla murada erer;balık tutanda çok bulunur;Eyüp peygamber simgesidir|2
+gölge|güneş,ışık,siyah,karanlık,ağaç|Peter Pan'ınki kaçmıştı;peşini hiç bırakmaz;Karagöz ile Hacivat böyle oynar;öğlen kısalır akşam uzar|2
+yankı|ses,dağ,geri,bağırmak,tekrar|boş odada olur;mağarada merhaba dersin, o da der;Narkissos'a aşık peri;vadiye seslenince gelen cevap|2
+hazine|altın,define,korsan,sandık,harita|çarpı işaretinin altında gömülü;adası romanı var Stevenson'ın;Ali Baba mağarada buldu;kazan kaldırınca zengin olursun|2
+pusula|yön,kuzey,manyetik,ibre,harita|izcinin cebindedir;kaybolunca imdada yetişir;Çinliler buldu, denizciler kullandı;Jack Sparrow'unki bozuktur|2
+kurye|paket,getirmek,motor,kargo,sipariş|zili çalar, kapıya kadar gelir;sıcak akşam yemeğin çantasında;adresi bulamayınca arar;kasklı, aceleci meslek|2
+hakem|maç,düdük,futbol,kart,sarı|tribünler hep ona kızar;VAR odasına bakar;kararı kesindir;Cüneyt Çakır'ın mesleği|1
+garson|restoran,sipariş,tepsi,yemek,masa|menüyü uzatır, not alır;bakar mısınız diye çağırırız;elinde üç tabakla yürür;hesabı getirir|1
+itfaiye|yangın,su,ateş,söndürmek,kırmızı|merdivenli aracıyla gelir;ağaçta kalan kediyi kurtarır;direkten kayarak inerler;110 onun numarasıydı|1
+çiçekçi|gül,buket,satmak,vazo,papatya|sevgililer gününde en yoğun esnaf;dükkanı mis gibi kokar;çelenk hazırlar;kurdeleyle orkide sarar|1
+berber|saç,kesmek,makas,tıraş,erkek|sıhhatler olsun der;boynuna pelerin bağlar;kolonya döker sonunda;koltuğu döner, aynası boydan|1
+aşçı|yemek,mutfak,pişirmek,şapka,restoran|Mengen'den çıkar en iyileri;Ratatuy filmindeki fare bu mesleği yapar;kepçesi ve önlüğü var;fazlası çorbayı bozar|1
+çiftçi|tarla,traktör,köy,ekmek,buğday|yağmur bekler, hasat yapar;ineğini sağar, horozla uyanır;milletin efendisidir dedi Atatürk;gübreyle, sabanla uğraşır|1
+avukat|mahkeme,hakim,suç,dava,savunmak|cübbesini giyer, itiraz eder;boşanırken tutarsın;müvekkili vardır;baroya kayıtlı meslek|2
+ressam|resim,boya,fırça,tuval,çizmek|Picasso ve Osman Hamdi bu işi yaptı;şövalenin başında durur;kulağını kesen Van Gogh;sergi açar, bere takar|1
+dedektif|suç,araştırmak,ipucu,cinayet,katil|Sherlock Holmes'un mesleği;büyüteciyle iz sürer;Conan adlı çizgi kahraman;pardösülü, kaşları çatık adam|2
+korsan|gemi,deniz,hazine,göz,kanca|omzunda papağan taşır;tahta bacaklı ve bandanalı;Karayiplerde Jack Sparrow;kuru kafalı siyah bayrak|1
+vampir|kan,diş,gece,yarasa,emmek|sarımsaktan ve haçtan korkar;tabutta uyur;Drakula en ünlüsü;Alacakaranlık filmindeki solgun aşık|1
+dinozor|nesil,tükenmek,büyük,hayvan,eski|Jurassic Park'ın yıldızı;meteor düşünce yok oldular;fosili müzede durur;T-Rex kısa kollusu|1
+zürafa|boyun,uzun,hayvan,benek,Afrika|yüksek dallardaki yaprağı yer;atkı takarsa çok yün gider;sarı kahverengi lekeli;ayakta uyuyan narin dev|1
+kirpi|diken,batmak,hayvan,top,küçük|Sonic bunun mavisi;korkunca yuvarlanır;yavrusuna pamuğum der;gece bahçede fındık arar|1
+bukalemun|renk,değiştirmek,kertenkele,saklanmak,dil|gözleri ayrı ayrı döner;Rapunzel'in arkadaşı Pascal;dalda kamuflaj ustası;fikri hep değişene de denir|2
+yunus|balık,deniz,zeki,yüzmek,memeli|gösteride çemberden atlar;Emre'si şairdir;Boğaz'da vapurla yarışır;ıslık gibi sesle konuşur|1
+arı|bal,sokmak,kovan,böcek,çiçek|vız vız eder, kraliçesi var;Maya adlı çizgi kahraman;altıgen petek yapar;siyah sarı çizgili çalışkan|1
+örümcek|ağ,böcek,sekiz,bacak,adam|Peter Parker'ı ısırdı;tavan köşesine yerleşir;ipliğini kendi üretir, sinek avlar;kara dul bir çeşidi|1
+papağan|kuş,konuşmak,renkli,kanat,tekrar|ne dersen aynısını söyler;korsanın omzunda durur;Karga değil, Jako cinsi var;Kemal Sunal filminde küfreder|1
+salyangoz|yavaş,kabuk,ev,böcek,sümük|Fransızlar yer bunu;yağmurdan sonra kaldırıma çıkar;arkasında parlak iz bırakır;Turbo filminde yarışa girer|1
+satranç|taş,şah,mat,piyon,oyun|altmış dört karede savaş;Kasparov'un işi;at L çizer;The Queen's Gambit dizisi|1
+yüzük|parmak,takmak,evlenmek,altın,nişan|Frodo onu yok etmek için yürüdü;tek taş olanı teklifte sunulur;elinde parlar, kutusu kadife;hangi elde olduğu medeni hali söyler|1
+kaktüs|diken,çöl,bitki,su,saksı|ofis masasında bakımı kolay yeşillik;Red Kit'in dekorunda durur;meksika manzarası;sarılmak istemezsin|1
+volkan|lav,patlamak,dağ,ateş,yanardağ|Pompei'yi yok etti;Ağrı ve Erciyes eskiden böyleydi;krateri tüter;Konak soyadlı şarkıcının adı|2
+şelale|su,düşmek,akmak,nehir,yüksek|Niagara en ünlüsü;Düden Antalya'da;önünde gökkuşağı görülür;gürül gürül dökülen doğa harikası|2
+çöl|kum,sıcak,deve,su,kurak|serap görürsün burada;Sahra en büyüğü;vahası varsa kurtulursun;Mecnun buraya düştü|1
+gökkuşağı|renk,yağmur,yedi,güneş,gökyüzü|altından geçersen dileğin olur;ucunda altın küpü var derler;kırmızıdan mora sıralı köprü;kemer gibi görünür, kaybolur|1
+lunapark|dönme dolap,eğlence,çocuk,oyuncak,tren|çarpışan otolar burada;pamuk şeker yenir;gondolda miden bulanır;bayramda kurulur, ışıl ışıl|1
+kampçı|çadır,orman,ateş,uyku tulumu,doğa|el feneri ve matarası var;marşmelov kızartır;sivrisinekle mücadele eder;sırt çantasıyla yola çıkar|2
+fırtına|rüzgar,yağmur,şimşek,hava,deniz|feribot seferleri iptal olur;çatılar uçar, ağaçlar devrilir;öncesinde sessizlik olur derler;kaptanların korkusu|2
+hediye|vermek,doğum günü,paket,kutu,sürpriz|fiyonkla süslenir;yılbaşı çekilişinde alırsın;ne gerek vardı denir;açarken heyecanlanırsın|1
+şifre|gizli,parola,girmek,rakam,telefon|1234 yapma sakın;unuttum butonuna basarsın;kimseye söylenmez;en az sekiz karakter ister|1
+internet|bağlanmak,bilgisayar,site,telefon,ağ|modemi kapatıp açarsın;kotası biter, çekmez;wi-fi ile gelir;www ile başlayan dünya|1
+klavye|yazmak,tuş,bilgisayar,harf,parmak|Q ve F diye ikiye ayrılır;farenin yanında durur;delikanlısı da olur;arasına kırıntı kaçar|1
+televizyon|izlemek,kanal,kumanda,dizi,ekran|salonun baş köşesinde;reklamlar bitsin diye beklersin;eskiden antenle çekerdi;haberler akşam yedide başlar|1
+kumanda|televizyon,kanal,uzaktan,düğme,pil|koltuğun arasına kaçar hep;kim tutarsa evin reisi odur;arkasına vurunca çalışır;oturduğun yerden sesini açarsın|1
+pil|elektrik,enerji,şarj,bitmek,artı|oyuncağın arkasına takılır;ince ve kalın kalem boyu olur;atık kutusuna atılmalı;tavşanı davul çalar|2
+mıknatıs|çekmek,demir,metal,kutup,buzdolabı|zıt olanlar birbirini sever;tatil hatırası olarak alınır;at nalı şeklinde çizilir;pusulanın sırrı|2
+terazi|tartmak,kilo,ağırlık,burç,denge|pazarcının tezgahında durur;adaletin simgesi;iki kefesi vardır;Eylül Ekim doğumluların|2
+merdiven|çıkmak,basamak,inmek,kat,asansör|altından geçmek uğursuzdur;yürüyen cinsi metroda;trabzanı vardır, kayılır;zinde kalmak isteyen bunu seçer|1
+pencere|cam,ev,açmak,perde,bakmak|komşu teyze burada oturur;kışın buğulanır, kalp çizersin;pimapeni çok reklam edilir;odaya hava girsin diye|1
+musluk|su,akmak,açmak,lavabo,damla|gece şıp şıp eder;contası bozulur, tesisatçı gelir;sıcak ve soğuk tarafı var;dişini fırçalarken kapat|1
+süpürge|temizlik,toz,elektrikli,yer,ev|cadılar buna biner;torbası dolunca değişir;halının üstünde gürültü yapar;Quidditch oyuncusunun aracı|1
+ütü|kıyafet,sıcak,kırışık,gömlek,buhar|fişte unutunca evi yakar;masası ayrıca satılır;pantolona çizgi yapar;pazar akşamı angaryası|1
+makas|kesmek,kağıt,saç,terzi,iki|taşa yenilen el işareti;kreşte ucu yuvarlak olur;kurdeleyi açılışta bununla;tren yolunda da olur|1
+iğne|iplik,dikmek,batmak,doktor,sivri|samanlıkta aranır;deliğinden deve geçmez;düğmen kopunca gerekir;hemşire yapınca çocuk ağlar|1
+çanta|taşımak,sırt,kadın,okul,koymak|içinde aradığını asla bulamazsın;fermuarı ve askısı vardır;Birkin olanı servet eder;kapkaççı bunu ister|1
+cüzdan|para,cep,kart,deri,kimlik|kaybedince bütün evrak yenilenir;içinde sevdiğinin vesikalığı;bozuklukla kabarır;arka tarafta durur, yankesici sever|1
+pasaport|yurt dışı,seyahat,vize,havaalanı,ülke|bordo ya da yeşil olur;mühür basılır sayfasına;gümrükte uzatırsın;resmin hep kötü çıkar|2
+bavul|seyahat,kıyafet,taşımak,tekerlek,tatil|üstüne oturup kapatırsın;bantta seninkini beklersin;yirmi kiloyu geçmesin;dolaptan iner yola çıkarken|1
+otel|kalmak,tatil,oda,resepsiyon,yıldız|her şey dahil olur;kapıya rahatsız etmeyin asarsın;açık büfesi meşhurdur;Büyük Budapeşte filmi|1
+köprü|geçmek,nehir,boğaz,yol,üst|Mostar'daki çok ünlü;iki kıyıyı birbirine bağlar;15 Temmuz Şehitler ve Galata;Mimar Sinan da çok yaptı|1
+kule|yüksek,Galata,kız,bina,Eyfel|Rapunzel burada yaşar;Pisa'daki eğri durur;Yüzüklerin Efendisi'nde ikisi var;Hezarfen buradan havalandı|2
+müze|eser,eski,gezmek,sergi,tarih|Mona Lisa Louvre'da burada durur;dokunmayınız yazar;Topkapı Sarayı artık böyle;rehber eşliğinde tur yapılır|1
+hastane|doktor,hasta,ameliyat,acil,hemşire|ambulans buraya koşar;ziyaret saatinde çiçekle gidilir;koridoru dezenfektan kokar;refakatçi sandalyede uyur|1
+eczane|ilaç,reçete,hasta,doktor,almak|nöbetçisi gece açık olur;yeşil ya da kırmızı E harfi yanar;ağrı kesici ve vitamin raflarda;tansiyonunu ölçerler|1
+pazar|alışveriş,sebze,gün,meyve,tezgah|gel abla gel diye bağırılır;domatesin en ucuzu burada;cumartesiden sonra da o gelir;file ve arabasıyla teyzeler gider|1
+bakkal|market,satmak,mahalle,ekmek,dükkan|sepet sarkıtılır buraya;veresiye defteri tutar;amcaya para üstü yerine sakız;süpermarketten önce köşedeydi|1
+kına|gelin,düğün,el,yakmak,gece|yüksek yüksek tepelere çalar;avucuna altın konur;kırmızı duvakla ağlatılır;Saçı da turuncu yapar|2
+bayram|şeker,ramazan,kurban,el öpmek,tatil|yeni kıyafetler baş ucuna konur;harçlık toplanır;mendil ve kolonya hazırlanır;küsler barışır|1
+nazar|göz,boncuk,mavi,değmek,kötü|üstüne kurşun dökülür;maşallah de ki olmasın;çok beğenilince başa gelir;kapıya asılır, camdan yapılır|1
+hamam|yıkanmak,kese,sıcak,tellak,su|göbek taşına uzanırsın;peştemal ve nalın giyilir;eskiden çeyiz için kız bakılırdı;Çemberlitaş'takinin tarihi büyük|2
+davul|zurna,çalmak,ramazan,vurmak,müzik|sahurda uyandırır;uzaktan sesi hoş gelir;tokmağı ve gergin derisi var;baterinin atası|1
+zeybek|dans,oyun,Ege,efe,kol|Harmandalı en bilineni;İzmir'de diz vurularak oynanır;kartal gibi açılırsın;ağır ağır döner, yere çöker|2
+karagöz|hacivat,gölge,perde,oyun,kukla|yar bana bir eğlence diye başlar;Bursa'da cami inşaatında çalışmış;yıktın tuzla buz ettin der;ramazan gecelerinin geleneği|2
+lahmacun|kıyma,hamur,yemek,maydanoz,ince|limon sıkıp dürüm yaparsın;Türk pizzası derler turistler;Urfa ve Antep usulü olur;yanında ayran, fırından çıkar|1
+ayran|yoğurt,içmek,su,köpük,tuz|dönerin en iyi arkadaşı;Susurluk'ta meşhur;kutudan çalkalanır;kebabın yanında ferahlatır|1
+mantı|Kayseri,hamur,kıyma,yoğurt,yemek|kaşığa kırk tane sığarsa makbul;üstüne nane ve sumak serpilir;minik bohçalar halinde kapatılır;kayınvalide gelini bununla sınar|1
+turşu|salatalık,sirke,ekşi,kavanoz,tuz|limonla mı kurulur tartışması;Neşeli Günler filminin konusu;lahanası ve biberi de olur;suyu şifa diye satılır|1
+soğan|ağlamak,doğramak,acı,yemek,mutfak|kat kat soyulur;Shrek kendini buna benzetir;menemende olur mu kavgası;ağzını kokutur, cücüğü güzeldir|1
+limon|ekşi,sarı,sıkmak,meyve,çay|yüzünü buruşturur;Mersin'de yetişir;gribe balla karıştırılır;kolonyasının kokusu|1
+patates|kızartma,sebze,yemek,toprak,püre|cipsi yapılır bundan;uzanıp televizyon izleyene denir İngilizcede;Niğde ve Nevşehir'in ürünü;haşlanır, kumpir olur|1
+sucuk|et,baharat,yumurta,kangal,acı|tostta kaşarın eşi;Afyon'dan alınır;pazar kahvaltısında tavada cızırdar;ipten halka halka asılır|1
+bal|arı,tatlı,sarı,kahvaltı,çiçek|Anzer'inki servet değerinde;Winnie the Pooh'un aşkı;kaymağın yanında durur;kavanozda hiç bozulmaz|1
+uykusuzluk|yatak,gece,gözler,yorgun,uyumak|koyun sayarsın çare diye;sabaha kadar tavana bakmak;kafein kaçırınca başına gelir;ertesi gün torbaların şişer|2
+şaka|gülmek,komik,espri,yapmak,nisan|kızma, ciddi değildim;kamera orada el salla;koltuğa osuruk minderi koymak;bir numaralı gün baharda|2
+düello|silah,iki,kavga,kovboy,dövüşmek|Eskiden onur meselesi böyle çözülürdü;sırt sırta verip on adım say;Puşkin böyle öldü;Vahşi Batı'da öğle vakti|2
+zaman makinesi|geçmiş,gelecek,yolculuk,saat,gitmek|Marty ile Doktor Brown bindi, adı DeLorean;H. G. Wells'in romanı;dinozorları görmek isteyen buna biner;olsa dedenle çocukken oynardın|2
+süper kahraman|pelerin,güç,kurtarmak,uçmak,Batman|Marvel ve DC evreninde yaşar;gizli kimliği ve düşmanı vardır;taytının üstüne don giyer;Örümcek Adam ve Hulk birer örneği|1
+uzaylı|dünya,gezegen,UFO,yeşil,uzay|E.T. evini arar;Roswell'e indiği söylenir;bizi ziyarete gelir mi;üç gözlü, antenli çizilir|1
+yılbaşı|aralık,kutlamak,gece,yeni,hindi|on, dokuz, sekiz diye sayılır;tombala oynanır, piyango çekilir;çam süslenir;kırmızı kazaklar giyilir|1
+heyecan|kalp,duygu,sınav,atmak,mutlu|ellerin terler, midende kelebekler;sahneye çıkmadan önce gelir;sonuçlar açıklanırken dizin titrer;adrenalin salgılatır|2
+utangaç|yüz,kızarmak,konuşmak,çekinmek,insan|kalabalıkta arkaya saklanır;gözünü yere diker;tanışmak onun için eziyet;domates gibi olur iltifat duyunca|2
+kahkaha|gülmek,komik,ses,espri,mutlu|karnına ağrı sokar;gözünden yaş getirir;Joker'in attığı;ha ha ha diye yazarız|2
+gürültü|ses,yüksek,kulak,komşu,rahatsız|matkap ve inşaat çıkarır;desibelle ölçülür;kütüphanede yapılmaz;belediyeye şikayet edilir|2
+tembel|çalışmak,yatmak,iş,ders,ağustos böceği|yarın yaparım der hep;koltuktan kalkmaz;adını taşıyan yavaş hayvan ağaçta yaşar;ödevini kopyalayan öğrenci|1
+kurbağa|yeşil,zıplamak,göl,hayvan,prens|vırak der, nilüferde oturur;öpülünce yakışıklı olur masalda;iribaşken kuyruğu vardı;dilini uzatıp sinek kapar|1
+`;
+
+// src/features/games/games/forbidden/engine/judge.ts
+var plain = (raw) => raw.toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ğ/g, "g").replace(/ç/g, "c").replace(/ö/g, "o").replace(/ü/g, "u").replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+var words = (raw) => plain(raw).replace(/['’`]/g, " ").split(/[^a-z0-9]+/).filter(Boolean);
+var joined = (raw) => words(raw).join("");
+var SOFT = { p: "b", c: "c", t: "d", k: "g" };
+var ENDS_TR = /^(n?[iu]n?|s[iu]n?|[ae]|[yn][aeiu]|n[iu]n|l[ae]r.*|n?[dt][ae]n?(ki.*)?|y?l[ae]|l[iu]k?.*|s[iu]z.*|c[iu].*|y?[iu]n.*|[iu]?m([iu]z)?.*|[iu]n[iu]z.*|m[ae]k.*|[iu]yor.*|[iu]r.*|ar.*|er.*|d[iu].*|m[iu]s.*|[ae]c[ae]k.*|[iu]nc[ae]|[iu]p)$/;
+var ENDS_EN = /^(s|es|ed|d|er|r|ers|ing|ings|y|ly|en|n)$/;
+var NOUNS = /* @__PURE__ */ new Set(["yemek", "ekmek", "parmak", "cakmak", "tokmak", "irmak", "kaymak", "yamak"]);
+var COMMON = /* @__PURE__ */ new Set(["altinda", "altindan", "altina"]);
+function formOf(token, banned, lang) {
+  if (token === banned) return true;
+  if (banned.length < 2 || lang === "tr" && COMMON.has(token)) return false;
+  if (lang === "en") {
+    if (token.startsWith(banned) && (banned.length >= 6 || ENDS_EN.test(token.slice(banned.length)))) return true;
+    if (banned.endsWith("e") && token === `${banned.slice(0, -1)}ing`) return true;
+    return banned.length >= 3 && token.startsWith(banned + banned.at(-1)) && ENDS_EN.test(token.slice(banned.length + 1));
+  }
+  const stem2 = /..m[ae]k$/.test(banned) && !NOUNS.has(banned) ? banned.slice(0, -3) : banned;
+  const forms = [stem2, ...stem2.length > 2 && SOFT[stem2.at(-1)] ? [stem2.slice(0, -1) + SOFT[stem2.at(-1)]] : []];
+  return forms.some((f) => token === f || token.startsWith(f) && (f === banned && f.length >= 5 || ENDS_TR.test(token.slice(f.length))));
+}
+function foul(clue, word, banned, lang) {
+  const tokens = words(clue);
+  const all = tokens.join("");
+  const target = joined(word);
+  for (const part of words(word)) if (part.length > 2 && tokens.some((t) => formOf(t, part, lang))) return word;
+  if (target.length >= 4 && all.includes(target)) return word;
+  if (tokens.some((t) => t.length >= 4 && t.length * 2 > target.length && target.startsWith(t))) return word;
+  for (const b of banned) {
+    const parts = words(b);
+    if (parts.every((p) => tokens.some((t) => formOf(t, p, lang)))) return b;
+  }
+  return null;
+}
+function nearly(a, b) {
+  if (a === b || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i += 1;
+  let j = 0;
+  while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j += 1;
+  const [x, y] = [a.slice(i, a.length - j), b.slice(i, b.length - j)];
+  return x.length <= 1 && y.length <= 1 || x.length === 2 && y.length === 2 && x[0] === y[1] && x[1] === y[0];
+}
+function hits(guess, word, lang) {
+  const target = joined(word);
+  const all = joined(guess);
+  if (all === target || target.length >= 6 && nearly(all, target)) return true;
+  const parts = words(word);
+  const mine = words(guess);
+  return parts.every((p) => mine.some((t) => p.length > 2 ? formOf(t, p, lang) && t.length - p.length <= 3 : t === p));
+}
+
+// src/features/games/games/forbidden/engine/engine.ts
+var READY_MS = 9e3;
+var STEAL_MS = 12e3;
+var RECAP_MS = 7e3;
+var PASSES = 3;
+var MAX_CLUE = 90;
+var MAX_GUESS = 32;
+var ASLEEP3 = 4;
+var read = (list) => list.trim().split("\n").map((l) => {
+  const [word, banned, hints, level] = l.split("|");
+  return { word, banned: banned.split(","), hints: hints.split(";"), level: Number(level) };
+});
+var CARDS2 = { tr: read(CARDS_TR), en: read(CARDS_EN) };
+var teamOf = (s, p) => s.teams[0].includes(p) ? 0 : 1;
+var log8 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-36) });
+var live = (s, team) => s.teams[team].filter((p) => !s.gone.includes(p));
+var step11 = (s, event) => ({
+  state: s,
+  phase: s.phase,
+  round: Math.min(s.turns, s.turn + 1),
+  scores: Object.fromEntries(s.players.map((p) => [p, s.points[teamOf(s, p)]])),
+  winners: s.points[0] === s.points[1] ? void 0 : s.teams[s.points[0] > s.points[1] ? 0 : 1],
+  event,
+  done: s.phase === "done",
+  deadline: s.phase === "done" ? null : s.until
+});
+function open(s, ctx) {
+  let { order, next: next2 } = s;
+  if (next2 >= order.length) {
+    order = shuffled(order, ctx.rand);
+    next2 = 0;
+  }
+  return { ...s, order, card: order[next2], next: next2 + 1, clues: 0 };
+}
+function begin6(s, turn3, ctx) {
+  if (turn3 >= s.turns || s.silent >= ASLEEP3) return { ...s, phase: "done" };
+  const team = turn3 % 2;
+  const mates = live(s, team);
+  const speaker = mates[s.spoke[team] % mates.length];
+  const spoke = team === 0 ? [s.spoke[0] + 1, s.spoke[1]] : [s.spoke[0], s.spoke[1] + 1];
+  return log8({ ...open(s, ctx), turn: turn3, speaker, spoke, phase: "ready", until: ctx.now + READY_MS, passes: PASSES, played: [], busy: false }, { kind: "turn", by: speaker });
+}
+var go = (s, ctx) => log8({ ...s, phase: "play", until: ctx.now + s.seconds * 1e3 }, { kind: "go", by: s.speaker });
+var recap = (s, ctx) => log8({ ...s, phase: "recap", until: ctx.now + RECAP_MS, silent: s.busy ? 0 : s.silent + 1 }, { kind: "end", by: s.speaker });
+var point = (s, team, n) => {
+  const p = [...s.points];
+  p[team] = Math.max(0, p[team] + n);
+  return p;
+};
+var wordNow = (s) => CARDS2[s.lang][s.card];
+var text = (raw, max) => {
+  if (typeof raw !== "string") throw new RuleError("invalid_action");
+  const x = raw.replace(/\s+/g, " ").trim().slice(0, max);
+  if (words(x).length === 0) throw new RuleError("invalid_action");
+  return x;
+};
+var plus = (m, p) => ({ ...m, [p]: m[p] + 1 });
+var forbiddenEngine = {
+  id: "forbidden",
+  init(players, settings, ctx) {
+    const mixed = shuffled(players, ctx.rand);
+    const teams = [mixed.filter((_, i) => i % 2 === 0), mixed.filter((_, i) => i % 2 === 1)];
+    const lang = settings.lang === "en" ? "en" : "tr";
+    const level = String(settings.words ?? "mixed");
+    const laps = [1, 2, 3].includes(Number(settings.laps)) ? Number(settings.laps) : 1;
+    const zero = () => Object.fromEntries(players.map((p) => [p, 0]));
+    const deck = CARDS2[lang].map((_, i) => i).filter((i) => level === "mixed" || CARDS2[lang][i].level === (level === "hard" ? 2 : 1));
+    const s = {
+      players: [...players],
+      teams,
+      lang,
+      level,
+      laps,
+      seconds: Number(settings.seconds) || 75,
+      turns: 2 * laps * Math.max(teams[0].length, teams[1].length),
+      turn: 0,
+      speaker: mixed[0],
+      phase: "ready",
+      until: ctx.now,
+      card: 0,
+      clues: 0,
+      passes: PASSES,
+      order: shuffled(deck, ctx.rand),
+      next: 0,
+      points: [0, 0],
+      played: [],
+      explained: zero(),
+      found: zero(),
+      spoke: [0, 0],
+      gone: [],
+      silent: 0,
+      busy: false,
+      log: [],
+      seq: 0
+    };
+    return step11(begin6(s, 0, ctx), "TURN");
+  },
+  act(s, actor, a, ctx) {
+    if (!s.players.includes(actor) || s.gone.includes(actor)) throw new RuleError("wrong_phase");
+    const mine = teamOf(s, actor);
+    const team = teamOf(s, s.speaker);
+    if (a.type === "go") {
+      if (s.phase !== "ready") throw new RuleError("wrong_phase");
+      if (actor !== s.speaker) throw new RuleError("not_your_turn");
+      return step11(go(s, ctx), "BEGIN");
+    }
+    if (a.type === "clue") {
+      if (s.phase !== "play") throw new RuleError("wrong_phase");
+      if (actor !== s.speaker) throw new RuleError("not_your_turn");
+      const clue = text(a.text, MAX_CLUE);
+      const { word: word2, banned } = wordNow(s);
+      const bad = foul(clue, word2, banned, s.lang);
+      if (bad === null) return step11(log8({ ...s, clues: s.clues + 1, busy: true }, { kind: "clue", by: actor, text: clue }), "CLUE");
+      const n2 = log8({ ...s, busy: true, points: point(s, team, -1), played: [...s.played, { word: word2, how: "foul", by: actor }] }, { kind: "foul", by: actor, text: bad, word: word2 });
+      return step11(open(n2, ctx), "FOUL");
+    }
+    if (a.type === "pass") {
+      if (s.phase !== "play") throw new RuleError("wrong_phase");
+      if (actor !== s.speaker) throw new RuleError("not_your_turn");
+      if (s.passes <= 0) throw new RuleError("illegal_move");
+      const { word: word2 } = wordNow(s);
+      return step11(open(log8({ ...s, busy: true, passes: s.passes - 1, played: [...s.played, { word: word2, how: "pass", by: actor }] }, { kind: "pass", by: actor, word: word2 }), ctx), "PASS");
+    }
+    if (a.type !== "guess") throw new RuleError("invalid_action");
+    const { word } = wordNow(s);
+    if (s.phase === "play" ? mine !== team || actor === s.speaker : s.phase !== "steal" || mine === team) throw new RuleError(s.phase === "play" || s.phase === "steal" ? "not_your_turn" : "wrong_phase");
+    const guess = text(a.text, MAX_GUESS);
+    if (!hits(guess, word, s.lang) || s.clues === 0) return step11(log8(s, { kind: "guess", by: actor, text: guess }), "GUESS");
+    const n = { ...s, busy: true, points: point(s, mine, 1), found: plus(s.found, actor) };
+    if (s.phase === "steal") return step11(recap(log8({ ...n, played: [...n.played, { word, how: "stolen", by: actor }] }, { kind: "stolen", by: actor, word }), ctx), "STOLEN");
+    return step11(open(log8({ ...n, explained: plus(n.explained, s.speaker), played: [...n.played, { word, how: "found", by: actor }] }, { kind: "found", by: actor, word }), ctx), "FOUND");
+  },
+  timeout(s, ctx) {
+    if (s.phase === "ready") return step11(go(s, ctx), "BEGIN");
+    if (s.phase === "play" && s.clues > 0) return step11(log8({ ...s, phase: "steal", until: ctx.now + STEAL_MS }, { kind: "steal", by: s.speaker }), "STEAL");
+    if (s.phase === "play" || s.phase === "steal") return step11(recap({ ...s, played: [...s.played, { word: wordNow(s).word, how: "open", by: s.speaker }] }, ctx), "END");
+    const n = begin6(s, s.turn + 1, ctx);
+    return step11(n, n.phase === "done" ? "FINISHED" : "TURN");
+  },
+  leave(s, actor, ctx) {
+    let n = { ...s, gone: [...s.gone, actor] };
+    const short = teamOf(n, actor);
+    const other4 = 1 - short;
+    if (live(n, short).length < 2) {
+      const lend = live(n, other4).filter((p) => p !== n.speaker);
+      if (live(n, other4).length < 3) return step11({ ...n, phase: "done" }, "PLAYER_OUT");
+      const who = lend.at(-1);
+      const teams = [n.teams[0].filter((p) => p !== who), n.teams[1].filter((p) => p !== who)];
+      teams[short].push(who);
+      n = { ...n, teams };
+    }
+    if (actor === s.speaker && (s.phase === "ready" || s.phase === "play")) return step11(recap(n, ctx), "PLAYER_OUT");
+    return step11(n, "PLAYER_OUT");
+  },
+  view({ order: _o, next: next2, card: card2, silent: _s, busy: _b, ...s }, viewer) {
+    const c = CARDS2[s.lang][card2];
+    return { ...s, team: teamOf(s, s.speaker), number: next2, card: viewer !== null && viewer === s.speaker && (s.phase === "play" || s.phase === "steal" || s.phase === "ready") ? { word: c.word, banned: c.banned } : null };
+  },
+  think(raw, me, level, rand) {
+    const v = raw;
+    if (v.phase === "ready") return 2500 + rand() * 1500;
+    const slow = level === "easy" ? 1.35 : level === "medium" ? 1 : 0.75;
+    return (v.speaker === me ? 4600 : 3e3 + (v.log.at(-1)?.by === me ? 1800 : 0)) * slow + rand() * 2600;
+  },
+  bot(raw, me, level, rand) {
+    const v = raw;
+    if (v.gone.includes(me) || !v.players.includes(me)) return null;
+    if (v.speaker === me) {
+      if (v.phase === "ready") return { type: "go" };
+      if (v.phase !== "play" || !v.card) return null;
+      const said = v.log.slice(sinceCard(v)).filter((e) => e.kind === "clue").map((e) => e.text);
+      const hint = CARDS2[v.lang].find((c) => c.word === v.card.word).hints.find((h) => !said.includes(h));
+      if (hint) return { type: "clue", text: hint };
+      return v.passes > 0 && rand() < 0.45 ? { type: "pass" } : null;
+    }
+    const mine = teamOf(v, me) === v.team;
+    if (!(v.phase === "play" && mine) && !(v.phase === "steal" && !mine)) return null;
+    const from = v.log.slice(sinceCard(v));
+    const clues = from.filter((e) => e.kind === "clue").map((e) => e.text);
+    if (clues.length === 0) return null;
+    const tried = new Set(from.filter((e) => e.kind === "guess").map((e) => words(e.text).join("")));
+    const list = rank(clues, v.lang).filter((c) => !tried.has(words(c.word).join("")) && !v.played.some((p) => p.word === c.word));
+    if (list.length === 0) return null;
+    const sure = (level === "easy" ? 0.16 : level === "medium" ? 0.32 : 0.5) + clues.length * 0.1;
+    const pick = rand() < sure ? list[0] : list[1 + Math.floor(rand() * rand() * Math.min(12, list.length - 1))] ?? list[0];
+    return { type: "guess", text: pick.word };
+  }
+};
+var sinceCard = (v) => v.log.findLastIndex((e) => e.kind === "found" || e.kind === "foul" || e.kind === "pass" || e.kind === "go" || e.kind === "turn") + 1;
+var LITTLE = new Set("bir bu da de ile ve icin gibi cok en ya o ne ki mi bunu bunun onu onun olur var vardir yok hep her daha sonra icinde ustunde the a an of it in on is to and with you your for at his her he she they that this do not one has have from by are was were be as".split(" "));
+var stem = (w) => w.slice(0, 5);
+var BAGS = /* @__PURE__ */ new Map();
+var RARE = /* @__PURE__ */ new Map();
+function rank(clues, lang) {
+  let bags = BAGS.get(lang);
+  if (!bags) {
+    bags = CARDS2[lang].map((card2) => ({ card: card2, bag: new Set([...card2.hints, ...card2.banned, card2.word].flatMap(words).filter((w) => !LITTLE.has(w)).map(stem)) }));
+    const n = /* @__PURE__ */ new Map();
+    for (const b of bags) for (const w of b.bag) n.set(w, (n.get(w) ?? 0) + 1);
+    BAGS.set(lang, bags);
+    RARE.set(lang, n);
+  }
+  const rare = RARE.get(lang);
+  const said = [...new Set(clues.flatMap(words).filter((w) => !LITTLE.has(w)).map(stem))];
+  const score = (bag) => said.reduce((a, w) => a + (bag.has(w) ? 1 / (rare.get(w) ?? 1) : 0), 0);
+  return bags.map(({ card: card2, bag }) => ({ card: card2, r: score(bag) })).filter((x) => x.r > 0).sort((a, b) => b.r - a.r).map((x) => x.card);
+}
+
 // src/features/games/games/korebe/engine/engine.ts
 var korebeEngine = partyReferee("korebe", (s) => (Number(s.minutes) || 4) * 60);
 
@@ -2463,16 +3867,16 @@ var korebeEngine = partyReferee("korebe", (s) => (Number(s.minutes) || 4) * 60);
 var hockeyEngine = arenaReferee("hockey", (s) => Number(s.length) || 150);
 
 // src/features/games/games/hoops/engine/physics.ts
-var BALL = 0.12;
+var BALL2 = 0.12;
 var RING = 0.23;
 var RING_Y = 3.05;
 var TUBE = 0.012;
 var GLASS = { z: -0.38, w: 0.9, y0: 2.9, y1: 3.95, thick: 0.05 };
 var HAND_Y = 1.95;
-var G2 = 9.81;
-var STEP = 1 / 240;
+var G3 = 9.81;
+var STEP2 = 1 / 240;
 var [UP, ALONG] = [sin(0.98), cos(0.98)];
-var SPOTS = [
+var SPOTS2 = [
   { id: "free", turn: 0, far: 4.2 },
   { id: "left", turn: -38, far: 5 },
   { id: "right", turn: 38, far: 5 },
@@ -2485,7 +3889,7 @@ var placeOf = (s) => ({ x: sin(s.turn / 360 * TAU) * s.far, z: cos(s.turn / 360 
 var REST = { easy: 0.26, normal: 0.44, pro: 0.72 };
 var SWING = { far: 0.5, turn: 4.4 };
 var ringX = (moving2, seconds) => moving2 ? SWING.far * sin(seconds / SWING.turn * TAU) : 0;
-var speedFor = (far) => Math.sqrt(G2 * far * far / (2 * ALONG * ALONG * (far * (UP / ALONG) - (RING_Y - HAND_Y))));
+var speedFor = (far) => Math.sqrt(G3 * far * far / (2 * ALONG * ALONG * (far * (UP / ALONG) - (RING_Y - HAND_Y))));
 function lead(spot, t, moving2) {
   if (!moving2) return { side: 0, power: 500 };
   const v = speedFor(spot.far);
@@ -2496,7 +3900,7 @@ function lead(spot, t, moving2) {
   const dot = -p.x * dx - p.z * dz;
   return { side: Math.round(cross / dot / 0.3 * 1e3), power: Math.round(500 + (speedFor(Math.sqrt(dx * dx + dz * dz)) / v - 1) / 0.3 * 1e3) };
 }
-function launch(spot, w, aid, moving2) {
+function launch2(spot, w, aid, moving2) {
   const p = placeOf(spot);
   const to = lead(spot, w.t, moving2);
   const power2 = to.power + (w.power - to.power) * REST[aid];
@@ -2527,25 +3931,25 @@ function bounce(f, px, py, pz, reach2, give, kind, mx) {
   if (-vn > 0.35) f.bangs.push({ t: f.t, kind, speed: -vn });
   return true;
 }
-function step9(f, w, moving2) {
+function step12(f, w, moving2) {
   if (f.t > 4.5 || f.floors >= 3) return false;
-  f.t += STEP;
+  f.t += STEP2;
   const at = w.t / 1e3 + f.t;
   const cx = ringX(moving2, at);
-  const mx = moving2 ? (cx - ringX(true, at - STEP)) / STEP : 0;
-  f.vy -= G2 * STEP;
+  const mx = moving2 ? (cx - ringX(true, at - STEP2)) / STEP2 : 0;
+  f.vy -= G3 * STEP2;
   const before = f.y;
-  f.x += f.vx * STEP;
-  f.y += f.vy * STEP;
-  f.z += f.vz * STEP;
+  f.x += f.vx * STEP2;
+  f.y += f.vy * STEP2;
+  f.z += f.vz * STEP2;
   const rx = f.x - cx;
   if (f.y > RING_Y - 0.3 && f.y < GLASS.y1 + 0.3 && f.z < 1) {
     const bx = cx + Math.min(GLASS.w, Math.max(-GLASS.w, rx));
     const by = Math.min(GLASS.y1, Math.max(GLASS.y0, f.y));
     const bz = Math.min(GLASS.z, Math.max(GLASS.z - GLASS.thick, f.z));
-    if (bounce(f, bx, by, bz, BALL, 0.62, "board", mx)) f.clean = false;
+    if (bounce(f, bx, by, bz, BALL2, 0.62, "board", mx)) f.clean = false;
     const l = Math.sqrt((f.x - cx) * (f.x - cx) + f.z * f.z);
-    if (l > 1e-6 && bounce(f, cx + (f.x - cx) / l * RING, RING_Y, f.z / l * RING, BALL + TUBE, 0.5, "rim", mx)) f.clean = false;
+    if (l > 1e-6 && bounce(f, cx + (f.x - cx) / l * RING, RING_Y, f.z / l * RING, BALL2 + TUBE, 0.5, "rim", mx)) f.clean = false;
   }
   if (!f.in && before >= RING_Y && f.y < RING_Y && f.vy < 0) {
     const l = (f.x - cx) * (f.x - cx) + f.z * f.z;
@@ -2555,13 +3959,13 @@ function step9(f, w, moving2) {
     }
   }
   if (f.in && f.y > RING_Y - 0.42) {
-    const k = 1 - 7 * STEP;
+    const k = 1 - 7 * STEP2;
     f.vx = mx + (f.vx - mx) * k;
     f.vz *= k;
-    if (f.vy < -2.4) f.vy *= 1 - 5 * STEP;
+    if (f.vy < -2.4) f.vy *= 1 - 5 * STEP2;
   }
-  if (f.y < BALL) {
-    f.y = BALL;
+  if (f.y < BALL2) {
+    f.y = BALL2;
     if (f.vy < 0) {
       f.bangs.push({ t: f.t, kind: "floor", speed: -f.vy });
       f.vy *= -0.68;
@@ -2573,31 +3977,31 @@ function step9(f, w, moving2) {
   return true;
 }
 function fly(spot, w, moving2, aid) {
-  const f = launch(spot, w, aid, moving2);
-  while (!f.in && f.floors === 0 && step9(f, w, moving2)) ;
+  const f = launch2(spot, w, aid, moving2);
+  while (!f.in && f.floors === 0 && step12(f, w, moving2)) ;
   return { in: f.in, clean: f.in && f.clean, time: f.t };
 }
 
 // src/features/games/games/hoops/engine/engine.ts
 var BALLS = 5;
-var COUNT_MS = 3200;
-var CARD_MS2 = 4200;
+var COUNT_MS2 = 3200;
+var CARD_MS3 = 4200;
 var GAP_MS = 380;
 var GRACE_MS2 = 1600;
 var FIRE = 3;
 var ROUTES = { 3: ["free", "left", "deep"], 5: ["free", "left", "right", "wing", "deep"], 7: ["free", "left", "right", "wing", "corner", "deep", "logo"] };
-var spotOf = (s) => SPOTS.find((x) => x.id === (ROUTES[s.racks] ?? ROUTES[5])[s.index]);
+var spotOf = (s) => SPOTS2.find((x) => x.id === (ROUTES[s.racks] ?? ROUTES[5])[s.index]);
 var swings = (s) => s.moving === "always" || s.moving === "late" && s.index >= s.racks - 2;
-var worth2 = (made, clean2, gold, fire) => made ? (clean2 ? 3 : 2) * (gold ? 2 : 1) + (fire ? 1 : 0) : 0;
-var log6 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-24) });
-var begin5 = (s, index2, ctx) => log6({ ...s, index: index2, phase: "play", begun: ctx.now + COUNT_MS, shots: Object.fromEntries(s.players.map((p) => [p, []])) }, { kind: "rack", by: s.players[0] });
-function settle3(s, rest, ctx, event, force = false) {
+var worth3 = (made, clean2, gold, fire) => made ? (clean2 ? 3 : 2) * (gold ? 2 : 1) + (fire ? 1 : 0) : 0;
+var log9 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-24) });
+var begin7 = (s, index2, ctx) => log9({ ...s, index: index2, phase: "play", begun: ctx.now + COUNT_MS2, shots: Object.fromEntries(s.players.map((p) => [p, []])) }, { kind: "rack", by: s.players[0] });
+function settle4(s, rest, ctx, event, force = false) {
   let n = s;
   let deadline = s.begun + s.seconds * 1e3 + GRACE_MS2;
   if (s.phase === "play" && (force || s.players.every((p) => s.gone.includes(p) || s.shots[p].length >= BALLS))) {
     const card2 = Object.fromEntries(s.players.map((p) => [p, [...s.card[p], s.shots[p].reduce((a, x) => a + x.points, 0)]]));
-    n = log6({ ...s, card: card2, phase: s.index + 1 >= s.racks ? "done" : "card" }, { kind: "card", by: s.players[0] });
-    deadline = n.phase === "done" ? null : ctx.now + rest + CARD_MS2;
+    n = log9({ ...s, card: card2, phase: s.index + 1 >= s.racks ? "done" : "card" }, { kind: "card", by: s.players[0] });
+    deadline = n.phase === "done" ? null : ctx.now + rest + CARD_MS3;
   }
   return { state: n, phase: n.phase, round: n.index + 1, scores: { ...n.points }, event: n.phase === "play" ? event : "CARD", deadline, done: n.phase === "done" };
 }
@@ -2626,7 +4030,7 @@ var hoopsEngine = {
       log: [],
       seq: 0
     };
-    return settle3(begin5(s, 0, ctx), 0, ctx, "RACK");
+    return settle4(begin7(s, 0, ctx), 0, ctx, "RACK");
   },
   act(s, actor, a, ctx) {
     if (a.type !== "shoot") throw new RuleError("invalid_action");
@@ -2648,30 +4052,30 @@ var hoopsEngine = {
       const r = fly(spotOf(s), w, swings(s), s.aid);
       const ball = n.shots[actor].length;
       const fire = n.row[actor] >= FIRE;
-      const shot = { throw: w, in: r.in, clean: r.clean, fire, points: worth2(r.in, r.clean, ball === BALLS - 1, fire) };
+      const shot = { throw: w, in: r.in, clean: r.clean, fire, points: worth3(r.in, r.clean, ball === BALLS - 1, fire) };
       const row = r.in ? n.row[actor] + 1 : 0;
-      const plus = (m, k) => ({ ...m, [actor]: m[actor] + k });
-      n = log6({ ...n, shots: { ...n.shots, [actor]: [...n.shots[actor], shot] }, row: { ...n.row, [actor]: row }, points: plus(n.points, shot.points), made: plus(n.made, r.in ? 1 : 0), thrown: plus(n.thrown, 1), best: { ...n.best, [actor]: Math.max(n.best[actor], row) } }, { kind: "shot", by: actor, ball, shot });
+      const plus2 = (m, k) => ({ ...m, [actor]: m[actor] + k });
+      n = log9({ ...n, shots: { ...n.shots, [actor]: [...n.shots[actor], shot] }, row: { ...n.row, [actor]: row }, points: plus2(n.points, shot.points), made: plus2(n.made, r.in ? 1 : 0), thrown: plus2(n.thrown, 1), best: { ...n.best, [actor]: Math.max(n.best[actor], row) } }, { kind: "shot", by: actor, ball, shot });
       rest = Math.max(rest, w.t + r.time * 1e3 - now);
     }
-    return settle3(n, Math.max(0, Math.min(3e3, rest)), ctx, "SHOT");
+    return settle4(n, Math.max(0, Math.min(3e3, rest)), ctx, "SHOT");
   },
   timeout(s, ctx) {
-    if (s.phase === "card") return settle3(begin5(s, s.index + 1, ctx), 0, ctx, "RACK");
-    return settle3(s, 0, ctx, "TIME", true);
+    if (s.phase === "card") return settle4(begin7(s, s.index + 1, ctx), 0, ctx, "RACK");
+    return settle4(s, 0, ctx, "TIME", true);
   },
   leave(s, actor, ctx) {
     const gone = [...s.gone, actor];
-    if (gone.length < s.players.length - 1) return settle3({ ...s, gone }, 0, ctx, "PLAYER_OUT");
+    if (gone.length < s.players.length - 1) return settle4({ ...s, gone }, 0, ctx, "PLAYER_OUT");
     const last = s.players.find((p) => !gone.includes(p));
     const top = Math.max(...s.players.map((p) => s.points[p]));
-    const points = { ...s.points, [last]: Math.max(s.points[last], top + 1) };
-    return { state: { ...s, gone, points, phase: "done" }, phase: "done", round: s.index + 1, scores: points, event: "PLAYER_OUT", deadline: null, done: true };
+    const points2 = { ...s.points, [last]: Math.max(s.points[last], top + 1) };
+    return { state: { ...s, gone, points: points2, phase: "done" }, phase: "done", round: s.index + 1, scores: points2, event: "PLAYER_OUT", deadline: null, done: true };
   },
   view: (s) => s,
   think(raw, me, level, rand) {
     const first = raw.shots[me]?.length === 0;
-    return (first ? COUNT_MS + 500 : 1100) + (level === "hard" ? 300 : 700) + rand() * 1300;
+    return (first ? COUNT_MS2 + 500 : 1100) + (level === "hard" ? 300 : 700) + rand() * 1300;
   },
   bot(raw, me, level, rand) {
     const s = raw;
@@ -2680,13 +4084,13 @@ var hoopsEngine = {
     const t = Math.round((mine.at(-1)?.throw.t ?? -400) + 900 + rand() * 1100);
     if (t > s.seconds * 1e3) return null;
     const off = () => rand() + rand() - 1;
-    const m = MISS2[level];
+    const m = MISS3[level];
     const to = lead(spotOf(s), t, swings(s));
-    return { type: "shoot", from: mine.length, throws: [{ side: Math.round(clip(to.side + off() * m.side, 1e3)), power: Math.round(500 + clip(to.power - 500 + off() * m.power, 500)), t }] };
+    return { type: "shoot", from: mine.length, throws: [{ side: Math.round(clip2(to.side + off() * m.side, 1e3)), power: Math.round(500 + clip2(to.power - 500 + off() * m.power, 500)), t }] };
   }
 };
-var MISS2 = { easy: { side: 330, power: 400 }, medium: { side: 220, power: 270 }, hard: { side: 140, power: 170 } };
-var clip = (x, top) => Math.max(-top, Math.min(top, x));
+var MISS3 = { easy: { side: 330, power: 400 }, medium: { side: 220, power: 270 }, hard: { side: 140, power: 170 } };
+var clip2 = (x, top) => Math.max(-top, Math.min(top, x));
 
 // src/features/games/games/pool/engine/physics.ts
 var HALF_X = 1.27;
@@ -2694,43 +4098,43 @@ var HALF_Z = 0.635;
 var R2 = 0.028575;
 var HEAD_X = -0.635;
 var FOOT_X = 0.635;
-var G3 = 9.81;
-var SLIDE = 0.2 * G3;
-var ROLL2 = 0.0145 * G3;
+var G4 = 9.81;
+var SLIDE = 0.2 * G4;
+var ROLL2 = 0.0145 * G4;
 var SPIN = 0.9;
 var BALLS_E = 0.955;
 var TURN2 = 36e4;
 var CORNER = 0.083;
-var SIDE = 0.067;
+var SIDE2 = 0.067;
 var POCKETS = [-1, 1].flatMap((sz) => [-1, 0, 1].map((sx) => sx === 0 ? { x: 0, z: sz * (HALF_Z + 0.047), r: 0.05 } : { x: sx * (HALF_X + 0.03), z: sz * (HALF_Z + 0.03), r: 0.06 }));
 var MOUTHS = POCKETS.map((p) => p.x === 0 ? { x: 0, z: p.z > 0 ? HALF_Z : -HALF_Z } : { x: Math.sign(p.x) * (HALF_X - CORNER / 2), z: Math.sign(p.z) * (HALF_Z - CORNER / 2) });
 var CUSHIONS = (() => {
-  const out = [];
+  const out2 = [];
   for (const sz of [-1, 1]) for (const sx of [-1, 1]) {
     const z = sz * HALF_Z;
     const x = sx * HALF_X;
-    out.push({ ax: sx * SIDE, az: z, bx: sx * (HALF_X - CORNER), bz: z });
-    out.push({ ax: sx * SIDE, az: z, bx: sx * (SIDE - 0.013), bz: z + sz * 0.05 });
-    out.push({ ax: sx * (HALF_X - CORNER), az: z, bx: sx * (HALF_X - CORNER + 0.055), bz: z + sz * 0.043 });
-    out.push({ ax: x, az: sz * (HALF_Z - CORNER), bx: x + sx * 0.043, bz: sz * (HALF_Z - CORNER + 0.055) });
+    out2.push({ ax: sx * SIDE2, az: z, bx: sx * (HALF_X - CORNER), bz: z });
+    out2.push({ ax: sx * SIDE2, az: z, bx: sx * (SIDE2 - 0.013), bz: z + sz * 0.05 });
+    out2.push({ ax: sx * (HALF_X - CORNER), az: z, bx: sx * (HALF_X - CORNER + 0.055), bz: z + sz * 0.043 });
+    out2.push({ ax: x, az: sz * (HALF_Z - CORNER), bx: x + sx * 0.043, bz: sz * (HALF_Z - CORNER + 0.055) });
   }
-  for (const sx of [-1, 1]) out.push({ ax: sx * HALF_X, az: -(HALF_Z - CORNER), bx: sx * HALF_X, bz: HALF_Z - CORNER });
-  return out;
+  for (const sx of [-1, 1]) out2.push({ ax: sx * HALF_X, az: -(HALF_Z - CORNER), bx: sx * HALF_X, bz: HALF_Z - CORNER });
+  return out2;
 })();
-var speedOf2 = (power2) => {
+var speedOf3 = (power2) => {
   const q = power2 / 100;
   return 0.3 + 1.5 * q + 5.4 * q * q;
 };
 function setTable(layout) {
   const balls = layout.map((p, id) => ({ id, x: p?.[0] ?? 0, z: p?.[1] ?? 0, vx: 0, vz: 0, rx: 0, rz: 0, s: 0, on: p !== null }));
-  const table = { balls, t: 0, hits: [], step: () => step10(table) };
+  const table = { balls, t: 0, hits: [], step: () => step13(table) };
   return table;
 }
 function strike(table, shot) {
   const c = table.balls[0];
   const a = shot.angle / TURN2 * TAU;
   const [dx, dz] = [cos(a), sin(a)];
-  const v = speedOf2(shot.power);
+  const v = speedOf3(shot.power);
   c.vx = dx * v;
   c.vz = dz * v;
   c.rx = dx * v * 1.25 * (shot.top / 100);
@@ -2738,7 +4142,7 @@ function strike(table, shot) {
   c.s = v * 1.25 * (shot.side / 100);
 }
 var moving = (b) => b.on && (b.vx !== 0 || b.vz !== 0 || b.rx !== 0 || b.rz !== 0);
-function step10(table) {
+function step13(table) {
   const { balls } = table;
   let fast = 0;
   for (const b of balls) if (b.on) {
@@ -2799,11 +4203,11 @@ function collide(table) {
     const c = dx * wx + dz * wz;
     if (c >= 0) {
       const d = Math.sqrt(q) || 1e-6;
-      const out = (2 * R2 - d) / 2 / d;
-      a.x -= dx * out;
-      a.z -= dz * out;
-      b.x += dx * out;
-      b.z += dz * out;
+      const out2 = (2 * R2 - d) / 2 / d;
+      a.x -= dx * out2;
+      a.z -= dz * out2;
+      b.x += dx * out2;
+      b.z += dz * out2;
       continue;
     }
     const w = wx * wx + wz * wz;
@@ -2858,12 +4262,12 @@ function cushions(table, b) {
     const g = slip > 0 ? grip : -grip;
     vt -= g;
     b.s -= g * 2.5;
-    const out = -vn * e;
-    b.vx = nx * out + tx * vt;
-    b.vz = nz * out + tz * vt;
+    const out2 = -vn * e;
+    b.vx = nx * out2 + tx * vt;
+    b.vz = nz * out2 + tz * vt;
     const rt = b.rx * tx + b.rz * tz;
-    b.rx = nx * out * 0.25 + tx * rt;
-    b.rz = nz * out * 0.25 + tz * rt;
+    b.rx = nx * out2 * 0.25 + tx * rt;
+    b.rz = nz * out2 * 0.25 + tz * rt;
     b.x += nx * (R2 - d) * 2;
     b.z += nz * (R2 - d) * 2;
     table.hits.push({ t: table.t, kind: "cushion", a: b.id, b: -1, speed: -vn });
@@ -2871,19 +4275,19 @@ function cushions(table, b) {
 }
 function pockets(table, b) {
   if (b.x < HALF_X - 0.06 && b.x > -HALF_X + 0.06 && b.z < HALF_Z - 5e-3 && b.z > -HALF_Z + 5e-3) return;
-  let near = 0;
+  let near2 = 0;
   let best = 1e9;
   POCKETS.forEach((p2, i) => {
     const q = (b.x - p2.x) * (b.x - p2.x) + (b.z - p2.z) * (b.z - p2.z);
     if (q < best) {
       best = q;
-      near = i;
+      near2 = i;
     }
   });
-  const p = POCKETS[near];
+  const p = POCKETS[near2];
   const gone = Math.abs(b.x) > HALF_X + 0.09 || Math.abs(b.z) > HALF_Z + 0.09;
   if (best > p.r * p.r && !gone) return;
-  table.hits.push({ t: table.t, kind: "pocket", a: b.id, b: near, speed: Math.sqrt(b.vx * b.vx + b.vz * b.vz) });
+  table.hits.push({ t: table.t, kind: "pocket", a: b.id, b: near2, speed: Math.sqrt(b.vx * b.vx + b.vz * b.vz) });
   b.on = false;
   b.vx = 0;
   b.vz = 0;
@@ -2893,7 +4297,7 @@ function pockets(table, b) {
 }
 var round2 = (x) => Math.round(x * 1e5) / 1e5;
 var layoutOf = (table) => table.balls.map((b) => b.on ? [round2(b.x), round2(b.z)] : null);
-function play5(layout, shot) {
+function play6(layout, shot) {
   const table = setTable(layout);
   strike(table, shot);
   while (table.step()) ;
@@ -2912,7 +4316,7 @@ function spotFor(layout, x0, self) {
 var RACK_MS = 7e3;
 var kindOf = (ball) => ball >= 1 && ball <= 7 ? "solid" : ball >= 9 ? "stripe" : null;
 var other3 = (s, p) => s.players.find((x) => x !== p);
-var log7 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-8) });
+var log10 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-8) });
 var round3 = (x) => Math.round(x * 1e5) / 1e5;
 var left = (layout, kind) => layout.flatMap((p, i) => p && kindOf(i) === kind ? [i] : []);
 function legal(s, p) {
@@ -2941,66 +4345,66 @@ function rack(mode, rand) {
   }
   const gap = R2 * 1.004;
   let k = 0;
-  rows.forEach((count2, row) => {
-    for (let i = 0; i < count2; i += 1) {
+  rows.forEach((count3, row) => {
+    for (let i = 0; i < count3; i += 1) {
       const jig = () => (rand() - 0.5) * 6e-5;
-      layout[order[k]] = [round3(FOOT_X + row * gap * 1.7320508 + jig()), round3((2 * i - count2 + 1) * gap + jig())];
+      layout[order[k]] = [round3(FOOT_X + row * gap * 1.7320508 + jig()), round3((2 * i - count3 + 1) * gap + jig())];
       k += 1;
     }
   });
   layout[0] = [HEAD_X, 0];
   return layout;
 }
-var start = (s, ctx) => log7({ ...s, frame: s.frame + 1, phase: "break", turn: s.players[(s.breaker + s.frame) % 2], layout: rack(s.mode, ctx.rand), hand: true, groups: null, winner: null, rolled: 0 }, { kind: "rack", by: s.players[(s.breaker + s.frame) % 2] });
-function step11(s, ctx, event) {
+var start = (s, ctx) => log10({ ...s, frame: s.frame + 1, phase: "break", turn: s.players[(s.breaker + s.frame) % 2], layout: rack(s.mode, ctx.rand), hand: true, groups: null, winner: null, rolled: 0 }, { kind: "rack", by: s.players[(s.breaker + s.frame) % 2] });
+function step14(s, ctx, event) {
   const wait = s.rolled * 1e3 + (s.phase === "rack" ? RACK_MS : s.seconds * 1e3 + 600);
   return { state: s, phase: s.phase, round: s.frame, scores: { ...s.wins }, event, deadline: s.phase === "done" ? null : ctx.now + wait, done: s.phase === "done" };
 }
 function win2(s, p, why) {
-  const n = log7({ ...s, winner: p, wins: { ...s.wins, [p]: s.wins[p] + 1 }, phase: "rack" }, { kind: "frame", by: p, why });
+  const n = log10({ ...s, winner: p, wins: { ...s.wins, [p]: s.wins[p] + 1 }, phase: "rack" }, { kind: "frame", by: p, why });
   return n.wins[p] >= s.target ? { ...n, phase: "done" } : n;
 }
 function judge(s0, me, shot, before, call) {
-  const out = play5(before, shot);
+  const out2 = play6(before, shot);
   const breaking = s0.phase === "break";
-  const hits = out.hits;
-  const sunk = hits.filter((h) => h.kind === "pocket").map((h) => h.a);
-  const first = hits.find((h) => h.kind === "ball" && h.a === 0)?.b ?? null;
-  const at = hits.findIndex((h) => h.kind === "ball" && h.a === 0);
+  const hits2 = out2.hits;
+  const sunk = hits2.filter((h) => h.kind === "pocket").map((h) => h.a);
+  const first = hits2.find((h) => h.kind === "ball" && h.a === 0)?.b ?? null;
+  const at = hits2.findIndex((h) => h.kind === "ball" && h.a === 0);
   const may = legal(s0, me);
-  const rail = at >= 0 && hits.slice(at + 1).some((h) => h.kind !== "ball");
-  const foul = sunk.includes(0) ? "scratch" : first === null ? "none" : !may.includes(first) ? "wrong" : !rail ? "rail" : null;
-  let s = log7({ ...s0, layout: out.layout, rolled: out.time, hand: false, idle: 0, phase: "play" }, { kind: "shot", by: me, shot, before, time: out.time, sunk, foul });
+  const rail = at >= 0 && hits2.slice(at + 1).some((h) => h.kind !== "ball");
+  const foul2 = sunk.includes(0) ? "scratch" : first === null ? "none" : !may.includes(first) ? "wrong" : !rail ? "rail" : null;
+  let s = log10({ ...s0, layout: out2.layout, rolled: out2.time, hand: false, idle: 0, phase: "play" }, { kind: "shot", by: me, shot, before, time: out2.time, sunk, foul: foul2 });
   const foe = other3(s, me);
   const good = sunk.filter((b) => b !== 0);
   if (s.mode === "nine") {
     if (good.includes(9)) {
-      if (!foul) return win2(s, me, "nine");
+      if (!foul2) return win2(s, me, "nine");
       s = { ...s, layout: s.layout.map((p, i) => i === 9 ? spotFor(s.layout, FOOT_X, 9) : p) };
     }
-    return pass2(s, me, foe, foul, good.length > 0);
+    return pass3(s, me, foe, foul2, good.length > 0);
   }
   if (good.includes(8)) {
     if (breaking) s = { ...s, layout: s.layout.map((p, i) => i === 8 ? spotFor(s.layout, FOOT_X, 8) : p) };
     else {
       const ready = s0.groups !== null && left(before, s0.groups[me]).length === 0;
-      const where = hits.find((h) => h.kind === "pocket" && h.a === 8).b;
-      return ready && !foul && (!s.call || call === where) ? win2(s, me, "eight") : win2(s, foe, "early");
+      const where = hits2.find((h) => h.kind === "pocket" && h.a === 8).b;
+      return ready && !foul2 && (!s.call || call === where) ? win2(s, me, "eight") : win2(s, foe, "early");
     }
   }
   const own = good.filter((b) => b !== 8);
-  if (!breaking && !s.groups && !foul && own.length > 0) {
+  if (!breaking && !s.groups && !foul2 && own.length > 0) {
     const kind = kindOf(own[0]);
-    s = log7({ ...s, groups: { [me]: kind, [foe]: kind === "solid" ? "stripe" : "solid" } }, { kind: "groups", by: me, group: kind });
+    s = log10({ ...s, groups: { [me]: kind, [foe]: kind === "solid" ? "stripe" : "solid" } }, { kind: "groups", by: me, group: kind });
   }
   const mine = s.groups ? own.some((b) => kindOf(b) === s.groups[me]) : own.length > 0;
-  return pass2(s, me, foe, foul, mine);
+  return pass3(s, me, foe, foul2, mine);
 }
-function pass2(s, me, foe, foul, again) {
-  if (foul) {
+function pass3(s, me, foe, foul2, again) {
+  if (foul2) {
     const layout = s.layout.slice();
     if (!layout[0]) layout[0] = spotFor(layout, HEAD_X, 0);
-    return log7({ ...s, layout, turn: foe, hand: true }, { kind: "foul", by: me, foul });
+    return log10({ ...s, layout, turn: foe, hand: true }, { kind: "foul", by: me, foul: foul2 });
   }
   return { ...s, turn: again ? me : foe };
 }
@@ -3029,7 +4433,7 @@ var poolEngine = {
       log: [],
       seq: 0
     };
-    return step11(start(s, ctx), ctx, "RACK");
+    return step14(start(s, ctx), ctx, "RACK");
   },
   act(s, actor, a, ctx) {
     if (a.type !== "shoot") throw new RuleError("invalid_action");
@@ -3046,18 +4450,18 @@ var poolEngine = {
       before = s.layout.map((p, i) => i === 0 ? [x, z] : p);
     }
     const n = judge(s, actor, shot, before, a.pocket === void 0 ? null : int(a.pocket, 0, 5));
-    return step11(n, ctx, n.phase === "rack" || n.phase === "done" ? "FRAME" : "SHOT");
+    return step14(n, ctx, n.phase === "rack" || n.phase === "done" ? "FRAME" : "SHOT");
   },
   timeout(s, ctx) {
-    if (s.phase === "rack") return step11(start(s, ctx), ctx, "RACK");
+    if (s.phase === "rack") return step14(start(s, ctx), ctx, "RACK");
     const idle = s.idle + 1;
-    if (idle >= 6) return step11({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
-    const n = log7({ ...s, idle, rolled: 0, hand: true, turn: other3(s, s.turn) }, { kind: "time", by: s.turn, foul: "time" });
-    return step11(n, ctx, "TIME");
+    if (idle >= 6) return step14({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
+    const n = log10({ ...s, idle, rolled: 0, hand: true, turn: other3(s, s.turn) }, { kind: "time", by: s.turn, foul: "time" });
+    return step14(n, ctx, "TIME");
   },
   leave(s, actor, ctx) {
     const p = other3(s, actor);
-    return step11({ ...log7({ ...s, gone: [...s.gone, actor], rolled: 0, winner: p }, { kind: "frame", by: p, why: "left" }), wins: { ...s.wins, [p]: Math.max(s.wins[p], s.wins[actor] + 1) }, phase: "done" }, ctx, "PLAYER_OUT");
+    return step14({ ...log10({ ...s, gone: [...s.gone, actor], rolled: 0, winner: p }, { kind: "frame", by: p, why: "left" }), wins: { ...s.wins, [p]: Math.max(s.wins[p], s.wins[actor] + 1) }, phase: "done" }, ctx, "PLAYER_OUT");
   },
   view: (s) => s,
   // The balls are still rolling on the screen when the turn changes.
@@ -3067,7 +4471,7 @@ var poolEngine = {
     if (s.phase !== "break" && s.phase !== "play" || s.turn !== me) return null;
     const known = plans.get(s);
     if (known) return known;
-    const move2 = plan(s, me, level, rand);
+    const move2 = plan2(s, me, level, rand);
     plans.set(s, move2);
     return move2;
   }
@@ -3090,7 +4494,7 @@ function clear(layout, ax, az, bx, bz, skip, room = 2 * R2 * 0.985) {
 }
 function pots(layout, targets) {
   const cue = layout[0];
-  const out = [];
+  const out2 = [];
   for (const ball of targets) {
     const [bx, bz] = layout[ball];
     MOUTHS.forEach((m, pocket) => {
@@ -3110,12 +4514,12 @@ function pots(layout, targets) {
       if (face < (m.x === 0 ? 0.55 : 0.5)) return;
       if (!clear(layout, cue[0], cue[1], gx, gz, [0, ball]) || !clear(layout, bx, bz, m.x, m.z, [0, ball])) return;
       const need = (far + 0.35) / (cut * cut) + way * 0.75;
-      out.push({ ball, pocket, angle: turns2(wx, wz), power: Math.round(Math.min(88, 24 + need * 15)), score: cut * face / (0.35 + far * 0.8 + way * 0.45) });
+      out2.push({ ball, pocket, angle: turns2(wx, wz), power: Math.round(Math.min(88, 24 + need * 15)), score: cut * face / (0.35 + far * 0.8 + way * 0.45) });
     });
   }
-  return out.sort((a, b) => b.score - a.score);
+  return out2.sort((a, b) => b.score - a.score);
 }
-function plan(s, me, level, rand) {
+function plan2(s, me, level, rand) {
   const miss = () => Math.round((rand() + rand() - 1) * ERROR[level] * (TURN2 / 360));
   const give = (i, place2) => ({
     type: "shoot",
@@ -3159,14 +4563,14 @@ function plan(s, me, level, rand) {
   let chosen = null;
   let value = -1e9;
   for (const i of ideas) for (const top of tops) {
-    const r = play5(layout, { angle: i.angle, power: i.power, side: 0, top });
+    const r = play6(layout, { angle: i.angle, power: i.power, side: 0, top });
     const sunk = r.hits.filter((h) => h.kind === "pocket").map((h) => h.a);
     const early = s.mode === "eight" && sunk.includes(8) && !targets.includes(8);
     let v = sunk.includes(0) || early ? -5 : sunk.includes(i.ball) ? 3 : 0;
     if (v > 0 && level !== "easy") {
       const next2 = s.mode === "nine" ? targets.filter((t) => r.layout[t]).concat(r.layout.findIndex((p, k) => k > 0 && p !== null)) : targets.filter((t) => r.layout[t]);
-      const go = next2.length > 0 ? pots(r.layout, next2.filter((t) => t > 0 && r.layout[t]))[0]?.score ?? 0 : 1;
-      v += Math.min(1.5, go);
+      const go2 = next2.length > 0 ? pots(r.layout, next2.filter((t) => t > 0 && r.layout[t]))[0]?.score ?? 0 : 1;
+      v += Math.min(1.5, go2);
     }
     v += i.score * 0.5;
     if (v > value) {
@@ -3190,7 +4594,7 @@ function plan(s, me, level, rand) {
   for (const raw of tries.slice(0, 24)) {
     const angle = (raw % TURN2 + TURN2) % TURN2;
     const power2 = 34 + Math.floor(rand() * 26);
-    const r = play5(layout, { angle, power: power2, side: 0, top: 0 });
+    const r = play6(layout, { angle, power: power2, side: 0, top: 0 });
     const first = r.hits.find((h) => h.kind === "ball" && h.a === 0)?.b;
     const sunk = r.hits.filter((h) => h.kind === "pocket").map((h) => h.a);
     const v = (first !== void 0 && targets.includes(first) ? 4 : 0) - (sunk.includes(0) ? 6 : 0) - (sunk.includes(8) && !targets.includes(8) ? 20 : 0) + sunk.length * 0.5 + rand() * 0.3;
@@ -3564,13 +4968,13 @@ var WORDS = LIST.trim().split("\n").map((line) => {
 // src/features/games/games/sketch/engine/engine.ts
 var PICK_MS = 15e3;
 var REVEAL_MS = 7e3;
-var MAX_GUESS = 32;
+var MAX_GUESS2 = 32;
 var letters = (s) => [...s].map((c, i) => c === " " ? -1 : i).filter((i) => i >= 0);
 var wordOf = (i, lang) => WORDS[i][lang];
-function plain(raw) {
+function plain2(raw) {
   return raw.toLocaleLowerCase("tr").replace(/ı/g, "i").replace(/ş/g, "s").replace(/ğ/g, "g").replace(/ç/g, "c").replace(/ö/g, "o").replace(/ü/g, "u").replace(/â/g, "a").replace(/î/g, "i").replace(/û/g, "u").normalize("NFD").replace(/[^a-z0-9]/g, "");
 }
-function nearly(a, b) {
+function nearly2(a, b) {
   if (a === b || Math.abs(a.length - b.length) > 1 || Math.min(a.length, b.length) < 3) return false;
   let i = 0;
   while (i < a.length && a[i] === b[i]) i += 1;
@@ -3580,9 +4984,9 @@ function nearly(a, b) {
   const y = b.slice(i, b.length - j);
   return x.length <= 1 && y.length <= 1 || x.length === 2 && y.length === 2 && x[0] === y[1] && x[1] === y[0];
 }
-var log8 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-40) });
-var here = (s) => s.players.filter((p) => !s.gone.includes(p));
-function step12(s, ctx, event) {
+var log11 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-40) });
+var here2 = (s) => s.players.filter((p) => !s.gone.includes(p));
+function step15(s, ctx, event) {
   const hintAt = s.hints < 2 ? s.from + (s.until - s.from) * (s.hints === 0 ? 0.45 : 0.72) : s.until;
   return {
     state: s,
@@ -3596,12 +5000,12 @@ function step12(s, ctx, event) {
 }
 function offer(s, ctx) {
   const free = WORDS.map((w, i) => ({ w, i })).filter(({ i }) => !s.used.includes(i));
-  const take = (n, ok) => shuffled(free.filter(ok), ctx.rand).slice(0, n).map((x) => x.i);
-  if (s.level === "easy") return take(3, ({ w }) => w.level === 1);
-  if (s.level === "hard") return [...take(1, ({ w }) => w.level === 2 && !!w.art), ...take(2, ({ w }) => w.level === 3)];
-  return [1, 2, 3].flatMap((l) => take(1, ({ w }) => w.level === l && (l === 3 || !!w.art)));
+  const take2 = (n, ok) => shuffled(free.filter(ok), ctx.rand).slice(0, n).map((x) => x.i);
+  if (s.level === "easy") return take2(3, ({ w }) => w.level === 1);
+  if (s.level === "hard") return [...take2(1, ({ w }) => w.level === 2 && !!w.art), ...take2(2, ({ w }) => w.level === 3)];
+  return [1, 2, 3].flatMap((l) => take2(1, ({ w }) => w.level === l && (l === 3 || !!w.art)));
 }
-function turn(s, ctx) {
+function turn2(s, ctx) {
   let { at, lap } = s;
   for (let i = 0; i <= s.order.length; i += 1) {
     at += 1;
@@ -3613,22 +5017,22 @@ function turn(s, ctx) {
     if (!s.gone.includes(s.order[at])) break;
   }
   const n = { ...s, at, lap, drawer: s.order[at], phase: "pick", word: null, open: [], hints: 0, solved: [], likes: [], from: ctx.now, until: ctx.now + PICK_MS };
-  return log8({ ...n, options: offer(n, ctx) }, { kind: "turn", by: n.drawer });
+  return log11({ ...n, options: offer(n, ctx) }, { kind: "turn", by: n.drawer });
 }
-function choose2(s, i, ctx) {
+function choose3(s, i, ctx) {
   const word = s.options[i];
-  return log8({ ...s, word, used: [...s.used, word].slice(-150), phase: "draw", from: ctx.now, until: ctx.now + s.seconds * 1e3 }, { kind: "word", by: s.drawer });
+  return log11({ ...s, word, used: [...s.used, word].slice(-150), phase: "draw", from: ctx.now, until: ctx.now + s.seconds * 1e3 }, { kind: "word", by: s.drawer });
 }
 function reveal(s, ctx) {
-  const others2 = here(s).filter((p) => p !== s.drawer).length;
+  const others2 = here2(s).filter((p) => p !== s.drawer).length;
   const mine = s.solved.length === 0 || s.gone.includes(s.drawer) ? 0 : Math.round(s.solved.reduce((a, x) => a + 100 + 150 * x.left, 0) / Math.max(1, others2, s.solved.length) / 5) * 5;
   const gains = Object.fromEntries(s.solved.map((x) => [x.by, x.points]));
   if (mine > 0) gains[s.drawer] = mine;
-  const points = { ...s.points, [s.drawer]: s.points[s.drawer] + mine };
-  const n = { ...s, points, phase: "reveal", until: ctx.now + REVEAL_MS, silent: s.solved.length > 0 || s.log.some((e) => e.kind === "guess") ? 0 : s.silent + 1, history: [...s.history, { by: s.drawer, word: wordOf(s.word, s.lang), gains, likes: s.likes.length }] };
-  return log8(n, { kind: "reveal", by: s.drawer, text: wordOf(s.word, s.lang), points: mine });
+  const points2 = { ...s.points, [s.drawer]: s.points[s.drawer] + mine };
+  const n = { ...s, points: points2, phase: "reveal", until: ctx.now + REVEAL_MS, silent: s.solved.length > 0 || s.log.some((e) => e.kind === "guess") ? 0 : s.silent + 1, history: [...s.history, { by: s.drawer, word: wordOf(s.word, s.lang), gains, likes: s.likes.length }] };
+  return log11(n, { kind: "reveal", by: s.drawer, text: wordOf(s.word, s.lang), points: mine });
 }
-var allFound = (s) => here(s).every((p) => p === s.drawer || s.solved.some((x) => x.by === p));
+var allFound = (s) => here2(s).every((p) => p === s.drawer || s.solved.some((x) => x.by === p));
 var sketchEngine = {
   id: "sketch",
   init(players, settings, ctx) {
@@ -3659,53 +5063,53 @@ var sketchEngine = {
       log: [],
       seq: 0
     };
-    return step12(turn(s, ctx), ctx, "TURN");
+    return step15(turn2(s, ctx), ctx, "TURN");
   },
   act(s, actor, a, ctx) {
     if (a.type === "pick") {
       if (s.phase !== "pick") throw new RuleError("wrong_phase");
       if (actor !== s.drawer) throw new RuleError("not_your_turn");
-      return step12(choose2(s, int(a.index, 0, s.options.length - 1), ctx), ctx, "WORD");
+      return step15(choose3(s, int(a.index, 0, s.options.length - 1), ctx), ctx, "WORD");
     }
     if (a.type === "like") {
       if (s.phase === "pick" || s.phase === "done" || actor === s.drawer) throw new RuleError("wrong_phase");
       if (s.likes.includes(actor)) throw new RuleError("duplicate");
-      return step12(log8({ ...s, likes: [...s.likes, actor] }, { kind: "like", by: actor }), ctx, "LIKE");
+      return step15(log11({ ...s, likes: [...s.likes, actor] }, { kind: "like", by: actor }), ctx, "LIKE");
     }
     if (a.type !== "guess") throw new RuleError("invalid_action");
     if (s.phase !== "draw") throw new RuleError("wrong_phase");
     if (actor === s.drawer || s.solved.some((x) => x.by === actor)) throw new RuleError("not_your_turn");
     if (typeof a.text !== "string") throw new RuleError("invalid_action");
-    const text = a.text.replace(/\s+/g, " ").trim().slice(0, MAX_GUESS);
-    const mine = plain(text);
+    const text2 = a.text.replace(/\s+/g, " ").trim().slice(0, MAX_GUESS2);
+    const mine = plain2(text2);
     if (mine.length === 0) throw new RuleError("invalid_action");
-    const word = plain(wordOf(s.word, s.lang));
-    if (mine !== word) return step12(log8(s, nearly(mine, word) ? { kind: "close", by: actor, text } : { kind: "guess", by: actor, text }), ctx, "GUESS");
+    const word = plain2(wordOf(s.word, s.lang));
+    if (mine !== word) return step15(log11(s, nearly2(mine, word) ? { kind: "close", by: actor, text: text2 } : { kind: "guess", by: actor, text: text2 }), ctx, "GUESS");
     const left2 = Math.max(0, (s.until - ctx.now) / (s.until - s.from));
-    const points = Math.round((50 + 200 * left2 + (s.solved.length === 0 ? 30 : 0)) / 5) * 5;
-    let n = log8({ ...s, solved: [...s.solved, { by: actor, points, left: left2 }], points: { ...s.points, [actor]: s.points[actor] + points } }, { kind: "solved", by: actor, points, place: s.solved.length + 1 });
+    const points2 = Math.round((50 + 200 * left2 + (s.solved.length === 0 ? 30 : 0)) / 5) * 5;
+    let n = log11({ ...s, solved: [...s.solved, { by: actor, points: points2, left: left2 }], points: { ...s.points, [actor]: s.points[actor] + points2 } }, { kind: "solved", by: actor, points: points2, place: s.solved.length + 1 });
     if (allFound(n)) n = reveal(n, ctx);
-    return step12(n, ctx, "SOLVED");
+    return step15(n, ctx, "SOLVED");
   },
   timeout(s, ctx) {
-    if (s.phase === "pick") return step12(choose2(s, 0, ctx), ctx, "WORD");
+    if (s.phase === "pick") return step15(choose3(s, 0, ctx), ctx, "WORD");
     if (s.phase === "reveal") {
-      if (s.silent > s.order.length) return step12({ ...s, phase: "done" }, ctx, "ABANDONED");
-      const n = turn(s, ctx);
-      return step12(n, ctx, n.phase === "done" ? "FINISHED" : "TURN");
+      if (s.silent > s.order.length) return step15({ ...s, phase: "done" }, ctx, "ABANDONED");
+      const n = turn2(s, ctx);
+      return step15(n, ctx, n.phase === "done" ? "FINISHED" : "TURN");
     }
-    if (s.hints >= 2 || ctx.now >= s.until) return step12(reveal(s, ctx), ctx, "REVEAL");
+    if (s.hints >= 2 || ctx.now >= s.until) return step15(reveal(s, ctx), ctx, "REVEAL");
     const all = letters(wordOf(s.word, s.lang));
     const hidden = all.filter((i) => !s.open.includes(i));
-    const open = s.open.length + 1 <= Math.floor(all.length / 2) ? [...s.open, hidden[Math.floor(ctx.rand() * hidden.length)]] : s.open;
-    return step12({ ...s, hints: s.hints + 1, open }, ctx, "HINT");
+    const open2 = s.open.length + 1 <= Math.floor(all.length / 2) ? [...s.open, hidden[Math.floor(ctx.rand() * hidden.length)]] : s.open;
+    return step15({ ...s, hints: s.hints + 1, open: open2 }, ctx, "HINT");
   },
   leave(s, actor, ctx) {
     const n = { ...s, gone: [...s.gone, actor] };
-    if (here(n).length < 2) return step12({ ...n, phase: "done" }, ctx, "PLAYER_OUT");
-    if (n.phase === "pick" && n.drawer === actor) return step12(turn(n, ctx), ctx, "TURN");
-    if (n.phase === "draw" && (n.drawer === actor || allFound(n))) return step12(reveal(n, ctx), ctx, "REVEAL");
-    return step12(n, ctx, "PLAYER_OUT");
+    if (here2(n).length < 2) return step15({ ...n, phase: "done" }, ctx, "PLAYER_OUT");
+    if (n.phase === "pick" && n.drawer === actor) return step15(turn2(n, ctx), ctx, "TURN");
+    if (n.phase === "draw" && (n.drawer === actor || allFound(n))) return step15(reveal(n, ctx), ctx, "REVEAL");
+    return step15(n, ctx, "PLAYER_OUT");
   },
   view(s, viewer) {
     const word = s.word === null ? "" : wordOf(s.word, s.lang);
@@ -3724,7 +5128,7 @@ var sketchEngine = {
       options: s.phase === "pick" && viewer === s.drawer ? s.options.map((i) => ({ text: wordOf(i, s.lang), level: WORDS[i].level })) : null,
       word: s.word !== null && knows ? word : null,
       mask: [...word].map((c, i) => c === " " ? " " : s.open.includes(i) || s.phase === "reveal" ? c : "_").join(""),
-      solved: s.solved.map(({ by, points }) => ({ by, points })),
+      solved: s.solved.map(({ by, points: points2 }) => ({ by, points: points2 })),
       likes: s.likes,
       points: s.points,
       gone: s.gone,
@@ -3750,20 +5154,20 @@ var sketchEngine = {
       return { type: "pick", index: from[Math.floor(rand() * from.length)].index };
     }
     if (v.phase !== "draw" || v.drawer === me || v.solved.some((x) => x.by === me)) return null;
-    const list = fits2(v, new Set(v.log.filter((e) => e.text).map((e) => plain(e.text))));
+    const list = fits3(v, new Set(v.log.filter((e) => e.text).map((e) => plain2(e.text))));
     const seen = eyes.look?.() ?? null;
     if (seen && seen.length === 0) return null;
     const word = (seen && !(level === "easy" && rand() < 0.45) ? bestOf(list, seen, level, rand) : null) ?? list[Math.floor(rand() * list.length)];
     return word === void 0 ? null : { type: "guess", text: WORDS[word][v.lang] };
   }
 };
-function fits2(v, tried) {
-  const out = [];
+function fits3(v, tried) {
+  const out2 = [];
   WORDS.forEach((w, i) => {
     const s = w[v.lang];
-    if (s.length === v.mask.length && [...s].every((c, k) => v.mask[k] === "_" ? c !== " " : v.mask[k] === c) && !tried.has(plain(s))) out.push(i);
+    if (s.length === v.mask.length && [...s].every((c, k) => v.mask[k] === "_" ? c !== " " : v.mask[k] === c) && !tried.has(plain2(s))) out2.push(i);
   });
-  return out;
+  return out2;
 }
 var eyes = { look: null };
 function bestOf(list, seen, level, rand) {
@@ -3819,8 +5223,8 @@ function scores2(s) {
     return [p, run + (place >= 0 ? (s.players.length - place) * 100 : 0)];
   }));
 }
-var log9 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-14) });
-function step13(s, ctx, event) {
+var log12 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-14) });
+function step16(s, ctx, event) {
   const over2 = racing(s).length <= 1;
   return {
     state: s,
@@ -3832,16 +5236,16 @@ function step13(s, ctx, event) {
     done: over2
   };
 }
-var pass3 = (s) => ({ ...s, turn: nextPlayer(s), dice: null, tries: 0 });
-function roll3(s, ctx) {
+var pass4 = (s) => ({ ...s, turn: nextPlayer(s), dice: null, tries: 0 });
+function roll4(s, ctx) {
   const value = die(ctx.rand);
-  const rolled = log9(s, { kind: "roll", by: s.turn, value });
+  const rolled = log12(s, { kind: "roll", by: s.turn, value });
   if (legalMoves2(rolled, s.turn, value).length > 0) return { ...rolled, dice: value };
   const mine = s.pawns[s.turn] ?? [];
   const stuck = mine.every((p, i) => p === YARD || p >= TRACK && ![1, 2, 3].some((d) => legalMoves2(s, s.turn, d).includes(i)));
   const tries = s.tries + 1;
   if (value === 6 || stuck && tries < TRIES) return { ...rolled, dice: null, tries: value === 6 ? 0 : tries };
-  return pass3(rolled);
+  return pass4(rolled);
 }
 function move(s, pawn) {
   const by = s.turn;
@@ -3851,10 +5255,10 @@ function move(s, pawn) {
   const hit = victim(s, by, to);
   const pawns = { ...s.pawns, [by]: s.pawns[by].map((p, i) => i === pawn ? to : p) };
   if (hit) pawns[hit.player] = pawns[hit.player].map((p, i) => i === hit.pawn ? YARD : p);
-  let next2 = log9({ ...s, pawns, dice: null, tries: 0 }, { kind: "move", by, value: dice, pawn, from, to, ...hit ? { hit } : {} });
-  if (pawns[by].every((p) => p >= TRACK)) next2 = log9({ ...next2, finished: [...next2.finished, by] }, { kind: "finish", by, value: next2.finished.length + 1 });
+  let next2 = log12({ ...s, pawns, dice: null, tries: 0 }, { kind: "move", by, value: dice, pawn, from, to, ...hit ? { hit } : {} });
+  if (pawns[by].every((p) => p >= TRACK)) next2 = log12({ ...next2, finished: [...next2.finished, by] }, { kind: "finish", by, value: next2.finished.length + 1 });
   if (dice === 6 && !next2.finished.includes(by)) return next2;
-  return pass3(next2);
+  return pass4(next2);
 }
 function rateMove(s, player, pawn, dice) {
   const from = s.pawns[player][pawn];
@@ -3902,33 +5306,33 @@ var ludoEngine = {
       log: [],
       seq: 0
     };
-    return step13(s, ctx, "DEALT");
+    return step16(s, ctx, "DEALT");
   },
   act(s, actor, a, ctx) {
     if (s.turn !== actor) throw new RuleError("not_your_turn");
     const awake2 = { ...s, idle: 0 };
     if (a.type === "roll") {
       if (s.dice !== null) throw new RuleError("wrong_phase");
-      return step13(roll3(awake2, ctx), ctx, "ROLLED");
+      return step16(roll4(awake2, ctx), ctx, "ROLLED");
     }
     if (a.type === "move") {
       if (s.dice === null) throw new RuleError("wrong_phase");
       const pawn = int(a.pawn, 0, 3);
       if (!legalMoves2(s, actor, s.dice).includes(pawn)) throw new RuleError("illegal_move");
-      return step13(move(awake2, pawn), ctx, "MOVED");
+      return step16(move(awake2, pawn), ctx, "MOVED");
     }
     throw new RuleError("invalid_action");
   },
   timeout(s, ctx) {
     const idle = s.idle + 1;
-    if (idle > IDLE_ROUNDS * 2 * racing(s).length) return { ...step13({ ...s, idle }, ctx, "ABANDONED"), phase: "done", deadline: null, done: true };
+    if (idle > IDLE_ROUNDS * 2 * racing(s).length) return { ...step16({ ...s, idle }, ctx, "ABANDONED"), phase: "done", deadline: null, done: true };
     let next2 = { ...s, idle };
-    if (next2.dice === null) next2 = roll3(next2, ctx);
+    if (next2.dice === null) next2 = roll4(next2, ctx);
     if (next2.dice !== null && next2.turn === s.turn) {
       const best = legalMoves2(next2, next2.turn, next2.dice).sort((x, y) => rateMove(next2, next2.turn, y, next2.dice) - rateMove(next2, next2.turn, x, next2.dice))[0];
       next2 = move(next2, best);
     }
-    return step13(next2, ctx, "TURN_TIMEOUT");
+    return step16(next2, ctx, "TURN_TIMEOUT");
   },
   leave(s, actor, ctx) {
     const gone = [...s.gone, actor];
@@ -3936,12 +5340,12 @@ var ludoEngine = {
     if (racing(next2).length === 1) {
       const last = racing(next2)[0];
       next2 = { ...next2, finished: [...next2.finished, last] };
-    } else if (next2.turn === actor) next2 = pass3(next2);
-    return step13(next2, ctx, "PLAYER_OUT");
+    } else if (next2.turn === actor) next2 = pass4(next2);
+    return step16(next2, ctx, "PLAYER_OUT");
   },
   view(s) {
-    const { players, color, pawns, seconds, turn: turn2, dice, finished, seq, gone } = s;
-    return { players, color, pawns, seconds, turn: turn2, dice, finished, seq, gone, log: s.log, moves: dice === null ? [] : legalMoves2(s, turn2, dice) };
+    const { players, color, pawns, seconds, turn: turn3, dice, finished: finished2, seq, gone } = s;
+    return { players, color, pawns, seconds, turn: turn3, dice, finished: finished2, seq, gone, log: s.log, moves: dice === null ? [] : legalMoves2(s, turn3, dice) };
   },
   bot(raw, me, level, rand) {
     const v = raw;
@@ -3956,7 +5360,7 @@ var ludoEngine = {
 };
 
 // src/features/games/games/referees.ts
-var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine];
+var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine];
 var BY_ID2 = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
 var refereeGame = (id) => BY_ID2.get(id) ?? null;
 
@@ -3965,25 +5369,25 @@ var MAX_OVERDUE = 60;
 function referee(game, match, move2, ctx) {
   const settings = match.state.settings ?? {};
   const gone = [...match.state.gone ?? []];
-  let step14 = null;
+  let step17 = null;
   let changed = false;
-  const take = (s2) => {
-    step14 = s2;
+  const take2 = (s2) => {
+    step17 = s2;
     changed = true;
   };
-  if (match.state.engine === void 0) take(game.init(match.players, settings, ctx));
-  else step14 = { state: match.state.engine, phase: match.phase, deadline: match.deadline, round: match.round, scores: match.state.scores ?? {}, event: "STATE_CHANGED" };
-  const current = () => step14;
+  if (match.state.engine === void 0) take2(game.init(match.players, settings, ctx));
+  else step17 = { state: match.state.engine, phase: match.phase, deadline: match.deadline, round: match.round, scores: match.state.scores ?? {}, event: "STATE_CHANGED" };
+  const current = () => step17;
   for (const p of match.players) {
     if (current().done) break;
     if (match.active.includes(p) || gone.includes(p)) continue;
     gone.push(p);
-    take(game.leave(current().state, p, ctx));
+    take2(game.leave(current().state, p, ctx));
   }
   for (let i = 0; i < MAX_OVERDUE && !current().done; i += 1) {
     const d = current().deadline;
     if (d === null || d > ctx.now) break;
-    take(game.timeout(current().state, ctx));
+    take2(game.timeout(current().state, ctx));
   }
   let error = null;
   if (move2) {
@@ -3991,7 +5395,7 @@ function referee(game, match, move2, ctx) {
     else if (!match.players.includes(move2.actor) || gone.includes(move2.actor)) error = "not_a_player";
     else {
       try {
-        take(game.act(current().state, move2.actor, move2.action, ctx));
+        take2(game.act(current().state, move2.actor, move2.action, ctx));
       } catch (e) {
         if (!(e instanceof RuleError)) throw e;
         error = e.code;
@@ -4004,7 +5408,7 @@ function referee(game, match, move2, ctx) {
   for (const p of match.players) views[p] = game.view(s.state, p);
   return {
     step: {
-      state: { settings, engine: s.state, gone, scores: s.scores, views },
+      state: { settings, engine: s.state, gone, scores: s.scores, ...s.done && s.winners?.length ? { winners: [...s.winners] } : {}, views },
       phase: s.phase,
       round: s.round,
       deadline: s.done ? null : s.deadline,
