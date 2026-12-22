@@ -299,10 +299,16 @@ def rug(S, x, z, w, d, color, edge='#e4d6bd', ry=0, inner=None, y=.006):
     """A woven rug with a border."""
     if 'weave' not in S.mats:
         S.mat('weave', 'fabric', .35, tint='#ffffff')
-    S.box('weave', x, 0, z, w, y, d, ry, tint=edge)
-    S.box('weave', x, y, z, w - .16, .003, d - .16, ry, tint=color)
-    S.box('weave', x, y + .003, z, w - .42, .003, d - .42, ry, tint=edge)
-    S.box('weave', x, y + .006, z, w - .47, .003, d - .47, ry, tint=inner or color)
+    S.box('weave', x, 0, z, w, y + .004, d, ry, tint=edge, top=False)
+    R, Y = rot(ry), y + .004
+    f = lambda px, pz: np.array([x, Y, z]) + R @ np.array([px, 0, pz])
+    rings = [(0, .08, edge), (.08, .21, color), (.21, .235, edge)]
+    for i0, i1, c in rings:  # one flat layer: borders and field lie side by side, not on top of each other
+        a, b, e, g = w / 2 - i0, d / 2 - i0, w / 2 - i1, d / 2 - i1
+        for q in (((-a, -b), (a, -b), (e, -g), (-e, -g)), ((a, -b), (a, b), (e, g), (e, -g)), ((a, b), (-a, b), (-e, g), (e, g)), ((-a, b), (-a, -b), (-e, -g), (-e, g))):
+            S.quad('weave', *[f(*t) for t in q], out=(x, Y - 1, z), tint=c)
+    e, g = w / 2 - .235, d / 2 - .235
+    S.quad('weave', f(-e, -g), f(e, -g), f(e, g), f(-e, g), out=(x, Y - 1, z), tint=inner or color)
 
 
 CHANDELIERS = {'chandelier1': (1.7, .62, .62, 8), 'chandelier2': (1.5, .6, .45, 8), 'chandelier3': (1.7, .62, .5, 10), 'chandeliergold': (1.7, .62, .4, 8), 'chandelierwheel': (1.5, .72, .58, 8), 'lanternchand': (1.3, .6, .35, 4), 'pendantring': (1.1, .9, .6, 0)}

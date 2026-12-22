@@ -553,7 +553,7 @@ if S.sky:
     # the app looks the picture up with u = 0.5 + atan2(x, z_engine) / 2pi + turn; Blender's own lookup is u = 0.5 - atan2(y, x) / 2pi -> turned about the vertical axis
     tc = t.nodes.new('ShaderNodeTexCoord')
     mp = t.nodes.new('ShaderNodeMapping')
-    mp.inputs['Rotation'].default_value = (0, 0, math.radians(90) + S.sky.get('turn', 0) * 2 * math.pi)
+    mp.inputs['Rotation'].default_value = (0, 0, -math.radians(90) - S.sky.get('turn', 0) * 2 * math.pi)
     t.links.new(tc.outputs['Generated'], mp.inputs[0])
     t.links.new(mp.outputs[0], e.inputs[0])
     tint = t.nodes.new('ShaderNodeMix')
@@ -613,7 +613,7 @@ def bake(ob, img, spp):
     return px.reshape(h, w, 4)[::-1].copy()  # row 0 = top
 
 
-spp = S.samples // 4 if FAST else S.samples
+spp = S.samples // 4 if FAST else S.samples // 2  # the denoiser does the rest
 say('scene ready')
 P = bake(probe, probeimg, max(32, spp // 2))[:, :, :3]
 say('probes', len(plates))

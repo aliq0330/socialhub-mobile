@@ -21,7 +21,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const OUT = path.join(ROOT, 'assets/venues');
 const MODELS = path.join(OUT, 'models');
 const [bake, models, ...only] = process.argv.slice(2);
-const FILES = ['cafe', 'cinema-hall', 'wedding-registry-office', 'game-arcade', 'nightclub', 'concert-arena', 'restaurant', 'park', 'stadium', 'shopping-mall', 'beach', 'hotel-lobby', 'home', 'courtroom', 'festival'];
+const FILES = ['cafe', 'cinema-hall', 'wedding-registry-office', 'game-arcade', 'nightclub', 'concert-arena', 'restaurant', 'park', 'stadium', 'shopping-mall', 'beach', 'hotel-lobby', 'home', 'courtroom', 'festival', 'park-evening'];
 const mod = (id) => id.replaceAll('-', '_');
 fs.mkdirSync(MODELS, { recursive: true });
 
@@ -143,6 +143,9 @@ export const VENUE_SURFACES: Readonly<Record<string, FileRef>> = {
 ${tex.join('\n')}
 };
 
+/** Single pictures (paintings, posters, signs): they are shown once, never repeated. */
+export const VENUE_ART: ReadonlySet<string> = new Set([${[...surfaces].sort().filter((t) => !has(`textures/${t}.jpg`)).map((t) => `'${t}'`).join(', ')}]);
+
 export const VENUE_SKIES: Readonly<Record<string, FileRef>> = {
 ${[...skies].sort().map((s) => line(s, file(`skies/${s}.jpg`))).join('\n')}
 };
@@ -156,12 +159,12 @@ import type { Rect } from '../types.ts';
 type Box = readonly [minX: number, maxX: number, minZ: number, maxZ: number];
 
 const BOXES: Readonly<Record<string, readonly Box[]>> = {
-${[...scenes].map(([id, s]) => `  ${q(id)}: [\n${s.extras.solids.map((b) => `    [${b.join(', ')}],`).join('\n')}\n  ],`).join('\n')}
+${[...scenes].filter(([id]) => id !== 'park-evening').map(([id, s]) => `  ${q(id)}: [\n${s.extras.solids.map((b) => `    [${b.join(', ')}],`).join('\n')}\n  ],`).join('\n')}
 };
 
 /** Height of the seat cushions above the floor they stand on, where a venue has different kinds of seats. */
 export const SEAT_TOPS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
-${[...scenes].map(([id, s]) => `  ${q(id)}: { ${Object.entries(s.extras.seats).map(([k, v]) => `${q(k)}: ${v}`).join(', ')} },`).join('\n')}
+${[...scenes].filter(([id]) => id !== 'park-evening').map(([id, s]) => `  ${q(id)}: { ${Object.entries(s.extras.seats).map(([k, v]) => `${q(k)}: ${v}`).join(', ')} },`).join('\n')}
 };
 
 export function venueSolids(venueId: string): Rect[] {

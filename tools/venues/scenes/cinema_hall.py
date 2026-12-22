@@ -7,7 +7,7 @@ def build(layouts):
     H, F = 7.6, 3.9  # hall and foyer ceilings
     W = -7.6  # the wall between them
     S.room = [-11, 11, 0, H, -13, 13]
-    S.size, S.key, S.grid = 1536, .5, 1.6
+    S.size, S.key, S.grid = 1536, .64, 1.6
     S.envat, S.wb = [0, 2.6, 1.5], .45
     metals(S)
     S.mat('carpet', 'carpetblue', 1.4, tint='#c9b8b8')
@@ -78,8 +78,7 @@ def build(layouts):
     # the screen wall
     S.wall('dark', -11, 13, 11, 13, 0, H, (0, 0))
     S.box('dark', 0, .55, 12.86, 16.2, 6.75, .1)
-    S.effect('screen', 0, 3.98, 12.78, 15.2, 6.2, ry=180, c='#0b2b57', c2='#e2793a', v=2)
-    S.area(0, 4.0, 12.7, 14.5, 5.8, 1500, '#d6d3d8', to=(0, -.05, -1))
+    led(S, 0, 3.98, 12.78, 15.2, 6.2, 180, 2, 1900, '#0b2b57', '#e2793a', light='#e8d9d2', level=1.5, down=.12)
     S.box('blackstone', 0, 0, 12.0, 15.6, .42, 1.7, bevel=.02)
     glow(S, 0, .36, 11.142, 15.4, .025, .02, '#ffb066', 3)
     S.area(0, .3, 11.1, 15, .05, 22, '#ffa556', to=(0, -.8, -.6))
@@ -105,6 +104,21 @@ def build(layouts):
         S.solid(a, b, W - .3, W)
     S.occluder(0, (W - 13) / 2, 22, 13 + W, F, H)
 
+    # the back wall of the hall: buttoned panels between walnut ribs, lit posters, wall lamps, light on the backs of the seats
+    for sx in (-1, 1):
+        for x in (1.75, 4.05, 6.35):
+            S.box('walnut', sx * (x - 1.15), 0, W + .09, .12, 4.6 if x < 2 else H - 1.0, .2, turn=True)
+            for y, h_ in ((.6, 1.9), (2.56, 1.9), (4.52, 1.9)):
+                if x < 2 and 3 < y:
+                    continue
+                S.box('padred' if (x > 2 and x < 5) else 'pad', sx * x, y, W + .07, 2.1, h_, .14, bevel=.05)
+        S.box('walnut', sx * 7.42, 0, W + .09, .12, H - 1.0, .2, turn=True)
+        S.box('brass', sx * 4.05, 1.62, W + .16, 1.26, 1.82, .05, bottom=True), S.picture(f'poster{2 if sx < 0 else 5}', f'poster{2 if sx < 0 else 5}', sx * 4.05, 2.53, W + .2, 1.12, 1.68, 0, glow=.9)
+        S.spot(sx * 4.05, 5.6, W + 1.4, sx * 4.05, 2.4, W, 60, '#ffd9b0', 50, .8)
+        for x in (2.9, 5.2):
+            S.prop('sconce3', sx * x, W + .19, 0, 2.5, s=1.3), S.point(sx * x, 2.8, W + .5, 16, '#ffb878', r=.1)
+        S.spot(sx * 4.5, H - .3, W + 1.2, sx * 3.5, 1.2, 1.5, 620, '#ffd2a2', 85, .9, .25)
+    S.box('brass', 0, .56, W + .16, 14.8, .03, .03, bottom=True), S.box('walnut', 0, 6.55, W + .12, 15.0, .14, .26, bottom=True), S.area(0, 6.5, W + .5, 14.5, .1, 120, '#ffb878', to=(0, -1, -.3))
     # seats
     S.seats('row', 'cinemaseat', .02, top=.47)
     for p in S.props:

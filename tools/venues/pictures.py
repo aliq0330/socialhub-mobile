@@ -74,6 +74,9 @@ for mid in sys.argv[4:] or SPECS:
     im = Image.open(c).convert('RGB')
     if SPECS[mid].get('paint'):
         im = paint(im, SPECS[mid]['paint'])
+    if SPECS[mid].get('lift'):  # a picture that is too dark for the light of our scenes: gamma, then a gain per colour
+        g, *k = SPECS[mid]['lift']
+        im = Image.fromarray((np.clip((np.asarray(im, float) / 255) ** (1 / g) * np.array(k), 0, 1) * 255 + .5).astype(np.uint8))
     im.save(f'{out}/{mid}_c.jpg', quality=84, optimize=True, subsampling=1)
     total += os.path.getsize(f'{out}/{mid}_c.jpg')
     n = f'{work}/{mid}_n.png'

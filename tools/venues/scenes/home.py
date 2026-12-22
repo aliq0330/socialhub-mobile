@@ -9,7 +9,7 @@ def build(layouts):
     S = Scene('home', layouts)
     X, Z, H = 7, 6, 3.0
     S.room = [-X, X, 0, H, -Z, Z]
-    S.size, S.key, S.grid, S.wb = 1536, .62, 1.0, .6
+    S.size, S.key, S.grid, S.wb = 1536, .74, 1.0, .6
     S.envat = [-.5, 1.6, 0]
     metals(S)
     S.mat('floor', 'herringbone', 2.4, gloss=.4, rough=.25, tint='#e2bd92')
@@ -23,7 +23,7 @@ def build(layouts):
     S.mat('tile', 'tilewhite', .9, gloss=.7, rough=.12)
     S.mat('brick', 'brickold', 1.6, tint='#efe2d4')
     S.mat('linen', 'fabric', .7, tint='#ffffff')
-    S.sky = dict(name='dusk', turn=.1, strength=1.0, gain=1.0, max=20)
+    S.sky = dict(name='garden', turn=.05, strength=.55, gain=.62, max=14, light=(1, .8, .66), tint=[1, .84, .74])
 
     S.floor('floor', -X, X, -Z, Z), S.floor('ceil', -X, X, -Z, Z, H, up=False)
     W1, W2, BD, KW = (-.3, 3.9), (-5.1, -1.7), (-1.0, 1.5), (3.3, 5.3)  # window west (living), west (games), balcony door east, kitchen window north

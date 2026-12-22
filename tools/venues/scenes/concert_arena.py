@@ -65,7 +65,7 @@ def build(layouts):
         S.tube('steel', [(s * 9.1, h + 1, z0 + .06), (s * 12.2, .95, z0 + .06)], .025, 6)
         for q in (0, .33, .66, 1):
             S.box('steel', s * (9.1 + 3.1 * q), h * (1 - q), z0 + .06, .04, 1.0, .04, top=False)
-    S.solid(-12.3, 12.3, z0 - .2, z0 + .12)
+    S.solid(-12.3, 12.3, z0 - .2, z0 + .12), S.solid(-12.3, 12.3, 19.35, 20)
     S.occluder(0, 15.7, 18, 7.4, 0, h)
     # LED wall and side screens
     S.box('black', 0, 1.9, 19.55, 15.2, 6.5, .3)

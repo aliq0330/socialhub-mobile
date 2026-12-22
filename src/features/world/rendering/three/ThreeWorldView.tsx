@@ -1,31 +1,29 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { PixelRatio, StyleSheet, View } from 'react-native';
 import * as THREE from 'three';
 
 import { createRigFor, rigKeyOf, rigKeyOfRig, type CreatorAvatarRig } from '@/features/avatar';
 import { useTheme } from '@/core/theme';
-import { Button, Text } from '@/shared/components';
+import { Button, ProgressBar, Text } from '@/shared/components';
 
 import type { AvatarCreatorConfig } from '../../../avatar/public.ts';
 import type { WorldRendererProps } from '../rendererRegistry';
 
-import { buildScene, cutAwayWalls, type BuiltScene } from './buildScene';
-import { CAMERA_FAR, CAMERA_NEAR, chooseDetail, computeCamera } from './camera';
+import { CAMERA_FAR, CAMERA_NEAR, HIDE_SELF_WITHIN, chooseDetail, computeCamera, easeReach, fitCamera, hiddenBehind, nearPlane } from './camera';
 import { avatarHeightM, clipFor, defaultAvatarFor, sceneYaw, standInColors } from './roomAvatars';
-import { groundHeight, signText, type VenueDecor } from './decor/index.ts';
-import { tagAt } from './labelHit';
+import { PLAIN_SEAT_HEIGHT, decorFor, groundHeight, signText, type VenueDecor } from './decor/index.ts';
+import { arrangeTags, tagAt } from './labelHit';
 import { buildSeatRings, type SeatRings } from './seatRings';
 import { seatAt, type SeatSpot } from './seatSpots';
 import { createLoadLog, createPerfMeter, type LoadSummary, type PerfSnapshot } from './perfMeter';
-import { buildSceneSpec } from './sceneSpec';
-import { disposeShared, geo, lambertMaterial, sceneClock } from './threeShared';
-import { buildAtmosphere, type BuiltAtmosphere } from './atmosphere';
+import { basicMaterial, contactShadowMaterial, disposeShared, geo, lambertMaterial, sceneClock } from './threeShared';
+import { createVenueLayer, type VenueState } from './venue/venueLayer';
 import { useT, translate } from '@/core/i18n';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 import { track } from '@/core/analytics';
 import { useSettingsStore } from '@/store/settingsStore';
-import { createAutoQuality, profileFor } from './quality';
+import { createAutoQuality, profileFor, surfaceScale, QUALITY_PROFILES, type QualityLevel } from './quality';
 
 const EMOTE_ICON: Record<string, string> = { wave: '👋', dance: '💃', clap: '👏', laugh: '😂', cry: '😢', celebrate: '🎉', handOnHip: '💁' };
 // Frame cap, avatar detail and seat range come from the quality profile (quality.ts); MEDIUM = the former fixed 30 fps / 8 avatars.
@@ -38,8 +36,8 @@ const HIP_ABOVE_SEAT = 0.1;
 const SIT_BACK = 0.03;
 /** Seconds an avatar takes to settle onto (or rise from) its seat. */
 const SIT_EASE = 0.3;
-/** Seat height of the plain (undressed) venues' chairs. */
-const PLAIN_SEAT_HEIGHT = 0.45;
+/** The colour of the ring on the floor where something can be done (a counter, a stage, a game table). */
+const POINT_RING = '#F5C542';
 
 /** What the performance overlay shows (refreshed about once a second while it is on). */
 interface PerfView extends PerfSnapshot {
@@ -65,11 +63,15 @@ interface Label {
   name: string;
   emoji: string;
   self: boolean;
+  /** Metres from you. */
+  far: number;
 }
 
 /** One player in the scene: the light stand-in (always there) and, when near enough, their full 3D avatar. */
 interface Slot {
   standIn: THREE.Group;
+  /** Soft dark spot under the feet: the venues' own shadows are baked, a person's is this. */
+  shadow: THREE.Mesh;
   standInKey: string;
   rig: CreatorAvatarRig | null;
   ready: boolean;
@@ -99,6 +101,20 @@ function canvasFor(gl: ExpoWebGLRenderingContext): HTMLCanvasElement {
   } as unknown as HTMLCanvasElement;
 }
 
+/** The seat a seated player is on: the engine says it for you, for others it is the one they are at. */
+function nearestSeat(seats: readonly { id: string; x: number; z: number }[], x: number, z: number): string | null {
+  let best: string | null = null;
+  let d = 1;
+  for (const s of seats) {
+    const e = Math.hypot(s.x - x, s.z - z);
+    if (e < d) {
+      d = e;
+      best = s.id;
+    }
+  }
+  return best;
+}
+
 /** A light figure in the avatar's colours: drawn far away and while the full 3D avatar loads. Shared geometry, cached materials. */
 function buildStandIn(config: AvatarCreatorConfig): THREE.Group {
   const c = standInColors(config);
@@ -121,8 +137,8 @@ function buildStandIn(config: AvatarCreatorConfig): THREE.Group {
  * The 3D world: a Three.js scene drawn on an expo-gl surface. Every player is drawn with their own 3D avatar (the character
  * they made in the 3D creator): the nearest few (`chooseDetail`) as the full rigged model playing walk / run / sit / emote clips,
  * the others, and anyone whose model is still loading, as a light figure in their avatar's colours. Models are built one at a
- * time and freed when a player moves away or leaves. Venues come from the same layout the engine collides against. It reads the
- * engine's frame, never writes to it. Name tags are ordinary React Native views, so text stays crisp and tappable.
+ * time and freed when a player moves away or leaves. The venue is a dressed scene file (`venue/venueLayer.ts`) made for the same layout the engine
+ * collides against. The camera stays inside the venue (`fitCamera`). It reads the engine's frame, never writes to it. Name tags are ordinary React Native views, so text stays crisp and tappable.
  */
 function ThreeWorldViewBase(props: WorldRendererProps) {
   const t = useT();
@@ -137,6 +153,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
   const [labels, setLabels] = useState<Label[]>([]);
   const [signs, setSigns] = useState<SignLabel[]>([]);
   const [perf, setPerf] = useState<PerfView | null>(null);
+  const [venueState, setVenueState] = useState<VenueState>({ kind: 'loading', done: 0 });
+  const [level, setLevel] = useState<QualityLevel>(() => profileFor(qualitySetting, 'medium').level);
   const stop = useRef<(() => void) | null>(null);
   const labelsRef = useRef<Label[]>([]);
   labelsRef.current = labels;
@@ -174,19 +192,27 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       const renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas: canvasFor(gl), context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'low-power' }));
       renderer.setPixelRatio(1);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
+      // the curve of the venue's own shaders, so people and room go bright the same way
+      renderer.toneMapping = THREE.NeutralToneMapping;
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(62, gl.drawingBufferWidth / gl.drawingBufferHeight, CAMERA_NEAR, CAMERA_FAR);
+      // two lights for people only: the venue carries its own, and lends these its colours where the player stands
       const hemi = new THREE.HemisphereLight('#ffffff', '#5a5f6e', 1.3);
       scene.add(hemi);
       const sun = new THREE.DirectionalLight('#fff4e8', 1.6);
       sun.position.set(4, 9, 5);
       scene.add(sun);
+      let shownLevel = '';
+      let alive = true;
+      const layer = createVenueLayer(scene, renderer, (s) => alive && setVenueState(s));
+      const points = new THREE.Group();
+      scene.add(points);
 
       let venueId = '';
-      let built: BuiltScene | null = null;
       let decor: VenueDecor | null = null;
-      let atmosphere: BuiltAtmosphere | null = null;
+      /** How far from the player's head the camera may be now (metres): short at once when a wall is in the way, long again gently. */
+      let reach = Infinity;
       let rings: SeatRings | null = null;
       const slots = new Map<string, Slot>();
       const tmp = new THREE.Vector3();
@@ -195,7 +221,6 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
       let raf = 0;
       let lastDraw = 0;
       let lastLabels = 0;
-      let alive = true;
       let signature = '';
       let signsSignature = '';
       /** Only one 3D avatar is built at a time (loading is the heavy part). */
@@ -249,50 +274,31 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           });
       };
 
-      const loadVenue = (p: WorldRendererProps) => {
-        if (built) {
-          scene.remove(built.group);
-          for (const g of built.owned) g.dispose();
-        }
-        if (atmosphere) {
-          for (const o of atmosphere.objects) scene.remove(o);
-          atmosphere.dispose();
-          atmosphere = null;
-        }
-        const spec = buildSceneSpec(p.layout);
-        built = buildScene(spec);
-        scene.add(built.group);
-        // An open-air venue with an atmosphere draws its own sky, sea and gulls on the scene clock, and its ground in sand.
-        const air = spec.decor?.atmosphere;
-        if (air) {
-          atmosphere = buildAtmosphere(air);
-          for (const o of atmosphere.objects) scene.add(o);
-          if (atmosphere.ground) for (const m of built.ground) m.material = atmosphere.ground;
-        }
-        scene.background = new THREE.Color(spec.palette.sky);
-        scene.fog = new THREE.Fog(spec.palette.fog, spec.decor?.fog.near ?? 16, spec.decor?.fog.far ?? 40);
-        decor = spec.decor;
+      const enterVenue = (p: WorldRendererProps) => {
+        layer.open(p.layout);
+        decor = decorFor(p.layout);
         if (rings) {
           scene.remove(rings.mesh);
           rings.dispose();
         }
         rings = buildSeatRings(p.layout.seats, (x, z) => groundHeight(decor, x, z));
         scene.add(rings.mesh);
-        const light = spec.decor?.light;
-        hemi.color.set(light?.sky ?? '#ffffff');
-        hemi.groundColor.set(light?.ground ?? '#5a5f6e');
-        hemi.intensity = light?.skyIntensity ?? 1.3;
-        sun.color.set(light?.sun ?? '#fff4e8');
-        sun.intensity = light?.sunIntensity ?? 1.6;
-        // the light comes from where the sky draws the sun (engine z is scene -z); the plain venues keep the old fixed direction
-        if (air) sun.position.set(air.sun[0] * 10, air.sun[1] * 10, -air.sun[2] * 10);
-        else sun.position.set(4, 9, 5);
+        points.clear();
+        for (const m of p.layout.interactionPoints) {
+          const ring = new THREE.Mesh(geo.ring, basicMaterial(POINT_RING, 0.55));
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(m.x, groundHeight(decor, m.x, m.z) + 0.03, -m.z);
+          ring.scale.setScalar(Math.min(0.9, Math.max(0.5, m.radius * 0.4)));
+          ring.renderOrder = 3;
+          points.add(ring);
+        }
+        reach = Infinity;
         venueId = p.layout.venueId;
       };
 
       const draw = (now: number, dt: number) => {
         const p = propsRef.current;
-        if (p.layout.venueId !== venueId) loadVenue(p);
+        if (p.layout.venueId !== venueId) enterVenue(p);
         const time = now / 1000;
         sceneClock.value = time;
 
@@ -307,6 +313,10 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         const distances = new Map<string, number>();
         for (const pl of players) distances.set(pl.userId, Math.hypot(pl.x - p.frame.self.x, pl.z - p.frame.self.z));
         const profile = profileFor(qualityRef.current, auto.level());
+        if (profile.level !== shownLevel) {
+          shownLevel = profile.level;
+          setLevel(profile.level); // the drawing surface gets the profile's number of pixels
+        }
         const wantFull = chooseDetail(distances, profile.fullDetailCount, profile.fullDetailRange);
         rings?.update(p.frame.seats, p.frame.self.x, p.frame.self.z);
 
@@ -318,9 +328,11 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           const key = config.sex;
           let slot = slots.get(pl.userId);
           if (!slot) {
-            slot = { standIn: buildStandIn(config), standInKey: key, rig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, gone: false };
+            slot = { standIn: buildStandIn(config), shadow: new THREE.Mesh(geo.plane, contactShadowMaterial()), standInKey: key, rig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, gone: false };
             slots.set(pl.userId, slot);
-            scene.add(slot.standIn);
+            slot.shadow.rotation.x = -Math.PI / 2;
+            slot.shadow.renderOrder = 3;
+            scene.add(slot.standIn, slot.shadow);
           } else if (slot.standInKey !== key) {
             scene.remove(slot.standIn);
             slot.standIn = buildStandIn(config);
@@ -353,6 +365,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           const gy = groundHeight(decor, pl.x, pl.z);
           slot.standIn.position.set(pl.x, gy, -pl.z);
           slot.standIn.rotation.y = slot.yaw;
+          slot.shadow.position.set(pl.x, gy + 0.014, -pl.z);
+          slot.shadow.scale.setScalar(pl.movement === 'sit' ? 1.15 : 0.95);
           if (slot.rig && showRig) {
             const rig = slot.rig;
             rig.root.visible = true;
@@ -373,7 +387,8 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               const fz = Math.cos(slot.yaw);
               const wx = hips.x * fz + hips.z * fx;
               const wz = -hips.x * fx + hips.z * fz;
-              const top = gy + (decor?.seatHeight ?? PLAIN_SEAT_HEIGHT) + HIP_ABOVE_SEAT;
+              const seat = pl.isSelf ? pl.seatId : nearestSeat(p.layout.seats, pl.x, pl.z);
+              const top = gy + (seat && decor ? decor.seatTop(seat) : PLAIN_SEAT_HEIGHT) + HIP_ABOVE_SEAT;
               const k = slot.sit;
               const tx = pl.x - fx * SIT_BACK - wx;
               const ty = top - hips.y;
@@ -385,21 +400,35 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         if (!building && nextBuild) build(nextBuild.slot, nextBuild.config);
         for (const [id, slot] of slots) {
           if (seen.has(id)) continue;
-          scene.remove(slot.standIn);
+          scene.remove(slot.standIn, slot.shadow);
           slot.gone = true;
           if (!slot.busy) freeRig(slot);
           slots.delete(id);
         }
 
-        const cam = computeCamera(p.frame.self, p.camera.yaw, p.camera.zoom, p.camera.pitch);
+        const me = p.frame.self;
+        const landscape = sizeW > sizeH;
+        const ground = groundHeight(decor, me.x, me.z);
+        const cam = computeCamera(me, p.camera.yaw, p.camera.zoom, p.camera.pitch, { landscape, ground });
+        const space = layer.space();
+        const free = fitCamera(me, cam, space, ground);
+        reach = easeReach(reach, free.distance, dt);
+        const fit = reach < free.distance - 0.01 ? fitCamera(me, cam, space, ground, reach) : free;
         camera.fov = cam.fov;
-        camera.position.set(cam.position.x, cam.position.y, cam.position.z);
+        camera.near = nearPlane(fit.distance);
+        camera.position.set(fit.position.x, fit.position.y, fit.position.z);
         camera.lookAt(cam.target.x, cam.target.y, cam.target.z);
-        // Shift the picture up so the player sits above the thumb controls, not behind them.
-        camera.setViewOffset(sizeW, sizeH, 0, Math.round(sizeH * 0.1), sizeW, sizeH);
+        // Shift the picture up so the player sits above the thumb controls, not behind them; in landscape the controls are in the corners.
+        camera.setViewOffset(sizeW, sizeH, 0, Math.round(sizeH * (landscape ? 0.03 : 0.1)), sizeW, sizeH);
         camera.updateProjectionMatrix();
-        if (built) cutAwayWalls(built, p.layout.bounds, cam.position.x, -cam.position.z, cam.position.y);
-        atmosphere?.follow(camera.position);
+        // squeezed against a wall the camera is where the player's head is: look past them, not through them
+        const mine = slots.get(me.userId);
+        if (mine && fit.distance < HIDE_SELF_WITHIN) {
+          mine.standIn.visible = false;
+          if (mine.rig) mine.rig.root.visible = false;
+        }
+        layer.light(me.x, me.z, hemi, sun, dt);
+        layer.update(camera, profile.level);
         renderer.render(scene, camera);
         (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
 
@@ -410,9 +439,12 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
             const slot = slots.get(pl.userId);
             if (!slot) continue;
             const standing = slot.rig && slot.ready ? slot.rig.height() : avatarHeightM(p.avatars?.get(pl.userId) ?? defaultAvatarFor(pl.userId));
-            tmp.set(pl.x, groundHeight(decor, pl.x, pl.z) + (pl.movement === 'sit' ? standing * 0.75 : standing) + 0.25, -pl.z).project(camera);
-            if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.2 || Math.abs(tmp.y) > 1.2) continue;
             if (!pl.isSelf && (distances.get(pl.userId) ?? 0) > 22) continue;
+            tmp.set(pl.x, groundHeight(decor, pl.x, pl.z) + (pl.movement === 'sit' ? standing * 0.75 : standing) + 0.25, -pl.z);
+            if (!pl.isSelf && hiddenBehind(camera.position, tmp, space.solids)) continue;
+            tmp.project(camera);
+            if (pl.isSelf && fit.distance < HIDE_SELF_WITHIN) continue;
+            if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.2 || Math.abs(tmp.y) > 1.2) continue;
             next.push({
               id: pl.userId,
               x: (tmp.x * 0.5 + 0.5) * p.width,
@@ -420,21 +452,22 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               name: pl.info.displayName,
               emoji: EMOTE_ICON[pl.animation] ?? '',
               self: pl.isSelf,
+              far: distances.get(pl.userId) ?? 0,
             });
           }
-          const sig = next.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.emoji}`).join('|');
+          const shown = arrangeTags(next, p.topEdge ?? 0);
+          const sig = shown.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.emoji}`).join('|');
           if (sig !== signature) {
             signature = sig;
-            setLabels(next);
+            setLabels(shown);
           }
 
           // where the seats are on the screen (a tap on one walks there and sits) ...
-          const seatTop = decor?.seatHeight ?? PLAIN_SEAT_HEIGHT;
           const spots: SeatSpot[] = [];
           for (const seat of p.layout.seats) {
             if (seat.id === p.frame.self.seatId || Math.hypot(seat.x - p.frame.self.x, seat.z - p.frame.self.z) > profile.seatRingRange) continue;
             const floor = groundHeight(decor, seat.x, seat.z);
-            tmp.set(seat.x, floor + seatTop, -seat.z).project(camera);
+            tmp.set(seat.x, floor + (decor ? decor.seatTop(seat.id) : PLAIN_SEAT_HEIGHT), -seat.z).project(camera);
             if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.1 || Math.abs(tmp.y) > 1.1) continue;
             const x = (tmp.x * 0.5 + 0.5) * p.width;
             const y = (-tmp.y * 0.5 + 0.5) * p.height;
@@ -443,11 +476,11 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           }
           seatSpotsRef.current = spots;
 
-          // ... and the venue's signs ("Registrar", "Memory wall"), shown near them and hidden together with the wall they hang on
+          // ... and the venue's signs ("Registrar", "Memory wall"), shown near them and never through a wall
           const nextSigns: SignLabel[] = [];
           for (const sign of decor?.signs ?? []) {
-            if (sign.group && built?.outerWalls[sign.group as keyof BuiltScene['outerWalls']]?.visible === false) continue;
             if (camera.position.distanceTo(tmp.set(sign.x, sign.y, -sign.z)) > sign.within) continue;
+            if (hiddenBehind(camera.position, tmp, space.solids)) continue;
             tmp.project(camera);
             if (tmp.z > 1 || tmp.z < -1 || Math.abs(tmp.x) > 1.1 || Math.abs(tmp.y) > 1.1) continue;
             nextSigns.push({ id: sign.id, x: (tmp.x * 0.5 + 0.5) * p.width, y: (-tmp.y * 0.5 + 0.5) * p.height, text: signText(sign.id) });
@@ -509,9 +542,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         slots.clear();
         rings?.dispose();
         rings = null;
-        if (built) for (const g of built.owned) g.dispose();
-        atmosphere?.dispose();
-        atmosphere = null;
+        layer.dispose();
         disposeShared();
         renderer.dispose();
       };
@@ -539,10 +570,23 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
     );
   }
 
+  // fewer pixels than the screen has, stretched to it (whole points, so the surface is not resized by a rounding)
+  const scale = surfaceScale(QUALITY_PROFILES[level], PixelRatio.get());
+  const surfaceW = Math.max(1, Math.round(props.width * scale));
+  const surfaceH = Math.max(1, Math.round(props.height * scale));
+
   return (
-    <View style={{ width: props.width, height: props.height }} accessibilityLabel={t('multiplayer.threeWorldViewBase.virtualWorld3DView')}>
-      <GLView key={attempt} style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} />
-      {labels.map((l) => (
+    <View style={{ width: props.width, height: props.height, overflow: 'hidden' }} accessibilityLabel={t('multiplayer.threeWorldViewBase.virtualWorld3DView')}>
+      <GLView key={attempt} style={[styles.surface, { width: surfaceW, height: surfaceH, transform: [{ translateX: (props.width - surfaceW) / 2 }, { translateY: (props.height - surfaceH) / 2 }, { scaleX: props.width / surfaceW }, { scaleY: props.height / surfaceH }] }]} onContextCreate={onContextCreate} />
+      {venueState.kind === 'loading' ? (
+        <View style={[StyleSheet.absoluteFill, styles.loading, { backgroundColor: colors.background }]} pointerEvents="none" accessibilityLiveRegion="polite">
+          <Text variant="bodyStrong">{t('multiplayer.threeWorldViewBase.preparingVenue')}</Text>
+          <View style={styles.loadingBar}>
+            <ProgressBar value={venueState.done} />
+          </View>
+        </View>
+      ) : null}
+      {(venueState.kind === 'loading' ? [] : labels).map((l) => (
         <View
           key={l.id}
           pointerEvents="none"
@@ -556,7 +600,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           </Text>
         </View>
       ))}
-      {signs.map((l) => (
+      {(venueState.kind === 'loading' ? [] : signs).map((l) => (
         <View key={l.id} pointerEvents="none" style={[styles.sign, { left: l.x - 70, top: l.y - 12 }]}>
           <Text variant="caption" style={styles.signText} numberOfLines={1}>
             {l.text}
@@ -583,6 +627,9 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 }
 
 const styles = StyleSheet.create({
+  surface: { position: 'absolute', left: 0, top: 0 },
+  loading: { alignItems: 'center', justifyContent: 'center', gap: 16, padding: 32 },
+  loadingBar: { width: '70%', maxWidth: 260 },
   tag: { position: 'absolute', width: 120, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingVertical: 2, paddingHorizontal: 6 },
   tagText: { color: '#FFFFFF' },
   sign: { position: 'absolute', width: 140, alignItems: 'center' },

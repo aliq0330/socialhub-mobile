@@ -1,54 +1,26 @@
+import { SEAT_TOPS } from '../../../engine/layouts/solids.ts';
 import type { WorldLayout } from '../../../engine/types.ts';
 
 import type { VenueDecor } from './types.ts';
-import { buildArcadeDecor } from './arcade.ts';
-import { buildCafeDecor } from './cafe.ts';
-import { buildCinemaDecor } from './cinema.ts';
-import { buildConcertDecor } from './concert.ts';
-import { buildCourtroomDecor } from './courtroom.ts';
-import { buildBeachDecor } from './beach.ts';
-import { buildFestivalDecor } from './festival.ts';
-import { buildHomeDecor } from './home.ts';
-import { buildStadiumDecor } from './stadium.ts';
-import { buildHotelLobbyDecor } from './hotelLobby.ts';
-import { buildNightclubDecor } from './nightclub.ts';
-import { buildParkDecor } from './park.ts';
-import { buildRestaurantDecor } from './restaurant.ts';
-import { buildShoppingMallDecor } from './shoppingMall.ts';
-import { buildWeddingDecor } from './wedding.ts';
+import { VENUES } from './venues.ts';
 
-export { groundHeight } from './types.ts';
 export { signText } from './signs.ts';
-export { SOFT_SHAPES } from './types.ts';
-export type { DecorGroup, DecorPart, DecorShape, DecorSign, DecorSway, VenueAtmosphere, VenueDecor } from './types.ts';
+export { groundHeight } from './types.ts';
+export type { DecorSign, VenueDecor } from './types.ts';
 
-const BUILDERS: Readonly<Record<string, (layout: Pick<WorldLayout, 'venueId' | 'seats'>) => VenueDecor>> = {
-  'wedding-registry-office': buildWeddingDecor,
-  courtroom: buildCourtroomDecor,
-  'cinema-hall': buildCinemaDecor,
-  cafe: buildCafeDecor,
-  restaurant: buildRestaurantDecor,
-  'concert-arena': buildConcertDecor,
-  nightclub: buildNightclubDecor,
-  'game-arcade': buildArcadeDecor,
-  'hotel-lobby': buildHotelLobbyDecor,
-  beach: buildBeachDecor,
-  festival: buildFestivalDecor,
-  home: buildHomeDecor,
-  stadium: buildStadiumDecor,
-  'shopping-mall': buildShoppingMallDecor,
-  park: buildParkDecor,
-};
+/** Seat height of a plain chair, for a seat the scene file does not list. */
+export const PLAIN_SEAT_HEIGHT = 0.45;
 
 const cache = new Map<string, VenueDecor>();
 
-/** The hand-placed decoration of a venue, or null for a venue that is still the plain blockout. */
-export function decorFor(layout: Pick<WorldLayout, 'venueId' | 'seats'>): VenueDecor | null {
-  const build = BUILDERS[layout.venueId];
-  if (!build) return null;
+/** Raised floors, seat heights and signs of a dressed venue, or null for a venue without a scene (it is drawn as a plain room). */
+export function decorFor(layout: Pick<WorldLayout, 'venueId'>): VenueDecor | null {
+  const v = VENUES[layout.venueId];
+  if (!v) return null;
   let decor = cache.get(layout.venueId);
   if (!decor) {
-    decor = build(layout);
+    const tops = SEAT_TOPS[layout.venueId] ?? {};
+    decor = { venueId: layout.venueId, raised: v.raised, signs: v.signs, seatTop: (id) => tops[id] ?? PLAIN_SEAT_HEIGHT };
     cache.set(layout.venueId, decor);
   }
   return decor;

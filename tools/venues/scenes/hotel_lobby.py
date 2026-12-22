@@ -10,9 +10,9 @@ def build(layouts):
     X, Z, H = 14, 12, 7.6
     S.room = [-X, X, 0, H, -Z, Z]
     S.size, S.key, S.grid, S.wb = 1536, .72, 1.8, .6
-    S.envat = [0, 2.2, 0]
+    S.envat = [0, 2.0, -3.2]
     metals(S)
-    S.mat('marble', 'marblewhite', 3.0, gloss=1, rough=.06, tint='#f7efe2')
+    S.mat('marble', 'marblewhite', 3.0, gloss=.9, rough=.16, tint='#f7efe2')
     S.mat('inlay', 'marbleblack', 2.0, gloss=1, rough=.06)
     S.mat('beige', 'marblebeige', 2.4, gloss=.9, rough=.08)
     S.mat('wall', 'marblebeige', 3.2, gloss=.35, rough=.25, tint='#f6ead6')
@@ -21,7 +21,7 @@ def build(layouts):
     S.mat('wood', 'walnut', 1.6, gloss=.55, rough=.2)
     S.mat('bronze', tint='#b8854e', gloss=1, rough=.28, metal=.85, density=.6)
     S.mat('velvet', 'fabric', .7, tint='#ffffff')
-    S.sky = dict(name='garden', turn=.55, strength=.75, gain=.9, max=20, light=(1, .92, .84))
+    S.sky = dict(name='city', turn=.63, strength=.9, gain=1.0, max=20)
 
     S.floor('marble', -X, X, -Z, Z)
     for (x0, x1, z0, z1) in ((-X + .6, X - .6, -Z + .6, -Z + .8), (-X + .6, X - .6, Z - 4.9, Z - 4.7), (-X + .6, -X + .8, -Z + .6, Z - 4.7), (X - .8, X - .6, -Z + .6, Z - 4.7)):
@@ -68,7 +68,7 @@ def build(layouts):
         S.lathe('glass', 0, .1, -Z + .1, [(1.72, 0), (1.72, 2.65)], 10, arc=(90 - 36, 90 + 36) if s > 0 else (270 - 36, 270 + 36), alpha=.1)
         S.solid(min(s * 1.4, s * 1.75), max(s * 1.4, s * 1.75), -Z, -10.9)
     S.solid(-.9, .9, -Z, -11.3)
-    S.box('velvet', 0, 0, -4.9, 2.2, .01, 10.4, tint='#5a1e2a'), S.box('gold', -1.12, 0, -4.9, .03, .012, 10.4), S.box('gold', 1.12, 0, -4.9, .03, .012, 10.4)
+    rug(S, 0, -6.6, 2.4, 6.6, '#5a1e2a', '#c9a565')
 
     # columns
     for x in (-4.4, 4.4):
@@ -79,6 +79,19 @@ def build(layouts):
             S.solid_box(x, z, .95, .95), S.occluder(x, z, .7, .7, 0, H)
             for a in range(4):
                 S.area(x + .75 * math.sin(a * 1.57), .06, z + .75 * math.cos(a * 1.57), .08, .08, 9, WARM, to=(-.05 * math.sin(a * 1.57), 1, -.05 * math.cos(a * 1.57)))
+
+    # pilasters with gilded capitals and wall lamps give the long walls a rhythm
+    for s in (-1, 1):
+        for z in (-7.6, 1.0, 9.0 if s < 0 else 9.6):
+            S.box('beige', s * (X - .12), .26, z, .24, H - .9, .8, bevel=.02), S.box('gold', s * (X - .14), H - .9, z, .3, .06, .9, bottom=True), S.box('mould', s * (X - .15), H - .84, z, .34, .5, .95, bottom=True)
+            S.box('gold', s * (X - .13), 1.0, z, .27, .03, .84, bottom=True)
+        for z in (-7.6, 1.0):
+            S.prop('sconce3', s * (X - .26), z, -s * 90, 2.6, s=1.5), S.point(s * (X - .62), 2.95, z, 34, WARM, r=.12)
+        panels(S, 'gold', s * X, -7.0, s * X, .4, 4.9, 6.7, (-s, 0), 3, m=.25, w=.03, d=.02)
+        panels(S, 'gold', s * X, 1.6, s * X, 8.4, 3.5 if s > 0 else 4.0, 6.7, (-s, 0), 3 if s > 0 else 2, m=.25, w=.03, d=.02)
+    # a round table with a big bouquet on the star
+    S.cyl('beige', 0, .74, .4, .8, .05, 40, bottom=True), S.lathe('gold', 0, 0, .4, [(.42, 0), (.42, .04), (.12, .12), (.08, .4), (.2, .7), (.3, .74)], 28), S.solid_box(0, .4, 1.3, 1.3)
+    S.prop('goldvase', 0, .4, 0, .79, s=1.0), S.prop('flowerbunch', 0, .4, 40, 1.05, s=1.9), S.prop('flowerbunch', .06, .36, 160, 1.02, s=1.8), S.prop('flowerbunch', -.05, .45, 280, 1.02, s=1.8)
 
     # reception
     for x0, w in ((0, 8.4),):
@@ -148,7 +161,7 @@ def build(layouts):
             S.prop('sidetable', x + q * 1.65, z - 2.35, 0, s=.95), S.solid_box(x + q * 1.65, z - 2.35, .5, .45)
             S.prop('desklamp' if q > 0 else 'vase2', x + q * 1.65, z - 2.35, 0, .52)
         S.prop('floorlamp3', x + sx * 2.9, z + 2.2, 0, s=1.05), S.point(x + sx * 2.9, 1.5, z + 2.2, 26, WARM, r=.16), S.solid_box(x + sx * 2.9, z + 2.2, .35, .35)
-        chandelier(S, 'chandelier2', x * .72, z + .4, H + .48, 420, WARM, s=1.55, soft=.4)
+        chandelier(S, 'chandelier1', x * .72, z + .4, H + .48, 420, WARM, s=1.9, soft=.4)
         painting(S, art[0], sx * (X - .02), 3.2, -5.2, 2.0, -sx * 90, 'gold', border=.1), painting(S, art[1], sx * (X - .02), 3.2, -1.4, 1.7, -sx * 90, 'gold', border=.1)
         for q in (-5.2, -1.4):
             S.spot(sx * (X - 1.9), 6.6, q, sx * X, 3.1, q, 90, WARM, 50, .8)

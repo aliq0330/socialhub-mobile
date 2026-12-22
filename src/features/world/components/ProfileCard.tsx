@@ -23,12 +23,14 @@ interface Props {
   moderation?: { onMute: () => void; onKick: () => void; onBan: () => void };
   /** Real accounts only: the demo bots have no profile page. */
   canOpenProfile: boolean;
+  /** Called just before another screen opens over the room (the phone turns back to portrait). */
+  onLeaveRoomView?: () => void;
   /** Report this person to SocialHub moderators (Phase 9). Undefined when reporting is not available. */
   onReport?: () => void;
 }
 
 /** Profile card shown when you approach or tap a player. Private messages go through the Messages tab. */
-export function ProfileCard({ player, onClose, moderation, canOpenProfile, onReport }: Props) {
+export function ProfileCard({ player, onClose, moderation, canOpenProfile, onLeaveRoomView, onReport }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   return (
@@ -52,6 +54,7 @@ export function ProfileCard({ player, onClose, moderation, canOpenProfile, onRep
                 variant="secondary"
                 onPress={() => {
                   onClose();
+                  onLeaveRoomView?.();
                   router.push(ROUTES.user(player.username));
                 }}
               />
@@ -63,6 +66,7 @@ export function ProfileCard({ player, onClose, moderation, canOpenProfile, onRep
                 variant="secondary"
                 onPress={() => {
                   onClose();
+                  onLeaveRoomView?.();
                   router.push(ROUTES.messages);
                 }}
               />

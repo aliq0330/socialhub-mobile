@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ROUTES } from '@/core/config';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, Icon, IconButton, Text } from '@/shared/components';
+import { Button, Icon, IconButton, Text, type IconName } from '@/shared/components';
 import { useVenueTypes } from '@/features/venues';
 import { useIsModuleAvailable } from '@/core/modules';
 import { VenueGameTables } from '@/features/games';
@@ -27,6 +27,7 @@ import { RoomSettingsSheet } from '../components/RoomSettingsSheet';
 import { Sheet } from '../components/Sheet';
 import { useRoomAvatars, useRoomChat, useWorldContext, useWorldEngine } from '../hooks';
 import { worldLayouts } from '../layouts';
+import { useRoomOrientation } from '../orientation';
 import { getActiveWorldRenderer } from '../rendering';
 import { pinchZoom, tiltPitch, turnYaw } from '../rendering/three/camera';
 import { useWorldSessionStore } from '../store/worldSessionStore';
@@ -34,34 +35,63 @@ import { useT, translate } from '@/core/i18n';
 
 const NEAR = 2.5; // metres: "profile on approach"
 
+/** Space between the edge of the screen (inside its safe area) and the controls. */
+const EDGE = 12;
+const EDGE_THUMB = 24;
+
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
-  top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: 12, gap: 10 },
-  secondRow: { alignItems: 'flex-start' as const },
+  top: { position: 'absolute' as const, left: 0, right: 0, gap: 10 },
   topRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  spread: { justifyContent: 'space-between' as const },
+  group: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, flexShrink: 1 },
   pill: { height: 44, borderRadius: t.radius.button, paddingHorizontal: 14, justifyContent: 'center' as const, backgroundColor: t.colors.hud, borderWidth: 1, borderColor: t.colors.hudHair },
+  pillWide: { flexShrink: 1, minWidth: 0, maxWidth: 260 },
   grow: { flex: 1, minWidth: 0 },
-  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: 28, gap: t.spacing.md },
-  controls: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
+  roomName: { color: t.colors.onHud, fontSize: 14, lineHeight: 18 },
+  roomInfo: { color: t.colors.onHud, opacity: 0.72, fontSize: 11, lineHeight: 14 },
+  notes: { alignItems: 'center' as const, gap: 8 },
+  notesWide: { alignSelf: 'center' as const, width: '56%' as const },
+  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const, gap: 12 },
+  /** The right thumb's column: what can be done here, the most important one lowest. */
+  side: { flexShrink: 1, alignItems: 'flex-end' as const, gap: 10, paddingBottom: 28 },
   centered: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.lg, padding: t.spacing.xl, backgroundColor: t.colors.background },
-  hint: { alignSelf: 'center' as const },
-  hintText: { textAlign: 'center' as const },
-  seatBtn: { height: 52, borderRadius: 26, paddingHorizontal: 20, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, backgroundColor: t.colors.primary, marginBottom: 28, ...t.shadow.floating },
-  seatBtnPressed: { opacity: 0.85 },
-  seatBtnText: { color: t.colors.onPrimary, fontWeight: '700' as const, fontSize: 15 },
-  toast: { alignSelf: 'center' as const, paddingHorizontal: 14, paddingVertical: 6, borderRadius: t.radius.pill, backgroundColor: t.colors.hud, borderWidth: 1, borderColor: t.colors.hudHair },
+  hudText: { color: t.colors.onHud },
+  hintText: { textAlign: 'center' as const, color: t.colors.onHud },
+  thumbBtn: { height: 48, maxWidth: 220, borderRadius: 24, paddingHorizontal: 18, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, backgroundColor: t.colors.hud, borderWidth: 1, borderColor: t.colors.hudHair },
+  thumbMain: { height: 52, borderRadius: 26, paddingHorizontal: 20, backgroundColor: t.colors.primary, borderColor: t.colors.primary, ...t.shadow.floating },
+  thumbPressed: { opacity: 0.8 },
+  thumbText: { color: t.colors.onHud, fontWeight: '700' as const, fontSize: 15, flexShrink: 1 },
+  thumbTextMain: { color: t.colors.onPrimary },
+  toast: { alignSelf: 'center' as const, maxWidth: '100%' as const, paddingHorizontal: 14, paddingVertical: 6, borderRadius: t.radius.pill, backgroundColor: t.colors.hud, borderWidth: 1, borderColor: t.colors.hudHair },
 });
+
+/** A pill for the right thumb: something that can be done where you stand. `main` is the brass one (sit, stand up). */
+function ThumbButton({ icon, label, spoken, main, onPress }: { icon: IconName; label: string; spoken?: string; main?: boolean; onPress: () => void }) {
+  const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  return (
+    <Pressable style={({ pressed }) => [styles.thumbBtn, main && styles.thumbMain, pressed && styles.thumbPressed]} onPress={onPress} accessibilityRole="button" accessibilityLabel={spoken ?? label}>
+      <Icon name={icon} size={20} color={main ? colors.onPrimary : colors.onHud} />
+      <Text variant="bodyStrong" numberOfLines={1} style={[styles.thumbText, main && styles.thumbTextMain]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
 
 /**
  * The world: the 3D view (every player with their own 3D avatar) + joystick + actions. The 3D view is also the camera control: drag to turn
- * and tilt, pinch to zoom, the round button resets. It closes with its X only.
+ * and tilt, pinch to zoom, the round button resets. It closes with its X only. It can be walked in portrait and, with the turn button, in landscape: there the
+ * whole top is one row (room left, buttons right) and both thumbs get their corner, clear of the notch and the home bar.
  */
 export function WorldScreen({ roomId }: { roomId: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const [topEdge, setTopEdge] = useState(0);
   const { width, height } = useWindowDimensions();
+  const wide = width > height;
   const { services, me, live } = useWorldContext();
   // the room closes with its X button only: a sideways swipe moves the camera, it never leaves the room
   useNoSwipeBack();
@@ -71,6 +101,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   // A game table opens on top of the world; while covered, the 3D view stops drawing and the UI updates slowly.
   const focused = useIsFocused();
   const { engine, frame, events, error } = useWorldEngine(active, !focused);
+  const turn = useRoomOrientation(wide, focused);
   const gamesAvailable = useIsModuleAvailable('games');
   const reportsAvailable = useIsModuleAvailable('moderation');
   const venueName = useVenueTypes().find((x) => x.definition.id === active?.room.venueId)?.definition.name;
@@ -218,6 +249,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
     { id: 'chat', label: t('multiplayer.worldScreen.chat'), icon: 'messages', onPress: () => setSheet('chat') },
     { id: 'people', label: t('common.shared.people'), icon: 'people', badge: String(frame?.others.length != null ? frame.others.length + 1 : 1), onPress: () => setSheet('players') },
     { id: 'camera', label: t('multiplayer.worldScreen.resetCamera'), icon: 'reset', onPress: resetCamera },
+    ...(turn.available ? [{ id: 'turn', label: wide ? t('multiplayer.worldScreen.turnPortrait') : t('multiplayer.worldScreen.turnLandscape'), icon: wide ? ('turn-portrait' as const) : ('turn-landscape' as const), onPress: turn.toggle }] : []),
   ];
   // The seat button: "Sit" only while you stand beside a free seat, "Stand up" while you sit. Tapping a chair in the view still sits you there.
   const seatAction = sitting ? 'stand' : frame?.nearbySeatId ? 'sit' : null;
@@ -226,87 +258,86 @@ export function WorldScreen({ roomId }: { roomId: string }) {
     <GestureHandlerRootView style={styles.root}>
       {Renderer && frame ? (
         <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onTap={(x, y) => tapRef.current?.(x, y)} onGestureStart={() => setCameraHint(false)}>
-          <Renderer layout={layout} frame={frame} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} tapRef={tapRef} paused={!focused} />
+          <Renderer layout={layout} frame={frame} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} tapRef={tapRef} topEdge={topEdge} paused={!focused} />
         </CameraSurface>
       ) : null}
 
-      <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <View style={styles.topRow}>
-          <IconButton icon="close" variant="hud" shape="square" label={t('common.shared.leaveRoom')} onPress={() => void leave()} />
-          <View style={[styles.pill, styles.grow]}>
-            <Text variant="captionStrong" numberOfLines={1} style={{ color: colors.onHud, fontSize: 14, lineHeight: 18 }}>
-              {active.room.name}
-            </Text>
-            <Text variant="caption" numberOfLines={1} style={{ color: colors.onHud, opacity: 0.72, fontSize: 11, lineHeight: 14 }}>
-              {venueName ? `${venueName} · ` : ''}
-              {t('multiplayer.worldScreen.peopleCount', { count: frame ? frame.others.length + 1 : 1 })}
-            </Text>
+      <View style={[styles.top, { top: Math.max(insets.top, wide ? 6 : 0) + 8, paddingLeft: insets.left + EDGE, paddingRight: insets.right + EDGE }]} pointerEvents="box-none" onLayout={(e) => setTopEdge(Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height))}>
+        <View style={[styles.topRow, wide && styles.spread]} pointerEvents="box-none">
+          <View style={[styles.group, !wide && styles.grow]} pointerEvents="box-none">
+            <IconButton icon="close" variant="hud" shape="square" label={t('common.shared.leaveRoom')} onPress={() => void leave()} />
+            <View style={[styles.pill, wide ? styles.pillWide : styles.grow]}>
+              <Text variant="captionStrong" numberOfLines={1} style={styles.roomName}>
+                {active.room.name}
+              </Text>
+              <Text variant="caption" numberOfLines={1} style={styles.roomInfo}>
+                {venueName ? `${venueName} · ` : ''}
+                {t('multiplayer.worldScreen.peopleCount', { count: frame ? frame.others.length + 1 : 1 })}
+              </Text>
+            </View>
           </View>
-          <IconButton icon="more" variant="hud" shape="square" label={t('common.shared.roomSettings')} onPress={() => setSheet('settings')} />
+          <View style={styles.topRow}>
+            {wide ? <ActionBar actions={actions} compact /> : null}
+            <IconButton icon="more" variant="hud" shape="square" label={t('common.shared.roomSettings')} onPress={() => setSheet('settings')} />
+          </View>
         </View>
-        <View style={styles.secondRow} pointerEvents="box-none">
-          <ActionBar actions={actions} compact />
+        {wide ? null : <ActionBar actions={actions} compact />}
+        <View style={[styles.notes, wide && styles.notesWide]} pointerEvents="box-none">
+          <ConnectionBanner state={frame?.connection ?? 'reconnecting'} demo={!live} onRetry={() => engine?.retryNow()} />
+          {toast ? (
+            <View style={styles.toast} pointerEvents="none">
+              <Text variant="caption" style={styles.hintText}>{toast}</Text>
+            </View>
+          ) : null}
+          {!ready ? (
+            <View style={styles.toast} pointerEvents="none">
+              <Text variant="caption" style={styles.hintText}>{t('multiplayer.worldScreen.connectingRoom')}</Text>
+            </View>
+          ) : cameraHint ? (
+            <View style={styles.toast} pointerEvents="none">
+              <Text variant="caption" style={styles.hintText}>{t('multiplayer.worldScreen.cameraHint')}</Text>
+            </View>
+          ) : interaction ? (
+            <View style={styles.toast} pointerEvents="none">
+              <Text variant="caption" style={styles.hintText}>{t('multiplayer.worldScreen.near', { label: interaction.label })}</Text>
+            </View>
+          ) : null}
         </View>
-        <ConnectionBanner state={frame?.connection ?? 'reconnecting'} demo={!live} onRetry={() => engine?.retryNow()} />
-        {toast ? (
-          <View style={styles.toast}>
-            <Text variant="caption" style={{ color: colors.onHud }}>{toast}</Text>
-          </View>
-        ) : null}
-        {!ready ? (
-          <View style={styles.toast}>
-            <Text variant="caption" style={{ color: colors.onHud }}>{t('multiplayer.worldScreen.connectingRoom')}</Text>
-          </View>
-        ) : cameraHint ? (
-          <View style={styles.toast} pointerEvents="none">
-            <Text variant="caption" style={[styles.hintText, { color: colors.onHud }]}>
-              {t('multiplayer.worldScreen.cameraHint')}
-            </Text>
-          </View>
-        ) : null}
       </View>
 
-      <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
-        {nearby ? (
-          <Button label={t('multiplayer.worldScreen.view', { displayName: nearby.info.displayName })} icon="profile" variant="secondary" compact onPress={() => setSelected(nearby.userId)} />
-        ) : null}
-        {interaction ? (
-          <Text variant="caption" style={[styles.hint, { color: colors.onHud }]}>
-            {t('multiplayer.worldScreen.near', { label: interaction.label })}
-          </Text>
-        ) : null}
-        {interaction?.kind === 'game' && gamesAvailable && live ? (
-          <Button label={t('multiplayer.worldScreen.gameTable')} icon="gamepad" compact onPress={() => setSheet('games')} />
-        ) : null}
-        <View style={styles.controls}>
-          <Joystick
-            sprint={run}
-            onSprintLock={() => setRun(true)}
-            onSprintTrial={setRunTrial}
-            onSprintStop={() => setRun(false)}
-            onChange={(x, y) => {
-              joystick.current = { x, y };
-              push();
-            }}
-          />
+      <View style={[styles.bottom, { paddingBottom: Math.max(insets.bottom, 8) + (wide ? 4 : 12), paddingLeft: insets.left + EDGE_THUMB, paddingRight: insets.right + EDGE_THUMB }]} pointerEvents="box-none">
+        <Joystick
+          sprint={run}
+          onSprintLock={() => setRun(true)}
+          onSprintTrial={setRunTrial}
+          onSprintStop={() => setRun(false)}
+          onChange={(x, y) => {
+            joystick.current = { x, y };
+            push();
+          }}
+        />
+        <View style={styles.side} pointerEvents="box-none">
+          {nearby ? <ThumbButton icon="profile" label={nearby.info.displayName} spoken={t('multiplayer.worldScreen.view', { displayName: nearby.info.displayName })} onPress={() => setSelected(nearby.userId)} /> : null}
+          {interaction?.kind === 'game' && gamesAvailable && live ? <ThumbButton icon="gamepad" label={t('multiplayer.worldScreen.gameTable')} onPress={() => setSheet('games')} /> : null}
           {seatAction ? (
-            <Pressable
-              style={({ pressed }) => [styles.seatBtn, pressed && styles.seatBtnPressed]}
+            <ThumbButton
+              main
+              icon={seatAction === 'stand' ? 'walk' : 'chair'}
+              label={seatAction === 'stand' ? t('multiplayer.worldScreen.standUp') : t('multiplayer.worldScreen.sitDown')}
               onPress={() => (seatAction === 'stand' ? engine?.stand() : engine?.sit())}
-              accessibilityRole="button"
-              accessibilityLabel={seatAction === 'stand' ? t('multiplayer.worldScreen.standUp') : t('multiplayer.worldScreen.sitDown')}
-            >
-              <Icon name={seatAction === 'stand' ? 'walk' : 'chair'} size={20} color={colors.onPrimary} />
-              <Text variant="bodyStrong" numberOfLines={1} style={styles.seatBtnText}>
-                {seatAction === 'stand' ? t('multiplayer.worldScreen.standUp') : t('multiplayer.worldScreen.sitDown')}
-              </Text>
-            </Pressable>
+            />
           ) : null}
         </View>
       </View>
 
       <Sheet visible={sheet === 'games'} title={t('multiplayer.worldScreen.gameTables')} onClose={() => setSheet('none')}>
-        <VenueGameTables venueRoomId={active.room.id} onLeaveVenueView={() => setSheet('none')} />
+        <VenueGameTables
+          venueRoomId={active.room.id}
+          onLeaveVenueView={() => {
+            turn.release();
+            setSheet('none');
+          }}
+        />
       </Sheet>
       <EmoteMenu visible={sheet === 'emotes'} onClose={() => setSheet('none')} onPick={(id) => engine?.emote(id) && setToast(getEmote(id)?.label ?? '')} />
       <PlayersSheet
@@ -343,6 +374,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
         player={selectedInfo}
         onClose={() => setSelected(null)}
         canOpenProfile={live}
+        onLeaveRoomView={turn.release}
         onReport={
           live && reportsAvailable && selectedInfo && selectedInfo.userId !== me.userId
             ? () => {

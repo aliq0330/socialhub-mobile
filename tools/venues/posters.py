@@ -184,6 +184,19 @@ for i in range(64):
             else:
                 d.ellipse((X - 9, Y - 9, X + 9, Y + 9), fill=c)
 save('../textures/arcadecarpet', im, (512, 512))
+# rows of folding seats for the far stands of the stadium: four seats, seen from the front
+from PIL import ImageDraw as _D, ImageFilter as _F
+im = Image.new('RGB', (1024, 256), '#4a4d52')
+d = _D.Draw(im)
+for i in range(4):
+    x = i * 256
+    d.rounded_rectangle((x + 16, 14, x + 240, 262), 46, fill='#dfe3ea')
+    d.rounded_rectangle((x + 30, 26, x + 226, 262), 38, fill='#f4f6fa')
+    d.rounded_rectangle((x + 92, 60, x + 164, 82), 10, fill='#8d939c')
+    for y in (120, 160, 200):
+        d.line((x + 44, y, x + 212, y), fill='#d3d8e0', width=5)
+im = im.filter(_F.GaussianBlur(1.6))
+save('../textures/seatrow', im, (512, 128))
 # a mural of falling blocks and small invaders, for the arcade's wall
 im = Image.new('RGB', (96, 32), '#171436')
 p = im.load()

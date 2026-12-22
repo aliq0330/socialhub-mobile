@@ -85,11 +85,11 @@ export function resolveCollisions(layout: WorldLayout, x: number, z: number, rad
   return { x: px, z: pz };
 }
 
-/** A seat is reachable when some walkable ground lies within sitting reach (a chair beside a table counts). */
-export function isSeatReachable(layout: WorldLayout, x: number, z: number, reach = 1.4): boolean {
+/** A seat is reachable when some walkable ground lies within sitting reach (a chair beside a table counts, and the inner place of a booth; `reach` is `SEAT_REACH_FAR` of pathfinding.ts). */
+export function isSeatReachable(layout: WorldLayout, x: number, z: number, reach = 1.6): boolean {
   for (let i = 0; i < 16; i += 1) {
     const a = (i / 16) * Math.PI * 2;
-    for (const r of [0.6, reach]) if (isWalkable(layout, x + Math.sin(a) * r, z + Math.cos(a) * r)) return true;
+    for (const r of [0.6, 1, 1.4, reach]) if (isWalkable(layout, x + Math.sin(a) * r, z + Math.cos(a) * r)) return true;
   }
   return false;
 }

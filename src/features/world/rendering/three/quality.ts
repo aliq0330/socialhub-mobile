@@ -2,8 +2,8 @@
  * 3D quality profiles for the room view (docs/MOBILE-3D-PERFORMANCE.md, docs/PERFORMANCE_REPORT.md).
  *
  * The knobs are the ones the renderer really has: the frame cap, how many nearby avatars get the full rigged model, how far that
- * reaches, and how far seat rings are drawn. MEDIUM is exactly what the app did before profiles existed (30 fps cap, 8 avatars within
- * 14 m), so the default changes nothing on phones that already ran well.
+ * reaches, how far seat rings are drawn, how many pixels the view has and how richly the venue is drawn (mirrors, fine bumps, where the light meshes begin:
+ * `VENUE_HIGH` / `VENUE_MEDIUM` / `VENUE_LOW` in venue/venueScene.ts). MEDIUM is the default.
  *
  * `auto` starts at MEDIUM and steps DOWN when frames drop for a few seconds in a row; it steps back up only after a long smooth
  * stretch and never above MEDIUM on its own (HIGH is the person's explicit choice). Pure: no imports, unit-tested.
@@ -22,12 +22,19 @@ export interface QualityProfile {
   fullDetailRange: number;
   /** Seats get a tap target and ring up to this distance (m). */
   seatRingRange: number;
+  /** Pixels drawn per point of the screen, at most. A phone has 3; the venue's light is worked out per pixel, so fewer pixels are the biggest saving. */
+  pixelRatio: number;
+}
+
+/** The size of the drawing surface relative to the view (0..1): the picture is drawn smaller and stretched to the screen. */
+export function surfaceScale(p: QualityProfile, screenRatio: number): number {
+  return screenRatio > 0 ? Math.min(1, p.pixelRatio / screenRatio) : 1;
 }
 
 export const QUALITY_PROFILES: Record<QualityLevel, QualityProfile> = {
-  low: { level: 'low', frameMs: 40, fullDetailCount: 3, fullDetailRange: 9, seatRingRange: 12 },
-  medium: { level: 'medium', frameMs: 33, fullDetailCount: 8, fullDetailRange: 14, seatRingRange: 22 },
-  high: { level: 'high', frameMs: 16, fullDetailCount: 12, fullDetailRange: 18, seatRingRange: 26 },
+  low: { level: 'low', frameMs: 40, fullDetailCount: 3, fullDetailRange: 9, seatRingRange: 12, pixelRatio: 1.5 },
+  medium: { level: 'medium', frameMs: 33, fullDetailCount: 8, fullDetailRange: 14, seatRingRange: 22, pixelRatio: 2 },
+  high: { level: 'high', frameMs: 16, fullDetailCount: 12, fullDetailRange: 18, seatRingRange: 26, pixelRatio: 3 },
 };
 
 const ORDER: QualityLevel[] = ['low', 'medium', 'high'];

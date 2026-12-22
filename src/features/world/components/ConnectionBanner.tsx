@@ -8,6 +8,7 @@ import { translate, useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
   bar: {
+    alignSelf: 'stretch' as const,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     gap: t.spacing.sm,
@@ -45,7 +46,7 @@ export function ConnectionBanner({ state, demo, onRetry }: Props) {
   const { colors } = useTheme();
   if (state === 'connected' && !demo) return null;
   const color = state === 'connected' ? colors.warning : state === 'reconnecting' ? colors.warning : colors.danger;
-  const text = state === 'connected' ? 'DEMO — simulated players, not real multiplayer' : state === 'reconnecting' ? t('multiplayer.connectionBanner.reconnecting') : t('multiplayer.connectionBanner.offline');
+  const text = state === 'connected' ? t('multiplayer.connectionBanner.demo') : state === 'reconnecting' ? t('multiplayer.connectionBanner.reconnecting') : t('multiplayer.connectionBanner.offline');
   return (
     <View style={styles.bar} accessibilityRole="alert" accessibilityLabel={text}>
       <Icon name={state === 'offline' ? 'cloud-offline-outline' : state === 'reconnecting' ? 'sync-outline' : 'flask-outline'} size={16} color={color} />

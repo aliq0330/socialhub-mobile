@@ -81,8 +81,16 @@ class Scene:
         du = np.gradient(g, axis=1)
         dv = np.gradient(g, axis=0)
         n = np.cross(dv, du)  # engine axes are left-handed (x right, y up, z forward)
+        if g.shape[1] > 3 and np.allclose(g[:, 0], g[:, -1]):  # a closed ring: no seam where it meets itself
+            du[:, 0] = du[:, -1] = (g[:, 1] - g[:, -2]) / 2
+            n = np.cross(dv, du)
         ln = np.linalg.norm(n, axis=2, keepdims=True)
         n = n / np.maximum(ln, 1e-9)
+        bad = ln[:, :, 0].max(1) < 1e-9  # a row that is one point (the middle of a disc, the tip of a dome) looks where its neighbour looks
+        for i in np.flatnonzero(bad):
+            j = i + 1 if i == 0 else i - 1
+            m_ = n[j].mean(0)
+            n[i] = m_ / max(np.linalg.norm(m_), 1e-9)
         if out is not None:
             c = g.reshape(-1, 3)
             d = ((c - np.asarray(out, float)) * n.reshape(-1, 3)).sum()
@@ -184,6 +192,16 @@ class Scene:
         _ = rmax
 
     def disc(self, mat, x, y, z, r, seg=32, up=True, inner=0.0, arc=(0, 360), **k):
+        if inner == 0 and r > .8 and arc[1] - arc[0] == 360 and 'uv' not in k:
+            # a big full disc is a square grid pulled round: its light map has no rays towards the middle
+            n = max(4, int(math.ceil(seg / 4)))
+            t = np.tan(np.linspace(-1, 1, n + 1) * math.pi / 4)
+            u, v = np.meshgrid(t, t)
+            f = np.maximum(np.abs(u), np.abs(v)) / np.maximum(np.hypot(u, v), 1e-9)
+            g = np.stack([x + r * u * f, np.full(u.shape, y), z + r * v * f], 2)
+            m_ = self.mats[mat] if isinstance(mat, str) else mat
+            self.patch(mat, g, out=(x, y - 1 if up else y + 1, z), uv=g[:, :, [0, 2]] / m_.m, **k)
+            return
         a = np.radians(np.linspace(arc[0], arc[1], seg + 1))
         g = np.stack([np.stack([x + q * np.sin(a), np.full(seg + 1, y), z + q * np.cos(a)], 1) for q in (inner, r)], 0)
         kk = self.mats[mat] if isinstance(mat, str) else mat

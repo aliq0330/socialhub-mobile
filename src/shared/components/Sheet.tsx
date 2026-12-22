@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
@@ -46,6 +46,9 @@ function DrawnSheet({ visible, title, onClose, children, dim = true }: SheetProp
   const t = useT();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  // a landscape screen is low and wide: the sheet uses more of its height and stays a readable column in the middle
+  const wide = width > height && height < 600;
   return (
     <Modal
       visible={visible}
@@ -61,7 +64,7 @@ function DrawnSheet({ visible, title, onClose, children, dim = true }: SheetProp
           onPress={onClose}
           accessibilityLabel={t('common.shared.close')}
         >
-          <Pressable onPress={() => undefined} style={{ maxHeight: '82%' }}>
+          <Pressable onPress={() => undefined} style={wide ? { maxHeight: '94%', width: '100%', maxWidth: 560, alignSelf: 'center' } : { maxHeight: '82%' }}>
             <GlassSurface
               radius={28}
               topOnly

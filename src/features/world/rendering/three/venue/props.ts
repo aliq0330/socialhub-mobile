@@ -103,7 +103,7 @@ export function buildProps(file: GlbFile, batch: PropBatch, material: (name: str
         const d = Math.hypot(eye.x - x, eye.y - y, eye.z - z);
         // a piece smaller than about three pixels is not worth drawing
         if (rad / Math.max(d, 0.1) < 0.0035) continue;
-        const far = d > reach * Math.max(0.35, rad * 1.6);
+        const far = d > reach * Math.min(2.6, Math.max(0.35, rad * 1.6));
         lists[far ? lists.length - 1 : 0]!.push(k);
       }
       lists.forEach((l, i) => fill(i, l));

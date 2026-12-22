@@ -60,7 +60,7 @@ def build(layouts):
     # host stand
     S.box('dark', 1.6, 0, -7.5, 1.05, 1.08, .5, bevel=.02), S.box('stone', 1.6, 1.08, -7.5, 1.2, .04, .62, bottom=True), S.solid_box(1.6, -7.5, 1.1, .55)
     panels(S, 'brass', 1.1, -7.24, 2.1, -7.24, .15, .95, (0, 1), 2, m=.05, w=.015, d=.012)
-    S.prop('flowervase', 1.95, -7.5, 0, 1.12), S.prop('binder', 1.45, -7.45, 0, 1.12, s=1.3), S.prop('desklamp', 1.15, -7.55, 30, 1.12)
+    S.prop('flowervase', 1.95, -7.5, 0, 1.12), S.prop('binder', 1.45, -7.45, 0, 1.12, s=1.3), S.prop('lantern', 1.2, -7.5, 30, 1.12, s=.9)
 
     # booths by the windows
     G = '#2f5a48'
@@ -201,6 +201,12 @@ def build(layouts):
     for xx in (-9, -7, -4, -1, 2):
         downlight(S, xx, 8.6, H, 70, '#fff2e0')
 
+    # a planted divider with a service sideboard in the middle of the room, rugs under the round tables
+    planter(S, -.95, 1.0, .5, 2.6, .62, 0, 'dark', ['plantbush', 'fern', 'monstera'], solid=True, s=.7, gap=.5)
+    S.box('dark', -.95, 0, -2.6, .6, .92, 1.7, bevel=.01), S.box('stone', -.95, .92, -2.6, .68, .04, 1.8, bottom=True), S.solid_box(-.95, -2.6, .62, 1.75)
+    S.prop('bottleset', -.95, -3.1, 90, .96), S.prop('flowervase', -.95, -2.3, 30, .96, s=1.1), S.prop('candleholders', -.95, -1.95, 0, .96, s=.8)
+    for x, z in ((-4.7, -4.4), (-4.7, -.4), (-3.6, 3.4), (2.7, -2.4), (2.7, 2.0)):
+        rug(S, x, z, 2.9, 2.9, '#75402e', '#d9bd92', inner='#87503a')
     # pictures, plants, sideboard
     painting(S, 'sisters', 4.6, 2.2, -Z + .02, 1.3, 0, 'brass'), S.spot(4.6, 4.0, -8.9, 4.6, 2.2, -Z, 30, WARM, 50, .8)
     S.prop('cabinet_vintage', 6.6, -9.62, 0), S.solid(5.6, 7.6, -Z, -9.25)

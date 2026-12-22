@@ -262,6 +262,8 @@ void main() {
     vec3 d = texture2D(uDetail, vUv).rgb;
     #ifdef CUT
       if (d.b < 0.38) discard;
+      // leaves right before the camera dissolve, so a branch never fills the screen
+      if (smoothstep(1.0, 3.4, distance(vW, cameraPosition)) < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;
       rough = 0.75;
     #else
       rough = d.b;

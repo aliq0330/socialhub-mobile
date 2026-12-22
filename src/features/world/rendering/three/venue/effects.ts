@@ -335,11 +335,51 @@ const LOOKS: Record<Effect['k'], Look> = {
       float a = core + 0.45 * pow(max(0.0, 1.0 - d), 2.5);
       gl_FragColor = vec4(mix(vCol, vec3(1.0, 0.97, 0.9), core * 0.7) * a * (0.9 + 0.1 * sin(uClock * 2.0 + vInfo.w)), 1.0);`,
   },
+  // water: a pool or stream; `v` 1 = round; `v` 2 = the sea, whose shore lies on the line z = `t` (engine metres)
   water: {
     transparent: true,
     env: true,
+    vertex: /* glsl */ `
+      vW = turned(q, aInfo.x, aInfo.y) + aAt;
+      if (aInfo.z > 1.5) {
+        float d = -vW.z - aInfo.w;
+        vW.y += smoothstep(1.0, 16.0, d) * (0.10 * sin(d * 0.7 + uClock * 0.9 + sin(vW.x * 0.13) * 1.3) + 0.05 * sin(vW.x * 0.6 + uClock * 0.7));
+      }
+      gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0);`,
     fragment: /* glsl */ `
       float t = uClock;
+      if (vInfo.z > 1.5) {
+        float d = -vW.z - vInfo.w;
+        vec2 s = vW.xz;
+        float far = distance(cameraPosition, vW);
+        float calm = 1.0 / (1.0 + far * 0.03);
+        vec2 e1 = vec2(0.35, 0.0);
+        vec2 q1 = s * vec2(0.55, 1.1) + vec2(t * 0.12, t * 0.35), q2 = s * vec2(1.9, 3.1) + vec2(-t * 0.3, t * 0.7);
+        float h0 = noise(q1) + 0.45 * noise(q2);
+        vec2 sl = vec2(noise(q1 + e1.xy) + 0.45 * noise(q2 + e1.xy) - h0, noise(q1 + e1.yx) + 0.45 * noise(q2 + e1.yx) - h0);
+        vec3 n = normalize(vec3(sl.x * 0.55 * calm, 1.0, sl.y * 0.8 * calm));
+        vec3 v = normalize(cameraPosition - vW);
+        float f = 0.03 + 0.97 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
+        vec3 r = reflect(-v, n);
+        vec2 uv = vec2(atan(r.x, -r.z) * 0.15915494 + 0.5, acos(clamp(abs(r.y), 0.0, 1.0)) * 0.31830989);
+        vec3 sky = textureLod(uEnv, uv, 0.5).rgb; sky = sky * sky * uEnvRange;
+        vec3 c = mix(vCol, vCol2, smoothstep(0.0, 17.0, d + h0 * 2.0));
+        c = c * (0.8 + 0.35 * h0) + min(sky, vec3(3.0)) * f;
+        // waves that run up the sand and break into foam
+        float edge = noise(vec2(vW.x * 0.35, t * 0.12)) * 1.6 + noise(vec2(vW.x * 1.4, t * 0.2)) * 0.5;
+        float run = 1.1 * sin(t * 0.55 + vW.x * 0.07) + edge - 0.9;
+        float lace = noise(s * 3.4 + vec2(t * 0.25, 0.0)) * 0.6 + noise(s * 8.5 - vec2(0.0, t * 0.5)) * 0.4;
+        float foam = smoothstep(0.9, 0.0, abs(d - run - 0.25)) * smoothstep(0.32, 0.6, lace + 0.12);
+        for (float i = 0.0; i < 2.0; i += 1.0) {
+          float at = 9.5 * (1.0 - fract(t * 0.045 + i * 0.5)) + run * 0.6 + edge;
+          float k = smoothstep(1.1, 0.0, abs(d - at)) * smoothstep(10.5, 5.0, at);
+          foam = max(foam, k * smoothstep(0.42, 0.66, lace) * 0.85);
+        }
+        c = mix(c, vec3(0.93, 0.9, 0.86), foam * 0.85);
+        float a = smoothstep(run - 0.05, run + 0.5, d) * mix(0.55, 1.0, smoothstep(0.0, 5.0, d));
+        gl_FragColor = vec4(pow(max(c, 0.0), vec3(1.0 / 2.2)), max(a, foam * step(run - 0.4, d)));
+        return;
+      }
       vec2 p = vW.xz * 1.3;
       vec2 g = vec2(noise(p * 2.0 + vec2(t * 0.35, t * 0.2)) - noise(p * 2.0 + vec2(0.4 + t * 0.35, t * 0.2)), noise(p * 2.0 + vec2(-t * 0.25, t * 0.3)) - noise(p * 2.0 + vec2(-t * 0.25, 0.4 + t * 0.3)));
       vec3 n = normalize(vec3(g.x * 0.5, 1.0, g.y * 0.5));
@@ -454,7 +494,7 @@ const PIECES: Record<Effect['k'], (e: Effect) => Piece> = {
   screen: (e) => sheet(e.s[0], e.s[1]),
   glow: (e) => sheet(e.s[0], e.s[0]),
   string: (e) => sheet(e.s[0], e.s[0]),
-  water: (e) => mat(e.s[0], e.s[2]),
+  water: (e) => ((e.v ?? 0) > 1.5 ? mat(e.s[0], e.s[2], 40, 60) : mat(e.s[0], e.s[2])),
   jet: (e) => {
     const s = sheet(e.s[0], e.s[1]);
     for (let i = 1; i < s.position.length; i += 3) s.position[i] = s.position[i]! + e.s[1] / 2;
