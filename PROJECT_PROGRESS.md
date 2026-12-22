@@ -1381,7 +1381,22 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`; arena yalnız bu makinede gerçek WebSocket'lerle denendi. **Doğrulanmadı:** telefon (kare hızı, dokunuş hissi, yan ekran), canlı sunucuda iki gerçek oyuncu, gerçek gecikme.
 - **Bilinen sınır:** Render ücretsiz planı 15 dakika boş kalınca uyur (ilk maçta bir dakikaya kadar bekleme) ve küçüktür: aynı anda en çok 16 maç. Sunucu maç sırasında yeniden başlarsa o maç 0-0'dan başlar.
 
+## 10cx. Rakip oyun araştırması: bizde olmayan oyunlar (2026-12-22, dal `claude/laughing-pascal-qg9gl0`, sahibin isteği: "Başka bizle aynı işi yapan uygulamalara bak onlarda ne oyunlar var bizde olması gerekenler neler liste çıkar")
+- **Yalnız araştırma; kod yazılmadı, hiçbir oyuna başlanmadı.** Seçim sahibin.
+- **Bakılan yerler:** Plato, GamePigeon, TopTop, WePlay, Yalla / Yalla Ludo, Hago (mağaza sayfaları), Discord Activities (üçüncü taraf listesi), Roblox 2026 ilk 10 (Beebom), Apple Türkiye 2025 listesi (log.com.tr), App Store Türkiye kart oyunları listesi. Mynet'in güncel listesi ve Kelimelik doğrulanamadı.
+- **Bizde olan (21):** Okey/101, Batak, Pişti, Tavla, Satranç, Kızma Birader, Amiral Battı, İsim Şehir, Kelime Zinciri, Bilgi Yarışması, Hafıza, Vampir Köylü, Çiz ve Tahmin Et, Bilardo, Mini Golf, Basket Atışı, Hava Hokeyi, Kafa Topu, Racing, Subway, NIGHTFALL.
+- **Önerilen 1. grup:** renk-sayı kart oyunu (UNO türü), Kim Casus, Domino, Tombala, Dörtle (4'lü sıra), kelime tahtası (Scrabble türü).
+- **2. grup:** Dart, Bowling, Dama, Kelime Avı, Çiz-Aktar (Gartic Phone türü, Çiz ve Tahmin Et'in üstüne), emlak oyunu (Monopoly türü), King.
+- **3. grup (3D mekânlarda, bize özgü):** Saklambaç, Katil Kim, Balık Tutma. **Sesli sohbet gelince:** Tabu türü anlatma oyunu, şarkı oyunu.
+- **Önerilmeyen:** Poker (GamePigeon kaldırmış), Baloot ve Jackaroo (Körfez pazarı). UNO, Tabu, Monopoly, Scrabble markadır: kendi adımız ve çizimlerimiz gerekir.
+- **Rakiplerle asıl fark:** sesli sohbet odası (bizde yalnız arayüz) ve mevcut 21 oyunun telefonda denenmemiş olması.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (kırk sekizinci kayıt)
+- **Görev:** rakip uygulamaların oyunları araştırıldı, eksik oyun listesi çıkarıldı (bölüm 10cx). Kod değişmedi.
+- **Açık:** sahibin listeden seçim yapması; mevcut oyunların telefonda denenmesi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (kırk yedinci kayıt)
 - **Görev:** 13 yeni oyunun beşinci ve son dalgası (bölüm 10cw).
 - **Önemli dosyalar:** `src/features/games/games/{hockey,headball}/`, `src/features/games/kit/arena/`, `server/nightfall/src/arena.ts`, `supabase/functions/game-referee/`, `supabase/migrations/20261231000000_games_wave5.sql`, `docs/ARENA.md`.
