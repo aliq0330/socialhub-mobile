@@ -452,3 +452,16 @@ Engine rules, physics and the server are unchanged; only `engine/{quality,tracks
 - **Tests:** `rendering/__tests__/assetFiles.test.ts` (files, budgets, sizes), `chaseCamera.test.ts` (distance), `audio/__tests__/mix.test.ts`.
 - **Checked** in desktop Chromium (software GL): three circuits, five cars, three quality levels, the real web build upright and wide.
   **Not checked:** any phone; how the sounds actually sound; ghosts with real players in the new look.
+
+## 14. Pace and display (2026-12-22, after the owner's report of stutter on an iPhone 14 Pro)
+
+- **60 pictures a second** at most (`tooEarly`): a 120 Hz screen no longer asks for twice the work.
+- **No MSAA** (`msaaSamples={0}`): expo-gl's default on iOS is 4 samples, also on Low. Medium and High have FXAA.
+- **Resolution** follows the governor's level, and the time of a finished picture is measured once behind the loading card (`settle`), because
+  expo-gl never tells JavaScript that the graphics chip is behind. The drawing size comes from the layout (`bufferOf`), so it is right after
+  turning the phone or a level change.
+- **Display** (`hudStore.ts`): the stage writes the numbers ten times a second into a store; the clock, place, gauge, map dots and messages each
+  follow only their own. The screen, the stage and the buttons are no longer rendered again with them.
+- **Sound**: at most eight rounds of volume/rate calls a second instead of fifteen, and only for a change one can hear.
+- Fixed on the way: messages such as "last lap" were compared with the wrong clock and never showed.
+- **Not checked:** any phone.

@@ -16,36 +16,58 @@ const want = new THREE.Vector3();
 const m = new THREE.Matrix4();
 const ax = new THREE.Vector3();
 
+/*
+ * World matrices are kept up to date by hand here: `refresh` recomputes one node from its parent. The three.js helpers (`getWorldQuaternion`,
+ * `updateMatrixWorld(true)`) walk the whole skeleton up or down every time they are asked; with ten turns a soldier that was more than half
+ * of the frame on a phone. Every function below expects the matrices of the bones it is given to be current, and leaves them current; what
+ * hangs below them (fingers) is refreshed by whoever draws the skeleton.
+ */
+
+/** Recomputes this node's own matrices from its position, turn and scale; the parent must be current. */
+export function refresh(o: THREE.Object3D): void {
+  o.updateMatrix();
+  if (o.parent) o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix);
+  else o.matrixWorld.copy(o.matrix);
+}
+
+/** `refresh` for every node from below `top` down to `bone`. */
+export function refreshDown(top: THREE.Object3D, bone: THREE.Object3D): void {
+  if (bone === top) return;
+  if (bone.parent) refreshDown(top, bone.parent);
+  refresh(bone);
+}
+
+/** World turn of a node whose matrices are current. */
+const turnOf = (o: THREE.Object3D, out: THREE.Quaternion): THREE.Quaternion => out.setFromRotationMatrix(m.extractRotation(o.matrixWorld));
+/** World place of a node whose matrices are current. */
+export const placeOf = (o: THREE.Object3D, out: THREE.Vector3): THREE.Vector3 => out.setFromMatrixPosition(o.matrixWorld);
+
 /** Turns `bone` so that the world direction `from` (now along the bone) becomes `to` (both unit length). */
 export function aimBone(bone: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3): void {
-  const parent = bone.parent;
-  if (!parent) return;
   q1.setFromUnitVectors(from, to);
-  bone.getWorldQuaternion(q2).premultiply(q1);
-  parent.getWorldQuaternion(q3).invert();
-  bone.quaternion.copy(q3.multiply(q2));
-  bone.updateMatrixWorld(true);
+  setWorldQuaternion(bone, turnOf(bone, q2).premultiply(q1));
 }
 
 export function setWorldQuaternion(bone: THREE.Object3D, q: THREE.Quaternion): void {
-  bone.parent?.getWorldQuaternion(q3).invert();
+  if (!bone.parent) return;
+  turnOf(bone.parent, q3).invert();
   bone.quaternion.copy(q3).multiply(q);
-  bone.updateMatrixWorld(true);
+  refresh(bone);
 }
 
-/** Rotates a bone around a world axis, keeping its place. */
+/** Rotates a bone around a world axis, keeping its place. Only the parent has to be current; `refresh` the bone when all its turns are done. */
 export function turnBone(bone: THREE.Object3D, axis: THREE.Vector3, angle: number): void {
   if (!bone.parent || Math.abs(angle) < 1e-4) return;
-  bone.getWorldQuaternion(q2);
+  turnOf(bone.parent, q3);
   q1.setFromAxisAngle(axis, angle);
-  setWorldQuaternion(bone, q2.premultiply(q1));
+  bone.quaternion.premultiply(q3).premultiply(q1).premultiply(q3.invert());
 }
 
 /** Upper + lower + end bone reach `target`; the middle joint bends toward `pole` (a direction). */
 export function reach(upper: THREE.Object3D, lower: THREE.Object3D, end: THREE.Object3D, target: THREE.Vector3, pole: THREE.Vector3): void {
-  upper.getWorldPosition(a);
-  lower.getWorldPosition(b);
-  end.getWorldPosition(c);
+  placeOf(upper, a);
+  placeOf(lower, b);
+  placeOf(end, c);
   const l1 = a.distanceTo(b);
   const l2 = b.distanceTo(c);
   dir.subVectors(target, a);
@@ -55,10 +77,12 @@ export function reach(upper: THREE.Object3D, lower: THREE.Object3D, end: THREE.O
   bend.copy(pole).addScaledVector(dir, -pole.dot(dir)).normalize();
   want.copy(a).addScaledVector(dir, l1 * Math.cos(k)).addScaledVector(bend, l1 * Math.sin(k));
   aimBone(upper, b.sub(a).normalize(), want.sub(a).normalize());
-  lower.getWorldPosition(b);
-  end.getWorldPosition(c);
+  refreshDown(upper, end);
+  placeOf(lower, b);
+  placeOf(end, c);
   want.copy(a).addScaledVector(dir, d);
   aimBone(lower, c.sub(b).normalize(), want.sub(b).normalize());
+  refreshDown(lower, end);
 }
 
 interface Finger {

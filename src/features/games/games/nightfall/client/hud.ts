@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
 
 import type { Team } from '../engine/map.ts';
 import type { RoundEndReason, RoundPhase } from '../engine/protocol.ts';
@@ -6,7 +7,7 @@ import type { WeaponId } from '../engine/weapons.ts';
 
 /**
  * What the HUD shows, written by the stage 10 times a second (the 3D view runs at the frame rate without React). Pure data, so
- * the HUD components only render it.
+ * the HUD components only render it; each takes just the part it shows (`useHudPart`).
  */
 export type HeldItem = WeaponId | 'he' | 'smoke' | 'bomb' | null;
 
@@ -127,6 +128,11 @@ export const EMPTY_HUD: HudFrame = {
 };
 
 export const useNightfallHud = create<{ frame: HudFrame }>(() => ({ frame: EMPTY_HUD }));
+
+/** Only a change in what `pick` returns redraws the caller; the frame itself is new ten times a second. */
+export function useHudPart<T extends object>(pick: (f: HudFrame) => T): T {
+  return useNightfallHud(useShallow((s) => pick(s.frame)));
+}
 
 /** Seconds as m:ss. */
 export function clockText(seconds: number): string {
