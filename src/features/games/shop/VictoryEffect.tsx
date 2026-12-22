@@ -18,26 +18,30 @@ export function Piece({ shape, color, size }: { shape: VictoryShape; color: stri
   );
 }
 
-const COUNT: Readonly<Record<VictoryMotion, number>> = { rain: 22, rise: 20, burst: 24, orbit: 14 };
+const COUNT: Readonly<Record<VictoryMotion, number>> = { rain: 30, rise: 26, burst: 36, orbit: 16 };
+/** Even spread without a pattern to see: steps of irrational numbers. */
+const spread = (i: number, step: number): number => (i * step + 0.13) % 1;
 
 function Flying({ i, show, w, h, clock }: { i: number; show: VictoryShow; w: number; h: number; clock: SharedValue<number> }) {
   // Fixed disorder: the same show every time, no piece like its neighbour.
-  const n = Math.imul(i + 5, 2654435761) >>> 0;
-  const a = (n % 97) / 97;
-  const b = ((n >> 9) % 89) / 89;
-  const size = 22 + a * 18;
+  const a = spread(i, 0.6180339);
+  const b = spread(i, 0.4142136);
+  const size = Math.min(w, 420) * (0.075 + a * 0.07);
   const count = COUNT[show.motion];
   const motion = show.motion;
-  const late = b * 0.28;
-  const x0 = ((i * 37) % 100) / 100;
-  const turn = (i / count) * Math.PI * 2;
+  // A burst comes in three bangs, a ring at once, everything else as a stream.
+  const late = motion === 'burst' ? (i % 3) * 0.14 : motion === 'orbit' ? 0 : b * 0.28;
+  const x0 = spread(i, 0.5698403);
+  const turn = motion === 'burst' ? i * 2.3999632 : (i / count) * Math.PI * 2;
+  const bang = [[0.5, 0.42], [0.26, 0.34], [0.74, 0.32]][i % 3]!;
+  const [bx, by] = [bang[0]!, bang[1]!];
   const style = useAnimatedStyle(() => {
     const p = Math.min(1, Math.max(0, (clock.value - late) / (1 - 0.28)));
     const fade = p <= 0 || p >= 1 ? 0 : Math.min(1, p * 8, (1 - p) * 4);
     if (motion === 'burst') {
       const out = 1 - (1 - p) ** 3;
-      const r = out * (0.35 + a * 0.5) * Math.max(w, h) * 0.62;
-      return { opacity: fade, transform: [{ translateX: w / 2 + Math.cos(turn + a) * r - size / 2 }, { translateY: h * 0.42 + Math.sin(turn + a) * r + p * p * h * 0.35 - size / 2 }, { rotate: `${(a - 0.5) * 700 * p}deg` }, { scale: 0.4 + out * 0.8 }] };
+      const r = out * (0.3 + b * 0.7) * Math.max(w, h) * 0.5;
+      return { opacity: fade, transform: [{ translateX: w * bx + Math.cos(turn) * r - size / 2 }, { translateY: h * by + Math.sin(turn) * r + p * p * h * 0.35 - size / 2 }, { rotate: `${(a - 0.5) * 700 * p}deg` }, { scale: 0.4 + out * 0.8 }] };
     }
     if (motion === 'orbit') {
       const angle = turn + p * Math.PI * 2.2;
@@ -59,7 +63,7 @@ export function VictoryEffect({ show, run = 0 }: { show: VictoryShow; run?: numb
   const clock = useSharedValue(0);
   useEffect(() => {
     clock.value = 0;
-    clock.value = withDelay(120, withTiming(1, { duration: show.motion === 'burst' ? 2600 : 4200, easing: Easing.linear }));
+    clock.value = withDelay(120, withTiming(1, { duration: show.motion === 'burst' ? 3200 : 4600, easing: Easing.linear }));
   }, [clock, run, show.motion]);
   if (reduce) return null;
   return (

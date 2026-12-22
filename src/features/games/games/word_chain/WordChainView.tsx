@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
@@ -22,6 +22,13 @@ import { precheckWord, wordPoints } from './rules';
 import { CHALKS, MY_CHALKS, SLATES, WOODS } from './skins';
 
 const WOOD = WOODS.oak!;
+
+/** The night sky board from the store: quiet stars behind the chalk. */
+const Stars = () => (
+  <Svg pointerEvents="none" width="100%" height="100%" viewBox="0 0 100 160" preserveAspectRatio="xMidYMid slice" style={{ position: 'absolute', left: 0, top: 0 }}>
+    {Array.from({ length: 70 }, (_, i) => <Circle key={i} cx={((i * 0.6180339) % 1) * 100} cy={((i * 0.7548777) % 1) * 160} r={0.16 + (i % 4) * 0.09} fill={CHALKS[0]} opacity={0.25 + (i % 5) * 0.12} />)}
+  </Svg>
+);
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: WOOD.face },
@@ -135,6 +142,7 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
         </View>
 
         <View style={[styles.board, { borderColor: wood.dark, backgroundColor: slate }]}>
+          {worn.board === 'space' ? <Stars /> : null}
           <ScrollView horizontal style={styles.roster} contentContainerStyle={styles.rosterInner} showsHorizontalScrollIndicator={false}>
             {people.map((p) => {
               const left = v.lives[p.id] ?? 0;

@@ -41,6 +41,6 @@ see (head football's head and shirt, air hockey's mallet), which travel as a sho
 ## What is verified (and what is not)
 - `supabase/verification/local_game_stores.py`, 70 checks on a local Postgres 16, also in CI: every game has a full store, buying, levels, coins, the set, missions, achievements, concurrency, refusals,
   older goods and prices untouched, second apply, rollback. `LOCAL_SQL_VERIFIED`.
-- Desktop Chromium with the real SQL behind it (one local user): buying, wearing, mission list, reward road, settings list, and legendary looks inside 19 games (3D on a software renderer).
-- **Not verified:** a phone; a live run with real users on the real project; the looks of Trivia, Memory and Word chain inside a match (only their store pictures were seen); the victory show at the end of a
-  real online match (only in the store).
+- Desktop Chromium with the real SQL behind it (one local user): buying, wearing, mission list, reward road, settings list, and legendary looks inside all 22 games (3D on a software renderer), a won Word chain match
+  with its victory show.
+- **Not verified:** a phone; a live run with real users on the real project.

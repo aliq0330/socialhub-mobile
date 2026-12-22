@@ -1522,8 +1522,8 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Ekranlar:** Oyunlar > "Oyun mağazaları" (bütün oyunlar, toplanmaya hazır görevler), oyunun mağazası (Mağaza / Görevler / Ödül yolu, günün vitrini, üçlü set, ürün sayfası), oyun sayfası, lobi ve menülerde giriş satırı, oyun ayarlarında sahip olunan görünümler, kazananın sonuç ekranında zafer şovu.
 - **Veri:** migration `20270104000000_game_stores.sql` (yalnız ekler) + geri alma + `local_game_stores.py` (CI'da). Belge: `docs/GAME-STORE.md`, kural: RULES.md L.9.
 - **Bulunup düzeltilenler:** kırmızı kadife dokusunun üstündeki yeşil/mavi masa siyah çıkıyordu; Okey'de altın ıstaka turuncu ahşap kalıyordu. İkisinde de önce dokunun kendi rengi kaldırılıyor.
-- **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` **2061/2061**; ESLint 0 hata; `i18n:check` ve `check-migrations` geçti; yerel Postgres 16'da **70/70**. Masaüstü Chromium'da, arkasında gerçek SQL ile: satın alma, takma, görev listesi, ödül yolu; 19 oyunda görünümler maçın içinde görüldü (yazılım çizimi).
-- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek projede gerçek kullanıcılarla satın alma; Bil Bakalım, Hafıza ve Kelime Zinciri'nde görünümlerin maç içindeki hâli; gerçek çevrimiçi maç sonunda zafer şovu.
+- **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` **2061/2061**; ESLint 0 hata; `i18n:check` ve `check-migrations` geçti; yerel Postgres 16'da **70/70**. Masaüstü Chromium'da, arkasında gerçek SQL ile: satın alma, takma, görev listesi, ödül yolu; 22 oyunun hepsinde görünümler maçın içinde görüldü (yazılım çizimi); kazanılan bir Kelime Zinciri maçının sonunda zafer şovu oynadı.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek projede gerçek kullanıcılarla satın alma.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-22 (altmış birinci kayıt)
