@@ -22,12 +22,13 @@ licence notices) was removed on 2026-12-16 together with the models; the old not
 | `male_face.jpg`, `male_face_skin.jpg`, `male_face_mask.png`, `female_face.jpg`, `female_face_skin.jpg`, `female_face_mask.png` | Front view of each face, the same with the features painted out, and the feature mask, used by the face settings | Baked by `tools/avatars/face_map.py` from the two bodies' own textures above (derived from the owner's Meshy models; same licence status) |
 
 ## Free clothes and hair (2026-12-22, `tools/free-clothes/`)
-80 pieces adapted from the asset packs of the **MakeHuman community** (https://static.makehumancommunity.org/assets/assetpacks.html), at the owner's request ("only
+80 pieces, and the 43 pieces of the themed costumes, adapted from the asset packs of the **MakeHuman community** (https://static.makehumancommunity.org/assets/assetpacks.html), at the owner's request ("only
 free ones, no credits"). **Changes made to every piece:** re-shaped to our two bodies, cut out of a suit where the source is one, thinned, re-skinned to
 our skeleton, pictures resized and many recoloured. Licences: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/),
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The licence is the one in the asset's own file; a file that says only
 "CC BY" is listed as 4.0 (the version of the packs' other files; Doğrulanması gerekiyor), one without a line has the licence of its CC0 pack. The authors are credited in the app under the clothes list
-(`avatarCreator.ui.clothesCredit`): keep that line while any CC BY piece is in the app. Sources with an (A)GPL header are not used.
+(`avatarCreator.ui.clothesCredit`): keep that line while any CC BY piece is in the app. Sources with an (A)GPL, NC, SA or ND header are not used. "own cape" and "own model" are shapes and pictures made by this
+project's own scripts (`tools/free-clothes/costume.py`, `headwear.py`): no third-party licence.
 
 <!-- free-clothes:start (written by tools/free-clothes/register.py) -->
 | Files (`.glb`, `_base.jpg`, `_normal.jpg`, some `_alpha.png`) | Piece | Source asset (pack) | Author | Licence |
@@ -56,7 +57,7 @@ our skeleton, pictures resized and many recoloured. Licences: [CC0 1.0](https://
 | `clothes/female_shoes_black_runners.*` | Black running shoes | `punkduck_running_shoes_01` (shoes02_ccby) | punkduck | CC BY 3.0 |
 | `clothes/female_shoes_slip_ons.*` | Black slip-ons | `punkduck_comfortable_sneakers` (shoes02_ccby) | punkduck | CC BY 3.0 |
 | `clothes/female_shoes_purple_high_tops.*` | Purple high-tops | `elvs_zombie_killer_sneakers` (shoes02_ccby) | Elvaerwyn | CC BY 4.0 |
-| `clothes/female_shoes_black_ballet_flats.*` | Black ballet flats | `toigo_ballet_flats_with_flowers` (shoes01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/female_shoes_black_ballet_flats.*` | Black ballet flats | `toigo_ballet_flats` (shoes01_cc0) | MRT (toigo) | CC0 1.0 |
 | `clothes/female_shoes_red_bow_flats.*` | Red bow flats | `elvs_flatshoe_bow1` (shoes02_ccby) | Elvaerwyn | CC BY 4.0 |
 | `clothes/female_shoes_mary_janes.*` | Mary Janes | `toigo_mj_cloth_shoes` (shoes01_cc0) | MRT (toigo) | CC0 1.0 |
 | `clothes/female_shoes_brown_monk_straps.*` | Brown monk straps | `mindfront_shoes_monk_strap_female` (shoes02_ccby) | Mindfront | CC BY 4.0 |
@@ -66,7 +67,7 @@ our skeleton, pictures resized and many recoloured. Licences: [CC0 1.0](https://
 | `clothes/female_hair_ponytail.*` | Ponytail | `ponytail01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
 | `clothes/female_hair_side_braid.*` | Black side braid | `braid01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
 | `clothes/female_hair_auburn_bob_bangs.*` | Auburn bob with bangs | `toigo_blunt_bob_with_bangs` (hair01_cc0) | MRT (toigo) | CC0 1.0 |
-| `clothes/female_hair_blonde_bob.*` | Blonde bob | `toigo_curled_under_bob_with_bangs` (hair01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/female_hair_blonde_bob.*` | Blonde bob | `toigo_curled_under_bob` (hair01_cc0) | MRT (toigo) | CC0 1.0 |
 | `clothes/female_hair_braided_updo.*` | Braided updo | `elvs_reverse_french_braid_bun` (hair01_cc0) | Elvaerwyn | CC BY 4.0 |
 | `clothes/female_hair_rose_long.*` | Long rose ombre | `elvs_hazel_hair` (hair02_ccby) | Elvaerwyn | CC BY 4.0 |
 | `clothes/female_hair_wavy_ombre.*` | Wavy ombre | `culturalibre_hair_17` (hair03_ccby) | culturalibre | CC BY 4.0 |
@@ -112,6 +113,49 @@ our skeleton, pictures resized and many recoloured. Licences: [CC0 1.0](https://
 | `clothes/male_hair_spiky.*` | Spiky | `elvs_maxwell_hair` (hair02_ccby) | Elvaerwyn | CC BY 4.0 |
 | `clothes/male_hair_afro.*` | Short afro | `afro01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
 | `clothes/male_hair_slicked.*` | Combed light brown | `elvs_grump_hair` (hair02_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/male_top_knight.*` | Knight's armour | `matcreator_mc-skinsuit_2022` (suits02_cc0); `matcreator_mc-scifi-armor_jupiter7` (suits02_cc0) | MatCreator | CC0 1.0 |
+| `clothes/male_top_black_knight.*` | Black knight armour | `matcreator_mc-skinsuit_2022` (suits02_cc0); `matcreator_mc-scifi-armor_jupiter7` (suits02_cc0); own cape (`tools/free-clothes/costume.py`) | MatCreator; this project | CC0 1.0 |
+| `clothes/male_hair_knight_helmet.*` | Knight's helmet | `wesnoth_chainmail_hood` (single_ccby); own model (`tools/free-clothes/headwear.py`) | jaldmic; this project | CC BY 4.0 |
+| `clothes/male_top_spartan.*` | Spartan outfit | `toigo_shift_dress` (dress01_cc0); `matcreator_mc-scifi-armor_jupiter7` (suits02_cc0); own cape (`tools/free-clothes/costume.py`) | MRT (toigo); MatCreator; this project | CC0 1.0 |
+| `clothes/male_hair_spartan_helmet.*` | Crested Spartan helmet | own model (`tools/free-clothes/headwear.py`) | this project | own work |
+| `clothes/male_top_ninja.*` | Ninja outfit | `mindfront_f_ninja` (suits03_cc-by) | Mindfront | CC BY 4.0 |
+| `clothes/male_shoes_war_sandals.*` | Tall war sandals | `elvs_caesar_sandals1` (shoes02_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/female_top_knight.*` | Knight's armour | `matcreator_mc-skinsuit_2022` (suits02_cc0); `matcreator_mc-scifi-armor_jupiter7` (suits02_cc0) | MatCreator | CC0 1.0 |
+| `clothes/female_top_black_knight.*` | Black knight armour | `matcreator_mc-skinsuit_2022` (suits02_cc0); `matcreator_mc-scifi-armor_jupiter7` (suits02_cc0); own cape (`tools/free-clothes/costume.py`) | MatCreator; this project | CC0 1.0 |
+| `clothes/female_hair_knight_helmet.*` | Knight's helmet | `wesnoth_chainmail_hood` (single_ccby); own model (`tools/free-clothes/headwear.py`) | jaldmic; this project | CC BY 4.0 |
+| `clothes/female_top_spartan.*` | Spartan outfit | `toigo_shift_dress` (dress01_cc0); `matcreator_mc-scifi-armor_jupiter7` (suits02_cc0); own cape (`tools/free-clothes/costume.py`) | MRT (toigo); MatCreator; this project | CC0 1.0 |
+| `clothes/female_hair_spartan_helmet.*` | Crested Spartan helmet | own model (`tools/free-clothes/headwear.py`) | this project | own work |
+| `clothes/female_top_ninja.*` | Ninja outfit | `mindfront_f_ninja` (suits03_cc-by) | Mindfront | CC BY 4.0 |
+| `clothes/female_shoes_war_sandals.*` | Tall war sandals | `elvs_caesar_sandals1` (shoes02_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/male_hair_dark_helmet.*` | Dark horned helmet | `culturalibre_warrior_helmet_02` (hats04_cc-by) | culturalibre | CC BY 4.0 |
+| `clothes/female_hair_dragon_helmet.*` | Dragon scale helmet | `culturalibre_warrior_helmet` (hats02_cc0) | culturalibre | CC0 1.0 |
+| `clothes/male_top_king.*` | King's robe | `donitz_monk_robe` (suits02_cc0); own cape (`tools/free-clothes/costume.py`) | Donitz; this project | CC0 1.0 |
+| `clothes/male_hair_king_crown.*` | King's crown | `short04` (makehuman_system_assets_cc0); `beardviking` (single_cc0); `moustacheviking` (single_cc0); own model (`tools/free-clothes/headwear.py`) | MakeHuman team; Rehman Polanski; this project | CC0 1.0 |
+| `clothes/male_top_royal_guard.*` | Royal guard | `matcreator_mc-skinsuit_2022` (suits02_cc0); `matcreator_mc-scifi-armor_jupiter7` (suits02_cc0); `toigo_shift_dress` (dress01_cc0); own cape (`tools/free-clothes/costume.py`) | MatCreator; MRT (toigo); this project | CC0 1.0 |
+| `clothes/male_hair_chainmail_hood.*` | Chain mail hood | `wesnoth_chainmail_hood` (single_ccby) | jaldmic | CC BY 4.0 |
+| `clothes/male_top_viking_tunic.*` | Viking tunic | `rehmanpolanski_viking_tunic` (suits02_cc0) | Rehman Polanski | CC0 1.0 |
+| `clothes/male_bottom_viking_trousers.*` | Viking trousers | `rehmanpolanski_viking_pants` (suits02_cc0) | Rehman Polanski | CC0 1.0 |
+| `clothes/male_shoes_viking_boots.*` | Viking boots | `rehmanpolanski_viking_boots` (suits02_cc0) | Rehman Polanski | CC0 1.0 |
+| `clothes/male_hair_viking_helmet.*` | Horned helmet | `scalpviking` (single_cc0); `beardviking` (single_cc0); `moustacheviking` (single_cc0); own model (`tools/free-clothes/headwear.py`) | Rehman Polanski; this project | CC0 1.0 |
+| `clothes/male_top_wizard.*` | Wizard's robe | `donitz_monk_robe` (suits02_cc0) | Donitz | CC0 1.0 |
+| `clothes/male_hair_wizard_hat.*` | Wizard's hat | `short04` (makehuman_system_assets_cc0); `beardviking` (single_cc0); `moustacheviking` (single_cc0); own model (`tools/free-clothes/headwear.py`) | MakeHuman team; Rehman Polanski; this project | CC0 1.0 |
+| `clothes/male_top_monk.*` | Monk's robe | `donitz_monk_robe` (suits02_cc0) | Donitz | CC0 1.0 |
+| `clothes/male_hair_monk_hood.*` | Monk's hood | `donitz_monk_robe_hood` (suits02_cc0) | Donitz | CC0 1.0 |
+| `clothes/female_top_queen.*` | Queen's dress | `punkduck_medieval_dress` (dress03_cc-by); own cape (`tools/free-clothes/costume.py`) | punkduck; this project | CC BY 4.0 |
+| `clothes/female_hair_queen_crown.*` | Queen's crown | `toigo_blunt_bob_with_bangs` (hair01_cc0); `brass_circlet_crown` (single_ccby) | MRT (toigo); punkduck | CC0 1.0; CC BY 4.0 |
+| `clothes/female_top_princess.*` | Princess gown | `mindfront_f_dress_05` (dress03_cc-by); own cape (`tools/free-clothes/costume.py`) | Mindfront; this project | CC BY 4.0 |
+| `clothes/female_hair_princess_braid.*` | Side braid with circlet | `braid01` (makehuman_system_assets_cc0); `brass_circlet_crown` (single_ccby) | MakeHuman team; punkduck | CC0 1.0; CC BY 4.0 |
+| `clothes/female_top_viking_tunic.*` | Viking tunic | `rehmanpolanski_viking_tunic` (suits02_cc0) | Rehman Polanski | CC0 1.0 |
+| `clothes/female_bottom_viking_trousers.*` | Viking trousers | `rehmanpolanski_viking_pants` (suits02_cc0) | Rehman Polanski | CC0 1.0 |
+| `clothes/female_shoes_fur_boots.*` | Fur-lined boots | `punkduck_winter_boots` (shoes03_ccby) | punkduck | CC BY 3.0 |
+| `clothes/female_hair_viking_helmet.*` | Horned helmet | `long01` (makehuman_system_assets_cc0); own model (`tools/free-clothes/headwear.py`) | MakeHuman team; this project | CC0 1.0 |
+| `clothes/female_top_witch.*` | Witch's dress | `mindfront_f_dress_09` (dress03_cc-by); own cape (`tools/free-clothes/costume.py`) | Mindfront; this project | CC BY 4.0 |
+| `clothes/female_hair_witch_hat.*` | Witch's hat | `long01` (makehuman_system_assets_cc0); own model (`tools/free-clothes/headwear.py`) | MakeHuman team; this project | CC0 1.0 |
+| `clothes/female_top_goddess.*` | Goddess dress | `elvs_goddess_dress1` (dress02_cc-by) | elvaerwyn | CC BY 4.0 |
+| `clothes/female_hair_goddess_bun.*` | Updo with gold circlet | `elvs_reverse_french_braid_bun` (hair01_cc0); `brass_circlet_crown` (single_ccby) | Elvaerwyn; punkduck | CC BY 4.0 |
+| `clothes/female_shoes_gold_sandals.*` | Golden sandals | `elvs_caesar_sandals1` (shoes02_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/female_top_elf.*` | Elven dress | `elvs_goddess_dress5` (dress02_cc-by); own cape (`tools/free-clothes/costume.py`) | Elvaerwyn; this project | CC BY 4.0 |
+| `clothes/female_hair_elf_hair.*` | Long blonde hair with silver circlet | `long01` (makehuman_system_assets_cc0); `brass_circlet_crown` (single_ccby) | MakeHuman team; punkduck | CC0 1.0; CC BY 4.0 |
 <!-- free-clothes:end -->
 
 **What the build changed:** pictures taken out of the GLB and resized (base colour and normal map 1024 px JPEG, metallic/roughness 512 px

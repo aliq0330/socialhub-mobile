@@ -244,5 +244,5 @@ export function registryChanges(texts: Record<RegistryFile, string>, pkg: Checke
   };
 }
 
-/** The limit of the whole `assets/avatars` folder (RULES M.3, tested by the app): 30 MB since 2026-12-22 (the owner's request for 80 free clothes and hairs). */
-export const AVATAR_FOLDER_LIMIT = 30 * 1024 * 1024;
+/** The limit of the whole `assets/avatars` folder (RULES M.3, tested by the app): 44 MB since 2026-12-22 (the owner's requests: 80 free clothes and hairs, then the themed costumes). */
+export const AVATAR_FOLDER_LIMIT = 44 * 1024 * 1024;

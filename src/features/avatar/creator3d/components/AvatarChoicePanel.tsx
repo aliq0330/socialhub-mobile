@@ -6,11 +6,12 @@ import { useStyles, type Theme } from '@/core/theme';
 import { Chip, Segmented, Tabs, Text, TextField } from '@/shared/components';
 
 import { avatarClip } from '../engine/animations';
-import { clothesFor, withoutClothes } from '../engine/clothes';
+import { clothesFor, putOn, withoutClothes } from '../engine/clothes';
+import { costumesFor, isWearing, wearCostume, type CostumeDef } from '../engine/costumes';
 import { WINGS } from '../engine/wings';
 import { AVATAR_HEIGHT_CM } from '../engine/config';
 import { AVATAR_CLIPS, CLOTH_SLOTS, SEXES, type AvatarClipId, type AvatarCreatorConfig, type ClothId, type ClothSlot, type Sex, type WingId } from '../engine/types';
-import { clipLabel, clothLabel, clothSlotLabel, sexLabel, wingLabel } from '../labels';
+import { clipLabel, clothLabel, clothSlotLabel, costumeLabel, sexLabel, wingLabel } from '../labels';
 
 import { FacePanel } from './FacePanel';
 
@@ -62,11 +63,14 @@ export function AvatarChoicePanel({ config, onChange, onFocusFace, name, onNameC
 
   const pickCloth = (slot: ClothSlot, id: ClothId | null) => {
     onFocusFace?.(false);
-    const next: AvatarCreatorConfig = { ...config };
-    if (id === null) delete next[slot];
-    else next[slot] = id;
-    onChange(next);
+    onChange(putOn(config, slot, id));
   };
+  // a costume changes the whole outfit; tapping the worn one takes it off
+  const pickCostume = (costume: CostumeDef) => {
+    onFocusFace?.(false);
+    onChange(isWearing(config, costume) ? withoutClothes(config) : wearCostume(config, costume));
+  };
+  const costumes = costumesFor(config.sex);
   // the wings fit both bodies and stay when the body changes
   const pickWings = (id: WingId | null) => {
     onFocusFace?.(false);
@@ -120,6 +124,19 @@ export function AvatarChoicePanel({ config, onChange, onFocusFace, name, onNameC
           <Text variant="caption" tone="secondary">
             {t('avatarCreator.ui.chooseClothes')}
           </Text>
+          {costumes.length > 0 ? (
+            <View style={styles.group}>
+              <Text variant="captionStrong">{t('avatarCreator.ui.chooseCostume')}</Text>
+              <Text variant="caption" tone="secondary">
+                {t('avatarCreator.ui.costumeHint')}
+              </Text>
+              <View style={styles.chips}>
+                {costumes.map((c) => (
+                  <Chip key={c.id} label={costumeLabel(c.id)} selected={isWearing(config, c)} onPress={() => pickCostume(c)} />
+                ))}
+              </View>
+            </View>
+          ) : null}
           {slots.length === 0 ? (
             <Text variant="caption" tone="muted">
               {t('avatarCreator.ui.noClothes')}

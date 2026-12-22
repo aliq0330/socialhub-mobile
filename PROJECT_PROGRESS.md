@@ -1162,7 +1162,7 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Doğrulanmadı:** uygulamanın kendi Karakter ekranı (Expo web ya da telefon), Expo Go'da yükleme süresi ve kare hızı. Bilinen sınır: mont "üst" yuvasında, kazağın üstüne giyilemez (dış giyim yuvası yok); koşarken etek içi bir an görünüyor (koyu).
 
 ## 10cc. 80 ücretsiz kıyafet ve saç: her bedene 10 saç, 10 üst, 10 alt, 10 ayakkabı (2026-12-22, dal `claude/gracious-archimedes-ek3p6s`, sahibin isteği: "Kesinlikle hiçbir kredi harcamadan ücretsiz olanlardan ... erkek ve kadına ayrı ayrı 10 sac 10 üst 10 alt 10 ayakkabı ... hepsi cuk otursun ... yap ve göster")
-- **Durum:** 80 parça üretildi, kaydedildi, Karakter ekranında seçilebiliyor (`UI_ONLY`). PR açılmadı, `main`e girmedi, telefonda görülmedi. **Harcanan Meshy kredisi: 0.**
+- **Durum:** 80 parça üretildi, kaydedildi, Karakter ekranında seçilebiliyor (`UI_ONLY`). PR #132 sahibin onayıyla `main`e birleştirildi (2026-12-22, `041264d`; `main`de CI, Web ve Deploy yeşil, güncelleme yayında). Telefonda görülmedi. **Harcanan Meshy kredisi: 0.**
 - **Kaynak:** MakeHuman topluluğunun CC0 ve CC BY paketleri; her parçanın kaynağı, sahibi ve lisansı `assets/avatars/THIRD_PARTY.md` tablosunda. Kendi dosyasında AGPL yazan iki saç ve bir ayakkabı elendi, yerlerine başkası kondu. CC BY sahipleri uygulamada kıyafet listesinin altında anılıyor.
 - **Araç:** `tools/free-clothes/` (README'si var); depodaki kopya 80 parçayı bayt bayt aynı üretti. Kaynak paketler repoda yok.
 - **Kod:** saçlar için kesme resmi (`alpha`), uzun paçanın altındaki ayakkabının paçadan yukarısını çizmeme (`hem`), kimsenin giymediği resimleri ekran belleğinden bırakma (`textureUse.ts`; öncesinde denenen her giysi bellekte kalıyordu). Stüdyo içe aktarıcısı kimlikleri artık satır satır yazıyor.
@@ -1170,11 +1170,26 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1557/1557**; `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (329 uyarı). **Görsel:** her parça ve 20 kombin beş klipte; ayrıca web sürümünde gerçek Karakter ekranında tıklanarak giydirildi (iki beden, eski kazaklar ve montla birlikte), konsolda hata yok.
 - **Doğrulanmadı:** telefon / Expo Go (sıkıştırılmış ağlar ve kesme resimleri dahil), kalabalık odada kare hızı, ilk güncellemenin indirme süresi, "CC BY" yazıp sürüm belirtmeyen dosyaların sürümü. **Bilinen sınırlar:** etek otururken bacakla gerilir, uzun saç sallanmaz, kısa kolda kol çok açılınca koltuk altında ince ten izi görülebilir.
 
+## 10cd. Temalı kostümler: 9 erkek, 10 kadın (2026-12-22, dal `claude/gracious-archimedes-ek3p6s`, sahibin isteği: "Kesinlikle hiçbir kredi harcamadan ücretsiz olanlardan ortaçağ temalı şövalye temalı kral temalı yada farklı temalara ait kadın ve erkek kostümleri buna uygun saç veya başlık yada miğfer bul ve bunları da yapmaya başla")
+- **Durum:** `UI_ONLY`. 19 kostüm (43 yeni parça) Karakter ekranının Kıyafet sekmesinde tek dokunuşla giyiliyor. PR açılmadı; sahibin görsel onayı bekleniyor. **Harcanan Meshy kredisi: 0.**
+- **Erkek:** şövalye, kara şövalye, kral, kraliyet muhafızı, viking, Spartalı, büyücü, keşiş, gölge ninja. **Kadın:** şövalye, kara şövalye, kraliçe, prenses, viking, Spartalı, cadı, tanrıça, elf prensesi, gölge ninja.
+- **Kod:** `engine/costumes.ts` (kostüm = kayıtlı parçaların listesi), `ClothDef.covers` + `putOn` (zırh, cübbe, uzun elbise tek parça; alt ya da ayakkabı seçilince çıkar), panelde "Kostüm" bölümü, iki dilde metin.
+- **Lisans:** dosyasının içinde AGPL yazan yedi kaynak kullanılmadı (tapınakçı, Korint, boynuzlu miğfer, büyücü ve cadı şapkası, bir tunik, bir sandalet). Miğferler, şapkalar, kral tacı ve pelerinler projenin kendi modeli (`tools/free-clothes/headwear.py`, `costume.py`). Kalan her kaynak `THIRD_PARTY.md` tablosunda; CC BY sahipleri uygulamada anılıyor.
+- **Boyut:** 14,1 MB eklendi; `assets/avatars` 42,3 MB, sınır 30 → **44 MB**.
+- **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1561/1561**; `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (372 uyarı); **Görsel:** her kostüm dururken ve koşarken çizildi; web sürümünde gerçek Karakter ekranında 7 kostüm tıklanarak giydirildi, konsolda hata yok.
+- **Doğrulanmadı:** telefon / Expo Go, kalabalık odada kare hızı, ilk güncellemenin indirme süresi. **Bilinen sınırlar:** kumaş fiziği yok; tam koşuda topuk pelerinden ya da etek ucundan çıkabilir, derin oturuşta cübbe gerilir.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (otuzuncu kayıt)
+- **Görev:** 19 temalı kostüm (bölüm 10cd); PR #132'nin birleşmesi kaydedildi.
+- **Önemli dosyalar:** `src/features/avatar/creator3d/{engine/costumes.ts,engine/clothes.ts,engine/config.ts,components/AvatarChoicePanel.tsx,__tests__/avatars.test.ts}`, `assets/avatars/clothes/*`, `tools/free-clothes/{costumes,costume,headwear,cmake,sets,register}.py`, `tools/garment-studio/src/import/registry.ts`, `RULES.md` M.3/M.5.
+- **Son durum:** `npx tsc --noEmit` temiz; `npm test` **1561/1561**; `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (372 uyarı); **telefonda denenmedi, PR açılmadı.**
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (yirmi dokuzuncu kayıt)
 - **Görev:** 80 ücretsiz kıyafet ve saç (bölüm 10cc).
 - **Önemli dosyalar:** `assets/avatars/clothes/*`, `assets/avatars/THIRD_PARTY.md`, `tools/free-clothes/*`, `src/features/avatar/creator3d/{engine/types.ts,engine/clothes.ts,runtime/avatarAssets.ts,runtime/avatarRig.ts,runtime/bodyMask.ts,runtime/textureUse.ts,components/AvatarChoicePanel.tsx,__tests__/avatars.test.ts}`, çeviriler, `tools/garment-studio/src/import/registry.ts`, `RULES.md` M.3/M.5, `docs/AVATAR-CREATOR.md`.
-- **Son durum:** `tsc` temiz; `npm test` 1557/1557; `studio:check` 31/31; `i18n:check` 63/63; lint 0 hata; masaüstü Chromium'da gerçek Karakter ekranında denendi; **telefonda denenmedi, PR açılmadı.**
+- **Son durum:** `tsc` temiz; `npm test` 1557/1557; `studio:check` 31/31; `i18n:check` 63/63; lint 0 hata; masaüstü Chromium'da gerçek Karakter ekranında denendi; **telefonda denenmedi.** *(Sonradan: PR #132 birleştirildi, `041264d`; CI, Web, Deploy yeşil.)*
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi sekizinci kayıt)

@@ -473,6 +473,231 @@ export const CLOTH_FILES: Readonly<Record<ClothId, ClothFiles>> = {
     normal: require('../../../../../assets/avatars/clothes/male_hair_slicked_normal.jpg'),
     alpha: require('../../../../../assets/avatars/clothes/male_hair_slicked_alpha.png'),
   },
+  male_top_knight: {
+    mesh: require('../../../../../assets/avatars/clothes/male_top_knight.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_top_knight_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_top_knight_normal.jpg'),
+  },
+  male_top_black_knight: {
+    mesh: require('../../../../../assets/avatars/clothes/male_top_black_knight.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_top_black_knight_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_top_black_knight_normal.jpg'),
+  },
+  male_hair_knight_helmet: {
+    mesh: require('../../../../../assets/avatars/clothes/male_hair_knight_helmet.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_hair_knight_helmet_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_hair_knight_helmet_normal.jpg'),
+  },
+  male_top_spartan: {
+    mesh: require('../../../../../assets/avatars/clothes/male_top_spartan.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_top_spartan_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_top_spartan_normal.jpg'),
+  },
+  male_hair_spartan_helmet: {
+    mesh: require('../../../../../assets/avatars/clothes/male_hair_spartan_helmet.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_hair_spartan_helmet_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_hair_spartan_helmet_normal.jpg'),
+    alpha: require('../../../../../assets/avatars/clothes/male_hair_spartan_helmet_alpha.png'),
+  },
+  male_top_ninja: {
+    mesh: require('../../../../../assets/avatars/clothes/male_top_ninja.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_top_ninja_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_top_ninja_normal.jpg'),
+  },
+  male_shoes_war_sandals: {
+    mesh: require('../../../../../assets/avatars/clothes/male_shoes_war_sandals.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_shoes_war_sandals_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_shoes_war_sandals_normal.jpg'),
+  },
+  female_top_knight: {
+    mesh: require('../../../../../assets/avatars/clothes/female_top_knight.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_top_knight_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_top_knight_normal.jpg'),
+  },
+  female_top_black_knight: {
+    mesh: require('../../../../../assets/avatars/clothes/female_top_black_knight.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_top_black_knight_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_top_black_knight_normal.jpg'),
+  },
+  female_hair_knight_helmet: {
+    mesh: require('../../../../../assets/avatars/clothes/female_hair_knight_helmet.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_hair_knight_helmet_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_hair_knight_helmet_normal.jpg'),
+  },
+  female_top_spartan: {
+    mesh: require('../../../../../assets/avatars/clothes/female_top_spartan.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_top_spartan_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_top_spartan_normal.jpg'),
+  },
+  female_hair_spartan_helmet: {
+    mesh: require('../../../../../assets/avatars/clothes/female_hair_spartan_helmet.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_hair_spartan_helmet_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_hair_spartan_helmet_normal.jpg'),
+    alpha: require('../../../../../assets/avatars/clothes/female_hair_spartan_helmet_alpha.png'),
+  },
+  female_top_ninja: {
+    mesh: require('../../../../../assets/avatars/clothes/female_top_ninja.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_top_ninja_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_top_ninja_normal.jpg'),
+  },
+  female_shoes_war_sandals: {
+    mesh: require('../../../../../assets/avatars/clothes/female_shoes_war_sandals.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_shoes_war_sandals_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_shoes_war_sandals_normal.jpg'),
+  },
+  male_hair_dark_helmet: {
+    mesh: require('../../../../../assets/avatars/clothes/male_hair_dark_helmet.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_hair_dark_helmet_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_hair_dark_helmet_normal.jpg'),
+  },
+  female_hair_dragon_helmet: {
+    mesh: require('../../../../../assets/avatars/clothes/female_hair_dragon_helmet.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_hair_dragon_helmet_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_hair_dragon_helmet_normal.jpg'),
+  },
+  male_top_king: {
+    mesh: require('../../../../../assets/avatars/clothes/male_top_king.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_top_king_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_top_king_normal.jpg'),
+  },
+  male_hair_king_crown: {
+    mesh: require('../../../../../assets/avatars/clothes/male_hair_king_crown.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_hair_king_crown_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_hair_king_crown_normal.jpg'),
+    alpha: require('../../../../../assets/avatars/clothes/male_hair_king_crown_alpha.png'),
+  },
+  male_top_royal_guard: {
+    mesh: require('../../../../../assets/avatars/clothes/male_top_royal_guard.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_top_royal_guard_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_top_royal_guard_normal.jpg'),
+  },
+  male_hair_chainmail_hood: {
+    mesh: require('../../../../../assets/avatars/clothes/male_hair_chainmail_hood.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_hair_chainmail_hood_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_hair_chainmail_hood_normal.jpg'),
+  },
+  male_top_viking_tunic: {
+    mesh: require('../../../../../assets/avatars/clothes/male_top_viking_tunic.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_top_viking_tunic_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_top_viking_tunic_normal.jpg'),
+  },
+  male_bottom_viking_trousers: {
+    mesh: require('../../../../../assets/avatars/clothes/male_bottom_viking_trousers.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_bottom_viking_trousers_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_bottom_viking_trousers_normal.jpg'),
+  },
+  male_shoes_viking_boots: {
+    mesh: require('../../../../../assets/avatars/clothes/male_shoes_viking_boots.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_shoes_viking_boots_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_shoes_viking_boots_normal.jpg'),
+  },
+  male_hair_viking_helmet: {
+    mesh: require('../../../../../assets/avatars/clothes/male_hair_viking_helmet.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_hair_viking_helmet_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_hair_viking_helmet_normal.jpg'),
+    alpha: require('../../../../../assets/avatars/clothes/male_hair_viking_helmet_alpha.png'),
+  },
+  male_top_wizard: {
+    mesh: require('../../../../../assets/avatars/clothes/male_top_wizard.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_top_wizard_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_top_wizard_normal.jpg'),
+  },
+  male_hair_wizard_hat: {
+    mesh: require('../../../../../assets/avatars/clothes/male_hair_wizard_hat.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_hair_wizard_hat_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_hair_wizard_hat_normal.jpg'),
+    alpha: require('../../../../../assets/avatars/clothes/male_hair_wizard_hat_alpha.png'),
+  },
+  male_top_monk: {
+    mesh: require('../../../../../assets/avatars/clothes/male_top_monk.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_top_monk_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_top_monk_normal.jpg'),
+  },
+  male_hair_monk_hood: {
+    mesh: require('../../../../../assets/avatars/clothes/male_hair_monk_hood.glb'),
+    base: require('../../../../../assets/avatars/clothes/male_hair_monk_hood_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/male_hair_monk_hood_normal.jpg'),
+  },
+  female_top_queen: {
+    mesh: require('../../../../../assets/avatars/clothes/female_top_queen.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_top_queen_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_top_queen_normal.jpg'),
+  },
+  female_hair_queen_crown: {
+    mesh: require('../../../../../assets/avatars/clothes/female_hair_queen_crown.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_hair_queen_crown_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_hair_queen_crown_normal.jpg'),
+    alpha: require('../../../../../assets/avatars/clothes/female_hair_queen_crown_alpha.png'),
+  },
+  female_top_princess: {
+    mesh: require('../../../../../assets/avatars/clothes/female_top_princess.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_top_princess_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_top_princess_normal.jpg'),
+    alpha: require('../../../../../assets/avatars/clothes/female_top_princess_alpha.png'),
+  },
+  female_hair_princess_braid: {
+    mesh: require('../../../../../assets/avatars/clothes/female_hair_princess_braid.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_hair_princess_braid_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_hair_princess_braid_normal.jpg'),
+  },
+  female_top_viking_tunic: {
+    mesh: require('../../../../../assets/avatars/clothes/female_top_viking_tunic.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_top_viking_tunic_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_top_viking_tunic_normal.jpg'),
+  },
+  female_bottom_viking_trousers: {
+    mesh: require('../../../../../assets/avatars/clothes/female_bottom_viking_trousers.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_bottom_viking_trousers_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_bottom_viking_trousers_normal.jpg'),
+  },
+  female_shoes_fur_boots: {
+    mesh: require('../../../../../assets/avatars/clothes/female_shoes_fur_boots.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_shoes_fur_boots_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_shoes_fur_boots_normal.jpg'),
+  },
+  female_hair_viking_helmet: {
+    mesh: require('../../../../../assets/avatars/clothes/female_hair_viking_helmet.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_hair_viking_helmet_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_hair_viking_helmet_normal.jpg'),
+    alpha: require('../../../../../assets/avatars/clothes/female_hair_viking_helmet_alpha.png'),
+  },
+  female_top_witch: {
+    mesh: require('../../../../../assets/avatars/clothes/female_top_witch.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_top_witch_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_top_witch_normal.jpg'),
+  },
+  female_hair_witch_hat: {
+    mesh: require('../../../../../assets/avatars/clothes/female_hair_witch_hat.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_hair_witch_hat_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_hair_witch_hat_normal.jpg'),
+    alpha: require('../../../../../assets/avatars/clothes/female_hair_witch_hat_alpha.png'),
+  },
+  female_top_goddess: {
+    mesh: require('../../../../../assets/avatars/clothes/female_top_goddess.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_top_goddess_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_top_goddess_normal.jpg'),
+  },
+  female_hair_goddess_bun: {
+    mesh: require('../../../../../assets/avatars/clothes/female_hair_goddess_bun.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_hair_goddess_bun_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_hair_goddess_bun_normal.jpg'),
+  },
+  female_shoes_gold_sandals: {
+    mesh: require('../../../../../assets/avatars/clothes/female_shoes_gold_sandals.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_shoes_gold_sandals_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_shoes_gold_sandals_normal.jpg'),
+  },
+  female_top_elf: {
+    mesh: require('../../../../../assets/avatars/clothes/female_top_elf.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_top_elf_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_top_elf_normal.jpg'),
+  },
+  female_hair_elf_hair: {
+    mesh: require('../../../../../assets/avatars/clothes/female_hair_elf_hair.glb'),
+    base: require('../../../../../assets/avatars/clothes/female_hair_elf_hair_base.jpg'),
+    normal: require('../../../../../assets/avatars/clothes/female_hair_elf_hair_normal.jpg'),
+    alpha: require('../../../../../assets/avatars/clothes/female_hair_elf_hair_alpha.png'),
+  },
 };
 
 /** The files of one pair of wings: the skinned mesh with its own small rig and its three pictures. */

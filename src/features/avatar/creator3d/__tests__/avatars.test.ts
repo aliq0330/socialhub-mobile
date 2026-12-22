@@ -5,8 +5,9 @@ import { describe, it } from 'node:test';
 
 import { rawMessage } from '../../../../core/i18n/translate.ts';
 import { IDLE_CLIP, avatarClip, isAvatarClip } from '../engine/animations.ts';
-import { CLOTHES, clothesFor, isClothFor, slotOf, withoutClothes, wornClothes } from '../engine/clothes.ts';
+import { CLOTHES, clothesFor, coveredBy, isClothFor, putOn, slotOf, withoutClothes, wornClothes, type ClothDef } from '../engine/clothes.ts';
 import { AVATAR_HEIGHT_CM, CREATOR_CONFIG_MAX_BYTES, createDefaultCreatorConfig, creatorConfigBytes, creatorConfigsEqual, normalizeCreatorConfig, serializeCreatorConfig } from '../engine/config.ts';
+import { COSTUMES, costumesFor, isWearing, wearCostume } from '../engine/costumes.ts';
 import { AVATAR_CLIPS, CLOTH_IDS, CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, SEXES, WING_IDS, type ClothSlot } from '../engine/types.ts';
 import { DEFAULT_GARMENT_LOOK, decodeBase64, encodeBase64, indexBelow, maskBodyIndex, maskBodyIndexAll, readBodyMask, readGarmentLook } from '../runtime/bodyMask.ts';
 import { holdTextures } from '../runtime/textureUse.ts';
@@ -144,6 +145,44 @@ describe('the clothes: a garment belongs to one body', () => {
   });
 });
 
+describe('one-piece garments and costumes', () => {
+  const man = createDefaultCreatorConfig('male', 'a');
+  it('a robe takes the trousers off, trousers take the robe off, and what it does not cover stays', () => {
+    const dressed = { ...man, top: 'male_top_white_tee' as const, bottom: 'male_bottom_blue_jeans' as const, shoes: 'male_shoes_brown_boots' as const };
+    const robed = putOn(dressed, 'top', 'male_top_king');
+    assert.deepEqual([robed.top, robed.bottom, robed.shoes], ['male_top_king', undefined, 'male_shoes_brown_boots']);
+    assert.ok(!('bottom' in robed));
+    const again = putOn(robed, 'bottom', 'male_bottom_blue_jeans');
+    assert.deepEqual([again.top, again.bottom, again.shoes], [undefined, 'male_bottom_blue_jeans', 'male_shoes_brown_boots']);
+    assert.equal(putOn(robed, 'top', null).top, undefined);
+    assert.equal(putOn(robed, 'top', 'male_top_white_tee').top, 'male_top_white_tee');
+  });
+  it('a stored look that names both keeps the one-piece garment only, wherever it is read', () => {
+    const both = { sex: 'male', top: 'male_top_knight', bottom: 'male_bottom_blue_jeans', shoes: 'male_shoes_brown_boots', hair: 'male_hair_knight_helmet' };
+    const read = normalizeCreatorConfig(both);
+    assert.deepEqual([read.top, read.bottom, read.shoes, read.hair], ['male_top_knight', undefined, undefined, 'male_hair_knight_helmet']);
+    assert.deepEqual(wornClothes(both as never), ['male_top_knight', 'male_hair_knight_helmet']);
+  });
+  it('only a top covers other slots, and never its own', () => {
+    for (const c of CLOTHES) if (c.covers) assert.ok(c.slot === 'top' && c.covers.length > 0 && !c.covers.includes('top'), c.id);
+  });
+  it('each body has at least eight costumes of its own garments; putting one on is exactly that look, and it survives saving', () => {
+    assert.equal(new Set(COSTUMES.map((c) => c.id)).size, COSTUMES.length);
+    for (const sex of SEXES) assert.ok(costumesFor(sex).length >= 8, sex);
+    for (const c of COSTUMES) {
+      const before = { ...createDefaultCreatorConfig(c.sex, 'a'), wings: 'celestial' as const, ...(c.sex === 'male' ? { bottom: 'male_bottom_blue_jeans' as const, hair: 'male_hair_quiff' as const } : { bottom: 'female_bottom_denim_skirt' as const, hair: 'female_hair_ponytail' as const }) };
+      for (const slot of CLOTH_SLOTS) if (c.wear[slot]) assert.ok(isClothFor(c.wear[slot], c.sex, slot), `${c.id}: ${slot}`);
+      for (const slot of coveredBy(c.wear.top)) assert.equal(c.wear[slot], undefined, `${c.id} wears something under its one-piece garment`);
+      const on = wearCostume(before, c);
+      assert.ok(isWearing(on, c) && !isWearing(before, c), c.id);
+      assert.equal(on.wings, 'celestial');
+      assert.ok(isWearing(normalizeCreatorConfig(serializeCreatorConfig(on)), c), `${c.id} after saving`);
+      assert.ok(creatorConfigBytes(on) < 400);
+      for (const lang of ['en', 'tr'] as const) assert.ok(rawMessage(lang, `avatarCreator.costume.${c.id}`), `${lang} missing: ${c.id}`);
+    }
+  });
+});
+
 describe('texts: every animation has English and Turkish text', () => {
   it('clips and sexes', () => {
     for (const clip of AVATAR_CLIPS) {
@@ -163,11 +202,11 @@ describe('texts: every animation has English and Turkish text', () => {
 
 describe('the avatar files (assets/avatars)', () => {
   const files = ['male.glb', 'female.glb', 'clips.glb', 'male_base.jpg', 'male_normal.jpg', 'male_mr.jpg', 'female_base.jpg', 'female_normal.jpg', 'female_mr.jpg', 'info.json'];
-  it('are all there, and a phone can carry them (the whole folder stays under 30 MB: 8.5 MB before the 80 free clothes and hairs of 2026-12-22 (about 20 MB, the owner\'s request))', () => {
+  it('are all there, and a phone can carry them (the whole folder stays under 44 MB: 8.5 MB before the 80 free clothes and hairs of 2026-12-22 (about 20 MB), 30 MB before the themed costumes of the same day (about 14 MB), both the owner\'s request)', () => {
     for (const f of files) assert.ok(existsSync(join(AVATARS, f)), f);
     const sizeOf = (p: string): number => (statSync(p).isDirectory() ? readdirSync(p).reduce((sum, f) => sum + sizeOf(join(p, f)), 0) : statSync(p).size);
     const total = sizeOf(AVATARS);
-    assert.ok(total < 30 * 1024 * 1024, `${total} bytes`);
+    assert.ok(total < 44 * 1024 * 1024, `${total} bytes`);
   });
   it('each body is one skinned mesh on the 52-joint Mixamo skeleton, without pictures or animations inside (React Native cannot decode them)', () => {
     for (const sex of SEXES) {
@@ -209,16 +248,24 @@ describe('the avatar files (assets/avatars)', () => {
 /**
  * Where each slot's garment may lie on the 1.9 m model (file units). A top: from the hips (a coat: the upper thigh, y 0.75) to the neck, sleeves ending at the wrist,
  * not over the hand (the woman's wrist is at x = 0.70, the man's at 0.72 with the hand from 0.74). A bottom: from the waist (a high-waisted skirt: y 1.32) down to
- * the ankle, not below the sole. Shoes: round the feet. Hair: on the head; long hair falls to the hips at most.
+ * the ankle, not below the sole. Shoes: round the feet, high boots and laced sandals up to the knee. Hair (and helmets, hats and crowns): on the head, horns and
+ * pointed hats up to y 2.2; long hair falls to the hips at most. A one-piece garment (`covers`) may also go where the slots it covers go.
  */
 const SLOT_RANGE: Record<ClothSlot, (sex: 'male' | 'female') => { minY: number; maxY: number; maxX: number }> = {
   top: (sex) => ({ minY: 0.75, maxY: 1.7, maxX: sex === 'male' ? 0.725 : 0.7 }),
   bottom: () => ({ minY: 0.02, maxY: 1.33, maxX: 0.36 }),
-  shoes: () => ({ minY: -0.02, maxY: 0.3, maxX: 0.3 }),
-  hair: () => ({ minY: 0.9, maxY: 1.98, maxX: 0.32 }),
+  shoes: () => ({ minY: -0.02, maxY: 0.75, maxX: 0.3 }),
+  hair: () => ({ minY: 0.9, maxY: 2.2, maxX: 0.32 }),
 };
 /** The share of the body's triangles a garment of each slot may hide. */
-const HIDDEN_SHARE: Record<ClothSlot, [number, number]> = { top: [0.1, 0.5], bottom: [0.05, 0.5], shoes: [0.005, 0.15], hair: [0, 0.15] };
+/** A one-piece garment reaches from the soles (or its hem) to the neck; one that also covers the hair has a hood, and that suit has gloves over the palm. */
+const rangeOf = (c: ClothDef) => {
+  const own = SLOT_RANGE[c.slot](c.sex);
+  if (!c.covers) return own;
+  const hooded = c.covers.includes('hair');
+  return { minY: -0.04, maxY: hooded ? 1.95 : own.maxY, maxX: hooded ? 0.83 : own.maxX };
+};
+const HIDDEN_SHARE: Record<ClothSlot, [number, number]> = { top: [0.1, 0.5], bottom: [0.05, 0.5], shoes: [0.005, 0.2], hair: [0, 0.15] };
 
 describe('the garments (assets/avatars/clothes)', () => {
   /** Reads a vertex attribute of the first primitive (tightly packed, as the tool writes it). */
@@ -322,7 +369,7 @@ describe('the garments (assets/avatars/clothes)', () => {
       assert.ok(kept, c.id);
       const hidden = triangles - kept!.length / 3;
       // a top hides part of the torso, a bottom part of the legs, shoes the feet, hair part of the scalp: never most of the body
-      const [lo, hi] = HIDDEN_SHARE[c.slot];
+      const [lo, hi] = c.covers ? [0.2, 0.9] : HIDDEN_SHARE[c.slot];
       assert.ok(hidden >= triangles * lo && hidden < triangles * hi, `${c.id}: ${hidden} of ${triangles} hidden`);
     }
   });
@@ -348,7 +395,7 @@ describe('the garments (assets/avatars/clothes)', () => {
         maxY = Math.max(maxY, p.values[i * 3 + 1]!);
         maxX = Math.max(maxX, Math.abs(p.values[i * 3]!));
       }
-      const r = SLOT_RANGE[c.slot](c.sex);
+      const r = rangeOf(c);
       assert.ok(minY > r.minY && maxY < r.maxY && maxX < r.maxX, `${c.id}: y ${minY}..${maxY}, |x| <= ${maxX}`);
     }
   });
