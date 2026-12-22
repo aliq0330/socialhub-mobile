@@ -4,40 +4,14 @@ import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { formatDateTime, formatRelative, useT } from '@/core/i18n';
-import { Badge, Button, Card, EmptyState, ErrorState, ListItem, LoadingState, Screen, Text } from '@/shared/components';
+import { Badge, Button, Card, ErrorState, ListItem, LoadingState, Screen, Text } from '@/shared/components';
 
 import { AdminGate } from '../../components/AdminGate';
-import { MoreButton, PersonLine, TextPrompt, byLine } from '../../components/Bits';
+import { PersonLine, TextPrompt, byLine } from '../../components/Bits';
 import { useModerationLabels } from '../../components/labels';
 import { REASON_MAX, REASON_MIN } from '../../domain/policy';
-import { useAdminRoom, useAdminRooms, useCloseRoom } from '../../hooks/useAdmin';
+import { useAdminRoom, useCloseRoom } from '../../hooks/useAdmin';
 import { personLabel } from '../../services/mappers';
-
-function Rooms() {
-  const t = useT();
-  const q = useAdminRooms();
-  const rows = q.data?.pages.flat() ?? [];
-  if (q.isPending) return <Screen><LoadingState layout="list" count={5} /></Screen>;
-  if (q.isError) return <Screen><ErrorState message={q.error.message} onRetry={() => void q.refetch()} /></Screen>;
-  return (
-    <Screen refreshing={q.isRefetching && !q.isFetchingNextPage} onRefresh={() => void q.refetch()} subtitle={t('moderation.admin.rooms.subtitle')}>
-      {rows.length === 0 ? <EmptyState icon="cube-outline" title={t('moderation.admin.rooms.empty')} /> : (
-        <Card padded={false}>
-          {rows.map((r) => (
-            <ListItem
-              key={r.id}
-              title={r.name}
-              subtitle={`${personLabel(r.host)} · ${t('moderation.admin.rooms.counts', { people: r.participants, capacity: r.maxCapacity, mods: r.moderators, bans: r.bans })}`}
-              trailing={r.openReports > 0 ? <Badge label={String(r.openReports)} tone="warning" icon="flag-outline" /> : r.status === 'locked' ? <Badge label={t('common.shared.locked')} /> : undefined}
-              onPress={() => router.push(ROUTES.adminRoom(r.id))}
-            />
-          ))}
-        </Card>
-      )}
-      <MoreButton visible={!!q.hasNextPage} loading={q.isFetchingNextPage} onPress={() => void q.fetchNextPage()} />
-    </Screen>
-  );
-}
 
 function RoomDetail({ roomId }: { roomId: string }) {
   const t = useT();
@@ -97,11 +71,6 @@ function RoomDetail({ roomId }: { roomId: string }) {
       />
     </Screen>
   );
-}
-
-/** Live virtual rooms with their people, moderators, bans and open reports. */
-export function AdminRoomsScreen() {
-  return <AdminGate>{() => <Rooms />}</AdminGate>;
 }
 
 /** One room: who is in it, bans, moderation history; staff can close it (everyone is moved out, a live event ends). */

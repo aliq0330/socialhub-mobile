@@ -10,6 +10,7 @@ export function useModerationLabels() {
     kind: (k: ReportTargetKind) => td(`moderation.kind.${k}`, k),
     status: (s: ReportStatus) => td(`moderation.status.${s}`, s),
     restriction: (k: RestrictionKind) => td(`moderation.restriction.${k}`, k),
+    restrictionName: (k: RestrictionKind) => td(`moderation.restrictionName.${k}`, k),
     restrictionHint: (k: RestrictionKind) => td(`moderation.restrictionHint.${k}`, ''),
     userStatus: (s: UserStatus) => td(`moderation.userStatus.${s}`, s),
     role: (r: StaffRole) => td(`moderation.role.${r}`, r),

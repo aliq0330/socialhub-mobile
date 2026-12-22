@@ -37,6 +37,16 @@ export function formatTime(value: Date | string | number, language?: Language, t
   return new Intl.DateTimeFormat(locale(language), { hour: 'numeric', minute: '2-digit', ...(timeZone ? { timeZone } : {}) }).format(new Date(value));
 }
 
+/** "Today", "Yesterday", the weekday within a week, else the day and month. */
+export function formatDayLabel(value: string | number | Date, now: Date = new Date(), language?: Language): string {
+  const lang = language ?? getActiveLanguage();
+  const then = new Date(value);
+  const days = Math.round((new Date(now.toDateString()).getTime() - new Date(then.toDateString()).getTime()) / 86_400_000);
+  if (days <= 0) return translateIn(lang, 'common.time.today');
+  if (days === 1) return translateIn(lang, 'common.time.yesterday');
+  return formatDate(then, days < 7 ? 'weekdayLong' : 'dayMonth', lang);
+}
+
 export function formatDateTime(value: Date | string | number, language?: Language, timeZone?: string): string {
   return `${formatDate(value, 'medium', language, timeZone)}, ${formatTime(value, language, timeZone)}`;
 }

@@ -3,16 +3,17 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { formatDateTime, formatNumber, formatRelative, useT } from '@/core/i18n';
-import { ActionMenu, Badge, Button, Card, ErrorState, ListItem, LoadingState, Notice, Screen, Sheet, Text, TextField } from '@/shared/components';
+import { formatDateTime, formatDayLabel, formatNumber, formatRelative, useT } from '@/core/i18n';
+import { ActionMenu, Avatar, Badge, Button, Card, ErrorState, ListGroup, ListItem, ListRow, LoadingState, Notice, Screen, Sheet, StatCell, Text, TextField } from '@/shared/components';
 
 import { AdminGate } from '../../components/AdminGate';
-import { MoreButton, PersonLine, TextPrompt, byLine } from '../../components/Bits';
-import { statusTone, useModerationLabels } from '../../components/labels';
+import { MoreButton, TextPrompt, byLine } from '../../components/Bits';
+import { useModerationLabels } from '../../components/labels';
 import { RestrictSheet } from '../../components/RestrictSheet';
-import { ADJUST_REASON_MAX, ADJUST_REASON_MIN, REASON_MAX, REASON_MIN } from '../../domain/policy';
-import { newAdjustKey, useAdjustCoins, useAdminUser, useRevokeRestriction, useSetStaffRole, useWalletTxs } from '../../hooks/useAdmin';
-import type { Restriction, StaffRole } from '../../types';
+import { ADJUST_REASON_MAX, ADJUST_REASON_MIN, REASON_MAX, REASON_MIN, staffRank } from '../../domain/policy';
+import { newAdjustKey, useAdjustCoins, useAdminUser, useRevokeRestriction, useSetReportStatus, useSetStaffRole, useWalletTxs } from '../../hooks/useAdmin';
+import { personLabel } from '../../services/mappers';
+import type { Restriction, RestrictionKind, StaffRole } from '../../types';
 
 function AdjustSheet({ visible, onClose, userId }: { visible: boolean; onClose: () => void; userId: string }) {
   const t = useT();
@@ -69,13 +70,14 @@ function Transactions({ userId }: { userId: string }) {
   );
 }
 
-function Detail({ role, userId, reportId }: { role: StaffRole; userId: string; reportId: string | null }) {
+function Detail({ role, userId, reportId, note }: { role: StaffRole; userId: string; reportId: string | null; note: string }) {
   const t = useT();
   const labels = useModerationLabels();
   const q = useAdminUser(userId);
   const revoke = useRevokeRestriction();
   const setRole = useSetStaffRole();
-  const [restricting, setRestricting] = useState(false);
+  const setStatus = useSetReportStatus();
+  const [restricting, setRestricting] = useState<RestrictionKind | null>(null);
   const [revoking, setRevoking] = useState<Restriction | null>(null);
   const [roleMenu, setRoleMenu] = useState(false);
   const [adjusting, setAdjusting] = useState(false);
@@ -83,14 +85,73 @@ function Detail({ role, userId, reportId }: { role: StaffRole; userId: string; r
   if (q.isPending) return <Screen><LoadingState layout="list" count={4} /></Screen>;
   if (q.isError) return <Screen><ErrorState message={q.error.message} onRetry={() => void q.refetch()} /></Screen>;
   const u = q.data;
+  const acts = staffRank(role) >= staffRank('moderator');
+  const canAct = acts && staffRank(u.staffRole) < staffRank(role);
+  const name = personLabel(u.person);
+  const handle = u.person.username ? `@${u.person.username}` : '';
   return (
-    <Screen refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
-      <Card padded={false}>
-        <PersonLine person={u.person} trailing={<Badge label={labels.userStatus(u.status)} tone={u.status === 'active' ? 'live' : u.status === 'suspended' ? 'danger' : 'warning'} />} />
+    <Screen gap={12} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Avatar name={name} uri={u.person.avatarUrl} userId={u.person.id} size={64} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="subheading" numberOfLines={1} style={{ fontSize: 18 }}>{name}</Text>
+            <Text variant="caption" tone="secondary" numberOfLines={2}>{t('moderation.admin.user.handleJoined', { handle, when: formatRelative(u.createdAt) })}</Text>
+          </View>
+          <Badge label={labels.userStatus(u.status)} tone={u.status === 'active' ? 'live' : u.status === 'suspended' ? 'danger' : 'warning'} />
+        </View>
       </Card>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <StatCell value={formatNumber(u.reportsAgainst.length)} label={t('moderation.admin.user.statReports')} />
+        <StatCell value={formatNumber(u.restrictions.length)} label={t('moderation.admin.user.statRestrictions')} />
+        <StatCell value={formatNumber(u.friends)} label={t('moderation.admin.user.statFriends')} />
+      </View>
+
+      {u.reportsAgainst.length > 0 ? (
+        <ListGroup title={t('moderation.admin.nav.reports')}>
+          {u.reportsAgainst.map((r) => (
+            <ListRow key={r.id} icon="flag" title={t('moderation.myReports.title', { kind: labels.reason(r.reasonId) })} subtitle={formatDayLabel(r.createdAt)}
+              onPress={() => router.push(ROUTES.adminReport(r.id))} />
+          ))}
+        </ListGroup>
+      ) : null}
+
+      {canAct ? (
+        <ListGroup title={t('moderation.admin.user.operations')}>
+          <ListRow icon="messages" title={t('moderation.admin.user.limitMessages')} onPress={() => setRestricting('chat')} />
+          <ListRow icon="cube-outline" title={t('moderation.admin.user.removeFromRooms')} onPress={() => setRestricting('room')} />
+          <ListRow icon="lock" title={t('moderation.admin.user.suspend')} danger chevron={false} onPress={() => setRestricting('suspended')} />
+        </ListGroup>
+      ) : null}
+      {setStatus.isError ? <Notice tone="error" message={setStatus.error.message} /> : null}
+      {setStatus.isSuccess ? <Notice tone="success" message={t('moderation.admin.user.reportResolved')} /> : null}
+
+      {u.restrictions.length > 0 ? (
+        <ListGroup title={t('moderation.admin.user.restrictions')}>
+          {u.restrictions.map((r) => (
+            <ListRow
+              key={r.id}
+              icon="shield"
+              title={`${labels.restriction(r.kind)} · ${r.endsAt ? formatDateTime(r.endsAt) : t('moderation.duration.permanent')}`}
+              subtitle={`${r.reason} · ${byLine(r.createdBy ?? null, r.createdAt)}`}
+              chevron={false}
+              trailing={r.active && acts ? <Button label={t('moderation.revoke.button')} compact variant="secondary" onPress={() => setRevoking(r)} /> : <Badge label={r.active ? t('moderation.status2.active') : r.revokedAt ? t('moderation.status2.lifted') : t('moderation.status2.ended')} />}
+            />
+          ))}
+        </ListGroup>
+      ) : null}
+
+      {canAct || role === 'admin' ? (
+        <ListGroup title={t('moderation.admin.user.other')}>
+          {canAct ? <ListRow icon="ban" title={t('moderation.admin.user.otherRestriction')} onPress={() => setRestricting('social')} /> : null}
+          {role === 'admin' ? <ListRow icon="people" title={t('moderation.admin.user.staffRole')} value={u.staffRole ? labels.role(u.staffRole) : undefined} onPress={() => setRoleMenu(true)} /> : null}
+          {role === 'admin' && u.wallet ? <ListRow icon="coin" title={t('moderation.adjust.open')} onPress={() => setAdjusting(true)} /> : null}
+        </ListGroup>
+      ) : null}
+      {setRole.isError ? <Notice tone="error" message={setRole.error.message} /> : null}
+
       <Card>
         <View style={{ gap: 6 }}>
-          {u.staffRole ? <Badge label={labels.role(u.staffRole)} tone="primary" /> : null}
           {u.bio ? <Text variant="body">{u.bio}</Text> : null}
           <Text variant="caption" tone="secondary">{t('moderation.admin.user.joined', { when: formatDateTime(u.createdAt) })}</Text>
           <Text variant="caption" tone="secondary">{u.lastSeenAt ? t('moderation.admin.user.lastSeen', { when: formatRelative(u.lastSeenAt) }) : t('moderation.admin.user.neverSeen')}</Text>
@@ -98,49 +159,28 @@ function Detail({ role, userId, reportId }: { role: StaffRole; userId: string; r
           {u.wallet ? <Text variant="caption" tone="secondary">{t('moderation.admin.user.wallet', { balance: formatNumber(u.wallet.balance), earned: formatNumber(u.wallet.totalEarned), spent: formatNumber(u.wallet.totalSpent) })}</Text> : null}
         </View>
       </Card>
-      <View style={{ gap: 8 }}>
-        <Button label={t('moderation.restrict.open')} icon="shield-outline" onPress={() => setRestricting(true)} />
-        {role === 'admin' ? <Button label={t('moderation.admin.user.staffRole')} icon="id-card-outline" variant="secondary" onPress={() => setRoleMenu(true)} /> : null}
-        {role === 'admin' && u.wallet ? <Button label={t('moderation.adjust.open')} icon="wallet-outline" variant="secondary" onPress={() => setAdjusting(true)} /> : null}
-        {setRole.isError ? <Notice tone="error" message={setRole.error.message} /> : null}
-      </View>
 
-      <Text variant="overline">{t('moderation.admin.user.restrictions')}</Text>
-      {u.restrictions.length === 0 ? <Text variant="caption" tone="secondary">{t('moderation.admin.user.noRestrictions')}</Text> : (
-        <Card padded={false}>
-          {u.restrictions.map((r) => (
-            <ListItem
-              key={r.id}
-              title={`${labels.restriction(r.kind)} · ${r.endsAt ? formatDateTime(r.endsAt) : t('moderation.duration.permanent')}`}
-              subtitle={`${r.reason} · ${byLine(r.createdBy ?? null, r.createdAt)}`}
-              trailing={r.active ? <Button label={t('moderation.revoke.button')} compact variant="secondary" onPress={() => setRevoking(r)} /> : <Badge label={r.revokedAt ? t('moderation.status2.lifted') : t('moderation.status2.ended')} />}
-            />
-          ))}
-        </Card>
-      )}
+      {u.actions.length > 0 ? (
+        <ListGroup title={t('moderation.admin.user.actions')}>
+          {u.actions.map((a) => <ListRow key={a.id} icon="clock" title={labels.action(a.action)} subtitle={`${a.reason ? `${a.reason} · ` : ''}${byLine(a.actor, a.createdAt)}`} />)}
+        </ListGroup>
+      ) : null}
 
-      <Text variant="overline">{t('moderation.admin.user.reportsAgainst')}</Text>
-      {u.reportsAgainst.length === 0 ? <Text variant="caption" tone="secondary">{t('moderation.admin.user.noReports')}</Text> : (
-        <Card padded={false}>
-          {u.reportsAgainst.map((r) => (
-            <ListItem key={r.id} title={`${labels.kind(r.targetKind)} · ${labels.reason(r.reasonId)}`} subtitle={formatRelative(r.createdAt)}
-              trailing={<Badge label={labels.status(r.status)} tone={statusTone(r.status)} />} onPress={() => router.push(ROUTES.adminReport(r.id))} />
-          ))}
-        </Card>
-      )}
-
-      <Text variant="overline">{t('moderation.admin.user.actions')}</Text>
-      {u.actions.length === 0 ? <Text variant="caption" tone="secondary">{t('moderation.admin.user.noActions')}</Text> : (
-        <Card padded={false}>
-          {u.actions.map((a) => <ListItem key={a.id} title={labels.action(a.action)} subtitle={`${a.reason ? `${a.reason} · ` : ''}${byLine(a.actor, a.createdAt)}`} />)}
-        </Card>
-      )}
-
-      {u.wallet ? (
+      {u.wallet && acts ? (
         showTx ? <Transactions userId={userId} /> : <Button label={t('moderation.admin.user.showTx')} variant="ghost" onPress={() => setShowTx(true)} />
       ) : null}
 
-      <RestrictSheet visible={restricting} onClose={() => setRestricting(false)} role={role} userId={userId} targetRole={u.staffRole} reportId={reportId} />
+      <RestrictSheet
+        visible={restricting !== null}
+        onClose={() => setRestricting(null)}
+        role={role}
+        userId={userId}
+        targetRole={u.staffRole}
+        reportId={reportId}
+        initialKind={restricting ?? 'chat'}
+        // opened from a report: applying the restriction resolves it, with the reviewer's note
+        onApplied={() => { if (reportId && note.length >= 3) setStatus.mutate({ reportId, status: 'action_taken', resolution: note }); }}
+      />
       <TextPrompt
         visible={revoking !== null}
         title={t('moderation.revoke.title')}
@@ -158,8 +198,7 @@ function Detail({ role, userId, reportId }: { role: StaffRole; userId: string; r
         title={t('moderation.admin.user.staffRole')}
         onClose={() => setRoleMenu(false)}
         actions={[
-          { key: 'moderator', label: labels.role('moderator'), selected: u.staffRole === 'moderator', onPress: () => setRole.mutate({ userId, role: 'moderator' }) },
-          { key: 'admin', label: labels.role('admin'), selected: u.staffRole === 'admin', onPress: () => setRole.mutate({ userId, role: 'admin' }) },
+          ...(['admin', 'moderator', 'support'] as const).map((r) => ({ key: r, label: labels.role(r), selected: u.staffRole === r, onPress: () => setRole.mutate({ userId, role: r }) })),
           { key: 'none', label: t('moderation.admin.user.noRole'), danger: true, selected: u.staffRole === null, onPress: () => setRole.mutate({ userId, role: null }) },
         ]}
       />
@@ -168,8 +207,8 @@ function Detail({ role, userId, reportId }: { role: StaffRole; userId: string; r
   );
 }
 
-/** One account as staff see it: standing, restrictions, reports, actions taken, wallet; restrict, lift, change role, adjust coins. */
+/** One account as staff see it: standing, reports, the actions staff can take; restrict, lift, change role, adjust coins. */
 export function AdminUserScreen() {
-  const { id, report } = useLocalSearchParams<{ id: string; report?: string }>();
-  return <AdminGate>{(role) => <Detail role={role} userId={String(id ?? '')} reportId={report ? String(report) : null} />}</AdminGate>;
+  const { id, report, note } = useLocalSearchParams<{ id: string; report?: string; note?: string }>();
+  return <AdminGate min="support">{(role) => <Detail role={role} userId={String(id ?? '')} reportId={report ? String(report) : null} note={note ? String(note) : ''} />}</AdminGate>;
 }

@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { formatNumber, formatRelative, useT } from '@/core/i18n';
-import { Card, EmptyState, ErrorState, ListItem, LoadingState, Screen, Text } from '@/shared/components';
+import { formatNumber, formatRelative, useT, useTDynamic } from '@/core/i18n';
+import { Avatar, Card, EmptyState, ErrorState, ListGroup, ListItem, ListRow, LoadingState, Screen, Sheet, StatCell, Text } from '@/shared/components';
 
 import { AdminGate, StatGrid } from '../../components/AdminGate';
-import { MoreButton, PersonLine } from '../../components/Bits';
+import { MoreButton } from '../../components/Bits';
 import { useModerationLabels } from '../../components/labels';
-import { useEconomyOverview, useWalletTxs } from '../../hooks/useAdmin';
+import { useEconomyOverview, useRewardConfigs, useWalletTxs } from '../../hooks/useAdmin';
 import { personLabel } from '../../services/mappers';
 
 function Ledger() {
@@ -32,18 +34,52 @@ function Ledger() {
   );
 }
 
+/** What each game pays at the moment (changed by migrations, never from the app). */
+function RewardSettings() {
+  const t = useT();
+  const td = useTDynamic();
+  const q = useRewardConfigs(true);
+  if (q.isPending) return <LoadingState layout="list" count={4} />;
+  if (q.isError) return <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />;
+  if (q.data.length === 0) return <Text variant="caption" tone="secondary">{t('moderation.admin.economy.noConfigs')}</Text>;
+  return (
+    <ListGroup>
+      {q.data.map((c) => (
+        <ListRow
+          key={c.gameId}
+          icon="coin"
+          title={td(`rewards.scopes.${c.gameId}`, c.gameId)}
+          subtitle={c.eligible
+            ? [t('moderation.admin.economy.configCoins', { join: c.coinParticipation, win: c.coinWin }), t('moderation.admin.economy.configXp', { join: c.participationXp, win: c.winXp }), c.dailyCoinCap === null ? null : t('moderation.admin.economy.configCap', { cap: c.dailyCoinCap })].filter(Boolean).join(' · ')
+            : t('moderation.admin.economy.configOff')}
+        />
+      ))}
+    </ListGroup>
+  );
+}
+
 function Economy() {
   const t = useT();
   const q = useEconomyOverview();
+  const [sheet, setSheet] = useState<'rewards' | 'ledger' | null>(null);
   if (q.isPending) return <Screen><LoadingState layout="list" count={4} /></Screen>;
   if (q.isError) return <Screen><ErrorState message={q.error.message} onRetry={() => void q.refetch()} /></Screen>;
   const e = q.data;
-  if (!e.available) return <Screen><EmptyState icon="wallet-outline" title={t('moderation.admin.economy.unavailable')} /></Screen>;
+  if (!e.available) return <Screen><EmptyState icon="coin" title={t('moderation.admin.economy.unavailable')} /></Screen>;
   return (
-    <Screen refreshing={q.isRefetching} onRefresh={() => void q.refetch()} subtitle={t('moderation.admin.economy.subtitle')}>
+    <Screen gap={12} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <StatCell value={formatNumber(e.coinsInCirculation)} label={t('moderation.admin.economy.circulation')} />
+        <StatCell value={formatNumber(e.items)} label={t('moderation.admin.economy.items')} />
+      </View>
+      <ListGroup>
+        <ListRow icon="gift" title={t('moderation.admin.economy.storeItems')} onPress={() => router.push(ROUTES.rewardsItems('global'))} />
+        <ListRow icon="coin" title={t('moderation.admin.economy.rewardSettings')} subtitle={t('moderation.admin.economy.perGame')} onPress={() => setSheet('rewards')} />
+        <ListRow icon="chart" title={t('moderation.admin.economy.ledger')} onPress={() => setSheet('ledger')} />
+      </ListGroup>
+      <Text variant="overline">{t('moderation.admin.home.more')}</Text>
       <StatGrid
         items={[
-          { key: 'circ', label: t('moderation.admin.economy.circulation'), value: e.coinsInCirculation },
           { key: 'wallets', label: t('moderation.admin.economy.wallets'), value: e.wallets },
           { key: 'tx', label: t('moderation.admin.economy.tx24h'), value: e.tx24h },
           { key: 'earned', label: t('moderation.admin.economy.earned24h'), value: e.earned24h },
@@ -53,25 +89,29 @@ function Economy() {
           { key: 'flags', label: t('moderation.admin.economy.flags7d'), value: e.flags7d },
         ]}
       />
-      <Text variant="overline">{t('moderation.admin.economy.topEarners')}</Text>
-      {e.topEarners24h.length === 0 ? <Text variant="caption" tone="secondary">{t('moderation.admin.economy.noTx')}</Text> : (
-        <Card padded={false}>
-          {e.topEarners24h.map((p) => <PersonLine key={p.id} person={p} trailing={<Text variant="bodyStrong">{formatNumber(p.earned)}</Text>} onPress={() => router.push(ROUTES.adminUser(p.id))} />)}
-        </Card>
-      )}
-      <Text variant="overline">{t('moderation.admin.economy.flags')}</Text>
-      {e.recentFlags.length === 0 ? <Text variant="caption" tone="secondary">{t('moderation.admin.economy.noFlags')}</Text> : (
-        <Card padded={false}>
-          {e.recentFlags.map((f) => <ListItem key={f.id} title={`${f.kind}${f.gameId ? ` · ${f.gameId}` : ''}`} subtitle={`${personLabel(f.user)} · ${f.day}`} onPress={f.user ? () => router.push(ROUTES.adminUser(f.user?.id ?? '')) : undefined} />)}
-        </Card>
-      )}
-      <Text variant="overline">{t('moderation.admin.economy.ledger')}</Text>
-      <Ledger />
+      {e.topEarners24h.length > 0 ? (
+        <ListGroup title={t('moderation.admin.economy.topEarners')}>
+          {e.topEarners24h.map((p) => (
+            <ListRow key={p.id} leading={<Avatar name={personLabel(p)} uri={p.avatarUrl} userId={p.id} size={44} />} title={personLabel(p)} value={formatNumber(p.earned)} onPress={() => router.push(ROUTES.adminUser(p.id))} />
+          ))}
+        </ListGroup>
+      ) : null}
+      {e.recentFlags.length > 0 ? (
+        <ListGroup title={t('moderation.admin.economy.flags')}>
+          {e.recentFlags.map((f) => <ListRow key={f.id} icon="flag" title={`${f.kind}${f.gameId ? ` · ${f.gameId}` : ''}`} subtitle={`${personLabel(f.user)} · ${f.day}`} onPress={f.user ? () => router.push(ROUTES.adminUser(f.user?.id ?? '')) : undefined} />)}
+        </ListGroup>
+      ) : null}
+      <Sheet visible={sheet === 'rewards'} title={t('moderation.admin.economy.rewardSettings')} onClose={() => setSheet(null)}>
+        {sheet === 'rewards' ? <RewardSettings /> : null}
+      </Sheet>
+      <Sheet visible={sheet === 'ledger'} title={t('moderation.admin.economy.ledger')} onClose={() => setSheet(null)}>
+        {sheet === 'ledger' ? <Ledger /> : null}
+      </Sheet>
     </Screen>
   );
 }
 
-/** Economy monitoring (Phase 8 ledger): totals, top earners, anti-farming flags and every booking. Read-only; adjustments are made per user. */
+/** Economy monitoring (Phase 8 ledger): totals, the store, what games pay, every booking. Read-only; adjustments are made per user. */
 export function AdminEconomyScreen() {
   return <AdminGate>{() => <Economy />}</AdminGate>;
 }

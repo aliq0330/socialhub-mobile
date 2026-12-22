@@ -395,7 +395,5 @@ export default {
     accepted: '{{gift}} accepted.',
   },
   day: {
-    today: 'Today',
-    yesterday: 'Yesterday',
   },
 } as const;

@@ -395,7 +395,5 @@ export default {
     accepted: '{{gift}} alındı.',
   },
   day: {
-    today: 'Bugün',
-    yesterday: 'Dün',
   },
 } as const;
