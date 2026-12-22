@@ -234,7 +234,111 @@ def close():
     return room(mix((mallet('E5', .2, .6)[:16000], 0), (mallet('F5', .2, .6)[:16000], .1)), .2, .4)
 
 
-ALL = [howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+def ring(d, *parts):
+    """Struck body: (frequency, strength, how fast it dies)."""
+    t = t_(d)
+    return sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * k) for f, a, k in parts)
+
+
+def cue():
+    """Leather on ivory: the stroke."""
+    return room(fade(ring(.16, (880, .55, 60), (1720, .5, 95), (310, .6, 42)) + highpass(noise(.16), 2500) * np.exp(-t_(.16) * 230) * .5), .16, .3)
+
+
+def click():
+    """Two balls meet."""
+    return room(fade(ring(.1, (2350, .9, 95), (4100, .55, 140), (6300, .25, 190), (1150, .25, 80)), .0006, .02), .14, .28)
+
+
+def rail():
+    """A ball in the cushion."""
+    return room(fade(ring(.18, (128, 1.1, 30), (236, .5, 42), (520, .16, 60)) + lowpass(noise(.18), 700) * np.exp(-t_(.18) * 60) * .8), .12, .3)
+
+
+def pot():
+    """Down it goes: leather, a drop and a roll in the gutter."""
+    t = t_(.42)
+    roll = bandpass(noise(.42), 180, 900) * np.sin(np.pi * t / .42) ** 1.5 * (1 + .6 * np.sin(2 * np.pi * 17 * t)) * .45
+    return room(mix((fade(ring(.22, (150, 1.1, 20), (420, .5, 34), (980, .2, 60))), 0), (fade(ring(.12, (210, .8, 34), (760, .3, 60))), .1), (fade(roll), .16)), .22, .4)
+
+
+def chalk():
+    """Blue chalk on the tip."""
+    parts = [(bandpass(noise(.07), 2200, 6500) * np.sin(np.pi * t_(.07) / .07) * a, at) for at, a in ((0, .35), (.1, .5), (.2, .4))]
+    return fade(mix(*parts))
+
+
+def putt():
+    """Putter on ball."""
+    return room(fade(ring(.12, (1480, .7, 70), (2900, .35, 120), (520, .5, 55)) + highpass(noise(.12), 3000) * np.exp(-t_(.12) * 260) * .35), .1, .25)
+
+
+def cup():
+    """The ball rattles down into the cup."""
+    hit = lambda a, f: fade(ring(.12, (f, .8 * a, 48), (f * 2.3, .4 * a, 80), (170, .6 * a, 36)))
+    return room(mix((hit(1, 620), 0), (hit(.75, 700), .09), (hit(.55, 760), .155), (hit(.35, 810), .2), (hit(.2, 850), .23)), .25, .4)
+
+
+def bump():
+    """A golf ball against the boards."""
+    return room(fade(ring(.12, (410, .8, 50), (930, .4, 75), (190, .5, 45))), .12, .25)
+
+
+def sand():
+    """Into the bunker."""
+    t = t_(.3)
+    return fade(bandpass(noise(.3), 900, 4200) * np.exp(-t * 14) * .7)
+
+
+def bounce():
+    """A basketball on the boards."""
+    return room(fade(ring(.26, (92, 1.2, 17), (184, .55, 24), (610, .14, 40)) + lowpass(noise(.26), 900) * np.exp(-t_(.26) * 55) * .6), .25, .5)
+
+
+def swish():
+    """Nothing but net."""
+    t = t_(.34)
+    return room(fade(bandpass(noise(.34), 1700, 7500) * np.exp(-((t - .09) / .07) ** 2) * .8 + bandpass(noise(.34), 600, 2600) * np.exp(-((t - .18) / .06) ** 2) * .5), .25, .5)
+
+
+def rim():
+    """Iron."""
+    return room(fade(ring(.6, (318, .7, 9), (742, .6, 11), (1190, .4, 14), (1910, .25, 20), (96, .7, 30))), .22, .6)
+
+
+def board():
+    """Glass."""
+    return room(fade(ring(.3, (148, 1, 20), (402, .55, 28), (890, .25, 40)) + highpass(noise(.3), 2500) * np.exp(-t_(.3) * 160) * .3), .22, .5)
+
+
+def throw():
+    """A ball leaves the hands."""
+    t = t_(.2)
+    return fade(bandpass(noise(.2), 500, 2600) * np.sin(np.pi * t / .2) ** 1.6 * .5)
+
+
+def buzzer():
+    """Time."""
+    t = t_(1.0)
+    return room(fade(sum(np.sign(np.sin(2 * np.pi * f * t)) for f in (233, 311, 349)) * .16 * np.clip(t / .02, 0, 1), .01, .06), .3, .8)
+
+
+def cheer():
+    """The stands wake up."""
+    d = 1.9
+    t = t_(d)
+    g = np.random.default_rng(5)
+    crowd = sum(bandpass(noise(d), f, f * 1.5) * (1 + .5 * np.sin(2 * np.pi * g.uniform(2, 6) * t + g.uniform(0, 6))) for f in (420, 720, 1150, 1900))
+    return fade(crowd * np.clip(t / .25, 0, 1) * np.clip((d - t) / 1.2, 0, 1) * .3, .02, .1)
+
+
+def fire():
+    """Three in a row: the ball catches fire."""
+    t = t_(.6)
+    return room(fade(lowpass(noise(.6), 1500) * np.clip(t / .12, 0, 1) * np.exp(-t * 5) * 1.5 + np.sin(2 * np.pi * np.cumsum(140 + 420 * t / .6) / SR) * np.exp(-t * 5) * .35), .25, .6)
+
+
+ALL = [cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

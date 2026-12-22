@@ -20,7 +20,8 @@ describe('matches against the computer', () => {
         for (let i = 0; i < 60000 && match.snapshot().room.status === 'in_progress'; i += 1) {
           match.advance(250);
           const a = i % 6 === 0 ? game.bot!(match.snapshot().session!.view, 'me', 'medium', rand) : null;
-          if (a) assert.equal(match.act(a), null);
+          // Where everybody plays at once I may be too early: my last ball still rolls.
+          if (a) { const code = match.act(a); assert.ok(code === null || (!m.turnBased && code === 'too_fast'), String(code)); }
         }
         const s = match.snapshot();
         assert.equal(s.room.status, 'completed');

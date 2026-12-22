@@ -495,7 +495,7 @@ describe('the old models and animations are gone', () => {
   });
   it('the arcade games have only the listed models (things to play with, no characters), each with its licence', () => {
     const found = glbs(join(ROOT, 'assets', 'games'));
-    assert.deepEqual(found, ['assets/games/chess/chess.glb']);
+    assert.deepEqual(found, ['assets/games/chess/chess.glb', 'assets/games/golf/golf.glb', 'assets/games/pool/pool.glb']);
     const licence = readFileSync(join(ROOT, 'assets', 'games', 'THIRD_PARTY.md'), 'utf8');
     for (const p of found) assert.ok(licence.includes(`\`${p.replace('assets/games/', '')}\``), `${p} is not in assets/games/THIRD_PARTY.md`);
   });

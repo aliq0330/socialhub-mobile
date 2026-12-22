@@ -59,6 +59,9 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'spade':
     case 'village':
     case 'easel':
+    case 'balls':
+    case 'links':
+    case 'hoop':
     case 'notebook':
     case 'cross':
     case 'fleet':
@@ -227,6 +230,33 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           <Rect x={228} y={34} width={144} height={118} rx={6} fill={c.onHeader} stroke={c.ground} strokeWidth={5} transform="rotate(-4 300 90)" />
           <G transform="rotate(-4 300 90)" fill="none" strokeWidth={6} strokeLinecap="round" strokeLinejoin="round"><Path d="M250 128V92L278 68L306 92V128Z" stroke={c.danger} /><Path d="M330 128V104M330 104C312 104 312 78 330 78S348 104 330 104" stroke={c.success} /><Circle cx={344} cy={58} r={8} stroke={c.warning} /></G>
           <Path d="M390 60L404 30L418 60V130H390Z" fill={c.info} stroke={c.ground} strokeWidth={4} /><Path d="M176 90L190 60L204 90V150H176Z" fill={c.danger} stroke={c.ground} strokeWidth={4} />
+        </>
+      );
+    case 'balls':
+      return (
+        <>
+          <Path d="M-20 178L250 116" stroke={c.warning} strokeWidth={7} strokeLinecap="round" /><Path d="M236 119L252 115" stroke={c.accent} strokeWidth={8} strokeLinecap="round" />
+          <Circle cx={274} cy={108} r={20} fill={c.onHeader} />
+          {([[318, 88, c.warning], [346, 62, c.danger], [354, 104, c.info], [374, 30, c.accent], [382, 76, c.success]] as const).map(([x, y, k]) => <G key={x}><Circle cx={x} cy={y} r={20} fill={k} stroke={c.ground} strokeWidth={2} /><Circle cx={x} cy={y} r={8} fill={c.onHeader} /></G>)}
+          <Path d="M294 100L330 84" stroke={c.onHeader} strokeWidth={2} strokeDasharray="5 5" opacity={0.7} />
+        </>
+      );
+    case 'links':
+      return (
+        <>
+          <Path d="M180 200C200 132 268 118 300 134S372 150 400 120V200Z" fill={c.success} opacity={0.9} /><Path d="M210 200C240 160 300 156 400 168V200Z" fill={c.ground} opacity={0.35} />
+          <Path d="M318 134V34" stroke={c.onHeader} strokeWidth={5} strokeLinecap="round" /><Path d="M318 34L366 52L318 70Z" fill={c.danger} />
+          <Path d="M306 136a12 4 0 1 0 24 0a12 4 0 1 0-24 0Z" fill={c.ground} />
+          <Path d="M226 150C240 92 280 92 300 128" stroke={c.onHeader} strokeWidth={3} strokeDasharray="2 9" strokeLinecap="round" fill="none" /><Circle cx={226} cy={152} r={9} fill={c.onHeader} />
+        </>
+      );
+    case 'hoop':
+      return (
+        <>
+          <Rect x={266} y={-6} width={130} height={92} rx={6} fill="none" stroke={c.onHeader} strokeWidth={7} /><Rect x={306} y={34} width={50} height={36} fill="none" stroke={c.accent} strokeWidth={5} />
+          <Path d="M300 92H362" stroke={c.accent} strokeWidth={9} strokeLinecap="round" />
+          <Path d="M304 98L316 146H346L358 98M318 98L340 146M332 98L322 146M346 98L330 146M308 116H354M313 132H349" stroke={c.onHeader} strokeWidth={2.5} fill="none" opacity={0.85} />
+          <Circle cx={250} cy={128} r={34} fill={c.accent} /><Path d="M216 128H284M250 94V162M226 104C246 116 246 140 226 152M274 104C254 116 254 140 274 152" stroke={c.ground} strokeWidth={3} fill="none" />
         </>
       );
     case 'spade':

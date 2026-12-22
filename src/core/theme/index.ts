@@ -2,7 +2,7 @@ export { darkColors, lightColors, type ColorPalette, type CreatorColors } from '
 export { darkTheme, lightTheme, themes, type Theme, type ThemeName } from './theme';
 export { ThemeContext, ThemeProvider, useStyles, useTheme } from './ThemeProvider';
 export { GameLookProvider, buildLookTheme, displayText, useGameLook, withGameLook } from './GameLookProvider';
-export type { GameLook, LookArtId } from './gameLook';
+export { dotted, type GameLook, type LookArtId } from './gameLook';
 export { useGlass } from './GlassProvider';
 export { GLASS_INTENSITIES, GLASS_SETTINGS, glassSpec, liteGlass, resolveGlassMode, withAlpha, type GlassIntensity, type LiteGlass, type GlassMode, type GlassRole, type GlassSetting } from './glass';
 export { layout, radius, spacing, typography, type TypographyVariant } from './tokens';

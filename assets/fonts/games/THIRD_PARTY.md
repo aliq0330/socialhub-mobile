@@ -22,3 +22,6 @@ Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
 | Vampir Köylü | `GrenzeGotisch_700Bold.ttf` | `OFL-grenze-gotisch.txt` | @expo-google-fonts/grenze-gotisch 0.4.2 |
 | Çiz ve Tahmin Et | `CaveatBrush_400Regular.ttf` | `OFL-caveat-brush.txt` | @expo-google-fonts/caveat-brush 0.4.1 |
 | NIGHTFALL | `SairaStencilOne_400Regular.ttf` | `OFL-saira-stencil-one.txt` | @expo-google-fonts/saira-stencil-one 0.4.1 |
+| Bilardo | `CarterOne_400Regular.ttf` | `OFL-carter-one.txt` | @expo-google-fonts/carter-one 0.4.1 |
+| Mini Golf | `PaytoneOne_400Regular.ttf` | `OFL-paytone-one.txt` | @expo-google-fonts/paytone-one 0.4.2 |
+| Basket Atışı | `BebasNeue_400Regular.ttf` | `OFL-bebas-neue.txt` | @expo-google-fonts/bebas-neue 0.4.1 |
