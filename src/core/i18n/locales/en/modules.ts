@@ -16,7 +16,7 @@ export default {
     name: 'Communities',
   },
   discovery: {
-    description: 'Explore tab: browse categories and trending topics across modules.',
+    description: 'Explore page: browse categories and trending topics across modules.',
     name: 'Discovery',
   },
   events: {

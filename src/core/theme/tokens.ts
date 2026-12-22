@@ -53,7 +53,7 @@ export const layout = {
   /** Horizontal padding of every screen. */
   screenPadding: spacing.lg,
   /** Bottom tab bar content height (the safe-area inset is added on top). */
-  tabBarHeight: 64,
+  tabBarHeight: 70,
   minTouchTarget: 44,
   /** Large button height and field height. */
   controlHeight: 56,

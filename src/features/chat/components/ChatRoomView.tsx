@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Vie
 
 import { formatDate, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, EmptyState, ErrorState, LoadingState, Notice, Text } from '@/shared/components';
+import { Button, EmptyState, ErrorState, GlassBackdrop, LoadingState, Notice, Text } from '@/shared/components';
 
 import { can, type PermissionScope, type Role } from '../domain/permissions';
 import { startsGroup, startsNewDay } from '../domain/messageList';
@@ -106,6 +106,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+      <GlassBackdrop />
       <ConnectionBanner status={room.connection} demo={isDemoChat} />
       {pinned && channel ? (
         <View style={{ paddingHorizontal: 16, paddingBottom: 6 }}>

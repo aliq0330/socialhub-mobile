@@ -1,24 +1,35 @@
 import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from 'expo-router/js-tabs';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useContext } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useT } from '@/core/i18n';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { GlassSurface } from '@/shared/components/GlassSurface';
 import { Icon } from '@/shared/components/Icon';
 import { Text } from '@/shared/components/Text';
 
 import { TAB_ITEMS } from './tabs';
 
+/** How far the middle button stands out over the bar. */
+const RISE = 26;
+const BUTTON = 62;
+
 const createStyles = (t: Theme) => ({
   /** The bar floats over the screens (they scroll under it); `Screen` adds the matching bottom padding. */
-  dock: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: 16 },
-  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, height: t.layout.tabBarHeight, paddingHorizontal: 8 },
-  tab: { height: 48, minWidth: 48, borderRadius: 24, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8 },
+  dock: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: RISE },
+  bar: { height: t.layout.tabBarHeight },
+  /** Over the glass, not in it: the glass clips its content and the middle button stands out of it. */
+  tabs: { position: 'absolute' as const, left: 18, right: 18, top: RISE, height: t.layout.tabBarHeight, flexDirection: 'row' as const },
+  tab: { flex: 1, minWidth: 0, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 3 },
+  raised: { justifyContent: 'flex-end' as const, paddingBottom: 7 },
+  ring: { position: 'absolute' as const, top: -RISE, width: BUTTON + 10, height: BUTTON + 10, borderRadius: (BUTTON + 10) / 2, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.glassFlat },
+  button: { width: BUTTON, height: BUTTON, borderRadius: BUTTON / 2, overflow: 'hidden' as const, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.primary, borderBottomWidth: 5, borderBottomColor: t.colors.buttonEdge },
+  label: { fontSize: 11, lineHeight: 14 },
   pressed: { opacity: 0.7 },
 });
 
-/** Floating tab bar: the active tab is a lime pill with its name, the others are icons. Tabs come from `tabs.ts`. */
+/** Floating tab bar: every tab with its name, the games as the big lime button in the middle. Tabs come from `tabs.ts`. */
 export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const t = useT();
   const styles = useStyles(createStyles);
@@ -27,44 +38,55 @@ export function AppTabBar({ state, emitter, navigateToTab, insets }: BottomTabBa
 
   return (
     <View
-      style={[styles.dock, { paddingBottom: Math.max(insets.bottom - 12, 16) }]}
+      style={[styles.dock, { paddingBottom: Math.max(insets.bottom - 12, 14) }]}
       pointerEvents="box-none"
       onLayout={(e) => reportHeight?.(e.nativeEvent.layout.height)}
     >
-      <GlassSurface radius={32} role="bar" flatColor={colors.glassBar} contentStyle={styles.bar}>
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} accessibilityRole="tablist">
-          {state.routes.map((route, index) => {
-            const item = TAB_ITEMS.find((tab) => tab.name === route.name);
-            if (!item) return null;
-            const focused = state.index === index;
+      <GlassSurface radius={35} role="bar" flatColor={colors.glassBar} tint={colors.glassFlat} contentStyle={styles.bar} />
+      <View style={styles.tabs} accessibilityRole="tablist" pointerEvents="box-none">
+        {state.routes.map((route, index) => {
+          const item = TAB_ITEMS.find((tab) => tab.name === route.name);
+          if (!item) return null;
+          const focused = state.index === index;
 
-            const onPress = () => {
-              const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-              if (!focused && !event.defaultPrevented) navigateToTab(route.key);
-            };
-            const onLongPress = () => emitter.emit({ type: 'tabLongPress', target: route.key });
+          const onPress = () => {
+            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+          };
+          const onLongPress = () => emitter.emit({ type: 'tabLongPress', target: route.key });
 
-            return (
-              <Pressable
-                key={route.key}
-                accessibilityRole="tab"
-                accessibilityLabel={item.title(t)}
-                accessibilityState={{ selected: focused }}
-                onPress={onPress}
-                onLongPress={onLongPress}
-                style={({ pressed }) => [styles.tab, focused && { paddingHorizontal: 16, backgroundColor: colors.primary, flexShrink: 1 }, pressed && styles.pressed]}
-              >
-                <Icon name={focused ? item.iconFocused : item.icon} size={22} color={focused ? colors.onPrimary : colors.textSecondary} />
-                {focused ? (
-                  <Text variant="captionStrong" numberOfLines={1} style={{ color: colors.onPrimary, flexShrink: 1 }}>
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityLabel={item.title(t)}
+              accessibilityState={{ selected: focused }}
+              onPress={onPress}
+              onLongPress={onLongPress}
+              hitSlop={item.raised ? { top: RISE } : undefined}
+              style={({ pressed }) => [styles.tab, item.raised && styles.raised, pressed && !item.raised && styles.pressed]}
+            >
+              {({ pressed }) => (
+                <>
+                  {item.raised ? (
+                    <View style={styles.ring}>
+                      <View style={[styles.button, pressed && { transform: [{ translateY: 2 }], borderBottomWidth: 3 }]}>
+                        <LinearGradient pointerEvents="none" colors={[colors.shine, withAlpha(colors.onAccent, 0)]} style={{ position: 'absolute', left: 0, right: 0, top: 0, height: BUTTON / 2 }} />
+                        <Icon name={focused ? item.iconFocused : item.icon} size={31} color={colors.onPrimary} />
+                      </View>
+                    </View>
+                  ) : (
+                    <Icon name={focused ? item.iconFocused : item.icon} size={24} color={focused ? colors.primaryInk : colors.textSecondary} />
+                  )}
+                  <Text variant="captionStrong" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[styles.label, { color: focused ? colors.primaryInk : colors.textSecondary, fontWeight: focused ? '800' : '600' }]}>
                     {item.title(t)}
                   </Text>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      </GlassSurface>
+                </>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }

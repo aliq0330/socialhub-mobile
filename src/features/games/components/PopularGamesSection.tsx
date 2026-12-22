@@ -21,7 +21,7 @@ export function PopularGamesSection() {
   const game = sections.popular[0] ?? sections.featured[0];
   return (
     <View style={{ gap: 12 }}>
-      <SectionHeader flush title={t('home.games.title')} actionLabel={t('home.links.all')} onActionPress={() => router.push(ROUTES.games)} />
+      <SectionHeader flush title={t('home.games.title')} actionLabel={t('home.links.all')} onActionPress={() => router.navigate(ROUTES.games)} />
       <View style={{ flexDirection: 'row', gap: 10 }}>
         <ImageTile
           style={{ flex: 1 }}

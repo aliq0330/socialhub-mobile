@@ -14,7 +14,7 @@ interface StatCellProps {
 export function StatCell({ value, label, onPress }: StatCellProps) {
   const { colors, radius } = useTheme();
   return (
-    <Pressable accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`${value} ${label}`} onPress={onPress} disabled={!onPress} style={{ flex: 1, minWidth: 0, padding: 12, borderRadius: radius.lg, backgroundColor: colors.surface }}>
+    <Pressable accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`${value} ${label}`} onPress={onPress} disabled={!onPress} style={{ flex: 1, minWidth: 0, padding: 12, borderRadius: radius.lg, backgroundColor: colors.surface, borderBottomWidth: 4, borderBottomColor: colors.edge }}>
       <Text variant="title" numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: 21, lineHeight: 27, letterSpacing: -1, fontVariant: ['tabular-nums'] }}>
         {value}
       </Text>

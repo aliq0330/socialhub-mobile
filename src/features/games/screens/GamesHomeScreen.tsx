@@ -1,18 +1,18 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { DEMO_USER_ID, useCurrentUserId } from '@/features/account/public';
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
-import { venueCardArt } from '@/core/venueArt';
-import { Avatar, Button, Chip, IconButton, ImageTile, ListGroup, ListRow, Notice, Screen, SearchField, SectionHeader, Sheet, Text, TextField } from '@/shared/components';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { Avatar, Button, Chip, ListGroup, ListRow, Notice, Screen, SearchField, SectionHeader, Sheet, Text, TextField } from '@/shared/components';
 
-import { CoverTile } from '../components/Covers';
+import { GameCard } from '../components/Covers';
+import { PlayerBar, QuickMatchCard, RewardShortcuts } from '../components/GamesHeader';
 import { RoomRow } from '../components/RoomRow';
 import { GAME_MANIFESTS } from '../engine/catalog';
-import { EMPTY_FILTER, filterGames, type GameFilter } from '../engine/discovery';
+import { EMPTY_FILTER, filterGames, homeSections, type GameFilter } from '../engine/discovery';
 import { formatClock } from '../engine/sync';
 import { GAME_CATEGORIES, type CatalogEntry, type GameManifest } from '../engine/types';
 import { DEFAULT_TEAM_SIZE, RACING_TRACKS, useSubwayBest } from '../games/clients';
@@ -21,12 +21,11 @@ import { CATEGORY_LABEL, gameName, gameTexts, personName } from '../labels';
 import { gamesService } from '../services';
 
 const createStyles = (t: Theme) => ({
-  row: { flexDirection: 'row' as const, gap: 10 },
-  actions: { flexDirection: 'row' as const, gap: 8 },
+  row: { flexDirection: 'row' as const, gap: 12 },
+  heading: { flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'space-between' as const, gap: 12, marginTop: 6 },
   code: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 8 },
   grow: { flex: 1, minWidth: 0 },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
-  link: { minHeight: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
   buttons: { flexDirection: 'row' as const, gap: 8, paddingBottom: 12 },
 });
 
@@ -36,12 +35,13 @@ const PHONE_GAMES = new Set(['subway', 'racing']);
 type Listed = Pick<CatalogEntry, 'id' | 'minPlayers' | 'maxPlayers'> | Pick<GameManifest, 'id' | 'minPlayers' | 'maxPlayers'>;
 
 /**
- * Games home: quick match over the arcade picture, the games to play with friends, the games that run on the phone, then what is
- * going on right now (invitations, rooms to go back to, friends playing, open rooms, joining with a code).
+ * The Games tab (colourful design, docs/design/RENK-ANALIZI.md): who I am and what is waiting for me, quick match, what is going on right now
+ * (invitations, rooms to go back to), every game as a bright card, the games that run on the phone, friends playing, open rooms, joining with a code.
  */
 export function GamesHomeScreen() {
   const t = useT();
   const styles = useStyles(createStyles);
+  const { colors } = useTheme();
   const me = useCurrentUserId();
   const signedIn = !!me && me !== DEMO_USER_ID;
   const online = gamesService.source !== 'unavailable' && signedIn;
@@ -61,6 +61,8 @@ export function GamesHomeScreen() {
   const games: readonly Listed[] = catalog.data?.length ? catalog.data : GAME_MANIFESTS;
   const together = games.filter((g) => !PHONE_GAMES.has(g.id));
   const quick = together.find((g) => g.maxPlayers > 1);
+  // The label is earned: the game played most this week, by the server's numbers.
+  const popular = homeSections(catalog.data ?? []).popular.find((g) => !PHONE_GAMES.has(g.id))?.id;
 
   const friendGames = useMemo(() => new Set((friends.data ?? []).map((f) => f.room.gameId)), [friends.data]);
   const found = filterGames(catalog.data ?? [], filter, (id) => {
@@ -113,28 +115,22 @@ export function GamesHomeScreen() {
   return (
     <Screen
       safeTop
-      title={t('common.shared.games')}
-      headerRight={
-        <View style={styles.actions}>
-          <IconButton icon="chart" label={t('games.home.historyLabel')} onPress={() => router.push(ROUTES.gameHistory)} />
-          <IconButton icon="trophy" label={t('games.home.leaderboard')} onPress={() => router.push(ROUTES.gameLeaderboard)} />
-        </View>
-      }
+      gap={14}
       refreshing={catalog.isRefetching || openRooms.isRefetching}
       onRefresh={refresh}
     >
+      <PlayerBar />
       {error ? <Notice tone="error" message={error} /> : null}
       {gamesService.source === 'unavailable' ? <Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /> : null}
       {gamesService.source !== 'unavailable' && !signedIn ? <Notice tone="info" title={t('games.home.signInTitle')} message={t('games.home.signInMessage')} /> : null}
       {catalog.isError ? <Notice tone="error" message={catalog.error.message} /> : null}
 
+      <RewardShortcuts />
+
       {quick ? (
-        <ImageTile
-          source={venueCardArt('game-arcade')}
-          height={210}
-          title={t('games.home.heroTitle', { game: gameName(quick.id) })}
-          subtitle={quickWait ? t('games.home.avgWait', { count: quickWait }) : t('games.home.noWait')}
-          badge={online ? t('games.home.live') : undefined}
+        <QuickMatchCard
+          game={gameName(quick.id)}
+          wait={quickWait ? t('games.home.avgWait', { count: quickWait }) : t('games.home.noWait')}
           onPress={() => router.push(online ? ROUTES.gameMatch(quick.id) : ROUTES.gameDetail(quick.id))}
         />
       ) : null}
@@ -160,19 +156,21 @@ export function GamesHomeScreen() {
         </View>
       ) : null}
 
-      <SectionHeader flush title={t('games.home.withFriends')} />
+      <View style={styles.heading}>
+        <Text variant="heading" accessibilityRole="header">{t('games.home.withFriends')}</Text>
+        <Text variant="captionStrong" tone="accent">{t('games.home.gameCount', { count: tiles.length })}</Text>
+      </View>
       {rows.map((row) => (
         <View key={row[0]!.id} style={styles.row}>
-          {row.map((x) => <CoverTile key={x.id} gameId={x.id} title={x.title} subtitle={x.subtitle} onPress={x.onPress} />)}
-          {row.length === 1 ? <View style={styles.grow} /> : null}
+          {row.map((x) => <GameCard key={x.id} gameId={x.id} title={x.title} subtitle={x.subtitle} tag={x.id === popular ? t('games.home.popular') : undefined} onPress={x.onPress} />)}
         </View>
       ))}
 
       <SectionHeader flush title={t('games.home.phone')} actionLabel={t('games.home.all')} onActionPress={() => router.push(ROUTES.gamesSolo)} />
       <View style={styles.row}>
-        <CoverTile gameId="subway" height={130} title={t('games.home.tileSubway')} subtitle={best === null ? t('games.home.noTime') : t('games.home.bestTime', { time: formatClock(best).padStart(5, '0') })} onPress={() => router.push(ROUTES.gameSolo('subway'))} />
-        <CoverTile gameId="racing" height={130} title={t('games.home.tileRacing')} subtitle={t('games.home.tracks', { count: RACING_TRACKS.length })} onPress={() => router.push(ROUTES.gameSolo('racing'))} />
-        <CoverTile gameId="nightfall" height={130} title={t('games.home.tileNightfall')} subtitle={t('games.home.teams', { size: DEFAULT_TEAM_SIZE })} onPress={() => router.push(ROUTES.gameSolo('nightfall'))} />
+        <GameCard gameId="subway" size="small" title={t('games.home.tileSubway')} subtitle={best === null ? t('games.home.noTime') : t('games.home.bestTime', { time: formatClock(best).padStart(5, '0') })} onPress={() => router.push(ROUTES.gameSolo('subway'))} />
+        <GameCard gameId="racing" size="small" title={t('games.home.tileRacing')} subtitle={t('games.home.tracks', { count: RACING_TRACKS.length })} onPress={() => router.push(ROUTES.gameSolo('racing'))} />
+        <GameCard gameId="nightfall" size="small" title={t('games.home.tileNightfall')} subtitle={t('games.home.teams', { size: DEFAULT_TEAM_SIZE })} onPress={() => router.push(ROUTES.gameSolo('nightfall'))} />
       </View>
 
       {online ? (
@@ -204,9 +202,10 @@ export function GamesHomeScreen() {
             <Button label={t('games.home.join')} variant="secondary" disabled={code.length !== 6} loading={action.isPending} onPress={() => void run(() => gamesService.joinByCode(code, false))} />
           </View>
 
-          <Pressable accessibilityRole="button" onPress={() => setSearching(true)} style={styles.link}>
-            <Text variant="bodyStrong" tone="accent">{t('games.home.search')}</Text>
-          </Pressable>
+          <ListGroup>
+            <ListRow icon="search" iconColor={colors.covers.memory} title={t('games.home.search')} onPress={() => setSearching(true)} />
+            <ListRow icon="chart" iconColor={colors.covers.trivia} title={t('games.home.historyLabel')} onPress={() => router.push(ROUTES.gameHistory)} />
+          </ListGroup>
         </>
       ) : null}
 

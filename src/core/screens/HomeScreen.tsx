@@ -90,6 +90,7 @@ export function HomeScreen() {
         <Text variant="heading" accessibilityRole="header" style={styles.brand}>
           {t('auth.welcomeScreen.brand')}
         </Text>
+        <IconButton icon="explore" variant={overPicture ? 'glass' : 'outline'} label={t('common.shared.explore')} onPress={() => router.push(ROUTES.explore)} />
         {overPicture ? <IconButton icon="plus" variant="glass" label={t('common.shared.create')} onPress={() => router.push(ROUTES.create)} /> : null}
         <HeaderOverPictureContext.Provider value={overPicture}>
           {headerActions.map(({ id, component: Action }) => (

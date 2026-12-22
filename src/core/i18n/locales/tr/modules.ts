@@ -16,7 +16,7 @@ export default {
     name: 'Topluluklar',
   },
   discovery: {
-    description: 'Keşfet sekmesi: modüller genelinde kategorilere ve öne çıkan konulara göz atın.',
+    description: 'Keşfet sayfası: modüller genelinde kategorilere ve öne çıkan konulara göz atın.',
     name: 'Keşfet',
   },
   events: {

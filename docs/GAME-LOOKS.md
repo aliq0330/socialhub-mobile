@@ -2,7 +2,8 @@
 
 Added 2026-12-22 (owner's request: every game has its own theme and its own in-game screens). A game no longer looks like the app around it:
 its lobby, play screen, results, menu and best-times screens are drawn in its own colours, typeface and artwork. The pages around the games (games home,
-game detail, "play on your phone", history) keep the app's "Canlı" design with their cover colours (`components/Covers.tsx`).
+game detail, "play on your phone", history) keep the app's design; there a game shows itself with its card (`GameCard`, `GameThumb` in `components/Covers.tsx`):
+colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`, the name in the game's typeface.
 
 | Game | Idea | Typeface | Artwork (`LookArtId`) |
 | --- | --- | --- | --- |
@@ -25,7 +26,7 @@ game detail, "play on your phone", history) keep the app's "Canlı" design with 
   faint or at the bottom edge so nothing crosses the text. `LookBanner` is the sign over a game's menu, `GameLookHeader` draws the stack header in the look.
 - Layout is the app's "Canlı" design; radii of shared controls come from `theme.radius`, so a look's corner style reaches buttons, chips, lists and fields.
   Never hard-code a radius in a shared component.
-- Typefaces are loaded at run time with `expo-font` (`src/core/theme/gameFonts.ts`), only when a look is on screen; until then titles use the app's font.
+- Typefaces are loaded at run time with `expo-font` (`src/core/theme/gameFonts.ts`), only when a look or the game's card is on screen; until then titles use the app's font.
   Files and licences: `assets/fonts/games/` (SIL OFL 1.1, `THIRD_PARTY.md`). Titles, numbers and buttons use them where legible; body text stays the app's typeface (Sora).
 
 ## The three rebuilt play screens (all `fullScreen: true`)
@@ -39,7 +40,8 @@ game detail, "play on your phone", history) keep the app's "Canlı" design with 
 ## Adding a look for a new game
 1. `games/<id>/look.ts` + a line in `games/looks.ts`; a new `LookArtId` needs its drawing in `LookArt.tsx`.
 2. A new typeface: check that it has ç ğ ı İ ö ş ü, add the `.ttf` and its licence to `assets/fonts/games/`, `THIRD_PARTY.md` and `gameFonts.ts`.
-3. `npm test`: `games/__tests__/looks.test.ts` fails for a game without a look, two games sharing a colour/font/artwork, text under 4.5:1 contrast, or a font without a licence.
+3. Its card: colours in `colors.gameCards` (`src/core/theme/colors.ts`), a picture in `assets/art/covers/` (`docs/design/renkli-mockup/models.py`, licence row) and a line in `components/coverArt.ts`.
+4. `npm test`: `games/__tests__/looks.test.ts` fails for a game without a look, two games sharing a colour/font/artwork, text under 4.5:1 contrast, or a font without a licence.
 
 ## Not proven
 No phone run (`UI_ONLY`): font loading in Expo Go, VoiceOver order, keyboard behaviour of the blackboard on a real iPhone. Checked only in desktop Chromium

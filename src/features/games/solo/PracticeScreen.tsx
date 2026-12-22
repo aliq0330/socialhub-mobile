@@ -49,7 +49,7 @@ function pickBots(count: number, level: BotLevel): { person: Person; level: BotL
 export function PracticeScreen({ gameId }: { gameId: string }) {
   const manifest = GAME_MANIFESTS.find((m) => m.id === gameId && m.referee);
   const t = useT();
-  if (!manifest) return <Screen><EmptyState icon="gamepad" title={t('games.detail.notFound')} actionLabel={t('games.results.backToGames')} onAction={() => router.replace(ROUTES.games)} /></Screen>;
+  if (!manifest) return <Screen><EmptyState icon="gamepad" title={t('games.detail.notFound')} actionLabel={t('games.results.backToGames')} onAction={() => router.dismissTo(ROUTES.games)} /></Screen>;
   return (
     <>
       <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
@@ -131,7 +131,7 @@ function Practice({ gameId, min, max, turns }: { gameId: string; min: number; ma
   const counts = Array.from({ length: Math.min(MOST, max - 1) - least + 1 }, (_, i) => least + i);
   return (
     <View style={styles.root}>
-      <View style={[styles.top, { paddingTop: insets.top }]}><NavBar title={t('arcade.kit.practice')} onBack={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.games))} /></View>
+      <View style={[styles.top, { paddingTop: insets.top }]}><NavBar title={t('arcade.kit.practice')} onBack={() => (router.canGoBack() ? router.back() : router.dismissTo(ROUTES.games))} /></View>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <LookBanner title={texts.name} subtitle={texts.tagline} />
         {counts.length > 1 ? (

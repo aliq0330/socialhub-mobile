@@ -1418,7 +1418,23 @@ Sahibin bildirimi (iPhone 14 Pro): iki oyun en düşük ayarda da kasıyor, oyun
 - **Doğrulanmadı:** iPhone'da görülmedi; yazı karşıtlığı ölçülmedi; uygulamada performans denenmedi. Kod değişmediği için test çalıştırılmadı.
 - **Açık (sahibin kararı):** hangi ekranın önce yapılacağı; onaylanırsa RULES.md C.10 ("Canlı" zemin ve tek vurgu) güncellenmeli; maskot için RULES.md M (yalnız iki avatar) değişmeli. Coin fiyatları ve ödül miktarları örnektir.
 
+## 10db. Renkli tasarım uygulamada, 1. parça: mor zemin ve Oyunlar sayfası (2026-12-22, dal `claude/jolly-ramanujan-lposox`, sahibin isteği ve birleştirme onayı: "Oyunlar sayfasından başlayarak yavaş yavaş komple uygulamayı merge ede ede git", siyah zeminin mora dönmesi: "evet dönsün")
+- **Bütün uygulama:** siyah zemin derin mora (açık temada soluk lilaya) döndü; ışık üstten aşağı akar (`GlassBackdrop`). Dolgulu düğmeler, kartlar, listeler ve sayı kutuları kalınlaştı (üstte ışık, altta koyu kenar); ikincil düğme mor. Kural: RULES.md C.10 yenilendi, `docs/design/DESIGN_SYSTEM.md`.
+- **Oyunlar artık sekme:** alt çubuğun ortasında taşan büyük limon düğme. Keşfet sekme olmaktan çıktı, Ana sayfanın üstündeki pusuladan açılan sayfa oldu. Bütün sekmelerin adı yazar.
+- **Oyunlar sayfası:** 22 oyunun her birinin 3D resimli, kendi yazı tipli parlak kartı (Körebe'nin kapağı yeni çizildi); üstte yüzün, seviyen, jetonun; sıralama, görev, günlük ödül ve hediye kısayolları (bekleyen sayısı gerçek sunucu verisi, görev ve günlük ödül oldukları yerde açılır); kral ve büyücülü hızlı eşleşme kartı. "Popüler" etiketi yalnız sunucuya göre bu hafta en çok oynanan oyunda. Eski özelliklerin hepsi duruyor (davetler, odalar, kodla katılma, arama, geçmiş).
+- Oyundan "oyunlara dön" artık yeni bir sayfa yığmadan sekmeye döner (`router.dismissTo`).
+- **Resimler:** `assets/art/` (yaklaşık 0,6 MB, lisans satırları içinde; hepsi bu depoda çizildi, Meshy kredisi harcanmadı).
+- **Doğrulama:** `tsc` temiz; `npm test` dosyaları **1941/1941** (üç parça halinde; ilk çalıştırmada görünüm testi yeni renk grubunu tanımadığı için kaldı, test düzeltilip yeniden çalıştırıldı); ESLint 0 hata; `i18n:check` ve `check-migrations` geçti; metin karşıtlığı için yeni test (`colorful.test.ts`). Web derlemesinde 16 ekran iki temada, girişli hâl sahte bir yerel sunucuyla, oyun menüleri ayrıca Chromium'da görüldü.
+- **Etiket:** `WEB_TESTED`. **Doğrulanmadı:** iPhone'da hiçbir ekran görülmedi (cam çubuk iOS 26'da, yazı tiplerinin yüklenmesi, 22 kapakla kaydırma akıcılığı); deneysel "yerel iOS görünümü"nde sekme çubuğu.
+- **Açık:** 2. parça oyun tanıtımı ve maç ekranları, sonra Ana sayfa ve ödüller, çerçeveler ve hediyeler, kalan ekranlar. Maskot Limo için sahibin cevabı bekleniyor; o gelene kadar uygulamada yok.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (elli ikinci kayıt)
+- **Görev:** renkli tasarım uygulamada, 1. parça (bölüm 10db).
+- **Önemli dosyalar:** `src/core/theme/colors.ts`, `src/shared/components/{Button,Card,ListGroup,GlassBackdrop}.tsx`, `src/core/navigation/{AppTabBar.tsx,tabs.ts}`, `src/features/games/components/{Covers,GamesHeader}.tsx`, `src/core/art.ts`, `assets/art/`, `RULES.md` C.10.
+- **Son durum:** bkz. 10db; **telefonda denenmedi.**
+- **Açık:** sahibin iPhone'da bakması; Limo kararı; sonraki parçalar.
+
 - **Tarih:** 2026-12-22 (elli birinci kayıt)
 - **Görev:** renkli tasarım mockup'ı (bölüm 10da).
 - **Önemli dosyalar:** `docs/design/renkli-mockup/`, `docs/design/RENK-ANALIZI.md`.
