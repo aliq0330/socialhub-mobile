@@ -23,6 +23,7 @@ export interface TextFieldProps
     | 'textContentType'
     | 'returnKeyType'
     | 'onSubmitEditing'
+    | 'onEndEditing'
     | 'maxLength'
     | 'editable'
     | 'multiline'

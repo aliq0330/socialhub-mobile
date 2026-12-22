@@ -14,7 +14,18 @@ export type ControlEvent =
   | { type: 'room_closed' }
   | { type: 'moved'; roomId: RoomId }
   /** A moderator removed a chat message. Advisory: clients also reconcile with the database. */
-  | { type: 'message_removed'; id: string };
+  | { type: 'message_removed'; id: string }
+  /** The home the room is in has changed (its plan, or a lamp or door in it). A hint only: clients read the truth from the database. */
+  | HomeHint;
+
+export interface HomeHint {
+  type: 'home';
+  what: 'plan' | 'state';
+  /** The version of the plan, or the thing that was switched. */
+  version?: number;
+  id?: string;
+  on?: boolean;
+}
 
 export type TransportStatus = 'subscribed' | 'closed' | 'error' | 'timed_out';
 
@@ -92,6 +103,8 @@ export interface WorldRoomService {
   createRoom(input: { venueId: string; name: string; capacity: number; access: RoomSummary['access']; password?: string; chat?: boolean }): Promise<RoomResult<JoinedRoom>>;
   joinRoom(roomId: RoomId, password?: string): Promise<RoomResult<JoinedRoom>>;
   quickJoin(venueId: string, capacity: number, newRoomName: string): Promise<RoomResult<JoinedRoom>>;
+  /** Goes into the home somebody built (the `homes` module); the backend finds or opens its room and asks the owner's privacy. */
+  enterHome(ownerId: string): Promise<RoomResult<JoinedRoom>>;
   leaveRoom(roomId: RoomId): Promise<RoomResult<true>>;
   heartbeat(roomId: RoomId, sessionId: string): Promise<RoomResult<{ status: RoomSummary['status']; hostId: string | null }>>;
   listMembers(roomId: RoomId): Promise<RoomResult<PlayerInfo[]>>;

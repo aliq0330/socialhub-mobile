@@ -1,12 +1,12 @@
 import { AnimationController } from './animation.ts';
 import { ConnectionManager, type ConnectionEffect, type ConnectionEvent, type ConnectionOptions, type EndReason } from './connection.ts';
 import { EmoteGate, getEmote } from './interactions.ts';
-import { nearestInteractionPoint } from './layout.ts';
+import { isWalkable, nearestInteractionPoint, resolveCollisions } from './layout.ts';
 import { findSeatPath, SEAT_REACH_FAR } from './pathfinding.ts';
 import { createPlayerState, NO_INPUT, seatToOffer, sitAt, sitDown, standUp, stepPlayer, WALK_SPEED, type MoveInput } from './movement.ts';
 import { canUseSeat, seatStates, type SeatState, type SeatUser } from './seating.ts';
 import { PlayerManager, type RenderPlayer } from './playerManager.ts';
-import type { ControlEvent, JoinedRoom, PresenceMember, TransportHandlers, TransportStatus, WorldRoomService, WorldTransport } from './ports.ts';
+import type { ControlEvent, HomeHint, JoinedRoom, PresenceMember, TransportHandlers, TransportStatus, WorldRoomService, WorldTransport } from './ports.ts';
 import { Roster } from './presence.ts';
 import { PROTOCOL_VERSION, isEmotePacket } from './protocol.ts';
 import { RoomManager } from './roomManager.ts';
@@ -23,10 +23,19 @@ export type WorldEngineEvent =
   | { type: 'ended'; reason: EndReason }
   | { type: 'host_changed'; hostId: string | null }
   | { type: 'message_removed'; id: string }
+  | { type: 'home'; hint: HomeHint }
   | { type: 'notice'; code: 'emote_blocked' | 'seat_unavailable' | 'seat_taken' | 'seat_reserved' | 'rate_limited'; message: string };
+
+/** A building with storeys (homes): one layout per storey, all with the same bounds, and the rule that takes a person from one to the next (stairs). */
+export interface Building {
+  layouts: readonly WorldLayout[];
+  levelAfter(level: number, x: number, z: number): number;
+}
 
 export interface WorldEngineConfig {
   layout: WorldLayout;
+  /** Storeys; `layout` is then the ground floor. */
+  building?: Building;
   self: PlayerInfo;
   joined: JoinedRoom;
   transport: WorldTransport;
@@ -57,7 +66,7 @@ export interface RenderState {
  * connection lifecycle. A renderer (2D today, 3D later) only calls `tick()` and reads `getRenderState()`.
  */
 export class WorldEngine {
-  readonly layout: WorldLayout;
+  private building: Building;
   readonly roster = new Roster();
   readonly players: PlayerManager;
   readonly connection: ConnectionManager;
@@ -87,7 +96,7 @@ export class WorldEngine {
 
   constructor(cfg: WorldEngineConfig) {
     this.cfg = cfg;
-    this.layout = cfg.layout;
+    this.building = cfg.building ?? { layouts: [cfg.layout], levelAfter: (l) => l };
     this.now = cfg.now ?? Date.now;
     this.sched = cfg.scheduler ?? systemScheduler;
     this.selfInfo = cfg.self;
@@ -102,6 +111,34 @@ export class WorldEngine {
     const spawn = cfg.layout.spawnPoints[Math.abs(hash(cfg.self.userId)) % cfg.layout.spawnPoints.length]!;
     this.local = createPlayerState(cfg.self.userId, spawn);
     this.lastTick = this.now();
+  }
+
+  /** The layout the local player walks on: of a building, the storey they are on. */
+  get layout(): WorldLayout {
+    return this.building.layouts[this.local?.level ?? 0] ?? this.building.layouts[0]!;
+  }
+
+  /** The house was rebuilt while people are in it: everyone stays where they are, or steps to the nearest free spot. */
+  setBuilding(b: Building): void {
+    this.building = b;
+    this.autoWalk = null;
+    const level = Math.min(this.local.level ?? 0, b.layouts.length - 1);
+    const next: PlayerState = { ...this.local, ...(level ? { level } : { level: 0 }) };
+    const seat = next.movement === 'sit' ? this.layout.seats.find((s) => s.id === next.seatId) : undefined;
+    if (seat) this.local = { ...next, x: seat.x, z: seat.z, rot: seat.rot };
+    else {
+      const stood: PlayerState = { ...next, movement: 'idle', seatId: null };
+      const layout = b.layouts[level]!;
+      const at = isWalkable(layout, stood.x, stood.z) ? stood : resolveCollisions(layout, stood.x, stood.z);
+      const spot = isWalkable(layout, at.x, at.z) ? { x: at.x, z: at.z, level } : { ...b.layouts[0]!.spawnPoints[0]!, level: 0 };
+      this.local = { ...stood, x: spot.x, z: spot.z, level: spot.level };
+    }
+    this.flush(true);
+  }
+
+  /** Tells the room that the home changed (the change itself is already in the database). */
+  announceHome(hint: Omit<HomeHint, 'type'>): void {
+    this.cfg.transport.sendControl({ type: 'home', ...hint });
   }
 
   // ---- lifecycle -----------------------------------------------------------------------------------
@@ -317,7 +354,7 @@ export class WorldEngine {
         const auto = this.autoInput(dt);
         if (auto) {
           input = auto;
-          this.local = stepPlayer(this.layout, this.local, input, dt);
+          this.local = this.climb(stepPlayer(this.layout, this.local, input, dt));
           if (Math.hypot(this.local.x - before.x, this.local.z - before.z) < 1e-4 && this.autoWalk) {
             this.autoWalk.stuck += 1;
             if (this.autoWalk.stuck > 10) {
@@ -331,9 +368,15 @@ export class WorldEngine {
         }
       }
     }
-    this.local = stepPlayer(this.layout, this.local, input, dt);
+    this.local = this.climb(stepPlayer(this.layout, this.local, input, dt));
     if (this.local.movement === 'walk' || this.local.movement === 'run') this.anim.cancel();
     this.flush(false);
+  }
+
+  /** Halfway up the stairs a person belongs to the next storey. */
+  private climb(p: PlayerState): PlayerState {
+    const level = this.building.levelAfter(p.level ?? 0, p.x, p.z);
+    return level === (p.level ?? 0) ? p : { ...p, level };
   }
 
   private flush(force: boolean): void {
@@ -506,6 +549,7 @@ export class WorldEngine {
       if (ev.type === 'kicked' && ev.userId === this.selfInfo.userId) this.run({ type: 'end', reason: 'kicked', now: this.now() });
       else if (ev.type === 'room_closed') this.run({ type: 'end', reason: 'room_closed', now: this.now() });
       else if (ev.type === 'message_removed' && typeof ev.id === 'string') this.emit({ type: 'message_removed', id: ev.id });
+      else if (ev.type === 'home' && (ev.what === 'plan' || ev.what === 'state')) this.emit({ type: 'home', hint: ev });
     },
   };
 

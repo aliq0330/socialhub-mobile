@@ -67,4 +67,8 @@ export default {
     description: 'Realtime shared places: walk around with other people, chat, react, and join events. 2D today; 3D is planned.',
     name: 'Virtual world',
   },
+  homes: {
+    description: 'Build your own home, furnish it, walk through it and have friends over.',
+    name: 'Homes',
+  },
 } as const;
