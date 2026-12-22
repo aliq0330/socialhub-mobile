@@ -101,7 +101,7 @@ camera to that zone for a moment (or a long press shows them turned toward me in
   swaps exactly like `RackView` today (`onRack(next)`), dragging up past the rack throws (`onThrow`) when allowed, otherwise `onBlocked`.
 - **Animations (tween table, pure):** tile flying pile → rack and rack → ground on an arc (0.25-0.35 s), opponents' draws and throws from the public events, the
   deal at the start of a hand, the indicator flip, a selected tile lifting. Reduce Motion: jumps to the end position.
-- No haptics: the app has no haptics package today (`expo-haptics` is not installed); adding it is a separate decision.
+- No haptics in Okey. (`expo-haptics` is installed since 2026-12-22, for NIGHTFALL; Okey does not use it.)
 
 ## 5. Assets: what the owner can bring from Meshy
 

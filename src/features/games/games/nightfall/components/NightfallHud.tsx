@@ -1,6 +1,6 @@
-import { memo, useMemo } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
-import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { memo, useEffect, useMemo, useRef } from 'react';
+import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import Svg, { Circle, Defs, Line, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
@@ -38,6 +38,9 @@ const createStyles = (t: Theme) => ({
   slotOn: { borderColor: t.colors.primary },
   banner: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, borderRadius: t.radius.lg, backgroundColor: t.colors.overlay, alignItems: 'center' as const, gap: 2 },
   bannerText: { color: t.colors.onHud, fontSize: 20, lineHeight: 24, fontWeight: '900' as const, textAlign: 'center' as const },
+  killNote: { paddingHorizontal: t.spacing.md, paddingVertical: 3, borderRadius: t.radius.sm, backgroundColor: t.colors.overlay },
+  killName: { color: t.colors.onHud, fontSize: 15, lineHeight: 19, fontWeight: '800' as const, letterSpacing: 0.5, maxWidth: 220 },
+  killMore: { color: t.colors.warning, fontWeight: '800' as const, letterSpacing: 1 },
   scope: { position: 'absolute' as const, backgroundColor: t.colors.background },
 });
 
@@ -56,6 +59,7 @@ interface Props {
 }
 
 export function NightfallHud(p: Props) {
+  const t = useT();
   const frame = useNightfallHud((s) => s.frame);
   const { width, height } = useWindowDimensions();
   if (!frame.ready) return null;
@@ -65,6 +69,9 @@ export function NightfallHud(p: Props) {
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {frame.scoped ? <ScopeOverlay /> : null}
       <Center frame={frame} fovDeg={p.fovDeg} color={p.crosshairColor} size={p.crosshairSize} />
+      {frame.edge > 0.02 ? <DamageEdge level={frame.edge} /> : null}
+      {frame.hitMarker ? <HitMarker hit={frame.hitMarker} headshotLabel={t('nightfall.hud.headshot')} /> : null}
+      {frame.killNote ? <KillNote note={frame.killNote} /> : null}
       <View style={{ position: 'absolute', top: p.topInset + 6, left: 0, right: 0, alignItems: 'center' }}>
         <TopBar frame={frame} />
       </View>
@@ -299,7 +306,6 @@ function Center({ frame, fovDeg, color, size }: { frame: HudFrame; fovDeg: numbe
   const gap = Math.max(3, (Math.tan(frame.spread) / Math.tan(vfov / 2)) * (height / 2));
   const len = 7 * size;
   const showCross = frame.alive && !frame.scoped && frame.aim < 0.6 && frame.held !== null;
-  const hm = frame.hitMarker;
   return (
     <Svg style={StyleSheet.absoluteFill} width={width} height={height}>
       {showCross ? (
@@ -312,35 +318,111 @@ function Center({ frame, fovDeg, color, size }: { frame: HudFrame; fovDeg: numbe
         </>
       ) : null}
       {frame.alive && frame.aim >= 0.6 && !frame.scoped ? <Circle cx={cx} cy={cy} r={1.8} fill={c} /> : null}
-      {hm ? (
-        <>
-          {[
-            [-1, -1],
-            [1, -1],
-            [-1, 1],
-            [1, 1],
-          ].map(([sx, sy]) => (
-            <Line
-              key={`${sx}${sy}`}
-              x1={cx + (sx as number) * 6}
-              y1={cy + (sy as number) * 6}
-              x2={cx + (sx as number) * 13}
-              y2={cy + (sy as number) * 13}
-              stroke={hm.kill ? colors.danger : hm.hs ? colors.warning : colors.onHud}
-              strokeWidth={hm.kill ? 3 : 2}
-              opacity={1 - hm.age * 1.6}
-            />
-          ))}
-        </>
-      ) : null}
       {frame.hurt.map((h, i) => {
-        // An arc around the centre pointing where the damage came from (0 = in front).
-        const r = Math.min(width, height) * 0.22;
-        const a0 = -Math.PI / 2 - h.a - 0.35;
-        const a1 = -Math.PI / 2 - h.a + 0.35;
-        const d = `M ${cx + Math.cos(a0) * r} ${cy + Math.sin(a0) * r} A ${r} ${r} 0 0 1 ${cx + Math.cos(a1) * r} ${cy + Math.sin(a1) * r}`;
-        return <Path key={i} d={d} stroke={colors.danger} strokeWidth={6} fill="none" opacity={Math.max(0, 1 - h.age / 1.6)} />;
+        // A blade of red around the centre pointing where the damage came from (0 = in front), thick in the middle, sharp at the ends.
+        const r = Math.min(width, height) * 0.24;
+        const mid = -Math.PI / 2 - h.a;
+        const p = (ang: number, rr: number) => `${cx + Math.cos(ang) * rr} ${cy + Math.sin(ang) * rr}`;
+        const d = `M ${p(mid - 0.42, r)} Q ${p(mid, r * 1.24)} ${p(mid + 0.42, r)} Q ${p(mid, r * 1.08)} ${p(mid - 0.42, r)} Z`;
+        return <Path key={i} d={d} fill={colors.danger} opacity={0.9 * Math.max(0, 1 - h.age / 1.6) ** 1.5} />;
       })}
+    </Svg>
+  );
+}
+
+/** Four strokes that snap in around the crosshair with every hit; red and wider for a kill, gold for the head. */
+function HitMarker({ hit, headshotLabel }: { hit: NonNullable<HudFrame['hitMarker']>; headshotLabel: string }) {
+  const { colors } = useTheme();
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    v.setValue(0);
+    const a = Animated.timing(v, { toValue: 1, duration: hit.kill ? 520 : 300, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [hit.seq, hit.kill, v]);
+  const c = hit.kill ? colors.danger : hit.hs ? colors.warning : colors.onHud;
+  const w = hit.kill ? 3.4 : hit.hs ? 3 : 2.2;
+  const S = 64;
+  const m = S / 2;
+  const lo = 8;
+  const hi = hit.kill ? 21 : 17;
+  return (
+    <Animated.View
+      accessibilityLabel={hit.hs ? headshotLabel : undefined}
+      style={{
+        position: 'absolute',
+        left: '50%',
+        top: '50%',
+        width: S,
+        height: S,
+        marginLeft: -m,
+        marginTop: -m,
+        opacity: v.interpolate({ inputRange: [0, 0.45, 1], outputRange: [1, 1, 0] }),
+        transform: [{ scale: v.interpolate({ inputRange: [0, 0.25, 1], outputRange: [hit.kill ? 1.9 : 1.5, 1, 0.94] }) }],
+      }}
+    >
+      <Svg width={S} height={S}>
+        <Path
+          d={`M${m - lo} ${m - lo} L${m - hi} ${m - hi} M${m + lo} ${m - lo} L${m + hi} ${m - hi} M${m - lo} ${m + lo} L${m - hi} ${m + hi} M${m + lo} ${m + lo} L${m + hi} ${m + hi}`}
+          stroke={c}
+          strokeWidth={w}
+          strokeLinecap="round"
+        />
+      </Svg>
+    </Animated.View>
+  );
+}
+
+/** Under the crosshair: who was just taken out, and how many in a row. */
+function KillNote({ note }: { note: NonNullable<HudFrame['killNote']> }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    v.setValue(0);
+    const a = Animated.timing(v, { toValue: 1, duration: 2200, easing: Easing.linear, useNativeDriver: true });
+    a.start();
+    return () => a.stop();
+  }, [note.seq, v]);
+  return (
+    <Animated.View
+      style={{
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: '61%',
+        alignItems: 'center',
+        gap: 2,
+        opacity: v.interpolate({ inputRange: [0, 0.05, 0.8, 1], outputRange: [0, 1, 1, 0] }),
+        transform: [{ translateY: v.interpolate({ inputRange: [0, 0.08, 1], outputRange: [12, 0, -4] }) }, { scale: v.interpolate({ inputRange: [0, 0.08, 1], outputRange: [1.25, 1, 1] }) }],
+      }}
+    >
+      <View style={[styles.row, styles.killNote]}>
+        <Icon name={note.hs ? 'locate' : 'close'} size={14} tone="danger" />
+        <Text style={styles.killName} numberOfLines={1}>{note.name}</Text>
+      </View>
+      {note.hs || note.streak > 1 ? (
+        <Text variant="caption" style={styles.killMore}>
+          {note.streak > 1 ? t('nightfall.hud.streak', { n: note.streak }) : t('nightfall.hud.headshot')}
+        </Text>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+/** Red edge of the screen where the 3D picture has no finishing pass (low graphics). */
+function DamageEdge({ level }: { level: number }) {
+  const { colors } = useTheme();
+  const { width, height } = useWindowDimensions();
+  return (
+    <Svg style={[StyleSheet.absoluteFill, { opacity: Math.min(0.8, level) }]} width={width} height={height}>
+      <Defs>
+        <RadialGradient id="nfEdge" cx="50%" cy="50%" r="62%">
+          <Stop offset="0.55" stopColor={colors.danger} stopOpacity={0} />
+          <Stop offset="1" stopColor={colors.danger} stopOpacity={0.85} />
+        </RadialGradient>
+      </Defs>
+      <Rect x={0} y={0} width={width} height={height} fill="url(#nfEdge)" />
     </Svg>
   );
 }

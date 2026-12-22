@@ -23,6 +23,10 @@ export interface GraphicsSettings {
   reflections: boolean;
   /** Real (moving) lights around the player; others stay as glowing lamps. */
   dynamicLights: number;
+  /** Glow, colour grade, edge smoothing and damage tint over the finished picture. */
+  effects: boolean;
+  /** 0..1, 0.5 = as designed. */
+  brightness: number;
   /** Metres of view before the fog closes. */
   viewDistance: number;
   antialias: boolean;
@@ -61,6 +65,7 @@ export interface AudioSettings {
   effects: number;
   ambience: number;
   ui: number;
+  music: number;
 }
 
 export type CrosshairColor = 'white' | 'green' | 'yellow' | 'cyan' | 'red';
@@ -76,6 +81,8 @@ export interface GameplaySettings {
   teamSize: number;
   /** Difficulty chosen for matches against computer players. */
   botLevel: BotLevel;
+  /** Taps in the hand for shots, hits and explosions (phones). */
+  haptics: boolean;
 }
 
 export interface NightfallSettings {
@@ -88,12 +95,12 @@ export interface NightfallSettings {
   gameplay: GameplaySettings;
 }
 
-const PRESET_VALUES: Record<Exclude<QualityPreset, 'custom'>, Omit<GraphicsSettings, 'preset' | 'fpsCap' | 'autoQuality' | 'showFps'>> = {
-  ultra: { renderScale: 1, shadows: 'high', textures: 'high', particles: 1, reflections: true, dynamicLights: 8, viewDistance: 140, antialias: true },
-  high: { renderScale: 0.9, shadows: 'low', textures: 'high', particles: 0.8, reflections: true, dynamicLights: 6, viewDistance: 120, antialias: false },
-  medium: { renderScale: 0.8, shadows: 'off', textures: 'high', particles: 0.55, reflections: true, dynamicLights: 4, viewDistance: 100, antialias: false },
-  low: { renderScale: 0.7, shadows: 'off', textures: 'low', particles: 0.3, reflections: false, dynamicLights: 2, viewDistance: 80, antialias: false },
-  verylow: { renderScale: 0.55, shadows: 'off', textures: 'low', particles: 0.12, reflections: false, dynamicLights: 0, viewDistance: 60, antialias: false },
+const PRESET_VALUES: Record<Exclude<QualityPreset, 'custom'>, Omit<GraphicsSettings, 'preset' | 'fpsCap' | 'autoQuality' | 'showFps' | 'brightness'>> = {
+  ultra: { renderScale: 1, shadows: 'high', textures: 'high', particles: 1, reflections: true, dynamicLights: 8, effects: true, viewDistance: 140, antialias: true },
+  high: { renderScale: 0.9, shadows: 'low', textures: 'high', particles: 0.8, reflections: true, dynamicLights: 6, effects: true, viewDistance: 120, antialias: false },
+  medium: { renderScale: 0.8, shadows: 'off', textures: 'high', particles: 0.55, reflections: true, dynamicLights: 4, effects: true, viewDistance: 100, antialias: false },
+  low: { renderScale: 0.7, shadows: 'off', textures: 'low', particles: 0.3, reflections: false, dynamicLights: 2, effects: false, viewDistance: 80, antialias: false },
+  verylow: { renderScale: 0.55, shadows: 'off', textures: 'low', particles: 0.12, reflections: false, dynamicLights: 0, effects: false, viewDistance: 60, antialias: false },
 };
 
 export function applyPreset(g: GraphicsSettings, preset: Exclude<QualityPreset, 'custom'>): GraphicsSettings {
@@ -122,7 +129,7 @@ export function defaultSettings(platform = 'ios', screenPixels = 1_000_000): Nig
     version: 1,
     name: '',
     serverUrl: DEFAULT_SERVER_URL,
-    graphics: applyPreset({ preset, ...PRESET_VALUES[preset], fpsCap: 60, autoQuality: true, showFps: false }, preset),
+    graphics: applyPreset({ preset, ...PRESET_VALUES[preset], brightness: 0.5, fpsCap: 60, autoQuality: true, showFps: false }, preset),
     controls: {
       lookSensitivity: 1,
       adsSensitivity: 0.6,
@@ -132,8 +139,8 @@ export function defaultSettings(platform = 'ios', screenPixels = 1_000_000): Nig
       leftHanded: false,
       holdToAim: false,
     },
-    audio: { master: 0.9, effects: 1, ambience: 0.7, ui: 0.8 },
-    gameplay: { fov: 80, crosshairColor: 'green', crosshairSize: 1, showMinimap: true, teamSize: 4, botLevel: 'medium' },
+    audio: { master: 0.9, effects: 1, ambience: 0.7, ui: 0.8, music: 0.6 },
+    gameplay: { fov: 80, crosshairColor: 'green', crosshairSize: 1, showMinimap: true, teamSize: 4, botLevel: 'medium', haptics: true },
   };
 }
 
@@ -172,6 +179,8 @@ export function sanitizeSettings(raw: unknown, base: NightfallSettings = default
       particles: num(g.particles, 0, 1, bg.particles),
       reflections: bool(g.reflections, bg.reflections),
       dynamicLights: Math.round(num(g.dynamicLights, 0, 8, bg.dynamicLights)),
+      effects: bool(g.effects, bg.effects),
+      brightness: num(g.brightness, 0, 1, bg.brightness),
       viewDistance: num(g.viewDistance, 50, 160, bg.viewDistance),
       antialias: bool(g.antialias, bg.antialias),
       fpsCap: FPS_CAPS.includes(g.fpsCap as FpsCap) ? (g.fpsCap as FpsCap) : bg.fpsCap,
@@ -200,6 +209,7 @@ export function sanitizeSettings(raw: unknown, base: NightfallSettings = default
       effects: num(a.effects, 0, 1, base.audio.effects),
       ambience: num(a.ambience, 0, 1, base.audio.ambience),
       ui: num(a.ui, 0, 1, base.audio.ui),
+      music: num(a.music, 0, 1, base.audio.music),
     },
     gameplay: {
       fov: num(p.fov, 60, 100, base.gameplay.fov),
@@ -208,6 +218,7 @@ export function sanitizeSettings(raw: unknown, base: NightfallSettings = default
       showMinimap: bool(p.showMinimap, base.gameplay.showMinimap),
       teamSize: Math.round(num(p.teamSize, 1, 10, base.gameplay.teamSize)),
       botLevel: pick(p.botLevel, BOT_LEVELS, base.gameplay.botLevel),
+      haptics: bool(p.haptics, base.gameplay.haptics),
     },
   };
 }

@@ -93,6 +93,9 @@ export default {
     over: 'Maç bitti',
   },
   hud: {
+    loading: 'SAHNE HAZIRLANIYOR',
+    headshot: 'KAFA VURUŞU',
+    streak: '{{n}} ÜST ÜSTE',
     alive: '{{count}} hayatta',
     plantedAt: 'Bomba {{site}} bölgesinde',
     health: 'Can',
@@ -296,6 +299,8 @@ export default {
     },
     deviceHint: 'Bu cihaz için önerilen: {{preset}}',
     useSuggested: 'Öneriyi kullan',
+    brightness: 'Parlaklık',
+    postEffects: 'Sinematik efektler (ışıma, renk)',
     renderScale: 'Çözünürlük ölçeği',
     shadows: 'Gölgeler',
     shadowsValue: {
@@ -341,6 +346,8 @@ export default {
     effects: 'Efektler',
     ambience: 'Yağmur ve şehir',
     ui: 'Arayüz',
+    music: 'Müzik',
+    haptics: 'Titreşim (atış, isabet, patlama)',
     fov: 'Görüş alanı',
     degrees: '{{n}}°',
     crosshairColor: 'Nişangah rengi',

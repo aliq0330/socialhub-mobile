@@ -499,11 +499,15 @@ describe('the old models and animations are gone', () => {
     const licence = readFileSync(join(ROOT, 'assets', 'okey', 'THIRD_PARTY.md'), 'utf8');
     for (const p of found) assert.ok(licence.includes(`\`${p.replace('assets/okey/', '')}\``), `${p} is not in assets/okey/THIRD_PARTY.md`);
   });
-  it('NIGHTFALL has one soldier model, its weapons and props, each listed with its licence', () => {
+  it('NIGHTFALL has its four soldiers (two per team), one pair of arms per team, weapons and props, each listed with its licence', () => {
     const found = glbs(join(ROOT, 'assets', 'nightfall'));
     const licence = readFileSync(join(ROOT, 'assets', 'nightfall', 'THIRD_PARTY.md'), 'utf8');
     const characters = found.filter((p) => !p.includes('/weapons/') && !p.includes('/props/'));
-    assert.deepEqual(characters, ['assets/nightfall/models/soldier.glb'], 'one game character only');
+    assert.deepEqual(
+      characters.sort(),
+      ['arms_attackers', 'arms_defenders', 'balaclava', 'clips', 'sentinel', 'shemagh', 'visor'].map((n) => `assets/nightfall/models/soldiers/${n}.glb`),
+      'four soldiers, their arms and their movements only (RULES.md M.6)',
+    );
     for (const p of found) {
       const rel = p.replace('assets/nightfall/models/', '');
       const listed = licence.includes(`\`${rel}\``) || (rel.startsWith('props/') && licence.includes('`props/*.glb`'));

@@ -1,12 +1,17 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, type MutableRefObject } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as THREE from 'three';
 
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { useT } from '@/core/i18n';
+import { useTheme } from '@/core/theme';
+import { Text } from '@/shared/components';
 
 import { createSound, type SoundOut } from '../client/audio.ts';
 import type { SpatialClip } from '../client/audioFiles.ts';
+import { createFeel } from '../client/feel.ts';
+import { tap } from '../client/haptics.ts';
 import { EMPTY_HUD, useNightfallHud, type HeldItem, type HudDot, type HudFrame } from '../client/hud.ts';
 import { takeButtons, type InputState } from '../client/input.ts';
 import { NightfallClient, nowMs, useNightfallNet } from '../client/net.ts';
@@ -16,10 +21,12 @@ import type { Team } from '../engine/map.ts';
 import { INDUSTRIAL_DISTRICT, isCovered, siteAt } from '../engine/map.ts';
 import { BTN, eyeHeight, groundSpeed } from '../engine/movement.ts';
 import type { RemoteView } from '../engine/netclient.ts';
-import { HELD, PF, SLOT, type GameEvent, type Snapshot } from '../engine/protocol.ts';
+import { HELD, PF, SLOT, type GameEvent, type ItemWire, type Snapshot } from '../engine/protocol.ts';
 import type { WeaponId } from '../engine/weapons.ts';
 import { WEAPONS, inaccuracy, isWeaponId, recoilOffset } from '../engine/weapons.ts';
-import { createNightfallView, type NightfallView } from '../render/view.ts';
+import { filesPending } from '../render/loader.ts';
+import { surfaceNormal } from '../render/surface.ts';
+import { createNightfallView, type FrameInput, type NightfallView } from '../render/view.ts';
 
 /**
  * The NIGHTFALL 3D stage: GLView + three.js + the 30 Hz input loop. Every frame it turns the controls into commands (paced on a
@@ -48,6 +55,12 @@ const HUD_MS = 100;
 const MAX_STEPS_PER_FRAME = 4;
 const STEP_SOUND_EVERY = 2.3;
 
+/** Longest wait for the files behind the curtain; a slow phone then starts with what it has. */
+const CURTAIN_MAX_MS = 9000;
+/** Drawn once behind the curtain, one per frame, so nothing is uploaded or compiled for the first time in a fight. */
+const WARM: NonNullable<HeldItem>[] = ['volk', 'talon', 'hornet', 'longbow', 'breacher', 'viper', 'judge', 'knife', 'he', 'smoke', 'bomb'];
+const SHOT_WEIGHT: Record<string, number> = { rifle: 0.6, smg: 0.4, pistol: 0.55, sniper: 1.6, shotgun: 1.5, melee: 0 };
+
 /** Sound for a weapon's shot (engine sound ids are the clip names). */
 const fireClip = (w: WeaponId): SpatialClip => WEAPONS[w].sound;
 
@@ -61,6 +74,10 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
   const stop = useRef<(() => void) | null>(null);
   const rebuild = useRef<((g: GraphicsSettings) => void) | null>(null);
   const gfxKey = graphicsKey(settings.graphics);
+  const t = useT();
+  const { colors } = useTheme();
+  const curtain = useRef(new Animated.Value(1)).current;
+  const [closed, setClosed] = useState(true);
 
   useImperativeHandle(ref, () => ({
     nextSpectate: () => {
@@ -133,7 +150,21 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
       let aimT = 0;
       let kickP = 0;
       let kickY = 0;
-      let shake = 0;
+      const feel = createFeel();
+      let wasAlive = false;
+      let lastPhase = '';
+      let shellAt = 0;
+      let pumpAt = 0;
+      let bobT = 0;
+      let bobW = 0;
+      let warm = 0;
+      let openedAt = 0;
+      let killNote: HudFrame['killNote'] = null;
+      let seq = 0;
+      let streak = 0;
+      let streakAt = 0;
+      const eye = new THREE.Vector3();
+      const normal: [number, number, number] = [0, 0, 0];
       let stepDist = 0;
       let wasGround = true;
       let fallSpeed = 0;
@@ -142,6 +173,7 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
       let thunderSoundAt = -1;
       let hitMarker: HudFrame['hitMarker'] = null;
       let hurt: HudFrame['hurt'] = [];
+      const bornAt = Date.now();
       let lookDX = 0;
       let lookDY = 0;
       let prevYaw = 0;
@@ -235,7 +267,6 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
             const entry = specView ? players.find((p) => p.view === specView) : undefined;
             specName = entry ? client.nameOf(entry.id) : null;
           }
-          const eye = new THREE.Vector3();
           let yaw = inp.yaw;
           let pitch = inp.pitch;
           let crouch = st.crouch;
@@ -267,13 +298,22 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
             kickP *= 0.8;
             kickY *= 0.8;
           }
-          shake = Math.max(0, shake - dt * 2.5);
-          const sh = shake * shake * 0.03;
+          if (alivePlayer !== wasAlive) {
+            wasAlive = alivePlayer;
+            if (alivePlayer) feel.reset();
+          }
+          if (feel.step(dt, t / 1000, me?.hp ?? 100, alivePlayer)) sound?.play('heartbeat', { volume: 0.35 + feel.low * 0.6 });
+          sound?.setHearing(feel.hearing * (1 - feel.low * 0.35));
+          // Walking: the head moves with the steps, less while aiming.
+          const walk = alivePlayer && st.onGround ? Math.min(1, groundSpeed(st) / 5) * (1 - aimT * 0.8) : 0;
+          bobW += (walk - bobW) * Math.min(1, dt * 8);
+          bobT += dt * (5 + groundSpeed(st) * 1.15) * (walk > 0.05 ? 1 : 0);
+          eye.y += Math.abs(Math.sin(bobT)) * 0.032 * bobW - 0.012 * bobW;
           const aspect = bufW / Math.max(1, bufH);
           const hfov = (set.gameplay.fov * Math.PI) / 180;
           let vfov = (2 * Math.atan(Math.tan(hfov / 2) / aspect) * 180) / Math.PI;
           const zoom = def ? 1 + (def.zoom - 1) * aimT : 1;
-          vfov *= zoom;
+          vfov = vfov * zoom + feel.fov * (0.4 + 0.6 * zoom);
           const scoped = !!def && def.cls === 'sniper' && aimT > 0.9;
           lookDX += (wrapPi(yaw - prevYaw) / Math.max(dt, 1e-3) - lookDX) * Math.min(1, dt * 10);
           lookDY += ((pitch - prevPitch) / Math.max(dt, 1e-3) - lookDY) * Math.min(1, dt * 10);
@@ -289,6 +329,12 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
                 brokenGlass.clear();
               }
               roundNo = s.r.n;
+              feel.reset();
+              streak = 0;
+            }
+            if (s.r.ph !== lastPhase) {
+              if (lastPhase === 'buy' && s.r.ph === 'live') sound?.play('round_start', { channel: 'ui', volume: 0.8 });
+              lastPhase = s.r.ph;
             }
           }
           const events = client.events.splice(0);
@@ -307,7 +353,8 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
             if (!st.onGround) fallSpeed = Math.max(fallSpeed, -st.vy);
             if (st.onGround && !wasGround && fallSpeed > 4) {
               sound?.play('land', { volume: Math.min(1, fallSpeed / 10) });
-              shake = Math.min(1, shake + fallSpeed / 25);
+              feel.landed(fallSpeed);
+              if (fallSpeed > 7) tap('land', set.gameplay.haptics);
             }
             if (st.onGround) fallSpeed = 0;
             wasGround = st.onGround;
@@ -326,6 +373,16 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
             r.x = v.x;
             r.z = v.z;
             remoteSteps.set(p.id, r);
+          }
+          // The empty case rings on the ground a moment after the shot; pump and bolt follow theirs.
+          if (shellAt && t >= shellAt) {
+            shellAt = 0;
+            sound?.play('shell', { volume: 0.22 });
+          }
+          if (pumpAt && t >= pumpAt) {
+            pumpAt = 0;
+            if (held === 'breacher') sound?.play('shotgun_pump', { volume: 0.6 });
+            else if (held === 'longbow') sound?.play('bolt', { volume: 0.6 });
           }
           let bombBlink = 0;
           if (s && s.b[0] === 2 && s.r.ph === 'planted') {
@@ -357,14 +414,16 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
             bufH = gl.drawingBufferHeight;
             if (bufW > 1 && bufH > 1) view.resize(bufW, bufH);
           }
-          view.render({
+          view.setBrightness(set.graphics.brightness);
+          const picture: FrameInput = {
             dt,
             time: t / 1000,
             eye,
-            yaw: yaw + (Math.random() - 0.5) * sh,
-            pitch: pitch + (Math.random() - 0.5) * sh,
-            kickPitch: alivePlayer ? kickP : 0,
-            kickYaw: alivePlayer ? kickY : 0,
+            yaw,
+            pitch,
+            kickPitch: (alivePlayer ? kickP : 0) + feel.pitch,
+            kickYaw: (alivePlayer ? kickY : 0) + feel.yaw,
+            roll: feel.roll + Math.sin(bobT) * 0.0035 * bobW,
             fov: vfov,
             players: drawPlayers,
             held,
@@ -380,7 +439,30 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
             grenades: s ? s.g : [],
             items: s ? s.it : [],
             bombBlink,
-          });
+            team: (specView ? players.find((p) => p.view === specView)?.team : myTeam) ?? 'defenders',
+            hurt: feel.hurt,
+            dirX: feel.dirX,
+            dirY: feel.dirY,
+            low: feel.low,
+            kill: feel.kill,
+            white: feel.white,
+          };
+          if (!openedAt) {
+            // Behind the curtain: wait for the files, then draw every weapon, soldier and effect once.
+            const late = Date.now() - bornAt > CURTAIN_MAX_MS;
+            if ((filesPending() === 0 || late) && warm <= WARM.length) {
+              if (warm < WARM.length) warmUp(picture, warm);
+              else view.fx.clearSmokes();
+              warm++;
+            }
+            if (warm > WARM.length) {
+              openedAt = t;
+              fpsFrames = 0;
+              fpsT = 0;
+              Animated.timing(curtain, { toValue: 0, duration: 700, useNativeDriver: true }).start(() => alive && setClosed(false));
+            }
+          }
+          view.render(picture);
           gl.endFrameEXP();
 
           // ---- frame rate and automatic quality ----
@@ -405,13 +487,35 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
           if (t - lastHud >= HUD_MS) {
             lastHud = t;
             hurt = hurt.map((h) => ({ a: h.a, age: h.age + HUD_MS / 1000 })).filter((h) => h.age < 1.6);
-            if (hitMarker) hitMarker = hitMarker.age > 0.5 ? null : { ...hitMarker, age: hitMarker.age + HUD_MS / 1000 };
             useNightfallHud.setState({ frame: hudFrame(s, held, aimT, scoped, players, yaw, eye, specName, fps, t - lastSnapAt > 1500) });
           }
         };
 
         // ---- helpers that use the loop's state ----
-        const sendStep = (s: Snapshot, t: number) => {
+        const warmUp = (f: FrameInput, i: number) => {
+          const fx = Math.sin(f.yaw);
+          const fz = Math.cos(f.yaw);
+          const ahead = (d: number, side: number): [number, number] => [f.eye.x - fx * d + fz * side, f.eye.z - fz * d - fx * side];
+          f.firstPerson = true;
+          f.held = WARM[i] ?? null;
+          f.team = i % 2 ? 'attackers' : 'defenders';
+          f.players = [0, 1, 2, 3].map((n) => {
+            const [x, z] = ahead(i % 2 ? 4 : 26, n - 1.5);
+            const w = HELD.indexOf(WARM[(i + n) % WARM.length] ?? 'volk');
+            return { id: -1 - n, team: n < 2 ? 'defenders' : 'attackers', mate: n < 2, view: { tick: 0, x, y: f.eye.y - 1.6, z, yaw: f.yaw, pitch: 0, flags: PF.ALIVE | PF.ON_GROUND, crouch: 0, held: w, hp: 100, vx: 0, vz: 0, stale: 0 } as RemoteView };
+          });
+          const [ix, iz] = ahead(3, 0);
+          f.items = WARM.slice(0, 8).map((h, n) => [-1 - n, HELD.indexOf(h), ix + n * 0.2 - 0.8, f.eye.y - 1, iz] as ItemWire);
+          if (i === 0) {
+            view?.fx.explosion(ix, f.eye.y - 1, iz, false);
+            view?.fx.tracer(f.eye.x, f.eye.y, f.eye.z, ix, f.eye.y, iz);
+            view?.fx.impact(ix, f.eye.y - 0.5, iz, 'world', 0, 1, 0);
+            view?.vm.fire();
+          }
+        };
+        const haptic = (k: Parameters<typeof tap>[0]) => tap(k, settingsRef.current.gameplay.haptics);
+
+        const sendStep = (s: Snapshot, at: number) => {
           const inp = input.current;
           let slot = inp.slot;
           inp.slot = -1;
@@ -421,7 +525,7 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
           }
           const b = takeButtons(inp);
           const limits = client.limits(s);
-          client.sendCmd({ mx: inp.moveX, mz: inp.moveY, yaw: inp.yaw, pitch: inp.pitch, b, slot, rt: Math.round(client.renderTick(t)) }, limits);
+          client.sendCmd({ mx: inp.moveX, mz: inp.moveY, yaw: inp.yaw, pitch: inp.pitch, b, slot, rt: Math.round(client.renderTick(at)) }, limits);
           // The shot is shown at once (flash, sound, kick); the server decides whether and what it hit.
           const me = s.me;
           const held = heldOf(me.slot, me.inv);
@@ -429,20 +533,24 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
             const def = WEAPONS[held];
             const fire = def.auto ? (b & BTN.FIRE) !== 0 : (b & BTN.FIRE) !== 0 && (prevButtons & BTN.FIRE) === 0;
             const mag = me.slot === SLOT.PRIMARY ? me.inv[1] : me.slot === SLOT.SECONDARY ? me.inv[4] : 1;
-            if (fire && t >= nextLocalShot && (def.cls === 'melee' || mag > 0)) {
-              nextLocalShot = t + def.interval * 1000;
+            if (fire && at >= nextLocalShot && (def.cls === 'melee' || mag > 0)) {
+              nextLocalShot = at + def.interval * 1000;
               if (def.cls === 'melee') {
                 view?.vm.knife(false);
                 sound?.play('knife_swing', { volume: 0.8 });
               } else {
                 view?.vm.fire();
                 const m = view?.muzzleWorld();
-                if (m) view?.fx.muzzle(m.x, m.y, m.z, def.cls !== 'pistol');
-                sound?.play(fireClip(held), { volume: 0.9 });
+                if (m) view?.fx.muzzle(m.x, m.y, m.z, def.cls !== 'pistol', true);
+                sound?.play(fireClip(held), { volume: 0.95 });
+                feel.shot(SHOT_WEIGHT[def.cls] ?? 0.5);
+                haptic(def.cls === 'sniper' || def.cls === 'shotgun' || held === 'judge' ? 'heavyShot' : 'shot');
+                if (def.cls === 'sniper' || def.cls === 'shotgun') pumpAt = at + 380;
+                shellAt = at + 430 + Math.random() * 120;
               }
             }
-            if (def.cls === 'melee' && b & BTN.ALT && (prevButtons & BTN.ALT) === 0 && t >= nextLocalShot) {
-              nextLocalShot = t + 1000;
+            if (def.cls === 'melee' && b & BTN.ALT && (prevButtons & BTN.ALT) === 0 && at >= nextLocalShot) {
+              nextLocalShot = at + 1000;
               view?.vm.knife(true);
               sound?.play('knife_swing', { volume: 0.9, rate: 0.85 });
             }
@@ -454,7 +562,7 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
           const wet = !isCovered(MAP, x, z, y) && MAP.puddles.some((p) => ((x - p.x) / p.rx) ** 2 + ((z - p.z) / p.rz) ** 2 < 1);
           const clip: SpatialClip = wet ? (Math.random() < 0.5 ? 'step_wet_1' : 'step_wet_2') : (`step_${1 + Math.floor(Math.random() * 4)}` as SpatialClip);
           sound?.at(clip, x, y, z, { volume, ref: 3 });
-          if (wet && Math.random() < 0.5) view?.fx.impact(x, y + 0.02, z, 'world');
+          if (wet) view?.fx.splash(x, y, z);
         };
 
         const playEvent = (e: GameEvent, s: Snapshot | null, myTeam: Team | null) => {
@@ -467,17 +575,26 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
               const mine = e.p === me && !!s?.me.alive;
               const from = mine ? view.muzzleWorld() : new THREE.Vector3(e.o[0], e.o[1], e.o[2]);
               if (!mine) {
+                // The flash belongs at the end of the barrel in the soldier's hands.
+                const tip = view.chars.muzzle(e.p);
+                if (tip) from.copy(tip);
                 fx.muzzle(from.x, from.y, from.z, def.cls !== 'pistol');
                 sound?.at(fireClip(e.w), from.x, from.y, from.z, { ref: def.cls === 'pistol' ? 5 : 8 });
               }
+              const foe = !mine && client.teamOf(e.p) !== myTeam && !!s?.me.alive;
               e.h.forEach((h, i) => {
+                if (foe && i === 0) nearMiss(from, h);
                 if (h[3] !== 3 && (def.tracer <= 1 || i % def.tracer === 0 || def.pellets > 1)) fx.tracer(from.x, from.y, from.z, h[0], h[1], h[2]);
                 else if (h[3] === 3 && i === 0) fx.tracer(from.x, from.y, from.z, h[0], h[1], h[2]);
                 if (h[3] === 0) {
-                  fx.impact(h[0], h[1], h[2], 'world');
+                  const flat = surfaceNormal(MAP, h[0], h[1], h[2], normal);
+                  fx.impact(h[0], h[1], h[2], 'world', flat ? normal[0] : 0, flat ? normal[1] : 0, flat ? normal[2] : 0);
                   if (i === 0) sound?.at(Math.random() < 0.3 ? 'ricochet' : 'impact', h[0], h[1], h[2], { ref: 2, volume: 0.6 });
-                } else if (h[3] === 1) fx.impact(h[0], h[1], h[2], 'flesh');
-                else if (h[3] === 2) fx.impact(h[0], h[1], h[2], 'glass');
+                } else if (h[3] === 1) {
+                  const l = Math.hypot(from.x - h[0], from.z - h[2]) || 1;
+                  fx.impact(h[0], h[1], h[2], 'flesh', (from.x - h[0]) / l, 0, (from.z - h[2]) / l);
+                }
+                else if (h[3] === 2) fx.impact(h[0], h[1], h[2], 'glass', 0, 0, 0);
               });
               return;
             }
@@ -485,6 +602,16 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
               if (e.v === me) {
                 sound?.play('body_fall', { volume: 0.9 });
                 spectate.current = 0;
+                streak = 0;
+              } else if (e.a === me) {
+                const at = nowMs();
+                streak = at - streakAt < 12000 ? streak + 1 : 1;
+                streakAt = at;
+                killNote = { name: client.nameOf(e.v), hs: e.hs, streak, seq: ++seq };
+                feel.killed(e.hs);
+                haptic('kill');
+                sound?.play('kill_confirm', { channel: 'ui', volume: 0.85 });
+                lastHud = 0;
               }
               view.chars.hit(e.v);
               return;
@@ -492,13 +619,18 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
               const st = client.pred.state;
               const a = Math.atan2(-(e.x - st.x), -(e.z - st.z)) - input.current.yaw;
               hurt = [...hurt.slice(-4), { a, age: 0 }];
-              sound?.play('hit_flesh', { volume: 0.8 });
-              shake = Math.min(1, shake + e.d / 80);
+              sound?.play(Math.random() < 0.5 ? 'hurt_1' : 'hurt_2', { volume: Math.min(1, 0.55 + e.d / 80) });
+              feel.hit(e.d, a);
+              haptic('hurt');
+              lastHud = 0;
               return;
             }
             case 'hit':
-              hitMarker = { hs: e.hs, kill: e.kill, age: 0 };
-              sound?.play(e.hs ? 'metal_hit' : 'hit_flesh', { channel: 'ui', volume: 0.55 });
+              // Shown on this very frame, not with the next HUD tick.
+              hitMarker = { hs: e.hs, kill: e.kill, seq: ++seq };
+              lastHud = 0;
+              sound?.play(e.hs ? 'hit_head' : 'hit_tick', { channel: 'ui', volume: e.hs ? 0.75 : 0.6 });
+              if (!e.kill) haptic('hit');
               return;
             case 'glass':
               brokenGlass.add(e.id);
@@ -512,7 +644,7 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
             case 'boom':
               fx.explosion(e.x, e.y, e.z, false);
               sound?.at('explosion', e.x, e.y, e.z, { ref: 10 });
-              shake = Math.min(1, shake + 0.6 / Math.max(1, dist(e.x, e.z) / 8));
+              blast(dist(e.x, e.z), false);
               return;
             case 'smoke':
               fx.smokeCloud(e.x, e.y, e.z, 17);
@@ -532,8 +664,8 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
             case 'explode':
               fx.explosion(e.x, e.y, e.z, true);
               sound?.at('explosion', e.x, e.y, e.z, { ref: 40, volume: 1 });
-              view.world.flash(0.8);
-              shake = 1;
+              view.world.flash(1);
+              blast(dist(e.x, e.z), true);
               return;
             case 'round':
               sound?.play(myTeam && e.win === myTeam ? 'round_win' : 'round_lose', { channel: 'ui', volume: 0.8 });
@@ -557,6 +689,29 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
             default:
               return;
           }
+        };
+
+        const blast = (d: number, big: boolean) => {
+          if (feel.explosion(d, big)) sound?.play('ear_ring', { channel: 'ui', volume: 0.5 });
+          if (d < (big ? 60 : 20)) haptic('blast');
+        };
+
+        /** An enemy bullet that flies past the head cracks in the ear. */
+        const nearMiss = (o: THREE.Vector3, h: [number, number, number, number]) => {
+          const dx = h[0] - o.x;
+          const dy = h[1] - o.y;
+          const dz = h[2] - o.z;
+          const l2 = dx * dx + dy * dy + dz * dz;
+          if (l2 < 1) return;
+          const k = ((eye.x - o.x) * dx + (eye.y - o.y) * dy + (eye.z - o.z) * dz) / l2;
+          if (k < 0.05 || k > 1) return;
+          const x = o.x + dx * k;
+          const y = o.y + dy * k;
+          const z = o.z + dz * k;
+          const d = Math.hypot(x - eye.x, y - eye.y, z - eye.z);
+          if (d > 2.6) return;
+          sound?.at(Math.random() < 0.5 ? 'whiz_1' : 'whiz_2', x, y, z, { ref: 2, volume: 0.9 - d * 0.2 });
+          if (d < 1.2) feel.shot(0.8);
         };
 
         const dist = (x: number, z: number) => {
@@ -603,7 +758,9 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
             else enemiesAlive++;
           }
           const speed01 = Math.min(1, groundSpeed(st) / 4.8);
-          const spread = def ? inaccuracy(def, { speed01, air: !st.onGround, crouch: st.crouch, aiming: aim > 0.5, bloom: me.sh }) : 0;
+          // Spread grows with every shot and recovers between them, as on the server (`sh` counts shots).
+          const bloom = def && me.sh > 0 ? def.bloom + (me.sh - 1) * Math.max(0, def.bloom - def.recover * def.interval) : 0;
+          const spread = def ? inaccuracy(def, { speed01, air: !st.onGround, crouch: st.crouch, aiming: aim > 0.5, bloom }) : 0;
           const bombVisible = s.b[0] === 1 || s.b[0] === 2 || (s.b[0] === 0 && myTeam === 'attackers');
           const carrier = s.b[0] === 0 ? players.find((p) => p.id === s.b[4]) : undefined;
           return {
@@ -641,6 +798,8 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
             spread,
             hurt,
             hitMarker,
+            killNote,
+            edge: view?.finishing ? 0 : Math.max(feel.hurt, feel.low * 0.4),
             dots,
             bombDot: bombVisible ? (carrier ? { x: carrier.view.x, z: carrier.view.z } : s.b[0] === 0 && inv[8] ? { x: st.x, z: st.z } : s.b[0] !== 0 ? { x: s.b[1], z: s.b[3] } : null) : null,
             yaw,
@@ -672,7 +831,7 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
       };
     },
     // The stage's GL context lives as long as the match screen; settings are read through refs.
-    [client, input, paused],
+    [client, input, paused, curtain],
   );
 
   const w = size?.w ?? 0;
@@ -687,6 +846,11 @@ export const NightfallStage = forwardRef<NightfallStageHandle, Props>(function N
           style={{ position: 'absolute', left: (w - glW) / 2, top: (h - glH) / 2, width: glW, height: glH, transform: [{ scale: 1 / scale }] }}
           onContextCreate={onContextCreate}
         />
+      ) : null}
+      {closed ? (
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: curtain, backgroundColor: colors.photoStage, alignItems: 'center', justifyContent: 'center', paddingBottom: 96 }]}>
+          <Text variant="caption" style={{ color: colors.onPhoto, letterSpacing: 3 }}>{t('nightfall.hud.loading')}</Text>
+        </Animated.View>
       ) : null}
     </View>
   );
@@ -728,6 +892,6 @@ function wrapPi(a: number): number {
 
 /** Everything that changes what the view builds (FPS cap and the FPS counter do not). */
 function graphicsKey(g: GraphicsSettings): string {
-  return [g.preset, g.shadows, g.textures, g.particles, g.reflections, g.dynamicLights, g.viewDistance, g.antialias].join('|');
+  return [g.preset, g.shadows, g.textures, g.particles, g.reflections, g.dynamicLights, g.effects, g.viewDistance, g.antialias].join('|');
 }
 

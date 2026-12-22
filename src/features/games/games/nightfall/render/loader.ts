@@ -15,6 +15,20 @@ async function assetUri(module: number): Promise<string> {
   return asset.localUri ?? asset.uri;
 }
 
+/** Files still on their way: the match opens its curtain when this is 0. */
+let pending = 0;
+export function filesPending(): number {
+  return pending;
+}
+function track<T>(p: Promise<T>): Promise<T> {
+  pending++;
+  const done = () => {
+    pending--;
+  };
+  p.then(done, done);
+  return p;
+}
+
 const glbCache = new Map<number, Promise<GLTF>>();
 
 export function loadGlb(module: number): Promise<GLTF> {
@@ -28,6 +42,7 @@ export function loadGlb(module: number): Promise<GLTF> {
       if (nav && typeof nav.userAgent !== 'string') nav.userAgent = 'ReactNative';
       return new Promise<GLTF>((resolve, reject) => new GLTFLoader().parse(bytes, '', resolve, reject));
     })();
+    track(p);
     glbCache.set(module, p);
     p.catch(() => glbCache.delete(module));
   }
@@ -35,6 +50,31 @@ export function loadGlb(module: number): Promise<GLTF> {
 }
 
 const texCache = new Map<number, Promise<THREE.Texture>>();
+const picCache = new Map<number, Promise<THREE.Texture>>();
+
+/**
+ * A picture whose rows count from the top (model UVs of a GLB, atlas cells, the baked light). `repeat` also makes mipmaps; without it
+ * the picture is clamped and never mixed with its neighbours in smaller sizes.
+ */
+export function loadPicture(module: number, repeat: boolean, srgb = false): Promise<THREE.Texture> {
+  let p = picCache.get(module);
+  if (!p) {
+    p = loadTexture(module, srgb).then((t) => {
+      t.flipY = false;
+      if (!repeat) {
+        t.wrapS = THREE.ClampToEdgeWrapping;
+        t.wrapT = THREE.ClampToEdgeWrapping;
+        t.generateMipmaps = false;
+        t.minFilter = THREE.LinearFilter;
+      }
+      t.needsUpdate = true;
+      return t;
+    });
+    picCache.set(module, p);
+    p.catch(() => picCache.delete(module));
+  }
+  return p;
+}
 
 /** A repeating surface texture (world-space UVs, so RepeatWrapping). */
 export function loadTexture(module: number, srgb: boolean): Promise<THREE.Texture> {
@@ -64,6 +104,7 @@ export function loadTexture(module: number, srgb: boolean): Promise<THREE.Textur
       tex.needsUpdate = true;
       return tex;
     })();
+    track(p);
     texCache.set(module, p);
     p.catch(() => texCache.delete(module));
   }
