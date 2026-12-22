@@ -1204,7 +1204,8 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-22 (otuz üçüncü kayıt)
 - **Görev:** "Canlı" tasarımının bütün ekranlara koyu + açık uygulanması (bölüm 10cg).
-- **Son durum:** kod tamam, yerel kontroller yeşil, PR #134. Migration merge sonrası `deploy.yml` ile uygulanır; sonucu o iş akışının kaydındadır. Telefonda görülmedi.
+- **Son durum:** PR #134 `main`'e birleştirildi (`1fcd80a`, 2026-12-22). Deploy iş akışı başarılı: `20261225000000_canli_design.sql` üretime uygulandı ve EAS `preview` güncellemesi yayımlandı; Web iş akışı başarılı. Telefonda görülmedi.
+- **Açık:** sahibin Expo Go'da bakması; gizlilik metnini okuması.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (otuz birinci kayıt)
