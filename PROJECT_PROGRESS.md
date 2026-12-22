@@ -1161,7 +1161,22 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1553/1553**; `npm run studio:check` 31/31; `npm run i18n:check` geçti; avatar ve içe aktarıcı lint 0 hata. **Görsel:** atölye görüntüleyicisinde ve uygulamanın giydirme yöntemiyle (gövde iskeletine bağlama + gizli deri maskesi, three.js, masaüstü Chromium yazılım WebGL) içe aktarılan dosyalarla önden, yandan, arkadan, yakından; Idle, Walking, Running, Sit_and_Drink, Cheer. Görüntüler sohbette sahibe gösterildi (repoya resim konmadı).
 - **Doğrulanmadı:** uygulamanın kendi Karakter ekranı (Expo web ya da telefon), Expo Go'da yükleme süresi ve kare hızı. Bilinen sınır: mont "üst" yuvasında, kazağın üstüne giyilemez (dış giyim yuvası yok); koşarken etek içi bir an görünüyor (koyu).
 
+## 10cc. 80 ücretsiz kıyafet ve saç: her bedene 10 saç, 10 üst, 10 alt, 10 ayakkabı (2026-12-22, dal `claude/gracious-archimedes-ek3p6s`, sahibin isteği: "Kesinlikle hiçbir kredi harcamadan ücretsiz olanlardan ... erkek ve kadına ayrı ayrı 10 sac 10 üst 10 alt 10 ayakkabı ... hepsi cuk otursun ... yap ve göster")
+- **Durum:** 80 parça üretildi, kaydedildi, Karakter ekranında seçilebiliyor (`UI_ONLY`). PR açılmadı, `main`e girmedi, telefonda görülmedi. **Harcanan Meshy kredisi: 0.**
+- **Kaynak:** MakeHuman topluluğunun CC0 ve CC BY paketleri; her parçanın kaynağı, sahibi ve lisansı `assets/avatars/THIRD_PARTY.md` tablosunda. Kendi dosyasında AGPL yazan iki saç ve bir ayakkabı elendi, yerlerine başkası kondu. CC BY sahipleri uygulamada kıyafet listesinin altında anılıyor.
+- **Araç:** `tools/free-clothes/` (README'si var); depodaki kopya 80 parçayı bayt bayt aynı üretti. Kaynak paketler repoda yok.
+- **Kod:** saçlar için kesme resmi (`alpha`), uzun paçanın altındaki ayakkabının paçadan yukarısını çizmeme (`hem`), kimsenin giymediği resimleri ekran belleğinden bırakma (`textureUse.ts`; öncesinde denenen her giysi bellekte kalıyordu). Stüdyo içe aktarıcısı kimlikleri artık satır satır yazıyor.
+- **Boyut:** 20,2 MB eklendi; `assets/avatars` 28,2 MB, sınır 8,5 → **30 MB**. Giyinik avatar tipik 29-34 bin, en kötü 44,6 bin üçgen (çıplak 20 bin).
+- **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1557/1557**; `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (329 uyarı). **Görsel:** her parça ve 20 kombin beş klipte; ayrıca web sürümünde gerçek Karakter ekranında tıklanarak giydirildi (iki beden, eski kazaklar ve montla birlikte), konsolda hata yok.
+- **Doğrulanmadı:** telefon / Expo Go (sıkıştırılmış ağlar ve kesme resimleri dahil), kalabalık odada kare hızı, ilk güncellemenin indirme süresi, "CC BY" yazıp sürüm belirtmeyen dosyaların sürümü. **Bilinen sınırlar:** etek otururken bacakla gerilir, uzun saç sallanmaz, kısa kolda kol çok açılınca koltuk altında ince ten izi görülebilir.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (yirmi dokuzuncu kayıt)
+- **Görev:** 80 ücretsiz kıyafet ve saç (bölüm 10cc).
+- **Önemli dosyalar:** `assets/avatars/clothes/*`, `assets/avatars/THIRD_PARTY.md`, `tools/free-clothes/*`, `src/features/avatar/creator3d/{engine/types.ts,engine/clothes.ts,runtime/avatarAssets.ts,runtime/avatarRig.ts,runtime/bodyMask.ts,runtime/textureUse.ts,components/AvatarChoicePanel.tsx,__tests__/avatars.test.ts}`, çeviriler, `tools/garment-studio/src/import/registry.ts`, `RULES.md` M.3/M.5, `docs/AVATAR-CREATOR.md`.
+- **Son durum:** `tsc` temiz; `npm test` 1557/1557; `studio:check` 31/31; `i18n:check` 63/63; lint 0 hata; masaüstü Chromium'da gerçek Karakter ekranında denendi; **telefonda denenmedi, PR açılmadı.**
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (yirmi sekizinci kayıt)
 - **Görev:** Kadın için Meshy ile puf mont üretildi, Giysi Atölyesi motoruyla bedene oturtuldu, listeye eklendi (bölüm 10cb); sahibin "listeye ekle ve merge et" onayıyla.
 - **Önemli dosyalar:** `assets/avatars/clothes/female_top_navy_puffer_coat*`, `src/features/avatar/creator3d/{engine/types.ts,engine/clothes.ts,runtime/avatarAssets.ts,__tests__/avatars.test.ts}`, çeviriler, `tools/garment-studio/src/import/{registry,cli}.ts`, `tools/garment-studio/__tests__/import.test.ts`, `RULES.md` M.3/M.5, `docs/AVATAR-CREATOR.md`, `docs/GARMENT-STUDIO.md`, `assets/avatars/THIRD_PARTY.md`.
