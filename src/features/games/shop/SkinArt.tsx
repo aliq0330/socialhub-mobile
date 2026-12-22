@@ -9,8 +9,10 @@ import { CrossArt } from '../games/nightfall/components/CrossArt';
 import { CardBehind } from '../games/vampire/view/RoleCard';
 import { PlacePicture } from '../games/vampire/view/Scene';
 import { PAINT_COLORS, VEHICLE_ART } from './garage';
+import { StormBack, StormCard } from '../games/colorstorm/view/StormCard';
 import { ARENA_DRAWS, car } from './previewsArena';
 import { TABLE_DRAWS } from './previewsTable';
+import { WAVE7_DRAWS } from './previewsWave7';
 import { Piece } from './VictoryEffect';
 import { victoryShow } from './victory';
 
@@ -65,6 +67,11 @@ export const SkinArt = memo(function SkinArt({ gameId, slot, value, rarity, widt
     const w = width * 0.36;
     return <View style={box}><View style={{ position: 'absolute', transform: [{ translateX: -width * 0.16 }, { rotate: '-9deg' }] }}><CardFace card={11} width={w} style={value} /></View><View style={{ position: 'absolute', transform: [{ translateX: width * 0.15 }, { translateY: 2 }, { rotate: '8deg' }] }}><CardFace card={13} width={w} style={value} /></View></View>;
   }
+  if (key === 'colorstorm_pack' || key === 'colorstorm_cover') {
+    const w = width * 0.36;
+    const one = (card: number) => (slot === 'pack' ? <StormCard card={card} width={w} pack={value} /> : <StormBack width={w} cover={value} />);
+    return <View style={box}><View style={{ position: 'absolute', transform: [{ translateX: -width * 0.17 }, { rotate: '-10deg' }] }}>{one(5)}</View><View style={{ position: 'absolute', transform: [{ translateX: width * 0.17 }, { translateY: width * 0.02 }, { rotate: '9deg' }] }}>{one(100)}</View></View>;
+  }
   if (key === 'vampire_card') return <View style={box}><CardBehind width={width * 0.42} height={width * 0.62} seal={value} /></View>;
   if (key === 'vampire_scene') return <View style={box}><View style={{ position: 'absolute', left: -width * 0.1, top: -width * 0.2, width: width * 1.2, height: width * 1.92 }}><PlacePicture scene={value} /></View></View>;
   if (key === 'nightfall_crosshair') {
@@ -82,7 +89,7 @@ export const SkinArt = memo(function SkinArt({ gameId, slot, value, rarity, widt
       </View>
     );
   }
-  const draw = TABLE_DRAWS[key] ?? ARENA_DRAWS[key];
+  const draw = TABLE_DRAWS[key] ?? ARENA_DRAWS[key] ?? WAVE7_DRAWS[key];
   return (
     <Svg width={width} height={height} viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" accessibilityElementsHidden importantForAccessibility="no">
       {draw ? draw(value) : slot === 'title' ? <Title rarity={rarity} /> : key === 'racing_vehicle' ? car(VEHICLE_ART[value] ?? '#8FA3B8', null) : key === 'racing_paint' ? car(PAINT_COLORS[value] ?? '#8FA3B8', null) : <Medal rarity={rarity} kind={value} />}

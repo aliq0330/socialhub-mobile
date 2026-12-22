@@ -454,7 +454,100 @@ def korebe():
     return s.finish(0.42, 2.0, 9500)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe)}
+def bowling():
+    """Saturday night at the neon lanes: disco in A minor, a chopping guitar, octave bass, strings and brass. 120 bpm, 32 bars."""
+    s = Track(120, 32)
+    prog = ['Am', 'D', 'G', 'C', 'F', 'Bdim', 'E7', 'E7'] * 2 + ['F', 'G', 'Em', 'Am', 'F', 'G', 'Am', 'Am'] + ['Am', 'D', 'G', 'C', 'F', 'Bdim', 'E7', 'E7']
+    ch = {'Am': ('A1', ['A4', 'C5', 'E5', 'G5']), 'D': ('D2', ['A4', 'C5', 'D5', 'F#5']), 'G': ('G1', ['G4', 'B4', 'D5', 'E5']), 'C': ('C2', ['G4', 'B4', 'C5', 'E5']), 'F': ('F1', ['A4', 'C5', 'E5', 'F5']), 'Bdim': ('B1', ['A4', 'B4', 'D5', 'F5']), 'E7': ('E1', ['G#4', 'B4', 'D5', 'E5']), 'Em': ('E1', ['G4', 'B4', 'D5', 'E5'])}
+    for i, c in enumerate(prog):
+        at = i * 4
+        low, up = ch[c]
+        n = midi(low)
+        for k in range(8):
+            s.add(bass(n + (12 if k % 2 else 0), 0.3 * s.beat, 0.95 if k % 2 == 0 else 0.75, 0.35), at + k * 0.5, 0.62)
+        for e, v in ((0, .5), (0.5, .9), (0.75, .5), (1.5, .85), (2, .5), (2.5, .9), (3, .5), (3.25, .7), (3.5, .85)):
+            for k, m in enumerate(up[1:]):
+                s.add(pluck(m, 0.09, v, 0.85), at + e + k * 0.008, 0.36, -0.45, 0.15)
+        for m in up[:3]:
+            s.add(pad(m, 4 * s.beat, 0.55, 1900), at, 0.42, RNG.uniform(-.6, .6), 0.5)
+    s.beatline(kick, 'x...x...x...x...', 0.25, 0, 32, gain=0.95)
+    s.beatline(snare, '....x.......x...', 0.25, 0, 32, gain=0.5, wet=0.3)
+    s.beatline(clap, '....x.......x...', 0.25, 32, 24, gain=0.5, wet=0.3)
+    s.beatline(hat, '..x...x...x...x.', 0.25, 0, 32, gain=0.55, pan=0.3)
+    s.beatline(shaker, 'xoxoxoxoxoxoxoxo', 0.25, 32, 24, gain=0.3, pan=-0.4)
+    s.line(bow, 'E5:1.5 G5:.5 A5:1 G5:1 F#5:1.5 A5:.5 D6:2 B5:1.5 A5:.5 G5:1 B5:1 G5:3 E5:1 A5:1.5 G5:.5 F5:1 A5:1 F5:1 A5:1 B5:1 D6:1 B5:2 G#5:2 E5:3 -:1', 0, 0.42, 0.1, 0.5)
+    s.line(brass, '-:3 [E5,A5]:.5 [G5,C6]:.5 -:3 [F#5,A5]:.5 [F#5,D6]:.5 -:3 [D5,G5]:.5 [D5,B5]:.5 -:3 [E5,G5]:.5 [E5,C6]:.5 -:3 [C5,F5]:.5 [C5,A5]:.5 -:3 [D5,F5]:.5 [F5,B5]:.5 [E5,G#5]:.5 -:.5 [E5,G#5]:.5 -:.5 [G#5,B5]:1 [G#5,D6]:1 [G#5,E6]:1.5 -:2.5', 32, 0.5, 0.2, 0.35)
+    s.line(lead, 'A5:.75 E5:.75 G5:.5 A5:1 C6:1 A5:.75 F#5:.75 A5:.5 D6:2 B5:.75 G5:.75 A5:.5 B5:1 D6:1 E6:1.5 D6:.5 C6:2 A5:.75 F5:.75 G5:.5 A5:1 C6:1 B5:.75 F5:.75 A5:.5 B5:2 G#5:1 B5:1 D6:1 E6:1 E6:3 -:1', 32, 0.42, 0.15, 0.4, cut=3000)
+    s.line(bow, 'C6:2 A5:2 B5:2 D6:2 G5:2 B5:2 A5:4 C6:2 F6:2 D6:2 B5:2 C6:2 E6:2 A5:4', 64, 0.42, 0, 0.55)
+    s.line(keys, '-:.5 [C5,F5,A5]:.5 -:1 [C5,F5,A5]:.5 -:1.5 -:.5 [B4,D5,G5]:.5 -:1 [B4,D5,G5]:.5 -:1.5 -:.5 [B4,E5,G5]:.5 -:1 [B4,E5,G5]:.5 -:1.5 -:.5 [C5,E5,A5]:.5 -:1 [C5,E5,A5]:.5 -:1.5 ' * 2, 64, 0.45, -0.2, 0.35)
+    s.line(lead, 'A5:.75 E5:.75 G5:.5 A5:1 C6:1 A5:.75 F#5:.75 A5:.5 D6:2 B5:.75 G5:.75 A5:.5 B5:1 D6:1 E6:1.5 D6:.5 C6:2 A5:.5 C6:.5 F6:.5 C6:.5 A5:1 C6:1 B5:.5 D6:.5 F6:.5 D6:.5 B5:2 G#5:.5 B5:.5 D6:.5 E6:.5 G#6:2 E6:2 -:2', 96, 0.42, 0.15, 0.4, cut=3400)
+    s.line(brass, '[E5,A5]:.5 -:3.5 [F#5,A5]:.5 -:3.5 [D5,G5]:.5 -:3.5 [E5,G5]:.5 -:3.5 [F5,A5]:.5 -:3.5 [F5,B5]:.5 -:3.5 [E5,G#5]:.5 -:1.5 [G#5,B5]:2 [G#5,E6]:1 -:3', 96, 0.5, 0.3, 0.35)
+    s.beatline(lambda v=1.0: tom('G2', v), 'x.xxx.x.xxxxxxxx', 0.25, 124, 1, gain=0.5, wet=0.4)
+    return s.finish(0.3, 1.4, 12500)
+
+
+def colorstorm():
+    """A game of cards while the weather turns: marimba riffs, frame drums and pizzicato in D minor, a sunny middle in F. 128 bpm, 32 bars."""
+    s = Track(128, 32)
+    prog = ['Dm', 'Dm', 'Bb', 'A7', 'Dm', 'Gm', 'A7', 'Dm'] * 2 + ['F', 'C', 'Gm', 'Bb', 'F', 'C', 'A7', 'A7'] + ['Dm', 'Dm', 'Bb', 'A7', 'Dm', 'Gm', 'A7', 'Dm']
+    ch = {'Dm': ('D2', ['D4', 'F4', 'A4']), 'Bb': ('Bb1', ['D4', 'F4', 'Bb4']), 'A7': ('A1', ['C#4', 'G4', 'A4']), 'Gm': ('G1', ['D4', 'G4', 'Bb4']), 'F': ('F1', ['C4', 'F4', 'A4']), 'C': ('C2', ['C4', 'E4', 'G4'])}
+    for i, c in enumerate(prog):
+        at = i * 4
+        low, up = ch[c]
+        for e, v in ((0, .95), (1.5, .7), (2.5, .8), (3.5, .55)):
+            s.add(upright(low, 0.42, v), at + e, 0.85)
+        for e in (0.5, 1, 2, 3):
+            for k, m in enumerate(up):
+                s.add(pluck(m, 0.12, 0.7, 0.4), at + e + k * 0.01, 0.42, -0.4, 0.2)
+        if 8 <= i:
+            for m in up:
+                s.add(pad(m, 4 * s.beat, 0.6, 1200), at, 0.45, RNG.uniform(-.6, .6), 0.5)
+    s.beatline(dum, 'x..x..x.x..x.x..', 0.25, 0, 32, gain=0.62, wet=0.2)
+    s.beatline(tek, '..x..x....x.x.xo', 0.25, 0, 32, gain=0.4, pan=0.35, wet=0.2)
+    s.beatline(shaker, 'xooxooxooxooxoxo', 0.25, 32, 24, gain=0.36, pan=-0.4)
+    s.beatline(kick, 'x...x...x...x...', 0.25, 64, 16, gain=0.55)
+    s.beatline(clap, '....x.......x...', 0.25, 64, 16, gain=0.36, wet=0.3)
+    riff = 'D5:.5 F5:.25 A5:.25 D6:.5 A5:.5 F5:.5 A5:.5 D5:1 D5:.5 F5:.25 A5:.25 E6:.5 D6:.5 C6:.5 A5:.5 F5:1 D5:.5 F5:.25 Bb5:.25 D6:.5 Bb5:.5 F5:.5 D5:.5 F5:1 E5:.5 G5:.25 A5:.25 C#6:.5 A5:.5 G5:.5 E5:.5 C#5:1 D5:.5 F5:.25 A5:.25 D6:.5 A5:.5 F6:.5 D6:.5 A5:1 G5:.5 Bb5:.25 D6:.25 G6:.5 D6:.5 Bb5:.5 G5:.5 Bb5:1 A5:.5 C#6:.25 E6:.25 G6:.5 E6:.5 C#6:.5 A5:.5 G5:.5 E5:.5 D5:1 A5:1 D6:1 -:1 '
+    s.line(mallet, riff, 0, 0.72, 0.15, 0.25)
+    s.line(mallet, riff, 32, 0.68, 0.15, 0.25)
+    s.line(bow, 'A5:3 F5:1 D5:2 A5:2 Bb5:3 F5:1 G5:2 E5:2 A5:2 D6:2 Bb5:2 G5:2 C#6:2 E6:2 D6:3 -:1', 32, 0.42, -0.1, 0.5)
+    s.line(whistle, 'A5:1 C6:1 F6:1.5 E6:.5 G5:1 C6:1 E6:2 D6:1.5 Bb5:.5 G5:1 Bb5:1 D6:3 C6:1 A5:1 C6:1 F6:1 A6:1 G6:1.5 E6:.5 C6:2 C#6:1 E6:1 A5:1 C#6:1 E6:3 -:1', 64, 0.62, 0.1, 0.45)
+    s.line(mallet, '[A5,C6]:.5 -:.5 [A5,C6]:.5 -:.5 [F5,A5]:1 -:1 [G5,C6]:.5 -:.5 [G5,C6]:.5 -:.5 [E5,G5]:1 -:1 [G5,Bb5]:.5 -:.5 [G5,Bb5]:.5 -:.5 [D5,G5]:1 -:1 [F5,Bb5]:.5 -:.5 [F5,Bb5]:.5 -:.5 [D5,F5]:1 -:1 ' * 2, 64, 0.42, 0.4, 0.3)
+    s.line(mallet, riff, 96, 0.72, 0.15, 0.25)
+    s.line(whistle, '-:4 -:3 D6:1 F6:1.5 D6:.5 Bb5:2 C#6:1 E6:1 A5:2 F6:1.5 E6:.5 D6:2 D6:1 G6:1 F6:1 D6:1 E6:1 C#6:1 A5:2 D6:3 -:1', 96, 0.55, -0.15, 0.45)
+    s.beatline(lambda v=1.0: tom('D2', v), 'x..x..x.xxx.xxxx', 0.25, 92, 1, gain=0.5, wet=0.4)
+    return s.finish(0.3, 1.3, 12000)
+
+
+def forbidden():
+    """The quiz that must not be answered: a sly walking bass, finger snaps, muted stabs and an organ that knows the word. 116 bpm, 24 bars, swung."""
+    s = Track(116, 24)
+    prog = ['Cm', 'Cm', 'Fm', 'Cm', 'Ab', 'G7', 'Cm', 'G7'] * 2 + ['Eb', 'Bb', 'Ab', 'G7', 'Cm', 'D7', 'G7', 'G7']
+    walk = {'Cm': ('C2 Eb2 F2 F#2', 'G2 F2 Eb2 B1'), 'Fm': ('F2 Ab2 C3 D3', 'F2 Ab2 C3 D3'), 'Ab': ('Ab1 C2 Eb2 F#2', 'Ab1 C2 Eb2 F#2'), 'G7': ('G1 B1 D2 F2', 'G2 F2 D2 B1'), 'Eb': ('Eb2 G2 Bb2 C3', 'Eb2 G2 Bb2 C3'), 'Bb': ('Bb1 D2 F2 A2', 'Bb1 D2 F2 A2'), 'D7': ('D2 F#2 A2 C3', 'D2 F#2 A2 C3')}
+    comp = {'Cm': ['Eb4', 'Bb4', 'D5'], 'Fm': ['Eb4', 'Ab4', 'D5'], 'Ab': ['F#4', 'C5', 'Eb5'], 'G7': ['F4', 'B4', 'Eb5'], 'Eb': ['D4', 'G4', 'Bb4'], 'Bb': ['D4', 'Ab4', 'C5'], 'D7': ['F#4', 'C5', 'E5']}
+    for i, c in enumerate(prog):
+        at = i * 4
+        for k, n in enumerate(walk[c][i % 2].split()):
+            s.add(upright(n, 0.46, 0.95 if k % 2 == 0 else 0.8), at + k, 0.95)
+        for e, d, v in ((1.66, .16, .75), (3, .2, .6)) if i % 2 == 0 else ((0.66, .16, .6), (2.66, .3, .8)):
+            for n in comp[c]:
+                s.add(organ(n, d, v), at + e, 0.42, -0.3, 0.35)
+    for b in range(96):
+        if b % 2:
+            s.add(clap(0.5), b, 0.3, 0.3, 0.3)
+        s.add(hat(0.4), b, 0.3, -0.3)
+        s.add(hat(0.3), b + 0.66, 0.3, -0.3)
+    s.beatline(brush, 'x.x.', 1, 32, 16, gain=0.4)
+    s.beatline(kick, 'x.o.', 1, 32, 16, gain=0.45)
+    s.line(pluck, 'C5:.66 Eb5:.34 G5:1 -:.66 F#5:.34 F5:.66 Eb5:.34 C5:1 -:2 -:1 F5:.66 Ab5:.34 C6:1 -:.66 B5:.34 Bb5:.66 Ab5:.34 G5:1 Eb5:1 -:2 Ab5:.66 C6:.34 Eb6:1 D6:.66 C6:.34 Ab5:1 B5:.66 D6:.34 F6:1 Eb6:.66 D6:.34 B5:1 C6:1 -:1 G5:.66 F#5:.34 F5:.66 Eb5:.34 D5:1 B4:1 -:2', 0, 0.7, 0.15, 0.3, bright=0.5)
+    s.line(brass, '-:3 [G4,C5,Eb5]:.3 -:.7 -:4 -:3 [Ab4,C5,F5]:.3 -:.7 -:4 -:3 [C5,Eb5,F#5]:.3 -:.7 -:3 [B4,D5,F5]:.3 -:.7 [C5,Eb5,G5]:.3 -:3.7 [B4,F5,G5]:.3 -:.7 [B4,F5,G5]:.3 -:2.7', 32, 0.42, 0.35, 0.3)
+    s.line(mallet, 'G5:.66 Ab5:.34 G5:.66 Eb5:.34 C5:1 -:1 -:.66 Eb5:.34 F5:.66 F#5:.34 G5:1 -:1 Ab5:.66 Bb5:.34 Ab5:.66 F5:.34 C5:1 -:1 G5:.66 Eb5:.34 C5:1 -:2 C6:.66 Bb5:.34 Ab5:.66 F#5:.34 Eb5:1 -:1 D5:.66 F5:.34 B5:1 G5:1 -:1 C6:.66 B5:.34 C6:.66 G5:.34 Eb5:1 C5:1 D5:1 B4:1 -:2', 32, 0.62, -0.1, 0.3)
+    s.line(whistle, 'Bb5:1.66 G5:.34 Eb5:1 G5:1 F5:1.66 D5:.34 Bb5:2 C6:1.66 Ab5:.34 Eb5:1 Ab5:1 G5:3 -:1 Eb6:1 D6:.66 C6:.34 G5:2 F#5:1 A5:1 C6:1 D6:1 B5:1.66 G5:.34 B5:1 D6:1 F6:2 -:2', 64, 0.5, 0.1, 0.45)
+    s.line(organ, '[G4,Bb4]:4 [F4,Bb4]:4 [Eb4,Ab4]:4 [F4,B4]:4 [Eb4,G4]:4 [F#4,A4]:4 [F4,B4]:4 [F4,B4]:2 -:2', 64, 0.4, -0.35, 0.5)
+    return s.finish(0.28, 1.3, 10500)
+
+
+PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

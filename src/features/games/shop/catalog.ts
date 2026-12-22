@@ -3,7 +3,7 @@ import type { Rarity } from '@/features/rewards/public';
 
 /**
  * What every game sells, in the order of its counters. The SERVER owns the goods, the prices and the rules (`game_items`, migration
- * 20270104000000); this list is what the app can draw: a value here is a palette in `games/<id>/skins.ts`, its item id is
+ * 20270104000000, new games in the later ones); this list is what the app can draw: a value here is a palette in `games/<id>/skins.ts`, its item id is
  * `<game>_<slot>_<value>` (`skinItemId`). The test `shop/__tests__/catalog.test.ts` keeps list, palettes, texts and SQL equal.
  */
 export interface ShopSlot {
@@ -140,6 +140,33 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
     ],
     set: ['scene_mountain', 'moon_eclipse', 'card_gold'],
     earned: { scene_harbor: 'level', card_gothic: 'achievement' },
+  },
+  bowling: {
+    slots: [
+      { slot: 'hall', icon: 'sparkles', items: { candy: 'rare', galaxy: 'epic', royal: 'legendary' } },
+      { slot: 'ball', icon: 'disc', items: { planet: 'common', watermelon: 'rare', lava: 'epic', galaxy: 'epic', gold: 'legendary' } },
+      { slot: 'pins', icon: 'trophy', items: { wood: 'common', candy: 'common', neon: 'rare', gold: 'epic' } },
+    ],
+    set: ['hall_royal', 'ball_gold', 'pins_gold'],
+    earned: { hall_candy: 'level', pins_gold: 'achievement' },
+  },
+  colorstorm: {
+    slots: [
+      { slot: 'pack', icon: 'palette', items: { candy: 'rare', neon: 'epic', gems: 'epic', gold: 'legendary' } },
+      { slot: 'cover', icon: 'copy', items: { aurora: 'common', rose: 'common', dragon: 'rare', cosmos: 'epic' } },
+      { slot: 'weather', icon: 'sparkles', items: { aurora: 'rare', volcano: 'epic', skyland: 'legendary' } },
+    ],
+    set: ['pack_gold', 'cover_dragon', 'weather_skyland'],
+    earned: { weather_aurora: 'level', cover_cosmos: 'achievement' },
+  },
+  forbidden: {
+    slots: [
+      { slot: 'poster', icon: 'copy', items: { mint: 'common', neon: 'rare', space: 'epic', gold: 'legendary' } },
+      { slot: 'stamp', icon: 'close', items: { boom: 'common', sheriff: 'rare', royal: 'epic' } },
+      { slot: 'stage', icon: 'mic', items: { beach: 'rare', theatre: 'epic', moon: 'legendary' } },
+    ],
+    set: ['poster_gold', 'stamp_sheriff', 'stage_moon'],
+    earned: { stage_beach: 'level', stamp_royal: 'achievement' },
   },
   pisti: {
     slots: [

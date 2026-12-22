@@ -465,7 +465,132 @@ def seized():
     return room(mix((whoosh()[:int(.14 * SR)] * .8, 0), (dum(1.0), .1), (tek(.9), .24), (tek(.7), .32), (dum(1.0), .42)), .35, .6)
 
 
-ALL = [handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+def lane():
+    """A heavy ball rolls away over the boards; the rumble gets softer and lower with the distance."""
+    d = 2.1
+    t = t_(d)
+    g = np.random.default_rng(12)
+    x = lowpass(noise(d), 260) * 1.6 + bandpass(noise(d), 260, 700) * .5 * (1 + .6 * np.sin(2 * np.pi * np.cumsum(9 - 2 * t / d) / SR))
+    for at in np.arange(.12, d - .3, .115):
+        i = int(at * SR); k = t_(.05); x[i:i + len(k)] += np.sin(2 * np.pi * g.uniform(150, 190) * k) * np.exp(-k * 80) * .34 * (1 - at / d)
+    thump = np.sin(2 * np.pi * np.cumsum(70 + 60 * np.exp(-t * 40)) / SR) * np.exp(-t * 16) * 1.1
+    return room(fade((x * np.clip(t / .06, 0, 1) * (1 - .55 * t / d) + thump) * .5, .002, .5), .3, 1.1)
+
+
+def _pin(g, v=1.0, d=.2):
+    """One hollow maple pin."""
+    f = g.uniform(900, 1250)
+    return ring(d, (f, .8 * v, 34), (f * 1.52, .55 * v, 46), (f * 2.63, .35 * v, 70), (f * .37, .35 * v, 30)) + bandpass(noise(d), 1500, 6000) * np.exp(-t_(d) * 170) * .5 * v
+
+
+def clack():
+    """One pin is touched."""
+    return room(fade(_pin(np.random.default_rng(3), .9)), .22, .6)
+
+
+def pins():
+    """The ball goes through the rack: a crack, then wood everywhere."""
+    g = np.random.default_rng(9)
+    parts = [(_pin(g, 1.0), .0), (_pin(g, 1.0), .012), (np.sin(2 * np.pi * 88 * t_(.3)) * np.exp(-t_(.3) * 16) * 1.1, 0)]
+    parts += [(_pin(g, g.uniform(.35, .85)), float(a)) for a in np.sort(g.exponential(.17, 21))[:20]]
+    return room(fade(mix(*parts), .001, .1), .34, 1.1)
+
+
+def gutter():
+    """The ball drops into the channel and rolls on in it."""
+    d = 1.2
+    t = t_(d)
+    return room(fade(np.sin(2 * np.pi * 96 * t) * np.exp(-t * 14) + ring(d, (310, .4, 9), (455, .2, 13)) + bandpass(noise(d), 180, 900) * np.clip(t / .1, 0, 1) * np.exp(-t * 2.4) * .8, .001, .3), .3, .8)
+
+
+def machine():
+    """The rack comes down behind the lanes: a motor, and ten pins on their spots."""
+    d = 1.5
+    t = t_(d)
+    g = np.random.default_rng(2)
+    hum = lowpass(np.sign(np.sin(2 * np.pi * np.cumsum(62 + 26 * np.clip(t / .5, 0, 1)) / SR)), 420) * np.sin(np.pi * t / d) ** .6 * .26 + bandpass(noise(d), 900, 2400) * np.sin(np.pi * t / d) * .07
+    return room(fade(mix((hum, 0), *[(_pin(g, .22), 1.12 + .018 * i) for i in range(8)]), .02, .1), .28, .9)
+
+
+def strike():
+    """All ten: a rising neon fanfare."""
+    p = [(brass(n, d, .8), at) for n, d, at in [('A4', .1, 0), ('C#5', .1, .09), ('E5', .1, .18), ('A5', .7, .27), ('C#6', .7, .27), ('E6', .7, .27)]]
+    p += [(bell(n, .5, .5)[:40000], .27 + .06 * i) for i, n in enumerate(['A6', 'C#7', 'E7', 'A7'])]
+    return room(fade(mix(*p)[:int(1.8 * SR)], .001, .3), .35, 1.1)
+
+
+def spare():
+    return room(fade(mix((brass('E5', .12, .7), 0), (brass('A5', .4, .7), .13), (brass('C#6', .4, .6), .13), (bell('E6', .4, .4)[:30000], .15))[:int(1.1 * SR)], .001, .2), .3, .8)
+
+
+def gust():
+    """The wind takes a turn away."""
+    d = .75
+    t = t_(d)
+    x = sum(bandpass(noise(d), f, f * 1.35) * np.exp(-((t - c) / .16) ** 2) for f, c in ((420, .18), (800, .3), (1500, .4), (900, .52)))
+    return room(fade(x * .8 + np.sin(2 * np.pi * np.cumsum(500 + 500 * np.sin(np.pi * t / d)) / SR) * np.exp(-((t - .36) / .15) ** 2) * .12, .02, .2), .25, .7)
+
+
+def whirl():
+    """Everything turns round."""
+    d = .8
+    t = t_(d)
+    k = .5 + .5 * np.sin(2 * np.pi * (3 * t + 6 * t * t))
+    return room(fade(bandpass(noise(d), 500, 2600) * k * np.sin(np.pi * t / d) * .7 + np.sin(2 * np.pi * np.cumsum(300 + 700 * (t / d) ** 2) / SR) * k * np.sin(np.pi * t / d) * .25, .02, .1), .25, .6)
+
+
+def hail():
+    """Ice on a table."""
+    g = np.random.default_rng(6)
+    parts = []
+    for at in np.sort(g.uniform(0, .6, 17)):
+        f = g.uniform(2300, 4600)
+        parts.append((ring(.09, (f, .5, 60), (f * 1.7, .25, 90)) + highpass(noise(.09), 4000) * np.exp(-t_(.09) * 200) * .35, float(at)))
+    return room(fade(mix(*parts), .001, .05), .25, .6)
+
+
+def thunder():
+    """A crack close by and the long roll behind it."""
+    d = 2.2
+    t = t_(d)
+    g = np.random.default_rng(8)
+    roll = lowpass(noise(d), 170) * 2.6 * sum(a * np.exp(-((t - c) / w) ** 2) for a, c, w in ((1, .12, .16), (.7, .5, .22), (.5, .95, .3), (.3, 1.5, .3)))
+    crack = highpass(noise(d), 1200) * np.exp(-t * 26) * .8 + bandpass(noise(d), 300, 1600) * np.exp(-t * 11) * (.6 + .4 * (g.uniform(0, 1, len(t)) > .4)) * .8
+    return room(fade(roll + crack, .001, .5), .35, 1.4)
+
+
+def last():
+    """One card left, and it was said."""
+    return room(fade(mix((mallet('G5', .15, .8, False)[:16000], 0), (mallet('C6', .15, .8, False)[:16000], .08), (mallet('E6', .2, .9, False)[:36000], .16), (brass('C5', .3, .6), .16), (brass('G5', .3, .6), .16))[:int(.9 * SR)], .001, .2), .3)
+
+
+def caught():
+    """Nobody said it: a slide down and a drum."""
+    t = t_(.5)
+    wah = np.sin(2 * np.pi * np.cumsum(620 * np.exp(-t * 2.4)) / SR + 1.2 * np.sin(2 * np.pi * np.cumsum(620 * np.exp(-t * 2.4)) / SR)) * np.sin(np.pi * np.clip(t / .5, 0, 1)) ** .5 * .5
+    return room(fade(mix((wah, 0), (dum(1.0), .42), (tek(.8), .42)), .002, .1), .25)
+
+
+def slam():
+    """A big rubber stamp comes down on a poster."""
+    t = t_(.42)
+    return room(fade(np.sin(2 * np.pi * np.cumsum(62 + 130 * np.exp(-t * 55)) / SR) * np.exp(-t * 13) * 1.2 + bandpass(noise(.42), 250, 2600) * np.exp(-t * 48) * 1.1 + ring(.42, (412, .3, 28), (690, .2, 40)), .001, .08), .28, .6)
+
+
+def buzz():
+    """The wrong word."""
+    t = t_(.55)
+    return room(fade(sum(np.sign(np.sin(2 * np.pi * f * t)) for f in (98, 104, 147)) * .2 * np.where((t > .16) & (t < .22), 0, 1), .004, .05), .18, .4)
+
+
+def steal():
+    """The other team wakes up: two quick alarms and a rise."""
+    t = t_(.5)
+    up = np.sin(2 * np.pi * np.cumsum(330 * 2 ** (t / .5 * 1.5)) / SR) * np.clip(t / .3, 0, 1) * .3
+    return room(fade(mix((brass('D5', .09, .8), 0), (brass('G#5', .09, .8), .11), (brass('D5', .09, .8), .22), (brass('G#5', .16, .9), .33), (up, .1)), .002, .08), .28)
+
+
+ALL = [lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

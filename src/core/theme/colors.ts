@@ -175,6 +175,9 @@ const GAME_CARDS: Readonly<Record<string, CardTone>> = {
   subway: { top: '#FFBE2E', bottom: '#9C5F00', edge: '#6E4200' },
   nightfall: { top: '#4C6AA6', bottom: '#16233F', edge: '#0B1428' },
   korebe: { top: '#FF8A5C', bottom: '#9E1B4A', edge: '#6B0F31' },
+  bowling: { top: '#6E5BFF', bottom: '#5A1AA8', edge: '#3A0E72' },
+  colorstorm: { top: '#3FA0FF', bottom: '#4A2BB8', edge: '#2C1878' },
+  forbidden: { top: '#FFC93A', bottom: '#B8141F', edge: '#7C0A12' },
 };
 const QUICK_MATCH: CardTone = { top: '#D42E7E', bottom: '#6A2BE0', edge: '#4A1799' };
 const MEDALS = [{ top: '#FFD65A', bottom: '#F0A800', edge: '#A86A00' }, { top: '#DCE6FF', bottom: '#9FB2E2', edge: '#63749F' }, { top: '#FFBE8A', bottom: '#D98549', edge: '#8F4C1C' }] as const;
