@@ -3,21 +3,27 @@ import * as THREE from 'three';
 import type { Box, LightDef, MapDef, PropId, SurfaceId } from '../engine/map.ts';
 import type { GraphicsSettings } from '../client/settingsModel.ts';
 import { MOON_DIR } from '../engine/lightGrid.ts';
-import { PICTURES, PROP_GLB, TEXTURES } from './assetFiles.ts';
-import type { TextureSet } from './assetFiles.ts';
-import { bake, bakedFrame, bakedMoonShadow } from './baked.ts';
+import { MAP_FILES, PICTURES, PROP_GLB, TEXTURES } from './assetFiles.ts';
+import { bake, bakedFrame, bakedMoonShadow, setBakedMap, setSunShadow } from './baked.ts';
 import { loadGlb, loadPicture, loadTexture } from './loader.ts';
+import { addBazaar, bazaarTrees } from './dressBazaar.ts';
+import { addGlacier, glacierTrees } from './dressGlacier.ts';
 import { addDressing, decalGeometry } from './dressing.ts';
 import { createLampLooks } from './lamps.ts';
-import { SKY_GLSL } from './sky.ts';
+import { lookOf } from './looks.ts';
+import { treeGeometry } from './shapes.ts';
+import { skyGlsl } from './sky.ts';
+import { createSunShadow } from './sunShadow.ts';
+import { SURFACES } from './surfaces.ts';
+import type { SurfaceDef } from './surfaces.ts';
 import { proceduralTextures } from './textures.ts';
 
 /**
- * The "Abandoned Industrial District" drawn from the same boxes the server collides with: one merged mesh per surface (world-space
- * UVs), lit by the baked lamps, sky and moon (`baked.ts`), wet ground that mirrors the lamps, props as instanced CC0 models, roof
- * edges, pipes, cables, signs and paint (`dressing.ts`, looks only), windows with rooms behind them, lamps with glow and soft light
- * cones, a few real lights that follow the player for the shine and the flicker, and the evening sky with the city. Quality settings
- * decide textures, normal maps, shadows, lights and reflections.
+ * A map drawn from the same boxes the server collides with: one merged mesh per surface (world-space UVs), lit by the baked lamps,
+ * sky and moon or sun (`baked.ts`), props as instanced CC0 models, what makes it a place (`dressing.ts`, `dressBazaar.ts`,
+ * `dressGlacier.ts`, looks only), windows with rooms behind them, lamps with glow and soft light cones, a few real lights that follow
+ * the player for the shine and the flicker, and the sky. How each map looks: `looks.ts`. Quality settings decide textures, normal
+ * maps, shadows, lights and reflections.
  */
 export interface WorldView {
   group: THREE.Group;
@@ -29,33 +35,93 @@ export interface WorldView {
   flash(strength: number): void;
   hemi: THREE.HemisphereLight;
   moon: THREE.DirectionalLight;
+  /** Draws what is drawn once (the shadows of the sun), when something of it is new. */
+  prepare(renderer: THREE.WebGLRenderer): void;
   dispose(): void;
 }
 
-/** `albedo`: how light the surface is on average; `mean`: the average of its picture (linear), so the colour can be set to match. */
-const SURFACE_TEX: Record<SurfaceId, { set: TextureSet | null; scale: number; color: number; rough: number; metal: number; albedo: number; mean: number }> = {
-  asphalt: { set: 'asphalt', scale: 5, color: 0x9a9ca2, rough: 0.5, metal: 0.02, albedo: 0.062, mean: 0.066 },
-  concrete: { set: 'concrete', scale: 3.5, color: 0xb0aca4, rough: 0.85, metal: 0, albedo: 0.24, mean: 0.092 },
-  panel: { set: 'panel', scale: 3, color: 0x9aa6ae, rough: 0.6, metal: 0.12, albedo: 0.24, mean: 0.114 },
-  brick: { set: 'brick', scale: 2.5, color: 0xb09484, rough: 0.88, metal: 0, albedo: 0.17, mean: 0.072 },
-  sheet: { set: 'sheet', scale: 3, color: 0x93a0a8, rough: 0.5, metal: 0.22, albedo: 0.21, mean: 0.078 },
-  painted: { set: 'painted', scale: 3, color: 0xb0b0b0, rough: 0.6, metal: 0.1, albedo: 0.24, mean: 0.058 },
-  plate: { set: 'plate', scale: 2, color: 0x949ba0, rough: 0.45, metal: 0.35, albedo: 0.2, mean: 0.041 },
-  rust: { set: 'rust', scale: 2.5, color: 0xa88870, rough: 0.8, metal: 0.12, albedo: 0.12, mean: 0.0104 },
-  wood: { set: 'wood', scale: 2, color: 0xb09a78, rough: 0.85, metal: 0, albedo: 0.21, mean: 0.108 },
-  tiles: { set: 'tiles', scale: 3, color: 0xa0a0a0, rough: 0.8, metal: 0, albedo: 0.18, mean: 0.041 },
-  glass: { set: null, scale: 1, color: 0x8fb0c0, rough: 0.05, metal: 0.2, albedo: 0.2, mean: 1 },
-  container_red: { set: 'painted', scale: 2.5, color: 0xa05548, rough: 0.5, metal: 0.15, albedo: 0.15, mean: 0.058 },
-  container_blue: { set: 'painted', scale: 2.5, color: 0x4d6f94, rough: 0.5, metal: 0.15, albedo: 0.15, mean: 0.058 },
-  container_green: { set: 'painted', scale: 2.5, color: 0x5d7d5a, rough: 0.5, metal: 0.15, albedo: 0.15, mean: 0.058 },
-  container_grey: { set: 'painted', scale: 2.5, color: 0x80868c, rough: 0.5, metal: 0.15, albedo: 0.15, mean: 0.058 },
-};
-
 /** The surface colour that makes the picture average `albedo`, keeping the hue of `color`. */
-function surfaceColor(d: { color: number; albedo: number; mean: number }, textured: boolean): THREE.Color {
+function surfaceColor(d: SurfaceDef, textured: boolean): THREE.Color {
+  if (textured && d.own) return new THREE.Color().setScalar(d.albedo / d.mean);
   const c = new THREE.Color(d.color);
   const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
   return c.multiplyScalar(d.albedo / Math.max(0.01, l) / (textured ? d.mean : 1));
+}
+
+/** The same thing many times: only the ones in the picture are sent to the graphics chip, the distant ones as a thinner model. */
+class Seen {
+  readonly mesh: THREE.InstancedMesh;
+  private readonly all: Float32Array;
+  private readonly from: number;
+  private readonly to: number;
+  private readonly balls: THREE.Sphere[] = [];
+  /** 1 = drawn, 0 = not, 2 = not decided yet. */
+  private readonly shown: Uint8Array;
+  constructor(mesh: THREE.InstancedMesh, all: Float32Array, from: number, to: number) {
+    this.mesh = mesh;
+    this.all = all;
+    this.from = from;
+    this.to = to;
+    mesh.geometry.computeBoundingSphere();
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < mesh.count; i++) this.balls.push((mesh.geometry.boundingSphere as THREE.Sphere).clone().applyMatrix4(m.fromArray(this.all, i * 16)));
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    this.shown = new Uint8Array(mesh.count).fill(2);
+  }
+  /** The ones in `view` whose distance lies between `from` and `to`; without a view those that start at the eye. */
+  show(view: THREE.Frustum | null, eye: THREE.Vector3): void {
+    const seen = (b: THREE.Sphere) => {
+      if (!view) return this.from === 0;
+      const d = b.center.distanceToSquared(eye);
+      return d >= this.from * this.from && d < this.to * this.to && view.intersectsSphere(b);
+    };
+    let changed = false;
+    for (let i = 0; i < this.balls.length; i++) {
+      const on = seen(this.balls[i] as THREE.Sphere) ? 1 : 0;
+      if (on === this.shown[i]) continue;
+      this.shown[i] = on;
+      changed = true;
+    }
+    if (!changed) return;
+    let n = 0;
+    const to = this.mesh.instanceMatrix.array as Float32Array;
+    for (let i = 0; i < this.balls.length; i++) {
+      if (!this.shown[i]) continue;
+      for (let k = 0; k < 16; k++) to[n * 16 + k] = this.all[i * 16 + k] as number;
+      n++;
+    }
+    this.mesh.count = n;
+    this.mesh.visible = n > 0;
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/** One material for all models of a later map: they share one pair of pictures. */
+function propPictures(p: { color: number; surface: number; colorLow: number; surfaceLow: number }, high: boolean): (cheap: boolean) => THREE.Material {
+  return (cheap) => {
+    const mat = bake(
+      cheap ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, envMapIntensity: 0.8 }),
+      'object',
+      { cover: true, packed: true },
+    );
+    loadPicture(high ? p.color : p.colorLow, true, true)
+      .then((t) => {
+        mat.map = t;
+        mat.needsUpdate = true;
+      })
+      .catch(() => undefined);
+    if (mat instanceof THREE.MeshStandardMaterial)
+      loadPicture(high ? p.surface : p.surfaceLow, true)
+        .then((t) => {
+          mat.normalMap = t;
+          // The rows of a model's pictures count from the top.
+          mat.normalScale.set(1, -1);
+          mat.needsUpdate = true;
+        })
+        .catch(() => undefined);
+    return mat;
+  };
 }
 
 export interface GeoBuf {
@@ -126,6 +192,14 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
   const tex = proceduralTextures();
   const shadows = gfx.shadows !== 'off';
   const cheap = gfx.preset === 'verylow' || gfx.preset === 'low';
+  const look = lookOf(map);
+  const files = map.id === 'bazaar' || map.id === 'glacier' ? MAP_FILES[map.id] : null;
+  setBakedMap(map);
+  // The sun's shadows of everything that stands still come from one picture; only people are in the moving shadow map then.
+  const sunSize = cheap ? 1024 : 2048;
+  const sun = map.sun ? keep(createSunShadow(map, sunSize, group)) : null;
+  if (sun) setSunShadow(sun, sunSize);
+  const casts = shadows && !sun;
 
   // ------------------------------------------------------------ surfaces
   const bySurface = new Map<SurfaceId, GeoBuf>();
@@ -147,24 +221,25 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
       buf = newBuf();
       bySurface.set(s, buf);
     }
-    addBox(buf, b, SURFACE_TEX[s].scale, i, b.min[1] <= 0.001 && b.tag !== 'ground');
+    addBox(buf, b, SURFACES[s].scale, i, b.min[1] <= 0.001 && b.tag !== 'ground');
   });
   // Looks only (no collision): roof edges, plinths, gutters, air units, window sills, cables.
-  addDressing(map, (surface) => {
+  const dress = map.id === 'bazaar' ? addBazaar : map.id === 'glacier' ? addGlacier : addDressing;
+  dress(map, (surface) => {
     const got = bySurface.get(surface) ?? newBuf();
     bySurface.set(surface, got);
-    return { buf: got, scale: SURFACE_TEX[surface].scale };
+    return { buf: got, scale: SURFACES[surface].scale };
   });
   bakedMoonShadow(shadows);
   for (const [s, buf] of bySurface) {
-    const def = SURFACE_TEX[s];
+    const def = SURFACES[s];
     const mat = keep(
       cheap
         ? new THREE.MeshLambertMaterial({ vertexColors: true })
         : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: def.rough, metalness: def.metal, envMapIntensity: 0.9 }),
     );
     mat.color.copy(surfaceColor(def, false));
-    bake(mat, s === 'asphalt' ? 'ground' : 'wall', { rich: !cheap, ...(def.set ? { flatten: { mean: def.mean, keep: s.startsWith('container') || s === 'painted' || s === 'rust' ? 0.3 : 0.75 } } : {}) });
+    bake(mat, s === 'asphalt' ? 'ground' : 'wall', { rich: !cheap, ...(def.set && !def.own ? { flatten: { mean: def.mean, keep: def.keep ?? 0.75 } } : {}), cover: look.cover !== null && s !== 'cloth', cloth: s === 'cloth' });
     if (def.set) {
       const files = TEXTURES[def.set];
       const hi = gfx.textures === 'high';
@@ -186,7 +261,8 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
     }
     const mesh = new THREE.Mesh(keep(toGeometry(buf)), mat);
     mesh.receiveShadow = shadows;
-    mesh.castShadow = shadows && s !== 'asphalt';
+    mesh.castShadow = casts && s !== 'asphalt';
+    mesh.userData.casts = true;
     group.add(mesh);
   }
 
@@ -217,7 +293,7 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
             k++;
             const c = sd.a + step * (i + 0.5);
             const r = hash(k);
-            const on = r > 0.74;
+            const on = r > 1 - look.windows;
             const buf = on ? lit : dark;
             // One of eight pictures: rooms with light, or dark, blinded, broken and boarded panes.
             const cell = Math.floor(hash(k + 7) * 3.999);
@@ -278,28 +354,37 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
   }
 
   // ------------------------------------------------------------ props (instanced CC0 models)
+  const seen: Seen[] = [];
+  const district = (id: PropId, src: THREE.MeshStandardMaterial) => {
+    const mat = bake(
+      cheap
+        ? keep(new THREE.MeshLambertMaterial({ vertexColors: true, color: src.color }))
+        : keep(new THREE.MeshStandardMaterial({ vertexColors: true, color: src.color, roughness: Math.min(src.roughness, 0.7), metalness: Math.min(src.metalness, 0.3), envMapIntensity: 0.8 })),
+      'object',
+    );
+    mat.color.multiplyScalar(id === 'street_light' || id === 'barrier' || id === 'water_tower' || id === 'sandbags' || id === 'sandbags_small' || id === 'barrier_small' ? 0.62 : 0.9);
+    return mat;
+  };
   {
+    const own = files ? propPictures(files.props, gfx.textures === 'high') : null;
     const groups = new Map<PropId, { x: number; y: number; z: number; q: number }[]>();
     for (const p of map.props) {
       const l = groups.get(p.id) ?? [];
       l.push(p);
       groups.set(p.id, l);
     }
+    let shared: THREE.Material | null = null;
     for (const [id, list] of groups) {
-      loadGlb(PROP_GLB[id])
+      const one = files ? null : PROP_GLB[id as keyof typeof PROP_GLB];
+      loadGlb(files ? files.props.glb : (one as number))
         .then((gltf) => {
           gltf.scene.updateMatrixWorld(true);
-          gltf.scene.traverse((o) => {
+          (files ? (gltf.scene.getObjectByName(id) ?? new THREE.Group()) : gltf.scene).traverse((o) => {
             const mesh = o as THREE.Mesh;
             if (!mesh.isMesh) return;
+            if (own && !shared) shared = keep(own(cheap));
             const src = mesh.material as THREE.MeshStandardMaterial;
-            const mat = bake(
-              cheap
-                ? keep(new THREE.MeshLambertMaterial({ vertexColors: true, color: src.color }))
-                : keep(new THREE.MeshStandardMaterial({ vertexColors: true, color: src.color, roughness: Math.min(src.roughness, 0.7), metalness: Math.min(src.metalness, 0.3), envMapIntensity: 0.8 })),
-              'object',
-            );
-            mat.color.multiplyScalar(id === 'street_light' || id === 'barrier' || id === 'water_tower' || id === 'sandbags' || id === 'sandbags_small' || id === 'barrier_small' ? 0.62 : 0.9);
+            const mat = shared ?? district(id, src);
             const inst = new THREE.InstancedMesh(mesh.geometry, mat, list.length);
             const m = new THREE.Matrix4();
             const q = new THREE.Quaternion();
@@ -309,15 +394,50 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
               inst.setMatrixAt(i, m);
             });
             inst.instanceMatrix.needsUpdate = true;
-            inst.castShadow = shadows;
+            inst.castShadow = casts;
+            inst.userData.casts = true;
             inst.receiveShadow = shadows;
             inst.computeBoundingSphere();
             inst.matrixAutoUpdate = false;
             group.add(inst);
+            if (files) {
+              const all = new Float32Array(inst.instanceMatrix.array);
+              const far = gltf.scene.getObjectByName(`${id}_far`) as THREE.Mesh | undefined;
+              const change = far ? (cheap ? 9 : gfx.preset === 'medium' ? 17 : 26) : 1e4;
+              seen.push(new Seen(inst, all, 0, change));
+              if (far) {
+                const thin = new THREE.InstancedMesh(far.geometry, mat, list.length);
+                thin.receiveShadow = shadows;
+                thin.matrixAutoUpdate = false;
+                group.add(thin);
+                seen.push(new Seen(thin, all, change, 1e4));
+              }
+            }
+            sun?.dirty();
           });
         })
         .catch(() => undefined);
     }
+  }
+
+  // ------------------------------------------------------------ trees (two crossed pictures each)
+  const trees = map.id === 'bazaar' ? bazaarTrees() : map.id === 'glacier' ? glacierTrees() : [];
+  if (files && trees.length) {
+    const mat = bake(keep(new THREE.MeshLambertMaterial({ vertexColors: true })), 'object', { cut: true });
+    const mesh = new THREE.Mesh(keep(toGeometry(treeGeometry(trees))), mat);
+    mesh.userData.casts = true;
+    mesh.userData.cut = true;
+    mesh.receiveShadow = shadows;
+    mesh.visible = false;
+    group.add(mesh);
+    loadPicture(files.trees, true, true)
+      .then((t) => {
+        mat.map = t;
+        mat.needsUpdate = true;
+        mesh.visible = true;
+        sun?.dirty();
+      })
+      .catch(() => undefined);
   }
 
   // ------------------------------------------------------------ lamps: bulbs, glows, soft light cones (lamps.ts)
@@ -328,7 +448,7 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
   }
   const lamps: Lamp[] = map.lights.map((def, i) => ({ def, level: 1, phase: hash(i * 7.7) * 100 }));
   const levels = new Float32Array(lamps.length).fill(1);
-  const looks = keep(createLampLooks(map.lights, tex.glow, { cones: gfx.particles > 0.2, conePower: gfx.effects ? 1 : 0.4 }));
+  const looks = keep(createLampLooks(map.lights, tex.glow, { cones: gfx.particles > 0.2, conePower: (gfx.effects ? 1 : 0.4) * look.glow, glow: look.glow }));
   group.add(...looks.objects);
 
   // Real lights: a few point lights move to the lamps nearest to the player.
@@ -343,11 +463,12 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
   let reassignAt = 0;
 
   // ------------------------------------------------------------ sky, moon, city
-  const hemiLevel = cheap ? 2.6 : 2.1;
-  const hemi = new THREE.HemisphereLight(0x7f9fdc, 0x3a3f52, hemiLevel);
+  const hemiLevel = cheap ? look.hemi.cheapLevel : look.hemi.level;
+  const hemi = new THREE.HemisphereLight(look.hemi.sky, look.hemi.ground, hemiLevel);
   group.add(hemi);
-  const moon = new THREE.DirectionalLight(0xb4ccff, 2.1);
-  moon.position.set(MOON_DIR[0] * 100, MOON_DIR[1] * 100, MOON_DIR[2] * 100);
+  const moonDir = map.sun ?? MOON_DIR;
+  const moon = new THREE.DirectionalLight(look.sun.color, look.sun.level);
+  moon.position.set(moonDir[0] * 100, moonDir[1] * 100, moonDir[2] * 100);
   moon.target.position.set(0, 0, 0);
   group.add(moon, moon.target);
   if (shadows) {
@@ -365,7 +486,7 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
     moon.shadow.normalBias = 0.04;
   }
 
-  // Evening sky: gradient, clouds lit by the city, the moon and the skyline (one picture around the horizon).
+  // The sky: one picture around the horizon (sky.ts).
   const skyMat = keep(
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
@@ -373,7 +494,7 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
       fog: false,
       uniforms: { flash: { value: 0 }, pano: { value: null }, on: { value: 0 }, time: { value: 0 } },
       vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-      fragmentShader: `uniform float flash; uniform sampler2D pano; uniform float on; uniform float time; varying vec3 vP; ${SKY_GLSL} // i18n-ignore: shader code
+      fragmentShader: `uniform float flash; uniform sampler2D pano; uniform float on; uniform float time; varying vec3 vP; ${skyGlsl(map)} // i18n-ignore: shader code
         void main(){ gl_FragColor = vec4(nfSkyColor(normalize(vP), pano, on, time, flash), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -384,7 +505,7 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
   sky.renderOrder = -10;
   sky.frustumCulled = false;
   group.add(sky);
-  loadPicture(PICTURES.panorama, true)
+  loadPicture(files ? files.panorama : PICTURES.panorama, true)
     .then((t) => {
       skyMat.uniforms.pano!.value = t;
       skyMat.uniforms.on!.value = 1;
@@ -401,6 +522,8 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
 
   let flashLevel = 0;
   const camPos = new THREE.Vector3();
+  const view = new THREE.Frustum();
+  const viewMatrix = new THREE.Matrix4();
 
   return {
     group,
@@ -409,6 +532,10 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
     update(dt, time, cam) {
       cam.getWorldPosition(camPos);
       bakedFrame(time, camPos);
+      if (seen.length) {
+        view.setFromProjectionMatrix(viewMatrix.multiplyMatrices(cam.projectionMatrix, viewMatrix.copy(cam.matrixWorld).invert()));
+        for (const s of seen) s.show(view, camPos);
+      }
       // Lamp flicker.
       lamps.forEach((l, i) => {
         let level = 1;
@@ -444,7 +571,7 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
       });
       // Shadows follow the player.
       if (shadows) {
-        moon.position.set(camPos.x + MOON_DIR[0] * 100, MOON_DIR[1] * 100, camPos.z + MOON_DIR[2] * 100);
+        moon.position.set(camPos.x + moonDir[0] * 100, moonDir[1] * 100, camPos.z + moonDir[2] * 100);
         moon.target.position.set(camPos.x, 0, camPos.z);
       }
       flashLevel = Math.max(0, flashLevel - dt * 4);
@@ -459,6 +586,11 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
     },
     resetGlass() {
       for (const m of glassMeshes.values()) m.visible = true;
+    },
+    prepare(renderer) {
+      sun?.draw(renderer, () => {
+        for (const s of seen) s.show(null, camPos);
+      });
     },
     flash(strength) {
       flashLevel = Math.max(flashLevel, strength);

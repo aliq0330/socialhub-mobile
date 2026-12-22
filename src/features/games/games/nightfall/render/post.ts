@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 
+import type { MapLook } from './looks.ts';
+
 /**
  * The last step of the picture: the scene is drawn into a high-range buffer, bright parts glow (a small blur pyramid), then one pass
- * does exposure, film curve, the blue-hour colour grade, edge smoothing, vignette, a little film grain and the damage tint. Where a
+ * does exposure, film curve, the colour grade of the map, edge smoothing, vignette, a little film grain and the damage tint. Where a
  * phone cannot draw into such a buffer `createPost` answers null and the scene goes straight to the screen, graded less.
  */
 export interface PostFrame {
@@ -31,7 +33,8 @@ export interface Post {
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const LEVELS = 4;
 
-export function createPost(renderer: THREE.WebGLRenderer, w: number, h: number): Post | null {
+export function createPost(renderer: THREE.WebGLRenderer, w: number, h: number, grade: MapLook['grade']): Post | null {
+  const n = (...x: readonly number[]) => x.map((v) => v.toFixed(3)).join(', ');
   const opts = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, stencilBuffer: false } as const;
   const target = new THREE.WebGLRenderTarget(w, h, { ...opts, depthBuffer: true });
   try {
@@ -85,7 +88,7 @@ export function createPost(renderer: THREE.WebGLRenderer, w: number, h: number):
       kill: { value: 0 },
       white: { value: 0 },
     },
-    `uniform sampler2D t; uniform sampler2D b; uniform vec2 px; uniform float exposure; uniform float time; uniform float hurt; uniform vec2 dir; uniform float low; uniform float kill; uniform float white; varying vec2 vUv;
+    `uniform sampler2D t; uniform sampler2D b; uniform vec2 px; uniform float exposure; uniform float time; uniform float hurt; uniform vec2 dir; uniform float low; uniform float kill; uniform float white; varying vec2 vUv; // i18n-ignore: shader code
     vec3 film(vec3 x){ x *= exposure; return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
     vec3 glow;
     vec3 at(vec2 o){ return film(texture2D(t, vUv + o * px).rgb + glow); }
@@ -101,14 +104,14 @@ export function createPost(renderer: THREE.WebGLRenderer, w: number, h: number):
       vec3 col = m;
       if (edge > 0.05) { dir = clamp(dir * rmin, vec2(-5.0), vec2(5.0)); col = 0.5 * (at(dir * -0.17) + at(dir * 0.17)); vec3 w = col * 0.5 + 0.25 * (at(dir * -0.5) + at(dir * 0.5)); float lw = sqrt(lum(w)); if (lw > min(min(a, c0), min(d, e)) - 0.02 && lw < max(max(a, c0), max(d, e)) + 0.02) col = w; }
       col = pow(col, vec3(1.0 / 2.2));
-      // Blue-hour grade: cool shadows, warm lights, gentle contrast.
+      // The map's grade: cool shadows, warm lights, gentle contrast.
       float l = lum(col);
-      col += vec3(-0.012, 0.0, 0.03) * (1.0 - smoothstep(0.0, 0.5, l));
-      col *= mix(vec3(1.0), vec3(1.05, 1.0, 0.93), smoothstep(0.45, 0.95, l));
-      col = mix(vec3(l), col, 1.1 - low * 0.65);
-      col = mix(col, col * col * (3.0 - 2.0 * col), 0.22);
+      col += vec3(${n(...grade.shade)}) * (1.0 - smoothstep(0.0, 0.5, l));
+      col *= mix(vec3(1.0), vec3(${n(...grade.light)}), smoothstep(0.45, 0.95, l));
+      col = mix(vec3(l), col, ${n(grade.colour)} - low * 0.65);
+      col = mix(col, col * col * (3.0 - 2.0 * col), ${n(grade.contrast)});
       vec2 q = vUv - 0.5; float r = dot(q, q);
-      col *= 1.0 - smoothstep(0.12, 0.62, r) * (0.42 + low * 0.3);
+      col *= 1.0 - smoothstep(0.12, 0.62, r) * (${n(grade.edge)} + low * 0.3);
       float ring = smoothstep(0.1, 0.5, r);
       float side = 0.45 + 1.1 * max(0.0, dot(q / max(sqrt(r), 0.001), dir));
       float blood = clamp(ring * (hurt * 1.0 * side + low * (0.22 + 0.08 * sin(time * 5.0))), 0.0, 0.85);

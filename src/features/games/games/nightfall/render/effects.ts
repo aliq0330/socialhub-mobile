@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 
-import { FOG_COLOR } from './sky.ts';
+import type { MapLook } from './looks.ts';
 import { proceduralTextures } from './textures.ts';
 
 /**
- * Visual effects: rain (GPU, stays out of roofed areas), splashes, muzzle flashes, tracers, bullet impacts (sparks, chips and dust off
+ * Visual effects: rain, snow or dust in the air (GPU, stays out of roofed areas), splashes, muzzle flashes, tracers, bullet impacts (sparks, chips and dust off
  * the wall, a hole that stays), blood, glass shards, explosions (flash, rolling fire that cools into smoke, pressure ring, thrown dirt,
  * embers, soot on the ground) and smoke grenade clouds. Everything is pooled: nothing is
  * allocated while playing. `particles` (0..1) scales the counts.
@@ -60,7 +60,7 @@ interface Particle {
 }
 
 /** A pool of camera-facing particles drawn as one Points object (size attenuated by distance). */
-function particlePool(n: number, map: THREE.Texture, additive: boolean) {
+function particlePool(n: number, map: THREE.Texture, additive: boolean, look: MapLook) {
   const pos = new Float32Array(n * 3);
   const col = new Float32Array(n * 4);
   const size = new Float32Array(n);
@@ -73,11 +73,11 @@ function particlePool(n: number, map: THREE.Texture, additive: boolean) {
   geo.setAttribute('color', color);
   geo.setAttribute('size', sizes);
   const mat = new THREE.ShaderMaterial({
-    uniforms: { map: { value: map }, scale: { value: 600 }, fogColor: { value: new THREE.Color().setRGB(...(FOG_COLOR as [number, number, number])) }, fogDensity: { value: 0.012 } },
+    uniforms: { map: { value: map }, scale: { value: 600 }, fogColor: { value: new THREE.Color().setRGB(...(look.fog as [number, number, number])) }, fogDensity: { value: (0.012 * look.fogDensity) / 1.15 }, light: { value: additive ? 1 : look.smoke } },
     vertexShader: `attribute float size; attribute vec4 color; varying vec4 vC; varying float vFog; uniform float scale;
       void main(){ vC = color; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_PointSize = size * scale / max(0.1, -mv.z); gl_Position = projectionMatrix * mv; vFog = -mv.z; }`,
-    fragmentShader: `uniform sampler2D map; uniform vec3 fogColor; uniform float fogDensity; varying vec4 vC; varying float vFog;
-      void main(){ vec4 t = texture2D(map, gl_PointCoord); float f = 1.0 - exp(-fogDensity*fogDensity*vFog*vFog); vec4 c = vC * t; c.rgb = mix(c.rgb, fogColor, ${additive ? '0.0' : 'f'}); c.a *= ${additive ? '1.0 - f' : '1.0'}; if (c.a < 0.01) discard; gl_FragColor = c;
+    fragmentShader: `uniform sampler2D map; uniform vec3 fogColor; uniform float fogDensity; uniform float light; varying vec4 vC; varying float vFog;
+      void main(){ vec4 t = texture2D(map, gl_PointCoord); float f = 1.0 - exp(-fogDensity*fogDensity*vFog*vFog); vec4 c = vC * t; c.rgb *= light; c.rgb = mix(c.rgb, fogColor, ${additive ? '0.0' : 'f'}); c.a *= ${additive ? '1.0 - f' : '1.0'}; if (c.a < 0.01) discard; gl_FragColor = c;
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`,
@@ -163,7 +163,7 @@ function particlePool(n: number, map: THREE.Texture, additive: boolean) {
   };
 }
 
-export function createEffects(particles: number, roof: RoofMap, flashLightCount = 3): Effects {
+export function createEffects(particles: number, roof: RoofMap, look: MapLook, flashLightCount = 3): Effects {
   const group = new THREE.Group();
   group.matrixAutoUpdate = false;
   const tex = proceduralTextures();
@@ -213,16 +213,49 @@ export function createEffects(particles: number, roof: RoofMap, flashLightCount 
     transparent: true,
     depthWrite: false,
   });
-  const rain = new THREE.LineSegments(rainGeo, rainMat);
+  const raining = look.weather === 'rain';
+  // Snow that drifts down, or dust that hangs in the sun: soft dots in the box around the player.
+  const snowing = look.weather === 'snow';
+  const flakeMat = new THREE.ShaderMaterial({
+    uniforms: { ...rainMat.uniforms, scale: { value: 500 } },
+    vertexShader: `uniform float time; uniform vec3 center; uniform sampler2D roof; uniform vec2 roofOrigin; uniform vec2 roofSize; uniform float scale; varying float vA;
+      void main(){
+        vec3 p = position;
+        float h = fract(p.x * 13.7 + p.z * 7.3);
+        float fall = ${snowing ? '0.9 + h * 0.7' : '0.05 + h * 0.08'};
+        p.x += time * ${snowing ? '(0.9 + h * 0.6)' : '(0.35 + h * 0.3)'} + sin(time * 0.9 + p.y) * 0.4; p.z += sin(time * 0.6 + h * 40.0) * 0.5 + time * 0.25;
+        float y = mod(p.y - time * fall, 24.0);
+        vec3 w = vec3(center.x + mod(p.x - center.x + 20.0, 40.0) - 20.0, center.y - 6.0 + y, center.z + mod(p.z - center.z + 20.0, 40.0) - 20.0);
+        float r = texture2D(roof, (w.xz - roofOrigin) / roofSize).r;
+        vec4 mv = viewMatrix * vec4(w, 1.0);
+        vA = (${snowing ? 'r > 0.0 && w.y < r + 0.5' : 'false'}) || w.y < 0.0 ? 0.0 : ${snowing ? '0.8' : '0.3'} * smoothstep(0.4, 1.6, -mv.z) * smoothstep(20.0, 12.0, -mv.z);
+        gl_PointSize = clamp(${snowing ? '(0.018 + h * 0.022)' : '(0.008 + h * 0.012)'} * scale / max(0.3, -mv.z), 1.0, 6.0);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `varying float vA; void main(){ if (vA < 0.01) discard; float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.15, d) * vA; if (a < 0.02) discard; gl_FragColor = vec4(${snowing ? '1.0, 1.02, 1.06' : '1.1, 0.85, 0.6'}, a);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }`,
+    transparent: true,
+    depthWrite: false,
+  });
+  const flakeGeo = new THREE.BufferGeometry();
+  if (!raining) {
+    const count = Math.round((snowing ? 3600 : 1400) * k);
+    const p = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) p.set([Math.random() * 40 - 20, Math.random() * 24, Math.random() * 40 - 20], i * 3);
+    flakeGeo.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  }
+  const rain = raining ? new THREE.LineSegments(rainGeo, rainMat) : new THREE.Points(flakeGeo, flakeMat);
   rain.frustumCulled = false;
   if (dropCount > 0) group.add(rain);
 
-  const sparks = particlePool(Math.round(260 * k) + 60, tex.glow, true);
-  const smoke = particlePool(Math.round(300 * k) + 50, tex.smoke, false);
-  const splash = particlePool(Math.round(160 * k) + 10, tex.glow, true);
-  const flashes = particlePool(16, tex.flash, true);
-  const fire = particlePool(Math.round(70 * k) + 30, tex.flame, true);
-  const dirt = particlePool(Math.round(130 * k) + 24, tex.glow, false);
+  const sparks = particlePool(Math.round(260 * k) + 60, tex.glow, true, look);
+  const smoke = particlePool(Math.round(300 * k) + 50, tex.smoke, false, look);
+  const splash = particlePool(Math.round(160 * k) + 10, tex.glow, true, look);
+  const flashes = particlePool(16, tex.flash, true, look);
+  const fire = particlePool(Math.round(70 * k) + 30, tex.flame, true, look);
+  const dirt = particlePool(Math.round(130 * k) + 24, tex.glow, false, look);
   group.add(splash.points, smoke.points, dirt.points, fire.points, sparks.points, flashes.points);
 
   // ------------------------------------------------------------ marks that stay: bullet holes, soot
@@ -356,7 +389,7 @@ export function createEffects(particles: number, roof: RoofMap, flashLightCount 
       rainMat.uniforms.time!.value = time;
       (rainMat.uniforms.center!.value as THREE.Vector3).copy(camPos);
       // Splashes on open ground around the player.
-      const want = 40 * k * dt * (sparing ? 4 : 10);
+      const want = !raining ? 0 : 40 * k * dt * (sparing ? 4 : 10);
       for (let i = 0; i < want; i++) {
         const x = camPos.x + (Math.random() - 0.5) * 24;
         const z = camPos.z + (Math.random() - 0.5) * 24;
@@ -519,6 +552,8 @@ export function createEffects(particles: number, roof: RoofMap, flashLightCount 
     },
     dispose() {
       rainGeo.dispose();
+      flakeGeo.dispose();
+      flakeMat.dispose();
       rainMat.dispose();
       roofTex.dispose();
       sparks.dispose();

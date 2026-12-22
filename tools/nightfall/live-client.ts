@@ -7,7 +7,7 @@
  *
  * Prints one line `RESULT {json}` at the end. Test tooling only: the game itself has no computer players.
  */
-import { INDUSTRIAL_DISTRICT as MAP } from '../../src/features/games/games/nightfall/engine/map.ts';
+import { MAP_IDS, isMapId, mapById } from '../../src/features/games/games/nightfall/engine/map.ts';
 import { lineOfSight } from '../../src/features/games/games/nightfall/engine/combat.ts';
 import { BTN, DT, eyeHeight } from '../../src/features/games/games/nightfall/engine/movement.ts';
 import { Predictor } from '../../src/features/games/games/nightfall/engine/netclient.ts';
@@ -23,6 +23,9 @@ const [url = 'ws://localhost:8787/ws', name = 'Tester', sizeArg = '4', reconnect
 const SIZE = Number(sizeArg);
 const RECONNECT_AFTER = Number(reconnectArg);
 
+/** The map asked for; the server's word (`match`) must be the same one. */
+const want = isMapId(process.env.NF_MAP) ? process.env.NF_MAP : 'industrial';
+const MAP = mapById(want);
 const { nodes, boxes } = buildNav(MAP);
 
 const stats = {
@@ -86,7 +89,7 @@ function send(msg: object): void {
 
 function connect(): void {
   ws = new WebSocket(url);
-  ws.onopen = () => send({ t: 'hello', v: PROTOCOL_VERSION, name, token: null, rejoin });
+  ws.onopen = () => send({ t: 'hello', v: PROTOCOL_VERSION, name, token: null, rejoin, maps: MAP_IDS });
   ws.onmessage = (ev) => {
     const raw = String(ev.data);
     stats.bytes += raw.length;
@@ -106,7 +109,7 @@ function onMessage(m: ServerMsg): void {
   switch (m.t) {
     case 'welcome':
       rejoin = m.rejoin;
-      if (m.id === 0) send({ t: 'quick', size: SIZE });
+      if (m.id === 0) send({ t: 'quick', size: SIZE, map: want });
       else {
         if (reconnecting) {
           stats.reconnectOk = m.id === myId;

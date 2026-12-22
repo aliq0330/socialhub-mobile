@@ -61,10 +61,8 @@ describe('nightfall map', () => {
   });
 
   it('prop collision boxes match the built models (props.json)', () => {
-    const json = JSON.parse(readFileSync(new URL('../../../../../../../assets/nightfall/models/props/props.json', import.meta.url), 'utf8')) as Record<
-      string,
-      { min: number[]; max: number[] }
-    >;
+    const read = (p: string) => JSON.parse(readFileSync(new URL(`../../../../../../../assets/nightfall/${p}/props.json`, import.meta.url), 'utf8')) as Record<string, { min: number[]; max: number[] }>;
+    const json = { ...read('models/props'), ...read('maps/bazaar'), ...read('maps/glacier') };
     for (const id of Object.keys(PROP_BOUNDS) as PropId[]) {
       const m = json[id];
       assert.ok(m, `props.json has ${id}`);

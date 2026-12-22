@@ -1,4 +1,5 @@
 import type { MapDef, SurfaceId } from '../engine/map.ts';
+import { cable as hang } from './shapes.ts';
 import { addBox, hash, newBuf } from './world.ts';
 import type { GeoBuf } from './world.ts';
 
@@ -6,7 +7,7 @@ import type { GeoBuf } from './world.ts';
  * What makes the bare collision boxes look like buildings: roof edges, plinths, gutters, air units, cables and painted marks. Looks
  * only: everything here is thin, flat or out of reach, so what you see and what stops a bullet stay the same.
  */
-type Surface = (s: SurfaceId) => { buf: GeoBuf; scale: number };
+export type Surface = (s: SurfaceId) => { buf: GeoBuf; scale: number };
 
 export function addDressing(map: MapDef, surface: Surface): void {
   let seed = 5000;
@@ -74,30 +75,8 @@ export function addDressing(map: MapDef, surface: Surface): void {
     }
   }
 
-  // Cables across the streets: a sagging pair of thin crossed ribbons.
-  const cable = (a: [number, number, number], b: [number, number, number], sag: number) => {
-    const { buf } = surface('plate');
-    const n = 12;
-    const w = 0.018;
-    const len = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
-    const px = (-(b[2] - a[2]) / len) * w;
-    const pz = ((b[0] - a[0]) / len) * w;
-    const p = (t: number): [number, number, number] => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t];
-    for (let i = 0; i < n; i++) {
-      const q = [p(i / n), p((i + 1) / n)];
-      for (const [ox, oy, oz] of [[px, 0, pz], [0, w, 0]] as const) {
-        const base = buf.pos.length / 3;
-        for (const [e, sgn] of [[0, -1], [1, -1], [1, 1], [0, 1]] as const) {
-          const v = q[e] as [number, number, number];
-          buf.pos.push(v[0] + ox * sgn, v[1] + oy * sgn, v[2] + oz * sgn);
-          buf.nor.push(0, 1, 0);
-          buf.uv.push(0.5, 0.5);
-          buf.col.push(0.12, 0.12, 0.14);
-        }
-        buf.idx.push(base, base + 1, base + 2, base, base + 2, base + 3, base, base + 2, base + 1, base, base + 3, base + 2);
-      }
-    }
-  };
+  // Cables across the streets.
+  const cable = (a: [number, number, number], b: [number, number, number], sag: number) => hang(surface('plate').buf, a, b, sag);
   for (const [z, d, s] of [[-31, 2, 1.1], [-24, -3, 1.4], [-11, 4, 1.2], [2, -2, 1.5], [9, 3, 1.1], [21, -4, 1.4], [27, 1, 1.2]] as const) {
     cable([-12, z < -6 && z > -20 ? 7.1 : 7.7, z], [12, 8.4, z + d], s);
     cable([-12, z < -6 && z > -20 ? 7 : 7.5, z], [12, 8.2, z + d + 0.5], s * 1.25);
@@ -108,7 +87,7 @@ export function addDressing(map: MapDef, surface: Surface): void {
   cable([-22, 5.7, -45], [22, 8.6, -44], 1.8);
 }
 
-/** Flat painted marks: site letters, lane lines, drains, cracks, stains, signs, numbers, sprayed tags and torn posters. */
+/** Flat painted marks (the works; the other maps only have their site letters, and signs where there are containers): site letters, lane lines, drains, cracks, stains, signs, numbers, sprayed tags and torn posters. */
 export function decalGeometry(map: MapDef): GeoBuf {
   const buf = newBuf();
   type V = [number, number, number];
@@ -132,6 +111,8 @@ export function decalGeometry(map: MapDef): GeoBuf {
   const WHITE: V = [0.3, 0.31, 0.31];
   const YELLOW: V = [0.42, 0.25, 0.03];
   for (const s of map.sites) floor(s.label.x, s.label.z, 4.6, 4.6, 0, s.id === 'A' ? 0 : 1, YELLOW);
+  const works = map.id === 'industrial';
+  if (works) {
   for (let z = -32; z < 30; z += 5) floor(0, z, 1.1, 2.6, 0, 12, WHITE);
   for (let x = -52; x < 40; x += 5) floor(x, 34, 1.1, 2.6, Math.PI / 2, 12, WHITE);
   floor(0, 27.5, 3, 3, Math.PI / 2, 5, WHITE);
@@ -158,9 +139,11 @@ export function decalGeometry(map: MapDef): GeoBuf {
       else floor(x, z, 0.75, 0.75, 0, 13, [0.09, 0.095, 0.1]);
     }
   });
+  }
+  if (map.id === 'bazaar') return buf;
   // Walls: signs at eye level, stripes near the ground, tags and posters.
   for (const [i, b] of map.boxes.entries()) {
-    const cont = b.s.startsWith('container');
+    const cont = b.tag === 'container';
     if (b.tag !== 'block' && !cont) continue;
     const e = 0.035;
     const sides: { n: V; right: V; at: (u: number, y: number) => V; len: number }[] = [
@@ -182,6 +165,7 @@ export function decalGeometry(map: MapDef): GeoBuf {
         if (h < 0.1) quad(sd.at(u, 2), sd.right, [0, 1, 0], sd.n, 0.62, 0.62, 6, [0.45, 0.29, 0.03]);
         else if (h < 0.17) quad(sd.at(u, 2.05), sd.right, [0, 1, 0], sd.n, 0.62, 0.62, 7, [0.33, 0.03, 0.02]);
         else if (h < 0.29) quad(sd.at(u, 1.75), sd.right, [0, 1, 0], sd.n, 0.75, 0.95, 11, [0.28, 0.27, 0.23]);
+        else if (!works) continue;
         else if (h < 0.42) quad(sd.at(u, 0.75), sd.right, [0, 1, 0], sd.n, 1.7, 1.1, 8 + (Math.floor(h * 100) % 3), h < 0.36 ? [0.05, 0.16, 0.24] : [0.26, 0.06, 0.04]);
         else if (h < 0.5) quad(sd.at(u, 0.62), sd.right, [0, 1, 0], sd.n, 2.2, 1.5, 4, YELLOW);
         else if (h < 0.6) quad(sd.at(u, 3), sd.right, [0, 1, 0], sd.n, 3, 3, 14, [0.02, 0.02, 0.022]);

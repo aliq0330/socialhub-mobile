@@ -2,6 +2,8 @@ import * as THREE from 'three';
 
 import type { GraphicsSettings } from '../client/settingsModel.ts';
 import { MOON_DIR } from '../engine/lightGrid.ts';
+import type { MapDef } from '../engine/map.ts';
+import { lookOf } from './looks.ts';
 import type { Team } from '../engine/map.ts';
 import type { WeaponId } from '../engine/weapons.ts';
 import { WEAPONS, isWeaponId } from '../engine/weapons.ts';
@@ -78,16 +80,18 @@ class Spring {
   }
 }
 
-export function createViewModel(gfx: GraphicsSettings, finish = 'steel'): ViewModel {
+export function createViewModel(gfx: GraphicsSettings, map: MapDef, finish = 'steel'): ViewModel {
+  const lit = lookOf(map).hand;
+  const from = map.sun ?? MOON_DIR;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(54, 1, 0.01, 10);
   const tex = proceduralTextures();
   const cheap = gfx.preset === 'verylow' || gfx.preset === 'low';
-  scene.add(new THREE.HemisphereLight(0x9db8ea, 0x3a3844, 1.9));
-  const key = new THREE.DirectionalLight(0xc4d6ff, 1.7);
+  scene.add(new THREE.HemisphereLight(lit.sky, lit.ground, lit.hemi));
+  const key = new THREE.DirectionalLight(lit.key, lit.level);
   scene.add(key, key.target);
   // A soft light over the shoulder: the weapon never sinks into the dark.
-  const fill = new THREE.DirectionalLight(0xffdcb8, 0.5);
+  const fill = new THREE.DirectionalLight(0xffdcb8, lit.fill);
   fill.position.set(-0.6, 0.7, 1);
   scene.add(fill);
   const flashLight = new THREE.PointLight(0xffb060, 0, 3, 1.6);
@@ -373,7 +377,7 @@ export function createViewModel(gfx: GraphicsSettings, finish = 'steel'): ViewMo
     update(o) {
       camera.aspect = o.aspect;
       camera.updateProjectionMatrix();
-      key.position.set(...(MOON_DIR as [number, number, number])).applyQuaternion(inv.copy(o.view).invert()).multiplyScalar(4);
+      key.position.set(from[0], from[1], from[2]).applyQuaternion(inv.copy(o.view).invert()).multiplyScalar(4);
       const c = cls(held);
       const hip = HIP[c] ?? HIP.item!;
       draw = Math.min(1, draw + o.dt * 2.9);

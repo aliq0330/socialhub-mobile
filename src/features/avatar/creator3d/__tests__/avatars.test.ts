@@ -545,14 +545,14 @@ describe('the old models and animations are gone', () => {
   it('NIGHTFALL has its four soldiers (two per team), one pair of arms per team, weapons and props, each listed with its licence', () => {
     const found = glbs(join(ROOT, 'assets', 'nightfall'));
     const licence = readFileSync(join(ROOT, 'assets', 'nightfall', 'THIRD_PARTY.md'), 'utf8');
-    const characters = found.filter((p) => !p.includes('/weapons/') && !p.includes('/props/'));
+    const characters = found.filter((p) => !p.includes('/weapons/') && !p.includes('/props/') && !/\/maps\/[a-z]+\/props\.glb$/.test(p));
     assert.deepEqual(
       characters.sort(),
       ['arms_attackers', 'arms_defenders', 'balaclava', 'clips', 'sentinel', 'shemagh', 'visor'].map((n) => `assets/nightfall/models/soldiers/${n}.glb`),
       'four soldiers, their arms and their movements only (RULES.md M.6)',
     );
     for (const p of found) {
-      const rel = p.replace('assets/nightfall/models/', '');
+      const rel = p.replace('assets/nightfall/models/', '').replace('assets/nightfall/', '');
       const listed = licence.includes(`\`${rel}\``) || (rel.startsWith('props/') && licence.includes('`props/*.glb`'));
       assert.ok(listed, `${p} is not in assets/nightfall/THIRD_PARTY.md`);
     }

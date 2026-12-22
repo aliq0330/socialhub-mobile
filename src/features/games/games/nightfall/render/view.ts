@@ -9,10 +9,12 @@ import { createCharacters } from './characters.ts';
 import type { Characters } from './characters.ts';
 import { createEffects } from './effects.ts';
 import type { Effects } from './effects.ts';
-import { WEAPON_GLB } from './assetFiles.ts';
+import { MAP_FILES, WEAPON_GLB } from './assetFiles.ts';
 import { showingAll } from '../../../kit/stage/warm.ts';
 import { createPost } from './post.ts';
-import { FOG_COLOR, SKY_GLSL } from './sky.ts';
+import { loadPicture } from './loader.ts';
+import { lookOf } from './looks.ts';
+import { skyGlsl } from './sky.ts';
 import { loadWeapon } from './weaponLook.ts';
 import { proceduralTextures } from './textures.ts';
 import { createViewModel } from './viewmodel.ts';
@@ -86,16 +88,15 @@ export interface NightfallView {
   dispose(): void;
 }
 
-/** How bright the finished picture is at the middle of the brightness slider. */
-const EXPOSURE = 1.35;
-
 export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h: number, map: MapDef, gfx: GraphicsSettings, finish?: string): NightfallView {
   const scene = new THREE.Scene();
   // Nothing here ever moves as a whole: with this off, only what did move is worked out again each frame.
   scene.matrixAutoUpdate = false;
-  const fogColor = new THREE.Color().setRGB(...(FOG_COLOR as [number, number, number]));
+  const look = lookOf(map);
+  const EXPOSURE = look.exposure;
+  const fogColor = new THREE.Color().setRGB(...(look.fog as [number, number, number]));
   scene.background = fogColor;
-  scene.fog = new THREE.FogExp2(fogColor, 1.15 / gfx.viewDistance);
+  scene.fog = new THREE.FogExp2(fogColor, look.fogDensity / gfx.viewDistance);
   const camera = new THREE.PerspectiveCamera(70, w / h, 0.05, gfx.viewDistance * 3 + 300);
   camera.rotation.order = 'YXZ';
   scene.add(camera);
@@ -109,37 +110,67 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
 
   const world = buildWorld(map, gfx);
   scene.add(world.group);
-  // Reflections: a small environment of the night sky and city glow for the wet surfaces.
+  // Reflections: a small environment of the sky and what lies below it.
+  let dropEnv = (): void => undefined;
+  let vm: ViewModel | null = null;
   if (gfx.reflections) {
     const envScene = new THREE.Scene();
+    const uniforms = { pano: { value: null as THREE.Texture | null }, on: { value: 0 } };
+    const u = (x: readonly number[]) => x.map((n) => n.toFixed(3)).join(', ');
+    const evening = look.sky === 'evening';
     const sky = new THREE.Mesh(
       new THREE.SphereGeometry(10, 24, 12),
       new THREE.ShaderMaterial({
         side: THREE.BackSide,
         toneMapped: false,
-        uniforms: { pano: { value: null } },
+        uniforms,
         vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-        // The evening sky; below the horizon the dim street with a warm belt of lamps.
-        fragmentShader: `uniform sampler2D pano; varying vec3 vP; ${SKY_GLSL} // i18n-ignore: shader code
-          void main(){ vec3 n = normalize(vP); vec3 c = nfSkyColor(normalize(vec3(n.x, max(n.y, 0.01), n.z)), pano, 0.0, 0.0, 0.0);
-          c = mix(c, vec3(0.03, 0.04, 0.065), smoothstep(0.02, -0.12, n.y)); c += vec3(0.7, 0.42, 0.2) * pow(max(0.0, 1.0 - abs(n.y * 5.0)), 6.0) * 0.5; gl_FragColor = vec4(c, 1.0); }`,
+        // Below the horizon the ground; in the evening a warm belt of lamps. The sun is left out: it is a light of its own.
+        fragmentShader: `uniform sampler2D pano; uniform float on; varying vec3 vP; ${skyGlsl(map)} // i18n-ignore: shader code
+          void main(){ vec3 n = normalize(vP); vec3 c = nfSkyColor(normalize(vec3(n.x, max(n.y, 0.01), n.z)), pano, on, 0.0, 0.0);
+          c = mix(${evening ? 'c' : 'min(c, vec3(2.0))'}, vec3(${u(look.under)}), smoothstep(0.02, -0.12, n.y)); ${evening ? 'c += vec3(0.7, 0.42, 0.2) * pow(max(0.0, 1.0 - abs(n.y * 5.0)), 6.0) * 0.5;' : ''} gl_FragColor = vec4(c, 1.0); }`,
       }),
     );
     envScene.add(sky);
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const env = pmrem.fromScene(envScene, 0.04).texture;
-    scene.environment = env;
-    pmrem.dispose();
-    sky.geometry.dispose();
-    (sky.material as THREE.Material).dispose();
+    let old: THREE.WebGLRenderTarget | null = null;
+    const make = () => {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const made = pmrem.fromScene(envScene, 0.04);
+      pmrem.dispose();
+      old?.dispose();
+      old = made;
+      scene.environment = made.texture;
+      if (vm) vm.scene.environment = made.texture;
+    };
+    let gone = false;
+    dropEnv = () => {
+      gone = true;
+      old?.dispose();
+      sky.geometry.dispose();
+      (sky.material as THREE.Material).dispose();
+    };
+    make();
+    // A photographed sky comes a little later (still behind the curtain): the reflections are made again with it.
+    if (!evening && (map.id === 'bazaar' || map.id === 'glacier'))
+      loadPicture(MAP_FILES[map.id].panorama, true)
+        .then((t) => {
+          if (gone) return;
+          uniforms.pano.value = t;
+          uniforms.on.value = 1;
+          const was = renderer.getRenderTarget();
+          make();
+          renderer.setRenderTarget(was);
+        })
+        .catch(() => undefined);
   }
-  const fx = createEffects(gfx.particles, roofMap(map), gfx.dynamicLights >= 6 ? 3 : gfx.dynamicLights >= 4 ? 2 : 1);
+  const fx = createEffects(gfx.particles, roofMap(map), look, gfx.dynamicLights >= 6 ? 3 : gfx.dynamicLights >= 4 ? 2 : 1);
   scene.add(fx.group);
   const chars = createCharacters(gfx);
   scene.add(chars.group);
-  const vm = createViewModel(gfx, finish);
-  vm.scene.environment = scene.environment;
-  const post = gfx.effects ? createPost(renderer, w, h) : null;
+  const hands = createViewModel(gfx, map, finish);
+  vm = hands;
+  hands.scene.environment = scene.environment;
+  const post = gfx.effects ? createPost(renderer, w, h, look.grade) : null;
 
   // Grenades in flight, dropped weapons, the bomb.
   const tex = proceduralTextures();
@@ -242,13 +273,14 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
     world.update(f.dt, f.time, camera);
     fx.update(f.dt, f.time, camera);
     if (f.firstPerson && f.held) {
-      vm.setTeam(f.team);
-      vm.setHeld(f.held);
-      vm.update({ dt: f.dt, time: f.time, speed: f.speed, onGround: f.onGround, lookDX: f.lookDX, lookDY: f.lookDY, aim: f.aim, reload: f.reload, crouch: f.crouch, aspect: width / height, view: camera.quaternion });
+      hands.setTeam(f.team);
+      hands.setHeld(f.held);
+      hands.update({ dt: f.dt, time: f.time, speed: f.speed, onGround: f.onGround, lookDX: f.lookDX, lookDY: f.lookDY, aim: f.aim, reload: f.reload, crouch: f.crouch, aspect: width / height, view: camera.quaternion });
     }
   };
   const paint = (f: FrameInput): void => {
     // The moon's shadows are drawn again every second picture (every third when the phone needs a rest): nobody walks fast enough to tell.
+    world.prepare(renderer);
     if (world.moon.castShadow) world.moon.shadow.needsUpdate = drawn % (calm ? 3 : 2) === 0;
     drawn++;
     renderer.toneMappingExposure = exposure * 1.3;
@@ -257,7 +289,7 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
     renderer.render(scene, camera);
     if (f.firstPerson && f.held) {
       renderer.clearDepth();
-      renderer.render(vm.scene, vm.camera);
+      renderer.render(hands.scene, hands.camera);
     }
     if (post) {
       renderer.setRenderTarget(null);
@@ -271,7 +303,7 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
     finishing: post !== null,
     world,
     chars,
-    vm,
+    vm: hands,
     resize(nw, nh) {
       width = nw;
       height = nh;
@@ -298,7 +330,7 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
       own.position.copy(f.eye);
       update(f);
       scene.add(own);
-      showingAll(scene, () => showingAll(vm.scene, () => paint(f)));
+      showingAll(scene, () => showingAll(hands.scene, () => paint(f)));
       scene.remove(own);
     },
     setBrightness(v) {
@@ -309,7 +341,7 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
       paint(f);
     },
     muzzleWorld() {
-      const v = vm.muzzleView();
+      const v = hands.muzzleView();
       // View-model camera space → main camera space: same orientation, the weapon is drawn at the eye.
       return v.applyMatrix4(camera.matrixWorld);
     },
@@ -317,11 +349,11 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
       world.dispose();
       fx.dispose();
       chars.dispose();
-      vm.dispose();
+      hands.dispose();
       post?.dispose();
       nadeGeo.dispose();
       for (const m of nadeMat) m.dispose();
-      scene.environment?.dispose();
+      dropEnv();
       scene.clear();
     },
   };

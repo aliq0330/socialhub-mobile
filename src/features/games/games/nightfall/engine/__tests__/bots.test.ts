@@ -25,8 +25,8 @@ function botRoom(level: BotLevel, size = 4, seed = 11) {
 
 describe('nightfall bots: protocol', () => {
   it('parses solo and level messages and refuses nonsense', () => {
-    assert.deepEqual(parseClientMsg('{"t":"solo","mode":"bots","level":"hard","size":4}'), { t: 'solo', mode: 'bots', level: 'hard', size: 4 });
-    assert.deepEqual(parseClientMsg('{"t":"solo","mode":"training","level":"nope","size":4}'), { t: 'solo', mode: 'training', level: 'medium', size: 4 });
+    assert.deepEqual(parseClientMsg('{"t":"solo","mode":"bots","level":"hard","size":4}'), { t: 'solo', mode: 'bots', level: 'hard', size: 4, map: 'industrial' });
+    assert.deepEqual(parseClientMsg('{"t":"solo","mode":"training","level":"nope","size":4}'), { t: 'solo', mode: 'training', level: 'medium', size: 4, map: 'industrial' });
     assert.equal(parseClientMsg('{"t":"solo","mode":"normal","level":"easy","size":4}'), null);
     assert.deepEqual(parseClientMsg('{"t":"level","level":"easy"}'), { t: 'level', level: 'easy' });
     assert.equal(parseClientMsg('{"t":"level","level":"godlike"}'), null);

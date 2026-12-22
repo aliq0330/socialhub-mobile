@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
-import type { Box, Team } from '../engine/map.ts';
-import { INDUSTRIAL_DISTRICT, collisionBoxes } from '../engine/map.ts';
+import type { Box, MapChoice, MapId, Team } from '../engine/map.ts';
+import { MAP_IDS, collisionBoxes, mapById } from '../engine/map.ts';
 import { DT } from '../engine/movement.ts';
 import type { MoveLimits } from '../engine/movement.ts';
 import { Interpolator, Predictor, ServerClock } from '../engine/netclient.ts';
@@ -17,8 +17,8 @@ import { WEAPONS, isWeaponId } from '../engine/weapons.ts';
  * `client` every frame; React screens read the small `useNightfallNet` store.
  */
 export type NetStatus = 'idle' | 'connecting' | 'menu' | 'lobby' | 'match' | 'reconnecting' | 'error';
-export type Intent = { kind: 'quick'; size: number } | { kind: 'create'; size: number } | { kind: 'join'; code: string }
-  | { kind: 'solo'; mode: 'bots' | 'training'; level: BotLevel; size: number };
+export type Intent = { kind: 'quick'; size: number; map: MapChoice } | { kind: 'create'; size: number; map: MapChoice } | { kind: 'join'; code: string }
+  | { kind: 'solo'; mode: 'bots' | 'training'; level: BotLevel; size: number; map: MapChoice };
 
 export interface KillFeedEntry {
   id: number;
@@ -83,7 +83,8 @@ const set = useNightfallNet.setState;
 const RECONNECT_FOR_MS = 90_000;
 
 export class NightfallClient {
-  readonly boxes: Box[] = collisionBoxes(INDUSTRIAL_DISTRICT);
+  /** Walls of the map being played (set when a match begins). */
+  boxes: Box[] = [];
   readonly clock = new ServerClock();
   readonly interp = new Interpolator();
   readonly pred = new Predictor();
@@ -127,7 +128,7 @@ export class NightfallClient {
       return;
     }
     this.ws = ws;
-    ws.onopen = () => this.send({ t: 'hello', v: PROTOCOL_VERSION, name: this.name, token: this.token, rejoin: this.rejoin });
+    ws.onopen = () => this.send({ t: 'hello', v: PROTOCOL_VERSION, name: this.name, token: this.token, rejoin: this.rejoin, maps: MAP_IDS });
     ws.onmessage = (ev) => {
       try {
         this.onMessage(JSON.parse(String(ev.data)) as ServerMsg);
@@ -178,6 +179,10 @@ export class NightfallClient {
 
   setLevel(level: BotLevel): void {
     this.send({ t: 'level', level });
+  }
+
+  setMap(map: MapId): void {
+    this.send({ t: 'map', map });
   }
 
   setTeam(team: Team | 'auto'): void {
@@ -232,9 +237,9 @@ export class NightfallClient {
           // Fresh connection: do what the player asked for.
           const i = this.intent;
           if (!i) set({ status: 'menu' });
-          else if (i.kind === 'quick') this.send({ t: 'quick', size: i.size });
-          else if (i.kind === 'solo') this.send({ t: 'solo', mode: i.mode, level: i.level, size: i.size });
-          else if (i.kind === 'create') this.send({ t: 'create', size: i.size });
+          else if (i.kind === 'quick') this.send({ t: 'quick', size: i.size, map: i.map });
+          else if (i.kind === 'solo') this.send({ t: 'solo', mode: i.mode, level: i.level, size: i.size, map: i.map });
+          else if (i.kind === 'create') this.send({ t: 'create', size: i.size, map: i.map });
           else this.send({ t: 'join', code: i.code });
         } else {
           this.myId = m.id;
@@ -263,6 +268,7 @@ export class NightfallClient {
         return;
       case 'match':
         this.myId = m.you;
+        this.boxes = collisionBoxes(mapById(m.map));
         this.roster = m.roster;
         this.lostAt = 0;
         this.matchStats = { kills: 0, deaths: 0, assists: 0, headshots: 0, damage: 0, plants: 0, defuses: 0 };
