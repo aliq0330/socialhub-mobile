@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { newId } from '@/shared/utils/id';
 
@@ -129,6 +129,11 @@ export function useStaffList() {
   return useQuery({ queryKey: key, queryFn: () => need().staff(), enabled: live, staleTime: STALE });
 }
 
+export function useDemoStatus() {
+  const { key, live } = useAdminKey('demo');
+  return useQuery({ queryKey: key, queryFn: () => need().demoStatus(), enabled: live, staleTime: STALE });
+}
+
 /** Every staff action re-reads all moderation data afterwards (the server's answer is the only truth). */
 function useAdminAction<V, R>(fn: (v: V) => Promise<R>) {
   const refresh = useRefreshModeration();
@@ -150,6 +155,12 @@ export const useRunSecurityScan = () => useAdminAction(() => unwrap(need().runSe
 export const useCloseRoom = () => useAdminAction((v: { roomId: string; reason: string }) => unwrap(need().closeRoom(v.roomId, v.reason)));
 export const useCloseCommunity = () => useAdminAction((v: { communityId: string; reason: string }) => unwrap(need().closeCommunity(v.communityId, v.reason)));
 export const useSetStaffRole = () => useAdminAction((v: { userId: string; role: StaffRole | null }) => unwrap(need().setStaffRole(v.userId, v.role)));
+
+/** Demo content on or off. Feeds, events, communities and people change with it, so everything cached is read again. */
+export function useSetDemo() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (on: boolean) => unwrap(need().setDemo(on)), onSettled: () => void qc.invalidateQueries() });
+}
 
 /**
  * Coin adjustment with an idempotency key: the key is made when the sheet opens and kept for retries, so a lost answer followed by a retry

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { isDemoId } from '@/core/demo';
 import { formatDate, formatTime, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { venueHeroArt } from '@/core/venueArt';
@@ -55,7 +56,7 @@ export function EventsScreen() {
   };
   const venueName = (id: string) => venues.find((v) => v.definition.id === id)?.definition.name ?? id;
   const heroLine = (e: EventItem) =>
-    [e.status === 'live' || e.status === 'paused' ? t('events.statuses.live') : null, formatTime(e.startsAt), t('events.card.joining', { count: e.goingCount })].filter(Boolean).join(' · ');
+    [isDemoId(e.ownerId) ? t('common.demo.item') : null, e.status === 'live' || e.status === 'paused' ? t('events.statuses.live') : null, formatTime(e.startsAt), t('events.card.joining', { count: e.goingCount })].filter(Boolean).join(' · ');
 
   return (
     <Screen

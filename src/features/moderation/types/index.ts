@@ -357,3 +357,12 @@ export interface RestrictInput {
 }
 
 export type ReportQueueFilter = 'open' | 'escalated' | 'mine' | 'unassigned' | 'all';
+
+/** The demo content that is loaded now (all zero: none). */
+export interface DemoCounts {
+  accounts: number;
+  posts: number;
+  comments: number;
+  communities: number;
+  events: number;
+}

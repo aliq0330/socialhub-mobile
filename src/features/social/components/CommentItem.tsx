@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { isDemoId } from '@/core/demo';
 import { formatAge, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { ReportSheet } from '@/features/moderation';
@@ -109,6 +110,7 @@ export function CommentItem({ comment, post, threadAuthorId, onReply, onEdit }: 
             <Text variant="caption" tone="secondary" style={styles.time}>
               {'· '}
               {formatAge(comment.createdAt)}
+              {isDemoId(comment.author?.id) ? ` · ${t('common.demo.account')}` : ''}
               {isPostAuthor ? ` · ${t('posts.comment.authorBadge')}` : ''}
               {comment.editedAt ? ` · ${t('posts.comment.edited')}` : ''}
             </Text>
