@@ -124,6 +124,13 @@ interface on 2026-12-16). Meshy's terms give the customer the output of a paid p
 3.2); that statement was not re-read against Meshy's current terms, and whether the library animation clips fall under the same terms
 was not checked. Check before a public release; if credit turns out to be required, it belongs on the in-app licences screen (not built yet).
 
+## Card pictures (`assets/avatars/pictures/`)
+Renders of the files above made by `tools/avatars/pictures/make.mjs` for the creator's cards: each `<garment id>.webp` carries the licence (and CC BY credit) of
+that garment in the tables above; `bust_*`, `pose_*` and `wings_*` that of the Meshy models.
+
+## Fonts
+The creator's big name is set in **Anton** (Copyright 2020 The Anton Project Authors), SIL Open Font License 1.1, from the npm package `@expo-google-fonts/anton` (licence text: its `LICENSE_FONT`).
+
 ## Preview renders (`assets/avatars/previews/`)
 Static PNG renders of the two registered Meshy models (`male.glb`, `female.glb`) made with Three.js for the 2D shell screens
 (welcome, home hero, profile placeholder). They carry the licence of the source models above; no other character is shown.

@@ -62,6 +62,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Okey 3D masa (2026-12-21, bölüm 10ca):** v1 uygulamada (PR #125, #126, #127 birleşti), varsayılan 3D, masa menüsünden 2D'ye geçilir; sandalye yok; 2D -> 3D geçiş animasyonu, taş hareketleri (3D-3), rakip perlerine yakından bakma, kahvehane arka planı ve masanın üstünde açılan skor tablosu eklendi. Telefonda denenmedi. Açık: telefonda deneme, işlek nabzı / çekme yeri yanıp sönmesi, avatarlar (RULES M; sahibin açık isteği gerekir).
 - **Uygulama geneli yeniden tasarım (2026-12-17, bölüm 10bj + 10bk):** mockup'a göre tüm ekranlar ve paylaşılan bileşenler yazıldı (`UI_ONLY`, masaüstü Chromium'da görüldü, **telefonda denenmedi**); dalda, PR açılmadı. Açık: telefon denemesi, mockup farkları listesi (10bk), demo kipinde görülemeyen ekranlar.
 - **YERİNE GEÇİLDİ (2026-12-16, bölüm 10bd): aşağıdaki stilize avatar sistemi (gövdeler, öğeler, kıyafetler, danslar) kaldırıldı; yalnız iki yeni Meshy modeli var.** Eski kayıt:
@@ -1201,7 +1202,28 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Bilinçli farklar:** `docs/design/canli/CHECKLIST.md`. Özellikle: gizlilik metni yeni yazıldı (sahibin okuması gerekiyor), "Okey sırası sende" bildirimi yok.
 - **Kontrol:** web derlemesi örnek sunucu verisiyle Chromium'da ekran ekran tasarımla yan yana bakıldı: 91 ekranın 90'ı koyu ve açık (yeni şifre ekranı kurtarma oturumu istediği için yakalanamadı). `tsc` temiz; `npm test` 1578/1578; lint 0 hata; `local_canli.py` 171/171; `check-migrations` geçti. PR #134 (`main`'deki 80 kıyafet/saç, #132, birleştirildi). **Telefonda (Expo Go) denenmedi**; iOS 26+ yerel cam, 3D oda performansı ve klavye davranışı doğrulanmadı.
 
+## 10ch. Avatar oluşturma ekranı: premium tasarım örneği (2026-12-22, dal `claude/keen-maxwell-dan6ov`, sahibin isteği: "Avatar oluşturma ekranı için premium bir tasarım oluştur ve tuvalde göster modern olsun")
+- **Durum:** `REVIEW`; yalnız tasarım (claude.ai'da özel tuval, "Avatar oluşturma ekranı"). **Uygulama kodu değişmedi**; `tsc`/`npm test` bu yüzden çalıştırılmadı. Uygulamaya geçiş sahibin onayını bekliyor.
+- **Tuvalde (9 pano):** canlı prototip (uygulamanın kendi `createRigFor` motoru ve `assets/avatars` dosyalarıyla gerçek 3D: döndürme, yüz, kıyafet, kanat, 13 hareket, geri al, tam görünüm, kaydet), koyu temada Karakter / Yüz / Kıyafet / Hareket / Kaydedildi, açık temada Karakter / Yüz / Kıyafet.
+- **Tasarım kararları (öneri):** tam ekran sahne; avatarın arkasında karakter adı büyük harflerle; beş görünüm çipi ve +/- yerine döndürme cetveli; bölümler altta yüzen çubukta; yüzde aynı anda tek ayar (halkalar + cetvel); kıyafetler yalnız giysiyi, hareketler pozu gösteren kartlarla; kaydedince kutlama anı. Renkler `colors.ts`'ten.
+- **Uygulanırsa gerekenler:** isim yazısı için yeni yazı tipi (tasarımda Anton; lisansı kaydedilerek `expo-font` ile), saydam 3D görünüm (GLView arka planı), kısa ayar adları ve yeni metinler için tr + en i18n anahtarları, kıyafet/hareket küçük resimleri, geri alma geçmişi. "Yok" seçeneği tasarımda yalnız kanatta var; uygulamadaki üst için "Yok" ve ilk kurulumun (`required`) yükleniyor/hata durumları çizilmedi.
+- **Doğrulandı:** masaüstü Chromium'da (yazılımsal WebGL) panolar görüntülendi, prototipte sekmeler, sürükleme, göz ayarı ve rengi, kıyafet, kanat, tam görünüm, kaydet ve erkeğe geçiş denendi. **Doğrulanmadı:** iPhone'da tuval ve kare hızı; hareket listesinden seçim ve "Geri al" ayrıca denenmedi.
+
+## 10ci. Avatar oluşturma ekranı: tuval tasarımı uygulamada (2026-12-22, dal `claude/keen-maxwell-dan6ov`, sahibin isteği: "Tuvaldeki tasarımı birebir uygulamaya geçir ... kıyafetlerin görüntülerini al hepsinin ... sonra merge et")
+- **Uygulanan:** `/avatar/creator` baştan yazıldı: tam ekran 3D sahne, avatarın arkasında Anton ile büyük ad, döndürme cetveli, dört bölümlü yüzen çubuk (Karakter / Yüz / Kıyafet / Hareket), halkalı ve cetvelli yüz ayarı, resimli kıyafet / kanat / hareket kartları, geri al (30 adım), tam görünüm, kaydettikten sonra "hazır" anı. Koyu ve açık tema, tr + en. SQL gerekmedi.
+- **Kıyafet görüntüleri:** 112 resim (83 kıyafet ve saç, kanat, 2 büst, 13 hareket x 2 beden; 1,5 MB), uygulamanın kendi modellerinden `tools/avatars/pictures/make.mjs` ile; eksik ya da fazla resim testte hata verir. `assets/avatars` 28,4 MiB (sınır 30 MB değişmedi).
+- **Tuvalden bilinçli farklar:** kıyafette Üst ve Kanat'a ek olarak Alt / Ayakkabı / Saç da var ve hepsinde "Yok" var; dokuzuncu göz rengi (kızıl kahve) korundu; ilk kez açan kişi tuvaldeki mont / kazakla birlikte pantolon ve ayakkabı da giyer; ilk kurulum, yükleniyor ve hata durumları tuvalin diliyle eklendi. Göz rengi değerleri tuvaldeki tonlara çekildi (yalnız renk değerleri; kayıtlı kimlikler aynı).
+- **Kural:** bu ekran kendi `colors.creator` renklerini ve parçalarını kullanan tek istisna (RULES.md C.10); yeni kıyafette resim aracı çalıştırılır (RULES.md M.5).
+- **Kontrol:** web derlemesinde (masaüstü Chromium, yazılımsal WebGL, demo modu) 8 pano 390x844'te tuvalle yan yana karşılaştırıldı; ayrıca 375x667, 440x956, 1280x800, İngilizce, ilk kurulum, yükleme hatası, geri al, sürükleme, bedeni değiştirme, kaydet ve profile geçiş denendi. `tsc` temiz; `npm test` 1592/1592; lint 0 hata; `studio:check` ve `check-migrations` geçti.
+- **Doğrulanmadı:** telefon (Expo Go): saydam 3D görünümün arkasındaki ad, kare hızı, klavye, iki parmakla yakınlaştırma; canlı hesapla kayıt. Etiket: `UI_ONLY`, `DEVICE_TESTED` değil.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (otuz dördüncü kayıt)
+- **Görev:** Avatar oluşturma ekranının tuval tasarımının uygulanması (bölüm 10ci).
+- **Son durum:** uygulandı, PR açılıyor (sahibin birleştirme onayı var). Telefonda görülmedi. Önceki kayıt: "Canlı" tasarımı PR #134 ile birleştirildi (bölüm 10cg).
+- **Açık:** sahibin avatar ekranına ve "Canlı" tasarımına Expo Go'da bakması; gizlilik metnini okuması.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (otuz üçüncü kayıt)
 - **Görev:** "Canlı" tasarımının bütün ekranlara koyu + açık uygulanması (bölüm 10cg).
 - **Son durum:** PR #134 `main`'e birleştirildi (`1fcd80a`, 2026-12-22). Deploy iş akışı başarılı: `20261225000000_canli_design.sql` üretime uygulandı ve EAS `preview` güncellemesi yayımlandı; Web iş akışı başarılı. Telefonda görülmedi.
