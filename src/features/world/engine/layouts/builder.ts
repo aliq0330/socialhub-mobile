@@ -24,6 +24,36 @@ export function seatRow(prefix: string, count: number, x: number, z: number, dx:
   return Array.from({ length: count }, (_, i) => ({ id: `${prefix}${i + 1}`, x: x + dx * i, z: z + dz * i, rot, ...(zoneId ? { zoneId } : {}) }));
 }
 
+/** Two seats that look at each other over a table at (x, z): `<id>-1` south of it, `<id>-2` north of it. */
+export function facing(id: string, x: number, z: number, away: number, zoneId?: string): Seat[] {
+  const zone = zoneId ? { zoneId } : {};
+  return [{ id: `${id}-1`, x, z: z - away, rot: 0, ...zone }, { id: `${id}-2`, x, z: z + away, rot: Math.PI, ...zone }];
+}
+
+/** Seats next to each other on one line, all looking the same way. */
+export function across(id: string, xs: readonly number[], z: number, rot: number, zoneId?: string): Seat[] {
+  return xs.map((x, i) => ({ id: `${id}-${i + 1}`, x, z, rot, ...(zoneId ? { zoneId } : {}) }));
+}
+
+/** Seats around a point, given as offsets; each looks towards the point's own line (long tables) or, with `centre`, at the point itself (round tables). */
+export function ring(id: string, x: number, z: number, offsets: ReadonlyArray<readonly [number, number]>, zoneId?: string, centre = false): Seat[] {
+  return offsets.map(([dx, dz], i) => ({
+    id: `${id}-${i + 1}`,
+    x: x + dx,
+    z: z + dz,
+    rot: centre ? Math.atan2(-dx, -dz) : dz < 0 ? 0 : dz > 0 ? Math.PI : dx < 0 ? Math.PI / 2 : -Math.PI / 2,
+    ...(zoneId ? { zoneId } : {}),
+  }));
+}
+
+/** `count` seats evenly around a round table, looking at its middle. */
+export function round(id: string, x: number, z: number, radius: number, count: number, zoneId?: string, turn = 0): Seat[] {
+  return ring(id, x, z, Array.from({ length: count }, (_, i) => {
+    const a = turn + (i / count) * Math.PI * 2;
+    return [Math.sin(a) * radius, Math.cos(a) * radius] as const;
+  }), zoneId, true);
+}
+
 export function spawnRing(cx: number, cz: number, radius: number, count: number): SpawnPoint[] {
   return Array.from({ length: count }, (_, i) => {
     const a = (i / count) * Math.PI * 2;

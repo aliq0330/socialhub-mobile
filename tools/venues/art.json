@@ -1,0 +1,7 @@
+{
+"_note": "public-domain paintings (CC0 pictures of the Art Institute of Chicago, artic.edu): name -> object id, longest side in pixels",
+"bedroom": {"id": 28560, "size": 384}, "lilies": {"id": 16568, "size": 512}, "wave": {"id": 24645, "size": 512}, "stacks": {"id": 64818, "size": 384},
+"apples": {"id": 111436, "size": 384}, "sisters": {"id": 14655, "size": 512}, "jatte": {"id": 27992, "size": 512}, "boats": {"id": 4796, "size": 384},
+"brook": {"id": 146701, "size": 512}, "rainyday": {"id": 20684, "size": 640}, "stoke": {"id": 4758, "size": 512}, "clouds": {"id": 76395, "size": 384},
+"cannons": {"id": 8991, "size": 512}, "road": {"id": 96559, "size": 384}, "heron": {"id": 64724, "size": 384}, "cliff": {"id": 14620, "size": 384}, "nocturne": {"id": 56905, "size": 384}
+}
