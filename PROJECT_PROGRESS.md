@@ -66,7 +66,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **Oyun mağazaları (2026-12-22, bölüm 10dl):** uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
+- **Oyun mağazaları (2026-12-22, bölüm 10dl, 10dn):** sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Racing yenilemesi (2026-12-22, bölüm 10cv):** yeni araçlar, pistler, sesler ve kamera uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) 2. dalga (Satranç, Tavla, Pişti, Batak; PR #145 `MERGED`) 3. dalga (Vampir Köylü, Çiz ve Tahmin Et; bölüm 10cr, PR #146 `MERGED`) 4. dalga (Bilardo, Mini Golf, Basket Atışı; bölüm 10cs, PR #147 `MERGED`) ve 5. dalga (Hava Hokeyi, Kafa Topu; bölüm 10cw) bitti: 13 oyunun 13'ü yazıldı. Açık: hepsinin telefonda denenmesi.
 - **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
@@ -1536,6 +1536,15 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama (çalıştırıldı):** `main` alındıktan sonra `tsc` temiz; `npm test` dosyaları **2085/2085** (parçalar halinde; 24'ü yeni harita testleri); ESLint 0 hata; çeviri denetimi 63/63; `check-migrations` geçti; sunucu typecheck + derleme; iOS paketi 886 dosya (sınır 1000), web paketi. Yerel sunucuda ayrı dört istemciyle iki tam canlı maç: 7/7 ve 7/7 denetim (birleştirmeden önceki kodla; oyun motoru birleştirmede değişmedi). Masaüstü Chromium'da menü, oda ve iki haritada bot maçı görüldü, hata yok. Eski harita önceki sürümle yan yana aynı görünüyor.
 - **Etiket:** `CODE_COMPLETE` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, ekran parlaklığında kar), Render'daki canlı sunucu, sesler kulakla dinlenmedi, gerçek insanlarla maç.
 - **Açık:** birleştirmeden sonra Render sunucusunun yeni sürüme geçtiğini görmek; o zamana kadar uygulama yalnız eski haritayı oynar.
+
+## 10dn. Oyun mağazaları premium: deneme odası, gerçek 3D fotoğraflar, fırsatlar, açılış gösterisi (2026-12-22, dal `claude/laughing-knuth-2lvxfr`, sahibin isteği ve birleştirme onayı: "Dahada gelistir premium seviyede olsun" + "Sonra merge et")
+- **Deneme odası:** 22 oyunun hepsinde bir görünüm alınmadan önce oyunun gerçek ekranında denenir (`/games/shop/<oyun>/try`): gerçek deneme maçı, dönen vitrinde araba ve silah, akan Subway sürüşü, Okey masası, kürsüde zafer şovu. Misafirler de deneyebilir. Denenen görünüm sunucuya gitmez.
+- **Gerçek fotoğraflar:** 3D oyunların 179 ürünü, oyunların kendi sahnelerinden çekildi (`tools/store-pictures/`, 40 dosya, 5 MB); düz oyunlar, ünvan, rozet ve zafer şovları çizim olarak kaldı. Yeni indirme, yeni lisans, kredi harcaması yok.
+- **Fırsatlar:** her oyunda günün fırsatı (%25 indirim, gece yarısı UTC'de değişir) ve seti tek seferde alma (%20 indirim). Fiyatı yalnız sunucu belirler (`20270105000000_store_offers.sql`: `store_offers`, `store_buy`, `store_buy_set`; fiyat değiştiyse `price_changed`, para düşmez).
+- **Görünüm:** nadirliğe göre ışıklı koyu stüdyo, vitrin, yeniden yazılan kartlar ve ürün sayfası, satın alınca açılış gösterisi ("Hemen tak" / "Oyunda dene").
+- **Bulunup düzeltilenler:** tek tek 170 fotoğraf EAS Update'in 1000 dosya sınırını aşıyordu (testte yakalandı; reyon başına tek dosya yapıldı); NIGHTFALL silah kaplamaları koyu ve bulanık renkteydi (metal/ahşap ayrımı kaplamanın rengine bakıyordu).
+- **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** @@CHECKS@@ Masaüstü Chromium'da (yazılım çizimi), arkasında yerel gerçek SQL ile: günün fırsatından alma, seti tek seferde alma, açılış gösterisi, misafir görünümü, İngilizce 360 px; 22 oyunun deneme odası açıldı.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek projede gerçek kullanıcılarla fırsat ve set alımı.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-22 (altmış ikinci kayıt)

@@ -2,11 +2,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
-import { SHOTS } from '../../../../../tools/store-pictures/shots.mjs';
+import { GOODS } from '../../../../../tools/store-pictures/goods.mjs';
 import type { StoreOffers } from '../../../rewards/public.ts';
-import { REWARD_ITEMS } from '../../../rewards/public.ts';
-import { VEHICLES } from '../../games/racing/engine/vehicles.ts';
-import { SHOPS } from '../catalog.ts';
 import { guestShelf, leftOf, percentOff, priceOf, triedOn } from '../shelf.ts';
 
 const offers = (item: string, full: number, price: number): StoreOffers => ({ endsAt: '2027-01-06T00:00:00.000Z', deal: { item, full, price }, set: null });
@@ -41,13 +38,14 @@ describe('the prices of today', () => {
 describe('the photographs of the goods', () => {
   const dir = new URL('../../../../../assets/art/store/', import.meta.url);
   const list = readFileSync(new URL('../pictures.ts', import.meta.url), 'utf8');
-  const goods = Object.entries(SHOPS).flatMap(([game, shop]) => shop.slots.filter((s) => `${game}_${s.slot}` in SHOTS).flatMap((s) => Object.keys(s.items).map((v) => `${game}_${s.slot}_${v}`)));
-  goods.push(...VEHICLES.map((v) => `racing_car_${v.id}`), ...REWARD_ITEMS.map((i) => i.id));
-  it('are there for every good with a place for the camera', () => {
-    for (const id of goods) {
-      assert.ok(existsSync(new URL(`${id}.webp`, dir)), `${id}: run tools/store-pictures/capture.mjs`);
-      assert.ok(list.includes(`  ${id}: require('../../../../assets/art/store/${id}.webp')`), `${id}: run tools/store-pictures/index.mjs`);
+  const sheets = new Map<string, string[]>();
+  for (const g of GOODS) sheets.set(`${g.game}_${g.slot}`, [...(sheets.get(`${g.game}_${g.slot}`) ?? []), g.value]);
+  it('are there for every counter with a place for the camera, good by good', () => {
+    assert.ok(sheets.size > 30);
+    for (const [name, values] of sheets) {
+      assert.ok(existsSync(new URL(`${name}.webp`, dir)), `${name}: run tools/store-pictures/capture.mjs and sheets.mjs`);
+      assert.ok(list.includes(`  ${name}: { sheet: require('../../../../assets/art/store/${name}.webp') as ImageSourcePropType, values: [${values.map((v) => `'${v}'`).join(', ')}] }`), `${name}: run tools/store-pictures/sheets.mjs`);
     }
   });
-  it('have no leftovers', () => assert.deepEqual(readdirSync(dir).filter((f) => !goods.includes(f.replace('.webp', ''))), []));
+  it('have no leftovers', () => assert.deepEqual(readdirSync(dir).filter((f) => !sheets.has(f.replace('.webp', ''))), []));
 });

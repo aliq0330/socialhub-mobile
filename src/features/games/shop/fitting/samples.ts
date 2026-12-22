@@ -7,17 +7,19 @@ import type { Person, RoomSnapshot, SessionSnapshot } from '../../engine/types';
 type Raw = Record<string, unknown>;
 export interface Sample { phase: string; view: Raw; settings: Raw; scores: number[] }
 
-const both = (tr: string, en: string) => ({ tr, en });
+/** The words of the sample question, in the language of the app (`gameShop.sample`). */
+export type SampleWord = 'question' | 'a' | 'b' | 'c' | 'd';
+type Say = (word: SampleWord) => string;
 
-export const SAMPLES: Readonly<Record<string, (ids: readonly string[]) => Sample>> = {
-  trivia: (ids) => ({
+export const SAMPLES: Readonly<Record<string, (ids: readonly string[], say: Say) => Sample>> = {
+  trivia: (ids, say) => { const both = (word: SampleWord) => ({ tr: say(word), en: say(word) }); return {
     phase: 'question', scores: [420, 380, 295, 210], settings: {},
     view: {
-      index: 4, total: 10, seconds: 15, category: 'geography', question: both('İki kıtaya yayılan şehir hangisidir?', 'Which city lies on two continents?'),
-      choices: [both('Atina', 'Athens'), both('İstanbul', 'Istanbul'), both('Kahire', 'Cairo'), both('Roma', 'Rome')], answered: [ids[1], ids[3]], my_choice: null, my_points: null, correct: null, answers: null,
+      index: 4, total: 10, seconds: 15, category: 'geography', question: both('question'),
+      choices: [both('a'), both('b'), both('c'), both('d')], answered: [ids[1], ids[3]], my_choice: null, my_points: null, correct: null, answers: null,
       correct_counts: { [ids[0]!]: 4, [ids[1]!]: 4, [ids[2]!]: 3, [ids[3]!]: 2 },
     },
-  }),
+  }; },
   memory: (ids) => ({
     phase: 'pick', scores: [30, 20], settings: { grid: '4x4' },
     view: {

@@ -52,8 +52,17 @@ export interface SkinArtProps {
   width: number;
 }
 
-/** The item id of a value in a counter (`valueOf` the other way round). */
-const idOf = (gameId: string, slot: string, value: string): string => (slot === 'vehicle' ? `${gameId}_car_${value}` : `${gameId}_${slot}_${value}`);
+/** One photograph out of the sheet of its counter. A hair larger than its frame, so no neighbour shines through at the edge. */
+function Photo({ of, at, width, height }: { of: (typeof PICTURES)[string]; at: number; width: number; height: number }) {
+  const w = width * 1.02;
+  const h = height * 1.02;
+  const rows = Math.ceil(of.values.length / 2);
+  return (
+    <View style={{ width, height, overflow: 'hidden' }}>
+      <Image source={of.sheet} fadeDuration={0} resizeMode="stretch" accessibilityIgnoresInvertColors style={{ position: 'absolute', width: w * 2, height: h * rows, left: -(at % 2) * w - (w - width) / 2, top: -Math.floor(at / 2) * h - (h - height) / 2 }} />
+    </View>
+  );
+}
 
 /**
  * The picture of a thing in a game's store, 4:3: a photograph from the game's own 3D scene (`tools/store-pictures`), for the flat games a drawing
@@ -62,8 +71,9 @@ const idOf = (gameId: string, slot: string, value: string): string => (slot === 
 export const SkinArt = memo(function SkinArt({ gameId, slot, value, rarity, width }: SkinArtProps) {
   const height = width * 0.75;
   const key = `${gameId}_${slot}`;
-  const photo = PICTURES[idOf(gameId, slot, value)];
-  if (photo) return <Image source={photo} resizeMode="cover" fadeDuration={0} accessibilityIgnoresInvertColors style={{ width, height }} />;
+  const photos = PICTURES[`${gameId}_${slot}`];
+  const at = photos?.values.indexOf(value) ?? -1;
+  if (photos && at >= 0) return <Photo of={photos} at={at} width={width} height={height} />;
   const box = { width, height, alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'hidden' as const };
   if (slot === 'back' && (gameId === 'pisti' || gameId === 'batak')) {
     const w = width * 0.36;

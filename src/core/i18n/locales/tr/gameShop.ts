@@ -45,6 +45,7 @@ export default {
   signIn: 'Ürün almak ve takmak için giriş yap.',
   signInButton: 'Giriş yap',
   try: 'Oyunda dene',
+  sample: { question: 'İki kıtaya yayılan şehir hangisidir?', a: 'Atina', b: 'İstanbul', c: 'Kahire', d: 'Roma' },
   tryAgain: 'Yeni maç başlat',
   tryBack: 'Mağaza',
   tryPodium: 'Kazandığında böyle görünür',

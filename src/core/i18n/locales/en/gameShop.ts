@@ -45,6 +45,7 @@ export default {
   signIn: 'Sign in to buy and use items.',
   signInButton: 'Sign in',
   try: 'Try it in the game',
+  sample: { question: 'Which city lies on two continents?', a: 'Athens', b: 'Istanbul', c: 'Cairo', d: 'Rome' },
   tryAgain: 'Start a new match',
   tryBack: 'Store',
   tryPodium: 'This is how it looks when you win',

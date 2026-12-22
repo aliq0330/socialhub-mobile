@@ -48,6 +48,6 @@ export function photograph(shot) {
     const g = out.getContext('2d');
     g.imageSmoothingQuality = 'high';
     g.drawImage(r.domElement, 0, 0, 640, 480);
-    return out.toDataURL('image/webp', 0.82);
+    return out.toDataURL('image/webp', 0.92);
   } finally { r.render = own; }
 }

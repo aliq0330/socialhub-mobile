@@ -43,10 +43,11 @@ The app never computes a price: `store_offers(scope)` tells it, `store_buy` / `s
 `price_changed` and nothing is booked. `store_purchase` of older apps charges the price of the day too. Levels, ownership, idempotency and rate limits are as before (`docs/PHASE-8-ECONOMY.md`).
 
 ## The photographs
-`assets/art/store/<item>.webp` (640 x 480) are taken in the games' own scenes by `tools/store-pictures/`; nothing is generated or downloaded. When a palette or a 3D good is new or changed:
+`assets/art/store/<game>_<slot>.webp` (one sheet per counter, 640 x 480 a good; one file per good would break the 1000 files of an EAS update) are taken in the games' own scenes by `tools/store-pictures/`; nothing is generated or downloaded. When a palette or a 3D good is new or changed:
 1. `EXPO_PUBLIC_STORE_PICTURES=1 npx expo export -p web --output-dir <outside the repo>` and serve it (unknown paths -> `index.html`). Only this flag lets `src/core/gl` show its scenes to the tool.
 2. `node tools/store-pictures/capture.mjs http://127.0.0.1:8099 [--force] [item, slot or game ...]` (without names: what is missing). Camera places: `shots.mjs`, one per counter.
-3. `node tools/store-pictures/index.mjs` writes `shop/pictures.ts`. Look at the pictures: a scene that was not ready gives an empty board.
+   The photographs go to `tools/store-pictures/out/` (not in the repository). Look at them: a scene that was not ready gives an empty board. Cars and paints need `STORE_SESSION` (see the file).
+3. `node tools/store-pictures/sheets.mjs` puts them together and writes `shop/pictures.ts`; a counter is photographed as a whole.
 `shop/__tests__/offers.test.ts` fails when a good with a camera place has no picture. Titles, badges, victory shows, the crosshair and the flat games are drawn, not photographed.
 
 ## Worn looks

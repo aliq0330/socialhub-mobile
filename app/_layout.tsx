@@ -121,6 +121,7 @@ function RootStack() {
           <Stack.Screen name="games/room/[roomId]" options={{ title: t('common.shared.games') }} />
           <Stack.Screen name="games/shop/index" options={{ title: t('gameShop.hubTitle'), headerShown: false }} />
           <Stack.Screen name="games/shop/[gameId]" options={{ title: t('gameShop.title'), headerShown: false }} />
+          <Stack.Screen name="games/shop/[gameId]/try" options={{ headerShown: false }} />
           <Stack.Screen name="games/leaderboard" options={{ title: t('games.leaderboard.title') }} />
           <Stack.Screen name="games/solo/index" options={{ title: t('games.local.title') }} />
           <Stack.Screen name="games/result/[sessionId]" options={{ title: t('games.results.screenTitle') }} />

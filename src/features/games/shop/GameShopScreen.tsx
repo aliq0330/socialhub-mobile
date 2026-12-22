@@ -250,7 +250,7 @@ function SetCard({ gameId, items, offers, level, coins, room, onOpen }: { gameId
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {set.pieces.map((p) => (
             <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={labels.item(p.id)} onPress={() => onOpen(p.id)} style={{ width: w, gap: 5 }}>
-              <Studio rarity={p.rarity} width={w} height={w * 0.86} radius={15}><SkinArt gameId={gameId} slot={p.slot} value={valueOf(p)} rarity={p.rarity} width={w - 4} /></Studio>
+              <Studio rarity={p.rarity} width={w} height={w * 0.75} radius={15}><SkinArt gameId={gameId} slot={p.slot} value={valueOf(p)} rarity={p.rarity} width={w - 4} /></Studio>
               {p.owned ? <View style={{ position: 'absolute', right: 5, top: 5, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={14} color={colors.onPrimary} /></View> : null}
               <Text variant="captionStrong" tone="secondary" numberOfLines={1} style={{ textAlign: 'center' }}>{counter(gameId, p.slot).title}</Text>
             </Pressable>

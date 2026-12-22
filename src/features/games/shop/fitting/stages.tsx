@@ -75,9 +75,10 @@ function Match({ gameId, onLeave }: { gameId: string; onLeave: () => void }) {
 /** The three games of the database: a moment of a match that answers to a touch. */
 function Sampled({ gameId, onLeave }: { gameId: string; onLeave: () => void }) {
   const me = useMe();
+  const t = useT();
   const module = gameRegistry.get(gameId)?.module;
   const people = useMemo(() => [me, ...pickBots(gameId === 'memory' ? 1 : gameId === 'trivia' ? 3 : 2, 'easy').map((b) => b.person)], [me, gameId]);
-  const [state, setState] = useState(() => ({ s: SAMPLES[gameId]!(people.map((p) => p.id)), v: 1 }));
+  const [state, setState] = useState(() => ({ s: SAMPLES[gameId]!(people.map((p) => p.id), (word) => t(`gameShop.sample.${word}`)), v: 1 }));
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // The clock of the round runs and begins again.
   const span = Number(state.s.view.seconds) * 1000;
