@@ -2,6 +2,7 @@ import * as T from 'three';
 
 import { PI, V, cos, road, sin } from '../engine/course.ts';
 import type { Pose, Run } from '../engine/sim.ts';
+import { JETS } from '../skins.ts';
 
 /*
  * Light trails, ghost line, spark bursts, sea spray and the blob shadow of the "Subway Game" (MIT, (c) 2026 avenoxai, see docs/SUBWAY-GAME.md).
@@ -14,7 +15,7 @@ interface Fibre {
   f: Vec;
   d?: number;
 }
-function fiber(scene: T.Object3D, n: number, color: [number, number, number], width: number, ghost = false): (arr: Fibre[], t: number, volatile?: boolean) => void {
+function fiber(scene: T.Object3D, n: number, color: readonly [number, number, number], width: number, ghost = false): (arr: Fibre[], t: number, volatile?: boolean) => void {
   const geom = new T.BufferGeometry(),
     idx = [],
     side: number[] = [],
@@ -91,8 +92,9 @@ function fiber(scene: T.Object3D, n: number, color: [number, number, number], wi
 }
 export class Effects {
   update: (g: Run, cam: T.Camera, board: T.Object3D, echo: Pose | null, reset: boolean) => void;
-  constructor(scene: T.Object3D) {
-    const trail = fiber(scene, 4000, [0.009, 3.9, 5.4], 0.215),
+  constructor(scene: T.Object3D, jetKind = 'aqua') {
+    const light = JETS[jetKind] ?? JETS.aqua!;
+    const trail = fiber(scene, 4000, light.trail, 0.215),
       violet = fiber(scene, 150, [2.05, 0.28, 5.5], 0.42, true);
     const shadow = new T.Mesh(
       new T.PlaneGeometry(1.72, 3.76),
@@ -125,7 +127,7 @@ export class Effects {
       streaks.setMatrixAt(streaks.count, m);
       streaks.setColorAt(streaks.count++, b.setRGB(col[0]!, col[1]!, col[2]!));
     };
-    const jet = new T.PointLight(0x19eaff, 6, 3);
+    const jet = new T.PointLight(light.lamp, 6, 3);
     scene.add(jet);
     let history: { p: Vec; f: Vec; u: Vec; r: Vec; t: number; tick: number }[] = [],
       burn: Fibre[] = [];

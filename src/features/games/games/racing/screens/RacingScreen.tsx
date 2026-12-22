@@ -10,6 +10,7 @@ import { useNoSwipeBack } from '@/core/navigation';
 import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { useOwnedRewardItems } from '@/features/rewards';
 import { paintUnlocked, usableVehicle, vehicleUnlocked } from '@/features/rewards/public';
+import { ShopEntry } from '../../../shop/ShopEntry';
 import { Button, Chip, Icon, ListGroup, ListRow, NavBar, ProgressBar, SectionHeader, Sheet, Text } from '@/shared/components';
 
 import { CoverHero } from '../../../components/Covers';
@@ -229,6 +230,7 @@ export function RacingScreen() {
           </ScrollView>
           {lockedCar ? <Text variant="caption" tone="secondary">{t('games.racing.carLocked', { car: td(`games.racing.cars.${lockedCar}.name`) })}</Text> : null}
           <ListGroup>
+            <ShopEntry gameId="racing" bare />
             <ListRow icon="trophy" title={t('games.racing.trackRecord')} subtitle={record_} onPress={() => router.push(ROUTES.racingLeaderboard({ track: prefs.trackId, laps: prefs.laps, mode: prefs.mode }))} />
             <ListRow icon="sliders" title={t('games.racing.moreSettings')} subtitle={`${t('games.racing.lapsValue', { count: prefs.laps })} · ${td(`games.racing.modes.${prefs.mode}.name`)}`} onPress={() => setShowOptions(true)} />
           </ListGroup>

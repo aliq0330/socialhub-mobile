@@ -6,7 +6,8 @@ import { Text } from '@/shared/components';
 
 import { FLEET, SIZE, type SeaView, type Ship } from '../engine/engine';
 
-import { FIRE, type SeaPaint } from './art';
+import type { SeaPaint } from '../skins';
+import { FIRE } from './art';
 import { ShipArt } from './ShipArt';
 import { Mark } from './Shots';
 import { Water } from './Water';

@@ -8,9 +8,10 @@ import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/stu
 import { FLAG, REACH, TIME, WHO, noise, type Happened, type Kind, type View } from '../engine/sim';
 
 import { loadHall, type Hour } from './hall';
+import { BANDS, LANTERNS, RINGS } from '../skins';
 import { SEAT_COLORS, loadPeople, type Figure, type Loop } from './people';
 
-export interface KorebeStyle { hour: Hour; near: boolean; rings: boolean; blindfold: string; shake: boolean; motion: boolean }
+export interface KorebeStyle { hour: Hour; near: boolean; rings: boolean; blindfold: string; shake: boolean; motion: boolean; band: string; ring: string; lantern: string }
 export interface Moment { v: View; seat: number; running: boolean; fresh: Happened[]; heard: View['heard'] }
 export interface KorebeScene extends StageScene {
   /** The end: the three best on the fountain's steps, the rest around them. */
@@ -28,7 +29,7 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(night ? '#0B0814' : '#1C100A');
   const camera = new THREE.PerspectiveCamera(44, 1, 0.3, 40);
-  const [hall, people] = await Promise.all([loadHall(style.hour, quality), loadPeople(quality.detail < 1)]);
+  const [hall, people] = await Promise.all([loadHall(style.hour, quality, LANTERNS[style.lantern] ?? null), loadPeople(quality.detail < 1, BANDS[style.band])]);
   scene.add(hall.group);
   // Only the people are lit by lamps; the hall brings its own light.
   scene.add(new THREE.HemisphereLight(night ? '#FFD9B0' : '#FFF3E0', night ? '#5A2F22' : '#8A5638', 1.7));
@@ -244,6 +245,7 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
         ring.position.x = x; ring.position.z = z;
         ring.scale.setScalar(i === v.me ? 1.25 + (style.motion ? Math.sin(time * 4) * 0.05 : 0) : 1);
         ring.material.opacity = i === v.me ? 1 : 0.7;
+        ring.material.color.set((i === v.me ? RINGS[style.ring] : null) ?? SEAT_COLORS[i % 7]!);
       });
 
       /* ---- help on the floor for who can see */

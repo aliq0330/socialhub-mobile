@@ -62,6 +62,8 @@ jobs:
         run: createdb -h /tmp -p 5544 -U postgres rel && python3 supabase/verification/local_release_phase10.py rel
       - name: Profile frames and gifts
         run: createdb -h /tmp -p 5544 -U postgres fg && python3 supabase/verification/local_frames_gifts.py fg
+      - name: Game stores (missions, items and rewards of every game)
+        run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 gs && python3 supabase/verification/local_game_stores.py gs
 
   export:
     # The JavaScript bundles Expo Go / EAS Update would load, for both phones. Output stays in the runner's temp folder.

@@ -6,6 +6,7 @@ import type { RaceEvent, RaceState } from '../engine/race';
 import type { GhostCar } from '../engine/ghost';
 import { pointAt, project } from '../engine/trackGeometry';
 import { getVehicle, paintOf } from '../engine/vehicles';
+import type { CarStyle } from '../skins';
 import { buildCarModel, type CarModel } from './carModel';
 import { createChaseCamera, type ChaseCamera } from './chaseCamera';
 import type { RacingAssets } from './assets';
@@ -71,7 +72,7 @@ const CAR_SUN = 2.4;
 /** Half the side of the sun's shadow box around the followed car (m). */
 const SHADOW_BOX = 34;
 
-export function createRacingView(renderer: T.WebGLRenderer, width: number, height: number, race: RaceState, focusId: string, level: QualityLevel, assets: RacingAssets): RacingView {
+export function createRacingView(renderer: T.WebGLRenderer, width: number, height: number, race: RaceState, focusId: string, level: QualityLevel, assets: RacingAssets, style?: CarStyle): RacingView {
   let quality: QualityProfile = QUALITY[level];
   const look = race.def.look;
   const grade = GRADE[look.kind]!;
@@ -178,7 +179,7 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
   const carLook = (full: boolean) => ({ assets, full, envK: grade.env, night: look.night, shadows: casts });
 
   const cars: CarView[] = race.cars.map((c, k) => {
-    const model = buildCarModel(c.spec, paintOf(c.spec, c.paint), carLook(c.id === focusId));
+    const model = buildCarModel(c.spec, paintOf(c.spec, c.paint), { ...carLook(c.id === focusId), style: c.id === focusId ? style : undefined });
     model.setHeadlights(look.night ? 1 : 0.3);
     addBlot(model);
     scene.add(model.root);

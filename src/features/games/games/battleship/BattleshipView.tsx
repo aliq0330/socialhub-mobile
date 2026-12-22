@@ -20,7 +20,7 @@ import type { GameViewProps } from '../types';
 
 import { FLEET, PLACE_SECONDS, SIZE, randomFleet, specialCells, type SeaView, type Ship, type ShotEvent, type Special, type View as Match } from './engine/engine';
 import { battleshipKit } from './kit';
-import { SEAS } from './view/art';
+import { seaPaint, type SeaPaint } from './skins';
 import { Chart } from './view/Chart';
 import { Harbour, crossing } from './view/Harbour';
 import { Sea, cellName } from './view/Sea';
@@ -45,9 +45,8 @@ const GAP = 170;
 const AFTER = 620;
 
 /** Which ships are still afloat, as small silhouettes. */
-function Fleet({ sea, hiddenShips, cell, paintKey }: { sea: SeaView; hiddenShips: ReadonlySet<number>; cell: number; paintKey: string }) {
+function Fleet({ sea, hiddenShips, cell, paint }: { sea: SeaView; hiddenShips: ReadonlySet<number>; cell: number; paint: SeaPaint }) {
   const styles = useStyles(createStyles);
-  const paint = SEAS[paintKey]!;
   return (
     <View style={styles.fleet}>
       {FLEET.map((len, i) => {
@@ -67,7 +66,9 @@ export function BattleshipView({ session, me, playing, offset, act, pending, onL
   const kit = useMatchKit(battleshipKit);
   const { options, audio, feel, motion, ms } = kit;
   const v = session.view as Match;
-  const paint = SEAS[String(options.sea)] ?? SEAS.night!;
+  const seaKey = String(options.sea);
+  const fleetKey = String(options.fleet ?? 'plain');
+  const paint = useMemo(() => seaPaint(seaKey, fleetKey), [seaKey, fleetKey]);
   const left = playing || (me !== null && v.order.includes(me)) ? me! : v.order[0]!;
   const foe = v.order.find((p) => p !== left)!;
   const person = (id: string) => session.players.find((p) => p.id === id);
@@ -247,7 +248,7 @@ export function BattleshipView({ session, me, playing, offset, act, pending, onL
                 {seaOf(target === foe ? left : foe, false)}
                 <View style={styles.side}>
                   <Text variant="captionStrong" tone="secondary" numberOfLines={1}>{target === foe ? t('arcade.battleship.foeFleet', { name: name(foe) }) : t('arcade.battleship.myFleet')}</Text>
-                  <Fleet sea={v.seas[target]!} hiddenShips={hiddenFor[target]!.ships} cell={Math.min(15, (area.w - small - 60) / 11)} paintKey={paint === SEAS.sonar ? 'sonar' : paint === SEAS.dawn ? 'dawn' : 'night'} />
+                  <Fleet sea={v.seas[target]!} hiddenShips={hiddenFor[target]!.ships} cell={Math.min(15, (area.w - small - 60) / 11)} paint={paint} />
                 </View>
               </View>
             </>

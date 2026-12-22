@@ -8,17 +8,12 @@ import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, lightStudio, spotTexture } from '../../../kit/stage/studio';
 import { BALL, GLASS, HAND_Y, RING, RING_Y, launch, placeOf, ringX, step, type Aid, type Bang, type Flight, type Spot, type Throw } from '../engine/physics';
 
+import { BALL_GLOW, COURTS, METAL_NETS, NETS, SKINS } from '../skins';
+
 /* eslint-disable @typescript-eslint/no-require-imports */
 const PARQUET = require('../../../../../../assets/games/textures/parquet.jpg') as number;
 const FELT = require('../../../../../../assets/games/textures/felt.jpg') as number;
 
-interface Court { top: string; low: string; floor: string; wood: boolean; key: string; line: string; glow: number; power: number; light: string; rim: string; frame: string; place: 'hall' | 'street' | 'neon' }
-const COURTS: Readonly<Record<string, Court>> = {
-  arena: { top: '#07080F', low: '#1E1B33', floor: '#E3A86A', wood: true, key: '#8E1F12', line: '#FFFFFF', glow: 0.42, power: 2.1, light: '#FFF3DD', rim: '#FF8A4C', frame: '#1C2030', place: 'hall' },
-  street: { top: '#3A4C9A', low: '#FF9E6B', floor: '#5C6C7C', wood: false, key: '#2D6A8E', line: '#F5F1E4', glow: 0.35, power: 2.1, light: '#FFC58F', rim: '#8FB4FF', frame: '#3D454F', place: 'street' },
-  neon: { top: '#05030F', low: '#2A0F4F', floor: '#181332', wood: false, key: '#23104A', line: '#33F0FF', glow: 0.3, power: 1.5, light: '#C9B8FF', rim: '#FF3DD0', frame: '#120C28', place: 'neon' },
-};
-const SKINS: Readonly<Record<string, readonly [string, string]>> = { classic: ['#D9662B', '#1B120C'], tricolor: ['#F4F1EA', '#1B2A5A'], neon: ['#2BF0A8', '#0B2A44'] };
 const GOLD = '#FFC93A';
 const FANS = ['#E4572E', '#F3A712', '#29A19C', '#3C6FD8', '#C94F9B', '#E9E4D8', '#7CB518'];
 
@@ -92,10 +87,9 @@ export async function buildHoops(renderer: THREE.WebGLRenderer, quality: { refle
   // The net: a sleeve that narrows, with a net of cords drawn on it.
   const cords = drawn(64, 64, (x, y) => { const a = Math.min((x + y) % 32, 32 - ((x + y) % 32)); const b = Math.min((x - y + 64) % 32, 32 - ((x - y + 64) % 32)); const d = Math.min(a, b); return [255, 255, 255, d < 2.6 ? 255 : d < 4 ? 120 : 0]; });
   cords.repeat.set(5, 2);
-  const NET: Readonly<Record<string, string>> = { white: '#FFFFFF', chain: '#C8D2DE', color: '#FF7A3D' };
   const netShape = new THREE.CylinderGeometry(RING, RING * 0.56, 0.44, 28, 8, true);
   const netRest = Float32Array.from(netShape.attributes.position!.array);
-  const net = add(netShape, style.net === 'chain' ? new THREE.MeshStandardMaterial({ map: cords, color: NET.chain, metalness: 0.9, roughness: 0.25, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ map: cords, color: NET[style.net] ?? NET.white, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide }), 0, RING_Y - 0.225, 0, hoop);
+  const net = add(netShape, METAL_NETS.includes(style.net) ? new THREE.MeshStandardMaterial({ map: cords, color: NETS[style.net], metalness: 0.9, roughness: 0.25, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide }) : new THREE.MeshBasicMaterial({ map: cords, color: NETS[style.net] ?? NETS.white, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide }), 0, RING_Y - 0.225, 0, hoop);
   let swish = 0;
   let shake = 0;
 
@@ -162,7 +156,7 @@ export async function buildHoops(renderer: THREE.WebGLRenderer, quality: { refle
   };
   const [base, seam] = SKINS[style.ball] ?? SKINS.classic!;
   const shape = new THREE.SphereGeometry(BALL, quality.detail < 1 ? 20 : 32, quality.detail < 1 ? 14 : 22);
-  const plain = new THREE.MeshStandardMaterial({ map: skin(base, seam, style.ball === 'tricolor'), roughness: 0.62, envMapIntensity: 0.6, emissive: style.ball === 'neon' ? '#0E7A58' : '#000000' });
+  const plain = new THREE.MeshStandardMaterial({ map: skin(base, seam, style.ball === 'tricolor'), roughness: 0.62, envMapIntensity: 0.6, emissive: BALL_GLOW[style.ball] ?? '#000000' });
   const gold = new THREE.MeshStandardMaterial({ map: skin(GOLD, '#6B4300', false), roughness: 0.25, metalness: 0.45, envMapIntensity: 1.3, emissive: '#7A4B00', emissiveIntensity: 0.35 });
   const others = style.colors.map((x) => new THREE.MeshStandardMaterial({ color: x, roughness: 0.5, transparent: true, opacity: 0.5, depthWrite: false }));
   const pool: Ghost[] = Array.from({ length: 16 }, () => { const mesh = new THREE.Mesh(shape, plain); mesh.visible = false; scene.add(mesh); return { who: 0, ball: 0, mesh, f: null, w: null, clock: 0, heard: 0, done: false, fire: false, fade: 0 }; });

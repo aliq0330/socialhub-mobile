@@ -27,8 +27,8 @@ Boards: `xp`, `wins`, `coins` (coins = `earned_play` ledger entries only, so spe
 ## What is NOT done / NOT verified
 - Not run on the live Supabase project with real users; migration is applied by `deploy.yml` after merge.
 - No device run. No room larger than 3 real users.
-- 3D rendering of wheels, liveries, neon and the 3D venue showcase is not implemented (the items and data exist, the profile/showcase list them as text/cards).
-- Avatar clothing/hair/accessory store categories exist but have no items yet; trivia/memory/word themes are titles and badges only.
+- ~~3D rendering of wheels, liveries and neon~~: done 2026-12-22 (`docs/GAME-STORE.md`). The 3D venue showcase is not implemented.
+- Avatar clothing/hair/accessory store categories exist but have no items yet; ~~trivia/memory/word themes are titles and badges only~~ (every game has a store since 2026-12-22, `docs/GAME-STORE.md`).
 - The garage "equip" is stored on the server (profile/public profile); the lobby car choice is restricted to owned cars but is a separate preference.
 
 ## Frames and gifts with pictures (2026-12-22, migration `20270102000000_frames_and_gifts.sql`)

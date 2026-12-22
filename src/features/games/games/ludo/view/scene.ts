@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { loadPicture } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { createDie, dieGeometry } from '../../../kit/stage/dice';
+import { DICE } from '../../../kit/stage/diceLooks';
 import { eyeAt, fitDistance, type Point } from '../../../kit/stage/frame';
 import { createOrbit } from '../../../kit/stage/orbit';
 import type { StageScene } from '../../../kit/stage/Stage3D';
@@ -12,12 +13,8 @@ import { WALNUT, createTable } from '../../../kit/stage/table';
 import { HOME, TRACK, YARD } from '../engine/engine';
 
 import { YARD_MIDDLE, pathOf, seatTurn, seatYaw, spotOf, type Spot } from './track';
+import { BOARDS, PROFILES } from '../skins';
 
-const BOARDS: Readonly<Record<string, { plate: string; field: string; ring: string; cup: string }>> = {
-  cream: { plate: '#F3E3C3', field: '#FFFBF0', ring: '#7A5A3C', cup: '#FFF6E2' },
-  night: { plate: '#25304A', field: '#EDF1FA', ring: '#8E9CBD', cup: '#33415F' },
-  candy: { plate: '#FBD3DE', field: '#FFFFFF', ring: '#C9708C', cup: '#FFF0F5' },
-};
 /** Seat colours: red, blue, yellow, green. */
 export const PAWN_INKS = ['#DE3A30', '#2C7FDB', '#F0AC1E', '#2FA356'] as const;
 
@@ -25,15 +22,10 @@ const TOP = 0.5;
 const TRAY: Spot = { x: 0, z: 8.7 };
 const TRAY_R = 2.0;
 
-const PROFILES: Readonly<Record<string, readonly [number, number][]>> = {
-  classic: [[0, 0], [0.34, 0], [0.36, 0.05], [0.33, 0.12], [0.24, 0.2], [0.155, 0.34], [0.12, 0.52], [0.13, 0.58], [0.2, 0.62], [0.2, 0.655], [0.12, 0.69], [0.17, 0.75], [0.215, 0.84], [0.21, 0.94], [0.16, 1.02], [0.08, 1.06], [0, 1.07]],
-  round: [[0, 0], [0.33, 0], [0.37, 0.08], [0.38, 0.22], [0.34, 0.38], [0.25, 0.49], [0.2, 0.53], [0.26, 0.6], [0.28, 0.72], [0.24, 0.85], [0.13, 0.94], [0, 0.96]],
-  tower: [[0, 0], [0.35, 0], [0.35, 0.1], [0.27, 0.17], [0.215, 0.3], [0.2, 0.66], [0.27, 0.72], [0.29, 0.78], [0.29, 0.96], [0.2, 0.96], [0.2, 0.86], [0, 0.86]],
-};
 
 function pawnGeometry(kind: string, detail: number): THREE.BufferGeometry {
   const raw = (PROFILES[kind] ?? PROFILES.classic!).map(([x, y]) => new THREE.Vector2(x, y));
-  const pts = kind === 'tower' ? raw : new THREE.SplineCurve(raw).getPoints(detail < 1 ? 22 : 40).map((p) => new THREE.Vector2(Math.max(0, p.x), Math.max(0, p.y)));
+  const pts = kind === 'tower' || kind === 'queen' ? raw : new THREE.SplineCurve(raw).getPoints(detail < 1 ? 22 : 40).map((p) => new THREE.Vector2(Math.max(0, p.x), Math.max(0, p.y)));
   const g = new THREE.LatheGeometry(pts, detail < 1 ? 18 : 30);
   g.computeVertexNormals();
   return g;
@@ -66,6 +58,7 @@ export interface LudoStyle {
   table: string;
   board: string;
   pawn: string;
+  dice: string;
   colors: readonly number[];
   pawnsEach: number;
   motion: boolean;
@@ -161,7 +154,8 @@ export async function buildLudo(renderer: THREE.WebGLRenderer, quality: { reflec
   tray.add(rim, felt, glow);
   scene.add(tray);
   const dieMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, envMapIntensity: 1 });
-  const die = createDie(dieGeometry('#FFF8EA', '#23160F', '#D2362B'), dieMat, 1.3, 0.03, (s) => on.hop('die', s));
+  const ink = DICE[style.dice] ?? DICE.classic!;
+  const die = createDie(dieGeometry(ink.body, ink.pip, ink.one), dieMat, 1.3, 0.03, (s) => on.hop('die', s));
   scene.add(die.mesh);
 
   // Pawns.

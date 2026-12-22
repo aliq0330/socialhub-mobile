@@ -1,3 +1,5 @@
+import { storeAchievements, storeItems, storeMissions, storeScopes, storeSlotNames } from './gameStores.ts';
+
 export default {
   rewardsSection: {
     coins: '{{coins}} coins',
@@ -5,6 +7,7 @@ export default {
     achievements: 'Achievements',
   },
   achievements: {
+    ...storeAchievements,
     first_race: { title: 'Lights out', description: 'Finish or take part in an online race' },
     first_win: { title: 'First victory', description: 'Win an online race' },
     podiums_10: { title: 'Podium regular', description: 'Finish in the top three 10 times' },
@@ -44,6 +47,7 @@ export default {
     unlocked: '{{item}} is unlocked.',
   },
   items: {
+    ...storeItems,
     racing_paint_neon_pink: 'Neon pink',
     racing_paint_neon_cyan: 'Neon cyan',
     racing_paint_chrome: 'Chrome',
@@ -119,6 +123,7 @@ export default {
     invalidBoard: 'This leaderboard does not exist.',
   },
   scopes: {
+    ...storeScopes,
     global: 'SocialHub (all games)',
     racing: 'Racing',
     trivia: 'Trivia',
@@ -128,6 +133,7 @@ export default {
     okey: 'Okey',
   },
   slots: {
+    ...storeSlotNames,
     vehicle: 'Cars',
     paint: 'Paints',
     wheels: 'Wheels',
@@ -179,7 +185,6 @@ export default {
     equip: 'Equip',
     unequip: 'Take off',
     wearOnProfile: 'Show on profile',
-    garage: 'Garage',
     itemsButton: 'Items ({{owned}}/{{total}})',
     filter: {
       all: 'All',
@@ -326,6 +331,7 @@ export default {
     achievement: 'Achievement: {{title}}',
   },
   missions: {
+    ...storeMissions,
     none: 'No missions right now',
     claimed: '+{{xp}} XP · +{{coins}} coins',
     reward: '+{{xp}} XP · +{{coins}} coins',

@@ -13,23 +13,18 @@ import { CUP, R, TURN, heightAt, inside, setBall, slideAt, spinAt, step, type Ba
 
 import { LAWN, boardGeometry, grassGeometry, patchGeometry } from './ground';
 
+import { BALLS, BOARDS, TIMES } from '../skins';
+
 /* eslint-disable @typescript-eslint/no-require-imports */
 const MODEL = require('../../../../../../assets/games/golf/golf.glb') as number;
 const TURF = require('../../../../../../assets/games/textures/turf.jpg') as number;
 const FELT = require('../../../../../../assets/games/textures/felt.jpg') as number;
 
-interface Sky { top: string; low: string; lawn: string; light: string; dark: string; key: string; rim: string; sky: string; ground: string; power: number; glow: number; leaf: readonly [string, string]; water: string }
-const TIMES: Readonly<Record<string, Sky>> = {
-  day: { top: '#4FA9F2', low: '#CDEBFF', lawn: '#4E9A34', light: '#67CB3D', dark: '#51B52F', key: '#FFF1CF', rim: '#BFE2FF', sky: '#EAF7FF', ground: '#4F7A38', power: 1.75, glow: 0.3, leaf: ['#4FA64A', '#7CC352'], water: '#1593DB' },
-  sunset: { top: '#5B3F8F', low: '#FFB27A', lawn: '#5D7E38', light: '#86BF45', dark: '#6FA83A', key: '#FFC38A', rim: '#C58CFF', sky: '#FFD9C2', ground: '#6A4A5E', power: 1.8, glow: 0.28, leaf: ['#6B8A34', '#D07A2E'], water: '#6A5BD8' },
-  night: { top: '#0B1236', low: '#2C3F86', lawn: '#1F4A3C', light: '#3BA86B', dark: '#2F935C', key: '#C9DAFF', rim: '#7BE8FF', sky: '#9FB8FF', ground: '#14233A', power: 1.6, glow: 0.35, leaf: ['#1F6A55', '#2C5B7A'], water: '#2E7BE0' },
-};
-const BOARDS: Readonly<Record<string, readonly string[]>> = { wood: ['#C98B52', '#BE8049', '#D2965E'], white: ['#FBFAF5', '#EFEDE5'], candy: ['#F0484F', '#FFFFFF'] };
 
 /** The ball is drawn a little larger than it is: easier to see on a phone. */
 const BIG = R * 1.22;
 
-export interface GolfStyle { time: string; wall: string; motion: boolean; preview: boolean; trail: boolean; anywhere: boolean; colors: readonly string[] }
+export interface GolfStyle { time: string; wall: string; motion: boolean; preview: boolean; trail: boolean; anywhere: boolean; colors: readonly string[] ; /** My seat (-1 = watching) and the ball I wear. */ me: number; ball: string}
 export interface GolfScene extends StageScene {
   /** Builds a hole; the balls lie on the tee. */
   course(h: Hole): void;
@@ -265,8 +260,10 @@ export async function buildGolf(renderer: THREE.WebGLRenderer, quality: { reflec
   }
 
   /* ------------------------------------------------ balls */
-  const men = style.colors.map((color, i) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(BIG, quality.detail < 1 ? 16 : 26, quality.detail < 1 ? 12 : 18), new THREE.MeshPhysicalMaterial({ color, roughness: 0.25, clearcoat: quality.reflections ? 0.8 : 0, clearcoatRoughness: 0.1 }));
+  const men = style.colors.map((seat, i) => {
+    const own = i === style.me ? BALLS[style.ball] : undefined;
+    const color = own?.color ?? seat;
+    const m = new THREE.Mesh(new THREE.SphereGeometry(BIG, quality.detail < 1 ? 16 : 26, quality.detail < 1 ? 12 : 18), new THREE.MeshPhysicalMaterial({ color, emissive: own?.glow ?? '#000000', metalness: own?.metal ?? 0, roughness: 0.25, clearcoat: quality.reflections ? 0.8 : 0, clearcoatRoughness: 0.1 }));
     m.visible = false;
     scene.add(m);
     return { mesh: m, who: i, at: null as P2 | null, sim: null as { b: Ball; tick: number; clock: number; heard: number } | null, sink: 0, x: 0, z: 0 };
@@ -464,7 +461,7 @@ export async function buildGolf(renderer: THREE.WebGLRenderer, quality: { reflec
         more = true;
         const s = Math.max(0.01, 1 - p.age / 0.7);
         tail.setMatrixAt(i, m4.makeScale(s, 1, s).setPosition(p.x, p.y, p.z));
-        tail.setColorAt(i, c.set(style.colors[p.who]!));
+        tail.setColorAt(i, c.set((p.who === style.me ? BALLS[style.ball]?.color : undefined) ?? style.colors[p.who]!));
       }
       tail.instanceMatrix.needsUpdate = true;
       if (tail.instanceColor) tail.instanceColor.needsUpdate = true;

@@ -17,6 +17,7 @@ import { gamesService } from '../services';
 
 import { ConnectionBadge } from './ConnectionBadge';
 import { InvitePanel } from './InvitePanel';
+import { ShopEntry } from '../shop/ShopEntry';
 import { PlayerList } from './PlayerList';
 import { RoomChat } from './RoomChat';
 import { SettingsForm } from './SettingsForm';
@@ -206,6 +207,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
         {Extra ? <Extra snapshot={snapshot} me={me} /> : null}
 
         <ListGroup>
+          <ShopEntry gameId={room.gameId} bare />
           <ListRow icon="smile" title={t('games.lobby.howTo')} onPress={() => setShowHow(true)} />
           <ListRow
             icon="gear"

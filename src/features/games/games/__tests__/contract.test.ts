@@ -59,6 +59,11 @@ describe('game contract', () => {
     ['services/supabase/supabaseGamesService.ts', 'maps the racing/subway RPC answers'],
     ['labels.ts', 'status/category label tables use the games\' status types'],
     ['public.ts', 'pure public surface: racing paints for the rewards module'],
+    // The store draws every game's goods from the game's own palettes (docs/GAME-STORE.md); it reads `skins.ts` and the drawings, no rules.
+    ['shop/SkinArt.tsx', 'pictures of the goods: the games\' own drawings (card backs, places, crosshairs)'],
+    ['shop/previewsTable.tsx', 'pictures of the goods: palettes of the board and card games'],
+    ['shop/previewsArena.tsx', 'pictures of the goods: palettes of the sport and action games'],
+    ['shop/garage.ts', 'colours of Racing\'s cars and paints'],
   ]);
 
   it('only the documented platform files import into a game folder', () => {

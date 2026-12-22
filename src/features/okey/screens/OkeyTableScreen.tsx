@@ -12,6 +12,7 @@ import { useTableView } from '../client/tableViewPref.ts';
 import { currentSession, setSession, useSessionHandle, useSessionState } from '../client/host.ts';
 import type { Seat } from '../engine/types.ts';
 import { TABLE_ART } from '../components/art.ts';
+import { OkeySkinProvider } from '../components/skin.ts';
 import { AssistSheet, ChatSheet, ResultSheet, SeatSheet } from '../components/TableSheets.tsx';
 import { TableView } from '../components/TableView.tsx';
 import { WaitingRoom } from '../components/WaitingRoom.tsx';
@@ -21,6 +22,10 @@ const ERROR_MS = 2600;
 
 /** The Okey table screen: waiting room before the game, the landscape table during it, the result sheets after each hand. */
 export function OkeyTableScreen() {
+  return <OkeySkinProvider><Table /></OkeySkinProvider>;
+}
+
+function Table() {
   const t = useT();
   const { colors } = useTheme();
   const session = useSessionHandle();

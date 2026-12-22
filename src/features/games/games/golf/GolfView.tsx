@@ -157,12 +157,12 @@ export function GolfView({ session, me, playing, offset, act, onLeave, connectio
 
   const on = useRef({ putt, audio, feel });
   on.current = { putt, audio, feel };
-  const shape = `${String(options.time)}|${String(options.wall)}|${String(options.preview)}|${String(options.trail)}|${String(options.aim)}|${motion}|${options.quality === 'low'}`;
+  const shape = `${String(options.time)}|${String(options.wall)}|${String(options.preview)}|${String(options.trail)}|${String(options.aim)}|${String(options.ball ?? 'seat')}|${motion}|${options.quality === 'low'}`;
   const many = v.players.length;
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [time, wall, preview, trail, aim] = shape.split('|') as [string, string, string, string, string];
+    const [time, wall, preview, trail, aim, ball] = shape.split('|') as [string, string, string, string, string, string];
     let last = 0;
-    return buildGolf(renderer, quality, { time, wall, motion, preview: preview === 'true', trail: trail === 'true', anywhere: aim === 'anywhere', colors: BALL_INKS.slice(0, many) }, {
+    return buildGolf(renderer, quality, { time, wall, motion, preview: preview === 'true', trail: trail === 'true', anywhere: aim === 'anywhere', colors: BALL_INKS.slice(0, many), me: seat, ball }, {
       clock: () => Date.now() - clock.current.offset - clock.current.begun,
       aim: setPower,
       putt: (a, p, k) => void on.current.putt(a, p, k),

@@ -4,6 +4,7 @@ import { Pressable, Share, View } from 'react-native';
 import { formatNumber, useT } from '@/core/i18n';
 import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { useMyProfile } from '@/features/account/public';
+import { ShopEntry } from '../../../shop/ShopEntry';
 import { Button, Icon, IconButton, ListGroup, ListRow, Notice, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
 import { confirmAction } from '@/shared/utils';
 
@@ -136,6 +137,7 @@ export function MenuView({ client, onPage, token }: { client: NightfallClient; o
       )}
 
       <ListGroup>
+        <ShopEntry gameId="nightfall" bare />
         <ListRow title={t('nightfall.menu.loadout')} subtitle={t('nightfall.menu.loadoutHint')} icon="target" onPress={() => onPage('loadout')} />
         <ListRow title={t('nightfall.menu.settings')} icon="gear" onPress={() => onPage('settings')} />
         <ListRow title={t('nightfall.menu.howToPlay')} icon="smile" onPress={() => onPage('howto')} />

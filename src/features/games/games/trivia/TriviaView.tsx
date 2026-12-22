@@ -5,6 +5,7 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { getActiveLanguage, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useWorn } from '@/features/rewards';
 import { Avatar, Icon, LookArt, Text } from '@/shared/components';
 
 import { StageClose } from '../../components/StageClose';
@@ -17,6 +18,7 @@ import { gameErrorText } from '../../services/errors';
 import type { GameViewProps } from '../types';
 
 import { litBulbs, marquee } from './bulbs';
+import { DESKS, FRAMES, LIGHTS } from './skins';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'] as const;
 /** Seats that fit side by side; with more the row scrolls. */
@@ -54,13 +56,13 @@ const createStyles = (t: Theme) => ({
 type Styles = ReturnType<typeof useStyles<ReturnType<typeof createStyles>>>;
 
 /** The ring of bulbs; redrawn only when another bulb goes out. */
-const Bulbs = memo(function Bulbs({ width, height, left, seconds, on, off }: { width: number; height: number; left: number; seconds: number; on: string; off: string }) {
+const Bulbs = memo(function Bulbs({ width, height, left, seconds, on, off }: { width: number; height: number; left: number; seconds: number; on: readonly string[]; off: string }) {
   const bulbs = useMemo(() => marquee(width, height, 10, 25), [width, height]);
   const lit = litBulbs(bulbs.length, left, seconds);
   return (
     <Svg width={width} height={height} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no">
-      {bulbs.map((b, i) => (i < lit ? <Circle key={`h${i}`} cx={b.x} cy={b.y} r={8.5} fill={on} opacity={0.24} /> : null))}
-      {bulbs.map((b, i) => <Circle key={i} cx={b.x} cy={b.y} r={4.6} fill={i < lit ? on : off} />)}
+      {bulbs.map((b, i) => (i < lit ? <Circle key={`h${i}`} cx={b.x} cy={b.y} r={8.5} fill={on[i % on.length]} opacity={0.24} /> : null))}
+      {bulbs.map((b, i) => <Circle key={i} cx={b.x} cy={b.y} r={4.6} fill={i < lit ? on[i % on.length] : off} />)}
     </Svg>
   );
 });
@@ -69,6 +71,9 @@ function Marquee({ question, session, seconds, offset, open, won, short, styles 
   const t = useT();
   const { colors } = useTheme();
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const worn = useWorn('trivia');
+  const frame = FRAMES[worn.frame ?? ''];
+  const gold = useMemo(() => [colors.primary], [colors.primary]);
   const left = useCountdown(open ? session.deadline : null, offset) ?? 0;
   const secs = Math.ceil(left / 1000);
   const onLayout = (e: LayoutChangeEvent) => {
@@ -76,8 +81,8 @@ function Marquee({ question, session, seconds, offset, open, won, short, styles 
     setSize((p) => (p && Math.abs(p.w - width) < 1 && Math.abs(p.h - height) < 1 ? p : { w: width, h: height }));
   };
   return (
-    <View style={styles.frame} onLayout={onLayout}>
-      {size ? <Bulbs width={size.w} height={size.h} left={won ? seconds * 1000 : left} seconds={seconds} on={colors.primary} off={colors.background} /> : null}
+    <View style={[styles.frame, frame ? { backgroundColor: frame.ground, borderColor: frame.edge, borderWidth: 2 } : null]} onLayout={onLayout}>
+      {size ? <Bulbs width={size.w} height={size.h} left={won ? seconds * 1000 : left} seconds={seconds} on={LIGHTS[worn.lights ?? ''] ?? gold} off={colors.background} /> : null}
       <View style={[styles.board, short ? styles.boardShort : null]}>
         <Text style={styles.question} accessibilityRole="header">{question}</Text>
         {open ? <Text variant="heading" style={[styles.clock, { color: colors.lobby }]}>{t('games.play.timeLeft', { count: secs })}</Text> : null}
@@ -95,6 +100,7 @@ export function TriviaView({ session, me, playing, offset, act, pending, onLeave
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
+  const desk = DESKS[useWorn('trivia').desk ?? ''];
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   // iPhone SE and phones like it: smaller contestants, so the question and its four answers fit above them.
@@ -183,12 +189,12 @@ export function TriviaView({ session, me, playing, offset, act, pending, onLeave
             const gone = !session.active.includes(p.id);
             const lit = v.answered.includes(p.id);
             const mine = p.id === me;
-            const ink = mine ? colors.onPrimary : colors.text;
+            const ink = mine ? (desk?.ink ?? colors.onPrimary) : colors.text;
             return (
               <View key={p.id} style={[styles.seat, { width: Math.min(seatWidth, 120), opacity: gone ? 0.45 : 1 }]}>
                 <View style={[styles.lamp, { backgroundColor: lit ? colors.primary : colors.background }]} />
                 <Avatar name={personName(p)} uri={p.avatarUrl} size={short ? 32 : 42} />
-                <View style={[styles.desk, mine ? styles.deskMine : null]}>
+                <View style={[styles.desk, mine ? styles.deskMine : null, mine && desk ? { backgroundColor: desk.ground, borderTopColor: desk.top } : null]}>
                   <Text variant="captionStrong" numberOfLines={1} style={{ color: ink }}>{gone ? t('games.play.left') : mine ? t('games.results.you') : personName(p)}</Text>
                   <Text variant="heading" style={{ color: ink }}>{session.scores[p.id] ?? 0}</Text>
                 </View>

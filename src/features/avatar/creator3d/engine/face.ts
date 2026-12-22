@@ -284,13 +284,27 @@ export function faceTargets(sex: Sex, positions: ArrayLike<number>, lm: FaceLand
   return [...faceShapeTargets(sex, positions, lm), ...mouthShapeTargets(positions, lm), ...eyeShapeTargets(positions, lm)];
 }
 
+/** Sliders far from the middle that may add up at full strength; more of them share it, so that a face with everything at its end stays a face. */
+const FULL_STRENGTH = 3;
+
+/**
+ * How much of what the sliders ask for a face takes, 0..1: all of it while they add up to three full sliders or less; past that each
+ * further one still changes the face, but all of them together a little less.
+ */
+export function faceRestraint(look: FaceLook): number {
+  const total = FACE_SLIDERS.reduce((sum, id) => sum + Math.abs(faceValue(look, id)), 0);
+  return total <= FULL_STRENGTH ? 1 : Math.pow(FULL_STRENGTH / total, 0.45);
+}
+
 /** How much of each target of `faceTargets` this face takes. */
 export function faceDeform(look: FaceLook): number[] {
-  return [...SHAPE_SLIDERS, ...MOUTH_SLIDERS, ...EYE_SLIDERS].map((id) => faceValue(look, id));
+  const k = faceRestraint(look);
+  return [...SHAPE_SLIDERS, ...MOUTH_SLIDERS, ...EYE_SLIDERS].map((id) => faceValue(look, id) * k);
 }
 
 export function faceShaderParams(sex: Sex, look: FaceLook, lm: FaceLandmarks = FACE_LANDMARKS[sex]): FaceShaderParams {
-  const v = (id: FaceSliderId) => faceValue(look, id);
+  const k = faceRestraint(look);
+  const v = (id: FaceSliderId) => faceValue(look, id) * k;
   // the outer side of a brow is away from the middle: a tilt lifts the outer ends on both sides
   const brow = (s: FaceSpot): FeatureWarp => ({
     center: [s.x, s.y],

@@ -7,10 +7,12 @@ import { SAMPLE_HZ, type GhostPose, type GhostStatus } from '../engine/ghost';
 import { RaceSession, type RacePhase } from '../engine/race';
 import { cueFor, kmh, type CueId } from '../engine/session';
 import type { Control } from '../engine/sim';
+import { PLAIN_RIDER } from '../skins';
 import { createView, type OtherRider, type SubwayView } from '../rendering/view';
 import { RENDER_SCALE, type GameStatus } from './SubwayGame';
 import type { HeldButtons } from './SubwayControls';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { useWorn } from '@/features/rewards';
 
 const HUD_INTERVAL_MS = 90;
 
@@ -59,6 +61,10 @@ export const RaceStage = forwardRef<RaceStageHandle, Props>(function RaceStage({
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const session = useRef(new RaceSession());
   const stopped = useRef(false);
+  /** What I wear, read when the picture is built (never built again for a skin in the middle of a run). */
+  const skins = useWorn('subway');
+  const style = useRef(skins);
+  style.current = skins;
   const poses = useRef<GhostPose[]>([]);
   const stop = useRef<(() => void) | null>(null);
   const cb = useRef({ raceClock, others, onFrame, onStatus, onFinish, onOut });
@@ -110,7 +116,7 @@ export const RaceStage = forwardRef<RaceStageHandle, Props>(function RaceStage({
           assertWebGL2(gl);
           const renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'high-performance' }));
           renderer.setPixelRatio(1);
-          view = createView(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight);
+          view = createView(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight, { suit: style.current.suit ?? PLAIN_RIDER.suit, jet: style.current.jet ?? PLAIN_RIDER.jet });
           cb.current.onStatus('ready', null);
         } catch (e) {
           cb.current.onStatus('error', e instanceof Error ? e.message : String(e));

@@ -24,7 +24,8 @@ import { BREAK_MS, mayDouble, type TavlaEvent, type View as Match } from './engi
 import { MEN, applyHop, legalHops, pips, spread, type Hop, type Men } from './engine/moves';
 import { backgammonKit } from './kit';
 import { goals } from './view/places';
-import { MEN_INKS, buildTavla, type TavlaScene } from './view/scene';
+import { MEN_INKS } from './skins';
+import { buildTavla, type TavlaScene } from './view/scene';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -212,10 +213,10 @@ export function TavlaView({ session, me, playing, offset, act, pending, onLeave,
     return () => clearTimeout(id);
   }, [complete, options.autoEnd]);
 
-  const shape = `${String(options.table)}|${String(options.board)}|${String(options.men)}|${motion}|${options.quality === 'low'}`;
+  const shape = `${String(options.table)}|${String(options.board)}|${String(options.men)}|${String(options.dice ?? 'classic')}|${motion}|${options.quality === 'low'}`;
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [table, board, men] = shape.split('|') as [string, string, string];
-    return buildTavla(renderer, quality, { table, board, men, motion, mine: myInk as 0 | 1 }, {
+    const [table, board, men, dice] = shape.split('|') as [string, string, string, string];
+    return buildTavla(renderer, quality, { table, board, men, dice, motion, mine: myInk as 0 | 1 }, {
       tap: (p) => acts.current.tap(p),
       lift: (p) => acts.current.choose(p),
       drop: (from, to) => { const way = acts.current.ways.find((w) => w.to === to); if (to !== null && way) acts.current.go(way.hops); },

@@ -16,6 +16,7 @@ import { useGameAction, useGameCatalog, useLeaderboard, useOpenRooms } from '../
 import { GAME_MANIFESTS } from '../engine/catalog';
 import { gameTexts, personName } from '../labels';
 import { gamesService } from '../services';
+import { ShopEntry } from '../shop/ShopEntry';
 
 const createStyles = (t: Theme) => ({
   stats: { flexDirection: 'row' as const, gap: 8 },
@@ -104,6 +105,8 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
       {error ? <Notice tone="error" message={error} /> : null}
       <Text variant="body">{texts.description}</Text>
       {alone.slice(1).map((x) => <Button key={x.label} label={x.label} variant="secondary" loading={action.isPending} onPress={x.onPress} />)}
+
+      <ShopEntry gameId={gameId} />
 
       <SectionHeader flush title={t('games.detail.rules')} />
       <View style={{ gap: 14 }}>

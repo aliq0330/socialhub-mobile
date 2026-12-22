@@ -14,7 +14,7 @@ import { closeHand, makeHand, placeOf, reach, refresh, refreshDown, turnHand } f
 import type { Hand } from './limbs.ts';
 import { loadGlb, loadPicture } from './loader.ts';
 import { proceduralTextures } from './textures.ts';
-import { loadWeapon } from './weaponLook.ts';
+import { finishWeapon, loadWeapon } from './weaponLook.ts';
 
 /**
  * First-person weapon: the real weapon model in the gloved hands of the player's own team, drawn in its own pass (never clips into
@@ -80,7 +80,7 @@ class Spring {
   }
 }
 
-export function createViewModel(gfx: GraphicsSettings, map: MapDef): ViewModel {
+export function createViewModel(gfx: GraphicsSettings, map: MapDef, finish = 'steel'): ViewModel {
   const lit = lookOf(map).hand;
   const from = map.sun ?? MOON_DIR;
   const scene = new THREE.Scene();
@@ -166,6 +166,7 @@ export function createViewModel(gfx: GraphicsSettings, map: MapDef): ViewModel {
     loadWeapon(id, 'hand', !cheap)
       .then((g) => {
         const m = g.clone();
+        finishWeapon(m, finish);
         m.traverse((o) => {
           o.frustumCulled = false;
         });

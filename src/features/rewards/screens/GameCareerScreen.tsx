@@ -82,7 +82,7 @@ export function GameCareerScreen({ gameId }: { gameId: string }) {
           {c.configVersion !== null ? <Text variant="caption" tone="muted">{t('rewards.career.configVersion', { version: c.configVersion })}</Text> : null}
         </Card>
         <View style={styles.row}>
-          <Button label={gameId === 'racing' ? t('rewards.economy.garage') : t('rewards.economy.itemsButton', { owned: c.items.owned, total: c.items.total })} icon="cube-outline" variant="secondary" onPress={() => router.push(ROUTES.rewardsItems(gameId) as never)} />
+          <Button label={t('rewards.economy.itemsButton', { owned: c.items.owned, total: c.items.total })} icon="cube-outline" variant="secondary" onPress={() => router.push(ROUTES.gameShop(gameId) as never)} />
           <Button label={t('rewards.leaderboard.title')} icon="podium-outline" variant="secondary" onPress={() => router.push(ROUTES.rewardsLeaderboard(gameId) as never)} />
         </View>
         <View>

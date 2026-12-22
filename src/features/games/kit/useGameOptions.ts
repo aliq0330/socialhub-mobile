@@ -2,6 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo } from 'react';
 import { create } from 'zustand';
 
+import { useWear, useWorn } from '@/features/rewards';
+
+import { SHOPS } from '../shop/catalog';
+import { victoryShow } from '../shop/victory';
 import { defaultsOf, readOptions, type GameOption, type GameOptions, type OptionValue } from './options';
 
 const key = (gameId: string) => `games.${gameId}.options.v1`;
@@ -13,6 +17,10 @@ const useStore = create<{ raw: Record<string, unknown>; put(gameId: string, valu
 }));
 
 const asked = new Set<string>();
+
+/** Is this value of a setting a look from the game's store (and not one of its free choices)? */
+const isStoreLook = (gameId: string, slot: string, value: string): boolean =>
+  slot === 'victory' ? victoryShow(gameId, value) !== null : SHOPS[gameId]?.slots.some((s) => s.slot === slot && s.items[value] !== undefined) === true;
 
 export interface OptionsHandle {
   options: GameOptions;
@@ -33,7 +41,10 @@ export function useGameOptions(gameId: string, own: readonly GameOption[]): Opti
       })
       .catch(() => {});
   }, [gameId, put]);
-  const options = useMemo(() => readOptions(raw, own), [raw, own]);
+  // What I wear from the store lies over the free choice of the same name; the free one stays kept below it.
+  const worn = useWorn(gameId);
+  const { wear, takeOff } = useWear(gameId);
+  const options = useMemo(() => ({ ...readOptions(raw, own), ...worn }) as GameOptions, [raw, own, worn]);
   const save = useCallback(
     (next: GameOptions) => {
       put(gameId, next);
@@ -41,7 +52,24 @@ export function useGameOptions(gameId: string, own: readonly GameOption[]): Opti
     },
     [gameId, put],
   );
-  const set = useCallback((patch: Record<string, OptionValue>) => save({ ...readOptions(useStore.getState().raw[gameId], own), ...patch }), [gameId, own, save]);
-  const reset = useCallback(() => save(defaultsOf(own)), [own, save]);
+  const set = useCallback(
+    (patch: Record<string, OptionValue>) => {
+      const free: Record<string, OptionValue> = {};
+      for (const [k, v] of Object.entries(patch)) {
+        if (typeof v === 'string' && isStoreLook(gameId, k, v)) {
+          void wear(k, v);
+          continue;
+        }
+        if (worn[k] !== undefined) void takeOff(k);
+        free[k] = v;
+      }
+      if (Object.keys(free).length > 0) save({ ...readOptions(useStore.getState().raw[gameId], own), ...free });
+    },
+    [gameId, own, save, worn, wear, takeOff],
+  );
+  const reset = useCallback(() => {
+    for (const k of Object.keys(worn)) void takeOff(k);
+    save(defaultsOf(own));
+  }, [own, save, worn, takeOff]);
   return { options, set, reset };
 }

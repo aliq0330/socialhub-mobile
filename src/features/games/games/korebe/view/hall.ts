@@ -32,7 +32,7 @@ export interface Hall {
 }
 
 /** The palace hall: one picture, light baked into a second one, no lamp to compute. Only the water, the glow and the dust are alive. */
-export async function loadHall(hour: Hour, quality: { reflections: boolean; detail: number }): Promise<Hall> {
+export async function loadHall(hour: Hour, quality: { reflections: boolean; detail: number }, lantern: string | null = null): Promise<Hall> {
   const [model, picture, parquet, hallLight, floorLight] = await Promise.all([loadModel(MODEL), loadPicture(PICTURE), loadPicture(PARQUET, { repeat: 1 }), loadPicture(LIGHT[hour].hall), loadPicture(LIGHT[hour].floor)]);
   for (const t of [hallLight, floorLight]) { t.channel = 1; t.anisotropy = 1; }
   const night = hour === 'night';
@@ -84,7 +84,7 @@ export async function loadHall(hour: Hour, quality: { reflections: boolean; deta
   }
 
   const spot = spotTexture(64, 2);
-  const glowMat = new THREE.MeshBasicMaterial({ map: spot, color: new THREE.Color(night ? '#FF9A3C' : '#FFC98A').multiplyScalar(night ? 0.85 : 0.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const glowMat = new THREE.MeshBasicMaterial({ map: spot, color: new THREE.Color(lantern ?? (night ? '#FF9A3C' : '#FFC98A')).multiplyScalar(night ? 0.85 : lantern ? 0.6 : 0.3), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
   const glows = LAMPS.map(([x, z]) => { const g = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), glowMat); g.position.set(x, 3.0, z + 0.16); group.add(g); return g; });
 
   // Sun through the windows: slanted, soft sheets of light, and dust that floats in them.

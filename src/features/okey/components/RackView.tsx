@@ -9,6 +9,7 @@ import { RACK_COLS, RACK_SLOTS, moveTile, slotAt } from '../client/rackModel.ts'
 import type { TileMetrics } from '../client/rackModel.ts';
 import { RACK_ART } from './art.ts';
 import { OkeyTile } from './OkeyTile.tsx';
+import { useOkeySkin } from './skin.ts';
 
 interface Props {
   rack: Rack;
@@ -29,16 +30,17 @@ interface Props {
 
 /** The wooden tile holder: two rows of 15 slots. Tap lifts a tile, drag re-orders (drop on a slot swaps), drag up and out throws it. */
 export function RackView({ rack, okey, metrics, selected, marks, islek, canThrow, onSelect, onRack, onThrow, onBlocked }: Props) {
+  const { rack: skin } = useOkeySkin();
   const { tileW, tileH, gap, rackW, rackH } = metrics;
   const pos = (slot: number) => ({ x: gap + (slot % RACK_COLS) * (tileW + gap), y: gap + Math.floor(slot / RACK_COLS) * (tileH + gap) });
   return (
     <View style={{ width: rackW + 28, height: rackH + 12, alignItems: 'center' }}>
-      <LinearGradient colors={[RACK_ART.woodTop, RACK_ART.woodMid, RACK_ART.woodBottom]} style={[styles.wood, { borderRadius: 10 }]} />
+      <LinearGradient colors={[skin.woodTop, skin.woodMid, skin.woodBottom]} style={[styles.wood, { borderRadius: 10 }]} />
       <View style={[styles.cap, { left: 0, borderTopLeftRadius: 10, borderBottomLeftRadius: 10 }]} />
       <View style={[styles.cap, { right: 0, borderTopRightRadius: 10, borderBottomRightRadius: 10 }]} />
       <View style={{ position: 'absolute', left: 14, top: 4, width: rackW, height: rackH }}>
         {Array.from({ length: RACK_SLOTS }, (_, i) => (
-          <View key={`w${i}`} style={[styles.well, { left: pos(i).x, top: pos(i).y, width: tileW, height: tileH }]} />
+          <View key={`w${i}`} style={[styles.well, { backgroundColor: skin.well, left: pos(i).x, top: pos(i).y, width: tileW, height: tileH }]} />
         ))}
         {rack.map((id, slot) => (id === null ? null : (
           <RackTile key={id} id={id} slot={slot} okey={okey} metrics={metrics} x={pos(slot).x} y={pos(slot).y} selected={selected === id} mark={marks?.[id] ?? null} islek={islek?.has(id) ?? false}

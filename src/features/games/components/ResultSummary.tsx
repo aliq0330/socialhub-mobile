@@ -5,8 +5,11 @@ import Animated, { FadeInDown, useReducedMotion, ZoomIn } from 'react-native-rea
 import { ART } from '@/core/art';
 import { formatNumber, useT } from '@/core/i18n';
 import { displayText, useGameLook, useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
-import { useGameCareer } from '@/features/rewards';
+import { useGameCareer, useWorn } from '@/features/rewards';
 import { Avatar, Card, Confetti, Lettering, LookArt, Notice, ProgressBar, Rays, Text } from '@/shared/components';
+
+import { VictoryEffect } from '../shop/VictoryEffect';
+import { victoryShow } from '../shop/victory';
 
 const createStyles = (t: Theme) => ({
   head: { alignItems: 'center' as const },
@@ -58,6 +61,8 @@ export function ResultStage({ title, subtitle, entries }: { title: string; subti
   const look = useGameLook();
   const reduce = useReducedMotion();
   const win = entries.some((e) => e.isMe && e.rank === 1);
+  const { victory } = useWorn(look?.id ?? '');
+  const show = look ? victoryShow(look.id, victory) : null;
   return (
     <View style={[styles.stage, look ? { backgroundColor: colors.lobby } : null]}>
       <Rays color={look ? colors.onLobby : colors.onAccent} opacity={win ? (look ? 0.1 : 0.2) : (look ? 0.05 : 0.1)} fade={!look} />
@@ -65,7 +70,8 @@ export function ResultStage({ title, subtitle, entries }: { title: string; subti
       {win ? <Animated.Image entering={reduce ? undefined : ZoomIn.springify().damping(9)} source={ART.limoWin} accessibilityIgnoresInvertColors style={styles.limo} /> : null}
       <ResultHeading title={title} subtitle={subtitle} win={win} />
       <Podium entries={entries} />
-      {win ? <Confetti colors={[colors.primary, colors.medals[0].top, colors.badge, colors.accents[1], colors.accents[2], colors.onAccent]} /> : null}
+      {win && show ? <VictoryEffect show={show} run={1} /> : null}
+      {win && !show ? <Confetti colors={[colors.primary, colors.medals[0].top, colors.badge, colors.accents[1], colors.accents[2], colors.onAccent]} /> : null}
     </View>
   );
 }

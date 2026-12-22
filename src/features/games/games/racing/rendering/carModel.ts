@@ -5,6 +5,7 @@ import type { VehicleShape, VehicleSpec } from '../engine/vehicles';
 import type { RacingAssets } from './assets';
 import { box, colored, merge, type RGB } from './materials';
 import { buildPbrCar } from './pbrCar';
+import type { CarStyle } from '../skins';
 
 /**
  * VehicleVisuals. `buildCarModel` draws the real model of a car (`pbrCar.ts`, files in `assets/racing/cars`) and falls back to the
@@ -144,6 +145,8 @@ export interface CarLook {
   envK: number;
   night: boolean;
   shadows: boolean;
+  /** Wheels, livery and underglow I wear (only my own car). */
+  style?: CarStyle;
 }
 
 export function buildCarModel(spec: VehicleSpec, paint: RGB, look: CarLook): CarModel {

@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { loadPicture } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { createDie, dieGeometry } from '../../../kit/stage/dice';
+import { DICE } from '../../../kit/stage/diceLooks';
 import { eyeAt, fitDistance, type Point } from '../../../kit/stage/frame';
 import { createOrbit } from '../../../kit/stage/orbit';
 import type { StageScene } from '../../../kit/stage/Stage3D';
@@ -13,18 +14,10 @@ import { BAR, applyHop, type Hop, type Men } from '../engine/moves';
 
 import { EDGE_Z, TRAY_Z, columnOf, edgeOf, placeOf, pointAt } from './places';
 
-const BOARDS: Readonly<Record<string, { floor: string; frame: string; a: string; b: string; pearl: string; tray: string }>> = {
-  walnut: { floor: '#C79A66', frame: '#A8673C', a: '#7E2A25', b: '#F0DDB8', pearl: '#F4E9D2', tray: '#5A1E22' },
-  sedef: { floor: '#3A2723', frame: '#6E4029', a: '#2F9C92', b: '#E9DDC8', pearl: '#D9F3EC', tray: '#1E4B49' },
-  felt: { floor: '#23634A', frame: '#8F5631', a: '#D9B25A', b: '#F1EAD6', pearl: '#F1EAD6', tray: '#173F30' },
-};
-/** Men of the first and the second player. */
-export const MEN_INKS: Readonly<Record<string, readonly [string, string]>> = {
-  ivory: ['#E2CDA0', '#3A2A26'], amber: ['#FFC766', '#8E1F1F'], sea: ['#EFF7F4', '#0F7F7A'],
-};
+import { BOARDS, MEN_INKS } from '../skins';
 const HIGH = 0.27;
 
-export interface TavlaStyle { table: string; board: string; men: string; /** Ink of my men and of the rival's (0 first player, 1 second). */ mine: 0 | 1; motion: boolean }
+export interface TavlaStyle { table: string; board: string; men: string; dice: string; /** Ink of my men and of the rival's (0 first player, 1 second). */ mine: 0 | 1; motion: boolean }
 
 export interface TavlaScene extends StageScene {
   /** The board as it is, at once (nothing happens when it already looks like that). */
@@ -133,7 +126,8 @@ export async function buildTavla(renderer: THREE.WebGLRenderer, quality: { refle
   scene.add(shadows.mesh);
 
   const dieMat = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.22, envMapIntensity: 1 });
-  const cube = dieGeometry('#FFF8EA', '#23160F', '#C3322B');
+  const spots = DICE[style.dice] ?? DICE.classic!;
+  const cube = dieGeometry(spots.body, spots.pip, spots.one);
   const dice = [0, 1].map(() => createDie(cube, dieMat(), 0.82, 0.012, (s) => on.land('die', s)));
   for (const d of dice) { d.mesh.visible = false; scene.add(d.mesh); }
 

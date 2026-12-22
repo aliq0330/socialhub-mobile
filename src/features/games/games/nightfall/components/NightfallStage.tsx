@@ -7,6 +7,7 @@ import { track } from '@/core/analytics';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
+import { useWorn } from '@/features/rewards';
 import { Text } from '@/shared/components';
 
 import { bufferOf, pictureCost, screenQueueOf } from '../../../kit/stage/frameCost.ts';
@@ -80,6 +81,10 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
   const surface = useRef({ size, scale });
   surface.current = { size, scale };
   const settingsRef = useRef(settings);
+  /** What I wear, read when the picture is built (never built again for a skin in the middle of a run). */
+  const skins = useWorn('nightfall');
+  const worn = useRef(skins);
+  worn.current = skins;
   settingsRef.current = settings;
   const cb = useRef({ onError, onQualityDrop });
   cb.current = { onError, onQualityDrop };
@@ -151,7 +156,7 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
         bufW = buffer.w;
         bufH = buffer.h;
         renderer.setSize(bufW, bufH, false);
-        view = createNightfallView(renderer, bufW, bufH, map, g);
+        view = createNightfallView(renderer, bufW, bufH, map, g, worn.current.weapon);
         builtWith = graphicsKey(g);
         relief = newRelief(g);
         setEased(1);

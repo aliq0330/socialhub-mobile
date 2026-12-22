@@ -9,20 +9,15 @@ import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, lightStudio, spotTexture } from '../../../kit/stage/studio';
 import { BALL, BAR, HALF, MOUTH, barOf, headSize, type HeadState } from '../engine/sim';
 
-import { SHIRT, buildFigure, type Outfit } from './figure';
+import { buildFigure, type Outfit } from './figure';
+
+import { DAYS, SHIRT } from '../skins';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const BALL_MODEL = require('../../../../../../assets/games/headball/ball.glb') as number;
 const BALL_SKIN = require('../../../../../../assets/games/headball/ball.jpg') as number;
 const TURF = require('../../../../../../assets/games/textures/turf.jpg') as number;
 
-interface Day { top: string; low: string; key: string; rim: string; grass: string; grass2: string; stand: string; glow: number; power: number; lamps: number; crowd: number; falls: string | null; fog: string }
-const DAYS: Readonly<Record<string, Day>> = {
-  night: { top: '#050A24', low: '#1D3B7A', key: '#EAF2FF', rim: '#7FB0FF', grass: '#2C9A45', grass2: '#23823A', stand: '#1B2447', glow: 0.4, power: 2.2, lamps: 1, crowd: 0.62, falls: null, fog: '#16285A' },
-  day: { top: '#2C86E8', low: '#BFE6FF', key: '#FFF4DC', rim: '#BFE0FF', grass: '#4DB848', grass2: '#3FA43C', stand: '#8FA3B8', glow: 0.55, power: 2.6, lamps: 0, crowd: 0.95, falls: null, fog: '#BFE6FF' },
-  sunset: { top: '#3A2A7C', low: '#FF9A5A', key: '#FFD09A', rim: '#FF7AA8', grass: '#4A9E3C', grass2: '#3D8A32', stand: '#5A3A5E', glow: 0.45, power: 2.4, lamps: 0.55, crowd: 0.75, falls: null, fog: '#E08A6A' },
-  snow: { top: '#5E7FA8', low: '#DCEBF7', key: '#F4F9FF', rim: '#BFD8FF', grass: '#DCE9F2', grass2: '#C9DAE8', stand: '#6E8299', glow: 0.55, power: 2.1, lamps: 0.5, crowd: 0.85, falls: '#FFFFFF', fog: '#DCEBF7' },
-};
 export const EXTRA_COLORS = ['#7FDBFF', '#FF6AC1', '#FFD21F', '#FF7A3D'] as const;
 const FANS = ['#E3262F', '#FFD21F', '#FFFFFF', '#1F6BFF', '#17A85B', '#F28C28', '#7A3FE0'];
 const FACES = ['#F6CBA6', '#E0A273', '#A9693F', '#6E4128'];

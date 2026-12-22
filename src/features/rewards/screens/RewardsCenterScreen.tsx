@@ -7,7 +7,7 @@ import { ART, type ArtName } from '@/core/art';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { ArtTile, Badge, Card, EmptyState, ErrorState, IconBox, ListGroup, ListRow, LoadingState, NavBar, ProgressBar, Rays, Screen, SectionHeader, Sheet, Text, type IconName } from '@/shared/components';
+import { ArtTile, Badge, Button, Card, EmptyState, ErrorState, IconBox, ListGroup, ListRow, LoadingState, NavBar, ProgressBar, Rays, Screen, SectionHeader, Sheet, Text, type IconName } from '@/shared/components';
 
 import { DailyBanner } from '../components/DailyBanner';
 import { DailyLoginCard } from '../components/DailyLoginCard';
@@ -150,12 +150,13 @@ export function RewardsCenterScreen() {
       <DailyRow />
       <View style={[styles.row, { gap: 4, marginVertical: 6 }]}>
         <ArtTile art="coins" tone={colors.covers.daily} label={t('rewards.wallet.title')} onPress={() => router.push(ROUTES.rewardsWallet as never)} />
-        <ArtTile art="chest" tone={colors.covers.words} label={t('rewards.center.store')} onPress={() => router.push(ROUTES.rewardsItems('global') as never)} />
+        <ArtTile art="chest" tone={colors.covers.words} label={t('rewards.center.store')} onPress={() => router.push(ROUTES.gameShops as never)} />
         <ArtTile art="gift" tone={colors.covers.memory} label={t('rewards.gifts.title')} count={d.giftsUnseen} onPress={() => router.push(ROUTES.rewardsGifts as never)} />
         <ArtTile art="trophy" tone={colors.covers.trivia} label={t('games.home.shortcuts.ranking')} onPress={() => router.push(ROUTES.rewardsLeaderboard('global') as never)} />
       </View>
       <SectionHeader flush title={t('rewards.missions.title')} />
       <MissionList scope="global" />
+      <Button label={t('gameShop.hubTitle')} variant="secondary" onPress={() => router.push(ROUTES.gameShops as never)} />
       <Achievements />
 
       <SectionHeader flush title={t('rewards.center.careers')} />

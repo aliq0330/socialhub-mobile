@@ -2,3 +2,5 @@
 export { allCombinations, comboKey, makeConfig } from './engine/config.ts';
 export type { GameConfig, Mode, Seat } from './engine/types.ts';
 export { okeyLook } from './look.ts';
+/** Tiles, racks and cloths, for the pictures of the game store. */
+export { CLOTHS, RACKS, TILE_LOOKS, type RackLook, type TileLook } from './skins.ts';

@@ -1,0 +1,222 @@
+import type { IconName } from '@/shared/components';
+import type { Rarity } from '@/features/rewards/public';
+
+/**
+ * What every game sells, in the order of its counters. The SERVER owns the goods, the prices and the rules (`game_items`, migration
+ * 20270104000000); this list is what the app can draw: a value here is a palette in `games/<id>/skins.ts`, its item id is
+ * `<game>_<slot>_<value>` (`skinItemId`). The test `shop/__tests__/catalog.test.ts` keeps list, palettes, texts and SQL equal.
+ */
+export interface ShopSlot {
+  slot: string;
+  icon: IconName;
+  /** Value -> how rare it is. The free looks are not listed: they are in the game's settings. */
+  items: Readonly<Record<string, Rarity>>;
+}
+
+export interface ShopDef {
+  slots: readonly ShopSlot[];
+  /** Owning these three (slot_value) gives the collector's badge, or in Okey and NIGHTFALL the last look of the shop. */
+  set: readonly [string, string, string];
+  /** Looks no coin buys, and what gives them: a level of the game, an achievement in it, or the set. */
+  earned: Readonly<Record<string, 'level' | 'achievement' | 'set'>>;
+}
+
+/** Coins by rarity: one table for all games, so a rare look costs the same everywhere. */
+export const PRICES: Readonly<Record<Rarity, number>> = { common: 100, rare: 240, epic: 520, legendary: 1200 };
+
+export const SHOPS: Readonly<Record<string, ShopDef>> = {
+  chess: {
+    slots: [
+      { slot: 'board', icon: 'grid', items: { sapphire: 'rare', rose: 'rare', emerald: 'epic', onyx: 'epic', royal: 'legendary' } },
+      { slot: 'pieces', icon: 'trophy', items: { jade: 'rare', ruby: 'rare', sapphire: 'epic', rosegold: 'epic', gold: 'legendary' } },
+      { slot: 'table', icon: 'cube-outline', items: { ebony: 'common', midnight: 'common', emerald: 'rare' } },
+    ],
+    set: ['board_royal', 'pieces_gold', 'victory_knights'],
+    earned: { board_rose: 'level', pieces_sapphire: 'achievement' },
+  },
+  backgammon: {
+    slots: [
+      { slot: 'board', icon: 'grid', items: { ebony: 'rare', rose: 'rare', jade: 'epic', lapis: 'epic', royal: 'legendary' } },
+      { slot: 'men', icon: 'disc', items: { jade: 'rare', ruby: 'rare', obsidian: 'epic', gold: 'legendary' } },
+      { slot: 'dice', icon: 'dice', items: { ruby: 'common', midnight: 'rare', gold: 'epic' } },
+      { slot: 'table', icon: 'cube-outline', items: { ebony: 'common', midnight: 'common', emerald: 'rare' } },
+    ],
+    set: ['board_royal', 'men_gold', 'dice_gold'],
+    earned: { board_rose: 'level', men_obsidian: 'achievement' },
+  },
+  ludo: {
+    slots: [
+      { slot: 'board', icon: 'grid', items: { mint: 'rare', desert: 'rare', galaxy: 'epic', neon: 'epic', royal: 'legendary' } },
+      { slot: 'pawn', icon: 'person', items: { bell: 'rare', rocket: 'epic', queen: 'legendary' } },
+      { slot: 'dice', icon: 'dice', items: { ruby: 'common', midnight: 'rare', gold: 'epic' } },
+      { slot: 'table', icon: 'cube-outline', items: { ebony: 'common', midnight: 'common', emerald: 'rare' } },
+    ],
+    set: ['board_royal', 'pawn_queen', 'dice_gold'],
+    earned: { board_mint: 'level', pawn_rocket: 'achievement' },
+  },
+  hockey: {
+    slots: [
+      { slot: 'table', icon: 'snow', items: { candy: 'rare', toxic: 'epic', lava: 'epic', royal: 'legendary' } },
+      { slot: 'color', icon: 'palette', items: { cyan: 'common', violet: 'common', coral: 'common', white: 'rare', lime: 'rare' } },
+      { slot: 'mallet', icon: 'disc', items: { dome: 'rare', star: 'epic' } },
+    ],
+    set: ['table_royal', 'mallet_star', 'color_lime'],
+    earned: { table_candy: 'level', mallet_star: 'achievement' },
+  },
+  headball: {
+    slots: [
+      { slot: 'head', icon: 'happy', items: { party: 'common', bunny: 'rare', viking: 'epic', robot: 'epic', crown: 'legendary' } },
+      { slot: 'shirt', icon: 'shirt', items: { orange: 'common', pink: 'common', turquoise: 'common', black: 'rare', gold: 'epic' } },
+      { slot: 'stadium', icon: 'globe', items: { beach: 'rare', neon: 'epic', volcano: 'legendary' } },
+    ],
+    set: ['head_crown', 'stadium_volcano', 'shirt_gold'],
+    earned: { head_viking: 'achievement', stadium_beach: 'level' },
+  },
+  hoops: {
+    slots: [
+      { slot: 'court', icon: 'basketball', items: { beach: 'rare', galaxy: 'epic', royal: 'legendary' } },
+      { slot: 'ball', icon: 'disc', items: { ice: 'rare', watermelon: 'rare', lava: 'epic', galaxy: 'epic', gold: 'legendary' } },
+      { slot: 'net', icon: 'grid', items: { ocean: 'common', fire: 'common', neon: 'rare', gold: 'epic' } },
+    ],
+    set: ['court_royal', 'ball_gold', 'net_gold'],
+    earned: { court_beach: 'level', net_gold: 'achievement' },
+  },
+  pool: {
+    slots: [
+      { slot: 'cloth', icon: 'grid', items: { teal: 'common', rose: 'rare', violet: 'rare', black: 'epic', gold: 'legendary' } },
+      { slot: 'wood', icon: 'cube-outline', items: { rosewood: 'rare', carbon: 'epic', gold: 'legendary' } },
+      { slot: 'cue', icon: 'pencil', items: { ice: 'rare', rose: 'rare', dragon: 'epic', royal: 'legendary' } },
+    ],
+    set: ['cloth_gold', 'wood_gold', 'cue_royal'],
+    earned: { cloth_rose: 'level', cue_dragon: 'achievement' },
+  },
+  golf: {
+    slots: [
+      { slot: 'time', icon: 'sun', items: { dawn: 'rare', desert: 'rare', aurora: 'epic', candyland: 'legendary' } },
+      { slot: 'wall', icon: 'grid', items: { neon: 'rare', marble: 'epic', gold: 'legendary' } },
+      { slot: 'ball', icon: 'disc', items: { lime: 'common', pink: 'common', sky: 'common', lava: 'rare', gold: 'epic', galaxy: 'epic' } },
+    ],
+    set: ['time_candyland', 'wall_gold', 'ball_gold'],
+    earned: { time_dawn: 'level', ball_gold: 'achievement' },
+  },
+  korebe: {
+    slots: [
+      { slot: 'band', icon: 'eye-off', items: { teal: 'common', violet: 'common', night: 'rare', rose: 'rare', gold: 'legendary' } },
+      { slot: 'ring', icon: 'disc', items: { white: 'common', lime: 'common', cyan: 'rare', pink: 'rare', gold: 'epic' } },
+      { slot: 'lantern', icon: 'sun', items: { rose: 'rare', turquoise: 'rare', emerald: 'epic', violet: 'epic', ruby: 'legendary' } },
+    ],
+    set: ['band_gold', 'ring_gold', 'lantern_ruby'],
+    earned: { band_rose: 'level', ring_gold: 'achievement' },
+  },
+  battleship: {
+    slots: [
+      { slot: 'sea', icon: 'water', items: { tropic: 'rare', aurora: 'epic', lava: 'epic', treasure: 'legendary' } },
+      { slot: 'fleet', icon: 'boat', items: { crimson: 'rare', desert: 'rare', stealth: 'epic', pirate: 'epic', gold: 'legendary' } },
+    ],
+    set: ['sea_treasure', 'fleet_gold', 'victory_anchors'],
+    earned: { sea_tropic: 'level', fleet_stealth: 'achievement' },
+  },
+  categories: {
+    slots: [
+      { slot: 'paper', icon: 'document', items: { mint: 'common', rose: 'common', sky: 'rare', parchment: 'epic', gold: 'legendary' } },
+      { slot: 'ink', icon: 'pencil', items: { teal: 'common', pink: 'common', orange: 'rare', galaxy: 'epic', gold: 'legendary' } },
+    ],
+    set: ['paper_gold', 'ink_gold', 'victory_planes'],
+    earned: { paper_sky: 'level', ink_galaxy: 'achievement' },
+  },
+  sketch: {
+    slots: [
+      { slot: 'paper', icon: 'document', items: { stars: 'common', music: 'common', comic: 'rare', hearts: 'rare', royal: 'epic' } },
+      { slot: 'easel', icon: 'palette', items: { ebony: 'rare', mint: 'rare', rose: 'rare', neon: 'epic', gold: 'legendary' } },
+    ],
+    set: ['paper_royal', 'easel_gold', 'victory_brushes'],
+    earned: { paper_comic: 'level', easel_neon: 'achievement' },
+  },
+  vampire: {
+    slots: [
+      { slot: 'scene', icon: 'home', items: { harbor: 'rare', graveyard: 'epic', mountain: 'legendary' } },
+      { slot: 'moon', icon: 'moon', items: { emerald: 'rare', violet: 'rare', crystal: 'epic', eclipse: 'legendary' } },
+      { slot: 'card', icon: 'albums', items: { bats: 'rare', roses: 'rare', gothic: 'epic', gold: 'legendary' } },
+    ],
+    set: ['scene_mountain', 'moon_eclipse', 'card_gold'],
+    earned: { scene_harbor: 'level', card_gothic: 'achievement' },
+  },
+  pisti: {
+    slots: [
+      { slot: 'back', icon: 'albums', items: { tulip: 'rare', anchor: 'rare', peacock: 'epic', flame: 'epic', crown: 'legendary' } },
+      { slot: 'face', icon: 'document', items: { rose: 'rare', mint: 'rare', sepia: 'epic', velvet: 'legendary' } },
+      { slot: 'scene', icon: 'boat', items: { candy: 'rare', aurora: 'epic', ember: 'epic', royal: 'legendary' } },
+    ],
+    set: ['back_crown', 'face_velvet', 'scene_royal'],
+    earned: { back_anchor: 'level', scene_aurora: 'achievement' },
+  },
+  batak: {
+    slots: [
+      { slot: 'back', icon: 'albums', items: { lattice: 'rare', laurel: 'rare', spades: 'epic', deco: 'epic', gold: 'legendary' } },
+      { slot: 'face', icon: 'document', items: { rose: 'rare', mint: 'rare', sepia: 'epic', velvet: 'legendary' } },
+      { slot: 'felt', icon: 'grid', items: { teal: 'common', rose: 'common', violet: 'rare', onyx: 'epic', gold: 'legendary' } },
+    ],
+    set: ['back_gold', 'face_velvet', 'felt_gold'],
+    earned: { back_laurel: 'level', felt_onyx: 'achievement' },
+  },
+  trivia: {
+    slots: [
+      { slot: 'lights', icon: 'sun', items: { ice: 'common', candy: 'rare', emerald: 'rare', ruby: 'epic', rainbow: 'legendary' } },
+      { slot: 'frame', icon: 'image', items: { navy: 'common', rosewood: 'rare', velvet: 'rare', neon: 'epic', royal: 'legendary' } },
+      { slot: 'desk', icon: 'cube-outline', items: { marble: 'common', ruby: 'rare', ocean: 'rare', galaxy: 'epic', gold: 'legendary' } },
+    ],
+    set: ['lights_rainbow', 'frame_royal', 'desk_gold'],
+    earned: { lights_candy: 'level', frame_neon: 'achievement' },
+  },
+  memory: {
+    slots: [
+      { slot: 'back', icon: 'grid', items: { terracotta: 'common', rose: 'rare', emerald: 'rare', night: 'epic', gold: 'legendary' } },
+      { slot: 'wall', icon: 'home', items: { sand: 'common', brick: 'common', garden: 'rare', marble: 'epic', palace: 'legendary' } },
+    ],
+    set: ['back_gold', 'wall_palace', 'victory_tiles'],
+    earned: { back_rose: 'level', wall_marble: 'achievement' },
+  },
+  word_chain: {
+    slots: [
+      { slot: 'board', icon: 'grid', items: { black: 'common', navy: 'rare', plum: 'rare', wine: 'epic', space: 'legendary' } },
+      { slot: 'chalk', icon: 'pencil', items: { mint: 'common', coral: 'common', sky: 'rare', neon: 'epic', gold: 'legendary' } },
+      { slot: 'wood', icon: 'cube-outline', items: { cherry: 'common', navy: 'rare', forest: 'rare', ebony: 'epic', gold: 'legendary' } },
+    ],
+    set: ['board_space', 'chalk_gold', 'wood_gold'],
+    earned: { board_navy: 'level', chalk_neon: 'achievement' },
+  },
+  subway: {
+    slots: [
+      { slot: 'suit', icon: 'shirt', items: { mint: 'rare', cherry: 'rare', cobalt: 'rare', violet: 'epic', shadow: 'epic', gold: 'legendary' } },
+      { slot: 'jet', icon: 'flash', items: { lime: 'common', magenta: 'rare', solar: 'rare', crimson: 'epic', royal: 'legendary' } },
+    ],
+    set: ['suit_gold', 'jet_royal', 'victory_trails'],
+    earned: { suit_mint: 'level', suit_shadow: 'achievement' },
+  },
+  racing: {
+    slots: [
+      { slot: 'wheels', icon: 'disc', items: { red: 'rare', bronze: 'rare', neon: 'legendary' } },
+      { slot: 'livery', icon: 'palette', items: { checker: 'rare', camo: 'epic', galaxy: 'legendary' } },
+      { slot: 'neon', icon: 'flash', items: { green: 'epic', violet: 'epic', gold: 'legendary' } },
+    ],
+    set: ['wheels_neon', 'livery_galaxy', 'neon_gold'],
+    earned: {},
+  },
+  okey: {
+    slots: [
+      { slot: 'tile', icon: 'grid', items: { snow: 'rare', mint: 'rare', rose: 'rare', night: 'epic', gold: 'legendary' } },
+      { slot: 'rack', icon: 'cube-outline', items: { cherry: 'common', ebony: 'rare', turquoise: 'rare', violet: 'epic', gold: 'legendary' } },
+      { slot: 'cloth', icon: 'palette', items: { green: 'common', burgundy: 'rare', violet: 'rare', black: 'epic', gold: 'legendary' } },
+    ],
+    set: ['tile_gold', 'rack_gold', 'cloth_black'],
+    earned: { cloth_gold: 'set' },
+  },
+  nightfall: {
+    slots: [
+      { slot: 'weapon', icon: 'shield', items: { desert: 'common', forest: 'common', arctic: 'rare', cobalt: 'epic', crimson: 'epic', gold: 'legendary' } },
+      { slot: 'crosshair', icon: 'plus', items: { dot: 'common', circle: 'common', chevron: 'rare', corners: 'rare', diamond: 'epic' } },
+    ],
+    set: ['weapon_gold', 'weapon_cobalt', 'crosshair_corners'],
+    earned: { crosshair_diamond: 'set' },
+  },
+};
