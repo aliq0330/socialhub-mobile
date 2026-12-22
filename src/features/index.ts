@@ -89,6 +89,7 @@ export {
   AdminUserScreen,
   AdminUsersScreen,
   MutedPeopleScreen,
+  SafetyScreen,
   MyReportsScreen,
 } from './moderation';
 

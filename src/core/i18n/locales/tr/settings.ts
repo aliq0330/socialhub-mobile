@@ -41,6 +41,9 @@ export default {
     notifications: 'Bildirimler',
     preferencesStoredButNotificationsSent: 'Tercihler saklanıyor ancak henüz bildirim gönderilmiyor.',
     savedAccount: 'Hesabınıza kaydedildi',
+    messages: 'Mesaj bildirimleri',
+    eventReminders: 'Etkinlik hatırlatmaları',
+    other: 'Diğer bildirimler',
   },
   privacySettingsScreen: {
     activityContact: 'Etkinlik ve iletişim',
@@ -101,6 +104,9 @@ export default {
     nativeUi: 'Yerel iOS görünümü (deneysel)',
     nativeUiHint: 'Sekme çubuğunu ve alt sayfaları iPhone’un kendi bileşenleriyle çizer. Değişiklik uygulamayı yeniden açınca geçerli olur. Bir sorun görürseniz kapatın.',
     features: 'Özellikler',
+    appearance: 'Görünüm',
+    light: 'Açık',
+    featuresHint: 'Modülleri aç veya kapat',
   },
   settingsSections: {
     alertsDevice: 'Cihazınıza gelen uyarılar.',

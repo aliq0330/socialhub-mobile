@@ -3,9 +3,10 @@ import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modu
 
 import { ProfileSafetySection } from './components/ProfileSafetySection';
 import { RestrictionBanner } from './components/RestrictionBanner';
-import { SafetySettingsSection } from './components/SafetySettingsSection';
+import { AdminPanelRow, SafetySettingsRow } from './components/SafetySettingsSection';
 import { manifest } from './manifest';
 import { AccountStatusScreen as AccountStatusScreenBase } from './screens/AccountStatusScreen';
+import { SafetyScreen as SafetyScreenBase } from './screens/SafetyScreen';
 import { MutedPeopleScreen as MutedPeopleScreenBase } from './screens/MutedPeopleScreen';
 import { MyReportsScreen as MyReportsScreenBase } from './screens/MyReportsScreen';
 import { AdminAppealsScreen as AdminAppealsBase } from './screens/admin/AdminAppealsScreen';
@@ -28,11 +29,13 @@ export const moderationModule: FeatureModule = {
   contributions: {
     homeSections: [{ id: 'moderation.restriction', order: 0, component: withSectionGate(manifest.id, RestrictionBanner) }],
     settingsHeader: [{ id: 'moderation.restriction', order: 10, component: withSectionGate(manifest.id, RestrictionBanner) }],
-    settingsSections: [{ id: 'moderation.safety', order: 3, component: withSectionGate(manifest.id, SafetySettingsSection) }],
+    settingsLinks: [{ id: 'moderation.safety', order: 20, component: withSectionGate(manifest.id, SafetySettingsRow) }],
+    settingsStaff: [{ id: 'moderation.admin', order: 10, component: withSectionGate(manifest.id, AdminPanelRow) }],
   },
   extensions: { [PUBLIC_PROFILE_EXTENSION]: [publicProfileSection] },
 };
 
+export const SafetyScreen = withModuleGate(manifest.id, SafetyScreenBase);
 export const MyReportsScreen = withModuleGate(manifest.id, MyReportsScreenBase);
 export const MutedPeopleScreen = withModuleGate(manifest.id, MutedPeopleScreenBase);
 export const AccountStatusScreen = withModuleGate(manifest.id, AccountStatusScreenBase);

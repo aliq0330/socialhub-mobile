@@ -41,6 +41,9 @@ export default {
     notifications: 'Notifications',
     preferencesStoredButNotificationsSent: 'Preferences are stored, but no notifications are sent yet.',
     savedAccount: 'Saved to your account',
+    messages: 'Message notifications',
+    eventReminders: 'Event reminders',
+    other: 'Other notifications',
   },
   privacySettingsScreen: {
     activityContact: 'Activity and contact',
@@ -101,6 +104,9 @@ export default {
     nativeUi: 'Native iOS look (experimental)',
     nativeUiHint: 'Draws the tab bar and bottom sheets with the iPhone’s own components. The change takes effect the next time you open the app. Turn it off if something looks wrong.',
     features: 'Features',
+    appearance: 'Appearance',
+    light: 'Light',
+    featuresHint: 'Switch modules on or off',
   },
   settingsSections: {
     alertsDevice: 'Alerts on your device.',

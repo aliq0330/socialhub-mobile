@@ -101,7 +101,6 @@ export default {
   },
   deleteAccount: {
     title: 'Delete account',
-    rowHint: 'Permanently delete your account and data',
     deleted: {
     },
     kept: {

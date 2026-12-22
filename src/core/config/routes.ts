@@ -75,6 +75,8 @@ export const ROUTES = {
   editProfile: '/edit-profile',
   privacy: '/privacy',
   privacyText: '/privacy-text',
+  features: '/features',
+  deleteAccount: '/delete-account',
   friends: '/friends',
   /** The friends screen opened on its "blocked" tab. */
   friendsBlocked: '/friends?tab=blocked',
@@ -90,6 +92,7 @@ export const ROUTES = {
   venueRoom: (roomId: string) => `/venue-room/${encodeURIComponent(roomId)}`,
   room: (id: string) => `/room/${encodeURIComponent(id)}`,
   // Trust & safety (Phase 9): the person's own tools
+  safety: '/safety',
   safetyReports: '/safety/reports',
   safetyMuted: '/safety/muted',
   safetyStatus: '/safety/status',

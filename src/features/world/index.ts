@@ -24,7 +24,7 @@ export const worldModule: FeatureModule = {
   contributions: {
     homeHero: [{ id: 'world.home-hero', order: 0, component: HomeHero }],
     profileSections: [{ id: 'world.my-room', order: 10, component: withSectionGate(manifest.id, MyRoomSection) }],
-    settingsSections: [{ id: 'world.graphics', order: 6, component: GraphicsSettingsSection }],
+    settingsAdvanced: [{ id: 'world.graphics', order: 6, component: GraphicsSettingsSection }],
   },
   extensions: { [CHAT_MESSAGE_CARD_EXTENSION]: [roomCard], [PUBLIC_PROFILE_EXTENSION]: [presenceSection] },
 };

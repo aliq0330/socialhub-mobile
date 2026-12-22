@@ -1,6 +1,6 @@
 import { withModuleGate, type FeatureModule } from '@/core/modules';
 
-import { NotificationSettingsSection, AccountSettingsSection, PrivacySettingsSection, SignOutSection } from './components/SettingsSections';
+import { AccountSettingsSection, NotificationSettingsSection, PrivacySettingsRow, SignOutSection } from './components/SettingsSections';
 import { ProfileLinksSection, ProfileSection } from './components/ProfileSection';
 import { manifest } from './manifest';
 import { AuthCallbackScreen as AuthCallbackScreenBase, AuthErrorScreen, AuthLoadingScreen } from './screens/AuthStatusScreens';
@@ -24,10 +24,8 @@ export const accountModule: FeatureModule = {
       { id: 'account.links', order: 20, component: ProfileLinksSection },
     ],
     settingsHeader: [{ id: 'account.settings', order: 0, component: AccountSettingsSection }],
-    settingsSections: [
-      { id: 'account.privacy', order: 0, component: PrivacySettingsSection },
-      { id: 'account.notifications', order: 5, component: NotificationSettingsSection },
-    ],
+    settingsSections: [{ id: 'account.notifications', order: 5, component: NotificationSettingsSection }],
+    settingsLinks: [{ id: 'account.privacy', order: 10, component: PrivacySettingsRow }],
     settingsFooter: [{ id: 'account.signOut', order: 0, component: SignOutSection }],
   },
 };

@@ -95,6 +95,8 @@ function RootStack() {
           <Stack.Screen name="rewards/wallet" options={{ title: t('rewards.wallet.title') }} />
           <Stack.Screen name="rewards/gifts" options={{ title: t('rewards.gifts.title') }} />
           <Stack.Screen name="rewards/showcase" options={{ title: t('rewards.showcase.title') }} />
+           <Stack.Screen name="features" options={{ title: t('settings.settingsScreen.features') }} />
+          <Stack.Screen name="safety/index" options={{ title: t('moderation.settings.title') }} />
           <Stack.Screen name="safety/reports" options={{ title: t('moderation.titles.myReports') }} />
           <Stack.Screen name="safety/muted" options={{ title: t('moderation.titles.muted') }} />
           <Stack.Screen name="safety/status" options={{ title: t('moderation.titles.accountStatus') }} />

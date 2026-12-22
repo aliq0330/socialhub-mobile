@@ -101,7 +101,6 @@ export default {
   },
   deleteAccount: {
     title: 'Hesabı sil',
-    rowHint: 'Hesabınızı ve verilerinizi kalıcı olarak silin',
     deleted: {
     },
     kept: {
