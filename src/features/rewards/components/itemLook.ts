@@ -8,11 +8,11 @@ const LOOKS: { match: RegExp; icon: IconName; cover: Cover }[] = [
   { match: /title/, icon: 'trophy', cover: 'coin' },
   { match: /badge/, icon: 'heart', cover: 'words' },
   { match: /theme|emote|sticker/, icon: 'smile', cover: 'trivia' },
-  { match: /trail|wheel|effect/, icon: 'target', cover: 'racing' },
-  { match: /table|cloth|tile|board|frame/, icon: 'cube-outline', cover: 'okey' },
+  { match: /trail|wheel|effect/, icon: 'target', cover: 'locked' },
+  { match: /table|cloth|tile|board|frame/, icon: 'cube-outline', cover: 'daily' },
   { match: /paint|color|livery|skin/, icon: 'palette', cover: 'memory' },
-  { match: /vehicle|car/, icon: 'car', cover: 'racing' },
-  { match: /runner|character|outfit/, icon: 'play', cover: 'subway' },
+  { match: /vehicle|car/, icon: 'car', cover: 'locked' },
+  { match: /runner|character|outfit/, icon: 'play', cover: 'coin' },
 ];
 
 export function itemLook(slot: string, category: string): { icon: IconName; cover: Cover } {

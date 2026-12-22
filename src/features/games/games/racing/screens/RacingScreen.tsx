@@ -178,7 +178,7 @@ export function RacingScreen() {
   };
   const close = () => {
     if (router.canGoBack()) router.back();
-    else router.replace(ROUTES.games);
+    else router.dismissTo(ROUTES.games);
   };
 
   // ---------------- Setup menu ----------------

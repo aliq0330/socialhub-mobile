@@ -31,6 +31,7 @@ export { SearchField } from './SearchField';
 export { EarthTile } from './EarthTile';
 export { StatCell } from './StatCell';
 export { ProfileHero, PROFILE_HERO_HEIGHT } from './ProfileHero';
+export { GlassBackdrop } from './GlassBackdrop';
 export { GlassSurface } from './GlassSurface';
 export { NavBar } from './NavBar';
 export { LookArt } from './LookArt';

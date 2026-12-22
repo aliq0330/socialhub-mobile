@@ -8,7 +8,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useMyProfile } from '@/features/account/public';
 import { useVenueTypes } from '@/features/venues';
-import { ActionMenu, Avatar, Button, Icon, ListGroup, ListRow, Notice, ProgressBar, Text, TextField } from '@/shared/components';
+import { ActionMenu, Avatar, Button, Icon, GlassBackdrop, ListGroup, ListRow, Notice, ProgressBar, Text, TextField } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { MAX_POST_CHARS, acceptPicked, mediaKind, validateDraft, type PickProblem } from '../domain/validation';
@@ -150,6 +150,7 @@ export function ComposePostScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 60 : 0}>
+      <GlassBackdrop />
       <Stack.Screen options={{ title: t('posts.compose.title'), headerRight: header }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Pressable accessibilityRole="button" accessibilityLabel={t('posts.compose.visibilityTitle')} onPress={() => setSheet('visibility')} style={styles.author}>

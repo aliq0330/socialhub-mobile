@@ -40,3 +40,6 @@ export type { Achievement, RecentReward, RewardItem, RewardsSummary } from './ty
 export { useEconomyMe, useGameCareer, useOwnedScopeItemIds, useRefreshEconomy, useScopeItems, useSessionReward } from './hooks/useEconomy';
 export { RewardFeedbackView, SessionRewardFeedback } from './components/RewardFeedback';
 export type { EconomyItem, EconomyMe, GameCareer, RewardFeedbackData, ScopeItems } from './types/economy';
+/** The daily login and the missions of a scope as cards, for sheets on other pages. */
+export { DailyLoginCard } from './components/DailyLoginCard';
+export { MissionList } from './components/MissionList';

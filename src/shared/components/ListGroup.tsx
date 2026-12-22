@@ -7,7 +7,7 @@ import { Icon, type IconName } from './Icon';
 import { IconBox } from './IconBox';
 import { Text } from './Text';
 
-/** A card holding rows separated by hairlines. */
+/** A card holding rows separated by hairlines, with the thick lower edge of every surface. */
 export function ListGroup({ children, title }: { children: ReactNode; title?: string }) {
   const { colors, radius } = useTheme();
   const items = Children.toArray(children).filter(isValidElement);
@@ -18,7 +18,7 @@ export function ListGroup({ children, title }: { children: ReactNode; title?: st
           {title}
         </Text>
       ) : null}
-      <View style={{ borderRadius: radius.xl, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 2 }}>
+      <View style={{ borderRadius: radius.xl, backgroundColor: colors.surface, borderBottomWidth: 4, borderBottomColor: colors.edge, paddingHorizontal: 14, paddingVertical: 2 }}>
         {items.map((child, i) => (
           <View key={child.key ?? i} style={i < items.length - 1 ? { borderBottomWidth: 1, borderBottomColor: colors.border } : null}>
             {child}

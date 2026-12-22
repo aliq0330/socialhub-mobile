@@ -5,9 +5,9 @@ import { ScrollView } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { formatDate, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Badge, Button, Chip, IconBox, ListGroup, ListRow, LoadingState, Notice, Screen, Text } from '@/shared/components';
+import { Badge, Button, Chip, ListGroup, ListRow, LoadingState, Notice, Screen, Text } from '@/shared/components';
 
-import { gameCover } from '../components/Covers';
+import { GameThumb } from '../components/Covers';
 import type { HistoryEntry } from '../engine/types';
 import { useGameHistory, useKeepHistoryEntry } from '../hooks/gameQueries';
 import { gameName } from '../labels';
@@ -82,11 +82,10 @@ export function GameHistoryScreen() {
       {groups.map((g) => (
         <ListGroup key={g.key} title={g.title}>
           {g.rows.map((h) => {
-            const cover = gameCover(h.gameId, colors);
             return (
               <ListRow
                 key={h.sessionId}
-                leading={<IconBox icon={cover.icon} color={cover.color} />}
+                leading={<GameThumb gameId={h.gameId} size={48} />}
                 title={gameName(h.gameId)}
                 subtitle={`${when(h)} · ${t('games.history.players', { count: h.opponents.length + 1 })}`}
                 trailing={<Badge label={`${h.rank}.`} tone={h.rank === 1 ? 'live' : 'neutral'} />}

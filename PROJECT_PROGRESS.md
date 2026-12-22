@@ -1402,7 +1402,51 @@ Sahibin bildirimi (iPhone 14 Pro): iki oyun en düşük ayarda da kasıyor, oyun
 - **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` dosyaları **1934/1934** (üç parça halinde); çeviri denetimi 63/63; ESLint 0 hata; `check-migrations` geçti; `local_referee.sh` korebe 57/57, platform 38/38; iOS paketi çıktı (774 dosya, sınır 1000); derlenmiş sunucu + gerçek WebSocket'lerle 6 ve 9 maç aynı anda, beş denetim PASS. Masaüstü Chromium'da bilgisayara karşı oynandı: dikey 390x844 ve 360x640, yatay 844x390, gündüz ve gece, ebe ve kaçan, tahmin, son, sonuç, ayarlar.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, dokunuş hissi), canlı sunucuda gerçek oyuncular ve gerçek gecikme, sesler kulakla dinlenmedi, oturma hareketleri her mekânın her koltuğunda bakılmadı.
 
+## 10cz. TopTop / WePlay renk analizi (2026-12-22, dal `claude/jolly-ramanujan-lposox`, sahibin isteği: "toptop weplay çok renkli cafcaflı duruyor, görüntülerine bakarak sebebini çıkar, bizde ne yapılabilir")
+- **Yapılan:** iki uygulamanın App Store görselleri incelendi, bizim web derlemesiyle ölçülerek karşılaştırıldı. Sonuç ve öneriler: `docs/design/RENK-ANALIZI.md`. **Uygulama kodu değişmedi.**
+- **Ana sonuç:** kart renklerimiz daha doygun (0,73'e karşı 0,63) ama koyu (parlaklık 0,52'ye karşı 0,85) ve resimsiz. Oyunların çizimleri ve yazı tipleri zaten var, oyunlar sayfasında kullanılmıyor.
+- **Deneme:** oyun kartları mevcut çizimlerle parlak hâle getirildi, masaüstü Chromium'da görüldü, geri alındı (dalda yok).
+- **Doğrulanmadı:** rakip uygulamalar açılıp gezilmedi (yalnız mağaza görselleri); deneme telefonda görülmedi. Kod değişmediği için test çalıştırılmadı.
+- **Açık:** sahibin hangi önerilerin yapılacağını seçmesi.
+
+## 10da. Renkli tasarım mockup'ı (2026-12-22, dal `claude/jolly-ramanujan-lposox`, sahibin isteği: "hepsini bir tuvale mockup yaparak göster, premium bir iş istiyorum")
+- **Yapılan:** `docs/design/RENK-ANALIZI.md` içindeki 8 önerinin tamamı tek tuvalde, 16 panoda: https://claude.ai/artifact/D3B3JfbtyWBCbstHR4tR2z (yalnız sahibine açık). **Uygulama kodu değişmedi.**
+- **Panolar:** Oyunlar (koyu ve açık), oyun tanıtımı, rakipler bulundu, Kızma Birader maçı, Pişti anı, Kazandın, Ana sayfa, Ödüller, çerçeve mağazası, hediye, 21 oyunun kapakları, önce/sonra, maskot Limo, simgeler ve çerçeveler, renkler ve düğmeler.
+- **Çizimler:** 21 oyun kapağı, simgeler, 5 çerçeve, maskot ve Kızma Birader tahtası Blender'da kodla çizildi; avatarlar uygulamanın kendi iki avatarı ve kostümleri. Meshy kredisi harcanmadı. Kaynaklar: `docs/design/renkli-mockup/`.
+- **Ölçüm:** aynı sekiz oyunun kart alanında ortalama parlaklık 0,42 -> 0,68, doygunluk 0,65 -> 0,67 (önce/sonra panosu).
+- **Denenen:** ekranlar masaüstü Chromium'da tek tek görüldü; tuvalde tepki seçimi, zar, sonuca geçiş ve çerçeve seçimi çalıştı. Tuvalin kontrol aracı yüklenen görselleri gösteremedi, görselli hâl yalnız yerelde görüldü.
+- **Doğrulanmadı:** iPhone'da görülmedi; yazı karşıtlığı ölçülmedi; uygulamada performans denenmedi. Kod değişmediği için test çalıştırılmadı.
+- **Açık (sahibin kararı):** hangi ekranın önce yapılacağı; onaylanırsa RULES.md C.10 ("Canlı" zemin ve tek vurgu) güncellenmeli; maskot için RULES.md M (yalnız iki avatar) değişmeli. Coin fiyatları ve ödül miktarları örnektir.
+
+## 10db. Renkli tasarım uygulamada, 1. parça: mor zemin ve Oyunlar sayfası (2026-12-22, dal `claude/jolly-ramanujan-lposox`, sahibin isteği ve birleştirme onayı: "Oyunlar sayfasından başlayarak yavaş yavaş komple uygulamayı merge ede ede git", siyah zeminin mora dönmesi: "evet dönsün")
+- **Bütün uygulama:** siyah zemin derin mora (açık temada soluk lilaya) döndü; ışık üstten aşağı akar (`GlassBackdrop`). Dolgulu düğmeler, kartlar, listeler ve sayı kutuları kalınlaştı (üstte ışık, altta koyu kenar); ikincil düğme mor. Kural: RULES.md C.10 yenilendi, `docs/design/DESIGN_SYSTEM.md`.
+- **Oyunlar artık sekme:** alt çubuğun ortasında taşan büyük limon düğme. Keşfet sekme olmaktan çıktı, Ana sayfanın üstündeki pusuladan açılan sayfa oldu. Bütün sekmelerin adı yazar.
+- **Oyunlar sayfası:** 22 oyunun her birinin 3D resimli, kendi yazı tipli parlak kartı (Körebe'nin kapağı yeni çizildi); üstte yüzün, seviyen, jetonun; sıralama, görev, günlük ödül ve hediye kısayolları (bekleyen sayısı gerçek sunucu verisi, görev ve günlük ödül oldukları yerde açılır); kral ve büyücülü hızlı eşleşme kartı. "Popüler" etiketi yalnız sunucuya göre bu hafta en çok oynanan oyunda. Eski özelliklerin hepsi duruyor (davetler, odalar, kodla katılma, arama, geçmiş).
+- Oyundan "oyunlara dön" artık yeni bir sayfa yığmadan sekmeye döner (`router.dismissTo`).
+- **Resimler:** `assets/art/` (yaklaşık 0,6 MB, lisans satırları içinde; hepsi bu depoda çizildi, Meshy kredisi harcanmadı).
+- **Doğrulama:** `tsc` temiz; `npm test` dosyaları **1941/1941** (üç parça halinde; ilk çalıştırmada görünüm testi yeni renk grubunu tanımadığı için kaldı, test düzeltilip yeniden çalıştırıldı); ESLint 0 hata; `i18n:check` ve `check-migrations` geçti; metin karşıtlığı için yeni test (`colorful.test.ts`). Web derlemesinde 16 ekran iki temada, girişli hâl sahte bir yerel sunucuyla, oyun menüleri ayrıca Chromium'da görüldü.
+- **Etiket:** `WEB_TESTED`. **Doğrulanmadı:** iPhone'da hiçbir ekran görülmedi (cam çubuk iOS 26'da, yazı tiplerinin yüklenmesi, 22 kapakla kaydırma akıcılığı); deneysel "yerel iOS görünümü"nde sekme çubuğu.
+- **Açık:** 2. parça oyun tanıtımı ve maç ekranları, sonra Ana sayfa ve ödüller, çerçeveler ve hediyeler, kalan ekranlar. Maskot Limo için sahibin cevabı bekleniyor; o gelene kadar uygulamada yok.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (elli ikinci kayıt)
+- **Görev:** renkli tasarım uygulamada, 1. parça (bölüm 10db).
+- **Önemli dosyalar:** `src/core/theme/colors.ts`, `src/shared/components/{Button,Card,ListGroup,GlassBackdrop}.tsx`, `src/core/navigation/{AppTabBar.tsx,tabs.ts}`, `src/features/games/components/{Covers,GamesHeader}.tsx`, `src/core/art.ts`, `assets/art/`, `RULES.md` C.10.
+- **Son durum:** bkz. 10db; **telefonda denenmedi.**
+- **Açık:** sahibin iPhone'da bakması; Limo kararı; sonraki parçalar.
+
+- **Tarih:** 2026-12-22 (elli birinci kayıt)
+- **Görev:** renkli tasarım mockup'ı (bölüm 10da).
+- **Önemli dosyalar:** `docs/design/renkli-mockup/`, `docs/design/RENK-ANALIZI.md`.
+- **Son durum:** 16 panoluk tuval hazır; uygulama kodu değişmedi, sahibin seçimi bekleniyor.
+- **Açık:** önce hangi ekranın yapılacağı, maskot ve C.10 kural değişikliği.
+
+- **Tarih:** 2026-12-22 (ellinci kayıt)
+- **Görev:** TopTop / WePlay renk analizi (bölüm 10cz).
+- **Önemli dosyalar:** `docs/design/RENK-ANALIZI.md`.
+- **Son durum:** analiz ve öneri; kod değişmedi, sahibin seçimi bekleniyor.
+- **Açık:** hangi önerilerin yapılacağı.
+
 - **Tarih:** 2026-12-22 (kırk dokuzuncu kayıt)
 - **Görev:** Körebe oyunu ve bütün avatarlara yeni hareketler (bölüm 10cy).
 - **Önemli dosyalar:** `src/features/games/games/korebe/`, `src/features/games/kit/arena/{party,useParty,Joystick}`, `src/features/games/kit/stage/{Stage3D,warm}`, `assets/games/korebe/`, `assets/avatars/clips.glb`, `tools/{animations,games/korebe}/`, `supabase/migrations/20270101000000_games_wave6.sql`.

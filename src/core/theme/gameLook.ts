@@ -85,6 +85,11 @@ export function lookPalette(look: GameLook): ColorPalette {
     // Picture content (photos, tiles, covers of other games) and the avatar creator's own colours are nobody's look: they stay the app's.
     ...(look.isDark ? darkColors : lightColors),
     background: c.ground,
+    backdrop: [c.ground, c.ground, c.ground],
+    edge: withAlpha('#000000', look.isDark ? 0.32 : 0.14),
+    shine: withAlpha('#FFFFFF', look.isDark ? 0.14 : 0.3),
+    secondary: c.well,
+    onSecondary: c.ink,
     surface: c.surface,
     surfaceSecondary: c.well,
     surfaceRaised: c.raised,

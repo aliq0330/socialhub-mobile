@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { darkColors } from '../../../../core/theme/colors.ts';
 import { LOOK_RADIUS, contrast, dotted, lookPalette } from '../../../../core/theme/gameLook.ts';
 import { GAME_DEFINITIONS } from '../definitions.ts';
 import { GAME_LOOKS, gameLook } from '../looks.ts';
@@ -10,6 +11,11 @@ import { GAME_LOOKS, gameLook } from '../looks.ts';
 const ROOT = fileURLToPath(new URL('../../../../../', import.meta.url));
 
 describe('game looks', () => {
+  it('gives every game its own card on the games page', () => {
+    const tones = GAME_LOOKS.map((l) => darkColors.gameCards[l.id]);
+    GAME_LOOKS.forEach((l, i) => assert.ok(tones[i], `${l.id} has no card colours`));
+    assert.equal(new Set(tones.map((x) => x!.top)).size, tones.length);
+  });
   it('gives every game its own look: no game without one, no two alike', () => {
     for (const d of GAME_DEFINITIONS) assert.ok(gameLook(d.manifest.id), `${d.manifest.id} has no look`);
     for (const id of ['okey', 'nightfall']) assert.ok(gameLook(id), `${id} has no look`);
@@ -49,8 +55,9 @@ describe('game looks', () => {
   it('fills the whole palette and corner scale', () => {
     for (const look of GAME_LOOKS) {
       for (const [key, value] of Object.entries(lookPalette(look))) {
-        // Some roles are groups of colours (accents, covers, the Okey tiles).
-        for (const v of typeof value === 'object' ? Object.values(value) : [value]) assert.match(v as string, /^(#[0-9A-Fa-f]{6}|rgba\()/, `${look.id}.${key}`);
+        // Some roles are groups of colours (accents, covers, the Okey tiles), and the game cards are a group of such groups.
+        const flat = (x: unknown): unknown[] => (typeof x === 'object' && x !== null ? Object.values(x).flatMap(flat) : [x]);
+        for (const v of flat(value)) assert.match(v as string, /^(#[0-9A-Fa-f]{6}|rgba\()/, `${look.id}.${key}`);
       }
       assert.ok(LOOK_RADIUS[look.corners].button > 0);
       assert.ok(look.fontScale > 0.7 && look.fontScale < 1.3);

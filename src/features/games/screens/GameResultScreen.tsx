@@ -38,7 +38,7 @@ export function GameResultScreen({ sessionId }: { sessionId: string }) {
     <Screen
       footer={
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button label={t('games.results.toLobby')} variant="secondary" flex onPress={() => router.replace(ROUTES.games)} />
+          <Button label={t('games.results.toLobby')} variant="secondary" flex onPress={() => router.dismissTo(ROUTES.games)} />
           <Button label={t('games.results.playAgain')} flex onPress={() => router.push(multi ? ROUTES.gameMatch(entry.gameId) : ROUTES.gameNew(entry.gameId))} />
         </View>
       }
