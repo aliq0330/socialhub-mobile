@@ -1,5 +1,5 @@
 -- Referee games, wave 1 (docs/GAME-REFEREE.md): Battleship, Kızma Birader (ludo) and İsim Şehir (categories). Data only: the rules are the
--- TypeScript engines run by the game-referee Edge Function. Rollback: supabase/rollback/20261226000001_games_wave1.down.sql.
+-- TypeScript engines run by the game-referee Edge Function. Rollback: supabase/rollback/20261227000001_games_wave1.down.sql.
 
 insert into public.games (id, category, version, min_players, max_players, supports_teams, supports_spectators, estimated_minutes, icon, sort_order, manifest) values
   ('battleship', 'strategy', '1.0.0', 2, 2, false, true, 8, 'boat-outline', 60,

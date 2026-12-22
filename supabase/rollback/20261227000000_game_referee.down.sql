@@ -1,4 +1,4 @@
--- Rollback of 20261226000000_game_referee.sql. Referee games stop working (their matches are cancelled first); the other games are untouched.
+-- Rollback of 20261227000000_game_referee.sql. Referee games stop working (their matches are cancelled first); the other games are untouched.
 do $$
 declare x record;
 begin

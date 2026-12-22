@@ -1,4 +1,4 @@
-// Referee games (20261226000000_game_referee.sql, 20261226000001_games_wave1.sql, later waves) against a LOCAL throwaway Postgres with every migration applied.
+// Referee games (20261227000000_game_referee.sql, 20261227000001_games_wave1.sql, later waves) against a LOCAL throwaway Postgres with every migration applied.
 // Whole matches are played by independent users through the REAL Edge Function handler (supabase/functions/game-referee/handler.ts + bundle):
 // only the HTTP hop is replaced by psql. Not for production.
 // Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 ref && node supabase/verification/local_referee.mjs ref [game ... | platform]
@@ -62,7 +62,7 @@ const lit = (v) => (v === null || v === undefined ? 'null' : `$q$${typeof v === 
 const errCode = (err) => /ERROR:\s+(.*)/.exec(err)?.[1]?.trim() ?? null;
 
 console.log('== migrations');
-const NEW = ['20261226000000_game_referee.sql', ...readdirSync(`${ROOT}migrations`).filter((f) => /_games_wave\d+\.sql$/.test(f)).sort()];
+const NEW = ['20261227000000_game_referee.sql', ...readdirSync(`${ROOT}migrations`).filter((f) => /_games_wave\d+\.sql$/.test(f)).sort()];
 if (execFileSync('psql', [...ARGS, '-Atc', "select to_regclass('public.games') is null"]).toString().trim() === 't') {
   execFileSync('psql', [...ARGS, '-qc', "do $$ begin if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role bypassrls; end if; end $$"], { stdio: 'ignore' });
   for (const f of ['shim.sql', 'shim_realtime.sql', 'shim_chat.sql']) file(`${ROOT}verification/${f}`, 0); // the roles are shared by every database of the cluster

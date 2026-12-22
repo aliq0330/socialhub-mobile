@@ -50,6 +50,10 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
           <Path d={FINE_CHECKS} fill={c.onHeader} />
         </>
       );
+    case 'notebook':
+    case 'cross':
+    case 'fleet':
+      return <G opacity={0.22}><Art id={id} look={look} /></G>;
     case 'scope':
       return <G opacity={0.4}><Art id="scope" look={look} /></G>;
     default:

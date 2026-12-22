@@ -4,7 +4,7 @@
 --   * game_state() stays the only read. It returns the ready per-viewer view the engine wrote (state->'views'), never the engine's state.
 --   * referee_open / referee_commit are service-role only: a phone can neither read a match nor write a result.
 --   * Every commit checks the session version under a row lock; moves are idempotent by client action id.
--- Rollback: supabase/rollback/20261226000000_game_referee.down.sql.
+-- Rollback: supabase/rollback/20261227000000_game_referee.down.sql.
 
 insert into public.chat_limits (action, max_count, window_seconds, note) values
   ('game_tick', 40, 10, 'referee games: start / overdue-phase requests per player')
