@@ -130,7 +130,7 @@ export function CommentItem({ comment, post, threadAuthorId, onReply, onEdit }: 
         {problem ? <Notice tone="error" message={problem} /> : null}
       </View>
       <ActionMenu visible={menu} title={t('posts.comment.menuTitle')} actions={actions} onClose={() => setMenu(false)} />
-      {!comment.mine ? <ReportSheet visible={reporting} onClose={() => setReporting(false)} targetKind="comment" targetId={comment.id} targetName={name} /> : null}
+      {!comment.mine ? <ReportSheet visible={reporting} onClose={() => setReporting(false)} targetKind="comment" targetId={comment.id} /> : null}
     </View>
   );
 }

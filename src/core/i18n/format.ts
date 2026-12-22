@@ -34,7 +34,9 @@ export function formatDate(value: Date | string | number, style: DateStyle = 'lo
 }
 
 export function formatTime(value: Date | string | number, language?: Language, timeZone?: string): string {
-  return new Intl.DateTimeFormat(locale(language), { hour: 'numeric', minute: '2-digit', ...(timeZone ? { timeZone } : {}) }).format(new Date(value));
+  // Turkish writes the clock with two digits (09:00); some engines drop the leading zero for `numeric`
+  const hour = (language ?? getActiveLanguage()) === 'tr' ? '2-digit' : 'numeric';
+  return new Intl.DateTimeFormat(locale(language), { hour, minute: '2-digit', ...(timeZone ? { timeZone } : {}) }).format(new Date(value));
 }
 
 /** "Today", "Yesterday", the weekday within a week, else the day and month. */
@@ -94,7 +96,7 @@ export function formatRelative(iso: string | number | Date, now: number = Date.n
   const past = seconds <= 0;
   const lang = language ?? getActiveLanguage();
   if (abs < 45) return translateIn(lang, 'common.time.justNow');
-  const [unit, count] = abs < 3600 ? (['minutes', Math.round(abs / 60)] as const) : abs < 86_400 ? (['hours', Math.round(abs / 3600)] as const) : (['days', Math.round(abs / 86_400)] as const);
+  const [unit, count] = abs < 3600 ? (['minutes', Math.round(abs / 60)] as const) : abs < 86_400 ? (['hours', Math.round(abs / 3600)] as const) : abs < 60 * 86_400 ? (['days', Math.round(abs / 86_400)] as const) : (['months', Math.round(abs / (30.44 * 86_400))] as const);
   return translateIn(lang, `common.time.${past ? 'ago' : 'in'}.${unit}`, { count });
 }
 

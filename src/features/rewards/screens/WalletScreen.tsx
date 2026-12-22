@@ -69,7 +69,7 @@ export function WalletScreen() {
           {entries.map((e) => (
             <ListRow
               key={e.id}
-              icon={ICONS[e.type]}
+              icon={e.type === 'game_reward' && e.gameId === 'trivia' ? 'smile' : ICONS[e.type]}
               title={title(e)}
               subtitle={dayLabel(e.createdAt)}
               trailing={

@@ -128,6 +128,8 @@ export default {
       hours_other: '{{count}} saat önce',
       minutes_one: '{{count}} dk önce',
       minutes_other: '{{count}} dk önce',
+      months_one: '{{count}} ay önce',
+      months_other: '{{count}} ay önce',
     },
     in: {
       days_one: '{{count}} gün sonra',
@@ -136,6 +138,8 @@ export default {
       hours_other: '{{count}} saat sonra',
       minutes_one: '{{count}} dk sonra',
       minutes_other: '{{count}} dk sonra',
+      months_one: '{{count}} ay içinde',
+      months_other: '{{count}} ay içinde',
     },
     justNow: 'Az önce',
     today: 'Bugün',

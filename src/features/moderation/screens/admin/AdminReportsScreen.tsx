@@ -36,7 +36,7 @@ function Queue() {
             <ListRow
               key={r.id}
               icon="flag"
-              title={t('moderation.myReports.title', { kind: labels.reason(r.reasonId) })}
+              title={t('moderation.myReports.title', { kind: labels.reasonShort(r.reasonId) })}
               subtitle={[r.targetUser ? personLabel(r.targetUser) : null, labels.kind(r.targetKind), r.reportsOnTarget > 1 ? t('moderation.admin.reports.onTarget', { count: r.reportsOnTarget }) : null, formatDayLabel(r.createdAt)].filter(Boolean).join(' · ')}
               trailing={<Badge label={labels.status(r.status)} tone={statusTone(r.status)} />}
               chevron={false}

@@ -131,7 +131,7 @@ function Detail({ role, reportId }: { role: StaffRole; reportId: string }) {
     <Screen gap={12} footer={footer} refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         <Badge label={labels.status(r.status)} tone={statusTone(r.status)} />
-        <Badge label={labels.reason(r.reasonId)} />
+        <Badge label={labels.reasonShort(r.reasonId)} />
         <Badge label={labels.kind(r.targetKind)} />
       </View>
       <ListGroup>

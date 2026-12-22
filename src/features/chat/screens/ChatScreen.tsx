@@ -30,7 +30,7 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
   const title = data.title ?? other?.displayName ?? other?.username ?? t('messages.room.title');
   const place = other ? places[other.userId] : undefined;
   const online = other ? friends.data?.find((f) => f.userId === other.userId)?.online === true : false;
-  const status = isGroup ? t('messages.room.members', { count: data.members.length }) : [place?.venueName, online ? t('messages.room.online') : null].filter(Boolean).join(' · ');
+  const status = isGroup ? t('messages.room.members', { count: data.members.length }) : [place?.here, online ? t('messages.room.online') : null].filter(Boolean).join(' · ');
 
   return (
     <>

@@ -71,7 +71,7 @@ export default {
     racing_collection_garage: 'Tam garaj',
     trivia_title_scholar: 'Âlim',
     trivia_title_master: 'Bilgi ustası',
-    trivia_badge_winner: 'Bilgi yarışı galibi rozeti',
+    trivia_badge_winner: 'Bil Bakalım galibi rozeti',
     memory_title_sharp: 'Keskin zihin',
     memory_title_master: 'Hafıza ustası',
     memory_badge_winner: 'Hafıza galibi rozeti',
@@ -116,11 +116,12 @@ export default {
   },
   scopes: {
     global: 'SocialHub (tüm oyunlar)',
-    racing: 'SocialHub Racing',
-    trivia: 'Bilgi Yarışı',
+    racing: 'Racing',
+    trivia: 'Bil Bakalım',
     word_chain: 'Kelime Zinciri',
     memory: 'Hafıza',
     subway: 'Metro Koşusu',
+    okey: 'Okey',
   },
   slots: {
     vehicle: 'Arabalar',
@@ -256,7 +257,7 @@ export default {
     type: {
       game_reward: 'Oyun ödülü',
       mission_reward: 'Görev ödülü',
-      daily_login: 'Günlük giriş',
+      daily_login: 'Günlük ödül',
       achievement_reward: 'Başarım ödülü',
       store_purchase: 'Mağaza alışverişi',
       gift: 'Hediye',

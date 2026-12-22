@@ -59,7 +59,7 @@ export function ProfileSafetySection({ userId, username, isMine }: { userId: str
         </View>
       ) : null}
       {setMuted.isError ? <Notice tone="error" message={setMuted.error.message} /> : null}
-      <ReportSheet visible={reporting} onClose={() => setReporting(false)} targetKind="user" targetId={userId} targetName={username} />
+      <ReportSheet visible={reporting} onClose={() => setReporting(false)} targetKind="user" targetId={userId} />
     </View>
   );
 }

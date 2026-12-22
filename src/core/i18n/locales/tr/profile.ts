@@ -1,6 +1,6 @@
 export default {
   editProfileScreen: {
-    bio: 'Biyografi',
+    bio: 'Hakkında',
     changesKeptMemorySessionOnly: 'Değişiklikler yalnızca bu oturum için bellekte tutulur. Hiçbir hesaba kaydedilmez.',
     profileCouldSaved: 'Profil kaydedilemedi.',
     signAgainLoadProfile: 'Profilinizi yüklemek için tekrar giriş yapın.',

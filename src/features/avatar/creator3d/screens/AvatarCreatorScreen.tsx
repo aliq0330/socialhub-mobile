@@ -113,6 +113,7 @@ export function AvatarCreatorScreen() {
   const viewport = useRef<CreatorViewportHandle>(null);
   // a first-time visitor starts by choosing the man or the woman; afterwards the wardrobe opens first
   const [tab, setTab] = useState<PanelTab>(required ? 'body' : 'clothes');
+  const [shoes, setShoes] = useState(false);
 
   // the required first-time creator cannot be left (Android back, any other route change) until saved, unless 3D failed
   usePreventRemove(required && !done && status !== 'error', () => {});
@@ -188,7 +189,7 @@ export function AvatarCreatorScreen() {
     <View style={styles.root}>
       <View style={[styles.stage, { height: stageHeight }]}>
         <Backdrop inner={theme.colors.stage[0]} outer={theme.colors.stage[1]} />
-        <CreatorViewport key={viewportKey} ref={viewport} config={config} clip={avatarClip(config)} background={null} floor={false} onStatus={onStatus} />
+        <CreatorViewport key={viewportKey} ref={viewport} config={config} clip={avatarClip(config)} background={null} floor={false} frame={tab === 'clothes' && shoes ? 'full' : 'stage'} onStatus={onStatus} />
         {status !== 'ready' ? (
           <View style={styles.centre} pointerEvents={status === 'error' ? 'auto' : 'none'}>
             {status === 'loading' ? <ActivityIndicator color={theme.colors.primary} /> : null}
@@ -221,7 +222,7 @@ export function AvatarCreatorScreen() {
               </Text>
             </View>
           ) : null}
-          <AvatarChoicePanel
+          <AvatarChoicePanel onShoes={setShoes}
             config={config}
             onChange={setConfig}
             tab={tab}

@@ -28,7 +28,7 @@ export function RoomInviteCard({ roomId, gameId: venueId }: ChatMessageCardProps
             {t('multiplayer.roomInvite.title', { venue })}
           </Text>
           <Text variant="caption" tone="secondary" numberOfLines={1} style={{ fontSize: 11 }}>
-            {room ? t('multiplayer.roomInvite.people', { current: room.members, capacity: room.capacity }) : rooms.isSuccess ? t('multiplayer.roomInvite.closed') : venue}
+            {room && room.capacity !== undefined ? t('multiplayer.roomInvite.people', { current: room.members, capacity: room.capacity }) : rooms.isSuccess ? t('multiplayer.roomInvite.closed') : venue}
           </Text>
         </View>
         <Button label={t('multiplayer.roomInvite.join')} compact disabled={rooms.isSuccess && !room} onPress={() => router.push(ROUTES.worldJoin(roomId))} />

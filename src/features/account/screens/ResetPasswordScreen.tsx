@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { Button, Notice, TextField, type TextFieldHandle } from '@/shared/components';
+import { Button, Icon, Notice, TextField, type TextFieldHandle } from '@/shared/components';
 
 import { AuthLayout } from '../components/AuthLayout';
 import { authController } from '../services';
@@ -19,6 +19,8 @@ export function ResetPasswordScreen() {
 
   const passwordError = submitted ? validatePassword(password) : null;
   const confirmError = submitted && confirm !== password ? t('auth.resetPasswordScreen.passwordsDoMatch') : null;
+
+  const matches = confirm === password && !validatePassword(password);
 
   const submit = async () => {
     setSubmitted(true);
@@ -52,6 +54,7 @@ export function ResetPasswordScreen() {
         icon="lock"
         success={confirm.length > 0 && confirm === password && !validatePassword(password) ? '' : null}
         inputRef={confirmRef}
+        trailing={matches ? <Icon name="check" size={18} tone="success" /> : undefined}
         value={confirm}
         onChangeText={setConfirm}
         secure

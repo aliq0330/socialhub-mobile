@@ -12,7 +12,7 @@ import { RewardsCenterScreen as RewardsCenterScreenBase } from './screens/Reward
 import { ShowcaseScreen as ShowcaseScreenBase } from './screens/ShowcaseScreen';
 import { WalletScreen as WalletScreenBase } from './screens/WalletScreen';
 
-const publicProfileSection: PublicProfileSection = { id: 'rewards.public', order: 25, component: withSectionGate(manifest.id, PublicEconomySection) };
+const publicProfileSection: PublicProfileSection = { id: 'rewards.public', order: 60, component: withSectionGate(manifest.id, PublicEconomySection) };
 
 export const rewardsModule: FeatureModule = {
   manifest,

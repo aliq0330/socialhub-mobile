@@ -26,13 +26,14 @@ export default {
   },
   hero: {
     enter: 'Go in',
-    oneFriend: '{{name}} is inside',
-    twoFriends: '{{first}} and {{second}} are inside',
-    manyFriends: '{{name}} and {{count}} friends are inside',
+    oneFriend: '{{name}} is {{spot}}',
+    twoFriends: '{{first}} and {{second}} are {{spot}}',
+    manyFriends: '{{name}} and {{count}} of your friends are {{spot}}',
     inside: '{{count}} inside',
     next: 'Next place',
     inviteFriends: 'Call friends',
     roomName: '{{name}} · {{venue}}',
+    somewhere: 'inside',
   },
   friends: {
     title: 'Friends online',

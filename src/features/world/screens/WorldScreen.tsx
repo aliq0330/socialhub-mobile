@@ -428,7 +428,6 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           targetKind="room_participant"
           targetId={reporting?.userId ?? ''}
           contextId={active.room.id}
-          targetName={reporting?.displayName}
         />
       ) : null}
       <RoomSettingsSheet

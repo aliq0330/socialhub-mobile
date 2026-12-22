@@ -474,5 +474,6 @@ export default {
   presence: {
     nowAt: 'Şu an: {{venue}}',
     join: 'Yanına git',
+    nowHere: 'Şu an {{here}}',
   },
 } as const;

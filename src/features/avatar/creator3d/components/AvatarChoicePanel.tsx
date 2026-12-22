@@ -46,6 +46,8 @@ interface Props {
   onChange: (next: AvatarCreatorConfig) => void;
   tab: PanelTab;
   onTabChange: (tab: PanelTab) => void;
+  /** The shoe slot is open (the stage then shows the feet). */
+  onShoes?: (on: boolean) => void;
   /** The creator shows the face up close (`true`) while the face is being set, the whole body otherwise. */
   onFocusFace?: (on: boolean) => void;
   name: string;
@@ -72,7 +74,7 @@ function Tile({ label, colour, selected, onPress }: { label: string; colour: str
  * mouth, shape, colours), the clothes (only garments made for that body are offered; the wings fit both) and the animation
  * that plays on the profile page.
  */
-export function AvatarChoicePanel({ config, onChange, tab, onTabChange, onFocusFace, name, onNameChange, characterExtra }: Props) {
+export function AvatarChoicePanel({ config, onChange, tab, onTabChange, onFocusFace, name, onNameChange, characterExtra, onShoes }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -142,7 +144,7 @@ export function AvatarChoicePanel({ config, onChange, tab, onTabChange, onFocusF
         <View style={styles.root}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
             {[...CLOTH_SLOTS.map((s) => ({ id: s as ClothTab, label: clothSlotLabel(s) })), { id: 'wings' as ClothTab, label: t('avatarCreator.ui.chooseWings') }].map((o) => (
-              <Chip key={o.id} label={o.label} selected={slot === o.id} onPress={() => setSlot(o.id)} />
+              <Chip key={o.id} label={o.label} selected={slot === o.id} onPress={() => { setSlot(o.id); onShoes?.(o.id === 'shoes'); }} />
             ))}
           </ScrollView>
           <View style={styles.tiles}>

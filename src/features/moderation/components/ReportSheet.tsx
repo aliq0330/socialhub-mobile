@@ -19,15 +19,13 @@ export interface ReportSheetProps {
   contextId?: string;
   /** Other messages of the same conversation to keep as evidence (at most 5). */
   evidenceIds?: readonly string[];
-  /** Who or what is reported, for the sheet title ("Report Ayşe"). */
-  targetName?: string;
 }
 
 /**
  * The one report form for every target kind. The reasons come from the server for that kind; the server checks that the reporter can see
  * the target, finds its owner itself and keeps a snapshot as evidence, so a deleted message can still be reviewed.
  */
-export function ReportSheet({ visible, onClose, targetKind, targetId, contextId, evidenceIds, targetName }: ReportSheetProps) {
+export function ReportSheet({ visible, onClose, targetKind, targetId, contextId, evidenceIds }: ReportSheetProps) {
   const t = useT();
   const labels = useModerationLabels();
   const { colors } = useTheme();
@@ -47,7 +45,7 @@ export function ReportSheet({ visible, onClose, targetKind, targetId, contextId,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
-  const title = targetName ? t('moderation.report.titleNamed', { name: targetName }) : t('moderation.report.title');
+  const title = t('moderation.report.title');
   const done = submit.data;
 
   let body;

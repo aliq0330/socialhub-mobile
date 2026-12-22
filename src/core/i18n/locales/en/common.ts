@@ -128,6 +128,8 @@ export default {
       hours_other: '{{count}} hr. ago',
       minutes_one: '{{count}} min. ago',
       minutes_other: '{{count}} min. ago',
+      months_one: '{{count}} mo. ago',
+      months_other: '{{count}} mo. ago',
     },
     in: {
       days_one: 'in {{count}} day',
@@ -136,6 +138,8 @@ export default {
       hours_other: 'in {{count}} hr.',
       minutes_one: 'in {{count}} min.',
       minutes_other: 'in {{count}} min.',
+      months_one: 'in {{count}} mo.',
+      months_other: 'in {{count}} mo.',
     },
     justNow: 'Just now',
     today: 'Today',

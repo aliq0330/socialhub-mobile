@@ -11,7 +11,7 @@ const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   content: { paddingBottom: t.spacing.xxxl },
   /** The name starts a little way up the fade of the hero above it. */
-  body: { paddingHorizontal: t.layout.screenPadding, marginTop: -30, gap: 12 },
+  body: { paddingHorizontal: t.layout.screenPadding, marginTop: -18, gap: 12 },
 });
 
 /**

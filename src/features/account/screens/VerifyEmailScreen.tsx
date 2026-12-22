@@ -34,7 +34,7 @@ export function VerifyEmailScreen() {
 
   return (
     <AuthLayout backTo="/sign-up" gap={12}>
-      <View style={{ paddingTop: 20 }}>
+      <View style={{ paddingTop: 52 }}>
         <EmptyState
           icon="mail"
           title={t('auth.verifyEmailScreen.checkTitle')}

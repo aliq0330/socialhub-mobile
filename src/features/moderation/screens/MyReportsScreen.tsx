@@ -1,4 +1,4 @@
-import { formatDate, useT } from '@/core/i18n';
+import { formatDayLabel, useT } from '@/core/i18n';
 import { Badge, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Screen, type BadgeTone } from '@/shared/components';
 
 import { LiveOnly, MoreButton } from '../components/Bits';
@@ -31,7 +31,7 @@ function Body() {
               key={r.id}
               icon="flag"
               title={t('moderation.myReports.title', { kind: labels.kind(r.targetKind) })}
-              subtitle={`${formatDate(r.createdAt, 'dayMonth')} · ${labels.reason(r.reasonId)}`}
+              subtitle={`${formatDayLabel(r.createdAt)} · ${labels.reasonShort(r.reasonId)}`}
               trailing={<Badge label={t(`moderation.myReports.state.${state.key}`)} tone={state.tone} />}
             />
           );

@@ -34,8 +34,7 @@ function Appeals() {
             </View>
             {a.status !== 'pending' ? <Badge label={t(`moderation.appeal.status.${a.status}`)} tone={a.status === 'approved' ? 'live' : 'neutral'} /> : null}
           </View>
-          <Text variant="body" selectable style={{ fontSize: 13, lineHeight: 19, marginTop: 6 }}>{a.body}</Text>
-          <Text variant="caption" tone="muted" style={{ marginTop: 4, marginBottom: 12 }}>{t('moderation.accountStatus.reason', { reason: a.restriction.reason })}</Text>
+          <Text variant="body" selectable style={{ fontSize: 13, lineHeight: 19, marginTop: 14, marginBottom: 12 }}>{a.body}</Text>
           {a.decision ? <Notice tone="info" title={t('moderation.admin.appeals.decision')} message={a.decision} /> : null}
           {a.status === 'pending' ? (
             <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -49,7 +48,7 @@ function Appeals() {
       <TextPrompt
         visible={deciding !== null}
         title={deciding?.approve ? t('moderation.admin.appeals.approveTitle') : t('moderation.admin.appeals.rejectTitle')}
-        message={deciding?.approve ? t('moderation.admin.appeals.approveHint') : t('moderation.admin.appeals.rejectHint')}
+        message={deciding ? `${t('moderation.accountStatus.reason', { reason: deciding.appeal.restriction.reason })}\n${t(deciding.approve ? 'moderation.admin.appeals.approveHint' : 'moderation.admin.appeals.rejectHint')}` : undefined}
         label={t('moderation.admin.appeals.decision')}
         confirmLabel={t('moderation.common.confirm')}
         min={3}

@@ -118,8 +118,8 @@ export function EditProfileScreen() {
       <TextField
         label={t('common.shared.username')}
         inputRef={usernameRef}
-        value={username}
-        onChangeText={setUsername}
+        value={`@${username}`}
+        onChangeText={(v) => setUsername(v.replace(/^@+/, ''))}
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={21}

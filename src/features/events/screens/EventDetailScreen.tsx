@@ -204,7 +204,7 @@ export function EventDetailScreen({ eventId }: { eventId: string }) {
           ) : null}
 
           {canEdit(event, me) ? <Button label={t('events.detail.edit')} icon="pen" variant="ghost" onPress={() => router.push(ROUTES.eventEdit(event.id))} /> : null}
-          {!host ? <ReportButton targetKind="event" targetId={event.id} targetName={event.title} /> : null}
+          {!host ? <ReportButton targetKind="event" targetId={event.id} /> : null}
 
           {host ? (
             <Card>

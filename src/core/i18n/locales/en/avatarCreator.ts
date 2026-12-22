@@ -29,7 +29,7 @@ export default {
     chooseWings: "Wings",
     clothesNone: "None",
     noClothes: "There are no clothes for this character yet.",
-    chooseAnimation: "Animation",
+    chooseAnimation: 'Motion',
     animationHint: "The animation you pick plays on your avatar on your profile page.",
     fixedNote: "Height and body are fixed for each character; the face can be adjusted below.",
     viewFace: "Face",
@@ -40,6 +40,7 @@ export default {
     lipColor: "Lip colour",
     heightCm: '{{cm}} cm · {{note}}',
     fixedBodyNote: 'Height and body are fixed. Face settings are on their own tab.',
+    moreEyeColors: 'More eye colours',
   },
   profile: {
     interrupted: "The 3D creator closed the app while it was loading (last stage: {{stage}}). It was not opened automatically this time; you can open it from here. Please tell the developer this stage name.",
@@ -61,9 +62,9 @@ export default {
     hair: "Hair",
   },
   cloth: {
-    female_top_beige_knit: "Beige knit top",
-    male_sweater_taupe_knit: "Taupe knit sweater",
-    female_top_navy_puffer_coat: "Navy puffer coat",
+    female_top_beige_knit: 'Beige knit',
+    male_sweater_taupe_knit: 'Taupe knit',
+    female_top_navy_puffer_coat: 'Puffer coat',
   },
   wing: {
     celestial: "Celestial wings",

@@ -29,7 +29,7 @@ export default {
     chooseWings: "Kanat",
     clothesNone: "Yok",
     noClothes: "Bu karakter için henüz kıyafet yok.",
-    chooseAnimation: "Animasyon",
+    chooseAnimation: 'Hareket',
     animationHint: "Seçtiğin animasyon, profil sayfanda avatarında oynar.",
     fixedNote: "Boy ve vücut her karakter için sabittir; yüzü aşağıdan ayarlayabilirsiniz.",
     viewFace: "Yüz",
@@ -40,6 +40,7 @@ export default {
     lipColor: "Dudak rengi",
     heightCm: '{{cm}} cm · {{note}}',
     fixedBodyNote: 'Boy ve vücut sabittir. Yüz ayarları ayrı sekmede.',
+    moreEyeColors: 'Diğer göz renkleri',
   },
   profile: {
     interrupted: "3D oluşturucu yüklenirken uygulama kapandı (son aşama: {{stage}}). Bu sefer kendiliğinden açılmadı; buradan açabilirsiniz. Lütfen bu aşama adını geliştiriciye iletin.",
@@ -61,9 +62,9 @@ export default {
     hair: "Saç",
   },
   cloth: {
-    female_top_beige_knit: "Bej örgü üst",
-    male_sweater_taupe_knit: "Vizon örgü kazak",
-    female_top_navy_puffer_coat: "Lacivert puf mont",
+    female_top_beige_knit: 'Bej triko',
+    male_sweater_taupe_knit: 'Vizon triko',
+    female_top_navy_puffer_coat: 'Puf mont',
   },
   wing: {
     celestial: "Göksel kanatlar",

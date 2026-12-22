@@ -62,7 +62,7 @@ export function PublicProfileScreen({ username }: { username: string }) {
         >
           {inArea('hero')}
         </ProfileHero>
-        <View style={{ paddingHorizontal: 16, marginTop: -30, gap: 12 }}>
+        <View style={{ paddingHorizontal: 16, marginTop: -18, gap: 12 }}>
           <View style={{ gap: 4 }}>
             <Text variant="title" accessibilityRole="header" numberOfLines={2} style={{ letterSpacing: -1.4 }}>
               {name}

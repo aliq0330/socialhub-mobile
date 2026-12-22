@@ -105,10 +105,11 @@ export function FacePanel({ config, onChange, onFocusFace }: Props) {
         ))}
       </ScrollView>
       <View style={styles.sliders}>{first.map(slider)}</View>
-      {group === 'eyes' ? <Swatches title={t('avatarCreator.ui.eyeColor')} ids={EYE_COLOR_IDS} colours={EYE_COLORS} label={eyeColorLabel} value={config.eyeColor ?? null} onPick={setEye} /> : null}
+      {group === 'eyes' ? <Swatches title={t('avatarCreator.ui.eyeColor')} ids={EYE_COLOR_IDS.slice(0, 6)} colours={EYE_COLORS} label={eyeColorLabel} value={config.eyeColor ?? null} onPick={setEye} /> : null}
       {group === 'brows' ? <Swatches title={t('avatarCreator.ui.browColor')} ids={BROW_COLOR_IDS} colours={BROW_COLORS} label={browColorLabel} value={config.browColor ?? null} onPick={setBrow} /> : null}
       {group === 'mouth' ? <Swatches title={t('avatarCreator.ui.lipColor')} ids={LIP_COLOR_IDS} colours={LIP_COLORS} label={lipColorLabel} value={config.lipColor ?? null} onPick={setLip} /> : null}
       {rest.length > 0 ? <View style={styles.sliders}>{rest.map(slider)}</View> : null}
+      {group === 'eyes' ? <Swatches title={t('avatarCreator.ui.moreEyeColors')} ids={EYE_COLOR_IDS.slice(6)} colours={EYE_COLORS} label={eyeColorLabel} value={config.eyeColor ?? null} onPick={setEye} /> : null}
       {changed ? <Button label={t('avatarCreator.ui.faceReset')} compact variant="ghost" onPress={reset} /> : null}
     </View>
   );

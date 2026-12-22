@@ -67,6 +67,8 @@ export function GameItemsScreen({ scope: initial }: { scope: string }) {
       if (can === 'level') return { label: t('rewards.economy.levelValue', { level: rule.minLevel }), primary: false, run: look };
       return { label: t('rewards.rewardsSection.coins', { coins: formatNumber(rule.price) }), primary: can === 'ok', run: can === 'ok' ? () => purchase(item.id) : look };
     }
+    const level = item.rules.find((r) => r.kind === 'level' && !r.met)?.level;
+    if (level) return { label: t('rewards.economy.levelValue', { level }), primary: false, run: look };
     return { label: t('rewards.economy.locked'), primary: false, run: look };
   };
 

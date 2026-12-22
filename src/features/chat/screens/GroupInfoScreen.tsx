@@ -240,7 +240,7 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
       </Sheet>
 
       <ActionMenu visible={member !== null} title={member ? (member.displayName ?? member.username) : undefined} actions={member ? memberActions(member) : []} onClose={() => setMember(null)} />
-      <ReportSheet visible={sheet === 'report'} onClose={() => setSheet(null)} targetKind="conversation" targetId={conversationId} targetName={name} />
+      <ReportSheet visible={sheet === 'report'} onClose={() => setSheet(null)} targetKind="conversation" targetId={conversationId} />
     </Screen>
   );
 }

@@ -116,11 +116,12 @@ export default {
   },
   scopes: {
     global: 'SocialHub (all games)',
-    racing: 'SocialHub Racing',
+    racing: 'Racing',
     trivia: 'Trivia',
     word_chain: 'Word chain',
     memory: 'Memory',
     subway: 'Subway run',
+    okey: 'Okey',
   },
   slots: {
     vehicle: 'Cars',
@@ -256,7 +257,7 @@ export default {
     type: {
       game_reward: 'Game reward',
       mission_reward: 'Mission reward',
-      daily_login: 'Daily login',
+      daily_login: 'Daily reward',
       achievement_reward: 'Achievement reward',
       store_purchase: 'Store purchase',
       gift: 'Gift',

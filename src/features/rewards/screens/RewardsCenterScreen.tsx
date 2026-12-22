@@ -140,7 +140,7 @@ export function RewardsCenterScreen() {
       <DailyRow />
       <View style={styles.row}>
         <Button flex height={52} variant="secondary" icon="coin" label={t('rewards.wallet.title')} onPress={() => router.push(ROUTES.rewardsWallet as never)} />
-        <Button flex height={52} variant="secondary" icon="gift" label={t('rewards.center.store')} onPress={() => router.push(ROUTES.rewardsItems('global') as never)} />
+        <Button flex height={52} variant="secondary" icon="gift" label={t('rewards.center.store')} onPress={() => router.push(ROUTES.rewardsItems(d.games.find((g) => g !== 'global') ?? 'global') as never)} />
       </View>
       <View style={styles.row}>
         <Button flex height={52} variant="secondary" icon="trophy" label={t('rewards.showcase.title')} onPress={() => router.push(ROUTES.rewardsShowcase as never)} />

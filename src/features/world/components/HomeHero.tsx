@@ -5,7 +5,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
-import { useT } from '@/core/i18n';
+import { useTDynamic, useT } from '@/core/i18n';
 import { useTabBarSpace } from '@/core/navigation/useTabBarSpace';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { venueHeroArt } from '@/core/venueArt';
@@ -39,6 +39,7 @@ const createStyles = (t: Theme) => ({
  */
 export function HomeHero() {
   const t = useT();
+  const td = useTDynamic();
   const styles = useStyles(createStyles);
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
@@ -60,14 +61,16 @@ export function HomeHero() {
   const friends = here?.friends ?? [];
 
   const names = friends.map((f) => f.name.split(/\s+/)[0] ?? f.name);
+  // where in the venue they are ("on the dance floor")
+  const spot = td(`venues.types.${venueId}.spot`, t('home.hero.somewhere'));
   const who =
     names.length === 0
       ? def.description
       : names.length === 1
-        ? t('home.hero.oneFriend', { name: names[0]! })
+        ? t('home.hero.oneFriend', { name: names[0]!, spot })
         : names.length === 2
-          ? t('home.hero.twoFriends', { first: names[0]!, second: names[1]! })
-          : t('home.hero.manyFriends', { name: names[0]!, count: names.length - 1 });
+          ? t('home.hero.twoFriends', { first: names[0]!, second: names[1]!, spot })
+          : t('home.hero.manyFriends', { name: names[0]!, count: names.length - 1, spot });
 
   const enter = async () => {
     setBusy(true);

@@ -74,7 +74,7 @@ export function RoomChat({ roomId }: { roomId: string }) {
         </View>
         <IconButton icon="send" variant="solid" size={54} label={t('games.chat.send')} busy={busy} disabled={draft.trim().length === 0} onPress={() => void send()} />
       </View>
-      {report ? <ReportSheet visible onClose={() => setReport(null)} targetKind="user" targetId={report.userId} targetName={personName(report.user)} /> : null}
+      {report ? <ReportSheet visible onClose={() => setReport(null)} targetKind="user" targetId={report.userId} /> : null}
     </View>
   );
 }

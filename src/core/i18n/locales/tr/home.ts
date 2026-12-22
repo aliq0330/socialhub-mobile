@@ -26,13 +26,14 @@ export default {
   },
   hero: {
     enter: 'İçeri gir',
-    oneFriend: '{{name}} içeride',
-    twoFriends: '{{first}} ve {{second}} içeride',
-    manyFriends: '{{name}} ve {{count}} arkadaşın içeride',
+    oneFriend: '{{name}} {{spot}}',
+    twoFriends: '{{first}} ve {{second}} {{spot}}',
+    manyFriends: '{{name}} ve {{count}} arkadaşın {{spot}}',
     inside: '{{count}} kişi içeride',
     next: 'Sonraki mekân',
     inviteFriends: 'Arkadaş çağır',
     roomName: '{{name}} · {{venue}}',
+    somewhere: 'içeride',
   },
   friends: {
     title: 'Çevrimiçi arkadaşlar',

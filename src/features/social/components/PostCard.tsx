@@ -239,7 +239,7 @@ export function PostCard({ post, detail = false, variant = 'card', place: contex
           onSave={(body) => edit.mutate({ id: post.id, body }, { onSuccess: () => setEditing(false) })}
         />
       ) : (
-        <ReportSheet visible={reporting} onClose={() => setReporting(false)} targetKind="post" targetId={post.id} targetName={name} contextId={post.community?.id} />
+        <ReportSheet visible={reporting} onClose={() => setReporting(false)} targetKind="post" targetId={post.id} contextId={post.community?.id} />
       )}
     </>
   );

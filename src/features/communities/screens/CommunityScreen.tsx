@@ -194,7 +194,7 @@ export function CommunityScreen({ communityId }: { communityId: string }) {
                       </>
                     ) : null}
                   </View>
-                  {role !== 'owner' && !isDemoCommunities ? <ReportButton targetKind="community" targetId={c.id} targetName={c.name} /> : null}
+                  {role !== 'owner' && !isDemoCommunities ? <ReportButton targetKind="community" targetId={c.id} /> : null}
                   {active && role !== 'owner' ? <Button label={t('communities.detail.leave')} variant="danger" fullWidth loading={busy} onPress={confirmLeave} /> : null}
                 </View>
               )}

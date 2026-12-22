@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { useT } from '@/core/i18n';
+import { useT, useTDynamic } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { useProfileStats, type PublicProfileSectionProps } from '@/features/account/public';
 import { useVenueTypes } from '@/features/venues';
@@ -17,6 +17,7 @@ export function PresenceSection({ userId, isMine }: PublicProfileSectionProps) {
   const t = useT();
   const { colors } = useTheme();
   const stats = useProfileStats(userId).data;
+  const td = useTDynamic();
   const types = useVenueTypes();
   const { services } = useWorldContext();
   const setJoined = useWorldSessionStore((s) => s.setJoined);
@@ -25,6 +26,8 @@ export function PresenceSection({ userId, isMine }: PublicProfileSectionProps) {
   const roomId = stats?.roomId;
   if (isMine || !stats?.venueId || !roomId) return null;
   const venue = types.find((v) => v.definition.id === stats.venueId)?.definition.name ?? stats.venueId;
+  // "at the beach" where the venue has its own wording, else the name after a colon
+  const here = td(`venues.types.${stats.venueId}.here`, '');
 
   const go = async () => {
     setBusy(true);
@@ -42,7 +45,7 @@ export function PresenceSection({ userId, isMine }: PublicProfileSectionProps) {
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.success }} />
           <Text variant="captionStrong" style={{ flex: 1, fontSize: 13 }}>
-            {t('multiplayer.presence.nowAt', { venue })}
+            {here ? t('multiplayer.presence.nowHere', { here }) : t('multiplayer.presence.nowAt', { venue })}
           </Text>
           <Button label={t('multiplayer.presence.join')} compact loading={busy} onPress={() => void go()} />
         </View>

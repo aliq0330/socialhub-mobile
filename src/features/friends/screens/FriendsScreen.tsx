@@ -87,7 +87,7 @@ function Mine({ friends }: { friends: Friend[] }) {
             key={f.userId}
             leading={<Face person={f} ring={f.online} />}
             title={displayNameOf(f)}
-            subtitle={places[f.userId]?.venueName ?? (f.online ? t('friends.friendsTab.onlineNow') : f.lastSeenAt ? formatRelativeTime(f.lastSeenAt) : `@${f.username}`)}
+            subtitle={places[f.userId]?.here ?? (f.online ? t('friends.friendsTab.onlineNow') : f.lastSeenAt ? formatRelativeTime(f.lastSeenAt) : `@${f.username}`)}
             chevron={false}
             onPress={() => router.push(ROUTES.user(f.username))}
             trailing={<IconButton icon="messages" label={t('friends.friendsTab.message', { name: displayNameOf(f) })} onPress={() => void message(f.userId)} />}

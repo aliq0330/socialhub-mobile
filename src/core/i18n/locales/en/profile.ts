@@ -1,6 +1,6 @@
 export default {
   editProfileScreen: {
-    bio: 'Bio',
+    bio: 'About',
     changesKeptMemorySessionOnly: 'Changes are kept in memory for this session only. Nothing is saved to an account.',
     profileCouldSaved: 'The profile could not be saved.',
     signAgainLoadProfile: 'Sign in again to load your profile.',

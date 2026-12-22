@@ -15,9 +15,9 @@ export interface ClothDef {
 }
 
 export const CLOTHES: readonly ClothDef[] = [
+  { id: 'female_top_navy_puffer_coat', slot: 'top', sex: 'female' },
   { id: 'female_top_beige_knit', slot: 'top', sex: 'female' },
   { id: 'male_sweater_taupe_knit', slot: 'top', sex: 'male' },
-  { id: 'female_top_navy_puffer_coat', slot: 'top', sex: 'female' },
 ];
 
 export function isClothId(v: unknown): v is ClothId {

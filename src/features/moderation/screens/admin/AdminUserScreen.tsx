@@ -110,7 +110,7 @@ function Detail({ role, userId, reportId, note }: { role: StaffRole; userId: str
       {u.reportsAgainst.length > 0 ? (
         <ListGroup title={t('moderation.admin.nav.reports')}>
           {u.reportsAgainst.map((r) => (
-            <ListRow key={r.id} icon="flag" title={t('moderation.myReports.title', { kind: labels.reason(r.reasonId) })} subtitle={formatDayLabel(r.createdAt)}
+            <ListRow key={r.id} icon="flag" title={t('moderation.myReports.title', { kind: labels.reasonShort(r.reasonId) })} subtitle={formatDayLabel(r.createdAt)}
               onPress={() => router.push(ROUTES.adminReport(r.id))} />
           ))}
         </ListGroup>
