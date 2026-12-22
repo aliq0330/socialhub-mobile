@@ -25,6 +25,16 @@ the file after about two weeks and has a monthly build limit, so make one only w
 For the second row **raise `expo.version` in `app.json` in the same PR** (RULES.md F.6). The runtime version is the app version: without a new
 number, installed APKs download JavaScript that calls native code they do not have, and close.
 
+## Code shrinking (R8) stays off
+`app.json` → `expo-build-properties` → `enableMinifyInReleaseBuilds: false`. The first APK (0.1.0) had it on, Expo's default: R8 removed the
+constructor of `expo.modules.gl.GLView`, reached only by reflection, and every screen with a 3D view closed the app. Expo Go is not shrunk and showed
+nothing. It saves about 17 MB of 190; turning it on needs keep rules for `expo-gl` and `react-native-gesture-handler` and a run of the real APK.
+`src/core/__tests__/androidRelease.test.ts` guards it.
+
+## Try an APK before sending it
+Expo Go does not prove an APK. Install the APK itself on a phone, or in an emulator (Android 14 `google_apis;x86_64` also runs the ARM APK; without
+hardware acceleration set `ANDROID_I_WANT_MY_TCG=yes`, slow but enough), choose "browse without an account" and open Okey against the computer (3D).
+
 ## Native texts
 `locales/*.json` texts must be inside `ios` or `android`. At the top level they reach both platforms and Android's release check stops the build
 (first build, 2026-12-22); `src/core/__tests__/nativeLocales.test.ts` guards it.
