@@ -126,6 +126,22 @@ export class SupabaseGamesService implements GamesService {
     return this.rpc('game_act', { room: roomId, action_id: actionId, action }, mapActResult);
   }
 
+  async referee(roomId: string, move: Parameters<GamesService['referee']>[1]) {
+    type Out = ReturnType<typeof mapActResult>;
+    try {
+      const { data, error } = await this.client.functions.invoke('game-referee', { body: move ? { room: roomId, action_id: move.actionId, action: move.action } : { room: roomId } });
+      if (error) {
+        const code = await functionErrorCode(error);
+        const e = mapGameError(code ? { message: code } : error);
+        return fail<Out>(e.code, e.message);
+      }
+      return ok(mapActResult(data));
+    } catch (error) {
+      const e = mapGameError(error);
+      return fail<Out>(e.code, e.message);
+    }
+  }
+
   invite(roomId: string, userId: string) {
     return this.rpc('game_invite', { room: roomId, target: userId }, String);
   }
@@ -217,7 +233,7 @@ export class SupabaseGamesService implements GamesService {
    * only the room's joined riders send and receive, and only while the race room is open.
    */
   subwayGhosts(roomId: string, onPacket: (raw: unknown) => void) {
-    return this.ghostTopic<GhostPacket>(roomId, onPacket);
+    return this.pictures<GhostPacket>(`game:${roomId}:ghost`, 'pose', onPacket);
   }
 
   async submitRacing(input: { roomId: string; car: { vehicleId: string; paint: number }; tape: RaceTape }) {
@@ -249,10 +265,15 @@ export class SupabaseGamesService implements GamesService {
 
   /** Racing uses the same private ghost topic (can_use_subway_ghost allows racing rooms too). */
   racingGhosts(roomId: string, onPacket: (raw: unknown) => void) {
-    return this.ghostTopic<RacingGhostPacket>(roomId, onPacket);
+    return this.pictures<RacingGhostPacket>(`game:${roomId}:ghost`, 'pose', onPacket);
   }
 
-  private ghostTopic<P>(roomId: string, onPacket: (raw: unknown) => void) {
+  drawing(roomId: string, drawerId: string, onPacket: (raw: unknown) => void) {
+    return this.pictures<object>(`game:${roomId}:draw:${drawerId}`, 'ink', onPacket);
+  }
+
+  /** A private broadcast topic between phones: ghosts of a race, a live drawing. The server decides who may send and receive. */
+  private pictures<P extends object>(topic: string, event: string, onPacket: (raw: unknown) => void) {
     let channel: RealtimeChannel | null = null;
     let closed = false;
     void (async () => {
@@ -260,16 +281,16 @@ export class SupabaseGamesService implements GamesService {
         const token = (await this.client.auth.getSession()).data.session?.access_token;
         if (token) await this.client.realtime.setAuth(token);
       } catch {
-        // without a fresh token the channel fails and the race simply shows no ghosts
+        // without a fresh token the channel fails and the race simply shows no pictures
       }
       if (closed) return;
-      const ch = this.client.channel(`game:${roomId}:ghost`, { config: { private: true, broadcast: { self: false, ack: false } } });
-      ch.on('broadcast', { event: 'pose' }, (msg: { payload?: unknown }) => onPacket(msg.payload)).subscribe();
+      const ch = this.client.channel(topic, { config: { private: true, broadcast: { self: false, ack: false } } });
+      ch.on('broadcast', { event }, (msg: { payload?: unknown }) => onPacket(msg.payload)).subscribe();
       channel = ch;
     })();
     return {
       send: (packet: P) => {
-        if (channel && !closed) void channel.send({ type: 'broadcast', event: 'pose', payload: packet }).catch(() => undefined);
+        if (channel && !closed) void channel.send({ type: 'broadcast', event, payload: packet }).catch(() => undefined);
       },
       close: () => {
         closed = true;

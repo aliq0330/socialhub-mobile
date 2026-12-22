@@ -1,0 +1,27 @@
+# Game typefaces
+
+One display typeface per game look (`src/core/theme/gameFonts.ts`, `docs/GAME-LOOKS.md`). All are unmodified files taken from the
+`@expo-google-fonts/*` npm packages (Google Fonts), licensed under the SIL Open Font License 1.1; the licence text of each is next to it.
+Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
+
+| Game | File | Licence | Source |
+| --- | --- | --- | --- |
+| Trivia | `Righteous_400Regular.ttf` | `OFL-righteous.txt` | @expo-google-fonts/righteous 0.4.1 |
+| Memory | `ReemKufi_700Bold.ttf` | `OFL-reem-kufi.txt` | @expo-google-fonts/reem-kufi 0.4.2 |
+| Word chain | `PatrickHand_400Regular.ttf` | `OFL-patrick-hand.txt` | @expo-google-fonts/patrick-hand 0.4.1 |
+| Subway | `Overpass_800ExtraBold.ttf` | `OFL-overpass.txt` | @expo-google-fonts/overpass 0.4.2 |
+| Racing | `BarlowCondensed_800ExtraBold_Italic.ttf` | `OFL-barlow-condensed.txt` | @expo-google-fonts/barlow-condensed 0.4.1 |
+| Okey | `YesevaOne_400Regular.ttf` | `OFL-yeseva-one.txt` | @expo-google-fonts/yeseva-one 0.4.1 |
+| Battleship | `RussoOne_400Regular.ttf` | `OFL-russo-one.txt` | @expo-google-fonts/russo-one 0.4.1 |
+| Kızma Birader | `Baloo2_800ExtraBold.ttf` | `OFL-baloo.txt` | @expo-google-fonts/baloo-2 0.4.2 |
+| İsim Şehir | `Kalam_700Bold.ttf` | `OFL-kalam.txt` | @expo-google-fonts/kalam 0.4.1 |
+| Chess | `PlayfairDisplay_800ExtraBold.ttf` | `OFL-playfair-display.txt` | @expo-google-fonts/playfair-display 0.4.2 |
+| Tavla | `ElMessiri_700Bold.ttf` | `OFL-el-messiri.txt` | @expo-google-fonts/el-messiri 0.4.2 |
+| Pişti | `Bangers_400Regular.ttf` | `OFL-bangers.txt` | @expo-google-fonts/bangers 0.4.1 |
+| Batak | `Limelight_400Regular.ttf` | `OFL-limelight.txt` | @expo-google-fonts/limelight 0.4.1 |
+| Vampir Köylü | `GrenzeGotisch_700Bold.ttf` | `OFL-grenze-gotisch.txt` | @expo-google-fonts/grenze-gotisch 0.4.2 |
+| Çiz ve Tahmin Et | `CaveatBrush_400Regular.ttf` | `OFL-caveat-brush.txt` | @expo-google-fonts/caveat-brush 0.4.1 |
+| NIGHTFALL | `SairaStencilOne_400Regular.ttf` | `OFL-saira-stencil-one.txt` | @expo-google-fonts/saira-stencil-one 0.4.1 |
+| Bilardo | `CarterOne_400Regular.ttf` | `OFL-carter-one.txt` | @expo-google-fonts/carter-one 0.4.1 |
+| Mini Golf | `PaytoneOne_400Regular.ttf` | `OFL-paytone-one.txt` | @expo-google-fonts/paytone-one 0.4.2 |
+| Basket Atışı | `BebasNeue_400Regular.ttf` | `OFL-bebas-neue.txt` | @expo-google-fonts/bebas-neue 0.4.1 |

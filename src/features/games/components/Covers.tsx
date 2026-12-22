@@ -1,8 +1,7 @@
-import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useTheme, withAlpha, type ColorPalette } from '@/core/theme';
-import { Icon, Text, type IconName } from '@/shared/components';
+import { useGameLook, useTheme, withAlpha, type ColorPalette } from '@/core/theme';
+import { Icon, LookBanner, Text, type IconName } from '@/shared/components';
 
 /** The cover colour and glyph of each game, as on the games screens (white content on every colour, both themes). */
 export function gameCover(gameId: string, colors: ColorPalette): { color: string; icon: IconName } {
@@ -13,6 +12,18 @@ export function gameCover(gameId: string, colors: ColorPalette): { color: string
     memory: { color: colors.covers.memory, icon: 'copy' },
     subway: { color: colors.covers.subway, icon: 'play' },
     racing: { color: colors.covers.racing, icon: 'target' },
+    battleship: { color: colors.covers.battleship, icon: 'target' },
+    ludo: { color: colors.covers.ludo, icon: 'dice' },
+    categories: { color: colors.covers.categories, icon: 'list' },
+    chess: { color: colors.covers.chess, icon: 'trophy' },
+    backgammon: { color: colors.covers.backgammon, icon: 'dice' },
+    pisti: { color: colors.covers.pisti, icon: 'copy' },
+    vampire: { color: colors.covers.vampire, icon: 'moon' },
+    sketch: { color: colors.covers.sketch, icon: 'pen' },
+    batak: { color: colors.covers.batak, icon: 'heart' },
+    pool: { color: colors.covers.pool, icon: 'target' },
+    golf: { color: colors.covers.golf, icon: 'pin' },
+    hoops: { color: colors.covers.hoops, icon: 'flame' },
     nightfall: { color: colors.covers.nightfall, icon: 'shield' },
   };
   return map[gameId] ?? { color: colors.neutralAccent, icon: 'gamepad' };
@@ -44,21 +55,17 @@ export function CoverTile({ gameId, title, subtitle, height = 150, onPress }: { 
   );
 }
 
-/** The tall coloured block at the head of a game's own screen: a faint large glyph, the name and one line. */
-export function CoverHero({ gameId, title, subtitle, art }: { gameId: string; title: string; subtitle: string; art?: ReactNode }) {
+/** The tall block at the head of a game's own screen: the game's sign inside its look, otherwise a coloured cover with a faint large glyph. */
+export function CoverHero({ gameId, title, subtitle }: { gameId: string; title: string; subtitle: string }) {
   const { colors } = useTheme();
+  const look = useGameLook();
   const cover = gameCover(gameId, colors);
+  if (look) return <LookBanner title={title} subtitle={subtitle} />;
   return (
     <View style={{ height: 220, borderRadius: 28, justifyContent: 'flex-end', gap: 6, padding: 20, overflow: 'hidden', backgroundColor: cover.color }}>
-      {art ? (
-        <View style={{ position: 'absolute', left: 0, right: 0, top: 6, alignItems: 'center' }} pointerEvents="none">
-          {art}
-        </View>
-      ) : (
-        <View style={{ position: 'absolute', right: -10, top: -6, opacity: 0.22 }} pointerEvents="none">
-          <Icon name={cover.icon} size={180} color={colors.onAccent} />
-        </View>
-      )}
+      <View style={{ position: 'absolute', right: -10, top: -6, opacity: 0.22 }} pointerEvents="none">
+        <Icon name={cover.icon} size={180} color={colors.onAccent} />
+      </View>
       <Text variant="display" accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit style={{ color: colors.onAccent }}>
         {title}
       </Text>

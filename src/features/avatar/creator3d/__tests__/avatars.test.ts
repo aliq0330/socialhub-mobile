@@ -489,9 +489,15 @@ describe('the old models and animations are gone', () => {
     walk(dir);
     return found.sort();
   };
-  it('the only GLB files under assets/ are the three of the avatars, the registered garments, face models and wings (plus the NIGHTFALL, Okey and racing game folders)', () => {
-    const found = glbs(join(ROOT, 'assets')).filter((p) => !p.startsWith('assets/nightfall/') && !p.startsWith('assets/okey/') && !p.startsWith('assets/racing/'));
+  it('the only GLB files under assets/ are the three of the avatars, the registered garments, face models and wings (plus the NIGHTFALL, Okey, racing and arcade game folders)', () => {
+    const found = glbs(join(ROOT, 'assets')).filter((p) => !/^assets\/(nightfall|okey|racing|games)\//.test(p));
     assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), ...FACE_IDS.map((id) => `assets/avatars/faces/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
+  });
+  it('the arcade games have only the listed models (things to play with, no characters), each with its licence', () => {
+    const found = glbs(join(ROOT, 'assets', 'games'));
+    assert.deepEqual(found, ['assets/games/chess/chess.glb', 'assets/games/golf/golf.glb', 'assets/games/pool/pool.glb']);
+    const licence = readFileSync(join(ROOT, 'assets', 'games', 'THIRD_PARTY.md'), 'utf8');
+    for (const p of found) assert.ok(licence.includes(`\`${p.replace('assets/games/', '')}\``), `${p} is not in assets/games/THIRD_PARTY.md`);
   });
   it('Okey has its table and no character model (no chairs, no people), listed with its licence', () => {
     const found = glbs(join(ROOT, 'assets', 'okey'));

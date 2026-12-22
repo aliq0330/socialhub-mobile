@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { displayText, useGameLook, useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { useGameCareer } from '@/features/rewards';
-import { Avatar, Badge, Card, IconBox, ProgressBar, Text } from '@/shared/components';
+import { Avatar, Badge, Card, IconBox, LookArt, ProgressBar, Text } from '@/shared/components';
 
 const createStyles = (t: Theme) => ({
   head: { alignItems: 'center' as const },
@@ -11,9 +11,11 @@ const createStyles = (t: Theme) => ({
   podium: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 8, marginTop: 10 },
   place: { flex: 1, minWidth: 0, alignItems: 'center' as const, gap: 6 },
   block: { width: '100%' as const, borderTopLeftRadius: 22, borderTopRightRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const },
-  rank: { fontSize: 24, lineHeight: 30, fontWeight: '800' as const },
+  under: { width: '100%' as const, borderTopLeftRadius: 22, borderTopRightRadius: 22, overflow: 'hidden' as const },
+  rank: { fontSize: 24, lineHeight: 30, ...displayText(t) },
   rewardRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 56, marginBottom: 6 },
   grow: { flex: 1, minWidth: 0 },
+  stage: { borderRadius: t.radius.xl, overflow: 'hidden' as const, paddingTop: 16, paddingHorizontal: 12, backgroundColor: t.colors.lobby },
   note: { color: t.colors.textSecondary },
 });
 
@@ -29,10 +31,33 @@ export interface PodiumEntry {
 /** The headline of a finished game. */
 export function ResultHeading({ title, subtitle }: { title: string; subtitle: string }) {
   const styles = useStyles(createStyles);
+  const { colors } = useTheme();
+  const inLook = useGameLook() !== null;
   return (
     <View style={styles.head}>
-      <Text variant="display" accessibilityRole="header" style={styles.title}>{title}</Text>
-      <Text variant="body" tone="secondary" style={{ fontSize: 13 }}>{subtitle}</Text>
+      <Text variant="display" accessibilityRole="header" style={[styles.title, inLook ? { color: colors.onLobby } : null]}>{title}</Text>
+      <Text variant="body" style={{ fontSize: 13, color: inLook ? colors.onLobbyDim : colors.textSecondary }}>{subtitle}</Text>
+    </View>
+  );
+}
+
+/** Headline and podium of a finished match; inside a game's look they stand on the game's own stage. */
+export function ResultStage({ title, subtitle, entries }: { title: string; subtitle: string; entries: readonly PodiumEntry[] }) {
+  const styles = useStyles(createStyles);
+  const look = useGameLook();
+  if (!look) {
+    return (
+      <>
+        <ResultHeading title={title} subtitle={subtitle} />
+        <Podium entries={entries} />
+      </>
+    );
+  }
+  return (
+    <View style={styles.stage}>
+      <LookArt quiet />
+      <ResultHeading title={title} subtitle={subtitle} />
+      <Podium entries={entries} />
     </View>
   );
 }
@@ -44,19 +69,29 @@ export function Podium({ entries }: { entries: readonly PodiumEntry[] }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
+  // Where the block behind the podium already has the accent colour (Memory: cobalt on cobalt) the winner stands on its ink instead.
+  const gold = colors.primary === colors.lobby ? { block: colors.onLobby, ink: colors.lobby } : { block: colors.primary, ink: colors.onPrimary };
+  const onStage = useGameLook() ? { color: colors.onLobby } : null;
   const order = [1, 0, 2].filter((i) => i < entries.length);
   return (
     <View style={styles.podium}>
       {order.map((i) => {
         const e = entries[i]!;
         const first = i === 0;
+        const ink = first ? gold.ink : onStage ? colors.onLobby : colors.text;
         return (
           <View key={e.userId} style={styles.place} accessibilityLabel={`${e.rank}. ${e.name}: ${t('games.results.points', { count: e.score })}`}>
-            <Avatar name={e.name} uri={e.avatarUrl} userId={e.userId} size={56} ring={e.isMe} />
-            <Text variant="captionStrong" numberOfLines={1}>{e.name}</Text>
-            <View style={[styles.block, { height: HEIGHTS[i], backgroundColor: first ? colors.primary : colors.surfaceSecondary }]}>
-              <Text variant="title" tone={first ? 'onPrimary' : 'primary'} style={styles.rank}>{e.rank}</Text>
-              <Text variant="caption" tone={first ? 'onPrimary' : 'primary'} style={{ fontSize: 11 }}>{formatNumber(e.score)}</Text>
+            {/* A circle in the stage's own colour would vanish: everybody gets a thin edge there. */}
+            <View style={onStage && !e.isMe ? { borderRadius: 30, borderWidth: 2, borderColor: withAlpha(colors.onLobby, 0.5) } : null}>
+              <Avatar name={e.name} uri={e.avatarUrl} userId={e.userId} size={56} ring={e.isMe} />
+            </View>
+            <Text variant="captionStrong" numberOfLines={1} style={onStage}>{e.name}</Text>
+            {/* Opaque under the tint: the artwork must not run through the numbers. */}
+            <View style={[styles.under, onStage ? { backgroundColor: colors.lobby } : null]}>
+              <View style={[styles.block, { height: HEIGHTS[i], backgroundColor: first ? gold.block : onStage ? colors.lobbyWell : colors.surfaceSecondary }]}>
+                <Text variant="title" style={[styles.rank, { color: ink }]}>{e.rank}</Text>
+                <Text variant="caption" style={{ fontSize: 11, color: ink }}>{formatNumber(e.score)}</Text>
+              </View>
             </View>
           </View>
         );

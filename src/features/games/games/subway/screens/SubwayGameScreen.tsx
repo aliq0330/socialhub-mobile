@@ -8,7 +8,7 @@ import { useCurrentUserId } from '@/features/account/public';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, Icon, ListGroup, ListRow, NavBar, Segmented, Sheet, StatCell, Text } from '@/shared/components';
 
 import { CoverHero } from '../../../components/Covers';
@@ -27,12 +27,12 @@ const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   top: { position: 'absolute' as const, zIndex: 5, left: 0, right: 0, paddingHorizontal: t.spacing.md, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
-  hud: { alignItems: 'center' as const, gap: 2, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, backgroundColor: t.colors.overlay },
+  hud: { alignItems: 'center' as const, gap: 2, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, borderTopWidth: 5, borderTopColor: t.colors.primary, backgroundColor: t.colors.overlay },
   hudLight: { color: t.colors.onAccent },
-  time: { color: t.colors.onAccent, fontSize: 30, lineHeight: 34, fontWeight: '800' as const, fontVariant: ['tabular-nums' as const] },
+  time: { color: t.colors.onAccent, fontSize: 30, lineHeight: 34, ...displayText(t), fontVariant: ['tabular-nums' as const] },
   cueWrap: { position: 'absolute' as const, left: 0, right: 0, alignItems: 'center' as const },
   cue: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, backgroundColor: t.colors.overlay },
-  cueText: { color: t.colors.warning, fontSize: 24, lineHeight: 28, fontWeight: '900' as const, letterSpacing: 1 },
+  cueText: { color: t.colors.warning, fontSize: 24, lineHeight: 28, ...displayText(t), letterSpacing: 1 },
   bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: t.spacing.md },
   scrim: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, padding: t.spacing.lg, backgroundColor: t.colors.overlay },
   card: { alignSelf: 'stretch' as const, maxWidth: 460, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, overflow: 'hidden' as const },
@@ -40,7 +40,7 @@ const createStyles = (t: Theme) => ({
   gap: { gap: t.spacing.sm },
   rule: { flexDirection: 'row' as const, gap: t.spacing.sm },
   bullet: { width: 6, height: 6, borderRadius: 3, marginTop: 8, backgroundColor: t.colors.primary },
-  resultTitle: { fontSize: 28, lineHeight: 32, fontWeight: '900' as const, letterSpacing: 1 },
+  resultTitle: { fontSize: 28, lineHeight: 32, ...displayText(t), letterSpacing: 1 },
   badge: { alignSelf: 'flex-start' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.pill, backgroundColor: t.colors.primarySoft },
   replayBar: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: t.spacing.lg, gap: t.spacing.sm, alignItems: 'center' as const },
   replayRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm, justifyContent: 'center' as const },

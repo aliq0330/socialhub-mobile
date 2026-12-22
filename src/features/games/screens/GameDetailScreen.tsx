@@ -6,12 +6,15 @@ import { useCurrentUserId } from '@/features/account/public';
 import { useGameCareer } from '@/features/rewards';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
+import { GameLookProvider, useStyles, type Theme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
 import { Avatar, Button, Card, EmptyState, ListGroup, ListRow, Notice, Screen, SectionHeader, Sheet, StatCell, Text } from '@/shared/components';
 
+import { CoverHero } from '../components/Covers';
 import { RoomRow } from '../components/RoomRow';
 import { useGameAction, useGameCatalog, useLeaderboard, useOpenRooms } from '../hooks/gameQueries';
+import { GAME_MANIFESTS } from '../engine/catalog';
+import { gameLook } from '../games/looks';
 import { gameTexts, personName } from '../labels';
 import { gamesService } from '../services';
 
@@ -40,6 +43,7 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
   const [showRooms, setShowRooms] = useState(false);
   const game = catalog.data?.find((g) => g.id === gameId);
   const texts = gameTexts(gameId);
+  const referee = GAME_MANIFESTS.some((m) => m.id === gameId && m.referee);
 
   if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
   if (!me) return <Screen><Notice tone="info" title={t('games.home.signInTitle')} message={t('games.home.signInMessage')} /></Screen>;
@@ -79,7 +83,9 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
         </View>
       }
     >
-      <Image source={venueCardArt(ART[gameId] ?? 'game-arcade')} resizeMode="cover" style={styles.picture} accessibilityIgnoresInvertColors />
+      {referee ? (
+        <GameLookProvider look={gameLook(gameId)}><CoverHero gameId={gameId} title={texts.name} subtitle={texts.tagline} /></GameLookProvider>
+      ) : <Image source={venueCardArt(ART[gameId] ?? 'game-arcade')} resizeMode="cover" style={styles.picture} accessibilityIgnoresInvertColors />}
       <View>
         <Text variant="display" accessibilityRole="header" style={{ fontSize: 32, lineHeight: 40 }}>{texts.name}</Text>
         <Text variant="body" tone="secondary" style={{ fontSize: 13 }}>{t('games.detail.meta', { range, count: game.estimatedMinutes })}</Text>
@@ -104,6 +110,7 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
       </ListGroup>
 
       {game.minPlayers === 1 ? <Button label={t('games.detail.playSolo')} variant="secondary" loading={action.isPending} onPress={() => void playSolo()} /> : null}
+      {referee ? <Button label={t('arcade.kit.vsComputer')} icon="gamepad" variant="secondary" onPress={() => router.push(ROUTES.gameSolo(gameId))} /> : null}
       {gameId === 'subway' ? <Button label={t('games.subway.detail.solo')} variant="secondary" onPress={() => router.push(ROUTES.gameSolo('subway'))} /> : null}
       {gameId === 'racing' ? <Button label={t('games.racingRoom.detail.practice')} variant="secondary" onPress={() => router.push(ROUTES.gameSolo('racing'))} /> : null}
 

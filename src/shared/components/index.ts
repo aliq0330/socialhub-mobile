@@ -33,6 +33,8 @@ export { StatCell } from './StatCell';
 export { ProfileHero, PROFILE_HERO_HEIGHT } from './ProfileHero';
 export { GlassSurface } from './GlassSurface';
 export { NavBar } from './NavBar';
+export { LookArt } from './LookArt';
+export { LookBanner } from './LookBanner';
 export { IconBox } from './IconBox';
 export { ImageTile } from './ImageTile';
 export { FaceStack } from './FaceStack';

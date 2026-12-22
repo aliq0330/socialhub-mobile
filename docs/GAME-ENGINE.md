@@ -74,6 +74,7 @@ statuses, settings bounds, scoring and tolerance formulas, every raised error co
      (`rules.ts` or `room.ts`, the room's view of the server's JSON) sit next to it.
    * `client.ts` (UI): its `GameClient` = the room view contract (`GameViewProps` view, optional `Results`, `Lobby`, `PlayerTag`, `fullScreen`) and,
      for a game with its own routes, its `screens` (`play`, `leaderboard`, ...), typed with their real props (`satisfies GameClient`).
+   * `look.ts` (pure): the game's own theme (colours, typeface, corners, artwork), one line in `games/looks.ts` (`docs/GAME-LOOKS.md`).
    * Two single lists, one line each: `games/definitions.ts` (pure) and `games/clients.ts` (UI). `engine/catalog.ts` (`GAME_MANIFESTS`,
      `GAME_SETTINGS`) and `games/registry.ts` are DERIVED from them and name no game; `index.ts` only gates the screens a client declares.
    * The action type in `GameAction`; texts under `games.catalog.<id>.*` (tr + en).

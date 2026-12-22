@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { GAME_MANIFESTS, GAME_SETTINGS } from '../catalog.ts';
@@ -22,10 +22,13 @@ const SQL = readFileSync(new URL('../../../../../supabase/migrations/20260901000
 const SQL2 = readFileSync(new URL('../../../../../supabase/migrations/20261001000000_games_venue_chat.sql', import.meta.url), 'utf8');
 const SUBWAY = readFileSync(new URL('../../../../../supabase/migrations/20261212000000_subway_race.sql', import.meta.url), 'utf8');
 const RACING = readFileSync(new URL('../../../../../supabase/migrations/20261212100000_racing_race.sql', import.meta.url), 'utf8');
+/** Every migration that seeds referee games (docs/GAME-REFEREE.md). */
+const MIGRATIONS = new URL('../../../../../supabase/migrations/', import.meta.url);
+const REFEREE = readdirSync(MIGRATIONS).filter((f) => /_games_wave\d+\.sql$/.test(f)).map((f) => readFileSync(new URL(f, MIGRATIONS), 'utf8')).join('\n');
 
 describe('client mirrors match the migration', () => {
   it('seeds the same games (id, category, version, seats, minutes, icon) as GAME_MANIFESTS', () => {
-    const seeds = [...(SQL + SUBWAY + RACING).matchAll(/\('([a-z_]+)', '([a-z]+)', '(\d+\.\d+\.\d+)', (\d+), (\d+), (true|false), (true|false), (\d+), '([a-z-]+)', \d+,/g)];
+    const seeds = [...(SQL + SUBWAY + RACING + REFEREE).matchAll(/\('([a-z_]+)', '([a-z]+)', '(\d+\.\d+\.\d+)', (\d+), (\d+), (true|false), (true|false), (\d+), '([a-z-]+)', \d+,/g)];
     assert.equal(seeds.length, GAME_MANIFESTS.length);
     for (const m of GAME_MANIFESTS) {
       const s = seeds.find((x) => x[1] === m.id);

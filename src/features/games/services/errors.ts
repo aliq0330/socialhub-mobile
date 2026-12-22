@@ -52,6 +52,12 @@ export const GAME_CODE_KEYS: Record<string, TKey> = {
   rejected: 'games.errors.runRejected',
   too_large: 'games.errors.runRejected',
   server_error: 'games.errors.verifyFailed',
+  server_busy: 'games.errors.serverBusy',
+  bad_fleet: 'games.errors.badFleet',
+  cell_taken: 'games.errors.cellTaken',
+  no_weapon: 'games.errors.noWeapon',
+  illegal_move: 'games.errors.illegalMove',
+  sheet_not_full: 'games.errors.sheetNotFull',
 };
 
 export function gameErrorText(code: string): string {

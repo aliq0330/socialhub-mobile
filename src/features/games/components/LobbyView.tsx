@@ -4,8 +4,8 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { ActionMenu, Avatar, Button, Card, Icon, IconButton, ListGroup, ListRow, NavBar, Notice, Sheet, Text } from '@/shared/components';
+import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
+import { ActionMenu, Avatar, Button, Icon, IconButton, ListGroup, ListRow, LookArt, NavBar, Notice, Sheet, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { GAME_MANIFESTS, sanitizeSettings } from '../engine/catalog';
@@ -26,11 +26,13 @@ const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   top: { paddingHorizontal: t.layout.screenPadding, paddingBottom: 10 },
   body: { paddingHorizontal: t.layout.screenPadding, gap: 12, paddingBottom: 20 },
-  codeRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
+  /** The room's sign: the game's artwork (kept quiet under the code), a plain card outside a look. */
+  sign: { borderRadius: t.radius.xl, overflow: 'hidden' as const, backgroundColor: t.colors.lobby },
+  codeRow: { padding: t.spacing.lg, paddingBottom: 22, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
   grow: { flex: 1, minWidth: 0 },
-  code: { fontSize: 30, lineHeight: 38, fontWeight: '800' as const, letterSpacing: 6, fontVariant: ['tabular-nums' as const] },
+  code: { color: t.colors.onLobby, fontSize: 30, lineHeight: 38, ...displayText(t), letterSpacing: 6, fontVariant: ['tabular-nums' as const] },
   row: { flexDirection: 'row' as const, gap: 10 },
-  seat: { minHeight: 120, borderRadius: 24, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, padding: 10, backgroundColor: t.colors.surface },
+  seat: { minHeight: 120, borderRadius: t.radius.xl, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 6, padding: 10, backgroundColor: t.colors.surface },
   seatName: { fontSize: 13, lineHeight: 17, fontWeight: '700' as const },
   seatState: { fontSize: 11, lineHeight: 15 },
   empty: { borderWidth: 1.5, borderStyle: 'dashed' as const, borderColor: t.colors.borderStrong, backgroundColor: 'transparent', gap: 8 },
@@ -133,7 +135,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   const settings = sanitizeSettings(room.gameId, room.settings);
   const summary = Object.entries(settings)
     .filter(([k]) => k !== 'category')
-    .map(([k, v]) => (k === 'rounds' ? t('games.lobby.questions', { count: Number(v) }) : k === 'seconds' ? settingValueLabel(k, v) : `${settingLabel(k)}: ${settingValueLabel(k, v)}`))
+    .map(([k, v]) => (k === 'rounds' ? t(room.gameId === 'trivia' ? 'games.lobby.questions' : 'games.lobby.rounds', { count: Number(v) }) : k === 'seconds' ? settingValueLabel(k, v) : `${settingLabel(k, room.gameId)}: ${settingValueLabel(k, v, room.gameId)}`))
     .join(' · ');
   const topicLine = settings.category === undefined ? t('games.lobby.settings') : t('games.lobby.topicLine', { topic: settingValueLabel('category', settings.category) });
 
@@ -179,16 +181,17 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
         {connection === 'reconnecting' || connection === 'closed' ? <ConnectionBadge status={connection} /> : null}
 
         {room.code ? (
-          <Card>
+          <View style={styles.sign}>
+            <LookArt quiet />
             <View style={styles.codeRow}>
               <View style={styles.grow}>
-                <Text variant="caption" tone="secondary" style={{ fontSize: 11 }}>{t('games.lobby.code')}</Text>
+                <Text variant="caption" style={{ fontSize: 11, color: colors.onLobbyDim }}>{t('games.lobby.code')}</Text>
                 <Text variant="heading" selectable numberOfLines={1} adjustsFontSizeToFit style={styles.code}>{room.code}</Text>
               </View>
               <IconButton icon={copied ? 'check' : 'copy'} label={copied ? t('games.lobby.copied') : t('games.lobby.copyCode')} onPress={() => void copy()} />
-              <IconButton icon="send" variant="solid" label={t('games.lobby.shareToChat')} onPress={() => setShowShare(true)} />
+              <IconButton icon="send" variant={colors.primary === colors.lobby ? 'outline' : 'solid'} label={t('games.lobby.shareToChat')} onPress={() => setShowShare(true)} />
             </View>
-          </Card>
+          </View>
         ) : null}
 
         <View style={{ gap: 10 }}>

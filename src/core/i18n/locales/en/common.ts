@@ -20,6 +20,11 @@ export default {
     stage: 'Last stage: {{stage}}',
     title: 'The app closed by itself during the last launch',
   },
+  demo: {
+    account: 'Sample account',
+    item: 'Sample',
+    eventNotice: 'This is a sample event: it was added to show the app, and its host is not a real person.',
+  },
   demoDataNotice: {
     demoDataBackendConnectedYet: 'Demo data. No backend is connected yet.',
   },

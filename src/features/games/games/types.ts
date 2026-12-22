@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
 
 import type { GameAction, RoomSnapshot, SessionSnapshot } from '../engine/types';
+import type { RealtimeStatus } from '../services';
 
 /** What every game module's play view receives. A view sends intents with `act`; it never computes scores or outcomes. */
 export interface GameViewProps {
@@ -15,12 +16,16 @@ export interface GameViewProps {
   pending: boolean;
   /** Asks to leave the room (with the screen's confirmation). Full-screen views draw their own way out with it. */
   onLeave?: () => void;
+  /** State of the live channel, for views that own the whole screen (the header badge is hidden then). */
+  connection?: RealtimeStatus;
 }
 
 export interface GameClientModule {
   View: ComponentType<GameViewProps>;
   /** The view takes the whole screen while the game runs (no header, no scrolling), e.g. the 3D Subway race. */
   fullScreen?: boolean;
+  /** How long the finished match stays on screen before the results (ms), for the last move and the winner's moment. */
+  finaleMs?: number;
   /** Shown above the common results (rank, points) when the game is over, e.g. race times. */
   Results?: ComponentType<{ snapshot: RoomSnapshot; me: string | null }>;
   /** The game's own part of the lobby, e.g. the racing car and paint picker. */

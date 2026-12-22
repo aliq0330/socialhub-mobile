@@ -1,0 +1,57 @@
+import { Asset } from 'expo-asset';
+import { Platform } from 'react-native';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+/**
+ * Bundled pictures and models of the 3D games (`assets/games/`, built by `tools/games/`). React Native has no decoder for pictures inside a
+ * GLB, so models are geometry only and their pictures are separate JPEGs; on phones expo-gl uploads a picture from the Expo asset itself.
+ */
+export async function loadPicture(module: number, opts: { color?: boolean; repeat?: number; flipY?: boolean } = {}): Promise<THREE.Texture> {
+  const asset = Asset.fromModule(module);
+  await asset.downloadAsync();
+  let tex: THREE.Texture;
+  if (Platform.OS === 'web') tex = await new THREE.TextureLoader().loadAsync(asset.localUri ?? asset.uri);
+  else {
+    tex = new THREE.Texture();
+    (tex as unknown as { isDataTexture: boolean }).isDataTexture = true;
+    (tex as unknown as { image: unknown }).image = { data: asset, width: asset.width ?? 1024, height: asset.height ?? 1024 };
+  }
+  tex.flipY = opts.flipY ?? false;
+  tex.colorSpace = opts.color === false ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 4;
+  if (opts.repeat) {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(opts.repeat, opts.repeat);
+  }
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export async function loadModel(module: number): Promise<THREE.Object3D> {
+  const asset = Asset.fromModule(module);
+  await asset.downloadAsync();
+  const res = await fetch(asset.localUri ?? asset.uri);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const bytes = await res.arrayBuffer();
+  const nav = (globalThis as { navigator?: { userAgent?: string } }).navigator;
+  if (nav && typeof nav.userAgent !== 'string') nav.userAgent = 'ReactNative'; // i18n-ignore: user-agent string GLTFLoader reads, never shown
+  const gltf = await new Promise<{ scene: THREE.Object3D }>((resolve, reject) => new GLTFLoader().parse(bytes, '', resolve, reject));
+  return gltf.scene;
+}
+
+/** The geometry of a named mesh, in the model's own coordinates. */
+export function meshGeometry(model: THREE.Object3D, name: string): THREE.BufferGeometry {
+  let found: THREE.BufferGeometry | null = null;
+  model.updateMatrixWorld(true);
+  model.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && m.name === name) found = m.geometry.clone().applyMatrix4(m.matrixWorld);
+  });
+  if (!found) throw new Error(`no mesh ${name}`);
+  return found;
+}

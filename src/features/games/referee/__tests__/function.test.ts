@@ -1,0 +1,106 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { describe, it } from 'node:test';
+
+import { handle, MAX_BODY, secureRandom, serviceKeyFrom } from '../../../../../supabase/functions/game-referee/handler.ts';
+import { bundle, OUT } from '../../../../../tools/games/build-referee.mjs';
+import { REFEREE_GAMES } from '../../games/referees.ts';
+import { GAME_DEFINITIONS } from '../../games/definitions.ts';
+
+const A = '11111111-2222-4333-8444-555555555555';
+const B = '22222222-2222-4333-8444-555555555555';
+const ROOM = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+const ACTION = 'cccccccc-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+const ENV = { url: 'https://example.supabase.co', serviceKey: 'service-key-for-tests' };
+
+interface Call { name: string; body: Record<string, unknown>; auth: string }
+
+/** A fake Supabase holding one match; `conflicts` commits are answered with "changed meanwhile". */
+function fake(opts: { opened?: { status: number; body: unknown }; conflicts?: number } = {}) {
+  const calls: Call[] = [];
+  let conflicts = opts.conflicts ?? 0;
+  const match = { session: 'dddddddd-bbbb-4ccc-8ddd-eeeeeeeeeeee', game_id: 'ludo', version: 3, now_ms: 1_800_000_000_000, match: { players: [A, B], active: [A, B], phase: 'setup', round: 0, deadline: 1_800_000_000_000, state: { settings: {} } } };
+  const http = (async (input: string | URL | Request, init?: RequestInit) => {
+    const url = String(input);
+    const headers = (init?.headers ?? {}) as Record<string, string>;
+    if (url.endsWith('/auth/v1/user')) return headers.Authorization === 'Bearer good' ? new Response(JSON.stringify({ id: A })) : new Response('{}', { status: 401 });
+    const name = url.split('/rpc/')[1] ?? '';
+    calls.push({ name, body: JSON.parse(String(init?.body)) as Record<string, unknown>, auth: headers.Authorization ?? '' });
+    if (name === 'referee_open') return opts.opened ? new Response(JSON.stringify(opts.opened.body), { status: opts.opened.status }) : new Response(JSON.stringify(match));
+    if (conflicts > 0) {
+      conflicts -= 1;
+      return new Response('{"conflict":true}');
+    }
+    return new Response('{"state":{"room":{}}}');
+  }) as typeof fetch;
+  return { http, calls };
+}
+const post = (body: unknown, token = 'good') => new Request('https://x/functions/v1/game-referee', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, body: typeof body === 'string' ? body : JSON.stringify(body) });
+
+describe('game-referee function', () => {
+  it('has the engines of today (npm run referee:build)', async () => {
+    assert.ok(readFileSync(OUT, 'utf8') === (await bundle()), 'an engine changed: run npm run referee:build and commit the bundle');
+  });
+
+  it('judges exactly the games whose manifest says so', () => {
+    assert.deepEqual(GAME_DEFINITIONS.filter((d) => d.manifest.referee).map((d) => d.manifest.id).sort(), REFEREE_GAMES.map((g) => g.id).sort());
+  });
+
+  it('refuses bad requests before the database is asked', async () => {
+    const { http, calls } = fake();
+    assert.equal((await handle(new Request('https://x', { method: 'OPTIONS' }), ENV, http)).status, 200);
+    assert.equal((await handle(new Request('https://x'), ENV, http)).status, 405);
+    assert.equal((await handle(post({ room: ROOM }, 'stolen'), ENV, http)).status, 401);
+    assert.equal((await handle(post('{no'), ENV, http)).status, 400);
+    assert.equal((await handle(post({ room: 'x' }), ENV, http)).status, 400);
+    assert.equal((await handle(post({ room: ROOM, action: { type: 'roll' } }), ENV, http)).status, 400, 'a move needs its id');
+    assert.equal((await handle(post({ room: ROOM, action: [], action_id: ACTION }), ENV, http)).status, 400);
+    assert.equal((await handle(post('x'.repeat(MAX_BODY + 1)), ENV, http)).status, 413);
+    assert.equal(calls.length, 0);
+  });
+
+  it('a tick deals the match and stores a view per player, with the service key', async () => {
+    const { http, calls } = fake();
+    const res = await handle(post({ room: ROOM }), ENV, http);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), { ok: true, error: null, state: { room: {} } });
+    const commit = calls.find((c) => c.name === 'referee_commit')!;
+    assert.equal(commit.auth, `Bearer ${ENV.serviceKey}`);
+    assert.equal(commit.body.p_version, 3);
+    const step = commit.body.p_step as { phase: string; state: { views: Record<string, unknown> } };
+    assert.equal(step.phase, 'roll');
+    assert.deepEqual(Object.keys(step.state.views).sort(), [A, B, '_'].sort());
+  });
+
+  it('answers a refused move with its code and does not book its id', async () => {
+    const { http, calls } = fake();
+    const res = await handle(post({ room: ROOM, action_id: ACTION, action: { type: 'move', pawn: 0 } }), ENV, http, () => 0);
+    const out = (await res.json()) as { ok: boolean; error: string };
+    assert.equal(out.ok, false);
+    assert.equal(out.error, 'wrong_phase');
+    assert.equal(calls.find((c) => c.name === 'referee_commit')!.body.p_action_id, null);
+  });
+
+  it('starts again when the match changed meanwhile, counts the rate limit once, and gives up at some point', async () => {
+    const { http, calls } = fake({ conflicts: 2 });
+    assert.equal((await handle(post({ room: ROOM }), ENV, http)).status, 200);
+    assert.deepEqual(calls.filter((c) => c.name === 'referee_open').map((c) => c.body.p_attempt), [0, 1, 2]);
+    assert.equal((await handle(post({ room: ROOM }), ENV, fake({ conflicts: 99 }).http)).status, 409);
+  });
+
+  it('passes the database refusals on', async () => {
+    for (const [code, status] of [['rate_limited', 429], ['not_a_player', 403]] as const) {
+      const res = await handle(post({ room: ROOM }), ENV, fake({ opened: { status: 400, body: { message: code } } }).http);
+      assert.equal(res.status, status);
+    }
+    const dup = await handle(post({ room: ROOM, action_id: ACTION, action: { type: 'roll' } }), ENV, fake({ opened: { status: 200, body: { duplicate: true } } }).http);
+    assert.equal(((await dup.json()) as { error: string }).error, 'duplicate');
+  });
+
+  it('draws random numbers in range from the cryptographic source', () => {
+    const xs = Array.from({ length: 2000 }, secureRandom);
+    assert.ok(xs.every((x) => x >= 0 && x < 1));
+    assert.ok(Math.abs(xs.reduce((a, b) => a + b, 0) / xs.length - 0.5) < 0.05);
+    assert.equal(serviceKeyFrom((n) => (n === 'SUPABASE_SECRET_KEYS' ? '{"default":"new"}' : undefined)), 'new');
+  });
+});

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, Icon, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
@@ -48,7 +48,7 @@ const createStyles = (t: Theme) => ({
   light: { color: t.colors.onAccent },
   center: { position: 'absolute' as const, left: 0, right: 0, alignItems: 'center' as const, paddingHorizontal: t.spacing.lg },
   pill: { alignItems: 'center' as const, gap: 2, paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, borderRadius: t.radius.lg, backgroundColor: t.colors.overlay },
-  cueText: { color: t.colors.warning, fontSize: 22, lineHeight: 26, fontWeight: '900' as const, letterSpacing: 1, textAlign: 'center' as const },
+  cueText: { color: t.colors.warning, fontSize: 22, lineHeight: 26, ...displayText(t), letterSpacing: 1, textAlign: 'center' as const },
   bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: t.spacing.md, gap: t.spacing.sm },
   gauge: { position: 'absolute' as const, alignItems: 'center' as const },
   scrim: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, padding: t.spacing.lg, backgroundColor: t.colors.overlay },

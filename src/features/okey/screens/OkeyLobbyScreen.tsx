@@ -4,9 +4,10 @@ import { ScrollView, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { GameLookHeader } from '@/core/navigation';
+import { useStyles, type Theme } from '@/core/theme';
 import { useCurrentUserId, useMyProfile } from '@/features/account/public';
-import { Badge, Button, Card, Chip, EmptyState, IconButton, ListGroup, ListRow, Notice, Screen, SectionHeader, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
+import { Badge, Button, Card, Chip, EmptyState, IconButton, ListGroup, ListRow, LookBanner, Notice, Screen, SectionHeader, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
 
 import { supabase } from '@/services/supabase/client';
 
@@ -28,11 +29,6 @@ const createStyles = (t: Theme) => ({
   col: { gap: t.spacing.md },
   row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8, alignItems: 'center' as const },
   footer: { flexDirection: 'row' as const, gap: 10 },
-  hero: { height: 220, borderRadius: 28, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 22 },
-  tiles: { flexDirection: 'row' as const, gap: 8 },
-  tile: { width: 44, height: 68, borderRadius: 9, borderBottomWidth: 6, alignItems: 'center' as const, justifyContent: 'center' as const },
-  tileNumber: { fontSize: 21, lineHeight: 26, fontWeight: '800' as const },
-  heroTitle: { fontSize: 30, lineHeight: 36, letterSpacing: -1.4 },
   sheetScroll: { flexGrow: 0 },
   table: { padding: 12, gap: 6, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary },
   between: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, gap: 8 },
@@ -41,13 +37,6 @@ const createStyles = (t: Theme) => ({
 
 type Tri = 'all' | 'yes' | 'no';
 interface Filters { mode: 'all' | Mode; team: Tri; fold: Tri; assisted: Tri; players: 'all' | 'humans' | 'bots'; bot: 'all' | BotLevel; fill: 'all' | 'empty' | 'open' | 'almost' }
-const HERO_TILES = [
-  { n: 7, ink: 'red' as const, turn: '-10deg' },
-  { n: 8, ink: 'red' as const, turn: '-4deg' },
-  { n: 9, ink: 'red' as const, turn: '2deg' },
-  { n: 13, ink: 'blue' as const, turn: '9deg' },
-];
-
 const NO_FILTER: Filters = { mode: 'all', team: 'all', fold: 'all', assisted: 'all', players: 'all', bot: 'all', fill: 'all' };
 
 function toFilter(f: Filters): RoomFilter {
@@ -89,7 +78,6 @@ export function OkeyLobbyScreen() {
   const [filters, setFilters] = useState<Filters>(NO_FILTER);
   const [showFilters, setShowFilters] = useState(false);
   const [sheet, setSheet] = useState<'create' | 'join' | 'rules' | 'tables' | 'server' | 'stats' | null>(null);
-  const { colors } = useTheme();
   const view = useTableView((v) => v.mode);
   const setView = useTableView((v) => v.setMode);
   const loadView = useTableView((v) => v.load);
@@ -157,19 +145,11 @@ export function OkeyLobbyScreen() {
         </View>
       }
     >
+      <GameLookHeader />
       {userId === null ? null : (
         <Stack.Screen options={{ headerRight: () => <IconButton icon="chart" label={t('okey.section.stats')} onPress={() => setSheet('stats')} /> }} />
       )}
-      <View style={[styles.hero, { backgroundColor: colors.covers.okey }]}>
-        <View style={styles.tiles} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {HERO_TILES.map((tile) => (
-            <View key={tile.n} style={[styles.tile, { backgroundColor: colors.okeyTile.face, borderBottomColor: colors.okeyTile.edge, transform: [{ rotate: tile.turn }] }]}>
-              <Text variant="title" style={[styles.tileNumber, { color: colors.okeyTile[tile.ink] }]}>{formatNumber(tile.n)}</Text>
-            </View>
-          ))}
-        </View>
-        <Text variant="title" accessibilityRole="header" style={[styles.heroTitle, { color: colors.onAccent }]}>{t('okey.title')}</Text>
-      </View>
+      <LookBanner title={t('okey.title')} />
 
       <Segmented<Mode>
         accessibilityLabel={t('okey.form.mode')}

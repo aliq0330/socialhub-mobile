@@ -1,6 +1,8 @@
+import { Children, type ReactNode } from 'react';
 import { Text as RNText, StyleSheet, type StyleProp, type TextProps as RNTextProps, type TextStyle } from 'react-native';
 
-import { fontFamilyFor, useTheme, type TypographyVariant } from '@/core/theme';
+import { getActiveLanguage } from '@/core/i18n';
+import { dotted, fontFamilyFor, useTheme, type TypographyVariant } from '@/core/theme';
 
 export type TextTone = 'primary' | 'secondary' | 'muted' | 'accent' | 'danger' | 'onPrimary' | 'success' | 'info';
 
@@ -18,7 +20,7 @@ export function withFont(style: StyleProp<TextStyle>): TextStyle {
   return { ...rest, fontFamily: rest.fontFamily ?? fontFamilyFor(fontWeight) };
 }
 
-export function Text({ variant = 'body', tone, style, ...rest }: TextProps) {
+export function Text({ variant = 'body', tone, style, children, ...rest }: TextProps) {
   const { colors, typography } = useTheme();
   const resolvedTone: TextTone = tone ?? (variant === 'overline' ? 'secondary' : 'primary');
   const color = {
@@ -31,5 +33,7 @@ export function Text({ variant = 'body', tone, style, ...rest }: TextProps) {
     success: colors.success,
     info: colors.info,
   }[resolvedTone];
-  return <RNText {...rest} style={withFont([typography[variant], { color }, style])} />;
+  const drawn = withFont([typography[variant], { color }, style]);
+  const letters = (x: ReactNode): ReactNode => (typeof x === 'string' ? dotted(x, drawn.fontFamily, getActiveLanguage()) : x);
+  return <RNText {...rest} style={drawn}>{Array.isArray(children) ? Children.map(children, letters) : letters(children)}</RNText>;
 }

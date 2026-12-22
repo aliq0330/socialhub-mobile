@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { isDemoId } from '@/core/demo';
 import { formatDate, formatTime, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { Icon, Text } from '@/shared/components';
@@ -15,7 +16,7 @@ export function EventRow({ event, venue }: { event: EventItem; venue: string }) 
   const { colors } = useTheme();
   const status = event.status === 'scheduled' || event.status === 'preparing' ? null : STATUS_LABEL[event.status];
   const mine = event.myStatus === 'going' ? t('events.card.youAreGoing') : event.myStatus === 'invited' ? t('events.card.invitedYou') : null;
-  const line = [status, formatTime(event.startsAt), venue, t('events.card.people', { count: event.goingCount }), mine].filter(Boolean).join(' · ');
+  const line = [isDemoId(event.ownerId) ? t('common.demo.item') : null, status, formatTime(event.startsAt), venue, t('events.card.people', { count: event.goingCount }), mine].filter(Boolean).join(' · ');
   return (
     <Pressable
       accessibilityRole="button"

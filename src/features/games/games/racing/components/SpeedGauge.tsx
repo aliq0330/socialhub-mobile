@@ -2,15 +2,15 @@ import { View } from 'react-native';
 import Svg, { Circle, Defs, G, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { Text } from '@/shared/components';
 
 const createStyles = (t: Theme) => ({
   box: { alignItems: 'center' as const, justifyContent: 'center' as const },
   middle: { position: 'absolute' as const, left: 0, right: 0, alignItems: 'center' as const },
   light: { color: t.colors.onAccent },
-  kmh: { color: t.colors.onAccent, fontWeight: '900' as const, fontStyle: 'italic' as const, fontVariant: ['tabular-nums' as const] },
-  gear: { color: t.colors.warning, fontWeight: '900' as const, fontStyle: 'italic' as const },
+  kmh: { color: t.colors.onAccent, ...displayText(t), fontVariant: ['tabular-nums' as const] },
+  gear: { color: t.colors.warning, ...displayText(t) },
 });
 
 /** The dial opens at the bottom: from lower left over the top to lower right. */

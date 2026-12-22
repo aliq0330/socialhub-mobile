@@ -152,7 +152,13 @@ The create-room screen warns above 25 people.
 shopping mall has ~12 colliders and ~5 seats; the park has few. With 50 players that is a few hundred nodes per update, which may be too
 heavy for low-end Android. Mitigations if needed: memoise the static map layer, draw players on a `Canvas`, or lower the render rate.
 
-## SocialHub Racing (2026-12-12, desktop software GL only)
+## SocialHub Racing (2026-12-22, desktop software GL only)
+
+New look (`docs/RACING-GAME.md` §13), 5 cars. Draw calls / triangles including the mirror and shadow passes: City Night High 130 / 372 k,
+Medium 127 / 344 k, Low 65 / 206 k; Coastal Highway High 103 / 474 k, Medium 103 / 459 k, Low 60 / 328 k; Mountain Pass High about 110 / 431 k.
+Low has no picture effects, shadows or mirror. The frame-time governor still steps the level down. Phone numbers: **not measured**.
+The paragraph below is the earlier look (2026-12-12), kept for comparison.
+
 
 Full-screen GLView like the Subway Game, no post-processing, render scale 0.55 / 0.72 / 0.9 (Low / Medium / High). Measured with 8 cars
 on High in headless Chromium: City Night 37 draw calls / ~41 k triangles, Coastal Highway 40 / ~109 k, Mountain Pass 34 / ~178 k (the
