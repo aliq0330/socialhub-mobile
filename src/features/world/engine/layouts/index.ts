@@ -104,7 +104,7 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   makeLayout({
     venueId: 'beach', width: 50, depth: 36, tier: 'large', capacity: { default: 30, max: 80 }, theme: 'water', walls: false,
     colliders: venueSolids('beach'),
-    spawns: spawnRows(-2.4, -8, 4, 2),
+    spawns: spawnRows(-5, -7.4, 4, 2),
     seats: beachSeats(),
     points: [point('bar', 'bar', 'Beach bar', -12.6, -6.4, 3, 'beach-bar'), point('shore', 'info', 'Shoreline', 0, 8, 4, 'shore'), point('volley', 'game', 'Volleyball net', 10.2, -4.6, 3)],
   }),

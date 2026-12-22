@@ -362,7 +362,7 @@ const LOOKS: Record<Effect['k'], Look> = {
         float f = 0.03 + 0.97 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
         vec3 r = reflect(-v, n);
         vec2 uv = vec2(atan(r.x, -r.z) * 0.15915494 + 0.5, acos(clamp(abs(r.y), 0.0, 1.0)) * 0.31830989);
-        vec3 sky = textureLod(uEnv, uv, 0.5).rgb; sky = sky * sky * uEnvRange;
+        vec3 sky = textureLod(uEnv, uv, 0.5).rgb; sky = sky * sky * uEnvRange; float lit = min(sky.r, sky.g); sky.b = max(sky.b, 0.75 * lit * smoothstep(0.4, 1.0, lit));
         vec3 c = mix(vCol, vCol2, smoothstep(0.0, 17.0, d + h0 * 2.0));
         c = c * (0.8 + 0.35 * h0) + min(sky, vec3(3.0)) * f;
         // waves that run up the sand and break into foam
@@ -387,7 +387,7 @@ const LOOKS: Record<Effect['k'], Look> = {
       float f = 0.04 + 0.96 * pow(1.0 - max(dot(n, v), 0.0), 5.0);
       vec3 r = reflect(-v, n);
       vec2 uv = vec2(atan(r.x, -r.z) * 0.15915494 + 0.5, acos(clamp(r.y, 0.0, 1.0)) * 0.31830989);
-      vec3 sky = textureLod(uEnv, uv, 1.5).rgb; sky = sky * sky * uEnvRange;
+      vec3 sky = textureLod(uEnv, uv, 1.5).rgb; sky = sky * sky * uEnvRange; float lit = min(sky.r, sky.g); sky.b = max(sky.b, 0.75 * lit * smoothstep(0.4, 1.0, lit));
       vec2 e = abs(vUv - 0.5) * 2.0;
       float rim = vInfo.z > 0.5 ? length(vUv - 0.5) * 2.0 : max(e.x, e.y);
       float sparkle = pow(max(0.0, noise(p * 9.0 + t) - 0.72) * 3.6, 2.0) * 0.5;

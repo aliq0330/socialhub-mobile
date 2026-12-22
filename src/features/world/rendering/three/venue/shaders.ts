@@ -351,7 +351,10 @@ export function skyMaterial(u: VenueUniforms, map: THREE.Texture, turn: number, 
         vec3 q = normalize(vD);
         vec2 uv = vec2(atan(q.x, -q.z) * 0.15915494 + 0.5 + uTurn, acos(clamp(q.y, -1.0, 1.0)) * 0.31830989);
         uv.y = clamp((uv.y - uBand.x) / (uBand.y - uBand.x), 0.002, 0.998); // the picture holds only the rows that can be seen
-        vec3 c = textureLod(uMap, uv, 0.0).rgb * uGain * uTint;
+        vec3 c = textureLod(uMap, uv, 0.0).rgb;
+        // a low sun is clipped to flat yellow in the picture: its core is warm white
+        c.b = max(c.b, 0.88 * smoothstep(0.7, 1.0, min(c.r, c.g)));
+        c *= uGain * uTint;
         gl_FragColor = vec4(c, 1.0);
       }`,
     side: THREE.BackSide,
