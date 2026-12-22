@@ -1199,12 +1199,12 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Uygulanan:** yeni renk belirteçleri, Sora yazı tipi, ortak bileşenler, yüzen sekme çubuğu; giriş, ana sayfa ve keşfet, dünya ve 3D oda düzeni, etkinlik, mesaj ve arkadaş, topluluk, oyun, profil/ayarlar/avatar, ödül, güvenlik ve yönetim ekranları (`docs/design/canli/CHECKLIST.md`). RULES.md C.10, `docs/design/DESIGN_SYSTEM.md` ve `docs/LIQUID-GLASS.md` güncellendi (düğmeler artık düz).
 - **Yeni sunucu özellikleri** (`20261225000000_canli_design.sql`, geri alma ve `local_canli.py`): etkinlik hatırlatmaları, gizlilik alanları, profil istatistikleri ve şehir, cüzdan geçmişinde alıcı adı, hediye kabulü, süreli sessize alma (`user_mutes.expires_at`), yalnız görme + not yetkili **Destek** ekip rolü, yönetim ekranları için ek alanlar ve `admin_list_reward_configs`.
 - **Bilinçli farklar:** `docs/design/canli/CHECKLIST.md`. Özellikle: gizlilik metni yeni yazıldı (sahibin okuması gerekiyor), "Okey sırası sende" bildirimi yok.
-- **Kontrol:** web derlemesi örnek sunucu verisiyle Chromium'da ekran ekran tasarımla yan yana bakıldı (koyu ve açık). **Telefonda (Expo Go) denenmedi**; iOS 26+ yerel cam, 3D oda performansı ve klavye davranışı doğrulanmadı.
+- **Kontrol:** web derlemesi örnek sunucu verisiyle Chromium'da ekran ekran tasarımla yan yana bakıldı: 91 ekranın 90'ı koyu ve açık (yeni şifre ekranı kurtarma oturumu istediği için yakalanamadı). `tsc` temiz; `npm test` 1578/1578; lint 0 hata; `local_canli.py` 171/171; `check-migrations` geçti. PR #134 (`main`'deki 80 kıyafet/saç, #132, birleştirildi). **Telefonda (Expo Go) denenmedi**; iOS 26+ yerel cam, 3D oda performansı ve klavye davranışı doğrulanmadı.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-22 (otuz üçüncü kayıt)
 - **Görev:** "Canlı" tasarımının bütün ekranlara koyu + açık uygulanması (bölüm 10cg).
-- **Son durum:** kod tamam, yerel kontroller yeşil; migration, PR ve merge sonucu aşağıdaki teslim satırına yazılır. Telefonda görülmedi.
+- **Son durum:** kod tamam, yerel kontroller yeşil, PR #134. Migration merge sonrası `deploy.yml` ile uygulanır; sonucu o iş akışının kaydındadır. Telefonda görülmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-21 (otuz birinci kayıt)
