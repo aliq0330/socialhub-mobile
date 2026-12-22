@@ -16,6 +16,11 @@ export interface PublicProfileSection {
   id: string;
   /** Lower renders first. */
   order: number;
+  /**
+   * Where the page puts it: `hero` stands in front of the name at the top, `actions` are the buttons side by side under
+   * the numbers, `menu` is behind the "more" button. Without it the section follows in the page.
+   */
+  area?: 'hero' | 'actions' | 'menu';
   component: ComponentType<PublicProfileSectionProps>;
 }
 

@@ -41,6 +41,9 @@ export default {
     notifications: 'Notifications',
     preferencesStoredButNotificationsSent: 'Preferences are stored, but no notifications are sent yet.',
     savedAccount: 'Saved to your account',
+    messages: 'Message notifications',
+    eventReminders: 'Event reminders',
+    other: 'Other notifications',
   },
   privacySettingsScreen: {
     activityContact: 'Activity and contact',
@@ -59,7 +62,14 @@ export default {
     signManageThem: 'Sign in to manage them.',
     theseChoicesKeptMemorySession: 'These choices are kept in memory for this session only.',
     whoMessageMe: 'Who can message me',
-    whoSeeProfile: 'Who can see your profile',
+    whoSeeProfile: 'Who can see my profile',
+    whoInviteMe: 'Who can invite me',
+    who: 'Who',
+    visibility: 'Visibility',
+    showLocation: 'Show the place I am in',
+    searchable: 'Let people find me in search',
+    textNote: 'The privacy text says which data is kept and why.',
+    readText: 'Read the privacy text',
   },
   settingsScreen: {
     about: 'About',
@@ -94,6 +104,9 @@ export default {
     nativeUi: 'Native iOS look (experimental)',
     nativeUiHint: 'Draws the tab bar and bottom sheets with the iPhone’s own components. The change takes effect the next time you open the app. Turn it off if something looks wrong.',
     features: 'Features',
+    appearance: 'Appearance',
+    light: 'Light',
+    featuresHint: 'Switch modules on or off',
   },
   settingsSections: {
     alertsDevice: 'Alerts on your device.',
@@ -154,6 +167,54 @@ export default {
       env_unset: 'The build environment is not set (EXPO_PUBLIC_APP_ENV); production is assumed.',
       staging_uses_production: 'This staging build uses the production project.',
       production_other_project: 'This production build uses a project other than the production project.',
+    },
+  },
+  privacyText: {
+    title: 'Privacy text',
+    intro: 'A plain account of what SocialHub keeps and why.',
+    account: {
+      title: 'Account',
+      text: 'Your email address and password are kept so that you can sign in. The password is not stored in readable form.',
+    },
+    profile: {
+      title: 'Profile and look',
+      text: 'Your username, name, bio, town, photo and avatar settings; your privacy settings decide who can see them.',
+    },
+    social: {
+      title: 'Friends and posts',
+      text: 'Friendships, blocks, posts, comments, likes and your communities and groups are kept so that the app can work.',
+    },
+    messages: {
+      title: 'Messages',
+      text: 'Messages and attachments are stored on the server so that the people in the chat can read them. They are not end-to-end encrypted. If a message is reported, moderators can see a copy of it.',
+    },
+    places: {
+      title: 'Places and events',
+      text: 'The rooms you enter, your position in them and the events you join are kept. You can hide the place you are in from friends.',
+    },
+    games: {
+      title: 'Games and rewards',
+      text: 'Game results, rankings, level, coins and items are kept. Some games run on a separate game server, which receives your name in the game and your moves.',
+    },
+    safety: {
+      title: 'Safety',
+      text: 'Reports, moderation decisions and account security records are kept to look into abuse.',
+    },
+    usage: {
+      title: 'Usage data',
+      text: 'If switched on, which screens are used and how fast the app is are sent with a random install number, never your name or messages. You can switch it off in Settings. The notification address of your phone may also be kept so that you can be notified.',
+    },
+    where: {
+      title: 'Where it is kept',
+      text: 'Data is kept on Supabase, on servers in Frankfurt. Your data is not sold.',
+    },
+    deletion: {
+      title: 'Deletion',
+      text: 'You can delete your account in Settings. Your profile, messages, posts and rewards are removed; reports and moderation records stay without your name, and a record that a deletion happened, with none of your data, is kept for a year.',
+    },
+    choices: {
+      title: 'Your choices',
+      text: 'On the privacy screen you choose who sees your profile, who may message or invite you, your online status and whether search finds you.',
     },
   },
 } as const;

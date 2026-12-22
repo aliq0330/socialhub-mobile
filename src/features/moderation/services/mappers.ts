@@ -3,7 +3,7 @@ import { REPORT_STATUSES, REPORT_TARGET_KINDS, RESTRICTION_KINDS, SECURITY_SEVER
 import type {
   AccountStatus, AdminAppeal, AdminCommunity, AdminCommunityDetail, AdminReportDetail, AdminReportRow, AdminRoom, AdminRoomDetail, AdminUserDetail,
   AdminUserRow, AppealStatus, AppealSummary, AuditEntry, DashboardStats, EconomyOverview, Evidence, HistoryEntry, ModerationActionEntry, MutedPerson,
-  MyReport, Person, ReportNote, ReportReason, ReportStatus, ReportTargetKind, Restriction, RestrictionKind, SecurityEvent, SecuritySeverity, SecurityStatus,
+  MyReport, Person, ReportNote, RewardConfig, ReportReason, ReportStatus, ReportTargetKind, Restriction, RestrictionKind, SecurityEvent, SecuritySeverity, SecurityStatus,
   StaffMember, StaffRole, SubmitReportResult, UserStatus, WalletTx,
 } from '../types/index.ts';
 
@@ -18,7 +18,7 @@ const pick = <T extends string>(list: readonly T[], v: unknown, fb: T): T => (li
 const kind = (v: unknown): ReportTargetKind => pick(REPORT_TARGET_KINDS, v, 'user');
 const rstatus = (v: unknown): ReportStatus => pick(REPORT_STATUSES, v, 'pending');
 const rkind = (v: unknown): RestrictionKind => pick(RESTRICTION_KINDS, v, 'suspended');
-const role = (v: unknown): StaffRole | null => (v === 'admin' || v === 'moderator' ? v : null);
+const role = (v: unknown): StaffRole | null => (v === 'admin' || v === 'moderator' || v === 'support' ? v : null);
 const ustatus = (v: unknown): UserStatus => (v === 'suspended' || v === 'restricted' ? v : 'active');
 const appealStatus = (v: unknown): AppealStatus => (v === 'approved' || v === 'rejected' ? v : 'pending');
 const severity = (v: unknown): SecuritySeverity => pick(SECURITY_SEVERITIES, v, 'low');
@@ -87,7 +87,7 @@ export function mapAccountStatus(raw: unknown): AccountStatus {
 export function mapMuted(raw: unknown): MutedPerson[] {
   return arr(raw).map((v) => {
     const p = mapPerson(v);
-    return p ? { ...p, mutedAt: str(obj(v).muted_at) } : null;
+    return p ? { ...p, mutedAt: str(obj(v).muted_at), ...(typeof obj(v).expires_at === 'string' ? { expiresAt: obj(v).expires_at as string } : {}) } : null;
   }).filter((p): p is MutedPerson => p !== null);
 }
 
@@ -100,7 +100,7 @@ export function mapStaffRole(raw: unknown): StaffRole | null {
 export function mapDashboard(raw: unknown): DashboardStats {
   const r = obj(raw);
   return {
-    role: role(r.role) ?? 'moderator', usersTotal: int(r.users_total), usersActive24h: int(r.users_active_24h), usersNew7d: int(r.users_new_7d),
+    role: role(r.role) ?? 'moderator', usersTotal: int(r.users_total), usersInside: int(r.users_inside), usersActive24h: int(r.users_active_24h), usersNew7d: int(r.users_new_7d),
     usersSuspended: int(r.users_suspended), usersRestricted: int(r.users_restricted), reportsPending: int(r.reports_pending), reportsInReview: int(r.reports_in_review),
     reportsEscalated: int(r.reports_escalated), appealsPending: int(r.appeals_pending), communitiesActive: int(r.communities_active), roomsActive: int(r.rooms_active),
     eventsActive: int(r.events_active), securityOpen: int(r.security_open), securityHigh: int(r.security_high), actions24h: int(r.actions_24h),
@@ -140,7 +140,7 @@ export function mapUserDetail(raw: unknown): AdminUserDetail {
     reportsAgainst: arr(r.reports_against).map(obj).map((x) => ({
       id: str(x.id), targetKind: kind(x.target_kind), reasonId: str(x.reason_id, 'other'), status: rstatus(x.status), priority: int(x.priority, 2), createdAt: str(x.created_at),
     })),
-    reportsBy: int(r.reports_by), actions: mapActions(r.actions), securityEvents: int(r.security_events),
+    reportsBy: int(r.reports_by), friends: int(r.friends), actions: mapActions(r.actions), securityEvents: int(r.security_events),
     wallet: w ? { balance: int(w.balance), totalEarned: int(w.total_earned), totalSpent: int(w.total_spent) } : null,
   };
 }
@@ -189,7 +189,7 @@ export function mapSecurityEvents(raw: unknown): SecurityEvent[] {
 export function mapAudit(raw: unknown): AuditEntry[] {
   return arr(raw).map(obj).map((l) => ({
     id: int(l.id), action: str(l.action), actor: mapPerson(l.actor), resourceKind: str(l.resource_kind), resourceId: nstr(l.resource_id), detail: detail(l.detail),
-    createdAt: str(l.created_at),
+    createdAt: str(l.created_at), target: mapPerson(l.target),
   }));
 }
 
@@ -248,7 +248,7 @@ export function mapEconomyOverview(raw: unknown): EconomyOverview {
   const r = obj(raw);
   return {
     available: r.available === true, coinsInCirculation: int(r.coins_in_circulation), wallets: int(r.wallets), tx24h: int(r.tx_24h), earned24h: int(r.earned_24h),
-    spent24h: int(r.spent_24h), gifts24h: int(r.gifts_24h), adminAdjustments30d: int(r.admin_adjustments_30d), flags7d: int(r.flags_7d),
+    spent24h: int(r.spent_24h), gifts24h: int(r.gifts_24h), adminAdjustments30d: int(r.admin_adjustments_30d), flags7d: int(r.flags_7d), items: int(r.items),
     topEarners24h: arr(r.top_earners_24h).map((v) => {
       const p = mapPerson(v);
       return p ? { ...p, earned: int(obj(v).earned) } : null;
@@ -260,6 +260,13 @@ export function mapEconomyOverview(raw: unknown): EconomyOverview {
 export function mapWalletTxs(raw: unknown): WalletTx[] {
   return arr(raw).map(obj).map((t) => ({
     id: int(t.id), user: mapPerson(t.user), amount: int(t.amount), balanceAfter: int(t.balance_after), type: str(t.type), gameId: nstr(t.game_id), createdAt: str(t.created_at),
+  }));
+}
+
+export function mapRewardConfigs(raw: unknown): RewardConfig[] {
+  return arr(raw).map(obj).filter((c) => typeof c.game_id === 'string').map((c) => ({
+    gameId: c.game_id as string, version: int(c.version, 1), eligible: c.eligible !== false, participationXp: int(c.participation_xp), winXp: int(c.win_xp),
+    coinParticipation: int(c.coin_participation), coinWin: int(c.coin_win), dailyCoinCap: typeof c.daily_coin_cap === 'number' ? c.daily_coin_cap : null,
   }));
 }
 

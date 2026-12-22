@@ -90,6 +90,16 @@ export function useFriendCount(userId: string) {
   });
 }
 
+export function useFriendSuggestions() {
+  const me = useMe();
+  return useQuery({ queryKey: [...friendKeys.all, 'suggestions', me], queryFn: () => unwrap(socialServices.search.suggestions()), enabled: me !== null, retry: false });
+}
+
+export function useMutualFriends(userIds: string[]) {
+  const me = useMe();
+  return useQuery({ queryKey: [...friendKeys.all, 'mutual', me, userIds], queryFn: () => unwrap(socialServices.search.mutual(userIds)), enabled: me !== null && userIds.length > 0, retry: false });
+}
+
 function useInvalidateSocial() {
   const queryClient = useQueryClient();
   return () => void queryClient.invalidateQueries({ queryKey: friendKeys.all });

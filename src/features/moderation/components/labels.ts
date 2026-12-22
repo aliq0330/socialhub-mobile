@@ -7,9 +7,12 @@ export function useModerationLabels() {
   const td = useTDynamic();
   return {
     reason: (id: string) => td(`moderation.reason.${id}`, td('moderation.reason.other')),
+    /** The one-word form used in lists and badges. */
+    reasonShort: (id: string) => td(`moderation.reasonShort.${id}`, td(`moderation.reason.${id}`, td('moderation.reason.other'))),
     kind: (k: ReportTargetKind) => td(`moderation.kind.${k}`, k),
     status: (s: ReportStatus) => td(`moderation.status.${s}`, s),
     restriction: (k: RestrictionKind) => td(`moderation.restriction.${k}`, k),
+    restrictionName: (k: RestrictionKind) => td(`moderation.restrictionName.${k}`, k),
     restrictionHint: (k: RestrictionKind) => td(`moderation.restrictionHint.${k}`, ''),
     userStatus: (s: UserStatus) => td(`moderation.userStatus.${s}`, s),
     role: (r: StaffRole) => td(`moderation.role.${r}`, r),

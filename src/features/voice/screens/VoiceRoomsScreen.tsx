@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { DemoDataNotice, QueryBoundary, Screen } from '@/shared/components';
+import { Notice, QueryBoundary, Screen } from '@/shared/components';
 
 import { RoomCard } from '../components/RoomCard';
 import { useActiveRooms } from '../hooks/useVoiceRooms';
@@ -10,8 +10,8 @@ export function VoiceRoomsScreen() {
   const t = useT();
   const query = useActiveRooms();
   return (
-    <Screen refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
-      <DemoDataNotice message={t('voice.voiceRoomsScreen.demoRoomsLiveAudioArrives')} />
+    <Screen gap={12} refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
+      <Notice tone="warning" icon="mic" message={t('voice.voiceRoomsScreen.demoRoomsLiveAudioArrives')} />
       <QueryBoundary
         query={query}
         loadingLayout="list"
@@ -22,7 +22,7 @@ export function VoiceRoomsScreen() {
         {(rooms) => (
           <View style={{ gap: 12 }}>
             {rooms.map((room) => (
-              <RoomCard key={room.id} room={room} fullWidth />
+              <RoomCard key={room.id} room={room} />
             ))}
           </View>
         )}

@@ -1,76 +1,74 @@
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { formatDate, useT } from '@/core/i18n';
-import { useIsModuleAvailable } from '@/core/modules';
+import { formatDate, formatTime, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, Card, Chip, NavBar, Notice, QueryBoundary, Screen, SearchField, Text } from '@/shared/components';
+import { venueHeroArt } from '@/core/venueArt';
+import { useVenueTypes } from '@/features/venues';
+import { ActionMenu, Card, Chip, IconButton, ImageTile, Notice, QueryBoundary, Screen, SectionHeader, Text } from '@/shared/components';
 
-import { EventCard } from '../components/EventCard';
-import { addDays, countsByDay, dayKey, groupByDay, startOfDay, weekDays } from '../engine/calendar';
-import { EVENT_CATEGORIES, EVENT_TABS, type EventCategory, type EventTab } from '../engine/types';
+import { EventRow } from '../components/EventRow';
+import { addDays, dayKey, groupByDay, startOfDay, weekDays } from '../engine/calendar';
+import { EVENT_CATEGORIES, type EventCategory, type EventItem, type EventTab } from '../engine/types';
 import { useDiscoverEvents } from '../hooks/eventQueries';
 import { CATEGORY_LABEL, TAB_LABEL } from '../labels';
 import { eventsService } from '../services';
 
+/** The tabs in the order of the chips: the four of the design first, the others after them. */
+const TABS: readonly EventTab[] = ['upcoming', 'joined', 'friends', 'created', 'live', 'community', 'invited', 'past'];
+
 const createStyles = (t: Theme) => ({
-  titleBlock: { gap: 2 },
-  strip: { flexDirection: 'row' as const, gap: 6 },
-  day: { flex: 1, height: 62, borderRadius: t.radius.button, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4, borderWidth: 1 },
-  dot: { width: 5, height: 5, borderRadius: 3 },
-  chips: { flexDirection: 'row' as const, gap: 8 },
-  group: { gap: 10 },
+  strip: { flexDirection: 'row' as const, gap: 5 },
+  day: { flex: 1, height: 64, borderRadius: 20, alignItems: 'center' as const, justifyContent: 'center' as const },
+  bleed: { marginHorizontal: -t.layout.screenPadding, flexGrow: 0 },
+  chips: { paddingHorizontal: t.layout.screenPadding, gap: 8 },
 });
 
 export function EventsScreen() {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
-  const hasVenues = useIsModuleAvailable('venues');
+  const venues = useVenueTypes();
   const [tab, setTab] = useState<EventTab>('upcoming');
   const [category, setCategory] = useState<EventCategory | null>(null);
-  const [search, setSearch] = useState('');
-  const [debounced, setDebounced] = useState('');
+  const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
-  useEffect(() => {
-    const id = setTimeout(() => setDebounced(search), 350);
-    return () => clearTimeout(id);
-  }, [search]);
-  const query = useDiscoverEvents(tab, category, debounced);
+  const query = useDiscoverEvents(tab, category, '');
   const week = useMemo(() => weekDays(Date.now(), 1), []);
-  const todayKey = dayKey(Date.now());
-  const counts = useMemo(() => countsByDay(query.data ?? []), [query.data]);
 
   if (eventsService.source === 'unavailable') {
     return (
-      <Screen safeTop>
-        <NavBar />
+      <Screen safeTop title={t('common.shared.events')}>
         <Notice tone="warning" title={t('events.screen.unavailableTitle')} message={t('events.screen.unavailableMessage')} />
       </Screen>
     );
   }
 
-  const highlighted = picked ?? todayKey;
+  const first = query.data?.[0];
+  const highlighted = picked ?? (first ? dayKey(Date.parse(first.startsAt)) : dayKey(Date.now()));
   const dayTitle = (key: string, at: number) => {
-    const full = formatDate(at, 'long');
-    if (key === todayKey) return `${t('events.screen.today')} · ${full}`;
-    if (key === dayKey(addDays(startOfDay(Date.now()), 1))) return `${t('events.screen.tomorrow')} · ${full}`;
-    return full;
+    if (key === dayKey(Date.now())) return t('events.screen.today');
+    if (key === dayKey(addDays(startOfDay(Date.now()), 1))) return t('events.screen.tomorrow');
+    return formatDate(at, at - Date.now() < 7 * 86_400_000 && at > Date.now() ? 'weekdayLong' : 'dayMonthWeekday');
   };
+  const venueName = (id: string) => venues.find((v) => v.definition.id === id)?.definition.name ?? id;
+  const heroLine = (e: EventItem) =>
+    [e.status === 'live' || e.status === 'paused' ? t('events.statuses.live') : null, formatTime(e.startsAt), t('events.card.joining', { count: e.goingCount })].filter(Boolean).join(' · ');
 
   return (
-    <Screen safeTop gap={18} refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
-      <NavBar right={<Button label={t('events.screen.createShort')} icon="plus" compact onPress={() => router.push(ROUTES.eventNew)} />} />
-      <View style={styles.titleBlock}>
-        <Text variant="title" accessibilityRole="header">{t('common.shared.events')}</Text>
-        <Text variant="caption" tone="muted">{formatDate(Date.now(), 'monthYear')}</Text>
-      </View>
+    <Screen
+      safeTop
+      gap={12}
+      title={t('common.shared.events')}
+      headerRight={<IconButton icon="plus" variant="solid" label={t('events.screen.createShort')} onPress={() => router.push(ROUTES.eventNew)} />}
+      refreshing={query.isRefetching}
+      onRefresh={() => void query.refetch()}
+    >
       <View style={styles.strip}>
         {week.map((cell) => {
           const on = cell.key === highlighted;
-          const n = counts.get(cell.key) ?? 0;
           return (
             <Pressable
               key={cell.key}
@@ -78,30 +76,23 @@ export function EventsScreen() {
               accessibilityState={{ selected: on }}
               accessibilityLabel={formatDate(cell.at, 'long')}
               onPress={() => setPicked(picked === cell.key ? null : cell.key)}
-              style={[styles.day, { backgroundColor: on ? colors.text : colors.surface, borderColor: on ? colors.text : colors.border }]}
+              style={[styles.day, { backgroundColor: on ? colors.primary : colors.surface }]}
             >
-              <Text variant="caption" style={{ color: on ? colors.background : colors.text, fontSize: 11, fontWeight: '600', opacity: 0.8 }}>{formatDate(cell.at, 'weekdayShort')}</Text>
-              <Text variant="bodyStrong" style={{ color: on ? colors.background : colors.text, fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'] }}>{cell.day}</Text>
-              <View style={[styles.dot, { backgroundColor: n > 0 ? (on ? colors.primary : colors.borderStrong) : 'transparent' }]} />
+              <Text variant="captionStrong" style={{ color: on ? colors.onPrimary : colors.text, fontSize: 11, lineHeight: 15 }}>
+                {formatDate(cell.at, 'weekdayShort')}
+              </Text>
+              <Text variant="title" style={{ color: on ? colors.onPrimary : colors.text, fontSize: 18, lineHeight: 24, fontWeight: '800' }}>
+                {cell.day}
+              </Text>
             </Pressable>
           );
         })}
       </View>
-      <SearchField value={search} onChangeText={setSearch} placeholder={t('events.screen.search')} height={44} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={{ marginHorizontal: -20 }} contentInset={{ left: 20, right: 20 }}>
-        <View style={{ width: 12 }} />
-        {EVENT_TABS.map((id) => (
-          <Chip key={id} label={TAB_LABEL[id]} selected={tab === id} onPress={() => setTab(id)} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
+        {TABS.map((id) => (
+          <Chip key={id} label={id === 'upcoming' ? t('events.screen.allCategories') : TAB_LABEL[id]} selected={tab === id} onPress={() => setTab(id)} />
         ))}
-        <View style={{ width: 12 }} />
-      </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={{ marginHorizontal: -20, marginTop: -6 }}>
-        <View style={{ width: 12 }} />
-        <Chip label={t('events.screen.allCategories')} selected={category === null} onPress={() => setCategory(null)} />
-        {EVENT_CATEGORIES.map((c) => (
-          <Chip key={c} label={CATEGORY_LABEL[c]} selected={category === c} onPress={() => setCategory(category === c ? null : c)} />
-        ))}
-        <View style={{ width: 12 }} />
+        <Chip label={category ? CATEGORY_LABEL[category] : t('events.form.category')} icon="chevron-down" selected={category !== null} onPress={() => setPicking(true)} />
       </ScrollView>
       <QueryBoundary
         query={query}
@@ -111,29 +102,53 @@ export function EventsScreen() {
         emptyIcon="calendar-outline"
       >
         {(events) => {
+          // A picked day narrows the list to it; the highlight alone (the next event's day) does not.
           const groups = groupByDay(events).filter((g) => picked === null || g.key === picked);
           if (groups.length === 0) return <Text variant="body" tone="secondary">{t('events.screen.emptyDescription')}</Text>;
+          const hero = groups[0]!.events[0]!;
           return (
-            <View style={{ gap: 18 }}>
-              {groups.map((g) => (
-                <View key={g.key} style={styles.group}>
-                  <Text variant="overline">{dayTitle(g.key, g.at)}</Text>
-                  {g.events.map((e) => <EventCard key={e.id} event={e} />)}
-                </View>
-              ))}
+            <View style={{ gap: 12 }}>
+              {groups.map((g, i) => {
+                const rows = i === 0 ? g.events.slice(1) : g.events;
+                return (
+                  <View key={g.key} style={{ gap: 12 }}>
+                    <SectionHeader flush title={dayTitle(g.key, g.at)} />
+                    {i === 0 ? (
+                      <ImageTile
+                        source={hero.coverImage ? { uri: hero.coverImage } : venueHeroArt(hero.venueId)}
+                        height={190}
+                        title={hero.title}
+                        subtitle={heroLine(hero)}
+                        onPress={() => router.push(ROUTES.event(hero.id))}
+                      />
+                    ) : null}
+                    {rows.length > 0 ? (
+                      <Card padded={false}>
+                        <View style={{ padding: 8 }}>
+                          {rows.map((e) => (
+                            <EventRow key={e.id} event={e} venue={venueName(e.venueId)} />
+                          ))}
+                        </View>
+                      </Card>
+                    ) : null}
+                  </View>
+                );
+              })}
             </View>
           );
         }}
       </QueryBoundary>
-      {hasVenues ? (
-        <Card>
-          <View style={{ gap: 8 }}>
-            <Text variant="subheading">{t('events.eventsScreen.liveVirtualPlace')}</Text>
-            <Text variant="caption" tone="secondary">{t('events.eventsScreen.weddingsTrialsConcertsScreeningsHappen')}</Text>
-            <Button label={t('events.eventsScreen.browseVirtualPlaces')} icon="building" variant="secondary" onPress={() => router.push(ROUTES.venues)} />
-          </View>
-        </Card>
-      ) : null}
+      <ActionMenu
+        visible={picking}
+        title={t('events.form.category')}
+        onClose={() => setPicking(false)}
+        actions={[null, ...EVENT_CATEGORIES].map((c) => ({
+          key: c ?? 'all',
+          label: c ? CATEGORY_LABEL[c] : t('events.screen.allCategories'),
+          selected: category === c,
+          onPress: () => setCategory(c),
+        }))}
+      />
     </Screen>
   );
 }

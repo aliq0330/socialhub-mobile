@@ -3,7 +3,7 @@ import { chatError } from '../../errors.ts';
 import { toggleMine } from '../../domain/reactions.ts';
 import { validateOutgoing } from '../../domain/validation.ts';
 import type { AttachmentService, ChatService, ConversationRealtimeHandlers, ConversationSubscription, RealtimeService } from '../chatService.ts';
-import type { ChatMessage, Conversation, ConversationDetail, ConversationFilter, MessagePage, OutgoingMessage } from '../../types/index.ts';
+import type { ChatMessage, Conversation, ConversationDetail, ConversationFilter, InvitePreview, MessagePage, OutgoingMessage } from '../../types/index.ts';
 
 /**
  * In-memory DEMO implementation. Nothing here reaches a server, so nothing is delivered to anyone: it exists so
@@ -180,6 +180,7 @@ export class MockChatService implements ChatService {
   async revokeInvite() { return this.unavailable<true>(); }
   async listInvites() { return ok([]); }
   async joinByInvite() { return this.unavailable<string>(); }
+  async previewInvite() { return this.unavailable<InvitePreview>(); }
   async listNotifications() { return ok([]); }
   async markNotificationsRead() { return ok(true as const); }
   async registerPushToken() { return this.unavailable<true>(); }

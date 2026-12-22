@@ -23,11 +23,11 @@ function fake(answer: (name: string) => { data?: unknown; error?: unknown } = ()
 
 /** Parameter names of every public game function in the migration. */
 function signatures(): Map<string, string[]> {
-  const sql = ['20260901000000_games_phase7.sql', '20261001000000_games_venue_chat.sql', '20261217000000_game_rewards.sql']
+  const sql = ['20260901000000_games_phase7.sql', '20261001000000_games_venue_chat.sql', '20261217000000_game_rewards.sql', '20261225000000_canli_design.sql']
     .map((f) => readFileSync(new URL(`../../../../../supabase/migrations/${f}`, import.meta.url), 'utf8'))
     .join('\n');
   const out = new Map<string, string[]>();
-  for (const m of sql.matchAll(/create or replace function public\.(game_[a-z_]+)\(([^)]*)\)/g)) {
+  for (const m of sql.matchAll(/create or replace function public\.((?:game|okey)_[a-z_]+)\(([^)]*)\)/g)) {
     const params = m[2]!.split(',').map((p) => p.trim().split(/\s+/)[0]!).filter(Boolean);
     out.set(m[1]!, params);
   }
@@ -67,6 +67,10 @@ describe('games service calls the database functions with their real parameter n
     await service.chatInvite('m1');
     await service.joinFromChat('m1');
     await service.myReward('s1');
+    await service.roomChat('r1', 4);
+    await service.say('r1', 'selam', 'k1');
+    await service.matchWait();
+    await service.leaderboard('okey', 'month', 'global');
     const sigs = signatures();
     for (const c of calls) {
       const params = sigs.get(c.name);
@@ -83,6 +87,9 @@ describe('games service calls the database functions with their real parameter n
     assert.deepEqual(byName('game_share_to_chat'), { room: 'r1', cid: 'c1', client_id: 'm1' });
     assert.deepEqual(byName('game_join_from_chat'), { message: 'm1' });
     assert.deepEqual(byName('game_my_reward'), { sid: 's1' });
+    assert.deepEqual(byName('game_room_chat'), { room: 'r1', after_id: 4 });
+    assert.deepEqual(byName('game_room_say'), { room: 'r1', body: 'selam', client_id: 'k1' });
+    assert.deepEqual(byName('okey_leaderboard'), { period: 'month', scope: 'global', lim: 50 });
   });
 
   it('myReward maps the server answer and treats nothing booked as null', async () => {

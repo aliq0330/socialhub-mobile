@@ -1,53 +1,18 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { formatDateTime, useT } from '@/core/i18n';
-import { Badge, Button, Card, EmptyState, ErrorState, ListItem, LoadingState, Screen, SearchField, Text } from '@/shared/components';
+import { Badge, Button, Card, ErrorState, ListItem, LoadingState, Screen, Text } from '@/shared/components';
 
 import { AdminGate } from '../../components/AdminGate';
-import { MoreButton, PersonLine, TextPrompt, byLine } from '../../components/Bits';
+import { PersonLine, TextPrompt, byLine } from '../../components/Bits';
 import { useModerationLabels } from '../../components/labels';
 import { REASON_MAX, REASON_MIN } from '../../domain/policy';
-import { useAdminCommunities, useAdminCommunity, useCloseCommunity } from '../../hooks/useAdmin';
+import { useAdminCommunity, useCloseCommunity } from '../../hooks/useAdmin';
 import { personLabel } from '../../services/mappers';
 import type { StaffRole } from '../../types';
-
-function Communities() {
-  const t = useT();
-  const [text, setText] = useState('');
-  const [q, setQ] = useState('');
-  useEffect(() => {
-    const id = setTimeout(() => setQ(text.trim()), 350);
-    return () => clearTimeout(id);
-  }, [text]);
-  const list = useAdminCommunities(q);
-  const rows = list.data?.pages.flat() ?? [];
-  return (
-    <Screen refreshing={list.isRefetching && !list.isFetchingNextPage} onRefresh={() => void list.refetch()}>
-      <SearchField value={text} onChangeText={setText} placeholder={t('moderation.admin.communities.search')} />
-      {list.isPending ? <LoadingState layout="list" count={5} /> : list.isError ? (
-        <ErrorState message={list.error.message} onRetry={() => void list.refetch()} />
-      ) : rows.length === 0 ? (
-        <EmptyState icon="people-circle-outline" title={t('moderation.admin.communities.empty')} />
-      ) : (
-        <Card padded={false}>
-          {rows.map((c) => (
-            <ListItem
-              key={c.id}
-              title={c.name}
-              subtitle={`${personLabel(c.owner)} · ${t('moderation.admin.communities.counts', { members: c.memberCount, staff: c.staff, banned: c.banned })}`}
-              trailing={c.closedAt ? <Badge label={t('moderation.admin.communities.closed')} /> : c.openReports > 0 ? <Badge label={String(c.openReports)} tone="warning" icon="flag-outline" /> : undefined}
-              onPress={() => router.push(ROUTES.adminCommunity(c.id))}
-            />
-          ))}
-        </Card>
-      )}
-      <MoreButton visible={!!list.hasNextPage} loading={list.isFetchingNextPage} onPress={() => void list.fetchNextPage()} />
-    </Screen>
-  );
-}
 
 function CommunityDetail({ role, communityId }: { role: StaffRole; communityId: string }) {
   const t = useT();
@@ -100,11 +65,6 @@ function CommunityDetail({ role, communityId }: { role: StaffRole; communityId: 
       />
     </Screen>
   );
-}
-
-/** Communities with their owners, staff, bans and open reports (search by name or slug). */
-export function AdminCommunitiesScreen() {
-  return <AdminGate>{() => <Communities />}</AdminGate>;
 }
 
 /** One community: staff, banned and muted members, moderation history; admins can close it. */

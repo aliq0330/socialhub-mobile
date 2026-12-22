@@ -13,20 +13,23 @@ import { useWorldContext } from '../hooks';
 import { useWorldSessionStore } from '../store/worldSessionStore';
 import { useT } from '@/core/i18n';
 
+const WAIT_RETRY_MS = 5000;
+
 const createStyles = (t: Theme) => ({ gap: { gap: t.spacing.lg } });
 
 /**
  * Join step. Tries to join immediately; asks for a password when the room needs one. A failed join keeps your
  * current room (the backend joins atomically), and the reason is shown instead of a blank screen.
  */
-export function JoinRoomScreen({ roomId }: { roomId: string }) {
+export function JoinRoomScreen({ roomId, wait = false }: { roomId: string; wait?: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { services, live } = useWorldContext();
   const { status: authStatus } = useAuthState();
   const [waitedMs, setWaitedMs] = useState(0);
   const setJoined = useWorldSessionStore((s) => s.setJoined);
-  const [state, setState] = useState<'joining' | 'password' | 'failed'>('joining');
+  const [state, setState] = useState<'joining' | 'password' | 'waiting' | 'failed'>('joining');
+  const [notAllowed, setNotAllowed] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [password, setPassword] = useState('');
   const started = useRef(false);
@@ -42,9 +45,11 @@ export function JoinRoomScreen({ roomId }: { roomId: string }) {
         return;
       }
       setMessage(r.message);
+      setNotAllowed(r.code === 'not_allowed');
+      if (r.code === 'room_full' && wait) return setState('waiting');
       setState(r.code === 'password_required' || r.code === 'wrong_password' ? 'password' : 'failed');
     },
-    [roomId, services, setJoined],
+    [roomId, services, setJoined, wait],
   );
 
   // A room link opened cold: the account is not known yet, so the world would still use the demo backend. Wait for it (bounded).
@@ -60,11 +65,26 @@ export function JoinRoomScreen({ roomId }: { roomId: string }) {
     void attempt();
   }, [attempt, authStatus, live, waitedMs]);
 
+  // Waiting for a seat: the backend has no queue, so ask again every few seconds while this screen is open.
+  useEffect(() => {
+    if (state !== 'waiting') return;
+    const id = setTimeout(() => void attempt(), WAIT_RETRY_MS);
+    return () => clearTimeout(id);
+  }, [state, attempt]);
+
   return (
     <Screen>
       <View style={styles.gap}>
         {state === 'joining' ? <LoadingState /> : null}
         {state === 'joining' ? <Text tone="muted" style={{ textAlign: 'center' }}>{t('multiplayer.joinRoomScreen.joiningRoom')}</Text> : null}
+        {state === 'waiting' ? (
+          <>
+            <LoadingState />
+            <Text variant="subheading" style={{ textAlign: 'center' }}>{t('multiplayer.joinRoomScreen.waiting')}</Text>
+            <Text tone="secondary" style={{ textAlign: 'center' }}>{t('multiplayer.joinRoomScreen.waitingHint')}</Text>
+            <Button label={t('common.shared.cancel')} variant="secondary" onPress={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.world))} />
+          </>
+        ) : null}
         {state === 'password' ? (
           <>
             <Text variant="subheading">{t('multiplayer.joinRoomScreen.roomNeedsPassword')}</Text>
@@ -76,6 +96,7 @@ export function JoinRoomScreen({ roomId }: { roomId: string }) {
         {state === 'failed' ? (
           <>
             <Notice tone="error" title={t('common.shared.couldJoin')} message={message ?? t('multiplayer.joinRoomScreen.somethingWentWrong')} />
+            {notAllowed ? <Button label={t('common.shared.joinWithCode')} icon="lock" onPress={() => router.replace(ROUTES.worldCode)} /> : null}
             <Button label={t('common.shared.tryAgain')} variant="secondary" onPress={() => void attempt()} />
             <Button label={t('common.shared.back')} variant="ghost" onPress={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.world))} />
           </>

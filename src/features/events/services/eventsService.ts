@@ -1,5 +1,5 @@
 import type { ServiceResult } from '../../../shared/utils/result.ts';
-import type { EventCategory, EventDraft, EventItem, EventParticipant, EventRole, EventStatus, EventTab } from '../engine/types.ts';
+import type { EventCategory, EventDraft, EventItem, EventParticipant, EventRole, EventStatus, EventTab, PersonMeta } from '../engine/types.ts';
 
 export type Source = 'supabase' | 'unavailable';
 export type JoinOutcome = 'going' | 'waitlisted' | 'requested';
@@ -32,4 +32,10 @@ export interface EventsService {
   /** Enters the live event's room. Returns the room id. */
   enter(id: string): Promise<ServiceResult<string>>;
   participants(id: string): Promise<ServiceResult<EventParticipant[]>>;
+  peopleMeta(id: string): Promise<ServiceResult<Record<string, PersonMeta>>>;
+  /** Whether I rang the bell of this event. */
+  reminder(id: string): Promise<ServiceResult<boolean>>;
+  setReminder(id: string, on: boolean): Promise<ServiceResult<true>>;
+  /** Uploads a cover picture and returns its public https address. */
+  uploadCover(userId: string, image: { uri: string; mimeType: string }): Promise<ServiceResult<string>>;
 }

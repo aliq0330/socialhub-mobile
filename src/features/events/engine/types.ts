@@ -65,6 +65,17 @@ export interface EventParticipant {
   since: string;
 }
 
+/** How I relate to someone who is coming (the line under their name). */
+export interface PersonMeta {
+  friend: boolean;
+  /** A friend request between us is waiting for an answer. */
+  requested: boolean;
+  /** Friends we have in common. */
+  mutual: number;
+  /** Joined the app in the last month. */
+  newMember: boolean;
+}
+
 /** What the create / edit form holds. Times are `Date`s in the device's clock; the time zone is stored with the event. */
 export interface EventDraft {
   title: string;

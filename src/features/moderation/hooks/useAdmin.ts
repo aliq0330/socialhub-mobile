@@ -119,6 +119,11 @@ export function useWalletTxs(userId: string | null) {
   });
 }
 
+export function useRewardConfigs(enabled: boolean) {
+  const { key, live } = useAdminKey('rewardConfigs');
+  return useQuery({ queryKey: key, queryFn: () => need().rewardConfigs(), enabled: live && enabled, staleTime: STALE });
+}
+
 export function useStaffList() {
   const { key, live } = useAdminKey('staff');
   return useQuery({ queryKey: key, queryFn: () => need().staff(), enabled: live, staleTime: STALE });

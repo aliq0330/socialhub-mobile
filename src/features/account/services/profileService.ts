@@ -1,5 +1,5 @@
 import type { ServiceResult } from '../../../shared/utils/result.ts';
-import type { Profile, ProfileUpdate, ServiceSource } from '../types/index.ts';
+import type { Profile, ProfileStats, ProfileUpdate, ServiceSource } from '../types/index.ts';
 
 export interface ProfileService {
   readonly source: ServiceSource;
@@ -10,4 +10,6 @@ export interface ProfileService {
   updateProfile(userId: string, update: ProfileUpdate): Promise<ServiceResult<Profile>>;
   /** False for taken, reserved and malformed usernames. */
   isUsernameAvailable(username: string): Promise<ServiceResult<boolean>>;
+  /** Null when the profile is hidden from me, and where the backend cannot count yet (demo, migration not applied). */
+  stats(userId: string): Promise<ServiceResult<ProfileStats | null>>;
 }

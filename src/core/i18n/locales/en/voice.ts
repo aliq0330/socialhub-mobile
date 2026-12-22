@@ -1,7 +1,6 @@
 export default {
   activeRoomsSection: {
     checkBackSoonRoomsStart: 'Check back soon, rooms start throughout the day.',
-    liveRightNow: 'Live right now',
   },
   roomCard: {
     hosted: '{{title}}, hosted by {{hostName}}',
@@ -19,7 +18,24 @@ export default {
     roomMayEnded: 'This room may have ended.',
   },
   voiceRoomsScreen: {
-    demoRoomsLiveAudioArrives: 'Demo rooms. Live audio arrives in a later phase (it needs a development build).',
+    demoRoomsLiveAudioArrives: 'Voice chat does not work yet: this screen is a preview of the interface.',
     roomsAppearHereSoonSomeone: 'Rooms will appear here as soon as someone goes live.',
+  },
+  home: {
+    title: 'Voice rooms',
+    talking_one: '{{count}} person talking',
+    talking_other: '{{count}} people talking',
+  },
+  card: {
+    live: 'Live',
+    listen: 'Listen',
+  },
+  samples: {
+    nightTitle: 'Late-night chat',
+    nightTopic: 'How was your day?',
+    musicTitle: 'Music picks',
+    musicTopic: 'Everyone shares a song',
+    gamesTitle: 'Looking for players',
+    gamesTopic: 'Okey and trivia',
   },
 } as const;
