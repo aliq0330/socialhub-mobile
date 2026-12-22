@@ -23,7 +23,7 @@ who brings it into the app. Owner's request (2026-12-17): "Araç sadece benim a�
    - **Kesim** (hem, sleeve and leg lengths, clean edges, thick edges);
    - **Doku** (the file's own picture or a repeating knit, colour, roughness, picture size, and **Dikiş ve kıvrım detayı**: see below);
    - **Fırça** (push / pull / smooth strokes on the cloth).
-   The view has front/side/back/close cameras, texture/clay/gap-heatmap/wire looks, the hidden skin shown three ways, and the 13 clips
+   The view has front/side/back/close cameras, texture/clay/gap-heatmap/wire looks, the hidden skin shown three ways, and the clips
    (T-pose by default). Undo/redo covers every setting of the chosen slot; settings and each slot's file are kept in the browser.
 4. **Gönder** tab (for the chosen slot; to send all four, send each slot in turn): Turkish and English names, the id (`<sex>_<slot>_<words>`), and a checklist that must be all green
    (fitted, ≤ 12,000 triangles, GLB ≤ 600 KB, pictures < 300 KB, nothing inside the skin, both names, id).

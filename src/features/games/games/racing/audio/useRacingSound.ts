@@ -7,7 +7,7 @@ import { impactVolume, mixChanged, mixSound, SILENT, type SoundMix, type SoundSa
 /**
  * Race sounds: engine (four recorded layers blended by the revs, `mix.ts`), gear shifts, tyres, wind, nitro and hits. Sounds are a bonus: every audio call is
  * guarded, and the race never waits for or depends on them. The stage calls `sample` every frame; the players get a new level
- * at most 15 times a second and only when it changed (each call crosses to native code).
+ * at most 8 times a second and only when it changed (each call crosses to native code).
  *
  * All made by `tools/racing/make_sounds.py` (the engine from a CC0 recording,
  * src/features/games/games/racing/assets/THIRD_PARTY.md). AAC (.m4a): plays on iOS, Android and the web.
@@ -20,7 +20,9 @@ export interface RacingSoundSink {
   silence(): void;
 }
 
-const SEND_EVERY_MS = 66;
+/** Every call waits for the phone's audio system on the game's own thread: at most eight rounds a second, and only for a change one can hear. */
+const SEND_EVERY_MS = 120;
+const RATE_STEP = 0.02;
 const IMPACT_GAP_MS = 150;
 
 function guard(fn: () => void): void {
@@ -41,11 +43,11 @@ const loopOf = (player: AudioPlayer): Loop => ({ player, on: false, volume: -1, 
 
 function setLoop(loop: Loop, volume: number, rate = 1): void {
   guard(() => {
-    if (volume > 0 && Math.abs(rate - loop.rate) > 0.004) {
+    if (volume > 0 && (Math.abs(rate - loop.rate) > RATE_STEP || !loop.on)) {
       loop.rate = rate;
       loop.player.setPlaybackRate(rate);
     }
-    if (volume !== loop.volume) {
+    if (Math.abs(volume - loop.volume) > 0.02 || (volume <= 0 && loop.volume > 0)) {
       loop.volume = volume;
       loop.player.volume = volume;
     }

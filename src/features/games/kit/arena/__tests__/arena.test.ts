@@ -207,7 +207,7 @@ const quiet = () => new Promise((r) => setTimeout(r, 0));
 describe('arena: phones and server together', () => {
   it('two phones play a whole match, one line breaks in the middle, and both see the same end', async () => {
     const w = world({ a: ticket('a'), b: ticket('b') });
-    const link = (who: string) => new ArenaLink({ url: 'x', sim: headballSim, room: ROOM, look: 'cap,tan,red', token: async () => who, changed: () => {}, socket: () => w.socket() });
+    const link = (who: string) => new ArenaLink({ url: 'x', make: (first: ArenaState, seat: number) => new Predictor(headballSim as unknown as ArenaSim, first, seat as 0 | 1 | -1), room: ROOM, look: 'cap,tan,red', token: async () => who, changed: () => {}, socket: () => w.socket() });
     const phones = [link('a'), link('b')];
     const rand = seeded(6);
     const memory = [{}, {}];

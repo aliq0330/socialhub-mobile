@@ -47,7 +47,19 @@ export const HZ = 60;
 export const DT = 1 / HZ;
 
 /** What the arena says about a session, once it is over. */
-export interface ArenaResult { over: true; score: [number, number]; won: 0 | 1 | -1; how: 'played' | 'walkover'; stats: Record<string, [number, number]> }
+export interface ArenaResult { over: true; /** By seat. */ score: number[]; /** The winner's seat, -1 = a draw. */ won: number; how: 'played' | 'walkover'; stats: Record<string, number[]> }
+
+/** What the server needs of a running match, whatever the number of seats. */
+export interface ArenaMatchLike {
+  readonly players: readonly string[];
+  readonly phase: 'wait' | 'play' | 'gone' | 'over';
+  readonly result: ArenaResult | null;
+  readonly idleSince: number;
+  join(player: string, look: string, send: (text: string) => void, now: number): number;
+  drop(send: (text: string) => void, now: number): void;
+  input(seat: number, from: number, list: readonly unknown[]): boolean;
+  tick(now: number): void;
+}
 
 /** Keeps a list of events short. */
 export function note(s: ArenaState, kind: string, x: number, y: number, power: number): void {

@@ -14,7 +14,7 @@ const SPAN = { female: [1.73, 1.3], male: [1.85, 1.4] };
 const jobs = [...sql.matchAll(/\(\s*(\d+), '[a-z0-9_]+',[^\n]*\n\s*'(\{"schemaVersion"[^']*\})'\)/g)].map(([, n, json]) => {
   const config = normalizeCreatorConfig(JSON.parse(json));
   const left = Number(n) % 2 === 0;
-  return { name: n.padStart(2, '0'), config, clip: 'Idle_11', at: 0.05, turn: left ? -14 : 14, pitch: 0, width: 256, height: 256, span: SPAN[config.sex] };
+  return { name: n.padStart(2, '0'), config, clip: 'Idle', at: 0.05, turn: left ? -14 : 14, pitch: 0, width: 256, height: 256, span: SPAN[config.sex] };
 });
 if (jobs.length !== 16) throw new Error(`expected 16 demo avatars, found ${jobs.length}`);
 process.exitCode = (await drawPictures(jobs, path.join(root, 'assets', 'demo'))) ? 1 : 0;

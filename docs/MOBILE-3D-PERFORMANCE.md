@@ -185,6 +185,13 @@ The create-room screen warns above 25 people.
 shopping mall has ~12 colliders and ~5 seats; the park has few. With 50 players that is a few hundred nodes per update, which may be too
 heavy for low-end Android. Mitigations if needed: memoise the static map layer, draw players on a `Canvas`, or lower the render rate.
 
+## What made Racing and NIGHTFALL stutter on a phone (2026-12-22)
+
+Owner's report: iPhone 14 Pro, also on the lowest settings. Causes found by reading expo-gl/expo-audio and measuring the JavaScript (no phone
+was at hand): 4x MSAA by default on iOS; the display (full-screen SVG, map, the whole screen in Racing) drawn again 10-12 times a second at
+every quality; NIGHTFALL's skeletons, more than half of each frame's JavaScript; no frame limit in Racing on a 120 Hz screen; no way to see that
+the graphics chip is behind. Fixes: `docs/NIGHTFALL.md` §6b, `docs/RACING-GAME.md` §14; rule: RULES.md J.14. Phone numbers: **not measured**.
+
 ## SocialHub Racing (2026-12-22, desktop software GL only)
 
 New look (`docs/RACING-GAME.md` §13), 5 cars. Draw calls / triangles including the mirror and shadow passes: City Night High 130 / 372 k,

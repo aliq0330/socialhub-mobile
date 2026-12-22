@@ -1,18 +1,19 @@
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { useTheme } from '@/core/theme';
 
 import { getTrack } from '../engine/tracks';
+import { useRacingHud } from '../hudStore';
 
 interface Props {
   trackId: string;
   size: number;
-  dots: readonly { x: number; z: number; me: boolean }[];
 }
 
-/** The circuit seen from above (north up), with every car as a dot; the player's dot is larger and drawn last. */
-export function Minimap({ trackId, size, dots }: Props) {
+/** The circuit seen from above (north up), drawn once: the cars are small views that slide over it (`Dots`). */
+export const Minimap = memo(function Minimap({ trackId, size }: Props) {
   const { colors } = useTheme();
   const map = useMemo(() => {
     const t = getTrack(trackId);
@@ -37,15 +38,31 @@ export function Minimap({ trackId, size, dots }: Props) {
     for (let i = 0; i < t.n; i += 3) d += `${i ? 'L' : 'M'}${px(t.x[i]!).toFixed(1)} ${pz(t.z[i]!).toFixed(1)}`;
     return { d: d + 'Z', px, pz, start: { x: px(t.x[0]!), y: pz(t.z[0]!) } };
   }, [trackId, size]);
-  const sorted = [...dots].sort((a, b) => Number(a.me) - Number(b.me));
   return (
-    <Svg width={size} height={size}>
-      <Path d={map.d} stroke={colors.overlay} strokeWidth={7} fill="none" strokeLinejoin="round" />
-      <Path d={map.d} stroke={colors.onAccent} strokeWidth={2.5} fill="none" strokeLinejoin="round" />
-      <Circle cx={map.start.x} cy={map.start.y} r={3} fill={colors.warning} />
-      {sorted.map((c, i) => (
-        <Circle key={i} cx={map.px(c.x)} cy={map.pz(c.z)} r={c.me ? 5 : 3.5} fill={c.me ? colors.primary : colors.danger} stroke={colors.overlay} strokeWidth={1} />
-      ))}
-    </Svg>
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size}>
+        <Path d={map.d} stroke={colors.overlay} strokeWidth={7} fill="none" strokeLinejoin="round" />
+        <Path d={map.d} stroke={colors.onAccent} strokeWidth={2.5} fill="none" strokeLinejoin="round" />
+        <Circle cx={map.start.x} cy={map.start.y} r={3} fill={colors.warning} />
+      </Svg>
+      <Dots px={map.px} pz={map.pz} />
+    </View>
   );
+});
+
+/** Every car as a dot; the player's is larger and on top. Moving a view costs next to nothing, redrawing a picture of the circuit does not. */
+function Dots({ px, pz }: { px: (x: number) => number; pz: (z: number) => number }) {
+  const { colors } = useTheme();
+  const dots = useRacingHud((s) => s.frame?.dots);
+  return dots?.map((c, i) => {
+    const r = c.me ? 5.5 : 4;
+    return (
+      <View
+        key={i}
+        style={[styles.dot, { width: r * 2, height: r * 2, borderRadius: r, zIndex: c.me ? 1 : 0, backgroundColor: c.me ? colors.primary : colors.danger, borderColor: colors.overlay, transform: [{ translateX: px(c.x) - r }, { translateY: pz(c.z) - r }] }]}
+      />
+    );
+  });
 }
+
+const styles = StyleSheet.create({ dot: { position: 'absolute', left: 0, top: 0, borderWidth: 1 } });

@@ -28,8 +28,9 @@ import { SoundToggle } from './components/SoundToggle';
 import { OrientationToggle } from './components/OrientationToggle';
 import { useRaceOrientation } from './components/orientation';
 import { RacingLoading } from './components/RacingLoading';
-import { RacingStage, type MyLiveCar, type OnlineRace, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from './components/RacingStage';
+import { RacingStage, type MyLiveCar, type OnlineRace, type RaceSetup, type RacingStageHandle, type StageStatus } from './components/RacingStage';
 import { useRacingKeyboard } from './components/useRacingKeyboard';
+import { sameRows, setRacingHud, useRacingHud } from './hudStore';
 import { DEFAULT_RACING_PREFS, dropSavedRace, keepSavedRace, loadSavedRace, sanitizeRacingPrefs, useRacingPrefs } from './store';
 import type { GameViewProps } from '../types';
 
@@ -57,6 +58,23 @@ const createStyles = (t: Theme) => ({
 });
 
 type Submit = { state: 'idle' } | { state: 'sending' } | { state: 'verified'; timeMs: number; driftScore: number } | { state: 'failed'; message: string };
+
+/** Time left once somebody has finished; ticks by itself, so the race view does not have to. */
+function CutClock({ cutMs, raceClock }: { cutMs: number; raceClock: () => number | null }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const read = useCallback(() => {
+    const s = raceClock();
+    return s === null ? null : Math.max(0, cutMs - s * 1000);
+  }, [cutMs, raceClock]);
+  const [left, setLeft] = useState(read);
+  useEffect(() => {
+    const id = setInterval(() => setLeft(read()), 100);
+    return () => clearInterval(id);
+  }, [read]);
+  if (left === null) return null;
+  return <Text variant="captionStrong" style={styles.boardMe}>{t('games.racingRoom.race.left', { time: formatLapTime(left) })}</Text>;
+}
 
 /**
  * A SocialHub Racing race in a game room, full screen (owner's decision: the other drivers are ghosts, docs/RACING-GAME.md §3).
@@ -114,7 +132,6 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
   const [loaded, setLoaded] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [hud, setHud] = useState<RacingHudFrame | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [crossed, setCrossed] = useState(false);
   const [submit, setSubmit] = useState<Submit>({ state: 'idle' });
@@ -188,7 +205,8 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
       },
       place: (car: MyLiveCar, ghosts: readonly GhostCar[]) => {
         const order = liveOrder(liveRef.current.drivers, { id: me, distance: car.distance, lap: car.lap, crossedMs: car.crossedMs, out: stopped.current }, ghosts, liveRef.current.drift);
-        setRows(order);
+        // The board only changes when a place, a lap or a state does.
+        setRows((old) => (sameRows(old, order) ? old : order));
         return livePosition(order, me);
       },
       stopped,
@@ -245,19 +263,17 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
     return () => sub.remove();
   }, []);
 
-  const onHud = useCallback((f: RacingHudFrame) => {
-    setHud(f);
-    setNow(Date.now());
-  }, []);
+  useEffect(() => () => setRacingHud(null), []);
   const onStatus = useCallback((s: StageStatus, e: string | null) => {
     setStatus(s);
     setError(e);
   }, []);
 
   // The race clock may not pass the cut (10 minutes, or one minute after the first finisher).
+  const pastCut = useRacingHud((s) => s.frame !== null && s.frame.phase === 'racing' && s.frame.time * 1000 > view.cutMs);
   useEffect(() => {
-    if (hud && hud.phase === 'racing' && !crossed && !timeUp && hud.time * 1000 > view.cutMs) setTimeUp(true);
-  }, [hud, crossed, timeUp, view.cutMs]);
+    if (pastCut && !crossed && !timeUp) setTimeUp(true);
+  }, [pastCut, crossed, timeUp]);
 
   useEffect(() => {
     if (out) Object.assign(held.current, NO_CONTROLS);
@@ -288,7 +304,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         })(),
     });
 
-  const remaining = view.cutMs < view.limitMs && second !== null ? Math.max(0, view.cutMs - second * 1000) : null;
+  const cutting = view.cutMs < view.limitMs;
   const { landscape, mapSize, centerTop } = hudLayout(width, height, insets.top);
   const carName = td(`games.racing.cars.${setup?.vehicleId ?? prefs.vehicleId}.name`);
   const verifiedTime = submit.state === 'verified' ? submit.timeMs : mine?.status === 'finished' ? mine.timeMs : null;
@@ -304,7 +320,7 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
           quality={prefs.quality}
           held={held}
           sensitivity={sensitivity}
-          onHud={onHud}
+          onHud={setRacingHud}
           onFinish={onFinish}
           onStatus={onStatus}
           onProgress={setLoaded}
@@ -317,15 +333,15 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         <Pressable style={styles.round} onPress={() => onLeave?.()} accessibilityRole="button" accessibilityLabel={t('games.racingRoom.race.leave')}>
           <Icon name="close" size={22} color={colors.onAccent} />
         </Pressable>
-        {hud && status === 'ready' ? <HudTop frame={hud} /> : <View />}
+        {status === 'ready' ? <HudTop /> : <View />}
         <View style={styles.side} pointerEvents="box-none">
           <View style={styles.buttons} pointerEvents="box-none">
             <OrientationToggle landscape={prefs.landscape} onChange={(landscape) => setPrefs({ landscape })} style={styles.round} />
             <SoundToggle on={prefs.sound} onChange={(sound) => setPrefs({ sound })} style={styles.round} />
           </View>
-          {hud && status === 'ready' && setup ? (
+          {status === 'ready' && setup ? (
             <View pointerEvents="none">
-              <HudMap frame={hud} trackId={setup.settings.trackId} size={mapSize} />
+              <HudMap trackId={setup.settings.trackId} size={mapSize} />
             </View>
           ) : null}
         </View>
@@ -350,8 +366,8 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
             );
           })}
           {resumed && mine?.status === 'racing' && !crossed && !out ? <Text variant="caption" style={styles.light}>{t('games.racingRoom.race.resumed')}</Text> : null}
-          {remaining !== null && mine?.status === 'racing' && !crossed && !out ? (
-            <Text variant="captionStrong" style={styles.boardMe}>{t('games.racingRoom.race.left', { time: formatLapTime(remaining) })}</Text>
+          {cutting && mine?.status === 'racing' && !crossed && !out ? (
+            <CutClock cutMs={view.cutMs} raceClock={raceClock} />
           ) : null}
         </View>
         {driving ? <Button label={t('games.racingRoom.race.giveUp')} variant="ghost" compact onPress={giveUp} /> : null}
@@ -367,15 +383,13 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
         </View>
       ) : null}
 
-      {hud && status === 'ready' && !crossed && !out ? <HudCenter frame={hud} top={centerTop} now={now} /> : null}
+      {status === 'ready' && !crossed && !out ? <HudCenter top={centerTop} /> : null}
 
       {status === 'ready' && !crossed && !out ? (
         <View style={[styles.bottom, { paddingBottom: insets.bottom + 12, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
-          {hud ? (
-            <View style={[styles.gauge, landscape ? { left: insets.left + 200, bottom: insets.bottom + 12 } : { left: insets.left + 28, bottom: insets.bottom + 104 }]} pointerEvents="none">
-              <HudSpeed frame={hud} showDrift={drift} size={landscape ? 124 : 136} />
-            </View>
-          ) : null}
+          <View style={[styles.gauge, landscape ? { left: insets.left + 200, bottom: insets.bottom + 12 } : { left: insets.left + 28, bottom: insets.bottom + 104 }]} pointerEvents="none">
+            <HudSpeed showDrift={drift} size={landscape ? 124 : 136} />
+          </View>
           <RacingControls held={held} />
         </View>
       ) : null}

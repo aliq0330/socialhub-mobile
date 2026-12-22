@@ -64,6 +64,7 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'hoop':
     case 'rink':
     case 'pitch':
+    case 'blindfold':
     case 'notebook':
     case 'cross':
     case 'fleet':
@@ -279,6 +280,21 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           <Circle cx={312} cy={92} r={11} fill={c.onHeader} /><Circle cx={333} cy={92} r={9} fill={c.onHeader} /><Circle cx={315} cy={90} r={5} fill={c.ground} /><Circle cx={335} cy={90} r={4.5} fill={c.ground} />
           <Path d="M308 116C318 126 330 124 336 116Z" fill={c.ground} /><Path d="M280 138H320L328 162H272Z" fill={c.accent} />
           <Circle cx={236} cy={48} r={19} fill={c.onHeader} /><Path d="M236 40L244 46L241 55H231L228 46Z" fill={c.ground} />
+        </>
+      );
+    case 'blindfold':
+      // a palace arch, two lanterns and the red band that flies off its knot
+      return (
+        <>
+          <Path d="M214 210V104C214 58 258 38 296 10C334 38 378 58 378 104V210Z" fill={c.ground} opacity={0.75} />
+          <Path d="M214 210V104C214 58 258 38 296 10C334 38 378 58 378 104V210" stroke={c.warning} strokeWidth={5} fill="none" />
+          <Path d="M228 210V108C228 70 264 52 296 28C328 52 364 70 364 108V210" stroke={c.onHeader} strokeWidth={1.6} strokeDasharray="2 7" strokeLinecap="round" fill="none" opacity={0.8} />
+          {[186, 392].map((x) => <G key={x}><Path d={`M${x} -10V44`} stroke={c.warning} strokeWidth={2} /><Path d={`M${x} 44L${x + 15} 60L${x + 9} 84H${x - 9}L${x - 15} 60Z`} fill={c.warning} /><Circle cx={x} cy={68} r={30} fill={c.warning} opacity={0.2} /></G>)}
+          <Circle cx={296} cy={116} r={46} fill="#F3C9A5" />
+          <Path d="M250 112C246 66 346 66 342 112C330 90 262 90 250 112Z" fill="#4A2A1C" />
+          <Path d="M249 104C278 94 314 94 343 104V127C314 118 278 118 249 127Z" fill={c.danger} />
+          <Path d="M343 108C362 98 374 104 388 92L384 112C372 118 360 116 343 119ZM343 116C360 124 366 136 384 138L372 150C358 146 352 132 343 124Z" fill={c.danger} />
+          <Path d="M282 141C290 149 304 149 311 141" stroke="#7A2B22" strokeWidth={4} strokeLinecap="round" fill="none" />
         </>
       );
     case 'spade':

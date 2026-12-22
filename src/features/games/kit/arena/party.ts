@@ -1,0 +1,339 @@
+import type { ArenaMatchLike, ArenaResult, ArenaSettings, BotLevel, Input } from './types.ts';
+import type { Send } from './match.ts';
+
+/**
+ * Arena games for more than two (Körebe; docs/ARENA.md): one state on the server, and every phone is sent only what its player may know. Seats without a
+ * person are played by the computer, on the server too. Between two pictures a phone moves nobody but itself (`PartyLine`).
+ */
+export interface PartySim<S = unknown, V extends PartyView = PartyView> {
+  id: string;
+  /** Seats of a match by these rules; at least as many as there are people. */
+  seats(settings: ArenaSettings, people: number): number;
+  create(settings: ArenaSettings, seats: number, seed: number): S;
+  /** How a person's figure looks (their own words, checked here). */
+  look?(s: S, seat: number, look: string): void;
+  clean(raw: unknown): Input | null;
+  /** What a seat does while nothing is heard from it. */
+  rest: Input;
+  /** One thirtieth of a second. */
+  step(s: S, inputs: readonly Input[]): void;
+  bot(s: S, seat: number, level: BotLevel, memory: Record<string, number>, rand: () => number): Input;
+  /** What this seat may know; -1 = a spectator. */
+  view(s: S, seat: number): V;
+  /** Moves my own body in what I know, as the server will. */
+  predict(v: V, input: Input): void;
+  /** Where everything stands that is smoothed: x, z and direction of each seat, `null` for who cannot be seen. */
+  places(v: V): (readonly [number, number, number] | null)[];
+  over(s: S): boolean;
+  /** The count so far. */
+  result(s: S): Omit<ArenaResult, 'over' | 'how'>;
+}
+
+export interface PartyView {
+  /** Steps so far. */
+  k: number;
+  me: number;
+}
+
+export const PARTY_HZ = 30;
+export const PARTY_DT = 1 / PARTY_HZ;
+/** People get this long to arrive; the empty chairs play as computers from the first moment on. */
+export const PARTY_WAIT_MS = 25_000;
+/** After this long without a line the computer takes a person's seat until they are back. */
+const AWAY_MS = 4000;
+const AWAY_STEPS = 5 * 30;
+/** The match ends when nobody has been there for so long. */
+export const PARTY_GONE_MS = 40_000;
+/** A picture every so many steps (15 a second). */
+const EVERY = 2;
+const QUEUE = 6;
+/** Spectators see everything, so they see it late: a friend's second phone must not help the blindfolded. */
+export const LATE_STEPS = 5 * PARTY_HZ;
+
+interface Chair { id: string | null; send: Send | null; look: string; queue: { q: number; i: Input }[]; ack: number; last: Input; goneAt: number; /** Steps without a line from a phone that is connected. */ dry: number; memory: Record<string, number> }
+
+const short = (_: string, v: unknown): unknown => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1e3) / 1e3 : v);
+
+export class PartyMatch<S = unknown, V extends PartyView = PartyView> implements ArenaMatchLike {
+  readonly players: readonly string[];
+  phase: 'wait' | 'play' | 'gone' | 'over' = 'wait';
+  result: ArenaResult | null = null;
+  idleSince: number;
+  state: S;
+  private readonly sim: PartySim<S, V>;
+  private readonly chairs: Chair[];
+  private readonly watchers = new Set<Send>();
+  private readonly born: number;
+  private readonly rand: () => number;
+  private readonly level: BotLevel;
+  private late: string[] = [];
+  private half = false;
+  private steps = 0;
+
+  constructor(sim: PartySim<S, V>, settings: ArenaSettings, players: readonly string[], seed: number, now: number, rand: () => number = Math.random) {
+    this.sim = sim;
+    this.players = players;
+    this.born = now;
+    this.idleSince = now;
+    this.rand = rand;
+    this.level = settings.bots === 'easy' || settings.bots === 'hard' ? settings.bots : 'medium';
+    const n = sim.seats(settings, players.length);
+    this.state = sim.create(settings, n, seed);
+    this.chairs = Array.from({ length: n }, (_, i) => ({ id: players[i] ?? null, send: null, look: '', queue: [], ack: 0, last: sim.rest, goneAt: now, dry: 0, memory: {} }));
+  }
+
+  private get people(): Chair[] { return this.chairs.filter((c) => c.id !== null); }
+
+  join(player: string, look: string, send: Send, now: number): number {
+    const n = this.players.indexOf(player);
+    const c = this.chairs[n];
+    if (c) {
+      Object.assign(c, { send, look, queue: [], ack: 0, dry: 0, last: this.sim.rest });
+      if (look) this.sim.look?.(this.state, n, look);
+    } else this.watchers.add(send);
+    send(JSON.stringify({ t: 'hello', seat: n, looks: this.looks() }));
+    this.everyone({ t: 'looks', looks: this.looks() });
+    if (this.phase === 'over') { send(JSON.stringify({ t: 'over', result: this.result, s: this.sim.view(this.state, n) }, short)); return n; }
+    if (this.phase === 'gone') this.phase = 'play';
+    if (this.phase === 'wait' && this.people.every((x) => x.send)) this.begin();
+    else if (this.phase === 'play') send(JSON.stringify({ t: 'go' }));
+    else this.tellWait(now);
+    if (c) this.picture(n); else if (this.late[0]) send(this.late[0]);
+    return n;
+  }
+
+  private begin(): void {
+    this.phase = 'play';
+    this.everyone({ t: 'go' });
+  }
+
+  drop(send: Send, now: number): void {
+    this.watchers.delete(send);
+    for (const c of this.chairs) if (c.send === send) Object.assign(c, { send: null, goneAt: now, queue: [], last: this.sim.rest });
+    if (this.phase === 'play' && !this.people.some((c) => c.send)) this.phase = 'gone';
+  }
+
+  input(n: number, from: number, list: readonly unknown[]): boolean {
+    const c = this.chairs[n];
+    if (!c || this.phase !== 'play') return true;
+    let q = from;
+    for (const raw of list) {
+      const i = this.sim.clean(raw);
+      if (!i) return false;
+      if (q > (c.queue.at(-1)?.q ?? c.ack)) { c.queue.push({ q, i }); c.dry = 0; }
+      q += 1;
+    }
+    while (c.queue.length > QUEUE) { const old = c.queue.shift()!; c.ack = old.q; c.last = old.i; }
+    return true;
+  }
+
+  /** The hub's clock: sixty times a second; this game takes every second beat. */
+  tick(now: number): void {
+    const here = this.people.some((c) => c.send);
+    if (here || this.watchers.size > 0) this.idleSince = now;
+    this.half = !this.half;
+    if (this.phase === 'over' || this.half) return;
+    if (this.phase === 'wait') {
+      if (now - this.born <= PARTY_WAIT_MS) return;
+      if (here) this.begin(); else if (now - this.born > PARTY_GONE_MS) this.close('walkover');
+      return;
+    }
+    if (this.phase === 'gone') {
+      if (this.people.every((c) => now - c.goneAt > PARTY_GONE_MS)) this.close('walkover');
+      return;
+    }
+    this.sim.step(this.state, this.chairs.map((c, i) => {
+      if (c.id === null || c.dry > AWAY_STEPS || (!c.send && now - c.goneAt > AWAY_MS)) return this.sim.bot(this.state, i, this.level, c.memory, this.rand);
+      const next = c.queue.shift();
+      if (next) { c.last = next.i; c.ack = next.q; c.dry = 0; } else if ((c.dry += 1) > PARTY_HZ / 2) c.last = this.sim.rest; // an app in the background: the figure stops, then the computer takes over
+      // more waiting than a step or two: a phone that sent a burst; its hand catches up a step at a time
+      if (c.queue.length > 3) { const old = c.queue.shift()!; c.last = old.i; c.ack = old.q; }
+      return c.last;
+    }));
+    this.steps += 1;
+    if (this.sim.over(this.state)) { this.close('played'); return; }
+    if (this.steps % EVERY === 0) {
+      for (let i = 0; i < this.chairs.length; i += 1) this.picture(i);
+      if (this.watchers.size > 0 || this.late.length > 0) this.forWatchers();
+    }
+  }
+
+  private picture(n: number): void {
+    const c = this.chairs[n]!;
+    if (c.send) c.send(`{"t":"s","a":${c.ack},"s":${JSON.stringify(this.sim.view(this.state, n), short)}}`);
+  }
+  private forWatchers(): void {
+    this.late.push(`{"t":"s","a":0,"s":${JSON.stringify(this.sim.view(this.state, -1), short)}}`);
+    if (this.late.length > LATE_STEPS / EVERY) { const text = this.late.shift()!; for (const w of this.watchers) w(text); }
+    if (this.watchers.size === 0) this.late = [];
+  }
+
+  private close(how: ArenaResult['how']): void {
+    this.phase = 'over';
+    this.result = { over: true, how, ...this.sim.result(this.state) };
+    for (let i = 0; i < this.chairs.length; i += 1) this.chairs[i]!.send?.(JSON.stringify({ t: 'over', result: this.result, s: this.sim.view(this.state, i) }, short));
+    for (const w of this.watchers) w(JSON.stringify({ t: 'over', result: this.result, s: this.sim.view(this.state, -1) }, short));
+  }
+
+  private looks(): string[] { return this.chairs.map((c) => c.look); }
+  private tellWait(now: number): void { this.everyone({ t: 'wait', why: 'wait', ms: Math.max(0, Math.round(PARTY_WAIT_MS - (now - this.born))) }); }
+  private everyone(m: unknown): void {
+    const text = JSON.stringify(m);
+    for (const c of this.chairs) c.send?.(text);
+    for (const w of this.watchers) w(text);
+  }
+}
+
+/** What a scene draws in one picture. */
+export interface PartyFrame<V> { v: V; at: (readonly [number, number, number] | null)[] }
+
+/** What the screen plays, online or against the computer. */
+export interface PartyRunner<V extends PartyView> {
+  readonly seat: number;
+  /** The last thing that is certain. */
+  sure: V;
+  advance(dt: number, mine: Input): void;
+  shown(): PartyFrame<V>;
+}
+
+const turned = (a: number, b: number, t: number): number => { let d = (b - a) % 6.283185307179586; if (d > 3.141592653589793) d -= 6.283185307179586; if (d < -3.141592653589793) d += 6.283185307179586; return a + d * t; };
+type Place = readonly [number, number, number] | null;
+/** Between two places; a jump (a new round, somebody who was hidden) is shown at once. */
+function between(a: Place | undefined, b: Place | undefined, t: number): Place {
+  if (!b) return null;
+  if (!a || Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) > 1.6) return b;
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, turned(a[2], b[2], t)];
+}
+
+/** Others are shown this many steps late, so that there is always a next picture to move towards. */
+const DELAY = 4;
+const MOST_AHEAD = 24;
+
+/** Online: my own body moves at once and is put right by the server; the others glide between the server's pictures. */
+export class PartyLine<S, V extends PartyView> implements PartyRunner<V> {
+  sure: V;
+  readonly seat: number;
+  private readonly sim: PartySim<S, V>;
+  private mine: V;
+  private before: Place;
+  private error: [number, number] = [0, 0];
+  private pending: { q: number; i: Input }[] = [];
+  private outbox: Input[] = [];
+  private q = 0;
+  private left = 0;
+  private readonly film: { k: number; at: Place[] }[] = [];
+  private clock: number;
+
+  constructor(sim: PartySim<S, V>, start: V, seat: number) {
+    this.sim = sim;
+    this.seat = seat;
+    this.sure = start;
+    this.mine = structured(start);
+    this.before = this.own();
+    this.clock = start.k - DELAY;
+    this.film.push({ k: start.k, at: sim.places(start) });
+  }
+
+  private own(): Place { return this.seat < 0 ? null : (this.sim.places(this.mine)[this.seat] ?? null); }
+
+  advance(dt: number, mine: Input): void {
+    this.left = Math.min(this.left + dt, 0.2);
+    // The clock of the others runs with the server's: a little faster or slower until it is DELAY steps behind the newest picture.
+    const newest = this.film.at(-1)!.k;
+    const off = newest - DELAY - this.clock;
+    this.clock = Math.abs(off) > 15 ? newest - DELAY : Math.min(newest, this.clock + dt * PARTY_HZ * (1 + Math.max(-0.12, Math.min(0.12, off * 0.04))));
+    while (this.left >= PARTY_DT) {
+      this.left -= PARTY_DT;
+      this.before = this.own();
+      if (this.seat < 0 || this.pending.length >= MOST_AHEAD) continue;
+      this.q += 1;
+      this.pending.push({ q: this.q, i: mine });
+      this.outbox.push(mine);
+      this.sim.predict(this.mine, mine);
+    }
+    const fade = Math.exp(-dt / 0.09);
+    this.error = [this.error[0] * fade, this.error[1] * fade];
+  }
+
+  correct(state: V, ack: number): void {
+    const seen = this.me();
+    this.sure = state;
+    this.film.push({ k: state.k, at: this.sim.places(state) });
+    if (this.film.length > 12) this.film.shift();
+    if (this.seat < 0) return;
+    this.pending = this.pending.filter((p) => p.q > ack);
+    this.mine = structured(state);
+    for (let i = 0; i < this.pending.length; i += 1) {
+      if (i === this.pending.length - 1) this.before = this.own();
+      this.sim.predict(this.mine, this.pending[i]!.i);
+    }
+    if (this.pending.length === 0) this.before = this.own();
+    this.error = [0, 0];
+    const now = this.me();
+    if (seen && now) { const e: [number, number] = [seen[0] - now[0], seen[1] - now[1]]; if (Math.abs(e[0]) + Math.abs(e[1]) < 1.2) this.error = e; }
+  }
+
+  private me(): Place {
+    const p = between(this.before, this.own(), Math.min(1, this.left / PARTY_DT));
+    return p ? [p[0] + this.error[0], p[1] + this.error[1], p[2]] : null;
+  }
+
+  shown(): PartyFrame<V> {
+    let i = this.film.length - 1;
+    while (i > 0 && this.film[i - 1]!.k > this.clock) i -= 1;
+    const b = this.film[i]!;
+    const a = this.film[i - 1] ?? b;
+    const t = b.k > a.k ? Math.max(0, Math.min(1, (this.clock - a.k) / (b.k - a.k))) : 1;
+    const at = b.at.map((p, n) => (n === this.seat ? this.me() : between(a.at[n], p, t)));
+    return { v: this.seat < 0 ? this.sure : this.mine, at };
+  }
+
+  send(): { from: number; list: Input[] } {
+    const list = this.outbox;
+    this.outbox = [];
+    return { from: this.q - list.length + 1, list };
+  }
+  get unsent(): number { return this.outbox.length; }
+  get waiting(): number { return this.pending.length; }
+}
+
+const structured = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+
+/** Against the computer: the whole match happens here, and still only what I may know reaches the screen. */
+export class PartySolo<S, V extends PartyView> implements PartyRunner<V> {
+  readonly seat = 0;
+  sure: V;
+  readonly state: S;
+  private readonly sim: PartySim<S, V>;
+  private readonly levels: readonly BotLevel[];
+  private readonly rand: () => number;
+  private readonly memory: Record<string, number>[];
+  private before: Place[];
+  private left = 0;
+
+  constructor(sim: PartySim<S, V>, state: S, levels: readonly BotLevel[], rand: () => number) {
+    this.sim = sim;
+    this.state = state;
+    this.levels = levels;
+    this.rand = rand;
+    this.memory = levels.map(() => ({}));
+    this.sure = sim.view(state, 0);
+    this.before = sim.places(this.sure);
+  }
+
+  advance(dt: number, mine: Input): void {
+    this.left = Math.min(this.left + dt, 0.2);
+    while (this.left >= PARTY_DT) {
+      this.left -= PARTY_DT;
+      this.before = this.sim.places(this.sure);
+      if (this.sim.over(this.state)) continue;
+      this.sim.step(this.state, [mine, ...this.levels.map((l, i) => this.sim.bot(this.state, i + 1, l, this.memory[i]!, this.rand))]);
+      this.sure = this.sim.view(this.state, 0);
+    }
+  }
+
+  shown(): PartyFrame<V> {
+    const t = Math.min(1, this.left / PARTY_DT);
+    return { v: this.sure, at: this.sim.places(this.sure).map((p, i) => between(this.before[i], p, t)) };
+  }
+}

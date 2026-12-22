@@ -402,7 +402,70 @@ def roar():
     return fade(crowd * np.clip(t / .12, 0, 1) * np.clip((d - t) / 1.9, 0, 1) * .4, .02, .15)
 
 
-ALL = [puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+def handclap():
+    """Two quick claps in a tiled hall."""
+    g = np.random.default_rng(21)
+    def one(v):
+        d = .09
+        x = np.zeros(int(d * SR))
+        for off in (0, .006, .013):
+            n = g.normal(0, 1, int((d - off) * SR)) * np.exp(-np.arange(int((d - off) * SR)) / SR * 75)
+            x[len(x) - len(n):] += n
+        return bandpass(x, 750, 4800) * v
+    return room(fade(mix((one(1), 0), (one(.85), .17))), .45, .6)
+
+
+def giggle():
+    """Somebody cannot hold it: five short, falling syllables."""
+    parts = []
+    for i, f in enumerate((520, 590, 545, 490, 440)):
+        d = .085
+        t = t_(d)
+        ph = 2 * np.pi * np.cumsum(f * (1.16 - .3 * t / d)) / SR
+        voice = sum(np.sin(ph * k) / k ** .8 * np.exp(-((f * k - c) / 420) ** 2) for k in range(1, 9) for c in (850, 1750, 2900))
+        breath = bandpass(noise(d), 1500, 6000) * np.exp(-t * 60) * .5
+        parts.append(((voice * np.sin(np.pi * t / d) ** .7 * .5 + breath) * (1 - i * .13), i * .115))
+    return room(fade(mix(*parts)), .3, .5)
+
+
+def whoosh():
+    t = t_(.3)
+    return fade((bandpass(noise(.3), 350, 1800) * (1 - t / .3) + bandpass(noise(.3), 1200, 4200) * t / .3) * np.sin(np.pi * (t / .3) ** .6) ** 2 * .6)
+
+
+def gong():
+    """The big one by the door: a slow, warm bloom."""
+    t = t_(3.2)
+    g = np.random.default_rng(4)
+    x = sum(a * np.sin(2 * np.pi * f * (1 + .004 * np.exp(-t * 3)) * t + g.uniform(0, 6)) * np.exp(-t * k) * np.minimum(1, t / r) for f, a, k, r in ((92, 1, 1.0, .004), (147, .8, 1.2, .01), (231, .7, 1.4, .03), (318, .55, 1.7, .06), (447, .4, 2.1, .1), (613, .32, 2.6, .14), (871, .2, 3.4, .18)))
+    return room(fade(x * .4 + bandpass(noise(3.2), 300, 1200) * np.exp(-t * 30) * .3, .001, .4), .3, 1.2)
+
+
+def lokum():
+    """A sweet found: three notes of the kanun."""
+    return room(fade(mix((pluck('G5', .1, .7, .95), 0), (pluck('Bb5', .1, .7, .95), .07), (pluck('D6', .2, .85, .95), .14))[:int(.9 * SR)], .001, .2), .3)
+
+
+def heart():
+    """Two dull beats: a hand is close."""
+    def one(v):
+        t = t_(.16)
+        return np.sin(2 * np.pi * np.cumsum(46 + 40 * np.exp(-t * 40)) / SR) * np.exp(-t * 20) * v
+    return fade(mix((one(1), 0), (one(.7), .17)))
+
+
+def footstep():
+    """A slipper on old boards."""
+    t = t_(.12)
+    return fade(np.sin(2 * np.pi * 135 * t) * np.exp(-t * 48) * .7 + np.sin(2 * np.pi * 310 * t) * np.exp(-t * 70) * .3 + bandpass(noise(.12), 700, 2600) * np.exp(-t * 85) * .35)
+
+
+def seized():
+    """Caught: hands close, the drum answers."""
+    return room(mix((whoosh()[:int(.14 * SR)] * .8, 0), (dum(1.0), .1), (tek(.9), .24), (tek(.7), .32), (dum(1.0), .42)), .35, .6)
+
+
+ALL = [handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

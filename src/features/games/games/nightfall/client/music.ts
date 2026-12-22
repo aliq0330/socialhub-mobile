@@ -3,6 +3,7 @@ import type { AudioPlayer } from 'expo-audio';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { releasePlayer } from '../../../kit/releasePlayer.ts';
 import { useNightfallSettings } from './settingsStore.ts';
 
 /**
@@ -53,7 +54,7 @@ function createMusic() {
       });
       if (e.v !== goal) busy = true;
       else if (t !== want) {
-        guard(() => e.p.remove());
+        releasePlayer(e.p);
         live.delete(t);
       }
     }
@@ -80,7 +81,7 @@ function createMusic() {
       want = null;
       if (timer) clearInterval(timer);
       timer = null;
-      for (const e of live.values()) guard(() => e.p.remove());
+      for (const e of live.values()) releasePlayer(e.p);
       live.clear();
     },
   };

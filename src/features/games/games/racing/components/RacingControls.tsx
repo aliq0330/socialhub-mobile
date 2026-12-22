@@ -1,4 +1,4 @@
-import { useRef, useState, type MutableRefObject } from 'react';
+import { memo, useRef, useState, type MutableRefObject } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
@@ -72,7 +72,7 @@ interface Props {
 }
 
 /** Steering on the left thumb; Gas and Brake under the right thumb, Drift and Nitro above them. */
-export function RacingControls({ held }: Props) {
+export const RacingControls = memo(function RacingControls({ held }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { width, height } = useWindowDimensions();
@@ -101,4 +101,4 @@ export function RacingControls({ held }: Props) {
       </View>
     </View>
   );
-}
+});

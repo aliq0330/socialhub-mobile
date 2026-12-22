@@ -11,8 +11,11 @@ import { CLIPS_GLB, SOLDIERS, WEAPON_GLB } from './assetFiles.ts';
 import type { SoldierId } from './assetFiles.ts';
 import { bake } from './baked.ts';
 import { GRIPS, reloadStep } from './grips.ts';
-import { closeHand, makeHand, reach, turnBone, turnHand } from './limbs.ts';
+import { closeHand, makeHand, placeOf, reach, refresh, refreshDown, turnBone, turnHand } from './limbs.ts';
 import type { Hand } from './limbs.ts';
+import { posedNow, poseEvery } from './poseRate.ts';
+import { makeRig } from './rig.ts';
+import type { Rig } from './rig.ts';
 import { loadGlb, loadPicture } from './loader.ts';
 import { proceduralTextures } from './textures.ts';
 import { loadWeapon } from './weaponLook.ts';
@@ -21,7 +24,9 @@ import { loadWeapon } from './weaponLook.ts';
  * The other players: four soldiers from the owner's Meshy account, two per team (assets/nightfall/THIRD_PARTY.md). The legs play the
  * shared clips (walk, run, sprint, crouch, death) turned toward where the player moves; the chest and the weapon follow where the
  * server says the player aims, and both hands really hold that weapon (two-bone reach), also while reloading. On top: flinch when hit,
- * legs tucked in the air, hands on the bomb, a soft contact shadow, a small marker over teammates. Far players use a lighter mesh.
+ * legs tucked in the air, hands on the bomb, a soft contact shadow, a small marker over teammates. Far players use a lighter mesh and
+ * are posed less often (poseRate.ts); between two poses a soldier only glides along. Matrices are worked out by hand (rig.ts): one
+ * pass over the skeleton per pose, nothing for a soldier nobody sees.
  */
 export interface Characters {
   group: THREE.Group;
@@ -48,8 +53,9 @@ const CLIP_HIPS = 0.9281;
 /** Ground speed of each clip at normal rate, m/s (clips.json). */
 const CLIP_SPEED: Partial<Record<Clip, number>> = { Walk: 1.32, Run: 3.26, Sprint: 6.39, WalkBack: 0.81, CrouchWalk: 1.55 };
 type Clip = 'Stand' | 'Walk' | 'Run' | 'Sprint' | 'WalkBack' | 'Crouch' | 'CrouchWalk' | 'DeathBack' | 'DeathFront';
-/** Beyond this distance (metres) the light mesh is used. */
+/** Beyond this distance (metres) the light mesh is used; closer on the two lowest settings. */
 const NEAR = 16;
+const NEAR_CHEAP = 9;
 
 const up = new THREE.Vector3(0, 1, 0);
 const v1 = new THREE.Vector3();
@@ -61,6 +67,8 @@ const aim = new THREE.Vector3();
 const wUp = new THREE.Vector3();
 const wRight = new THREE.Vector3();
 const pole = new THREE.Vector3();
+const fingersTo = new THREE.Vector3();
+const palmTo = new THREE.Vector3();
 const mat4 = new THREE.Matrix4();
 const box = new THREE.Sphere();
 const frustum = new THREE.Frustum();
@@ -76,6 +84,7 @@ interface Template {
 interface Soldier {
   id: SoldierId;
   root: THREE.Object3D;
+  rig: Rig;
   mixer: THREE.AnimationMixer;
   actions: Map<string, THREE.AnimationAction>;
   current: Clip | null;
@@ -105,10 +114,17 @@ interface Soldier {
   reloadT: number;
   work: number;
   frame: number;
+  /** Frames since the last pose, the time they took, and where the soldier stood then. */
+  waited: number;
+  owed: number;
+  posedAt: THREE.Vector3;
+  /** What the fingers were last closed to (left, right). */
+  grip: [number, number];
 }
 
 export function createCharacters(gfx: GraphicsSettings): Characters {
   const group = new THREE.Group();
+  group.matrixAutoUpdate = false;
   const soldiers = new Map<number, Soldier>();
   const templates = new Map<SoldierId, Template>();
   const weapons = new Map<string, THREE.Object3D>();
@@ -116,6 +132,7 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
   const tex = proceduralTextures();
   const cheap = gfx.preset === 'verylow' || gfx.preset === 'low';
   const shadows = gfx.shadows !== 'off';
+  const near = cheap ? NEAR_CHEAP : NEAR;
   const shadowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const shadowMat = new THREE.MeshBasicMaterial({ map: tex.glow, color: 0x000000, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   const api: Characters = {
@@ -228,25 +245,24 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     }
     const mark = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.glow, color: TEAM_MARK[team], transparent: true, depthTest: false, blending: THREE.AdditiveBlending }));
     mark.scale.set(0.35, 0.35, 1);
-    mark.position.set(0, 2.1, 0);
     mark.renderOrder = 5;
-    root.add(mark);
     const shadow = new THREE.Mesh(shadowGeo, shadowMat);
     shadow.renderOrder = 1;
-    group.add(root, shadow);
+    group.add(root, shadow, mark);
     return {
-      id, root, mixer, actions, current: null, bones, hands,
+      id, root, rig: makeRig(root, [bones.Head, bones.LeftHand, bones.RightHand]), mixer, actions, current: null, bones, hands,
       lod: [root.getObjectByName('lod0'), root.getObjectByName('lod1')],
       weapon: null, weaponId: null, weaponHeld: -1, drop: null, mark, shadow,
       seen: true, unseen: 0, dead: false, legYaw: 0, ready: 1, flinch: 0, flinchSide: 0, recoil: 0, wasFire: false,
       lastY: Number.NaN, vy: 0, air: 0, reloadT: -1, work: 0, frame: 0,
+      waited: 99, owed: 0, posedAt: new THREE.Vector3(), grip: [-1, -1],
     };
   }
 
   function remove(s: Soldier): void {
     s.mixer.stopAllAction();
     if (s.weapon) group.remove(s.weapon);
-    group.remove(s.root, s.shadow);
+    group.remove(s.root, s.shadow, s.mark);
     (s.mark.material as THREE.Material).dispose();
     for (const l of s.lod) (l as THREE.SkinnedMesh | undefined)?.skeleton.dispose();
   }
@@ -286,6 +302,7 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
       group.add(w);
       s.weapon = w;
       s.weaponId = name;
+      s.waited = 99;
     }
   }
 
@@ -314,12 +331,13 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     const shown = (v.stale < 20 || !alive) && frustum.intersectsSphere(box);
     s.root.visible = shown;
     s.shadow.visible = shown && v.y > -3.5;
-    s.mark.visible = mate && alive;
-    if (s.weapon) s.weapon.visible = shown;
+    s.mark.visible = shown && mate && alive;
+    s.mark.position.set(v.x, v.y + 2.1, v.z);
     setWeapon(s, v.held);
+    if (s.weapon) s.weapon.visible = shown && s.work < 0.5;
     const dist = Math.hypot(v.x - camPos.x, v.z - camPos.z);
     if (s.lod[0] && s.lod[1]) {
-      s.lod[0].visible = dist < NEAR;
+      s.lod[0].visible = dist < near;
       s.lod[1].visible = !s.lod[0].visible;
     }
 
@@ -376,46 +394,71 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     s.shadow.position.set(v.x, v.y + 0.02, v.z);
     s.shadow.scale.set((alive ? 1.25 : 2) * flat, 1, (alive ? 1.25 : 2) * flat);
 
-    s.mixer.update(dt);
+    // Out of sight nothing is posed; the time is made up for when the soldier is seen again.
+    s.owed += dt;
+    s.waited = shown ? s.waited + 1 : 99;
     if (!shown) return;
+    s.rig.place();
+    if (!posedNow(s.waited, poseEvery(dist, cheap, firing || s.flinch > 0))) {
+      if (s.weapon) s.weapon.position.add(v3.copy(s.root.position).sub(s.posedAt));
+      s.posedAt.copy(s.root.position);
+      return;
+    }
+    s.waited = 0;
+    s.posedAt.copy(s.root.position);
+    s.mixer.update(s.owed);
+    s.owed = 0;
     fwd.set(-Math.sin(v.yaw), 0, -Math.cos(v.yaw));
     right.set(Math.cos(v.yaw), 0, -Math.sin(v.yaw));
-    s.root.updateMatrixWorld(true);
     const B = s.bones;
+    // The chest leans into the aim; a hit jerks it back. The head keeps looking along the aim, cheek toward the stock.
+    const lean = v.pitch * 0.5 - 0.06 * s.ready + s.flinch * 0.28 - s.work * 0.35;
+    const cheek = (s.weaponId && GRIPS[s.weaponId].butt ? 0.32 : 0) * s.ready;
+    // From the hips up to the head and the hands, each bone turned while its parent is already in place.
+    for (const b of s.rig.chain) {
+      if (alive) {
+        if (b === B.Hips) turnBone(b, up, s.legYaw);
+        else if (b === B.Spine) turnBone(b, up, -s.legYaw);
+        else if (b === B.Spine1) turnBone(b, right, lean * 0.5);
+        else if (b === B.Spine2) {
+          turnBone(b, right, lean * 0.5);
+          turnBone(b, up, -cheek + s.flinch * s.flinchSide);
+        } else if (b === B.Head) {
+          turnBone(b, up, cheek);
+          turnBone(b, right, v.pitch * 0.4 - s.work * 0.4 - (s.reloadT >= 0 ? 0.3 : 0));
+        }
+      }
+      refresh(b);
+    }
     if (alive) {
-      if (B.Hips && B.Spine) {
-        turnBone(B.Hips, up, s.legYaw);
-        turnBone(B.Spine, up, -s.legYaw);
-      }
       if (s.air > 0.02) tuck(s);
-      // The chest leans into the aim; a hit jerks it back.
-      const lean = v.pitch * 0.5 - 0.06 * s.ready + s.flinch * 0.28 - s.work * 0.35;
-      if (B.Spine1) turnBone(B.Spine1, right, lean * 0.5);
-      if (B.Spine2) {
-        turnBone(B.Spine2, right, lean * 0.5);
-        turnBone(B.Spine2, up, (s.weaponId && GRIPS[s.weaponId].butt ? -0.32 : 0) * s.ready + s.flinch * s.flinchSide);
-      }
-      if (B.Head) {
-        // The head keeps looking along the aim, cheek toward the stock.
-        turnBone(B.Head, up, (s.weaponId && GRIPS[s.weaponId].butt ? 0.32 : 0) * s.ready);
-        turnBone(B.Head, right, v.pitch * 0.4 - s.work * 0.4 - (s.reloadT >= 0 ? 0.3 : 0));
-      }
       holdWeapon(s, v);
     } else if (s.weapon && s.hands.R) {
       if (!s.drop) s.drop = new THREE.Matrix4().copy(s.hands.R.bone.matrixWorld).invert().multiply(s.weapon.matrixWorld);
       mat4.multiplyMatrices(s.hands.R.bone.matrixWorld, s.drop).decompose(s.weapon.position, s.weapon.quaternion, s.weapon.scale);
       if (s.weapon.position.y < v.y + 0.06) s.weapon.position.y = v.y + 0.06;
     }
+    s.rig.finish();
+  }
+
+  /** Closes a hand, unless it is closed that way already. */
+  function grip(s: Soldier, h: Hand, side: 0 | 1, all: number, index: number, thumb: number): void {
+    const key = all * 10000 + index * 100 + thumb;
+    if (s.grip[side] === key) return;
+    s.grip[side] = key;
+    closeHand(h, all, index, thumb);
   }
 
   /** In the air: both feet come up under the body. */
   function tuck(s: Soldier): void {
+    const B0 = s.bones;
     for (const side of ['Left', 'Right'] as const) {
       const u = s.bones[`${side}UpLeg`];
       const l = s.bones[`${side}Leg`];
       const f = s.bones[`${side}Foot`];
       if (!u || !l || !f) continue;
-      f.getWorldPosition(v1);
+      if (B0.Hips) refreshDown(B0.Hips, f);
+      placeOf(f, v1);
       v1.y += 0.3 * s.air * (side === 'Left' ? 1 : 0.65);
       v1.addScaledVector(fwd, side === 'Left' ? 0.12 * s.air : -0.1 * s.air);
       reach(u, l, f, v1, fwd);
@@ -428,16 +471,15 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     if (!L || !R || !B.RightArm || !B.RightForeArm || !B.LeftArm || !B.LeftForeArm || !B.Spine2) return;
     // Free hands (grenade, bomb): in front of the chest; on the bomb while planting or defusing.
     if (!s.weapon || !s.weaponId || s.work > 0.5) {
-      if (s.weapon) s.weapon.visible = s.work < 0.5;
       const reachOut = 0.34 + s.work * 0.12;
       const down = 0.22 + s.work * 0.42;
-      B.Spine2.getWorldPosition(v2);
+      placeOf(B.Spine2, v2);
       for (const [h, sgn, u, l] of [[R, 1, B.RightArm, B.RightForeArm], [L, -1, B.LeftArm, B.LeftForeArm]] as const) {
         v1.copy(v2).addScaledVector(fwd, reachOut).addScaledVector(right, sgn * 0.12).addScaledVector(up, -down + s.work * Math.sin(s.frame * 0.35 + sgn) * 0.02);
         pole.set(0, -1, 0).addScaledVector(right, sgn * 0.7);
         reach(u, l, h.bone, v1, pole);
         turnHand(h, v3.copy(fwd).addScaledVector(up, -0.3 - s.work), wUp.copy(right).multiplyScalar(-sgn).addScaledVector(up, -s.work));
-        closeHand(h, 0.7, 0.6, 0.5);
+        grip(s, h, h === L ? 0 : 1, 0.7, 0.6, 0.5);
       }
       return;
     }
@@ -456,7 +498,7 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     wUp.multiplyScalar(Math.cos(roll)).addScaledVector(wRight, -Math.sin(roll)).normalize();
     wRight.multiplyScalar(Math.cos(roll)).addScaledVector(v1, Math.sin(roll)).normalize();
     const origin = v2;
-    B.RightArm.getWorldPosition(origin);
+    placeOf(B.RightArm, origin);
     if (g.butt) {
       // Stock in the shoulder; carried a little lower and in front when running.
       origin.addScaledVector(right, -0.055 - relax * 0.02).addScaledVector(up, 0.055 - relax * 0.17).addScaledVector(fwd, 0.05 + relax * 0.1);
@@ -469,33 +511,32 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     mat4.makeBasis(wRight, wUp, v1.copy(aim).negate());
     s.weapon.quaternion.setFromRotationMatrix(mat4);
     s.weapon.position.copy(origin);
-    s.weapon.updateMatrixWorld(true);
+    refresh(s.weapon);
     // Right hand: on the pistol grip, fingers forward around it, palm to the left.
-    const place = (p: readonly number[], f: THREE.Vector3, palm: THREE.Vector3, len: number, out: THREE.Vector3) =>
-      out.set(p[0] as number, p[1] as number, p[2] as number).applyMatrix4((s.weapon as THREE.Object3D).matrixWorld).addScaledVector(f, -len).addScaledVector(palm, -0.028);
-    const f = pole.copy(aim).addScaledVector(wUp, def.cls === 'melee' ? -0.1 : -0.45).normalize().clone();
-    const palm = v3.copy(wRight).negate().clone();
-    place(g.right, f, palm, 0.085, v1);
+    const weapon = s.weapon.matrixWorld;
+    const f = fingersTo.copy(aim).addScaledVector(wUp, def.cls === 'melee' ? -0.1 : -0.45).normalize();
+    const palm = palmTo.copy(wRight).negate();
+    v1.set(g.right[0], g.right[1], g.right[2]).applyMatrix4(weapon).addScaledVector(f, -0.085).addScaledVector(palm, -0.028);
     reach(B.RightArm, B.RightForeArm, R.bone, v1, pole.set(0, -1, 0).addScaledVector(right, 0.75).addScaledVector(fwd, -0.2));
     turnHand(R, f, palm);
-    closeHand(R, 1, s.recoil > 0.1 ? 0.8 : 0.5, 0.8);
+    grip(s, R, 1, 1, s.recoil > 0.1 ? 0.8 : 0.5, 0.8);
     // Left hand: under the front, around the other hand (pistol), or away with the magazine.
     if (def.cls === 'melee') {
-      B.Spine2.getWorldPosition(v1).addScaledVector(fwd, 0.3).addScaledVector(right, -0.18).addScaledVector(up, -0.12);
+      placeOf(B.Spine2, v1).addScaledVector(fwd, 0.3).addScaledVector(right, -0.18).addScaledVector(up, -0.12);
       reach(B.LeftArm, B.LeftForeArm, L.bone, v1, pole.set(0, -1, 0).addScaledVector(right, -0.7));
       turnHand(L, f.copy(fwd).addScaledVector(up, 0.8), palm.copy(right));
-      closeHand(L, 0.6, 0.6, 0.4);
+      grip(s, L, 0, 0.6, 0.6, 0.4);
       return;
     }
     const pistol = !g.butt;
     f.copy(aim).multiplyScalar(pistol ? 0.8 : 0.85).addScaledVector(wRight, pistol ? 0.35 : 0.42).addScaledVector(wUp, pistol ? -0.35 : 0.12).normalize();
     palm.copy(pistol ? wRight : wUp).addScaledVector(pistol ? wUp : wRight, 0.25).normalize();
-    const at = [0, 1, 2].map((i) => (g.left[i] as number) + ((g.mag[i] as number) - (g.left[i] as number)) * rl.mag) as [number, number, number];
-    place(at, f, palm, 0.085, v1);
+    v1.set(g.left[0] + (g.mag[0] - g.left[0]) * rl.mag, g.left[1] + (g.mag[1] - g.left[1]) * rl.mag, g.left[2] + (g.mag[2] - g.left[2]) * rl.mag);
+    v1.applyMatrix4(weapon).addScaledVector(f, -0.085).addScaledVector(palm, -0.028);
     v1.addScaledVector(up, -rl.down * 0.32).addScaledVector(fwd, -rl.down * 0.12);
     reach(B.LeftArm, B.LeftForeArm, L.bone, v1, pole.set(0, -1, 0).addScaledVector(right, -0.65));
     turnHand(L, f, palm);
-    closeHand(L, 0.8, 0.8, 0.5);
+    grip(s, L, 0, 0.8, 0.8, 0.5);
   }
 
   function endFrame(): void {
@@ -505,6 +546,8 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
         // Behind cover (not sent) for a moment, or gone for good.
         s.root.visible = false;
         s.shadow.visible = false;
+        s.mark.visible = false;
+        s.waited = 99;
         if (s.weapon) s.weapon.visible = false;
         if (++s.unseen > 1200) {
           remove(s);

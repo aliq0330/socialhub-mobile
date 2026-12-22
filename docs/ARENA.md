@@ -1,4 +1,4 @@
-# Arena: two-player games of reflexes (Hava Hokeyi, Kafa Topu)
+# Arena: games of reflexes (Hava Hokeyi, Kafa Topu for two; Körebe for two to seven)
 
 These games need a simulation that never stops, so they do not run in the Edge Function. They run on the **arena**, a second, separate part of the
 NIGHTFALL server process (`server/nightfall/src/arena.ts`; WebSocket `/arena`). Lobby, invitations, quick match, results and rewards stay with the platform.
@@ -19,10 +19,18 @@ NIGHTFALL server process (`server/nightfall/src/arena.ts`; WebSocket `/arena`). 
 - **`link.ts`** `ArenaLink`: the connection with reconnecting; **`useArena.ts`**: the hook for a screen (`hud` for React, `frame()` for the 3D scene);
   **`ArenaCards.tsx`**, **`HoldButton.tsx`**: clock, waiting card, statistics, big buttons that work with several fingers.
 
+## Matches for more than two (`party.ts`; Körebe, `docs/KOREBE.md`)
+- **`PartySim`**: like `ArenaSim`, but with as many seats as the rules want and **a view per seat**: `view(state, seat)` is all that a phone is ever sent. Hidden things are not in the message.
+- **`PartyMatch`**: 30 steps and 15 pictures a second. The computer plays the empty seats and takes over, after 5 seconds, the seat of a person whose line broke, until they are back; the match never
+  pauses. It starts when everybody is there, 25 seconds after the first at the latest, and ends when fewer than two people are left. Spectators get the picture five seconds late.
+- **`PartyLine`**: the phone moves only its own body ahead of the server and smooths the others; **`PartySolo`**: the same match against the computer, on the phone. **`useParty.ts`** is the hook,
+  **`Joystick.tsx`** the stick.
+- **`partyReferee`** (`referee.ts`) books the result; who left early gets no points.
+
 ## Rules the server enforces
 - Inputs are cleaned (`clean`): whole numbers in range or nothing. A mallet has a top speed and cannot leave its half, whatever the phone says.
 - 75 messages a second (bursts of three times that), 8 KB a message, 16 matches being played and 30 spectators a match. More: `server_busy`.
-- Only the two players of a running session move something; everybody else in the room watches.
+- Only the players of a running session move something; everybody else in the room watches.
 - Results stay in memory for 15 minutes. **After a restart of the server a running match starts again from 0 : 0**; a match whose result never arrives ends without a winner
   (`how: 'lost'`), the referee stops waiting about 3 minutes after the time that the match could have taken.
 
@@ -33,5 +41,6 @@ The Render service of NIGHTFALL (`render.yaml`, `autoDeploy` from `main`); nothi
 
 ## Tests
 - `src/features/games/kit/arena/__tests__/arena.test.ts`: simulations, matches, prediction with a 120 ms line, two phones and the hub with a broken line, who may join, the referee.
-- `node tools/nightfall/arena-live.mjs 10 60`: the built server process, a pretend Supabase, real WebSockets, ten matches at once; prints the server's CPU.
-- `supabase/verification/local_referee.sh hockey headball`: result, double reports and rewards in a real Postgres.
+- `party.test.ts` (same folder) and `games/korebe/__tests__/korebe.test.ts`: seven seats, computers taking over, what each seat is told, late spectators, the referee.
+- `node tools/nightfall/arena-live.mjs 10 60`: the built server process, a pretend Supabase, real WebSockets, ten matches at once (every third one Körebe with five people); prints the server's CPU.
+- `supabase/verification/local_referee.sh hockey headball korebe`: result, double reports and rewards in a real Postgres.

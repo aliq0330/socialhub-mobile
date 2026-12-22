@@ -1381,14 +1381,35 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`; arena yalnız bu makinede gerçek WebSocket'lerle denendi. **Doğrulanmadı:** telefon (kare hızı, dokunuş hissi, yan ekran), canlı sunucuda iki gerçek oyuncu, gerçek gecikme.
 - **Bilinen sınır:** Render ücretsiz planı 15 dakika boş kalınca uyur (ilk maçta bir dakikaya kadar bekleme) ve küçüktür: aynı anda en çok 16 maç. Sunucu maç sırasında yeniden başlarsa o maç 0-0'dan başlar.
 
-## 10cx. TopTop / WePlay renk analizi (2026-12-22, dal `claude/jolly-ramanujan-lposox`, sahibin isteği: "toptop weplay çok renkli cafcaflı duruyor, görüntülerine bakarak sebebini çıkar, bizde ne yapılabilir")
+## 10cx. Yarış ve NIGHTFALL'da takılma, çıkınca süren müzik (2026-12-22, dal `claude/zealous-wright-u5n56h`)
+Sahibin bildirimi (iPhone 14 Pro): iki oyun en düşük ayarda da kasıyor, oyundan çıkınca müzik çalmaya devam ediyor.
+- **Müzik:** iOS'ta expo-audio'nun `remove()` çağrısı oynatıcıyı yalnız listeden çıkarıyor, susturmuyor. Artık her oynatıcı `kit/releasePlayer.ts` ile önce durdurulup sonra bırakılıyor (NIGHTFALL ve oyun kiti; test bütün kaynağı tarıyor).
+- **Takılmanın nedenleri (ayardan bağımsız oldukları için "Düşük" işe yaramıyordu):** expo-gl iOS'ta kendiliğinden 4x MSAA açıyordu; ekran göstergeleri saniyede 10-12 kez baştan çiziliyordu (tam ekran SVG, harita, Yarış'ta bütün ekran); NIGHTFALL'da asker iskeletleri her karenin JavaScript süresinin yarısından fazlasıydı; Yarış'ta 120 Hz ekranda kare sınırı yoktu; otomatik kalite ekran kartının geride kaldığını göremiyordu.
+- **NIGHTFALL:** iskelet matrisleri elle hesaplanıyor (`rig.ts`, `limbs.ts`), uzaktaki askerler daha seyrek pozlanıyor (`poseRate.ts`), lambalar 3 çizim (`lamps.ts`), boş efektler bedava, gösterge parçalı (`useHudPart`).
+- **Yarış:** saniyede en çok 60 kare, MSAA kapalı, çözünürlük kaliteyi izliyor, gösterge ayrı depoda (`hudStore.ts`), ses çağrıları azaldı. "Son tur" gibi mesajlar yanlış saatle karşılaştırıldığı için hiç görünmüyordu; düzeldi.
+- **İkisi:** açılışta, yükleme ekranının arkasında telefonun gerçek hızı ölçülüp çözünürlük ona göre seçiliyor (`kit/stage/{pace,frameCost}.ts`); görüntü boyutu yerleşimden hesaplanıyor.
+- **Ölçüm (bu makine, JIT'siz tarayıcı, kare başına JavaScript; telefon rakamı değildir):** NIGHTFALL 8 askerle Çok düşük 18,6-22,6 → 7,2 ms, Düşük 21,5-22,5 → 7,0-7,4 ms, Yüksek 22-25,9 → 11-11,5 ms; çizim çağrısı 102 → 73, 115 → 74, 161 → 120. Göstergelerin saniyede DOM değişikliği: NIGHTFALL 65 → 22, Yarış 77 → 45.
+- **Doğrulama:** `tsc` temiz; test dosyaları 1895/1895 (üç parça halinde); ESLint 0 hata; `i18n:check` ve `check-migrations` geçti. Web derlemesinde iki oyun Chromium'da açıldı (yatay, dikey), eski ve yeni görüntü yan yana karşılaştırıldı; sayfadan çıkınca çalan ses kalmadı (Yarış 3 → 0). `racing/engine` değişmedi, hakem paketi aynı.
+- **Etiket:** `WEB_TESTED`. **Doğrulanmadı:** telefonda kare hızı, iOS'ta müziğin sustuğu (kök neden expo-audio kaynağından okundu), açılıştaki ölçümün iPhone'da seçtiği çözünürlük, iki gerçek oyuncuyla maç, bot maçında gerçek hasar anı (gösterge zorlanarak görüldü).
+
+## 10cy. Körebe oyunu ve bütün avatarlara yeni hareketler (2026-12-22, dal `claude/wonderful-cray-farla5`, sahibin isteği ve birleştirme onayı: "iskelet için 12 kredi harcayabilirsin ancak mockupdalinden cok daha iyi bir oyun bekliyorum premium kalitede olmalı avatarlarada bu repodaki hareketleri uygula ve merge et en sonda")
+- **Körebe** (`docs/KOREBE.md`): 2-7 kişi, boş yerleri bilgisayar doldurur. Gözü bağlı ebe kimseyi görmez, sesleri halka olarak duyar; yakalayınca üç isimden kim olduğunu bilmesi gerekir. Sessiz yürüme, koşma, atılma, alkışla puan, ebeye arkadan dokunma, lokum, gong, dinleme. Oda ayarları: süre, tempo, ebenin kulağı, kişi sayısı, bilgisayarın gücü; kişisel 10 ayar (karakter, gündüz/fener ışığı, kamera, göz bağı, düğmeler...).
+- **Hile yok:** sunucu ebenin telefonuna diğerlerinin yerini hiç göndermez (test ve gerçek bağlantı denetimi var). Arena sunucusu artık ikiden çok kişilik maç da oynatır (`party.ts`, `docs/ARENA.md`); bağlantısı kopanın yerini 5 saniye sonra bilgisayar alır.
+- **Görüntü:** sahibin Meshy saray seti salona dönüştürüldü (1,17 milyon üçgenden 54 bine), öğleden sonra ve fener ışığı önceden hesaplandı; sahibin kız ve erkek modelleri yedi ayrı kıyafet renginde. Kendi müziği (9/8, 74 sn, burada üretildi) ve 8 yeni ses. Toplam yaklaşık 10 MB. **Harcanan Meshy kredisi: 12** (yalnız iki iskelet; bakiye 361).
+- **Hareketler** (`docs/ANIMATIONS.md`): SeedeXR/fbx-animations-curated deposundan avatarlara 32 (eskiden 13), Körebe'ye 21 hareket; dans çarkında yeni danslar. FBX dosyaları depoda yok. **Lisans notu:** depo MIT diyor, ama hareketler Mixamo kaynaklı görünüyor; mağaza yayınından önce Adobe koşullarına bakılmalı.
+- **Takılmaya karşı:** `Stage3D lively`: gölgelendiriciler ve resimler yükleme ekranında hazırlanır, telefonun gücü orada ölçülür, 4x kenar yumuşatma yok, zayıf telefonda ayna ve ışık huzmeleri kalkar. Bir karede 36-39 çizim / ~173 bin üçgen, hafiflemiş hali 28-31 / ~124 bin (tarayıcıda sayıldı).
+- Migration `20270101000000_games_wave6.sql` (rollback'iyle): oyunun kataloğu ve ödül kuralı.
+- **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` dosyaları **1934/1934** (üç parça halinde); çeviri denetimi 63/63; ESLint 0 hata; `check-migrations` geçti; `local_referee.sh` korebe 57/57, platform 38/38; iOS paketi çıktı (774 dosya, sınır 1000); derlenmiş sunucu + gerçek WebSocket'lerle 6 ve 9 maç aynı anda, beş denetim PASS. Masaüstü Chromium'da bilgisayara karşı oynandı: dikey 390x844 ve 360x640, yatay 844x390, gündüz ve gece, ebe ve kaçan, tahmin, son, sonuç, ayarlar.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, dokunuş hissi), canlı sunucuda gerçek oyuncular ve gerçek gecikme, sesler kulakla dinlenmedi, oturma hareketleri her mekânın her koltuğunda bakılmadı.
+
+## 10cz. TopTop / WePlay renk analizi (2026-12-22, dal `claude/jolly-ramanujan-lposox`, sahibin isteği: "toptop weplay çok renkli cafcaflı duruyor, görüntülerine bakarak sebebini çıkar, bizde ne yapılabilir")
 - **Yapılan:** iki uygulamanın App Store görselleri incelendi, bizim web derlemesiyle ölçülerek karşılaştırıldı. Sonuç ve öneriler: `docs/design/RENK-ANALIZI.md`. **Uygulama kodu değişmedi.**
 - **Ana sonuç:** kart renklerimiz daha doygun (0,73'e karşı 0,63) ama koyu (parlaklık 0,52'ye karşı 0,85) ve resimsiz. Oyunların çizimleri ve yazı tipleri zaten var, oyunlar sayfasında kullanılmıyor.
 - **Deneme:** oyun kartları mevcut çizimlerle parlak hâle getirildi, masaüstü Chromium'da görüldü, geri alındı (dalda yok).
 - **Doğrulanmadı:** rakip uygulamalar açılıp gezilmedi (yalnız mağaza görselleri); deneme telefonda görülmedi. Kod değişmediği için test çalıştırılmadı.
 - **Açık:** sahibin hangi önerilerin yapılacağını seçmesi.
 
-## 10cy. Renkli tasarım mockup'ı (2026-12-22, dal `claude/jolly-ramanujan-lposox`, sahibin isteği: "hepsini bir tuvale mockup yaparak göster, premium bir iş istiyorum")
+## 10da. Renkli tasarım mockup'ı (2026-12-22, dal `claude/jolly-ramanujan-lposox`, sahibin isteği: "hepsini bir tuvale mockup yaparak göster, premium bir iş istiyorum")
 - **Yapılan:** `docs/design/RENK-ANALIZI.md` içindeki 8 önerinin tamamı tek tuvalde, 16 panoda: https://claude.ai/artifact/D3B3JfbtyWBCbstHR4tR2z (yalnız sahibine açık). **Uygulama kodu değişmedi.**
 - **Panolar:** Oyunlar (koyu ve açık), oyun tanıtımı, rakipler bulundu, Kızma Birader maçı, Pişti anı, Kazandın, Ana sayfa, Ödüller, çerçeve mağazası, hediye, 21 oyunun kapakları, önce/sonra, maskot Limo, simgeler ve çerçeveler, renkler ve düğmeler.
 - **Çizimler:** 21 oyun kapağı, simgeler, 5 çerçeve, maskot ve Kızma Birader tahtası Blender'da kodla çizildi; avatarlar uygulamanın kendi iki avatarı ve kostümleri. Meshy kredisi harcanmadı. Kaynaklar: `docs/design/renkli-mockup/`.
@@ -1398,17 +1419,30 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Açık (sahibin kararı):** hangi ekranın önce yapılacağı; onaylanırsa RULES.md C.10 ("Canlı" zemin ve tek vurgu) güncellenmeli; maskot için RULES.md M (yalnız iki avatar) değişmeli. Coin fiyatları ve ödül miktarları örnektir.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-22 (kırk dokuzuncu kayıt)
-- **Görev:** renkli tasarım mockup'ı (bölüm 10cy).
+- **Tarih:** 2026-12-22 (elli birinci kayıt)
+- **Görev:** renkli tasarım mockup'ı (bölüm 10da).
 - **Önemli dosyalar:** `docs/design/renkli-mockup/`, `docs/design/RENK-ANALIZI.md`.
 - **Son durum:** 16 panoluk tuval hazır; uygulama kodu değişmedi, sahibin seçimi bekleniyor.
 - **Açık:** önce hangi ekranın yapılacağı, maskot ve C.10 kural değişikliği.
 
-- **Tarih:** 2026-12-22 (kırk sekizinci kayıt)
-- **Görev:** TopTop / WePlay renk analizi (bölüm 10cx).
+- **Tarih:** 2026-12-22 (ellinci kayıt)
+- **Görev:** TopTop / WePlay renk analizi (bölüm 10cz).
 - **Önemli dosyalar:** `docs/design/RENK-ANALIZI.md`.
 - **Son durum:** analiz ve öneri; kod değişmedi, sahibin seçimi bekleniyor.
 - **Açık:** hangi önerilerin yapılacağı.
+
+- **Tarih:** 2026-12-22 (kırk dokuzuncu kayıt)
+- **Görev:** Körebe oyunu ve bütün avatarlara yeni hareketler (bölüm 10cy).
+- **Önemli dosyalar:** `src/features/games/games/korebe/`, `src/features/games/kit/arena/{party,useParty,Joystick}`, `src/features/games/kit/stage/{Stage3D,warm}`, `assets/games/korebe/`, `assets/avatars/clips.glb`, `tools/{animations,games/korebe}/`, `supabase/migrations/20270101000000_games_wave6.sql`.
+- **Son durum:** testler 1934/1934; sahibin birleştirme onayı var; **telefonda denenmedi.**
+- **Açık:** iPhone'da Körebe ve yeni hareketler; hareketlerin lisansı mağaza yayınından önce.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (kırk sekizinci kayıt)
+- **Görev:** Yarış ve NIGHTFALL'da takılma ve oyundan çıkınca süren müzik (bölüm 10cx).
+- **Önemli dosyalar:** `src/features/games/kit/{releasePlayer.ts,stage/pace.ts,stage/frameCost.ts}`, `src/features/games/games/nightfall/{render,components,client}/`, `src/features/games/games/racing/{hudStore.ts,components,screens}/`, `RULES.md` J.14, `docs/{NIGHTFALL,RACING-GAME,GAME-KIT,MOBILE-3D-PERFORMANCE}.md`.
+- **Son durum:** testler 1895/1895, `tsc` temiz, lint 0 hata; dal gönderildi, PR açılmadı. **Telefonda denenmedi.**
+- **Açık:** birleştirme sonrası sahibin iPhone'da Düşük ve Yüksek ayarı ve çıkışta sesin sustuğunu denemesi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (kırk yedinci kayıt)

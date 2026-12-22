@@ -141,7 +141,7 @@ export function HeadballView({ snapshot, session, me, playing, act, onLeave, con
     if (!over) return;
     const won = over.won === -1 ? seat === -1 : seat === -1 || over.won === seat;
     audio.play(won ? 'win' : 'lose');
-    if (over.won !== -1) scene.current?.goal(over.won);
+    if (over.won !== -1) scene.current?.goal(over.won as 0 | 1);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once at the end
   }, [over]);
 

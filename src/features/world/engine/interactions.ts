@@ -18,18 +18,26 @@ export interface EmoteDefinition {
   kind?: 'reaction';
 }
 
-/** Every emote a client knows. The wheel shows the two pages below; `heart` and `magic` have no slice but are still played when an older app sends them. */
+/** Every emote a client knows. The wheel shows the three pages below; an app that is older than an emote ignores it; `heart` and `magic` have no slice but are still played when an older app sends them. */
 export const EMOTES: readonly EmoteDefinition[] = [
-  { id: 'heart', get label() { return translate('multiplayer.interactions.heart'); }, icon: '❤️', animation: 'celebrate', effect: 'heart', duration: 2000, cooldown: 1 },
-  { id: 'laugh', get label() { return translate('multiplayer.interactions.laugh'); }, icon: '😂', animation: 'laugh', duration: 2500, cooldown: 1 },
-  { id: 'clap', get label() { return translate('multiplayer.interactions.clap'); }, icon: '👏', animation: 'clap', duration: 2500, cooldown: 1 },
-  { id: 'dance', get label() { return translate('multiplayer.interactions.dance'); }, icon: '💃', animation: 'dance', duration: 6000, cooldown: 2, loop: true },
-  { id: 'magic', get label() { return translate('multiplayer.interactions.magic'); }, icon: '✨', animation: 'celebrate', duration: 2000, cooldown: 2 },
-  { id: 'confetti', get label() { return translate('multiplayer.interactions.confetti'); }, icon: '🎉', animation: 'celebrate', effect: 'confetti', duration: 2500, cooldown: 3 },
-  { id: 'wave', get label() { return translate('multiplayer.interactions.wave'); }, icon: '👋', animation: 'wave', duration: 2000, cooldown: 1 },
-  { id: 'salute', get label() { return translate('multiplayer.interactions.salute'); }, icon: '🫡', animation: 'wave', duration: 1500, cooldown: 1 },
-  { id: 'cry', get label() { return translate('multiplayer.interactions.cry'); }, icon: '😢', animation: 'cry', duration: 3000, cooldown: 1 },
-  { id: 'handOnHip', get label() { return translate('multiplayer.interactions.handOnHip'); }, icon: '💁', animation: 'handOnHip', duration: 6000, cooldown: 1, loop: true },
+  { id: 'heart', get label() { return translate('multiplayer.interactions.heart'); }, icon: '❤️', animation: 'kiss', effect: 'heart', duration: 4500, cooldown: 1 },
+  { id: 'laugh', get label() { return translate('multiplayer.interactions.laugh'); }, icon: '😂', animation: 'laugh', duration: 9700, cooldown: 1 },
+  { id: 'clap', get label() { return translate('multiplayer.interactions.clap'); }, icon: '👏', animation: 'clap', duration: 3500, cooldown: 1 },
+  { id: 'dance', get label() { return translate('multiplayer.interactions.dance'); }, icon: '💃', animation: 'dance', duration: 11000, cooldown: 2, loop: true },
+  { id: 'magic', get label() { return translate('multiplayer.interactions.magic'); }, icon: '✨', animation: 'celebrate', duration: 8500, cooldown: 2 },
+  { id: 'confetti', get label() { return translate('multiplayer.interactions.confetti'); }, icon: '🎉', animation: 'celebrate', effect: 'confetti', duration: 8500, cooldown: 3 },
+  { id: 'wave', get label() { return translate('multiplayer.interactions.wave'); }, icon: '👋', animation: 'wave', duration: 2600, cooldown: 1 },
+  { id: 'salute', get label() { return translate('multiplayer.interactions.salute'); }, icon: '🫡', animation: 'salute', duration: 2800, cooldown: 1 },
+  { id: 'cry', get label() { return translate('multiplayer.interactions.cry'); }, icon: '😢', animation: 'cry', duration: 6200, cooldown: 1 },
+  { id: 'handOnHip', get label() { return translate('multiplayer.interactions.handOnHip'); }, icon: '💁', animation: 'handOnHip', duration: 10000, cooldown: 1, loop: true },
+  { id: 'kiss', get label() { return translate('multiplayer.interactions.kiss'); }, icon: '😘', animation: 'kiss', duration: 4500, cooldown: 2 },
+  { id: 'macarena', get label() { return translate('multiplayer.interactions.macarena'); }, icon: '💃', animation: 'macarena', duration: 16400, cooldown: 2, loop: true },
+  { id: 'twist', get label() { return translate('multiplayer.interactions.twist'); }, icon: '🕺', animation: 'twist', duration: 9400, cooldown: 2, loop: true },
+  { id: 'salsa', get label() { return translate('multiplayer.interactions.salsa'); }, icon: '💃', animation: 'salsa', duration: 9000, cooldown: 2, loop: true },
+  { id: 'robot', get label() { return translate('multiplayer.interactions.robot'); }, icon: '🤖', animation: 'robot', duration: 15400, cooldown: 2, loop: true },
+  { id: 'samba', get label() { return translate('multiplayer.interactions.samba'); }, icon: '💃', animation: 'samba', duration: 11000, cooldown: 2, loop: true },
+  { id: 'belly', get label() { return translate('multiplayer.interactions.belly'); }, icon: '💃', animation: 'belly', duration: 11000, cooldown: 2, loop: true },
+  { id: 'shuffle', get label() { return translate('multiplayer.interactions.shuffle'); }, icon: '🕺', animation: 'shuffle', duration: 15000, cooldown: 2, loop: true },
   { id: 'eSmile', get label() { return translate('multiplayer.reactions.smile'); }, icon: '🙂', animation: 'idle', kind: 'reaction', duration: 3000, cooldown: 1 },
   { id: 'eLaugh', get label() { return translate('multiplayer.reactions.laugh'); }, icon: '😂', animation: 'idle', kind: 'reaction', duration: 3000, cooldown: 1 },
   { id: 'eLike', get label() { return translate('multiplayer.reactions.like'); }, icon: '👍', animation: 'idle', kind: 'reaction', duration: 3000, cooldown: 1 },
@@ -40,9 +48,14 @@ export const EMOTES: readonly EmoteDefinition[] = [
   { id: 'eThanks', get label() { return translate('multiplayer.reactions.thanks'); }, icon: '🙏', animation: 'idle', kind: 'reaction', duration: 3000, cooldown: 1 },
 ];
 
-/** The two pages of the emote wheel, in slice order (the first slice is at the top, then clockwise). */
+/** The three pages of the emote wheel, in slice order (the first slice is at the top, then clockwise). */
 export const REACTION_WHEEL = ['eSmile', 'eLaugh', 'eLike', 'eHeart', 'eStrong', 'eSad', 'eClap', 'eThanks'] as const;
-export const MOVE_WHEEL = ['wave', 'clap', 'dance', 'salute', 'laugh', 'cry', 'handOnHip', 'confetti'] as const;
+export const MOVE_WHEEL = ['wave', 'clap', 'kiss', 'salute', 'laugh', 'cry', 'handOnHip', 'confetti'] as const;
+export const DANCE_WHEEL = ['dance', 'macarena', 'twist', 'salsa', 'robot', 'samba', 'belly', 'shuffle'] as const;
+
+const DANCES: ReadonlySet<string> = new Set(DANCE_WHEEL);
+/** Sitting down ends a dance. */
+export const isDance = (animation: PlayerAnimation): boolean => DANCES.has(animation);
 
 const BY_ID = new Map(EMOTES.map((e) => [e.id, e]));
 

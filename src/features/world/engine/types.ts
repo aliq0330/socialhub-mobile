@@ -18,7 +18,7 @@ export interface Vec2 {
 
 export type MovementState = 'idle' | 'walk' | 'run' | 'sit';
 
-/** Same ids as the avatar module's animation list (`avatar/domain/animation.ts`). */
+/** What a player's body does; `rendering/three/roomAvatars.ts` names the avatar clip of each. */
 export type PlayerAnimation =
   | 'idle'
   | 'walk'
@@ -31,7 +31,13 @@ export type PlayerAnimation =
   | 'laugh'
   | 'cry'
   | 'celebrate'
-  | 'handOnHip';
+  | 'handOnHip'
+  | 'salute'
+  | 'kiss'
+  | DanceAnimation;
+
+/** The dances of the emote wheel's third page. */
+export type DanceAnimation = 'macarena' | 'twist' | 'salsa' | 'robot' | 'samba' | 'belly' | 'shuffle';
 
 export type ConnectionState = 'connected' | 'reconnecting' | 'offline';
 

@@ -8,7 +8,7 @@ import { WEAPONS, isWeaponId } from '../engine/weapons.ts';
 import { ARMS, WEAPON_GLB } from './assetFiles.ts';
 import { bake } from './baked.ts';
 import { GRIPS, reloadStep } from './grips.ts';
-import { closeHand, makeHand, reach, turnHand } from './limbs.ts';
+import { closeHand, makeHand, placeOf, reach, refresh, refreshDown, turnHand } from './limbs.ts';
 import type { Hand } from './limbs.ts';
 import { loadGlb, loadPicture } from './loader.ts';
 import { proceduralTextures } from './textures.ts';
@@ -282,14 +282,16 @@ export function createViewModel(gfx: GraphicsSettings): ViewModel {
       const l = A.bones[`${sd}ForeArm`];
       if (!u || !l) return;
       // The shoulder follows a far target a little (a real one does), so the arm never ends in the air.
-      A.root.updateMatrixWorld(true);
-      u.getWorldPosition(pole);
+      A.root.updateWorldMatrix(true, false);
+      refreshDown(A.root, h.bone);
+      placeOf(u, pole);
       const d = pole.distanceTo(target);
       const len = 0.5;
       if (d > len) {
         pole.lerp(target, (d - len) / d);
         u.position.copy(u.parent!.worldToLocal(pole));
-        u.updateMatrixWorld(true);
+        refresh(u);
+        refreshDown(u, h.bone);
       }
       reach(u, l, h.bone, target, pole.set(sgn * 0.75, -1, 0.25));
       turnHand(h, f, palm);

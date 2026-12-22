@@ -23,19 +23,38 @@ const HEIGHT = { female: 1.66, male: 1.78 };
 const FACE_SPAN = { female: [1.618, 1.32], male: [1.73, 1.42] };
 /** The moment of each clip that shows it best, and the side it is seen from. */
 const POSE = {
-  Idle_11: [1, 24],
-  Idle_12: [1.2, 24],
-  Walking: [0.25, 24],
-  Running: [0.2, 24],
-  Big_Heart_Gesture: [2.2, 24],
-  Cheer_with_Both_Hands_1: [1.4, 24],
-  Scheming_Hand_Rub: [1.5, 24],
-  Stand_Clap_and_Sit_Down: [1, 50],
-  Step_Right_for_Exercise: [0.8, 24],
-  mage_soell_cast_4: [1.2, -48],
-  Walk_Backward_with_Grenade_inplace: [0.5, 24],
-  Sit_and_Drink: [2, -62],
-  Fall1: [0.6, 40],
+  Idle: [1, 24],
+  Relaxed: [5, 24],
+  Hands_on_hips: [1.2, 24],
+  Walk: [0.42, 40],
+  Run: [0.25, 46],
+  Sit: [1, -50],
+  Sit_clap: [1.6, -40],
+  Sit_laugh: [4.2, -50],
+  Wave: [0.1, 14],
+  Clap: [0, 30],
+  Salute: [1.2, 24],
+  Bow: [0.8, 50],
+  Kiss: [1.7, 24],
+  Laugh: [2.5, 40],
+  Cry: [2, 20],
+  Celebrate: [3.4, 14],
+  Victory: [1, 14],
+  Excited: [1.7, 24],
+  Think: [2, 20],
+  Yawn: [5.4, 14],
+  Macarena: [1.1, 30],
+  Twist: [2.2, 24],
+  Ymca: [0.4, 8],
+  Salsa: [0.6, 14],
+  Rumba: [0.4, 20],
+  Samba: [5, 20],
+  Belly_dance: [2.6, 14],
+  Hip_hop: [3.2, 20],
+  Robot: [2.1, 14],
+  Shuffle: [1.8, 30],
+  K_pop: [6, 14],
+  Chicken: [1, 14],
 };
 /** How each kind of garment is photographed. */
 const GARMENT_VIEW = { top: [-18, 0.05], bottom: [-18, 0.05], shoes: [-42, 0.3], hair: [-28, 0.05] };
@@ -47,20 +66,20 @@ const base = (sex) => ({ ...createDefaultCreatorConfig(sex), ...DRESSED[sex] });
 const jobs = [];
 for (const c of CLOTHES) {
   const [turn, pitch] = GARMENT_VIEW[c.slot];
-  jobs.push({ name: c.id, config: { ...createDefaultCreatorConfig(c.sex), [c.slot]: c.id }, clip: 'Idle_11', at: 0.05, turn, pitch, width: 480, height: 420, box: [370, 372], pair: c.slot === 'shoes' });
+  jobs.push({ name: c.id, config: { ...createDefaultCreatorConfig(c.sex), [c.slot]: c.id }, clip: 'Idle', at: 0.05, turn, pitch, width: 480, height: 420, box: [370, 372], pair: c.slot === 'shoes' });
 }
 // a costume is worn on the card: from the top of its headwear to the hips
 for (const c of COSTUMES) {
   const top = HEIGHT[c.sex] + (TALL[c.id] ?? 0.07);
-  jobs.push({ name: `costume_${c.id}`, config: { ...createDefaultCreatorConfig(c.sex), ...c.wear }, clip: 'Idle_11', at: 0.05, turn: c.sex === 'female' ? -20 : 20, pitch: 0.05, width: 480, height: 352, span: [top, HEIGHT[c.sex] * 0.52] });
+  jobs.push({ name: `costume_${c.id}`, config: { ...createDefaultCreatorConfig(c.sex), ...c.wear }, clip: 'Idle', at: 0.05, turn: c.sex === 'female' ? -20 : 20, pitch: 0.05, width: 480, height: 352, span: [top, HEIGHT[c.sex] * 0.52] });
 }
-for (const id of WING_IDS) jobs.push({ name: `wings_${id}`, config: { ...base('female'), wings: id }, clip: 'Idle_11', at: 0.05, turn: 180, pitch: 0.05, width: 440, height: 520, span: wingSpan() });
+for (const id of WING_IDS) jobs.push({ name: `wings_${id}`, config: { ...base('female'), wings: id }, clip: 'Idle', at: 0.05, turn: 180, pitch: 0.05, width: 440, height: 520, span: wingSpan() });
 for (const sex of SEXES) {
   const h = HEIGHT[sex];
-  jobs.push({ name: `bust_${sex}`, config: base(sex), clip: 'Idle_11', at: 0.05, turn: sex === 'female' ? -14 : 14, pitch: 0.05, width: 480, height: 480, span: [h + 0.03, h - 0.42] });
+  jobs.push({ name: `bust_${sex}`, config: base(sex), clip: 'Idle', at: 0.05, turn: sex === 'female' ? -14 : 14, pitch: 0.05, width: 480, height: 480, span: [h + 0.03, h - 0.42] });
   // the face the body was made with, and the other face models of that body
   for (const faceId of [undefined, ...FACE_IDS.filter((id) => id.startsWith(`${sex}_`))]) {
-    jobs.push({ name: `face_${faceId ?? sex}`, config: { ...createDefaultCreatorConfig(sex), ...(faceId ? { faceId } : null) }, clip: 'Idle_11', at: 0.05, turn: 0, pitch: -0.05, width: 312, height: 360, span: FACE_SPAN[sex], aside: 0.012 });
+    jobs.push({ name: `face_${faceId ?? sex}`, config: { ...createDefaultCreatorConfig(sex), ...(faceId ? { faceId } : null) }, clip: 'Idle', at: 0.05, turn: 0, pitch: -0.05, width: 312, height: 360, span: FACE_SPAN[sex], aside: 0.012 });
   }
   for (const clip of AVATAR_CLIPS) {
     if (!POSE[clip]) throw new Error(`no moment chosen for the clip ${clip}: add it to POSE`);

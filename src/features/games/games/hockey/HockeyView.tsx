@@ -132,6 +132,6 @@ export function HockeyResults({ snapshot, me }: { snapshot: RoomSnapshot; me: st
   const st = v.result?.stats;
   if (!st?.hits) return null;
   const names = session.players.map((p) => (p.id === me ? t('games.results.you') : personName(p))) as [string, string];
-  const pair = (k: string, show: (n: number) => string = String): [string, string] => { const [a, b] = st[k] ?? [0, 0]; return [show(a), show(b)]; };
+  const pair = (k: string, show: (n: number) => string = String): [string, string] => { const [a = 0, b = 0] = st[k] ?? []; return [show(a), show(b)]; };
   return <ArenaStats names={names} colors={[PAINT.red!, PAINT.blue!]} rows={[{ label: t('arcade.hockey.hits'), values: pair('hits') }, { label: t('arcade.hockey.saves'), values: pair('saves') }, { label: t('arcade.hockey.fastest'), values: pair('fastest', (n) => t('arcade.hockey.speed', { n: Math.round(n * 3.6) })) }]} />;
 }

@@ -796,10 +796,9 @@ $<HTMLSelectElement>('clip').addEventListener('change', (e) => {
 });
 /** The app's clips in its own order, with Turkish names (a clip the list does not know keeps its file name). */
 const CLIP_TR: Array<[string, string]> = [
-  ['Idle_11', 'Bekleme 1'], ['Idle_12', 'Bekleme 2'], ['Walking', 'Yürüme'], ['Running', 'Koşma'], ['Big_Heart_Gesture', 'Kalp'],
-  ['Cheer_with_Both_Hands_1', 'Tezahürat'], ['Scheming_Hand_Rub', 'El ovuşturma'], ['Stand_Clap_and_Sit_Down', 'Alkışlayıp oturma'],
-  ['Step_Right_for_Exercise', 'Sağa adım'], ['mage_soell_cast_4', 'Büyü'], ['Walk_Backward_with_Grenade_inplace', 'Geri yürüme'],
-  ['Sit_and_Drink', 'Oturup içme'], ['Fall1', 'Düşme'],
+  ['Idle', 'Bekleme'], ['Relaxed', 'Rahat duruş'], ['Hands_on_hips', 'Eller belde'], ['Walk', 'Yürüme'], ['Run', 'Koşma'], ['Sit', 'Oturma'],
+  ['Wave', 'El sallama'], ['Clap', 'Alkış'], ['Celebrate', 'Zafer sevinci'], ['Excited', 'Heyecan'], ['Yawn', 'Esneme'], ['Macarena', 'Macarena'],
+  ['Twist', 'Twist'], ['Ymca', 'YMCA'], ['Salsa', 'Salsa'], ['Belly_dance', 'Oryantal'], ['Hip_hop', 'Hip hop'], ['Robot', 'Robot dansı'],
 ];
 function fillClips(): void {
   const sel = $<HTMLSelectElement>('clip');

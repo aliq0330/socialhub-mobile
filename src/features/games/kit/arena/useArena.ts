@@ -5,7 +5,7 @@ import { getSupabase } from '@/services/supabase/client';
 import type { GameViewProps } from '../../games/types';
 
 import { ARENA_URL, ArenaLink, type LinkStatus } from './link';
-import { Solo, type Runner } from './predict';
+import { Predictor, Solo, type Runner } from './predict';
 import type { ArenaView } from './referee';
 import { HZ, type ArenaEvent, type ArenaResult, type ArenaSettings, type ArenaSim, type ArenaState, type BotLevel, type Input } from './types';
 
@@ -35,7 +35,7 @@ export interface ArenaHud {
  */
 export function useArena<S extends ArenaState>(sim: ArenaSim<S>, { snapshot, session, playing, act }: Pick<GameViewProps, 'snapshot' | 'session' | 'playing' | 'act'>, look: string) {
   const local = session.id === 'local';
-  const link = useRef<ArenaLink<S> | null>(null);
+  const link = useRef<ArenaLink<S, Predictor<S>> | null>(null);
   const solo = useRef<Solo<S> | null>(null);
   const settings = snapshot.room.settings as ArenaSettings;
   const levels = (snapshot.lobby.raw as { levels?: Record<string, BotLevel> } | undefined)?.levels;
@@ -52,7 +52,7 @@ export function useArena<S extends ArenaState>(sim: ArenaSim<S>, { snapshot, ses
     const s = r?.sure ?? start;
     const status: LinkStatus = solo.current ? (s.won === null ? 'play' : 'over') : (l?.status ?? 'connect');
     const next: ArenaHud = {
-      status, score: [...s.score], left: Math.max(0, Math.ceil(s.left / HZ)), count: status === 'play' && s.hold > 0 && s.left === start.left ? Math.ceil(s.hold / HZ) : 0, looks: l?.looks ?? [look, ''],
+      status, score: [...s.score], left: Math.max(0, Math.ceil(s.left / HZ)), count: status === 'play' && s.hold > 0 && s.left === start.left ? Math.ceil(s.hold / HZ) : 0, looks: [l?.looks[0] ?? (l ? '' : look), l?.looks[1] ?? ''],
       result: l?.result ?? (solo.current && s.won !== null ? { over: true, score: [...s.score], won: s.won, how: 'played', stats: sim.stats(s) } : null),
       error: l?.error ?? null, tries: l?.tries ?? 0, waitUntil: l?.wait ? l.wait.at + l.wait.ms : null, ping: l ? Math.round(l.ping / 10) * 10 : 0,
     };
@@ -73,8 +73,8 @@ export function useArena<S extends ArenaState>(sim: ArenaSim<S>, { snapshot, ses
       now.current();
       return () => { solo.current = null; };
     }
-    const l = new ArenaLink<S>({
-      url: process.env.EXPO_PUBLIC_ARENA_URL || ARENA_URL, sim, room: snapshot.room.id, look: mounted.current, changed: () => now.current(),
+    const l = new ArenaLink<S, Predictor<S>>({
+      url: process.env.EXPO_PUBLIC_ARENA_URL || ARENA_URL, make: (first, seat) => new Predictor(sim, first, seat as 0 | 1 | -1), room: snapshot.room.id, look: mounted.current, changed: () => now.current(),
       token: async () => (await getSupabase().auth.getSession()).data.session?.access_token ?? null,
     });
     link.current = l;
@@ -106,5 +106,6 @@ export function useArena<S extends ArenaState>(sim: ArenaSim<S>, { snapshot, ses
     return () => { alive = false; clearTimeout(timer); };
   }, [result, playing, ended, local]);
 
-  return { hud: result || !view?.result ? hud : { ...hud, status: 'over' as const, score: view.result.score, result: view.result }, frame };
+  const shown: ArenaHud = result || !view?.result ? hud : { ...hud, status: 'over' as const, score: [view.result.score[0]!, view.result.score[1]!], result: view.result };
+  return { hud: shown, frame };
 }

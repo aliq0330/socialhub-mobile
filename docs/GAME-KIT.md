@@ -13,6 +13,13 @@
   resolution after two slow seconds instead of letting the game stutter. `stage/` also has the light, contact shadows (no shadow maps), camera (`orbit`, `frame`),
   dice and confetti.
 
+**`<Stage3D lively>`** is for a scene of the kit that never stands still (Körebe): every shader is compiled and the phone measured behind the loading screen (`stage/warm.ts`,
+`pictureCost`), no fourfold smoothing, and `lighten()` of the scene leaves out mirrors and beams on a phone that cannot carry them.
+
+**Always-moving games** (Racing, NIGHTFALL) own their loop and use `stage/pace.ts` (`tooEarly`: frame limit in whole refreshes; `fitScale`) and
+`stage/frameCost.ts` (`bufferOf`: true drawing size; `pictureCost`: time of a finished picture, only behind a loading screen).
+**`releasePlayer(player)`** is the only way to let go of a `createAudioPlayer` player (`remove()` alone keeps playing on iOS); tested over the whole source.
+
 Music and effects are made by `tools/games/music.py` and `effects.py` (numpy + ffmpeg), pictures by `tools/games/build_textures.py`; sources and licences:
 `assets/games/THIRD_PARTY.md`.
 

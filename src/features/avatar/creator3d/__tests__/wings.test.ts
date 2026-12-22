@@ -77,10 +77,9 @@ describe('the wings in the avatar config', () => {
 
 describe('the wing motion', () => {
   it('follows the clip: running beats hard, walking softly, everything else breathes', () => {
-    assert.equal(wingMotionFor('Running'), 'run');
-    assert.equal(wingMotionFor('Walking'), 'walk');
-    assert.equal(wingMotionFor('Walk_Backward_with_Grenade_inplace'), 'walk');
-    for (const clip of ['Idle_11', 'Idle_12', 'Fall1', 'Sit_and_Drink', 'unknown', '']) assert.equal(wingMotionFor(clip), 'idle');
+    assert.equal(wingMotionFor('Run'), 'run');
+    assert.equal(wingMotionFor('Walk'), 'walk');
+    for (const clip of ['Idle', 'Relaxed', 'Macarena', 'Sit', 'unknown', '']) assert.equal(wingMotionFor(clip), 'idle');
   });
   it('is small, bounded and strongest in a run; a run leans the wings back, rest does not', () => {
     const peak = (motion: 'idle' | 'walk' | 'run') => {
