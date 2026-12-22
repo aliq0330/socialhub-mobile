@@ -62,7 +62,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) 2. dalga (Satranç, Tavla, Pişti, Batak; PR #145 `MERGED`) ve 3. dalga (Vampir Köylü, Çiz ve Tahmin Et; bölüm 10cr) bitti; 5 oyun sırada.
+- **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) 2. dalga (Satranç, Tavla, Pişti, Batak; PR #145 `MERGED`) 3. dalga (Vampir Köylü, Çiz ve Tahmin Et; bölüm 10cr, PR #146 `MERGED`) ve 4. dalga (Bilardo, Mini Golf, Basket Atışı; bölüm 10cs) bitti; 2 oyun sırada (Hava Hokeyi, Kafa Topu).
 - **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Okey 3D masa (2026-12-21, bölüm 10ca):** v1 uygulamada (PR #125, #126, #127 birleşti), varsayılan 3D, masa menüsünden 2D'ye geçilir; sandalye yok; 2D -> 3D geçiş animasyonu, taş hareketleri (3D-3), rakip perlerine yakından bakma, kahvehane arka planı ve masanın üstünde açılan skor tablosu eklendi. Telefonda denenmedi. Açık: telefonda deneme, işlek nabzı / çekme yeri yanıp sönmesi, avatarlar (RULES M; sahibin açık isteği gerekir).
 - **Uygulama geneli yeniden tasarım (2026-12-17, bölüm 10bj + 10bk):** mockup'a göre tüm ekranlar ve paylaşılan bileşenler yazıldı (`UI_ONLY`, masaüstü Chromium'da görüldü, **telefonda denenmedi**); dalda, PR açılmadı. Açık: telefon denemesi, mockup farkları listesi (10bk), demo kipinde görülemeyen ekranlar.
@@ -1314,7 +1314,27 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefon; canlı çizimin gerçek iki telefon arasında gidişi.
 - **Sırada:** 4. dalga Bilardo, Mini Golf, Basket Atışı; 5. dalga Hava Hokeyi, Kafa Topu.
 
+## 10cs. 13 yeni oyun, 4. dalga: Bilardo, Mini Golf, Basket Atışı (2026-12-22, dal `claude/upbeat-euler-1n7qsm`, aynı istek ve birleştirme onayı: 10cp)
+- 3. dalga PR [#146](https://github.com/aliq0330/socialhub-mobile/pull/146) ile `MERGED` (`7102d41`); main'de CI, Web ve Deploy başarılı.
+- Üçü de gerçek fizikli 3B oyun. Aynı fizik adımları hakemde (Edge Function) ve her telefonda çalışır (`engine/physics.ts`, `kit/physics/num.ts`); telefon kendi vuruşunu hemen gösterir, sonuca hakem karar verir.
+- **Bilardo:** 8 top ve 9 top, 1-3 oyunluk maç, falso (alt/üst/yan), nişan çizgisi (uzun/kısa/kapalı), top elde, isteğe bağlı 8 numara için delik söyleme, fauller; kuş bakışı ve ıstaka görünümü, çuha/ahşap/ıstaka seçenekleri.
+- **Mini Golf:** 12 saha (tepe, kum, su, mantar, yel değirmeni, kale, kayan blok, dönen kol, itici, boru, yanardağ), 2-6 kişi aynı anda oynar; delik başına 8 vuruş sınırı, suda +1; gündüz/gün batımı/gece, üç kamera, skor kartı.
+- **Basket Atışı:** 2-6 kişi aynı anda, 3/5/7 istasyon, 5'er top (sonuncusu altın), üç basketten sonra alev, son istasyonlarda sallanan pota, üç yardım düzeyi (göstergenin yeşil alanı gerçek toleranstır, testli); salon/sokak/neon saha.
+- Modeller ve dokular: Poly Haven (bar taburesi, parke, çim, çuha) ve Kenney Minigolf Kit, hepsi CC0 (`assets/games/THIRD_PARTY.md`); masa, sahalar, pota ve toplar kodla modellendi. Her oyunun kendi müziği, yazı tipi ve teması var.
+- Ortak düzeltmeler: bilgisayara karşı oyunlarda başkasının hamlesi artık diğerlerinin düşünme süresini sıfırlamıyor; yalnız büyük harfli yazı tiplerinde Türkçe "i" noktasını koruyor (Pişti'de de görülüyordu).
+- Migration `20261230000000_games_wave4.sql` (rollback'iyle): üç oyun ve ödül kuralı.
+- **Doğrulama:** `tsc` temiz; `npm test` 1900/1900; ESLint 0 hata; `check-migrations` geçti; `local_referee.sh` 12 oyun + platform 0 hata. Masaüstü Chromium'da üç oyun bilgisayara karşı açılıp oynandı (390x844 ve 360x640), konsol hatası yok; maçlar tarayıcıda sonuna kadar oynanmadı (testlerde ve yerel Postgres'te sonuna kadar oynandı).
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefon (kare hızı, dokunuş hissi), iki gerçek telefon arasında canlı maç.
+- **Sırada:** 5. dalga Hava Hokeyi, Kafa Topu (kendi sunucusu).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (kırk üçüncü kayıt)
+- **Görev:** 13 yeni oyunun dördüncü dalgası (bölüm 10cs).
+- **Önemli dosyalar:** `src/features/games/games/{pool,golf,hoops}/`, `src/features/games/kit/physics/`, `supabase/migrations/20261230000000_games_wave4.sql`, `assets/games/{pool,golf}/`, `docs/GAME-REFEREE.md`.
+- **Son durum:** testler geçti; sahibin birleştirme onayı var; **telefonda denenmedi.**
+- **Açık:** 5. dalga (Hava Hokeyi, Kafa Topu).
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (kırk ikinci kayıt)
 - **Görev:** 13 yeni oyunun üçüncü dalgası (bölüm 10cr).
 - **Önemli dosyalar:** `src/features/games/games/{vampire,sketch}/`, `supabase/migrations/20261229000000_games_wave3.sql`, `tools/games/sketch/`, `assets/games/sketch/`, `docs/GAME-REFEREE.md`.

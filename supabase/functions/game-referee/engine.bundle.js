@@ -100,7 +100,7 @@ function scores(s) {
     return [p, hits * 10 + (s.winner === p ? 200 : 0)];
   }));
 }
-var step = (s, phase, deadline, event, round, done = false) => ({ state: s, phase, deadline, round, scores: scores(s), event, done });
+var step = (s, phase, deadline, event, round4, done = false) => ({ state: s, phase, deadline, round: round4, scores: scores(s), event, done });
 var push = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-8) });
 function battle(s, ctx, event) {
   return step(s, "battle", ctx.now + s.seconds * 1e3, event, s.seq);
@@ -180,16 +180,16 @@ var battleshipEngine = {
       const kind = SPECIALS.find((x) => x === a.kind);
       const cell = int(a.cell, 0, CELLS - 1);
       if (!kind || !(s.specials[actor] ?? []).includes(kind)) throw new RuleError("no_weapon");
-      const left = { ...s, specials: { ...s.specials, [actor]: s.specials[actor].filter((x) => x !== kind) } };
+      const left2 = { ...s, specials: { ...s.specials, [actor]: s.specials[actor].filter((x) => x !== kind) } };
       const cells = specialCells(kind, cell);
       if (kind === "radar") {
         const ships = fleetCells(s.fleets[foe]);
         const count2 = cells.filter((c) => ships.has(c)).length;
-        const next2 = push({ ...left, radar: { ...s.radar, [actor]: { ...s.radar[actor], [cell]: count2 } }, idle: { ...s.idle, [actor]: 0 } }, { by: actor, kind, cells: [cell], hits: [], sunk: [] });
+        const next2 = push({ ...left2, radar: { ...s.radar, [actor]: { ...s.radar[actor], [cell]: count2 } }, idle: { ...s.idle, [actor]: 0 } }, { by: actor, kind, cells: [cell], hits: [], sunk: [] });
         return battle(next2, ctx, "RADAR");
       }
       if (cells.every((c) => taken.includes(c))) throw new RuleError("cell_taken");
-      return shoot(left, actor, kind, cells, ctx);
+      return shoot(left2, actor, kind, cells, ctx);
     }
     throw new RuleError("invalid_action");
   },
@@ -573,19 +573,19 @@ function pseudoMoves(p, captures = false) {
     if (kind === "p") {
       const up = turn2 === "w" ? 1 : -1;
       const last = turn2 === "w" ? 7 : 0;
-      const push2 = (to) => {
+      const push3 = (to) => {
         if (to >> 3 === last) for (const promo of ["q", "n", "r", "b"]) out.push({ from: i, to, promo });
         else out.push({ from: i, to });
       };
       const one = i + up * 8;
       if (b[one] === ".") {
-        if (!captures || one >> 3 === last) push2(one);
+        if (!captures || one >> 3 === last) push3(one);
         if (!captures && r === (turn2 === "w" ? 1 : 6) && b[one + up * 8] === ".") out.push({ from: i, to: one + up * 8 });
       }
       for (const x of [-1, 1]) {
         if (f + x < 0 || f + x > 7) continue;
         const to = one + x;
-        if (sideOf(b[to]) === foe || to === p.ep) push2(to);
+        if (sideOf(b[to]) === foe || to === p.ep) push3(to);
       }
       continue;
     }
@@ -750,7 +750,7 @@ function chooseMove(p, level, rand, avoid = () => false) {
   const s = { left: positions };
   let order = list.sort((a, b) => b.v - a.v);
   for (let d = 1; d <= depth; d += 1) {
-    const round = [];
+    const round4 = [];
     let alpha = -MATE * 2;
     let complete = true;
     for (const x of order) {
@@ -762,10 +762,10 @@ function chooseMove(p, level, rand, avoid = () => false) {
       let v = -search(next2, d - 1, -MATE * 2, -(alpha - noise * 2), s, 1);
       if (avoid(next2)) v = Math.min(v, 0) - 20;
       alpha = Math.max(alpha, v);
-      round.push({ m: x.m, v });
+      round4.push({ m: x.m, v });
     }
     if (!complete && d > 1) break;
-    order = round.sort((a, b) => b.v - a.v);
+    order = round4.sort((a, b) => b.v - a.v);
     if (order[0].v > MATE - 50) break;
   }
   list = order.map((x) => ({ m: x.m, v: x.v + rand() * noise })).sort((a, b) => b.v - a.v);
@@ -951,31 +951,31 @@ function legalHops(men, foe, dice) {
 function playTurn(men, foe, dice, wanted) {
   let a = men.slice();
   let b = foe.slice();
-  let left = [...dice];
+  let left2 = [...dice];
   const hops = [];
   for (const w of wanted) {
-    const h = legalHops(a, b, left).find((x) => x.from === w.from && x.die === w.die);
+    const h = legalHops(a, b, left2).find((x) => x.from === w.from && x.die === w.die);
     if (!h) return null;
     ({ men: a, foe: b } = applyHop(a, b, h));
-    left = without(left, h.die);
+    left2 = without(left2, h.die);
     hops.push(h);
     if (a[0] === MEN) return { men: a, foe: b, hops };
   }
-  return left.length > 0 && legalHops(a, b, left).length > 0 ? null : { men: a, foe: b, hops };
+  return left2.length > 0 && legalHops(a, b, left2).length > 0 ? null : { men: a, foe: b, hops };
 }
 function allTurns(men, foe, dice) {
   const found = /* @__PURE__ */ new Map();
   let most = 0;
-  const walk = (a, b, left, hops) => {
+  const walk = (a, b, left2, hops) => {
     let any = false;
-    const same = left.length > 1 && left[0] === left[1];
-    for (const die2 of new Set(left)) {
+    const same = left2.length > 1 && left2[0] === left2[1];
+    for (const die2 of new Set(left2)) {
       for (let from = same && hops.length ? hops.at(-1).from : BAR; from > 0; from -= 1) {
         const h = hop(a, b, from, die2);
         if (!h) continue;
         any = true;
         const next2 = applyHop(a, b, h);
-        walk(next2.men, next2.foe, without(left, die2), [...hops, h]);
+        walk(next2.men, next2.foe, without(left2, die2), [...hops, h]);
       }
     }
     if (any || hops.length < most) return;
@@ -987,12 +987,12 @@ function allTurns(men, foe, dice) {
     if (!found.has(key)) found.set(key, { men: a, foe: b, hops });
   };
   walk(men, foe, [...dice].sort((a, b) => b - a), []);
-  let turns = [...found.values()];
+  let turns3 = [...found.values()];
   if (most === 1 && dice.length === 2) {
-    const top = Math.max(...turns.map((x) => x.hops[0].die));
-    turns = turns.filter((x) => x.hops[0].die === top);
+    const top = Math.max(...turns3.map((x) => x.hops[0].die));
+    turns3 = turns3.filter((x) => x.hops[0].die === top);
   }
-  return most === 0 ? [] : turns;
+  return most === 0 ? [] : turns3;
 }
 
 // src/features/games/games/backgammon/engine/think.ts
@@ -1057,10 +1057,10 @@ function rate(men, foe) {
   return v;
 }
 function bestTurn(men, foe, dice, noise, rand) {
-  const turns = allTurns(men, foe, dice);
+  const turns3 = allTurns(men, foe, dice);
   let best = null;
   let top = -Infinity;
-  for (const x of turns) {
+  for (const x of turns3) {
     const v = (x.men[0] === 15 ? 1e3 : rate(x.men, x.foe)) + rand() * noise;
     if (v > top) {
       top = v;
@@ -1070,9 +1070,9 @@ function bestTurn(men, foe, dice, noise, rand) {
   return best;
 }
 function chance(men, foe) {
-  const lead = (pips(foe) - pips(men) + 4) / Math.max(20, pips(men));
+  const lead2 = (pips(foe) - pips(men) + 4) / Math.max(20, pips(men));
   const place = contact(men, foe) ? (rate(men, foe) - rate(foe, men)) / 260 : 0;
-  return 1 / (1 + Math.exp(-(lead * 9 + place * 3)));
+  return 1 / (1 + Math.exp(-(lead2 * 9 + place * 3)));
 }
 
 // src/features/games/games/backgammon/engine/engine.ts
@@ -1196,8 +1196,8 @@ var backgammonEngine = {
     return step4(s, ctx, "TURN_TIMEOUT");
   },
   leave(s, actor, ctx) {
-    const left = rival2(s, actor);
-    return step4({ ...s, phase: "done", points: { ...s.points, [left]: Math.max(s.points[left], s.points[actor] + 1) } }, ctx, "PLAYER_OUT");
+    const left2 = rival2(s, actor);
+    return step4({ ...s, phase: "done", points: { ...s.points, [left2]: Math.max(s.points[left2], s.points[actor] + 1) } }, ctx, "PLAYER_OUT");
   },
   view(s) {
     const { idle: _, ...open } = s;
@@ -1388,9 +1388,9 @@ var pistiEngine = {
   },
   leave(s, actor, ctx) {
     const gone = [...s.gone, actor];
-    const left = s.players.filter((p) => !gone.includes(p));
-    if (left.length > 1) return step5({ ...s, gone }, ctx, "PLAYER_OUT");
-    const side = sideOf2(s, left[0] ?? actor);
+    const left2 = s.players.filter((p) => !gone.includes(p));
+    if (left2.length > 1) return step5({ ...s, gone }, ctx, "PLAYER_OUT");
+    const side = sideOf2(s, left2[0] ?? actor);
     const top = Math.max(...s.points);
     return step5({ ...s, gone, phase: "done", points: s.points.map((p, i) => i === side ? Math.max(p, top + 1) : p) }, ctx, "PLAYER_OUT");
   },
@@ -1450,8 +1450,8 @@ function leading(trick, trump) {
 }
 function legalCards(hand, trick, trump, broken) {
   if (trick.length === 0) {
-    const other3 = hand.filter((c) => suitOf(c) !== trump);
-    return broken || other3.length === 0 ? [...hand] : other3;
+    const other4 = hand.filter((c) => suitOf(c) !== trump);
+    return broken || other4.length === 0 ? [...hand] : other4;
   }
   const led = suitOf(trick[0].card);
   const best = leading(trick, trump).card;
@@ -1545,15 +1545,15 @@ function strength(hand, trump) {
 }
 var bestTrump = (hand, fixed) => (fixed ? [0] : [0, 1, 2, 3]).map((suit) => ({ suit, n: strength(hand, suit) })).sort((a, b) => b.n - a.n)[0];
 function pickCard(v, me, level, rand) {
-  const { legal, trick, trump } = v;
-  if (legal.length === 1) return legal[0];
-  if (level === "easy" && rand() < 0.4) return legal[Math.floor(rand() * legal.length)];
-  const low = [...legal].sort((a, b) => (suitOf(a) === trump ? 20 : 0) + power(a) - ((suitOf(b) === trump ? 20 : 0) + power(b)));
+  const { legal: legal2, trick, trump } = v;
+  if (legal2.length === 1) return legal2[0];
+  if (level === "easy" && rand() < 0.4) return legal2[Math.floor(rand() * legal2.length)];
+  const low = [...legal2].sort((a, b) => (suitOf(a) === trump ? 20 : 0) + power(a) - ((suitOf(b) === trump ? 20 : 0) + power(b)));
   const out = (c) => !v.played.includes(c) && !v.mine.includes(c);
   const boss = (c) => PACK.every((x) => suitOf(x) !== suitOf(c) || power(x) <= power(c) || !out(x));
   const trumpsOut = PACK.filter((x) => suitOf(x) === trump && out(x)).length;
   if (trick.length === 0) {
-    const sure = legal.filter(boss);
+    const sure = legal2.filter(boss);
     const plain2 = sure.filter((c) => suitOf(c) !== trump);
     const draw = sure.filter((c) => suitOf(c) === trump);
     if (draw.length > 0 && trumpsOut > 0 && v.high?.by === me) return draw[0];
@@ -1563,7 +1563,7 @@ function pickCard(v, me, level, rand) {
   }
   const best = leading(trick, trump);
   const mate = v.sides[sideOf3(v, me)].includes(best.by) && best.by !== me;
-  const wins = legal.filter((c) => leading([...trick, { by: me, card: c }], trump).by === me);
+  const wins = legal2.filter((c) => leading([...trick, { by: me, card: c }], trump).by === me);
   if (wins.length === 0 || mate && (trick.length === 3 || boss(best.card))) return low[0];
   const cheap = [...wins].sort((a, b) => (suitOf(a) === trump ? 20 : 0) + power(a) - ((suitOf(b) === trump ? 20 : 0) + power(b)));
   if (trick.length === 3) return cheap[0];
@@ -1646,9 +1646,9 @@ var batakEngine = {
   },
   leave(s, actor, ctx) {
     const gone = [...s.gone, actor];
-    const left = s.players.filter((p) => !gone.includes(p));
-    if (left.length > 1) return step6({ ...s, gone }, ctx, "PLAYER_OUT");
-    const side = sideOf3(s, left[0] ?? actor);
+    const left2 = s.players.filter((p) => !gone.includes(p));
+    if (left2.length > 1) return step6({ ...s, gone }, ctx, "PLAYER_OUT");
+    const side = sideOf3(s, left2[0] ?? actor);
     const top = Math.max(...s.points);
     return step6({ ...s, gone, phase: "done", points: s.points.map((p, i) => i === side ? Math.max(p, top + 1) : p) }, ctx, "PLAYER_OUT");
   },
@@ -2012,6 +2012,1089 @@ var vampireEngine = {
     return { type: "ready" };
   }
 };
+
+// src/features/games/games/golf/engine/holes.ts
+var MILL = { open: 0.323, lane: 0.68, deep: 0.68 };
+var CASTLE = { open: 0.255, lane: 0.68, deep: 0.204 };
+var rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+var ring = (x, z, r) => {
+  const k = r * 0.7071;
+  return [[x + r, z], [x + k, z + k], [x, z + r], [x - k, z + k], [x - r, z], [x - k, z - k], [x, z - r], [x + k, z - k]];
+};
+var HOLES = [
+  { id: "warmup", par: 2, level: 1, out: rect(-0.8, -3.5, 0.8, 3.5), tee: [0, 3], cup: [0, -2.9], hills: [[0, 0, 0.75, 0.13]], way: [[0, -2.9]] },
+  { id: "corner", par: 2, level: 1, out: [[-2.3, 3.4], [-0.7, 3.4], [-0.7, -1.2], [2.3, -1.2], [2.3, -2.8], [-1.5, -2.8], [-2.3, -2]], tee: [-1.5, 2.9], cup: [1.8, -2], way: [[-1.5, -1.9], [1.8, -2]] },
+  { id: "hourglass", par: 2, level: 1, out: [[-1.5, 3.4], [1.5, 3.4], [1.5, 1.6], [0.42, 0.3], [0.42, -0.3], [1.5, -1.6], [1.5, -3.4], [-1.5, -3.4], [-1.5, -1.6], [-0.42, -0.3], [-0.42, 0.3], [-1.5, 1.6]], tee: [0.8, 2.9], cup: [-0.75, -2.7], sand: [[0.75, -2.55, 0.5]], way: [[0, 0.4], [0, -0.9], [-0.75, -2.7]] },
+  { id: "mill", par: 3, level: 1, out: [[-1.3, 3.6], [1.3, 3.6], [1.3, 1.9], [0.68, 1.3], [0.68, -0.6], [1.6, -1.4], [1.6, -3.6], [-1.6, -3.6], [-1.6, -1.4], [-0.68, -0.6], [-0.68, 1.3], [-1.3, 1.9]], tee: [0.7, 3.1], cup: [-0.8, -2.9], mill: { x: 0, z: 0.35, turn: 6 }, way: [[0, 1.6], [0, -0.8], [-0.8, -2.9]] },
+  { id: "mushrooms", par: 3, level: 1, out: rect(-2, -3.4, 2, 3.4), tee: [0, 2.9], cup: [0, -2.7], posts: [[-0.75, 1.1, 0.24], [0.75, 1.1, 0.24], [0, 0, 0.3], [-1.2, -0.6, 0.24], [1.2, -0.6, 0.24], [-0.45, -1.5, 0.2], [0.45, -1.5, 0.2]], way: [[-0.62, 0.05], [-0.8, -1.5], [0, -2.7]] },
+  { id: "pond", par: 3, level: 2, out: [[-1, 3.6], [1, 3.6], [1, 2.4], [2.2, 1.2], [2.2, -1.2], [1, -2.4], [1, -3.6], [-1, -3.6], [-1, -2.4], [-2.2, -1.2], [-2.2, 1.2], [-1, 2.4]], tee: [0, 3.1], cup: [0, -3], water: [[0, 0, 1.1, 1.2]], way: [[-1.6, 0.9], [-1.6, -0.9], [0, -3]] },
+  { id: "castle", par: 3, level: 2, out: [[-1.4, 3.6], [1.4, 3.6], [1.4, 0.4], [0.68, -0.2], [0.68, -1.2], [1.4, -1.9], [1.4, -3.6], [-1.4, -3.6], [-1.4, -1.9], [-0.68, -1.2], [-0.68, -0.2], [-1.4, 0.4]], tee: [0, 3.1], cup: [0.7, -3], castle: [0, -0.7], slides: [{ x: 0, z: 1.3, w: 0.42, d: 0.14, far: 0.75, turn: 3.6 }], way: [[0, 0], [0, -1.4], [0.7, -3]] },
+  { id: "terrace", par: 3, level: 2, out: rect(-1.1, -3.6, 1.1, 3.6), tee: [0, 3.1], cup: [0.45, -2.9], ramps: [{ from: 1.2, to: -0.9, h: 0.5 }], sand: [[-0.55, -2.5, 0.42]], posts: [[0, 1.9, 0.2]], way: [[0.6, 1.6], [0.45, -2.9]] },
+  { id: "carousel", par: 3, level: 2, out: [[-0.7, 3.7], [0.7, 3.7], [0.7, 1.9], [1.9, 0.9], [1.9, -0.9], [0.7, -1.9], [0.7, -3.7], [-0.7, -3.7], [-0.7, -1.9], [-1.9, -0.9], [-1.9, 0.9], [-0.7, 1.9]], tee: [0, 3.2], cup: [0, -3.2], spins: [{ x: 0, z: 0, r: 1.35, turn: 5.5 }], way: [[0, 1.8], [0, -3.2]] },
+  { id: "pipe", par: 3, level: 3, out: rect(-2, -3.6, 2, 3.6), islands: [rect(-2, 0.4, 2, 0.75)], tee: [0, 3], cup: [1.3, -2.9], water: [[-1, -1.1, 0.95, 0.5]], posts: [[0, 1.7, 0.24]], pipes: [{ from: [-1.45, 1.15], to: [1.45, -0.1], out: [0, -1] }], way: [[-1.45, 1.15], [1.45, -1.4], [1.3, -2.9]] },
+  { id: "zigzag", par: 4, level: 3, out: [[-2.2, 3.6], [2.2, 3.6], [2.2, -3.6], [-2.2, -3.6]], islands: [rect(-2.2, 1.25, 0.9, 1.5), rect(-0.9, -1.5, 2.2, -1.25)], tee: [-1.6, 3], cup: [1.6, -2.9], boosts: [{ x: 0, z: 0, w: 0.8, d: 0.45, to: [-1, 0] }], posts: [[1.7, -0.2, 0.22], [-1.2, -2.6, 0.22]], way: [[1.55, 2.4], [1.55, 0.75], [-1.55, -0.3], [-1.55, -1.9], [1.6, -2.9]] },
+  { id: "volcano", par: 4, level: 3, out: ring(0, -0.6, 2.4), tee: [0, 1.05], cup: [0, -1.2], hills: [[0, -1.2, 1.35, 0.42]], sand: [[-1.55, -1.9, 0.4], [1.55, -1.9, 0.4]], way: [[0, -1.2]] }
+];
+
+// src/features/games/kit/physics/num.ts
+var TAU = 6.283185307179586;
+var HALF = 1.5707963267948966;
+function sin(a) {
+  let x = a - Math.floor(a / TAU + 0.5) * TAU;
+  if (x > HALF) x = TAU / 2 - x;
+  else if (x < -HALF) x = -TAU / 2 - x;
+  const q = x * x;
+  return x * (1 + q * (-1 / 6 + q * (1 / 120 + q * (-1 / 5040 + q * (1 / 362880 + q * (-1 / 39916800 + q / 6227020800))))));
+}
+var cos = (a) => sin(a + HALF);
+var clamp = (v, lo, hi) => v < lo ? lo : v > hi ? hi : v;
+
+// src/features/games/games/golf/engine/physics.ts
+var R = 0.075;
+var CUP = 0.14;
+var TURN = 36e3;
+var G = 5.2;
+var ROLL = 1.15;
+var LONGEST = 14;
+var PIPE = 0.7;
+var speedOf = (power2) => {
+  const q = power2 / 100;
+  return 0.5 + 3.2 * q + 4 * q * q;
+};
+function powerFor(far) {
+  const v = Math.sqrt(2 * ROLL * Math.max(0.05, far));
+  for (let p = 1; p <= 100; p += 1) if (speedOf(p) >= v) return p;
+  return 100;
+}
+function slope(h, x, z) {
+  let gx = 0;
+  let gz = 0;
+  for (const [cx, cz, r, top] of h.hills ?? []) {
+    const q = ((x - cx) * (x - cx) + (z - cz) * (z - cz)) / (r * r);
+    if (q < 1) {
+      const k = -4 * top * (1 - q) / (r * r);
+      gx += k * (x - cx);
+      gz += k * (z - cz);
+    }
+  }
+  for (const s of h.ramps ?? []) {
+    const t = (s.from - z) / (s.from - s.to);
+    if (t > 0 && t < 1) gz -= s.h * 6 * t * (1 - t) / (s.from - s.to);
+  }
+  return [gx, gz];
+}
+var edges = /* @__PURE__ */ new WeakMap();
+function solids(h) {
+  const cheeks = (x, z, s) => [-1, 1].map((k) => [[x + k * s.open, z - s.deep], [x + k * (s.lane + 0.05), z - s.deep], [x + k * (s.lane + 0.05), z + s.deep], [x + k * s.open, z + s.deep]]);
+  return [...h.islands ?? [], ...h.mill ? cheeks(h.mill.x, h.mill.z, MILL) : [], ...h.castle ? cheeks(h.castle[0], h.castle[1], CASTLE) : []];
+}
+function wallsOf(h) {
+  const known = edges.get(h);
+  if (known) return known;
+  const out = [h.out, ...solids(h)].flatMap((ring2) => ring2.map((p, i) => {
+    const q = ring2[(i + 1) % ring2.length];
+    return { ax: p[0], az: p[1], bx: q[0], bz: q[1] };
+  }));
+  edges.set(h, out);
+  return out;
+}
+var sailAngle = (turn2, t) => {
+  const q = t / turn2 * 4;
+  const f = q - Math.floor(q);
+  return (f > 0.5 ? f - 1 : f) * (TAU / 4);
+};
+var SHUT = 0.2;
+var slideAt = (s, t) => s.x + s.far * sin(t / s.turn * TAU);
+var spinAt = (s, t) => t / s.turn * TAU;
+function setBall(at, putt) {
+  const a = putt.angle / TURN * TAU;
+  const v = speedOf(putt.power);
+  return { x: at[0], z: at[1], vx: cos(a) * v, vz: sin(a) * v, t: 0, hidden: 0, out: null, bangs: [], still: 0, inSand: false };
+}
+function push2(b, px, pz, reach2, bounce2, kind, mx = 0, mz = 0) {
+  let nx = b.x - px;
+  let nz = b.z - pz;
+  const q = nx * nx + nz * nz;
+  if (q >= reach2 * reach2 || q === 0) return false;
+  const d = Math.sqrt(q);
+  nx /= d;
+  nz /= d;
+  b.x = px + nx * reach2;
+  b.z = pz + nz * reach2;
+  const vn = (b.vx - mx) * nx + (b.vz - mz) * nz;
+  if (vn >= 0) return false;
+  b.vx -= nx * vn * (1 + bounce2);
+  b.vz -= nz * vn * (1 + bounce2);
+  if (-vn > 0.12) b.bangs.push({ t: b.t, kind, speed: -vn });
+  return true;
+}
+function step8(h, b, tick) {
+  if (b.out || b.t >= LONGEST) return false;
+  const speed = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
+  const dt = Math.min(1 / 120, 0.045 / Math.max(0.1, speed));
+  b.t += dt;
+  if (b.hidden > 0) {
+    b.hidden -= dt;
+    return true;
+  }
+  const now = tick / 1e3 + b.t;
+  const [gx, gz] = slope(h, b.x, b.z);
+  b.vx -= gx * G * dt;
+  b.vz -= gz * G * dt;
+  let drag = ROLL;
+  let sand = false;
+  for (const [x, z, r] of h.sand ?? []) if ((b.x - x) * (b.x - x) + (b.z - z) * (b.z - z) < r * r) sand = true;
+  if (sand) {
+    drag = ROLL * 5.5;
+    if (!b.inSand && speed > 0.3) b.bangs.push({ t: b.t, kind: "sand", speed });
+  }
+  b.inSand = sand;
+  for (const s of h.boosts ?? []) if (Math.abs(b.x - s.x) < s.w && Math.abs(b.z - s.z) < s.d) {
+    b.vx += s.to[0] * 9 * dt;
+    b.vz += s.to[1] * 9 * dt;
+    drag = 0;
+  }
+  const v = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
+  const lose = drag * dt;
+  const k = v <= lose ? 0 : (v - lose) / v;
+  b.vx *= k;
+  b.vz *= k;
+  b.x += b.vx * dt;
+  b.z += b.vz * dt;
+  for (const e of wallsOf(h)) {
+    const ex = e.bx - e.ax;
+    const ez = e.bz - e.az;
+    const t = clamp(((b.x - e.ax) * ex + (b.z - e.az) * ez) / (ex * ex + ez * ez), 0, 1);
+    push2(b, e.ax + ex * t, e.az + ez * t, R, 0.74, "wall");
+  }
+  for (const [x, z, r] of h.posts ?? []) if (push2(b, x, z, r + R, 1, "post")) {
+    b.vx *= 1.08;
+    b.vz *= 1.08;
+  }
+  let near = false;
+  if (h.mill && Math.abs(sailAngle(h.mill.turn, now)) < SHUT) push2(b, clamp(b.x, h.mill.x - MILL.open, h.mill.x + MILL.open), h.mill.z + MILL.deep + 0.12, R + 0.02, 0.6, "move");
+  for (const s of h.slides ?? []) {
+    const x = slideAt(s, now);
+    push2(b, clamp(b.x, x - s.w, x + s.w), clamp(b.z, s.z - s.d, s.z + s.d), R + 0.01, 0.7, "move", s.far * TAU * cos(now / s.turn * TAU) / s.turn, 0);
+    if (Math.abs(b.z - s.z) < s.d + R + 0.02 && Math.abs(b.x - s.x) < s.far + s.w + R) near = true;
+  }
+  for (const s of h.spins ?? []) {
+    const a = spinAt(s, now);
+    const [c2, i] = [cos(a), sin(a)];
+    const along = clamp((b.x - s.x) * c2 + (b.z - s.z) * i, -s.r, s.r);
+    const w = TAU / s.turn;
+    push2(b, s.x + c2 * along, s.z + i * along, R + 0.075, 0.7, "move", -i * along * w, c2 * along * w);
+    if ((b.x - s.x) * (b.x - s.x) + (b.z - s.z) * (b.z - s.z) < (s.r + R) * (s.r + R)) near = true;
+  }
+  for (const [x, z, w, d] of h.water ?? []) if (Math.abs(b.x - x) < w && Math.abs(b.z - z) < d) {
+    b.out = "water";
+    b.bangs.push({ t: b.t, kind: "water", speed: v });
+    return false;
+  }
+  for (const p of h.pipes ?? []) if ((b.x - p.from[0]) * (b.x - p.from[0]) + (b.z - p.from[1]) * (b.z - p.from[1]) < 0.17 * 0.17) {
+    b.bangs.push({ t: b.t, kind: "pipe", speed: v });
+    b.hidden = PIPE;
+    b.x = p.to[0];
+    b.z = p.to[1];
+    b.vx = p.out[0] * 1.9;
+    b.vz = p.out[1] * 1.9;
+    return true;
+  }
+  const cx = h.cup[0] - b.x;
+  const cz = h.cup[1] - b.z;
+  const c = Math.sqrt(cx * cx + cz * cz);
+  if (c < CUP) {
+    if (c < CUP * 0.6 && v < 3.6 || v < 1.9) {
+      b.out = "cup";
+      b.x = h.cup[0];
+      b.z = h.cup[1];
+      b.bangs.push({ t: b.t, kind: "cup", speed: v });
+      return false;
+    }
+    if (b.bangs.at(-1)?.kind !== "lip") b.bangs.push({ t: b.t, kind: "lip", speed: v });
+    b.vx += cx / Math.max(0.02, c) * 16 * dt;
+    b.vz += cz / Math.max(0.02, c) * 16 * dt;
+    b.vx *= 0.985;
+    b.vz *= 0.985;
+  }
+  const steep = Math.sqrt(gx * gx + gz * gz) * G;
+  b.still = v < 0.05 && steep < drag && !near ? b.still + 1 : 0;
+  return b.still < 3;
+}
+var round = (x) => Math.round(x * 1e4) / 1e4;
+function roll2(h, from, putt) {
+  const b = setBall(from, putt);
+  while (step8(h, b, putt.tick)) ;
+  return { at: [round(b.x), round(b.z)], out: b.out, time: b.t, bangs: b.bangs };
+}
+function sees(h, a, b) {
+  const cross = (o, p, q2) => (p[0] - o[0]) * (q2[1] - o[1]) - (p[1] - o[1]) * (q2[0] - o[0]);
+  for (const e of wallsOf(h)) {
+    const [c, d] = [[e.ax, e.az], [e.bx, e.bz]];
+    if (cross(a, b, c) * cross(a, b, d) < 0 && cross(c, d, a) * cross(c, d, b) < 0) return false;
+  }
+  const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
+  const q = dx * dx + dz * dz || 1e-9;
+  const far = (x, z) => {
+    const t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / q, 0, 1);
+    return Math.sqrt((a[0] + dx * t - x) ** 2 + (a[1] + dz * t - z) ** 2);
+  };
+  for (const [x, z, r] of h.posts ?? []) if (far(x, z) < r + R) return false;
+  for (const [x, z, w, d] of h.water ?? []) for (let i = 0; i <= 12; i += 1) if (Math.abs(a[0] + dx * i / 12 - x) < w && Math.abs(a[1] + dz * i / 12 - z) < d) return false;
+  return true;
+}
+
+// src/features/games/games/golf/engine/engine.ts
+var LIMIT = 8;
+var CARD_MS = 6500;
+var LATE = 2500;
+var BY_ID = new Map(HOLES.map((h) => [h.id, h]));
+var holeOf = (s) => BY_ID.get(s.course[s.index]);
+var log5 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-16) });
+var pointsOf = (strokes) => strokes.reduce((a, n) => a + (LIMIT + 1 - n), 0);
+function begin4(s, index2, ctx) {
+  const h = BY_ID.get(s.course[index2]);
+  return log5({ ...s, index: index2, phase: "play", begun: ctx.now, lies: Object.fromEntries(s.players.map((p) => [p, { x: h.tee[0], z: h.tee[1], strokes: 0, done: s.gone.includes(p), until: 0 }])) }, { kind: "hole", by: s.players[0] });
+}
+function settle2(s, rest, ctx, event, force = false) {
+  let n = s;
+  let deadline = s.begun + s.seconds * 1e3;
+  if (s.phase === "play" && (force || s.players.every((p) => s.lies[p].done))) {
+    const card2 = Object.fromEntries(s.players.map((p) => [p, [...s.card[p], s.lies[p].done && s.lies[p].strokes <= LIMIT && !s.gone.includes(p) ? s.lies[p].strokes : LIMIT + 1]]));
+    n = log5({ ...s, card: card2, phase: s.index + 1 >= s.course.length ? "done" : "card" }, { kind: "card", by: s.players[0] });
+    deadline = n.phase === "done" ? null : ctx.now + rest + CARD_MS;
+  }
+  return { state: n, phase: n.phase, round: n.index + 1, scores: Object.fromEntries(n.players.map((p) => [p, pointsOf(n.card[p])])), event: n.phase === "play" ? event : "CARD", deadline, done: n.phase === "done" };
+}
+var golfEngine = {
+  id: "golf",
+  init(players, settings, ctx) {
+    const count2 = Number(settings.holes) || 6;
+    const level = String(settings.course ?? "mixed");
+    const pool = level === "easy" ? HOLES.filter((h) => h.level < 3) : level === "hard" ? HOLES.filter((h) => h.level > 1) : HOLES;
+    const course = shuffled(pool, ctx.rand).slice(0, Math.min(count2, pool.length)).sort((a, b) => a.level - b.level).map((h) => h.id);
+    for (const h of HOLES) if (course.length < count2 && !course.includes(h.id)) course.push(h.id);
+    const s = { players: [...players], seconds: Number(settings.seconds) || 75, course, index: 0, phase: "play", begun: ctx.now, lies: {}, card: Object.fromEntries(players.map((p) => [p, []])), gone: [], log: [], seq: 0 };
+    return settle2(begin4(s, 0, ctx), 0, ctx, "HOLE");
+  },
+  act(s, actor, a, ctx) {
+    if (a.type !== "putt") throw new RuleError("invalid_action");
+    if (s.phase !== "play") throw new RuleError("wrong_phase");
+    const lie = s.lies[actor];
+    if (!lie || lie.done) throw new RuleError("wrong_phase");
+    const now = ctx.now - s.begun;
+    if (now < lie.until - 700) throw new RuleError("too_fast");
+    const seen = a.tick === void 0 ? now : int(a.tick, 0, 36e5);
+    const putt = { angle: int(a.angle, 0, TURN - 1), power: int(a.power, 1, 100), tick: Math.round(Math.min(now + LATE, Math.max(0, now - LATE, seen))) };
+    const from = [lie.x, lie.z];
+    const r = roll2(holeOf(s), from, putt);
+    const strokes = lie.strokes + (r.out === "water" ? 2 : 1);
+    const up = r.out !== "cup" && strokes >= LIMIT;
+    const at = r.out === "water" ? from : r.at;
+    const next2 = { x: at[0], z: at[1], strokes: up ? LIMIT + 1 : strokes, done: up || r.out === "cup", until: Math.round(now + r.time * 1e3) };
+    return settle2(log5({ ...s, lies: { ...s.lies, [actor]: next2 } }, { kind: "putt", by: actor, putt, from, to: at, out: r.out, time: r.time, strokes: next2.strokes, up }), r.time * 1e3, ctx, "PUTT");
+  },
+  timeout(s, ctx) {
+    if (s.phase === "card") return settle2(begin4(s, s.index + 1, ctx), 0, ctx, "HOLE");
+    return settle2(s, 0, ctx, "TIME", true);
+  },
+  leave(s, actor, ctx) {
+    const gone = [...s.gone, actor];
+    const lies = { ...s.lies, [actor]: { ...s.lies[actor], strokes: LIMIT + 1, done: true } };
+    const n = { ...s, gone, lies };
+    if (gone.length < s.players.length - 1) return settle2(n, 0, ctx, "PLAYER_OUT");
+    const last = s.players.find((p) => !gone.includes(p));
+    const best = Math.max(...s.players.map((p) => pointsOf(s.card[p])));
+    return { state: { ...n, phase: "done" }, phase: "done", round: s.index + 1, scores: Object.fromEntries(s.players.map((p) => [p, pointsOf(s.card[p]) + (p === last ? best + 1 : 0)])), event: "PLAYER_OUT", deadline: null, done: true };
+  },
+  view: (s) => s,
+  think(raw, me, level, rand) {
+    const last = [...raw.log].reverse().find((e) => e.kind === "putt" && e.by === me);
+    return (last?.time ?? 1.5) * 1e3 + (level === "hard" ? 900 : 1500) + rand() * 1900;
+  },
+  bot(raw, me, level, rand) {
+    const s = raw;
+    const lie = s.lies[me];
+    if (s.phase !== "play" || !lie || lie.done) return null;
+    return { type: "putt", ...aim2(holeOf(s), [lie.x, lie.z], level, rand) };
+  }
+};
+var MISS = { easy: { angle: 0.1, power: 0.22, tries: 3 }, medium: { angle: 0.05, power: 0.1, tries: 7 }, hard: { angle: 0.012, power: 0.03, tries: 14 } };
+function leftFrom(h, at) {
+  let best = Infinity;
+  h.way.forEach((w, i) => {
+    let far = Math.hypot(w[0] - at[0], w[1] - at[1]) + (sees(h, at, w) ? 0 : 2.5);
+    for (let k = i + 1; k < h.way.length; k += 1) far += Math.hypot(h.way[k][0] - h.way[k - 1][0], h.way[k][1] - h.way[k - 1][1]);
+    best = Math.min(best, far);
+  });
+  return best;
+}
+function aim2(h, from, level, rand) {
+  const m = MISS[level];
+  let goal = h.way[0];
+  for (const w of h.way) if (sees(h, from, w)) goal = w;
+  const base = Math.atan2(goal[1] - from[1], goal[0] - from[0]);
+  const far = Math.hypot(goal[0] - from[0], goal[1] - from[1]);
+  const isCup = goal === h.way.at(-1);
+  let best = { angle: 0, power: 30 };
+  let value = Infinity;
+  const steep = (h.ramps?.length ?? 0) + (h.hills?.length ?? 0) > 0;
+  for (let i = 0; i < m.tries; i += 1) {
+    const angle = base + (i === 0 ? 0 : (rand() - 0.5) * (i % 2 ? 0.12 : 0.5));
+    const power2 = Math.min(100, Math.max(6, powerFor(far + (isCup ? 0.25 : 0.1)) * (i === 0 ? 1 : 0.85 + rand() * (steep ? 0.9 : 0.4))));
+    const putt = { angle: turns(angle), power: Math.round(power2), tick: Math.round(rand() * 2e4) };
+    const r = roll2(h, from, putt);
+    const v = r.out === "cup" ? -1 : r.out === "water" ? 20 : leftFrom(h, r.at) + (Math.hypot(r.at[0] - h.cup[0], r.at[1] - h.cup[1]) < CUP * 3 ? -0.2 : 0);
+    if (v < value) {
+      value = v;
+      best = { angle, power: power2 };
+    }
+    if (v < 0) break;
+  }
+  const off = () => rand() + rand() - 1;
+  return { angle: turns(best.angle + off() * m.angle), power: Math.round(Math.min(100, Math.max(1, best.power * (1 + off() * m.power)))) };
+}
+var turns = (a) => (Math.round(a / (2 * Math.PI) * TURN) % TURN + TURN) % TURN;
+
+// src/features/games/games/hoops/engine/physics.ts
+var BALL = 0.12;
+var RING = 0.23;
+var RING_Y = 3.05;
+var TUBE = 0.012;
+var GLASS = { z: -0.38, w: 0.9, y0: 2.9, y1: 3.95, thick: 0.05 };
+var HAND_Y = 1.95;
+var G2 = 9.81;
+var STEP = 1 / 240;
+var [UP, ALONG] = [sin(0.98), cos(0.98)];
+var SPOTS = [
+  { id: "free", turn: 0, far: 4.2 },
+  { id: "left", turn: -38, far: 5 },
+  { id: "right", turn: 38, far: 5 },
+  { id: "wing", turn: 22, far: 5.8 },
+  { id: "corner", turn: -68, far: 5.8 },
+  { id: "deep", turn: -12, far: 6.8 },
+  { id: "logo", turn: 0, far: 8.4 }
+];
+var placeOf = (s) => ({ x: sin(s.turn / 360 * TAU) * s.far, z: cos(s.turn / 360 * TAU) * s.far });
+var REST = { easy: 0.26, normal: 0.44, pro: 0.72 };
+var SWING = { far: 0.5, turn: 4.4 };
+var ringX = (moving2, seconds) => moving2 ? SWING.far * sin(seconds / SWING.turn * TAU) : 0;
+var speedFor = (far) => Math.sqrt(G2 * far * far / (2 * ALONG * ALONG * (far * (UP / ALONG) - (RING_Y - HAND_Y))));
+function lead(spot, t, moving2) {
+  if (!moving2) return { side: 0, power: 500 };
+  const v = speedFor(spot.far);
+  const x = ringX(true, t / 1e3 + spot.far / (v * ALONG));
+  const p = placeOf(spot);
+  const [dx, dz] = [x - p.x, -p.z];
+  const cross = -p.x * dz + p.z * dx;
+  const dot = -p.x * dx - p.z * dz;
+  return { side: Math.round(cross / dot / 0.3 * 1e3), power: Math.round(500 + (speedFor(Math.sqrt(dx * dx + dz * dz)) / v - 1) / 0.3 * 1e3) };
+}
+function launch(spot, w, aid, moving2) {
+  const p = placeOf(spot);
+  const to = lead(spot, w.t, moving2);
+  const power2 = to.power + (w.power - to.power) * REST[aid];
+  const side = to.side + (w.side - to.side) * REST[aid];
+  const just = speedFor(spot.far);
+  const v = just * (1.004 + (power2 - 500) / 1e3 * 0.3);
+  const a = side / 1e3 * 0.3;
+  const [dx, dz] = [-p.x / spot.far, -p.z / spot.far];
+  const [c, s] = [cos(a), sin(a)];
+  return { x: p.x, y: HAND_Y, z: p.z, vx: (dx * c - dz * s) * v * ALONG, vy: v * UP, vz: (dz * c + dx * s) * v * ALONG, t: 0, in: false, clean: true, bangs: [], floors: 0 };
+}
+function bounce(f, px, py, pz, reach2, give, kind, mx) {
+  let [nx, ny, nz] = [f.x - px, f.y - py, f.z - pz];
+  const q = nx * nx + ny * ny + nz * nz;
+  if (q >= reach2 * reach2 || q === 0) return false;
+  const d = Math.sqrt(q);
+  nx /= d;
+  ny /= d;
+  nz /= d;
+  f.x = px + nx * reach2;
+  f.y = py + ny * reach2;
+  f.z = pz + nz * reach2;
+  const vn = (f.vx - mx) * nx + f.vy * ny + f.vz * nz;
+  if (vn >= 0) return false;
+  f.vx -= nx * vn * (1 + give);
+  f.vy -= ny * vn * (1 + give);
+  f.vz -= nz * vn * (1 + give);
+  if (-vn > 0.35) f.bangs.push({ t: f.t, kind, speed: -vn });
+  return true;
+}
+function step9(f, w, moving2) {
+  if (f.t > 4.5 || f.floors >= 3) return false;
+  f.t += STEP;
+  const at = w.t / 1e3 + f.t;
+  const cx = ringX(moving2, at);
+  const mx = moving2 ? (cx - ringX(true, at - STEP)) / STEP : 0;
+  f.vy -= G2 * STEP;
+  const before = f.y;
+  f.x += f.vx * STEP;
+  f.y += f.vy * STEP;
+  f.z += f.vz * STEP;
+  const rx = f.x - cx;
+  if (f.y > RING_Y - 0.3 && f.y < GLASS.y1 + 0.3 && f.z < 1) {
+    const bx = cx + Math.min(GLASS.w, Math.max(-GLASS.w, rx));
+    const by = Math.min(GLASS.y1, Math.max(GLASS.y0, f.y));
+    const bz = Math.min(GLASS.z, Math.max(GLASS.z - GLASS.thick, f.z));
+    if (bounce(f, bx, by, bz, BALL, 0.62, "board", mx)) f.clean = false;
+    const l = Math.sqrt((f.x - cx) * (f.x - cx) + f.z * f.z);
+    if (l > 1e-6 && bounce(f, cx + (f.x - cx) / l * RING, RING_Y, f.z / l * RING, BALL + TUBE, 0.5, "rim", mx)) f.clean = false;
+  }
+  if (!f.in && before >= RING_Y && f.y < RING_Y && f.vy < 0) {
+    const l = (f.x - cx) * (f.x - cx) + f.z * f.z;
+    if (l < (RING - 0.02) * (RING - 0.02)) {
+      f.in = true;
+      f.bangs.push({ t: f.t, kind: "net", speed: -f.vy });
+    }
+  }
+  if (f.in && f.y > RING_Y - 0.42) {
+    const k = 1 - 7 * STEP;
+    f.vx = mx + (f.vx - mx) * k;
+    f.vz *= k;
+    if (f.vy < -2.4) f.vy *= 1 - 5 * STEP;
+  }
+  if (f.y < BALL) {
+    f.y = BALL;
+    if (f.vy < 0) {
+      f.bangs.push({ t: f.t, kind: "floor", speed: -f.vy });
+      f.vy *= -0.68;
+      f.vx *= 0.82;
+      f.vz *= 0.82;
+      f.floors += 1;
+    }
+  }
+  return true;
+}
+function fly(spot, w, moving2, aid) {
+  const f = launch(spot, w, aid, moving2);
+  while (!f.in && f.floors === 0 && step9(f, w, moving2)) ;
+  return { in: f.in, clean: f.in && f.clean, time: f.t };
+}
+
+// src/features/games/games/hoops/engine/engine.ts
+var BALLS = 5;
+var COUNT_MS = 3200;
+var CARD_MS2 = 4200;
+var GAP_MS = 380;
+var GRACE_MS2 = 1600;
+var FIRE = 3;
+var ROUTES = { 3: ["free", "left", "deep"], 5: ["free", "left", "right", "wing", "deep"], 7: ["free", "left", "right", "wing", "corner", "deep", "logo"] };
+var spotOf = (s) => SPOTS.find((x) => x.id === (ROUTES[s.racks] ?? ROUTES[5])[s.index]);
+var swings = (s) => s.moving === "always" || s.moving === "late" && s.index >= s.racks - 2;
+var worth2 = (made, clean2, gold, fire) => made ? (clean2 ? 3 : 2) * (gold ? 2 : 1) + (fire ? 1 : 0) : 0;
+var log6 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-24) });
+var begin5 = (s, index2, ctx) => log6({ ...s, index: index2, phase: "play", begun: ctx.now + COUNT_MS, shots: Object.fromEntries(s.players.map((p) => [p, []])) }, { kind: "rack", by: s.players[0] });
+function settle3(s, rest, ctx, event, force = false) {
+  let n = s;
+  let deadline = s.begun + s.seconds * 1e3 + GRACE_MS2;
+  if (s.phase === "play" && (force || s.players.every((p) => s.gone.includes(p) || s.shots[p].length >= BALLS))) {
+    const card2 = Object.fromEntries(s.players.map((p) => [p, [...s.card[p], s.shots[p].reduce((a, x) => a + x.points, 0)]]));
+    n = log6({ ...s, card: card2, phase: s.index + 1 >= s.racks ? "done" : "card" }, { kind: "card", by: s.players[0] });
+    deadline = n.phase === "done" ? null : ctx.now + rest + CARD_MS2;
+  }
+  return { state: n, phase: n.phase, round: n.index + 1, scores: { ...n.points }, event: n.phase === "play" ? event : "CARD", deadline, done: n.phase === "done" };
+}
+var hoopsEngine = {
+  id: "hoops",
+  init(players, settings, ctx) {
+    const zero = () => Object.fromEntries(players.map((p) => [p, 0]));
+    const racks = ROUTES[Number(settings.racks)] ? Number(settings.racks) : 5;
+    const s = {
+      players: [...players],
+      seconds: Number(settings.seconds) || 20,
+      aid: settings.aid ?? "normal",
+      moving: settings.moving ?? "late",
+      racks,
+      index: 0,
+      phase: "play",
+      begun: ctx.now,
+      shots: {},
+      row: zero(),
+      points: zero(),
+      card: Object.fromEntries(players.map((p) => [p, []])),
+      made: zero(),
+      thrown: zero(),
+      best: zero(),
+      gone: [],
+      log: [],
+      seq: 0
+    };
+    return settle3(begin5(s, 0, ctx), 0, ctx, "RACK");
+  },
+  act(s, actor, a, ctx) {
+    if (a.type !== "shoot") throw new RuleError("invalid_action");
+    if (s.phase !== "play" || !s.shots[actor] || s.gone.includes(actor)) throw new RuleError("wrong_phase");
+    const list = a.throws;
+    if (!Array.isArray(list) || list.length < 1 || list.length > BALLS) throw new RuleError("invalid_action");
+    const have = s.shots[actor].length;
+    if (int(a.from, 0, BALLS) !== have) throw new RuleError("duplicate");
+    if (have + list.length > BALLS) throw new RuleError("wrong_phase");
+    const now = ctx.now - s.begun;
+    let n = s;
+    let last = s.shots[actor].at(-1)?.throw.t ?? -GAP_MS;
+    let rest = 0;
+    for (const raw of list) {
+      const w = { side: int(raw.side, -1e3, 1e3), power: int(raw.power, 0, 1e3), t: int(raw.t, 0, 36e5) };
+      if (w.t < last + GAP_MS || w.t > now + 1500) throw new RuleError("too_fast");
+      if (w.t > s.seconds * 1e3 + 100) throw new RuleError("time_up");
+      last = w.t;
+      const r = fly(spotOf(s), w, swings(s), s.aid);
+      const ball = n.shots[actor].length;
+      const fire = n.row[actor] >= FIRE;
+      const shot = { throw: w, in: r.in, clean: r.clean, fire, points: worth2(r.in, r.clean, ball === BALLS - 1, fire) };
+      const row = r.in ? n.row[actor] + 1 : 0;
+      const plus = (m, k) => ({ ...m, [actor]: m[actor] + k });
+      n = log6({ ...n, shots: { ...n.shots, [actor]: [...n.shots[actor], shot] }, row: { ...n.row, [actor]: row }, points: plus(n.points, shot.points), made: plus(n.made, r.in ? 1 : 0), thrown: plus(n.thrown, 1), best: { ...n.best, [actor]: Math.max(n.best[actor], row) } }, { kind: "shot", by: actor, ball, shot });
+      rest = Math.max(rest, w.t + r.time * 1e3 - now);
+    }
+    return settle3(n, Math.max(0, Math.min(3e3, rest)), ctx, "SHOT");
+  },
+  timeout(s, ctx) {
+    if (s.phase === "card") return settle3(begin5(s, s.index + 1, ctx), 0, ctx, "RACK");
+    return settle3(s, 0, ctx, "TIME", true);
+  },
+  leave(s, actor, ctx) {
+    const gone = [...s.gone, actor];
+    if (gone.length < s.players.length - 1) return settle3({ ...s, gone }, 0, ctx, "PLAYER_OUT");
+    const last = s.players.find((p) => !gone.includes(p));
+    const top = Math.max(...s.players.map((p) => s.points[p]));
+    const points = { ...s.points, [last]: Math.max(s.points[last], top + 1) };
+    return { state: { ...s, gone, points, phase: "done" }, phase: "done", round: s.index + 1, scores: points, event: "PLAYER_OUT", deadline: null, done: true };
+  },
+  view: (s) => s,
+  think(raw, me, level, rand) {
+    const first = raw.shots[me]?.length === 0;
+    return (first ? COUNT_MS + 500 : 1100) + (level === "hard" ? 300 : 700) + rand() * 1300;
+  },
+  bot(raw, me, level, rand) {
+    const s = raw;
+    const mine = s.shots[me];
+    if (s.phase !== "play" || !mine || mine.length >= BALLS || s.gone.includes(me)) return null;
+    const t = Math.round((mine.at(-1)?.throw.t ?? -400) + 900 + rand() * 1100);
+    if (t > s.seconds * 1e3) return null;
+    const off = () => rand() + rand() - 1;
+    const m = MISS2[level];
+    const to = lead(spotOf(s), t, swings(s));
+    return { type: "shoot", from: mine.length, throws: [{ side: Math.round(clip(to.side + off() * m.side, 1e3)), power: Math.round(500 + clip(to.power - 500 + off() * m.power, 500)), t }] };
+  }
+};
+var MISS2 = { easy: { side: 330, power: 400 }, medium: { side: 220, power: 270 }, hard: { side: 140, power: 170 } };
+var clip = (x, top) => Math.max(-top, Math.min(top, x));
+
+// src/features/games/games/pool/engine/physics.ts
+var HALF_X = 1.27;
+var HALF_Z = 0.635;
+var R2 = 0.028575;
+var HEAD_X = -0.635;
+var FOOT_X = 0.635;
+var G3 = 9.81;
+var SLIDE = 0.2 * G3;
+var ROLL2 = 0.0145 * G3;
+var SPIN = 0.9;
+var BALLS_E = 0.955;
+var TURN2 = 36e4;
+var CORNER = 0.083;
+var SIDE = 0.067;
+var POCKETS = [-1, 1].flatMap((sz) => [-1, 0, 1].map((sx) => sx === 0 ? { x: 0, z: sz * (HALF_Z + 0.047), r: 0.05 } : { x: sx * (HALF_X + 0.03), z: sz * (HALF_Z + 0.03), r: 0.06 }));
+var MOUTHS = POCKETS.map((p) => p.x === 0 ? { x: 0, z: p.z > 0 ? HALF_Z : -HALF_Z } : { x: Math.sign(p.x) * (HALF_X - CORNER / 2), z: Math.sign(p.z) * (HALF_Z - CORNER / 2) });
+var CUSHIONS = (() => {
+  const out = [];
+  for (const sz of [-1, 1]) for (const sx of [-1, 1]) {
+    const z = sz * HALF_Z;
+    const x = sx * HALF_X;
+    out.push({ ax: sx * SIDE, az: z, bx: sx * (HALF_X - CORNER), bz: z });
+    out.push({ ax: sx * SIDE, az: z, bx: sx * (SIDE - 0.013), bz: z + sz * 0.05 });
+    out.push({ ax: sx * (HALF_X - CORNER), az: z, bx: sx * (HALF_X - CORNER + 0.055), bz: z + sz * 0.043 });
+    out.push({ ax: x, az: sz * (HALF_Z - CORNER), bx: x + sx * 0.043, bz: sz * (HALF_Z - CORNER + 0.055) });
+  }
+  for (const sx of [-1, 1]) out.push({ ax: sx * HALF_X, az: -(HALF_Z - CORNER), bx: sx * HALF_X, bz: HALF_Z - CORNER });
+  return out;
+})();
+var speedOf2 = (power2) => {
+  const q = power2 / 100;
+  return 0.3 + 1.5 * q + 5.4 * q * q;
+};
+function setTable(layout) {
+  const balls = layout.map((p, id) => ({ id, x: p?.[0] ?? 0, z: p?.[1] ?? 0, vx: 0, vz: 0, rx: 0, rz: 0, s: 0, on: p !== null }));
+  const table = { balls, t: 0, hits: [], step: () => step10(table) };
+  return table;
+}
+function strike(table, shot) {
+  const c = table.balls[0];
+  const a = shot.angle / TURN2 * TAU;
+  const [dx, dz] = [cos(a), sin(a)];
+  const v = speedOf2(shot.power);
+  c.vx = dx * v;
+  c.vz = dz * v;
+  c.rx = dx * v * 1.25 * (shot.top / 100);
+  c.rz = dz * v * 1.25 * (shot.top / 100);
+  c.s = v * 1.25 * (shot.side / 100);
+}
+var moving = (b) => b.on && (b.vx !== 0 || b.vz !== 0 || b.rx !== 0 || b.rz !== 0);
+function step10(table) {
+  const { balls } = table;
+  let fast = 0;
+  for (const b of balls) if (b.on) {
+    const q = b.vx * b.vx + b.vz * b.vz;
+    if (q > fast) fast = q;
+  }
+  let any = false;
+  for (const b of balls) if (moving(b)) any = true;
+  if (!any) return false;
+  const dt = Math.min(0.01, R2 * 0.32 / Math.max(0.05, Math.sqrt(fast)));
+  table.t += dt;
+  for (const b of balls) if (moving(b)) {
+    const ux = b.vx - b.rx;
+    const uz = b.vz - b.rz;
+    const u = Math.sqrt(ux * ux + uz * uz);
+    const lose = SLIDE * dt * 3.5;
+    b.x += b.vx * dt;
+    b.z += b.vz * dt;
+    if (u > lose) {
+      const k = SLIDE * dt / u;
+      b.vx -= ux * k;
+      b.vz -= uz * k;
+      b.rx += ux * k * 2.5;
+      b.rz += uz * k * 2.5;
+    } else {
+      const k = u === 0 ? 0 : 2 / 7;
+      b.vx -= ux * k;
+      b.vz -= uz * k;
+      const v = Math.sqrt(b.vx * b.vx + b.vz * b.vz);
+      const f = v <= ROLL2 * dt + 3e-3 ? 0 : (v - ROLL2 * dt) / v;
+      b.vx *= f;
+      b.vz *= f;
+      b.rx = b.vx;
+      b.rz = b.vz;
+    }
+    const down = SPIN * dt;
+    b.s = b.s > down ? b.s - down : b.s < -down ? b.s + down : 0;
+  }
+  collide(table);
+  for (const b of balls) if (moving(b)) {
+    cushions(table, b);
+    pockets(table, b);
+  }
+  return table.t < 40;
+}
+function collide(table) {
+  const { balls } = table;
+  for (let i = 0; i < balls.length; i += 1) for (let j = i + 1; j < balls.length; j += 1) {
+    const a = balls[i];
+    const b = balls[j];
+    if (!a.on || !b.on || !(moving(a) || moving(b))) continue;
+    let dx = b.x - a.x;
+    let dz = b.z - a.z;
+    let q = dx * dx + dz * dz;
+    if (q >= 4 * R2 * R2) continue;
+    const wx = b.vx - a.vx;
+    const wz = b.vz - a.vz;
+    const c = dx * wx + dz * wz;
+    if (c >= 0) {
+      const d = Math.sqrt(q) || 1e-6;
+      const out = (2 * R2 - d) / 2 / d;
+      a.x -= dx * out;
+      a.z -= dz * out;
+      b.x += dx * out;
+      b.z += dz * out;
+      continue;
+    }
+    const w = wx * wx + wz * wz;
+    const back = Math.min(0.02, (c + Math.sqrt(Math.max(0, c * c + w * (4 * R2 * R2 - q)))) / w);
+    a.x -= a.vx * back;
+    a.z -= a.vz * back;
+    b.x -= b.vx * back;
+    b.z -= b.vz * back;
+    dx = b.x - a.x;
+    dz = b.z - a.z;
+    q = Math.sqrt(dx * dx + dz * dz) || 1e-6;
+    dx /= q;
+    dz /= q;
+    const vn = wx * dx + wz * dz;
+    const push3 = vn * (1 + BALLS_E) / 2;
+    a.vx += dx * push3;
+    a.vz += dz * push3;
+    b.vx -= dx * push3;
+    b.vz -= dz * push3;
+    a.x += a.vx * back;
+    a.z += a.vz * back;
+    b.x += b.vx * back;
+    b.z += b.vz * back;
+    table.hits.push({ t: table.t, kind: "ball", a: a.id, b: b.id, speed: -vn });
+  }
+}
+function cushions(table, b) {
+  if (b.x < HALF_X - R2 && b.x > -HALF_X + R2 && b.z < HALF_Z - R2 && b.z > -HALF_Z + R2) return;
+  for (const c of CUSHIONS) {
+    const ex = c.bx - c.ax;
+    const ez = c.bz - c.az;
+    let k = ((b.x - c.ax) * ex + (b.z - c.az) * ez) / (ex * ex + ez * ez);
+    k = k < 0 ? 0 : k > 1 ? 1 : k;
+    let nx = b.x - (c.ax + ex * k);
+    let nz = b.z - (c.az + ez * k);
+    const d = Math.sqrt(nx * nx + nz * nz);
+    if (d >= R2 || d === 0) continue;
+    nx /= d;
+    nz /= d;
+    const vn = b.vx * nx + b.vz * nz;
+    if (vn >= 0) {
+      b.x += nx * (R2 - d);
+      b.z += nz * (R2 - d);
+      continue;
+    }
+    const e = Math.max(0.62, 0.86 - 0.035 * -vn);
+    const tx = -nz;
+    const tz = nx;
+    let vt = b.vx * tx + b.vz * tz;
+    const slip = vt + b.s;
+    const grip = Math.min(0.17 * (1 + e) * -vn, Math.abs(slip) * (2 / 7));
+    const g = slip > 0 ? grip : -grip;
+    vt -= g;
+    b.s -= g * 2.5;
+    const out = -vn * e;
+    b.vx = nx * out + tx * vt;
+    b.vz = nz * out + tz * vt;
+    const rt = b.rx * tx + b.rz * tz;
+    b.rx = nx * out * 0.25 + tx * rt;
+    b.rz = nz * out * 0.25 + tz * rt;
+    b.x += nx * (R2 - d) * 2;
+    b.z += nz * (R2 - d) * 2;
+    table.hits.push({ t: table.t, kind: "cushion", a: b.id, b: -1, speed: -vn });
+  }
+}
+function pockets(table, b) {
+  if (b.x < HALF_X - 0.06 && b.x > -HALF_X + 0.06 && b.z < HALF_Z - 5e-3 && b.z > -HALF_Z + 5e-3) return;
+  let near = 0;
+  let best = 1e9;
+  POCKETS.forEach((p2, i) => {
+    const q = (b.x - p2.x) * (b.x - p2.x) + (b.z - p2.z) * (b.z - p2.z);
+    if (q < best) {
+      best = q;
+      near = i;
+    }
+  });
+  const p = POCKETS[near];
+  const gone = Math.abs(b.x) > HALF_X + 0.09 || Math.abs(b.z) > HALF_Z + 0.09;
+  if (best > p.r * p.r && !gone) return;
+  table.hits.push({ t: table.t, kind: "pocket", a: b.id, b: near, speed: Math.sqrt(b.vx * b.vx + b.vz * b.vz) });
+  b.on = false;
+  b.vx = 0;
+  b.vz = 0;
+  b.rx = 0;
+  b.rz = 0;
+  b.s = 0;
+}
+var round2 = (x) => Math.round(x * 1e5) / 1e5;
+var layoutOf = (table) => table.balls.map((b) => b.on ? [round2(b.x), round2(b.z)] : null);
+function play5(layout, shot) {
+  const table = setTable(layout);
+  strike(table, shot);
+  while (table.step()) ;
+  return { layout: layoutOf(table), hits: table.hits, time: table.t };
+}
+var isFree = (layout, x, z, self = -1) => Math.abs(x) <= HALF_X - R2 && Math.abs(z) <= HALF_Z - R2 && layout.every((p, i) => !p || i === self || (p[0] - x) * (p[0] - x) + (p[1] - z) * (p[1] - z) >= 4 * R2 * R2 * 1.0001);
+function spotFor(layout, x0, self) {
+  for (let i = 0; i < 80; i += 1) for (const s of [1, -1]) {
+    const x = x0 + s * i * R2 * 0.5;
+    if (isFree(layout, x, 0, self)) return [round2(x), 0];
+  }
+  return [x0, 0];
+}
+
+// src/features/games/games/pool/engine/engine.ts
+var RACK_MS = 7e3;
+var kindOf = (ball) => ball >= 1 && ball <= 7 ? "solid" : ball >= 9 ? "stripe" : null;
+var other3 = (s, p) => s.players.find((x) => x !== p);
+var log7 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-8) });
+var round3 = (x) => Math.round(x * 1e5) / 1e5;
+var left = (layout, kind) => layout.flatMap((p, i) => p && kindOf(i) === kind ? [i] : []);
+function legal(s, p) {
+  const on = s.layout.flatMap((q, i) => q && i > 0 ? [i] : []);
+  if (s.mode === "nine") return on.slice(0, 1);
+  if (s.phase === "break") return on;
+  if (!s.groups) return on.filter((i) => i !== 8);
+  const mine = left(s.layout, s.groups[p]);
+  return mine.length > 0 ? mine : on.filter((i) => i === 8);
+}
+function rack(mode, rand) {
+  const n = mode === "eight" ? 16 : 10;
+  const layout = Array.from({ length: n }, () => null);
+  const pick = (ids) => ids.splice(Math.floor(rand() * ids.length), 1)[0];
+  const rows = mode === "eight" ? [1, 2, 3, 4, 5] : [1, 2, 3, 2, 1];
+  const order = [];
+  if (mode === "nine") {
+    const rest = [2, 3, 4, 5, 6, 7, 8];
+    for (let i = 0; i < 9; i += 1) order.push(i === 0 ? 1 : i === 4 ? 9 : pick(rest));
+  } else {
+    const solids2 = [1, 2, 3, 4, 5, 6, 7];
+    const stripes = [9, 10, 11, 12, 13, 14, 15];
+    const corners = rand() < 0.5 ? [pick(solids2), pick(stripes)] : [pick(stripes), pick(solids2)];
+    const rest = [...solids2, ...stripes];
+    for (let i = 0; i < 15; i += 1) order.push(i === 4 ? 8 : i === 10 ? corners[0] : i === 14 ? corners[1] : pick(rest));
+  }
+  const gap = R2 * 1.004;
+  let k = 0;
+  rows.forEach((count2, row) => {
+    for (let i = 0; i < count2; i += 1) {
+      const jig = () => (rand() - 0.5) * 6e-5;
+      layout[order[k]] = [round3(FOOT_X + row * gap * 1.7320508 + jig()), round3((2 * i - count2 + 1) * gap + jig())];
+      k += 1;
+    }
+  });
+  layout[0] = [HEAD_X, 0];
+  return layout;
+}
+var start = (s, ctx) => log7({ ...s, frame: s.frame + 1, phase: "break", turn: s.players[(s.breaker + s.frame) % 2], layout: rack(s.mode, ctx.rand), hand: true, groups: null, winner: null, rolled: 0 }, { kind: "rack", by: s.players[(s.breaker + s.frame) % 2] });
+function step11(s, ctx, event) {
+  const wait = s.rolled * 1e3 + (s.phase === "rack" ? RACK_MS : s.seconds * 1e3 + 600);
+  return { state: s, phase: s.phase, round: s.frame, scores: { ...s.wins }, event, deadline: s.phase === "done" ? null : ctx.now + wait, done: s.phase === "done" };
+}
+function win2(s, p, why) {
+  const n = log7({ ...s, winner: p, wins: { ...s.wins, [p]: s.wins[p] + 1 }, phase: "rack" }, { kind: "frame", by: p, why });
+  return n.wins[p] >= s.target ? { ...n, phase: "done" } : n;
+}
+function judge(s0, me, shot, before, call) {
+  const out = play5(before, shot);
+  const breaking = s0.phase === "break";
+  const hits = out.hits;
+  const sunk = hits.filter((h) => h.kind === "pocket").map((h) => h.a);
+  const first = hits.find((h) => h.kind === "ball" && h.a === 0)?.b ?? null;
+  const at = hits.findIndex((h) => h.kind === "ball" && h.a === 0);
+  const may = legal(s0, me);
+  const rail = at >= 0 && hits.slice(at + 1).some((h) => h.kind !== "ball");
+  const foul = sunk.includes(0) ? "scratch" : first === null ? "none" : !may.includes(first) ? "wrong" : !rail ? "rail" : null;
+  let s = log7({ ...s0, layout: out.layout, rolled: out.time, hand: false, idle: 0, phase: "play" }, { kind: "shot", by: me, shot, before, time: out.time, sunk, foul });
+  const foe = other3(s, me);
+  const good = sunk.filter((b) => b !== 0);
+  if (s.mode === "nine") {
+    if (good.includes(9)) {
+      if (!foul) return win2(s, me, "nine");
+      s = { ...s, layout: s.layout.map((p, i) => i === 9 ? spotFor(s.layout, FOOT_X, 9) : p) };
+    }
+    return pass2(s, me, foe, foul, good.length > 0);
+  }
+  if (good.includes(8)) {
+    if (breaking) s = { ...s, layout: s.layout.map((p, i) => i === 8 ? spotFor(s.layout, FOOT_X, 8) : p) };
+    else {
+      const ready = s0.groups !== null && left(before, s0.groups[me]).length === 0;
+      const where = hits.find((h) => h.kind === "pocket" && h.a === 8).b;
+      return ready && !foul && (!s.call || call === where) ? win2(s, me, "eight") : win2(s, foe, "early");
+    }
+  }
+  const own = good.filter((b) => b !== 8);
+  if (!breaking && !s.groups && !foul && own.length > 0) {
+    const kind = kindOf(own[0]);
+    s = log7({ ...s, groups: { [me]: kind, [foe]: kind === "solid" ? "stripe" : "solid" } }, { kind: "groups", by: me, group: kind });
+  }
+  const mine = s.groups ? own.some((b) => kindOf(b) === s.groups[me]) : own.length > 0;
+  return pass2(s, me, foe, foul, mine);
+}
+function pass2(s, me, foe, foul, again) {
+  if (foul) {
+    const layout = s.layout.slice();
+    if (!layout[0]) layout[0] = spotFor(layout, HEAD_X, 0);
+    return log7({ ...s, layout, turn: foe, hand: true }, { kind: "foul", by: me, foul });
+  }
+  return { ...s, turn: again ? me : foe };
+}
+var poolEngine = {
+  id: "pool",
+  init(players, settings, ctx) {
+    const s = {
+      players: [...players],
+      mode: settings.mode === "nine" ? "nine" : "eight",
+      target: Number(settings.frames) || 1,
+      seconds: Number(settings.seconds) || 40,
+      call: settings.call === "on",
+      guide: String(settings.guide ?? "long"),
+      frame: 0,
+      breaker: ctx.rand() < 0.5 ? 0 : 1,
+      wins: Object.fromEntries(players.map((p) => [p, 0])),
+      phase: "break",
+      turn: players[0],
+      layout: [],
+      hand: true,
+      groups: null,
+      winner: null,
+      rolled: 0,
+      idle: 0,
+      gone: [],
+      log: [],
+      seq: 0
+    };
+    return step11(start(s, ctx), ctx, "RACK");
+  },
+  act(s, actor, a, ctx) {
+    if (a.type !== "shoot") throw new RuleError("invalid_action");
+    if (s.phase !== "break" && s.phase !== "play") throw new RuleError("wrong_phase");
+    if (actor !== s.turn) throw new RuleError("not_your_turn");
+    const shot = { angle: int(a.angle, 0, TURN2 - 1), power: int(a.power, 1, 100), side: int(a.side, -100, 100), top: int(a.top, -100, 100) };
+    if (shot.side * shot.side + shot.top * shot.top > 10100) throw new RuleError("invalid_action");
+    let before = s.layout;
+    if (a.x !== void 0 || a.z !== void 0) {
+      if (!s.hand) throw new RuleError("illegal_move");
+      const x = int(a.x, -127e3, 127e3) / 1e5;
+      const z = int(a.z, -63500, 63500) / 1e5;
+      if (!isFree(s.layout, x, z, 0) || s.phase === "break" && x > HEAD_X + 1e-6) throw new RuleError("illegal_move");
+      before = s.layout.map((p, i) => i === 0 ? [x, z] : p);
+    }
+    const n = judge(s, actor, shot, before, a.pocket === void 0 ? null : int(a.pocket, 0, 5));
+    return step11(n, ctx, n.phase === "rack" || n.phase === "done" ? "FRAME" : "SHOT");
+  },
+  timeout(s, ctx) {
+    if (s.phase === "rack") return step11(start(s, ctx), ctx, "RACK");
+    const idle = s.idle + 1;
+    if (idle >= 6) return step11({ ...s, idle, phase: "done" }, ctx, "ABANDONED");
+    const n = log7({ ...s, idle, rolled: 0, hand: true, turn: other3(s, s.turn) }, { kind: "time", by: s.turn, foul: "time" });
+    return step11(n, ctx, "TIME");
+  },
+  leave(s, actor, ctx) {
+    const p = other3(s, actor);
+    return step11({ ...log7({ ...s, gone: [...s.gone, actor], rolled: 0, winner: p }, { kind: "frame", by: p, why: "left" }), wins: { ...s.wins, [p]: Math.max(s.wins[p], s.wins[actor] + 1) }, phase: "done" }, ctx, "PLAYER_OUT");
+  },
+  view: (s) => s,
+  // The balls are still rolling on the screen when the turn changes.
+  think: (raw, _me, level, rand) => raw.rolled * 1e3 + (level === "hard" ? 1700 : 2300) + rand() * 1600,
+  bot(raw, me, level, rand) {
+    const s = raw;
+    if (s.phase !== "break" && s.phase !== "play" || s.turn !== me) return null;
+    const known = plans.get(s);
+    if (known) return known;
+    const move2 = plan(s, me, level, rand);
+    plans.set(s, move2);
+    return move2;
+  }
+};
+var plans = /* @__PURE__ */ new WeakMap();
+var ERROR = { easy: 1.5, medium: 0.55, hard: 0.1 };
+var turns2 = (x, z) => {
+  const a = Math.atan2(z, x) / (2 * Math.PI);
+  return Math.round((a < 0 ? a + 1 : a) * TURN2) % TURN2;
+};
+function clear(layout, ax, az, bx, bz, skip, room = 2 * R2 * 0.985) {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const q = dx * dx + dz * dz || 1e-9;
+  return layout.every((p, i) => {
+    if (!p || skip.includes(i)) return true;
+    const k = Math.min(1, Math.max(0, ((p[0] - ax) * dx + (p[1] - az) * dz) / q));
+    return Math.hypot(p[0] - ax - dx * k, p[1] - az - dz * k) >= room;
+  });
+}
+function pots(layout, targets) {
+  const cue = layout[0];
+  const out = [];
+  for (const ball of targets) {
+    const [bx, bz] = layout[ball];
+    MOUTHS.forEach((m, pocket) => {
+      const ox = m.x - bx;
+      const oz = m.z - bz;
+      const far = Math.hypot(ox, oz);
+      const gx = bx - ox / far * 2 * R2;
+      const gz = bz - oz / far * 2 * R2;
+      if (Math.abs(gx) > HALF_X - R2 || Math.abs(gz) > HALF_Z - R2) return;
+      const wx = gx - cue[0];
+      const wz = gz - cue[1];
+      const way = Math.hypot(wx, wz);
+      if (way < 1e-3) return;
+      const cut = (wx * ox + wz * oz) / (way * far);
+      if (cut < 0.22) return;
+      const face = m.x === 0 ? Math.abs(oz) / far : Math.abs(ox * POCKETS[pocket].x + oz * POCKETS[pocket].z * 2) / (far * Math.hypot(POCKETS[pocket].x, POCKETS[pocket].z * 2));
+      if (face < (m.x === 0 ? 0.55 : 0.5)) return;
+      if (!clear(layout, cue[0], cue[1], gx, gz, [0, ball]) || !clear(layout, bx, bz, m.x, m.z, [0, ball])) return;
+      const need = (far + 0.35) / (cut * cut) + way * 0.75;
+      out.push({ ball, pocket, angle: turns2(wx, wz), power: Math.round(Math.min(88, 24 + need * 15)), score: cut * face / (0.35 + far * 0.8 + way * 0.45) });
+    });
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+function plan(s, me, level, rand) {
+  const miss = () => Math.round((rand() + rand() - 1) * ERROR[level] * (TURN2 / 360));
+  const give = (i, place2) => ({
+    type: "shoot",
+    angle: ((i.angle + miss()) % TURN2 + TURN2) % TURN2,
+    power: Math.min(100, Math.max(1, Math.round(i.power * (1 + (rand() - 0.5) * (level === "hard" ? 0.04 : 0.14))))),
+    side: 0,
+    top: i.top ?? 0,
+    pocket: i.pocket,
+    ...place2 ? { x: Math.round(place2[0] * 1e5), z: Math.round(place2[1] * 1e5) } : {}
+  });
+  if (s.phase === "break") {
+    const z = round3((rand() - 0.5) * 0.5);
+    return give({ angle: turns2(FOOT_X - HEAD_X, -z), power: level === "easy" ? 78 : 94, pocket: 0 }, [HEAD_X, z]);
+  }
+  const targets = legal(s, me);
+  let layout = s.layout;
+  let place;
+  if (s.hand) {
+    let best = -1;
+    for (const ball of targets) for (const m of MOUTHS) {
+      const [bx, bz] = layout[ball];
+      const far = Math.hypot(m.x - bx, m.z - bz);
+      for (const d of [0.22, 0.4]) {
+        const x = round3(bx - (m.x - bx) / far * d);
+        const z = round3(bz - (m.z - bz) / far * d);
+        if (!isFree(layout, x, z, 0)) continue;
+        const idea = pots(layout.map((p, i) => i === 0 ? [x, z] : p), [ball])[0];
+        if (idea && idea.score > best) {
+          best = idea.score;
+          place = [x, z];
+        }
+      }
+    }
+    if (place) {
+      const at = place;
+      layout = layout.map((p, i) => i === 0 ? at : p);
+    }
+  }
+  const ideas = pots(layout, targets).slice(0, level === "easy" ? 2 : 4);
+  const tops = level === "easy" ? [0] : [0, -45, 40];
+  let chosen = null;
+  let value = -1e9;
+  for (const i of ideas) for (const top of tops) {
+    const r = play5(layout, { angle: i.angle, power: i.power, side: 0, top });
+    const sunk = r.hits.filter((h) => h.kind === "pocket").map((h) => h.a);
+    const early = s.mode === "eight" && sunk.includes(8) && !targets.includes(8);
+    let v = sunk.includes(0) || early ? -5 : sunk.includes(i.ball) ? 3 : 0;
+    if (v > 0 && level !== "easy") {
+      const next2 = s.mode === "nine" ? targets.filter((t) => r.layout[t]).concat(r.layout.findIndex((p, k) => k > 0 && p !== null)) : targets.filter((t) => r.layout[t]);
+      const go = next2.length > 0 ? pots(r.layout, next2.filter((t) => t > 0 && r.layout[t]))[0]?.score ?? 0 : 1;
+      v += Math.min(1.5, go);
+    }
+    v += i.score * 0.5;
+    if (v > value) {
+      value = v;
+      chosen = { ...i, top };
+    }
+    if (top === 0 && v < 1 && level === "medium") break;
+  }
+  if (chosen && value > 0) return give(chosen, place);
+  const cue = layout[0];
+  let safe = { angle: 0, power: 42, pocket: 0, top: 0 };
+  value = -1e9;
+  const tries = [];
+  for (const t of targets) {
+    const [x, z] = layout[t];
+    const base = turns2(x - cue[0], z - cue[1]);
+    const wide = Math.round(Math.asin(Math.min(1, 1.5 * R2 / Math.hypot(x - cue[0], z - cue[1]))) / (2 * Math.PI) * TURN2);
+    tries.push(base, base + wide, base - wide);
+  }
+  while (tries.length < (level === "easy" ? 8 : 18)) tries.push(Math.floor(rand() * TURN2));
+  for (const raw of tries.slice(0, 24)) {
+    const angle = (raw % TURN2 + TURN2) % TURN2;
+    const power2 = 34 + Math.floor(rand() * 26);
+    const r = play5(layout, { angle, power: power2, side: 0, top: 0 });
+    const first = r.hits.find((h) => h.kind === "ball" && h.a === 0)?.b;
+    const sunk = r.hits.filter((h) => h.kind === "pocket").map((h) => h.a);
+    const v = (first !== void 0 && targets.includes(first) ? 4 : 0) - (sunk.includes(0) ? 6 : 0) - (sunk.includes(8) && !targets.includes(8) ? 20 : 0) + sunk.length * 0.5 + rand() * 0.3;
+    if (v > value) {
+      value = v;
+      safe = { angle, power: power2, pocket: 0, top: 0 };
+    }
+  }
+  return give(safe, place);
+}
 
 // src/features/games/games/sketch/engine/words.ts
 var LIST = `
@@ -2391,9 +3474,9 @@ function nearly(a, b) {
   const y = b.slice(i, b.length - j);
   return x.length <= 1 && y.length <= 1 || x.length === 2 && y.length === 2 && x[0] === y[1] && x[1] === y[0];
 }
-var log5 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-40) });
+var log8 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-40) });
 var here = (s) => s.players.filter((p) => !s.gone.includes(p));
-function step8(s, ctx, event) {
+function step12(s, ctx, event) {
   const hintAt = s.hints < 2 ? s.from + (s.until - s.from) * (s.hints === 0 ? 0.45 : 0.72) : s.until;
   return {
     state: s,
@@ -2424,11 +3507,11 @@ function turn(s, ctx) {
     if (!s.gone.includes(s.order[at])) break;
   }
   const n = { ...s, at, lap, drawer: s.order[at], phase: "pick", word: null, open: [], hints: 0, solved: [], likes: [], from: ctx.now, until: ctx.now + PICK_MS };
-  return log5({ ...n, options: offer(n, ctx) }, { kind: "turn", by: n.drawer });
+  return log8({ ...n, options: offer(n, ctx) }, { kind: "turn", by: n.drawer });
 }
 function choose2(s, i, ctx) {
   const word = s.options[i];
-  return log5({ ...s, word, used: [...s.used, word].slice(-150), phase: "draw", from: ctx.now, until: ctx.now + s.seconds * 1e3 }, { kind: "word", by: s.drawer });
+  return log8({ ...s, word, used: [...s.used, word].slice(-150), phase: "draw", from: ctx.now, until: ctx.now + s.seconds * 1e3 }, { kind: "word", by: s.drawer });
 }
 function reveal(s, ctx) {
   const others2 = here(s).filter((p) => p !== s.drawer).length;
@@ -2437,7 +3520,7 @@ function reveal(s, ctx) {
   if (mine > 0) gains[s.drawer] = mine;
   const points = { ...s.points, [s.drawer]: s.points[s.drawer] + mine };
   const n = { ...s, points, phase: "reveal", until: ctx.now + REVEAL_MS, silent: s.solved.length > 0 || s.log.some((e) => e.kind === "guess") ? 0 : s.silent + 1, history: [...s.history, { by: s.drawer, word: wordOf(s.word, s.lang), gains, likes: s.likes.length }] };
-  return log5(n, { kind: "reveal", by: s.drawer, text: wordOf(s.word, s.lang), points: mine });
+  return log8(n, { kind: "reveal", by: s.drawer, text: wordOf(s.word, s.lang), points: mine });
 }
 var allFound = (s) => here(s).every((p) => p === s.drawer || s.solved.some((x) => x.by === p));
 var sketchEngine = {
@@ -2470,18 +3553,18 @@ var sketchEngine = {
       log: [],
       seq: 0
     };
-    return step8(turn(s, ctx), ctx, "TURN");
+    return step12(turn(s, ctx), ctx, "TURN");
   },
   act(s, actor, a, ctx) {
     if (a.type === "pick") {
       if (s.phase !== "pick") throw new RuleError("wrong_phase");
       if (actor !== s.drawer) throw new RuleError("not_your_turn");
-      return step8(choose2(s, int(a.index, 0, s.options.length - 1), ctx), ctx, "WORD");
+      return step12(choose2(s, int(a.index, 0, s.options.length - 1), ctx), ctx, "WORD");
     }
     if (a.type === "like") {
       if (s.phase === "pick" || s.phase === "done" || actor === s.drawer) throw new RuleError("wrong_phase");
       if (s.likes.includes(actor)) throw new RuleError("duplicate");
-      return step8(log5({ ...s, likes: [...s.likes, actor] }, { kind: "like", by: actor }), ctx, "LIKE");
+      return step12(log8({ ...s, likes: [...s.likes, actor] }, { kind: "like", by: actor }), ctx, "LIKE");
     }
     if (a.type !== "guess") throw new RuleError("invalid_action");
     if (s.phase !== "draw") throw new RuleError("wrong_phase");
@@ -2491,32 +3574,32 @@ var sketchEngine = {
     const mine = plain(text);
     if (mine.length === 0) throw new RuleError("invalid_action");
     const word = plain(wordOf(s.word, s.lang));
-    if (mine !== word) return step8(log5(s, nearly(mine, word) ? { kind: "close", by: actor, text } : { kind: "guess", by: actor, text }), ctx, "GUESS");
-    const left = Math.max(0, (s.until - ctx.now) / (s.until - s.from));
-    const points = Math.round((50 + 200 * left + (s.solved.length === 0 ? 30 : 0)) / 5) * 5;
-    let n = log5({ ...s, solved: [...s.solved, { by: actor, points, left }], points: { ...s.points, [actor]: s.points[actor] + points } }, { kind: "solved", by: actor, points, place: s.solved.length + 1 });
+    if (mine !== word) return step12(log8(s, nearly(mine, word) ? { kind: "close", by: actor, text } : { kind: "guess", by: actor, text }), ctx, "GUESS");
+    const left2 = Math.max(0, (s.until - ctx.now) / (s.until - s.from));
+    const points = Math.round((50 + 200 * left2 + (s.solved.length === 0 ? 30 : 0)) / 5) * 5;
+    let n = log8({ ...s, solved: [...s.solved, { by: actor, points, left: left2 }], points: { ...s.points, [actor]: s.points[actor] + points } }, { kind: "solved", by: actor, points, place: s.solved.length + 1 });
     if (allFound(n)) n = reveal(n, ctx);
-    return step8(n, ctx, "SOLVED");
+    return step12(n, ctx, "SOLVED");
   },
   timeout(s, ctx) {
-    if (s.phase === "pick") return step8(choose2(s, 0, ctx), ctx, "WORD");
+    if (s.phase === "pick") return step12(choose2(s, 0, ctx), ctx, "WORD");
     if (s.phase === "reveal") {
-      if (s.silent > s.order.length) return step8({ ...s, phase: "done" }, ctx, "ABANDONED");
+      if (s.silent > s.order.length) return step12({ ...s, phase: "done" }, ctx, "ABANDONED");
       const n = turn(s, ctx);
-      return step8(n, ctx, n.phase === "done" ? "FINISHED" : "TURN");
+      return step12(n, ctx, n.phase === "done" ? "FINISHED" : "TURN");
     }
-    if (s.hints >= 2 || ctx.now >= s.until) return step8(reveal(s, ctx), ctx, "REVEAL");
+    if (s.hints >= 2 || ctx.now >= s.until) return step12(reveal(s, ctx), ctx, "REVEAL");
     const all = letters(wordOf(s.word, s.lang));
     const hidden = all.filter((i) => !s.open.includes(i));
     const open = s.open.length + 1 <= Math.floor(all.length / 2) ? [...s.open, hidden[Math.floor(ctx.rand() * hidden.length)]] : s.open;
-    return step8({ ...s, hints: s.hints + 1, open }, ctx, "HINT");
+    return step12({ ...s, hints: s.hints + 1, open }, ctx, "HINT");
   },
   leave(s, actor, ctx) {
     const n = { ...s, gone: [...s.gone, actor] };
-    if (here(n).length < 2) return step8({ ...n, phase: "done" }, ctx, "PLAYER_OUT");
-    if (n.phase === "pick" && n.drawer === actor) return step8(turn(n, ctx), ctx, "TURN");
-    if (n.phase === "draw" && (n.drawer === actor || allFound(n))) return step8(reveal(n, ctx), ctx, "REVEAL");
-    return step8(n, ctx, "PLAYER_OUT");
+    if (here(n).length < 2) return step12({ ...n, phase: "done" }, ctx, "PLAYER_OUT");
+    if (n.phase === "pick" && n.drawer === actor) return step12(turn(n, ctx), ctx, "TURN");
+    if (n.phase === "draw" && (n.drawer === actor || allFound(n))) return step12(reveal(n, ctx), ctx, "REVEAL");
+    return step12(n, ctx, "PLAYER_OUT");
   },
   view(s, viewer) {
     const word = s.word === null ? "" : wordOf(s.word, s.lang);
@@ -2616,10 +3699,10 @@ var racing = (s) => s.players.filter((p) => !s.finished.includes(p) && !s.gone.i
 function nextPlayer(s) {
   const n = s.players.length;
   const at = s.players.indexOf(s.turn);
-  const left = racing(s);
+  const left2 = racing(s);
   for (let i = 1; i <= n; i += 1) {
     const p = s.players[(at + i) % n];
-    if (left.includes(p)) return p;
+    if (left2.includes(p)) return p;
   }
   return s.turn;
 }
@@ -2630,8 +3713,8 @@ function scores2(s) {
     return [p, run + (place >= 0 ? (s.players.length - place) * 100 : 0)];
   }));
 }
-var log6 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-14) });
-function step9(s, ctx, event) {
+var log9 = (s, e) => ({ ...s, seq: s.seq + 1, log: [...s.log, { ...e, seq: s.seq + 1 }].slice(-14) });
+function step13(s, ctx, event) {
   const over2 = racing(s).length <= 1;
   return {
     state: s,
@@ -2643,16 +3726,16 @@ function step9(s, ctx, event) {
     done: over2
   };
 }
-var pass2 = (s) => ({ ...s, turn: nextPlayer(s), dice: null, tries: 0 });
-function roll2(s, ctx) {
+var pass3 = (s) => ({ ...s, turn: nextPlayer(s), dice: null, tries: 0 });
+function roll3(s, ctx) {
   const value = die(ctx.rand);
-  const rolled = log6(s, { kind: "roll", by: s.turn, value });
+  const rolled = log9(s, { kind: "roll", by: s.turn, value });
   if (legalMoves2(rolled, s.turn, value).length > 0) return { ...rolled, dice: value };
   const mine = s.pawns[s.turn] ?? [];
   const stuck = mine.every((p, i) => p === YARD || p >= TRACK && ![1, 2, 3].some((d) => legalMoves2(s, s.turn, d).includes(i)));
   const tries = s.tries + 1;
   if (value === 6 || stuck && tries < TRIES) return { ...rolled, dice: null, tries: value === 6 ? 0 : tries };
-  return pass2(rolled);
+  return pass3(rolled);
 }
 function move(s, pawn) {
   const by = s.turn;
@@ -2662,10 +3745,10 @@ function move(s, pawn) {
   const hit = victim(s, by, to);
   const pawns = { ...s.pawns, [by]: s.pawns[by].map((p, i) => i === pawn ? to : p) };
   if (hit) pawns[hit.player] = pawns[hit.player].map((p, i) => i === hit.pawn ? YARD : p);
-  let next2 = log6({ ...s, pawns, dice: null, tries: 0 }, { kind: "move", by, value: dice, pawn, from, to, ...hit ? { hit } : {} });
-  if (pawns[by].every((p) => p >= TRACK)) next2 = log6({ ...next2, finished: [...next2.finished, by] }, { kind: "finish", by, value: next2.finished.length + 1 });
+  let next2 = log9({ ...s, pawns, dice: null, tries: 0 }, { kind: "move", by, value: dice, pawn, from, to, ...hit ? { hit } : {} });
+  if (pawns[by].every((p) => p >= TRACK)) next2 = log9({ ...next2, finished: [...next2.finished, by] }, { kind: "finish", by, value: next2.finished.length + 1 });
   if (dice === 6 && !next2.finished.includes(by)) return next2;
-  return pass2(next2);
+  return pass3(next2);
 }
 function rateMove(s, player, pawn, dice) {
   const from = s.pawns[player][pawn];
@@ -2713,33 +3796,33 @@ var ludoEngine = {
       log: [],
       seq: 0
     };
-    return step9(s, ctx, "DEALT");
+    return step13(s, ctx, "DEALT");
   },
   act(s, actor, a, ctx) {
     if (s.turn !== actor) throw new RuleError("not_your_turn");
     const awake2 = { ...s, idle: 0 };
     if (a.type === "roll") {
       if (s.dice !== null) throw new RuleError("wrong_phase");
-      return step9(roll2(awake2, ctx), ctx, "ROLLED");
+      return step13(roll3(awake2, ctx), ctx, "ROLLED");
     }
     if (a.type === "move") {
       if (s.dice === null) throw new RuleError("wrong_phase");
       const pawn = int(a.pawn, 0, 3);
       if (!legalMoves2(s, actor, s.dice).includes(pawn)) throw new RuleError("illegal_move");
-      return step9(move(awake2, pawn), ctx, "MOVED");
+      return step13(move(awake2, pawn), ctx, "MOVED");
     }
     throw new RuleError("invalid_action");
   },
   timeout(s, ctx) {
     const idle = s.idle + 1;
-    if (idle > IDLE_ROUNDS * 2 * racing(s).length) return { ...step9({ ...s, idle }, ctx, "ABANDONED"), phase: "done", deadline: null, done: true };
+    if (idle > IDLE_ROUNDS * 2 * racing(s).length) return { ...step13({ ...s, idle }, ctx, "ABANDONED"), phase: "done", deadline: null, done: true };
     let next2 = { ...s, idle };
-    if (next2.dice === null) next2 = roll2(next2, ctx);
+    if (next2.dice === null) next2 = roll3(next2, ctx);
     if (next2.dice !== null && next2.turn === s.turn) {
       const best = legalMoves2(next2, next2.turn, next2.dice).sort((x, y) => rateMove(next2, next2.turn, y, next2.dice) - rateMove(next2, next2.turn, x, next2.dice))[0];
       next2 = move(next2, best);
     }
-    return step9(next2, ctx, "TURN_TIMEOUT");
+    return step13(next2, ctx, "TURN_TIMEOUT");
   },
   leave(s, actor, ctx) {
     const gone = [...s.gone, actor];
@@ -2747,8 +3830,8 @@ var ludoEngine = {
     if (racing(next2).length === 1) {
       const last = racing(next2)[0];
       next2 = { ...next2, finished: [...next2.finished, last] };
-    } else if (next2.turn === actor) next2 = pass2(next2);
-    return step9(next2, ctx, "PLAYER_OUT");
+    } else if (next2.turn === actor) next2 = pass3(next2);
+    return step13(next2, ctx, "PLAYER_OUT");
   },
   view(s) {
     const { players, color, pawns, seconds, turn: turn2, dice, finished, seq, gone } = s;
@@ -2767,24 +3850,24 @@ var ludoEngine = {
 };
 
 // src/features/games/games/referees.ts
-var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine];
-var BY_ID = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
-var refereeGame = (id) => BY_ID.get(id) ?? null;
+var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine];
+var BY_ID2 = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
+var refereeGame = (id) => BY_ID2.get(id) ?? null;
 
 // src/features/games/referee/core.ts
 var MAX_OVERDUE = 60;
 function referee(game, match, move2, ctx) {
   const settings = match.state.settings ?? {};
   const gone = [...match.state.gone ?? []];
-  let step10 = null;
+  let step14 = null;
   let changed = false;
   const take = (s2) => {
-    step10 = s2;
+    step14 = s2;
     changed = true;
   };
   if (match.state.engine === void 0) take(game.init(match.players, settings, ctx));
-  else step10 = { state: match.state.engine, phase: match.phase, deadline: match.deadline, round: match.round, scores: match.state.scores ?? {}, event: "STATE_CHANGED" };
-  const current = () => step10;
+  else step14 = { state: match.state.engine, phase: match.phase, deadline: match.deadline, round: match.round, scores: match.state.scores ?? {}, event: "STATE_CHANGED" };
+  const current = () => step14;
   for (const p of match.players) {
     if (current().done) break;
     if (match.active.includes(p) || gone.includes(p)) continue;
@@ -2828,11 +3911,11 @@ function referee(game, match, move2, ctx) {
 }
 
 // src/features/games/referee/judge.ts
-function judge(gameId, match, move2, ctx) {
+function judge2(gameId, match, move2, ctx) {
   const game = typeof gameId === "string" ? refereeGame(gameId) : null;
   if (!game) return { step: null, error: "unknown_game" };
   return referee(game, match, move2, ctx);
 }
 export {
-  judge
+  judge2 as judge
 };

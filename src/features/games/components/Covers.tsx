@@ -21,6 +21,9 @@ export function gameCover(gameId: string, colors: ColorPalette): { color: string
     vampire: { color: colors.covers.vampire, icon: 'moon' },
     sketch: { color: colors.covers.sketch, icon: 'pen' },
     batak: { color: colors.covers.batak, icon: 'heart' },
+    pool: { color: colors.covers.pool, icon: 'target' },
+    golf: { color: colors.covers.golf, icon: 'pin' },
+    hoops: { color: colors.covers.hoops, icon: 'flame' },
     nightfall: { color: colors.covers.nightfall, icon: 'shield' },
   };
   return map[gameId] ?? { color: colors.neutralAccent, icon: 'gamepad' };

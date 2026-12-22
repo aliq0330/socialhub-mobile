@@ -28,6 +28,14 @@ The function checks the deadline by the server's clock, so an early tick does no
   4 s for late joiners and lost packets. `view/ink.ts` checks everything that arrives. The word, the guesses and the points are the referee's alone.
 - Against the computer the phone looks at the drawing with a small network (`view/recognise.ts`, trained by `tools/games/sketch/`); nothing is sent anywhere.
 
+## Games with physics (Bilardo, Mini Golf, Basket Atışı)
+- The referee and every phone run the **same small steps** (`games/<id>/engine/physics.ts`). A simulation uses only `+ - * /`, `Math.sqrt` and the `sin` / `cos` of
+  `kit/physics/num.ts`: the functions of `Math` differ in their last digit between V8, Hermes and JavaScriptCore, and billiards magnifies it.
+- A move is only what the hand did (direction, strength, spin, moment), in whole numbers. The phone plays its own move at once; the referee plays it again and decides.
+- **Bilardo** has turns. **Mini Golf** and **Basket Atışı** have none: everybody plays at the same time. Their moves carry `tick` / `t`, the moment the player saw (sails, swinging
+  hoop); the referee accepts it only near its own clock. Basket Atışı sends the throws of a slow line several at once (`{ from, throws }`; `from` makes a repeated message harmless).
+- Computers in such games have no clock either: a move that comes too early is refused (`too_fast`) and tried again. Their thinking time goes on when others move.
+
 ## A new game
 1. `engine/engine.ts` with `init, act, timeout, leave, view, bot`; tests with `seeded`, `makeMatch`, `playOut` (`referee/__tests__/support.ts`).
 2. One line in `games/referees.ts`, `definition.ts` with `referee: true`, one line in `games/definitions.ts`.

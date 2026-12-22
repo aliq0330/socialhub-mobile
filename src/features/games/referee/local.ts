@@ -61,10 +61,11 @@ export function createLocalMatch(input: LocalMatchInput): LocalMatch {
     // Without a clock an overdue turn of mine is simply still my turn.
     const out = referee(game, mine() ? { ...row, deadline: null } : row, move, { now, rand });
     if (out.step) {
+      // Within a phase the others go on thinking: in games where everybody plays at once, one move must not set all of them back to the start.
+      if (last?.phase !== out.step.phase || last.round !== out.step.round) waiting.clear();
       last = out.step;
       version += 1;
       row = { ...row, phase: last.phase, round: last.round, deadline: last.deadline, state: last.state };
-      waiting.clear();
       if (last.done && endedAt === null) endedAt = now;
     }
     return out.error;

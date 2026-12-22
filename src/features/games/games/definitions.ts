@@ -7,6 +7,9 @@ import { backgammonDefinition } from './backgammon/definition.ts';
 import { pistiDefinition } from './pisti/definition.ts';
 import { batakDefinition } from './batak/definition.ts';
 import { vampireDefinition } from './vampire/definition.ts';
+import { golfDefinition } from './golf/definition.ts';
+import { hoopsDefinition } from './hoops/definition.ts';
+import { poolDefinition } from './pool/definition.ts';
 import { sketchDefinition } from './sketch/definition.ts';
 import { ludoDefinition } from './ludo/definition.ts';
 import { memoryDefinition } from './memory/definition.ts';
@@ -35,4 +38,7 @@ export const GAME_DEFINITIONS: readonly GameDefinition[] = [
   batakDefinition,
   vampireDefinition,
   sketchDefinition,
+  poolDefinition,
+  golfDefinition,
+  hoopsDefinition,
 ];

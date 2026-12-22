@@ -16,6 +16,8 @@
 Music and effects are made by `tools/games/music.py` and `effects.py` (numpy + ffmpeg), pictures by `tools/games/build_textures.py`; sources and licences:
 `assets/games/THIRD_PARTY.md`.
 
+`stage/pictures.ts` draws small pictures point by point (skies, nets, ball skins); `tools/games/build_models.mjs` packs downloaded CC0 models into one small GLB.
+
 ## Card games and tables (`kit/cards/`, `kit/stage/table.ts`)
 - `cards.ts` numbers the pack (suit * 13 + rank). `CardFace` / `CardBack` draw every card as SVG (three faces, four-colour deck, three backs); no picture files.
 - `CardLayer` holds all cards of the table in one layer: a sprite keeps its `key`, so a card that gets a new place travels there. Cards of the hand can be tapped or thrown (pan).

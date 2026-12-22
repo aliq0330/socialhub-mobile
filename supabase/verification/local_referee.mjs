@@ -118,6 +118,8 @@ async function room(game, players, settings = {}) {
 }
 const expire = (id) => admin(`update public.game_sessions set deadline = now() - interval '1 second' where room_id = '${id}' and status = 'in_progress' and deadline is not null;`);
 
+const passes = (id, ms) => admin(`update public.game_sessions set state = jsonb_set(state, '{engine,begun}', to_jsonb((state->'engine'->>'begun')::bigint - ${ms})) where room_id = '${id}' and status = 'in_progress';`);
+
 console.log('== privileges');
 const [a, b, c] = users;
 for (const fn of ['referee_open(uuid,uuid,uuid,integer)', 'referee_commit(uuid,uuid,uuid,integer,uuid,jsonb)', '_referee_view(public.game_sessions,uuid)', '_referee_settings(text,jsonb)']) {
@@ -157,6 +159,7 @@ for (const g of games) {
     let moves = 0;
     let refused = null;
     let stuck = 0;
+    let waits = 0;
     let retried = false;
     while (moves < 4000 && !refused) {
       let moved = false;
@@ -168,6 +171,8 @@ for (const g of games) {
         if (!action) continue;
         const aid = randomUUID();
         const r = await referee(p, id, action, aid);
+        // Games without turns: the last ball still rolls. Time passes by moving the start of the round back.
+        if (r.error === 'too_fast' && s.session.view.begun) { await passes(id, 4000); moved = true; waits += 1; if (waits > 3000) refused = 'waits for ever'; continue; }
         if (!r.ok) { refused = { action, r: r.error }; break; }
         if (!retried) {
           retried = true;
