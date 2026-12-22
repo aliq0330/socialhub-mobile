@@ -6,13 +6,13 @@ import { fail, ok, type ServiceResult } from '@/shared/utils/result';
 
 import { mapModerationError, moderationError } from '../errors';
 import {
-  deniedCode, mapAccountStatus, mapActions, mapAdminUsers, mapAppeals, mapAudit, mapCommunities, mapCommunityDetail, mapDashboard, mapEconomyOverview, mapRewardConfigs,
+  deniedCode, mapAccountStatus, mapActions, mapAdminUsers, mapAppeals, mapAudit, mapCommunities, mapCommunityDetail, mapDashboard, mapDemoCounts, mapEconomyOverview, mapRewardConfigs,
   mapMuted, mapMyReports, mapReasons, mapReportDetail, mapReportRows, mapRestrictions, mapRoomDetail, mapRooms, mapSecurityEvents, mapStaff, mapStaffRole,
   mapSubmit, mapUserDetail, mapWalletTxs,
 } from './mappers';
 import type {
   AccountStatus, AdminAppeal, AdminCommunity, AdminCommunityDetail, AdminReportDetail, AdminReportRow, AdminRoom, AdminRoomDetail, AdminUserDetail,
-  AdminUserRow, AuditEntry, DashboardStats, EconomyOverview, ModerationActionEntry, MutedPerson, MyReport, ReportReason, ReportStatus, ReportTargetKind,
+  AdminUserRow, AuditEntry, DashboardStats, DemoCounts, EconomyOverview, ModerationActionEntry, MutedPerson, MyReport, ReportReason, ReportStatus, ReportTargetKind,
   RestrictInput, Restriction, SecurityEvent, SecurityStatus, StaffMember, StaffRole, SubmitReportInput, SubmitReportResult, UserStatus, WalletTx,
   RewardConfig,
 } from '../types';
@@ -69,6 +69,10 @@ export interface ModerationService {
   signedUrls(items: ReadonlyArray<{ bucket: string; path: string }>): Promise<Record<string, string>>;
   staff(): Promise<StaffMember[]>;
   setStaffRole(userId: string, role: StaffRole | null): Promise<ServiceResult<void>>;
+  /** How much demo content there is (admins). */
+  demoStatus(): Promise<DemoCounts>;
+  /** Loads the demo content, replacing what is there; or removes all of it. */
+  setDemo(on: boolean): Promise<ServiceResult<DemoCounts>>;
 }
 
 type Rpc = Pick<SupabaseClient, 'rpc'> & Partial<Pick<SupabaseClient, 'storage'>>;
@@ -198,6 +202,8 @@ export class SupabaseModerationService implements ModerationService {
   };
   staff = () => this.read('admin_list_staff', undefined, mapStaff);
   setStaffRole = (userId: string, role: StaffRole | null) => this.act('admin_set_staff_role', { uid: userId, new_role: role }, none);
+  demoStatus = () => this.read('admin_demo_status', undefined, mapDemoCounts);
+  setDemo = (on: boolean) => this.act(on ? 'admin_demo_load' : 'admin_demo_remove', undefined, mapDemoCounts);
 }
 
 /** The one place that chooses the backend; null = no backend (screens say so; there is no mock moderation: it would pretend to protect people). */

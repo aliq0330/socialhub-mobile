@@ -20,6 +20,11 @@ export default {
     stage: 'Son aşama: {{stage}}',
     title: 'Uygulama geçen açılışta kendiliğinden kapandı',
   },
+  demo: {
+    account: 'Örnek hesap',
+    item: 'Örnek',
+    eventNotice: 'Bu bir örnek etkinlik: uygulamayı tanıtmak için eklendi, düzenleyeni gerçek bir kişi değil.',
+  },
   demoDataNotice: {
     demoDataBackendConnectedYet: 'Demo verisi. Henüz bir sunucuya bağlı değil.',
   },

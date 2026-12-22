@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Image } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { isDemoId } from '@/core/demo';
 import { formatDate, useT } from '@/core/i18n';
 import { useIsModuleAvailable } from '@/core/modules';
 import { useTheme } from '@/core/theme';
@@ -103,7 +104,7 @@ export function SearchScreen() {
               key={u.userId}
               leading={<Avatar name={u.displayName ?? u.username} uri={u.avatarUrl} userId={u.userId} size={52} />}
               title={u.displayName ?? u.username}
-              subtitle={u.mutual ? t('explore.search.personLine', { username: u.username, count: u.mutual }) : `@${u.username}`}
+              subtitle={isDemoId(u.userId) ? `@${u.username} · ${t('common.demo.account')}` : u.mutual ? t('explore.search.personLine', { username: u.username, count: u.mutual }) : `@${u.username}`}
               trailing={<AddFriendAction result={u} />}
               onPress={() => router.push(ROUTES.user(u.username))}
             />
