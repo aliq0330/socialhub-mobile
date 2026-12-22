@@ -85,8 +85,8 @@ def screen(x, y, z, w, h, name, yaw=0, lean=0.0, frame=True):
 
 # ------------------------------------------------------------------ floors
 FLOOR = dict(hall=('plate', (1.05, 1.1, 1.2)), garden=('light', (.72, .86, .72)), reactor=('plate', (.8, .95, 1.1)), lab=('soft', (.8, .76, .92)), mess=('light', (1.0, .9, .78)), cargo=('plate', (1.35, 1.15, 1.0)), med=('soft', (.82, .95, .93)), pods=('plate', (1.2, 1.0, 1.05)), watch=('grate', (1.0, 1.1, 1.35)), shield=('light', (.86, .76, .9)), comms=('light', (.92, .88, .72)), bridge=('plate', (.85, 1.0, 1.4)))
-for r in PLAN['rooms']:
-    name, tint = FLOOR[r['id']]
+for q, r in enumerate(PLAN['rooms']):
+    name, tint = FLOOR[r['id']]; y = q * .0005  # a hair apart, so that every room gets its own place in the picture of light
     for x in range(r['x0'], r['x1']):
         for z in range(r['z0'], r['z1']):
             n, t = name, tint
@@ -94,7 +94,7 @@ for r in PLAN['rooms']:
             if r['id'] == 'cargo' and (x in (17, 18) and z in (18, 19, 20) or x in (19, 20) and z in (20, 21, 22)): n, t = 'grate', (1.2, 1.1, 1)
             if r['id'] == 'bridge' and 8 <= z < 16 and x >= 32: n, t = 'light', (.42, .52, .78)
             if r['id'] == 'mess' and math.dist((x + .5, z + .5), (19, 3.7)) < 3: n, t = 'soft', (.98, .8, .6)
-            k = R.uniform(.95, 1.05); quad('floor', [(x, 0, z + 1), (x + 1, 0, z + 1), (x + 1, 0, z), (x, 0, z)], n, (0, 0, 1, 1), tuple(c * k for c in t))
+            k = R.uniform(.95, 1.05); quad('floor', [(x, y, z + 1), (x + 1, y, z + 1), (x + 1, y, z), (x, y, z)], n, (0, 0, 1, 1), tuple(c * k for c in t))
 def mark(x0, z0, x1, z1, name='hazard', tint=(1, 1, 1), y=.008):
     """A band on the floor, repeated along its length."""
     along = x1 - x0 > z1 - z0; n = max(1, round((x1 - x0 if along else z1 - z0) / max(.5, min(1, 2 * (z1 - z0 if along else x1 - x0)))))
@@ -370,14 +370,18 @@ if MODE == 'preview':
 
 # ------------------------------------------------------------------ bake: floor and everything else share one picture of light
 SIZE = int(sys.argv[4]) if len(sys.argv) > 4 else 2048
-obs = [objs[g] for g in ('floor', 'solid', 'plants', 'roof')]
+obs = [objs[g] for g in ('floor', 'solid', 'plants')]
 for o in obs: o.data.uv_layers.new(name='light'); o.data.uv_layers['light'].active = True
 bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in obs]; bpy.context.view_layer.objects.active = obs[0]
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=.0009, area_weight=0, correct_aspect=True, scale_to_bounds=False)
 bpy.ops.object.mode_set(mode='OBJECT')
 im = bpy.data.images.new('light', SIZE, SIZE, float_buffer=True)
 nt = MAT['solid'].node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; u = nt.nodes.new('ShaderNodeUVMap'); u.uv_map = 'light'; nt.links.new(u.outputs[0], t.inputs[0]); nt.nodes.active = t
-scene.cycles.samples = 96; s = time.time(); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=4, margin_type='EXTEND', use_clear=True)
+# the hull is large and simple: its light is kept in the colours of its corners
+ro = objs['roof']; a = ro.data.color_attributes.new('baked', 'FLOAT_COLOR', 'CORNER'); ro.data.color_attributes.active_color = a; bpy.ops.object.select_all(action='DESELECT'); ro.select_set(True); bpy.context.view_layer.objects.active = ro
+scene.cycles.samples = 256; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS')
+bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in obs]; bpy.context.view_layer.objects.active = obs[0]
+scene.cycles.samples = 128; s = time.time(); bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=4, margin_type='EXTEND', use_clear=True)
 px = np.empty(SIZE * SIZE * 4, np.float32); im.pixels.foreach_get(px); L = px.reshape(SIZE, SIZE, 4)[::-1, :, :3]; np.save(f'{W}/light.npy', L.astype(np.float16)); print('baked in', round(time.time() - s), 's; percentiles', np.percentile(L, (50, 90, 99, 99.9)).round(2))
 for o in objs.values(): o.data.uv_layers['UVMap'].active_render = True
 # plain numbers for `finish.py`: a point a corner, equal ones shared
@@ -385,7 +389,9 @@ out = {}
 for g, o in objs.items():
     me = o.data; me.calc_loop_triangles(); n = len(me.loops); idx = np.empty(n, int); me.loops.foreach_get('vertex_index', idx); co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)[idx]
     a = np.empty(n * 2); me.uv_layers['UVMap'].data.foreach_get('uv', a); b = np.zeros(n * 2)
-    if g != 'glow': me.uv_layers['light'].data.foreach_get('uv', b)
-    c = np.empty(n * 4); me.color_attributes['tint'].data.foreach_get('color', c); tri = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get('loops', tri)
+    if g not in ('glow', 'roof'): me.uv_layers['light'].data.foreach_get('uv', b)
+    c = np.empty(n * 4); me.color_attributes['tint'].data.foreach_get('color', c)
+    if g == 'roof': k = np.empty(n * 4); me.color_attributes['baked'].data.foreach_get('color', k); print('hull light', np.percentile(k, (50, 99)).round(2)); c = c * k
+    tri = np.empty(len(me.loop_triangles) * 3, int); me.loop_triangles.foreach_get('loops', tri)
     rows = np.concatenate([np.stack([co[:, 0], co[:, 2], -co[:, 1]], 1), a.reshape(-1, 2), b.reshape(-1, 2), c.reshape(-1, 4)[:, :3]], 1).round(5); u, inv = np.unique(rows, axis=0, return_inverse=True); out[f'{g}_v'] = u.astype(np.float32); out[f'{g}_f'] = inv.ravel()[tri]
 np.savez(f'{W}/ship.npz', **out); print('done', round(time.time() - t0))

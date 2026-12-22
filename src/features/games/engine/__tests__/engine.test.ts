@@ -55,7 +55,7 @@ describe('game manifests and registry', () => {
     assert.throws(() => reg.register(base, 'again'), /duplicate_game:trivia/);
     assert.throws(() => reg.register({ ...base, id: 'x y' }, 'bad'), /invalid_manifest/);
     reg.setEnabled('memory', false);
-    assert.deepEqual(reg.list().map((g) => g.manifest.id), ['trivia', 'word_chain', 'subway', 'racing', 'battleship', 'ludo', 'categories', 'chess', 'backgammon', 'pisti', 'batak', 'vampire', 'sketch', 'pool', 'golf', 'hoops', 'hockey', 'headball', 'korebe', 'bowling', 'colorstorm', 'forbidden']);
+    assert.deepEqual(reg.list().map((g) => g.manifest.id), ['trivia', 'word_chain', 'subway', 'racing', 'battleship', 'ludo', 'categories', 'chess', 'backgammon', 'pisti', 'batak', 'vampire', 'sketch', 'pool', 'golf', 'hoops', 'hockey', 'headball', 'korebe', 'bowling', 'colorstorm', 'forbidden', 'starship']);
     assert.equal(reg.get('memory'), undefined, 'a disabled game is not offered');
     assert.equal(reg.has('memory'), false);
     reg.setEnabled('memory', true);

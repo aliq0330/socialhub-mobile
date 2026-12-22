@@ -102,3 +102,17 @@ export function wayTo(x: number, z: number, gx: number, gz: number): readonly [n
   const l = Math.sqrt(vx * vx + vz * vz);
   return l < 1e-6 ? null : [vx / l, vz / l];
 }
+
+/** Points on the way to a goal, `gap` metres apart: the row of lights on the floor that shows a player where the next job is. */
+export function trail(x: number, z: number, gx: number, gz: number, most: number, gap = 0.7): [number, number][] {
+  const out: [number, number][] = [];
+  let [px, pz] = [x, z];
+  for (let n = 0; n < most; n += 1) {
+    const d = wayTo(px, pz, gx, gz);
+    if (!d) break;
+    px += d[0] * gap;
+    pz += d[1] * gap;
+    out.push([px, pz]);
+  }
+  return out;
+}
