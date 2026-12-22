@@ -24,6 +24,7 @@ export function gameCover(gameId: string, colors: ColorPalette): { color: string
     pool: { color: colors.covers.pool, icon: 'target' },
     golf: { color: colors.covers.golf, icon: 'pin' },
     hockey: { color: colors.covers.hockey, icon: 'disc' },
+    korebe: { color: colors.covers.korebe, icon: 'eye-off' },
     headball: { color: colors.covers.headball, icon: 'football' },
     hoops: { color: colors.covers.hoops, icon: 'flame' },
     nightfall: { color: colors.covers.nightfall, icon: 'shield' },

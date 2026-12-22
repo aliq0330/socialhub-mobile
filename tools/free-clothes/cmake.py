@@ -11,5 +11,5 @@ if __name__ == '__main__':
     with ProcessPoolExecutor(4) as ex:
         for i, (al, msg) in ex.map(one, [i for i, c in enumerate(K) if re.search(pat, c[2])]):
             print(msg)
-            if al is not None: J.append(dict(out=f'g/{K[i][2]}.png', sex=K[i][0], items=[item(f'g/{K[i][2]}')], cams=CAMS['full' if K[i][1]=='full' else K[i][1]], w=300, h=390, clip='Idle_11'))
+            if al is not None: J.append(dict(out=f'g/{K[i][2]}.png', sex=K[i][0], items=[item(f'g/{K[i][2]}')], cams=CAMS['full' if K[i][1]=='full' else K[i][1]], w=300, h=390, clip='Idle'))
     json.dump(J, open('jc.json', 'w'))

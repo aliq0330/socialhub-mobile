@@ -8,13 +8,17 @@ import { useTheme } from '@/core/theme';
 import { Segmented, Text } from '@/shared/components';
 
 import { WHEEL_POP, sliceAngle, slicePath, wheelHit, wheelPoint, type WheelGeometry } from '../engine/emoteWheel';
-import { MOVE_WHEEL, REACTION_WHEEL, getEmote } from '../engine/interactions';
+import { DANCE_WHEEL, MOVE_WHEEL, REACTION_WHEEL, getEmote } from '../engine/interactions';
 
 import { MoveArt, ReactionArt } from './EmoteArt';
 
-type WheelTab = 'emoji' | 'moves';
+type WheelTab = 'emoji' | 'moves' | 'dances';
 
-const itemsOf = (tab: WheelTab): readonly string[] => (tab === 'emoji' ? REACTION_WHEEL : MOVE_WHEEL);
+const PAGES: Readonly<Record<WheelTab, readonly string[]>> = { emoji: REACTION_WHEEL, moves: MOVE_WHEEL, dances: DANCE_WHEEL };
+const TAB_LABEL = { emoji: 'multiplayer.emoteWheel.emojiTab', moves: 'multiplayer.emoteWheel.movesTab', dances: 'multiplayer.emoteWheel.dancesTab' } as const;
+const itemsOf = (tab: WheelTab): readonly string[] => PAGES[tab];
+/** Width of the page switch. */
+const TABS_WIDTH = 272;
 /** The finger has to travel this far from the button before it counts as a slide, not a tap. */
 const DRAG_START_PX = 10;
 const ICON_BOX = 56;
@@ -90,7 +94,7 @@ export function useEmoteWheel(geometry: WheelGeometry, onPick: (emoteId: string)
 export type EmoteWheelState = ReturnType<typeof useEmoteWheel>;
 
 /**
- * The wheel itself: eight slices, the picked name in the middle, the two pages above. Tap or slide on it; the middle closes it. Only the
+ * The wheel itself: eight slices, the picked name in the middle, the three pages above. Tap or slide on it; the middle closes it. Only the
  * wheel and its page switch take touches, so the joystick, the buttons and the camera around it keep working.
  */
 export function EmoteWheel({ wheel, geometry }: { wheel: EmoteWheelState; geometry: WheelGeometry }) {
@@ -129,12 +133,9 @@ export function EmoteWheel({ wheel, geometry }: { wheel: EmoteWheelState; geomet
   if (!wheel.open) return null;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      <View style={{ position: 'absolute', left: centreX - 100, top: tabsTop, width: 200 }}>
+      <View style={{ position: 'absolute', left: centreX - TABS_WIDTH / 2, top: tabsTop, width: TABS_WIDTH }}>
         <Segmented
-          options={[
-            { value: 'emoji' as const, label: t('multiplayer.emoteWheel.emojiTab') },
-            { value: 'moves' as const, label: t('multiplayer.emoteWheel.movesTab') },
-          ]}
+          options={(['emoji', 'moves', 'dances'] as const).map((value) => ({ value, label: t(TAB_LABEL[value]) }))}
           value={wheel.tab}
           onChange={wheel.setTab}
         />
@@ -171,7 +172,7 @@ export function EmoteWheel({ wheel, geometry }: { wheel: EmoteWheelState; geomet
             style={{ position: 'absolute', left: mid - inner + 6, top: mid - inner + 6, width: (inner - 6) * 2, height: (inner - 6) * 2, alignItems: 'center', justifyContent: 'center' }}
           >
             <Text variant="bodyStrong" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: colors.onHud, textAlign: 'center' }}>
-              {highlighted ? getEmote(highlighted)?.label : t(wheel.tab === 'emoji' ? 'multiplayer.emoteWheel.emojiTab' : 'multiplayer.emoteWheel.movesTab')}
+              {highlighted ? getEmote(highlighted)?.label : t(TAB_LABEL[wheel.tab])}
             </Text>
             <Text variant="caption" numberOfLines={2} style={{ color: colors.onHud, opacity: 0.7, textAlign: 'center', fontSize: 10, lineHeight: 13 }}>
               {t(highlighted ? 'multiplayer.emoteWheel.release' : 'multiplayer.emoteWheel.close')}

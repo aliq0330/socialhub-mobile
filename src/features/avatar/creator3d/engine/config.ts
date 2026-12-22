@@ -1,4 +1,4 @@
-import { avatarClip, isAvatarClip } from './animations.ts';
+import { avatarClip, readClip } from './animations.ts';
 import { isClothFor, withoutCovered } from './clothes.ts';
 import { faceLooksEqual, isBrowColor, isEyeColor, isLipColor, normalizeFaceValues } from './face.ts';
 import { isFaceFor } from './faceModels.ts';
@@ -23,7 +23,8 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
   const raw = isRecord(input) ? input : {};
   const sex: Sex = SEXES.includes(raw.sex as Sex) ? (raw.sex as Sex) : 'male';
   const config = createDefaultCreatorConfig(sex, typeof raw.updatedAt === 'string' ? raw.updatedAt : undefined);
-  if (isAvatarClip(raw.animation)) config.animation = raw.animation;
+  const clip = readClip(raw.animation);
+  if (clip) config.animation = clip;
   for (const slot of CLOTH_SLOTS) {
     const id = raw[slot];
     if (isClothFor(id, sex, slot)) config[slot] = id;

@@ -2359,17 +2359,18 @@ var turns = (a) => (Math.round(a / (2 * Math.PI) * TURN) % TURN + TURN) % TURN;
 // src/features/games/kit/arena/referee.ts
 var SPARE_MS = 15e4;
 var AGAIN_MS = 3e4;
-function readResult(raw) {
+function readResult(raw, most = 2, points = 99) {
   const r = raw;
-  if (!r || r.over !== true || !Array.isArray(r.score) || r.score.length !== 2 || !r.score.every((x) => Number.isInteger(x) && x >= 0 && x <= 99)) return null;
-  if (r.won !== 0 && r.won !== 1 && r.won !== -1) return null;
+  if (!r || r.over !== true || !Array.isArray(r.score) || r.score.length < 2 || r.score.length > most || !r.score.every((x) => Number.isInteger(x) && x >= 0 && x <= points)) return null;
+  const seats = r.score.length;
+  if (!Number.isInteger(r.won) || r.won < -1 || r.won >= seats) return null;
   const stats = {};
-  for (const [k, v] of Object.entries(r.stats ?? {}).slice(0, 8)) if (/^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length === 2 && v.every((x) => typeof x === "number" && Number.isFinite(x))) stats[k] = [Number(v[0]), Number(v[1])];
-  return { over: true, score: [r.score[0], r.score[1]], won: r.won, how: r.how === "walkover" ? "walkover" : "played", stats };
+  for (const [k, v] of Object.entries(r.stats ?? {}).slice(0, 8)) if (/^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length === seats && v.every((x) => typeof x === "number" && Number.isFinite(x))) stats[k] = v.map(Number);
+  return { over: true, score: [...r.score], won: r.won, how: r.how === "walkover" ? "walkover" : "played", stats };
 }
 function arenaReferee(id, seconds) {
   const finish4 = (s, result, how) => {
-    const [a, b] = result?.score ?? [0, 0];
+    const [a = 0, b = 0] = result?.score ?? [];
     return { state: { ...s, result, how }, phase: "done", round: 1, scores: { [s.players[0]]: a, [s.players[1]]: b }, event: "MATCH_OVER", deadline: null, done: true };
   };
   return {
@@ -2401,9 +2402,62 @@ function arenaReferee(id, seconds) {
     bot: () => null
   };
 }
+function partyReferee(id, seconds) {
+  const read = (ctx, s) => {
+    const r = readResult(ctx.report, 8, 99999);
+    return r && r.score.length >= s.players.length ? r : null;
+  };
+  const zero = (s) => Object.fromEntries(s.players.map((p) => [p, 0]));
+  const finish4 = (s, result, how) => ({
+    // Who stayed to the end has at least one point: somebody who left has none and ranks behind them.
+    state: { ...s, result, how },
+    phase: "done",
+    round: 1,
+    scores: Object.fromEntries(s.players.map((p, i) => [p, result && !s.gone?.includes(p) ? Math.max(1, result.score[i]) : 0])),
+    event: "MATCH_OVER",
+    deadline: null,
+    done: true
+  });
+  const going = (s, event, deadline) => ({ state: s, phase: "play", round: 1, scores: zero(s), event, deadline });
+  return {
+    id,
+    arena: true,
+    init(players, settings, ctx) {
+      const until = ctx.now + seconds(settings) * 1e3 + SPARE_MS;
+      return going({ players: [...players], begun: ctx.now, result: null, how: null, tries: 0, gone: [], until }, "KICK_OFF", until);
+    },
+    act(s, _actor, a, ctx) {
+      if (a.type !== "report") throw new RuleError("invalid_action");
+      const r = read(ctx, s);
+      if (!r) throw new RuleError("wrong_phase");
+      return finish4(s, r, r.how);
+    },
+    timeout(s, ctx) {
+      const r = read(ctx, s);
+      if (r) return finish4(s, r, r.how);
+      if (s.tries < 6) return going({ ...s, tries: s.tries + 1 }, "WAITING", ctx.now + AGAIN_MS);
+      return finish4(s, null, "lost");
+    },
+    leave(s, actor, ctx) {
+      const r = read(ctx, s);
+      if (r) return finish4(s, r, r.how);
+      const gone = [...s.gone ?? [], actor];
+      const rest = s.players.filter((p) => !gone.includes(p));
+      if (rest.length < 2) {
+        return finish4({ ...s, gone }, { over: true, score: s.players.map(() => 0), won: s.players.indexOf(rest[0] ?? ""), how: "walkover", stats: {} }, "left");
+      }
+      return going({ ...s, gone }, "LEFT", s.until ?? ctx.now + AGAIN_MS);
+    },
+    view: (s) => s,
+    bot: () => null
+  };
+}
 
 // src/features/games/games/headball/engine/engine.ts
 var headballEngine = arenaReferee("headball", (s) => Number(s.length) || 90);
+
+// src/features/games/games/korebe/engine/engine.ts
+var korebeEngine = partyReferee("korebe", (s) => (Number(s.minutes) || 4) * 60);
 
 // src/features/games/games/hockey/engine/engine.ts
 var hockeyEngine = arenaReferee("hockey", (s) => Number(s.length) || 150);
@@ -3902,7 +3956,7 @@ var ludoEngine = {
 };
 
 // src/features/games/games/referees.ts
-var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine];
+var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine];
 var BY_ID2 = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
 var refereeGame = (id) => BY_ID2.get(id) ?? null;
 

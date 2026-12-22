@@ -162,6 +162,15 @@ export default {
       rule3: 'Diski baloncuğa çarptır: dev tokmak, ikinci disk, kalkan ya da roket vuruş son vuranın olur.',
       rule4: 'Disk bir yarıda yedi saniyeden uzun kalırsa öbür tarafa geçer.',
     },
+    korebe: {
+      name: 'Körebe',
+      tagline: 'Gözler bağlı, kulaklar açık',
+      description: 'Osmanlı sarayının salonunda yedi kişilik körebe. Ebe yalnız sesleri duyar; sen yavaşça yaklaş, alkışla, dokun ve kaç.',
+      rule1: 'Ebenin gözleri bağlıdır: kimseyi göremez, çıkan sesleri halka olarak duyar.',
+      rule2: 'Kolu az itersen sessizce yürürsün. Koşmak, atılmak ve tahtada yürümek ses çıkarır; halı ve şadırvan sesi örter.',
+      rule3: 'Alkışlamak, ebeye dokunmak, yanında dolaşmak ve lokum toplamak puan getirir.',
+      rule4: 'Ebe birini yakalayınca kim olduğunu bilmelidir. Bilirse gözler yakalanana bağlanır.',
+    },
     headball: {
       name: 'Kafa Topu',
       tagline: 'Koca kafalar, tek top',

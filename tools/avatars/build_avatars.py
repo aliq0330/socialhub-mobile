@@ -9,6 +9,9 @@ The full-resolution source files are NOT in the repository (it is public, RULES.
 
 Needs: python3.11+, numpy, pillow.
 
+Since 2026-12-22 `clips.glb` comes from `tools/avatars/build_clips.py` (docs/ANIMATIONS.md). This script still writes one from the source files' own
+animations: run `build_clips.py` after it.
+
 What it writes (React Native cannot decode a picture inside a GLB, so pictures are separate files):
   male.glb / female.glb   one skinned mesh + the Meshy "mixamorig" skeleton (52 joints), no pictures, no animations
   <sex>_base.jpg          base colour, 1024 px

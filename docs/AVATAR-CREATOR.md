@@ -18,14 +18,14 @@ The app has exactly two avatars, the owner's Meshy models (`assets/avatars/`, pr
 
 Nothing else is on the site: the old MakeHuman/Ara creator models (sliders, wardrobe, morph targets, expressions), the stylized Meshy
 bodies with their hair/clothes/jewellery, the Rocketbox characters and the character lab screen (`/world/lab`) were deleted, with all
-their animation clips (CMU, Quaternius, SeedeXR, the 20 dances) and tools (`tools/avatar-creator`, `tools/avatar-stylized`,
+their animation clips (CMU, Quaternius, the older SeedeXR set, the 20 dances) and tools (`tools/avatar-creator`, `tools/avatar-stylized`,
 `tools/characters`). They stay in the git history (the last commit that has them is `901af18`).
 
 ## The screen (2026-12-22, the owner's canvas design 1:1)
 `/avatar/creator` is one full-screen studio: the live 3D character stands in front of its own name in huge letters (Anton), over a soft studio light.
 Drag to turn, pinch to zoom, or drag the turning ruler (`TurnDial`); the arrows button shows the whole avatar without panels. A floating bar holds four parts:
 **Karakter** (woman/man cards with their pictures, the name), **Yüz** (the face models, then one setting at a time: rings + ruler, colours), **Kıyafet** (Üst / Alt / Ayakkabı /
-Saç / Kanat, a rail of picture cards, "Yok" too) and **Hareket** (all 13 clips as pose pictures). There is an undo button (30 steps; a drag is one step) and,
+Saç / Kanat, a rail of picture cards, "Yok" too) and **Hareket** (all 32 clips as pose pictures). There is an undo button (30 steps; a drag is one step) and,
 after saving, a "hazır" moment with "Profilimde gör". It closes only with its X; in the required first run it has no X until saved (or "Şimdilik geç" if 3D fails).
 - A new person starts dressed (`FIRST_OUTFIT` in `engine/creatorPanels.ts`); changing the body gives back what that body wore in this visit.
 - Every measure is the canvas' (390x844); `layoutFor`/`mapY` (`engine/studioShot.ts`) stretch only the stage on other phones, the panels keep their size.
@@ -39,7 +39,7 @@ after saving, a "hazır" moment with "Profilimde gör". It closes only with its 
 ## What a person chooses
 The avatar document is `{ schemaVersion: 7, sex, animation?, top?, bottom?, shoes?, hair?, wings?, faceId?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
 `avatars.creator_config` (+ the character name); documents of the old creators read as their sex, so no database migration is needed
-(`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle_11`); the 3D rooms play
+(`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle`); the 3D rooms play
 walk/run/sit/emote clips (`world/rendering/three/roomAvatars.ts`, `clipFor`).
 
 ## Face models (`assets/avatars/faces/`, added 2026-12-22)
@@ -59,18 +59,13 @@ and stored as `faceId`; changing the body gives back the face that body had in t
 - **Not done:** the small round pictures of people in lists still show the generic face of the body (as they do for hair and colours).
 - **How to make one:** `tools/avatars/faces/README.md`. Task ids and licence: `assets/avatars/THIRD_PARTY.md`.
 
-## Animations (`assets/avatars/clips.glb`, 13 clips + the woman's own walk and run)
-Idle_11, Idle_12, Walking, Running, Big_Heart_Gesture, Cheer_with_Both_Hands_1, Scheming_Hand_Rub, Stand_Clap_and_Sit_Down,
-Step_Right_for_Exercise, mage_soell_cast_4, Walk_Backward_with_Grenade_inplace, Sit_and_Drink, Fall1.
-The woman's file only contained Walking and Running; both bodies have the same skeleton, so she plays the man's clips (the hips' height is
-scaled by the ratio of the two rest heights, `runtime/avatarRig.ts`; only rotations and the hips' translation are in the clips, because
-the bone lengths differ). Clips whose hips travel sideways are made in place at build time.
+## Animations (`assets/avatars/clips.glb`, 32 clips since 2026-12-22)
+Idle, Relaxed, Hands_on_hips, Walk, Run, Sit, Sit_clap, Sit_laugh, Wave, Clap, Salute, Bow, Kiss, Laugh, Cry, Celebrate, Victory, Excited, Think, Yawn, Macarena, Twist, Ymca, Salsa, Rumba, Samba, Belly_dance, Hip_hop, Robot, Shuffle, K_pop, Chicken.
+They come from the owner's motion repository and replaced the 13 Meshy clips (`docs/ANIMATIONS.md`: how they are made, how to add one, licence). Each
+body has its own version of every clip where the two differ; `runtime/avatarRig.ts` scales the hips' height to the body.
 
-Room mapping (owner can change it): idle `Idle_11`, walk `Walking`, run `Running`, sit `Sit_and_Drink`, wave `Big_Heart_Gesture`, dance
-`Step_Right_for_Exercise`, clap `Stand_Clap_and_Sit_Down`, laugh `Scheming_Hand_Rub`, celebrate `Cheer_with_Both_Hands_1`, hand on hip `Idle_12`
-(cry and stand play idle). **Open:** `Sit_and_Drink` has the hips at 0.55 of the body height and was not tuned against the seat height
-(`HIP_ABOVE_SEAT` in `ThreeWorldView.tsx`, tuned for the old model); the seated demo player in the Cafe looked right in a screenshot, nothing
-more was measured. `Stand_Clap_and_Sit_Down` and `Fall1` end in a different pose than they start, so their loop jumps.
+In the rooms (`world/rendering/three/roomAvatars.ts`, `clipFor`): walking, running and sitting come from the movement; clapping and laughing also have a seated version;
+every emote and dance of the wheel has its own clip. **Open:** the seated clips were not tuned against every seat of every venue (`HIP_ABOVE_SEAT` in `ThreeWorldView.tsx`).
 
 ## Clothes (`assets/avatars/clothes/`, added 2026-12-16; slots 2026-12-17)
 **Slots (schema 5):** a garment is worn on one slot (top, bottom, shoes, hair) of one body; the avatar wears at most one per slot. The rig

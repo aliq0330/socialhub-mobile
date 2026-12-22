@@ -66,14 +66,15 @@ function Practice({ gameId, min, max, turns }: { gameId: string; min: number; ma
   const insets = useSafeAreaInsets();
   const userId = useCurrentUserId();
   const me = useMemo<Person>(() => ({ id: userId ?? 'me', username: 'me', displayName: t('games.results.you'), avatarUrl: null }), [userId, t]);
-  const [bots, setBots] = useState(Math.min(max, Math.max(min, 4)) - 1);
+  const module = gameRegistry.get(gameId)?.module;
+  const own = module?.practice;
+  const [bots, setBots] = useState(own?.opponents ?? Math.min(max, Math.max(min, 4)) - 1);
   const [level, setLevel] = useState<BotLevel>('medium');
   const [clock, setClock] = useState(true);
   const [settings, setSettings] = useState<Record<string, string | number>>(() => defaultSettings(gameId));
   const [setup, setSetup] = useState<LocalSetup | null>(null);
   const [finale, setFinale] = useState(false);
   const { snapshot, offset, act } = useLocalMatch(setup);
-  const module = gameRegistry.get(gameId)?.module;
   const texts = gameTexts(gameId);
   const running = snapshot?.room.status === 'in_progress';
 
@@ -126,7 +127,8 @@ function Practice({ gameId, min, max, turns }: { gameId: string; min: number; ma
     );
   }
 
-  const counts = Array.from({ length: Math.min(MOST, max - 1) - Math.max(2, min) + 2 }, (_, i) => Math.max(2, min) - 1 + i);
+  const least = own?.least ?? Math.max(2, min) - 1;
+  const counts = Array.from({ length: Math.min(MOST, max - 1) - least + 1 }, (_, i) => least + i);
   return (
     <View style={styles.root}>
       <View style={[styles.top, { paddingTop: insets.top }]}><NavBar title={t('arcade.kit.practice')} onBack={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.games))} /></View>
@@ -144,7 +146,7 @@ function Practice({ gameId, min, max, turns }: { gameId: string; min: number; ma
         </View>
         <Card>
           <View style={{ gap: 16 }}>
-            <SettingsForm gameId={gameId} value={settings} onChange={setSettings} />
+            <SettingsForm gameId={gameId} value={settings} onChange={setSettings} without={own?.without} />
             {turns ? (
               <View style={styles.row}>
                 <View style={styles.grow}>

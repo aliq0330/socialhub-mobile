@@ -34,6 +34,8 @@ export interface AvatarRig {
   readonly root: THREE.Group;
   /** Plays a clip by name (a name of `AVATAR_CLIPS`); an unknown name is ignored. */
   play(clip: string): void;
+  /** How fast the clip plays (1 = as recorded): keeps walking feet on the floor (`clipPace`). */
+  pace(rate: number): void;
   /** The face settings (eyes, brows, mouth, shape, colours); cheap when they did not change, so it can be called every frame. */
   applyLook(look: FaceLook): void;
   /** Per frame: the animation. */
@@ -60,6 +62,35 @@ function bytesOnce(module: FileRef): Promise<ArrayBuffer> {
     p.catch(() => sharedBytes.delete(module));
   }
   return p;
+}
+
+/** The clips of a body, read once for the whole app: every avatar on the screen plays the same ones. */
+const sharedClips = new Map<Sex, Promise<ReadonlyMap<string, THREE.AnimationClip>>>();
+function clipsOnce(sex: Sex, hipsY: number): Promise<ReadonlyMap<string, THREE.AnimationClip>> {
+  let p = sharedClips.get(sex);
+  if (!p) {
+    p = bytesOnce(CLIPS_FILE).then(parseGlb).then((gltf) => clipsFor(sex, gltf, hipsY));
+    sharedClips.set(sex, p);
+    p.catch(() => sharedClips.delete(sex));
+  }
+  return p;
+}
+
+/** Both bodies play the shared set; the woman's own standing, walking and running ("<name>.f") replace the shared ones for her. The clips were made on the man's skeleton: the hips' height follows the body (ratio of the two rest heights). */
+function clipsFor(sex: Sex, gltf: Awaited<ReturnType<typeof parseGlb>>, hipsY: number): ReadonlyMap<string, THREE.AnimationClip> {
+  const from = findHips(gltf.scene);
+  const ratio = from && from.position.y > 0 && hipsY > 0 ? hipsY / from.position.y : 1;
+  const clips = new Map<string, THREE.AnimationClip>();
+  for (const own of [false, true]) {
+    for (const c of gltf.animations) {
+      if (c.name.endsWith('.f') !== own || (own && sex !== 'female')) continue;
+      const clip = c.clone();
+      clip.name = own ? c.name.slice(0, -2) : c.name;
+      if (!own && ratio !== 1) for (const t of clip.tracks) if (/Hips\.position$/.test(t.name)) t.values = t.values.map((v) => v * ratio);
+      clips.set(clip.name, clip);
+    }
+  }
+  return clips;
 }
 
 const tmp = new THREE.Vector3();
@@ -144,9 +175,9 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   const started = Date.now();
   reportStage('rig:files');
   const files = AVATAR_FILES[sex];
-  const [bodyGltf, clipsGltf, base, normal, mr, faceFiles, wingFiles, ...garmentFiles] = await Promise.all([
+  const [bodyGltf, , base, normal, mr, faceFiles, wingFiles, ...garmentFiles] = await Promise.all([
     bytesOnce(files.body).then(parseGlb),
-    bytesOnce(CLIPS_FILE).then(parseGlb),
+    bytesOnce(CLIPS_FILE),
     loadTexture(files.base, true),
     loadTexture(files.normal, false),
     loadTexture(files.mr, false),
@@ -276,8 +307,7 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
     return n;
   })();
 
-  // ---- clips. The man's clips are the shared set; the woman's own walking and running ("<name>.f") replace his for her. The
-  // clips were recorded on the man's skeleton: the hips' height follows the body (ratio of the two rest heights).
+  // ---- clips
   const hips = findHips(model);
   let headBone: THREE.Object3D | null = null;
   model.traverse((n) => {
@@ -285,19 +315,7 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
   });
   const lm = FACE_LANDMARKS[sex];
   const eyeAboveHead = (lm.head.eyeY - lm.head.jointY) * scale;
-  const clipsHips = findHips(clipsGltf.scene);
-  const ratio = hips && clipsHips && clipsHips.position.y > 0 ? hips.position.y / clipsHips.position.y : 1;
-  const clips = new Map<string, THREE.AnimationClip>();
-  for (const c of clipsGltf.animations) {
-    const own = c.name.endsWith('.f');
-    if (own && sex !== 'female') continue;
-    const clip = c.clone();
-    clip.name = own ? c.name.slice(0, -2) : c.name;
-    if (!own && ratio !== 1) {
-      for (const t of clip.tracks) if (/Hips\.position$/.test(t.name)) t.values = t.values.map((v) => v * ratio);
-    }
-    clips.set(clip.name, clip);
-  }
+  const clips = await clipsOnce(sex, hips?.position.y ?? 0);
 
   const mixer = new THREE.AnimationMixer(root);
   let action: THREE.AnimationAction | null = null;
@@ -313,12 +331,16 @@ export async function createAvatarRig(sex: Sex, worn: readonly ClothId[] = [], l
       if (!c) return;
       const next = mixer.clipAction(c);
       next.reset();
+      next.timeScale = 1;
       next.setLoop(THREE.LoopRepeat, Infinity);
       next.play();
       if (action) action.crossFadeTo(next, 0.3, false);
       action = next;
       currentClip = clip;
       wings?.setMotion(wingMotionFor(clip));
+    },
+    pace(rate) {
+      if (action) action.timeScale = rate;
     },
     applyLook(next) {
       for (const f of faces) f.apply(next);

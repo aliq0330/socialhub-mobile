@@ -56,7 +56,7 @@ async function avatar(sex: 'female'|'male', garment: string, clip: string, time:
     camera.position.set(o.cam[0], o.cam[1], o.cam[2]); camera.lookAt(o.at[0], o.at[1], o.at[2]);
   }
   for (const p of o.people ?? []) {
-    const a = await avatar(p.sex, p.sex === 'female' ? (p.g ?? 'female_top_navy_puffer_coat') : 'male_sweater_taupe_knit', p.clip ?? 'Idle_11', p.t ?? 1);
+    const a = await avatar(p.sex, p.sex === 'female' ? (p.g ?? 'female_top_navy_puffer_coat') : 'male_sweater_taupe_knit', p.clip ?? 'Idle', p.t ?? 1);
     a.position.set(p.x, p.y ?? 0, o.venue ? -p.z : p.z); a.rotation.y = p.rot ?? 0; scene.add(a);
   }
   renderer.render(scene, camera);

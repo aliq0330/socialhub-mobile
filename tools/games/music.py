@@ -396,11 +396,69 @@ def headball():
     return s.finish(0.26, 1.2, 12500)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball)}
+def ney(n, d, v=1.0):
+    """A reed flute: a soft tone wrapped in breath, the pitch arrives from a little below."""
+    f = hz(n)
+    L = d + 0.18
+    t = t_(L)
+    ph = 2 * np.pi * np.cumsum(f * (1 - 0.018 * np.exp(-t * 22) + 0.005 * np.sin(2 * np.pi * 5.1 * t) * np.minimum(1, t / 0.5))) / SR
+    out = np.sin(ph) + 0.42 * np.sin(2 * ph + .4) + 0.2 * np.sin(3 * ph) + 0.07 * np.sin(4 * ph)
+    air = bandpass(noise(L)[:len(t)], f * 0.9, f * 3.2) * (0.35 + 0.9 * np.exp(-t * 14))
+    return (out * 0.8 + air * 0.55) * adsr(len(t), 0.07, 0.12, 0.85, 0.2) * v * 0.34
+
+
+def zil(v=1.0):
+    """Finger cymbals."""
+    t = t_(0.9)
+    return sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * k) for f, a, k in ((3120, 1, 6), (4730, .6, 8), (7210, .4, 12))) * v * 0.16
+
+
+def korebe():
+    """An afternoon in the palace: a light nine-eight (2+2+2+3) in nikriz on G for kanun, oud and ney, bendir and finger cymbals. 28 bars."""
+    s = Track(204, 28, 9)
+    low = {'G': ('G2', 'D3'), 'Cm': ('C3', 'G2'), 'D': ('D3', 'A2'), 'Bb': ('Bb2', 'F3'), 'F': ('F2', 'C3')}
+    tri = {'G': ['G4', 'Bb4', 'D5'], 'Cm': ['A4', 'C#5', 'E5'], 'D': ['A4', 'D5', 'F5'], 'Bb': ['Bb4', 'D5', 'F5'], 'F': ['A4', 'C5', 'F5']}
+    prog = ['G', 'G', 'Cm', 'G', 'D', 'Bb', 'Cm', 'G'] * 2 + ['Bb', 'F', 'D', 'G', 'Bb', 'F', 'Cm', 'G'] + ['G', 'G', 'D', 'G']
+    for i, c in enumerate(prog):
+        at = i * 9
+        a, b = low[c] if c != 'Cm' else ('A2', 'E3')
+        s.add(pluck(a, 0.5, 0.95, 0.3), at, 0.72, -0.1, 0.25)
+        s.add(pluck(b, 0.4, 0.7, 0.3), at + 4, 0.6, -0.1, 0.25)
+        s.add(pluck(a, 0.4, 0.75, 0.3), at + 6, 0.6, -0.1, 0.25)
+        x, y, z = tri[c]
+        for e, n in zip((1, 2, 3, 5, 7, 8), (x, y, z, y, z, x)):
+            s.add(pluck(midi(n) + 12, 0.12, 0.5 + 0.12 * (e == 2), 0.95), at + e, 0.3, 0.45, 0.45)
+        if i >= 8:
+            for n, p in ((x, -.45), (z, .45)):
+                s.add(pad(midi(n) - 12, 9 * s.beat, 0.7, 900), at, 0.5, p, 0.55)
+        s.add(dum(0.9), at, 0.5, 0, 0.25)
+        s.add(dum(0.6), at + 4, 0.42, 0, 0.25)
+        s.add(dum(0.75), at + 6, 0.45, 0, 0.25)
+        for e, v in ((2, .7), (3, .35), (5, .4), (7, .45), (8, .7)):
+            s.add(tek(v), at + e, 0.34, 0.2, 0.25)
+        if i % 2 == 1:
+            s.add(zil(0.9), at + 6, 0.5, -0.4, 0.5)
+            s.add(zil(0.6), at + 8, 0.45, -0.4, 0.5)
+        if i >= 16:
+            s.beatline(shaker, 'xoxoxoxoo', 1, at, gain=0.3, pan=0.5)
+    A = 'D5:2 C#5:1 D5:1 E5:1 D5:1 C#5:1 Bb4:2 A4:1 Bb4:1 C#5:2 Bb4:2 A4:1 G4:2 A4:2 C#5:1 E5:1 D5:1 C#5:1 Bb4:1 A4:2 Bb4:2 A4:1 Bb4:1 G4:3 -:2 '
+    B = 'D5:1 E5:1 F5:2 E5:1 D5:1 F5:1 E5:1 D5:1 F5:2 D5:1 C5:1 Bb4:2 C5:1 D5:2 E5:2 C#5:1 D5:1 E5:1 D5:1 C#5:1 Bb4:1 A4:1 Bb4:1 G4:1 A4:1 G4:4 -:2 '
+    s.line(pluck, A + B, 0, 0.78, -0.15, 0.4, bright=0.6)
+    s.line(ney, 'D5:6 -:3 G5:4 F5:2 E5:3 E5:4 C#5:2 A4:3 G4:7 -:2 '.replace(' ', ' '), 72, 0.55, 0.12, 0.7)
+    s.line(ney, B, 108, 0.62, 0.12, 0.65)
+    s.line(pluck, A + B, 72, 0.5, -0.25, 0.4, bright=0.6)
+    C = 'F5:2 G5:1 F5:1 D5:2 Bb4:3 C5:2 D5:1 C5:1 A4:2 F4:3 A4:1 D5:1 F5:2 E5:1 D5:1 E5:1 F5:1 E5:1 D5:6 -:3 F5:2 G5:1 A5:1 Bb5:2 A5:1 G5:1 F5:1 A5:2 G5:1 F5:1 C5:2 F5:3 E5:1 D5:1 C#5:2 E5:2 D5:1 C#5:1 A4:1 G4:7 -:2 '
+    s.line(ney, C, 144, 0.68, 0.1, 0.7)
+    s.line(lambda n, d, v: pluck(midi(n) + 12, d, v, 0.9), C, 144, 0.3, 0.35, 0.5)
+    s.line(pluck, 'D5:1 C#5:1 D5:1 E5:1 D5:2 Bb4:3 A4:1 Bb4:1 C#5:1 Bb4:1 A4:2 G4:3 A4:1 D5:1 F5:1 E5:1 D5:1 C5:1 Bb4:1 A4:2 G4:4 D4:2 G4:3', 216, 0.75, -0.15, 0.45, bright=0.6)
+    return s.finish(0.42, 2.0, 9500)
+
+
+PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
     for name in sys.argv[1:] or PIECES:
         x = PIECES[name]()
-        save(x, OUT / f'{name}.m4a')
+        save(x, OUT / f'{name}.m4a', '96k' if x.shape[1] < 70 * SR else '92k')  # a long piece stays under 900 KB, too
         print(name, f'{x.shape[1] / SR:.1f} s', f'{(OUT / f"{name}.m4a").stat().st_size // 1024} KB')

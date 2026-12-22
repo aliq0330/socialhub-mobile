@@ -1,4 +1,4 @@
-import { AVATAR_HEIGHT_CM, IDLE_CLIP, createDefaultCreatorConfig, type AvatarCreatorConfig } from '../../../avatar/public.ts';
+import { AVATAR_HEIGHT_CM, IDLE_CLIP, createDefaultCreatorConfig, type AvatarClipId, type AvatarCreatorConfig } from '../../../avatar/public.ts';
 import type { MovementState, PlayerAnimation } from '../../engine/types.ts';
 
 /**
@@ -6,21 +6,31 @@ import type { MovementState, PlayerAnimation } from '../../engine/types.ts';
  * state plays, the default avatar of someone without one, and the colours of the light stand-in used far away or while loading.
  */
 
-/** Emotes that have their own clip in the avatar animation file (`assets/avatars/clips.glb`); the rest play the plain idle. Clip names are file data. */
-const EMOTE_CLIP: Readonly<Partial<Record<PlayerAnimation, string>>> = {
-  wave: 'Big_Heart_Gesture',
-  dance: 'Step_Right_for_Exercise',
-  clap: 'Stand_Clap_and_Sit_Down',
-  laugh: 'Scheming_Hand_Rub',
-  celebrate: 'Cheer_with_Both_Hands_1',
-  handOnHip: 'Idle_12',
-}; // i18n-ignore: clip names inside clips.glb
+/** The avatar clip (`assets/avatars/clips.glb`) of each emote; the rest stand. Clip names are file data. */
+const EMOTE_CLIP: Readonly<Partial<Record<PlayerAnimation, AvatarClipId>>> = {
+  wave: 'Wave',
+  dance: 'Hip_hop',
+  clap: 'Clap',
+  laugh: 'Laugh',
+  cry: 'Cry',
+  celebrate: 'Celebrate',
+  handOnHip: 'Hands_on_hips',
+  salute: 'Salute',
+  kiss: 'Kiss',
+  macarena: 'Macarena',
+  twist: 'Twist',
+  salsa: 'Salsa',
+  robot: 'Robot',
+  samba: 'Samba',
+  belly: 'Belly_dance',
+  shuffle: 'Shuffle',
+};
 
-/** Clip (a name inside `clips.glb`) for a player's movement and current emote. Movement wins over an emote. */
-export function clipFor(movement: MovementState, animation: PlayerAnimation): string {
-  if (movement === 'sit') return 'Sit_and_Drink'; // i18n-ignore: clip name
-  if (movement === 'run') return 'Running'; // i18n-ignore: clip name
-  if (movement === 'walk') return 'Walking'; // i18n-ignore: clip name
+/** Clip (a name inside `clips.glb`) for a player's movement and current emote. Walking wins over an emote; who sits claps and laughs sitting. */
+export function clipFor(movement: MovementState, animation: PlayerAnimation): AvatarClipId {
+  if (movement === 'sit') return animation === 'clap' ? 'Sit_clap' : animation === 'laugh' ? 'Sit_laugh' : 'Sit';
+  if (movement === 'run') return 'Run';
+  if (movement === 'walk') return 'Walk';
   return EMOTE_CLIP[animation] ?? IDLE_CLIP;
 }
 

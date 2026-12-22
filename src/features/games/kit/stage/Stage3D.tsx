@@ -1,5 +1,5 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
+import { memo, useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import * as THREE from 'three';
@@ -11,7 +11,10 @@ import { Button, Spinner, Text } from '@/shared/components';
 
 import { frameGap, nextScale, startScale, surfaceOf, type GameOptions } from '../options';
 
+import { bufferOf, pictureCost } from './frameCost';
 import type { OrbitCamera } from './orbit';
+import { fitScale, LEAST_FIT } from './pace';
+import { showingAll } from './warm';
 
 /** What a game's 3D scene gives the stage. The stage owns the graphics context, the frame loop, the touches and the picture quality. */
 export interface StageScene {
@@ -27,6 +30,8 @@ export interface StageScene {
   tap?(at: THREE.Vector2): void;
   /** One finger drags something of the game (a cue, a ball) instead of the camera: return true from `start` to take it. */
   grab?: { start(at: THREE.Vector2): boolean; move(at: THREE.Vector2): void; end(at: THREE.Vector2, velocity: { x: number; y: number }): void };
+  /** This phone cannot carry the whole picture: leave out what is only beautiful (mirrors, beams of light). Asked for at most once. */
+  lighten?(): void;
   dispose(): void;
 }
 
@@ -41,6 +46,11 @@ interface Props {
   /** Called once the first picture can be drawn. */
   onReady?: (scene: StageScene) => void;
   ref?: Ref<StageHandle>;
+  /**
+   * The scene never stands still (Körebe): no fourfold smoothing, every shader and picture made ready and the phone measured behind the loading
+   * screen, so that nothing has to be made while playing (RULES.md J.14).
+   */
+  lively?: boolean;
   /** For screen readers: what is to be seen. */
   label: string;
 }
@@ -49,7 +59,7 @@ interface Props {
  * The 3D view of a table game. Draws only while something moves (a still table costs nothing), at most as often as the player's limit, and with
  * the resolution their phone can keep up with: `auto` measures and steps down by itself.
  */
-export function Stage3D({ build, options, onReady, ref, label }: Props) {
+export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, label, lively = false }: Props) {
   const t = useT();
   const { colors } = useTheme();
   const [error, setError] = useState<string | null>(null);
@@ -63,8 +73,8 @@ export function Stage3D({ build, options, onReady, ref, label }: Props) {
   const frame = useRef<number | null>(null);
   const last = useRef(0);
   const meter = useRef({ since: 0, frames: 0, slow: 0 });
-  const live = useRef({ options, size, onReady, scale });
-  live.current = { options, size, onReady, scale };
+  const live = useRef({ options, size, onReady, scale, lively });
+  live.current = { options, size, onReady, scale, lively };
   const buffer = useRef('');
 
   // Another quality chosen in the settings: start from its own scale again.
@@ -86,9 +96,7 @@ export function Stage3D({ build, options, onReady, ref, label }: Props) {
     try {
       const { gl, renderer, stage } = h;
       const s = live.current.size;
-      // On a phone the surface changes with the view, but `drawingBufferWidth` keeps its first value for good.
-      const native = Platform.OS === 'web' || !s ? null : surfaceOf(s, live.current.scale, PixelRatio.get());
-      const [bufferW, bufferH] = [native?.pixelW ?? gl.drawingBufferWidth, native?.pixelH ?? gl.drawingBufferHeight];
+      const { w: bufferW, h: bufferH } = bufferOf(gl, s, live.current.scale);
       const key = `${bufferW}x${bufferH}`;
       if (key !== buffer.current && s) {
         buffer.current = key;
@@ -120,6 +128,7 @@ export function Stage3D({ build, options, onReady, ref, label }: Props) {
       m.slow = next === null ? 0 : m.slow + 1;
       if (next !== null && m.slow >= 2) {
         m.slow = 0;
+        if (next <= LEAST_FIT) h.stage.lighten?.();
         setScale(next);
       }
     }
@@ -168,6 +177,20 @@ export function Stage3D({ build, options, onReady, ref, label }: Props) {
         const low = live.current.options.quality === 'low';
         const stage = await build(renderer, { reflections: !low, detail: low ? 0.6 : 1 });
         if (!alive.current) { stage.dispose(); renderer.dispose(); return; }
+        if (live.current.lively) {
+          const s = live.current.size;
+          const b = bufferOf(gl, s, live.current.scale);
+          renderer.setSize(b.w, b.h, false);
+          stage.camera.aspect = b.w / Math.max(1, b.h);
+          stage.camera.updateProjectionMatrix();
+          stage.update(1 / 60);
+          const draw = () => { renderer.render(stage.scene, stage.camera); gl.endFrameEXP(); };
+          showingAll(stage.scene, draw);
+          const ms = live.current.options.quality === 'auto' ? pictureCost(gl, draw) : null;
+          const share = ms === null ? 1 : fitScale(ms);
+          if (share <= LEAST_FIT) stage.lighten?.();
+          if (share < 1) setScale((v) => Math.max(0.5, Math.round(v * share * 100) / 100));
+        }
         held.current = { gl, renderer, stage };
         live.current.onReady?.(stage);
         setReady(true);
@@ -242,7 +265,7 @@ export function Stage3D({ build, options, onReady, ref, label }: Props) {
     <GestureHandlerRootView style={styles.fill}>
     <GestureDetector gesture={gesture}>
       <View style={[styles.fill, styles.clip]} onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={label} collapsable={false}>
-        {inner ? <GLView key={attempt} style={inner} onContextCreate={onContextCreate} msaaSamples={options.quality === 'low' ? 0 : Platform.OS === 'ios' ? 4 : 0} /> : null}
+        {inner ? <GLView key={attempt} style={inner} onContextCreate={onContextCreate} msaaSamples={Platform.OS !== 'ios' || options.quality === 'low' ? 0 : !lively ? 4 : options.quality === 'high' ? 2 : 0} /> : null}
         {ready ? null : (
           <View style={[styles.fill, styles.center, { backgroundColor: colors.background }]} pointerEvents="none">
             <Spinner />
@@ -254,7 +277,7 @@ export function Stage3D({ build, options, onReady, ref, label }: Props) {
     </GestureDetector>
     </GestureHandlerRootView>
   );
-}
+});
 
 const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFill },

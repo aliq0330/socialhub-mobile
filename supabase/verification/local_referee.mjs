@@ -169,7 +169,13 @@ for (const g of games) {
       const claim = { type: 'report', result: { over: true, score: [0, 9], won: 1, how: 'played', stats: {} } };
       check('a report before the end changes nothing', (await referee(players[1], id, claim)).error === 'wrong_phase');
       check('a player cannot move past the arena', (await referee(players[0], id, { type: 'win' })).error === 'invalid_action');
-      arena.set(v0.id, { over: true, score: [5, 2], won: 0, how: 'played', stats: { hits: [7, 8] } });
+      // Games for more than two have a score for every seat, the computers' too.
+      const score = row.max_players > 2 ? [310, 120, 455, 90, 260, 505, 75] : [5, 2];
+      if (row.max_players > 2) {
+        arena.set(v0.id, { over: true, score: score.slice(0, count - 1), won: 0, how: 'played', stats: {} });
+        check('a result with too few seats is not believed', (await referee(players[0], id, claim)).error === 'wrong_phase');
+      }
+      arena.set(v0.id, { over: true, score, won: score.indexOf(Math.max(...score)), how: 'played', stats: { hits: score.map(() => 7) } });
       const both = await Promise.all(players.map((p) => referee(p, id, claim)));
       check('both report at the same time: it is booked once', both.filter((x) => x.ok).length === 1, both.map((x) => x.error));
       moves += 1;
