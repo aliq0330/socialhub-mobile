@@ -6,7 +6,7 @@ import { useT } from '@/core/i18n';
 
 import { FLEET, SIZE, shipCells, type SeaView, type Ship } from '../engine/engine';
 
-import type { SeaPaint } from './art';
+import type { SeaPaint } from '../skins';
 import { Sea } from './Sea';
 import { ShipArt } from './ShipArt';
 

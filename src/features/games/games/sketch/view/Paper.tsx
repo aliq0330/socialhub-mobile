@@ -3,27 +3,18 @@ import { View } from 'react-native';
 import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg';
 
 import { CRAYONS, ERASER, SIDE, WIDTHS, pathOf, type Ink, type Stroke } from './ink';
-
-/** Colour of the sheet and of what is printed on it. */
-export const SHEETS: Readonly<Record<string, { sheet: string; print: string }>> = {
-  white: { sheet: '#FFFFFF', print: '#FFFFFF' },
-  dots: { sheet: '#FFFEFA', print: '#B9B2D9' },
-  grid: { sheet: '#FCFDFF', print: '#A9C6EC' },
-  kraft: { sheet: '#E9D3AE', print: '#B58F5A' },
-};
-
-/** The easel's frame. */
-export const WOOD = '#C98F54';
+import { EASELS, SHEETS } from '../skins';
 
 /** Legs and shelf of the easel, behind the sheet. */
-export const Easel = memo(function Easel({ w, h, size }: { w: number; h: number; size: number }) {
+export const Easel = memo(function Easel({ w, h, size, kind }: { w: number; h: number; size: number; kind: string }) {
+  const e = EASELS[kind] ?? EASELS.oak!;
   const m = w / 2;
   const top = (h - size) / 2;
   return (
     <Svg width={w} height={h} style={{ position: 'absolute' }}>
-      <Path d={`M${m} ${Math.max(4, top - 46)}V${h}`} stroke={WOOD} strokeWidth={13} strokeLinecap="round" />
-      <Path d={`M${m - 14} ${Math.max(8, top - 30)}L${m - size * 0.42} ${h}M${m + 14} ${Math.max(8, top - 30)}L${m + size * 0.42} ${h}`} stroke="#B57A42" strokeWidth={11} strokeLinecap="round" />
-      <Rect x={m - size * 0.47} y={top + size - 2} width={size * 0.94} height={13} rx={5} fill="#A86E39" />
+      <Path d={`M${m} ${Math.max(4, top - 46)}V${h}`} stroke={e.wood} strokeWidth={13} strokeLinecap="round" />
+      <Path d={`M${m - 14} ${Math.max(8, top - 30)}L${m - size * 0.42} ${h}M${m + 14} ${Math.max(8, top - 30)}L${m + size * 0.42} ${h}`} stroke={e.dark} strokeWidth={11} strokeLinecap="round" />
+      <Rect x={m - size * 0.47} y={top + size - 2} width={size * 0.94} height={13} rx={5} fill={e.wood} stroke={e.light} strokeWidth={2} />
     </Svg>
   );
 });
@@ -42,6 +33,9 @@ const Finished = memo(function Finished({ strokes, paper, size }: { strokes: rea
   return <Svg width={size} height={size} viewBox={`0 0 ${SIDE} ${SIDE}`} style={{ position: 'absolute' }}>{strokes.map((s) => <Shape key={s.id} s={s} paper={paper} />)}</Svg>;
 });
 
+const STAR = 'M0 -14L3.9 -4.6L14 -4.4L6 1.9L8.7 11.6L0 6L-8.7 11.6L-6 1.9L-14 -4.4L-3.9 -4.6Z';
+const HEART = 'M0 12C-4 6 -14 1 -14 -6C-14 -13 -4 -14 0 -7C4 -14 14 -13 14 -6C14 1 4 6 0 12Z';
+
 const Print = memo(function Print({ kind, size }: { kind: string; size: number }) {
   const { print } = SHEETS[kind] ?? SHEETS.white!;
   if (kind === 'white' || !SHEETS[kind]) return null;
@@ -49,7 +43,12 @@ const Print = memo(function Print({ kind, size }: { kind: string; size: number }
     <Svg width={size} height={size} viewBox={`0 0 ${SIDE} ${SIDE}`} style={{ position: 'absolute', opacity: 0.45 }}>
       <Defs>
         <Pattern id="sketchPrint" patternUnits="userSpaceOnUse" width={50} height={50}>
-          {kind === 'dots' ? <Circle cx={25} cy={25} r={2.6} fill={print} /> : kind === 'grid' ? <Path d="M0 0H50M0 0V50" stroke={print} strokeWidth={2} /> : <Path d="M4 12l9 3M30 34l12-2M20 44l3 4" stroke={print} strokeWidth={1.6} />}
+          {kind === 'dots' ? <Circle cx={25} cy={25} r={2.6} fill={print} /> : kind === 'grid' ? <Path d="M0 0H50M0 0V50" stroke={print} strokeWidth={2} />
+            : kind === 'stars' ? <><Path d={STAR} fill={print} transform="translate(14 14) scale(0.62)" /><Path d={STAR} fill={print} transform="translate(38 37) scale(0.36)" /></>
+              : kind === 'hearts' ? <><Path d={HEART} fill={print} transform="translate(14 14) scale(0.55)" /><Path d={HEART} fill={print} transform="translate(38 38) scale(0.34)" /></>
+                : kind === 'music' ? <Path d="M0 6H50M0 14H50M0 22H50M0 30H50M0 38H50" stroke={print} strokeWidth={1.4} />
+                  : kind === 'comic' ? <><Circle cx={12} cy={12} r={5} fill={print} /><Circle cx={37} cy={37} r={5} fill={print} /></>
+                    : kind === 'royal' ? <Path d="M25 4L46 25L25 46L4 25ZM25 15L35 25L25 35L15 25Z" stroke={print} strokeWidth={1.8} fill="none" /> : <Path d="M4 12l9 3M30 34l12-2M20 44l3 4" stroke={print} strokeWidth={1.6} />}
         </Pattern>
       </Defs>
       <Rect width={SIDE} height={SIDE} fill="url(#sketchPrint)" />

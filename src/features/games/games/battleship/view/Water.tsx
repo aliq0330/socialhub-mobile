@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-import type { SeaPaint } from './art';
+import type { SeaPaint } from '../skins';
 
 /** Crest lines that repeat every 100 units, so a layer can slide by one period for ever. */
 function crests(rows: number, seed: number): string {

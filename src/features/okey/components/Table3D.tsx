@@ -13,6 +13,7 @@ import { introTime } from '../render3d/intro.ts';
 import { createOkeyScene } from '../render3d/scene.ts';
 import type { FocusRel, OkeyScene, SceneFrame, SceneHits, SceneModel } from '../render3d/scene.ts';
 import { TABLE_ART } from './art.ts';
+import { useOkeySkin } from './skin.ts';
 
 interface Props {
   model: SceneModel;
@@ -135,6 +136,10 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
     glRef.current = null;
   }, []);
 
+  /** Read when the table is built; the scene is not built again in the middle of a game. */
+  const skin = useOkeySkin();
+  const worn = useRef(skin);
+  worn.current = skin;
   const onContextCreate = useCallback((gl: ExpoWebGLRenderingContext) => {
     void (async () => {
       try {
@@ -153,7 +158,7 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
         renderer.setSize(gl.drawingBufferWidth, gl.drawingBufferHeight, false);
         const assets = await loadTableAssets();
         if (!alive.current) return;
-        const scene = createOkeyScene(renderer, assets);
+        const scene = createOkeyScene(renderer, assets, worn.current);
         if (animating.current) { scene.setIntro(0); scene.setMotion(false); }
         sceneRef.current = scene;
         glRef.current = gl;

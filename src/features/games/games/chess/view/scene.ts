@@ -12,6 +12,8 @@ import { sideOf, type Side } from '../engine/board';
 
 import { menOf, playMen, sameBoard, type Man, type Played } from './men';
 
+import { BOARDS, SETS } from '../skins';
+
 /* eslint-disable @typescript-eslint/no-require-imports */
 const MODEL = require('../../../../../../assets/games/chess/chess.glb') as number;
 const PIECES = {
@@ -20,15 +22,6 @@ const PIECES = {
 };
 const MARBLE = { map: require('../../../../../../assets/games/chess/board.jpg') as number, normal: require('../../../../../../assets/games/chess/board_n.jpg') as number };
 
-const BOARDS: Readonly<Record<string, { light: string; dark: string; frame: string }>> = {
-  wood: { light: '#E9C99A', dark: '#8A5230', frame: '#A9683C' },
-  green: { light: '#EEEBD2', dark: '#5E8A55', frame: '#7A5236' },
-};
-const SETS: Readonly<Record<string, { w: THREE.MeshStandardMaterialParameters; b: THREE.MeshStandardMaterialParameters } | null>> = {
-  classic: null,
-  ivory: { w: { color: '#F7E9CC', roughness: 0.3 }, b: { color: '#7A1F1B', roughness: 0.3 } },
-  metal: { w: { color: '#F2D58C', metalness: 1, roughness: 0.26 }, b: { color: '#7D8794', metalness: 1, roughness: 0.3 } },
-};
 const KINDS = ['p', 'n', 'b', 'r', 'q', 'k'] as const;
 /** Height of each piece (squares), for the finger and the shadow. */
 const HIGH: Readonly<Record<string, number>> = { p: 0.93, n: 1.3, b: 1.48, r: 1.05, q: 1.57, k: 1.64 };

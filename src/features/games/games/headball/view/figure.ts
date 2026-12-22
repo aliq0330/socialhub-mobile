@@ -2,10 +2,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 import { BODY, HEAD, KICK, NECK, headSize, type Man } from '../engine/sim';
+import { HAIR, SHIRT, SKIN } from '../skins';
 
-/** The two players: mostly head, made here in code (they have nothing to do with the app's avatars). */
-export const SKIN: Readonly<Record<string, string>> = { light: '#F6CBA6', tan: '#E0A273', brown: '#A9693F', dark: '#6E4128' };
-export const SHIRT: Readonly<Record<string, string>> = { red: '#E3262F', yellow: '#FFD21F', green: '#17A85B', purple: '#7A3FE0', stripes: '#F4F4F4', blue: '#1F6BFF' };
 export const RIVAL_SHIRT = 'blue';
 export interface Outfit { head: string; skin: string; shirt: string }
 
@@ -13,9 +11,8 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number) {
   const root = new THREE.Group();
   const segs = detail < 1 ? 20 : 32;
   const skin = new THREE.MeshStandardMaterial({ color: SKIN[look.skin] ?? SKIN.tan!, roughness: 0.6, envMapIntensity: 0.5 });
-  const HAIR: Readonly<Record<string, string>> = { short: '#4A2A17', mohawk: '#FF5A1F', curly: '#241812', beard: '#7A3E1C', cap: '#3B2417', ponytail: '#E9B44C' };
   const hair = new THREE.MeshStandardMaterial({ color: HAIR[look.head] ?? HAIR.short!, roughness: 0.85, envMapIntensity: 0.3 });
-  const cloth = new THREE.MeshStandardMaterial({ color: SHIRT[look.shirt] ?? SHIRT.red!, roughness: 0.75, envMapIntensity: 0.4 });
+  const cloth = new THREE.MeshStandardMaterial({ color: SHIRT[look.shirt] ?? SHIRT.red!, roughness: look.shirt === 'gold' ? 0.28 : 0.75, metalness: look.shirt === 'gold' ? 0.75 : 0, envMapIntensity: look.shirt === 'gold' ? 1 : 0.4 });
   const dark = new THREE.MeshStandardMaterial({ color: '#1C1C28', roughness: 0.6 });
   const white = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.3, envMapIntensity: 0.6 });
   const black = new THREE.MeshStandardMaterial({ color: '#11131C', roughness: 0.15, envMapIntensity: 1 });
@@ -99,6 +96,46 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number) {
     const band = add(new THREE.TorusGeometry(0.09, 0.035, 8, 18), cloth, -0.5, 0.32, 0, face);
     band.rotation.y = Math.PI / 2;
     for (let i = 0; i < 5; i += 1) add(new THREE.SphereGeometry(0.15 - i * 0.02, 12, 10), hair, -0.6 - i * 0.07, 0.3 - i * i * 0.035 - i * 0.05, 0, face);
+  } else if (look.head === 'party') {
+    cap(1.35);
+    const hat = add(new THREE.ConeGeometry(0.3, 0.68, 24), cloth, -0.08, R * 1.28, 0, face);
+    hat.rotation.z = 0.16;
+    for (let i = 0; i < 3; i += 1) { const ring = add(new THREE.TorusGeometry(0.27 - i * 0.085, 0.022, 6, 24).rotateX(Math.PI / 2), white, -0.03 - i * 0.03, R * 1.02 + i * 0.19, 0, face); ring.rotation.z = 0.16; }
+    add(new THREE.SphereGeometry(0.085, 14, 10), white, -0.14, R * 1.28 + 0.36, 0, face);
+  } else if (look.head === 'bunny') {
+    cap(1.3);
+    const inner = new THREE.MeshStandardMaterial({ color: '#FFB3C8', roughness: 0.7 });
+    for (const s of [1, -1]) { const ear = add(new THREE.CapsuleGeometry(0.1, 0.46, 6, 14), white, -0.1, R * 1.42, s * 0.2, face); ear.rotation.x = s * 0.16; ear.scale.x = 0.6; const pink = add(new THREE.CapsuleGeometry(0.055, 0.36, 5, 12), inner, -0.045, R * 1.42, s * 0.2, face); pink.rotation.x = s * 0.16; pink.scale.x = 0.5; }
+    const band = add(new THREE.TorusGeometry(R * 1.03, 0.045, 8, 36, Math.PI), cloth, -0.08, 0.04, 0, face);
+    band.rotation.y = Math.PI / 2;
+  } else if (look.head === 'viking') {
+    const iron = new THREE.MeshStandardMaterial({ color: '#AAB4C2', metalness: 0.9, roughness: 0.32 });
+    const horn = new THREE.MeshStandardMaterial({ color: '#F6EBD2', roughness: 0.45 });
+    cap(1.3, 1.07, iron);
+    const rim = add(new THREE.TorusGeometry(R * 1.05, 0.055, 8, 40).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#D9A441', metalness: 0.95, roughness: 0.28 }), -0.05, 0.17, 0, face);
+    rim.rotation.z = 0.32;
+    rim.scale.set(0.97, 1, 0.93);
+    for (const s of [1, -1]) for (let i = 0; i < 4; i += 1) add(new THREE.SphereGeometry(0.12 - i * 0.024, 12, 10), horn, -0.12, 0.34 + i * i * 0.05 + i * 0.05, s * (R * 0.95 + 0.06 + i * 0.075), face);
+    add(new THREE.SphereGeometry(R * 1.02, segs, 12, 0, Math.PI * 2, Math.PI * 0.68, Math.PI * 0.32), hair, 0.02, -0.02, 0, face).rotation.z = 0.28;
+  } else if (look.head === 'robot') {
+    const steel = new THREE.MeshStandardMaterial({ color: '#8FA3B8', metalness: 0.85, roughness: 0.3 });
+    const lamp = new THREE.MeshStandardMaterial({ color: '#35F0FF', emissive: '#1FC8E8', emissiveIntensity: 1.1, roughness: 0.3 });
+    cap(1.35, 1.06, steel);
+    for (const s of [1, -1]) add(new THREE.CylinderGeometry(0.15, 0.15, 0.09, 20).rotateX(Math.PI / 2), steel, 0, 0.02, s * R * 0.98, face);
+    add(new THREE.CylinderGeometry(0.02, 0.02, 0.3, 8), steel, -0.08, R * 1.16, 0, face);
+    add(new THREE.SphereGeometry(0.075, 14, 10), lamp, -0.08, R * 1.16 + 0.19, 0, face);
+    const line = add(new THREE.TorusGeometry(R * 1.075, 0.022, 6, 36, Math.PI), lamp, -0.05, 0.05, 0, face);
+    line.rotation.y = Math.PI / 2;
+  } else if (look.head === 'crown') {
+    cap(1.42);
+    const gold = new THREE.MeshStandardMaterial({ color: '#FFC93A', metalness: 1, roughness: 0.2, envMapIntensity: 1.2 });
+    const gem = new THREE.MeshStandardMaterial({ color: '#E0184A', roughness: 0.12, emissive: '#5A0418' });
+    const crown = new THREE.Group();
+    crown.position.set(-0.08, R * 0.92, 0);
+    crown.rotation.z = 0.14;
+    face.add(crown);
+    add(new THREE.CylinderGeometry(0.36, 0.33, 0.16, 28, 1, true), Object.assign(gold.clone(), { side: THREE.DoubleSide }), 0, 0, 0, crown);
+    for (let i = 0; i < 7; i += 1) { const a = (i * Math.PI * 2) / 7; add(new THREE.ConeGeometry(0.075, 0.22, 8), gold, Math.cos(a) * 0.35, 0.18, Math.sin(a) * 0.35, crown); add(new THREE.SphereGeometry(0.04, 10, 8), i % 2 ? white : gem, Math.cos(a) * 0.35, 0.31, Math.sin(a) * 0.35, crown); }
   } else { cap(1.42); for (let i = 0; i < 5; i += 1) { const s = add(new THREE.ConeGeometry(0.11, 0.24, 8), hair, 0.24 - i * 0.05, R * 0.86 + (i % 2) * 0.03, -0.24 + i * 0.12, face); s.rotation.z = -0.9; } }
 
   // Ice, fire and the arrow of the player's own figure.

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 
 import { WEAPON_GLB } from './assetFiles.ts';
+import { FINISHES } from '../skins.ts';
 import { bake } from './baked.ts';
 import { loadGlb, loadPicture } from './loader.ts';
 import { PICTURES } from './assetFiles.ts';
@@ -94,6 +95,17 @@ function material(kind: 'object' | 'hand', rich: boolean): THREE.MeshStandardMat
 }
 
 const cache = new Map<string, Promise<THREE.Group>>();
+
+/** The finish I wear on the weapon in my hands (skins.ts): colours the shared 'hand' materials, from their own colour every time. */
+export function finishWeapon(group: THREE.Object3D, finish: string): void {
+  const k = FINISHES[finish] ?? [1, 1, 1];
+  group.traverse((o) => {
+    const mat = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (!mat?.color) return;
+    const base = (mat.userData.base ??= mat.color.clone()) as THREE.Color;
+    mat.color.setRGB(base.r * k[0], base.g * k[1], base.b * k[2]);
+  });
+}
 
 /** A weapon model with its surface. The group is shared: clone it before adding it to a scene. */
 export function loadWeapon(id: WeaponKey, kind: 'object' | 'hand', rich: boolean): Promise<THREE.Group> {

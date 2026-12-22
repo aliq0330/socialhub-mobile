@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
+import type { BackGlaze } from './skins';
 import { GLAZE, TILE_BACK, motifOf, type Paint } from './tiles';
 
 const FLIP_MS = 260;
@@ -16,11 +17,11 @@ const createStyles = (t: Theme) => ({
   pressed: { opacity: 0.8 },
 });
 
-function Painted({ parts, size }: { parts: readonly Paint[]; size: number }) {
+function Painted({ parts, size, glaze = GLAZE }: { parts: readonly Paint[]; size: number; glaze?: Readonly<Partial<Record<Paint['c'], string>>> }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 48 48" accessibilityElementsHidden importantForAccessibility="no">
       {parts.map((p, i) =>
-        p.w ? <Path key={i} d={p.d} fill="none" stroke={GLAZE[p.c]} strokeWidth={p.w} strokeLinecap="round" strokeLinejoin="round" /> : <Path key={i} d={p.d} fill={GLAZE[p.c]} />,
+        p.w ? <Path key={i} d={p.d} fill="none" stroke={glaze[p.c]} strokeWidth={p.w} strokeLinecap="round" strokeLinejoin="round" /> : <Path key={i} d={p.d} fill={glaze[p.c]} />,
       )}
     </Svg>
   );
@@ -34,11 +35,13 @@ interface TileProps {
   owner: string | null;
   disabled: boolean;
   label: string;
+  /** Colours of the back (store). */
+  back: BackGlaze;
   onPress: () => void;
 }
 
 /** One glazed tile. It narrows to its edge and opens on the other side; with Reduce Motion it just changes. */
-export function Tile({ symbol, size, owner, disabled, label, onPress }: TileProps) {
+export function Tile({ symbol, size, owner, disabled, label, back, onPress }: TileProps) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const reduce = useReducedMotion();
@@ -80,7 +83,7 @@ export function Tile({ symbol, size, owner, disabled, label, onPress }: TileProp
     >
       <Animated.View style={{ transform: [{ scaleX: edge }] }}>
         {shown === null ? (
-          <View style={styles.tile}><Painted parts={TILE_BACK} size={size} /></View>
+          <View style={styles.tile}><Painted parts={TILE_BACK} size={size} glaze={back} /></View>
         ) : (
           <View style={[styles.face, { width: size, height: size }, owner ? { borderColor: owner, borderWidth: 4, backgroundColor: colors.surfaceSecondary } : null]}>
             <Painted parts={motifOf(shown).parts} size={Math.round(size * 0.74)} />

@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useWorn } from '@/features/rewards';
 import { Icon, Text } from '@/shared/components';
 
 import { StageClose } from '../../components/StageClose';
@@ -18,10 +19,9 @@ import type { GameViewProps } from '../types';
 import { Chalkboard } from './Chalkboard';
 import { boardFit, upperWord } from './chain';
 import { precheckWord, wordPoints } from './rules';
+import { CHALKS, MY_CHALKS, SLATES, WOODS } from './skins';
 
-/** The wooden frame and the coloured chalks: artwork of this game (docs/GAME-LOOKS.md), one chalk per seat (at most eight players). */
-const WOOD = { face: '#8A5A33', light: '#B07B4A', dark: '#5C3A1E' } as const;
-const CHALKS = ['#F6F4EA', '#F7D774', '#FFB3C1', '#A9D6F5', '#B9E8A8', '#FFC08A', '#D9C2FF', '#9FE5DA'] as const;
+const WOOD = WOODS.oak!;
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: WOOD.face },
@@ -77,6 +77,9 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
   const { colors, typography } = useTheme();
   const insets = useSafeAreaInsets();
   const v = wordView(session.view);
+  const worn = useWorn('word_chain');
+  const wood = WOODS[worn.wood ?? ''] ?? WOOD;
+  const slate = SLATES[worn.board ?? ''] ?? colors.background;
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [accepted, setAccepted] = useState<number | null>(null);
@@ -85,13 +88,13 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
   const current = session.players.find((p) => p.id === v.current);
   const used = v.words.map((w) => w.w);
   const order = v.order.length > 0 ? v.order : session.players.map((p) => p.id);
-  const chalkOf = (id: string | null): string => (id === null ? colors.textMuted : (CHALKS[Math.max(0, order.indexOf(id)) % CHALKS.length] ?? CHALKS[0]));
+  const chalkOf = (id: string | null): string => (id === null ? colors.textMuted : ((id === me ? MY_CHALKS[worn.chalk ?? ''] : null) ?? CHALKS[Math.max(0, order.indexOf(id)) % CHALKS.length] ?? CHALKS[0]));
   const lives = snapshot.room.settings.lives;
   const totalLives = typeof lives === 'number' ? lives : 0;
   const history = useMemo(
     () => [...v.words].reverse().map((w) => ({ w: w.w, color: chalkOf(w.by) })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [session.version],
+    [session.version, worn.chalk],
   );
 
   const send = async () => {
@@ -120,10 +123,10 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
   const chalkFont = typography.title.fontFamily;
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.root}>
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.root, { backgroundColor: wood.face }]}>
       <View style={[styles.column, { paddingTop: insets.top + 8 }]}>
         <View style={styles.bar}>
-          <StageClose onLeave={onLeave} color={colors.onLobby} background={WOOD.dark} />
+          <StageClose onLeave={onLeave} color={colors.onLobby} background={wood.dark} />
           <View style={styles.titles}>
             <Text variant="heading" style={{ color: colors.onLobby }} numberOfLines={1} accessibilityLiveRegion="polite">{title}</Text>
             <Text variant="caption" style={{ color: colors.onLobby }}>{t('games.word.played', { count: v.played, max: v.maxWords })}</Text>
@@ -131,7 +134,7 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
           <Seconds deadline={session.deadline} offset={offset} />
         </View>
 
-        <View style={styles.board}>
+        <View style={[styles.board, { borderColor: wood.dark, backgroundColor: slate }]}>
           <ScrollView horizontal style={styles.roster} contentContainerStyle={styles.rosterInner} showsHorizontalScrollIndicator={false}>
             {people.map((p) => {
               const left = v.lives[p.id] ?? 0;
@@ -160,7 +163,7 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
           </ScrollView>
         </View>
 
-        <View style={[styles.tray, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+        <View style={[styles.tray, { backgroundColor: wood.face, borderTopColor: wood.light, paddingBottom: Math.max(insets.bottom, 12) }]}>
           {myTurn ? (
             <View style={styles.writeRow}>
               <TextInput
@@ -176,7 +179,7 @@ export function WordChainView({ snapshot, session, me, playing, offset, act, pen
                 submitBehavior="submit"
                 onSubmitEditing={() => void send()}
                 maxLength={24}
-                style={[styles.slate, chalkFont ? { fontFamily: chalkFont } : null]}
+                style={[styles.slate, { backgroundColor: slate, borderColor: wood.dark }, chalkFont ? { fontFamily: chalkFont } : null]}
               />
               <Pressable
                 accessibilityRole="button"

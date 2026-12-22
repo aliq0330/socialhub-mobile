@@ -18,6 +18,7 @@ import {
   smooth,
   road,
 } from '../engine/course.ts';
+import { PLAIN_RIDER, type RiderStyle } from '../skins.ts';
 import { makeRider } from './rider.ts';
 import { makeWorld } from './world.ts';
 import { makeCity } from './architecture.ts';
@@ -53,7 +54,7 @@ export interface SubwayView {
   dispose(): void;
 }
 
-export function createView(renderer: T.WebGLRenderer, width: number, height: number): SubwayView {
+export function createView(renderer: T.WebGLRenderer, width: number, height: number, style: RiderStyle = PLAIN_RIDER): SubwayView {
   renderer.setSize(width, height, false);
   renderer.autoClear = true;
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -71,11 +72,11 @@ export function createView(renderer: T.WebGLRenderer, width: number, height: num
   scene.add(new T.HemisphereLight(0xfff2ea, 0x8096c7, 1.61));
   const world = makeWorld(scene),
     city = makeCity(scene);
-  const player = makeRider(),
+  const player = makeRider(false, style.suit),
     ghost = makeRider(true);
   scene.add(player.root, ghost.root);
   const rivals: ReturnType<typeof makeRider>[] = [];
-  const fx = new Effects(scene);
+  const fx = new Effects(scene, style.jet);
   let game: Run | null = null,
     lastT = -1,
     filtered = V(),

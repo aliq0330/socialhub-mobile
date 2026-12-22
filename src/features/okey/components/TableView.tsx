@@ -22,6 +22,7 @@ import { MELD_OWNER, TABLE_ART, TILE } from './art.ts';
 import { Blink } from './Blink.tsx';
 import { MeldsView } from './MeldsView.tsx';
 import { OkeyTile, TileBack } from './OkeyTile.tsx';
+import { useOkeySkin } from './skin.ts';
 import { RackView } from './RackView.tsx';
 import { SeatPlate } from './SeatPlate.tsx';
 import { ScoreBoard } from './ScoreBoard.tsx';
@@ -64,6 +65,7 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
   const t = useT();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const skin = useOkeySkin();
   const view = state.view;
   const room = state.room;
   const [selected, setSelected] = useState<TileId | null>(null);
@@ -230,11 +232,11 @@ export function TableView({ session, state, onMenu, onChat, onAssist, onSeat }: 
       })}
 
       {/* the felt: two halves with a line between them */}
-      <View style={[abs(L.felt), styles.felt]}>
+      <View style={[abs(L.felt), styles.felt, { backgroundColor: skin.cloth.b }]}>
         <View style={styles.gridV} />
       </View>
       {/* the strip of pairs laid by pair openers: three lanes of 13 rows */}
-      <View style={[abs(L.pairs), styles.felt]}>
+      <View style={[abs(L.pairs), styles.felt, { backgroundColor: skin.cloth.b }]}>
         <MeldsView mode="pairs" melds={view.melds} okey={view.okey} layout={L} onAdd={() => undefined} />
       </View>
       {/* sets and runs: both halves are a 13 x 13 grid, column k = tile number k */}

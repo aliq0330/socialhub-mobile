@@ -15,6 +15,8 @@ import { replayInto } from '../engine/resume';
 import { createTapeRecorder, type RaceTape, type TapeRecorder } from '../engine/tape';
 import { ghostSettings } from '../engine/verify';
 import { loadRacingAssets, type RacingAssets } from '../rendering/assets';
+import { useWorn } from '@/features/rewards';
+import { PLAIN_CAR } from '../skins';
 import { createRacingView, type RacingView } from '../rendering/racingView';
 import { gearbox } from '../audio/mix';
 import { useRacingSound } from '../audio/useRacingSound';
@@ -125,6 +127,10 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
   const scale = QUALITY[level].renderScale * fit * eased;
   const surface = useRef({ size, scale });
   surface.current = { size, scale };
+  // Read when the picture is built; a race is never built again for a skin.
+  const skins = useWorn('racing');
+  const worn = useRef(skins);
+  worn.current = skins;
   const audio = useRacingSound(sound);
   const audioRef = useRef(audio);
   audioRef.current = audio;
@@ -276,7 +282,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
         bufW = buffer.w;
         bufH = buffer.h;
         renderer.setSize(bufW, bufH, false);
-        view = createRacingView(renderer, bufW, bufH, race, PLAYER, using, assets);
+        view = createRacingView(renderer, bufW, bufH, race, PLAYER, using, assets, { ...PLAIN_CAR, ...worn.current });
         view.camera.intro = 1;
         warm();
         if (old) {

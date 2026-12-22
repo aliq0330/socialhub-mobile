@@ -22,7 +22,8 @@ import type { GameViewProps } from '../types';
 
 import { hockeySim, type HockeyState } from './engine/sim';
 import { hockeyKit } from './kit';
-import { EXTRA_COLORS, PAINT, RIVAL, buildHockey, type HockeyScene } from './view/scene';
+import { PAINT } from './skins';
+import { EXTRA_COLORS, RIVAL, buildHockey, type HockeyScene } from './view/scene';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },

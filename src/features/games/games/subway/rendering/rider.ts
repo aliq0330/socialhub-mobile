@@ -3,6 +3,8 @@
 // (+/-.17, .105, 1.19); the underside of the magnetic skate is at the origin.
 import * as THREE from 'three';
 
+import { SUITS } from '../skins.ts';
+
 /*
  * "Lark", the courier on the hoverboard (and her violet afterimage), of the "Subway Game" (MIT, (c) 2026 avenoxai, see docs/SUBWAY-GAME.md).
  * Built procedurally from lofted shapes: no model or texture file. Both rider and ghost share one material each.
@@ -14,15 +16,12 @@ type Vec = THREE.Vector3;
 const V = (x: number, y: number, z: number): Vec => new THREE.Vector3(x, y, z);
 const PI = Math.PI,
   { sin, cos, sqrt } = Math;
-const shell = 0xff5416,
-  ember = 0xe52a08,
-  gold = 0xffae30;
-const white = 0xfff4de,
-  cold = 0xb6c7d4,
+// The suit (skins.ts): changed by `makeRider` before its parts are built.
+let { shell, ember, gold, white, wine } = SUITS.lark!;
+const cold = 0xb6c7d4,
   ink = 0x111321,
   carbon = 0x282d40;
 const steel = 0x596475,
-  wine = 0x92231e,
   glass = 0x0a1827;
 const aqua = [0.4, 3.6, 4.4],
   ice = [3, 5.1, 5.5],
@@ -744,8 +743,8 @@ function scarf(root: THREE.Object3D, ghost: boolean) {
             : i > segments - 4
               ? shell
               : a
-                ? 0xf52b08
-                : 0xff4210;
+                ? ember
+                : shell;
       colors.push(...rgb(c), ...rgb(c));
       if (i < segments) indices.push(j, j + 1, j + 2, j + 2, j + 1, j + 3);
     }
@@ -809,7 +808,8 @@ export interface Rider {
   /** time (s), signed carve -1..1, airtime 0..1, compression 0..1, signed flair. */
   pose(time: number, steer?: number, air?: number, tuck?: number, style?: number): void;
 }
-export function makeRider(ghost = false): Rider {
+export function makeRider(ghost = false, suit = 'lark'): Rider {
+  ({ shell, ember, gold, white, wine } = (ghost ? undefined : SUITS[suit]) ?? SUITS.lark!);
   const root = new THREE.Group(),
     material = lacquer(ghost);
   root.name = ghost ? 'Afterimage' : 'Lark';

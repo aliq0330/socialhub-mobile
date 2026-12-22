@@ -5,6 +5,7 @@ import { loadClips, loadModel, loadPicture } from '../../../kit/stage/assets';
 import { FLAG, SPEED, type SeenMan } from '../engine/sim';
 
 import { PACE } from './pace';
+import { BANDS } from '../skins';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const FILES = {
@@ -67,7 +68,7 @@ function cloth(b: Body, seat: number): THREE.MeshLambertMaterial {
   return m;
 }
 
-export async function loadPeople(low: boolean): Promise<People> {
+export async function loadPeople(low: boolean, scarf: { color: string; glow: string } = BANDS.red!): Promise<People> {
   const [girl, boy] = await Promise.all([body('girl', low), body('boy', low)]);
   const bodies = { girl, boy };
   const made: { mixer: THREE.AnimationMixer; root: THREE.Object3D; mats: THREE.Material[] }[] = [];
@@ -78,7 +79,7 @@ export async function loadPeople(low: boolean): Promise<People> {
       const root = new THREE.Group();
       root.add(inner);
       const skin = cloth(b, seat);
-      const band = new THREE.MeshLambertMaterial({ color: '#B3122B', emissive: '#3A0410', side: THREE.DoubleSide });
+      const band = new THREE.MeshLambertMaterial({ color: scarf.color, emissive: scarf.glow, side: THREE.DoubleSide });
       // See-through from the start (they flicker when safe): switching it on later would need another shader in the middle of the game.
       for (const x of [skin, band]) { x.transparent = true; x.forceSinglePass = true; }
       let knot: THREE.Object3D | null = null;
@@ -152,7 +153,7 @@ export async function loadPeople(low: boolean): Promise<People> {
           whole = { name: k, left: k === 'Lunge' ? 0.42 : 0.8 }; // i18n-ignore: clip names
         },
         bind(on) { if (knot) { knot.visible = on > 0.02; } },
-        light(color) { skin.color.copy(color); band.color.set('#C2163A').multiply(color); },
+        light(color) { skin.color.copy(color); band.color.set(scarf.color).multiply(color); },
         fade(alpha) { for (const x of [skin, band]) x.opacity = alpha; root.visible = alpha > 0.02; },
       } satisfies Figure;
     },

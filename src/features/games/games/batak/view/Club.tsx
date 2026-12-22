@@ -2,10 +2,8 @@ import { memo } from 'react';
 import Svg, { Defs, Ellipse, G, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import { SUIT_PATHS } from '../../../kit/cards/CardFace';
+import { FELTS } from '../skins';
 
-const FELTS: Readonly<Record<string, { mid: string; edge: string; room: string }>> = {
-  emerald: { mid: '#1E7A66', edge: '#0D3F37', room: '#061513' }, midnight: { mid: '#2A4C8A', edge: '#122548', room: '#070D1B' }, ruby: { mid: '#8E2A3E', edge: '#4A121F', room: '#17060A' },
-};
 const GOLD = '#D9A93C';
 
 /** The card club: an oval table under a lamp, gold art deco fans in the corners, the trump suit woven into the cloth. */

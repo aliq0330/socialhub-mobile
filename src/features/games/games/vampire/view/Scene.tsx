@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, cancelAnimation, interpolate, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
-export const MOONS: Readonly<Record<string, [string, string]>> = { silver: ['#F4F1E4', '#C9CFE8'], blood: ['#FF8A78', '#C2283C'], honey: ['#FFE9A8', '#F0A94A'] };
+import { MOONS } from '../skins';
+
 type Tone = { sky: [string, string, string]; far: string; mid: string; near: string; window: string; ground: [string, string] };
 const NIGHT: Tone = { sky: ['#0B0820', '#241446', '#5A2F63'], far: '#2A1B4C', mid: '#1E1339', near: '#140C28', window: '#FFC868', ground: ['#1C1233', '#0D0719'] };
 const DAY: Tone = { sky: ['#5F8FD0', '#A9C5E8', '#FBD9B0'], far: '#8FA9C4', mid: '#6F8A74', near: '#4C6450', window: '#E9F3FF', ground: ['#5D7650', '#3A4C38'] };
@@ -39,6 +40,28 @@ const Land = memo(function Land({ tone, id, scene, stars }: { tone: Tone; id: st
         <Path d="M120 214V130H128V120H136V130H146V96L158 70L170 96V120H178V112H188V120H198V112H208V120H218V84L232 54L246 84V130H256V120H264V130H272V214Z" fill={tone.mid} />
       ) : scene === 'forest' ? (
         <>{[14, 52, 96, 138, 186, 232, 276, 318, 360, 394].map((x, i) => <Fir key={x} x={x} y={236 + (i % 3) * 7} s={0.8 + (i % 4) * 0.16} fill={tone.mid} />)}</>
+      ) : scene === 'harbor' ? (
+        <>
+          <Path d="M0 206H400V240H0Z" fill={tone.window} opacity={0.16} />
+          {[[70, 1], [300, 0.8]].map(([x, s]) => <G key={x} transform={`translate(${x} 214) scale(${s})`}><Path d="M-44 0H44L32 16H-32Z" fill={tone.mid} /><Path d="M-14 0V-66M16 0V-80" stroke={tone.mid} strokeWidth={3} /><Path d="M-12 -62C8 -50 8 -24 -12 -10ZM18 -76C44 -58 44 -26 18 -10ZM-16 -56C-34 -44 -36 -22 -40 -8L-16 -8Z" fill={tone.mid} opacity={0.85} /></G>)}
+          <Path d="M184 226L190 128H210L216 226Z" fill={tone.mid} /><Rect x={186} y={112} width={28} height={16} fill={tone.window} /><Path d="M182 112L200 94L218 112Z" fill={tone.mid} />
+          <Path d="M214 116L330 92V136L214 124Z" fill={tone.window} opacity={0.16} />
+        </>
+      ) : scene === 'graveyard' ? (
+        <>
+          <Path d="M172 226V150L200 118L228 150V226Z" fill={tone.mid} /><Path d="M200 118V98M192 106H208" stroke={tone.mid} strokeWidth={3.4} />
+          <Path d="M192 226V196A8 8 0 0 1 208 196V226Z" fill={tone.window} opacity={0.7} /><Circle cx={200} cy={166} r={7} fill={tone.window} />
+          {[24, 62, 104, 142, 262, 300, 338, 376].map((x, i) => (i % 3 === 1
+            ? <Path key={x} d={`M${x} 226V186M${x - 11} 200H${x + 11}`} stroke={tone.mid} strokeWidth={6} />
+            : <Path key={x} d={`M${x - 11} 226V198A11 11 0 0 1 ${x + 11} 198V226Z`} fill={tone.mid} />))}
+          <Path d="M348 226C352 190 340 176 330 160M346 196C356 184 366 180 374 166M344 184C336 172 326 172 318 174" stroke={tone.mid} strokeWidth={5} strokeLinecap="round" fill="none" />
+        </>
+      ) : scene === 'mountain' ? (
+        <>
+          <Path d="M-10 226L70 96L120 160L190 62L262 164L312 104L410 226Z" fill={tone.mid} />
+          <Path d="M70 96L88 119L74 124L62 116L52 125ZM190 62L214 96L196 104L184 92L168 100L166 96ZM312 104L330 126L314 132L298 121Z" fill={tone.window} opacity={0.75} />
+          <Path d="M176 196V170H182V162H190V170H200V148L207 136L214 148V170H224V162H232V170H238V196Z" fill={tone.near} /><Rect x={204} y={156} width={6} height={9} rx={3} fill={tone.window} />
+        </>
       ) : (
         <>
           <Path d="M190 226V132L200 92L210 132V226Z" fill={tone.mid} /><Path d="M200 92V74M193 81H207" stroke={tone.mid} strokeWidth={3} />
@@ -74,14 +97,14 @@ export const Scene = memo(function Scene({ night, moon, scene, bats, motion, w, 
   const dark = useAnimatedStyle(() => ({ opacity: n.value }));
   const up = useAnimatedStyle(() => ({ opacity: Math.min(1, n.value * 2), transform: [{ translateY: interpolate(n.value, [0, 1], [190, 0]) }] }));
   const sun = useAnimatedStyle(() => ({ opacity: 1 - n.value, transform: [{ translateY: interpolate(n.value, [0, 1], [0, 190]) }] }));
-  const [a, b] = MOONS[moon] ?? MOONS.silver!;
+  const [a, b, glow = a] = MOONS[moon] ?? MOONS.silver!;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Land tone={DAY} id="day" scene={scene} stars={false} />
       <Animated.View style={[StyleSheet.absoluteFill, dark]}><Land tone={NIGHT} id="night" scene={scene} stars /></Animated.View>
       <Animated.View style={[{ position: 'absolute', right: w * 0.03, top }, up]}>
         <Svg width={118} height={118} viewBox="0 0 118 118">
-          <Defs><RadialGradient id="moonGlow"><Stop offset="0.45" stopColor={a} stopOpacity={0.55} /><Stop offset="1" stopColor={a} stopOpacity={0} /></RadialGradient></Defs>
+          <Defs><RadialGradient id="moonGlow"><Stop offset="0.45" stopColor={glow} stopOpacity={glow === a ? 0.55 : 0.95} /><Stop offset="1" stopColor={glow} stopOpacity={0} /></RadialGradient></Defs>
           <Circle cx={59} cy={59} r={58} fill="url(#moonGlow)" /><Circle cx={59} cy={59} r={29} fill={a} />
           <Circle cx={50} cy={52} r={6} fill={b} opacity={0.5} /><Circle cx={68} cy={64} r={8} fill={b} opacity={0.45} /><Circle cx={57} cy={74} r={4} fill={b} opacity={0.5} />
         </Svg>

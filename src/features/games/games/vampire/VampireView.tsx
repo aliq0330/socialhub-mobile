@@ -43,7 +43,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /** The card is dealt face down and turns over. */
-function DealtCard({ role, width, motion }: { role: Role; width: number; motion: boolean }) {
+function DealtCard({ role, width, motion, seal }: { role: Role; width: number; motion: boolean; seal: string }) {
   const p = useSharedValue(motion ? 0 : 1);
   useEffect(() => { p.value = withDelay(motion ? 700 : 0, withTiming(1, { duration: motion ? 700 : 1 })); }, [p, motion]);
   const front = useAnimatedStyle(() => ({ opacity: p.value >= 0.5 ? 1 : 0, transform: [{ scaleX: Math.max(0.01, Math.abs(Math.cos(Math.PI * p.value))) }] }));
@@ -51,7 +51,7 @@ function DealtCard({ role, width, motion }: { role: Role; width: number; motion:
   return (
     <View>
       <Animated.View style={front}><RoleCard role={role} width={width} /></Animated.View>
-      <Animated.View style={[StyleSheet.absoluteFill, behind]} pointerEvents="none"><CardBehind width={width} height={width * 1.48} /></Animated.View>
+      <Animated.View style={[StyleSheet.absoluteFill, behind]} pointerEvents="none"><CardBehind width={width} height={width * 1.48} seal={seal} /></Animated.View>
     </View>
   );
 }
@@ -64,6 +64,7 @@ export function VampireView({ snapshot, session, me, playing, offset, act, pendi
   const kit = useMatchKit(vampireKit);
   const { options, audio, feel, motion, ms } = kit;
   const v = session.view as Match;
+  const seal = String(options.card ?? 'moon');
   const over = v.phase === 'done';
   const alive = me !== null && v.seats.includes(me) && !v.dead[me];
   const night = v.phase === 'night' || v.phase === 'deal';
@@ -234,7 +235,7 @@ export function VampireView({ snapshot, session, me, playing, offset, act, pendi
         ) : null}
 
         {box.h === 0 ? null : v.phase === 'deal' && v.role ? (
-          <View style={[styles.cover, { backgroundColor: withAlpha(colors.background, 0.55) }]}><DealtCard role={v.role} width={Math.min(230, box.w * 0.58, Math.max(150, (box.h - 40) / 1.55))} motion={motion} /></View>
+          <View style={[styles.cover, { backgroundColor: withAlpha(colors.background, 0.55) }]}><DealtCard seal={seal} role={v.role} width={Math.min(230, box.w * 0.58, Math.max(150, (box.h - 40) / 1.55))} motion={motion} /></View>
         ) : card && v.role && !over ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.vampire.hideCard')} onPress={() => setCard(false)} style={[styles.cover, { backgroundColor: withAlpha(colors.background, 0.55) }]}><RoleCard role={v.role} width={Math.min(230, box.w * 0.58, Math.max(150, (box.h - 40) / 1.55))} /></Pressable>
         ) : null}
@@ -265,7 +266,7 @@ export function VampireView({ snapshot, session, me, playing, offset, act, pendi
         <View style={styles.row}>
           {v.role ? (
             <Pressable accessibilityRole="button" accessibilityLabel={t('arcade.vampire.myCard')} onPress={() => { audio.play('card'); feel('tap'); setCard((c) => !c); }} style={{ borderRadius: 10, overflow: 'hidden', borderWidth: 2, borderColor: colors.primary }}>
-              {options.secret && !over && v.phase !== 'deal' ? <CardBehind width={44} height={48} /> : <RoleArt role={v.role} size={46} />}
+              {options.secret && !over && v.phase !== 'deal' ? <CardBehind width={44} height={48} seal={seal} /> : <RoleArt role={v.role} size={46} />}
             </Pressable>
           ) : null}
           <View style={styles.grow}>

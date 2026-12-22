@@ -8,6 +8,8 @@ import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { Icon, Text } from '@/shared/components';
 
 import { clockText, useHudPart, useNightfallHud, type HudFrame } from '../client/hud.ts';
+import { useWorn } from '@/features/rewards';
+import { CROSSHAIRS, type CrossShape } from '../skins.ts';
 import { nowMs, useNightfallNet } from '../client/net.ts';
 import type { CrosshairColor } from '../client/settingsModel.ts';
 import type { Team } from '../engine/map.ts';
@@ -328,6 +330,23 @@ function Banners({ top }: { top: number }) {
 }
 
 /** Four strokes that open with the real inaccuracy, and a dot: small plain views, so moving them costs next to nothing. */
+export function CrossArt({ shape, color, reach }: { shape: CrossShape; color: string; reach: number }) {
+  const r = Math.max(4, reach);
+  const s = r * 2 + 6;
+  const c = s / 2;
+  const line = { stroke: color, strokeWidth: 2, fill: 'none' as const, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  const k = r * 0.45;
+  return (
+    <Svg width={s} height={s} style={{ position: 'absolute', left: -c, top: -c }}>
+      {shape === 'dot' ? <Circle cx={c} cy={c} r={3.4} fill={color} />
+        : shape === 'circle' ? <Circle cx={c} cy={c} r={r} {...line} />
+          : shape === 'chevron' ? <Path d={`M${c - r} ${c + r}L${c} ${c + 5}L${c + r} ${c + r}`} {...line} />
+            : shape === 'corners' ? <Path d={`M${c - r} ${c - r + k}V${c - r}H${c - r + k}M${c + r - k} ${c - r}H${c + r}V${c - r + k}M${c + r} ${c + r - k}V${c + r}H${c + r - k}M${c - r + k} ${c + r}H${c - r}V${c + r - k}`} {...line} />
+              : <Path d={`M${c} ${c - r}L${c + r} ${c}L${c} ${c + r}L${c - r} ${c}Z`} {...line} />}
+    </Svg>
+  );
+}
+
 function Crosshair({ fovDeg, color, size }: { fovDeg: number; color: CrosshairColor; size: number }) {
   const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
@@ -338,14 +357,15 @@ function Crosshair({ fovDeg, color, size }: { fovDeg: number; color: CrosshairCo
     // In half points: a hand that trembles does not move it.
     gap: Math.round(Math.max(3, (Math.tan(x.spread) / Math.tan(vfov / 2)) * (height / 2)) * 2) / 2,
   }));
-  const backgroundColor = CROSS_COLOR(color, colors);
+  const own = CROSSHAIRS[useWorn('nightfall').crosshair ?? ''];
+  const backgroundColor = own?.color ?? CROSS_COLOR(color, colors);
   const len = 7 * size;
   const arm = (w: number, h: number, x: number, y: number) => <View style={{ position: 'absolute', width: w, height: h, left: -w / 2, top: -h / 2, backgroundColor, transform: [{ translateX: x }, { translateY: y }] }} />;
   const r = f.cross ? 1.2 : 1.8;
   if (!f.cross && !f.dot) return null;
   return (
     <View style={{ position: 'absolute', left: width / 2, top: height / 2, width: 0, height: 0 }}>
-      {f.cross ? (
+      {f.cross && own && own.shape !== 'cross' ? <CrossArt shape={own.shape} color={own.color} reach={f.gap + len * 0.7} /> : f.cross ? (
         <>
           {arm(len, 2, -f.gap - len / 2, 0)}
           {arm(len, 2, f.gap + len / 2, 0)}

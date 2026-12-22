@@ -51,3 +51,4 @@ export {
 } from './engine/economy.ts';
 export { mapRewardFeedback } from './engine/economyMappers.ts';
 export type { EconomyItem, RewardFeedbackData } from './types/economy.ts';
+export { sameWorn, skinItemId, skinValue, wornOf, type Worn } from './engine/worn.ts';

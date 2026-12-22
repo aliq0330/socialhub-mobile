@@ -10,8 +10,8 @@ import { squareName, type Side } from '../engine/board';
 
 import { PieceArt } from './PieceArt';
 import { menOf, playMen, sameBoard, type Man, type Played } from './men';
+import { COLORS } from '../skins';
 
-const COLORS: Readonly<Record<string, readonly [string, string]>> = { marble: ['#E9E6DD', '#6F7F86'], wood: ['#EBCFA3', '#A8693F'], green: ['#EEEED2', '#6E9455'] };
 
 const Piece = memo(function Piece({ piece, x, y, size, ms, gone, high }: { piece: string; x: number; y: number; size: number; ms: number; gone: boolean; high: boolean }) {
   const px = useSharedValue(x);

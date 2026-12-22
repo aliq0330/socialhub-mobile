@@ -7,6 +7,7 @@ import { useTheme } from '@/core/theme';
 import { Text } from '@/shared/components';
 
 import type { Role } from '../engine/engine';
+import { SEALS } from '../skins';
 
 const TINT: Readonly<Record<Role, [string, string]>> = {
   villager: ['#6F8F4E', '#33491F'], vampire: ['#C02A40', '#3C0713'], seer: ['#5A5BD6', '#1D1550'], doctor: ['#2E9C93', '#0C3B3B'], hunter: ['#C0782B', '#4A2708'], jester: ['#C24BA8', '#43113C'],
@@ -94,12 +95,32 @@ export function RoleCard({ role, width }: { role: Role; width: number }) {
   );
 }
 
-/** The same card from behind. */
-export function CardBehind({ width, height }: { width: number; height: number }) {
-  const { colors, radius } = useTheme();
+const BAT = 'M25 12L22 7L20 12C14 2 6 4 0 8C6 10 7 14 8 18C13 14 17 16 20 22L25 28L30 22C33 16 37 14 42 18C43 14 44 10 50 8C44 4 36 2 30 12L28 7Z';
+
+/** The drawing on a card back from the store, 100 x 100. */
+function Seal({ kind, size }: { kind: string; size: number }) {
+  const s = SEALS[kind];
+  if (!s) return null;
   return (
-    <View style={{ width, height, borderRadius: radius.lg, borderWidth: 3, borderColor: colors.primary, backgroundColor: colors.heroBg, alignItems: 'center', justifyContent: 'center' }}>
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Circle cx={50} cy={50} r={46} fill="none" stroke={s.edge} strokeWidth={3} /><Circle cx={50} cy={50} r={40} fill="none" stroke={s.edge} strokeWidth={1} />
+      {s.art === 'bat' ? <><Circle cx={50} cy={46} r={22} fill={s.second} /><Path d={BAT} fill={s.ink} transform="translate(12 34) scale(1.52)" /><Path d={BAT} fill={s.ink} transform="translate(20 18) scale(0.44)" /><Path d={BAT} fill={s.ink} transform="translate(60 72) scale(0.4)" /></>
+        : s.art === 'rose' ? <><Path d="M50 60C48 72 50 82 56 88M51 72C40 66 34 70 30 76C38 80 46 80 51 72M52 76C62 70 68 74 72 80C64 84 56 83 52 76" stroke={s.second} strokeWidth={3} fill={s.second} strokeLinecap="round" /><Circle cx={50} cy={40} r={21} fill={s.ink} /><Path d="M50 40C46 34 54 30 58 36C62 44 50 52 42 46C32 38 40 24 54 24C68 24 74 40 66 52C58 62 40 62 32 50" stroke={s.ground} strokeWidth={3} fill="none" strokeLinecap="round" /></>
+          : s.art === 'arch' ? <><Path d="M26 82V46C26 28 40 20 50 12C60 20 74 28 74 46V82Z" fill="none" stroke={s.ink} strokeWidth={4} /><Path d="M50 14V82M26 50H74M38 82V56A12 12 0 0 1 62 56V82" stroke={s.ink} strokeWidth={2.4} fill="none" /><Circle cx={50} cy={38} r={8} fill={s.second} /><Path d="M34 82V64M66 82V64" stroke={s.second} strokeWidth={3} /></>
+            : <><Path d="M24 66L18 32L36 46L50 22L64 46L82 32L76 66Z" fill={s.ink} stroke={s.second} strokeWidth={2} strokeLinejoin="round" /><Path d="M24 72H76" stroke={s.ink} strokeWidth={6} strokeLinecap="round" />{[18, 50, 82].map((x, i) => <Circle key={x} cx={x} cy={i === 1 ? 19 : 29} r={4.6} fill={s.second} />)}{[34, 50, 66].map((x) => <Circle key={x} cx={x} cy={58} r={3.4} fill={s.second} />)}</>}
+    </Svg>
+  );
+}
+
+/** The same card from behind. `seal` = the drawing on it (settings / store). */
+export function CardBehind({ width, height, seal = 'moon' }: { width: number; height: number; seal?: string }) {
+  const { colors, radius } = useTheme();
+  const own = SEALS[seal];
+  return (
+    <View style={{ width, height, borderRadius: radius.lg, borderWidth: 3, borderColor: own?.edge ?? colors.primary, backgroundColor: own?.ground ?? colors.heroBg, alignItems: 'center', justifyContent: 'center' }}>
+      {own ? <Seal kind={seal} size={width * 0.72} /> : (
       <Svg width={width * 0.6} height={width * 0.6} viewBox="0 0 100 100"><Circle cx={50} cy={50} r={46} fill="none" stroke={colors.primary} strokeWidth={3} /><Path d="M62 20A32 32 0 1 0 80 66A26 26 0 1 1 62 20Z" fill={colors.warning} /><Path d="M58 48L54 42L52 48C45 38 36 40 29 44C36 46 37 50 38 54C43 50 47 52 50 57L58 66L66 57C69 52 73 50 78 54C79 50 80 46 87 44C80 40 71 38 64 48L62 42Z" fill={colors.primary} transform="translate(-8 0)" /></Svg>
+      )}
     </View>
   );
 }

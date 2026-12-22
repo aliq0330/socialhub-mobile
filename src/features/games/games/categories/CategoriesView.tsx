@@ -18,7 +18,8 @@ import type { GameViewProps } from '../types';
 import { LETTERS, MAX_WORD, REVIEW_SECONDS, TABLE_SECONDS, fits, type View as Match } from './engine/engine';
 import { categoriesKit } from './kit';
 import { LetterBadge, LetterWheel } from './view/Letter';
-import { INKS, MARGIN, PAPERS, Paper, RED_PEN } from './view/Paper';
+import { INKS, PAPERS } from './skins';
+import { MARGIN, Paper, RED_PEN } from './view/Paper';
 
 const HAND = 'Kalam_700Bold';
 const ROW = 50;

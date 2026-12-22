@@ -44,6 +44,7 @@ export { useAchievements, useOwnedRewardItems, useRefreshRewards, useRewardsSumm
 export { RewardPaintShop } from './components/RewardShop';
 export type { Achievement, RecentReward, RewardItem, RewardsSummary } from './types';
 export { useEconomyMe, useGameCareer, useOwnedScopeItemIds, useRefreshEconomy, useScopeItems, useSessionReward } from './hooks/useEconomy';
+export { useSyncWorn, useWear, useWorn } from './hooks/useWorn';
 export { RewardFeedbackView, SessionRewardFeedback } from './components/RewardFeedback';
 export type { EconomyItem, EconomyMe, GameCareer, RewardFeedbackData, ScopeItems } from './types/economy';
 /** The daily login and the missions of a scope as cards, for sheets on other pages. */

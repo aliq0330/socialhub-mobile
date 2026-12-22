@@ -11,17 +11,11 @@ import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, lightStudio, spotTexture } from '../../../kit/stage/studio';
 import { GOAL, HALF, MALLET, PUCK, goalHalf, malletSize, type HockeyState } from '../engine/sim';
 
+import { MOODS, PAINT } from '../skins';
+
 /* eslint-disable @typescript-eslint/no-require-imports */
 const ARCADE = require('../../../../../../assets/games/hockey/arcade.glb') as number;
 
-interface Mood { ice: string; ice2: string; lines: string; hole: string; body: string; rail: string; tube: string; far: string; top: string; low: string; carpet: readonly [string, string, string]; glow: number; power: number; key: string; rim: string; shine: number; stars: boolean; puck: string; gloss: number }
-const MOODS: Readonly<Record<string, Mood>> = {
-  neon: { ice: '#101B47', ice2: '#0B1236', lines: '#33F0FF', hole: '#27397F', body: '#151A33', rail: '#20284F', tube: '#1FE4FF', far: '#FF3D9A', top: '#02030C', low: '#1B1147', carpet: ['#120E30', '#FF3D9A', '#1FE4FF'], glow: 0.32, power: 1.7, key: '#C9D8FF', rim: '#FF5AC8', shine: 0.9, stars: false, puck: '#FF3D9A', gloss: 0.22 },
-  ice: { ice: '#EAF4FF', ice2: '#DCEBFB', lines: '#E0364C', hole: '#B9CDE2', body: '#1D3F8F', rail: '#F4F7FB', tube: '#4AA8FF', far: '#E0364C', top: '#0B1A3A', low: '#3C5FA8', carpet: ['#20386E', '#F4C542', '#E0364C'], glow: 0.42, power: 2, key: '#FFF6E6', rim: '#9CC7FF', shine: 0.35, stars: false, puck: '#D21F3C', gloss: 0.16 },
-  space: { ice: '#1A1036', ice2: '#120A2A', lines: '#B99BFF', hole: '#38246E', body: '#241545', rail: '#3A2370', tube: '#9A6BFF', far: '#FFB03A', top: '#010108', low: '#2A0F4F', carpet: ['#0C0820', '#9A6BFF', '#FFB03A'], glow: 0.34, power: 1.7, key: '#E3D6FF', rim: '#6BD6FF', shine: 0.8, stars: true, puck: '#FFB03A', gloss: 0.2 },
-  retro: { ice: '#F6E7C8', ice2: '#EFD9AE', lines: '#C8402B', hole: '#CDB183', body: '#7A3B1D', rail: '#A65A2C', tube: '#FFB84A', far: '#2FA89A', top: '#1D0F0A', low: '#7A3A22', carpet: ['#4A2318', '#F0A53A', '#2FA89A'], glow: 0.4, power: 1.9, key: '#FFE3B8', rim: '#FF9A5C', shine: 0.35, stars: false, puck: '#1E6E66', gloss: 0.24 },
-};
-export const PAINT: Readonly<Record<string, string>> = { red: '#FF3B4E', orange: '#FF8A1E', green: '#2EE07A', pink: '#FF4FC3', gold: '#FFCE2E', blue: '#2E8BFF' };
 /** What the other one plays with when nobody chose, or both chose the same. */
 export const RIVAL = 'blue';
 export const EXTRA_COLORS = ['#FFCE2E', '#B06BFF', '#3BE08A', '#FF6A2E'] as const;
