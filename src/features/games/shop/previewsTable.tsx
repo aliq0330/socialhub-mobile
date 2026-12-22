@@ -59,7 +59,7 @@ const table: Draw = (v) => {
       <Path d="M28 50L24 80H32L38 50ZM92 50L96 80H88L82 50Z" fill={look.tint} /><Path d="M28 50L24 80H32L38 50ZM92 50L96 80H88L82 50Z" fill={SHADE} opacity={0.35} />
       <Path d="M8 46H112V54C112 57 110 58 107 58H13C10 58 8 57 8 54Z" fill={look.tint} /><Path d="M8 46H112V54C112 57 110 58 107 58H13C10 58 8 57 8 54Z" fill={SHADE} opacity={0.28} />
       <Path d="M28 24H92L112 47H8Z" fill={look.tint} />
-      {look.base === 'velvet' ? <Path d="M32 28H88L103 44H17Z" fill="none" stroke={LIGHT} strokeWidth={1} strokeDasharray="2 2" opacity={0.6} /> : range(6).map((i) => <Path key={i} d={`M${33 + i * 10.5} 24L${20 + i * 16} 47`} stroke={SHADE} strokeWidth={0.8} opacity={0.22} />)}
+      {(look.base === 'velvet' || look.base === 'felt') ? <Path d="M32 28H88L103 44H17Z" fill="none" stroke={LIGHT} strokeWidth={1} strokeDasharray="2 2" opacity={0.6} /> : range(6).map((i) => <Path key={i} d={`M${33 + i * 10.5} 24L${20 + i * 16} 47`} stroke={SHADE} strokeWidth={0.8} opacity={0.22} />)}
       <Path d="M28 24H92L98 31H22Z" fill={LIGHT} opacity={0.16} />
     </>
   );

@@ -36,3 +36,6 @@ Music and effects are made by `tools/games/music.py` and `effects.py` (numpy + f
 - `Chair` is a person or a computer (`cpu:n`, no person) at the table. Empty chairs are played by the referee through short deadlines.
 - `createTable` is the wooden or velvet table under every 3D board. Stage gestures listen at the same time (`useSimultaneousGestures`): a tap that waits for the pinch never fires.
 
+
+## Looks from the store
+A setting's value can come from the game's store (`docs/GAME-STORE.md`): `useGameOptions` lays the worn looks over the free choices, `OptionsSheet` lists the owned ones. Views read `options.<slot>` as before.

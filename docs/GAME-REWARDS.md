@@ -45,3 +45,6 @@ subway race. Rule: `RULES.md` J.10 (the server books, a phone never sends an amo
 * Two accounts can play each other to farm: the cap (20 games a day, 15-second minimum) limits it, it does not prevent it.
 * Coins earned in games can only be spent on racing paints today (the only shop items).
 * Subway multiplayer rank comes from the server-replayed time; the solo time trials (subway, racing practice) are not rewarded (RULES J.9).
+
+## Missions and achievements per game
+Since 2026-12-22 every judged game has nine missions and ten achievements of its own, booked by the same server functions: `docs/GAME-STORE.md`.

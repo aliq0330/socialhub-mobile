@@ -216,6 +216,20 @@ function clothTint(mat: THREE.MeshStandardMaterial, color: string): void {
   mat.customProgramCacheKey = () => 'okey-cloth';
 }
 
+/** A lacquered rack: the grain of the wood stays, its own orange goes (a tint over it would only turn brown). */
+function lacquer(mat: THREE.MeshStandardMaterial, color: string): void {
+  const paint = { value: new THREE.Color(color) };
+  mat.color.set('#FFFFFF');
+  mat.roughness = 0.34;
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.lacquer = paint;
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 lacquer;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = lacquer * clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * 4.6, 0.45, 1.5);');
+  };
+  mat.customProgramCacheKey = () => 'okey-lacquer';
+}
+
 export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAssets, skin: SceneSkin = PLAIN_SKIN): OkeyScene {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -298,6 +312,7 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
   assets.wood.wrapS = THREE.RepeatWrapping;
   assets.wood.wrapT = THREE.RepeatWrapping;
   const woodMat = keep(new THREE.MeshStandardMaterial({ map: assets.wood, color: skin.rack.tint, roughness: 0.6 }));
+  if (skin.rack.tint !== '#FFFFFF') lacquer(woodMat, skin.rack.tint);
   const capMat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }));
   const blobGeo = keep(new THREE.PlaneGeometry(1, 1));
   blobGeo.rotateX(-Math.PI / 2);
