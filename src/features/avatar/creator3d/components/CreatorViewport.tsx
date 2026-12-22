@@ -26,6 +26,8 @@ interface Props {
   clip: string;
   /** Background colour of the 3D scene, from the theme; null = see-through (what the screen draws behind shows). */
   background: string | null;
+  /** The soft disc under the feet; off where the screen draws its own stage. */
+  floor?: boolean;
   /** `bust` frames head and chest (the opening of a profile page) instead of the whole body. */
   frame?: 'full' | 'bust';
   onStatus: (status: ViewportStatus, stats: CreatorStats | null, error: string | null) => void;
@@ -59,9 +61,9 @@ function spread(e: GestureResponderEvent): number | null {
  * The 3D stage of the creator: GLView + three.js renderer + the avatar rig. Drag turns the character (and tilts the camera),
  * pinch zooms; the camera frames the whole body.
  */
-export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function CreatorViewport({ config, clip, background, onStatus, gesture = 'orbit', frame = 'full' }, ref) {
-  const want = useRef({ config, clip, background, onStatus, frame });
-  want.current = { config, clip, background, onStatus, frame };
+export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function CreatorViewport({ config, clip, background, onStatus, gesture = 'orbit', frame = 'full', floor: showFloor = true }, ref) {
+  const want = useRef({ config, clip, background, onStatus, frame, showFloor });
+  want.current = { config, clip, background, onStatus, frame, showFloor };
   const orbit = useRef<OrbitState>({ ...DEFAULT_ORBIT });
   const face = useRef(false);
   const stop = useRef<(() => void) | null>(null);
@@ -241,7 +243,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
       const height = gl.drawingBufferHeight;
       camera.aspect = width / Math.max(1, height);
       const bust = w.frame === 'bust';
-      floor.visible = !bust;
+      floor.visible = !bust && w.showFloor;
       const eyes = rig?.eyeHeight() ?? shownHeight * 0.88;
       const fr = face.current
         ? { targetY: eyes - FACE_BELOW_EYES_M, distance: framing(FACE_FRAME_M, FOV, camera.aspect).distance }
