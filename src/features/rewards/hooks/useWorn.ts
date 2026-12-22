@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect } from 'react';
+import { createContext, createElement, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import { create } from 'zustand';
 
 import { readWorn, sameWorn, skinItemId, wornOf, type Worn } from '../engine/worn';
@@ -40,10 +40,20 @@ function useOwner(): string | null {
   return who;
 }
 
+/** Looks tried on in the store's fitting room: only what stands inside sees them; nothing is worn, sent or kept. */
+const Trying = createContext<{ gameId: string; look: Worn } | null>(null);
+export function TryOn({ gameId, look, children }: { gameId: string; look: Worn; children: ReactNode }) {
+  const value = useMemo(() => ({ gameId, look }), [gameId, look]);
+  return createElement(Trying.Provider, { value }, children);
+}
+
 /** What I wear in this game: slot -> value of the game's `skins.ts`. Empty without an account. */
 export function useWorn(gameId: string): Worn {
   useOwner();
-  return useStore((s) => s.worn[gameId]) ?? NOTHING;
+  const mine = useStore((s) => s.worn[gameId]) ?? NOTHING;
+  const trying = useContext(Trying);
+  const over = trying?.gameId === gameId ? trying.look : NOTHING;
+  return useMemo(() => (over === NOTHING ? mine : { ...mine, ...over }), [mine, over]);
 }
 
 /**
@@ -62,7 +72,9 @@ export function useSyncWorn(gameId: string): ReturnType<typeof useScopeItems> {
 
 /** Puts a skin on or takes it off: at once on this phone, then on the server; a refusal puts the old one back. */
 export function useWear(gameId: string): { wear(slot: string, value: string): Promise<boolean>; takeOff(slot: string): Promise<boolean>; busy: boolean } {
-  const who = useOwner();
+  const owner = useOwner();
+  // In the fitting room the game's own settings must not wear anything.
+  const who = useContext(Trying) ? null : owner;
   const equip = useEquip();
   const unequip = useUnequip();
   const { mutateAsync: on } = equip;

@@ -2,7 +2,7 @@
 import type {
   AchievementEntry, BoardEntry, BoardKind, BoardPeriod, CareerSummary, ClaimResult, DailyLogin, EconomyItem, EconomyMe, GameCareer, GiftDef, GiftEntry,
   GiftPage, ItemContext, Leaderboard, LedgerEntry, LedgerType, LoginClaim, Mission, MissionPeriod, PersonCardLite, PublicEconomy, PurchaseResult, Rarity,
-  RecentGameReward, RewardFeedbackData, RuleKind, ScopeItems, SeasonInfo, UnlockRule, UsageScope, WalletPage,
+  RecentGameReward, RewardFeedbackData, RuleKind, ScopeItems, SeasonInfo, StoreOffers, UnlockRule, UsageScope, WalletPage,
 } from '../types/economy.ts';
 
 type J = Record<string, unknown>;
@@ -220,11 +220,25 @@ export function mapPurchase(raw: unknown): PurchaseResult {
   return { item: str(r.item), price: int(r.price), coins: int(r.coins), replayed: r.replayed === true };
 }
 
+export function mapStoreOffers(raw: unknown): StoreOffers {
+  const r = obj(raw);
+  const d = obj(r.deal);
+  const s = obj(r.set);
+  const items = arr(s.items).filter((x): x is string => typeof x === 'string');
+  const deal = { item: str(d.item), full: int(d.full), price: int(d.price) };
+  return {
+    endsAt: str(r.ends_at),
+    deal: deal.item && deal.price > 0 && deal.price < deal.full ? deal : null,
+    set: items.length > 1 && int(s.price) > 0 ? { items, full: int(s.full), price: int(s.price), minLevel: Math.max(1, int(s.min_level, 1)) } : null,
+  };
+}
+
 /** The parts of a ledger entry's detail the wallet words its line with; only what is there. */
 function ledgerDetail(d: J): Partial<LedgerEntry> {
   const out: Partial<LedgerEntry> = {};
   if (d.won === true) out.won = true;
   if (typeof d.item === 'string') out.itemId = d.item;
+  if (typeof d.set === 'string') out.setOf = d.set;
   if (typeof d.gift === 'string') out.giftId = d.gift;
   if (typeof d.to_name === 'string') out.toName = d.to_name;
   if (typeof d.achievement === 'string') out.achievementId = d.achievement;

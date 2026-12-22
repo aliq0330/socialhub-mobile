@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
@@ -7,15 +6,14 @@ import { useAchievementProgress, useEconomyLabels } from '@/features/rewards';
 import type { EconomyItem } from '@/features/rewards/public';
 import { Badge, Card, ErrorState, Icon, LoadingState, ProgressBar, SectionHeader, Text, type IconName } from '@/shared/components';
 
-import { SkinArt, tileGround } from './SkinArt';
+import { SkinArt } from './SkinArt';
 import { valueOf } from './shelf';
-import { Coins } from './ShopTile';
+import { Coins } from './Coins';
+import { Studio } from './Studio';
 
 function Thumb({ item, width = 84 }: { item: EconomyItem; width?: number }) {
   return (
-    <LinearGradient colors={tileGround(item.rarity)} style={{ width, height: width * 0.75, borderRadius: 12, overflow: 'hidden' }}>
-      <SkinArt gameId={item.gameId} slot={item.slot} value={valueOf(item)} rarity={item.rarity} width={width} />
-    </LinearGradient>
+    <Studio rarity={item.rarity} width={width} height={width * 0.75} radius={12}><SkinArt gameId={item.gameId} slot={item.slot} value={valueOf(item)} rarity={item.rarity} width={width - 3} /></Studio>
   );
 }
 

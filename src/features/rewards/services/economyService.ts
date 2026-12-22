@@ -8,11 +8,11 @@ import { fail, ok, type ServiceResult } from '@/shared/utils/result';
 import { mapRewardError } from '../engine/errors';
 import {
   mapAchievements, mapClaim, mapDailyLogin, mapEconomyMe, mapGameCareer, mapGiftCatalog, mapGiftPage, mapLeaderboard, mapLoginClaim, mapMissions, mapPublicEconomy,
-  mapPurchase, mapRewardFeedback, mapScopeItems, mapSeasonInfo, mapWalletPage,
+  mapPurchase, mapRewardFeedback, mapScopeItems, mapSeasonInfo, mapStoreOffers, mapWalletPage,
 } from '../engine/economyMappers';
 import type {
   AchievementEntry, BoardKind, BoardPeriod, ClaimResult, DailyLogin, EconomyMe, GameCareer, GiftDef, GiftPage, Leaderboard, LoginClaim, Mission, PublicEconomy,
-  PurchaseResult, RewardFeedbackData, ScopeItems, SeasonInfo, WalletPage,
+  PurchaseResult, RewardFeedbackData, ScopeItems, SeasonInfo, StoreOffers, WalletPage,
 } from '../types/economy';
 
 /**
@@ -34,7 +34,10 @@ export interface EconomyService {
   giftHistory(direction: 'all' | 'sent' | 'received', limit: number, before: string | null): Promise<GiftPage>;
   publicProfile(userId: string): Promise<PublicEconomy | null>;
   reward(sessionId: string): Promise<RewardFeedbackData | null>;
-  purchase(itemId: string, requestId: string): Promise<ServiceResult<PurchaseResult>>;
+  offers(scope: string): Promise<StoreOffers>;
+  /** `expected` = the price on the screen: when the day's price has changed meanwhile, the server charges nothing and says so. */
+  purchase(itemId: string, requestId: string, expected?: number): Promise<ServiceResult<PurchaseResult>>;
+  purchaseSet(scope: string, requestId: string, expected: number): Promise<ServiceResult<PurchaseResult>>;
   equip(itemId: string, scope: string | null): Promise<ServiceResult<void>>;
   unequip(scope: string, slot: string): Promise<ServiceResult<void>>;
   claimMission(missionId: string): Promise<ServiceResult<ClaimResult>>;
@@ -94,7 +97,10 @@ export class SupabaseEconomyService implements EconomyService {
   publicProfile = (userId: string): Promise<PublicEconomy | null> => this.read('economy_public_profile', { target: userId }, mapPublicEconomy);
   reward = (sessionId: string) => this.read('game_my_reward', { sid: sessionId }, mapRewardFeedback);
 
-  purchase = (itemId: string, requestId: string) => this.act('store_purchase', { item: itemId, request: requestId }, mapPurchase);
+  offers = (scope: string) => this.read('store_offers', { scope }, mapStoreOffers);
+  purchase = (itemId: string, requestId: string, expected?: number) =>
+    expected === undefined ? this.act('store_purchase', { item: itemId, request: requestId }, mapPurchase) : this.act('store_buy', { item: itemId, request: requestId, expected }, mapPurchase);
+  purchaseSet = (scope: string, requestId: string, expected: number) => this.act('store_buy_set', { scope, request: requestId, expected }, mapPurchase);
   equip = (itemId: string, scope: string | null) => this.act('inventory_equip', { item: itemId, scope }, () => undefined);
   unequip = (scope: string, slot: string) => this.act('inventory_unequip', { scope, slot }, () => undefined);
   claimMission = (missionId: string) => this.act('mission_claim', { mission: missionId }, mapClaim);

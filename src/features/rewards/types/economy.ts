@@ -190,6 +190,13 @@ export interface PurchaseResult {
   replayed: boolean;
 }
 
+/** What a store offers today: one item for less until midnight (platform time), and the missing pieces of its set in one purchase. */
+export interface StoreOffers {
+  endsAt: string;
+  deal: { item: string; full: number; price: number } | null;
+  set: { items: string[]; full: number; price: number; minLevel: number } | null;
+}
+
 export interface LedgerEntry {
   id: number;
   amount: number;
@@ -200,6 +207,8 @@ export interface LedgerEntry {
   /** What the entry was for, when the server says: a won game, the bought item, the gift and who got it, the achievement, the mission. */
   won?: boolean;
   itemId?: string;
+  /** A purchase of a whole set: its game. */
+  setOf?: string;
   giftId?: string;
   toName?: string;
   achievementId?: string;

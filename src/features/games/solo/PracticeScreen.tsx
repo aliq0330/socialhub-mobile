@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { ROUTES } from '@/core/config';
-import { translateDynamic, useT } from '@/core/i18n';
+import { useT } from '@/core/i18n';
 import { GameLookProvider, useStyles, type Theme } from '@/core/theme';
 import { Avatar, Badge, Button, Card, EmptyState, ListGroup, ListRow, LookBanner, NavBar, Screen, SectionHeader, Segmented, Text, Toggle } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
@@ -20,6 +20,7 @@ import { gameRegistry } from '../games/registry';
 import { gameTexts, personName } from '../labels';
 import type { BotLevel } from '../referee/types';
 
+import { pickBots } from './bots';
 import { useLocalMatch, type LocalSetup } from './useLocalMatch';
 
 const createStyles = (t: Theme) => ({
@@ -32,18 +33,8 @@ const createStyles = (t: Theme) => ({
 });
 
 const LEVELS: readonly BotLevel[] = ['easy', 'medium', 'hard'];
-const NAMES = 12;
 /** More opponents than this do not fit the picker; games that need more fill the chairs themselves. */
 const MOST = 7;
-
-/** The computers of one match: names from the texts, different ones each time. */
-function pickBots(count: number, level: BotLevel): { person: Person; level: BotLevel }[] {
-  const from = Math.floor(Math.random() * NAMES);
-  return Array.from({ length: count }, (_, i) => {
-    const name = translateDynamic(`arcade.kit.bot${((from + i * 5) % NAMES) + 1}`);
-    return { person: { id: `bot-${i + 1}`, username: `bot-${i + 1}`, displayName: name, avatarUrl: null }, level };
-  });
-}
 
 /** A referee game against the computer: choose the opponents and the rules, play, see the ranking. Nothing leaves the phone and nothing is earned. */
 export function PracticeScreen({ gameId }: { gameId: string }) {

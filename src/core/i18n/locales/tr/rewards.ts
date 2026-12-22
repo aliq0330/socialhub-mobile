@@ -105,6 +105,7 @@ export default {
   },
   errors: {
     notEnoughCoins: 'Henüz yeterli jetonunuz yok.',
+    priceChanged: 'Günün fiyatı değişti. Hiçbir şey ödenmedi, yeni fiyata bakıp tekrar deneyin.',
     levelTooLow: 'Seviyeniz henüz yeterli değil.',
     alreadyOwned: 'Bunu zaten açtınız.',
     unknownItem: 'Böyle bir öğe yok.',
@@ -259,6 +260,7 @@ export default {
     more: 'Daha fazla göster',
   },
   wallet: {
+    set: '{{game}}: koleksiyon seti',
     title: 'Cüzdan',
     balance: 'Bakiye',
     empty: 'Henüz jeton hareketi yok',

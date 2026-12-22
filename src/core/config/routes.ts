@@ -37,6 +37,8 @@ export const ROUTES = {
   /** The stores of all games, and the store, missions and reward road of one. */
   gameShops: '/games/shop',
   gameShop: (gameId: string, tab?: 'missions' | 'road') => `/games/shop/${encodeURIComponent(gameId)}${tab ? `?tab=${tab}` : ''}`,
+  /** The fitting room of a store, with one item put on. */
+  gameShopTry: (gameId: string, itemId?: string) => `/games/shop/${encodeURIComponent(gameId)}/try${itemId ? `?item=${encodeURIComponent(itemId)}` : ''}`,
   gameLeaderboard: '/games/leaderboard',
   /** The leaderboard opened on one game. */
   gameLeaderboardFor: (gameId: string) => `/games/leaderboard?game=${encodeURIComponent(gameId)}`,

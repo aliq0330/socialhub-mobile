@@ -90,7 +90,7 @@ export const SkinArt = memo(function SkinArt({ gameId, slot, value, rarity, widt
   );
 });
 
-/** The ground a tile's picture stands on: the glow of its rarity on dark. */
-const lighter = (hex: string, k: number): string => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k + 255 * (1 - k)).toString(16).padStart(2, '0')).join('')}`;
-const GROUNDS = Object.fromEntries(Object.entries(RARITY_INK).map(([r, [a, b]]) => [r, [lighter(a, 0.62), lighter(b, 0.9)]])) as unknown as Record<keyof typeof RARITY_INK, readonly [string, string]>;
+/** The ground of a store picture: a dark studio with a breath of the colour of its rarity. */
+const mix = (hex: string, over: string, k: number): string => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k + parseInt(over.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('')}`;
+const GROUNDS = Object.fromEntries(Object.entries(RARITY_INK).map(([r, [a, b]]) => [r, [mix(a, '#1B1F2A', 0.3), mix(b, '#080A10', 0.2)]])) as unknown as Record<keyof typeof RARITY_INK, readonly [string, string]>;
 export const tileGround = (rarity: keyof typeof RARITY_INK): readonly [string, string] => GROUNDS[rarity];

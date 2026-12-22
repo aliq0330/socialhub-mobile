@@ -35,7 +35,7 @@ startNetworkMonitor();
 /** Screens a guest (browsing without an account) may open; every other one asks them to sign in. */
 const GUEST_ROUTES = new Set([
   '(tabs)', '(auth)', 'auth-callback', 'reset-password', '+not-found', 'settings', 'venues', 'venue/[id]', 'world',
-  'explore', 'games/[gameId]/index', 'games/shop/index', 'games/shop/[gameId]', 'games/solo/subway', 'games/solo/racing',
+  'explore', 'games/[gameId]/index', 'games/shop/index', 'games/shop/[gameId]', 'games/shop/[gameId]/try', 'games/solo/subway', 'games/solo/racing',
 ]);
 
 function guestLayout({ children, route }: { children: ReactElement; route: { name: string } }) {
