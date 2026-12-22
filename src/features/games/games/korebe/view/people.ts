@@ -79,6 +79,8 @@ export async function loadPeople(low: boolean): Promise<People> {
       root.add(inner);
       const skin = cloth(b, seat);
       const band = new THREE.MeshLambertMaterial({ color: '#B3122B', emissive: '#3A0410', side: THREE.DoubleSide });
+      // See-through from the start (they flicker when safe): switching it on later would need another shader in the middle of the game.
+      for (const x of [skin, band]) { x.transparent = true; x.forceSinglePass = true; }
       let knot: THREE.Object3D | null = null;
       inner.traverse((o) => {
         const m = o as THREE.SkinnedMesh;
@@ -151,7 +153,7 @@ export async function loadPeople(low: boolean): Promise<People> {
         },
         bind(on) { if (knot) { knot.visible = on > 0.02; } },
         light(color) { skin.color.copy(color); band.color.set('#C2163A').multiply(color); },
-        fade(alpha) { for (const x of [skin, band]) { x.transparent = alpha < 0.99; x.opacity = alpha; } root.visible = alpha > 0.02; },
+        fade(alpha) { for (const x of [skin, band]) x.opacity = alpha; root.visible = alpha > 0.02; },
       } satisfies Figure;
     },
     dispose() {

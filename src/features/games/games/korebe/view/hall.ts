@@ -26,6 +26,8 @@ export interface Hall {
   lightAt(x: number, z: number, out: THREE.Color): THREE.Color;
   /** `eye` = the camera, `on` = who it looks at: columns and lanterns between the two become glass. */
   update(dt: number, time: number, eye: THREE.Vector3, on: { x: number; z: number }, motion: boolean): void;
+  /** Leaves out the mirror in the floor, the beams of light and the dust. */
+  lighten(): void;
   dispose(): void;
 }
 
@@ -64,14 +66,14 @@ export async function loadHall(hour: Hour, quality: { reflections: boolean; deta
     m.matrixAutoUpdate = false;
     m.updateMatrix();
     const c = /^column(\d)/.exec(m.name);
-    if (c) { const at = COLUMNS[Number(c[1])]!; const mat = baked(); m.material = mat; columns.push({ mesh: m, mat, x: at.x, z: at.z, a: 1 }); }
+    if (c) { const at = COLUMNS[Number(c[1])]!; const mat = baked(); mat.transparent = true; m.material = mat; columns.push({ mesh: m, mat, x: at.x, z: at.z, a: 1 }); }
     else m.material = m.name.startsWith('pane') ? pane : m.name.startsWith('floor') ? floor : m.name.startsWith('water') ? water : m.name.startsWith('lamps') ? lampMat : wall;
   }
   group.add(model);
 
   // A polished floor: the hall once more, upside down, seen faintly through the wood.
+  const mirror = new THREE.Group();
   if (quality.reflections) {
-    const mirror = new THREE.Group();
     mirror.scale.y = -1;
     for (const m of parts) if (/^(hall|pane|fountain|column|lamps)/.test(m.name)) { const twin = new THREE.Mesh(m.geometry, m.name.startsWith('pane') ? pane : wall); twin.renderOrder = -2; mirror.add(twin); }
     group.add(mirror);
@@ -105,6 +107,7 @@ export async function loadHall(hour: Hour, quality: { reflections: boolean; deta
     beams.push(m);
   }
   const MOTES = quality.detail >= 1 ? 46 : 0;
+  let motes = MOTES;
   const DROPS = quality.detail >= 1 ? 40 : 20;
   const small = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: spot, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), MOTES + DROPS);
   small.frustumCulled = false;
@@ -141,12 +144,13 @@ export async function loadHall(hour: Hour, quality: { reflections: boolean; deta
         const want = close ? 0.1 : t > 0.25 && t < 0.985 && off < 0.95 ? 0.16 : 1;
         k.a += (want - k.a) * Math.min(1, dt * 7);
         const clear = k.a < 0.985;
-        if (k.mat.transparent !== clear) { k.mat.transparent = clear; k.mat.depthWrite = !clear; k.mat.needsUpdate = true; }
+        // always drawn as glass: turning `transparent` on and off would compile a new shader in the middle of the game
+        k.mat.depthWrite = !clear;
         k.mat.opacity = clear ? k.a : 1;
       }
       const flicker = motion ? 1 + Math.sin(time * 9) * 0.03 + Math.sin(time * 23) * 0.02 : 1;
       for (const g of glows) { g.lookAt(eye); g.scale.setScalar(flicker); }
-      for (let i = 0; i < MOTES; i += 1) {
+      for (let i = 0; i < motes; i += 1) {
         const t = motion ? time : 0;
         o.position.set(-6 + r(i, 1) * 12 + Math.sin(t * 0.2 + i) * 0.4, 0.3 + ((r(i, 2) * 2.8 + t * 0.03 * (0.5 + r(i, 3))) % 2.8), -4.4 + r(i, 4) * 6 + Math.cos(t * 0.17 + i * 2) * 0.4);
         o.lookAt(eye); o.scale.setScalar(0.022 + r(i, 5) * 0.03); o.updateMatrix(); small.setMatrixAt(i, o.matrix);
@@ -157,10 +161,11 @@ export async function loadHall(hour: Hour, quality: { reflections: boolean; deta
         const p = ((motion ? time * 1.5 : 0) + Math.floor(i / 8) / Math.ceil(DROPS / 8) + (i % 8) * 0.07) % 1;
         const d = 0.45 + p * 0.22;
         o.position.set(Math.cos(a) * d, 1.05 + p * 0.12 - p * p * 0.76, Math.sin(a) * d);
-        o.lookAt(eye); o.scale.set(0.045, 0.045 + p * 0.09, 1); o.updateMatrix(); small.setMatrixAt(MOTES + i, o.matrix);
+        o.lookAt(eye); o.scale.set(0.045, 0.045 + p * 0.09, 1); o.updateMatrix(); small.setMatrixAt(motes + i, o.matrix);
       }
       small.instanceMatrix.needsUpdate = true;
     },
+    lighten() { mirror.visible = false; for (const b of beams) b.visible = false; motes = 0; small.count = DROPS; floor.opacity = 1; },
     dispose() { for (const t of [picture, parquet, hallLight, floorLight, spot]) t.dispose(); },
   };
 }

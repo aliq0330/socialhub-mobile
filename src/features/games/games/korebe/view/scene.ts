@@ -38,6 +38,9 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
 
   const figures: Figure[] = [];
   const look: number[] = [];
+  let weak = quality.detail < 1;
+  let picture = 0;
+  const rest: number[] = [];
   const shadows = createShadows(8, 0.62);
   scene.add(shadows.mesh);
   const spot = spotTexture(64, 1.4);
@@ -138,7 +141,7 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
   let blindOn = 0;
   let heart = 0;
 
-  const ensure = (v: View) => {
+  const ensure = (v: Pick<View, 'who'>) => {
     v.who.forEach((bits, i) => {
       if (figures[i] && look[i] === bits) return;
       if (figures[i]) scene.remove(figures[i]!.root);
@@ -152,6 +155,9 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
       mode[i] = { until: 0 };
     });
   };
+
+  // One of each before the first picture, so that their shaders are ready (`Stage3D` draws everything once behind the loading screen).
+  ensure({ who: [WHO.girl, 0] });
 
   const happened = (e: Happened, v: View) => {
     const [, kind, seat, x, z] = e;
@@ -175,8 +181,9 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
     update(dt) {
       time += dt;
       since += dt;
+      picture += 1;
       const f = on.frame(dt, on.input());
-      if (!f) { camera.position.set(Math.sin(time * 0.12) * 3, 5.2, 8.4); camera.lookAt(0, 0.8, -0.6); eye.copy(camera.position); hall.update(dt, time, eye, { x: 0, z: 0 }, style.motion); veil.visible = false; return true; }
+      if (!f) { for (const p of figures) p.root.visible = false; camera.position.set(Math.sin(time * 0.12) * 3, 5.2, 8.4); camera.lookAt(0, 0.8, -0.6); eye.copy(camera.position); hall.update(dt, time, eye, { x: 0, z: 0 }, style.motion); veil.visible = false; return true; }
       const v = f.v;
       ensure(v);
       const fresh = v.ev.filter((e) => e[0] > told);
@@ -229,7 +236,9 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
         const safe = !over && ((i === v.me ? (v.own?.safe ?? 0) > 0 : ((m?.f ?? 0) & FLAG.safe) !== 0));
         p.fade(safe && style.motion ? 0.66 + Math.sin(time * 14) * 0.2 : 1);
         p.root.visible = true;
-        p.update(state, spin > 0 && isEbe ? 0.9 : over ? 0 : q.v, isEbe, dt, loop);
+        // on a weak phone the others' bones move with every second picture
+        rest[i] = (rest[i] ?? 0) + dt;
+        if (!weak || i === v.me || (picture + i) % 2 === 0) { p.update(state, spin > 0 && isEbe ? 0.9 : over ? 0 : q.v, isEbe, rest[i]!, loop); rest[i] = 0; }
         shadows.set(i, x, 0.02, z, 0.42 * p.root.scale.x);
         ring.visible = !over && !isEbe && !blind;
         ring.position.x = x; ring.position.z = z;
@@ -351,6 +360,7 @@ export async function buildKorebe(renderer: THREE.WebGLRenderer, quality: { refl
       }
       return true;
     },
+    lighten() { weak = true; hall.lighten(); },
     dispose() { people.dispose(); hall.dispose(); shadows.dispose(); spot.dispose(); disposeScene(scene); },
   };
 }

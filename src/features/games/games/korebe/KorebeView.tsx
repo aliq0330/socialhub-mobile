@@ -200,6 +200,9 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once at the end
   }, [order]);
 
+  const shown = useRef(order);
+  shown.current = order;
+  const onReady = useCallback((s: StageScene) => { scene.current = s as KorebeScene; if (shown.current) scene.current.finale(shown.current); stage.current?.wake(); }, []);
   const shape = [options.hour, options.camera, options.rings, options.blindfold, options.shake, motion, options.quality === 'low'].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [hour, camera, rings, blindfold, shake] = shape.split('|') as [Hour, string, string, string, string];
@@ -250,7 +253,7 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
   return (
     <View style={styles.root}>
       <View style={styles.fill}>
-        <Stage3D key={shape} ref={stage} build={build} options={options} label={g ? t('arcade.korebe.sceneLabel', { name: name(g.ebe) }) : t('arcade.korebe.title')} onReady={(s) => { scene.current = s as KorebeScene; if (order) scene.current.finale(order); stage.current?.wake(); }} />
+        <Stage3D key={shape} ref={stage} build={build} options={options} label={g ? t('arcade.korebe.sceneLabel', { name: name(g.ebe) }) : t('arcade.korebe.title')} onReady={onReady} lively />
       </View>
       {buttons ? (
         <View style={[styles.bottom, options.swap ? { flexDirection: 'row-reverse' } : null, { paddingHorizontal: Math.max(insets.left, insets.right, 14), paddingBottom: bottom }]} pointerEvents="box-none">

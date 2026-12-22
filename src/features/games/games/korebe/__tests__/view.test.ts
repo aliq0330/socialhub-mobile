@@ -79,5 +79,9 @@ describe('Körebe: what is shown', () => {
     assert.ok(least <= 2);
     assert.ok(WHO.girl !== WHO.tall);
   });
+  it('nothing is made while playing: the stage gets everything ready, and no material is switched to another shader', () => {
+    assert.match(readFileSync(join(import.meta.dirname, '../KorebeView.tsx'), 'utf8'), /<Stage3D[^>]* lively /);
+    for (const f of ['scene.ts', 'hall.ts', 'people.ts']) assert.doesNotMatch(source(f), /needsUpdate = true; }|\.transparent = [a-z]+ [<>]/, f);
+  });
   it('ranks by points, the lower seat first in a draw', () => { assert.deepEqual(ranking([10, 40, 10, 90]), [3, 1, 0, 2]); });
 });

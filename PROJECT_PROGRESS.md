@@ -1392,7 +1392,24 @@ Sahibin bildirimi (iPhone 14 Pro): iki oyun en düşük ayarda da kasıyor, oyun
 - **Doğrulama:** `tsc` temiz; test dosyaları 1895/1895 (üç parça halinde); ESLint 0 hata; `i18n:check` ve `check-migrations` geçti. Web derlemesinde iki oyun Chromium'da açıldı (yatay, dikey), eski ve yeni görüntü yan yana karşılaştırıldı; sayfadan çıkınca çalan ses kalmadı (Yarış 3 → 0). `racing/engine` değişmedi, hakem paketi aynı.
 - **Etiket:** `WEB_TESTED`. **Doğrulanmadı:** telefonda kare hızı, iOS'ta müziğin sustuğu (kök neden expo-audio kaynağından okundu), açılıştaki ölçümün iPhone'da seçtiği çözünürlük, iki gerçek oyuncuyla maç, bot maçında gerçek hasar anı (gösterge zorlanarak görüldü).
 
+## 10cy. Körebe oyunu ve bütün avatarlara yeni hareketler (2026-12-22, dal `claude/wonderful-cray-farla5`, sahibin isteği ve birleştirme onayı: "iskelet için 12 kredi harcayabilirsin ancak mockupdalinden cok daha iyi bir oyun bekliyorum premium kalitede olmalı avatarlarada bu repodaki hareketleri uygula ve merge et en sonda")
+- **Körebe** (`docs/KOREBE.md`): 2-7 kişi, boş yerleri bilgisayar doldurur. Gözü bağlı ebe kimseyi görmez, sesleri halka olarak duyar; yakalayınca üç isimden kim olduğunu bilmesi gerekir. Sessiz yürüme, koşma, atılma, alkışla puan, ebeye arkadan dokunma, lokum, gong, dinleme. Oda ayarları: süre, tempo, ebenin kulağı, kişi sayısı, bilgisayarın gücü; kişisel 10 ayar (karakter, gündüz/fener ışığı, kamera, göz bağı, düğmeler...).
+- **Hile yok:** sunucu ebenin telefonuna diğerlerinin yerini hiç göndermez (test ve gerçek bağlantı denetimi var). Arena sunucusu artık ikiden çok kişilik maç da oynatır (`party.ts`, `docs/ARENA.md`); bağlantısı kopanın yerini 5 saniye sonra bilgisayar alır.
+- **Görüntü:** sahibin Meshy saray seti salona dönüştürüldü (1,17 milyon üçgenden 54 bine), öğleden sonra ve fener ışığı önceden hesaplandı; sahibin kız ve erkek modelleri yedi ayrı kıyafet renginde. Kendi müziği (9/8, 74 sn, burada üretildi) ve 8 yeni ses. Toplam yaklaşık 10 MB. **Harcanan Meshy kredisi: 12** (yalnız iki iskelet; bakiye 361).
+- **Hareketler** (`docs/ANIMATIONS.md`): SeedeXR/fbx-animations-curated deposundan avatarlara 32 (eskiden 13), Körebe'ye 21 hareket; dans çarkında yeni danslar. FBX dosyaları depoda yok. **Lisans notu:** depo MIT diyor, ama hareketler Mixamo kaynaklı görünüyor; mağaza yayınından önce Adobe koşullarına bakılmalı.
+- **Takılmaya karşı:** `Stage3D lively`: gölgelendiriciler ve resimler yükleme ekranında hazırlanır, telefonun gücü orada ölçülür, 4x kenar yumuşatma yok, zayıf telefonda ayna ve ışık huzmeleri kalkar. Bir karede 36-39 çizim / ~173 bin üçgen, hafiflemiş hali 28-31 / ~124 bin (tarayıcıda sayıldı).
+- Migration `20270101000000_games_wave6.sql` (rollback'iyle): oyunun kataloğu ve ödül kuralı.
+- **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` dosyaları **1934/1934** (üç parça halinde); çeviri denetimi 63/63; ESLint 0 hata; `check-migrations` geçti; `local_referee.sh` korebe 57/57, platform 38/38; iOS paketi çıktı (774 dosya, sınır 1000); derlenmiş sunucu + gerçek WebSocket'lerle 6 ve 9 maç aynı anda, beş denetim PASS. Masaüstü Chromium'da bilgisayara karşı oynandı: dikey 390x844 ve 360x640, yatay 844x390, gündüz ve gece, ebe ve kaçan, tahmin, son, sonuç, ayarlar.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, dokunuş hissi), canlı sunucuda gerçek oyuncular ve gerçek gecikme, sesler kulakla dinlenmedi, oturma hareketleri her mekânın her koltuğunda bakılmadı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (kırk dokuzuncu kayıt)
+- **Görev:** Körebe oyunu ve bütün avatarlara yeni hareketler (bölüm 10cy).
+- **Önemli dosyalar:** `src/features/games/games/korebe/`, `src/features/games/kit/arena/{party,useParty,Joystick}`, `src/features/games/kit/stage/{Stage3D,warm}`, `assets/games/korebe/`, `assets/avatars/clips.glb`, `tools/{animations,games/korebe}/`, `supabase/migrations/20270101000000_games_wave6.sql`.
+- **Son durum:** testler 1934/1934; sahibin birleştirme onayı var; **telefonda denenmedi.**
+- **Açık:** iPhone'da Körebe ve yeni hareketler; hareketlerin lisansı mağaza yayınından önce.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (kırk sekizinci kayıt)
 - **Görev:** Yarış ve NIGHTFALL'da takılma ve oyundan çıkınca süren müzik (bölüm 10cx).
 - **Önemli dosyalar:** `src/features/games/kit/{releasePlayer.ts,stage/pace.ts,stage/frameCost.ts}`, `src/features/games/games/nightfall/{render,components,client}/`, `src/features/games/games/racing/{hudStore.ts,components,screens}/`, `RULES.md` J.14, `docs/{NIGHTFALL,RACING-GAME,GAME-KIT,MOBILE-3D-PERFORMANCE}.md`.
