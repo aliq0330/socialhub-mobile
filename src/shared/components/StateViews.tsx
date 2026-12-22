@@ -36,10 +36,10 @@ const createStyles = (t: Theme) => ({
 /** The picture for each kind of "nothing here yet"; an icon without one is drawn as an icon. */
 const PICTURES: Partial<Record<IconName, ArtName>> = {
   'log-in-outline': 'key', 'lock-closed-outline': 'key', lock: 'key',
-  'people-outline': 'people', 'people-circle-outline': 'people', 'person-outline': 'people', profile: 'people',
+  'sparkles-outline': 'limoWave', 'people-outline': 'limoWave', 'people-circle-outline': 'limoWave', 'person-outline': 'people', profile: 'people',
   search: 'search', 'search-outline': 'search', 'trending-up': 'flame',
   'business-outline': 'globe', globe: 'globe', 'compass-outline': 'globe', 'cube-outline': 'chest', apps: 'chest',
-  gamepad: 'bolt', 'game-controller-outline': 'bolt',
+  gamepad: 'limoDice', 'game-controller-outline': 'limoDice',
   shield: 'shield', 'shield-outline': 'shield', check: 'shield', flag: 'shield', 'flag-outline': 'shield', ban: 'shield',
   'receipt-outline': 'coins', coin: 'coins', 'trophy-outline': 'trophy', 'podium-outline': 'trophy', chart: 'trophy',
   'calendar-outline': 'calendar', calendar: 'calendar', 'notifications-outline': 'bell', bell: 'bell',
@@ -62,7 +62,7 @@ export function EmptyState({ icon = 'sparkles-outline', title, description, acti
   return (
     <View style={styles.center} accessibilityRole="summary">
       {picture ? (
-        <Image source={ART[picture]} accessibilityIgnoresInvertColors style={{ width: 112, height: 112 }} />
+        <Image source={ART[picture]} accessibilityIgnoresInvertColors style={picture.startsWith('limo') ? { width: 148, height: 148 } : { width: 112, height: 112 }} />
       ) : (
         <View style={styles.iconWrap}>
           <Icon name={icon} size={30} color={colors.textSecondary} />

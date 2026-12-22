@@ -42,3 +42,18 @@ def e_photo():
 @art(yaw=-12,pitch=8,res=440)
 def e_key():
     extr(rbox(1.7,1.4,.3),.6,M(PUR,.12),(0,0,-.35),bevel=.12); tor(.55,.15,GOLD(),(0,0,.4),(90,0,0)); cyl(.2,.1,M(YEL,.1),(0,-.42,-.25),(90,0,0)); extr([(-.07,0),(.07,0),(.12,-.42),(-.12,-.42)],.1,M(YEL,.1),(0,-.42,-.3),bevel=.02)
+# Limo, the two chat reactions the mockup did not have (clapping and thumbs up); the other faces are in models2.py.
+def _L(): return M(LIME,.24,0,.6)
+@art(yaw=-6,pitch=6,res=360)
+def r_clap():
+    g=M(YEL,.14); o=[limb((q*.98,0,.85),(q*1.2,-.85,.45),(q*.45,-1.3,.45),.15,.19,_L()) for q in(-1,1)]
+    for q in(-1,1):
+        o.append(sph(.36,g,(q*.2,-1.5,.55),(.62,.8,1.05)))
+        o+=[tube([(q*(.17+.05*k),-1.62+.16*k,.7),(q*(.1+.08*k),-1.62+.16*k,1.12-.05*k)],.1,g) for k in range(3)]
+        o+=[tube([(q*math.cos(math.radians(a))*r,-1.55,.62+math.sin(math.radians(a))*r) for r in(.72,1.0)],.065,M(W,.1)) for a in(-8,24)]
+    limo('laugh','none',o)
+@art(yaw=-6,pitch=6,res=360)
+def r_like():
+    g=M(YEL,.14)
+    limo('wink','none',[limb((-.98,0,.95),(-1.35,-.12,.7),(-1.32,-.35,.38),.15,.2,_L()),limb((.98,0,.85),(1.3,-.6,.5),(1.05,-1.1,.6),.15,.19,_L()),
+      sph(.42,g,(1.0,-1.35,.72),(1.05,.8,.95)),tube([(.82,-1.4,.95),(.8,-1.42,1.3),(.86,-1.42,1.52)],.17,g)]+[tube([(1.12,-1.72,z),(1.42,-1.45,z)],.105,g) for z in(.94,.74,.54)])

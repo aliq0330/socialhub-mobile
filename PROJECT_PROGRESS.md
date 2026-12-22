@@ -1466,7 +1466,21 @@ Sahibin bildirimi (iPhone 14 Pro): iki oyun en düşük ayarda da kasıyor, oyun
 - **Etiket:** `WEB_TESTED`; telefonda görülmedi.
 - **Bekleyen karar:** maskot Limo (RULES.md M "başka karakter modeli yok" diyor); sahibi "evet" demeden uygulamaya girmez. Yüzlü emoji tepkileri de buna bağlı.
 
+## 10dg. Limo uygulamada, fiyatlar ve resim kuralı onaylandı (2026-12-22, dal `claude/jolly-ramanujan-lposox`)
+- 5. parça (10df) PR #158 ile birleşti. Sahibi üç soruya "Hepsini yap ve merge et" dedi: Limo kalsın, fiyatlar (Bahar ve Buz 450, Alev 600, pasta 80, roket 500) aynı, yeni kural yazılsın.
+- **Limo** yalnız resim olarak: boş ekranlarda el sallar ya da zar tutar, kazanınca sonuç ekranında taçla sevinir, sohbette tepkilerin yüzüdür (❤️ 😂 😮 😢 👏 👍; 🔥 alev resmi). Saklanan ve gönderilen yine emoji: sunucuda değişiklik yok, eski sürümler aynı tepkiyi emoji olarak görür. 👏 ve 👍 için iki yeni poz çizildi (`docs/design/renkli-mockup/models4.py`).
+- **Kurallar:** RULES.md M.7 (Limo maskottur, avatar değildir; nerede durmaz) ve L.8 (yeni çerçeve ve hediye 3D resmiyle gelir). L.8'i `src/features/rewards/engine/__tests__/art.test.ts` denetler.
+- Limo çerçevesi eklenmedi (yeni ürün ve fiyat ister; sahibine sorulmadı).
+- **Doğrulama:** `tsc` temiz, `npm test` dosyaları 1944/1944, değişen klasörlerde ESLint 0 hata, `i18n:check` ve `check-migrations` geçti; sohbet, sonuç ve boş ekranlar web'de iki temada, sahte sunucuyla.
+- **Etiket:** `WEB_TESTED`; telefonda görülmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (elli yedinci kayıt)
+- **Görev:** Limo'nun uygulamaya girmesi, resim kuralı (bölüm 10dg).
+- **Önemli dosyalar:** `assets/art/limo/`, `src/features/chat/components/ReactionPicture.tsx`, `src/shared/components/StateViews.tsx`, `src/features/games/components/ResultSummary.tsx`, `src/features/rewards/engine/__tests__/art.test.ts`, `RULES.md`.
+- **Son durum:** bkz. 10dg; **telefonda denenmedi.**
+- **Açık:** sahibinin telefonda bakması.
+
 - **Tarih:** 2026-12-22 (elli altıncı kayıt)
 - **Görev:** renkli tasarım uygulamada, 5. ve son parça (bölüm 10df).
 - **Önemli dosyalar:** `src/shared/components/{StateViews,GradientCover}.tsx`, `src/core/art.ts`, `src/features/rewards/screens/WalletScreen.tsx`, `src/features/venues/`, `docs/design/renkli-mockup/models4.py`.
