@@ -11,10 +11,15 @@ export function useAuthState(): AuthState {
   return useSyncExternalStore(authController.subscribe, authController.getState, authController.getState);
 }
 
-/** The signed-in user's id, the demo id in demo mode, or `null`. Used as the key of per-user data. */
+/** Browsing a real backend without an account. */
+export function useIsGuest(): boolean {
+  return useAuthState().status === 'demo' && authController.isBackendConfigured;
+}
+
+/** The signed-in user's id, the demo id in demo mode, or `null` (signed out, or a guest). Used as the key of per-user data. */
 export function useCurrentUserId(): string | null {
   const { status, session } = useAuthState();
-  if (status === 'demo') return DEMO_USER_ID;
+  if (status === 'demo') return authController.isBackendConfigured ? null : DEMO_USER_ID;
   if (status === 'signedIn' || status === 'recovery') return session?.user.id ?? null;
   return null;
 }

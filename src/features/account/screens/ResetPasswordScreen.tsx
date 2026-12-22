@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 
-import { Button, Notice, TextField, type TextFieldHandle } from '@/shared/components';
+import { Button, Icon, Notice, TextField, type TextFieldHandle } from '@/shared/components';
 
 import { AuthLayout } from '../components/AuthLayout';
 import { authController } from '../services';
@@ -20,6 +20,8 @@ export function ResetPasswordScreen() {
   const passwordError = submitted ? validatePassword(password) : null;
   const confirmError = submitted && confirm !== password ? t('auth.resetPasswordScreen.passwordsDoMatch') : null;
 
+  const matches = confirm === password && !validatePassword(password);
+
   const submit = async () => {
     setSubmitted(true);
     setError(null);
@@ -32,10 +34,11 @@ export function ResetPasswordScreen() {
   };
 
   return (
-    <AuthLayout title={t('auth.resetPasswordScreen.chooseNewPassword')} subtitle={t('auth.resetPasswordScreen.signedResetLinkSetNew')}>
+    <AuthLayout title={t('auth.resetPasswordScreen.chooseNewPassword')} subtitle={t('auth.resetPasswordScreen.signedResetLinkSetNew')} onBack={() => void authController.cancelRecovery()}>
       {error ? <Notice tone="error" message={error} /> : null}
       <TextField
         label={t('auth.resetPasswordScreen.newPassword')}
+        icon="lock"
         value={password}
         onChangeText={setPassword}
         secure
@@ -43,13 +46,15 @@ export function ResetPasswordScreen() {
         autoComplete="password-new"
         textContentType="newPassword"
         error={passwordError}
-        helper={t('auth.resetPasswordScreen.least8CharactersLetterNumber')}
         returnKeyType="next"
         onSubmitEditing={() => confirmRef.current?.focus()}
       />
       <TextField
         label={t('auth.resetPasswordScreen.confirmNewPassword')}
+        icon="lock"
+        success={confirm.length > 0 && confirm === password && !validatePassword(password) ? '' : null}
         inputRef={confirmRef}
+        trailing={matches ? <Icon name="check" size={18} tone="success" /> : undefined}
         value={confirm}
         onChangeText={setConfirm}
         secure
@@ -61,7 +66,6 @@ export function ResetPasswordScreen() {
         onSubmitEditing={() => void submit()}
       />
       <Button label={t('auth.resetPasswordScreen.saveNewPassword')} fullWidth loading={busy} onPress={() => void submit()} />
-      <Button label={t('common.shared.cancel')} variant="ghost" fullWidth onPress={() => void authController.cancelRecovery()} />
     </AuthLayout>
   );
 }

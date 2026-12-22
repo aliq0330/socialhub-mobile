@@ -239,11 +239,11 @@ export function useSendGift() {
   });
 }
 
-export function useMarkGiftsSeen() {
+export function useAcceptGift() {
   const refresh = useRefresh();
   return useMutation({
-    mutationFn: async () => {
-      const r = await need().markGiftsSeen();
+    mutationFn: async (v: { senderId: string; giftRequestId: string }) => {
+      const r = await need().acceptGift(v.senderId, v.giftRequestId);
       if (!r.ok) throw new Error(r.error.message);
     },
     onSettled: () => void refresh(),

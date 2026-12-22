@@ -9,8 +9,7 @@ import type {
   PostComment,
   PostCursor,
   PostVisibility,
-  TrendingTag,
-} from '../types/index.ts';
+  TrendingTag, TagStats } from '../types/index.ts';
 
 export type Source = 'supabase' | 'unavailable';
 
@@ -24,6 +23,8 @@ export interface PublishInput {
   visibility: PostVisibility;
   communityId: string | null;
   files: PickedMedia[];
+  /** A venue type id the author tagged the post with. */
+  venueId?: string | null;
   onProgress?: (fraction: number) => void;
 }
 
@@ -41,6 +42,9 @@ export interface PostsService {
   communityPosts(communityId: string, cursor: PostCursor | null, limit?: number): Promise<ServiceResult<Post[]>>;
   get(id: string): Promise<ServiceResult<Post>>;
   trending(limit?: number): Promise<ServiceResult<TrendingTag[]>>;
+  tagStats(tag: string): Promise<ServiceResult<TagStats>>;
+  /** Follow or stop following a tag: new public posts with it notify you once a day. */
+  followTag(tag: string, follow: boolean): Promise<ServiceResult<true>>;
   /** Communities the caller may post in right now. */
   myCommunities(): Promise<ServiceResult<CommunityRef[]>>;
 
@@ -53,7 +57,8 @@ export interface PostsService {
 
   listComments(postId: string, sort: CommentSort, offset: number, limit?: number): Promise<ServiceResult<PostComment[]>>;
   listReplies(commentId: string, offset: number, limit?: number): Promise<ServiceResult<PostComment[]>>;
-  addComment(input: { id: string; postId: string; body: string; parentId: string | null }): Promise<ServiceResult<PostComment>>;
+  /** `file` is an optional photo, uploaded before the comment is written. */
+  addComment(input: { id: string; postId: string; body: string; parentId: string | null; file?: PickedMedia | null }): Promise<ServiceResult<PostComment>>;
   editComment(id: string, body: string): Promise<ServiceResult<PostComment>>;
   removeComment(id: string): Promise<ServiceResult<true>>;
   setCommentLike(id: string, liked: boolean): Promise<ServiceResult<LikeState>>;

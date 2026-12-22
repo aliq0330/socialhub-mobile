@@ -1,4 +1,5 @@
 import type {
+  RoomMessage,
   ActResult, Bilingual, CatalogEntry, ChatInvite, ChatInviteState, FriendPlaying, GameCategory, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardRow, LobbyInfo, MemoryView,
   Participant, Person, QueueEntry, ResultRow, RoomSnapshot, SessionSnapshot, TriviaView, WordView,
 } from './types.ts';
@@ -277,6 +278,16 @@ export function mapHistoryEntry(v: unknown): HistoryEntry {
 export function mapFriendPlaying(v: unknown): FriendPlaying {
   const f = obj(v);
   return { user: mapPerson(f.user), room: mapRoom(f.room) };
+}
+
+export function mapRoomMessage(v: unknown): RoomMessage {
+  const o = obj(v);
+  return { id: Number(o.id) || 0, user: mapPerson(o.user), userId: str(o.user_id), body: str(o.body), createdAt: str(o.created_at), mine: o.mine === true };
+}
+
+/** `{game id: average seconds}`; anything that is not a positive number is dropped. */
+export function mapMatchWait(v: unknown): Record<string, number> {
+  return Object.fromEntries(Object.entries(obj(v)).flatMap(([k, n]) => (typeof n === 'number' && n > 0 ? [[k, n]] : [])));
 }
 
 export const list = arr;

@@ -7,8 +7,9 @@ import { rawMessage } from '../../../../core/i18n/translate.ts';
 import { IDLE_CLIP, avatarClip, isAvatarClip } from '../engine/animations.ts';
 import { CLOTHES, clothesFor, isClothFor, slotOf, withoutClothes, wornClothes } from '../engine/clothes.ts';
 import { AVATAR_HEIGHT_CM, CREATOR_CONFIG_MAX_BYTES, createDefaultCreatorConfig, creatorConfigBytes, creatorConfigsEqual, normalizeCreatorConfig, serializeCreatorConfig } from '../engine/config.ts';
-import { AVATAR_CLIPS, CLOTH_IDS, CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, SEXES, WING_IDS, type ClothSlot } from '../engine/types.ts';
-import { DEFAULT_GARMENT_LOOK, decodeBase64, encodeBase64, maskBodyIndex, maskBodyIndexAll, readBodyMask, readGarmentLook } from '../runtime/bodyMask.ts';
+import { AVATAR_CLIPS, CLOTH_IDS, CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, FACE_IDS, SEXES, WING_IDS, type ClothSlot } from '../engine/types.ts';
+import { DEFAULT_GARMENT_LOOK, decodeBase64, encodeBase64, indexBelow, maskBodyIndex, maskBodyIndexAll, readBodyMask, readGarmentLook } from '../runtime/bodyMask.ts';
+import { holdTextures } from '../runtime/textureUse.ts';
 import { demoCreatorConfig } from '../demo.ts';
 
 const ROOT = join(import.meta.dirname, '..', '..', '..', '..', '..');
@@ -23,10 +24,10 @@ function glb(file: string): { doc: Record<string, unknown> & { nodes: Array<{ na
 }
 
 describe('the avatar config: the man or the woman and an animation', () => {
-  it('a new config is schema 6 with the sex and nothing else', () => {
+  it('a new config is schema 7 with the sex and nothing else', () => {
     const c = createDefaultCreatorConfig('female', '2026-12-16T00:00:00Z');
     assert.deepEqual(c, { schemaVersion: CREATOR_SCHEMA_VERSION, sex: 'female', updatedAt: '2026-12-16T00:00:00Z' });
-    assert.equal(CREATOR_SCHEMA_VERSION, 6);
+    assert.equal(CREATOR_SCHEMA_VERSION, 7);
   });
   it('a config saved by the old creators (MakeHuman, stylized) opens as its sex; the old settings are dropped', () => {
     const old = {
@@ -41,14 +42,14 @@ describe('the avatar config: the man or the woman and an animation', () => {
       updatedAt: '2026-12-01T00:00:00Z',
     };
     const c = normalizeCreatorConfig(old);
-    assert.deepEqual(c, { schemaVersion: 6, sex: 'female', updatedAt: '2026-12-01T00:00:00Z' });
+    assert.deepEqual(c, { schemaVersion: 7, sex: 'female', updatedAt: '2026-12-01T00:00:00Z' });
     assert.deepEqual(Object.keys(serializeCreatorConfig(c)).sort(), ['schemaVersion', 'sex', 'updatedAt']);
   });
   it('damaged input becomes a valid config; an unknown animation is dropped, a known one kept', () => {
     for (const bad of [null, undefined, 42, 'x', [], { sex: 'robot' }, { sex: 7 }]) {
       const c = normalizeCreatorConfig(bad);
       assert.ok(SEXES.includes(c.sex));
-      assert.equal(c.schemaVersion, 6);
+      assert.equal(c.schemaVersion, 7);
       assert.equal(typeof c.updatedAt, 'string');
     }
     assert.equal(normalizeCreatorConfig({ sex: 'male', animation: 'macarena' }).animation, undefined);
@@ -110,7 +111,7 @@ describe('the clothes: a garment belongs to one body', () => {
   });
   it('the registry lists every id once, with the body it was fitted to', () => {
     assert.deepEqual(CLOTHES.map((c) => c.id).sort(), [...CLOTH_IDS].sort());
-    assert.equal(clothesFor('female').length + clothesFor('male').length, CLOTH_IDS.length);
+    assert.equal(SEXES.flatMap((sex) => CLOTH_SLOTS.flatMap((slot) => clothesFor(sex, slot))).length, CLOTH_IDS.length);
     // the garment studio's importer adds garments, so the lists grow: the first two stay, and every id names its own body
     assert.ok(clothesFor('female').some((c) => c.id === 'female_top_beige_knit'));
     assert.ok(clothesFor('male').some((c) => c.id === 'male_sweater_taupe_knit'));
@@ -162,11 +163,11 @@ describe('texts: every animation has English and Turkish text', () => {
 
 describe('the avatar files (assets/avatars)', () => {
   const files = ['male.glb', 'female.glb', 'clips.glb', 'male_base.jpg', 'male_normal.jpg', 'male_mr.jpg', 'female_base.jpg', 'female_normal.jpg', 'female_mr.jpg', 'info.json'];
-  it('are all there, and a phone can carry them (the whole folder stays under 8.5 MB: 6 MB before the wings (1.6 MB), 7.5 MB before the woman\'s puffer coat (0.8 MB))', () => {
+  it('are all there, and a phone can carry them (the whole folder stays under 30 MB: 8.5 MB before the 80 free clothes and hairs of 2026-12-22 (about 20 MB, the owner\'s request))', () => {
     for (const f of files) assert.ok(existsSync(join(AVATARS, f)), f);
     const sizeOf = (p: string): number => (statSync(p).isDirectory() ? readdirSync(p).reduce((sum, f) => sum + sizeOf(join(p, f)), 0) : statSync(p).size);
     const total = sizeOf(AVATARS);
-    assert.ok(total < 8.5 * 1024 * 1024, `${total} bytes`);
+    assert.ok(total < 30 * 1024 * 1024, `${total} bytes`);
   });
   it('each body is one skinned mesh on the 52-joint Mixamo skeleton, without pictures or animations inside (React Native cannot decode them)', () => {
     for (const sex of SEXES) {
@@ -207,14 +208,14 @@ describe('the avatar files (assets/avatars)', () => {
 
 /**
  * Where each slot's garment may lie on the 1.9 m model (file units). A top: from the hips (a coat: the upper thigh, y 0.75) to the neck, sleeves ending at the wrist,
- * not over the hand (the woman's wrist is at x = 0.70, the man's at 0.72 with the hand from 0.74). A bottom: from the waist down to
- * the ankle, not below the sole. Shoes: round the feet. Hair: on the head, down to the shoulders at most.
+ * not over the hand (the woman's wrist is at x = 0.70, the man's at 0.72 with the hand from 0.74). A bottom: from the waist (a high-waisted skirt: y 1.32) down to
+ * the ankle, not below the sole. Shoes: round the feet. Hair: on the head; long hair falls to the hips at most.
  */
 const SLOT_RANGE: Record<ClothSlot, (sex: 'male' | 'female') => { minY: number; maxY: number; maxX: number }> = {
   top: (sex) => ({ minY: 0.75, maxY: 1.7, maxX: sex === 'male' ? 0.725 : 0.7 }),
-  bottom: () => ({ minY: 0.03, maxY: 1.25, maxX: 0.36 }),
+  bottom: () => ({ minY: 0.02, maxY: 1.33, maxX: 0.36 }),
   shoes: () => ({ minY: -0.02, maxY: 0.3, maxX: 0.3 }),
-  hair: () => ({ minY: 1.2, maxY: 1.95, maxX: 0.3 }),
+  hair: () => ({ minY: 0.9, maxY: 1.98, maxX: 0.32 }),
 };
 /** The share of the body's triangles a garment of each slot may hide. */
 const HIDDEN_SHARE: Record<ClothSlot, [number, number]> = { top: [0.1, 0.5], bottom: [0.05, 0.5], shoes: [0.005, 0.15], hair: [0, 0.15] };
@@ -224,7 +225,7 @@ describe('the garments (assets/avatars/clothes)', () => {
   function attribute(file: string, name: string): { values: Float64Array; count: number; components: number } {
     const data = readFileSync(file);
     const jsonLength = data.readUInt32LE(12);
-    const doc = JSON.parse(data.toString('utf8', 20, 20 + jsonLength)) as { accessors: Array<{ bufferView: number; byteOffset?: number; componentType: number; count: number; type: string }>; bufferViews: Array<{ byteOffset?: number }>; meshes: Array<{ primitives: Array<{ attributes: Record<string, number> }> }> };
+    const doc = JSON.parse(data.toString('utf8', 20, 20 + jsonLength)) as { accessors: Array<{ bufferView: number; byteOffset?: number; componentType: number; normalized?: boolean; count: number; type: string }>; bufferViews: Array<{ byteOffset?: number }>; meshes: Array<{ primitives: Array<{ attributes: Record<string, number> }> }> };
     const bin = 20 + jsonLength + 8;
     const a = doc.accessors[doc.meshes[0]!.primitives[0]!.attributes[name]!]!;
     const components = { VEC3: 3, VEC4: 4 }[a.type as 'VEC3' | 'VEC4'];
@@ -232,20 +233,42 @@ describe('the garments (assets/avatars/clothes)', () => {
     const values = new Float64Array(a.count * components);
     for (let i = 0; i < values.length; i += 1) {
       values[i] = a.componentType === 5126 ? data.readFloatLE(start + i * 4) : a.componentType === 5123 ? data.readUInt16LE(start + i * 2) : data.readUInt8(start + i);
+      if (a.normalized) values[i] = values[i]! / (a.componentType === 5123 ? 65535 : 255);
     }
     return { values, count: a.count, components };
   }
+
+  /** The files a garment has: the mesh, its two pictures and, for hair cards, the cut-out picture. */
+  const filesOf = (id: string): string[] => [`${id}.glb`, `${id}_base.jpg`, `${id}_normal.jpg`, ...(existsSync(join(AVATARS, 'clothes', `${id}_alpha.png`)) ? [`${id}_alpha.png`] : [])];
 
   it('every garment of the registry has its file, the registry knows the file, and a text exists', () => {
     const assets = readFileSync(join(ROOT, 'src', 'features', 'avatar', 'creator3d', 'runtime', 'avatarAssets.ts'), 'utf8');
     for (const c of CLOTHES) {
       assert.ok(existsSync(join(AVATARS, 'clothes', `${c.id}.glb`)), c.id);
-      for (const f of [`${c.id}.glb`, `${c.id}_base.jpg`, `${c.id}_normal.jpg`]) {
+      for (const f of filesOf(c.id)) {
         assert.ok(existsSync(join(AVATARS, 'clothes', f)), f);
         assert.ok(assets.includes(`clothes/${f}`), `${f} is not required in avatarAssets.ts`);
       }
     }
-    assert.deepEqual(readdirSync(join(AVATARS, 'clothes')).sort(), CLOTH_IDS.flatMap((id) => [`${id}.glb`, `${id}_base.jpg`, `${id}_normal.jpg`]).sort());
+    assert.deepEqual(readdirSync(join(AVATARS, 'clothes')).sort(), CLOTH_IDS.flatMap(filesOf).sort());
+  });
+  it('a garment cut out by a picture (hair cards) has a small square PNG for it, and only such a garment has one', () => {
+    for (const id of CLOTH_IDS) {
+      const doc = glb(join(AVATARS, 'clothes', `${id}.glb`)).doc as unknown as { meshes: Array<{ extras?: unknown }> };
+      const file = join(AVATARS, 'clothes', `${id}_alpha.png`);
+      assert.equal(existsSync(file), readGarmentLook(doc.meshes[0]!.extras)?.alphaTest !== undefined, id);
+      if (!existsSync(file)) continue;
+      const data = readFileSync(file);
+      assert.equal(data.toString('latin1', 1, 4), 'PNG', id);
+      const [w, h] = [data.readUInt32BE(16), data.readUInt32BE(20)];
+      assert.ok(w === h && (w & (w - 1)) === 0 && w <= 1024 && data.length < 300 * 1024, `${id}: ${w}x${h}, ${data.length} bytes`);
+    }
+  });
+  it('each body has at least ten hairs, tops, bottoms and shoes, and every garment is in THIRD_PARTY.md', () => {
+    const licence = readFileSync(join(AVATARS, 'THIRD_PARTY.md'), 'utf8');
+    for (const sex of SEXES) for (const slot of CLOTH_SLOTS) assert.ok(clothesFor(sex, slot).length >= 10, `${sex} ${slot}`);
+    for (const id of CLOTH_IDS) assert.ok(licence.includes(`\`clothes/${id}.glb\``) || licence.includes(`\`clothes/${id}.*\``), `${id} has no licence row`);
+    for (const row of licence.split('\n')) if (row.startsWith('| `clothes/')) assert.ok(!row.includes('GPL'), row);
   });
   it('each garment is one light skinned mesh on exactly the skeleton of its body (so it can be bound to the body\'s skeleton)', () => {
     for (const c of CLOTHES) {
@@ -286,7 +309,7 @@ describe('the garments (assets/avatars/clothes)', () => {
       }
     }
   });
-  it('the body under each garment is masked for exactly that body, and the openings and arms stay drawn', () => {
+  it('the body under each garment is masked for exactly that body, and most of the body stays drawn', () => {
     for (const c of CLOTHES) {
       const doc = glb(join(AVATARS, 'clothes', `${c.id}.glb`)).doc as unknown as { meshes: Array<{ extras?: unknown }> };
       const mask = readBodyMask(doc.meshes[0]!.extras);
@@ -371,7 +394,33 @@ describe('several garments at once (runtime/bodyMask.ts)', () => {
     assert.equal(readGarmentLook(null), null);
     assert.deepEqual(readGarmentLook({ garmentLook: { wrap: 'clamp', roughness: 0.6, metalness: 0.1 } }), { wrap: 'clamp', roughness: 0.6, metalness: 0.1 });
     assert.deepEqual(readGarmentLook({ garmentLook: { wrap: 'x', roughness: 7, metalness: 'no' } }), { wrap: 'repeat', roughness: 1, metalness: 0 });
+    assert.deepEqual(readGarmentLook({ garmentLook: { wrap: 'clamp', roughness: 0.7, metalness: 0, alphaTest: 0.4, hem: 0.12 } }), { wrap: 'clamp', roughness: 0.7, metalness: 0, alphaTest: 0.4, hem: 0.12 });
+    assert.deepEqual(readGarmentLook({ garmentLook: { wrap: 'clamp', roughness: 0.7, metalness: 0, alphaTest: 2, hem: 'x' } }), { wrap: 'clamp', roughness: 0.7, metalness: 0 });
     assert.deepEqual(DEFAULT_GARMENT_LOOK, { wrap: 'repeat', roughness: 0.95, metalness: 0 });
+  });
+});
+
+describe('shoes under trousers and pictures nobody wears', () => {
+  it('a boot keeps only the triangles that reach below the hem', () => {
+    const y = [0, 0.1, 0.2, 0.3, 0.4];
+    const index = new Uint16Array([0, 1, 2, 1, 2, 3, 2, 3, 4]);
+    const kept = indexBelow(index, (v) => y[v]!, 0.15)!;
+    assert.ok(kept instanceof Uint16Array);
+    assert.deepEqual([...kept], [0, 1, 2, 1, 2, 3]);
+    assert.equal(indexBelow(index, (v) => y[v]!, 1), null, 'nothing to leave out');
+  });
+  it('a picture is freed when its last wearer goes, not before, and once', () => {
+    let freed = 0;
+    const picture = { dispose: () => void (freed += 1) };
+    const a = holdTextures([picture]);
+    const b = holdTextures([picture]);
+    a();
+    a();
+    assert.equal(freed, 0);
+    b();
+    assert.equal(freed, 1);
+    holdTextures([picture])();
+    assert.equal(freed, 2, 'worn again later');
   });
 });
 
@@ -393,9 +442,9 @@ describe('the old models and animations are gone', () => {
     walk(dir);
     return found.sort();
   };
-  it('the only GLB files under assets/ are the three of the avatars, the registered garments and the wings (plus the NIGHTFALL and Okey game folders)', () => {
+  it('the only GLB files under assets/ are the three of the avatars, the registered garments, face models and wings (plus the NIGHTFALL and Okey game folders)', () => {
     const found = glbs(join(ROOT, 'assets')).filter((p) => !p.startsWith('assets/nightfall/') && !p.startsWith('assets/okey/'));
-    assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
+    assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), ...FACE_IDS.map((id) => `assets/avatars/faces/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
   });
   it('Okey has its table and no character model (no chairs, no people), listed with its licence', () => {
     const found = glbs(join(ROOT, 'assets', 'okey'));

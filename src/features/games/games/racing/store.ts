@@ -83,7 +83,7 @@ export function useRacingPrefs(defaults: RacingPrefs): [RacingPrefs, (patch: Par
   return [prefs, update, loaded];
 }
 
-export const DEFAULT_RACING_PREFS: RacingPrefs = { trackId: DEFAULT_TRACK_ID, vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', quality: 'medium', sensitivity: 'medium', sound: true, landscape: true };
+export const DEFAULT_RACING_PREFS: RacingPrefs = { trackId: 'coastal_highway', vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', quality: 'medium', sensitivity: 'medium', sound: true, landscape: true };
 const SENSITIVITIES = Object.keys(STEER_SENSITIVITY) as SteerSensitivity[];
 
 /** Stored choices from an older app version or a damaged value are mapped back to valid ones. */

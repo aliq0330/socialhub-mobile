@@ -101,12 +101,13 @@ test('the registry changes land in the real files and are idempotent', async () 
   assert.equal(isRegistered(texts.types, 'male_sweater_taupe_knit'), true);
   const out = registryChanges(texts, pkg, 9000);
   assert.ok(isRegistered(out.types, pkg.id));
-  assert.match(out.types, /', 'male_top_test_tube'\] as const;/);
+  assert.match(out.types, /',\n {2}'male_top_test_tube',\n\] as const;/);
   assert.match(out.clothes, /\{ id: 'male_top_test_tube', slot: 'top', sex: 'male' \},\n\];/);
   assert.match(out.assets, /male_top_test_tube: \{\n {4}mesh: require\('\.\.\/\.\.\/\.\.\/\.\.\/\.\.\/assets\/avatars\/clothes\/male_top_test_tube\.glb'\),/);
   assert.match(out.tr, /\n {4}male_top_test_tube: "Deneme tüp üst",\n {2}\},/);
   assert.match(out.en, /\n {4}male_top_test_tube: "Test tube top",\n {2}\},/);
   assert.match(out.thirdParty, /\| `clothes\/male_top_test_tube\.glb` \| The man's top "Test tube top": a Meshy model supplied by the owner as `tube\.glb` \(1,920 triangles\)/);
+  assert.ok(out.thirdParty.indexOf('male_top_test_tube') < out.thirdParty.indexOf('<!-- free-clothes:start'), 'not in the free clothes table');
   // nothing else in the files moves
   for (const k of Object.keys(texts) as RegistryFile[]) assert.ok(out[k].length > texts[k].length && out[k].startsWith(texts[k].slice(0, 200)), k);
   // a second run changes nothing; a new name replaces the old one

@@ -201,7 +201,15 @@ export class MockSocialGraph {
       getRelationship: (id) => wrap(g.relationship(id)),
       friendCount: (id) => wrap(g.friendCount(id)),
     };
-    const search: UserSearchService = { source: 'mock', search: (t) => wrap(g.search(t)) };
+    const search: UserSearchService = {
+      source: 'mock',
+      search: (t) => wrap(g.search(t)),
+      suggestions: () => wrap([...g.people.values()]
+        .filter((p) => p.userId !== g.meId && p.profileVisibility !== 'private' && !g.blockedBetween(g.meId, p.userId) && g.relationship(p.userId).relation === 'none')
+        .map((p) => ({ ...g.card(p.userId), mutual: 0, sameCommunity: false, metVenue: null }))
+        .slice(0, 8)),
+      mutual: () => wrap({}),
+    };
     const blocks: BlockService = {
       source: 'mock',
       block: (id) => Promise.resolve(g.block(id)),

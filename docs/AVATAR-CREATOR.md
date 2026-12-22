@@ -21,12 +21,43 @@ bodies with their hair/clothes/jewellery, the Rocketbox characters and the chara
 their animation clips (CMU, Quaternius, SeedeXR, the 20 dances) and tools (`tools/avatar-creator`, `tools/avatar-stylized`,
 `tools/characters`). They stay in the git history (the last commit that has them is `901af18`).
 
+## The screen (2026-12-22, the owner's canvas design 1:1)
+`/avatar/creator` is one full-screen studio: the live 3D character stands in front of its own name in huge letters (Anton), over a soft studio light.
+Drag to turn, pinch to zoom, or drag the turning ruler (`TurnDial`); the arrows button shows the whole avatar without panels. A floating bar holds four parts:
+**Karakter** (woman/man cards with their pictures, the name), **Yüz** (the face models, then one setting at a time: rings + ruler, colours), **Kıyafet** (Üst / Alt / Ayakkabı /
+Saç / Kanat, a rail of picture cards, "Yok" too) and **Hareket** (all 13 clips as pose pictures). There is an undo button (30 steps; a drag is one step) and,
+after saving, a "hazır" moment with "Profilimde gör". It closes only with its X; in the required first run it has no X until saved (or "Şimdilik geç" if 3D fails).
+- A new person starts dressed (`FIRST_OUTFIT` in `engine/creatorPanels.ts`); changing the body gives back what that body wore in this visit.
+- Every measure is the canvas' (390x844); `layoutFor`/`mapY` (`engine/studioShot.ts`) stretch only the stage on other phones, the panels keep their size.
+- Colours are the theme role `creator` (`src/core/theme/colors.ts`), the text is the phone's own typeface: this screen deliberately differs from "Canlı" (RULES.md C.10).
+- **Pictures of the cards** (`assets/avatars/pictures/`, 122 webp, 1.6 MB, listed in the generated `creator3d/pictures.ts`): every garment alone, the wings, both
+  busts, every face, every clip of both bodies. Made from the app's own models and lights by `node tools/avatars/pictures/make.mjs [name filter]` (about 40 s for all). **Run it after
+  adding or changing a garment, wing, face or clip**; the test fails when one is missing or left over.
+- **Checked:** the web build in desktop Chromium (software WebGL, demo mode) beside the canvas, board by board, dark and light; 375x667, 440x956; English; the required
+  and the load-error states. **Not checked:** a phone (see-through GL view over the name, frame rate, keyboard, gestures).
+
 ## What a person chooses
-`/avatar/creator` (full screen, closes only with its X): the live 3D character on top (drag to turn, pinch or +/- to zoom, front/left/back/right),
-below it the man/woman cards, the face settings (see below), the clothes (a row per slot that has garments for that body: Üst / Alt / Ayakkabı / Saç, chips None / the garments; changing the sex drops them) and the animation list. The avatar document is `{ schemaVersion: 5, sex, animation?, top?, bottom?, shoes?, hair?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
+The avatar document is `{ schemaVersion: 7, sex, animation?, top?, bottom?, shoes?, hair?, wings?, faceId?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
 `avatars.creator_config` (+ the character name); documents of the old creators read as their sex, so no database migration is needed
 (`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle_11`); the 3D rooms play
 walk/run/sit/emote clips (`world/rendering/three/roomAvatars.ts`, `clipFor`).
+
+## Face models (`assets/avatars/faces/`, added 2026-12-22)
+Each body has five faces: the one it was made with ("Orijinal", no id) and four models: man `male_soft`, `male_sharp`, `male_stubble`, `male_slim`;
+woman `female_mature`, `female_sweet`, `female_fierce`, `female_round`. They are the first tab of the Face part ("Yüz seçimi", a rail of picture cards)
+and stored as `faceId`; changing the body gives back the face that body had in this visit. "Undo" takes a choice back; the reset button keeps the face.
+
+- **What a model is:** a skinned mesh (6,681 to 7,502 triangles, about 180 to 195 KB, 52 body joints) in place of 338 (man) or 865 (woman) body
+  triangles at the front of the head, which it lists as `hidesBodyTriangles`. Its border is the body's own vertices, so nothing else changes.
+- **Pictures:** `<id>_face.jpg` (the 0.22 m front view, also the mesh's own texture), `<id>_mask.png` (as `<sex>_face_mask.png`), `<id>_skin.jpg` only
+  where the skin is its own (stubble, blush; the others use the body's bare skin). The cards of the list are `assets/avatars/pictures/face_*.webp`.
+- **Face settings:** the rig gives the body and the model one controller each with the same landmarks (`engine/faceModelLandmarks.ts`) and pictures,
+  so all 16 sliders and the colours work and the shared border moves alike (tested). The lips of a model have real relief, so its three mouth
+  sliders are morph targets too (`mouthShapeTargets`, made at load along the smooth surface round the mouth, `mouthSurface`), not only paint; an eye
+  colour covers its whole iris, light ones too (`uIrisExact`). The original faces keep their painted mouth and their own rule.
+- **If a model cannot load** the avatar keeps its original face. The model is part of the rig's key: choosing another one rebuilds the avatar.
+- **Not done:** the small round pictures of people in lists still show the generic face of the body (as they do for hair and colours).
+- **How to make one:** `tools/avatars/faces/README.md`. Task ids and licence: `assets/avatars/THIRD_PARTY.md`.
 
 ## Animations (`assets/avatars/clips.glb`, 13 clips + the woman's own walk and run)
 Idle_11, Idle_12, Walking, Running, Big_Heart_Gesture, Cheer_with_Both_Hands_1, Scheming_Hand_Rub, Stand_Clap_and_Sit_Down,
@@ -115,6 +146,17 @@ includes the wings (`rigKeyOf`: `male:male_sweater_taupe_knit|celestial`; it is 
 Choice: Character screen > Clothes tab > "Wings" (None / Göksel kanatlar). Cost: about 10,000 triangles and 1.6 MB per wearer (the whole assets folder is now
 7.1 MB; the test limit went from 6 to 7.5 MB for the wings, and to 8.5 MB on 2026-12-21 for the woman's puffer coat: 7.6 MB with it).
 
+### 80 free clothes and hairs (2026-12-22)
+Ten hairs, tops, bottoms and pairs of shoes for each body, adapted from the MakeHuman community's CC0 / CC BY packs by `tools/free-clothes/` (its
+README says how; sources and licences: `assets/avatars/THIRD_PARTY.md`). 20.2 MB together (at most 436 KB each); `assets/avatars` is now 28.2 MB and
+its limit went from 8.5 to **30 MB**: the first app update after this downloads about 20 MB more. A dressed avatar draws typically 29,000-34,000 triangles (worst
+combination 44,600), a bare one 20,000. New in the runtime: a cut-out picture for hair cards (`ClothFiles.alpha`, `garmentLook.alphaTest`, no blending); shoes
+under long trousers are drawn only below the hem (`garmentLook.hem`, `indexBelow`); pictures nobody wears are freed from the GPU (`runtime/textureUse.ts`).
+The CC BY credit line stands under the clothes list. **Checked:** renders of every piece and of ten outfits per body (Idle, Running, Walking, Sit_and_Drink,
+Cheer), and the app's own creator screen (web export, desktop Chromium, software WebGL) with new pieces together with the older sweaters and the coat. **Not checked:** a phone
+(expo-gl: the quantized meshes and the cut-out pictures above all), frame rate of a room full of dressed players. Known limits: no cloth simulation (a skirt follows the
+legs, so deep sitting stretches it), long hair does not swing, thin specks of skin can show at a short sleeve's armpit in a wide arm swing.
+
 ### The woman's navy puffer coat (2026-12-21)
 `female_top_navy_puffer_coat` ("Lacivert puf mont" / "Navy puffer coat"), the woman's second top: generated by Claude with Meshy at the owner's request (text to 3D,
 garment only, sleeves out), fitted with the garment studio's engine run headless (7,000-triangle budget, looseness 0.35, ease 12 mm, hem ease 20 mm,
@@ -165,7 +207,7 @@ each sex and `engine/faceLandmarks.ts`; run again whenever a body is rebuilt). G
 `engine/` pure: `types.ts` (Sex, `AVATAR_CLIPS`, `CLOTH_IDS`, config), `clothes.ts` (garment registry), `face.ts` (face sliders, colours,
 shader parameters, shape targets), `faceLandmarks.ts` (generated), `config.ts` (default/normalize/serialize, `AVATAR_HEIGHT_CM`), `animations.ts`,
 `camera.ts`, `launchGuard.ts` (crash breadcrumb, unchanged); `runtime/` three.js: `avatarAssets.ts` (bundled files), `faceLook.ts` (face shader + morphs), `bodyMask.ts` (hidden body triangles), `avatarRig.ts` (the rig,
-also `createRigFor`/`rigKeyOf`), `files.ts`, `stage.ts`; `components/` `CreatorViewport.tsx`, `AvatarChoicePanel.tsx`, `FacePanel.tsx`, `CreatorSlider.tsx`, `Avatar3DView.tsx`;
+also `createRigFor`/`rigKeyOf`), `files.ts`, `stage.ts`; `components/` `CreatorViewport.tsx`, `CreatorStage.tsx` (the creator's own view), `creatorUi.tsx`, `TurnDial.tsx`, `CharacterPanel.tsx`, `FacePanel.tsx`, `ClothesPanel.tsx`, `MovePanel.tsx`, `Avatar3DView.tsx`;
 `screens/AvatarCreatorScreen.tsx`; `services/` (account storage, unchanged apart from the document); `store/` device draft; `demo.ts` demo
 players. Tests: `__tests__/avatars.test.ts` (config, texts, the files themselves: skins, joints, clips, size budget, no old models left),
 `face.test.ts` (face document, texts, shader parameters, landmarks, shape targets), `creatorStorage.test.ts`, `launchGuard.test.ts`, `onboarding.test.ts`.

@@ -21,6 +21,115 @@ licence notices) was removed on 2026-12-16 together with the models; the old not
 | `wings/celestial_base.jpg`, `wings/celestial_normal.jpg`, `wings/celestial_mr.jpg`, `wings/celestial.json` | The wings' pictures (base colour and normal map 1024 px JPEG, metallic/roughness 512 px JPEG) and the build record (sizes, triangle and joint counts, the fitted placement) | Taken from the owner's Meshy file and resized by the same tool; the record is the project's own |
 | `male_face.jpg`, `male_face_skin.jpg`, `male_face_mask.png`, `female_face.jpg`, `female_face_skin.jpg`, `female_face_mask.png` | Front view of each face, the same with the features painted out, and the feature mask, used by the face settings | Baked by `tools/avatars/face_map.py` from the two bodies' own textures above (derived from the owner's Meshy models; same licence status) |
 
+## Face models (2026-12-22, `tools/avatars/faces/`)
+Made at the owner's request with the owner's **Meshy** account: a render of our own avatar's head was redrawn as another face (Image to Image, `nano-banana-3`)
+and turned into an untextured head (Image to 3D, Meshy 7.5). The app's files are our own body's head front, refined and moved onto that head, painted from that
+picture; the Meshy heads themselves are not in the repository. No real person was used as a model. Same licence status as the owner's other Meshy files above.
+
+| Files (`.glb`, `_face.jpg`, `_mask.png`, some `_skin.jpg`) | Image task | 3D task |
+| --- | --- | --- |
+| `faces/male_soft.*` | `01a29b80-a177-768c-aaac-688f8b07fa55` | `01a29b81-b61b-7309-a3da-42b83c3cb5d5` |
+| `faces/male_sharp.*` | `01a29b80-a16d-75b9-ab05-9517ed714d8f` | `01a29b81-b629-7168-9914-39479d0ac37a` |
+| `faces/male_stubble.*` | `01a29b80-a165-71e8-984b-654730fac8bf` | `01a29b81-b62e-76d7-b345-edb5a613a975` |
+| `faces/male_slim.*` | `01a29b80-a152-77b8-84aa-ac9981de0b54` | `01a29b81-b620-755a-99b0-6f8e9772c0c8` |
+| `faces/female_mature.*` | `01a29b6c-2c59-77a4-9176-1905a0549d5a` | `01a29b6c-99bf-72c8-a22c-40258bac9546` |
+| `faces/female_sweet.*` | `01a29b80-a167-7014-a1ff-535f9c76af9e` | `01a29b82-0bdb-7341-8e49-95d1251df183` |
+| `faces/female_fierce.*` | `01a29b80-a16b-724d-8964-315d91228df1` | `01a29b82-0cbe-7391-80f6-b0d229b28db2` |
+| `faces/female_round.*` | `01a29b80-a14c-71dd-95a0-8c4d83f26b94` | `01a29b82-0ccc-70ae-9f3d-c897be47d0da` |
+
+## Free clothes and hair (2026-12-22, `tools/free-clothes/`)
+80 pieces adapted from the asset packs of the **MakeHuman community** (https://static.makehumancommunity.org/assets/assetpacks.html), at the owner's request ("only
+free ones, no credits"). **Changes made to every piece:** re-shaped to our two bodies, cut out of a suit where the source is one, thinned, re-skinned to
+our skeleton, pictures resized and many recoloured. Licences: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/),
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The licence is the one in the asset's own file; a file that says only
+"CC BY" is listed as 4.0 (the version of the packs' other files; Doğrulanması gerekiyor), one without a line has the licence of its CC0 pack. The authors are credited in the app under the clothes list
+(`avatarCreator.ui.clothesCredit`): keep that line while any CC BY piece is in the app. Sources with an (A)GPL header are not used.
+
+<!-- free-clothes:start (written by tools/free-clothes/register.py) -->
+| Files (`.glb`, `_base.jpg`, `_normal.jpg`, some `_alpha.png`) | Piece | Source asset (pack) | Author | Licence |
+| --- | --- | --- | --- | --- |
+| `clothes/female_top_pink_tee.*` | Blush tee | `female_casualsuit01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/female_top_striped_shirt.*` | Blue striped shirt | `female_elegantsuit01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/female_top_camel_blazer.*` | Camel blazer | `toigo_female_suit_2` (suits01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/female_top_patterned_cardigan.*` | Patterned navy cardigan | `mindfront_lusekofta` (shirts02_ccby) | Mindfront | CC BY 4.0 |
+| `clothes/female_top_cream_sweater.*` | Cream ribbed sweater | `toigo_fisherman_sweater` (shirts01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/female_top_burgundy_cable_knit.*` | Burgundy cable knit | `mindfront_knitted_sweater_02` (shirts02_ccby) | Mindfront | CC BY 4.0 |
+| `clothes/female_top_grey_turtleneck.*` | Grey turtleneck | `mindfront_knitted_sweater_01` (shirts02_ccby) | Mindfront | CC BY 4.0 |
+| `clothes/female_top_lilac_hoodie.*` | Lilac hoodie | `elvs_hooded_sweat_jacket1` (shirts02_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/female_top_white_blouse.*` | White lace-up blouse | `punkduck_lace_up_blouse` (shirts02_ccby) | punkduck | CC BY 4.0 |
+| `clothes/female_top_black_crop_tee.*` | Black crop tee | `female_sportsuit01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/female_bottom_blue_skinny_jeans.*` | Blue skinny jeans | `female_casualsuit01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/female_bottom_denim_shorts.*` | Denim shorts | `female_casualsuit02` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/female_bottom_black_leggings.*` | Black leggings | `female_sportsuit01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/female_bottom_khaki_cargo.*` | Khaki cargo pants | `cortu_cargo_pants` (pants01_cc0) | cortu | CC0 1.0 |
+| `clothes/female_bottom_cream_trousers.*` | Cream tailored trousers | `toigo_female_suit_2` (suits01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/female_bottom_embroidered_jeans.*` | Embroidered jeans | `mindfront_female_trousers_1` (pants02_ccby) | Mindfront | CC BY 4.0 |
+| `clothes/female_bottom_plaid_skirt.*` | Pleated plaid skirt | `elvs_pleated_plaid_mini_skirt` (skirts02_cc-by) | Elvaerwyn | CC BY 4.0 |
+| `clothes/female_bottom_denim_skirt.*` | Denim skirt | `punkduck_jeans_skirt` (skirts02_cc-by) | punkduck | CC BY 3.0 |
+| `clothes/female_bottom_black_pencil_skirt.*` | Black pencil skirt | `elvs_pencil_skirt` (skirts02_cc-by) | Elvaerwyn | CC BY 4.0 |
+| `clothes/female_bottom_polka_dot_skirt.*` | Polka-dot midi skirt | `punkduck_retro_polka_dot_skirt` (skirts02_cc-by) | punkduck | CC BY 3.0 |
+| `clothes/female_shoes_white_sneakers.*` | White sneakers | `punkduck_tennis_shoes` (shoes02_ccby) | punkduck | CC BY 3.0 |
+| `clothes/female_shoes_black_runners.*` | Black running shoes | `punkduck_running_shoes_01` (shoes02_ccby) | punkduck | CC BY 3.0 |
+| `clothes/female_shoes_slip_ons.*` | Black slip-ons | `punkduck_comfortable_sneakers` (shoes02_ccby) | punkduck | CC BY 3.0 |
+| `clothes/female_shoes_purple_high_tops.*` | Purple high-tops | `elvs_zombie_killer_sneakers` (shoes02_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/female_shoes_black_ballet_flats.*` | Black ballet flats | `toigo_ballet_flats_with_flowers` (shoes01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/female_shoes_red_bow_flats.*` | Red bow flats | `elvs_flatshoe_bow1` (shoes02_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/female_shoes_mary_janes.*` | Mary Janes | `toigo_mj_cloth_shoes` (shoes01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/female_shoes_brown_monk_straps.*` | Brown monk straps | `mindfront_shoes_monk_strap_female` (shoes02_ccby) | Mindfront | CC BY 4.0 |
+| `clothes/female_shoes_cream_ankle_boots.*` | Cream ankle boots | `toigo_ankle_boots_female` (shoes01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/female_shoes_brown_boots.*` | Brown leather boots | `punkduck_medieval_boots` (shoes03_ccby) | punkduck | CC BY 4.0 |
+| `clothes/female_hair_long_brown.*` | Long straight brown | `long01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/female_hair_ponytail.*` | Ponytail | `ponytail01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/female_hair_side_braid.*` | Black side braid | `braid01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/female_hair_auburn_bob_bangs.*` | Auburn bob with bangs | `toigo_blunt_bob_with_bangs` (hair01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/female_hair_blonde_bob.*` | Blonde bob | `toigo_curled_under_bob_with_bangs` (hair01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/female_hair_braided_updo.*` | Braided updo | `elvs_reverse_french_braid_bun` (hair01_cc0) | Elvaerwyn | CC BY 4.0 |
+| `clothes/female_hair_rose_long.*` | Long rose ombre | `elvs_hazel_hair` (hair02_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/female_hair_wavy_ombre.*` | Wavy ombre | `culturalibre_hair_17` (hair03_ccby) | culturalibre | CC BY 4.0 |
+| `clothes/female_hair_lilac_bangs.*` | Shoulder length with bangs | `culturalibre_hair_18` (hair03_ccby) | culturalibre | CC BY 4.0 |
+| `clothes/female_hair_messy_updo.*` | Messy high ponytail | `culturalibre_hair_13` (hair03_ccby) | culturalibre | CC BY 4.0 |
+| `clothes/male_top_white_tee.*` | White tee | `male_casualsuit06` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/male_top_striped_shirt.*` | Striped shirt | `male_casualsuit03` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/male_top_utility_jacket.*` | Khaki utility jacket | `male_casualsuit05` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/male_top_blue_shirt.*` | Light blue shirt | `elvs_male_shirt_untucked_bd1` (shirts02_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/male_top_navy_blazer.*` | Navy blazer | `toigo_male_suit_3` (suits01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/male_top_dinner_jacket.*` | White dinner jacket | `toigo_suit_with_dinner_jacket` (suits01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/male_top_navy_polo.*` | Navy polo | `namuhekam_male_polo_shirt` (shirts01_cc0) | Namuhekam | CC0 1.0 |
+| `clothes/male_top_grey_hoodie.*` | Grey hoodie | `elvs_hooded_sweat_jacket1` (shirts02_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/male_top_charcoal_sweater.*` | Charcoal ribbed sweater | `toigo_fisherman_sweater` (shirts01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/male_top_green_cable_knit.*` | Green cable knit | `mindfront_knitted_sweater_02` (shirts02_ccby) | Mindfront | CC BY 4.0 |
+| `clothes/male_bottom_blue_jeans.*` | Blue jeans | `male_casualsuit03` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/male_bottom_belted_jeans.*` | Dark belted jeans | `male_casualsuit01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/male_bottom_navy_trousers.*` | Navy tailored trousers | `toigo_male_suit_3` (suits01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/male_bottom_khaki_cargo.*` | Khaki cargo pants | `cortu_cargo_pants` (pants01_cc0) | cortu | CC0 1.0 |
+| `clothes/male_bottom_grey_wool_trousers.*` | Grey wool trousers | `toigo_wool_pants` (pants01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/male_bottom_washed_jeans.*` | Washed grey jeans | `mindfront_male_trousers_1` (pants02_ccby) | Mindfront | CC BY 4.0 |
+| `clothes/male_bottom_beige_chinos.*` | Beige chinos | `mindfront_male_trousers_2` (pants02_ccby) | Mindfront | CC BY 4.0 |
+| `clothes/male_bottom_black_jeans.*` | Black jeans | `punkduck_male_classic_jeans` (pants02_ccby) | punkduck | CC BY 4.0 |
+| `clothes/male_bottom_khaki_shorts.*` | Khaki shorts | `elvs_male_trouser_short_2` (pants03_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/male_bottom_navy_shorts.*` | Navy sport shorts | `elvs_male_swim_shorts1` (pants03_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/male_shoes_white_sneakers.*` | White sneakers | `punkduck_tennis_shoes` (shoes02_ccby) | punkduck | CC BY 3.0 |
+| `clothes/male_shoes_black_runners.*` | Black running shoes | `punkduck_running_shoes_01` (shoes02_ccby) | punkduck | CC BY 3.0 |
+| `clothes/male_shoes_high_tops.*` | Purple high-tops | `elvs_zombie_killer_sneakers` (shoes02_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/male_shoes_slip_ons.*` | Black slip-ons | `punkduck_comfortable_sneakers` (shoes02_ccby) | punkduck | CC BY 3.0 |
+| `clothes/male_shoes_trail_shoes.*` | Trail shoes | `shoes02` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/male_shoes_brown_leather_shoes.*` | Brown leather shoes | `shoes01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/male_shoes_black_oxfords.*` | Black oxfords | `mindfront_shoes_oxford_male` (shoes02_ccby) | Mindfront | CC BY 4.0 |
+| `clothes/male_shoes_monk_straps.*` | Monk straps | `mindfront_shoes_monk_strap_male` (shoes02_ccby) | Mindfront | CC BY 4.0 |
+| `clothes/male_shoes_chelsea_boots.*` | Dark brown ankle boots | `toigo_ankle_boots_male` (shoes01_cc0) | MRT (toigo) | CC0 1.0 |
+| `clothes/male_shoes_brown_boots.*` | Tan leather boots | `punkduck_medieval_boots` (shoes03_ccby) | punkduck | CC BY 4.0 |
+| `clothes/male_hair_black_crop.*` | Black crop | `short01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/male_hair_brown_short.*` | Short brown | `short02` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/male_hair_side_fringe.*` | Side fringe | `short03` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/male_hair_swept_back.*` | Swept back | `short04` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/male_hair_choppy.*` | Choppy light brown | `culturalibre_hair_06` (hair01_cc0) | culturalibre | CC0 1.0 |
+| `clothes/male_hair_layered.*` | Layered | `culturalibre_hair_05` (hair01_cc0) | culturalibre | CC0 1.0 |
+| `clothes/male_hair_quiff.*` | Quiff | `culturalibre_hair_14` (hair03_ccby) | culturalibre | CC BY 4.0 |
+| `clothes/male_hair_spiky.*` | Spiky | `elvs_maxwell_hair` (hair02_ccby) | Elvaerwyn | CC BY 4.0 |
+| `clothes/male_hair_afro.*` | Short afro | `afro01` (makehuman_system_assets_cc0) | MakeHuman team | CC0 1.0 |
+| `clothes/male_hair_slicked.*` | Combed light brown | `elvs_grump_hair` (hair02_ccby) | Elvaerwyn | CC BY 4.0 |
+<!-- free-clothes:end -->
+
 **What the build changed:** pictures taken out of the GLB and resized (base colour and normal map 1024 px JPEG, metallic/roughness 512 px
 JPEG); animations moved to `clips.glb`; only joint rotations and the hips' translation kept in the clips; clips whose hips travel
 sideways (stepping, standing up) are made "in place" by holding the hips' x/z. The source GLBs (28 MB and 11 MB, and the wings' 16.7 MB) are **not** in the
@@ -30,6 +139,13 @@ repository (RULES.md M.3).
 interface on 2026-12-16). Meshy's terms give the customer the output of a paid plan (and CC BY 4.0 with credit on the free plan, section
 3.2); that statement was not re-read against Meshy's current terms, and whether the library animation clips fall under the same terms
 was not checked. Check before a public release; if credit turns out to be required, it belongs on the in-app licences screen (not built yet).
+
+## Card pictures (`assets/avatars/pictures/`)
+Renders of the files above made by `tools/avatars/pictures/make.mjs` for the creator's cards: each `<garment id>.webp` carries the licence (and CC BY credit) of
+that garment in the tables above; `bust_*`, `pose_*` and `wings_*` that of the Meshy models.
+
+## Fonts
+The creator's big name is set in **Anton** (Copyright 2020 The Anton Project Authors), SIL Open Font License 1.1, from the npm package `@expo-google-fonts/anton` (licence text: its `LICENSE_FONT`).
 
 ## Preview renders (`assets/avatars/previews/`)
 Static PNG renders of the two registered Meshy models (`male.glb`, `female.glb`) made with Three.js for the 2D shell screens

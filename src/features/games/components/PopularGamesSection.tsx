@@ -3,36 +3,49 @@ import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { QueryBoundary, SectionHeader } from '@/shared/components';
+import { venueCardArt } from '@/core/venueArt';
+import { useOkeyWaiting } from '@/features/okey';
+import { ImageTile, SectionHeader } from '@/shared/components';
 
 import { homeSections } from '../engine/discovery';
 import { useGameCatalog } from '../hooks/gameQueries';
+import { gameTexts } from '../labels';
 
-import { GameTile } from './GameTile';
-
-/** Home contribution: two game cards side by side, most played first. */
+/** Home contribution: "play together" — Okey and the most played catalogue game, side by side. */
 export function PopularGamesSection() {
   const t = useT();
-  const query = useGameCatalog();
-  const sorted = {
-    ...query,
-    data: query.data ? (() => {
-      const s = homeSections(query.data);
-      return [...s.popular, ...s.featured.filter((g) => !s.popular.includes(g)), ...query.data.filter((g) => !s.popular.includes(g) && !s.featured.includes(g))].slice(0, 2);
-    })() : undefined,
-  };
+  const catalog = useGameCatalog();
+  const waiting = useOkeyWaiting();
+  const games = catalog.data ?? [];
+  const sections = homeSections(games);
+  const game = sections.popular[0] ?? sections.featured[0];
   return (
-    <View>
-      <SectionHeader title={t('home.games.title')} actionLabel={t('common.shared.games')} onActionPress={() => router.push(ROUTES.games)} />
-      <QueryBoundary query={sorted} loadingLayout="list" loadingCount={1} emptyTitle={t('common.shared.gamesYet')} emptyDescription={t('games.popularGamesSection.gamesListedHere')} emptyIcon="gamepad">
-        {(games) => (
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            {games.map((game) => (
-              <GameTile key={game.id} game={game} fullWidth variant="card" />
-            ))}
-          </View>
+    <View style={{ gap: 12 }}>
+      <SectionHeader flush title={t('home.games.title')} actionLabel={t('home.links.all')} onActionPress={() => router.push(ROUTES.games)} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <ImageTile
+          style={{ flex: 1 }}
+          source={venueCardArt('game-arcade')}
+          height={130}
+          radius={20}
+          title={t('okey.card.title')}
+          subtitle={waiting ? t('games.home.waiting', { count: waiting }) : t('games.home.okeyModes')}
+          onPress={() => router.push(ROUTES.okey)}
+        />
+        {game ? (
+          <ImageTile
+            style={{ flex: 1 }}
+            source={venueCardArt('shopping-mall')}
+            height={130}
+            radius={20}
+            title={gameTexts(game.id).name}
+            subtitle={game.openRooms > 0 ? t('games.home.waiting', { count: game.openRooms }) : t('games.home.openRoom')}
+            onPress={() => router.push(ROUTES.gameDetail(game.id))}
+          />
+        ) : (
+          <View style={{ flex: 1 }} />
         )}
-      </QueryBoundary>
+      </View>
     </View>
   );
 }

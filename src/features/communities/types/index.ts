@@ -110,3 +110,19 @@ export interface ChannelDraft {
   description?: string | null;
   access?: ChannelAccess;
 }
+
+/** What a channel's row shows: the last message and how much of it is unread. */
+export interface ChannelPreview {
+  channelId: string;
+  senderName: string | null;
+  content: string | null;
+  type: string | null;
+  unread: number;
+  images: number;
+}
+
+/** A picture chosen on the device for a community's cover or logo. */
+export interface CommunityImage {
+  uri: string;
+  mimeType: string;
+}

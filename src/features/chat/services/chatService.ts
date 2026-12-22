@@ -1,5 +1,5 @@
 import type { ServiceResult } from '../../../shared/utils/result.ts';
-import type {
+import type { InvitePreview,
   ChatMessage,
   ChatNotification,
   Conversation,
@@ -80,6 +80,8 @@ export interface ChatService {
   revokeInvite(inviteId: string): Promise<ServiceResult<true>>;
   listInvites(conversationId: string): Promise<ServiceResult<GroupInvite[]>>;
   joinByInvite(token: string): Promise<ServiceResult<string>>;
+  /** The name and members behind a link that would still work; nothing is used up. */
+  previewInvite(token: string): Promise<ServiceResult<InvitePreview>>;
 
   listNotifications(unreadOnly?: boolean): Promise<ServiceResult<ChatNotification[]>>;
   markNotificationsRead(ids?: string[] | null): Promise<ServiceResult<true>>;

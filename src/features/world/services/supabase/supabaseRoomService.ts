@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { JoinedRoom, RoomResult, RoomSummary, WorldRoomService } from '../../engine/ports.ts';
 import type { PlayerInfo, RoomId, UserId } from '../../engine/types.ts';
-import type { RoomAdminService, RoomSettingsInput } from '../types.ts';
+import type { RoomAdminService, RoomExtrasService, RoomFace, RoomSettingsInput } from '../types.ts';
 
 import { failure, success } from './errors.ts';
 
@@ -68,7 +68,7 @@ export const toPlayerInfo = (p: ParticipantRow): PlayerInfo => ({
  * The world room backend over Supabase RPCs. Every write is a SECURITY DEFINER function; the client only
  * calls them. Capacity, passwords, bans and "one active room" are enforced in the database, never here.
  */
-export class SupabaseRoomService implements WorldRoomService, RoomAdminService {
+export class SupabaseRoomService implements WorldRoomService, RoomAdminService, RoomExtrasService {
   readonly source = 'supabase' as const;
   private readonly client: RpcClient;
 
@@ -86,7 +86,7 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService {
     }
   }
 
-  async createRoom(input: { venueId: string; name: string; capacity: number; access: RoomSummary['access']; password?: string }): Promise<RoomResult<JoinedRoom>> {
+  async createRoom(input: { venueId: string; name: string; capacity: number; access: RoomSummary['access']; password?: string; chat?: boolean }): Promise<RoomResult<JoinedRoom>> {
     try {
       const { data, error } = await this.client.rpc('create_room', {
         venue: input.venueId,
@@ -94,6 +94,8 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService {
         capacity: input.capacity,
         access_mode: input.access,
         room_password: input.password ?? null,
+        // Only sent when chat is switched off, so the call also works before the database update.
+        ...(input.chat === false ? { room_settings: { chat: false } } : {}),
       });
       if (error) return failure(error);
       return this.finishJoin(data as RoomState);
@@ -211,5 +213,60 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService {
   }
   invite(roomId: RoomId, userId: UserId): Promise<RoomResult<true>> {
     return this.call('invite_to_room', { rid: roomId, target: userId });
+  }
+
+  // ---- codes, faces, favourites -------------------------------------------------------------------
+
+  async roomCode(roomId: RoomId): Promise<RoomResult<string | null>> {
+    try {
+      const { data, error } = await this.client.rpc('room_code', { rid: roomId });
+      return error ? failure(error) : success((data as string | null) ?? null);
+    } catch (e) {
+      return failure(e);
+    }
+  }
+
+  /** The room a code opens, or null when no room has it. The caller is then invited and joins normally. */
+  async redeemCode(code: string): Promise<RoomResult<RoomId | null>> {
+    try {
+      const { data, error } = await this.client.rpc('redeem_room_code', { p_code: code });
+      return error ? failure(error) : success((data as string | null) ?? null);
+    } catch (e) {
+      return failure(e);
+    }
+  }
+
+  async roomFaces(venueId: string): Promise<RoomResult<Record<RoomId, RoomFace[]>>> {
+    try {
+      const { data, error } = await this.client.rpc('venue_room_faces', { p_venue: venueId });
+      if (error) return failure(error);
+      const out: Record<RoomId, RoomFace[]> = {};
+      for (const row of (data ?? []) as Array<{ room_id: string; people: Array<{ user_id: string; name: string; avatar_url: string | null; friend: boolean }> }>) {
+        out[row.room_id] = row.people.map((x) => ({ userId: x.user_id, name: x.name, avatarUrl: x.avatar_url, friend: x.friend }));
+      }
+      return success(out);
+    } catch (e) {
+      return failure(e);
+    }
+  }
+
+  async favorites(): Promise<RoomResult<string[]>> {
+    try {
+      const { data, error } = await this.client.from('venue_favorites').select('venue_id');
+      return error ? failure(error) : success(((data ?? []) as Array<{ venue_id: string }>).map((r) => r.venue_id));
+    } catch (e) {
+      return failure(e);
+    }
+  }
+
+  async setFavorite(userId: UserId, venueId: string, on: boolean): Promise<RoomResult<true>> {
+    try {
+      const table = this.client.from('venue_favorites');
+      const { error } = on ? await table.insert({ user_id: userId, venue_id: venueId }) : await table.delete().eq('user_id', userId).eq('venue_id', venueId);
+      // Already a favourite (double tap, second device) is not a failure.
+      return error && error.code !== '23505' ? failure(error) : success(true);
+    } catch (e) {
+      return failure(e);
+    }
   }
 }

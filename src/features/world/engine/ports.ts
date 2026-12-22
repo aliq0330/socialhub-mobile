@@ -58,6 +58,7 @@ export type RoomErrorCode =
   | 'timed_out'
   | 'muted'
   | 'rate_limited'
+  | 'chat_off'
   | 'network'
   | 'unknown';
 
@@ -88,7 +89,7 @@ export type RoomResult<T> = { ok: true; value: T } | { ok: false; code: RoomErro
 /** Backend room operations (the Supabase RPCs). */
 export interface WorldRoomService {
   listRooms(venueId: string): Promise<RoomResult<RoomSummary[]>>;
-  createRoom(input: { venueId: string; name: string; capacity: number; access: RoomSummary['access']; password?: string }): Promise<RoomResult<JoinedRoom>>;
+  createRoom(input: { venueId: string; name: string; capacity: number; access: RoomSummary['access']; password?: string; chat?: boolean }): Promise<RoomResult<JoinedRoom>>;
   joinRoom(roomId: RoomId, password?: string): Promise<RoomResult<JoinedRoom>>;
   quickJoin(venueId: string, capacity: number, newRoomName: string): Promise<RoomResult<JoinedRoom>>;
   leaveRoom(roomId: RoomId): Promise<RoomResult<true>>;

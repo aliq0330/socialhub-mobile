@@ -56,5 +56,13 @@ export default {
       body: '{{sender_name}} invited you to {{venue_name}}.',
       title: 'Venue invite',
     },
+    level_up: {
+      title: 'New level',
+      body: 'You reached level {{level}}',
+    },
+    followed_tag_post: {
+      title: 'A hashtag you follow',
+      body: '{{sender_name}} posted with #{{tag}}',
+    },
   },
 } as const;

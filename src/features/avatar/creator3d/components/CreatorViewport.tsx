@@ -1,9 +1,9 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
-import { PanResponder, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { PanResponder, StyleSheet, View } from 'react-native';
 import * as THREE from 'three';
 
-import { DEFAULT_ORBIT, VIEW_YAW, approach, clampOrbit, framing, orbitPosition, type OrbitState, type ViewName } from '../engine/camera';
+import { DEFAULT_ORBIT, approach, clampOrbit, framing, orbitPosition, type OrbitState } from '../engine/camera';
 import type { AvatarCreatorConfig } from '../engine/types';
 import { createRigFor, rigKeyOf, type AvatarRig, type CreatorStats } from '../runtime/avatarRig';
 import { reportStage } from '../runtime/stage';
@@ -11,73 +11,32 @@ import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 
 export type ViewportStatus = 'loading' | 'ready' | 'error';
 
-export interface CreatorViewportHandle {
-  showView(view: ViewName): void;
-  zoomBy(factor: number): void;
-  orbit(): OrbitState;
-  setOrbit(orbit: OrbitState): void;
-  /** Frames the face (for the face settings) or the whole body. */
-  focusFace(on: boolean): void;
-}
-
 interface Props {
   config: AvatarCreatorConfig;
   /** Clip to play (a name of `AVATAR_CLIPS`). */
   clip: string;
-  /** Background colour of the 3D scene, from the theme. */
-  background: string;
+  /** Background colour of the 3D scene, from the theme; null = see-through (what the screen draws behind shows). */
+  background: string | null;
+  /** `bust` frames head and chest (the opening of a profile page); `full` is the whole body. */
+  frame?: 'full' | 'bust';
   onStatus: (status: ViewportStatus, stats: CreatorStats | null, error: string | null) => void;
-  /**
-   * `orbit` (creator): drag turns and tilts, pinch zooms, every touch is taken. `turn` (profile): only a clearly sideways drag
-   * turns the character, so the page around it still scrolls up and down.
-   */
-  gesture?: 'orbit' | 'turn';
 }
 
 const FOV = 30;
 /** The shot frames a fixed 2.05 m (or the character, if taller), so the man and the woman are drawn at their real relative height. */
 const FULL_FRAME_M = 2.05;
-/** The face close-up frames this much (metres), a little below the eyes (so the chin shows above the view buttons). */
-const FACE_FRAME_M = 0.4;
-const FACE_BELOW_EYES_M = 0.035;
-
-/** Distance between two touches (pinch). */
-function spread(e: GestureResponderEvent): number | null {
-  const t = e.nativeEvent.touches;
-  if (t.length < 2) return null;
-  const a = t[0]!;
-  const b = t[1]!;
-  return Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY);
-}
-
+/** The head-and-chest shot: this much of the body (metres), its middle this far below the eyes. */
+const BUST_FRAME_M = 0.6;
+const BUST_BELOW_EYES_M = 0.05;
 /**
- * The 3D stage of the creator: GLView + three.js renderer + the avatar rig. Drag turns the character (and tilts the camera),
- * pinch zooms; the camera frames the whole body.
+ * The 3D character on a profile page: GLView + three.js renderer + the avatar rig. Only a clearly sideways drag turns the character,
+ * so the page around it still scrolls up and down. (The creator screen has its own stage: `CreatorStage.tsx`.)
  */
-export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function CreatorViewport({ config, clip, background, onStatus, gesture = 'orbit' }, ref) {
-  const want = useRef({ config, clip, background, onStatus });
-  want.current = { config, clip, background, onStatus };
+export function CreatorViewport({ config, clip, background, onStatus, frame = 'full' }: Props) {
+  const want = useRef({ config, clip, background, onStatus, frame });
+  want.current = { config, clip, background, onStatus, frame };
   const orbit = useRef<OrbitState>({ ...DEFAULT_ORBIT });
-  const face = useRef(false);
   const stop = useRef<(() => void) | null>(null);
-
-  useImperativeHandle(ref, () => ({
-    showView: (view) => {
-      orbit.current = clampOrbit({ ...orbit.current, yaw: VIEW_YAW[view], pitch: DEFAULT_ORBIT.pitch });
-    },
-    zoomBy: (factor) => {
-      orbit.current = clampOrbit({ ...orbit.current, zoom: orbit.current.zoom * factor });
-    },
-    orbit: () => ({ ...orbit.current }),
-    setOrbit: (o) => {
-      orbit.current = clampOrbit(o);
-    },
-    focusFace: (on) => {
-      if (face.current === on) return;
-      face.current = on;
-      orbit.current = clampOrbit({ ...orbit.current, zoom: 1, pitch: on ? 0 : DEFAULT_ORBIT.pitch });
-    },
-  }));
 
   useEffect(
     () => () => {
@@ -88,48 +47,19 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
   );
 
   const pan = useMemo(() => {
-    if (gesture === 'turn') {
-      let startYaw = 0;
-      return PanResponder.create({
-        onStartShouldSetPanResponder: () => false,
-        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: () => {
-          startYaw = orbit.current.yaw;
-        },
-        onPanResponderMove: (_e, g) => {
-          orbit.current = clampOrbit({ ...orbit.current, yaw: startYaw + g.dx * 0.012 });
-        },
-      });
-    }
-    let start = { ...DEFAULT_ORBIT };
-    let pinch: number | null = null;
+    let startYaw = 0;
     return PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
-      onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: (e) => {
-        start = { ...orbit.current };
-        pinch = spread(e);
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 8 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        startYaw = orbit.current.yaw;
       },
-      onPanResponderMove: (e, g) => {
-        const s = spread(e);
-        if (s !== null) {
-          if (pinch === null) {
-            pinch = s;
-            start = { ...orbit.current };
-          }
-          orbit.current = clampOrbit({ ...orbit.current, zoom: (start.zoom * pinch) / Math.max(10, s) });
-          return;
-        }
-        if (pinch !== null) {
-          // second finger lifted: continue as a drag from here
-          pinch = null;
-          start = { ...orbit.current, yaw: orbit.current.yaw - g.dx * 0.012, pitch: orbit.current.pitch - g.dy * 0.004 };
-        }
-        orbit.current = clampOrbit({ yaw: start.yaw + g.dx * 0.012, pitch: start.pitch + g.dy * 0.004, zoom: orbit.current.zoom });
+      onPanResponderMove: (_e, g) => {
+        orbit.current = clampOrbit({ ...orbit.current, yaw: startYaw + g.dx * 0.012 });
       },
     });
-  }, [gesture]);
+  }, []);
 
   const onContextCreate = useCallback((gl: ExpoWebGLRenderingContext) => {
     reportStage('gl:context');
@@ -146,7 +76,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
     try {
       // Android phones whose driver only gives OpenGL ES 2 (WebGL 1) land here: three.js would throw and close the app.
       assertWebGL2(gl);
-      renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: true, powerPreference: 'high-performance' }));
+      renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: true, alpha: true, powerPreference: 'high-performance' }));
     } catch (e) {
       want.current.onStatus('error', null, e instanceof Error ? e.message : String(e));
       return;
@@ -158,7 +88,8 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
     renderer.toneMappingExposure = 1.05;
     const scene = new THREE.Scene();
     let bg = want.current.background;
-    scene.background = new THREE.Color(bg);
+    renderer.setClearAlpha(0);
+    scene.background = bg === null ? null : new THREE.Color(bg);
     // studio light: soft sky/ground fill, warm key, cool rim
     scene.add(new THREE.HemisphereLight('#ffffff', '#5a5f6e', 1.15));
     const key = new THREE.DirectionalLight('#fff4e8', 1.9);
@@ -219,7 +150,7 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
       const w = want.current;
       if (w.background !== bg) {
         bg = w.background;
-        scene.background = new THREE.Color(bg);
+        scene.background = bg === null ? null : new THREE.Color(bg);
       }
       if (!loading && rigKey !== rigKeyOf(w.config)) void loadRig(w.config);
       if (rig) {
@@ -234,8 +165,11 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
       const width = gl.drawingBufferWidth;
       const height = gl.drawingBufferHeight;
       camera.aspect = width / Math.max(1, height);
-      const fr = face.current
-        ? { targetY: (rig?.eyeHeight() ?? shownHeight * 0.88) - FACE_BELOW_EYES_M, distance: framing(FACE_FRAME_M, FOV, camera.aspect).distance }
+      const bust = w.frame === 'bust';
+      floor.visible = !bust;
+      const eyes = rig?.eyeHeight() ?? shownHeight * 0.88;
+      const fr = bust
+        ? { targetY: eyes - BUST_BELOW_EYES_M, distance: framing(BUST_FRAME_M, FOV, camera.aspect).distance }
         : framing(Math.max(FULL_FRAME_M, shownHeight), FOV, camera.aspect);
       camY = approach(camY, fr.targetY, dt, 5);
       camD = approach(camD, fr.distance, dt, 5);
@@ -270,4 +204,4 @@ export const CreatorViewport = forwardRef<CreatorViewportHandle, Props>(function
       <GLView style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} msaaSamples={4} />
     </View>
   );
-});
+}

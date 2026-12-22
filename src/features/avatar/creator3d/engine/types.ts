@@ -12,8 +12,8 @@ import type { BrowColorId, EyeColorId, FaceValues, LipColorId } from './face.ts'
 export type Sex = 'male' | 'female';
 export const SEXES: readonly Sex[] = ['male', 'female'];
 
-/** Version 6: adds the wings. Version 5: adds the bottom, shoes and hair slots. Version 4: adds the face. Version 3: adds the worn top. Version 2: the two Meshy avatars. Version 1 (the old MakeHuman creator and the stylized bodies) is read as "this sex". */
-export const CREATOR_SCHEMA_VERSION = 6;
+/** Version 7: adds the face model (`faceId`). Version 6: adds the wings. Version 5: adds the bottom, shoes and hair slots. Version 4: adds the face. Version 3: adds the worn top. Version 2: the two Meshy avatars. Version 1 (the old MakeHuman creator and the stylized bodies) is read as "this sex". */
+export const CREATOR_SCHEMA_VERSION = 7;
 
 /** The clips in `assets/avatars/clips.glb` (names as they are in the file; shown to people through `avatarCreator.clip.<id>`). */
 export const AVATAR_CLIPS = [
@@ -34,7 +34,91 @@ export const AVATAR_CLIPS = [
 export type AvatarClipId = (typeof AVATAR_CLIPS)[number];
 
 /** The garments in `assets/avatars/clothes/` (data: shown to people through `avatarCreator.cloth.<id>`). */
-export const CLOTH_IDS = ['female_top_beige_knit', 'male_sweater_taupe_knit', 'female_top_navy_puffer_coat'] as const;
+export const CLOTH_IDS = [
+  'female_top_beige_knit',
+  'male_sweater_taupe_knit',
+  'female_top_navy_puffer_coat',
+  'female_top_pink_tee',
+  'female_top_striped_shirt',
+  'female_top_camel_blazer',
+  'female_top_patterned_cardigan',
+  'female_top_cream_sweater',
+  'female_top_burgundy_cable_knit',
+  'female_top_grey_turtleneck',
+  'female_top_lilac_hoodie',
+  'female_top_white_blouse',
+  'female_top_black_crop_tee',
+  'female_bottom_blue_skinny_jeans',
+  'female_bottom_denim_shorts',
+  'female_bottom_black_leggings',
+  'female_bottom_khaki_cargo',
+  'female_bottom_cream_trousers',
+  'female_bottom_embroidered_jeans',
+  'female_bottom_plaid_skirt',
+  'female_bottom_denim_skirt',
+  'female_bottom_black_pencil_skirt',
+  'female_bottom_polka_dot_skirt',
+  'female_shoes_white_sneakers',
+  'female_shoes_black_runners',
+  'female_shoes_slip_ons',
+  'female_shoes_purple_high_tops',
+  'female_shoes_black_ballet_flats',
+  'female_shoes_red_bow_flats',
+  'female_shoes_mary_janes',
+  'female_shoes_brown_monk_straps',
+  'female_shoes_cream_ankle_boots',
+  'female_shoes_brown_boots',
+  'female_hair_long_brown',
+  'female_hair_ponytail',
+  'female_hair_side_braid',
+  'female_hair_auburn_bob_bangs',
+  'female_hair_blonde_bob',
+  'female_hair_braided_updo',
+  'female_hair_rose_long',
+  'female_hair_wavy_ombre',
+  'female_hair_lilac_bangs',
+  'female_hair_messy_updo',
+  'male_top_white_tee',
+  'male_top_striped_shirt',
+  'male_top_utility_jacket',
+  'male_top_blue_shirt',
+  'male_top_navy_blazer',
+  'male_top_dinner_jacket',
+  'male_top_navy_polo',
+  'male_top_grey_hoodie',
+  'male_top_charcoal_sweater',
+  'male_top_green_cable_knit',
+  'male_bottom_blue_jeans',
+  'male_bottom_belted_jeans',
+  'male_bottom_navy_trousers',
+  'male_bottom_khaki_cargo',
+  'male_bottom_grey_wool_trousers',
+  'male_bottom_washed_jeans',
+  'male_bottom_beige_chinos',
+  'male_bottom_black_jeans',
+  'male_bottom_khaki_shorts',
+  'male_bottom_navy_shorts',
+  'male_shoes_white_sneakers',
+  'male_shoes_black_runners',
+  'male_shoes_high_tops',
+  'male_shoes_slip_ons',
+  'male_shoes_trail_shoes',
+  'male_shoes_brown_leather_shoes',
+  'male_shoes_black_oxfords',
+  'male_shoes_monk_straps',
+  'male_shoes_chelsea_boots',
+  'male_shoes_brown_boots',
+  'male_hair_black_crop',
+  'male_hair_brown_short',
+  'male_hair_side_fringe',
+  'male_hair_swept_back',
+  'male_hair_choppy',
+  'male_hair_layered',
+  'male_hair_quiff',
+  'male_hair_spiky',
+  'male_hair_afro',
+  'male_hair_slicked',
+] as const;
 export type ClothId = (typeof CLOTH_IDS)[number];
 
 /** Where a garment is worn. One garment per slot; the order is the order they are drawn and listed in. */
@@ -48,6 +132,13 @@ export type ClothSlot = (typeof CLOTH_SLOTS)[number];
 export const WING_IDS = ['celestial'] as const;
 export type WingId = (typeof WING_IDS)[number];
 
+/**
+ * The other faces in `assets/avatars/faces/` (data: shown to people through `avatarCreator.faceModel.<id>`). A face belongs to one body and
+ * replaces the front of its head (`engine/faceModels.ts`); the face the body was made with has no id.
+ */
+export const FACE_IDS = ['male_soft', 'male_sharp', 'male_stubble', 'male_slim', 'female_mature', 'female_sweet', 'female_fierce', 'female_round'] as const;
+export type FaceId = (typeof FACE_IDS)[number];
+
 export interface AvatarCreatorConfig {
   schemaVersion: number;
   sex: Sex;
@@ -60,6 +151,8 @@ export interface AvatarCreatorConfig {
   hair?: ClothId;
   /** The wings on the back; absent = none. They fit both bodies, so a change of body keeps them. */
   wings?: WingId;
+  /** The face model; absent = the face the body was made with. Only a face made for this sex is kept. */
+  faceId?: FaceId;
   /** Face sliders (-1..1, 0 = as made; zeros are not stored). Absent = the face as made. */
   face?: FaceValues;
   /** Absent = the painted colour. */

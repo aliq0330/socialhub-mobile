@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
-import { REGION_CORE, SHAPE_SLIDERS, faceIsAsMade, faceLookKey, faceShaderParams, faceShapeInfluences, faceShapeTargets, type FaceLook } from '../engine/face';
-import { FACE_LANDMARKS } from '../engine/faceLandmarks';
+import { MOUTH_SLIDERS, REGION_CORE, SHAPE_SLIDERS, faceIsAsMade, faceLookKey, faceShaderParams, faceShapeInfluences, faceShapeTargets, faceValue, mouthShapeTargets, type FaceLook } from '../engine/face';
+import type { FaceLandmarks } from '../engine/faceLandmarks';
 import type { Sex } from '../engine/types';
 
 /**
@@ -10,7 +10,7 @@ import type { Sex } from '../engine/types';
  *    the mouth and each brow at its new place, taken from the baked front view (`<sex>_face.jpg`) with its own mask
  *    (`<sex>_face_mask.png`: blue the eye and mouth layers, green the brow hairs, red the iris and the lips); the iris, brows
  *    and lips can take a new colour;
- *  - the face's shape is six morph targets, made from the landmarks the first time a shape slider is not 0.
+ *  - the face's shape (and, on a face model, the mouth) is morph targets, made from the landmarks the first time such a slider is not 0.
  * A face as made costs nothing: the shader skips the face (`uFaceOn` = 0) and no morph targets exist. The front of the head and
  * neck ignores the body's normal map (it has a seam down the middle of the face).
  *
@@ -42,6 +42,7 @@ uniform vec4 uBrowTint;
 uniform vec4 uLipTint;
 uniform float uLipLum;
 uniform float uIrisLum;
+uniform float uIrisExact;
 uniform float uBrowLum;
 uniform float uSkinLum;
 uniform float uNeckY;
@@ -98,8 +99,16 @@ const FRAGMENT_MAP = /* glsl */ `
 					alpha = mask.b;
 					// only what is darker than the skin is iris (not the lids round it); the white highlight stays white
 					float dark = clamp( ( uSkinLum - lum ) / max( uSkinLum - uIrisLum, 0.02 ), 0.0, 1.0 );
+					float keep = smoothstep( 0.45, 0.8, lum );
+					if ( uIrisExact > 0.5 ) {
+						// a face model's mask is the iris itself, light ones too: only the white highlight stays
+						float top = max( layer.r, max( layer.g, layer.b ) );
+						float sat = ( top - min( layer.r, min( layer.g, layer.b ) ) ) / max( top, 0.001 );
+						dark = 1.0;
+						keep = smoothstep( 0.35, 0.6, lum ) * ( 1.0 - smoothstep( 0.2, 0.45, sat ) );
+					}
 					vec3 iris = clamp( uIrisTint.rgb * lum / uIrisLum, 0.0, 1.0 );
-					layer = mix( layer, iris, mask.r * uIrisTint.a * dark * ( 1.0 - smoothstep( 0.45, 0.8, lum ) ) );
+					layer = mix( layer, iris, mask.r * uIrisTint.a * dark * ( 1.0 - keep ) );
 				} else {
 					alpha = mask.g;
 					// the brow's own hairs take the colour, as much as they are darker than the skin (no halo, no stray specks)
@@ -116,7 +125,19 @@ const FRAGMENT_MAP = /* glsl */ `
 #endif
 `.replace('REGION_CORE', REGION_CORE.toFixed(2));
 
-export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE.MeshStandardMaterial, faceMap: THREE.Texture, faceSkin: THREE.Texture, faceMask: THREE.Texture): FaceController {
+/** The pictures of the face shown and where its features are. */
+export interface FacePictures {
+  lm: FaceLandmarks;
+  map: THREE.Texture;
+  skin: THREE.Texture;
+  mask: THREE.Texture;
+}
+
+/**
+ * With a face model (`engine/faceModels.ts`) the body and the model each get a controller with the SAME pictures and landmarks: their
+ * shared border then moves and is painted alike.
+ */
+export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE.MeshStandardMaterial, { lm, map: faceMap, skin: faceSkin, mask: faceMask }: FacePictures): FaceController {
   const uniforms = {
     uFaceOn: { value: 0 },
     uFaceFrontZ: { value: 0 },
@@ -129,9 +150,10 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
     uLipTint: { value: new THREE.Vector4() },
     uLipLum: { value: 0.3 },
     uIrisLum: { value: 0.2 },
+    uIrisExact: { value: lm.mouthSurface ? 1 : 0 },
     uBrowLum: { value: 0.2 },
     uSkinLum: { value: 0.6 },
-    uNeckY: { value: FACE_LANDMARKS[sex].chin.bottomY - 0.2 },
+    uNeckY: { value: lm.chin.bottomY - 0.2 },
     uFaceMap: { value: faceMap },
     uFaceSkin: { value: faceSkin },
     uFaceMask: { value: faceMask },
@@ -148,14 +170,16 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
 
   let key = '';
   let morphs = false;
+  const sliders = lm.mouthSurface ? [...SHAPE_SLIDERS, ...MOUTH_SLIDERS] : SHAPE_SLIDERS;
 
   const addMorphs = () => {
     const geometry = mesh.geometry;
     const position = geometry.getAttribute('position');
-    const targets = faceShapeTargets(sex, position.array as ArrayLike<number>);
+    const rest = position.array as ArrayLike<number>;
+    const targets = [...faceShapeTargets(sex, rest, lm), ...mouthShapeTargets(rest, lm)];
     geometry.morphAttributes.position = targets.map((t, i) => {
       const attr = new THREE.BufferAttribute(t, 3);
-      attr.name = SHAPE_SLIDERS[i]!;
+      attr.name = sliders[i]!;
       return attr;
     });
     geometry.morphTargetsRelative = true;
@@ -168,7 +192,7 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
       const next = faceLookKey(look);
       if (next === key) return;
       key = next;
-      const p = faceShaderParams(sex, look);
+      const p = faceShaderParams(sex, look, lm);
       uniforms.uFaceOn.value = faceIsAsMade(p) ? 0 : 1;
       uniforms.uFaceFrontZ.value = p.frontZ;
       uniforms.uFaceView.value.set(p.view.x0, p.view.y0, p.view.span);
@@ -185,7 +209,7 @@ export function createFaceController(sex: Sex, mesh: THREE.Mesh, material: THREE
       uniforms.uBrowLum.value = Math.max(0.02, toLinear(p.browLuminance));
       uniforms.uSkinLum.value = toLinear(p.skinLuminance);
 
-      const influences = faceShapeInfluences(look);
+      const influences = lm.mouthSurface ? [...faceShapeInfluences(look), ...MOUTH_SLIDERS.map((id) => faceValue(look, id))] : faceShapeInfluences(look);
       if (!morphs && influences.some((v) => v !== 0)) addMorphs();
       if (morphs && mesh.morphTargetInfluences) influences.forEach((v, i) => (mesh.morphTargetInfluences![i] = v));
     },

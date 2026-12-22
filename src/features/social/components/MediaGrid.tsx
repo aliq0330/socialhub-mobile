@@ -84,7 +84,7 @@ function ActiveVideo({ url }: { url: string }) {
  * The files of a post. In the feed (`full` off) one to four photos form a compact grid; on the post page (`full`) every photo
  * is shown at its own proportions. Files are private: each one is shown from a short-lived signed URL.
  */
-export function MediaGrid({ media, full = false, postId }: { media: readonly PostMedia[]; full?: boolean; postId?: string }) {
+export function MediaGrid({ media, full = false, postId, height }: { media: readonly PostMedia[]; full?: boolean; postId?: string; height?: number }) {
   const { colors } = useTheme();
   const urls = useMediaUrls(media);
   if (media.length === 0) return null;
@@ -92,9 +92,22 @@ export function MediaGrid({ media, full = false, postId }: { media: readonly Pos
   const frame = { overflow: 'hidden' as const, backgroundColor: colors.surfaceSecondary };
 
   const first = media[0]!;
+  // A fixed height (the cards of the design): the first picture, the others behind "+n" (the viewer pages through all of them).
+  if (height !== undefined && first.kind !== 'video') {
+    return (
+      <View style={[frame, { height, borderRadius: full ? 24 : 18 }]}>
+        <PhotoTile url={url(first)} index={0} total={media.length} onOpen={full && postId ? () => router.push(ROUTES.postMedia(postId, 0)) : undefined} />
+        {media.length > 1 ? (
+          <View pointerEvents="none" style={{ position: 'absolute', right: 8, bottom: 8, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.hud }}>
+            <Text variant="captionStrong" style={{ color: colors.onHud }}>+{media.length - 1}</Text>
+          </View>
+        ) : null}
+      </View>
+    );
+  }
   if (first.kind === 'video') {
     return (
-      <View style={[frame, { borderRadius: 14, aspectRatio: clampRatio(first, 0.6, 1.9, 16 / 9) }]}>
+      <View style={[frame, height !== undefined ? { borderRadius: 18, height } : { borderRadius: 14, aspectRatio: clampRatio(first, 0.6, 1.9, 16 / 9) }]}>
         <VideoTile url={url(first)} />
       </View>
     );

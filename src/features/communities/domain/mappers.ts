@@ -1,5 +1,6 @@
 import type {
   ChannelAccess,
+  ChannelPreview,
   ChannelType,
   Community,
   CommunityCategory,
@@ -121,6 +122,24 @@ export function mapReport(raw: unknown): CommunityReport {
     senderName: str(sender.display_name) ?? str(sender.username),
   };
 }
+
+export function mapPreview(raw: unknown): ChannelPreview {
+  const p = obj(raw);
+  return {
+    channelId: str(p.channel_id) ?? '',
+    senderName: str(p.sender_name),
+    content: str(p.content),
+    type: str(p.message_type),
+    unread: num(p.unread) ?? 0,
+    images: num(p.images) ?? 0,
+  };
+}
+
+/** The venue picture a community without its own cover shows. */
+export const CATEGORY_VENUES: Record<CommunityCategory, string> = {
+  gaming: 'game-arcade', music: 'concert-arena', tech: 'cinema-hall', learning: 'cafe', creators: 'park',
+  social: 'cafe', sports: 'stadium', art: 'festival', other: 'park',
+};
 
 /** Tab icon and accent for a category. */
 export const CATEGORY_ICONS: Record<CommunityCategory, string> = {

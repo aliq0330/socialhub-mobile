@@ -18,8 +18,13 @@ export function setSavedServerUrl(v: string | null): void {
 }
 export function savedServerUrl(): string | null { return saved; }
 
-export function okeyServerUrl(): string {
+/** The address someone actually set (on this phone or in the build); null while only the guessed default is left. */
+export function configuredServerUrl(): string | null {
   if (saved) return saved;
   const env = process.env.EXPO_PUBLIC_OKEY_SERVER_URL?.trim();
-  return env && isServerUrl(env) ? env : DEFAULT_SERVER_URL;
+  return env && isServerUrl(env) ? env : null;
+}
+
+export function okeyServerUrl(): string {
+  return configuredServerUrl() ?? DEFAULT_SERVER_URL;
 }
