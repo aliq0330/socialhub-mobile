@@ -311,3 +311,30 @@ begin
                             'next_before', case when jsonb_array_length(rows) = n then (rows->(n - 1)->>'id')::bigint end);
 end;
 $$;
+
+-- mutes as 20261219000000_trust_safety_phase9.sql left them
+do $$ begin if exists (select 1 from pg_extension where extname = 'pg_cron') then perform cron.unschedule('socialhub-expired-mutes'); end if; exception when others then null; end $$;
+delete from public.user_mutes where expires_at < now();
+drop function if exists public.mute_person(uuid, integer);
+create or replace function public.mute_person(target uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid());
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  if target is null or target = me or not exists (select 1 from public.profiles p where p.id = target) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  perform public._check_rate('mute_person');
+  insert into public.user_mutes (muter_id, muted_id) values (me, target) on conflict do nothing;
+end;
+$$;
+revoke execute on function public.mute_person(uuid) from public, anon;
+grant execute on function public.mute_person(uuid) to authenticated;
+create or replace function public.list_muted_people() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(public._person_json(u.muted_id) || jsonb_build_object('muted_at', u.created_at) order by u.created_at desc), '[]'::jsonb)
+    from public.user_mutes u where u.muter_id = (select auth.uid());
+$$;
+create or replace function public.is_muted_by_me(target uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.user_mutes u where u.muter_id = (select auth.uid()) and u.muted_id = target);
+$$;
+alter table public.user_mutes drop column if exists expires_at;

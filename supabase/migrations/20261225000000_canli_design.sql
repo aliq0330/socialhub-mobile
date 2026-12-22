@@ -1070,3 +1070,46 @@ end;
 $$;
 revoke all on function public.gift_accept(uuid, uuid) from public, anon;
 grant execute on function public.gift_accept(uuid, uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Safety: a mute can end by itself. Expired mutes are cleared every five minutes (pg_cron), so everything that reads
+-- user_mutes keeps working unchanged; the two answers to the muter skip an expired one straight away.
+-- ---------------------------------------------------------------------------
+alter table public.user_mutes add column if not exists expires_at timestamptz;
+
+drop function if exists public.mute_person(uuid);
+create or replace function public.mute_person(target uuid, days integer default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare me uuid := (select auth.uid());
+begin
+  if me is null then raise exception 'not_signed_in' using errcode = 'P0001'; end if;
+  if target is null or target = me or not exists (select 1 from public.profiles p where p.id = target) then raise exception 'not_found' using errcode = 'P0001'; end if;
+  if days is not null and days not between 1 and 365 then raise exception 'invalid_input' using errcode = 'P0001'; end if;
+  perform public._check_rate('mute_person');
+  insert into public.user_mutes (muter_id, muted_id, expires_at) values (me, target, now() + make_interval(days => days))
+  on conflict (muter_id, muted_id) do update set expires_at = excluded.expires_at, created_at = now();
+end;
+$$;
+revoke execute on function public.mute_person(uuid, integer) from public, anon;
+grant execute on function public.mute_person(uuid, integer) to authenticated;
+
+create or replace function public.list_muted_people() returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(public._person_json(u.muted_id) || jsonb_build_object('muted_at', u.created_at, 'expires_at', u.expires_at) order by u.created_at desc), '[]'::jsonb)
+    from public.user_mutes u where u.muter_id = (select auth.uid()) and (u.expires_at is null or u.expires_at > now());
+$$;
+
+create or replace function public.is_muted_by_me(target uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.user_mutes u where u.muter_id = (select auth.uid()) and u.muted_id = target and (u.expires_at is null or u.expires_at > now()));
+$$;
+
+do $$
+begin
+  if exists (select 1 from pg_available_extensions where name = 'pg_cron') then
+    create extension if not exists pg_cron;
+    perform cron.schedule('socialhub-expired-mutes', '*/5 * * * *', 'delete from public.user_mutes where expires_at < now()');
+  end if;
+exception when others then
+  raise warning 'expired mutes are not cleared on a schedule: %', sqlerrm;
+end $$;

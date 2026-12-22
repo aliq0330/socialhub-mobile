@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useT } from '@/core/i18n';
-import { Button, Check, ErrorState, LoadingState, Notice, Sheet, Text, TextField } from '@/shared/components';
+import { useTheme } from '@/core/theme';
+import { Button, ErrorState, LoadingState, Notice, Sheet, Text, TextField } from '@/shared/components';
 
 import { REPORT_DESCRIPTION_MAX } from '../domain/policy';
 import { useModerationUser, useReportReasons, useSubmitReport } from '../hooks/useModeration';
@@ -29,6 +30,7 @@ export interface ReportSheetProps {
 export function ReportSheet({ visible, onClose, targetKind, targetId, contextId, evidenceIds, targetName }: ReportSheetProps) {
   const t = useT();
   const labels = useModerationLabels();
+  const { colors } = useTheme();
   const { live } = useModerationUser();
   const reasons = useReportReasons(targetKind, visible);
   const submit = useSubmitReport();
@@ -66,21 +68,28 @@ export function ReportSheet({ visible, onClose, targetKind, targetId, contextId,
   } else {
     body = (
       <View style={{ gap: 12 }}>
-        <Text variant="caption" tone="secondary">{t('moderation.report.pickReason')}</Text>
-        <View accessibilityRole="radiogroup" style={{ gap: 2 }}>
+        <View accessibilityRole="radiogroup" accessibilityLabel={t('moderation.report.pickReason')} style={{ gap: 8 }}>
           {reasons.data.map((r) => (
             <Pressable
               key={r.id}
               accessibilityRole="radio"
               accessibilityState={{ checked: reason === r.id }}
               onPress={() => setReason(r.id)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 }}
+              style={{ minHeight: 52, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 20, borderWidth: 2, borderColor: reason === r.id ? colors.text : 'transparent', backgroundColor: colors.surface }}
             >
-              <Check checked={reason === r.id} kind="radio" />
-              <Text variant="body" style={{ flex: 1 }}>{labels.reason(r.id)}</Text>
+              <Text variant="bodyStrong" style={{ fontSize: 13 }}>{labels.reason(r.id)}</Text>
             </Pressable>
           ))}
         </View>
+        {submit.isError ? <Notice tone="error" message={submit.error.message} /> : null}
+        <Button
+          label={t('moderation.report.submit')}
+          fullWidth
+          height={52}
+          disabled={!reason}
+          loading={submit.isPending}
+          onPress={() => reason && submit.mutate({ targetKind, targetId, reasonId: reason, description: details, contextId, evidenceIds })}
+        />
         <TextField
           label={t('moderation.report.detailsLabel')}
           helper={t('moderation.report.detailsHelper')}
@@ -90,15 +99,6 @@ export function ReportSheet({ visible, onClose, targetKind, targetId, contextId,
           maxLength={REPORT_DESCRIPTION_MAX}
         />
         <Text variant="caption" tone="muted">{t('moderation.report.privacyNote')}</Text>
-        {submit.isError ? <Notice tone="error" message={submit.error.message} /> : null}
-        <Button
-          label={t('moderation.report.submit')}
-          icon="flag-outline"
-          fullWidth
-          disabled={!reason}
-          loading={submit.isPending}
-          onPress={() => reason && submit.mutate({ targetKind, targetId, reasonId: reason, description: details, contextId, evidenceIds })}
-        />
       </View>
     );
   }

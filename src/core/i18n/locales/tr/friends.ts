@@ -5,6 +5,9 @@ export default {
     peopleBlockTFindSend: 'Engellediğiniz kişiler sizi bulamaz ve size istek gönderemez.',
     theyAbleFindSendRequest: 'Sizi tekrar bulabilir ve size istek gönderebilir.',
     unblock: '{{name}} kişisinin engeli kaldırılsın mı?',
+    title: 'Engellenenler',
+    remove: 'Kaldır',
+    note: 'Engellediğin kişiler sana mesaj atamaz ve odana giremez.',
   },
   errors: {
     alreadyFriends: 'Zaten arkadaşsınız.',

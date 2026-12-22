@@ -25,7 +25,8 @@ export interface ModerationService {
   reasons(kind: ReportTargetKind): Promise<ReportReason[]>;
   submitReport(input: SubmitReportInput): Promise<ServiceResult<SubmitReportResult>>;
   myReports(limit: number, before: string | null): Promise<MyReport[]>;
-  mute(userId: string): Promise<ServiceResult<void>>;
+  /** `days` = how long; null = until lifted. */
+  mute(userId: string, days?: number | null): Promise<ServiceResult<void>>;
   unmute(userId: string): Promise<ServiceResult<void>>;
   muted(): Promise<MutedPerson[]>;
   isMuted(userId: string): Promise<boolean>;
@@ -123,7 +124,7 @@ export class SupabaseModerationService implements ModerationService {
       evidence_ids: i.evidenceIds && i.evidenceIds.length > 0 ? [...i.evidenceIds] : null,
     }, mapSubmit);
   myReports = (limit: number, before: string | null) => this.read('my_reports', { lim: limit, before_created: before }, mapMyReports);
-  mute = (userId: string) => this.act('mute_person', { target: userId }, none);
+  mute = (userId: string, days: number | null = null) => this.act('mute_person', days === null ? { target: userId } : { target: userId, days }, none);
   unmute = (userId: string) => this.act('unmute_person', { target: userId }, none);
   muted = () => this.read('list_muted_people', undefined, mapMuted);
   isMuted = (userId: string) => this.read('is_muted_by_me', { target: userId }, (raw) => raw === true);

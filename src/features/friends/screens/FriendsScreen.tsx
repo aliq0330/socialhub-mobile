@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { useT } from '@/core/i18n';
+import { formatDate, useT } from '@/core/i18n';
 import { chatServices } from '@/features/chat/public';
 import { Avatar, Button, DemoDataNotice, EmptyState, ErrorState, IconButton, ListGroup, ListRow, LoadingState, Notice, Screen, Segmented } from '@/shared/components';
 import { formatRelativeTime } from '@/shared/utils';
@@ -129,20 +129,24 @@ function Blocked() {
   const unblock = useUnblockUser();
   if (blocked.isPending) return <LoadingState layout="list" count={2} />;
   if (blocked.isError) return <ErrorState title={t('friends.blockedTab.couldLoadBlockedPeople')} onRetry={() => void blocked.refetch()} />;
-  if (blocked.data.length === 0) return <EmptyState icon="ban-outline" title={t('friends.blockedTab.nobodyBlocked')} description={t('friends.blockedTab.peopleBlockTFindSend')} />;
   const confirm = (id: string, name: string) =>
     Alert.alert(t('friends.blockedTab.unblock', { name }), t('friends.blockedTab.theyAbleFindSendRequest'), [
       { text: t('common.shared.cancel'), style: 'cancel' },
       { text: t('common.shared.unblock'), onPress: () => unblock.mutate(id) },
     ]);
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 12 }}>
       {unblock.isError ? <Notice tone="error" message={errorMessageOf(unblock.error)} /> : null}
-      <ListGroup>
-        {blocked.data.map((b) => (
-          <ListRow key={b.userId} leading={<Face person={b} />} title={displayNameOf(b)} subtitle={`@${b.username}`} chevron={false} trailing={<Button label={t('common.shared.unblock')} compact variant="secondary" onPress={() => confirm(b.userId, displayNameOf(b))} disabled={unblock.isPending} />} />
-        ))}
-      </ListGroup>
+      {blocked.data.length === 0 ? (
+        <EmptyState icon="ban" title={t('friends.blockedTab.nobodyBlocked')} description={t('friends.blockedTab.peopleBlockTFindSend')} />
+      ) : (
+        <ListGroup>
+          {blocked.data.map((b) => (
+            <ListRow key={b.userId} leading={<Face person={b} />} title={displayNameOf(b)} subtitle={formatDate(b.blockedAt, 'dayMonth')} chevron={false} trailing={<Button label={t('friends.blockedTab.remove')} compact variant="secondary" onPress={() => confirm(b.userId, displayNameOf(b))} disabled={unblock.isPending} />} />
+          ))}
+        </ListGroup>
+      )}
+      <Notice icon="lock" message={t('friends.blockedTab.note')} />
     </View>
   );
 }
@@ -160,6 +164,7 @@ export function FriendsScreen() {
   if (params.tab === 'blocked') {
     return (
       <Screen>
+        <Stack.Screen options={{ title: t('friends.blockedTab.title') }} />
         <Blocked />
       </Screen>
     );

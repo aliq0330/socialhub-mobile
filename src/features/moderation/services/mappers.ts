@@ -87,7 +87,7 @@ export function mapAccountStatus(raw: unknown): AccountStatus {
 export function mapMuted(raw: unknown): MutedPerson[] {
   return arr(raw).map((v) => {
     const p = mapPerson(v);
-    return p ? { ...p, mutedAt: str(obj(v).muted_at) } : null;
+    return p ? { ...p, mutedAt: str(obj(v).muted_at), ...(typeof obj(v).expires_at === 'string' ? { expiresAt: obj(v).expires_at as string } : {}) } : null;
   }).filter((p): p is MutedPerson => p !== null);
 }
 

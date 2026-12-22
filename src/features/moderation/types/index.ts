@@ -89,6 +89,8 @@ export interface AccountStatus {
 
 export interface MutedPerson extends Person {
   mutedAt: string;
+  /** When the mute ends by itself; absent = until lifted. */
+  expiresAt?: string;
 }
 
 // ---- staff (admin panel) ----

@@ -5,6 +5,9 @@ export default {
     peopleBlockTFindSend: 'People you block can\'t find you or send you requests.',
     theyAbleFindSendRequest: 'They will be able to find you and send you a request again.',
     unblock: 'Unblock {{name}}?',
+    title: 'Blocked',
+    remove: 'Remove',
+    note: 'People you block cannot message you or enter your room.',
   },
   errors: {
     alreadyFriends: 'You are already friends.',
