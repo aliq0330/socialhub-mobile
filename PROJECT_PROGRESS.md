@@ -1496,6 +1496,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **0.1.0 APK'sı bozuktu (sahibin bildirimi, 2026-12-22: "oyunlari açmıyor ya da açarken uygulama kapanıyor", son aşama `route:/okey/table`; Expo Go'da sorun yok).** Emülatörde aynı adımla yeniden üretildi: `Didn't find a correct constructor` (`expo.modules.gl.GLView`). Expo şablonunun varsayılan kod küçültmesi (R8) 3D görünümün kurucusunu siliyordu; 3D açan her ekran etkileniyordu. `expo-gl`'in C++ kodunun adıyla aradığı `GLContext.flush` da yeniden adlandırılmıştı.
 - **Düzeltme (0.1.1, versionCode 2):** `expo-build-properties` ile küçültme kapalı; `androidRelease.test.ts` koruyor. EAS derlemesi `c30f86f5-87ec-49a8-b979-ac48d93203f4`: 193 MB, imza 0.1.0 ile aynı (üstüne kurulur), dosya 2027-01-05'te silinir.
 - **Doğrulama:** `tsc` temiz; `npm test` 1966/1966, sonra eklenen koruma testi ayrıca geçti. Android 14 emülatöründe (yazılım çizimi) demo derlemesiyle: küçültme açıkken Okey 3D masası uygulamayı yıkıyor, kapalıyken masa ve 3D satranç açılıyor.
+- **Gerçek EAS dosyası (0.1.1)** aynı emülatörde ARM çevirisiyle açıldı; misafir olarak Subway'in 3D sahnesi kuruldu ve menüsü geldi (tur oynanmadı). `main`'in yeni tasarımı alındıktan sonra: `tsc` temiz, `npm test` 1996/1996. APK `main`'in 5772e12 öncesi hâlini taşır; yeni tasarım PR #151 birleşince güncellemeyle iner.
 - **Doğrulanmadı:** gerçek telefon; NIGHTFALL, Yarış, Körebe, 3D odalar ve avatar oluşturucu APK'da; güncellemenin kurulu APK'ya inmesi; ses.
 
 ## 11. Son güncelleme
