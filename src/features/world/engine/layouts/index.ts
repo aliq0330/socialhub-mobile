@@ -83,7 +83,7 @@ export const BUILT_IN_LAYOUTS: readonly WorldLayout[] = [
   makeLayout({
     venueId: 'stadium', width: 60, depth: 44, tier: 'large', capacity: { default: 50, max: 100 }, theme: 'outdoor', walls: false,
     colliders: venueSolids('stadium'),
-    spawns: spawnRows(-23.6, 0, 4, 2, Math.PI / 2),
+    spawns: spawnRows(-13.4, 0, 4, 2, Math.PI / 2),
     seats: stadiumSeats(),
     points: [point('pitch', 'game', 'Centre circle', 0, 0, 5, 'field'), point('gate', 'door', 'Main gate', -27.5, 0, 2)],
   }),

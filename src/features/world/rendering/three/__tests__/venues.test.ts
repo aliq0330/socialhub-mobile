@@ -64,6 +64,24 @@ describe('venue files', () => {
       assert.equal(bytesOf(data.grid.l).length, data.grid.nx * data.grid.nz * 18);
     });
 
+    it(`${id}: no huge triangles around the people (beside the camera their depth is too coarse for the rugs above them)`, () => {
+      const { file, data } = readScene(id);
+      const [x0, x1, y0, y1, z0, z1] = data.room;
+      let longest = 0;
+      for (const p of file.meshes[0]!) {
+        const at = (i: number) => [p.position[i * 3]!, p.position[i * 3 + 1]!, p.position[i * 3 + 2]!] as const;
+        for (let i = 0; i < p.index.length; i += 3) {
+          for (let k = 0; k < 3; k += 1) {
+            const a = at(p.index[i + k]!);
+            const b = at(p.index[i + ((k + 1) % 3)]!);
+            const m = [0, 1, 2].map((c) => (a[c]! + b[c]!) / 2);
+            if (m[0]! >= x0 && m[0]! <= x1 && m[1]! >= y0 && m[1]! <= y1 && m[2]! >= z0 && m[2]! <= z1) longest = Math.max(longest, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+          }
+        }
+      }
+      assert.ok(longest <= 6.05, `longest side ${longest.toFixed(1)} m`);
+    });
+
     it(`${id}: stays within the mobile budget`, () => {
       const { file, data } = readScene(id);
       const shell = file.meshes[0]!;

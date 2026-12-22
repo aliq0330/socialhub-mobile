@@ -25,6 +25,49 @@ const FILES = ['cafe', 'cinema-hall', 'wedding-registry-office', 'game-arcade', 
 const mod = (id) => id.replaceAll('-', '_');
 fs.mkdirSync(MODELS, { recursive: true });
 
+/** Longest triangle side near the people (metres); far away it may be half the distance to the room. */
+const MAX_SIDE = 6;
+/**
+ * Cuts big triangles: a floor made of two triangles has corners right beside the camera, and there its depth is so coarse on some devices that it covers the rug
+ * lying 1 cm above it. A side is cut or kept by its own length and place only, so two triangles that share it stay joined.
+ */
+function cutBig(g, room) {
+  const arrays = [[g.pos, 3], [g.nor, 3], [g.uv, 2], [g.uv2, 2], [g.col, 4]].map(([a, w]) => ({ d: Array.from(a), w }));
+  const p = arrays[0].d;
+  const middles = new Map();
+  const middle = (i, j) => {
+    const key = i < j ? `${i}_${j}` : `${j}_${i}`;
+    let q = middles.get(key);
+    if (q === undefined) {
+      q = p.length / 3;
+      for (const { d, w } of arrays) for (let c = 0; c < w; c++) d.push((d[i * w + c] + d[j * w + c]) / 2);
+      middles.set(key, q);
+    }
+    return q;
+  };
+  /** How much too long a side is (1 = as long as it may be). */
+  const excess = (i, j) => {
+    const at = [0, 1, 2].map((c) => (p[i * 3 + c] + p[j * 3 + c]) / 2);
+    const away = Math.hypot(...at.map((v, c) => Math.max(room[c * 2] - v, 0, v - room[c * 2 + 1])));
+    return Math.hypot(...[0, 1, 2].map((c) => p[i * 3 + c] - p[j * 3 + c])) / Math.max(MAX_SIDE, away / 2);
+  };
+  const out = [];
+  const todo = [];
+  const idx = g.lods[0];
+  for (let i = idx.length - 3; i >= 0; i -= 3) todo.push([idx[i], idx[i + 1], idx[i + 2]]);
+  while (todo.length) {
+    const [a, b, c] = todo.pop();
+    const [x, y, z] = [excess(a, b), excess(b, c), excess(c, a)];
+    const most = Math.max(x, y, z);
+    if (most <= 1) out.push(a, b, c);
+    else if (most === x) todo.push([middle(a, b), b, c], [a, middle(a, b), c]);
+    else if (most === y) todo.push([a, middle(b, c), c], [a, b, middle(b, c)]);
+    else todo.push([middle(c, a), b, c], [a, b, middle(c, a)]);
+  }
+  const [pos, nor, uv, uv2, col] = arrays.map(({ d }) => d);
+  return { ...g, pos: Float32Array.from(pos), nor: Float32Array.from(nor), uv: Float32Array.from(uv), uv2: Float32Array.from(uv2), col: Uint8Array.from(col), lods: [Uint32Array.from(out)] };
+}
+
 for (const id of only) {
   const dir = path.join(bake, mod(id));
   const { scene, mats, solids, seats } = JSON.parse(fs.readFileSync(path.join(dir, 'scene.json'), 'utf8'));
@@ -77,7 +120,8 @@ for (const id of only) {
   const dst = path.join(OUT, id);
   fs.mkdirSync(dst, { recursive: true });
   scene.id = id;
-  const glb = writeGlb(groups, { ...scene, solids, seats });
+  const cut = groups.map((g) => cutBig(g, scene.room));
+  const glb = writeGlb(cut, { ...scene, solids, seats });
   fs.writeFileSync(path.join(dst, 'scene.glb'), glb);
   execFileSync(process.env.VENUE_PYTHON ?? 'python3', ['-I', '-c', `
 import sys
@@ -87,7 +131,7 @@ Image.open(a + '/light.png').save(b + '/light.jpg', quality=88, optimize=True, s
 Image.open(a + '/env.png').save(b + '/env.jpg', quality=86, optimize=True, subsampling=0)
 `, dir, dst]);
   const size = ['scene.glb', 'light.jpg', 'env.jpg'].map((f) => Math.round(fs.statSync(path.join(dst, f)).size / 1024));
-  console.log(id, 'KB glb/light/env', size.join('/'), 'triangles', groups.reduce((s, g) => s + g.lods[0].length / 3, 0), 'surfaces', groups.length, 'furniture', scene.props.reduce((s, b) => s + b.i.length / 6, 0), 'of', scene.props.length, 'kinds');
+  console.log(id, 'KB glb/light/env', size.join('/'), 'triangles', cut.reduce((s, g) => s + g.lods[0].length / 3, 0), 'surfaces', groups.length, 'furniture', scene.props.reduce((s, b) => s + b.i.length / 6, 0), 'of', scene.props.length, 'kinds');
 }
 
 // ---------------------------------------------------------------- lists
