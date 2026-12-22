@@ -42,6 +42,7 @@ const PANEL_RADIUS = 32;
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   stage: { position: 'absolute' as const, left: 0, right: 0, top: 0, overflow: 'hidden' as const, backgroundColor: t.colors.stage[1] },
+  plain: { backgroundColor: t.colors.background },
   top: { position: 'absolute' as const, left: 16, right: 16, flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const },
   centre: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.md, padding: t.spacing.xl },
   panel: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, borderTopLeftRadius: PANEL_RADIUS, borderTopRightRadius: PANEL_RADIUS, backgroundColor: t.colors.background, overflow: 'hidden' as const },
@@ -187,8 +188,9 @@ export function AvatarCreatorScreen() {
 
   return (
     <View style={styles.root}>
-      <View style={[styles.stage, { height: stageHeight }]}>
-        <Backdrop inner={theme.colors.stage[0]} outer={theme.colors.stage[1]} />
+      <View style={[styles.stage, { height: stageHeight }, tab === 'face' && styles.plain]}>
+        {/* the face close-up stands on the plain page, without the stage light */}
+        {tab === 'face' ? null : <Backdrop inner={theme.colors.stage[0]} outer={theme.colors.stage[1]} />}
         <CreatorViewport key={viewportKey} ref={viewport} config={config} clip={avatarClip(config)} background={null} floor={false} frame={tab === 'clothes' && shoes ? 'full' : 'stage'} onStatus={onStatus} />
         {status !== 'ready' ? (
           <View style={styles.centre} pointerEvents={status === 'error' ? 'auto' : 'none'}>

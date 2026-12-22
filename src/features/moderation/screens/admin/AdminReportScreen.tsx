@@ -154,7 +154,7 @@ function Detail({ role, reportId }: { role: StaffRole; reportId: string }) {
       ) : null}
       {r.resolution ? <Notice tone="info" title={t('moderation.admin.report.resolution')} message={r.resolution} /> : null}
       {footer ? (
-        <TextField label={t('moderation.admin.report.decisionNote')} value={decision} onChangeText={(v) => { setDecision(v); setNeedNote(false); }} multiline maxLength={1000}
+        <TextField icon="pen" label={t('moderation.admin.report.decisionNote')} value={decision} onChangeText={(v) => { setDecision(v); setNeedNote(false); }} multiline maxLength={1000}
           error={needNote ? t('moderation.admin.report.noteNeeded') : undefined} />
       ) : null}
       {own ? <Notice tone="info" message={t('moderation.admin.report.ownReport')} /> : null}

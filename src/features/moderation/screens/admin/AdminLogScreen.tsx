@@ -39,6 +39,12 @@ function iconFor(action: string): IconName {
   return 'shield';
 }
 
+/** An appeal's entry says how it was decided. */
+function actionKey(action: string, detail: Record<string, unknown>): string {
+  if (action === 'appeal_review' && typeof detail.approved === 'boolean') return detail.approved ? 'appeal_approved' : 'appeal_rejected';
+  return action;
+}
+
 /** The time for today, else the day. */
 function when(iso: string): string {
   return new Date(iso).toDateString() === new Date().toDateString() ? formatTime(iso) : formatDayLabel(iso);
@@ -58,7 +64,7 @@ function Audit({ filter }: { filter: string | null }) {
     <>
       <ListGroup>
         {rows.map((l) => (
-          <ListRow key={l.id} icon={iconFor(l.action)} title={labels.action(l.action)} subtitle={l.target ? `${personLabel(l.actor)} → ${personLabel(l.target)}` : personLabel(l.actor)} trailing={stamp(l.createdAt)} chevron={false} />
+          <ListRow key={l.id} icon={iconFor(l.action)} title={labels.action(actionKey(l.action, l.detail))} subtitle={l.target ? `${personLabel(l.actor)} → ${personLabel(l.target)}` : personLabel(l.actor)} trailing={stamp(l.createdAt)} chevron={false} />
         ))}
       </ListGroup>
       <MoreButton visible={!!q.hasNextPage} loading={q.isFetchingNextPage} onPress={() => void q.fetchNextPage()} />

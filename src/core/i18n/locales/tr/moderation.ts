@@ -178,6 +178,8 @@ export default {
     report_note: 'Not eklendi',
     report_status: 'Şikayet durumu değişti',
     appeal_review: 'İtiraza karar verildi',
+    appeal_approved: 'İtiraz kabul edildi',
+    appeal_rejected: 'İtiraz reddedildi',
     security_event_update: 'Güvenlik olayı güncellendi',
     security_scan: 'Güvenlik taraması yapıldı',
     economy_adjust: 'Jeton düzeltildi',

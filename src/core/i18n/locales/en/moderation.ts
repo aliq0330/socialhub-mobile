@@ -178,6 +178,8 @@ export default {
     report_note: 'Added note',
     report_status: 'Changed report status',
     appeal_review: 'Decided appeal',
+    appeal_approved: 'Appeal accepted',
+    appeal_rejected: 'Appeal rejected',
     security_event_update: 'Updated security event',
     security_scan: 'Ran security scan',
     economy_adjust: 'Adjusted coins',
