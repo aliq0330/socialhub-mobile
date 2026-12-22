@@ -62,6 +62,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Okey 3D masa (2026-12-21, bölüm 10ca):** v1 uygulamada (PR #125, #126, #127 birleşti), varsayılan 3D, masa menüsünden 2D'ye geçilir; sandalye yok; 2D -> 3D geçiş animasyonu, taş hareketleri (3D-3), rakip perlerine yakından bakma, kahvehane arka planı ve masanın üstünde açılan skor tablosu eklendi. Telefonda denenmedi. Açık: telefonda deneme, işlek nabzı / çekme yeri yanıp sönmesi, avatarlar (RULES M; sahibin açık isteği gerekir).
 - **Uygulama geneli yeniden tasarım (2026-12-17, bölüm 10bj + 10bk):** mockup'a göre tüm ekranlar ve paylaşılan bileşenler yazıldı (`UI_ONLY`, masaüstü Chromium'da görüldü, **telefonda denenmedi**); dalda, PR açılmadı. Açık: telefon denemesi, mockup farkları listesi (10bk), demo kipinde görülemeyen ekranlar.
 - **YERİNE GEÇİLDİ (2026-12-16, bölüm 10bd): aşağıdaki stilize avatar sistemi (gövdeler, öğeler, kıyafetler, danslar) kaldırıldı; yalnız iki yeni Meshy modeli var.** Eski kayıt:
@@ -1201,22 +1202,43 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Bilinçli farklar:** `docs/design/canli/CHECKLIST.md`. Özellikle: gizlilik metni yeni yazıldı (sahibin okuması gerekiyor), "Okey sırası sende" bildirimi yok.
 - **Kontrol:** web derlemesi örnek sunucu verisiyle Chromium'da ekran ekran tasarımla yan yana bakıldı: 91 ekranın 90'ı koyu ve açık (yeni şifre ekranı kurtarma oturumu istediği için yakalanamadı). `tsc` temiz; `npm test` 1578/1578; lint 0 hata; `local_canli.py` 171/171; `check-migrations` geçti. PR #134 (`main`'deki 80 kıyafet/saç, #132, birleştirildi). **Telefonda (Expo Go) denenmedi**; iOS 26+ yerel cam, 3D oda performansı ve klavye davranışı doğrulanmadı.
 
-## 10ch. Yeni yüzler: her bedene 4 yeni yüz (2026-12-22, dal `claude/charming-cori-ohe2kl`, sahibin isteği: "sadece yüz ... erkek için 4/5 farklı yüz kadın içinde ... bedenleri aynı olsa"; onay: "Evet kusursuz bir şekilde yap herhangi bir hata olmasın sonra merge et")
+## 10ch. Avatar oluşturma ekranı: premium tasarım örneği (2026-12-22, dal `claude/keen-maxwell-dan6ov`, sahibin isteği: "Avatar oluşturma ekranı için premium bir tasarım oluştur ve tuvalde göster modern olsun")
+- **Durum:** `REVIEW`; yalnız tasarım (claude.ai'da özel tuval, "Avatar oluşturma ekranı"). **Uygulama kodu değişmedi**; `tsc`/`npm test` bu yüzden çalıştırılmadı. Uygulamaya geçiş sahibin onayını bekliyor.
+- **Tuvalde (9 pano):** canlı prototip (uygulamanın kendi `createRigFor` motoru ve `assets/avatars` dosyalarıyla gerçek 3D: döndürme, yüz, kıyafet, kanat, 13 hareket, geri al, tam görünüm, kaydet), koyu temada Karakter / Yüz / Kıyafet / Hareket / Kaydedildi, açık temada Karakter / Yüz / Kıyafet.
+- **Tasarım kararları (öneri):** tam ekran sahne; avatarın arkasında karakter adı büyük harflerle; beş görünüm çipi ve +/- yerine döndürme cetveli; bölümler altta yüzen çubukta; yüzde aynı anda tek ayar (halkalar + cetvel); kıyafetler yalnız giysiyi, hareketler pozu gösteren kartlarla; kaydedince kutlama anı. Renkler `colors.ts`'ten.
+- **Uygulanırsa gerekenler:** isim yazısı için yeni yazı tipi (tasarımda Anton; lisansı kaydedilerek `expo-font` ile), saydam 3D görünüm (GLView arka planı), kısa ayar adları ve yeni metinler için tr + en i18n anahtarları, kıyafet/hareket küçük resimleri, geri alma geçmişi. "Yok" seçeneği tasarımda yalnız kanatta var; uygulamadaki üst için "Yok" ve ilk kurulumun (`required`) yükleniyor/hata durumları çizilmedi.
+- **Doğrulandı:** masaüstü Chromium'da (yazılımsal WebGL) panolar görüntülendi, prototipte sekmeler, sürükleme, göz ayarı ve rengi, kıyafet, kanat, tam görünüm, kaydet ve erkeğe geçiş denendi. **Doğrulanmadı:** iPhone'da tuval ve kare hızı; hareket listesinden seçim ve "Geri al" ayrıca denenmedi.
+
+## 10ci. Avatar oluşturma ekranı: tuval tasarımı uygulamada (2026-12-22, dal `claude/keen-maxwell-dan6ov`, sahibin isteği: "Tuvaldeki tasarımı birebir uygulamaya geçir ... kıyafetlerin görüntülerini al hepsinin ... sonra merge et")
+- **Uygulanan:** `/avatar/creator` baştan yazıldı: tam ekran 3D sahne, avatarın arkasında Anton ile büyük ad, döndürme cetveli, dört bölümlü yüzen çubuk (Karakter / Yüz / Kıyafet / Hareket), halkalı ve cetvelli yüz ayarı, resimli kıyafet / kanat / hareket kartları, geri al (30 adım), tam görünüm, kaydettikten sonra "hazır" anı. Koyu ve açık tema, tr + en. SQL gerekmedi.
+- **Kıyafet görüntüleri:** 112 resim (83 kıyafet ve saç, kanat, 2 büst, 13 hareket x 2 beden; 1,5 MB), uygulamanın kendi modellerinden `tools/avatars/pictures/make.mjs` ile; eksik ya da fazla resim testte hata verir. `assets/avatars` 28,4 MiB (sınır 30 MB değişmedi).
+- **Tuvalden bilinçli farklar:** kıyafette Üst ve Kanat'a ek olarak Alt / Ayakkabı / Saç da var ve hepsinde "Yok" var; dokuzuncu göz rengi (kızıl kahve) korundu; ilk kez açan kişi tuvaldeki mont / kazakla birlikte pantolon ve ayakkabı da giyer; ilk kurulum, yükleniyor ve hata durumları tuvalin diliyle eklendi. Göz rengi değerleri tuvaldeki tonlara çekildi (yalnız renk değerleri; kayıtlı kimlikler aynı).
+- **Kural:** bu ekran kendi `colors.creator` renklerini ve parçalarını kullanan tek istisna (RULES.md C.10); yeni kıyafette resim aracı çalıştırılır (RULES.md M.5).
+- **Kontrol:** web derlemesinde (masaüstü Chromium, yazılımsal WebGL, demo modu) 8 pano 390x844'te tuvalle yan yana karşılaştırıldı; ayrıca 375x667, 440x956, 1280x800, İngilizce, ilk kurulum, yükleme hatası, geri al, sürükleme, bedeni değiştirme, kaydet ve profile geçiş denendi. `tsc` temiz; `npm test` 1592/1592; lint 0 hata; `studio:check` ve `check-migrations` geçti.
+- **Doğrulanmadı:** telefon (Expo Go): saydam 3D görünümün arkasındaki ad, kare hızı, klavye, iki parmakla yakınlaştırma; canlı hesapla kayıt. Etiket: `UI_ONLY`, `DEVICE_TESTED` değil.
+
+## 10cj. Yeni yüzler: her bedene 4 yeni yüz (2026-12-22, dal `claude/charming-cori-ohe2kl`, sahibin isteği: "sadece yüz ... erkek için 4/5 farklı yüz kadın içinde ... bedenleri aynı olsa"; onay: "Evet kusursuz bir şekilde yap herhangi bir hata olmasın sonra merge et")
 - **Durum:** `UI_ONLY` (3B ve seçim ekranı, web derlemesinde demo modunda denendi), kayıt `avatars.creator_config` içindeki yeni `faceId` alanıyla (veritabanı göçü yok). Telefonda görülmedi.
-- **Ne var:** Karakter ekranı > Yüz > "Yüz seçimi": orijinal + 4 yüz. Erkek: Sıcak, Keskin, Sakallı, İnce; kadın: Zarif, Şirin, Güçlü, Yuvarlak. Beden, boy, kafatası, kulak, boyun, saçlar, kıyafetler ve hareketler aynı. 16 kaydırıcı ile göz/kaş/dudak renkleri her yüzde çalışır. Beden değişince yüz modeli düşer, kaydırıcılar kalır.
+- **Ne var:** Avatar ekranı > Yüz > "Yüz seçimi" (ilk sekme, resimli kartlar; bölüm 10ci'nin tasarım parçalarıyla): orijinal + 4 yüz. Erkek: Sıcak, Keskin, Sakallı, İnce; kadın: Zarif, Şirin, Güçlü, Yuvarlak. Beden, boy, kafatası, kulak, boyun, saçlar, kıyafetler ve hareketler aynı. 16 kaydırıcı ile göz/kaş/dudak renkleri her yüzde çalışır. Beden değişince o bedenin bu ziyaretteki yüzü geri gelir, kaydırıcılar kalır; geri al yüz seçimini de geri alır.
 - **Yöntem:** yüz, kafanın ön kısmının sık örgülü parçası; kenarı bedenin kendi köşelerinde (test: her kenar, her şekil ve ağız kaydırıcısı). Araç: `tools/avatars/faces/` (README). Yüklenemeyen yüz modelinde orijinal yüz kalır. Kayıt sürümü 6 -> 7.
 - **Denerken bulunup düzeltilen iki kusur:** yeni yüzlerde dudak kabartması gerçek olduğundan ağız kaydırıcıları yalnız boyayı oynatınca ruj kabartmadan ayrılıyordu (artık kabartma da birlikte hareket eder); açık renkli gözde seçilen renk irisin bir bölümünde kalıyordu (artık bütün irisi kaplar).
-- **Boyut:** 8 yüz + 10 küçük resim yaklaşık 1,8 MB (avatar klasörü sınırı 30 MB). Yüz modeli takılı bir avatar yaklaşık 6-7 bin üçgen fazla çizer.
+- **Boyut:** 8 yüz 1,56 MB + 10 kart resmi 0,1 MB. **`assets/avatars` artık 30 MB sınırının hemen altında (yaklaşık 17 KB boş):** #136 ile birleşince sınır aşıldığı için yüz dosyaları küçültüldü (8 bit normaller, kullanılmayan kemik dönüşümleri çıkarıldı); sıradaki yeni parça için sahibin sınırı yükseltmesi ya da bir şeyin çıkarılması gerekir. Yüz modeli takılı bir avatar yaklaşık 6-7 bin üçgen fazla çizer.
 - **Meshy:** deneme 48 + üretim 168 = **216 kredi**, bakiye 440. Görev kimlikleri `assets/avatars/THIRD_PARTY.md`. Anahtar ortamın gizli bilgilerinde, değeri görülmez.
-- **Görsel kontrol (masaüstü Chromium, yazılım WebGL, uygulamanın web derlemesi, 390x844, demo):** 8 yüz; bütün kaydırıcılar iki uçta; ağız uçları; renkler; 20 saç (her biri bir yüzle); seçme, kaydetme, yeniden açma, beden değiştirme; oturma klibi; Gece Kulübü odası (yalnız geçici derlemede varsayılan karaktere yüz verilerek). Konsol hatası yok.
-- **Test:** TESTS_LINE
+- **Görsel kontrol (masaüstü Chromium, yazılım WebGL, uygulamanın web derlemesi, 390x844, demo):** 8 yüz; bütün kaydırıcılar iki uçta; ağız uçları; renkler; 20 saç (her biri bir yüzle); seçme, kaydetme, yeniden açma, beden değiştirme; oturma klibi; Gece Kulübü odası (yalnız geçici derlemede varsayılan karaktere yüz verilerek). #136 birleştikten sonra yeni ekranda yeniden: kartlar, geri al, beden değiştirip dönme, ağız ayarı, 375x667, İngilizce, açık tema. Konsol hatası yok.
+- **Test:** `npx tsc --noEmit` temiz; `npm test` 1638/1638 (46'sı yeni yüz testleri); `npm run i18n:check` 63/63; `npm run lint` 0 hata; `npm run studio:check` 31/31; migration denetimi geçti.
 - **Doğrulanmadı / açık:** telefon (Expo Go) ve kalabalık odada kare hızı; canlı hesapla kaydetme; listelerdeki küçük yuvarlak resimler hâlâ bedenin genel yüzünü gösterir (saç ve renklerde de böyleydi).
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-22 (otuz dördüncü kayıt)
-- **Görev:** Her bedene 4 yeni yüz modeli (bölüm 10ch).
+- **Tarih:** 2026-12-22 (otuz beşinci kayıt)
+- **Görev:** Her bedene 4 yeni yüz modeli (bölüm 10cj).
 - **Son durum:** PR_LINE
 - **Açık:** sahibin Expo Go'da bakması; kalabalık odada kare hızı ölçülmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (otuz dördüncü kayıt)
+- **Görev:** Avatar oluşturma ekranının tuval tasarımının uygulanması (bölüm 10ci).
+- **Son durum:** uygulandı, PR açılıyor (sahibin birleştirme onayı var). Telefonda görülmedi. Önceki kayıt: "Canlı" tasarımı PR #134 ile birleştirildi (bölüm 10cg).
+- **Açık:** sahibin avatar ekranına ve "Canlı" tasarımına Expo Go'da bakması; gizlilik metnini okuması.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (otuz üçüncü kayıt)

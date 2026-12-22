@@ -25,9 +25,8 @@ licence notices) was removed on 2026-12-16 together with the models; the old not
 Made at the owner's request with the owner's **Meshy** account: a render of our own avatar's head was redrawn as another face (Image to Image, `nano-banana-3`)
 and turned into an untextured head (Image to 3D, Meshy 7.5). The app's files are our own body's head front, refined and moved onto that head, painted from that
 picture; the Meshy heads themselves are not in the repository. No real person was used as a model. Same licence status as the owner's other Meshy files above.
-`male_thumb.webp` and `female_thumb.webp` are renders of the original faces.
 
-| Files (`.glb`, `_face.jpg`, `_mask.png`, `_thumb.webp`, some `_skin.jpg`) | Image task | 3D task |
+| Files (`.glb`, `_face.jpg`, `_mask.png`, some `_skin.jpg`) | Image task | 3D task |
 | --- | --- | --- |
 | `faces/male_soft.*` | `01a29b80-a177-768c-aaac-688f8b07fa55` | `01a29b81-b61b-7309-a3da-42b83c3cb5d5` |
 | `faces/male_sharp.*` | `01a29b80-a16d-75b9-ab05-9517ed714d8f` | `01a29b81-b629-7168-9914-39479d0ac37a` |
@@ -140,6 +139,13 @@ repository (RULES.md M.3).
 interface on 2026-12-16). Meshy's terms give the customer the output of a paid plan (and CC BY 4.0 with credit on the free plan, section
 3.2); that statement was not re-read against Meshy's current terms, and whether the library animation clips fall under the same terms
 was not checked. Check before a public release; if credit turns out to be required, it belongs on the in-app licences screen (not built yet).
+
+## Card pictures (`assets/avatars/pictures/`)
+Renders of the files above made by `tools/avatars/pictures/make.mjs` for the creator's cards: each `<garment id>.webp` carries the licence (and CC BY credit) of
+that garment in the tables above; `bust_*`, `pose_*` and `wings_*` that of the Meshy models.
+
+## Fonts
+The creator's big name is set in **Anton** (Copyright 2020 The Anton Project Authors), SIL Open Font License 1.1, from the npm package `@expo-google-fonts/anton` (licence text: its `LICENSE_FONT`).
 
 ## Preview renders (`assets/avatars/previews/`)
 Static PNG renders of the two registered Meshy models (`male.glb`, `female.glb`) made with Three.js for the 2D shell screens

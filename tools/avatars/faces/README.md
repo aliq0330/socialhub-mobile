@@ -13,7 +13,8 @@ Needs numpy, Pillow, scipy, trimesh, rtree, embreex, `npm ci` and Playwright. In
 4. `python3 HERE/align.py <id>` then `meas.py <id>`: the heights of the nose and the mouth line, sculpted and drawn. Write them in `faces.json`.
 5. `sh HERE/build.sh <id> ...`: `align.py` (fits the head to the skull), `paint.py` (finds eyes, brows, lips and irises; look at `gen/feat_<id>.png`),
    `patch.py` (the mesh, the picture, the skin), `tone.py` (colours checked against a render).
-6. `python3 HERE/export.py` and `python3 HERE/thumbs.py` write the app's files for **every** id in `faces.json` (all of them must be in `gen/`).
+6. `python3 HERE/export.py` writes the app's files for **every** id in `faces.json` (all of them must be in `gen/`), then, in the repository,
+   `node tools/avatars/pictures/make.mjs face_` draws the cards of the face list.
 
 `faces.json`: `nose` / `mouth` = [sculpted, drawn] height in metres; `low` = how far the lips reach below the mouth line; `nose_back` = shortens a
 pointed nose; `cheeks` = fuller cheeks; `beard` = the stubble's colour over the skin; `blush`. The last two give a face its own skin picture.

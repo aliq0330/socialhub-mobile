@@ -46,13 +46,12 @@ export const SHAPE_SLIDERS = ['faceWidth', 'jawWidth', 'chinLength', 'noseWidth'
 export const MOUTH_SLIDERS = ['mouthWidth', 'lipFullness', 'mouthHeight'] as const satisfies readonly FaceSliderId[];
 
 /** Eye colours (sRGB hex; data, shown through `avatarCreator.eyeColor.<id>`). Absent = the painted colour. */
-/** The first six, in this order, are the ones the face panel shows before scrolling. */
 export const EYE_COLORS = {
-  brown: '#5a3522',
-  hazel: '#8a6a2a',
-  green: '#3e6b45',
-  blue: '#3a5f8f',
-  grey: '#6b7280',
+  brown: '#6b4226',
+  hazel: '#8e6b2f',
+  green: '#3f8a4a',
+  blue: '#3b74c4',
+  grey: '#8a96a3',
   auburn: '#8c2f24',
   amber: '#c2822b',
   violet: '#7b4fb8',

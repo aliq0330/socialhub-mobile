@@ -19,6 +19,8 @@ Kategori renkleri `accents` / `covers` iki temada aynıdır. İki palet ayrı ta
 ## Yazı
 Sora (400/600/700/800; `fonts.ts`). `Text` kalınlığa göre dosya seçer; `TextInput` için `withFont`. Ölçek: display 34 · title 30 · heading 19 · subheading 16 · body 14 · caption 12.
 
+**Tek istisna: `/avatar/creator`.** Sahibin kendi tuval tasarımı (2026-12-22): renkleri `colors.creator`, yazısı telefonun sistem yazısı, büyük isim Anton (SIL OFL 1.1, `@expo-google-fonts/anton`), parçaları `creator3d/components/creatorUi.tsx`. Başka ekranda kullanılmaz.
+
 ## Ölçüler
 Ekran kenar boşluğu 16, öğe aralığı 12. Köşe: 10 çip/rozet · 14 simge kutusu · 20 istatistik ve not · 24 kart ve resim · 32 alt sayfa · hap. Düğme 56 (küçük 44), alan 54, dokunma alanı en az 44, satır en az 56.
 

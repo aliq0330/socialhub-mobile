@@ -20,8 +20,8 @@ sahte sunucu verisiyle (test fikstürü, depoda değil) Chromium'da her ekranı 
 | `arama` | `/search?q=plaj` |  |
 | `arkadas-bul` | `/find-friends` |  |
 | `arkadaslar` | `/friends` | Arkadaşın bulunduğu yer gösterilir. |
-| `avatar-yuz` | `/avatar/creator (Yüz)` | Ek göz renkleri ve ek kaydırıcılar aşağıda. |
-| `avatar` | `/avatar/creator` | Görünüm düğmeleri, ad ve erkek/kadın "Karakter" sekmesinde; yakınlaştırma düğmeleri kaldırıldı. |
+| `avatar-yuz` | `/avatar/creator (Yüz)` | **Yerine geçildi (2026-12-22):** sahibin ayrı avatar tuvali (`docs/AVATAR-CREATOR.md`). |
+| `avatar` | `/avatar/creator` | **Yerine geçildi (2026-12-22):** sahibin ayrı avatar tuvali (`docs/AVATAR-CREATOR.md`). |
 | `ayarlar` | `/settings` | Diğer seçenekler alt sayfalarda ve "Özellikler"de. |
 | `bildirim` | `/chat/notifications` | "Okey masasında sıra sende" bildirimi sunucuda yok; davet/istek/beğeni bildirimleri var. |
 | `cuzdan` | `/rewards/wallet` |  |

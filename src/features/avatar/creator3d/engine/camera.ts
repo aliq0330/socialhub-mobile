@@ -1,6 +1,6 @@
 /**
- * Orbit camera of the creator (pure): where it looks and how far it stands, from the character's height. The creator and the
- * profile frame the whole body.
+ * Orbit camera of the profile's avatar view (pure; the creator has its own, `studioShot.ts`): where it looks and how far it stands, from the character's height. It frames
+ * the whole body.
  */
 export interface OrbitState {
   /** Turn around the character, radians (0 = front). */
@@ -12,9 +12,6 @@ export interface OrbitState {
 }
 
 export const DEFAULT_ORBIT: Readonly<OrbitState> = { yaw: 0, pitch: 0.08, zoom: 1 };
-
-export const VIEW_YAW = { front: 0, left: Math.PI / 2, back: Math.PI, right: -Math.PI / 2 } as const;
-export type ViewName = keyof typeof VIEW_YAW;
 
 export function clampOrbit(o: OrbitState): OrbitState {
   return {

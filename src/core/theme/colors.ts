@@ -1,4 +1,32 @@
 /**
+ * The avatar creator's own studio colours (its design canvas of 2026-12-22, applied one to one at the owner's request: warm studio
+ * light and an orange accent instead of the app's lime). Only `src/features/avatar/creator3d` uses them.
+ */
+export interface CreatorColors {
+  bg: string;
+  /** `bg` fully see-through (the start of a fade). */
+  clear: string;
+  stage0: string;
+  stage1: string;
+  letter: string;
+  text: string;
+  text2: string;
+  line: string;
+  tick: string;
+  well: string;
+  tile: string;
+  well2: string;
+  glass: string;
+  dock: string;
+  dockOn: string;
+  edge: string;
+  shadow: string;
+  accent: string;
+  accentInk: string;
+  onAccent: string;
+}
+
+/**
  * Semantic colour roles. Components must only use these names (never raw hex),
  * so a new theme is just another `ColorPalette` object.
  *
@@ -58,6 +86,7 @@ export interface ColorPalette {
   covers: { okey: string; trivia: string; words: string; memory: string; subway: string; racing: string; nightfall: string; coin: string; daily: string; locked: string };
   /** Avatar stage: warm studio light behind a 3D avatar (centre, middle, edge). */
   stage: readonly [string, string, string];
+  creator: CreatorColors;
   /** The opening of a profile page: the wall behind the avatar, and the large first name written on it. */
   profileStage: string;
   profileWord: string;
@@ -95,6 +124,51 @@ const COVERS = { okey: '#1E5B45', trivia: '#5B3FD6', words: '#8A2F6B', memory: '
 const OKEY_TILE = { face: '#FBF7EC', edge: '#CFC6AE', red: '#B4232E', blue: '#14304F' };
 const PHOTO = { photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF', neutralAccent: '#3A3A52' };
 
+const CREATOR_DARK: CreatorColors = {
+  bg: '#121110',
+  clear: 'rgba(18, 17, 16, 0)',
+  stage0: '#4A4034',
+  stage1: '#241F1A',
+  letter: '#A34E20',
+  text: '#F4F0EA',
+  text2: '#BDB5AA',
+  line: '#45413A',
+  tick: '#6A645A',
+  well: '#24221F',
+  tile: '#403A32',
+  well2: '#2B2824',
+  glass: 'rgba(16, 14, 12, 0.5)',
+  dock: 'rgba(43, 40, 36, 0.86)',
+  dockOn: 'rgba(255, 255, 255, 0.09)',
+  edge: 'rgba(255, 248, 236, 0.12)',
+  shadow: 'rgba(0, 0, 0, 0.45)',
+  accent: '#F28C4A',
+  accentInk: '#F8B88C',
+  onAccent: '#1F1008',
+};
+const CREATOR_LIGHT: CreatorColors = {
+  bg: '#F7F4EF',
+  clear: 'rgba(247, 244, 239, 0)',
+  stage0: '#FFFFFF',
+  stage1: '#EFE8DD',
+  letter: '#E9996A',
+  text: '#1B1916',
+  text2: '#544D46',
+  line: '#D3CCC1',
+  tick: '#A79F93',
+  well: '#EBE5DC',
+  tile: '#EBE5DC',
+  well2: '#FFFFFF',
+  glass: 'rgba(255, 255, 255, 0.72)',
+  dock: 'rgba(255, 255, 255, 0.92)',
+  dockOn: 'rgba(194, 83, 27, 0.10)',
+  edge: 'rgba(27, 25, 22, 0.10)',
+  shadow: 'rgba(60, 44, 28, 0.16)',
+  accent: '#C2531B',
+  accentInk: '#A8441A',
+  onAccent: '#FFFFFF',
+};
+
 export const darkColors: ColorPalette = {
   background: '#05050A',
   surface: '#14141A',
@@ -117,6 +191,7 @@ export const darkColors: ColorPalette = {
   infoSoft: '#202029',
   overlay: 'rgba(5, 5, 10, 0.45)',
   stage: ['#2D2466', '#0B0920', '#05050A'],
+  creator: CREATOR_DARK,
   profileStage: '#17123A',
   profileWord: '#4A34C9',
   heroBg: '#17123A',
@@ -171,6 +246,7 @@ export const lightColors: ColorPalette = {
   infoSoft: '#EAEAE3',
   overlay: 'rgba(5, 5, 10, 0.45)',
   stage: ['#FFFFFF', '#D9D4FA', '#F5F5F0'],
+  creator: CREATOR_LIGHT,
   profileStage: '#DAD5FF',
   profileWord: '#FFFFFF',
   heroBg: '#DAD5FF',

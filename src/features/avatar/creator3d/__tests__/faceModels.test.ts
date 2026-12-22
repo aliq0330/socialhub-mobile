@@ -5,9 +5,10 @@ import { describe, it } from 'node:test';
 
 import { rawMessage } from '../../../../core/i18n/translate.ts';
 import { createDefaultCreatorConfig, creatorConfigsEqual, normalizeCreatorConfig, serializeCreatorConfig } from '../engine/config.ts';
+import { changeBody, outfitOf } from '../engine/creatorPanels.ts';
 import { FACE_SLIDERS, MOUTH_SLIDERS, faceIsAsMade, faceShaderParams, faceShapeTargets, featureAt, mouthShapeTargets } from '../engine/face.ts';
 import { FACE_LANDMARKS } from '../engine/faceLandmarks.ts';
-import { faceSexOf, facesFor, isFaceFor, landmarksFor, withSex } from '../engine/faceModels.ts';
+import { faceSexOf, facesFor, isFaceFor, landmarksFor } from '../engine/faceModels.ts';
 import { FACE_IDS, SEXES, type Sex } from '../engine/types.ts';
 import { decodeBase64, maskBodyIndexAll, readBodyMask } from '../runtime/bodyMask.ts';
 
@@ -95,10 +96,12 @@ describe('the face model in the avatar config', () => {
     const c = normalizeCreatorConfig({ schemaVersion: 6, sex: 'female', hair: 'female_hair_ponytail', wings: 'celestial', face: { eyeSize: 0.4 }, eyeColor: 'blue', updatedAt: 'a' });
     assert.deepEqual(c, { schemaVersion: 7, sex: 'female', hair: 'female_hair_ponytail', wings: 'celestial', face: { eyeSize: 0.4 }, eyeColor: 'blue', updatedAt: 'a' });
   });
-  it('a change of body drops the face model and the clothes and keeps the sliders, the colours and the wings', () => {
+  it('a face model stays with its body: it goes at a change of body and comes back with it, while the sliders, the colours and the wings stay on', () => {
     const c = normalizeCreatorConfig({ sex: 'male', faceId: 'male_sharp', hair: 'male_hair_quiff', wings: 'celestial', face: { cheeks: 0.5 }, lipColor: 'rose', updatedAt: 'a' });
-    assert.deepEqual(withSex(c, 'female'), normalizeCreatorConfig({ sex: 'female', wings: 'celestial', face: { cheeks: 0.5 }, lipColor: 'rose', updatedAt: 'a' }));
-    assert.equal(withSex(c, 'male'), c);
+    const woman = changeBody(c, 'female', { male: outfitOf(c), female: {} });
+    assert.deepEqual(woman, normalizeCreatorConfig({ sex: 'female', wings: 'celestial', face: { cheeks: 0.5 }, lipColor: 'rose', updatedAt: 'a' }));
+    assert.ok(creatorConfigsEqual(changeBody({ ...woman, faceId: 'female_round' }, 'male', { male: outfitOf(c) }), c));
+    assert.equal(changeBody(c, 'female', { female: { faceId: 'male_soft' } }).faceId, undefined);
   });
   it('every face has an English and a Turkish name', () => {
     for (const id of ['original', ...FACE_IDS]) for (const l of ['en', 'tr'] as const) assert.ok(rawMessage(l, `avatarCreator.faceModel.${id}`), `${l} ${id}`);
@@ -112,7 +115,7 @@ describe('the face model files (assets/avatars/faces)', () => {
     const files = readdirSync(FACES).sort();
     const required = [...assets.matchAll(/require\('[^']*\/avatars\/faces\/([^']+)'/g)].map((m) => m[1]!).sort();
     assert.deepEqual(files, required);
-    for (const id of FACE_IDS) for (const end of ['.glb', '_face.jpg', '_mask.png', '_thumb.webp']) assert.ok(existsSync(join(FACES, id + end)), id + end);
+    for (const id of FACE_IDS) for (const end of ['.glb', '_face.jpg', '_mask.png']) assert.ok(existsSync(join(FACES, id + end)), id + end);
     for (const f of files) assert.ok(readFileSync(join(FACES, f)).length < (f.endsWith('.glb') ? 260 : 64) * 1024, f);
   });
   for (const id of FACE_IDS) {

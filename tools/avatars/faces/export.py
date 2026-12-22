@@ -12,18 +12,19 @@ def glb(x,sex):
     # vertices in the order of use
     u,i=np.unique(F.ravel(),return_index=True);o=u[np.argsort(i)];rk=np.zeros(len(Q),int);rk[o]=np.arange(len(o));F=rk[F];Q,N=Q[o],N[o];J,W,UV=d['J'][o],d['W'][o],d['UV'][o]
     wq=np.floor(W*65535).astype(int);wq[np.arange(len(wq)),wq.argmax(1)]+=65535-wq.sum(1);J=np.where(wq>0,J,0)
-    n=np.c_[np.round(np.clip(N,-1,1)*32767),np.zeros(len(N))].astype('<i2');uv=np.round(np.clip(UV,0,1)*65535).astype('<u2')
+    n=np.c_[np.round(np.clip(N,-1,1)*127),np.zeros(len(N))].astype('i1');uv=np.round(np.clip(UV,0,1)*65535).astype('<u2')
     raw=(fm.AVATARS/f'{sex}.glb').read_bytes();bj=json.loads(raw[20:20+struct.unpack('<I',raw[12:16])[0]]);doc,bin_=fm.ba.read_glb(fm.AVATARS/f'{sex}.glb');sk=dict(bj['skins'][0]);ibm=np.frombuffer(fm.ba.accessor_raw(doc,bin_,sk['inverseBindMatrices']),'<f4')
     nt=doc['accessors'][doc['meshes'][0]['primitives'][0]['indices']]['count']//3;fl=np.zeros(nt,np.uint8);fl[d['ids']]=1
-    P=[(Q,5126,'VEC3',34962,{'min':[float(v) for v in Q.min(0)],'max':[float(v) for v in Q.max(0)]}),(n,5122,'VEC3',34962,{'normalized':True}),(uv,5123,'VEC2',34962,{'normalized':True}),(J.astype('u1'),5121,'VEC4',34962,{}),(wq.astype('<u2'),5123,'VEC4',34962,{'normalized':True}),(F.astype('<u2').reshape(-1),5123,'SCALAR',34963,{}),(ibm.reshape(-1,16),5126,'MAT4',None,{})]
+    P=[(Q,5126,'VEC3',34962,{'min':[float(v) for v in Q.min(0)],'max':[float(v) for v in Q.max(0)]}),(n,5120,'VEC3',34962,{'normalized':True}),(uv,5123,'VEC2',34962,{'normalized':True}),(J.astype('u1'),5121,'VEC4',34962,{}),(wq.astype('<u2'),5123,'VEC4',34962,{'normalized':True}),(F.astype('<u2').reshape(-1),5123,'SCALAR',34963,{}),(ibm.reshape(-1,16),5126,'MAT4',None,{})]
     b=b'';bv=[];ac=[]
     for i,(a,ct,ty,tg,ex) in enumerate(P):
         b+=b'\0'*(-len(b)%4);v=dict(buffer=0,byteOffset=len(b),byteLength=a.nbytes)
         if tg: v['target']=tg
-        if i==1: v['byteStride']=8
+        if i==1: v['byteStride']=4
         bv.append(v);b+=a.tobytes();ac.append(dict(bufferView=i,componentType=ct,count=len(a),type=ty,**ex))
     b+=b'\0'*(-len(b)%4);sk['inverseBindMatrices']=6
-    j=json.dumps(dict(asset=dict(version='2.0',generator='tools/avatars/faces'),extensionsUsed=['KHR_mesh_quantization'],extensionsRequired=['KHR_mesh_quantization'],scene=0,scenes=bj['scenes'],nodes=bj['nodes'],skins=[sk],
+    # the nodes only name the joints: the app binds the mesh to the body's own skeleton
+    j=json.dumps(dict(asset=dict(version='2.0',generator='tools/avatars/faces'),extensionsUsed=['KHR_mesh_quantization'],extensionsRequired=['KHR_mesh_quantization'],scene=0,scenes=bj['scenes'],nodes=[{k:v for k,v in n.items() if k not in('translation','rotation','scale','matrix')} for n in bj['nodes']],skins=[sk],
       meshes=[dict(name=x,primitives=[dict(attributes=dict(POSITION=0,NORMAL=1,TEXCOORD_0=2,JOINTS_0=3,WEIGHTS_0=4),indices=5,material=0)],extras=dict(hidesBodyTriangles=dict(count=nt,mask=base64.b64encode(np.packbits(fl,bitorder='little').tobytes()).decode())))],
       materials=[dict(name=x,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=ROUGH[sex]))],buffers=[dict(byteLength=len(b))],bufferViews=bv,accessors=ac),separators=(',',':')).encode();j+=b' '*(-len(j)%4)
     (OUT/f'{x}.glb').write_bytes(struct.pack('<4sII',b'glTF',2,28+len(j)+len(b))+struct.pack('<I4s',len(j),b'JSON')+j+struct.pack('<I4s',len(b),b'BIN\0')+b)
@@ -38,7 +39,7 @@ def run(x):
     if own: Image.open(f'gen/{x}_newskin.png').convert('RGB').save(OUT/f'{x}_skin.jpg','JPEG',quality=91,optimize=True)
     brow=f['brow'];hard=ndimage.binary_dilation(brow>.35,iterations=1);eye=ndimage.binary_dilation((f['eye']>.04)|f['full'],iterations=2)&~hard;mouth=ndimage.binary_dilation((f['lip']>.05)|f['lips'],iterations=2)
     m=np.zeros((512,512,3));m[:,:,0]=np.maximum(f['iris'],f['lipm']);m[:,:,1]=blur(np.clip(brow*1.5,0,1),.5);m[:,:,2]=np.maximum(blur(eye.astype(float),1.),blur(mouth.astype(float),1.2))
-    Image.fromarray((m.clip(0,1)*255).round().astype('u1')).save(OUT/f'{x}_mask.png',optimize=True)
+    Image.fromarray((m.clip(0,1)*51).round().astype('u1')*5).save(OUT/f'{x}_mask.png',optimize=True)
     lum=np.asarray(pic).astype(float)@[.299,.587,.114]/255
     ir=(f['iris']>.9)&(lum>.10)&(lum<.68);e=[spot(m[:,:,2]*(paint.Y>1.72)*(X*s>0)>.02) for s in(-1,1)];b=[spot(m[:,:,1]*(X*s>0)>.02) for s in(-1,1)]
     for q in e: q['iris']=float(f['irisR'])
