@@ -46,7 +46,7 @@ export function Icon({ name, size = 20, tone = 'primary', color, filled }: IconP
   if (!glyph) return <Ionicons name={name as IoniconName} size={size} color={resolved} />;
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" accessibilityElementsHidden importantForAccessibility="no">
-      <Path d={GLYPHS[glyph]} stroke={resolved} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" fill={filled ? resolved : 'none'} />
+      <Path d={GLYPHS[glyph]} stroke={resolved} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" fill={filled ? resolved : 'none'} />
     </Svg>
   );
 }

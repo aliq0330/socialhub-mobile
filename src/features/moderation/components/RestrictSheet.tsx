@@ -27,25 +27,29 @@ interface Props {
   userId: string;
   targetRole: StaffRole | null;
   reportId?: string | null;
+  /** The restriction already chosen when the sheet opens. */
+  initialKind?: RestrictionKind;
+  onApplied?: () => void;
 }
 
 /**
  * Restrict or suspend an account. The choices offered follow the caller's role (moderators: time-limited, never the economy), and the
  * server checks the same rules plus the rank of the target. A suspension also ends the person's sign-in sessions where the server can.
  */
-export function RestrictSheet({ visible, onClose, role, userId, targetRole, reportId }: Props) {
+export function RestrictSheet({ visible, onClose, role, userId, targetRole, reportId, initialKind = 'chat', onApplied }: Props) {
   const t = useT();
   const labels = useModerationLabels();
   const duration = useDurationLabel();
   const restrict = useRestrictUser();
   const kinds = restrictableKinds(role);
   const durations = durationsFor(role);
-  const [kind, setKind] = useState<RestrictionKind>('chat');
+  const [kind, setKind] = useState<RestrictionKind>(initialKind);
   const [minutes, setMinutes] = useState<number | null>(1440);
   const [reason, setReason] = useState('');
   useEffect(() => {
-    if (!visible) {
-      setKind('chat');
+    if (visible) setKind(initialKind);
+    else {
+      setKind(initialKind);
       setMinutes(1440);
       setReason('');
       restrict.reset();
@@ -75,7 +79,7 @@ export function RestrictSheet({ visible, onClose, role, userId, targetRole, repo
           fullWidth
           disabled={!allowed || len < REASON_MIN}
           loading={restrict.isPending}
-          onPress={() => restrict.mutate({ userId, kind, minutes, reason, reportId: reportId ?? null }, { onSuccess: onClose })}
+          onPress={() => restrict.mutate({ userId, kind, minutes, reason, reportId: reportId ?? null }, { onSuccess: () => { onApplied?.(); onClose(); } })}
         />
       </View>
     </Sheet>

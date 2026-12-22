@@ -1,28 +1,34 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, ErrorState, Screen, Text } from '@/shared/components';
+import { useStyles, type Theme } from '@/core/theme';
+import { Button, ErrorState, Screen, Spinner, Text } from '@/shared/components';
 
 import { useAuthState } from '../hooks/useAuth';
 import { authController } from '../services';
 import { useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
-  center: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.md, backgroundColor: t.colors.background, padding: t.spacing.xl },
+  root: { flex: 1, backgroundColor: t.colors.background, paddingHorizontal: 16 },
+  brand: { paddingBottom: 10, fontWeight: '800' as const },
+  card: { marginTop: 'auto' as const, marginBottom: 'auto' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, padding: 16, borderRadius: 24, backgroundColor: t.colors.surface },
 });
 
 /** Shown while the stored session is being checked: no wrong screen flashes before it finishes. */
 export function AuthLoadingScreen() {
   const t = useT();
   const styles = useStyles(createStyles);
-  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.center} accessibilityRole="progressbar" accessibilityLabel={t('auth.authLoadingScreen.checkingSession')}>
-      <ActivityIndicator size="large" color={colors.primary} />
-      <Text variant="caption" tone="secondary">
-        {t('auth.authLoadingScreen.checkingSession2')}</Text>
+    <View style={[styles.root, { paddingTop: insets.top }]} accessibilityRole="progressbar" accessibilityLabel={t('auth.authLoadingScreen.checkingSession')}>
+      <Text variant="heading" style={styles.brand}>{t('auth.welcomeScreen.brand')}</Text>
+      <View style={styles.card}>
+        <Spinner />
+        <Text variant="caption" tone="secondary" style={{ fontSize: 13 }}>
+          {t('auth.authLoadingScreen.checkingSession2')}</Text>
+      </View>
     </View>
   );
 }

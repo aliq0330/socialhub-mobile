@@ -1,18 +1,20 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { formatRelative, useT } from '@/core/i18n';
-import { Badge, Card, EmptyState, ErrorState, LoadingState, Screen, SearchField, Segmented } from '@/shared/components';
+import { useT } from '@/core/i18n';
+import { ActionMenu, Avatar, Badge, Button, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Screen, SearchField } from '@/shared/components';
 
 import { AdminGate } from '../../components/AdminGate';
-import { MoreButton, PersonLine } from '../../components/Bits';
+import { AdminTabs } from '../../components/AdminTabs';
+import { MoreButton } from '../../components/Bits';
 import { useModerationLabels } from '../../components/labels';
 import { useAdminUsers } from '../../hooks/useAdmin';
+import { personLabel } from '../../services/mappers';
 import type { UserStatus } from '../../types';
 
 type Filter = 'all' | UserStatus;
+const FILTERS: readonly Filter[] = ['all', 'active', 'restricted', 'suspended'];
 
 function Users() {
   const t = useT();
@@ -20,6 +22,7 @@ function Users() {
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  const [choosing, setChoosing] = useState(false);
   // search after a short pause, not on every key
   useEffect(() => {
     const id = setTimeout(() => setQ(text.trim()), 350);
@@ -27,44 +30,45 @@ function Users() {
   }, [text]);
   const users = useAdminUsers(q, filter === 'all' ? null : filter);
   const rows = users.data?.pages.flat() ?? [];
+  const filterName = (f: Filter) => (f === 'all' ? t('moderation.admin.users.all') : labels.userStatus(f));
   return (
-    <Screen>
-      <View style={{ gap: 12 }}>
-        <SearchField value={text} onChangeText={setText} placeholder={t('moderation.admin.users.search')} />
-        <Segmented
-          value={filter}
-          onChange={setFilter}
-          options={[
-            { value: 'all', label: t('moderation.admin.users.all') },
-            { value: 'active', label: labels.userStatus('active') },
-            { value: 'restricted', label: labels.userStatus('restricted') },
-            { value: 'suspended', label: labels.userStatus('suspended') },
-          ]}
-        />
-      </View>
+    <Screen gap={12}>
+      <AdminTabs on="users" />
+      <SearchField value={text} onChangeText={setText} placeholder={t('moderation.admin.users.search')} />
       {users.isPending ? <LoadingState layout="list" count={5} /> : users.isError ? (
         <ErrorState message={users.error.message} onRetry={() => void users.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState icon="search-outline" title={t('moderation.admin.users.empty')} />
+        <EmptyState icon="search" title={t('moderation.admin.users.empty')} />
       ) : (
-        <Card padded={false}>
+        <ListGroup>
           {rows.map((u) => (
-            <PersonLine
+            <ListRow
               key={u.id}
-              person={u}
-              subtitle={`${u.username ? `@${u.username} · ` : ''}${formatRelative(u.createdAt)}${u.openReports > 0 ? ` · ${t('moderation.admin.users.openReports', { count: u.openReports })}` : ''}`}
-              trailing={u.staffRole ? <Badge label={labels.role(u.staffRole)} tone="primary" /> : u.status !== 'active' ? <Badge label={labels.userStatus(u.status)} tone={u.status === 'suspended' ? 'danger' : 'warning'} /> : undefined}
+              leading={<Avatar name={personLabel(u)} uri={u.avatarUrl} userId={u.id} size={44} />}
+              title={personLabel(u)}
+              subtitle={u.username ? `@${u.username}` : undefined}
+              trailing={u.staffRole
+                ? <Badge label={labels.role(u.staffRole)} tone="primary" />
+                : <Badge label={labels.userStatus(u.status)} tone={u.status === 'suspended' ? 'danger' : u.status === 'restricted' ? 'warning' : 'live'} />}
+              chevron={false}
               onPress={() => router.push(ROUTES.adminUser(u.id))}
             />
           ))}
-        </Card>
+        </ListGroup>
       )}
       <MoreButton visible={!!users.hasNextPage} loading={users.isFetchingNextPage} onPress={() => void users.fetchNextPage()} />
+      <Button label={t('moderation.admin.users.filter', { name: filterName(filter) })} icon="sliders" variant="ghost" onPress={() => setChoosing(true)} />
+      <ActionMenu
+        visible={choosing}
+        title={t('moderation.admin.users.filterTitle')}
+        onClose={() => setChoosing(false)}
+        actions={FILTERS.map((f) => ({ key: f, label: filterName(f), selected: f === filter, onPress: () => setFilter(f) }))}
+      />
     </Screen>
   );
 }
 
-/** Find any account by name, @username or id; filter by standing. */
+/** Find any account by name, @username, e-mail address or id; filter by standing. */
 export function AdminUsersScreen() {
-  return <AdminGate>{() => <Users />}</AdminGate>;
+  return <AdminGate min="support">{() => <Users />}</AdminGate>;
 }

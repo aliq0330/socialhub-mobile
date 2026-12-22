@@ -19,7 +19,8 @@ export interface ChatMessageCardProps {
 }
 
 export interface ChatMessageCard {
-  type: 'game_invite';
+  /** `room_invite`: a text message with a link to a 3D room (`gameId` is then the venue id). */
+  type: 'game_invite' | 'room_invite';
   component: ComponentType<ChatMessageCardProps>;
 }
 

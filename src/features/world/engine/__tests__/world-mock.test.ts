@@ -526,3 +526,21 @@ describe('adaptive send rate (docs/REALTIME-SYNC.md)', () => {
     assert.equal(host.sender.options.intervalMs, 100, 'a 27-player room is above the 25 limit');
   });
 });
+
+describe('wheel reactions between two players (loopback)', () => {
+  it('the other player sees the picture, and it goes away', async () => {
+    const sim = new Sim();
+    const a = await sim.enter('a');
+    await sim.run(400);
+    const roomId = a.room!.room.id;
+    await sim.enter('b', { roomId });
+    await sim.run(1500);
+    assert.equal(a.emote('eHeart'), true);
+    assert.equal(a.getRenderState().self.reaction, 'eHeart');
+    await sim.run(300);
+    assert.equal(sim.others('b')[0]!.reaction, 'eHeart');
+    assert.equal(sim.others('b')[0]!.animation, 'idle');
+    await sim.run(3200);
+    assert.equal(sim.others('b')[0]!.reaction, null);
+  });
+});

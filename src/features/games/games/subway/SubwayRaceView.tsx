@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatNumber, useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, Icon, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
@@ -26,18 +26,18 @@ const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: t.spacing.md, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
-  hud: { alignItems: 'center' as const, gap: 2, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, backgroundColor: t.colors.overlay },
+  hud: { alignItems: 'center' as const, gap: 2, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, borderTopWidth: 5, borderTopColor: t.colors.primary, backgroundColor: t.colors.overlay },
   light: { color: t.colors.onAccent },
-  time: { color: t.colors.onAccent, fontSize: 30, lineHeight: 34, fontWeight: '800' as const, fontVariant: ['tabular-nums' as const] },
+  time: { color: t.colors.onAccent, fontSize: 30, lineHeight: 34, ...displayText(t), fontVariant: ['tabular-nums' as const] },
   board: { position: 'absolute' as const, left: t.spacing.md, maxWidth: 220, padding: t.spacing.sm, gap: 2, borderRadius: t.radius.md, backgroundColor: t.colors.overlay },
   boardRow: { flexDirection: 'row' as const, gap: t.spacing.xs, alignItems: 'center' as const },
   boardName: { flex: 1, color: t.colors.onAccent },
   boardMe: { color: t.colors.warning, fontWeight: '800' as const },
   center: { position: 'absolute' as const, left: 0, right: 0, alignItems: 'center' as const },
-  big: { color: t.colors.onAccent, fontSize: 96, lineHeight: 104, fontWeight: '900' as const },
-  bigGo: { color: t.colors.success, fontSize: 72, lineHeight: 80, fontWeight: '900' as const, letterSpacing: 2 },
+  big: { color: t.colors.onAccent, fontSize: 96, lineHeight: 104, ...displayText(t) },
+  bigGo: { color: t.colors.success, fontSize: 72, lineHeight: 80, ...displayText(t), letterSpacing: 2 },
   pill: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, backgroundColor: t.colors.overlay },
-  cueText: { color: t.colors.warning, fontSize: 24, lineHeight: 28, fontWeight: '900' as const, letterSpacing: 1 },
+  cueText: { color: t.colors.warning, fontSize: 24, lineHeight: 28, ...displayText(t), letterSpacing: 1 },
   bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: t.spacing.md },
   scrim: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, padding: t.spacing.lg, backgroundColor: t.colors.overlay },
   card: { alignSelf: 'stretch' as const, maxWidth: 460, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, padding: t.spacing.xl, gap: t.spacing.md },

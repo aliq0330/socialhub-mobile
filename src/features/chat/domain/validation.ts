@@ -2,6 +2,8 @@ import type { MessageType, PickedFile } from '../types/index.ts';
 
 export const MAX_TEXT_LENGTH = 4000;
 export const MAX_GROUP_TITLE = 80;
+/** A new group's size limit (the database default of `conversations.max_members`). */
+export const MAX_GROUP_MEMBERS = 50;
 export const MAX_DESCRIPTION = 300;
 
 /** Defaults of `chat_limits` (max_bytes_*). Video is 50 MB because of the free Storage plan. */

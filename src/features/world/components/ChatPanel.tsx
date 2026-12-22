@@ -1,25 +1,25 @@
 import { useRef, useState } from 'react';
-import { FlatList, Pressable, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 
-import { useStyles, type Theme } from '@/core/theme';
-import { Button, Text, TextField } from '@/shared/components';
+import { formatTime, useT } from '@/core/i18n';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { Avatar, IconButton, Text, withFont } from '@/shared/components';
 
 import type { PlayerInfo } from '../engine/types';
 import type { ChatMessage } from '../services/types';
 
 import { Sheet } from './Sheet';
-import { formatTime, useT } from '@/core/i18n';
 
 const createStyles = (t: Theme) => ({
-  list: { maxHeight: 320, minHeight: 160, flexShrink: 1 },
+  list: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 250 },
   listLow: { minHeight: 48 },
-  msg: { paddingVertical: t.spacing.xs, gap: 2 },
-  meta: { flexDirection: 'row' as const, gap: t.spacing.sm, alignItems: 'baseline' as const },
-  composer: { flexDirection: 'row' as const, gap: t.spacing.sm, alignItems: 'flex-end' as const },
-  field: { flex: 1 },
+  msg: { flexDirection: 'row' as const, gap: 10, paddingBottom: 10 },
+  bubble: { flex: 1, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 18, backgroundColor: t.colors.surface },
+  meta: { flexDirection: 'row' as const, gap: 4, alignItems: 'baseline' as const },
   quick: { flexDirection: 'row' as const, gap: t.spacing.sm },
-  quickBtn: { paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceSecondary },
-  counter: { alignSelf: 'flex-end' as const },
+  quickBtn: { minWidth: 44, minHeight: 44, alignItems: 'center' as const, justifyContent: 'center' as const, borderRadius: 22, backgroundColor: t.colors.surfaceSecondary },
+  composer: { flexDirection: 'row' as const, gap: 8, alignItems: 'center' as const },
+  pill: { flex: 1, minWidth: 0, height: 44, borderRadius: 22, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, justifyContent: 'center' as const, paddingHorizontal: 16 },
 });
 
 const QUICK = ['👋', '😂', '❤️', '👏', '🎉'];
@@ -43,19 +43,21 @@ function time(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : formatTime(d);
 }
 
-/** In-room text chat: history, names, timestamps, emoji shortcuts, 500-character limit, moderator delete. */
+/** In-room text chat: bubbles with face, name and time; emoji shortcuts; 500-character limit; moderator long-press delete. */
 export function ChatPanel({ visible, onClose, messages, players, meId, canModerate, onSend, onDelete, muted }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const { colors } = useTheme();
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [quick, setQuick] = useState(false);
   const listRef = useRef<FlatList<ChatMessage>>(null);
-  const names = new Map(players.map((p) => [p.userId, p.displayName]));
+  const byId = new Map(players.map((p) => [p.userId, p]));
 
   const submit = async (body: string) => {
     const trimmed = body.trim();
-    if (!trimmed || sending) return;
+    if (!trimmed || sending || muted) return;
     setSending(true);
     const err = await onSend(trimmed);
     setSending(false);
@@ -66,7 +68,7 @@ export function ChatPanel({ visible, onClose, messages, players, meId, canModera
   const { height } = useWindowDimensions();
 
   return (
-    <Sheet visible={visible} title={t('common.shared.roomChat')} onClose={onClose}>
+    <Sheet visible={visible} title={t('common.shared.roomChat')} onClose={onClose} minHeight={480}>
       <FlatList
         ref={listRef}
         style={[styles.list, height < 500 && styles.listLow]}
@@ -74,42 +76,61 @@ export function ChatPanel({ visible, onClose, messages, players, meId, canModera
         keyExtractor={(m) => m.id}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
         ListEmptyComponent={<Text tone="muted">{t('multiplayer.chatPanel.messagesYetSayHi')}</Text>}
-        renderItem={({ item }) => (
-          <Pressable
-            style={styles.msg}
-            onLongPress={canModerate && item.userId !== meId ? () => onDelete(item.id) : undefined}
-            accessibilityHint={canModerate ? t('multiplayer.chatPanel.longPressDeleteMessage') : undefined}
-          >
-            <View style={styles.meta}>
-              <Text variant="captionStrong" tone={item.userId === meId ? 'accent' : 'primary'}>
-                {item.userId === meId ? t('common.shared.you') : (names.get(item.userId) ?? t('multiplayer.chatPanel.someone'))}
-              </Text>
-              <Text variant="caption" tone="muted">
-                {time(item.createdAt)}
-              </Text>
-            </View>
-            <Text>{item.body}</Text>
-          </Pressable>
-        )}
+        renderItem={({ item }) => {
+          const name = item.userId === meId ? (byId.get(meId)?.displayName ?? t('common.shared.you')) : (byId.get(item.userId)?.displayName ?? t('multiplayer.chatPanel.someone'));
+          return (
+            <Pressable
+              style={styles.msg}
+              onLongPress={canModerate && item.userId !== meId ? () => onDelete(item.id) : undefined}
+              accessibilityHint={canModerate ? t('multiplayer.chatPanel.longPressDeleteMessage') : undefined}
+            >
+              <Avatar name={name} userId={item.userId} uri={byId.get(item.userId)?.avatarUrl} size={36} />
+              <View style={styles.bubble}>
+                <View style={styles.meta}>
+                  <Text variant="captionStrong" numberOfLines={1} style={{ flexShrink: 1 }}>
+                    {name}
+                  </Text>
+                  <Text variant="caption" tone="secondary">
+                    · {time(item.createdAt)}
+                  </Text>
+                </View>
+                <Text variant="body" style={{ fontSize: 13, lineHeight: 19, marginTop: 2 }}>
+                  {item.body}
+                </Text>
+              </View>
+            </Pressable>
+          );
+        }}
       />
-      <View style={styles.quick}>
-        {QUICK.map((e) => (
-          <Pressable key={e} style={styles.quickBtn} onPress={() => setText((v) => (v + e).slice(0, MAX))} accessibilityLabel={t('multiplayer.chatPanel.insert', { e })}>
-            <Text>{e}</Text>
-          </Pressable>
-        ))}
-      </View>
       {muted ? <Text tone="danger">{t('multiplayer.chatPanel.mutedRoom')}</Text> : null}
       {error ? <Text tone="danger">{error}</Text> : null}
-      <View style={styles.composer}>
-        <View style={styles.field}>
-          <TextField label={t('multiplayer.chatPanel.message')} value={text} onChangeText={(v) => setText(v.slice(0, MAX))} placeholder={t('multiplayer.chatPanel.saySomething')} returnKeyType="send" onSubmitEditing={() => void submit(text)} />
+      {quick ? (
+        <View style={styles.quick}>
+          {QUICK.map((e) => (
+            <Pressable key={e} style={styles.quickBtn} onPress={() => setText((v) => (v + e).slice(0, MAX))} accessibilityRole="button" accessibilityLabel={t('multiplayer.chatPanel.insert', { e })}>
+              <Text>{e}</Text>
+            </Pressable>
+          ))}
         </View>
-        <Button label={t('multiplayer.chatPanel.send')} compact loading={sending} disabled={!text.trim() || muted} onPress={() => void submit(text)} />
+      ) : null}
+      <View style={styles.composer}>
+        <IconButton icon="smile" label={t('multiplayer.chatPanel.emoji')} onPress={() => setQuick((v) => !v)} />
+        <View style={styles.pill}>
+          <TextInput
+            value={text}
+            onChangeText={(v) => setText(v.slice(0, MAX))}
+            placeholder={t('multiplayer.chatPanel.saySomething')}
+            placeholderTextColor={colors.textSecondary}
+            selectionColor={colors.primaryInk}
+            accessibilityLabel={t('multiplayer.chatPanel.message')}
+            returnKeyType="send"
+            onSubmitEditing={() => void submit(text)}
+            maxLength={MAX}
+            style={withFont({ color: colors.text, fontSize: 13, paddingVertical: 0, outlineWidth: 0, outlineStyle: 'solid' })}
+          />
+        </View>
+        <IconButton icon="send" variant="solid" label={t('multiplayer.chatPanel.send')} busy={sending} disabled={!text.trim() || muted} onPress={() => void submit(text)} />
       </View>
-      <Text variant="caption" tone="muted" style={styles.counter}>
-        {text.length}/{MAX}
-      </Text>
     </Sheet>
   );
 }

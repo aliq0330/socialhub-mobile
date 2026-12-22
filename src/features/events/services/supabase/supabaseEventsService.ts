@@ -7,15 +7,23 @@ import type { EventStatus } from '../../engine/types.ts';
 import { mapEventError } from '../errors.ts';
 import type { EventsService, JoinOutcome } from '../eventsService.ts';
 
-type Client = Pick<SupabaseClient, 'rpc'>;
+type Client = Pick<SupabaseClient, 'rpc' | 'from'>;
+
+/** How covers are sent: the same folder rules and size limit as profile covers (`{my id}/…`), so account deletion removes them. */
+export interface CoverUploads {
+  send(userId: string, image: { uri: string; mimeType: string }): Promise<string | null>;
+}
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
 export class SupabaseEventsService implements EventsService {
   readonly source = 'supabase' as const;
   private readonly client: Client;
 
-  constructor(client: Client) {
+  private readonly covers: CoverUploads | null;
+
+  constructor(client: Client, covers: CoverUploads | null = null) {
     this.client = client;
+    this.covers = covers;
   }
 
   private async rpc<T>(name: string, args: Record<string, unknown>, map: (raw: unknown) => T): Promise<ServiceResult<T>> {
@@ -112,6 +120,40 @@ export class SupabaseEventsService implements EventsService {
   }
   participants(id: string) {
     return this.rpc('list_event_participants', { eid: id, lim: 100, off: 0 }, (raw) => list(raw).map(mapParticipant));
+  }
+
+  peopleMeta(id: string) {
+    return this.rpc('event_people_meta', { eid: id }, (raw) =>
+      Object.fromEntries(
+        (list(raw) as { user_id: string; friend: boolean; requested: boolean; mutual: number; new_member: boolean }[]).map((r) => [r.user_id, { friend: r.friend, requested: r.requested, mutual: r.mutual, newMember: r.new_member }]),
+      ));
+  }
+
+  async reminder(id: string): Promise<ServiceResult<boolean>> {
+    const { data, error } = await this.client.from('event_reminders').select('event_id').eq('event_id', id).limit(1);
+    if (error) {
+      const e = mapEventError(error);
+      return fail(e.code, e.message);
+    }
+    return ok((data ?? []).length > 0);
+  }
+
+  async setReminder(id: string, on: boolean): Promise<ServiceResult<true>> {
+    const table = this.client.from('event_reminders');
+    // Asking twice is fine: the row is already there (23505).
+    const { error } = on ? await table.insert({ event_id: id }) : await table.delete().eq('event_id', id);
+    if (error && error.code !== '23505') {
+      const e = mapEventError(error);
+      return fail(e.code, e.message);
+    }
+    return ok(true as const);
+  }
+
+  async uploadCover(userId: string, image: { uri: string; mimeType: string }): Promise<ServiceResult<string>> {
+    const url = await this.covers?.send(userId, image).catch(() => null);
+    if (url) return ok(url);
+    const e = mapEventError(new Error('upload_failed'));
+    return fail(e.code, e.message);
   }
 }
 

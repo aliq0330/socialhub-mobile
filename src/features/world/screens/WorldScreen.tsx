@@ -1,27 +1,30 @@
+import * as Clipboard from 'expo-clipboard';
+import * as Linking from 'expo-linking';
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, Icon, IconButton, Text, type IconName } from '@/shared/components';
+import { Avatar, Button, Icon, IconButton, Text, type IconName } from '@/shared/components';
 import { useVenueTypes } from '@/features/venues';
 import { useIsModuleAvailable } from '@/core/modules';
 import { VenueGameTables } from '@/features/games';
 import { ReportSheet } from '@/features/moderation';
+import { chatServices, newMessageId } from '@/features/chat/public';
 
+import { wheelGeometry } from '../engine/emoteWheel';
 import { getEmote } from '../engine/interactions';
 import type { PlayerInfo } from '../engine/types';
-import { ActionBar, type ActionDef } from '../components/ActionBar';
 import { CameraSurface } from '../components/CameraSurface';
 import { ChatPanel } from '../components/ChatPanel';
 import { ConnectionBanner, END_MESSAGES } from '../components/ConnectionBanner';
-import { EmoteMenu } from '../components/EmoteMenu';
+import { EmoteWheel, useEmoteWheel } from '../components/EmoteWheel';
 import { Joystick } from '../components/Joystick';
-import { PlayersSheet } from '../components/PlayersSheet';
+import { PlayersSheet, type PlayerDoing } from '../components/PlayersSheet';
 import { ProfileCard } from '../components/ProfileCard';
 import { RoomSettingsSheet } from '../components/RoomSettingsSheet';
 import { Sheet } from '../components/Sheet';
@@ -34,6 +37,12 @@ import { useWorldSessionStore } from '../store/worldSessionStore';
 import { useT, translate } from '@/core/i18n';
 
 const NEAR = 2.5; // metres: "profile on approach"
+/** Height taken by the two button rows below the safe area, and by the joystick above it: the emote wheel sits between them. */
+const TOP_CONTROLS = 114;
+const BOTTOM_CONTROLS = 146;
+/** In landscape there is one row at the top, and the wheel stands beside the joystick, not above it. */
+const TOP_CONTROLS_WIDE = 64;
+const BOTTOM_CONTROLS_WIDE = 16;
 
 /** Space between the edge of the screen (inside its safe area) and the controls. */
 const EDGE = 12;
@@ -45,25 +54,27 @@ const createStyles = (t: Theme) => ({
   topRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
   spread: { justifyContent: 'space-between' as const },
   group: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, flexShrink: 1 },
-  pill: { height: 44, borderRadius: t.radius.button, paddingHorizontal: 14, justifyContent: 'center' as const, backgroundColor: t.colors.hud, borderWidth: 1, borderColor: t.colors.hudHair },
+  pill: { height: 48, borderRadius: 24, paddingHorizontal: 16, justifyContent: 'center' as const, backgroundColor: t.colors.hud },
   pillWide: { flexShrink: 1, minWidth: 0, maxWidth: 260 },
   grow: { flex: 1, minWidth: 0 },
-  roomName: { color: t.colors.onHud, fontSize: 14, lineHeight: 18 },
-  roomInfo: { color: t.colors.onHud, opacity: 0.72, fontSize: 11, lineHeight: 14 },
+  roomName: { color: t.colors.onHud, fontSize: 13, lineHeight: 17 },
+  roomInfo: { color: t.colors.textSecondary, fontSize: 11, lineHeight: 14 },
+  peek: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, alignSelf: 'stretch' as const, marginHorizontal: 4, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 20, backgroundColor: t.colors.hud },
+  peekText: { flex: 1, color: t.colors.onHud, fontSize: 12 },
+  peekName: { color: t.colors.onHud, fontSize: 12 },
   notes: { alignItems: 'center' as const, gap: 8 },
-  notesWide: { alignSelf: 'center' as const, width: '56%' as const },
+  notesWide: { alignSelf: 'center' as const, width: '50%' as const },
   bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const, gap: 12 },
   /** The right thumb's column: what can be done here, the most important one lowest. */
   side: { flexShrink: 1, alignItems: 'flex-end' as const, gap: 10, paddingBottom: 28 },
   centered: { flex: 1, alignItems: 'center' as const, justifyContent: 'center' as const, gap: t.spacing.lg, padding: t.spacing.xl, backgroundColor: t.colors.background },
-  hudText: { color: t.colors.onHud },
   hintText: { textAlign: 'center' as const, color: t.colors.onHud },
-  thumbBtn: { height: 48, maxWidth: 220, borderRadius: 24, paddingHorizontal: 18, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, backgroundColor: t.colors.hud, borderWidth: 1, borderColor: t.colors.hudHair },
-  thumbMain: { height: 52, borderRadius: 26, paddingHorizontal: 20, backgroundColor: t.colors.primary, borderColor: t.colors.primary, ...t.shadow.floating },
+  thumbBtn: { height: 48, maxWidth: 220, borderRadius: 24, paddingHorizontal: 18, flexDirection: 'row' as const, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 8, backgroundColor: t.colors.hud },
+  thumbMain: { height: 56, borderRadius: 28, paddingHorizontal: 20, backgroundColor: t.colors.primary },
   thumbPressed: { opacity: 0.8 },
   thumbText: { color: t.colors.onHud, fontWeight: '700' as const, fontSize: 15, flexShrink: 1 },
   thumbTextMain: { color: t.colors.onPrimary },
-  toast: { alignSelf: 'center' as const, maxWidth: '100%' as const, paddingHorizontal: 14, paddingVertical: 6, borderRadius: t.radius.pill, backgroundColor: t.colors.hud, borderWidth: 1, borderColor: t.colors.hudHair },
+  toast: { alignSelf: 'center' as const, maxWidth: '100%' as const, paddingHorizontal: 14, paddingVertical: 6, borderRadius: t.radius.pill, backgroundColor: t.colors.hud },
 });
 
 /** A pill for the right thumb: something that can be done where you stand. `main` is the brass one (sit, stand up). */
@@ -114,7 +125,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const [run, setRun] = useState(false);
   /** The thumb rests on the joystick's run target: running for now, locked on if it lets go there. */
   const [runTrial, setRunTrial] = useState(false);
-  const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'emotes' | 'settings' | 'games'>('none');
+  const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'settings' | 'games'>('none');
   const [selected, setSelected] = useState<string | null>(null);
   // Phase 9: the person being reported from the profile card (the card closes first; one sheet at a time).
   const [reporting, setReporting] = useState<PlayerInfo | null>(null);
@@ -187,6 +198,32 @@ export function WorldScreen({ roomId }: { roomId: string }) {
 
   const chat = useRoomChat(active?.room.id ?? null, sheet === 'chat' || !!active);
   const [chatMuted, setChatMuted] = useState(false);
+  // Messages that arrived since the chat sheet was last open (the badge), and the newest one shown over the view.
+  const [seenChat, setSeenChat] = useState(0);
+  const enteredAt = useRef(Date.now());
+  const others = chat.messages.filter((m) => m.userId !== me.userId && Date.parse(m.createdAt) >= enteredAt.current);
+  const unread = sheet === 'chat' ? 0 : Math.max(0, others.length - seenChat);
+  useEffect(() => {
+    if (sheet === 'chat') setSeenChat(others.length);
+  }, [sheet, others.length]);
+  const newest = others.at(-1);
+  const [peekId, setPeekId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!newest) return undefined;
+    setPeekId(newest.id);
+    const id = setTimeout(() => setPeekId(null), 6000);
+    return () => clearTimeout(id);
+  }, [newest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const wheelPlace = wheelGeometry(width, height, insets.top + (wide ? TOP_CONTROLS_WIDE : TOP_CONTROLS), insets.bottom + (wide ? BOTTOM_CONTROLS_WIDE : BOTTOM_CONTROLS));
+  const wheel = useEmoteWheel(wheelPlace, (id) => {
+    if (engine?.emote(id)) setToast(getEmote(id)?.label ?? '');
+  });
+  // a sheet opening takes the wheel away
+  const closeWheel = wheel.close;
+  useEffect(() => {
+    if (sheet !== 'none' || selected) closeWheel();
+  }, [sheet, selected, closeWheel]);
 
   const layout = active ? worldLayouts.get(active.room.venueId) : undefined;
   const renderer = getActiveWorldRenderer();
@@ -250,21 +287,41 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const interaction = frame?.nearbyInteraction;
   const ready = frame?.connection === 'connected' || (!live && !!frame);
 
-  // Second row under the top bar (emotes, chat, people, reset camera). Run and Sit are not here: Run lives above the joystick, Sit shows only beside a seat.
-  const actions: ActionDef[] = [
-    { id: 'emote', label: t('multiplayer.worldScreen.emotes'), icon: 'smile', onPress: () => setSheet('emotes') },
-    { id: 'chat', label: t('multiplayer.worldScreen.chat'), icon: 'messages', onPress: () => setSheet('chat') },
-    { id: 'people', label: t('common.shared.people'), icon: 'people', badge: String(frame?.others.length != null ? frame.others.length + 1 : 1), onPress: () => setSheet('players') },
-    { id: 'camera', label: t('multiplayer.worldScreen.resetCamera'), icon: 'reset', onPress: resetCamera },
-    ...(turn.available ? [{ id: 'turn', label: wide ? t('multiplayer.worldScreen.turnPortrait') : t('multiplayer.worldScreen.turnLandscape'), icon: wide ? ('turn-portrait' as const) : ('turn-landscape' as const), onPress: turn.toggle }] : []),
-  ];
+  const peek = sheet === 'none' && newest && newest.id === peekId ? newest : null;
+  const peekName = peek ? (roster.find((p) => p.userId === peek.userId)?.displayName ?? t('multiplayer.chatPanel.someone')) : '';
+  const doing: Record<string, PlayerDoing> = {};
+  for (const o of frame?.others ?? []) doing[o.userId] = o.movement === 'sit' ? 'sitting' : o.movement === 'idle' ? 'standing' : 'walking';
+  const peopleCount = (frame?.others.length ?? 0) + 1;
+
+  const copyLink = async () => {
+    const r = await services.extras.roomCode(active.room.id);
+    if (!r.ok) return r.message;
+    if (!r.value) return t('multiplayer.playersSheet.onlyHostShares');
+    await Clipboard.setStringAsync(t('multiplayer.playersSheet.shareText', { code: r.value, link: Linking.createURL('world/code', { queryParams: { c: r.value } }) }));
+    return t('multiplayer.playersSheet.copied', { code: r.value });
+  };
   // The seat button: "Sit" only while you stand beside a free seat, "Stand up" while you sit. Tapping a chair in the view still sits you there.
   const seatAction = sitting ? 'stand' : frame?.nearbySeatId ? 'sit' : null;
+
+  // Emotes, chat, people, reset camera, turn the phone: a second row in portrait, part of the one top row in landscape.
+  const buttons = (
+    <>
+      <GestureDetector gesture={wheel.drag}>
+        <View collapsable={false}>
+          <IconButton icon="smile" variant="hud" label={t('multiplayer.worldScreen.emotes')} onPress={wheel.toggle} />
+        </View>
+      </GestureDetector>
+      <IconButton icon="chatbubble-outline" variant="hud" count={unread} label={t('multiplayer.worldScreen.chat')} onPress={() => setSheet('chat')} />
+      <IconButton icon="people" variant="hud" count={peopleCount} label={t('common.shared.people')} onPress={() => setSheet('players')} />
+      <IconButton icon="target" variant="hud" label={t('multiplayer.worldScreen.resetCamera')} onPress={resetCamera} />
+      {turn.available ? <IconButton icon={wide ? 'turn-portrait' : 'turn-landscape'} variant="hud" label={wide ? t('multiplayer.worldScreen.turnPortrait') : t('multiplayer.worldScreen.turnLandscape')} onPress={turn.toggle} /> : null}
+    </>
+  );
 
   return (
     <GestureHandlerRootView style={styles.root}>
       {Renderer && frame ? (
-        <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onTap={(x, y) => tapRef.current?.(x, y)} onGestureStart={() => setCameraHint(false)}>
+        <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onTap={(x, y) => (wheel.open ? wheel.close() : tapRef.current?.(x, y))} onGestureStart={() => setCameraHint(false)}>
           <Renderer layout={layout} frame={frame} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} tapRef={tapRef} topEdge={topEdge} paused={!focused} />
         </CameraSurface>
       ) : null}
@@ -272,24 +329,39 @@ export function WorldScreen({ roomId }: { roomId: string }) {
       <View style={[styles.top, { top: Math.max(insets.top, wide ? 6 : 0) + 8, paddingLeft: insets.left + EDGE, paddingRight: insets.right + EDGE }]} pointerEvents="box-none" onLayout={(e) => setTopEdge(Math.round(e.nativeEvent.layout.y + e.nativeEvent.layout.height))}>
         <View style={[styles.topRow, wide && styles.spread]} pointerEvents="box-none">
           <View style={[styles.group, !wide && styles.grow]} pointerEvents="box-none">
-            <IconButton icon="close" variant="hud" shape="square" label={t('common.shared.leaveRoom')} onPress={() => void leave()} />
+            <IconButton icon="close" variant="hud" label={t('common.shared.leaveRoom')} onPress={() => void leave()} />
             <View style={[styles.pill, wide ? styles.pillWide : styles.grow]}>
               <Text variant="captionStrong" numberOfLines={1} style={styles.roomName}>
                 {active.room.name}
               </Text>
               <Text variant="caption" numberOfLines={1} style={styles.roomInfo}>
                 {venueName ? `${venueName} · ` : ''}
-                {t('multiplayer.worldScreen.peopleCount', { count: frame ? frame.others.length + 1 : 1 })}
+                {t('multiplayer.worldScreen.peopleCount', { count: peopleCount })}
               </Text>
             </View>
           </View>
           <View style={styles.topRow}>
-            {wide ? <ActionBar actions={actions} compact /> : null}
-            <IconButton icon="more" variant="hud" shape="square" label={t('common.shared.roomSettings')} onPress={() => setSheet('settings')} />
+            {wide ? buttons : null}
+            <IconButton icon="gear" variant="hud" label={t('common.shared.roomSettings')} onPress={() => setSheet('settings')} />
           </View>
         </View>
-        {wide ? null : <ActionBar actions={actions} compact />}
+        {wide ? null : (
+          <View style={styles.topRow} pointerEvents="box-none">
+            {buttons}
+          </View>
+        )}
         <View style={[styles.notes, wide && styles.notesWide]} pointerEvents="box-none">
+          {peek ? (
+            <Pressable style={styles.peek} onPress={() => setSheet('chat')} accessibilityRole="button" accessibilityLabel={t('multiplayer.worldScreen.chat')}>
+              <Avatar name={peekName} userId={peek.userId} size={32} />
+              <Text variant="caption" numberOfLines={2} style={styles.peekText}>
+                <Text variant="captionStrong" style={styles.peekName}>
+                  {peekName}:{' '}
+                </Text>
+                {peek.body}
+              </Text>
+            </Pressable>
+          ) : null}
           <ConnectionBanner state={frame?.connection ?? 'reconnecting'} demo={!live} onRetry={() => engine?.retryNow()} />
           {toast ? (
             <View style={styles.toast} pointerEvents="none">
@@ -337,6 +409,8 @@ export function WorldScreen({ roomId }: { roomId: string }) {
         </View>
       </View>
 
+      <EmoteWheel wheel={wheel} geometry={wheelPlace} />
+
       <Sheet scroll visible={sheet === 'games'} title={t('multiplayer.worldScreen.gameTables')} onClose={() => setSheet('none')}>
         <VenueGameTables
           venueRoomId={active.room.id}
@@ -346,17 +420,28 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           }}
         />
       </Sheet>
-      <EmoteMenu visible={sheet === 'emotes'} onClose={() => setSheet('none')} onPick={(id) => engine?.emote(id) && setToast(getEmote(id)?.label ?? '')} />
       <PlayersSheet
         visible={sheet === 'players'}
         onClose={() => setSheet('none')}
         players={present}
         meId={me.userId}
-        capacity={active.room.capacity}
+        doing={doing}
         onSelect={(id) => {
           setSheet('none');
           setSelected(id);
         }}
+        onInvite={canModerate && live ? async (id) => {
+          const r = await services.admin.invite(active.room.id, id);
+          if (!r.ok) return r.message;
+          // The invite also lands in the chat with them, as a card. If messaging them is not allowed, the invite alone stands.
+          const direct = await chatServices.chat.startDirect(id);
+          if (direct.ok) {
+            const link = Linking.createURL(`world/join/${active.room.id}`, { queryParams: { v: active.room.venueId } });
+            await chatServices.chat.send({ conversationId: direct.value, clientId: newMessageId(), type: 'text', content: link });
+          }
+          return null;
+        } : undefined}
+        onCopyLink={copyLink}
       />
       <ChatPanel
         visible={sheet === 'chat'}
@@ -417,7 +502,6 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           targetKind="room_participant"
           targetId={reporting?.userId ?? ''}
           contextId={active.room.id}
-          targetName={reporting?.displayName}
         />
       ) : null}
       <RoomSettingsSheet

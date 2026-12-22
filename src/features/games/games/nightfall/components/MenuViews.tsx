@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { Pressable, Share, View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, Icon, IconButton, ListGroup, ListRow, Notice, Segmented, StatCell, Text, TextField } from '@/shared/components';
+import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
+import { useMyProfile } from '@/features/account/public';
+import { Button, Icon, IconButton, ListGroup, ListRow, Notice, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
 import { confirmAction } from '@/shared/utils';
 
+import { CoverHero } from '../../../components/Covers';
 import type { NightfallClient, OverInfo } from '../client/net.ts';
 import { useNightfallNet } from '../client/net.ts';
 import { useNightfallSettings } from '../client/settingsStore.ts';
@@ -19,7 +21,8 @@ import { BOT_LEVELS, MAX_TEAM_SIZE, MIN_TEAM_SIZE, NAME_MAX, cleanCode, cleanNam
  * `NightfallClient`; nothing here decides anything about a match.
  */
 const createStyles = (t: Theme) => ({
-  col: { gap: t.spacing.lg },
+  col: { gap: 12 },
+  pair: { flexDirection: 'row' as const, gap: 10 },
   block: { gap: t.spacing.sm },
   row: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm, alignItems: 'center' as const },
   stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md },
@@ -31,122 +34,173 @@ const createStyles = (t: Theme) => ({
   pillOn: { backgroundColor: t.colors.primarySoft },
   stats: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.md },
   stat: { flexBasis: 96, flexGrow: 1 },
-  bigTitle: { fontSize: 34, lineHeight: 40, fontWeight: '900' as const, letterSpacing: 2 },
-  code: { fontSize: 28, lineHeight: 34, fontWeight: '900' as const, letterSpacing: 6 },
+  bigTitle: { fontSize: 34, lineHeight: 40, ...displayText(t), letterSpacing: 2 },
+  code: { fontSize: 28, lineHeight: 34, ...displayText(t), letterSpacing: 6 },
   card: { padding: t.spacing.lg, borderRadius: t.radius.lg, backgroundColor: t.colors.surfaceSecondary, gap: t.spacing.sm },
 });
 
-export type MenuPage = 'home' | 'loadout' | 'settings' | 'career' | 'howto';
+export type MenuPage = 'home' | 'practice' | 'loadout' | 'settings' | 'career' | 'howto';
 
 // ---------------------------------------------------------------- Main menu
+
+/** The fighter's name (the saved one, or the profile's until one is written) and the field that changes it. */
+function useFighterName() {
+  const t = useT();
+  const settings = useNightfallSettings((s) => s.settings);
+  const update = useNightfallSettings((s) => s.update);
+  const profile = useMyProfile().data;
+  const [nameDraft, setNameDraft] = useState<string | null>(null);
+  const draft = nameDraft ?? (settings.name || profile?.displayName?.slice(0, NAME_MAX) || '');
+  const name = cleanName(draft);
+  const keepName = () => {
+    if (name && name !== settings.name) update((s) => ({ ...s, name }));
+  };
+  const field = (
+    <TextField
+      label={t('nightfall.menu.name')}
+      value={draft}
+      onChangeText={setNameDraft}
+      maxLength={NAME_MAX}
+      autoCorrect={false}
+      helper={t('nightfall.menu.nameHelper')}
+      error={draft.trim().length > 0 && !name ? t('nightfall.errors.name') : null}
+      icon="person-outline"
+    />
+  );
+  return { name, keepName, field, saved: settings.name };
+}
+
+/** What the game server is doing: an error, or the wait for an answer. */
+function ConnectionState({ client }: { client: NightfallClient }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const status = useNightfallNet((s) => s.status);
+  const error = useNightfallNet((s) => s.error);
+  if (status === 'error' && error) return <Notice tone="error" message={t(`nightfall.errors.${error}`)} />;
+  if (status !== 'connecting') return null;
+  return (
+    <View style={styles.card}>
+      <Text variant="bodyStrong">{t('nightfall.menu.connecting')}</Text>
+      <Text variant="caption" tone="secondary">{t('nightfall.menu.serverNote')}</Text>
+      <Button variant="ghost" label={t('nightfall.menu.cancel')} onPress={() => client.close()} />
+    </View>
+  );
+}
 
 export function MenuView({ client, onPage, token }: { client: NightfallClient; onPage: (p: MenuPage) => void; token: string | null }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const settings = useNightfallSettings((s) => s.settings);
-  const update = useNightfallSettings((s) => s.update);
   const status = useNightfallNet((s) => s.status);
-  const error = useNightfallNet((s) => s.error);
   const [code, setCode] = useState('');
-  const [nameDraft, setNameDraft] = useState(settings.name);
+  const [joining, setJoining] = useState(false);
+  const { name, keepName, field, saved } = useFighterName();
   const size = settings.gameplay.teamSize;
-  const name = cleanName(nameDraft);
   const busy = status === 'connecting';
 
   const go = (kind: 'quick' | 'create' | 'join') => {
     if (!name) return;
-    if (name !== settings.name) update((s) => ({ ...s, name }));
+    keepName();
     const intent = kind === 'join' ? { kind, code: cleanCode(code) ?? '' } : { kind, size };
     client.connect(settings.serverUrl, name, token, intent);
   };
+  const validCode = cleanCode(code) !== null;
+
+  return (
+    <View style={styles.col}>
+      <CoverHero gameId="nightfall" title={t('games.home.tileNightfall')} subtitle={t('nightfall.menu.lead', { size })} />
+      {/* Without a name nobody can join: then the field comes first. */}
+      {!name && !saved ? field : null}
+
+      <ConnectionState client={client} />
+      {busy ? null : (
+        <>
+          <Button label={t('nightfall.menu.quickMatch')} icon="play" disabled={!name} onPress={() => go('quick')} fullWidth />
+          <View style={styles.pair}>
+            <Button label={t('nightfall.menu.createRoom')} variant="secondary" height={52} flex disabled={!name} onPress={() => go('create')} />
+            <Button label={t('nightfall.menu.joinByCode')} variant="secondary" height={52} flex disabled={!name} onPress={() => setJoining(true)} />
+          </View>
+          {status === 'error' ? <Button variant="ghost" icon="refresh" label={t('nightfall.errors.retry')} disabled={!name} onPress={() => go('quick')} /> : null}
+        </>
+      )}
+
+      <ListGroup>
+        <ListRow title={t('nightfall.menu.loadout')} subtitle={t('nightfall.menu.loadoutHint')} icon="target" onPress={() => onPage('loadout')} />
+        <ListRow title={t('nightfall.menu.settings')} icon="gear" onPress={() => onPage('settings')} />
+        <ListRow title={t('nightfall.menu.howToPlay')} icon="smile" onPress={() => onPage('howto')} />
+      </ListGroup>
+
+      <Sheet visible={joining} title={t('nightfall.menu.joinByCode')} onClose={() => setJoining(false)}>
+        <View style={styles.block}>
+          <TextField
+            label={t('nightfall.menu.codeLabel')}
+            value={code}
+            onChangeText={(v) => setCode(v.toUpperCase())}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            maxLength={5}
+            helper={t('nightfall.menu.codeHelper')}
+          />
+          <Button label={t('nightfall.menu.join')} disabled={!name || !validCode} onPress={() => { setJoining(false); go('join'); }} fullWidth />
+        </View>
+      </Sheet>
+    </View>
+  );
+}
+
+/** Name, team size, training and matches against computer players, and my numbers (the gamepad button of the main menu). */
+export function PracticeView({ client, onPage, token }: { client: NightfallClient; onPage: (p: MenuPage) => void; token: string | null }) {
+  const t = useT();
+  const styles = useStyles(createStyles);
+  const settings = useNightfallSettings((s) => s.settings);
+  const update = useNightfallSettings((s) => s.update);
+  const busy = useNightfallNet((s) => s.status) === 'connecting';
+  const { name, keepName, field } = useFighterName();
+  const size = settings.gameplay.teamSize;
   const level = settings.gameplay.botLevel;
   const solo = (mode: 'bots' | 'training') => {
     if (!name) return;
-    if (name !== settings.name) update((s) => ({ ...s, name }));
+    keepName();
     client.connect(settings.serverUrl, name, token, { kind: 'solo', mode, level, size });
   };
   const setLevel = (l: BotLevel) => update((s) => ({ ...s, gameplay: { ...s.gameplay, botLevel: l } }));
   const levelOptions = BOT_LEVELS.map((l) => ({ value: l, label: t(`nightfall.menu.levels.${l}`) }));
   const setSize = (n: number) => update((s) => ({ ...s, gameplay: { ...s.gameplay, teamSize: Math.max(MIN_TEAM_SIZE, Math.min(MAX_TEAM_SIZE, n)) } }));
-  const validCode = cleanCode(code) !== null;
 
   return (
     <View style={styles.col}>
-      <View style={styles.block}>
-        <Text style={styles.bigTitle}>{t('nightfall.title')}</Text>
-        <Text variant="caption" tone="secondary">{t('nightfall.subtitle')}</Text>
-      </View>
-
-      <TextField
-        label={t('nightfall.menu.name')}
-        value={nameDraft}
-        onChangeText={setNameDraft}
-        maxLength={NAME_MAX}
-        autoCorrect={false}
-        helper={t('nightfall.menu.nameHelper')}
-        error={nameDraft.trim().length > 0 && !name ? t('nightfall.errors.name') : null}
-        icon="person-outline"
-      />
+      {field}
       <Text variant="caption" tone="muted">{token ? t('nightfall.menu.signedIn') : t('nightfall.menu.guest')}</Text>
-
-      <View style={styles.block}>
-        <Text variant="bodyStrong">{t('nightfall.menu.teamSize')}</Text>
-        <View style={styles.stepper}>
-          <IconButton icon="remove" label={t('nightfall.menu.teamSize')} onPress={() => setSize(size - 1)} disabled={size <= MIN_TEAM_SIZE} />
-          <Text variant="title">{t('nightfall.menu.teamSizeValue', { n: size })}</Text>
-          <IconButton icon="add" label={t('nightfall.menu.teamSize')} onPress={() => setSize(size + 1)} disabled={size >= MAX_TEAM_SIZE} />
-        </View>
-      </View>
-
-      {status === 'error' && error ? (
-        <Notice tone="error" message={t(`nightfall.errors.${error}`)} />
-      ) : null}
-      {busy ? (
-        <View style={styles.card}>
-          <Text variant="bodyStrong">{t('nightfall.menu.connecting')}</Text>
-          <Text variant="caption" tone="secondary">{t('nightfall.menu.serverNote')}</Text>
-          <Button variant="ghost" label={t('nightfall.menu.cancel')} onPress={() => client.close()} />
-        </View>
-      ) : (
-        <View style={styles.block}>
-          <Button label={t('nightfall.menu.quickMatch')} icon="flash" disabled={!name} onPress={() => go('quick')} fullWidth />
-          <Text variant="caption" tone="secondary">{t('nightfall.menu.quickMatchHint')}</Text>
-          <Button label={t('nightfall.menu.createRoom')} icon="lock-closed-outline" variant="secondary" disabled={!name} onPress={() => go('create')} fullWidth />
-          <Text variant="caption" tone="secondary">{t('nightfall.menu.createRoomHint')}</Text>
-          <View style={styles.row}>
-            <View style={{ flex: 1, minWidth: 160 }}>
-              <TextField
-                label={t('nightfall.menu.codeLabel')}
-                value={code}
-                onChangeText={(v) => setCode(v.toUpperCase())}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                maxLength={5}
-                helper={t('nightfall.menu.codeHelper')}
-              />
-            </View>
-            <Button label={t('nightfall.menu.join')} variant="secondary" disabled={!name || !validCode} onPress={() => go('join')} />
-          </View>
-          <View style={styles.card}>
-            <Text variant="bodyStrong">{t('nightfall.menu.soloTitle')}</Text>
-            <Button label={t('nightfall.menu.training')} icon="locate-outline" variant="secondary" disabled={!name} onPress={() => solo('training')} fullWidth />
-            <Text variant="caption" tone="secondary">{t('nightfall.menu.trainingHint')}</Text>
-            <Text variant="caption" tone="secondary">{t('nightfall.menu.botLevel')}</Text>
-            <Segmented options={levelOptions} value={level} onChange={setLevel} accessibilityLabel={t('nightfall.menu.botLevel')} />
-            <Text variant="caption" tone="muted">{t(`nightfall.menu.levelHints.${level}`)}</Text>
-            <Button label={t('nightfall.menu.vsBots')} icon="hardware-chip-outline" disabled={!name} onPress={() => solo('bots')} fullWidth />
-            <Text variant="caption" tone="secondary">{t('nightfall.menu.vsBotsHint')}</Text>
-          </View>
-          {status === 'error' ? <Button variant="ghost" icon="refresh" label={t('nightfall.errors.retry')} disabled={!name} onPress={() => go('quick')} /> : null}
-        </View>
-      )}
+      <ConnectionState client={client} />
 
       <ListGroup>
-        <ListRow title={t('nightfall.menu.loadout')} icon="construct-outline" onPress={() => onPage('loadout')} />
-        <ListRow title={t('nightfall.menu.settings')} icon="settings-outline" onPress={() => onPage('settings')} />
-        <ListRow title={t('nightfall.menu.career')} icon="stats-chart-outline" onPress={() => onPage('career')} />
-        <ListRow title={t('nightfall.menu.howToPlay')} icon="help-circle-outline" onPress={() => onPage('howto')} />
+        <ListRow
+          title={t('nightfall.menu.teamSize')}
+          subtitle={t('nightfall.menu.teamSizeValue', { n: size })}
+          icon="people"
+          trailing={
+            <View style={styles.stepper}>
+              <IconButton icon="minus" label={t('nightfall.menu.fewer')} onPress={() => setSize(size - 1)} disabled={size <= MIN_TEAM_SIZE} />
+              <Text variant="bodyStrong">{formatNumber(size)}</Text>
+              <IconButton icon="plus" label={t('nightfall.menu.more')} onPress={() => setSize(size + 1)} disabled={size >= MAX_TEAM_SIZE} />
+            </View>
+          }
+        />
+        <ListRow title={t('nightfall.menu.career')} icon="chart" onPress={() => onPage('career')} />
       </ListGroup>
+
+      {busy ? null : (
+        <View style={styles.card}>
+          <Text variant="bodyStrong">{t('nightfall.menu.soloTitle')}</Text>
+          <Button label={t('nightfall.menu.training')} icon="locate-outline" variant="secondary" disabled={!name} onPress={() => solo('training')} fullWidth />
+          <Text variant="caption" tone="secondary">{t('nightfall.menu.trainingHint')}</Text>
+          <Text variant="caption" tone="secondary">{t('nightfall.menu.botLevel')}</Text>
+          <Segmented options={levelOptions} value={level} onChange={setLevel} accessibilityLabel={t('nightfall.menu.botLevel')} />
+          <Text variant="caption" tone="muted">{t(`nightfall.menu.levelHints.${level}`)}</Text>
+          <Button label={t('nightfall.menu.vsBots')} icon="hardware-chip-outline" disabled={!name} onPress={() => solo('bots')} fullWidth />
+          <Text variant="caption" tone="secondary">{t('nightfall.menu.vsBotsHint')}</Text>
+        </View>
+      )}
       <Text variant="caption" tone="muted">{t('nightfall.menu.serverNote')}</Text>
     </View>
   );

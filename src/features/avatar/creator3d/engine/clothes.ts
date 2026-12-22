@@ -1,7 +1,8 @@
 /**
  * The clothes of the avatars (pure). A garment is a skinned mesh made for one body's 52-joint skeleton (`assets/avatars/clothes/`,
- * built by `tools/avatars/fit_garment.py` or the garment studio, `tools/garment-studio/`); it plays every clip of the body it was
- * fitted to. A garment belongs to one slot (top, bottom, shoes, hair) of one body; an avatar wears at most one per slot.
+ * built by `tools/avatars/fit_garment.py` the garment studio, `tools/garment-studio/`, or `tools/free-clothes/`); it plays every clip of the body it was
+ * fitted to. A garment belongs to one slot (top, bottom, shoes, hair) of one body; an avatar wears at most one per slot. A one-piece garment (a robe, a
+ * suit of armour, a hooded suit) sits in the top slot and names the other slots it `covers`: nothing is worn on those with it.
  */
 import { CLOTH_IDS, CLOTH_SLOTS, type AvatarCreatorConfig, type ClothId, type ClothSlot, type Sex } from './types.ts';
 
@@ -12,12 +13,137 @@ export interface ClothDef {
   slot: ClothSlot;
   /** The body it was fitted to. */
   sex: Sex;
+  /** The other slots a one-piece garment stands in for (a robe: bottom; plate armour: bottom and shoes). Nothing is worn there with it. */
+  covers?: readonly ClothSlot[];
 }
 
 export const CLOTHES: readonly ClothDef[] = [
+  { id: 'female_top_navy_puffer_coat', slot: 'top', sex: 'female' },
   { id: 'female_top_beige_knit', slot: 'top', sex: 'female' },
   { id: 'male_sweater_taupe_knit', slot: 'top', sex: 'male' },
-  { id: 'female_top_navy_puffer_coat', slot: 'top', sex: 'female' },
+  { id: 'female_top_pink_tee', slot: 'top', sex: 'female' },
+  { id: 'female_top_striped_shirt', slot: 'top', sex: 'female' },
+  { id: 'female_top_camel_blazer', slot: 'top', sex: 'female' },
+  { id: 'female_top_patterned_cardigan', slot: 'top', sex: 'female' },
+  { id: 'female_top_cream_sweater', slot: 'top', sex: 'female' },
+  { id: 'female_top_burgundy_cable_knit', slot: 'top', sex: 'female' },
+  { id: 'female_top_grey_turtleneck', slot: 'top', sex: 'female' },
+  { id: 'female_top_lilac_hoodie', slot: 'top', sex: 'female' },
+  { id: 'female_top_white_blouse', slot: 'top', sex: 'female' },
+  { id: 'female_top_black_crop_tee', slot: 'top', sex: 'female' },
+  { id: 'female_bottom_blue_skinny_jeans', slot: 'bottom', sex: 'female' },
+  { id: 'female_bottom_denim_shorts', slot: 'bottom', sex: 'female' },
+  { id: 'female_bottom_black_leggings', slot: 'bottom', sex: 'female' },
+  { id: 'female_bottom_khaki_cargo', slot: 'bottom', sex: 'female' },
+  { id: 'female_bottom_cream_trousers', slot: 'bottom', sex: 'female' },
+  { id: 'female_bottom_embroidered_jeans', slot: 'bottom', sex: 'female' },
+  { id: 'female_bottom_plaid_skirt', slot: 'bottom', sex: 'female' },
+  { id: 'female_bottom_denim_skirt', slot: 'bottom', sex: 'female' },
+  { id: 'female_bottom_black_pencil_skirt', slot: 'bottom', sex: 'female' },
+  { id: 'female_bottom_polka_dot_skirt', slot: 'bottom', sex: 'female' },
+  { id: 'female_shoes_white_sneakers', slot: 'shoes', sex: 'female' },
+  { id: 'female_shoes_black_runners', slot: 'shoes', sex: 'female' },
+  { id: 'female_shoes_slip_ons', slot: 'shoes', sex: 'female' },
+  { id: 'female_shoes_purple_high_tops', slot: 'shoes', sex: 'female' },
+  { id: 'female_shoes_black_ballet_flats', slot: 'shoes', sex: 'female' },
+  { id: 'female_shoes_red_bow_flats', slot: 'shoes', sex: 'female' },
+  { id: 'female_shoes_mary_janes', slot: 'shoes', sex: 'female' },
+  { id: 'female_shoes_brown_monk_straps', slot: 'shoes', sex: 'female' },
+  { id: 'female_shoes_cream_ankle_boots', slot: 'shoes', sex: 'female' },
+  { id: 'female_shoes_brown_boots', slot: 'shoes', sex: 'female' },
+  { id: 'female_hair_long_brown', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_ponytail', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_side_braid', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_auburn_bob_bangs', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_blonde_bob', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_braided_updo', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_rose_long', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_wavy_ombre', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_lilac_bangs', slot: 'hair', sex: 'female' },
+  { id: 'female_hair_messy_updo', slot: 'hair', sex: 'female' },
+  { id: 'male_top_white_tee', slot: 'top', sex: 'male' },
+  { id: 'male_top_striped_shirt', slot: 'top', sex: 'male' },
+  { id: 'male_top_utility_jacket', slot: 'top', sex: 'male' },
+  { id: 'male_top_blue_shirt', slot: 'top', sex: 'male' },
+  { id: 'male_top_navy_blazer', slot: 'top', sex: 'male' },
+  { id: 'male_top_dinner_jacket', slot: 'top', sex: 'male' },
+  { id: 'male_top_navy_polo', slot: 'top', sex: 'male' },
+  { id: 'male_top_grey_hoodie', slot: 'top', sex: 'male' },
+  { id: 'male_top_charcoal_sweater', slot: 'top', sex: 'male' },
+  { id: 'male_top_green_cable_knit', slot: 'top', sex: 'male' },
+  { id: 'male_bottom_blue_jeans', slot: 'bottom', sex: 'male' },
+  { id: 'male_bottom_belted_jeans', slot: 'bottom', sex: 'male' },
+  { id: 'male_bottom_navy_trousers', slot: 'bottom', sex: 'male' },
+  { id: 'male_bottom_khaki_cargo', slot: 'bottom', sex: 'male' },
+  { id: 'male_bottom_grey_wool_trousers', slot: 'bottom', sex: 'male' },
+  { id: 'male_bottom_washed_jeans', slot: 'bottom', sex: 'male' },
+  { id: 'male_bottom_beige_chinos', slot: 'bottom', sex: 'male' },
+  { id: 'male_bottom_black_jeans', slot: 'bottom', sex: 'male' },
+  { id: 'male_bottom_khaki_shorts', slot: 'bottom', sex: 'male' },
+  { id: 'male_bottom_navy_shorts', slot: 'bottom', sex: 'male' },
+  { id: 'male_shoes_white_sneakers', slot: 'shoes', sex: 'male' },
+  { id: 'male_shoes_black_runners', slot: 'shoes', sex: 'male' },
+  { id: 'male_shoes_high_tops', slot: 'shoes', sex: 'male' },
+  { id: 'male_shoes_slip_ons', slot: 'shoes', sex: 'male' },
+  { id: 'male_shoes_trail_shoes', slot: 'shoes', sex: 'male' },
+  { id: 'male_shoes_brown_leather_shoes', slot: 'shoes', sex: 'male' },
+  { id: 'male_shoes_black_oxfords', slot: 'shoes', sex: 'male' },
+  { id: 'male_shoes_monk_straps', slot: 'shoes', sex: 'male' },
+  { id: 'male_shoes_chelsea_boots', slot: 'shoes', sex: 'male' },
+  { id: 'male_shoes_brown_boots', slot: 'shoes', sex: 'male' },
+  { id: 'male_hair_black_crop', slot: 'hair', sex: 'male' },
+  { id: 'male_hair_brown_short', slot: 'hair', sex: 'male' },
+  { id: 'male_hair_side_fringe', slot: 'hair', sex: 'male' },
+  { id: 'male_hair_swept_back', slot: 'hair', sex: 'male' },
+  { id: 'male_hair_choppy', slot: 'hair', sex: 'male' },
+  { id: 'male_hair_layered', slot: 'hair', sex: 'male' },
+  { id: 'male_hair_quiff', slot: 'hair', sex: 'male' },
+  { id: 'male_hair_spiky', slot: 'hair', sex: 'male' },
+  { id: 'male_hair_afro', slot: 'hair', sex: 'male' },
+  { id: 'male_hair_slicked', slot: 'hair', sex: 'male' },
+  { id: 'male_top_knight', slot: 'top', sex: 'male', covers: ['bottom', 'shoes'] },
+  { id: 'male_top_black_knight', slot: 'top', sex: 'male', covers: ['bottom', 'shoes'] },
+  { id: 'male_hair_knight_helmet', slot: 'hair', sex: 'male' },
+  { id: 'male_top_spartan', slot: 'top', sex: 'male', covers: ['bottom'] },
+  { id: 'male_hair_spartan_helmet', slot: 'hair', sex: 'male' },
+  { id: 'male_top_ninja', slot: 'top', sex: 'male', covers: ['bottom', 'shoes', 'hair'] },
+  { id: 'male_shoes_war_sandals', slot: 'shoes', sex: 'male' },
+  { id: 'female_top_knight', slot: 'top', sex: 'female', covers: ['bottom', 'shoes'] },
+  { id: 'female_top_black_knight', slot: 'top', sex: 'female', covers: ['bottom', 'shoes'] },
+  { id: 'female_hair_knight_helmet', slot: 'hair', sex: 'female' },
+  { id: 'female_top_spartan', slot: 'top', sex: 'female', covers: ['bottom'] },
+  { id: 'female_hair_spartan_helmet', slot: 'hair', sex: 'female' },
+  { id: 'female_top_ninja', slot: 'top', sex: 'female', covers: ['bottom', 'shoes', 'hair'] },
+  { id: 'female_shoes_war_sandals', slot: 'shoes', sex: 'female' },
+  { id: 'male_hair_dark_helmet', slot: 'hair', sex: 'male' },
+  { id: 'female_hair_dragon_helmet', slot: 'hair', sex: 'female' },
+  { id: 'male_top_king', slot: 'top', sex: 'male', covers: ['bottom'] },
+  { id: 'male_hair_king_crown', slot: 'hair', sex: 'male' },
+  { id: 'male_top_royal_guard', slot: 'top', sex: 'male', covers: ['bottom', 'shoes'] },
+  { id: 'male_hair_chainmail_hood', slot: 'hair', sex: 'male' },
+  { id: 'male_top_viking_tunic', slot: 'top', sex: 'male' },
+  { id: 'male_bottom_viking_trousers', slot: 'bottom', sex: 'male' },
+  { id: 'male_shoes_viking_boots', slot: 'shoes', sex: 'male' },
+  { id: 'male_hair_viking_helmet', slot: 'hair', sex: 'male' },
+  { id: 'male_top_wizard', slot: 'top', sex: 'male', covers: ['bottom'] },
+  { id: 'male_hair_wizard_hat', slot: 'hair', sex: 'male' },
+  { id: 'male_top_monk', slot: 'top', sex: 'male', covers: ['bottom'] },
+  { id: 'male_hair_monk_hood', slot: 'hair', sex: 'male' },
+  { id: 'female_top_queen', slot: 'top', sex: 'female', covers: ['bottom'] },
+  { id: 'female_hair_queen_crown', slot: 'hair', sex: 'female' },
+  { id: 'female_top_princess', slot: 'top', sex: 'female', covers: ['bottom'] },
+  { id: 'female_hair_princess_braid', slot: 'hair', sex: 'female' },
+  { id: 'female_top_viking_tunic', slot: 'top', sex: 'female' },
+  { id: 'female_bottom_viking_trousers', slot: 'bottom', sex: 'female' },
+  { id: 'female_shoes_fur_boots', slot: 'shoes', sex: 'female' },
+  { id: 'female_hair_viking_helmet', slot: 'hair', sex: 'female' },
+  { id: 'female_top_witch', slot: 'top', sex: 'female', covers: ['bottom'] },
+  { id: 'female_hair_witch_hat', slot: 'hair', sex: 'female' },
+  { id: 'female_top_goddess', slot: 'top', sex: 'female', covers: ['bottom'] },
+  { id: 'female_hair_goddess_bun', slot: 'hair', sex: 'female' },
+  { id: 'female_shoes_gold_sandals', slot: 'shoes', sex: 'female' },
+  { id: 'female_top_elf', slot: 'top', sex: 'female', covers: ['bottom'] },
+  { id: 'female_hair_elf_hair', slot: 'hair', sex: 'female' },
 ];
 
 export function isClothId(v: unknown): v is ClothId {
@@ -29,8 +155,40 @@ export function clothesFor(sex: Sex, slot: ClothSlot = 'top'): readonly ClothDef
   return CLOTHES.filter((c) => c.sex === sex && c.slot === slot);
 }
 
+type Worn = Partial<Record<ClothSlot, ClothId | undefined>>;
+
+/** The slots a garment stands in for besides its own. */
+export function coveredBy(id: ClothId | undefined): readonly ClothSlot[] {
+  return (id && CLOTHES.find((c) => c.id === id)?.covers) || [];
+}
+
+/** Leaves out what a one-piece garment stands in for (a stored look may still name both). */
+export function withoutCovered<T extends Worn>(config: T): T {
+  const covered = CLOTH_SLOTS.flatMap((slot) => coveredBy(config[slot]));
+  if (!covered.some((slot) => config[slot])) return config;
+  const next = { ...config };
+  for (const slot of covered) delete next[slot];
+  return next;
+}
+
+/**
+ * Puts one garment on (or takes the slot's garment off: null). A one-piece garment takes off what it covers, and a garment picked for a
+ * covered slot takes the one-piece garment off, so the last choice always shows.
+ */
+export function putOn<T extends Worn>(config: T, slot: ClothSlot, id: ClothId | null): T {
+  const next = { ...config };
+  if (id === null) {
+    delete next[slot];
+    return next;
+  }
+  for (const other of CLOTH_SLOTS) if (other !== slot && coveredBy(next[other]).includes(slot)) delete next[other];
+  next[slot] = id;
+  return withoutCovered(next);
+}
+
 /** The garments a config wears, in slot order (top, bottom, shoes, hair). */
-export function wornClothes(config: Partial<Record<ClothSlot, ClothId | undefined>>): ClothId[] {
+export function wornClothes(worn: Worn): ClothId[] {
+  const config = withoutCovered(worn);
   const out: ClothId[] = [];
   for (const slot of CLOTH_SLOTS) {
     const id = config[slot];

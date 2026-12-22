@@ -33,6 +33,8 @@ export class MockCommunityService implements CommunityService {
   async myInvites() { return ok([]); }
   async listChannels() { return ok([]); }
   async listMembers() { return ok([]); }
+  async channelPreviews() { return ok([]); }
+  async imageUrls() { return ok({}); }
   async listRequests() { return ok([]); }
   async listInvites() { return ok([]); }
   async listReports() { return ok([]); }
@@ -57,6 +59,7 @@ export class MockCommunityService implements CommunityService {
   ban() { return unavailable<true>(); }
   unban() { return unavailable<true>(); }
   mute() { return unavailable<true>(); }
+  uploadImage() { return unavailable<string>(); }
   createChannel() { return unavailable<string>(); }
   updateChannel() { return unavailable<true>(); }
   deleteChannel() { return unavailable<true>(); }

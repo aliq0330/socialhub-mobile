@@ -1,9 +1,15 @@
-import { withModuleGate, type FeatureModule } from '@/core/modules';
+import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
+import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
+import { CHAT_MESSAGE_CARD_EXTENSION, type ChatMessageCard } from '@/features/chat/public';
 
 import { CreditsSection } from './components/CreditsSection';
 import { GraphicsSettingsSection } from './components/GraphicsSettingsSection';
-import { LiveWorldSection } from './components/LiveWorldSection';
+import { HomeHero } from './components/HomeHero';
+import { MyRoomSection } from './components/MyRoomSection';
+import { PresenceSection } from './components/PresenceSection';
+import { RoomInviteCard } from './components/RoomInviteCard';
 import { manifest } from './manifest';
+import { CodeJoinScreen as CodeJoinScreenBase } from './screens/CodeJoinScreen';
 import { CreateRoomScreen as CreateRoomScreenBase } from './screens/CreateRoomScreen';
 import { CreditsScreen as CreditsScreenBase } from './screens/CreditsScreen';
 import { JoinRoomScreen as JoinRoomScreenBase } from './screens/JoinRoomScreen';
@@ -12,12 +18,17 @@ import { WorldDiscoverScreen as WorldDiscoverScreenBase } from './screens/WorldD
 import { WorldScreen as WorldScreenBase } from './screens/WorldScreen';
 import { WorldVenueScreen as WorldVenueScreenBase } from './screens/WorldVenueScreen';
 
+const presenceSection: PublicProfileSection = { id: 'world.presence', order: 10, component: PresenceSection };
+const roomCard: ChatMessageCard = { type: 'room_invite', component: RoomInviteCard };
+
 export const worldModule: FeatureModule = {
   manifest,
   contributions: {
-    homeSections: [{ id: 'world.live-world', order: 2, component: LiveWorldSection }],
-    settingsSections: [{ id: 'world.graphics', order: 6, component: GraphicsSettingsSection }, { id: 'world.credits', order: 90, component: CreditsSection }],
+    homeHero: [{ id: 'world.home-hero', order: 0, component: HomeHero }],
+    profileSections: [{ id: 'world.my-room', order: 10, component: withSectionGate(manifest.id, MyRoomSection) }],
+    settingsAdvanced: [{ id: 'world.graphics', order: 6, component: GraphicsSettingsSection }, { id: 'world.credits', order: 90, component: CreditsSection }],
   },
+  extensions: { [CHAT_MESSAGE_CARD_EXTENSION]: [roomCard], [PUBLIC_PROFILE_EXTENSION]: [presenceSection] },
 };
 
 export const WorldDiscoverScreen = withModuleGate(manifest.id, WorldDiscoverScreenBase);
@@ -26,6 +37,7 @@ export const WorldRoomsScreen = withModuleGate(manifest.id, RoomsListScreenBase)
 export const WorldCreateRoomScreen = withModuleGate(manifest.id, CreateRoomScreenBase);
 export const WorldJoinRoomScreen = withModuleGate(manifest.id, JoinRoomScreenBase);
 export const WorldCreditsScreen = withModuleGate(manifest.id, CreditsScreenBase);
+export const WorldCodeJoinScreen = withModuleGate(manifest.id, CodeJoinScreenBase);
 export const WorldScreen = withModuleGate(manifest.id, WorldScreenBase);
 
 // Public API for other modules.

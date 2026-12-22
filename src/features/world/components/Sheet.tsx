@@ -8,12 +8,13 @@ interface SheetProps {
   onClose: () => void;
   children: ReactNode;
   scroll?: boolean;
+  minHeight?: number;
 }
 
-/** Bottom sheet of the 3D room (players, chat, emotes, profile card, settings). The room behind stays undimmed. */
-export function Sheet({ visible, title, onClose, children, scroll }: SheetProps) {
+/** Bottom sheet of the 3D room (players, chat, profile card, settings). The room behind stays undimmed. */
+export function Sheet({ visible, title, onClose, children, scroll, minHeight }: SheetProps) {
   return (
-    <SharedSheet visible={visible} title={title} onClose={onClose} dim={false} scroll={scroll}>
+    <SharedSheet visible={visible} title={title} onClose={onClose} dim={false} scroll={scroll} minHeight={minHeight}>
       {children}
     </SharedSheet>
   );

@@ -2,35 +2,24 @@ import { router } from 'expo-router';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { Badge, ListGroup, ListRow } from '@/shared/components';
+import { ListGroup, ListRow } from '@/shared/components';
 
-import { useAccountStatus, useModerationUser, useStaffRole } from '../hooks/useModeration';
-import { useModerationLabels } from './labels';
+import { useStaffRole } from '../hooks/useModeration';
 
-/** Settings, "Safety" group: blocked and muted people, my reports, my account status and appeals, and the admin panel for staff. */
-export function SafetySettingsSection() {
+/** Settings, the safety row of the link list. */
+export function SafetySettingsRow() {
   const t = useT();
-  const labels = useModerationLabels();
-  const { live } = useModerationUser();
-  const status = useAccountStatus();
+  return <ListRow icon="shield" title={t('moderation.settings.title')} subtitle={t('moderation.settings.hint')} onPress={() => router.push(ROUTES.safety)} />;
+}
+
+/** Settings, the admin panel: only for staff (every staff call is checked again by the database). */
+export function AdminPanelRow() {
+  const t = useT();
   const role = useStaffRole();
-  if (!live) return null;
-  const active = status.data?.restrictions.filter((r) => r.active).length ?? 0;
+  if (!role.data) return null;
   return (
-    <ListGroup title={t('moderation.settings.title')}>
-      <ListRow icon="ban-outline" title={t('moderation.settings.blocked')} subtitle={t('moderation.settings.blockedHint')} onPress={() => router.push(ROUTES.friendsBlocked)} />
-      <ListRow icon="notifications-off-outline" title={t('moderation.settings.muted')} subtitle={t('moderation.settings.mutedHint')} onPress={() => router.push(ROUTES.safetyMuted)} />
-      <ListRow icon="flag-outline" title={t('moderation.settings.myReports')} subtitle={t('moderation.settings.myReportsHint')} onPress={() => router.push(ROUTES.safetyReports)} />
-      <ListRow
-        icon="shield-checkmark-outline"
-        title={t('moderation.settings.accountStatus')}
-        subtitle={t('moderation.settings.accountStatusHint')}
-        trailing={active > 0 ? <Badge label={t('moderation.settings.activeCount', { count: active })} tone="warning" /> : undefined}
-        onPress={() => router.push(ROUTES.safetyStatus)}
-      />
-      {role.data ? (
-        <ListRow icon="construct-outline" title={t('moderation.settings.adminPanel')} value={labels.role(role.data)} onPress={() => router.push(ROUTES.admin)} />
-      ) : null}
+    <ListGroup>
+      <ListRow icon="chart" title={t('moderation.settings.adminPanel')} subtitle={t('moderation.settings.adminHint')} onPress={() => router.push(ROUTES.admin)} />
     </ListGroup>
   );
 }

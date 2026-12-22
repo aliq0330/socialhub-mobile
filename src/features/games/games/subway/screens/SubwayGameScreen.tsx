@@ -1,6 +1,5 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LinearGradient } from 'expo-linear-gradient';
 import { AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,8 +8,11 @@ import { useCurrentUserId } from '@/features/account/public';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
-import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
-import { Button, Icon, Segmented, Text, type IconName } from '@/shared/components';
+import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
+import { Button, Icon, ListGroup, ListRow, NavBar, Segmented, Sheet, StatCell, Text } from '@/shared/components';
+
+import { CoverHero } from '../../../components/Covers';
+import { formatClock } from '../../../engine/sync';
 
 import { formatRaceTime } from '../room';
 import { gamesService } from '../../../services';
@@ -19,19 +21,18 @@ import { useKeyboardControls } from '../components/useKeyboardControls';
 import { SubwayGame, sameFrame, type GameStatus, type SubwayFrame, type SubwayGameHandle } from '../components/SubwayGame';
 import type { RunResult } from '../engine/session';
 import { CUE_LABEL, FAIL_HINT } from '../labels';
-import { winRate } from '../engine/stats';
 import { useSubwayBest, useSubwayStats } from '../store';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   top: { position: 'absolute' as const, zIndex: 5, left: 0, right: 0, paddingHorizontal: t.spacing.md, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
-  hud: { alignItems: 'center' as const, gap: 2, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, backgroundColor: t.colors.overlay },
+  hud: { alignItems: 'center' as const, gap: 2, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, borderTopWidth: 5, borderTopColor: t.colors.primary, backgroundColor: t.colors.overlay },
   hudLight: { color: t.colors.onAccent },
-  time: { color: t.colors.onAccent, fontSize: 30, lineHeight: 34, fontWeight: '800' as const, fontVariant: ['tabular-nums' as const] },
+  time: { color: t.colors.onAccent, fontSize: 30, lineHeight: 34, ...displayText(t), fontVariant: ['tabular-nums' as const] },
   cueWrap: { position: 'absolute' as const, left: 0, right: 0, alignItems: 'center' as const },
   cue: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, backgroundColor: t.colors.overlay },
-  cueText: { color: t.colors.warning, fontSize: 24, lineHeight: 28, fontWeight: '900' as const, letterSpacing: 1 },
+  cueText: { color: t.colors.warning, fontSize: 24, lineHeight: 28, ...displayText(t), letterSpacing: 1 },
   bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: t.spacing.md },
   scrim: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, padding: t.spacing.lg, backgroundColor: t.colors.overlay },
   card: { alignSelf: 'stretch' as const, maxWidth: 460, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, overflow: 'hidden' as const },
@@ -39,19 +40,15 @@ const createStyles = (t: Theme) => ({
   gap: { gap: t.spacing.sm },
   rule: { flexDirection: 'row' as const, gap: t.spacing.sm },
   bullet: { width: 6, height: 6, borderRadius: 3, marginTop: 8, backgroundColor: t.colors.primary },
-  resultTitle: { fontSize: 28, lineHeight: 32, fontWeight: '900' as const, letterSpacing: 1 },
+  resultTitle: { fontSize: 28, lineHeight: 32, ...displayText(t), letterSpacing: 1 },
   badge: { alignSelf: 'flex-start' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.pill, backgroundColor: t.colors.primarySoft },
   replayBar: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: t.spacing.lg, gap: t.spacing.sm, alignItems: 'center' as const },
   replayRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.sm, justifyContent: 'center' as const },
   center: { alignItems: 'center' as const, gap: t.spacing.md },
-  heroText: { height: 170, justifyContent: 'flex-end' as const, paddingHorizontal: 20, paddingBottom: 14, gap: 4 },
-  page: { backgroundColor: t.colors.background, paddingHorizontal: 20, gap: 20 },
-  stats: { flexDirection: 'row' as const, gap: 10 },
-  stat: { flex: 1, gap: 4, padding: 12, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border },
-  tiles: { flexDirection: 'row' as const, gap: 10 },
-  tile: { flex: 1, alignItems: 'center' as const, gap: 8, paddingVertical: 14, paddingHorizontal: 8, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border },
-  tileIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.primarySoft },
-  startBar: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, flexDirection: 'row' as const, gap: 10, paddingHorizontal: 20, paddingTop: 14, backgroundColor: t.colors.surface, borderTopWidth: 1, borderTopColor: t.colors.border },
+  homeTop: { paddingHorizontal: t.layout.screenPadding, paddingBottom: 10 },
+  page: { paddingHorizontal: t.layout.screenPadding, gap: 12, paddingBottom: 20 },
+  stats: { flexDirection: 'row' as const, gap: 8 },
+  startBar: { flexDirection: 'row' as const, gap: 10, paddingHorizontal: t.layout.screenPadding, paddingTop: 10, borderTopWidth: 1, borderTopColor: t.colors.border },
 });
 
 type HomeMode = 'run' | 'watch' | 'knot';
@@ -157,6 +154,7 @@ export function SubwayGameScreen() {
     <GestureHandlerRootView style={styles.root}>
       <SubwayGame ref={game} held={held} onFrame={onFrame} onResult={onResult} onStatus={onStatus} attempt={attempt} />
 
+      {home ? null : (
       <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
         <Pressable style={styles.round} onPress={close} accessibilityRole="button" accessibilityLabel={t('games.solo.subway.close')}>
           <Icon name="close" size={22} color={colors.onAccent} />
@@ -178,6 +176,7 @@ export function SubwayGameScreen() {
           <View style={{ width: 44 }} />
         )}
       </View>
+      )}
 
       {playing && frame.waiting && !paused ? (
         <View style={[styles.cueWrap, { top: insets.top + 150 }]} pointerEvents="none">
@@ -237,86 +236,53 @@ export function SubwayGameScreen() {
       ) : null}
 
       {home ? (
-        <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + 150 }}>
-            <LinearGradient colors={[withAlpha(colors.background, 0), colors.background]} style={styles.heroText}>
-              <Text variant="overline" style={{ color: colors.primaryInk }}>{t('games.solo.subway.home.overline')}</Text>
-              <Text variant="display" accessibilityRole="header">{t('games.solo.subway.name')}</Text>
-            </LinearGradient>
-            <View style={[styles.page, { paddingBottom: insets.bottom + 110 }]}>
-              <View style={styles.stats}>
-                <View style={styles.stat}>
-                  <Text variant="overline">{t('games.solo.subway.home.statBest')}</Text>
-                  <Text variant="heading" tone="accent" style={{ fontVariant: ['tabular-nums'] }}>{best === null ? '–' : seconds(best)}</Text>
-                </View>
-                <View style={styles.stat}>
-                  <Text variant="overline">{t('games.solo.subway.home.statRuns')}</Text>
-                  <Text variant="heading" style={{ fontVariant: ['tabular-nums'] }}>{formatNumber(stats.runs)}</Text>
-                </View>
-                <View style={styles.stat}>
-                  <Text variant="overline">{t('games.solo.subway.home.statWins')}</Text>
-                  <Text variant="heading" style={{ fontVariant: ['tabular-nums'] }}>{winRate(stats) === null ? '–' : formatNumber(winRate(stats) ?? 0, { style: 'percent', maximumFractionDigits: 0 })}</Text>
-                </View>
-              </View>
-
-              <View style={styles.gap}>
-                <Text variant="subheading">{t('games.solo.subway.home.mode')}</Text>
-                <Segmented<HomeMode>
-                  accessibilityLabel={t('games.solo.subway.home.mode')}
-                  value={homeMode}
-                  onChange={setHomeMode}
-                  options={[
-                    { value: 'run', label: t('games.solo.subway.home.modeRun') },
-                    { value: 'watch', label: t('games.solo.subway.home.modeWatch') },
-                    { value: 'knot', label: t('games.solo.subway.home.modeKnot') },
-                  ]}
-                />
-                <Text variant="caption" tone="muted">{homeMode === 'run' ? t('games.solo.subway.home.modeRunHint') : homeMode === 'watch' ? t('games.solo.subway.home.modeWatchHint') : t('games.solo.subway.home.modeKnotHint')}</Text>
-              </View>
-
-              <View style={styles.gap}>
-                <Text variant="subheading">{t('games.solo.subway.home.controls')}</Text>
-                <View style={styles.tiles}>
-                  {([['chevron-right', 'games.solo.subway.home.tileSteer'], ['arrow-up', 'games.solo.subway.home.tileJump'], ['refresh', 'games.solo.subway.home.tileFlip']] as const).map(([icon, key]) => (
-                    <View key={key} style={styles.tile}>
-                      <View style={styles.tileIcon}>
-                        <Icon name={icon as IconName} size={20} color={colors.primary} />
-                      </View>
-                      <Text variant="caption" style={{ textAlign: 'center', fontWeight: '600' }}>{t(key)}</Text>
-                    </View>
-                  ))}
-                </View>
-              </View>
-
-              <Button label={t('games.subway.solo.race')} icon="people-outline" variant="secondary" onPress={() => router.push(ROUTES.gameNew('subway'))} fullWidth />
-              <Button label={showHow ? t('games.solo.subway.close') : t('games.solo.subway.menu.howTitle')} icon="help-circle-outline" variant="ghost" onPress={() => setShowHow((v) => !v)} fullWidth />
-              {showHow ? (
-                <View style={styles.gap}>
-                  <Text variant="captionStrong" tone="secondary">{t('games.solo.subway.controls.steerHint')}</Text>
-                  {[t('games.solo.subway.rules.rule1'), t('games.solo.subway.rules.rule2'), t('games.solo.subway.rules.rule3'), t('games.solo.subway.rules.rule4')].map((rule) => (
-                    <View key={rule} style={styles.rule}>
-                      <View style={styles.bullet} />
-                      <Text variant="body" style={{ flex: 1 }}>{rule}</Text>
-                    </View>
-                  ))}
-                </View>
-              ) : null}
-              <Text variant="caption" tone="muted">{t('games.solo.subway.status')}</Text>
-              <Text variant="caption" tone="muted">{t('games.solo.subway.about')}</Text>
+        <View style={[StyleSheet.absoluteFill, styles.root]}>
+          <View style={[styles.homeTop, { paddingTop: insets.top }]}>
+            <NavBar onBack={close} />
+          </View>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.page}>
+            <CoverHero gameId="subway" title={t('games.home.tileSubway')} subtitle={t('games.solo.subway.home.lead')} />
+            <View style={styles.stats}>
+              <StatCell value={best === null ? '–' : formatClock(best).padStart(5, '0')} label={t('games.solo.subway.home.statBest')} />
+              <StatCell value={formatNumber(stats.runs)} label={t('games.solo.subway.home.statRuns')} />
+              <StatCell value={formatNumber(stats.wins)} label={t('games.solo.subway.home.statWins')} />
             </View>
+            <Segmented<HomeMode>
+              accessibilityLabel={t('games.solo.subway.home.mode')}
+              value={homeMode}
+              onChange={setHomeMode}
+              options={[
+                { value: 'run', label: t('games.solo.subway.home.modeRun') },
+                { value: 'watch', label: t('games.solo.subway.home.modeWatch') },
+                { value: 'knot', label: t('games.solo.subway.home.modeKnot') },
+              ]}
+            />
+            <ListGroup>
+              <ListRow icon="chevron-right" title={t('games.solo.subway.home.controls')} subtitle={t('games.solo.subway.home.controlsShort')} onPress={() => setShowHow(true)} />
+              <ListRow icon="people" title={t('games.subway.solo.race')} onPress={() => router.push(ROUTES.gameNew('subway'))} />
+            </ListGroup>
+            {homeMode === 'run' ? null : <Text variant="caption" tone="muted">{homeMode === 'watch' ? t('games.solo.subway.home.modeWatchHint') : t('games.solo.subway.home.modeKnotHint')}</Text>}
           </ScrollView>
 
-          <View style={[styles.startBar, { paddingBottom: insets.bottom + 12 }]}>
-            <Button label={t('games.solo.subway.home.times')} variant="secondary" onPress={() => router.push(ROUTES.subwayLeaderboard('solo'))} />
-            <View style={{ flex: 1 }}>
-              <Button
-                label={t('games.solo.subway.home.start')}
-                icon="play"
-                fullWidth
-                onPress={run(() => (homeMode === 'run' ? game.current?.start() : homeMode === 'watch' ? game.current?.watch() : game.current?.practiceKnot()))}
-              />
-            </View>
+          <View style={[styles.startBar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
+            <Button label={t('games.solo.subway.home.times')} icon="trophy" variant="secondary" flex onPress={() => router.push(ROUTES.subwayLeaderboard('solo'))} />
+            <Button label={t('games.solo.subway.home.start')} icon="play" flex onPress={run(() => (homeMode === 'run' ? game.current?.start() : homeMode === 'watch' ? game.current?.watch() : game.current?.practiceKnot()))} />
           </View>
+
+          <Sheet visible={showHow} title={t('games.solo.subway.menu.howTitle')} onClose={() => setShowHow(false)}>
+            <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={styles.gap}>
+              <Text variant="captionStrong" tone="secondary">{t('games.solo.subway.controls.steerHint')}</Text>
+              {[t('games.solo.subway.rules.rule1'), t('games.solo.subway.rules.rule2'), t('games.solo.subway.rules.rule3'), t('games.solo.subway.rules.rule4')].map((rule) => (
+                <View key={rule} style={styles.rule}>
+                  <View style={styles.bullet} />
+                  <Text variant="body" style={{ flex: 1 }}>{rule}</Text>
+                </View>
+              ))}
+              <Text variant="caption" tone="muted">{t('games.solo.subway.home.modeRunHint')}</Text>
+              <Text variant="caption" tone="muted">{t('games.solo.subway.status')}</Text>
+              <Text variant="caption" tone="muted">{t('games.solo.subway.about')}</Text>
+            </ScrollView>
+          </Sheet>
         </View>
       ) : null}
 

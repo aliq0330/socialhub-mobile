@@ -56,5 +56,13 @@ export default {
       body: '{{sender_name}} sizi {{venue_name}} mekanına davet etti.',
       title: 'Mekan daveti',
     },
+    level_up: {
+      title: 'Yeni seviye',
+      body: '{{level}}. seviyeye ulaştın',
+    },
+    followed_tag_post: {
+      title: 'Takip ettiğin etiket',
+      body: '{{sender_name}} #{{tag}} etiketiyle paylaştı',
+    },
   },
 } as const;

@@ -24,6 +24,13 @@ export function soloBonus(pairs: number, moves: number): number {
   return Math.max(0, 50 * pairs - 10 * (moves - pairs));
 }
 
+/** Tile side for the full-screen wall: the largest that fits both the width and the height left for the board (44-96 pt; the board scrolls below 44). */
+export function tileSide(width: number, height: number, cols: number, rows: number, gap: number): number {
+  const across = Math.floor((width - gap * (cols - 1)) / cols);
+  const down = Math.floor((height - gap * (rows - 1)) / rows);
+  return Math.max(44, Math.min(96, across, down));
+}
+
 /** Card side for a phone screen: fits `cols` cards and the gaps into `width`, within touch-friendly limits. */
 export function cardSide(width: number, cols: number, gap: number): number {
   const side = Math.floor((width - gap * (cols - 1)) / cols);

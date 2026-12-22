@@ -1,3 +1,4 @@
+import { translate } from '@/core/i18n';
 import { delay } from '@/shared/utils/delay';
 
 import type { VoiceRoom } from '../types';
@@ -8,54 +9,56 @@ export interface VoiceRoomsService {
   getById(id: string): Promise<VoiceRoom | null>;
 }
 
+// Sample rooms: live voice needs a development build (docs/PHASE-*), so this list only previews the screens. Titles are
+// getters so they follow the language of the app.
 const MOCK_ROOMS: VoiceRoom[] = [
   {
-    id: 'room-lofi-late-night',
-    title: 'Late-night lo-fi & chill',
-    topic: 'Unwind with music picks and easy conversation.',
-    hostName: 'Maya Chen',
-    speakerNames: ['Maya Chen', 'Jonas Weber', 'Priya Nair'],
-    listenerCount: 128,
+    id: 'room-night-chat',
+    get title() {
+      return translate('voice.samples.nightTitle');
+    },
+    get topic() {
+      return translate('voice.samples.nightTopic');
+    },
+    hostName: 'Elif',
+    speakerNames: ['Elif', 'Mert', 'Zeynep', 'Can', 'Ada'],
+    listenerCount: 5,
     isLive: true,
-    language: 'English',
-    tags: ['Music', 'Chill'],
+    language: 'tr',
+    tags: [],
     accent: 0,
   },
   {
-    id: 'room-indie-devlog',
-    title: 'Indie dev logs: ship it Friday',
-    topic: 'Share what you are building this week and get feedback.',
-    hostName: 'Diego Alvarez',
-    speakerNames: ['Diego Alvarez', 'Sofia Rossi'],
-    listenerCount: 64,
+    id: 'room-music-picks',
+    get title() {
+      return translate('voice.samples.musicTitle');
+    },
+    get topic() {
+      return translate('voice.samples.musicTopic');
+    },
+    hostName: 'Zeynep',
+    speakerNames: ['Zeynep', 'Can', 'Ada'],
+    listenerCount: 3,
     isLive: true,
-    language: 'English',
-    tags: ['Dev', 'Indie'],
-    accent: 1,
-  },
-  {
-    id: 'room-trivia-battle',
-    title: 'Trivia battle: 90s edition',
-    topic: 'Teams, buzzers and questionable music knowledge.',
-    hostName: 'Tom Okafor',
-    speakerNames: ['Tom Okafor', 'Lena Fischer', 'Kai Tanaka', 'Amara Bello'],
-    listenerCount: 212,
-    isLive: true,
-    language: 'English',
-    tags: ['Games', 'Trivia'],
-    accent: 3,
-  },
-  {
-    id: 'room-language-exchange',
-    title: 'Language exchange: Spanish / English',
-    topic: 'Practice speaking in a friendly, low-pressure space.',
-    hostName: 'Lucía Fernández',
-    speakerNames: ['Lucía Fernández', 'Ben Carter'],
-    listenerCount: 41,
-    isLive: true,
-    language: 'Español / English',
-    tags: ['Learning'],
+    language: 'tr',
+    tags: [],
     accent: 2,
+  },
+  {
+    id: 'room-play-together',
+    get title() {
+      return translate('voice.samples.gamesTitle');
+    },
+    get topic() {
+      return translate('voice.samples.gamesTopic');
+    },
+    hostName: 'Mert',
+    speakerNames: ['Mert', 'Deniz'],
+    listenerCount: 2,
+    isLive: true,
+    language: 'tr',
+    tags: [],
+    accent: 3,
   },
 ];
 

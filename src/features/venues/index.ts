@@ -1,6 +1,5 @@
 import { withModuleGate, type FeatureModule } from '@/core/modules';
 
-import { VirtualPlacesSection } from './components/VirtualPlacesSection';
 import { manifest } from './manifest';
 import { VenueDetailScreen as VenueDetailScreenBase } from './screens/VenueDetailScreen';
 import { VenueRoomScreen as VenueRoomScreenBase } from './screens/VenueRoomScreen';
@@ -10,7 +9,6 @@ export const venuesModule: FeatureModule = {
   manifest,
   contributions: {
     // Shows between the welcome card and the first content sections of Home.
-    homeSections: [{ id: 'venues.virtual-places', order: 25, component: VirtualPlacesSection }],
   },
 };
 

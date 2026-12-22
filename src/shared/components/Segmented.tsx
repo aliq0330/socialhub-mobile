@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 
-import { liteGlass, useGlass, useTheme, withAlpha } from '@/core/theme';
+import { useTheme } from '@/core/theme';
 
 import { Text } from './Text';
 
@@ -16,17 +16,11 @@ interface SegmentedProps<T extends string> {
   accessibilityLabel?: string;
 }
 
-/** Equal-width choice control: a well with a raised thumb under the selected option. */
+/** Equal-width choice control: a pill-shaped well, the selected option filled lime. */
 export function Segmented<T extends string>({ options, value, onChange, accessibilityLabel }: SegmentedProps<T>) {
-  const { colors, shadow, isDark } = useTheme();
-  const glass = useGlass();
-  const lite = liteGlass(glass.mode, glass.intensity, isDark);
+  const { colors, radius } = useTheme();
   return (
-    <View
-      accessibilityRole="radiogroup"
-      accessibilityLabel={accessibilityLabel}
-      style={{ flexDirection: 'row', padding: 3, borderRadius: 12, backgroundColor: lite ? withAlpha(colors.glassTint, lite.fillAlpha * 0.8) : colors.surfaceSecondary, borderWidth: lite ? 1 : 0, borderColor: lite ? withAlpha(colors.glassEdge, lite.edgeAlpha * 0.6) : 'transparent' }}
-    >
+    <View accessibilityRole="radiogroup" accessibilityLabel={accessibilityLabel} style={{ flexDirection: 'row', gap: 4, padding: 4, borderRadius: radius.buttonSmall, backgroundColor: colors.surface }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -35,12 +29,9 @@ export function Segmented<T extends string>({ options, value, onChange, accessib
             accessibilityRole="radio"
             accessibilityState={{ checked: on, selected: on }}
             onPress={() => onChange(o.value)}
-            style={[
-              { flex: 1, height: 34, borderRadius: 9, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-              on && { backgroundColor: lite ? withAlpha(colors.glassTint, Math.min(0.9, lite.fillAlpha * 2.2)) : colors.surface, ...shadow.thumb },
-            ]}
+            style={{ flex: 1, minHeight: 44, borderRadius: Math.max(2, radius.buttonSmall - 4), alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, backgroundColor: on ? colors.primary : 'transparent' }}
           >
-            <Text variant="caption" numberOfLines={1} style={{ color: on ? colors.text : colors.textSecondary, fontWeight: on ? '700' : '500' }}>
+            <Text variant="captionStrong" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ color: on ? colors.onPrimary : colors.textSecondary, fontSize: 13 }}>
               {o.label}
             </Text>
           </Pressable>

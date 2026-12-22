@@ -35,6 +35,10 @@ export const ROUTES = {
   okey: '/okey',
   okeyTable: '/okey/table',
   gameLeaderboard: '/games/leaderboard',
+  /** The leaderboard opened on one game. */
+  gameLeaderboardFor: (gameId: string) => `/games/leaderboard?game=${encodeURIComponent(gameId)}`,
+  /** One finished game from my history. */
+  gameResult: (sessionId: string) => `/games/result/${encodeURIComponent(sessionId)}`,
   subwayLeaderboard: (mode?: 'solo' | 'race') => `/games/solo/subway-leaderboard${mode ? `?mode=${mode}` : ''}`,
   racingLeaderboard: (key?: { track: string; laps: number; mode: string }, tab?: 'history') =>
     `/games/solo/racing-leaderboard${key ? `?track=${key.track}&laps=${key.laps}&mode=${key.mode}` : tab ? `?tab=${tab}` : ''}`,
@@ -66,9 +70,13 @@ export const ROUTES = {
   communityChannel: (id: string, channelId: string) => `/community/${encodeURIComponent(id)}/channel/${encodeURIComponent(channelId)}`,
   communityJoin: (token: string) => `/community/join/${encodeURIComponent(token)}`,
   voiceRooms: '/voice-rooms',
+  search: '/search',
   settings: '/settings',
   editProfile: '/edit-profile',
   privacy: '/privacy',
+  privacyText: '/privacy-text',
+  features: '/features',
+  deleteAccount: '/delete-account',
   friends: '/friends',
   /** The friends screen opened on its "blocked" tab. */
   friendsBlocked: '/friends?tab=blocked',
@@ -84,6 +92,7 @@ export const ROUTES = {
   venueRoom: (roomId: string) => `/venue-room/${encodeURIComponent(roomId)}`,
   room: (id: string) => `/room/${encodeURIComponent(id)}`,
   // Trust & safety (Phase 9): the person's own tools
+  safety: '/safety',
   safetyReports: '/safety/reports',
   safetyMuted: '/safety/muted',
   safetyStatus: '/safety/status',
@@ -109,5 +118,6 @@ export const ROUTES = {
   worldRooms: (venueId: string) => `/world/rooms/${encodeURIComponent(venueId)}`,
   worldCreate: (venueId: string) => `/world/create/${encodeURIComponent(venueId)}`,
   worldJoin: (roomId: string) => `/world/join/${encodeURIComponent(roomId)}`,
+  worldCode: '/world/code',
   worldRoom: (roomId: string) => `/world/room/${encodeURIComponent(roomId)}`,
 } as const;

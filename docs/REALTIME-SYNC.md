@@ -26,6 +26,8 @@ join time, so a rejoin always outranks the old session.
 
 Drops: malformed, own echo, not in presence ("ghost"), older epoch, repeated/older `seq`, non-finite numbers, out of bounds,
 teleport (> 6 m), faster than 6.7 m/s + 1.2 m slack. Emotes: unknown ids, stale sequence, and > 4 burst / 1 per 1.5 s per sender.
+Emote ids with `kind: 'reaction'` (`eSmile` ... `eThanks`, the Emoji page of the emote wheel) travel in the same packet; they put a picture above the
+head for 3 s and leave the body animation alone. An app without these ids ignores them.
 
 ## Smoothing (`engine/interpolation.ts`)
 

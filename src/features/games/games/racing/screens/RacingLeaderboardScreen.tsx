@@ -1,22 +1,25 @@
+import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { formatDateTime, formatNumber, useT, useTDynamic } from '@/core/i18n';
+import { GameLookHeader } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
-import { Avatar, Card, Chip, ListItem, LoadingState, Notice, Screen, Text } from '@/shared/components';
+import { Avatar, Chip, IconButton, LoadingState, Notice, Screen, Sheet, Text } from '@/shared/components';
+
+import { BoardList, TimesSwitch } from '../../../components/Boards';
 
 import { RACING_LAPS, RACING_MODES, RACING_PERIODS, RACING_TRACK_IDS, racingBoardKey, type RacingBoardKey, type RacingPeriod } from '../room';
 import { useRacingHistory, useRacingLeaderboard } from '../../../hooks/gameQueries';
 import { DRIVER_STATUS_LABEL, personName } from '../../../labels';
+import { formatClock } from '../../../engine/sync';
 import { formatLapTime } from '../engine/best';
 import { gamesService } from '../../../services';
 
 const createStyles = (t: Theme) => ({
-  gap: { gap: t.spacing.lg },
   group: { gap: t.spacing.xs },
   chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.xs },
-  inner: { gap: t.spacing.xs },
   historyRow: { flexDirection: 'row' as const, gap: t.spacing.md, paddingVertical: t.spacing.sm, alignItems: 'flex-start' as const },
   historyBody: { flex: 1, gap: t.spacing.xxs },
 });
@@ -35,10 +38,11 @@ export function RacingLeaderboardScreen({ initial, initialTab }: { initial?: { t
   const me = useCurrentUserId();
   const [tab, setTab] = useState<Tab>(initialTab === 'history' ? 'history' : 'board');
   const [key, setKey] = useState<RacingBoardKey>(() => racingBoardKey(initial ?? {}));
-  const [period, setPeriod] = useState<RacingPeriod>('week');
+  const [period, setPeriod] = useState<RacingPeriod>('all');
+  const [filtering, setFiltering] = useState(false);
 
-  if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
-  if (!me) return <Screen><Notice tone="info" message={t('games.racingRoom.board.signIn')} /></Screen>;
+  if (gamesService.source === 'unavailable') return <Screen><GameLookHeader /><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
+  if (!me) return <Screen><GameLookHeader /><Notice tone="info" message={t('games.racingRoom.board.signIn')} /></Screen>;
 
   const PERIOD_LABEL: Record<RacingPeriod, string> = {
     day: t('games.racingRoom.board.day'),
@@ -46,102 +50,109 @@ export function RacingLeaderboardScreen({ initial, initialTab }: { initial?: { t
     year: t('games.racingRoom.board.year'),
     all: t('games.racingRoom.board.all'),
   };
-  return (
-    <Screen>
-      <View style={styles.gap}>
+  const filters = (
+    <>
+      <View style={styles.group}>
+        <Text variant="captionStrong" tone="secondary">{t('games.racingRoom.board.track')}</Text>
         <View style={styles.chips}>
-          <Chip label={t('games.racingRoom.board.tabBoard')} icon="trophy-outline" selected={tab === 'board'} onPress={() => setTab('board')} />
-          <Chip label={t('games.racingRoom.board.tabHistory')} icon="time-outline" selected={tab === 'history'} onPress={() => setTab('history')} />
+          {RACING_TRACK_IDS.map((id) => (
+            <Chip key={id} label={td(`games.racing.tracks.${id}.name`)} selected={key.track === id} onPress={() => setKey((k) => ({ ...k, track: id }))} />
+          ))}
         </View>
-        {tab === 'board' ? (
-          <>
-            <View style={styles.group}>
-              <Text variant="captionStrong" tone="secondary">{t('games.racingRoom.board.track')}</Text>
-              <View style={styles.chips}>
-                {RACING_TRACK_IDS.map((id) => (
-                  <Chip key={id} label={td(`games.racing.tracks.${id}.name`)} selected={key.track === id} onPress={() => setKey((k) => ({ ...k, track: id }))} />
-                ))}
-              </View>
-            </View>
-            <View style={styles.group}>
-              <Text variant="captionStrong" tone="secondary">{t('games.racingRoom.board.laps')}</Text>
-              <View style={styles.chips}>
-                {RACING_LAPS.map((n) => (
-                  <Chip key={n} label={t('games.racingRoom.board.lapCount', { count: n })} selected={key.laps === n} onPress={() => setKey((k) => ({ ...k, laps: n }))} />
-                ))}
-              </View>
-            </View>
-            <View style={styles.group}>
-              <Text variant="captionStrong" tone="secondary">{t('games.racingRoom.board.mode')}</Text>
-              <View style={styles.chips}>
-                {RACING_MODES.map((m) => (
-                  <Chip key={m} label={td(`games.racing.modes.${m}.name`)} selected={key.mode === m} onPress={() => setKey((k) => ({ ...k, mode: m }))} />
-                ))}
-              </View>
-            </View>
-            <View style={styles.group}>
-              <Text variant="captionStrong" tone="secondary">{t('games.racingRoom.board.period')}</Text>
-              <View style={styles.chips}>{RACING_PERIODS.map((p) => <Chip key={p} label={PERIOD_LABEL[p]} selected={period === p} onPress={() => setPeriod(p)} />)}</View>
-            </View>
-            <Board boardKey={key} period={period} periodLabel={PERIOD_LABEL[period]} />
-          </>
-        ) : (
-          <History />
-        )}
       </View>
+      <View style={styles.group}>
+        <Text variant="captionStrong" tone="secondary">{t('games.racingRoom.board.laps')}</Text>
+        <View style={styles.chips}>
+          {RACING_LAPS.map((n) => (
+            <Chip key={n} label={t('games.racingRoom.board.lapCount', { count: n })} selected={key.laps === n} onPress={() => setKey((k) => ({ ...k, laps: n }))} />
+          ))}
+        </View>
+      </View>
+      <View style={styles.group}>
+        <Text variant="captionStrong" tone="secondary">{t('games.racingRoom.board.mode')}</Text>
+        <View style={styles.chips}>
+          {RACING_MODES.map((m) => (
+            <Chip key={m} label={td(`games.racing.modes.${m}.name`)} selected={key.mode === m} onPress={() => setKey((k) => ({ ...k, mode: m }))} />
+          ))}
+        </View>
+      </View>
+      <View style={styles.group}>
+        <Text variant="captionStrong" tone="secondary">{t('games.racingRoom.board.period')}</Text>
+        <View style={styles.chips}>{RACING_PERIODS.map((p) => <Chip key={p} label={PERIOD_LABEL[p]} selected={period === p} onPress={() => setPeriod(p)} />)}</View>
+      </View>
+    </>
+  );
+  return (
+    <Screen gap={12}>
+      <GameLookHeader />
+      <Stack.Screen options={{ headerRight: () => <IconButton icon="sliders" label={t('games.subway.board.filters')} onPress={() => setFiltering(true)} /> }} />
+      <TimesSwitch game="racing" />
+      {tab === 'board' ? <Board boardKey={key} period={period} /> : <History />}
+      <Sheet visible={filtering} title={t('games.subway.board.filters')} onClose={() => setFiltering(false)}>
+        <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 12, paddingBottom: 8 }}>
+          <View style={styles.chips}>
+            <Chip label={t('games.racingRoom.board.tabBoard')} selected={tab === 'board'} onPress={() => setTab('board')} />
+            <Chip label={t('games.racingRoom.board.tabHistory')} selected={tab === 'history'} onPress={() => setTab('history')} />
+          </View>
+          {tab === 'board' ? <MyRacingLine boardKey={key} period={period} periodLabel={PERIOD_LABEL[period]} /> : null}
+          {tab === 'board' ? filters : null}
+          <Text variant="caption" tone="muted">{t('games.racingRoom.board.rules')}</Text>
+          <Text variant="caption" tone="muted">{t('games.racingRoom.board.resets')}</Text>
+        </ScrollView>
+      </Sheet>
     </Screen>
   );
 }
 
-function Board({ boardKey, period, periodLabel }: { boardKey: RacingBoardKey; period: RacingPeriod; periodLabel: string }) {
+/** Which board is shown and where I stand on it. */
+function MyRacingLine({ boardKey, period, periodLabel }: { boardKey: RacingBoardKey; period: RacingPeriod; periodLabel: string }) {
   const t = useT();
   const td = useTDynamic();
-  const styles = useStyles(createStyles);
+  const board = useRacingLeaderboard(boardKey, period).data;
+  const drift = boardKey.mode === 'drift';
+  return (
+    <>
+      <Text variant="caption" tone="secondary">
+        {t('games.racingRoom.board.heading', {
+          track: td(`games.racing.tracks.${boardKey.track}.name`),
+          laps: t('games.racingRoom.board.lapCount', { count: boardKey.laps }),
+          mode: td(`games.racing.modes.${boardKey.mode}.name`),
+        })}
+        {` · ${periodLabel}`}
+      </Text>
+      {board ? (
+        <Text variant="body" tone="secondary">
+          {board.me
+            ? drift
+              ? t('games.racingRoom.board.mineDrift', { rank: board.me.rank, score: formatNumber(board.me.driftScore), time: formatLapTime(board.me.timeMs) })
+              : t('games.racingRoom.board.mine', { rank: board.me.rank, time: formatLapTime(board.me.timeMs) })
+            : t('games.racingRoom.board.noMine')}
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+function Board({ boardKey, period }: { boardKey: RacingBoardKey; period: RacingPeriod }) {
+  const t = useT();
   const query = useRacingLeaderboard(boardKey, period);
   const board = query.data;
   const drift = boardKey.mode === 'drift';
   return (
     <>
-      <Card>
-        <View style={styles.inner}>
-          <Text variant="subheading">
-            {t('games.racingRoom.board.heading', {
-              track: td(`games.racing.tracks.${boardKey.track}.name`),
-              laps: t('games.racingRoom.board.lapCount', { count: boardKey.laps }),
-              mode: td(`games.racing.modes.${boardKey.mode}.name`),
-            })}
-          </Text>
-          <Text variant="caption" tone="secondary">{periodLabel}</Text>
-          {board ? (
-            <Text variant="body" tone="secondary">
-              {board.me
-                ? drift
-                  ? t('games.racingRoom.board.mineDrift', { rank: board.me.rank, score: formatNumber(board.me.driftScore), time: formatLapTime(board.me.timeMs) })
-                  : t('games.racingRoom.board.mine', { rank: board.me.rank, time: formatLapTime(board.me.timeMs) })
-                : t('games.racingRoom.board.noMine')}
-            </Text>
-          ) : null}
-        </View>
-      </Card>
       {query.isPending ? <LoadingState layout="list" /> : null}
       {query.isError ? <Notice tone="error" message={query.error.message} /> : null}
       {board && board.entries.length === 0 ? <Text variant="body" tone="secondary">{t('games.racingRoom.board.empty')}</Text> : null}
-      <View>
-        {(board?.entries ?? []).map((r) => (
-          <ListItem
-            key={r.userId}
-            title={`${t('games.results.rank', { rank: r.rank })} ${personName(r.user)}${r.isMe ? ` (${t('games.results.you')})` : ''}`}
-            subtitle={
-              drift
-                ? t('games.racingRoom.board.entryDrift', { score: formatNumber(r.driftScore), time: formatLapTime(r.timeMs) })
-                : t('games.racingRoom.board.entryTime', { time: formatLapTime(r.timeMs), lap: formatLapTime(r.bestLapMs) })
-            }
-            leading={<Avatar name={personName(r.user)} uri={r.user?.avatarUrl ?? null} size={40} />}
-          />
-        ))}
-      </View>
-      <Text variant="caption" tone="muted">{t('games.racingRoom.board.rules')}</Text>
-      <Text variant="caption" tone="muted">{t('games.racingRoom.board.resets')}</Text>
+      <BoardList
+        rows={(board?.entries ?? []).map((r) => ({
+          userId: r.userId,
+          rank: r.rank,
+          name: personName(r.user),
+          avatarUrl: r.user?.avatarUrl ?? null,
+          isMe: r.isMe,
+          value: drift ? formatNumber(r.driftScore) : formatClock(r.timeMs / 1000).padStart(5, '0'),
+        }))}
+      />
     </>
   );
 }

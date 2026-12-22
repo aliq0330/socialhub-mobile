@@ -1,88 +1,66 @@
 import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { useGlass, useTheme } from '@/core/theme';
+import { useTheme, withAlpha } from '@/core/theme';
 
-import { GlassSurface } from './GlassSurface';
 import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
 
 interface IconButtonProps {
   icon: IconName;
   label: string;
   onPress?: () => void;
-  /** `ghost` has no border or fill (navigation bars). `solid` is the accent button. `hud` sits on the 3D view. `glass` is a round Liquid Glass button floating over content. */
-  variant?: 'outline' | 'ghost' | 'solid' | 'hud' | 'glass';
+  /**
+   * `outline` (default) is the grey circle, `solid` the lime one, `ghost` has no fill, `glass` floats over pictures,
+   * `hud` sits on the 3D view,
+   * `onPhoto` sits on the black photo viewer in both themes.
+   */
+  variant?: 'outline' | 'ghost' | 'solid' | 'hud' | 'glass' | 'onPhoto';
   size?: number;
-  /** Small brass dot (unread). */
+  /** Small lime dot (unread). */
   dot?: boolean;
+  /** Count bubble (unread messages, people in a room). */
+  count?: number;
   disabled?: boolean;
-  /** `hud` buttons are round by default; the top bar of the 3D room uses rounded squares. */
+  /** Kept for the 3D room's older call sites; every icon button is round now. */
   shape?: 'round' | 'square';
   /** Shows a spinner instead of the icon (and ignores presses). */
   busy?: boolean;
-  /** Icon colour override (a delete button: danger; a send button on brass: the default). */
+  /** Icon colour override (a delete button: danger). */
   color?: string;
 }
 
-/** 44 × 44, radius 14, hairline border. Every icon-only control in the app uses this. */
-export function IconButton({ icon, label, onPress, variant = 'outline', size = 44, dot, disabled, shape, busy, color }: IconButtonProps) {
-  const { colors, radius } = useTheme();
-  const { mode } = useGlass();
-  const bg = variant === 'solid' ? colors.primary : variant === 'outline' ? colors.surface : variant === 'hud' ? colors.hud : 'transparent';
-  const fg = color ?? (variant === 'solid' ? colors.onPrimary : variant === 'hud' ? colors.onHud : colors.text);
-  const glyph = busy ? <ActivityIndicator size="small" color={fg} /> : <Icon name={icon} size={22} color={fg} />;
-  // `outline` and `solid` buttons are glass too (solid = brass glass); `ghost` (bare nav icons) and `hud` (on the 3D view) stay flat on purpose.
-  const asGlass = variant === 'glass' || ((variant === 'outline' || variant === 'solid') && mode !== 'flat');
-  if (asGlass) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        disabled={disabled || busy || !onPress}
-        onPress={onPress}
-        hitSlop={size < 44 ? 6 : 0}
-        style={({ pressed }) => ({ opacity: disabled ? 0.45 : pressed ? 0.8 : 1 })}
-      >
-        <GlassSurface radius={variant === 'glass' || shape === 'round' ? size / 2 : radius.button} floating={variant === 'glass'} interactive tint={variant === 'solid' ? colors.primary : undefined} contentStyle={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-          {glyph}
-          {dot ? <View style={{ position: 'absolute', top: 10, right: 11, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary }} /> : null}
-        </GlassSurface>
-      </Pressable>
-    );
-  }
+/** A round 44 pt button (48 on the 3D view). Every icon-only control in the app uses this. */
+export function IconButton({ icon, label, onPress, variant = 'outline', size, dot, count, disabled, busy, color }: IconButtonProps) {
+  const { colors } = useTheme();
+  const s = size ?? (variant === 'hud' ? 48 : 44);
+  const bg = { outline: colors.surfaceSecondary, ghost: 'transparent', solid: colors.primary, hud: colors.hud, glass: colors.glassBar, onPhoto: withAlpha(colors.onPhoto, 0.14) }[variant];
+  const fg = color ?? (variant === 'solid' ? colors.onPrimary : variant === 'hud' ? colors.onHud : variant === 'onPhoto' ? colors.onPhoto : colors.text);
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled || busy || !onPress}
       onPress={onPress}
-      hitSlop={size < 44 ? 6 : 0}
+      hitSlop={s < 44 ? 6 : 0}
       style={({ pressed }) => ({
-        width: size,
-        height: size,
-        borderRadius: variant === 'hud' && shape !== 'square' ? size / 2 : radius.button,
+        width: s,
+        height: s,
+        borderRadius: s / 2,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: bg,
-        borderWidth: variant === 'outline' || variant === 'hud' ? 1 : 0,
-        borderColor: variant === 'hud' ? colors.hudHair : colors.border,
         opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
       })}
     >
-      {glyph}
-      {dot ? (
-        <View
-          style={{
-            position: 'absolute',
-            top: 10,
-            right: 11,
-            width: 8,
-            height: 8,
-            borderRadius: 4,
-            backgroundColor: colors.primary,
-            borderWidth: 2,
-            borderColor: variant === 'outline' ? colors.surface : colors.background,
-          }}
-        />
+      {busy ? <ActivityIndicator size="small" color={fg} /> : <Icon name={icon} size={20} color={fg} />}
+      {count ? (
+        <View style={{ position: 'absolute', right: -2, top: -2, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary }}>
+          <Text variant="captionStrong" style={{ color: colors.onPrimary, fontSize: 11, lineHeight: 14, fontWeight: '800' }}>
+            {count > 99 ? '99+' : count}
+          </Text>
+        </View>
+      ) : dot ? (
+        <View style={{ position: 'absolute', top: 10, right: 11, width: 8, height: 8, borderRadius: 4, backgroundColor: colors.primary }} />
       ) : null}
     </Pressable>
   );

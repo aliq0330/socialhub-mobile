@@ -1,4 +1,8 @@
+import { withGameLook } from '@/core/theme';
+
 import { memoryClient } from './memory/client';
+import { nightfallLook } from './nightfall/look';
+import { NightfallScreen as NightfallScreenBase } from './nightfall/screens/NightfallScreen';
 import { racingClient } from './racing/client';
 import { subwayClient } from './subway/client';
 import { triviaClient } from './trivia/client';
@@ -19,4 +23,9 @@ export { racingClient, subwayClient };
  * NIGHTFALL is not a platform room game: it plays on its own real-time game server (docs/NIGHTFALL-SERVER.md) and brings its own
  * route (/games/solo/nightfall), so it has no definition or room view; only its screen is listed here for the module entry.
  */
-export { NightfallScreen } from './nightfall/screens/NightfallScreen';
+export const NightfallScreen = withGameLook(nightfallLook, NightfallScreenBase);
+
+/** What the platform's home and "play on your phone" pages say about the games that run on the phone. */
+export { DEFAULT_TEAM_SIZE } from './nightfall/engine/protocol';
+export { TRACKS as RACING_TRACKS } from './racing/engine/tracks';
+export { useSubwayBest } from './subway/store';
