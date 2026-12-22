@@ -2,10 +2,14 @@ import type { RefereeGame } from '../referee/types.ts';
 
 import { battleshipEngine } from './battleship/engine/engine.ts';
 import { categoriesEngine } from './categories/engine/engine.ts';
+import { chessEngine } from './chess/engine/engine.ts';
+import { backgammonEngine } from './backgammon/engine/engine.ts';
+import { pistiEngine } from './pisti/engine/engine.ts';
+import { batakEngine } from './batak/engine/engine.ts';
 import { ludoEngine } from './ludo/engine/engine.ts';
 
 /** The ONE list of games judged by the referee (docs/GAME-REFEREE.md). Pure: the Edge Function bundle, the local matches and the tests load it. */
-export const REFEREE_GAMES: readonly RefereeGame[] = [battleshipEngine, ludoEngine, categoriesEngine] as readonly RefereeGame[];
+export const REFEREE_GAMES: readonly RefereeGame[] = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine] as readonly RefereeGame[];
 
 const BY_ID = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
 

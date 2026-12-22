@@ -15,3 +15,12 @@
 
 Music and effects are made by `tools/games/music.py` and `effects.py` (numpy + ffmpeg), pictures by `tools/games/build_textures.py`; sources and licences:
 `assets/games/THIRD_PARTY.md`.
+
+## Card games and tables (`kit/cards/`, `kit/stage/table.ts`)
+- `cards.ts` numbers the pack (suit * 13 + rank). `CardFace` / `CardBack` draw every card as SVG (three faces, four-colour deck, three backs); no picture files.
+- `CardLayer` holds all cards of the table in one layer: a sprite keeps its `key`, so a card that gets a new place travels there. Cards of the hand can be tapped or thrown (pan).
+  `useThrown` takes a played card out of the hand at once and puts it back when the referee refuses it.
+- What the table shows while events are played is a pure reducer next to the game (`games/<id>/view/shown.ts`), tested to end at the referee's table.
+- `Chair` is a person or a computer (`cpu:n`, no person) at the table. Empty chairs are played by the referee through short deadlines.
+- `createTable` is the wooden or velvet table under every 3D board. Stage gestures listen at the same time (`useSimultaneousGestures`): a tap that waits for the pinch never fires.
+

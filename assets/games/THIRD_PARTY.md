@@ -7,6 +7,7 @@
 | `textures/darkwood*.jpg` | Dark wood (colour, normal) | Poly Haven `dark_wood`, https://polyhaven.com/a/dark_wood | CC0 1.0 |
 | `textures/velvet*.jpg` | Velvet (colour, normal) | Poly Haven `velour_velvet`, https://polyhaven.com/a/velour_velvet | CC0 1.0 |
 | `textures/oak*.jpg` | Wooden table (colour, normal) | Poly Haven `wood_table_001`, https://polyhaven.com/a/wood_table_001 | CC0 1.0 |
+| `chess/chess.glb`, `chess/*.jpg` | Chess set: six pieces, marble board (mesh, colour, normal) | Poly Haven `chess_set`, https://polyhaven.com/a/chess_set, made smaller by `tools/games/build_chess.py` | CC0 1.0 |
 
-The pictures are made smaller by `tools/games/build_textures.py`. Dice, pawns and boards of the 3D games are modelled in code.
+The pictures are made smaller by `tools/games/build_textures.py`. Dice, pawns, checkers and the other boards of the 3D games are modelled in code; playing cards are drawn in code.
 CC0 asks for no credit; the sources are written down so that every file can be traced (RULES.md M, J.13).

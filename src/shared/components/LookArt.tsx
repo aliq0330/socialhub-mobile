@@ -27,6 +27,9 @@ const fine: string[] = [];
 for (let r = 0; r < 2; r += 1) for (let i = r % 2; i < 66; i += 2) fine.push(`M${i * 7 - 30} ${186 + r * 7}h7v7h-7Z`);
 const FINE_CHECKS = fine.join('');
 
+/** A horse's head in a 45 x 45 field, drawn for this project. */
+const KNIGHT = 'M14 34C13.6 26.4 18 23.6 21.4 19.4C18.6 20.6 16.4 22.6 13.4 22.4C11 22.2 10 20 11.2 18C13.4 14.8 16 13.4 17 9.2L17.6 5L21 8.2C29.2 9 34.6 16.6 34.4 26V34ZM11 36H36V41H11Z';
+
 /** Under a title, a room code or a podium: the same motif kept faint, or pushed to the bottom edge, so nothing crosses the words. */
 function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
   const c = look.colors;
@@ -50,6 +53,10 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
           <Path d={FINE_CHECKS} fill={c.onHeader} />
         </>
       );
+    case 'points':
+    case 'pile':
+    case 'knight':
+    case 'spade':
     case 'notebook':
     case 'cross':
     case 'fleet':
@@ -167,6 +174,50 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           <Rect x={-26} y={-26} width={52} height={52} rx={12} fill={c.accent} />
           <Circle cx={-11} cy={-11} r={5} fill={c.onHeader} /><Circle cx={0} cy={0} r={5} fill={c.onHeader} /><Circle cx={11} cy={11} r={5} fill={c.onHeader} />
         </G>
+      );
+    case 'knight':
+      return (
+        <>
+          <G transform="translate(196 -30) skewY(12)" opacity={0.32}>
+            {Array.from({ length: 28 }, (_, i) => ((Math.floor(i / 5) + i) % 2 === 0 ? <Rect key={i} x={(i % 5) * 52} y={Math.floor(i / 5) * 52} width={52} height={52} fill={c.accent} /> : null))}
+          </G>
+          <G transform="translate(262 18) scale(3.6)">
+            <Path d={KNIGHT} fill={c.onHeader} />
+            <Circle cx={18.4} cy={15.4} r={1.3} fill={c.header} />
+          </G>
+        </>
+      );
+    case 'points':
+      return (
+        <>
+          {Array.from({ length: 8 }, (_, i) => <Path key={i} d={`M${190 + i * 27} 0h27l-13.5 104Z`} fill={i % 2 ? c.accent : c.onHeaderDim} opacity={i % 2 ? 0.85 : 0.5} />)}
+          {Array.from({ length: 8 }, (_, i) => <Path key={i} d={`M${190 + i * 27} 200h27l-13.5 -60Z`} fill={i % 2 ? c.onHeaderDim : c.accent} opacity={i % 2 ? 0.5 : 0.85} />)}
+          {[[284.5, 16, 0], [284.5, 43, 0], [284.5, 70, 0], [338.5, 16, 1], [338.5, 43, 1]].map(([x, y, w]) => (
+            <G key={`${x}${y}`}><Circle cx={x} cy={y} r={13} fill={w ? c.onHeader : c.ground} /><Circle cx={x} cy={y} r={8} fill="none" stroke={w ? c.onHeaderDim : c.accent} strokeWidth={2} /></G>
+          ))}
+        </>
+      );
+    case 'pile':
+      return (
+        <>
+          <G opacity={0.3}>{Array.from({ length: 14 }, (_, i) => <Path key={i} d="M300 96L720 70V122Z" fill={c.warning} transform={`rotate(${i * 25.7} 300 96)`} />)}</G>
+          {[[-24, c.info], [-6, c.warning], [13, c.onHeader]].map(([turn, ink]) => (
+            <G key={String(turn)} transform={`translate(300 98) rotate(${turn})`}>
+              <Rect x={-36} y={-52} width={72} height={104} rx={9} fill={String(ink)} stroke={c.ground} strokeWidth={5} />
+            </G>
+          ))}
+          <G transform="translate(300 98) rotate(13)"><Path d="M0 24C-26 4 -22 -18 -10 -18C-4 -18 0 -12 0 -8C0 -12 4 -18 10 -18C22 -18 26 4 0 24Z" fill={c.accent} stroke={c.ground} strokeWidth={4} /></G>
+        </>
+      );
+    case 'spade':
+      return (
+        <>
+          <G stroke={c.accent} strokeWidth={2} fill="none" opacity={0.5}>
+            {Array.from({ length: 13 }, (_, i) => <Path key={i} d="M300 210V-60" transform={`rotate(${(i - 6) * 13} 300 210)`} />)}
+            <Circle cx={300} cy={210} r={60} /><Circle cx={300} cy={210} r={190} />
+          </G>
+          <Path d="M300 34C322 66 354 80 354 108C354 130 326 138 309 122C310 138 316 148 326 156H274C284 148 290 138 291 122C274 138 246 130 246 108C246 80 278 66 300 34Z" fill={c.ground} stroke={c.accent} strokeWidth={4} />
+        </>
       );
     case 'notebook':
       return (

@@ -2,6 +2,10 @@ import type { GameDefinition } from '../engine/definition.ts';
 
 import { battleshipDefinition } from './battleship/definition.ts';
 import { categoriesDefinition } from './categories/definition.ts';
+import { chessDefinition } from './chess/definition.ts';
+import { backgammonDefinition } from './backgammon/definition.ts';
+import { pistiDefinition } from './pisti/definition.ts';
+import { batakDefinition } from './batak/definition.ts';
 import { ludoDefinition } from './ludo/definition.ts';
 import { memoryDefinition } from './memory/definition.ts';
 import { racingDefinition } from './racing/definition.ts';
@@ -23,4 +27,8 @@ export const GAME_DEFINITIONS: readonly GameDefinition[] = [
   battleshipDefinition,
   ludoDefinition,
   categoriesDefinition,
+  chessDefinition,
+  backgammonDefinition,
+  pistiDefinition,
+  batakDefinition,
 ];

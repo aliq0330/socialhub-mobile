@@ -2,6 +2,10 @@ import { withGameLook } from '@/core/theme';
 
 import { battleshipClient } from './battleship/client';
 import { categoriesClient } from './categories/client';
+import { chessClient } from './chess/client';
+import { backgammonClient } from './backgammon/client';
+import { pistiClient } from './pisti/client';
+import { batakClient } from './batak/client';
 import { ludoClient } from './ludo/client';
 import { memoryClient } from './memory/client';
 import { nightfallLook } from './nightfall/look';
@@ -17,7 +21,8 @@ import { wordChainClient } from './word_chain/client';
  * (`games/definitions.ts`) by id, and the module's public entry (`../index.ts`) gates and exports the screens a game declares.
  * Nothing else in the platform imports a game's folder.
  */
-export const GAME_CLIENTS: readonly GameClient[] = [triviaClient, wordChainClient, memoryClient, subwayClient, racingClient, battleshipClient, ludoClient, categoriesClient];
+export const GAME_CLIENTS: readonly GameClient[] = [triviaClient, wordChainClient, memoryClient, subwayClient, racingClient, battleshipClient, ludoClient, categoriesClient,
+  chessClient, backgammonClient, pistiClient, batakClient];
 
 /** The typed clients of the two games that bring their own routes (their `screens` keep their real prop types). */
 export { racingClient, subwayClient };

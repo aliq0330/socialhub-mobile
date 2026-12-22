@@ -62,7 +62,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
-- **13 yeni oyun (2026-12-22, bölüm 10cp):** 1. dalga (3 oyun) bitti; 10 oyun sırada.
+- **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) ve 2. dalga (Satranç, Tavla, Pişti, Batak) bitti; 6 oyun sırada.
 - **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Okey 3D masa (2026-12-21, bölüm 10ca):** v1 uygulamada (PR #125, #126, #127 birleşti), varsayılan 3D, masa menüsünden 2D'ye geçilir; sandalye yok; 2D -> 3D geçiş animasyonu, taş hareketleri (3D-3), rakip perlerine yakından bakma, kahvehane arka planı ve masanın üstünde açılan skor tablosu eklendi. Telefonda denenmedi. Açık: telefonda deneme, işlek nabzı / çekme yeri yanıp sönmesi, avatarlar (RULES M; sahibin açık isteği gerekir).
 - **Uygulama geneli yeniden tasarım (2026-12-17, bölüm 10bj + 10bk):** mockup'a göre tüm ekranlar ve paylaşılan bileşenler yazıldı (`UI_ONLY`, masaüstü Chromium'da görüldü, **telefonda denenmedi**); dalda, PR açılmadı. Açık: telefon denemesi, mockup farkları listesi (10bk), demo kipinde görülemeyen ekranlar.
@@ -1294,12 +1294,23 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefonda hiç açılmadı (3D hız, ses, titreşim), canlı sunucuda iki gerçek oyuncuyla maç.
 - **Sırada:** 2. dalga Tavla (3D), Pişti/Batak, Satranç (3D); 3. dalga Vampir Köylü, Çiz ve Tahmin Et; 4. dalga Bilardo, Mini Golf, Basket Atışı; 5. dalga Hava Hokeyi, Kafa Topu (kendi sunucusu).
 
+## 10cq. 13 yeni oyun, 2. dalga: Satranç (3D), Tavla (3D), Pişti, Batak (2026-12-22, dal `claude/upbeat-euler-1n7qsm`, aynı istek ve birleştirme onayı: 10cp)
+- 1. dalga PR [#144](https://github.com/aliq0330/socialhub-mobile/pull/144) ile `MERGED`; main'de CI, Web ve Deploy başarılı.
+- **Satranç:** tam kurallar (rok, geçerken alma, terfi, pat, üç tekrar, 50 hamle, yetersiz taş), kişi başı saat + ek süre, beraberlik önerisi, pes etme. Poly Haven `chess_set` (CC0) taşları; 3D, 3D üstten ve düz 2D tahta; 3 tahta, 3 taş takımı.
+- **Tavla:** kod ile modellenmiş tahta, pullar, zarlar; hamle geri alınabilir ve bütün tur birden gönderilir; mars, isteğe bağlı katlama küpü.
+- **Pişti / Batak:** kodla çizilmiş kartlar, eşli oyun; Batak'ta boş sandalyelere bilgisayar oturur.
+- **Düzeltme (1. dalgayı da kapsar):** 3D sahnelerde tek dokunuş algılanmıyordu (yalnız sürükleme ve düğmeler çalışıyordu); Kızma Birader'de tepsiye dokunma şimdi çalışıyor.
+- Migration `20261228000000_games_wave2.sql` (rollback'iyle).
+- **Doğrulama:** `tsc` temiz; `npm test` 1804/1804; ESLint 0 hata; `check-migrations` geçti; `local_referee.sh`: yedi oyun + platform 255 kontrol, 0 hata. Masaüstü Chromium'da (dokunmatik taklidi) dört oyun bilgisayara karşı oynandı, konsol hatası yok.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefonda hiç açılmadı (3D hız, ses, titreşim), canlı sunucuda iki gerçek oyuncuyla maç.
+- **Sırada:** 3. dalga Vampir Köylü, Çiz ve Tahmin Et; 4. dalga Bilardo, Mini Golf, Basket Atışı; 5. dalga Hava Hokeyi, Kafa Topu.
+
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-22 (kırkıncı kayıt)
-- **Görev:** 13 yeni oyunun ilk dalgası (bölüm 10cp).
-- **Önemli dosyalar:** `src/features/games/{referee,kit,solo}/`, `games/{battleship,ludo,categories}/`, `supabase/functions/game-referee/`, `tools/games/`, `docs/GAME-REFEREE.md`, `docs/GAME-KIT.md`.
+- **Tarih:** 2026-12-22 (kırk birinci kayıt)
+- **Görev:** 13 yeni oyunun ikinci dalgası (bölüm 10cq).
+- **Önemli dosyalar:** `src/features/games/{referee,kit,solo}/`, `games/{chess,backgammon,pisti,batak}/`, `supabase/functions/game-referee/`, `tools/games/`, `docs/GAME-REFEREE.md`, `docs/GAME-KIT.md`.
 - **Son durum:** testler geçti; sahibin birleştirme onayı var; **telefonda denenmedi.**
-- **Açık:** 2.-5. dalgalar (10 oyun).
+- **Açık:** 3.-5. dalgalar (6 oyun).
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (otuz dokuzuncu kayıt)

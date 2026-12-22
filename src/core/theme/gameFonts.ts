@@ -11,5 +11,9 @@ export const GAME_FONTS: Readonly<Record<LookFont, number>> = {
   RussoOne_400Regular: require('../../../assets/fonts/games/RussoOne_400Regular.ttf') as number,
   Baloo2_800ExtraBold: require('../../../assets/fonts/games/Baloo2_800ExtraBold.ttf') as number,
   Kalam_700Bold: require('../../../assets/fonts/games/Kalam_700Bold.ttf') as number,
+  PlayfairDisplay_800ExtraBold: require('../../../assets/fonts/games/PlayfairDisplay_800ExtraBold.ttf') as number,
+  ElMessiri_700Bold: require('../../../assets/fonts/games/ElMessiri_700Bold.ttf') as number,
+  Bangers_400Regular: require('../../../assets/fonts/games/Bangers_400Regular.ttf') as number,
+  Limelight_400Regular: require('../../../assets/fonts/games/Limelight_400Regular.ttf') as number,
   SairaStencilOne_400Regular: require('../../../assets/fonts/games/SairaStencilOne_400Regular.ttf') as number,
 };
