@@ -1381,7 +1381,22 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`; arena yalnız bu makinede gerçek WebSocket'lerle denendi. **Doğrulanmadı:** telefon (kare hızı, dokunuş hissi, yan ekran), canlı sunucuda iki gerçek oyuncu, gerçek gecikme.
 - **Bilinen sınır:** Render ücretsiz planı 15 dakika boş kalınca uyur (ilk maçta bir dakikaya kadar bekleme) ve küçüktür: aynı anda en çok 16 maç. Sunucu maç sırasında yeniden başlarsa o maç 0-0'dan başlar.
 
+## 10cx. İlk Android APK (2026-12-22, dal `claude/determined-mayer-6szzhi`, sahibin isteği: "Uygulamayı bana apk olarak verebilir misin arkadaşlarıma denetcem")
+- `eas.json` `preview` profili APK üretiyor (yalnız `arm64-v8a` + `armeabi-v7a`); `expo-updates` artık normal bağımlılık, kurulu APK'lar `preview` güncellemelerini kendisi alır. Expo hesabında imza anahtarı ve `preview` kanalı oluşturuldu.
+- 1. derleme (`3ebc0e44-…`) **başarısız**: `locales/*.json` içindeki iOS metinleri Android'e sızıyordu, `lintVitalRelease` reddetti. Metinler `ios` altına alındı, `nativeLocales.test.ts` eklendi. 2. derleme (`3ddd9ea8-19d6-468a-8673-8b9d5e43ecca`) **başarılı**: 175 MB, Android 7.0+, sürüm 0.1.0, dosya 2027-01-05'te silinir.
+- **Doğrulama:** `tsc` temiz; `npm test` 1915/1915; lint 0 hata; APK indirildi, imzası geçerli, içinde paket, production Supabase adresi ve `preview` kanalı var. `expo-doctor` 19/20 (dört Expo/RN paketinin yeni sürümü var).
+- **Doğrulanmadı:** APK hiçbir telefonda ya da emülatörde açılmadı; güncellemenin kurulu APK'ya indiği görülmedi.
+- **Bilinen risk:** kayıtta e-posta onayı açık (canlı `auth/v1/settings`), `docs/SUPABASE-SETUP.md`'ye göre Supabase'in kendi gönderimi saatte yaklaşık 2 e-posta: aynı anda kaydolan arkadaşlara onay e-postası gitmeyebilir. Özel SMTP ayarlı mı, bilinmiyor (yetki yok).
+- Yeni kural: `RULES.md` F.6; rehber `docs/ANDROID-APK.md`.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (kırk sekizinci kayıt)
+- **Görev:** Arkadaşların denemesi için ilk Android APK (bölüm 10cx).
+- **Önemli dosyalar:** `eas.json`, `package.json`, `locales/*.json`, `src/core/__tests__/nativeLocales.test.ts`, `docs/ANDROID-APK.md`, `RULES.md` F.6.
+- **Son durum:** APK derlendi ve dosya olarak doğrulandı; PR açık, birleştirilmedi; **telefonda denenmedi.**
+- **Açık:** APK'nın bir Android telefonda açılması; e-posta onayı sınırı için sahibin kararı.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (kırk yedinci kayıt)
 - **Görev:** 13 yeni oyunun beşinci ve son dalgası (bölüm 10cw).
 - **Önemli dosyalar:** `src/features/games/games/{hockey,headball}/`, `src/features/games/kit/arena/`, `server/nightfall/src/arena.ts`, `supabase/functions/game-referee/`, `supabase/migrations/20261231000000_games_wave5.sql`, `docs/ARENA.md`.
