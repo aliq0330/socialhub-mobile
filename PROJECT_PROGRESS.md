@@ -1244,10 +1244,27 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
   - Uygulama için notlar: mesajlar odada zaten gönderen kimliğiyle geliyor (`useRoomChat`), veritabanı değişikliği beklenmiyor (**doğrulanmadı**); baş üstü simge yeni; 3D görünümde dokunma `tagAt` yolundan (C.8); tek emoji testi için `\p{Extended_Pictographic}` ifadesinin Hermes'te çalıştığı **doğrulanmalı**; yatay için `expo-screen-orientation` (Okey ve Yarış kullanıyor), varsayılan dikey kalır.
   - Doğrulandı: panolar yerel Chromium önizlemesinde; tek emoji kuralı ve 8 dilim Node'da. Telefonda, gerçek klavye ve çentikle **denenmedi** (güvenli alan payları tahmini).
 
+## 10cl. 3D oda ifade çarkı uygulandı (2026-12-22, dal `claude/friendly-maxwell-7flywk`, sahibin isteği ve birleştirme onayı: "Sadece emoji seçim çarkını merge et")
+- **Durum:** `UI_ONLY` (web derlemesinde, demo odasında denendi). Veritabanı göçü yok. **Telefonda görülmedi**; iki gerçek kullanıcıyla canlı denenmedi.
+- **Ne var:** odadaki ifade düğmesinin açtığı liste yerine 8 dilimli çark, iki sayfa. **Emoji** (yeni): Gülümse, Kahkaha, Beğen, Kalp, Güç, Üzgün, Alkış, Teşekkür; gönderenin baş üstünde 3 sn görünen resim, beden hareketini kesmez, yürürken silinmez. **Hareket:** El salla, Alkış, Dans, Selam ver, Ağla, El belde, Sevinç, Kutla. Kullanım: düğmeye dokun (çark açık kalır) ya da basılı tutup dilime kaydır ve bırak; ortaya dokunmak kapatır. Resimler uygulamaya özel çizimdir (`components/EmoteArt.tsx`), renkleri temada (`reactionArt`).
+- **Değişen:** `Büyü` ve ayrı `Kalp` hareketinin çarkta dilimi yok (ikisi de Kutla ile aynı beden hareketini oynatıyordu); eski sürümden gelirlerse yine oynar. Kalp artık Emoji sayfasında resimdir. Eski `EmoteMenu` silindi.
+- **Kapsam dışı (onay yok):** düğme yerleşimi (RULES.md C.9 "H" aynen duruyor), yatay mod, sohbet mesajının baş üstü simgesi (10ck).
+- **Eski sürüm:** bu güncellemeyi almamış bir uygulama yeni emoji kimliklerini yok sayar.
+- **Denerken bulunup düzeltilen kusur:** kaydırıp bırakınca düğmenin dokunuş olayı da çalışıp çarkı geri açıyordu.
+- **Kontrol (masaüstü Chromium, web derlemesi, 390x844, demo Gece Kulübü, fare ile):** açma, ortadan kapatma, düğmeden kaydır-bırak, dışarıda bırakıp vazgeçme, dilime dokunma, Hareket sayfasında kaydırma, baş üstü resmi; konsol hatası yok. İki oyuncu arasında resmin görünmesi bellek içi (loopback) testle.
+- **Test:** `npx tsc --noEmit` temiz; `npm test` 1644/1644; `npm run lint` 0 hata. Çeviri testinin "iki dilde aynı olan sözcükler" listesine `emoji` eklendi.
+- **Doğrulanmadı:** telefonda dokunma hissi, joystick tutarken çarkı kullanma, VoiceOver.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (otuz altıncı kayıt)
+- **Görev:** 3D odalarda ifade çarkının uygulanması ve birleştirilmesi (bölüm 10cl).
+- **Son durum:** uygulandı, PR açılıyor (sahibin birleştirme onayı var). Telefonda görülmedi.
+- **Açık:** sahibin Expo Go'da çarkı denemesi; yerleşim, yatay mod ve sohbet simgesi için karar (10ck).
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (otuz beşinci kayıt)
 - **Görev:** Her bedene 4 yeni yüz modeli (bölüm 10cj).
-- **Son durum:** PR_LINE
+- **Son durum:** PR #137 `main`'e birleştirildi (`81504d8`).
 - **Açık:** sahibin Expo Go'da bakması; kalabalık odada kare hızı ölçülmedi.
 
 **Önceki güncelleme (korunuyor):**

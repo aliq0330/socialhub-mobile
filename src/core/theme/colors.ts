@@ -117,11 +117,14 @@ export interface ColorPalette {
   glassEdge: string;
   /** Switch knob when on (on the accent); off uses `textSecondary`. */
   knob: string;
+  /** The drawn faces and hands of the 3D room's emote wheel (the same in both themes: it is picture content). */
+  reactionArt: { face: string; ink: string; tear: string; heart: string };
 }
 
 const ACCENTS = ['#5B3FD6', '#0E6E8C', '#8A2F6B', '#6B4A0E', '#2F6B4A', '#8C3A2A'] as const;
 const COVERS = { okey: '#1E5B45', trivia: '#5B3FD6', words: '#8A2F6B', memory: '#0E5C76', subway: '#7A3D12', racing: '#2B3A9E', nightfall: '#5A1F1F', coin: '#6B4A0E', daily: '#2F6B4A', locked: '#3A3A52' };
 const OKEY_TILE = { face: '#FBF7EC', edge: '#CFC6AE', red: '#B4232E', blue: '#14304F' };
+const REACTION_ART = { face: '#E2BC5C', ink: '#2A2013', tear: '#3E8BD8', heart: '#C0302B' };
 const PHOTO = { photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF', neutralAccent: '#3A3A52' };
 
 const CREATOR_DARK: CreatorColors = {
@@ -221,6 +224,7 @@ export const darkColors: ColorPalette = {
   accents: ACCENTS,
   covers: COVERS,
   okeyTile: OKEY_TILE,
+  reactionArt: REACTION_ART,
   ...PHOTO,
 };
 
@@ -276,5 +280,6 @@ export const lightColors: ColorPalette = {
   accents: ACCENTS,
   covers: COVERS,
   okeyTile: OKEY_TILE,
+  reactionArt: REACTION_ART,
   ...PHOTO,
 };

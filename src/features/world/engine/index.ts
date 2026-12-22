@@ -8,6 +8,7 @@ export * from './sync.ts';
 export * from './connection.ts';
 export * from './interactions.ts';
 export * from './animation.ts';
+export * from './emoteWheel.ts';
 export * from './ports.ts';
 export * from './roomManager.ts';
 export * from './playerManager.ts';

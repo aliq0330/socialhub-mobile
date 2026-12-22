@@ -50,8 +50,12 @@ export default {
     messagesMust1500Characters: 'Mesajlar 1-500 karakter olmalı.',
     moderationAvailableDemo: 'Moderasyon demoda kullanılamıyor.',
   },
-  emoteMenu: {
-    title: 'İfadeler',
+  emoteWheel: {
+    close: 'Kapat',
+    closeWheel: 'İfade çarkını kapat',
+    emojiTab: 'Emoji',
+    movesTab: 'Hareket',
+    release: 'Bırak: gönder',
   },
   errors: {
     allowedJoinRoom: 'Bu odaya katılma izniniz yok.',
@@ -198,6 +202,16 @@ export default {
     removeRoom: 'Odadan çıkar',
     sendPrivateMessage: 'Özel mesaj gönder',
     viewProfile: 'Profili görüntüle',
+  },
+  reactions: {
+    smile: 'Gülümse',
+    laugh: 'Kahkaha',
+    like: 'Beğen',
+    heart: 'Kalp',
+    strong: 'Güç',
+    sad: 'Üzgün',
+    clap: 'Alkış',
+    thanks: 'Teşekkür',
   },
   roomListItem: {
   },

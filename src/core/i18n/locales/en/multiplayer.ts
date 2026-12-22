@@ -50,8 +50,12 @@ export default {
     messagesMust1500Characters: 'Messages must be 1-500 characters.',
     moderationAvailableDemo: 'Moderation is not available in the demo.',
   },
-  emoteMenu: {
-    title: 'Emotes',
+  emoteWheel: {
+    close: 'Close',
+    closeWheel: 'Close the emote wheel',
+    emojiTab: 'Emoji',
+    movesTab: 'Moves',
+    release: 'Release to send',
   },
   errors: {
     allowedJoinRoom: 'You are not allowed to join this room.',
@@ -198,6 +202,16 @@ export default {
     removeRoom: 'Remove from room',
     sendPrivateMessage: 'Send a private message',
     viewProfile: 'View profile',
+  },
+  reactions: {
+    smile: 'Smile',
+    laugh: 'Haha',
+    like: 'Like',
+    heart: 'Heart',
+    strong: 'Strong',
+    sad: 'Sad',
+    clap: 'Applause',
+    thanks: 'Thanks',
   },
   roomListItem: {
   },

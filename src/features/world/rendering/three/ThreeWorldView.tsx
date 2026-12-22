@@ -8,6 +8,7 @@ import { useTheme } from '@/core/theme';
 import { Button, Text } from '@/shared/components';
 
 import type { AvatarCreatorConfig } from '../../../avatar/public.ts';
+import { ReactionArt } from '../../components/EmoteArt';
 import type { WorldRendererProps } from '../rendererRegistry';
 
 import { buildScene, cutAwayWalls, type BuiltScene } from './buildScene';
@@ -64,6 +65,8 @@ interface Label {
   y: number;
   name: string;
   emoji: string;
+  /** Reaction from the emote wheel, shown above the name. */
+  reaction: string | null;
   self: boolean;
 }
 
@@ -419,10 +422,11 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
               y: (-tmp.y * 0.5 + 0.5) * p.height,
               name: pl.info.displayName,
               emoji: EMOTE_ICON[pl.animation] ?? '',
+              reaction: pl.reaction ?? null,
               self: pl.isSelf,
             });
           }
-          const sig = next.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.emoji}`).join('|');
+          const sig = next.map((l) => `${l.id}:${Math.round(l.x / 2)}:${Math.round(l.y / 2)}:${l.emoji}:${l.reaction ?? ''}`).join('|');
           if (sig !== signature) {
             signature = sig;
             setLabels(next);
@@ -556,6 +560,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           </Text>
         </View>
       ))}
+      {labels.map((l) =>
+        l.reaction ? (
+          <View key={`${l.id}-reaction`} pointerEvents="none" style={[styles.reaction, { left: l.x - 23, top: l.y - 72, backgroundColor: colors.onPhoto }]}>
+            <ReactionArt id={l.reaction} size={36} />
+          </View>
+        ) : null,
+      )}
       {signs.map((l) => (
         <View key={l.id} pointerEvents="none" style={[styles.sign, { left: l.x - 70, top: l.y - 12 }]}>
           <Text variant="caption" style={styles.signText} numberOfLines={1}>
@@ -585,6 +596,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
 const styles = StyleSheet.create({
   tag: { position: 'absolute', width: 120, alignItems: 'center', justifyContent: 'center', borderRadius: 10, paddingVertical: 2, paddingHorizontal: 6 },
   tagText: { color: '#FFFFFF' },
+  reaction: { position: 'absolute', width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   sign: { position: 'absolute', width: 140, alignItems: 'center' },
   signText: { color: '#5A3D2B', backgroundColor: 'rgba(247,241,230,0.92)', borderColor: '#D9B25F', borderWidth: 1, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
   perf: { position: 'absolute', left: 8, top: 150, gap: 2, padding: 6, borderRadius: 8, backgroundColor: 'rgba(0,0,0,0.6)' },
