@@ -90,7 +90,7 @@ function RootStack() {
           <Stack.Screen name="events/[id]/people" options={{ title: t('events.people.title') }} />
           <Stack.Screen name="rewards/index" options={{ headerShown: false }} />
           <Stack.Screen name="rewards/game/[gameId]" options={{ title: t('rewards.career.screenTitle') }} />
-          <Stack.Screen name="rewards/items/[scope]" options={{ title: t('rewards.economy.itemsScreenTitle') }} />
+          <Stack.Screen name="rewards/items/[scope]" options={{ title: t('rewards.center.store') }} />
           <Stack.Screen name="rewards/leaderboard" options={{ title: t('rewards.leaderboard.title') }} />
           <Stack.Screen name="rewards/wallet" options={{ title: t('rewards.wallet.title') }} />
           <Stack.Screen name="rewards/gifts" options={{ title: t('rewards.gifts.title') }} />

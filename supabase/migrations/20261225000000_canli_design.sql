@@ -1034,3 +1034,39 @@ begin
   end if;
 end $$;
 grant insert (city), update (city) on public.profiles to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- Rewards: the wallet names who a gift went to, and a received gift can be accepted one at a time.
+-- ---------------------------------------------------------------------------
+create or replace function public.wallet_history(lim integer default 30, before bigint default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := public._game_me();
+  n  int := greatest(1, least(coalesce(lim, 30), 100));
+  rows jsonb;
+  w public.wallets;
+begin
+  select * into w from public.wallets where user_id = me;
+  select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'amount', t.amount, 'balance_after', t.balance_after, 'type', t.type,
+                                               'game_id', t.source_game_id,
+                                               'detail', case when t.type = 'gift' and t.detail ? 'to' then
+                                                 t.detail || jsonb_build_object('to_name', (select coalesce(p.display_name, p.username) from public.profiles p where p.id = (t.detail->>'to')::uuid))
+                                                 else t.detail end, 'created_at', t.created_at) order by t.id desc), '[]'::jsonb)
+    into rows
+  from (select * from public.wallet_transactions x where x.user_id = me and (before is null or x.id < before) order by x.id desc limit n) t;
+  return jsonb_build_object('balance', coalesce(w.balance, 0), 'total_earned', coalesce(w.total_earned, 0), 'total_spent', coalesce(w.total_spent, 0),
+                            'entries', rows,
+                            'next_before', case when jsonb_array_length(rows) = n then (rows->(n - 1)->>'id')::bigint end);
+end;
+$$;
+
+-- Accept one received gift (it was already paid for by the sender): it stops being "waiting". Only its recipient can.
+create or replace function public.gift_accept(sender uuid, gift_request uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.user_gifts g set seen_at = now()
+   where g.sender_id = gift_accept.sender and g.id = gift_accept.gift_request and g.recipient_id = public._game_me() and g.seen_at is null;
+end;
+$$;
+revoke all on function public.gift_accept(uuid, uuid) from public, anon;
+grant execute on function public.gift_accept(uuid, uuid) to authenticated;

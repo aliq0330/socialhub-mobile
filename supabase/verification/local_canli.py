@@ -463,6 +463,19 @@ check("not by anyone else", val(f"select city from public.profiles where id = '{
 _, e = run(f"update public.profiles set city = repeat('a', 61) where id = '{P}'", P)
 check("at most sixty characters", "ERROR" in e, e)
 
+print("== rewards: wallet names and accepting a gift")
+run(f"insert into public.wallets (user_id, balance) values ('{P}', 500) on conflict (user_id) do update set balance = 500")
+run(f"select public._wallet_apply('{P}', -10, 'gift', null, 'canli:g1', jsonb_build_object('gift', 'x', 'to', '{Q}'))")
+o, e = run("select public.wallet_history(5)->'entries'->0->'detail'->>'to_name'", P)
+want = val(f"select coalesce(display_name, username) from public.profiles where id = '{Q}'")[0]
+check("the wallet says who the gift went to", want in str(o), (o, e))
+gid = val("select id from public.gift_catalog order by id limit 1")[0]
+run(f"insert into public.user_gifts (sender_id, id, recipient_id, gift_id, price) values ('{P}', '00000000-0000-4000-8000-00000000c0de', '{Q}', '{gid}', 5)")
+run(f"select public.gift_accept('{P}', '00000000-0000-4000-8000-00000000c0de')", P)
+check("the sender cannot accept it", val("select seen_at is null from public.user_gifts where id = '00000000-0000-4000-8000-00000000c0de'")[0] == "t")
+run(f"select public.gift_accept('{P}', '00000000-0000-4000-8000-00000000c0de')", Q)
+check("the recipient accepts it", val("select seen_at is not null from public.user_gifts where id = '00000000-0000-4000-8000-00000000c0de'")[0] == "t")
+
 print("== rollback")
 e = apply(DOWN, "rollback")
 check("rollback applies", "ERROR" not in e, e)
@@ -476,6 +489,7 @@ check("the reminder writer is the Phase 6 one again", val("select prosrc not lik
 check("game chat gone", val("select to_regclass('public.game_room_messages') is null")[0] == "t")
 check("game functions gone", val("select count(*) from pg_proc where proname in ('game_room_chat','game_room_say','game_match_wait','okey_leaderboard')")[0] == "0")
 check("town column gone", val("select count(*) from information_schema.columns where table_name='profiles' and column_name='city'")[0] == "0")
+check("gift_accept gone", val("select count(*) from pg_proc where proname = 'gift_accept'")[0] == "0")
 check("privacy columns gone", val("select count(*) from information_schema.columns where table_name='user_privacy_settings' and column_name in ('allow_invites','show_location','searchable')")[0] == "0")
 check("profile numbers gone", val("select count(*) from pg_proc where proname in ('profile_stats','_may_invite')")[0] == "0")
 e = apply(NEW)

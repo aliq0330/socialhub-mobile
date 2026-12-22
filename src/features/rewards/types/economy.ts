@@ -197,6 +197,13 @@ export interface LedgerEntry {
   type: LedgerType;
   gameId: string | null;
   createdAt: string;
+  /** What the entry was for, when the server says: a won game, the bought item, the gift and who got it, the achievement, the mission. */
+  won?: boolean;
+  itemId?: string;
+  giftId?: string;
+  toName?: string;
+  achievementId?: string;
+  missionId?: string;
 }
 
 export interface WalletPage {

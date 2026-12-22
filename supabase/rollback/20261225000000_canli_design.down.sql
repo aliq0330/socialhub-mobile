@@ -290,3 +290,24 @@ alter table public.user_privacy_settings
 
 alter table public.profiles drop constraint if exists profiles_city_length;
 alter table public.profiles drop column if exists city;
+
+drop function if exists public.gift_accept(uuid, uuid);
+-- wallet_history as 20261218000000_economy_phase8.sql left it
+create or replace function public.wallet_history(lim integer default 30, before bigint default null) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := public._game_me();
+  n  int := greatest(1, least(coalesce(lim, 30), 100));
+  rows jsonb;
+  w public.wallets;
+begin
+  select * into w from public.wallets where user_id = me;
+  select coalesce(jsonb_agg(jsonb_build_object('id', t.id, 'amount', t.amount, 'balance_after', t.balance_after, 'type', t.type,
+                                               'game_id', t.source_game_id, 'detail', t.detail, 'created_at', t.created_at) order by t.id desc), '[]'::jsonb)
+    into rows
+  from (select * from public.wallet_transactions x where x.user_id = me and (before is null or x.id < before) order by x.id desc limit n) t;
+  return jsonb_build_object('balance', coalesce(w.balance, 0), 'total_earned', coalesce(w.total_earned, 0), 'total_spent', coalesce(w.total_spent, 0),
+                            'entries', rows,
+                            'next_before', case when jsonb_array_length(rows) = n then (rows->(n - 1)->>'id')::bigint end);
+end;
+$$;

@@ -55,7 +55,7 @@ export interface ColorPalette {
   heroBg: string;
   heroWord: string;
   /** Game cover blocks (white content on every one). */
-  covers: { okey: string; trivia: string; words: string; memory: string; subway: string; racing: string; nightfall: string; coin: string };
+  covers: { okey: string; trivia: string; words: string; memory: string; subway: string; racing: string; nightfall: string; coin: string; daily: string; locked: string };
   /** Avatar stage: warm studio light behind a 3D avatar (centre, middle, edge). */
   stage: readonly [string, string, string];
   /** The opening of a profile page: the wall behind the avatar, and the large first name written on it. */
@@ -91,7 +91,7 @@ export interface ColorPalette {
 }
 
 const ACCENTS = ['#5B3FD6', '#0E6E8C', '#8A2F6B', '#6B4A0E', '#2F6B4A', '#8C3A2A'] as const;
-const COVERS = { okey: '#1E5B45', trivia: '#5B3FD6', words: '#8A2F6B', memory: '#0E5C76', subway: '#7A3D12', racing: '#2B3A9E', nightfall: '#5A1F1F', coin: '#6B4A0E' };
+const COVERS = { okey: '#1E5B45', trivia: '#5B3FD6', words: '#8A2F6B', memory: '#0E5C76', subway: '#7A3D12', racing: '#2B3A9E', nightfall: '#5A1F1F', coin: '#6B4A0E', daily: '#2F6B4A', locked: '#3A3A52' };
 const OKEY_TILE = { face: '#FBF7EC', edge: '#CFC6AE', red: '#B4232E', blue: '#14304F' };
 const PHOTO = { photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF', neutralAccent: '#3A3A52' };
 

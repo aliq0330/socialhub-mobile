@@ -598,12 +598,12 @@ export default {
       board: 'Bu pistin liderlik tablosu',
       reward: {
         title: 'Kazandıklarınız',
-        amounts: '+{{xp}} XP · +{{coins}} coin',
+        amounts: '+{{xp}} XP · +{{coins}} jeton',
         firstToday: 'Günün ilk yarışı için +25 XP dahil.',
         capped: 'Bugünkü {{cap}} ödüllü yarış sınırına ulaştınız: bu yarış sayıldı ama ödül vermedi.',
         levelUp: 'Seviye atladınız! Artık {{level}}. seviyedesiniz.',
         streak: 'Yarış serisi: {{count}} gün',
-        where: 'Seviyeniz, coin’leriniz ve boyalarınız: Profil > Ödüller.',
+        where: 'Seviyeniz, jetonlarınız ve boyalarınız: Profil > Ödüller.',
       },
     },
     board: {
@@ -718,7 +718,7 @@ export default {
     car: 'Araç',
     paint: 'Boya',
     paintDefault: 'Fabrika boyası',
-    paintLocked: 'Kilitli boya: Profil > Ödüller’den açın (seviye {{level}}, {{coins}} coin).',
+    paintLocked: 'Kilitli boya: Profil > Ödüller’den açın (seviye {{level}}, {{coins}} jeton).',
     paintLockedLabel: 'Kilitli boya',
     orientation: {
       label: 'Yarışta ekran',
@@ -747,7 +747,7 @@ export default {
       coastal_highway: { name: 'Sahil Otoyolu', tagline: 'Gün batımı, uzun düzlükler, köprü ve tünel' },
       mountain_pass: { name: 'Dağ Geçidi', tagline: 'Tırmanışlar, firkete virajlar ve tüneller' },
     },
-    carLocked: '{{car}} kilitli. Garajdan seviye veya coin ile açın.',
+    carLocked: '{{car}} kilitli. Garajdan seviye veya jeton ile açın.',
     cars: {
       aurora_gt: { name: 'Aurora GT', tagline: 'Dengeli kupe' },
       vortex_r: { name: 'Vortex R', tagline: 'Düzlüklerin en hızlısı' },
