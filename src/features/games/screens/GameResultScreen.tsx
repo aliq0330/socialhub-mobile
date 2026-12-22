@@ -7,7 +7,7 @@ import { formatDateTime, useT } from '@/core/i18n';
 import { DAILY_GAME_CAP } from '@/features/rewards/public';
 import { Avatar, Badge, Button, EmptyState, ListGroup, ListRow, LoadingState, Notice, Screen } from '@/shared/components';
 
-import { Podium, ResultHeading, RewardSummary, type PodiumEntry } from '../components/ResultSummary';
+import { ResultStage, RewardSummary, type PodiumEntry } from '../components/ResultSummary';
 import { GAME_MANIFESTS } from '../engine/catalog';
 import { useGameReward, useHistoryEntry } from '../hooks/gameQueries';
 import { gameName, personName } from '../labels';
@@ -38,13 +38,12 @@ export function GameResultScreen({ sessionId }: { sessionId: string }) {
     <Screen
       footer={
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Button label={t('games.results.toLobby')} variant="secondary" flex onPress={() => router.replace(ROUTES.games)} />
+          <Button label={t('games.results.toLobby')} variant="secondary" flex onPress={() => router.dismissTo(ROUTES.games)} />
           <Button label={t('games.results.playAgain')} flex onPress={() => router.push(multi ? ROUTES.gameMatch(entry.gameId) : ROUTES.gameNew(entry.gameId))} />
         </View>
       }
     >
-      <ResultHeading title={headline} subtitle={`${gameName(entry.gameId)} · ${formatDateTime(entry.playedAt)}`} />
-      <Podium entries={everyone.slice(0, 3)} />
+      <ResultStage title={headline} subtitle={`${gameName(entry.gameId)} · ${formatDateTime(entry.playedAt)}`} entries={everyone.slice(0, 3)} />
       {reward ? <RewardSummary gameId={entry.gameId} xp={reward.xp} coins={reward.coins} capped={reward.capped} note={t('games.results.reward.capped', { cap: DAILY_GAME_CAP })} /> : null}
       {everyone.length > 3 ? (
         <ListGroup>

@@ -13,6 +13,7 @@ import { buildEffects, makeFlameAssets, makeTrail, type Effects, type LightTrail
 import { buildEnvironment, type Environment } from './environment';
 import { rgb } from './materials';
 import { createMirror, mirrorUniforms, type Mirror } from './mirror';
+import { showingAll } from '../../../kit/stage/warm';
 import { createPost, supportsHalfFloat, type Post, type PostGrade } from './post';
 import { lampAt, lampRow, sceneUniforms } from './shading';
 import { buildTrackDressing, type TrackDressing } from './trackDressing';
@@ -31,7 +32,19 @@ import { buildTrackMeshes, tunnelCover, type TrackMeshes } from './trackMesh';
 export interface RacingView {
   draw(alpha: number, frameDt: number, events: readonly RaceEvent[]): void;
   resize(width: number, height: number): void;
+  /** Builds the scene again at another level: only before a race, behind the loading card (it takes a second or two on a phone). */
   setQuality(level: QualityLevel): void;
+  /** Draws the race with this share of the sharpness (each side) and stretches it in the finishing pass; false where there is no such pass. */
+  setPicture(share: number): boolean;
+  /** 1: less to work out per frame (no mirror picture in the wet road, wheels only on near cars). Costs nothing to switch. */
+  setWork(step: number): void;
+  /**
+   * Behind the loading card: draws everything there is once, hidden or behind the camera, also flames, smoke, sparks and the see-through
+   * cars of `vehicles` (the other drivers), so that nothing is compiled or sent to the graphics chip in the middle of the race.
+   */
+  warm(vehicles: readonly string[]): void;
+  /** Behind the loading card: a phone whose finishing pass gives a black picture draws straight to the screen instead. False when it had to switch. */
+  verify(): boolean;
   /** The other drivers of a multiplayer race as see-through ghosts (call before draw; missing ids are hidden). */
   setGhosts(ghosts: readonly GhostCar[]): void;
   camera: ChaseCamera;
@@ -110,12 +123,20 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
   let postBroken = false;
   let viewW = width,
     viewH = height;
+  /** The steps taken while racing (`kit/stage/relief.ts`). */
+  let share = 1;
+  let sparing = false;
+  const part = (v: number) => Math.max(8, Math.round(v * share));
+  const fitPasses = () => {
+    post?.setSize(part(viewW), part(viewH));
+    mirror?.setSize(part(viewW) * quality.mirror, part(viewH) * quality.mirror);
+  };
   const applyPasses = () => {
     mirror?.dispose();
     mirror = null;
-    if (look.wet > 0.5 && quality.mirror > 0) mirror = createMirror(mirrorU, viewW * quality.mirror, viewH * quality.mirror, supportsHalfFloat(renderer));
+    if (look.wet > 0.5 && quality.mirror > 0) mirror = createMirror(mirrorU, part(viewW) * quality.mirror, part(viewH) * quality.mirror, supportsHalfFloat(renderer));
     post?.dispose();
-    post = quality.post && !postBroken ? createPost(renderer, viewW, viewH, grade) : null;
+    post = quality.post && !postBroken ? createPost(renderer, part(viewW), part(viewH), grade) : null;
     // Straight to the screen there is no grading that holds the lights back.
     renderer.toneMappingExposure = grade.exposure * (post ? 1 : 0.8);
   };
@@ -131,6 +152,8 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
   scene.add(dressing.group);
   let effects: Effects = buildEffects(look, quality);
   scene.add(effects.group);
+  const outsideMirror = () => [...trackMeshes.ground, ...environment.ground, dressing.group, effects.group];
+  let notMirrored = outsideMirror();
 
   const flameAssets = makeFlameAssets();
   // A soft blot under every car: contact with the road even where no shadow map is drawn.
@@ -173,7 +196,6 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
   for (const t of trails) scene.add(t.mesh);
   const camera = createChaseCamera(cam);
   let time = 0;
-  let frames = 0;
   /** Smoothed 0..1: speed look and nitro look of the finishing pass, brake glow. */
   let fast = 0,
     boost = 0,
@@ -182,8 +204,26 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
   /** Ghost cars by driver id (built the first time a driver is seen). */
   const ghosts = new Map<string, { model: CarModel; key: string; seg: number }>();
   const GHOST_ALPHA = 0.6;
+  /** One hidden see-through car per vehicle of the other drivers: keeps their shaders and models ready for the whole race (`warm`). */
+  const spares = new Map<string, CarModel>();
   const markerGeo = new T.OctahedronGeometry(0.3, 0);
   const markerMat = new T.MeshBasicMaterial({ color: new T.Color(1.0, 0.32, 0.28), transparent: true, opacity: 0.9, fog: false });
+
+  function ghostModel(vehicleId: string, paint: number): CarModel {
+    const spec = getVehicle(vehicleId);
+    const model = buildCarModel(spec, paintOf(spec, paint), { ...carLook(false), shadows: false });
+    model.setHeadlights(look.night ? 1 : 0.3);
+    model.setOpacity(GHOST_ALPHA);
+    model.root.renderOrder = 2;
+    // A small floating marker above the roof (the red dot of the minimap), so a ghost is easy to find in traffic.
+    const marker = new T.Mesh(markerGeo, markerMat);
+    marker.position.y = model.top + 0.5;
+    marker.scale.y = 1.4;
+    marker.name = 'ghostMarker';
+    model.root.add(marker);
+    scene.add(model.root);
+    return model;
+  }
 
   function setGhosts(list: readonly GhostCar[]): void {
     const seen = new Set<string>();
@@ -198,19 +238,7 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
           scene.remove(gv.model.root);
           gv.model.dispose();
         }
-        const spec = getVehicle(g.vehicleId);
-        const model = buildCarModel(spec, paintOf(spec, g.paint), { ...carLook(false), shadows: false });
-        model.setHeadlights(look.night ? 1 : 0.3);
-        model.setOpacity(GHOST_ALPHA);
-        model.root.renderOrder = 2;
-        // A small floating marker above the roof (the red dot of the minimap), so a ghost is easy to find in traffic.
-        const marker = new T.Mesh(markerGeo, markerMat);
-        marker.position.y = model.top + 0.5;
-        marker.scale.y = 1.4;
-        marker.name = 'ghostMarker';
-        model.root.add(marker);
-        scene.add(model.root);
-        gv = { model, key, seg: 0 };
+        gv = { model: ghostModel(g.vehicleId, g.paint), key, seg: 0 };
         ghosts.set(g.id, gv);
       }
       const root = gv.model.root;
@@ -238,7 +266,7 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
     };
   }
 
-  function draw(alpha: number, frameDt: number, events: readonly RaceEvent[]): void {
+  function update(alpha: number, frameDt: number, events: readonly RaceEvent[]): void {
     const dt = clamp(frameDt, 0, 0.1);
     time += dt;
     const focusIndex = Math.max(0, race.cars.findIndex((c) => c.id === focusId));
@@ -269,7 +297,7 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
       }
       // Distant cars drop their wheels (they spin too fast to read anyway) on lower quality.
       const dist = tmp.set(p.x, p.y, p.z).distanceTo(cam.position);
-      v.model.setDetail(i === focusIndex || dist < 40 * (quality.detailedCars / 3));
+      v.model.setDetail(i === focusIndex || dist < 40 * ((sparing ? 1.5 : quality.detailedCars) / 3));
 
       // Effects from the car's own state (every frame, scaled by frame time).
       const fx = Math.sin(p.heading),
@@ -369,22 +397,15 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
     }
 
     environment.update(time, cam);
+  }
+
+  function paint(): void {
     renderer.info.reset();
-    if (mirror) mirror.render(renderer, scene, cam, [...trackMeshes.ground, ...environment.ground, dressing.group, effects.group]);
+    if (mirror && !sparing) mirror.render(renderer, scene, cam, notMirrored);
     if (post) {
       renderer.setRenderTarget(post.target);
       renderer.render(scene, cam);
       post.render({ speed: smooth(0.45, 1.05, fast), nitro: boost, time });
-      // A phone that cannot really draw these passes gives a black picture: go back to drawing straight to the screen.
-      frames += 1;
-      if ((frames === 2 || frames === 12) && !post.check()) {
-        postBroken = true;
-        post.dispose();
-        post = null;
-        renderer.toneMappingExposure = grade.exposure * 0.8;
-        renderer.setRenderTarget(null);
-        renderer.render(scene, cam);
-      }
     } else {
       renderer.setRenderTarget(null);
       renderer.render(scene, cam);
@@ -392,15 +413,57 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
   }
 
   return {
-    draw,
+    draw(alpha, frameDt, events) {
+      update(alpha, frameDt, events);
+      paint();
+    },
     setGhosts,
     camera,
+    setPicture(k) {
+      if (!post) return false;
+      if (k !== share) {
+        share = k;
+        fitPasses();
+      }
+      return true;
+    },
+    setWork(step) {
+      sparing = step > 0;
+      mirrorU.mirrorOn.value = mirror && !sparing ? 1 : 0;
+    },
+    warm(vehicles) {
+      // At least one see-through car even alone: it costs nothing hidden, and the shaders are the same for all.
+      for (const id of vehicles) {
+        if (spares.has(id)) continue;
+        const model = ghostModel(id, 0);
+        model.root.position.set(race.cars[0]!.state.x, race.cars[0]!.state.y, race.cars[0]!.state.z);
+        model.root.visible = false;
+        spares.set(id, model);
+      }
+      // One of every effect, far under the road.
+      const { x, y, z } = race.cars[0]!.state;
+      effects.impact(x, y - 80, z, 1);
+      effects.dust(x, y - 80, z, 1);
+      for (const step of [0, 1]) effects.skids.mark(-1, x + step, y - 80, z, true, 0);
+      effects.skids.mark(-1, x, y, z, false, 0);
+      update(0, 1 / 60, []);
+      showingAll(scene, paint);
+    },
+    verify() {
+      if (!post) return true;
+      paint();
+      if (post.check()) return true;
+      postBroken = true;
+      post.dispose();
+      post = null;
+      renderer.toneMappingExposure = grade.exposure * 0.8;
+      return false;
+    },
     resize(w, h) {
       renderer.setSize(w, h, false);
       viewW = w;
       viewH = h;
-      post?.setSize(w, h);
-      mirror?.setSize(w * quality.mirror, h * quality.mirror);
+      fitPasses();
       cam.aspect = w / Math.max(1, h);
       cam.updateProjectionMatrix();
     },
@@ -424,6 +487,7 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
       effects.dispose();
       effects = buildEffects(look, quality);
       scene.add(effects.group);
+      notMirrored = outsideMirror();
     },
     stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
     dispose() {
@@ -436,6 +500,11 @@ export function createRacingView(renderer: T.WebGLRenderer, width: number, heigh
         g.model.dispose();
       }
       ghosts.clear();
+      for (const m of spares.values()) {
+        scene.remove(m.root);
+        m.dispose();
+      }
+      spares.clear();
       markerGeo.dispose();
       markerMat.dispose();
       flameAssets.dispose();

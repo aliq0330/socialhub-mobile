@@ -209,12 +209,12 @@ export function weaponLabel(t: ReturnType<typeof useT>, w: string): string {
 }
 
 function Stats() {
-  const frame = useHudPart((f) => ({ fps: f.fps, ping: f.ping }));
+  const frame = useHudPart((f) => ({ fps: f.fps, ping: f.ping, worst: f.worst }));
   const t = useT();
   const styles = useStyles(createStyles);
   return (
     <View style={styles.pill}>
-      <Text variant="caption" style={styles.dim}>{t('nightfall.hud.fpsPing', { fps: frame.fps, ping: frame.ping })}</Text>
+      <Text variant="caption" style={styles.dim}>{t('nightfall.hud.fpsPing', { fps: frame.fps, ping: frame.ping, worst: frame.worst })}</Text>
     </View>
   );
 }

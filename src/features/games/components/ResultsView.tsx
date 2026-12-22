@@ -70,7 +70,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
   return (
     <View style={styles.root}>
       <View style={[styles.top, { paddingTop: insets.top }]}>
-        <NavBar title={t('games.results.screenTitle')} onBack={() => router.replace(ROUTES.games)} right={mine ? <IconButton icon="share" label={t('games.results.share')} onPress={share} /> : undefined} />
+        <NavBar title={t('games.results.screenTitle')} onBack={() => router.dismissTo(ROUTES.games)} right={mine ? <IconButton icon="share" label={t('games.results.share')} onPress={share} /> : undefined} />
       </View>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <ResultStage title={headline} subtitle={subtitle} entries={podium} />
@@ -97,7 +97,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
       </ScrollView>
 
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) + 12 }]}>
-        <Button label={t('games.results.toLobby')} variant="secondary" flex onPress={isHost ? toLobby : () => router.replace(ROUTES.games)} />
+        <Button label={t('games.results.toLobby')} variant="secondary" flex onPress={isHost ? toLobby : () => router.dismissTo(ROUTES.games)} />
         <Button label={t('games.results.playAgain')} flex disabled={!isHost} loading={busy} onPress={() => void again()} />
       </View>
     </View>

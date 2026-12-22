@@ -4,6 +4,7 @@ import type { AudioPlayer } from 'expo-audio';
 import { Platform } from 'react-native';
 
 import { releasePlayer } from '../../../kit/releasePlayer.ts';
+import { GAME_PLAYER, createVoiceDesk } from '../../../kit/voices.ts';
 import type { AudioSettings } from './settingsModel.ts';
 import type { MonoClip, SpatialClip } from './audioFiles.ts';
 import { MONO_CLIPS, SPATIAL_CLIPS } from './audioFiles.ts';
@@ -37,6 +38,10 @@ export interface SoundOut {
   /** 0..1 over everything but the interface: dull ears after a close explosion. */
   setHearing(v: number): void;
   setVolumes(v: AudioSettings): void;
+  /** Once per frame, after the frame's sounds were asked for. */
+  frame(now: number): void;
+  /** True when every player is made: before the match opens, never in a fight. */
+  ready(): boolean;
   dispose(): void;
 }
 
@@ -87,9 +92,14 @@ const POOL: Partial<Record<SpatialClip | MonoClip, number>> = {
   hit_head: 2,
 };
 
-/** Made ready one by one while the match loads, so the first shot, step or hit never waits for a file. */
-const READY: (SpatialClip | MonoClip)[] = ['fire_ak', 'fire_m4', 'fire_glock', 'fire_smg', 'fire_deagle', 'fire_shotgun', 'fire_sniper', 'hit_tick', 'hit_head', 'kill_confirm', 'hurt_1', 'hurt_2', 'explosion', 'heartbeat', 'round_start'];
-const READY_AT: SpatialClip[] = ['step_1', 'step_2', 'step_3', 'step_4', 'impact', 'step_wet_1'];
+/** Sounds of the player (`play`) and sounds from a place (`at`): made ready behind the loading picture, so that no fight ever waits for a file. */
+const READY: (SpatialClip | MonoClip)[] = [
+  'fire_ak', 'fire_m4', 'fire_glock', 'fire_smg', 'fire_deagle', 'fire_shotgun', 'fire_sniper', 'knife_swing', 'knife_hit', 'shell', 'shotgun_pump', 'bolt', 'reload_rifle', 'reload_pistol', 'reload_smg', 'switch',
+  'hit_tick', 'hit_head', 'kill_confirm', 'hurt_1', 'hurt_2', 'heartbeat', 'land', 'body_fall', 'ear_ring', 'bomb_armed', 'radio', 'keypad', 'defuse_cut', 'round_start', 'round_win', 'round_lose', 'ui_click', 'thunder_1', 'thunder_2',
+];
+const READY_AT: SpatialClip[] = ['fire_ak', 'fire_m4', 'fire_glock', 'fire_smg', 'fire_deagle', 'fire_shotgun', 'fire_sniper', 'explosion', 'impact', 'ricochet', 'glass', 'whiz_1', 'whiz_2', 'step_1', 'step_2', 'step_3', 'step_4', 'step_wet_1', 'step_wet_2', 'beep', 'knife_swing'];
+/** Which wish rings first when a frame has too many: what tells the player something, then explosions and shots, then steps and hits on walls. */
+const RANK: Partial<Record<SpatialClip | MonoClip, number>> = { explosion: 5, hit_head: 5, hit_tick: 5, kill_confirm: 5, bomb_armed: 5, beep: 4, impact: 1, ricochet: 1, shell: 0, glass: 2 };
 
 // ---------------------------------------------------------------- native (expo-audio)
 
@@ -112,7 +122,7 @@ function nativeSound(): SoundOut {
     if (p.players.length < size) {
       let created: AudioPlayer | null = null;
       guard(() => {
-        created = createAudioPlayer(source);
+        created = createAudioPlayer(source, GAME_PLAYER);
       });
       if (created) p.players.push(created);
       return created;
@@ -121,40 +131,36 @@ function nativeSound(): SoundOut {
     p.next++;
     return out;
   };
-  const fire = (pl: AudioPlayer | null, volume: number, rate = 1) => {
-    if (!pl || volume <= 0.01) return;
-    guard(() => {
-      pl.volume = Math.min(1, volume);
-      if (rate !== 1) pl.setPlaybackRate(rate);
-      pl.seekTo(0).catch(() => undefined);
-      pl.play();
-    });
+  const desk = createVoiceDesk();
+  let now = 0;
+  const jobs: (() => void)[] = [];
+  const make = (key: string, source: number, size: number) => {
+    for (let i = 0; i < size; i++) jobs.push(() => void player(key, source, size));
   };
-  const jobs: (() => void)[] = [
-    ...READY.map((c) => () => void player(`${c}_m`, c in MONO_CLIPS ? MONO_CLIPS[c as MonoClip] : SPATIAL_CLIPS[c as SpatialClip][1], POOL[c] ?? 1)),
-    ...READY_AT.map((c) => () => void player(`${c}_1`, SPATIAL_CLIPS[c][1], POOL[c] ?? 1)),
-  ];
+  // The player's own sounds and those straight ahead are the same file and share their players; from a side one of each is enough.
+  for (const c of new Set([...READY, ...READY_AT])) make(c in MONO_CLIPS ? `${c}_m` : `${c}_1`, c in MONO_CLIPS ? MONO_CLIPS[c as MonoClip] : SPATIAL_CLIPS[c as SpatialClip][1], POOL[c] ?? 1);
+  for (const c of READY_AT) for (const v of [0, 2] as const) make(`${c}_${v}`, SPATIAL_CLIPS[c][v], 1);
   const prep = setInterval(() => {
-    const j = jobs.shift();
-    if (j) j();
-    else clearInterval(prep);
-  }, 70);
+    for (let i = 0; i < 4; i++) jobs.shift()?.();
+    if (!jobs.length) clearInterval(prep);
+  }, 16);
   const loops: Record<string, AudioPlayer | null> = {};
   const loopLevel: Record<string, number> = {};
-  const loop = (name: MonoClip, level: number) => {
-    if (disposed) return;
+  /** True when the phone was told something. */
+  const loop = (name: MonoClip, level: number): boolean => {
+    if (disposed) return false;
     let p = loops[name] ?? null;
     if (!p && level > 0) {
       guard(() => {
-        p = createAudioPlayer(MONO_CLIPS[name]);
+        p = createAudioPlayer(MONO_CLIPS[name], GAME_PLAYER);
         p.loop = true;
       });
       loops[name] = p;
     }
-    if (!p) return;
+    if (!p) return false;
     // Called every frame: the phone is only told about real changes.
     const v = level * vol.master * vol.ambience * hearing;
-    if (Math.abs(v - (loopLevel[name] ?? -1)) < 0.015) return;
+    if (Math.abs(v - (loopLevel[name] ?? -1)) < 0.015) return false;
     loopLevel[name] = v;
     const pl = p as AudioPlayer;
     guard(() => {
@@ -162,7 +168,9 @@ function nativeSound(): SoundOut {
       if (level > 0 && !pl.playing) pl.play();
       if (level <= 0 && pl.playing) pl.pause();
     });
+    return true;
   };
+  let turn = 0;
   return {
     at(clip, x, y, z, o = {}) {
       const d = Math.hypot(x - listener.x, y - listener.y, z - listener.z);
@@ -170,21 +178,29 @@ function nativeSound(): SoundOut {
       if (g < 0.02) return;
       const { v, behind } = stereoPick(listener, x, z);
       const src = SPATIAL_CLIPS[clip][v];
-      fire(player(`${clip}_${v}`, src, POOL[clip] ?? 1), g * behind * vol.master * vol.effects * hearing, o.rate);
+      const key = `${clip}_${v}`;
+      const size = v === 1 ? (POOL[clip] ?? 1) : 1;
+      desk.ask(key, () => player(key, src, size), g * behind * vol.master * vol.effects * hearing, o.rate ?? 1, (RANK[clip] ?? 2) + g * 0.9, now);
     },
     play(clip, o = {}) {
       const src = clip in MONO_CLIPS ? MONO_CLIPS[clip as MonoClip] : SPATIAL_CLIPS[clip as SpatialClip][1];
       const ch = o.channel ?? 'effects';
-      fire(player(`${clip}_m`, src, POOL[clip] ?? 1), (o.volume ?? 1) * vol.master * vol[ch] * (ch === 'effects' ? 0.35 + 0.65 * hearing : 1), o.rate);
+      const key = clip in MONO_CLIPS ? `${clip}_m` : `${clip}_1`;
+      // Asked for under its own name: a rival's shot in the same moment does not swallow mine.
+      desk.ask(`${clip}_mine`, () => player(key, src, POOL[clip] ?? 1), (o.volume ?? 1) * vol.master * vol[ch] * (ch === 'effects' ? 0.35 + 0.65 * hearing : 1), o.rate ?? 1, (RANK[clip] ?? 4) + 0.5, now);
     },
     setListener(l) {
       listener = l;
     },
     setAmbience(a) {
-      loop('rain', a.rain);
-      loop('wind', a.wind);
-      loop('city', a.city);
-      loop('electric_hum', a.hum);
+      // One of them per frame: a change goes through all four within a blink, and no frame waits for all of them.
+      const all = [['rain', a.rain], ['wind', a.wind], ['city', a.city], ['electric_hum', a.hum]] as const;
+      for (let i = 0; i < all.length; i++) {
+        const [name, level] = all[(turn + i) % all.length]!;
+        if (!loop(name, level)) continue;
+        turn += i + 1;
+        return;
+      }
     },
     setHearing(v) {
       hearing = v;
@@ -192,9 +208,15 @@ function nativeSound(): SoundOut {
     setVolumes(v) {
       vol = v;
     },
+    frame(t) {
+      now = t;
+      desk.run(t);
+    },
+    ready: () => jobs.length === 0,
     dispose() {
       disposed = true;
       clearInterval(prep);
+      desk.clear();
       for (const p of pools.values()) for (const pl of p.players) releasePlayer(pl);
       for (const pl of Object.values(loops)) releasePlayer(pl);
       pools.clear();
@@ -259,7 +281,7 @@ function webSound(): SoundOut {
   doc?.addEventListener('pointerdown', resume);
   doc?.addEventListener('keydown', resume);
   // Preload the common sounds.
-  for (const c of [...READY, ...READY_AT]) void load(c in MONO_CLIPS ? MONO_CLIPS[c as MonoClip] : SPATIAL_CLIPS[c as SpatialClip][1]);
+  for (const c of new Set([...READY, ...READY_AT])) void load(c in MONO_CLIPS ? MONO_CLIPS[c as MonoClip] : SPATIAL_CLIPS[c as SpatialClip][1]);
   const playBuffer = (module: number, dest: AudioNode, volume: number, rate = 1) => {
     void load(module).then((buf) => {
       if (!buf) return;
@@ -360,6 +382,8 @@ function webSound(): SoundOut {
         buses.ambience.gain.value = v.ambience;
       });
     },
+    frame() {},
+    ready: () => true,
     dispose() {
       doc?.removeEventListener('pointerdown', resume);
       doc?.removeEventListener('keydown', resume);

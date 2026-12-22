@@ -30,3 +30,15 @@ Boards: `xp`, `wins`, `coins` (coins = `earned_play` ledger entries only, so spe
 - 3D rendering of wheels, liveries, neon and the 3D venue showcase is not implemented (the items and data exist, the profile/showcase list them as text/cards).
 - Avatar clothing/hair/accessory store categories exist but have no items yet; trivia/memory/word themes are titles and badges only.
 - The garage "equip" is stored on the server (profile/public profile); the lobby car choice is restricted to owned cars but is a separate preference.
+
+## Frames and gifts with pictures (2026-12-22, migration `20270102000000_frames_and_gifts.sql`)
+- The profile frame a person wears is drawn round their picture everywhere the shared `Avatar` is 44 or larger (lists, podium, profile, friends), as a 3D picture:
+  `FRAME_ART` in `src/core/frames` (item id -> `assets/art/frames/*.webp`). An id without a picture is not drawn, so a new frame needs the item, its coin rule, its store
+  row, a translation **and** a picture.
+- `people_frames(uuid[])` answers which of up to 200 people wear which frame, only for profiles the caller may see (`can_view_profile`). The phone asks once per person and run
+  (`src/core/personCache.ts`, the same cache as the faces); my own changes at once.
+- New in the store: spring and ice (450 coins), flame (600 coins, level 5). Neon 300, gold 800 and champion (25 wins) are unchanged.
+- New gifts: cake (80) and rocket (500). Every gift has a picture (`giftArt.ts`); giving or opening one fills the screen for 2.4 seconds (`GiftBurst`), led by the `animation` key of
+  the catalogue: `pop`, `float`, `sparkle`, `burst`, `rain`, `fly`.
+- Verified by `supabase/verification/local_frames_gifts.py` (28 checks on a local Postgres 16, also in CI): buying, wearing, who sees a frame (friend, stranger, blocked, anonymous),
+  the new gifts, rollback and re-apply. Not run with real users on the real project.

@@ -1,4 +1,4 @@
-export { darkColors, lightColors, type ColorPalette, type CreatorColors } from './colors';
+export { darkColors, lightColors, type CardTone, type ColorPalette, type CreatorColors } from './colors';
 export { darkTheme, lightTheme, themes, type Theme, type ThemeName } from './theme';
 export { ThemeContext, ThemeProvider, useStyles, useTheme } from './ThemeProvider';
 export { GameLookProvider, buildLookTheme, displayText, useGameLook, withGameLook } from './GameLookProvider';

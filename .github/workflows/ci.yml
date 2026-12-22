@@ -60,6 +60,8 @@ jobs:
         run: createdb -h /tmp -p 5544 -U postgres ts && python3 supabase/verification/local_trust_safety.py ts
       - name: Phase 10 release (account deletion, analytics, error reports)
         run: createdb -h /tmp -p 5544 -U postgres rel && python3 supabase/verification/local_release_phase10.py rel
+      - name: Profile frames and gifts
+        run: createdb -h /tmp -p 5544 -U postgres fg && python3 supabase/verification/local_frames_gifts.py fg
 
   export:
     # The JavaScript bundles Expo Go / EAS Update would load, for both phones. Output stays in the runner's temp folder.

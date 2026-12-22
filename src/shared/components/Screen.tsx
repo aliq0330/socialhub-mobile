@@ -3,7 +3,7 @@ import { RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTabBarSpace } from '@/core/navigation/useTabBarSpace';
-import { useGlass, useStyles, useTheme, type Theme } from '@/core/theme';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
 
 import { GlassBackdrop } from './GlassBackdrop';
 import { Text } from './Text';
@@ -65,8 +65,6 @@ export function Screen({
   const insets = useSafeAreaInsets();
   // Inside the tab navigator the floating tab bar covers the bottom of the screen: leave room for it.
   const tabBarHeight = useTabBarSpace();
-  const { mode } = useGlass();
-  const glassy = mode !== 'flat';
   const bottomPadding = { paddingBottom: footer ? 20 : 32 + tabBarHeight };
   const topPadding = safeTop ? insets.top + 4 : 0;
   const gapStyle = gap === undefined ? null : { gap };
@@ -102,7 +100,7 @@ export function Screen({
 
   const scroller = (
     <ScrollView
-      style={glassy ? styles.fill : styles.root}
+      style={styles.fill}
       contentContainerStyle={[styles.content, gapStyle, { paddingTop: topPadding }, bottomPadding, contentContainerStyle]}
       contentInsetAdjustmentBehavior="never"
       showsVerticalScrollIndicator={false}
@@ -118,22 +116,12 @@ export function Screen({
     </ScrollView>
   );
 
-  if (footer) {
-    return (
-      <View style={styles.root}>
-        {scroller}
-        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + tabBarHeight }]}>{footer}</View>
-      </View>
-    );
-  }
-
-  // With glass on, the colour glows sit behind a transparent scroller; flat keeps the single scroller exactly as before.
-  return glassy ? (
+  // The ground lies still behind a transparent scroller.
+  return (
     <View style={styles.root}>
       <GlassBackdrop />
       {scroller}
+      {footer ? <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + tabBarHeight }]}>{footer}</View> : null}
     </View>
-  ) : (
-    scroller
   );
 }

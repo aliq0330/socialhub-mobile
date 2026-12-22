@@ -1,0 +1,33 @@
+import type { ImageSourcePropType } from 'react-native';
+
+/** The picture on a game's card and the size its name is written in (the typefaces differ a lot in width). */
+interface CoverArt {
+  picture: ImageSourcePropType;
+  size: number;
+}
+
+/** One line per game; a new game without a line gets the plain card with its glyph (assets/art/covers, made by docs/design/renkli-mockup). */
+export const COVER_ART: Readonly<Record<string, CoverArt>> = {
+  okey: { picture: require('../../../../assets/art/covers/okey.webp') as ImageSourcePropType, size: 22 },
+  trivia: { picture: require('../../../../assets/art/covers/trivia.webp') as ImageSourcePropType, size: 20 },
+  word_chain: { picture: require('../../../../assets/art/covers/word_chain.webp') as ImageSourcePropType, size: 22 },
+  memory: { picture: require('../../../../assets/art/covers/memory.webp') as ImageSourcePropType, size: 22 },
+  battleship: { picture: require('../../../../assets/art/covers/battleship.webp') as ImageSourcePropType, size: 18 },
+  ludo: { picture: require('../../../../assets/art/covers/ludo.webp') as ImageSourcePropType, size: 20 },
+  categories: { picture: require('../../../../assets/art/covers/categories.webp') as ImageSourcePropType, size: 20 },
+  chess: { picture: require('../../../../assets/art/covers/chess.webp') as ImageSourcePropType, size: 21 },
+  backgammon: { picture: require('../../../../assets/art/covers/backgammon.webp') as ImageSourcePropType, size: 24 },
+  pisti: { picture: require('../../../../assets/art/covers/pisti.webp') as ImageSourcePropType, size: 26 },
+  batak: { picture: require('../../../../assets/art/covers/batak.webp') as ImageSourcePropType, size: 22 },
+  vampire: { picture: require('../../../../assets/art/covers/vampire.webp') as ImageSourcePropType, size: 24 },
+  sketch: { picture: require('../../../../assets/art/covers/sketch.webp') as ImageSourcePropType, size: 21 },
+  pool: { picture: require('../../../../assets/art/covers/pool.webp') as ImageSourcePropType, size: 21 },
+  golf: { picture: require('../../../../assets/art/covers/golf.webp') as ImageSourcePropType, size: 19 },
+  hoops: { picture: require('../../../../assets/art/covers/hoops.webp') as ImageSourcePropType, size: 24 },
+  hockey: { picture: require('../../../../assets/art/covers/hockey.webp') as ImageSourcePropType, size: 16 },
+  headball: { picture: require('../../../../assets/art/covers/headball.webp') as ImageSourcePropType, size: 24 },
+  racing: { picture: require('../../../../assets/art/covers/racing.webp') as ImageSourcePropType, size: 25 },
+  subway: { picture: require('../../../../assets/art/covers/subway.webp') as ImageSourcePropType, size: 17 },
+  nightfall: { picture: require('../../../../assets/art/covers/nightfall.webp') as ImageSourcePropType, size: 18 },
+  korebe: { picture: require('../../../../assets/art/covers/korebe.webp') as ImageSourcePropType, size: 24 },
+};

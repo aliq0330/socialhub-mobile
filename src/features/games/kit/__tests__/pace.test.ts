@@ -39,7 +39,28 @@ describe('the two games that draw all the time', () => {
       assert.match(text, /tooEarly\(/);
       assert.match(text, /bufferOf\(/);
     });
+    it(`${file.split('/').pop()} never lets pictures pile up, and never builds or compiles while somebody plays`, () => {
+      assert.match(text, /queue\.wait\(\)/);
+      assert.match(text, /relief\.frame\(/);
+      assert.match(text, /\.warm\(/);
+      assert.match(text, /checkShaderErrors = __DEV__/);
+      const loop = text.slice(text.indexOf('const frame = '));
+      assert.ok(loop.length > 2000);
+      // The old way down: a whole new scene in the middle of the game, seconds of standing still.
+      assert.doesNotMatch(loop.slice(0, loop.indexOf('stop.current = ')), /setQuality\(|onQualityDrop\(/);
+    });
   }
+});
+
+describe('their sounds', () => {
+  it('tell the phone what a game needs: no position reports, and no switching the audio session off between two sounds', () => {
+    for (const f of ['nightfall/client/audio.ts', 'nightfall/client/music.ts', 'racing/audio/useRacingSound.ts']) {
+      const text = readFileSync(`src/features/games/games/${f}`, 'utf8');
+      const made = text.match(/(create|use)AudioPlayer\((?!\))[^\n]*/g) ?? [];
+      assert.ok(made.length > 0, f);
+      for (const m of made) assert.match(m, /GAME_PLAYER/, `${f}: ${m}`);
+    }
+  });
 });
 
 describe('their displays', () => {

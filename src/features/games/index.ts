@@ -21,7 +21,7 @@ const inviteCard: ChatMessageCard = { type: 'game_invite', component: GameInvite
 export const gamesModule: FeatureModule = {
   manifest,
   contributions: {
-    homeSections: [{ id: 'games.popular', order: 40, component: PopularGamesSection }],
+    homeSections: [{ id: 'games.popular', order: 9, component: PopularGamesSection }],
   },
   // A game room shared in a chat is drawn by this module inside chat's message bubble (chat never imports games).
   extensions: { [CHAT_MESSAGE_CARD_EXTENSION]: [inviteCard] },

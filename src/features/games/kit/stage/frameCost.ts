@@ -2,6 +2,7 @@ import type { ExpoWebGLRenderingContext } from 'expo-gl';
 import { AppState, PixelRatio, Platform } from 'react-native';
 
 import { surfaceOf } from '../options';
+import { createScreenQueue, type ScreenQueue } from './screenQueue';
 
 /** The drawing buffer of a view of `size` points drawn at `scale`: on a phone `gl.drawingBufferWidth` keeps its first value for good. */
 export function bufferOf(gl: ExpoWebGLRenderingContext, size: { w: number; h: number } | null, scale: number): { w: number; h: number } {
@@ -30,4 +31,10 @@ export function pictureCost(gl: ExpoWebGLRenderingContext, draw: () => void, pic
   } catch {
     return null;
   }
+}
+
+/** The queue of pictures of this view (`screenQueue.ts`); `flushEXP` returns when the graphics thread has done everything asked before it. */
+export function screenQueueOf(gl: ExpoWebGLRenderingContext): ScreenQueue {
+  const native = Platform.OS !== 'web' && typeof gl.flushEXP === 'function';
+  return createScreenQueue(native ? () => gl.flushEXP() : undefined, () => AppState.currentState === 'active');
 }

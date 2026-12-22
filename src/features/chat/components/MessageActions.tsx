@@ -5,6 +5,7 @@ import { ActionList, Sheet, Text, type IconName, type MenuAction as SheetAction 
 import { useStyles, type Theme } from '@/core/theme';
 
 import { REACTION_EMOJIS } from '../domain/reactions';
+import { ReactionPicture } from './ReactionPicture';
 import type { ChatMessage } from '../types';
 
 const createStyles = (t: Theme) => ({
@@ -52,7 +53,7 @@ export function MessageActions({ message, mine, canModerate, canEdit, canReact, 
             const on = message.reactions.some((r) => r.emoji === emoji && r.mine);
             return (
               <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={t('messages.actions.react', { emoji })} accessibilityState={{ selected: on }} onPress={() => { onReact(message, emoji); onClose(); }} style={[styles.emoji, on && styles.emojiOn]}>
-                <Text variant="subheading">{emoji}</Text>
+                <ReactionPicture emoji={emoji} size={38} />
               </Pressable>
             );
           })}

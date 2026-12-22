@@ -6,7 +6,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Badge, Card, Icon, IconButton, Screen, Text } from '@/shared/components';
 
-import { gameCover } from '../components/Covers';
+import { GameThumb } from '../components/Covers';
 import { DEFAULT_TEAM_SIZE, RACING_TRACKS, useSubwayBest } from '../games/clients';
 import { GAME_MANIFESTS } from '../engine/catalog';
 import { formatClock } from '../engine/sync';
@@ -14,7 +14,6 @@ import { gameTexts } from '../labels';
 
 const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 14 },
-  art: { width: 72, height: 72, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const },
   body: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontSize: 16, lineHeight: 21 },
   pill: { marginTop: 6 },
@@ -45,15 +44,11 @@ export function SoloGamesScreen() {
 
   return (
     <Screen gap={12}>
-      {cards.map((c) => {
-        const cover = gameCover(c.id, colors);
-        return (
+      {cards.map((c) => (
           <Pressable key={c.id} accessibilityRole="button" accessibilityLabel={c.name} onPress={c.open}>
             <Card>
               <View style={styles.row}>
-                <View style={[styles.art, { backgroundColor: cover.color }]}>
-                  <Icon name={cover.icon} size={30} color={colors.onAccent} />
-                </View>
+                <GameThumb gameId={c.id} />
                 <View style={styles.body}>
                   <Text variant="subheading" numberOfLines={1} style={styles.name}>{c.name}</Text>
                   <Text variant="caption" tone="secondary" numberOfLines={2}>{c.text}</Text>
@@ -65,8 +60,7 @@ export function SoloGamesScreen() {
               </View>
             </Card>
           </Pressable>
-        );
-      })}
+      ))}
       <Pressable accessibilityRole="button" accessibilityLabel={t('games.local.noRanking')} onPress={() => router.push(ROUTES.gameNew('subway'))} style={styles.note}>
         <Icon name="people" size={22} color={colors.info} />
         <Text variant="caption" tone="secondary" style={{ flex: 1 }}>{t('games.local.noRanking')}</Text>

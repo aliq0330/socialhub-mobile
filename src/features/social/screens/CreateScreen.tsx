@@ -73,7 +73,7 @@ export function CreateScreen() {
                   key={a.id}
                   accessibilityRole="button"
                   accessibilityLabel={a.title}
-                  onPress={() => router.replace(a.href as Href)}
+                  onPress={() => (a.id === 'game' ? router.dismissTo(ROUTES.games) : router.replace(a.href as Href))}
                   style={({ pressed }) => [styles.tile, { flex: 1, opacity: pressed ? 0.85 : 1 }]}
                 >
                   <IconBox icon={a.icon} color={a.color} />

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { venueCardArt } from '@/core/venueArt';
 import { ROUTES } from '@/core/config';
 import { moduleRegistry } from '@/core/modules';
 import {
@@ -126,7 +127,7 @@ export function VenueDetailScreen({ venueTypeId }: { venueTypeId: string }) {
   return (
     <Screen refreshing={rooms.isRefetching} onRefresh={() => { void rooms.refetch(); void allRooms.refetch(); }}>
       <Card padded={false}>
-        <GradientCover color={accent} icon={definition.visual.icon as IconName} height={140}>
+        <GradientCover color={accent} picture={venueCardArt(definition.id)} height={190}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Badge label={categoryLabel(definition.category)} />
             <AvailabilityBadge status={availability.status} />

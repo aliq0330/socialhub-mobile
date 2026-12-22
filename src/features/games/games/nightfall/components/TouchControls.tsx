@@ -1,6 +1,7 @@
 import { useRef, useState, type MutableRefObject } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
@@ -81,17 +82,23 @@ function Stick({ size, input, sprintAt }: { size: number; input: MutableRefObjec
   const t = useT();
   const knob = Math.round(size * 0.42);
   const radius = (size - knob) / 2 + 10;
-  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  // The knob moves without React: the finger reports up to 120 times a second, on the thread that also draws the game.
+  const ox = useSharedValue(0);
+  const oy = useSharedValue(0);
+  const [hot, setHot] = useState(false);
+  const knobAt = useAnimatedStyle(() => ({ transform: [{ translateX: ox.value }, { translateY: oy.value }] }));
   const pan = usePanGesture({
     runOnJS: true,
     minDistance: 0,
     shouldCancelWhenOutside: false,
+    onBegin: () => setHot(true),
     onUpdate: (e) => {
       const len = Math.hypot(e.translationX, e.translationY);
       const k = len > radius ? radius / len : 1;
       const x = e.translationX * k;
       const y = e.translationY * k;
-      setOffset({ x, y });
+      ox.value = x;
+      oy.value = y;
       const [mx, my] = stickCurve(x / radius, y / radius);
       input.current.moveX = mx;
       input.current.moveY = -my;
@@ -99,18 +106,19 @@ function Stick({ size, input, sprintAt }: { size: number; input: MutableRefObjec
       press(input.current, BTN.SPRINT, -my > sprintAt && Math.abs(mx) < 0.5);
     },
     onFinalize: () => {
-      setOffset({ x: 0, y: 0 });
+      ox.value = 0;
+      oy.value = 0;
+      setHot(false);
       input.current.moveX = 0;
       input.current.moveY = 0;
       press(input.current, BTN.SPRINT, false);
     },
   });
-  const hot = offset.x !== 0 || offset.y !== 0;
   return (
     <GestureDetector gesture={pan}>
       <View style={{ width: size + 60, height: size + 60, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="adjustable" accessibilityLabel={t('nightfall.controls.move')}>
         <View style={[styles.stickBase, hot && styles.stickHot, { width: size, height: size, borderRadius: size / 2 }]}>
-          <View style={[styles.knob, { width: knob, height: knob, borderRadius: knob / 2, transform: [{ translateX: offset.x }, { translateY: offset.y }] }]} />
+          <Animated.View style={[styles.knob, { width: knob, height: knob, borderRadius: knob / 2 }, knobAt]} />
         </View>
       </View>
     </GestureDetector>

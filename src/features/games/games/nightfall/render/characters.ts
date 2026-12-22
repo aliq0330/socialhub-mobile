@@ -38,6 +38,10 @@ export interface Characters {
   /** Draws player `id` this frame (call for every visible player, then `endFrame`). */
   pose(id: number, team: Team, v: RemoteView, mate: boolean, dt: number): void;
   hit(id: number): void;
+  /** Far soldiers are posed less often while the phone needs a rest. */
+  setSparing(on: boolean): void;
+  /** Has the soldier of a player who was not seen yet ready, so that meeting that player does not stop the picture. */
+  prepare(id: number, team: Team): void;
   /** Muzzle of the weapon player `id` holds, if that player is drawn. */
   muzzle(id: number): THREE.Vector3 | null;
   endFrame(): void;
@@ -135,6 +139,7 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
   const near = cheap ? NEAR_CHEAP : NEAR;
   const shadowGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const shadowMat = new THREE.MeshBasicMaterial({ map: tex.glow, color: 0x000000, transparent: true, opacity: 0.8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+  let sparing = false;
   const api: Characters = {
     group,
     ready: false,
@@ -149,6 +154,14 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
       if (!s) return;
       s.flinch = 1;
       s.flinchSide = Math.random() - 0.5;
+    },
+    prepare(id, team) {
+      if (soldiers.has(id)) return;
+      const s = make(soldierOf(team, id), team);
+      if (s) soldiers.set(id, s);
+    },
+    setSparing(on) {
+      sparing = on;
     },
     muzzle(id) {
       const s = soldiers.get(id);
@@ -399,7 +412,7 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
     s.waited = shown ? s.waited + 1 : 99;
     if (!shown) return;
     s.rig.place();
-    if (!posedNow(s.waited, poseEvery(dist, cheap, firing || s.flinch > 0))) {
+    if (!posedNow(s.waited, poseEvery(dist, cheap || sparing, firing || s.flinch > 0))) {
       if (s.weapon) s.weapon.position.add(v3.copy(s.root.position).sub(s.posedAt));
       s.posedAt.copy(s.root.position);
       return;
@@ -549,7 +562,8 @@ export function createCharacters(gfx: GraphicsSettings): Characters {
         s.mark.visible = false;
         s.waited = 99;
         if (s.weapon) s.weapon.visible = false;
-        if (++s.unseen > 1200) {
+        // The stand-ins drawn behind the curtain (negative ids) go at once; a player's soldier waits hidden for the whole match, at no cost.
+        if (++s.unseen > (id < 0 ? 2 : 60_000)) {
           remove(s);
           soldiers.delete(id);
         }

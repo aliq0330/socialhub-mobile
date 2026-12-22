@@ -1,7 +1,6 @@
 /**
- * Graphics profiles (Low / Medium / High) and the automatic governor that steps down when frames run long.
- * The governor only steps DOWN during a race (stepping up and down would make the picture pump); the next race starts again
- * from the chosen profile.
+ * Graphics profiles (Low / Medium / High). The profile is fixed for a race: changing it builds the scene again, which takes seconds on a
+ * phone. A phone that falls behind while racing takes small steps instead (`games/kit/stage/relief.ts`).
  */
 export type QualityLevel = 'low' | 'medium' | 'high';
 export const QUALITY_LEVELS: readonly QualityLevel[] = ['low', 'medium', 'high'];
@@ -34,34 +33,5 @@ export const QUALITY: Readonly<Record<QualityLevel, QualityProfile>> = {
   high: { level: 'high', renderScale: 0.9, propDensity: 1, particles: 600, skidMarks: 1400, drawDistance: 900, detailedCars: 8, post: true, mirror: 0.5, shadowMap: 1536 },
 };
 
-/**
- * Watches frame times. Feed it every frame's duration (ms); it answers the level to use. When the average over a window of
- * `windowFrames` frames is slower than `slowMs` (e.g. under ~45 fps), it steps down one level, then waits a full window again.
- */
-export interface QualityGovernor {
-  level: QualityLevel;
-  samples: number;
-  sum: number;
-  windowFrames: number;
-  slowMs: number;
-}
-
-export function newGovernor(level: QualityLevel, windowFrames = 120, slowMs = 22): QualityGovernor {
-  return { level, samples: 0, sum: 0, windowFrames, slowMs };
-}
-
-/** Returns the new level when it changed, otherwise null. Frame times over 250 ms (a hitch, the app coming back) are ignored. */
-export function feedGovernor(g: QualityGovernor, frameMs: number): QualityLevel | null {
-  if (!(frameMs > 0) || frameMs > 250) return null;
-  g.samples += 1;
-  g.sum += frameMs;
-  if (g.samples < g.windowFrames) return null;
-  const avg = g.sum / g.samples;
-  g.samples = 0;
-  g.sum = 0;
-  if (avg > g.slowMs && g.level !== 'low') {
-    g.level = g.level === 'high' ? 'medium' : 'low';
-    return g.level;
-  }
-  return null;
-}
+/** The next lower profile (Low stays Low). */
+export const lowerQuality = (level: QualityLevel): QualityLevel => (level === 'high' ? 'medium' : 'low');

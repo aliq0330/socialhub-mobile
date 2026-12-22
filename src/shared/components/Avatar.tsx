@@ -2,6 +2,7 @@ import { Image, View, type ImageSourcePropType } from 'react-native';
 
 import { demoPortrait } from '@/core/demo';
 import { useFaceSex, type FaceSex } from '@/core/faces';
+import { FRAME_ART, FRAME_HOLE, useFrameOf } from '@/core/frames';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 
@@ -27,6 +28,8 @@ interface AvatarProps {
   square?: boolean;
   /** Lime ring (selected, or online). */
   ring?: boolean;
+  /** The profile frame to draw (item id): the person's own when left out, none with `null`. */
+  frame?: string | null;
   /** Background tone (index into `colors.accents`); picked from the person otherwise. */
   tone?: number;
 }
@@ -45,17 +48,25 @@ export function toneIndex(key: string, count: number): number {
   return h % count;
 }
 
-export function Avatar({ name, size = 40, online, uri, userId, sex, square, ring, tone: fixedTone }: AvatarProps) {
+/** Below this a frame is only noise. */
+const FRAME_FROM = 44;
+/** With a frame the picture shrinks a little, so the frame reaches only an eighth of the size beyond its place in the layout. */
+const FRAMED = 0.8;
+
+export function Avatar({ name, size: place = 40, online, uri, userId, sex, square, ring, frame, tone: fixedTone }: AvatarProps) {
   const t = useT();
   const { colors } = useTheme();
   const portrait = square ? null : demoPortrait(userId);
   const loaded = useFaceSex(uri || sex || square || portrait ? null : userId);
   const face = sex ?? loaded;
+  const worn = useFrameOf(square || place < FRAME_FROM || frame !== undefined ? null : userId);
+  const art = place < FRAME_FROM || square ? undefined : FRAME_ART[frame ?? worn ?? ''];
+  const size = art ? Math.round(place * FRAMED) : place;
   const r = square ? Math.round(size / 3) : size / 2;
   const tone = colors.accents[(fixedTone ?? toneIndex(userId || name, colors.accents.length)) % colors.accents.length]!;
   const inner = { position: 'absolute' as const, width: size, height: size, borderRadius: r };
   return (
-    <View accessibilityLabel={t('common.avatar.avatarOf', { name })} style={{ width: size, height: size }}>
+    <View accessibilityLabel={t('common.avatar.avatarOf', { name })} style={{ width: place, height: place, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ width: size, height: size, borderRadius: r, overflow: 'hidden', backgroundColor: tone, alignItems: 'center', justifyContent: 'center' }}>
         {uri ? (
           <Image source={{ uri }} accessibilityIgnoresInvertColors style={inner} />
@@ -69,7 +80,9 @@ export function Avatar({ name, size = 40, online, uri, userId, sex, square, ring
           </Text>
         )}
       </View>
-      {online || ring ? <View pointerEvents="none" style={{ position: 'absolute', left: -2, top: -2, right: -2, bottom: -2, borderRadius: r + 2, borderWidth: 2, borderColor: colors.primary }} /> : null}
+      {art ? <Image source={art} accessibilityIgnoresInvertColors style={{ position: 'absolute', width: size / FRAME_HOLE, height: size / FRAME_HOLE }} /> : null}
+      {art && online ? <View style={{ position: 'absolute', right: 0, bottom: 0, width: Math.max(12, place * 0.22), height: Math.max(12, place * 0.22), borderRadius: 99, borderWidth: 2, borderColor: colors.background, backgroundColor: colors.success }} /> : null}
+      {!art && (online || ring) ? <View pointerEvents="none" style={{ position: 'absolute', left: -2, top: -2, right: -2, bottom: -2, borderRadius: r + 2, borderWidth: 2, borderColor: colors.primary }} /> : null}
     </View>
   );
 }

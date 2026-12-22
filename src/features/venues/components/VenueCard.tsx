@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { venueCardArt } from '@/core/venueArt';
 import { useStyles, type Theme } from '@/core/theme';
-import { Badge, Button, Card, GradientCover, Icon, Text, type IconName } from '@/shared/components';
+import { Badge, Button, Card, GradientCover, Icon, Text } from '@/shared/components';
 import { useAccentColor } from '@/shared/hooks';
 import { formatCount } from '@/shared/utils';
 
@@ -50,7 +51,7 @@ export function VenueCard({ item, onOpen, onJoin, compact }: VenueCardProps) {
   return (
     <Card padded={false} style={compact ? styles.compact : undefined}>
       <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={`${definition.name}. ${availability.status}`}>
-      <GradientCover color={accent} icon={definition.visual.icon as IconName} height={compact ? 92 : 112}>
+      <GradientCover color={accent} picture={venueCardArt(definition.id)} height={compact ? 110 : 150}>
         <View style={styles.coverRow}>
           <Badge label={categoryLabel(definition.category)} />
           <AvailabilityBadge status={availability.status} />

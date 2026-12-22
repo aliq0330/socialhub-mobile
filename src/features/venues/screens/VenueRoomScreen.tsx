@@ -2,6 +2,7 @@ import { Stack, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { venueCardArt } from '@/core/venueArt';
 import { ROUTES } from '@/core/config';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
@@ -18,7 +19,6 @@ import {
   Screen,
   SectionHeader,
   Text,
-  type IconName,
 } from '@/shared/components';
 import { useAccentColor } from '@/shared/hooks';
 
@@ -47,7 +47,7 @@ function RoomHeader({ definition, room }: { definition: VenueDefinition; room: R
   const host = room.participants.find((p) => p.userId === room.hostId);
   return (
     <Card padded={false}>
-      <GradientCover color={accent} icon={definition.visual.icon as IconName} height={110}>
+      <GradientCover color={accent} picture={venueCardArt(definition.id)} height={150}>
         <View style={styles.chips}>
           {phase ? <Badge label={phase.label} icon="radio-button-on-outline" tone="primary" /> : null}
           {room.status === 'locked' ? <Badge label={t('common.shared.locked')} icon="lock-closed" tone="warning" /> : null}

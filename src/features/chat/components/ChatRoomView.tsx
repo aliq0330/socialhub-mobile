@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, Vie
 
 import { formatDate, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, EmptyState, ErrorState, LoadingState, Notice, Text } from '@/shared/components';
+import { Button, EmptyState, ErrorState, GlassBackdrop, LoadingState, Notice, Text } from '@/shared/components';
 
 import { can, type PermissionScope, type Role } from '../domain/permissions';
 import { startsGroup, startsNewDay } from '../domain/messageList';
@@ -106,6 +106,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+      <GlassBackdrop />
       <ConnectionBanner status={room.connection} demo={isDemoChat} />
       {pinned && channel ? (
         <View style={{ paddingHorizontal: 16, paddingBottom: 6 }}>
@@ -127,7 +128,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         keyboardShouldPersistTaps="handled"
         onEndReachedThreshold={0.4}
         onEndReached={() => void room.loadOlder()}
-        ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }] }}><EmptyState icon="chatbubbles-outline" title={t('messages.room.emptyTitle')} description={t('messages.room.emptyText')} /></View>}
+        ListEmptyComponent={<View style={{ transform: [{ scaleY: -1 }] }}><EmptyState icon="people-outline" title={t('messages.room.emptyTitle')} description={t('messages.room.emptyText')} /></View>}
         ListFooterComponent={
           room.loadingMore ? <View style={styles.older}><ActivityIndicator color={colors.primary} /></View>
           : room.hasMore ? <View style={styles.older}><Button label={t('messages.room.loadOlder')} variant="ghost" compact onPress={() => void room.loadOlder()} /></View>

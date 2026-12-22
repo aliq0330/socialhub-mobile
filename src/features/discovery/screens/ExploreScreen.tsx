@@ -11,7 +11,7 @@ import { useRecommendedCommunities } from '@/features/communities';
 import { useUpcomingEvents, type EventItem } from '@/features/events';
 import { useVenueTypes } from '@/features/venues';
 import { useLiveVenues } from '@/features/world/public';
-import { Chip, EmptyState, Icon, IconButton, ImageTile, ListGroup, ListRow, Screen, Text } from '@/shared/components';
+import { Chip, EmptyState, Icon, IconButton, ImageTile, ListGroup, ListRow, NavBar, Screen, Text } from '@/shared/components';
 
 import { COLUMN_HEIGHTS, filterVenueIds, toColumns, type ExploreFilter } from '../domain/explore';
 
@@ -23,7 +23,7 @@ const createStyles = (t: Theme) => ({
   column: { flex: 1, minWidth: 0, gap: 10 },
 });
 
-/** The Explore tab: a search field, filters and every venue as a picture, with who is there or what is next. */
+/** Explore: a search field, filters and every venue as a picture, with who is there or what is next. */
 export function ExploreScreen() {
   const t = useT();
   const styles = useStyles(createStyles);
@@ -57,13 +57,12 @@ export function ExploreScreen() {
 
   return (
     <Screen
-      title={t('common.shared.explore')}
       safeTop
       gap={12}
-      headerRight={<IconButton icon="people" label={t('explore.screen.findFriends')} onPress={() => router.push(ROUTES.findFriends)} />}
       refreshing={events.isRefetching}
       onRefresh={() => void events.refetch()}
     >
+      <NavBar title={t('common.shared.explore')} right={<IconButton icon="people" label={t('explore.screen.findFriends')} onPress={() => router.push(ROUTES.findFriends)} />} />
       <Pressable accessibilityRole="search" accessibilityLabel={t('explore.screen.searchPlaceholder')} onPress={() => router.push(ROUTES.search)} style={styles.search}>
         <Icon name="search" size={18} color={colors.textSecondary} />
         <Text variant="body" tone="secondary">

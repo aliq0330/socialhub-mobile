@@ -1,18 +1,22 @@
 # Tasarım sistemi ("Canlı")
 
 Onaylanan tasarım: `docs/design/canli/source/` (390×844, koyu + açık, 91 ekran). Ekran eşlemesi ve bilinen farklar: `docs/design/canli/CHECKLIST.md`.
+**2026-12-22, renkli hâli:** sahibin onayıyla siyah/kırık beyaz zemin mora döndü, yüzeyler kalınlaştı, 3D resimler geldi (`docs/design/RENK-ANALIZI.md`, kural RULES.md C.10). Aşağıdaki ölçüler ve yerleşim aynı, renkler yenidir.
 Kod: `src/core/theme/{colors,tokens,theme,fonts}.ts`, `src/shared/components/*`. Ekranlar stilini `useStyles(createStyles)` ile alır; ham hex yok.
 
 ## Renkler (koyu / açık)
 | Anlam | Koyu | Açık |
 | --- | --- | --- |
-| zemin `background` | #05050A | #F5F5F0 |
-| yüzey `surface` | #14141A | #FFFFFF |
-| ikincil yüzey `surfaceSecondary` | #202029 | #EAEAE3 |
-| metin / ikincil | #FFFFFF / #A6A6B3 | #0B0D05 / #565861 |
-| vurgu `primary` (limon) ve üstündeki yazı `onPrimary` | #D7FF3E / #0B0D05 | bkz. `colors.ts` |
-| vurgu mürekkebi `primaryInk` (bağlantı, seçili) | #D7FF3E | koyu yeşil (`colors.ts`) |
-| canlı `success` · uyarı · tehlike · bilgi | #6EE7A0 · #FFC857 · #FF8A94 · #9FC2FF | `colors.ts` |
+| zemin `background` | #190C42 | #F6F2FF |
+| zeminin üstten ışığı `backdrop` (`GlassBackdrop`) | #4F27BE → #2E1670 → zemin | #DCCBFF → #EDE4FF → zemin |
+| yüzey `surface` | #33197C | #FFFFFF |
+| ikincil yüzey `surfaceSecondary` | #43249C | #E9E0FF |
+| ikincil düğme `secondary` | #7A4DFF, yazısı beyaz | aynı |
+| kalın alt kenar `edge`, düğmede `buttonEdge`; üst ışık `shine` | yarı saydam, her rengin üstünde çalışır | `colors.ts` |
+| metin / ikincil | #FFFFFF / #CBBEF5 | #1D0F47 / #5C4C8F |
+| vurgu `primary` (limon) ve üstündeki yazı `onPrimary` | #D7FF3E / #1A2400 | bkz. `colors.ts` |
+| vurgu mürekkebi `primaryInk` (bağlantı, seçili) | #D7FF3E | mor #5B2BE0 |
+| canlı `success` · uyarı · tehlike · bilgi | #6EE7A0 · #FFC857 · #FF9AA3 · #A9CBFF | `colors.ts` |
 
 Kategori renkleri `accents` / `covers` iki temada aynıdır. İki palet ayrı tasarlanmıştır; biri diğerinden türetilmez.
 
@@ -26,7 +30,16 @@ Ekran kenar boşluğu 16, öğe aralığı 12. Köşe: 10 çip/rozet · 14 simge
 
 ## Bileşenler
 `Text` `Button` `IconButton` `Card` `Chip` `Badge` `TextField` `SearchField` `Toggle` `Segmented` `Tabs` `Check` `ListGroup/ListRow` `Sheet/ActionMenu/ActionList` `Slider` `Avatar` `ProfileHero` `StatCell` `IconBox` `NavBar` `GlassSurface` `Notice` `ProgressBar` `StateViews` (boş/yükleniyor/hata) `Screen` `SectionHeader`.
-- Düğmeler, çipler, segment ve alanlar düzdür. Cam yalnız yüzen sekme çubuğu ve alt sayfalardadır (`docs/LIQUID-GLASS.md`).
-- Sekme çubuğu ekranların üstünde yüzer; seçili sekme limon hap ve adıyla gösterilir. `Screen` altına boşluk bırakır.
+- Dolgulu düğme, kart, liste grubu ve sayı kutusu kalındır (üstte ışık, altta koyu kenar); çip, segment ve alan düzdür. Cam yalnız yüzen sekme çubuğu ve alt sayfalardadır (`docs/LIQUID-GLASS.md`).
+- Sekme çubuğu ekranların üstünde yüzer; her sekmenin adı yazar, seçili olan vurgu rengindedir; ortadaki Oyunlar çubuktan taşan büyük limon düğmedir (`tabs.ts` `raised`). Keşfet sekme değil sayfadır (Ana sayfanın üstündeki pusula). `Screen` altına boşluk bırakır.
 - Simgeler: 24'lük ızgarada çizgi simgeler (`glyphs.ts`).
 - **Oyun temaları (2026-12-22):** her oyunun içi (lobi, maç, sonuç, menü) kendi görünümünde çizilir (`GameLookProvider`, `LookArt`, `LookBanner`, `GameLookHeader`; `docs/GAME-LOOKS.md`). Bileşenler aynıdır; renk, köşe ve başlık yazısı oyunun `look.ts` dosyasından gelir, cam düz yüzeye döner. Oyunların dışındaki ekranlar (oyunlar sayfası, oyun tanıtımı, "telefonda oyna") "Canlı" temasındadır.
+
+## Renkli resimler
+- `assets/art/` (lisanslar `THIRD_PARTY.md`): `covers/` oyun kapakları, `icons/` jeton, kupa, görev, takvim, hediye, sandık, `people/` kral ve büyücü. Kaynak: `docs/design/renkli-mockup/` (Blender, kodla). Koddan `ART` (`src/core/art.ts`) ve `COVER_ART`.
+- `GameCard` (oyun kartı, resim kartın üstünden taşar), `GameThumb` (liste satırı), `QuickMatchCard`, `RewardShortcuts`, `PlayerBar`: `src/features/games/components/`.
+- `Rays` (ışınlar), `Lettering` (afiş harfi: tek büyük söz), `Confetti` (bir kez yağan kâğıt): `src/shared/components/`. Yalnız kutlanan ya da tanıtılan şeyin arkasında; sakin ekranlarda yok. `GameHero` oyun tanıtımının girişi, `colors.medals` kürsü.
+- **Boş ekran:** `EmptyState`'e verilen simgenin 3D resmi varsa o çizilir (`StateViews.tsx` `PICTURES`: sohbet, insanlar, büyüteç, dünya, kalkan, zil, fotoğraf, kilit, takvim, kupa, sandık); yoksa simge kutusu.
+- **Profil çerçevesi:** 44 ve daha büyük `Avatar` kişinin taktığı çerçeveyi kendisi çizer (`FRAME_ART`, `src/core/frames`); `frame` ile belirli biri gösterilir, `null` ile hiçbiri. Hediye resimleri `giftArt`, hediye anı `GiftBurst` (`features/rewards/components`).
+- Mekân her yerde kendi 3D görüntüsüyle durur (`venueCardArt`; `GradientCover` `picture`), renkli kutu ve simgeyle değil.
+- **Limo (maskot, RULES.md M.7):** yalnız resim (`assets/art/limo/`). Boş ekranda el sallar (`limoWave`) ya da zar tutar (`limoDice`), kazanınca sevinir (`limoWin`, `ResultStage`), sohbette yedi tepkinin altısıdır (`ReactionPicture`; saklanan ve gönderilen yine emoji, 🔥 alev resmi). Güvenlik, yönetim, ayar, 3D oda ve maç içinde yoktur.

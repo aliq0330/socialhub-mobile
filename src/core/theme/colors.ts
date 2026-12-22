@@ -26,15 +26,34 @@ export interface CreatorColors {
   onAccent: string;
 }
 
+/** One bright card: `top` is where the picture stands, `bottom` carries white text (4.5:1), `edge` is the thick lower edge. */
+export interface CardTone {
+  top: string;
+  bottom: string;
+  edge: string;
+}
+
 /**
  * Semantic colour roles. Components must only use these names (never raw hex),
  * so a new theme is just another `ColorPalette` object.
  *
- * Design language "Canlı" (docs/design/canli/, approved by the owner on 2026-12-21): near-black or warm off-white surfaces,
- * one lime accent, pictures of the real 3D venues. The two palettes are designed independently, not derived from each other.
+ * Design language "Canlı", in its colourful form (docs/design/RENK-ANALIZI.md, approved by the owner on 2026-12-22): a purple ground
+ * (deep violet or pale lilac), the lime accent, thick surfaces with a darker lower edge, 3D pictures and pictures of the real venues.
+ * The two palettes are designed independently, not derived from each other.
  */
 export interface ColorPalette {
   background: string;
+  /** The ground of a screen from its top edge down: it ends in `background`, so a plain `background` area joins it without a seam. */
+  backdrop: readonly [string, string, string];
+  /** The lower edge that gives a surface its thickness: see-through and dark, so it fits every colour it is laid on. */
+  edge: string;
+  /** The same for buttons (stronger). */
+  buttonEdge: string;
+  /** The light on the upper half of a button or a coloured card. */
+  shine: string;
+  /** The second button colour (violet in the app, the quiet surface inside a game's look). */
+  secondary: string;
+  onSecondary: string;
   surface: string;
   surfaceSecondary: string;
   /** Floating controls and inverse chips: above `surface` in dark, white in light. */
@@ -54,6 +73,9 @@ export interface ColorPalette {
   /** The accent as text or icon colour on a normal surface (links, selected tab). */
   primaryInk: string;
   /** Green: someone is online, a room is live, a step succeeded. */
+  /** The red of a count bubble (white number on it) and the warm orange of a gift: the same in both themes. */
+  badge: string;
+  warm: string;
   success: string;
   successSoft: string;
   warning: string;
@@ -82,8 +104,15 @@ export interface ColorPalette {
   /** Profile hero: the block behind the avatar and the big name painted on it. */
   heroBg: string;
   heroWord: string;
-  /** Game cover blocks (white content on every one). */
-  covers: { pool: string; golf: string; hoops: string; hockey: string; headball: string; korebe: string; okey: string; trivia: string; words: string; memory: string; subway: string; racing: string; nightfall: string; battleship: string; ludo: string; categories: string; chess: string; backgammon: string; pisti: string; batak: string; vampire: string; sketch: string; coin: string; daily: string; locked: string };
+  /** Colours of small icon squares (white content on every one). */
+  covers: { trivia: string; words: string; memory: string; coin: string; daily: string; locked: string };
+  /** Game cards by game id: light top, deep bottom (white text sits there), thick lower edge. The same in both themes. */
+  gameCards: Readonly<Record<string, CardTone>>;
+  /** The quick match card: left, right, lower edge. */
+  quickMatch: CardTone;
+  /** Winners' blocks: first, second, third, with the dark number that stands on them. The same in both themes. */
+  medals: readonly [CardTone, CardTone, CardTone];
+  onMedal: string;
   /** Avatar stage: warm studio light behind a 3D avatar (centre, middle, edge). */
   stage: readonly [string, string, string];
   creator: CreatorColors;
@@ -121,11 +150,37 @@ export interface ColorPalette {
   reactionArt: { face: string; ink: string; tear: string; heart: string };
 }
 
-const ACCENTS = ['#5B3FD6', '#0E6E8C', '#8A2F6B', '#6B4A0E', '#2F6B4A', '#8C3A2A'] as const;
-const COVERS = { pool: '#0F5B45', golf: '#2E6B1F', hoops: '#A33A12', hockey: '#0B4A8F', headball: '#B01F28', korebe: '#0D6E73', okey: '#1E5B45', trivia: '#5B3FD6', words: '#8A2F6B', memory: '#0E5C76', subway: '#7A3D12', racing: '#2B3A9E', nightfall: '#5A1F1F', battleship: '#0E5A80', ludo: '#B4442C', categories: '#7A5B12', chess: '#2B4A57', backgammon: '#7C2A33', pisti: '#A3347A', batak: '#215B52', vampire: '#3B2350', sketch: '#5A3FC0', coin: '#6B4A0E', daily: '#2F6B4A', locked: '#3A3A52' };
+const ACCENTS = ['#7A4DFF', '#0B7BB8', '#D42E7E', '#A86200', '#0D8450', '#D03E1C'] as const;
+const COVERS = { trivia: '#7A4DFF', words: '#D42E7E', memory: '#0B7BB8', coin: '#A86200', daily: '#0D8450', locked: '#4A3A86' };
+const GAME_CARDS: Readonly<Record<string, CardTone>> = {
+  okey: { top: '#22B573', bottom: '#0B6B43', edge: '#064A2D' },
+  trivia: { top: '#A855FF', bottom: '#6420CC', edge: '#43108F' },
+  word_chain: { top: '#FF6FB5', bottom: '#B8246F', edge: '#82124B' },
+  memory: { top: '#2BB8DE', bottom: '#0A6A88', edge: '#06485D' },
+  battleship: { top: '#4AA2FF', bottom: '#1557B0', edge: '#0D3A78' },
+  ludo: { top: '#FF7F4F', bottom: '#C23512', edge: '#8A2208' },
+  categories: { top: '#FFB31F', bottom: '#9A5700', edge: '#6B3C00' },
+  chess: { top: '#8F7DFF', bottom: '#4733BD', edge: '#2F2085' },
+  backgammon: { top: '#FF5C6A', bottom: '#AD1D33', edge: '#7A1021' },
+  pisti: { top: '#FF62AC', bottom: '#B71C6D', edge: '#820F4A' },
+  batak: { top: '#2CCDB8', bottom: '#08706A', edge: '#044D48' },
+  vampire: { top: '#8A5BFF', bottom: '#3F1D96', edge: '#2A1068' },
+  sketch: { top: '#FF9B42', bottom: '#B24E00', edge: '#7E3600' },
+  pool: { top: '#24BD8A', bottom: '#0A664A', edge: '#054632' },
+  golf: { top: '#6CCB49', bottom: '#2A7318', edge: '#1A5010' },
+  hoops: { top: '#FF8E42', bottom: '#B5450A', edge: '#802E04' },
+  hockey: { top: '#35BFFA', bottom: '#0B64A2', edge: '#064372' },
+  headball: { top: '#FF5A5A', bottom: '#AB172A', edge: '#780B1A' },
+  racing: { top: '#FF5564', bottom: '#9D1129', edge: '#6D0819' },
+  subway: { top: '#FFBE2E', bottom: '#9C5F00', edge: '#6E4200' },
+  nightfall: { top: '#4C6AA6', bottom: '#16233F', edge: '#0B1428' },
+  korebe: { top: '#FF8A5C', bottom: '#9E1B4A', edge: '#6B0F31' },
+};
+const QUICK_MATCH: CardTone = { top: '#D42E7E', bottom: '#6A2BE0', edge: '#4A1799' };
+const MEDALS = [{ top: '#FFD65A', bottom: '#F0A800', edge: '#A86A00' }, { top: '#DCE6FF', bottom: '#9FB2E2', edge: '#63749F' }, { top: '#FFBE8A', bottom: '#D98549', edge: '#8F4C1C' }] as const;
 const OKEY_TILE = { face: '#FBF7EC', edge: '#CFC6AE', red: '#B4232E', blue: '#14304F' };
 const REACTION_ART = { face: '#E2BC5C', ink: '#2A2013', tear: '#3E8BD8', heart: '#C0302B' };
-const PHOTO = { photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF', neutralAccent: '#3A3A52' };
+const PHOTO = { medals: MEDALS, onMedal: '#1D0F47', badge: '#D81F44', warm: '#B86E00', photoShade: '#05050A', photoStage: '#000000', onPhoto: '#FFFFFF', onPhotoAccent: '#D7FF3E', onAccent: '#FFFFFF', neutralAccent: '#5A45A8' };
 
 const CREATOR_DARK: CreatorColors = {
   bg: '#121110',
@@ -173,112 +228,128 @@ const CREATOR_LIGHT: CreatorColors = {
 };
 
 export const darkColors: ColorPalette = {
-  background: '#05050A',
-  surface: '#14141A',
-  surfaceSecondary: '#202029',
-  surfaceRaised: '#202029',
-  border: '#2A2A35',
-  borderStrong: '#2A2A35',
+  background: '#190C42',
+  backdrop: ['#4F27BE', '#2E1670', '#190C42'],
+  edge: 'rgba(10, 2, 40, 0.42)',
+  buttonEdge: 'rgba(10, 6, 30, 0.36)',
+  shine: 'rgba(255, 255, 255, 0.3)',
+  secondary: '#7A4DFF',
+  onSecondary: '#FFFFFF',
+  surface: '#33197C',
+  surfaceSecondary: '#43249C',
+  surfaceRaised: '#43249C',
+  border: '#4A2BA3',
+  borderStrong: '#6A48CC',
   text: '#FFFFFF',
-  textSecondary: '#A6A6B3',
-  textMuted: '#A6A6B3',
+  textSecondary: '#CBBEF5',
+  textMuted: '#CBBEF5',
   primary: '#D7FF3E',
-  onPrimary: '#0B0D05',
+  onPrimary: '#1A2400',
   primarySoft: 'rgba(215, 255, 62, 0.14)',
   primaryInk: '#D7FF3E',
   success: '#6EE7A0',
-  successSoft: '#202029',
+  successSoft: '#43249C',
   warning: '#FFC857',
-  danger: '#FF8A94',
-  info: '#9FC2FF',
-  infoSoft: '#202029',
-  overlay: 'rgba(5, 5, 10, 0.45)',
-  stage: ['#2D2466', '#0B0920', '#05050A'],
+  danger: '#FF9AA3',
+  info: '#A9CBFF',
+  infoSoft: '#43249C',
+  overlay: 'rgba(12, 4, 40, 0.6)',
+  stage: ['#6A3BE0', '#2E1670', '#190C42'],
   creator: CREATOR_DARK,
-  profileStage: '#17123A',
-  profileWord: '#4A34C9',
-  heroBg: '#17123A',
-  heroWord: '#4A34C9',
+  profileStage: '#3B1D9A',
+  profileWord: '#6B45E0',
+  heroBg: '#3B1D9A',
+  heroWord: '#6B45E0',
   inverse: '#FFFFFF',
-  onInverse: '#05050A',
-  glassBar: 'rgba(20, 20, 26, 0.86)',
+  onInverse: '#1D0F47',
+  glassBar: 'rgba(42, 20, 104, 0.92)',
   glassLine: 'rgba(255, 255, 255, 0.12)',
-  feature: '#14141A',
+  feature: '#33197C',
   onFeature: '#FFFFFF',
   hud: 'rgba(20, 20, 26, 0.86)',
   hudSoft: 'rgba(20, 20, 26, 0.6)',
   hudHair: 'rgba(255, 255, 255, 0.12)',
   hudLine: 'rgba(255, 255, 255, 0.22)',
   onHud: '#FFFFFF',
-  lobby: '#14141A',
+  lobby: '#33197C',
   onLobby: '#FFFFFF',
-  onLobbyDim: '#A6A6B3',
-  lobbyWell: '#202029',
-  slate: '#14141A',
-  slateDim: '#A6A6B3',
+  onLobbyDim: '#CBBEF5',
+  lobbyWell: '#43249C',
+  slate: '#33197C',
+  slateDim: '#CBBEF5',
   slateAccent: '#D7FF3E',
   glassTint: '#FFFFFF',
-  glassFlat: '#14141A',
+  glassFlat: '#2A1468',
   glassEdge: '#FFFFFF',
-  knob: '#0B0D05',
+  knob: '#1A2400',
   accents: ACCENTS,
   covers: COVERS,
+  gameCards: GAME_CARDS,
+  quickMatch: QUICK_MATCH,
   okeyTile: OKEY_TILE,
   reactionArt: REACTION_ART,
   ...PHOTO,
 };
 
 export const lightColors: ColorPalette = {
-  background: '#F5F5F0',
+  background: '#F6F2FF',
+  backdrop: ['#DCCBFF', '#EDE4FF', '#F6F2FF'],
+  edge: 'rgba(78, 38, 180, 0.2)',
+  buttonEdge: 'rgba(10, 6, 30, 0.36)',
+  shine: 'rgba(255, 255, 255, 0.4)',
+  secondary: '#7A4DFF',
+  onSecondary: '#FFFFFF',
   surface: '#FFFFFF',
-  surfaceSecondary: '#EAEAE3',
+  surfaceSecondary: '#E9E0FF',
   surfaceRaised: '#FFFFFF',
-  border: '#DEDED5',
-  borderStrong: '#DEDED5',
-  text: '#0B0D05',
-  textSecondary: '#565861',
-  textMuted: '#565861',
-  primary: '#C8F526',
-  onPrimary: '#0B0D05',
-  primarySoft: 'rgba(69, 96, 0, 0.12)',
-  primaryInk: '#456000',
+  border: '#E0D6F9',
+  borderStrong: '#C3B2EE',
+  text: '#1D0F47',
+  textSecondary: '#5C4C8F',
+  textMuted: '#5C4C8F',
+  primary: '#D0F92F',
+  onPrimary: '#1A2400',
+  primarySoft: 'rgba(91, 43, 224, 0.12)',
+  primaryInk: '#5B2BE0',
   success: '#14683A',
-  successSoft: '#EAEAE3',
-  warning: '#855800',
+  successSoft: '#E9E0FF',
+  warning: '#7A4F00',
   danger: '#B71F38',
   info: '#2F5C99',
-  infoSoft: '#EAEAE3',
-  overlay: 'rgba(5, 5, 10, 0.45)',
-  stage: ['#FFFFFF', '#D9D4FA', '#F5F5F0'],
+  infoSoft: '#E9E0FF',
+  overlay: 'rgba(29, 15, 71, 0.5)',
+  stage: ['#FFFFFF', '#D9CBFF', '#F6F2FF'],
   creator: CREATOR_LIGHT,
-  profileStage: '#DAD5FF',
+  profileStage: '#D3C2FF',
   profileWord: '#FFFFFF',
-  heroBg: '#DAD5FF',
+  heroBg: '#D3C2FF',
   heroWord: '#FFFFFF',
-  inverse: '#0B0D05',
+  inverse: '#1D0F47',
   onInverse: '#FFFFFF',
   glassBar: 'rgba(255, 255, 255, 0.9)',
-  glassLine: 'rgba(11, 13, 5, 0.1)',
+  glassLine: 'rgba(60, 20, 150, 0.1)',
   feature: '#FFFFFF',
-  onFeature: '#0B0D05',
+  onFeature: '#1D0F47',
   hud: 'rgba(255, 255, 255, 0.9)',
   hudSoft: 'rgba(255, 255, 255, 0.6)',
-  hudHair: 'rgba(11, 13, 5, 0.1)',
-  hudLine: 'rgba(11, 13, 5, 0.22)',
-  onHud: '#0B0D05',
+  hudHair: 'rgba(60, 20, 150, 0.1)',
+  hudLine: 'rgba(60, 20, 150, 0.22)',
+  onHud: '#1D0F47',
   lobby: '#FFFFFF',
-  onLobby: '#0B0D05',
-  onLobbyDim: '#565861',
-  lobbyWell: '#EAEAE3',
+  onLobby: '#1D0F47',
+  onLobbyDim: '#5C4C8F',
+  lobbyWell: '#E9E0FF',
   slate: '#FFFFFF',
-  slateDim: '#565861',
-  slateAccent: '#456000',
+  slateDim: '#5C4C8F',
+  slateAccent: '#5B2BE0',
   glassTint: '#FFFFFF',
   glassFlat: '#FFFFFF',
   glassEdge: '#FFFFFF',
-  knob: '#0B0D05',
+  knob: '#1A2400',
   accents: ACCENTS,
   covers: COVERS,
+  gameCards: GAME_CARDS,
+  quickMatch: QUICK_MATCH,
   okeyTile: OKEY_TILE,
   reactionArt: REACTION_ART,
   ...PHOTO,
