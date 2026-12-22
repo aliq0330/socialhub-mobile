@@ -2,12 +2,13 @@ import * as T from 'three';
 
 import { smooth } from '../engine/math';
 import type { VehicleShape, VehicleSpec } from '../engine/vehicles';
+import type { RacingAssets } from './assets';
 import { box, colored, merge, type RGB } from './materials';
-import { buildMeshCarModel, carMeshData } from './meshCar';
+import { buildPbrCar } from './pbrCar';
 
 /**
- * VehicleVisuals. `buildCarModel` draws the licensed model of a car (`meshCar.ts`, Kenney Car Kit, CC0) and falls back to the
- * car built from code below when a model is missing or cannot be read.
+ * VehicleVisuals. `buildCarModel` draws the real model of a car (`pbrCar.ts`, files in `assets/racing/cars`) and falls back to the
+ * car built from code below when its files are missing or cannot be read.
  *
  * The procedural car (the bodies of phases 1 to 4, kept as the fallback):
  * The body is a loft of rounded cross-sections along the car (hood, roof line and tail differ per body style), with a glass
@@ -135,16 +136,26 @@ export interface CarMaterials {
   wheel: T.MeshPhongMaterial;
 }
 
-export function buildCarModel(spec: VehicleSpec, paint: RGB, env: T.CubeTexture | null): CarModel {
-  const data = carMeshData(spec.id);
-  if (data) {
+export interface CarLook {
+  assets: RacingAssets;
+  /** The followed car: full-size pictures, clear coat, brakes. */
+  full: boolean;
+  /** Strength of the sky's reflections. */
+  envK: number;
+  night: boolean;
+  shadows: boolean;
+}
+
+export function buildCarModel(spec: VehicleSpec, paint: RGB, look: CarLook): CarModel {
+  const car = look.assets.car(spec.id);
+  if (car) {
     try {
-      return buildMeshCarModel(spec, paint, env, data);
+      return buildPbrCar(spec, paint, look.assets.env, car, look);
     } catch {
       /* the procedural car below */
     }
   }
-  return buildProceduralCarModel(spec, paint, env);
+  return buildProceduralCarModel(spec, paint, null);
 }
 
 export function buildProceduralCarModel(spec: VehicleSpec, paint: RGB, env: T.CubeTexture | null): CarModel {

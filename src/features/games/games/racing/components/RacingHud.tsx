@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { formatNumber, useT } from '@/core/i18n';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { formatNumber, formatPercent, useT } from '@/core/i18n';
+import { useStyles, type Theme } from '@/core/theme';
 import { Text } from '@/shared/components';
 
 import { formatLapTime } from '../engine/best';
 import { Minimap } from './Minimap';
 import type { RacingHudFrame } from './RacingStage';
+import { SpeedGauge } from './SpeedGauge';
 
 const createStyles = (t: Theme) => ({
   pill: { alignItems: 'center' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, backgroundColor: t.colors.overlay, gap: 1 },
@@ -15,16 +16,14 @@ const createStyles = (t: Theme) => ({
   big: { color: t.colors.onAccent, fontSize: 26, lineHeight: 30, fontWeight: '900' as const, fontVariant: ['tabular-nums' as const] },
   time: { color: t.colors.onAccent, fontSize: 18, lineHeight: 22, fontWeight: '800' as const, fontVariant: ['tabular-nums' as const] },
   center: { position: 'absolute' as const, left: 0, right: 0, alignItems: 'center' as const },
-  count: { color: t.colors.onAccent, fontSize: 96, lineHeight: 104, fontWeight: '900' as const },
-  go: { color: t.colors.primary, fontSize: 72, lineHeight: 80, fontWeight: '900' as const },
+  count: { color: t.colors.onAccent, fontSize: 110, lineHeight: 120, fontWeight: '900' as const, fontStyle: 'italic' as const, textShadowColor: t.colors.primary, textShadowRadius: 26 },
+  go: { color: t.colors.primary, fontSize: 84, lineHeight: 94, fontWeight: '900' as const, fontStyle: 'italic' as const, textShadowColor: t.colors.onAccent, textShadowRadius: 18 },
   banner: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, backgroundColor: t.colors.overlay },
   bannerText: { color: t.colors.warning, fontSize: 22, lineHeight: 26, fontWeight: '900' as const, letterSpacing: 1 },
   danger: { color: t.colors.danger, fontSize: 26, lineHeight: 30, fontWeight: '900' as const, letterSpacing: 2 },
   map: { borderRadius: t.radius.md, backgroundColor: t.colors.overlay, padding: 2 },
-  speedo: { alignItems: 'center' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, backgroundColor: t.colors.overlay, minWidth: 116 },
-  kmh: { color: t.colors.onAccent, fontSize: 40, lineHeight: 44, fontWeight: '900' as const, fontVariant: ['tabular-nums' as const] },
-  bar: { width: 100, height: 8, borderRadius: 4, backgroundColor: t.colors.border, overflow: 'hidden' as const, marginTop: 4 },
-  fill: { height: 8, borderRadius: 4 },
+  speedo: { alignItems: 'center' as const, gap: 2 },
+  score: { color: t.colors.onAccent, paddingHorizontal: t.spacing.sm, paddingVertical: 2, borderRadius: t.radius.pill, backgroundColor: t.colors.overlay, overflow: 'hidden' as const },
 });
 
 /**
@@ -63,19 +62,14 @@ export function HudMap({ frame, trackId, size }: { frame: RacingHudFrame; trackI
   );
 }
 
-/** Speedometer, nitro tank and drift score, centred above the pads. */
-export function HudSpeed({ frame, showDrift }: { frame: RacingHudFrame; showDrift: boolean }) {
+/** Dial (revs, gear, speed, nitro tank) and drift score, centred above the pads. */
+export function HudSpeed({ frame, showDrift, size = 132 }: { frame: RacingHudFrame; showDrift: boolean; size?: number }) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const { colors } = useTheme();
   return (
-    <View style={styles.speedo} pointerEvents="none">
-      <Text style={styles.kmh}>{formatNumber(frame.kmh)}</Text>
-      <Text variant="caption" style={styles.light}>{t('games.racing.hud.kmh')}</Text>
-      <View style={styles.bar} accessibilityLabel={t('games.racing.hud.nitro')}>
-        <View style={[styles.fill, { width: `${Math.round(frame.nitro * 100)}%`, backgroundColor: frame.nitroOn ? colors.warning : colors.info }]} />
-      </View>
-      {showDrift ? <Text variant="caption" style={styles.light}>{t('games.racing.hud.score', { points: formatNumber(frame.driftScore) })}</Text> : null}
+    <View style={styles.speedo} pointerEvents="none" accessible accessibilityLabel={`${t('games.racing.hud.kmhValue', { speed: formatNumber(frame.kmh) })}, ${t('games.racing.hud.nitro')} ${formatPercent(frame.nitro)}`}>
+      <SpeedGauge kmh={frame.kmh} gear={frame.gear} revs={frame.revs} nitro={frame.nitro} nitroOn={frame.nitroOn} size={size} />
+      {showDrift ? <Text variant="caption" style={styles.score}>{t('games.racing.hud.score', { points: formatNumber(frame.driftScore) })}</Text> : null}
     </View>
   );
 }

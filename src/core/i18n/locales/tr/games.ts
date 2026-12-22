@@ -738,7 +738,7 @@ export default {
     errorMessage: 'Bu cihaz 3D görünümü başlatamadı. Tekrar dene ya da önce diğer uygulamaları kapat.',
     retry: 'Tekrar dene',
     close: 'Kapat',
-    credits: 'Araçlar: Kenney’in “Car Kit” paketi. Motor, lastik ve çarpma sesleri: Kenney’in “Starter Kit Racing” paketi. İkisi de CC0 (kenney.nl).',
+    credits: 'Araçlar: uygulama sahibinin Meshy modelleri ve mint.gg (CC0). Motor sesi: “Racing car engine sound loops”, OpenGameArt (CC0). Dokular ve gökyüzü: ambientCG, Poly Haven (CC0).',
     sound: {
       label: 'Yarış sesleri',
     },
@@ -751,7 +751,7 @@ export default {
     cars: {
       aurora_gt: { name: 'Aurora GT', tagline: 'Dengeli kupe' },
       vortex_r: { name: 'Vortex R', tagline: 'Düzlüklerin en hızlısı' },
-      nomad_x: { name: 'Nomad X', tagline: 'Çevik hatchback, kolay drift' },
+      nomad_x: { name: 'Nomad X', tagline: 'Çevik drift coupesi, kolay kayar' },
       falcon_s: { name: 'Falcon S', tagline: 'Ağır muscle car, güçlü nitro' },
       pulse_e: { name: 'Pulse E', tagline: 'Elektrikli: anında çekiş, uzun nitro' },
     },

@@ -10,15 +10,18 @@ import { inputFromControls, NO_INPUT, steerFromButtons, type HeldControls, type 
 import { smooth } from '../engine/math';
 import { feedGovernor, newGovernor, QUALITY, type QualityLevel } from '../engine/quality';
 import { countdownLeft, createRace, raceResults, raceTime, stepRace, type RaceEvent, type RaceResult, type RaceSettings, type RaceState } from '../engine/race';
+import { getTrackDef } from '../engine/tracks';
 import { replayInto } from '../engine/resume';
 import { createTapeRecorder, type RaceTape, type TapeRecorder } from '../engine/tape';
 import { ghostSettings } from '../engine/verify';
+import { loadRacingAssets, type RacingAssets } from '../rendering/assets';
 import { createRacingView, type RacingView } from '../rendering/racingView';
+import { gearbox } from '../audio/mix';
 import { useRacingSound } from '../audio/useRacingSound';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 
 /** HUD numbers go to React at most this often (the 3D view itself draws every frame). */
-const HUD_INTERVAL_MS = 100;
+const HUD_INTERVAL_MS = 80;
 /** An online race hands its tape so far to the screen this often, to be kept on the phone (resume after the app was closed). */
 const SAVE_INTERVAL_MS = 3000;
 const AWAY_INPUT = Object.freeze({ ...NO_INPUT, brake: 1 });
@@ -35,6 +38,9 @@ export interface RacingHudFrame {
   position: number;
   total: number;
   kmh: number;
+  /** Gear 1..6 and revs 0..1 of the made-up gearbox (the same one the engine sound uses). */
+  gear: number;
+  revs: number;
   nitro: number;
   nitroOn: boolean;
   drifting: boolean;
@@ -107,6 +113,8 @@ interface Props {
   /** `tape` only in an online race: what goes to the verifier. */
   onFinish: (results: RaceResult[], tape?: RaceTape) => void;
   onStatus: (status: StageStatus, error: string | null) => void;
+  /** Share of the race's models and pictures that is loaded (0..1). */
+  onProgress?: (share: number) => void;
   attempt: number;
   /** Race sounds on (the player's choice; default on). */
   sound?: boolean;
@@ -117,7 +125,7 @@ interface Props {
  * steps (an accumulator, at most MAX_STEPS_PER_FRAME per frame); the view draws between the last two steps. Touch buttons are
  * read from `held` every physics step; the HUD gets a snapshot ten times a second.
  */
-export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, held, sensitivity, onHud, onFinish, onStatus, attempt, sound = true }, ref) {
+export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, held, sensitivity, onHud, onFinish, onStatus, onProgress, attempt, sound = true }, ref) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const audio = useRacingSound(sound);
   const audioRef = useRef(audio);
@@ -127,8 +135,8 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
   const restartRef = useRef<(() => void) | null>(null);
   const saveRef = useRef<(() => void) | null>(null);
   const respawnAsk = useRef(false);
-  const cb = useRef({ onHud, onFinish, onStatus });
-  cb.current = { onHud, onFinish, onStatus };
+  const cb = useRef({ onHud, onFinish, onStatus, onProgress });
+  cb.current = { onHud, onFinish, onStatus, onProgress };
   const setupRef = useRef(setup);
   setupRef.current = setup;
   const onlineRef = useRef(online);
@@ -165,6 +173,10 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
       let view: RacingView | null = null;
       let race: RaceState | null = null;
       let renderer: THREE.WebGLRenderer | null = null;
+      /** Models and pictures of the circuit in `assetsFor`; kept over a restart. */
+      let assets: RacingAssets | null = null;
+      let assetsFor = '';
+      let loading = 0;
       cb.current.onStatus('loading', null);
       const governor = newGovernor(quality);
       let steer = 0;
@@ -185,7 +197,28 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
       let bufW = 0;
       let bufH = 0;
 
+      const load = async (): Promise<boolean> => {
+        const turn = ++loading;
+        const s = setupRef.current;
+        const kind = getTrackDef(s.settings.trackId).look.kind;
+        const vehicles = createRace(s.settings, [{ id: PLAYER, vehicleId: s.vehicleId, paint: s.paint }]).cars.map((c) => c.spec.id);
+        const key = `${kind}:${s.vehicleId}`;
+        if (!assets || assetsFor !== key) {
+          const next = await loadRacingAssets(kind, s.vehicleId, onlineRef.current ? [] : vehicles, (k) => alive && turn === loading && cb.current.onProgress?.(k));
+          if (!alive || turn !== loading) {
+            next.dispose();
+            return false;
+          }
+          view?.dispose();
+          view = null;
+          assets?.dispose();
+          assets = next;
+          assetsFor = key;
+        } else await Promise.all(vehicles.map((v) => assets!.ensureCar(v)));
+        return alive && turn === loading;
+      };
       const build = () => {
+        if (!assets) throw new Error('assets');
         const s = setupRef.current;
         view?.dispose();
         view = null;
@@ -220,7 +253,7 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
           renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'high-performance' }));
           renderer.setPixelRatio(1);
         }
-        view = createRacingView(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight, race, PLAYER, governor.level);
+        view = createRacingView(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight, race, PLAYER, governor.level, assets);
         bufW = gl.drawingBufferWidth;
         bufH = gl.drawingBufferHeight;
         view.camera.intro = 1;
@@ -233,18 +266,20 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
       };
 
       // Let the loading card paint first: building the circuit is one synchronous step.
-      const startTimer = setTimeout(() => {
+      const startTimer = setTimeout(async () => {
         if (!alive) return;
         try {
+          if (!(await load())) return;
           build();
           cb.current.onStatus('ready', null);
         } catch (e) {
-          cb.current.onStatus('error', e instanceof Error ? e.message : String(e));
+          if (alive) cb.current.onStatus('error', e instanceof Error ? e.message : String(e));
           return;
         }
         const frame = (now: number) => {
-          if (!alive || !view || !race) return;
+          if (!alive) return;
           raf = requestAnimationFrame(frame);
+          if (!view || !race) return; // a restart is loading another car
           const dtMs = last ? now - last : 16.7;
           last = now;
           const net = onlineRef.current;
@@ -335,6 +370,7 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
           view.draw(alpha, Math.min(dtMs, 100) / 1000, pending);
           const me = mine.state;
           audioRef.current.sample({
+            vehicleId: mine.spec.id,
             speed: me.speed,
             maxSpeed: mine.spec.stats.maxSpeed,
             throttle: held.current.gas ? 1 : 0,
@@ -372,11 +408,13 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
         if (net && recorder && started && race && race.cars[0]!.progress.finishTick === null) net.onTape(recorder.tape());
       };
       restartRef.current = () => {
-        try {
-          build();
-        } catch (e) {
-          cb.current.onStatus('error', e instanceof Error ? e.message : String(e));
-        }
+        load()
+          .then((ok) => {
+            if (ok) build();
+          })
+          .catch((e: unknown) => {
+            if (alive) cb.current.onStatus('error', e instanceof Error ? e.message : String(e));
+          });
       };
       stop.current = () => {
         alive = false;
@@ -385,6 +423,9 @@ export const RacingStage = forwardRef<RacingStageHandle, Props>(function RacingS
         audioRef.current.silence();
         view?.dispose();
         view = null;
+        assets?.dispose();
+        assets = null;
+        renderer?.dispose();
         renderer = null;
         restartRef.current = null;
         saveRef.current = null;
@@ -426,6 +467,7 @@ function hudOf(r: RaceState, flash: RacingHudFrame['flash']): RacingHudFrame {
     position: me.position,
     total: r.cars.length,
     kmh: Math.round(Math.abs(s.speed) * 3.6),
+    ...gearbox(Math.abs(s.speed) / Math.max(1, me.spec.stats.maxSpeed)),
     nitro: s.nitro,
     nitroOn: s.nitroOn,
     drifting: s.drifting,

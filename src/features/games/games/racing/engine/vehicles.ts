@@ -2,8 +2,8 @@
  * VehicleRegistry: the cars of SocialHub Racing. A car is data: driving numbers (read by `vehiclePhysics.ts`) and the shape the
  * renderer builds (`rendering/carModel.ts`). Names and descriptions are translated by id (`games.racing.cars.<id>.*`).
  *
- * Since phase 5 the cars are drawn from licensed models (Kenney Car Kit, CC0: `rendering/meshCar.ts`, licence record in
- * `assets/THIRD_PARTY.md`), scaled to `shape.length` / `shape.width`; `shape` also builds the procedural fallback body.
+ * The cars are drawn from textured models (`rendering/pbrCar.ts`, files and licences in `assets/racing/`), scaled to
+ * `shape.length` / `shape.width`; `shape` also builds the procedural fallback body.
  */
 
 export type BodyStyle = 'coupe' | 'supercar' | 'hatch' | 'muscle' | 'sedan';
@@ -62,27 +62,27 @@ export const VEHICLES: readonly VehicleSpec[] = [
   {
     id: 'aurora_gt',
     stats: { maxSpeed: 62, accel: 17, brake: 30, steer: 0.52, grip: 9, driftGrip: 0.3, driftYaw: 1.35, nitroAccel: 13, nitroSpeed: 14, nitroSeconds: 3.4, mass: 1 },
-    shape: { style: 'coupe', length: 4.4, width: 1.9, height: 0.62, cabinLength: 0.42, cabinStart: 0.34, cabinHeight: 0.5, wheelbase: 2.65, wheelRadius: 0.36, ride: 0.16, spoiler: false, paint: [0.02, 0.32, 0.9], accent: [0.85, 0.87, 0.9] },
+    shape: { style: 'coupe', length: 4.4, width: 1.9, height: 0.62, cabinLength: 0.42, cabinStart: 0.34, cabinHeight: 0.5, wheelbase: 2.65, wheelRadius: 0.36, ride: 0.16, spoiler: false, paint: [0.78, 0.8, 0.82], accent: [0.85, 0.87, 0.9] },
   },
   {
     id: 'vortex_r',
     stats: { maxSpeed: 68, accel: 19, brake: 33, steer: 0.47, grip: 10, driftGrip: 0.26, driftYaw: 1.25, nitroAccel: 14, nitroSpeed: 15, nitroSeconds: 3, mass: 0.95 },
-    shape: { style: 'supercar', length: 4.6, width: 2.0, height: 0.5, cabinLength: 0.36, cabinStart: 0.36, cabinHeight: 0.44, wheelbase: 2.75, wheelRadius: 0.37, ride: 0.12, spoiler: true, paint: [0.85, 0.08, 0.04], accent: [0.08, 0.08, 0.09] },
+    shape: { style: 'supercar', length: 4.6, width: 2.0, height: 0.5, cabinLength: 0.36, cabinStart: 0.36, cabinHeight: 0.44, wheelbase: 2.75, wheelRadius: 0.37, ride: 0.12, spoiler: true, paint: [0.62, 0.012, 0.012], accent: [0.08, 0.08, 0.09] },
   },
   {
     id: 'nomad_x',
     stats: { maxSpeed: 57, accel: 18, brake: 29, steer: 0.58, grip: 8, driftGrip: 0.36, driftYaw: 1.5, nitroAccel: 12, nitroSpeed: 13, nitroSeconds: 4, mass: 1.05 },
-    shape: { style: 'hatch', length: 4.0, width: 1.85, height: 0.72, cabinLength: 0.55, cabinStart: 0.32, cabinHeight: 0.58, wheelbase: 2.5, wheelRadius: 0.37, ride: 0.22, spoiler: true, paint: [0.95, 0.62, 0.02], accent: [0.1, 0.1, 0.1] },
+    shape: { style: 'hatch', length: 4.0, width: 1.85, height: 0.72, cabinLength: 0.55, cabinStart: 0.32, cabinHeight: 0.58, wheelbase: 2.5, wheelRadius: 0.37, ride: 0.22, spoiler: true, paint: [0.9, 0.16, 0.015], accent: [0.1, 0.1, 0.1] },
   },
   {
     id: 'falcon_s',
     stats: { maxSpeed: 64, accel: 16, brake: 27, steer: 0.48, grip: 7.5, driftGrip: 0.24, driftYaw: 1.6, nitroAccel: 16, nitroSpeed: 16, nitroSeconds: 3.2, mass: 1.25 },
-    shape: { style: 'muscle', length: 4.8, width: 1.98, height: 0.68, cabinLength: 0.38, cabinStart: 0.42, cabinHeight: 0.5, wheelbase: 2.85, wheelRadius: 0.38, ride: 0.16, spoiler: false, paint: [0.06, 0.06, 0.07], accent: [0.95, 0.75, 0.15] },
+    shape: { style: 'muscle', length: 4.8, width: 1.98, height: 0.68, cabinLength: 0.38, cabinStart: 0.42, cabinHeight: 0.5, wheelbase: 2.85, wheelRadius: 0.38, ride: 0.16, spoiler: false, paint: [0.035, 0.04, 0.05], accent: [0.95, 0.75, 0.15] },
   },
   {
     id: 'pulse_e',
     stats: { maxSpeed: 60, accel: 21, brake: 31, steer: 0.5, grip: 9.5, driftGrip: 0.32, driftYaw: 1.3, nitroAccel: 11, nitroSpeed: 12, nitroSeconds: 4.4, mass: 1.1 },
-    shape: { style: 'sedan', length: 4.7, width: 1.92, height: 0.64, cabinLength: 0.5, cabinStart: 0.3, cabinHeight: 0.54, wheelbase: 2.9, wheelRadius: 0.35, ride: 0.15, spoiler: false, paint: [0.88, 0.9, 0.92], accent: [0.0, 0.75, 0.85] },
+    shape: { style: 'sedan', length: 4.7, width: 1.92, height: 0.64, cabinLength: 0.5, cabinStart: 0.3, cabinHeight: 0.54, wheelbase: 2.9, wheelRadius: 0.35, ride: 0.15, spoiler: false, paint: [0.62, 0.66, 0.7], accent: [0.0, 0.75, 0.85] },
   },
 ];
 

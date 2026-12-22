@@ -26,9 +26,11 @@ import { QUALITY_LEVELS, type QualityLevel } from '../engine/quality';
 import { DEFAULT_SETTINGS, type RaceResult } from '../engine/race';
 import { TRACKS } from '../engine/tracks';
 import { VEHICLES, getVehicle, statBars } from '../engine/vehicles';
+import { CarPicture } from '../components/CarPicture';
 import { PaintPicker } from '../components/PaintPicker';
 import { RacingControls } from '../components/RacingControls';
 import { HudCenter, HudMap, HudSpeed, HudTop, hudLayout } from '../components/RacingHud';
+import { RacingLoading } from '../components/RacingLoading';
 import { RacingStage, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from '../components/RacingStage';
 import { SoundToggle } from '../components/SoundToggle';
 import { OrientationToggle } from '../components/OrientationToggle';
@@ -42,8 +44,9 @@ const createStyles = (t: Theme) => ({
   menu: { paddingHorizontal: t.layout.screenPadding, gap: 12, paddingBottom: 20 },
   bleed: { marginHorizontal: -t.layout.screenPadding, flexGrow: 0 },
   row: { paddingHorizontal: t.layout.screenPadding, gap: 8 },
-  car: { width: 112, height: 76, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4, padding: 8, backgroundColor: t.colors.surface },
+  car: { width: 168, height: 122, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 4, padding: 8, backgroundColor: t.colors.surface },
   carOn: { backgroundColor: t.colors.primary },
+  lock: { position: 'absolute' as const, right: 12, top: 12 },
   carName: { fontSize: 13, lineHeight: 17, textAlign: 'center' as const },
   footer: { flexDirection: 'row' as const, gap: 10, paddingHorizontal: t.layout.screenPadding, paddingTop: 10, borderTopWidth: 1, borderTopColor: t.colors.border },
   sheet: { gap: t.spacing.lg, paddingBottom: 8 },
@@ -58,15 +61,13 @@ const createStyles = (t: Theme) => ({
   side: { gap: t.spacing.sm, alignItems: 'flex-end' as const },
   buttons: { flexDirection: 'row' as const, gap: t.spacing.sm },
   bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: t.spacing.md, gap: t.spacing.sm },
-  speedRow: { alignItems: 'center' as const },
+  gauge: { position: 'absolute' as const, alignItems: 'center' as const },
   scrim: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, padding: t.spacing.lg, backgroundColor: t.colors.overlay },
   card: { alignSelf: 'stretch' as const, maxWidth: 460, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, overflow: 'hidden' as const },
   cardBody: { padding: t.spacing.xl, gap: t.spacing.md },
   resultTitle: { fontSize: 28, lineHeight: 32, fontWeight: '900' as const, letterSpacing: 1 },
   kv: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, gap: t.spacing.md },
   badge: { alignSelf: 'flex-start' as const, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.pill, backgroundColor: t.colors.primarySoft },
-  centerCol: { alignItems: 'center' as const, gap: t.spacing.md },
-  light: { color: t.colors.onAccent },
 });
 
 const TRACK_ORDER = ['coastal_highway', 'city_night', 'mountain_pass'] as const;
@@ -102,6 +103,7 @@ export function RacingScreen() {
   const orientReady = useRaceOrientation(setup !== null, prefs.landscape);
   const [status, setStatus] = useState<StageStatus>('loading');
   const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(0);
   const [attempt, setAttempt] = useState(0);
   const [hud, setHud] = useState<RacingHudFrame | null>(null);
   const [results, setResults] = useState<RaceResult[] | null>(null);
@@ -163,6 +165,7 @@ export function RacingScreen() {
     Object.assign(held.current, NO_CONTROLS);
     setSetup({ settings: { ...DEFAULT_SETTINGS, trackId: prefs.trackId, laps: prefs.laps, mode: getMode(prefs.mode).id }, vehicleId, paint });
     setStatus('loading');
+    setLoaded(0);
   };
   const again = () => {
     setResults(null);
@@ -195,7 +198,7 @@ export function RacingScreen() {
           <NavBar onBack={close} />
         </View>
         <ScrollView contentContainerStyle={styles.menu} showsVerticalScrollIndicator={false}>
-          <CoverHero gameId="racing" title={t('games.home.tileRacing')} subtitle={t('games.racing.lead')} />
+          <CoverHero gameId="racing" title={t('games.home.tileRacing')} subtitle={t('games.racing.lead')} art={<CarPicture vehicleId={vehicleId} width={Math.min(280, width * 0.68)} />} />
           <SectionHeader flush title={t('games.racing.track')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
             {TRACK_ORDER.map((id) => TRACKS.find((d) => d.id === id)!).map((d) => (
@@ -221,8 +224,9 @@ export function RacingScreen() {
                   }}
                   style={[styles.car, on && styles.carOn]}
                 >
-                  {open ? null : <Icon name="lock" size={16} color={colors.textSecondary} />}
-                  <Text variant="bodyStrong" tone={on ? 'onPrimary' : 'primary'} numberOfLines={2} style={styles.carName}>{td(`games.racing.cars.${v.id}.name`)}</Text>
+                  <CarPicture vehicleId={v.id} width={150} dimmed={!open} />
+                  {open ? null : <View style={styles.lock}><Icon name="lock" size={16} color={colors.textSecondary} /></View>}
+                  <Text variant="bodyStrong" tone={on ? 'onPrimary' : 'primary'} numberOfLines={1} style={styles.carName}>{td(`games.racing.cars.${v.id}.name`)}</Text>
                 </Pressable>
               );
             })}
@@ -305,7 +309,7 @@ export function RacingScreen() {
   return (
     <GestureHandlerRootView style={styles.root}>
       {orientReady ? (
-        <RacingStage ref={stage} setup={setup} quality={prefs.quality} held={held} sensitivity={sensitivity} onHud={onHud} onFinish={onFinish} onStatus={onStatus} attempt={attempt} sound={prefs.sound} />
+        <RacingStage ref={stage} setup={setup} quality={prefs.quality} held={held} sensitivity={sensitivity} onHud={onHud} onFinish={onFinish} onStatus={onStatus} onProgress={setLoaded} attempt={attempt} sound={prefs.sound} />
       ) : null}
 
       <View style={[styles.top, { top: insets.top + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
@@ -330,22 +334,15 @@ export function RacingScreen() {
       {status === 'ready' && !paused && !results ? (
         <View style={[styles.bottom, { paddingBottom: insets.bottom + 12, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
           {hud ? (
-            <View style={[styles.speedRow, landscape && { position: 'absolute', left: 0, right: 0, bottom: insets.bottom + 12 }]} pointerEvents="none">
-              <HudSpeed frame={hud} showDrift={setup.settings.mode === 'drift'} />
+            <View style={[styles.gauge, landscape ? { left: insets.left + 200, bottom: insets.bottom + 12 } : { left: insets.left + 28, bottom: insets.bottom + 104 }]} pointerEvents="none">
+              <HudSpeed frame={hud} showDrift={setup.settings.mode === 'drift'} size={landscape ? 124 : 136} />
             </View>
           ) : null}
           <RacingControls held={held} />
         </View>
       ) : null}
 
-      {status === 'loading' ? (
-        <View style={styles.scrim}>
-          <View style={styles.centerCol}>
-            <Icon name="car-sport-outline" size={40} color={colors.onAccent} />
-            <Text variant="bodyStrong" style={styles.light}>{t('games.racing.loading')}</Text>
-          </View>
-        </View>
-      ) : null}
+      {status === 'loading' ? <RacingLoading vehicleId={setup.vehicleId} trackId={setup.settings.trackId} progress={loaded} maxWidth={width} /> : null}
 
       {status === 'error' ? (
         <View style={styles.scrim}>

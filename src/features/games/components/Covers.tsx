@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useTheme, withAlpha, type ColorPalette } from '@/core/theme';
@@ -44,14 +45,20 @@ export function CoverTile({ gameId, title, subtitle, height = 150, onPress }: { 
 }
 
 /** The tall coloured block at the head of a game's own screen: a faint large glyph, the name and one line. */
-export function CoverHero({ gameId, title, subtitle }: { gameId: string; title: string; subtitle: string }) {
+export function CoverHero({ gameId, title, subtitle, art }: { gameId: string; title: string; subtitle: string; art?: ReactNode }) {
   const { colors } = useTheme();
   const cover = gameCover(gameId, colors);
   return (
     <View style={{ height: 220, borderRadius: 28, justifyContent: 'flex-end', gap: 6, padding: 20, overflow: 'hidden', backgroundColor: cover.color }}>
-      <View style={{ position: 'absolute', right: -10, top: -6, opacity: 0.22 }} pointerEvents="none">
-        <Icon name={cover.icon} size={180} color={colors.onAccent} />
-      </View>
+      {art ? (
+        <View style={{ position: 'absolute', left: 0, right: 0, top: 6, alignItems: 'center' }} pointerEvents="none">
+          {art}
+        </View>
+      ) : (
+        <View style={{ position: 'absolute', right: -10, top: -6, opacity: 0.22 }} pointerEvents="none">
+          <Icon name={cover.icon} size={180} color={colors.onAccent} />
+        </View>
+      )}
       <Text variant="display" accessibilityRole="header" numberOfLines={2} adjustsFontSizeToFit style={{ color: colors.onAccent }}>
         {title}
       </Text>
