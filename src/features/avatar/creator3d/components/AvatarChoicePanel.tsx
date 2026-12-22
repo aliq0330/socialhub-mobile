@@ -146,6 +146,9 @@ export function AvatarChoicePanel({ config, onChange, onFocusFace, name, onNameC
               ))}
             </View>
           </View>
+          <Text variant="caption" tone="muted">
+            {t('avatarCreator.ui.clothesCredit')}
+          </Text>
         </View>
       ) : null}
 
