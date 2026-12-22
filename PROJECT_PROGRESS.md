@@ -1554,6 +1554,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bulunup düzeltilenler:** tek tek 170 fotoğraf EAS Update'in 1000 dosya sınırını aşıyordu (testte yakalandı; reyon başına tek dosya yapıldı); NIGHTFALL silah kaplamaları koyu ve bulanık renkteydi (metal/ahşap ayrımı kaplamanın rengine bakıyordu).
 - **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` **2104/2104**; ESLint 0 hata; `i18n:check` ve `check-migrations` geçti; yerel Postgres 16'da **40/40** (`local_store_offers.py`, CI'da). Masaüstü Chromium'da (yazılım çizimi), arkasında yerel gerçek SQL ile: günün fırsatından alma, seti tek seferde alma, açılış gösterisi, misafir görünümü, İngilizce 360 px; 22 oyunun deneme odası açıldı.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek projede gerçek kullanıcılarla fırsat ve set alımı.
+- **Birleşme:** PR [#167](https://github.com/aliq0330/socialhub-mobile/pull/167) `MERGED` (2026-12-22); CI, Deploy ve Web yeşil. Deploy kaydına göre migration canlıya uygulandı ve EAS `preview` güncellemesi yayımlandı (grup `a4fce8de`).
 
 
 ## 11. Son güncelleme
