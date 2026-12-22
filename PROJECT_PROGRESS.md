@@ -139,6 +139,7 @@ Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım 
 | 34 | Subway Game (tek kişilik, `docs/SUBWAY-GAME.md`): telefonda açılmadı; kare hızı/bellek/dokunma hissi ölçülmedi; motor sesi yok (WebAudio telefonda yok); bloom/vinyet geçişi kaldırıldı; en iyi süre yalnızca telefonda (sunucu skor tablosu yok: istemci skoruna güvenilmez, RULES J.1) | games | Orta | Açık (cihaz testi bekliyor) | Bölüm 10ad; `RENDER_SCALE` (`SubwayGame.tsx`) cihazda ayarlanır |
 | 35 | Sahil atmosferi (gökyüzü/deniz/martı/kum shader'ları, rüzgâr): telefonda açılmadı; expo-gl'de shader derleme süresi, kare hızı ve tam ekran gökyüzü + deniz pikselinin maliyeti ölçülmedi; insan figürleri hâlâ kutu biçimli (yapay görünümün kalan kısmı) | world | Orta | Açık (cihaz testi bekliyor) | Bölüm 10ae; `docs/MOBILE-3D-PERFORMANCE.md` 2026-12-12 |
 | 36 | **Android Expo Go: uygulama açılıp ~2 sn sonra kendiliğinden kapanıyor** (iOS ve web sorunsuz; sahibin bildirimi 2026-12-13, ilk bildirim 2026-12-10 bölüm 10g). **Neden bulundu (2026-12-13, sahibin gönderdiği açılış raporu):** (düzeltilmiş, bölüm 10ao) cihaz WebGL 2 veriyor ama Expo Go'nun Android expo-gl'inde WebGL2 bağlamı WebGL1'den türüyor, three.js 0.166 bunu WebGL 1 sanıyor ve 3D oluşturucuda yakalanmayan hata uygulamayı kapatıyordu | tümü (açılış) | Yüksek | **Çözüldü** (bölüm 10ao; sahibin tabletinde "Çalışıyor", 2026-12-13; ekran ekran ayrıntı ve performans doğrulanmadı) | Açılış izi + son JS hatası bir sonraki açılışta ekranda; güvenli kip otomatik 3D oluşturucuyu atlar |
+| 37 | **Okey'in varsayılan sunucu adresi başkasının:** `wss://okey-server.onrender.com/ws` bizim sunucumuz değil (2026-12-22: `/` "101 Okey Server Çalışıyor" yanıtı veriyor, bu metin depoda yok; `/health` 404). `okeyServerUrl()` adres kaydedilmemişse buraya bağlanır ve bağlantı açılınca `hello` içinde Supabase erişim anahtarını yollar. Şu an `/ws` 502 döndüğü için bağlantı açılmıyor | okey | Yüksek (güvenlik) | Açık | Tahmini varsayılan kaldırılmalı (adres yoksa bağlanma); sonra `okey-server` Render'a kurulup gerçek adres yazılmalı |
 
 ## 6. Teknik mimari kararları
 - **Modüler monolit, `app/` ince:** rota dosyaları tek satır; mantık modüllerde; modüller yalnızca genel API (`index.ts` / `public.ts`) ile konuşur. Sınır kuralı `src/core/__tests__/moduleBoundaries.test.ts` ile otomatik denetlenir (2026-12-09'dan itibaren; öncesinde yalnızca kuraldı).
@@ -1381,7 +1382,20 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`; arena yalnız bu makinede gerçek WebSocket'lerle denendi. **Doğrulanmadı:** telefon (kare hızı, dokunuş hissi, yan ekran), canlı sunucuda iki gerçek oyuncu, gerçek gecikme.
 - **Bilinen sınır:** Render ücretsiz planı 15 dakika boş kalınca uyur (ilk maçta bir dakikaya kadar bekleme) ve küçüktür: aynı anda en çok 16 maç. Sunucu maç sırasında yeniden başlarsa o maç 0-0'dan başlar.
 
+## 10cx. Açık iş denetimi (2026-12-22, dal `claude/adoring-babbage-n38bz8`, sahibin sorusu: "Uygulamada açık kalan ne var tamamlanması gereken")
+- **Durum:** yalnız inceleme; kod değişmedi, `tsc`/`npm test` çalıştırılmadı. Bölüm 4'teki eski kayıtların bir kısmı güncel değil (Faz 5 sohbet, 8, 9, 10 ve Pages `main`'de / yayında).
+- **Doğrulandı:** son Deploy (`f350e68`) yeşil: `20261231000000_games_wave5` uygulandı, 4 Edge Function dağıtıldı, EAS güncellemesi yayımlandı. Web sitesi 200. NIGHTFALL ve arena sunucusu WebSocket açıyor.
+- **Yeni bulunan hata:** Okey'in varsayılan sunucu adresi başkasının (bölüm 5, no 37). EAS `preview` ortamında `EXPO_PUBLIC_OKEY_SERVER_URL` yok.
+- **Kodda eksik:** push bildirimi gönderimi; gerçek ses/görüntü (`/voice-rooms` örnek veri gösterir, uygulamadan bağlantısı yok); topluluk ekranında sahiplik devri, kanal düzenleme/sıralama, kişi daveti (servisi var); analitik olaylarının çoğu gönderilmiyor; yönetici için analitik ve hata ekranı; web'de hesap silme sayfası.
+- **Açık PR'lar, dördü de `main` ile çakışıyor:** #131 (lacivert montun düzeltilmişi), #130 (commit'i #131'in içinde), #138 ve #90 (yalnız günlük).
+- **Doğrulanmadı:** telefon; canlı veritabanı (yönetim erişimi "necessary privileges" hatası verdi), saklama işlerinin (`pg_cron`) kurulu olup olmadığı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (kırk sekizinci kayıt)
+- **Görev:** açık iş denetimi (bölüm 10cx); yalnız bu dosya değişti.
+- **Açık:** Okey sunucu adresi (bölüm 5, no 37), telefon denemesi, PR #131.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (kırk yedinci kayıt)
 - **Görev:** 13 yeni oyunun beşinci ve son dalgası (bölüm 10cw).
 - **Önemli dosyalar:** `src/features/games/games/{hockey,headball}/`, `src/features/games/kit/arena/`, `server/nightfall/src/arena.ts`, `supabase/functions/game-referee/`, `supabase/migrations/20261231000000_games_wave5.sql`, `docs/ARENA.md`.
