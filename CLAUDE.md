@@ -74,7 +74,8 @@ Manual fallbacks (needs the credentials on the environment, never in the repo):
 - SQL: `POST https://api.supabase.com/v1/projects/utidpxgtiqmxdxtbkojc/database/query` with `Authorization: Bearer $SBT`
   (the token is injected by the proxy: call with `SBT=proxy-injected`). Migrations applied this way are NOT recorded in Supabase's migration history.
 - App: `EXPO_TOKEN=dummy npx eas-cli update --branch preview --environment preview --message "..." --non-interactive`, then
-  `git checkout package.json package-lock.json` (eas-cli re-adds `expo-updates` to them). Never run `expo export` into the filesystem root; use `--output-dir` outside the repo.
+  check `git status` (`expo-updates` is a normal dependency since 2026-12-22). Never run `expo export` into the filesystem root; use `--output-dir` outside the repo.
+- Android APK for testers: `eas build` profile `preview` (`docs/ANDROID-APK.md`); a native change needs a higher `expo.version` and a new APK (RULES.md F.6).
 
 ## Phases
 1, 1.1 shell + venue engine (mock), 2 accounts/profiles, 3 avatar + friends, 4 realtime world, 5 Turkish/English localization (all merged); 5-chat realtime messaging, groups and communities (`docs/PHASE-5-CHAT-COMMUNITIES.md`; PR open, not merged).

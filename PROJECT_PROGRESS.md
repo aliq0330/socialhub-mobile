@@ -1486,7 +1486,27 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama (`main` alındıktan sonra):** `tsc` temiz; testler 1963/1963 (iki parça); çeviri denetimi, ESLint 0 hata, `check-migrations` geçti; iOS paketi çıktı. Yarış doğrulayıcısının paketi yeniden üretildi (kural değişmedi).
 - **Etiket:** `CODE_COMPLETE` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, ses zamanlaması, grafik kuyruğunun beklemesi yalnız telefonda çalışır), iki gerçek oyuncuyla yarış, uzak sunucuda gerçek gecikme. Render'daki NIGHTFALL sunucusunun bölgesi `render.yaml`'da yazmıyor; uzak bir bölgedeyse gecikme kalır.
 
+## 10di. İlk Android APK (2026-12-22, dal `claude/determined-mayer-6szzhi`, sahibin isteği: "Uygulamayı bana apk olarak verebilir misin arkadaşlarıma denetcem")
+- `eas.json` `preview` profili APK üretiyor (yalnız `arm64-v8a` + `armeabi-v7a`); `expo-updates` artık normal bağımlılık, kurulu APK'lar `preview` güncellemelerini kendisi alır. Expo hesabında imza anahtarı ve `preview` kanalı oluşturuldu.
+- 1. derleme (`3ebc0e44-…`) **başarısız**: `locales/*.json` içindeki iOS metinleri Android'e sızıyordu, `lintVitalRelease` reddetti. Metinler `ios` altına alındı, `nativeLocales.test.ts` eklendi. 2. derleme (`3ddd9ea8-19d6-468a-8673-8b9d5e43ecca`) **başarılı**: 175 MB, Android 7.0+, sürüm 0.1.0, dosya 2027-01-05'te silinir.
+- **Doğrulama:** `tsc` temiz; `npm test` 1915/1915; lint 0 hata; APK indirildi, imzası geçerli, içinde paket, production Supabase adresi ve `preview` kanalı var. `expo-doctor` 19/20 (dört Expo/RN paketinin yeni sürümü var).
+- **Doğrulanmadı:** APK hiçbir telefonda ya da emülatörde açılmadı; güncellemenin kurulu APK'ya indiği görülmedi.
+- **Bilinen risk:** kayıtta e-posta onayı açık (canlı `auth/v1/settings`), `docs/SUPABASE-SETUP.md`'ye göre Supabase'in kendi gönderimi saatte yaklaşık 2 e-posta: aynı anda kaydolan arkadaşlara onay e-postası gitmeyebilir. Özel SMTP ayarlı mı, bilinmiyor (yetki yok).
+- Yeni kural: `RULES.md` F.6; rehber `docs/ANDROID-APK.md`.
+- **0.1.0 APK'sı bozuktu (sahibin bildirimi, 2026-12-22: "oyunlari açmıyor ya da açarken uygulama kapanıyor", son aşama `route:/okey/table`; Expo Go'da sorun yok).** Emülatörde aynı adımla yeniden üretildi: `Didn't find a correct constructor` (`expo.modules.gl.GLView`). Expo şablonunun varsayılan kod küçültmesi (R8) 3D görünümün kurucusunu siliyordu; 3D açan her ekran etkileniyordu. `expo-gl`'in C++ kodunun adıyla aradığı `GLContext.flush` da yeniden adlandırılmıştı.
+- **Düzeltme (0.1.1, versionCode 2):** `expo-build-properties` ile küçültme kapalı; `androidRelease.test.ts` koruyor. EAS derlemesi `c30f86f5-87ec-49a8-b979-ac48d93203f4`: 193 MB, imza 0.1.0 ile aynı (üstüne kurulur), dosya 2027-01-05'te silinir.
+- **Doğrulama:** `tsc` temiz; `npm test` 1966/1966, sonra eklenen koruma testi ayrıca geçti. Android 14 emülatöründe (yazılım çizimi) demo derlemesiyle: küçültme açıkken Okey 3D masası uygulamayı yıkıyor, kapalıyken masa ve 3D satranç açılıyor.
+- **Gerçek EAS dosyası (0.1.1)** aynı emülatörde ARM çevirisiyle açıldı; misafir olarak Subway'in 3D sahnesi kuruldu ve menüsü geldi (tur oynanmadı). `main`'in yeni tasarımı alındıktan sonra: `tsc` temiz, `npm test` 1996/1996. APK `main`'in 5772e12 öncesi hâlini taşır; yeni tasarım PR #151 birleşince güncellemeyle iner.
+- **Doğrulanmadı:** gerçek telefon; NIGHTFALL, Yarış, Körebe, 3D odalar ve avatar oluşturucu APK'da; güncellemenin kurulu APK'ya inmesi; ses.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (elli dokuzuncu kayıt)
+- **Görev:** Arkadaşların denemesi için ilk Android APK (bölüm 10di).
+- **Önemli dosyalar:** `eas.json`, `package.json`, `locales/*.json`, `src/core/__tests__/nativeLocales.test.ts`, `docs/ANDROID-APK.md`, `RULES.md` F.6.
+- **Son durum:** 0.1.0 APK'sı 3D ekranlarda kapanıyordu; 0.1.1 düzeltti, emülatörde Okey 3D ve satranç açıldı; PR #151 açık, birleştirilmedi; **telefonda denenmedi.**
+- **Açık:** APK'nın bir Android telefonda açılması; e-posta onayı sınırı için sahibin kararı.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (elli sekizinci kayıt)
 - **Görev:** NIGHTFALL ve Yarış'ta kasma ve donmanın asıl nedenleri (bölüm 10dh).
 - **Önemli dosyalar:** `src/features/games/kit/{voices.ts,stage/relief.ts,stage/screenQueue.ts}`, `src/features/games/games/nightfall/{components,engine/netclient.ts,render,client}/`, `src/features/games/games/racing/{components,rendering,audio}/`, `RULES.md` J.14.

@@ -62,6 +62,6 @@ First deployed by hand on 2026-12-12 (version 3 is the current bundle).
 - `db push` needs the database host to be reachable from GitHub runners; Supabase's direct host is IPv6-only on some plans. If the first run cannot connect,
   use the pooler connection string (see Supabase docs) — not verified here.
 - The Expo step reads the `preview` EAS environment for `EXPO_PUBLIC_*` values (already created for this project).
-- `eas update` modifies `package.json` on the runner (re-adds `expo-updates`); the runner is discarded, so nothing is committed.
+- `expo-updates` is a normal dependency since 2026-12-22, so installed APKs receive the same `preview` updates (`docs/ANDROID-APK.md`).
 - The `.mcp.json` file points a Supabase MCP connector at this project in **read-only** mode. The server URL format was written from memory of Supabase's docs
   and has not been tried; authentication happens in a browser on first use. Remove it if it does not work; nothing depends on it.
