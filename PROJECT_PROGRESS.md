@@ -65,6 +65,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Oyun mağazaları (2026-12-22, bölüm 10dl):** uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Racing yenilemesi (2026-12-22, bölüm 10cv):** yeni araçlar, pistler, sesler ve kamera uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) 2. dalga (Satranç, Tavla, Pişti, Batak; PR #145 `MERGED`) 3. dalga (Vampir Köylü, Çiz ve Tahmin Et; bölüm 10cr, PR #146 `MERGED`) 4. dalga (Bilardo, Mini Golf, Basket Atışı; bölüm 10cs, PR #147 `MERGED`) ve 5. dalga (Hava Hokeyi, Kafa Topu; bölüm 10cw) bitti: 13 oyunun 13'ü yazıldı. Açık: hepsinin telefonda denenmesi.
 - **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
@@ -1516,7 +1517,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bilinen:** cübbe, kendi çizmesi yerine alçak ayakkabıyla giyilirse tam koşuda bilek ucu bir an düzensiz görünür (kostümlerde yok).
 - **Etiket:** `CODE_COMPLETE`. **Doğrulanmadı:** telefon.
 
+## 10dl. Her oyuna mağaza, görev ve ödül yolu (2026-12-22, dal `claude/laughing-knuth-2lvxfr`, sahibin isteği ve birleştirme onayı: "Her oyun için bir görev ödül sistemi market sistemi olması lazım … Hepsi eksik olmasın" + "Yap merge et")
+- **Ne yapıldı:** 22 oyunun her birine kendi görünümünde bir mağaza: 440 yeni ürün (tahta, taş, masa, ıstaka, top, forma, kart arkası, araç kaplaması, zafer şovu, ünvan, rozet …). Sonucu sunucuda onaylanan 20 oyunda ayrıca 172 görev (günlük, haftalık, tek seferlik) ve oyun başına 10 başarım, seviye ödülleri. Hepsi yalnız görünüm; oyunda üstünlük sağlamaz. Fiyatlar: 100 / 240 / 520 / 1200 jeton.
+- **Ekranlar:** Oyunlar > "Oyun mağazaları" (bütün oyunlar, toplanmaya hazır görevler), oyunun mağazası (Mağaza / Görevler / Ödül yolu, günün vitrini, üçlü set, ürün sayfası), oyun sayfası, lobi ve menülerde giriş satırı, oyun ayarlarında sahip olunan görünümler, kazananın sonuç ekranında zafer şovu.
+- **Veri:** migration `20270104000000_game_stores.sql` (yalnız ekler) + geri alma + `local_game_stores.py` (CI'da). Belge: `docs/GAME-STORE.md`, kural: RULES.md L.9.
+- **Bulunup düzeltilenler:** kırmızı kadife dokusunun üstündeki yeşil/mavi masa siyah çıkıyordu; Okey'de altın ıstaka turuncu ahşap kalıyordu. İkisinde de önce dokunun kendi rengi kaldırılıyor.
+- **Doğrulama (çalıştırıldı, `main` alındıktan sonra):** `tsc` temiz; `npm test` **2061/2061**; ESLint 0 hata; `i18n:check` ve `check-migrations` geçti; yerel Postgres 16'da **70/70**. Masaüstü Chromium'da, arkasında gerçek SQL ile: satın alma, takma, görev listesi, ödül yolu; 22 oyunun hepsinde görünümler maçın içinde görüldü (yazılım çizimi); kazanılan bir Kelime Zinciri maçının sonunda zafer şovu oynadı.
+- **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon; gerçek projede gerçek kullanıcılarla satın alma.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (altmış birinci kayıt)
+- **Görev:** Her oyuna mağaza, görev ve ödül yolu (bölüm 10dl).
+- **Önemli dosyalar:** `src/features/games/shop/`, `games/<id>/skins.ts`, `src/features/rewards/hooks/useWorn.ts`, `supabase/migrations/20270104000000_game_stores.sql`, `docs/GAME-STORE.md`.
+- **Son durum:** bölüm 10dl; telefonda görülmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (altmışıncı kayıt)
 - **Görev:** Avatarda kalan küçük kusurlar (bölüm 10dk).
 - **Önemli dosyalar:** `tools/avatars/polish/polish.py`, `src/features/avatar/creator3d/engine/face.ts`, `assets/avatars/clothes/` (üç cübbe, iki kapüşonlu, iki çizme).

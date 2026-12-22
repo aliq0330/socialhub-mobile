@@ -8,6 +8,9 @@ import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { Icon, Text } from '@/shared/components';
 
 import { clockText, useHudPart, useNightfallHud, type HudFrame } from '../client/hud.ts';
+import { useWorn } from '@/features/rewards';
+import { CROSSHAIRS } from '../skins.ts';
+import { CrossArt } from './CrossArt';
 import { nowMs, useNightfallNet } from '../client/net.ts';
 import type { CrosshairColor } from '../client/settingsModel.ts';
 import type { Team } from '../engine/map.ts';
@@ -338,14 +341,15 @@ function Crosshair({ fovDeg, color, size }: { fovDeg: number; color: CrosshairCo
     // In half points: a hand that trembles does not move it.
     gap: Math.round(Math.max(3, (Math.tan(x.spread) / Math.tan(vfov / 2)) * (height / 2)) * 2) / 2,
   }));
-  const backgroundColor = CROSS_COLOR(color, colors);
+  const own = CROSSHAIRS[useWorn('nightfall').crosshair ?? ''];
+  const backgroundColor = own?.color ?? CROSS_COLOR(color, colors);
   const len = 7 * size;
   const arm = (w: number, h: number, x: number, y: number) => <View style={{ position: 'absolute', width: w, height: h, left: -w / 2, top: -h / 2, backgroundColor, transform: [{ translateX: x }, { translateY: y }] }} />;
   const r = f.cross ? 1.2 : 1.8;
   if (!f.cross && !f.dot) return null;
   return (
     <View style={{ position: 'absolute', left: width / 2, top: height / 2, width: 0, height: 0 }}>
-      {f.cross ? (
+      {f.cross && own && own.shape !== 'cross' ? <CrossArt shape={own.shape} color={own.color} reach={f.gap + len * 0.7} /> : f.cross ? (
         <>
           {arm(len, 2, -f.gap - len / 2, 0)}
           {arm(len, 2, f.gap + len / 2, 0)}

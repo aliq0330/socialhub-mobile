@@ -2,13 +2,8 @@ import { memo, useState, type ReactNode } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-/** Painted paper (picture content, not interface colours). */
-export const PAPERS: Readonly<Record<string, { sheet: string; line: string; margin: string; hole: string }>> = {
-  lined: { sheet: '#FFFDF5', line: '#9DBBE0', margin: '#E0525E', hole: '#D9CFB4' },
-  grid: { sheet: '#FCFEFF', line: '#A9CDE6', margin: '#E0525E', hole: '#D5DEE4' },
-  kraft: { sheet: '#EAD6AE', line: '#C2A56F', margin: '#A9583A', hole: '#C9AE7B' },
-};
-export const INKS: Readonly<Record<string, string>> = { blue: '#1F47B8', black: '#1C1F26', green: '#146B3A', purple: '#6A2BA6' };
+import { INKS, PAPERS } from '../skins';
+
 export const RED_PEN = '#C22F3D';
 export const MARGIN = 34;
 

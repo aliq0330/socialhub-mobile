@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
-import type { SeaPaint } from './art';
+import type { SeaPaint } from '../skins';
 
 /** Parts of a ship seen from above, on a field of `length * 100` x 100. Every class has its own silhouette. */
 function Fittings({ id, w, p }: { id: number; w: number; p: SeaPaint }) {

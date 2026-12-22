@@ -114,21 +114,26 @@ function tileGeometry(): THREE.BufferGeometry {
 }
 
 /** Standard material that takes the face of each instance from the atlas (per-instance cell) and paints the sides and back plain. */
-function tileMaterial(atlas: THREE.Texture): THREE.MeshStandardMaterial {
+function tileMaterial(atlas: THREE.Texture, look: SceneSkin['tile']): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0 });
-  const side = new THREE.Color(TILE.faceLow);
-  const back = new THREE.Color(TILE.back);
+  const side = new THREE.Color(look.faceLow);
+  const back = new THREE.Color(look.back);
+  // The atlas is painted on ivory: this turns the ivory into the worn colour and leaves the inks nearly as they are.
+  const own = new THREE.Color(look.face);
+  const ivory = new THREE.Color(TILE.face);
+  const tone = new THREE.Vector3(own.r / ivory.r, own.g / ivory.g, own.b / ivory.b);
   m.onBeforeCompile = (shader) => {
     shader.uniforms.atlasMap = { value: atlas };
     shader.uniforms.cellSize = { value: new THREE.Vector2(CELL_UV.w, CELL_UV.h) };
     shader.uniforms.sideColor = { value: side };
     shader.uniforms.backColor = { value: back };
+    shader.uniforms.faceTone = { value: tone };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aFace;\nattribute vec2 aFaceUv;\nattribute vec2 aCell;\nuniform vec2 cellSize;\nvarying float vFace;\nvarying vec2 vAtlasUv;')
       .replace('#include <uv_vertex>', '#include <uv_vertex>\nvFace = aFace;\nvAtlasUv = aCell + clamp(aFaceUv, 0.02, 0.98) * cellSize;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D atlasMap;\nuniform vec3 sideColor;\nuniform vec3 backColor;\nvarying float vFace;\nvarying vec2 vAtlasUv;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 tileTex = vFace > 0.5 ? texture2D(atlasMap, vAtlasUv).rgb : (vFace < -0.5 ? backColor : sideColor);\ndiffuseColor.rgb *= tileTex;');
+      .replace('#include <common>', '#include <common>\nuniform sampler2D atlasMap;\nuniform vec3 sideColor;\nuniform vec3 backColor;\nuniform vec3 faceTone;\nvarying float vFace;\nvarying vec2 vAtlasUv;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 tileTex = vFace > 0.5 ? texture2D(atlasMap, vAtlasUv).rgb * faceTone : (vFace < -0.5 ? backColor : sideColor);\ndiffuseColor.rgb *= tileTex;');
   };
   m.customProgramCacheKey = () => 'okey-tile-atlas';
   return m;
@@ -196,7 +201,36 @@ function rackGeometries(): { wood: THREE.BufferGeometry; caps: THREE.BufferGeome
   return { wood, caps };
 }
 
-export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAssets): OkeyScene {
+export interface SceneSkin { tile: { face: string; faceLow: string; back: string }; rack: { tint: string }; cloth: { b: string; tint: string | null } }
+const PLAIN_SKIN: SceneSkin = { tile: TILE, rack: { tint: '#FFFFFF' }, cloth: { b: '#143658', tint: null } };
+
+/** Another cloth on the table's picture: only its blue parts take the colour, the wooden rim stays. */
+function clothTint(mat: THREE.MeshStandardMaterial, color: string): void {
+  const tint = { value: new THREE.Color(color) };
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.clothTint = tint;
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 clothTint;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\nfloat felt = smoothstep(0.004, 0.03, diffuseColor.b - diffuseColor.r);\nfloat nap = dot(diffuseColor.rgb, vec3(0.25, 0.4, 0.35));\ndiffuseColor.rgb = mix(diffuseColor.rgb, clothTint * clamp(nap * 24.0, 0.45, 1.5), felt);');
+  };
+  mat.customProgramCacheKey = () => 'okey-cloth';
+}
+
+/** A lacquered rack: the grain of the wood stays, its own orange goes (a tint over it would only turn brown). */
+function lacquer(mat: THREE.MeshStandardMaterial, color: string): void {
+  const paint = { value: new THREE.Color(color) };
+  mat.color.set('#FFFFFF');
+  mat.roughness = 0.34;
+  mat.onBeforeCompile = (s) => {
+    s.uniforms.lacquer = paint;
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 lacquer;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = lacquer * clamp(dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)) * 4.6, 0.45, 1.5);');
+  };
+  mat.customProgramCacheKey = () => 'okey-lacquer';
+}
+
+export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAssets, skin: SceneSkin = PLAIN_SKIN): OkeyScene {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
@@ -245,7 +279,8 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
   let top = 0.75;
   if (assets.table) {
     const t = assets.table;
-    const mat = keep(new THREE.MeshStandardMaterial({ map: assets.tableMap, color: assets.tableMap ? 0xffffff : 0x143658, roughness: 0.9, metalness: 0 }));
+    const mat = keep(new THREE.MeshStandardMaterial({ map: assets.tableMap, color: assets.tableMap ? '#FFFFFF' : skin.cloth.b, roughness: 0.9, metalness: 0 }));
+    if (assets.tableMap && skin.cloth.tint) clothTint(mat, skin.cloth.tint);
     t.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.material = mat; } });
     const box = new THREE.Box3().setFromObject(t);
     const size = box.getSize(new THREE.Vector3());
@@ -261,7 +296,7 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
     const slab = new THREE.Mesh(keep(new THREE.BoxGeometry(TABLE_WIDTH, 0.05, TABLE_WIDTH)), keep(new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.7 })));
     slab.position.y = top - 0.025;
     scene.add(slab);
-    const felt = new THREE.Mesh(keep(new THREE.PlaneGeometry(TABLE_WIDTH - 0.1, TABLE_WIDTH - 0.1)), keep(new THREE.MeshStandardMaterial({ color: 0x143658, roughness: 0.95 })));
+    const felt = new THREE.Mesh(keep(new THREE.PlaneGeometry(TABLE_WIDTH - 0.1, TABLE_WIDTH - 0.1)), keep(new THREE.MeshStandardMaterial({ color: skin.cloth.b, roughness: 0.95 })));
     felt.rotation.x = -Math.PI / 2;
     felt.position.y = top + 0.001;
     scene.add(felt);
@@ -276,7 +311,8 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
   keep(woodGeo); keep(capsGeo);
   assets.wood.wrapS = THREE.RepeatWrapping;
   assets.wood.wrapT = THREE.RepeatWrapping;
-  const woodMat = keep(new THREE.MeshStandardMaterial({ map: assets.wood, roughness: 0.6 }));
+  const woodMat = keep(new THREE.MeshStandardMaterial({ map: assets.wood, color: skin.rack.tint, roughness: 0.6 }));
+  if (skin.rack.tint !== '#FFFFFF') lacquer(woodMat, skin.rack.tint);
   const capMat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35 }));
   const blobGeo = keep(new THREE.PlaneGeometry(1, 1));
   blobGeo.rotateX(-Math.PI / 2);
@@ -294,7 +330,7 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
   };
 
   const tileGeo = keep(tileGeometry());
-  const tileMat = keep(tileMaterial(assets.atlas));
+  const tileMat = keep(tileMaterial(assets.atlas, skin.tile));
   const makeTiles = (n: number): THREE.InstancedMesh => {
     const geo = tileGeo.clone();
     keep(geo);

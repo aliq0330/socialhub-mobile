@@ -2,8 +2,11 @@ import { ScrollView, View, useWindowDimensions } from 'react-native';
 
 import { translateDynamic, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
+import { useEconomyLabels, useScopeItems } from '@/features/rewards';
 import { Button, Chip, Icon, ListGroup, Segmented, Sheet, Slider, Text, Toggle, type IconName } from '@/shared/components';
 
+import { useCounter } from '../shop/ItemSheet';
+import { valueOf } from '../shop/shelf';
 import { FPS_LIMITS, QUALITIES, SPEEDS, type GameOption } from './options';
 import type { OptionsHandle } from './useGameOptions';
 
@@ -68,6 +71,14 @@ function LevelRow({ icon, title, value, onChange }: { icon: IconName; title: str
   );
 }
 
+/** The looks I own in this game: per slot as choices, and the slots that no free setting of the game has. */
+function useOwnedLooks(gameId: string, own: readonly GameOption[]): { slots: string[]; looks: (slot: string) => { value: string; label: string }[] } {
+  const labels = useEconomyLabels();
+  const mine = (useScopeItems(gameId).data?.items ?? []).filter((i) => i.owned && i.globalSlot === null && i.slot !== 'collection');
+  const looks = (slot: string) => mine.filter((i) => i.slot === slot).map((i) => ({ value: valueOf(i), label: labels.item(i.id) }));
+  return { slots: [...new Set(mine.map((i) => i.slot))].filter((s) => !own.some((x) => x.key === s)), looks };
+}
+
 /** Text of a game's own option; the tests check that every one exists in both languages. */
 export const optionText = (gameId: string, key: string): string => translateDynamic(`arcade.${gameId}.options.${key}`);
 
@@ -77,6 +88,8 @@ export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, with
   const styles = useStyles(createStyles);
   const { height } = useWindowDimensions();
   const { options: o, set, reset } = handle;
+  const { slots: extra, looks } = useOwnedLooks(gameId, own);
+  const counter = useCounter();
   return (
     <Sheet visible={visible} title={t('arcade.kit.settings')} onClose={onClose}>
       <ScrollView style={{ maxHeight: height * 0.72 }} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
@@ -86,9 +99,14 @@ export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, with
               x.kind === 'toggle' ? (
                 <ToggleRow key={x.key} icon="sparkles" title={optionText(gameId, x.key)} value={o[x.key] === true} onChange={(v) => set({ [x.key]: v })} />
               ) : (
-                <ChoiceRow key={x.key} icon="palette" title={optionText(gameId, x.key)} options={x.options.map((v) => ({ value: v, label: optionText(gameId, `${x.key}_${v}`) }))} value={String(o[x.key])} onChange={(v) => set({ [x.key]: v })} />
+                <ChoiceRow key={x.key} icon="palette" title={optionText(gameId, x.key)} options={[...x.options.map((v) => ({ value: v, label: optionText(gameId, `${x.key}_${v}`) })), ...looks(x.key)]} value={String(o[x.key])} onChange={(v) => set({ [x.key]: v })} />
               ),
             )}
+          </ListGroup>
+        ) : null}
+        {extra.length > 0 ? (
+          <ListGroup title={t('gameShop.fromStore')}>
+            {extra.map((slot) => <ChoiceRow key={slot} icon="sparkles" title={counter(gameId, slot).title} options={[{ value: '', label: t('gameShop.standard') }, ...looks(slot)]} value={String(o[slot] ?? '')} onChange={(v) => set({ [slot]: v })} />)}
           </ListGroup>
         ) : null}
         <ListGroup title={t('arcade.kit.groupSound')}>

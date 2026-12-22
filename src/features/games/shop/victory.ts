@@ -1,0 +1,118 @@
+import type { VictoryShape } from './victoryShapes.ts';
+
+export type VictoryMotion = 'rain' | 'burst' | 'rise' | 'orbit';
+
+/** A show over the winner's podium: one drawn shape in a few colours, and the way it moves. */
+export interface VictoryShow {
+  shape: VictoryShape;
+  motion: VictoryMotion;
+  colours: readonly string[];
+}
+
+/** Three shows per game, bought in its store (slot `victory`). Okey and NIGHTFALL have their own result screens and none of these. */
+export const VICTORIES: Readonly<Record<string, Readonly<Record<string, VictoryShow>>>> = {
+  chess: {
+    crowns: { shape: 'crown', motion: 'rain', colours: ['#FFD23F', '#FFF0B0', '#E8A41E'] },
+    knights: { shape: 'knight', motion: 'burst', colours: ['#F4F0E6', '#8AB4FF', '#FFD23F'] },
+    checkmate: { shape: 'chessking', motion: 'orbit', colours: ['#FFD23F', '#B07CFF', '#FFFFFF'] },
+  },
+  backgammon: {
+    dice: { shape: 'die', motion: 'burst', colours: ['#FFF8EA', '#E0384A', '#FFD23F'] },
+    tulips: { shape: 'tulip', motion: 'rise', colours: ['#FF5A4A', '#FFB03A', '#FF9BB5'] },
+    sultan: { shape: 'crown', motion: 'orbit', colours: ['#FFD23F', '#E0384A', '#FFF0B0'] },
+  },
+  ludo: {
+    confetti: { shape: 'candy', motion: 'rain', colours: ['#FF5A7A', '#FFD23F', '#4CC8FF', '#5CE08A'] },
+    rockets: { shape: 'rocket', motion: 'rise', colours: ['#FF5A3C', '#FFFFFF', '#FFD23F'] },
+    carnival: { shape: 'balloon', motion: 'orbit', colours: ['#FF5AA0', '#5CC8FF', '#FFD23F', '#8CE06A'] },
+  },
+  hockey: {
+    snow: { shape: 'snow', motion: 'rain', colours: ['#FFFFFF', '#9BE8FF', '#D6F4FF'] },
+    sparks: { shape: 'bolt', motion: 'burst', colours: ['#35F0FF', '#FF4AD0', '#FFE94A'] },
+    supernova: { shape: 'star', motion: 'orbit', colours: ['#FFD23F', '#FF5AD0', '#5CE8FF'] },
+  },
+  headball: {
+    balls: { shape: 'football', motion: 'rain', colours: ['#FFFFFF', '#D8E4F0', '#FFD23F'] },
+    flares: { shape: 'flame', motion: 'rise', colours: ['#FF4A2E', '#FFB03A', '#FFE94A'] },
+    worldcup: { shape: 'trophy', motion: 'burst', colours: ['#FFD23F', '#FFF0B0', '#FFFFFF'] },
+  },
+  hoops: {
+    hoops: { shape: 'basketball', motion: 'rain', colours: ['#FF8A3C', '#FFB46A', '#E0561E'] },
+    fire: { shape: 'flame', motion: 'rise', colours: ['#FF4A1E', '#FFB03A', '#FFE94A'] },
+    allstar: { shape: 'star', motion: 'orbit', colours: ['#FFD23F', '#5CC8FF', '#FFFFFF'] },
+  },
+  pool: {
+    balls: { shape: 'poolball', motion: 'burst', colours: ['#FFD23F', '#E0384A', '#3A6BFF', '#2FA86A'] },
+    smoke: { shape: 'bubble', motion: 'rise', colours: ['#35F0FF', '#FF4AD0', '#B07CFF'] },
+    jackpot: { shape: 'coin', motion: 'rain', colours: ['#FFD23F', '#FFF0B0', '#E8A41E'] },
+  },
+  golf: {
+    balls: { shape: 'golfball', motion: 'rain', colours: ['#FFFFFF', '#D8F0DC', '#B9FF3C'] },
+    flags: { shape: 'flag', motion: 'rise', colours: ['#E0384A', '#FFD23F', '#FFFFFF'] },
+    fireworks: { shape: 'star', motion: 'burst', colours: ['#FF5A7A', '#5CE8FF', '#FFD23F', '#B9FF3C'] },
+  },
+  korebe: {
+    lokum: { shape: 'candy', motion: 'rain', colours: ['#FFB3C8', '#FFE2B0', '#C8F0D0'] },
+    lanterns: { shape: 'lantern', motion: 'rise', colours: ['#FFB03A', '#FF7A3C', '#FFE2A0'] },
+    festival: { shape: 'tulip', motion: 'orbit', colours: ['#FF5A7A', '#FFD23F', '#5CD8D0'] },
+  },
+  battleship: {
+    bubbles: { shape: 'bubble', motion: 'rise', colours: ['#9BE8FF', '#FFFFFF', '#5CC8FF'] },
+    anchors: { shape: 'anchor', motion: 'rain', colours: ['#FFD23F', '#D8E4F0', '#5CC8FF'] },
+    treasure: { shape: 'coin', motion: 'burst', colours: ['#FFD23F', '#FFF0B0', '#5CE0B0'] },
+  },
+  categories: {
+    pencils: { shape: 'pencil', motion: 'rain', colours: ['#FFB03A', '#5CC8FF', '#FF5A7A', '#5CE08A'] },
+    planes: { shape: 'plane', motion: 'rise', colours: ['#FFFFFF', '#9BD0FF', '#FFE08A'] },
+    stars: { shape: 'star', motion: 'orbit', colours: ['#FFD23F', '#FFF0B0', '#FF8A5C'] },
+  },
+  sketch: {
+    paint: { shape: 'drop', motion: 'rain', colours: ['#FF5A7A', '#FFD23F', '#4CC8FF', '#5CE08A'] },
+    brushes: { shape: 'brush', motion: 'burst', colours: ['#FF8A3C', '#5CC8FF', '#B07CFF'] },
+    gallery: { shape: 'star', motion: 'orbit', colours: ['#FFD23F', '#FF5AA0', '#5CE8FF'] },
+  },
+  vampire: {
+    bats: { shape: 'bat', motion: 'rise', colours: ['#B07CFF', '#FF5A7A', '#D8CCFF'] },
+    petals: { shape: 'petal', motion: 'rain', colours: ['#E0184A', '#FF6A8A', '#8C0F30'] },
+    bloodmoon: { shape: 'moon', motion: 'orbit', colours: ['#FF5A4A', '#FFB03A', '#FFE2C0'] },
+  },
+  pisti: {
+    suits: { shape: 'suits', motion: 'rain', colours: ['#E0384A', '#FFFFFF', '#FFD23F'] },
+    seagulls: { shape: 'gull', motion: 'rise', colours: ['#FFFFFF', '#D6F0FF', '#FFE2B0'] },
+    pisti: { shape: 'bolt', motion: 'burst', colours: ['#FFD23F', '#FF5A3C', '#FFFFFF'] },
+  },
+  batak: {
+    suits: { shape: 'suits', motion: 'rain', colours: ['#FFFFFF', '#E0384A', '#8CE0B0'] },
+    chips: { shape: 'chip', motion: 'burst', colours: ['#E0384A', '#3A6BFF', '#2FA86A', '#FFD23F'] },
+    aces: { shape: 'spade', motion: 'orbit', colours: ['#FFD23F', '#FFFFFF', '#B07CFF'] },
+  },
+  trivia: {
+    bulbs: { shape: 'bulb', motion: 'rain', colours: ['#FFE94A', '#FFFFFF', '#FFB03A'] },
+    questions: { shape: 'question', motion: 'burst', colours: ['#FF5AA0', '#5CC8FF', '#FFD23F'] },
+    spotlight: { shape: 'star', motion: 'orbit', colours: ['#FFD23F', '#FFFFFF', '#FF5A5A'] },
+  },
+  memory: {
+    tulips: { shape: 'tulip', motion: 'rise', colours: ['#D9432F', '#E3A72F', '#1C9CA0'] },
+    tiles: { shape: 'rosette', motion: 'burst', colours: ['#1D4E9E', '#1C9CA0', '#FFFFFF'] },
+    eye: { shape: 'eye', motion: 'orbit', colours: ['#1D6EDE', '#FFFFFF', '#5CD8FF'] },
+  },
+  word_chain: {
+    letters: { shape: 'letter', motion: 'rain', colours: ['#F6F4EA', '#F7D774', '#FFB3C1', '#A9D6F5'] },
+    books: { shape: 'book', motion: 'rise', colours: ['#FF8A5C', '#5CC8FF', '#FFD23F'] },
+    graduation: { shape: 'cap', motion: 'orbit', colours: ['#FFD23F', '#FFFFFF', '#B9E8A8'] },
+  },
+  subway: {
+    bolts: { shape: 'bolt', motion: 'rain', colours: ['#FFE94A', '#5CE8FF', '#FFFFFF'] },
+    trails: { shape: 'star', motion: 'rise', colours: ['#5CE8FF', '#FF5AD0', '#FFFFFF'] },
+    express: { shape: 'coin', motion: 'burst', colours: ['#FFD23F', '#FFF0B0', '#FF8A3C'] },
+  },
+  racing: {
+    flags: { shape: 'flag', motion: 'rain', colours: ['#FFFFFF', '#20242F', '#E0384A'] },
+    nitro: { shape: 'flame', motion: 'burst', colours: ['#5CC8FF', '#3A6BFF', '#FFFFFF'] },
+    podium: { shape: 'bubble', motion: 'rise', colours: ['#FFE9A8', '#FFD23F', '#FFFFFF'] },
+  },
+};
+
+export function victoryShow(gameId: string, value: string | undefined): VictoryShow | null {
+  return (value && VICTORIES[gameId]?.[value]) || null;
+}

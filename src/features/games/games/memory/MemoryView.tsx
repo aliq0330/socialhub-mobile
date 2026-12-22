@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useWorn } from '@/features/rewards';
 import { Avatar, LookArt, Text } from '@/shared/components';
 
 import { StageClose } from '../../components/StageClose';
@@ -15,6 +16,7 @@ import { gameErrorText } from '../../services/errors';
 import type { GameViewProps } from '../types';
 
 import { tileSide } from './rules';
+import { TILE_BACKS, WALLS } from './skins';
 import { Tile } from './Tile';
 import { GLAZE } from './tiles';
 
@@ -62,6 +64,9 @@ export function MemoryView({ session, me, playing, offset, act, pending, onLeave
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const worn = useWorn('memory');
+  const back = TILE_BACKS[worn.back ?? ''] ?? TILE_BACKS.iznik!;
+  const wall = WALLS[worn.wall ?? ''];
   const v = memoryView(session.view);
   const [area, setArea] = useState<{ w: number; h: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -108,7 +113,7 @@ export function MemoryView({ session, me, playing, offset, act, pending, onLeave
       <View style={styles.board} onLayout={onLayout}>
         {side > 0 ? (
           <ScrollView contentContainerStyle={styles.boardInner} showsVerticalScrollIndicator={false}>
-            <View style={styles.wall}>
+            <View style={[styles.wall, wall ? { backgroundColor: wall.ground, borderColor: wall.edge } : null]}>
               {rows.map((cards, r) => (
                 <View key={r} style={styles.row}>
                   {cards.map((c, k) => {
@@ -117,6 +122,7 @@ export function MemoryView({ session, me, playing, offset, act, pending, onLeave
                       <Tile
                         key={i}
                         size={side}
+                        back={back}
                         symbol={c.state === 'down' ? null : c.symbol}
                         owner={c.state === 'matched' ? glaze(c.owner) : null}
                         disabled={!myTurn || c.state !== 'down' || pending}

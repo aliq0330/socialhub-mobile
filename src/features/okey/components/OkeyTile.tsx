@@ -5,6 +5,7 @@ import { StyleSheet, Text as RNText, View } from 'react-native';
 import type { Okey, TileId } from '../engine/tiles.ts';
 import { faceOf, isFalseOkey, isWild, printedFace } from '../engine/tiles.ts';
 import { TILE, TILE_INK } from './art.ts';
+import { useOkeySkin } from './skin.ts';
 
 const ISLEK = '#E5252A';
 
@@ -25,6 +26,7 @@ interface Props {
 
 /** One Okey tile: ivory body with a lower edge for thickness, ink number, a small ring under it. Real okey = red ring; false okey = a star. */
 function OkeyTileBase({ id, okey, box, selected, stands, dim, glow, islek }: Props) {
+  const { tile: look } = useOkeySkin();
   const wild = isWild(id, okey);
   const fake = isFalseOkey(id);
   const printed = printedFace(id);
@@ -36,8 +38,8 @@ function OkeyTileBase({ id, okey, box, selected, stands, dim, glow, islek }: Pro
   return (
     <View style={[{ width: box.w, height: box.h, opacity: dim ? 0.55 : 1 }, selected && { transform: [{ translateY: -Math.round(box.h * 0.16) }] }]}>
       <View style={[styles.shadow, { borderRadius: r, top: edge, opacity: selected ? 0.35 : 0.5 }]} />
-      <View style={[styles.edge, { borderRadius: r, backgroundColor: TILE.edgeDark }]} />
-      <LinearGradient colors={[TILE.face, TILE.faceLow]} style={[styles.face, { borderRadius: r, bottom: edge }, selected && { borderWidth: 2, borderColor: TILE.select }, glow ? { borderWidth: 2, borderColor: glow } : null]}>
+      <View style={[styles.edge, { borderRadius: r, backgroundColor: look.edgeDark }]} />
+      <LinearGradient colors={[look.face, look.faceLow]} style={[styles.face, { borderRadius: r, bottom: edge }, selected && { borderWidth: 2, borderColor: TILE.select }, glow ? { borderWidth: 2, borderColor: glow } : null]}>
         {fake ? (
           <RNText style={{ fontSize: Math.round(box.w * 0.62), color: TILE_INK[1], lineHeight: Math.round(box.w * 0.7) }} allowFontScaling={false}>★</RNText>
         ) : (
@@ -60,12 +62,13 @@ export const OkeyTile = memo(OkeyTileBase);
 
 /** A face-down tile (opponents' racks, the draw pile). */
 export function TileBack({ box }: { box: TileBox }) {
+  const { tile: look } = useOkeySkin();
   const r = Math.max(2, Math.round(box.w * 0.13));
   const edge = Math.max(2, Math.round(box.h * 0.06));
   return (
     <View style={{ width: box.w, height: box.h }}>
-      <View style={[styles.edge, { borderRadius: r, backgroundColor: TILE.backLine }]} />
-      <View style={[styles.face, { borderRadius: r, bottom: edge, backgroundColor: TILE.back, borderWidth: StyleSheet.hairlineWidth, borderColor: TILE.backLine }]} />
+      <View style={[styles.edge, { borderRadius: r, backgroundColor: look.backLine }]} />
+      <View style={[styles.face, { borderRadius: r, bottom: edge, backgroundColor: look.back, borderWidth: StyleSheet.hairlineWidth, borderColor: look.backLine }]} />
     </View>
   );
 }

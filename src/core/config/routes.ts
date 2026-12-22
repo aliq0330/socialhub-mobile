@@ -34,6 +34,9 @@ export const ROUTES = {
   /** Okey (Classic and 101): the lobby, and the table of the open session. */
   okey: '/okey',
   okeyTable: '/okey/table',
+  /** The stores of all games, and the store, missions and reward road of one. */
+  gameShops: '/games/shop',
+  gameShop: (gameId: string, tab?: 'missions' | 'road') => `/games/shop/${encodeURIComponent(gameId)}${tab ? `?tab=${tab}` : ''}`,
   gameLeaderboard: '/games/leaderboard',
   /** The leaderboard opened on one game. */
   gameLeaderboardFor: (gameId: string) => `/games/leaderboard?game=${encodeURIComponent(gameId)}`,

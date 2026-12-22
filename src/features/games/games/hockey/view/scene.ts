@@ -11,17 +11,11 @@ import type { StageScene } from '../../../kit/stage/Stage3D';
 import { createShadows, disposeScene, lightStudio, spotTexture } from '../../../kit/stage/studio';
 import { GOAL, HALF, MALLET, PUCK, goalHalf, malletSize, type HockeyState } from '../engine/sim';
 
+import { MALLETS, MOODS, PAINT } from '../skins';
+
 /* eslint-disable @typescript-eslint/no-require-imports */
 const ARCADE = require('../../../../../../assets/games/hockey/arcade.glb') as number;
 
-interface Mood { ice: string; ice2: string; lines: string; hole: string; body: string; rail: string; tube: string; far: string; top: string; low: string; carpet: readonly [string, string, string]; glow: number; power: number; key: string; rim: string; shine: number; stars: boolean; puck: string; gloss: number }
-const MOODS: Readonly<Record<string, Mood>> = {
-  neon: { ice: '#101B47', ice2: '#0B1236', lines: '#33F0FF', hole: '#27397F', body: '#151A33', rail: '#20284F', tube: '#1FE4FF', far: '#FF3D9A', top: '#02030C', low: '#1B1147', carpet: ['#120E30', '#FF3D9A', '#1FE4FF'], glow: 0.32, power: 1.7, key: '#C9D8FF', rim: '#FF5AC8', shine: 0.9, stars: false, puck: '#FF3D9A', gloss: 0.22 },
-  ice: { ice: '#EAF4FF', ice2: '#DCEBFB', lines: '#E0364C', hole: '#B9CDE2', body: '#1D3F8F', rail: '#F4F7FB', tube: '#4AA8FF', far: '#E0364C', top: '#0B1A3A', low: '#3C5FA8', carpet: ['#20386E', '#F4C542', '#E0364C'], glow: 0.42, power: 2, key: '#FFF6E6', rim: '#9CC7FF', shine: 0.35, stars: false, puck: '#D21F3C', gloss: 0.16 },
-  space: { ice: '#1A1036', ice2: '#120A2A', lines: '#B99BFF', hole: '#38246E', body: '#241545', rail: '#3A2370', tube: '#9A6BFF', far: '#FFB03A', top: '#010108', low: '#2A0F4F', carpet: ['#0C0820', '#9A6BFF', '#FFB03A'], glow: 0.34, power: 1.7, key: '#E3D6FF', rim: '#6BD6FF', shine: 0.8, stars: true, puck: '#FFB03A', gloss: 0.2 },
-  retro: { ice: '#F6E7C8', ice2: '#EFD9AE', lines: '#C8402B', hole: '#CDB183', body: '#7A3B1D', rail: '#A65A2C', tube: '#FFB84A', far: '#2FA89A', top: '#1D0F0A', low: '#7A3A22', carpet: ['#4A2318', '#F0A53A', '#2FA89A'], glow: 0.4, power: 1.9, key: '#FFE3B8', rim: '#FF9A5C', shine: 0.35, stars: false, puck: '#1E6E66', gloss: 0.24 },
-};
-export const PAINT: Readonly<Record<string, string>> = { red: '#FF3B4E', orange: '#FF8A1E', green: '#2EE07A', pink: '#FF4FC3', gold: '#FFCE2E', blue: '#2E8BFF' };
 /** What the other one plays with when nobody chose, or both chose the same. */
 export const RIVAL = 'blue';
 export const EXTRA_COLORS = ['#FFCE2E', '#B06BFF', '#3BE08A', '#FF6A2E'] as const;
@@ -190,17 +184,13 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
   /* ------------------------------------------------ mallets, pucks, tokens */
   const lathe = (pts: readonly (readonly [number, number])[], n = 40) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), quality.detail < 1 ? 26 : n);
   const M = MALLET;
-  const PROFILES: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
-    classic: [[0, 0.004], [M * 0.94, 0.004], [M, 0.012], [M, 0.03], [M * 0.95, 0.038], [M * 0.8, 0.04], [M * 0.5, 0.036], [M * 0.4, 0.045], [M * 0.36, 0.072], [M * 0.42, 0.09], [M * 0.44, 0.1], [M * 0.38, 0.112], [M * 0.2, 0.118], [0, 0.119]],
-    flat: [[0, 0.004], [M * 0.94, 0.004], [M, 0.012], [M, 0.036], [M * 0.94, 0.046], [M * 0.72, 0.046], [M * 0.66, 0.036], [M * 0.46, 0.036], [M * 0.42, 0.05], [M * 0.3, 0.056], [0, 0.057]],
-    crown: [[0, 0.004], [M * 0.94, 0.004], [M, 0.012], [M, 0.028], [M * 0.92, 0.036], [M * 0.4, 0.04], [M * 0.3, 0.062], [M * 0.34, 0.082], [M * 0.5, 0.104], [M * 0.52, 0.112], [M * 0.44, 0.112], [M * 0.3, 0.09], [0, 0.088]],
-  };
   const mallets = style.colors.map((name, i) => {
     const g = new THREE.Group();
     const tone = PAINT[name] ?? PAINT.red!;
-    const shape = PROFILES[style.shapes[i]!] ? style.shapes[i]! : 'classic';
-    add(lathe(PROFILES[shape]!), new THREE.MeshPhysicalMaterial({ color: tone, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1, emissive: tone, emissiveIntensity: 0.16 }), 0, 0, 0, g);
+    const shape = MALLETS[style.shapes[i]!] ? style.shapes[i]! : 'classic';
+    add(lathe(MALLETS[shape]!.map(([r, y]) => [r * M, y])), new THREE.MeshPhysicalMaterial({ color: tone, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1, emissive: tone, emissiveIntensity: 0.16 }), 0, 0, 0, g);
     add(new THREE.TorusGeometry(M * 0.985, 0.0042, 8, 44).rotateX(Math.PI / 2), lit('#FFFFFF'), 0, 0.021, 0, g);
+    if (shape === 'star') for (let k = 0; k < 5; k += 1) add(new THREE.SphereGeometry(0.012, 14, 10), new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: tone, emissiveIntensity: 0.9, roughness: 0.2 }), Math.cos((k * Math.PI * 2) / 5) * M * 0.72, 0.046, Math.sin((k * Math.PI * 2) / 5) * M * 0.72, g);
     if (shape === 'crown') for (let k = 0; k < 6; k += 1) add(new THREE.SphereGeometry(0.0085, 12, 8), new THREE.MeshStandardMaterial({ color: '#FFF3C4', emissive: '#FFD23F', emissiveIntensity: 0.5, roughness: 0.2 }), Math.cos((k * Math.PI) / 3) * M * 0.48, 0.118, Math.sin((k * Math.PI) / 3) * M * 0.48, g);
     scene.add(g);
     return g;
@@ -220,7 +210,7 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
   const inside = [0, 1, 2, 3].map((k) => {
     const g = new THREE.Group();
     const m = new THREE.MeshStandardMaterial({ color: EXTRA_COLORS[k]!, emissive: EXTRA_COLORS[k]!, emissiveIntensity: 0.6, roughness: 0.3 });
-    if (k === 0) { const q = add(lathe(PROFILES.classic!, 24), m, 0, -0.035, 0, g); q.scale.setScalar(0.62); }
+    if (k === 0) { const q = add(lathe(MALLETS.classic!.map(([r, y]) => [r * M, y]), 24), m, 0, -0.035, 0, g); q.scale.setScalar(0.62); }
     else if (k === 1) for (const x of [-0.022, 0.022]) add(new THREE.CylinderGeometry(0.024, 0.024, 0.014, 20), m, x, x, 0, g).rotation.x = 0.7;
     else if (k === 2) { const s = add(new THREE.CylinderGeometry(0.04, 0.012, 0.018, 6), m, 0, 0, 0, g); s.rotation.x = Math.PI / 2; }
     else { add(new THREE.ConeGeometry(0.018, 0.05, 16), m, 0, 0.022, 0, g); add(new THREE.CylinderGeometry(0.018, 0.018, 0.034, 16), lit('#FFFFFF'), 0, -0.018, 0, g); }

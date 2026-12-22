@@ -13,6 +13,8 @@ import { GameRoomScreen as GameRoomScreenBase } from './screens/GameRoomScreen';
 import { GamesHomeScreen as GamesHomeScreenBase } from './screens/GamesHomeScreen';
 import { LeaderboardScreen as LeaderboardScreenBase } from './screens/LeaderboardScreen';
 import { QuickMatchScreen as QuickMatchScreenBase } from './screens/QuickMatchScreen';
+import { GameShopScreen as GameShopScreenBase } from './shop/GameShopScreen';
+import { ShopHubScreen as ShopHubScreenBase } from './shop/ShopHubScreen';
 import { PracticeScreen as PracticeScreenBase } from './solo/PracticeScreen';
 import { SoloGamesScreen as SoloGamesScreenBase } from './solo/SoloGamesScreen';
 
@@ -36,6 +38,8 @@ export const GameRoomScreen = withModuleGate(manifest.id, GameRoomScreenBase);
 export const QuickMatchScreen = withModuleGate(manifest.id, QuickMatchScreenBase);
 export const GameLeaderboardScreen = withModuleGate(manifest.id, LeaderboardScreenBase);
 export const GameHistoryScreen = withModuleGate(manifest.id, GameHistoryScreenBase);
+export const GameShopScreen = withModuleGate(manifest.id, GameShopScreenBase);
+export const ShopHubScreen = withModuleGate(manifest.id, ShopHubScreenBase);
 export const GameResultScreen = withModuleGate(manifest.id, GameResultScreenBase);
 export const SubwayGameScreen = withModuleGate(manifest.id, subwayClient.screens.play);
 export const SubwayLeaderboardScreen = withModuleGate(manifest.id, subwayClient.screens.leaderboard);
@@ -45,4 +49,6 @@ export const NightfallScreen = withModuleGate(manifest.id, NightfallScreenBase);
 export { useGameCatalog } from './hooks/gameQueries';
 // The virtual venue (world module) shows a venue room's game tables with this panel.
 export { VenueGameTables } from './components/VenueGameTables';
+// Okey is its own module; its store is one of the games' stores.
+export { ShopEntry } from './shop/ShopEntry';
 export type { CatalogEntry, GameCategory, GameManifest } from './engine/types';

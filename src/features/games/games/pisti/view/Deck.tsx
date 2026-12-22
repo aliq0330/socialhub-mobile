@@ -1,11 +1,8 @@
 import { memo } from 'react';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Pattern, Rect, Stop } from 'react-native-svg';
 
-const SCENES: Readonly<Record<string, { sky: [string, string]; sun: string; sea: string; cloth: [string, string]; rim: string; dot: string }>> = {
-  sunset: { sky: ['#4A1F8C', '#FF5FA8'], sun: '#FFE24D', sea: '#2A2060', cloth: ['#7A2E9E', '#4B1F7A'], rim: '#FFE24D', dot: '#FF93C4' },
-  ocean: { sky: ['#0F3E7A', '#38C6E8'], sun: '#FFF3B0', sea: '#0B2B5C', cloth: ['#13749C', '#0C4470'], rim: '#8FE3FF', dot: '#8FE3FF' },
-  neon: { sky: ['#0A0620', '#2A0F4F'], sun: '#FF5FA8', sea: '#0A0620', cloth: ['#241552', '#120A33'], rim: '#8BF0B5', dot: '#8BF0B5' },
-};
+import { SCENES } from '../skins';
+
 
 /** The ferry deck at dusk, drawn like a page of a comic: halftone sky, a round sun, the table cloth in front. */
 export const Deck = memo(function Deck({ w, h, scene }: { w: number; h: number; scene: string }) {

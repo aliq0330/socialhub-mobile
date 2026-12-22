@@ -142,12 +142,12 @@ export function LudoView({ session, me, playing, offset, act, pending, onLeave, 
     stage.current?.wake();
   }, [live, seat, options.view]);
 
-  const shape = `${String(options.table)}|${String(options.board)}|${String(options.pawn)}|${motion}|${options.quality === 'low'}`;
+  const shape = `${String(options.table)}|${String(options.board)}|${String(options.pawn)}|${String(options.dice ?? 'classic')}|${motion}|${options.quality === 'low'}`;
   const taken = v.players.map((p) => v.color[p]!).join('');
   const each = v.pawns[v.players[0]!]!.length;
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [table, board, pawn] = shape.split('|') as [string, string, string];
-    return buildLudo(renderer, quality, { table, board, pawn, motion, colors: [...taken].map(Number), pawnsEach: each }, {
+    const [table, board, pawn, dice] = shape.split('|') as [string, string, string, string];
+    return buildLudo(renderer, quality, { table, board, pawn, dice, motion, colors: [...taken].map(Number), pawnsEach: each }, {
       pawn: (i) => acts.current.pick(i),
       tray: () => acts.current.roll(),
       hop: (kind, strength) => {

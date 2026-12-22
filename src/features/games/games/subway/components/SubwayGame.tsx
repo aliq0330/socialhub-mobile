@@ -6,6 +6,8 @@ import * as THREE from 'three';
 
 import { cueFor, kmh, Session, TAKEOVER_END, type CueId, type ResetType, type RunResult, type SessionMode } from '../engine/session';
 import type { Control } from '../engine/sim';
+import { useWorn } from '@/features/rewards';
+import { PLAIN_RIDER } from '../skins';
 import { createView, type SubwayView } from '../rendering/view';
 import type { HeldButtons } from './SubwayControls';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
@@ -73,6 +75,10 @@ export const SubwayGame = forwardRef<SubwayGameHandle, Props>(function SubwayGam
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const session = useRef<Session>(new Session());
   const paused = useRef(false);
+  /** What I wear, read when the picture is built (never built again for a skin in the middle of a run). */
+  const skins = useWorn('subway');
+  const style = useRef(skins);
+  style.current = skins;
   /** After a reset into play: the run waits, frozen on its first frame, until the first button goes down. */
   const armed = useRef(false);
   const stop = useRef<(() => void) | null>(null);
@@ -192,7 +198,7 @@ export const SubwayGame = forwardRef<SubwayGameHandle, Props>(function SubwayGam
           assertWebGL2(gl);
           const renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'high-performance' }));
           renderer.setPixelRatio(1);
-          view = createView(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight);
+          view = createView(renderer, gl.drawingBufferWidth, gl.drawingBufferHeight, { suit: style.current.suit ?? PLAIN_RIDER.suit, jet: style.current.jet ?? PLAIN_RIDER.jet });
           session.current.reset('home');
           publish.current = true;
           cb.current.onStatus('ready', null);

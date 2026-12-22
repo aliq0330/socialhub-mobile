@@ -20,7 +20,8 @@ import type { GameViewProps } from '../types';
 import { MAX_GUESS, PICK_MS, REVEAL_MS, type SketchEvent, type View as Match } from './engine/engine';
 import { sketchKit } from './kit';
 import { ERASER, SIDE, shapeAt } from './view/ink';
-import { Easel, Paper, WOOD } from './view/Paper';
+import { EASELS } from './skins';
+import { Easel, Paper } from './view/Paper';
 import { Tools, type Tool } from './view/Tools';
 import { useInk } from './view/useInk';
 
@@ -31,7 +32,7 @@ const createStyles = (t: Theme) => ({
   who: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 6, paddingRight: 12, paddingLeft: 4, height: 42, borderRadius: 21, backgroundColor: t.colors.surface, borderWidth: 2, borderColor: t.colors.border },
   word: { flexDirection: 'row' as const, justifyContent: 'center' as const, alignItems: 'flex-end' as const, minHeight: 40, paddingHorizontal: 12, paddingVertical: 4 },
   easel: { flex: 1, minHeight: 0, alignItems: 'center' as const, justifyContent: 'center' as const },
-  frame: { borderRadius: 14, borderWidth: 5, borderColor: WOOD, backgroundColor: WOOD, overflow: 'hidden' as const, shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
+  frame: { borderRadius: 14, borderWidth: 5, borderColor: EASELS.oak!.wood, backgroundColor: EASELS.oak!.wood, overflow: 'hidden' as const, shadowOpacity: 0.25, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 6 },
   cover: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, padding: 12 },
   card: { width: '100%' as const, maxWidth: 340, borderRadius: t.radius.xl, backgroundColor: withAlpha(t.colors.surface, 0.97), borderWidth: 2, borderColor: t.colors.primary, padding: 14, gap: 10 },
   choice: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 54, paddingHorizontal: 14, borderRadius: t.radius.lg, backgroundColor: t.colors.primarySoft, borderWidth: 1.5, borderColor: t.colors.primary },
@@ -61,6 +62,7 @@ export function SketchView({ snapshot, session, me, playing, offset, act, onLeav
   const name = (id: string) => (id === me ? t('games.results.you') : personName(person(id)));
   const upper = (s: string) => s.toLocaleUpperCase(v.lang);
 
+  const easel = EASELS[String(options.easel ?? 'oak')];
   const paper = useInk({ v, session: session.id, room: snapshot.room.id, me, offset, steady: options.steady === true });
   const [area, setArea] = useState({ w: 0, h: 0 });
   const [color, setColor] = useState(0);
@@ -194,9 +196,9 @@ export function SketchView({ snapshot, session, me, playing, offset, act, onLeav
         </View>
 
         <View style={styles.easel} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; setArea((a) => (a.w === w && a.h === h ? a : { w, h })); }}>
-          {size > 60 && area.h - size > 24 ? <Easel w={area.w} h={area.h} size={size} /> : null}
+          {size > 60 && area.h - size > 24 ? <Easel w={area.w} h={area.h} size={size} kind={String(options.easel ?? 'oak')} /> : null}
           {size > 60 ? (
-            <View style={[styles.frame, { width: size, height: size }]}>
+            <View style={[styles.frame, { width: size, height: size }, easel ? { borderColor: easel.wood, backgroundColor: easel.wood } : null]}>
               <GestureDetector gesture={pen}>
                 <View style={{ width: inner, height: inner }} collapsable={false} accessible accessibilityLabel={draws ? t('arcade.sketch.canvasMine') : t('arcade.sketch.canvas', { name: name(v.drawer) })}>
                   <Paper ink={paper.ink} live={paper.live} kind={String(options.paper)} size={inner} />

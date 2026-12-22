@@ -4,6 +4,7 @@ import type { VehicleSpec } from '../engine/vehicles';
 import { ENV_SCALE, type CarAssets } from './assets';
 import type { CarModel } from './carModel';
 import type { RGB } from './materials';
+import { LIVERIES, NEONS, WHEELS, type CarStyle } from '../skins';
 
 /**
  * A car from a real model (tools/racing/build_cars.py): one textured body, modelled wheels and brakes. The body has one material:
@@ -29,7 +30,7 @@ interface Lamps {
   ghost: { value: number };
 }
 
-function bodyMaterial(car: CarAssets, paint: { value: T.Color }, lamps: Lamps, env: T.Texture, envK: number, full: boolean): T.MeshStandardMaterial {
+function bodyMaterial(car: CarAssets, paint: { value: T.Color }, lamps: Lamps, env: T.Texture, envK: number, full: boolean, livery: (typeof LIVERIES)[string]): T.MeshStandardMaterial {
   const map = (full ? car.colour : null) ?? car.colourSmall ?? car.colour;
   const params = { map, roughness: 1, metalness: 0, envMap: env, envMapIntensity: ENV_SCALE * envK, emissive: new T.Color(1, 1, 1), emissiveIntensity: 1 };
   const mat = full ? new T.MeshPhysicalMaterial({ ...params, clearcoat: 1, clearcoatRoughness: 0.04 }) : new T.MeshStandardMaterial(params);
@@ -44,10 +45,11 @@ function bodyMaterial(car: CarAssets, paint: { value: T.Color }, lamps: Lamps, e
     s.uniforms.tailK = lamps.tail;
     s.uniforms.ghostK = lamps.ghost;
     s.uniforms.maskMap = { value: car.mask };
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vAlong;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlong = position.z;');
+    if (livery) Object.assign(s.uniforms, { livA: { value: new T.Color(...livery.a) }, livB: { value: new T.Color(...livery.b) } });
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying float vAlong;${livery ? ' varying vec3 vCar;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvAlong = position.z;${livery ? ' vCar = position;' : ''}`); // i18n-ignore: shader code
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 paint; uniform float headK; uniform float tailK; uniform float ghostK; uniform sampler2D maskMap; varying float vAlong;\nvec3 carMask;')
-      .replace('#include <map_fragment>', '#include <map_fragment>\ncarMask = texture2D(maskMap, vUv).rgb;\ndiffuseColor.rgb *= mix(vec3(1.0), paint, carMask.r);')
+      .replace('#include <common>', '#include <common>\nuniform vec3 paint; uniform float headK; uniform float tailK; uniform float ghostK; uniform sampler2D maskMap; varying float vAlong;\nvec3 carMask;' + (livery ? LIVERY_GLSL(livery.art) : ''))
+      .replace('#include <map_fragment>', '#include <map_fragment>\ncarMask = texture2D(maskMap, vUv).rgb;\n' + (livery ? 'vec4 liv = livery(vCar);\ndiffuseColor.rgb *= mix(vec3(1.0), mix(paint, liv.rgb, liv.a), carMask.r);' : 'diffuseColor.rgb *= mix(vec3(1.0), paint, carMask.r);'))
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(carMask.g, 0.04, 1.0);')
       // A little metal flake under the coat; glass reflects more than plain plastic would.
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = 0.42 * carMask.r;')
@@ -58,8 +60,35 @@ material.specularColor = mix(material.specularColor, vec3(0.16), (1.0 - carMask.
 material.clearcoat *= carMask.r;
 #endif`);
   };
-  mat.customProgramCacheKey = () => (full ? 'racing-car-full' : 'racing-car');
+  mat.customProgramCacheKey = () => (full ? 'racing-car-full' : 'racing-car') + (livery ? `-${livery.art}` : '');
   return mat;
+}
+
+/** The patterns over the painted parts, in metres of the car (x across, y up, z forward): colour and how much of it. */
+const PATTERNS: Readonly<Record<number, string>> = {
+  1: 'float s = abs(abs(p.x) - 0.24); return vec4(livA, 1.0 - smoothstep(0.115, 0.13, s));',
+  2: 'float tongue = 0.42 * sin(p.y * 13.0 + 0.8) + 0.24 * sin(p.y * 29.0) + 0.2 * sin(abs(p.x) * 17.0); float e = p.z - 0.45 - tongue; return vec4(mix(livB, livA, clamp(e * 0.9, 0.0, 1.0)), smoothstep(0.0, 0.05, e));',
+  3: 'vec2 q = vec2(p.x + p.y, p.z) * 34.0; float w = step(0.5, fract((floor(q.x) + floor(q.y)) * 0.5)); return vec4(mix(livA, livB, w * (0.55 + 0.45 * sin((w > 0.5 ? q.x : q.y) * 6.2832))), 1.0);',
+  4: 'float d = p.z * 0.8 + p.y * 1.4; float a = smoothstep(-0.25, -0.24, d) - smoothstep(0.55, 0.56, d); float b = smoothstep(0.62, 0.63, d) - smoothstep(0.74, 0.75, d); return vec4(mix(livA, livB, b), a + b);',
+  5: 'vec2 q = vec2(abs(p.x) + p.y, p.z) * 5.2; float w = mod(floor(q.x) + floor(q.y), 2.0); return vec4(mix(livA, livB, w), smoothstep(-0.35, -0.36, p.z));',
+  6: 'float n = sin(p.z * 3.1 + 2.0 * sin(p.x * 3.7 + p.y * 2.0)) + sin(p.y * 6.3 + p.x * 4.1 + 1.7 * sin(p.z * 2.3)); return vec4(n > 0.75 ? livB * 0.35 : n > -0.25 ? livA : livB, 1.0);',
+  7: 'float n = 0.5 + 0.5 * sin(p.z * 1.7 + 1.5 * sin(p.x * 2.3 + p.y * 3.1)); vec2 c = floor(vec2(p.z, p.x + p.y) * 26.0); float star = step(0.965, fract(sin(dot(c, vec2(12.99, 78.23))) * 43758.5)); return vec4(mix(livA, livB, n * n) + star * 0.9, 1.0);',
+};
+const LIVERY_GLSL = (art: number): string => `\nuniform vec3 livA; uniform vec3 livB; varying vec3 vCar;\nvec4 livery(vec3 p) { ${PATTERNS[art] ?? 'return vec4(0.0);'} }`; // i18n-ignore: shader code
+
+/** Coloured light on the road under the car: one additive plane. */
+function makeUnderglow(color: readonly [number, number, number], night: boolean): { mesh: T.Mesh; dispose(): void } {
+  const geo = new T.PlaneGeometry(3.4, 6.2).rotateX(-Math.PI / 2);
+  const mat = new T.ShaderMaterial({
+    uniforms: { tone: { value: new T.Color(...color).multiplyScalar(night ? 0.75 : 0.5) } },
+    vertexShader: 'varying vec2 u; void main(){ u = (uv - 0.5) * 2.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform vec3 tone; varying vec2 u; void main(){ vec2 q = max(abs(u) - vec2(0.4, 0.6), 0.0) / vec2(0.6, 0.4); float a = pow(max(0.0, 1.0 - length(q)), 2.2); gl_FragColor = vec4(tone * a, 1.0); }',
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+  });
+  const mesh = new T.Mesh(geo, mat);
+  mesh.position.y = 0.02;
+  mesh.renderOrder = 2;
+  return { mesh, dispose() { geo.dispose(); mat.dispose(); } };
 }
 
 /** One geometry for a wheel: tyre and metal parts keep their own look through the `metal` attribute. */
@@ -112,27 +141,35 @@ function wheelParts(car: CarAssets): Record<string, T.BufferGeometry> {
   return r;
 }
 
-function wheelMaterial(env: T.Texture, envK: number): T.MeshStandardMaterial {
+function wheelMaterial(env: T.Texture, envK: number, rim: (typeof WHEELS)[string] = null): T.MeshStandardMaterial {
   const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, envMap: env, envMapIntensity: ENV_SCALE * envK });
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float metal; varying float vMetal;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMetal = metal;');
+    if (rim) {
+      s.uniforms.rim = { value: new T.Color(...rim) };
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 rim;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, rim * (0.55 + 0.7 * dot(diffuseColor.rgb, vec3(0.333))), vMetal);');
+    }
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vMetal;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(0.82, 0.3, vMetal);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMetal;');
   };
-  mat.customProgramCacheKey = () => 'racing-wheel';
+  mat.customProgramCacheKey = () => (rim ? 'racing-wheel-rim' : 'racing-wheel');
   return mat;
 }
 
-export function buildPbrCar(spec: VehicleSpec, paint: RGB, env: T.Texture, car: CarAssets, opts: { full: boolean; envK: number; night: boolean; shadows: boolean }): CarModel {
+export function buildPbrCar(spec: VehicleSpec, paint: RGB, env: T.Texture, car: CarAssets, opts: { full: boolean; envK: number; night: boolean; shadows: boolean; style?: CarStyle }): CarModel {
   const root = new T.Group();
   const body = new T.Group();
   root.add(body);
   const paintU = { value: new T.Color(...paint) };
   const lamps: Lamps = { head: { value: 1 }, tail: { value: 1 }, ghost: { value: 0 } };
-  const bodyMat = bodyMaterial(car, paintU, lamps, env, opts.envK, opts.full);
+  const bodyMat = bodyMaterial(car, paintU, lamps, env, opts.envK, opts.full, LIVERIES[opts.style?.livery ?? 'plain'] ?? null);
   const wheelMat = wheelMaterial(env, opts.envK);
+  const rim = WHEELS[opts.style?.wheels ?? 'plain'] ?? null;
+  const rimMat = rim ? wheelMaterial(env, opts.envK, rim) : wheelMat;
   const wellMat = new T.MeshBasicMaterial({ color: new T.Color(0.004, 0.004, 0.005), side: T.DoubleSide });
 
   const near = new T.Mesh((opts.full ? car.parts.body : car.parts.body_lod)![0]!, bodyMat);
@@ -150,7 +187,7 @@ export function buildPbrCar(spec: VehicleSpec, paint: RGB, env: T.Texture, car: 
     const pivot = new T.Group();
     pivot.position.set(hub.x * side, hub.y, hub.z);
     const spin = new T.Group();
-    const wheel = new T.Mesh(front ? g.wheel_front! : g.wheel_rear!, wheelMat);
+    const wheel = new T.Mesh(front ? g.wheel_front! : g.wheel_rear!, rimMat);
     if (side < 0) wheel.rotation.y = Math.PI;
     wheel.castShadow = opts.shadows;
     spin.add(wheel);
@@ -167,6 +204,9 @@ export function buildPbrCar(spec: VehicleSpec, paint: RGB, env: T.Texture, car: 
     wheels.push({ pivot, spin, front });
     (front ? frontWheels : rearWheels).push(new T.Vector3(hub.x * side, 0.02, hub.z));
   }
+  const glow = NEONS[opts.style?.neon ?? 'none'] ?? null;
+  const underglow = glow ? makeUnderglow(glow, opts.night) : null;
+  if (underglow) root.add(underglow.mesh);
   const p = PIPES[spec.id] ?? [0.5, 0.25, -2.2];
   const exhausts = [new T.Vector3(p[0], p[1], p[2]), new T.Vector3(-p[0], p[1], p[2])];
   near.geometry.computeBoundingBox();
@@ -212,6 +252,8 @@ export function buildPbrCar(spec: VehicleSpec, paint: RGB, env: T.Texture, car: 
       // Geometry and pictures belong to the race's assets.
       bodyMat.dispose();
       wheelMat.dispose();
+      if (rimMat !== wheelMat) rimMat.dispose();
+      underglow?.dispose();
       wellMat.dispose();
     },
   };

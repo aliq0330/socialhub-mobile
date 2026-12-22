@@ -24,7 +24,8 @@ import type { GameViewProps } from '../types';
 
 import { BTN, FULL, headballSim, type HeadState } from './engine/sim';
 import { headballKit } from './kit';
-import { RIVAL_SHIRT, SHIRT, SKIN, type Outfit } from './view/figure';
+import { HAIR, SHIRT, SKIN } from './skins';
+import { RIVAL_SHIRT, type Outfit } from './view/figure';
 import { EXTRA_COLORS, buildHeadball, type HeadballScene } from './view/scene';
 
 const createStyles = (t: Theme) => ({
@@ -42,12 +43,11 @@ const createStyles = (t: Theme) => ({
   mini: { alignSelf: 'center' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 16, paddingVertical: 2, borderRadius: 16, backgroundColor: withAlpha(t.colors.background, 0.85) },
 });
 
-const HEADS = ['short', 'mohawk', 'curly', 'beard', 'cap', 'ponytail'];
 /** What the other phone says about its figure; anything unknown, and a shirt like mine, is replaced. */
 function outfitOf(look: string, notShirt?: string): Outfit {
   const [head = '', skin = '', shirt = ''] = look.split(',');
   const s = SHIRT[shirt] ? shirt : RIVAL_SHIRT;
-  return { head: HEADS.includes(head) ? head : 'curly', skin: SKIN[skin] ? skin : 'brown', shirt: s === notShirt ? RIVAL_SHIRT : s };
+  return { head: HAIR[head] ? head : 'curly', skin: SKIN[skin] ? skin : 'brown', shirt: s === notShirt ? RIVAL_SHIRT : s };
 }
 
 /** What is pressed. A very short tap still counts for a few steps, so that no kick is lost between two pictures. */

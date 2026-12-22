@@ -89,7 +89,7 @@ export interface NightfallView {
 /** How bright the finished picture is at the middle of the brightness slider. */
 const EXPOSURE = 1.35;
 
-export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h: number, map: MapDef, gfx: GraphicsSettings): NightfallView {
+export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h: number, map: MapDef, gfx: GraphicsSettings, finish?: string): NightfallView {
   const scene = new THREE.Scene();
   // Nothing here ever moves as a whole: with this off, only what did move is worked out again each frame.
   scene.matrixAutoUpdate = false;
@@ -137,7 +137,7 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
   scene.add(fx.group);
   const chars = createCharacters(gfx);
   scene.add(chars.group);
-  const vm = createViewModel(gfx);
+  const vm = createViewModel(gfx, finish);
   vm.scene.environment = scene.environment;
   const post = gfx.effects ? createPost(renderer, w, h) : null;
 
