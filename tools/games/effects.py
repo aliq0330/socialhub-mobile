@@ -1,0 +1,157 @@
+"""The arcade games' sound effects, made by synth.py. Usage: python3 tools/games/effects.py [name ...] -> assets/games/audio/fx_<name>.m4a"""
+import pathlib
+import sys
+
+from synth import *  # noqa: F403
+
+OUT = pathlib.Path(__file__).resolve().parents[2] / 'assets/games/audio'
+
+
+def fade(x, a=0.002, r=0.03):
+    n = len(x)
+    e = np.ones(n)
+    k = max(1, int(a * SR)); e[:k] = np.linspace(0, 1, k)
+    k = max(1, int(r * SR)); e[-k:] *= np.linspace(1, 0, k)
+    return x * e
+
+
+def mix(*parts):
+    """(signal, seconds) pairs."""
+    n = max(int(at * SR) + len(x) for x, at in parts)
+    out = np.zeros(n)
+    for x, at in parts:
+        i = int(at * SR)
+        out[i:i + len(x)] += x
+    return out
+
+
+def room(x, wet=0.25, decay=0.7):
+    L = int(decay * SR)
+    ir = np.random.default_rng(3).normal(0, 1, L) * np.exp(-np.arange(L) / SR * 6.9 / decay)
+    ir /= np.sqrt((ir ** 2).sum())
+    n = len(x) + L
+    return np.append(x, np.zeros(L)) + lowpass(np.fft.irfft(np.fft.rfft(x, n) * np.fft.rfft(ir, n), n), 5000) * wet
+
+
+def tap(): return fade(woodblock(0.7, 1250)[:3000])
+def tick(): return fade(woodblock(0.5, 2100)[:2400])
+def turn(): return room(mix((mallet('E5', .2, .6, False)[:22000], 0), (mallet('B5', .2, .7, False)[:26000], .09)), .2)
+def swap(): t = t_(.16); return fade(bandpass(noise(.16), 800, 5000) * np.sin(np.pi * t / .16) ** 1.5 * .5)
+
+
+def place():
+    """A wooden piece set down on a wooden board."""
+    t = t_(.22)
+    return room(fade(np.sin(2 * np.pi * 210 * t) * np.exp(-t * 34) + .7 * np.sin(2 * np.pi * 535 * t) * np.exp(-t * 55) + bandpass(noise(.22), 1200, 5000) * np.exp(-t * 120) * .8), .15, .3)
+
+
+def slide():
+    t = t_(.3)
+    return fade(bandpass(noise(.3), 500, 2600) * np.sin(np.pi * t / .3) * (1 + .4 * np.sin(2 * np.pi * 47 * t)) * .5)
+
+
+def dice():
+    """Two dice tumbling over wood until they lie still."""
+    parts = []
+    at, gap = 0.0, .045
+    g = np.random.default_rng(5)
+    while at < .95:
+        f = g.uniform(1500, 3300)
+        t = t_(.05)
+        v = (1 - at) ** 1.1 + .15
+        parts.append(((np.sin(2 * np.pi * f * t) * np.exp(-t * 130) + .5 * np.sin(2 * np.pi * 330 * t) * np.exp(-t * 90) + highpass(noise(.05), 2500) * np.exp(-t * 170) * .6) * v * .7, at))
+        at += gap * g.uniform(.7, 1.4)
+        gap *= 1.13
+    return room(mix(*parts), .15, .3)
+
+
+def capture():
+    """A pawn is thrown out."""
+    t = t_(.4)
+    f = 700 * np.exp(-t * 5) + 90
+    return room(fade(mix((np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 6) * .8, .02), (place()[:9000], 0))), .2)
+
+
+def home(): return room(mix(*[(mallet(n, .2, .8, False)[:40000], i * .075) for i, n in enumerate(['G5', 'B5', 'D6', 'G6'])]), .3)
+def good(): return room(mix((mallet('C6', .2, .8, False)[:30000], 0), (mallet('G6', .2, .8, False)[:40000], .08)), .25)
+def bad(): t = t_(.34); return fade((np.sign(np.sin(2 * np.pi * 150 * t)) * .25 + np.sin(2 * np.pi * 112 * t) * .5) * np.exp(-t * 7))
+
+
+def win():
+    p = [(brass(n, d, .9), at) for n, d, at in [('C5', .13, 0), ('C5', .13, .15), ('C5', .13, .3), ('E5', .3, .45), ('G5', .13, .78), ('C6', .9, .93), ('G5', .9, .93), ('E5', .9, .93)]]
+    p += [(mallet(n, .2, .5, False), .95 + i * .06) for i, n in enumerate(['C6', 'E6', 'G6', 'C7'])] + [(kick(.8), .93), (snare(.5), .93)]
+    return room(mix(*p), .35, 1.3)
+
+
+def lose(): return room(mix(*[(bow(n, d, .8), at) for n, d, at in [('G4', .28, 0), ('F#4', .28, .32), ('F4', .28, .64), ('E4', .9, .96)]]), .35, 1)
+
+
+def cannon():
+    t = t_(.9)
+    return room(fade(np.tanh((np.sin(2 * np.pi * np.cumsum(38 + 90 * np.exp(-t * 18)) / SR) * np.exp(-t * 5) * 1.4 + lowpass(noise(.9), 900) * np.exp(-t * 9) * 1.6) * 1.4) * .8), .35, 1.2)
+
+
+def splash():
+    t = t_(.95)
+    drops = mix(*[(np.sin(2 * np.pi * np.cumsum(f * (1 + 1.4 * t_(.07) / .07)) / SR) * np.exp(-t_(.07) * 45) * .22, at) for f, at in [(700, .25), (950, .33), (620, .42), (1200, .5), (820, .62), (1050, .74)]])
+    body = bandpass(noise(.95), 350, 4500) * np.exp(-t * 5.5) * np.minimum(1, t / .018) + lowpass(noise(.95), 260) * np.exp(-t * 9) * 1.6
+    return room(fade(mix((body * .7, 0), (drops, 0))), .2)
+
+
+def boom():
+    t = t_(1.3)
+    x = np.sin(2 * np.pi * np.cumsum(32 + 110 * np.exp(-t * 14)) / SR) * np.exp(-t * 3.6) * 1.5 + lowpass(noise(1.3), 1500) * np.exp(-t * 5) * 1.5 + bandpass(noise(1.3), 2000, 7000) * np.exp(-t * 16) * .8
+    crackle = highpass(noise(1.3), 3000) * (RNG.random(len(t)) > .9985) * np.exp(-t * 2)
+    return room(fade(np.tanh(x * 1.5) * .85 + lowpass(np.repeat(crackle[::20], 20)[:len(t)] * 3, 6000) * .4), .35, 1.5)
+
+
+def sink():
+    t = t_(2.0)
+    groan = np.sin(2 * np.pi * np.cumsum(95 - 32 * t + 6 * np.sin(2 * np.pi * 3.1 * t)) / SR) * np.exp(-t * 1.3) * .5
+    groan += bandpass(noise(2.0), 180, 700) * np.exp(-t * 1.6) * .6
+    bubbles = mix(*[(np.sin(2 * np.pi * np.cumsum(f * (1 + t_(.09) * 9)) / SR) * np.sin(np.pi * t_(.09) / .09) * .3, at) for f, at in zip(np.random.default_rng(2).uniform(260, 620, 22), np.sort(np.random.default_rng(4).uniform(.4, 1.85, 22)))])
+    return room(fade(mix((groan, 0), (bubbles, 0), (boom()[:30000] * .8, 0))), .3, 1.2)
+
+
+def sonar():
+    t = t_(1.5)
+    return room(fade(np.sin(2 * np.pi * 1240 * t) * np.exp(-t * 4.2) * .6), .8, 1.6)
+
+
+def pen():
+    t = t_(.13)
+    return fade(bandpass(noise(.13), 2600, 7500) * (np.sin(2 * np.pi * 9 * t) ** 2) * .5)
+
+
+def stamp():
+    t = t_(.3)
+    return room(fade(np.sin(2 * np.pi * 95 * t) * np.exp(-t * 22) + lowpass(noise(.3), 1800) * np.exp(-t * 45)), .15, .3)
+
+
+def schoolbell():
+    t = t_(1.5)
+    hits = sum(np.where(t >= k * .062, np.exp(-(t - k * .062) * 30), 0) for k in range(15))
+    x = sum(a * np.sin(2 * np.pi * f * t) for f, a in ((1950, .5), (2480, .4), (3320, .3), (5100, .15)))
+    return room(fade(x * (hits * .6 + .15 * np.exp(-t * 2)) * np.minimum(1, (1.5 - t) / .5) * .5, r=.2), .3)
+
+
+def spin():
+    """A letter wheel clicking to a stop."""
+    parts, at, gap = [], 0.0, .035
+    while at < 1.25:
+        parts.append((woodblock(.6, 1500)[:2600], at))
+        at += gap
+        gap *= 1.12
+    return mix(*parts, (mallet('C6', .3, .8, False)[:40000], at))
+
+
+ALL = [tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+
+if __name__ == '__main__':
+    OUT.mkdir(parents=True, exist_ok=True)
+    for f in ALL:
+        if len(sys.argv) > 1 and f.__name__ not in sys.argv[1:]:
+            continue
+        x = f()
+        save(x / np.abs(x).max() * .88, OUT / f'fx_{f.__name__}.m4a', '64k')
+        print(f.__name__, f'{len(x) / SR:.2f} s')

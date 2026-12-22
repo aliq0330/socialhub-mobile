@@ -53,6 +53,9 @@ export interface GamesService {
   /** One move. `actionId` makes a retried request harmless (the server answers `duplicate`). */
   act(roomId: string, actionId: string, action: GameAction): Promise<ServiceResult<ActResult>>;
 
+  /** A referee game (docs/GAME-REFEREE.md): one move, or only "look at the clock" when `move` is null (deals the match, runs overdue phases). */
+  referee(roomId: string, move: { actionId: string; action: GameAction } | null): Promise<ServiceResult<ActResult>>;
+
   invite(roomId: string, userId: string): Promise<ServiceResult<string>>;
   myInvites(): Promise<ServiceResult<Invitation[]>>;
   respondInvite(invitationId: string, accept: boolean): Promise<ServiceResult<string | null>>;

@@ -126,6 +126,22 @@ export class SupabaseGamesService implements GamesService {
     return this.rpc('game_act', { room: roomId, action_id: actionId, action }, mapActResult);
   }
 
+  async referee(roomId: string, move: Parameters<GamesService['referee']>[1]) {
+    type Out = ReturnType<typeof mapActResult>;
+    try {
+      const { data, error } = await this.client.functions.invoke('game-referee', { body: move ? { room: roomId, action_id: move.actionId, action: move.action } : { room: roomId } });
+      if (error) {
+        const code = await functionErrorCode(error);
+        const e = mapGameError(code ? { message: code } : error);
+        return fail<Out>(e.code, e.message);
+      }
+      return ok(mapActResult(data));
+    } catch (error) {
+      const e = mapGameError(error);
+      return fail<Out>(e.code, e.message);
+    }
+  }
+
   invite(roomId: string, userId: string) {
     return this.rpc('game_invite', { room: roomId, target: userId }, String);
   }

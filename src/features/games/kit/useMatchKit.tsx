@@ -1,0 +1,51 @@
+import { useMemo, useState, type ReactNode } from 'react';
+import { useReducedMotion } from 'react-native-reanimated';
+
+import { feel, type Feel } from './feel';
+import { speedFactor, type GameOption, type GameOptions } from './options';
+import { OptionsSheet } from './OptionsSheet';
+import { useGameAudio, type GameAudio, type GameSounds } from './useGameAudio';
+import { useGameOptions } from './useGameOptions';
+
+/** What a game declares once (`games/<id>/kit.ts`): its own settings, its music and its effects. */
+export interface KitSpec<K extends string> {
+  id: string;
+  options: readonly GameOption[];
+  sounds: GameSounds<K>;
+  is3d: boolean;
+}
+
+export interface MatchKit<K extends string> {
+  options: GameOptions;
+  audio: GameAudio<K>;
+  feel(kind: Feel): void;
+  /** Decorative movement is allowed. */
+  motion: boolean;
+  /** Length of an animation (ms) at the player's speed. */
+  ms(normal: number): number;
+  openSettings(): void;
+  /** Put this once into the view. */
+  sheet: ReactNode;
+}
+
+/** Everything the shared layer gives a game's screen: settings, music, effects, vibration, animation speed. */
+export function useMatchKit<K extends string>(spec: KitSpec<K>): MatchKit<K> {
+  const handle = useGameOptions(spec.id, spec.options);
+  const [open, setOpen] = useState(false);
+  const { options } = handle;
+  const audio = useGameAudio(spec.sounds, options);
+  const reduced = useReducedMotion();
+  const factor = speedFactor(options.speed);
+  return useMemo(
+    () => ({
+      options,
+      audio,
+      feel: (kind) => feel(kind, options.haptics),
+      motion: !reduced && !options.calmMotion,
+      ms: (normal) => normal * factor,
+      openSettings: () => setOpen(true),
+      sheet: <OptionsSheet gameId={spec.id} own={spec.options} is3d={spec.is3d} handle={handle} visible={open} onClose={() => setOpen(false)} />,
+    }),
+    [options, audio, reduced, factor, spec, handle, open],
+  );
+}

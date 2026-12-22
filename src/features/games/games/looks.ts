@@ -1,6 +1,9 @@
 import type { GameLook } from '../../../core/theme/gameLook.ts';
 import { okeyLook } from '../../okey/public.ts';
 
+import { battleshipLook } from './battleship/look.ts';
+import { categoriesLook } from './categories/look.ts';
+import { ludoLook } from './ludo/look.ts';
 import { memoryLook } from './memory/look.ts';
 import { nightfallLook } from './nightfall/look.ts';
 import { racingLook } from './racing/look.ts';
@@ -12,7 +15,8 @@ import { wordChainLook } from './word_chain/look.ts';
  * Every game's look (docs/GAME-LOOKS.md): the ONE list. Pure, so a test checks that each room game has one and that its text is readable.
  * Okey is its own module; its look comes through that module's public entry.
  */
-export const GAME_LOOKS: readonly GameLook[] = [triviaLook, memoryLook, wordChainLook, subwayLook, racingLook, okeyLook, nightfallLook];
+export const GAME_LOOKS: readonly GameLook[] = [triviaLook, memoryLook, wordChainLook, subwayLook, racingLook, okeyLook, nightfallLook,
+  battleshipLook, ludoLook, categoriesLook];
 
 const BY_ID = new Map(GAME_LOOKS.map((l) => [l.id, l]));
 

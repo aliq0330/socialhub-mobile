@@ -12,6 +12,9 @@ export function gameCover(gameId: string, colors: ColorPalette): { color: string
     memory: { color: colors.covers.memory, icon: 'copy' },
     subway: { color: colors.covers.subway, icon: 'play' },
     racing: { color: colors.covers.racing, icon: 'target' },
+    battleship: { color: colors.covers.battleship, icon: 'target' },
+    ludo: { color: colors.covers.ludo, icon: 'dice' },
+    categories: { color: colors.covers.categories, icon: 'list' },
     nightfall: { color: colors.covers.nightfall, icon: 'shield' },
   };
   return map[gameId] ?? { color: colors.neutralAccent, icon: 'gamepad' };

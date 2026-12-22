@@ -2,7 +2,7 @@ name: Deploy
 
 # On every merge to main:
 #   1. database  - apply pending Supabase migrations (after a plan you can read, and an optional approval)
-#   2. functions - deploy the Supabase Edge Functions in supabase/functions (today: subway-verify, racing-verify)
+#   2. functions - deploy the Supabase Edge Functions in supabase/functions (today: subway-verify, racing-verify, game-referee, account-delete)
 #   3. app       - publish the JavaScript bundle to the Expo "preview" channel (what Expo Go loads)
 # The functions and app jobs wait for the database job, so neither ships before the schema it needs.
 #
@@ -132,6 +132,9 @@ jobs:
       - name: Deploy racing-verify
         # Same as subway-verify: replays a SocialHub Racing tape with the app's engine (docs/RACING-GAME.md §3).
         run: supabase functions deploy racing-verify --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
+      - name: Deploy game-referee
+        # The rules of the turn-based games (docs/GAME-REFEREE.md). Checks the caller's session itself.
+        run: supabase functions deploy game-referee --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
       - name: Deploy account-delete
         # Server-side account deletion (docs/SECURITY_HARDENING.md). Checks the caller's session itself; the service key it uses is set by
         # the Edge runtime on Supabase and never exists in the app or the repository.

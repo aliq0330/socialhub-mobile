@@ -26,6 +26,7 @@ export const unavailableGamesService: GamesService = {
   transferHost: () => no(),
   state: () => no(),
   act: () => no(),
+  referee: () => no(),
   invite: () => no(),
   myInvites: () => no(),
   respondInvite: () => no(),

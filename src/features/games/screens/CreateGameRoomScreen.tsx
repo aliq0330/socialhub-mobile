@@ -117,9 +117,9 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
           <ListRow
             key={f.key}
             icon={f.key === 'seconds' ? 'target' : f.key === 'rounds' ? 'chart' : 'gear'}
-            title={f.key === 'seconds' && gameId === 'trivia' ? t('games.create.turnTime') : settingLabel(f.key)}
+            title={f.key === 'seconds' && gameId === 'trivia' ? t('games.create.turnTime') : settingLabel(f.key, gameId)}
             subtitle={f.key === 'seconds' && gameId === 'trivia' ? t('games.create.secondsUnit') : undefined}
-            trailing={<Badge label={settingValueLabel(f.key, settings[f.key]!)} />}
+            trailing={<Badge label={settingValueLabel(f.key, settings[f.key]!, gameId)} />}
             onPress={() => setPicking(f.key)}
           />
         ))}
@@ -130,7 +130,7 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
           <SectionHeader flush title={t('games.create.topic')} />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
             {topics.map((o) => (
-              <Chip key={String(o)} label={settingValueLabel(topic.key, o)} selected={settings[topic.key] === o} onPress={() => setSettings((v) => ({ ...v, [topic.key]: o }))} />
+              <Chip key={String(o)} label={settingValueLabel(topic.key, o, gameId)} selected={settings[topic.key] === o} onPress={() => setSettings((v) => ({ ...v, [topic.key]: o }))} />
             ))}
           </ScrollView>
         </>
@@ -165,9 +165,9 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
 
       <ActionMenu
         visible={!!openField}
-        title={openField ? settingLabel(openField.key) : undefined}
+        title={openField ? settingLabel(openField.key, gameId) : undefined}
         onClose={() => setPicking(null)}
-        actions={openField ? options(openField).map((o) => ({ key: String(o), label: settingValueLabel(openField.key, o), onPress: () => setSettings((v) => ({ ...v, [openField.key]: o })) })) : []}
+        actions={openField ? options(openField).map((o) => ({ key: String(o), label: settingValueLabel(openField.key, o, gameId), onPress: () => setSettings((v) => ({ ...v, [openField.key]: o })) })) : []}
       />
     </Screen>
   );
