@@ -3,6 +3,7 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import type { AudioPlayer } from 'expo-audio';
 import { Platform } from 'react-native';
 
+import { releasePlayer } from '../../../kit/releasePlayer.ts';
 import type { AudioSettings } from './settingsModel.ts';
 import type { MonoClip, SpatialClip } from './audioFiles.ts';
 import { MONO_CLIPS, SPATIAL_CLIPS } from './audioFiles.ts';
@@ -141,6 +142,7 @@ function nativeSound(): SoundOut {
   const loops: Record<string, AudioPlayer | null> = {};
   const loopLevel: Record<string, number> = {};
   const loop = (name: MonoClip, level: number) => {
+    if (disposed) return;
     let p = loops[name] ?? null;
     if (!p && level > 0) {
       guard(() => {
@@ -193,8 +195,8 @@ function nativeSound(): SoundOut {
     dispose() {
       disposed = true;
       clearInterval(prep);
-      for (const p of pools.values()) for (const pl of p.players) guard(() => pl.remove());
-      for (const pl of Object.values(loops)) if (pl) guard(() => pl.remove());
+      for (const p of pools.values()) for (const pl of p.players) releasePlayer(pl);
+      for (const pl of Object.values(loops)) releasePlayer(pl);
       pools.clear();
     },
   };

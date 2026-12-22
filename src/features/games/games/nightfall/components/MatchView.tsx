@@ -67,8 +67,8 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
   const training = useNightfallNet((s) => s.match?.mode === 'training');
   const canUse = useNightfallHud((s) => s.frame.canUse);
   const myTeam = useNightfallHud((s) => s.frame.myTeam);
-  const aim = useNightfallHud((s) => s.frame.aim);
-  const scoped = useNightfallHud((s) => s.frame.scoped);
+  // Only the switch-over: this view holds the whole match and must not follow a number that changes with every frame.
+  const aimOn = useNightfallHud((s) => s.frame.aim > 0.5 || s.frame.scoped);
   const spectating = useNightfallHud((s) => s.frame.spectating);
   const phase = useNightfallHud((s) => s.frame.phase);
   const round = useNightfallHud((s) => s.frame.round);
@@ -207,7 +207,7 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
           buttonScale={settings.controls.buttonScale}
           leftHanded={settings.controls.leftHanded}
           holdToAim={settings.controls.holdToAim}
-          aimOn={aim > 0.5 || scoped}
+          aimOn={aimOn}
           canUse={canUse}
           crouchOn={crouch}
           onToggleCrouch={toggleCrouch}

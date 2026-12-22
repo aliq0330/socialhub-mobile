@@ -29,9 +29,10 @@ import { VEHICLES, getVehicle, statBars } from '../engine/vehicles';
 import { CarPicture } from '../components/CarPicture';
 import { PaintPicker } from '../components/PaintPicker';
 import { RacingControls } from '../components/RacingControls';
+import { setRacingHud } from '../hudStore';
 import { HudCenter, HudMap, HudSpeed, HudTop, hudLayout } from '../components/RacingHud';
 import { RacingLoading } from '../components/RacingLoading';
-import { RacingStage, type RaceSetup, type RacingHudFrame, type RacingStageHandle, type StageStatus } from '../components/RacingStage';
+import { RacingStage, type RaceSetup, type RacingStageHandle, type StageStatus } from '../components/RacingStage';
 import { SoundToggle } from '../components/SoundToggle';
 import { OrientationToggle } from '../components/OrientationToggle';
 import { useRaceOrientation } from '../components/orientation';
@@ -105,7 +106,6 @@ export function RacingScreen() {
   const [error, setError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(0);
   const [attempt, setAttempt] = useState(0);
-  const [hud, setHud] = useState<RacingHudFrame | null>(null);
   const [results, setResults] = useState<RaceResult[] | null>(null);
   const [newBest, setNewBest] = useState(false);
   const [paused, setPausedState] = useState(false);
@@ -115,7 +115,6 @@ export function RacingScreen() {
   const held = useRef<HeldControls>({ ...NO_CONTROLS });
   const sensitivity = useRef<SteerSensitivity>(prefs.sensitivity);
   sensitivity.current = prefs.sensitivity;
-  const [now, setNow] = useState(0);
 
   const setPaused = useCallback((p: boolean) => {
     setPausedState(p);
@@ -136,10 +135,7 @@ export function RacingScreen() {
 
   useRacingKeyboard(held, racing && !paused);
 
-  const onHud = useCallback((f: RacingHudFrame) => {
-    setHud(f);
-    setNow(Date.now());
-  }, []);
+  useEffect(() => () => setRacingHud(null), []);
   const onStatus = useCallback((s: StageStatus, e: string | null) => {
     setStatus(s);
     setError(e);
@@ -160,7 +156,7 @@ export function RacingScreen() {
   const start = () => {
     setResults(null);
     setNewBest(false);
-    setHud(null);
+    setRacingHud(null);
     setPausedState(false);
     Object.assign(held.current, NO_CONTROLS);
     setSetup({ settings: { ...DEFAULT_SETTINGS, trackId: prefs.trackId, laps: prefs.laps, mode: getMode(prefs.mode).id }, vehicleId, paint });
@@ -170,14 +166,14 @@ export function RacingScreen() {
   const again = () => {
     setResults(null);
     setNewBest(false);
-    setHud(null);
+    setRacingHud(null);
     setPaused(false);
     stage.current?.restart();
   };
   const toMenu = () => {
     setSetup(null);
     setResults(null);
-    setHud(null);
+    setRacingHud(null);
     setPausedState(false);
   };
   const close = () => {
@@ -309,14 +305,14 @@ export function RacingScreen() {
   return (
     <GestureHandlerRootView style={styles.root}>
       {orientReady ? (
-        <RacingStage ref={stage} setup={setup} quality={prefs.quality} held={held} sensitivity={sensitivity} onHud={onHud} onFinish={onFinish} onStatus={onStatus} onProgress={setLoaded} attempt={attempt} sound={prefs.sound} />
+        <RacingStage ref={stage} setup={setup} quality={prefs.quality} held={held} sensitivity={sensitivity} onHud={setRacingHud} onFinish={onFinish} onStatus={onStatus} onProgress={setLoaded} attempt={attempt} sound={prefs.sound} />
       ) : null}
 
       <View style={[styles.top, { top: insets.top + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
         <Pressable style={styles.round} onPress={close} accessibilityRole="button" accessibilityLabel={t('games.racing.close')}>
           <Icon name="close" size={22} color={colors.onAccent} />
         </Pressable>
-        {hud && status === 'ready' ? <HudTop frame={hud} /> : <View />}
+        {status === 'ready' ? <HudTop /> : <View />}
         <View style={styles.side} pointerEvents="box-none">
           <View style={styles.buttons} pointerEvents="box-none">
             <OrientationToggle landscape={prefs.landscape} onChange={(landscape) => setPrefs({ landscape })} style={styles.round} />
@@ -325,19 +321,17 @@ export function RacingScreen() {
               <Icon name="pause" size={20} color={colors.onAccent} />
             </Pressable>
           </View>
-          {hud && status === 'ready' ? <HudMap frame={hud} trackId={setup.settings.trackId} size={mapSize} /> : null}
+          {status === 'ready' ? <HudMap trackId={setup.settings.trackId} size={mapSize} /> : null}
         </View>
       </View>
 
-      {hud && status === 'ready' && !results ? <HudCenter frame={hud} top={centerTop} now={now} /> : null}
+      {status === 'ready' && !results ? <HudCenter top={centerTop} /> : null}
 
       {status === 'ready' && !paused && !results ? (
         <View style={[styles.bottom, { paddingBottom: insets.bottom + 12, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">
-          {hud ? (
-            <View style={[styles.gauge, landscape ? { left: insets.left + 200, bottom: insets.bottom + 12 } : { left: insets.left + 28, bottom: insets.bottom + 104 }]} pointerEvents="none">
-              <HudSpeed frame={hud} showDrift={setup.settings.mode === 'drift'} size={landscape ? 124 : 136} />
-            </View>
-          ) : null}
+          <View style={[styles.gauge, landscape ? { left: insets.left + 200, bottom: insets.bottom + 12 } : { left: insets.left + 28, bottom: insets.bottom + 104 }]} pointerEvents="none">
+            <HudSpeed showDrift={setup.settings.mode === 'drift'} size={landscape ? 124 : 136} />
+          </View>
           <RacingControls held={held} />
         </View>
       ) : null}

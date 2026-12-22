@@ -8,6 +8,7 @@ import type { TextureSet } from './assetFiles.ts';
 import { bake, bakedFrame, bakedMoonShadow } from './baked.ts';
 import { loadGlb, loadPicture, loadTexture } from './loader.ts';
 import { addDressing, decalGeometry } from './dressing.ts';
+import { createLampLooks } from './lamps.ts';
 import { SKY_GLSL } from './sky.ts';
 import { proceduralTextures } from './textures.ts';
 
@@ -114,29 +115,9 @@ export function toGeometry(buf: GeoBuf): THREE.BufferGeometry {
   return g;
 }
 
-/** A light cone that fades at its rim and toward the ground instead of showing a hard triangle. */
-function coneMaterial(color: number): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    uniforms: { color: { value: new THREE.Color(color) }, power: { value: 0.1 } },
-    vertexShader: `varying vec3 vN; varying vec3 vV; varying float vH; varying float vD;
-      void main(){ vH = -position.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vD = -mv.z; vN = normalMatrix * vec3(normal.x, 0.0, normal.z); gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `uniform vec3 color; uniform float power; varying vec3 vN; varying vec3 vV; varying float vH; varying float vD;
-      void main(){
-        float rim = abs(dot(normalize(vN), normalize(vV)));
-        float a = pow(rim, 2.4) * pow(1.0 - vH, 1.5) * smoothstep(0.4, 3.0, vD) * exp(-vD * 0.018);
-        gl_FragColor = vec4(color * a * power, 1.0);
-        #include <colorspace_fragment>
-      }`,
-    transparent: true,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    side: THREE.DoubleSide,
-    toneMapped: false,
-  });
-}
-
 export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
   const group = new THREE.Group();
+  group.matrixAutoUpdate = false;
   const disposables: { dispose(): void }[] = [];
   const keep = <T extends { dispose(): void }>(o: T): T => {
     disposables.push(o);
@@ -331,6 +312,7 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
             inst.castShadow = shadows;
             inst.receiveShadow = shadows;
             inst.computeBoundingSphere();
+            inst.matrixAutoUpdate = false;
             group.add(inst);
           });
         })
@@ -338,42 +320,16 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
     }
   }
 
-  // ------------------------------------------------------------ lamps: bulbs, glows, soft light cones
-  const glowMat = (color: number, opacity: number) =>
-    keep(new THREE.SpriteMaterial({ map: tex.glow, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: true }));
+  // ------------------------------------------------------------ lamps: bulbs, glows, soft light cones (lamps.ts)
   interface Lamp {
     def: LightDef;
-    glow: THREE.Sprite;
-    cone: THREE.Mesh | null;
     level: number;
     phase: number;
   }
-  const lamps: Lamp[] = [];
-  const bulbGeo = keep(new THREE.SphereGeometry(0.14, 8, 6));
-  const coneGeo = keep(new THREE.ConeGeometry(1, 1, 18, 1, true));
-  coneGeo.translate(0, -0.5, 0);
-  map.lights.forEach((def, i) => {
-    const bulb = new THREE.Mesh(bulbGeo, keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(def.color).multiplyScalar(5) })));
-    bulb.position.set(def.x, def.y, def.z);
-    group.add(bulb);
-    const glow = new THREE.Sprite(glowMat(def.color, 0.85));
-    glow.position.copy(bulb.position);
-    const gs = def.kind === 'fire' ? 3 : 1.4 + def.intensity * 0.5;
-    glow.scale.set(gs, gs, 1);
-    group.add(glow);
-    let cone: THREE.Mesh | null = null;
-    if ((def.kind === 'street' || def.kind === 'flood' || def.kind === 'hanging') && gfx.particles > 0.2) {
-      const h = Math.max(1, def.y);
-      cone = new THREE.Mesh(
-        coneGeo,
-        keep(coneMaterial(def.color)),
-      );
-      cone.position.copy(bulb.position);
-      cone.scale.set(h * (def.kind === 'flood' ? 0.75 : 0.5), h, h * (def.kind === 'flood' ? 0.75 : 0.5));
-      group.add(cone);
-    }
-    lamps.push({ def, glow, cone, level: 1, phase: hash(i * 7.7) * 100 });
-  });
+  const lamps: Lamp[] = map.lights.map((def, i) => ({ def, level: 1, phase: hash(i * 7.7) * 100 }));
+  const levels = new Float32Array(lamps.length).fill(1);
+  const looks = keep(createLampLooks(map.lights, tex.glow, { cones: gfx.particles > 0.2, conePower: gfx.effects ? 1 : 0.4 }));
+  group.add(...looks.objects);
 
   // Real lights: a few point lights move to the lamps nearest to the player.
   const pool: THREE.PointLight[] = [];
@@ -435,6 +391,14 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
     })
     .catch(() => undefined);
 
+  // What never moves keeps its matrices (props that arrive later do the same); the sky and the moon follow the player.
+  const still = (o: THREE.Object3D): void => {
+    o.updateMatrix();
+    o.matrixAutoUpdate = false;
+    o.matrixWorldNeedsUpdate = true;
+  };
+  for (const o of group.children) if (o !== sky && o !== moon && o !== moon.target && !pool.includes(o as THREE.PointLight)) still(o);
+
   let flashLevel = 0;
   const camPos = new THREE.Vector3();
 
@@ -446,7 +410,7 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
       cam.getWorldPosition(camPos);
       bakedFrame(time, camPos);
       // Lamp flicker.
-      for (const l of lamps) {
+      lamps.forEach((l, i) => {
         let level = 1;
         if (l.def.flicker === 1) {
           const t = time * 7 + l.phase;
@@ -455,9 +419,9 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
           level = Math.random() > 0.9 ? 1.3 : Math.random() > 0.6 ? 0.2 : 0.7;
         } else if (l.def.kind === 'fire') level = 0.75 + 0.25 * Math.sin(time * 11 + l.phase) * Math.sin(time * 5.3);
         l.level = level;
-        (l.glow.material as THREE.SpriteMaterial).opacity = 0.85 * level;
-        if (l.cone) (l.cone.material as THREE.ShaderMaterial).uniforms.power!.value = (0.1 + 0.035 * l.def.intensity) * level * (gfx.effects ? 1 : 0.4);
-      }
+        levels[i] = level;
+      });
+      looks.update(levels);
       // Re-pick the lamps that get a real light (nearest to the camera) twice a second.
       if (time >= reassignAt && pool.length) {
         reassignAt = time + 0.5;
