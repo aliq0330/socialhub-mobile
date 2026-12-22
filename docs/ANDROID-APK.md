@@ -32,8 +32,12 @@ nothing. It saves about 17 MB of 190; turning it on needs keep rules for `expo-g
 `src/core/__tests__/androidRelease.test.ts` guards it.
 
 ## Try an APK before sending it
-Expo Go does not prove an APK. Install the APK itself on a phone, or in an emulator (Android 14 `google_apis;x86_64` also runs the ARM APK; without
-hardware acceleration set `ANDROID_I_WANT_MY_TCG=yes`, slow but enough), choose "browse without an account" and open Okey against the computer (3D).
+Expo Go does not prove an APK. Install the APK itself on a phone and open a 3D game. Without a phone, an emulator works (Android 14
+`google_apis;x86_64`; without hardware acceleration set `ANDROID_I_WANT_MY_TCG=yes`, very slow):
+- **A local x86_64 build** (`expo prebuild`, then `:app:assembleRelease -PreactNativeArchitectures=x86_64`, no Supabase variables) starts in demo mode,
+  where every game opens without an account: "Browse without an account", then Okey against the computer.
+- **The real ARM APK** runs translated: React Native looks for the libraries in `lib/x86_64` there and closes at start, so copy `lib/arm64-v8a/*` of the
+  APK into the installed app's `lib/arm64` folder first (`adb root`). A guest can open only Subway and Racing.
 
 ## Native texts
 `locales/*.json` texts must be inside `ios` or `android`. At the top level they reach both platforms and Android's release check stops the build
