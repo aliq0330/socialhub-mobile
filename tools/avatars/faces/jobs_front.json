@@ -1,1 +1,0 @@
-[{"out": "gen/male_front.png", "sex": "male", "w": 1024, "h": 1024, "bg": "#ffffff", "cams": [{"ortho": 0.34, "y": 1.755, "el": 0, "d": 3}], "facePatch": "/w/gen/male"}, {"out": "gen/female_front.png", "sex": "female", "w": 1024, "h": 1024, "bg": "#ffffff", "cams": [{"ortho": 0.34, "y": 1.755, "el": 0, "d": 3}], "facePatch": "/w/gen/female"}]

@@ -150,7 +150,19 @@ export default {
   wing: {
     celestial: "Celestial wings",
   },
+  faceModel: {
+    original: "Original",
+    male_soft: "Warm",
+    male_sharp: "Sharp",
+    male_stubble: "Stubble",
+    male_slim: "Slim",
+    female_mature: "Elegant",
+    female_sweet: "Cute",
+    female_fierce: "Bold",
+    female_round: "Round",
+  },
   faceGroup: {
+    model: "Face model",
     eyes: "Eyes",
     brows: "Brows",
     mouth: "Mouth",

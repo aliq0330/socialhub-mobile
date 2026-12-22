@@ -32,8 +32,6 @@ def refine(P,F,size,rounds=8):
             else: out+=[(a,b_,z),(b_,y,z),(z,y,c)]
         F=np.array(out)
     return P,F
-MOUTH={'male':.0055,'female':.005}
-LIP={'male':(.035,.05),'female':(.07,.09)}
 def lap(n,F):
     e=np.unique(edges(F),axis=0);w=sparse.coo_matrix((np.ones(len(e)*2),(np.r_[e[:,0],e[:,1]],np.r_[e[:,1],e[:,0]])),(n,n)).tocsr()
     return sparse.diags(1/np.maximum(np.asarray(w.sum(1)).ravel(),1))@w
@@ -42,42 +40,23 @@ def harmonic(D,free,W):
     out=D.copy();
     if len(f): out[f]=np.stack([spsolve(L[f][:,f].tocsc(),-(L[f][:,k]@D[k][:,c])) for c in range(3)],1)
     return out
-def features(x):
-    """painted parts of the generated picture: masks (eyes, brows, mouth) and the albedo"""
-    ref,gen,face,skin,old=paint.run(x);lm=json.loads(open(A+'../../src/features/avatar/creator3d/engine/faceLandmarks.ts').read().split('FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = ')[1].rstrip().rstrip(';'))[x]
-    N=512;rr,cc=np.mgrid[0:N,0:N];X=(cc+.5)/N*.22-.11;Y=1.765+.11-(rr+.5)/N*.22
-    zone=np.zeros((N,N),bool);eye=zone.copy();mouth=zone.copy()
-    for e in lm['eyes']: eye|=((X-e['x'])/.038)**2+((Y-e['y']-.004)/.022)**2<1
-    brow=np.zeros((N,N),bool)
-    for e in lm['brows']: brow|=((X-e['x'])/.040)**2+((Y-e['y']+.001)/.016)**2<1
-    mouth=(X/.036)**2+((Y-lm['mouth']['y'])/.0145)**2<1
-    eye&=abs(X)<.083;brow&=abs(X)<.085
-    zone=eye|brow|mouth
-    base=fm.inpaint(gen,zone,rounds=500);dif=np.linalg.norm(gen-base,axis=2)
-    a=np.clip((dif-9)/16,0,1)*zone
-    lab,n=ndimage.label(a>.05);sz=ndimage.sum(a>.05,lab,range(1,n+1));a*=np.isin(lab,1+np.where(sz>60)[0])
-    red=(gen[:,:,0]/gen[:,:,1])/(base[:,:,0]/base[:,:,1])-1;blur=ndimage.gaussian_filter
-    lm_a=np.clip((blur(red,1.2)-LIP[x][0])/LIP[x][1],0,1)*mouth
-    lab,n=ndimage.label(lm_a>.3);k=1+int(np.argmax(ndimage.sum(lm_a,lab,range(1,n+1))));core=ndimage.binary_dilation(lab==k,iterations=3)
-    a=np.where(mouth,lm_a*core,a)
-    a=np.maximum(a,ndimage.binary_fill_holes(a>.5)*(eye))
-    a=np.asarray(Image.fromarray((a*255).astype('u1')).filter(ImageFilter.GaussianBlur(.7)))/255.
-    # shading and tone curve of the render removed: the picture relative to its own skin, laid on the body's skin
-    rb=fm.inpaint(ref,old,rounds=300);m=old&(np.linalg.norm(ref-rb,axis=2)>60)
-    g=np.median(np.log(np.clip(face[m],4,255)/skin[m]).sum(1)/np.minimum(np.log(np.clip(ref[m],4,255)/rb[m]).sum(1),-.05))
-    rel=np.clip(gen/np.maximum(base,1),.004,1.6)**np.clip(g,.7,1.4)
-    # the lips have real relief now: one even colour, a third of the picture's own shading
-    mw=(a*mouth)[:,:,None];mean=(rel*mw).sum((0,1))/mw.sum();rel=np.where(mouth[:,:,None],mean*(rel/mean)**.35,rel)
-    pic=skin*(1-a[:,:,None])+np.clip(skin*rel,0,255)*a[:,:,None]
-    # whites of the eyes: the peach skin tints them, keep the generated white
-    lum=gen@[.299,.587,.114];sat=(gen.max(2)-gen.min(2))/np.maximum(gen.max(2),1)
-    white=ndimage.gaussian_filter(((lum>185)&(sat<.17)&eye&(a>.9)).astype(float),.8)[:,:,None]
-    pic=pic*(1-white)+np.clip(gen*1.03,0,250)*white
-    print(x,'tone exponent',round(float(g),2))
-    return pic,a,eye|brow,mouth,lm
+def height(x,y):
+    """the sculpted nose and mouth line to the heights they have in the picture"""
+    c=paint.CFG[x];n,m=c['nose'],c['mouth'];return y+np.interp(y,[1.645,m[0],n[0],n[0]+.030],[0,m[1]-m[0],n[1]-n[0],0])
+def raster(UV,F,val,N=512):
+    """a per-vertex value drawn over the face view (where the surface folds over itself the smaller one wins)"""
+    out=np.full((N,N),np.inf);P=UV*N
+    for t in F:
+        q=P[t];lo=np.clip(np.floor(q.min(0)-.5),0,N-1).astype(int);hi=np.clip(np.ceil(q.max(0)+.5),0,N-1).astype(int);d=(q[1,0]-q[0,0])*(q[2,1]-q[0,1])-(q[2,0]-q[0,0])*(q[1,1]-q[0,1])
+        if abs(d)<1e-9: continue
+        xs,ys=np.meshgrid(np.arange(lo[0],hi[0]+1)+.5,np.arange(lo[1],hi[1]+1)+.5)
+        l1=((xs-q[0,0])*(q[2,1]-q[0,1])-(q[2,0]-q[0,0])*(ys-q[0,1]))/d;l2=((q[1,0]-q[0,0])*(ys-q[0,1])-(xs-q[0,0])*(q[1,1]-q[0,1]))/d;l0=1-l1-l2;k=(l0>-.02)&(l1>-.02)&(l2>-.02)
+        s=out[lo[1]:hi[1]+1,lo[0]:hi[0]+1];np.minimum(s,np.where(k,l0*val[t[0]]+l1*val[t[1]]+l2*val[t[2]],np.inf),out=s)
+    return np.where(np.isfinite(out),out,0)
 def run(x):
-    pos,nor,uv,idx,pict=fm.load_body(x);P0,F0,first=weld(pos,idx);N0=np.zeros_like(P0);np.add.at(N0,weld(pos,idx)[1].ravel(),nor[idx].reshape(-1,3));N0/=np.linalg.norm(N0,axis=1)[:,None]
-    pic,alpha,eb,mouth,lm=features(x)
+    sex=x.split('_')[0];pos,nor,uv,idx,pict=fm.load_body(sex);P0,F0,first=weld(pos,idx);N0=np.zeros_like(P0);np.add.at(N0,weld(pos,idx)[1].ravel(),nor[idx].reshape(-1,3));N0/=np.linalg.norm(N0,axis=1)[:,None]
+    ft=dict(np.load(f'gen/{x}_feat.npz'));lm=json.loads(fm.LANDMARKS_TS.read_text().split('FACE_LANDMARKS: Readonly<Record<Sex, FaceLandmarks>> = ')[1].rstrip().rstrip(';'))[sex]
+    my=float(ft['my']);cfg=paint.CFG[x];eb=np.maximum(ft['eye'],ft['brow'])
     c=P0[F0].mean(1);n=np.cross(P0[F0[:,1]]-P0[F0[:,0]],P0[F0[:,2]]-P0[F0[:,0]]);n/=np.linalg.norm(n,axis=1)[:,None]
     sel=(c[:,1]<1.835)&(c[:,1]>lm['chin']['bottomY']+.004)&(c[:,2]>lm['frontZ']+.018)&(abs(c[:,0])<.0965)
     # neck out: below the jaw only what looks forward
@@ -90,7 +69,7 @@ def run(x):
         if not add: break
         ids=np.r_[ids,add]
     used,inv=np.unique(F0[ids],return_inverse=True);P=P0[used];F=inv.reshape(-1,3);NB=N0[used]
-    size=lambda m:np.where((abs(m[:,0])<.034)&(m[:,1]<1.735)&(m[:,1]>lm['mouth']['y']-.016)&(m[:,2]>.02),.0031,np.where((m[:,1]>1.80)|(abs(m[:,0])>.07),.014,.0098))
+    size=lambda m:np.where((abs(m[:,0])<.034)&(m[:,1]<1.735)&(m[:,1]>my-.016)&(m[:,2]>.02),.0031,np.where((m[:,1]>1.80)|(abs(m[:,0])>.07),.014,.0098))
     nb=len(P);P,F=refine(P,F,size);W=lap(len(P),F)
     B=np.unique(border(F));isB=np.zeros(len(P),bool);isB[B]=True
     # rounder base before moving: the coarse facets go
@@ -100,14 +79,14 @@ def run(x):
     be=border(F);a0,b0=P[be[:,0]],P[be[:,1]];ab=b0-a0;tt=np.clip(((P[:,None]-a0)*ab).sum(2)/(ab**2).sum(1),0,1);dist=np.linalg.norm(P[:,None]-(a0+tt[:,:,None]*ab),axis=2).min(1)  # to the border's edges, not only its corners
     w=sm(.0005,.024,dist)
     d=np.load(f'gen/{x}_fit.npz');d={'V':d['V'].copy(),'F':d['F']}
-    # the sculpted mouth sits a few mm above the painted one (measured at the line between the lips): bring it down, nose and chin stay
-    v=d['V'];v[:,1]-=MOUTH[x]*sm(1.704,1.692,v[:,1])*sm(1.650,1.675,v[:,1])*sm(.0,.03,v[:,2])
+    v=d['V'];front=sm(.0,.03,v[:,2]);v[:,1]+=(height(x,v[:,1])-v[:,1])*front
+    if cfg.get('nose_back'): v[:,2]-=cfg['nose_back']*np.exp(-((v[:,1]-1.7165)/.016)**2-(v[:,0]/.020)**2)*front  # a pointed nose a little shorter and rounder
     T=trimesh.Trimesh(d['V'],d['F'],process=False);fc=T.triangles_center;T=T.submesh([np.where((fc[:,2]>-.06)&(fc[:,1]>1.58)&(fc[:,1]<1.88))[0]],append=True);assert 'embree' in type(T.ray).__module__,type(T.ray)
     C=np.array([0,1.715,lm['frontZ']+.01]);u=P-C;u/=np.linalg.norm(u,axis=1)[:,None]
     loc,ri,_=T.ray.intersects_location(C+u*.3,-u,multiple_hits=True);r=np.full(len(P),-1.)
     np.maximum.at(r,ri,((loc-C)*u[ri]).sum(1));r0=np.linalg.norm(P-C,axis=1);ok=(r>0)&(abs(r-r0)<.03);D=(np.where(ok,r,r0)-r0)[:,None]*u
     col=np.clip(((P[:,0]+.11)/.22*512).astype(int),0,511);row=np.clip(((1.875-P[:,1])/.22*512).astype(int),0,511)
-    ebs=ndimage.binary_dilation(eb&(alpha>.05),iterations=10);inEye=ebs[row,col]&(P[:,2]>0)
+    ebs=ndimage.binary_dilation(eb>.05,iterations=10);inEye=ebs[row,col]&(P[:,2]>0)
     D=harmonic(D,(inEye|~ok)&~isB,W)
     Q=P+D*w[:,None]
     # settle on the Meshy surface with an even net (not the eyes: they are painted, their ground stays smooth)
@@ -115,8 +94,11 @@ def run(x):
     for _ in range(6):
         S=Q+(W@Q-Q)*.5*w[:,None];hit=pts[prox.query(S[mv],k=6)[1]].mean(1);k=w[mv][:,None];Q[mv]=Q[mv]*(1-k)*.5+S[mv]*(1-k)*.5+hit*k
     # the net is coarser than the lip edges: two light smoothing steps there keep the edge even
-    lips=mv&(abs(Q[:,0])<.036)&(abs(Q[:,1]-lm['mouth']['y'])<.016)&(Q[:,2]>.02)
+    lips=mv&(abs(Q[:,0])<.036)&(abs(Q[:,1]-my)<.016)&(Q[:,2]>.02)
     for f in(.5,-.3,.5,-.3): Q[lips]=(Q+(W@Q-Q)*f)[lips]
+    # the nostrils: the net falls into them in places; a smooth floor (their shade is lost with the painted skin anyway)
+    ny=cfg['nose'][1];nos=mv&(abs(Q[:,0])<.024)&(Q[:,1]>ny-.007)&(Q[:,1]<ny+.010)&(Q[:,2]>.05)
+    for f in(.6,-.25)*7: Q[nos]=(Q+(W@Q-Q)*f)[nos]
     S=Q.copy()
     for _ in range(12): S[inEye]=(S*.4+(W@S)*.6)[inEye]
     ring=inEye.copy()
@@ -124,6 +106,7 @@ def run(x):
     ring&=~isB&(~inEye|((W@(~inEye).astype(float))>0))&(Q[:,1]>1.725)
     for f in(.6,)*8: S[ring]=(S+(W@S-S)*f*w[:,None])[ring]
     Q=S
+    if cfg.get('cheeks'): k=cfg['cheeks']*np.exp(-((Q[:,1]-1.698)/.022)**2)*sm(.02,.055,abs(Q[:,0]))*w;Q[:,0]+=np.sign(Q[:,0])*k;Q[:,2]+=k*.6  # fuller cheeks
     m=trimesh.Trimesh(Q,F,process=False);NN=np.asarray(m.vertex_normals).copy();NN[:nb][isB[:nb]]=NB[isB[:nb]]
     wn=sm(.002,.020,dist)[:,None]
     q=NN.copy(); 
@@ -133,18 +116,18 @@ def run(x):
     NN=NN*wn+NI*(1-wn);NN/=np.linalg.norm(NN,axis=1)[:,None]
     dev=np.linalg.norm(Q-P,axis=1);print(x,'patch from',len(ids),'to',len(F),'triangles',len(Q),'vertices; border',len(B),'; moved mm mean/max',(dev.mean()*1e3).round(2),(dev.max()*1e3).round(1),'min area',np.min(m.area_faces))
     UV=np.stack([(Q[:,0]+.11)/.22,(1.875-Q[:,1])/.22],1)
-    Image.fromarray(pic.clip(0,255).round().astype('u1')).save(f'gen/{x}_newface.jpg',quality=94)
-    Image.fromarray(mouth).save(f'gen/{x}_mouth.png')
-    Image.fromarray((alpha*255).astype('u1')).save(f'gen/{x}_newalpha.png')
+    inside=raster(UV,F,dist);pic,skin,g=paint.albedo(x,ft,inside,raster(UV,F,NN[:,2].clip(0,1)));print(x,'tone exponent',round(g,2))
+    sv=lambda q,n:Image.fromarray(q.round().astype('u1')).save(f'gen/{x}_{n}.png')
+    sv(pic,'newface');sv(skin,'newskin')
     # which body triangles the patch replaces
     bits=np.zeros((len(idx)+7)//8,np.uint8)
     for t in ids: bits[t>>3]|=1<<(t&7)
     import base64
     # weights: from the body, interpolated over the split edges = nearest is enough on the head; take the closest body triangle
-    doc,bin_=fm.ba.read_glb(fm.AVATARS/f'{x}.glb');at=doc['meshes'][0]['primitives'][0]['attributes']
+    doc,bin_=fm.ba.read_glb(fm.AVATARS/f'{sex}.glb');at=doc['meshes'][0]['primitives'][0]['attributes']
     J=fm.accessor(doc,bin_,at['JOINTS_0'])[first];Wt=fm.accessor(doc,bin_,at['WEIGHTS_0'])[first].astype(float);Wt/=Wt.sum(1,keepdims=True)
     full=np.zeros((len(P0),52));np.put_along_axis(full,J.astype(int),0,1);np.add.at(full,(np.repeat(np.arange(len(P0)),4),J.astype(int).ravel()),Wt.ravel())
     fw=(full[F0[ids]][ti]*ba[:,:,None]).sum(1);o=np.argsort(-fw,1)[:,:4];ww=np.take_along_axis(fw,o,1);ww/=ww.sum(1,keepdims=True);o[ww<=0]=0
-    np.savez(f'gen/{x}_patch.npz',Q=Q,F=F,N=NN,UV=UV,J=o,W=ww)
+    np.savez(f'gen/{x}_patch.npz',Q=Q,F=F,N=NN,UV=UV,J=o,W=ww,ids=ids,src=np.r_[first[used],np.full(len(P)-nb,-1)],border=isB)
     json.dump({'pos':Q.ravel().tolist(),'nor':NN.ravel().tolist(),'uv':UV.ravel().tolist(),'idx':F.ravel().tolist(),'j':o.ravel().tolist(),'w':ww.ravel().tolist(),'mask':base64.b64encode(bits.tobytes()).decode()},open(f'gen/{x}_patch.json','w'))
-if __name__=='__main__': run(sys.argv[1])
+if __name__=='__main__': [run(x) for x in sys.argv[1:]]

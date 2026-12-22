@@ -23,10 +23,27 @@ their animation clips (CMU, Quaternius, SeedeXR, the 20 dances) and tools (`tool
 
 ## What a person chooses
 `/avatar/creator` (full screen, closes only with its X): the live 3D character on top (drag to turn, pinch or +/- to zoom, front/left/back/right),
-below it the man/woman cards, the face settings (see below), the clothes (a row per slot that has garments for that body: Üst / Alt / Ayakkabı / Saç, chips None / the garments; changing the sex drops them) and the animation list. The avatar document is `{ schemaVersion: 5, sex, animation?, top?, bottom?, shoes?, hair?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
+below it the man/woman cards, the face settings (see below), the clothes (a row per slot that has garments for that body: Üst / Alt / Ayakkabı / Saç, chips None / the garments; changing the sex drops them) and the animation list. The avatar document is `{ schemaVersion: 7, sex, animation?, top?, bottom?, shoes?, hair?, wings?, faceId?, face?, eyeColor?, browColor?, lipColor?, updatedAt }` in
 `avatars.creator_config` (+ the character name); documents of the old creators read as their sex, so no database migration is needed
 (`creator3d/engine/config.ts`, RULES.md M.4). The profile page plays the chosen animation (default `Idle_11`); the 3D rooms play
 walk/run/sit/emote clips (`world/rendering/three/roomAvatars.ts`, `clipFor`).
+
+## Face models (`assets/avatars/faces/`, added 2026-12-22)
+Each body has five faces: the one it was made with ("Orijinal", no id) and four models: man `male_soft`, `male_sharp`, `male_stubble`, `male_slim`;
+woman `female_mature`, `female_sweet`, `female_fierce`, `female_round`. They are chosen with pictures in the Face tab ("Yüz seçimi") and stored as
+`faceId`; a change of body drops it.
+
+- **What a model is:** a skinned mesh (6,681 to 7,502 triangles, about 180 to 195 KB, 52 body joints) in place of 338 (man) or 865 (woman) body
+  triangles at the front of the head, which it lists as `hidesBodyTriangles`. Its border is the body's own vertices, so nothing else changes.
+- **Pictures:** `<id>_face.jpg` (the 0.22 m front view, also the mesh's own texture), `<id>_mask.png` (as `<sex>_face_mask.png`), `<id>_skin.jpg` only
+  where the skin is its own (stubble, blush; the others use the body's bare skin), `<id>_thumb.webp` for the list.
+- **Face settings:** the rig gives the body and the model one controller each with the same landmarks (`engine/faceModelLandmarks.ts`) and pictures,
+  so all 16 sliders and the colours work and the shared border moves alike (tested). The lips of a model have real relief, so its three mouth
+  sliders are morph targets too (`mouthShapeTargets`, made at load along the smooth surface round the mouth, `mouthSurface`), not only paint; an eye
+  colour covers its whole iris, light ones too (`uIrisExact`). The original faces keep their painted mouth and their own rule.
+- **If a model cannot load** the avatar keeps its original face. The model is part of the rig's key: choosing another one rebuilds the avatar.
+- **Not done:** the small round pictures of people in lists still show the generic face of the body (as they do for hair and colours).
+- **How to make one:** `tools/avatars/faces/README.md`. Task ids and licence: `assets/avatars/THIRD_PARTY.md`.
 
 ## Animations (`assets/avatars/clips.glb`, 13 clips + the woman's own walk and run)
 Idle_11, Idle_12, Walking, Running, Big_Heart_Gesture, Cheer_with_Both_Hands_1, Scheming_Hand_Rub, Stand_Clap_and_Sit_Down,

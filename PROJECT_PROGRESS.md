@@ -1201,15 +1201,24 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Bilinçli farklar:** `docs/design/canli/CHECKLIST.md`. Özellikle: gizlilik metni yeni yazıldı (sahibin okuması gerekiyor), "Okey sırası sende" bildirimi yok.
 - **Kontrol:** web derlemesi örnek sunucu verisiyle Chromium'da ekran ekran tasarımla yan yana bakıldı: 91 ekranın 90'ı koyu ve açık (yeni şifre ekranı kurtarma oturumu istediği için yakalanamadı). `tsc` temiz; `npm test` 1578/1578; lint 0 hata; `local_canli.py` 171/171; `check-migrations` geçti. PR #134 (`main`'deki 80 kıyafet/saç, #132, birleştirildi). **Telefonda (Expo Go) denenmedi**; iOS 26+ yerel cam, 3D oda performansı ve klavye davranışı doğrulanmadı.
 
-## 10ch. Yeni yüz denemesi: 1 erkek + 1 kadın (2026-12-22, dal `claude/charming-cori-ohe2kl`, sahibin isteği: "karekterlere farklı bir yüz yapabilir miyiz meshy de sadece yüz mesela erkek için 4/5 farklı yüz kadın içinde ... bedenleri aynı olsa")
-- **Durum:** `IN_PROGRESS`, yalnız deneme: iki yüz üretildi ve sahibe gösterildi. **Uygulamaya bağlı değil**, `assets/` ve `src/` değişmedi, PR yok. Sahibin onayı bekleniyor.
-- **Yöntem:** yüz, mevcut kafanın ön kısmının sık örgülü bir parçası; kenarı bedenin kendi köşelerinde. Kafatası, kulak, boyun, saç, beden, iskelet, klipler ve kıyafet maskeleri değişmez. Araç ve açıklama: `tools/avatars/faces/README.md`; çıktılar `tools/avatars/faces/pilot/`.
-- **Meshy:** bağlayıcı oturuma gelmedi; sahip API anahtarını ortamın gizli bilgilerine kaydetti (`api.meshy.ai`, değeri görülmez). 2 görsel (4'er) + 2 dokusuz model (20'şer) = **48 kredi**, bakiye 656 -> 608. Görev kimlikleri README'de; Meshy kaynakları 3 gün sonra siliyor.
-- **Ölçüm:** parça erkekte 338 -> 7.502, kadında 865 -> 6.707 üçgen; giyinik avatara yaklaşık 6-7 bin üçgen ekler. Yüz başına resim yaklaşık 20 KB.
-- **Görsel kontrol (masaüstü Chromium, yazılım WebGL, uygulamanınkine benzer deneme görüntüleyicisi):** önden, 35 derece, yandan; 20 saçın hepsi; Walking ve Sit_and_Drink. `npx tsc --noEmit` temiz; `npm test` 1557/1557.
-- **Doğrulanmadı / açık:** uygulamanın kendi Karakter ekranı ve telefon; 16 yüz kaydırıcısı ile göz/kaş/dudak renklerinin yeni yüzlerde çalışması (bağlanırken yapılacak); kalabalık odada kare hızı; seçim ekranı, kayıt alanı, çeviriler, testler.
+## 10ch. Yeni yüzler: her bedene 4 yeni yüz (2026-12-22, dal `claude/charming-cori-ohe2kl`, sahibin isteği: "sadece yüz ... erkek için 4/5 farklı yüz kadın içinde ... bedenleri aynı olsa"; onay: "Evet kusursuz bir şekilde yap herhangi bir hata olmasın sonra merge et")
+- **Durum:** `UI_ONLY` (3B ve seçim ekranı, web derlemesinde demo modunda denendi), kayıt `avatars.creator_config` içindeki yeni `faceId` alanıyla (veritabanı göçü yok). Telefonda görülmedi.
+- **Ne var:** Karakter ekranı > Yüz > "Yüz seçimi": orijinal + 4 yüz. Erkek: Sıcak, Keskin, Sakallı, İnce; kadın: Zarif, Şirin, Güçlü, Yuvarlak. Beden, boy, kafatası, kulak, boyun, saçlar, kıyafetler ve hareketler aynı. 16 kaydırıcı ile göz/kaş/dudak renkleri her yüzde çalışır. Beden değişince yüz modeli düşer, kaydırıcılar kalır.
+- **Yöntem:** yüz, kafanın ön kısmının sık örgülü parçası; kenarı bedenin kendi köşelerinde (test: her kenar, her şekil ve ağız kaydırıcısı). Araç: `tools/avatars/faces/` (README). Yüklenemeyen yüz modelinde orijinal yüz kalır. Kayıt sürümü 6 -> 7.
+- **Denerken bulunup düzeltilen iki kusur:** yeni yüzlerde dudak kabartması gerçek olduğundan ağız kaydırıcıları yalnız boyayı oynatınca ruj kabartmadan ayrılıyordu (artık kabartma da birlikte hareket eder); açık renkli gözde seçilen renk irisin bir bölümünde kalıyordu (artık bütün irisi kaplar).
+- **Boyut:** 8 yüz + 10 küçük resim yaklaşık 1,8 MB (avatar klasörü sınırı 30 MB). Yüz modeli takılı bir avatar yaklaşık 6-7 bin üçgen fazla çizer.
+- **Meshy:** deneme 48 + üretim 168 = **216 kredi**, bakiye 440. Görev kimlikleri `assets/avatars/THIRD_PARTY.md`. Anahtar ortamın gizli bilgilerinde, değeri görülmez.
+- **Görsel kontrol (masaüstü Chromium, yazılım WebGL, uygulamanın web derlemesi, 390x844, demo):** 8 yüz; bütün kaydırıcılar iki uçta; ağız uçları; renkler; 20 saç (her biri bir yüzle); seçme, kaydetme, yeniden açma, beden değiştirme; oturma klibi; Gece Kulübü odası (yalnız geçici derlemede varsayılan karaktere yüz verilerek). Konsol hatası yok.
+- **Test:** TESTS_LINE
+- **Doğrulanmadı / açık:** telefon (Expo Go) ve kalabalık odada kare hızı; canlı hesapla kaydetme; listelerdeki küçük yuvarlak resimler hâlâ bedenin genel yüzünü gösterir (saç ve renklerde de böyleydi).
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (otuz dördüncü kayıt)
+- **Görev:** Her bedene 4 yeni yüz modeli (bölüm 10ch).
+- **Son durum:** PR_LINE
+- **Açık:** sahibin Expo Go'da bakması; kalabalık odada kare hızı ölçülmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (otuz üçüncü kayıt)
 - **Görev:** "Canlı" tasarımının bütün ekranlara koyu + açık uygulanması (bölüm 10cg).
 - **Son durum:** PR #134 `main`'e birleştirildi (`1fcd80a`, 2026-12-22). Deploy iş akışı başarılı: `20261225000000_canli_design.sql` üretime uygulandı ve EAS `preview` güncellemesi yayımlandı; Web iş akışı başarılı. Telefonda görülmedi.

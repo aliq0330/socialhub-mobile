@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
@@ -20,14 +20,31 @@ import {
   type FaceSliderId,
   type LipColorId,
 } from '../engine/face';
-import type { AvatarCreatorConfig } from '../engine/types';
-import { browColorLabel, eyeColorLabel, faceGroupLabel, faceSliderLabel, lipColorLabel } from '../labels';
+import { facesFor } from '../engine/faceModels';
+import type { AvatarCreatorConfig, FaceId } from '../engine/types';
+import { browColorLabel, eyeColorLabel, faceGroupLabel, faceModelLabel, faceSliderLabel, lipColorLabel } from '../labels';
+import { FACE_FILES, ORIGINAL_FACE_THUMBS } from '../runtime/avatarAssets';
 
 import { CreatorSlider } from './CreatorSlider';
 
 const createStyles = (t: Theme) => ({
   root: { gap: 16 },
   chips: { flexDirection: 'row' as const, gap: 8 },
+  models: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 10 },
+  model: {
+    flexBasis: '30%' as const,
+    flexGrow: 1,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    backgroundColor: t.colors.surfaceSecondary,
+    alignItems: 'center' as const,
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+  },
+  modelOn: { borderColor: t.colors.text },
+  modelPicture: { width: 72, height: 72, borderRadius: 36 },
   sliders: { gap: 16 },
   colours: { gap: 10 },
   swatches: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
@@ -43,13 +60,13 @@ interface Props {
 }
 
 /**
- * The face settings of the creator, for the man and the woman: eyes, brows, mouth and the face's shape as sliders (-100..+100,
+ * The face settings of the creator, for the man and the woman: which face (the one the body was made with or another model), eyes, brows, mouth and the face's shape as sliders (-100..+100,
  * 0 = as made), and the eye, brow and lip colours. A drag moves the 3D face live.
  */
 export function FacePanel({ config, onChange, onFocusFace }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const [group, setGroup] = useState<(typeof FACE_GROUPS)[number]['id']>('eyes');
+  const [group, setGroup] = useState<'model' | (typeof FACE_GROUPS)[number]['id']>('model');
   const sliders = FACE_GROUPS.find((g) => g.id === group)?.sliders ?? [];
   // the first two sit above the colours; the others follow them
   const first = sliders.slice(0, 2);
@@ -80,6 +97,12 @@ export function FacePanel({ config, onChange, onFocusFace }: Props) {
     const { lipColor: _old, ...rest } = config;
     onChange(id ? { ...rest, lipColor: id } : rest);
   };
+  const pickModel = (id: FaceId | null) => {
+    onFocusFace?.();
+    const { faceId: _old, ...rest } = config;
+    onChange(id ? { ...rest, faceId: id } : rest);
+  };
+  // the sliders and colours; the face model stays
   const reset = () => {
     const { face: _f, eyeColor: _e, browColor: _b, lipColor: _l, ...rest } = config;
     onChange(rest);
@@ -92,19 +115,35 @@ export function FacePanel({ config, onChange, onFocusFace }: Props) {
   return (
     <View style={styles.root}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-        {FACE_GROUPS.map((g) => (
+        {(['model', ...FACE_GROUPS.map((g) => g.id)] as const).map((id) => (
           <Chip
-            key={g.id}
-            label={faceGroupLabel(g.id)}
-            selected={g.id === group}
+            key={id}
+            label={faceGroupLabel(id)}
+            selected={id === group}
             onPress={() => {
-              setGroup(g.id);
+              setGroup(id);
               onFocusFace?.();
             }}
           />
         ))}
       </ScrollView>
-      <View style={styles.sliders}>{first.map(slider)}</View>
+      {group === 'model' ? (
+        <View style={styles.models} accessibilityRole="radiogroup">
+          {[null, ...facesFor(config.sex)].map((id) => {
+            const label = faceModelLabel(id ?? 'original');
+            const selected = (config.faceId ?? null) === id;
+            return (
+              <Pressable key={id ?? 'original'} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ selected }} onPress={() => pickModel(id)} style={[styles.model, selected && styles.modelOn]}>
+                <Image source={id ? FACE_FILES[id].thumb : ORIGINAL_FACE_THUMBS[config.sex]} accessibilityIgnoresInvertColors style={styles.modelPicture} />
+                <Text variant="captionStrong" numberOfLines={1}>
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+      {first.length > 0 ? <View style={styles.sliders}>{first.map(slider)}</View> : null}
       {group === 'eyes' ? <Swatches title={t('avatarCreator.ui.eyeColor')} ids={EYE_COLOR_IDS.slice(0, 6)} colours={EYE_COLORS} label={eyeColorLabel} value={config.eyeColor ?? null} onPick={setEye} /> : null}
       {group === 'brows' ? <Swatches title={t('avatarCreator.ui.browColor')} ids={BROW_COLOR_IDS} colours={BROW_COLORS} label={browColorLabel} value={config.browColor ?? null} onPick={setBrow} /> : null}
       {group === 'mouth' ? <Swatches title={t('avatarCreator.ui.lipColor')} ids={LIP_COLOR_IDS} colours={LIP_COLORS} label={lipColorLabel} value={config.lipColor ?? null} onPick={setLip} /> : null}

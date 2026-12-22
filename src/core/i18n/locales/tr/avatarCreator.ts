@@ -150,7 +150,19 @@ export default {
   wing: {
     celestial: "Göksel kanatlar",
   },
+  faceModel: {
+    original: "Orijinal",
+    male_soft: "Sıcak",
+    male_sharp: "Keskin",
+    male_stubble: "Sakallı",
+    male_slim: "İnce",
+    female_mature: "Zarif",
+    female_sweet: "Şirin",
+    female_fierce: "Güçlü",
+    female_round: "Yuvarlak",
+  },
   faceGroup: {
+    model: "Yüz seçimi",
     eyes: "Gözler",
     brows: "Kaşlar",
     mouth: "Ağız",

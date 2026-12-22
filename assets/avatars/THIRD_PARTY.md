@@ -21,6 +21,23 @@ licence notices) was removed on 2026-12-16 together with the models; the old not
 | `wings/celestial_base.jpg`, `wings/celestial_normal.jpg`, `wings/celestial_mr.jpg`, `wings/celestial.json` | The wings' pictures (base colour and normal map 1024 px JPEG, metallic/roughness 512 px JPEG) and the build record (sizes, triangle and joint counts, the fitted placement) | Taken from the owner's Meshy file and resized by the same tool; the record is the project's own |
 | `male_face.jpg`, `male_face_skin.jpg`, `male_face_mask.png`, `female_face.jpg`, `female_face_skin.jpg`, `female_face_mask.png` | Front view of each face, the same with the features painted out, and the feature mask, used by the face settings | Baked by `tools/avatars/face_map.py` from the two bodies' own textures above (derived from the owner's Meshy models; same licence status) |
 
+## Face models (2026-12-22, `tools/avatars/faces/`)
+Made at the owner's request with the owner's **Meshy** account: a render of our own avatar's head was redrawn as another face (Image to Image, `nano-banana-3`)
+and turned into an untextured head (Image to 3D, Meshy 7.5). The app's files are our own body's head front, refined and moved onto that head, painted from that
+picture; the Meshy heads themselves are not in the repository. No real person was used as a model. Same licence status as the owner's other Meshy files above.
+`male_thumb.webp` and `female_thumb.webp` are renders of the original faces.
+
+| Files (`.glb`, `_face.jpg`, `_mask.png`, `_thumb.webp`, some `_skin.jpg`) | Image task | 3D task |
+| --- | --- | --- |
+| `faces/male_soft.*` | `01a29b80-a177-768c-aaac-688f8b07fa55` | `01a29b81-b61b-7309-a3da-42b83c3cb5d5` |
+| `faces/male_sharp.*` | `01a29b80-a16d-75b9-ab05-9517ed714d8f` | `01a29b81-b629-7168-9914-39479d0ac37a` |
+| `faces/male_stubble.*` | `01a29b80-a165-71e8-984b-654730fac8bf` | `01a29b81-b62e-76d7-b345-edb5a613a975` |
+| `faces/male_slim.*` | `01a29b80-a152-77b8-84aa-ac9981de0b54` | `01a29b81-b620-755a-99b0-6f8e9772c0c8` |
+| `faces/female_mature.*` | `01a29b6c-2c59-77a4-9176-1905a0549d5a` | `01a29b6c-99bf-72c8-a22c-40258bac9546` |
+| `faces/female_sweet.*` | `01a29b80-a167-7014-a1ff-535f9c76af9e` | `01a29b82-0bdb-7341-8e49-95d1251df183` |
+| `faces/female_fierce.*` | `01a29b80-a16b-724d-8964-315d91228df1` | `01a29b82-0cbe-7391-80f6-b0d229b28db2` |
+| `faces/female_round.*` | `01a29b80-a14c-71dd-95a0-8c4d83f26b94` | `01a29b82-0ccc-70ae-9f3d-c897be47d0da` |
+
 ## Free clothes and hair (2026-12-22, `tools/free-clothes/`)
 80 pieces adapted from the asset packs of the **MakeHuman community** (https://static.makehumancommunity.org/assets/assetpacks.html), at the owner's request ("only
 free ones, no credits"). **Changes made to every piece:** re-shaped to our two bodies, cut out of a suit where the source is one, thinned, re-skinned to

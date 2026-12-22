@@ -4,7 +4,7 @@ import numpy as np,trimesh
 from scipy.spatial import cKDTree
 import face_map as fm
 def run(x):
-    pos,nor,uv,idx,pic=fm.load_body(x)
+    pos,nor,uv,idx,pic=fm.load_body(x.split('_')[0])
     m=trimesh.load(f'gen/{x}_3d.glb',force='mesh');V=np.asarray(m.vertices).copy();F=np.asarray(m.faces)
     body=trimesh.Trimesh(pos,idx,process=False)
     keep=(pos[idx][:,:,1].mean(1)>1.56)
@@ -28,4 +28,4 @@ def run(x):
         g=(sc[0]+sc[1])/2
     print(x,'scale',sc.round(4),'shift',t.round(4),'residual mm mean/median/90%',(d[k].mean()*1e3).round(2),(np.median(d)*1e3).round(2),(np.quantile(d,.9)*1e3).round(2))
     np.savez(f'gen/{x}_fit.npz',V=V*sc+t,F=F)
-for x in('male','female'): run(x)
+for x in sys.argv[1:]: run(x)

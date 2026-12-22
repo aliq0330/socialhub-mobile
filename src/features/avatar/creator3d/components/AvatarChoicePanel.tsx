@@ -6,8 +6,9 @@ import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Chip, Segmented, Text, TextField } from '@/shared/components';
 
 import { avatarClip } from '../engine/animations';
-import { clothesFor, withoutClothes } from '../engine/clothes';
+import { clothesFor } from '../engine/clothes';
 import { AVATAR_HEIGHT_CM } from '../engine/config';
+import { withSex } from '../engine/faceModels';
 import { CLOTH_SWATCHES, WING_SWATCHES } from '../engine/swatches';
 import { AVATAR_CLIPS, CLOTH_SLOTS, SEXES, type AvatarClipId, type AvatarCreatorConfig, type ClothId, type ClothSlot, type Sex, type WingId } from '../engine/types';
 import { WINGS } from '../engine/wings';
@@ -70,8 +71,8 @@ function Tile({ label, colour, selected, onPress }: { label: string; colour: str
 }
 
 /**
- * The creator's panel below the stage, in four tabs: the character (man or woman, name, fixed body), the face (eyes, brows,
- * mouth, shape, colours), the clothes (only garments made for that body are offered; the wings fit both) and the animation
+ * The creator's panel below the stage, in four tabs: the character (man or woman, name, fixed body), the face (its model, eyes,
+ * brows, mouth, shape, colours), the clothes (only garments made for that body are offered; the wings fit both) and the animation
  * that plays on the profile page.
  */
 export function AvatarChoicePanel({ config, onChange, tab, onTabChange, onFocusFace, name, onNameChange, characterExtra, onShoes }: Props) {
@@ -126,8 +127,8 @@ export function AvatarChoicePanel({ config, onChange, tab, onTabChange, onFocusF
             value={config.sex}
             onChange={(sex) => {
               onFocusFace?.(false);
-              // a garment is made for one body: none follows to the other one
-              if (sex !== config.sex) onChange({ ...withoutClothes(config), sex });
+              // garments and face models are made for one body: none follows to the other one
+              if (sex !== config.sex) onChange(withSex(config, sex));
             }}
           />
           <TextField label={t('avatarCreator.ui.nameLabel')} placeholder={t('avatarCreator.ui.namePlaceholder')} value={name} onChangeText={onNameChange} maxLength={40} />

@@ -1,22 +1,22 @@
-# New faces for the two avatars (trial, 2026-12-22)
+# Face models for the two avatars
 
-A new face is a **patch**: the front of the body's own head, refined, moved onto a Meshy head and painted from the generated picture. Its border
-lies on the body's own vertices, so the skull, ears, neck, hair, body, skeleton, clips and garment masks do not change. The body triangles it
-replaces are listed as `hidesBodyTriangles`, as for a garment. **Nothing here is wired into the app yet** (the owner decides first).
+A face model takes the place of the **front of one body's head**: the body's own triangles there, refined, moved onto a Meshy head and painted
+from the picture that head was made from. Its border lies on the body's own vertices, so the skull, ears, neck, hair, body, skeleton, clips and
+garments do not change; the body triangles it replaces are listed as `hidesBodyTriangles`, as for a garment. In the app: `engine/faceModels.ts`,
+`runtime/avatarRig.ts` (`loadFace`); output: `assets/avatars/faces/`, `engine/faceModelLandmarks.ts`. Checked by `__tests__/faceModels.test.ts`.
 
-Needs numpy, Pillow, scipy, trimesh, rtree, embreex, `npm ci` and Playwright. In an empty work folder:
-1. `sh build.sh` renders the current heads (`ref/<sex>.png`).
-2. `python3 img.py` edits those renders into the new face (Meshy Image to Image, `nano-banana-3`, 4 credits each). The result stays aligned with the render.
-3. `python3 m3d.py` makes the untextured head (Meshy 7.5 Image to 3D, 20 credits each).
-4. `sh build.sh` again: `align.py` (fits the Meshy head to the body's skull), `patch.py` (the patch and its picture), `tone.py` (colours checked
-   against a render). Output: `gen/<sex>_patch.npz` and `gen/<sex>_newface.jpg`.
+Needs numpy, Pillow, scipy, trimesh, rtree, embreex, `npm ci` and Playwright. In an empty work folder (`HERE` = this folder):
+1. `sh HERE/build.sh` renders the current heads (`ref/<sex>.png`).
+2. `python3 HERE/img.py <id> ...` redraws them as the new face (`nano-banana-3`, 4 credits each; the texts are in `img.py`). Look at the pictures
+   before going on. The result stays aligned with the render.
+3. `python3 HERE/m3d.py <id> ...` makes the untextured heads (Meshy 7.5, 20 credits each).
+4. `python3 HERE/align.py <id>` then `meas.py <id>`: the heights of the nose and the mouth line, sculpted and drawn. Write them in `faces.json`.
+5. `sh HERE/build.sh <id> ...`: `align.py` (fits the head to the skull), `paint.py` (finds eyes, brows, lips and irises; look at `gen/feat_<id>.png`),
+   `patch.py` (the mesh, the picture, the skin), `tone.py` (colours checked against a render).
+6. `python3 HERE/export.py` and `python3 HERE/thumbs.py` write the app's files for **every** id in `faces.json` (all of them must be in `gen/`).
 
-`MOUTH` (how far the sculpted mouth sits above the painted one) and `LIP` (redness limits) in `patch.py` are measured per face: a new face needs its own.
-The Meshy key is added by the proxy; never write one here. Meshy deletes API results after 3 days; the source heads are not committed (RULES.md M.3).
+`faces.json`: `nose` / `mouth` = [sculpted, drawn] height in metres; `low` = how far the lips reach below the mouth line; `nose_back` = shortens a
+pointed nose; `cheeks` = fuller cheeks; `beard` = the stubble's colour over the skin; `blush`. The last two give a face its own skin picture.
 
-`pilot/`: the two trial faces (arrays `Q` positions, `N` normals, `F` triangles, `J`/`W` skin, the 0.22 m front picture and the mask of its painted parts).
-
-| Face | Image task | 3D task | Patch |
-| --- | --- | --- | --- |
-| Man, soft and friendly | `01a29b6c-2c3a-776c-8d2e-8c92a6bfa07c` | `01a29b6c-99c7-774d-99d2-53280d805fb8` | 338 -> 7,502 triangles |
-| Woman, mature, almond eyes | `01a29b6c-2c59-77a4-9176-1905a0549d5a` | `01a29b6c-99bf-72c8-a22c-40258bac9546` | 865 -> 6,707 triangles |
+The Meshy key is added by the proxy; never write one here. Meshy deletes API results after 3 days, and the source heads are not committed
+(RULES.md M.3), so an existing face can only be rebuilt from a new generation. Task ids: `assets/avatars/THIRD_PARTY.md`.

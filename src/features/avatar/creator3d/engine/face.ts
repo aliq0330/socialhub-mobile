@@ -42,6 +42,9 @@ export const FACE_GROUPS: ReadonlyArray<{ id: 'eyes' | 'brows' | 'mouth' | 'shap
 /** The sliders that move vertices (morph targets, in this order); the others are drawn by the shader. */
 export const SHAPE_SLIDERS = ['faceWidth', 'jawWidth', 'chinLength', 'noseWidth', 'noseSize', 'cheeks'] as const satisfies readonly FaceSliderId[];
 
+/** The mouth sliders: painted on the original faces; on a face model, whose lips have real relief, morph targets too (`mouthShapeTargets`), so paint and relief move as one. */
+export const MOUTH_SLIDERS = ['mouthWidth', 'lipFullness', 'mouthHeight'] as const satisfies readonly FaceSliderId[];
+
 /** Eye colours (sRGB hex; data, shown through `avatarCreator.eyeColor.<id>`). Absent = the painted colour. */
 /** The first six, in this order, are the ones the face panel shows before scrolling. */
 export const EYE_COLORS = {
@@ -189,6 +192,37 @@ function hexToRgb(hex: string): [number, number, number] {
   return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
 }
 
+/**
+ * The mouth sliders of a face model as morph targets (order of `MOUTH_SLIDERS`): the lips are scaled and lifted over the smooth
+ * surface round the mouth, their relief kept, and it fades out before the nose, the chin and the cheeks. Empty for an original face.
+ */
+export function mouthShapeTargets(positions: ArrayLike<number>, lm: FaceLandmarks): Float32Array[] {
+  const surface = lm.mouthSurface;
+  if (!surface) return [];
+  const n = Math.floor(positions.length / 3);
+  const out = MOUTH_SLIDERS.map(() => new Float32Array(n * 3));
+  for (let i = 0; i < n; i += 1) {
+    const x = positions[i * 3]!;
+    const y = positions[i * 3 + 1]! - lm.mouth.y;
+    const front = smoothstep(0.028, 0.055, positions[i * 3 + 2]! - lm.head.centerZ);
+    const g = front * (1 - smoothstep(0.42, 1, Math.hypot(x / 0.05, y / (y > 0 ? 0.026 : 0.03))));
+    if (g <= 0) continue;
+    const moves: Array<[number, number]> = [
+      [0.2 * x * g, 0],
+      [0, 0.32 * y * g],
+      [0, 0.0042 * g],
+    ];
+    moves.forEach(([dx, dy], k) => {
+      const t = out[k]!;
+      t[i * 3] = dx;
+      t[i * 3 + 1] = dy;
+      // along the surface: its height where the point goes minus where it was
+      t[i * 3 + 2] = surface.xx * ((x + dx) ** 2 - x * x) + surface.y * dy + surface.yy * ((y + dy) ** 2 - y * y);
+    });
+  }
+  return out;
+}
+
 /** Region edge: the redrawn region fades into the untouched body from 0.7 of its size on (the shader's smoothstep). */
 export const REGION_CORE = 0.7;
 
@@ -220,7 +254,8 @@ export function faceShaderParams(sex: Sex, look: FaceLook, lm: FaceLandmarks = F
   const side = (s: FaceSpot) => (s.x < 0 ? -1 : 1);
   const eye = (s: FaceSpot) => layerOf(s, [side(s) * spacing, eyeUp], [eyeScale, eyeScale], side(s) * eyeTurn, 0);
   const brow = (s: FaceSpot) => layerOf(s, [0, browUp], [1, browThick], side(s) * browTurn, 1);
-  const mouth = layerOf(lm.mouth, [0, mouthUp], [mouthWide, lips], 0, 0);
+  // a face model's mouth is moved as geometry and takes its paint along
+  const mouth = lm.mouthSurface ? layerOf(lm.mouth, [0, 0], [1, 1], 0, 0) : layerOf(lm.mouth, [0, mouthUp], [mouthWide, lips], 0, 0);
   const tint = (hex: string | undefined): [number, number, number, number] => (hex ? [...hexToRgb(hex), 1] : [0, 0, 0, 0]);
   return {
     view: { x0: lm.view.centerX - lm.view.span / 2, y0: lm.view.centerY - lm.view.span / 2, span: lm.view.span },
