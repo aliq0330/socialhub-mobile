@@ -33,6 +33,8 @@ export interface SoundOut {
   setListener(l: Listener): void;
   /** Rain / wind / city loops; 0 = off. */
   setAmbience(levels: { rain: number; wind: number; city: number; hum: number }): void;
+  /** 0..1 over everything but the interface: dull ears after a close explosion. */
+  setHearing(v: number): void;
   setVolumes(v: AudioSettings): void;
   dispose(): void;
 }
@@ -80,14 +82,21 @@ const POOL: Partial<Record<SpatialClip | MonoClip, number>> = {
   step_4: 2,
   shell: 2,
   hit_flesh: 2,
+  hit_tick: 3,
+  hit_head: 2,
 };
+
+/** Made ready one by one while the match loads, so the first shot, step or hit never waits for a file. */
+const READY: (SpatialClip | MonoClip)[] = ['fire_ak', 'fire_m4', 'fire_glock', 'fire_smg', 'fire_deagle', 'fire_shotgun', 'fire_sniper', 'hit_tick', 'hit_head', 'kill_confirm', 'hurt_1', 'hurt_2', 'explosion', 'heartbeat', 'round_start'];
+const READY_AT: SpatialClip[] = ['step_1', 'step_2', 'step_3', 'step_4', 'impact', 'step_wet_1'];
 
 // ---------------------------------------------------------------- native (expo-audio)
 
 function nativeSound(): SoundOut {
   const pools = new Map<string, { players: AudioPlayer[]; next: number }>();
   let listener: Listener = { x: 0, y: 0, z: 0, yaw: 0 };
-  let vol: AudioSettings = { master: 1, effects: 1, ambience: 1, ui: 1 };
+  let vol: AudioSettings = { master: 1, effects: 1, ambience: 1, ui: 1, music: 1 };
+  let hearing = 1;
   let disposed = false;
   guard(() => {
     setAudioModeAsync({ playsInSilentMode: true, interruptionMode: 'mixWithOthers' }).catch(() => undefined);
@@ -120,7 +129,17 @@ function nativeSound(): SoundOut {
       pl.play();
     });
   };
+  const jobs: (() => void)[] = [
+    ...READY.map((c) => () => void player(`${c}_m`, c in MONO_CLIPS ? MONO_CLIPS[c as MonoClip] : SPATIAL_CLIPS[c as SpatialClip][1], POOL[c] ?? 1)),
+    ...READY_AT.map((c) => () => void player(`${c}_1`, SPATIAL_CLIPS[c][1], POOL[c] ?? 1)),
+  ];
+  const prep = setInterval(() => {
+    const j = jobs.shift();
+    if (j) j();
+    else clearInterval(prep);
+  }, 70);
   const loops: Record<string, AudioPlayer | null> = {};
+  const loopLevel: Record<string, number> = {};
   const loop = (name: MonoClip, level: number) => {
     let p = loops[name] ?? null;
     if (!p && level > 0) {
@@ -131,9 +150,13 @@ function nativeSound(): SoundOut {
       loops[name] = p;
     }
     if (!p) return;
+    // Called every frame: the phone is only told about real changes.
+    const v = level * vol.master * vol.ambience * hearing;
+    if (Math.abs(v - (loopLevel[name] ?? -1)) < 0.015) return;
+    loopLevel[name] = v;
     const pl = p as AudioPlayer;
     guard(() => {
-      pl.volume = level * vol.master * vol.ambience;
+      pl.volume = v;
       if (level > 0 && !pl.playing) pl.play();
       if (level <= 0 && pl.playing) pl.pause();
     });
@@ -145,12 +168,12 @@ function nativeSound(): SoundOut {
       if (g < 0.02) return;
       const { v, behind } = stereoPick(listener, x, z);
       const src = SPATIAL_CLIPS[clip][v];
-      fire(player(`${clip}_${v}`, src, POOL[clip] ?? 1), g * behind * vol.master * vol.effects, o.rate);
+      fire(player(`${clip}_${v}`, src, POOL[clip] ?? 1), g * behind * vol.master * vol.effects * hearing, o.rate);
     },
     play(clip, o = {}) {
       const src = clip in MONO_CLIPS ? MONO_CLIPS[clip as MonoClip] : SPATIAL_CLIPS[clip as SpatialClip][1];
       const ch = o.channel ?? 'effects';
-      fire(player(`${clip}_m`, src, POOL[clip] ?? 1), (o.volume ?? 1) * vol.master * vol[ch], o.rate);
+      fire(player(`${clip}_m`, src, POOL[clip] ?? 1), (o.volume ?? 1) * vol.master * vol[ch] * (ch === 'effects' ? 0.35 + 0.65 * hearing : 1), o.rate);
     },
     setListener(l) {
       listener = l;
@@ -161,11 +184,15 @@ function nativeSound(): SoundOut {
       loop('city', a.city);
       loop('electric_hum', a.hum);
     },
+    setHearing(v) {
+      hearing = v;
+    },
     setVolumes(v) {
       vol = v;
     },
     dispose() {
       disposed = true;
+      clearInterval(prep);
       for (const p of pools.values()) for (const pl of p.players) guard(() => pl.remove());
       for (const pl of Object.values(loops)) if (pl) guard(() => pl.remove());
       pools.clear();
@@ -188,7 +215,22 @@ function webSound(): SoundOut {
   const master = ctx.createGain();
   master.connect(ctx.destination);
   const buses: Record<Channel, GainNode> = { effects: ctx.createGain(), ui: ctx.createGain(), ambience: ctx.createGain() };
-  for (const b of Object.values(buses)) b.connect(master);
+  // Effects and ambience go through the player's ears: a low-pass that closes after a close explosion.
+  const ears = ctx.createBiquadFilter();
+  ears.type = 'lowpass';
+  ears.frequency.value = 20000;
+  ears.connect(master);
+  // Many shots at once are held together instead of clipping.
+  const glue = ctx.createDynamicsCompressor();
+  glue.threshold.value = -14;
+  glue.ratio.value = 4;
+  glue.attack.value = 0.004;
+  glue.release.value = 0.16;
+  glue.connect(ears);
+  buses.effects.connect(glue);
+  buses.ambience.connect(ears);
+  buses.ui.connect(master);
+  let heard = 1;
   const buffers = new Map<number, Promise<AudioBuffer | null>>();
   const load = (module: number): Promise<AudioBuffer | null> => {
     let p = buffers.get(module);
@@ -215,14 +257,15 @@ function webSound(): SoundOut {
   doc?.addEventListener('pointerdown', resume);
   doc?.addEventListener('keydown', resume);
   // Preload the common sounds.
-  for (const c of ['fire_ak', 'fire_m4', 'fire_glock', 'impact', 'step_1', 'step_2'] as SpatialClip[]) void load(SPATIAL_CLIPS[c][1]);
+  for (const c of [...READY, ...READY_AT]) void load(c in MONO_CLIPS ? MONO_CLIPS[c as MonoClip] : SPATIAL_CLIPS[c as SpatialClip][1]);
   const playBuffer = (module: number, dest: AudioNode, volume: number, rate = 1) => {
     void load(module).then((buf) => {
       if (!buf) return;
       guard(() => {
         const src = ctx.createBufferSource();
         src.buffer = buf;
-        src.playbackRate.value = rate;
+        // No two shots or steps sound exactly alike.
+        src.playbackRate.value = rate * (0.97 + Math.random() * 0.06);
         const gain = ctx.createGain();
         gain.gain.value = volume;
         src.connect(gain);
@@ -301,6 +344,11 @@ function webSound(): SoundOut {
       loop('wind', a.wind);
       loop('city', a.city);
       loop('electric_hum', a.hum);
+    },
+    setHearing(v) {
+      if (Math.abs(v - heard) < 0.01) return;
+      heard = v;
+      guard(() => ears.frequency.setTargetAtTime(v >= 0.99 ? 20000 : 350 + 9000 * v * v, ctx.currentTime, 0.05));
     },
     setVolumes(v) {
       guard(() => {

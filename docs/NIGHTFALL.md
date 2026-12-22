@@ -94,20 +94,22 @@ is checked by a test (`engine.test.ts`: both teams can walk from their spawn to 
 ```
 src/features/games/games/nightfall/
   engine/      pure, deterministic, shared with the server: map, movement (30 Hz), combat, weapons, economy, protocol, room,
-               bots (computer players), nav (walk graph),
+               bots (computer players), nav (walk graph), lightGrid (grid of the baked light, map fingerprint),
                (authoritative match), matchmaker, netclient (clock, interpolation, prediction + reconciliation)
   client/      net.ts (WebSocket client, reconnect, zustand UI store), input.ts, useKeyboardMouse.ts, useGyroAim.ts + gyroMath.ts (pure), audio.ts
                (expo-audio, 3D panning by position and distance), settingsModel.ts / settingsStore.ts (persisted settings,
-               loadouts, career), hud.ts (HUD frame store), orientation.ts (landscape lock)
-  render/      three.js: world, characters (soldier GLB, blended animations, crouch leg IK, team colours), viewmodel (first-person
-               arms and weapon: draw, fire, reload, inspect, ADS, recoil), effects (tracers, muzzle flash, impacts, blood, glass,
-               explosions, smoke, rain), preview (3D weapon showroom), view (camera, quality), loader / textures / assetFiles
+               loadouts, career), hud.ts (HUD frame store), orientation.ts (landscape lock), feel.ts (pure: what a hit, shot, landing or
+               explosion does to the head and the ears), haptics.ts, music.ts
+  render/      three.js: world + dressing (decals, cables, windows, skyline), sky, baked (light pictures in the materials), post
+               (bloom, grading, hit look), characters (four soldiers) + limbs (arm and leg IK) + grips (hand points per weapon),
+               viewmodel (gloved arms and weapon) + weaponLook, effects + surface (which way a wall faces), hero (menu scene),
+               preview (3D weapon showroom), view (camera, quality), loader / textures / assetFiles
   components/  NightfallStage (GL view + 30 Hz input loop), NightfallHud, TouchControls, BuyMenu, Scoreboard, LoadoutView,
-               SettingsPanel, MenuViews (menu, lobby, results, career, how to play), MatchView
+               SettingsPanel, MenuHero (live 3D menu scene), MenuViews (menu, lobby, results, career, how to play), MatchView
   screens/     NightfallScreen (route screen: menu → lobby → match → results)
 server/nightfall/   Node WebSocket server (hub.ts, server.ts), esbuild bundle
 tools/nightfall/    asset build scripts, nav graph, live test clients
-assets/nightfall/   models, textures, audio + THIRD_PARTY.md (all CC0)
+assets/nightfall/   models, textures, audio, hero.jpg + THIRD_PARTY.md (CC0 sources and own work)
 ```
 
 The network code knows nothing about rendering: `client/net.ts` + `engine/netclient.ts` produce snapshots, predicted local state and
@@ -144,30 +146,42 @@ events; the stage reads them every frame. Wire format and authority: `docs/NIGHT
 Graphics: presets Ultra / High / Medium / Low / Very low and Custom (changing any value makes it Custom), a device-based suggestion
 (web with a large screen: High, other web: Medium, iPhone: Medium, Android: Low), resolution scale 50-100 %, shadows off/low/high, textures
 low/high, rain-smoke-particle amount, wet reflections, number of moving lights (0-8), view distance 50-160 m, anti-aliasing, FPS limit
-30/45/60/unlimited, automatic quality drop (three 2-second windows below 72 % of the target frame rate lower the preset by one step), FPS and
+30/45/60/unlimited, brightness, finishing effects (bloom, grading, hit look; off on Low and Very low), automatic quality drop (three 2-second windows below 72 % of the target frame rate lower the preset by one step), FPS and
 ping display. Controls: look sensitivity, aiming sensitivity, invert Y, button size, left-handed layout, hold-to-aim, gyroscope (§4).
-Sound: master, effects, ambience, interface. Gameplay: field of view 60-100°, crosshair colour and size, minimap. Game server address.
+Sound: master, effects, ambience, interface, music. Gameplay: vibration (phones), field of view 60-100°, crosshair colour and size, minimap. Game server address.
 Reset to defaults (keeps name and server). Loadouts per side and the career numbers (matches, wins, losses, draws, kills, deaths, K/D,
 headshots, damage, plants, defuses, MVPs) are stored on the device too and never sent anywhere.
 
-## 6. Presentation
+## 6. Presentation (blue hour look, 2026-12-22)
 
-- Characters: one CC0 soldier model for both teams, tinted per team (attackers warm, defenders blue), with idle, walk, run, sprint, crouch
-  (leg IK so feet stay on the ground), jump, aim, shoot, reload, death, plant and defuse, blended by speed and state; the held weapon is
-  attached to the right hand bone.
-- First person: arms and the held weapon with draw, fire (kick and recoil), reload, ADS, knife slash and stab, sniper scope overlay.
-- Effects: tracers, muzzle flashes and light, impact sparks and dust, blood, breaking glass, HE explosion with light and shake, smoke cloud,
-  rain with splashes, lightning.
-- Audio: real recorded sounds (Freesound CC0, list in `assets/nightfall/THIRD_PARTY.md`), positioned by direction and distance (stereo
-  panning and fall-off), wet or dry footsteps, bomb beeps that speed up, rain and city ambience, thunder.
-- HUD: health and armour, money, ammo and weapon slots, round clock and score, alive counts, bomb state, kill feed, dynamic crosshair, hit
-  marker, damage direction, plant/defuse progress, minimap (teammates, visible enemies, the bomb), scoreboard, round result banners.
+- **Light.** The scene is the blue hour: navy sky with afterglow and moon, warm street lamps, light rain. Lamp light, moon shadows and sky
+  light are computed once on a computer (`tools/nightfall/bake_light.mts`, then `build_pictures.py`) into two pictures the materials read, so
+  the phone draws hundreds of lamps for the price of two texture reads. `light.json` holds the fingerprint of the map it was made from;
+  `engine/__tests__/light.test.ts` fails when the map changes and the light was not baked again.
+- **Finishing** (`render/post.ts`, presets Medium and up): bloom, colour grading, vignette, grain, and the look of being hit. Low and Very low
+  draw straight to the screen.
+- **Characters:** two soldiers per team (attackers: balaclava, shemagh; defenders: sentinel, visor), the same one for the same player on every
+  phone; idle, walk, run, crouch, jump, plant and death clips, hands placed on the held weapon by IK, a cool light rim.
+- **First person:** gloved arms of your own team, weapon with draw, fire, reload in steps (magazine out, in, bolt), aim, knife, scope.
+- **Effects:** muzzle flash and light, tracers, sparks / dust / wood by surface, bullet holes and soot on the wall that was hit, blood, glass,
+  explosion with fire, pressure ring, dirt and light, smoke, rain, ripples, lightning.
+- **Feel** (`client/feel.ts`): your shots kick the view; being hit pushes the head away from the shot and reddens that side of the screen; below
+  35 health the colours fade and the heart beats; a close explosion blinds and dulls the ears; landing dips the view; bullets that pass close
+  hiss. Hits show a marker (red for a headshot), kills a note with the streak. Phones vibrate (`expo-haptics`, can be switched off).
+- **Audio:** real recordings (Freesound CC0) with added weight and street echo (`build_sound_design.py`), positioned by direction and
+  distance; wet or dry steps, rain, thunder. Menu music, and a 40 s track that rises with the planted bomb. Music and hit tones are original.
+- **No hitches:** everything is loaded and drawn once behind a black curtain ("Preparing the scene") before the match shows, so nothing is
+  compiled or uploaded in a fight.
+- **HUD:** health and armour, money, ammo and weapon slots, round clock and score, alive counts, bomb state, kill feed, crosshair that opens with
+  the real spread, hit marker, kill note, damage direction, plant/defuse progress, minimap, scoreboard, round banners.
+- **Menu:** the four soldiers in the live scene; a still picture of it (`hero.jpg`) on the low presets and until the scene is ready.
 
 ## 7. Assets and licences
 
-All 3D models, textures and sounds are CC0 (Quaternius, ambientCG, Freesound), listed file by file with source page and licence in
-`assets/nightfall/THIRD_PARTY.md`; nothing is taken from another game, weapon names are invented. The soldier model is a game character,
-not an avatar (RULES.md M.6). About 5.8 MB in total.
+Weapons, props, material textures and recordings are CC0 (Quaternius, ambientCG, Freesound); the four soldiers and their movements were made by
+the owner with Meshy; light, sky, windows, decals, music and hit tones are this project's own work. Listed file by file in
+`assets/nightfall/THIRD_PARTY.md`; nothing is taken from another game, weapon names are invented. The soldiers are game characters, not
+avatars (RULES.md M.6).
 
 ## 8. Test results (as run on 2026-12-18; nothing here is a phone run)
 
@@ -182,6 +196,7 @@ Also in PROJECT_PROGRESS.md section 10bn.
 | App screens in a browser | web export + Playwright: desktop Chromium (English) and an emulated iPhone 13 landscape (Turkish, touch), two real players against a local server: menu, loadout with 3D preview, settings, private room, join by code, ready, countdown, match with HUD and touch controls, buy menu, keyboard movement and fire, scoreboard | works; software rendering only (about 10 FPS, not a performance figure) |
 | Bots and training range | `node --test` (`engine/__tests__/bots.test.ts`, 18 tests): protocol, walk graph, shopping limits, bot room fill/start/level/join/back-to-lobby, hard beats easy on both sides, training range rules (start, free buy, target respawn, no round end, closing) | pass |
 | Bots and range on the real server code | local build of `server/nightfall` (esbuild bundle) and a WebSocket client: `solo` training → `match` with `mode: training`, 8 bots in the roster, 360 snapshots in 12 s; `solo` bots/hard → lobby `mode: bots, level: hard`, ready, match after the 5 s countdown with 7 bots | works (local, no phone) |
+| Blue hour look (2026-12-22) | web export + Playwright (Turkish) against a local server: menu scene, loadout, training range (buy, aim, hits, headshots, streak), a match against hard bots (damage, death, spectating, next round) | works, no page errors; desktop software rendering, not a performance figure |
 | Phone (Expo Go) | – | **not done** |
 | Render deployment | – | **not done** (needs the owner's Render account, §"Deploying on Render" in NIGHTFALL-SERVER.md) |
 
@@ -190,9 +205,11 @@ Also in PROJECT_PROGRESS.md section 10bn.
 - Not run on a real phone: frame rate, touch feel, gyroscope, audio latency and landscape lock on iOS/Android are unverified.
 - The server must be deployed once on Render by the owner; until then the app's default address does not answer (the menu shows the
   connection error with a retry; a local server can be entered in Settings).
-- One map. One character model for both teams (tinted). No voice chat, no friends invite into a room (share the code), no ranked
+- One map. Two soldiers per team, chosen by the game, not by the player. No voice chat, no friends invite into a room (share the code), no ranked
   matchmaking or skill rating, no spectating of enemies, no replays.
 - Anti-cheat is server authority and data hiding only (no aim-bot detection, no bans).
 - The free Render plan sleeps after 15 minutes without players (first connection then takes up to a minute).
+- The new look was seen only in a desktop browser with software rendering; the sounds were checked by level and spectrum, not by ear.
+- Changing the map means baking the light again (§6).
 - Career numbers are local to the device; training and bot matches are not counted in them.
 - Bots: see the limitations in §1b (no grenades, no knife, one plan per round); bot difficulty and the training range are not verified on a phone.
