@@ -153,15 +153,21 @@ export function createVenueLayer(scene: THREE.Scene, renderer: THREE.WebGLRender
       const bright = (c: THREE.Color) => (c.r * 0.3 + c.g * 0.59 + c.b * 0.11) * e;
       const all = bright(s.fill);
       const gain = e * (all < MIN_LIGHT ? MIN_LIGHT / Math.max(all, 0.02) : all > MAX_LIGHT ? MAX_LIGHT / all : 1);
+      // light that has to be lifted a lot loses part of its colour, or skin turns orange in a dark red cinema
+      const grey = Math.min(0.6, Math.max(0, 1 - all / MIN_LIGHT));
+      const calm = (c: THREE.Color) => {
+        const l = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+        return c.setRGB(c.r + (l - c.r) * grey, c.g + (l - c.g) * grey, c.b + (l - c.b) * grey);
+      };
       const k = 1 - Math.exp(-dt * 5);
       // three divides by pi when light meets a surface; the venue's numbers are already what a white surface shows
       const scale = Math.PI * gain;
       hemi.intensity = 1;
-      hemi.color.lerp(key.copy(s.up).add(s.fill).multiplyScalar(0.5 * scale), k);
-      hemi.groundColor.lerp(key.copy(s.down).add(s.fill).multiplyScalar(0.5 * scale), k);
+      hemi.color.lerp(calm(key.copy(s.up).add(s.fill)).multiplyScalar(0.5 * scale), k);
+      hemi.groundColor.lerp(calm(key.copy(s.down).add(s.fill)).multiplyScalar(0.5 * scale), k);
       sun.intensity = 1;
       key.copy(s.key).sub(s.fill);
-      key.setRGB(Math.max(0, key.r), Math.max(0, key.g), Math.max(0, key.b)).multiplyScalar(scale * 1.2);
+      calm(key.setRGB(Math.max(0, key.r), Math.max(0, key.g), Math.max(0, key.b))).multiplyScalar(scale * 1.2);
       sun.color.lerp(key, k);
       sun.position.lerp(dir.copy(s.dir).multiplyScalar(10), k);
     },

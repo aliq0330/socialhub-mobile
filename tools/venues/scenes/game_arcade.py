@@ -85,13 +85,13 @@ def build(layouts):
             S.area(x, 1.3, zc + 1.05, .4, .3, 3.2, [PINK, AMBER, CYAN][i % 3], to=(0, 0, 1))
         S.solid(-3.35, 3.35, zc - 1.0, zc + 1.0)
         S.occluder(0, zc, 6.6, 1.8, 0, 1.85)
-        S.box('black', 0, 2.75, zc, 7.0, .14, 1.9, bottom=True)
+        S.box('black', 0, 3.3, zc, 7.0, .14, 1.9, bottom=True)
         for s in (-1, 1):
             for x in (-3.3, 3.3):
-                S.box('steel', x, 2.89, zc + s * .8, .02, H - 2.89, .02, top=False)
-            glow(S, 0, 2.79, zc + s * .96, 7.0, .05, .02, PINK if k else CYAN, 5)
-            glow(S, s * 3.51, 2.79, zc, .02, .05, 1.92, PINK if k else CYAN, 5)
-            S.area(0, 2.72, zc + s * .75, 6.6, .12, 150, '#fff0e0')
+                S.box('steel', x, 3.44, zc + s * .8, .02, H - 3.44, .02, top=False)
+            glow(S, 0, 3.34, zc + s * .96, 7.0, .05, .02, PINK if k else CYAN, 5)
+            glow(S, s * 3.51, 3.34, zc, .02, .05, 1.92, PINK if k else CYAN, 5)
+            S.area(0, 3.27, zc + s * .75, 6.6, .12, 190, '#fff0e0')
     # racing seats along the west wall under a mural
     for i in range(5):
         z = -2 + i * 1.45

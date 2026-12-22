@@ -34,7 +34,7 @@ export function ProfileCard({ player, onClose, moderation, canOpenProfile, onLea
   const t = useT();
   const styles = useStyles(createStyles);
   return (
-    <Sheet visible={!!player} title={t('multiplayer.profileCard.player')} onClose={onClose}>
+    <Sheet scroll visible={!!player} title={t('multiplayer.profileCard.player')} onClose={onClose}>
       {player ? (
         <>
           <View style={styles.head}>

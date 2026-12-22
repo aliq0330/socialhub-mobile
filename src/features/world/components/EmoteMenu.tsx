@@ -26,7 +26,7 @@ export function EmoteMenu({ visible, onClose, onPick }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   return (
-    <Sheet visible={visible} title={t('multiplayer.emoteMenu.interact')} onClose={onClose}>
+    <Sheet scroll visible={visible} title={t('multiplayer.emoteMenu.interact')} onClose={onClose}>
       <View style={styles.grid}>
         {EMOTES.map((e) => (
           <Pressable

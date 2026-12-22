@@ -337,7 +337,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
         </View>
       </View>
 
-      <Sheet visible={sheet === 'games'} title={t('multiplayer.worldScreen.gameTables')} onClose={() => setSheet('none')}>
+      <Sheet scroll visible={sheet === 'games'} title={t('multiplayer.worldScreen.gameTables')} onClose={() => setSheet('none')}>
         <VenueGameTables
           venueRoomId={active.room.id}
           onLeaveVenueView={() => {

@@ -79,7 +79,7 @@ for (const id of only) {
   scene.id = id;
   const glb = writeGlb(groups, { ...scene, solids, seats });
   fs.writeFileSync(path.join(dst, 'scene.glb'), glb);
-  execFileSync('/tmp/bv/bin/python', ['-I', '-c', `
+  execFileSync(process.env.VENUE_PYTHON ?? 'python3', ['-I', '-c', `
 import sys
 from PIL import Image
 a, b = sys.argv[1:3]

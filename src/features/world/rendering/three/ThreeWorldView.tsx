@@ -17,8 +17,9 @@ import { arrangeTags, tagAt } from './labelHit';
 import { buildSeatRings, type SeatRings } from './seatRings';
 import { seatAt, type SeatSpot } from './seatSpots';
 import { createLoadLog, createPerfMeter, type LoadSummary, type PerfSnapshot } from './perfMeter';
-import { basicMaterial, contactShadowMaterial, disposeShared, geo, lambertMaterial, sceneClock } from './threeShared';
+import { basicMaterial, contactShadowMaterial, disposeShared, geo, sceneClock } from './threeShared';
 import { createVenueLayer, type VenueState } from './venue/venueLayer';
+import { disposeStandIns, standInGeometry, standInMaterial } from './standIn';
 import { useT, translate } from '@/core/i18n';
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
 import { track } from '@/core/analytics';
@@ -69,7 +70,7 @@ interface Label {
 
 /** One player in the scene: the light stand-in (always there) and, when near enough, their full 3D avatar. */
 interface Slot {
-  standIn: THREE.Group;
+  standIn: THREE.Mesh;
   /** Soft dark spot under the feet: the venues' own shadows are baked, a person's is this. */
   shadow: THREE.Mesh;
   standInKey: string;
@@ -113,24 +114,6 @@ function nearestSeat(seats: readonly { id: string; x: number; z: number }[], x: 
     }
   }
   return best;
-}
-
-/** A light figure in the avatar's colours: drawn far away and while the full 3D avatar loads. Shared geometry, cached materials. */
-function buildStandIn(config: AvatarCreatorConfig): THREE.Group {
-  const c = standInColors(config);
-  const h = avatarHeightM(config);
-  const g = new THREE.Group();
-  const part = (geometry: THREE.BufferGeometry, colour: string, sx: number, sy: number, sz: number, y: number) => {
-    const m = new THREE.Mesh(geometry, lambertMaterial(colour));
-    m.scale.set(sx, sy, sz);
-    m.position.y = y;
-    g.add(m);
-  };
-  part(geo.cylinder, c.legs, 0.13, h * 0.47, 0.11, h * 0.235);
-  part(geo.cylinder, c.body, 0.17, h * 0.33, 0.12, h * 0.63);
-  part(geo.sphere, c.skin, 0.1, 0.12, 0.11, h * 0.88);
-  part(geo.cap, c.hair, 0.106, 0.1, 0.116, h * 0.9);
-  return g;
 }
 
 /**
@@ -328,16 +311,13 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           const key = config.sex;
           let slot = slots.get(pl.userId);
           if (!slot) {
-            slot = { standIn: buildStandIn(config), shadow: new THREE.Mesh(geo.plane, contactShadowMaterial()), standInKey: key, rig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, gone: false };
+            slot = { standIn: new THREE.Mesh(standInGeometry(avatarHeightM(config), false, standInColors(config)), standInMaterial()), shadow: new THREE.Mesh(geo.plane, contactShadowMaterial()), standInKey: key, rig: null, ready: false, busy: false, failed: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, gone: false };
             slots.set(pl.userId, slot);
             slot.shadow.rotation.x = -Math.PI / 2;
             slot.shadow.renderOrder = 3;
             scene.add(slot.standIn, slot.shadow);
           } else if (slot.standInKey !== key) {
-            scene.remove(slot.standIn);
-            slot.standIn = buildStandIn(config);
             slot.standInKey = key;
-            scene.add(slot.standIn);
           }
 
           const wanted = pl.isSelf || wantFull.has(pl.userId);
@@ -363,7 +343,12 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
           const showRig = !!slot.rig && slot.ready;
           slot.standIn.visible = !showRig;
           const gy = groundHeight(decor, pl.x, pl.z);
-          slot.standIn.position.set(pl.x, gy, -pl.z);
+          if (slot.standIn.visible) {
+            const sits = pl.movement === 'sit';
+            slot.standIn.geometry = standInGeometry(avatarHeightM(config), sits, standInColors(config));
+            const seat = sits ? (pl.isSelf ? pl.seatId : nearestSeat(p.layout.seats, pl.x, pl.z)) : null;
+            slot.standIn.position.set(pl.x, sits ? gy + (seat && decor ? decor.seatTop(seat) : PLAIN_SEAT_HEIGHT) : gy, -pl.z);
+          }
           slot.standIn.rotation.y = slot.yaw;
           slot.shadow.position.set(pl.x, gy + 0.014, -pl.z);
           slot.shadow.scale.setScalar(pl.movement === 'sit' ? 1.15 : 0.95);
@@ -545,6 +530,7 @@ function ThreeWorldViewBase(props: WorldRendererProps) {
         rings = null;
         layer.dispose();
         disposeShared();
+        disposeStandIns();
         renderer.dispose();
       };
     } catch (e) {

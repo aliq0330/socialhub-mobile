@@ -5,6 +5,7 @@ import { AVATAR_CLIPS, AVATAR_HEIGHT_CM } from '../../../../avatar/public.ts';
 import { BUILT_IN_LAYOUTS } from '../../../engine/layouts/index.ts';
 import type { PlayerAnimation } from '../../../engine/types.ts';
 import { FULL_DETAIL_COUNT, MAX_PITCH, MAX_ZOOM, MIN_PITCH, MIN_ZOOM, chooseDetail, computeCamera, dragCamera, pinchZoom, toScene } from '../camera.ts';
+import { disposeStandIns, standInGeometry } from '../standIn.ts';
 import { TAG_HEIGHT, arrangeTags, tagAt, type TagSpot } from '../labelHit.ts';
 import { avatarHeightM, clipFor, defaultAvatarFor, sceneYaw, standInColors } from '../roomAvatars.ts';
 import { WALL_HEIGHT, buildSceneSpec, classifyCollider } from '../sceneSpec.ts';
@@ -46,6 +47,22 @@ describe('players drawn with their 3D avatars', () => {
       assert.equal(avatarHeightM({ sex }), AVATAR_HEIGHT_CM[sex] / 100);
     }
     assert.ok(avatarHeightM({ sex: 'male' }) > avatarHeightM({ sex: 'female' }));
+  });
+});
+
+describe('stand-in figure', () => {
+  it('is one small shared shape per height and pose: feet on the floor when standing, hips on the cushion when sitting', () => {
+    const c = standInColors(defaultAvatarFor('m'));
+    const stand = standInGeometry(1.8, false, c);
+    assert.equal(standInGeometry(1.8, false, c), stand);
+    stand.computeBoundingBox();
+    assert.ok(Math.abs(stand.boundingBox!.min.y) < 0.03 && Math.abs(stand.boundingBox!.max.y - 1.8) < 0.08, JSON.stringify(stand.boundingBox));
+    const sit = standInGeometry(1.8, true, c);
+    sit.computeBoundingBox();
+    assert.ok(sit.boundingBox!.max.y > 0.8 && sit.boundingBox!.max.y < 1.1 && sit.boundingBox!.min.y < -0.3 && sit.boundingBox!.max.z > 0.4);
+    assert.ok(stand.index!.count / 3 < 2500);
+    assert.ok(stand.attributes.position!.array.every(Number.isFinite) && stand.attributes.normal!.array.every(Number.isFinite));
+    disposeStandIns();
   });
 });
 

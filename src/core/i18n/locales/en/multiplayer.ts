@@ -9,6 +9,17 @@ export default {
     send: 'Send',
     someone: 'Someone',
   },
+  credits: {
+    section: 'Credits',
+    title: 'Credits of the 3D venues',
+    hint: 'Who made the 3D models, surfaces and pictures',
+    intro: 'These people shared most of the models in the 3D venues for free. The models were made smaller for phones and some were recoloured. Tap a line to open the page of the work.',
+    models: 'Models',
+    surfaces: 'Surfaces and skies',
+    paintings: 'Paintings',
+    publicDomain: 'Public domain (CC0)',
+    trees: 'The trees were grown with EZ-Tree by Daniel Greenheck (MIT licence). The buildings and the light were made for this app.',
+  },
   connectionBanner: {
     connectionCouldRestored: 'The connection could not be restored.',
     demo: 'Demo: the players here are simulated',

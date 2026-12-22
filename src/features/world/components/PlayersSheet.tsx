@@ -8,7 +8,7 @@ import type { PlayerInfo } from '../engine/types';
 import { Sheet } from './Sheet';
 import { useT } from '@/core/i18n';
 
-const createStyles = (t: Theme) => ({ list: { maxHeight: 420 }, badges: { flexDirection: 'row' as const, gap: t.spacing.xs } });
+const createStyles = (t: Theme) => ({ list: { maxHeight: 420, flexShrink: 1 }, badges: { flexDirection: 'row' as const, gap: t.spacing.xs } });
 
 interface Props {
   visible: boolean;

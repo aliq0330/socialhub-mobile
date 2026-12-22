@@ -104,6 +104,7 @@ export const ROUTES = {
   adminStaff: '/admin/staff',
   // Realtime virtual world (Phase 4)
   world: '/world',
+  worldCredits: '/world/credits',
   worldVenue: (venueId: string) => `/world/venue/${encodeURIComponent(venueId)}`,
   worldRooms: (venueId: string) => `/world/rooms/${encodeURIComponent(venueId)}`,
   worldCreate: (venueId: string) => `/world/create/${encodeURIComponent(venueId)}`,

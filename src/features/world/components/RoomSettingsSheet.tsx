@@ -57,7 +57,7 @@ export function RoomSettingsSheet({ visible, room, isHost, perf, onClose, onSave
   };
 
   return (
-    <Sheet visible={visible} title={t('common.shared.roomSettings')} onClose={onClose}>
+    <Sheet scroll visible={visible} title={t('common.shared.roomSettings')} onClose={onClose}>
       <View style={styles.gap}>
         <Text tone="muted">
           {t('multiplayer.roomSettingsSheet.people', { count: room.members, members: room.members, capacity: room.capacity })} · {isHost ? t('multiplayer.roomSettingsSheet.youAreHost') : t('multiplayer.roomSettingsSheet.onlyHostCanChange')}

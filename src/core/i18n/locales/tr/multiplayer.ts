@@ -9,6 +9,17 @@ export default {
     send: 'Gönder',
     someone: 'Biri',
   },
+  credits: {
+    section: 'Emeği geçenler',
+    title: '3D mekânların emeği geçenleri',
+    hint: '3D modelleri, yüzeyleri ve resimleri yapanlar',
+    intro: '3D mekânlardaki modellerin çoğunu bu kişiler ücretsiz paylaştı. Modeller telefon için küçültüldü ve bazılarının rengi değiştirildi. Bir satıra dokununca eserin sayfası açılır.',
+    models: 'Modeller',
+    surfaces: 'Yüzeyler ve gökyüzleri',
+    paintings: 'Tablolar',
+    publicDomain: 'Kamu malı (CC0)',
+    trees: 'Ağaçlar, Daniel Greenheck’in EZ-Tree aracıyla (MIT lisansı) üretildi. Binalar ve ışık bu uygulama için yapıldı.',
+  },
   connectionBanner: {
     connectionCouldRestored: 'Bağlantı yeniden kurulamadı.',
     demo: 'Demo: buradaki oyuncular gerçek değil',

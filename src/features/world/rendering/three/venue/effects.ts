@@ -524,8 +524,8 @@ export function buildEffects(list: readonly Effect[], u: VenueUniforms): Effects
     const g = merge(list.filter((e) => e.k === k).map((e) => ({ e, piece: PIECES[k](e) })));
     const m = new THREE.ShaderMaterial({
       uniforms: { uClock: u.uClock, uEnv: u.uEnv, uEnvRange: u.uEnvRange },
-      vertexShader: `${VERTEX}${TURN}void main() {${PLACE}${look.vertex ?? END}}`,
-      fragmentShader: `${HEAD}${look.env ? 'uniform sampler2D uEnv; uniform float uEnvRange;' : ''}void main() {${look.fragment}}`,
+      vertexShader: [VERTEX, TURN, 'void main() {', PLACE, look.vertex ?? END, '}'].join(''),
+      fragmentShader: [HEAD, look.env ? 'uniform sampler2D uEnv; uniform float uEnvRange;' : '', 'void main() {', look.fragment, '}'].join(''),
       transparent: !!(look.additive || look.transparent),
       depthWrite: !(look.additive || look.transparent),
       blending: look.additive ? THREE.AdditiveBlending : THREE.NormalBlending,

@@ -14,6 +14,7 @@ export default function WorldLayout() {
       <Stack.Screen name="join/[roomId]" options={{ title: t('common.shared.joinRoom') }} />
       {/* The world itself is full screen with its own controls. */}
       <Stack.Screen name="room/[roomId]" options={{ headerShown: false, gestureEnabled: false }} />
+      <Stack.Screen name="credits" options={{ title: t('multiplayer.credits.title') }} />
       <Stack.Screen name="events/index" options={{ title: t('common.shared.events') }} />
       <Stack.Screen name="events/new" options={{ title: t('navigation.worldLayout.newEvent') }} />
       <Stack.Screen name="event/[id]" options={{ title: t('common.shared.event') }} />

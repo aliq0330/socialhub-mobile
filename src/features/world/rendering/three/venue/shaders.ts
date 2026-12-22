@@ -101,8 +101,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-const SURFACE_FRAGMENT = /* glsl */ `
-${COMMON}
+const SURFACE_FRAGMENT = COMMON + /* glsl */ `
 uniform sampler2D uMap, uLight;
 uniform float uGloss, uRough, uMetal, uAlpha;
 uniform vec3 uPulse;
@@ -226,8 +225,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-const PROP_FRAGMENT = /* glsl */ `
-${COMMON}
+const PROP_FRAGMENT = COMMON + /* glsl */ `
 uniform sampler2D uMap, uDetail;
 uniform float uRough;
 varying vec2 vUv;
