@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { Button, Notice, TextField } from '@/shared/components';
@@ -34,7 +33,7 @@ export function ForgotPasswordScreen() {
   };
 
   return (
-    <AuthLayout title={t('auth.forgotPasswordScreen.resetPassword')} subtitle={t('auth.forgotPasswordScreen.enterEmailWeSendLink')}>
+    <AuthLayout title={t('auth.forgotPasswordScreen.resetPassword')} subtitle={t('auth.forgotPasswordScreen.enterEmailWeSendLink')} backTo="/login">
       {error ? <Notice tone="error" message={error} /> : null}
       {sent ? (
         <Notice
@@ -45,6 +44,7 @@ export function ForgotPasswordScreen() {
       ) : null}
       <TextField
         label={t('common.shared.email')}
+        icon="mail"
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
@@ -63,7 +63,6 @@ export function ForgotPasswordScreen() {
         disabled={cooldown.active}
         onPress={() => void submit()}
       />
-      <Button label={t('auth.forgotPasswordScreen.backSign')} variant="ghost" fullWidth onPress={() => router.replace('/login')} />
     </AuthLayout>
   );
 }

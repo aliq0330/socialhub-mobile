@@ -1,20 +1,20 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { useStyles, type Theme } from '@/core/theme';
 import { supabase } from '@/services/supabase/client';
-import { Icon, Text } from '@/shared/components';
+import { IconButton, NavBar } from '@/shared/components';
 
 import { NightfallClient, useNightfallNet } from '../client/net.ts';
 import { useNightfallSettings } from '../client/settingsStore.ts';
 import { LoadoutView } from '../components/LoadoutView.tsx';
 import { MatchView } from '../components/MatchView.tsx';
-import { CareerView, HowToView, LobbyView, MenuView, ResultsView, type MenuPage } from '../components/MenuViews.tsx';
+import { CareerView, HowToView, LobbyView, MenuView, PracticeView, ResultsView, type MenuPage } from '../components/MenuViews.tsx';
 import { SettingsPanel } from '../components/SettingsPanel.tsx';
 
 /**
@@ -24,9 +24,8 @@ import { SettingsPanel } from '../components/SettingsPanel.tsx';
  */
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
-  header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.md, paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm },
-  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.surfaceSecondary },
-  body: { padding: t.spacing.lg, gap: t.spacing.lg, width: '100%' as const, maxWidth: 820, alignSelf: 'center' as const },
+  header: { paddingHorizontal: t.layout.screenPadding, paddingBottom: 10 },
+  body: { paddingHorizontal: t.layout.screenPadding, gap: 12, width: '100%' as const, maxWidth: 820, alignSelf: 'center' as const },
 });
 
 let shared: NightfallClient | null = null;
@@ -39,7 +38,6 @@ function nightfallClient(): NightfallClient {
 export function NightfallScreen() {
   const t = useT();
   const styles = useStyles(createStyles);
-  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   useNoSwipeBack();
   const client = nightfallClient();
@@ -112,6 +110,10 @@ export function NightfallScreen() {
   } else if (status === 'lobby' || (status === 'reconnecting' && useNightfallNet.getState().lobby)) {
     title = t('nightfall.lobby.title', { code: useNightfallNet.getState().lobby?.code ?? '' });
     content = <LobbyView client={client} />;
+  } else if (page === 'practice') {
+    title = t('nightfall.menu.practiceTitle');
+    content = <PracticeView client={client} onPage={setPage} token={token} />;
+    back = () => setPage('home');
   } else if (page === 'loadout') {
     title = t('nightfall.loadout.title');
     content = <LoadoutView />;
@@ -130,18 +132,11 @@ export function NightfallScreen() {
     back = () => setPage('home');
   } else content = loaded ? <MenuView client={client} onPage={setPage} token={token} /> : null;
 
+  const home = !back && !(over && showResults) && status !== 'lobby' && !(status === 'reconnecting' && useNightfallNet.getState().lobby);
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       <View style={styles.header}>
-        <Pressable
-          style={styles.round}
-          onPress={back ?? close}
-          accessibilityRole="button"
-          accessibilityLabel={back ? t('common.shared.back') : t('common.shared.close')}
-        >
-          <Icon name={back ? 'chevron-back' : 'close'} size={22} color={colors.text} />
-        </Pressable>
-        <Text variant="heading" numberOfLines={1} style={{ flex: 1 }}>{title}</Text>
+        <NavBar title={home ? undefined : title} onBack={back ?? close} right={home ? <IconButton icon="gamepad" label={t('nightfall.menu.practiceTitle')} onPress={() => setPage('practice')} /> : undefined} />
       </View>
       <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
         {content}

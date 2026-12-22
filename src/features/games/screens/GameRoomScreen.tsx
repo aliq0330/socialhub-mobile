@@ -5,7 +5,7 @@ import { useCurrentUserId } from '@/features/account/public';
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Button, EmptyState, Notice, Screen, Text } from '@/shared/components';
+import { Button, EmptyState, IconButton, NavBar, Notice, Screen, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { ConnectionBadge } from '../components/ConnectionBadge';
@@ -67,7 +67,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
     <Button label={t('games.venue.back')} icon="cube-outline" variant="secondary" onPress={() => router.dismissTo(ROUTES.worldRoom(venueRoomId))} />
   ) : null;
 
-  const subtitle = screen === 'playing' && session ? `${gameName(snap.room.gameId)} · ${t('games.play.round', { round: session.round })}` : gameName(snap.room.gameId);
+  const subtitle = gameName(snap.room.gameId);
   const module = gameRegistry.get(snap.room.gameId)?.module;
 
   // A full-screen game (the 3D race) owns the whole screen while it runs: no header, no scroll view around it.
@@ -102,12 +102,18 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
       </>
     );
   } else if (screen === 'playing' && session) {
-    body = (
-      <View style={styles.gap}>
-        {!playing ? <Notice tone="info" message={t('games.play.spectating')} /> : null}
-        {module ? <module.View snapshot={snap} session={session} me={me} playing={playing} offset={room.offset} act={room.act} pending={room.pendingAction} onLeave={leave} /> : <Notice tone="warning" message={t('games.play.unsupported')} />}
-        <Button label={t('games.play.leave')} icon="exit-outline" variant="ghost" onPress={leave} />
-      </View>
+    // The match has its own top row (back and close both leave, after asking): no native header.
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
+        <Screen safeTop gap={12} refreshing={false} onRefresh={() => void room.refresh()}>
+          <NavBar title={gameName(snap.room.gameId)} onBack={leave} right={<IconButton icon="close" label={t('games.play.leave')} onPress={leave} />} />
+          {cmd.error ? <Notice tone="error" message={cmd.error} /> : null}
+          {room.realtime === 'reconnecting' || room.realtime === 'closed' ? <ConnectionBadge status={room.realtime} /> : null}
+          {!playing ? <Notice tone="info" message={t('games.play.spectating')} /> : null}
+          {module ? <module.View snapshot={snap} session={session} me={me} playing={playing} offset={room.offset} act={room.act} pending={room.pendingAction} onLeave={leave} /> : <Notice tone="warning" message={t('games.play.unsupported')} />}
+        </Screen>
+      </>
     );
   } else if (screen === 'results') {
     // Results own the whole screen too (warm header with the podium, fixed action bar).

@@ -1,29 +1,36 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { useT } from '@/core/i18n';
+import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Button, Card, Chip, EmptyState, Notice, Screen, Text, TextField } from '@/shared/components';
+import { ActionMenu, Badge, Button, Chip, EmptyState, IconButton, ListGroup, ListRow, Notice, Screen, SectionHeader, Segmented, Text, TextField, Toggle } from '@/shared/components';
 
-import { defaultSettings, GAME_MANIFESTS, GAME_SETTINGS } from '../engine/catalog';
+import { defaultSettings, GAME_MANIFESTS, GAME_SETTINGS, type SettingField } from '../engine/catalog';
 import type { Visibility } from '../engine/types';
 import { useGameAction } from '../hooks/gameQueries';
-import { autoStartTexts, gameTexts } from '../labels';
+import { autoStartTexts, gameTexts, settingLabel, settingValueLabel } from '../labels';
 import { gamesService } from '../services';
 
-import { SettingsForm } from '../components/SettingsForm';
-
 const createStyles = (t: Theme) => ({
-  gap: { gap: t.spacing.lg },
-  field: { gap: t.spacing.xs },
-  chips: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.xs },
+  stepper: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  count: { minWidth: 20, textAlign: 'center' as const },
+  bleed: { marginHorizontal: -t.layout.screenPadding, flexGrow: 0 },
+  chips: { paddingHorizontal: t.layout.screenPadding, gap: 8 },
+  link: { minHeight: 44, alignItems: 'center' as const, justifyContent: 'center' as const },
 });
 
-function range(min: number, max: number): number[] {
+const TOPIC_ORDER = ['mixed', 'cinema', 'music', 'sports'];
+const rank = (v: string | number) => {
+  const i = TOPIC_ORDER.indexOf(String(v));
+  return i < 0 ? TOPIC_ORDER.length : i;
+};
+
+function options(f: SettingField): (string | number)[] {
+  if (f.kind === 'choice') return [...f.options];
   const out: number[] = [];
-  for (let i = min; i <= max; i += 1) out.push(i);
+  for (let v = f.min; v <= f.max; v += f.step) out.push(v);
   return out;
 }
 
@@ -40,12 +47,14 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
   const atVenue = !!venueRoomId;
   // A race (autoStart): the host picks how many riders / drivers (plus the game's own settings); it starts by itself when the last one joins.
   const autoStart = manifest?.autoStart === true;
-  const [visibility, setVisibility] = useState<Visibility>(atVenue ? 'private' : initialVisibility === 'private' || initialVisibility === 'friends' ? initialVisibility : 'public');
+  const [visibility, setVisibility] = useState<Visibility>(atVenue ? 'private' : initialVisibility === 'private' || initialVisibility === 'public' ? initialVisibility : 'friends');
   const [maxPlayers, setMax] = useState(() => (manifest ? Math.min(manifest.maxPlayers, Math.max(manifest.minPlayers, 4)) : 2));
   const [minPlayers, setMin] = useState(() => manifest?.minPlayers ?? 2);
   const [spectators, setSpectators] = useState(true);
   const [settings, setSettings] = useState(() => defaultSettings(gameId));
   const [error, setError] = useState<string | null>(null);
+  const [picking, setPicking] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
 
   if (!manifest) return <Screen><EmptyState icon="game-controller-outline" title={t('games.detail.notFound')} /></Screen>;
 
@@ -68,49 +77,98 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
     }
   };
 
-  const VIS: { value: Visibility; label: string }[] = [
-    { value: 'public', label: t('games.create.public') },
-    { value: 'friends', label: t('games.create.friends') },
-    { value: 'private', label: t('games.create.private') },
-  ];
+  const fields = GAME_SETTINGS[gameId] ?? [];
+  const topic = fields.find((f) => f.key === 'category' && f.kind === 'choice');
+  const rows = fields.filter((f) => f !== topic).sort((a, b) => Number(b.key === 'seconds') - Number(a.key === 'seconds'));
+  const openField = rows.find((f) => f.key === picking);
+  // The topics people ask for most come first; the rest follow in their own order.
+  const topics = topic && topic.kind === 'choice' ? [...topic.options].sort((a, b) => rank(a) - rank(b)) : [];
+  const range = manifest.minPlayers === manifest.maxPlayers ? String(manifest.minPlayers) : `${manifest.minPlayers}–${manifest.maxPlayers}`;
 
   return (
-    <Screen title={gameTexts(gameId).name}>
-      <View style={styles.gap}>
-        {atVenue ? <Notice tone="info" message={t('games.venue.createHint')} /> : null}
-        <TextField label={t('games.create.nameLabel')} value={name} onChangeText={setName} maxLength={60} />
-        <View style={styles.field}>
-          <Text variant="captionStrong" tone="secondary">{t('games.create.visibility')}</Text>
-          <View style={styles.chips}>{VIS.map((v) => <Chip key={v.value} label={v.label} selected={visibility === v.value} onPress={() => setVisibility(v.value)} />)}</View>
-        </View>
-        <View style={styles.field}>
-          <Text variant="captionStrong" tone="secondary">{autoStart ? autoStartTexts(gameId).seats : t('games.create.maxPlayers')}</Text>
-          <View style={styles.chips}>{range(manifest.minPlayers, manifest.maxPlayers).map((n) => <Chip key={n} label={String(n)} selected={maxPlayers === n} onPress={() => setMax(n)} />)}</View>
-          {autoStart ? <Text variant="caption" tone="muted">{autoStartTexts(gameId).seatsHint}</Text> : null}
-        </View>
-        {atVenue || autoStart ? null : (
-          <>
-            <View style={styles.field}>
-              <Text variant="captionStrong" tone="secondary">{t('games.create.minPlayers')}</Text>
-              <View style={styles.chips}>{range(manifest.minPlayers, maxPlayers).map((n) => <Chip key={n} label={String(n)} selected={Math.min(minPlayers, maxPlayers) === n} onPress={() => setMin(n)} />)}</View>
+    <Screen footer={<Button label={t('games.create.submit')} loading={action.isPending} disabled={name.trim().length === 0} onPress={() => void submit()} />}>
+      {atVenue ? <Notice tone="info" message={t('games.venue.createHint')} /> : null}
+      <SectionHeader flush title={t('games.create.visibility')} />
+      <Segmented<Visibility>
+        accessibilityLabel={t('games.create.visibility')}
+        value={visibility}
+        onChange={setVisibility}
+        options={[
+          { value: 'public', label: t('games.create.public') },
+          { value: 'friends', label: t('games.create.friends') },
+          { value: 'private', label: t('games.create.private') },
+        ]}
+      />
+
+      <ListGroup title={t('games.create.settingsTitle')}>
+        <ListRow
+          icon="people"
+          title={autoStart ? autoStartTexts(gameId).seats : t('games.create.maxPlayers')}
+          subtitle={autoStart ? autoStartTexts(gameId).seatsHint : range}
+          trailing={
+            <View style={styles.stepper}>
+              <IconButton icon="minus" label={t('games.create.fewer')} disabled={maxPlayers <= manifest.minPlayers} onPress={() => setMax((n) => Math.max(manifest.minPlayers, n - 1))} />
+              <Text variant="bodyStrong" style={styles.count}>{formatNumber(maxPlayers)}</Text>
+              <IconButton icon="plus" label={t('games.create.more')} disabled={maxPlayers >= manifest.maxPlayers} onPress={() => setMax((n) => Math.min(manifest.maxPlayers, n + 1))} />
             </View>
-            <View style={styles.field}>
-              <Text variant="captionStrong" tone="secondary">{t('games.create.spectators')}</Text>
-              <View style={styles.chips}>
-                <Chip label={t('games.create.spectatorsOn')} selected={spectators} onPress={() => setSpectators(true)} />
-                <Chip label={t('games.create.spectatorsOff')} selected={!spectators} onPress={() => setSpectators(false)} />
-              </View>
-            </View>
-          </>
-        )}
-        {(GAME_SETTINGS[gameId]?.length ?? 0) > 0 ? (
-          <Card>
-            <SettingsForm gameId={gameId} value={settings} onChange={setSettings} />
-          </Card>
-        ) : null}
-        {error ? <Notice tone="error" message={error} /> : null}
-        <Button label={t('games.create.submit')} icon="add-circle" loading={action.isPending} disabled={name.trim().length === 0} onPress={() => void submit()} />
-      </View>
+          }
+        />
+        {rows.map((f) => (
+          <ListRow
+            key={f.key}
+            icon={f.key === 'seconds' ? 'target' : f.key === 'rounds' ? 'chart' : 'gear'}
+            title={f.key === 'seconds' && gameId === 'trivia' ? t('games.create.turnTime') : settingLabel(f.key)}
+            subtitle={f.key === 'seconds' && gameId === 'trivia' ? t('games.create.secondsUnit') : undefined}
+            trailing={<Badge label={settingValueLabel(f.key, settings[f.key]!)} />}
+            onPress={() => setPicking(f.key)}
+          />
+        ))}
+      </ListGroup>
+
+      {topic ? (
+        <>
+          <SectionHeader flush title={t('games.create.topic')} />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
+            {topics.map((o) => (
+              <Chip key={String(o)} label={settingValueLabel(topic.key, o)} selected={settings[topic.key] === o} onPress={() => setSettings((v) => ({ ...v, [topic.key]: o }))} />
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
+
+      {error ? <Notice tone="error" message={error} /> : null}
+
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore((v) => !v)} style={styles.link}>
+        <Text variant="bodyStrong" tone="accent">{more ? t('games.create.less') : t('games.create.advanced')}</Text>
+      </Pressable>
+      {more ? (
+        <>
+          <TextField label={t('games.create.nameLabel')} value={name} onChangeText={setName} maxLength={60} />
+          {atVenue || autoStart ? null : (
+            <ListGroup>
+              <ListRow
+                icon="people"
+                title={t('games.create.minPlayers')}
+                trailing={
+                  <View style={styles.stepper}>
+                    <IconButton icon="minus" label={t('games.create.fewer')} disabled={minPlayers <= manifest.minPlayers} onPress={() => setMin((n) => Math.max(manifest.minPlayers, Math.min(n, maxPlayers) - 1))} />
+                    <Text variant="bodyStrong" style={styles.count}>{formatNumber(Math.min(minPlayers, maxPlayers))}</Text>
+                    <IconButton icon="plus" label={t('games.create.more')} disabled={minPlayers >= maxPlayers} onPress={() => setMin((n) => Math.min(maxPlayers, n + 1))} />
+                  </View>
+                }
+              />
+              <ListRow icon="eye" title={t('games.create.spectators')} trailing={<Toggle value={spectators} onValueChange={setSpectators} accessibilityLabel={t('games.create.spectators')} />} />
+            </ListGroup>
+          )}
+        </>
+      ) : null}
+
+      <ActionMenu
+        visible={!!openField}
+        title={openField ? settingLabel(openField.key) : undefined}
+        onClose={() => setPicking(null)}
+        actions={openField ? options(openField).map((o) => ({ key: String(o), label: settingValueLabel(openField.key, o), onPress: () => setSettings((v) => ({ ...v, [openField.key]: o })) })) : []}
+      />
     </Screen>
   );
 }

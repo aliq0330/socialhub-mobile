@@ -10,10 +10,12 @@ import { translate } from '../../../core/i18n/translate.ts';
  * only on Supabase (supabase/functions/account-delete/handler.ts). The username typed back is checked by the database.
  */
 export interface AccountDeletionService {
+  /** Asks Supabase Auth whether this is the signed-in account's password, before anything is deleted. */
+  verifyPassword(password: string): Promise<ServiceResult<true>>;
   deleteAccount(confirmUsername: string): Promise<ServiceResult<true>>;
 }
 
-export type DeletionErrorCode = 'confirm_mismatch' | 'rate_limited' | 'not_signed_in' | 'network' | 'demo_unavailable' | 'deletion_failed';
+export type DeletionErrorCode = 'confirm_mismatch' | 'wrong_password' | 'rate_limited' | 'not_signed_in' | 'network' | 'demo_unavailable' | 'deletion_failed';
 
 /** The code in the function's answer (`{"error": "..."}`), reduced to the ones the screen knows. Pure. */
 export function deletionErrorCode(body: unknown, network: boolean): DeletionErrorCode {
@@ -28,6 +30,8 @@ export function deletionErrorMessage(code: DeletionErrorCode): string {
   switch (code) {
     case 'confirm_mismatch':
       return translate('profile.deleteAccount.errors.confirmMismatch');
+    case 'wrong_password':
+      return translate('profile.deleteAccount.errors.wrongPassword');
     case 'rate_limited':
       return translate('profile.deleteAccount.errors.rateLimited');
     case 'not_signed_in':
@@ -57,6 +61,19 @@ export class SupabaseAccountDeletionService implements AccountDeletionService {
     this.client = client;
   }
 
+  async verifyPassword(password: string): Promise<ServiceResult<true>> {
+    try {
+      const { data } = await this.client.auth.getUser();
+      const email = data.user?.email;
+      if (!email) return failed('not_signed_in');
+      const { error } = await this.client.auth.signInWithPassword({ email, password });
+      if (!error) return ok(true as const);
+      return failed(isNetworkError(error) ? 'network' : error.status === 429 ? 'rate_limited' : 'wrong_password');
+    } catch (error) {
+      return failed(isNetworkError(error) ? 'network' : 'deletion_failed');
+    }
+  }
+
   async deleteAccount(confirmUsername: string): Promise<ServiceResult<true>> {
     try {
       const { data, error } = await this.client.functions.invoke('account-delete', { body: { confirm: confirmUsername.trim() } });
@@ -73,6 +90,10 @@ export class SupabaseAccountDeletionService implements AccountDeletionService {
 
 /** Demo mode has no account to delete. */
 export class MockAccountDeletionService implements AccountDeletionService {
+  async verifyPassword(): Promise<ServiceResult<true>> {
+    return failed('demo_unavailable');
+  }
+
   async deleteAccount(): Promise<ServiceResult<true>> {
     return failed('demo_unavailable');
   }

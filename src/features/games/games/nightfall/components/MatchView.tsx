@@ -235,7 +235,7 @@ export function MatchView({ client, onLeft }: { client: NightfallClient; onLeft:
 
       {!alive && spectating !== null && phase !== 'buy' ? (
         <View style={[styles.spectate, { bottom: insets.bottom + 70 }]}>
-          <Button glass={false} compact variant="secondary" icon="eye-outline" label={t('nightfall.hud.nextPlayer')} onPress={() => stage.current?.nextSpectate()} />
+          <Button compact variant="secondary" icon="eye-outline" label={t('nightfall.hud.nextPlayer')} onPress={() => stage.current?.nextSpectate()} />
         </View>
       ) : null}
       {!touch && !locked && !covered && !board ? (

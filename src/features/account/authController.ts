@@ -175,6 +175,14 @@ export class AuthController {
     return { ok: true, value: true };
   }
 
+  /**
+   * "Browse without an account". Without a backend this is the demo mode. With one, the person is a guest: no user id, so
+   * nothing of any account is read or written, and account screens ask them to sign in (`useIsGuest`, `GuestGate`).
+   */
+  enterGuest(): void {
+    this.set({ status: 'demo', session: null, error: null });
+  }
+
   /** Handles the `code` from a verification or password-reset email link. Each code is exchanged once. */
   handleEmailLink(code: string): Promise<ServiceResult<AuthSession>> {
     const existing = this.codeExchanges.get(code);

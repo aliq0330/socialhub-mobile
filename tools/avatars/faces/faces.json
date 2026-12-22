@@ -1,0 +1,10 @@
+{
+ "male_soft": {"nose": [1.7065, 1.7059], "mouth": [1.6895, 1.684]},
+ "male_sharp": {"nose": [1.7065, 1.7063], "mouth": [1.6925, 1.6849]},
+ "male_stubble": {"nose": [1.7035, 1.7046], "mouth": [1.687, 1.6831], "beard": [0.72, 0.685, 0.67]},
+ "male_slim": {"nose": [1.7045, 1.7063], "mouth": [1.6875, 1.6827]},
+ "female_mature": {"nose": [1.7025, 1.7046], "mouth": [1.687, 1.6819], "nose_back": 0.0042},
+ "female_sweet": {"nose": [1.696, 1.7033], "mouth": [1.682, 1.6819], "blush": true, "low": 0.011},
+ "female_fierce": {"nose": [1.7015, 1.7038], "mouth": [1.685, 1.6814]},
+ "female_round": {"nose": [1.703, 1.7038], "mouth": [1.6885, 1.6819], "cheeks": 0.005}
+}

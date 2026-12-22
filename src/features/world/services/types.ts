@@ -40,6 +40,22 @@ export interface RoomAdminService {
   invite(roomId: RoomId, userId: UserId): Promise<RoomResult<true>>;
 }
 
+export interface RoomFace {
+  userId: UserId;
+  name: string;
+  avatarUrl: string | null;
+  friend: boolean;
+}
+
+/** Join codes, who is inside each room, and favourite venues. */
+export interface RoomExtrasService {
+  roomCode(roomId: RoomId): Promise<RoomResult<string | null>>;
+  redeemCode(code: string): Promise<RoomResult<RoomId | null>>;
+  roomFaces(venueId: string): Promise<RoomResult<Record<RoomId, RoomFace[]>>>;
+  favorites(): Promise<RoomResult<string[]>>;
+  setFavorite(userId: UserId, venueId: string, on: boolean): Promise<RoomResult<true>>;
+}
+
 export interface CreateEventInput {
   title: string;
   description: string;

@@ -157,6 +157,8 @@ export default {
         sand: 'Kum',
         shore: 'Kıyı şeridi',
       },
+      here: 'Plajda',
+      spot: 'kumsalda',
     },
     cafe: {
       description: 'Sohbet için rahat bir yer: tezgâh, masalar ve bir teras.',
@@ -185,6 +187,8 @@ export default {
         tables: 'Masalar',
         terrace: 'Teras',
       },
+      here: 'Kafede',
+      spot: 'masada',
     },
     'cinema-hall': {
       description: 'Birlikte izleyin: koltuklar, bir perde, bir projeksiyon kabini ve grup sohbeti.',
@@ -193,7 +197,7 @@ export default {
         laugh: 'Gül',
         'pass-popcorn': 'Patlamış mısır uzat',
       },
-      name: 'Sinema salonu',
+      name: 'Sinema',
       phases: {
         ended: 'Jenerik',
         intermission: 'Ara',
@@ -222,6 +226,8 @@ export default {
         'front-row': 'Ön sıra',
         seats: 'Koltuklar',
       },
+      here: 'Sinemada',
+      spot: 'salonda',
     },
     'concert-arena': {
       description: 'Sahne, DJ\'ler, VIP alanı ve dans pistiyle büyük bir canlı müzik mekanı.',
@@ -231,7 +237,7 @@ export default {
         'drop-beat': 'Ritmi patlat',
         wave: 'El salla',
       },
-      name: 'Konser arenası',
+      name: 'Konser Arenası',
       phases: {
         'doors-open': 'Kapılar açık',
         ended: 'Gösteri sona erdi',
@@ -266,6 +272,8 @@ export default {
         stage: 'Sahne',
         'vip-area': 'VIP alanı',
       },
+      here: 'Konser Arenasında',
+      spot: 'sahne önünde',
     },
     courtroom: {
       description: 'Hâkim, avukatlar, katılımcılar ve halk galerisiyle bir sanal duruşma salonu.',
@@ -274,7 +282,7 @@ export default {
         objection: 'İtiraz ediyorum!',
         'raise-hand': 'Elini kaldır',
       },
-      name: 'Mahkeme salonu',
+      name: 'Mahkeme Salonu',
       phases: {
         adjourned: 'Ertelendi',
         'in-session': 'Oturumda',
@@ -311,6 +319,8 @@ export default {
         gallery: 'Halk galerisi',
         'participant-area': 'Katılımcı alanı',
       },
+      here: 'Mahkeme Salonunda',
+      spot: 'duruşma salonunda',
     },
     festival: {
       description: 'Ana sahne, yemek araçları ve dinlenme çimenliği.',
@@ -318,7 +328,7 @@ export default {
         cheer: 'Tezahürat yap',
         wave: 'El salla',
       },
-      name: 'Festival alanı',
+      name: 'Festival',
       roles: {
         attendee: {
           description: 'Kalabalığın içinde.',
@@ -336,6 +346,8 @@ export default {
         'food-trucks': 'Yemek araçları',
         'main-stage': 'Ana sahne',
       },
+      here: 'Festivalde',
+      spot: 'festival alanında',
     },
     'game-arcade': {
       description: 'Oyun makineleri, bir ödül tezgâhı ve bir turnuva alanı.',
@@ -343,7 +355,7 @@ export default {
         cheer: 'Tezahürat yap',
         wave: 'El salla',
       },
-      name: 'Oyun salonu',
+      name: 'Oyun Salonu',
       roles: {
         organizer: {
           description: 'Oyun gecesini yönetir.',
@@ -360,6 +372,8 @@ export default {
         lounge: 'Dinlenme köşesi',
         tournament: 'Turnuva alanı',
       },
+      here: 'Oyun Salonunda',
+      spot: 'oyun makinelerinde',
     },
     home: {
       description: 'Kendi yaşam alanınız: bir salon, bir mutfak ve bir balkon.',
@@ -384,6 +398,8 @@ export default {
         kitchen: 'Mutfak',
         'living-room': 'Oturma odası',
       },
+      here: 'Evde',
+      spot: 'salonda',
     },
     'hotel-lobby': {
       description: 'Bir lobi, bir dinlenme salonu ve bir çatı terası.',
@@ -408,6 +424,8 @@ export default {
         lounge: 'Dinlenme salonu',
         rooftop: 'Çatı terası',
       },
+      here: 'Otelde',
+      spot: 'lobide',
     },
     nightclub: {
       description: 'Dans pisti, DJ kabini, bar ve VIP salonu; güvenlik görevlileri ortamı keyifli tutar.',
@@ -416,7 +434,7 @@ export default {
         toast: 'Kadeh kaldır',
         wave: 'El salla',
       },
-      name: 'Gece kulübü',
+      name: 'Gece Kulübü',
       roles: {
         bouncer: {
           description: 'Mekânı güvende tutar.',
@@ -450,6 +468,8 @@ export default {
         'dj-booth': 'DJ kabini',
         'vip-lounge': 'VIP salonu',
       },
+      here: 'Gece Kulübünde',
+      spot: 'dans pistinde',
     },
     park: {
       description: 'Açık havada buluşma noktası: bir çimenlik, bir gölet ve bir köşk.',
@@ -478,6 +498,8 @@ export default {
         pavilion: 'Köşk',
         pond: 'Gölet',
       },
+      here: 'Parkta',
+      spot: 'çimlerde',
     },
     restaurant: {
       description: 'Birlikte yemek yiyin: bir yemek salonu, bir bar ve özel bir oda.',
@@ -509,6 +531,8 @@ export default {
         'dining-hall': 'Yemek salonu',
         'private-room': 'Özel oda',
       },
+      here: 'Restoranda',
+      spot: 'masada',
     },
     'shopping-mall': {
       description: 'Mağazaları, yemek katı ve bankları olan aydınlık bir atriyum.',
@@ -516,7 +540,7 @@ export default {
         cheer: 'Tezahürat yap',
         wave: 'El salla',
       },
-      name: 'Alışveriş merkezi',
+      name: 'Alışveriş Merkezi',
       roles: {
         host: {
           description: 'Buluşmayı yönetir.',
@@ -533,6 +557,8 @@ export default {
         benches: 'Banklar',
         'food-court': 'Yemek katı',
       },
+      here: 'Alışveriş Merkezinde',
+      spot: 'vitrinlerde',
     },
     stadium: {
       description: 'Tribünler, bir VIP locası ve bir spikerle maç günü atmosferi.',
@@ -577,6 +603,8 @@ export default {
         stands: 'Tribünler',
         'vip-box': 'VIP locası',
       },
+      here: 'Stadyumda',
+      spot: 'tribünde',
     },
     'wedding-registry-office': {
       description: 'Bir evlendirme memuru, bir çift, şahitler ve misafirlerle tören alanı.',
@@ -587,7 +615,7 @@ export default {
         'throw-confetti': 'Konfeti at',
         wave: 'El salla',
       },
-      name: 'Evlendirme dairesi',
+      name: 'Nikâh Salonu',
       phases: {
         celebration: 'Kutlama',
         ceremony: 'Tören',
@@ -623,6 +651,8 @@ export default {
         'ceremony-table': 'Tören masası',
         'guest-seating': 'Misafir oturma alanı',
       },
+      here: 'Nikâh Salonunda',
+      spot: 'nikâh salonunda',
     },
   },
   utils: {
@@ -713,7 +743,6 @@ export default {
     virtualPlaces: 'Sanal mekan yok',
   },
   virtualPlacesSection: {
-    stepAvatar: 'Avatarınızla içeri girin',
   },
   zoneTile: {
     people: '{{label}}: {{count}} kişi',
@@ -723,7 +752,7 @@ export default {
     civic: 'Kamusal',
     entertainment: 'Eğlence',
     dining: 'Yeme-içme',
-    social: 'Buluşma',
+    social: 'Sosyal',
     outdoor: 'Açık hava',
     sports: 'Spor',
     custom: 'Özel',

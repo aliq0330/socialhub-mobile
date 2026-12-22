@@ -57,6 +57,13 @@ export function validatePassword(password: string): string | null {
   return null;
 }
 
+/** 0..1, for the bar under a new password: one quarter each for length, a letter, a digit and a long or mixed password. */
+export function passwordStrength(password: string): number {
+  if (!password) return 0;
+  const marks = [password.length >= PASSWORD_MIN, /[A-Za-z]/.test(password), /[0-9]/.test(password), password.length >= 12 || /[^A-Za-z0-9]/.test(password)];
+  return marks.filter(Boolean).length / marks.length;
+}
+
 export function validateDisplayName(raw: string): string | null {
   const name = raw.trim();
   if (name.length === 0) return translate('profile.validateDisplayName.enterName');

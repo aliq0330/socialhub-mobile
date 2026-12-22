@@ -14,9 +14,7 @@ const createStyles = (t: Theme) => ({
     paddingHorizontal: t.spacing.md,
     paddingVertical: t.spacing.sm,
     borderRadius: t.radius.pill,
-    backgroundColor: t.colors.overlay,
-    borderWidth: 1,
-    borderColor: t.colors.border,
+    backgroundColor: t.colors.hud,
   },
   grow: { flex: 1 },
 });
@@ -45,11 +43,11 @@ export function ConnectionBanner({ state, demo, onRetry }: Props) {
   const { colors } = useTheme();
   if (state === 'connected' && !demo) return null;
   const color = state === 'connected' ? colors.warning : state === 'reconnecting' ? colors.warning : colors.danger;
-  const text = state === 'connected' ? 'DEMO — simulated players, not real multiplayer' : state === 'reconnecting' ? t('multiplayer.connectionBanner.reconnecting') : t('multiplayer.connectionBanner.offline');
+  const text = state === 'connected' ? t('multiplayer.connectionBanner.demo') : state === 'reconnecting' ? t('multiplayer.connectionBanner.reconnecting') : t('multiplayer.connectionBanner.offline');
   return (
     <View style={styles.bar} accessibilityRole="alert" accessibilityLabel={text}>
       <Icon name={state === 'offline' ? 'cloud-offline-outline' : state === 'reconnecting' ? 'sync-outline' : 'flask-outline'} size={16} color={color} />
-      <Text variant="caption" style={styles.grow}>
+      <Text variant="caption" style={[styles.grow, { color: colors.onHud }]}>
         {text}
       </Text>
       {state === 'offline' ? <Button label={t('common.shared.retry')} compact onPress={onRetry} /> : null}

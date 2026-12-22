@@ -36,7 +36,7 @@ describe('data-driven text is translated in both languages', () => {
   it('shows a venue in Turkish and in English from the same definition', () => {
     const wedding = BUILT_IN_VENUES.find((v) => v.id === 'wedding-registry-office')!;
     assert.equal(localizeVenue(wedding, 'en').name, 'Wedding Registry Office');
-    assert.equal(localizeVenue(wedding, 'tr').name, 'Evlendirme dairesi');
+    assert.equal(localizeVenue(wedding, 'tr').name, 'Nikâh Salonu');
     assert.notEqual(localizeVenue(wedding, 'tr').roles[0]!.label, localizeVenue(wedding, 'en').roles[0]!.label);
   });
 
@@ -76,7 +76,7 @@ describe('data-driven text is translated in both languages', () => {
   it('translates emotes, event times and shared interaction labels', () => {
     setActiveLanguage('tr');
     assert.equal(EMOTES.find((e) => e.id === 'wave')!.label, 'El salla');
-    assert.equal(EMOTES.find((e) => e.id === 'clap')!.label, 'Alkışla');
+    assert.equal(EMOTES.find((e) => e.id === 'clap')!.label, 'Alkış');
     setActiveLanguage('en');
     assert.equal(EMOTES.find((e) => e.id === 'wave')!.label, 'Wave');
     const soon = { id: 'e', status: 'scheduled', startsAt: new Date(Date.now() + 30 * 60_000 + 5_000).toISOString() } as Parameters<typeof eventTimeLabel>[0];

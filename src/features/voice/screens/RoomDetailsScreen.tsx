@@ -16,7 +16,7 @@ function RoomContent({ room }: { room: VoiceRoom }) {
       <Card padded={false}>
         <GradientCover color={accent} icon="mic" height={120}>
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {room.isLive ? <Badge label="LIVE" tone="danger" icon="radio" /> : null}
+            {room.isLive ? <Badge label={t('voice.card.live')} tone="live" /> : null}
             <Badge label={t('voice.roomDetailsScreen.listening', { formatted: formatCount(room.listenerCount) })} icon="headset-outline" />
           </View>
         </GradientCover>

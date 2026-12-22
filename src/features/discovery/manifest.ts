@@ -3,7 +3,7 @@ import type { ModuleManifest } from '@/core/modules';
 export const manifest: ModuleManifest = {
   id: 'discovery',
   name: 'Discovery',
-  description: 'Explore tab: browse categories and trending topics across modules.',
+  description: 'Explore tab: venues and one search across modules.',
   version: '0.1.0',
   category: 'platform',
   status: 'preview',

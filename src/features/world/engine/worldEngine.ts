@@ -344,7 +344,7 @@ export class WorldEngine {
 
   getRenderState(): RenderState {
     const t = this.now();
-    const self: RenderPlayer = { ...this.local, animation: this.anim.resolve(this.local.movement, t), info: this.selfInfo, isSelf: true };
+    const self: RenderPlayer = { ...this.local, animation: this.anim.resolve(this.local.movement, t), info: this.selfInfo, isSelf: true, reaction: this.anim.reaction(t) };
     return {
       self,
       others: this.players.render(t),

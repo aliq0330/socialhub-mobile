@@ -22,4 +22,5 @@ export const accountKeys = {
   profileByUsername: (username: string) => ['account', 'profile-by-username', username] as const,
   settings: (userId: string) => ['account', 'settings', userId] as const,
   privacy: (userId: string) => ['account', 'privacy', userId] as const,
+  stats: (userId: string) => ['account', 'stats', userId] as const,
 };

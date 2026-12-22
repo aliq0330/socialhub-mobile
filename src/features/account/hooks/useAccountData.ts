@@ -19,6 +19,16 @@ export function useMyProfile() {
   });
 }
 
+/** The numbers on a profile page; refreshed every half minute because "where they are now" changes. */
+export function useProfileStats(userId: string | null) {
+  return useQuery({
+    queryKey: accountKeys.stats(userId ?? 'none'),
+    queryFn: () => unwrap(accountServices.profiles.stats(userId ?? '')),
+    enabled: userId !== null && userId !== '',
+    refetchInterval: 30_000,
+  });
+}
+
 /** Another user's profile. Resolves to `null` when it does not exist or is private to you. */
 export function useProfileByUsername(username: string) {
   const normalized = normalizeUsername(username);

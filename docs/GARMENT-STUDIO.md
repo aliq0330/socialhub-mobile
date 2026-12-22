@@ -44,7 +44,7 @@ sideways (owner's request, 2026-12-17).
    - checks the files against the body: one mesh, one skin, the body's 52 joints and node names, its inverse bind matrices, the
      attributes, ≤ 12,000 triangles, GLB ≤ 600 KB, a body mask for that body, two square power-of-two JPEGs < 300 KB;
    - refuses an id that is already registered unless `--replace`;
-   - refuses when `assets/avatars` would pass **44 MB** (RULES M.3; 42.3 MB now, each garment adds 0.3–0.8 MB);
+   - refuses when `assets/avatars` would pass **46 MB** (RULES M.3; 44.3 MB now, each garment adds 0.3–0.8 MB);
    - writes `assets/avatars/clothes/<id>.glb`, `<id>_base.jpg`, `<id>_normal.jpg`;
    - registers the garment in `CLOTH_IDS`, `CLOTHES`, `CLOTH_FILES`, `avatarCreator.cloth.<id>` (tr, en) and `assets/avatars/THIRD_PARTY.md`.
 4. `npx tsc --noEmit`, `npm test` (the avatar tests check every garment file), renders on the body for the owner (RULES M.5), PR.
@@ -186,4 +186,4 @@ top with thick edges (under 12,000 triangles at any budget, nothing inside the b
   is a simple roll of one measured thickness for the whole garment (a neck rib and a hem get the same), and at a budget near
   12,000 it has fewer rows or none.
 - The send flow (assets + db) was checked with a stand-in runtime in Chromium, not on the live page.
-- `assets/avatars` has a 44 MB limit (8.5 MB until 2026-12-22; 42.3 MB used with the 80 free pieces and the costumes): more garments need the owner's decision (smaller pictures, a higher limit, or fewer garments).
+- `assets/avatars` has a 46 MB limit (8.5 MB until 2026-12-22; 44.3 MB used with the 80 free pieces and the costumes): more garments need the owner's decision (smaller pictures, a higher limit, or fewer garments).

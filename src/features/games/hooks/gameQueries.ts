@@ -5,7 +5,7 @@ import { useCurrentUserId } from '@/features/account/public';
 
 import type { RacingBoardKey, RacingPeriod } from '../games/racing/room';
 import type { SubwayMode, SubwayPeriod } from '../games/subway/room';
-import type { LeaderboardPeriod, LeaderboardScope } from '../engine/types';
+import type { HistoryEntry, LeaderboardPeriod, LeaderboardScope } from '../engine/types';
 import { gamesService } from '../services';
 
 export const gameKeys = {
@@ -17,6 +17,9 @@ export const gameKeys = {
   friends: () => [...gameKeys.all, 'friends-playing'] as const,
   leaderboard: (gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope) => [...gameKeys.all, 'leaderboard', gameId, period, scope] as const,
   history: () => [...gameKeys.all, 'history'] as const,
+  result: (sessionId: string) => [...gameKeys.all, 'result', sessionId] as const,
+  matchWait: () => [...gameKeys.all, 'match-wait'] as const,
+  chat: (roomId: string) => [...gameKeys.all, 'chat', roomId] as const,
   reward: (sessionId: string) => [...gameKeys.all, 'reward', sessionId] as const,
   subwayBoard: (mode: SubwayMode, period: SubwayPeriod) => [...gameKeys.all, 'subway-board', mode, period] as const,
   racingBoard: (key: RacingBoardKey, period: RacingPeriod) => [...gameKeys.all, 'racing-board', key.track, key.laps, key.mode, period] as const,
@@ -91,6 +94,33 @@ export function useGameHistory() {
 export function useGameReward(sessionId: string | null | undefined) {
   const enabled = useSignedIn() && !!sessionId;
   return useQuery({ queryKey: gameKeys.reward(sessionId ?? ''), queryFn: async () => unwrap(await gamesService.myReward(sessionId!)), enabled, staleTime: Infinity });
+}
+
+/** One finished game opened from my history: the row the list put aside, or the same row on the first page of the history. */
+export function useHistoryEntry(sessionId: string) {
+  const client = useQueryClient();
+  const history = useGameHistory();
+  const entry = client.getQueryData<HistoryEntry>(gameKeys.result(sessionId)) ?? history.data?.find((h) => h.sessionId === sessionId) ?? null;
+  return { entry, isPending: !entry && history.isPending, error: history.error };
+}
+
+export function useKeepHistoryEntry() {
+  const client = useQueryClient();
+  return (entry: HistoryEntry) => client.setQueryData(gameKeys.result(entry.sessionId), entry);
+}
+
+export function useMatchWait() {
+  const enabled = useSignedIn();
+  return useQuery({ queryKey: gameKeys.matchWait(), queryFn: async () => unwrap(await gamesService.matchWait()), enabled, staleTime: 60_000, retry: false });
+}
+
+/**
+ * The room's chat while its sheet is open. The server sends no text over realtime, so the list is read again every few seconds
+ * (the whole list: at most 100 short lines).
+ */
+export function useRoomChat(roomId: string, open: boolean) {
+  const enabled = useSignedIn() && open;
+  return useQuery({ queryKey: gameKeys.chat(roomId), queryFn: async () => unwrap(await gamesService.roomChat(roomId, 0)), enabled, refetchInterval: 3000 });
 }
 
 /** Runs one service call (throws its message on failure) and refreshes the game lists afterwards. */

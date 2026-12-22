@@ -13,16 +13,11 @@ interface CardProps {
   accessibilityLabel?: string;
 }
 
-/**
- * Card: radius 20, hairline border, soft shadow. The shadow lives on an outer view and the
- * clipping on an inner one (iOS drops a shadow when the same view clips its children).
- */
+/** Card: radius 24, a flat surface (no border, no shadow). */
 const createStyles = (t: Theme) => ({
-  shadow: { borderRadius: t.radius.xl, backgroundColor: t.colors.surface, ...t.shadow.card },
+  shadow: { borderRadius: t.radius.xl, backgroundColor: t.colors.surface },
   clip: {
     borderRadius: t.radius.xl,
-    borderWidth: 1,
-    borderColor: t.colors.border,
     overflow: 'hidden' as const,
     flexGrow: 1,
   },

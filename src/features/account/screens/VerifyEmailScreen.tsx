@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 
-import { Button, Notice, Text } from '@/shared/components';
+import { Button, EmptyState, Notice } from '@/shared/components';
 
 import { AuthLayout } from '../components/AuthLayout';
 import { useCooldown } from '../hooks/useCooldown';
@@ -32,12 +33,16 @@ export function VerifyEmailScreen() {
   };
 
   return (
-    <AuthLayout title={t('common.shared.checkEmail')} subtitle={address ? t('auth.verifyEmailScreen.weSentVerificationLink', { address }) : t('auth.verifyEmailScreen.weSentVerificationLink2')}>
-      <Notice
-        tone="info"
-        message={t('auth.verifyEmailScreen.openLinkDeviceSocialHubOpens')}
-      />
+    <AuthLayout backTo="/sign-up" gap={12}>
+      <View style={{ paddingTop: 52 }}>
+        <EmptyState
+          icon="mail"
+          title={t('auth.verifyEmailScreen.checkTitle')}
+          description={address ? t('auth.verifyEmailScreen.weSentVerificationLink', { address }) : t('auth.verifyEmailScreen.weSentVerificationLink2')}
+        />
+      </View>
       {message ? <Notice tone={message.tone} message={message.text} /> : null}
+      <Button label={t('auth.verifyEmailScreen.iAlreadyVerifiedSign')} fullWidth onPress={() => router.replace('/login')} />
       <Button
         label={cooldown.active ? t('auth.verifyEmailScreen.resendS', { remaining: cooldown.remaining }) : t('auth.verifyEmailScreen.resendVerificationEmail')}
         variant="secondary"
@@ -46,9 +51,7 @@ export function VerifyEmailScreen() {
         disabled={!address || cooldown.active}
         onPress={() => void resend()}
       />
-      <Button label={t('auth.verifyEmailScreen.iAlreadyVerifiedSign')} fullWidth onPress={() => router.replace('/login')} />
-      <Text variant="caption" tone="muted">
-        {t('auth.verifyEmailScreen.wrongAddressGoBackCreate')}</Text>
+      <Button label={t('auth.verifyEmailScreen.useAnotherEmail')} variant="ghost" compact fullWidth onPress={() => router.replace('/sign-up')} />
     </AuthLayout>
   );
 }

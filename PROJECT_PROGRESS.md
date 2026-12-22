@@ -62,6 +62,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Avatar oluşturma ekranı (2026-12-22, bölüm 10ch tasarım, 10ci uygulama):** tuval tasarımı uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Okey 3D masa (2026-12-21, bölüm 10ca):** v1 uygulamada (PR #125, #126, #127 birleşti), varsayılan 3D, masa menüsünden 2D'ye geçilir; sandalye yok; 2D -> 3D geçiş animasyonu, taş hareketleri (3D-3), rakip perlerine yakından bakma, kahvehane arka planı ve masanın üstünde açılan skor tablosu eklendi. Telefonda denenmedi. Açık: telefonda deneme, işlek nabzı / çekme yeri yanıp sönmesi, avatarlar (RULES M; sahibin açık isteği gerekir).
 - **Uygulama geneli yeniden tasarım (2026-12-17, bölüm 10bj + 10bk):** mockup'a göre tüm ekranlar ve paylaşılan bileşenler yazıldı (`UI_ONLY`, masaüstü Chromium'da görüldü, **telefonda denenmedi**); dalda, PR açılmadı. Açık: telefon denemesi, mockup farkları listesi (10bk), demo kipinde görülemeyen ekranlar.
 - **YERİNE GEÇİLDİ (2026-12-16, bölüm 10bd): aşağıdaki stilize avatar sistemi (gövdeler, öğeler, kıyafetler, danslar) kaldırıldı; yalnız iki yeni Meshy modeli var.** Eski kayıt:
@@ -1170,20 +1171,143 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1557/1557**; `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (329 uyarı). **Görsel:** her parça ve 20 kombin beş klipte; ayrıca web sürümünde gerçek Karakter ekranında tıklanarak giydirildi (iki beden, eski kazaklar ve montla birlikte), konsolda hata yok.
 - **Doğrulanmadı:** telefon / Expo Go (sıkıştırılmış ağlar ve kesme resimleri dahil), kalabalık odada kare hızı, ilk güncellemenin indirme süresi, "CC BY" yazıp sürüm belirtmeyen dosyaların sürümü. **Bilinen sınırlar:** etek otururken bacakla gerilir, uzun saç sallanmaz, kısa kolda kol çok açılınca koltuk altında ince ten izi görülebilir.
 
-## 10cd. Temalı kostümler: 9 erkek, 10 kadın (2026-12-22, dal `claude/gracious-archimedes-ek3p6s`, sahibin isteği: "Kesinlikle hiçbir kredi harcamadan ücretsiz olanlardan ortaçağ temalı şövalye temalı kral temalı yada farklı temalara ait kadın ve erkek kostümleri buna uygun saç veya başlık yada miğfer bul ve bunları da yapmaya başla")
-- **Durum:** `UI_ONLY`. 19 kostüm (43 yeni parça) Karakter ekranının Kıyafet sekmesinde tek dokunuşla giyiliyor. PR açılmadı; sahibin görsel onayı bekleniyor. **Harcanan Meshy kredisi: 0.**
+## 10cd. Ana sayfa: 6 yeni düzen ve 8 tema, tasarım tuvali (2026-12-21, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Ana sayfa için daha farklı tasarımlar göster tuvale ayrıca farklı temalar göster")
+- **Durum:** tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). Tuval: claude.ai'da özel tasarım tuvali "SocialHub ana sayfa: yeni tasarımlar ve temalar" (https://claude.ai/artifact/1XwsKLaqPFQ7dAf1yghevU, yalnız sahibine açık).
+- **Düzenler:** A Sahne (tam ekran mekân ve avatarlar), B Harita (mekânlar haritada), C Akış (hikâye sırası + gönderiler), D Kutular (bento), E Bu akşam (ajanda), F Kendi karakterin (lobi). **Temalar** (aynı düzen): Grafit (şimdiki), Kum, Gece Neon, Gün Batımı, Okyanus, Orman, Şeker, Siyah Beyaz.
+- **Not:** isim, sayı ve etkinlikler örnek veridir; harita, hikâye sırası, günlük ödül gibi öğelerin uygulamada karşılığı yoktur. Yeni temalar ya da düzenler RULES.md C.10'a göre önce paylaşılan bileşen/belirteçlere eklenir.
+- **Doğrulanmadı:** tuval tarayıcıda görülerek kontrol edilmedi (yalnız kaynaktan yerleşim hesabı; tema metin karşıtlığı betikle 4,5:1 üstü ölçüldü); telefonda görülmedi; `tsc`/`npm test` çalıştırılmadı (kod değişmedi).
+- **Sonraki adım:** sahibin düzen ve tema seçimi.
+
+## 10ce. Baştan tasarım: "Canlı" ve "Stüdyo" yönleri, tasarım tuvali (2026-12-21, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Daha modern yapsana hiçbirini beğenmedim ana sayfayı falan hepsini baştan farklı tuvale yap")
+- **10cd reddedildi:** sahibi o düzen ve temaların hiçbirini beğenmedi (kayıt silinmedi, geçerli değil).
+- **Durum:** yeni tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). "SocialHub baştan tasarım: Canlı ve Stüdyo" (https://claude.ai/artifact/5uH2vVmirEXM249i8xoAsW, yalnız sahibine açık).
+- **İçerik:** Canlı (koyu, tam ekran mekân görüntüsü, limon yeşili vurgu): Ana sayfa, Keşfet, Mesajlar, Profil. Stüdyo (açık, beyaz, 3D maket odalar, mavi vurgu): Ana sayfa, Mekân, Mesajlar, Profil.
+- **Görseller:** uygulamanın `buildScene` / mekân dekoru / avatar + giysi dosyaları masaüstünde başsız Chromium ile çizildi (betik yalnız oturumun geçici klasöründe, depoda değil). Uygulanırsa bu resimlerin `assets/`'e konması ya da canlı 3D çizilmesi ayrıca kararlaştırılır (paket boyutu / performans). Avatarlar saçsız: depoda saç giysisi yok.
+- **Doğrulanmadı:** tuval ekranları görülerek kontrol edilmedi (kaynaktan yerleşim hesabı); telefonda görülmedi; `tsc`/`npm test` çalıştırılmadı (kod değişmedi).
+- **Sonraki adım:** sahibin yön seçimi.
+
+## 10cf. "Canlı" yönü: bütün sayfalar, koyu ve açık tema, tasarım tuvali (2026-12-21, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Yön 1 i açık ve koyu temasının bütün sayfalar için detaylı göster")
+- **Yön seçimi:** sahibi 10ce'deki Yön 1'i ("Canlı") seçip bütün sayfalarda görmek istedi.
+- **Durum:** tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). "SocialHub Canlı: bütün sayfalar (koyu + açık)" (https://claude.ai/artifact/FT9FBa5kVfABaLrpK898Rw, yalnız sahibine açık).
+- **İçerik:** 91 ekran, her biri koyu ve açık (182). Tuval sekmeleri: Giriş, Ana sayfa ve Keşfet, Dünya (3D oda içi dahil), Etkinlik, Mesaj ve Arkadaş, Topluluk, Oyun, Profil ve Ayarlar, Ödül, Güvenlik, Yönetim. Yazı Sora, vurgu limon yeşili (açık temada yazı ve seçim çerçevesi koyu yeşil).
+- **Kapsam dışı:** Subway, Racing, Nightfall ve okey masasının oyun içi (3D/HUD) görünümleri çizilmedi; yalnız menü sayfaları var. Racing/Nightfall pist, araç ve teçhizat adları örnektir.
+- **Tasarımda olup uygulamada karşılığı doğrulanmayanlar:** isim, sayı ve içerikler örnek veridir; bazı öğeler (ör. ana sayfanın tam ekran mekân akışı, "Yanına git", etiket takibi) uygulamada olmayabilir. Uygulanırken her ekran gerçek özelliklerle karşılaştırılmalı; yeni renk ve yazı tipi önce tema belirteçlerine girer (RULES.md C.10).
+- **Görseller:** mekân ve avatar resimleri uygulamanın kendi 3D kodu ve dosyalarıyla masaüstünde çizildi (betik yalnız oturumun geçici klasöründe). Avatarlar saçsız ve alt giysisiz: depoda saç, alt ve ayakkabı giysisi yok.
+- **Kontrol:** 182 ekran yerelde Chromium ile çizilip gözle bakıldı (taşma ve üst üste binme düzeltildi); bu, tuvalin kendi görüntüleyicisinde ya da telefonda bakmak değildir. `tsc`/`npm test` çalıştırılmadı (kod değişmedi).
+- **Sonraki adım:** sahibin onayı ve hangi sayfadan uygulamaya başlanacağı.
+
+## 10cg. "Canlı" tasarımı uygulamaya geçirildi: 91 ekran, koyu + açık (2026-12-22, dal `claude/tender-galileo-3h6y96`, sahibin isteği: "Tamam hepsini birebir koda uygula ... en sonunda da merge et")
+- **Uygulanan:** yeni renk belirteçleri, Sora yazı tipi, ortak bileşenler, yüzen sekme çubuğu; giriş, ana sayfa ve keşfet, dünya ve 3D oda düzeni, etkinlik, mesaj ve arkadaş, topluluk, oyun, profil/ayarlar/avatar, ödül, güvenlik ve yönetim ekranları (`docs/design/canli/CHECKLIST.md`). RULES.md C.10, `docs/design/DESIGN_SYSTEM.md` ve `docs/LIQUID-GLASS.md` güncellendi (düğmeler artık düz).
+- **Yeni sunucu özellikleri** (`20261225000000_canli_design.sql`, geri alma ve `local_canli.py`): etkinlik hatırlatmaları, gizlilik alanları, profil istatistikleri ve şehir, cüzdan geçmişinde alıcı adı, hediye kabulü, süreli sessize alma (`user_mutes.expires_at`), yalnız görme + not yetkili **Destek** ekip rolü, yönetim ekranları için ek alanlar ve `admin_list_reward_configs`.
+- **Bilinçli farklar:** `docs/design/canli/CHECKLIST.md`. Özellikle: gizlilik metni yeni yazıldı (sahibin okuması gerekiyor), "Okey sırası sende" bildirimi yok.
+- **Kontrol:** web derlemesi örnek sunucu verisiyle Chromium'da ekran ekran tasarımla yan yana bakıldı: 91 ekranın 90'ı koyu ve açık (yeni şifre ekranı kurtarma oturumu istediği için yakalanamadı). `tsc` temiz; `npm test` 1578/1578; lint 0 hata; `local_canli.py` 171/171; `check-migrations` geçti. PR #134 (`main`'deki 80 kıyafet/saç, #132, birleştirildi). **Telefonda (Expo Go) denenmedi**; iOS 26+ yerel cam, 3D oda performansı ve klavye davranışı doğrulanmadı.
+
+## 10ch. Avatar oluşturma ekranı: premium tasarım örneği (2026-12-22, dal `claude/keen-maxwell-dan6ov`, sahibin isteği: "Avatar oluşturma ekranı için premium bir tasarım oluştur ve tuvalde göster modern olsun")
+- **Durum:** `REVIEW`; yalnız tasarım (claude.ai'da özel tuval, "Avatar oluşturma ekranı"). **Uygulama kodu değişmedi**; `tsc`/`npm test` bu yüzden çalıştırılmadı. Uygulamaya geçiş sahibin onayını bekliyor.
+- **Tuvalde (9 pano):** canlı prototip (uygulamanın kendi `createRigFor` motoru ve `assets/avatars` dosyalarıyla gerçek 3D: döndürme, yüz, kıyafet, kanat, 13 hareket, geri al, tam görünüm, kaydet), koyu temada Karakter / Yüz / Kıyafet / Hareket / Kaydedildi, açık temada Karakter / Yüz / Kıyafet.
+- **Tasarım kararları (öneri):** tam ekran sahne; avatarın arkasında karakter adı büyük harflerle; beş görünüm çipi ve +/- yerine döndürme cetveli; bölümler altta yüzen çubukta; yüzde aynı anda tek ayar (halkalar + cetvel); kıyafetler yalnız giysiyi, hareketler pozu gösteren kartlarla; kaydedince kutlama anı. Renkler `colors.ts`'ten.
+- **Uygulanırsa gerekenler:** isim yazısı için yeni yazı tipi (tasarımda Anton; lisansı kaydedilerek `expo-font` ile), saydam 3D görünüm (GLView arka planı), kısa ayar adları ve yeni metinler için tr + en i18n anahtarları, kıyafet/hareket küçük resimleri, geri alma geçmişi. "Yok" seçeneği tasarımda yalnız kanatta var; uygulamadaki üst için "Yok" ve ilk kurulumun (`required`) yükleniyor/hata durumları çizilmedi.
+- **Doğrulandı:** masaüstü Chromium'da (yazılımsal WebGL) panolar görüntülendi, prototipte sekmeler, sürükleme, göz ayarı ve rengi, kıyafet, kanat, tam görünüm, kaydet ve erkeğe geçiş denendi. **Doğrulanmadı:** iPhone'da tuval ve kare hızı; hareket listesinden seçim ve "Geri al" ayrıca denenmedi.
+
+## 10ci. Avatar oluşturma ekranı: tuval tasarımı uygulamada (2026-12-22, dal `claude/keen-maxwell-dan6ov`, sahibin isteği: "Tuvaldeki tasarımı birebir uygulamaya geçir ... kıyafetlerin görüntülerini al hepsinin ... sonra merge et")
+- **Uygulanan:** `/avatar/creator` baştan yazıldı: tam ekran 3D sahne, avatarın arkasında Anton ile büyük ad, döndürme cetveli, dört bölümlü yüzen çubuk (Karakter / Yüz / Kıyafet / Hareket), halkalı ve cetvelli yüz ayarı, resimli kıyafet / kanat / hareket kartları, geri al (30 adım), tam görünüm, kaydettikten sonra "hazır" anı. Koyu ve açık tema, tr + en. SQL gerekmedi.
+- **Kıyafet görüntüleri:** 112 resim (83 kıyafet ve saç, kanat, 2 büst, 13 hareket x 2 beden; 1,5 MB), uygulamanın kendi modellerinden `tools/avatars/pictures/make.mjs` ile; eksik ya da fazla resim testte hata verir. `assets/avatars` 28,4 MiB (sınır 30 MB değişmedi).
+- **Tuvalden bilinçli farklar:** kıyafette Üst ve Kanat'a ek olarak Alt / Ayakkabı / Saç da var ve hepsinde "Yok" var; dokuzuncu göz rengi (kızıl kahve) korundu; ilk kez açan kişi tuvaldeki mont / kazakla birlikte pantolon ve ayakkabı da giyer; ilk kurulum, yükleniyor ve hata durumları tuvalin diliyle eklendi. Göz rengi değerleri tuvaldeki tonlara çekildi (yalnız renk değerleri; kayıtlı kimlikler aynı).
+- **Kural:** bu ekran kendi `colors.creator` renklerini ve parçalarını kullanan tek istisna (RULES.md C.10); yeni kıyafette resim aracı çalıştırılır (RULES.md M.5).
+- **Kontrol:** web derlemesinde (masaüstü Chromium, yazılımsal WebGL, demo modu) 8 pano 390x844'te tuvalle yan yana karşılaştırıldı; ayrıca 375x667, 440x956, 1280x800, İngilizce, ilk kurulum, yükleme hatası, geri al, sürükleme, bedeni değiştirme, kaydet ve profile geçiş denendi. `tsc` temiz; `npm test` 1592/1592; lint 0 hata; `studio:check` ve `check-migrations` geçti.
+- **Doğrulanmadı:** telefon (Expo Go): saydam 3D görünümün arkasındaki ad, kare hızı, klavye, iki parmakla yakınlaştırma; canlı hesapla kayıt. Etiket: `UI_ONLY`, `DEVICE_TESTED` değil.
+
+## 10cj. Yeni yüzler: her bedene 4 yeni yüz (2026-12-22, dal `claude/charming-cori-ohe2kl`, sahibin isteği: "sadece yüz ... erkek için 4/5 farklı yüz kadın içinde ... bedenleri aynı olsa"; onay: "Evet kusursuz bir şekilde yap herhangi bir hata olmasın sonra merge et")
+- **Durum:** `UI_ONLY` (3B ve seçim ekranı, web derlemesinde demo modunda denendi), kayıt `avatars.creator_config` içindeki yeni `faceId` alanıyla (veritabanı göçü yok). Telefonda görülmedi.
+- **Ne var:** Avatar ekranı > Yüz > "Yüz seçimi" (ilk sekme, resimli kartlar; bölüm 10ci'nin tasarım parçalarıyla): orijinal + 4 yüz. Erkek: Sıcak, Keskin, Sakallı, İnce; kadın: Zarif, Şirin, Güçlü, Yuvarlak. Beden, boy, kafatası, kulak, boyun, saçlar, kıyafetler ve hareketler aynı. 16 kaydırıcı ile göz/kaş/dudak renkleri her yüzde çalışır. Beden değişince o bedenin bu ziyaretteki yüzü geri gelir, kaydırıcılar kalır; geri al yüz seçimini de geri alır.
+- **Yöntem:** yüz, kafanın ön kısmının sık örgülü parçası; kenarı bedenin kendi köşelerinde (test: her kenar, her şekil ve ağız kaydırıcısı). Araç: `tools/avatars/faces/` (README). Yüklenemeyen yüz modelinde orijinal yüz kalır. Kayıt sürümü 6 -> 7.
+- **Denerken bulunup düzeltilen iki kusur:** yeni yüzlerde dudak kabartması gerçek olduğundan ağız kaydırıcıları yalnız boyayı oynatınca ruj kabartmadan ayrılıyordu (artık kabartma da birlikte hareket eder); açık renkli gözde seçilen renk irisin bir bölümünde kalıyordu (artık bütün irisi kaplar).
+- **Boyut:** 8 yüz 1,56 MB + 10 kart resmi 0,1 MB. **`assets/avatars` artık 30 MB sınırının hemen altında (yaklaşık 17 KB boş):** #136 ile birleşince sınır aşıldığı için yüz dosyaları küçültüldü (8 bit normaller, kullanılmayan kemik dönüşümleri çıkarıldı); sıradaki yeni parça için sahibin sınırı yükseltmesi ya da bir şeyin çıkarılması gerekir. Yüz modeli takılı bir avatar yaklaşık 6-7 bin üçgen fazla çizer.
+- **Meshy:** deneme 48 + üretim 168 = **216 kredi**, bakiye 440. Görev kimlikleri `assets/avatars/THIRD_PARTY.md`. Anahtar ortamın gizli bilgilerinde, değeri görülmez.
+- **Görsel kontrol (masaüstü Chromium, yazılım WebGL, uygulamanın web derlemesi, 390x844, demo):** 8 yüz; bütün kaydırıcılar iki uçta; ağız uçları; renkler; 20 saç (her biri bir yüzle); seçme, kaydetme, yeniden açma, beden değiştirme; oturma klibi; Gece Kulübü odası (yalnız geçici derlemede varsayılan karaktere yüz verilerek). #136 birleştikten sonra yeni ekranda yeniden: kartlar, geri al, beden değiştirip dönme, ağız ayarı, 375x667, İngilizce, açık tema. Konsol hatası yok.
+- **Test:** `npx tsc --noEmit` temiz; `npm test` 1638/1638 (46'sı yeni yüz testleri); `npm run i18n:check` 63/63; `npm run lint` 0 hata; `npm run studio:check` 31/31; migration denetimi geçti.
+- **Doğrulanmadı / açık:** telefon (Expo Go) ve kalabalık odada kare hızı; canlı hesapla kaydetme; listelerdeki küçük yuvarlak resimler hâlâ bedenin genel yüzünü gösterir (saç ve renklerde de böyleydi).
+
+## 10ck. 3D oda ifade çarkı (PUBG Mobile tarzı): tasarım tuvali (2026-12-21, dal `claude/friendly-maxwell-7flywk`, sahibin isteği: "3d odalarda emoji secim ekranlarını pubg mobiledaki gibi yapmak mümkün mü bunun için tuvalde ornek göster ... 3 d odalarda ekranlar nasıl görünmeli örnekler göster ve bu görseldeki gibi de yap göster")
+- **Durum:** tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). Tuval: "3D oda ifade çarkı ve ekranları" (https://claude.ai/artifact/QXPK3AmjUJoKHiHQh4Ge1A, yalnız sahibine açık).
+- **Panolar:** denenebilir prototip (basılı tut → kaydır → bırak ya da dokunup seç; Emoji / Hareket sekmeleri); sahibin gönderdiği görseldeki 8 dilimli çark; dikey oda ekranları (boşta, Hareket çarkı, emoji gönderildi, sohbet, kişiler); yatay seçenek (boşta, çark açık).
+- **Araştırma (yalnız üçüncü taraf kaynaklar):** PUBG Mobile'da maçta gülen yüz simgesine dokununca ifade menüsü açılıyor; konsolda basılı tut → yönlendir → bırak. Telefonda sürükle-bırak olduğu **doğrulanamadı**; o hareket bizim önerimiz.
+- **Uygulanırsa gerekenler (sahibin onayı bekleniyor):**
+  - İfade düğmesi üstteki ikinci sıradan sağ alta taşınır: onaylı düzen "H" (RULES.md C.9) değişir, kural da güncellenir.
+  - **Emoji sekmesi yeni özellik:** baş üstü balon uygulamada yok (bugün 9 hareket var; yalnız kalp ve konfeti parçacık gösteriyor). Yeni ifade kimlikleri, 3D görünümde balon ve yürürken iptal olmama gerekir. Veritabanı değişikliği gerekmediği koddan beklenir, **doğrulanmadı**.
+  - Hareket sekmesinde 8 dilim: bugünkü `heart` Emoji sekmesindeki "Kalp"e devredilir, diğer 8 hareket kalır.
+  - Sürükleme `react-native-gesture-handler` ile (C.7); çark açıkken joystick çalışmalı.
+  - Sohbet sayfasındaki hızlı emoji sırası tuval önerisidir. Yatay ekran ayrı karar: uygulama dikey (`app.json`).
+- **Doğrulandı:** panoların yerel Chromium önizlemesi (sekmeler joystick'e biniyordu, düzeltildi); prototipin seçim mantığı Node'da (8 dilime sürükleme, kısa dokunuş, ortaya bırakıp vazgeçme). **Doğrulanmadı:** tuvalin Play modunda gerçek dokunmayla deneme, telefonda görünüm; `tsc`/`npm test` çalıştırılmadı (kod değişmedi). Oda arka planı ekran görüntüsü değil, çizimdir; kişi ve mesajlar örnektir.
+- **Düğme yerleşimi alternatifleri (2026-12-21, sahibin isteği: "Çark çok iyi ancak ekrandaki buton yerleşimleri nasıl olmalı peki alternatifler sun"):** çark onaylandı ("çok iyi"). Aynı tuvale beş denenebilir pano eklendi: Şimdiki (çark eklenmiş), A "Başparmak yayı" (önerilen), B "Sağ sütun", C "Sohbet önde", D "Sade". **Yerleşim seçimi bekleniyor**; kod değişmedi. A-D, RULES.md C.9'daki onaylı "H" düzenini değiştirir. Panolar yerel Chromium önizlemesiyle bakıldı; telefonda denenmedi.
+- **Dikey + yatay son hal (2026-12-21, sahibin isteği: "Odaları yatay yapsak peki isteyen yatay moda geçse ... sadece tek emoji varsa görünsün yazı yazdıysa mesaj iconu görünsün ... çok iyi konumlanmalı butonlar vs dikeyde de yatayda da"):** tuvale 8 denenebilir pano (A yerleşimi): dikey ve yatay; boşta, sohbet açık, klavye açık, çark açık; dön düğmesi iki yönü bağlar. **Sahibinin istediği kural:** baş üstünde yalnız tek emojilik mesaj görünür, başka her mesajda yalnız mesaj simgesi; yazının tamamı yalnız sohbette. **Onay bekleniyor; kod değişmedi.**
+  - Uygulama için notlar: mesajlar odada zaten gönderen kimliğiyle geliyor (`useRoomChat`), veritabanı değişikliği beklenmiyor (**doğrulanmadı**); baş üstü simge yeni; 3D görünümde dokunma `tagAt` yolundan (C.8); tek emoji testi için `\p{Extended_Pictographic}` ifadesinin Hermes'te çalıştığı **doğrulanmalı**; yatay için `expo-screen-orientation` (Okey ve Yarış kullanıyor), varsayılan dikey kalır.
+  - Doğrulandı: panolar yerel Chromium önizlemesinde; tek emoji kuralı ve 8 dilim Node'da. Telefonda, gerçek klavye ve çentikle **denenmedi** (güvenli alan payları tahmini).
+
+## 10cl. 3D oda ifade çarkı uygulandı (2026-12-22, dal `claude/friendly-maxwell-7flywk`, sahibin isteği ve birleştirme onayı: "Sadece emoji seçim çarkını merge et")
+- **Durum:** `UI_ONLY` (web derlemesinde, demo odasında denendi). Veritabanı göçü yok. **Telefonda görülmedi**; iki gerçek kullanıcıyla canlı denenmedi.
+- **Ne var:** odadaki ifade düğmesinin açtığı liste yerine 8 dilimli çark, iki sayfa. **Emoji** (yeni): Gülümse, Kahkaha, Beğen, Kalp, Güç, Üzgün, Alkış, Teşekkür; gönderenin baş üstünde 3 sn görünen resim, beden hareketini kesmez, yürürken silinmez. **Hareket:** El salla, Alkış, Dans, Selam ver, Ağla, El belde, Sevinç, Kutla. Kullanım: düğmeye dokun (çark açık kalır) ya da basılı tutup dilime kaydır ve bırak; ortaya dokunmak kapatır. Resimler uygulamaya özel çizimdir (`components/EmoteArt.tsx`), renkleri temada (`reactionArt`).
+- **Değişen:** `Büyü` ve ayrı `Kalp` hareketinin çarkta dilimi yok (ikisi de Kutla ile aynı beden hareketini oynatıyordu); eski sürümden gelirlerse yine oynar. Kalp artık Emoji sayfasında resimdir. Eski `EmoteMenu` silindi.
+- **Kapsam dışı (onay yok):** düğme yerleşimi (RULES.md C.9 "H" aynen duruyor), yatay mod, sohbet mesajının baş üstü simgesi (10ck).
+- **Eski sürüm:** bu güncellemeyi almamış bir uygulama yeni emoji kimliklerini yok sayar.
+- **Denerken bulunup düzeltilen kusur:** kaydırıp bırakınca düğmenin dokunuş olayı da çalışıp çarkı geri açıyordu.
+- **Kontrol (masaüstü Chromium, web derlemesi, 390x844, demo Gece Kulübü, fare ile):** açma, ortadan kapatma, düğmeden kaydır-bırak, dışarıda bırakıp vazgeçme, dilime dokunma, Hareket sayfasında kaydırma, baş üstü resmi; konsol hatası yok. İki oyuncu arasında resmin görünmesi bellek içi (loopback) testle.
+- **Test:** `npx tsc --noEmit` temiz; `npm test` 1644/1644; `npm run lint` 0 hata. Çeviri testinin "iki dilde aynı olan sözcükler" listesine `emoji` eklendi.
+- **Doğrulanmadı:** telefonda dokunma hissi, joystick tutarken çarkı kullanma, VoiceOver.
+
+## 10cm. Temalı kostümler: 9 erkek, 10 kadın (2026-12-22, dal `claude/gracious-archimedes-ek3p6s`, sahibin isteği: "Kesinlikle hiçbir kredi harcamadan ücretsiz olanlardan ortaçağ temalı şövalye temalı kral temalı yada farklı temalara ait kadın ve erkek kostümleri buna uygun saç veya başlık yada miğfer bul ve bunları da yapmaya başla")
+- **Durum:** `UI_ONLY`. 19 kostüm (43 yeni parça) avatar ekranının Kıyafet bölümünde ilk sekmede ("Kostüm"), resimli kartlarla, tek dokunuşla giyiliyor. #136'nın yeni ekranına ve #137'nin yüzlerine `main` alınarak uyarlandı. PR açılmadı; sahibin görsel onayı bekleniyor. **Harcanan Meshy kredisi: 0.**
 - **Erkek:** şövalye, kara şövalye, kral, kraliyet muhafızı, viking, Spartalı, büyücü, keşiş, gölge ninja. **Kadın:** şövalye, kara şövalye, kraliçe, prenses, viking, Spartalı, cadı, tanrıça, elf prensesi, gölge ninja.
-- **Kod:** `engine/costumes.ts` (kostüm = kayıtlı parçaların listesi), `ClothDef.covers` + `putOn` (zırh, cübbe, uzun elbise tek parça; alt ya da ayakkabı seçilince çıkar), panelde "Kostüm" bölümü, iki dilde metin.
+- **Kod:** `engine/costumes.ts` (kostüm = kayıtlı parçaların listesi), `ClothDef.covers` + `putOn` (zırh, cübbe, uzun elbise tek parça; alt ya da ayakkabı seçilince çıkar), `ClothesPanel` içinde "Kostüm" sekmesi, 62 yeni kart resmi (`tools/avatars/pictures/make.mjs`), iki dilde metin.
 - **Lisans:** dosyasının içinde AGPL yazan yedi kaynak kullanılmadı (tapınakçı, Korint, boynuzlu miğfer, büyücü ve cadı şapkası, bir tunik, bir sandalet). Miğferler, şapkalar, kral tacı ve pelerinler projenin kendi modeli (`tools/free-clothes/headwear.py`, `costume.py`). Kalan her kaynak `THIRD_PARTY.md` tablosunda; CC BY sahipleri uygulamada anılıyor.
-- **Boyut:** 14,1 MB eklendi; `assets/avatars` 42,3 MB, sınır 30 → **44 MB**.
-- **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1561/1561**; `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (372 uyarı); **Görsel:** her kostüm dururken ve koşarken çizildi; web sürümünde gerçek Karakter ekranında 7 kostüm tıklanarak giydirildi, konsolda hata yok.
+- **Boyut:** yaklaşık 15 MB eklendi (kart resimleri dahil); `assets/avatars` 44,3 MB, sınır 30 → **46 MB**.
+- **Test (çalıştırıldı):** `npx tsc --noEmit` temiz; `npm test` **1648/1648** (`main` alındıktan sonra); `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (401 uyarı); **Görsel:** her kostüm dururken ve koşarken çizildi; web sürümünde yeni avatar ekranında 7 kostüm (biri yeni "Sakallı" yüzle) karttan giydirildi, zırh giyiliyken alt seçilince zırhın çıktığı görüldü, konsolda hata yok.
 - **Doğrulanmadı:** telefon / Expo Go, kalabalık odada kare hızı, ilk güncellemenin indirme süresi. **Bilinen sınırlar:** kumaş fiziği yok; tam koşuda topuk pelerinden ya da etek ucundan çıkabilir, derin oturuşta cübbe gerilir.
 
 ## 11. Son güncelleme
-- **Tarih:** 2026-12-22 (otuzuncu kayıt)
-- **Görev:** 19 temalı kostüm (bölüm 10cd); PR #132'nin birleşmesi kaydedildi.
-- **Önemli dosyalar:** `src/features/avatar/creator3d/{engine/costumes.ts,engine/clothes.ts,engine/config.ts,components/AvatarChoicePanel.tsx,__tests__/avatars.test.ts}`, `assets/avatars/clothes/*`, `tools/free-clothes/{costumes,costume,headwear,cmake,sets,register}.py`, `tools/garment-studio/src/import/registry.ts`, `RULES.md` M.3/M.5.
-- **Son durum:** `npx tsc --noEmit` temiz; `npm test` **1561/1561**; `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (372 uyarı); **telefonda denenmedi, PR açılmadı.**
+- **Tarih:** 2026-12-22 (otuz yedinci kayıt)
+- **Görev:** 19 temalı kostüm (bölüm 10cm); PR #132'nin birleşmesi kaydedildi.
+- **Önemli dosyalar:** `src/features/avatar/creator3d/{engine/costumes.ts,engine/clothes.ts,engine/config.ts,components/ClothesPanel.tsx,screens/AvatarCreatorScreen.tsx,pictures.ts,__tests__/avatars.test.ts}`, `assets/avatars/clothes/*`, `tools/free-clothes/{costumes,costume,headwear,cmake,sets,register}.py`, `tools/garment-studio/src/import/registry.ts`, `RULES.md` M.3/M.5.
+- **Son durum:** `npx tsc --noEmit` temiz; `npm test` **1648/1648** (`main` alındıktan sonra); `npm run studio:check` 31/31; `npm run i18n:check` 63/63; `npm run lint` 0 hata (401 uyarı); **telefonda denenmedi, PR açılmadı.**
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (otuz altıncı kayıt)
+- **Görev:** 3D odalarda ifade çarkının uygulanması ve birleştirilmesi (bölüm 10cl).
+- **Son durum:** uygulandı, PR #139 açıldı (sahibin birleştirme onayı var). Telefonda görülmedi.
+- **Açık:** sahibin Expo Go'da çarkı denemesi; yerleşim, yatay mod ve sohbet simgesi için karar (10ck).
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (otuz beşinci kayıt)
+- **Görev:** Her bedene 4 yeni yüz modeli (bölüm 10cj).
+- **Son durum:** PR #137 `main`'e birleştirildi (`81504d8`).
+- **Açık:** sahibin Expo Go'da bakması; kalabalık odada kare hızı ölçülmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (otuz dördüncü kayıt)
+- **Görev:** Avatar oluşturma ekranının tuval tasarımının uygulanması (bölüm 10ci).
+- **Son durum:** uygulandı, PR açılıyor (sahibin birleştirme onayı var). Telefonda görülmedi. Önceki kayıt: "Canlı" tasarımı PR #134 ile birleştirildi (bölüm 10cg).
+- **Açık:** sahibin avatar ekranına ve "Canlı" tasarımına Expo Go'da bakması; gizlilik metnini okuması.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-22 (otuz üçüncü kayıt)
+- **Görev:** "Canlı" tasarımının bütün ekranlara koyu + açık uygulanması (bölüm 10cg).
+- **Son durum:** PR #134 `main`'e birleştirildi (`1fcd80a`, 2026-12-22). Deploy iş akışı başarılı: `20261225000000_canli_design.sql` üretime uygulandı ve EAS `preview` güncellemesi yayımlandı; Web iş akışı başarılı. Telefonda görülmedi.
+- **Açık:** sahibin Expo Go'da bakması; gizlilik metnini okuması.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-21 (otuz birinci kayıt)
+- **Görev:** "Canlı" yönünün bütün sayfaları, koyu + açık tasarım tuvali (bölüm 10cf); kod değişmedi.
+- **Son durum:** tuval hazır (182 ekran), sahibin onayı bekleniyor; uygulanmadı, telefonda görülmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-21 (otuzuncu kayıt)
+- **Görev:** Baştan tasarım tuvali, iki yön (bölüm 10ce); 10cd beğenilmedi; kod değişmedi.
+- **Son durum:** tuval hazır, sahibin seçimi bekleniyor; telefonda görülmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-21 (yirmi dokuzuncu kayıt)
+- **Görev:** Ana sayfa için 6 düzen ve 8 tema tasarım tuvali (bölüm 10cd); kod değişmedi.
+- **Son durum:** tuval hazır, sahibin seçimi bekleniyor; telefonda görülmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (yirmi dokuzuncu kayıt)

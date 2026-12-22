@@ -1,0 +1,92 @@
+// How one stored notification looks and where a tap on it leads. Pure, so it is tested without a screen.
+import { ROUTES } from '../../../core/config/routes.ts';
+import type { ChatNotification } from '../types/index.ts';
+
+/** Icon and tone of the square in front of a row; `accent` indexes `colors.accents`, `neutral` is the staff/safety grey. */
+export interface NotificationLook {
+  icon: 'mail' | 'people' | 'play' | 'heart' | 'chatbubble-outline' | 'pen' | 'calendar' | 'trophy' | 'gift' | 'shield' | 'notifications-outline';
+  accent: number | 'neutral';
+}
+
+const LOOKS: Record<string, NotificationLook> = {
+  venue_invite_received: { icon: 'mail', accent: 0 },
+  direct_message: { icon: 'mail', accent: 0 },
+  group_message: { icon: 'mail', accent: 0 },
+  mention: { icon: 'mail', accent: 0 },
+  friend_request_received: { icon: 'people', accent: 1 },
+  friend_request_accepted: { icon: 'people', accent: 1 },
+  group_invite: { icon: 'people', accent: 1 },
+  group_removed: { icon: 'people', accent: 1 },
+  muted_by_admin: { icon: 'people', accent: 1 },
+  community_join_request: { icon: 'people', accent: 1 },
+  community_request_approved: { icon: 'people', accent: 1 },
+  community_request_rejected: { icon: 'people', accent: 1 },
+  community_invite: { icon: 'people', accent: 1 },
+  community_announcement: { icon: 'people', accent: 1 },
+  game_invite: { icon: 'play', accent: 4 },
+  post_like: { icon: 'heart', accent: 2 },
+  comment_like: { icon: 'heart', accent: 2 },
+  post_comment: { icon: 'chatbubble-outline', accent: 2 },
+  comment_reply: { icon: 'chatbubble-outline', accent: 2 },
+  post_mention: { icon: 'pen', accent: 2 },
+  followed_tag_post: { icon: 'pen', accent: 2 },
+  event_starting_soon: { icon: 'calendar', accent: 3 },
+  event_invite_received: { icon: 'calendar', accent: 3 },
+  event_invite_accepted: { icon: 'calendar', accent: 3 },
+  event_request_received: { icon: 'calendar', accent: 3 },
+  event_request_accepted: { icon: 'calendar', accent: 3 },
+  event_waitlist_promoted: { icon: 'calendar', accent: 3 },
+  event_updated: { icon: 'calendar', accent: 3 },
+  event_cancelled: { icon: 'calendar', accent: 3 },
+  level_up: { icon: 'trophy', accent: 5 },
+  gift_received: { icon: 'gift', accent: 5 },
+  content_removed: { icon: 'shield', accent: 'neutral' },
+  account_restricted: { icon: 'shield', accent: 'neutral' },
+  restriction_lifted: { icon: 'shield', accent: 'neutral' },
+  report_update: { icon: 'shield', accent: 'neutral' },
+  appeal_decided: { icon: 'shield', accent: 'neutral' },
+};
+
+export function notificationLook(type: string): NotificationLook {
+  return LOOKS[type] ?? { icon: 'notifications-outline', accent: 'neutral' };
+}
+
+/** The screen a notification is about, or null when it is only news. */
+export function notificationRoute(n: Pick<ChatNotification, 'type' | 'params' | 'conversationId'>): string | null {
+  const id = (key: string) => {
+    const v = n.params[key];
+    return typeof v === 'string' && v !== '' ? v : null;
+  };
+  if (n.conversationId) return ROUTES.chat(n.conversationId);
+  switch (n.type) {
+    case 'game_invite':
+      return id('room_id') ? ROUTES.gameRoom(id('room_id')!) : null;
+    case 'venue_invite_received':
+      return id('room_id') ? ROUTES.worldJoin(id('room_id')!) : null;
+    case 'friend_request_received':
+    case 'friend_request_accepted':
+      return ROUTES.friends;
+    case 'level_up':
+      return ROUTES.rewards;
+    case 'gift_received':
+      return ROUTES.rewardsGifts;
+    case 'community_join_request':
+      return id('community_id') ? ROUTES.communityManage(id('community_id')!) : ROUTES.communities;
+    case 'community_invite':
+    case 'community_request_approved':
+    case 'community_request_rejected':
+    case 'muted_by_admin':
+      return id('community_id') ? ROUTES.community(id('community_id')!) : ROUTES.communities;
+    case 'account_restricted':
+    case 'content_removed':
+    case 'restriction_lifted':
+    case 'appeal_decided':
+      return ROUTES.safetyStatus;
+    case 'report_update':
+      return ROUTES.safetyReports;
+    default:
+      break;
+  }
+  if (n.type.startsWith('event_')) return id('event_id') ? ROUTES.event(id('event_id')!) : ROUTES.events;
+  return id('post_id') ? ROUTES.post(id('post_id')!) : null;
+}

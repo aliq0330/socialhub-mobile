@@ -4,7 +4,7 @@ import { translate } from '../../../../core/i18n/translate.ts';
 
 const CODES: readonly string[] = [
   'not_signed_in', 'not_found', 'room_closed', 'room_full', 'room_locked', 'banned', 'not_allowed', 'wrong_password', 'password_required',
-  'invalid_input', 'forbidden', 'not_in_room', 'session_replaced', 'removed', 'moved', 'timed_out', 'muted', 'rate_limited',
+  'invalid_input', 'forbidden', 'not_in_room', 'session_replaced', 'removed', 'moved', 'timed_out', 'muted', 'rate_limited', 'chat_off',
   // Backend codes the world screens also handle; surfaced under 'unknown' for the engine but with their own text.
   'too_many_rooms', 'capacity_below_members', 'event_full', 'event_not_live', 'too_early', 'too_many_events',
   // Phase 9 enforcement
@@ -30,6 +30,7 @@ const MESSAGES: Record<string, string> = {
   get timed_out() { return translate('multiplayer.errors.wereDisconnectedTooLong'); },
   get muted() { return translate('multiplayer.errors.mutedRoom'); },
   get rate_limited() { return translate('multiplayer.errors.slowDownLittle'); },
+  get chat_off() { return translate('multiplayer.errors.chatOff'); },
   get too_many_rooms() { return translate('multiplayer.errors.tooManyOpenRooms'); },
   get capacity_below_members() { return translate('multiplayer.errors.roomAlreadyMorePeopleThan'); },
   get event_full() { return translate('multiplayer.errors.eventFull'); },

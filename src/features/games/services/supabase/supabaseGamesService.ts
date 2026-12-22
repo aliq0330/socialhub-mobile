@@ -2,7 +2,7 @@ import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import {
-  list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapGameReward, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapQueue, mapRoom, mapSnapshot,
+  list, mapActResult, mapCatalogEntry, mapChatInvite, mapFriendPlaying, mapGameReward, mapHistoryEntry, mapInvitation, mapLeaderboardRow, mapMatchWait, mapQueue, mapRoom, mapRoomMessage, mapSnapshot,
 } from '../../engine/mappers.ts';
 import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, type RacingBoardKey, type RacingPeriod, type RacingSubmitResult } from '../../games/racing/room.ts';
 import type { GhostPacket as RacingGhostPacket } from '../../games/racing/engine/ghost.ts';
@@ -146,7 +146,21 @@ export class SupabaseGamesService implements GamesService {
     return this.done('game_queue_leave', {});
   }
 
+  roomChat(roomId: string, after: number) {
+    return this.rpc('game_room_chat', { room: roomId, after_id: after }, (raw) => list(raw).map(mapRoomMessage));
+  }
+
+  say(roomId: string, body: string, clientId: string) {
+    return this.rpc('game_room_say', { room: roomId, body, client_id: clientId }, Number);
+  }
+
+  matchWait() {
+    return this.rpc('game_match_wait', {}, mapMatchWait);
+  }
+
   leaderboard(gameId: string | null, period: string, scope: string) {
+    // Okey runs on its own server and keeps its own results: ranked by games won.
+    if (gameId === 'okey') return this.rpc('okey_leaderboard', { period, scope, lim: 50 }, (raw) => list(raw).map(mapLeaderboardRow));
     return this.rpc('game_leaderboard', { game: gameId, period, scope, lim: 50 }, (raw) => list(raw).map(mapLeaderboardRow));
   }
   myReward(sessionId: string) {

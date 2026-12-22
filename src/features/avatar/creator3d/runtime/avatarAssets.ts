@@ -1,4 +1,4 @@
-import type { ClothId, Sex, WingId } from '../engine/types';
+import type { ClothId, FaceId, Sex, WingId } from '../engine/types';
 
 /** The bundled files of the two avatars (`assets/avatars/`, built by `tools/avatars/build_avatars.py`). */
 export interface AvatarFiles {
@@ -715,5 +715,60 @@ export const WING_FILES: Readonly<Record<WingId, WingFiles>> = {
     base: require('../../../../../assets/avatars/wings/celestial_base.jpg'),
     normal: require('../../../../../assets/avatars/wings/celestial_normal.jpg'),
     mr: require('../../../../../assets/avatars/wings/celestial_mr.jpg'),
+  },
+};
+
+/** The files of one face model: the skinned front of the head, its picture (the app's front view), and its masks. */
+export interface FaceModelFiles {
+  mesh: number;
+  face: number;
+  mask: number;
+  /** Its bare skin, only where it differs from the body's own (stubble, blush). */
+  skin?: number;
+}
+
+/** The bundled face models (`assets/avatars/faces/`, built by `tools/avatars/faces/`). */
+export const FACE_FILES: Readonly<Record<FaceId, FaceModelFiles>> = {
+  male_soft: {
+    mesh: require('../../../../../assets/avatars/faces/male_soft.glb'),
+    face: require('../../../../../assets/avatars/faces/male_soft_face.jpg'),
+    mask: require('../../../../../assets/avatars/faces/male_soft_mask.png'),
+  },
+  male_sharp: {
+    mesh: require('../../../../../assets/avatars/faces/male_sharp.glb'),
+    face: require('../../../../../assets/avatars/faces/male_sharp_face.jpg'),
+    mask: require('../../../../../assets/avatars/faces/male_sharp_mask.png'),
+  },
+  male_stubble: {
+    mesh: require('../../../../../assets/avatars/faces/male_stubble.glb'),
+    face: require('../../../../../assets/avatars/faces/male_stubble_face.jpg'),
+    mask: require('../../../../../assets/avatars/faces/male_stubble_mask.png'),
+    skin: require('../../../../../assets/avatars/faces/male_stubble_skin.jpg'),
+  },
+  male_slim: {
+    mesh: require('../../../../../assets/avatars/faces/male_slim.glb'),
+    face: require('../../../../../assets/avatars/faces/male_slim_face.jpg'),
+    mask: require('../../../../../assets/avatars/faces/male_slim_mask.png'),
+  },
+  female_mature: {
+    mesh: require('../../../../../assets/avatars/faces/female_mature.glb'),
+    face: require('../../../../../assets/avatars/faces/female_mature_face.jpg'),
+    mask: require('../../../../../assets/avatars/faces/female_mature_mask.png'),
+  },
+  female_sweet: {
+    mesh: require('../../../../../assets/avatars/faces/female_sweet.glb'),
+    face: require('../../../../../assets/avatars/faces/female_sweet_face.jpg'),
+    mask: require('../../../../../assets/avatars/faces/female_sweet_mask.png'),
+    skin: require('../../../../../assets/avatars/faces/female_sweet_skin.jpg'),
+  },
+  female_fierce: {
+    mesh: require('../../../../../assets/avatars/faces/female_fierce.glb'),
+    face: require('../../../../../assets/avatars/faces/female_fierce_face.jpg'),
+    mask: require('../../../../../assets/avatars/faces/female_fierce_mask.png'),
+  },
+  female_round: {
+    mesh: require('../../../../../assets/avatars/faces/female_round.glb'),
+    face: require('../../../../../assets/avatars/faces/female_round_face.jpg'),
+    mask: require('../../../../../assets/avatars/faces/female_round_mask.png'),
   },
 };

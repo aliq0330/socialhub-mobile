@@ -41,6 +41,7 @@ export interface EconomyService {
   claimLogin(): Promise<ServiceResult<LoginClaim>>;
   sendGift(recipient: string, giftId: string, requestId: string, note: string | null): Promise<ServiceResult<{ replayed: boolean; balance: number }>>;
   markGiftsSeen(): Promise<ServiceResult<void>>;
+  acceptGift(senderId: string, giftRequestId: string): Promise<ServiceResult<void>>;
   setShowcase(items: string[]): Promise<ServiceResult<void>>;
 }
 
@@ -104,6 +105,7 @@ export class SupabaseEconomyService implements EconomyService {
       return { replayed: r.replayed === true, balance: typeof r.balance === 'number' ? r.balance : 0 };
     });
   markGiftsSeen = () => this.act('gift_mark_seen', undefined, () => undefined);
+  acceptGift = (senderId: string, giftRequestId: string) => this.act('gift_accept', { sender: senderId, gift_request: giftRequestId }, () => undefined);
   setShowcase = (items: string[]) => this.act('showcase_set', { items }, () => undefined);
 }
 

@@ -1,40 +1,59 @@
-import { View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 
-import { useT, useTDynamic } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
-import { Badge, Card, GradientCover, Icon, Text, type IconName } from '@/shared/components';
-import { useAccentColor } from '@/shared/hooks';
+import { useT } from '@/core/i18n';
+import { useTheme } from '@/core/theme';
+import { venueCardArt } from '@/core/venueArt';
+import { Button, Text } from '@/shared/components';
 import { formatCount } from '@/shared/utils';
 
-import { CATEGORY_ICONS, accentIndex } from '../domain/mappers';
+import { CATEGORY_VENUES } from '../domain/mappers';
 import type { Community } from '../types';
 
-const createStyles = (t: Theme) => ({
-  card: { width: 230 },
-  body: { padding: t.spacing.md, gap: t.spacing.xs },
-  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.xs },
-});
+export const VISIBILITY_WORD = {
+  public: 'communities.communityCard.public',
+  private: 'communities.communityCard.private',
+  invite_only: 'communities.communityCard.inviteOnly',
+} as const;
 
-export function CommunityCard({ community, fullWidth, onPress }: { community: Community; fullWidth?: boolean; onPress?: () => void }) {
+/** "214 members · open to all". */
+export function useCommunityLine() {
   const t = useT();
-  const td = useTDynamic();
-  const styles = useStyles(createStyles);
-  const accent = useAccentColor(accentIndex(community.name));
+  return (community: Community) =>
+    `${t('communities.communityCard.members', { count: community.memberCount, formatted: formatCount(community.memberCount) })} · ${t(VISIBILITY_WORD[community.visibility])}`;
+}
+
+interface Props {
+  community: Community;
+  /** Signed link of the community's own cover; a venue picture stands in without one. */
+  coverUrl?: string;
+  busy?: boolean;
+  onPress: () => void;
+  onJoin: () => void;
+}
+
+export function CommunityCard({ community, coverUrl, busy, onPress, onJoin }: Props) {
+  const t = useT();
+  const { colors } = useTheme();
+  const line = useCommunityLine();
+  const member = community.myStatus === 'active';
   return (
-    <Card padded={false} style={fullWidth ? undefined : styles.card} onPress={onPress} accessibilityLabel={community.name}>
-      <GradientCover color={accent} icon={CATEGORY_ICONS[community.category] as IconName} height={72}>
-        <Badge label={td(`communities.categories.${community.category}`, community.category)} />
-      </GradientCover>
-      <View style={styles.body}>
-        <Text variant="subheading" numberOfLines={1}>{community.name}</Text>
-        {community.description ? <Text variant="caption" tone="secondary" numberOfLines={2}>{community.description}</Text> : null}
-        <View style={styles.row}>
-          <Icon name={community.visibility === 'public' ? 'people-outline' : 'lock-closed-outline'} size={14} tone="secondary" />
-          <Text variant="caption" tone="secondary">
-            {t('communities.communityCard.members', { count: community.memberCount, formatted: formatCount(community.memberCount) })}
-          </Text>
-        </View>
+    <View style={{ borderRadius: 24, overflow: 'hidden', backgroundColor: colors.surface }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={community.name} onPress={onPress}>
+        <Image source={coverUrl ? { uri: coverUrl } : venueCardArt(CATEGORY_VENUES[community.category])} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: '100%', height: 120 }} />
+      </Pressable>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 12 }}>
+        <Pressable accessible={false} onPress={onPress} style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15, fontWeight: '700' }}>{community.name}</Text>
+          <Text variant="caption" tone="secondary" numberOfLines={1}>{line(community)}</Text>
+        </Pressable>
+        <Button
+          compact
+          variant={member ? 'secondary' : 'primary'}
+          loading={busy}
+          label={member ? t('communities.detail.memberOf') : t('communities.detail.join')}
+          onPress={member ? onPress : onJoin}
+        />
       </View>
-    </Card>
+    </View>
   );
 }

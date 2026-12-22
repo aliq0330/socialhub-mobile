@@ -6,7 +6,9 @@ import type { PrivacySettingsService, PrivacySettingsUpdate } from '../privacySe
 import type { DbClient } from './supabaseProfileService.ts';
 import { translate } from '../../../../core/i18n/translate.ts';
 
-const COLUMNS = 'profile_visibility, show_online_status, allow_friend_requests, allow_messages, updated_at';
+/** Before the "Canlı" migration is applied the last three columns do not exist; the app then keeps working without them. */
+const LEGACY_COLUMNS = 'profile_visibility, show_online_status, allow_friend_requests, allow_messages, updated_at';
+const COLUMNS = `${LEGACY_COLUMNS}, allow_invites, show_location, searchable`;
 const VISIBILITIES: readonly string[] = ['public', 'friends', 'private'];
 const MESSAGE_POLICIES: readonly string[] = ['everyone', 'friends', 'nobody'];
 
@@ -15,6 +17,9 @@ interface PrivacyRow {
   show_online_status: boolean;
   allow_friend_requests: boolean;
   allow_messages: string;
+  allow_invites?: string;
+  show_location?: boolean;
+  searchable?: boolean;
   updated_at: string;
 }
 
@@ -26,6 +31,9 @@ export function toPrivacySettings(row: PrivacyRow): PrivacySettings {
     showOnlineStatus: typeof row.show_online_status === 'boolean' ? row.show_online_status : d.showOnlineStatus,
     allowFriendRequests: typeof row.allow_friend_requests === 'boolean' ? row.allow_friend_requests : d.allowFriendRequests,
     allowMessages: MESSAGE_POLICIES.includes(row.allow_messages) ? (row.allow_messages as MessagePolicy) : d.allowMessages,
+    allowInvites: MESSAGE_POLICIES.includes(row.allow_invites ?? '') ? (row.allow_invites as MessagePolicy) : d.allowInvites,
+    showLocation: typeof row.show_location === 'boolean' ? row.show_location : d.showLocation,
+    searchable: typeof row.searchable === 'boolean' ? row.searchable : d.searchable,
     updatedAt: row.updated_at,
   };
 }
@@ -34,25 +42,41 @@ export class SupabasePrivacySettingsService implements PrivacySettingsService {
   readonly source = 'supabase' as const;
 
   private readonly client: DbClient;
+  /** True once the backend reported that the newest columns are missing (migration not applied yet). */
+  private legacy = false;
 
   constructor(client: DbClient) {
     this.client = client;
   }
 
+  private get columns(): string {
+    return this.legacy ? LEGACY_COLUMNS : COLUMNS;
+  }
+
+  /** PostgREST reports an unknown column as 42703 (Postgres "undefined_column"). */
+  private missingColumn(error: { code?: string } | null): boolean {
+    return !this.legacy && error?.code === '42703';
+  }
+
   async get(userId: string): Promise<ServiceResult<PrivacySettings>> {
     try {
-      const { data, error } = await this.client.from('user_privacy_settings').select(COLUMNS).eq('user_id', userId).maybeSingle();
+      const read = () => this.client.from('user_privacy_settings').select(this.columns).eq('user_id', userId).maybeSingle();
+      let { data, error } = await read();
+      if (this.missingColumn(error)) {
+        this.legacy = true;
+        ({ data, error } = await read());
+      }
       if (error) {
         const mapped = mapDbError(error);
         return fail(mapped.code, mapped.message);
       }
-      if (data) return ok(toPrivacySettings(data as PrivacyRow));
-      const created = await this.client.from('user_privacy_settings').insert({ user_id: userId }).select(COLUMNS).maybeSingle();
+      if (data) return ok(toPrivacySettings(data as unknown as PrivacyRow));
+      const created = await this.client.from('user_privacy_settings').insert({ user_id: userId }).select(this.columns).maybeSingle();
       if (created.error || !created.data) {
         const mapped = mapDbError(created.error);
         return fail(mapped.code, mapped.message);
       }
-      return ok(toPrivacySettings(created.data as PrivacyRow));
+      return ok(toPrivacySettings(created.data as unknown as PrivacyRow));
     } catch (error) {
       const mapped = mapDbError(error);
       return fail(mapped.code, mapped.message);
@@ -71,15 +95,21 @@ export class SupabasePrivacySettingsService implements PrivacySettingsService {
       if (!MESSAGE_POLICIES.includes(update.allowMessages)) return fail('invalid_value', translate('settings.supabasePrivacySettingsService.chooseEveryoneFriendsNobody'));
       row.allow_messages = update.allowMessages;
     }
+    if (update.allowInvites !== undefined) {
+      if (!MESSAGE_POLICIES.includes(update.allowInvites)) return fail('invalid_value', translate('settings.supabasePrivacySettingsService.chooseEveryoneFriendsNobody'));
+      row.allow_invites = update.allowInvites;
+    }
+    if (update.showLocation !== undefined) row.show_location = update.showLocation;
+    if (update.searchable !== undefined) row.searchable = update.searchable;
     if (Object.keys(row).length === 0) return fail('nothing_to_update', translate('common.shared.thereNothingSave'));
     try {
-      const { data, error } = await this.client.from('user_privacy_settings').update(row).eq('user_id', userId).select(COLUMNS).maybeSingle();
+      const { data, error } = await this.client.from('user_privacy_settings').update(row).eq('user_id', userId).select(this.columns).maybeSingle();
       if (error) {
         const mapped = mapDbError(error);
         return fail(mapped.code, mapped.message);
       }
       if (!data) return fail('forbidden', translate('settings.supabasePrivacySettingsService.onlyChangeOwnPrivacySettings'));
-      return ok(toPrivacySettings(data as PrivacyRow));
+      return ok(toPrivacySettings(data as unknown as PrivacyRow));
     } catch (error) {
       const mapped = mapDbError(error);
       return fail(mapped.code, mapped.message);

@@ -17,6 +17,8 @@ export interface RemotePlayer {
 }
 
 export interface RenderPlayer extends PlayerState {
+  /** Reaction shown above the head (an emote id with `kind: 'reaction'`). */
+  reaction?: string | null;
   info: PlayerInfo;
   isSelf: boolean;
 }
@@ -131,7 +133,7 @@ export class PlayerManager {
       const pos = p.buffer.sample(now);
       if (!pos) continue;
       const animation: PlayerAnimation = p.anim.resolve(p.movement, now);
-      out.push({ userId, x: pos.x, z: pos.z, rot: pos.rot, movement: p.movement, animation, seatId: p.seatId, info: p.info, isSelf: false });
+      out.push({ userId, x: pos.x, z: pos.z, rot: pos.rot, movement: p.movement, animation, seatId: p.seatId, info: p.info, isSelf: false, reaction: p.anim.reaction(now) });
     }
     return out;
   }
