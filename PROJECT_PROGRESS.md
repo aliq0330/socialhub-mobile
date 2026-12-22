@@ -1216,11 +1216,12 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Kural:** bu ekran kendi `colors.creator` renklerini ve parçalarını kullanan tek istisna (RULES.md C.10); yeni kıyafette resim aracı çalıştırılır (RULES.md M.5).
 - **Kontrol:** web derlemesinde (masaüstü Chromium, yazılımsal WebGL, demo modu) 8 pano 390x844'te tuvalle yan yana karşılaştırıldı; ayrıca 375x667, 440x956, 1280x800, İngilizce, ilk kurulum, yükleme hatası, geri al, sürükleme, bedeni değiştirme, kaydet ve profile geçiş denendi. `tsc` temiz; `npm test` 1592/1592; lint 0 hata; `studio:check` ve `check-migrations` geçti.
 - **Doğrulanmadı:** telefon (Expo Go): saydam 3D görünümün arkasındaki ad, kare hızı, klavye, iki parmakla yakınlaştırma; canlı hesapla kayıt. Etiket: `UI_ONLY`, `DEVICE_TESTED` değil.
+- **Birleştirme ve dağıtım:** PR [#136](https://github.com/aliq0330/socialhub-mobile/pull/136) sahibin onayıyla `main`'e birleştirildi (`2a898a5`, 2026-12-22); CI, Deploy ve Web yeşil. Migration yoktu; EAS `preview` güncelleme grubu `3efbbcca-f58d-40ad-9011-15e1939825f2`.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-22 (otuz dördüncü kayıt)
 - **Görev:** Avatar oluşturma ekranının tuval tasarımının uygulanması (bölüm 10ci).
-- **Son durum:** uygulandı, PR açılıyor (sahibin birleştirme onayı var). Telefonda görülmedi. Önceki kayıt: "Canlı" tasarımı PR #134 ile birleştirildi (bölüm 10cg).
+- **Son durum:** PR #136 `main`'e birleştirildi (`2a898a5`), EAS `preview` güncellemesi ve web sitesi yayımlandı. Telefonda görülmedi. Önceki kayıt: "Canlı" tasarımı PR #134 ile birleştirildi (bölüm 10cg).
 - **Açık:** sahibin avatar ekranına ve "Canlı" tasarımına Expo Go'da bakması; gizlilik metnini okuması.
 
 **Önceki güncelleme (korunuyor):**
