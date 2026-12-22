@@ -1,5 +1,5 @@
-// Draws the pictures of the creator screen into assets/avatars/pictures/: every garment and the wings on its own, both busts, every
-// face and every animation. Run it after a garment, a face, a clip or a body is added or changed (needs Playwright with Chromium):
+// Draws the pictures of the creator screen into assets/avatars/pictures/: every garment and the wings on its own, every costume on
+// its body, both busts, every face and every animation. Run it after a garment, a face, a clip or a body is added or changed (needs Playwright with Chromium):
 // node tools/avatars/pictures/make.mjs            all pictures, and the list src/features/avatar/creator3d/pictures.ts
 // node tools/avatars/pictures/make.mjs male_hair  only the pictures whose name matches, and the list
 import { build } from 'esbuild';
@@ -10,6 +10,7 @@ import path from 'node:path';
 
 import { CLOTHES } from '../../../src/features/avatar/creator3d/engine/clothes.ts';
 import { createDefaultCreatorConfig } from '../../../src/features/avatar/creator3d/engine/config.ts';
+import { COSTUMES } from '../../../src/features/avatar/creator3d/engine/costumes.ts';
 import { AVATAR_CLIPS, FACE_IDS, SEXES, WING_IDS } from '../../../src/features/avatar/creator3d/engine/types.ts';
 
 const here = import.meta.dirname;
@@ -60,11 +61,19 @@ const POSE = {
 /** How each kind of garment is photographed. */
 const GARMENT_VIEW = { top: [-18, 0.05], bottom: [-18, 0.05], shoes: [-42, 0.3], hair: [-28, 0.05] };
 
+/** How far a costume's headwear rises over the head, metres (absent: a cap or a crown). */
+const TALL = { male_black_knight: 0.27, male_wizard: 0.23, male_viking: 0.12, female_viking: 0.12, female_witch: 0.22 };
+
 const base = (sex) => ({ ...createDefaultCreatorConfig(sex), ...DRESSED[sex] });
 const jobs = [];
 for (const c of CLOTHES) {
   const [turn, pitch] = GARMENT_VIEW[c.slot];
   jobs.push({ name: c.id, config: { ...createDefaultCreatorConfig(c.sex), [c.slot]: c.id }, clip: 'Idle_11', at: 0.05, turn, pitch, width: 480, height: 420, box: [370, 372], pair: c.slot === 'shoes' });
+}
+// a costume is worn on the card: from the top of its headwear to the hips
+for (const c of COSTUMES) {
+  const top = HEIGHT[c.sex] + (TALL[c.id] ?? 0.07);
+  jobs.push({ name: `costume_${c.id}`, config: { ...createDefaultCreatorConfig(c.sex), ...c.wear }, clip: 'Idle_11', at: 0.05, turn: c.sex === 'female' ? -20 : 20, pitch: 0.05, width: 480, height: 352, span: [top, HEIGHT[c.sex] * 0.52] });
 }
 for (const id of WING_IDS) jobs.push({ name: `wings_${id}`, config: { ...base('female'), wings: id }, clip: 'Idle_11', at: 0.05, turn: 180, pitch: 0.05, width: 440, height: 520, span: wingSpan() });
 for (const sex of SEXES) {
@@ -135,6 +144,11 @@ import type { AvatarClipId, ClothId, FaceId, Sex, WingId } from './engine/types.
 /** The pictures on the creator's cards (\`assets/avatars/pictures/\`), drawn from the avatars' own 3D files. */
 export const CLOTH_PICTURES: Readonly<Record<ClothId, number>> = {
 ${CLOTHES.map((c) => line(c.id, c.id)).join('\n')}
+};
+
+/** The costumes, by their id. */
+export const COSTUME_PICTURES: Readonly<Record<string, number>> = {
+${COSTUMES.map((c) => line(c.id, `costume_${c.id}`)).join('\n')}
 };
 
 export const WING_PICTURES: Readonly<Record<WingId, number>> = {

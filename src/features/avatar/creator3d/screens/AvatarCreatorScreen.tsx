@@ -22,7 +22,9 @@ import { FacePanel } from '../components/FacePanel';
 import { MovePanel } from '../components/MovePanel';
 import { TurnDial } from '../components/TurnDial';
 import { avatarClip } from '../engine/animations';
+import { putOn, withoutClothes } from '../engine/clothes';
 import { normalizeCreatorConfig } from '../engine/config';
+import { wearCostume, type CostumeDef } from '../engine/costumes';
 import { POSING_CLIP, SAVED_CLIP, change, changeBody, firstConfig, outfitOf, startHistory, undo, type Look, type Wardrobe } from '../engine/creatorPanels';
 import { DESIGN_HEIGHT, PART_TURN, layoutFor, lettering, mapY, upperCase, wrapDegrees, type StudioFrame } from '../engine/studioShot';
 import type { AvatarClipId, AvatarCreatorConfig, ClothId, ClothSlot, Sex, WingId } from '../engine/types';
@@ -178,9 +180,9 @@ export function AvatarCreatorScreen() {
     edit({ config: changeBody(config, sex, wardrobe.current) });
   };
   const pickCloth = (slot: ClothSlot, id: ClothId | null) => {
-    const { [slot]: _old, ...rest } = config;
-    edit({ config: id ? { ...rest, [slot]: id } : rest });
+    edit({ config: putOn(config, slot, id) });
   };
+  const pickCostume = (costume: CostumeDef | null) => edit({ config: costume ? wearCostume(config, costume) : withoutClothes(config) });
   const pickWings = (id: WingId | null) => {
     const { wings: _old, ...rest } = config;
     edit({ config: id ? { ...rest, wings: id } : rest });
@@ -221,7 +223,7 @@ export function AvatarCreatorScreen() {
   const bottomOf = (designBottom: number) => designBottom + layout.lift;
   const panelWidth = Math.min(width, MAX_WIDTH);
   const wide = mode !== 'edit';
-  const wear = part === 'clothes' && (wardrobePart === 'bottom' || wardrobePart === 'shoes');
+  const wear = part === 'clothes' && (wardrobePart === 'bottom' || wardrobePart === 'shoes' || wardrobePart === 'costume');
   const frame: StudioFrame = wide ? 'saved' : part === 'face' ? 'face' : part === 'animation' || wear ? 'full' : 'half';
   const clip = mode === 'saved' ? SAVED_CLIP : mode === 'preview' || part === 'animation' ? avatarClip(config) : POSING_CLIP;
   const word = upperCase(name.trim() || t('avatarCreator.ui.letters'), language);
@@ -318,7 +320,7 @@ export function AvatarCreatorScreen() {
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: bottomOf(104), height: 220 }}>
             {part === 'body' ? <CharacterPanel sex={config.sex} name={name} onSex={pickSex} onName={(v) => edit({ name: v }, 'name')} /> : null}
             {part === 'face' ? <FacePanel config={config} width={panelWidth} onChange={changeFace} /> : null}
-            {part === 'clothes' ? <ClothesPanel config={config} part={wardrobePart} width={panelWidth} onPart={goToWardrobe} onCloth={pickCloth} onWings={pickWings} /> : null}
+            {part === 'clothes' ? <ClothesPanel config={config} part={wardrobePart} width={panelWidth} onPart={goToWardrobe} onCloth={pickCloth} onWings={pickWings} onCostume={pickCostume} /> : null}
             {part === 'animation' ? <MovePanel sex={config.sex} clip={avatarClip(config)} width={panelWidth} onClip={pickClip} /> : null}
           </View>
 

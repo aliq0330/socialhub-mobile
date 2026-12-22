@@ -1,5 +1,5 @@
 import { avatarClip, isAvatarClip } from './animations.ts';
-import { isClothFor } from './clothes.ts';
+import { isClothFor, withoutCovered } from './clothes.ts';
 import { faceLooksEqual, isBrowColor, isEyeColor, isLipColor, normalizeFaceValues } from './face.ts';
 import { isFaceFor } from './faceModels.ts';
 import { CLOTH_SLOTS, CREATOR_SCHEMA_VERSION, SEXES, type AvatarCreatorConfig, type Sex } from './types.ts';
@@ -28,6 +28,7 @@ export function normalizeCreatorConfig(input: unknown): AvatarCreatorConfig {
     const id = raw[slot];
     if (isClothFor(id, sex, slot)) config[slot] = id;
   }
+  for (const slot of CLOTH_SLOTS) if (config[slot] && !withoutCovered(config)[slot]) delete config[slot];
   if (isWingId(raw.wings)) config.wings = raw.wings;
   if (isFaceFor(raw.faceId, sex)) config.faceId = raw.faceId;
   // the face: unknown sliders and colours are dropped, values are kept in -1..1 (a face saved before version 4 is the face as made)

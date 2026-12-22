@@ -6,6 +6,7 @@ import { describe, it } from 'node:test';
 import { rawMessage } from '../../../../core/i18n/translate.ts';
 import { CLOTHES } from '../engine/clothes.ts';
 import { createDefaultCreatorConfig, creatorConfigsEqual } from '../engine/config.ts';
+import { COSTUMES } from '../engine/costumes.ts';
 import { CREATOR_CLIPS, CREATOR_EYE_COLORS, MAX_UNDO, change, changeBody, firstConfig, outfitOf, rulerTick, rulerValue, signedPercent, startHistory, undo } from '../engine/creatorPanels.ts';
 import { EYE_COLOR_IDS, FACE_GROUPS, FACE_SLIDERS } from '../engine/face.ts';
 import { DESIGN_HEIGHT, clampPitch, clampZoom, layoutFor, lettering, mapY, shortestTurn, studioCamera, studioShot, STUDIO_FOV, upperCase, wrapDegrees } from '../engine/studioShot.ts';
@@ -127,8 +128,8 @@ describe('undo', () => {
 });
 
 describe('the pictures on the cards (assets/avatars/pictures)', () => {
-  it('every garment, the wings, both busts, every face and every clip of both bodies have one, and no picture is left over', () => {
-    const names = [...CLOTHES.map((c) => c.id), ...WING_IDS.map((id) => `wings_${id}`), ...FACE_IDS.map((id) => `face_${id}`), ...SEXES.flatMap((s) => [`bust_${s}`, `face_${s}`, ...AVATAR_CLIPS.map((c) => `pose_${s}_${c}`)])];
+  it('every garment, every costume, the wings, both busts, every face and every clip of both bodies have one, and no picture is left over', () => {
+    const names = [...CLOTHES.map((c) => c.id), ...COSTUMES.map((c) => `costume_${c.id}`), ...WING_IDS.map((id) => `wings_${id}`), ...FACE_IDS.map((id) => `face_${id}`), ...SEXES.flatMap((s) => [`bust_${s}`, `face_${s}`, ...AVATAR_CLIPS.map((c) => `pose_${s}_${c}`)])];
     const dir = join(ROOT, 'assets', 'avatars', 'pictures');
     assert.deepEqual(readdirSync(dir).sort(), names.map((n) => `${n}.webp`).sort(), 'run: node tools/avatars/pictures/make.mjs');
     const list = readFileSync(join(import.meta.dirname, '..', 'pictures.ts'), 'utf8');
