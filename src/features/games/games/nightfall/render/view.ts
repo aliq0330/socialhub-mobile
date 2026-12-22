@@ -84,6 +84,8 @@ const EXPOSURE = 1.35;
 
 export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h: number, map: MapDef, gfx: GraphicsSettings): NightfallView {
   const scene = new THREE.Scene();
+  // Nothing here ever moves as a whole: with this off, only what did move is worked out again each frame.
+  scene.matrixAutoUpdate = false;
   const fogColor = new THREE.Color().setRGB(...(FOG_COLOR as [number, number, number]));
   scene.background = fogColor;
   scene.fog = new THREE.FogExp2(fogColor, 1.15 / gfx.viewDistance);
@@ -124,7 +126,7 @@ export function createNightfallView(renderer: THREE.WebGLRenderer, w: number, h:
     sky.geometry.dispose();
     (sky.material as THREE.Material).dispose();
   }
-  const fx = createEffects(gfx.particles, roofMap(map));
+  const fx = createEffects(gfx.particles, roofMap(map), gfx.dynamicLights >= 6 ? 3 : gfx.dynamicLights >= 4 ? 2 : 1);
   scene.add(fx.group);
   const chars = createCharacters(gfx);
   scene.add(chars.group);

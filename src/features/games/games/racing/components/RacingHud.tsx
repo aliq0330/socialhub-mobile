@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { formatNumber, formatPercent, useT } from '@/core/i18n';
@@ -6,8 +6,8 @@ import { displayText, useStyles, type Theme } from '@/core/theme';
 import { Text } from '@/shared/components';
 
 import { formatLapTime } from '../engine/best';
+import { useHudPart, useRacingHud } from '../hudStore';
 import { Minimap } from './Minimap';
-import type { RacingHudFrame } from './RacingStage';
 import { SpeedGauge } from './SpeedGauge';
 
 const createStyles = (t: Theme) => ({
@@ -39,57 +39,80 @@ export function hudLayout(width: number, height: number, top: number) {
   };
 }
 
+/** The running time: the one number that changes with every update. */
+const HudTime = memo(function HudTime() {
+  const styles = useStyles(createStyles);
+  const time = useRacingHud((s) => (s.frame ? formatLapTime(s.frame.time * 1000) : ''));
+  return <Text style={styles.time}>{time}</Text>;
+});
+
 /** Top-centre race info. */
-export function HudTop({ frame }: { frame: RacingHudFrame }) {
+export const HudTop = memo(function HudTop() {
   const t = useT();
   const styles = useStyles(createStyles);
+  const f = useHudPart((x) => ({ lap: x.lap, laps: x.laps, position: x.position, total: x.total, best: x.bestLapMs }));
+  if (!f) return <View />;
   return (
     <View style={styles.pill} pointerEvents="none">
-      <Text variant="caption" style={styles.light}>{t('games.racing.hud.lap', { lap: frame.lap, laps: frame.laps })}</Text>
-      <Text style={styles.big}>{t('games.racing.hud.position', { position: frame.position, total: frame.total })}</Text>
-      <Text style={styles.time}>{formatLapTime(frame.time * 1000)}</Text>
-      {frame.bestLapMs !== null ? <Text variant="caption" style={styles.light}>{t('games.racing.hud.bestLap', { time: formatLapTime(frame.bestLapMs) })}</Text> : null}
+      <Text variant="caption" style={styles.light}>{t('games.racing.hud.lap', { lap: f.lap, laps: f.laps })}</Text>
+      <Text style={styles.big}>{t('games.racing.hud.position', { position: f.position, total: f.total })}</Text>
+      <HudTime />
+      {f.best !== null ? <Text variant="caption" style={styles.light}>{t('games.racing.hud.bestLap', { time: formatLapTime(f.best) })}</Text> : null}
     </View>
   );
-}
+});
 
-export function HudMap({ frame, trackId, size }: { frame: RacingHudFrame; trackId: string; size: number }) {
+export const HudMap = memo(function HudMap({ trackId, size }: { trackId: string; size: number }) {
   const styles = useStyles(createStyles);
+  const shown = useRacingHud((s) => s.frame !== null);
+  if (!shown) return null;
   return (
     <View style={styles.map} pointerEvents="none">
-      <Minimap trackId={trackId} size={size} dots={frame.dots} />
+      <Minimap trackId={trackId} size={size} />
     </View>
   );
-}
+});
 
 /** Dial (revs, gear, speed, nitro tank) and drift score, centred above the pads. */
-export function HudSpeed({ frame, showDrift, size = 132 }: { frame: RacingHudFrame; showDrift: boolean; size?: number }) {
+export const HudSpeed = memo(function HudSpeed({ showDrift, size = 132 }: { showDrift: boolean; size?: number }) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const f = useHudPart((x) => ({ kmh: x.kmh, tenth: Math.round(x.nitro * 10) / 10, score: showDrift ? x.driftScore : 0 }));
+  if (!f) return null;
   return (
-    <View style={styles.speedo} pointerEvents="none" accessible accessibilityLabel={`${t('games.racing.hud.kmhValue', { speed: formatNumber(frame.kmh) })}, ${t('games.racing.hud.nitro')} ${formatPercent(frame.nitro)}`}>
-      <SpeedGauge kmh={frame.kmh} gear={frame.gear} revs={frame.revs} nitro={frame.nitro} nitroOn={frame.nitroOn} size={size} />
-      {showDrift ? <Text variant="caption" style={styles.score}>{t('games.racing.hud.score', { points: formatNumber(frame.driftScore) })}</Text> : null}
+    <View style={styles.speedo} pointerEvents="none" accessible accessibilityLabel={`${t('games.racing.hud.kmhValue', { speed: formatNumber(f.kmh) })}, ${t('games.racing.hud.nitro')} ${formatPercent(f.tenth)}`}>
+      <SpeedGauge size={size} />
+      {showDrift ? <Text variant="caption" style={styles.score}>{t('games.racing.hud.score', { points: formatNumber(f.score) })}</Text> : null}
     </View>
   );
-}
+});
 
 /** Countdown, GO!, wrong way, drift points and checkpoint / lap flashes in the middle of the screen. */
-export function HudCenter({ frame, top, now }: { frame: RacingHudFrame; top: number; now: number }) {
+export const HudCenter = memo(function HudCenter({ top }: { top: number }) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const f = useHudPart((x) => ({
+    count: x.phase === 'countdown' ? x.countdown : 0,
+    go: x.phase === 'racing' && x.time < 0.9,
+    wrongWay: x.wrongWay,
+    combo: x.drifting ? x.driftCombo : 0,
+    kind: x.flash?.kind ?? null,
+    value: x.flash?.value ?? 0,
+    checkpoints: x.checkpoints,
+    lastLapMs: x.lastLapMs,
+  }));
+  if (!f) return null;
   let content: ReactNode = null;
-  if (frame.phase === 'countdown' && frame.countdown > 0) content = <Text style={styles.count}>{formatNumber(frame.countdown)}</Text>;
-  else if (frame.phase === 'racing' && frame.time < 0.9) content = <Text style={styles.go}>{t('games.racing.hud.go')}</Text>;
-  else if (frame.wrongWay) content = <View style={styles.banner}><Text style={styles.danger}>{t('games.racing.hud.wrongWay')}</Text></View>;
-  else if (frame.drifting && frame.driftCombo > 0) content = <View style={styles.banner}><Text style={styles.bannerText}>{t('games.racing.hud.drift', { points: formatNumber(frame.driftCombo) })}</Text></View>;
-  else if (frame.flash && now - frame.flash.at < 1600) {
-    const f = frame.flash;
+  if (f.count > 0) content = <Text style={styles.count}>{formatNumber(f.count)}</Text>;
+  else if (f.go) content = <Text style={styles.go}>{t('games.racing.hud.go')}</Text>;
+  else if (f.wrongWay) content = <View style={styles.banner}><Text style={styles.danger}>{t('games.racing.hud.wrongWay')}</Text></View>;
+  else if (f.combo > 0) content = <View style={styles.banner}><Text style={styles.bannerText}>{t('games.racing.hud.drift', { points: formatNumber(f.combo) })}</Text></View>;
+  else if (f.kind) {
     const text =
       f.kind === 'checkpoint'
-        ? t('games.racing.hud.checkpoint', { index: f.value, total: frame.checkpoints - 1 })
+        ? t('games.racing.hud.checkpoint', { index: f.value, total: f.checkpoints - 1 })
         : f.kind === 'lap'
-          ? t('games.racing.hud.lastLap', { time: formatLapTime(frame.lastLapMs) })
+          ? t('games.racing.hud.lastLap', { time: formatLapTime(f.lastLapMs) })
           : f.kind === 'drift'
             ? t('games.racing.hud.drift', { points: formatNumber(f.value) })
             : t('games.racing.hud.driftLost');
@@ -101,4 +124,4 @@ export function HudCenter({ frame, top, now }: { frame: RacingHudFrame; top: num
       {content}
     </View>
   );
-}
+});

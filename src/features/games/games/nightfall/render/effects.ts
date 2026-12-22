@@ -63,9 +63,13 @@ function particlePool(n: number, map: THREE.Texture, additive: boolean) {
   const col = new Float32Array(n * 4);
   const size = new Float32Array(n);
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('color', new THREE.BufferAttribute(col, 4));
-  geo.setAttribute('size', new THREE.BufferAttribute(size, 1));
+  const position = new THREE.BufferAttribute(pos, 3);
+  const color = new THREE.BufferAttribute(col, 4);
+  const sizes = new THREE.BufferAttribute(size, 1);
+  for (const at of [position, color, sizes]) at.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', position);
+  geo.setAttribute('color', color);
+  geo.setAttribute('size', sizes);
   const mat = new THREE.ShaderMaterial({
     uniforms: { map: { value: map }, scale: { value: 600 }, fogColor: { value: new THREE.Color().setRGB(...(FOG_COLOR as [number, number, number])) }, fogDensity: { value: 0.012 } },
     vertexShader: `attribute float size; attribute vec4 color; varying vec4 vC; varying float vFog; uniform float scale;
@@ -81,18 +85,28 @@ function particlePool(n: number, map: THREE.Texture, additive: boolean) {
   });
   const points = new THREE.Points(geo, mat);
   points.frustumCulled = false;
+  points.visible = false;
+  // Highest number of particles alive at once in the first slots, so an empty pool costs nothing, neither here nor on the graphics chip.
+  let live = 0;
   const ps: Particle[] = Array.from({ length: n }, () => ({ alive: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, size: 1, grow: 0, r: 1, g: 1, b: 1, a: 1, gravity: 0, drag: 0, cool: 0 }));
   let next = 0;
   return {
     points,
     mat,
     spawn(p: Partial<Particle> & { x: number; y: number; z: number; max: number }) {
+      // An empty pool starts over at the first slot, so that only the slots in use are worked out and drawn.
+      if (live === 0) next = 0;
       const q = ps[next] as Particle;
       next = (next + 1) % n;
+      live = Math.max(live, next === 0 ? n : next);
       Object.assign(q, { alive: true, vx: 0, vy: 0, vz: 0, life: 0, size: 1, grow: 0, r: 1, g: 1, b: 1, a: 1, gravity: 0, drag: 0, cool: 0 }, p);
     },
     update(dt: number) {
-      for (let i = 0; i < n; i++) {
+      points.visible = live > 0;
+      if (live === 0) return;
+      const used = live;
+      live = 0;
+      for (let i = 0; i < used; i++) {
         const q = ps[i] as Particle;
         if (!q.alive) {
           col[i * 4 + 3] = 0;
@@ -106,7 +120,8 @@ function particlePool(n: number, map: THREE.Texture, additive: boolean) {
           size[i] = 0;
           continue;
         }
-        const k = Math.exp(-q.drag * dt);
+        live = i + 1;
+        const k = q.drag > 0 ? Math.exp(-q.drag * dt) : 1;
         q.vx *= k;
         q.vy = q.vy * k - q.gravity * dt;
         q.vz *= k;
@@ -131,9 +146,10 @@ function particlePool(n: number, map: THREE.Texture, additive: boolean) {
         col[i * 4 + 3] = q.a * (1 - t) * Math.min(1, q.life * 30);
         size[i] = q.size + q.grow * q.life;
       }
-      geo.attributes.position!.needsUpdate = true;
-      geo.attributes.color!.needsUpdate = true;
-      geo.attributes.size!.needsUpdate = true;
+      geo.setDrawRange(0, used);
+      position.needsUpdate = true;
+      color.needsUpdate = true;
+      sizes.needsUpdate = true;
     },
     clear() {
       for (const q of ps) q.alive = false;
@@ -145,8 +161,9 @@ function particlePool(n: number, map: THREE.Texture, additive: boolean) {
   };
 }
 
-export function createEffects(particles: number, roof: RoofMap): Effects {
+export function createEffects(particles: number, roof: RoofMap, flashLightCount = 3): Effects {
   const group = new THREE.Group();
+  group.matrixAutoUpdate = false;
   const tex = proceduralTextures();
   const k = Math.max(0.05, particles);
 
@@ -305,7 +322,8 @@ export function createEffects(particles: number, roof: RoofMap): Effects {
 
   // ------------------------------------------------------------ dynamic flash lights (muzzle, explosions)
   const flashLights: { l: THREE.PointLight; t: number; max: number; peak: number }[] = [];
-  for (let i = 0; i < 3; i++) {
+  // Every light in the scene is worked out for every pixel, also while it is dark.
+  for (let i = 0; i < flashLightCount; i++) {
     const l = new THREE.PointLight(0xffb060, 0, 10, 2);
     group.add(l);
     flashLights.push({ l, t: 1, max: 1, peak: 0 });

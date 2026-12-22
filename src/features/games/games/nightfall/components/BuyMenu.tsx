@@ -4,7 +4,7 @@ import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Button, Text } from '@/shared/components';
 
-import { clockText, useNightfallHud } from '../client/hud.ts';
+import { EMPTY_HUD, clockText, useHudPart } from '../client/hud.ts';
 import { useNightfallNet } from '../client/net.ts';
 import type { Team } from '../engine/map.ts';
 import type { BuyItem } from '../engine/weapons.ts';
@@ -55,10 +55,13 @@ interface Props {
   training?: boolean;
 }
 
+const CLOSED = EMPTY_HUD;
+
 export function BuyMenu({ visible, onClose, onBuy, onDrop, team, training = false }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const f = useNightfallHud((s) => s.frame);
+  // Closed it follows nothing; open only what it shows.
+  const f = useHudPart((x) => (visible ? { alive: x.alive, armor: x.armor, buyLeft: Math.ceil(x.buyLeft), canBuy: x.canBuy, he: x.he, helmet: x.helmet, kit: x.kit, money: x.money, primary: x.primary, secondary: x.secondary, smoke: x.smoke } : CLOSED));
   const notice = useNightfallNet((s) => s.buyNotice);
   const owned = (item: BuyItem): boolean => {
     if (item === f.primary || item === f.secondary) return true;

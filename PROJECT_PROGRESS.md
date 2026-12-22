@@ -1381,7 +1381,25 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`; arena yalnız bu makinede gerçek WebSocket'lerle denendi. **Doğrulanmadı:** telefon (kare hızı, dokunuş hissi, yan ekran), canlı sunucuda iki gerçek oyuncu, gerçek gecikme.
 - **Bilinen sınır:** Render ücretsiz planı 15 dakika boş kalınca uyur (ilk maçta bir dakikaya kadar bekleme) ve küçüktür: aynı anda en çok 16 maç. Sunucu maç sırasında yeniden başlarsa o maç 0-0'dan başlar.
 
+## 10cx. Yarış ve NIGHTFALL'da takılma, çıkınca süren müzik (2026-12-22, dal `claude/zealous-wright-u5n56h`)
+Sahibin bildirimi (iPhone 14 Pro): iki oyun en düşük ayarda da kasıyor, oyundan çıkınca müzik çalmaya devam ediyor.
+- **Müzik:** iOS'ta expo-audio'nun `remove()` çağrısı oynatıcıyı yalnız listeden çıkarıyor, susturmuyor. Artık her oynatıcı `kit/releasePlayer.ts` ile önce durdurulup sonra bırakılıyor (NIGHTFALL ve oyun kiti; test bütün kaynağı tarıyor).
+- **Takılmanın nedenleri (ayardan bağımsız oldukları için "Düşük" işe yaramıyordu):** expo-gl iOS'ta kendiliğinden 4x MSAA açıyordu; ekran göstergeleri saniyede 10-12 kez baştan çiziliyordu (tam ekran SVG, harita, Yarış'ta bütün ekran); NIGHTFALL'da asker iskeletleri her karenin JavaScript süresinin yarısından fazlasıydı; Yarış'ta 120 Hz ekranda kare sınırı yoktu; otomatik kalite ekran kartının geride kaldığını göremiyordu.
+- **NIGHTFALL:** iskelet matrisleri elle hesaplanıyor (`rig.ts`, `limbs.ts`), uzaktaki askerler daha seyrek pozlanıyor (`poseRate.ts`), lambalar 3 çizim (`lamps.ts`), boş efektler bedava, gösterge parçalı (`useHudPart`).
+- **Yarış:** saniyede en çok 60 kare, MSAA kapalı, çözünürlük kaliteyi izliyor, gösterge ayrı depoda (`hudStore.ts`), ses çağrıları azaldı. "Son tur" gibi mesajlar yanlış saatle karşılaştırıldığı için hiç görünmüyordu; düzeldi.
+- **İkisi:** açılışta, yükleme ekranının arkasında telefonun gerçek hızı ölçülüp çözünürlük ona göre seçiliyor (`kit/stage/{pace,frameCost}.ts`); görüntü boyutu yerleşimden hesaplanıyor.
+- **Ölçüm (bu makine, JIT'siz tarayıcı, kare başına JavaScript; telefon rakamı değildir):** NIGHTFALL 8 askerle Çok düşük 18,6-22,6 → 7,2 ms, Düşük 21,5-22,5 → 7,0-7,4 ms, Yüksek 22-25,9 → 11-11,5 ms; çizim çağrısı 102 → 73, 115 → 74, 161 → 120. Göstergelerin saniyede DOM değişikliği: NIGHTFALL 65 → 22, Yarış 77 → 45.
+- **Doğrulama:** `tsc` temiz; test dosyaları 1895/1895 (üç parça halinde); ESLint 0 hata; `i18n:check` ve `check-migrations` geçti. Web derlemesinde iki oyun Chromium'da açıldı (yatay, dikey), eski ve yeni görüntü yan yana karşılaştırıldı; sayfadan çıkınca çalan ses kalmadı (Yarış 3 → 0). `racing/engine` değişmedi, hakem paketi aynı.
+- **Etiket:** `WEB_TESTED`. **Doğrulanmadı:** telefonda kare hızı, iOS'ta müziğin sustuğu (kök neden expo-audio kaynağından okundu), açılıştaki ölçümün iPhone'da seçtiği çözünürlük, iki gerçek oyuncuyla maç, bot maçında gerçek hasar anı (gösterge zorlanarak görüldü).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (kırk sekizinci kayıt)
+- **Görev:** Yarış ve NIGHTFALL'da takılma ve oyundan çıkınca süren müzik (bölüm 10cx).
+- **Önemli dosyalar:** `src/features/games/kit/{releasePlayer.ts,stage/pace.ts,stage/frameCost.ts}`, `src/features/games/games/nightfall/{render,components,client}/`, `src/features/games/games/racing/{hudStore.ts,components,screens}/`, `RULES.md` J.14, `docs/{NIGHTFALL,RACING-GAME,GAME-KIT,MOBILE-3D-PERFORMANCE}.md`.
+- **Son durum:** testler 1895/1895, `tsc` temiz, lint 0 hata; dal gönderildi, PR açılmadı. **Telefonda denenmedi.**
+- **Açık:** birleştirme sonrası sahibin iPhone'da Düşük ve Yüksek ayarı ve çıkışta sesin sustuğunu denemesi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (kırk yedinci kayıt)
 - **Görev:** 13 yeni oyunun beşinci ve son dalgası (bölüm 10cw).
 - **Önemli dosyalar:** `src/features/games/games/{hockey,headball}/`, `src/features/games/kit/arena/`, `server/nightfall/src/arena.ts`, `supabase/functions/game-referee/`, `supabase/migrations/20261231000000_games_wave5.sql`, `docs/ARENA.md`.

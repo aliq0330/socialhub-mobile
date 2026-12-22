@@ -1,12 +1,13 @@
-import { memo, useEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useReducer, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useShallow } from 'zustand/react/shallow';
 import Svg, { Circle, Defs, Line, Path, RadialGradient, Rect, Stop, Text as SvgText } from 'react-native-svg';
 
 import { formatNumber, useT } from '@/core/i18n';
 import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { Icon, Text } from '@/shared/components';
 
-import { clockText, useNightfallHud, type HudFrame } from '../client/hud.ts';
+import { clockText, useHudPart, useNightfallHud, type HudFrame } from '../client/hud.ts';
 import { nowMs, useNightfallNet } from '../client/net.ts';
 import type { CrosshairColor } from '../client/settingsModel.ts';
 import type { Team } from '../engine/map.ts';
@@ -17,7 +18,8 @@ import { WEAPONS, isWeaponId } from '../engine/weapons.ts';
 /**
  * In-match HUD: score and round clock with the bomb state (top), minimap, health, armour and money (top left), kill feed (top
  * right), crosshair that opens with the real inaccuracy, hit marker, damage direction, plant / defuse progress, scope, the weapon
- * bar with ammo, and the round-end banner. Reads the frame the stage writes ten times a second.
+ * bar with ammo, and the round-end banner. Reads the frame the stage writes ten times a second: every part takes only its own numbers
+ * and stands still while they do, and nothing the size of the screen is drawn again and again (phones paint such pictures by hand).
  */
 const createStyles = (t: Theme) => ({
   pill: { paddingHorizontal: t.spacing.md, paddingVertical: 4, borderRadius: t.radius.md, borderWidth: 1, borderColor: t.colors.borderStrong, backgroundColor: t.colors.overlay, alignItems: 'center' as const },
@@ -58,41 +60,55 @@ interface Props {
   topInset: number;
 }
 
-export function NightfallHud(p: Props) {
-  const t = useT();
-  const frame = useNightfallHud((s) => s.frame);
+export const NightfallHud = memo(function NightfallHud(p: Props) {
+  const ready = useNightfallHud((s) => s.frame.ready);
+  const scoped = useNightfallHud((s) => s.frame.scoped);
   const { width, height } = useWindowDimensions();
-  if (!frame.ready) return null;
+  if (!ready) return null;
   const landscape = width > height;
   const mapSize = Math.round(Math.min(landscape ? height * 0.34 : width * 0.32, 150));
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {frame.scoped ? <ScopeOverlay /> : null}
-      <Center frame={frame} fovDeg={p.fovDeg} color={p.crosshairColor} size={p.crosshairSize} />
-      {frame.edge > 0.02 ? <DamageEdge level={frame.edge} /> : null}
-      {frame.hitMarker ? <HitMarker hit={frame.hitMarker} headshotLabel={t('nightfall.hud.headshot')} /> : null}
-      {frame.killNote ? <KillNote note={frame.killNote} /> : null}
+      {scoped ? <ScopeOverlay /> : null}
+      <Crosshair fovDeg={p.fovDeg} color={p.crosshairColor} size={p.crosshairSize} />
+      <HurtBlades />
+      <DamageEdge />
+      <Hits />
       <View style={{ position: 'absolute', top: p.topInset + 6, left: 0, right: 0, alignItems: 'center' }}>
-        <TopBar frame={frame} />
+        <TopBar />
       </View>
       <View style={{ position: 'absolute', top: p.topInset + 6, left: 10, gap: 6 }}>
-        {p.showMinimap ? <Minimap frame={frame} size={mapSize} /> : null}
-        <Vitals frame={frame} />
+        {p.showMinimap ? <Minimap size={mapSize} /> : null}
+        <Vitals />
       </View>
       <View style={{ position: 'absolute', top: p.topInset + 52, right: 10, alignItems: 'flex-end', gap: 3 }}>
         <KillFeed />
-        {p.showFps ? <Stats frame={frame} /> : null}
+        {p.showFps ? <Stats /> : null}
       </View>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: p.bottomInset + 8, alignItems: 'center', gap: 6 }}>
-        <ActionBar frame={frame} />
-        <WeaponBar frame={frame} />
+        <ActionBar />
+        <WeaponBar />
       </View>
-      <Banners frame={frame} top={landscape ? height * 0.22 : height * 0.26} />
+      <Banners top={landscape ? height * 0.22 : height * 0.26} />
     </View>
+  );
+});
+
+/** The hit marker and the kill note: the same object until the next hit. */
+function Hits() {
+  const t = useT();
+  const hit = useNightfallHud((s) => s.frame.hitMarker);
+  const note = useNightfallHud((s) => s.frame.killNote);
+  return (
+    <>
+      {hit ? <HitMarker hit={hit} headshotLabel={t('nightfall.hud.headshot')} /> : null}
+      {note ? <KillNote note={note} /> : null}
+    </>
   );
 }
 
-function TopBar({ frame }: { frame: HudFrame }) {
+function TopBar() {
+  const frame = useHudPart((f) => ({ phase: f.phase, matesAlive: f.matesAlive, enemiesAlive: f.enemiesAlive, myTeam: f.myTeam, scoreA: f.scoreA, scoreD: f.scoreD, bombSite: f.bombSite, clock: clockText(f.phase === 'buy' ? f.buyLeft : f.timeLeft) }));
   const t = useT();
   const styles = useStyles(createStyles);
   const training = useNightfallNet((s) => s.match?.mode === 'training');
@@ -116,7 +132,7 @@ function TopBar({ frame }: { frame: HudFrame }) {
       </View>
       <View style={{ alignItems: 'center', minWidth: 74 }}>
         {planted ? <Icon name="flame" size={16} tone="danger" /> : null}
-        <Text style={[styles.timer, planted && styles.danger]}>{clockText(frame.phase === 'buy' ? frame.buyLeft : frame.timeLeft)}</Text>
+        <Text style={[styles.timer, planted && styles.danger]}>{frame.clock}</Text>
         <Text variant="caption" style={styles.dim} numberOfLines={1}>
           {planted && frame.bombSite ? t('nightfall.hud.plantedAt', { site: frame.bombSite }) : t(`nightfall.phase.${frame.phase}`)}
         </Text>
@@ -129,7 +145,8 @@ function TopBar({ frame }: { frame: HudFrame }) {
   );
 }
 
-function Vitals({ frame }: { frame: HudFrame }) {
+function Vitals() {
+  const frame = useHudPart((f) => ({ alive: f.alive, hp: f.hp, armor: f.armor, helmet: f.helmet, kit: f.kit, money: f.money }));
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -153,13 +170,23 @@ function Vitals({ frame }: { frame: HudFrame }) {
   );
 }
 
+const FEED_MS = 8000;
+
 function KillFeed() {
   const t = useT();
   const styles = useStyles(createStyles);
   const feed = useNightfallNet((s) => s.feed);
+  // Lines leave after eight seconds, also when nothing else happens.
+  const [, again] = useReducer((n: number) => n + 1, 0);
+  const waiting = feed.some((f) => nowMs() - f.at < FEED_MS);
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const id = setInterval(again, 500);
+    return () => clearInterval(id);
+  }, [waiting]);
   return (
     <>
-      {feed.filter((f) => nowMs() - f.at < 8000).map((f) => (
+      {feed.filter((f) => nowMs() - f.at < FEED_MS).map((f) => (
         <View key={f.id} style={[styles.feedRow, f.mine && styles.feedMine]}>
           {f.killer ? <Text variant="caption" style={teamStyle(styles, f.killerTeam)} numberOfLines={1}>{f.killer}</Text> : null}
           <Text variant="caption" style={styles.dim}>{weaponLabel(t, f.weapon)}</Text>
@@ -181,7 +208,8 @@ export function weaponLabel(t: ReturnType<typeof useT>, w: string): string {
   return t('nightfall.items.world');
 }
 
-function Stats({ frame }: { frame: HudFrame }) {
+function Stats() {
+  const frame = useHudPart((f) => ({ fps: f.fps, ping: f.ping }));
   const t = useT();
   const styles = useStyles(createStyles);
   return (
@@ -191,16 +219,17 @@ function Stats({ frame }: { frame: HudFrame }) {
   );
 }
 
-function ActionBar({ frame }: { frame: HudFrame }) {
+function ActionBar() {
+  const frame = useHudPart((f) => ({ doing: f.action?.k ?? null, done: Math.round((f.action?.p ?? 0) * 100), canUse: f.canUse, myTeam: f.myTeam, reload: f.reload < 0 ? -1 : Math.round(f.reload * 100) }));
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
-  if (frame.action) {
+  if (frame.doing) {
     return (
       <View style={[styles.pill, { minWidth: 200, gap: 4 }]}>
-        <Text variant="caption" style={styles.light}>{t(frame.action.k === 'plant' ? 'nightfall.hud.planting' : 'nightfall.hud.defusing')}</Text>
+        <Text variant="caption" style={styles.light}>{t(frame.doing === 'plant' ? 'nightfall.hud.planting' : 'nightfall.hud.defusing')}</Text>
         <View style={[styles.bar, { alignSelf: 'stretch' }]}>
-          <View style={[styles.fill, { width: `${Math.round(frame.action.p * 100)}%`, backgroundColor: frame.action.k === 'plant' ? colors.warning : colors.info }]} />
+          <View style={[styles.fill, { width: `${frame.done}%`, backgroundColor: frame.doing === 'plant' ? colors.warning : colors.info }]} />
         </View>
       </View>
     );
@@ -217,7 +246,7 @@ function ActionBar({ frame }: { frame: HudFrame }) {
       <View style={[styles.pill, { minWidth: 120, gap: 4 }]}>
         <Text variant="caption" style={styles.light}>{t('nightfall.hud.reloading')}</Text>
         <View style={[styles.bar, { alignSelf: 'stretch' }]}>
-          <View style={[styles.fill, { width: `${Math.round(frame.reload * 100)}%`, backgroundColor: colors.onHud }]} />
+          <View style={[styles.fill, { width: `${frame.reload}%`, backgroundColor: colors.onHud }]} />
         </View>
       </View>
     );
@@ -225,7 +254,8 @@ function ActionBar({ frame }: { frame: HudFrame }) {
   return null;
 }
 
-function WeaponBar({ frame }: { frame: HudFrame }) {
+function WeaponBar() {
+  const frame = useHudPart((f) => ({ alive: f.alive, primary: f.primary, secondary: f.secondary, he: f.he, smoke: f.smoke, bomb: f.bomb, slot: f.slot, held: f.held, mag: f.mag, reserve: f.reserve }));
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -256,16 +286,17 @@ function WeaponBar({ frame }: { frame: HudFrame }) {
   );
 }
 
-function Banners({ frame, top }: { frame: HudFrame; top: number }) {
+function Banners({ top }: { top: number }) {
+  const frame = useHudPart((f) => ({ win: f.roundEnd?.win ?? null, why: f.roundEnd?.why ?? null, phase: f.phase, round: f.round, myTeam: f.myTeam, alive: f.alive, spectating: f.spectating, lagging: f.lagging }));
   const t = useT();
   const styles = useStyles(createStyles);
   const training = useNightfallNet((s) => s.match?.mode === 'training');
   let title: string | null = null;
   let sub: string | null = null;
-  if (frame.roundEnd) {
-    const won = frame.roundEnd.win === frame.myTeam;
-    title = t(frame.roundEnd.win === 'attackers' ? 'nightfall.round.attackersWin' : 'nightfall.round.defendersWin');
-    sub = `${t(`nightfall.round.why.${frame.roundEnd.why}`)} · ${t(won ? 'nightfall.round.youWon' : 'nightfall.round.youLost')}`;
+  if (frame.win && frame.why) {
+    const won = frame.win === frame.myTeam;
+    title = t(frame.win === 'attackers' ? 'nightfall.round.attackersWin' : 'nightfall.round.defendersWin');
+    sub = `${t(`nightfall.round.why.${frame.why}`)} · ${t(won ? 'nightfall.round.youWon' : 'nightfall.round.youLost')}`;
     if (frame.phase === 'half') sub = `${sub} · ${t('nightfall.round.halfTime')}`;
   } else if (frame.phase === 'buy' && frame.round > 0) {
     title = t('nightfall.round.number', { n: frame.round });
@@ -296,37 +327,66 @@ function Banners({ frame, top }: { frame: HudFrame; top: number }) {
   );
 }
 
-function Center({ frame, fovDeg, color, size }: { frame: HudFrame; fovDeg: number; color: CrosshairColor; size: number }) {
+/** Four strokes that open with the real inaccuracy, and a dot: small plain views, so moving them costs next to nothing. */
+function Crosshair({ fovDeg, color, size }: { fovDeg: number; color: CrosshairColor; size: number }) {
   const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
-  const c = CROSS_COLOR(color, colors);
-  const cx = width / 2;
-  const cy = height / 2;
   const vfov = 2 * Math.atan(Math.tan((fovDeg * Math.PI) / 360) / (width / height));
-  const gap = Math.max(3, (Math.tan(frame.spread) / Math.tan(vfov / 2)) * (height / 2));
+  const f = useHudPart((x) => ({
+    cross: x.alive && !x.scoped && x.aim < 0.6 && x.held !== null,
+    dot: x.alive && !x.scoped && x.aim >= 0.6,
+    // In half points: a hand that trembles does not move it.
+    gap: Math.round(Math.max(3, (Math.tan(x.spread) / Math.tan(vfov / 2)) * (height / 2)) * 2) / 2,
+  }));
+  const backgroundColor = CROSS_COLOR(color, colors);
   const len = 7 * size;
-  const showCross = frame.alive && !frame.scoped && frame.aim < 0.6 && frame.held !== null;
+  const arm = (w: number, h: number, x: number, y: number) => <View style={{ position: 'absolute', width: w, height: h, left: -w / 2, top: -h / 2, backgroundColor, transform: [{ translateX: x }, { translateY: y }] }} />;
+  const r = f.cross ? 1.2 : 1.8;
+  if (!f.cross && !f.dot) return null;
   return (
-    <Svg style={StyleSheet.absoluteFill} width={width} height={height}>
-      {showCross ? (
+    <View style={{ position: 'absolute', left: width / 2, top: height / 2, width: 0, height: 0 }}>
+      {f.cross ? (
         <>
-          <Line x1={cx - gap - len} y1={cy} x2={cx - gap} y2={cy} stroke={c} strokeWidth={2} />
-          <Line x1={cx + gap} y1={cy} x2={cx + gap + len} y2={cy} stroke={c} strokeWidth={2} />
-          <Line x1={cx} y1={cy - gap - len} x2={cx} y2={cy - gap} stroke={c} strokeWidth={2} />
-          <Line x1={cx} y1={cy + gap} x2={cx} y2={cy + gap + len} stroke={c} strokeWidth={2} />
-          <Circle cx={cx} cy={cy} r={1.2} fill={c} />
+          {arm(len, 2, -f.gap - len / 2, 0)}
+          {arm(len, 2, f.gap + len / 2, 0)}
+          {arm(2, len, 0, -f.gap - len / 2)}
+          {arm(2, len, 0, f.gap + len / 2)}
         </>
       ) : null}
-      {frame.alive && frame.aim >= 0.6 && !frame.scoped ? <Circle cx={cx} cy={cy} r={1.8} fill={c} /> : null}
-      {frame.hurt.map((h, i) => {
-        // A blade of red around the centre pointing where the damage came from (0 = in front), thick in the middle, sharp at the ends.
-        const r = Math.min(width, height) * 0.24;
-        const mid = -Math.PI / 2 - h.a;
-        const p = (ang: number, rr: number) => `${cx + Math.cos(ang) * rr} ${cy + Math.sin(ang) * rr}`;
-        const d = `M ${p(mid - 0.42, r)} Q ${p(mid, r * 1.24)} ${p(mid + 0.42, r)} Q ${p(mid, r * 1.08)} ${p(mid - 0.42, r)} Z`;
-        return <Path key={i} d={d} fill={colors.danger} opacity={0.9 * Math.max(0, 1 - h.age / 1.6) ** 1.5} />;
-      })}
+      <View style={{ position: 'absolute', width: r * 2, height: r * 2, left: -r, top: -r, borderRadius: r, backgroundColor }} />
+    </View>
+  );
+}
+
+/** A blade of red around the centre pointing where the damage came from (0 = in front), thick in the middle, sharp at the ends. */
+const Blade = memo(function Blade({ size }: { size: number }) {
+  const { colors } = useTheme();
+  const r = size / 2 / 1.24;
+  const p = (ang: number, rr: number) => `${size / 2 + Math.cos(ang) * rr} ${size / 2 + Math.sin(ang) * rr}`;
+  const mid = -Math.PI / 2;
+  const h = Math.ceil(size * 0.2);
+  return (
+    <Svg width={size} height={h} style={{ position: 'absolute', left: 0, top: 0 }}>
+      <Path d={`M ${p(mid - 0.42, r)} Q ${p(mid, r * 1.24)} ${p(mid + 0.42, r)} Q ${p(mid, r * 1.08)} ${p(mid - 0.42, r)} Z`} fill={colors.danger} />
     </Svg>
+  );
+});
+
+function HurtBlades() {
+  const { width, height } = useWindowDimensions();
+  const hurt = useNightfallHud(useShallow((s) => s.frame.hurt));
+  const size = Math.round(Math.min(width, height) * 0.24 * 1.24 * 2);
+  return (
+    <>
+      {hurt.map((h, i) => (
+        <View
+          key={i}
+          style={{ position: 'absolute', width: size, height: size, left: (width - size) / 2, top: (height - size) / 2, opacity: 0.9 * Math.max(0, 1 - h.age / 1.6) ** 1.5, transform: [{ rotate: `${-h.a}rad` }] }}
+        >
+          <Blade size={size} />
+        </View>
+      ))}
+    </>
   );
 }
 
@@ -410,12 +470,22 @@ function KillNote({ note }: { note: NonNullable<HudFrame['killNote']> }) {
   );
 }
 
-/** Red edge of the screen where the 3D picture has no finishing pass (low graphics). */
-function DamageEdge({ level }: { level: number }) {
+/** Red edge of the screen where the 3D picture has no finishing pass (low graphics): one picture, only its strength changes. */
+function DamageEdge() {
+  const level = useNightfallHud((s) => (s.frame.edge > 0.02 ? Math.min(0.8, Math.round(s.frame.edge * 25) / 25) : 0));
+  if (level <= 0) return null;
+  return (
+    <View style={[StyleSheet.absoluteFill, { opacity: level }]}>
+      <RedEdge />
+    </View>
+  );
+}
+
+const RedEdge = memo(function RedEdge() {
   const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
   return (
-    <Svg style={[StyleSheet.absoluteFill, { opacity: Math.min(0.8, level) }]} width={width} height={height}>
+    <Svg style={StyleSheet.absoluteFill} width={width} height={height}>
       <Defs>
         <RadialGradient id="nfEdge" cx="50%" cy="50%" r="62%">
           <Stop offset="0.55" stopColor={colors.danger} stopOpacity={0} />
@@ -425,9 +495,9 @@ function DamageEdge({ level }: { level: number }) {
       <Rect x={0} y={0} width={width} height={height} fill="url(#nfEdge)" />
     </Svg>
   );
-}
+});
 
-function ScopeOverlay() {
+const ScopeOverlay = memo(function ScopeOverlay() {
   const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
   const r = Math.min(width, height) * 0.46;
@@ -443,9 +513,10 @@ function ScopeOverlay() {
       <Circle cx={cx} cy={cy} r={r} stroke={colors.background} strokeWidth={6} fill="none" />
     </Svg>
   );
-}
+});
 
-const MinimapBase = memo(function MinimapBase({ size }: { size: number }) {
+/** The district from above: some hundred rectangles, drawn once. Players are small views that move over it. */
+const MinimapBase = memo(function MinimapBase({ size, w, h }: { size: number; w: number; h: number }) {
   const { colors } = useTheme();
   const m = INDUSTRIAL_DISTRICT;
   const view = useMemo(() => {
@@ -460,7 +531,7 @@ const MinimapBase = memo(function MinimapBase({ size }: { size: number }) {
     return { rects, sites };
   }, [size, m]);
   return (
-    <>
+    <Svg width={w} height={h}>
       <Rect x={0} y={0} width={size} height={size} fill={colors.overlay} rx={6} />
       {view.sites.map((s) => (
         <Rect key={s.id} x={s.x} y={s.y} width={s.w} height={s.h} fill={colors.danger} opacity={0.18} />
@@ -473,37 +544,60 @@ const MinimapBase = memo(function MinimapBase({ size }: { size: number }) {
           {s.id}
         </SvgText>
       ))}
-    </>
+    </Svg>
   );
 });
 
-function Minimap({ frame, size }: { frame: HudFrame; size: number }) {
+const Fallen = memo(function Fallen() {
   const { colors } = useTheme();
+  return (
+    <Svg width={8} height={8} style={{ position: 'absolute', left: -4, top: -4 }}>
+      <Path d="M1 1 L7 7 M7 1 L1 7" stroke={colors.textMuted} strokeWidth={1.5} />
+    </Svg>
+  );
+});
+
+function Minimap({ size }: { size: number }) {
   const t = useT();
   const b = INDUSTRIAL_DISTRICT.bounds;
   const k = size / Math.max(b.x1 - b.x0, b.z1 - b.z0);
-  const px = (x: number) => (x - b.x0) * k;
-  const pz = (z: number) => (z - b.z0) * k;
+  const w = Math.ceil((b.x1 - b.x0) * k);
+  const h = Math.ceil((b.z1 - b.z0) * k);
   return (
-    <View accessibilityLabel={t('nightfall.hud.minimap')}>
-      <Svg width={Math.ceil((b.x1 - b.x0) * k)} height={Math.ceil((b.z1 - b.z0) * k)}>
-        <MinimapBase size={size} />
-        {frame.bombDot ? <Rect x={px(frame.bombDot.x) - 3} y={pz(frame.bombDot.z) - 3} width={6} height={6} fill={colors.danger} /> : null}
-        {frame.dots.map((d, i) => {
-          const x = px(d.x);
-          const y = pz(d.z);
-          if (d.kind === 'dead') return <Path key={i} d={`M${x - 3} ${y - 3} L${x + 3} ${y + 3} M${x + 3} ${y - 3} L${x - 3} ${y + 3}`} stroke={colors.textMuted} strokeWidth={1.5} />;
-          const fill = d.kind === 'me' ? colors.onHud : d.kind === 'mate' ? (frame.myTeam === 'attackers' ? colors.warning : colors.info) : colors.danger;
-          const fx = x - Math.sin(d.yaw) * 7;
-          const fy = y - Math.cos(d.yaw) * 7;
-          return <Path key={i} d={`M${x} ${y} L${fx} ${fy}`} stroke={fill} strokeWidth={2} />;
-        })}
-        {frame.dots.map((d, i) =>
-          d.kind === 'dead' ? null : (
-            <Circle key={`c${i}`} cx={px(d.x)} cy={pz(d.z)} r={d.kind === 'me' ? 3.5 : 3} fill={d.kind === 'me' ? colors.onHud : d.kind === 'mate' ? (frame.myTeam === 'attackers' ? colors.warning : colors.info) : colors.danger} />
-          ),
-        )}
-      </Svg>
+    <View accessibilityLabel={t('nightfall.hud.minimap')} style={{ width: w, height: h, overflow: 'hidden' }}>
+      <MinimapBase size={size} w={w} h={h} />
+      <MinimapDots k={k} />
     </View>
+  );
+}
+
+function MinimapDots({ k }: { k: number }) {
+  const { colors } = useTheme();
+  const b = INDUSTRIAL_DISTRICT.bounds;
+  const dots = useNightfallHud((s) => s.frame.dots);
+  const bomb = useNightfallHud((s) => s.frame.bombDot);
+  const attacker = useNightfallHud((s) => s.frame.myTeam === 'attackers');
+  const mate = attacker ? colors.warning : colors.info;
+  const at = (x: number, z: number) => [{ translateX: (x - b.x0) * k }, { translateY: (z - b.z0) * k }];
+  return (
+    <>
+      {bomb ? <View style={{ position: 'absolute', left: -3, top: -3, width: 6, height: 6, backgroundColor: colors.danger, transform: at(bomb.x, bomb.z) }} /> : null}
+      {dots.map((d, i) => {
+        const r = d.kind === 'me' ? 3.5 : 3;
+        const backgroundColor = d.kind === 'me' ? colors.onHud : d.kind === 'mate' ? mate : colors.danger;
+        return (
+          <View key={i} style={{ position: 'absolute', left: 0, top: 0, width: 0, height: 0, transform: d.kind === 'dead' ? at(d.x, d.z) : [...at(d.x, d.z), { rotate: `${-d.yaw}rad` }] }}>
+            {d.kind === 'dead' ? (
+              <Fallen />
+            ) : (
+              <>
+                <View style={{ position: 'absolute', left: -1, top: -7, width: 2, height: 7, backgroundColor }} />
+                <View style={{ position: 'absolute', left: -r, top: -r, width: r * 2, height: r * 2, borderRadius: r, backgroundColor }} />
+              </>
+            )}
+          </View>
+        );
+      })}
+    </>
   );
 }
