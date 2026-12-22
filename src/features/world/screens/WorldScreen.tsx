@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking';
 import { router, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
-import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
@@ -16,12 +16,13 @@ import { VenueGameTables } from '@/features/games';
 import { ReportSheet } from '@/features/moderation';
 import { chatServices, newMessageId } from '@/features/chat/public';
 
+import { wheelGeometry } from '../engine/emoteWheel';
 import { getEmote } from '../engine/interactions';
 import type { PlayerInfo } from '../engine/types';
 import { CameraSurface } from '../components/CameraSurface';
 import { ChatPanel } from '../components/ChatPanel';
 import { ConnectionBanner, END_MESSAGES } from '../components/ConnectionBanner';
-import { EmoteMenu } from '../components/EmoteMenu';
+import { EmoteWheel, useEmoteWheel } from '../components/EmoteWheel';
 import { Joystick } from '../components/Joystick';
 import { PlayersSheet, type PlayerDoing } from '../components/PlayersSheet';
 import { ProfileCard } from '../components/ProfileCard';
@@ -35,6 +36,9 @@ import { useWorldSessionStore } from '../store/worldSessionStore';
 import { useT, translate } from '@/core/i18n';
 
 const NEAR = 2.5; // metres: "profile on approach"
+/** Height taken by the two button rows below the safe area, and by the joystick above it: the emote wheel sits between them. */
+const TOP_CONTROLS = 114;
+const BOTTOM_CONTROLS = 146;
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -86,7 +90,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const [run, setRun] = useState(false);
   /** The thumb rests on the joystick's run target: running for now, locked on if it lets go there. */
   const [runTrial, setRunTrial] = useState(false);
-  const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'emotes' | 'settings' | 'games'>('none');
+  const [sheet, setSheet] = useState<'none' | 'chat' | 'players' | 'settings' | 'games'>('none');
   const [selected, setSelected] = useState<string | null>(null);
   // Phase 9: the person being reported from the profile card (the card closes first; one sheet at a time).
   const [reporting, setReporting] = useState<PlayerInfo | null>(null);
@@ -169,6 +173,16 @@ export function WorldScreen({ roomId }: { roomId: string }) {
     return () => clearTimeout(id);
   }, [newest?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const wheelPlace = wheelGeometry(width, height, insets.top + TOP_CONTROLS, insets.bottom + BOTTOM_CONTROLS);
+  const wheel = useEmoteWheel(wheelPlace, (id) => {
+    if (engine?.emote(id)) setToast(getEmote(id)?.label ?? '');
+  });
+  // a sheet opening takes the wheel away
+  const closeWheel = wheel.close;
+  useEffect(() => {
+    if (sheet !== 'none' || selected) closeWheel();
+  }, [sheet, selected, closeWheel]);
+
   const layout = active ? worldLayouts.get(active.room.venueId) : undefined;
   const renderer = getActiveWorldRenderer();
   const otherIds = useMemo(() => (frame ? frame.others.map((o) => o.userId).sort() : []), [frame?.others.length]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -250,7 +264,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   return (
     <GestureHandlerRootView style={styles.root}>
       {Renderer && frame ? (
-        <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onTap={(x, y) => tapRef.current?.(x, y)} onGestureStart={() => setCameraHint(false)}>
+        <CameraSurface onDrag={turnCamera} onPinch={zoomCamera} onTap={(x, y) => (wheel.open ? wheel.close() : tapRef.current?.(x, y))} onGestureStart={() => setCameraHint(false)}>
           <Renderer layout={layout} frame={frame} camera={{ yaw, pitch, zoom }} avatars={avatars} showPerf={showPerf} width={width} height={height} selectedUserId={selected} onSelectPlayer={setSelected} onSelectSeat={(id) => engine?.goToSeat(id)} tapRef={tapRef} paused={!focused} />
         </CameraSurface>
       ) : null}
@@ -270,7 +284,11 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           <IconButton icon="gear" variant="hud" label={t('common.shared.roomSettings')} onPress={() => setSheet('settings')} />
         </View>
         <View style={styles.secondRow} pointerEvents="box-none">
-          <IconButton icon="smile" variant="hud" label={t('multiplayer.worldScreen.emotes')} onPress={() => setSheet('emotes')} />
+          <GestureDetector gesture={wheel.drag}>
+            <View collapsable={false}>
+              <IconButton icon="smile" variant="hud" label={t('multiplayer.worldScreen.emotes')} onPress={wheel.toggle} />
+            </View>
+          </GestureDetector>
           <IconButton icon="chatbubble-outline" variant="hud" count={unread} label={t('multiplayer.worldScreen.chat')} onPress={() => setSheet('chat')} />
           <IconButton icon="people" variant="hud" count={peopleCount} label={t('common.shared.people')} onPress={() => setSheet('players')} />
           <IconButton icon="target" variant="hud" label={t('multiplayer.worldScreen.resetCamera')} onPress={resetCamera} />
@@ -343,10 +361,11 @@ export function WorldScreen({ roomId }: { roomId: string }) {
         </View>
       </View>
 
+      <EmoteWheel wheel={wheel} geometry={wheelPlace} />
+
       <Sheet visible={sheet === 'games'} title={t('multiplayer.worldScreen.gameTables')} onClose={() => setSheet('none')}>
         <VenueGameTables venueRoomId={active.room.id} onLeaveVenueView={() => setSheet('none')} />
       </Sheet>
-      <EmoteMenu visible={sheet === 'emotes'} onClose={() => setSheet('none')} onPick={(id) => engine?.emote(id) && setToast(getEmote(id)?.label ?? '')} />
       <PlayersSheet
         visible={sheet === 'players'}
         onClose={() => setSheet('none')}

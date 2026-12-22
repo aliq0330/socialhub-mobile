@@ -1228,10 +1228,43 @@ Ayrıntı: `docs/PHASE-8-ECONOMY.md`.
 - **Test:** `npx tsc --noEmit` temiz; `npm test` 1638/1638 (46'sı yeni yüz testleri); `npm run i18n:check` 63/63; `npm run lint` 0 hata; `npm run studio:check` 31/31; migration denetimi geçti.
 - **Doğrulanmadı / açık:** telefon (Expo Go) ve kalabalık odada kare hızı; canlı hesapla kaydetme; listelerdeki küçük yuvarlak resimler hâlâ bedenin genel yüzünü gösterir (saç ve renklerde de böyleydi).
 
+## 10ck. 3D oda ifade çarkı (PUBG Mobile tarzı): tasarım tuvali (2026-12-21, dal `claude/friendly-maxwell-7flywk`, sahibin isteği: "3d odalarda emoji secim ekranlarını pubg mobiledaki gibi yapmak mümkün mü bunun için tuvalde ornek göster ... 3 d odalarda ekranlar nasıl görünmeli örnekler göster ve bu görseldeki gibi de yap göster")
+- **Durum:** tuval hazır, **uygulamaya geçilmedi** (kod değişmedi). Tuval: "3D oda ifade çarkı ve ekranları" (https://claude.ai/artifact/QXPK3AmjUJoKHiHQh4Ge1A, yalnız sahibine açık).
+- **Panolar:** denenebilir prototip (basılı tut → kaydır → bırak ya da dokunup seç; Emoji / Hareket sekmeleri); sahibin gönderdiği görseldeki 8 dilimli çark; dikey oda ekranları (boşta, Hareket çarkı, emoji gönderildi, sohbet, kişiler); yatay seçenek (boşta, çark açık).
+- **Araştırma (yalnız üçüncü taraf kaynaklar):** PUBG Mobile'da maçta gülen yüz simgesine dokununca ifade menüsü açılıyor; konsolda basılı tut → yönlendir → bırak. Telefonda sürükle-bırak olduğu **doğrulanamadı**; o hareket bizim önerimiz.
+- **Uygulanırsa gerekenler (sahibin onayı bekleniyor):**
+  - İfade düğmesi üstteki ikinci sıradan sağ alta taşınır: onaylı düzen "H" (RULES.md C.9) değişir, kural da güncellenir.
+  - **Emoji sekmesi yeni özellik:** baş üstü balon uygulamada yok (bugün 9 hareket var; yalnız kalp ve konfeti parçacık gösteriyor). Yeni ifade kimlikleri, 3D görünümde balon ve yürürken iptal olmama gerekir. Veritabanı değişikliği gerekmediği koddan beklenir, **doğrulanmadı**.
+  - Hareket sekmesinde 8 dilim: bugünkü `heart` Emoji sekmesindeki "Kalp"e devredilir, diğer 8 hareket kalır.
+  - Sürükleme `react-native-gesture-handler` ile (C.7); çark açıkken joystick çalışmalı.
+  - Sohbet sayfasındaki hızlı emoji sırası tuval önerisidir. Yatay ekran ayrı karar: uygulama dikey (`app.json`).
+- **Doğrulandı:** panoların yerel Chromium önizlemesi (sekmeler joystick'e biniyordu, düzeltildi); prototipin seçim mantığı Node'da (8 dilime sürükleme, kısa dokunuş, ortaya bırakıp vazgeçme). **Doğrulanmadı:** tuvalin Play modunda gerçek dokunmayla deneme, telefonda görünüm; `tsc`/`npm test` çalıştırılmadı (kod değişmedi). Oda arka planı ekran görüntüsü değil, çizimdir; kişi ve mesajlar örnektir.
+- **Düğme yerleşimi alternatifleri (2026-12-21, sahibin isteği: "Çark çok iyi ancak ekrandaki buton yerleşimleri nasıl olmalı peki alternatifler sun"):** çark onaylandı ("çok iyi"). Aynı tuvale beş denenebilir pano eklendi: Şimdiki (çark eklenmiş), A "Başparmak yayı" (önerilen), B "Sağ sütun", C "Sohbet önde", D "Sade". **Yerleşim seçimi bekleniyor**; kod değişmedi. A-D, RULES.md C.9'daki onaylı "H" düzenini değiştirir. Panolar yerel Chromium önizlemesiyle bakıldı; telefonda denenmedi.
+- **Dikey + yatay son hal (2026-12-21, sahibin isteği: "Odaları yatay yapsak peki isteyen yatay moda geçse ... sadece tek emoji varsa görünsün yazı yazdıysa mesaj iconu görünsün ... çok iyi konumlanmalı butonlar vs dikeyde de yatayda da"):** tuvale 8 denenebilir pano (A yerleşimi): dikey ve yatay; boşta, sohbet açık, klavye açık, çark açık; dön düğmesi iki yönü bağlar. **Sahibinin istediği kural:** baş üstünde yalnız tek emojilik mesaj görünür, başka her mesajda yalnız mesaj simgesi; yazının tamamı yalnız sohbette. **Onay bekleniyor; kod değişmedi.**
+  - Uygulama için notlar: mesajlar odada zaten gönderen kimliğiyle geliyor (`useRoomChat`), veritabanı değişikliği beklenmiyor (**doğrulanmadı**); baş üstü simge yeni; 3D görünümde dokunma `tagAt` yolundan (C.8); tek emoji testi için `\p{Extended_Pictographic}` ifadesinin Hermes'te çalıştığı **doğrulanmalı**; yatay için `expo-screen-orientation` (Okey ve Yarış kullanıyor), varsayılan dikey kalır.
+  - Doğrulandı: panolar yerel Chromium önizlemesinde; tek emoji kuralı ve 8 dilim Node'da. Telefonda, gerçek klavye ve çentikle **denenmedi** (güvenli alan payları tahmini).
+
+## 10cl. 3D oda ifade çarkı uygulandı (2026-12-22, dal `claude/friendly-maxwell-7flywk`, sahibin isteği ve birleştirme onayı: "Sadece emoji seçim çarkını merge et")
+- **Durum:** `UI_ONLY` (web derlemesinde, demo odasında denendi). Veritabanı göçü yok. **Telefonda görülmedi**; iki gerçek kullanıcıyla canlı denenmedi.
+- **Ne var:** odadaki ifade düğmesinin açtığı liste yerine 8 dilimli çark, iki sayfa. **Emoji** (yeni): Gülümse, Kahkaha, Beğen, Kalp, Güç, Üzgün, Alkış, Teşekkür; gönderenin baş üstünde 3 sn görünen resim, beden hareketini kesmez, yürürken silinmez. **Hareket:** El salla, Alkış, Dans, Selam ver, Ağla, El belde, Sevinç, Kutla. Kullanım: düğmeye dokun (çark açık kalır) ya da basılı tutup dilime kaydır ve bırak; ortaya dokunmak kapatır. Resimler uygulamaya özel çizimdir (`components/EmoteArt.tsx`), renkleri temada (`reactionArt`).
+- **Değişen:** `Büyü` ve ayrı `Kalp` hareketinin çarkta dilimi yok (ikisi de Kutla ile aynı beden hareketini oynatıyordu); eski sürümden gelirlerse yine oynar. Kalp artık Emoji sayfasında resimdir. Eski `EmoteMenu` silindi.
+- **Kapsam dışı (onay yok):** düğme yerleşimi (RULES.md C.9 "H" aynen duruyor), yatay mod, sohbet mesajının baş üstü simgesi (10ck).
+- **Eski sürüm:** bu güncellemeyi almamış bir uygulama yeni emoji kimliklerini yok sayar.
+- **Denerken bulunup düzeltilen kusur:** kaydırıp bırakınca düğmenin dokunuş olayı da çalışıp çarkı geri açıyordu.
+- **Kontrol (masaüstü Chromium, web derlemesi, 390x844, demo Gece Kulübü, fare ile):** açma, ortadan kapatma, düğmeden kaydır-bırak, dışarıda bırakıp vazgeçme, dilime dokunma, Hareket sayfasında kaydırma, baş üstü resmi; konsol hatası yok. İki oyuncu arasında resmin görünmesi bellek içi (loopback) testle.
+- **Test:** `npx tsc --noEmit` temiz; `npm test` 1644/1644; `npm run lint` 0 hata. Çeviri testinin "iki dilde aynı olan sözcükler" listesine `emoji` eklendi.
+- **Doğrulanmadı:** telefonda dokunma hissi, joystick tutarken çarkı kullanma, VoiceOver.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (otuz altıncı kayıt)
+- **Görev:** 3D odalarda ifade çarkının uygulanması ve birleştirilmesi (bölüm 10cl).
+- **Son durum:** uygulandı, PR #139 açıldı (sahibin birleştirme onayı var). Telefonda görülmedi.
+- **Açık:** sahibin Expo Go'da çarkı denemesi; yerleşim, yatay mod ve sohbet simgesi için karar (10ck).
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (otuz beşinci kayıt)
 - **Görev:** Her bedene 4 yeni yüz modeli (bölüm 10cj).
-- **Son durum:** PR_LINE
+- **Son durum:** PR #137 `main`'e birleştirildi (`81504d8`).
 - **Açık:** sahibin Expo Go'da bakması; kalabalık odada kare hızı ölçülmedi.
 
 **Önceki güncelleme (korunuyor):**

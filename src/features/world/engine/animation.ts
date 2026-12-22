@@ -14,10 +14,15 @@ interface Active {
  */
 export class AnimationController {
   private active: Active | null = null;
+  private shown: { id: string; until: number } | null = null;
 
   play(emoteId: string, now: number): PlayerAnimation | null {
     const def = getEmote(emoteId);
     if (!def) return null;
+    if (def.kind === 'reaction') {
+      this.shown = { id: emoteId, until: now + def.duration };
+      return def.animation;
+    }
     this.active = { emoteId, animation: def.animation, until: now + def.duration };
     return def.animation;
   }
@@ -28,6 +33,12 @@ export class AnimationController {
 
   get currentEmote(): string | null {
     return this.active?.emoteId ?? null;
+  }
+
+  /** The reaction picture above the head right now, or null. Moving and sitting leave it there. */
+  reaction(now: number): string | null {
+    if (this.shown && now >= this.shown.until) this.shown = null;
+    return this.shown?.id ?? null;
   }
 
   resolve(movement: MovementState, now: number): PlayerAnimation {
