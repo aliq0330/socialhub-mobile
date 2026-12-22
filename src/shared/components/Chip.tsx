@@ -14,7 +14,7 @@ interface ChipProps {
 
 /** A 44 pt filter pill. Selected = inverse (text colour fill, background colour label). */
 export function Chip({ label, icon, selected, onPress }: ChipProps) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const fg = selected ? colors.onInverse : colors.text;
   return (
     <Pressable
@@ -28,7 +28,7 @@ export function Chip({ label, icon, selected, onPress }: ChipProps) {
         gap: 6,
         paddingHorizontal: 16,
         height: 44,
-        borderRadius: 22,
+        borderRadius: radius.pill,
         backgroundColor: selected ? colors.inverse : colors.surfaceSecondary,
         opacity: pressed ? 0.8 : 1,
       })}

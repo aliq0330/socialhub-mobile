@@ -16,7 +16,7 @@ import type { RoomSnapshot } from '../engine/types';
 import { gameName, personName } from '../labels';
 import { gamesService } from '../services';
 
-import { Podium, ResultHeading, RewardSummary, type PodiumEntry } from './ResultSummary';
+import { ResultStage, RewardSummary, type PodiumEntry } from './ResultSummary';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
@@ -73,8 +73,7 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
         <NavBar title={t('games.results.screenTitle')} onBack={() => router.replace(ROUTES.games)} right={mine ? <IconButton icon="share" label={t('games.results.share')} onPress={share} /> : undefined} />
       </View>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <ResultHeading title={headline} subtitle={subtitle} />
-        <Podium entries={podium} />
+        <ResultStage title={headline} subtitle={subtitle} entries={podium} />
         {reward ? <RewardSummary gameId={room.gameId} xp={reward.xp} coins={reward.coins} capped={reward.capped} note={t('games.results.reward.capped', { cap: DAILY_GAME_CAP })} /> : null}
         {results.length > 3 ? (
           <ListGroup>

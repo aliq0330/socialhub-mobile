@@ -291,8 +291,6 @@ export default {
     left: 'left',
     updating: 'Waiting for the server…',
     unsupported: 'This app version cannot show this game. Update the app.',
-    secondsLeft_one: '{{count}} s',
-    secondsLeft_other: '{{count}} s',
   },
   trivia: {
     question: 'Question {{index}} / {{total}}',

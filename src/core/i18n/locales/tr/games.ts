@@ -291,8 +291,6 @@ export default {
     left: 'ayrıldı',
     updating: 'Sunucu bekleniyor…',
     unsupported: 'Bu uygulama sürümü bu oyunu gösteremiyor. Uygulamayı güncelle.',
-    secondsLeft_one: '{{count}} sn',
-    secondsLeft_other: '{{count}} sn',
   },
   trivia: {
     question: 'Soru {{index}} / {{total}}',

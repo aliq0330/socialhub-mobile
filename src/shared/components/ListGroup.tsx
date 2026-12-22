@@ -9,7 +9,7 @@ import { Text } from './Text';
 
 /** A card holding rows separated by hairlines. */
 export function ListGroup({ children, title }: { children: ReactNode; title?: string }) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const items = Children.toArray(children).filter(isValidElement);
   return (
     <View style={{ gap: 8 }}>
@@ -18,7 +18,7 @@ export function ListGroup({ children, title }: { children: ReactNode; title?: st
           {title}
         </Text>
       ) : null}
-      <View style={{ borderRadius: 24, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 2 }}>
+      <View style={{ borderRadius: radius.xl, backgroundColor: colors.surface, paddingHorizontal: 14, paddingVertical: 2 }}>
         {items.map((child, i) => (
           <View key={child.key ?? i} style={i < items.length - 1 ? { borderBottomWidth: 1, borderBottomColor: colors.border } : null}>
             {child}
@@ -51,7 +51,7 @@ interface ListRowProps {
 
 /** One row of a ListGroup: 44 pt icon box, 14 px title, 12 px line under it, at least 72 high (56 of content, as in the design). */
 export function ListRow({ title, subtitle, value, icon, iconColor, leading, onPress, trailing, chevron = true, danger, disabled, accessibilityLabel }: ListRowProps) {
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const body = (
     <>
       {leading ?? (icon ? <IconBox icon={icon} color={iconColor} /> : null)}

@@ -42,6 +42,13 @@ export function GlassProvider({ children }: { children: ReactNode }) {
   return <GlassContext.Provider value={value}>{children}</GlassContext.Provider>;
 }
 
+const FLAT: GlassState = { mode: 'flat', intensity: 'regular' };
+
+/** Solid surfaces below this point: a game look paints its own controls (`GameLookProvider`), glass would tint them with the system's colours. */
+export function FlatGlassProvider({ children }: { children: ReactNode }) {
+  return <GlassContext.Provider value={FLAT}>{children}</GlassContext.Provider>;
+}
+
 /** The glass look in use: `native` (iOS 26+), `blur`, or `flat`, and the chosen intensity. */
 export function useGlass(): GlassState {
   return useContext(GlassContext);

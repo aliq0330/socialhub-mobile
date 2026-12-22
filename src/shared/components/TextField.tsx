@@ -53,7 +53,7 @@ const createStyles = (t: Theme) => ({
     minHeight: t.layout.fieldHeight,
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
-    borderRadius: 22,
+    borderRadius: t.radius.buttonSmall,
     borderWidth: 1,
     backgroundColor: t.colors.surface,
     paddingHorizontal: 16,

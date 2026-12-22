@@ -1,37 +1,98 @@
-import { useState } from 'react';
-import { View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
-import { Badge, Button, Card, Notice, Text, TextField } from '@/shared/components';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { Icon, Text } from '@/shared/components';
 
-import { CountdownBar } from '../../components/CountdownBar';
-import { ScoreBoard } from '../../components/ScoreBoard';
+import { StageClose } from '../../components/StageClose';
+import { StageNotice } from '../../components/StageNotice';
 import { wordView } from '../../engine/mappers';
-import { precheckWord, wordPoints } from './rules';
+import { useCountdown } from '../../hooks/useGameRoom';
 import { personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
 import type { GameViewProps } from '../types';
 
+import { Chalkboard } from './Chalkboard';
+import { boardFit, upperWord } from './chain';
+import { precheckWord, wordPoints } from './rules';
+
+/** The wooden frame and the coloured chalks: artwork of this game (docs/GAME-LOOKS.md), one chalk per seat (at most eight players). */
+const WOOD = { face: '#8A5A33', light: '#B07B4A', dark: '#5C3A1E' } as const;
+const CHALKS = ['#F6F4EA', '#F7D774', '#FFB3C1', '#A9D6F5', '#B9E8A8', '#FFC08A', '#D9C2FF', '#9FE5DA'] as const;
+
 const createStyles = (t: Theme) => ({
-  gap: { gap: t.spacing.lg },
-  inner: { gap: t.spacing.md },
-  head: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, alignItems: 'center' as const, gap: t.spacing.sm, flexWrap: 'wrap' as const },
-  letter: { fontSize: 44, lineHeight: 52, fontWeight: '800' as const },
-  words: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: t.spacing.xs },
+  root: { flex: 1, backgroundColor: WOOD.face },
+  column: { flex: 1, width: '100%' as const, maxWidth: 620, alignSelf: 'center' as const },
+  bar: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, paddingHorizontal: 16, paddingBottom: 10 },
+  titles: { flex: 1 },
+  board: { flex: 1, marginHorizontal: 8, borderRadius: 6, borderWidth: 6, borderColor: WOOD.dark, backgroundColor: t.colors.background, overflow: 'hidden' as const },
+  roster: { flexGrow: 0, borderBottomWidth: 1, borderBottomColor: t.colors.border },
+  rosterInner: { paddingHorizontal: 14, paddingVertical: 8, gap: 18 },
+  pupil: { gap: 2, minWidth: 64, maxWidth: 132 },
+  pupilRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  chain: { flex: 1 },
+  notice: { paddingHorizontal: 12, paddingBottom: 8 },
+  history: { flexGrow: 0, borderTopWidth: 1, borderTopColor: t.colors.border },
+  historyInner: { paddingHorizontal: 14, paddingVertical: 8, gap: 12 },
+  tray: { paddingHorizontal: 16, paddingTop: 12, borderTopWidth: 4, borderTopColor: WOOD.light, backgroundColor: WOOD.face, minHeight: 76, justifyContent: 'center' as const },
+  writeRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
+  slate: { flex: 1, height: 52, borderRadius: 6, paddingHorizontal: 14, backgroundColor: t.colors.background, borderWidth: 2, borderColor: WOOD.dark, color: t.colors.text, fontSize: 20 },
+  chalk: { minWidth: 92, height: 52, borderRadius: 26, paddingHorizontal: 18, flexDirection: 'row' as const, gap: 6, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.primary },
+  off: { opacity: 0.5 },
+  waiting: { textAlign: 'center' as const },
 });
 
-/** Word chain: turn order, the required letter and the dictionary check are all on the server; this view only sends a word. */
-export function WordChainView({ session, me, playing, offset, act, pending }: GameViewProps) {
+/** Lives as chalk strokes; a lost one is struck through. */
+function Tally({ left, total, color }: { left: number; total: number; color: string }) {
+  const n = Math.max(left, total);
+  return (
+    <Svg width={n * 11 + 4} height={20} accessibilityElementsHidden importantForAccessibility="no">
+      {Array.from({ length: n }, (_, i) => (
+        <Path key={i} d={i < left ? `M${7 + i * 11} 3L${6 + i * 11} 17` : `M${7 + i * 11} 3L${6 + i * 11} 17M${2 + i * 11} 14L${11 + i * 11} 6`} stroke={color} strokeWidth={2.6} strokeLinecap="round" opacity={i < left ? 1 : 0.45} />
+      ))}
+    </Svg>
+  );
+}
+
+function Seconds({ deadline, offset }: { deadline: string | null; offset: number }) {
+  const t = useT();
+  const { colors } = useTheme();
+  const left = useCountdown(deadline, offset);
+  if (left === null) return null;
+  const secs = Math.ceil(left / 1000);
+  return <Text variant="title" style={{ color: secs <= 5 ? colors.danger : colors.onLobby }}>{t('games.play.timeLeft', { count: secs })}</Text>;
+}
+
+/**
+ * Word chain on a school blackboard: every player writes in their own chalk, the ring round a word's last letter is tied to the first
+ * letter of the next, and what you type appears on the board as you write. Turn order, the required letter and the dictionary check are
+ * all on the server; this view only sends a word.
+ */
+export function WordChainView({ snapshot, session, me, playing, offset, act, pending, onLeave, connection }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
+  const { colors, typography } = useTheme();
+  const insets = useSafeAreaInsets();
   const v = wordView(session.view);
   const [input, setInput] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [accepted, setAccepted] = useState<number | null>(null);
+  const [area, setArea] = useState<{ w: number; h: number } | null>(null);
   const myTurn = playing && v.current === me && session.phase === 'turn';
   const current = session.players.find((p) => p.id === v.current);
   const used = v.words.map((w) => w.w);
+  const order = v.order.length > 0 ? v.order : session.players.map((p) => p.id);
+  const chalkOf = (id: string | null): string => (id === null ? colors.textMuted : (CHALKS[Math.max(0, order.indexOf(id)) % CHALKS.length] ?? CHALKS[0]));
+  const lives = snapshot.room.settings.lives;
+  const totalLives = typeof lives === 'number' ? lives : 0;
+  const history = useMemo(
+    () => [...v.words].reverse().map((w) => ({ w: w.w, color: chalkOf(w.by) })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [session.version],
+  );
 
   const send = async () => {
     setError(null);
@@ -46,52 +107,93 @@ export function WordChainView({ session, me, playing, offset, act, pending }: Ga
     }
   };
 
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setArea((p) => (p && p.w === width && p.h === height ? p : { w: width, h: height }));
+  };
+  const typed = myTurn ? input.trim().slice(0, 24) : '';
+  const open = session.phase === 'turn' ? { letters: typed || (v.anyLetter ? '?' : v.required), color: chalkOf(v.current) } : null;
+  // Newest first; the ones on the board itself are not repeated in the strip under it.
+  const older = area ? v.words.slice(boardFit(area.h, !!open)) : [];
+  const people = [...session.players].sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const title = myTurn ? t('games.play.yourTurn') : t('games.play.turnOf', { name: personName(current) });
+  const chalkFont = typography.title.fontFamily;
+
   return (
-    <View style={styles.gap}>
-      <Card>
-        <View style={styles.inner}>
-          <View style={styles.head}>
-            <Text variant="captionStrong" tone="secondary">{t('games.word.played', { count: v.played, max: v.maxWords })}</Text>
-            <Badge label={myTurn ? t('games.play.yourTurn') : t('games.play.turnOf', { name: personName(current) })} tone={myTurn ? 'primary' : 'neutral'} />
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.root}>
+      <View style={[styles.column, { paddingTop: insets.top + 8 }]}>
+        <View style={styles.bar}>
+          <StageClose onLeave={onLeave} color={colors.onLobby} background={WOOD.dark} />
+          <View style={styles.titles}>
+            <Text variant="heading" style={{ color: colors.onLobby }} numberOfLines={1} accessibilityLiveRegion="polite">{title}</Text>
+            <Text variant="caption" style={{ color: colors.onLobby }}>{t('games.word.played', { count: v.played, max: v.maxWords })}</Text>
           </View>
-          <Text variant="caption" tone="secondary">{v.anyLetter ? t('games.word.anyLetter') : t('games.word.required')}</Text>
-          {!v.anyLetter ? <Text style={styles.letter} accessibilityLabel={`${t('games.word.required')} ${v.required.toLocaleUpperCase(v.lang)}`}>{v.required.toLocaleUpperCase(v.lang)}</Text> : null}
-          <CountdownBar deadline={session.deadline} offset={offset} totalSeconds={v.seconds} />
+          <Seconds deadline={session.deadline} offset={offset} />
+        </View>
+
+        <View style={styles.board}>
+          <ScrollView horizontal style={styles.roster} contentContainerStyle={styles.rosterInner} showsHorizontalScrollIndicator={false}>
+            {people.map((p) => {
+              const left = v.lives[p.id] ?? 0;
+              const color = chalkOf(p.id);
+              const gone = !session.active.includes(p.id);
+              const now = v.current === p.id;
+              return (
+                <View key={p.id} style={[styles.pupil, gone || left <= 0 ? styles.off : null]} accessible accessibilityState={{ selected: now }} accessibilityLabel={`${personName(p)}, ${t('games.results.points', { count: session.scores[p.id] ?? 0 })}, ${t('games.word.lives')}: ${left}`}>
+                  <Text numberOfLines={1} style={{ fontFamily: chalkFont, fontSize: 18, lineHeight: 23, color, textDecorationLine: now ? 'underline' : 'none' }}>{p.id === me ? t('games.results.you') : personName(p)}</Text>
+                  <View style={styles.pupilRow}>
+                    <Text style={{ fontFamily: chalkFont, fontSize: 20, lineHeight: 24, color }}>{session.scores[p.id] ?? 0}</Text>
+                    {gone ? <Text variant="caption" tone="secondary">{t('games.play.left')}</Text> : left > 0 ? <Tally left={left} total={totalLives} color={color} /> : <Text variant="caption" tone="secondary">{t('games.word.out')}</Text>}
+                  </View>
+                </View>
+              );
+            })}
+          </ScrollView>
+          <View style={styles.chain} onLayout={onLayout}>
+            {area && area.h > 40 ? <Chalkboard lang={v.lang} words={history} before={Math.max(0, v.played - history.length)} width={area.w} height={area.h} open={open} /> : null}
+          </View>
+          <View style={styles.notice}>
+            {error || !accepted ? <StageNotice error={error} connection={connection} watching={!playing} /> : <Text variant="heading" tone="success" style={styles.waiting}>{t('games.word.accepted', { points: accepted })}</Text>}
+          </View>
+          <ScrollView horizontal style={styles.history} contentContainerStyle={styles.historyInner} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+            {older.map((w, i) => <Text key={`${w.w}-${i}`} variant="caption" style={{ color: chalkOf(w.by) }}>{w.by ? w.w : `${w.w} (${t('games.word.openingWord')})`}</Text>)}
+          </ScrollView>
+        </View>
+
+        <View style={[styles.tray, { paddingBottom: Math.max(insets.bottom, 12) }]}>
           {myTurn ? (
-            <>
-              <TextField
-                label={t('games.word.inputLabel')}
-                placeholder={t('games.word.inputPlaceholder')}
+            <View style={styles.writeRow}>
+              <TextInput
+                accessibilityLabel={v.anyLetter ? `${t('games.word.inputLabel')}, ${t('games.word.anyLetter')}` : `${t('games.word.inputLabel')}, ${t('games.word.required')}: ${upperWord(v.lang, v.required)}`}
+                placeholder={v.anyLetter ? t('games.word.inputPlaceholder') : `${upperWord(v.lang, v.required)}…`}
+                placeholderTextColor={colors.textMuted}
+                selectionColor={colors.primary}
                 value={input}
                 onChangeText={setInput}
                 autoCapitalize="none"
                 autoCorrect={false}
                 returnKeyType="send"
+                submitBehavior="submit"
                 onSubmitEditing={() => void send()}
                 maxLength={24}
+                style={[styles.slate, chalkFont ? { fontFamily: chalkFont } : null]}
               />
-              <Button label={t('games.word.send')} icon="send" loading={pending} disabled={input.trim().length < 2} onPress={() => void send()} />
-            </>
-          ) : playing ? (
-            <Text variant="body" tone="secondary">{t('games.word.waitTurn')}</Text>
-          ) : null}
-          {accepted !== null ? <Text variant="bodyStrong" tone="accent">{t('games.word.accepted', { points: accepted })}</Text> : null}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: pending || input.trim().length < 2, busy: pending }}
+                disabled={pending || input.trim().length < 2}
+                onPress={() => void send()}
+                style={({ pressed }) => [styles.chalk, pending || input.trim().length < 2 ? styles.off : null, pressed ? { transform: [{ scale: 0.97 }] } : null]}
+              >
+                <Icon name="send" size={18} color={colors.onPrimary} />
+                <Text variant="subheading" tone="onPrimary">{t('games.word.send')}</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <Text variant="subheading" style={[styles.waiting, { color: colors.onLobby }]}>{playing ? t('games.word.waitTurn') : t('games.play.spectating')}</Text>
+          )}
         </View>
-      </Card>
-      {error ? <Notice tone="error" message={error} /> : null}
-      <Card>
-        <View style={styles.words}>
-          {v.words.map((w, i) => (
-            <Badge key={`${w.w}-${i}`} label={w.by ? w.w : `${w.w} · ${t('games.word.openingWord')}`} tone={i === 0 ? 'primary' : 'neutral'} />
-          ))}
-        </View>
-      </Card>
-      <ScoreBoard
-        session={session}
-        me={me}
-        current={v.current}
-        extra={(id) => ((v.lives[id] ?? 0) > 0 ? `${t('games.word.lives')}: ${v.lives[id]}` : t('games.word.out'))}
-      />
-    </View>
+      </View>
+    </KeyboardAvoidingView>
   );
 }

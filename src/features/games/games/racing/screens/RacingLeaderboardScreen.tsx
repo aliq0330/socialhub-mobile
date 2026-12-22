@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { formatDateTime, formatNumber, useT, useTDynamic } from '@/core/i18n';
+import { GameLookHeader } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
 import { Avatar, Chip, IconButton, LoadingState, Notice, Screen, Sheet, Text } from '@/shared/components';
 
@@ -40,8 +41,8 @@ export function RacingLeaderboardScreen({ initial, initialTab }: { initial?: { t
   const [period, setPeriod] = useState<RacingPeriod>('all');
   const [filtering, setFiltering] = useState(false);
 
-  if (gamesService.source === 'unavailable') return <Screen><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
-  if (!me) return <Screen><Notice tone="info" message={t('games.racingRoom.board.signIn')} /></Screen>;
+  if (gamesService.source === 'unavailable') return <Screen><GameLookHeader /><Notice tone="warning" title={t('games.home.unavailableTitle')} message={t('games.home.unavailableMessage')} /></Screen>;
+  if (!me) return <Screen><GameLookHeader /><Notice tone="info" message={t('games.racingRoom.board.signIn')} /></Screen>;
 
   const PERIOD_LABEL: Record<RacingPeriod, string> = {
     day: t('games.racingRoom.board.day'),
@@ -83,6 +84,7 @@ export function RacingLeaderboardScreen({ initial, initialTab }: { initial?: { t
   );
   return (
     <Screen gap={12}>
+      <GameLookHeader />
       <Stack.Screen options={{ headerRight: () => <IconButton icon="sliders" label={t('games.subway.board.filters')} onPress={() => setFiltering(true)} /> }} />
       <TimesSwitch game="racing" />
       {tab === 'board' ? <Board boardKey={key} period={period} /> : <History />}

@@ -1,0 +1,155 @@
+import { StyleSheet, View } from 'react-native';
+import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+
+import { useGameLook, type GameLook, type LookArtId } from '@/core/theme';
+
+/** Drawn on a 390 x 200 field and cropped to fill, so one drawing serves a lobby header, a results header and a cover card. */
+const W = 390;
+const H = 200;
+
+const TILE = 48;
+const tileRings: string[] = [];
+const tileStars: string[] = [];
+for (let y = 0; y < H + TILE; y += TILE) {
+  for (let x = 0; x < W + TILE; x += TILE) {
+    tileRings.push(`M${x + 15} ${y}A15 15 0 0 1 ${x} ${y + 15}M${x + 33} ${y}A15 15 0 0 0 ${x + 48} ${y + 15}M${x + 33} ${y + 48}A15 15 0 0 1 ${x + 48} ${y + 33}M${x} ${y + 33}A15 15 0 0 1 ${x + 15} ${y + 48}`);
+    tileStars.push(`M${x + 24} ${y + 11}l3.6 4.3 5.6-.4-.4 5.6 4.3 3.5-4.3 3.6.4 5.6-5.6-.4-3.6 4.2-3.6-4.2-5.6.4.4-5.6-4.3-3.6 4.3-3.5-.4-5.6 5.6.4Z`);
+  }
+}
+const TILE_RINGS = tileRings.join('');
+const TILE_STARS = tileStars.join('');
+
+const checks: string[] = [];
+for (let r = 0; r < 3; r += 1) for (let i = r % 2; i < 36; i += 2) checks.push(`M${i * 14 - 40} ${r * 14}h14v14h-14Z`);
+const CHECKS = checks.join('');
+
+const fine: string[] = [];
+for (let r = 0; r < 2; r += 1) for (let i = r % 2; i < 66; i += 2) fine.push(`M${i * 7 - 30} ${186 + r * 7}h7v7h-7Z`);
+const FINE_CHECKS = fine.join('');
+
+/** Under a title, a room code or a podium: the same motif kept faint, or pushed to the bottom edge, so nothing crosses the words. */
+function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
+  const c = look.colors;
+  switch (id) {
+    case 'tiles':
+      return <G opacity={0.4}><Art id="tiles" look={look} /></G>;
+    case 'chalkboard':
+      return <Rect x={0} y={194} width={W} height={6} fill="#8A5A33" />;
+    case 'metro':
+      return (
+        <>
+          <Path d="M-10 191H400" stroke={c.accent} strokeWidth={6} />
+          {[60, 150, 318].map((x) => <Circle key={x} cx={x} cy={191} r={5} fill={c.header} stroke={c.onHeader} strokeWidth={3} />)}
+        </>
+      );
+    case 'checkers':
+      return (
+        <>
+          <Path d="M250 0H390V200H190Z" fill={c.accent} opacity={0.42} />
+          <Rect x={0} y={186} width={W} height={14} fill={c.ground} />
+          <Path d={FINE_CHECKS} fill={c.onHeader} />
+        </>
+      );
+    case 'scope':
+      return <G opacity={0.4}><Art id="scope" look={look} /></G>;
+    default:
+      return <Art id={id} look={look} />;
+  }
+}
+
+function Art({ id, look }: { id: LookArtId; look: GameLook }) {
+  const c = look.colors;
+  switch (id) {
+    case 'curtain':
+      return (
+        <>
+          <Defs>
+            <LinearGradient id="lookFold" x1="0" y1="0" x2="1" y2="0">
+              <Stop offset="0" stopColor={c.ground} />
+              <Stop offset="0.45" stopColor={c.header} />
+              <Stop offset="1" stopColor={c.ground} />
+            </LinearGradient>
+          </Defs>
+          {Array.from({ length: 8 }, (_, i) => <Rect key={i} x={i * 48.75} y={0} width={49} height={H} fill="url(#lookFold)" />)}
+          <Path d="M120 0L-40 200H150ZM270 0L240 200H430Z" fill={c.accent} opacity={0.08} />
+        </>
+      );
+    case 'tiles':
+      return (
+        <G opacity={0.34}>
+          <Path d={TILE_RINGS} stroke={c.onHeader} strokeWidth={1.6} fill="none" />
+          <Path d={TILE_STARS} fill="none" stroke={c.onHeader} strokeWidth={1.4} />
+        </G>
+      );
+    case 'chalkboard':
+      return (
+        <>
+          <G stroke={c.onHeader} strokeWidth={3} strokeLinecap="round" fill="none" opacity={0.3}>
+            <Path d="M262 60a17 24 0 1 0 34 0a17 24 0 1 0 -34 0M286 60a24 13 0 1 0 48 0a24 13 0 1 0 -48 0M324 60a17 24 0 1 0 34 0a17 24 0 1 0 -34 0" />
+            <Path d="M250 150C290 138 330 158 372 144" />
+          </G>
+          <Path d="M20 150C90 128 160 176 250 150L246 172C170 190 80 150 26 172Z" fill={c.onHeader} opacity={0.05} />
+          <Rect x={0} y={194} width={W} height={6} fill="#8A5A33" />
+        </>
+      );
+    case 'metro':
+      return (
+        <>
+          <Path d="M-10 176H232L282 126H400" stroke={c.accent} strokeWidth={9} fill="none" strokeLinejoin="round" />
+          {[[60, 176], [150, 176], [318, 126]].map(([x, y]) => <Circle key={x} cx={x} cy={y} r={7.5} fill={c.header} stroke={c.onHeader} strokeWidth={4} />)}
+        </>
+      );
+    case 'checkers':
+      return (
+        <>
+          <Path d="M250 0H390V200H190Z" fill={c.accent} opacity={0.42} />
+          <G transform="translate(0 164) skewX(-20)">
+            <Rect x={-60} y={0} width={560} height={42} fill={c.ground} />
+            <Path d={CHECKS} fill={c.onHeader} />
+          </G>
+        </>
+      );
+    case 'felt':
+      return (
+        <>
+          <Rect x={0} y={190} width={W} height={10} fill={c.accent} />
+          <Rect x={0} y={187} width={W} height={3} fill={c.ground} />
+          <G transform="translate(268 74) rotate(9)" opacity={0.92}>
+            {['#C62F2A', '#202026', '#1B5FB4'].map((ink, i) => (
+              <G key={ink} transform={`translate(${i * 38} 0)`}>
+                <Rect x={1} y={3} width={35} height={52} rx={5} fill="#B3A47C" />
+                <Rect x={0} y={0} width={35} height={52} rx={5} fill="#F6F0E1" />
+                <Circle cx={17.5} cy={36} r={6} stroke={ink} strokeWidth={2.6} fill="none" />
+                <Rect x={11} y={10} width={13} height={14} rx={3} fill={ink} />
+              </G>
+            ))}
+          </G>
+        </>
+      );
+    case 'scope':
+      return (
+        <G stroke={c.accent} fill="none" opacity={0.44} strokeWidth={1.4}>
+          {[26, 58, 92].map((r) => <Circle key={r} cx={302} cy={96} r={r} />)}
+          <Path d="M302 -40V84M302 108V240M166 96H290M314 96H440" />
+          <Path d="M296 58H308M296 38H308M296 134H308M296 154H308M340 90V102M360 90V102M264 90V102M244 90V102" strokeWidth={2} />
+        </G>
+      );
+  }
+}
+
+/**
+ * The artwork of a game look, filling its parent (which clips it). `quiet` is the version for blocks full of words. Decoration only:
+ * hidden from screen readers, takes no touches.
+ */
+export function LookArt({ look: given, quiet = false }: { look?: GameLook | null; quiet?: boolean }) {
+  const scoped = useGameLook();
+  const look = given ?? scoped;
+  if (!look) return null;
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: look.colors.header, overflow: 'hidden' }]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio={quiet ? 'xMidYMax slice' : 'xMidYMid slice'}>
+        {quiet ? <QuietArt id={look.art} look={look} /> : <Art id={look.art} look={look} />}
+      </Svg>
+    </View>
+  );
+}

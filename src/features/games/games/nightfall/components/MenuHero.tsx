@@ -6,7 +6,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import * as THREE from 'three';
 
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
-import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { Text } from '@/shared/components';
 
 import { useNightfallSettings } from '../client/settingsStore.ts';
@@ -19,11 +19,11 @@ import { createHero } from '../render/hero.ts';
  * over without a jump. On the low graphics settings the still stays (no 3D in the menu), so weak phones keep a smooth menu.
  */
 const createStyles = (t: Theme) => ({
-  root: { height: 340, borderRadius: 28, overflow: 'hidden' as const, backgroundColor: t.colors.photoStage, justifyContent: 'flex-end' as const },
+  root: { height: 340, borderRadius: t.radius.xl, overflow: 'hidden' as const, backgroundColor: t.colors.photoStage, justifyContent: 'flex-end' as const },
   fill: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, width: '100%' as const, height: '100%' as const },
   shade: { position: 'absolute' as const, left: 0, right: 0, bottom: 0 },
   text: { padding: 20, gap: 4 },
-  title: { color: t.colors.onPhoto, fontSize: 34, lineHeight: 40, fontWeight: '900' as const, letterSpacing: 4 },
+  title: { color: t.colors.onPhoto, fontSize: 36, lineHeight: 42, ...displayText(t), letterSpacing: 4 },
   sub: { color: t.colors.onPhoto, opacity: 0.88, fontSize: 13, lineHeight: 19 },
 });
 
