@@ -175,13 +175,15 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 
 ## P. World map (added 2026-12-23, `docs/WORLD-MAP.md`)
 1. The map is made by code from `map/engine/layout.ts`: no picture or model files, no downloads. The engine and the geometry stay pure and run in Node.
-2. **Plots never move**: a plot is its neighbourhood and its number, and the server sells exactly that. New ground is a new neighbourhood or island, never a changed row.
+2. **Plots never move**: a plot is its neighbourhood and its number, and the server sells exactly that (`engine/plotData.ts` is data, `places.json` pins it; the tool that wrote it is not run again for an island that is open). New ground is a new neighbourhood or island, never a changed row.
 3. The Dünya tab must never be a dead end: when 3D cannot open, the list of venues is shown.
 4. **Land is decided by the server**: one plot per person, prices, moving fee, houses that cost coins, who is shown. The app sends the price it showed; a changed price or a taken plot costs nothing. Plots and prices stand in the migration and in `engine/land.ts`; a test compares them.
 5. **A person who may not be shown is an unnamed house** (blocked either way, private profile, hidden name), and the answer never says which of these it is. People inside a home are shown only to those who may go in.
 6. A home on the map is its outline (`homes/engine/mini.ts`), sent by the owner's app; `readMini` checks every number of it before it is drawn. Nobody's full plan is downloaded for the map.
 7. Losing or giving up a plot never touches the home.
 8. A new venue type gets its place, zone and small model on the map in the same change (a test fails otherwise).
+9. The look is a living model city (owner's choice): real-looking stuff, soft shadows, simple from afar and detailed from near. Decoration (cars, walkers, birds, weather) must never look like data: no invented residents, no invented crowds in venues.
+10. **Apartment buildings** (owner's rules): at most 7 floors, one person a floor; no floor without the yes of both the manager and the new neighbour; everybody pays only their own floor and only to the game; nobody is put out by one person (more than half of the residents, then 14 days); the home design always stays with its owner; a community building is made by its admins and only for its members.
 
 ## G. Mandatory workflow of every task
 1. **Read `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` (all three, together) before starting.** Then check the current state (`git log`, open PRs, "Devam eden işler").

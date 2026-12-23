@@ -224,3 +224,8 @@ height-field terrain is most of it). Each car is ~9 draws; cars farther than a d
 level-of-detail mesh is still open).
 The level is fixed for a race; a phone that falls behind takes small steps (`kit/stage/relief.ts`). Phone numbers: **not measured**.
 See `docs/RACING-GAME.md` §5.
+
+## World map (2026-12-23, new look)
+Headless Chromium, 390 x 700, main island and one more; triangles include the shadow pass. Whole island 260-290 k (Medium) / 143 k (Low); a street from near 560-780 k (Medium) / 200-340 k (Low);
+90-340 draw calls. The shadow is drawn again only when the view has moved on. Fine houses exist only near the camera. A person's own home has 1,300-6,200 triangles from near, 350-1,600 from above and under 200 from afar. Building the main island: about 0.35 s in Node, 2.2 s with an interpreter only
+(closer to Hermes), in steps of at most about 60 ms, once per start of the app. Phone numbers: **not measured**.

@@ -13,6 +13,7 @@ describe('notification rows', () => {
     assert.equal(to('home_knock', { user_id: 'u1' }), '/homes');
     assert.equal(to('home_door_open', { user_id: 'u1' }), '/world?home=u1');
     assert.equal(to('land_freed'), '/world');
+    for (const type of ['building_invite', 'building_ask', 'building_ok', 'building_joined', 'building_leave', 'building_manager']) assert.equal(to(type, { building_id: 'b1' }), '/world?building=b1');
     assert.equal(to('level_up', { level: 7 }), '/rewards');
     assert.equal(to('post_like', { post_id: 'p1' }), '/post/p1');
     assert.equal(to('followed_tag_post', { post_id: 'p2' }), '/post/p2');

@@ -65,12 +65,36 @@ export default {
       body: '{{friend_name}} lets you in, you can visit for two hours',
     },
     land_expiring: {
-      title: 'Your plot is about to be freed',
-      body: 'You have not been here for a long time. If you do not come back within {{days}} days, your plot goes to someone else and you keep your home',
+      title: 'Your place is about to be freed',
+      body: 'You have not been here for a long time. Without a visit in {{days}} days your place goes to someone else, you keep your home',
     },
     land_freed: {
-      title: 'Your plot was freed',
-      body: 'Your home is still yours. When you come back, you can pick a new plot without a moving fee',
+      title: 'Your place on the map was freed',
+      body: 'Your home is still yours. When you come back you can choose a new place without a moving fee',
+    },
+    building_invite: {
+      title: 'A floor is waiting for you',
+      body: '{{sender_name}} invites you to live in {{building_name}}',
+    },
+    building_ask: {
+      title: 'Somebody wants a floor',
+      body: '{{sender_name}} wants to live in {{building_name}}',
+    },
+    building_ok: {
+      title: 'Your floor was approved',
+      body: '{{sender_name}} said yes for {{building_name}}, you can move in now',
+    },
+    building_joined: {
+      title: 'You have a new neighbour',
+      body: '{{friend_name}} moved into {{building_name}}',
+    },
+    building_leave: {
+      title: 'You were asked to leave the building',
+      body: 'Most people of {{building_name}} asked you to leave. You have {{days}} days, you keep your home',
+    },
+    building_manager: {
+      title: 'You are the building manager now',
+      body: 'You now manage {{building_name}}',
     },
     level_up: {
       title: 'New level',

@@ -1641,7 +1641,54 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama (çalıştırıldı):** `tsc` temiz; `main` (dünya haritası) alındıktan sonra `npm test` **2401/2401**; `i18n:check` 63/63; `check-migrations` geçti; yerel Postgres 16'da mağaza **109/109**, fırsatlar **43/43**, hakemle 2, 4 ve 6 kişilik tam maçlar **51/51**; masaüstü Chromium'da 320, 390 ve 1024 genişlikte oynandı, bilgisayara karşı bir maç sonuna kadar gitti. Dolu tahta 88 bin üçgen, 56 çizim. ESLint: uygulama kodunda 0 hata (`enkaz/` altındaki 4 hata bu ortamda o oyunun paketleri kurulu olmadığı içindir).
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, dokunma hissi), gerçek insanlarla canlı maç, sesler kulakla dinlenmedi.
 
+## 10dy. Dünya haritası: canlı maket şehir ve büyük adalar (2026-12-23, dal `claude/trusting-bell-paysyo`, sahibin onayı: "1- A / Diğerleri önerin gibi olsun detaylı ve özenerek yap ... güzelce yap ve merge et")
+- **Önceki adım birleştirildi:** PR #175 (arazi, evler, kapı çalma), migration canlıda.
+- **Görünüm (sahibin seçimi A):** eğik bakılan canlı maket şehir. Dokulu yüzeyler, yumuşak gölge, gece yanan pencere ve lambalar, gün batımı ışığı, maket bulanıklığı, köpüren kıyı. 15 mekân, evler, yollar, ağaçlar, dağ, göl, sahil, iskeleler baştan çizildi; resim ya da model dosyası yok. İki parmakla döndürme, tepeleri izleyen kamera. Arada yağmur, kar adasında kar.
+- **Büyük adalar:** ana ada 46 yerine 202 arsa (8 mahalle), sonraki adalar 54 yerine 229 arsa (7 mahalle). Alınmış arsaların yeri, numarası, fiyatı değişmedi. Yeni adaların teması farklı (palmiye, kar, sonbahar, kiraz çiçeği, güneş). Yeni ada 12 boş ücretsiz arsa kalınca açılır, iki hafta "Yeni ada açıldı" yazar.
+- **Evler:** oyunda kurulan ev balkon, korkuluk, çit, bahçe eşyası, duvar ve çatı dokusuyla görünür (`homes/engine/mini.ts`). Uzakta sade, yakında ayrıntılı.
+- **Arkadaşlar:** uzaktan resimleriyle görünür; "Araziler" önce arkadaşların oturduğu mahalleyi gösterir.
+- **Migration:** `20270112000000_land_city.sql` + geri alma. Yerel Postgres'te `local_land.py` 83/83, `local_homes.py` 60/60.
+- **Test:** `npm test` 2368/2368, tsc temiz, eslint 0 hata, i18n ve migration denetimleri yeşil. Web'de telefon boyutunda demo ve yerel veritabanına bağlı hesapla görüldü.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone (hız, ısınma, iki parmakla döndürme, ilk açılış süresi), canlı Supabase'de gerçek hesaplar.
+- **Açık iş:** apartmanlar (sahip onayladı: en fazla 7 kat, her kat bir kişinin, iki taraf onaylamadan kat çıkılmaz, topluluk binası). **Güncelleme:** PR #177 birleştirildi, migration canlıda uygulandı, telefon güncellemesi yayımlandı; apartmanlar bölüm 10dz'de.
+
+## 10dz. Apartmanlar (2026-12-23, dal `claude/trusting-bell-paysyo`, sahibin onayı: "Tamam bu şekilde yap" ve "güzelce yap ve merge et")
+- **Kurma:** arsası olan "Apartman yap" der (ücretsiz), zemin kat onun olur. 4 bina şekli, 10 renk, isim. Seçim haritada anında görünür.
+- **Kat:** en fazla 7, her katta bir kişi. Yönetici çağırır ya da biri "Üst katı istiyorum" der; iki taraf da onaylamadan kat çıkılmaz. Herkes yalnız kendi katını öder (yerin yarısı, sıradan mahallede ücretsiz; daha önce yeri olan taşınma ücreti öder).
+- **Dış görünüm:** her kat kendi penceresini (5) ve balkonunu (5) seçer, içi kişinin kendi evidir. Boş dairenin panjurları kapalı, gece yalnız evde olanların katı parlak. Çatıda ortak teras (yalnız görüntü, içine girilemiyor).
+- **Zil paneli:** her katta kimin oturduğu, eve girme ya da kapıyı çalma. Bina sohbeti: isteyen kendi dokunuşuyla katılır.
+- **Ayrılma:** sakinlerin yarısından fazlası oylarsa 14 gün sonra; ev tasarımı hep kişide kalır. Yönetici ayrılırsa en eski sakin yönetir, son kişi ayrılınca arsa boşalır.
+- **Topluluk binası:** topluluğun sahibi ya da yöneticisi kurar, yalnız üyeler oturur, adı ve amblemi görünür; dolunca yakındaki boş arsalar gösterilir.
+- **Migration:** `20270113000000_buildings.sql` + geri alma. Yerel Postgres 16'da `local_buildings.py` 74/74 (aynı anda isteme, çift ödeme, engelleme, oy, hesap silme, geri alma), `local_land.py` 83/83, `local_homes.py` 60/60; CI'a eklendi.
+- **Test:** `npm test` 2376/2376, tsc temiz, eslint 0 hata, i18n ve migration denetimleri yeşil. Web'de telefon boyutunda, yerel veritabanına bağlı üç ayrı hesapla: kurma, çağırma, anlaşma, taşınma, balkon ve pencere, zil paneli, topluluk binası.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone, canlı Supabase'de gerçek hesaplar, yedi katlı binalarla dolu bir sokağın telefondaki hızı.
+- **Açık iş:** çatı terasına yürüyerek çıkma; topluluk üyelerini listeden çağırma (şimdi arkadaşlar çağrılır, üyeler kendileri ister).
+
+## 10ea. Haritadaki ev oyundaki evle aynı (2026-12-23, sahibin bildirimi: "kendi binamız olarak görünmüyor haritada farklı görünüyor")
+- **Bulunan nedenler:** (1) penceresi ve bahçe eşyası bol evin taslağı telefonda sığmış sayılıyor, veritabanında ~%21 büyüyüp 6 KB sınırında reddediliyordu, yerine hazır ev duruyordu; (2) hazır ev seçiliyken kendi ev hiç öne geçmiyordu; (3) eski sürümün gönderdiği kaba taslak yenilenmiyordu; (4) çizim çatı rengini, çerçeveleri, farklı cepheleri, bahçe duvarını, araba ve ağaçların çoğunu göstermiyordu.
+- **Düzeltme:** taslak ikinci biçim (`MINI_FORMAT`): çatı rengi ve saçağı, kenar, çerçeve rengi ve bölmeleri, cephe parçaları, kişinin kendi duvarı/çiti, araba, lamba, palmiye. Ev büyük kalır, bahçenin tamamı etrafına sığar (`miniSpace`). Boyut veritabanının saydığı gibi ölçülür; sınır 12 KB (`20270114000000_land_mini.sql` + geri alma). Eski taslaklar haritayı açınca bir kez yenilenir ve kendi ev öne geçer. Ev düzenleyiciden dönünce harita hemen tazelenir.
+- **Doğrulama:** altı hazır planın oyundaki ve haritadaki resmi yan yana karşılaştırıldı; `local_land.py` 87/87, `local_buildings.py` 74/74, `local_homes.py` 60/60; web'de yerel veritabanıyla eski taslaklı, "villa" seçili bir hesapta kendi evin gelmesi ve değişiklikten sonra yenilenmesi görüldü.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone; sahibin kendi evinin canlı kaydına bakılamadı (veritabanını okuma yetkisi yok), nedenler kodda ve yerelde gösterildi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (yetmiş beşinci kayıt)
+- **Görev:** Haritadaki evin oyundakiyle aynı görünmesi (bölüm 10ea). Apartmanlar PR #179 ile birleştirildi ve yayımlandı.
+- **Önemli dosyalar:** `src/features/homes/engine/mini.ts`, `src/features/map/rendering/homeModels.ts`, `src/features/map/screens/WorldMapScreen.tsx`, `supabase/migrations/20270114000000_land_mini.sql`.
+- **Son durum:** bölüm 10ea; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-23 (yetmiş dördüncü kayıt)
+- **Görev:** Apartmanlar (bölüm 10dz).
+- **Önemli dosyalar:** `src/features/map/`, `supabase/migrations/20270113000000_buildings.sql`, `supabase/verification/local_buildings.py`, `docs/WORLD-MAP.md`, RULES.md P.10.
+- **Son durum:** bölüm 10dz; telefonda ve canlı hesaplarla denenmedi.
+
+**Önceki güncelleme (korunuyor):**
+- **Tarih:** 2026-12-23 (yetmiş üçüncü kayıt)
+- **Görev:** Dünya haritası: canlı maket şehir ve büyük adalar (bölüm 10dy).
+- **Önemli dosyalar:** `src/features/map/`, `tools/map/plots.mjs`, `src/features/homes/engine/mini.ts`, `supabase/migrations/20270112000000_land_city.sql`, `supabase/verification/local_land.py`, `docs/WORLD-MAP.md`, RULES.md P.
+- **Son durum:** bölüm 10dy; telefonda ve canlı hesaplarla denenmedi. Sıradaki: apartmanlar.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (yetmiş ikinci kayıt)
 - **Görev:** Şehrin Sahibi (bölüm 10dx).
 - **Önemli dosyalar:** `src/features/games/games/estate/`, `tools/games/estate/`, `assets/games/estate/`, `supabase/migrations/20270111000000_games_wave9.sql`, `docs/ESTATE.md`.
