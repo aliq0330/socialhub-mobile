@@ -17,3 +17,11 @@ export const SKIN: Readonly<Record<string, string>> = { light: '#F6CBA6', tan: '
 export const SHIRT: Readonly<Record<string, string>> = { red: '#E3262F', yellow: '#FFD21F', green: '#17A85B', purple: '#7A3FE0', stripes: '#F4F4F4', blue: '#1F6BFF', orange: '#FF7A1A', pink: '#FF5FA8', black: '#23242E', turquoise: '#14B8B0', gold: '#E8B62C' };
 /** Hair of every head (hats and helmets have a colour of their own). */
 export const HAIR: Readonly<Record<string, string>> = { short: '#4A2A17', mohawk: '#FF5A1F', curly: '#241812', beard: '#7A3E1C', cap: '#3B2417', ponytail: '#E9B44C', party: '#5A2F1A', bunny: '#3B2417', viking: '#C9742A', robot: '#8FA3B8', crown: '#2E1B12' };
+/** Shorts and boots that go with a shirt. */
+export const SHORTS: Readonly<Record<string, string>> = { other: '#F2F2F2', stripes: '#1C1C28', yellow: '#1F3FA8', black: '#3A3C4A', gold: '#1C1C28', orange: '#1C1C28' };
+export const BOOTS: Readonly<Record<string, string>> = { other: '#FFC21F', red: '#1F2A44', yellow: '#E3262F', green: '#FF8A1F', purple: '#C8F03C', stripes: '#E3262F', blue: '#FF7A1A', orange: '#22B8F0', pink: '#3FD0E8', black: '#C8F03C', turquoise: '#FF5FA8', gold: '#23242E' };
+export const EYES: Readonly<Record<string, string>> = { short: '#4A8FC8', mohawk: '#5FAE4A', curly: '#6B3A1C', beard: '#4F86A8', cap: '#5C8F3C', ponytail: '#3F9E8C', party: '#6B4A2A', bunny: '#8A5A2C', viking: '#3F8FD0', robot: '#5A7FA8', crown: '#7A4FB0' };
+/** How much higher than a bare head a hat stands (the arrow over the player's own figure goes above it). */
+export const HAT: Readonly<Record<string, number>> = { party: 0.62, bunny: 0.72, crown: 0.36, viking: 0.24, mohawk: 0.3, robot: 0.2, curly: 0.12, short: 0.12 };
+/** The same skins as the sculpted faces wear them: under the lamps of the stadium the plain colours above look like chalk. */
+export const FLESH: Readonly<Record<string, string>> = { light: '#F0AB80', tan: '#D18A58', brown: '#97552F', dark: '#5F3420' };

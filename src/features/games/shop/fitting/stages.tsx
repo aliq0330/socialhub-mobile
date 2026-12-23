@@ -66,7 +66,7 @@ function Match({ gameId, onLeave }: { gameId: string; onLeave: () => void }) {
   const running = snapshot.room.status === 'in_progress';
   return (
     <>
-      <module.View key={round} snapshot={snapshot} session={snapshot.session} me={me.id} playing={running} offset={offset} act={act} pending={false} onLeave={onLeave} />
+      <module.View key={round} fitting snapshot={snapshot} session={snapshot.session} me={me.id} playing={running} offset={offset} act={act} pending={false} onLeave={onLeave} />
       {running ? null : <View style={styles.again}><Button label={t('gameShop.tryAgain')} icon="play" onPress={() => setRound((n) => n + 1)} /></View>}
     </>
   );

@@ -20,6 +20,25 @@ const BALL_MODEL = require('../../../../../../assets/games/headball/ball.glb') a
 const BALL_SKIN = require('../../../../../../assets/games/headball/ball.jpg') as number;
 const TURF = require('../../../../../../assets/games/textures/turf.jpg') as number;
 
+const BODY_MODEL = require('../../../../../../assets/games/headball/body.glb') as number;
+/** One file per head: a match loads the two it needs. */
+const HEAD_MODELS: Readonly<Record<string, number>> = {
+  short: require('../../../../../../assets/games/headball/heads/short.glb') as number,
+  mohawk: require('../../../../../../assets/games/headball/heads/mohawk.glb') as number,
+  curly: require('../../../../../../assets/games/headball/heads/curly.glb') as number,
+  beard: require('../../../../../../assets/games/headball/heads/beard.glb') as number,
+  cap: require('../../../../../../assets/games/headball/heads/cap.glb') as number,
+  ponytail: require('../../../../../../assets/games/headball/heads/ponytail.glb') as number,
+  party: require('../../../../../../assets/games/headball/heads/party.glb') as number,
+  bunny: require('../../../../../../assets/games/headball/heads/bunny.glb') as number,
+  viking: require('../../../../../../assets/games/headball/heads/viking.glb') as number,
+  robot: require('../../../../../../assets/games/headball/heads/robot.glb') as number,
+  crown: require('../../../../../../assets/games/headball/heads/crown.glb') as number,
+};
+
+/** The stands are a little greyer and darker than the pitch: the two players and the ball stand out. */
+const DUSK = new THREE.Color('#4A5A78');
+
 export const EXTRA_COLORS = ['#7FDBFF', '#FF6AC1', '#FFD21F', '#FF7A3D'] as const;
 const FANS = ['#E3262F', '#FFD21F', '#FFFFFF', '#1F6BFF', '#17A85B', '#F28C28', '#7A3FE0'];
 const FACES = ['#F6CBA6', '#E0A273', '#A9693F', '#6E4128'];
@@ -35,7 +54,7 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   const heaven = skyPicture(day.top, day.low);
   scene.background = heaven;
   scene.fog = new THREE.Fog(new THREE.Color(day.fog), 26, 60);
-  const [model, skin, turf] = await Promise.all([loadModel(BALL_MODEL), loadPicture(BALL_SKIN), loadPicture(TURF, { repeat: 7 })]);
+  const [body, headA, headB, model, skin, turf] = await Promise.all([loadModel(BODY_MODEL), ...style.outfits.map((x) => loadModel(HEAD_MODELS[x.head] ?? HEAD_MODELS.short!)) as [Promise<THREE.Object3D>, Promise<THREE.Object3D>], loadModel(BALL_MODEL), loadPicture(BALL_SKIN), loadPicture(TURF, { repeat: 7 })]);
   const o = new THREE.Object3D();
   const c = new THREE.Color();
   const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, to: THREE.Object3D = scene): THREE.Mesh => { const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); to.add(mesh); return mesh; };
@@ -83,7 +102,7 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   const heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.17, 9, 7), new THREE.MeshStandardMaterial({ roughness: 0.85, envMapIntensity: 0.25 }), seats.length);
   const shirts = style.outfits.map((x) => SHIRT[x.shirt] ?? '#FFFFFF');
   // The left half of the stand wears one side's colour, the right half the other's.
-  seats.forEach((q, i) => { crowd.setColorAt(i, c.set(rand() < 0.55 ? shirts[q.x < 0 ? 0 : 1]! : FANS[Math.floor(rand() * FANS.length)]!).multiplyScalar(day.crowd * 0.86)); heads.setColorAt(i, c.set(FACES[Math.floor(rand() * 4)]!).multiplyScalar(day.crowd)); });
+  seats.forEach((q, i) => { crowd.setColorAt(i, c.set(rand() < 0.55 ? shirts[q.x < 0 ? 0 : 1]! : FANS[Math.floor(rand() * FANS.length)]!).lerp(DUSK, 0.24).multiplyScalar(day.crowd * 0.74)); heads.setColorAt(i, c.set(FACES[Math.floor(rand() * 4)]!).lerp(DUSK, 0.18).multiplyScalar(day.crowd * 0.8)); });
   scene.add(crowd, heads);
   const flags = Array.from({ length: quality.detail < 1 ? 4 : 8 }, (_, i) => {
     const g = new THREE.Group();
@@ -124,7 +143,7 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   });
 
   /* ------------------------------------------------ players, ball, tokens */
-  const men = style.outfits.map((x, i) => { const f = buildFigure(x, i === 0 ? 1 : -1, quality.detail); scene.add(f.root); return f; });
+  const men = style.outfits.map((x, i) => { const f = buildFigure(x, i === 0 ? 1 : -1, quality.detail, { head: i === 0 ? headA : headB, body }); scene.add(f.root); return f; });
   const shape = meshGeometry(model, 'ball').center();
   shape.computeBoundingSphere();
   shape.scale(BALL / shape.boundingSphere!.radius, BALL / shape.boundingSphere!.radius, BALL / shape.boundingSphere!.radius);
@@ -183,6 +202,8 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   let jolt = 0;
   let excited = 0;
   let cx = 0;
+  /** How much of the height the picture shows on a phone held sideways. */
+  let tall = 4.1;
   let fresh = true;
   let before = { x: 0, y: 3 };
   const roll = new THREE.Quaternion();
@@ -265,16 +286,31 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
       confetti.step(dt, 6);
 
       /* The camera: the whole pitch, or closer and with the ball. */
+      // A low, wide picture (phone on its side) is seen from further away with a longer lens: no stretched players at the edges.
+      const low = aspect > 1.7;
+      const lens = low ? 19 : 30;
+      if (camera.fov !== lens) { camera.fov = lens; camera.updateProjectionMatrix(); }
       const v = Math.tan((camera.fov * Math.PI) / 360);
-      const wide = style.camera === 'follow' && aspect < 1.4 ? 4.15 : HALF + 0.35;
-      const d = Math.max(wide / (v * aspect), 3.75 / v);
+      let d: number;
+      let look: number;
+      if (low) {
+        // Goal to goal fills the width; the picture opens upwards when the ball flies high, quickly, and closes again slowly.
+        const least = Math.max(((HALF + 0.55) / aspect) * 2, 4.1);
+        const need = Math.min(7.4, style.camera === 'full' ? 6.4 : Math.max(least, by * 1.25 + 1.2));
+        tall = fresh || !style.motion ? Math.max(least, need) : tall + (need - tall) * (1 - Math.exp(-dt * (need > tall ? 5.5 : 1.3)));
+        d = tall / (2 * v);
+        look = tall / 2 - 0.62;
+      } else {
+        const wide = style.camera === 'follow' && aspect < 1.4 ? 4.15 : HALF + 0.35;
+        d = Math.max(wide / (v * aspect), 3.75 / v);
+        // Low screens show grass at the bottom, tall ones more of the stands.
+        look = d * v - 0.85;
+      }
       const half = d * v * aspect;
       const free = Math.max(0, HALF + 0.35 - half);
       const mine = style.own === 1 ? x1 : style.own === 0 ? x0 : bx;
       const goal = Math.max(-free, Math.min(free, bx * 0.7 + mine * 0.3));
       cx += (goal - cx) * (fresh || !style.motion ? 1 : 1 - Math.exp(-dt * 4.5));
-      // Low screens show grass at the bottom, tall ones more of the stands.
-      const look = d * v - 0.85;
       jolt = Math.max(0, jolt - dt * 2.8);
       const j = jolt * jolt * 0.16;
       camera.position.set(cx + (Math.random() - 0.5) * j, look + 0.75 + (Math.random() - 0.5) * j, d);

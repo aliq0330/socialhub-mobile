@@ -3,7 +3,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 
 import { feel, type Feel } from './feel';
 import { speedFactor, type GameOption, type GameOptions } from './options';
-import { OptionsSheet, type CommonOption } from './OptionsSheet';
+import { OptionsSheet, type CommonOption, type SheetAction } from './OptionsSheet';
 import { useGameAudio, type GameAudio, type GameSounds } from './useGameAudio';
 import { useGameOptions } from './useGameOptions';
 
@@ -31,7 +31,8 @@ export interface MatchKit<K extends string> {
 }
 
 /** Everything the shared layer gives a game's screen: settings, music, effects, vibration, animation speed. */
-export function useMatchKit<K extends string>(spec: KitSpec<K>): MatchKit<K> {
+/** `inline`: the settings open as a view over the match, not as a window of their own (a phone locked on its side). `action`: one more thing to do, on top of the settings. */
+export function useMatchKit<K extends string>(spec: KitSpec<K>, { inline = false, action }: { inline?: boolean; action?: SheetAction } = {}): MatchKit<K> {
   const handle = useGameOptions(spec.id, spec.options);
   const [open, setOpen] = useState(false);
   const { options } = handle;
@@ -46,8 +47,8 @@ export function useMatchKit<K extends string>(spec: KitSpec<K>): MatchKit<K> {
       motion: !reduced && !options.calmMotion,
       ms: (normal) => normal * factor,
       openSettings: () => setOpen(true),
-      sheet: <OptionsSheet gameId={spec.id} own={spec.options} is3d={spec.is3d} without={spec.without} handle={handle} visible={open} onClose={() => setOpen(false)} />,
+      sheet: <OptionsSheet gameId={spec.id} own={spec.options} is3d={spec.is3d} without={spec.without} handle={handle} visible={open} onClose={() => setOpen(false)} inline={inline} action={action} />,
     }),
-    [options, audio, reduced, factor, spec, handle, open],
+    [options, audio, reduced, factor, spec, handle, open, inline, action],
   );
 }

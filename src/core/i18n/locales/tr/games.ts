@@ -283,9 +283,9 @@ export default {
       name: 'Kafa Topu',
       tagline: 'Koca kafalar, tek top',
       description: 'Dolu tribünler önünde bire bir futbol. Koş, zıpla, kafayı koy, şutu çek; güç barın dolunca topu alevlendir.',
-      rule1: 'Oklarla koş, zıpla ve vur. Top ayağındayken Vur havadan bir şut çeker.',
+      rule1: 'Oklarla koş, zıpla ve vur. Alttan sert ve yerden vurur, Üstten topu rakibin üstünden aşırır.',
       rule2: 'Süre bitince çok gol atan kazanır. Eşitlikte altın gol oynanır.',
-      rule3: 'Topa her dokunuş güç barını doldurur. Doluyken Süper vuruşa bas, sonra Vur: alevli top rakibi devirir.',
+      rule3: 'Topa her dokunuş güç barını doldurur. Doluyken Süper vuruşa bas, sonra Alttan ya da Üstten vur: alevli top rakibi devirir.',
       rule4: 'Havadaki baloncuklar rakibi dondurur, kafanı büyütür, seni hızlandırır ya da rakip kaleyi yükseltir.',
     },
     unknown: {

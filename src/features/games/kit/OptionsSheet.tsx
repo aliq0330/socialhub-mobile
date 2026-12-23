@@ -8,6 +8,7 @@ import { Button, Chip, Icon, ListGroup, Segmented, Sheet, Slider, Text, Toggle, 
 import { useCounter } from '../shop/ItemSheet';
 import { valueOf } from '../shop/shelf';
 import { FPS_LIMITS, QUALITIES, RESOLUTIONS, SPEEDS, type GameOption } from './options';
+import { OverSheet } from './OverSheet';
 import type { OptionsHandle } from './useGameOptions';
 
 const createStyles = (t: Theme) => ({
@@ -21,6 +22,9 @@ const createStyles = (t: Theme) => ({
 
 /** Settings every game has unless its kit says they mean nothing there. */
 export type CommonOption = 'speed' | 'hints' | 'confirm';
+
+/** Something to do that belongs to the settings of a game (put its buttons somewhere else). */
+export interface SheetAction { icon: IconName; label: string; onPress(): void }
 
 function ToggleRow({ icon, title, hint, value, onChange }: { icon: IconName; title: string; hint?: string; value: boolean; onChange: (v: boolean) => void }) {
   const styles = useStyles(createStyles);
@@ -97,16 +101,18 @@ export function PictureGroup({ handle }: { handle: OptionsHandle }) {
 }
 
 /** The wide settings page of a game: sound, feel, the game's own choices, picture. Changes count at once and stay on this phone. */
-export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, without = [] }: { gameId: string; own: readonly GameOption[]; is3d: boolean; without?: readonly CommonOption[]; handle: OptionsHandle; visible: boolean; onClose: () => void }) {
+export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, without = [], inline = false, action }: { inline?: boolean; action?: SheetAction; gameId: string; own: readonly GameOption[]; is3d: boolean; without?: readonly CommonOption[]; handle: OptionsHandle; visible: boolean; onClose: () => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { height } = useWindowDimensions();
   const { options: o, set, reset } = handle;
   const { slots: extra, looks } = useOwnedLooks(gameId, own);
   const counter = useCounter();
+  const Frame = inline ? OverSheet : Sheet;
   return (
-    <Sheet visible={visible} title={t('arcade.kit.settings')} onClose={onClose}>
-      <ScrollView style={{ maxHeight: height * 0.72 }} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+    <Frame visible={visible} title={t('arcade.kit.settings')} onClose={onClose}>
+      <ScrollView style={inline ? { flexShrink: 1 } : { maxHeight: height * 0.72 }} contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
+        {action ? <Button label={action.label} icon={action.icon} variant="secondary" onPress={() => { onClose(); action.onPress(); }} /> : null}
         {own.length > 0 ? (
           <ListGroup title={t('arcade.kit.groupGame')}>
             {own.map((x) =>
@@ -138,6 +144,6 @@ export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, with
         {is3d ? <PictureGroup handle={handle} /> : null}
         <Button label={t('arcade.kit.reset')} variant="secondary" onPress={reset} />
       </ScrollView>
-    </Sheet>
+    </Frame>
   );
 }

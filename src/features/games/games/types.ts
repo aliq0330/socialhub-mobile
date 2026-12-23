@@ -18,6 +18,8 @@ export interface GameViewProps {
   onLeave?: () => void;
   /** State of the live channel, for views that own the whole screen (the header badge is hidden then). */
   connection?: RealtimeStatus;
+  /** Shown in the store's fitting room, beside the goods: the phone stays as it is held. */
+  fitting?: boolean;
 }
 
 export interface GameClientModule {
