@@ -90,6 +90,7 @@ export class SupabaseChatService implements ChatService {
         reply_to: message.replyToId ?? null,
         attachments,
         mentions: message.mentions ?? [],
+        ...(message.sticker ? { meta: { sticker: message.sticker } } : null),
       }),
       (raw) => mapMessage(raw, message.clientId),
     );

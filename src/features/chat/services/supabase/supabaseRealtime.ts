@@ -88,7 +88,10 @@ export class SupabaseRealtimeService implements RealtimeService {
       ch.on('broadcast', { event: 'conversation_updated' }, (m) => {
         const p = unwrap(m);
         handlers.onChange(typeof p.conversation_id === 'string' ? p.conversation_id : null);
-      }).subscribe((status) => {
+      })
+        // Something new in the bell that is not a new message of a chat (those already announce the conversation).
+        .on('broadcast', { event: 'notification_created' }, () => handlers.onChange(null))
+        .subscribe((status) => {
         if (!closed) handlers.onStatus?.(toStatus(status));
       });
       channel = ch;

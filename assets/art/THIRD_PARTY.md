@@ -9,7 +9,8 @@ Added 2026-12-22 with the colourful design (`docs/design/RENK-ANALIZI.md`). Noth
 | `covers/chess.webp` | The same, with two pieces of the game's own chess set | `assets/games/chess/chess.glb` (Poly Haven `chess_set`) rendered by the same script | CC0 1.0 |
 | `icons/*.webp` | Coin, cup, list, calendar, gift, chest, crown, bolt, flame | `docs/design/renkli-mockup/models.py` | the project's own |
 | `icons/{talk,people,search,globe,shield,bell,photo,key}.webp` | Empty screens | `docs/design/renkli-mockup/models4.py` | the project's own |
-| `limo/*.webp` | Limo, the app's mascot, and the chat reactions | `docs/design/renkli-mockup/models2.py`, `models4.py` | the project's own |
+| `stickers/*.webp` | Limo's fifteen moving stickers and chat reactions (sheets of 16 pictures) | `docs/design/renkli-mockup/stickers.py` | the project's own |
+| `limo/*.webp` | Limo, the app's mascot | `docs/design/renkli-mockup/models2.py`, `models4.py` | the project's own |
 | `frames/*.webp` | The seven profile frames | `docs/design/renkli-mockup/models2.py` | the project's own |
 | `gifts/*.webp` | Rose, heart, cake, star, rocket | `docs/design/renkli-mockup/models.py`, `models2.py` | the project's own |
 | `store/*.webp` | The goods of the game stores | Photographed in the games' own 3D scenes by `tools/store-pictures/` (`docs/GAME-STORE.md`) | the project's own scenes; the models and textures in them: the `THIRD_PARTY.md` in `assets/games/`, `assets/okey/`, `assets/racing/` and `assets/nightfall/` |

@@ -1,10 +1,14 @@
 import type { ReactionSummary } from '../types/index.ts';
+import { STICKERS } from './stickers.ts';
 
-/** The reactions the product offers. The server accepts only these. */
-export const REACTION_EMOJIS = ['❤️', '😂', '😮', '😢', '👏', '👍', '🔥'] as const;
+/** What the heart button and a double tap give. */
+export const LIKE_EMOJI = '❤️';
+
+/** The reactions the product offers: Limo's stickers. The server accepts only these. */
+export const REACTION_EMOJIS: readonly string[] = STICKERS.map((s) => s.emoji);
 
 export function isAllowedReaction(emoji: string): boolean {
-  return (REACTION_EMOJIS as readonly string[]).includes(emoji);
+  return REACTION_EMOJIS.includes(emoji);
 }
 
 /** Applies my own toggle to a summary list (optimistic update). A user has at most one of each emoji. */
@@ -21,7 +25,7 @@ export function toggleMine(list: ReactionSummary[], emoji: string): ReactionSumm
 /** Keeps the product's emoji order so chips do not jump around between renders. */
 export function sortReactions(list: ReactionSummary[]): ReactionSummary[] {
   const order = (e: string) => {
-    const i = (REACTION_EMOJIS as readonly string[]).indexOf(e);
+    const i = REACTION_EMOJIS.indexOf(e);
     return i < 0 ? 99 : i;
   };
   return [...list].sort((a, b) => order(a.emoji) - order(b.emoji));

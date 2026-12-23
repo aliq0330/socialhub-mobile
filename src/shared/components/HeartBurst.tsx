@@ -3,10 +3,10 @@ import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
 import { useTheme } from '@/core/theme';
-import { Icon } from '@/shared/components';
+import { Icon } from './Icon';
 
-/** A big heart that pops over a post each time `burst` goes up (double-tap like). With "reduce motion" on it only fades. */
-export function HeartBurst({ burst }: { burst: number }) {
+/** A big heart that pops over a post, a comment or a message each time `burst` goes up (double-tap like). With "reduce motion" on it only fades. */
+export function HeartBurst({ burst, size = 92 }: { burst: number; size?: number }) {
   const { colors } = useTheme();
   const reduce = useReducedMotion();
   const scale = useSharedValue(0);
@@ -29,7 +29,7 @@ export function HeartBurst({ burst }: { burst: number }) {
   return (
     <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View style={style}>
-        <Icon name="heart" size={92} color={colors.primary} filled />
+        <Icon name="heart" size={size} color={colors.primary} filled />
       </Animated.View>
     </View>
   );

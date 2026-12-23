@@ -1,19 +1,22 @@
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Keyboard, View } from 'react-native';
 
 import { formatDate, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, EmptyState, ErrorState, GlassBackdrop, LoadingState, Notice, Text } from '@/shared/components';
+import { Button, EmptyState, ErrorState, GlassBackdrop, KeyboardScreen, LoadingState, Notice, Text, type MenuAnchor } from '@/shared/components';
+import { tapFeedback } from '@/shared/utils/haptics';
 
 import { can, type PermissionScope, type Role } from '../domain/permissions';
+import { LIKE_EMOJI } from '../domain/reactions';
 import { startsGroup, startsNewDay } from '../domain/messageList';
+import { stickerEmoji } from '../domain/stickers';
 import { useChatRoom } from '../hooks/useChatRoom';
 import { chatServices, isDemoChat } from '../services';
 import type { ChatMessage, ConversationMember, PickedFile } from '../types';
 import { Composer } from './Composer';
 import { MessageActions, type MessageAction } from './MessageActions';
-import { MessageBubble } from './MessageBubble';
+import { MessageBox, MessageBubble } from './MessageBubble';
 import { ReportModal, type ReportReason } from './ReportModal';
 import { ConnectionBanner, TypingLine } from './StatusBits';
 
@@ -52,7 +55,9 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   const room = useChatRoom(conversationId);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [editing, setEditing] = useState<ChatMessage | null>(null);
-  const [selected, setSelected] = useState<ChatMessage | null>(null);
+  const [selected, setSelected] = useState<{ message: ChatMessage; anchor: MenuAnchor } | null>(null);
+  /** The reaction I gave last: it is shown big over its message once. */
+  const [burst, setBurst] = useState<{ id: string; n: number; emoji: string } | null>(null);
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -80,6 +85,23 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
     setReplyTo(null);
   };
 
+  const canReply = readOnlyReason === null;
+  const openMenu = (message: ChatMessage, anchor: MenuAnchor) => {
+    tapFeedback('medium');
+    Keyboard.dismiss();
+    setSelected({ message, anchor });
+  };
+  const react = (message: ChatMessage, emoji: string) => {
+    tapFeedback();
+    if (!message.reactions.some((r) => r.emoji === emoji && r.mine)) setBurst((b) => ({ id: message.id, n: (b?.n ?? 0) + 1, emoji }));
+    void room.react(message.id, emoji).then((r) => (r.ok ? undefined : setNotice(r.error.message)));
+  };
+  const like = (message: ChatMessage) => {
+    if (!message.reactions.some((r) => r.emoji === LIKE_EMOJI && r.mine)) return react(message, LIKE_EMOJI);
+    tapFeedback();
+    return setBurst((b) => ({ id: message.id, n: (b?.n ?? 0) + 1, emoji: LIKE_EMOJI }));
+  };
+
   const act = async (action: MessageAction, message: ChatMessage) => {
     if (action === 'reply') return setReplyTo(message);
     if (action === 'edit') return setEditing(message);
@@ -105,7 +127,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   if (room.load === 'error') return <ErrorState message={room.loadError ?? t('messages.room.loadFailed')} onRetry={() => void room.reload()} />;
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+    <KeyboardScreen style={styles.root}>
       <GlassBackdrop />
       <ConnectionBanner status={room.connection} demo={isDemoChat} />
       {pinned && channel ? (
@@ -154,8 +176,14 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
                 channel={channel}
                 nameOf={nameOf}
                 error={room.errors[item.clientId]}
-                onLongPress={setSelected}
-                onReact={(m, e) => void room.react(m.id, e)}
+                canReact={canReact}
+                canReply={canReply}
+                lifted={selected?.message.id === item.id}
+                burst={burst?.id === item.id ? burst : null}
+                onLongPress={openMenu}
+                onLike={like}
+                onReply={setReplyTo}
+                onReact={react}
                 onRetry={(m) => void room.retry(m.clientId)}
                 onDiscard={(m) => room.discard(m.clientId)}
               />
@@ -173,6 +201,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         attachmentsEnabled={!isDemoChat}
         onCancelContext={() => { setReplyTo(null); setEditing(null); }}
         onSendText={(text) => { void room.send({ type: 'text', content: text, replyTo }); setReplyTo(null); }}
+        onSendSticker={(sticker) => { void room.send({ type: 'text', content: stickerEmoji(sticker), sticker, replyTo }); setReplyTo(null); }}
         onSendFile={sendFile}
         onSubmitEdit={(text) => {
           const target = editing;
@@ -182,16 +211,22 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         onTyping={room.notifyTyping}
         onProblem={setNotice}
       />
-      <MessageActions
-        message={selected}
-        mine={selected?.sender?.id === room.userId}
-        canModerate={canModerate}
-        canEdit
-        canReact={canReact}
-        onClose={() => setSelected(null)}
-        onReact={(m, e) => void room.react(m.id, e)}
-        onAction={(a, m) => void act(a, m)}
-      />
+      {selected ? (
+        <MessageActions
+          message={selected.message}
+          anchor={selected.anchor}
+          mine={selected.message.sender?.id === room.userId}
+          align={selected.message.sender?.id === room.userId && !channel ? 'right' : 'left'}
+          canModerate={canModerate}
+          canReply={canReply}
+          canReact={canReact}
+          onClose={() => setSelected(null)}
+          onReact={react}
+          onAction={(a, m) => void act(a, m)}
+        >
+          <MessageBox message={selected.message} mine={selected.message.sender?.id === room.userId} channel={channel} />
+        </MessageActions>
+      ) : null}
       <ReportModal
         visible={reporting !== null}
         onClose={() => setReporting(null)}
@@ -200,6 +235,6 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
           if (target) void chatServices.chat.report(target.id, reason).then((r) => setNotice(r.ok ? t('messages.actions.reportDone') : r.error.message));
         }}
       />
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }

@@ -9,7 +9,8 @@ import type { ChatMessage, Conversation, ConversationDetail, ConversationFilter,
  * In-memory DEMO implementation. Nothing here reaches a server, so nothing is delivered to anyone: it exists so
  * the screens can be shown without a backend. The screens label it as demo data. It never pretends to be realtime.
  */
-export const DEMO_ME = 'demo-me';
+/** The account module's demo user (`DEMO_USER_ID`), so that what I write in the demo is on my side of the room. */
+export const DEMO_ME = 'demo-user';
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
 
@@ -21,7 +22,7 @@ function seed(): { conversations: DemoConversation[]; messages: Map<string, Chat
   const person = (id: string, name: string) => ({ id, username: id.replace('demo-', ''), displayName: name, avatarUrl: null });
   const mk = (id: string, cid: string, seq: number, senderId: string, name: string, content: string, ago: number): ChatMessage => ({
     id, clientId: id, seq, conversationId: cid, sender: person(senderId, name), type: 'text', content, replyTo: null, attachments: [], reactions: [],
-    createdAt: hoursAgo(ago), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, status: 'sent',
+    createdAt: hoursAgo(ago), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, sticker: null, status: 'sent',
   });
   const base = { avatarUrl: null, avatarPath: null, lastMessageType: 'text' as const, isMuted: false, isPinned: false, archivedAt: null, blocked: false, myRole: null };
   const messages = new Map<string, ChatMessage[]>([
@@ -95,7 +96,7 @@ export class MockChatService implements ChatService {
     const m: ChatMessage = {
       id: message.clientId, clientId: message.clientId, seq: this.nextSeq++, conversationId: message.conversationId,
       sender: { id: DEMO_ME, username: 'you', displayName: 'You', avatarUrl: null }, type: 'text', content: message.content?.trim() ?? '',
-      replyTo: null, attachments: [], reactions: [], createdAt: new Date().toISOString(), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, status: 'sent',
+      replyTo: null, attachments: [], reactions: [], createdAt: new Date().toISOString(), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, sticker: message.sticker ?? null, status: 'sent',
     };
     this.messages.set(message.conversationId, [...list, m]);
     const c = this.conversations.find((x) => x.id === message.conversationId);

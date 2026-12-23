@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import { classifyTap, DOUBLE_TAP_MS } from '../domain/doubleTap';
+import { classifyTap, DOUBLE_TAP_MS } from '../utils/doubleTap';
 
 /**
  * One press handler that tells a double tap from a single tap. A single tap is reported after the double-tap window has passed

@@ -5,6 +5,8 @@ Betikler uygulamanın parçası değildir; ürettikleri resimlerin kullanılanla
 
 - `lib.py` malzeme, biçim, ışık ve kamera · `models.py` 22 oyun kapağı ve simgeler · `models2.py` maskot Limo, tepkiler, çerçeveler ·
   `board.py` Kızma Birader tahtası · `ava.py`, `avas.py` uygulamanın iki avatarı, kendi kostümleri ve animasyonlarıyla.
+- `stickers.py` Limo'nun 15 hareketli çıkartması: `python stickers.py frames all` (4 çekirdekte yaklaşık 10 dakika), sonra `python stickers.py sheets`
+  → `assets/art/stickers/` (yeni çıkartma: işlevi ekle, `chat/domain/stickers.ts`, `StickerView.tsx`, iki dilde ad ve SQL listesi).
 - `canvas_lib.py`, `canvas_build.py` tuvalin 16 panosunu yazar (görsel adresleri `urls.json` ister).
 - Çalıştırma: `pip install bpy pillow numpy`, sonra `python run.py <modül> <adlar|all> [çözünürlük] [örnek]`. Çıktı `.expo/renkli-mockup/` (git dışı).
 
