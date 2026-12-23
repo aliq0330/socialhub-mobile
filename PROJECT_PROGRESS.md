@@ -1788,7 +1788,24 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Sınama:** `headball.test.ts` (yeni), arena testleri, `arena-live.mjs 3 60` (gerçek WebSocket), web derlemesinde 844x390, 667x375, 640x360, 390x844, 360x640 ekran görüntüleri, iki parmak aynı anda, sürükleme, dönme.
 - **Durum:** `UI_ONLY` değil, çevrim içi maç `BACKEND_CONNECTED`; **telefonda denenmedi** (`DEVICE_TESTED` yok): gerçek dönüş, hız ve parmak hissi. Render yeni sürümü alana kadar (birkaç dakika) çevrim içi maçta Alttan düğmesi çalışmaz.
 
+## 10eo. Mesajlaşma: "+" paneli, iki kişinin sayfası, sohbet rengi ve deseni, paylaşılanlar (2026-12-23, dal `claude/magical-euler-xbk5ye`, sahibin isteği ve birleştirme onayı: "+ ya basınca çıkan ekran … daha modern", "iki kişi arasında etkileşim ekranı … mesaj arkaplanı özelleştirme küçük desenler … aramızda paylaşılan görselleri bağlantıları … en sonda merge et")
+- **"+" paneli:** klavyenin yerinde dört renkli düğme (Fotoğraflar, Kamera, Dosya, Ses) ve altında telefonun son fotoğrafları. En çok 10 öğe sırayla seçilir, tek dokunuşla gider; panel yukarı çekilince büyür. İzin yalnız panelin kendi düğmesiyle istenir. HEIC, JPEG'e çevrilir; uzun kenar en çok 2560. Yeni paketler: `expo-media-library`, `expo-image`, `expo-image-manipulator`.
+- **İki kişinin sayfası:** sohbette ada dokununca açılır (eskiden doğrudan profil açılıyordu): Özelleştir, Profil, Sessize al, Seçenekler (sabitle, arşivle, engelle, şikayet et); mesaj, fotoğraf ve ortak oyun sayıları, oyunlarda kim önde, arkadaşlığın başlangıcı, ilk mesaj.
+- **Paylaşılanlar:** Medya / Bağlantılar / Dosyalar, 30'arlık sayfalar; gruplarda da var. Videolar da tam ekran açılır.
+- **Sohbet rengi ve deseni:** 6 renk, 6 desen (uygulamanın kendi çizgi ikonları) ve desensiz; önizlemeli. Baloncuklar, yazı kutusu ve başlık da renge uyar. Kişiseldir: karşı taraf görmez. Gruplarda da var.
+- **Düzeltilen hata:** kendi (limon) sesli mesaj baloncuğunda oynat düğmesi, çizgi ve süre görünmüyordu.
+- **Veritabanı:** `20270127000000_chat_together.sql` + geri alma + `local_chat_together.py` (yerel Postgres 16, 45 denetim geçti).
+- **Sınama:** tsc temiz; `npm test` 2720 test geçti; web derlemesinde 375x667 ve 390x844, koyu ve açık, Türkçe ve İngilizce ekran görüntüleri (sahte fotoğraf ve sahte sohbetle). `npm run lint` bu makinede 4 hata verdi: hepsi `enkaz/` paketleri kurulu olmadığı için, bu işten değil.
+- **Durum:** arayüz `UI_ONLY`; veritabanı kısmı yalnız yerelde sınandı. **Denenmedi:** telefonda hiçbir şey (gerçek fotoğraf ızgarası, HEIC çevirme, sürükleme hissi, desenli zeminde kaydırma hızı), gerçek Supabase'de iki kullanıcı. Android Expo Go fotoğraf ızgarasını göstermez (düğmeler çalışır); eski APK için yeni derleme gerekir.
+- **Dışarıda kalan:** konum, kişi, anket, etkinlik ekleri ve sayfadaki şarkı (yeni mesaj türü ister); Instagram'daki "Kısıtla" (bizde sessize alma, arşivleme ve engelleme var).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (seksen beşinci kayıt)
+- **Görev:** Mesajlaşma: "+" paneli, iki kişinin sayfası, sohbet rengi ve deseni, paylaşılanlar (bölüm 10eo).
+- **Önemli dosyalar:** `src/features/chat/components/{AttachPanel,ChatWall,ChatLookSheet,SharedContent}.tsx`, `src/features/chat/screens/{ChatInfoScreen,DirectInfoScreen}.tsx`, `src/features/chat/domain/{chatLook,wallpaper,shared,attachPanel}.ts`, `src/core/theme/chatGround.ts`, `supabase/migrations/20270127000000_chat_together.sql`, `docs/CHAT-ARCHITECTURE.md`.
+- **Son durum:** bölüm 10eo; PR #191; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (seksen dördüncü kayıt)
 - **Görev:** Kafa Topu: yan ekran, ayrı düğme bölmesi, iki vuruş, yeni karakterler (bölüm 10en).
 - **Önemli dosyalar:** `src/features/games/games/headball/{pad.ts,HeadballView.tsx,engine/sim.ts,view/*}`, `src/features/games/kit/{OverSheet.tsx,orientation.ts}`, `tools/games/headball/*`, `docs/ARENA.md`.

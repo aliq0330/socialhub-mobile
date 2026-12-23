@@ -50,9 +50,26 @@ Migration `20270123000000_inbox.sql`:
 - `list_conversations` names the last writer of a group.
 - The app works against a database without this migration: the services fall back to `list_notifications` (error code `missing`).
 
+## Attachments: what + opens
+`AttachPanel` stands in the place of the keyboard: photos, camera, file, voice, and under them the newest photos of the phone (`services/photoLibrary.ts` over
+expo-media-library, `hooks/usePhotoLibrary.ts`). Permission is asked only by its own button, never on opening. Up to ten photos are chosen in order and sent one
+message each (`useChatRoom.sendAll`: all shown at once, sent one after another). HEIC becomes JPEG and the longer side at most 2560 (`openPhoto`). No grid on the
+web and in Expo Go on Android (its permission call throws): the panel then has the four buttons only, the first opens the system's picker.
+
+## Info page and the look of a chat
+Migration `20270127000000_chat_together.sql`. A tap on the name at the top of a chat opens `/chat/info/[id]` (`ChatInfoScreen`): `DirectInfoScreen` for two people
+(customise, profile, mute, options with pin, archive, block and report; counts, the games both finished, friends since), `GroupInfoScreen` for a group.
+- `conversation_overview(cid)`: numbers; the friendship and games part only for two people who did not block each other.
+- `list_shared(cid, kind, before_seq, lim)`: `media`, `links` or `files`, newest first, 30 a page (`SharedContent`). Links are found in the text
+  (`domain/shared.ts`), room invitations are left out. `ChatPhotoScreen` shows photos and videos.
+- `set_chat_look(cid, look)`: my own ground and pattern, "<ground>.<pattern>" in `conversation_user_state.look`. **Personal**: nobody else sees it. The names live in
+  `domain/chatLook.ts` (letters only, at most 16); the colours in `colors.chatGrounds`, and `ChatGroundProvider` gives bubbles, message box and header the
+  colours of the ground (contrast tested). `domain/wallpaper.ts` scatters the app's own line icons over a repeating tile and writes them as one path (`ChatWall`).
+  A new pattern is a list of twelve icon names, a name in both languages, nothing on the server.
+
 ## Client map
 `src/features/chat`: `domain/`, `services/{chatService,supabase/*,mock/*}`, `hooks/` (`chatQueries`, `useChatRoom`, `useMediaPicker`, `useVoiceRecorder`,
-`useAttachmentUrls`), `components/`, `screens/` (Messages, Chat, ChatSearch, NewChat, NewGroup, GroupInfo, JoinGroup, ChatNotifications, ChatPhoto). `components/InboxRuntime` is mounted over the whole app (docs/REALTIME-MESSAGING.md).
+`usePhotoLibrary`, `useAttachmentUrls`), `components/`, `screens/` (Messages, Chat, ChatInfo, DirectInfo, GroupInfo, ChatSearch, NewChat, NewGroup, JoinGroup, ChatNotifications, ChatPhoto). `components/InboxRuntime` is mounted over the whole app (docs/REALTIME-MESSAGING.md).
 `src/features/communities`: `domain/mappers`, `services/*`, `hooks/communityQueries`, `components/`, `screens/` (Communities, Community, CommunityCreate, Channel,
 CommunityMembers, CommunityManage, JoinCommunity). Routes: `app/chat/*`, `app/community/*`.
 

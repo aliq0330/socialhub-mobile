@@ -1,6 +1,7 @@
 export { darkColors, lightColors, type CardTone, type ColorPalette, type CreatorColors } from './colors';
 export { darkTheme, lightTheme, themes, type Theme, type ThemeName } from './theme';
 export { ThemeContext, ThemeProvider, useStyles, useTheme } from './ThemeProvider';
+export { ChatGroundProvider } from './ChatGroundProvider';
 export { GameLookProvider, buildLookTheme, displayText, useGameLook, withGameLook } from './GameLookProvider';
 export { dotted, type GameLook, type LookArtId } from './gameLook';
 export { useGlass } from './GlassProvider';

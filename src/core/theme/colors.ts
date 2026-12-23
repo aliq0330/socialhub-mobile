@@ -146,6 +146,8 @@ export interface ColorPalette {
   glassEdge: string;
   /** Switch knob when on (on the accent); off uses `textSecondary`. */
   knob: string;
+  /** The ground of a chat by the name somebody chose (`chat/domain/chatLook.ts`): top, middle, bottom. Text is readable on every one. */
+  chatGrounds: Readonly<Record<'violet' | 'ocean' | 'forest' | 'rose' | 'amber' | 'night', readonly [string, string, string]>>;
   /** The drawn faces and hands of the 3D room's emote wheel (the same in both themes: it is picture content). */
   reactionArt: { face: string; ink: string; tear: string; heart: string };
 }
@@ -243,6 +245,14 @@ const CREATOR_LIGHT: CreatorColors = {
 export const darkColors: ColorPalette = {
   background: '#190C42',
   backdrop: ['#4F27BE', '#2E1670', '#190C42'],
+  chatGrounds: {
+    violet: ['#4F27BE', '#2E1670', '#190C42'],
+    ocean: ['#0A3E72', '#0A2C56', '#071C3B'],
+    forest: ['#084534', '#063429', '#05241E'],
+    rose: ['#73174C', '#54133C', '#2E0B24'],
+    amber: ['#5F3205', '#412306', '#291604'],
+    night: ['#23232F', '#17171F', '#0C0C11'],
+  },
   edge: 'rgba(10, 2, 40, 0.42)',
   buttonEdge: 'rgba(10, 6, 30, 0.36)',
   shine: 'rgba(255, 255, 255, 0.3)',
@@ -307,6 +317,14 @@ export const darkColors: ColorPalette = {
 export const lightColors: ColorPalette = {
   background: '#F6F2FF',
   backdrop: ['#DCCBFF', '#EDE4FF', '#F6F2FF'],
+  chatGrounds: {
+    violet: ['#DCCBFF', '#EDE4FF', '#F6F2FF'],
+    ocean: ['#CDE6FF', '#E2F1FF', '#F2F9FF'],
+    forest: ['#CDEFDD', '#E1F6EA', '#F2FBF6'],
+    rose: ['#FFD9EA', '#FFE8F2', '#FFF5F9'],
+    amber: ['#FFE6BF', '#FFF0D8', '#FFF9EE'],
+    night: ['#E3E3EA', '#EEEEF3', '#F7F7FA'],
+  },
   edge: 'rgba(78, 38, 180, 0.2)',
   buttonEdge: 'rgba(10, 6, 30, 0.36)',
   shine: 'rgba(255, 255, 255, 0.4)',

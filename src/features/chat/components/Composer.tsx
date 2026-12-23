@@ -1,16 +1,20 @@
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentRef } from 'react';
 import { Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { Avatar, Chip, IconButton, Icon, Text, useKeyboardOpen, withFont } from '@/shared/components';
+import { Avatar, IconButton, Icon, Text, useKeyboardOpen, withFont } from '@/shared/components';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
 import { completeMention, suggestMentions } from '../domain/mentions';
-import { useMediaPicker, type PickResult } from '../hooks/useMediaPicker';
+import { useMediaPicker } from '../hooks/useMediaPicker';
+import { usePhotoLibrary } from '../hooks/usePhotoLibrary';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
-import type { ChatMessage, ConversationMember, PickedFile } from '../types';
+import type { PickedMedia, PickResult } from '../services/pickedFiles';
+import { openPhoto, type LibraryPhoto } from '../services/photoLibrary';
+import type { ChatMessage, ConversationMember } from '../types';
 import type { StickerId } from '../domain/stickers';
+import { AttachPanel, type AttachKind } from './AttachPanel';
 import { StickerPanel } from './StickerPanel';
 
 /** What was typed but not sent, per conversation, for as long as the app runs. */
@@ -25,7 +29,6 @@ const createStyles = (t: Theme) => ({
   person: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, height: 44, paddingLeft: 6, paddingRight: 14, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceSecondary },
   field: { flex: 1, minWidth: 0, flexDirection: 'row' as const, alignItems: 'flex-end' as const, borderRadius: 22, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface },
   input: withFont({ flex: 1, minWidth: 0, minHeight: 42, maxHeight: 126, paddingLeft: 16, paddingRight: 2, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 15, lineHeight: 20, outlineWidth: 0, outlineStyle: 'solid' as const }),
-  menu: { flexDirection: 'row' as const, gap: t.spacing.sm, paddingBottom: t.spacing.xs },
 });
 
 interface Props {
@@ -40,7 +43,8 @@ interface Props {
   onCancelContext(): void;
   onSendText(text: string): void;
   onSendSticker(sticker: StickerId): void;
-  onSendFile(file: PickedFile, type: 'image' | 'video' | 'audio' | 'file'): void;
+  /** In the order they were chosen; each becomes its own message. */
+  onSendFiles(files: readonly PickedMedia[]): void;
   onSubmitEdit(text: string): void;
   onTyping(hasText: boolean): void;
   onProblem(message: string): void;
@@ -50,22 +54,25 @@ interface Props {
   placeholder?: string;
 }
 
-/** Text input with reply/edit context, Limo's stickers, attachment menu (library, camera, file), the camera and voice recording. */
-export function Composer({ conversationId, people = [], disabled, disabledReason, replyTo, editing, onCancelContext, onSendText, onSendSticker, onSendFile, onSubmitEdit, onTyping, onProblem, attachmentsEnabled, placeholder }: Props) {
+/** Text input with reply/edit context, Limo's stickers, the attachment panel (`AttachPanel`), the camera and voice recording. */
+export function Composer({ conversationId, people = [], disabled, disabledReason, replyTo, editing, onCancelContext, onSendText, onSendSticker, onSendFiles, onSubmitEdit, onTyping, onProblem, attachmentsEnabled, placeholder }: Props) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const t = useT();
   const picker = useMediaPicker();
   const voice = useVoiceRecorder();
   const [text, setText] = useState(() => drafts.get(conversationId) ?? '');
-  const [menu, setMenu] = useState(false);
+  /** `closing`: it is still going down. `instant`: it took the keyboard's place. */
+  const [panel, setPanel] = useState<{ closing: boolean; instant: boolean } | null>(null);
   const [stickers, setStickers] = useState(false);
   const [busy, setBusy] = useState(false);
+  const closed = useCallback(() => setPanel(null), []);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardOpen();
   // Over the keyboard the box needs only a little air; without it, the home bar's room.
-  const wrap = [styles.wrap, { paddingBottom: keyboard ? 8 : Math.max(insets.bottom, 12) }];
+  // The attachment panel reaches the edge of the screen and keeps that room itself.
+  const wrap = [styles.wrap, { paddingBottom: panel ? 0 : keyboard ? 8 : Math.max(insets.bottom, 12) }];
 
   // Editing fills the box with the old text once; afterwards the unsent text is back.
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -104,20 +111,32 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
     setText('');
     onTyping(false);
   };
-  const handle = async (pick: () => Promise<PickResult>) => {
-    setMenu(false);
+  const closePanel = () => setPanel((p) => (p ? { ...p, closing: true } : null));
+  /** Sends what can be sent and says what could not. The panel stays when the picker was cancelled. */
+  const handle = async (pick: () => Promise<readonly PickResult[]>) => {
     setBusy(true);
-    const result = await pick();
+    const results = await pick();
     setBusy(false);
-    if (!result) return;
-    if (!result.ok) return onProblem(result.message);
-    onSendFile(result.file, result.type);
+    if (results.length === 0) return;
+    closePanel();
+    const files = results.filter((r) => r.ok);
+    if (files.length > 0) onSendFiles(files);
+    const problem = results.find((r) => !r.ok);
+    if (problem) onProblem(problem.message);
+  };
+  const sendPhotos = (photos: readonly LibraryPhoto[]) => {
+    closePanel();
+    void handle(async () => {
+      const results: PickResult[] = [];
+      for (const photo of photos) results.push(await openPhoto(photo));
+      return results;
+    });
   };
   const stopAndSend = async (keep: boolean) => {
     setBusy(true);
     const { file, message } = await voice.finish(keep);
     setBusy(false);
-    if (file) onSendFile(file, 'audio');
+    if (file) onSendFiles([{ file, type: 'audio' }]);
     else if (message) onProblem(message);
   };
 
@@ -139,14 +158,26 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
   const hasText = text.trim().length > 0;
   const suggested = people.length > 0 ? suggestMentions(text, people) : [];
   const record = () => {
-    setMenu(false);
+    setPanel(null);
     setStickers(false);
     void voice.start().then((problem) => {
       if (problem) onProblem(problem);
     });
   };
+  const togglePanel = () => {
+    if (panel && !panel.closing) return closePanel();
+    setStickers(false);
+    setPanel({ closing: false, instant: keyboard || stickers });
+    return Keyboard.dismiss();
+  };
+  const kinds: AttachKind[] = [
+    { key: 'photo', icon: 'images', label: t('messages.attach.photo'), color: colors.accents[1], onPress: () => void handle(picker.library) },
+    { key: 'camera', icon: 'camera', label: t('messages.attach.camera'), color: colors.accents[2], onPress: () => void handle(picker.camera) },
+    { key: 'file', icon: 'document', label: t('messages.attach.file'), color: colors.accents[3], onPress: () => void handle(picker.file) },
+    { key: 'voice', icon: 'mic', label: t('messages.attach.voice'), color: colors.accents[4], onPress: record },
+  ];
   const toggleStickers = () => {
-    setMenu(false);
+    setPanel(null);
     if (stickers) {
       setStickers(false);
       input.current?.focus();
@@ -180,24 +211,16 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
           </Pressable>
         </View>
       ) : null}
-      {menu && attachmentsEnabled ? (
-        <View style={styles.menu}>
-          <Chip icon="images-outline" label={t('messages.attach.photo')} onPress={() => void handle(picker.library)} />
-          <Chip icon="camera-outline" label={t('messages.attach.camera')} onPress={() => void handle(picker.camera)} />
-          <Chip icon="document-outline" label={t('messages.attach.file')} onPress={() => void handle(picker.file)} />
-          <Chip icon="mic" label={t('messages.attach.voice')} onPress={record} />
-        </View>
-      ) : null}
       <View style={styles.row}>
         {attachmentsEnabled && !editing ? (
-          <IconButton icon={menu ? 'close' : 'plus'} busy={busy} label={t('messages.room.attach')} onPress={() => setMenu((v) => !v)} />
+          <IconButton icon={panel && !panel.closing ? 'close' : 'plus'} busy={busy} label={panel && !panel.closing ? t('common.shared.close') : t('messages.room.attach')} onPress={togglePanel} />
         ) : null}
         <View style={styles.field}>
           <TextInput
             ref={input}
             value={text}
             onChangeText={change}
-            onFocus={() => setStickers(false)}
+            onFocus={() => { setStickers(false); setPanel(null); }}
             placeholder={t('messages.room.placeholder')}
             placeholderTextColor={colors.textSecondary}
             multiline
@@ -218,6 +241,12 @@ export function Composer({ conversationId, people = [], disabled, disabledReason
         )}
       </View>
       {stickers && !editing ? <StickerPanel onPick={onSendSticker} /> : null}
+      {panel && attachmentsEnabled && !editing ? <PhonePanel kinds={kinds} instant={panel.instant} closing={panel.closing} onClosed={closed} onSend={sendPhotos} onLimit={onProblem} /> : null}
     </View>
   );
+}
+
+/** Reads the phone's library only while the panel is open. */
+function PhonePanel(props: Omit<ComponentProps<typeof AttachPanel>, 'library'>) {
+  return <AttachPanel {...props} library={usePhotoLibrary()} />;
 }

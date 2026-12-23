@@ -113,10 +113,10 @@ function Attachments({ items, mine, wide = false }: { items: Attachment[]; mine:
           );
         }
         if (a.mime.startsWith('video/')) return url ? <VideoBubble key={a.id} url={url} width={a.width} height={a.height} /> : <Text key={a.id} variant="caption" tone="muted">{t('messages.room.attachmentUnavailable')}</Text>;
-        if (a.mime.startsWith('audio/')) return url ? <AudioBubble key={a.id} url={url} durationMs={a.durationMs} /> : <Text key={a.id} variant="caption" tone="muted">{t('messages.room.voiceMessage')}</Text>;
+        if (a.mime.startsWith('audio/')) return url ? <AudioBubble key={a.id} url={url} durationMs={a.durationMs} mine={mine} /> : <Text key={a.id} variant="caption" tone="muted">{t('messages.room.voiceMessage')}</Text>;
         return (
           <Pressable key={a.id} accessibilityRole="link" accessibilityLabel={t('messages.room.openFile')} disabled={!url} onPress={() => url && void Linking.openURL(url)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40 }}>
-            <Icon name="document-outline" size={22} color={mine ? colors.onPrimary : colors.primary} />
+            <Icon name="document-outline" size={22} color={mine ? colors.onPrimary : colors.primaryInk} />
             <Text variant="bodyStrong" tone={mine ? 'onPrimary' : 'primary'} numberOfLines={1} style={{ flexShrink: 1 }}>{a.name}</Text>
           </Pressable>
         );

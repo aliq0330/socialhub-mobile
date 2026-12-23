@@ -1,8 +1,8 @@
 import { useLocalSearchParams } from 'expo-router';
 
-import { GroupInfoScreen } from '@/features';
+import { ChatInfoScreen } from '@/features';
 
 export default function ChatInfoRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <GroupInfoScreen conversationId={id ?? ''} />;
+  return <ChatInfoScreen conversationId={id ?? ''} />;
 }
