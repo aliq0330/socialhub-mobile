@@ -26,7 +26,12 @@ export interface RoomSettings {
   visibility: Visibility;
   /** null = real players only; a level = empty seats are filled with computer players of that level when the host starts. */
   botFill: BotLevel | null;
+  /** Entry of a chip table (docs/GAME-CHIPS.md): four real people, no computer players. Missing or 0 = a friendly table (also what a server without chips answers). */
+  stake?: number;
 }
+/** The three chip tables; the server refuses anything else. */
+export const STAKES: readonly number[] = [50, 250, 1000];
+const isStake = (x: unknown): x is number => x === 0 || STAKES.includes(x as number);
 
 export interface SeatInfo {
   seat: Seat;
@@ -71,7 +76,7 @@ export type AssistKind = 'straight' | 'pairs' | 'auto' | 'countStraight' | 'coun
 export type ClientMsg =
   | { t: 'hello'; v: number; token: string | null; name: string | null }
   | { t: 'create'; settings: RoomSettings }
-  | { t: 'quick'; game: GameConfig }
+  | { t: 'quick'; game: GameConfig; stake?: number }
   | { t: 'join'; code: string }
   | { t: 'sit'; seat: Seat }
   | { t: 'start' }
@@ -91,7 +96,9 @@ export type ClientMsg =
 export type ServerErr =
   | ErrorCode | 'bad_message' | 'bad_version' | 'auth_required' | 'rate_limited' | 'no_room' | 'room_full' | 'room_started' | 'seat_taken'
   | 'not_host' | 'not_in_room' | 'not_controller' | 'replaced' | 'assist_disabled' | 'bad_rack' | 'cannot_start' | 'bad_config' | 'busy' | 'duplicate'
-  | 'text_too_long' | 'server_closing';
+  | 'text_too_long' | 'server_closing'
+  /** Chips: not enough, level, closed table, or the bank cannot be reached. */
+  | 'chips_short' | 'chips_level' | 'chips_table' | 'chips_off';
 
 export interface StateMsg {
   t: 'state';
@@ -105,7 +112,7 @@ export interface StateMsg {
 }
 
 export type ServerMsg =
-  | { t: 'welcome'; v: number; userId: string; name: string; now: number; resume: RoomInfo | null }
+  | { t: 'welcome'; v: number; userId: string; name: string; now: number; resume: RoomInfo | null; /** This server can hold chip tables. */ chips?: boolean }
   | { t: 'room'; room: RoomInfo }
   | StateMsg
   | { t: 'rooms'; rooms: RoomListEntry[] }
@@ -186,9 +193,15 @@ export function parseClientMsg(raw: string): ClientMsg | null {
       const vis = m.settings.visibility;
       const fill = m.settings.botFill;
       if (!game || (vis !== 'public' && vis !== 'private') || !(fill === null || BOT_LEVELS.includes(fill as BotLevel))) return null;
-      return { t: 'create', settings: { game, visibility: vis, botFill: fill as BotLevel | null } };
+      const stake = m.settings.stake ?? 0;
+      if (!isStake(stake)) return null;
+      return { t: 'create', settings: stake > 0 ? { game, visibility: vis, botFill: null, stake } : { game, visibility: vis, botFill: fill as BotLevel | null } };
     }
-    case 'quick': { const game = parseConfig(m.game); return game ? { t: 'quick', game } : null; }
+    case 'quick': {
+      const game = parseConfig(m.game);
+      const stake = m.stake ?? 0;
+      return game && isStake(stake) ? (stake > 0 ? { t: 'quick', game, stake } : { t: 'quick', game }) : null;
+    }
     case 'join': return typeof m.code === 'string' && /^[A-Z0-9]{5}$/.test(m.code.toUpperCase()) ? { t: 'join', code: m.code.toUpperCase() } : null;
     case 'sit': return isSeat(m.seat) ? { t: 'sit', seat: m.seat } : null;
     case 'kick': return isSeat(m.seat) ? { t: 'kick', seat: m.seat } : null;

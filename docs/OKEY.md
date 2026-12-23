@@ -119,6 +119,13 @@ closed lists) and rate-limited per connection. Moves are never replayed after a 
 (a score sent by a phone cannot be trusted, RULES.md J.9). Rollback: `supabase/rollback/20261221000000_okey.down.sql`. Second migration `20261222000000_okey_multiplier_up_to_8.sql` (+ rollback): the hand multiplier CHECK is 1..8 because okey throw, pairs and elden multiply. Verification: `python3 supabase/verification/local_okey.py ok`
 (49 checks against a throw-away Postgres). **Not applied to the live project**: the `deploy.yml` workflow applies it after the merge to `main`.
 
+## Chip tables (`docs/GAME-CHIPS.md`)
+
+`create` and `quick` take an optional `stake` (50, 250, 1000; missing = friendly, so older phones and servers keep working). A chip table has no computer players. `RoomManager` asks its `Bank` (`SupabasePersistence`)
+before a person sits, takes the four entries when the game starts and only then deals. Somebody short gives the seat back (`chips_short`) and the others go on waiting. When the bank does not answer, the entries are given back
+and the table closes (`chips_off`). A seat that a computer still plays at the end counts as left (`absent`): the entry is lost, no coins. Chip tables need `SUPABASE_SERVICE_ROLE_KEY`; without it `welcome.chips` is false.
+Since the same migration a finished match of four people without a computer at the table also gives coins and XP like the other long games.
+
 ## Deploying the server (owner steps, once)
 
 1. Render dashboard -> New -> Blueprint -> this repository. `render.yaml` now has `okey-server` next to `nightfall-server`.

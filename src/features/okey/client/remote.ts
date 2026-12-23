@@ -46,7 +46,7 @@ export class RemoteSession implements OkeySession {
   private chatId = 0;
   private aid = 0;
   private queue: ClientMsg[] = [];
-  private wantQuick: GameConfig | null = null;
+  private wantQuick: ClientMsg | null = null;
 
   constructor(opts: RemoteOptions) {
     this.opts = { backoff: [1000, 2000, 4000, 8000, 15000], ...opts };
@@ -97,10 +97,10 @@ export class RemoteSession implements OkeySession {
     switch (m.t) {
       case 'welcome': {
         this.offset = m.now - this.now();
-        this.store.set({ link: 'open', phase: m.resume ? (m.resume.status === 'lobby' ? 'lobby' : 'playing') : 'lobby', room: m.resume, error: null });
+        this.store.set({ link: 'open', phase: m.resume ? (m.resume.status === 'lobby' ? 'lobby' : 'playing') : 'lobby', room: m.resume, error: null, chips: m.chips === true });
         const q = this.queue.splice(0);
         for (const x of q) this.send(x);
-        if (this.wantQuick) { const g = this.wantQuick; this.wantQuick = null; if (!m.resume) this.send({ t: 'quick', game: g }); }
+        if (this.wantQuick) { const g = this.wantQuick; this.wantQuick = null; if (!m.resume) this.send(g); }
         return;
       }
       case 'state': {
@@ -151,7 +151,10 @@ export class RemoteSession implements OkeySession {
   private disposeSocket(): void { const w = this.ws; this.ws = null; try { w?.close(); } catch { /* closed */ } }
 
   create(settings: RoomSettings): void { this.send({ t: 'create', settings }); }
-  quick(game: GameConfig): void { if (this.store.get().link === 'open') this.send({ t: 'quick', game }); else this.wantQuick = game; }
+  quick(game: GameConfig, stake = 0): void {
+    const m: ClientMsg = stake > 0 ? { t: 'quick', game, stake } : { t: 'quick', game };
+    if (this.store.get().link === 'open') this.send(m); else this.wantQuick = m;
+  }
   join(code: string): void { this.send({ t: 'join', code: code.trim().toUpperCase() }); }
   start(): void { this.send({ t: 'start' }); }
   leave(): void { this.send({ t: 'leave' }); this.store.set({ phase: 'closed', closedReason: null, room: null, view: null }); }

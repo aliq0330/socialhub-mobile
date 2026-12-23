@@ -21,7 +21,7 @@ import { GAME_CODE_KEYS } from '../../services/errors.ts';
  */
 const SQL = readFileSync(new URL('../../../../../supabase/migrations/20260901000000_games_phase7.sql', import.meta.url), 'utf8');
 const SQL2 = readFileSync(new URL('../../../../../supabase/migrations/20261001000000_games_venue_chat.sql', import.meta.url), 'utf8');
-const COURIERS = readFileSync(new URL('../../../../../supabase/migrations/20270125000000_wind_couriers.sql', import.meta.url), 'utf8');
+const COURIERS = readFileSync(new URL('../../../../../supabase/migrations/20270126000000_wind_couriers.sql', import.meta.url), 'utf8');
 const SUBWAY = readFileSync(new URL('../../../../../supabase/migrations/20261212000000_subway_race.sql', import.meta.url), 'utf8');
 const RACING = readFileSync(new URL('../../../../../supabase/migrations/20261212100000_racing_race.sql', import.meta.url), 'utf8');
 /** Every migration that seeds referee games (docs/GAME-REFEREE.md). */

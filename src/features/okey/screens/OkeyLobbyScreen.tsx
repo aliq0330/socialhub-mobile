@@ -7,7 +7,7 @@ import { formatNumber, useT } from '@/core/i18n';
 import { GameLookHeader } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
 import { useCurrentUserId, useMyProfile } from '@/features/account/public';
-import { PictureRow, ShopEntry } from '@/features/games';
+import { ChipsCard, PictureRow, ShopEntry, StakeTag, TablePicker, useChips, useTableChoice } from '@/features/games';
 import { Badge, Button, Card, Chip, EmptyState, IconButton, ListGroup, ListRow, LookBanner, Notice, Screen, SectionHeader, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
 
 import { supabase } from '@/services/supabase/client';
@@ -18,7 +18,7 @@ import { connectOnline, startPractice } from '../client/start.ts';
 import { useTableView, type TableMode } from '../client/tableViewPref.ts';
 import { currentSession, setSession, useSessionHandle, useSessionState } from '../client/host.ts';
 import { RulesForm } from '../components/RulesForm.tsx';
-import { botLevelLabel, configBadges, modeLabel } from '../components/labels.ts';
+import { botLevelLabel, configBadges, errorText, modeLabel } from '../components/labels.ts';
 import { BOT_LEVELS } from '../engine/bots.ts';
 import type { BotLevel } from '../engine/bots.ts';
 import { makeConfig } from '../engine/config.ts';
@@ -89,6 +89,10 @@ export function OkeyLobbyScreen() {
   const sum = useMemo(() => totals(stats.data ?? []), [stats.data]);
   const online = state.link === 'open' && !state.local;
   const backend = supabase !== null;
+  // Chip tables need a game server that can hold the entries (docs/OKEY.md); without one every table is a friendly one.
+  const chips = useChips('okey').data ?? null;
+  const choice = useTableChoice('okey');
+  const stake = online && state.chips ? choice.stake : 0;
 
   // One connection to the game server for as long as the lobby is open and the person is signed in.
   useEffect(() => { void loadView(); }, [loadView]);
@@ -125,8 +129,8 @@ export function OkeyLobbyScreen() {
   }, [online, session, filterKey, state.room]);
 
   const practice = () => { startPractice(config, [level, level, level], name); router.push(ROUTES.okeyTable); };
-  const quick = () => session?.quick(config);
-  const create = () => session?.create({ game: config, visibility, botFill: fill === 'none' ? null : fill });
+  const quick = () => session?.quick(config, stake);
+  const create = () => session?.create(stake > 0 ? { game: config, visibility, botFill: null, stake } : { game: config, visibility, botFill: fill === 'none' ? null : fill });
   const join = (c: string) => session?.join(c.trim().toUpperCase());
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setFilters((f) => ({ ...f, [k]: v }));
   const tri = (label: string, k: 'team' | 'fold' | 'assisted', yes: string, no: string) => (
@@ -159,6 +163,14 @@ export function OkeyLobbyScreen() {
         options={[{ value: 'classic', label: t('okey.mode.classicShort') }, { value: 'e101', label: t('okey.mode.e101Short') }]}
       />
 
+      <ChipsCard gameId="okey" />
+      {chips && online && state.chips ? (
+        <>
+          <SectionHeader flush title={t('chips.tables.title')} />
+          <TablePicker gameId="okey" me={chips} stake={stake} players={4} pairs={config.team} onChange={choice.choose} />
+        </>
+      ) : null}
+
       <SectionHeader flush title={t('okey.view.title')} />
       <Segmented<TableMode>
         accessibilityLabel={t('okey.view.title')}
@@ -175,6 +187,7 @@ export function OkeyLobbyScreen() {
         <ListRow icon="smile" title={t('okey.section.rules')} onPress={() => setSheet('rules')} />
       </ListGroup>
       {status ? <Notice tone="info" message={status} /> : null}
+      {state.error ? <Notice tone="error" message={errorText(t, state.error)} /> : null}
 
       <Sheet visible={sheet === 'stats'} title={t('okey.section.stats')} onClose={() => setSheet(null)}>
         <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.col}>
@@ -204,10 +217,10 @@ export function OkeyLobbyScreen() {
           <Button label={t('okey.action.quick')} icon="flash-outline" onPress={() => { setSheet(null); quick(); }} disabled={!online} />
           <Segmented<'private' | 'public'> accessibilityLabel={t('okey.form.visibility')} value={visibility} onChange={setVisibility}
             options={[{ value: 'private', label: t('okey.form.private') }, { value: 'public', label: t('okey.form.public') }]} />
-          <View style={styles.row}>
+          {stake > 0 ? <StakeTag gameId="okey" stake={stake} /> : <View style={styles.row}>
             <Chip label={t('okey.form.noBots')} selected={fill === 'none'} onPress={() => setFill('none')} />
             {BOT_LEVELS.map((l) => (<Chip key={l} label={t('okey.form.fillWith', { level: botLevelLabel(t, l) })} selected={fill === l} onPress={() => setFill(l)} />))}
-          </View>
+          </View>}
           <Button label={t('okey.action.create')} variant="secondary" onPress={() => { setSheet(null); create(); }} disabled={!online} />
         </ScrollView>
       </Sheet>
@@ -276,6 +289,7 @@ function TableRow({ room, onJoin }: { room: RoomListEntry; onJoin: () => void })
         <Button label={t('okey.join.button')} compact onPress={onJoin} disabled={room.free === 0} />
       </View>
       <View style={styles.row}>
+        <StakeTag gameId="okey" stake={room.settings.stake ?? 0} />
         {badges.map((b) => (<Badge key={b.key} label={b.label} />))}
         {room.settings.botFill ? <Badge label={t('okey.form.fillWith', { level: botLevelLabel(t, room.settings.botFill) })} /> : null}
       </View>

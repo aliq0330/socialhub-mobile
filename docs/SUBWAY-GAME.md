@@ -77,7 +77,7 @@ time that comes out:
 * The function checks the caller with `/auth/v1/user`, then calls `subway_submit_open` (rate limit, room/rider state) and
   `subway_submit_record` (service role only; a client cannot call either). Results: `subway_runs` (no client access).
 
-### Room rules (SQL, `20261212000000_subway_race.sql`, `20270125000000_wind_couriers.sql`)
+### Room rules (SQL, `20261212000000_subway_race.sql`, `20270126000000_wind_couriers.sql`)
 * Settings `course` and `difficulty`, chosen when the room is opened; the seed is drawn when the race begins and is in the view of every rider.
 * `games` row `subway`, 2–7 seats, no spectators, manifest `autoStart: true`. `_game_join` starts the room by itself when the seats are full
   (`_game_autostart`); the host may still start earlier with at least 2 riders.

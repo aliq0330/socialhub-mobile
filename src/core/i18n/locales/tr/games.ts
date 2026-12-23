@@ -585,6 +585,8 @@ export default {
     drawLabel: 'Beraberlik',
     leftGame: 'Oyundan ayrıldı',
     reward: {
+      short: 'Bu oyun erken bitti: kısa oyun jetonu verildi. XP tam.',
+      halved: 'Aynı kişilerle bugün çok oynadınız: jeton yarıya indi. XP tam.',
       amounts: '+{{xp}} XP · +{{coins}} jeton',
       capped: 'Bugünkü {{cap}} ödüllü oyun sınırına ulaştınız: bu oyun sayıldı ama ödül vermedi.',
       title: 'Ödülün',

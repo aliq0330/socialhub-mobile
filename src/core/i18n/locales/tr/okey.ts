@@ -257,6 +257,7 @@ export default {
     room_started: 'Oyun çoktan başladı.',
     seat_taken: 'Koltuk dolu.',
     not_host: 'Bunu yalnızca masa kurucusu yapabilir.',
+    chips_off: 'Çip masası şu an kullanılamıyor. Çipin geri verilir.',
     cannot_start: 'Oyun şimdi başlatılamaz.',
     bad_config: 'Bu masa ayarı geçerli değil.',
     busy: 'Zaten bir masadasın.',

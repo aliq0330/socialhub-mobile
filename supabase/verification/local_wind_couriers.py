@@ -1,4 +1,4 @@
-# Rüzgâr Kuryeleri: migration 20270125000000_wind_couriers.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every earlier migration applied
+# Rüzgâr Kuryeleri: migration 20270126000000_wind_couriers.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every earlier migration applied
 # first. Not for production. Refusals must come from the DATABASE. The replay of a tape is tested in
 # src/features/games/games/subway/engine/__tests__/verifier.test.ts; here the service role stands in for the Edge Function.
 # Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 wc && python3 local_wind_couriers.py wc
@@ -7,7 +7,7 @@ import json, pathlib, subprocess, sys, uuid
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "wc"
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
-NEW, DOWN = "20270125000000_wind_couriers.sql", "20270125000000_wind_couriers.down.sql"
+NEW, DOWN = "20270126000000_wind_couriers.sql", "20270126000000_wind_couriers.down.sql"
 passed = failed = 0
 
 

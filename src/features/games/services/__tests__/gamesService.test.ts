@@ -96,7 +96,10 @@ describe('games service calls the database functions with their real parameter n
     const some = fake(() => ({ data: { xp: 120, coins: 28, detail: { capped: false, first_today: true, place: 1 } } }));
     const r = await some.service.myReward('s1');
     assert.ok(r.ok);
-    assert.deepEqual(r.value, { xp: 120, coins: 28, capped: false, firstToday: true });
+    assert.deepEqual(r.value, { xp: 120, coins: 28, capped: false, firstToday: true, short: false, halved: false });
+    const less = await fake(() => ({ data: { xp: 60, coins: 6, detail: { short: true, halved: true } } })).service.myReward('s1');
+    assert.ok(less.ok);
+    assert.deepEqual([less.value?.short, less.value?.halved], [true, true]);
     const none = fake(() => ({ data: null }));
     const n = await none.service.myReward('s1');
     assert.ok(n.ok);
@@ -188,7 +191,7 @@ describe('subway calls', () => {
   it('asks subway_leaderboard with the parameter names of the migration', async () => {
     const { rpcCalls, service } = withFunctions({});
     await service.subwayLeaderboard({ mode: 'race', period: 'year', course: 'glacier', level: 'hard' });
-    const sql = readFileSync(new URL('../../../../../supabase/migrations/20270125000000_wind_couriers.sql', import.meta.url), 'utf8');
+    const sql = readFileSync(new URL('../../../../../supabase/migrations/20270126000000_wind_couriers.sql', import.meta.url), 'utf8');
     const params = sql.match(/function public\.subway_leaderboard\(([^)]*)\)/)![1]!.split(',').map((p) => p.trim().split(/\s+/)[0]);
     assert.deepEqual(Object.keys(rpcCalls[0]!.args!), params);
     assert.deepEqual(rpcCalls[0]!.args, { mode: 'race', period: 'year', lim: 50, course: 'glacier', level: 'hard' });

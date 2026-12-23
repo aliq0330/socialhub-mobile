@@ -115,6 +115,7 @@ export default {
     itemLocked: 'This item is still locked.',
     requestConflict: 'This request was already used for something else. Try again.',
     invalidRequest: 'The request is not valid.',
+    dailyMissionsDone: 'You have all of today’s mission rewards. Come back tomorrow.',
     notCompleted: 'This is not completed yet.',
     alreadyClaimed: 'You have already claimed this.',
     notFriends: 'You can only send gifts to friends.',
@@ -335,6 +336,9 @@ export default {
   },
   missions: {
     ...storeMissions,
+    quota: 'Mission rewards today: {{claimed}} / {{cap}}',
+    quotaFull: 'You have all of today’s mission rewards. {{cap}} new ones are waiting tomorrow.',
+    tomorrow: 'Tomorrow',
     none: 'No missions right now',
     claimed: '+{{xp}} XP · +{{coins}} coins',
     reward: '+{{xp}} XP · +{{coins}} coins',

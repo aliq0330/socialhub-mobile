@@ -122,7 +122,7 @@ export function Podium({ entries }: { entries: readonly PodiumEntry[] }) {
 }
 
 /** What the server booked for this game, with my progress towards the next level of it. */
-export function RewardSummary({ gameId, xp, coins, capped, note }: { gameId: string; xp: number; coins: number; capped: boolean; note?: string }) {
+export function RewardSummary({ gameId, xp, coins, capped, note, hint }: { gameId: string; xp: number; coins: number; capped: boolean; note?: string; /** Why the coins are fewer than usual. */ hint?: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const progress = useGameCareer(gameId).data?.progress;
@@ -144,6 +144,7 @@ export function RewardSummary({ gameId, xp, coins, capped, note }: { gameId: str
           </Card>
         </View>
       )}
+      {hint && !capped ? <Text variant="caption" tone="secondary">{hint}</Text> : null}
       {progress ? (
         <View accessibilityLabel={t('games.results.reward.progress')} style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>

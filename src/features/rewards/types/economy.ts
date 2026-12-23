@@ -130,6 +130,12 @@ export interface Mission {
   resetsAt: string | null;
 }
 
+export interface MissionBoard {
+  missions: Mission[];
+  /** Rewards of daily missions I took today, of all games together, and how many there are in a day. Null from a server without the limit. */
+  daily: { claimed: number; cap: number } | null;
+}
+
 export interface AchievementEntry {
   id: string;
   gameId: string;

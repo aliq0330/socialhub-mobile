@@ -69,6 +69,7 @@ export function mapRoom(v: unknown): GameRoom {
     allowSpectators: bool(r.allow_spectators),
     settings: obj(r.settings),
     source: r.source === 'matchmaking' ? 'matchmaking' : 'manual',
+    stake: Math.max(0, num(r.stake)),
     players: num(r.players),
     code: strOrNull(r.code),
     venueRoomId: strOrNull(r.venue_room_id),
@@ -89,6 +90,7 @@ export function mapChatInvite(v: unknown): ChatInvite {
     roomName: strOrNull(c.room_name),
     players: num(c.players),
     maxPlayers: num(c.max_players),
+    stake: Math.max(0, num(c.stake)),
     sender: mapPerson(c.sender),
   };
 }
@@ -238,6 +240,7 @@ export function mapQueue(v: unknown): QueueEntry | null {
     status: status === 'matched' || status === 'cancelled' || status === 'expired' ? status : 'waiting',
     roomId: strOrNull(q.room_id),
     queuedAt: str(q.queued_at),
+    stake: Math.max(0, num(q.stake)),
   };
 }
 
@@ -255,7 +258,7 @@ export function mapGameReward(v: unknown): GameReward | null {
   const xp = n(r.xp);
   const coins = n(r.coins);
   if (xp === null || coins === null) return null;
-  return { xp, coins, capped: d.capped === true, firstToday: d.first_today === true };
+  return { xp, coins, capped: d.capped === true, firstToday: d.first_today === true, short: d.short === true, halved: d.halved === true };
 }
 
 export function mapHistoryEntry(v: unknown): HistoryEntry {

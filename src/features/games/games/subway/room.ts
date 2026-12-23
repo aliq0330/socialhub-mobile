@@ -7,7 +7,7 @@ import { readSetup } from './engine/race.ts';
 import { isCourse, isLevel, type CourseId, type LevelId, type RunSetup } from './engine/rules.ts';
 
 /**
- * The race as the server describes it (migration 20270125000000_wind_couriers.sql, `_subway_view`) and its leaderboards
+ * The race as the server describes it (migration 20270126000000_wind_couriers.sql, `_subway_view`) and its leaderboards
  * (`subway_leaderboard`). Raw JSON -> typed objects, defensively; plus the small clock helpers the race screen needs.
  */
 

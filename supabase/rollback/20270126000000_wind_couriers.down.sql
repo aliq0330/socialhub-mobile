@@ -1,22 +1,8 @@
--- Rüzgâr Kuryeleri (game id `subway`): five courses, three levels and obstacles that stand somewhere else in every run. docs/SUBWAY-GAME.md
---
---  * A room chooses the course and the level (`course`, `difficulty`); the server draws the seed of the obstacles when the race begins, so
---    every rider meets the same ones and nobody knows them before.
---  * The verifier rides a race with the course, level and seed of the ROOM (subway_submit_open hands them out), never with the phone's.
---  * Best times are kept per course and level. The runs of the old single line stay in the table without a course and are not listed any more:
---    their times cannot be compared with the new courses.
--- Function bodies otherwise as in 20261212000000_subway_race.sql and 20261227000000_game_referee.sql (_game_settings).
--- Idempotent: safe to run twice. Rollback: supabase/rollback/20270125000000_wind_couriers.down.sql.
-
-alter table public.subway_runs add column if not exists course text;
-alter table public.subway_runs add column if not exists level text;
-alter table public.subway_runs add column if not exists seed integer;
+-- Rollback of 20270126000000_wind_couriers.sql: the functions as they were before it. The columns of subway_runs go, and with them the runs of the
+-- five courses (they would otherwise count as runs of the old line).
+delete from public.subway_runs where course is not null;
 alter table public.subway_runs drop constraint if exists subway_runs_course_check;
-alter table public.subway_runs add constraint subway_runs_course_check check (
-  (course is null and level is null and seed is null)
-  or (course is not null and level is not null and seed is not null and seed >= 1
-      and course in ('reef', 'canyon', 'bosphorus', 'glacier', 'volcano') and level in ('easy', 'medium', 'hard')));
-create index if not exists subway_runs_course_idx on public.subway_runs (mode, course, level, created_at desc);
+drop index if exists public.subway_runs_course_idx;
 
 create or replace function public._game_settings(gid text, s jsonb) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
@@ -45,11 +31,8 @@ begin
     if t not in ('easy', 'medium', 'hard', 'expert') then raise exception 'invalid_settings' using errcode = 'P0001'; end if;
     return jsonb_build_object('difficulty', t, 'seconds', greatest(10, least(60, coalesce((v->>'seconds')::int, 20))));
   elsif gid = 'subway' then
-    -- Rüzgâr Kuryeleri: the course and the level; the seats are the room's max_players. The same lists as engine/rules.ts.
-    t := coalesce(v->>'course', 'canyon');
-    if t not in ('reef', 'canyon', 'bosphorus', 'glacier', 'volcano') then raise exception 'invalid_settings' using errcode = 'P0001'; end if;
-    if coalesce(v->>'difficulty', 'easy') not in ('easy', 'medium', 'hard') then raise exception 'invalid_settings' using errcode = 'P0001'; end if;
-    return jsonb_build_object('course', t, 'difficulty', coalesce(v->>'difficulty', 'easy'));
+    -- The race has no settings: the course and the rules are the same for everyone; the seats are the room's max_players.
+    return '{}'::jsonb;
   elsif gid = 'racing' then
     -- The circuit, laps, mode and nitro; the seats are the room's max_players. The same lists as engine/verify.ts validSettings.
     t := coalesce(v->>'track', 'city_night');
@@ -83,8 +66,6 @@ begin
       'scores', public._game_zero_scores(s.players),
       'start_at', start,
       'cut_ms', public._subway_const('limit_ms'),
-      -- The obstacles of this race are drawn from this number, the same for every rider (engine/layout.ts).
-      'seed', 1 + floor(random() * 2147483645)::int,
       'runs', (select jsonb_object_agg(p::text, jsonb_build_object('status', 'racing')) from unnest(s.players) p));
     return jsonb_build_object('state', st, 'phase', 'countdown', 'deadline', start, 'round', 1,
                               'event_type', 'SUBWAY_COUNTDOWN', 'event_payload', jsonb_build_object('start_at', start));
@@ -147,9 +128,6 @@ create or replace function public._subway_view(s public.game_sessions, viewer uu
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'start_at', s.state->'start_at',
-    'course', coalesce(s.state->'settings'->>'course', 'canyon'),
-    'level', coalesce(s.state->'settings'->>'difficulty', 'easy'),
-    'seed', coalesce((s.state->>'seed')::int, 1),
     'cut_ms', (s.state->>'cut_ms')::int,
     'limit_ms', public._subway_const('limit_ms'),
     'runs', (select coalesce(jsonb_agg(jsonb_build_object(
@@ -175,23 +153,20 @@ begin
   select * into s from public.game_sessions where id = s.id;
   if s.status <> 'in_progress' or s.phase <> 'race' then raise exception 'not_racing' using errcode = 'P0001'; end if;
   if s.state->'runs'->p_user::text->>'status' is distinct from 'racing' then raise exception 'already_finished' using errcode = 'P0001'; end if;
-  -- What the verifier has to ride comes from the room, never from the phone.
-  return jsonb_build_object('ok', true, 'start_at', s.state->'start_at', 'course', coalesce(s.state->'settings'->>'course', 'canyon'),
-                            'level', coalesce(s.state->'settings'->>'difficulty', 'easy'), 'seed', coalesce((s.state->>'seed')::int, 1));
+  return jsonb_build_object('ok', true, 'start_at', s.state->'start_at');
 end;
 $$;
 
-drop function if exists public._subway_bests(uuid, text);
-create or replace function public._subway_bests(uid uuid, m text, c text, l text) returns jsonb
+drop function if exists public.subway_submit_record(uuid, text, uuid, integer, integer, boolean, text, text, integer);
+drop function if exists public._subway_bests(uuid, text, text, text);
+create or replace function public._subway_bests(uid uuid, m text) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_object_agg(p.period, (select min(x.time_ms) from public.subway_runs x
-                                     where x.user_id = uid and x.mode = m and x.course = c and x.level = l and x.created_at >= public._subway_since(p.period)))
+                                     where x.user_id = uid and x.mode = m and x.created_at >= public._subway_since(p.period)))
   from unnest(array['day', 'week', 'year', 'all']) p(period);
 $$;
 
-drop function if exists public.subway_submit_record(uuid, text, uuid, integer, integer, boolean);
-create or replace function public.subway_submit_record(p_user uuid, p_mode text, p_room uuid, p_time_ms integer, p_attempts integer, p_won boolean,
-                                                       p_course text, p_level text, p_seed integer)
+create or replace function public.subway_submit_record(p_user uuid, p_mode text, p_room uuid, p_time_ms integer, p_attempts integer, p_won boolean)
 returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -199,9 +174,7 @@ declare
   sid uuid := null;
 begin
   if p_user is null or p_mode not in ('solo', 'race') or p_time_ms is null or p_time_ms not between 1000 and 600000
-     or p_attempts is null or p_attempts not between 1 and 100
-     or p_course is null or p_course not in ('reef', 'canyon', 'bosphorus', 'glacier', 'volcano')
-     or p_level is null or p_level not in ('easy', 'medium', 'hard') or p_seed is null or p_seed < 1 then
+     or p_attempts is null or p_attempts not between 1 and 100 then
     raise exception 'invalid_action' using errcode = 'P0001';
   end if;
   if p_mode = 'race' then
@@ -211,37 +184,28 @@ begin
     select * into s from public.game_sessions where id = sid for update;
     if s.status <> 'in_progress' then raise exception 'not_racing' using errcode = 'P0001'; end if;
     if not (p_user = any (s.players)) then raise exception 'not_a_player' using errcode = 'P0001'; end if;
-    if p_course <> coalesce(s.state->'settings'->>'course', 'canyon') or p_level <> coalesce(s.state->'settings'->>'difficulty', 'easy')
-       or p_seed <> coalesce((s.state->>'seed')::int, 1) then
-      raise exception 'invalid_action' using errcode = 'P0001';
-    end if;
     -- The handler refuses a second finish, a time past the cut and a time shorter than the clock before anything is written.
     perform public._game_apply(s, public._game_dispatch(s, 'verified', p_user,
               jsonb_build_object('time_ms', p_time_ms, 'attempts', p_attempts)), p_user, null);
-    insert into public.subway_runs (user_id, mode, time_ms, attempts, won, session_id, course, level, seed)
-    values (p_user, 'race', p_time_ms, p_attempts, coalesce(p_won, false), s.id, p_course, p_level, p_seed);
-  else
-    -- Alone every finished run counts, whether or not the rival courier was beaten.
-    insert into public.subway_runs (user_id, mode, time_ms, attempts, won, course, level, seed)
-    values (p_user, 'solo', p_time_ms, p_attempts, coalesce(p_won, false), p_course, p_level, p_seed);
+    insert into public.subway_runs (user_id, mode, time_ms, attempts, won, session_id)
+    values (p_user, 'race', p_time_ms, p_attempts, coalesce(p_won, false), s.id);
+  elsif coalesce(p_won, false) and p_attempts = 1 then
+    insert into public.subway_runs (user_id, mode, time_ms, attempts, won) values (p_user, 'solo', p_time_ms, 1, true);
   end if;
-  return jsonb_build_object('ok', true, 'recorded', true, 'best', public._subway_bests(p_user, p_mode, p_course, p_level));
+  return jsonb_build_object('ok', true, 'recorded', p_mode = 'race' or (coalesce(p_won, false) and p_attempts = 1),
+                            'best', public._subway_bests(p_user, p_mode));
 end;
 $$;
 
--- Best verified time per user on one course and level in the period, fastest first. The two new parameters have defaults, so an app that was not
--- updated yet still gets a list.
-drop function if exists public.subway_leaderboard(text, text, integer);
-create or replace function public.subway_leaderboard(mode text default 'solo', period text default 'day', lim integer default 50,
-                                                     course text default 'canyon', level text default 'easy') returns jsonb
+drop function if exists public.subway_leaderboard(text, text, integer, text, text);
+create or replace function public.subway_leaderboard(mode text default 'solo', period text default 'day', lim integer default 50) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
   me    uuid := public._game_me();
   since timestamptz;
   n     int := greatest(1, least(coalesce(lim, 50), 100));
 begin
-  if mode not in ('solo', 'race') or period not in ('day', 'week', 'year', 'all')
-     or course not in ('reef', 'canyon', 'bosphorus', 'glacier', 'volcano') or level not in ('easy', 'medium', 'hard') then
+  if mode not in ('solo', 'race') or period not in ('day', 'week', 'year', 'all') then
     raise exception 'invalid_settings' using errcode = 'P0001';
   end if;
   since := public._subway_since(period);
@@ -249,8 +213,7 @@ begin
     with best as (
       select distinct on (x.user_id) x.user_id, x.time_ms, x.attempts, x.created_at
       from public.subway_runs x
-      where x.mode = subway_leaderboard.mode and x.course = subway_leaderboard.course and x.level = subway_leaderboard.level
-        and x.created_at >= since
+      where x.mode = subway_leaderboard.mode and x.created_at >= since
       order by x.user_id, x.time_ms, x.created_at
     ), ranked as (
       select b.*, rank() over (order by b.time_ms) as rk, row_number() over (order by b.time_ms, b.created_at, b.user_id) as rn
@@ -258,7 +221,7 @@ begin
       where not public.is_blocked_between(me, b.user_id)
     )
     select jsonb_build_object(
-      'mode', subway_leaderboard.mode, 'course', subway_leaderboard.course, 'level', subway_leaderboard.level, 'period', period, 'since', case when since = '-infinity'::timestamptz then null else since end,
+      'mode', subway_leaderboard.mode, 'period', period, 'since', case when since = '-infinity'::timestamptz then null else since end,
       'server_now', now(),
       'total', (select count(*) from ranked),
       'entries', (select coalesce(jsonb_agg(jsonb_build_object('rank', r.rk, 'user', public._game_profile(r.user_id), 'user_id', r.user_id,
@@ -271,12 +234,14 @@ begin
 end;
 $$;
 
+alter table public.subway_runs drop column if exists course;
+alter table public.subway_runs drop column if exists level;
+alter table public.subway_runs drop column if exists seed;
+
 revoke execute on function
   public._game_settings(text, jsonb), public._subway_handle(public.game_sessions, text, uuid, jsonb), public._subway_view(public.game_sessions, uuid),
-  public._subway_bests(uuid, text, text, text), public.subway_submit_open(uuid, text, uuid),
-  public.subway_submit_record(uuid, text, uuid, integer, integer, boolean, text, text, integer)
+  public._subway_bests(uuid, text), public.subway_submit_open(uuid, text, uuid), public.subway_submit_record(uuid, text, uuid, integer, integer, boolean)
 from public, anon, authenticated;
-grant execute on function public.subway_submit_open(uuid, text, uuid), public.subway_submit_record(uuid, text, uuid, integer, integer, boolean, text, text, integer)
-to service_role;
-revoke execute on function public.subway_leaderboard(text, text, integer, text, text) from public, anon;
-grant execute on function public.subway_leaderboard(text, text, integer, text, text) to authenticated;
+grant execute on function public.subway_submit_open(uuid, text, uuid), public.subway_submit_record(uuid, text, uuid, integer, integer, boolean) to service_role;
+revoke execute on function public.subway_leaderboard(text, text, integer) from public, anon;
+grant execute on function public.subway_leaderboard(text, text, integer) to authenticated;
