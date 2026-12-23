@@ -166,8 +166,8 @@ includes the agent proxy and is not quoted), more than 8 simultaneous users, iOS
 
 ## Solo games (2026-12-12)
 The server catalogue and the rooms above are for server-judged multiplayer games. Games that run on the phone alone (no room, no server score) live in
-`src/features/games/solo/`. The first is the Subway Game, a hoverboard time trial ported from the MIT-licensed upstream project: `docs/SUBWAY-GAME.md`.
-Its results stay on the phone (a client-sent score is not trusted, RULES J.1).
+`src/features/games/solo/`. The first was the Subway Game, since 2026-12-23 Rüzgâr Kuryeleri (five worlds, three levels, changing obstacles):
+`docs/SUBWAY-GAME.md`.
 
 ## Subway race (2026-12-12)
 Fourth server game: up to 7 riders race the Subway course at the same time; times are verified by replaying input tapes in the Edge Function

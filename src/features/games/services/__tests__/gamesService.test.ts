@@ -152,6 +152,7 @@ describe('games service calls the database functions with their real parameter n
 });
 
 describe('subway calls', () => {
+  const SETUP = { course: 'reef', level: 'easy', seed: 5 } as const;
   function withFunctions(answer: { data?: unknown; error?: unknown }) {
     const invoked: { name: string; body: unknown }[] = [];
     const rpcCalls: Call[] = [];
@@ -172,30 +173,32 @@ describe('subway calls', () => {
 
   it('sends only the mode, the room and the tape to subway-verify, never a time', async () => {
     const { invoked, service } = withFunctions({ data: { ok: true, time_ms: 38908, attempts: 1, won: true, recorded: true, best: { day: 38908 } } });
-    const r = await service.submitSubway({ mode: 'race', roomId: 'r1', tape: [[4, 10]] });
+    const r = await service.submitSubway({ mode: 'race', roomId: 'r1', tape: [4, 10], setup: SETUP });
     assert.ok(r.ok && r.value.timeMs === 38908 && r.value.recorded);
     assert.equal(invoked[0]!.name, 'subway-verify');
-    assert.deepEqual(invoked[0]!.body, { mode: 'race', room: 'r1', tape: [[4, 10]] });
+    assert.deepEqual(invoked[0]!.body, { mode: 'race', room: 'r1', tape: [4, 10] });
+    await service.submitSubway({ mode: 'solo', roomId: null, tape: [4, 10], setup: SETUP });
+    assert.deepEqual(invoked[1]!.body, { mode: 'solo', room: null, tape: [4, 10], setup: SETUP }, 'alone the setup is the player\'s own');
   });
 
   it('turns the verifier refusal into its translated code', async () => {
     const context = new Response(JSON.stringify({ error: 'too_fast' }), { status: 409 });
     const { service } = withFunctions({ error: { name: 'FunctionsHttpError', message: 'Edge Function returned a non-2xx status code', context } });
-    const r = await service.submitSubway({ mode: 'race', roomId: 'r1', tape: [[4, 10]] });
+    const r = await service.submitSubway({ mode: 'race', roomId: 'r1', tape: [4, 10], setup: SETUP });
     assert.ok(!r.ok && r.error.code === 'too_fast' && r.error.message.includes('shorter'));
   });
 
   it('asks subway_leaderboard with the parameter names of the migration', async () => {
     const { rpcCalls, service } = withFunctions({});
-    await service.subwayLeaderboard('race', 'year');
-    const sql = readFileSync(new URL('../../../../../supabase/migrations/20261212000000_subway_race.sql', import.meta.url), 'utf8');
+    await service.subwayLeaderboard({ mode: 'race', period: 'year', course: 'glacier', level: 'hard' });
+    const sql = readFileSync(new URL('../../../../../supabase/migrations/20270126000000_wind_couriers.sql', import.meta.url), 'utf8');
     const params = sql.match(/function public\.subway_leaderboard\(([^)]*)\)/)![1]!.split(',').map((p) => p.trim().split(/\s+/)[0]);
     assert.deepEqual(Object.keys(rpcCalls[0]!.args!), params);
-    assert.deepEqual(rpcCalls[0]!.args, { mode: 'race', period: 'year', lim: 50 });
+    assert.deepEqual(rpcCalls[0]!.args, { mode: 'race', period: 'year', lim: 50, course: 'glacier', level: 'hard' });
   });
 
   it('without a backend: no submissions, no ghosts', async () => {
-    assert.ok(!(await unavailableGamesService.submitSubway({ mode: 'solo', roomId: null, tape: [] })).ok);
+    assert.ok(!(await unavailableGamesService.submitSubway({ mode: 'solo', roomId: null, tape: [], setup: SETUP })).ok);
     const g = unavailableGamesService.subwayGhosts('r1', () => undefined);
     g.send({ v: 1, u: 'x', st: 'riding', s: [] });
     g.close();

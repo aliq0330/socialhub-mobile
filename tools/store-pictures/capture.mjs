@@ -22,7 +22,7 @@ const names = rest.filter((x) => !x.startsWith('--'));
 const OUT = new URL('./out/', import.meta.url);
 mkdirSync(OUT, { recursive: true });
 
-const list = GOODS.filter((g) => (names.length === 0 || names.some((n) => g.id === n || g.id.startsWith(`${n}_`) || `${g.game}_${g.slot}` === n)) && (force || !existsSync(new URL(`${g.id}.webp`, OUT))));
+const list = GOODS.filter((g) => !SHOTS[`${g.game}_${g.slot}`].by && (names.length === 0 || names.some((n) => g.id === n || g.id.startsWith(`${n}_`) || `${g.game}_${g.slot}` === n)) && (force || !existsSync(new URL(`${g.id}.webp`, OUT))));
 console.log(`${list.length} pictures`);
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });

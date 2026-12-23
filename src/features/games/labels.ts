@@ -2,6 +2,8 @@ import { translate, translateDynamic } from '../../core/i18n/translate.ts';
 import { GAME_DEFINITIONS } from './games/definitions.ts';
 import type { TriviaCategory } from './games/trivia/rules.ts';
 import type { DriverStatus } from './games/racing/room.ts';
+import { isCourse, isLevel } from './games/subway/engine/rules.ts';
+import { COURSE_LABEL, LEVEL_LABEL } from './games/subway/labels.ts';
 import type { RiderStatus } from './games/subway/room.ts';
 import type { Headline } from './engine/headline.ts';
 import type { ChatInviteState, GameCategory, Outcome } from './engine/types.ts';
@@ -116,6 +118,7 @@ export function settingValueLabel(key: string, value: string | number, gameId?: 
   if (gameId && REFEREE_IDS.has(gameId) && !SHARED_SETTINGS.has(key)) return translateDynamic(`arcade.${gameId}.room.${key}_${value}`);
   if (key === 'category' && typeof value === 'string') return TRIVIA_CATEGORY_LABEL[value as TriviaCategory | 'mixed'] ?? String(value);
   if (key === 'lang') return value === 'en' ? translate('games.settings.langEn') : translate('games.settings.langTr');
+  if (key === 'difficulty' && gameId === 'subway' && isLevel(value)) return LEVEL_LABEL[value];
   if (key === 'difficulty') {
     switch (value) {
       case 'easy': return translate('games.settings.easy');
@@ -125,6 +128,7 @@ export function settingValueLabel(key: string, value: string | number, gameId?: 
     }
   }
   if (key === 'seconds' && typeof value === 'number') return translate('games.settings.secondsValue', { count: value });
+  if (key === 'course' && isCourse(value)) return COURSE_LABEL[value];
   if (key === 'track') {
     switch (value) {
       case 'coastal_highway': return translate('games.racing.tracks.coastal_highway.name');
@@ -153,6 +157,7 @@ export function settingLabel(key: string, gameId?: string): string {
     case 'lives': return translate('games.settings.lives');
     case 'max_words': return translate('games.settings.maxWords');
     case 'difficulty': return translate('games.settings.difficulty');
+    case 'course': return translate('games.settings.course');
     case 'track': return translate('games.settings.track');
     case 'laps': return translate('games.settings.laps');
     case 'mode': return translate('games.settings.mode');

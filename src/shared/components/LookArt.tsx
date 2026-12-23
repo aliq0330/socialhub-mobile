@@ -38,12 +38,12 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
       return <G opacity={0.4}><Art id="tiles" look={look} /></G>;
     case 'chalkboard':
       return <Rect x={0} y={194} width={W} height={6} fill="#8A5A33" />;
-    case 'metro':
+    case 'wind':
       return (
-        <>
-          <Path d="M-10 191H400" stroke={c.accent} strokeWidth={6} />
-          {[60, 150, 318].map((x) => <Circle key={x} cx={x} cy={191} r={5} fill={c.header} stroke={c.onHeader} strokeWidth={3} />)}
-        </>
+        <G fill="none" strokeLinecap="round">
+          <Path d="M-10 186C90 170 180 200 400 182" stroke={c.accent} strokeWidth={4} opacity={0.6} />
+          <Path d="M-10 196C120 184 230 206 400 192" stroke={c.danger} strokeWidth={3} opacity={0.45} />
+        </G>
       );
     case 'checkers':
       return (
@@ -123,11 +123,24 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           <Rect x={0} y={194} width={W} height={6} fill="#8A5A33" />
         </>
       );
-    case 'metro':
+    case 'wind':
+      // Streaming scarves of wind, a bead of blue glass and a courier's board far away.
       return (
         <>
-          <Path d="M-10 176H232L282 126H400" stroke={c.accent} strokeWidth={9} fill="none" strokeLinejoin="round" />
-          {[[60, 176], [150, 176], [318, 126]].map(([x, y]) => <Circle key={x} cx={x} cy={y} r={7.5} fill={c.header} stroke={c.onHeader} strokeWidth={4} />)}
+          <G fill="none" strokeLinecap="round">
+            <Path d="M-20 150C70 96 150 188 236 128S352 74 410 104" stroke={c.accent} strokeWidth={9} />
+            <Path d="M-20 172C80 122 164 204 250 150S356 104 410 130" stroke={c.danger} strokeWidth={6} opacity={0.85} />
+            <Path d="M-20 128C60 80 140 160 220 106S344 52 410 78" stroke={c.onHeader} strokeWidth={2.5} opacity={0.4} />
+            <Path d="M-20 192C90 150 176 216 262 172S360 132 410 154" stroke={c.info} strokeWidth={3} opacity={0.6} />
+          </G>
+          <G transform="translate(318 46)">
+            <Circle r={24} fill="#1C46C8" /><Circle r={15.5} fill="#FFFFFF" /><Circle r={10} fill="#62C6F2" /><Circle r={4.6} fill="#0B1030" />
+          </G>
+          <G transform="translate(262 116) rotate(-22)">
+            <Path d="M-26 4C-14 9 14 9 28 -3L22 8C10 15 -14 14 -26 4Z" fill={c.onHeader} />
+            <Circle cx={2} cy={-13} r={4.6} fill={c.onHeader} />
+            <Path d="M-6 3L0 -6L-3 -14L7 -9L6 1L10 4" stroke={c.onHeader} strokeWidth={4} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          </G>
         </>
       );
     case 'checkers':

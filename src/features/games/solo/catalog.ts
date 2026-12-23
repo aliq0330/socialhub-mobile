@@ -5,13 +5,13 @@
  */
 export interface SoloGame {
   id: string;
-  icon: 'train-outline' | 'car-sport-outline';
+  icon: 'paper-plane-outline' | 'car-sport-outline';
   /** Used by tests; the screens read the text by id. */
   hasBestTime: boolean;
 }
 
 export const SOLO_GAMES: readonly SoloGame[] = [
-  { id: 'subway', icon: 'train-outline', hasBestTime: true },
+  { id: 'subway', icon: 'paper-plane-outline', hasBestTime: true },
   // SocialHub Racing: its practice mode runs on the phone alone (docs/RACING-GAME.md); online races will be server-judged.
   { id: 'racing', icon: 'car-sport-outline', hasBestTime: true },
 ];

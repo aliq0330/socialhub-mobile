@@ -1,63 +1,69 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect } from 'react';
+import { create } from 'zustand';
 
-import { BEST_KEY, improveBest, parseBest, serializeBest } from './engine/best';
+import { ALL_STARS, BEST_KEY, improveBest, NO_BEST, parseBest, starCount, type BestTable } from './engine/best';
+import { isCourse, isLevel, isRider, type CourseId, type LevelId, type RiderId } from './engine/rules';
 import type { RunResult } from './engine/session';
 import { addRun, EMPTY_STATS, parseStats, STATS_KEY, type SubwayStats } from './engine/stats';
 
-/** The best time lives on this phone only (AsyncStorage). Storage failures never matter to the game. */
-export async function readBest(): Promise<number | null> {
+/*
+ * What this phone remembers of the game: best times and stars per course and level, run counters, and the course, level and courier chosen last.
+ * AsyncStorage only; a failure never matters to the game.
+ */
+export interface RideChoice { course: CourseId; level: LevelId; rider: RiderId }
+const FIRST_CHOICE: RideChoice = { course: 'canyon', level: 'easy', rider: 'meltem' };
+const CHOICE_KEY = 'games.solo.subway.choice.v1';
+
+function parseChoice(raw: string | null): RideChoice {
   try {
-    return parseBest(await AsyncStorage.getItem(BEST_KEY));
+    const v = JSON.parse(raw ?? 'null') as Partial<Record<keyof RideChoice, unknown>> | null;
+    return { course: isCourse(v?.course) ? v.course : FIRST_CHOICE.course, level: isLevel(v?.level) ? v.level : FIRST_CHOICE.level, rider: isRider(v?.rider) ? v.rider : FIRST_CHOICE.rider };
   } catch {
-    return null;
+    return FIRST_CHOICE;
   }
 }
 
-export function useSubwayBest(): { best: number | null; record: (result: RunResult) => boolean } {
-  const [best, setBest] = useState<number | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void readBest().then((v) => alive && setBest(v));
-    return () => {
-      alive = false;
-    };
-  }, []);
-  /** Returns true when the result is a new best (and stores it). */
-  const record = useCallback(
-    (result: RunResult): boolean => {
-      const next = improveBest(best, result);
-      if (next.isNew && next.best !== null) {
-        setBest(next.best);
-        void AsyncStorage.setItem(BEST_KEY, serializeBest(next.best)).catch(() => {});
-      }
-      return next.isNew;
-    },
-    [best],
-  );
-  return { best, record };
+interface Kept { table: BestTable; stats: SubwayStats; choice: RideChoice; read: boolean }
+const useKept = create<Kept>(() => ({ table: NO_BEST, stats: EMPTY_STATS, choice: FIRST_CHOICE, read: false }));
+const save = (key: string, value: unknown): void => void AsyncStorage.setItem(key, JSON.stringify(value)).catch(() => {});
+
+let asked = false;
+function load(): void {
+  if (asked) return;
+  asked = true;
+  Promise.all([BEST_KEY, STATS_KEY, CHOICE_KEY].map((k) => AsyncStorage.getItem(k).catch(() => null)))
+    .then(([best, stats, choice]) => useKept.setState({ table: parseBest(best), stats: parseStats(stats), choice: parseChoice(choice ?? null), read: true }))
+    .catch(() => useKept.setState({ read: true }));
 }
 
-/** Run counters (this phone only): runs played and runs finished. Practice never counts. */
-export function useSubwayStats(): { stats: SubwayStats; record: (result: RunResult) => void } {
-  const [stats, setStats] = useState<SubwayStats>(EMPTY_STATS);
-  const ref = useRef(stats);
-  ref.current = stats;
-  useEffect(() => {
-    let alive = true;
-    AsyncStorage.getItem(STATS_KEY)
-      .then((raw) => alive && setStats(parseStats(raw)))
-      .catch(() => {});
-    return () => {
-      alive = false;
-    };
+/** Best times and stars; `all` is every star there is. */
+export function useSubwayBest(): { table: BestTable; stars: number; all: number } {
+  useEffect(load, []);
+  const table = useKept((s) => s.table);
+  return { table, stars: starCount(table), all: ALL_STARS };
+}
+
+/** Writes a run down; answers true when it is a new best time. */
+export function recordRun(result: RunResult): boolean {
+  const { table, stats } = useKept.getState();
+  const next = improveBest(table, result);
+  const counted = addRun(stats, result);
+  useKept.setState({ table: next.table, stats: counted });
+  if (next.table !== table) save(BEST_KEY, next.table);
+  save(STATS_KEY, counted);
+  return next.isNew;
+}
+
+/** The course, level and courier chosen last, and whether this phone's memory was read. */
+export function useRideChoice(): { choice: RideChoice; read: boolean; choose: (patch: Partial<RideChoice>) => void } {
+  useEffect(load, []);
+  const choice = useKept((s) => s.choice);
+  const read = useKept((s) => s.read);
+  const choose = useCallback((patch: Partial<RideChoice>) => {
+    const next = { ...useKept.getState().choice, ...patch };
+    useKept.setState({ choice: next });
+    save(CHOICE_KEY, next);
   }, []);
-  const record = useCallback((result: RunResult) => {
-    const next = addRun(ref.current, result);
-    if (next === ref.current) return;
-    ref.current = next;
-    setStats(next);
-    void AsyncStorage.setItem(STATS_KEY, JSON.stringify(next)).catch(() => {});
-  }, []);
-  return { stats, record };
+  return { choice, read, choose };
 }

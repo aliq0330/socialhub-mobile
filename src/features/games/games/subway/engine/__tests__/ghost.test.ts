@@ -26,6 +26,13 @@ describe('subway ghost packets', () => {
     assert.ok(encodePacket(A, 'riding', Array.from({ length: 40 }, (_, i) => pose(i))).s.length === MAX_POSES * POSE_FIELDS);
   });
 
+  it('tells which courier somebody rides as, and only one that exists', () => {
+    const packet = encodePacket(A, 'riding', [pose(1)], 'lodos');
+    assert.equal(decodePacket(packet, [A])!.poses[0]!.rider, 'lodos');
+    assert.equal(decodePacket({ ...packet, r: 'nobody' }, [A])!.poses[0]!.rider, undefined);
+    assert.equal('r' in encodePacket(A, 'riding', [pose(1)]), false, 'as before');
+  });
+
   it('drops anything that is not a pose of a rider of this race', () => {
     const good = encodePacket(A, 'riding', [pose(1)]);
     assert.equal(decodePacket(good, [B]), null, 'not a rider of this race');

@@ -54,7 +54,7 @@ describe('the two games that draw all the time', () => {
 
 describe('their sounds', () => {
   it('tell the phone what a game needs: no position reports, and no switching the audio session off between two sounds', () => {
-    for (const f of ['nightfall/client/audio.ts', 'nightfall/client/music.ts', 'racing/audio/useRacingSound.ts']) {
+    for (const f of ['nightfall/client/audio.ts', 'nightfall/client/music.ts', 'racing/audio/useRacingSound.ts', 'subway/components/useRideSound.ts']) {
       const text = readFileSync(`src/features/games/games/${f}`, 'utf8');
       const made = text.match(/(create|use)AudioPlayer\((?!\))[^\n]*/g) ?? [];
       assert.ok(made.length > 0, f);

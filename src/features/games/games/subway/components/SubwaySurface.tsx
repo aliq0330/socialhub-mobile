@@ -18,8 +18,9 @@ import { planOf, shareOf } from '../../../kit/stage/plan';
 import { createRelief, easedShare } from '../../../kit/stage/relief';
 import { showingAll } from '../../../kit/stage/warm';
 import { useOptionsRead } from '../../../kit/useGameOptions';
+import type { CourseId, RiderId } from '../engine/rules';
 import type { Run } from '../engine/sim';
-import { createView, type OtherRider, type SubwayView } from '../rendering/view';
+import { createView, type DrawOptions, type SubwayView } from '../rendering/view';
 import { PLAIN_RIDER } from '../skins';
 
 export type GameStatus = 'loading' | 'ready' | 'error';
@@ -34,23 +35,29 @@ const CALM = 2;
 const RATE: Readonly<Record<FpsLimit, number>> = { 30: 30, 60: 60, max: 0 };
 
 /** Draws one picture of a run. */
-export type Draw = (run: Run, live?: boolean, others?: readonly OtherRider[]) => void;
+export type Draw = (run: Run, options?: DrawOptions) => void;
 
 interface Props {
+  /** The world, who rides through it and who rides against. Another world is built when it changes (never during a run). */
+  course: CourseId;
+  rider: RiderId;
+  rival: RiderId;
   /** The run to show while everything is made ready. */
   first: () => Run;
   /** One turn of the game: `dt` seconds since the last one (0 after a pause). Answers false when the game stands still and no time may be missed. */
   tick: (now: number, dt: number, draw: Draw) => boolean;
   onReady: () => void;
   onStatus: (status: GameStatus, error: string | null) => void;
+  /** The film behind the home page: 30 pictures a second are enough. */
+  resting?: boolean;
   /** Bumped to rebuild after an error. */
   attempt: number;
 }
 
 /**
- * The 3D view of the Subway Game, alone and in a race: graphics context, sharpness and frame loop (the rules of every 3D game that always moves,
+ * The 3D view of Rüzgâr Kuryeleri, alone and in a race: graphics context, sharpness and frame loop (the rules of every 3D game that always moves,
  * RULES.md J.14, docs/GAME-PERFORMANCE.md). How much the picture costs follows the player's settings or the phone; it is measured behind the
- * loading card and given up in small steps while playing, never by building the city again.
+ * loading card and given up in small steps while playing, never by building the world again.
  */
 export function SubwaySurface(props: Props) {
   const { attempt } = props;
@@ -63,7 +70,7 @@ export function SubwaySurface(props: Props) {
   const [fit, setFit] = useState(1);
   const [eased, setEased] = useState(1);
   const [fps, setFps] = useState(0);
-  /** What I wear, read when the picture is built (never built again for a skin in the middle of a run). */
+  /** What I wear. */
   const skins = useWorn('subway');
   const live = useRef({ ...props, size, options, skins, fit, scale: 1 });
   const shareNow = (is: PhoneClass): number => {
@@ -88,6 +95,7 @@ export function SubwaySurface(props: Props) {
     let alive = true;
     let raf = 0;
     let view: SubwayView | null = null;
+    let renderer: THREE.WebGLRenderer | null = null;
     live.current.onStatus('loading', null);
     const fail = (e: unknown) => live.current.onStatus('error', e instanceof Error ? e.message : String(e));
     const start = async () => {
@@ -95,62 +103,92 @@ export function SubwaySurface(props: Props) {
         width: gl.drawingBufferWidth, height: gl.drawingBufferHeight, style: {}, addEventListener: () => {}, removeEventListener: () => {}, clientHeight: gl.drawingBufferHeight,
       }) as HTMLCanvasElement;
       assertWebGL2(gl);
-      const renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'high-performance' }));
-      renderer.setPixelRatio(1);
+      const drawer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'high-performance' }));
+      renderer = drawer;
+      drawer.setPixelRatio(1);
       // Asking for a shader's messages waits for the graphics thread, several times per shader.
-      renderer.debug.checkShaderErrors = __DEV__;
+      drawer.debug.checkShaderErrors = __DEV__;
       let is = await phoneClass(gl);
-      if (!alive) { renderer.dispose(); return; }
-      setPhone(is);
-      const { options: o, skins: worn } = live.current;
-      const plan = planOf(o.quality, is);
-      const first = bufferOf(gl, live.current.size, shareNow(is));
-      const made = createView(renderer, first.w, first.h, { suit: worn.suit ?? PLAIN_RIDER.suit, jet: worn.jet ?? PLAIN_RIDER.jet }, plan.plain);
-      view = made;
-      const run = live.current.first();
-      const draw = () => { made.draw(run, true); gl.endFrameEXP(); };
-      const cost = () => { const ms = pictureCost(gl, draw); return ms === null ? 1 : fitScale(ms); };
-      if (plan.plain) plainScene(made.scene);
-      showingAll(made.scene, draw);
-      let share = 1;
-      if (o.resolution === 'auto') {
-        share = cost();
-        if (share <= LEAST_FIT && o.quality === 'auto' && is !== 'weak') {
-          // Slower than its name promises: the simpler picture, now, while nobody plays yet.
-          is = classBelow(is);
-          setPhone(is);
-          if (planOf(o.quality, is).plain) { plainScene(made.scene); made.lighten(); }
-          await new Promise((r) => setTimeout(r, 80));
-          if (!alive) return;
-          const b = bufferOf(gl, live.current.size, shareNow(is));
-          made.resize(b.w, b.h);
-          showingAll(made.scene, draw);
-          share = cost();
-        }
-        if (share <= LEAST_FIT) made.lighten();
-      }
       if (!alive) return;
-      setFit(share);
-      setEased(1);
+      setPhone(is);
+      let made: SubwayView;
+      let relief: ReturnType<typeof createRelief>;
       let calm = false;
-      const rate = () => (calm ? 30 : RATE[live.current.options.fps]);
+      const rate = () => (calm || live.current.resting ? 30 : RATE[live.current.options.fps]);
       const queue = screenQueueOf(gl);
-      const relief = createRelief({ fps: () => rate() || 60, workSteps: CALM, measures: queue.measures });
+      const styleOf = () => ({ suit: live.current.skins.suit ?? PLAIN_RIDER.suit, jet: live.current.skins.jet ?? PLAIN_RIDER.jet });
+      const whoOf = () => `${live.current.rider}|${live.current.rival}|${styleOf().suit}|${styleOf().jet}`;
+      let course: CourseId = live.current.course;
+      let who = '';
+      let buffer = '';
+      /** Builds the world of the chosen course and finds out how finely this phone can draw it. */
+      const build = async (): Promise<boolean> => {
+        course = live.current.course;
+        who = whoOf();
+        view?.dispose();
+        const { options: o } = live.current;
+        const plan = planOf(o.quality, is);
+        const first = bufferOf(gl, live.current.size, shareNow(is));
+        made = createView(drawer, first.w, first.h, { course, rider: live.current.rider, rival: live.current.rival, style: styleOf(), plain: plan.plain });
+        made.calm = o.calmMotion;
+        view = made;
+        const run = live.current.first();
+        const draw = () => { made.draw(run); gl.endFrameEXP(); };
+        const cost = () => { const ms = pictureCost(gl, draw); return ms === null ? 1 : fitScale(ms); };
+        if (plan.plain) plainScene(made.scene);
+        draw();
+        showingAll(made.scene, () => { made.warm(); gl.endFrameEXP(); });
+        let share = 1;
+        if (o.resolution === 'auto') {
+          share = cost();
+          if (share <= LEAST_FIT && o.quality === 'auto' && is !== 'weak') {
+            // Slower than its name promises: the simpler picture, now, while nobody plays yet.
+            is = classBelow(is);
+            setPhone(is);
+            if (planOf(o.quality, is).plain) { plainScene(made.scene); made.lighten(); }
+            await new Promise((r) => setTimeout(r, 80));
+            if (!alive) return false;
+            const b = bufferOf(gl, live.current.size, shareNow(is));
+            made.resize(b.w, b.h);
+            showingAll(made.scene, () => { made.warm(); gl.endFrameEXP(); });
+            share = cost();
+          }
+          if (share <= LEAST_FIT) made.lighten();
+        }
+        if (!alive) return false;
+        setFit(share);
+        setEased(1);
+        calm = false;
+        buffer = '';
+        relief = createRelief({ fps: () => rate() || 60, workSteps: CALM, measures: queue.measures });
+        live.current.onStatus('ready', null);
+        return true;
+      };
+      if (!(await build())) return;
       live.current.onReady();
-      live.current.onStatus('ready', null);
       let last = 0;
       let clock = 0;
       let waited = 0;
-      let buffer = '';
+      let building = false;
       let shown = { since: 0, frames: 0 };
-      const paint: Draw = (g, own, others) => {
+      const paint: Draw = (g, options) => {
         waited = queue.wait();
-        made.draw(g, own, others);
+        made.draw(g, options);
         gl.endFrameEXP();
       };
       const loop = (now: number) => {
         if (!alive) return;
         raf = requestAnimationFrame(loop);
+        if (building) return;
+        if (live.current.course !== course) {
+          building = true;
+          clock = 0;
+          live.current.onStatus('loading', null);
+          // The card says so first: building a world is one long step.
+          setTimeout(() => { if (alive) build().then(() => { building = false; }, (e: unknown) => { if (alive) { alive = false; fail(e); } }); }, 60);
+          return;
+        }
+        if (who !== whoOf()) { who = whoOf(); made.setRider(live.current.rider, styleOf(), live.current.rival); }
         if (tooEarly(now, last, rate())) return;
         const ms = last > 0 ? now - last : 0;
         last = now;
@@ -179,14 +217,16 @@ export function SubwaySurface(props: Props) {
       };
       raf = requestAnimationFrame(loop);
     };
-    // Let the "building the city" card paint first: building the world is one long synchronous step.
-    const build = setTimeout(() => { if (alive) start().catch((e: unknown) => { if (alive) fail(e); }); }, 60);
+    // Let the "the world is being built" card paint first: building the world is one long synchronous step.
+    const first = setTimeout(() => { if (alive) start().catch((e: unknown) => { if (alive) fail(e); }); }, 60);
     stop.current = () => {
       alive = false;
-      clearTimeout(build);
+      clearTimeout(first);
       cancelAnimationFrame(raf);
       view?.dispose();
       view = null;
+      renderer?.dispose();
+      renderer = null;
     };
   }, []);
 
@@ -195,7 +235,7 @@ export function SubwaySurface(props: Props) {
     <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
       {size && small && read ? (
         <GLView
-          // Another quality is a new picture; it can only be chosen on the home page, where nothing runs.
+          // Another quality is a new picture; it can only be chosen on the home page.
           key={`${attempt}-${options.quality}`}
           style={{ position: 'absolute', left: 0, top: 0, width: small.w, height: small.h, transformOrigin: 'top left', transform: [{ scaleX: size.w / small.w }, { scaleY: size.h / small.h }] }}
           onContextCreate={onContextCreate}

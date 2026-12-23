@@ -866,7 +866,130 @@ def bluff():
     return s.finish(.3, 1.4, 10500)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, estate, checkers, fourup, mangala, domino, king, rummy51, bluff)}
+# ---- Rüzgâr Kuryeleri: one piece per world (loops of about half a minute) ----
+def wind_reef():
+    """The drowned city: marimba and harp over a warm swell, a glass bell like a bubble rising. F lydian, 112 bpm, 16 bars."""
+    s = Track(112, 16)
+    prog = [('F2', ['A3', 'C4', 'E4']), ('G2', ['B3', 'D4', 'G4']), ('D2', ['A3', 'C4', 'F4']), ('C2', ['G3', 'C4', 'E4'])] * 4
+    for i, (b, ch) in enumerate(prog):
+        at = i * 4
+        full = i >= 4
+        for n in ch: s.add(pad(n, 4 * s.beat, 1, 1500), at, .7, RNG.uniform(-.6, .6), .6)
+        for e, v in ((0, 1), (1.5, .7), (2.5, .85), (3.5, .6)): s.add(bass(b, .3 * (1 + (e == 0)), v, .15), at + e, .75)
+        up = [ch[0], ch[1], ch[2], midi(ch[0]) + 12, ch[2], ch[1], midi(ch[1]) + 12, ch[2]]
+        for k, n in enumerate(up): s.add(mallet(midi(n) + 12, .2, .6 + .25 * (k % 3 == 0)), at + k * .5, .42, .45 * (-1) ** k, .35)
+        for k in range(16):
+            if full and k % 4 != 0: s.add(pluck(midi(up[(k * 3) % 8]) + 12, .1, .5, .6), at + k * .25, .2, -.4 + .05 * k, .5)
+        if i % 2 == 0: s.add(bell('E6' if i % 4 else 'C6', 2, .5), at + 3, .3, .5, .9)
+    s.beatline(kick, 'x...x...x...x...', .25, 0, 16, gain=.62)
+    s.beatline(shaker, 'oxoxoxoxoxoxoxox', .25, 0, 16, gain=.42, pan=.35)
+    s.beatline(clap, '....x.......x...', .25, 16, 12, gain=.32, wet=.4)
+    s.beatline(tom_c, '..o..o....o..x..', .25, 16, 12, gain=.3, pan=-.4, wet=.3)
+    s.line(lambda n, d, v: mallet(n, d, v, False), 'C5:1.5 E5:.5 G5:2 B5:1.5 A5:.5 G5:2 A5:1.5 F5:.5 E5:1 C5:1 E5:3 -:1', 16, .55, -.1, .6)
+    s.line(bow, 'E5:3 C5:1 D5:2 G5:2 F5:3 E5:1 C5:3 -:1 A5:3 G5:1 B5:2 D6:2 C6:2 A5:2 G5:3 -:1', 32, .5, .15, .7)
+    return s.finish(.4, 2.4, 9500)
+
+
+def tom_c(v=1.0):
+    return tom('C3', v)
+
+
+def wind_canyon():
+    """Balloons at sunrise: oud and a fast darbuka, the bow takes the tune from the valley. D hicaz, 126 bpm, 16 bars."""
+    s = Track(126, 16)
+    root = ['D2', 'D2', 'G2', 'D2', 'C2', 'D2', 'G2', 'A2'] * 2
+    ch = {'D2': ['A3', 'D4', 'F#4'], 'G2': ['Bb3', 'D4', 'G4'], 'C2': ['G3', 'C4', 'Eb4'], 'A2': ['A3', 'C4', 'Eb4']}
+    for i, b in enumerate(root):
+        at = i * 4
+        for e, v in ((0, 1), (.75, .6), (1.5, .8), (2, .9), (3, .7), (3.5, .6)): s.add(bass(b if e != 3 else midi(b) + 7, .22, v, .3), at + e, .72)
+        for n in ch[b]: s.add(pad(n, 4 * s.beat, .9, 1300), at, .5, RNG.uniform(-.5, .5), .5)
+        for k in range(8): s.add(pluck(ch[b][(0, 2, 1, 2, 0, 1, 2, 1)[k]], .12, .8 if k % 2 == 0 else .55, .7), at + k * .5, .4, .35, .25)
+    s.beatline(dum, 'x.....o.x.......', .25, 0, 16, gain=.95)
+    s.beatline(tek, '..x.x.oo..x.x.oo', .25, 0, 16, gain=.55, pan=.3, wet=.15)
+    s.beatline(kick, 'x...x...x...x...', .25, 16, 12, gain=.55)
+    s.beatline(shaker, 'x.oxx.oxx.oxx.ox', .25, 16, 12, gain=.4, pan=-.35)
+    s.beatline(clap, '....x.......x..o', .25, 32, 8, gain=.36, wet=.35)
+    tune = 'D5:.5 Eb5:.5 F#5:1 G5:.5 F#5:.5 Eb5:1 F#5:.5 Eb5:.5 D5:2 -:1 G5:.5 A5:.5 Bb5:1 A5:.5 G5:.5 F#5:1 G5:.5 F#5:.5 Eb5:.5 D5:1.5 -:1 '
+    s.line(lambda n, d, v: pluck(n, d, v, .75), tune, 0, .75, -.2, .3)
+    s.line(lambda n, d, v: pluck(n, d, v, .75), tune, 32, .55, -.2, .3)
+    s.line(bow, 'C5:1 Eb5:1 G5:1.5 F#5:.5 F#5:.5 Eb5:.5 D5:3 Bb5:1 A5:.5 G5:.5 A5:1 G5:1 A5:3 -:1', 16, .7, .15, .45)
+    s.line(bow, 'D6:1.5 C6:.5 Bb5:1 A5:1 Bb5:.5 A5:.5 G5:.5 F#5:.5 A5:2 G5:1 Bb5:1 A5:.5 G5:.5 F#5:1 F#5:.5 Eb5:.5 D5:3', 32, .62, .15, .5)
+    s.line(bow, 'G5:1 Eb5:1 C5:1 G5:1 F#5:1 A5:1 D5:2 Bb5:1 G5:1 D6:1 Bb5:1 A5:3 -:1', 48, .7, .15, .5)
+    s.line(brass, '[C4,G4]:1.5 [C4,G4]:.5 -:2 [D4,A4]:1.5 [D4,A4]:.5 -:2 [D4,Bb4]:1.5 [D4,Bb4]:.5 -:2 [C#4,A4]:3 -:1', 48, .42, -.25, .35)
+    return s.finish(.3, 1.6, 10000)
+
+
+def wind_bosphorus():
+    """Lights on the water: a night drive with a kanun, round synth bass and a long lead over the bridges. C minor, 118 bpm, 16 bars."""
+    s = Track(118, 16)
+    prog = [('C2', ['Eb4', 'G4', 'Bb4']), ('Ab1', ['Eb4', 'Ab4', 'C5']), ('F1', ['C4', 'F4', 'Ab4']), ('G1', ['D4', 'F4', 'B4'])] * 4
+    for i, (b, ch) in enumerate(prog):
+        at = i * 4
+        for k in range(16): s.add(bass(midi(b) + (12 if k % 4 == 2 else 0), .1, 1 if k % 4 == 0 else .62, .55), at + k * .25, .5, 0, .05)
+        for n in ch: s.add(pad(n, 4 * s.beat, 1, 2000), at, .62, RNG.uniform(-.7, .7), .5)
+        run = [midi(ch[k % 3]) + 12 * (1 + (k // 3) % 2) for k in (0, 1, 2, 3, 4, 5, 4, 3)]
+        for k, n in enumerate(run * 2): s.add(pluck(n, .08, .7 if k % 4 == 0 else .45, .95), at + k * .25, .2 if i < 8 else .28, .5 * np.sin(k * .8), .45)
+    s.beatline(kick, 'x...x...x...x...', .25, 0, 16, gain=.8)
+    s.beatline(snare, '....x.......x...', .25, 0, 16, gain=.5, wet=.4)
+    s.beatline(clap, '....x.......x...', .25, 16, 12, gain=.35, wet=.5)
+    s.beatline(hat, 'oxoxoxoxoxoxoxox', .25, 0, 16, gain=.34, pan=.3)
+    s.beatline(tek, '......o..o....oo', .25, 16, 12, gain=.34, pan=-.4, wet=.3)
+    air = 'G5:1.5 F5:.5 Eb5:1 D5:1 C5:2 Eb5:2 F5:1.5 Eb5:.5 D5:1 C5:1 D5:3 -:1 '
+    s.line(lead, air, 16, .5, -.05, .5, cut=3400)
+    s.line(lead, 'G5:1.5 Bb5:.5 C6:2 Bb5:1 Ab5:1 Eb5:2 F5:1 Ab5:1 C6:1 Ab5:1 B5:3 -:1', 32, .5, .05, .55, cut=3600)
+    s.line(lead, 'Eb6:1.5 D6:.5 C6:1 Bb5:1 C6:3 Ab5:1 F5:1 Ab5:1 C6:1 D6:1 B5:2 G5:2', 48, .5, 0, .6, cut=3800)
+    s.line(bow, 'Eb5:4 C5:4 Ab4:4 D5:4', 48, .4, .4, .6)
+    return s.finish(.34, 1.9, 11000)
+
+
+def wind_glacier():
+    """Northern lights: glass bells in threes over a deep pulse, wide strings, one clear call. B minor, 134 bpm, 18 bars."""
+    s = Track(134, 18)
+    prog = [('B1', ['D4', 'F#4', 'B4']), ('G1', ['D4', 'G4', 'B4']), ('D2', ['D4', 'F#4', 'A4']), ('A1', ['C#4', 'E4', 'A4']), ('B1', ['D4', 'F#4', 'B4']), ('E2', ['E4', 'G4', 'B4'])] * 3
+    for i, (b, ch) in enumerate(prog):
+        at = i * 4
+        for e, v in ((0, 1), (.75, .7), (1.5, .7), (2.25, .7), (3, .8)): s.add(bass(b, .24, v, .4), at + e, .68)
+        for n in ch: s.add(pad(n, 4 * s.beat, 1, 2300), at, .66, RNG.uniform(-.7, .7), .7)
+        for k in range(16): s.add(bell(midi(ch[k % 3]) + 12 + (12 if k % 5 == 4 else 0), .2, .75 if k % 3 == 0 else .45), at + k * .25, .2, .6 * np.cos(k * 1.1), .6)
+    s.beatline(kick, 'x...x...x...x...', .25, 0, 18, gain=.72)
+    s.beatline(hat, '..x...x...x...xo', .25, 0, 18, gain=.4, pan=.25)
+    s.beatline(shaker, 'oooooooooooooooo', .25, 24, 12, gain=.32, pan=-.3)
+    s.beatline(snare, '....x.......x..o', .25, 24, 12, gain=.38, wet=.55)
+    s.beatline(tom_c, '..........o..o.x', .25, 24, 12, gain=.42, pan=-.3, wet=.5)
+    call = 'F#5:3 B5:1 A5:2 G5:2 F#5:3 D5:1 E5:3 -:1 D5:2 F#5:2 G5:2 E5:2 '
+    s.line(bow, call, 24, .62, -.1, .75)
+    s.line(brass, 'B5:3 D6:1 B5:2 G5:2 A5:3 F#5:1 A5:2 C#6:2 D6:2 B5:2 G5:3 -:1', 48, .5, 0, .7)
+    s.line(bow, call, 48, .35, .3, .75)
+    return s.finish(.44, 2.8, 10500)
+
+
+def wind_volcano():
+    """The iron road over the fire: davul in seven, low brass, a zurna-like bow. E phrygian, seven eighths at 148, 24 bars."""
+    s = Track(148, 24, 3.5)
+    prog = ['E', 'E', 'F', 'E', 'E', 'G', 'F', 'E'] * 3
+    low = {'E': 'E1', 'F': 'F1', 'G': 'G1'}
+    ch = {'E': ['E3', 'B3', 'E4'], 'F': ['F3', 'C4', 'F4'], 'G': ['G3', 'D4', 'G4']}
+    for i, c in enumerate(prog):
+        at = i * 3.5
+        # Two, two, three.
+        for e, v in ((0, 1), (.5, .5), (1, .85), (1.5, .5), (2, 1), (2.5, .55), (3, .7)): s.add(bass(midi(low[c]) + 12, .14, v, .75), at + e, .6)
+        for e in (0, 1, 2): s.add(tom('E2', 1), at + e, .85, -.1, .25)
+        s.add(tom('B2', .7), at + 2.5, .5, .3, .25); s.add(tom('B2', .8), at + 3, .5, .3, .25)
+        for n in ch[c]: s.add(pad(n, 3.5 * s.beat, 1, 1000), at, .7, RNG.uniform(-.6, .6), .4)
+        if i >= 8:
+            for e in (0, 1, 2):
+                for n in ch[c]: s.add(brass(n, .16, .8 if e else 1), at + e, .3, -.25, .35)
+    s.beatline(kick, 'x...x...x.....', .25, 0, 24, gain=.75)
+    s.beatline(snare, '..o...o...x.x.', .25, 0, 24, gain=.4, wet=.2)
+    s.beatline(tek, 'x.xxx.xxx.xxxx', .25, 28, 16, gain=.34, pan=.35)
+    s.beatline(hat, 'x.o.x.o.x.o.o.', .25, 28, 16, gain=.36, pan=-.3)
+    s.line(bow, 'E5:1 F5:1 G5:1.5 F5:.5 E5:.5 D5:1 E5:1.5 F5:1 G5:1 A5:1.5 G5:.5 F5:.5 E5:2.5 E5:1 G5:1 B5:1.5 A5:.5 G5:.5 D5:1 G5:1.5 F5:1 A5:1 G5:.5 F5:1 E5:3.5', 28, .72, .1, .4)
+    s.line(bow, 'B5:1 C6:1 B5:1.5 A5:.5 G5:.5 A5:1 B5:1.5 C6:1 A5:1 F5:1.5 E5:3.5 B5:1 A5:1 G5:1.5 D6:1 B5:1 G5:1.5 A5:.5 G5:.5 F5:1 A5:1.5 E5:3.5', 56, .72, .1, .45)
+    s.line(lead, 'E4:1 E4:1 G4:1.5 E4:1 D4:1 E4:1.5 F4:1 F4:1 A4:1.5 E4:3.5 E4:1 G4:1 B4:1.5 G4:1 D4:1 G4:1.5 F4:1 A4:1 C5:1.5 B4:3.5', 56, .34, -.3, .3, cut=1800)
+    return s.finish(.3, 1.7, 9000)
+
+
+PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, estate, checkers, fourup, mangala, domino, king, rummy51, bluff, wind_reef, wind_canyon, wind_bosphorus, wind_glacier, wind_volcano)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

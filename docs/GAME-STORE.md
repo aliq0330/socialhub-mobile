@@ -30,7 +30,7 @@ see (head football's head and shirt, air hockey's mallet), which travel as a sho
 ## Fitting room (added 2026-12-22)
 `/games/shop/<game>/try?item=<id>` (`FittingRoomScreen`): any look can be tried before it is bought, in the real view of the game, for everybody, guests too. `stages.tsx` chooses the stage: games of the
 referee and the arena open a real practice match on the phone (`useLocalMatch`, `solo/bots.ts`); trivia, memory and word chain a sample round (`samples.ts`); Racing a car on a turning stand, NIGHTFALL the rifle and
-the crosshair, the Subway Game a running ride, Okey its table and rack; victory shows play over the podium. The tried look lives in the `TryOn` context of `useWorn`: it reaches the scene the way a worn one does and
+the crosshair, Rüzgâr Kuryeleri a running ride, Okey its table and rack; victory shows play over the podium. The tried look lives in the `TryOn` context of `useWorn`: it reaches the scene the way a worn one does and
 is never sent to the server. Buying, wearing and "not enough coins" are the same code as on the item sheet (`useShopAction.ts`).
 
 ## Offers (added 2026-12-22, migration `20270105000000_store_offers.sql`)
