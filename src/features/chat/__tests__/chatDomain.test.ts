@@ -142,7 +142,7 @@ describe('reactions', () => {
   it('sorts in product order', () => {
     const sorted = sortReactions([{ emoji: '🔥', count: 1, mine: false }, { emoji: '❤️', count: 1, mine: false }]);
     assert.deepEqual(sorted.map((r) => r.emoji), ['❤️', '🔥']);
-    assert.equal(REACTION_EMOJIS.length, 7);
+    assert.equal(REACTION_EMOJIS.length, 15);
   });
 });
 

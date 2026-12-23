@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { nextCursor, nextOffset, patchPostInPages, prependPost, removePostFromPages, withLike } from '../domain/cache.ts';
-import { classifyTap } from '../domain/doubleTap.ts';
+import { classifyTap } from '../../../shared/utils/doubleTap.ts';
 import { mapComment, mapComments, mapDeletedFiles, mapLike, mapPost, mapPosts, mapTrending } from '../domain/mappers.ts';
 import { extractMentions, extractTags, normalizeTag, parseRichText } from '../domain/text.ts';
 import { acceptPicked, canAddMedia, extensionFor, mediaKind, validateComment, validateDraft, validateMedia } from '../domain/validation.ts';

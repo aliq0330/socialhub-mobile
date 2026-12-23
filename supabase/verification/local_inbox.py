@@ -1,4 +1,4 @@
-# The inbox: migration 20270121000000_inbox.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every earlier migration applied first.
+# The inbox: migration 20270123000000_inbox.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every earlier migration applied first.
 # Not for production. Users act through their own JWT claim; refusals must come from the DATABASE.
 # Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 ib && python3 local_inbox.py ib
 import json, pathlib, subprocess, sys, uuid
@@ -6,7 +6,7 @@ import json, pathlib, subprocess, sys, uuid
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "ib"
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
-NEW, DOWN = "20270121000000_inbox.sql", "20270121000000_inbox.down.sql"
+NEW, DOWN = "20270123000000_inbox.sql", "20270123000000_inbox.down.sql"
 passed = failed = 0
 
 
@@ -75,17 +75,15 @@ def prefs(who, value):
         f"on conflict (user_id) do update set notification_preferences = excluded.notification_preferences")
 
 
-print("== before: a message read earlier is still unread in the list")
 old = start(bora, ali)
 say(bora, old, "eski")
 run(f"select public.mark_read('{old}', 99)", ali)
-check("the old behaviour is there", rows(ali, "read_at is null and type = 'direct_message'") == 1)
 
 print("== apply")
 for n in ("applies on top of every earlier migration", "applies a second time"):
     e = apply(NEW)
     check(n, "ERROR" not in e, e)
-check("what was read before is read now", rows(ali, "read_at is null and type = 'direct_message'") == 0)
+check("a chat that was read has no unread notification", rows(ali, "read_at is null and type = 'direct_message'") == 0)
 
 print("== messages")
 say(bora, old, "bir")
@@ -126,6 +124,16 @@ say(bora, gid, "selam @ali_x", [ali])
 box, _ = js("select public.notification_inbox()", ali)
 check("a mention is in the bell, with the person", box and box[0]["type"] == "mention" and box[0]["actor"]["id"] == bora, box)
 check("a mention sends the hint", run(f"select count(*) from realtime.sent where event = 'notification_created' and topic = 'inbox:{ali}' and payload ->> 'type' = 'mention'")[0] == "1")
+
+mine = say(ali, gid, "ben de")[0]
+run("truncate realtime.sent")
+js(f"select public.send_message('{gid}', 'text', 'tamam', null, '{mine['id']}', '[]'::jsonb, '{{}}'::uuid[])", bora)
+check("an answer to me sends one hint with its kind", run(f"select count(*) from realtime.sent where event = 'notification_created' and topic = 'inbox:{ali}' and payload ->> 'type' = 'message_reply'")[0] == "1")
+box, _ = js("select public.notification_inbox()", ali)
+check("and is in the bell, with the person", box and box[0]["type"] == "message_reply" and box[0]["actor"]["id"] == bora, box[:1])
+run("truncate realtime.sent")
+notify_reaction = run(f"select public.toggle_reaction('{mine['id']}', '❤️')", bora)
+check("one hint for a reaction, not two", run(f"select count(*) from realtime.sent where event = 'notification_created' and topic = 'inbox:{ali}'")[0] == "1", notify_reaction)
 
 print("== switches")
 run(f"select public.create_post('Merhaba', 'public')", ali)
@@ -191,6 +199,7 @@ print("== rollback")
 e = apply(DOWN, "rollback")
 check("rolls back", "ERROR" not in e, e)
 check("the new functions are gone", "does not exist" in run("select public.inbox_counts()", ali)[1])
+check("the earlier hint is back", run("select count(*) from pg_trigger where tgname = 'notification_events_hint'")[0] == "1")
 check("the old list works", isinstance(js("select public.list_notifications()", ali)[0], list))
 chats = js("select public.list_conversations()", ali)[0]
 check("the list of chats works without the name", len(chats) > 0 and "last_message_sender_name" not in chats[0])

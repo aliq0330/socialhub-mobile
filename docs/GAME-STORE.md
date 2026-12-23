@@ -1,14 +1,14 @@
 # The stores of the games
 
-Added 2026-12-22 (migration `20270104000000_game_stores.sql`, rollback `supabase/rollback/20270104000000_game_stores.down.sql`). Wave 7 (migration `20270106000000_games_wave7.sql`: Bowling, Renk Fırtınası, Yasak Kelime) brought 60 more goods, wave 8 (`20270109000000_games_wave8.sql`: Gemideki Hain) 24 more, wave 9 (`20270111000000_games_wave9.sql`: Şehrin Sahibi) 26 more, wave 10 (`20270120000000_games_wave10.sql`: Dama, Dörtle, Mangala, Domino) 76 more. Every one of the 31 games has its own store, in
-its own look, with goods that change what the player sees in that game. The 29 games whose results the server confirms also have missions, level rewards and achievements.
+Added 2026-12-22 (migration `20270104000000_game_stores.sql`, rollback `supabase/rollback/20270104000000_game_stores.down.sql`). Wave 7 (migration `20270106000000_games_wave7.sql`: Bowling, Renk Fırtınası, Yasak Kelime) brought 60 more goods, wave 8 (`20270109000000_games_wave8.sql`: Gemideki Hain) 24 more, wave 9 (`20270111000000_games_wave9.sql`: Şehrin Sahibi) 26 more, wave 10 (`20270120000000_games_wave10.sql`: Dama, Dörtle, Mangala, Domino) 76 more, wave 11 (`20270121000000_games_wave11.sql`: King, 51, Blöf) 60 more. Every one of the 34 games has its own store, in
+its own look, with goods that change what the player sees in that game. The 32 games whose results the server confirms also have missions, level rewards and achievements.
 Coins are the ones of `docs/PHASE-8-ECONOMY.md`: earned by playing, missions, achievements and the daily reward. Nothing is sold for money.
 
 ## What is in it
 | | Number | What |
 | --- | --- | --- |
 | Looks | 11 to 18 per game | boards, pieces, tables, cloths, cues, balls, courts, heads, shirts, card backs, moons, suits, liveries … (`shop/catalog.ts`) |
-| Victory shows | 3 per room game (84) | play over the podium when I win (`shop/victory.ts`, `VictoryEffect`) |
+| Victory shows | 3 per room game (93) | play over the podium when I win (`shop/victory.ts`, `VictoryEffect`) |
 | Titles and badges | 6 per judged game | earned only: levels 5 and 15, 50 wins; first win, 5 wins in a row, the collection |
 | Missions | 9 per judged game | 3 a day, 3 a week, 3 once |
 | Achievements | 10 per judged game | with coins; `wins_10` also gives a look |

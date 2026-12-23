@@ -7,6 +7,7 @@ import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { Icon, Text } from '@/shared/components';
+import { useDoubleTap } from '@/shared/hooks';
 
 import { mediaKey, useMediaUrls } from '../hooks/postQueries';
 import type { PostMedia } from '../types';
@@ -28,15 +29,17 @@ function Placeholder({ failed }: { failed?: boolean }) {
   );
 }
 
-function PhotoTile({ url, index, total, onOpen }: { url: string | undefined; index: number; total: number; onOpen?: () => void }) {
+function PhotoTile({ url, index, total, onOpen, onDoubleTap }: { url: string | undefined; index: number; total: number; onOpen?: () => void; onDoubleTap?: () => void }) {
   const t = useT();
+  // One tap opens the photo, two like the post (then the first one waits a moment to see whether a second comes).
+  const tap = useDoubleTap(() => onDoubleTap?.(), onOpen);
   const [failed, setFailed] = useState(false);
   const label = t('posts.card.photoOf', { index: index + 1, total });
   return (
     <Pressable
       style={{ flex: 1 }}
       disabled={!onOpen || !url || failed}
-      onPress={onOpen}
+      onPress={onDoubleTap ? tap : onOpen}
       accessibilityRole={onOpen ? 'imagebutton' : 'image'}
       accessibilityLabel={label}
       accessibilityHint={onOpen ? t('posts.viewer.openHint') : undefined}
@@ -84,7 +87,7 @@ function ActiveVideo({ url }: { url: string }) {
  * The files of a post. In the feed (`full` off) one to four photos form a compact grid; on the post page (`full`) every photo
  * is shown at its own proportions. Files are private: each one is shown from a short-lived signed URL.
  */
-export function MediaGrid({ media, full = false, postId, height }: { media: readonly PostMedia[]; full?: boolean; postId?: string; height?: number }) {
+export function MediaGrid({ media, full = false, postId, height, onDoubleTap }: { media: readonly PostMedia[]; full?: boolean; postId?: string; height?: number; onDoubleTap?: () => void }) {
   const { colors } = useTheme();
   const urls = useMediaUrls(media);
   if (media.length === 0) return null;
@@ -96,7 +99,7 @@ export function MediaGrid({ media, full = false, postId, height }: { media: read
   if (height !== undefined && first.kind !== 'video') {
     return (
       <View style={[frame, { height, borderRadius: full ? 24 : 18 }]}>
-        <PhotoTile url={url(first)} index={0} total={media.length} onOpen={full && postId ? () => router.push(ROUTES.postMedia(postId, 0)) : undefined} />
+        <PhotoTile url={url(first)} index={0} total={media.length} onOpen={full && postId ? () => router.push(ROUTES.postMedia(postId, 0)) : undefined} onDoubleTap={onDoubleTap} />
         {media.length > 1 ? (
           <View pointerEvents="none" style={{ position: 'absolute', right: 8, bottom: 8, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: colors.hud }}>
             <Text variant="captionStrong" style={{ color: colors.onHud }}>+{media.length - 1}</Text>
@@ -118,7 +121,7 @@ export function MediaGrid({ media, full = false, postId, height }: { media: read
       <View style={{ gap: GAP }}>
         {media.map((m, i) => (
           <View key={mediaKey(m)} style={[frame, { borderRadius: 14, aspectRatio: clampRatio(m, 0.6, 1.9, 4 / 3) }]}>
-            <PhotoTile url={url(m)} index={i} total={media.length} onOpen={postId ? () => router.push(ROUTES.postMedia(postId, i)) : undefined} />
+            <PhotoTile url={url(m)} index={i} total={media.length} onOpen={postId ? () => router.push(ROUTES.postMedia(postId, i)) : undefined} onDoubleTap={onDoubleTap} />
           </View>
         ))}
       </View>

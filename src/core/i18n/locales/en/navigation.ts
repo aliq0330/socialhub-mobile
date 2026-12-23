@@ -7,7 +7,8 @@ export default {
   tabs: {
     home: 'Home',
     world: 'World',
-    waiting: '{{tab}}, {{count}} new',
+    unread_one: '{{count}} unread chat',
+    unread_other: '{{count}} unread chats',
   },
   worldLayout: {
     newEvent: 'New event',

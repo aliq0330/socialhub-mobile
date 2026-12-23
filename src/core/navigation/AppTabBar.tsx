@@ -11,9 +11,6 @@ import { Text } from '@/shared/components/Text';
 
 import { TAB_ITEMS } from './tabs';
 
-/** What waits behind a tab, by its name: shown as a small number on its icon. */
-export type TabBadges = Partial<Record<string, number>>;
-
 /** How far the middle button stands out over the bar. */
 const RISE = 26;
 const BUTTON = 62;
@@ -28,14 +25,13 @@ const createStyles = (t: Theme) => ({
   raised: { justifyContent: 'flex-end' as const, paddingBottom: 7 },
   ring: { position: 'absolute' as const, top: -RISE, width: BUTTON + 10, height: BUTTON + 10, borderRadius: (BUTTON + 10) / 2, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.glassFlat },
   button: { width: BUTTON, height: BUTTON, borderRadius: BUTTON / 2, overflow: 'hidden' as const, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.primary, borderBottomWidth: 5, borderBottomColor: t.colors.buttonEdge },
-  badge: { position: 'absolute' as const, left: 13, top: -6, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.primary },
-  badgeText: { fontSize: 10, lineHeight: 13, fontWeight: '800' as const, color: t.colors.onPrimary },
+  badge: { position: 'absolute' as const, left: 14, top: -6, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.primary },
   label: { fontSize: 11, lineHeight: 14 },
   pressed: { opacity: 0.7 },
 });
 
 /** Floating tab bar: every tab with its name, the games as the big lime button in the middle. Tabs come from `tabs.ts`. */
-export function AppTabBar({ state, emitter, navigateToTab, insets, badges }: BottomTabBarProps & { badges?: TabBadges }) {
+export function AppTabBar({ state, descriptors, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -53,7 +49,7 @@ export function AppTabBar({ state, emitter, navigateToTab, insets, badges }: Bot
           const item = TAB_ITEMS.find((tab) => tab.name === route.name);
           if (!item) return null;
           const focused = state.index === index;
-          const waiting = badges?.[item.name] ?? 0;
+          const badge = Number(descriptors[route.key]?.options.tabBarBadge ?? 0);
 
           const onPress = () => {
             const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
@@ -65,7 +61,7 @@ export function AppTabBar({ state, emitter, navigateToTab, insets, badges }: Bot
             <Pressable
               key={route.key}
               accessibilityRole="tab"
-              accessibilityLabel={waiting > 0 ? t('navigation.tabs.waiting', { tab: item.title(t), count: waiting }) : item.title(t)}
+              accessibilityLabel={badge > 0 ? `${item.title(t)}, ${t('navigation.tabs.unread', { count: badge })}` : item.title(t)}
               accessibilityState={{ selected: focused }}
               onPress={onPress}
               onLongPress={onLongPress}
@@ -84,11 +80,9 @@ export function AppTabBar({ state, emitter, navigateToTab, insets, badges }: Bot
                   ) : (
                     <View>
                       <Icon name={focused ? item.iconFocused : item.icon} size={24} color={focused ? colors.primaryInk : colors.textSecondary} />
-                      {waiting > 0 ? (
+                      {badge > 0 ? (
                         <View style={styles.badge}>
-                          <Text variant="captionStrong" style={styles.badgeText}>
-                            {waiting > 99 ? '99+' : waiting}
-                          </Text>
+                          <Text variant="captionStrong" style={{ color: colors.onPrimary, fontSize: 10, lineHeight: 13, fontWeight: '800' }}>{badge > 99 ? '99+' : badge}</Text>
                         </View>
                       ) : null}
                     </View>

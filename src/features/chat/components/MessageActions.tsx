@@ -1,65 +1,64 @@
-import { Pressable, View } from 'react-native';
+import type { ReactNode } from 'react';
 
-import { useT } from '@/core/i18n';
-import { ActionList, Sheet, type IconName, type MenuAction as SheetAction } from '@/shared/components';
-import { useStyles, type Theme } from '@/core/theme';
+import { formatDate, formatTime, useT } from '@/core/i18n';
+import { ContextMenu, type IconName, type MenuAction as Row, type MenuAnchor } from '@/shared/components';
 
-import { REACTION_EMOJIS } from '../domain/reactions';
-import { ReactionPicture } from './ReactionPicture';
 import type { ChatMessage } from '../types';
-
-const createStyles = (t: Theme) => ({
-  emojiRow: { flexDirection: 'row' as const, justifyContent: 'space-between' as const },
-  emoji: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.surfaceSecondary },
-  emojiOn: { backgroundColor: t.colors.primarySoft, borderWidth: 1, borderColor: t.colors.primary },
-});
+import { REACTION_BAR_HEIGHT, ReactionBar } from './ReactionBar';
 
 export type MessageAction = 'reply' | 'copy' | 'edit' | 'delete' | 'pin' | 'unpin' | 'report';
 
 interface Props {
-  message: ChatMessage | null;
+  message: ChatMessage;
+  anchor: MenuAnchor;
+  /** The message itself, drawn again over the blurred room. */
+  children: ReactNode;
+  align: 'left' | 'right';
   mine: boolean;
   canModerate: boolean;
-  canEdit: boolean;
+  canReply: boolean;
   canReact: boolean;
   onClose(): void;
   onReact(message: ChatMessage, emoji: string): void;
   onAction(action: MessageAction, message: ChatMessage): void;
 }
 
-/** Bottom sheet for one message: the seven reactions plus what the person may do. The server re-checks every action. */
-export function MessageActions({ message, mine, canModerate, canEdit, canReact, onClose, onReact, onAction }: Props) {
-  const styles = useStyles(createStyles);
+/** What a long press on a message opens: the moving reactions over it and what the person may do under it. The server re-checks every action. */
+export function MessageActions({ message, anchor, children, align, mine, canModerate, canReply, canReact, onClose, onReact, onAction }: Props) {
   const t = useT();
-  if (!message) return null;
-
   const deleted = message.deletedAt !== null;
   const items: Array<{ action: MessageAction; icon: IconName; label: string; danger?: boolean }> = [];
   if (!deleted) {
-    items.push({ action: 'reply', icon: 'arrow-undo-outline', label: t('messages.actions.reply') });
-    if (message.content) items.push({ action: 'copy', icon: 'copy-outline', label: t('messages.actions.copy') });
-    if (mine && canEdit && message.type === 'text') items.push({ action: 'edit', icon: 'create-outline', label: t('messages.actions.edit') });
-    if (canModerate) items.push({ action: message.pinnedAt ? 'unpin' : 'pin', icon: 'pin-outline', label: message.pinnedAt ? t('messages.actions.unpin') : t('messages.actions.pin') });
-    if (mine || canModerate) items.push({ action: 'delete', icon: 'trash-outline', label: t('messages.actions.delete'), danger: true });
-    if (!mine) items.push({ action: 'report', icon: 'flag-outline', label: t('messages.actions.report'), danger: true });
+    if (canReply) items.push({ action: 'reply', icon: 'reply', label: t('messages.actions.reply') });
+    if (message.content && !message.sticker) items.push({ action: 'copy', icon: 'copy', label: t('messages.actions.copy') });
+    if (mine && canReply && message.type === 'text' && !message.sticker) items.push({ action: 'edit', icon: 'pen', label: t('messages.actions.edit') });
+    if (canModerate) items.push({ action: message.pinnedAt ? 'unpin' : 'pin', icon: 'pin', label: message.pinnedAt ? t('messages.actions.unpin') : t('messages.actions.pin') });
+    if (mine || canModerate) items.push({ action: 'delete', icon: 'trash', label: t('messages.actions.delete'), danger: true });
+    if (!mine) items.push({ action: 'report', icon: 'flag', label: t('messages.actions.report'), danger: true });
   }
-
-  const actions: SheetAction[] = items.map((item) => ({ key: item.action, icon: item.icon, label: item.label, danger: item.danger, onPress: () => onAction(item.action, message) }));
+  const actions: Row[] = items.map((item) => ({ key: item.action, icon: item.icon, label: item.label, danger: item.danger, onPress: () => onAction(item.action, message) }));
+  const today = new Date(message.createdAt).toDateString() === new Date().toDateString();
   return (
-    <Sheet scroll visible onClose={onClose}>
-      {canReact && !deleted ? (
-        <View style={styles.emojiRow}>
-          {REACTION_EMOJIS.map((emoji) => {
-            const on = message.reactions.some((r) => r.emoji === emoji && r.mine);
-            return (
-              <Pressable key={emoji} accessibilityRole="button" accessibilityLabel={t('messages.actions.react', { emoji })} accessibilityState={{ selected: on }} onPress={() => { onReact(message, emoji); onClose(); }} style={[styles.emoji, on && styles.emojiOn]}>
-                <ReactionPicture emoji={emoji} size={38} />
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-      <ActionList actions={actions} onClose={onClose} />
-    </Sheet>
+    <ContextMenu
+      anchor={anchor}
+      align={align}
+      header={today ? formatTime(message.createdAt) : `${formatDate(message.createdAt, 'dayMonth')} ${formatTime(message.createdAt)}`}
+      actions={actions}
+      onClose={onClose}
+      barHeight={REACTION_BAR_HEIGHT}
+      bar={
+        canReact && !deleted ? (
+          <ReactionBar
+            reactions={message.reactions}
+            onPick={(emoji) => {
+              onClose();
+              onReact(message, emoji);
+            }}
+          />
+        ) : undefined
+      }
+    >
+      {children}
+    </ContextMenu>
   );
 }

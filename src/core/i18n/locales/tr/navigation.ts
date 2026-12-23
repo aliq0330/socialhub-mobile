@@ -7,7 +7,8 @@ export default {
   tabs: {
     home: 'Ana sayfa',
     world: 'Dünya',
-    waiting: '{{tab}}, {{count}} yeni',
+    unread_one: '{{count}} okunmamış sohbet',
+    unread_other: '{{count}} okunmamış sohbet',
   },
   worldLayout: {
     newEvent: 'Yeni etkinlik',

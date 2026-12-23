@@ -122,6 +122,8 @@ async function room(game, players, settings = {}) {
 const expire = (id) => admin(`update public.game_sessions set deadline = now() - interval '1 second' where room_id = '${id}' and status = 'in_progress' and deadline is not null;`);
 
 const passes = (id, ms) => admin(`update public.game_sessions set state = jsonb_set(state, '{engine,begun}', to_jsonb((state->'engine'->>'begun')::bigint - ${ms})) where room_id = '${id}' and status = 'in_progress';`);
+/** Blöf: the moment in which everybody may call before the next cards are laid is over. */
+const unguard = (id) => admin(`update public.game_sessions set state = jsonb_set(state, '{engine,guard}', '0') where room_id = '${id}' and status = 'in_progress';`);
 
 console.log('== privileges');
 const [a, b, c] = users;
@@ -192,6 +194,7 @@ for (const g of games) {
         const r = await referee(p, id, action, aid);
         // Games without turns: the last ball still rolls. Time passes by moving the start of the round back.
         if (r.error === 'too_fast' && s.session.view.begun) { await passes(id, 4000); moved = true; waits += 1; if (waits > 3000) refused = 'waits for ever'; continue; }
+        if (r.error === 'too_early' && s.session.view.guard) { await unguard(id); moved = true; waits += 1; if (waits > 3000) refused = 'waits for ever'; continue; }
         if (!r.ok) { refused = { action, r: r.error }; break; }
         if (!retried) {
           retried = true;

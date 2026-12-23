@@ -8,6 +8,9 @@ const to = (type: string, params: Record<string, unknown> = {}, conversationId: 
 describe('notification rows', () => {
   it('lead to what they are about', () => {
     assert.equal(to('direct_message', {}, 'c1'), '/chat/c1');
+    assert.equal(to('message_reaction', { emoji: '❤️' }, 'c1'), '/chat/c1');
+    // a community channel has its own page, whatever the notification is about
+    assert.equal(to('message_reply', { community_id: 'k1', channel_id: 'h1' }, 'c1'), '/community/k1/channel/h1');
     assert.equal(to('venue_invite_received', { room_id: 'r1' }), '/world/join/r1');
     assert.equal(to('friend_request_received'), '/friends');
     assert.equal(to('home_knock', { user_id: 'u1' }), '/homes');
@@ -31,6 +34,8 @@ describe('notification rows', () => {
   });
   it('have an icon and tone, unknown types included', () => {
     assert.deepEqual(notificationLook('game_invite'), { icon: 'play', accent: 4 });
+    assert.equal(notificationLook('message_reaction').icon, 'heart');
+    assert.equal(notificationLook('message_reply').icon, 'chatbubble-outline');
     assert.equal(notificationLook('report_update').accent, 'neutral');
     assert.equal(notificationLook('something_new').icon, 'notifications-outline');
   });

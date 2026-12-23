@@ -10,16 +10,16 @@ import { formatAge, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { ReportSheet } from '@/features/moderation';
 import { useVenueTypes } from '@/features/venues';
-import { ActionMenu, Avatar, Card, Icon, IconButton, Notice, Text, type MenuAction } from '@/shared/components';
+import { ActionMenu, Avatar, Card, HeartBurst, Icon, IconButton, Notice, Text, type MenuAction } from '@/shared/components';
+import { useDoubleTap } from '@/shared/hooks';
 import { formatCount, formatRelativeTime } from '@/shared/utils';
 import { confirmAction } from '@/shared/utils/dialog';
+import { tapFeedback } from '@/shared/utils/haptics';
 
 import { errorText, useDeletePost, useEditPost, usePostsUser, useTogglePostLike } from '../hooks/postQueries';
-import { useDoubleTap } from '../hooks/useDoubleTap';
 import type { Post } from '../types';
 
 import { EditTextSheet } from './EditTextSheet';
-import { HeartBurst } from './HeartBurst';
 import { MediaGrid } from './MediaGrid';
 import { RichText } from './RichText';
 
@@ -102,13 +102,12 @@ export function PostCard({ post, detail = false, variant = 'card', place: contex
     like.mutate({ id: post.id, liked: !post.likedByMe }, { onError: (e) => setProblem(errorText(e, t('messages.errors.unknown'))) });
   };
   // Double tap: like (never unlike), with the heart. A single tap opens the post page when this is a feed card.
-  const onTap = useDoubleTap(
-    () => {
-      setBurst((n) => n + 1);
-      if (!post.likedByMe && !like.isPending) toggleLike();
-    },
-    detail ? undefined : openPost,
-  );
+  const likeByTap = () => {
+    tapFeedback();
+    setBurst((n) => n + 1);
+    if (!post.likedByMe && !like.isPending) toggleLike();
+  };
+  const onTap = useDoubleTap(likeByTap, detail ? undefined : openPost);
 
   const flash = (text: string) => {
     setNote(text);
@@ -185,7 +184,7 @@ export function PostCard({ post, detail = false, variant = 'card', place: contex
 
       <Pressable onPress={onTap} onLongPress={() => setMenu(true)} accessibilityHint={t('posts.card.doubleTapHint')} style={[styles.content, detail && { gap: 12 }]}>
         {post.body && !mediaFirst ? <RichText text={post.body} numberOfLines={detail ? undefined : 12} style={detail ? { fontSize: 15, lineHeight: 22 } : undefined} /> : null}
-        {post.media.length > 0 ? <MediaGrid media={post.media} full={detail} postId={post.id} height={detail ? 230 : mediaFirst ? 200 : feed ? 190 : undefined} /> : null}
+        {post.media.length > 0 ? <MediaGrid media={post.media} onDoubleTap={detail ? likeByTap : undefined} full={detail} postId={post.id} height={detail ? 230 : mediaFirst ? 200 : feed ? 190 : undefined} /> : null}
         {post.body && mediaFirst ? <RichText text={post.body} numberOfLines={12} /> : null}
         <HeartBurst burst={burst} />
       </Pressable>

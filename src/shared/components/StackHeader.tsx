@@ -11,11 +11,6 @@ import { Text } from './Text';
 /** Height of the header under the status bar. */
 const STACK_HEADER_HEIGHT = 54;
 
-/** Where a screen under the header begins: what `KeyboardAvoidingView` needs as its offset. */
-export function useStackHeaderHeight(): number {
-  return useSafeAreaInsets().top + STACK_HEADER_HEIGHT;
-}
-
 /**
  * The header of every pushed screen: round back button, title, the screen's `headerRight` actions. A screen opened directly (a link, a refreshed
  * web page) has nothing behind it: the button leads home there, so nobody is stuck.

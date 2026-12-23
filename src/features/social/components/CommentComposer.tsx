@@ -4,19 +4,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Icon, IconButton, Notice, Text, withFont, type TextFieldHandle } from '@/shared/components';
-import { useKeyboardOpen } from '@/shared/hooks';
+import { Icon, IconButton, Notice, Text, useKeyboardOpen, withFont, type TextFieldHandle } from '@/shared/components';
 
 import { MAX_COMMENT_CHARS, validateComment } from '../domain/validation';
 import { usePostMediaPicker } from '../hooks/usePostMediaPicker';
 import type { PickedMedia, PostComment } from '../types';
 
 const createStyles = (t: Theme) => ({
-  wrap: { borderTopWidth: 1, borderTopColor: t.colors.border, backgroundColor: t.colors.background, paddingHorizontal: 16, paddingTop: 10, gap: 8 },
+  wrap: { paddingHorizontal: 12, paddingTop: 8, gap: 8 },
   context: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.sm, paddingVertical: t.spacing.xs, borderLeftWidth: 3, borderLeftColor: t.colors.primary, backgroundColor: t.colors.surfaceSecondary, borderRadius: t.radius.sm },
   row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 8 },
   box: { flex: 1, borderRadius: 22, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface },
-  input: { minHeight: 42, maxHeight: 120, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 13, outlineWidth: 0 },
+  input: { minHeight: 42, maxHeight: 120, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 15, lineHeight: 20, outlineWidth: 0 },
   preview: { width: 72, height: 72, borderRadius: 14, overflow: 'hidden' as const, backgroundColor: t.colors.surface },
   remove: { position: 'absolute' as const, top: 4, right: 4, width: 24, height: 24, borderRadius: 12, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.hud },
 });
@@ -72,7 +71,7 @@ export const CommentComposer = forwardRef<TextFieldHandle, CommentComposerProps>
   };
 
   return (
-    <View style={[styles.wrap, { paddingBottom: keyboard ? 10 : Math.max(insets.bottom, 10) }]}>
+    <View style={[styles.wrap, { paddingBottom: keyboard ? 8 : Math.max(insets.bottom, 10) }]}>
       {context ? (
         <View style={styles.context}>
           <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>

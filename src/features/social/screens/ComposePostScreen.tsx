@@ -1,13 +1,13 @@
 import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { useMyProfile } from '@/features/account/public';
 import { useVenueTypes } from '@/features/venues';
-import { ActionMenu, Avatar, Button, Icon, GlassBackdrop, ListGroup, ListRow, Notice, ProgressBar, Text, TextField, useStackHeaderHeight } from '@/shared/components';
+import { ActionMenu, Avatar, Button, Icon, GlassBackdrop, KeyboardScreen, ListGroup, ListRow, Notice, ProgressBar, Text, TextField } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { MAX_POST_CHARS, acceptPicked, mediaKind, validateDraft, type PickProblem } from '../domain/validation';
@@ -39,7 +39,6 @@ export function ComposePostScreen() {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
-  const headerHeight = useStackHeaderHeight();
   const params = useLocalSearchParams<{ community?: string; pick?: string }>();
   const profile = useMyProfile();
   const { live } = usePostsUser();
@@ -148,7 +147,7 @@ export function ComposePostScreen() {
   const header = () => <Button compact label={t('posts.compose.publish')} loading={publish.isPending} disabled={!canPublish} onPress={send} />;
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}>
+    <KeyboardScreen style={styles.root}>
       <GlassBackdrop />
       <Stack.Screen options={{ title: t('posts.compose.title'), headerRight: header }} />
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
@@ -258,6 +257,6 @@ export function ComposePostScreen() {
           ...(files.length === 0 ? [{ key: 'record', label: t('posts.compose.recordVideo'), icon: 'video' as const, onPress: recordVideo }] : []),
         ]}
       />
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }

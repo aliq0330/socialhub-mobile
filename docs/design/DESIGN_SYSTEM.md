@@ -29,7 +29,7 @@ Sora (400/600/700/800; `fonts.ts`). `Text` kalınlığa göre dosya seçer; `Tex
 Ekran kenar boşluğu 16, öğe aralığı 12. Köşe: 10 çip/rozet · 14 simge kutusu · 20 istatistik ve not · 24 kart ve resim · 32 alt sayfa · hap. Düğme 56 (küçük 44), alan 54, dokunma alanı en az 44, satır en az 56.
 
 ## Bileşenler
-`Text` `Button` `IconButton` `Card` `Chip` `Badge` `TextField` `SearchField` `Toggle` `Segmented` `Tabs` `Check` `ListGroup/ListRow` `Sheet/ActionMenu/ActionList` `Slider` `Avatar` `ProfileHero` `StatCell` `IconBox` `NavBar` `GlassSurface` `Notice` `ProgressBar` `StateViews` (boş/yükleniyor/hata) `Screen` `SectionHeader`.
+`Text` `Button` `IconButton` `Card` `Chip` `Badge` `TextField` `SearchField` `Toggle` `Segmented` `Tabs` `Check` `ListGroup/ListRow` `Sheet/ActionMenu/ActionList` `ContextMenu` (basılı tutma) `KeyboardScreen` (altında yazı kutusu olan ekran) `HeartBurst` `Slider` `Avatar` `ProfileHero` `StatCell` `IconBox` `NavBar` `GlassSurface` `Notice` `ProgressBar` `StateViews` (boş/yükleniyor/hata) `Screen` `SectionHeader`.
 - Dolgulu düğme, kart, liste grubu ve sayı kutusu kalındır (üstte ışık, altta koyu kenar); çip, segment ve alan düzdür. Cam yalnız yüzen sekme çubuğu ve alt sayfalardadır (`docs/LIQUID-GLASS.md`).
 - Sekme çubuğu ekranların üstünde yüzer; her sekmenin adı yazar, seçili olan vurgu rengindedir; ortadaki Oyunlar çubuktan taşan büyük limon düğmedir (`tabs.ts` `raised`). Keşfet sekme değil sayfadır (Ana sayfanın üstündeki pusula). `Screen` altına boşluk bırakır.
 - Simgeler: 24'lük ızgarada çizgi simgeler (`glyphs.ts`).
@@ -50,4 +50,4 @@ Ekran kenar boşluğu 16, öğe aralığı 12. Köşe: 10 çip/rozet · 14 simge
 - Boş liste düz yazı değil `EmptyState`; üye olmayana kapalı liste hata değil "katılın" boş durumu.
 - `ListRow` sonunda kendi işi olan düğme `actions`, yalnız gösterge (rozet, tik) `trailing`.
 - Yatay `Chip` satırı ekran kenarına taşar (`marginHorizontal: -screenPadding` + içeride aynı boşluk). İçeriği uzayabilen `Sheet`: `scroll`.
-- Alta sabit yazı kutusu klavye açıkken alt güvenli boşluğu eklemez (`useKeyboardOpen`), kaydırma payı `useStackHeaderHeight()`.
+- Alta sabit yazı kutusu klavye açıkken alt güvenli boşluğu eklemez (`KeyboardScreen` içinde `useKeyboardOpen`).

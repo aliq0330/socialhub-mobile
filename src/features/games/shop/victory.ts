@@ -86,6 +86,21 @@ export const VICTORIES: Readonly<Record<string, Readonly<Record<string, VictoryS
     embers: { shape: 'flame', motion: 'rise', colours: ['#FF8A3C', '#FFE94A', '#E2343B'] },
     chain: { shape: 'domino', motion: 'orbit', colours: ['#FFD23F', '#FFF0B0', '#FFFFFF'] },
   },
+  king: {
+    crowns: { shape: 'crown', motion: 'rain', colours: ['#FFD35C', '#FFF0B0', '#E01F3D'] },
+    hearts: { shape: 'suits', motion: 'burst', colours: ['#FF3D5E', '#FFD0D8', '#FFD35C'] },
+    throne: { shape: 'crown', motion: 'orbit', colours: ['#FFD23F', '#FFFFFF', '#FF5C8A'] },
+  },
+  rummy51: {
+    cards: { shape: 'playcard', motion: 'rain', colours: ['#FFFDF6', '#F4B942', '#2E6BC4'] },
+    gulls: { shape: 'gull', motion: 'rise', colours: ['#FFFFFF', '#BFE0FF', '#F4B942'] },
+    anchor: { shape: 'anchor', motion: 'orbit', colours: ['#FFD23F', '#FFF0B0', '#8FD0FF'] },
+  },
+  bluff: {
+    masks: { shape: 'mask', motion: 'rain', colours: ['#FF4F6A', '#FFC94A', '#39E6A2'] },
+    flames: { shape: 'flame', motion: 'rise', colours: ['#FF7A1E', '#FFD23F', '#FF4F6A'] },
+    eyes: { shape: 'eye', motion: 'orbit', colours: ['#FFD23F', '#39E6A2', '#FFFFFF'] },
+  },
   pool: {
     balls: { shape: 'poolball', motion: 'burst', colours: ['#FFD23F', '#E0384A', '#3A6BFF', '#2FA86A'] },
     smoke: { shape: 'bubble', motion: 'rise', colours: ['#35F0FF', '#FF4AD0', '#B07CFF'] },
