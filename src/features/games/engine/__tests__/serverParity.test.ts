@@ -5,6 +5,7 @@ import { describe, it } from 'node:test';
 import { GAME_MANIFESTS, GAME_SETTINGS } from '../catalog.ts';
 import { ROOM_TRANSITIONS } from '../lifecycle.ts';
 import { AFTER_FIRST, COUNTDOWN_SECONDS, RACE_LIMIT } from '../../games/subway/engine/race.ts';
+import { COURSE_IDS, LEVEL_IDS } from '../../games/subway/engine/rules.ts';
 import { RACE_LIMIT_SECONDS } from '../../games/racing/engine/config.ts';
 import { RACING_LAPS, RACING_TRACK_IDS } from '../../games/racing/room.ts';
 import { tolerance } from '../matchmaking.ts';
@@ -20,6 +21,7 @@ import { GAME_CODE_KEYS } from '../../services/errors.ts';
  */
 const SQL = readFileSync(new URL('../../../../../supabase/migrations/20260901000000_games_phase7.sql', import.meta.url), 'utf8');
 const SQL2 = readFileSync(new URL('../../../../../supabase/migrations/20261001000000_games_venue_chat.sql', import.meta.url), 'utf8');
+const COURIERS = readFileSync(new URL('../../../../../supabase/migrations/20270125000000_wind_couriers.sql', import.meta.url), 'utf8');
 const SUBWAY = readFileSync(new URL('../../../../../supabase/migrations/20261212000000_subway_race.sql', import.meta.url), 'utf8');
 const RACING = readFileSync(new URL('../../../../../supabase/migrations/20261212100000_racing_race.sql', import.meta.url), 'utf8');
 /** Every migration that seeds referee games (docs/GAME-REFEREE.md). */
@@ -102,22 +104,28 @@ describe('client mirrors match the migration', () => {
   it('subway race: the same seats, autoStart, clocks and translated codes as the migration', () => {
     const m = GAME_MANIFESTS.find((x) => x.id === 'subway')!;
     assert.ok(m.autoStart && SUBWAY.includes('"autoStart": true'), 'autoStart on both sides');
-    assert.deepEqual(GAME_SETTINGS.subway, [], 'no settings: the seats are the only choice');
+    const fields = Object.fromEntries((GAME_SETTINGS.subway ?? []).map((f) => [f.key, f]));
+    const options = (k: string) => (fields[k]?.kind === 'choice' ? [...fields[k].options] : []);
+    assert.deepEqual(options('course'), [...COURSE_IDS]);
+    assert.ok(COURIERS.includes(`if t not in (${COURSE_IDS.map((x) => `'${x}'`).join(', ')})`), 'courses');
+    assert.deepEqual(options('difficulty'), [...LEVEL_IDS]);
+    assert.ok(COURIERS.includes(`'difficulty', 'easy') not in (${LEVEL_IDS.map((x) => `'${x}'`).join(', ')})`), 'levels');
     assert.ok(SUBWAY.includes(`when 'countdown' then ${COUNTDOWN_SECONDS} when 'limit_ms' then ${RACE_LIMIT * 1000} when 'after_first_ms' then ${AFTER_FIRST * 1000}`), 'race clocks');
-    const raised = new Set([...SUBWAY.matchAll(/raise exception '([a-z_]+)'/g)].map((x) => x[1]!));
+    const raised = new Set([...(SUBWAY + COURIERS).matchAll(/raise exception '([a-z_]+)'/g)].map((x) => x[1]!));
     const shared = new Set(['not_signed_in', 'not_found', 'rate_limited']);
     assert.deepEqual([...raised].filter((c) => !GAME_CODE_KEYS[c] && !shared.has(c)), []);
   });
 
   it('subway race: definer functions, service-only submissions, signed-in-only reads, RLS on the runs', () => {
-    const bodies = SUBWAY.split('create or replace function ').slice(1);
-    for (const b of bodies.filter((x) => !x.startsWith('public._subway_const(') && !x.startsWith('public._subway_since('))) {
+    const bodies = [SUBWAY, COURIERS].flatMap((x) => x.split('create or replace function ').slice(1));
+    for (const b of bodies.filter((x) => !x.startsWith('public._game_settings(') && !x.startsWith('public._subway_const(') && !x.startsWith('public._subway_since('))) {
       assert.ok(/security definer set search_path = ''/.test(b.slice(0, 400)), b.slice(0, 60));
     }
     assert.ok(SUBWAY.includes('alter table public.subway_runs enable row level security') && SUBWAY.includes('revoke all on public.subway_runs from anon, authenticated'));
     assert.match(SUBWAY, /grant execute on function public\.subway_submit_open\(uuid, text, uuid\), public\.subway_submit_record\([^)]*\)\s+to service_role;/);
     assert.ok(!/subway_submit_[a-z]+\([^)]*\)[^;]*to authenticated/.test(SUBWAY), 'clients cannot submit');
-    assert.ok(!/to anon/.test(SUBWAY), 'nothing for anon');
+    assert.ok(!/subway_submit_[a-z]+\([^)]*\)[^;]*to authenticated/.test(COURIERS), 'clients still cannot submit');
+    assert.ok(!/to anon/.test(SUBWAY + COURIERS), 'nothing for anon');
   });
 
   it('racing: the same seats, autoStart, settings, clock and translated codes as the migration', () => {

@@ -5,24 +5,27 @@ import { fileURLToPath } from 'node:url';
 
 import { CORS, handle, serviceKeyFrom } from '../../../../../../../supabase/functions/subway-verify/handler.ts';
 import { sourceHash } from '../../../../../../../tools/subway/sources.mjs';
-import { encodeAttempt, pilotAttempt, verifyTape } from '../race.ts';
-import { Run, type Control } from '../sim.ts';
-import { pilot } from '../tape.ts';
+import { autopilot } from '../autopilot.ts';
+import { Ride, verifyTape } from '../race.ts';
+import type { RunSetup } from '../rules.ts';
 
 const ROOT = fileURLToPath(new URL('../../../../../../../', import.meta.url));
 const BUNDLE = `${ROOT}supabase/functions/subway-verify/engine.bundle.js`;
 
-/** A tape of the player's own that finishes: the winning line with the shortcut jump two steps early. */
-function ownTape(): number[][] {
-  const g = new Run();
-  const inputs: Control[] = [];
-  while (g.finish === undefined && !g.reason) {
-    const u = pilot(g.time, { jumps: [30.604 - 2 / 120] });
-    inputs.push(u);
-    g.step(u);
+const SETUP: RunSetup = { course: 'canyon', level: 'easy', seed: 2026 };
+/** A ride that finishes, as a phone would send it. */
+const OWN = (() => {
+  const ride = new Ride(SETUP);
+  const pilot = autopilot();
+  while (ride.run.finish === undefined) {
+    const u = pilot(ride.run);
+    if (u.jump) ride.press('jump');
+    if (u.flip) ride.press('flip');
+    ride.advance(1 / 120 + 1e-9, { steer: u.steer });
   }
-  return [encodeAttempt(inputs)];
-}
+  return { tape: ride.tape()!, ms: Math.round(ride.run.finish * 1000) };
+})();
+const ownTape = (): number[] => OWN.tape.slice();
 
 const USER = '11111111-2222-4333-8444-555555555555';
 const ROOM = 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
@@ -60,8 +63,8 @@ const post = (body: unknown, token = 'good-token') =>
     body: typeof body === 'string' ? body : JSON.stringify(body),
   });
 
-const OPEN_OK = { status: 200, body: { ok: true } };
-const RECORD_OK = { status: 200, body: { ok: true, recorded: true, best: { day: 38908, week: 38908, year: 38908, all: 38908 } } };
+const OPEN_OK = { status: 200, body: { ok: true, ...SETUP } };
+const RECORD_OK = { status: 200, body: { ok: true, recorded: true, best: { day: OWN.ms, week: OWN.ms, year: OWN.ms, all: OWN.ms } } };
 
 describe('subway-verify bundle', () => {
   it('was rebuilt after the last change to the simulation (npm run subway:verifier)', () => {
@@ -72,11 +75,10 @@ describe('subway-verify bundle', () => {
   });
 
   it('gives the same verdicts as the source it was built from', async () => {
-    const bundle = (await import(BUNDLE)) as { verifyTape: typeof verifyTape; pilotAttempt: typeof pilotAttempt };
+    const bundle = (await import(BUNDLE)) as { verifyTape: typeof verifyTape };
     const tape = ownTape();
-    assert.deepEqual(bundle.verifyTape(tape, { solo: true }), verifyTape(tape, { solo: true }));
-    assert.deepEqual(bundle.pilotAttempt(), pilotAttempt());
-    assert.equal(bundle.verifyTape(tape).timeMs, 38908);
+    assert.deepEqual(bundle.verifyTape(tape, SETUP, { solo: true }), verifyTape(tape, SETUP, { solo: true }));
+    assert.equal(bundle.verifyTape(tape, SETUP).timeMs, OWN.ms);
   });
 });
 
@@ -91,7 +93,7 @@ describe('subway-verify handler', () => {
 
   it('refuses a caller without a valid session before touching the database', async () => {
     const { http, calls } = fakeSupabase({ subway_submit_open: OPEN_OK });
-    const res = await handle(post({ mode: 'solo', tape: ownTape() }, 'stolen'), ENV, http);
+    const res = await handle(post({ mode: 'solo', tape: ownTape(), setup: SETUP }, 'stolen'), ENV, http);
     assert.equal(res.status, 401);
     assert.equal(calls.filter((c) => c.url.includes('/rpc/')).length, 0);
   });
@@ -106,12 +108,12 @@ describe('subway-verify handler', () => {
 
   it('records the time of the replay, never a time sent by the phone', async () => {
     const { http, calls } = fakeSupabase({ subway_submit_open: OPEN_OK, subway_submit_record: RECORD_OK });
-    const res = await handle(post({ mode: 'race', room: ROOM, tape: ownTape(), time_ms: 1000 }), ENV, http);
+    const res = await handle(post({ mode: 'race', room: ROOM, tape: ownTape(), time_ms: 1000, setup: { ...SETUP, course: 'reef' } }), ENV, http);
     assert.equal(res.status, 200);
     const out = (await res.json()) as Record<string, unknown>;
-    assert.equal(out.time_ms, 38908);
+    assert.equal(out.time_ms, OWN.ms);
     const rec = calls.find((c) => c.url.endsWith('/rpc/subway_submit_record'))!;
-    assert.deepEqual(rec.body, { p_user: USER, p_mode: 'race', p_room: ROOM, p_time_ms: 38908, p_attempts: 1, p_won: true });
+    assert.deepEqual(rec.body, { p_user: USER, p_mode: 'race', p_room: ROOM, p_time_ms: OWN.ms, p_attempts: 1, p_won: false, p_course: 'canyon', p_level: 'easy', p_seed: 2026 }, 'the setup of the room, not the one the phone sent');
     assert.equal(rec.headers.Authorization, `Bearer ${ENV.serviceKey}`);
     const open = calls.find((c) => c.url.endsWith('/rpc/subway_submit_open'))!;
     assert.deepEqual(open.body, { p_user: USER, p_mode: 'race', p_room: ROOM });
@@ -120,18 +122,20 @@ describe('subway-verify handler', () => {
   it('refuses a tape the simulation does not reproduce, and records nothing', async () => {
     const { http, calls } = fakeSupabase({ subway_submit_open: OPEN_OK, subway_submit_record: RECORD_OK });
     const bad = ownTape();
-    bad[0]!.push(4, 30);
-    const res = await handle(post({ mode: 'solo', tape: bad }), ENV, http);
+    bad.push(1, 30);
+    const res = await handle(post({ mode: 'solo', tape: bad, setup: SETUP }), ENV, http);
     assert.equal(res.status, 422);
     assert.deepEqual(await res.json(), { error: 'rejected', reason: 'mismatch' });
-    const pilotRes = await handle(post({ mode: 'solo', tape: [pilotAttempt()] }), ENV, http);
-    assert.deepEqual(await pilotRes.json(), { error: 'rejected', reason: 'pilot' });
+    const other = await handle(post({ mode: 'solo', tape: ownTape(), setup: { ...SETUP, seed: 7 } }), ENV, http);
+    assert.equal(other.status, 422, 'a tape of other obstacles');
+    const none = await handle(post({ mode: 'solo', tape: ownTape() }), ENV, http);
+    assert.deepEqual(await none.json(), { error: 'rejected', reason: 'format' }, 'an older app sends no setup');
     assert.equal(calls.filter((c) => c.url.endsWith('/rpc/subway_submit_record')).length, 0);
   });
 
   it('passes the database refusal codes on (rate limit, race over, too fast)', async () => {
     const limited = fakeSupabase({ subway_submit_open: { status: 400, body: { code: 'P0001', message: 'rate_limited' } } });
-    const r1 = await handle(post({ mode: 'solo', tape: ownTape() }), ENV, limited.http);
+    const r1 = await handle(post({ mode: 'solo', tape: ownTape(), setup: SETUP }), ENV, limited.http);
     assert.equal(r1.status, 429);
     assert.deepEqual(await r1.json(), { error: 'rate_limited' });
     const fast = fakeSupabase({ subway_submit_open: OPEN_OK, subway_submit_record: { status: 400, body: { code: 'P0001', message: 'too_fast' } } });
@@ -139,7 +143,7 @@ describe('subway-verify handler', () => {
     assert.equal(r2.status, 409);
     assert.equal(((await r2.json()) as { error: string }).error, 'too_fast');
     const odd = fakeSupabase({ subway_submit_open: { status: 500, body: { message: 'connection reset by peer' } } });
-    assert.deepEqual(await (await handle(post({ mode: 'solo', tape: ownTape() }), ENV, odd.http)).json(), { error: 'server_error' });
+    assert.deepEqual(await (await handle(post({ mode: 'solo', tape: ownTape(), setup: SETUP }), ENV, odd.http)).json(), { error: 'server_error' });
   });
 
   it('takes the legacy service key or the first new secret key from the runtime', () => {

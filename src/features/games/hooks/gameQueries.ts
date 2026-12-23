@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { useCurrentUserId } from '@/features/account/public';
 
 import type { RacingBoardKey, RacingPeriod } from '../games/racing/room';
-import type { SubwayMode, SubwayPeriod } from '../games/subway/room';
+import type { SubwayBoardKey } from '../games/subway/room';
 import type { HistoryEntry, LeaderboardPeriod, LeaderboardScope } from '../engine/types';
 import { gamesService } from '../services';
 
@@ -21,7 +21,7 @@ export const gameKeys = {
   matchWait: () => [...gameKeys.all, 'match-wait'] as const,
   chat: (roomId: string) => [...gameKeys.all, 'chat', roomId] as const,
   reward: (sessionId: string) => [...gameKeys.all, 'reward', sessionId] as const,
-  subwayBoard: (mode: SubwayMode, period: SubwayPeriod) => [...gameKeys.all, 'subway-board', mode, period] as const,
+  subwayBoard: (b: SubwayBoardKey) => [...gameKeys.all, 'subway-board', b.mode, b.period, b.course, b.level] as const,
   racingBoard: (key: RacingBoardKey, period: RacingPeriod) => [...gameKeys.all, 'racing-board', key.track, key.laps, key.mode, period] as const,
   racingHistory: () => [...gameKeys.all, 'racing-history'] as const,
 };
@@ -68,9 +68,9 @@ export function useLeaderboard(gameId: string | null, period: LeaderboardPeriod,
 }
 
 /** Subway leaderboard: best verified time per user in the period (server: subway_leaderboard). */
-export function useSubwayLeaderboard(mode: SubwayMode, period: SubwayPeriod) {
+export function useSubwayLeaderboard(board: SubwayBoardKey) {
   const enabled = useSignedIn();
-  return useQuery({ queryKey: gameKeys.subwayBoard(mode, period), queryFn: async () => unwrap(await gamesService.subwayLeaderboard(mode, period)), enabled });
+  return useQuery({ queryKey: gameKeys.subwayBoard(board), queryFn: async () => unwrap(await gamesService.subwayLeaderboard(board)), enabled });
 }
 
 /** SocialHub Racing leaderboard of one circuit / laps / mode (server: racing_leaderboard; verified results only). */

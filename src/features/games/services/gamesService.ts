@@ -3,7 +3,8 @@ import type {
   ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
   LeaderboardScope, QueueEntry, RoomMessage, RoomSnapshot, Visibility,
 } from '../engine/types.ts';
-import type { SubwayBoard, SubwayMode, SubwayPeriod, SubwaySubmitResult } from '../games/subway/room.ts';
+import type { SubwayBoard, SubwayBoardKey, SubwayMode, SubwaySubmitResult } from '../games/subway/room.ts';
+import type { RunSetup } from '../games/subway/engine/rules.ts';
 import type { GhostPacket } from '../games/subway/engine/ghost.ts';
 import type { RacingBoard, RacingBoardKey, RacingHistoryItem, RacingPeriod, RacingSubmitResult } from '../games/racing/room.ts';
 import type { GhostPacket as RacingGhostPacket } from '../games/racing/engine/ghost.ts';
@@ -84,11 +85,12 @@ export interface GamesService {
 
   /**
    * Sends the input tape of a finished Subway run to the `subway-verify` Edge Function, which replays it and records the time it
-   * finds (never a time the phone claims). `race` needs the room id; `solo` counts only a full run that beat the ghost.
+   * finds (never a time the phone claims). `race` needs the room id, and the server then takes the course, level and seed
+   * from the room; alone they are the player's own (`setup`).
    */
-  submitSubway(input: { mode: SubwayMode; roomId: string | null; tape: number[][] }): Promise<ServiceResult<SubwaySubmitResult>>;
-  /** Best verified Subway time per user in the period (day / week / year start at midnight Europe/Istanbul). */
-  subwayLeaderboard(mode: SubwayMode, period: SubwayPeriod): Promise<ServiceResult<SubwayBoard>>;
+  submitSubway(input: { mode: SubwayMode; roomId: string | null; tape: number[]; setup: RunSetup }): Promise<ServiceResult<SubwaySubmitResult>>;
+  /** Best verified time per user on one course and level in the period (day / week / year start at midnight Europe/Istanbul). */
+  subwayLeaderboard(board: SubwayBoardKey): Promise<ServiceResult<SubwayBoard>>;
   /**
    * The ghost topic of a Subway race (`game:<room id>:ghost`, private, joined riders only): send my poses, receive the others'.
    * Pictures only, validated on receive by the caller. Returns `send` and `close`.

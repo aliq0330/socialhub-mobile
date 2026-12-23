@@ -3,12 +3,11 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 export const SOURCES = [
-  'src/features/games/games/subway/engine/course.ts',
+  'src/features/games/games/subway/engine/rules.ts',
+  'src/features/games/games/subway/engine/layout.ts',
+  'src/features/games/games/subway/engine/autopilot.ts',
   'src/features/games/games/subway/engine/sim.ts',
-  'src/features/games/games/subway/engine/tape.ts',
   'src/features/games/games/subway/engine/race.ts',
-  'tools/subway/three-math.mjs',
-  'node_modules/three/package.json',
 ];
 
 /** sha256 over the sources (line endings normalised, so a checkout on Windows gives the same hash). */

@@ -6,6 +6,7 @@ import { countdownCue, formatRaceTime, mapSubmitResult, mapSubwayBoard, raceSeco
 describe('subway race view and leaderboard mapping', () => {
   it('maps the server view defensively', () => {
     const v = subwayView({
+      course: 'glacier', level: 'hard', seed: 99,
       start_at: '2026-12-12T10:00:06Z',
       cut_ms: 110000,
       limit_ms: 180000,
@@ -16,10 +17,12 @@ describe('subway race view and leaderboard mapping', () => {
         { status: 'finished' },
       ],
     });
+    assert.deepEqual(v.setup, { course: 'glacier', level: 'hard', seed: 99 });
+    assert.equal(subwayView({ course: 'moon', level: 'easy', seed: 1 }).setup, null, 'a course this app does not know');
     assert.equal(v.cutMs, 110000);
     assert.equal(v.runs.length, 3, 'a run without a user is dropped');
     assert.equal(v.runs[2]!.status, 'racing', 'an unknown status is shown as racing, never as a result');
-    assert.deepEqual(subwayView(null), { startAt: null, cutMs: 180000, limitMs: 180000, runs: [] });
+    assert.deepEqual(subwayView(null), { setup: null, startAt: null, cutMs: 180000, limitMs: 180000, runs: [] });
   });
 
   it('orders the board: finishers by time, then riding, then gave up, then left', () => {
@@ -52,11 +55,11 @@ describe('subway race view and leaderboard mapping', () => {
 
   it('maps a leaderboard with my own row', () => {
     const b = mapSubwayBoard({
-      mode: 'race', period: 'week', since: '2026-12-06T21:00:00Z', total: 2,
+      mode: 'race', course: 'bosphorus', level: 'medium', period: 'week', since: '2026-12-06T21:00:00Z', total: 2,
       entries: [{ rank: 1, user: { id: 'u1', username: 'a' }, user_id: 'u1', time_ms: 45210, attempts: 3, at: 'x', is_me: true }],
       me: { rank: 1, time_ms: 45210, attempts: 3 },
     });
-    assert.equal(b.mode, 'race');
+    assert.deepEqual([b.mode, b.course, b.level], ['race', 'bosphorus', 'medium']);
     assert.equal(b.entries[0]!.user?.username, 'a');
     assert.deepEqual(b.me, { rank: 1, timeMs: 45210, attempts: 3 });
     assert.equal(mapSubwayBoard({ period: 'month' }).period, 'day');

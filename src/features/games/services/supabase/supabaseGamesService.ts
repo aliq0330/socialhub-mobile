@@ -7,8 +7,9 @@ import {
 import { mapRacingBoard, mapRacingHistory, mapRacingSubmit, type RacingBoardKey, type RacingPeriod, type RacingSubmitResult } from '../../games/racing/room.ts';
 import type { GhostPacket as RacingGhostPacket } from '../../games/racing/engine/ghost.ts';
 import type { RaceTape } from '../../games/racing/engine/tape.ts';
-import { mapSubmitResult, mapSubwayBoard, type SubwayMode, type SubwayPeriod } from '../../games/subway/room.ts';
+import { mapSubmitResult, mapSubwayBoard, type SubwayBoardKey, type SubwayMode } from '../../games/subway/room.ts';
 import type { GhostPacket } from '../../games/subway/engine/ghost.ts';
+import type { RunSetup } from '../../games/subway/engine/rules.ts';
 import { mapGameError } from '../errors.ts';
 import type { GamesService, RealtimeStatus } from '../gamesService.ts';
 
@@ -210,9 +211,10 @@ export class SupabaseGamesService implements GamesService {
     return this.rpc('game_join_from_chat', { message: messageId }, String);
   }
 
-  async submitSubway(input: { mode: SubwayMode; roomId: string | null; tape: number[][] }) {
+  async submitSubway(input: { mode: SubwayMode; roomId: string | null; tape: number[]; setup: RunSetup }) {
     try {
-      const { data, error } = await this.client.functions.invoke('subway-verify', { body: { mode: input.mode, room: input.roomId, tape: input.tape } });
+      // In a race the server knows the setup from the room and asks nobody.
+      const { data, error } = await this.client.functions.invoke('subway-verify', { body: { mode: input.mode, room: input.roomId, tape: input.tape, ...(input.mode === 'solo' ? { setup: input.setup } : null) } });
       if (error) {
         const code = await functionErrorCode(error);
         const e = mapGameError(code ? { message: code } : error);
@@ -224,8 +226,8 @@ export class SupabaseGamesService implements GamesService {
       return fail<ReturnType<typeof mapSubmitResult>>(e.code, e.message);
     }
   }
-  subwayLeaderboard(mode: SubwayMode, period: SubwayPeriod) {
-    return this.rpc('subway_leaderboard', { mode, period, lim: 50 }, mapSubwayBoard);
+  subwayLeaderboard(board: SubwayBoardKey) {
+    return this.rpc('subway_leaderboard', { mode: board.mode, period: board.period, lim: 50, course: board.course, level: board.level }, mapSubwayBoard);
   }
 
   /**

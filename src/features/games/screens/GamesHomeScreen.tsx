@@ -14,7 +14,6 @@ import { PlayerBar, QuickMatchCard, RewardShortcuts } from '../components/GamesH
 import { RoomRow } from '../components/RoomRow';
 import { GAME_MANIFESTS } from '../engine/catalog';
 import { EMPTY_FILTER, filterGames, homeSections, type GameFilter } from '../engine/discovery';
-import { formatClock } from '../engine/sync';
 import { GAME_CATEGORIES, type CatalogEntry, type GameManifest } from '../engine/types';
 import { DEFAULT_TEAM_SIZE, RACING_TRACKS, useSubwayBest } from '../games/clients';
 import { useFriendsPlaying, useGameAction, useGameCatalog, useGameInvites, useMatchWait, useMyRooms, useOpenRooms } from '../hooks/gameQueries';
@@ -53,7 +52,7 @@ export function GamesHomeScreen() {
   const openRooms = useOpenRooms(null);
   const wait = useMatchWait();
   const action = useGameAction();
-  const { best } = useSubwayBest();
+  const { stars, all } = useSubwayBest();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
@@ -173,7 +172,7 @@ export function GamesHomeScreen() {
         <GameCard gameId="enkaz" title={t('games.enkaz.name')} subtitle={t('games.enkaz.line')} tag={t('games.enkaz.tag')} onPress={() => router.push(ROUTES.gameSolo('enkaz'))} />
       </View>
       <View style={styles.row}>
-        <GameCard gameId="subway" size="small" title={t('games.home.tileSubway')} subtitle={best === null ? t('games.home.noTime') : t('games.home.bestTime', { time: formatClock(best).padStart(5, '0') })} onPress={() => router.push(ROUTES.gameSolo('subway'))} />
+        <GameCard gameId="subway" size="small" title={t('games.home.tileSubway')} subtitle={t('games.home.stars', { count: stars, total: all })} onPress={() => router.push(ROUTES.gameSolo('subway'))} />
         <GameCard gameId="racing" size="small" title={t('games.home.tileRacing')} subtitle={t('games.home.tracks', { count: RACING_TRACKS.length })} onPress={() => router.push(ROUTES.gameSolo('racing'))} />
         <GameCard gameId="nightfall" size="small" title={t('games.home.tileNightfall')} subtitle={t('games.home.teams', { size: DEFAULT_TEAM_SIZE })} onPress={() => router.push(ROUTES.gameSolo('nightfall'))} />
       </View>

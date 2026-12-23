@@ -3,9 +3,11 @@ import type { Language } from '../../../../core/i18n/languages.ts';
 
 import { mapPerson } from '../../engine/mappers.ts';
 import type { Person } from '../../engine/types.ts';
+import { readSetup } from './engine/race.ts';
+import { isCourse, isLevel, type CourseId, type LevelId, type RunSetup } from './engine/rules.ts';
 
 /**
- * The Subway race as the server describes it (migration 20261212000000_subway_race.sql, `_subway_view`) and its leaderboards
+ * The race as the server describes it (migration 20270125000000_wind_couriers.sql, `_subway_view`) and its leaderboards
  * (`subway_leaderboard`). Raw JSON -> typed objects, defensively; plus the small clock helpers the race screen needs.
  */
 
@@ -13,6 +15,9 @@ export type RiderStatus = 'racing' | 'finished' | 'dnf' | 'left';
 export const LEADERBOARD_PERIODS = ['day', 'week', 'year', 'all'] as const;
 export type SubwayPeriod = (typeof LEADERBOARD_PERIODS)[number];
 export type SubwayMode = 'solo' | 'race';
+
+/** One leaderboard: alone or in races, of one course and level, in one period. */
+export interface SubwayBoardKey { mode: SubwayMode; period: SubwayPeriod; course: CourseId; level: LevelId }
 
 export interface SubwayRun {
   userId: string;
@@ -25,6 +30,8 @@ export interface SubwayRun {
 }
 
 export interface SubwayRaceView {
+  /** The course, the level and the number the obstacles are drawn from; `null` when this app does not know them (an older app). */
+  setup: RunSetup | null;
   /** Server time of the green light. */
   startAt: string | null;
   /** The race clock may not pass this (ms): 3 minutes, or one minute after the first rider finished. */
@@ -42,6 +49,7 @@ const STATUSES: readonly RiderStatus[] = ['racing', 'finished', 'dnf', 'left'];
 export function subwayView(raw: unknown): SubwayRaceView {
   const v = obj(raw);
   return {
+    setup: readSetup(v),
     startAt: typeof v.start_at === 'string' ? v.start_at : null,
     cutMs: numOrNull(v.cut_ms) ?? 180000,
     limitMs: numOrNull(v.limit_ms) ?? 180000,
@@ -94,6 +102,8 @@ export interface SubwayBoardEntry {
 
 export interface SubwayBoard {
   mode: SubwayMode;
+  course: CourseId;
+  level: LevelId;
   period: SubwayPeriod;
   /** Start of the period (midnight Europe/Istanbul), null for all time. */
   since: string | null;
@@ -108,6 +118,8 @@ export function mapSubwayBoard(raw: unknown): SubwayBoard {
   const me = obj(v.me);
   return {
     mode: v.mode === 'race' ? 'race' : 'solo',
+    course: isCourse(v.course) ? v.course : 'canyon',
+    level: isLevel(v.level) ? v.level : 'easy',
     period: LEADERBOARD_PERIODS.includes(v.period as SubwayPeriod) ? (v.period as SubwayPeriod) : 'day',
     since: typeof v.since === 'string' ? v.since : null,
     total: numOrNull(v.total) ?? 0,

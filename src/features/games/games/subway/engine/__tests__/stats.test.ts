@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import { addRun, EMPTY_STATS, parseStats, winRate } from '../stats.ts';
 import type { RunResult } from '../session.ts';
 
-const run = (over: Partial<RunResult>): RunResult => ({ practice: false, time: 80, won: true, reason: undefined, margin: 1, ...over });
+const run = (over: Partial<RunResult>): RunResult => ({ setup: { course: 'reef', level: 'easy', seed: 1 }, finished: true, time: 80, won: true, margin: 1, falls: 0, sparks: 0, allSparks: 10, way: 1, reason: undefined, stars: 3, ...over });
 
 describe('subway run counters', () => {
   it('counts a finished run as a run and a win', () => {
@@ -13,12 +13,7 @@ describe('subway run counters', () => {
 
   it('counts a lost run as a run only', () => {
     assert.deepEqual(addRun(EMPTY_STATS, run({ won: false })), { runs: 1, wins: 0 });
-    assert.deepEqual(addRun(EMPTY_STATS, run({ won: false, reason: 'fell' as RunResult['reason'] })), { runs: 1, wins: 0 });
-  });
-
-  it('never counts practice', () => {
-    const s = { runs: 3, wins: 1 };
-    assert.equal(addRun(s, run({ practice: true })), s);
+    assert.deepEqual(addRun(EMPTY_STATS, run({ won: false, finished: false, reason: 'gap' })), { runs: 1, wins: 0 });
   });
 
   it('turns damaged storage into valid counters', () => {
