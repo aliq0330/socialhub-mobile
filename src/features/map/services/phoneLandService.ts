@@ -36,14 +36,14 @@ export class PhoneLandService implements LandService {
   async area(id: string): Promise<LandResult<Neighbour[]>> {
     const m = await this.mine();
     if (m?.area !== id) return { ok: true, value: [] };
-    return { ok: true, value: [{ no: m.no, style: m.style, roof: m.roof, mini: m.mini, owner: null, mine: true, friend: false, built: false, home: null, canVisit: false, canKnock: false, people: 0 }] };
+    return { ok: true, value: [{ no: m.no, style: m.style, roof: m.roof, mini: m.mini, owner: null, mine: true, friend: false, built: false, home: null, canVisit: false, canKnock: false, people: 0, floor: null }] };
   }
   async take(area: string, no: number): Promise<LandResult<LandMap>> {
     const a = sampleLand(null).areas.find((x) => x.id === area);
     if (!a || !plotAt(area, no)) return landFailure('not_found');
     if (placePrice(a, no) > 0) return landFailure('not_enough_coins');
     const old = await this.mine();
-    return { ok: true, value: sampleLand(await this.keep({ style: 'cottage', roof: 0, hidden: false, mini: null, miniVersion: null, ...old, homeVersion: null, area, no })) };
+    return { ok: true, value: sampleLand(await this.keep({ style: 'cottage', roof: 0, hidden: false, mini: null, miniVersion: null, flat: null, ...old, homeVersion: null, area, no })) };
   }
   async leave(): Promise<LandResult<LandMap>> {
     await this.shelf.removeItem(this.key).catch(() => undefined);

@@ -183,6 +183,7 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 7. Losing or giving up a plot never touches the home.
 8. A new venue type gets its place, zone and small model on the map in the same change (a test fails otherwise).
 9. The look is a living model city (owner's choice): real-looking stuff, soft shadows, simple from afar and detailed from near. Decoration (cars, walkers, birds, weather) must never look like data: no invented residents, no invented crowds in venues.
+10. **Apartment buildings** (owner's rules): at most 7 floors, one person a floor; no floor without the yes of both the manager and the new neighbour; everybody pays only their own floor and only to the game; nobody is put out by one person (more than half of the residents, then 14 days); the home design always stays with its owner; a community building is made by its admins and only for its members.
 
 ## G. Mandatory workflow of every task
 1. **Read `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` (all three, together) before starting.** Then check the current state (`git log`, open PRs, "Devam eden işler").

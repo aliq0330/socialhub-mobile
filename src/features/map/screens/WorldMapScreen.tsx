@@ -1,4 +1,4 @@
-import { router, useIsFocused } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -9,11 +9,15 @@ import { formatNumber, useT } from '@/core/i18n';
 import { useIsModuleAvailable } from '@/core/modules';
 import { useTabBarSpace } from '@/core/navigation/useTabBarSpace';
 import { useStyles, type Theme } from '@/core/theme';
+import { useCommunityImages } from '@/features/communities';
 import { KnockCard, useMyMini } from '@/features/homes';
 import { useVenueTypes } from '@/features/venues';
 import { useLiveVenues, useWorldContext, useWorldSessionStore } from '@/features/world';
 import { Chip, GlassSurface, IconButton, Text } from '@/shared/components';
 
+import { BuildingSheet } from '../components/BuildingSheet';
+import { DealBanner } from '../components/DealBanner';
+import { FoundSheet, type Founding } from '../components/FoundSheet';
 import { HomeSheet } from '../components/HomeSheet';
 import { MapSurface } from '../components/MapSurface';
 import { MyLandSheet } from '../components/MyLandSheet';
@@ -24,6 +28,7 @@ import { letters, type MapFilter, type Sign } from '../engine/labels';
 import { islandsOf, placePrice } from '../engine/land';
 import { areaById, islandAt, islandSpot, plotAt, reachOf, VENUE_SPOTS, ZONES, type Plot } from '../engine/layout';
 import { bestArea, looksOf, nearAreas, plotUnder, type Preview } from '../engine/plots';
+import { useBuilding } from '../hooks/useBuilding';
 import { useLand } from '../hooks/useLand';
 import { areaName, islandName } from '../names';
 import { topOf } from '../rendering/homeModels';
@@ -63,6 +68,12 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
   const mine = now?.mine ?? null;
   const [tried, setTried] = useState<Preview | null>(null);
   const islands = islandsOf(now);
+  const buildings = useMemo(() => new Map((now?.buildings ?? []).map((b) => [`${b.area}:${b.no}`, b])), [now]);
+  const communitiesOn = useIsModuleAvailable('communities');
+  const chatOn = useIsModuleAvailable('chat');
+  const pictures = useCommunityImages((now?.buildings ?? []).map((b) => b.community?.avatarPath));
+  /** Making a building of my plot: first the form, then until the map knows it. */
+  const [founding, setFounding] = useState<'no' | 'form' | 'made'>('no');
 
   // the 3D view is given back a moment after the screen is left, so two of them never stand side by side for long
   const [mounted, setMounted] = useState(focused);
@@ -104,7 +115,7 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
   const parts = useMemo(
     () =>
       (now?.areas ?? []).map((a) => {
-        const looks = looksOf(a, homes.get(a.id), mine, tried);
+        const looks = looksOf(a, homes.get(a.id), mine, tried, now?.buildings);
         return { id: a.id, looks };
       }),
     [now, homes, mine, tried],
@@ -132,7 +143,7 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
     }
     for (const f of now?.friends ?? []) {
       const p = plotAt(f.area, f.no);
-      if (p) out.push({ id: `f:${f.area}:${f.no}`, kind: 'friend', x: p.x, y: p.y + 5, z: p.z, title: f.name, picture: f.avatarUrl, wide: 0 });
+      if (p) out.push({ id: `f:${f.area}:${f.no}:${f.id}`, kind: 'friend', x: p.x, y: p.y + 5, z: p.z, title: f.name, picture: f.avatarUrl, wide: 0 });
     }
     const next = islandSpot(islands + 1);
     out.push({ id: 'soon', kind: 'soon', x: next.x, y: 4, z: next.z, title: islandName(t, islands + 1), note: t('map.island.soon'), wide: 0 });
@@ -148,7 +159,12 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
         const look = looks.get(p.no);
         if (mine?.area === id && mine.no === p.no) {
           const inside = known.get(p.no)?.people ?? 0;
-          out.push({ ...at, kind: 'mine', y: p.y + (look?.kind === 'house' ? topOf(look.look) : 4), title: t('map.sign.mine'), note: String(inside), wide: letters(t('map.sign.mine'), 7.4) + 48 + (inside ? 26 : 0) });
+          out.push({ ...at, kind: 'mine', y: p.y + (look && look.kind !== 'free' ? topOf(look.look) : 4), title: t('map.sign.mine'), note: String(inside), wide: letters(t('map.sign.mine'), 7.4) + 48 + (inside ? 26 : 0) });
+        } else if (look?.kind === 'building') {
+          const b = buildings.get(`${id}:${p.no}`);
+          const inside = (homes.get(id) ?? []).reduce((n, h) => n + (h.no === p.no ? h.people : 0), 0);
+          const picture = b?.community?.avatarPath ? (pictures[b.community.avatarPath] ?? null) : null;
+          if (b) out.push({ ...at, kind: 'building', y: p.y + topOf(look.look), title: b.name, picture, note: String(inside), wide: Math.min(130, letters(b.name, 7)) + 44 + (inside ? 26 : 0) });
         } else if (look?.kind === 'free') {
           const price = placePrice(state, p.no);
           const title = price > 0 ? formatNumber(price) : t('map.sign.free');
@@ -160,7 +176,7 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
       }
     }
     return out;
-  }, [names, people, t, islands, now, parts, homes, mine]);
+  }, [names, people, t, islands, now, parts, homes, mine, buildings, pictures]);
 
   // the houses go onto the map between two pictures
   const wanted = useRef(parts);
@@ -194,14 +210,23 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
   const isMine = !!plot && mine?.area === plot.area && mine.no === plot.no;
   const areaState = plot ? now?.areas.find((a) => a.id === plot.area) : undefined;
   const isFree = !!plot && !!areaState && !isMine && !areaState.taken.includes(plot.no);
-  const neighbour = plot && !isMine && !isFree ? (homes.get(plot.area)?.find((h) => h.no === plot.no) ?? null) : null;
+  const building = plot ? (buildings.get(`${plot.area}:${plot.no}`) ?? null) : null;
+  const actions = useBuilding(land, building?.id ?? null);
+  const neighbour = plot && !isMine && !isFree && !building ? (homes.get(plot.area)?.find((h) => h.no === plot.no) ?? null) : null;
   const where = (p: { area: string; no: number } | null) => {
     const a = p && areaById(p.area);
     return a ? `${t('map.plot.title', { area: areaName(t, a), no: p.no })} · ${islandName(t, a.island)}` : '';
   };
+  // the address keeps the building until its sheet is closed: it is found however late the map is read
+  const { building: called } = useLocalSearchParams<{ building?: string }>();
+  const forget = useCallback(() => {
+    if (called) router.setParams({ building: undefined });
+  }, [called]);
   const close = () => {
+    forget();
     setSelected(null);
     setTried(null);
+    setFounding('no');
     camera.raise(0);
   };
   // into a home, to a profile: no sheet may stay over the next screen
@@ -209,12 +234,25 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
     if (focused) return;
     setSelected(null);
     setTried(null);
+    setFounding('no');
     camera.raise(0);
-  }, [focused, camera]);
+    forget();
+  }, [focused, camera, forget]);
   const { reset } = land.take;
   const openPlot = (p: Plot) => {
     reset();
+    setFounding('no');
+    // whoever comes for one place is not shown the whole world first
+    greeted.current = true;
     setSelected(`p:${p.area}:${p.no}`);
+    const tall = buildings.get(`${p.area}:${p.no}`);
+    if (tall) {
+      setTried(null);
+      // looked at from its entrance, far enough for all its floors
+      camera.fly({ x: p.x, z: p.z, d: camera.wide(58 + tall.floors * 4), yaw: p.ry + 0.42 }, 1000);
+      camera.raise(0.26 - tall.floors * 0.009);
+      return;
+    }
     const free = !now?.areas.find((a) => a.id === p.area)?.taken.includes(p.no);
     // my house stands on the free plot already, to see how it would look
     setTried(free ? { area: p.area, no: p.no, style: mine?.style ?? (built ? 'own' : 'cottage'), roof: mine?.roof ?? 0 } : null);
@@ -235,6 +273,56 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
     setFilter(null);
     const p = plotAt(mine.area, mine.no);
     if (p) openPlot(p);
+  };
+  // from a notification: straight to the building it is about, as soon as the map knows it
+  const opened = useRef(openPlot);
+  opened.current = openPlot;
+  const answered = useRef<string | null>(null);
+  const { stale } = land;
+  // while the session is still being read the map is the one of somebody without an account: it knows no buildings
+  const ready = land.kind === 'server' ? now : undefined;
+  useEffect(() => {
+    if (!called) answered.current = null;
+    if (!called || !ready || answered.current === called) return;
+    const b = ready.buildings.find((x) => x.id === called);
+    const p = b && plotAt(b.area, b.no);
+    if (p) {
+      answered.current = called;
+      opened.current(p);
+    } else if (answered.current !== `?${called}`) {
+      // newer than what was read last
+      answered.current = `?${called}`;
+      stale();
+    }
+  }, [called, ready, stale]);
+  /** The floor I could have grows on the building while I read the agreement. */
+  const place = plot ? `${plot.area}:${plot.no}` : null;
+  const showFloor = useCallback(
+    (floor: number | null) => {
+      if (!place) return;
+      const [area, no] = place.split(':');
+      setTried(floor === null ? null : { area: area!, no: Number(no), style: 'cottage', roof: 0, floor });
+    },
+    [place],
+  );
+  const showFounding = (look: Founding) => {
+    if (mine) setTried({ area: mine.area, no: mine.no, style: mine.style, roof: mine.roof, founding: look });
+  };
+  const startFounding = () => {
+    setFounding('form');
+    showFounding({ shape: 0, colour: 0, community: false });
+    const p = mine && plotAt(mine.area, mine.no);
+    if (p) camera.fly({ x: p.x, z: p.z, d: camera.wide(58), yaw: p.ry + 0.42 }, 1000);
+    camera.raise(0.25);
+  };
+  /** The nearest free plot, for a building that is full. */
+  const nextTo = (from: Plot) => {
+    const all = (now?.areas ?? []).flatMap((a) => (areaById(a.id)?.plots ?? []).filter((p) => !a.taken.includes(p.no)));
+    const best = all.sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))[0];
+    close();
+    if (!best) return;
+    setFilter('land');
+    camera.fly({ x: best.x, z: best.z, d: camera.wide(70) });
   };
   const openVenue = (id: string) => {
     const v = VENUE_SPOTS.find((x) => x.id === id)!;
@@ -325,6 +413,15 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
           {now ? <Chip icon="home" label={t('map.bar.home')} selected={isMine} onPress={goHome} /> : null}
         </View>
         {homesOn && mine ? <KnockCard /> : null}
+        {now && !selected ? (
+          <DealBanner
+            land={now}
+            onOpen={(area, no) => {
+              const p = plotAt(area, no);
+              if (p) openPlot(p);
+            }}
+          />
+        ) : null}
       </View>
 
       {filter === 'land' && now && !selected ? (
@@ -363,14 +460,43 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
         onClose={close}
       />
       <HomeSheet home={neighbour} where={where(plot)} homesOn={homesOn} onClose={close} />
+      <BuildingSheet
+        building={building}
+        where={where(plot)}
+        picture={building?.community?.avatarPath ? (pictures[building.community.avatarPath] ?? null) : null}
+        me={me.userId}
+        mine={mine}
+        built={built}
+        homesOn={homesOn}
+        chatOn={chatOn}
+        land={land}
+        actions={actions}
+        onOffer={showFloor}
+        onMove={() => {
+          setFilter(null);
+          showLand();
+        }}
+        onElsewhere={() => plot && nextTo(plot)}
+        onClose={close}
+      />
+      <FoundSheet
+        visible={isMine && !building && founding === 'form'}
+        look={tried?.founding ?? { shape: 0, colour: 0, community: false }}
+        communitiesOn={communitiesOn}
+        actions={actions}
+        onLook={showFounding}
+        onDone={() => setFounding('made')}
+        onClose={close}
+      />
       <MyLandSheet
-        visible={isMine}
+        visible={isMine && !building && founding === 'no'}
         mine={mine}
         where={where(mine)}
         me={me.userId}
         built={built}
         homesOn={homesOn}
         land={land}
+        onFound={startFounding}
         onTry={(look) => setTried(look && mine ? { area: mine.area, no: mine.no, ...look } : null)}
         onMove={() => {
           setFilter(null);

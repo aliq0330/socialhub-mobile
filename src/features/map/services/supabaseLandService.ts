@@ -5,8 +5,8 @@ import { isNetworkError } from '../../../shared/utils/netError.ts';
 import { landMapOf, myLandOf, neighboursOf, type LandMap, type MyLand, type Neighbour, type StyleId } from '../engine/land.ts';
 import type { LandErrorCode, LandLook, LandResult, LandService } from './landService.ts';
 
-type Rpc = Pick<SupabaseClient, 'rpc'>;
-const CODES: readonly LandErrorCode[] = ['plot_taken', 'already_yours', 'price_changed', 'not_enough_coins', 'not_owned', 'not_found', 'invalid_input', 'rate_limited', 'not_signed_in', 'account_restricted'];
+export type Rpc = Pick<SupabaseClient, 'rpc'>;
+const CODES: readonly LandErrorCode[] = ['plot_taken', 'already_yours', 'price_changed', 'not_enough_coins', 'not_owned', 'not_found', 'invalid_input', 'rate_limited', 'not_signed_in', 'account_restricted', 'in_building', 'forbidden', 'not_possible', 'building_full', 'no_deal'];
 
 function errorText(code: LandErrorCode): string {
   switch (code) {
@@ -20,6 +20,11 @@ function errorText(code: LandErrorCode): string {
     case 'rate_limited': return translate('map.errors.rate');
     case 'not_signed_in': return translate('common.shared.signContinue');
     case 'account_restricted': return translate('common.enforcement.restricted');
+    case 'in_building': return translate('map.errors.inBuilding');
+    case 'forbidden': return translate('map.errors.forbidden');
+    case 'not_possible': return translate('map.errors.notPossible');
+    case 'building_full': return translate('map.errors.full');
+    case 'no_deal': return translate('map.errors.noDeal');
     case 'missing': return translate('map.errors.missing');
     default: return translate('common.shared.somethingWentWrongPleaseTry');
   }
@@ -34,6 +39,15 @@ export function landErrorOf(error: unknown): LandErrorCode {
   return CODES.find((c) => c === raw) ?? 'unknown';
 }
 
+export async function callLand<T>(client: Rpc, fn: string, args: Record<string, unknown>, read: (v: unknown) => T): Promise<LandResult<T>> {
+  try {
+    const { data, error } = await client.rpc(fn, args);
+    return error ? landFailure(landErrorOf(error)) : { ok: true, value: read(data) };
+  } catch (e) {
+    return landFailure(landErrorOf(e));
+  }
+}
+
 /** Land on the server: every rule (one plot, prices, who is shown) is the database's. */
 export class SupabaseLandService implements LandService {
   readonly kind = 'server';
@@ -41,13 +55,8 @@ export class SupabaseLandService implements LandService {
   constructor(client: Rpc) {
     this.client = client;
   }
-  private async call<T>(fn: string, args: Record<string, unknown>, read: (v: unknown) => T): Promise<LandResult<T>> {
-    try {
-      const { data, error } = await this.client.rpc(fn, args);
-      return error ? landFailure(landErrorOf(error)) : { ok: true, value: read(data) };
-    } catch (e) {
-      return landFailure(landErrorOf(e));
-    }
+  private call<T>(fn: string, args: Record<string, unknown>, read: (v: unknown) => T): Promise<LandResult<T>> {
+    return callLand(this.client, fn, args, read);
   }
   map(): Promise<LandResult<LandMap>> {
     return this.call('land_map', {}, landMapOf);

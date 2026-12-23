@@ -55,7 +55,7 @@ describe('reading what the server says', () => {
     assert.deepEqual(land.friends, [{ area: 'i1-a', no: 1, id: 'f', name: 'Ada', avatarUrl: null }]);
     assert.equal(islandsOf(land), 2);
     assert.equal(islandsOf(undefined), 1);
-    assert.deepEqual(landMapOf(null), { areas: [], styles: [], mine: null, friends: [], fee: 0, coins: 0 });
+    assert.deepEqual(landMapOf(null), { areas: [], styles: [], mine: null, friends: [], buildings: [], deals: [], asks: 0, fee: 0, coins: 0 });
   });
   it('knows what a place costs', () => {
     const sea = land.areas[1]!;

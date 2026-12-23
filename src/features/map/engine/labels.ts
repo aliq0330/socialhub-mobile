@@ -1,8 +1,8 @@
 import type { MapCamera } from './camera.ts';
 import { clamp } from './terrain.ts';
 
-/** `island`: a whole island, from far away. `friend`: where a friend lives, from far away. `zone`: a part of the main island. `area`: a neighbourhood. `soon`: an island that is not open yet. `plot`: free ground. `home`: somebody's. `mine`: my own ground. */
-export type SignKind = 'island' | 'friend' | 'zone' | 'area' | 'soon' | 'venue' | 'plot' | 'home' | 'mine';
+/** `island`: a whole island, from far away. `friend`: where a friend lives, from far away. `zone`: a part of the main island. `area`: a neighbourhood. `soon`: an island that is not open yet. `plot`: free ground. `home`: somebody's. `building`: an apartment building. `mine`: my own ground. */
+export type SignKind = 'island' | 'friend' | 'zone' | 'area' | 'soon' | 'venue' | 'plot' | 'building' | 'home' | 'mine';
 export type MapFilter = 'venues' | 'land' | null;
 
 export interface Sign {
@@ -71,13 +71,15 @@ function wanted(s: Sign, d: number, filter: MapFilter): boolean {
       return filter === 'venues' || (d <= 165 && filter !== 'land');
     case 'plot':
       return filter === 'land' || (d < 128 && filter === null);
+    case 'building':
+      return d < 165 && filter !== 'land';
     case 'home':
       return d < 116 && filter !== 'land';
     default:
       return true;
   }
 }
-const RANK: Record<SignKind, number> = { mine: 1, island: 2, zone: 3, area: 3, soon: 4, friend: 5, venue: 6, plot: 7, home: 8 };
+const RANK: Record<SignKind, number> = { mine: 1, island: 2, zone: 3, area: 3, soon: 4, friend: 5, venue: 6, building: 7, plot: 8, home: 9 };
 
 /** Decides which signs are shown and where: the important ones first, never one over another, each fading in and out. */
 export class SignBoard {
