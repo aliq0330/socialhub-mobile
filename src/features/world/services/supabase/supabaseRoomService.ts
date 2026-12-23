@@ -124,6 +124,16 @@ export class SupabaseRoomService implements WorldRoomService, RoomAdminService, 
     }
   }
 
+  async enterHome(ownerId: string): Promise<RoomResult<JoinedRoom>> {
+    try {
+      const { data, error } = await this.client.rpc('home_enter', { owner: ownerId });
+      if (error) return failure(error);
+      return this.finishJoin(data as RoomState);
+    } catch (e) {
+      return failure(e);
+    }
+  }
+
   /** The join RPCs return only the membership; fetch the room row and the roster to complete the picture. */
   private async finishJoin(state: RoomState): Promise<RoomResult<JoinedRoom>> {
     const room = await this.client.from('virtual_rooms').select(ROOM_COLUMNS).eq('id', state.room_id).maybeSingle();

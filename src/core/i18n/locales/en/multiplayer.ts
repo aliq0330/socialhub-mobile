@@ -80,6 +80,7 @@ export default {
     mutedRoom: 'You are muted in this room.',
     pleaseCheckWhatEntered: 'Please check what you entered.',
     roomAlreadyMorePeopleThan: 'The room already has more people than that.',
+    homeClosed: 'This home is not open to you.',
     roomClosed: 'This room has closed.',
     roomFull: 'This room is full.',
     roomLockedItsHost: 'This room is locked by its host.',

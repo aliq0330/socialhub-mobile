@@ -2,6 +2,7 @@
 
 Written by `node tools/venues/credits.mjs` from the scene files themselves; do not edit by hand. The files lie in `assets/venues/`.
 Every outside file is CC0 1.0 (public domain) or CC BY 4.0 (free for commercial use with the author's name). The app shows the same names under Settings > Features > Credits.
+The home builder uses many of these models too, next to furniture and surfaces of its own: `assets/homes/THIRD_PARTY.md`.
 
 **Changes to the originals** (CC BY asks to say so): every model was cleaned up, scaled to real size, reduced to a light mesh and a far mesh, and its pictures were baked into one colour picture and one
 surface picture of 256 to 1024 pixels; some were recoloured, had parts taken off, or had printed brand-like labels painted over (`tools/venues/convert.py`, `pictures.py`, `models.json`). Surfaces were resized and evened out in brightness.

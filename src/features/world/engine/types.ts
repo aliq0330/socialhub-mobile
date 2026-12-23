@@ -50,6 +50,8 @@ export interface PlayerState {
   animation: PlayerAnimation;
   /** Seat the player sits on, when `movement` is `sit`. */
   seatId: string | null;
+  /** Storey of a building with several (homes); left out = the ground floor, the only one of a venue. */
+  level?: number;
 }
 
 /** What the engine knows about one player, local or remote. */
@@ -83,6 +85,9 @@ export interface Seat extends Vec2 {
   rot: number;
   zoneId?: string;
   role?: SeatRole;
+  /** Height of the seat above the floor and how one uses it (homes: sofas, stools and beds of every size); left out = an ordinary chair. */
+  y?: number;
+  pose?: 'sit' | 'lie';
 }
 
 export type InteractionPointKind = 'door' | 'stage' | 'bar' | 'screen' | 'photo' | 'game' | 'shop' | 'info' | 'bench';

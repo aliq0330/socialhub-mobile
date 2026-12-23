@@ -85,6 +85,10 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
     pattern: /^src\/features\/games\/games\/nightfall\/engine\/bots\.ts$/,
     reason: 'NIGHTFALL computer players play under plain first names, like any other player name (user-generated content, never translated).',
   },
+  {
+    pattern: /^src\/features\/homes\/rendering\/(materials|people|sky|post|glsl|surfaces|light\/gi)\.ts$/,
+    reason: 'GLSL shader source of the home builder (surfaces, light, sky, water, glass, effects); never shown to users.',
+  },
 ];
 
 export function allowReason(file: string): string | null {

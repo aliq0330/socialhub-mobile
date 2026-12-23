@@ -20,6 +20,8 @@ export interface MovePacket {
   m: 'i' | 'w' | 'r' | 's';
   /** Seat id when sitting. */
   k?: string;
+  /** Storey, in buildings with several; left out on the ground floor. */
+  l?: number;
 }
 
 export interface EmotePacket {
@@ -39,6 +41,7 @@ const q2 = (n: number): number => Math.round(n * 100) / 100;
 export function encodeMove(state: PlayerState, epoch: number, seq: number): MovePacket {
   const p: MovePacket = { v: PROTOCOL_VERSION, u: state.userId, e: epoch, s: seq, x: q2(state.x), z: q2(state.z), r: q2(state.rot), m: MOVEMENT_CODE[state.movement] };
   if (state.seatId) p.k = state.seatId;
+  if (state.level) p.l = state.level;
   return p;
 }
 
@@ -55,7 +58,8 @@ export function isMovePacket(raw: unknown): raw is MovePacket {
     typeof p.r === 'number' &&
     typeof p.m === 'string' &&
     p.m in CODE_MOVEMENT &&
-    (p.k === undefined || (typeof p.k === 'string' && p.k.length <= 40))
+    (p.k === undefined || (typeof p.k === 'string' && p.k.length <= 40)) &&
+    (p.l === undefined || (Number.isInteger(p.l) && (p.l as number) >= 0 && (p.l as number) <= 9))
   );
 }
 

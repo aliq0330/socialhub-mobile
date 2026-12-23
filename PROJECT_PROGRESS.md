@@ -1588,7 +1588,23 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Canlıda bulunan hata düzeltildi:** maçın ilk 0,6 saniyesinde kamera binaların içinden geçiyordu (8 şehrin 8'inde ölçüldü); artık oyuncunun arkasındaki açık havadan geliyor. Düzeltmeden sonra 23 şehirde ölçüldü: sıfır. Final kamerası da duvara girmiyor (son sürüm 6 şehirde ölçüldü).
 - **Doğrulama (çalıştırıldı):** `tsc` temiz, `npm test` **2237/2237**, ESLint 0 hata, `i18n:check` 63/63; iOS paketi derlendi (954 dosya); web sürümünde kart → oyun → uygulamaya dönüş denendi. **Doğrulanmadı:** iPhone'da web görünümünün hızı, sesi ve yatay dönüşü.
 
+## 10ds. Evim: kendi 3D evini kur, döşe, ışıklandır, gez, misafir çağır (2026-12-22, dal `claude/bold-volta-ky00e0`, sahibin isteği: "SOCIALHUB — ULTIMATE 3D HOME BUILDER & PERSONAL WORLD ENGINE")
+- **Yapı:** arsa, en çok 4 kat, duvar/oda çizimi (canlı ölçü), iç-dış duvar, kalınlık ve yükseklik, kapı, pencere, sürgülü cam, garaj kapısı, merdiven, korkuluk, balkon, teras, düz ve kırma çatı, bahçe, havuz. 6 hazır ev ve boş arsa. Taşı, döndür, ölçekle, çoğalt, çoklu seçim, geri al/yinele, yapışma, kat ve duvar görünürlüğü, kuşbakışı, serbest kamera, içinde yürüme (arkadan veya gözünden).
+- **Eşya ve kaplama:** 258 eşya (131'i bu iş için kodla üretildi, 125'i mekânların modelleri, 2 araba), 72 dokulu yüzey; hepsinin kaynağı `assets/homes/THIRD_PARTY.md`.
+- **Görüntü:** ışık önceden pişirilmiyor, telefonda hesaplanıyor (oda içi yansıyan ışık, güneş gölgesi, lambalar, günün her saati, su, ateş, cam). ACES, hafif parlama, köşe gölgesi, kenar yumuşatma; 3 kalite.
+- **Kayıt ve ziyaret:** ev tek JSON belgesi (villa ~22 KB), kendiliğinden kayıt, telefonda taslak, çakışma koruması, eski sürümler. Ziyaret dünya modülünün gerçek odasıdır; kim girebilir ve kim ışık/kapı/TV kullanabilir kararını veritabanı verir. Migration `20270108000000_homes.sql` (**canlıya uygulanmadı**; birleşince iş akışı uygular, o zamana kadar uygulama bunu söyler).
+- **Son düzeltmeler:** merdiven boşluğu düz çatıyı deliyordu; balkon zemini çatı kaplamasıyla titriyordu; kenarlarda siyah noktalar (tek pikselde bozuk değer birikimde kalıyordu); yatarken baş yönü; "Evim" sayfasında evin son fotoğrafı.
+- **Doğrulama (çalıştırıldı):** `tsc` temiz; `npm test` **2311/2311**; `i18n:check` 63/63; ESLint evde 0 hata (4 hata ENKAZ'ın kurulu olmayan kendi paketlerinden); `check-migrations` geçti (45); `local_homes.py` **60/60** (yerel Postgres 16, bütün migration'lar üstüne, geri alma dahil); web, iOS ve Android paketleri derlendi. Üretim web derlemesi masaüstü Chromium'da (yazılım çizimi, 390x844 ve 1100x760, koyu ve açık tema) demo modunda gezildi.
+- **Etiket:** `CODE_COMPLETE` + `WEB_TESTED` (demo) + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, bellek, dokunma), iki gerçek hesapla ziyaret, canlı veritabanı. **Yapılmadı:** misafirle birlikte inşa, hesap başına birden çok ev, ekran uzayı yansıması, KTX2/Draco (Expo Go desteklemiyor), sesli sohbet (uygulamada yalnız arayüzü var).
+- **Dikkat:** bir Expo güncellemesi en çok 1000 dosya taşır; bu dalda iOS 967, Android 970. Yeni küçük dosyalar paketlere (`tools/packs.mjs`) girmeli.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-22 (altmış sekizinci kayıt)
+- **Görev:** Evim, 3D ev kurucu (bölüm 10ds).
+- **Önemli dosyalar:** `src/features/homes/`, `src/features/world/stage.ts`, `tools/homes/`, `assets/homes/`, `supabase/migrations/20270108000000_homes.sql`, `supabase/verification/local_homes.py`, `docs/HOMES.md`, RULES.md O.
+- **Son durum:** bölüm 10ds; telefonda denenmedi, migration canlıda değil, PR açılmadı.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (altmış yedinci kayıt)
 - **Görev:** ENKAZ, ilk adım (bölüm 10dr).
 - **Önemli dosyalar:** `enkaz/`, `src/features/games/games/enkaz/`, `docs/ENKAZ.md`, `.github/workflows/{ci,web}.yml`, `RULES.md` J.15.

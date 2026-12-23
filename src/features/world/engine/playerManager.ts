@@ -11,6 +11,7 @@ export interface RemotePlayer {
   buffer: SnapshotBuffer;
   movement: MovementState;
   seatId: string | null;
+  level: number;
   rot: number;
   anim: AnimationController;
   lastEmote: { id: string; at: number } | null;
@@ -83,6 +84,7 @@ export class PlayerManager {
           buffer: new SnapshotBuffer(this.interp),
           movement: 'idle',
           seatId: null,
+          level: 0,
           rot: 0,
           anim: new AnimationController(),
           lastEmote: null,
@@ -108,12 +110,13 @@ export class PlayerManager {
     this.players.clear();
   }
 
-  applyMove(userId: string, state: { x: number; z: number; rot: number; movement: MovementState; seatId: string | null }, now: number): void {
+  applyMove(userId: string, state: { x: number; z: number; rot: number; movement: MovementState; seatId: string | null; level?: number }, now: number): void {
     const p = this.players.get(userId);
     if (!p) return;
     p.buffer.push({ at: now, x: state.x, z: state.z, rot: state.rot, moving: state.movement === 'walk' || state.movement === 'run' });
     p.movement = state.movement;
     p.seatId = state.seatId;
+    p.level = state.level ?? 0;
     p.rot = state.rot;
   }
 
@@ -133,7 +136,7 @@ export class PlayerManager {
       const pos = p.buffer.sample(now);
       if (!pos) continue;
       const animation: PlayerAnimation = p.anim.resolve(p.movement, now);
-      out.push({ userId, x: pos.x, z: pos.z, rot: pos.rot, movement: p.movement, animation, seatId: p.seatId, info: p.info, isSelf: false, reaction: p.anim.reaction(now) });
+      out.push({ userId, x: pos.x, z: pos.z, rot: pos.rot, movement: p.movement, animation, seatId: p.seatId, ...(p.level ? { level: p.level } : {}), info: p.info, isSelf: false, reaction: p.anim.reaction(now) });
     }
     return out;
   }

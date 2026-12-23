@@ -1,0 +1,26 @@
+-- Rollback of 20270108000000_homes.sql. DELETES every home people built and its versions: export public.homes first if they matter.
+update public.room_participants p set left_at = now(), left_reason = 'room_closed' from public.home_rooms hr where p.room_id = hr.room_id and p.left_at is null;
+update public.virtual_rooms r set status = 'closed', closed_at = now(), updated_at = now() from public.home_rooms hr where r.id = hr.room_id and r.status <> 'closed';
+drop trigger if exists virtual_rooms_home on public.virtual_rooms;
+drop trigger if exists room_invites_home on public.room_invites;
+drop function if exists public.homes_open(integer);
+drop function if exists public.home_use(uuid, text, boolean);
+drop function if exists public.home_enter(uuid);
+drop function if exists public.home_settings(text, text, boolean);
+drop function if exists public.home_version_get(uuid);
+drop function if exists public.home_versions_list();
+drop function if exists public.home_save(integer, jsonb, text, text);
+drop function if exists public.home_of_room(uuid, integer);
+drop function if exists public.home_get(uuid);
+drop function if exists public._home_prune(uuid);
+drop function if exists public._home_check(jsonb);
+drop function if exists public._home_state_of(jsonb, jsonb);
+drop function if exists public._home_json(public.homes, uuid);
+drop function if exists public._guard_home_room();
+drop function if exists public._guard_home_invite();
+drop function if exists public._home_visible(uuid, uuid);
+drop function if exists public._home_open_to(uuid, uuid);
+drop table if exists public.home_rooms;
+drop table if exists public.home_versions;
+drop table if exists public.homes;
+delete from public.chat_limits where action in ('home_save', 'home_use', 'home_enter', 'home_bytes_max');
