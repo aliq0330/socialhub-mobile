@@ -30,6 +30,6 @@ export const NewGroupScreen = withModuleGate(manifest.id, NewGroupScreenBase);
 export const GroupInfoScreen = withModuleGate(manifest.id, GroupInfoScreenBase);
 export const JoinGroupScreen = withModuleGate(manifest.id, JoinGroupScreenBase);
 export const ChatNotificationsScreen = withModuleGate(manifest.id, ChatNotificationsScreenBase);
-export { useConversations } from './hooks/chatQueries';
+export { useChatBadge, useConversations } from './hooks/chatQueries';
 export { chatChannelsService, type ChatChannelsService } from './services/channelsService';
 export type { ChatChannelRef, ChatScope, Conversation } from './types';

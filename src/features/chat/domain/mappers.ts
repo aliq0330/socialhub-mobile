@@ -13,6 +13,7 @@ import type {
   SystemEvent,
   Receipts,
 } from '../types/index.ts';
+import { stickerById } from './stickers.ts';
 
 /** Raw JSON of the database functions -> the app's types. All fields are read defensively. */
 type Json = Record<string, unknown>;
@@ -84,6 +85,7 @@ export function mapMessage(raw: unknown, clientIdFallback?: string): ChatMessage
     pinnedAt: str(m.pinned_at),
     system: mapSystem(mtype(m.type), m.metadata, sender ? str(sender.id) : null),
     gameInvite: mapGameInvite(mtype(m.type), m.metadata),
+    sticker: mtype(m.type) === 'text' ? stickerById(obj(m.metadata).sticker) : null,
     status: 'sent',
   };
 }

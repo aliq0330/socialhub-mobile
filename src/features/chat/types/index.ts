@@ -1,3 +1,5 @@
+import type { StickerId } from '../domain/stickers.ts';
+
 /** What a chat channel belongs to. Lets other modules (e.g. virtual venues) get a channel without owning chat. */
 export interface ChatScope {
   kind: 'venue-room' | 'community' | 'direct';
@@ -100,6 +102,8 @@ export interface ChatMessage {
   system: SystemEvent | null;
   /** Set for `type: 'game_invite'` messages only: which room was shared. The server decides who may see or join it. */
   gameInvite: { roomId: string; gameId: string } | null;
+  /** One of Limo's stickers (`domain/stickers.ts`); `content` is then its emoji. */
+  sticker: StickerId | null;
   status: DeliveryStatus;
 }
 
@@ -182,6 +186,7 @@ export interface OutgoingMessage {
   replyToId?: string | null;
   files?: PickedFile[];
   mentions?: string[];
+  sticker?: StickerId | null;
 }
 
 /** What a group invite link leads to, shown before joining. */

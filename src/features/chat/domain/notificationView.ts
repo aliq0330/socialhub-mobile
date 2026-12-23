@@ -13,6 +13,8 @@ const LOOKS: Record<string, NotificationLook> = {
   direct_message: { icon: 'mail', accent: 0 },
   group_message: { icon: 'mail', accent: 0 },
   mention: { icon: 'mail', accent: 0 },
+  message_reply: { icon: 'chatbubble-outline', accent: 0 },
+  message_reaction: { icon: 'heart', accent: 2 },
   friend_request_received: { icon: 'people', accent: 1 },
   friend_request_accepted: { icon: 'people', accent: 1 },
   group_invite: { icon: 'people', accent: 1 },
@@ -67,6 +69,8 @@ export function notificationRoute(n: Pick<ChatNotification, 'type' | 'params' | 
     const v = n.params[key];
     return typeof v === 'string' && v !== '' ? v : null;
   };
+  // A message in a community channel belongs to the channel's page, not to a conversation of my own.
+  if (n.conversationId && id('community_id') && id('channel_id')) return ROUTES.communityChannel(id('community_id')!, id('channel_id')!);
   if (n.conversationId) return ROUTES.chat(n.conversationId);
   switch (n.type) {
     case 'game_invite':

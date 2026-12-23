@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCurrentUserId } from '@/features/account/public';
 
+import { unreadConversations } from '../domain/unread';
 import { chatServices } from '../services';
 import type { ConversationFilter } from '../types';
 
@@ -33,10 +34,11 @@ export function useNotifications() {
 }
 
 /**
- * Keeps the conversation list and badges fresh: the database announces list changes on my private `inbox:<id>` topic.
- * Changes are coalesced so a burst of messages causes one refetch.
+ * Keeps the conversation list, the bell and the badge of the Messages tab fresh: the database announces changes on my private
+ * `inbox:<id>` topic. Changes are coalesced so a burst of messages causes one refetch. Mounted once, with the tabs: the same topic
+ * must not be subscribed twice.
  */
-export function useInboxSync(): void {
+function useInboxSync(): void {
   const userId = useCurrentUserId();
   const queryClient = useQueryClient();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -48,6 +50,7 @@ export function useInboxSync(): void {
       timer.current = setTimeout(() => {
         timer.current = null;
         void queryClient.invalidateQueries({ queryKey: chatKeys.conversationsAll() });
+        void queryClient.invalidateQueries({ queryKey: chatKeys.notifications() });
       }, 300);
     };
     const stop = chatServices.realtime.subscribeInbox(userId, {
@@ -63,4 +66,12 @@ export function useInboxSync(): void {
       timer.current = null;
     };
   }, [userId, queryClient]);
+}
+
+/** The number on the Messages tab, kept live. A guest has none. */
+export function useChatBadge(): number {
+  useInboxSync();
+  const userId = useCurrentUserId();
+  const query = useQuery({ queryKey: chatKeys.conversations('all', false), queryFn: async () => unwrap(await chatServices.chat.listConversations('all', false)), enabled: userId !== null });
+  return userId === null ? 0 : unreadConversations(query.data ?? []);
 }

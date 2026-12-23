@@ -13,7 +13,7 @@ import { GuestGate } from '@/features/account/public';
 import { ConversationMenu } from '../components/ConversationMenu';
 import { ConversationRow } from '../components/ConversationRow';
 import { NowRow } from '../components/NowRow';
-import { chatKeys, useConversations, useInboxSync } from '../hooks/chatQueries';
+import { chatKeys, useConversations } from '../hooks/chatQueries';
 import { chatServices, isDemoChat } from '../services';
 import type { ConversationState } from '../services/chatService';
 import type { Conversation, ConversationFilter } from '../types';
@@ -32,7 +32,6 @@ function MessagesScreenContent() {
   const [menu, setMenu] = useState<Conversation | null>(null);
   const [term, setTerm] = useState('');
   const query = useConversations(filter === 'archived' ? 'all' : filter, filter === 'archived');
-  useInboxSync();
 
   const labels: Record<View_ | 'requests', string> = {
     all: t('messages.list.filterAll'), unread: t('messages.list.filterUnread'), direct: t('messages.list.filterDirect'), groups: t('messages.list.filterGroups'), archived: t('messages.list.showArchived'), requests: t('messages.list.filterRequests'),
