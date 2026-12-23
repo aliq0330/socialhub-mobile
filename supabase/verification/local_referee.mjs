@@ -170,7 +170,7 @@ for (const g of games) {
       check('a report before the end changes nothing', (await referee(players[1], id, claim)).error === 'wrong_phase');
       check('a player cannot move past the arena', (await referee(players[0], id, { type: 'win' })).error === 'invalid_action');
       // Games for more than two have a score for every seat, the computers' too.
-      const score = row.max_players > 2 ? [310, 120, 455, 90, 260, 505, 75] : [5, 2];
+      const score = row.max_players > 2 ? [310, 120, 455, 90, 260, 505, 75, 40] : [5, 2];
       if (row.max_players > 2) {
         arena.set(v0.id, { over: true, score: score.slice(0, count - 1), won: 0, how: 'played', stats: {} });
         check('a result with too few seats is not believed', (await referee(players[0], id, claim)).error === 'wrong_phase');

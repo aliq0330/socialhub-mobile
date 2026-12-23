@@ -63,8 +63,8 @@ export function createPod(paint: readonly [string, string]) {
   group.add(nozzle);
   for (let i = 0; i < 3; i += 1) { const a = (i / 3) * Math.PI * 2 + Math.PI; const fin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.6, 0.42), trim); fin.position.set(Math.sin(a) * 0.95, 0.05, Math.cos(a) * 0.95); fin.rotation.set(0.25, a, 0, 'YXZ'); group.add(fin); }
   const flame = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.05, 2.6, 18, 4, true), new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'varying vec2 u; uniform float t; void main() { float k = u.y; float f = pow(k, 1.5) * (0.8 + 0.25 * sin(k * 30.0 + t * 40.0)); gl_FragColor = vec4(mix(vec3(1.0, 0.25, 0.02), vec3(1.0, 0.95, 0.7), k * k) * f * 1.6, 1.0); }',
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { t: { value: 0 } }, vertexShader: 'varying vec2 u; varying float rim; void main() { u = uv; vec4 q = modelViewMatrix * vec4(position, 1.0); rim = abs(dot(normalize(normalMatrix * normal), normalize(q.xyz))); gl_Position = projectionMatrix * q; }', // i18n-ignore: shader code
+    fragmentShader: 'varying vec2 u; varying float rim; uniform float t; void main() { float k = u.y; float f = pow(k, 1.8) * pow(rim, 2.2) * (0.85 + 0.2 * sin(k * 26.0 + t * 40.0)); gl_FragColor = vec4(mix(vec3(1.0, 0.28, 0.03), vec3(1.0, 0.86, 0.5), k * k * rim) * f * 0.95, 1.0); }', // i18n-ignore: shader code
   }));
   flame.position.y = -2.0;
   flame.renderOrder = 5;

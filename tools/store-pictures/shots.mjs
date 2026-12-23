@@ -39,7 +39,7 @@ export const SHOTS = {
   korebe_ring: { near: 'seat0', pos: [-0.9, 1.8, 2.2], at: [0, 0.4, 0], fov: 38 },
   korebe_lantern: { pos: [0.9, 2.35, 1.5], at: [1.75, 2.95, -1.15], fov: 36 },
   starship_light: { pos: [18, 11.5, 15.5], at: [18, 0, 5.6], fov: 40, wait: 30 },
-  starship_screen: { show: [{ name: 'crew3', hide: true }, { name: 'crew4', hide: true }, { name: 'ring3', hide: true }, { name: 'ring4', hide: true }], pos: [17.6, 2.3, 4.6], at: [17.6, 1.15, 0.4], fov: 46, wait: 30 },
+  starship_screen: { show: [{ name: 'crew3', hide: true }, { name: 'crew4', hide: true }, { name: 'ring3', hide: true }, { name: 'ring4', hide: true }, { name: 'crew5', hide: true }], pos: [17.0, 1.95, 2.9], at: [17.3, 1.4, 0.3], fov: 46, wait: 30 },
   starship_ice: { show: [{ name: 'crew0', pos: [22.4, 0, 5.2], turn: [0, -0.6, 0] }, { name: 'ice0', pos: [22.4, 0, 5.2] }], pos: [20.2, 2.0, 7.2], at: [22.4, 0.95, 5.2], fov: 42, wait: 30 },
   starship_ring: { show: [{ name: 'crew0', pos: [22.4, 0, 5.2], turn: [0, -0.6, 0] }, { name: 'ring0', pos: [22.4, 0.03, 5.2] }], pos: [20.6, 2.3, 7.2], at: [22.4, 0.62, 5.2], fov: 42, wait: 30 },
   starship_space: { pos: [0, 200, 0], at: [0, 200, -10], fov: 42, wait: 20 },

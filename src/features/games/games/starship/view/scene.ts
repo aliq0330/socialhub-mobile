@@ -194,7 +194,7 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
             const row = winners.length > 4 && w >= Math.ceil(winners.length / 2) ? 1 : 0;
             const many = winners.length > 4 ? (row ? Math.floor(winners.length / 2) : Math.ceil(winners.length / 2)) : winners.length;
             const j = row ? w - Math.ceil(winners.length / 2) : w;
-            men[i] = { x: (j - (many - 1) / 2) * 1.12, y: DEEP, z: row ? -0.7 : 0.7, r: 0, speed: 0, as: 'man', clip: v.won === 1 ? (w % 2 ? 'Laugh' : 'Victory') : DANCES[w % DANCES.length], light: light.setRGB(1.05, 1.06, 1.12), seen: 1, ring: i === v.me ? 'mine' : 'other' }; // i18n-ignore: clip names
+            men[i] = { x: (j - (many - 1) / 2) * 1.12 + (row ? 0.16 : -0.16), y: DEEP, z: row ? -0.95 : 0.8, r: 0, speed: 0, as: 'man', clip: v.won === 1 ? (w % 2 ? 'Laugh' : 'Victory') : DANCES[w % DANCES.length], light: light.setRGB(1.05, 1.06, 1.12), seen: 1, ring: i === v.me ? 'mine' : 'other' }; // i18n-ignore: clip names
           } else if (v.won === 1) {
             // the traitors laugh among those they caught
             const j = others.indexOf(i);
@@ -301,13 +301,13 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
       const tall = Math.max(0, Math.min(1, (1.3 - aspect) / 0.85));
       let speed = 6;
       lens.want = 42;
-      if (over) { const a = Math.sin(since * 0.3) * 0.3; const d = 6.4 + tall * 5.2; wantAim.set(0, DEEP + 0.9, 0); wantEye.set(Math.sin(a) * d, DEEP + 1.9 + tall * 0.6, Math.cos(a) * d); speed = 2.5; }
+      if (over) { const a = Math.sin(since * 0.3) * 0.3; const d = 6.4 + tall * 5.2; wantAim.set(0, DEEP + 0.9, 0); wantEye.set(Math.sin(a) * d, DEEP + 2.5 + tall * 1.5, Math.cos(a) * d); speed = 2.5; }
       else if (v.ph === 'eject') { wantAim.set(0, DEEP + 1.1 + since * 0.5, -since); wantEye.set(1.5 - since * 0.1, DEEP + 1.7, 5.4 + tall * 2.6); speed = 3; }
       else if (table) {
         const a = Math.sin(still * 0.16) * 0.22;
-        const d = 6.3 + tall * 6.4;
+        const d = 6.3 + tall * 5.0;
         wantAim.set(TABLE.x, 0.75, TABLE.z + 0.1);
-        wantEye.set(TABLE.x + Math.sin(a) * d, 3.9 + tall * 3.6, TABLE.z + Math.cos(a) * d); speed = 3.2;
+        wantEye.set(TABLE.x + Math.sin(a) * d, 3.9 + tall * 6.4, TABLE.z + Math.cos(a) * d); speed = 3.2;
       } else if (v.ph === 'intro' && me && v.t > TIME.intro * 0.3) {
         // one's own face first, from the middle of the table
         const [dx, dz] = [me[0] - TABLE.x, me[1] - TABLE.z]; const l = Math.hypot(dx, dz) || 1;

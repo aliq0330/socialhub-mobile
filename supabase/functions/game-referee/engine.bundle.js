@@ -2369,7 +2369,8 @@ function readResult(raw, most = 2, points2 = 99) {
   if (!Number.isInteger(r.won) || r.won < -1 || r.won >= seats) return null;
   const stats = {};
   for (const [k, v] of Object.entries(r.stats ?? {}).slice(0, 8)) if (/^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length === seats && v.every((x) => typeof x === "number" && Number.isFinite(x))) stats[k] = v.map(Number);
-  return { over: true, score: [...r.score], won: r.won, how: r.how === "walkover" ? "walkover" : "played", stats };
+  const side = Array.isArray(r.side) && r.side.length < seats && r.side.every((x) => Number.isInteger(x) && x >= 0 && x < seats) ? { side: [...new Set(r.side)] } : {};
+  return { over: true, score: [...r.score], won: r.won, how: r.how === "walkover" ? "walkover" : "played", stats, ...side };
 }
 function arenaReferee(id, seconds) {
   const finish5 = (s, result, how) => {
@@ -2419,7 +2420,9 @@ function partyReferee(id, seconds) {
     scores: Object.fromEntries(s.players.map((p, i) => [p, result && !s.gone?.includes(p) ? Math.max(1, result.score[i]) : 0])),
     event: "MATCH_OVER",
     deadline: null,
-    done: true
+    done: true,
+    // sides win together; who left early wins with nobody
+    ...result?.side ? { winners: s.players.filter((p, i) => result.side.includes(i) && !s.gone?.includes(p)) } : {}
   });
   const going = (s, event, deadline) => ({ state: s, phase: "play", round: 1, scores: zero(s), event, deadline });
   return {
@@ -3862,6 +3865,9 @@ function rank(clues, lang) {
 
 // src/features/games/games/korebe/engine/engine.ts
 var korebeEngine = partyReferee("korebe", (s) => (Number(s.minutes) || 4) * 60);
+
+// src/features/games/games/starship/engine/engine.ts
+var starshipEngine = partyReferee("starship", (s) => (Number(s.minutes) || 8) * 60 + 600);
 
 // src/features/games/games/hockey/engine/engine.ts
 var hockeyEngine = arenaReferee("hockey", (s) => Number(s.length) || 150);
@@ -5360,7 +5366,7 @@ var ludoEngine = {
 };
 
 // src/features/games/games/referees.ts
-var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine];
+var REFEREE_GAMES = [battleshipEngine, ludoEngine, categoriesEngine, chessEngine, backgammonEngine, pistiEngine, batakEngine, vampireEngine, sketchEngine, poolEngine, golfEngine, hoopsEngine, hockeyEngine, headballEngine, korebeEngine, bowlingEngine, colorstormEngine, forbiddenEngine, starshipEngine];
 var BY_ID2 = new Map(REFEREE_GAMES.map((g) => [g.id, g]));
 var refereeGame = (id) => BY_ID2.get(id) ?? null;
 
@@ -5408,7 +5414,7 @@ function referee(game, match, move2, ctx) {
   for (const p of match.players) views[p] = game.view(s.state, p);
   return {
     step: {
-      state: { settings, engine: s.state, gone, scores: s.scores, ...s.done && s.winners?.length ? { winners: [...s.winners] } : {}, views },
+      state: { settings, engine: s.state, gone, scores: s.scores, ...s.done && s.winners ? { winners: [...s.winners] } : {}, views },
       phase: s.phase,
       round: s.round,
       deadline: s.done ? null : s.deadline,

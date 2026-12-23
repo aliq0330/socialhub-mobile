@@ -8,6 +8,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { crewCreatorConfig, useCreatorAvatarOf } from '@/features/avatar';
 import type { AvatarCreatorConfig } from '@/features/avatar/public';
+import { useTryingSlot } from '@/features/rewards';
 import { Icon, Sheet, Text, type IconName } from '@/shared/components';
 
 import { RoomChat } from '../../components/RoomChat';
@@ -17,7 +18,7 @@ import { ArenaClock, ArenaWait } from '../../kit/arena/ArenaCards';
 import { HoldButton } from '../../kit/arena/HoldButton';
 import { Joystick } from '../../kit/arena/Joystick';
 import type { ArenaView } from '../../kit/arena/referee';
-import { useParty } from '../../kit/arena/useParty';
+import { useParty, type PartyScene } from '../../kit/arena/useParty';
 import { MatchTop } from '../../kit/MatchTop';
 import { Pop } from '../../kit/Pop';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
@@ -131,12 +132,26 @@ export function StarshipView(props: GameViewProps) {
   return ready ? <Ship {...props} /> : <View style={styles.root} />;
 }
 
+/** In the store's fitting room: ice, pod and sky are seen at once instead of when the match comes to them. Changes only the picture. */
+function showing(f: PartyScene<SimView> | null, slot: string): PartyScene<SimView> | null {
+  if (!f) return f;
+  const { v } = f;
+  if (slot === 'pod' || slot === 'space') return { ...f, v: { ...v, ph: (Date.now() / 1000) % 8 < 7 ? 'eject' : 'play', leaves: slot === 'pod' ? Math.max(0, v.me) : -1 } };
+  if (slot !== 'ice' || v.ph !== 'play' || !v.own) return f;
+  const seat = v.me === 1 ? 0 : 1;
+  return { ...f, v: { ...v, men: v.men.map((m, i) => (i === seat ? null : m)), ice: [{ seat, x: v.own.x + 1.3, z: v.own.z - 0.1, r: 0.3 }] }, at: f.at.map((a, i) => (i === seat ? null : a)) };
+}
+
 function Ship({ snapshot: given, session, me, playing, act, onLeave, connection }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const win = useWindowDimensions();
+  const screen = useWindowDimensions();
+  // the store's fitting room gives the game only a part of the screen
+  const [space, setSpace] = useState<{ width: number; height: number } | null>(null);
+  const win = space ?? screen;
+  const trying = useTryingSlot('starship');
   const wide = win.width > win.height * 1.05;
   const kit = useMatchKit(starshipKit);
   const { options, audio, feel, motion } = kit;
@@ -197,7 +212,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection 
     if (o && v.ph === 'play' && o.m === 1 && !o.ghost && o.vent < 0) { if (v.k < steps.current) steps.current = v.k; if (v.k - steps.current >= 10) { steps.current = v.k; audio.play('footstep', { volume: 0.22, rate: 0.95 + Math.random() * 0.15 }); } }
   };
   const now = useRef({ frame, moment, read: controls.read });
-  now.current = { frame, moment, read: controls.read };
+  now.current = { frame: trying ? (dt, input) => showing(frame(dt, input), trying) : frame, moment, read: controls.read };
 
   // who am I, the seconds of a vote, and how it ended
   useEffect(() => { if (ph === 'intro') audio.play('reveal', { volume: 0.7 }); }, [ph === 'intro', audio]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -209,7 +224,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection 
   // words cover the lower part at the table; on its side the right part
   const talkH = Math.round(win.height * 0.6);
   const talkW = Math.round(Math.min(win.width * 0.5, 460));
-  const covers = table || (over && !wide) ? (wide ? [0, talkW / win.width] : [table ? talkH / win.height : 0.3, 0]) : ph === 'intro' ? (wide ? [0.2, 0] : [0.36, 0]) : [0, 0];
+  const covers = table || (over && !wide) ? (wide ? [0, talkW / win.width] : [table ? talkH / win.height : 0.12, 0]) : ph === 'intro' ? (wide ? [0.2, 0] : [0.36, 0]) : [0, 0];
   const cover = useRef(covers);
   cover.current = covers;
   useEffect(() => { scene.current?.cover(covers[0]!, covers[1]!); }, [covers[0], covers[1]]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -246,7 +261,8 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection 
   const useIcon: IconName = g ? (g.use === 200 ? 'megaphone' : g.use >= 0 ? JOB_ICONS[kindOf(g.use)] ?? 'construct' : 'hand-left') : 'hand-left';
   const useText = g ? (g.use === 200 ? t('arcade.starship.alarm') : g.use >= 0 ? t(g.use >= PANEL.lights && g.use < PANEL.monitor ? 'arcade.starship.repair' : g.use === PANEL.monitor ? 'arcade.starship.look' : 'arcade.starship.work') : t('arcade.starship.use')) : '';
   const tap = (word: number) => (down: boolean) => { if (down) press(word); };
-  const buttons = !!own && play && !over ? (
+  const away = trying === 'pod' || trying === 'space';
+  const buttons = !!own && play && !over && !away ? (
     <View style={[styles.keys, options.swap ? { alignItems: 'flex-start' } : null]}>
       {traitor && !dead ? (
         <View style={[styles.row, options.swap ? { flexDirection: 'row-reverse' } : null]}>
@@ -264,7 +280,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection 
     </View>
   ) : null;
 
-  const bars = g && !table && !over && g.won < 0 && ph !== 'intro' && ph !== 'eject' ? (
+  const bars = g && !away && !table && !over && g.won < 0 && ph !== 'intro' && ph !== 'eject' ? (
     <>
       <View style={styles.strip} pointerEvents="box-none">
         <View style={styles.bar} accessible accessibilityRole="progressbar" accessibilityLabel={t('arcade.starship.allJobs')} accessibilityValue={{ min: 0, max: 100, now: g.bar }}>
@@ -283,7 +299,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection 
   const mapW = Math.min(win.width - 24, wide ? Math.min(560, (win.height - 190) * 1.56) : 520);
 
   return (
-    <View style={styles.root}>
+    <View style={styles.root} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setSpace((s) => (s?.width === width && s.height === height ? s : { width, height })); }}>
       <View style={styles.fill}>
         {crew ? <Stage3D key={shape} ref={stage} build={build} options={options} label={g && g.room >= 0 ? t('arcade.starship.sceneLabel', { room: t(`arcade.starship.place.${ROOM_IDS[g.room]!}`) }) : t('arcade.starship.title')} onReady={onReady} lively /> : null}
       </View>

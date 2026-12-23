@@ -51,7 +51,7 @@ describe('game manifests and registry', () => {
   it('registers, rejects duplicates and invalid manifests, enables and disables', () => {
     const reg = createGameRegistry<string>();
     for (const m of GAME_MANIFESTS) reg.register(m, m.id);
-    assert.equal(reg.list().length, 23);
+    assert.equal(reg.list().length, 24);
     assert.throws(() => reg.register(base, 'again'), /duplicate_game:trivia/);
     assert.throws(() => reg.register({ ...base, id: 'x y' }, 'bad'), /invalid_manifest/);
     reg.setEnabled('memory', false);

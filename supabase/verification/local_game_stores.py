@@ -1,4 +1,4 @@
-# Game stores: migrations 20270104000000_game_stores.sql and 20270106000000_games_wave7.sql (+ rollbacks) against a LOCAL throwaway Postgres 16 with every earlier migration
+# Game stores: migrations 20270104000000_game_stores.sql and those of the later games (+ rollbacks) against a LOCAL throwaway Postgres 16 with every earlier migration
 # applied first. Not for production. Users are independent auth.users rows acting through their own JWT claim; refusals must come from
 # the DATABASE. Matches are booked with the server's own reward engine (_reward_book_session), never by writing coins by hand.
 # Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 gs && python3 local_game_stores.py gs
@@ -8,10 +8,11 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "gs"
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
 NEW, DOWN = "20270104000000_game_stores.sql", "20270104000000_game_stores.down.sql"
-NEXT, NEXT_DOWN = "20270106000000_games_wave7.sql", "20270106000000_games_wave7.down.sql"
-WAVE7 = ["bowling", "colorstorm", "forbidden"]
+# later games, each with its own migration of the same kind: file and its games
+LATER = [("20270106000000_games_wave7", ["bowling", "colorstorm", "forbidden"]), ("20270108000000_games_wave8", ["starship"])]
+ADDED = [g for _, games in LATER for g in games]
 JUDGED = ("chess backgammon ludo hockey headball hoops pool golf korebe battleship categories sketch vampire pisti batak trivia memory "
-          "word_chain subway racing").split() + WAVE7
+          "word_chain subway racing").split() + ADDED
 STORE_ONLY = ["okey", "nightfall"]
 passed = failed = 0
 
@@ -88,11 +89,12 @@ e = apply(NEW)
 check("applies a second time and adds nothing", "ERROR" not in e and counts() == n, (e, n, counts()))
 check("older items, prices, rules, missions and achievement rewards are untouched", before == finger() + [rules(), ach()])
 print("   items/rules/missions/achievements:", n)
-e = apply(NEXT)
-check("the three games of wave 7 apply on top", "ERROR" not in e, e)
-n = counts()
-e = apply(NEXT)
-check("a second time adds nothing", "ERROR" not in e and counts() == n, (e, n, counts()))
+for f, games in LATER:
+    e = apply(f + ".sql")
+    check(f"{', '.join(games)}: applies on top", "ERROR" not in e, e)
+    n = counts()
+    e = apply(f + ".sql")
+    check("a second time adds nothing", "ERROR" not in e and counts() == n, (e, n, counts()))
 check("nothing older was touched", before == finger() + [rules(), ach()])
 print("   items/rules/missions/achievements:", n)
 
@@ -201,8 +203,8 @@ r, e = js("select public.inventory_equip('okey_cloth_gold', 'okey')", C)
 check("worn", r and r["slot"] == "cloth", (r, e))
 check("no mission and no achievement promised", run("select (select count(*) from public.missions where game_id in ('okey','nightfall')) + (select count(*) from public.achievements where game_id in ('okey','nightfall'))")[0] == "0")
 
-print("== wave 7: play, earn, buy, wear, roll back")
-for g, item in (("bowling", "bowling_ball_"), ("colorstorm", "colorstorm_"), ("forbidden", "forbidden_")):
+print("== the later games: play, earn, buy, wear, roll back")
+for g in ADDED:
     r, e = match(A, g)
     check(f"{g}: a match is booked", r is not None, e)
     m, _ = js(f"select public.mission_list('{g}')", A)
@@ -212,9 +214,10 @@ for g, item in (("bowling", "bowling_ball_"), ("colorstorm", "colorstorm_"), ("f
     check(f"{g}: {cheap} is bought", owned(C, cheap), (r, e))
     r, e = js(f"select public.inventory_equip('{cheap}', '{g}')", C)
     check(f"{g}: and worn", r is not None and "ERROR" not in e, (r, e))
-e = apply(NEXT_DOWN, "rollback")
-check("wave 7 rolls back, purchases stay", "ERROR" not in e and run(f"select count(*) from public.game_item_ownership where user_id = '{C}' and item_id ~ '^(bowling|colorstorm|forbidden)_'")[0] >= "3", e)
-check("its games are closed", run("select count(*) from public.games where id in ('bowling','colorstorm','forbidden') and is_active")[0] == "0")
+for f, games in reversed(LATER):
+    e = apply(f + ".down.sql", "rollback")
+    check(f"{', '.join(games)}: rolls back, purchases stay", "ERROR" not in e and int(run(f"select count(*) from public.game_item_ownership where user_id = '{C}' and item_id ~ '^({'|'.join(games)})_'")[0]) >= len(games), e)
+    check("closed", run(f"select count(*) from public.games where id = any('{{{','.join(games)}}}') and is_active")[0] == "0")
 check("the other stores do not notice", before == finger() + [rules(), ach()])
 
 print("== rollback")
