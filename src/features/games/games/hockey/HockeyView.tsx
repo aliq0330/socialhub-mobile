@@ -91,7 +91,7 @@ export function HockeyView({ snapshot, session, me, playing, act, onLeave, conne
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once at the end
   }, [over]);
 
-  const shape = [options.table, mineColor, hisColor, seat >= 0 ? options.mallet : (looks[0]![1] ?? ''), looks[1]![1] ?? '', options.reach, options.camera, options.trail, options.shake, motion, options.quality === 'low'].map(String).join('|');
+  const shape = [options.table, mineColor, hisColor, seat >= 0 ? options.mallet : (looks[0]![1] ?? ''), looks[1]![1] ?? '', options.reach, options.camera, options.trail, options.shake, motion].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [table, c0, c1, m0, m1, reach, camera, trail, shake] = shape.split('|') as [string, string, string, string, string, string, string, string, string];
     return buildHockey(renderer, quality, { table, colors: [c0, c1], shapes: [m0, m1], reach, camera, trail: trail === 'true', shake: shake === 'true', motion }, { frame: (dt, mine) => live.current.frame(dt, mine), events: (f) => live.current.events(f) });

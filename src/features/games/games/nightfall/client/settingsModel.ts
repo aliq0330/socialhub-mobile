@@ -15,7 +15,9 @@ export const FPS_CAPS: FpsCap[] = [30, 45, 60, 0];
 
 export interface GraphicsSettings {
   preset: QualityPreset;
-  /** Share of the screen resolution the 3D view renders at (0.5..1). */
+  /** Nobody chose the picture by hand: it follows the phone (`devicePreset`). */
+  byPhone: boolean;
+  /** Share of the screen resolution the 3D view renders at (0.3..1). */
   renderScale: number;
   shadows: ShadowQuality;
   textures: TextureQuality;
@@ -102,7 +104,7 @@ export interface NightfallSettings {
   gameplay: GameplaySettings;
 }
 
-const PRESET_VALUES: Record<Exclude<QualityPreset, 'custom'>, Omit<GraphicsSettings, 'preset' | 'fpsCap' | 'autoQuality' | 'showFps' | 'brightness'>> = {
+const PRESET_VALUES: Record<Exclude<QualityPreset, 'custom'>, Omit<GraphicsSettings, 'preset' | 'byPhone' | 'fpsCap' | 'autoQuality' | 'showFps' | 'brightness'>> = {
   ultra: { renderScale: 1, shadows: 'high', textures: 'high', particles: 1, reflections: true, dynamicLights: 8, effects: true, viewDistance: 140, antialias: true },
   high: { renderScale: 0.9, shadows: 'low', textures: 'high', particles: 0.8, reflections: true, dynamicLights: 6, effects: true, viewDistance: 120, antialias: false },
   medium: { renderScale: 0.8, shadows: 'off', textures: 'high', particles: 0.55, reflections: true, dynamicLights: 4, effects: true, viewDistance: 100, antialias: false },
@@ -121,11 +123,13 @@ export function lowerPreset(p: QualityPreset): Exclude<QualityPreset, 'custom'> 
   return i >= 0 && i < order.length - 1 ? (order[i + 1] ?? null) : null;
 }
 
-/** Device-based first choice: desktop browsers get more, phones less (the governor still lowers it when frames are slow). */
-export function devicePreset(platform: string, screenPixels: number): Exclude<QualityPreset, 'custom'> {
+/** Most real pixels of the picture while the automatic quality is on: phones differ a lot in how sharp their screen is. Null: no limit. */
+export const PRESET_PIXELS: Readonly<Record<QualityPreset, number | null>> = { ultra: null, high: 2_300_000, medium: 1_300_000, low: 650_000, verylow: 340_000, custom: null };
+
+/** Device-based first choice: desktop browsers get more, phones less, by the class of their graphics chip (`core/gl/phone.ts`). */
+export function devicePreset(platform: string, screenPixels: number, phone: 'weak' | 'middle' | 'strong' = 'middle'): Exclude<QualityPreset, 'custom'> {
   if (platform === 'web') return screenPixels > 1_500_000 ? 'high' : 'medium';
-  if (platform === 'ios') return 'medium';
-  return 'low';
+  return phone === 'weak' ? 'verylow' : phone === 'middle' ? 'low' : 'medium';
 }
 
 export const DEFAULT_SERVER_URL = 'wss://nightfall-server-73fm.onrender.com/ws';
@@ -136,7 +140,7 @@ export function defaultSettings(platform = 'ios', screenPixels = 1_000_000): Nig
     version: 1,
     name: '',
     serverUrl: DEFAULT_SERVER_URL,
-    graphics: applyPreset({ preset, ...PRESET_VALUES[preset], brightness: 0.5, fpsCap: 60, autoQuality: true, showFps: false }, preset),
+    graphics: applyPreset({ preset, byPhone: true, ...PRESET_VALUES[preset], brightness: 0.5, fpsCap: 60, autoQuality: true, showFps: false }, preset),
     controls: {
       lookSensitivity: 1,
       adsSensitivity: 0.6,
@@ -182,7 +186,9 @@ export function sanitizeSettings(raw: unknown, base: NightfallSettings = default
     serverUrl: url,
     graphics: {
       preset: pick(g.preset, [...QUALITY_PRESETS, 'custom'] as QualityPreset[], bg.preset),
-      renderScale: num(g.renderScale, 0.5, 1, bg.renderScale),
+      // Settings from before this flag: High, Ultra and Custom were chosen by somebody; the others were what every phone got.
+      byPhone: bool(g.byPhone, g.preset === undefined ? bg.byPhone : g.preset === 'medium' || g.preset === 'low' || g.preset === 'verylow'),
+      renderScale: num(g.renderScale, 0.3, 1, bg.renderScale),
       shadows: pick(g.shadows, ['off', 'low', 'high'] as ShadowQuality[], bg.shadows),
       textures: pick(g.textures, ['low', 'high'] as TextureQuality[], bg.textures),
       particles: num(g.particles, 0, 1, bg.particles),

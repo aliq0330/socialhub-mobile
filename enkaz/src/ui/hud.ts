@@ -3,10 +3,11 @@ import type * as T from 'three';
 import { MATCH, NAMES, type World } from '../sim/world.ts';
 import type { V3 } from '../sim/math.ts';
 import type { Buttons } from '../play/input.ts';
+import type { Quality } from '../render/shared.ts';
 import { type Lang, type Word, lang, setLang, store, t } from './text.ts';
 
 export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '', to?: HTMLElement): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; to?.append(e); return e; };
-export type Settings = { quality: 'low' | 'medium' | 'high'; sound: boolean; sense: number };
+export type Settings = { quality: Quality; /** 0: by the quality; else the share of the screen's own sharpness. */ sharp: number; sound: boolean; sense: number };
 export type Actions = { play: () => void; skip: () => void; pause: (on: boolean) => void; again: () => void; quit: () => void; change: (s: Partial<Settings> & { lang?: Lang }) => void; tick: () => void };
 type Step = 'swing' | 'let' | 'glide' | 'zip' | 'rip' | 'hurl' | 'heart';
 
@@ -55,7 +56,7 @@ export class Hud {
   settings(inMatch: boolean): void {
     this.on.tick(); this.close(); if (inMatch) this.on.pause(true); const s = (this.sheet = el('div', 'sheet', '', this.root)), c = el('div', 'card', '', s); s.addEventListener('pointerdown', (e) => e.stopPropagation()); el('h2', '', t(inMatch ? 'paused' : 'settings'), c);
     const seg = <V extends string | number>(label: Word, now: V, l: [V, string][], set: (v: V) => void): void => { const o = el('div', 'opt', '', c); el('span', '', t(label), o); const g = el('div', 'seg', '', o); for (const [v, n] of l) { const b = el('button', '', n, g); b.setAttribute('aria-pressed', String(v === now)); b.onclick = () => { for (const x of g.children) x.setAttribute('aria-pressed', String(x === b)); this.on.tick(); set(v); }; } };
-    seg('quality', this.s.quality, [['low', t('low')], ['medium', t('medium')], ['high', t('high')]], (v) => this.on.change({ quality: v })); seg('sound', this.s.sound ? 1 : 0, [[1, t('on')], [0, t('off')]], (v) => this.on.change({ sound: v === 1 })); seg('sense', this.s.sense, [[0.7, '–'], [1, '•'], [1.45, '+']], (v) => this.on.change({ sense: v })); seg('lang', lang(), [['tr', 'Türkçe'], ['en', 'English']], (v) => { setLang(v); store('lang', v); this.relabel(); this.settings(inMatch); });
+    seg('quality', this.s.quality, [['verylow', t('verylow')], ['low', t('low')], ['medium', t('medium')], ['high', t('high')]], (v) => this.on.change({ quality: v })); seg('sharp', this.s.sharp, [[0, t('auto')], [0.35, '%35'], [0.5, '%50'], [0.7, '%70'], [1, '%100']], (v) => this.on.change({ sharp: v })); seg('sound', this.s.sound ? 1 : 0, [[1, t('on')], [0, t('off')]], (v) => this.on.change({ sound: v === 1 })); seg('sense', this.s.sense, [[0.7, '–'], [1, '•'], [1.45, '+']], (v) => this.on.change({ sense: v })); seg('lang', lang(), [['tr', 'Türkçe'], ['en', 'English']], (v) => { setLang(v); store('lang', v); this.relabel(); this.settings(inMatch); });
     const r = el('div', 'row', '', c); const b = el('button', 'go', t(inMatch ? 'resume' : 'back'), r); b.onclick = () => { this.close(); if (inMatch) this.on.pause(false); }; if (inMatch && inApp) el('button', 'plain', t('leave'), r).onclick = leaveApp; if (inMatch) el('button', 'plain', t('quit'), r).onclick = () => { this.close(); this.on.quit(); };
     const a = el('a', 'credit', t('credit'), c) as HTMLAnchorElement; a.href = 'credits.txt'; a.target = '_blank'; a.rel = 'noopener';
   }

@@ -89,7 +89,7 @@ function Preview3D({ weapon }: { weapon: WeaponId }) {
     }
   }, []);
   if (failed) return null;
-  return <GLView style={{ flex: 1 }} onContextCreate={onContextCreate} />;
+  return <GLView style={{ flex: 1 }} onContextCreate={onContextCreate} msaaSamples={2} />;
 }
 
 export function WeaponStats({ id }: { id: WeaponId }) {

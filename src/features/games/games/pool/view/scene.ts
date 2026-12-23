@@ -5,6 +5,7 @@ import { loadModel, loadPicture, meshGeometry } from '../../../kit/stage/assets'
 import { createConfetti } from '../../../kit/stage/confetti';
 import { eyeAt, fitDistance, type Point } from '../../../kit/stage/frame';
 import type { StageScene } from '../../../kit/stage/Stage3D';
+import { joinStill } from '../../../kit/stage/still';
 import { createShadows, disposeScene, lightStudio } from '../../../kit/stage/studio';
 import { WALNUT } from '../../../kit/stage/table';
 import { CUSHIONS, HALF_X, HALF_Z, HEAD_X, POCKETS, R, TURN, isFree, layoutOf, setTable, strike, type Hit, type Layout, type Shot, type Table } from '../engine/physics';
@@ -268,6 +269,8 @@ export async function buildPool(renderer: THREE.WebGLRenderer, quality: { reflec
   scene.add(grip);
   const confetti = createConfetti(['#F2B705', '#1B4FC4', '#D92B2B', '#0E7A46', '#F07818', '#FFFFFF']);
   scene.add(confetti.mesh);
+
+  joinStill(scene, [cue, ghost, goal, grip, ...lines, ...spheres]);
 
   /* ------------------------------------------------ state */
   let layout: Layout = [];

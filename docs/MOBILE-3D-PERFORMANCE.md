@@ -1,5 +1,7 @@
 # Mobile 3D and performance
 
+The games have their own plan for old phones: `docs/GAME-PERFORMANCE.md`.
+
 ## Update 2026-12-22: all venues are real models with baked light (the venue sections of 2026-12-11 and 2026-12-12 below are history)
 
 * **New budget (owner's request of 2026-12-21, RULES.md K.2):** the old "fewer than 3000 parts, 22 meshes" limit went with the box decoration. How the venues are made: `docs/VENUE-SCENES.md`.

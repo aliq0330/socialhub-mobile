@@ -5,16 +5,16 @@
 - **`games/<id>/kit.ts`** (`KitSpec`): own options, music, effects, `is3d`. Texts: `arcade.<id>.options.<key>` and `..._<value>`.
 - **`useMatchKit(spec)`** -> `options`, `audio.play(name)`, `feel(kind)`, `motion` (false with "less movement" or the phone's reduced motion),
   `ms(n)` (animation length at the player's speed), `openSettings`, `sheet`.
-- **Shared settings**: music, effects, vibration, animation speed, hints, ask before a move, large text, less movement; in 3D also quality, frame rate limit, frame rate display.
+- **Shared settings**: music, effects, vibration, animation speed, hints, ask before a move, large text, less movement; in 3D also quality, resolution, frame rate limit, frame rate display.
   They are kept on the phone per game. A setting that means nothing in a game is listed in `without` and not shown; `specs.test.ts` fails when a game shows a setting it does not use.
 - **`usePlayback(log, ...)`**: events of the match are played one after another; a result is not shown before its animation.
 - **`MatchTop`, `Seats`, `TimeRing`, `Pop`**: the top row, the players, the clock, and short calls.
-- **`stage/Stage3D`**: owns the GL context, the frame loop, touches and picture quality. It draws **only while something moves**; `auto` quality lowers the
-  resolution after two slow seconds instead of letting the game stutter. `stage/` also has the light, contact shadows (no shadow maps), camera (`orbit`, `frame`),
+- **`stage/Stage3D`**: owns the GL context, the frame loop, touches and picture quality. It draws **only while something moves**; quality and resolution follow the phone
+  (`docs/GAME-PERFORMANCE.md`): materials, pixels and detail are chosen before the match, small steps while playing. `stage/` also has the light, contact shadows (no shadow maps), camera (`orbit`, `frame`),
   dice and confetti.
 
-**`<Stage3D lively>`** is for a scene of the kit that never stands still (Körebe): every shader is compiled and the phone measured behind the loading screen (`stage/warm.ts`,
-`pictureCost`), no fourfold smoothing, and `lighten()` of the scene leaves out mirrors and beams on a phone that cannot carry them.
+**`<Stage3D lively>`** is for a scene of the kit that never stands still (Körebe): less smoothing. For every scene the shaders are compiled
+and the phone measured behind the loading screen (`stage/warm.ts`, `pictureCost`), and `lighten()` of the scene leaves out mirrors and beams on a phone that cannot carry them.
 
 **Always-moving games** (Racing, NIGHTFALL) own their loop and use `stage/pace.ts` (`tooEarly`: frame limit in whole refreshes; `fitScale`) and
 `stage/frameCost.ts` (`bufferOf`: true drawing size; `pictureCost`: time of a finished picture, only behind a loading screen).

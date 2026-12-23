@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Dimensions, Platform, View } from 'react-native';
 
+import { knownPhoneClass } from '@/core/gl';
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { Button, ListGroup, ListRow, Segmented, Slider, Text, TextField, Toggle } from '@/shared/components';
@@ -74,7 +75,7 @@ export function SettingsPanel({ initial = 'graphics', onEditLayout }: { initial?
   const c = s.controls;
   const gy = c.gyro;
   /** A change to one graphics value makes the preset "custom". */
-  const gfx = (patch: Partial<GraphicsSettings>) => update((x) => ({ ...x, graphics: { ...x.graphics, ...patch, preset: 'custom' } }));
+  const gfx = (patch: Partial<GraphicsSettings>) => update((x) => ({ ...x, graphics: { ...x.graphics, ...patch, preset: 'custom', byPhone: false } }));
   const gfxKeep = (patch: Partial<GraphicsSettings>) => update((x) => ({ ...x, graphics: { ...x.graphics, ...patch } }));
   const ctl = (patch: Partial<NightfallSettings['controls']>) => update((x) => ({ ...x, controls: { ...x.controls, ...patch } }));
   const gyr = (patch: Partial<NightfallSettings['controls']['gyro']>) => update((x) => ({ ...x, controls: { ...x.controls, gyro: { ...x.controls.gyro, ...patch } } }));
@@ -83,7 +84,7 @@ export function SettingsPanel({ initial = 'graphics', onEditLayout }: { initial?
   const mult = (v: number) => t('nightfall.settings.multiplier', { n: formatNumber(Number(v.toFixed(2))) });
   const pct = (v: number) => t('nightfall.stat.percent', { n: Math.round(v * 100) });
   const screen = Dimensions.get('screen');
-  const suggested = devicePreset(Platform.OS, screen.width * screen.height * screen.scale * screen.scale);
+  const suggested = devicePreset(Platform.OS, screen.width * screen.height * screen.scale * screen.scale, knownPhoneClass() ?? 'middle');
 
   const calibrate = () => {
     setCalib('busy');
@@ -115,17 +116,17 @@ export function SettingsPanel({ initial = 'graphics', onEditLayout }: { initial?
                     compact
                     variant={g.preset === p ? 'primary' : 'secondary'}
                     label={t(`nightfall.settings.presets.${p}`)}
-                    onPress={() => (p === 'custom' ? gfxKeep({ preset: 'custom' }) : update((x) => ({ ...x, graphics: applyPreset(x.graphics, p) })))}
+                    onPress={() => (p === 'custom' ? gfxKeep({ preset: 'custom', byPhone: false }) : update((x) => ({ ...x, graphics: { ...applyPreset(x.graphics, p), byPhone: false } })))}
                   />
                 ))}
               </View>
               <Text variant="caption" tone="secondary">{t('nightfall.settings.deviceHint', { preset: t(`nightfall.settings.presets.${suggested}`) })}</Text>
-              <Button compact variant="ghost" label={t('nightfall.settings.useSuggested')} onPress={() => update((x) => ({ ...x, graphics: applyPreset(x.graphics, suggested) }))} />
+              <Button compact variant="ghost" label={t('nightfall.settings.useSuggested')} onPress={() => update((x) => ({ ...x, graphics: { ...applyPreset(x.graphics, suggested), byPhone: true } }))} />
             </View>
           </ListGroup>
           <ListGroup>
             <SliderRow label={t('nightfall.settings.brightness')} value={g.brightness} lo={0} hi={1} step={0.05} text={pct(g.brightness)} onChange={(v) => gfxKeep({ brightness: v })} />
-            <SliderRow label={t('nightfall.settings.renderScale')} value={g.renderScale} lo={0.5} hi={1} step={0.05} text={pct(g.renderScale)} onChange={(v) => gfx({ renderScale: v })} />
+            <SliderRow label={t('nightfall.settings.renderScale')} value={g.renderScale} lo={0.3} hi={1} step={0.05} text={pct(g.renderScale)} onChange={(v) => gfx({ renderScale: v })} />
             <View style={styles.pad}>
               <Text variant="body">{t('nightfall.settings.shadows')}</Text>
               <Segmented

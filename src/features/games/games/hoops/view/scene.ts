@@ -4,7 +4,9 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { loadPicture } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { drawn, skyPicture } from '../../../kit/stage/pictures';
+import { createCrowd, type Seat } from '../../../kit/stage/crowd';
 import type { StageScene } from '../../../kit/stage/Stage3D';
+import { joinStill, swarm } from '../../../kit/stage/still';
 import { createShadows, disposeScene, lightStudio, spotTexture } from '../../../kit/stage/studio';
 import { BALL, GLASS, HAND_Y, RING, RING_Y, launch, placeOf, ringX, step, type Aid, type Bang, type Flight, type Spot, type Throw } from '../engine/physics';
 
@@ -41,7 +43,6 @@ export async function buildHoops(renderer: THREE.WebGLRenderer, quality: { refle
   const [parquet, felt] = await Promise.all([loadPicture(PARQUET, { repeat: 9 }), loadPicture(FELT, { repeat: 14 })]);
   const o = new THREE.Object3D();
   const c = new THREE.Color();
-  const none = new THREE.Matrix4().makeScale(0, 0, 0);
   const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, to: THREE.Object3D = scene): THREE.Mesh => { const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); to.add(mesh); return mesh; };
 
   /* ------------------------------------------------ the court */
@@ -96,7 +97,7 @@ export async function buildHoops(renderer: THREE.WebGLRenderer, quality: { refle
   /* ------------------------------------------------ around it */
   let fans: THREE.InstancedMesh | null = null;
   let heads: THREE.InstancedMesh | null = null;
-  const seats: { x: number; y: number; z: number; s: number; phase: number }[] = [];
+  const seats: Seat[] = [];
   let seed = 11;
   const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const spots: THREE.Mesh[] = [];
@@ -186,6 +187,12 @@ export async function buildHoops(renderer: THREE.WebGLRenderer, quality: { refle
   scene.add(dots);
   const confetti = createConfetti(['#FF5B22', '#FFD23F', '#FFFFFF', '#33C6FF', '#FF3DD0']);
   scene.add(confetti.mesh);
+
+  const crowdOf = fans && heads ? createCrowd(fans, heads, seats, 0.42, 0.62) : null;
+  const sparkle = swarm(sparks, camera);
+  joinStill(hoop, [rim, net]);
+  joinStill(cart, waiting);
+  joinStill(scene, [hoop, cart, hand, ...spots, ...pool.map((g) => g.mesh)]);
 
   /* ------------------------------------------------ play */
   let spot: Spot | null = null;
@@ -332,34 +339,26 @@ export async function buildHoops(renderer: THREE.WebGLRenderer, quality: { refle
       void net;
 
       // Fans.
-      if (fans && heads && (excited > 0 || fresh || style.motion)) {
+      if (crowdOf && (excited > 0 || fresh || style.motion)) {
         if (style.motion) more = true;
         excited = Math.max(0, excited - dt);
         const wild = Math.min(1, excited);
-        for (let i = 0; i < seats.length; i += 1) {
-          const q = seats[i]!;
-          const up = Math.abs(Math.sin(time * (wild > 0 ? 8 : 1.6) + q.phase)) * (0.03 + wild * 0.32) * (style.motion ? 1 : 0);
-          o.position.set(q.x, q.y + 0.42 * q.s + up, q.z); o.rotation.set(0, 0, Math.sin(time * 2 + q.phase) * 0.05); o.scale.setScalar(q.s); o.updateMatrix(); fans.setMatrixAt(i, o.matrix);
-          o.position.y += 0.62 * q.s; o.updateMatrix(); heads.setMatrixAt(i, o.matrix);
-        }
-        fans.instanceMatrix.needsUpdate = true;
-        heads.instanceMatrix.needsUpdate = true;
+        crowdOf.step(dt, time, wild > 0 ? 8 : 1.6, style.motion ? 0.03 + wild * 0.32 : 0, wild > 0);
       }
+      sparkle.begin();
       for (let i = 0; i < MANY; i += 1) {
         const q = trail[i];
         const span = q?.hot ? 0.55 : 0.35;
-        if (!q || q.age > span) { sparks.setMatrixAt(i, none); continue; }
+        if (!q || q.age > span) continue;
         q.age += dt;
         more = true;
         if (q.hot) q.y += dt * 0.5;
         const k = 1 - q.age / span;
-        o.position.set(q.x, q.y, q.z); o.quaternion.copy(camera.quaternion); o.scale.setScalar((q.hot ? 0.42 : 0.2) * Math.max(0.01, k)); o.updateMatrix();
-        sparks.setMatrixAt(i, o.matrix);
-        sparks.setColorAt(i, q.hot ? c.setRGB(1, 0.35 + 0.4 * k, 0.05).multiplyScalar(0.9) : c.set(q.tone).multiplyScalar(0.35 * k));
+        if (q.hot) c.setRGB(1, 0.35 + 0.4 * k, 0.05).multiplyScalar(0.9); else c.set(q.tone).multiplyScalar(0.35 * k);
+        sparkle.add(q.x, q.y, q.z, (q.hot ? 0.42 : 0.2) * Math.max(0.01, k), c.r, c.g, c.b);
       }
       while (trail.length && trail[0]!.age > 0.6) trail.shift();
-      sparks.instanceMatrix.needsUpdate = true;
-      if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
+      sparkle.end();
       more = confetti.step(dt, 7) || more;
 
       // The camera stands behind the thrower and walks over to the next rack.

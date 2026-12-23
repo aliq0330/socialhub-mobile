@@ -51,7 +51,8 @@ export function DominoView({ session, me, playing, offset, act, pending, onLeave
   const base = useRef(250);
   const high = useRef(800);
   const area = useRef({ y: 0, h: 112, foot: 0 });
-  const [live, setLive] = useState(false);
+  /** Which scene is shown: a number, so that a scene made anew (another quality, another board) always gets everything again. */
+  const [live, setLive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
   const [call, setCall] = useState<{ k: string; text: string } | null>(null);
@@ -172,7 +173,7 @@ export function DominoView({ session, me, playing, offset, act, pending, onLeave
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the match ends
   }, [ended, live]);
 
-  const shape = `${String(options.room)}|${String(options.tiles)}|${String(options.table)}|${motion}|${options.quality === 'low'}`;
+  const shape = `${String(options.room)}|${String(options.tiles)}|${String(options.table)}|${motion}`;
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [room, tiles, table] = shape.split('|') as [string, string, string];
     return buildDomino(renderer, quality, { room, tiles, table, motion }, {
@@ -206,7 +207,7 @@ export function DominoView({ session, me, playing, offset, act, pending, onLeave
       stage={(
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.domino.boardLabel')}
-          onReady={(s) => { const c = s as DominoScene; scene.current = c; first.current = true; c.pad(pads.current.top, pads.current.bottom); trayAt(base.current); setLive(false); requestAnimationFrame(() => setLive(true)); }}
+          onReady={(s) => { const c = s as DominoScene; scene.current = c; first.current = true; c.pad(pads.current.top, pads.current.bottom); trayAt(base.current); setLive((n) => n + 1); }}
         />
       )}
       top={(

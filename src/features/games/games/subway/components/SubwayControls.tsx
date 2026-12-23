@@ -1,4 +1,4 @@
-import { useRef, useState, type MutableRefObject } from 'react';
+import { memo, useRef, useState, type MutableRefObject } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 
@@ -88,7 +88,8 @@ interface Props {
 }
 
 /** Steering on the left thumb; jump, flip and the small boost / brake on the right. */
-export function SubwayControls({ held, onJump, onFlip }: Props) {
+/** Drawn again only when its own buttons change: the numbers above it change several times a second. */
+export const SubwayControls = memo(function SubwayControls({ held, onJump, onFlip }: Props) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { width } = useWindowDimensions();
@@ -118,4 +119,4 @@ export function SubwayControls({ held, onJump, onFlip }: Props) {
       </View>
     </View>
   );
-}
+});

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { WebGL2UnsupportedError, glVersionString, hasWebGL2, isWebGL2Unsupported, needsContextCheckWorkaround } from '../webgl2.ts';
+import { WebGL2UnsupportedError, glVersionString, hasWebGL2, isWebGL2Unsupported, needsContextCheckWorkaround, sendOnlyTheChange } from '../webgl2.ts';
 
 class WebGLRenderingContext {}
 class WebGL2RenderingContext {}
@@ -55,5 +55,28 @@ describe('WebGL 2 check before three.js', () => {
     assert.equal(isWebGL2Unsupported(new Error('THREE.WebGLRenderer: WebGL 1 is not supported since r163.')), true);
     assert.equal(isWebGL2Unsupported(new Error('other')), false);
     assert.equal(isWebGL2Unsupported('WebGL 1 is not supported'), false);
+  });
+});
+
+describe('sending only a part of an array (expo-gl leaves out where the part begins and how long it is)', () => {
+  const phone = () => {
+    const got: [number, number[] | null][] = [];
+    // As expo-gl does it: everything that is handed over, at the given place.
+    const gl = { bufferSubData: (_t: number, at: number, data: Float32Array | null) => { got.push([at, data && [...data]]); } };
+    return { gl: gl as { bufferSubData(t: number, at: number, d: Float32Array | null, from?: number, n?: number): void }, got };
+  };
+  it('hands over just the part three.js asked for', () => {
+    const { gl, got } = phone();
+    sendOnlyTheChange(gl);
+    sendOnlyTheChange(gl);
+    const all = Float32Array.from([1, 2, 3, 4, 5]);
+    gl.bufferSubData(0, 8, all, 2, 2);
+    gl.bufferSubData(0, 12, all, 3);
+    gl.bufferSubData(0, 0, all);
+    gl.bufferSubData(0, 0, null);
+    assert.deepEqual(got, [[8, [3, 4]], [12, [4, 5]], [0, [1, 2, 3, 4, 5]], [0, null]]);
+  });
+  it('leaves alone what it cannot change', () => {
+    assert.doesNotThrow(() => { sendOnlyTheChange({}); sendOnlyTheChange(Object.freeze({ bufferSubData() {} })); });
   });
 });

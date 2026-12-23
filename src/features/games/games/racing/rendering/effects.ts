@@ -196,8 +196,7 @@ function makeSkids(max: number, look: TrackLook): SkidMarks {
       pos.set([prev.x + nx, prev.y + lift, prev.z + nz, prev.x - nx, prev.y + lift, prev.z - nz, x + nx, y + lift, z + nz, x - nx, y + lift, z - nz], o);
       const a = Math.min(0.75, 0.25 + strength * 0.5);
       alpha.set([a, a, a, a], q * 4);
-      pa.clearUpdateRanges();
-      aa.clearUpdateRanges();
+      // Several wheels leave a mark in one picture: three.js clears the list once everything in it was sent.
       pa.addUpdateRange(o, 12);
       aa.addUpdateRange(q * 4, 4);
       pa.needsUpdate = aa.needsUpdate = true;

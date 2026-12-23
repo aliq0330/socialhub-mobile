@@ -34,12 +34,15 @@ export function lightStudio(renderer: THREE.WebGLRenderer, scene: THREE.Scene, m
       env = null; // the lights below are enough
     }
   }
-  scene.add(new THREE.HemisphereLight(mood.sky, mood.ground, env ? 0.45 : 1.6));
+  const all = new THREE.HemisphereLight(mood.sky, mood.ground, env ? 0.45 : 1.6);
+  scene.add(all);
   const key = new THREE.DirectionalLight(mood.key, mood.keyPower ?? 2.4);
   key.position.set(-2.5, 6, 3.2);
   const rim = new THREE.DirectionalLight(mood.rim, 1.1);
   rim.position.set(3.5, 3, -4);
   scene.add(key, rim);
+  // The room's light is taken away (`plainScene`): the sky makes up for it, from below too.
+  scene.userData.withoutRoom = () => { all.intensity = 2.5; all.groundColor.lerp(all.color, 0.35); key.intensity *= 0.9; };
   return () => env?.dispose();
 }
 

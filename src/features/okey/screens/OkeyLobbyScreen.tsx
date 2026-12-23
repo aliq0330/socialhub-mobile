@@ -7,7 +7,7 @@ import { formatNumber, useT } from '@/core/i18n';
 import { GameLookHeader } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
 import { useCurrentUserId, useMyProfile } from '@/features/account/public';
-import { ShopEntry } from '@/features/games';
+import { PictureRow, ShopEntry } from '@/features/games';
 import { Badge, Button, Card, Chip, EmptyState, IconButton, ListGroup, ListRow, LookBanner, Notice, Screen, SectionHeader, Segmented, Sheet, StatCell, Text, TextField } from '@/shared/components';
 
 import { supabase } from '@/services/supabase/client';
@@ -169,6 +169,7 @@ export function OkeyLobbyScreen() {
 
       <ListGroup>
         <ShopEntry gameId="okey" bare />
+        <PictureRow gameId="okey" />
         <ListRow icon="people" title={t('okey.section.tables')} subtitle={online ? t('okey.tables.withSpace', { count: openTables }) : t('okey.tables.offline')} onPress={() => setSheet('tables')} />
         <ListRow icon="lock" title={t('okey.join.title')} onPress={() => setSheet('join')} />
         <ListRow icon="smile" title={t('okey.section.rules')} onPress={() => setSheet('rules')} />

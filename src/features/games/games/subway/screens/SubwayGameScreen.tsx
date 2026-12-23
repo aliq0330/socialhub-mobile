@@ -9,6 +9,7 @@ import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
+import { PictureRow } from '../../../kit/PictureSheet';
 import { ShopEntry } from '../../../shop/ShopEntry';
 import { Button, Icon, ListGroup, ListRow, NavBar, Segmented, Sheet, StatCell, Text } from '@/shared/components';
 
@@ -148,7 +149,9 @@ export function SubwayGameScreen() {
   const seconds = (value: number) => formatNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 
   const playing = frame.mode === 'play';
-  useKeyboardControls(held, () => game.current?.jump(), () => game.current?.flip(), playing && !paused);
+  const jump = useCallback(() => game.current?.jump(), []);
+  const flip = useCallback(() => game.current?.flip(), []);
+  useKeyboardControls(held, jump, flip, playing && !paused);
   const home = frame.mode === 'home' && status === 'ready';
 
   return (
@@ -197,7 +200,7 @@ export function SubwayGameScreen() {
 
       {playing && !paused ? (
         <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
-          <SubwayControls held={held} onJump={() => game.current?.jump()} onFlip={() => game.current?.flip()} />
+          <SubwayControls held={held} onJump={jump} onFlip={flip} />
         </View>
       ) : null}
 
@@ -261,6 +264,7 @@ export function SubwayGameScreen() {
             <ListGroup>
               <ShopEntry gameId="subway" bare />
               <ListRow icon="chevron-right" title={t('games.solo.subway.home.controls')} subtitle={t('games.solo.subway.home.controlsShort')} onPress={() => setShowHow(true)} />
+              <PictureRow gameId="subway" />
               <ListRow icon="people" title={t('games.subway.solo.race')} onPress={() => router.push(ROUTES.gameNew('subway'))} />
             </ListGroup>
             {homeMode === 'run' ? null : <Text variant="caption" tone="muted">{homeMode === 'watch' ? t('games.solo.subway.home.modeWatchHint') : t('games.solo.subway.home.modeKnotHint')}</Text>}

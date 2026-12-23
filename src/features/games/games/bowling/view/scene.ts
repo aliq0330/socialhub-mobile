@@ -4,6 +4,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { createConfetti } from '../../../kit/stage/confetti';
 import { drawn, skyPicture } from '../../../kit/stage/pictures';
 import type { StageScene } from '../../../kit/stage/Stage3D';
+import { joinStill, swarm } from '../../../kit/stage/still';
 import { createShadows, disposeScene, lightStudio, spotTexture } from '../../../kit/stage/studio';
 import { ALL, BALL, LANE, PIN, SPOTS, STEP, X_MAX, count, launch, resultOf, slopeOf, step, type Bang, type Oil, type Result, type Roll, type Throw } from '../engine/physics';
 import { BALLS, HALLS, PINS } from '../skins';
@@ -40,7 +41,7 @@ const OUTLINE: readonly (readonly [number, number])[] = [[0, 0.0258], [0.004, 0.
 const smooth = (x: number): number => { const t = Math.min(1, Math.max(0, x)); return t * t * (3 - 2 * t); };
 
 interface PinState { x: number; y: number; z: number; q: THREE.Quaternion; shown: boolean }
-interface Lane { x: number; roll: Roll | null; mask: number; next: number; clock: number; heard: number; told: boolean; machine: number; pins: PinState[]; up: boolean[]; ball: THREE.Mesh; ghost: THREE.Mesh | null; fresh: boolean; late: number }
+interface Lane { /** Something of it moved: write it again. */ stale: boolean; x: number; roll: Roll | null; mask: number; next: number; clock: number; heard: number; told: boolean; machine: number; pins: PinState[]; up: boolean[]; ball: THREE.Mesh; ghost: THREE.Mesh | null; fresh: boolean; late: number }
 
 export async function buildBowling(renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }, style: BowlingStyle, on: Hooks): Promise<BowlingScene> {
   const hall = HALLS[style.hall] ?? HALLS.neon!;
@@ -199,7 +200,7 @@ export async function buildBowling(renderer: THREE.WebGLRenderer, quality: { ref
     const ghost = rich ? add(ballShape, paint, x, BALL, 0, mirror) : null;
     if (ghost) ghost.visible = false;
     if (i === 0) ball.name = 'my-ball';
-    return { x, roll: null, mask: ALL, next: ALL, clock: 0, heard: 0, told: true, machine: 0, up: [], fresh: false, late: 0, ball, ghost, pins: SPOTS.map(([px, pz]) => ({ x: px, y: PIN.middle, z: pz, q: new THREE.Quaternion(), shown: true })) };
+    return { stale: true, x, roll: null, mask: ALL, next: ALL, clock: 0, heard: 0, told: true, machine: 0, up: [], fresh: false, late: 0, ball, ghost, pins: SPOTS.map(([px, pz]) => ({ x: px, y: PIN.middle, z: pz, q: new THREE.Quaternion(), shown: true })) };
   });
   // The arm that clears the deck.
   const armPaint = new THREE.MeshStandardMaterial({ color: '#E8ECF4', roughness: 0.35, metalness: 0.4, envMapIntensity: 1 });
@@ -214,7 +215,6 @@ export async function buildBowling(renderer: THREE.WebGLRenderer, quality: { ref
   const tint = new THREE.Color();
   const sparks = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: lamp, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), MANY);
   sparks.frustumCulled = false; sparks.renderOrder = 6;
-  for (let i = 0; i < MANY; i += 1) { sparks.setMatrixAt(i, none); sparks.setColorAt(i, tint.set('#FFFFFF')); }
   scene.add(sparks);
   const glints: { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; size: number; tone: string }[] = [];
   const wave = add(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: hall.neon, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), 0, 0.02, HEAD - 0.3);
@@ -227,6 +227,10 @@ export async function buildBowling(renderer: THREE.WebGLRenderer, quality: { ref
   scene.add(line);
   const halo = add(new THREE.RingGeometry(BALL * 1.35, BALL * 1.62, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: hall.neon, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }), 0, 0.02, 0.25);
   halo.renderOrder = 5; halo.visible = false;
+
+  const sparkle = swarm(sparks, camera);
+  joinStill(mirror, [strip, strip2, ...lanes.map((l) => l.ghost)]);
+  joinStill(scene, [strip, strip2, mirror, wave, halo, ...arms, ...lanes.map((l) => l.ball)]);
 
   /* ------------------------------------------------ play */
   let dirty = true;
@@ -248,7 +252,7 @@ export async function buildBowling(renderer: THREE.WebGLRenderer, quality: { ref
   const up = new THREE.Vector3(0, 1, 0);
   const lift = new THREE.Vector3(0, 0, 0);
 
-  const reset = (l: Lane, mask: number) => { l.mask = mask; l.pins.forEach((p, i) => { p.x = SPOTS[i]![0]; p.y = PIN.middle; p.z = SPOTS[i]![1]; p.q.identity(); p.shown = (mask & (1 << i)) !== 0; }); };
+  const reset = (l: Lane, mask: number) => { l.stale = true; l.mask = mask; l.pins.forEach((p, i) => { p.x = SPOTS[i]![0]; p.y = PIN.middle; p.z = SPOTS[i]![1]; p.q.identity(); p.shown = (mask & (1 << i)) !== 0; }); };
   const glint = (x: number, y: number, z: number, n: number, tone: string, force: number) => { if (!style.motion) return; for (let i = 0; i < n; i += 1) { if (glints.length >= MANY) glints.shift(); glints.push({ x, y, z, vx: (Math.random() - 0.5) * force, vy: Math.random() * force * 0.7, vz: (Math.random() - 0.2) * force, age: 0, life: 0.3 + Math.random() * 0.35, size: 0.05 + Math.random() * 0.09, tone }); } };
   const read = (): Throw | null => (trace ? readSwipe(trace, place, style.bend ? null : turnBy) : null);
 
@@ -297,6 +301,7 @@ export async function buildBowling(renderer: THREE.WebGLRenderer, quality: { ref
       lanes.forEach((l, i) => {
         const my = i === 0;
         const r = l.roll;
+        if (r || l.machine > 0) l.stale = true;
         if (r) {
           more = true;
           // The moment the ball meets the pins is worth a second look.
@@ -371,7 +376,7 @@ export async function buildBowling(renderer: THREE.WebGLRenderer, quality: { ref
       }
 
       lanes.forEach((l, i) => {
-        l.pins.forEach((p, k) => {
+        if (l.stale) l.pins.forEach((p, k) => {
           const n = i * 10 + k;
           if (!p.shown) { pinMesh.setMatrixAt(n, none); shadows.hide(i * 11 + k); return; }
           o.position.set(l.x + p.x, p.y, far(p.z)); o.quaternion.copy(p.q); o.scale.setScalar(1); o.updateMatrix(); pinMesh.setMatrixAt(n, o.matrix);
@@ -380,7 +385,7 @@ export async function buildBowling(renderer: THREE.WebGLRenderer, quality: { ref
         const b = l.ball;
         if (b.visible && b.position.y > 0.05) shadows.set(i * 11 + 10, b.position.x, 0.008, b.position.z, BALL * 1.5); else shadows.hide(i * 11 + 10);
       });
-      pinMesh.instanceMatrix.needsUpdate = true;
+      if (lanes.some((l) => l.stale)) { pinMesh.instanceMatrix.needsUpdate = true; for (const l of lanes) l.stale = false; }
 
       // Lights: a wave over the lane and glowing splinters.
       if (pulse > 0) {
@@ -392,18 +397,18 @@ export async function buildBowling(renderer: THREE.WebGLRenderer, quality: { ref
         if (pulse === 0) { strip.color.set(hall.neon); strip2.color.set(hall.neon2); }
       }
       if (wave.visible) { more = true; const s = wave.scale.x + dt * 3.4; wave.scale.setScalar(s); (wave.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.9 - s / 3); if (s > 3) wave.visible = false; }
+      sparkle.begin();
       for (let i = 0; i < MANY; i += 1) {
         const g = glints[i];
-        if (!g || g.age > g.life) { sparks.setMatrixAt(i, none); continue; }
+        if (!g || g.age > g.life) continue;
         more = true;
         g.age += dt; g.vy -= 5 * dt; g.x += g.vx * dt; g.y = Math.max(0.02, g.y + g.vy * dt); g.z += g.vz * dt;
         const k = Math.max(0, 1 - g.age / g.life);
-        o.position.set(g.x, g.y, g.z); o.quaternion.copy(camera.quaternion); o.scale.setScalar(Math.max(0.001, g.size * k * 1.8)); o.updateMatrix();
-        sparks.setMatrixAt(i, o.matrix); sparks.setColorAt(i, tint.set(g.tone).multiplyScalar(1.6 * k));
+        tint.set(g.tone).multiplyScalar(1.6 * k);
+        sparkle.add(g.x, g.y, g.z, g.size * k * 1.8, tint.r, tint.g, tint.b);
       }
       while (glints.length && glints[0]!.age > glints[0]!.life) glints.shift();
-      sparks.instanceMatrix.needsUpdate = true;
-      if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
+      sparkle.end();
       more = confetti.step(dt, 5) || more;
 
       // The camera stands behind the line, runs after the ball and waits in front of the pins.

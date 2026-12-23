@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { COMMON_DEFAULTS, defaultsOf, frameGap, nextScale, readOptions, speedFactor, startScale, surfaceOf, type GameOption } from '../options.ts';
+import { COMMON_DEFAULTS, defaultsOf, frameGap, readOptions, speedFactor, surfaceOf, type GameOption } from '../options.ts';
 
 const OWN: GameOption[] = [{ key: 'board', kind: 'choice', options: ['oak', 'night'], default: 'oak' }, { key: 'trails', kind: 'toggle', default: true }];
 
@@ -12,12 +12,10 @@ describe('game options', () => {
     assert.equal(readOptions({ music: 0, board: 'night' }, OWN).music, 0);
     assert.equal(readOptions({ music: 0, board: 'night' }, OWN).board, 'night');
   });
-  it('steps the picture down only when the phone cannot keep up, and never under half', () => {
-    assert.equal(nextScale(1, 58, 60), null);
-    assert.equal(nextScale(1, 35, 60), 0.85);
-    let s = startScale('auto');
-    for (let i = 0; i < 9; i += 1) s = nextScale(s, 10, 60) ?? s;
-    assert.equal(s, 0.5);
+  it('keeps the player\'s resolution and turns an unknown one back to automatic', () => {
+    assert.equal(readOptions({ resolution: '50', quality: 'verylow' }, OWN).resolution, '50');
+    assert.equal(readOptions({ resolution: '50', quality: 'verylow' }, OWN).quality, 'verylow');
+    assert.equal(readOptions({ resolution: '12' }, OWN).resolution, 'auto');
     assert.ok(speedFactor('fast') < speedFactor(COMMON_DEFAULTS.speed) && frameGap('max') === 0);
   });
   it('works out the surface of a turned phone and of a softer picture', () => {

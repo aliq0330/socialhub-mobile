@@ -94,11 +94,15 @@ export async function lightRoom(renderer: THREE.WebGLRenderer, scene: THREE.Scen
   back.frustumCulled = false;
   back.renderOrder = -1000;
   scene.add(back);
-  scene.add(new THREE.HemisphereLight('#FFFFFF', '#5A4A3C', env ? 0.1 : 1.4));
+  const all = new THREE.HemisphereLight('#FFFFFF', '#5A4A3C', env ? 0.1 : 1.4);
+  scene.add(all);
   // The lamp hangs behind the table, a little to the left: tops shine towards the player and every edge shows.
   const lamps = new THREE.Group();
   const key = new THREE.DirectionalLight(look.key, look.keyPower * (env ? 1 : 1.4));
   key.position.set(-3.2, 6, -3.4);
+  // The room's light is taken away later (`plainScene`): sky and lamp make up for it.
+  // With a lamp at the player's shoulder (white cards) less of it, or the print turns pale.
+  scene.userData.withoutRoom = () => { all.intensity = o.front ? 1.25 : 2.2; key.intensity = look.keyPower * (o.front ? 0.8 : 1.15); };
   const rim = new THREE.DirectionalLight(look.rim, 0.75);
   rim.position.set(3.2, 4, 4.5);
   lamps.add(key, rim);

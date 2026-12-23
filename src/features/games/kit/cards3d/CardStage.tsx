@@ -66,7 +66,7 @@ export function CardStage({ ref, options, style, view, motion, time, label, fram
 
   const acts = useRef({ onTap, onTable, onCarry, onDrop, onLand, geo });
   acts.current = { onTap, onTable, onCarry, onDrop, onLand, geo };
-  const shape = `${style.room}|${style.table}|${style.face}|${style.back}|${motion}|${options.quality === 'low'}`;
+  const shape = `${style.room}|${style.table}|${style.face}|${style.back}|${motion}`;
   const build = useCallback((renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [room, table, face, back] = shape.split('|') as [string, string, string, string];
     return createCardTable(renderer, quality, { room, table, face, back, motion, most, radius }, {

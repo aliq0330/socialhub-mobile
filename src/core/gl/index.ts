@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { markBoot } from '@/core/diagnostics';
 import { translate } from '@/core/i18n';
 
-import { WebGL2UnsupportedError, glVersionString, hasWebGL2, needsContextCheckWorkaround, type GlLike } from './webgl2';
+import { WebGL2UnsupportedError, glVersionString, hasWebGL2, needsContextCheckWorkaround, sendOnlyTheChange, type GlLike } from './webgl2';
 
 export { WebGL2UnsupportedError, glVersionString, hasWebGL2, isWebGL2Unsupported, needsContextCheckWorkaround, type GlLike } from './webgl2';
 
@@ -43,6 +43,7 @@ export async function isWebGL2KnownUnsupported(): Promise<boolean> {
  * `assertWebGL2(gl)` first: a context that really is WebGL 1 is never let through.
  */
 export function withWebGL2Context<T>(gl: GlLike, create: () => T): T {
+  sendOnlyTheChange(gl);
   if (process.env.EXPO_PUBLIC_STORE_PICTURES === '1') return watched(made(gl, create));
   return made(gl, create);
 }
@@ -100,3 +101,6 @@ function made<T>(gl: GlLike, create: () => T): T {
     if (patched) delete (saved as unknown as Record<symbol, unknown>)[Symbol.hasInstance];
   }
 }
+
+export { PIXEL_BUDGET, classBelow, classOfChip, shareFor, type PhoneClass } from './phone';
+export { knownPhoneClass, phoneClass, phoneWasSlow } from './phoneMemory';

@@ -127,7 +127,8 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
         if (!rig || !s) return;
         rig.root.position.set(s.x, s.y ?? 0, s.z);
         rig.root.rotation.y = s.r;
-        m.thin?.show(!near);
+        // on an old phone only one's own figure is whole when the camera comes close
+        m.thin?.show(!near || (quality.detail < 1 && i !== mine));
         const frozen = s.as === 'ice';
         if (frozen) {
           m.ice.position.set(s.x, 0, s.z); m.ice.rotation.y = s.r;

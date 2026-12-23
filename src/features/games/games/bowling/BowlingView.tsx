@@ -62,7 +62,8 @@ export function BowlingView({ session, me, playing, offset, act, onLeave, connec
 
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<BowlingScene | null>(null);
-  const [live, setLive] = useState(false);
+  /** Which scene is shown: a number, so that a scene made anew (another quality, another board) always gets everything again. */
+  const [live, setLive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [power, setPower] = useState<number | null>(null);
   const [spin, setSpin] = useState(0);
@@ -178,10 +179,10 @@ export function BowlingView({ session, me, playing, offset, act, onLeave, connec
   const on = useRef({ bowl, ended, audio, feel });
   on.current = { bowl, ended, audio, feel };
   const colorsKey = order.map((p) => SHOES[v.players.indexOf(p)]).join(',');
-  const shape = [options.hall, options.ball, options.pins, options.spin, options.guide, options.follow, options.slow, motion, options.quality === 'low', v.oil, v.rails, colorsKey].map(String).join('|');
+  const shape = [options.hall, options.ball, options.pins, options.spin, options.guide, options.follow, options.slow, motion, v.oil, v.rails, colorsKey].map(String).join('|');
   const lastClack = useRef(0);
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
-    const [hall, ball, pins, turn, guide, follow, slow, , , oil, rails, tones] = shape.split('|') as string[];
+    const [hall, ball, pins, turn, guide, follow, slow, , oil, rails, tones] = shape.split('|') as string[];
     return buildBowling(renderer, quality, { hall: hall!, ball: ball!, pins: pins!, bend: turn === 'swipe', guide: guide === 'true', follow: follow === 'true', slow: slow === 'true', motion, colors: tones!.split(','), oil: oil as Match['oil'], rails: rails === 'true' }, {
       bang: (b: Bang, own) => {
         const { audio: a, feel: f } = on.current;
@@ -239,7 +240,7 @@ export function BowlingView({ session, me, playing, offset, act, onLeave, connec
       <View style={styles.stage}>
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.bowling.sceneLabel', { count: count(deckNow) })}
-          onReady={(s) => { const b = s as BowlingScene; scene.current = b; moving.current.clear(); order.forEach((p, i) => b.deck(i, i === 0 && !watching ? mine.current.deck : v.deck[p]!)); setLive(false); requestAnimationFrame(() => setLive(true)); }}
+          onReady={(s) => { const b = s as BowlingScene; scene.current = b; moving.current.clear(); order.forEach((p, i) => b.deck(i, i === 0 && !watching ? mine.current.deck : v.deck[p]!)); setLive((n) => n + 1); }}
         />
         {!showCard ? (
           <View style={styles.deck} pointerEvents="none" accessible accessibilityLabel={t('arcade.bowling.standing', { count: count(deckNow) })}>
