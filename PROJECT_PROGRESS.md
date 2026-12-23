@@ -1641,6 +1641,12 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama (çalıştırıldı):** `tsc` temiz; `main` (dünya haritası) alındıktan sonra `npm test` **2401/2401**; `i18n:check` 63/63; `check-migrations` geçti; yerel Postgres 16'da mağaza **109/109**, fırsatlar **43/43**, hakemle 2, 4 ve 6 kişilik tam maçlar **51/51**; masaüstü Chromium'da 320, 390 ve 1024 genişlikte oynandı, bilgisayara karşı bir maç sonuna kadar gitti. Dolu tahta 88 bin üçgen, 56 çizim. ESLint: uygulama kodunda 0 hata (`enkaz/` altındaki 4 hata bu ortamda o oyunun paketleri kurulu olmadığı içindir).
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, dokunma hissi), gerçek insanlarla canlı maç, sesler kulakla dinlenmedi.
 
+## 10dy. Soru: çok kullanıcıda en büyük maliyet ne olur? (2026-12-23, dal `claude/sharp-volta-h26tyl`, yalnız belge; kod değişmedi)
+- **Bulgu (belgeden):** Supabase Realtime, Broadcast'te gönderilen 1 + her alıcı için 1 mesaj sayar (`guides/platform/manage-your-usage/realtime-messages`, 2026-12-23). `docs/SCALING-ARCHITECTURE.md` ve `docs/PHASE-7-GAMES.md`'deki "dağıtımların sayılıp sayılmadığı belirsiz" notu **yerine geçildi**. Free 2 milyon, Pro 5 milyon dahil, sonrası milyon başına 2,50 $.
+- **Hesap (ölçüm değil; kod hızları: 12,5 Hz, 25 kişi üstünde yavaşlar, durunca 1 Hz; yarısı hareketli):** 10 kişilik oda ≈ 2,4 milyon mesaj/saat (≈ 6 $), 25 kişilik ≈ 15 milyon (≈ 38 $), 50 kişilik ≈ 40 milyon (≈ 101 $). Ücretsiz kota 10 kişilik odada ≈ 49 dakikada biter. 3D mekânın çizimi telefonda yapılır, sunucu maliyeti yoktur.
+- **Karşılaştırma (hesap):** Cloudflare Durable Objects (gelen mesaj 20:1, giden ücretsiz) aynı 10 kişilik oda ≈ 0,01 $/saat (+ aylık 5 $ taban).
+- **Açık (sahibin kararı bekliyor):** (1) durunca gönderimi 1 sn'den seyrekleştir, hareket hızını düşür; (2) varsayılan oda kapasitelerini küçült (konser, park, stadyum, festival 40–50); (3) hareketi Durable Objects'e taşı. Hiçbiri yapılmadı. Supabase kullanım panosu okunmadı.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-23 (yetmiş ikinci kayıt)
 - **Görev:** Şehrin Sahibi (bölüm 10dx).
