@@ -3,3 +3,7 @@ export * as homeEdit from './engine/edit.ts';
 export { normalizeDoc } from './engine/normalize.ts';
 export { elevation, type HomeDoc } from './engine/types.ts';
 export { walkOf, type HomeSeat, type HomeWalk } from './engine/walk.ts';
+/** The home seen from far away, for the world map. */
+export { miniFrame, miniOf, readMini, type Mini } from './engine/mini.ts';
+/** The ready-made plans. */
+export { TEMPLATES } from './engine/templates/index.ts';

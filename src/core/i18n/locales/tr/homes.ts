@@ -17,6 +17,16 @@ export default {
     rate: 'Çok hızlısın, birazdan tekrar dene.',
     missing: 'Evler sunucuda henüz açılmadı.',
   },
+  knock: {
+    at: '{{name}} kapında',
+    note: 'Açarsan iki saat boyunca girebilir.',
+    more_one: 'Bir kişi daha bekliyor.',
+    more_other: '{{count}} kişi daha bekliyor.',
+    open: 'Kapıyı aç',
+    notNow: 'Şimdi değil',
+    allow: 'Kapım çalınabilsin',
+    allowNote: 'Evine giremeyen biri kapını çalabilir, sen karar verirsin.',
+  },
   measure: {
     m: '{{n}} m',
     cm: '{{n}} cm',

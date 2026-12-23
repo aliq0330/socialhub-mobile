@@ -37,8 +37,8 @@ export interface MapSurfaceProps {
   onTap(sign: Sign | null, ground: { x: number; z: number } | null): void;
   onReady?(): void;
   onFail(reason: string): void;
-  /** Called with the renderer before every picture, for what else stands on the map. */
-  dress?(map: MapRenderer): void;
+  /** Called with the renderer before every picture, for what else stands on the map; true = something has changed. */
+  dress?(map: MapRenderer): boolean;
 }
 
 const createStyles = (t: Theme) => ({
@@ -144,14 +144,14 @@ export function MapSurface(props: MapSurfaceProps) {
           world.setPeople(p.people);
           const time = new Date();
           world.setHour(time.getHours() + time.getMinutes() / 60);
-          p.dress?.(world);
+          const dressed = p.dress?.(world) ?? false;
           const moving = p.camera.step(dt) || touching.current;
           if (moving) world.wake();
           const ambient = world.animate(dt);
           const news = [p.signs, p.filter, p.selected, p.mark, p.people, p.top, p.width, p.height];
           const changed = turned || news.some((v, i) => v !== seen[i]);
           seen = news;
-          if (!(moving || changed || fading || building || !shown || (ambient && now - drawnAt >= AMBIENT_MS))) return;
+          if (!(moving || changed || dressed || fading || building || !shown || (ambient && now - drawnAt >= AMBIENT_MS))) return;
           drawnAt = now;
           world.render(p.camera, w, h);
           (gl as { endFrameEXP?: () => void }).endFrameEXP?.();

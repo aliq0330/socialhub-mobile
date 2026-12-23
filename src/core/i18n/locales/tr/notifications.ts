@@ -56,6 +56,22 @@ export default {
       body: '{{sender_name}} sizi {{venue_name}} mekanına davet etti.',
       title: 'Mekan daveti',
     },
+    home_knock: {
+      title: 'Kapın çalıyor',
+      body: '{{sender_name}} evinin kapısında',
+    },
+    home_door_open: {
+      title: 'Kapı açıldı',
+      body: '{{friend_name}} seni evine aldı, iki saat boyunca girebilirsin',
+    },
+    land_expiring: {
+      title: 'Arsan boşalmak üzere',
+      body: 'Uzun süredir uğramadın. {{days}} gün içinde gelmezsen arsan başkasına açılır, evin sende kalır',
+    },
+    land_freed: {
+      title: 'Arsan boşaldı',
+      body: 'Evin duruyor. Döndüğünde taşınma ücreti ödemeden yeni bir arsa seçebilirsin',
+    },
     level_up: {
       title: 'Yeni seviye',
       body: '{{level}}. seviyeye ulaştın',

@@ -9,7 +9,7 @@ DB = sys.argv[1] if len(sys.argv) > 1 else "gs"
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
 NEW, DOWN = "20270104000000_game_stores.sql", "20270104000000_game_stores.down.sql"
 # later games, each with its own migration of the same kind: file and its games
-LATER = [("20270106000000_games_wave7", ["bowling", "colorstorm", "forbidden"]), ("20270109000000_games_wave8", ["starship"]), ("20270110000000_games_wave9", ["estate"])]
+LATER = [("20270106000000_games_wave7", ["bowling", "colorstorm", "forbidden"]), ("20270109000000_games_wave8", ["starship"]), ("20270111000000_games_wave9", ["estate"])]
 ADDED = [g for _, games in LATER for g in games]
 JUDGED = ("chess backgammon ludo hockey headball hoops pool golf korebe battleship categories sketch vampire pisti batak trivia memory "
           "word_chain subway racing").split() + ADDED

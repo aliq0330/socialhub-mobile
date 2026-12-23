@@ -17,6 +17,16 @@ export default {
     rate: 'That was too fast. Try again in a moment.',
     missing: 'Homes are not switched on at the server yet.',
   },
+  knock: {
+    at: '{{name}} is at your door',
+    note: 'If you open, they can come in for two hours.',
+    more_one: 'One more person is waiting.',
+    more_other: '{{count}} more people are waiting.',
+    open: 'Open the door',
+    notNow: 'Not now',
+    allow: 'People may knock',
+    allowNote: 'Someone your home is not open to can knock, and you decide.',
+  },
   measure: {
     m: '{{n}} m',
     cm: '{{n}} cm',

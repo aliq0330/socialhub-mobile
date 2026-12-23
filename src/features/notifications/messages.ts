@@ -25,6 +25,10 @@ export const NOTIFICATION_PARAMS = {
   mention_received: ['sender_name', 'room_name'],
   game_invite: ['sender_name', 'room_name'],
   gift_received: ['sender_name'],
+  home_knock: ['sender_name'],
+  home_door_open: ['friend_name'],
+  land_expiring: ['days'],
+  land_freed: [],
   level_up: ['level'],
   followed_tag_post: ['sender_name', 'tag'],
 } as const satisfies Record<string, readonly string[]>;

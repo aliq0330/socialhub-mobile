@@ -260,6 +260,7 @@ export default {
     more: 'Show more',
   },
   wallet: {
+    land: { plot: 'Plot on the map', house: 'House look on the map' },
     set: '{{game}}: collection set',
     title: 'Wallet',
     balance: 'Balance',

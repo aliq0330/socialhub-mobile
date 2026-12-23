@@ -1,7 +1,7 @@
 -- Şehrin Sahibi (City Tycoon): the game, its store, missions and achievements (docs/ESTATE.md, docs/GAME-STORE.md).
 -- Data only: no table, no function and no grant changes; prices, rules and rewards stay on the server. Every item is a look and changes no
 -- result of a game. The store rows are generated from src/features/games/shop/catalog.ts (its test keeps the two equal). Safe to run twice.
--- Rollback: supabase/rollback/20270110000000_games_wave9.down.sql.
+-- Rollback: supabase/rollback/20270111000000_games_wave9.down.sql.
 
 insert into public.games (id, category, version, min_players, max_players, supports_teams, supports_spectators, estimated_minutes, icon, sort_order, manifest) values
   ('estate', 'strategy', '1.0.0', 2, 6, false, true, 25, 'business-outline', 250,

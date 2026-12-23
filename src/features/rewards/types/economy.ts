@@ -209,6 +209,8 @@ export interface LedgerEntry {
   itemId?: string;
   /** A purchase of a whole set: its game. */
   setOf?: string;
+  /** A plot on the world map, or a house for it. */
+  land?: 'plot' | 'house';
   giftId?: string;
   toName?: string;
   achievementId?: string;

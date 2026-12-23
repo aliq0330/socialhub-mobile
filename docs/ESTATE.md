@@ -36,7 +36,7 @@ python3 tools/games/estate/board.py             # -> assets/games/estate/board.p
 A fully built board is 88,000 triangles in 56 draw calls (measured in desktop Chromium); only what stands is drawn.
 
 ## Store
-Figures, boards, seas, dice, tables and trails (23 goods), 3 victory shows, 3 titles, 3 badges, 9 missions, 10 achievements: `docs/GAME-STORE.md`, migration `20270110000000_games_wave9.sql`.
+Figures, boards, seas, dice, tables and trails (23 goods), 3 victory shows, 3 titles, 3 badges, 9 missions, 10 achievements: `docs/GAME-STORE.md`, migration `20270111000000_games_wave9.sql`.
 
 ## Checked
 Engine, replay and place tests; whole matches of 2, 4 and 6 through the real referee in a local Postgres; whole matches in desktop Chromium at 320, 390 and 1024 wide.

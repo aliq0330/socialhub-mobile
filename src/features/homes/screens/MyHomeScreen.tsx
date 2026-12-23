@@ -7,6 +7,7 @@ import { useT } from '@/core/i18n';
 import { useWorldContext } from '@/features/world';
 import { Button, Card, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen, SectionHeader, Segmented, Text, TextField, Toggle } from '@/shared/components';
 
+import { KnockCard } from '../components/KnockCard';
 import { OpenHomeRow } from '../components/OpenHomeRow';
 import { SaveState } from '../components/editor/TopBar';
 import { TemplateGrid } from '../components/TemplateGrid';
@@ -42,6 +43,12 @@ export function MyHomeScreen() {
     if (r.ok) session.patchInfo(r.value);
     else setFailed(r.message);
   };
+  const allowKnocks = async (on: boolean) => {
+    setFailed(null);
+    const r = await service.allowKnocks(on);
+    if (r.ok) session.patchInfo({ knock: r.value });
+    else setFailed(r.message);
+  };
   const enter = async () => {
     setFailed(null);
     setEntering(true);
@@ -71,6 +78,7 @@ export function MyHomeScreen() {
   }
   return (
     <Screen gap={18}>
+      <KnockCard />
       <Card>
         <View style={{ gap: 12 }}>
           {photo.uri ? <Image source={{ uri: photo.uri }} onError={photo.lost} resizeMode="cover" style={{ height: 240, borderRadius: 18 }} accessibilityIgnoresInvertColors accessibilityLabel={info?.name || t('homes.hub.title')} /> : null}
@@ -112,6 +120,9 @@ export function MyHomeScreen() {
           </View>
           <ListGroup>
             <ListRow icon="bulb" title={t('homes.hub.guestUse')} subtitle={t('homes.hub.guestUseNote')} chevron={false} trailing={<Toggle value={info.guestUse} onValueChange={(guestUse) => void change({ guestUse })} accessibilityLabel={t('homes.hub.guestUse')} />} />
+            {info.knock === undefined ? null : (
+              <ListRow icon="bell" title={t('homes.knock.allow')} subtitle={t('homes.knock.allowNote')} chevron={false} trailing={<Toggle value={info.knock} onValueChange={(on) => void allowKnocks(on)} accessibilityLabel={t('homes.knock.allow')} />} />
+            )}
             <ListRow icon="clock" title={t('homes.versions.title')} subtitle={t('homes.versions.note')} onPress={() => setVersions(true)} />
           </ListGroup>
           <VersionsSheet

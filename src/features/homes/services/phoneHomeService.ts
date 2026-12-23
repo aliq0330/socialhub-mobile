@@ -100,4 +100,21 @@ export class PhoneHomeService implements HomeService {
   async open(): Promise<HomeResult<never[]>> {
     return { ok: true, value: [] };
   }
+
+  // nobody can come to a home on a phone, and nobody can knock from here
+  async knock(): Promise<HomeResult<never>> {
+    return homeFailure('not_signed_in');
+  }
+  async door(): Promise<HomeResult<'none'>> {
+    return { ok: true, value: 'none' };
+  }
+  async knocks(): Promise<HomeResult<never[]>> {
+    return { ok: true, value: [] };
+  }
+  async answer(): Promise<HomeResult<never>> {
+    return homeFailure('not_signed_in');
+  }
+  async allowKnocks(): Promise<HomeResult<never>> {
+    return homeFailure('not_signed_in');
+  }
 }

@@ -1,4 +1,4 @@
--- Rollback of 20270110000000_games_wave9.sql: the game disappears from the catalogue and its store closes. Rows that rooms, results,
+-- Rollback of 20270111000000_games_wave9.sql: the game disappears from the catalogue and its store closes. Rows that rooms, results,
 -- ledgers and inventories point to are kept. Applying the migration again does not bring the game back by itself: set games.is_active.
 update public.games set is_active = false where id = 'estate';
 update public.game_reward_configs set is_active = false where game_id = 'estate';

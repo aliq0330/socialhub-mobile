@@ -239,6 +239,8 @@ function ledgerDetail(d: J): Partial<LedgerEntry> {
   if (d.won === true) out.won = true;
   if (typeof d.item === 'string') out.itemId = d.item;
   if (typeof d.set === 'string') out.setOf = d.set;
+  if (typeof d.land === 'string') out.land = 'plot';
+  if (typeof d.land_style === 'string') out.land = 'house';
   if (typeof d.gift === 'string') out.giftId = d.gift;
   if (typeof d.to_name === 'string') out.toName = d.to_name;
   if (typeof d.achievement === 'string') out.achievementId = d.achievement;
