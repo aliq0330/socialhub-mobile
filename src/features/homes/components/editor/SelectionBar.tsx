@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { useLanguage, useT } from '@/core/i18n';
@@ -45,7 +46,7 @@ export function chosenName(hands: EditorController, doc: HomeDoc, t: ReturnType<
 }
 
 /** What can be done with the chosen thing, just above the toolbar. */
-export function SelectionBar({ hands, state, doc, details, onDetails }: { hands: EditorController; state: EditorState; doc: HomeDoc; details: boolean; onDetails: () => void }) {
+function SelectionBarBase({ hands, state, doc, details, onDetails }: { hands: EditorController; state: EditorState; doc: HomeDoc; details: boolean; onDetails: () => void }) {
   const t = useT();
   useLanguage();
   const styles = useStyles(createStyles);
@@ -86,3 +87,4 @@ export function SelectionBar({ hands, state, doc, details, onDetails }: { hands:
     </GlassSurface>
   );
 }
+export const SelectionBar = memo(SelectionBarBase);

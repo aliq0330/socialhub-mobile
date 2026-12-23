@@ -440,11 +440,12 @@ export default {
       medium: 'Medium',
       high: 'High',
     },
+    autoNow: 'Automatic (now: {{level}})',
     hint: {
-      auto: 'Starts at medium and lowers itself if the room runs slowly.',
-      low: 'Fewer detailed avatars and a lower frame rate. Easiest on battery.',
-      medium: 'Balanced: up to 8 nearby avatars in full detail at 30 fps.',
-      high: 'More detailed avatars, up to 60 fps. Needs a recent phone.',
+      auto: 'Fits itself to your phone and steps down if things run slowly.',
+      low: 'Less detail and shadow. Smoothest on older phones, easiest on battery.',
+      medium: 'Balanced: shadows and reflections on, distant detail kept simple.',
+      high: 'Everything at its most detailed. Needs a recent phone.',
     },
   },
   access: {

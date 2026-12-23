@@ -3,6 +3,7 @@ import { openingOf } from '../engine/openings.ts';
 import { joinWalls, type Plan, type Side } from '../engine/plan.ts';
 import type { Finish, HomeDoc, Opening, Wall } from '../engine/types.ts';
 import { bar, MeshBuilder, type MaterialRows, type Tag, type V3 } from './mesh.ts';
+import type { Steps } from './steps.ts';
 
 /** Patches of a wall are at most this long: the light is worked out at their corners. */
 const STEP = 0.45;
@@ -66,10 +67,11 @@ function surface(b: MeshBuilder, s: Side, holes: readonly Hole[], y0: number, h:
   }
 }
 
-export function buildWalls(plan: Plan, job: WallJob): void {
+export function* buildWalls(plan: Plan, job: WallJob): Steps<void> {
   const { solid, glass, rows, elev } = job;
   const trim = rows.row(TRIM);
-  plan.sides.forEach((s, i) => {
+  for (const [i, s] of plan.sides.entries()) {
+    if (i % 4 === 3) yield;
     const w = s.wall;
     const h = w.h || job.height;
     const room = job.roomNo(s.room);
@@ -96,9 +98,9 @@ export function buildWalls(plan: Plan, job: WallJob): void {
         const u = lo + ((hi - lo) * k) / n;
         bar(solid, ...at(Math.max(lo, u - 0.02)), ...at(Math.min(hi, u + 0.02)), 0.05, elev + 0.05, elev + h - 0.05, tag);
       }
-      return;
+      continue;
     }
-    if (glassy) return;
+    if (glassy) continue;
     // the top, half the wall each; seen when the wall is cut down or lower than the room
     const mid = (p: readonly [number, number]) => {
       const q = onSegment(w.ax, w.az, w.bx, w.bz, p[0], p[1]);
@@ -147,7 +149,7 @@ export function buildWalls(plan: Plan, job: WallJob): void {
       const off = (w.t / 2 + 0.006) * side;
       for (const [p, q] of runs) if (q - p > 0.05) bar(solid, w.ax + ux * p - uz * off, w.az + uz * p + ux * off, w.ax + ux * q - uz * off, w.az + uz * q + ux * off, 0.012, elev, elev + SKIRT, { mat: trim, room, cut }, 'b');
     }
-  });
+  }
 }
 
 // ---- doors and windows ---------------------------------------------------------------------------------------------------
@@ -166,7 +168,7 @@ export interface Leaf {
   dz: number;
 }
 
-export function buildOpenings(doc: HomeDoc, plan: Plan, job: WallJob, leaves: Leaf[]): void {
+export function* buildOpenings(doc: HomeDoc, plan: Plan, job: WallJob, leaves: Leaf[]): Steps<void> {
   const sideOf = (w: Wall, o: Opening, a: boolean) => plan.sides.find((s) => s.wall === w && s.a === a && o.at > Math.min(s.s0, s.s1) - 0.05 && o.at < Math.max(s.s0, s.s1) + 0.05);
   for (const w of doc.walls) {
     if (w.l !== plan.level) continue;
@@ -174,6 +176,7 @@ export function buildOpenings(doc: HomeDoc, plan: Plan, job: WallJob, leaves: Le
       const roomA = job.roomNo(sideOf(w, o, true)?.room ?? -1);
       const roomB = job.roomNo(sideOf(w, o, false)?.room ?? -1);
       frame(w, o, job, leaves, roomA, roomB);
+      yield;
     }
   }
 }

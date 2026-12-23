@@ -82,7 +82,7 @@ The roof terrace belongs to everybody but is only a picture on the map: one cann
 - Plots never move: their number is their place, and the server sells numbers. Add islands or neighbourhoods, never reorder rows.
 - A still map costs little: 20 pictures a second for sea and cars, none after about half a minute without a touch, none while the tab is not in view; 1.5 s after leaving, the graphics are given back.
 - Reduced motion: no flights, no gliding, no moving sea.
-- Low quality has no shadows, no film look, fewer trees and plain surfaces; the resolution steps down by itself when the camera is slow.
+- Levels are a table (`engine/levels.ts`); `core/gl/pacer.ts` picks the level for the phone and eases it while the map moves (`docs/MOBILE-3D-PERFORMANCE.md`). The last button on the right opens the choice.
 
 ## Not proven
 Apartment buildings between real accounts; a street full of seven-floor buildings on a real phone (up to about 10,000 triangles each from near, 1,000 to 2,500 from above, under 600 from afar).

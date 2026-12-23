@@ -1,4 +1,4 @@
-import { heightAt, onceOn, type Ground } from '../engine/ground.ts';
+import { heightAt, landAt, onceOn, type Ground } from '../engine/ground.ts';
 import { VENUE_SPOTS } from '../engine/layout.ts';
 import { trace, type P2 } from '../engine/streets.ts';
 import { BROOK, dice, landMain, landOf, SEA, themeOf, type Theme } from '../engine/terrain.ts';
@@ -67,10 +67,6 @@ function lighthouse(k: Kit, x: number, y: number, z: number): void {
 function* mainIsland(g: Ground): Generator<void, Solid> {
   const k = new Kit();
   yield* drawRoads(k, g);
-  for (const v of VENUE_SPOTS) {
-    k.at(v.x, Math.max(0, heightAt(g, v.x, v.z)) + 0.02, v.z, v.ry).put(venueSolid(v.id)).up();
-    yield;
-  }
   // the waterfall
   const brook = trace({ line: BROOK, wide: 1 }, 0.9);
   strip(k, g, brook, 1.15, -1.15, 0.2, '#BFE6F2', M.fall, 0.4);
@@ -86,6 +82,18 @@ function* mainIsland(g: Ground): Generator<void, Solid> {
   return k.solid();
 }
 const LAKE_PIER: P2 = [2, -107.5];
+/** The venues of the main island, those close together in one mesh: what is not in the picture is not drawn. */
+export const venuesSolid = onceOn(function* (g): Generator<void, Solid[]> {
+  const groups = new Map<string, Kit>();
+  for (const v of g.n <= 1 ? VENUE_SPOTS : []) {
+    const key = `${Math.floor(v.x / 90)}:${Math.floor(v.z / 90)}`;
+    let k = groups.get(key);
+    if (!k) groups.set(key, (k = new Kit()));
+    k.at(v.x, Math.max(0, heightAt(g, v.x, v.z)) + 0.02, v.z, v.ry).put(venueSolid(v.id)).up();
+    yield;
+  }
+  return [...groups.values()].map((k) => k.solid());
+});
 
 /** What stands in the middle of an island of homes. */
 const CENTRES: Readonly<Record<Theme, (k: Kit) => void>> = {
@@ -196,7 +204,7 @@ function* makeDecor(g: Ground): Generator<void, Solid> {
   const seen: P2[] = [];
   for (let i = 0; i < 1500 && seen.length < (g.n <= 1 ? 90 : 60); i++) {
     const x = g.x0 + r() * (g.nx - 1) * g.step, z = g.z0 + r() * (g.nz - 1) * g.step;
-    const land = landOf(g.n, x, z);
+    const land = landAt(g, x, z);
     if (land < 3 || land > 7.5 || (g.n <= 1 && z < -60) || themeOf(g.n) === 'snow' || seen.some(([a, b]) => Math.hypot(a - x, b - z) < 3.4)) continue;
     seen.push([x, z]);
     const c = ['#E5484D', '#F2B134', '#2F9BD6', '#F7F5F0', '#2A9D8F'][seen.length % 5]!;
@@ -213,6 +221,8 @@ function car(k: Kit, i: number): void {
 }
 export function carSolid(i: number): Solid {
   const k = new Kit();
+  // the dark under it stands in for its shadow: the sun's shadow is not drawn anew for what moves
+  k.box(1.86, 0.012, 0.94, '#3C3F45', 0, 0.012, 0);
   car(k, i);
   return k.solid();
 }
@@ -238,12 +248,12 @@ export function personSolid(i: number): Solid {
   return k.solid();
 }
 
-export function cloudSolid(seed = 0): Solid {
+export function cloudSolid(seed = 0, round = 2): Solid {
   const k = new Kit();
   const r = dice(300 + seed);
   for (let i = 0; i < 11; i++) {
     const a = (i / 11 - 0.5) * 2;
-    k.ball(2.2 + (1 - Math.abs(a)) * 2.4 * (0.7 + r() * 0.5), '#FFFFFF', a * 9 + r() * 2, (1 - Math.abs(a)) * 1.6 + r(), (r() - 0.5) * 5, 2);
+    k.ball(2.2 + (1 - Math.abs(a)) * 2.4 * (0.7 + r() * 0.5), '#FFFFFF', a * 9 + r() * 2, (1 - Math.abs(a)) * 1.6 + r(), (r() - 0.5) * 5, round);
   }
   return k.solid();
 }

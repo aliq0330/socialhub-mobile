@@ -38,18 +38,38 @@ interface Model {
   free(): void;
 }
 
-const CAPACITY = 8;
+/** A placed piece with what is worked out once for it. */
+interface Piece {
+  p: Placed;
+  matrix: Float32Array;
+  row: { at: number; n: number };
+  /** The finishes as they are written in the table. */
+  written: { item: Item; pages: string } | null;
+  seed: number;
+}
+/** All copies of one model. `stamp` counts up when one of them has changed. */
+interface Kind {
+  pieces: Piece[];
+  stamp: number;
+}
 
-/** All furniture. Copies of one model are drawn together; a changed finish is a changed line in the table, a moved piece a changed matrix. */
+const CAPACITY = 8;
+const UP = new THREE.Vector3(0, 1, 0);
+const M = new THREE.Matrix4();
+const Q = new THREE.Quaternion();
+const P = new THREE.Vector3();
+const S = new THREE.Vector3();
+
+/** All furniture. Copies of one model are drawn together; a changed finish is a changed line in the table, a moved piece a changed matrix: nothing else is touched. */
 export class ItemField {
   readonly group = new THREE.Group();
   private readonly models = new Map<string, Model | 'loading' | 'failed'>();
-  private placed: Placed[] = [];
-  private rows = new Map<string, { at: number; n: number; key: string }>();
-  private byModel = new Map<string, number[]>();
-  private matrices = new Float32Array(0);
-  private shown = new Map<Part[], string>();
-  private stamp = 0;
+  private pieces = new Map<string, Piece>();
+  private kinds = new Map<string, Kind>();
+  private shown = new Map<Part[], { stamp: number; list: Piece[] }>();
+  /** Copies chosen the last time: for the eye, or for the shadows. */
+  private sorted: 'eye' | 'sun' | null = null;
+  private moves = false;
   loading = 0;
   private alive = true;
 
@@ -69,74 +89,99 @@ export class ItemField {
     return n;
   }
 
-  set(placed: Placed[]): void {
-    this.placed = placed;
-    this.stamp++;
-    this.matrices = new Float32Array(placed.length * 16);
-    this.byModel = new Map();
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const up = new THREE.Vector3(0, 1, 0);
-    const need = new Set<string>();
-    const live = new Set<string>();
-    placed.forEach((p, i) => {
+  /** What stands in the home now. True when a shadow may fall differently. */
+  set(placed: readonly Placed[]): boolean {
+    const old = this.pieces;
+    const next = new Map<string, Piece>();
+    const kinds = new Map<string, Kind>();
+    let shadow = placed.length !== old.size;
+    let finishes = shadow;
+    for (const p of placed) {
       const it = p.item;
-      m.compose(new THREE.Vector3(it.x, p.floor + it.y, it.z), q.setFromAxisAngle(up, (it.r * Math.PI) / 180), new THREE.Vector3(it.s, it.s, it.s));
-      m.toArray(this.matrices, i * 16);
-      const list = this.byModel.get(it.k);
-      if (list) list.push(i);
-      else this.byModel.set(it.k, [i]);
-      for (const slot of Object.keys(PIECES[it.k]!.slots)) {
-        const s = surfaceOf(finishOf(it, slot));
+      let q = old.get(it.id);
+      if (q && q.p.item.k !== it.k) q = undefined;
+      let kind = kinds.get(it.k);
+      if (!kind) kinds.set(it.k, (kind = { pieces: [], stamp: this.kinds.get(it.k)?.stamp ?? 0 }));
+      if (!q) {
+        const got = this.table.take(Object.keys(PIECES[it.k]!.slots).length);
+        if (got.grown) this.onTable();
+        q = { p, matrix: new Float32Array(16), row: { at: got.at, n: Object.keys(PIECES[it.k]!.slots).length }, written: null, seed: seedOf(it.id) };
+        this.lay(q);
+        kind.stamp++;
+        shadow = finishes = true;
+      } else if (q.p.item !== it || q.p.floor !== p.floor || q.p.room !== p.room || q.p.cut !== p.cut || q.p.mark !== p.mark || q.p.hidden !== p.hidden) {
+        const was = q.p.item;
+        const stands = was.x === it.x && was.y === it.y && was.z === it.z && was.r === it.r && was.s === it.s && q.p.floor === p.floor;
+        if (was !== it && (was.m !== it.m || was.on !== it.on)) finishes = true;
+        q.p = p;
+        if (!stands) {
+          this.lay(q);
+          shadow = true;
+        }
+        kind.stamp++;
+      }
+      kind.pieces.push(q);
+      next.set(it.id, q);
+    }
+    for (const [id, q] of old) {
+      if (next.get(id) === q) continue;
+      this.table.release(q.row.at, q.row.n);
+      const kind = kinds.get(q.p.item.k);
+      if (kind) kind.stamp++;
+      shadow = true;
+    }
+    this.pieces = next;
+    this.kinds = kinds;
+    this.sorted = null;
+    if (finishes) {
+      const need = new Set<string>();
+      for (const q of next.values()) for (const slot of Object.keys(PIECES[q.p.item.k]!.slots)) {
+        const s = surfaceOf(finishOf(q.p.item, slot));
         if (s) need.add(s);
       }
-      live.add(it.id);
-    });
-    this.book.want('items', need);
-    for (const [id, r] of this.rows) {
-      if (live.has(id)) continue;
-      this.table.release(r.at, r.n);
-      this.rows.delete(id);
+      this.book.want('items', need);
     }
-    for (const p of placed) this.write(p.item);
-    for (const k of this.byModel.keys()) if (!this.models.has(k)) void this.load(k);
-    this.shown.clear();
+    for (const q of next.values()) this.write(q);
+    for (const k of kinds.keys()) if (!this.models.has(k)) void this.load(k);
+    // something that moves by itself stands in the house (fire, water, a film)
+    this.moves = placed.some((p) => {
+      const act = PIECES[p.item.k]!.act;
+      return !p.hidden && isOn(p.item) && (act === 'tv' || act === 'pc' || act === 'fire' || act === 'tap' || act === 'water' || act === 'run' || act === 'music');
+    });
+    return shadow;
+  }
+
+  private lay(q: Piece): void {
+    const it = q.p.item;
+    M.compose(P.set(it.x, q.p.floor + it.y, it.z), Q.setFromAxisAngle(UP, (it.r * Math.PI) / 180), S.set(it.s, it.s, it.s)).toArray(q.matrix);
   }
 
   /** The surfaces have moved to other pages: every line is written again. */
   rewrite(): void {
-    for (const r of this.rows.values()) r.key = '';
-    for (const p of this.placed) this.write(p.item);
+    for (const q of this.pieces.values()) {
+      if (q.written) q.written.item = null as never;
+      this.write(q);
+    }
   }
 
-  private write(item: Item): void {
+  private write(q: Piece): void {
+    const item = q.p.item;
+    const was = q.written;
+    if (was && was.item && (was.item === item || (was.item.m === item.m && was.item.on === item.on))) return;
     const piece = PIECES[item.k]!;
-    const slots = Object.keys(piece.slots);
-    let r = this.rows.get(item.id);
-    if (r && r.n !== slots.length) {
-      this.table.release(r.at, r.n);
-      r = undefined;
-    }
-    if (!r) {
-      const got = this.table.take(slots.length);
-      r = { at: got.at, n: slots.length, key: '' };
-      this.rows.set(item.id, r);
-      if (got.grown) this.onTable();
-      this.stamp++;
-    }
     const on = isOn(item);
-    const list = slots.map((s) => finishOf(item, s));
+    const list = Object.keys(piece.slots).map((s) => finishOf(item, s));
     const pages = list.map((f) => {
       const s = surfaceOf(f);
       return s ? this.book.page(s) : -1;
     });
     const key = JSON.stringify([list, pages, on]);
-    if (key === r.key) return;
-    r.key = key;
+    q.written = { item, pages: key };
+    if (was?.pages === key) return;
     list.forEach((f, i) => {
       const kind = FINISHES[f.s]?.kind;
       const power = on ? (kind === 'light' ? (piece.light?.[5] ?? 1) : kind === 'shade' ? 1.5 : kind === 'screen' || kind === 'fire' || f.s === 'own' ? 1 : 0) : 0;
-      this.table.set(r.at + i, f, pages[i]!, power, piece.bright);
+      this.table.set(q.row.at + i, f, pages[i]!, power, piece.bright);
     });
   }
 
@@ -161,7 +206,7 @@ export class ItemField {
       this.models.set(k, 'failed');
     } finally {
       this.loading--;
-      this.stamp++;
+      this.sorted = null;
       if (this.alive) this.onChange();
     }
   }
@@ -257,10 +302,10 @@ export class ItemField {
     g.setAttribute('iCut', new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2));
   }
 
-  private fill(parts: Part[], list: readonly number[]): void {
-    const key = `${this.stamp}:${list.join()}`;
-    if (this.shown.get(parts) === key) return;
-    this.shown.set(parts, key);
+  private fill(parts: Part[], list: Piece[], stamp: number): void {
+    const was = this.shown.get(parts);
+    if (was && was.stamp === stamp && was.list.length === list.length && was.list.every((q, i) => q === list[i])) return;
+    this.shown.set(parts, { stamp, list });
     for (const p of parts) {
       let g = p.geometry;
       if (list.length > (g.getAttribute('iInfo') as THREE.BufferAttribute).count) {
@@ -274,50 +319,65 @@ export class ItemField {
         p.mesh.geometry = g;
         p.mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(n * 16), 16);
       }
+      p.mesh.count = list.length;
+      if (!list.length) continue;
+      const matrix = p.mesh.instanceMatrix;
       const info = g.getAttribute('iInfo') as THREE.InstancedBufferAttribute;
       const cut = g.getAttribute('iCut') as THREE.InstancedBufferAttribute;
-      list.forEach((i, j) => {
-        const it = this.placed[i]!;
-        (p.mesh.instanceMatrix.array as Float32Array).set(this.matrices.subarray(i * 16, i * 16 + 16), j * 16);
-        info.setXYZW(j, this.rows.get(it.item.id)!.at, it.room, it.mark, seedOf(it.item.id));
-        cut.setX(j, it.cut);
+      list.forEach((q, j) => {
+        (matrix.array as Float32Array).set(q.matrix, j * 16);
+        info.setXYZW(j, q.row.at, q.p.room, q.p.mark, q.seed);
+        cut.setX(j, q.p.cut);
       });
-      p.mesh.instanceMatrix.needsUpdate = info.needsUpdate = cut.needsUpdate = true;
-      p.mesh.count = list.length;
+      // only the copies in use travel to the graphics chip
+      for (const a of [matrix, info, cut]) {
+        a.clearUpdateRanges();
+        a.addUpdateRange(0, list.length * a.itemSize);
+        a.needsUpdate = true;
+      }
     }
   }
 
-  /** Chooses what is drawn: near pieces in full, far ones light, none outside the picture. `planes` null: everything, light (shadows). */
-  sort(planes: readonly THREE.Plane[] | null, eye: THREE.Vector3, reach: number, zoom: number): void {
-    for (const [k, list] of this.byModel) {
+  /** Chooses what is drawn: near pieces in full, far ones light, none outside the picture. `planes` null: everything, light (shadows). `moved`: the eye is elsewhere than last time. */
+  sort(planes: readonly THREE.Plane[] | null, eye: THREE.Vector3, reach: number, zoom: number, moved = true): void {
+    const who = planes ? 'eye' : 'sun';
+    if (this.sorted === who && !moved) return;
+    this.sorted = who;
+    for (const [k, kind] of this.kinds) {
       const m = this.models.get(k);
       if (typeof m !== 'object' || !m) continue;
-      const near: number[] = [];
-      const far: number[] = [];
-      for (const i of list) {
-        const p = this.placed[i]!;
-        if (planes && p.hidden) continue;
-        const s = p.item.s;
-        const a = this.matrices;
-        const o = i * 16;
-        const x = a[o]! * m.mid.x + a[o + 8]! * m.mid.z + a[o + 12]!;
-        const y = m.mid.y * s + a[o + 13]!;
-        const z = a[o + 2]! * m.mid.x + a[o + 10]! * m.mid.z + a[o + 14]!;
+      const near: Piece[] = [];
+      const far: Piece[] = [];
+      for (const q of kind.pieces) {
+        if (!planes) {
+          far.push(q);
+          continue;
+        }
+        if (q.p.hidden) continue;
+        const s = q.p.item.s;
+        const a = q.matrix;
+        const x = a[0]! * m.mid.x + a[8]! * m.mid.z + a[12]!;
+        const y = m.mid.y * s + a[13]!;
+        const z = a[2]! * m.mid.x + a[10]! * m.mid.z + a[14]!;
         const r = m.radius * s;
-        if (planes) {
-          if (planes.some((q) => q.normal.x * x + q.normal.y * y + q.normal.z * z + q.constant < -r)) continue;
-          const d = Math.hypot(eye.x - x, eye.y - y, eye.z - z) / zoom;
-          if (r / Math.max(d, 0.1) < 0.003) continue;
-          (d > reach * Math.min(2.4, Math.max(0.4, r * 1.5)) ? far : near).push(i);
-        } else far.push(i);
+        let out = false;
+        for (const l of planes) if (l.normal.x * x + l.normal.y * y + l.normal.z * z + l.constant < -r) {
+          out = true;
+          break;
+        }
+        if (out) continue;
+        const [dx, dy, dz] = [eye.x - x, eye.y - y, eye.z - z];
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz) / zoom;
+        if (r / Math.max(d, 0.1) < 0.003) continue;
+        (d > reach * Math.min(2.4, Math.max(0.4, r * 1.5)) ? far : near).push(q);
       }
-      if (m.levels.length === 1) this.fill(m.levels[0]!, [...near, ...far]);
+      if (m.levels.length === 1) this.fill(m.levels[0]!, near.length ? near.concat(far) : far, kind.stamp);
       else {
-        this.fill(m.levels[0]!, near);
-        this.fill(m.levels[1]!, far);
+        this.fill(m.levels[0]!, near, kind.stamp);
+        this.fill(m.levels[1]!, far, kind.stamp);
       }
     }
-    for (const [k, m] of this.models) if (typeof m === 'object' && !this.byModel.has(k)) for (const l of m.levels) for (const p of l) p.mesh.count = 0;
+    for (const [k, m] of this.models) if (typeof m === 'object' && !this.kinds.has(k)) for (const l of m.levels) this.fill(l, [], -1);
   }
 
   /** Lends every mesh its shadow material (or takes it back). */
@@ -337,12 +397,9 @@ export class ItemField {
     }
   }
 
-  /** Something that moves by itself stands in the house (fire, water, a film, leaves in the wind). */
+  /** Something that moves by itself stands in the house. */
   lively(): boolean {
-    return this.placed.some((p) => {
-      const q = PIECES[p.item.k]!;
-      return !p.hidden && isOn(p.item) && (q.act === 'tv' || q.act === 'pc' || q.act === 'fire' || q.act === 'tap' || q.act === 'water' || q.act === 'run' || q.act === 'music');
-    });
+    return this.moves;
   }
 
   dispose(): void {

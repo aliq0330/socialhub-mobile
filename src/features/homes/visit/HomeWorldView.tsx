@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 
 import { worldKit, type WorldRendererProps } from '@/features/world';
@@ -13,13 +13,12 @@ import { roomAt } from '../engine/plan';
 import { Crowd } from '../rendering/crowd';
 import type { HomeRenderer, HomeView } from '../rendering/homeRenderer';
 import { WalkCamera } from '../rendering/walkCamera';
-import { useSettingsStore } from '@/store/settingsStore';
 
-import { PeopleTags, type PersonTag } from './PeopleTags';
+import { PeopleTags, type PeopleTagsHandle, type PersonTag } from './PeopleTags';
 import { useHomeMusic } from './useHomeMusic';
 import { useVisitStore } from './visitStore';
 
-const { arrangeTags, avatarHeightM, defaultAvatarFor, profileFor, tagAt } = worldKit;
+const { arrangeTags, avatarHeightM, defaultAvatarFor, tagAt } = worldKit;
 
 const WHOLE: HomeView = { level: null, walls: 'up' };
 const TAGS_MS = 120;
@@ -37,7 +36,7 @@ function HomeWorldViewBase(props: WorldRendererProps) {
   const gates = useMemo(() => (plan ? gatesOf(plan) : []), [plan]);
   const live = useRef({ doc, walk, state, gates });
   live.current = { doc, walk, state, gates };
-  const [tags, setTags] = useState<PersonTag[]>([]);
+  const tags = useRef<PeopleTagsHandle>(null);
   const shown = useRef<PersonTag[]>([]);
   const parts = useRef<{ home: HomeRenderer; crowd: Crowd; camera: WalkCamera; tagsAt: number; key: string; lastYaw: string } | null>(null);
   const me = props.frame.self;
@@ -59,7 +58,6 @@ function HomeWorldViewBase(props: WorldRendererProps) {
     const players = [p.frame.self, ...p.frame.others];
     home.setOpen(openNow(gs, st, players.map((q) => ({ l: q.level ?? 0, x: q.x, z: -q.z }))));
     const eyes = useVisitStore.getState().eyes;
-    const profile = profileFor(useSettingsStore.getState().graphicsQuality, 'medium');
     const self = p.frame.self;
     const heads = k.crowd.spots();
     const mine = heads.get(self.userId);
@@ -76,7 +74,7 @@ function HomeWorldViewBase(props: WorldRendererProps) {
         roomAt: (l, x, z) => roomAt(w.plans[l], x, z)?.no ?? 0,
         seats: (l) => w.layouts[l]?.seats ?? [],
         hide: close ? self.userId : null,
-        detail: { count: profile.fullDetailCount, range: 16 },
+        detail: home.level.people,
       },
       now,
       dt,
@@ -105,7 +103,7 @@ function HomeWorldViewBase(props: WorldRendererProps) {
       if (key !== k.key) {
         k.key = key;
         shown.current = list;
-        setTags(list);
+        tags.current?.show(list);
       }
     }
     return true;
@@ -148,7 +146,7 @@ function HomeWorldViewBase(props: WorldRendererProps) {
   if (!doc || !walk || props.paused) return null;
   return (
     <HomeSurface doc={doc} plans={walk.plans as never} view={WHOLE} width={props.width} height={props.height} onReady={onReady} onGone={onGone} onFrame={onFrame}>
-      <PeopleTags tags={tags} />
+      <PeopleTags ref={tags} />
     </HomeSurface>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { useLanguage, useT } from '@/core/i18n';
@@ -27,7 +27,7 @@ const ROOMS: Record<RoomUse, IconName> = { room: 'plan', living: 'sofa', kitchen
 const keysOf = <T extends object>(o: T) => Object.keys(o) as (keyof T & string)[];
 
 /** Everything a house is made of: rooms, walls, doors, windows, stairs, storeys, roof, terraces, pool. */
-export function BuildPanel({ hands, state, doc }: { hands: EditorController; state: EditorState; doc: HomeDoc }) {
+function BuildPanelBase({ hands, state, doc }: { hands: EditorController; state: EditorState; doc: HomeDoc }) {
   const t = useT();
   useLanguage();
   const len = useLengths();
@@ -142,3 +142,4 @@ export function BuildPanel({ hands, state, doc }: { hands: EditorController; sta
     </View>
   );
 }
+export const BuildPanel = memo(BuildPanelBase);

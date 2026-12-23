@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
@@ -15,7 +16,7 @@ const clock = (h: number): string => `${formatNumber(Math.floor(h), { minimumInt
 const ICONS = { morning: 'partly-sunny-outline', noon: 'sun', golden: 'sunny-outline', sunset: 'cloudy-night-outline', night: 'moon' } as const;
 
 /** The hour of the day, the sky, and all lamps at once. */
-export function LightPanel({ hands, state, doc }: { hands: EditorController; state: EditorState; doc: HomeDoc }) {
+function LightPanelBase({ hands, state, doc }: { hands: EditorController; state: EditorState; doc: HomeDoc }) {
   const t = useT();
   const { hour, sky, north } = doc.env;
   const env = (change: Partial<HomeDoc['env']>, tag: string | null = null) => hands.apply((d) => ({ ...d, env: { ...d.env, ...change } }), tag);
@@ -60,3 +61,4 @@ export function LightPanel({ hands, state, doc }: { hands: EditorController; sta
     </View>
   );
 }
+export const LightPanel = memo(LightPanelBase);

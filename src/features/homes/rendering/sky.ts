@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 
 import { OUT, SKY } from './glsl.ts';
+import type { HomeQuality } from './levels.ts';
 import type { HomeUniforms } from './materials.ts';
 
 /** The world around the plot: sky with clouds, stars and moon, hills on the horizon, and meadow up to them. */
-export function createSurroundings(u: HomeUniforms): { group: THREE.Group; plot(w: number, d: number): void; dispose(): void } {
+export function createSurroundings(u: HomeUniforms, quality: HomeQuality): { group: THREE.Group; plot(w: number, d: number): void; dispose(): void } {
   const NOISE = /* glsl */ `
   float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-  float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }`;
+  float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < ${{ low: 3, medium: 4, high: 5 }[quality]}; i++) { s += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }`;
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(1, 32, 20),
     new THREE.ShaderMaterial({
@@ -41,7 +42,8 @@ export function createSurroundings(u: HomeUniforms): { group: THREE.Group; plot(
     }),
   );
   sky.frustumCulled = false;
-  sky.renderOrder = -10;
+  // after everything that hides it: what is not seen is not worked out
+  sky.renderOrder = 2;
   const uPlot = { value: new THREE.Vector2(12, 12) };
   const land = new THREE.Mesh(
     new THREE.CircleGeometry(260, 64).rotateX(-Math.PI / 2),
@@ -65,6 +67,7 @@ export function createSurroundings(u: HomeUniforms): { group: THREE.Group; plot(
     }),
   );
   land.frustumCulled = false;
+  land.renderOrder = 1;
   const group = new THREE.Group();
   group.add(sky, land);
   return {

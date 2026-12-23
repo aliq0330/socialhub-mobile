@@ -4,9 +4,12 @@ import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
 import * as THREE from 'three';
 
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { shareOf } from '@/core/gl/governor';
+import { useGraphicsNow } from '@/core/gl/memory';
+import { Pacer } from '@/core/gl/pacer';
+import { surfaceFor } from '@/core/gl/surface';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { worldKit } from '@/features/world';
 import { Button, ProgressBar, Text } from '@/shared/components';
 import { useSettingsStore } from '@/store/settingsStore';
 
@@ -14,13 +17,17 @@ import type { HomeDoc, Id } from '../engine/types';
 import type { Plan } from '../engine/plan';
 import { pictureOf } from '../hooks/homePhoto';
 import { HomeRenderer, type HomeView } from '../rendering/homeRenderer';
+import { HOME_LEVELS, type HomeQuality } from '../rendering/levels';
 import { packAssets } from '../rendering/packAssets';
 
-const { createAutoQuality, profileFor, surfaceSize } = worldKit;
+/** Long work (walls, their light) in one picture, ms: behind the loading picture, while the home rests, and while something moves. */
+const WORK = { loading: 34, resting: 9, moving: 4 };
 
 export interface SurfaceProps {
   doc: HomeDoc;
   plans?: Plan[];
+  /** Asked before every picture, in place of `doc`: what a finger is changing right now never passes through React. */
+  source?(now: number): { doc: HomeDoc; plans?: Plan[]; live: boolean } | null;
   view: HomeView;
   open?: ReadonlySet<Id>;
   marks?: ReadonlyMap<Id, number>;
@@ -29,7 +36,7 @@ export interface SurfaceProps {
   paused?: boolean;
   /** Called before every picture: moves the camera and whatever else lives in the scene. True = something moved. */
   onFrame(home: HomeRenderer, now: number, dt: number): boolean;
-  /** `photo` takes the next picture as a file. */
+  /** `photo` takes the next picture as a file. Called again when the picture begins anew at another level. */
   onReady?(home: HomeRenderer, photo: () => Promise<string | null>): void;
   onGone?(): void;
   children?: ReactNode;
@@ -50,22 +57,37 @@ function canvasFor(gl: ExpoWebGLRenderingContext): HTMLCanvasElement {
   return { width: gl.drawingBufferWidth, height: gl.drawingBufferHeight, style: {}, addEventListener: () => {}, removeEventListener: () => {}, clientHeight: gl.drawingBufferHeight } as unknown as HTMLCanvasElement;
 }
 
-/** The drawing surface of a home: editor, visits and pictures all draw through it. A still view costs nothing: nothing is drawn when nothing changed. */
+/**
+ * The drawing surface of a home: editor, visits and pictures all draw through it. The level of detail is the one chosen in the settings, or the one this phone can
+ * carry (`core/gl/pacer.ts`); while something moves the picture gives up pixels before it gives up its pace. A still view costs nothing: nothing is drawn.
+ */
 function HomeSurfaceBase(props: SurfaceProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const ref = useRef(props);
   ref.current = props;
   const setting = useSettingsStore((s) => s.graphicsQuality);
-  const [level, setLevel] = useState(() => profileFor(setting, 'medium').level);
+  const [level, setLevel] = useState<HomeQuality>(() => (setting === 'auto' ? (useGraphicsNow.getState().home ?? 'medium') : setting));
   const [failure, setFailure] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  // another number = a new surface
+  const [run, setRun] = useState(0);
   const [done, setDone] = useState(0);
   const stop = useRef<(() => void) | null>(null);
-  const size = useRef<ReturnType<typeof surfaceSize> | null>(null);
-  const quality = profileFor(setting, level);
-
-  useEffect(() => setLevel(profileFor(setting, 'medium').level), [setting]);
+  const size = useRef<ReturnType<typeof surfaceFor> | null>(null);
+  const again = useRef(() => {});
+  again.current = () => {
+    stop.current?.();
+    stop.current = null;
+    setDone(0);
+    setFailure(null);
+    setRun((n) => n + 1);
+  };
+  const chosen = useRef(setting);
+  useEffect(() => {
+    if (chosen.current === setting) return;
+    chosen.current = setting;
+    again.current();
+  }, [setting]);
   useEffect(
     () => () => {
       stop.current?.();
@@ -76,29 +98,48 @@ function HomeSurfaceBase(props: SurfaceProps) {
 
   const onContextCreate = useCallback((gl: ExpoWebGLRenderingContext) => {
     stop.current?.();
-    try {
-      assertWebGL2(gl);
+    let alive = true;
+    let close = () => {};
+    stop.current = () => {
+      if (!alive) return;
+      alive = false;
+      close();
+    };
+    const fail = (e: unknown) => {
+      stop.current?.();
+      setFailure(e instanceof Error ? e.message : '');
+    };
+    const begin = (pacer: Pacer) => {
+      if (!alive) return;
       const renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas: canvasFor(gl), context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'low-power' }));
       renderer.setPixelRatio(1);
+      setLevel(pacer.level);
       const buffer = () => {
         const s = Platform.OS === 'web' ? null : size.current;
         return [s?.pixelW ?? gl.drawingBufferWidth, s?.pixelH ?? gl.drawingBufferHeight] as const;
       };
       let [w, h] = buffer();
       renderer.setSize(w, h, false);
-      const profile = profileFor(useSettingsStore.getState().graphicsQuality, 'medium');
-      const home = new HomeRenderer(renderer, profile.level, packAssets, w, h);
-      const auto = createAutoQuality(profile.level, profile.level);
-      let alive = true;
+      const home = new HomeRenderer(renderer, pacer.level, packAssets, w, h);
       let raf = 0;
+      let asks: ((uri: Promise<string | null>) => void)[] = [];
+      close = () => {
+        cancelAnimationFrame(raf);
+        ref.current.onGone?.();
+        for (const a of asks) a(Promise.resolve(null));
+        asks = [];
+        home.dispose();
+        renderer.dispose();
+      };
+      ref.current.onReady?.(home, () => new Promise((resolve) => asks.push(resolve)));
       let last = 0;
       let shown = false;
-      let drawn = 0;
-      let spent = 0;
-      let since = 0;
       let bar = 0;
-      let ask: ((uri: Promise<string | null>) => void) | null = null;
-      ref.current.onReady?.(home, () => new Promise((resolve) => (ask = resolve)));
+      const progress = (part: number) => {
+        if (part < 1 && part <= bar + 0.04) return;
+        bar = part;
+        setDone(part);
+      };
       const loop = (now: number) => {
         if (!alive) return;
         raf = requestAnimationFrame(loop);
@@ -107,68 +148,75 @@ function HomeSurfaceBase(props: SurfaceProps) {
           last = 0;
           return;
         }
-        const frameMs = profileFor(profile.level, profile.level).frameMs;
-        if (now - last < frameMs) return;
-        const dt = last ? Math.min(0.1, (now - last) / 1000) : frameMs / 1000;
-        last = now;
         try {
+          if (shown && !pacer.governor.due(now)) return;
+          const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
+          last = now;
           const t0 = performance.now();
           const [bw, bh] = buffer();
-          if (bw !== w || bh !== h) {
+          const turned = bw !== w || bh !== h;
+          if (turned) {
             w = bw;
             h = bh;
             renderer.setSize(w, h, false);
           }
-          home.setDoc(p.doc, p.plans);
+          // fingers, camera and people first: what they change is in the same picture
+          const moving = p.onFrame(home, now, dt);
+          const s = p.source?.(now) ?? { doc: p.doc, plans: p.plans, live: false };
+          home.setDoc(s.doc, s.plans, s.live);
           home.setView(p.view);
           if (p.open) home.setOpen(p.open);
           if (p.marks) home.setMarks(p.marks);
-          const moving = p.onFrame(home, now, dt);
-          if (home.render({ now, dt, width: w, height: h, moving: moving || !!ask })) {
-            // before the frame is handed over: afterwards a browser has forgotten it
-            ask?.(pictureOf(gl));
-            ask = null;
-            (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
-            drawn += 1;
-            spent += performance.now() - t0;
-          }
+          const busy = moving || s.live;
+          const { ease } = pacer.governor;
+          const whole = asks.length > 0;
+          const frame = {
+            now, dt, width: w, height: h, moving: moving || whole,
+            // what moves may be a little softer, what stands still is sharp, and so is a photograph
+            share: whole ? 1 : busy ? shareOf(ease) : Math.min(1, shareOf(ease) + 0.2),
+            spare: ease.work > 0 && !whole,
+            work: shown ? (busy ? WORK.moving : WORK.resting) : WORK.loading,
+          };
           if (!shown) {
+            pacer.queue.wait();
+            home.render({ ...frame, hidden: true });
             const part = home.progress();
-            if (!home.busy() || part > 0.98) {
-              shown = true;
-              setDone(1);
-            } else if (part > bar + 0.04) {
-              bar = part;
-              setDone(part);
-            }
+            if (home.busy() && part <= 0.98) return progress(part * 0.92);
+            // everything is there: every shader now, not under a finger, and how quick this phone is
+            const once = () => {
+              home.touch();
+              home.render({ ...frame, moving: true });
+            };
+            home.warm(once);
+            if (pacer.measure(once) === 'lower') return again.current();
+            (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
+            shown = true;
+            progress(1);
+            return;
           }
-          if (now - since > 1000) {
-            // the size of the picture follows the phone's speed; the light and materials stay as chosen
-            if (shown && moving && since && useSettingsStore.getState().graphicsQuality === 'auto') {
-              const next = auto.sample({ fps: (drawn * 1000) / (now - since), drawMs: spent / Math.max(1, drawn) });
-              if (next) setLevel(next);
-            }
-            drawn = spent = 0;
-            since = now;
+          const waited = pacer.queue.wait();
+          if (!home.render(frame)) return;
+          // before the frame is handed over: afterwards a browser has forgotten it
+          if (whole) {
+            const picture = pictureOf(gl);
+            for (const a of asks) a(picture);
+            asks = [];
           }
+          (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
+          if (pacer.frame(now, performance.now() - t0 - waited, waited, busy && !turned && !whole) === 'lower') again.current();
         } catch (e) {
-          alive = false;
-          cancelAnimationFrame(raf);
-          setFailure(e instanceof Error ? e.message : '');
+          fail(e);
         }
       };
       raf = requestAnimationFrame(loop);
-      stop.current = () => {
-        if (!alive && !raf) return;
-        alive = false;
-        cancelAnimationFrame(raf);
-        raf = 0;
-        ref.current.onGone?.();
-        home.dispose();
-        renderer.dispose();
-      };
+    };
+    try {
+      assertWebGL2(gl);
+      Pacer.open(gl, 'home', useSettingsStore.getState().graphicsQuality, 'medium').then(begin).catch((e: unknown) => {
+        if (alive) fail(e);
+      });
     } catch (e) {
-      setFailure(e instanceof Error ? e.message : '');
+      fail(e);
     }
   }, []);
 
@@ -178,25 +226,16 @@ function HomeSurfaceBase(props: SurfaceProps) {
         <Text variant="bodyStrong" style={styles.center}>
           {t('homes.surface.failed', { reason: failure.slice(0, 80) })}
         </Text>
-        <Button
-          label={t('common.shared.retry')}
-          onPress={() => {
-            stop.current?.();
-            stop.current = null;
-            setDone(0);
-            setFailure(null);
-            setAttempt((a) => a + 1);
-          }}
-        />
+        <Button label={t('common.shared.retry')} onPress={() => again.current()} />
       </View>
     );
   }
-  const s = surfaceSize(quality, props.width, props.height, PixelRatio.get());
+  const s = surfaceFor(props.width, props.height, HOME_LEVELS[level].pixels, PixelRatio.get());
   size.current = s;
   return (
     <View style={[styles.root, { width: props.width, height: props.height }]} accessibilityLabel={t('homes.surface.label')}>
       <GLView
-        key={attempt}
+        key={run}
         msaaSamples={0}
         style={[styles.surface, { width: s.w, height: s.h, transform: [{ translateX: (props.width - s.w) / 2 }, { translateY: (props.height - s.h) / 2 }, { scaleX: props.width / s.w }, { scaleY: props.height / s.h }] }]}
         onContextCreate={onContextCreate}

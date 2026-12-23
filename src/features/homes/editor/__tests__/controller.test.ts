@@ -170,3 +170,39 @@ describe('hands of the editor', () => {
     assert.deepEqual([Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)].map((v) => Math.round(v)), [-3, 3, 2, 6]);
   });
 });
+
+describe('while a finger holds something', () => {
+  it('the picture sees every step, the document changes once, when it is let go', () => {
+    const { c, now, steps, px } = open('villa');
+    const item = now().items.find((i) => i.l === 0 && PIECES[i.k]!.place === 'floor')!;
+    c.choose(item.id);
+    const before = now();
+    const past = steps();
+    const [x, y] = px(item.x, item.z);
+    c.begin(x, y);
+    for (let i = 1; i <= 6; i++) c.move(x + i * 6, y, 6, 0);
+    assert.equal(now(), before);
+    assert.ok(c.isLive(0));
+    assert.notEqual(c.doc.items.find((i) => i.id === item.id)!.x, item.x);
+    const held = c.doc;
+    c.end();
+    assert.equal(now(), held);
+    assert.equal(c.isLive(0), false);
+    assert.equal(steps(), past + 1);
+  });
+  it('a second finger keeps what was moved so far; undo in the middle lets go of it', () => {
+    const { c, now, px } = open('villa');
+    const item = now().items.find((i) => i.l === 0 && PIECES[i.k]!.place === 'floor')!;
+    c.choose(item.id);
+    const [x, y] = px(item.x, item.z);
+    c.begin(x, y);
+    c.move(x + 40, y, 40, 0);
+    const held = c.doc;
+    c.cancel();
+    assert.equal(now(), held);
+    c.begin(...px(c.doc.items.find((i) => i.id === item.id)!.x, item.z));
+    c.move(x + 90, y, 50, 0);
+    c.refresh();
+    assert.equal(c.doc, now());
+  });
+});
