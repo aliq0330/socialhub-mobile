@@ -11,7 +11,8 @@ Durum etiketleri: `UI_ONLY` = kod yazıldı, masaüstü tarayıcı (390 × 844, 
 | Oluştur | `social/screens/CreateScreen.tsx` (modal) | 2×2 gerçek eylem + "Yakında" satırları | Tarayıcıda görüldü |
 | Mesajlar | `chat/screens/MessagesScreen.tsx` | başlık + zil + yaz, arama, çipler, satırlar | Tarayıcıda görüldü |
 | Profil | `account/components/ProfileSection.tsx`, `avatar/components/AvatarStage.tsx` | 476 sahne + 3D avatar, rozetler, istatistik, düğmeler. 3D sahne arka planı düz renk (radyal degrade yok); "herkese açık görünüm/gizlilik" düğmeleri yok. | Tarayıcıda görüldü (3D avatar demo kipinde yok) |
-| Dünya (mekânlar) | `world/screens/WorldDiscoverScreen.tsx` | başlık, kategori çipleri, 2 sütun toprak tonu kutular | Tarayıcıda görüldü |
+| Dünya (harita) | `map/screens/WorldMapScreen.tsx` | 3D harita, başlık camı, mekân süzgeci, yaklaş/uzaklaş, mekân kartı |
+| Dünya (mekân listesi) | `world/screens/WorldDiscoverScreen.tsx` | başlık, kategori çipleri, 2 sütun toprak tonu kutular | Tarayıcıda görüldü |
 | Mekân ayrıntısı | `world/screens/WorldVenueScreen.tsx` | 290 kahraman, 3'lü istatistik, odalar, alt çubuk. "Odadaki arkadaşlar" kartı, canlı sayılar ve kodla katıl yok. | Yalnız tsc |
 | 3D oda arayüzü | `world/screens/WorldScreen.tsx` + `components/*` | üst çubuk, ikinci satır, alt sayfalar (dim yok), joystick. Mantık değişmedi. | Yalnız tsc (WebGL tarayıcıda denenmedi) |
 | Avatar oluşturucu | `avatar/creator3d/*` | 46% sahne, Karakter/Yüz/Kıyafet/Animasyon sekmeleri, kaydırıcılar. Sahne arka planı düz renk. | Yalnız tsc |

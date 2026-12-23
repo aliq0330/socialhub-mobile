@@ -71,4 +71,8 @@ export default {
     description: 'Build your own home, furnish it, walk through it and have friends over.',
     name: 'Homes',
   },
+  map: {
+    description: 'Every venue and neighbourhood on one map: come closer, tap, go in.',
+    name: 'World map',
+  },
 } as const;

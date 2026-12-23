@@ -13,6 +13,7 @@ import gameShop from './gameShop.ts';
 import home from './home.ts';
 import homeParts from './homeParts.ts';
 import homes from './homes.ts';
+import map from './map.ts';
 import messages from './messages.ts';
 import moderation from './moderation.ts';
 import modules from './modules.ts';
@@ -28,4 +29,4 @@ import settings from './settings.ts';
 import venues from './venues.ts';
 import voice from './voice.ts';
 
-export const tr = { arcade, auth, avatar, avatarCreator, common, communities, create, events, explore, friends, games, gameShop, home, homeParts, homes, messages, moderation, modules, multiplayer, navigation, nightfall, notifications, okey, posts, profile, rewards, settings, venues, voice } as const;
+export const tr = { arcade, auth, avatar, avatarCreator, common, communities, create, events, explore, friends, games, gameShop, home, homeParts, homes, map, messages, moderation, modules, multiplayer, navigation, nightfall, notifications, okey, posts, profile, rewards, settings, venues, voice } as const;

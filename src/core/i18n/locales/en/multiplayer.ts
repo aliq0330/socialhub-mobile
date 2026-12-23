@@ -364,6 +364,7 @@ export default {
   venueRow: {
   },
   worldDiscoverScreen: {
+    map: 'Map',
     demoWorldOtherPeopleRooms: 'Demo world: the other people in rooms are scripted bots running inside the app. Sign in with a real account to meet real people.',
     venueCount_one: '{{count}} venue',
     venueCount_other: '{{count}} venues',

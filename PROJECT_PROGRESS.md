@@ -1603,7 +1603,19 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Önizlemedeki varsayımlar (onaylanmadı):** kişi başına tek arazi; ödeme mevcut coin ile; arkadaş olmayanlar kapıyı çalar; ada dolunca yeni ada açılır.
 - **Denendi:** masaüstü Chromium'da telefon boyutunda (yazılım WebGL) bütün akış ve iki parmak hareketi. **Telefonda denenmedi**; gerçek cihaz hızı ölçülmedi.
 
+## 10du. Dünya haritası, 1. adım: harita (2026-12-23, dal `claude/trusting-bell-paysyo`, sahibin onayı: "Önerilerinle yap ve merge et")
+- **Ne değişti:** Dünya sekmesi artık haritayla açılıyor (`src/features/map/`): 15 mekânın küçük 3B modelleri, 3 mahalle, uzakta görünen sıradaki ada; sürükle, iki parmakla yaklaş, mekâna dokun, kartından gir. Mekândaki gerçek kişi sayısı iğnede ve mekânın önünde küçük insanlar olarak görünür. Telefonun saatine göre gündüz, akşam ışığı ve gece (pencereler yanar). Eski mekân listesi sağ üstteki düğmede; 3B açılamazsa kendiliğinden liste gelir.
+- **Veritabanı değişmedi.** Mahallelerde "Araziler yakında" yazar; satın alma 2. adımda. Evler, bu arada ana dala giren "Evim" modülünün üstüne kurulacak (ayrı bir ev sistemi yok).
+- **Bulunan hata:** çizilen resmin en-boy oranı bozuktu, tabelalar binaların yanına düşüyordu; düzeltildi, artık bir test iki kamerayı karşılaştırıyor.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED` (demo). **Doğrulanmadı:** gerçek iPhone (hız, ısınma, bellek, dokunma), gerçek hesapla canlı kişi sayıları.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (altmış dokuzuncu kayıt)
+- **Görev:** Dünya haritası, 1. adım (bölüm 10du).
+- **Önemli dosyalar:** `src/features/map/`, `docs/WORLD-MAP.md`, RULES.md P.
+- **Son durum:** bölüm 10du; telefonda denenmedi. Sırada arazi ve ev (2. adım), kapı çalma ve yeni adalar (3. adım).
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-22 (altmış sekizinci kayıt)
 - **Görev:** Evim, 3D ev kurucu (bölüm 10ds).
 - **Önemli dosyalar:** `src/features/homes/`, `src/features/world/stage.ts`, `tools/homes/`, `assets/homes/`, `supabase/migrations/20270108000000_homes.sql`, `supabase/verification/local_homes.py`, `docs/HOMES.md`, RULES.md O.
