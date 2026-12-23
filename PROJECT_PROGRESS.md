@@ -1653,6 +1653,13 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - Sahibin sorusuyla "her şey Cloudflare'da" seçeneği de hesaplandı (`docs/COST-PLAN.md` §7); karar verilmedi.
 - **Açık:** hiçbir şey taşınmadı; sahibin Cloudflare hesabı ve geçerli API anahtarı gerekiyor; yük testi yok; Supabase kullanım panosu okunmadı.
 
+## 10ea. Mekanlarda yürüme Cloudflare'a taşındı: 1. adım (2026-12-23, dal `claude/sharp-volta-h26tyl`, sahibin isteği: Cloudflare hesabı ve anahtarı verdi)
+- **Yapılan:** `server/rooms/` (Worker + oda başına Durable Object), `relayProtocol.ts`, `CloudflareRelayTransport`; uygulamada varsayılan sağlayıcı `cloudflare` (`supabase` geri dönüş). Worker `socialhub-rooms.aliq0330.workers.dev` adresine **yüklendi** (ücretsiz plan; Promptly Worker'ına dokunulmadı). Belge: `docs/ROOMS-SERVER.md`. Yetki Supabase'de; sunucu gönderen kimliğini ve atma/kapatma ipuçlarını denetliyor.
+- **Testler:** `npx tsc --noEmit` temiz; `npm test` 2414/2414; `i18n:check` 63/63; lint 0 hata; `check-migrations` geçti (migration yok); iOS ve web export alındı; `server/rooms` tip kontrolü temiz; `node tools/rooms/relay-check.mjs` (yerel `wrangler dev` + sahte Supabase) 13/13; canlı Worker anahtarsız ve sahte anahtarlı isteklere 401 verdi.
+- **Doğrulanmadı:** gerçek hesaplarla canlı odada iki kullanıcı (yönetim anahtarı yetkisiz; canlı e-posta onay ayarına dokunulmadı), telefon, Cloudflare kullanım panosu, gerçek gecikme. Merge + güncelleme yayınlanana kadar uygulama eski yolu kullanır. Eski sürümdeki telefon yeni sürümdekileri odada görmez.
+- **Not:** `server/rooms` CI'da otomatik yüklenmez. Bu oturumda daha önce, `RULES.md` B.5'e aykırı olarak eski Supabase MCP bağlayıcısı salt okunur sayım için bir kez kullanıldı; tekrarlanmayacak.
+- **Açık:** 2. adım (yarış hayaletleri, canlı çizim), kullanım panosunun izlenmesi, telefonda deneme.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-23 (yetmiş ikinci kayıt)
 - **Görev:** Şehrin Sahibi (bölüm 10dx).

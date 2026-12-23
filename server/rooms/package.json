@@ -1,0 +1,17 @@
+{
+  "name": "socialhub-rooms",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Room relay for SocialHub's 3D venues: a Cloudflare Worker with one Durable Object per room (docs/ROOMS-SERVER.md).",
+  "license": "UNLICENSED",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "~5.8.0",
+    "wrangler": "^4.177.0"
+  }
+}

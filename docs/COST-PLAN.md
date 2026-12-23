@@ -1,7 +1,7 @@
 # Maliyet planı: ne Cloudflare'a taşınacak, ne Supabase'de kalacak (2026-12-23)
 
 > **Bu bir hesaptır, ölçüm değildir.** Liste fiyatları ve aşağıdaki varsayımlar kullanıldı; hiçbiri gerçek yükle denenmedi. Gerçek fatura yarısı ile iki katı
-> arasında olabilir. Sahibin kararı: **görüntülü konuşma şimdilik yok** (belki ileride). Bu belge henüz hiçbir şeyin taşındığı anlamına gelmez.
+> arasında olabilir. Sahibin kararı: **görüntülü konuşma şimdilik yok** (belki ileride). 1. adım (mekan yürümesi) 2026-12-23'te kodlandı ve yüklendi (`docs/ROOMS-SERVER.md`); diğer adımlar yapılmadı.
 > `docs/SCALING-ARCHITECTURE.md`'deki "hareketi 100 bin yüklemede taşı" sırasının **yerine geçer**: taşıma ilk kalabalıktan önce yapılmalı.
 
 ## 1. Taşınacaklar (sırayla)

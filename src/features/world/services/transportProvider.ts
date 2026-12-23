@@ -1,15 +1,16 @@
 /**
- * Which realtime transport moves players inside a room. Today only Supabase Realtime exists. This is the one switch for adding another
- * (for example a Cloudflare Durable Objects relay, see docs/SCALING-ARCHITECTURE.md) without touching the world engine: add its id to
- * `MOVEMENT_PROVIDERS`, add a factory in `services/index.ts`, set `EXPO_PUBLIC_MOVEMENT_PROVIDER`.
+ * Which realtime transport moves players inside a room, without touching the world engine:
+ *   `cloudflare` (default since 2026-12-23): the room relay in `server/rooms/` (docs/ROOMS-SERVER.md),
+ *   `supabase`: the private Realtime channel, kept as the way back (set `EXPO_PUBLIC_MOVEMENT_PROVIDER=supabase` and publish).
+ * Everybody in a room must be on the same one, or they do not see each other.
  *
- * Pure: relative imports only. An unknown name never breaks the app: it falls back to Supabase and says so.
+ * Pure: relative imports only. An unknown name never breaks the app: it falls back to the default and says so.
  */
 
-export const MOVEMENT_PROVIDERS = ['supabase'] as const;
+export const MOVEMENT_PROVIDERS = ['cloudflare', 'supabase'] as const;
 export type MovementProviderId = (typeof MOVEMENT_PROVIDERS)[number];
 
-export const DEFAULT_MOVEMENT_PROVIDER: MovementProviderId = 'supabase';
+export const DEFAULT_MOVEMENT_PROVIDER: MovementProviderId = 'cloudflare';
 
 export interface ProviderChoice {
   id: MovementProviderId;

@@ -31,6 +31,8 @@ jobs:
         run: npx tsc -p tools/garment-studio/tsconfig.json --noEmit
       - name: ENKAZ, the standalone web game (type check and build; its tests run with the unit tests)
         run: npm ci --prefix enkaz && npm run check --prefix enkaz && npm run build --prefix enkaz
+      - name: Type check (room relay on Cloudflare)
+        run: npm ci --prefix server/rooms && npm run typecheck --prefix server/rooms
       - name: Lint
         run: npm run lint
       - name: Unit tests

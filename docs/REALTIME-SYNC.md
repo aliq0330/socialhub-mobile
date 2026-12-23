@@ -1,5 +1,8 @@
 # Realtime sync
 
+> **2026-12-23:** the 3D rooms now use the Cloudflare room relay by default (`docs/ROOMS-SERVER.md`). Sender, receiver, smoothing and packet format below are unchanged; the
+> "Channel" section describes the Supabase transport, which is kept as the way back.
+
 ## Channel
 
 One **private** Supabase channel per room: topic `room:<uuid>`. Config: `private: true`, `broadcast: { self: false, ack: false }`,
