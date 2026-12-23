@@ -71,7 +71,7 @@ export function TextPrompt({ visible, title, message, label, confirmLabel, min, 
   }, [visible]);
   const len = text.trim().length;
   return (
-    <Sheet visible={visible} title={title} onClose={onClose}>
+    <Sheet scroll visible={visible} title={title} onClose={onClose}>
       <View style={{ gap: 12 }}>
         {message ? <Text variant="body" tone="secondary">{message}</Text> : null}
         {children}

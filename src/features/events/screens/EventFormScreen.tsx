@@ -203,7 +203,7 @@ function EventForm({ original }: { original: EventItem | null }) {
       {error ? <Notice tone="error" title={t('events.form.couldNotSave')} message={error} /> : null}
       {!editing ? <Button label={t('events.form.saveDraft')} variant="ghost" disabled={busy} onPress={() => void submit(true)} /> : null}
 
-      <Sheet visible={sheet === 'date' || sheet === 'time'} title={sheet === 'date' ? t('events.form.date') : t('events.form.hour')} onClose={() => setSheet(null)}>
+      <Sheet scroll visible={sheet === 'date' || sheet === 'time'} title={sheet === 'date' ? t('events.form.date') : t('events.form.hour')} onClose={() => setSheet(null)}>
         <DateTimeField part={sheet === 'time' ? 'time' : 'date'} value={startsAt} onChange={setStartsAt} />
         <Button label={t('events.form.done')} onPress={() => setSheet(null)} />
       </Sheet>

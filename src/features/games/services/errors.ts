@@ -57,6 +57,12 @@ export const GAME_CODE_KEYS: Record<string, TKey> = {
   cell_taken: 'games.errors.cellTaken',
   no_weapon: 'games.errors.noWeapon',
   illegal_move: 'games.errors.illegalMove',
+  too_early: 'games.errors.tooEarly',
+  not_usable: 'games.errors.notUsable',
+  use_taken: 'games.errors.useTaken',
+  not_a_meld: 'games.errors.notAMeld',
+  too_few_points: 'games.errors.tooFewPoints',
+  not_opened: 'games.errors.notOpened',
   sheet_not_full: 'games.errors.sheetNotFull',
 };
 

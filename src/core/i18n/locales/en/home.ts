@@ -30,6 +30,7 @@ export default {
     twoFriends: '{{first}} and {{second}} are {{spot}}',
     manyFriends: '{{name}} and {{count}} of your friends are {{spot}}',
     inside: '{{count}} inside',
+    empty: 'Nobody here yet, be the first',
     next: 'Next place',
     inviteFriends: 'Call friends',
     roomName: '{{name}} · {{venue}}',

@@ -101,10 +101,10 @@ function Economy() {
           {e.recentFlags.map((f) => <ListRow key={f.id} icon="flag" title={`${f.kind}${f.gameId ? ` · ${f.gameId}` : ''}`} subtitle={`${personLabel(f.user)} · ${f.day}`} onPress={f.user ? () => router.push(ROUTES.adminUser(f.user?.id ?? '')) : undefined} />)}
         </ListGroup>
       ) : null}
-      <Sheet visible={sheet === 'rewards'} title={t('moderation.admin.economy.rewardSettings')} onClose={() => setSheet(null)}>
+      <Sheet scroll visible={sheet === 'rewards'} title={t('moderation.admin.economy.rewardSettings')} onClose={() => setSheet(null)}>
         {sheet === 'rewards' ? <RewardSettings /> : null}
       </Sheet>
-      <Sheet visible={sheet === 'ledger'} title={t('moderation.admin.economy.ledger')} onClose={() => setSheet(null)}>
+      <Sheet scroll visible={sheet === 'ledger'} title={t('moderation.admin.economy.ledger')} onClose={() => setSheet(null)}>
         {sheet === 'ledger' ? <Ledger /> : null}
       </Sheet>
     </Screen>

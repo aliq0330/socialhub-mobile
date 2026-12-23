@@ -5,7 +5,7 @@ import { ScrollView } from 'react-native';
 import { ROUTES } from '@/core/config';
 import { formatDate, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Badge, Button, Chip, ListGroup, ListRow, LoadingState, Notice, Screen, Text } from '@/shared/components';
+import { Badge, Button, Chip, EmptyState, ListGroup, ListRow, LoadingState, Notice, Screen } from '@/shared/components';
 
 import { GameThumb } from '../components/Covers';
 import type { HistoryEntry } from '../engine/types';
@@ -78,7 +78,7 @@ export function GameHistoryScreen() {
       {first.isPending ? <LoadingState layout="list" /> : null}
       {first.isError ? <Notice tone="error" message={first.error.message} /> : null}
       {error ? <Notice tone="error" message={error} /> : null}
-      {first.isSuccess && rows.length === 0 ? <Text variant="body" tone="secondary">{t('games.history.empty')}</Text> : null}
+      {first.isSuccess && rows.length === 0 ? <EmptyState icon="gamepad" title={t('games.history.empty')} /> : null}
       {groups.map((g) => (
         <ListGroup key={g.key} title={g.title}>
           {g.rows.map((h) => {

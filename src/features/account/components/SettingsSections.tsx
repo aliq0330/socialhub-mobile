@@ -13,10 +13,14 @@ import type { NotificationPreferences } from '../types';
 
 /** The kinds that are not on the settings page itself; they open from the "notifications" row. */
 const MORE_ROWS: { key: keyof NotificationPreferences; title: string }[] = [
-  { key: 'email', get title() { return translate('common.shared.email'); } },
+  { key: 'groups', get title() { return translate('settings.settingsSections.groups'); } },
+  { key: 'communities', get title() { return translate('settings.settingsSections.communities'); } },
   { key: 'mentions', get title() { return translate('settings.settingsSections.mentions'); } },
   { key: 'friendRequests', get title() { return translate('settings.settingsSections.friendRequests'); } },
   { key: 'venueInvites', get title() { return translate('settings.settingsSections.venueInvites'); } },
+  { key: 'gameInvites', get title() { return translate('settings.settingsSections.gameInvites'); } },
+  { key: 'posts', get title() { return translate('settings.settingsSections.posts'); } },
+  { key: 'rewards', get title() { return translate('settings.settingsSections.rewards'); } },
 ];
 
 function confirmSignOut(demo: boolean): void {
@@ -79,7 +83,7 @@ export function SignOutSection() {
   );
 }
 
-/** Settings → Notifications: the master switch, messages and event reminders; the other kinds behind the first row. */
+/** Settings → Notifications: the master switch (off = the others rest too), messages and event reminders; the other kinds behind the last row. */
 export function NotificationSettingsSection() {
   const t = useT();
   const { status } = useAuthState();
@@ -92,24 +96,21 @@ export function NotificationSettingsSection() {
   }
   const prefs = query.data.notificationPreferences;
   const toggle = (key: keyof NotificationPreferences, title: string) => (
-    <Toggle value={prefs[key]} onValueChange={(value) => update.mutate({ notificationPreferences: { ...prefs, [key]: value } })} accessibilityLabel={title} />
+    <Toggle disabled={key !== 'push' && !prefs.push} value={prefs[key]} onValueChange={(value) => update.mutate({ notificationPreferences: { ...prefs, [key]: value } })} accessibilityLabel={title} />
   );
   const all = t('settings.notificationSettingsSection.notifications');
 
   return (
     <>
+      {update.isError ? <Notice tone="error" message={update.error.message} /> : null}
       <ListGroup title={all}>
-        <ListRow
-          icon="bell"
-          title={all}
-          onPress={() => setMore(true)}
-          trailing={toggle('push', all)}
-        />
+        <ListRow icon="bell" title={all} trailing={toggle('push', all)} />
         <ListRow icon="mail" title={t('settings.notificationSettingsSection.messages')} trailing={toggle('messages', t('settings.notificationSettingsSection.messages'))} />
         <ListRow icon="calendar" title={t('settings.notificationSettingsSection.eventReminders')} trailing={toggle('eventReminders', t('settings.notificationSettingsSection.eventReminders'))} />
+        <ListRow icon="settings-outline" title={t('settings.notificationSettingsSection.other')} onPress={() => setMore(true)} />
       </ListGroup>
 
-      <Sheet visible={more} title={t('settings.notificationSettingsSection.other')} onClose={() => setMore(false)}>
+      <Sheet scroll visible={more} title={t('settings.notificationSettingsSection.other')} onClose={() => setMore(false)}>
         <View style={{ gap: 8 }}>
           <ListGroup>
             {MORE_ROWS.map((row) => (

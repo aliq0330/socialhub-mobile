@@ -6,7 +6,7 @@ export const manifest: ModuleManifest = {
   description: 'Okey and 101 Okey with real players on a game server, or against computer players on the phone.',
   version: '1.0.0',
   category: 'entertainment',
-  status: 'preview',
+  status: 'active',
   icon: 'grid-outline',
   dependencies: [],
   optionalDependencies: ['friends', 'moderation', 'account'],

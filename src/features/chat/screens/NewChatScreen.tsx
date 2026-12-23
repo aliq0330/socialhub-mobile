@@ -70,7 +70,7 @@ export function NewChatScreen() {
           ))}
         </ListGroup>
       ) : null}
-      <Sheet visible={pasting} title={t('messages.newChat.joinByLink')} onClose={() => setPasting(false)}>
+      <Sheet scroll visible={pasting} title={t('messages.newChat.joinByLink')} onClose={() => setPasting(false)}>
         <TextField label={t('messages.newChat.inviteLink')} value={link} onChangeText={setLink} autoCapitalize="none" autoCorrect={false} />
         <Button label={t('messages.newChat.openInvite')} disabled={inviteTokenIn(link) === null} onPress={follow} />
       </Sheet>

@@ -6,7 +6,7 @@ import { ROUTES } from '@/core/config';
 import { formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { useCurrentUserId } from '@/features/account/public';
 import { assignableRoles, can, outranks } from '@/features/chat/public';
-import { ActionMenu, Avatar, Badge, IconButton, ListGroup, ListRow, Notice, QueryBoundary, Screen, SearchField, type MenuAction } from '@/shared/components';
+import { ActionMenu, Avatar, Badge, EmptyState, IconButton, ListGroup, ListRow, Notice, QueryBoundary, Screen, SearchField, type MenuAction } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { communityKeys, useCommunity, useCommunityMembers } from '../hooks/communityQueries';
@@ -57,6 +57,15 @@ export function CommunityMembersScreen({ communityId }: { communityId: string })
     return list;
   };
 
+  // The list is for members (the server refuses it to anyone else): say how to get in instead of an error.
+  if (community.data && community.data.myStatus !== 'active') {
+    return (
+      <Screen>
+        <EmptyState icon="people-circle-outline" title={t('communities.members.joinFirstTitle')} description={t('communities.members.joinFirstText')} actionLabel={t('communities.members.openCommunity')} onAction={() => router.replace(ROUTES.community(communityId))} />
+      </Screen>
+    );
+  }
+
   const term = search.trim().toLocaleLowerCase();
   const row = (m: CommunityMember, staff: boolean) => {
     const name = m.displayName ?? m.username;
@@ -68,7 +77,7 @@ export function CommunityMembersScreen({ communityId }: { communityId: string })
         leading={<Avatar name={name} userId={m.userId} uri={m.avatarUrl} size={44} />}
         chevron={false}
         onPress={() => router.push(ROUTES.user(m.username))}
-        trailing={
+        actions={
           staff && (m.userId === me || !outranks(myRole, m.role)) ? (
             <Badge tone="primary" label={roleLabel(m.role)} />
           ) : (

@@ -4,7 +4,7 @@ import { ScrollView } from 'react-native';
 
 import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { Chip, IconButton, LoadingState, Notice, Screen, Segmented, Text } from '@/shared/components';
+import { Chip, EmptyState, IconButton, LoadingState, Notice, Screen, Segmented, Text } from '@/shared/components';
 
 import { BoardList } from '../components/Boards';
 import type { LeaderboardPeriod, LeaderboardScope } from '../engine/types';
@@ -35,7 +35,7 @@ export function LeaderboardScreen() {
       <Stack.Screen
         options={{
           headerRight: () => (
-            <IconButton icon="people" variant={scope === 'friends' ? 'solid' : 'ghost'} label={t('games.leaderboard.friendsOnly')} onPress={() => setScope(scope === 'friends' ? 'global' : 'friends')} />
+            <IconButton icon="people" variant={scope === 'friends' ? 'solid' : 'outline'} label={t('games.leaderboard.friendsOnly')} onPress={() => setScope(scope === 'friends' ? 'global' : 'friends')} />
           ),
         }}
       />
@@ -53,7 +53,7 @@ export function LeaderboardScreen() {
       </ScrollView>
       {query.isPending ? <LoadingState layout="list" /> : null}
       {query.isError ? <Notice tone="error" message={query.error.message} /> : null}
-      {query.isSuccess && rows.length === 0 ? <Text variant="body" tone="secondary">{t('games.leaderboard.empty')}</Text> : null}
+      {query.isSuccess && rows.length === 0 ? <EmptyState icon="podium-outline" title={t('games.leaderboard.empty')} /> : null}
       <BoardList rows={rows.map((r) => ({ userId: r.userId, rank: r.rank, name: personName(r.user), avatarUrl: r.user?.avatarUrl ?? null, isMe: r.isMe, value: formatNumber(gameId === 'okey' ? r.wins : r.totalScore) }))} />
       {gameId === 'okey' ? <Text variant="caption" tone="muted">{t('games.leaderboard.okeyNote')}</Text> : null}
     </Screen>

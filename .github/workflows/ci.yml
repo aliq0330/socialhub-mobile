@@ -66,6 +66,8 @@ jobs:
         run: createdb -h /tmp -p 5544 -U postgres rel && python3 supabase/verification/local_release_phase10.py rel
       - name: Profile frames and gifts
         run: createdb -h /tmp -p 5544 -U postgres fg && python3 supabase/verification/local_frames_gifts.py fg
+      - name: Message notifications (reactions, answers, reading clears the bell)
+        run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 mn && python3 supabase/verification/local_message_notifications.py mn
       - name: Game stores (missions, items and rewards of every game)
         run: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 gs && python3 supabase/verification/local_game_stores.py gs
       - name: Store offers (the deal of the day and the set in one purchase)
@@ -74,12 +76,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Homes, land with knocking, apartment buildings
+      - name: Homes, land with knocking, apartment buildings, the inbox
         run: |
-          for x in ho:homes la:land bu:buildings; do createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 "${x%%:*}"; done
+          for x in ho:homes la:land bu:buildings ib:inbox; do createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 "${x%%:*}"; done
           python3 supabase/verification/local_homes.py ho
           python3 supabase/verification/local_land.py la
           python3 supabase/verification/local_buildings.py bu
+          python3 supabase/verification/local_inbox.py ib
 
   export:
     # The JavaScript bundles Expo Go / EAS Update would load, for both phones. Output stays in the runner's temp folder.

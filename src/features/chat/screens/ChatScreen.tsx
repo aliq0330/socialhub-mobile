@@ -6,8 +6,9 @@ import { useCurrentUserId } from '@/features/account/public';
 import { useT } from '@/core/i18n';
 import { useFriendPlaces, useFriendsList } from '@/features/friends';
 import { useTheme } from '@/core/theme';
-import { Avatar, IconButton, LoadingState, ErrorState, Text } from '@/shared/components';
+import { IconButton, LoadingState, ErrorState, Screen, Text } from '@/shared/components';
 
+import { ConversationFace } from '../components/ConversationRow';
 import { ChatRoomView } from '../components/ChatRoomView';
 import { useConversationDetail } from '../hooks/chatQueries';
 
@@ -22,8 +23,8 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
   const places = useFriendPlaces();
   const { colors } = useTheme();
 
-  if (detail.isPending) return <LoadingState layout="list" count={5} />;
-  if (detail.isError || !data) return <ErrorState message={detail.error?.message} onRetry={() => void detail.refetch()} />;
+  if (detail.isPending) return <Screen><LoadingState layout="list" count={5} /></Screen>;
+  if (detail.isError || !data) return <Screen><ErrorState message={detail.error?.message} onRetry={() => void detail.refetch()} /></Screen>;
 
   const isGroup = data.type !== 'direct';
   const other = isGroup ? undefined : data.members.find((m) => m.userId !== me);
@@ -44,7 +45,7 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
               onPress={() => (isGroup ? router.push(ROUTES.chatInfo(conversationId)) : other ? router.push(ROUTES.user(other.username)) : undefined)}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
             >
-              <Avatar name={title} uri={isGroup ? null : other?.avatarUrl ?? null} userId={isGroup ? null : other?.userId} size={40} square={isGroup} ring={online} />
+              <ConversationFace conversation={{ id: conversationId, type: data.type, title, avatarUrl: other?.avatarUrl ?? null, otherUserId: other?.userId ?? null }} size={40} ring={online} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 15, fontWeight: '700' }}>
                   {title}

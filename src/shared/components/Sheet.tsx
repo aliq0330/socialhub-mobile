@@ -22,7 +22,7 @@ interface SheetProps {
   children: ReactNode;
   /** Dim the content behind (default). The 3D room passes false so the world stays visible. */
   dim?: boolean;
-  /** On a low landscape screen the content scrolls inside the sheet. Leave it off when the content is itself a list. */
+  /** Content that is higher than the sheet scrolls inside it (a small phone, large text, a phone held sideways). Leave it off when the content brings its own list. */
   scroll?: boolean;
   /** The drawn sheet is at least this high (the fixed sheet heights of the design). */
   minHeight?: number;
@@ -36,12 +36,11 @@ interface SheetProps {
  */
 export function Sheet({ scroll, children, ...rest }: SheetProps) {
   const native = useNativeUiActive();
-  const low = useLowScreen();
   const props = {
     ...rest,
     children:
-      scroll && low ? (
-        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 14 }} keyboardShouldPersistTaps="handled">
+      scroll ? (
+        <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 12 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {children}
         </ScrollView>
       ) : (
@@ -155,7 +154,7 @@ export function ActionList({ actions, onClose }: { actions: ReadonlyArray<MenuAc
 /** Action menu (conversation menu, message actions, sort/filter pickers) inside the shared Sheet. */
 export function ActionMenu({ visible, title, actions, onClose }: { visible: boolean; title?: string; actions: ReadonlyArray<MenuAction>; onClose: () => void }) {
   return (
-    <Sheet visible={visible} title={title} onClose={onClose}>
+    <Sheet scroll visible={visible} title={title} onClose={onClose}>
       <ActionList actions={actions} onClose={onClose} />
     </Sheet>
   );

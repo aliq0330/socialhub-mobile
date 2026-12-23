@@ -6,7 +6,7 @@ import { useCurrentUserId } from '@/features/account/public';
 import { useT } from '@/core/i18n';
 import { GameLookHeader } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
-import { Chip, IconButton, LoadingState, Notice, Screen, Sheet, Text } from '@/shared/components';
+import { Chip, EmptyState, IconButton, LoadingState, Notice, Screen, Sheet, Text } from '@/shared/components';
 
 import { BoardList, TimesSwitch } from '../../../components/Boards';
 
@@ -50,7 +50,7 @@ export function SubwayLeaderboardScreen({ initialMode }: { initialMode?: string 
       <TimesSwitch game="subway" />
       {query.isPending ? <LoadingState layout="list" /> : null}
       {query.isError ? <Notice tone="error" message={query.error.message} /> : null}
-      {board && board.entries.length === 0 ? <Text variant="body" tone="secondary">{t('games.subway.board.empty')}</Text> : null}
+      {board && board.entries.length === 0 ? <EmptyState icon="podium-outline" title={t('games.subway.board.empty')} /> : null}
       <BoardList
         rows={(board?.entries ?? []).map((r) => ({
           userId: r.userId,
@@ -62,7 +62,7 @@ export function SubwayLeaderboardScreen({ initialMode }: { initialMode?: string 
           detail: mode === 'race' ? t('games.subway.results.attempts', { count: r.attempts }) : undefined,
         }))}
       />
-      <Sheet visible={filtering} title={t('games.subway.board.filters')} onClose={() => setFiltering(false)}>
+      <Sheet scroll visible={filtering} title={t('games.subway.board.filters')} onClose={() => setFiltering(false)}>
         <View style={{ gap: 12, paddingBottom: 8 }}>
           {board ? (
             <Text variant="body" tone="secondary">

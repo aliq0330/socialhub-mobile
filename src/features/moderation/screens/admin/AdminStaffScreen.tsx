@@ -58,7 +58,7 @@ function Staff({ role }: { role: StaffRole }) {
         </ListGroup>
       )}
       <Notice icon="shield" message={t('moderation.admin.staff.hint')} />
-      <Sheet visible={adding} title={t('moderation.admin.staff.add')} onClose={() => setAdding(false)}>
+      <Sheet scroll visible={adding} title={t('moderation.admin.staff.add')} onClose={() => setAdding(false)}>
         <Finder onPick={(p) => { setAdding(false); setPicked(p); }} />
       </Sheet>
       <ActionMenu

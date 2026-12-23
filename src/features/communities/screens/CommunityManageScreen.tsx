@@ -40,8 +40,8 @@ export function CommunityManageScreen({ communityId }: { communityId: string }) 
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (community.isPending) return <LoadingState layout="list" count={4} />;
-  if (community.isError || !c) return <ErrorState message={community.error?.message} onRetry={() => void community.refetch()} />;
+  if (community.isPending) return <Screen><LoadingState layout="list" count={4} /></Screen>;
+  if (community.isError || !c) return <Screen><ErrorState message={community.error?.message} onRetry={() => void community.refetch()} /></Screen>;
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: communityKeys.all });
   const run: Run = async (action, success) => {

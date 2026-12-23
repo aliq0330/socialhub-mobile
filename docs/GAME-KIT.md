@@ -41,5 +41,9 @@ Music and effects are made by `tools/games/music.py` and `effects.py` (numpy + f
 The board games of wave 10 fill the whole screen with a round table in one of ten real rooms and lay the players over it: `lightRoom`, `createRoundTable`, `makeFinish`, `createSeatCamera`,
 `HudStage`, `PlayerPlate`, `RoundCard`. Use them for every new table game; how they work: `docs/BOARD-GAMES.md`.
 
+## Cards in three dimensions (`kit/cards3d/`)
+King, 51 and Blöf share one card table: `CardStage` draws the room, the table, all cards and the names at the chairs; the game only says where each card should be, and the cards fly there.
+Use it for every new card game: `docs/CARD-GAMES.md`.
+
 ## Looks from the store
 A setting's value can come from the game's store (`docs/GAME-STORE.md`): `useGameOptions` lays the worn looks over the free choices, `OptionsSheet` lists the owned ones. Views read `options.<slot>` as before.

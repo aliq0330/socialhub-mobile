@@ -83,7 +83,7 @@ export function ChatSearchScreen({ conversationId }: { conversationId: string })
         </ListGroup>
       ) : null}
       <Button label={t('messages.search.filters')} variant="ghost" compact onPress={() => setFiltering(true)} />
-      <Sheet visible={filtering} title={t('messages.search.filters')} onClose={() => setFiltering(false)}>
+      <Sheet scroll visible={filtering} title={t('messages.search.filters')} onClose={() => setFiltering(false)}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Chip label={t('messages.search.mediaOnly')} icon="images-outline" selected={mediaOnly} onPress={() => setMediaOnly((v) => !v)} />
           {ranges.map(([key, label]) => <Chip key={key} label={label} selected={range === key} onPress={() => setRange(key)} />)}

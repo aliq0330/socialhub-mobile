@@ -24,7 +24,7 @@ export function VenueSheet({ venueId, name, about, live, onClose }: { venueId: s
     router.push(here ? ROUTES.worldRoom(here) : ROUTES.worldVenue(v.venueId));
   };
   return (
-    <Sheet visible={venueId !== null} title={v.name} onClose={onClose} dim={false}>
+    <Sheet scroll visible={venueId !== null} title={v.name} onClose={onClose} dim={false}>
       <Image source={venueCardArt(v.venueId)} resizeMode="cover" style={{ width: '100%', height: 150, borderRadius: 20 }} accessibilityIgnoresInvertColors accessibilityLabel={v.name} />
       <Text tone="secondary">{v.about}</Text>
       {people > 0 ? (

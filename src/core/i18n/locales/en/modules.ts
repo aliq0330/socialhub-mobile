@@ -4,7 +4,7 @@ export default {
     name: 'Accounts & profiles',
   },
   avatar: {
-    description: 'Avatar creator, wardrobe, saved looks (2D preview; 3D not available yet).',
+    description: 'Your 3D avatar: its face, clothes and moves.',
     name: 'Avatars',
   },
   chat: {
@@ -16,7 +16,7 @@ export default {
     name: 'Communities',
   },
   discovery: {
-    description: 'Explore page: browse categories and trending topics across modules.',
+    description: 'One search over venues, events, people and communities.',
     name: 'Discovery',
   },
   events: {
@@ -36,12 +36,12 @@ export default {
     name: 'Okey',
   },
   moderation: {
-    description: 'Reporting, blocking and community moderation tools. Scaffold only.',
+    description: 'Reporting, muting, blocking and restrictions, and the tools of community staff.',
     name: 'Moderation',
   },
   notifications: {
-    description: 'In-app and push notifications. Scaffold only.',
-    name: 'Notifications',
+    description: 'Notifications on the phone while the app is closed. Not available yet; notifications inside the app work.',
+    name: 'Phone notifications',
   },
   rewards: {
     description: 'XP, levels, coins, streaks, achievements and unlockable paints from online races.',
@@ -64,7 +64,7 @@ export default {
     name: 'Voice rooms',
   },
   world: {
-    description: 'Realtime shared places: walk around with other people, chat, react, and join events. 2D today; 3D is planned.',
+    description: 'Realtime 3D places: walk around with other people, chat, react and join events.',
     name: 'Virtual world',
   },
   homes: {

@@ -38,7 +38,7 @@ export function PlotSheet({ picked, land, onTaken, onClose }: { picked: { plot: 
   const money = (n: number) => (n > 0 ? t('map.plot.coins', { coins: formatNumber(n) }) : t('map.plot.free'));
   const label = cost > 0 ? t('map.plot.buy', { coins: formatNumber(cost) }) : moving ? t('map.plot.move') : t('map.plot.take');
   return (
-    <Sheet visible={picked !== null} title={t('map.plot.title', { area: areaName(t, area), no: plot.no })} onClose={onClose} dim={false}>
+    <Sheet scroll visible={picked !== null} title={t('map.plot.title', { area: areaName(t, area), no: plot.no })} onClose={onClose} dim={false}>
       <Text tone="secondary">{t(`map.plot.kind.${front ? 'front' : area.kind}`)}</Text>
       <View style={{ gap: 4 }}>
         <Line label={t('map.plot.place')} value={money(place)} />

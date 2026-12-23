@@ -38,7 +38,7 @@ export function DailyBanner() {
           </View>
         </Pressable>
       ) : null}
-      <Sheet visible={open} title={t('rewards.login.title')} onClose={() => setOpen(false)}>
+      <Sheet scroll visible={open} title={t('rewards.login.title')} onClose={() => setOpen(false)}>
         <DailyLoginCard />
       </Sheet>
     </>

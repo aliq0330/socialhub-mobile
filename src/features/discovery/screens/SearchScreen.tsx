@@ -105,7 +105,7 @@ export function SearchScreen() {
               leading={<Avatar name={u.displayName ?? u.username} uri={u.avatarUrl} userId={u.userId} size={52} />}
               title={u.displayName ?? u.username}
               subtitle={isDemoId(u.userId) ? `@${u.username} · ${t('common.demo.account')}` : u.mutual ? t('explore.search.personLine', { username: u.username, count: u.mutual }) : `@${u.username}`}
-              trailing={<AddFriendAction result={u} />}
+              actions={<AddFriendAction result={u} />}
               onPress={() => router.push(ROUTES.user(u.username))}
             />
           ))}

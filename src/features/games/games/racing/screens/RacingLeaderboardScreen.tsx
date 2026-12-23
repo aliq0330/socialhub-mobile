@@ -6,7 +6,7 @@ import { useCurrentUserId } from '@/features/account/public';
 import { formatDateTime, formatNumber, useT, useTDynamic } from '@/core/i18n';
 import { GameLookHeader } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
-import { Avatar, Chip, IconButton, LoadingState, Notice, Screen, Sheet, Text } from '@/shared/components';
+import { Avatar, Chip, EmptyState, IconButton, LoadingState, Notice, Screen, Sheet, Text } from '@/shared/components';
 
 import { BoardList, TimesSwitch } from '../../../components/Boards';
 
@@ -142,7 +142,7 @@ function Board({ boardKey, period }: { boardKey: RacingBoardKey; period: RacingP
     <>
       {query.isPending ? <LoadingState layout="list" /> : null}
       {query.isError ? <Notice tone="error" message={query.error.message} /> : null}
-      {board && board.entries.length === 0 ? <Text variant="body" tone="secondary">{t('games.racingRoom.board.empty')}</Text> : null}
+      {board && board.entries.length === 0 ? <EmptyState icon="podium-outline" title={t('games.racingRoom.board.empty')} /> : null}
       <BoardList
         rows={(board?.entries ?? []).map((r) => ({
           userId: r.userId,
@@ -167,7 +167,7 @@ function History() {
     <>
       {query.isPending ? <LoadingState layout="list" /> : null}
       {query.isError ? <Notice tone="error" message={query.error.message} /> : null}
-      {query.isSuccess && items.length === 0 ? <Text variant="body" tone="secondary">{t('games.racingRoom.board.historyEmpty')}</Text> : null}
+      {query.isSuccess && items.length === 0 ? <EmptyState icon="podium-outline" title={t('games.racingRoom.board.historyEmpty')} /> : null}
       <View>
         {items.map((h) => {
           const drift = h.mode === 'drift';

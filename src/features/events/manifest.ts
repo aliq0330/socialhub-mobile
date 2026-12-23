@@ -6,7 +6,7 @@ export const manifest: ModuleManifest = {
   description: 'Discover and schedule community events. Live multiplayer happens in virtual venues.',
   version: '0.1.0',
   category: 'entertainment',
-  status: 'preview',
+  status: 'active',
   icon: 'calendar-outline',
   dependencies: [],
   optionalDependencies: ['voice', 'games', 'venues', 'moderation'],

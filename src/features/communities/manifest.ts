@@ -6,7 +6,7 @@ export const manifest: ModuleManifest = {
   description: 'Create and join communities, each with its own chat channels.',
   version: '0.1.0',
   category: 'social',
-  status: 'preview',
+  status: 'active',
   icon: 'people-circle-outline',
   dependencies: ['social'],
   optionalDependencies: ['chat', 'moderation'],

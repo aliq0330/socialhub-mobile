@@ -1,3 +1,5 @@
+import type { StickerId } from '../domain/stickers.ts';
+
 /** What a chat channel belongs to. Lets other modules (e.g. virtual venues) get a channel without owning chat. */
 export interface ChatScope {
   kind: 'venue-room' | 'community' | 'direct';
@@ -33,6 +35,8 @@ export interface Conversation {
   lastMessageType: MessageType | null;
   lastMessagePreview: string | null;
   lastMessageSenderId: string | null;
+  /** Who wrote last, in a group. Missing when the database is older than the inbox migration. */
+  lastMessageSenderName?: string | null;
   unreadCount: number;
   isMuted: boolean;
   isPinned: boolean;
@@ -100,6 +104,8 @@ export interface ChatMessage {
   system: SystemEvent | null;
   /** Set for `type: 'game_invite'` messages only: which room was shared. The server decides who may see or join it. */
   gameInvite: { roomId: string; gameId: string } | null;
+  /** One of Limo's stickers (`domain/stickers.ts`); `content` is then its emoji. */
+  sticker: StickerId | null;
   status: DeliveryStatus;
 }
 
@@ -159,8 +165,17 @@ export interface ChatNotification {
   type: string;
   params: Record<string, unknown>;
   conversationId: string | null;
+  /** The person behind it, when it is about one. */
+  actor: MessageSender | null;
   createdAt: string;
   readAt: string | null;
+}
+
+/** What waits for me: conversations with something new (muted and archived ones left out), unread notifications, open friend requests. */
+export interface InboxCounts {
+  conversations: number;
+  notifications: number;
+  friendRequests: number;
 }
 
 /** Local file chosen by the user, before upload. */
@@ -182,6 +197,7 @@ export interface OutgoingMessage {
   replyToId?: string | null;
   files?: PickedFile[];
   mentions?: string[];
+  sticker?: StickerId | null;
 }
 
 /** What a group invite link leads to, shown before joining. */
