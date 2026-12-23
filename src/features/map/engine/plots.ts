@@ -1,6 +1,6 @@
 /** What is drawn on every plot of a neighbourhood, and its signs. Pure. */
 import type { AreaState, LandMap, MyLand, Neighbour, StyleId } from './land.ts';
-import { areaById, type Plot } from './layout.ts';
+import { areaById, PLOT, type Plot } from './layout.ts';
 
 export interface Look {
   style: StyleId;
@@ -44,19 +44,30 @@ export function nearAreas(land: Pick<LandMap, 'areas'> | undefined, eye: { x: nu
   return land.areas
     .map((a) => areaById(a.id))
     .filter((a) => a !== null)
-    .map((a) => ({ id: a.id, far: Math.hypot(a.x - eye.x, a.z - eye.z) }))
-    .filter((a) => a.far < eye.d * 0.7 + 32)
+    .map((a) => ({ id: a.id, far: Math.hypot(a.x - eye.x, a.z - eye.z) - a.reach }))
+    .filter((a) => a.far < eye.d * 0.45)
     .sort((a, b) => a.far - b.far)
-    .slice(0, 3)
+    .slice(0, 4)
     .map((a) => a.id);
 }
 /** The open plot at a point of the ground. */
 export function plotUnder(land: Pick<LandMap, 'areas'> | undefined, x: number, z: number, slack = 0.4): Plot | null {
   for (const s of land?.areas ?? []) {
     const a = areaById(s.id);
-    if (!a || Math.abs(x - a.x) > 60 || Math.abs(z - a.z) > 60) continue;
-    const p = a.plots.find((q) => Math.abs(x - q.x) < 4 + slack && Math.abs(z - q.z) < 4 + slack);
+    if (!a || Math.hypot(x - a.x, z - a.z) > a.reach + PLOT) continue;
+    const p = a.plots.find((q) => {
+      const c = Math.cos(q.ry), sn = Math.sin(q.ry);
+      const [dx, dz] = [x - q.x, z - q.z];
+      return Math.max(Math.abs(c * dx - sn * dz), Math.abs(sn * dx + c * dz)) < PLOT / 2 + slack;
+    });
     if (p) return p;
   }
   return null;
+}
+/** Where to show somebody free ground first: an ordinary neighbourhood where friends live, else the newest one that has room. */
+export function bestArea(land: Pick<LandMap, 'areas' | 'friends'>): string {
+  const free = land.areas.filter((a) => a.price === 0 && (areaById(a.id)?.plots.length ?? 0) > a.taken.length);
+  const count = (id: string) => land.friends.filter((f) => f.area === id).length;
+  const best = [...free].sort((a, b) => count(b.id) - count(a.id))[0];
+  return (best && count(best.id) > 0 ? best : (free.find((a) => a.taken.length > 0) ?? free[0]))?.id ?? 'i1-a';
 }

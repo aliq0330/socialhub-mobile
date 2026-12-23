@@ -5,7 +5,8 @@ import { clamp, lerp } from './terrain.ts';
  * and flights are tested in Node; the renderer copies `eye` and `at`.
  */
 export const NEAREST = 24;
-const YAW = -0.32;
+/** The way the map is turned until somebody turns it. */
+export const YAW = -0.32;
 export const FOV = 34;
 const TAN = Math.tan((FOV / 2) * (Math.PI / 180));
 
@@ -21,10 +22,13 @@ export interface Look {
   x: number;
   z: number;
   d: number;
+  /** Left out in a flight: the map stays turned as it is. */
+  yaw?: number;
 }
+const wrap = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 interface Flight {
-  from: Look;
-  to: Look;
+  from: Required<Look>;
+  to: Required<Look>;
   t: number;
   ms: number;
   hop: number;
@@ -35,6 +39,11 @@ export class MapCamera {
   x: number;
   z: number;
   d: number;
+  yaw: number;
+  /** Height of what is looked at: from near the camera goes up and down with the hills. */
+  y = 0;
+  /** Height of the ground at a point of the world. */
+  floor: (x: number, z: number) => number = () => 0;
   /** Part of the height the picture is moved up by (a sheet covers the lower part). */
   lift = 0;
   private liftTo = 0;
@@ -57,6 +66,7 @@ export class MapCamera {
     this.x = look.x;
     this.z = look.z;
     this.d = look.d;
+    this.yaw = look.yaw ?? YAW;
     this.place();
   }
 
@@ -64,8 +74,8 @@ export class MapCamera {
     if (o.still !== undefined) this.still = o.still;
     if (o.reach) this.reach = o.reach;
   }
-  get look(): Look {
-    return { x: this.x, z: this.z, d: this.d };
+  get look(): Required<Look> {
+    return { x: this.x, z: this.z, d: this.d, yaw: this.yaw };
   }
   get flying(): boolean {
     return this.flight !== null;
@@ -78,7 +88,7 @@ export class MapCamera {
   /** The whole main island in a picture of this shape. */
   whole(): Look {
     const a = this.w / this.h;
-    return { x: 4, z: a < 0.8 ? 6 : 0, d: clamp(Math.max(300, 290 / a), 300, this.reach.d) };
+    return { x: -22, z: a < 0.8 ? 14 : 0, d: clamp(Math.max(620, 365 / a), 500, this.reach.d), yaw: a < 0.8 ? -0.1 : YAW };
   }
   /** Goes farther away on a narrow screen, so that the same ground is seen. */
   wide(d: number): number {
@@ -87,13 +97,14 @@ export class MapCamera {
 
   place(): void {
     const f = clamp(Math.log(this.d / NEAREST) / Math.log(720 / NEAREST), 0, 1);
-    const pitch = lerp(0.66, 1.08, f);
+    const pitch = lerp(0.56, 1.06, f);
+    this.y = this.floor(this.x, this.z) * (1 - clamp((this.d - 90) / 240, 0, 1));
     const up = Math.sin(pitch);
     const back = Math.cos(pitch);
-    const sy = Math.sin(YAW);
-    const cy = Math.cos(YAW);
+    const sy = Math.sin(this.yaw);
+    const cy = Math.cos(this.yaw);
     this.eye[0] = this.x + sy * back * this.d;
-    this.eye[1] = up * this.d;
+    this.eye[1] = this.y + up * this.d;
     this.eye[2] = this.z + cy * back * this.d;
     this.f = [-sy * back, -up, -cy * back];
     this.r = [cy, 0, -sy];
@@ -111,14 +122,23 @@ export class MapCamera {
       far,
     };
   }
-  /** The ground under a point of the screen; null above the horizon. */
-  ground(sx: number, sy: number): { x: number; z: number } | null {
+  /** What lies under a point of the screen, hills and all. */
+  pick(sx: number, sy: number): { x: number; z: number } | null {
+    let p = this.ground(sx, sy);
+    for (let i = 0; p && i < 6; i++) {
+      const y = this.floor(p.x, p.z);
+      p = this.ground(sx, sy, y);
+    }
+    return p;
+  }
+  /** The ground (a flat one, as high as what is looked at) under a point of the screen; null above the horizon. */
+  ground(sx: number, sy: number, y = this.y): { x: number; z: number } | null {
     const k = (2 * TAN) / this.h;
     const a = (sx - this.w / 2) * k;
     const b = (this.h / 2 - sy - this.lift * this.h) * k;
     const dy = this.f[1]! + this.u[1]! * b;
     if (dy > -0.02) return null;
-    const t = -this.eye[1] / dy;
+    const t = (y - this.eye[1]) / dy;
     return { x: this.eye[0] + (this.f[0]! + this.r[0]! * a + this.u[0]! * b) * t, z: this.eye[2] + (this.f[2]! + this.r[2]! * a + this.u[2]! * b) * t };
   }
 
@@ -169,9 +189,23 @@ export class MapCamera {
     this.bound();
     this.place();
   }
+  /** Turns the map around the point between two fingers. */
+  turn(by: number, sx: number, sy: number): void {
+    this.flight = null;
+    const a = this.ground(sx, sy);
+    this.yaw = wrap(this.yaw + by);
+    this.place();
+    const b = this.ground(sx, sy);
+    if (a && b) {
+      this.x += a.x - b.x;
+      this.z += a.z - b.z;
+    }
+    this.bound();
+    this.place();
+  }
   fly(to: Look, ms = 1100, done?: () => void): void {
     this.vx = this.vz = 0;
-    const goal = { x: clamp(to.x, this.reach.x0, this.reach.x1), z: clamp(to.z, this.reach.z0, this.reach.z1), d: clamp(to.d, NEAREST, this.reach.d) };
+    const goal = { x: clamp(to.x, this.reach.x0, this.reach.x1), z: clamp(to.z, this.reach.z0, this.reach.z1), d: clamp(to.d, NEAREST, this.reach.d), yaw: this.yaw + wrap((to.yaw ?? this.yaw) - this.yaw) };
     if (this.still) {
       this.flight = null;
       Object.assign(this, goal);
@@ -199,9 +233,11 @@ export class MapCamera {
       const e = g.t < 0.5 ? 4 * g.t ** 3 : 1 - (-2 * g.t + 2) ** 3 / 2;
       this.x = lerp(g.from.x, g.to.x, e);
       this.z = lerp(g.from.z, g.to.z, e);
+      this.yaw = lerp(g.from.yaw, g.to.yaw, e);
       this.d = Math.min(this.reach.d, Math.exp(lerp(Math.log(g.from.d), Math.log(g.to.d), e) + Math.sin(Math.PI * e) * g.hop));
       if (g.t >= 1) {
         this.flight = null;
+        this.yaw = wrap(this.yaw);
         g.done?.();
       }
     } else if (Math.hypot(this.vx, this.vz) > this.d * 0.01) {

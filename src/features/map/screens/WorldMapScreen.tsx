@@ -23,10 +23,10 @@ import { MapCamera, type Look } from '../engine/camera';
 import { letters, type MapFilter, type Sign } from '../engine/labels';
 import { islandsOf, placePrice } from '../engine/land';
 import { areaById, islandAt, islandSpot, plotAt, reachOf, VENUE_SPOTS, ZONES, type Plot } from '../engine/layout';
-import { looksOf, nearAreas, plotUnder, type Preview } from '../engine/plots';
+import { bestArea, looksOf, nearAreas, plotUnder, type Preview } from '../engine/plots';
 import { useLand } from '../hooks/useLand';
 import { areaName, islandName } from '../names';
-import { areaSolid, topOf } from '../rendering/homeModels';
+import { topOf } from '../rendering/homeModels';
 import type { MapRenderer } from '../rendering/mapRenderer';
 
 const createStyles = (t: Theme) => ({
@@ -75,7 +75,7 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
     return () => clearTimeout(id);
   }, [focused]);
 
-  const [camera] = useState(() => new MapCamera(reachOf(islands), lastLook ?? { x: 0, z: 0, d: 720 }));
+  const [camera] = useState(() => new MapCamera(reachOf(islands), lastLook ?? { x: 10, z: -10, d: 960, yaw: 0.45 }));
   useEffect(() => camera.set({ still, reach: reachOf(islands) }), [camera, still, islands]);
   const greeted = useRef(lastLook !== null);
   useEffect(() => () => void (lastLook = camera.look), [camera]);
@@ -100,12 +100,12 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
   const total = Object.values(people).reduce((a, b) => a + b, 0);
 
   const homes = land.homes;
-  // what stands on every plot; `key` says when a neighbourhood has to be built again
+  // what stands on every plot
   const parts = useMemo(
     () =>
       (now?.areas ?? []).map((a) => {
         const looks = looksOf(a, homes.get(a.id), mine, tried);
-        return { id: a.id, looks, key: JSON.stringify([...looks]) };
+        return { id: a.id, looks };
       }),
     [now, homes, mine, tried],
   );
@@ -122,7 +122,18 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
       const count = z.venues.filter((id) => names.has(id)).length;
       if (count) out.push({ id: `z:${z.id}`, kind: 'zone', x: z.x, y: z.y, z: z.z, title: t(`map.zones.${z.id}`), note: t('multiplayer.worldDiscoverScreen.venueCount', { count }), wide: 0 });
     }
-    for (let n = 1; n <= islands; n++) for (const a of islandAt(n).areas) out.push({ id: `a:${a.id}`, kind: 'area', x: a.x, y: 3, z: a.z, title: areaName(t, a), note: areaNote(a.id), wide: 0 });
+    for (let n = 1; n <= islands; n++) for (const a of islandAt(n).areas) out.push({ id: `a:${a.id}`, kind: 'area', x: a.x, y: a.y + 3, z: a.z, title: areaName(t, a), note: areaNote(a.id), wide: 0 });
+    for (let n = 1; n <= islands; n++) {
+      const is = islandAt(n);
+      const open = is.areas.flatMap((a) => states.get(a.id) ?? []);
+      const free = is.areas.reduce((s, a) => s + a.plots.length, 0) - open.reduce((s, a) => s + a.taken.length, 0);
+      const note = open.length === 0 ? t('map.area.soon') : open.some((a) => a.fresh) ? t('map.island.new') : free > 0 ? t('map.area.free', { count: free }) : t('map.area.full');
+      out.push({ id: `i:${n}`, kind: 'island', x: is.x - (n === 1 ? 46 : 0), y: 4, z: is.z + (n === 1 ? 112 : 0), title: islandName(t, n), note, wide: 0 });
+    }
+    for (const f of now?.friends ?? []) {
+      const p = plotAt(f.area, f.no);
+      if (p) out.push({ id: `f:${f.area}:${f.no}`, kind: 'friend', x: p.x, y: p.y + 5, z: p.z, title: f.name, picture: f.avatarUrl, wide: 0 });
+    }
     const next = islandSpot(islands + 1);
     out.push({ id: 'soon', kind: 'soon', x: next.x, y: 4, z: next.z, title: islandName(t, islands + 1), note: t('map.island.soon'), wide: 0 });
     for (const v of VENUE_SPOTS) {
@@ -137,24 +148,24 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
         const look = looks.get(p.no);
         if (mine?.area === id && mine.no === p.no) {
           const inside = known.get(p.no)?.people ?? 0;
-          out.push({ ...at, kind: 'mine', y: look?.kind === 'house' ? topOf(look.look) : 4, title: t('map.sign.mine'), note: String(inside), wide: letters(t('map.sign.mine'), 7.4) + 48 + (inside ? 26 : 0) });
+          out.push({ ...at, kind: 'mine', y: p.y + (look?.kind === 'house' ? topOf(look.look) : 4), title: t('map.sign.mine'), note: String(inside), wide: letters(t('map.sign.mine'), 7.4) + 48 + (inside ? 26 : 0) });
         } else if (look?.kind === 'free') {
           const price = placePrice(state, p.no);
           const title = price > 0 ? formatNumber(price) : t('map.sign.free');
-          out.push({ ...at, kind: 'plot', y: 2.2, title, note: price > 0 ? 'coin' : undefined, wide: letters(title, 7) + (price > 0 ? 38 : 20) });
+          out.push({ ...at, kind: 'plot', y: p.y + 2.2, title, note: price > 0 ? 'coin' : undefined, wide: letters(title, 7) + (price > 0 ? 38 : 20) });
         } else {
           const h = known.get(p.no);
-          if (h?.owner && look?.kind === 'house') out.push({ ...at, kind: 'home', y: topOf(look.look), title: h.owner.name, picture: h.owner.avatarUrl, note: String(h.people), wide: Math.min(130, letters(h.owner.name, 7)) + 44 + (h.people ? 26 : 0) });
+          if (h?.owner && look?.kind === 'house') out.push({ ...at, kind: 'home', y: p.y + topOf(look.look), title: h.owner.name, picture: h.owner.avatarUrl, note: String(h.people), wide: Math.min(130, letters(h.owner.name, 7)) + 44 + (h.people ? 26 : 0) });
         }
       }
     }
     return out;
   }, [names, people, t, islands, now, parts, homes, mine]);
 
-  // the houses go onto the map between two pictures, one neighbourhood at a time
+  // the houses go onto the map between two pictures
   const wanted = useRef(parts);
   wanted.current = parts;
-  const worn = useRef<{ map: MapRenderer | null; keys: Map<string, string> }>({ map: null, keys: new Map() });
+  const worn = useRef<{ map: MapRenderer | null; parts: unknown }>({ map: null, parts: null });
   const landNow = useRef(now);
   landNow.current = now;
   const seen = useRef('');
@@ -165,13 +176,14 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
         seen.current = close.join();
         setNear(close);
       }
-      if (worn.current.map !== map) worn.current = { map, keys: new Map() };
-      const keys = worn.current.keys;
-      const next = wanted.current.find((p) => keys.get(p.id) !== p.key);
-      const area = next && areaById(next.id);
-      if (!next || !area) return false;
-      keys.set(next.id, next.key);
-      map.setPart(`land:${next.id}`, areaSolid(area, (p) => next.looks.get(p.no) ?? null));
+      if (worn.current.map !== map) worn.current = { map, parts: null };
+      if (worn.current.parts === wanted.current) return false;
+      worn.current.parts = wanted.current;
+      // the map itself finds out which houses have changed
+      for (const p of wanted.current) {
+        const area = areaById(p.id);
+        if (area) map.setArea(area, p.looks);
+      }
       return true;
     },
     [camera],
@@ -215,7 +227,7 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
     close();
     const on = filter !== 'land';
     setFilter(on ? 'land' : null);
-    const a = areaById(now?.areas.filter((x) => x.price === 0 && (areaById(x.id)?.plots.length ?? 0) > x.taken.length).at(-1)?.id ?? 'i1-a')!;
+    const a = areaById(now ? bestArea(now) : 'i1-a')!;
     if (on) camera.fly({ x: a.x, z: a.z, d: camera.wide(92) });
   };
   const goHome = () => {
@@ -236,7 +248,12 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
       const z = ZONES.find((x) => `z:${x.id}` === sign.id)!;
       return camera.fly({ ...z.look, d: camera.wide(z.look.d) });
     }
-    if (sign?.kind === 'plot' || sign?.kind === 'home' || sign?.kind === 'mine') {
+    if (sign?.kind === 'island') {
+      const n = Number(sign.id.slice(2));
+      const is = islandAt(n);
+      return camera.fly(n === 1 ? { x: -4, z: 0, d: camera.wide(300) } : { x: is.x, z: is.z, d: camera.wide(260) });
+    }
+    if (sign?.kind === 'friend' || sign?.kind === 'plot' || sign?.kind === 'home' || sign?.kind === 'mine') {
       const p = plotAt(sign.id.split(':')[1]!, Number(sign.id.split(':')[2]));
       return p ? openPlot(p) : undefined;
     }
@@ -252,14 +269,14 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
   const showVenues = () => {
     const on = filter !== 'venues';
     setFilter(on ? 'venues' : null);
-    if (on) camera.fly({ x: 0, z: -4, d: camera.wide(235) });
+    if (on) camera.fly({ x: -4, z: -4, d: camera.wide(235) });
   };
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     setSize((p) => (p && p.w === width && p.h === height ? p : { w: width, h: height }));
   };
-  const mark = useMemo(() => (venue ? { x: venue.x, z: venue.z, size: venue.size + 2.5 } : plot ? { x: plot.x, z: plot.z, size: 6.4 } : null), [venue, plot]);
+  const mark = useMemo(() => (venue ? { x: venue.x, z: venue.z, size: venue.size + 2.5 } : plot ? { x: plot.x, y: plot.y, z: plot.z, size: 6.2 } : null), [venue, plot]);
   const count = t('multiplayer.worldDiscoverScreen.venueCount', { count: types.length });
   return (
     <View style={styles.root} onLayout={onLayout}>

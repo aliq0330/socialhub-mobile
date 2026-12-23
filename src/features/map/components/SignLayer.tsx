@@ -25,6 +25,7 @@ const createStyles = (t: Theme) => ({
   plot: { height: 26, borderRadius: 13, paddingHorizontal: 9, gap: 4, flexDirection: 'row' as const, alignItems: 'center' as const, backgroundColor: t.colors.primary },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: t.colors.inverse, backgroundColor: t.colors.primary },
   home: { height: 30, borderRadius: 15, padding: 3, paddingRight: 10, gap: 6, flexDirection: 'row' as const, alignItems: 'center' as const, backgroundColor: t.colors.inverse },
+  friend: { width: 34, height: 34, borderRadius: 17, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.inverse },
   mine: { height: 34, borderRadius: 17, paddingHorizontal: 12, gap: 6, flexDirection: 'row' as const, alignItems: 'center' as const, backgroundColor: t.colors.primary },
   live: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.success },
   liveRound: { position: 'absolute' as const, right: -5, top: -5 },
@@ -63,6 +64,16 @@ function SignFace({ sign, size, selected }: { sign: Sign; size: SignSize; select
           {people > 0 ? <Live count={people} round={round} /> : null}
         </View>
         <View style={[styles.foot, selected && { borderTopColor: colors.primary }]} />
+      </View>
+    );
+  }
+  if (sign.kind === 'friend') {
+    return (
+      <View style={styles.pin}>
+        <View style={styles.friend}>
+          <Avatar name={sign.title} uri={sign.picture ?? null} size={28} />
+        </View>
+        <View style={styles.foot} />
       </View>
     );
   }
