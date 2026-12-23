@@ -22,5 +22,5 @@ export const CommunityMembersScreen = withModuleGate(manifest.id, CommunityMembe
 export const CommunityManageScreen = withModuleGate(manifest.id, CommunityManageScreenBase);
 export const ChannelScreen = withModuleGate(manifest.id, ChannelScreenBase);
 export const JoinCommunityScreen = withModuleGate(manifest.id, JoinCommunityScreenBase);
-export { useDiscoverCommunities, useMyCommunities, useRecommendedCommunities } from './hooks/communityQueries';
+export { useCommunityImages, useDiscoverCommunities, useMyCommunities, useRecommendedCommunities } from './hooks/communityQueries';
 export type { Community, CommunityCategory } from './types';

@@ -4,7 +4,7 @@ import type { ChatNotification } from '../types/index.ts';
 
 /** Icon and tone of the square in front of a row; `accent` indexes `colors.accents`, `neutral` is the staff/safety grey. */
 export interface NotificationLook {
-  icon: 'mail' | 'people' | 'play' | 'heart' | 'chatbubble-outline' | 'pen' | 'calendar' | 'trophy' | 'gift' | 'shield' | 'home' | 'notifications-outline';
+  icon: 'mail' | 'people' | 'play' | 'heart' | 'chatbubble-outline' | 'pen' | 'calendar' | 'trophy' | 'gift' | 'shield' | 'home' | 'building' | 'notifications-outline';
   accent: number | 'neutral';
 }
 
@@ -42,6 +42,12 @@ const LOOKS: Record<string, NotificationLook> = {
   home_door_open: { icon: 'home', accent: 0 },
   land_expiring: { icon: 'home', accent: 0 },
   land_freed: { icon: 'home', accent: 0 },
+  building_invite: { icon: 'building', accent: 0 },
+  building_ask: { icon: 'building', accent: 0 },
+  building_ok: { icon: 'building', accent: 0 },
+  building_joined: { icon: 'building', accent: 0 },
+  building_leave: { icon: 'building', accent: 0 },
+  building_manager: { icon: 'building', accent: 0 },
   level_up: { icon: 'trophy', accent: 5 },
   gift_received: { icon: 'gift', accent: 5 },
   content_removed: { icon: 'shield', accent: 'neutral' },
@@ -78,6 +84,13 @@ export function notificationRoute(n: Pick<ChatNotification, 'type' | 'params' | 
     case 'land_expiring':
     case 'land_freed':
       return ROUTES.world;
+    case 'building_invite':
+    case 'building_ask':
+    case 'building_ok':
+    case 'building_joined':
+    case 'building_leave':
+    case 'building_manager':
+      return id('building_id') ? ROUTES.worldBuilding(id('building_id')!) : ROUTES.world;
     case 'level_up':
       return ROUTES.rewards;
     case 'gift_received':

@@ -1,4 +1,5 @@
 /** Land on the map as the app sees it: what is open, taken and mine, and what a plot costs. The server decides; this only reads and shows. Pure. */
+import { buildingsOf, dealsOf, type Building, type Deal } from './buildings.ts';
 import { HOMES_AREAS, islandAt, MAIN_AREAS } from './layout.ts';
 
 export type StyleId = 'own' | 'cottage' | 'villa' | 'tower' | 'treehouse' | 'lighthouse' | 'dome' | 'castle';
@@ -31,6 +32,8 @@ export interface MyLand {
   mini: unknown;
   miniVersion: number | null;
   homeVersion: number | null;
+  /** My floor in an apartment building; null = a house of my own. */
+  flat: { building: string; floor: number; balcony: number; windows: number; leaveAt: string | null } | null;
 }
 /** Where a friend lives. */
 export interface FriendHome {
@@ -45,6 +48,11 @@ export interface LandMap {
   styles: readonly HomeStyle[];
   mine: MyLand | null;
   friends: readonly FriendHome[];
+  buildings: readonly Building[];
+  /** Floors I could move into now: the other side has agreed. */
+  deals: readonly Deal[];
+  /** People who asked me for a floor in the building I manage. */
+  asks: number;
   /** Coins for moving, on top of the price of the place. */
   fee: number;
   coins: number;
@@ -65,6 +73,8 @@ export interface Neighbour {
   canVisit: boolean;
   canKnock: boolean;
   people: number;
+  /** The floor in an apartment building; null = a house. */
+  floor: number | null;
 }
 
 type J = Record<string, unknown>;
@@ -76,7 +86,7 @@ const roofOf = (v: unknown) => Math.max(0, Math.min(ROOFS.length - 1, int(v)));
 export function myLandOf(v: unknown): MyLand | null {
   const m = obj(v);
   if (typeof m.area !== 'string') return null;
-  return { area: m.area, no: int(m.no), style: styleOf(m.style), roof: roofOf(m.roof), hidden: m.hidden === true, mini: m.mini ?? null, miniVersion: typeof m.mini_version === 'number' ? m.mini_version : null, homeVersion: typeof m.home_version === 'number' ? m.home_version : null };
+  return { area: m.area, no: int(m.no), style: styleOf(m.style), roof: roofOf(m.roof), hidden: m.hidden === true, mini: m.mini ?? null, miniVersion: typeof m.mini_version === 'number' ? m.mini_version : null, homeVersion: typeof m.home_version === 'number' ? m.home_version : null, flat: typeof m.building === 'string' ? { building: m.building, floor: int(m.floor), balcony: int(m.balcony), windows: int(m.windows), leaveAt: typeof m.leave_at === 'string' ? m.leave_at : null } : null };
 }
 export function landMapOf(v: unknown): LandMap {
   const r = obj(v);
@@ -85,6 +95,9 @@ export function landMapOf(v: unknown): LandMap {
     styles: list(r.styles).filter((s) => STYLE_IDS.includes(s.id as StyleId)).map((s) => ({ id: s.id as StyleId, price: int(s.price), owned: s.owned === true })),
     mine: myLandOf(r.mine),
     friends: list(r.friends).filter((f) => typeof f.area === 'string' && typeof f.no === 'number' && typeof f.id === 'string').map((f) => ({ area: f.area as string, no: int(f.no), id: f.id as string, name: String(f.name ?? ''), avatarUrl: typeof f.avatar === 'string' ? f.avatar : null })),
+    buildings: buildingsOf(r.buildings),
+    deals: dealsOf(r.deals),
+    asks: Math.max(0, int(r.asks)),
     fee: Math.max(0, int(r.fee)),
     coins: Math.max(0, int(r.coins)),
   };
@@ -105,6 +118,7 @@ export function neighboursOf(v: unknown): Neighbour[] {
       canVisit: n.can_visit === true,
       canKnock: n.can_knock === true,
       people: Math.max(0, int(n.people)),
+      floor: typeof n.floor === 'number' ? int(n.floor) : null,
     };
   });
 }
@@ -133,6 +147,9 @@ export function sampleLand(mine: MyLand | null): LandMap {
     styles: STYLE_IDS.map((id) => ({ id, price: STYLE_PRICES[id], owned: STYLE_PRICES[id] === 0 })),
     mine,
     friends: [],
+    buildings: [],
+    deals: [],
+    asks: 0,
     fee: 0,
     coins: 0,
   };

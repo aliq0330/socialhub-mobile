@@ -121,6 +121,8 @@ export const ROUTES = {
   world: '/world',
   /** The map, and from there into this person's home. */
   worldHome: (userId: string) => `/world?home=${encodeURIComponent(userId)}`,
+  /** The map at an apartment building. */
+  worldBuilding: (buildingId: string) => `/world?building=${encodeURIComponent(buildingId)}`,
   worldCredits: '/world/credits',
   worldVenue: (venueId: string) => `/world/venue/${encodeURIComponent(venueId)}`,
   worldRooms: (venueId: string) => `/world/rooms/${encodeURIComponent(venueId)}`,

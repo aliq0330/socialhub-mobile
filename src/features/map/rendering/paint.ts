@@ -37,7 +37,7 @@ const SURFACE = /* glsl */ `
 uniform float uGlow, uTime, uDay, uDetail; uniform vec3 uSky, uSunColor;
 varying vec3 vPlace, vLook; flat varying float vStuff;
 ${NOISE}
-float gShine = 0.0;
+float gShine = 0.0; vec3 gRoom = vec3(0.0);
 /** Fades a pattern out before it gets finer than the picture. */
 float seen(vec2 q) { vec2 w = fwidth(q); return (1.0 - smoothstep(0.25, 0.8, max(w.x, w.y))) * uDetail; }
 vec3 stuff(vec3 c, vec3 p, vec3 n) {
@@ -81,6 +81,15 @@ vec3 stuff(vec3 c, vec3 p, vec3 n) {
     float fr = 0.5 + 0.5 * pow(1.0 - abs(dot(v, n)), 3.0);
     c = mix(c * vec3(0.4, 0.52, 0.62), sky, fr * (0.35 + 0.65 * uDay));
     gShine = 0.5;
+  } else if (k == 16) {
+    // a large window one can look into: a warm room behind the sky in the glass
+    vec3 v = normalize(p - cameraPosition); vec3 r = reflect(v, n);
+    float deepIn = vn(vec2(q.x * 2.6 + n.x * 9.0, q.y * 3.4)), low = vn(vec2(q.x * 5.5, q.y * 1.2 + 9.0));
+    vec3 roomy = mix(vec3(0.34, 0.25, 0.18), vec3(0.95, 0.80, 0.62), smoothstep(0.15, 0.8, deepIn * 0.7 + low * 0.35));
+    float fr = 0.16 + 0.6 * pow(1.0 - abs(dot(v, n)), 3.0);
+    vec3 sky = mix(uSky * 0.5, uSky * 1.2, clamp(r.y * 0.5 + 0.5, 0.0, 1.0)) + fbm(r.xz * 1.8 + p.xz * 0.07) * 0.3 * uDay;
+    c = mix(roomy * 0.75, sky, fr * uDay);
+    gRoom = roomy * 0.22 * uDay * (1.0 - fr); gShine = 0.5;
   } else if (k == 7) {
     c *= 0.9 + 0.12 * vn(p.xz * 0.6) + 0.1 * vn(p.xz * 9.0) * seen(p.xz * 9.0);
   } else if (k == 8) {
@@ -163,7 +172,7 @@ export function paint(w: Weather, kind: 'solid' | 'ground' | 'leaves' = 'solid',
         ${snow ? 'if (vStuff < 5.5 || vStuff > 8.5) { float lies = smoothstep(0.35, 0.72, normalize(vLook).y + (vn(vPlace.xz * 1.7) - 0.5) * 0.3) * step(0.4, vPlace.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.76, 0.8, 0.87), lies * (vStuff > 8.5 && vStuff < 9.5 ? 0.4 : 0.88)); }' : ''}
         diffuseColor.rgb *= 1.0 - 0.3 * shade(vPlace.xz, uTime) * uDay;`,
       )
-      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += vColor.rgb * vColor.a * uGlow;`);
+      .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance += vColor.rgb * vColor.a * uGlow + gRoom;`);
   };
   m.customProgramCacheKey = () => `map-${kind}${snow ? '-snow' : ''}`;
   return m;

@@ -88,13 +88,13 @@ function SignFace({ sign, size, selected }: { sign: Sign; size: SignSize; select
       </View>
     );
   }
-  if (sign.kind === 'mine' || sign.kind === 'home') {
+  if (sign.kind === 'mine' || sign.kind === 'home' || sign.kind === 'building') {
     const mine = sign.kind === 'mine';
     const people = Number(sign.note ?? 0);
     return (
       <View style={styles.pin}>
-        <View style={[mine ? styles.mine : styles.home, on]}>
-          {mine ? <Icon name="home" size={15} color={colors.onPrimary} /> : <Avatar name={sign.title} uri={sign.picture ?? null} size={24} />}
+        <View style={[mine ? styles.mine : styles.home, sign.kind === 'building' && !sign.picture && { paddingLeft: 9 }, on]}>
+          {mine ? <Icon name="home" size={15} color={colors.onPrimary} /> : sign.kind === 'building' && !sign.picture ? <Icon name="building" size={16} color={ink} /> : <Avatar name={sign.title} uri={sign.picture ?? null} size={24} />}
           <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, maxWidth: 130, color: mine ? colors.onPrimary : ink }}>
             {sign.title}
           </Text>

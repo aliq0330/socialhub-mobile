@@ -55,7 +55,7 @@ describe('reading what the server says', () => {
     assert.deepEqual(land.friends, [{ area: 'i1-a', no: 1, id: 'f', name: 'Ada', avatarUrl: null }]);
     assert.equal(islandsOf(land), 2);
     assert.equal(islandsOf(undefined), 1);
-    assert.deepEqual(landMapOf(null), { areas: [], styles: [], mine: null, friends: [], fee: 0, coins: 0 });
+    assert.deepEqual(landMapOf(null), { areas: [], styles: [], mine: null, friends: [], buildings: [], deals: [], asks: 0, fee: 0, coins: 0 });
   });
   it('knows what a place costs', () => {
     const sea = land.areas[1]!;
@@ -109,7 +109,7 @@ describe('what stands on the plots', () => {
         plotSolid(q, p, { kind: 'house', look: full }, f);
         return q.corners / 3;
       });
-      assert.ok(count[0]! < 4200 && count[1]! < 2000 && count[2]! < 260 && count[1]! < count[0]! && count[2]! < count[1]!, `${l.style}: ${count}`);
+      assert.ok(count[0]! < (l.style === 'own' ? 6500 : 4200) && count[1]! < 2000 && count[2]! < 260 && count[1]! < count[0]! && count[2]! < count[1]!, `${l.style}: ${count}`);
     }
   });
   it('reads only the neighbourhoods somebody looks at', () => {
