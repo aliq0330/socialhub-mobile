@@ -1650,9 +1650,27 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Migration:** `20270112000000_land_city.sql` + geri alma. Yerel Postgres'te `local_land.py` 83/83, `local_homes.py` 60/60.
 - **Test:** `npm test` 2368/2368, tsc temiz, eslint 0 hata, i18n ve migration denetimleri yeşil. Web'de telefon boyutunda demo ve yerel veritabanına bağlı hesapla görüldü.
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone (hız, ısınma, iki parmakla döndürme, ilk açılış süresi), canlı Supabase'de gerçek hesaplar.
-- **Açık iş:** apartmanlar (sahip onayladı: en fazla 7 kat, her kat bir kişinin, iki taraf onaylamadan kat çıkılmaz, topluluk binası).
+- **Açık iş:** apartmanlar (sahip onayladı: en fazla 7 kat, her kat bir kişinin, iki taraf onaylamadan kat çıkılmaz, topluluk binası). **Güncelleme:** PR #177 birleştirildi, migration canlıda uygulandı, telefon güncellemesi yayımlandı; apartmanlar bölüm 10dz'de.
+
+## 10dz. Apartmanlar (2026-12-23, dal `claude/trusting-bell-paysyo`, sahibin onayı: "Tamam bu şekilde yap" ve "güzelce yap ve merge et")
+- **Kurma:** arsası olan "Apartman yap" der (ücretsiz), zemin kat onun olur. 4 bina şekli, 10 renk, isim. Seçim haritada anında görünür.
+- **Kat:** en fazla 7, her katta bir kişi. Yönetici çağırır ya da biri "Üst katı istiyorum" der; iki taraf da onaylamadan kat çıkılmaz. Herkes yalnız kendi katını öder (yerin yarısı, sıradan mahallede ücretsiz; daha önce yeri olan taşınma ücreti öder).
+- **Dış görünüm:** her kat kendi penceresini (5) ve balkonunu (5) seçer, içi kişinin kendi evidir. Boş dairenin panjurları kapalı, gece yalnız evde olanların katı parlak. Çatıda ortak teras (yalnız görüntü, içine girilemiyor).
+- **Zil paneli:** her katta kimin oturduğu, eve girme ya da kapıyı çalma. Bina sohbeti: isteyen kendi dokunuşuyla katılır.
+- **Ayrılma:** sakinlerin yarısından fazlası oylarsa 14 gün sonra; ev tasarımı hep kişide kalır. Yönetici ayrılırsa en eski sakin yönetir, son kişi ayrılınca arsa boşalır.
+- **Topluluk binası:** topluluğun sahibi ya da yöneticisi kurar, yalnız üyeler oturur, adı ve amblemi görünür; dolunca yakındaki boş arsalar gösterilir.
+- **Migration:** `20270113000000_buildings.sql` + geri alma. Yerel Postgres 16'da `local_buildings.py` 74/74 (aynı anda isteme, çift ödeme, engelleme, oy, hesap silme, geri alma), `local_land.py` 83/83, `local_homes.py` 60/60; CI'a eklendi.
+- **Test:** `npm test` 2376/2376, tsc temiz, eslint 0 hata, i18n ve migration denetimleri yeşil. Web'de telefon boyutunda, yerel veritabanına bağlı üç ayrı hesapla: kurma, çağırma, anlaşma, taşınma, balkon ve pencere, zil paneli, topluluk binası.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone, canlı Supabase'de gerçek hesaplar, yedi katlı binalarla dolu bir sokağın telefondaki hızı.
+- **Açık iş:** çatı terasına yürüyerek çıkma; topluluk üyelerini listeden çağırma (şimdi arkadaşlar çağrılır, üyeler kendileri ister).
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (yetmiş dördüncü kayıt)
+- **Görev:** Apartmanlar (bölüm 10dz).
+- **Önemli dosyalar:** `src/features/map/`, `supabase/migrations/20270113000000_buildings.sql`, `supabase/verification/local_buildings.py`, `docs/WORLD-MAP.md`, RULES.md P.10.
+- **Son durum:** bölüm 10dz; telefonda ve canlı hesaplarla denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (yetmiş üçüncü kayıt)
 - **Görev:** Dünya haritası: canlı maket şehir ve büyük adalar (bölüm 10dy).
 - **Önemli dosyalar:** `src/features/map/`, `tools/map/plots.mjs`, `src/features/homes/engine/mini.ts`, `supabase/migrations/20270112000000_land_city.sql`, `supabase/verification/local_land.py`, `docs/WORLD-MAP.md`, RULES.md P.

@@ -2,9 +2,10 @@ import type * as THREE from 'three';
 
 import type { Area, Plot } from '../engine/layout.ts';
 import { themeOf } from '../engine/terrain.ts';
-import { plotSolid, SEEN, type Fineness, type PlotState } from './homeModels.ts';
+import { plotSolid, SEEN, type PlotState } from './homeModels.ts';
 import { Kit, type Solid } from './kit.ts';
 import { LAWNS } from './landMesh.ts';
+import type { Fineness } from './pieces.ts';
 
 /** One neighbourhood at one fineness: all its houses in one mesh, and those that changed since, each in its own. */
 interface Built {
@@ -31,6 +32,7 @@ let next = 1;
 /** Says whether two houses look the same, without comparing whole plans. */
 function keyOf(s: PlotState): string {
   if (s.kind === 'free') return 'free';
+  if (s.kind === 'building') return JSON.stringify(s.look);
   const m = s.look.style === 'own' ? s.look.mini : null;
   let id = 0;
   if (m && typeof m === 'object') {

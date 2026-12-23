@@ -65,12 +65,36 @@ export default {
       body: '{{friend_name}} seni evine aldı, iki saat boyunca girebilirsin',
     },
     land_expiring: {
-      title: 'Arsan boşalmak üzere',
-      body: 'Uzun süredir uğramadın. {{days}} gün içinde gelmezsen arsan başkasına açılır, evin sende kalır',
+      title: 'Yerin boşalmak üzere',
+      body: 'Uzun süredir uğramadın. {{days}} gün içinde gelmezsen yerin başkasına açılır, evin sende kalır',
     },
     land_freed: {
-      title: 'Arsan boşaldı',
-      body: 'Evin duruyor. Döndüğünde taşınma ücreti ödemeden yeni bir arsa seçebilirsin',
+      title: 'Haritadaki yerin boşaldı',
+      body: 'Evin duruyor. Döndüğünde taşınma ücreti ödemeden yeni bir yer seçebilirsin',
+    },
+    building_invite: {
+      title: 'Bir kat seni bekliyor',
+      body: '{{sender_name}} seni {{building_name}} binasında oturmaya çağırdı',
+    },
+    building_ask: {
+      title: 'Binanda kat isteniyor',
+      body: '{{sender_name}} {{building_name}} binasında oturmak istiyor',
+    },
+    building_ok: {
+      title: 'Kat isteğin onaylandı',
+      body: '{{sender_name}} {{building_name}} binası için evet dedi, artık taşınabilirsin',
+    },
+    building_joined: {
+      title: 'Yeni komşun var',
+      body: '{{friend_name}} {{building_name}} binasına taşındı',
+    },
+    building_leave: {
+      title: 'Binadan ayrılman istendi',
+      body: '{{building_name}} sakinlerinin çoğu ayrılmanı istedi. {{days}} günün var, evin sende kalır',
+    },
+    building_manager: {
+      title: 'Artık bina yöneticisisin',
+      body: '{{building_name}} binasının yönetimi sana geçti',
     },
     level_up: {
       title: 'Yeni seviye',

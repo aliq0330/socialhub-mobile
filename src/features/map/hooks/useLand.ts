@@ -14,7 +14,7 @@ export class LandError extends Error {
     this.code = code;
   }
 }
-async function need<T>(p: Promise<LandResult<T>>): Promise<T> {
+export async function need<T>(p: Promise<LandResult<T>>): Promise<T> {
   const r = await p;
   if (r.ok) return r.value;
   throw new LandError(r.code, r.message);
@@ -100,6 +100,6 @@ export function useLand(near: readonly string[], focused: boolean) {
   const look = useMutation({ mutationFn: (c: LandLook) => need(service.look(c)), onSuccess: put });
   const leave = useMutation({ mutationFn: () => need(service.leave()), onSuccess: settle });
 
-  return { live, kind: service.kind, land: land.data, homes, take, buyStyle, look, leave };
+  return { live, kind: service.kind, land: land.data, homes, take, buyStyle, look, leave, all, settle, stale };
 }
 export type Land = ReturnType<typeof useLand>;
