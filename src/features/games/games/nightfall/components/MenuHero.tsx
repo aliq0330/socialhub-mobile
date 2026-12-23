@@ -122,7 +122,7 @@ export function MenuHero({ title, subtitle }: { title: string; subtitle: string 
 
   return (
     <View style={styles.root}>
-      {live && effects ? <GLView style={styles.fill} onContextCreate={onContextCreate} pointerEvents="none" /> : null}
+      {live && effects ? <GLView style={styles.fill} onContextCreate={onContextCreate} pointerEvents="none" msaaSamples={2} /> : null}
       <Animated.View style={[styles.fill, { opacity: still }]} pointerEvents="none">
         <Animated.View
           style={[StyleSheet.absoluteFill, { transform: [{ scale: drift.interpolate({ inputRange: [0, 1], outputRange: [1.04, 1.16] }) }, { translateX: drift.interpolate({ inputRange: [0, 1], outputRange: [-6, 10] }) }] }]}

@@ -23,7 +23,8 @@ import { bestKey, formatLapTime } from '../engine/best';
 import { LAP_OPTIONS } from '../engine/config';
 import { NO_CONTROLS, STEER_SENSITIVITY, type HeldControls, type SteerSensitivity } from '../engine/input';
 import { RACE_MODES, getMode } from '../engine/modes';
-import { QUALITY_LEVELS, type QualityLevel } from '../engine/quality';
+import { QUALITY_CHOICES } from '../engine/quality';
+import { RESOLUTIONS } from '../../../kit/options';
 import { DEFAULT_SETTINGS, type RaceResult } from '../engine/race';
 import { TRACKS } from '../engine/tracks';
 import { VEHICLES, getVehicle, statBars } from '../engine/vehicles';
@@ -287,8 +288,17 @@ export function RacingScreen() {
             <View style={styles.section}>
               <Text variant="subheading">{t('games.racing.quality')}</Text>
               <View style={styles.chips}>
-                {QUALITY_LEVELS.map((q) => (
-                  <Chip key={q} label={td(`games.racing.qualityLevels.${q}`)} selected={prefs.quality === q} onPress={() => setPrefs({ quality: q as QualityLevel })} />
+                {QUALITY_CHOICES.map((q) => (
+                  <Chip key={q} label={t(`arcade.kit.quality_${q}`)} selected={prefs.picture === q} onPress={() => setPrefs({ picture: q })} />
+                ))}
+              </View>
+              <Text variant="caption" tone="secondary">{t('arcade.kit.qualityHint')}</Text>
+            </View>
+            <View style={styles.section}>
+              <Text variant="subheading">{t('arcade.kit.resolution')}</Text>
+              <View style={styles.chips}>
+                {RESOLUTIONS.map((r) => (
+                  <Chip key={r} label={r === 'auto' ? t('arcade.kit.quality_auto') : t('arcade.kit.percent', { value: r })} selected={prefs.resolution === r} onPress={() => setPrefs({ resolution: r })} />
                 ))}
               </View>
             </View>
@@ -307,7 +317,7 @@ export function RacingScreen() {
   return (
     <GestureHandlerRootView style={styles.root}>
       {orientReady ? (
-        <RacingStage ref={stage} setup={setup} quality={prefs.quality} held={held} sensitivity={sensitivity} onHud={setRacingHud} onFinish={onFinish} onStatus={onStatus} onProgress={setLoaded} attempt={attempt} sound={prefs.sound} />
+        <RacingStage ref={stage} setup={setup} quality={prefs.picture} resolution={prefs.resolution} held={held} sensitivity={sensitivity} onHud={setRacingHud} onFinish={onFinish} onStatus={onStatus} onProgress={setLoaded} attempt={attempt} sound={prefs.sound} />
       ) : null}
 
       <View style={[styles.top, { top: insets.top + 8, paddingLeft: insets.left + 12, paddingRight: insets.right + 12 }]} pointerEvents="box-none">

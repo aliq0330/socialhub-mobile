@@ -1,14 +1,22 @@
 /**
- * Graphics profiles (Low / Medium / High). The profile is fixed for a race: changing it builds the scene again, which takes seconds on a
+ * Graphics profiles (Very low / Low / Medium / High; `auto` follows the phone, docs/GAME-PERFORMANCE.md). The profile is fixed for a race: changing it builds the scene again, which takes seconds on a
  * phone. A phone that falls behind while racing takes small steps instead (`games/kit/stage/relief.ts`).
  */
-export type QualityLevel = 'low' | 'medium' | 'high';
-export const QUALITY_LEVELS: readonly QualityLevel[] = ['low', 'medium', 'high'];
+export type QualityLevel = 'verylow' | 'low' | 'medium' | 'high';
+export const QUALITY_LEVELS: readonly QualityLevel[] = ['verylow', 'low', 'medium', 'high'];
+export type QualityChoice = 'auto' | QualityLevel;
+export const QUALITY_CHOICES: readonly QualityChoice[] = ['auto', ...QUALITY_LEVELS];
+
+/** The level a race starts with. The phones are the three classes of `core/gl/phone.ts`. */
+export const levelFor = (choice: QualityChoice, phone: 'weak' | 'middle' | 'strong'): QualityLevel =>
+  choice !== 'auto' ? choice : phone === 'weak' ? 'verylow' : phone === 'middle' ? 'low' : 'medium';
 
 export interface QualityProfile {
   level: QualityLevel;
   /** Share of the screen's points the 3D view renders (the picture is scaled up to fill). */
   renderScale: number;
+  /** ... and never more real pixels than this: phones differ a lot in how sharp their screen is. */
+  pixels: number;
   /** Buildings / props around the road (share of the full set). */
   propDensity: number;
   /** Most live particles (smoke, sparks, flame). */
@@ -28,10 +36,11 @@ export interface QualityProfile {
 }
 
 export const QUALITY: Readonly<Record<QualityLevel, QualityProfile>> = {
-  low: { level: 'low', renderScale: 0.55, propDensity: 0.45, particles: 160, skidMarks: 300, drawDistance: 450, detailedCars: 3, post: false, mirror: 0, shadowMap: 0 },
-  medium: { level: 'medium', renderScale: 0.72, propDensity: 0.75, particles: 320, skidMarks: 700, drawDistance: 650, detailedCars: 5, post: true, mirror: 0.35, shadowMap: 1024 },
-  high: { level: 'high', renderScale: 0.9, propDensity: 1, particles: 600, skidMarks: 1400, drawDistance: 900, detailedCars: 8, post: true, mirror: 0.5, shadowMap: 1536 },
+  verylow: { level: 'verylow', renderScale: 0.5, pixels: 320_000, propDensity: 0.28, particles: 70, skidMarks: 120, drawDistance: 340, detailedCars: 1, post: false, mirror: 0, shadowMap: 0 },
+  low: { level: 'low', renderScale: 0.55, pixels: 620_000, propDensity: 0.45, particles: 160, skidMarks: 300, drawDistance: 450, detailedCars: 3, post: false, mirror: 0, shadowMap: 0 },
+  medium: { level: 'medium', renderScale: 0.72, pixels: 1_300_000, propDensity: 0.75, particles: 320, skidMarks: 700, drawDistance: 650, detailedCars: 5, post: true, mirror: 0.35, shadowMap: 1024 },
+  high: { level: 'high', renderScale: 0.9, pixels: 3_000_000, propDensity: 1, particles: 600, skidMarks: 1400, drawDistance: 900, detailedCars: 8, post: true, mirror: 0.5, shadowMap: 1536 },
 };
 
-/** The next lower profile (Low stays Low). */
-export const lowerQuality = (level: QualityLevel): QualityLevel => (level === 'high' ? 'medium' : 'low');
+/** The next lower profile (Very low stays). */
+export const lowerQuality = (level: QualityLevel): QualityLevel => QUALITY_LEVELS[Math.max(0, QUALITY_LEVELS.indexOf(level) - 1)]!;

@@ -4,16 +4,20 @@ import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent } from '
 import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import * as THREE from 'three';
 
-import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { assertWebGL2, classBelow, knownPhoneClass, phoneClass, phoneWasSlow, withWebGL2Context, type PhoneClass } from '@/core/gl';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { Button, Spinner, Text } from '@/shared/components';
 
-import { frameGap, nextScale, startScale, surfaceOf, type GameOptions } from '../options';
+import { frameGap, surfaceOf, type GameOptions } from '../options';
 
-import { bufferOf, pictureCost } from './frameCost';
+import { bufferOf, pictureCost, screenQueueOf } from './frameCost';
 import type { OrbitCamera } from './orbit';
 import { fitScale, LEAST_FIT } from './pace';
+import { plainScene, uncoated } from './plain';
+import { planOf, shareOf } from './plan';
+import { createRelief, easedShare, type ReliefWatch } from './relief';
+import type { ScreenQueue } from './screenQueue';
 import { showingAll } from './warm';
 
 /** What a game's 3D scene gives the stage. The stage owns the graphics context, the frame loop, the touches and the picture quality. */
@@ -42,22 +46,26 @@ export interface StageHandle {
 
 interface Props {
   build: (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }) => Promise<StageScene>;
-  options: Pick<GameOptions, 'quality' | 'fps' | 'showFps'>;
+  options: Pick<GameOptions, 'quality' | 'resolution' | 'fps' | 'showFps'>;
   /** Called once the first picture can be drawn. */
   onReady?: (scene: StageScene) => void;
   ref?: Ref<StageHandle>;
   /**
-   * The scene never stands still (Körebe): no fourfold smoothing, every shader and picture made ready and the phone measured behind the loading
-   * screen, so that nothing has to be made while playing (RULES.md J.14).
+   * The scene never stands still (Körebe): no fourfold smoothing (RULES.md J.14).
    */
   lively?: boolean;
   /** For screen readers: what is to be seen. */
   label: string;
 }
 
+/** Steps of work after the picture itself: leave out what is only beautiful, then 30 even pictures a second instead of 40 uneven ones. */
+const LIGHTER = 1;
+const CALM = 2;
+
 /**
- * The 3D view of a table game. Draws only while something moves (a still table costs nothing), at most as often as the player's limit, and with
- * the resolution their phone can keep up with: `auto` measures and steps down by itself.
+ * The 3D view of a game of the kit. Draws only while something moves (a still table costs nothing) and at most as often as the player's limit. How
+ * much the picture costs follows the quality, or with `auto` the phone (`plan.ts`); every shader is made ready and the phone measured behind the
+ * loading screen, and a phone that still falls behind takes small steps that cost nothing (`relief.ts`). docs/GAME-PERFORMANCE.md.
  */
 export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, label, lively = false }: Props) {
   const t = useT();
@@ -66,33 +74,40 @@ export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, lab
   const [ready, setReady] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
-  const [scale, setScale] = useState(() => startScale(options.quality));
+  const [phone, setPhone] = useState<PhoneClass>(() => knownPhoneClass() ?? 'middle');
+  // What this phone can carry of the planned sharpness (measured behind the loading screen), and the steps taken while playing.
+  const [fit, setFit] = useState(1);
+  const [eased, setEased] = useState(1);
+  const plan = planOf(options.quality, phone);
+  const scale = size ? Math.max(0.3, shareOf(plan, options.resolution, size, PixelRatio.get()) * (options.resolution === 'auto' ? fit * eased : 1)) : 1;
+  // Smoothing cannot be changed on a living view: it is chosen from what was known when the view was made.
+  const smooth = useRef({ attempt: -1, samples: 0 });
   const [fps, setFps] = useState(0);
-  const held = useRef<{ gl: ExpoWebGLRenderingContext; renderer: THREE.WebGLRenderer; stage: StageScene } | null>(null);
+  const held = useRef<{ gl: ExpoWebGLRenderingContext; renderer: THREE.WebGLRenderer; stage: StageScene; queue: ScreenQueue; relief: ReliefWatch; phone: PhoneClass } | null>(null);
   const alive = useRef(true);
   const frame = useRef<number | null>(null);
   const last = useRef(0);
-  const meter = useRef({ since: 0, frames: 0, slow: 0 });
-  const live = useRef({ options, size, onReady, scale, lively });
-  live.current = { options, size, onReady, scale, lively };
+  const meter = useRef({ since: 0, frames: 0 });
+  const calm = useRef(false);
+  const live = useRef({ options, size, onReady, scale, lively, fit });
+  live.current = { options, size, onReady, scale, lively, fit };
   const buffer = useRef('');
-
-  // Another quality chosen in the settings: start from its own scale again.
-  useEffect(() => setScale(startScale(options.quality)), [options.quality]);
 
   const loop = useCallback((now: number) => {
     frame.current = null;
     const h = held.current;
     if (!h || !alive.current) return;
-    const gap = frameGap(live.current.options.fps);
+    const gap = calm.current ? 1000 / 30 : frameGap(live.current.options.fps);
     // A little early is fine: waiting for the next screen refresh would halve the rate.
     if (gap > 0 && last.current > 0 && now - last.current < gap - 3) {
       frame.current = requestAnimationFrame(loop);
       return;
     }
-    const dt = last.current > 0 ? Math.min(0.05, (now - last.current) / 1000) : 1 / 60;
+    const ms = last.current > 0 ? now - last.current : 0;
+    const dt = ms > 0 ? Math.min(0.05, ms / 1000) : 1 / 60;
     last.current = now;
     let more = false;
+    let waited = 0;
     try {
       const { gl, renderer, stage } = h;
       const s = live.current.size;
@@ -108,6 +123,7 @@ export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, lab
       }
       more = (stage.orbit?.step(dt) ?? false) || more;
       more = stage.update(dt) || more;
+      waited = h.queue.wait();
       renderer.render(stage.scene, stage.camera);
       gl.endFrameEXP();
     } catch (e) {
@@ -122,20 +138,18 @@ export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, lab
       m.since = now;
       m.frames = 0;
       if (live.current.options.showFps) setFps(Math.round(rate));
-      // Two slow seconds in a row while things move: a softer picture, never a slower game.
-      const wanted = gap > 0 ? 1000 / gap : 60;
-      const next = live.current.options.quality === 'auto' ? nextScale(live.current.scale, rate, wanted) : null;
-      m.slow = next === null ? 0 : m.slow + 1;
-      if (next !== null && m.slow >= 2) {
-        m.slow = 0;
-        if (next <= LEAST_FIT) h.stage.lighten?.();
-        setScale(next);
-      }
     }
+    // Slow while things move: a softer picture and less work, never a slower game. A player's own resolution is left alone.
+    const step = live.current.options.resolution === 'auto' ? h.relief.frame(ms, waited) : null;
+    if (step) {
+      setEased(easedShare(step.picture, live.current.fit));
+      if (step.work >= LIGHTER) h.stage.lighten?.();
+      calm.current = step.work >= CALM;
+    } else if (h.relief.spent && live.current.options.quality === 'auto') phoneWasSlow(h.phone);
     if (more) frame.current = requestAnimationFrame(loop);
     else {
       last.current = 0;
-      meter.current = { since: 0, frames: 0, slow: 0 };
+      meter.current = { since: 0, frames: 0 };
     }
   }, []);
 
@@ -151,7 +165,10 @@ export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, lab
     return () => { clearTimeout(a); clearTimeout(b); };
   }, [size, scale, ready, wake]);
 
+  /** Which start is the current one: a scene still being built for an earlier one is thrown away. */
+  const turn = useRef(0);
   const release = useCallback(() => {
+    turn.current += 1;
     if (frame.current !== null) cancelAnimationFrame(frame.current);
     frame.current = null;
     held.current?.stage.dispose();
@@ -165,7 +182,18 @@ export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, lab
     return () => { alive.current = false; release(); };
   }, [release]);
 
+  const again = useCallback(() => { release(); setError(null); setReady(false); setFit(1); setEased(1); setAttempt((n) => n + 1); }, [release]);
+  // Another quality chosen in the settings: the scene is built for it at once (by the player's own hand only, never by itself).
+  const chosen = useRef(options.quality);
+  useEffect(() => {
+    if (chosen.current === options.quality) return;
+    chosen.current = options.quality;
+    again();
+  }, [options.quality, again]);
+
   const onContextCreate = useCallback((gl: ExpoWebGLRenderingContext) => {
+    const mine = turn.current;
+    const gone = () => !alive.current || turn.current !== mine;
     void (async () => {
       try {
         const canvas = ((gl as unknown as { canvas?: HTMLCanvasElement }).canvas ?? {
@@ -174,28 +202,60 @@ export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, lab
         assertWebGL2(gl);
         const renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: true, powerPreference: 'high-performance' }));
         renderer.setPixelRatio(1);
-        const low = live.current.options.quality === 'low';
-        const stage = await build(renderer, { reflections: !low, detail: low ? 0.6 : 1 });
-        if (!alive.current) { stage.dispose(); renderer.dispose(); return; }
-        if (live.current.lively) {
-          const s = live.current.size;
-          const b = bufferOf(gl, s, live.current.scale);
+        // Asking for a shader's messages waits for the graphics thread, several times per shader.
+        renderer.debug.checkShaderErrors = __DEV__;
+        let is = await phoneClass(gl);
+        if (gone()) { renderer.dispose(); return; }
+        setPhone(is);
+        const { quality, resolution } = live.current.options;
+        let wanted = planOf(quality, is);
+        const stage = await build(renderer, { reflections: !wanted.plain, detail: wanted.detail });
+        if (gone()) { stage.dispose(); renderer.dispose(); return; }
+        const s = live.current.size ?? { w: 1, h: 1 };
+        const draw = () => { renderer.render(stage.scene, stage.camera); gl.endFrameEXP(); };
+        const sized = (share: number) => {
+          const b = bufferOf(gl, s, share);
           renderer.setSize(b.w, b.h, false);
-          stage.camera.aspect = b.w / Math.max(1, b.h);
-          stage.camera.updateProjectionMatrix();
-          stage.update(1 / 60);
-          const draw = () => { renderer.render(stage.scene, stage.camera); gl.endFrameEXP(); };
+        };
+        const prepare = () => {
+          if (wanted.plain) plainScene(stage.scene); else if (!wanted.coat) uncoated(stage.scene);
+          sized(shareOf(wanted, resolution, s, PixelRatio.get()));
           showingAll(stage.scene, draw);
-          const ms = live.current.options.quality === 'auto' ? pictureCost(gl, draw) : null;
-          const share = ms === null ? 1 : fitScale(ms);
+        };
+        stage.camera.aspect = s.w / Math.max(1, s.h);
+        stage.resize?.(s.w, s.h);
+        stage.camera.updateProjectionMatrix();
+        stage.orbit?.step(1 / 60);
+        stage.update(1 / 60);
+        prepare();
+        let share = 1;
+        if (resolution === 'auto') {
+          const cost = () => { const ms = pictureCost(gl, draw); return ms === null ? 1 : fitScale(ms); };
+          share = cost();
+          if (share <= LEAST_FIT && quality === 'auto' && is !== 'weak') {
+            // Slower than its name promises: the simpler picture, now, while nobody plays yet.
+            is = classBelow(is);
+            setPhone(is);
+            wanted = planOf(quality, is);
+            stage.lighten?.();
+            // The view gets its new size first.
+            await new Promise((r) => setTimeout(r, 80));
+            if (gone()) { stage.dispose(); renderer.dispose(); return; }
+            prepare();
+            share = cost();
+          }
           if (share <= LEAST_FIT) stage.lighten?.();
-          if (share < 1) setScale((v) => Math.max(0.5, Math.round(v * share * 100) / 100));
         }
-        held.current = { gl, renderer, stage };
+        setFit(share);
+        setEased(1);
+        calm.current = false;
+        const queue = screenQueueOf(gl);
+        const relief = createRelief({ fps: () => (calm.current ? 30 : live.current.options.fps === '30' ? 30 : 60), workSteps: CALM, measures: queue.measures });
+        held.current = { gl, renderer, stage, queue, relief, phone: is };
         live.current.onReady?.(stage);
         setReady(true);
       } catch (e) {
-        if (alive.current) setError(e instanceof Error ? e.message : String(e));
+        if (!gone()) setError(e instanceof Error ? e.message : String(e));
       }
     })();
   }, [build]);
@@ -254,10 +314,11 @@ export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, lab
     return (
       <View style={[styles.fill, styles.center]} accessibilityRole="alert">
         <Text variant="body" style={styles.error}>{error}</Text>
-        <Button label={t('arcade.kit.retry3d')} compact onPress={() => { release(); setError(null); setReady(false); setAttempt((n) => n + 1); }} />
+        <Button label={t('arcade.kit.retry3d')} compact onPress={again} />
       </View>
     );
   }
+  if (smooth.current.attempt !== attempt) smooth.current = { attempt, samples: Platform.OS !== 'ios' ? 0 : lively ? plan.smoothLively : plan.smooth };
   // A smaller drawing buffer, stretched to the full size: the view itself is laid out small and scaled up.
   const small = size ? surfaceOf(size, scale, 1) : null;
   const inner = size && small ? { position: 'absolute' as const, left: 0, top: 0, width: small.w, height: small.h, transformOrigin: 'top left' as const, transform: [{ scaleX: size.w / small.w }, { scaleY: size.h / small.h }] } : null;
@@ -265,7 +326,7 @@ export const Stage3D = memo(function Stage3D({ build, options, onReady, ref, lab
     <GestureHandlerRootView style={styles.fill}>
     <GestureDetector gesture={gesture}>
       <View style={[styles.fill, styles.clip]} onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={label} collapsable={false}>
-        {inner ? <GLView key={attempt} style={inner} onContextCreate={onContextCreate} msaaSamples={Platform.OS !== 'ios' || options.quality === 'low' ? 0 : !lively ? 4 : options.quality === 'high' ? 2 : 0} /> : null}
+        {inner ? <GLView key={attempt} style={inner} onContextCreate={onContextCreate} msaaSamples={smooth.current.samples} /> : null}
         {ready ? null : (
           <View style={[styles.fill, styles.center, { backgroundColor: colors.background }]} pointerEvents="none">
             <Spinner />

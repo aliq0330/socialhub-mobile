@@ -51,10 +51,14 @@ export interface SubwayView {
    */
   draw(g: Run, live?: boolean, others?: readonly OtherRider[]): void;
   resize(width: number, height: number): void;
+  /** For making every shader ready behind the loading screen. */
+  scene: T.Scene;
+  /** Leaves out what is only beautiful: the upper clouds of the well and the drifting glints. */
+  lighten(): void;
   dispose(): void;
 }
 
-export function createView(renderer: T.WebGLRenderer, width: number, height: number, style: RiderStyle = PLAIN_RIDER): SubwayView {
+export function createView(renderer: T.WebGLRenderer, width: number, height: number, style: RiderStyle = PLAIN_RIDER, plain = false): SubwayView {
   renderer.setSize(width, height, false);
   renderer.autoClear = true;
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -76,7 +80,7 @@ export function createView(renderer: T.WebGLRenderer, width: number, height: num
     ghost = makeRider(true);
   scene.add(player.root, ghost.root);
   const rivals: ReturnType<typeof makeRider>[] = [];
-  const fx = new Effects(scene, style.jet);
+  const fx = new Effects(scene, style.jet, plain);
   let game: Run | null = null,
     lastT = -1,
     filtered = V(),
@@ -259,7 +263,7 @@ export function createView(renderer: T.WebGLRenderer, width: number, height: num
     cam.lookAt(aim);
     cam.fov = (live ? 68 : 58.8) + 2 * sin(t * 1.5) - 6 * smooth(37.78, 39.7, t);
     cam.updateProjectionMatrix();
-    world(t);
+    world.update(t);
     city(g, t, cam);
     let q = g.q.clone();
     if (crashed)
@@ -311,5 +315,9 @@ export function createView(renderer: T.WebGLRenderer, width: number, height: num
     });
     renderer.dispose();
   }
-  return { draw, resize, dispose };
+  const lighten = (): void => {
+    for (const o of world.extras) o.visible = false;
+  };
+  if (plain) lighten();
+  return { draw, resize, dispose, scene, lighten };
 }

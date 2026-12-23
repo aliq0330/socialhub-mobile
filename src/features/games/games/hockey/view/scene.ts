@@ -8,6 +8,7 @@ import { createConfetti } from '../../../kit/stage/confetti';
 import { eyeAt, fitDistance } from '../../../kit/stage/frame';
 import { drawn, skyPicture } from '../../../kit/stage/pictures';
 import type { StageScene } from '../../../kit/stage/Stage3D';
+import { joinStill, swarm } from '../../../kit/stage/still';
 import { createShadows, disposeScene, lightStudio, spotTexture } from '../../../kit/stage/studio';
 import { GOAL, HALF, MALLET, PUCK, goalHalf, malletSize, type HockeyState } from '../engine/sim';
 
@@ -34,9 +35,7 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
   scene.background = heaven;
   scene.fog = new THREE.Fog(new THREE.Color(mood.carpet[0]), 5, 15);
   const model = await loadModel(ARCADE);
-  const o = new THREE.Object3D();
   const c = new THREE.Color();
-  const none = new THREE.Matrix4().makeScale(0, 0, 0);
   const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, to: THREE.Object3D = scene): THREE.Mesh => { const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); to.add(mesh); return mesh; };
   const rgb = (hex: string): [number, number, number] => { const q = new THREE.Color(hex).convertLinearToSRGB(); return [q.r * 255, q.g * 255, q.b * 255]; };
 
@@ -123,17 +122,16 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
   for (let i = 0; i < uv.count; i += 1) uv.setY(i, 1 - uv.getY(i));
   add(sheet, surface, 0, Y, 0);
   const lit = (color: string) => new THREE.MeshBasicMaterial({ color });
-  const tubes: THREE.MeshBasicMaterial[] = [];
-  const tube = (color: string) => { const m = lit(color); tubes.push(m); return m; };
+  const neon = lit(mood.tube);
   const h = 0.075;
   for (const s of [-1, 1]) {
     add(new RoundedBoxGeometry(R, h, (L + R) * 2, 3, 0.02), rail, s * (W + R / 2), Y + h / 2 - 0.005, 0);
-    add(new THREE.BoxGeometry(0.012, 0.012, L * 2), tube(mood.tube), s * (W + 0.004), Y + 0.045, 0);
-    add(new THREE.BoxGeometry(0.016, 0.02, (L + R) * 1.92), tube(s < 0 ? mood.tube : mood.far), s * (W + R + 0.004), Y - 0.12, 0);
+    add(new THREE.BoxGeometry(0.012, 0.012, L * 2), neon, s * (W + 0.004), Y + 0.045, 0);
+    add(new THREE.BoxGeometry(0.016, 0.02, (L + R) * 1.92), neon, s * (W + R + 0.004), Y - 0.12, 0);
     const wide = W - GOAL;
     for (const k of [-1, 1]) {
       add(new RoundedBoxGeometry(wide, h, R, 3, 0.02), rail, k * (GOAL + wide / 2), Y + h / 2 - 0.005, s * (L + R / 2));
-      add(new THREE.BoxGeometry(wide, 0.012, 0.012), tube(mood.tube), k * (GOAL + wide / 2), Y + 0.045, s * (L + 0.004));
+      add(new THREE.BoxGeometry(wide, 0.012, 0.012), neon, k * (GOAL + wide / 2), Y + 0.045, s * (L + 0.004));
     }
   }
   // Goals: a dark slot, an arch in the side's colour, a flash when it is hit.
@@ -165,8 +163,8 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
   scene.add(board);
   add(new RoundedBoxGeometry(1.02, 0.42, 0.09, 3, 0.04), body, 0, 0, 0, board);
   add(new THREE.BoxGeometry(0.92, 0.32, 0.01), slot, 0, 0, 0.046, board);
-  add(new THREE.BoxGeometry(1.06, 0.018, 0.1), tube(mood.tube), 0, 0.215, 0, board);
-  add(new THREE.BoxGeometry(1.06, 0.018, 0.1), tube(mood.far), 0, -0.215, 0, board);
+  add(new THREE.BoxGeometry(1.06, 0.018, 0.1), neon, 0, 0.215, 0, board);
+  add(new THREE.BoxGeometry(1.06, 0.018, 0.1), neon, 0, -0.215, 0, board);
   for (const x of [-0.38, 0.38]) add(new THREE.CylinderGeometry(0.018, 0.018, 1, 10), rail, x, -0.7, -0.05, board);
   for (const y of [-0.05, 0.05]) add(new THREE.BoxGeometry(0.024, 0.024, 0.01), lit('#FFFFFF'), 0, y, 0.054, board);
   const SEGMENTS: readonly (readonly [number, number, boolean])[] = [[0, 1, true], [1, 0.5, false], [1, -0.5, false], [0, -1, true], [-1, -0.5, false], [-1, 0.5, false], [0, 0, true]];
@@ -174,7 +172,7 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
   const digit = (x: number, color: string) => {
     const [m, off] = [lit(color), lit('#0E1530')];
     const parts = SEGMENTS.map(([sx, sy, flat]) => add(new THREE.BoxGeometry(flat ? 0.085 : 0.02, flat ? 0.02 : 0.095, 0.01), off, x + sx * 0.052, sy * 0.11, 0.054, board));
-    return (n: number | null) => parts.forEach((p, i) => { p.material = n !== null && DIGITS[n]![i] === '1' ? m : off; });
+    return { parts, show: (n: number | null) => parts.forEach((p, i) => { p.material = n !== null && DIGITS[n]![i] === '1' ? m : off; }) };
   };
   const mine = PAINT[style.colors[0]] ?? PAINT.red!;
   const other = PAINT[style.colors[1]] ?? PAINT.blue!;
@@ -230,6 +228,10 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
   const speck = (x: number, y: number, z: number, vx: number, vy: number, vz: number, span: number, size: number, tone: string) => { Object.assign(dust[next]!, { x, y, z, vx, vy, vz, life: span, span, size, tone }); next = (next + 1) % MANY; };
   const confetti = createConfetti([mood.tube, mood.far, '#FFFFFF', '#FFCE2E', mine]);
   scene.add(confetti.mesh);
+
+  const sparkle = swarm(sparks, camera);
+  for (const g of [...mallets, ...pucks, ...inside]) joinStill(g);
+  joinStill(scene, [neon, token, ...halos, ...flashes, ...guards, ...mallets, ...pucks, ...digits.flatMap((d) => d.parts)]);
 
   /* ------------------------------------------------ play */
   const view = style.camera === 'top' ? { pitch: 1.42, fov: 34 } : { pitch: 0.84, fov: 40 };
@@ -331,25 +333,24 @@ export async function buildHockey(renderer: THREE.WebGLRenderer, quality: { refl
       const score = `${f.sure.score[me]}:${f.sure.score[he]}`;
       if (score !== shownScore) {
         shownScore = score;
-        for (const [i, n] of [f.sure.score[me], f.sure.score[he]].entries()) { digits[i * 2]!(n >= 10 ? Math.floor(n / 10) % 10 : null); digits[i * 2 + 1]!(n % 10); }
+        for (const [i, n] of [f.sure.score[me], f.sure.score[he]].entries()) { digits[i * 2]!.show(n >= 10 ? Math.floor(n / 10) % 10 : null); digits[i * 2 + 1]!.show(n % 10); }
       }
       glow = glow.map((g, i) => { const m = flashes[i]!; m.visible = g > 0; m.scale.setScalar(0.6 + (1 - g) * 1.6); (m.material as THREE.MeshBasicMaterial).opacity = g; return Math.max(0, g - dt * 1.1); });
       const beat = Math.max(glow[0]!, glow[1]!) > 0 && style.motion ? 0.55 + 0.45 * Math.sin(time * 34) : 1;
-      tubes.forEach((m, i) => { m.color.set(i % 2 && tubes.length ? mood.tube : i >= tubes.length - 1 ? mood.far : mood.tube).multiplyScalar(beat); });
+      neon.color.set(mood.tube).multiplyScalar(beat);
 
+      sparkle.begin();
       for (let i = 0; i < MANY; i += 1) {
         const q = dust[i]!;
-        if (q.life <= 0) { sparks.setMatrixAt(i, none); continue; }
+        if (q.life <= 0) continue;
         q.life -= dt;
         q.vy -= dt * 1.2 * (q.vx === 0 && q.vz === 0 ? 0 : 1);
         q.x += q.vx * dt; q.y = Math.max(Y + 0.006, q.y + q.vy * dt); q.z += q.vz * dt;
         const k = Math.max(0, q.life / q.span);
-        o.position.set(q.x, q.y, q.z); o.quaternion.copy(camera.quaternion); o.scale.setScalar(Math.max(0.0001, q.size * (0.35 + 0.65 * k))); o.updateMatrix();
-        sparks.setMatrixAt(i, o.matrix);
-        sparks.setColorAt(i, c.set(q.tone).multiplyScalar(mood.shine > 0.5 ? 0.55 * k : 1));
+        c.set(q.tone).multiplyScalar(mood.shine > 0.5 ? 0.55 * k : 1);
+        sparkle.add(q.x, q.y, q.z, q.size * (0.35 + 0.65 * k), c.r, c.g, c.b);
       }
-      sparks.instanceMatrix.needsUpdate = true;
-      if (sparks.instanceColor) sparks.instanceColor.needsUpdate = true;
+      sparkle.end();
       confetti.step(dt, 3);
 
       jolt = Math.max(0, jolt - dt * 3);

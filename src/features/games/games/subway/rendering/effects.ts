@@ -15,23 +15,9 @@ interface Fibre {
   f: Vec;
   d?: number;
 }
+/** Points per piece of a ribbon. A phone sends a changed piece to the graphics chip as a whole: a long trail in one piece was sent again with every picture. */
+const PIECE = 200;
 function fiber(scene: T.Object3D, n: number, color: readonly [number, number, number], width: number, ghost = false): (arr: Fibre[], t: number, volatile?: boolean) => void {
-  const geom = new T.BufferGeometry(),
-    idx = [],
-    side: number[] = [],
-    pos = new T.BufferAttribute(new Float32Array(n * 6), 3),
-    dir = new T.BufferAttribute(new Float32Array(n * 6), 3),
-    length = new T.BufferAttribute(new Float32Array(n * 2), 1);
-  for (let i = 0; i < n; i++) {
-    side.push(-1, 1);
-    let a = i * 2;
-    if (i > 0) idx.push(a - 2, a - 1, a, a, a - 1, a + 1);
-  }
-  geom.setIndex(idx);
-  geom.setAttribute('side', new T.Float32BufferAttribute(side, 1));
-  geom.setAttribute('position', pos);
-  geom.setAttribute('tangent3', dir);
-  geom.setAttribute('meters', length);
   const mat = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -64,35 +50,114 @@ function fiber(scene: T.Object3D, n: number, color: readonly [number, number, nu
    gl_FragColor=vec4(c,a);
   }`,
   });
-  const mesh = new T.Mesh(geom, mat);
-  mesh.frustumCulled = false;
-  mesh.renderOrder = 1;
-  scene.add(mesh);
+  const size = Math.min(PIECE, n);
+  const idx: number[] = [],
+    side: number[] = [];
+  for (let i = 0; i < size; i++) {
+    side.push(-1, 1);
+    const a = i * 2;
+    if (i > 0) idx.push(a - 2, a - 1, a, a, a - 1, a + 1);
+  }
+  const index = new T.BufferAttribute(new Uint16Array(idx), 1),
+    sides = new T.Float32BufferAttribute(side, 1);
+  // Neighbouring pieces share a point, so the ribbon has no gap.
+  const pieces = Array.from({ length: Math.ceil((n - 1) / (size - 1)) }, () => {
+    const geom = new T.BufferGeometry(),
+      pos = new T.BufferAttribute(new Float32Array(size * 6), 3),
+      dir = new T.BufferAttribute(new Float32Array(size * 6), 3),
+      length = new T.BufferAttribute(new Float32Array(size * 2), 1);
+    geom.setIndex(index);
+    geom.setAttribute('side', sides);
+    geom.setAttribute('position', pos);
+    geom.setAttribute('tangent3', dir);
+    geom.setAttribute('meters', length);
+    geom.setDrawRange(0, 0);
+    const mesh = new T.Mesh(geom, mat);
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 1;
+    mesh.visible = false;
+    scene.add(mesh);
+    return { geom, pos, dir, length, mesh };
+  });
   let previous = 0;
   return (arr, t, volatile = false) => {
     if (volatile || arr.length < previous) previous = 0;
     const len = Math.min(arr.length, n);
     if (len !== previous) {
-      for (let i = previous; i < len; i++) {
-        const a = arr[i]!;
-        for (let j = 2 * i; j < 2 * i + 2; j++) {
-          pos.setXYZ(j, a.p.x, a.p.y, a.p.z);
-          dir.setXYZ(j, a.f.x, a.f.y, a.f.z);
-          length.setX(j, a.d ?? i);
+      pieces.forEach(({ geom, pos, dir, length, mesh }, k) => {
+        const from = k * (size - 1),
+          have = Math.min(size, len - from);
+        mesh.visible = have > 1;
+        if (previous - from >= size || have < 1) return;
+        for (let i = Math.max(0, previous - from); i < have; i++) {
+          const a = arr[from + i]!;
+          for (let j = 2 * i; j < 2 * i + 2; j++) {
+            pos.setXYZ(j, a.p.x, a.p.y, a.p.z);
+            dir.setXYZ(j, a.f.x, a.f.y, a.f.z);
+            length.setX(j, a.d ?? from + i);
+          }
         }
-      }
-      geom.setDrawRange(0, Math.max(0, len - 1) * 6);
-      pos.needsUpdate = dir.needsUpdate = length.needsUpdate = true;
+        geom.setDrawRange(0, Math.max(0, have - 1) * 6);
+        const first = Math.max(0, previous - from) * 2;
+        for (const a of [pos, dir, length]) {
+          // Pictures may be skipped in between: what was not sent yet stays in the list.
+          if (first === 0) a.clearUpdateRanges();
+          a.addUpdateRange(first * a.itemSize, (have * 2 - first) * a.itemSize);
+        }
+        pos.needsUpdate = dir.needsUpdate = length.needsUpdate = true;
+      });
       previous = len;
     }
-    mesh.visible = len > 1;
     mat.uniforms.end!.value = arr[len - 1]?.d ?? len;
     mat.uniforms.clock!.value = t;
   };
 }
+
+/** Thin streaks of suspended spray in a repeating volume around the camera, moved by the graphics chip alone. */
+function makeSpray(scene: T.Object3D, count: number, hash: (x: number) => number): (dir: Vec, t: number) => void {
+  const geom = new T.InstancedBufferGeometry(),
+    box = new T.BoxGeometry(),
+    seed = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) seed.set([hash(i), hash(i + 746), hash(i + 1626), hash(6 * i + 81)], i * 4);
+  geom.index = box.index;
+  geom.setAttribute('position', box.attributes.position!);
+  geom.setAttribute('seed', new T.InstancedBufferAttribute(seed, 4));
+  geom.instanceCount = count;
+  const uniforms = { dir: { value: V(0, 0, 1) }, clock: { value: 0 } };
+  const mesh = new T.Mesh(
+    geom,
+    new T.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      blending: T.AdditiveBlending,
+      depthWrite: false,
+      vertexShader: `attribute vec4 seed;uniform vec3 dir;uniform float clock;
+   void main(){
+    vec3 p=mod(seed.xyz*56.-cameraPosition+vec3(0.,clock*1.24,0.)+28.,56.)-28.;
+    vec3 a=normalize(cross(abs(dir.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),dir)),b=cross(dir,a);
+    float w=(.009+seed.w*.013)*step(3.1,length(p));
+    vec3 q=p+cameraPosition+(a*position.x+b*position.y)*w+dir*position.z*(.11+seed.w*.73)*step(3.1,length(p));
+    gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);
+   }`,
+      fragmentShader: `void main(){
+    gl_FragColor=vec4(.29,.41,.41,1.);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+   }`,
+    }),
+  );
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 4;
+  scene.add(mesh);
+  return (dir, t) => {
+    uniforms.dir.value.copy(dir).normalize();
+    uniforms.clock.value = t;
+  };
+}
 export class Effects {
   update: (g: Run, cam: T.Camera, board: T.Object3D, echo: Pose | null, reset: boolean) => void;
-  constructor(scene: T.Object3D, jetKind = 'aqua') {
+  /** Nothing but what the game needs: no lamp in the jet, less spray. */
+  constructor(scene: T.Object3D, jetKind = 'aqua', plain = false) {
     const light = JETS[jetKind] ?? JETS.aqua!;
     const trail = fiber(scene, 4000, light.trail, 0.215),
       violet = fiber(scene, 150, [2.05, 0.28, 5.5], 0.42, true);
@@ -108,27 +173,39 @@ export class Effects {
       }),
     );
     scene.add(shadow);
-    const streaks = new T.InstancedMesh(
-      new T.BoxGeometry(),
-      new T.MeshBasicMaterial({ transparent: true, blending: T.AdditiveBlending, depthWrite: false }),
-      1600,
-    );
-    streaks.frustumCulled = false;
-    streaks.renderOrder = 4;
-    scene.add(streaks);
+    const hash = (x: number): number => {
+      let f = sin(x * 127.163 + 71.83) * 43758.543;
+      return f - Math.floor(f);
+    };
+    const spark = new T.MeshBasicMaterial({ transparent: true, blending: T.AdditiveBlending, depthWrite: false }),
+      cube = new T.BoxGeometry();
+    // The jet and the wake are always there and few; the big bursts have a buffer of their own that is only sent while one flies.
+    const swarm = (most: number): T.InstancedMesh => {
+      const m = new T.InstancedMesh(cube, spark, most);
+      m.setColorAt(0, new T.Color(1, 1, 1));
+      m.count = 0;
+      m.frustumCulled = false;
+      m.renderOrder = 4;
+      scene.add(m);
+      return m;
+    };
+    const wake = swarm(plain ? 90 : 180),
+      bursts = swarm(900);
+    let streaks = wake;
+    const spray = makeSpray(scene, plain ? 160 : 430, hash);
     const unit = V(0, 0, 1),
       m = new T.Matrix4(),
       q = new T.Quaternion(),
       b = new T.Color();
     const instances = (p: Vec, v: Vec, w: number, col: number[], l = 1): void => {
-      if (streaks.count >= 1600 || v.lengthSq() < 0.000001) return;
+      if (streaks.count >= streaks.instanceMatrix.count || v.lengthSq() < 0.000001) return;
       let z = v.length();
       m.compose(p, q.setFromUnitVectors(unit, v.normalize()), V(w, w, l * z));
       streaks.setMatrixAt(streaks.count, m);
       streaks.setColorAt(streaks.count++, b.setRGB(col[0]!, col[1]!, col[2]!));
     };
     const jet = new T.PointLight(light.lamp, 6, 3);
-    scene.add(jet);
+    if (!plain) scene.add(jet);
     let history: { p: Vec; f: Vec; u: Vec; r: Vec; t: number; tick: number }[] = [],
       burn: Fibre[] = [];
     const flame = fiber(scene, 90, [5.1, 0.57, 0.065], 0.165, true);
@@ -156,11 +233,8 @@ export class Effects {
         shadow.quaternion.copy(r.q);
         shadow.rotateX(-PI / 2);
       }
-      streaks.count = 0;
-      const hash = (x: number): number => {
-        let f = sin(x * 127.163 + 71.83) * 43758.543;
-        return f - Math.floor(f);
-      };
+      wake.count = bursts.count = 0;
+      streaks = bursts;
       for (let event of g.events) {
         let age = t - event.t;
         if (age < 0 || age > 1.27) continue;
@@ -189,7 +263,9 @@ export class Effects {
           );
         }
       }
-      if (g.mode === 'rail' || g.mode === 'done' || (g.lap === 1 && g.h === 0)) {
+      streaks = wake;
+      // Standing still (before the start) nothing is thrown up; else it would pile up in one place for as long as one waits.
+      if (g.tick !== history.at(-1)?.tick && (g.mode === 'rail' || g.mode === 'done' || (g.lap === 1 && g.h === 0))) {
         history.push({ p: board.position.clone(), f: g.f, u: g.u, r: g.r, t, tick: g.tick });
       }
       history = history.filter((h) => t - h.t < 0.34);
@@ -225,26 +301,15 @@ export class Effects {
             instances(p, v.clone(), 0.092 - j * 0.013, [0.13, 1.54 - j * 0.21, 3 - j * 0.42], 0.17);
           }
         }
-      // Thin streaks of suspended spray in a repeating volume around the ship.
-      for (let i = 0; i < 430; i++) {
-        const wrap = (x: number): number => x - 56 * Math.floor((x + 28) / 56);
-        const p = V(
-          wrap(hash(i) * 56 - cam.position.x),
-          wrap(hash(i + 746) * 56 - cam.position.y + t * 1.24),
-          wrap(hash(i + 1626) * 56 - cam.position.z),
-        );
-        if (p.length() < 3.1) continue;
-        const l = hash(6 * i + 81);
-        instances(
-          p.add(cam.position),
-          g.f.clone(),
-          0.009 + l * 0.013,
-          [0.29, 0.41, 0.41],
-          0.11 + l * 0.73,
-        );
+      spray(g.f, t);
+      for (const m of [wake, bursts]) {
+        if (m.count === 0) continue;
+        for (const [a, size] of [[m.instanceMatrix, 16], [m.instanceColor!, 3]] as const) {
+          a.clearUpdateRanges();
+          a.addUpdateRange(0, m.count * size);
+          a.needsUpdate = true;
+        }
       }
-      streaks.instanceMatrix.needsUpdate = true;
-      streaks.instanceColor!.needsUpdate = true;
     };
   }
 }

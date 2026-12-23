@@ -8,7 +8,7 @@ import { PHYSICS_HZ, STEP } from '../config.ts';
 import { decodeInput, encodeInput, inputFromControls, NO_CONTROLS, NO_INPUT, steerFromButtons, type CarInput } from '../input.ts';
 import { RACE_MODES } from '../modes.ts';
 import { createRace, DEFAULT_SETTINGS, gridSlot, raceResults, raceTime, stepRace, type RaceSettings } from '../race.ts';
-import { lowerQuality, QUALITY, QUALITY_LEVELS } from '../quality.ts';
+import { levelFor, lowerQuality, QUALITY, QUALITY_LEVELS } from '../quality.ts';
 import { deltaS, edges, groundHeight, minRadius, pointAt, project, selfClearance } from '../trackGeometry.ts';
 import { checkpointDistances, getTrack, getTrackDef, TRACKS } from '../tracks.ts';
 import { placeCar, stepVehicle } from '../vehiclePhysics.ts';
@@ -326,12 +326,17 @@ describe('input and quality', () => {
     assert.equal(inputFromControls(0, { ...NO_CONTROLS, gas: true }).throttle, 1);
   });
 
-  it('a lower profile always draws less, and Low is the end (the steps while racing: kit/__tests__/relief.test.ts)', () => {
-    assert.deepEqual(QUALITY_LEVELS.map(lowerQuality), ['low', 'low', 'medium']);
-    for (const level of ['medium', 'high'] as const) {
+  it('a lower profile always draws less, and Very low is the end (the steps while racing: kit/__tests__/relief.test.ts)', () => {
+    assert.deepEqual(QUALITY_LEVELS.map(lowerQuality), ['verylow', 'verylow', 'low', 'medium']);
+    for (const level of ['low', 'medium', 'high'] as const) {
       const [a, b] = [QUALITY[level], QUALITY[lowerQuality(level)]];
-      assert.ok(b.renderScale < a.renderScale && b.particles < a.particles && b.propDensity < a.propDensity && b.shadowMap < a.shadowMap);
+      assert.ok(b.renderScale < a.renderScale && b.particles < a.particles && b.propDensity < a.propDensity && b.shadowMap <= a.shadowMap && b.pixels < a.pixels);
     }
+  });
+
+  it('the start follows the phone, a choice of the player goes first', () => {
+    assert.deepEqual((['weak', 'middle', 'strong'] as const).map((p) => levelFor('auto', p)), ['verylow', 'low', 'medium']);
+    assert.equal(levelFor('high', 'weak'), 'high');
   });
 });
 

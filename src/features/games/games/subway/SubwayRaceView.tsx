@@ -163,7 +163,9 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
   }, [frame.phase]);
 
   const riding = playing && frame.started && frame.phase === 'riding' && !out && mine?.status === 'racing';
-  useKeyboardControls(held, () => stage.current?.jump(), () => stage.current?.flip(), riding);
+  const jump = useCallback(() => stage.current?.jump(), []);
+  const flip = useCallback(() => stage.current?.flip(), []);
+  useKeyboardControls(held, jump, flip, riding);
 
   const giveUp = () =>
     confirmAction({
@@ -257,7 +259,7 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
             <Button label={t('games.subway.race.giveUp')} variant="ghost" compact onPress={giveUp} />
           </View>
           <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
-            <SubwayControls held={held} onJump={() => stage.current?.jump()} onFlip={() => stage.current?.flip()} />
+            <SubwayControls held={held} onJump={jump} onFlip={flip} />
           </View>
         </>
       ) : null}

@@ -67,6 +67,7 @@ export interface SceneHits {
 export type FocusRel = 1 | 2 | 3;
 
 export interface OkeyScene {
+  readonly scene: THREE.Scene;
   setFrame(frame: SceneFrame): void;
   update(model: SceneModel): void;
   render(bufferW: number, bufferH: number): void;
@@ -841,5 +842,5 @@ export function createOkeyScene(renderer: THREE.WebGLRenderer, assets: SceneAsse
     setFrame(frame);
   }
 
-  return { setFrame, update, render, hits, setIntro, setFocus, setMotion, tick, dispose };
+  return { scene, setFrame, update, render, hits, setIntro, setFocus, setMotion, tick, dispose };
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
+import { joinStill } from '../../../kit/stage/still';
 import { BODY, HEAD, KICK, NECK, headSize, type Man } from '../engine/sim';
 import { HAIR, SHIRT, SKIN } from '../skins';
 
@@ -143,6 +144,10 @@ export function buildFigure(look: Outfit, side: 1 | -1, detail: number) {
   ice.visible = false;
   const arrow = add(new THREE.ConeGeometry(0.14, 0.24, 4), new THREE.MeshBasicMaterial({ color: SHIRT[look.shirt] ?? '#FFFFFF' }), 0, 2.05, 0, root);
   arrow.rotation.x = Math.PI;
+  // What does not move by itself becomes one shape per part of the body and material.
+  for (const p of [...boots, ...arms]) joinStill(p, [skin]);
+  joinStill(trunk, [skin, ...boots, ...arms]);
+  joinStill(face, [skin, ...pupils, ...lids, ...brows, mouth, teeth]);
   const warm = new THREE.Color('#FF5A10');
   let stride = 0;
   let joy = 0;

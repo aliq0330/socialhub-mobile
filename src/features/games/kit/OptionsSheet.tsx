@@ -7,7 +7,7 @@ import { Button, Chip, Icon, ListGroup, Segmented, Sheet, Slider, Text, Toggle, 
 
 import { useCounter } from '../shop/ItemSheet';
 import { valueOf } from '../shop/shelf';
-import { FPS_LIMITS, QUALITIES, SPEEDS, type GameOption } from './options';
+import { FPS_LIMITS, QUALITIES, RESOLUTIONS, SPEEDS, type GameOption } from './options';
 import type { OptionsHandle } from './useGameOptions';
 
 const createStyles = (t: Theme) => ({
@@ -82,6 +82,20 @@ function useOwnedLooks(gameId: string, own: readonly GameOption[]): { slots: str
 /** Text of a game's own option; the tests check that every one exists in both languages. */
 export const optionText = (gameId: string, key: string): string => translateDynamic(`arcade.${gameId}.options.${key}`);
 
+/** Picture settings: how fine, how sharp, how often. */
+export function PictureGroup({ handle }: { handle: OptionsHandle }) {
+  const t = useT();
+  const { options: o, set } = handle;
+  return (
+    <ListGroup title={t('arcade.kit.groupPicture')}>
+      <ChoiceRow icon="cube" title={t('arcade.kit.quality')} hint={t('arcade.kit.qualityHint')} options={QUALITIES.map((v) => ({ value: v, label: t(`arcade.kit.quality_${v}`) }))} value={o.quality} onChange={(quality) => set({ quality })} />
+      <ChoiceRow icon="eye" title={t('arcade.kit.resolution')} hint={t('arcade.kit.resolutionHint')} options={RESOLUTIONS.map((v) => ({ value: v, label: v === 'auto' ? t('arcade.kit.quality_auto') : t('arcade.kit.percent', { value: v }) }))} value={o.resolution} onChange={(resolution) => set({ resolution })} />
+      <ChoiceRow icon="chart" title={t('arcade.kit.fps')} options={FPS_LIMITS.map((v) => ({ value: v, label: v === 'max' ? t('arcade.kit.fpsMax') : t('arcade.kit.fpsValue', { value: v }) }))} value={o.fps} onChange={(fps) => set({ fps })} />
+      <ToggleRow icon="speed" title={t('arcade.kit.showFps')} value={o.showFps} onChange={(showFps) => set({ showFps })} />
+    </ListGroup>
+  );
+}
+
 /** The wide settings page of a game: sound, feel, the game's own choices, picture. Changes count at once and stay on this phone. */
 export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, without = [] }: { gameId: string; own: readonly GameOption[]; is3d: boolean; without?: readonly CommonOption[]; handle: OptionsHandle; visible: boolean; onClose: () => void }) {
   const t = useT();
@@ -121,13 +135,7 @@ export function OptionsSheet({ gameId, own, is3d, handle, visible, onClose, with
           <ToggleRow icon="eye" title={t('arcade.kit.bigText')} value={o.bigText} onChange={(bigText) => set({ bigText })} />
           <ToggleRow icon="pause" title={t('arcade.kit.calmMotion')} hint={t('arcade.kit.calmMotionHint')} value={o.calmMotion} onChange={(calmMotion) => set({ calmMotion })} />
         </ListGroup>
-        {is3d ? (
-          <ListGroup title={t('arcade.kit.groupPicture')}>
-            <ChoiceRow icon="cube" title={t('arcade.kit.quality')} hint={t('arcade.kit.qualityHint')} options={QUALITIES.map((v) => ({ value: v, label: t(`arcade.kit.quality_${v}`) }))} value={o.quality} onChange={(quality) => set({ quality })} />
-            <ChoiceRow icon="chart" title={t('arcade.kit.fps')} options={FPS_LIMITS.map((v) => ({ value: v, label: v === 'max' ? t('arcade.kit.fpsMax') : t('arcade.kit.fpsValue', { value: v }) }))} value={o.fps} onChange={(fps) => set({ fps })} />
-            <ToggleRow icon="speed" title={t('arcade.kit.showFps')} value={o.showFps} onChange={(showFps) => set({ showFps })} />
-          </ListGroup>
-        ) : null}
+        {is3d ? <PictureGroup handle={handle} /> : null}
         <Button label={t('arcade.kit.reset')} variant="secondary" onPress={reset} />
       </ScrollView>
     </Sheet>

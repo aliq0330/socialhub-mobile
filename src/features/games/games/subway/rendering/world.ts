@@ -8,9 +8,13 @@ import * as THREE from 'three';
  */
 type Num3 = [number, number, number];
 type Num4 = [number, number, number, number];
-/** The world's per-frame update: the clock drives clouds, spray and floating islands. */
-export type WorldUpdate = (t: number) => void;
-export function makeWorld(scene: THREE.Scene): WorldUpdate {
+export interface World {
+  /** Per frame: the clock drives clouds, spray and floating islands. */
+  update(t: number): void;
+  /** What an old phone can do without. */
+  extras: THREE.Object3D[];
+}
+export function makeWorld(scene: THREE.Scene): World {
   const TAU = Math.PI * 2,
     sin = Math.sin,
     cos = Math.cos;
@@ -418,6 +422,7 @@ export function makeWorld(scene: THREE.Scene): WorldUpdate {
 
   // A moving layer of stratocumulus in the well. Perspective from real,
   // separated sheets creates parallax when looking almost straight down.
+  const extras: THREE.Object3D[] = [];
   for (let i = 0; i < 2; i++) {
     const vapor = new THREE.Mesh(
       new THREE.PlaneGeometry(3080, 3080),
@@ -459,6 +464,7 @@ export function makeWorld(scene: THREE.Scene): WorldUpdate {
     vapor.position.y = i ? -223 : -471;
     vapor.renderOrder = -11 + i;
     scene.add(vapor);
+    if (i === 1) extras.push(vapor);
   }
   // Pinpricks of sunlit spray drift up between the pillars. Keep a broad
   // central volume empty to avoid competing with the rider or the rail.
@@ -502,8 +508,12 @@ export function makeWorld(scene: THREE.Scene): WorldUpdate {
   );
   flecks.renderOrder = -8;
   scene.add(flecks);
-  return function update(t) {
-    time.value = t;
+  extras.push(flecks);
+  return {
+    update(t) {
+      time.value = t;
+    },
+    extras,
   };
 }
 

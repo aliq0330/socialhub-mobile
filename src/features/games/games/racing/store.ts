@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BEST_KEY, improveBestTable, parseBestTable, type BestTable } from './engine/best';
 import { parseSavedRace, type SavedRace } from './engine/resume';
 import type { RaceResult } from './engine/race';
-import type { QualityLevel } from './engine/quality';
 import { STEER_SENSITIVITY, type SteerSensitivity } from './engine/input';
 import { DEFAULT_LAPS, LAP_OPTIONS } from './engine/config';
 import { getMode } from './engine/modes';
-import { QUALITY_LEVELS } from './engine/quality';
+import { QUALITY_CHOICES, type QualityChoice } from './engine/quality';
+import { RESOLUTIONS, type Resolution } from '../../kit/options';
 import { DEFAULT_TRACK_ID, getTrackDef } from './engine/tracks';
 import { DEFAULT_VEHICLE_ID, PAINTS, getVehicle } from './engine/vehicles';
 
@@ -45,7 +45,9 @@ export interface RacingPrefs {
   paint: number;
   laps: number;
   mode: string;
-  quality: QualityLevel;
+  /** How fine the picture is (`auto` follows the phone) and how sharp. Before this there was `quality`, which was Medium for everybody. */
+  picture: QualityChoice;
+  resolution: Resolution;
   sensitivity: SteerSensitivity;
   /** Race sounds (engine, tyres, nitro, hits). */
   sound: boolean;
@@ -83,7 +85,7 @@ export function useRacingPrefs(defaults: RacingPrefs): [RacingPrefs, (patch: Par
   return [prefs, update, loaded];
 }
 
-export const DEFAULT_RACING_PREFS: RacingPrefs = { trackId: 'coastal_highway', vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', quality: 'medium', sensitivity: 'medium', sound: true, landscape: true };
+export const DEFAULT_RACING_PREFS: RacingPrefs = { trackId: 'coastal_highway', vehicleId: DEFAULT_VEHICLE_ID, paint: 0, laps: DEFAULT_LAPS, mode: 'classic', picture: 'auto', resolution: 'auto', sensitivity: 'medium', sound: true, landscape: true };
 const SENSITIVITIES = Object.keys(STEER_SENSITIVITY) as SteerSensitivity[];
 
 /** Stored choices from an older app version or a damaged value are mapped back to valid ones. */
@@ -94,7 +96,8 @@ export function sanitizeRacingPrefs(p: RacingPrefs): RacingPrefs {
     paint: Number.isInteger(p.paint) && p.paint >= 0 && p.paint < PAINTS.length ? p.paint : 0,
     laps: (LAP_OPTIONS as readonly number[]).includes(p.laps) ? p.laps : DEFAULT_LAPS,
     mode: getMode(p.mode).id,
-    quality: QUALITY_LEVELS.includes(p.quality) ? p.quality : 'medium',
+    picture: QUALITY_CHOICES.includes(p.picture) ? p.picture : 'auto',
+    resolution: RESOLUTIONS.includes(p.resolution) ? p.resolution : 'auto',
     sensitivity: SENSITIVITIES.includes(p.sensitivity) ? p.sensitivity : 'medium',
     sound: typeof p.sound === 'boolean' ? p.sound : true,
     landscape: typeof p.landscape === 'boolean' ? p.landscape : true,

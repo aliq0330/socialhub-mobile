@@ -5,7 +5,9 @@ import type { Input } from '../../../kit/arena/types';
 import { loadModel, loadPicture, meshGeometry } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { drawn, skyPicture } from '../../../kit/stage/pictures';
+import { createCrowd } from '../../../kit/stage/crowd';
 import type { StageScene } from '../../../kit/stage/Stage3D';
+import { joinStill, swarm } from '../../../kit/stage/still';
 import { createShadows, disposeScene, lightStudio, spotTexture } from '../../../kit/stage/studio';
 import { BALL, BAR, HALF, MOUTH, barOf, headSize, type HeadState } from '../engine/sim';
 
@@ -36,7 +38,6 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   const [model, skin, turf] = await Promise.all([loadModel(BALL_MODEL), loadPicture(BALL_SKIN), loadPicture(TURF, { repeat: 7 })]);
   const o = new THREE.Object3D();
   const c = new THREE.Color();
-  const none = new THREE.Matrix4().makeScale(0, 0, 0);
   const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, to: THREE.Object3D = scene): THREE.Mesh => { const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); to.add(mesh); return mesh; };
   let seed = 5;
   const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -83,7 +84,6 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   const shirts = style.outfits.map((x) => SHIRT[x.shirt] ?? '#FFFFFF');
   // The left half of the stand wears one side's colour, the right half the other's.
   seats.forEach((q, i) => { crowd.setColorAt(i, c.set(rand() < 0.55 ? shirts[q.x < 0 ? 0 : 1]! : FANS[Math.floor(rand() * FANS.length)]!).multiplyScalar(day.crowd * 0.86)); heads.setColorAt(i, c.set(FACES[Math.floor(rand() * 4)]!).multiplyScalar(day.crowd)); });
-  crowd.frustumCulled = false; heads.frustumCulled = false;
   scene.add(crowd, heads);
   const flags = Array.from({ length: quality.detail < 1 ? 4 : 8 }, (_, i) => {
     const g = new THREE.Group();
@@ -170,6 +170,13 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   const confetti = createConfetti(FANS);
   scene.add(confetti.mesh);
 
+  const crowdOf = createCrowd(crowd, heads, seats, 0.34, 0.47);
+  const sparkle = swarm(fire, camera);
+  // Everything that stands still becomes a few shapes; the players and the goals each a few of their own.
+  for (const g of goals) joinStill(g);
+  for (const g of inside) joinStill(g);
+  joinStill(scene, [ball, token, ...goals, ...halos, ...men.map((m) => m.root), ...flags.map((q) => q.g)]);
+
   /* ------------------------------------------------ play */
   let aspect = 1;
   let time = 0;
@@ -233,14 +240,7 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
       excited = Math.max(0, excited - dt);
       const wild = Math.min(1, excited);
       if (fresh || style.motion) {
-        for (let i = 0; i < seats.length; i += 1) {
-          const q = seats[i]!;
-          const up = style.motion ? Math.abs(Math.sin(time * (wild > 0 ? 8.5 : 1.7) + q.phase)) * (0.03 + wild * 0.36) : 0;
-          o.position.set(q.x, q.y + 0.34 * q.s + up, q.z); o.rotation.set(0, 0, 0); o.scale.setScalar(q.s); o.updateMatrix(); crowd.setMatrixAt(i, o.matrix);
-          o.position.y += 0.47 * q.s; o.updateMatrix(); heads.setMatrixAt(i, o.matrix);
-        }
-        crowd.instanceMatrix.needsUpdate = true;
-        heads.instanceMatrix.needsUpdate = true;
+        crowdOf.step(dt, time, wild > 0 ? 8.5 : 1.7, style.motion ? 0.03 + wild * 0.36 : 0, wild > 0);
         for (const q of flags) {
           const a = q.cloth.geometry.attributes.position!;
           for (let i = 0; i < a.count; i += 1) { const x = q.rest[i * 3]!; a.setZ(i, Math.sin(x * 4 - time * 6 + q.phase) * 0.12 * x); }
@@ -252,17 +252,16 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
         flake.forEach((q, i) => { if (style.motion) { q.y -= q.v * dt; if (q.y < 0) q.y = 9; } o.position.set(q.x + Math.sin(time + i) * 0.3, q.y, q.z); o.quaternion.identity(); o.scale.setScalar(1); o.updateMatrix(); flakes.setMatrixAt(i, o.matrix); });
         flakes.instanceMatrix.needsUpdate = true;
       }
+      sparkle.begin();
       for (let i = 0; i < MANY; i += 1) {
         const q = dust[i]!;
-        if (q.life <= 0) { fire.setMatrixAt(i, none); continue; }
+        if (q.life <= 0) continue;
         q.life -= dt; q.vy -= q.g * dt; q.x += q.vx * dt; q.y = Math.max(0.03, q.y + q.vy * dt);
         const k = Math.max(0, q.life / q.span);
-        o.position.set(q.x, q.y, q.z); o.quaternion.copy(camera.quaternion); o.scale.setScalar(Math.max(0.0001, q.size * (0.3 + 0.7 * k))); o.updateMatrix();
-        fire.setMatrixAt(i, o.matrix);
-        fire.setColorAt(i, c.set(q.tone).multiplyScalar(0.75 * k));
+        c.set(q.tone).multiplyScalar(0.75 * k);
+        sparkle.add(q.x, q.y, q.z, q.size * (0.3 + 0.7 * k), c.r, c.g, c.b);
       }
-      fire.instanceMatrix.needsUpdate = true;
-      if (fire.instanceColor) fire.instanceColor.needsUpdate = true;
+      sparkle.end();
       confetti.step(dt, 6);
 
       /* The camera: the whole pitch, or closer and with the ball. */

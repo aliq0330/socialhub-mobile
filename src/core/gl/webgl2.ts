@@ -70,3 +70,26 @@ export class WebGL2UnsupportedError extends Error {
 export function isWebGL2Unsupported(error: unknown): boolean {
   return error instanceof WebGL2UnsupportedError || (error instanceof Error && /WebGL 1 is not supported/.test(error.message));
 }
+
+type SubData = (target: number, offset: number, data: ArrayBufferView | null, from?: number, length?: number) => void;
+
+/**
+ * expo-gl leaves out the last two arguments of `bufferSubData` ("only this part of the array", expo-gl 58, EXWebGLMethods.cpp): a phone sent the
+ * whole array for every small change, and when the part did not begin at 0 the write went over the end of the buffer and nothing arrived at all.
+ * This hands over just the part. Means the same in a browser.
+ */
+export function sendOnlyTheChange(gl: object): void {
+  const g = gl as { bufferSubData?: SubData; __partial?: boolean };
+  if (g.__partial || typeof g.bufferSubData !== 'function') return;
+  const whole = g.bufferSubData;
+  try {
+    g.bufferSubData = (target, offset, data, from, length) => {
+      const part = data as unknown as { subarray?: (from: number, to: number) => ArrayBufferView; length: number } | null;
+      if (part === null || from === undefined || typeof part.subarray !== 'function') whole.call(gl, target, offset, data);
+      else whole.call(gl, target, offset, part.subarray(from, length ? from + length : part.length));
+    };
+    g.__partial = true;
+  } catch {
+    /* a context that cannot be changed works as before */
+  }
+}
