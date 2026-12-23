@@ -28,7 +28,6 @@ import { buildFour, type FourScene } from './view/scene';
 const createStyles = (t: Theme) => ({
   foot: { gap: 8, paddingTop: 6 },
   row: { flexDirection: 'row' as const, gap: 10, paddingHorizontal: 12 },
-  round: { position: 'absolute' as const, left: 14, right: 14, bottom: 0 },
   dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 3, borderColor: withAlpha(t.colors.text, 0.35) },
 });
 /** A fall, ms: long enough for the highest one with its bounce. */
@@ -48,7 +47,6 @@ export function FourupView({ session, me, playing, offset, act, pending, onLeave
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<FourScene | null>(null);
   const pads = useRef({ top: 150, bottom: 150 });
-  const [low, setLow] = useState(150);
   const [live, setLive] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [col, setCol] = useState(Math.floor(v.cols / 2));
@@ -157,7 +155,14 @@ export function FourupView({ session, me, playing, offset, act, pending, onLeave
 
   return (
     <HudStage
-      onPads={(top, bottom) => { pads.current = { top, bottom }; setLow(bottom); scene.current?.pad(top, bottom); stage.current?.wake(); }}
+      card={v.phase === 'break' && !busy ? (
+        <RoundCard
+          title={result} line={t('arcade.fourup.round', { round: v.round, rounds: v.rounds })} still={!motion} deadline={session.deadline} offset={offset} total={BREAK_MS / 1000}
+          rows={v.players.map((p) => ({ key: p, name: name(p), value: String(v.wins[p] ?? 0), best: v.last === p && v.line.length > 0 }))}
+          ready={v.ready.includes(me ?? '')} waiting={!playing || !seated} onNext={() => void send({ type: 'next' })}
+        />
+      ) : undefined}
+      onPads={(top, bottom, card) => { pads.current = { top, bottom: bottom + card }; scene.current?.pad(top, bottom + card); stage.current?.wake(); }}
       stage={(
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.fourup.boardLabel')}
@@ -165,17 +170,17 @@ export function FourupView({ session, me, playing, offset, act, pending, onLeave
         />
       )}
       top={(
-        <View style={{ gap: 6 }}>
+        <View pointerEvents="box-none" style={{ gap: 6 }}>
           <MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} />
           {plate(other)}
           <StageNotice error={error} connection={connection} watching={!playing && !over} />
         </View>
       )}
       bottom={(
-        <View style={[styles.foot, { paddingBottom: insets.bottom + 10 }]}>
+        <View pointerEvents="box-none" style={[styles.foot, { paddingBottom: insets.bottom + 10 }]}>
           {plate(mine)}
           {playing && seated && !over ? (
-            <View style={styles.row}>
+            <View pointerEvents="box-none" style={styles.row}>
               <Button flex compact variant="secondary" icon="flag" label={t('arcade.chess.resign')} onPress={() => confirmAction({ title: t('arcade.chess.resign'), message: t('arcade.chess.resignAsk'), confirmLabel: t('arcade.chess.resign'), cancelLabel: t('common.shared.cancel'), destructive: true, onConfirm: () => void send({ type: 'resign' }) })} />
               {options.confirm && myTurn && aim !== null ? <Button flex compact icon="arrow-down" label={t('arcade.fourup.drop')} onPress={() => throwIn(aim)} /> : null}
             </View>
@@ -183,15 +188,6 @@ export function FourupView({ session, me, playing, offset, act, pending, onLeave
         </View>
       )}
     >
-      {v.phase === 'break' && !busy ? (
-        <View style={[styles.round, { bottom: low + 8 }]} pointerEvents="box-none">
-          <RoundCard
-            title={result} line={t('arcade.fourup.round', { round: v.round, rounds: v.rounds })} still={!motion} deadline={session.deadline} offset={offset} total={BREAK_MS / 1000}
-            rows={v.players.map((p) => ({ key: p, name: name(p), value: String(v.wins[p] ?? 0), best: v.last === p && v.line.length > 0 }))}
-            ready={v.ready.includes(me ?? '')} waiting={!playing || !seated} onNext={() => void send({ type: 'next' })}
-          />
-        </View>
-      ) : null}
       {kit.sheet}
     </HudStage>
   );

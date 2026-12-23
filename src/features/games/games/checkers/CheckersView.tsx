@@ -194,25 +194,25 @@ export function CheckersView({ session, me, playing, offset, act, pending, onLea
         />
       )}
       top={(
-        <View style={{ gap: 6 }}>
+        <View pointerEvents="box-none" style={{ gap: 6 }}>
           <MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} />
           {plate(mine === 'w' ? v.black : v.white)}
           <StageNotice error={error} connection={connection} watching={!playing && !over} />
         </View>
       )}
       bottom={(
-        <View style={[styles.foot, { paddingBottom: insets.bottom + 10 }]}>
+        <View pointerEvents="box-none" style={[styles.foot, { paddingBottom: insets.bottom + 10 }]}>
           {plate(mine === 'w' ? v.white : v.black)}
           {offered ? (
-            <View style={{ gap: 6 }}>
+            <View pointerEvents="box-none" style={{ gap: 6 }}>
               <Text variant="bodyStrong" style={{ textAlign: 'center' }}>{t('arcade.chess.offered', { name: name(v.offer!) })}</Text>
-              <View style={styles.row}>
+              <View pointerEvents="box-none" style={styles.row}>
                 <Button flex compact variant="secondary" label={t('arcade.chess.decline')} onPress={() => void send({ type: 'decline' })} />
                 <Button flex compact label={t('arcade.chess.accept')} onPress={() => void send({ type: 'offer' })} />
               </View>
             </View>
           ) : playing && seated && !over ? (
-            <View style={styles.row}>
+            <View pointerEvents="box-none" style={styles.row}>
               <Button flex compact variant="secondary" disabled={v.offer === me || v.offered[me!] === v.log.length} label={v.offer === me ? t('arcade.chess.offerSent') : t('arcade.chess.offer')} onPress={() => void send({ type: 'offer' })} />
               <Button flex compact variant="secondary" icon="flag" label={t('arcade.chess.resign')} onPress={() => confirmAction({ title: t('arcade.chess.resign'), message: t('arcade.chess.resignAsk'), confirmLabel: t('arcade.chess.resign'), cancelLabel: t('common.shared.cancel'), destructive: true, onConfirm: () => void send({ type: 'resign' }) })} />
             </View>

@@ -28,7 +28,6 @@ import { buildMangala, type MangalaScene } from './view/scene';
 const createStyles = (t: Theme) => ({
   foot: { gap: 8, paddingTop: 6 },
   row: { flexDirection: 'row' as const, gap: 10, paddingHorizontal: 12 },
-  round: { position: 'absolute' as const, left: 14, right: 14 },
   call: { position: 'absolute' as const, left: 16, right: 16, top: '32%' as const, alignItems: 'center' as const },
   callBox: { paddingHorizontal: 28, paddingVertical: 12, borderWidth: 2, borderColor: t.colors.primary, borderRadius: t.radius.xl, backgroundColor: withAlpha(t.colors.background, 0.93) },
 });
@@ -52,7 +51,6 @@ export function MangalaView({ session, me, playing, offset, act, pending, onLeav
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<MangalaScene | null>(null);
   const pads = useRef({ top: 150, bottom: 150 });
-  const [low, setLow] = useState(150);
   const [live, setLive] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -156,13 +154,20 @@ export function MangalaView({ session, me, playing, offset, act, pending, onLeav
   const line = over ? t(`arcade.mangala.end_${v.ending!}`) : myTurn && options.hints ? t(chosen !== null ? 'arcade.mangala.goHint' : options.confirm ? 'arcade.mangala.pickHint' : 'arcade.mangala.hint') : t('arcade.mangala.set', { set: v.set, sets: v.sets });
   const plate = (side: 0 | 1) => {
     const id = v.players[side];
-    return <PlayerPlate id={id} person={session.players.find((p) => p.id === id)} name={name(id)} active={v.phase === 'move' && v.turn === id} deadline={session.deadline} offset={offset} total={v.seconds} score={half(v.points[id] ?? 0)} line={t('arcade.mangala.stones', { count: v.board[storeOf(side)]! })} />;
+    return <PlayerPlate id={id} person={session.players.find((p) => p.id === id)} name={name(id)} active={v.phase === 'move' && v.turn === id} deadline={session.deadline} offset={offset} total={v.seconds} score={String(v.board[storeOf(side)]!)} line={v.sets > 1 ? t('arcade.mangala.setScore', { points: half(v.points[id] ?? 0) }) : undefined} />;
   };
   const other: 0 | 1 = mine === 0 ? 1 : 0;
 
   return (
     <HudStage
-      onPads={(top, bottom) => { pads.current = { top, bottom }; setLow(bottom); scene.current?.pad(top, bottom); stage.current?.wake(); }}
+      card={v.phase === 'break' && !busy ? (
+        <RoundCard
+          title={result} line={t('arcade.mangala.set', { set: v.set, sets: v.sets })} still={!motion} deadline={session.deadline} offset={offset} total={BREAK_MS / 1000}
+          rows={v.players.map((p, i) => ({ key: p, name: name(p), note: t('arcade.mangala.stones', { count: best?.[i as 0 | 1] ?? 0 }), value: half(v.points[p] ?? 0), best: !!best && best[i as 0 | 1] > best[i === 0 ? 1 : 0] }))}
+          ready={v.ready.includes(me ?? '')} waiting={!playing || !seated} onNext={() => void send({ type: 'next' })}
+        />
+      ) : undefined}
+      onPads={(top, bottom, card) => { pads.current = { top, bottom: bottom + card }; scene.current?.pad(top, bottom + card); stage.current?.wake(); }}
       stage={(
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.mangala.boardLabel')}
@@ -170,17 +175,17 @@ export function MangalaView({ session, me, playing, offset, act, pending, onLeav
         />
       )}
       top={(
-        <View style={{ gap: 6 }}>
+        <View pointerEvents="box-none" style={{ gap: 6 }}>
           <MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} />
           {plate(other)}
           <StageNotice error={error} connection={connection} watching={!playing && !over} />
         </View>
       )}
       bottom={(
-        <View style={[styles.foot, { paddingBottom: insets.bottom + 10 }]}>
+        <View pointerEvents="box-none" style={[styles.foot, { paddingBottom: insets.bottom + 10 }]}>
           {plate(mine)}
           {playing && seated && !over ? (
-            <View style={styles.row}>
+            <View pointerEvents="box-none" style={styles.row}>
               <Button flex compact variant="secondary" icon="flag" label={t('arcade.chess.resign')} onPress={() => confirmAction({ title: t('arcade.chess.resign'), message: t('arcade.chess.resignAsk'), confirmLabel: t('arcade.chess.resign'), cancelLabel: t('common.shared.cancel'), destructive: true, onConfirm: () => void send({ type: 'resign' }) })} />
               {options.confirm && chosen !== null && myTurn ? <Button flex compact icon="hand-left-outline" label={t('arcade.mangala.sow')} onPress={() => play(chosen)} /> : null}
             </View>
@@ -189,15 +194,6 @@ export function MangalaView({ session, me, playing, offset, act, pending, onLeav
       )}
     >
       {call && v.phase !== 'break' ? <View style={styles.call} pointerEvents="none"><Pop k={call.k} hold={1200} still={!motion}><View style={styles.callBox}><Text variant="heading" style={{ textAlign: 'center', color: colors.text }}>{call.text}</Text></View></Pop></View> : null}
-      {v.phase === 'break' && !busy ? (
-        <View style={[styles.round, { bottom: low + 8 }]} pointerEvents="box-none">
-          <RoundCard
-            title={result} line={t('arcade.mangala.set', { set: v.set, sets: v.sets })} still={!motion} deadline={session.deadline} offset={offset} total={BREAK_MS / 1000}
-            rows={v.players.map((p, i) => ({ key: p, name: name(p), note: t('arcade.mangala.stones', { count: best?.[i as 0 | 1] ?? 0 }), value: half(v.points[p] ?? 0), best: !!best && best[i as 0 | 1] > best[i === 0 ? 1 : 0] }))}
-            ready={v.ready.includes(me ?? '')} waiting={!playing || !seated} onNext={() => void send({ type: 'next' })}
-          />
-        </View>
-      ) : null}
       {kit.sheet}
     </HudStage>
   );

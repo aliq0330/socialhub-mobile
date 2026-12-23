@@ -72,3 +72,25 @@ export function handSpots(count: number, width: number, top: number, high: numbe
     return { x: width / 2 + ((i % per) - (here - 1) / 2) * (best.w + 5), y: top + high / 2 + (row - (best.rows - 1) / 2) * (best.w * 2 + 6), w: best.w };
   });
 }
+
+/** Tiles that are not mine and not on the chain: the others' tiles stand at the far side, the stock lies face down between them and the chain. Pure. */
+export interface StillSpot { x: number; y: number; z: number; size: number; stands: boolean }
+export const RACK_AWAY = 3.5;
+export function still(racks: readonly number[], stock: number, b: Bounds, thick: number): { racks: StillSpot[][]; stock: StillSpot[] } {
+  const mid = (b.left + b.right) / 2;
+  const wide = b.right - b.left + 0.5;
+  const all = racks.reduce((n, c) => n + c, 0);
+  const gap = 0.7;
+  const size = Math.min(0.86, (wide - gap * (racks.length - 1)) / Math.max(1, all * 1.05));
+  let x = mid - (all * 1.05 * size + gap * (racks.length - 1)) / 2;
+  const stands = racks.map((count) => {
+    const row = Array.from({ length: count }, (_, i) => ({ x: x + (i + 0.5) * 1.05 * size, y: size, z: b.far - RACK_AWAY, size, stands: true }));
+    x += count * 1.05 * size + gap;
+    return row;
+  });
+  // Two on top of each other, three when there are many.
+  const high = stock > 14 ? 3 : 2;
+  const piles = Math.ceil(stock / high);
+  const s = Math.min(0.8, wide / Math.max(1, piles * 1.12));
+  return { racks: stands, stock: Array.from({ length: stock }, (_, i) => { const at = Math.floor(i / high); return { x: mid + (at - (piles - 1) / 2) * 1.12 * s, y: thick * s * ((i % high) + 0.5), z: b.far - 1.75, size: s, stands: false }; }) };
+}

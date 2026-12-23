@@ -3,7 +3,7 @@ import type { Finish } from '../../kit/stage/finish.ts';
 /** Boards and men of Dama. Pure data: the 3D scene, the store's pictures and the tests read the same tables (docs/GAME-STORE.md). */
 export interface BoardLook { light: string; dark: string; frame: string; inlay: string; base: 'wood' | 'marble' }
 export const BOARDS: Readonly<Record<string, BoardLook>> = {
-  walnut: { light: '#E8BE86', dark: '#94603C', frame: '#8E5636', inlay: '#E2B04A', base: 'wood' },
+  walnut: { light: '#F2CF9C', dark: '#7A4A2E', frame: '#6E3F28', inlay: '#E2B04A', base: 'wood' },
   maple: { light: '#FFE2B4', dark: '#C98B52', frame: '#B87A44', inlay: '#8C4A22', base: 'wood' },
   marble: { light: '#F4F1EA', dark: '#8F9AA3', frame: '#5D666F', inlay: '#D9B45A', base: 'marble' },
   // From the store (docs/GAME-STORE.md).
@@ -15,7 +15,7 @@ export const BOARDS: Readonly<Record<string, BoardLook>> = {
 };
 export interface MenLook { w: Finish; b: Finish; inlayW: string; inlayB: string }
 export const MEN: Readonly<Record<string, MenLook>> = {
-  wood: { w: { color: '#FFE3B4', rough: 0.34, grain: true }, b: { color: '#6E3A26', rough: 0.34, grain: true }, inlayW: '#9C5A22', inlayB: '#E8B65A' },
+  wood: { w: { color: '#FFF3DC', rough: 0.3 }, b: { color: '#2A1610', rough: 0.24 }, inlayW: '#A2601E', inlayB: '#F2C264' },
   ivory: { w: { color: '#FBF1DC', rough: 0.24 }, b: { color: '#8C1D22', rough: 0.22 }, inlayW: '#C08A2E', inlayB: '#F2C661' },
   marble: { w: { color: '#FFFFFF', rough: 0.16, grain: true }, b: { color: '#3C4048', rough: 0.16, grain: true }, inlayW: '#C08A2E', inlayB: '#D9DEE6' },
   // From the store.

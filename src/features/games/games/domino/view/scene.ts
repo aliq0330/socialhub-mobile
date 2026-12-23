@@ -13,7 +13,7 @@ import { createRoundTable } from '../../../kit/stage/table';
 import { TILES, isDouble, type EndSide, type Laid } from '../engine/engine';
 import { GLOWING, TILE_LOOKS } from '../skins';
 
-import { bounds, handSpots, layout, type HandSpot, type Placed } from './layout';
+import { RACK_AWAY, bounds, handSpots, layout, still, type HandSpot, type Placed, type StillSpot } from './layout';
 
  
 const MARBLE = require('../../../../../../assets/games/textures/marble.jpg') as number;
@@ -21,11 +21,11 @@ const ROSETTE = require('../../../../../../assets/games/ornaments/rosette.png') 
 
 export interface DominoScene extends StageScene {
   /** The chain, my hand, what I may play now, and the tile that lies ready. */
-  show(o: { chain: readonly Laid[]; hand: readonly number[]; may: readonly number[]; chosen: number | null; ends: readonly EndSide[]; fresh: boolean }): void;
-  /** Where the next tile of the chain comes from: my hand, or a direction (-1 left, 0 far, 1 right). */
-  from(side: -1 | 0 | 1 | null): void;
-  /** Somebody else takes a tile from the stock. */
-  drawn(side: -1 | 0 | 1): void;
+  show(o: { chain: readonly Laid[]; hand: readonly number[]; may: readonly number[]; chosen: number | null; ends: readonly EndSide[]; /** How many tiles the others hold, and the stock. */ racks: readonly number[]; stock: number; fresh: boolean }): void;
+  /** Where the next tile of the chain comes from: my hand (null), or one of the others. */
+  from(rack: number | null): void;
+  /** One of the others takes a tile from the stock. */
+  drawn(rack: number): void;
   /** The strip my tiles lie in, points from the top. */
   tray(top: number, high: number): void;
   seat(view: string): void;
@@ -56,7 +56,7 @@ export async function buildDomino(renderer: THREE.WebGLRenderer, quality: { refl
   const look = TILE_LOOKS[style.tiles] ?? TILE_LOOKS.ivory!;
   const [room, table, marble, rosette] = await Promise.all([lightRoom(renderer, scene, style.room, { reflections: quality.reflections, front: 0.9 }), createRoundTable(style.table, 10.5, TABLE), loadPicture(MARBLE, { repeat: 1 }), loadPicture(ROSETTE, { color: false })]);
   scene.add(table);
-  const N = 30;
+  const N = 36;
   const o = new THREE.Object3D();
 
   // A tile: rounded block with a dark back, a line, a brass pin and hollow pips drawn by the shader, so they are sharp at any size.
@@ -128,12 +128,17 @@ export async function buildDomino(renderer: THREE.WebGLRenderer, quality: { refl
   const sparks = createSparks();
   scene.add(confetti.mesh, sparks.mesh);
 
-  const seat = createSeatCamera({ corners: [], pitch: 0.94, limits: { pitchMin: 0.4, pitchMax: Math.PI / 2 - 0.001, zoomMin: 0.45 }, intro: style.motion });
+  const seat = createSeatCamera({ corners: [], pitch: 0.88, limits: { pitchMin: 0.4, pitchMax: Math.PI / 2 - 0.001, zoomMin: 0.45 }, intro: style.motion });
   const pieces = new Map<number, Piece>();
   let extra: Piece[] = [];
-  let state: Parameters<DominoScene['show']>[0] = { chain: [], hand: [], may: [], chosen: null, ends: [], fresh: false };
+  let state: Parameters<DominoScene['show']>[0] = { chain: [], hand: [], may: [], chosen: null, ends: [], racks: [], stock: 0, fresh: false };
   let goals: { side: EndSide; at: Placed }[] = [];
-  let source: -1 | 0 | 1 | null = null;
+  let source: number | null = null;
+  let rest: ReturnType<typeof still> = { racks: [], stock: [] };
+  /** The tiles nobody sees, gliding to their places. */
+  const calm: { at: THREE.Vector3; size: number; spot: StillSpot }[] = [];
+  const upright = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + 0.16, 0, 0));
+  const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0));
   let [w, h] = [390, 800];
   let strip = { top: 600, high: 110 };
   let held: { piece: Piece; x: number; y: number } | null = null;
@@ -141,7 +146,9 @@ export async function buildDomino(renderer: THREE.WebGLRenderer, quality: { refl
   let dirty = true;
   const limit = () => (w > h * 0.9 ? 7 : 4);
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
-  const away = (side: number) => new THREE.Vector3(seat.target.x + side * 9, 2.4, seat.target.z - (side === 0 ? 9 : 2));
+  /** The middle of the tiles of one of the others; and the top of the stock. */
+  const away = (rack: number) => { const r = rest.racks[rack] ?? []; const m = r[Math.floor(r.length / 2)]; return m ? new THREE.Vector3(m.x, 1.2, m.z) : new THREE.Vector3(seat.target.x, 1.4, seat.target.z - 6); };
+  const heap = () => { const m = rest.stock.at(-1); return m ? new THREE.Vector3(m.x, m.y + 0.3, m.z) : new THREE.Vector3(seat.target.x, 0.6, seat.target.z); };
 
   const ray = new THREE.Vector3();
   const gaze = new THREE.Vector3();
@@ -152,6 +159,7 @@ export async function buildDomino(renderer: THREE.WebGLRenderer, quality: { refl
     return out.copy(seat.camera.position).addScaledVector(ray, near / Math.max(0.2, ray.dot(gaze)));
   };
   const scaleAt = (px: number, near = NEAR) => (px * 2 * near * Math.tan((seat.camera.fov * Math.PI) / 360)) / h;
+  const rested: Piece = { tile: -1, at: new THREE.Vector3(), turn: new THREE.Quaternion(), size: 1, place: 'away', spot: null, index: 0, fly: null };
   const stand = new THREE.Quaternion();
   const lean = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2 - 0.12, 0, 0));
   let spots: HandSpot[] = [];
@@ -165,9 +173,14 @@ export async function buildDomino(renderer: THREE.WebGLRenderer, quality: { refl
   };
   const refit = () => {
     const b = bounds([...layout(state.chain, limit()), ...goals.map((g) => g.at)], w > h * 0.9 ? 5 : 3.2);
+    rest = still(state.racks, state.stock, b, THICK);
+    const others = state.racks.length > 0;
+    const far = b.far - (others ? RACK_AWAY + 0.4 : 0.35);
     seat.target.x = (b.left + b.right) / 2;
-    seat.target.z = (b.near + b.far) / 2;
-    seat.corners = [[b.left - 0.35, b.near + 0.35], [b.right + 0.35, b.near + 0.35], [b.left - 0.35, b.far - 0.35], [b.right + 0.35, b.far - 0.35]].map(([x, z]) => ({ x: x!, y: 0, z: z! }));
+    seat.target.z = (b.near + far) / 2;
+    seat.corners = [[b.left - 0.35, 0, b.near + 0.35], [b.right + 0.35, 0, b.near + 0.35], [b.left - 0.35, others ? 1.6 : 0, far], [b.right + 0.35, others ? 1.6 : 0, far]].map(([x, y, z]) => ({ x: x!, y: y!, z: z! }));
+    [...rest.racks.flat(), ...rest.stock].forEach((spot, i) => { const c = calm[i]; if (c && !state.fresh) c.spot = spot; else calm[i] = { at: new THREE.Vector3(spot.x, spot.y, spot.z), size: spot.size, spot }; });
+    calm.length = rest.racks.flat().length + rest.stock.length;
   };
   refit();
   const glassToPx = (g: THREE.Vector2) => ({ x: ((g.x + 1) / 2) * w, y: ((1 - g.y) / 2) * h });
@@ -192,13 +205,13 @@ export async function buildDomino(renderer: THREE.WebGLRenderer, quality: { refl
     resize(a, b) { [w, h] = [a, b]; seat.resize(a, b); spots = handSpots(state.hand.length, w, strip.top, strip.high); refit(); dirty = true; },
     pad(a, b) { seat.pad(a, b); dirty = true; },
     tray(y, high) { strip = { top: y, high }; spots = handSpots(state.hand.length, w, y, high); dirty = true; },
-    seat(view) { seat.orbit.home({ yaw: 0, pitch: view === 'top' ? Math.PI / 2 - 0.001 : view === 'low' ? 0.72 : 0.94, zoom: 1 }); dirty = true; },
-    from(side) { source = side; },
-    drawn(side) {
+    seat(view) { seat.orbit.home({ yaw: 0, pitch: view === 'top' ? Math.PI / 2 - 0.001 : view === 'low' ? 0.6 : 0.88, zoom: 1 }); dirty = true; },
+    from(rack) { source = rack; },
+    drawn(rack) {
       if (!style.motion) return;
-      const p: Piece = { tile: -1, at: new THREE.Vector3(seat.target.x, 1.4, seat.target.z + 1), turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, 0, 0)), size: 0.9, place: 'away', spot: null, index: 0, fly: null };
+      const p: Piece = { tile: -1, at: heap(), turn: flat.clone(), size: 0.8, place: 'away', spot: null, index: 0, fly: null };
       p.fly = { at: p.at.clone(), turn: p.turn.clone(), size: 0.9, t: 0, wait: 0, time: 0.55, high: 0.8 };
-      p.spot = { tile: -1, x: side, z: 0, yaw: 0, cross: false };
+      p.spot = { tile: -1, x: rack, z: 0, yaw: 0, cross: false };
       extra.push(p);
       on.land('take', 0.4);
       dirty = true;
@@ -226,7 +239,7 @@ export async function buildDomino(renderer: THREE.WebGLRenderer, quality: { refl
       list.forEach((spot, i) => {
         const old = pieces.get(spot.tile);
         if (old?.place === 'chain') { if (old.spot!.x !== spot.x || old.spot!.z !== spot.z || old.spot!.yaw !== spot.yaw) old.spot = spot; return; }
-        const p: Piece = old ?? { tile: spot.tile, at: away(source ?? 0), turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(1.2, 0.6 * (source ?? 0), 0)), size: 1, place: 'chain', spot, index: 0, fly: null };
+        const p: Piece = old ?? { tile: spot.tile, at: away(source ?? 0), turn: upright.clone(), size: 1, place: 'chain', spot, index: 0, fly: null };
         p.place = 'chain';
         p.spot = spot;
         const last = i === list.length - 1;
@@ -243,7 +256,7 @@ export async function buildDomino(renderer: THREE.WebGLRenderer, quality: { refl
       next.hand.forEach((tile, i) => {
         const old = pieces.get(tile);
         if (old) { old.place = 'hand'; old.index = i; return; }
-        const p: Piece = { tile, at: dealt ? new THREE.Vector3(seat.target.x, 0.6, seat.target.z) : new THREE.Vector3(seat.target.x + 3, 1.2, seat.target.z + 2), turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, i * 0.7, 0)), size: 0.9, place: 'hand', spot: null, index: i, fly: null };
+        const p: Piece = { tile, at: dealt ? new THREE.Vector3(seat.target.x, 0.6, seat.target.z) : heap(), turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI, i * 0.7, 0)), size: 0.9, place: 'hand', spot: null, index: i, fly: null };
         if (style.motion && !next.fresh) p.fly = { at: p.at.clone(), turn: p.turn.clone(), size: 0.9, t: 0, wait: dealt ? 0.12 + i * 0.09 : 0, time: 0.42, high: 0.5, land: () => on.land('take', 0.5) };
         pieces.set(tile, p);
       });
@@ -339,6 +352,18 @@ export async function buildDomino(renderer: THREE.WebGLRenderer, quality: { refl
           if (Math.abs(g.size - p.size) > 0.001) more = true;
         }
         draw(p, p.place === 'hand' && mine && !state.may.includes(p.tile) ? 0.42 : 1);
+      }
+      for (const c of calm) {
+        const { spot } = c;
+        const d = c.at.distanceToSquared(point.set(spot.x, spot.y, spot.z)) + Math.abs(c.size - spot.size) * 0.1;
+        if (d > 1e-5) more = true;
+        c.at.lerp(point, style.motion ? chase * 0.6 : 1);
+        c.size += (spot.size - c.size) * (style.motion ? chase * 0.6 : 1);
+        rested.at.copy(c.at);
+        rested.turn.copy(spot.stands ? upright : flat);
+        rested.size = c.size;
+        draw(rested, 1);
+        if (n <= N) shadows.set(n - 1, spot.stands ? c.at.x + 0.06 : c.at.x + 0.08, TABLE + 0.012, spot.stands ? c.at.z + 0.1 * c.size : c.at.z + 0.1, (spot.stands ? 0.5 : 0.86) * c.size, 0, spot.stands ? 1.5 : 0.9);
       }
       extra = extra.filter((p) => {
         const f = p.fly!;

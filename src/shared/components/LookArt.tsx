@@ -363,31 +363,39 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
       // the frame with four in a row and one disc on its way
       return (
         <>
-          <Circle cx={318} cy={60} r={46} fill={c.accent} opacity={0.22} /><Path d="M0 176C40 166 60 186 100 176S180 166 220 176S300 186 340 176S380 168 400 176V210H0Z" fill={c.ground} opacity={0.5} />
+          <Path d="M0 176C40 166 60 186 100 176S180 166 220 176S300 186 340 176S380 168 400 176V210H0Z" fill={c.ground} opacity={0.5} />
+          <G transform="translate(101 22) scale(0.74)">
+          <Circle cx={318} cy={60} r={46} fill={c.accent} opacity={0.22} />
           <Rect x={176} y={58} width={208} height={130} rx={14} fill={c.info} /><Rect x={168} y={52} width={12} height={150} rx={6} fill={c.onHeader} /><Rect x={380} y={52} width={12} height={150} rx={6} fill={c.onHeader} />
           {Array.from({ length: 15 }, (_, i) => { const [x, y] = [202 + (i % 5) * 39, 164 - Math.floor(i / 5) * 40]; const hit = [0, 6, 12].includes(i); return <G key={i}><Circle cx={x} cy={y} r={16} fill={hit ? c.danger : [1, 2, 3, 7].includes(i) ? c.accent : c.ground} /><Circle cx={x} cy={y} r={9} fill="none" stroke={c.onHeader} strokeWidth={2} opacity={hit || [1, 2, 3, 7].includes(i) ? 0.7 : 0} /></G>; })}
           <Circle cx={319} cy={24} r={17} fill={c.danger} /><Circle cx={319} cy={24} r={10} fill="none" stroke={c.onHeader} strokeWidth={2} opacity={0.8} /><Path d="M306 -6V2M319 -10V0M332 -6V2" stroke={c.onHeader} strokeWidth={3} strokeLinecap="round" opacity={0.7} />
+          </G>
         </>
       );
     case 'hollows':
       // the carved board with its stones, a leaf above
       return (
         <>
+          <G transform="translate(101 22) scale(0.74)">
           <Path d="M330 70C352 20 384 22 398 6C400 44 376 72 330 70Z" fill={c.success} opacity={0.55} /><Path d="M300 58C296 28 312 12 316 0C334 22 326 48 300 58Z" fill={c.success} opacity={0.4} />
           <Rect x={150} y={86} width={244} height={104} rx={46} fill={c.ground} opacity={0.6} /><Rect x={150} y={78} width={244} height={104} rx={46} fill={c.accent} /><Rect x={157} y={85} width={230} height={90} rx={39} fill="none" stroke={c.ground} strokeWidth={2} opacity={0.5} />
           {Array.from({ length: 8 }, (_, i) => { const [x, y] = [212 + (i % 4) * 40, 108 + Math.floor(i / 4) * 44]; const inks = [c.info, c.danger, c.onHeader, c.success]; return <G key={i}><Circle cx={x} cy={y} r={16} fill={c.ground} />{Array.from({ length: (i * 3) % 4 + 1 }, (_n, k) => <Circle key={k} cx={x + [-5, 5, 0, 1][k]!} cy={y + [2, 3, -6, 9][k]!} r={5.5} fill={inks[(i + k) % 4]} />)}</G>; })}
           <Ellipse cx={177} cy={130} rx={12} ry={30} fill={c.ground} /><Ellipse cx={367} cy={130} rx={12} ry={30} fill={c.ground} />
           <Circle cx={367} cy={118} r={6} fill={c.info} /><Circle cx={364} cy={132} r={6} fill={c.danger} /><Circle cx={370} cy={144} r={6} fill={c.onHeader} /><Circle cx={280} cy={56} r={8} fill={c.info} /><Circle cx={306} cy={38} r={8} fill={c.danger} /><Circle cx={334} cy={34} r={8} fill={c.onHeader} />
+          </G>
         </>
       );
     case 'dominoes':
       // a row of falling tiles and the double six
       return (
         <>
-          <Path d="M0 170H400V210H0Z" fill={c.ground} opacity={0.45} />
+          <Path d="M0 148H400V210H0Z" fill={c.ground} opacity={0.45} />
+          <G transform="translate(101 22) scale(0.74)">
+          
           {[0, 1, 2, 3].map((i) => <G key={i} transform={`translate(${150 + i * 34} 170) rotate(${8 + i * 9})`}><Rect x={-9} y={-84} width={18} height={84} rx={4} fill={i % 2 ? c.onHeaderDim : c.onHeader} /><Path d="M-9 -42H9" stroke={c.accent} strokeWidth={2} /><Circle cy={-62} r={3.5} fill={c.ground} /><Circle cy={-22} r={3.5} fill={c.ground} /></G>)}
           <G transform="translate(326 100) rotate(14)"><Rect x={-33} y={-62} width={66} height={130} rx={12} fill={c.ground} opacity={0.6} /><Rect x={-35} y={-68} width={70} height={132} rx={12} fill={c.onHeader} /><Path d="M-26 -2H26" stroke={c.accent} strokeWidth={4} /><Circle cy={-2} r={5} fill={c.accent} />
             {[-52, -34, -16, 14, 32, 50].map((y) => <G key={y}><Circle cx={-15} cy={y} r={6.5} fill={c.danger} /><Circle cx={15} cy={y} r={6.5} fill={c.danger} /></G>)}</G>
+          </G>
         </>
       );
     case 'skyline':

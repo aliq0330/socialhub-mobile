@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type * as THREE from 'three';
 
@@ -29,7 +29,6 @@ import { buildDomino, type DominoScene } from './view/scene';
 const createStyles = (t: Theme) => ({
   foot: { gap: 6, paddingTop: 6 },
   row: { flexDirection: 'row' as const, gap: 10, paddingHorizontal: 12, minHeight: 44, alignItems: 'center' as const },
-  round: { position: 'absolute' as const, left: 14, right: 14 },
   call: { position: 'absolute' as const, left: 16, right: 16, top: '30%' as const, alignItems: 'center' as const },
   callBox: { paddingHorizontal: 28, paddingVertical: 12, borderWidth: 2, borderColor: t.colors.primary, borderRadius: t.radius.xl, backgroundColor: withAlpha(t.colors.background, 0.93) },
 });
@@ -39,7 +38,6 @@ export function DominoView({ session, me, playing, offset, act, pending, onLeave
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
   const kit = useMatchKit(dominoKit);
   const { options, audio, feel, motion, ms } = kit;
   const v = session.view as Match;
@@ -50,8 +48,9 @@ export function DominoView({ session, me, playing, offset, act, pending, onLeave
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<DominoScene | null>(null);
   const pads = useRef({ top: 150, bottom: 250 });
+  const base = useRef(250);
+  const high = useRef(800);
   const area = useRef({ y: 0, h: 112, foot: 0 });
-  const [low, setLow] = useState(250);
   const [live, setLive] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
@@ -60,17 +59,16 @@ export function DominoView({ session, me, playing, offset, act, pending, onLeave
   const [sent, setSent] = useState<{ seq: number; tile: number; side: EndSide } | null>(null);
   const first = useRef(true);
   const name = (id: string) => (id === me ? t('games.results.you') : personName(session.players.find((p) => p.id === id)));
-  /** Where somebody sits, seen from my place. */
-  const sideOfTable = (id: string): -1 | 0 | 1 | null => {
-    if (id === me) return null;
-    const n = v.players.length;
-    const d = (v.players.indexOf(id) - (seated ? v.players.indexOf(me) : 0) + n) % n;
-    return n === 2 || (n === 4 && d === 2) ? 0 : d === 1 ? 1 : -1;
-  };
+
+  const others = v.players.filter((id) => id !== me);
+  // From my left round the table.
+  const start = seated ? v.players.indexOf(me) : -1;
+  const round = seated ? Array.from({ length: v.players.length - 1 }, (_, i) => v.players[(start + 1 + i) % v.players.length]!) : others;
+  const around = round.join('|');
 
   const { now, pending: coming } = usePlayback(v.log, (e: DominoEvent) => (e.kind === 'lay' ? (sent?.seq === e.seq ? 120 : ms(620)) : e.kind === 'draw' ? ms(430) : e.kind === 'pass' ? ms(850) : e.kind === 'deal' ? 1100 : 900), (e) => {
-    if (e.kind === 'lay') scene.current?.from(sideOfTable(e.by));
-    if (e.kind === 'draw' && e.by !== me) scene.current?.drawn(sideOfTable(e.by) ?? 0);
+    if (e.kind === 'lay') scene.current?.from(e.by === me ? null : round.indexOf(e.by));
+    if (e.kind === 'draw' && e.by !== me) scene.current?.drawn(round.indexOf(e.by));
     if (e.kind === 'pass') { setCall({ k: `p${e.seq}`, text: e.by === me ? t('arcade.domino.youPass') : t('arcade.domino.pass', { name: name(e.by) }) }); audio.play('pass'); feel('tap'); }
     if (e.kind === 'deal') setCall({ k: `d${e.seq}`, text: t('arcade.domino.hand', { hand: v.hand }) });
     if (e.kind === 'hand') { audio.play('good'); feel('good'); }
@@ -93,6 +91,13 @@ export function DominoView({ session, me, playing, offset, act, pending, onLeave
     return options.sort ? [...mine].sort((a, b) => pipsOf(a) - pipsOf(b) || a - b) : mine;
   }, [v.mine, sent, options.sort]);
   useEffect(() => { if (sent && v.log.some((e) => e.seq >= sent.seq)) setSent(null); }, [v.log, sent]);
+
+  /** What the others hold and the stock, as far as the picture has got. */
+  const held = useMemo(() => {
+    const later = v.log.filter((e) => quiet.has(e.seq) && e.seq !== now?.seq);
+    const draws = later.filter((e) => e.kind === 'draw');
+    return { racks: around.split('|').filter(Boolean).map((id) => Math.max(0, (v.counts[id] ?? 0) + later.filter((e) => e.kind === 'lay' && e.by === id).length - draws.filter((e) => e.by === id).length)), stock: v.stock + draws.length };
+  }, [v, quiet, now, around]);
 
   const myTurn = playing && seated && v.phase === 'move' && v.turn === me && !busy && !sent && !pending;
   const may = useMemo(() => (myTurn ? [...new Set(v.moves.map((m) => m.tile))] : []), [myTurn, v.moves]);
@@ -132,12 +137,12 @@ export function DominoView({ session, me, playing, offset, act, pending, onLeave
 
   useEffect(() => {
     if (!live) return;
-    scene.current?.show({ chain, hand, may, chosen, ends, fresh: first.current });
+    scene.current?.show({ chain, hand, may, chosen, ends, ...held, fresh: first.current });
     first.current = false;
     stage.current?.wake();
-  }, [live, chain, hand, may, chosen, ends]);
+  }, [live, chain, hand, may, chosen, ends, held]);
   useEffect(() => { scene.current?.seat(String(options.view)); stage.current?.wake(); }, [live, options.view]);
-  const trayAt = (bottom: number) => { scene.current?.tray(height - bottom + area.current.y, area.current.h); stage.current?.wake(); };
+  const trayAt = (bottom: number) => { scene.current?.tray(high.current - bottom + area.current.y, area.current.h); stage.current?.wake(); };
 
   const told = useRef(-1);
   useEffect(() => {
@@ -185,23 +190,27 @@ export function DominoView({ session, me, playing, offset, act, pending, onLeave
   const line = over ? t(`arcade.domino.end_${v.ending!}`) : myTurn && options.hints ? t(canDraw ? 'arcade.domino.drawHint' : chosen !== null && ends.length > 1 ? 'arcade.domino.endHint' : 'arcade.domino.hint') : t('arcade.domino.goal', { target: v.target });
   const person = (id: string) => session.players.find((p) => p.id === id);
   const seatColor = (id: string) => (pairs ? (sideOf(v, id) === 0 ? colors.primary : colors.info) : id === v.turn ? colors.primary : colors.textMuted);
-  const others = v.players.filter((id) => id !== me);
-  // From my left round the table.
-  const start = seated ? v.players.indexOf(me) : -1;
-  const round = seated ? Array.from({ length: v.players.length - 1 }, (_, i) => v.players[(start + 1 + i) % v.players.length]!) : others;
   const tray = seated ? trayHeight(Math.max(hand.length, 7)) : 0;
 
   return (
     <HudStage
-      onPads={(top, bottom) => { pads.current = { top, bottom }; setLow(bottom); scene.current?.pad(top, bottom); trayAt(bottom); }}
+      shade={insets.bottom + 84}
+      card={v.phase === 'break' && !busy && r ? (
+        <RoundCard
+          title={result} line={r.by >= 0 ? t('arcade.domino.gain', { name: sideName(r.by), count: r.points }) : undefined} still={!motion} deadline={session.deadline} offset={offset} total={BREAK_MS / 1000}
+          rows={v.sides.map((s, i) => ({ key: String(i), name: sideName(i), note: t('arcade.domino.left', { count: s.reduce((n, p) => n + (r.left[p] ?? []).reduce((x, y) => x + pipsOf(y), 0), 0) }), value: `${v.points[i]} / ${v.target}`, best: r.by === i }))}
+          ready={v.ready.includes(me ?? '')} waiting={!playing || !seated} onNext={() => void send({ type: 'next' })}
+        />
+      ) : undefined}
+      onPads={(top, bottom, card, tall) => { pads.current = { top, bottom: bottom + card }; base.current = bottom; high.current = tall; scene.current?.pad(top, bottom + card); trayAt(bottom); }}
       stage={(
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.domino.boardLabel')}
-          onReady={(s) => { const c = s as DominoScene; scene.current = c; first.current = true; c.pad(pads.current.top, pads.current.bottom); trayAt(pads.current.bottom); setLive(false); requestAnimationFrame(() => setLive(true)); }}
+          onReady={(s) => { const c = s as DominoScene; scene.current = c; first.current = true; c.pad(pads.current.top, pads.current.bottom); trayAt(base.current); setLive(false); requestAnimationFrame(() => setLive(true)); }}
         />
       )}
       top={(
-        <View style={{ gap: 6 }}>
+        <View pointerEvents="box-none" style={{ gap: 6 }}>
           <MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={v.phase === 'move' && round.length > 1 ? <TimeRing deadline={session.deadline} offset={offset} total={v.seconds} size={44} /> : undefined} />
           {round.length === 1
             ? <PlayerPlate id={round[0]!} person={person(round[0]!)} name={name(round[0]!)} active={v.phase === 'move' && v.turn === round[0]} deadline={session.deadline} offset={offset} total={v.seconds} score={String(v.points[sideOf(v, round[0]!)] ?? 0)} line={t('arcade.domino.tiles', { count: v.counts[round[0]!] ?? 0 })} />
@@ -210,23 +219,14 @@ export function DominoView({ session, me, playing, offset, act, pending, onLeave
         </View>
       )}
       bottom={(
-        <View style={[styles.foot, { paddingBottom: insets.bottom + 8 }]}>
-          {canDraw ? <View style={styles.row}><Button flex compact icon="download-outline" label={t('arcade.domino.draw', { count: v.stock })} onPress={draw} /></View> : null}
-          {seated ? <View style={{ height: tray }} pointerEvents="none" onLayout={(e) => { area.current = { ...area.current, y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height }; trayAt(pads.current.bottom); }} accessible accessibilityLabel={t('arcade.domino.myTiles', { list: hand.map((x) => TILES[x]!.join('-')).join(', ') })} /> : null}
+        <View pointerEvents="box-none" style={[styles.foot, { paddingBottom: insets.bottom + 8 }]}>
+          {canDraw ? <View pointerEvents="box-none" style={styles.row}><Button flex compact icon="download-outline" label={t('arcade.domino.draw', { count: v.stock })} onPress={draw} /></View> : null}
+          {seated ? <View style={{ height: tray }} pointerEvents="none" onLayout={(e) => { area.current = { ...area.current, y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height }; trayAt(base.current); }} accessible accessibilityLabel={t('arcade.domino.myTiles', { list: hand.map((x) => TILES[x]!.join('-')).join(', ') })} /> : null}
           {seated ? <PlayerPlate id={me} person={person(me)} name={name(me)} active={v.phase === 'move' && v.turn === me} deadline={session.deadline} offset={offset} total={v.seconds} score={String(v.points[sideOf(v, me)] ?? 0)} line={v.mode === 'draw' ? t('arcade.domino.stock', { count: v.stock }) : t('arcade.domino.tiles', { count: hand.length })} /> : null}
         </View>
       )}
     >
       {call && v.phase !== 'break' ? <View style={styles.call} pointerEvents="none"><Pop k={call.k} hold={900} still={!motion}><View style={styles.callBox}><Text variant="heading" style={{ textAlign: 'center', color: colors.text }}>{call.text}</Text></View></Pop></View> : null}
-      {v.phase === 'break' && !busy && r ? (
-        <View style={[styles.round, { bottom: low + 8 }]} pointerEvents="box-none">
-          <RoundCard
-            title={result} line={r.by >= 0 ? t('arcade.domino.gain', { name: sideName(r.by), count: r.points }) : undefined} still={!motion} deadline={session.deadline} offset={offset} total={BREAK_MS / 1000}
-            rows={v.sides.map((s, i) => ({ key: String(i), name: sideName(i), note: t('arcade.domino.left', { count: s.reduce((n, p) => n + (r.left[p] ?? []).reduce((x, y) => x + pipsOf(y), 0), 0) }), value: `${v.points[i]} / ${v.target}`, best: r.by === i }))}
-            ready={v.ready.includes(me ?? '')} waiting={!playing || !seated} onNext={() => void send({ type: 'next' })}
-          />
-        </View>
-      ) : null}
       {kit.sheet}
     </HudStage>
   );

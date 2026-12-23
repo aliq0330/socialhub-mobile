@@ -22,6 +22,19 @@
 | `korebe/girl_clips.glb`, `korebe/boy_clips.glb` | Movements of the two | https://github.com/SeedeXR/fbx-animations-curated, put on their skeletons by `tools/games/korebe/build_clips.py` | MIT licence of the repository; origin to be checked before a store release (`docs/ANIMATIONS.md`) |
 | `starship/ship.glb`, `starship/*.jpg` | The ship of Gemideki Hain, with its baked light | Modelled and lit in code with Blender in this repository (`tools/games/starship/`); no outside models or pictures | the project's own |
 | `estate/estate.glb`, `estate/board.png` | The cities, landmarks, figures, map and print of Şehrin Sahibi | Modelled in code with Blender in this repository (`tools/games/estate/`), after real buildings that are centuries old or public monuments; the outline of the map is Natural Earth (npm `world-atlas` 2.0.2), https://www.naturalearthdata.com; lettering: DynaPuff | the project's own; Natural Earth is in the public domain; DynaPuff SIL OFL 1.1 (`assets/fonts/games/OFL-dynapuff.txt`) |
+| `rooms/tavern.jpg` | Room around a table | Poly Haven `cowboy_town_saloon`, https://polyhaven.com/a/cowboy_town_saloon, blurred by `tools/games/rooms/build_rooms.py` | CC0 1.0 |
+| `rooms/ballroom.jpg` | Room around a table | Poly Haven `ballroom`, https://polyhaven.com/a/ballroom, blurred by `tools/games/rooms/build_rooms.py` | CC0 1.0 |
+| `rooms/market.jpg` | Room around a table | Poly Haven `leadenhall_market`, https://polyhaven.com/a/leadenhall_market, blurred by `tools/games/rooms/build_rooms.py` | CC0 1.0 |
+| `rooms/garden.jpg` | Room around a table | Poly Haven `little_paris_eiffel_tower`, https://polyhaven.com/a/little_paris_eiffel_tower, blurred by `tools/games/rooms/build_rooms.py` | CC0 1.0 |
+| `rooms/harbour.jpg` | Room around a table | Poly Haven `golden_bay`, https://polyhaven.com/a/golden_bay, blurred by `tools/games/rooms/build_rooms.py` | CC0 1.0 |
+| `rooms/concert.jpg` | Room around a table | Poly Haven `music_hall_01`, https://polyhaven.com/a/music_hall_01, blurred by `tools/games/rooms/build_rooms.py` | CC0 1.0 |
+| `rooms/arena.jpg` | Room around a table | Poly Haven `circus_arena`, https://polyhaven.com/a/circus_arena, blurred by `tools/games/rooms/build_rooms.py` | CC0 1.0 |
+| `rooms/umbrellas.jpg` | Room around a table | Poly Haven `outdoor_umbrellas`, https://polyhaven.com/a/outdoor_umbrellas, blurred by `tools/games/rooms/build_rooms.py` | CC0 1.0 |
+| `rooms/lounge.jpg` | Room around a table | Poly Haven `aft_lounge`, https://polyhaven.com/a/aft_lounge, blurred by `tools/games/rooms/build_rooms.py` | CC0 1.0 |
+| `rooms/fireside.jpg` | Room around a table | Poly Haven `lythwood_lounge`, https://polyhaven.com/a/lythwood_lounge, blurred by `tools/games/rooms/build_rooms.py` | CC0 1.0 |
+| `textures/leather*.jpg` | Leather (colour, normal) | Poly Haven `brown_leather`, https://polyhaven.com/a/brown_leather | CC0 1.0 |
+| `textures/marble.jpg` | Veined marble | Made here (`tools/games/build_marble.py`) | the project's own |
+| `ornaments/*.png` | Inlay of the boards, digits of Mangala | Drawn here (`tools/games/ornaments/build.mjs`; digits in Marmelad, `assets/fonts/games/`) | the project's own |
 | `sketch/doodles.json`, `sketch/net.json` | Drawings of the computer in Çiz ve Tahmin Et (4 per word, chosen and packed), and the small network trained on such drawings by `tools/games/sketch/` | "The Quick, Draw! Dataset" by Google, https://github.com/googlecreativelab/quickdraw-dataset (changed: selected, scaled, packed) | CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ |
 
 The pictures are made smaller by `tools/games/build_textures.py`. Dice, pawns, checkers, the billiard table, the golf holes, the basketball courts, the air hockey table, the figures and stadium of Kafa Topu and the other boards of the 3D games are modelled in code; playing cards are drawn in code.

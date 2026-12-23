@@ -1160,6 +1160,7 @@ export default {
     empty_one: 'Boş kuyu: +{{count}} taş',
     empty_other: 'Boş kuyu: +{{count}} taş',
     set: 'Set {{set}} / {{sets}}',
+    setScore: 'Set: {{points}}',
     setNumber: '{{set}}. set',
     youSet: 'Seti aldın!',
     theirSet: 'Seti {{name}} aldı',

@@ -2,9 +2,13 @@
  * Where the camera stands for each counter of the stores with 3D goods. `pos`, `at` and `fov` are in the units of the game's own scene
  * (games/<id>/view/scene.ts). `back` = so many scenes before the last one drawn (Okey draws the table, then the rack); `tap` = a
  * button of the game pressed first (the dice must lie on the board); `wait` = seconds until the picture is worth taking;
+ * `clicks` = points tapped first, 2.6 s apart;
  * `near` = the camera stands beside something that moves (`turned`: seen from its own axes); `drag` = a finger on the picture first (the cue
  * appears while aiming); `light` = more or less exposure.
  */
+/** Taps on the picture before it is taken (points of a 390 x 844 screen): discs into the frame, tiles on to the table. */
+const FOUR = [[195, 300], [155, 300], [235, 300], [115, 300], [195, 300]];
+const DOMINOES = [[350, 450], [45, 450], [95, 450]];
 export const SHOTS = {
   chess_board: { pos: [5.2, 6.4, 8.6], at: [0, -0.2, 0.5], fov: 30 },
   chess_pieces: { pos: [2.9, 1.9, 7.4], at: [0.35, 0.72, 3.3], fov: 24 },
@@ -17,6 +21,21 @@ export const SHOTS = {
   ludo_pawn: { pos: [-4.2, 2.6, 8.8], at: [-4.2, 0.95, 4.1], fov: 24 },
   ludo_dice: { pos: [1.8, 4.6, 14], at: [0, 0.7, 8.2], fov: 32, tap: /^Zar/, wait: 6 },
   ludo_table: { pos: [11, 5, 12.5], at: [5.4, 0.1, 5.4], fov: 34 },
+  checkers_board: { pos: [4.6, 5.8, 8.2], at: [0, 0, 0.2], fov: 34 },
+  checkers_pieces: { pos: [2.6, 2.6, 6.4], at: [0.2, 0.1, 0.4], fov: 27 },
+  checkers_room: { pos: [0, 3.0, 10.5], at: [0, 2.0, 0], fov: 46 },
+  checkers_table: { pos: [8.2, 3.6, 8.6], at: [3.6, -0.2, 3.4], fov: 34 },
+  fourup_frame: { pos: [4.6, 5.2, 11.5], at: [0, 2.9, 0], fov: 36, clicks: FOUR },
+  fourup_discs: { pos: [1.6, 2.6, 5.6], at: [0.2, 1.5, 0], fov: 34, clicks: FOUR },
+  fourup_room: { pos: [0, 4.6, 14.5], at: [0, 4.4, 0], fov: 46 },
+  fourup_table: { pos: [6.6, 3.4, 8.6], at: [3.0, 0, 1.6], fov: 34 },
+  mangala_board: { pos: [3.6, 6.4, 7.0], at: [0, 0, 0], fov: 36 },
+  mangala_stones: { pos: [1.4, 2.5, 3.0], at: [0.7, 0.1, 0.0], fov: 30 },
+  mangala_room: { pos: [0, 3.0, 9.0], at: [0, 2.0, 0], fov: 46 },
+  mangala_table: { pos: [6.4, 3.6, 7.0], at: [1.8, -0.2, 1.4], fov: 36 },
+  domino_tiles: { pos: [2.6, 4.4, 4.6], at: [0, 0, -0.6], fov: 34, clicks: DOMINOES },
+  domino_room: { pos: [0, 2.6, 4.5], at: [0, 2.2, -6], fov: 46, clicks: DOMINOES },
+  domino_table: { pos: [9.6, 5.4, 9.6], at: [2.8, -0.2, 0.6], fov: 40, clicks: DOMINOES },
   estate_pawn: { near: 'mine', pos: [0.75, 0.95, 2.6], at: [0, 0.36, -0.12], fov: 28 },
   estate_board: { pos: [8.4, 4.4, 9.2], at: [3.0, 0.2, 2.9], fov: 32 },
   estate_sea: { pos: [0, 5.2, 6.4], at: [0, 0.1, -0.7], fov: 40 },

@@ -1160,6 +1160,7 @@ export default {
     empty_one: 'Empty hollow: +{{count}} stone',
     empty_other: 'Empty hollow: +{{count}} stones',
     set: 'Set {{set}} / {{sets}}',
+    setScore: 'Sets: {{points}}',
     setNumber: 'Set {{set}}',
     youSet: 'You take the set!',
     theirSet: '{{name}} takes the set',

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 import { loadPicture } from './assets';
 import { TABLE_LOOKS, type TableBase } from './tables';
@@ -49,6 +50,10 @@ export async function createRoundTable(kind: string, radius: number, y = 0): Pro
   }
   geo.setAttribute('color', new THREE.BufferAttribute(shade, 3));
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map, normalMap, color: look.tint, roughness: look.rough * 0.8, vertexColors: true, envMapIntensity: cloth.map === null || look.base === 'velvet' ? 0.5 : 0.9 }));
+  // Two lines of brass let into the top.
+  const brass = [[0.868, 0.872], [0.884, 0.9]].map(([a, b]) => new THREE.RingGeometry(radius * a!, radius * b!, 96).rotateX(-Math.PI / 2).translate(0, 0.006, 0));
+  const inlay = new THREE.Mesh(mergeGeometries(brass), new THREE.MeshStandardMaterial({ color: '#D9A548', metalness: 1, roughness: 0.3, envMapIntensity: 1.2, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  mesh.add(inlay);
   mesh.position.y = y;
   return mesh;
 }
