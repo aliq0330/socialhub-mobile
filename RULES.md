@@ -164,6 +164,15 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 5. **Reports are resolved on the server.** The client sends a kind, an id and a reason; the server checks visibility, finds the owner, snapshots evidence and de-duplicates. A new reportable thing = a kind in the check list + a branch in `submit_report` + reasons + en/tr texts (`moderation.kind.*`, the parity test fails otherwise).
 6. **No pretend safety.** There is no mock moderation; without a backend the safety screens say so. Labels follow A.8: local SQL alone is `LOCAL_SQL_VERIFIED`.
 
+## O. Homes (added 2026-12-22, `docs/HOMES.md`)
+1. A home is **one plain JSON document** (`homes/engine/types.ts`). Every change goes through `engine/edit.ts`, everything read from outside through `normalizeDoc`. No pictures, models or file names in it.
+2. **Rooms are found, not stored**; walls, floors, ways to walk and light all come from the same document. No second description of a home anywhere.
+3. `engine/`, `geometry/`, `editor/` and `services/session.ts` stay pure and run in Node; `rendering/` never changes a document.
+4. **The database decides** who may see, enter, use and change a home; clients never touch the tables. A save names the version it was made on and never overwrites a newer one.
+5. A visit is a world room with a **stage**. The world module never imports homes; other modules use homes only through `public.ts`.
+6. Furniture is a real model with real measures, a picture in the catalogue and a recorded licence (`assets/homes/THIRD_PARTY.md`). Never a box as a stand-in.
+7. After a change of geometry or light, look at more than one template from inside and outside (`tools/homes/preview/run.cjs`) before calling it done.
+
 ## G. Mandatory workflow of every task
 1. **Read `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` (all three, together) before starting.** Then check the current state (`git log`, open PRs, "Devam eden işler").
 2. Inspect the modules the task touches. Do not guess.

@@ -325,6 +325,14 @@ export class MockRoomService implements WorldRoomService {
     const open = this.backend.list(venueId).find((r) => r.access === 'public' && r.status === 'open' && r.members < r.capacity);
     return open ? this.backend._join(this.me, open.id) : this.backend._create(this.me, { venueId, name: newRoomName, capacity, access: 'public' });
   }
+  /** Without an account there is one home: one's own, kept on this phone. */
+  async enterHome(ownerId: string): Promise<RoomResult<JoinedRoom>> {
+    const n = this.net();
+    if (n) return n;
+    if (ownerId !== this.me.userId) return fail('not_allowed', translate('multiplayer.errors.homeClosed'));
+    const mine = this.backend.list('my-home').find((r) => r.hostId === ownerId && r.status === 'open');
+    return mine ? this.backend._join(this.me, mine.id) : this.backend._create(this.me, { venueId: 'my-home', name: this.me.displayName, capacity: 20, access: 'invite' });
+  }
   async leaveRoom(roomId: RoomId): Promise<RoomResult<true>> {
     this.backend._remove(this.me.userId, roomId);
     return { ok: true, value: true };

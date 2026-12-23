@@ -57,3 +57,30 @@ export const RACING_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/racing-5.bin'),
   require('../../../assets/packs/racing-6.bin'),
 ];
+
+/** assets/homes: furniture, surfaces and small pictures of the home builder. Some of its furniture is in the venues' packs. */
+export const HOMES_PACKS: readonly PackRef[] = [
+  require('../../../assets/packs/homes-1.bin'),
+  require('../../../assets/packs/homes-2.bin'),
+  require('../../../assets/packs/homes-3.bin'),
+  require('../../../assets/packs/homes-4.bin'),
+  require('../../../assets/packs/homes-5.bin'),
+  require('../../../assets/packs/homes-6.bin'),
+  require('../../../assets/packs/homes-7.bin'),
+  require('../../../assets/packs/homes-8.bin'),
+  require('../../../assets/packs/homes-9.bin'),
+  require('../../../assets/packs/homes-10.bin'),
+  require('../../../assets/packs/homes-11.bin'),
+  require('../../../assets/packs/homes-12.bin'),
+];
+/** The small pictures of the furniture, surfaces and designs, for the lists. */
+export const HOMES_PICTURES: readonly PackRef[] = [
+  require('../../../assets/packs/homes-pictures.bin'),
+];
+
+/** assets/nightfall: models, surfaces and maps (sounds and the pictures of the menu are ordinary files) */
+export const NIGHTFALL_PACKS: readonly PackRef[] = [
+  require('../../../assets/packs/nightfall.bin'),
+  require('../../../assets/packs/nightfall-bazaar.bin'),
+  require('../../../assets/packs/nightfall-glacier.bin'),
+];

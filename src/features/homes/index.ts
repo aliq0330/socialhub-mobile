@@ -1,0 +1,26 @@
+import { withModuleGate, withSectionGate, type FeatureModule } from '@/core/modules';
+import { PUBLIC_PROFILE_EXTENSION, type PublicProfileSection } from '@/features/account/public';
+import { WORLD_STAGES_EXTENSION, type WorldStage } from '@/features/world';
+
+import { MyHomeSection } from './components/MyHomeSection';
+import { OpenHomesSection } from './components/OpenHomesSection';
+import { VisitSection } from './components/VisitSection';
+import { manifest } from './manifest';
+import { HomeEditorScreen as HomeEditorScreenBase } from './screens/HomeEditorScreen';
+import { MyHomeScreen as MyHomeScreenBase } from './screens/MyHomeScreen';
+import { homeStage } from './visit/stage';
+
+const visit: PublicProfileSection = { id: 'homes.visit', order: 25, component: withSectionGate(manifest.id, VisitSection) };
+const stages: WorldStage[] = [homeStage];
+
+export const homesModule: FeatureModule = {
+  manifest,
+  contributions: {
+    homeSections: [{ id: 'homes.open', order: 12, component: withSectionGate(manifest.id, OpenHomesSection) }],
+    profileSections: [{ id: 'homes.mine', order: 8, component: withSectionGate(manifest.id, MyHomeSection) }],
+  },
+  extensions: { [PUBLIC_PROFILE_EXTENSION]: [visit], [WORLD_STAGES_EXTENSION]: stages },
+};
+
+export const MyHomeScreen = withModuleGate(manifest.id, MyHomeScreenBase);
+export const HomeEditorScreen = withModuleGate(manifest.id, HomeEditorScreenBase);

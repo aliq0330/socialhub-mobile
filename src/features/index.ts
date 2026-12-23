@@ -8,6 +8,7 @@ import { discoveryModule } from './discovery';
 import { eventsModule } from './events';
 import { friendsModule } from './friends';
 import { gamesModule } from './games';
+import { homesModule } from './homes';
 import { moderationModule } from './moderation';
 import { notificationsModule } from './notifications';
 import { okeyModule } from './okey';
@@ -41,6 +42,7 @@ export const featureModules: readonly FeatureModule[] = [
   discoveryModule,
   venuesModule,
   worldModule,
+  homesModule,
 ];
 
 // Account / authentication. Route files import these, never deep paths.
@@ -117,3 +119,6 @@ export { ChatNotificationsScreen, ChatScreen, ChatSearchScreen, GroupInfoScreen,
 export { CommunityPostsScreen, ComposePostScreen, CreateScreen, PostDetailScreen, PostMediaScreen, TagScreen } from './social';
 export { VenueDetailScreen, VenueRoomScreen, VirtualPlacesScreen } from './venues';
 export { RoomDetailsScreen, VoiceRoomsScreen } from './voice';
+
+// Homes: the 3D home builder.
+export { HomeEditorScreen, MyHomeScreen } from './homes';
