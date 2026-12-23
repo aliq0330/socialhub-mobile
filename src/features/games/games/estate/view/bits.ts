@@ -61,7 +61,7 @@ export function createBits(trail: string) {
   const puffs = flock(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 1, emissive: '#8A8378', emissiveIntensity: 0.4 }), 40);
   const look = TRAILS[trail] ?? TRAILS.dust!;
   const geo = look.shape === 'puff' ? new THREE.IcosahedronGeometry(0.5, 0) : look.shape === 'coin' ? new THREE.CylinderGeometry(0.5, 0.5, 0.14, 10) : look.shape === 'star' ? starShape(5, 0.22) : new THREE.CircleGeometry(0.5, 7).scale(0.6, 1, 1);
-  const tail = flock(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), 60);
+  const tail = flock(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), 120);
   const inks = look.colors.map((c) => new THREE.Color(c));
   const rnd = (n: number) => (Math.random() - 0.5) * n;
   return {
@@ -78,7 +78,12 @@ export function createBits(trail: string) {
     },
     tail(at: THREE.Vector3, rich: boolean) {
       const n = look.shape === 'puff' ? 3 : 5;
-      for (let i = 0; i < (rich ? n : 2); i += 1) tail.add({ from: at.clone().add(new THREE.Vector3(rnd(0.24), 0.05, rnd(0.24))), to: at.clone().add(new THREE.Vector3(rnd(0.7), 0.18 + Math.random() * 0.4, rnd(0.7))), time: 0.5 + Math.random() * 0.4, size: look.shape === 'puff' ? 0.12 : 0.17, fall: true }, inks[Math.floor(Math.random() * inks.length)]);
+      for (let i = 0; i < (rich ? n : 2); i += 1) tail.add({ from: at.clone().add(new THREE.Vector3(rnd(0.24), 0.05, rnd(0.24))), to: at.clone().add(new THREE.Vector3(rnd(0.7), 0.16 + Math.random() * 0.62, rnd(0.7))), time: 0.5 + Math.random() * 0.4, size: look.shape === 'puff' ? 0.12 : 0.17, fall: true }, inks[Math.floor(Math.random() * inks.length)]);
+    },
+    /** One more bead of the thread that stays in the air behind the own figure. */
+    thread(at: THREE.Vector3) {
+      const fine = look.shape === 'puff';
+      for (let i = 0; i < (fine ? 1 : 2); i += 1) tail.add({ from: at.clone().add(new THREE.Vector3(rnd(0.2), 0.06 + Math.random() * 0.2, rnd(0.2))), to: at.clone().add(new THREE.Vector3(rnd(0.5), Math.random() * 0.3, rnd(0.5))), time: fine ? 0.45 : 1 + Math.random() * 0.5, size: fine ? 0.08 : 0.13 + Math.random() * 0.08, fall: true }, inks[Math.floor(Math.random() * inks.length)]);
     },
     step(dt: number): boolean {
       const a = coins.step(dt);

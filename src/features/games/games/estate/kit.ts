@@ -6,6 +6,8 @@ export type EstateSound = 'tap' | 'turn' | 'step' | 'dice' | 'build' | 'landmark
 export const estateKit: KitSpec<EstateSound> = {
   id: 'estate',
   is3d: true,
+  // Nothing is done by one touch anyway: a field is chosen first, the button does it.
+  without: ['confirm'],
   options: [
     { key: 'view', kind: 'choice', options: ['follow', 'whole', 'top'], default: 'follow' },
     { key: 'board', kind: 'choice', options: ['cream', 'night', 'mint'], default: 'cream' },

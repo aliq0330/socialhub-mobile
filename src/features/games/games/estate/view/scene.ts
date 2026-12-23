@@ -371,6 +371,8 @@ export async function buildEstate(renderer: THREE.WebGLRenderer, quality: { refl
     return new THREE.Vector3(s.x, FACE + 0.5, s.z);
   };
   let waiting = false;
+  let tailed = 0;
+  const spare = new THREE.Vector3();
   let time = 0;
   let dirty = true;
   const ray = new THREE.Raycaster();
@@ -509,6 +511,8 @@ export async function buildEstate(renderer: THREE.WebGLRenderer, quality: { refl
             if (m.way) m.goal = yaw;
             if (leg.fly) { plane.visible = true; plane.position.set(m.at.x, m.at.y + lift, m.at.z); plane.rotation.set(0, yaw, Math.cos(Math.PI * k) * 0.35, 'YXZ'); }
           }
+          // The own figure leaves its trail all along the way.
+          if (style.motion && m.seat === style.me && !leg.fly) for (tailed += dt; tailed > 0.045; tailed -= 0.045) bits.thread(spare.copy(m.at).setY(m.at.y + lift * 0.8));
           if (k >= 1) {
             m.at.copy(leg.to);
             m.from.copy(leg.to);

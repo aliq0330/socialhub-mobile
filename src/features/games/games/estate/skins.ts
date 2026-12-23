@@ -21,7 +21,7 @@ export const SEAS: Readonly<Record<string, { deep: string; shallow: string; ligh
   // From the store.
   sunset: { deep: '#C2410C', shallow: '#FFB067', light: '#FFF1C9' },
   lavender: { deep: '#5B3FA8', shallow: '#C2A2F2', light: '#FBEFFF' },
-  moon: { deep: '#0B1530', shallow: '#2C4C86', light: '#F3F6FF' },
+  moon: { deep: '#14264F', shallow: '#33589A', light: '#D9E6FF' },
   gold: { deep: '#9A6410', shallow: '#F2C24C', light: '#FFFBE0' },
 };
 

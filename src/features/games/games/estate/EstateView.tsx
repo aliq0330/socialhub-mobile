@@ -21,7 +21,7 @@ import { gameErrorText } from '../../services/errors';
 import type { GameViewProps } from '../types';
 
 import { AIRPORT, FIELDS, STORM, TILES, baseRent, buildCost, regionOf, sightRent } from './engine/board';
-import { BUY_LEVEL, FLIGHT_FEE, STORM_FEE, buyPrice, landOf, rentOf, sellPrice, sightsOf, takePrice, wealth, type EstateEvent, type View as Match } from './engine/engine';
+import { BUY_LEVEL, FLIGHT_FEE, SALARY, STORM_FEE, buyPrice, landOf, rentOf, sellPrice, sightsOf, takePrice, wealth, type EstateEvent, type View as Match } from './engine/engine';
 import { FLIGHT, STEP, THROW, lengthOf } from './engine/pace';
 import { estateKit } from './kit';
 import { SEAT_INKS } from './skins';
@@ -38,7 +38,7 @@ const createStyles = (t: Theme) => ({
   panel: { width: '100%' as const, maxWidth: 560, paddingHorizontal: 12, paddingTop: 12, gap: 8 },
   row: { flexDirection: 'row' as const, gap: 8, alignItems: 'center' as const },
   over: { position: 'absolute' as const, left: 12, right: 12, top: 8, alignItems: 'center' as const },
-  low: { position: 'absolute' as const, left: 12, right: 12, bottom: 10, alignItems: 'center' as const },
+  low: { position: 'absolute' as const, left: 12, right: 12, bottom: 34, alignItems: 'center' as const },
   call: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, maxWidth: 440, paddingHorizontal: 18, paddingVertical: 9, borderRadius: 22, borderWidth: 2.5, backgroundColor: withAlpha(t.colors.background, 0.94) },
   card: { width: 246, borderRadius: 24, borderWidth: 3, padding: 18, gap: 8, alignItems: 'center' as const, backgroundColor: t.colors.surface },
   seal: { width: 64, height: 64, borderRadius: 32, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.primary },
@@ -139,7 +139,7 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
   useEffect(() => {
     if (!live || busy) return;
     const s = scene.current;
-    s?.sync({ land: trying ? showcase(v.players) : v.land, at: v.players.map((p) => v.at[p]!), out: v.players.map((p) => v.out.includes(p)), seatOf: (id) => v.players.indexOf(id), festival: v.festival });
+    s?.sync({ land: trying ? showcase(v.players) : v.land, at: v.players.map((p, i) => (trying ? (p === me ? 2 : [16, 24, 8][i % 3]!) : v.at[p]!)), out: v.players.map((p) => v.out.includes(p)), seatOf: (id) => v.players.indexOf(id), festival: v.festival });
     setShown(shownOf(v));
     if (trying) return;
     s?.look(['buy', 'build', 'take'].includes(v.phase) ? v.at[v.turn]! : null);
@@ -192,24 +192,24 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
     if (!trying || !live || !me) return;
     const s = scene.current;
     const seat = v.players.indexOf(me);
-    let at = 0;
+    let at = 2;
     const show = () => {
-      if (trying === 'pawn') s?.look(0);
+      if (trying === 'pawn') s?.look(2);
       else if (trying === 'dice') s?.roll(1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), true, 1);
-      else if (trying === 'trail') { const to = (at + 4) % FIELDS; s?.walk(seat, at, to, 'walk', 0.24); at = to; } else s?.look(null);
+      else if (trying === 'trail') { const to = at === 1 ? 7 : 1; s?.walk(seat, at, to, to > at ? 'walk' : 'back', 0.24); at = to; } else s?.look(null);
       stage.current?.wake();
     };
     const first = setTimeout(show, 400);
-    const id = trying === 'dice' || trying === 'trail' ? setInterval(show, trying === 'dice' ? 5000 : 1900) : null;
+    const id = (trying === 'dice' && motion) || trying === 'trail' ? setInterval(show, trying === 'dice' ? 5000 : 1900) : null;
     return () => { clearTimeout(first); if (id) clearInterval(id); };
-  }, [trying, live, me, v.players]);
+  }, [trying, live, me, v.players, motion]);
 
   const seat = me ? Math.max(0, v.players.indexOf(me)) : 0;
   const count = v.players.length;
-  const shape = `${String(options.table)}|${String(options.board)}|${String(options.sea)}|${String(options.pawn)}|${String(options.dice ?? 'classic')}|${String(options.trail ?? 'dust')}|${motion}|${options.quality === 'low'}`;
+  const shape = `${String(options.table)}|${String(options.board)}|${String(options.sea)}|${String(options.pawn)}|${String(options.dice ?? 'classic')}|${String(options.trail ?? 'dust')}|${motion}|${options.quality === 'low'}|${trying === 'trail'}`;
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [table, board, sea, pawn, dice, trail] = shape.split('|') as [string, string, string, string, string, string];
-    return buildEstate(renderer, quality, { table, board, sea, pawn, dice, trail, motion, seats: count, me: seat }, {
+    return buildEstate(renderer, quality, { table, board, sea, pawn, dice, trail, motion: motion || trying === 'trail', seats: count, me: seat }, {
       tile: (i) => acts.current.tapTile(i),
       tray: () => void acts.current.send({ type: 'roll' }),
       hop: (kind, strength) => {
@@ -218,7 +218,7 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
         else if (kind === 'step' || kind === 'land') { a.audio.play('step', { volume: 0.3 + strength * 0.45, rate: 0.92 + strength * 0.25 }); a.feel('tap'); }
       },
     });
-  }, [shape, motion, count, seat]);
+  }, [shape, motion, count, seat, trying]);
 
   const title = over && v.won ? t('games.results.won', { name: name(v.won.by) }) : v.turn === me && playing ? t('games.play.yourTurn') : t('arcade.kit.turnOf', { name: name(v.turn) });
   const line = over && v.won ? translateDynamic(`arcade.estate.why.${v.won.why}`) : v.round >= v.rounds ? t('arcade.estate.lastRound') : t('arcade.estate.round', { n: v.round, all: v.rounds });
@@ -297,7 +297,7 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
       );
     }
     if (phase === 'festival') return <>{chips((i) => t('arcade.estate.rent', { amount: money(rentOf({ ...v, festival: i }, i)) }), t('arcade.estate.festivalTitle'))}<View style={styles.row}>{pass()}<Button flex icon="musical-notes-outline" label={chosen === null ? t('arcade.estate.pickCity') : t('arcade.estate.festivalGo', { place: tileName(chosen) })} disabled={chosen === null || pending} onPress={() => void send({ type: 'festival', tile: chosen })} /></View></>;
-    if (phase === 'fly') return <>{chips((i) => { const o = v.land[i]; const k = TILES[i]!.kind; return o && o.by !== me ? t('arcade.estate.rent', { amount: money(rentOf(v, i)) }) : o ? t('arcade.estate.mine') : k === 'city' || k === 'sight' ? money(buyPrice(v, me, i, 0)) : '+'; }, t('arcade.estate.flyTitle'))}<View style={styles.row}>{pass()}<Button flex icon="airplane-outline" label={chosen === null ? t('arcade.estate.pickPlace') : t('arcade.estate.flyGo', { place: tileName(chosen), amount: money(FLIGHT_FEE) })} disabled={chosen === null || pending} onPress={() => void send({ type: 'fly', tile: chosen })} /></View></>;
+    if (phase === 'fly') return <>{chips((i) => { const o = v.land[i]; const k = TILES[i]!.kind; return o && o.by !== me ? t('arcade.estate.rent', { amount: money(rentOf(v, i)) }) : o ? t('arcade.estate.mine') : k === 'city' || k === 'sight' ? money(buyPrice(v, me, i, 0)) : i === 0 ? `+${money(SALARY)}` : ' '; }, t('arcade.estate.flyTitle'))}<View style={styles.row}>{pass()}<Button flex icon="airplane-outline" label={chosen === null ? t('arcade.estate.pickPlace') : t('arcade.estate.flyGo', { place: tileName(chosen), amount: money(FLIGHT_FEE) })} disabled={chosen === null || pending} onPress={() => void send({ type: 'fly', tile: chosen })} /></View></>;
     if (phase === 'debt') return <><Text variant="captionStrong" style={{ textAlign: 'center', color: colors.danger }}>{t('arcade.estate.debt', { amount: money((v.debt?.amount ?? 0) - cash) })}</Text>{chips((i) => money(sellPrice(v, i)), t('arcade.estate.sellTitle'))}<Button icon="cash-outline" label={chosen === null ? t('arcade.estate.pickSell') : t('arcade.estate.sell', { place: tileName(chosen), amount: money(sellPrice(v, chosen)) })} disabled={chosen === null || pending} onPress={() => void send({ type: 'sell', tile: chosen })} /></>;
     return <>{purse}<Text variant="caption" tone="secondary" style={{ textAlign: 'center' }} numberOfLines={2}>{options.hints ? t('arcade.estate.waitHint') : ' '}</Text></>;
   };
