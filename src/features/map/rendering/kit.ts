@@ -1,0 +1,337 @@
+/**
+ * Collects coloured low-poly pieces into one mesh, as plain numbers: no three.js objects per piece, so a whole island is made in a moment and can be
+ * tested in Node. Every triangle keeps its own corners (flat light). Colours are kept as the square root of their linear value (the material squares
+ * them again), so that dark ones survive eight bits; the fourth byte says how much the piece glows by itself at night.
+ */
+export interface Solid {
+  position: Float32Array;
+  normal: Int8Array;
+  color: Uint8Array;
+  /** Corners. */
+  count: number;
+}
+
+const srgb = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const known = new Map<string, readonly [number, number, number]>();
+/** `#rrggbb` as three bytes, ready for the mesh. */
+export function bytesOf(hex: string): readonly [number, number, number] {
+  let c = known.get(hex);
+  if (!c) {
+    const n = parseInt(hex.slice(1), 16);
+    c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(Math.sqrt(srgb(v / 255)) * 255)) as unknown as readonly [number, number, number];
+    known.set(hex, c);
+  }
+  return c;
+}
+
+export interface Turn {
+  rx?: number;
+  ry?: number;
+  rz?: number;
+  glow?: number;
+}
+
+type Frame = readonly [c: number, s: number, x: number, y: number, z: number, k: number];
+
+const T = (1 + Math.sqrt(5)) / 2;
+const ICO = [-1, T, 0, 1, T, 0, -1, -T, 0, 1, -T, 0, 0, -1, T, 0, 1, T, 0, -1, -T, 0, 1, -T, T, 0, -1, T, 0, 1, -T, 0, -1, -T, 0, 1];
+const FACES = [0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1];
+const balls = new Map<number, Float32Array>();
+function ballOf(detail: number): Float32Array {
+  let b = balls.get(detail);
+  if (b) return b;
+  const out: number[] = [];
+  const unit = (v: number[]) => {
+    const l = Math.hypot(v[0]!, v[1]!, v[2]!);
+    return v.map((q) => q / l);
+  };
+  const cut = (a: number[], c: number[], d: number[], n: number) => {
+    if (n === 0) {
+      out.push(...a, ...c, ...d);
+      return;
+    }
+    const mid = (p: number[], q: number[]) => unit([p[0]! + q[0]!, p[1]! + q[1]!, p[2]! + q[2]!]);
+    const ab = mid(a, c);
+    const bc = mid(c, d);
+    const ca = mid(d, a);
+    cut(a, ab, ca, n - 1);
+    cut(ab, c, bc, n - 1);
+    cut(ca, bc, d, n - 1);
+    cut(ab, bc, ca, n - 1);
+  };
+  const at = (i: number) => unit([ICO[i * 3]!, ICO[i * 3 + 1]!, ICO[i * 3 + 2]!]);
+  for (let i = 0; i < 60; i += 3) cut(at(FACES[i]!), at(FACES[i + 1]!), at(FACES[i + 2]!), detail);
+  b = Float32Array.from(out);
+  balls.set(detail, b);
+  return b;
+}
+
+const PLAIN: Turn = {};
+
+export class Kit {
+  private p = new Float32Array(9 * 1024);
+  private n = new Int8Array(12 * 1024);
+  private c = new Uint8Array(12 * 1024);
+  private k = 0;
+  private f: Frame = [1, 0, 0, 0, 0, 1];
+  private readonly stack: Frame[] = [];
+  // the piece being made: its place, its turn, its colour
+  private o = { x: 0, y: 0, z: 0, m: null as number[] | null, r: 0, g: 0, b: 0, a: 0 };
+
+  /** Everything until `up()` stands at this place, turned and scaled. */
+  at(x: number, y: number, z: number, ry = 0, s = 1): this {
+    const [c, sn, fx, fy, fz, k] = this.f;
+    this.stack.push(this.f);
+    const co = Math.cos(ry);
+    const si = Math.sin(ry);
+    this.f = [c * co - sn * si, sn * co + c * si, fx + k * (c * x + sn * z), fy + k * y, fz + k * (c * z - sn * x), k * s];
+    return this;
+  }
+  up(): this {
+    this.f = this.stack.pop()!;
+    return this;
+  }
+  get corners(): number {
+    return this.k;
+  }
+
+  private begin(color: string, x: number, y: number, z: number, t: Turn): void {
+    const [r, g, b] = bytesOf(color);
+    const { rx = 0, ry = 0, rz = 0, glow = 0 } = t;
+    let m: number[] | null = null;
+    if (rx || ry || rz) {
+      const a = Math.cos(rx), q = Math.sin(rx), c = Math.cos(ry), d = Math.sin(ry), e = Math.cos(rz), f = Math.sin(rz);
+      m = [c * e, -c * f, d, a * f + q * e * d, a * e - q * f * d, -q * c, q * f - a * e * d, q * e + a * f * d, a * c];
+    }
+    this.o = { x, y, z, m, r, g, b, a: Math.round(glow * 255) };
+  }
+  private corner(x: number, y: number, z: number): void {
+    const { m } = this.o;
+    if (m) {
+      const nx = m[0]! * x + m[1]! * y + m[2]! * z;
+      const ny = m[3]! * x + m[4]! * y + m[5]! * z;
+      z = m[6]! * x + m[7]! * y + m[8]! * z;
+      x = nx;
+      y = ny;
+    }
+    x += this.o.x;
+    y += this.o.y;
+    z += this.o.z;
+    const f = this.f;
+    const i = this.k * 3;
+    this.p[i] = f[2] + f[5] * (f[0] * x + f[1] * z);
+    this.p[i + 1] = f[3] + f[5] * y;
+    this.p[i + 2] = f[4] + f[5] * (f[0] * z - f[1] * x);
+    const j = this.k * 4;
+    this.c[j] = this.o.r;
+    this.c[j + 1] = this.o.g;
+    this.c[j + 2] = this.o.b;
+    this.c[j + 3] = this.o.a;
+    this.k++;
+  }
+  private tri(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number): void {
+    if ((this.k + 3) * 3 > this.p.length) this.grow();
+    this.corner(ax, ay, az);
+    this.corner(bx, by, bz);
+    this.corner(cx, cy, cz);
+    const p = this.p;
+    const i = (this.k - 3) * 3;
+    const ux = p[i + 3]! - p[i]!, uy = p[i + 4]! - p[i + 1]!, uz = p[i + 5]! - p[i + 2]!;
+    const vx = p[i + 6]! - p[i]!, vy = p[i + 7]! - p[i + 1]!, vz = p[i + 8]! - p[i + 2]!;
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz);
+    if (l < 1e-9) {
+      // no surface (the tip of a cone): leave it out
+      this.k -= 3;
+      return;
+    }
+    for (let q = 0; q < 3; q++) {
+      const j = (this.k - 3 + q) * 4;
+      this.n[j] = Math.round((nx / l) * 127);
+      this.n[j + 1] = Math.round((ny / l) * 127);
+      this.n[j + 2] = Math.round((nz / l) * 127);
+    }
+  }
+  private quad(a: readonly number[], b: readonly number[], c: readonly number[], d: readonly number[]): void {
+    this.tri(a[0]!, a[1]!, a[2]!, b[0]!, b[1]!, b[2]!, c[0]!, c[1]!, c[2]!);
+    this.tri(a[0]!, a[1]!, a[2]!, c[0]!, c[1]!, c[2]!, d[0]!, d[1]!, d[2]!);
+  }
+  private grow(): void {
+    const bigger = <A extends Float32Array | Int8Array | Uint8Array>(a: A, b: A): A => {
+      b.set(a as never);
+      return b;
+    };
+    this.p = bigger(this.p, new Float32Array(this.p.length * 2));
+    this.n = bigger(this.n, new Int8Array(this.n.length * 2));
+    this.c = bigger(this.c, new Uint8Array(this.c.length * 2));
+  }
+
+  /** One free triangle (terrain). */
+  face(color: string, a: readonly number[], b: readonly number[], c: readonly number[]): this {
+    this.begin(color, 0, 0, 0, PLAIN);
+    this.tri(a[0]!, a[1]!, a[2]!, b[0]!, b[1]!, b[2]!, c[0]!, c[1]!, c[2]!);
+    return this;
+  }
+  /** A box standing on y; turned pieces turn about their middle. */
+  box(w: number, h: number, d: number, color: string, x = 0, y = 0, z = 0, t: Turn = PLAIN): this {
+    this.begin(color, x, y + h / 2, z, t);
+    const a = w / 2, b = h / 2, c = d / 2;
+    const v = [[-a, -b, c], [a, -b, c], [a, b, c], [-a, b, c], [-a, -b, -c], [a, -b, -c], [a, b, -c], [-a, b, -c]];
+    this.quad(v[0]!, v[1]!, v[2]!, v[3]!);
+    this.quad(v[5]!, v[4]!, v[7]!, v[6]!);
+    this.quad(v[1]!, v[5]!, v[6]!, v[2]!);
+    this.quad(v[4]!, v[0]!, v[3]!, v[7]!);
+    this.quad(v[3]!, v[2]!, v[6]!, v[7]!);
+    // the underside is seen only when the piece is turned
+    if (t.rx || t.rz) this.quad(v[4]!, v[5]!, v[1]!, v[0]!);
+    return this;
+  }
+  /** A round pillar standing on y: radius at the top, at the foot. */
+  cyl(top: number, foot: number, h: number, color: string, x = 0, y = 0, z = 0, n = 10, t: Turn = PLAIN): this {
+    this.begin(color, x, y + h / 2, z, t);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const b = ((i + 1) / n) * Math.PI * 2;
+      const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
+      this.quad([sa * foot, -h / 2, ca * foot], [sb * foot, -h / 2, cb * foot], [sb * top, h / 2, cb * top], [sa * top, h / 2, ca * top]);
+      if (top > 0) this.tri(0, h / 2, 0, sa * top, h / 2, ca * top, sb * top, h / 2, cb * top);
+    }
+    return this;
+  }
+  cone(r: number, h: number, color: string, x = 0, y = 0, z = 0, n = 6, t: Turn = PLAIN): this {
+    return this.cyl(0, r, h, color, x, y, z, n, t);
+  }
+  ball(r: number, color: string, x = 0, y = 0, z = 0, detail = 1, t: Turn = PLAIN): this {
+    this.begin(color, x, y, z, t);
+    const b = ballOf(detail);
+    for (let i = 0; i < b.length; i += 9) this.tri(b[i]! * r, b[i + 1]! * r, b[i + 2]! * r, b[i + 3]! * r, b[i + 4]! * r, b[i + 5]! * r, b[i + 6]! * r, b[i + 7]! * r, b[i + 8]! * r);
+    return this;
+  }
+  /** Half (or, with `half`, a quarter: open towards +z) of a ball lying on y. */
+  dome(r: number, color: string, x = 0, y = 0, z = 0, n = 14, rings = 6, half = false): this {
+    this.begin(color, x, y, z, PLAIN);
+    const span = half ? Math.PI : Math.PI * 2;
+    const at = (i: number, j: number) => {
+      const a = Math.PI / 2 + (i / n) * span;
+      const e = (j / rings) * (Math.PI / 2);
+      return [Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r, Math.cos(a) * Math.cos(e) * r];
+    };
+    for (let i = 0; i < n; i++) for (let j = 0; j < rings; j++) {
+      this.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+      // the open half is seen from inside
+      if (half) this.quad(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j));
+    }
+    return this;
+  }
+  /** Pitched roof standing on y, its ridge along x. */
+  roof(w: number, h: number, d: number, color: string, x = 0, y = 0, z = 0, ry = 0): this {
+    this.begin(color, x, y, z, ry ? { ry } : PLAIN);
+    const a = w / 2, c = d / 2;
+    this.quad([-a, 0, c], [a, 0, c], [a, h, 0], [-a, h, 0]);
+    this.quad([a, 0, -c], [-a, 0, -c], [-a, h, 0], [a, h, 0]);
+    this.tri(a, 0, c, a, 0, -c, a, h, 0);
+    this.tri(-a, 0, -c, -a, 0, c, -a, h, 0);
+    return this;
+  }
+  /** A four-sided roof coming to a point (or to a short ridge when it is not square). */
+  hip(w: number, h: number, d: number, color: string, x = 0, y = 0, z = 0, ry = 0): this {
+    this.begin(color, x, y, z, ry ? { ry } : PLAIN);
+    const a = w / 2, c = d / 2, r = Math.max(0, a - c), q = Math.max(0, c - a);
+    this.quad([-a, 0, c], [a, 0, c], [r, h, q], [-r, h, q]);
+    this.quad([a, 0, -c], [-a, 0, -c], [-r, h, -q], [r, h, -q]);
+    this.quad([a, 0, c], [a, 0, -c], [r, h, -q], [r, h, q]);
+    this.quad([-a, 0, -c], [-a, 0, c], [-r, h, q], [-r, h, -q]);
+    return this;
+  }
+  /** An upright wall ring between two ellipses (a stadium's stand). */
+  ring(rx: number, rz: number, ix: number, iz: number, h: number, color: string, x = 0, y = 0, z = 0, n = 28): this {
+    this.begin(color, x, y, z, PLAIN);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const b = ((i + 1) / n) * Math.PI * 2;
+      const p = (ang: number, ex: number, ez: number, yy: number) => [Math.sin(ang) * ex, yy, Math.cos(ang) * ez];
+      this.quad(p(a, rx, rz, 0), p(b, rx, rz, 0), p(b, rx, rz, h), p(a, rx, rz, h));
+      this.quad(p(b, ix, iz, 0), p(a, ix, iz, 0), p(a, ix, iz, h), p(b, ix, iz, h));
+      this.quad(p(a, rx, rz, h), p(b, rx, rz, h), p(b, ix, iz, h), p(a, ix, iz, h));
+    }
+    return this;
+  }
+  /** A thin wheel standing upright, seen from the front. */
+  wheel(r: number, thick: number, color: string, x = 0, y = 0, z = 0, n = 24): this {
+    this.begin(color, x, y, z, PLAIN);
+    const p = (i: number, q: number, d: number) => {
+      const a = (i / n) * Math.PI * 2;
+      return [Math.cos(a) * q, Math.sin(a) * q, d];
+    };
+    const o = r + thick, u = r - thick;
+    for (let i = 0; i < n; i++) {
+      this.quad(p(i, u, thick), p(i, o, thick), p(i + 1, o, thick), p(i + 1, u, thick));
+      this.quad(p(i, o, -thick), p(i, u, -thick), p(i + 1, u, -thick), p(i + 1, o, -thick));
+      this.quad(p(i, o, thick), p(i, o, -thick), p(i + 1, o, -thick), p(i + 1, o, thick));
+      this.quad(p(i, u, -thick), p(i, u, thick), p(i + 1, u, thick), p(i + 1, u, -thick));
+    }
+    return this;
+  }
+  /** Walls and a flat top over any simple outline (x, z), standing on y. */
+  prism(outline: readonly (readonly [number, number])[], h: number, color: string, y = 0, top = color): this {
+    let area = 0;
+    for (let i = 0; i < outline.length; i++) {
+      const [ax, az] = outline[i]!;
+      const [bx, bz] = outline[(i + 1) % outline.length]!;
+      area += ax * bz - bx * az;
+    }
+    const p = area > 0 ? [...outline].reverse() : [...outline];
+    this.begin(color, 0, y, 0, PLAIN);
+    for (let i = 0; i < p.length; i++) {
+      const [ax, az] = p[i]!;
+      const [bx, bz] = p[(i + 1) % p.length]!;
+      this.quad([ax, 0, az], [bx, 0, bz], [bx, h, bz], [ax, h, az]);
+    }
+    this.begin(top, 0, y, 0, PLAIN);
+    for (const [a, b, c] of earsOf(p)) this.tri(a[0], h, a[1], b[0], h, b[1], c[0], h, c[1]);
+    return this;
+  }
+  /** 0 round, 1 fir, 2 light, 3 in blossom. */
+  tree(x: number, z: number, s = 1, kind = 0, y = 0): this {
+    const leaf = ['#3FB27F', '#2F9E73', '#58C48A', '#FF9CC2'][kind]!;
+    this.cyl(0.14 * s, 0.2 * s, 0.9 * s, '#8A5A44', x, y, z, 5);
+    if (kind === 1) return this.cone(s, 1.5 * s, leaf, x, y + 0.7 * s, z, 7).cone(0.75 * s, 1.3 * s, '#3FB27F', x, y + 1.6 * s, z, 7);
+    return this.ball(0.95 * s, leaf, x, y + 1.65 * s, z, 1);
+  }
+
+  solid(): Solid {
+    return { position: this.p.slice(0, this.k * 3), normal: this.n.slice(0, this.k * 4), color: this.c.slice(0, this.k * 4), count: this.k };
+  }
+}
+
+type P2 = readonly [number, number];
+/** Cuts an outline (seen from above, turning so that its top faces up) into triangles. */
+export function earsOf(outline: readonly P2[]): [P2, P2, P2][] {
+  const p = [...outline];
+  const out: [P2, P2, P2][] = [];
+  const cross = (a: P2, b: P2, c: P2) => (b[1] - a[1]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[1] - a[1]);
+  let guard = p.length * p.length + 8;
+  while (p.length > 3 && guard-- > 0) {
+    let cut = false;
+    for (let i = 0; i < p.length; i++) {
+      const a = p[(i + p.length - 1) % p.length]!;
+      const b = p[i]!;
+      const c = p[(i + 1) % p.length]!;
+      const w = cross(a, b, c);
+      if (w < 1e-9) {
+        if (Math.abs(w) > 1e-9) continue;
+        p.splice(i, 1);
+        cut = true;
+        break;
+      }
+      if (p.some((q) => q !== a && q !== b && q !== c && cross(a, b, q) >= 0 && cross(b, c, q) >= 0 && cross(c, a, q) >= 0)) continue;
+      out.push([a, b, c]);
+      p.splice(i, 1);
+      cut = true;
+      break;
+    }
+    if (!cut) break;
+  }
+  if (p.length === 3) out.push([p[0]!, p[1]!, p[2]!]);
+  return out;
+}

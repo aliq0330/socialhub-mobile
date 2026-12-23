@@ -364,6 +364,7 @@ export default {
   venueRow: {
   },
   worldDiscoverScreen: {
+    map: 'Harita',
     demoWorldOtherPeopleRooms: 'Demo dünyası: odalardaki diğer kişiler uygulamanın içinde çalışan senaryolu botlardır. Gerçek insanlarla tanışmak için gerçek bir hesapla giriş yapın.',
     venueCount_one: '{{count}} mekân',
     venueCount_other: '{{count}} mekân',

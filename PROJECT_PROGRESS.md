@@ -1598,7 +1598,6 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama (çalıştırıldı):** `tsc` temiz; `npm test` **2311/2311**; `i18n:check` 63/63; ESLint evde 0 hata (4 hata ENKAZ'ın kurulu olmayan kendi paketlerinden); `check-migrations` geçti (45); `local_homes.py` **60/60** (yerel Postgres 16, bütün migration'lar üstüne, geri alma dahil); web, iOS ve Android paketleri derlendi. Üretim web derlemesi masaüstü Chromium'da (yazılım çizimi, 390x844 ve 1100x760, koyu ve açık tema) demo modunda gezildi.
 - **Etiket:** `CODE_COMPLETE` + `WEB_TESTED` (demo) + `LOCAL_SQL_VERIFIED`. **Doğrulanmadı:** telefon (kare hızı, ısınma, bellek, dokunma), iki gerçek hesapla ziyaret, canlı veritabanı. **Yapılmadı:** misafirle birlikte inşa, hesap başına birden çok ev, ekran uzayı yansıması, KTX2/Draco (Expo Go desteklemiyor), sesli sohbet (uygulamada yalnız arayüzü var).
 - **Dikkat:** bir Expo güncellemesi en çok 1000 dosya taşır; bu dalda iOS 967, Android 970. Yeni küçük dosyalar paketlere (`tools/packs.mjs`) girmeli.
-
 ## 10dt. Yeni oyun listesi, 2. dalga: Gemideki Hain (2026-12-23, dal `claude/inspiring-heisenberg-tf28x0`, sahibin onayı: "hepsi yap ve merge et", "Devam et")
 - **Oyun (3D, 2–8 kişi, gerçek zamanlı):** 12 bölümlü uzay gemisi. Mürettebat sekiz çeşit küçük görevi yapar, bir ya da iki hain yalnız yakaladığını buza çevirir, havalandırmadan geçer, ışığı, kapıları, yer çekimini ve reaktörü bozar. Alarm ya da bulunan biri herkesi masaya toplar: hazır cümlelerle konuşma, oylama, kaçış kapsülüyle uğurlama. Donanlar hologram olarak görevlerine devam eder. Kan yok. Kendi adımız, tasarımımız ve kurallarımız.
 - **Hile yapılamaz:** telefona yalnız oyuncusunun görebildiği gider (mesafe, duvar, kapı, karanlık); hainin kim olduğu ve görünmeyenlerin yeri mesajda hiç yok.
@@ -1609,7 +1608,25 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama (çalıştırıldı):** `main` (Evim, ENKAZ) alındıktan sonra `tsc` temiz; `npm test` **2336/2336**; ESLint 0 hata; `i18n:check` 63/63; `check-migrations` geçti; yerel Postgres 16'da mağaza **100/100**, fırsatlar **42/42**, hakem: Gemideki Hain 59, Körebe 58, Vampir Köylü 54, ortak 44, hepsi hatasız; gerçek sunucu süreci ve gerçek WebSocket bağlantılarıyla 5 maç aynı anda (biri Gemideki Hain: 5 kişi + 3 bilgisayar) sonuna kadar oynandı; iOS paketi 851 dosya (sınır 1000). Masaüstü Chromium'da baştan sona maçlar, toplantı, oylama, karanlık, reaktör, havalandırma, kapsül, iki bitiş, mağaza ve deneme odası görüldü (320, 390 ve 1024 genişlik). Vampir Köylü denetimi, yalnız bilgisayar kazandığında yanlış alarm veriyordu; kazanan taraf artık açık rollerden hesaplanıyor.
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, dokunma hissi), gerçek insanlarla canlı maç, sesler kulakla dinlenmedi, NIGHTFALL'un paketlerden yüklenmesi iPhone'da denenmedi (Racing'le aynı yol).
 
+## 10du. Fikir önizlemesi: dünya haritası ve arazi (2026-12-22, dal `claude/trusting-bell-paysyo`, sahibin isteği: "bir harita olsa ve o haritadan herkes arazi alabilse ... kısa önizleme")
+- **Durum:** yalnız tuvalde tasarım önizlemesi. **Uygulama kodunda, veritabanında ve Supabase'de hiçbir şey değişmedi**; özellik `NOT_STARTED`, sahibin kararı bekleniyor.
+- **Önizleme:** https://claude.ai/artifact/HPeSxdq1DXsiPK1jNNwsRw (özel). 3B ada (Three.js): sürükle, iki parmakla yakınlaş; uzakta bölge adları, ortada 15 mekânın fotoğraflı iğneleri, yakında ev sahipleri ve arazi fiyatları; arazi al, ev tipi ve çatı rengi seç, evi kur, eve ya da mekâna gir (gerçek mekân fotoğrafı). İsimler, fiyatlar ve bakiye örnek veridir.
+- **Önizlemedeki varsayımlar (onaylanmadı):** kişi başına tek arazi; ödeme mevcut coin ile; arkadaş olmayanlar kapıyı çalar; ada dolunca yeni ada açılır.
+- **Denendi:** masaüstü Chromium'da telefon boyutunda (yazılım WebGL) bütün akış ve iki parmak hareketi. **Telefonda denenmedi**; gerçek cihaz hızı ölçülmedi.
+
+## 10dv. Dünya haritası, 1. adım: harita (2026-12-23, dal `claude/trusting-bell-paysyo`, sahibin onayı: "Önerilerinle yap ve merge et")
+- **Ne değişti:** Dünya sekmesi artık haritayla açılıyor (`src/features/map/`): 15 mekânın küçük 3B modelleri, 3 mahalle, uzakta görünen sıradaki ada; sürükle, iki parmakla yaklaş, mekâna dokun, kartından gir. Mekândaki gerçek kişi sayısı iğnede ve mekânın önünde küçük insanlar olarak görünür. Telefonun saatine göre gündüz, akşam ışığı ve gece (pencereler yanar). Eski mekân listesi sağ üstteki düğmede; 3B açılamazsa kendiliğinden liste gelir.
+- **Veritabanı değişmedi.** Mahallelerde "Araziler yakında" yazar; satın alma 2. adımda. Evler, bu arada ana dala giren "Evim" modülünün üstüne kurulacak (ayrı bir ev sistemi yok).
+- **Bulunan hata:** çizilen resmin en-boy oranı bozuktu, tabelalar binaların yanına düşüyordu; düzeltildi, artık bir test iki kamerayı karşılaştırıyor.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED` (demo). **Doğrulanmadı:** gerçek iPhone (hız, ısınma, bellek, dokunma), gerçek hesapla canlı kişi sayıları.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (yetmişinci kayıt)
+- **Görev:** Dünya haritası, 1. adım (bölüm 10dv).
+- **Önemli dosyalar:** `src/features/map/`, `docs/WORLD-MAP.md`, RULES.md P.
+- **Son durum:** bölüm 10dv; telefonda denenmedi. Sırada arazi ve ev (2. adım), kapı çalma ve yeni adalar (3. adım).
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (altmış dokuzuncu kayıt)
 - **Görev:** Gemideki Hain (bölüm 10dt).
 - **Önemli dosyalar:** `src/features/games/games/starship/`, `tools/games/starship/`, `assets/games/starship/`, `tools/packs.mjs`, `supabase/migrations/20270109000000_games_wave8.sql`, `docs/STARSHIP.md`.

@@ -1,1 +1,1 @@
-export { WorldDiscoverScreen as default } from '@/features';
+export { WorldTabScreen as default } from '@/features';
