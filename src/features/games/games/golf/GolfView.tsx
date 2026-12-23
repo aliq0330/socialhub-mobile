@@ -51,7 +51,8 @@ export function GolfView({ session, me, playing, offset, act, onLeave, connectio
 
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<GolfScene | null>(null);
-  const [live, setLive] = useState(false);
+  /** Which scene is shown: a number, so that a scene made anew (another quality, another board) always gets everything again. */
+  const [live, setLive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [power, setPower] = useState(0);
   const [moving, setMoving] = useState(0);
@@ -128,7 +129,7 @@ export function GolfView({ session, me, playing, offset, act, onLeave, connectio
   }, [key, live]);
 
   const mine = me ? v.lies[me] : undefined;
-  const canPutt = playing && live && v.phase === 'play' && !!mine && !mine.done && !busy && !waiting.current;
+  const canPutt = playing && live > 0 && v.phase === 'play' && !!mine && !mine.done && !busy && !waiting.current;
   useEffect(() => {
     const s = scene.current;
     if (!s || !live) return;
@@ -157,7 +158,7 @@ export function GolfView({ session, me, playing, offset, act, onLeave, connectio
 
   const on = useRef({ putt, audio, feel });
   on.current = { putt, audio, feel };
-  const shape = `${String(options.time)}|${String(options.wall)}|${String(options.preview)}|${String(options.trail)}|${String(options.aim)}|${String(options.ball ?? 'seat')}|${motion}|${options.quality === 'low'}`;
+  const shape = `${String(options.time)}|${String(options.wall)}|${String(options.preview)}|${String(options.trail)}|${String(options.aim)}|${String(options.ball ?? 'seat')}|${motion}`;
   const many = v.players.length;
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [time, wall, preview, trail, aim, ball] = shape.split('|') as [string, string, string, string, string, string];
@@ -209,7 +210,7 @@ export function GolfView({ session, me, playing, offset, act, onLeave, connectio
       <View style={styles.stage}>
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.golf.sceneLabel', { name: t(`arcade.golf.holes.${hole.id}`), par: hole.par })}
-          onReady={(s) => { scene.current = s as GolfScene; built.current = ''; setLive(false); requestAnimationFrame(() => setLive(true)); }}
+          onReady={(s) => { scene.current = s as GolfScene; built.current = ''; setLive((n) => n + 1); }}
         />
         <Pressable accessibilityRole="button" accessibilityLabel={t(`arcade.golf.look.${next}`)} style={styles.tool} onPress={() => { audio.play('tap'); setLook(next); }}><Icon name={look === 'top' ? 'grid' : 'eye'} size={21} color={colors.text} /></Pressable>
         {call ? (

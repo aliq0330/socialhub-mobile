@@ -51,7 +51,8 @@ export function MangalaView({ session, me, playing, offset, act, pending, onLeav
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<MangalaScene | null>(null);
   const pads = useRef({ top: 150, bottom: 150 });
-  const [live, setLive] = useState(false);
+  /** Which scene is shown: a number, so that a scene made anew (another quality, another board) always gets everything again. */
+  const [live, setLive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
   const [call, setCall] = useState<{ k: string; text: string } | null>(null);
@@ -135,7 +136,7 @@ export function MangalaView({ session, me, playing, offset, act, pending, onLeav
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the match ends
   }, [ended, live]);
 
-  const shape = `${String(options.room)}|${String(options.board)}|${String(options.stones)}|${String(options.table)}|${motion}|${options.quality === 'low'}`;
+  const shape = `${String(options.room)}|${String(options.board)}|${String(options.stones)}|${String(options.table)}|${motion}`;
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [room, board, stones, table] = shape.split('|') as [string, string, string, string];
     return buildMangala(renderer, quality, { room, board, stones, table, motion }, {
@@ -171,7 +172,7 @@ export function MangalaView({ session, me, playing, offset, act, pending, onLeav
       stage={(
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.mangala.boardLabel')}
-          onReady={(s) => { const c = s as MangalaScene; scene.current = c; c.pad(pads.current.top, pads.current.bottom); setLive(false); requestAnimationFrame(() => setLive(true)); }}
+          onReady={(s) => { const c = s as MangalaScene; scene.current = c; c.pad(pads.current.top, pads.current.bottom); setLive((n) => n + 1); }}
         />
       )}
       top={(

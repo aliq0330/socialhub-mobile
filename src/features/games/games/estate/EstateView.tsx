@@ -67,7 +67,8 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
 
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<EstateScene | null>(null);
-  const [live, setLive] = useState(false);
+  /** Which scene is shown: a number, so that a scene made anew (another quality, another board) always gets everything again. */
+  const [live, setLive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
   const [level, setLevel] = useState<number | null>(null);
@@ -146,7 +147,7 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
     stage.current?.wake();
   }, [live, busy, v, trying]);
 
-  const myTurn = playing && v.turn === me && !busy && !over && live;
+  const myTurn = playing && v.turn === me && !busy && !over && live > 0;
   const phase = myTurn ? v.phase : null;
   const here = v.at[v.turn]!;
   const cash = me ? v.cash[me]! : 0;
@@ -206,7 +207,7 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
 
   const seat = me ? Math.max(0, v.players.indexOf(me)) : 0;
   const count = v.players.length;
-  const shape = `${String(options.table)}|${String(options.board)}|${String(options.sea)}|${String(options.pawn)}|${String(options.dice ?? 'classic')}|${String(options.trail ?? 'dust')}|${motion}|${options.quality === 'low'}|${trying === 'trail'}`;
+  const shape = `${String(options.table)}|${String(options.board)}|${String(options.sea)}|${String(options.pawn)}|${String(options.dice ?? 'classic')}|${String(options.trail ?? 'dust')}|${motion}|${trying === 'trail'}`;
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [table, board, sea, pawn, dice, trail] = shape.split('|') as [string, string, string, string, string, string];
     return buildEstate(renderer, quality, { table, board, sea, pawn, dice, trail, motion: motion || trying === 'trail', seats: count, me: seat }, {
@@ -329,7 +330,7 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
       <View style={[styles.stage, { marginBottom: playing && !trying ? 136 + insets.bottom : 0 }]}>
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.estate.boardLabel')}
-          onReady={(s) => { scene.current = s as EstateScene; setLive(false); requestAnimationFrame(() => setLive(true)); }}
+          onReady={(s) => { scene.current = s as EstateScene; setLive((n) => n + 1); }}
         />
         {call ? (
           <View style={styles.over} pointerEvents="none" accessibilityLiveRegion="polite">

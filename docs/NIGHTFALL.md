@@ -173,7 +173,7 @@ events; the stage reads them every frame. Wire format and authority: `docs/NIGHT
 ## 5. Settings (persisted on the device, `nightfall:settings:v1`)
 
 Graphics: presets Ultra / High / Medium / Low / Very low and Custom (changing any value makes it Custom), a device-based suggestion
-(web with a large screen: High, other web: Medium, iPhone: Medium, Android: Low), resolution scale 50-100 %, shadows off/low/high, textures
+(web with a large screen: High, other web: Medium, phones by class: Very low / Low / Medium, `docs/GAME-PERFORMANCE.md`), resolution scale 30-100 %, shadows off/low/high, textures
 low/high, rain-smoke-particle amount, wet reflections, number of moving lights (0-8), view distance 50-160 m, anti-aliasing, FPS limit
 30/45/60/unlimited, brightness, finishing effects (bloom, grading, hit look; off on Low and Very low), automatic quality drop (three 2-second windows below 72 % of the target frame rate lower the preset by one step), FPS and
 ping display. Controls: look sensitivity, aiming sensitivity, invert Y, button layout (§4), button size, left-handed layout, hold-to-aim, gyroscope (§4).

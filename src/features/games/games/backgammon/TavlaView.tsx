@@ -57,7 +57,8 @@ export function TavlaView({ session, me, playing, offset, act, pending, onLeave,
 
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<TavlaScene | null>(null);
-  const [live, setLive] = useState(false);
+  /** Which scene is shown: a number, so that a scene made anew (another quality, another board) always gets everything again. */
+  const [live, setLive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState<{ seq: number; hops: Hop[] }>({ seq: -1, hops: [] });
   const [chosen, setChosen] = useState<number | null>(null);
@@ -104,7 +105,7 @@ export function TavlaView({ session, me, playing, offset, act, pending, onLeave,
   }, (e) => { if (e.kind === 'roll' && e.dice![0] === e.dice![1]) { audio.play('good', { volume: 0.7 }); if (e.by === me) feel('good'); } });
   const busy = now !== null || coming.length > 0;
 
-  const myTurn = playing && seated && v.turn === me && !busy && !over && live;
+  const myTurn = playing && seated && v.turn === me && !busy && !over && live > 0;
   const moving = myTurn && v.phase === 'move' && sent !== v.seq + 1;
   const hops = useMemo(() => (moving && draft.seq === v.seq ? draft.hops : []), [moving, draft, v.seq]);
   // My board with the hops I have made so far.
@@ -213,7 +214,7 @@ export function TavlaView({ session, me, playing, offset, act, pending, onLeave,
     return () => clearTimeout(id);
   }, [complete, options.autoEnd]);
 
-  const shape = `${String(options.table)}|${String(options.board)}|${String(options.men)}|${String(options.dice ?? 'classic')}|${motion}|${options.quality === 'low'}`;
+  const shape = `${String(options.table)}|${String(options.board)}|${String(options.men)}|${String(options.dice ?? 'classic')}|${motion}`;
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [table, board, men, dice] = shape.split('|') as [string, string, string, string];
     return buildTavla(renderer, quality, { table, board, men, dice, motion, mine: myInk as 0 | 1 }, {
@@ -258,7 +259,7 @@ export function TavlaView({ session, me, playing, offset, act, pending, onLeave,
       <View style={styles.stage}>
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.backgammon.boardLabel')}
-          onReady={(s) => { scene.current = s as TavlaScene; setLive(false); requestAnimationFrame(() => setLive(true)); }}
+          onReady={(s) => { scene.current = s as TavlaScene; setLive((n) => n + 1); }}
         />
         {call ? (
           <View style={styles.call} pointerEvents="none">
