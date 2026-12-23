@@ -46,7 +46,8 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | **3 yeni oyun, yeni liste 1. dalga (bölüm 10dq)** | Bowling (3D), Renk Fırtınası, Yasak Kelime; her biri mağaza, görev, ödül yoluyla; takım galibiyeti artık galibiyet sayılıyor | **MERGED** (PR [#169](https://github.com/aliq0330/socialhub-mobile/pull/169), `cf58148`; Deploy yeşil, iki migration uygulandı) — `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; gerçek insanlarla canlı maç yapılmadı. `docs/GAME-REFEREE.md` |
 | **Gemideki Hain, yeni liste 2. dalga (bölüm 10dt)** | Uzay gemisinde 2–8 kişilik 3D hain avı, mağaza, görev, ödül yolu | **MERGED** (2026-12-23, PR #173, `f4388cc`; Deploy ve Web işleri başarılı bitti) — `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; gerçek insanlarla canlı maç yapılmadı. `docs/STARSHIP.md` |
 | **Şehrin Sahibi, yeni liste 2. dalga (bölüm 10dx)** | 3D tahtada Türkiye turu: şehir al, simgesini dik, kira topla; 2–6 kişi, mağaza, görev, ödül yolu | **MERGED** (2026-12-23, PR #176, `a58701f`; Deploy ve Web işleri başarılı bitti, `20270111000000_games_wave9` Deploy kaydına göre uygulandı) — `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; gerçek insanlarla canlı maç yapılmadı. `docs/ESTATE.md` |
-| **Dama, Dörtle, Mangala, Domino, yeni liste 3. dalga (bölüm 10ee)** | Gerçek mekân ışığında, tam ekran 3D dört masa oyunu; bilgisayara karşı ya da arkadaşlarla, mağaza, görev, ödül yolu | **PR AÇIK** — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi; canlı Supabase'de iki gerçek kişiyle denenmedi.** Sırada King, 51, Blöf |
+| **Dama, Dörtle, Mangala, Domino, yeni liste 3. dalga (bölüm 10ee)** | Gerçek mekân ışığında, tam ekran 3D dört masa oyunu; bilgisayara karşı ya da arkadaşlarla, mağaza, görev, ödül yolu | **MERGED** (#181, `25d2d2b`; CI, Web ve Deploy yeşil) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi; canlı Supabase'de iki gerçek kişiyle denenmedi.** |
+| **King, 51, Blöf, yeni liste 3. dalga (bölüm 10ef)** | Gerçek mekân ışığında 3D kart masası: kartlar uçar, bükülür, gölgesiyle iner; bilgisayara karşı ya da arkadaşlarla, mağaza, görev, ödül yolu | **PR AÇIK** — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi; canlı Supabase'de birden çok gerçek kişiyle denenmedi** |
 | **ENKAZ, ilk adım (bölüm 10dr)** | Şehri yiyerek büyüyen dev canavara karşı 12 kişi; ayrı web oyunu (three.js WebGPU), tek gerçek oyuncu + 11 bilgisayar | **MERGED** (PR [#170](https://github.com/aliq0330/socialhub-mobile/pull/170), web'de yayında); uygulama girişi **REVIEW** (10dr eki) | `CODE_COMPLETE` + `WEB_TESTED`; telefonda denenmedi, çok oyunculu değil. `docs/ENKAZ.md` |
 | **NIGHTFALL: duruş, silah tutuşu, buton düzeni (bölüm 10dp)** | Dönen/bükülen gövde ve incelen bilek giderildi; tutuş yeniden ölçüldü; oyuncunun düzenlediği buton ekranı (yer, boyut, saydamlık, 3 kayıt, hazır düzenler) | **REVIEW** | `CODE_COMPLETE` + `WEB_TESTED`; telefonda denenmedi |
 | **NIGHTFALL: iki yeni harita (bölüm 10dm)** | Kızıl Pazar (çöl kasabası) ve Buzul Üssü (karlı üs): Poly Haven CC0 modelleri, önceden hesaplanmış ışık, menüde ve odada harita seçimi | **REVIEW** (2026-12-22, dal `claude/elegant-hamilton-6uj2vo`, PR açılmadı) — `CODE_COMPLETE` + `WEB_TESTED` | Yeni haritalar çevrimiçi sunucuda ancak birleştirmeden sonra açılır. **Telefonda denenmedi.** `docs/NIGHTFALL.md` §2 |
@@ -74,7 +75,7 @@ Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım 
 
 ## 4. Devam eden işler
 - **ENKAZ (2026-12-22, bölüm 10dr):** ilk adım web'de; sahibin telefonda bağlantıyı açıp bakması bekleniyor (köşedeki fps önemli). Sıradaki: gerçek oyuncular için sunucu, canavar olarak oynama, mağaza ve görevler.
-- **Yeni oyun listesi (2026-12-23, bölüm 10dq, 10dt, 10dx):** 1. dalga (Bowling, Renk Fırtınası, Yasak Kelime) ve 2. dalga (Gemideki Hain, Şehrin Sahibi) bitti. 3. dalganın 1. bölümü (Dama, Dörtle, Mangala, Domino) hazır (10ee); sırada King, 51, Blöf; kelime tahtası, 5 harfli kelime düellosu, "Ben kimim?", iki doğru bir yalan; dart, masa tenisi, penaltı, engelli parkur, bomba kimde, saklambaç; tek kişilik blok bulmaca, 2048, sudoku. Marka adı ve tasarımı kullanılmaz.
+- **Yeni oyun listesi (2026-12-23, bölüm 10dq, 10dt, 10dx):** 1. dalga (Bowling, Renk Fırtınası, Yasak Kelime) ve 2. dalga (Gemideki Hain, Şehrin Sahibi) bitti. 3. dalga (Dama, Dörtle, Mangala, Domino: 10ee; King, 51, Blöf: 10ef) bitti. Sırada bekleyen adaylar: kelime tahtası, 5 harfli kelime düellosu, "Ben kimim?", iki doğru bir yalan; dart, masa tenisi, penaltı, engelli parkur, bomba kimde, saklambaç; tek kişilik blok bulmaca, 2048, sudoku. Marka adı ve tasarımı kullanılmaz.
 - **Oyun mağazaları (2026-12-22, bölüm 10dl, 10do):** sahibin telefonda (Expo Go) bakması bekleniyor.
 - **Racing yenilemesi (2026-12-22, bölüm 10cv):** yeni araçlar, pistler, sesler ve kamera uygulamada; sahibin telefonda (Expo Go) bakması bekleniyor.
 - **13 yeni oyun (2026-12-22, bölüm 10cp, 10cq):** 1. dalga (3 oyun, PR #144 `MERGED`) 2. dalga (Satranç, Tavla, Pişti, Batak; PR #145 `MERGED`) 3. dalga (Vampir Köylü, Çiz ve Tahmin Et; bölüm 10cr, PR #146 `MERGED`) 4. dalga (Bilardo, Mini Golf, Basket Atışı; bölüm 10cs, PR #147 `MERGED`) ve 5. dalga (Hava Hokeyi, Kafa Topu; bölüm 10cw) bitti: 13 oyunun 13'ü yazıldı. Açık: hepsinin telefonda denenmesi.
@@ -1702,11 +1703,25 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone (hız, dokunuş, ses), canlı Supabase'de iki gerçek kişi; dama, mangala ve domino ekranda maç sonuna kadar oynanmadı (motorları sonuna kadar oynandı).
 - **Açık iş:** 2. bölüm: King, 51, Blöf (kural motorları yazıldı ve denendi; 3D kart masası, ekran, mağaza sırada).
 
+## 10ef. Üçüncü oyun dalgası, 2. bölüm: King, 51, Blöf (2026-12-23, dal `claude/inspiring-heisenberg-tf28x0`, sahibin isteği: "üçüncü dalgayı da yap ve merge et ancak premium his uyandirmali")
+- **Yapılan:** üç kart oyunu, her biri kendi motoruyla `game-referee` hakemine bağlı: King (altı ceza ve koz, eksik sandalyeye bilgisayar oturur, 2–4 kişi), 51 (iki deste, joker, per, işleme, 2–4 kişi), Blöf (2–6 kişi, son kartlara itiraz süresi). Bilgisayara karşı üç seviye. Belge: `docs/CARD-GAMES.md`.
+- **Ortak parça:** `kit/cards3d/`: bütün kartlar tek çizimle, elim dahil 3D; kart yüzleri ve sırtları uygulamanın kendi çizimlerinden (`tools/games/cards/`). Küçük ekranda ad levhaları küçülür.
+- **Mağaza:** 51 ürün + 9 zafer şovu, 18 yeni fotoğraf, görev, başarı ve ödül yolu; 3 müzik, 3 kapak, 3 yazı tipi (OFL). Migration `20270121000000_games_wave11.sql` + geri alma.
+- **Bulunan ve düzeltilen:** masadaki kartların üstüne düşen gölgeler; Dominodaki "Çuha" masanın ceviz görünmesi; 320 genişlikte üst üste binen adlar; King yazı tipinin Türkçe "i"yi noktasız göstermesi (Abril Fatface'e geçildi); `local_referee.mjs` Blöf'ün bekleme kuralını tanımıyordu.
+- **Test:** `npm test` 2585/2585, tsc temiz, lint `src tools app` 0 hata, `i18n:check` ve `check-migrations` geçti. Yerel Postgres 16: `local_game_stores.py` 152/152, `local_store_offers.py` 45/45, hakemle baştan sona maçlar: king 44, rummy51 44, bluff 53, hepsi geçti. Web'de telefon boyutunda üçü oynandı (51 ve Blöf sonuca kadar), 320/375/390/1024 genişlik ve İngilizce görüldü.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone (hız, dokunuş, ses), canlı Supabase'de birden çok gerçek kişi; King ekranda maç sonuna kadar oynanmadı (motoru ve hakemi oynadı).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (yetmiş yedinci kayıt)
+- **Görev:** King, 51, Blöf (bölüm 10ef). Dama, Dörtle, Mangala, Domino PR #181 ile birleştirildi ve yayımlandı.
+- **Önemli dosyalar:** `src/features/games/games/{king,rummy51,bluff}/`, `src/features/games/kit/cards3d/`, `supabase/migrations/20270121000000_games_wave11.sql`, `docs/CARD-GAMES.md`.
+- **Son durum:** bölüm 10ef; telefonda ve canlı hesaplarla denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (yetmiş altıncı kayıt)
 - **Görev:** Dama, Dörtle, Mangala, Domino (bölüm 10ee).
 - **Önemli dosyalar:** `src/features/games/games/{checkers,fourup,mangala,domino}/`, `src/features/games/kit/HudStage.tsx`, `supabase/migrations/20270120000000_games_wave10.sql`, `docs/BOARD-GAMES.md`.
-- **Son durum:** bölüm 10ee; telefonda ve canlı hesaplarla denenmedi. Sırada King, 51, Blöf.
+- **Son durum:** bölüm 10ee; telefonda ve canlı hesaplarla denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (yetmiş beşinci kayıt)

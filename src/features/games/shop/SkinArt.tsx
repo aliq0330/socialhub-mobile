@@ -77,7 +77,7 @@ export const SkinArt = memo(function SkinArt({ gameId, slot, value, rarity, widt
   const at = photos?.values.indexOf(value) ?? -1;
   if (photos && at >= 0) return <Photo of={photos} at={at} width={width} height={height} />;
   const box = { width, height, alignItems: 'center' as const, justifyContent: 'center' as const, overflow: 'hidden' as const };
-  if (slot === 'back' && (gameId === 'pisti' || gameId === 'batak')) {
+  if (slot === 'back' && ['pisti', 'batak', 'king', 'rummy51', 'bluff'].includes(gameId)) {
     const w = width * 0.36;
     return <View style={box}><View style={{ position: 'absolute', transform: [{ translateX: -width * 0.15 }, { rotate: '-10deg' }] }}><CardBack width={w} back={value} /></View><View style={{ position: 'absolute', transform: [{ translateX: width * 0.15 }, { translateY: 3 }, { rotate: '9deg' }] }}><CardBack width={w} back={value} /></View></View>;
   }
