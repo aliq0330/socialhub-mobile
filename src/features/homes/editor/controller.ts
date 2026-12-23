@@ -16,6 +16,8 @@ const ROOM_ITEMS: readonly HitKind[] = ['item', 'opening', 'stair', 'wall', 'are
 const WHITE = '#ffffff';
 /** Metres a finger must travel before a thing follows it (a tap is no move). */
 const SLACK = 6;
+/** ms after the last step of a slider until it counts as let go. */
+const REST = 220;
 
 type Drag =
   | { t: 'view' }
@@ -50,6 +52,10 @@ export class EditorController {
   private lastDoc: HomeDoc | null = null;
   private lastPlans: Plan[] = [];
   private guides: Line[] = [];
+  /** The document as the finger holds it: seen by the picture at once, handed on (saved, one step of undo) when it is let go. */
+  private held: { doc: HomeDoc; tag: string | null } | null = null;
+  /** Until then a slider or a stepper counts as being moved. */
+  private busyUntil = 0;
 
   constructor(port: DocPort) {
     this.port = port;
@@ -68,7 +74,11 @@ export class EditorController {
     for (const l of [...this.listeners]) l();
   }
   get doc(): HomeDoc {
-    return this.port.doc!;
+    return this.held?.doc ?? this.port.doc!;
+  }
+  /** Something is being changed right now: long work (the light) waits. */
+  isLive(now: number): boolean {
+    return !!this.held || now < this.busyUntil;
   }
   get plans(): Plan[] {
     const d = this.doc;
@@ -81,8 +91,21 @@ export class EditorController {
   }
   private change(doc: HomeDoc, tag: string | null = null): void {
     if (doc === this.doc) return;
-    this.port.change(doc, tag);
+    const d = this.drag;
+    if (d && d.t !== 'view' && d.t !== 'draw') this.held = { doc, tag };
+    else {
+      this.port.change(doc, tag);
+      if (tag) this.busyUntil = performance.now() + REST;
+    }
     this.redraw();
+  }
+
+  /** What the finger held becomes the document. */
+  letGo(): void {
+    const h = this.held;
+    this.held = null;
+    if (h) this.port.change(h.doc, h.tag);
+    this.port.settle();
   }
 
   // ---- views -----------------------------------------------------------------------------------------------------------
@@ -300,13 +323,13 @@ export class EditorController {
     this.startAt = null;
     this.guides = [];
     if (g?.t === 'draw' && moved) this.finishDraw(g.a, g.b);
-    else if (g && g.t !== 'view') this.port.settle();
+    else if (g && g.t !== 'view') this.letGo();
     this.redraw();
   }
 
   /** The gesture became something else (a second finger): what it changed so far stays, nothing is drawn. */
   cancel(): void {
-    if (this.drag && this.drag.t !== 'view' && this.drag.t !== 'draw') this.port.settle();
+    if (this.drag && this.drag.t !== 'view' && this.drag.t !== 'draw') this.letGo();
     this.drag = null;
     this.guides = [];
     this.redraw();
@@ -559,6 +582,8 @@ export class EditorController {
 
   /** The document was changed by somebody else (undo, another version): what no longer exists is let go of. */
   refresh(): void {
+    this.held = null;
+    this.drag = null;
     const s = this.state;
     const d = this.doc;
     const ids = s.choice.ids.filter((id) => edit.findPart(d, id));

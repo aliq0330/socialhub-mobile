@@ -41,6 +41,8 @@ export function createSurfaceBook(assets: HomeAssets, colorSize: number, detailS
   let pages = 0;
   let color = book(4, 1);
   let detail = book(4, 1);
+  /** Without bumps (`detailSize` 0) their pictures are neither loaded nor kept. */
+  const bumps = detailSize > 0;
   let alive = true;
   let loading = 0;
   const at = new Map<string, number>();
@@ -62,7 +64,7 @@ export function createSurfaceBook(assets: HomeAssets, colorSize: number, detailS
     while (loading < 4 && wanted.length) {
       const name = wanted.shift()!;
       loading++;
-      Promise.all([assets.picture('homes', `surfaces/${name}_c.jpg`, true, true), assets.picture('homes', `surfaces/${name}_n.jpg`, true, true).catch(() => null)])
+      Promise.all([assets.picture('homes', `surfaces/${name}_c.jpg`, true, true), !bumps ? null : assets.picture('homes', `surfaces/${name}_n.jpg`, true, true).catch(() => null)])
         .then(([c, d]) => {
           if (!c || !alive) {
             c?.dispose();
@@ -109,9 +111,9 @@ export function createSurfaceBook(assets: HomeAssets, colorSize: number, detailS
         // a thicker book: what is still in use is loaded again
         pages = STEPS.find((n) => n >= now.size) ?? now.size;
         color.dispose();
-        detail.dispose();
+        if (bumps) detail.dispose();
         color = book(pages > LARGE_PAGES ? Math.min(512, colorSize) : colorSize, pages);
-        detail = book(detailSize, pages);
+        if (bumps) detail = book(detailSize, pages);
         for (const n of at.keys()) asked.delete(n);
         at.clear();
         onChange();
@@ -145,8 +147,10 @@ export function createSurfaceBook(assets: HomeAssets, colorSize: number, detailS
       r.autoClear = false;
       draw(r, next.color, color, page);
       mip(r, color);
-      draw(r, next.detail, detail, page);
-      mip(r, detail);
+      if (bumps) {
+        draw(r, next.detail, detail, page);
+        mip(r, detail);
+      }
       r.setRenderTarget(was);
       r.autoClear = auto;
       next.color.dispose();

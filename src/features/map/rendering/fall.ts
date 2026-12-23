@@ -2,6 +2,8 @@ import * as THREE from 'three';
 
 import type { MapCamera } from '../engine/camera.ts';
 import { dice, smooth } from '../engine/terrain.ts';
+import { PACK } from './noise.ts';
+import type { Defines } from './paint.ts';
 
 /** Rain and snow around what is looked at: a box of drops that falls through itself for ever, moved by the graphics chip alone. */
 export class Fall {
@@ -11,7 +13,7 @@ export class Fall {
   force = 0;
   private kind: 'rain' | 'snow' = 'rain';
 
-  constructor(time: { value: number }, many: number) {
+  constructor(time: { value: number }, many: number, defines: Defines = {}) {
     const r = dice(41);
     const [drops, ends, flakes] = [[], [], []] as [number[], number[], number[]];
     for (let i = 0; i < many; i++) {
@@ -24,7 +26,7 @@ export class Fall {
     // every drop keeps its place in the world while the camera moves: it is only wrapped to the box around it
     const place = (fall: string) => `vec3 q = position + vec3(0.0, -uTime * ${fall}, 0.0); vec3 o = (uAt - uBox * 0.5) / uBox; q = o + fract(q - o);`;
     const head = 'uniform float uTime; uniform vec3 uAt; uniform vec3 uBox; uniform float uScale;';
-    const make = (vertexShader: string, fragmentShader: string) => new THREE.ShaderMaterial({ uniforms: shared(), transparent: true, depthWrite: false, vertexShader, fragmentShader });
+    const make = (vertexShader: string, fragmentShader: string) => new THREE.ShaderMaterial({ defines: { ...defines }, uniforms: shared(), transparent: true, depthWrite: false, vertexShader, fragmentShader });
     const lines = new THREE.BufferGeometry();
     lines.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(drops), 3));
     lines.setAttribute('end', new THREE.BufferAttribute(Float32Array.from(ends), 1));
@@ -32,7 +34,7 @@ export class Fall {
       lines,
       make(
         `${head} attribute float end; varying float vA; void main(){ ${place('1.5')} vec3 p = q * uBox; p += vec3(0.05, 1.0, 0.02) * end * uBox.y * 0.055; vA = 1.0 - end; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-        'uniform float uForce; uniform float uLight; varying float vA; void main(){ gl_FragColor = vec4(vec3(0.78, 0.88, 1.0) * uLight, (0.1 + 0.42 * vA) * uForce); }',
+        `uniform float uForce; uniform float uLight; varying float vA; void main(){ gl_FragColor = vec4(vec3(0.78, 0.88, 1.0) * uLight, (0.1 + 0.42 * vA) * uForce);\n${PACK}\n}`,
       ),
     );
     const dots = new THREE.BufferGeometry();
@@ -41,7 +43,7 @@ export class Fall {
       dots,
       make(
         `${head} void main(){ ${place('0.085')} vec3 p = q * uBox; p.x += sin(uTime * 0.7 + position.x * 40.0) * uBox.x * 0.012; p.z += cos(uTime * 0.6 + position.z * 40.0) * uBox.x * 0.012; vec4 e = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * e; gl_PointSize = clamp(uScale * uBox.y * (0.004 + 0.004 * position.y) / -e.z, 1.5, 11.0); }`,
-        'uniform float uForce; uniform float uLight; void main(){ float r = length(gl_PointCoord * 2.0 - 1.0); gl_FragColor = vec4(vec3(uLight), (1.0 - smoothstep(0.35, 1.0, r)) * 0.9 * uForce); }',
+        `uniform float uForce; uniform float uLight; void main(){ float r = length(gl_PointCoord * 2.0 - 1.0); gl_FragColor = vec4(vec3(uLight), (1.0 - smoothstep(0.35, 1.0, r)) * 0.9 * uForce);\n${PACK}\n}`,
       ),
     );
     for (const m of [this.rain, this.snow]) {

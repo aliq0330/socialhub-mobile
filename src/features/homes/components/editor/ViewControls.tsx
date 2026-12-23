@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 
 import { useT } from '@/core/i18n';
 import { Segmented, Sheet, Text, Toggle } from '@/shared/components';
@@ -9,7 +9,7 @@ import { useLengths } from './lengths';
 import { GlassBar, GlassButton, Line } from './ui';
 
 /** Which storey, from above or around, and how the view helps. */
-export function ViewControls({ hands, state, levels }: { hands: EditorController; state: EditorState; levels: number }) {
+function ViewControlsBase({ hands, state, levels }: { hands: EditorController; state: EditorState; levels: number }) {
   const t = useT();
   const len = useLengths();
   const [open, setOpen] = useState(false);
@@ -50,3 +50,4 @@ export function ViewControls({ hands, state, levels }: { hands: EditorController
     </>
   );
 }
+export const ViewControls = memo(ViewControlsBase);

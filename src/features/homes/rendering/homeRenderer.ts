@@ -3,17 +3,20 @@ import * as THREE from 'three';
 import { isOn, PIECES } from '../engine/catalog.ts';
 import { elevation, type HomeDoc, type Id } from '../engine/types.ts';
 import { outsideFloor } from '../engine/ground.ts';
-import { roomAt, type Plan } from '../engine/plan.ts';
+import { plansOf, roomAt, type Plan } from '../engine/plan.ts';
 import { daylight, type Daylight } from '../engine/sun.ts';
 import { wallNear } from '../engine/snap.ts';
-import { buildHome, type Building, type ChunkKind } from '../geometry/building.ts';
+import { showingAll } from '../../../core/gl/warm.ts';
+import { BuildMemory, buildSteps, type Building, type Chunk, type ChunkKind } from '../geometry/building.ts';
+import { Job, type Steps } from '../geometry/steps.ts';
 
 import type { HomeAssets } from './assets.ts';
 import { FinishTable, surfaceOf } from './finishTable.ts';
 import { ItemField, type Placed } from './items.ts';
+import { HOME_LEVELS, type HomeLevel } from './levels.ts';
 import { createLightField, type LightField } from './light/gi.ts';
-import { lampsOf, layProbes, ROOM_TEXELS, roomTable, type Probes } from './light/probes.ts';
-import { PANE, SHELL, voxelAt, voxelize, type Voxels } from './light/voxels.ts';
+import { lampsOf, probeSteps, ROOM_TEXELS, roomTable, type Probes } from './light/probes.ts';
+import { PANE, SHELL, voxelAt, voxelSteps, type Voxels } from './light/voxels.ts';
 import { createMaterials, homeUniforms, type HomeMaterials, type HomeQuality, type HomeUniforms } from './materials.ts';
 import { createPost, type Post } from './post.ts';
 import { createSurroundings } from './sky.ts';
@@ -34,16 +37,36 @@ export interface FrameInfo {
   height: number;
   /** People or anything else outside the house moved: no adding up of still pictures. */
   moving: boolean;
+  /** Share (0..1) of each side of the picture that is really drawn, stretched to the whole: how a slow phone keeps up while something moves. */
+  share?: number;
+  /** The phone is out of breath: leave out what is missed least. */
+  spare?: boolean;
+  /** ms for long work (walls built anew, light laid out) in this picture; more behind a loading screen. */
+  work?: number;
+  /** Nothing is seen yet: no picture is drawn, everything goes into getting ready. */
+  hidden?: boolean;
   to?: THREE.WebGLRenderTarget | null;
 }
+/** Long work in one picture, ms. */
+const WORK_MS = 5;
+/** Rounds of light and pages of surfaces per call while nothing is seen. */
+const HIDDEN_ROUNDS = 3;
 
 const LOW_WALL = 0.28;
 const PLAIN: HomeView = { level: null, walls: 'up' };
-const TUNE = {
-  low: { shadow: 1024, color: 512, detail: 256, rays: 4, steps: 64, rounds: 70, fine: 0.9, reach: 5, still: 6 },
-  medium: { shadow: 2048, color: 512, detail: 512, rays: 5, steps: 80, rounds: 110, fine: 0.65, reach: 9, still: 12 },
-  high: { shadow: 3072, color: 1024, detail: 512, rays: 8, steps: 96, rounds: 150, fine: 0.55, reach: 14, still: 16 },
-} as const;
+/** One mesh of the building on the graphics chip. */
+interface Shown {
+  chunk: Chunk;
+  kind: ChunkKind;
+  level: number;
+  mesh: THREE.Mesh;
+  /** The lines of the finishes it uses. */
+  rows: number[];
+  /** Whole, or in two parts: what stands, and the walls that may be cut down. */
+  solid: THREE.Material;
+  cut: THREE.Material[] | null;
+}
+const veiled = (k: ChunkKind) => k === 'glass' || k === 'water';
 
 /** Draws a home. One per graphics context; the document may change at any time, only what differs is built again. */
 export class HomeRenderer {
@@ -55,23 +78,34 @@ export class HomeRenderer {
   readonly field: ItemField;
   daylight: Daylight;
   building: Building | null = null;
-  private readonly tune: (typeof TUNE)[HomeQuality];
+  readonly level: HomeLevel;
   private readonly table = new FinishTable();
   private readonly book: SurfaceBook;
   private readonly materials: HomeMaterials;
   private readonly gi: LightField;
-  private readonly post: Post | null;
+  private readonly post: Post;
   private readonly around: ReturnType<typeof createSurroundings>;
   private readonly house = new THREE.Group();
   private readonly shadowScene = new THREE.Scene();
   private readonly shadowCamera = new THREE.OrthographicCamera();
   private readonly shadowTarget: THREE.WebGLRenderTarget;
   private doc: HomeDoc | null = null;
+  private planList: Plan[] = [];
+  /** The document is being changed by a finger right now: only what the eye follows is brought up to date. */
+  private live = false;
+  private readonly memory = new BuildMemory();
+  private readonly making = new Job();
+  private readonly lighting = new Job();
+  private spots = new Map<Id, { plan: Plan; at: Placed }>();
+  /** What of the furniture stands in the way of light, as it is laid out now. */
+  private lightOld = false;
+  private lampKey = '';
+  private tableRows = 1;
   private view: HomeView = PLAIN;
-  private chunks: { kind: ChunkKind; level: number; mesh: THREE.Mesh }[] = [];
+  private chunks: Shown[] = [];
+  private leafIds: Id[] = [];
   private rows: { at: number; n: number } | null = null;
   private cuts = new Float32Array(4);
-  private cutTarget = new Float32Array(1);
   private cutTexture: THREE.DataTexture;
   private leafTexture: THREE.DataTexture;
   private leafOpen = new Map<Id, number>();
@@ -81,9 +115,15 @@ export class HomeRenderer {
   private roomsTexture: THREE.DataTexture | null = null;
   private probes: Probes | null = null;
   private voxels: Voxels | null = null;
-  private lightKey = '';
-  private houseKey = '';
+  private houseDeps: readonly unknown[] = [];
   private shadowOld = true;
+  private shadowAt = -1e9;
+  /** Pictures since the last part of a round of light, and rounds since the last picture that showed them. */
+  private pause = 0;
+  private rounds = 0;
+  private touchedAt = 0;
+  private drawnAt = 0;
+  private partOf = 1;
   private still = 0;
   private w = 1;
   private h = 1;
@@ -102,18 +142,18 @@ export class HomeRenderer {
     width: number,
     height: number,
   ) {
-    this.tune = TUNE[quality];
+    this.level = HOME_LEVELS[quality];
     const u = this.uniforms;
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the last pass does its own conversion
     this.w = width;
     this.h = height;
     this.post = createPost(renderer, width, height, quality);
-    this.gi = createLightField(renderer, { uSunDir: u.uSunDir, uSunColor: u.uSunColor, uZenith: u.uZenith, uHorizon: u.uHorizon, uGround: u.uGround, uGlow: u.uGlow, tRooms: u.tRooms }, this.tune);
+    this.gi = createLightField(renderer, { uSunDir: u.uSunDir, uSunColor: u.uSunColor, uZenith: u.uZenith, uHorizon: u.uHorizon, uGround: u.uGround, uGlow: u.uGlow, tRooms: u.tRooms }, this.level);
     u.uGiSize.value = this.gi.size;
     this.materials = createMaterials(u, quality, this.gi.eight);
     const wake = () => this.touch();
-    this.book = createSurfaceBook(assets, this.tune.color, this.tune.detail, quality === 'low' ? 1 : quality === 'medium' ? 4 : 8, wake);
+    this.book = createSurfaceBook(assets, this.level.color, this.level.detail, this.level.slant, wake);
     u.tMat.value = this.table.texture;
     this.field = new ItemField(assets, this.materials, this.table, this.book, () => {
       this.shadowOld = true;
@@ -123,10 +163,11 @@ export class HomeRenderer {
     this.leafTexture = this.floats(new Float32Array(8), 2, 1);
     u.tCuts.value = this.cutTexture;
     u.tLeaves.value = this.leafTexture;
-    this.shadowTarget = new THREE.WebGLRenderTarget(this.tune.shadow, this.tune.shadow, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: true });
+    this.shadowTarget = new THREE.WebGLRenderTarget(this.level.shadow, this.level.shadow, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, depthBuffer: true });
     u.tShadow.value = this.shadowTarget.texture;
-    this.around = createSurroundings(u);
+    this.around = createSurroundings(u, quality);
     this.scene.add(this.around.group, this.house, this.field.group, this.guests);
+    this.house.matrixWorldAutoUpdate = this.field.group.matrixWorldAutoUpdate = false; // nothing in them has a place of its own
     this.scene.matrixWorldAutoUpdate = true;
     this.daylight = daylight({ hour: 14, sky: 'clear', north: 0 });
   }
@@ -146,14 +187,28 @@ export class HomeRenderer {
 
   // ---- what is shown --------------------------------------------------------------------------------------------------
 
-  setDoc(doc: HomeDoc, plans?: Plan[]): void {
+  /**
+   * `live`: a finger is changing the home right now. Pieces and walls follow at once, the light, which is long work, comes when it is let go. Give the same
+   * document with `live` false at the end.
+   */
+  setDoc(doc: HomeDoc, plans?: Plan[], live = false): void {
+    if (live !== this.live) {
+      this.live = live;
+      this.touch();
+    }
     const old = this.doc;
     if (doc === old) return;
     this.doc = doc;
     const shape = !old || old.walls !== doc.walls || old.openings !== doc.openings || old.rooms !== doc.rooms || old.areas !== doc.areas || old.stairs !== doc.stairs || old.roofs !== doc.roofs || old.levels !== doc.levels || old.shell !== doc.shell || old.plot !== doc.plot || old.base !== doc.base;
-    if (shape || !this.building) this.build(doc, plans);
-    if (shape || old?.items !== doc.items) this.place();
-    this.relight();
+    if (shape) {
+      this.planList = plans ?? plansOf(doc);
+      this.making.order(() => this.build());
+    }
+    if (shape || old?.items !== doc.items) {
+      this.place();
+      this.lamps();
+    }
+    this.lightOld = true;
     this.touch();
   }
 
@@ -185,7 +240,7 @@ export class HomeRenderer {
   }
 
   get plans(): readonly Plan[] {
-    return this.building?.plans ?? [];
+    return this.planList;
   }
 
   setView(v: HomeView): void {
@@ -200,12 +255,13 @@ export class HomeRenderer {
   setOpen(ids: ReadonlySet<Id>): void {
     if (ids.size === this.opened.size && [...ids].every((i) => this.opened.has(i))) return;
     this.opened = new Set(ids);
-    this.relight();
+    this.lightOld = true;
     this.touch();
   }
 
   /** Marks pieces: 1 = selected, 2 = just placed. */
   setMarks(m: ReadonlyMap<Id, number>): void {
+    if (m.size === this.marks.size && [...m].every(([k, v]) => this.marks.get(k) === v)) return;
     this.marks = new Map(m);
     this.place();
     this.touch();
@@ -218,58 +274,97 @@ export class HomeRenderer {
     this.touch();
   }
 
-  private build(doc: HomeDoc, plans?: Plan[]): void {
-    const b = plans ? buildHome(doc, plans) : buildHome(doc);
-    this.building = b;
-    for (const c of this.chunks) {
-      this.house.remove(c.mesh);
-      c.mesh.geometry.dispose();
-    }
+  /** Builds what differs in steps and then puts all of it in place at once. */
+  private *build(): Steps<void> {
+    const doc = this.doc!;
+    const b = yield* buildSteps(doc, this.planList, this.memory);
     // the finishes of the building get lines of their own in the table; the meshes count from zero
-    const n = Math.max(16, Math.ceil(b.finishes.length / 16) * 16);
+    const n = Math.max(32, Math.ceil(b.finishes.length / 32) * 32);
     if (!this.rows || this.rows.n < n) {
       if (this.rows) this.table.release(this.rows.at, this.rows.n);
       const got = this.table.take(n);
       this.rows = { at: got.at, n };
+      this.uniforms.uRows.value = got.at;
       if (got.grown) this.uniforms.tMat.value = this.table.texture;
     }
-    this.book.want('building', b.finishes.map(surfaceOf).filter((s): s is string => !!s));
+    const had = new Map(this.chunks.map((c) => [c.chunk, c]));
+    const next: Shown[] = [];
+    for (const c of b.chunks) {
+      const same = had.get(c);
+      if (!same) yield;
+      next.push(same ?? this.chunk(c));
+      had.delete(c);
+    }
+    this.building = b;
+    this.chunks = next;
+    for (const c of had.values()) {
+      this.house.remove(c.mesh);
+      c.mesh.geometry.dispose();
+    }
+    for (const c of next) if (!c.mesh.parent) this.house.add(c.mesh);
+    this.leafIds = [...new Set(b.leaves.map((l) => l.opening))];
+    const used = new Set(next.flatMap((c) => c.rows));
+    this.book.want('building', b.finishes.flatMap((f, i) => (used.has(i) ? (surfaceOf(f) ?? []) : [])));
     this.writeBuilding();
-    this.chunks = b.chunks.map((c) => {
-      const g = new THREE.BufferGeometry();
-      const m = c.mesh;
-      if (this.rows!.at) for (let i = 0; i < m.part.length; i += 4) m.part[i] = m.part[i]! + this.rows!.at;
-      g.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
-      g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 4, true));
-      g.setAttribute('uv', new THREE.BufferAttribute(m.uv, 2));
-      g.setAttribute('aPart', new THREE.BufferAttribute(m.part, 4));
-      g.setIndex(new THREE.BufferAttribute(m.position.length / 3 < 65536 ? Uint16Array.from(m.index) : m.index, 1));
-      g.computeBoundingSphere();
-      if (g.boundingSphere) g.boundingSphere.radius += 1.5; // open doors
-      const veil = c.kind === 'glass' || c.kind === 'water';
-      const mesh = new THREE.Mesh(g, veil ? this.materials.buildingVeil : this.materials.building);
-      mesh.matrixAutoUpdate = false;
-      mesh.renderOrder = c.kind === 'water' ? 4 : veil ? 5 : 0;
-      this.house.add(mesh);
-      return { kind: c.kind, level: c.level, mesh };
-    });
     const cuts = b.cuts.length + 1;
     const lines = Math.ceil(cuts / 256);
-    const before = this.cuts;
-    this.cuts = new Float32Array(256 * lines * 4).fill(1e4);
-    this.cuts.set(before.subarray(0, Math.min(before.length, this.cuts.length)));
-    this.cutTarget = new Float32Array(cuts).fill(1e4);
-    this.cutTexture.dispose();
-    this.cutTexture = this.floats(this.cuts, 256, lines);
-    this.uniforms.tCuts.value = this.cutTexture;
-    this.leafTexture.dispose();
-    this.leafTexture = this.floats(new Float32Array(Math.max(1, b.leaves.length) * 8), 2, Math.max(1, b.leaves.length));
-    this.uniforms.tLeaves.value = this.leafTexture;
+    if (this.cuts.length !== 256 * lines * 4) {
+      const before = this.cuts;
+      this.cuts = new Float32Array(256 * lines * 4).fill(1e4);
+      this.cuts.set(before.subarray(0, Math.min(before.length, this.cuts.length)));
+      this.cutTexture.dispose();
+      this.cutTexture = this.floats(this.cuts, 256, lines);
+      this.uniforms.tCuts.value = this.cutTexture;
+    }
+    if (this.leafTexture.image.height !== Math.max(1, b.leaves.length)) {
+      this.leafTexture.dispose();
+      this.leafTexture = this.floats(new Float32Array(Math.max(1, b.leaves.length) * 8), 2, Math.max(1, b.leaves.length));
+      this.uniforms.tLeaves.value = this.leafTexture;
+    }
     this.writeLeaves();
     this.around.plot(doc.plot.w, doc.plot.d);
     this.showChunks();
     this.aim();
-    this.houseKey = '';
+    this.place();
+    this.lamps();
+    this.touch();
+  }
+
+  /** Sends one mesh of the building to the graphics chip: first what always stands, then the triangles of walls that may be cut down. */
+  private chunk(c: Chunk): Shown {
+    const m = c.mesh;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(m.position, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(m.normal, 4, true));
+    g.setAttribute('uv', new THREE.BufferAttribute(m.uv, 2));
+    g.setAttribute('aPart', new THREE.BufferAttribute(m.part, 4));
+    const n = m.index.length;
+    const index = m.position.length / 3 < 65536 ? new Uint16Array(n) : new Uint32Array(n);
+    let front = 0;
+    let back = n;
+    for (let i = 0; i < n; i += 3) {
+      const at = m.part[m.index[i]! * 4 + 2]! > 0 ? (back -= 3) : (front += 3) - 3;
+      index[at] = m.index[i]!;
+      index[at + 1] = m.index[i + 1]!;
+      index[at + 2] = m.index[i + 2]!;
+    }
+    g.setIndex(new THREE.BufferAttribute(index, 1));
+    g.addGroup(0, front, 0);
+    g.addGroup(front, n - front, 1);
+    g.computeBoundingSphere();
+    if (g.boundingSphere) g.boundingSphere.radius += 1.5; // open doors
+    const veil = veiled(c.kind);
+    const solid = veil ? this.materials.buildingVeil : this.materials.building;
+    const mesh = new THREE.Mesh<THREE.BufferGeometry, THREE.Material | THREE.Material[]>(g, solid);
+    mesh.matrixAutoUpdate = false;
+    mesh.renderOrder = c.kind === 'water' ? 4 : veil ? 5 : 0;
+    const rows: number[] = [];
+    for (let i = 0, last = -1; i < m.part.length; i += 4) {
+      const r = m.part[i]!;
+      if (r !== last && !rows.includes(r)) rows.push(r);
+      last = r;
+    }
+    return { chunk: c, kind: c.kind, level: c.level, mesh, rows, solid, cut: veil || front === n ? null : [this.materials.building, this.materials.buildingCut] };
   }
 
   private writeBuilding(): void {
@@ -297,54 +392,116 @@ export class HomeRenderer {
     }
   }
 
+  /** Where every piece stands: worked out again only for those that changed, or when the walls did. */
   private place(): void {
     const doc = this.doc!;
-    const b = this.building!;
-    const cutOf = new Map(b.cuts.map((c, i) => [c.id, i + 1]));
+    const cutOf = new Map(this.building?.cuts.map((c, i) => [c.id, i + 1]));
     const top = this.view.level;
-    this.field.set(doc.items.map((item): Placed => {
-      const plan = b.plans[item.l]!;
+    const next = new Map<Id, { plan: Plan; at: Placed }>();
+    const list = doc.items.map((item): Placed => {
+      const plan = this.planList[item.l]!;
       const piece = PIECES[item.k]!;
-      const r = roomAt(plan, item.x, item.z);
-      let cut = 0;
-      if (piece.place === 'wall') {
-        const w = wallNear(plan, item.x, item.z, 0.6);
-        if (w) cut = cutOf.get(w.side.wall.id) ?? 0;
+      const was = this.spots.get(item.id);
+      const hidden = this.hiddenItems.has(item.id) || (top !== null && (item.l > top || (piece.place === 'ceiling' && item.l === top && this.view.walls !== 'up')));
+      const mark = this.marks.get(item.id) ?? 0;
+      let at: Placed;
+      if (was && was.plan === plan && was.at.item === item && this.spotsOf === this.building) at = was.at.hidden === hidden && was.at.mark === mark ? was.at : { ...was.at, hidden, mark };
+      else {
+        const r = roomAt(plan, item.x, item.z);
+        let cut = 0;
+        let no = r?.no ?? 0;
+        if (piece.place === 'wall') {
+          const w = wallNear(plan, item.x, item.z, 0.6);
+          if (w) cut = cutOf.get(w.side.wall.id) ?? 0;
+          if (!no) no = plan.rooms[w?.side.room ?? -1]?.no ?? 0;
+        }
+        at = { item, floor: item.l === 0 && !r ? outsideFloor(doc, item.x, item.z) : elevation(doc, item.l), room: no < this.tableRows ? no : 0, cut, hidden, mark };
       }
-      let no = r?.no ?? 0;
-      if (!no && piece.place === 'wall') no = plan.rooms[wallNear(plan, item.x, item.z, 0.6)?.side.room ?? -1]?.no ?? 0;
-      return { item, floor: item.l === 0 && !r ? outsideFloor(doc, item.x, item.z) : elevation(doc, item.l), room: no, cut, hidden: this.hiddenItems.has(item.id) || (top !== null && (item.l > top || (piece.place === 'ceiling' && item.l === top && this.view.walls !== 'up'))), mark: this.marks.get(item.id) ?? 0 };
-    }));
-    this.shadowOld = true;
+      next.set(item.id, { plan, at });
+      return at;
+    });
+    this.spots = next;
+    this.spotsOf = this.building;
+    if (this.field.set(list)) this.shadowOld = true;
   }
+  /** The building the places were worked out for. */
+  private spotsOf: Building | null = null;
 
   // ---- light ------------------------------------------------------------------------------------------------------------
 
-  /** Compares what the light depends on and wakes only what is needed. */
-  private relight(): void {
+  /** What the light of the house comes from: compared piece by piece, in the order of the document. */
+  private lightDeps(): unknown[] {
+    const d = this.doc!;
+    const deps: unknown[] = [d.walls, d.openings, d.rooms, d.areas, d.stairs, d.roofs, d.levels, d.shell, d.base, d.plot.f, [...this.opened].sort().join()];
+    for (const i of d.items) {
+      const at = PIECES[i.k]!.place;
+      if (at === 'floor' || at === 'any') deps.push(i.k, i.l, i.x, i.y, i.z, i.r, i.s, i.m);
+    }
+    return deps;
+  }
+
+  /** The house as cubes, the points where light is kept, the table of rooms: long work, in steps. */
+  private *layLight(): Steps<void> {
     const doc = this.doc!;
-    const plans = this.building!.plans;
-    const solid = doc.items.filter((i) => PIECES[i.k]!.place === 'floor' || PIECES[i.k]!.place === 'any').map((i) => [i.k, i.l, i.x, i.y, i.z, i.r, i.s, i.m]);
-    const house = JSON.stringify([doc.walls, doc.openings, doc.rooms, doc.areas, doc.stairs, doc.roofs, doc.levels, doc.shell, doc.base, doc.plot.f, [...this.opened].sort(), solid]);
-    const lamps = lampsOf(doc, plans, isOn);
-    const light = JSON.stringify(lamps);
-    if (house === this.houseKey && light === this.lightKey) return;
-    if (house !== this.houseKey) {
-      const v = voxelize(doc, plans, (id) => this.opened.has(id));
-      this.voxels = v;
-      const p = layProbes(doc, plans, v, this.tune.fine);
-      const same = !!this.probes && this.probes.height === p.height && this.probes.grids.length === p.grids.length && this.probes.grids.every((g, i) => g.x === p.grids[i]!.x && g.y === p.grids[i]!.y && g.origin.every((o, k) => Math.abs(o - p.grids[i]!.origin[k]!) < 0.4));
-      this.probes = p;
-      this.gi.setHouse(v, p);
-      this.gi.wake(!same);
-      this.shadowOld = true;
-    } else this.gi.wake(false);
-    this.houseKey = house;
-    this.lightKey = light;
-    const t = roomTable(doc, plans, this.probes!, lamps);
-    this.roomsTexture?.dispose();
-    this.roomsTexture = this.floats(t.data, ROOM_TEXELS, t.rows);
-    this.uniforms.tRooms.value = this.roomsTexture;
+    const plans = this.planList;
+    const deps = this.lightDeps();
+    const opened = this.opened;
+    const v = yield* voxelSteps(doc, plans, (id) => opened.has(id));
+    const p = yield* probeSteps(doc, plans, v, this.level.fine);
+    yield;
+    const same = !!this.probes && this.probes.height === p.height && this.probes.grids.length === p.grids.length && this.probes.grids.every((g, i) => g.x === p.grids[i]!.x && g.y === p.grids[i]!.y && g.origin.every((o, k) => Math.abs(o - p.grids[i]!.origin[k]!) < 0.4));
+    this.voxels = v;
+    this.probes = p;
+    this.gi.setHouse(v, p);
+    this.gi.wake(!same);
+    this.houseDeps = deps;
+    this.lampKey = '';
+    this.lamps();
+    this.spotsOf = null;
+    this.place(); // a new room has its line in the table now
+    this.touch();
+  }
+
+  /** Lamps, and the colours of the rooms: quick, so a lamp that is carried around shines from where it is. */
+  private lamps(): void {
+    if (!this.probes) return;
+    const doc = this.doc!;
+    const list = lampsOf(doc, this.planList, isOn);
+    const key = `${JSON.stringify(list)}${this.planList.reduce((n, p) => n + p.rooms.length, 0)}`;
+    if (key === this.lampKey) return;
+    this.lampKey = key;
+    const t = roomTable(doc, this.planList, this.probes, list, this.level.lamps);
+    if (this.roomsTexture && t.rows === this.tableRows) {
+      (this.roomsTexture.image.data as unknown as Float32Array).set(t.data);
+      this.roomsTexture.needsUpdate = true;
+    } else {
+      this.roomsTexture?.dispose();
+      this.roomsTexture = this.floats(t.data, ROOM_TEXELS, t.rows);
+      this.uniforms.tRooms.value = this.roomsTexture;
+      this.tableRows = t.rows;
+    }
+    this.gi.wake(false);
+    this.touch();
+  }
+
+  /** Looks once after every change whether the light has to be laid out again. */
+  private relight(): void {
+    if (!this.lightOld || this.live || this.making.busy) return;
+    this.lightOld = false;
+    const deps = this.lightDeps();
+    if (deps.length === this.houseDeps.length && deps.every((d, i) => d === this.houseDeps[i] || (typeof d === 'object' && typeof this.houseDeps[i] === 'object' && JSON.stringify(d) === JSON.stringify(this.houseDeps[i])))) return this.lighting.drop();
+    this.lighting.drop();
+    this.lighting.order(() => this.layLight());
+  }
+
+  /** Long work for `ms`: first the walls, then their light. */
+  private work(ms: number): void {
+    if (this.making.busy) {
+      this.making.step(ms);
+      if (this.making.busy) return;
+    }
+    this.relight();
+    if (this.lighting.busy && !this.live) this.lighting.step(ms);
   }
 
   private setSun(now: Date): void {
@@ -395,17 +552,16 @@ export class HomeRenderer {
     cam.far = -box.min.z + 2;
     cam.updateProjectionMatrix();
     this.uniforms.uShadow.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(view);
-    this.uniforms.uShadowInfo.value.set(this.tune.shadow, side / this.tune.shadow, cam.far - cam.near, 1);
+    this.uniforms.uShadowInfo.value.set(this.level.shadow, side / this.level.shadow, cam.far - cam.near, 1);
     this.shadowOld = true;
   }
 
   private drawShadow(): void {
     const r = this.renderer;
-    const seen = this.chunks.map((c) => c.mesh.visible);
+    const seen = this.chunks.map((c) => ({ visible: c.mesh.visible, material: c.mesh.material }));
     for (const c of this.chunks) {
-      const veil = c.kind === 'glass' || c.kind === 'water';
-      c.mesh.visible = !veil;
-      if (!veil) c.mesh.material = this.materials.buildingDepth;
+      c.mesh.visible = !veiled(c.kind);
+      if (c.mesh.visible) c.mesh.material = this.materials.buildingDepth;
     }
     this.field.sort(null, this.camera.position, 1, 1);
     this.field.depthMode(true);
@@ -423,8 +579,8 @@ export class HomeRenderer {
     this.field.depthMode(false);
     this.scene.add(this.house, this.field.group);
     this.chunks.forEach((c, i) => {
-      if (c.kind !== 'glass' && c.kind !== 'water') c.mesh.material = this.materials.building;
-      c.mesh.visible = seen[i]!;
+      c.mesh.material = seen[i]!.material;
+      c.mesh.visible = seen[i]!.visible;
     });
     this.shadowOld = false;
   }
@@ -435,9 +591,8 @@ export class HomeRenderer {
     let moves = false;
     const b = this.building!;
     // doors
-    const ids = new Set(b.leaves.map((l) => l.opening));
     let leaves = false;
-    for (const id of ids) {
+    for (const id of this.leafIds) {
       const now = this.leafOpen.get(id) ?? 0;
       const want = this.opened.has(id) ? 1 : 0;
       if (now === want) continue;
@@ -452,9 +607,10 @@ export class HomeRenderer {
     // walls that stand in the way sink down
     const v = this.view;
     const eye = this.camera.position;
-    const look = new THREE.Vector3();
+    const look = this.look;
     this.camera.getWorldDirection(look);
     let cuts = false;
+    let lowest: number | null = null;
     b.cuts.forEach((c, i) => {
       let low = false;
       if (v.level !== null && c.level === v.level && v.walls !== 'up') {
@@ -480,13 +636,25 @@ export class HomeRenderer {
         this.cuts[o] = now;
         cuts = true;
       }
+      if (now < c.elev + c.height) lowest = c.level;
     });
     if (cuts) this.cutTexture.needsUpdate = true;
+    // looking whether a point is above the cut costs a phone more than drawing it: only the storey with walls that are down does it
+    for (const c of this.chunks) c.mesh.material = c.cut && lowest !== null && c.level === lowest ? c.cut : c.solid;
+    this.swinging = leaves;
     return moves;
   }
+  private readonly look = new THREE.Vector3();
+  private swinging = false;
 
   /** Skips the opening animations (previews, first picture). */
   finishMoves(): void {
+    if (!this.doc) return;
+    while (this.making.busy) this.making.step(Infinity);
+    this.live = false;
+    this.lightOld ||= this.lighting.busy;
+    this.relight();
+    while (this.lighting.busy) this.lighting.step(Infinity);
     if (!this.building) return;
     for (const l of this.building.leaves) this.leafOpen.set(l.opening, this.opened.has(l.opening) ? 1 : 0);
     this.writeLeaves();
@@ -496,87 +664,154 @@ export class HomeRenderer {
 
   /** True while files are still on their way or the light has not settled. */
   busy(): boolean {
-    return this.field.loading > 0 || !this.book.idle() || !this.gi.settled();
+    return this.working() || this.field.loading > 0 || !this.book.idle() || !this.gi.settled();
+  }
+  /** Walls or their light are still being worked out. */
+  private working(): boolean {
+    return !this.probes || this.making.busy || this.lighting.busy || this.lightOld;
   }
   progress(): number {
+    if (!this.probes) return this.building ? 0.2 : 0.05;
     const files = this.field.loading ? 0.3 : this.book.idle() ? 1 : 0.7;
     return Math.min(files, 0.4 + 0.6 * this.gi.done());
   }
 
+  /** Makes every shader a home may need, now, behind the loading picture. `draw` draws one whole picture. */
+  warm(draw: () => void): void {
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9).fill(1), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(6), 2));
+    g.setAttribute('aData', new THREE.BufferAttribute(new Float32Array(12), 4));
+    g.setAttribute('iInfo', new THREE.InstancedBufferAttribute(new Float32Array(4), 4));
+    g.setAttribute('iCut', new THREE.InstancedBufferAttribute(new Float32Array(2), 2));
+    const m = this.materials;
+    const samples = new THREE.Group();
+    for (const k of [...m.kinds(), m.item, m.itemVeil, m.itemDepth]) samples.add(new THREE.InstancedMesh(g, k, 1));
+    this.scene.add(samples);
+    const cut = this.chunks.find((c) => c.cut);
+    const was = cut?.mesh.material;
+    try {
+      showingAll(samples, () => {
+        if (cut) cut.mesh.material = cut.cut!;
+        this.renderer.setRenderTarget(this.post.scene);
+        this.renderer.render(this.scene, this.camera);
+        this.renderer.setRenderTarget(null);
+        draw();
+      });
+    } finally {
+      if (cut) cut.mesh.material = was!;
+      this.scene.remove(samples);
+      g.dispose();
+      this.touch();
+    }
+  }
+
+  /** Colours are written as the screen shows them: there is no light left to work with afterwards. */
+  get plain(): boolean {
+    return this.post.plain;
+  }
+
+  /** The part of the picture the last frame drew, in pixels: for lines that keep their width. */
+  get drawn(): { w: number; h: number; share: number } {
+    return { w: this.w * this.partOf, h: this.h * this.partOf, share: this.partOf };
+  }
+
   /** Draws one picture when there is something new to see; false = the last one is still right. */
   render(f: FrameInfo): boolean {
-    if (!this.doc || !this.building) return false;
+    if (!this.doc) return false;
+    this.work(f.work ?? WORK_MS);
+    if (!this.building || !this.probes) return false;
     const r = this.renderer;
     const u = this.uniforms;
+    const { level, post } = this;
     if (f.width !== this.w || f.height !== this.h) {
       this.w = f.width;
       this.h = f.height;
-      this.post?.resize(f.width, f.height);
+      post.resize(f.width, f.height);
+      this.touch();
+    }
+    const share = f.share ?? 1;
+    if (share !== this.partOf) {
+      this.partOf = share;
+      post.use(share);
       this.touch();
     }
     this.setSun(new Date());
-    const moves = this.animate(f.dt);
     const cam = this.camera;
-    cam.aspect = f.width / f.height;
+    const aspect = f.width / f.height;
+    cam.aspect = aspect;
     cam.clearViewOffset();
     cam.updateMatrixWorld();
     cam.updateProjectionMatrix();
-    const vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
-    if (this.book.step(r)) {
+    const moves = this.animate(f.dt);
+    const vp = this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    let page = this.book.step(r);
+    if (f.hidden) for (let i = 1; i < HIDDEN_ROUNDS; i++) page = this.book.step(r) || page;
+    if (page || u.tColor.value !== this.book.color()) {
       u.tColor.value = this.book.color();
       u.tDetail.value = this.book.detail();
       this.writeBuilding();
       this.field.rewrite();
       this.touch();
-    } else if (u.tColor.value !== this.book.color()) {
-      u.tColor.value = this.book.color();
-      u.tDetail.value = this.book.detail();
-      this.writeBuilding();
-      this.field.rewrite();
     }
-    const lively = this.field.lively() || this.chunks.some((c) => c.kind === 'water');
-    if (moves || f.moving || !vp.equals(this.lastCamera)) this.touch();
-    if (this.shadowOld) {
+    if (f.hidden) {
+      for (let i = 0; i < HIDDEN_ROUNDS && !this.gi.settled(); i++) this.gi.step(r, 1);
+      this.touch();
+      return false;
+    }
+    const seen = vp.equals(this.lastCamera);
+    if (moves || f.moving || !seen) this.touch();
+    // shadows of what a finger carries or a door that swings come a few times a second, and once more when it rests
+    if (this.shadowOld && (!(this.live || this.swinging) || f.now - this.shadowAt >= level.shadowGap || f.now < this.shadowAt)) {
       this.drawShadow();
+      this.shadowAt = f.now;
       this.touch();
     }
+    if (this.dirty) this.touchedAt = f.now;
     const settling = !this.gi.settled();
-    if (settling) this.gi.step(r);
-    const most = this.post ? this.tune.still : 0;
-    if (!this.dirty && !settling && this.still >= most) {
-      if (!lively) return false;
-      // only water, a fire or leaves move: half the pictures are enough, each mixed into the ones before
-      this.rest = !this.rest;
-      if (this.rest) return false;
+    if (settling && ++this.pause >= (this.dirty ? level.giEvery : 1)) {
+      this.pause = 0;
+      if (this.gi.step(r, this.dirty ? level.slices * (f.spare ? 2 : 1) : 1)) this.rounds++;
     }
+    const most = level.still;
+    if (!this.dirty && this.still >= most) {
+      // light that settles is seen well enough in every third round; water, a fire or a film move on for a while at their own beat
+      const lit = this.rounds >= (settling ? 3 : 1);
+      const beat = this.field.lively() || this.water ? level.beat : 0;
+      const lively = beat > 0 && !f.spare && f.now - this.touchedAt < level.live && f.now - this.drawnAt >= beat - 4;
+      if (!lit && !lively) return false;
+    }
+    this.rounds = 0;
+    this.drawnAt = f.now;
 
     u.uClock.value = (f.now / 1000) % 3600;
     u.uTime2.value = (this.turn * 0.618034) % 1;
     u.uEye.value.copy(cam.position);
     u.tGi.value = this.gi.texture();
-    u.uLastOn.value = this.post && this.lastDrawn ? 1 : 0;
-    if (this.post) u.tLast.value = this.post.last();
+    u.uLastOn.value = this.lastDrawn && !post.plain ? 1 : 0;
+    u.tLast.value = post.last();
     u.uLastView.value.copy(this.lastView);
+    u.tEye.value = post.eye();
     this.frustum.setFromProjectionMatrix(vp);
-    this.field.sort(this.frustum.planes, cam.position, this.tune.reach, Math.max(0.6, 50 / cam.fov));
+    this.field.sort(this.frustum.planes, cam.position, level.reach, Math.max(0.6, 50 / cam.fov), !seen);
     // a still picture is drawn again and again, each time moved by a part of a pixel
-    this.turn = this.still === 0 ? 0 : (this.turn + 1) % 1024;
-    if (this.still > 0) {
+    this.turn = this.still === 0 || post.plain ? 0 : (this.turn + 1) % 1024;
+    if (this.turn > 0) {
       const jx = ((0.5 + this.turn * 0.7548776662466927) % 1) - 0.5;
       const jy = ((0.5 + this.turn * 0.5698402909980532) % 1) - 0.5;
       cam.setViewOffset(f.width, f.height, jx, jy, f.width, f.height);
       cam.updateProjectionMatrix();
     }
     const exposure = this.daylight.exposure * this.exposure;
-    u.uDirect.value = this.post ? 0 : exposure;
-    r.setRenderTarget(this.post ? this.post.scene : (f.to ?? null));
+    u.uDirect.value = post.plain ? exposure : 0;
+    r.setRenderTarget(post.scene);
     r.autoClear = true;
     r.setClearColor(0x000000, 0);
     r.render(this.scene, cam);
-    if (this.post) {
-      this.post.finish({ camera: cam, exposure, still: Math.min(this.still, settling || lively ? 6 : 64), glow: 0.05 + 0.08 * this.daylight.night, warm: 1, dt: f.dt, to: f.to ?? null });
-      this.lastDrawn = true;
-    }
+    u.uLastPart.value.copy(post.part);
+    post.finish({ camera: cam, exposure, still: Math.min(this.still, settling || this.field.lively() || this.water ? 6 : 64), glow: 0.05 + 0.08 * this.daylight.night, warm: 1, dt: f.dt, spare: !!f.spare, to: f.to ?? null });
+    this.lastDrawn = true;
     cam.clearViewOffset();
     this.lastView.copy(vp);
     this.lastCamera.copy(vp);
@@ -584,8 +819,11 @@ export class HomeRenderer {
     this.still = Math.min(this.still + 1, most + 1);
     return true;
   }
+  private get water(): boolean {
+    return this.chunks.some((c) => c.kind === 'water');
+  }
+  private readonly vp = new THREE.Matrix4();
   private lastDrawn = false;
-  private rest = false;
   private turn = 0;
 
   dispose(): void {
@@ -595,7 +833,7 @@ export class HomeRenderer {
     this.book.dispose();
     this.table.dispose();
     this.gi.dispose();
-    this.post?.dispose();
+    this.post.dispose();
     this.around.dispose();
     this.shadowTarget.dispose();
     this.roomsTexture?.dispose();

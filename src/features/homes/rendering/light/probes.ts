@@ -7,6 +7,7 @@ import { albedoOf, rgbOf } from '../../engine/finishes.ts';
 import { boundsOf, turn } from '../../engine/geom.ts';
 import { roomAt, type Plan, type Room } from '../../engine/plan.ts';
 import { elevation, type HomeDoc, type Item } from '../../engine/types.ts';
+import { finish, type Steps } from '../../geometry/steps.ts';
 import { AIR, voxelAt, type Voxels } from './voxels.ts';
 
 /** Texels of a room in the table: grid (3), colours (3), lamps (2 each). */
@@ -37,7 +38,9 @@ export interface Probes {
 
 const count = (len: number, want: number, max: number) => Math.max(2, Math.min(max, Math.round(len / want) + 1));
 
-export function layProbes(doc: HomeDoc, plans: readonly Plan[], v: Voxels, fine: number): Probes {
+export const layProbes = (doc: HomeDoc, plans: readonly Plan[], v: Voxels, fine: number): Probes => finish(probeSteps(doc, plans, v, fine));
+
+export function* probeSteps(doc: HomeDoc, plans: readonly Plan[], v: Voxels, fine: number): Steps<Probes> {
   const grids: Grid[] = [];
   const add = (room: number, lo: [number, number, number], hi: [number, number, number], n: [number, number, number]) => {
     grids.push({ room, origin: lo, step: [0, 1, 2].map((i) => Math.max(0.05, (hi[i]! - lo[i]!) / (n[i]! - 1))) as [number, number, number], n, x: 0, y: 0 });
@@ -75,6 +78,7 @@ export function layProbes(doc: HomeDoc, plans: readonly Plan[], v: Voxels, fine:
   const cellsWidth = Math.ceil(ATLAS_WIDTH / SIDES);
   const cells = new Uint8Array(cellsWidth * height * 4);
   for (const g of grids) {
+    yield;
     for (let j = 0; j < g.n[1]; j++) for (let k = 0; k < g.n[2]; k++) for (let i = 0; i < g.n[0]; i++) {
       const c = free(v, g.room, g.origin[0] + i * g.step[0], g.origin[1] + j * g.step[1], g.origin[2] + k * g.step[2], g.room ? 5 : 3);
       const o = ((g.y + j * g.n[2] + k) * cellsWidth + g.x / SIDES + i) * 4;
@@ -87,28 +91,31 @@ export function layProbes(doc: HomeDoc, plans: readonly Plan[], v: Voxels, fine:
   return { grids, height, cells, cellsWidth };
 }
 
+/** The cubes around one, nearest first: ring by ring, and by distance within a ring. */
+const ringsOf = (reach: number): Int8Array => {
+  const list: [number, number, number, number][] = [];
+  for (let j = -reach; j <= reach; j++) for (let k = -reach; k <= reach; k++) for (let i = -reach; i <= reach; i++) list.push([i, j, k, Math.max(Math.abs(i), Math.abs(j), Math.abs(k)) * 1000 + i * i + j * j + k * k]);
+  return Int8Array.from(list.sort((a, b) => a[3] - b[3]).flatMap((c) => [c[0], c[1], c[2]]));
+};
+const RINGS = new Map<number, Int8Array>();
+
 /** The nearest cube of air that belongs to the room. */
 function free(v: Voxels, room: number, x: number, y: number, z: number, reach: number): [number, number, number] | null {
   const cx = Math.min(v.nx - 1, Math.max(0, Math.floor((x - v.x0) / v.cell)));
   const cy = Math.min(v.ny - 1, Math.max(0, Math.floor((y - v.y0) / v.cell)));
   const cz = Math.min(v.nz - 1, Math.max(0, Math.floor((z - v.z0) / v.cell)));
-  let best: [number, number, number] | null = null;
-  let d = Infinity;
-  for (let r = 0; r <= reach && !best; r++) {
-    for (let j = -r; j <= r; j++) for (let k = -r; k <= r; k++) for (let i = -r; i <= r; i++) {
-      if (Math.max(Math.abs(i), Math.abs(j), Math.abs(k)) !== r) continue;
-      const [a, b, c] = [cx + i, cy + j, cz + k];
-      if (a < 0 || b < 0 || c < 0 || a >= v.nx || b >= v.ny || c >= v.nz) continue;
-      const o = voxelAt(v, a, b, c);
-      if (v.data[o + 3] !== AIR || v.data[o] !== room) continue;
-      const e = i * i + j * j + k * k;
-      if (e < d) {
-        d = e;
-        best = [a, b, c];
-      }
-    }
+  let rings = RINGS.get(reach);
+  if (!rings) RINGS.set(reach, (rings = ringsOf(reach)));
+  const { nx, ny, nz, data } = v;
+  for (let q = 0; q < rings.length; q += 3) {
+    const a = cx + rings[q]!;
+    const b = cy + rings[q + 1]!;
+    const c = cz + rings[q + 2]!;
+    if (a < 0 || b < 0 || c < 0 || a >= nx || b >= ny || c >= nz) continue;
+    const o = voxelAt(v, a, b, c);
+    if (data[o + 3] === AIR && data[o] === room) return [a, b, c];
   }
-  return best;
+  return null;
 }
 
 export interface Lamp {
@@ -169,15 +176,16 @@ export function fewer(lamps: readonly Lamp[], max: number): Lamp[] {
   return out;
 }
 
-/** The table of rooms (RGBA float, ROOM_TEXELS wide, one line per room). */
-export function roomTable(doc: HomeDoc, plans: readonly Plan[], probes: Probes, lamps: readonly Lamp[]): { data: Float32Array; rows: number } {
-  const rows = Math.max(...probes.grids.map((g) => g.room)) + 1;
+/** The table of rooms (RGBA float, ROOM_TEXELS wide, one line per room). A room that is new and has no grid yet looks like the garden until its light is laid out. `most`: lamps per room that the materials count; close ones are joined. */
+export function roomTable(doc: HomeDoc, plans: readonly Plan[], probes: Probes, lamps: readonly Lamp[], most = GARDEN_LAMPS): { data: Float32Array; rows: number } {
+  const known = Math.max(...probes.grids.map((g) => g.room)) + 1;
+  const rows = Math.max(known, ...plans.flatMap((p) => p.rooms.map((r) => r.no + 1)));
   const data = new Float32Array(rows * ROOM_TEXELS * 4);
   const put = (room: number, t: number, v: readonly number[]) => data.set(v, (room * ROOM_TEXELS + t) * 4);
   const rooms = new Map<number, { r: Room; p: Plan }>();
   for (const p of plans) for (const r of p.rooms) rooms.set(r.no, { r, p });
   for (const g of probes.grids) {
-    const list = fewer(lamps.filter((l) => l.room === g.room), g.room ? ROOM_LAMPS : GARDEN_LAMPS);
+    const list = fewer(lamps.filter((l) => l.room === g.room), Math.min(most, g.room ? ROOM_LAMPS : GARDEN_LAMPS));
     put(g.room, 0, [...g.origin, g.x]);
     put(g.room, 1, [1 / g.step[0], 1 / g.step[1], 1 / g.step[2], g.y]);
     put(g.room, 2, [...g.n, list.length]);
@@ -192,5 +200,6 @@ export function roomTable(doc: HomeDoc, plans: readonly Plan[], probes: Probes, 
       put(g.room, 7 + i * 2, [...l.c, 0]);
     });
   }
+  for (let r = known; r < rows; r++) data.copyWithin(r * ROOM_TEXELS * 4, 0, ROOM_TEXELS * 4);
   return { data, rows };
 }

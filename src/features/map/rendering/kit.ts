@@ -1,6 +1,6 @@
 /**
  * Collects coloured pieces into one mesh, as plain numbers: no three.js objects per piece, so a whole neighbourhood is made in a moment and can be
- * tested in Node. Every triangle keeps its own corners. Colours are kept as the square root of their linear value (the material squares them again), so
+ * tested in Node. Every surface keeps its own corners (a four-sided one has four, not six). Colours are kept as the square root of their linear value (the material squares them again), so
  * that dark ones survive eight bits; the fourth byte says how much the piece glows by itself at night. The fourth byte of the direction says what the
  * piece is made of (`M`): the material draws tiles, bricks, grass ... from that, without any picture.
  */
@@ -11,6 +11,17 @@ export interface Solid {
   color: Uint8Array;
   /** Corners. */
   count: number;
+  /** Three corners of every triangle, the large pieces first. */
+  index: Uint32Array;
+  /** So much of the index are the pieces of at least `SIZES[i]` metres; the last number is all of it. From far away the rest is left out. */
+  cuts: readonly number[];
+}
+/** Classes of pieces by their size. */
+export const SIZES = [2.4, 1.2, 0.6, 0.3, 0] as const;
+/** How much of a mesh is worth drawing when `least` metres are the smallest thing one can see. */
+export function worth(cuts: readonly number[], least: number): number {
+  for (let i = 0; i < SIZES.length; i++) if (SIZES[i]! <= least) return cuts[i]!;
+  return cuts[cuts.length - 1]!;
 }
 /** What a piece is made of. The numbers stand in the shader too (`paint.ts`). */
 export const M = { plain: 0, grass: 1, tile: 2, plaster: 3, brick: 4, wood: 5, glass: 6, asphalt: 7, pool: 8, paving: 9, leaf: 10, sand: 11, rock: 12, snow: 13, fall: 14, hedge: 15, room: 16 } as const;
@@ -78,6 +89,12 @@ export class Kit {
   private n = new Int8Array(12 * 1024);
   private c = new Uint8Array(12 * 1024);
   private k = 0;
+  private x = new Uint32Array(6 * 1024);
+  private i = 0;
+  /** Where in the index each piece begins, and its class. */
+  private starts: number[] = [];
+  private kinds: number[] = [];
+  private lo = 0;
   private f: Frame = [1, 0, 0, 0, 0, 1];
   private readonly stack: Frame[] = [];
   // the piece being made: its place, its turn, its colour, what it is made of, and the height under which it is darker (soft shade at the foot)
@@ -107,7 +124,41 @@ export class Kit {
     return this.k;
   }
 
+  /** The size of the piece made last: the mean of its two longer sides, so that a long thin line counts as small. */
+  private close(): void {
+    const n = this.starts.length - 1;
+    if (n < 0 || this.kinds[n] !== -1) return;
+    if (this.starts[n] === this.i) {
+      this.starts.pop();
+      this.kinds.pop();
+      return;
+    }
+    const p = this.p;
+    let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+    for (let q = this.lo * 3; q < this.k * 3; q += 3) {
+      const x = p[q]!, y = p[q + 1]!, z = p[q + 2]!;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      if (z < z0) z0 = z;
+      if (z > z1) z1 = z;
+    }
+    const a = x1 - x0, b = y1 - y0, c = z1 - z0;
+    const size = Math.sqrt(Math.max(a * b, b * c, a * c));
+    let kind = 0;
+    while (SIZES[kind]! > size) kind++;
+    this.kinds[n] = kind;
+  }
+  private open(kind = -1): void {
+    this.close();
+    this.starts.push(this.i);
+    this.kinds.push(kind);
+    this.lo = this.k;
+  }
+
   private begin(color: string, x: number, y: number, z: number, t: Turn, low = -1e9): void {
+    this.open();
     const [r, g, b] = bytesOf(color);
     const { rx = 0, ry = 0, rz = 0, glow = 0 } = t;
     let m: number[] | null = null;
@@ -144,28 +195,41 @@ export class Kit {
     this.c[j + 3] = this.o.a;
     this.k++;
   }
+  /** Gives the last corners the direction of the surface three of them span; false when they span none. */
+  private face3(first: number, a: number, b: number, c: number): boolean {
+    const p = this.p;
+    a *= 3;
+    b *= 3;
+    c *= 3;
+    const ux = p[b]! - p[a]!, uy = p[b + 1]! - p[a + 1]!, uz = p[b + 2]! - p[a + 2]!;
+    const vx = p[c]! - p[a]!, vy = p[c + 1]! - p[a + 1]!, vz = p[c + 2]! - p[a + 2]!;
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (l < 1e-9) return false;
+    const n = this.n;
+    const x = Math.round((nx / l) * 127), y = Math.round((ny / l) * 127), z = Math.round((nz / l) * 127);
+    for (let j = first * 4; j < this.k * 4; j += 4) {
+      n[j] = x;
+      n[j + 1] = y;
+      n[j + 2] = z;
+    }
+    return true;
+  }
+  private join(a: number, b: number, c: number): void {
+    const x = this.x;
+    x[this.i++] = a;
+    x[this.i++] = b;
+    x[this.i++] = c;
+  }
   private tri(ax: number, ay: number, az: number, bx: number, by: number, bz: number, cx: number, cy: number, cz: number): void {
-    if ((this.k + 3) * 3 > this.p.length) this.grow();
+    if ((this.k + 4) * 3 > this.p.length || this.i + 6 > this.x.length) this.grow();
+    const o = this.k;
     this.corner(ax, ay, az);
     this.corner(bx, by, bz);
     this.corner(cx, cy, cz);
-    const p = this.p;
-    const i = (this.k - 3) * 3;
-    const ux = p[i + 3]! - p[i]!, uy = p[i + 4]! - p[i + 1]!, uz = p[i + 5]! - p[i + 2]!;
-    const vx = p[i + 6]! - p[i]!, vy = p[i + 7]! - p[i + 1]!, vz = p[i + 8]! - p[i + 2]!;
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const l = Math.hypot(nx, ny, nz);
-    if (l < 1e-9) {
-      // no surface (the tip of a cone): leave it out
-      this.k -= 3;
-      return;
-    }
-    for (let q = 0; q < 3; q++) {
-      const j = (this.k - 3 + q) * 4;
-      this.n[j] = Math.round((nx / l) * 127);
-      this.n[j + 1] = Math.round((ny / l) * 127);
-      this.n[j + 2] = Math.round((nz / l) * 127);
-    }
+    // no surface (the tip of a cone): leave it out
+    if (this.face3(o, o, o + 1, o + 2)) this.join(o, o + 1, o + 2);
+    else this.k = o;
   }
   /** Rounds the last triangles: their corners look away from a point (or, with `flat`, from an upright line), in the coordinates of the piece. */
   private round(from: number, cx: number, cy: number, cz: number, flat = 0): void {
@@ -190,7 +254,7 @@ export class Kit {
   }
   /** Puts a finished mesh here (in the frame of `at`), as often as wanted: much faster than making it again. */
   put(s: Solid): this {
-    while ((this.k + s.count) * 3 > this.p.length) this.grow();
+    while ((this.k + s.count) * 3 > this.p.length || this.i + s.index.length > this.x.length) this.grow();
     const [c, sn, fx, fy, fz, k] = this.f;
     for (let q = 0; q < s.count; q++) {
       const x = s.position[q * 3]!, y = s.position[q * 3 + 1]!, z = s.position[q * 3 + 2]!;
@@ -206,26 +270,45 @@ export class Kit {
       this.n[j + 3] = s.normal[q * 4 + 3]!;
     }
     this.c.set(s.color.subarray(0, s.count * 4), this.k * 4);
+    for (let kind = 0, q = 0; kind < SIZES.length; kind++) {
+      this.open(kind);
+      for (; q < s.cuts[kind]!; q++) this.x[this.i++] = s.index[q]! + this.k;
+    }
     this.k += s.count;
     return this;
   }
   private quad(a: readonly number[], b: readonly number[], c: readonly number[], d: readonly number[]): void {
-    this.tri(a[0]!, a[1]!, a[2]!, b[0]!, b[1]!, b[2]!, c[0]!, c[1]!, c[2]!);
-    this.tri(a[0]!, a[1]!, a[2]!, c[0]!, c[1]!, c[2]!, d[0]!, d[1]!, d[2]!);
+    if ((this.k + 4) * 3 > this.p.length || this.i + 6 > this.x.length) this.grow();
+    const o = this.k;
+    this.corner(a[0]!, a[1]!, a[2]!);
+    this.corner(b[0]!, b[1]!, b[2]!);
+    this.corner(c[0]!, c[1]!, c[2]!);
+    this.corner(d[0]!, d[1]!, d[2]!);
+    // where two corners meet (the tip of a cone) one of the two triangles has no surface
+    const two = this.face3(o, o, o + 2, o + 3);
+    if (this.face3(o, o, o + 1, o + 2)) this.join(o, o + 1, o + 2);
+    else if (!two) {
+      this.k = o;
+      return;
+    }
+    if (two) this.join(o, o + 2, o + 3);
   }
   private grow(): void {
-    const bigger = <A extends Float32Array | Int8Array | Uint8Array>(a: A, b: A): A => {
+    const bigger = <A extends Float32Array | Int8Array | Uint8Array | Uint32Array>(a: A, b: A): A => {
       b.set(a as never);
       return b;
     };
     this.p = bigger(this.p, new Float32Array(this.p.length * 2));
     this.n = bigger(this.n, new Int8Array(this.n.length * 2));
     this.c = bigger(this.c, new Uint8Array(this.c.length * 2));
+    this.x = bigger(this.x, new Uint32Array(this.x.length * 2));
   }
 
   /** One free triangle (terrain). */
   face(color: string, a: readonly number[], b: readonly number[], c: readonly number[]): this {
     this.begin(color, 0, 0, 0, PLAIN);
+    // part of a larger surface: never left out
+    this.kinds[this.kinds.length - 1] = 0;
     this.tri(a[0]!, a[1]!, a[2]!, b[0]!, b[1]!, b[2]!, c[0]!, c[1]!, c[2]!);
     return this;
   }
@@ -370,7 +453,21 @@ export class Kit {
   }
 
   solid(): Solid {
-    return { position: this.p.slice(0, this.k * 3), normal: this.n.slice(0, this.k * 4), color: this.c.slice(0, this.k * 4), count: this.k };
+    this.close();
+    const { starts, kinds } = this;
+    // the large pieces first: counted, then filled in
+    const cuts = SIZES.map(() => 0);
+    const to = (n: number) => (n + 1 < starts.length ? starts[n + 1]! : this.i);
+    for (let n = 0; n < starts.length; n++) cuts[kinds[n]!]! += to(n) - starts[n]!;
+    let sum = 0;
+    const at = cuts.map((c) => (sum += c) - c);
+    const index = new Uint32Array(this.i);
+    for (let n = 0; n < starts.length; n++) {
+      const [from, end, kind] = [starts[n]!, to(n), kinds[n]!];
+      for (let q = from, o = at[kind]!; q < end; q++) index[o++] = this.x[q]!;
+      at[kind]! += end - from;
+    }
+    return { position: this.p.slice(0, this.k * 3), normal: this.n.slice(0, this.k * 4), color: this.c.slice(0, this.k * 4), count: this.k, index, cuts: at };
   }
 }
 

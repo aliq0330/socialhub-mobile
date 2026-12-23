@@ -38,12 +38,12 @@ vec3 giSide(vec4 a, vec4 b, vec4 c, vec3 g, float side) {
   vec3 hi = giOut(texture2D(tGi, (uv + vec2(0.0, c.z)) / uGiSize).rgb);
   return mix(lo, hi, y - s);
 }
-vec3 gi(vec3 p, vec3 n, float room) {
-  vec4 a = roomTexel(room, 0), b = roomTexel(room, 1), c = roomTexel(room, 2);
+vec3 giIn(vec4 a, vec4 b, vec4 c, vec3 p, vec3 n) {
   vec3 g = clamp((p + n * 0.15 - a.xyz) * b.xyz, vec3(0.0), c.xyz - 1.0);
   vec3 w = n * n;
   return giSide(a, b, c, g, n.x > 0.0 ? 0.0 : 1.0) * w.x + giSide(a, b, c, g, n.y > 0.0 ? 2.0 : 3.0) * w.y + giSide(a, b, c, g, n.z > 0.0 ? 4.0 : 5.0) * w.z;
 }
+vec3 gi(vec3 p, vec3 n, float room) { return giIn(roomTexel(room, 0), roomTexel(room, 1), roomTexel(room, 2), p, n); }
 `;
 
 export const LAMPS = /* glsl */ `
@@ -74,16 +74,23 @@ float sunShadow(vec3 p, vec3 n) {
   if (nl <= 0.0 || uShadowInfo.w < 0.5) return nl <= 0.0 ? 0.0 : 1.0;
   vec3 q = (uShadow * vec4(p + n * uShadowInfo.y * 1.6, 1.0)).xyz;
   if (q.x < 0.0 || q.y < 0.0 || q.x > 1.0 || q.y > 1.0) return 1.0;
-  float bias = (0.012 + uShadowInfo.y * 1.5 * min(3.0, sqrt(1.0 - nl * nl) / nl)) / uShadowInfo.z;
-  float a = (ign(gl_FragCoord.xy) + uTime2) * 6.2831853;
-  float sum = 0.0;
-  for (int i = 0; i < SHADOW_TAPS; i++) {
-    float r = sqrt((float(i) + 0.5) / float(SHADOW_TAPS)) * SHADOW_SOFT;
-    float t = a + float(i) * 2.3999632;
-    vec2 uv = q.xy + vec2(cos(t), sin(t)) * r / uShadowInfo.y / uShadowInfo.x;
-    sum += step(q.z - bias, shadowDepth(uv));
-  }
-  return sum / float(SHADOW_TAPS);
+  float z = q.z - (0.012 + uShadowInfo.y * 2.0 * min(3.0, sqrt(1.0 - nl * nl) / nl)) / uShadowInfo.z;
+  #if SHADOW_TAPS <= 4
+    // the four neighbours, mixed by nearness: soft edges without grain
+    vec2 t = q.xy * uShadowInfo.x - 0.5, f = fract(t), b = (floor(t) + 0.5) / uShadowInfo.x;
+    float e = 1.0 / uShadowInfo.x;
+    vec4 s = step(vec4(z), vec4(shadowDepth(b), shadowDepth(b + vec2(e, 0.0)), shadowDepth(b + vec2(0.0, e)), shadowDepth(b + e)));
+    return mix(mix(s.x, s.y, f.x), mix(s.z, s.w, f.x), f.y);
+  #else
+    float a = (ign(gl_FragCoord.xy) + uTime2) * 6.2831853;
+    float sum = 0.0;
+    for (int i = 0; i < SHADOW_TAPS; i++) {
+      float r = sqrt((float(i) + 0.5) / float(SHADOW_TAPS)) * SHADOW_SOFT;
+      float t = a + float(i) * 2.3999632;
+      sum += step(z, shadowDepth(q.xy + vec2(cos(t), sin(t)) * r / uShadowInfo.y / uShadowInfo.x));
+    }
+    return sum / float(SHADOW_TAPS);
+  #endif
 }
 `;
 
@@ -101,6 +108,7 @@ float ggx(float nh, float a) { float d = nh * nh * (a * a - 1.0) + 1.0; return a
 #ifdef MIRRORS
 uniform highp sampler2D tLast;
 uniform mat4 uLastView;
+uniform vec2 uLastPart;
 uniform float uLastOn;
 // what the last picture shows along the mirrored ray
 vec4 seen(vec3 p, vec3 r, float rough) {
@@ -112,7 +120,7 @@ vec4 seen(vec3 p, vec3 r, float rough) {
     if (c.w <= 0.0) break;
     vec2 uv = c.xy / c.w * 0.5 + 0.5;
     if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) break;
-    vec4 s = textureLod(tLast, uv, 0.0);
+    vec4 s = textureLod(tLast, uv * uLastPart, 0.0);
     float gap = c.w - s.a;
     if (gap > 0.0 && gap < 0.12 + stepLen * 1.6) {
       vec2 e = smoothstep(vec2(0.0), vec2(0.12), uv) * smoothstep(vec2(0.0), vec2(0.12), 1.0 - uv);
@@ -132,29 +140,42 @@ vec3 shine(vec3 base, vec3 n, vec3 v, float rough, float metal, vec3 l, vec3 lig
   vec3 f = f0 + (1.0 - f0) * pow(1.0 - lh, 5.0);
   return light * f * ggx(nh, a) / max(4.0 * lh * lh * (a * 4.0 + 2.0) * 0.25, 0.1);
 }
-vec3 lit(Skin s, vec3 p, vec3 n, vec3 g, vec3 v, float room, vec3 indirect, float shadow, bool open) {
-  vec3 lamps = lampLight(p, n, room, LAMP_COUNT);
+#ifdef PLAIN
+// the light of the rooms and their lamps was worked out at the corners; here only the sun, its shadow and a hint of a mirror are left
+vec3 lit(Skin s, vec3 p, vec3 n, vec3 g, vec3 v, vec3 indirect, float shadow, bool open) {
   vec3 sun = uSunColor * 0.32 * max(dot(n, uSunDir), 0.0) * shadow;
-  vec3 col = s.base * (1.0 - s.metal) * (indirect * s.ao + lamps * mix(1.0, s.ao, 0.6) + sun);
-  if (shadow > 0.0) col += shine(s.base, n, v, s.rough, s.metal, uSunDir, uSunColor * 0.32 * max(dot(n, uSunDir), 0.0) * shadow);
-  // the brightest lamp leaves a highlight
-  #if LAMP_COUNT > 0
-  if (s.rough < 0.75) {
-    int many = min(int(roomTexel(room, 2).w + 0.5), 4);
-    for (int i = 0; i < 4; i++) {
-      if (i >= many) break;
-      vec4 lp = roomTexel(room, 6 + i * 2);
-      vec3 d = lp.xyz - p;
-      float r2 = dot(d, d);
-      vec3 l = d / sqrt(r2 + 1e-4);
-      float soft = clamp(s.rough + lp.w / sqrt(r2 + 0.1) * 0.35, 0.0, 1.0);
-      col += shine(s.base, n, v, soft, s.metal, l, roomTexel(room, 7 + i * 2).rgb * max(dot(n, l), 0.0) / (r2 + lp.w * lp.w + 0.25)) * s.ao;
-    }
+  vec3 col = s.base * (1.0 - s.metal) * (indirect * s.ao + sun);
+  vec3 f0 = mix(vec3(0.04), s.base, s.metal);
+  vec2 ab = envFit(s.rough, max(dot(n, v), 0.001));
+  vec3 env = indirect;
+  if (s.rough < 0.5) {
+    if (shadow > 0.0) col += shine(s.base, n, v, s.rough, s.metal, uSunDir, sun);
+    if (open) env = mix(skyAt(reflect(-v, n)), env, smoothstep(0.05, 0.5, s.rough));
   }
-  #endif
+  return col + env * (f0 * ab.x + ab.y) * s.ao;
+}
+#else
+vec3 lit(Skin s, vec3 p, vec3 n, vec3 g, vec3 v, vec4 a, vec4 b, vec4 c, vec3 indirect, float shadow, bool open) {
+  vec3 lamps = vec3(0.0), col = vec3(0.0);
+  int many = min(int(c.w + 0.5), LAMP_COUNT);
+  for (int i = 0; i < LAMP_COUNT; i++) {
+    if (i >= many) break;
+    vec4 l = roomTexel(vInfo.x, 6 + i * 2);
+    vec3 d = l.xyz - p;
+    float r2 = dot(d, d), near = inversesqrt(r2 + 1e-4), nl = dot(n, d) * near;
+    vec3 light = roomTexel(vInfo.x, 7 + i * 2).rgb / (r2 + l.w * l.w + 0.25);
+    lamps += light * max(0.0, (nl + 0.12) / 1.12);
+    // the strongest lamps leave a highlight
+    if (i < 4 && s.rough < 0.75 && nl > 0.0) col += shine(s.base, n, v, clamp(s.rough + l.w * near * 0.35, 0.0, 1.0), s.metal, d * near, light * nl) * s.ao;
+  }
+  vec3 sun = uSunColor * 0.32 * max(dot(n, uSunDir), 0.0) * shadow;
+  col += s.base * (1.0 - s.metal) * (indirect * s.ao + lamps * mix(1.0, s.ao, 0.6) + sun);
+  if (shadow > 0.0) col += shine(s.base, n, v, s.rough, s.metal, uSunDir, sun);
   vec3 r = reflect(-v, n);
   if (dot(r, g) < 0.0) r = normalize(r - 2.0 * dot(r, g) * g);
-  vec3 env = gi(p, normalize(mix(r, n, s.rough * 0.7)), room);
+  vec3 env = indirect;
+  // a rough surface mirrors about what it is lit by
+  if (s.rough < ENV_ROUGH) env = giIn(a, b, c, p, normalize(mix(r, n, s.rough * 0.7)));
   if (open) env = mix(skyAt(r), env, smoothstep(0.05, 0.55, s.rough));
   #ifdef MIRRORS
     if (s.rough < 0.42) { vec4 m = seen(p + g * 0.02, r, s.rough); env = mix(env, m.rgb, m.a * smoothstep(0.42, 0.2, s.rough)); }
@@ -163,6 +184,7 @@ vec3 lit(Skin s, vec3 p, vec3 n, vec3 g, vec3 v, float room, vec3 indirect, floa
   vec3 f0 = mix(vec3(0.04), s.base, s.metal);
   return col + env * (f0 * ab.x + ab.y) * mix(1.0, s.ao, 0.8);
 }
+#endif
 // bumps of a picture without stored tangents
 vec3 bumped(vec3 n, vec2 m, vec2 uv, vec3 p, float k) {
   vec3 q0 = dFdx(p), q1 = dFdy(p);
@@ -176,16 +198,27 @@ vec3 bumped(vec3 n, vec2 m, vec2 uv, vec3 p, float k) {
 }
 `;
 
-/** The end of every material: HDR with the distance in alpha, or straight to the screen where the phone cannot draw into such a picture. */
+/** The end of every material: light in its full range with the distance in alpha; or, on phones for which that is too much, the finished colour with its brightness in alpha. */
 export const OUT = /* glsl */ `
 uniform float uDirect;
-vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+uniform sampler2D tEye; // how far the eye is open, a quarter of it
+// ACES as fitted by Stephen Hill: bright colours go to white the way film does
+vec3 aces(vec3 c) {
+  c = mat3(0.59719, 0.076, 0.0284, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777) * c;
+  c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.432951) + 0.238081);
+  return clamp(mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602) * c, 0.0, 1.0);
+}
+vec3 finished(vec3 c) { return pow(aces(c * uDirect * texelFetch(tEye, ivec2(0), 0).r * 4.0), vec3(1.0 / 2.2)); }
 vec4 shown(vec3 c, float depth) {
-  if (uDirect > 0.0) return vec4(pow(aces(c * uDirect), vec3(1.0 / 2.2)), 1.0);
+  if (uDirect > 0.0) { c = finished(c); return vec4(c, dot(c, vec3(0.299, 0.587, 0.114))); }
   return vec4(min(c, vec3(60.0)), depth);
 }
 vec4 veil(vec3 c, float a) {
-  if (uDirect > 0.0) return vec4(pow(aces(c * uDirect), vec3(1.0 / 2.2)) * 1.0, a);
+  if (uDirect > 0.0) {
+    // finished colours cannot be added up like light: what the glass adds is laid over instead, a bright glint covering more than it lets through
+    float k = clamp(max(a, dot(c, vec3(0.33)) * uDirect * 0.7), 0.02, 1.0);
+    return vec4(finished(c / k) * k, k);
+  }
   return vec4(min(c, vec3(60.0)), a);
 }
 `;

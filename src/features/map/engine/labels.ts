@@ -86,14 +86,18 @@ export class SignBoard {
   private readonly alpha = new Map<string, number>();
   placed: PlacedSign[] = [];
 
-  arrange(signs: readonly Sign[], cam: MapCamera, o: { filter: MapFilter; selected: string | null; dt: number; still: boolean; top: number }): PlacedSign[] {
+  arrange(signs: readonly Sign[], cam: MapCamera, o: { filter: MapFilter; selected: string | null; dt: number; still: boolean; top: number; most?: number }): PlacedSign[] {
     const small = cam.w < 600;
+    const most = Math.min(MOST_SIGNS, o.most ?? MOST_SIGNS);
     const found: PlacedSign[] = [];
     for (const sign of signs) {
-      const p = cam.project(sign.x, sign.y, sign.z);
+      // most signs are for another distance: they need not be placed at all
+      const right = wanted(sign, cam.d, o.filter);
       const was = this.alpha.get(sign.id) ?? 0;
+      if (!right && was <= 0) continue;
+      const p = cam.project(sign.x, sign.y, sign.z);
       const seen = p.far > 1 && p.x > -60 && p.x < cam.w + 60 && p.y > o.top && p.y < cam.h + 40;
-      const want = seen && wanted(sign, cam.d, o.filter);
+      const want = seen && right;
       if (!want && was <= 0) continue;
       const [size, w, h] = sizeOf(sign, cam.d, small);
       const zone = sign.kind === 'zone' || sign.kind === 'area' || sign.kind === 'island';
@@ -107,7 +111,7 @@ export class SignBoard {
     const out: PlacedSign[] = [];
     for (const p of found) {
       const was = Math.abs(p.alpha);
-      let want = !(p.alpha < 0 || Object.is(p.alpha, -0)) && put.length < MOST_SIGNS;
+      let want = !(p.alpha < 0 || Object.is(p.alpha, -0)) && put.length < most;
       if (want) for (const q of put) if (Math.abs(p.x - q.x) < (p.w + q.w) / 2 + 3 && p.y - p.h < q.y + 3 && p.y > q.y - q.h - 3) { want = false; break; }
       if (want) put.push(p);
       p.alpha = o.still ? (want ? 1 : 0) : clamp(was + (want ? o.dt : -o.dt) / FADE, 0, 1);

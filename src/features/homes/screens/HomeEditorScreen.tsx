@@ -9,17 +9,16 @@ import { useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
 import { useMyCreatorAvatar } from '@/features/avatar';
-import { useWorldContext, worldKit } from '@/features/world';
+import { GraphicsMenu, useWorldContext } from '@/features/world';
 import { ActionMenu, Button, ErrorState, GlassSurface, LoadingState, SearchField, Sheet, Text } from '@/shared/components';
-import { useSettingsStore } from '@/store/settingsStore';
 
 import { BuildPanel } from '../components/editor/BuildPanel';
 import { Catalogue } from '../components/editor/Catalogue';
 import { DetailPanel } from '../components/editor/DetailPanel';
-import { EditorSurface, type Fingers } from '../components/editor/EditorSurface';
+import { EditorSurface } from '../components/editor/EditorSurface';
 import { LightPanel } from '../components/editor/LightPanel';
 import { MaterialPanel } from '../components/editor/MaterialPanel';
-import { MeasureLabels, type PlacedLabel } from '../components/editor/MeasureLabels';
+import { MeasureLabels, type MeasureHandle, type PlacedLabel } from '../components/editor/MeasureLabels';
 import { PanelCard, ToolHint, Toolbar } from '../components/editor/PanelCard';
 import { SelectionBar } from '../components/editor/SelectionBar';
 import { SaveState, TopBar } from '../components/editor/TopBar';
@@ -30,6 +29,8 @@ import { HomeSurface } from '../components/HomeSurface';
 import { TemplateSheet } from '../components/TemplateSheet';
 import { VersionsSheet } from '../components/VersionsSheet';
 import { EditorController } from '../editor/controller';
+import type { Panel } from '../editor/editorState';
+import { FingerQueue, type Fingers } from '../editor/fingers';
 import { withinReach, withState } from '../engine/live';
 import { TEMPLATES } from '../engine/templates';
 import { keepHomePhoto } from '../hooks/homePhoto';
@@ -49,7 +50,7 @@ const createStyles = (t: Theme) => ({
   recovered: { padding: 14, gap: 10 },
 });
 
-const LABELS_MS = 50;
+const LABELS_MS = 30;
 const HUD_MS = 150;
 const WHOLE_UP: HomeView = { level: null, walls: 'up' };
 
@@ -78,8 +79,8 @@ export function HomeEditorScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [details, setDetails] = useState(false);
   const [words, setWords] = useState('');
-  const [sheet, setSheet] = useState<'none' | 'menu' | 'versions' | 'templates'>('none');
-  const [labels, setLabels] = useState<PlacedLabel[]>([]);
+  const [sheet, setSheet] = useState<'none' | 'menu' | 'versions' | 'templates' | 'graphics'>('none');
+  const labels = useRef<MeasureHandle>(null);
   const [walking, setWalking] = useState(false);
   const [used, setUsed] = useState<Record<string, boolean>>({});
   const [hud, setHud] = useState<WalkHud>({ near: null, seat: null, sitting: false });
@@ -136,18 +137,40 @@ export function HomeEditorScreen() {
     if (choice && !choice.ids.length && !choice.room) setDetails(false);
   }, [choice]);
 
-  const live = useRef({ width, height, used, walking, labels: '', at: 0, hudAt: 0, hud: '' });
+  const live = useRef({ width, height, used, walking, at: 0, hudAt: 0, hud: '' });
   Object.assign(live.current, { width, height, used, walking });
   const drawings = useRef<Drawings | null>(null);
   const home = useRef<HomeRenderer | null>(null);
   const photo = useRef<(() => Promise<string | null>) | null>(null);
+  const strollers = useMemo<Fingers>(
+    () => ({
+      begin: () => {},
+      move: (_x, _y, dx, dy) => walker.current?.drag(dx, dy),
+      end: () => {},
+      cancel: () => {},
+      tap: () => {},
+      slide: () => {},
+      zoom: (r) => walker.current?.pinch(r),
+    }),
+    [],
+  );
+  const [fingers] = useState(() => new FingerQueue(() => (walker.current ? strollers : hands.current)));
+  const strolled = useRef<Walker | null>(null);
+  const who = useRef({ id: me.userId, avatar: avatar.data?.config ?? null });
+  who.current = { id: me.userId, avatar: avatar.data?.config ?? null };
+  const shown = useMemo(() => (doc && walking ? withState(doc, used) : doc), [doc, walking, used]);
+  const latest = useRef(shown);
+  latest.current = shown;
   const onReady = useCallback((h: HomeRenderer, take: () => Promise<string | null>) => {
     home.current = h;
     photo.current = take;
     drawings.current = new Drawings();
     h.guests.add(drawings.current.group);
+    // the picture began anew at another level: whoever walks, walks on
+    if (live.current.walking && latest.current) walker.current = new Walker(h, latest.current, who.current.id, who.current.avatar, strolled.current);
   }, []);
   const onGone = useCallback(() => {
+    strolled.current = walker.current;
     walker.current?.dispose();
     walker.current = null;
     drawings.current?.dispose();
@@ -156,10 +179,14 @@ export function HomeEditorScreen() {
     photo.current = null;
   }, []);
 
-  const shown = useMemo(() => (doc && walking ? withState(doc, used) : doc), [doc, walking, used]);
-  const latest = useRef(shown);
-  latest.current = shown;
-
+  // the picture asks the hands themselves: what a finger moves does not wait for this screen
+  const source = useCallback(
+    (now: number) => {
+      const c = hands.current;
+      return walker.current || !c?.doc ? null : { doc: c.doc, plans: c.plans, live: c.isLive(now) };
+    },
+    [hands],
+  );
   const onFrame = useCallback(
     (h: HomeRenderer, now: number, dt: number): boolean => {
       const l = live.current;
@@ -169,8 +196,8 @@ export function HomeEditorScreen() {
       const w = walker.current;
       d.group.visible = !w;
       if (w) {
-        const p = worldKit.profileFor(useSettingsStore.getState().graphicsQuality, 'medium');
-        w.frame(h, l.used, now, dt, l.width > l.height, { count: p.fullDetailCount, range: 16 });
+        fingers.flush();
+        w.frame(h, l.used, now, dt, l.width > l.height, h.level.people);
         if (now - l.hudAt > HUD_MS && latest.current) {
           l.hudAt = now;
           const near = withinReach(latest.current, l.used, w.level, w.me.x, -w.me.z, w.sitting);
@@ -183,6 +210,7 @@ export function HomeEditorScreen() {
         }
         return true;
       }
+      fingers.flush();
       c.wallTop = (id, full) => h.wallTop(id, full);
       const moving = c.rig.step(dt);
       const { now: pose } = c.rig;
@@ -195,9 +223,8 @@ export function HomeEditorScreen() {
       cam.up.set(...up);
       cam.lookAt(eye[0] + fwd[0], eye[1] + fwd[1], eye[2] + fwd[2]);
       cam.up.set(0, 1, 0);
-      const bw = h.renderer.domElement.width || l.width;
-      const direct = h.uniforms.uDirect.value > 0;
-      const drawn = d.update(c.marks, cam, bw, (bw * l.height) / l.width, bw / l.width, direct ? 1 : 1.7 / (h.daylight.exposure * h.exposure));
+      const { w: bw, h: bh } = h.drawn;
+      const drawn = d.update(c.marks, cam, bw, bh, bw / l.width, h.plain ? 1 : 1.7 / (h.daylight.exposure * h.exposure));
       if (drawn) h.touch();
       if (now - l.at > LABELS_MS) {
         l.at = now;
@@ -206,58 +233,75 @@ export function HomeEditorScreen() {
           const s = c.rig.spot(m.x, m.y, m.z);
           if (s && s.x > -40 && s.y > 60 && s.x < l.width + 40 && s.y < l.height - 60) next.push({ ...m, px: s.x, py: s.y });
         }
-        const key = next.map((n) => `${n.id}:${Math.round(n.px)}:${Math.round(n.py)}:${n.value.toFixed(3)}:${n.name ?? ''}`).join('|');
-        if (key !== l.labels) {
-          l.labels = key;
-          setLabels(next);
-        }
+        labels.current?.show(next);
       }
       return moving;
     },
-    [hands],
+    [hands, fingers],
   );
 
   const closing = useRef(false);
-  const close = async () => {
+  const close = useCallback(async () => {
     if (closing.current) return;
     closing.current = true;
     if (photo.current && home.current && home.current.progress() > 0.7) await keepHomePhoto(photo.current(), me.userId);
     if (router.canGoBack()) router.back();
     else router.replace(ROUTES.homes);
-  };
-  const startWalk = () => {
-    if (!home.current || !doc || !control) return;
+  }, [me.userId, router]);
+  const leave = useCallback(() => void close(), [close]);
+  const startWalk = useCallback(() => {
+    const plan = latest.current;
+    if (!home.current || !plan || !control) return;
     control.set({ tool: null, panel: null, choice: { ids: [], room: null } });
     setUsed({});
     home.current.camera.near = 0.08;
-    walker.current = new Walker(home.current, doc, me.userId, avatar.data?.config ?? null);
+    walker.current = new Walker(home.current, plan, who.current.id, who.current.avatar);
     live.current.hud = '';
-    setLabels([]);
     setWalking(true);
-  };
+  }, [control]);
+  const openMenu = useCallback(() => setSheet('menu'), []);
+  const undo = useCallback(() => {
+    control?.letGo();
+    session.undo();
+    control?.refresh();
+  }, [control, session]);
+  const redo = useCallback(() => {
+    control?.letGo();
+    session.redo();
+    control?.refresh();
+  }, [control, session]);
+  const pick = useCallback(
+    (k: string) => {
+      if (!control) return;
+      control.place(k);
+      // on a phone the panel would hide the piece that was just put down
+      if (!wide) control.set({ panel: null });
+    },
+    [control, wide],
+  );
+  const showDetails = useCallback(() => setDetails((d) => !d), []);
+  const setPanel = useCallback(
+    (p: Panel | null) => {
+      if (!control) return;
+      setDetails(false);
+      control.set({ panel: p, tool: p === 'material' && control.state.tool?.t === 'paint' ? control.state.tool : null });
+    },
+    [control],
+  );
   const stopWalk = () => {
     walker.current?.dispose();
     walker.current = null;
     home.current?.setOpen(new Set());
-    live.current.labels = '';
     setWalking(false);
   };
-  const walkFingers = useMemo<Fingers>(
-    () => ({
-      begin: () => {},
-      move: (_x, _y, dx, dy) => walker.current?.drag(dx, dy),
-      end: () => {},
-      cancel: () => {},
-      tap: () => {},
-      slide: () => {},
-      zoom: (r) => walker.current?.pinch(r),
-    }),
-    [],
-  );
 
+  const whole = state?.whole ?? true;
+  const level = state?.level ?? 0;
+  const camera = state?.camera;
+  const walls = state?.walls ?? 'auto';
   const hv = useMemo<HomeView>(
-    () => (walking || !state || state.whole ? WHOLE_UP : { level: state.level, walls: state.camera === 'top' ? 'down' : state.walls }),
-    [walking, state],
+    () => (walking || whole ? WHOLE_UP : { level, walls: camera === 'top' ? 'down' : walls }),
+    [walking, whole, level, camera, walls],
   );
   const ids = state?.choice.ids;
   const marks = useMemo(() => new Map((walking ? [] : (ids ?? [])).map((i) => [i, 1] as const)), [ids, walking]);
@@ -272,11 +316,6 @@ export function HomeEditorScreen() {
   }
   const side = Math.max(insets.left, insets.right, 12);
   const panel = state.panel;
-  const pick = (k: string) => {
-    control.place(k);
-    // on a phone the panel would hide the piece that was just put down
-    if (!wide) control.set({ panel: null });
-  };
   const body = details && chosen ? (
     <DetailPanel hands={control} doc={doc} />
   ) : panel === 'build' ? (
@@ -291,9 +330,9 @@ export function HomeEditorScreen() {
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <EditorSurface hands={walking ? walkFingers : control}>
-        <HomeSurface doc={shown} view={hv} marks={marks} width={width} height={height} paused={!focused} onReady={onReady} onGone={onGone} onFrame={onFrame}>
-          {walking ? null : <MeasureLabels labels={labels} />}
+      <EditorSurface hands={fingers}>
+        <HomeSurface doc={shown} source={source} view={hv} marks={marks} width={width} height={height} paused={!focused} onReady={onReady} onGone={onGone} onFrame={onFrame}>
+          {walking ? null : <MeasureLabels ref={labels} />}
         </HomeSurface>
       </EditorSurface>
 
@@ -313,17 +352,11 @@ export function HomeEditorScreen() {
             <TopBar
               canUndo={view.history!.past.length > 0}
               canRedo={view.history!.future.length > 0}
-              onUndo={() => {
-                session.undo();
-                control.refresh();
-              }}
-              onRedo={() => {
-                session.redo();
-                control.refresh();
-              }}
-              onClose={() => void close()}
+              onUndo={undo}
+              onRedo={redo}
+              onClose={leave}
               onWalk={startWalk}
-              onMenu={() => setSheet('menu')}
+              onMenu={openMenu}
             />
             <SaveState status={view.status} phone={service.kind === 'phone'} />
           </View>
@@ -357,14 +390,8 @@ export function HomeEditorScreen() {
                 {body}
               </PanelCard>
             ) : null}
-            {chosen && !drawing ? <SelectionBar hands={control} state={state} doc={doc} details={details} onDetails={() => setDetails((d) => !d)} /> : null}
-            <Toolbar
-              panel={panel}
-              onPanel={(p) => {
-                setDetails(false);
-                control.set({ panel: p, tool: p === 'material' && state.tool?.t === 'paint' ? state.tool : null });
-              }}
-            />
+            {chosen && !drawing ? <SelectionBar hands={control} state={state} doc={doc} details={details} onDetails={showDetails} /> : null}
+            <Toolbar panel={panel} onPanel={setPanel} />
           </View>
         </>
       )}
@@ -377,9 +404,11 @@ export function HomeEditorScreen() {
           { key: 'save', label: t('homes.save.now'), icon: 'save', onPress: () => void session.save() },
           ...(service.kind === 'server' ? [{ key: 'versions', label: t('homes.versions.title'), icon: 'clock' as const, onPress: () => setSheet('versions') }] : []),
           { key: 'design', label: t('homes.hub.otherDesign'), icon: 'home', onPress: () => setSheet('templates') },
+          { key: 'graphics', label: t('multiplayer.quality.title'), icon: 'sliders', onPress: () => setSheet('graphics') },
           { key: 'hub', label: t('homes.hub.settings'), icon: 'gear', onPress: () => router.replace(ROUTES.homes) },
         ]}
       />
+      <GraphicsMenu visible={sheet === 'graphics'} view="home" onClose={() => setSheet('none')} />
       <VersionsSheet visible={sheet === 'versions'} service={service} session={session} onClose={() => setSheet('none')} onOpen={(d) => swap(d)} />
       <TemplateSheet visible={sheet === 'templates'} onClose={() => setSheet('none')} onPick={(id) => swap(TEMPLATES.find((x) => x.id === id)!.make())} />
       <Sheet visible={view.status === 'conflict'} title={t('homes.save.conflict')} onClose={() => {}}>

@@ -26,13 +26,20 @@ export class Walker {
   private gates: ReturnType<typeof gatesOf>;
   private readonly avatars: Map<string, AvatarCreatorConfig>;
 
-  constructor(home: HomeRenderer, doc: HomeDoc, userId: string, avatar: AvatarCreatorConfig | null) {
+  constructor(home: HomeRenderer, doc: HomeDoc, userId: string, avatar: AvatarCreatorConfig | null, before?: Walker | null) {
     this.crowd = new Crowd(home);
     this.walk = walkOf(doc);
     this.gates = gatesOf(doc);
     this.avatars = new Map([[userId, avatar ?? defaultAvatarFor(userId)]]);
     this.me = createPlayerState(userId, this.walk.layouts[0]!.spawnPoints[0]!);
     this.view.yaw = this.me.rot;
+    if (before) {
+      // the picture was begun anew (another level of detail): the walk goes on where it was
+      this.me = before.me;
+      this.view = before.view;
+      this.eyes = before.eyes;
+      this.stick = before.stick;
+    }
   }
   private get layout(): Parameters<typeof stepPlayer>[0] {
     return this.walk.layouts[this.me.level ?? 0]! as never;

@@ -5,6 +5,7 @@ import { flightOf } from '../engine/stairs.ts';
 import { elevation, SLAB, type Area, type Finish, type HomeDoc, type Pt, type Roof, type Wall } from '../engine/types.ts';
 import { bar, MaterialRows, MeshBuilder, type MeshData, type V3 } from './mesh.ts';
 import { band, flat } from './polygon.ts';
+import { finish, type Steps } from './steps.ts';
 import { buildOpenings, buildOutdoorWalls, buildWalls, railing, TRIM, type Leaf, type WallJob } from './walls.ts';
 
 /** Parts that are shown and hidden together. */
@@ -39,23 +40,61 @@ export interface Building {
 
 const rectPoly = (r: Rect): Pt[] => [[r.x0, r.z0], [r.x1, r.z0], [r.x1, r.z1], [r.x0, r.z1]];
 
-export function buildHome(doc: HomeDoc, plans: Plan[] = plansOf(doc)): Building {
-  const rows = new MaterialRows();
+/** So many finishes a memory may collect (tried colours stay in it) before it begins afresh. */
+const MOST_ROWS = 240;
+
+/**
+ * What `buildHome` keeps between two calls: a level whose walls, doors, floors and neighbours are the same is not built again but handed out once more, the same
+ * `Chunk` objects. Finishes keep their row for as long.
+ */
+export class BuildMemory {
+  rows = new MaterialRows();
+  readonly parts = new Map<string, { deps: readonly unknown[]; chunks: Chunk[]; leaves: Leaf[] }>();
+}
+
+export const buildHome = (doc: HomeDoc, plans: Plan[] = plansOf(doc), memory = new BuildMemory()): Building => finish(buildSteps(doc, plans, memory));
+
+/** `buildHome` in steps of a few milliseconds. */
+export function* buildSteps(doc: HomeDoc, plans: Plan[], memory: BuildMemory): Steps<Building> {
+  if (memory.rows.list.length > MOST_ROWS) {
+    memory.rows = new MaterialRows();
+    memory.parts.clear();
+  }
+  const rows = memory.rows;
   const chunks: Chunk[] = [];
   const cuts: CutWall[] = [];
   const cutNo = new Map<string, number>();
-  const leaves: Leaf[] = [];
-  const add = (kind: ChunkKind, level: number, b: MeshBuilder) => {
-    if (!b.empty) chunks.push({ kind, level, mesh: b.build() });
+  const all: Leaf[] = [];
+  type Add = (kind: ChunkKind, level: number, b: MeshBuilder) => void;
+  /** One part of the house: built, or as it was when nothing it is made from has changed. */
+  function* part(key: string, deps: readonly unknown[], make: (add: Add, leaves: Leaf[]) => Steps<void>): Steps<void> {
+    let had = memory.parts.get(key);
+    if (!had || had.deps.length !== deps.length || had.deps.some((d, i) => d !== deps[i])) {
+      const mine: Chunk[] = [];
+      const leaves = [...all];
+      yield* make((kind, level, b) => {
+        if (!b.empty) mine.push({ kind, level, mesh: b.build() });
+      }, leaves);
+      had = { deps, chunks: mine, leaves: leaves.slice(all.length) };
+      memory.parts.set(key, had);
+    }
+    chunks.push(...had.chunks);
+    all.push(...had.leaves);
+  }
+  /** Everything of one storey that its shape and colours come from. */
+  const storey = (l: number): unknown[] => {
+    const walls = doc.walls.filter((w) => w.l === l);
+    const ids = new Set(walls.map((w) => w.id));
+    return [l, doc.levels[l], plans[l]?.rooms[0]?.no, cutNo.get(walls.find((w) => cutNo.has(w.id))?.id ?? ''), ...walls, ...doc.openings.filter((o) => ids.has(o.w)), ...doc.rooms.filter((r) => r.l === l), ...doc.areas.filter((a) => a.l === l)];
   };
   for (const p of plans) {
     for (const s of p.sides) {
       const w = s.wall;
       if (cutNo.has(w.id)) continue;
-      const all = p.sides.filter((q) => q.wall === w);
+      const ones = p.sides.filter((q) => q.wall === w);
       const L = Math.hypot(w.bx - w.ax, w.bz - w.az);
-      const outer = all.find((q) => q.room < 0);
-      const both = all.every((q) => q.room < 0);
+      const outer = ones.find((q) => q.room < 0);
+      const both = ones.every((q) => q.room < 0);
       const sign = outer?.a ? 1 : -1;
       cuts.push({
         id: w.id, level: p.level, elev: elevation(doc, p.level), height: w.h || doc.levels[p.level]!,
@@ -69,15 +108,17 @@ export function buildHome(doc: HomeDoc, plans: Plan[] = plansOf(doc)): Building 
   const topRow = rows.row(doc.shell.top);
   const flights = doc.stairs.map((s) => ({ s, f: flightOf(s, doc) }));
 
-  doc.levels.forEach((height, l) => {
+  const same = [doc.base, doc.levels.length, doc.shell, ...doc.stairs, ...doc.roofs];
+  for (const [l, height] of doc.levels.entries()) yield* part(`level${l}`, [all.length, ...same, ...doc.levels.slice(0, l + 1), ...storey(l), '|', ...storey(l + 1)], function* (add, leaves) {
     const plan = plans[l]!;
     const elev = elevation(doc, l);
     const solid = new MeshBuilder();
     const glass = new MeshBuilder();
     const roomNo = (i: number) => (i < 0 ? 0 : plan.rooms[i]!.no);
     const job: WallJob = { solid, glass, rows, elev, height, cutOf: (w: Wall) => cutNo.get(w.id) ?? 0, roomNo };
-    buildWalls(plan, job);
-    buildOpenings(doc, plan, job, leaves);
+    yield* buildWalls(plan, job);
+    yield;
+    yield* buildOpenings(doc, plan, job, leaves);
     if (l > 0) buildOutdoorWalls(doc, l, job);
 
     const below = flights.filter(({ s }) => s.l === l - 1).map(({ f }) => rectPoly(f.well));
@@ -88,7 +129,10 @@ export function buildHome(doc: HomeDoc, plans: Plan[] = plansOf(doc)): Building 
       const b = boundsOf(r.poly);
       const along = b.x1 - b.x0 > b.z1 - b.z0;
       flat(solid, r.poly, [...r.holes, ...below], elev + 0.004, true, { mat: rows.row(floor), room: r.no }, 0.5, along);
+      // the same floor once more just below, in as few triangles as possible: a hair between two small ones shows it and not the dark ground
+      if (l === 0) flat(solid, r.poly, r.holes, elev - 0.006, true, { mat: rows.row(floor), room: r.no }, 60, along);
       flat(solid, r.poly, [...r.holes, ...over], elev + height - 0.002, false, { mat: rows.row(ceil), room: r.no }, 0.6);
+      yield;
     }
     // thresholds: the floor runs on under doors
     for (const s of plan.sides) {
@@ -108,8 +152,10 @@ export function buildHome(doc: HomeDoc, plans: Plan[] = plansOf(doc)): Building 
     }
     for (const { s, f } of flights) if (s.l === l) stairs(job, s.k, s.f, s.rail, f, elev, roomNo(plan.rooms.findIndex((r) => inside(r.poly, f.foot[0] - f.dir[0] * 0.2, f.foot[1] - f.dir[1] * 0.2))), l + 1 < plans.length ? plans[l + 1]! : null);
     if (l > 0) for (const a of doc.areas) if (a.l === l) balcony(job, a, plan, elev);
+    yield;
     add('inside', l, solid);
     add('glass', l, glass);
+    yield;
 
     // the slab above this level: floor of the next one, or a flat roof
     const cover = new MeshBuilder();
@@ -143,10 +189,24 @@ export function buildHome(doc: HomeDoc, plans: Plan[] = plansOf(doc)): Building 
     const roof = new MeshBuilder();
     for (const r of doc.roofs) if (r.l === l) pitchedRoof(roof, rows, r, top, doc.shell.edge);
     add('roof', l, roof);
+    yield;
   });
 
-  ground(doc, plans[0]!, rows, add, cutNo);
-  return { chunks, finishes: rows.list, cuts, leaves, plans };
+  // the lawn is the largest thing of all and no wall changes it
+  yield* part('lawn', [doc.plot, ...doc.areas.filter((a) => a.l === 0 && a.k === 'pool')], function* (add) {
+    const b = new MeshBuilder();
+    const plot = plotOf(doc);
+    flat(b, plot, doc.areas.filter((a) => a.l === 0 && a.k === 'pool').map((p) => p.pts), 0, true, { mat: rows.row(doc.plot.f), room: 0 }, 1.2);
+    band(b, plot, -0.5, 0, { mat: rows.row({ s: 'concrete', c: '#8b867e' }), room: 0 }, true, 4);
+    add('ground', 0, b);
+    yield;
+  });
+  yield* part('ground', [doc.base, doc.shell, doc.plot, ...storey(0)], function* (add) {
+    yield* ground(doc, plans[0]!, rows, add, cutNo);
+    yield;
+  });
+  for (const k of memory.parts.keys()) if (k.startsWith('level') && Number(k.slice(5)) >= doc.levels.length) memory.parts.delete(k);
+  return { chunks, finishes: rows.list, cuts, leaves: all, plans };
 }
 
 const near = (poly: readonly Pt[], c: Pt): boolean => inside(poly, c[0], c[1]) || poly.some((p, i) => onSegment(p[0], p[1], ...poly[(i + 1) % poly.length]!, c[0], c[1]).d < 0.05);
@@ -305,18 +365,18 @@ function pitchedRoof(b: MeshBuilder, rows: MaterialRows, r: Roof, base: number, 
 const RISE: Record<Area['k'], number> = { terrace: 0, path: 0.025, drive: 0.02, pool: 0, lawn: 0.012, bed: 0.06 };
 export const POOL_DEPTH = 1.35;
 
-function ground(doc: HomeDoc, plan: Plan, rows: MaterialRows, add: (k: ChunkKind, l: number, b: MeshBuilder) => void, cutNo: ReadonlyMap<string, number>): void {
+function plotOf(doc: HomeDoc): Pt[] {
+  const w = doc.plot.w / 2;
+  const d = doc.plot.d / 2;
+  return [[-w, -d], [w, -d], [w, d], [-w, d]];
+}
+
+function* ground(doc: HomeDoc, plan: Plan, rows: MaterialRows, add: (k: ChunkKind, l: number, b: MeshBuilder) => void, cutNo: ReadonlyMap<string, number>): Steps<void> {
   const b = new MeshBuilder();
   const water = new MeshBuilder();
   const glass = new MeshBuilder();
-  const hw = doc.plot.w / 2;
-  const hd = doc.plot.d / 2;
   const areas = doc.areas.filter((a) => a.l === 0);
   const pools = areas.filter((a) => a.k === 'pool');
-  const plot: Pt[] = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];
-  const lawn = { mat: rows.row(doc.plot.f), room: 0 };
-  flat(b, plot, pools.map((p) => p.pts), 0, true, lawn, 1.2);
-  band(b, plot, -0.5, 0, { mat: rows.row({ s: 'concrete', c: '#8b867e' }), room: 0 }, true, 4);
   for (const a of areas) {
     const tag = { mat: rows.row(a.f), room: 0 };
     if (a.k === 'pool') {
@@ -334,6 +394,7 @@ function ground(doc: HomeDoc, plan: Plan, rows: MaterialRows, add: (k: ChunkKind
     band(b, a.pts, 0, y, a.k === 'terrace' ? { mat: rows.row(doc.shell.edge), room: 0 } : tag);
     if (a.k === 'bed') for (let i = 0; i < a.pts.length; i++) bar(b, ...a.pts[i]!, ...a.pts[(i + 1) % a.pts.length]!, 0.05, 0, 0.12, { mat: rows.row({ s: 'blackmetal', c: '#3a3632' }), room: 0 });
   }
+  yield;
   // foundation
   if (doc.base > 0.01) for (const o of plan.outlines) band(b, o, 0, doc.base, { mat: rows.row(doc.shell.edge), room: 0 });
   // steps in front of doors that lead outside

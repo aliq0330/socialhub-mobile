@@ -1,3 +1,4 @@
+import { memo, useImperativeHandle, useState, type Ref } from 'react';
 import { View } from 'react-native';
 
 import { useT } from '@/core/i18n';
@@ -23,8 +24,14 @@ const createStyles = (t: Theme) => ({
   reaction: { position: 'absolute' as const, width: 46, height: 46, borderRadius: 23, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.onPhoto },
 });
 
+export interface PeopleTagsHandle {
+  show(tags: readonly PersonTag[]): void;
+}
+
 /** Names and reactions over the people in a home. They take no touches: the view underneath finds the tag under a tap. */
-export function PeopleTags({ tags }: { tags: readonly PersonTag[] }) {
+function PeopleTagsBase({ ref }: { ref: Ref<PeopleTagsHandle> }) {
+  const [tags, setTags] = useState<readonly PersonTag[]>([]);
+  useImperativeHandle(ref, () => ({ show: setTags }), []);
   const t = useT();
   const styles = useStyles(createStyles);
   return (
@@ -46,3 +53,4 @@ export function PeopleTags({ tags }: { tags: readonly PersonTag[] }) {
     </>
   );
 }
+export const PeopleTags = memo(PeopleTagsBase);

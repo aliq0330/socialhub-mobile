@@ -148,7 +148,7 @@ export class Quarters {
   }
 
   /** Chooses for every neighbourhood how finely it is drawn from here. `k`: how far fine things are seen. */
-  choose(eye: ArrayLike<number>, k: number): void {
+  choose(eye: ArrayLike<number>, k: number, trim: (m: THREE.Mesh, far: number) => void): void {
     for (const q of this.all.values()) {
       const a = q.area;
       const far = Math.max(0, Math.hypot(eye[0]! - a.x, eye[2]! - a.z) - a.reach) + Math.max(0, eye[1]! - a.y) * 0.75;
@@ -159,6 +159,9 @@ export class Quarters {
       while (f < 2 && !q.at[f]) f = (f + 1) as Fineness;
       if (!q.at[f]) f = 1;
       for (let i = 0; i < 3; i++) this.show(q.at[i], i === f);
+      const b = q.at[f];
+      if (b?.mesh) trim(b.mesh, far);
+      if (b?.own.size) for (const m of b.own.values()) trim(m, far);
     }
   }
 }
