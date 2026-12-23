@@ -1,8 +1,8 @@
 import type { MapCamera } from './camera.ts';
 import { clamp } from './terrain.ts';
 
-/** `zone`: a part of the main island. `area`: a neighbourhood. `soon`: an island that is not open yet. `plot`: free ground. `home`: somebody's. `mine`: my own ground. */
-export type SignKind = 'zone' | 'area' | 'soon' | 'venue' | 'plot' | 'home' | 'mine';
+/** `island`: a whole island, from far away. `friend`: where a friend lives, from far away. `zone`: a part of the main island. `area`: a neighbourhood. `soon`: an island that is not open yet. `plot`: free ground. `home`: somebody's. `mine`: my own ground. */
+export type SignKind = 'island' | 'friend' | 'zone' | 'area' | 'soon' | 'venue' | 'plot' | 'home' | 'mine';
 export type MapFilter = 'venues' | 'land' | null;
 
 export interface Sign {
@@ -39,6 +39,10 @@ export const letters = (s: string, points: number): number => Math.round([...s].
 
 function sizeOf(s: Sign, d: number, small: boolean): [SignSize, number, number] {
   switch (s.kind) {
+    case 'island':
+      return ['full', Math.max(letters(s.title, 8.4), letters(s.note ?? '', 6.6)) + 30, 44];
+    case 'friend':
+      return ['full', 34, 40];
     case 'zone':
     case 'area':
     case 'soon':
@@ -51,12 +55,18 @@ function sizeOf(s: Sign, d: number, small: boolean): [SignSize, number, number] 
       return ['full', s.wide, s.kind === 'mine' ? 40 : 36];
   }
 }
+/** From here on only islands carry a name. */
+export const FAR = 560;
 function wanted(s: Sign, d: number, filter: MapFilter): boolean {
   switch (s.kind) {
+    case 'island':
+    case 'soon':
+      return d > FAR && filter === null;
+    case 'friend':
+      return d >= 116 && filter !== 'venues';
     case 'zone':
     case 'area':
-    case 'soon':
-      return d > 165 && filter === null;
+      return d > 165 && d <= FAR && filter === null;
     case 'venue':
       return filter === 'venues' || (d <= 165 && filter !== 'land');
     case 'plot':
@@ -67,7 +77,7 @@ function wanted(s: Sign, d: number, filter: MapFilter): boolean {
       return true;
   }
 }
-const RANK: Record<SignKind, number> = { mine: 1, zone: 2, area: 2, soon: 3, venue: 4, plot: 5, home: 6 };
+const RANK: Record<SignKind, number> = { mine: 1, island: 2, zone: 3, area: 3, soon: 4, friend: 5, venue: 6, plot: 7, home: 8 };
 
 /** Decides which signs are shown and where: the important ones first, never one over another, each fading in and out. */
 export class SignBoard {
@@ -84,7 +94,7 @@ export class SignBoard {
       const want = seen && wanted(sign, cam.d, o.filter);
       if (!want && was <= 0) continue;
       const [size, w, h] = sizeOf(sign, cam.d, small);
-      const zone = sign.kind === 'zone' || sign.kind === 'area';
+      const zone = sign.kind === 'zone' || sign.kind === 'area' || sign.kind === 'island';
       const x = zone && p.x > -30 && p.x < cam.w + 30 ? clamp(p.x, w / 2 + 8, cam.w - w / 2 - 8) : p.x;
       found.push({ sign, size, x, y: p.y, alpha: want ? was : -was, w, h });
     }

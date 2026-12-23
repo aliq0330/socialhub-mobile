@@ -89,7 +89,7 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
     pattern: /^src\/features\/homes\/rendering\/(materials|people|sky|post|glsl|surfaces|light\/gi)\.ts$/,
     reason: 'GLSL shader source of the home builder (surfaces, light, sky, water, glass, effects); never shown to users.',
   },
-  { pattern: /^src\/features\/map\/rendering\/paint\.ts$/, reason: 'GLSL shader source of the world map (GPU code, not text); never shown to users.' },
+  { pattern: /^src\/features\/map\/rendering\/(paint|water|fall|post)\.ts$/, reason: 'GLSL shader source of the world map (GPU code, not text); never shown to users.' },
 ];
 
 export function allowReason(file: string): string | null {

@@ -1,15 +1,20 @@
 /**
- * Collects coloured low-poly pieces into one mesh, as plain numbers: no three.js objects per piece, so a whole island is made in a moment and can be
- * tested in Node. Every triangle keeps its own corners (flat light). Colours are kept as the square root of their linear value (the material squares
- * them again), so that dark ones survive eight bits; the fourth byte says how much the piece glows by itself at night.
+ * Collects coloured pieces into one mesh, as plain numbers: no three.js objects per piece, so a whole neighbourhood is made in a moment and can be
+ * tested in Node. Every triangle keeps its own corners. Colours are kept as the square root of their linear value (the material squares them again), so
+ * that dark ones survive eight bits; the fourth byte says how much the piece glows by itself at night. The fourth byte of the direction says what the
+ * piece is made of (`M`): the material draws tiles, bricks, grass ... from that, without any picture.
  */
 export interface Solid {
   position: Float32Array;
+  /** x, y, z and the stuff it is made of. */
   normal: Int8Array;
   color: Uint8Array;
   /** Corners. */
   count: number;
 }
+/** What a piece is made of. The numbers stand in the shader too (`paint.ts`). */
+export const M = { plain: 0, grass: 1, tile: 2, plaster: 3, brick: 4, wood: 5, glass: 6, asphalt: 7, pool: 8, paving: 9, leaf: 10, sand: 11, rock: 12, snow: 13, fall: 14, hedge: 15 } as const;
+export type Stuff = (typeof M)[keyof typeof M];
 
 const srgb = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
 const known = new Map<string, readonly [number, number, number]>();
@@ -75,8 +80,15 @@ export class Kit {
   private k = 0;
   private f: Frame = [1, 0, 0, 0, 0, 1];
   private readonly stack: Frame[] = [];
-  // the piece being made: its place, its turn, its colour
-  private o = { x: 0, y: 0, z: 0, m: null as number[] | null, r: 0, g: 0, b: 0, a: 0 };
+  // the piece being made: its place, its turn, its colour, what it is made of, and the height under which it is darker (soft shade at the foot)
+  private o = { x: 0, y: 0, z: 0, m: null as number[] | null, r: 0, g: 0, b: 0, a: 0, k: 0, low: -1e9 };
+  private next: Stuff = 0;
+
+  /** The next piece is made of this. */
+  as(stuff: Stuff): this {
+    this.next = stuff;
+    return this;
+  }
 
   /** Everything until `up()` stands at this place, turned and scaled. */
   at(x: number, y: number, z: number, ry = 0, s = 1): this {
@@ -95,7 +107,7 @@ export class Kit {
     return this.k;
   }
 
-  private begin(color: string, x: number, y: number, z: number, t: Turn): void {
+  private begin(color: string, x: number, y: number, z: number, t: Turn, low = -1e9): void {
     const [r, g, b] = bytesOf(color);
     const { rx = 0, ry = 0, rz = 0, glow = 0 } = t;
     let m: number[] | null = null;
@@ -103,10 +115,12 @@ export class Kit {
       const a = Math.cos(rx), q = Math.sin(rx), c = Math.cos(ry), d = Math.sin(ry), e = Math.cos(rz), f = Math.sin(rz);
       m = [c * e, -c * f, d, a * f + q * e * d, a * e - q * f * d, -q * c, q * f - a * e * d, q * e + a * f * d, a * c];
     }
-    this.o = { x, y, z, m, r, g, b, a: Math.round(glow * 255) };
+    this.o = { x, y, z, m, r, g, b, a: Math.round(glow * 255), k: this.next, low };
+    this.next = 0;
   }
   private corner(x: number, y: number, z: number): void {
     const { m } = this.o;
+    const dark = y < this.o.low ? 0.86 : 1;
     if (m) {
       const nx = m[0]! * x + m[1]! * y + m[2]! * z;
       const ny = m[3]! * x + m[4]! * y + m[5]! * z;
@@ -123,9 +137,10 @@ export class Kit {
     this.p[i + 1] = f[3] + f[5] * y;
     this.p[i + 2] = f[4] + f[5] * (f[0] * z - f[1] * x);
     const j = this.k * 4;
-    this.c[j] = this.o.r;
-    this.c[j + 1] = this.o.g;
-    this.c[j + 2] = this.o.b;
+    this.c[j] = this.o.r * dark;
+    this.c[j + 1] = this.o.g * dark;
+    this.c[j + 2] = this.o.b * dark;
+    this.n[j + 3] = this.o.k;
     this.c[j + 3] = this.o.a;
     this.k++;
   }
@@ -152,6 +167,48 @@ export class Kit {
       this.n[j + 2] = Math.round((nz / l) * 127);
     }
   }
+  /** Rounds the last triangles: their corners look away from a point (or, with `flat`, from an upright line), in the coordinates of the piece. */
+  private round(from: number, cx: number, cy: number, cz: number, flat = 0): void {
+    const { m } = this.o;
+    const f = this.f;
+    let [ox, oy, oz] = [cx, cy, cz];
+    if (m) [ox, oy, oz] = [m[0]! * cx + m[1]! * cy + m[2]! * cz, m[3]! * cx + m[4]! * cy + m[5]! * cz, m[6]! * cx + m[7]! * cy + m[8]! * cz];
+    ox += this.o.x;
+    oy += this.o.y;
+    oz += this.o.z;
+    const wx = f[2] + f[5] * (f[0] * ox + f[1] * oz), wy = f[3] + f[5] * oy, wz = f[4] + f[5] * (f[0] * oz - f[1] * ox);
+    for (let q = from; q < this.k; q++) {
+      const nx = this.p[q * 3]! - wx, nz = this.p[q * 3 + 2]! - wz;
+      const ny = flat ? Math.hypot(nx, nz) * (flat - 1) : this.p[q * 3 + 1]! - wy;
+      const l = Math.hypot(nx, ny, nz);
+      // the tip of a cone looks where its side looks
+      if (l < 1e-6) continue;
+      this.n[q * 4] = Math.round((nx / l) * 127);
+      this.n[q * 4 + 1] = Math.round((ny / l) * 127);
+      this.n[q * 4 + 2] = Math.round((nz / l) * 127);
+    }
+  }
+  /** Puts a finished mesh here (in the frame of `at`), as often as wanted: much faster than making it again. */
+  put(s: Solid): this {
+    while ((this.k + s.count) * 3 > this.p.length) this.grow();
+    const [c, sn, fx, fy, fz, k] = this.f;
+    for (let q = 0; q < s.count; q++) {
+      const x = s.position[q * 3]!, y = s.position[q * 3 + 1]!, z = s.position[q * 3 + 2]!;
+      const i = (this.k + q) * 3;
+      this.p[i] = fx + k * (c * x + sn * z);
+      this.p[i + 1] = fy + k * y;
+      this.p[i + 2] = fz + k * (c * z - sn * x);
+      const j = (this.k + q) * 4;
+      const nx = s.normal[q * 4]!, nz = s.normal[q * 4 + 2]!;
+      this.n[j] = Math.round(c * nx + sn * nz);
+      this.n[j + 1] = s.normal[q * 4 + 1]!;
+      this.n[j + 2] = Math.round(c * nz - sn * nx);
+      this.n[j + 3] = s.normal[q * 4 + 3]!;
+    }
+    this.c.set(s.color.subarray(0, s.count * 4), this.k * 4);
+    this.k += s.count;
+    return this;
+  }
   private quad(a: readonly number[], b: readonly number[], c: readonly number[], d: readonly number[]): void {
     this.tri(a[0]!, a[1]!, a[2]!, b[0]!, b[1]!, b[2]!, c[0]!, c[1]!, c[2]!);
     this.tri(a[0]!, a[1]!, a[2]!, c[0]!, c[1]!, c[2]!, d[0]!, d[1]!, d[2]!);
@@ -174,7 +231,7 @@ export class Kit {
   }
   /** A box standing on y; turned pieces turn about their middle. */
   box(w: number, h: number, d: number, color: string, x = 0, y = 0, z = 0, t: Turn = PLAIN): this {
-    this.begin(color, x, y + h / 2, z, t);
+    this.begin(color, x, y + h / 2, z, t, h > 0.8 ? 0 : -1e9);
     const a = w / 2, b = h / 2, c = d / 2;
     const v = [[-a, -b, c], [a, -b, c], [a, b, c], [-a, b, c], [-a, -b, -c], [a, -b, -c], [a, b, -c], [-a, b, -c]];
     this.quad(v[0]!, v[1]!, v[2]!, v[3]!);
@@ -188,12 +245,15 @@ export class Kit {
   }
   /** A round pillar standing on y: radius at the top, at the foot. */
   cyl(top: number, foot: number, h: number, color: string, x = 0, y = 0, z = 0, n = 10, t: Turn = PLAIN): this {
-    this.begin(color, x, y + h / 2, z, t);
+    this.begin(color, x, y + h / 2, z, t, h > 0.8 && top > 0 ? 0 : -1e9);
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
       const b = ((i + 1) / n) * Math.PI * 2;
       const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
+      const from = this.k;
       this.quad([sa * foot, -h / 2, ca * foot], [sb * foot, -h / 2, cb * foot], [sb * top, h / 2, cb * top], [sa * top, h / 2, ca * top]);
+      // six sides and more look round
+      if (n > 5 && !t.rx && !t.rz) this.round(from, 0, 0, 0, 1 + (foot - top) / h);
       if (top > 0) this.tri(0, h / 2, 0, sa * top, h / 2, ca * top, sb * top, h / 2, cb * top);
     }
     return this;
@@ -204,7 +264,9 @@ export class Kit {
   ball(r: number, color: string, x = 0, y = 0, z = 0, detail = 1, t: Turn = PLAIN): this {
     this.begin(color, x, y, z, t);
     const b = ballOf(detail);
+    const from = this.k;
     for (let i = 0; i < b.length; i += 9) this.tri(b[i]! * r, b[i + 1]! * r, b[i + 2]! * r, b[i + 3]! * r, b[i + 4]! * r, b[i + 5]! * r, b[i + 6]! * r, b[i + 7]! * r, b[i + 8]! * r);
+    this.round(from, 0, 0, 0);
     return this;
   }
   /** Half (or, with `half`, a quarter: open towards +z) of a ball lying on y. */
@@ -217,7 +279,9 @@ export class Kit {
       return [Math.sin(a) * Math.cos(e) * r, Math.sin(e) * r, Math.cos(a) * Math.cos(e) * r];
     };
     for (let i = 0; i < n; i++) for (let j = 0; j < rings; j++) {
+      const from = this.k;
       this.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1));
+      this.round(from, 0, 0, 0);
       // the open half is seen from inside
       if (half) this.quad(at(i, j + 1), at(i + 1, j + 1), at(i + 1, j), at(i, j));
     }
@@ -273,7 +337,7 @@ export class Kit {
     return this;
   }
   /** Walls and a flat top over any simple outline (x, z), standing on y. */
-  prism(outline: readonly (readonly [number, number])[], h: number, color: string, y = 0, top = color): this {
+  prism(outline: readonly (readonly [number, number])[], h: number, color: string, y = 0, top = color, topOf: Stuff = 0): this {
     let area = 0;
     for (let i = 0; i < outline.length; i++) {
       const [ax, az] = outline[i]!;
@@ -281,22 +345,28 @@ export class Kit {
       area += ax * bz - bx * az;
     }
     const p = area > 0 ? [...outline].reverse() : [...outline];
-    this.begin(color, 0, y, 0, PLAIN);
+    this.begin(color, 0, y, 0, PLAIN, h > 0.8 ? h / 2 : -1e9);
     for (let i = 0; i < p.length; i++) {
       const [ax, az] = p[i]!;
       const [bx, bz] = p[(i + 1) % p.length]!;
       this.quad([ax, 0, az], [bx, 0, bz], [bx, h, bz], [ax, h, az]);
     }
+    this.next = topOf;
     this.begin(top, 0, y, 0, PLAIN);
     for (const [a, b, c] of earsOf(p)) this.tri(a[0], h, a[1], b[0], h, b[1], c[0], h, c[1]);
     return this;
   }
-  /** 0 round, 1 fir, 2 light, 3 in blossom. */
+  /** 0 round, 1 fir, 2 light, 3 in blossom, 4 palm. */
   tree(x: number, z: number, s = 1, kind = 0, y = 0): this {
-    const leaf = ['#3FB27F', '#2F9E73', '#58C48A', '#FF9CC2'][kind]!;
-    this.cyl(0.14 * s, 0.2 * s, 0.9 * s, '#8A5A44', x, y, z, 5);
-    if (kind === 1) return this.cone(s, 1.5 * s, leaf, x, y + 0.7 * s, z, 7).cone(0.75 * s, 1.3 * s, '#3FB27F', x, y + 1.6 * s, z, 7);
-    return this.ball(0.95 * s, leaf, x, y + 1.65 * s, z, 1);
+    const leaf = ['#5E9B3C', '#3F7F4A', '#8DBB4E', '#F2A7C3', '#5FA548'][kind]!;
+    if (kind === 4) {
+      this.cyl(0.09 * s, 0.16 * s, 2.5 * s, '#A98359', x, y, z, 6);
+      for (let i = 0; i < 7; i++) this.at(x, y + 2.5 * s, z, i * 0.9).as(M.leaf).box(0.34 * s, 0.05 * s, 1.25 * s, leaf, 0, -0.16 * s, 0.6 * s, { rx: 0.42 }).up();
+      return this;
+    }
+    this.cyl(0.1 * s, 0.17 * s, 0.9 * s, '#7A5B42', x, y, z, 6);
+    if (kind === 1) return this.as(M.leaf).cone(0.95 * s, 1.5 * s, leaf, x, y + 0.6 * s, z, 8).as(M.leaf).cone(0.72 * s, 1.3 * s, leaf, x, y + 1.4 * s, z, 8);
+    return this.as(M.leaf).ball(0.85 * s, leaf, x, y + 1.55 * s, z, 1).as(M.leaf).ball(0.55 * s, leaf, x + 0.5 * s, y + 1.25 * s, z + 0.25 * s, 1);
   }
 
   solid(): Solid {

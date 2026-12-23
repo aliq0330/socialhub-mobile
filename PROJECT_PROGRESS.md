@@ -1641,7 +1641,24 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama (çalıştırıldı):** `tsc` temiz; `main` (dünya haritası) alındıktan sonra `npm test` **2401/2401**; `i18n:check` 63/63; `check-migrations` geçti; yerel Postgres 16'da mağaza **109/109**, fırsatlar **43/43**, hakemle 2, 4 ve 6 kişilik tam maçlar **51/51**; masaüstü Chromium'da 320, 390 ve 1024 genişlikte oynandı, bilgisayara karşı bir maç sonuna kadar gitti. Dolu tahta 88 bin üçgen, 56 çizim. ESLint: uygulama kodunda 0 hata (`enkaz/` altındaki 4 hata bu ortamda o oyunun paketleri kurulu olmadığı içindir).
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, dokunma hissi), gerçek insanlarla canlı maç, sesler kulakla dinlenmedi.
 
+## 10dy. Dünya haritası: canlı maket şehir ve büyük adalar (2026-12-23, dal `claude/trusting-bell-paysyo`, sahibin onayı: "1- A / Diğerleri önerin gibi olsun detaylı ve özenerek yap ... güzelce yap ve merge et")
+- **Önceki adım birleştirildi:** PR #175 (arazi, evler, kapı çalma), migration canlıda.
+- **Görünüm (sahibin seçimi A):** eğik bakılan canlı maket şehir. Dokulu yüzeyler, yumuşak gölge, gece yanan pencere ve lambalar, gün batımı ışığı, maket bulanıklığı, köpüren kıyı. 15 mekân, evler, yollar, ağaçlar, dağ, göl, sahil, iskeleler baştan çizildi; resim ya da model dosyası yok. İki parmakla döndürme, tepeleri izleyen kamera. Arada yağmur, kar adasında kar.
+- **Büyük adalar:** ana ada 46 yerine 202 arsa (8 mahalle), sonraki adalar 54 yerine 229 arsa (7 mahalle). Alınmış arsaların yeri, numarası, fiyatı değişmedi. Yeni adaların teması farklı (palmiye, kar, sonbahar, kiraz çiçeği, güneş). Yeni ada 12 boş ücretsiz arsa kalınca açılır, iki hafta "Yeni ada açıldı" yazar.
+- **Evler:** oyunda kurulan ev balkon, korkuluk, çit, bahçe eşyası, duvar ve çatı dokusuyla görünür (`homes/engine/mini.ts`). Uzakta sade, yakında ayrıntılı.
+- **Arkadaşlar:** uzaktan resimleriyle görünür; "Araziler" önce arkadaşların oturduğu mahalleyi gösterir.
+- **Migration:** `20270112000000_land_city.sql` + geri alma. Yerel Postgres'te `local_land.py` 83/83, `local_homes.py` 60/60.
+- **Test:** `npm test` 2368/2368, tsc temiz, eslint 0 hata, i18n ve migration denetimleri yeşil. Web'de telefon boyutunda demo ve yerel veritabanına bağlı hesapla görüldü.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone (hız, ısınma, iki parmakla döndürme, ilk açılış süresi), canlı Supabase'de gerçek hesaplar.
+- **Açık iş:** apartmanlar (sahip onayladı: en fazla 7 kat, her kat bir kişinin, iki taraf onaylamadan kat çıkılmaz, topluluk binası).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (yetmiş üçüncü kayıt)
+- **Görev:** Dünya haritası: canlı maket şehir ve büyük adalar (bölüm 10dy).
+- **Önemli dosyalar:** `src/features/map/`, `tools/map/plots.mjs`, `src/features/homes/engine/mini.ts`, `supabase/migrations/20270112000000_land_city.sql`, `supabase/verification/local_land.py`, `docs/WORLD-MAP.md`, RULES.md P.
+- **Son durum:** bölüm 10dy; telefonda ve canlı hesaplarla denenmedi. Sıradaki: apartmanlar.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (yetmiş ikinci kayıt)
 - **Görev:** Şehrin Sahibi (bölüm 10dx).
 - **Önemli dosyalar:** `src/features/games/games/estate/`, `tools/games/estate/`, `assets/games/estate/`, `supabase/migrations/20270111000000_games_wave9.sql`, `docs/ESTATE.md`.
