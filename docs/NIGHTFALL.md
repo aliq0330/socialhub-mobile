@@ -126,7 +126,7 @@ src/features/games/games/nightfall/
   render/      three.js: world + dressing (decals, cables, windows, skyline), sky, baked (light pictures in the materials), post
                (bloom, grading, hit look), characters (four soldiers) + limbs (arm and leg IK) + grips (hand points per weapon),
                rig + poseRate (cheap skeletons), lamps, viewmodel (gloved arms and weapon) + weaponLook, effects + surface (which way a wall faces), hero (menu scene),
-               preview (3D weapon showroom), view (camera, quality), loader / textures / assetFiles
+               preview (3D weapon showroom), view (camera, quality), loader / textures / assetFiles (names inside the packs of tools/packs.mjs: run it after changing a file)
   components/  NightfallStage (GL view + 30 Hz input loop), NightfallHud, TouchControls, HudEditor (button layout), BuyMenu, Scoreboard, LoadoutView,
                SettingsPanel, MapPicker, MenuHero (live 3D menu scene), MenuViews (menu, lobby, results, career, how to play), MatchView
   screens/     NightfallScreen (route screen: menu → lobby → match → results)
