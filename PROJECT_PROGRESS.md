@@ -47,7 +47,7 @@ Durum değerleri: `NOT_STARTED` · `IN_PROGRESS` · `BLOCKED` · `REVIEW` · `CO
 | **Gemideki Hain, yeni liste 2. dalga (bölüm 10dt)** | Uzay gemisinde 2–8 kişilik 3D hain avı, mağaza, görev, ödül yolu | **MERGED** (2026-12-23, PR #173, `f4388cc`; Deploy ve Web işleri başarılı bitti) — `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; gerçek insanlarla canlı maç yapılmadı. `docs/STARSHIP.md` |
 | **Şehrin Sahibi, yeni liste 2. dalga (bölüm 10dx)** | 3D tahtada Türkiye turu: şehir al, simgesini dik, kira topla; 2–6 kişi, mağaza, görev, ödül yolu | **MERGED** (2026-12-23, PR #176, `a58701f`; Deploy ve Web işleri başarılı bitti, `20270111000000_games_wave9` Deploy kaydına göre uygulandı) — `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; gerçek insanlarla canlı maç yapılmadı. `docs/ESTATE.md` |
 | **Dama, Dörtle, Mangala, Domino, yeni liste 3. dalga (bölüm 10ee)** | Gerçek mekân ışığında, tam ekran 3D dört masa oyunu; bilgisayara karşı ya da arkadaşlarla, mağaza, görev, ödül yolu | **MERGED** (#181, `25d2d2b`; CI, Web ve Deploy yeşil) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi; canlı Supabase'de iki gerçek kişiyle denenmedi.** |
-| **King, 51, Blöf, yeni liste 3. dalga (bölüm 10ef)** | Gerçek mekân ışığında 3D kart masası: kartlar uçar, bükülür, gölgesiyle iner; bilgisayara karşı ya da arkadaşlarla, mağaza, görev, ödül yolu | **PR AÇIK** — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi; canlı Supabase'de birden çok gerçek kişiyle denenmedi** |
+| **King, 51, Blöf, yeni liste 3. dalga (bölüm 10ef)** | Gerçek mekân ışığında 3D kart masası: kartlar uçar, bükülür, gölgesiyle iner; bilgisayara karşı ya da arkadaşlarla, mağaza, görev, ödül yolu | **MERGED** (#182, `5f4c64e`; CI, Web ve Deploy yeşil, migration canlıya uygulandı, `preview` güncellemesi yayımlandı) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi; canlı Supabase'de birden çok gerçek kişiyle denenmedi** |
 | **Mesajlaşma: Limo çıkartmaları, hareketli tepkiler, uzun basma, klavye, bildirim eksikleri (bölüm 10eg)** | 15 hareketli çıkartma aynı zamanda tepki; basılı tutma menüsü bulanık arka planla; beğeni ve yanıt simgesi, çift dokunma; yazı alanı klavyeye oturur; tepki ve yanıt bildirimi, sekme rozeti | **PR AÇIK** (birleştirme onayı görevle verildi) — `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` | **Telefonda denenmedi**; klavye davranışı yalnız gerçek iPhone'da görülebilir; canlı Supabase'de iki gerçek kişiyle denenmedi |
 | **ENKAZ, ilk adım (bölüm 10dr)** | Şehri yiyerek büyüyen dev canavara karşı 12 kişi; ayrı web oyunu (three.js WebGPU), tek gerçek oyuncu + 11 bilgisayar | **MERGED** (PR [#170](https://github.com/aliq0330/socialhub-mobile/pull/170), web'de yayında); uygulama girişi **REVIEW** (10dr eki) | `CODE_COMPLETE` + `WEB_TESTED`; telefonda denenmedi, çok oyunculu değil. `docs/ENKAZ.md` |
 | **NIGHTFALL: duruş, silah tutuşu, buton düzeni (bölüm 10dp)** | Dönen/bükülen gövde ve incelen bilek giderildi; tutuş yeniden ölçüldü; oyuncunun düzenlediği buton ekranı (yer, boyut, saydamlık, 3 kayıt, hazır düzenler) | **REVIEW** | `CODE_COMPLETE` + `WEB_TESTED`; telefonda denenmedi |
@@ -1737,7 +1737,16 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone (klavye boşluğu, dokunuş, çentik), canlı Supabase'de iki gerçek kişi, "native look" sekme sayacı, ekran okuyucu.
 - **Açık iş:** **uygulama kapalıyken telefona bildirim** (Expo Go alamaz: geliştirme derlemesi, Apple anahtarı ve gönderen Edge Function gerekir); Türkçe metinlerde "sen" ve "siz" karışık (sahibin seçimi beklenir); sesli odalar hâlâ örnek veriyle.
 
+## 10ei. Başka hesaptan devam için devir (2026-12-23, yalnız belge)
+- **Yapılan:** `docs/HANDOFF-GAMES-ECONOMY.md` yazıldı: oyun dalgalarının son durumu, sahibin onayını bekleyen ekonomi önerisi, yeni hesapta kurulacaklar. Kod değişmedi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (sekseninci kayıt)
+- **Görev:** Devir notu (bölüm 10ei).
+- **Önemli dosyalar:** `docs/HANDOFF-GAMES-ECONOMY.md`.
+- **Son durum:** ekonomi değişiklikleri sahibin onayını bekliyor; başlanmadı.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (yetmiş dokuzuncu kayıt)
 - **Görev:** Genel arayüz, bildirim ve mesajlaşma taraması (bölüm 10eh).
 - **Önemli dosyalar:** `src/features/chat/components/InboxRuntime.tsx`, `src/features/chat/domain/inbox.ts`, `supabase/migrations/20270123000000_inbox.sql`, `src/shared/components/{Screen,ListGroup,Sheet,StackHeader}.tsx`, `docs/design/DESIGN_SYSTEM.md`.
