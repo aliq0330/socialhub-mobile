@@ -305,9 +305,9 @@ export async function buildStarship(renderer: THREE.WebGLRenderer, quality: { re
       else if (v.ph === 'eject') { wantAim.set(0, DEEP + 1.1 + since * 0.5, -since); wantEye.set(1.5 - since * 0.1, DEEP + 1.7, 5.4 + tall * 2.6); speed = 3; }
       else if (table) {
         const a = Math.sin(still * 0.16) * 0.22;
-        const d = 6.3 + tall * 3.0;
+        const d = 6.3 + tall * 6.4;
         wantAim.set(TABLE.x, 0.75, TABLE.z + 0.1);
-        wantEye.set(TABLE.x + Math.sin(a) * d, 3.9 + tall * 1.8, TABLE.z + Math.cos(a) * d); speed = 3.2;
+        wantEye.set(TABLE.x + Math.sin(a) * d, 3.9 + tall * 3.6, TABLE.z + Math.cos(a) * d); speed = 3.2;
       } else if (v.ph === 'intro' && me && v.t > TIME.intro * 0.3) {
         // one's own face first, from the middle of the table
         const [dx, dz] = [me[0] - TABLE.x, me[1] - TABLE.z]; const l = Math.hypot(dx, dz) || 1;

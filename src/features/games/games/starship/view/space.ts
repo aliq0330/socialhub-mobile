@@ -5,7 +5,7 @@ export function createSpace(tone: readonly [string, string], detail: number) {
   const mat = new THREE.ShaderMaterial({
     depthWrite: false, uniforms: { t: { value: 0 }, aspect: { value: 1 }, off: { value: new THREE.Vector2() }, fast: { value: 1 }, planet: { value: new THREE.Vector3(0.62, 0.55, 0.42) }, low: { value: new THREE.Color(tone[0]) }, high: { value: new THREE.Color(tone[1]) } },
     vertexShader: 'varying vec2 p; void main() { p = position.xy; gl_Position = vec4(position.xy, 0.99999, 1.0); }',
-    fragmentShader: /* glsl */ `
+    fragmentShader: /* i18n-ignore: shader code */ `
       varying vec2 p; uniform float t; uniform float aspect; uniform vec2 off; uniform float fast; uniform vec3 planet; uniform vec3 low; uniform vec3 high;
       float h(vec2 q) { q = fract(q * vec2(123.34, 456.21)); q += dot(q, q + 45.32); return fract(q.x * q.y); }
       float n(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1.0, 0.0)), f.x), mix(h(i + vec2(0.0, 1.0)), h(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -44,6 +44,7 @@ export function createSpace(tone: readonly [string, string], detail: number) {
 /** The escape pod that takes somebody away: white shell, glass in front, a flame below. */
 export function createPod(paint: readonly [string, string]) {
   const group = new THREE.Group();
+  group.name = 'pod'; // i18n-ignore: name for the store's photographs
   const [shell, trim] = [new THREE.MeshStandardMaterial({ color: paint[0], roughness: 0.42, metalness: 0.25, side: THREE.DoubleSide }), new THREE.MeshStandardMaterial({ color: paint[1], roughness: 0.5, metalness: 0.1 })];
   const steel = new THREE.MeshStandardMaterial({ color: '#59606E', roughness: 0.4, metalness: 0.7 });
   const open = 0.95;

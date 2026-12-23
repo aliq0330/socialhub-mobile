@@ -64,6 +64,7 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
     ring.renderOrder = 2; ring.position.y = 0.025;
     const ice = new THREE.Mesh(crystal, iceMat);
     ice.renderOrder = 6;
+    ring.name = `ring${i}`; ice.name = `ice${i}`; // i18n-ignore: names for the store's photographs
     for (const o of [ghost, ring, ice]) { o.visible = false; scene.add(o); }
     return { rig: null, thin: null, config, paint: new Map(), ghost, ring, ice, clip: '', still: false, tone: new THREE.Color(1, 1, 1), age: 0 };
   });
@@ -75,6 +76,7 @@ export function createCrew(scene: THREE.Scene, configs: readonly AvatarCreatorCo
     if (!rig) return;
     if (closed) { rig.dispose(); return; }
     rig.root.visible = false;
+    rig.root.name = `crew${i}`; // i18n-ignore: name for the store's photographs
     rig.root.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const mat = mesh.material as THREE.MeshStandardMaterial; if (mat.color && !m.paint.has(mat)) m.paint.set(mat, mat.color.clone()); });
     scene.add(rig.root);
     rig.root.updateMatrixWorld(true);

@@ -227,8 +227,8 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection 
 
   const say = controls.say;
   const press = useCallback((word: number, sound = true) => { say(word); if (sound) { audio.play('tap'); feel('pick'); } }, [say, audio, feel]);
-  const useIt = () => { if (!own || !g) return; if (g.use === 200) press(SAY.alarm); else if (g.use >= 0) press(SAY.open); };
-  controls.keys.current = { KeyE: useIt, Space: useIt, KeyR: () => press(SAY.report), KeyF: () => press(SAY.freeze), KeyV: () => press(SAY.vent), KeyM: () => setMap((m) => !m), Escape: () => { press(SAY.close); setMap(false); } };
+  const doIt = () => { if (!own || !g) return; if (g.use === 200) press(SAY.alarm); else if (g.use >= 0) press(SAY.open); };
+  controls.keys.current = { KeyE: doIt, Space: doIt, KeyR: () => press(SAY.report), KeyF: () => press(SAY.freeze), KeyV: () => press(SAY.vent), KeyM: () => setMap((m) => !m), Escape: () => { press(SAY.close); setMap(false); } };
 
   const traitor = !!own && g.role === 1;
   const dead = !!own && g.out !== 0;
@@ -258,9 +258,9 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection 
         {!dead ? <HoldButton icon="notifications" label={t('arcade.starship.report')} name={t('arcade.starship.reportName')} size={{ w: u, h: u }} color={g.report ? colors.warning : colors.surfaceRaised} ink={g.report ? colors.background : colors.textMuted} dim={!g.report} onChange={tap(SAY.report)} /> : null}
         {traitor && !dead
           ? <HoldButton icon="snow" label={g.coldLeft > 0 ? String(g.coldLeft) : t('arcade.starship.freeze')} name={t('arcade.starship.freezeName')} size={{ w: Math.round(u * 1.28), h: Math.round(u * 1.28) }} color={g.prey && g.coldLeft === 0 ? colors.info : colors.surfaceRaised} ink={g.prey && g.coldLeft === 0 ? colors.background : colors.info} fill={g.coldLeft > 0 ? g.cold / 8 : undefined} dim={!g.prey || g.coldLeft > 0} onChange={tap(SAY.freeze)} />
-          : <HoldButton icon={useIcon} label={useText} name={useText} size={{ w: Math.round(u * 1.28), h: Math.round(u * 1.28) }} color={g.use >= 0 ? (g.use === 200 ? colors.danger : colors.primary) : colors.surfaceRaised} ink={g.use >= 0 ? (g.use === 200 ? colors.background : colors.onPrimary) : colors.textMuted} dim={g.use < 0} onChange={(d) => { if (d) useIt(); }} />}
+          : <HoldButton icon={useIcon} label={useText} name={useText} size={{ w: Math.round(u * 1.28), h: Math.round(u * 1.28) }} color={g.use >= 0 ? (g.use === 200 ? colors.danger : colors.primary) : colors.surfaceRaised} ink={g.use >= 0 ? (g.use === 200 ? colors.background : colors.onPrimary) : colors.textMuted} dim={g.use < 0} onChange={(d) => { if (d) doIt(); }} />}
       </View>
-      {traitor && !dead && g.use >= 0 ? <HoldButton icon={useIcon} label={useText} name={useText} size={{ w: u * 2 + 10, h: Math.round(u * 0.74) }} color={colors.surfaceRaised} ink={colors.text} onChange={(d) => { if (d) useIt(); }} /> : null}
+      {traitor && !dead && g.use >= 0 ? <HoldButton icon={useIcon} label={useText} name={useText} size={{ w: u * 2 + 10, h: Math.round(u * 0.74) }} color={colors.surfaceRaised} ink={colors.text} onChange={(d) => { if (d) doIt(); }} /> : null}
     </View>
   ) : null;
 

@@ -6,7 +6,20 @@ export function photograph(shot) {
   const r = d.renderer;
   const own = r.render;
   r.render = d.draw;
+  // things that are not on the picture now (`show`: name, and where: `pos`, `turn`, or beside another thing: `to`)
+  const back = [];
   try {
+    const named = (name) => { let o = null; scene.traverse((x) => { if (!o && x.name === name) o = x; }); if (!o) throw new Error(`nothing called ${name}`); return o; };
+    for (const { name, pos, turn, to, hide } of shot.show ?? []) {
+      const o = named(name);
+      const was = [o, o.visible, o.position.clone(), o.rotation.clone()];
+      back.push(() => { was[0].visible = was[1]; was[0].position.copy(was[2]); was[0].rotation.copy(was[3]); was[0].updateMatrixWorld(true); });
+      o.visible = !hide;
+      if (pos) o.position.set(...pos);
+      if (turn) o.rotation.set(...turn);
+      if (to) o.position.copy(named(to).position);
+      o.updateMatrixWorld(true);
+    }
     const cam = camera.clone();
     cam.aspect = 4 / 3;
     cam.fov = shot.fov;
@@ -49,5 +62,5 @@ export function photograph(shot) {
     g.imageSmoothingQuality = 'high';
     g.drawImage(r.domElement, 0, 0, 640, 480);
     return out.toDataURL('image/webp', 0.92);
-  } finally { r.render = own; }
+  } finally { r.render = own; for (const f of back) f(); }
 }

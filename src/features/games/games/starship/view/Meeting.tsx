@@ -31,10 +31,11 @@ const ORDER: readonly Talk[] = ['suspect', 'traitorSeen', 'saw', 'was', 'togethe
 
 export function useSentence() {
   const t = useT();
-  return (s: Said, name: (n: number) => string): string => {
+  return (s: Said, name: (n: number) => string, me: number): string => {
     const kind = TALK[s[2]] ?? 'unsure';
     const need = NEEDS[kind];
-    return t(`arcade.starship.said.${kind}`, { name: need.includes('seat') ? name(s[3]) : '', room: need.includes('room') ? t(`arcade.starship.in.${ROOM_IDS[s[4]] ?? 'hall'}`) : '' });
+    const you = need.includes('seat') && s[3] === me;
+    return t(you ? `arcade.starship.saidYou.${kind as 'suspect'}` : `arcade.starship.said.${kind}`, { name: need.includes('seat') ? name(s[3]) : '', room: need.includes('room') ? t(`arcade.starship.in.${ROOM_IDS[s[4]] ?? 'hall'}`) : '' });
   };
 }
 
@@ -130,7 +131,7 @@ export function Meeting({ g, name, bottom, big, onSay, onChat }: { g: StarshipHu
         {g.said.map((s, i) => (
           <View key={`${s[0]}-${s[1]}-${i}`} style={styles.said}>
             <View style={[styles.small, { backgroundColor: SEAT_COLORS[s[1] % 8] }]} />
-            <Text variant="caption" style={[{ flexShrink: 1 }, big ? { fontSize: 16, lineHeight: 20 } : { fontSize: 13.5, lineHeight: 17 }]}><Text variant="captionStrong" style={{ color: SEAT_COLORS[s[1] % 8] }}>{`${name(s[1])}  `}</Text>{sentence(s, name)}</Text>
+            <Text variant="caption" style={[{ flexShrink: 1 }, big ? { fontSize: 16, lineHeight: 20 } : { fontSize: 13.5, lineHeight: 17 }]}><Text variant="captionStrong" style={{ color: SEAT_COLORS[s[1] % 8] }}>{`${name(s[1])}  `}</Text>{sentence(s, name, g.me)}</Text>
           </View>
         ))}
       </ScrollView>

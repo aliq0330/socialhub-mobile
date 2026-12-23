@@ -1226,12 +1226,20 @@ export default {
     said: {
       suspect: '{{name}} bana şüpheli geliyor.',
       trust: '{{name}} temiz, ona güveniyorum.',
-      was: 'Ben o sırada {{room}} çalışıyordum.',
+      was: 'Ben o sırada {{room}} takılıyordum.',
       saw: 'Ben {{name}} adlı kişiyi {{room}} gördüm.',
       together: '{{name}} ile beraberdik.',
       unsure: 'Emin değilim.',
       skip: 'Bu tur kimse gitmesin.',
       traitorSeen: '{{name}} birini dondurdu, gözümle gördüm!',
+    },
+    /** The same sentences when they are about the reader. */
+    saidYou: {
+      suspect: 'Bana sen şüpheli geliyorsun.',
+      trust: 'Sana güveniyorum.',
+      saw: 'Seni {{room}} gördüm.',
+      together: 'Seninle beraberdik.',
+      traitorSeen: 'Sen birini dondurdun, gözümle gördüm!',
     },
     bot1: 'Kaptan Nil',
     bot2: 'Mühendis Can',

@@ -1233,6 +1233,14 @@ export default {
       skip: 'Nobody should go this time.',
       traitorSeen: '{{name}} froze someone, I saw it myself!',
     },
+    /** The same sentences when they are about the reader. */
+    saidYou: {
+      suspect: 'You look suspicious to me.',
+      trust: 'I trust you.',
+      saw: 'I saw you {{room}}.',
+      together: 'I was with you.',
+      traitorSeen: 'You froze someone, I saw it myself!',
+    },
     bot1: 'Captain Nil',
     bot2: 'Engineer Can',
     bot3: 'Doctor Ela',

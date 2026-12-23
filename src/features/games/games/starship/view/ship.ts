@@ -42,7 +42,7 @@ export interface Ship {
 }
 export interface ShipStyle { light: string; screens: string }
 
-const FOG = /* glsl */ `
+const FOG = /* i18n-ignore: shader code */ `
   uniform sampler2D sight; uniform vec3 frame; uniform float all; uniform float dark; uniform float alarm; uniform float time;
   float seen(vec3 w) { vec2 q = (w.xz - frame.xy) * frame.z; vec2 e = step(abs(q), vec2(0.49)); return max(all, texture2D(sight, q + 0.5).r * e.x * e.y); }
   float beat() { return 0.5 + 0.5 * sin(time * 5.2 + 1.2); }`;
@@ -56,7 +56,7 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
     sight: { value: null as THREE.Texture | null }, frame: { value: new THREE.Vector3() }, all: { value: 0 }, dark: { value: 0 }, alarm: { value: 0 }, time: { value: 0 },
     mood: { value: new THREE.Color(style.light) }, screenTone: { value: new THREE.Color(style.screens) },
   };
-  const vertex = /* glsl */ `
+  const vertex = /* i18n-ignore: shader code */ `
     #ifndef USE_COLOR
     attribute vec3 color;
     #endif
@@ -67,7 +67,7 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
     void main() { u = uv; l = uv1; c = color * color * ${TINT.toFixed(1)}; vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`;
   const solid = (over: Partial<THREE.ShaderMaterialParameters> = {}, hull = false) => new THREE.ShaderMaterial({
     uniforms: { ...shared, map: { value: tiles }, light: { value: light }, solid: { value: 1 } }, vertexShader: vertex, defines: hull ? { HULL: '' } : {}, // the hull's light is part of its colours
-    fragmentShader: /* glsl */ `
+    fragmentShader: /* i18n-ignore: shader code */ `
       uniform sampler2D map; uniform sampler2D light; uniform vec3 mood; uniform float solid;
       varying vec2 u; varying vec2 l; varying vec3 c; varying vec3 w; ${FOG}
       void main() {
@@ -90,7 +90,7 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
   });
   const glow = new THREE.ShaderMaterial({
     uniforms: { ...shared, map: { value: screens } }, vertexShader: vertex,
-    fragmentShader: /* glsl */ `
+    fragmentShader: /* i18n-ignore: shader code */ `
       uniform sampler2D map; uniform vec3 screenTone; varying vec2 u; varying vec3 c; varying vec3 w; ${FOG}
       void main() {
         vec3 p = texture2D(map, u).rgb * c;
@@ -133,7 +133,7 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
   const doorMat = new THREE.ShaderMaterial({
     uniforms: { ...shared, map: { value: tiles } },
     vertexShader: 'varying vec2 u; varying vec3 w; varying float n; void main() { u = uv; vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; n = abs((modelMatrix * vec4(normal, 0.0)).y); gl_Position = projectionMatrix * viewMatrix * p; }',
-    fragmentShader: `uniform sampler2D map; varying vec2 u; varying vec3 w; varying float n; ${FOG}
+    fragmentShader: /* i18n-ignore: shader code */ `uniform sampler2D map; varying vec2 u; varying vec3 w; varying float n; ${FOG}
       void main() { vec3 p = texture2D(map, u).rgb * mix(vec3(0.95, 0.6, 0.5), vec3(1.5, 0.5, 0.35), n); float v = seen(w); gl_FragColor = vec4(p * mix(0.2, 1.15, v) * (1.0 - dark * 0.5), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -157,7 +157,7 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
   const plasma = new THREE.ShaderMaterial({
     uniforms: { ...shared, low: { value: new THREE.Color('#0A6CFF') }, high: { value: new THREE.Color('#C8FFFF') } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: 'varying vec2 u; varying vec3 w; varying float rim; void main() { u = uv; vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; vec3 e = normalize(cameraPosition - w); rim = abs(dot(e, normalize(mat3(modelMatrix) * normal))); gl_Position = projectionMatrix * viewMatrix * p; }',
-    fragmentShader: `uniform vec3 low; uniform vec3 high; varying vec2 u; varying vec3 w; varying float rim; ${FOG} ${noise}
+    fragmentShader: /* i18n-ignore: shader code */ `uniform vec3 low; uniform vec3 high; varying vec2 u; varying vec3 w; varying float rim; ${FOG} ${noise}
       void main() {
         float s = 1.0 + alarm * 2.0;
         float a = n2(vec2(u.x * 14.0 + sin(u.y * 6.0 + time * 1.4 * s), u.y * 5.0 - time * 1.7 * s)); float b = n2(vec2(u.x * 26.0 - time * 0.8, u.y * 9.0 - time * 3.1 * s));
@@ -174,7 +174,7 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
   const holo = (color: string, wire: boolean) => new THREE.ShaderMaterial({
     uniforms: { ...shared, tone: { value: new THREE.Color(color) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, wireframe: wire,
     vertexShader: 'varying vec3 w; varying float rim; void main() { vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; vec3 e = normalize(cameraPosition - w); rim = 1.0 - abs(dot(e, normalize(mat3(modelMatrix) * normal))); gl_Position = projectionMatrix * viewMatrix * p; }',
-    fragmentShader: `uniform vec3 tone; varying vec3 w; varying float rim; ${FOG} void main() { float k = ${wire ? '0.5' : 'pow(rim, 1.8) * 0.9 + 0.06'} + 0.12 * sin(w.y * 60.0 - time * 5.0); gl_FragColor = vec4(tone * max(0.0, k) * mix(0.16, 1.0, seen(w)) * (1.0 - dark * 0.8), 1.0);
+    fragmentShader: /* i18n-ignore: shader code */ `uniform vec3 tone; varying vec3 w; varying float rim; ${FOG} void main() { float k = ${wire ? '0.5' : 'pow(rim, 1.8) * 0.9 + 0.06'} + 0.12 * sin(w.y * 60.0 - time * 5.0); gl_FragColor = vec4(tone * max(0.0, k) * mix(0.16, 1.0, seen(w)) * (1.0 - dark * 0.8), 1.0);
       #include <colorspace_fragment>
     }`,
   });
@@ -196,7 +196,7 @@ export async function loadShip(quality: { reflections: boolean; detail: number }
   const fire = new THREE.ShaderMaterial({
     uniforms: { ...shared, power: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `varying vec2 u; uniform float time; uniform float power; ${noise} void main() { float k = u.y; float f = pow(k, 1.6) * (0.6 + 0.6 * n2(vec2(u.x * 12.0, k * 5.0 + time * 9.0))); gl_FragColor = vec4(mix(vec3(0.05, 0.25, 1.0), vec3(0.75, 0.97, 1.0), k * k) * f * power, 1.0);
+    fragmentShader: /* i18n-ignore: shader code */ `varying vec2 u; uniform float time; uniform float power; ${noise} void main() { float k = u.y; float f = pow(k, 1.6) * (0.6 + 0.6 * n2(vec2(u.x * 12.0, k * 5.0 + time * 9.0))); gl_FragColor = vec4(mix(vec3(0.05, 0.25, 1.0), vec3(0.75, 0.97, 1.0), k * k) * f * power, 1.0);
       #include <colorspace_fragment>
     }`,
   });
