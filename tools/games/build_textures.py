@@ -9,7 +9,7 @@ SRC, DST = map(pathlib.Path, sys.argv[1:3])
 ONLY = sys.argv[3:]
 # our name: (source name, size, sizes of the normal map or 0)
 WANT = {'walnut': ('walnut_veneer', 1024, 512), 'darkwood': ('dark_wood', 1024, 512), 'velvet': ('velour_velvet', 512, 512), 'oak': ('wood_table_001', 1024, 512),
-        'parquet': ('herringbone_parquet', 1024, 512), 'stool': ('bar_chair_round_01', 512, 0)}
+        'leather': ('brown_leather', 512, 512), 'parquet': ('herringbone_parquet', 1024, 512), 'stool': ('bar_chair_round_01', 512, 0)}
 
 
 def find(name, kinds):
