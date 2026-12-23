@@ -40,6 +40,9 @@ yarn-error.*
 /ios
 /android
 
+# wrangler local state (server/rooms)
+.wrangler/
+
 # local env files (keep .env.example committed)
 .env
 .env.local
