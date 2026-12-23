@@ -1768,7 +1768,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek telefon; canlı Supabase'de birden çok gerçek kişi; hakemli bir kart oyununun çip masasında ekranda baştan sona oynanması (sonuç yerel veritabanında yazıldı).
 - **Açık iş:** Okey oyun sunucusu varsayılan adreste çalışmıyor (`okey-server.onrender.com` 404): kurulana kadar Okey'de yalnız bilgisayara karşı oynanır ve çip masası görünmez (`docs/OKEY.md`, "Deploying the server"). Birkaç hafta sonra gerçek kazançlara bakıp sayıları ayarlamak (yalnız migration gerekir).
 
+## 10em. Kafa Topu: yan başlar, düğmeler altta ayrı bölmede, alttan/üstten vuruş, yeni karakterler (2026-12-23, dal `claude/relaxed-bohr-ygfj1e`, sahibin isteği ve birleştirme onayı: "Oyun otomatik yan başlasn ayrıca butonlar altta ayrı bi bölmede olsun … karakterler daha güzel olsun … alttan ve ustten vurma ayrı buton olsun güzelce yapmerge et kusursuz olsun")
+- **Yan ekran:** maç telefonu kendisi yan çevirir (ayar `hold`: Yan / Dik, varsayılan Yan); 3D görüntü dönüş bittikten sonra bir kez kurulur. Yan ekranda ayarlar ayrı pencere değil, maçın üstünde bir görünüm (`kit/OverSheet.tsx`). Mağazadaki deneme odası telefonu çevirmez.
+- **Düğmeler:** oyun görüntüsünün altında ayrı toprak bölme; altı düğme (sol, sağ, süper, zıpla, alttan, üstten), yeni çizilmiş ikonlar. "Düğmeleri yerleştir" ile sürüklenir, üst üste bırakılırsa yer değiştirir, sıfırlanır; yan ve dik için ayrı saklanır (yalnız bu telefonda). Bilgisayara karşı maç bu sırada bekler. Boyut, yazı ve solak ayarı var.
+- **Vuruş:** alttan = sert ve yerden, üstten = rakibin üstünden; bilgisayar ikisini de kullanır. Kurallar tek yerde (`engine/sim.ts`), maç sunucusu da aynısını çalıştırır.
+- **Karakterler:** 11 kafa ve gövde bu depoda kodla heykel gibi yapıldı (`tools/games/headball/`), dış model ve ücretli üretim yok. Gözler topu izler, ağız ve kaşlar oynar. Mağaza fotoğrafları yenilendi.
+- **Sınama:** `headball.test.ts` (yeni), arena testleri, `arena-live.mjs 3 60` (gerçek WebSocket), web derlemesinde 844x390, 667x375, 640x360, 390x844, 360x640 ekran görüntüleri, iki parmak aynı anda, sürükleme, dönme.
+- **Durum:** `UI_ONLY` değil, çevrim içi maç `BACKEND_CONNECTED`; **telefonda denenmedi** (`DEVICE_TESTED` yok): gerçek dönüş, hız ve parmak hissi. Render yeni sürümü alana kadar (birkaç dakika) çevrim içi maçta Alttan düğmesi çalışmaz.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23
+- **Görev:** Kafa Topu: yan ekran, ayrı düğme bölmesi, iki vuruş, yeni karakterler (bölüm 10em).
+- **Önemli dosyalar:** `src/features/games/games/headball/{pad.ts,HeadballView.tsx,engine/sim.ts,view/*}`, `src/features/games/kit/{OverSheet.tsx,orientation.ts}`, `tools/games/headball/*`, `docs/ARENA.md`.
+- **Son durum:** bölüm 10em; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (seksen ikinci kayıt)
 - **Görev:** 18 oyuna çip, jeton dengesi, günlük görev sınırı (bölüm 10el).
 - **Önemli dosyalar:** `src/features/games/chips/`, `src/features/okey/room/manager.ts`, `supabase/migrations/20270124000000_coin_balance.sql`, `20270125000000_game_chips.sql`, `supabase/verification/local_game_chips.py`, `docs/GAME-CHIPS.md`.

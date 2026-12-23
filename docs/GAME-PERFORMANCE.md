@@ -33,7 +33,7 @@ Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a p
 ## Counted in a browser (draw calls / thousand triangles / WebGL calls per picture)
 | Game | Before | Now, Auto on a strong phone | Now, Low |
 | --- | --- | --- | --- |
-| Kafa Topu | 139 / 109 / 749 | 75 / 109 / 450 | 69 / 68 / 350 |
+| Kafa Topu (with the sculpted players, phone on its side) | 139 / 109 / 749 | 67 / 155 / 432 | 59 / 114 / 351 |
 | Bowling | 115 / 155 / 491 | 26 / 155 / 196 | 21 / 25 / 154 |
 | Hava Hokeyi | 92 / 16 / 396 | 60 / 16 / 275 | 60 / 15 / 258 |
 | Basket Atışı | 64 / 92 / 327 | 28 / 91 / 178 | 28 / 61 / 148 |
