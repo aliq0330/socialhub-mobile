@@ -15,6 +15,10 @@ import { forbiddenClient } from './forbidden/client';
 import { korebeClient } from './korebe/client';
 import { starshipClient } from './starship/client';
 import { estateClient } from './estate/client';
+import { checkersClient } from './checkers/client';
+import { fourupClient } from './fourup/client';
+import { mangalaClient } from './mangala/client';
+import { dominoClient } from './domino/client';
 import { hockeyClient } from './hockey/client';
 import { hoopsClient } from './hoops/client';
 import { poolClient } from './pool/client';
@@ -35,7 +39,7 @@ import { wordChainClient } from './word_chain/client';
  * Nothing else in the platform imports a game's folder.
  */
 export const GAME_CLIENTS: readonly GameClient[] = [triviaClient, wordChainClient, memoryClient, subwayClient, racingClient, battleshipClient, ludoClient, categoriesClient,
-  chessClient, backgammonClient, pistiClient, batakClient, vampireClient, sketchClient, poolClient, golfClient, hoopsClient, hockeyClient, headballClient, korebeClient, bowlingClient, colorstormClient, forbiddenClient, starshipClient, estateClient];
+  chessClient, backgammonClient, pistiClient, batakClient, vampireClient, sketchClient, poolClient, golfClient, hoopsClient, hockeyClient, headballClient, korebeClient, bowlingClient, colorstormClient, forbiddenClient, starshipClient, estateClient, checkersClient, fourupClient, mangalaClient, dominoClient];
 
 /** The typed clients of the two games that bring their own routes (their `screens` keep their real prop types). */
 export { racingClient, subwayClient };

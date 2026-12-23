@@ -16,6 +16,10 @@ import { forbiddenLook } from './forbidden/look.ts';
 import { korebeLook } from './korebe/look.ts';
 import { starshipLook } from './starship/look.ts';
 import { estateLook } from './estate/look.ts';
+import { checkersLook } from './checkers/look.ts';
+import { fourupLook } from './fourup/look.ts';
+import { mangalaLook } from './mangala/look.ts';
+import { dominoLook } from './domino/look.ts';
 import { hockeyLook } from './hockey/look.ts';
 import { hoopsLook } from './hoops/look.ts';
 import { poolLook } from './pool/look.ts';
@@ -33,7 +37,7 @@ import { wordChainLook } from './word_chain/look.ts';
  * Okey is its own module; its look comes through that module's public entry.
  */
 export const GAME_LOOKS: readonly GameLook[] = [triviaLook, memoryLook, wordChainLook, subwayLook, racingLook, okeyLook, nightfallLook,
-  battleshipLook, ludoLook, categoriesLook, chessLook, backgammonLook, pistiLook, batakLook, vampireLook, sketchLook, poolLook, golfLook, hoopsLook, hockeyLook, headballLook, korebeLook, bowlingLook, colorstormLook, forbiddenLook, starshipLook, estateLook];
+  battleshipLook, ludoLook, categoriesLook, chessLook, backgammonLook, pistiLook, batakLook, vampireLook, sketchLook, poolLook, golfLook, hoopsLook, hockeyLook, headballLook, korebeLook, bowlingLook, colorstormLook, forbiddenLook, starshipLook, estateLook, checkersLook, fourupLook, mangalaLook, dominoLook];
 
 const BY_ID = new Map(GAME_LOOKS.map((l) => [l.id, l]));
 

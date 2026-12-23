@@ -46,6 +46,7 @@ async function take({ game, slot, id }) {
     await page.waitForFunction(() => globalThis.__drawn?.scenes.size, null, { timeout: 60000 });
     await page.waitForTimeout((shot.tap ? 9 : shot.wait ?? 14) * 1000);
     if (shot.tap) { await page.getByRole('button', { name: shot.tap }).first().click({ timeout: 25000 }); await page.waitForTimeout(shot.wait * 1500); }
+    for (const [x, y] of shot.clicks ?? []) { await page.mouse.click(x, y); await page.waitForTimeout(2600); }
     if (shot.drag) {
       await page.mouse.move(200, 300);
       await page.mouse.down();

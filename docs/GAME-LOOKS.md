@@ -18,6 +18,10 @@ colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`
 | Renk Fırtınası (Color Storm) | Night sky over a round table, a pinwheel of four elements | Bungee | `storm` |
 | Şehrin Sahibi (City Tycoon) | Seaside at sunset: turquoise header, golden sun, deep blue ground, coral roofs | DynaPuff Bold | `skyline` |
 | Gemideki Hain (The Traitor Aboard) | Space ship at night: ice blue on deep navy, warning orange and red | Chakra Petch Bold | `starship` |
+| Dama (Checkers) | Old inn: walnut, brass, tulip inlay | Philosopher Bold | `tulip` |
+| Dörtle (Four Up) | Seaside at night: royal blue, red and yellow discs | Alfa Slab One | `discs` |
+| Mangala | Garden table: leaf green, carved wood, coloured glass | Marmelad | `hollows` |
+| Domino (Dominoes) | By the fireside: wine red, ivory, brass | Oswald Bold | `dominoes` |
 | Yasak Kelime (Forbidden Words) | Stage and posters: sun yellow, black, red; light ground | Anton | `megaphone` |
 
 The other arcade games: `games/<id>/look.ts`.

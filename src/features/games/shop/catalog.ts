@@ -192,6 +192,45 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
     set: ['board_neon', 'pawn_crown', 'trail_coins'],
     earned: { sea_moon: 'level', pawn_balloon: 'achievement' },
   },
+  checkers: {
+    slots: [
+      { slot: 'board', icon: 'grid', items: { tulip: 'rare', bosphorus: 'rare', emerald: 'epic', onyx: 'epic', sultan: 'legendary' } },
+      { slot: 'pieces', icon: 'ellipse', items: { amber: 'common', jade: 'rare', copper: 'rare', sapphire: 'epic', ruby: 'epic', gold: 'legendary' } },
+      { slot: 'room', icon: 'image', items: { umbrellas: 'common', lounge: 'rare', concert: 'epic' } },
+      { slot: 'table', icon: 'cube-outline', items: { ebony: 'common', leather: 'rare', nero: 'epic' } },
+    ],
+    set: ['board_sultan', 'pieces_gold', 'room_concert'],
+    earned: { pieces_copper: 'level', board_onyx: 'achievement' },
+  },
+  fourup: {
+    slots: [
+      { slot: 'frame', icon: 'grid', items: { candy: 'common', chrome: 'rare', neon: 'epic', glass: 'epic', gold: 'legendary' } },
+      { slot: 'discs', icon: 'disc', items: { amber: 'common', opal: 'rare', gems: 'epic', plasma: 'epic', royal: 'legendary' } },
+      { slot: 'room', icon: 'image', items: { garden: 'common', market: 'rare', concert: 'epic' } },
+      { slot: 'table', icon: 'cube-outline', items: { ebony: 'common', leather: 'rare', nero: 'rare' } },
+    ],
+    set: ['frame_gold', 'discs_royal', 'room_concert'],
+    earned: { discs_opal: 'level', frame_neon: 'achievement' },
+  },
+  mangala: {
+    slots: [
+      { slot: 'board', icon: 'grid', items: { ebony: 'common', copper: 'rare', emerald: 'rare', night: 'epic', iznik: 'legendary' } },
+      { slot: 'stones', icon: 'sparkles', items: { ice: 'common', pearls: 'rare', galaxy: 'epic', rubies: 'epic', jewels: 'epic', gold: 'legendary' } },
+      { slot: 'room', icon: 'image', items: { tavern: 'common', harbour: 'rare', ballroom: 'epic' } },
+      { slot: 'table', icon: 'cube-outline', items: { leather: 'common', marble: 'rare', emerald: 'rare' } },
+    ],
+    set: ['board_iznik', 'stones_gold', 'room_ballroom'],
+    earned: { stones_pearls: 'level', board_night: 'achievement' },
+  },
+  domino: {
+    slots: [
+      { slot: 'tiles', icon: 'keypad', items: { tulip: 'common', candy: 'rare', marble: 'rare', jade: 'epic', neon: 'epic', gold: 'legendary' } },
+      { slot: 'room', icon: 'image', items: { market: 'common', lounge: 'rare', harbour: 'rare', arena: 'epic' } },
+      { slot: 'table', icon: 'cube-outline', items: { ebony: 'common', leather: 'rare', midnight: 'rare', nero: 'legendary' } },
+    ],
+    set: ['tiles_gold', 'table_nero', 'room_arena'],
+    earned: { tiles_marble: 'level', tiles_jade: 'achievement' },
+  },
   pisti: {
     slots: [
       { slot: 'back', icon: 'albums', items: { tulip: 'rare', anchor: 'rare', peacock: 'epic', flame: 'epic', crown: 'legendary' } },

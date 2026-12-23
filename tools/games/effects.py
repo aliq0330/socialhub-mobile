@@ -701,7 +701,67 @@ def plane():
     return room(fade((lowpass(noise(d), 700) * 1.7 + bandpass(noise(d), 700, 3200) * .5 + turn) * e, .02, .3), .3, .9)
 
 
-ALL = [build, landmark, coins, cash, plane, freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+def crown():
+    """A small crown set down: three bright bells going up and a shimmer."""
+    return room(fade(mix((bell('C6', .4, .8)[:22000], 0), (bell('E6', .4, .85)[:24000], .09), (bell('G6', .6, 1.0)[:30000], .18), (bell('C7', .7, .7)[:30000], .28), (highpass(noise(.6), 6000) * np.exp(-t_(.6) * 7) * .12, .2)), .001, .2), .3, .8)
+
+
+def disc():
+    """A thick plastic disc lands in its frame."""
+    t = t_(.2)
+    return room(fade(ring(.2, (330, .8, 30), (905, .6, 44), (1720, .35, 60)) + bandpass(noise(.2), 1500, 6000) * np.exp(-t * 130) * .7, .0005, .04), .14, .25)
+
+
+def spill():
+    """The bolt opens and all discs pour on to the table."""
+    g = np.random.default_rng(21)
+    parts = [(fade(bandpass(noise(.14), 400, 2400) * np.sin(np.pi * t_(.14) / .14) * .8), 0)]
+    for i in range(34):
+        f = g.uniform(280, 520)
+        v = g.uniform(.3, .9) * (1 - i / 60)
+        parts.append((fade(ring(.14, (f, .7 * v, 34), (f * 2.7, .5 * v, 50), (f * 5.1, .25 * v, 70)), .0005, .03), .16 + (i / 34) ** 1.15 * .95 + g.uniform(0, .03)))
+    return room(mix(*parts), .2, .4)
+
+
+def line():
+    """Four lights go on, one after another."""
+    return room(mix(*[(mallet(n, .4, .8, False)[:26000], i * .11) for i, n in enumerate(('C5', 'E5', 'G5', 'C6'))], (bell('G6', .6, .4)[:26000], .44)), .3, .7)
+
+
+def pebble():
+    """A glass stone falls into a wooden hollow."""
+    t = t_(.16)
+    return room(fade(ring(.16, (1480, .5, 38), (2960, .3, 60), (4310, .2, 80)) + np.sin(2 * np.pi * 290 * t) * np.exp(-t * 60) * .6, .0005, .04), .16, .3)
+
+
+def store():
+    """A stone falls on the others in the treasure."""
+    return room(fade(mix((ring(.2, (1760, .5, 26), (3520, .35, 40), (5270, .2, 55)), 0), (ring(.14, (2210, .3, 40), (4630, .2, 60)), .035), (ring(.12, (1890, .2, 50), (3950, .15, 70)), .07)), .0005, .05), .28, .6)
+
+
+def scoop():
+    """A hand takes the stones out of a hollow."""
+    g = np.random.default_rng(4)
+    parts = [(fade(bandpass(noise(.22), 900, 4200) * np.sin(np.pi * t_(.22) / .22) * .25), 0)]
+    for i in range(9):
+        f = g.uniform(1400, 2600)
+        parts.append((fade(ring(.09, (f, .35, 60), (f * 2.1, .2, 80)), .0005, .03), g.uniform(0, .2)))
+    return room(mix(*parts), .15, .3)
+
+
+def domino():
+    """A tile slapped on the table."""
+    t = t_(.24)
+    return room(fade(np.sin(2 * np.pi * 165 * t) * np.exp(-t * 32) * .9 + ring(.24, (1180, .7, 60), (2630, .5, 85), (4100, .3, 110)) + bandpass(noise(.24), 1800, 7000) * np.exp(-t * 170) * 1.1, .0003, .05), .18, .3)
+
+
+def knock():
+    """Two knocks on the table: I pass."""
+    k = lambda v: fade(np.sin(2 * np.pi * 190 * t_(.16)) * np.exp(-t_(.16) * 36) * v + bandpass(noise(.16), 500, 2200) * np.exp(-t_(.16) * 80) * .6 * v, .0005, .04)
+    return room(mix((k(1.0), 0), (k(.85), .17)), .16, .3)
+
+
+ALL = [crown, disc, spill, line, pebble, store, scoop, domino, knock, build, landmark, coins, cash, plane, freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

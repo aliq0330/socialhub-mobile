@@ -622,7 +622,153 @@ def estate():
     return s.finish(0.3, 1.5, 11000)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, estate)}
+def checkers():
+    """An evening in the old inn: a plucked long-necked lute and a reed organ over a soft walking bass, brushes and a frame drum. A dorian, 108 bpm, 32 bars."""
+    s = Track(108, 32)
+    low = {'Am': ('A1', 'E2', 'C2'), 'G': ('G1', 'D2', 'B1'), 'D': ('D2', 'A1', 'F#2'), 'F': ('F1', 'C2', 'A1'), 'C': ('C2', 'G1', 'E2'), 'E': ('E2', 'B1', 'G#1'), 'Em': ('E2', 'B1', 'G1')}
+    tri = {'Am': ['A3', 'C4', 'E4'], 'G': ['G3', 'B3', 'D4'], 'D': ['A3', 'D4', 'F#4'], 'F': ['A3', 'C4', 'F4'], 'C': ['G3', 'C4', 'E4'], 'E': ['G#3', 'B3', 'E4'], 'Em': ['G3', 'B3', 'E4']}
+    prog = ['Am', 'G', 'D', 'Am', 'C', 'G', 'Em', 'Am'] * 2 + ['F', 'C', 'G', 'Am', 'F', 'C', 'D', 'E'] + ['Am', 'G', 'D', 'Am', 'F', 'G', 'E', 'Am']
+    for i, c in enumerate(prog):
+        at = i * 4
+        a, b, m = low[c]
+        for e, n, v in ((0, a, .9), (1, m, .55), (2, b, .75), (3.5, m, .5)):
+            s.add(upright(n, .5, v), at + e, .8)
+        s.beatline(brush, '..x...x.', .5, at, gain=.4, pan=.2)
+        for e, v in ((0, .7), (2.5, .5)):
+            s.add(dum(v), at + e, .42, 0, .25)
+        for e, v in ((1, .5), (3, .55), (3.75, .25)):
+            s.add(tek(v), at + e, .22, -.2, .25)
+        for k, e in enumerate((0, .5, 1, 1.5, 2, 2.5, 3, 3.5)):
+            s.add(pluck(tri[c][(0, 1, 2, 1)[k % 4]], .3, .42, .55), at + e, .32, .35, .3)
+        if i >= 16:
+            for n, q in zip(tri[c], (-.4, 0, .4)):
+                s.add(organ(n, 3.8 * s.beat, .5), at, .26, q, .5)
+    A = 'E5:1 D5:.5 C5:.5 A4:1 C5:1 B4:.75 C5:.25 D5:.5 B4:.5 G4:2 F#4:.5 A4:.5 D5:1 C5:.5 B4:.5 A4:.5 F#4:.5 A4:3 -:1 '
+    B = 'G4:.5 C5:.5 E5:1 G5:1 E5:1 D5:.75 E5:.25 D5:.5 B4:.5 G4:2 E4:.5 G4:.5 B4:1 E5:.5 D5:.5 B4:.5 G4:.5 A4:3 -:1 '
+    s.line(pluck, A + B, 0, .8, -.15, .3, bright=.7)
+    s.line(pluck, A + B, 32, .72, -.2, .3, bright=.7)
+    s.line(lambda n, d, v: pluck(midi(n) + 12, d, v, .85), A + B, 32, .26, .3, .45)
+    C = 'A5:1.5 G5:.5 F5:1 C5:1 E5:1.5 D5:.5 C5:1 G4:1 B4:.5 C5:.5 D5:1 G5:1 D5:1 E5:3 -:1 F5:1 E5:.5 D5:.5 C5:1 A4:1 G4:.5 A4:.5 C5:1 E5:1 G5:1 F#5:1 E5:.5 D5:.5 F#5:1 A5:1 G#5:2 B5:1 G#5:1 '
+    D = 'E5:1 D5:.5 C5:.5 A5:1 E5:1 D5:.75 E5:.25 D5:.5 B4:.5 G4:2 F#4:.5 A4:.5 D5:1 F#5:1 D5:1 E5:3 -:1 C5:.5 D5:.5 C5:.5 A4:.5 F5:1 C5:1 D5:.5 E5:.5 D5:.5 B4:.5 G5:1 D5:1 E5:.5 D5:.5 B4:.5 G#4:.5 B4:1 E5:1 A4:3 -:1 '
+    s.line(pluck, C + D, 64, .7, -.15, .3, bright=.7)
+    s.line(organ, C + D, 64, .32, .2, .5)
+    return s.finish(.3, 1.5, 9500)
+
+
+def fourup():
+    """Late summer by the sea: marimba and electric piano on a light bossa, a steel-drum like bell, soft waves of the shaker. F major, 112 bpm, 32 bars."""
+    s = Track(112, 32)
+    low = {'F': ('F1', 'C2'), 'Dm': ('D2', 'A1'), 'Gm': ('G1', 'D2'), 'C': ('C2', 'G1'), 'Bb': ('Bb1', 'F2'), 'Am': ('A1', 'E2'), 'Eb': ('Eb2', 'Bb1')}
+    tri = {'F': ['A3', 'C4', 'E4', 'G4'], 'Dm': ['F3', 'A3', 'C4', 'E4'], 'Gm': ['F3', 'Bb3', 'D4', 'A4'], 'C': ['E3', 'Bb3', 'D4', 'G4'], 'Bb': ['F3', 'A3', 'D4', 'C5'], 'Am': ['G3', 'C4', 'E4', 'B4'], 'Eb': ['G3', 'Bb3', 'D4', 'F4']}
+    prog = ['F', 'Dm', 'Gm', 'C'] * 4 + ['Bb', 'Am', 'Gm', 'C', 'Bb', 'Am', 'Eb', 'C'] + ['F', 'Dm', 'Gm', 'C', 'F', 'Dm', 'Gm', 'C']
+    for i, c in enumerate(prog):
+        at = i * 4
+        a, b = low[c]
+        for e, n, v in ((0, a, .9), (1.5, b, .65), (2, b, .8), (3.5, a, .65)):
+            s.add(bass(n, .45, v, .12), at + e, .72)
+        for e in (0, 1.5, 3) if i % 2 == 0 else (.5, 2, 3.5):
+            for k, n in enumerate(tri[c]):
+                s.add(keys(n, .32, .55), at + e + k * .01, .3, -.3 + .2 * k, .3)
+        s.beatline(shaker, 'xoxoxoxo', .5, at, gain=.26, pan=.35)
+        for e in ((0, 1.5, 3) if i % 2 == 0 else (1, 2.5)):
+            s.add(woodblock(.45, 1500)[:2600], at + e, .3, -.35, .25)
+        s.add(kick(.55), at, .34)
+        s.add(kick(.45), at + 2, .3)
+        if i >= 16:
+            for n, q in zip(tri[c], (-.5, -.1, .2, .5)):
+                s.add(pad(n, 4 * s.beat, .7, 1500), at, .34, q, .5)
+        if i % 8 == 7:
+            for k in range(6):
+                s.add(tom(('C4', 'A3', 'F3')[k // 2], .5), at + 2.5 + k * .25, .3, .3 - k * .1, .2)
+    A = 'C5:.5 F5:.5 A5:1 G5:.5 F5:1 D5:.5 F5:1.5 E5:.5 D5:1 A4:1 Bb4:.5 D5:.5 G5:1 F5:.5 D5:1 Bb4:.5 C5:2.5 -:1.5 '
+    B = 'C5:.5 F5:.5 A5:1 C6:.5 A5:1 F5:.5 E5:1.5 F5:.5 E5:1 D5:1 G5:.5 F5:.5 D5:.5 Bb4:.5 G4:.5 Bb4:.5 E5:1 F5:2.5 -:1.5 '
+    s.line(mallet, A + B, 0, .8, -.1, .3)
+    s.line(mallet, A + B, 32, .72, -.1, .3)
+    s.line(lambda n, d, v: bell(midi(n), min(d, .7), v * .7), A + B, 32, .2, .3, .5)
+    C = 'D6:1.5 C6:.5 Bb5:1 F5:1 C6:1.5 B5:.5 A5:1 E5:1 Bb5:1 A5:.5 G5:.5 D5:1 G5:1 E5:1 G5:1 Bb5:1 G5:1 D6:1.5 C6:.5 Bb5:1 F5:1 C6:1 E6:1 C6:1 A5:1 G5:1 Bb5:1 D6:1 F6:1 E6:2 C6:2 '
+    s.line(whistle, C, 64, .42, .1, .5)
+    s.line(mallet, C, 64, .4, -.2, .4)
+    s.line(mallet, A + B, 96, .8, -.1, .3)
+    s.line(whistle, A + B, 96, .28, .2, .5)
+    return s.finish(.3, 1.4, 11000)
+
+
+def mangala():
+    """Glass stones falling into wood: a thumb piano in threes against fours, a reed flute far away, a deep frame drum. G pentatonic, 86 bpm, 24 bars."""
+    s = Track(86, 24)
+    scale = {'G': ['G3', 'B3', 'D4', 'G4', 'A4', 'D5'], 'Em': ['E3', 'B3', 'E4', 'G4', 'B4', 'D5'], 'C': ['C3', 'G3', 'E4', 'G4', 'D5', 'E5'], 'D': ['D3', 'A3', 'D4', 'F#4', 'A4', 'E5']}
+    prog = ['G', 'G', 'Em', 'C', 'G', 'D', 'Em', 'C'] * 2 + ['C', 'D', 'Em', 'Em', 'C', 'D', 'G', 'G']
+    for i, c in enumerate(prog):
+        at = i * 4
+        n = scale[c]
+        # Threes over the four beats of the drum.
+        for k in range(12):
+            s.add(mallet(n[(0, 2, 4, 1, 3, 5, 2, 4, 1, 3, 5, 3)[k]], .5, .75 if k % 3 == 0 else .5, False), at + k / 3, .5, -.4 + (k % 6) * .16, .4)
+        s.add(upright(midi(n[0]) - 12, 1.6, .7), at, .62)
+        s.add(upright(midi(n[1]) - 12, .8, .5), at + 2.5, .5)
+        for e, v in ((0, .7), (1.75, .35), (2.5, .5)):
+            s.add(dum(v), at + e, .42, .05, .35)
+        for e, v in ((1, .3), (3, .35), (3.5, .2)):
+            s.add(tek(v), at + e, .18, -.25, .35)
+        s.beatline(shaker, 'x.o.x.o.', .5, at, gain=.16, pan=.4)
+        for m, q in zip(n[1:4], (-.5, 0, .5)):
+            s.add(pad(m, 4 * s.beat, .7, 900), at, .36, q, .6)
+        if i % 4 == 3:
+            for k in range(5):
+                s.add(bell(midi(n[5 - k]) + 12, .5, .4), at + 2.75 + k * .25, .16, .5 - k * .2, .6)
+    A = 'D5:2 E5:1 D5:1 B4:3 -:1 G4:1 B4:1 D5:1.5 E5:.5 G5:2 E5:2 D5:1.5 E5:.5 D5:1 B4:1 A4:3 -:1 B4:1 D5:1 E5:1 G5:1 E5:3 -:1 '
+    s.line(ney, A, 32, .42, .1, .6)
+    s.line(mallet, A, 32, .36, -.2, .4)
+    B = 'G5:1.5 E5:.5 D5:1 E5:1 F#5:1.5 E5:.5 D5:1 A4:1 B4:1 D5:1 E5:1 G5:1 E5:3 -:1 G5:1 A5:1 G5:1 E5:1 D5:1 E5:1 F#5:1 A5:1 G5:2 D5:1 B4:1 G4:3 -:1 '
+    s.line(ney, B, 64, .5, .1, .6)
+    s.line(lambda n, d, v: mallet(midi(n) + 12, d, v * .7, False), B, 64, .3, -.3, .5)
+    return s.finish(.4, 1.8, 9500)
+
+
+def domino():
+    """Tiles slapped on a wooden table on a warm night: a son with a piano montuno, clave, walking tumbao, a muted trumpet. C minor, 104 bpm, 32 bars."""
+    s = Track(104, 32)
+    low = {'Cm': ('C2', 'G2'), 'Fm': ('F1', 'C2'), 'G': ('G1', 'D2'), 'Ab': ('Ab1', 'Eb2'), 'Eb': ('Eb2', 'Bb1'), 'Bb': ('Bb1', 'F2')}
+    tri = {'Cm': ['C4', 'Eb4', 'G4'], 'Fm': ['C4', 'F4', 'Ab4'], 'G': ['B3', 'F4', 'G4'], 'Ab': ['C4', 'Eb4', 'Ab4'], 'Eb': ['Bb3', 'Eb4', 'G4'], 'Bb': ['Bb3', 'D4', 'F4']}
+    prog = ['Cm', 'Fm', 'G', 'Cm'] * 4 + ['Ab', 'Eb', 'G', 'Cm', 'Ab', 'Bb', 'G', 'G'] + ['Cm', 'Fm', 'G', 'Cm', 'Cm', 'Fm', 'G', 'Cm']
+    for i, c in enumerate(prog):
+        at = i * 4
+        a, b = low[c]
+        ahead = low[prog[(i + 1) % len(prog)]][0]
+        if i % 4 == 0:
+            s.add(upright(a, .4, .9), at, .8)
+        for e, n, v in ((1.5, b, .8), (3, ahead, .9)):
+            s.add(upright(n, .5, v), at + e, .82)
+        r, m, f = tri[c]
+        for e, ns, v in ((0, (r,), .6), (.5, (m, f), .75), (1.5, (r,), .6), (2, (m, f), .7), (2.5, (r,), .55), (3, (m, f), .7), (3.5, (r,), .6)):
+            for n in ns:
+                s.add(piano(n, .22, v), at + e, .3, -.25, .25)
+                s.add(piano(midi(n) + 12, .22, v), at + e, .24, .1, .25)
+        for e in ((0, 1.5, 3) if i % 2 == 0 else (1, 2)):
+            s.add(woodblock(.7, 2100)[:2600], at + e, .3, .4, .3)
+        for e, v in ((1, .5), (3, .55), (3.5, .7), (.5, .25), (2, .25)):
+            s.add(tek(v), at + e, .3, .15, .2)
+        for e, v in ((1.5, .6), (3.5, .7), (3.75, .45)):
+            s.add(dum(v), at + e, .34, .15, .2)
+        s.beatline(shaker, 'xoxoxoxo', .5, at, gain=.22, pan=-.4)
+        if i % 8 == 7:
+            for k in range(4):
+                s.add(tom(('G3', 'G3', 'D3', 'C3')[k], .6), at + 2.5 + k * .375, .34, -.2 + k * .15, .2)
+    A = '-:.5 G4:.5 C5:.5 D5:.5 Eb5:1 C5:.5 D5:1.5 C5:.5 Ab4:.5 F4:1.5 -:1 B4:.5 D5:.5 F5:1 D5:.5 B4:.5 C5:2.5 -:1.5 '
+    B = '-:.5 G5:.5 F5:.5 Eb5:.5 D5:.5 Eb5:.5 C5:1 F5:.5 Ab5:.5 G5:.5 F5:1.5 Eb5:.5 D5:.5 D5:.5 F5:.5 B4:.5 D5:.5 G4:1 B4:.5 C5:3 -:1 -:.5 '
+    mute = lambda n, d, v: brass(midi(n), d, v * .7)
+    s.line(mute, A, 16, .5, .1, .3)
+    s.line(mute, B[:-5], 32, .5, .1, .3)
+    s.line(pluck, A, 48, .5, -.2, .3, bright=.7)
+    C = 'Eb5:1.5 C5:.5 Ab5:1 G5:1 G5:1.5 F5:.5 Eb5:1 Bb4:1 D5:1 F5:1 Ab5:1 F5:1 G5:.5 Eb5:.5 C5:3 C6:1.5 Bb5:.5 Ab5:1 Eb5:1 F5:1 Bb5:1 D5:1 F5:1 G5:.5 F5:.5 D5:.5 B4:.5 G4:1 B4:1 D5:1 F5:1 G5:2 '
+    s.line(mute, C, 64, .52, .1, .35)
+    s.line(lambda n, d, v: pluck(midi(n), d, v, .8), C, 64, .34, -.3, .35)
+    s.line(mute, A, 96, .5, .1, .3)
+    s.line(mute, B[:-5], 112, .5, .1, .3)
+    return s.finish(.28, 1.3, 11000)
+
+
+PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, estate, checkers, fourup, mangala, domino)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
