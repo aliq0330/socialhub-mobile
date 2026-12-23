@@ -372,6 +372,8 @@ export default {
     unlocked: 'Kazanıldı',
   },
   gifts: {
+    noneWaiting: 'Bekleyen hediye yok',
+    noneWaitingText: 'Biri size hediye gönderince burada açarsınız.',
     title: 'Hediyeler',
     titleNew: 'Hediyeler ({{count}} yeni)',
     hint: 'Bir arkadaşınıza hediye gönderin. {{coins}} jetonunuz var.',

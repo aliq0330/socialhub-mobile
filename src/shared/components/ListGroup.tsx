@@ -42,6 +42,8 @@ interface ListRowProps {
   onPress?: () => void;
   /** Control shown at the end (Toggle, Check, Badge…). */
   trailing?: ReactNode;
+  /** Buttons at the end that do something of their own: beside the row's press area, not inside it (a screen reader can then reach them). */
+  actions?: ReactNode;
   /** Chevron shown when pressable (default true). */
   chevron?: boolean;
   danger?: boolean;
@@ -50,8 +52,8 @@ interface ListRowProps {
 }
 
 /** One row of a ListGroup: 44 pt icon box, 14 px title, 12 px line under it, at least 72 high (56 of content, as in the design). */
-export function ListRow({ title, subtitle, value, icon, iconColor, leading, onPress, trailing, chevron = true, danger, disabled, accessibilityLabel }: ListRowProps) {
-  const { colors, radius } = useTheme();
+export function ListRow({ title, subtitle, value, icon, iconColor, leading, onPress, trailing, actions, chevron = true, danger, disabled, accessibilityLabel }: ListRowProps) {
+  const { colors } = useTheme();
   const body = (
     <>
       {leading ?? (icon ? <IconBox icon={icon} color={iconColor} /> : null)}
@@ -71,11 +73,21 @@ export function ListRow({ title, subtitle, value, icon, iconColor, leading, onPr
         </Text>
       ) : null}
       {trailing ? <View>{trailing}</View> : null}
-      {onPress && chevron && !trailing ? <Icon name="chevron-right" size={18} color={colors.textSecondary} /> : null}
+      {onPress && chevron && !trailing && !actions ? <Icon name="chevron-right" size={18} color={colors.textSecondary} /> : null}
     </>
   );
   const row = { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, minHeight: 72, opacity: disabled ? 0.5 : 1 } as const;
-  if (!onPress) return <View style={row}>{body}</View>;
+  if (!onPress) return <View style={row}>{body}{actions ? <View>{actions}</View> : null}</View>;
+  if (actions) {
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} disabled={disabled} onPress={onPress} style={({ pressed }) => [row, { flex: 1, minWidth: 0 }, pressed && { opacity: 0.7 }]}>
+          {body}
+        </Pressable>
+        <View>{actions}</View>
+      </View>
+    );
+  }
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title} disabled={disabled} onPress={onPress} style={({ pressed }) => [row, pressed && { opacity: 0.7 }]}>
       {body}

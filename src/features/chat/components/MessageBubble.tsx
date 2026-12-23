@@ -1,6 +1,8 @@
+import { router } from 'expo-router';
 import { memo, useRef, useState, type ComponentRef } from 'react';
 import { Image, Linking, Pressable, View } from 'react-native';
 
+import { ROUTES } from '@/core/config';
 import { formatTime, useT, useTDynamic } from '@/core/i18n';
 import { Avatar, Icon, Text, type IconName, type MenuAnchor } from '@/shared/components';
 import { useDoubleTap } from '@/shared/hooks';
@@ -74,6 +76,21 @@ interface Props {
   onReact(message: ChatMessage, emoji: string): void;
   onRetry(message: ChatMessage): void;
   onDiscard(message: ChatMessage): void;
+}
+
+/** The text of a message: mentions in bold, web addresses underlined and open on a tap. */
+function Body({ text, tone, style }: { text: string; tone?: 'onPrimary' | 'primary'; style: { fontSize?: number; lineHeight: number } }) {
+  return (
+    <Text variant="body" tone={tone} style={style}>
+      {splitMentions(text).map((part, i) =>
+        part.url ? (
+          <Text key={i} variant="body" tone={tone} accessibilityRole="link" onPress={() => void Linking.openURL(part.url!)} style={{ ...style, textDecorationLine: 'underline' }}>{part.text}</Text>
+        ) : (
+          <Text key={i} variant={part.mention ? 'bodyStrong' : 'body'} tone={tone} style={style}>{part.text}</Text>
+        ),
+      )}
+    </Text>
+  );
 }
 
 function Attachments({ items, mine, wide = false }: { items: Attachment[]; mine: boolean; wide?: boolean }) {
@@ -151,11 +168,7 @@ export function MessageBox({ message, mine, channel = false }: { message: ChatMe
           <>
             {message.attachments.length ? <Attachments items={message.attachments} mine={false} /> : null}
             {message.content ? (
-              <Text variant="body" style={{ fontSize: 13, lineHeight: 19 }}>
-                {splitMentions(message.content).map((part, i) => (
-                  <Text key={i} variant={part.mention ? 'bodyStrong' : 'body'} style={{ fontSize: 13, lineHeight: 19 }}>{part.text}</Text>
-                ))}
-              </Text>
+              <Body text={message.content} style={{ fontSize: 13, lineHeight: 19 }} />
             ) : null}
           </>
         )}
@@ -184,11 +197,7 @@ export function MessageBox({ message, mine, channel = false }: { message: ChatMe
             <Text variant="captionStrong" tone={textTone}>{t('messages.list.gameInvite')}</Text>
           ) : null}
           {card ? null : message.content ? (
-            <Text variant="body" tone={textTone} style={{ lineHeight: 20 }}>
-              {splitMentions(message.content).map((part, i) => (
-                <Text key={i} variant={part.mention ? 'bodyStrong' : 'body'} tone={textTone}>{part.text}</Text>
-              ))}
-            </Text>
+            <Body text={message.content} tone={textTone} style={{ lineHeight: 20 }} />
           ) : null}
         </>
       )}
@@ -206,7 +215,9 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
   /** The server knows this message (it is not still being sent) and it is still there. */
   const settled = status !== 'sending' && status !== 'failed';
   const likeable = canReact && settled && !deleted && message.type !== 'system';
-  const press = useDoubleTap(() => (likeable ? onLike(message) : undefined), () => setTapped((v) => !v));
+  // One tap opens the photo of a message; on any other it shows the time.
+  const photo = deleted ? undefined : message.attachments.find((a) => a.bucket !== '' && a.mime.startsWith('image/'));
+  const press = useDoubleTap(() => (likeable ? onLike(message) : undefined), () => (photo ? router.push(ROUTES.chatPhoto(photo.bucket, photo.path)) : setTapped((v) => !v)));
 
   if (message.type === 'system') {
     const e = message.system;
@@ -227,6 +238,13 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
     mine && (showTime || tapped) ? statusText : null,
   ].filter(Boolean).join(' · ');
   const senderName = nameOfSender(message, t('messages.room.senderUnknown'));
+  // The face leads to the person's profile (somebody whose account is gone has none).
+  const username = message.sender?.username;
+  const face = (size: number) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={senderName} disabled={!username} hitSlop={6} onPress={() => router.push(ROUTES.user(username!))}>
+      <Avatar name={senderName} uri={message.sender?.avatarUrl} userId={message.sender?.id} size={size} />
+    </Pressable>
+  );
   const failed = status === 'failed' ? (
     <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'flex-end', alignItems: 'center' }}>
       <Text variant="caption" tone="danger" style={{ flexShrink: 1 }}>{error ?? t('messages.room.statusFailed')}</Text>
@@ -260,7 +278,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
   );
   const pressable = (style?: object) => (
     <Pressable
-      accessibilityLabel={t('messages.room.messageActions')}
+      accessibilityLabel={photo ? t('messages.room.openPhoto') : t('messages.room.messageActions')}
       accessibilityHint={t('messages.room.messageHint')}
       onPress={press}
       onLongPress={open}
@@ -281,7 +299,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
       <View style={{ paddingHorizontal: 16, marginVertical: 6, gap: 4 }}>
         {pictureOnly ? pressable() : (
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Avatar name={senderName} uri={message.sender?.avatarUrl} userId={message.sender?.id} size={36} />
+            {face(36)}
             {pressable({ flex: 1, minWidth: 0 })}
           </View>
         )}
@@ -296,7 +314,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
   return (
     <View style={[styles.row, mine && styles.rowMine]}>
       {!mine && isGroup ? (
-        <View style={{ width: 32 }}>{showSender ? <Avatar name={senderName} uri={message.sender?.avatarUrl} size={32} /> : null}</View>
+        <View style={{ width: 32 }}>{showSender ? face(32) : null}</View>
       ) : null}
       <View style={styles.column}>
         {!mine && isGroup && showSender ? <Text variant="captionStrong" tone="secondary">{senderName}</Text> : null}

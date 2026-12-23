@@ -6,7 +6,7 @@ export const manifest: ModuleManifest = {
   description: 'A home of one\'s own: build it, furnish it, walk through it and have friends over.',
   version: '1.0.0',
   category: 'entertainment',
-  status: 'preview',
+  status: 'active',
   icon: 'home-outline',
   dependencies: ['world', 'avatar'],
   optionalDependencies: ['friends', 'chat'],

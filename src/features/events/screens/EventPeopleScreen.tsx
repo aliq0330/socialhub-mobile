@@ -86,7 +86,7 @@ export function EventPeopleScreen({ eventId }: { eventId: string }) {
   };
 
   const row = (p: EventParticipant, trailing = contact(p)) => (
-    <ListRow key={p.userId} leading={<Avatar name={p.displayName} userId={p.userId} uri={p.avatarUrl} size={44} />} title={p.displayName} subtitle={line(p)} trailing={trailing} chevron={false} onPress={() => open(p)} />
+    <ListRow key={p.userId} leading={<Avatar name={p.displayName} userId={p.userId} uri={p.avatarUrl} size={44} />} title={p.displayName} subtitle={line(p)} actions={trailing} chevron={false} onPress={() => open(p)} />
   );
 
   const group = (title: string | undefined, list: EventParticipant[], trailing?: (p: EventParticipant) => React.ReactNode) =>

@@ -71,16 +71,18 @@ export function PostDetailScreen({ postId }: { postId: string }) {
   if (postsService.source === 'unavailable') {
     return (
       <View style={styles.root}>
+        <GlassBackdrop />
         <View style={{ padding: 20 }}>
           <Notice tone="info" title={t('posts.feed.unavailableTitle')} message={t('posts.feed.unavailableText')} />
         </View>
       </View>
     );
   }
-  if (post.isPending) return <View style={[styles.root, { padding: 20 }]}><LoadingState layout="list" count={2} /></View>;
+  if (post.isPending) return <View style={[styles.root, { padding: 20 }]}><GlassBackdrop /><LoadingState layout="list" count={2} /></View>;
   if (post.isError) {
     return (
       <View style={[styles.root, { padding: 20 }]}>
+        <GlassBackdrop />
         <EmptyState icon="newspaper-outline" title={t('posts.detail.notFoundTitle')} description={t('posts.detail.notFoundText')} actionLabel={t('common.shared.back')} onAction={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.home))} />
       </View>
     );

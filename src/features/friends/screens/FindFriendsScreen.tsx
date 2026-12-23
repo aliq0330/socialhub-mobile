@@ -66,7 +66,7 @@ export function FindFriendsScreen() {
                 title={displayNameOf(r)}
                 subtitle={isDemoId(r.userId) ? `@${r.username} · ${t('common.demo.account')}` : r.mutual ? t('friends.requestsTab.handleMutual', { username: r.username, count: r.mutual }) : `@${r.username}`}
                 chevron={false}
-                trailing={<AddFriendAction result={r} />}
+                actions={<AddFriendAction result={r} />}
                 onPress={() => router.push(ROUTES.user(r.username))}
               />
             ))}

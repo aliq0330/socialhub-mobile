@@ -57,13 +57,20 @@ export interface ProfileStats {
 }
 
 export interface NotificationPreferences {
+  /** The master switch: with it off only news about the account itself (a restriction, a removed post) arrives. */
   push: boolean;
-  email: boolean;
+  messages: boolean;
+  groups: boolean;
+  communities: boolean;
   mentions: boolean;
   friendRequests: boolean;
   venueInvites: boolean;
-  messages: boolean;
+  gameInvites: boolean;
   eventReminders: boolean;
+  /** Likes, comments and posts with a hashtag I follow. */
+  posts: boolean;
+  /** Gifts and new levels. */
+  rewards: boolean;
 }
 
 export interface UserSettings {
@@ -113,12 +120,16 @@ export type ServiceSource = 'supabase' | 'mock';
 
 export const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   push: true,
-  email: true,
+  messages: true,
+  groups: true,
+  communities: true,
   mentions: true,
   friendRequests: true,
   venueInvites: true,
-  messages: true,
+  gameInvites: true,
   eventReminders: true,
+  posts: true,
+  rewards: true,
 };
 
 /** Mirrors the column defaults in the database migration. */

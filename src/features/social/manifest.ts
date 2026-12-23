@@ -6,7 +6,7 @@ export const manifest: ModuleManifest = {
   description: 'Posts, photos and videos: the core social feed and creation flow.',
   version: '0.1.0',
   category: 'social',
-  status: 'preview',
+  status: 'active',
   icon: 'images-outline',
   dependencies: [],
   defaultEnabled: true,

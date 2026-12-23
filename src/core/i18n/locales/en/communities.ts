@@ -47,6 +47,8 @@ export default {
     filters: 'Filters',
   },
   detail: {
+    joinFirstTitle: 'The chat is for members',
+    joinFirstText: 'Join the community to see its channels and to write.',
     join: 'Join',
     requestJoin: 'Ask to join',
     requestPending: 'Request sent',
@@ -105,6 +107,9 @@ export default {
     openEvents: 'Open events',
   },
   members: {
+    joinFirstTitle: 'The member list is for members',
+    joinFirstText: 'Join the community to see who is in it.',
+    openCommunity: 'Open the community',
     title: 'Members',
     kick: 'Remove from community',
     ban: 'Ban',

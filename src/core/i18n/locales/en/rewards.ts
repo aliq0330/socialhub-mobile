@@ -372,6 +372,8 @@ export default {
     unlocked: 'Unlocked',
   },
   gifts: {
+    noneWaiting: 'No gift is waiting',
+    noneWaitingText: 'When somebody sends you a gift you open it here.',
     title: 'Gifts',
     titleNew: 'Gifts ({{count}} new)',
     hint: 'Send a gift to a friend. You have {{coins}} coins.',

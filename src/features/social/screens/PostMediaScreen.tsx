@@ -2,34 +2,16 @@ import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { FlatList, Image, Platform, ScrollView, Share, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { FlatList, Platform, Share, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { ActionMenu, IconButton, Text } from '@/shared/components';
+import { ActionMenu, IconButton, Text, ZoomablePhoto } from '@/shared/components';
 
 import { mediaKey, useMediaUrls, usePost } from '../hooks/postQueries';
 import type { PostMedia } from '../types';
-
-function Zoomable({ url, label, width, height }: { url: string | undefined; label: string; width: number; height: number }) {
-  // iOS zooms the content of a ScrollView with two fingers natively (pinch, double-tap to zoom out); other platforms show the photo as is.
-  return (
-    <ScrollView
-      style={{ width, height }}
-      contentContainerStyle={{ width, height, alignItems: 'center', justifyContent: 'center' }}
-      maximumZoomScale={4}
-      minimumZoomScale={1}
-      centerContent
-      showsHorizontalScrollIndicator={false}
-      showsVerticalScrollIndicator={false}
-      bouncesZoom
-    >
-      {url ? <Image source={{ uri: url }} style={{ width, height }} resizeMode="contain" accessibilityLabel={label} accessibilityIgnoresInvertColors /> : null}
-    </ScrollView>
-  );
-}
 
 /** Full-screen viewer of the photos of one post: swipe sideways between photos, pinch to zoom, close button top right. */
 export function PostMediaScreen({ postId, index }: { postId: string; index: number }) {
@@ -71,7 +53,7 @@ export function PostMediaScreen({ postId, index }: { postId: string; index: numb
         initialScrollIndex={photos.length > 0 ? start : undefined}
         getItemLayout={(_d, i) => ({ length: width, offset: width * i, index: i })}
         onMomentumScrollEnd={onEnd}
-        renderItem={({ item, index: i }) => <Zoomable url={urls[mediaKey(item)]} label={t('posts.card.photoOf', { index: i + 1, total: photos.length })} width={width} height={height} />}
+        renderItem={({ item, index: i }) => <ZoomablePhoto url={urls[mediaKey(item)]} label={t('posts.card.photoOf', { index: i + 1, total: photos.length })} width={width} height={height} />}
       />
       <View style={{ position: 'absolute', top: insets.top + 4, left: 16, right: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }} pointerEvents="box-none">
         <IconButton icon="close" variant="onPhoto" label={t('common.shared.close')} onPress={close} />

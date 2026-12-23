@@ -3,10 +3,10 @@ import type { ModuleManifest } from '@/core/modules';
 export const manifest: ModuleManifest = {
   id: 'world',
   name: 'Virtual world',
-  description: 'Realtime shared places: walk around with other people, chat, react, and join events. 2D today; 3D is planned.',
+  description: 'Realtime shared places: walk around with other people, chat, react, and join events.',
   version: '0.1.0',
   category: 'realtime',
-  status: 'preview',
+  status: 'active',
   icon: 'globe-outline',
   dependencies: ['venues'],
   // Enrich the world when present; none is required.

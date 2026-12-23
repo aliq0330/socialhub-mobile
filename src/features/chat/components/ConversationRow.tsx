@@ -7,7 +7,7 @@ import { useTheme } from '@/core/theme';
 import { roomInviteIn } from '../domain/roomInvite';
 import type { Conversation } from '../types';
 
-/** One-line preview. Media shows its kind; a group shows no sender name because the server sends only the text. */
+/** One-line preview: "You:" or, in a group, the writer's name in front of it. Media shows its kind. */
 export function usePreview(me: string | null) {
   const t = useT();
   return (c: Conversation): string => {
@@ -21,7 +21,9 @@ export function usePreview(me: string | null) {
         default: return roomInviteIn(c.lastMessagePreview) ? t('messages.list.previewRoomInvite') : (c.lastMessagePreview ?? t('messages.list.noMessagesYet'));
       }
     })();
-    return me !== null && c.lastMessageSenderId === me && c.lastMessageType !== null && c.lastMessageType !== 'system' ? t('messages.list.youPrefix', { text: body }) : body;
+    if (c.lastMessageType === null || c.lastMessageType === 'system') return body;
+    if (me !== null && c.lastMessageSenderId === me) return t('messages.list.youPrefix', { text: body });
+    return c.type === 'group' && c.lastMessageSenderName ? t('messages.list.senderPrefix', { name: c.lastMessageSenderName, text: body }) : body;
   };
 }
 
@@ -35,13 +37,20 @@ export function shortWhen(value: string, yesterday: string): string {
   return formatDate(at, 'dayMonth');
 }
 
+/** The picture of a conversation: the other person, or the group's sign in its own colour. The same in the list, the header, the info page and banners. */
+export function ConversationFace({ conversation, size, ring }: { conversation: Pick<Conversation, 'id' | 'type' | 'title' | 'avatarUrl' | 'otherUserId'> & { online?: boolean }; size: number; ring?: boolean }) {
+  const { colors } = useTheme();
+  const direct = conversation.type === 'direct';
+  if (!direct && !conversation.avatarUrl) return <IconBox icon="people" color={colors.accents[toneIndex(conversation.id, colors.accents.length)]} size={size} />;
+  return <Avatar name={conversation.title || '?'} uri={conversation.avatarUrl} userId={conversation.otherUserId} size={size} square={!direct} online={direct && conversation.online ? true : undefined} ring={ring} />;
+}
+
 export function ConversationRow({ conversation, me, onPress, onLongPress }: { conversation: Conversation; me: string | null; onPress?: () => void; onLongPress?: () => void }) {
   const { colors } = useTheme();
   const t = useT();
   const preview = usePreview(me);
   const unread = conversation.unreadCount > 0;
   const subtitle = conversation.blocked ? t('messages.errors.blocked') : preview(conversation);
-  const direct = conversation.type === 'direct';
   return (
     <Pressable
       accessibilityRole="button"
@@ -50,11 +59,7 @@ export function ConversationRow({ conversation, me, onPress, onLongPress }: { co
       onLongPress={onLongPress}
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 72, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}
     >
-      {direct || conversation.avatarUrl ? (
-        <Avatar name={conversation.title || '?'} uri={conversation.avatarUrl} userId={conversation.otherUserId} size={52} square={!direct} online={direct && conversation.online ? true : undefined} />
-      ) : (
-        <IconBox icon="people" color={colors.accents[toneIndex(conversation.id, colors.accents.length)]} size={52} />
-      )}
+      <ConversationFace conversation={conversation} size={52} />
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text variant="bodyStrong" numberOfLines={1}>
           {conversation.title}

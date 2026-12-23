@@ -7,7 +7,7 @@ import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { useFriendsList } from '@/features/friends';
-import { Avatar, Button, Check, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen, SearchField, Text, TextField } from '@/shared/components';
+import { Avatar, Button, Check, EmptyState, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen, SearchField, Text, TextField } from '@/shared/components';
 
 import { MAX_GROUP_TITLE } from '../domain/validation';
 import { chatKeys } from '../hooks/chatQueries';
@@ -63,6 +63,13 @@ export function NewGroupScreen() {
       <SearchField value={term} onChangeText={setTerm} placeholder={t('messages.group.searchPeople')} />
       {friends.isPending ? <LoadingState layout="list" count={4} /> : null}
       {friends.isError ? <ErrorState message={friends.error.message} onRetry={() => void friends.refetch()} /> : null}
+      {friends.data && list.length === 0 ? (
+        friends.data.length === 0 ? (
+          <EmptyState icon="people-outline" title={t('messages.newChat.noFriends')} description={t('messages.group.noFriendsText')} actionLabel={t('messages.newChat.findPeople')} onAction={() => router.push(ROUTES.findFriends)} />
+        ) : (
+          <EmptyState icon="search" title={t('messages.group.nobodyFound')} />
+        )
+      ) : null}
       {list.length > 0 ? (
         <ListGroup>
           {list.map((f) => (

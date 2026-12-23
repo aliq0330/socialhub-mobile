@@ -50,7 +50,7 @@ function Incoming({ requests }: { requests: FriendRequest[] }) {
               subtitle={count > 0 ? t('friends.requestsTab.handleMutual', { username: r.username, count }) : `@${r.username}`}
               chevron={false}
               onPress={() => router.push(ROUTES.user(r.username))}
-              trailing={
+              actions={
                 <View style={{ flexDirection: 'row', gap: 6 }}>
                   <IconButton icon="check" variant="solid" label={t('common.shared.accept')} disabled={respond.isPending} onPress={() => respond.mutate({ requestId: r.id, accept: true })} />
                   <IconButton icon="close" label={t('common.shared.decline')} disabled={respond.isPending} onPress={() => respond.mutate({ requestId: r.id, accept: false })} />
@@ -90,7 +90,7 @@ function Mine({ friends }: { friends: Friend[] }) {
             subtitle={places[f.userId]?.here ?? (f.online ? t('friends.friendsTab.onlineNow') : f.lastSeenAt ? formatRelativeTime(f.lastSeenAt) : `@${f.username}`)}
             chevron={false}
             onPress={() => router.push(ROUTES.user(f.username))}
-            trailing={<IconButton icon="messages" label={t('friends.friendsTab.message', { name: displayNameOf(f) })} onPress={() => void message(f.userId)} />}
+            actions={<IconButton icon="messages" label={t('friends.friendsTab.message', { name: displayNameOf(f) })} onPress={() => void message(f.userId)} />}
           />
         ))}
       </ListGroup>
@@ -115,7 +115,7 @@ function Outgoing({ requests }: { requests: FriendRequest[] }) {
             subtitle={`@${r.username} · ${formatRelativeTime(r.createdAt)}`}
             chevron={false}
             onPress={() => router.push(ROUTES.user(r.username))}
-            trailing={<Button label={t('common.shared.cancel')} compact variant="secondary" disabled={cancel.isPending} onPress={() => cancel.mutate(r.id)} />}
+            actions={<Button label={t('common.shared.cancel')} compact variant="secondary" disabled={cancel.isPending} onPress={() => cancel.mutate(r.id)} />}
           />
         ))}
       </ListGroup>

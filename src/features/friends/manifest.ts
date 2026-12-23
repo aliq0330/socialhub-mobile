@@ -6,7 +6,7 @@ export const manifest: ModuleManifest = {
   description: 'Find people, friend requests, blocking, friend list and online status.',
   version: '0.2.0',
   category: 'social',
-  status: 'preview',
+  status: 'active',
   icon: 'people-outline',
   dependencies: ['account'],
   defaultEnabled: true,

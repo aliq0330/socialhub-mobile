@@ -42,8 +42,8 @@ export function JoinCommunityScreen({ token }: { token: string }) {
   };
   const leave = () => (router.canGoBack() ? router.back() : router.replace(ROUTES.communities));
 
-  if (loadError) return <ErrorState message={loadError} />;
-  if (!community) return <LoadingState layout="list" count={2} />;
+  if (loadError) return <Screen><Stack.Screen options={{ title: '' }} /><ErrorState message={loadError} /></Screen>;
+  if (!community) return <Screen><Stack.Screen options={{ title: '' }} /><LoadingState layout="list" count={2} /></Screen>;
   return (
     <Screen
       footer={

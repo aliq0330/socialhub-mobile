@@ -6,7 +6,7 @@ export const manifest: ModuleManifest = {
   description: 'Shared virtual places (wedding office, courtroom, concert arena, cinema, club, cafe...) you enter with your avatar.',
   version: '0.1.0',
   category: 'realtime',
-  status: 'preview',
+  status: 'active',
   icon: 'business-outline',
   dependencies: [],
   // Everything below enriches venues when present; none is required.

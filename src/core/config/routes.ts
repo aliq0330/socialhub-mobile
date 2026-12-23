@@ -10,6 +10,8 @@ export const ROUTES = {
   chat: (conversationId: string) => `/chat/${encodeURIComponent(conversationId)}`,
   chatInfo: (conversationId: string) => `/chat/info/${encodeURIComponent(conversationId)}`,
   chatSearch: (conversationId: string) => `/chat/search/${encodeURIComponent(conversationId)}`,
+  /** A photo of a chat, full screen. */
+  chatPhoto: (bucket: string, path: string) => `/chat/photo?bucket=${encodeURIComponent(bucket)}&path=${encodeURIComponent(path)}`,
   chatNew: '/chat/new',
   chatNewGroup: '/chat/new-group',
   chatNotifications: '/chat/notifications',

@@ -6,7 +6,7 @@ export const manifest: ModuleManifest = {
   description: 'Server-authoritative multiplayer games (trivia, word chain, memory) with rooms, quick match and leaderboards.',
   version: '1.0.0',
   category: 'entertainment',
-  status: 'preview',
+  status: 'active',
   icon: 'game-controller-outline',
   dependencies: [],
   optionalDependencies: ['friends', 'notifications', 'chat', 'rewards'],

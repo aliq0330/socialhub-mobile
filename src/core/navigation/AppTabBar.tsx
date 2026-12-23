@@ -20,7 +20,7 @@ const createStyles = (t: Theme) => ({
   dock: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: RISE },
   bar: { height: t.layout.tabBarHeight },
   /** Over the glass, not in it: the glass clips its content and the middle button stands out of it. */
-  tabs: { position: 'absolute' as const, left: 18, right: 18, top: RISE, height: t.layout.tabBarHeight, flexDirection: 'row' as const },
+  tabs: { position: 'absolute' as const, left: 14, right: 14, top: RISE, height: t.layout.tabBarHeight, flexDirection: 'row' as const },
   tab: { flex: 1, minWidth: 0, alignItems: 'center' as const, justifyContent: 'center' as const, gap: 3 },
   raised: { justifyContent: 'flex-end' as const, paddingBottom: 7 },
   ring: { position: 'absolute' as const, top: -RISE, width: BUTTON + 10, height: BUTTON + 10, borderRadius: (BUTTON + 10) / 2, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.glassFlat },

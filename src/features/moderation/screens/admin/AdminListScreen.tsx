@@ -32,7 +32,7 @@ function Rooms() {
               icon="cube-outline"
               title={r.name}
               subtitle={[td(`venues.types.${r.venueId}.name`, r.venueId), t('moderation.admin.rooms.people', { count: r.participants }), r.openReports > 0 ? t('moderation.admin.users.openReports', { count: r.openReports }) : null].filter(Boolean).join(' · ')}
-              trailing={<IconButton icon="close" label={t('moderation.admin.rooms.close')} onPress={() => setClosing(r.id)} />}
+              actions={<IconButton icon="close" label={t('moderation.admin.rooms.close')} onPress={() => setClosing(r.id)} />}
               chevron={false}
               onPress={() => router.push(ROUTES.adminRoom(r.id))}
             />
@@ -85,7 +85,7 @@ function Communities({ role }: { role: StaffRole }) {
               icon="globe"
               title={c.name}
               subtitle={[t('moderation.admin.communities.members', { count: c.memberCount }), c.closedAt ? t('moderation.admin.communities.closed') : null, c.openReports > 0 ? t('moderation.admin.users.openReports', { count: c.openReports }) : null].filter(Boolean).join(' · ')}
-              trailing={role === 'admin' && !c.closedAt ? <IconButton icon="close" label={t('moderation.admin.communities.close')} onPress={() => setClosing(c.id)} /> : undefined}
+              actions={role === 'admin' && !c.closedAt ? <IconButton icon="close" label={t('moderation.admin.communities.close')} onPress={() => setClosing(c.id)} /> : undefined}
               chevron={false}
               onPress={() => router.push(ROUTES.adminCommunity(c.id))}
             />

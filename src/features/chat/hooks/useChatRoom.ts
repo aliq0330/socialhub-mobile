@@ -10,7 +10,7 @@ import { activeTypers, applyTyping, pruneTyping, shouldSendTyping, type TypingSt
 import { chatServices, newMessageId } from '../services';
 import type { RealtimeStatus } from '../services/chatService';
 import type { ChatMessage, DeliveryStatus, OutgoingMessage, Receipts } from '../types';
-import { chatKeys } from './chatQueries';
+import { chatKeys, refreshInbox } from './chatQueries';
 
 export type RoomLoad = 'loading' | 'ready' | 'error';
 
@@ -74,11 +74,7 @@ export function useChatRoom(conversationId: string) {
     lastRead.current = top;
     void service.markRead(conversationId, top).then((r) => {
       if (!r.ok) lastRead.current = Math.max(0, top - 1);
-      else {
-        void queryClient.invalidateQueries({ queryKey: chatKeys.conversationsAll() });
-        // Reading a conversation reads its notifications too.
-        void queryClient.invalidateQueries({ queryKey: chatKeys.notifications() });
-      }
+      else refreshInbox(queryClient);
     });
   }, [service, conversationId, queryClient]);
 

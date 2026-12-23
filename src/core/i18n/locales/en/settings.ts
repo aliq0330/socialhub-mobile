@@ -109,6 +109,11 @@ export default {
     featuresHint: 'Switch modules on or off',
   },
   settingsSections: {
+    groups: 'Group messages',
+    communities: 'Community news',
+    gameInvites: 'Game invites',
+    posts: 'Likes and comments',
+    rewards: 'Gifts and levels',
     alertsDevice: 'Alerts on your device.',
     friendRequests: 'Friend requests',
     mentions: 'Mentions',

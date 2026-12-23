@@ -36,7 +36,9 @@ export function CreateRoomScreen({ venueId: initialVenue }: { venueId: string })
   const friends = useFriendsList();
   const [venueId, setVenueId] = useState(initialVenue);
   const layout = worldLayouts.get(venueId);
-  const [name, setName] = useState(t('multiplayer.createRoomScreen.sRoom', { displayName: me.displayName }));
+  // Until something is typed the name follows my profile, which may still be loading when the page opens.
+  const [typed, setName] = useState<string | null>(null);
+  const name = typed ?? t('multiplayer.createRoomScreen.sRoom', { displayName: me.displayName });
   const [capacity, setCapacity] = useState(layout?.capacity.default ?? 10);
   const [access, setAccess] = useState<Exclude<RoomSummary['access'], 'password'>>('public');
   const [invite, setInvite] = useState(true);
@@ -45,7 +47,7 @@ export function CreateRoomScreen({ venueId: initialVenue }: { venueId: string })
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!layout) return <Notice tone="error" title={t('multiplayer.createRoomScreen.unknownPlace')} message={t('multiplayer.createRoomScreen.venueMapYet')} />;
+  if (!layout) return <Screen><Notice tone="error" title={t('multiplayer.createRoomScreen.unknownPlace')} message={t('multiplayer.createRoomScreen.venueMapYet')} /></Screen>;
 
   const max = layout.capacity.max;
   const size = Math.min(capacity, max);

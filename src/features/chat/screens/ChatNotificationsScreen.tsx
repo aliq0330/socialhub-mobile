@@ -1,75 +1,110 @@
 import { Stack, useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { formatAge, useT, useTDynamic } from '@/core/i18n';
-import { useTheme } from '@/core/theme';
-import { useVenueTypes } from '@/features/venues';
-import { Button, EmptyState, ErrorState, IconBox, ListGroup, ListRow, LoadingState, Screen } from '@/shared/components';
+import { ROUTES } from '@/core/config';
+import { useT } from '@/core/i18n';
+import { useFriendRequests, useRespondToRequest } from '@/features/friends';
+import { ActionMenu, Button, EmptyState, ErrorState, IconButton, ListGroup, LoadingState, Notice, Screen, type MenuAction } from '@/shared/components';
+import type { ServiceResult } from '@/shared/utils';
 
-import { notificationLook, notificationRoute } from '../domain/notificationView';
-import { chatKeys, useNotifications } from '../hooks/chatQueries';
+import { NotificationRow } from '../components/NotificationRow';
+import { notificationRoute } from '../domain/notificationView';
+import { refreshInbox, useNotifications } from '../hooks/chatQueries';
 import { chatServices } from '../services';
 import type { ChatNotification } from '../types';
 
 /**
- * In-app inbox of the notification events the server records (messages, mentions, invites, requests, likes, levels).
- * Push delivery to the phone is not implemented: this list is the only place they appear.
+ * The bell: everything the server recorded for me except direct and group messages, which live in the Messages tab.
+ * Open friend requests are answered right here. Push delivery to a closed phone is not implemented (docs/CHAT-ARCHITECTURE.md).
  */
 export function ChatNotificationsScreen() {
   const t = useT();
-  const td = useTDynamic();
   const router = useRouter();
   const queryClient = useQueryClient();
   const query = useNotifications();
-  const venues = useVenueTypes();
-  const { colors } = useTheme();
+  const requests = useFriendRequests('incoming').data;
+  const respond = useRespondToRequest();
+  const [problem, setProblem] = useState<string | null>(null);
+  const [menu, setMenu] = useState<'all' | ChatNotification | null>(null);
+  const items = useMemo(() => query.data?.pages.flat() ?? [], [query.data]);
+  const fresh = items.filter((n) => n.readAt === null);
+  const earlier = items.filter((n) => n.readAt !== null);
 
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: chatKeys.notifications() });
-  const open = async (n: ChatNotification) => {
-    if (n.readAt === null) {
-      await chatServices.chat.markNotificationsRead([n.id]);
-      refresh();
-    }
+  const run = async (work: Promise<ServiceResult<true>>) => {
+    setProblem(null);
+    const r = await work;
+    if (r.ok) refreshInbox(queryClient);
+    else setProblem(r.error.message);
+  };
+  const open = (n: ChatNotification) => {
+    if (n.readAt === null) void run(chatServices.chat.markNotificationsRead([n.id]));
     const route = notificationRoute(n);
     if (route) router.push(route);
   };
-  const markAll = async () => {
-    await chatServices.chat.markNotificationsRead(null);
-    refresh();
+  const answer = (n: ChatNotification, requestId: string, accept: boolean) => {
+    respond.mutate({ requestId, accept }, { onSuccess: () => void run(chatServices.chat.markNotificationsRead([n.id])) });
   };
 
   const row = (n: ChatNotification) => {
-    const params: Record<string, string> = {};
-    for (const [k, v] of Object.entries(n.params)) params[k] = typeof v === 'string' || typeof v === 'number' ? String(v) : '';
-    const look = notificationLook(n.type);
-    // A room invite also says where the room is.
-    const place = n.type === 'venue_invite_received' ? venues.find((v) => v.definition.id === params.venue_id)?.definition.name : undefined;
-    const age = formatAge(n.createdAt);
+    const request = n.type === 'friend_request_received' && n.actor ? requests?.find((r) => r.userId === n.actor!.id) : undefined;
     return (
-      <ListRow
+      <NotificationRow
         key={n.id}
-        leading={<IconBox icon={look.icon} color={look.accent === 'neutral' ? colors.neutralAccent : colors.accents[look.accent]} />}
-        title={td(`messages.notifications.${n.type}`, t('messages.notifications.unknown'), params)}
-        subtitle={place ? t('messages.notifications.placeAge', { place, age }) : age}
-        chevron={false}
-        trailing={n.readAt === null ? <View accessibilityLabel={t('messages.notifications.groupNew')} style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary }} /> : undefined}
-        onPress={() => void open(n)}
+        notification={n}
+        onPress={() => open(n)}
+        onLongPress={() => setMenu(n)}
+        actions={
+          request ? (
+            <>
+              <Button label={t('common.shared.accept')} compact disabled={respond.isPending} onPress={() => answer(n, request.id, true)} />
+              <Button label={t('common.shared.decline')} compact variant="secondary" disabled={respond.isPending} onPress={() => answer(n, request.id, false)} />
+            </>
+          ) : undefined
+        }
       />
     );
   };
-  const fresh = query.data?.filter((n) => n.readAt === null) ?? [];
-  const earlier = query.data?.filter((n) => n.readAt !== null) ?? [];
-  const header = () => (fresh.length > 0 ? <Button label={t('messages.notifications.markAll')} variant="secondary" compact onPress={() => void markAll()} /> : null);
+
+  const settings: MenuAction = { key: 'settings', icon: 'settings-outline', label: t('messages.notifications.settings'), onPress: () => router.push(ROUTES.settings) };
+  const actions: MenuAction[] =
+    menu === 'all'
+      ? [
+          ...(fresh.length > 0 ? [{ key: 'readAll', icon: 'check' as const, label: t('messages.notifications.markAllRead'), onPress: () => void run(chatServices.chat.markNotificationsRead(null)) }] : []),
+          ...(earlier.length > 0 ? [{ key: 'removeRead', icon: 'trash-outline' as const, label: t('messages.notifications.removeRead'), onPress: () => void run(chatServices.chat.hideNotifications(null)) }] : []),
+          settings,
+        ]
+      : menu
+        ? [
+            ...(menu.readAt === null ? [{ key: 'read', icon: 'check' as const, label: t('messages.notifications.markRead'), onPress: () => void run(chatServices.chat.markNotificationsRead([menu.id])) }] : []),
+            ...(menu.actor ? [{ key: 'profile', icon: 'profile' as const, label: t('messages.notifications.openProfile'), onPress: () => router.push(ROUTES.user(menu.actor!.username)) }] : []),
+            { key: 'remove', icon: 'trash-outline', label: t('messages.notifications.remove'), danger: true, onPress: () => void run(chatServices.chat.hideNotifications([menu.id])) },
+          ]
+        : [];
 
   return (
-    <Screen gap={12} refreshing={query.isRefetching} onRefresh={() => void query.refetch()}>
-      <Stack.Screen options={{ title: t('messages.notifications.heading'), headerRight: header }} />
+    <Screen gap={12} refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => void query.refetch()}>
+      <Stack.Screen
+        options={{
+          title: t('messages.notifications.heading'),
+          headerRight: () => (
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {fresh.length > 0 ? <IconButton icon="check" label={t('messages.notifications.markAllRead')} onPress={() => void run(chatServices.chat.markNotificationsRead(null))} /> : null}
+              <IconButton icon="more" label={t('messages.notifications.options')} onPress={() => setMenu('all')} />
+            </View>
+          ),
+        }}
+      />
+      {problem ? <Notice tone="error" message={problem} /> : null}
+      {respond.isError ? <Notice tone="error" message={respond.error.message} /> : null}
       {query.isPending ? <LoadingState layout="list" count={4} /> : null}
-      {query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
-      {query.data && query.data.length === 0 ? <EmptyState icon="notifications-outline" title={t('messages.notifications.empty')} description={t('messages.notifications.emptyText')} /> : null}
+      {query.isError && !query.data ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : null}
+      {query.data && items.length === 0 ? <EmptyState icon="notifications-outline" title={t('messages.notifications.empty')} description={t('messages.notifications.emptyText')} /> : null}
       {fresh.length > 0 ? <ListGroup title={t('messages.notifications.groupNew')}>{fresh.map(row)}</ListGroup> : null}
       {earlier.length > 0 ? <ListGroup title={t('messages.notifications.groupEarlier')}>{earlier.map(row)}</ListGroup> : null}
+      {query.hasNextPage ? <Button label={t('messages.notifications.older')} variant="secondary" loading={query.isFetchingNextPage} onPress={() => void query.fetchNextPage()} /> : null}
+      <ActionMenu visible={menu !== null} title={menu === 'all' ? t('messages.notifications.heading') : undefined} actions={actions} onClose={() => setMenu(null)} />
     </Screen>
   );
 }

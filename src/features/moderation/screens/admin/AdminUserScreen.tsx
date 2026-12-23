@@ -29,7 +29,7 @@ function AdjustSheet({ visible, onClose, userId }: { visible: boolean; onClose: 
     onClose();
   };
   return (
-    <Sheet visible={visible} title={t('moderation.adjust.title')} onClose={close}>
+    <Sheet scroll visible={visible} title={t('moderation.adjust.title')} onClose={close}>
       <View style={{ gap: 12 }}>
         <Text variant="body" tone="secondary">{t('moderation.adjust.body')}</Text>
         <TextField label={t('moderation.adjust.amount')} helper={t('moderation.adjust.amountHelper')} value={amount} onChangeText={setAmount} keyboardType="numbers-and-punctuation" />

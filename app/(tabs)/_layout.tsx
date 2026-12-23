@@ -4,7 +4,7 @@ import { Tabs } from 'expo-router/js-tabs';
 import { disableNativeUi, NativeTabsScope, NativeUiBoundary, AppTabBar, TAB_ITEMS, useNativeUiResolved } from '@/core/navigation';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { useAvatarOnboardingRedirect, useChatBadge } from '@/features';
+import { useAvatarOnboardingRedirect, useInboxCounts } from '@/features';
 
 /** The regular tabs: our own floating glass bar (web, Android, and iOS when the native look is off or failed). */
 function JsTabs({ unread }: { unread: number }) {
@@ -47,7 +47,7 @@ export default function TabsLayout() {
   // Everyone has a 3D avatar: an account without one goes to the 3D creator first (required).
   useAvatarOnboardingRedirect();
   // Unread conversations, on the Messages tab whatever screen is open.
-  const unread = useChatBadge();
+  const unread = useInboxCounts().data?.conversations ?? 0;
   // Decided once per app start, after the saved settings are loaded (Settings → native iOS look).
   const native = useNativeUiResolved();
   if (native === null) return null;

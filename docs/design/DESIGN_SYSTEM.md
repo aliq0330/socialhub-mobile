@@ -43,3 +43,11 @@ Ekran kenar boşluğu 16, öğe aralığı 12. Köşe: 10 çip/rozet · 14 simge
 - **Profil çerçevesi:** 44 ve daha büyük `Avatar` kişinin taktığı çerçeveyi kendisi çizer (`FRAME_ART`, `src/core/frames`); `frame` ile belirli biri gösterilir, `null` ile hiçbiri. Hediye resimleri `giftArt`, hediye anı `GiftBurst` (`features/rewards/components`).
 - Mekân her yerde kendi 3D görüntüsüyle durur (`venueCardArt`; `GradientCover` `picture`), renkli kutu ve simgeyle değil.
 - **Limo (maskot, RULES.md M.7):** yalnız resim (`assets/art/limo/`). Boş ekranda el sallar (`limoWave`) ya da zar tutar (`limoDice`), kazanınca sevinir (`limoWin`, `ResultStage`), sohbette yedi tepkinin altısıdır (`ReactionPicture`; saklanan ve gönderilen yine emoji, 🔥 alev resmi). Güvenlik, yönetim, ayar, 3D oda ve maç içinde yoktur.
+
+## Ekran kuralları (2026-12-23 taramasından)
+- Kendi büyük başlığını çizen ve başka ekrandan açılan sayfa: `Screen safeTop back title=…`. Sekme sayfalarında `back` yok.
+- Yükleniyor ve hata durumu da `Screen` içinde durur; başlığı gizli ekranda ayrıca `NavBar` (yoksa çentiğin altında kalır ve geri dönülemez).
+- Boş liste düz yazı değil `EmptyState`; üye olmayana kapalı liste hata değil "katılın" boş durumu.
+- `ListRow` sonunda kendi işi olan düğme `actions`, yalnız gösterge (rozet, tik) `trailing`.
+- Yatay `Chip` satırı ekran kenarına taşar (`marginHorizontal: -screenPadding` + içeride aynı boşluk). İçeriği uzayabilen `Sheet`: `scroll`.
+- Alta sabit yazı kutusu klavye açıkken alt güvenli boşluğu eklemez (`KeyboardScreen` içinde `useKeyboardOpen`).

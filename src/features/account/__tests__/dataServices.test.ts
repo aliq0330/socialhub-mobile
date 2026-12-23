@@ -137,7 +137,7 @@ function settingsSetup() {
   const db = new FakeDb({ user_settings: 'user_id', user_privacy_settings: 'user_id' });
   db.owner = 'me';
   db.seed('user_settings', [
-    { user_id: 'me', theme: 'dark', language: 'en', notification_preferences: { push: true, email: false, mentions: true, friend_requests: true, venue_invites: true }, updated_at: 't' },
+    { user_id: 'me', theme: 'dark', language: 'en', notification_preferences: { push: true, mentions: false, friend_requests: true, venue_invites: true }, updated_at: 't' },
     { user_id: 'other', theme: 'dark', language: 'en', notification_preferences: {}, updated_at: 't' },
   ]);
   db.seed('user_privacy_settings', [
@@ -151,7 +151,8 @@ describe('user settings', () => {
   it('reads settings and maps notification keys to camelCase', async () => {
     const { settings } = settingsSetup();
     const result = await settings.get('me');
-    assert.equal(result.ok && result.value.notificationPreferences.email, false);
+    assert.equal(result.ok && result.value.notificationPreferences.mentions, false);
+    assert.equal(result.ok && result.value.notificationPreferences.gameInvites, true, 'a switch the row does not know yet is on');
     assert.equal(result.ok && result.value.notificationPreferences.friendRequests, true);
   });
   it('creates a missing row with defaults (repairs accounts that predate the sign-up trigger)', async () => {
@@ -164,9 +165,9 @@ describe('user settings', () => {
   });
   it('updates own settings and writes notification keys in snake_case', async () => {
     const { settings, db } = settingsSetup();
-    const result = await settings.update('me', { theme: 'light', notificationPreferences: { push: false, email: true, mentions: true, friendRequests: false, venueInvites: true, messages: true, eventReminders: false } });
+    const result = await settings.update('me', { theme: 'light', notificationPreferences: { push: false, messages: true, groups: false, communities: true, mentions: true, friendRequests: false, venueInvites: true, gameInvites: false, eventReminders: false, posts: true, rewards: true } });
     assert.equal(result.ok && result.value.theme, 'light');
-    assert.deepEqual(db.tables.user_settings?.[0]?.notification_preferences, { push: false, email: true, mentions: true, friend_requests: false, venue_invites: true, messages: true, event_reminders: false });
+    assert.deepEqual(db.tables.user_settings?.[0]?.notification_preferences, { push: false, messages: true, groups: false, communities: true, mentions: true, friend_requests: false, venue_invites: true, game_invites: false, event_reminders: false, posts: true, rewards: true });
   });
   it('unauthorised: cannot change another user\'s settings', async () => {
     const { settings, db } = settingsSetup();

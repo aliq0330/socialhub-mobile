@@ -93,7 +93,7 @@ function Events({ status }: { status: 'open' | 'all' }) {
         </ListGroup>
       )}
       <MoreButton visible={!!q.hasNextPage} loading={q.isFetchingNextPage} onPress={() => void q.fetchNextPage()} />
-      <Sheet visible={open !== null} title={open ? labels.securityKind(open.kind) : ''} onClose={() => setOpen(null)}>
+      <Sheet scroll visible={open !== null} title={open ? labels.securityKind(open.kind) : ''} onClose={() => setOpen(null)}>
         {open ? (
           <View style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', gap: 8 }}>

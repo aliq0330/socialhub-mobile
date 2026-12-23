@@ -24,19 +24,64 @@ export function resolveMentions(text: string, members: ReadonlyArray<{ userId: s
 export interface TextPart {
   text: string;
   mention: boolean;
+  /** Set for a web address: what a tap opens. */
+  url?: string;
 }
 
-/** Splits a message into plain and mention parts so the UI can highlight mentions. */
-export function splitMentions(text: string): TextPart[] {
+const LINK = /\bhttps?:\/\/[^\s<>"']+/gi;
+
+/** Splits plain text into web addresses and the rest. A full stop or bracket after an address is not part of it. */
+function splitLinks(text: string): TextPart[] {
   const parts: TextPart[] = [];
   let last = 0;
-  for (const match of text.matchAll(MENTION)) {
-    const start = (match.index ?? 0) + (match[1]?.length ?? 0);
-    const end = start + 1 + (match[2]?.length ?? 0);
+  for (const match of text.matchAll(LINK)) {
+    const start = match.index ?? 0;
+    const url = match[0].replace(/[.,;:!?)\]}]+$/, '');
     if (start > last) parts.push({ text: text.slice(last, start), mention: false });
-    parts.push({ text: text.slice(start, end), mention: true });
-    last = end;
+    parts.push({ text: url, mention: false, url });
+    last = start + url.length;
   }
   if (last < text.length) parts.push({ text: text.slice(last), mention: false });
   return parts;
+}
+
+/** Splits a message into plain parts, mentions and web addresses, so the UI can highlight the first and open the second. */
+export function splitMentions(text: string): TextPart[] {
+  return splitLinks(text).flatMap((part) => {
+    if (part.url) return [part];
+    const parts: TextPart[] = [];
+    let last = 0;
+    for (const match of part.text.matchAll(MENTION)) {
+      const start = (match.index ?? 0) + (match[1]?.length ?? 0);
+      const end = start + 1 + (match[2]?.length ?? 0);
+      if (start > last) parts.push({ text: part.text.slice(last, start), mention: false });
+      parts.push({ text: part.text.slice(start, end), mention: true });
+      last = end;
+    }
+    if (last < part.text.length) parts.push({ text: part.text.slice(last), mention: false });
+    return parts;
+  });
+}
+
+const TYPING = /(^|[^A-Za-z0-9_.])@([A-Za-z0-9_.]{0,30})$/;
+
+/** Who could be meant by the `@…` being typed at the end of the text: names starting with it first, then names containing it. */
+export function suggestMentions<P extends { username: string; displayName: string | null }>(text: string, people: readonly P[], limit = 5): P[] {
+  const typed = TYPING.exec(text)?.[2]?.toLowerCase();
+  if (typed === undefined) return [];
+  const rank = (p: P) => {
+    const username = p.username.toLowerCase();
+    const name = (p.displayName ?? '').toLowerCase();
+    if (username === typed) return -1; // already complete
+    if (username.startsWith(typed) || name.startsWith(typed)) return 2;
+    return username.includes(typed) || name.includes(typed) ? 1 : 0;
+  };
+  // A whole name was typed: only longer names that begin with it are still possible.
+  const least = people.some((p) => p.username.toLowerCase() === typed) ? 1 : 0;
+  return people.map((p) => ({ p, r: rank(p) })).filter((x) => x.r > least).sort((a, b) => b.r - a.r).slice(0, limit).map((x) => x.p);
+}
+
+/** Puts the chosen name in place of the `@…` at the end. */
+export function completeMention(text: string, username: string): string {
+  return text.replace(TYPING, (_all, before: string) => `${before}@${username} `);
 }
