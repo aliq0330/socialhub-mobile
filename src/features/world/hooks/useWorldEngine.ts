@@ -3,7 +3,7 @@ import { AppState } from 'react-native';
 
 import type { JoinedRoom } from '../engine/ports';
 import { worldLayouts } from '../layouts';
-import { WorldEngine, type RenderState, type WorldEngineEvent } from '../engine/worldEngine';
+import { WorldEngine, type Building, type RenderState, type WorldEngineEvent } from '../engine/worldEngine';
 
 import { useWorldContext } from './useWorldContext';
 import { translate } from '../../../core/i18n/translate.ts';
@@ -20,9 +20,10 @@ export interface EngineHandle {
 /**
  * Starts a WorldEngine for a joined room and drives it from the display refresh: the engine ticks on every
  * animation frame; React re-renders at most ~30 times per second. Pauses with the app (background), and
- * leaves no timers behind when the screen closes.
+ * leaves no timers behind when the screen closes. `building`: the storeys of a room another module draws (undefined for an ordinary venue,
+ * null while they are being read); a new one replaces the old while people are inside.
  */
-export function useWorldEngine(joined: JoinedRoom | null, background = false): EngineHandle {
+export function useWorldEngine(joined: JoinedRoom | null, background = false, building?: Building | null): EngineHandle {
   const { services, me } = useWorldContext();
   // Covered by another screen (a game table): the engine keeps ticking (movement sync, heartbeat, so the player stays in the
   // venue) but the hidden screen re-renders only twice a second.
@@ -32,20 +33,24 @@ export function useWorldEngine(joined: JoinedRoom | null, background = false): E
   const eventsRef = useRef<WorldEngineEvent[]>([]);
 
   const roomId = joined?.room.id;
+  const buildingRef = useRef(building);
+  buildingRef.current = building;
+  const waits = building === null;
   useEffect(() => {
-    if (!joined) return undefined;
-    const layout = worldLayouts.get(joined.room.venueId);
+    if (!joined || waits) return undefined;
+    const own = buildingRef.current ?? undefined;
+    const layout = own?.layouts[0] ?? worldLayouts.get(joined.room.venueId);
     if (!layout) {
       setHandle({ engine: null, frame: null, events: [], error: translate('multiplayer.useWorldEngine.mapAvailableYet', { venueId: joined.room.venueId }) });
       return undefined;
     }
-    const engine = new WorldEngine({ layout, self: me, joined, transport: services.createTransport(), rooms: services.rooms });
+    const engine = new WorldEngine({ layout, building: own, self: me, joined, transport: services.createTransport(), rooms: services.rooms });
     eventsRef.current = [];
     const off = engine.on((e) => {
       eventsRef.current = [...eventsRef.current.slice(-30), e];
     });
     engine.start();
-    if (services.demo) void services.demo.populate(joined.room.id, joined.room.venueId, 2);
+    if (services.demo && !own) void services.demo.populate(joined.room.id, joined.room.venueId, 2);
 
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') engine.appForegrounded();
@@ -75,7 +80,14 @@ export function useWorldEngine(joined: JoinedRoom | null, background = false): E
     };
     // The engine is created once per joined room; identity of `me`/`services` is stable per session.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [roomId]);
+  }, [roomId, waits]);
+
+  const engine = handle.engine;
+  const shown = useRef(building);
+  useEffect(() => {
+    if (engine && building && shown.current !== building) engine.setBuilding(building);
+    shown.current = building;
+  }, [engine, building]);
 
   return handle;
 }

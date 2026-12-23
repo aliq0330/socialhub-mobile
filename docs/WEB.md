@@ -22,7 +22,8 @@ on the web (only the welcome screen, demo-mode home, profile and the creator wer
 3. sets `experiments.baseUrl` to `/socialhub-mobile` in the CI copy of `app.json` only (the phone build is unchanged)
 4. `npx expo export --platform web --output-dir dist-web` (single-page output), `404.html` = `index.html` so deep links work,
    `.nojekyll`
-5. force-pushes `dist-web` to the `gh-pages` branch (that branch only holds the built site)
+5. builds the standalone game `enkaz/` into `dist-web/enkaz` (`docs/ENKAZ.md`), so it answers at `/socialhub-mobile/enkaz/`
+6. force-pushes `dist-web` to the `gh-pages` branch (that branch only holds the built site)
 
 ### One-time setting (if the site does not appear after the first run)
 

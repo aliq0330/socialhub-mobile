@@ -34,7 +34,7 @@ startNetworkMonitor();
 
 /** Screens a guest (browsing without an account) may open; every other one asks them to sign in. */
 const GUEST_ROUTES = new Set([
-  '(tabs)', '(auth)', 'auth-callback', 'reset-password', '+not-found', 'settings', 'venues', 'venue/[id]', 'world',
+  '(tabs)', '(auth)', 'auth-callback', 'reset-password', '+not-found', 'settings', 'venues', 'venue/[id]', 'world', 'homes',
   'explore', 'games/[gameId]/index', 'games/shop/index', 'games/shop/[gameId]', 'games/shop/[gameId]/try', 'games/solo/subway', 'games/solo/racing',
 ]);
 
@@ -129,6 +129,7 @@ function RootStack() {
           <Stack.Screen name="games/solo/subway" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/racing" options={{ headerShown: false }} />
           <Stack.Screen name="games/solo/nightfall" options={{ headerShown: false }} />
+          <Stack.Screen name="games/solo/enkaz" options={{ headerShown: false }} />
           <Stack.Screen name="okey/index" options={{ title: '' }} />
           <Stack.Screen name="okey/table" options={{ headerShown: false, gestureEnabled: false }} />
           <Stack.Screen name="games/solo/subway-leaderboard" options={{ title: t('games.subway.board.title') }} />
@@ -148,6 +149,7 @@ function RootStack() {
           <Stack.Screen name="venue/[id]" options={{ title: t('navigation.rootStack.venue') }} />
           <Stack.Screen name="venue-room/[roomId]" options={{ title: t('navigation.rootStack.room') }} />
           <Stack.Screen name="world" options={{ headerShown: false }} />
+          <Stack.Screen name="homes" options={{ headerShown: false }} />
           <Stack.Screen name="settings" options={{ headerShown: false }} />
           <Stack.Screen name="edit-profile" options={{ title: t('common.shared.editProfile') }} />
           <Stack.Screen name="privacy" options={{ title: t('common.shared.privacy') }} />

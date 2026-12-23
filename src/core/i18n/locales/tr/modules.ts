@@ -67,4 +67,8 @@ export default {
     description: 'Gerçek zamanlı ortak mekanlar: diğer insanlarla dolaşın, sohbet edin, tepki verin ve etkinliklere katılın. Bugün 2D; 3D planlanıyor.',
     name: 'Sanal dünya',
   },
+  homes: {
+    description: 'Kendi evini kur, döşe, içinde yürü ve arkadaşlarını çağır.',
+    name: 'Evler',
+  },
 } as const;

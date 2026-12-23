@@ -1,0 +1,69 @@
+/** The words, bars and buttons over the picture. */
+import type * as T from 'three';
+import { MATCH, NAMES, type World } from '../sim/world.ts';
+import type { V3 } from '../sim/math.ts';
+import type { Buttons } from '../play/input.ts';
+import { type Lang, type Word, lang, setLang, store, t } from './text.ts';
+
+export const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls = '', text = '', to?: HTMLElement): HTMLElementTagNameMap[K] => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; to?.append(e); return e; };
+export type Settings = { quality: 'low' | 'medium' | 'high'; sound: boolean; sense: number };
+export type Actions = { play: () => void; skip: () => void; pause: (on: boolean) => void; again: () => void; quit: () => void; change: (s: Partial<Settings> & { lang?: Lang }) => void; tick: () => void };
+type Step = 'swing' | 'let' | 'glide' | 'zip' | 'rip' | 'hurl' | 'heart';
+
+/** Shown inside the SocialHub app (`?app=1`): there it needs its own way out. */
+const inApp = new URLSearchParams(location.search).has('app');
+const leaveApp = (): void => { const w = window as unknown as { ReactNativeWebView?: { postMessage(s: string): void } }; if (w.ReactNativeWebView) w.ReactNativeWebView.postMessage('enkaz:leave'); else if (parent !== window) parent.postMessage('enkaz:leave', '*'); else history.back(); };
+
+export class Hud {
+  readonly root: HTMLElement; readonly buttons: Buttons; private readonly on: Actions; private readonly s: Settings; private hudEl!: HTMLElement; private title!: HTMLElement; private bar!: HTMLElement; private go!: HTMLButtonElement; private clock!: HTMLElement; private tall!: HTMLElement; private pips: HTMLElement[] = []; private life: HTMLElement[] = []; private fpsEl!: HTMLElement; private sayEl!: HTMLElement; private bigEl!: HTMLElement; private hintEl!: HTMLElement; private feedEl!: HTMLElement; private dot!: HTMLElement; private ring!: HTMLElement; private mark!: HTMLElement; private arrow!: HTMLElement; private skipEl!: HTMLElement; private sheet: HTMLElement | null = null; private actKey: Word | '' = ''; private sayT = 0; private hintT = 0; private hintNow: Step | '' = ''; private readonly learnt = new Set<Step>(); private dirty = true; private loaded = false; private shown = ''; private words: { e: HTMLElement; k: Word }[] = []; private pulseT = 0; private quiet = 0;
+  constructor(root: HTMLElement, on: Actions, s: Settings) {
+    this.root = root; this.on = on; this.s = s; const w = (e: HTMLElement, k: Word): HTMLElement => { this.words.push({ e, k }); e.textContent = t(k); return e; };
+    const h = (this.hudEl = el('div', 'hud', '', root)); const top = el('div', 'top', '', h); this.clock = el('div', 'clock', '5:00', top); const beast = el('div', 'beast', '', top); this.tall = el('b', '', '', beast); const pips = el('div', 'pips', '', beast); for (let i = 0; i < 6; i++) this.pips.push(el('i', '', '', pips)); const life = el('div', 'life', '', h); for (let i = 0; i < 3; i++) this.life.push(el('i', '', '', life)); this.feedEl = el('div', 'feed', '', h); this.dot = el('div', 'dot', '', h); this.ring = el('div', 'ring', '', h); this.mark = el('div', 'mark', '', h); this.arrow = el('div', 'arrow', '', h); this.sayEl = el('div', 'say', '', h); this.hintEl = el('div', 'hint', '', h);
+    const stick = el('div', 'stick touch', '', h), knob = el('i', '', '', stick), hook = w(el('div', 'btn hook touch', '', h), 'hook'), jump = w(el('div', 'btn jump touch', '', h), 'jump'), act = el('div', 'btn act touch', '', h); const gear = el('button', 'gear', '', h); el('i', '', '', gear); gear.setAttribute('aria-label', t('settings')); gear.onclick = () => this.settings(true); gear.addEventListener('pointerdown', (e) => e.stopPropagation()); this.buttons = { hook, jump, act, stick, knob, area: root };
+    this.bigEl = el('div', 'big', '', root); this.fpsEl = el('div', 'fps', '', root); this.skipEl = w(el('button', 'skip hide', '', root), 'skip'); this.skipEl.onclick = () => this.on.skip(); this.skipEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+    const ti = (this.title = el('div', 'title', '', root)); el('h1', '', 'ENKAZ', ti); w(el('p', 'tag', '', ti), 'tag'); w(el('p', '', '', ti), 'people'); w(el('p', '', '', ti), 'bots'); this.bar = el('div', 'bar', '', ti); el('i', '', '', this.bar); const row = el('div', 'row', '', ti); this.go = w(el('button', 'go', '', row), 'load') as HTMLButtonElement; this.go.disabled = true; this.go.onclick = () => this.on.play(); w(el('button', 'plain', '', row), 'settings').onclick = () => this.settings(false); if (inApp) w(el('button', 'plain', '', row), 'leave').onclick = leaveApp; ti.addEventListener('pointerdown', (e) => e.stopPropagation()); (row.lastElementChild as HTMLButtonElement).type = 'button';
+  }
+  loading(done: number, all: number): void { (this.bar.firstElementChild as HTMLElement).style.width = `${Math.round((done / all) * 100)}%`; }
+  ready(): void { this.loaded = true; this.bar.classList.add('hide'); this.go.disabled = false; const w = this.words.find((x) => x.e === this.go); if (w) w.k = 'play'; this.go.textContent = t('play'); }
+  broken(): void { this.bar.classList.add('hide'); this.go.classList.add('hide'); el('p', 'tag', t('nogpu'), this.title); }
+  private relabel(): void { for (const x of this.words) x.e.textContent = t(x.k); this.actKey = ''; }
+  phase(p: World['phase']): void { if (p === this.shown) return; this.shown = p; this.title.classList.toggle('gone', p !== 'title'); this.skipEl.classList.toggle('hide', p !== 'intro'); this.hudEl.classList.toggle('on', p === 'play'); if (p !== 'play') this.hintEl.classList.remove('on'); if (p === 'title') { this.learnt.clear(); this.bigEl.className = 'big'; } }
+
+  name(): void { this.show('ENKAZ', '', 'name'); }
+  private show(a: string, b: string, cls = ''): void { this.bigEl.replaceChildren(); el('b', '', a, this.bigEl); if (b) el('span', '', b, this.bigEl); this.bigEl.className = `big ${cls}`; void this.bigEl.offsetWidth; this.bigEl.classList.add('on'); this.sayEl.classList.remove('on'); this.quiet = 2.4; }
+  private person(i: number): string { return i === 0 ? t('you') : (NAMES[i - 1] ?? ''); }
+  big(k: 'ripped' | 'open' | 'won' | 'lost', n = 0): void { if (k === 'won') this.show(t('big_won'), n === 0 ? t('sub_wonme') : t('sub_won', { who: this.person(n) })); else if (k === 'ripped' && n === 0) return; else this.show(t(`big_${k}`), t(`sub_${k}`, { n })); }
+  say(k: 'stagger' | 'topple' | 'beam' | 'throw' | 'crane' | 'clock' | 'train' | 'down' | 'back', sec: number, warn = false): void { if (this.quiet > 0) return; this.sayEl.textContent = t(`say_${k}`); this.sayEl.className = `say on${warn ? ' warn' : ''}`; this.sayT = sec; }
+  feed(i: number, k: 'ripped'): void { const e = el('div', '', t(`feed_${k}`, { who: this.person(i) }), this.feedEl); setTimeout(() => e.remove(), 4000); }
+  start(): void { this.hint('swing', 9); }
+  hint(k: Step, sec: number): void { if (this.learnt.has(k) && k !== 'heart') return; this.hintNow = k; this.hintT = sec; this.hintEl.textContent = t(`hint_${k}`); this.hintEl.classList.add('on'); }
+  done(k: Step): void { const first = !this.learnt.has(k); this.learnt.add(k); if (this.hintNow === k) { this.hintT = 0.4; } if (!first) return; if (k === 'swing') setTimeout(() => this.hint('let', 6), 500); if (k === 'let') setTimeout(() => this.hint('glide', 6), 500); if (k === 'zip') setTimeout(() => this.hint('rip', 6), 400); }
+  plates(): void { this.dirty = true; }
+  pulse(): void { this.pulseT = 0.16; }
+
+  frame(w: World, cam: T.PerspectiveCamera, V: T.Vector3, fps: number, dt: number, target: { p: V3; hot: boolean } | null, keyboard: boolean): void {
+    this.fpsEl.textContent = `${Math.round(fps)} ${t('fps')}`; if (w.phase !== 'play') return; const me = w.me, m = w.monster; const left = Math.max(0, Math.ceil(MATCH - w.clock)), txt = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; if (this.clock.textContent !== txt) { this.clock.textContent = txt; this.clock.classList.toggle('late', left <= 30); } const h = `${Math.round(m.h)} ${t('m')}`; if (this.tall.textContent !== h) this.tall.textContent = h;
+    if (this.dirty) { this.dirty = false; m.plates.forEach((p, i) => { (this.pips[i] as HTMLElement).className = p.alive ? 'live' : p.from > m.h ? '' : 'off'; }); } this.life.forEach((e, i) => e.classList.toggle('off', i >= me.hp));
+    this.quiet -= dt; this.sayT -= dt; if (this.sayT < 0) this.sayEl.classList.remove('on'); this.hintT -= dt; if (this.hintT < 0 && this.hintNow) { this.hintNow = ''; this.hintEl.classList.remove('on'); } if (!this.hintNow && !this.learnt.has('zip') && this.learnt.has('glide') && w.clock > 20 && Math.floor(w.clock) % 14 === 0) this.hint('zip', 6); if (me.glide) this.done('glide'); if (!this.hintNow && w.clock > 4 && w.clock < 4.2 && keyboard) { this.hintEl.textContent = t('keys'); this.hintNow = 'swing'; this.hintT = 8; this.hintEl.classList.add('on'); }
+    const key: Word | '' = me.state === 'cling' ? (me.hook?.kind === 'heart' ? 'act_heart' : 'act_rip') : me.carry ? 'act_hurl' : ''; if (key !== this.actKey) { this.actKey = key; const a = this.buttons.act; a.classList.toggle('on', key !== ''); if (key) a.textContent = t(key); }
+    const k = me.state === 'cling' ? (me.hook?.kind === 'heart' ? m.heart : (m.plates[me.hook?.index ?? 0]?.rip ?? 0)) : 0; this.ring.style.opacity = me.state === 'cling' ? '1' : '0'; if (me.state === 'cling') this.ring.style.background = `conic-gradient(var(--fire) ${k * 360}deg, rgba(220,235,255,.25) 0)`;
+    this.pulseT -= dt; this.dot.classList.toggle('no', this.pulseT > 0); const W = innerWidth, H = innerHeight; const at = (p: V3): { x: number; y: number; front: boolean } => { V.set(p.x, p.y, p.z).applyMatrix4(cam.matrixWorldInverse); const front = V.z < 0; V.applyMatrix4(cam.projectionMatrix); return { x: (V.x * 0.5 + 0.5) * W, y: (0.5 - V.y * 0.5) * H, front }; };
+    if (target && me.state === 'free') { const q = at(target.p); this.mark.style.opacity = q.front ? '1' : '0'; this.mark.classList.toggle('hot', target.hot); this.mark.style.transform = `translate(${q.x}px,${q.y}px)`; } else this.mark.style.opacity = '0';
+    const q = at({ x: m.p.x, y: m.h * 0.7, z: m.p.z }), out = !q.front || q.x < 0 || q.x > W || q.y < 0 || q.y > H; if (out) { let dx = q.x - W / 2, dy = q.y - H / 2; if (!q.front) { dx = -dx; dy = -dy; } const a = Math.atan2(dy, dx), r = Math.min((W / 2 - 40) / Math.max(1e-3, Math.abs(Math.cos(a))), (H / 2 - 46) / Math.max(1e-3, Math.abs(Math.sin(a)))); this.arrow.style.transform = `translate(${W / 2 + Math.cos(a) * r}px,${H / 2 + Math.sin(a) * r}px) rotate(${a + Math.PI / 2}rad)`; } this.arrow.style.opacity = out ? '.95' : '0';
+  }
+
+  settings(inMatch: boolean): void {
+    this.on.tick(); this.close(); if (inMatch) this.on.pause(true); const s = (this.sheet = el('div', 'sheet', '', this.root)), c = el('div', 'card', '', s); s.addEventListener('pointerdown', (e) => e.stopPropagation()); el('h2', '', t(inMatch ? 'paused' : 'settings'), c);
+    const seg = <V extends string | number>(label: Word, now: V, l: [V, string][], set: (v: V) => void): void => { const o = el('div', 'opt', '', c); el('span', '', t(label), o); const g = el('div', 'seg', '', o); for (const [v, n] of l) { const b = el('button', '', n, g); b.setAttribute('aria-pressed', String(v === now)); b.onclick = () => { for (const x of g.children) x.setAttribute('aria-pressed', String(x === b)); this.on.tick(); set(v); }; } };
+    seg('quality', this.s.quality, [['low', t('low')], ['medium', t('medium')], ['high', t('high')]], (v) => this.on.change({ quality: v })); seg('sound', this.s.sound ? 1 : 0, [[1, t('on')], [0, t('off')]], (v) => this.on.change({ sound: v === 1 })); seg('sense', this.s.sense, [[0.7, '–'], [1, '•'], [1.45, '+']], (v) => this.on.change({ sense: v })); seg('lang', lang(), [['tr', 'Türkçe'], ['en', 'English']], (v) => { setLang(v); store('lang', v); this.relabel(); this.settings(inMatch); });
+    const r = el('div', 'row', '', c); const b = el('button', 'go', t(inMatch ? 'resume' : 'back'), r); b.onclick = () => { this.close(); if (inMatch) this.on.pause(false); }; if (inMatch && inApp) el('button', 'plain', t('leave'), r).onclick = leaveApp; if (inMatch) el('button', 'plain', t('quit'), r).onclick = () => { this.close(); this.on.quit(); };
+    const a = el('a', 'credit', t('credit'), c) as HTMLAnchorElement; a.href = 'credits.txt'; a.target = '_blank'; a.rel = 'noopener';
+  }
+  close(): void { this.sheet?.remove(); this.sheet = null; }
+  get covered(): boolean { return this.sheet !== null; }
+  result(w: World): void {
+    this.close(); const s = (this.sheet = el('div', 'sheet', '', this.root)), c = el('div', 'card result', '', s); s.addEventListener('pointerdown', (e) => e.stopPropagation()); el('h2', '', t(w.won ? 'res_won' : 'res_lost'), c); const l = el('div', 'stats', '', c); const stat = (k: Word, v: string): void => { const d = el('div', '', '', l); el('span', '', t(k), d); el('b', '', v, d); }; const all = w.city.alive.length, left = w.city.alive.reduce((a, b) => a + (b ? 1 : 0), 0); stat('stat_rip', String(w.me.ripped)); stat('stat_h', `${Math.round(w.monster.h)} ${t('m')}`); stat('stat_city', new Intl.NumberFormat(lang(), { style: 'percent' }).format(left / all)); const r = el('div', 'row', '', l); el('button', 'go', t('again'), r).onclick = () => { this.on.tick(); this.close(); this.on.again(); };
+    const o = el('ol', 'rank', '', c); const order = [...w.people].sort((a, b) => b.score - a.score); const mine = order.indexOf(w.me); order.forEach((p, i) => { if (i > 7 && i !== mine) return; const li = el('li', p === w.me ? 'me' : '', '', o); el('b', '', String(i + 1), li); el('span', '', this.person(p.id), li); el('b', '', String(Math.round(p.score)), li); });
+  }
+  get isReady(): boolean { return this.loaded; }
+}

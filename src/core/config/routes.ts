@@ -125,5 +125,8 @@ export const ROUTES = {
   worldCreate: (venueId: string) => `/world/create/${encodeURIComponent(venueId)}`,
   worldJoin: (roomId: string) => `/world/join/${encodeURIComponent(roomId)}`,
   worldCode: '/world/code',
+  // Homes people build themselves
+  homes: '/homes',
+  homeEditor: '/homes/edit',
   worldRoom: (roomId: string) => `/world/room/${encodeURIComponent(roomId)}`,
 } as const;

@@ -33,6 +33,7 @@ import { worldLayouts } from '../layouts';
 import { useRoomOrientation } from '../orientation';
 import { getActiveWorldRenderer } from '../rendering';
 import { pinchZoom, tiltPitch, turnYaw } from '../rendering/three/camera';
+import { stageFor, type StageView } from '../stage';
 import { useWorldSessionStore } from '../store/worldSessionStore';
 import { useT, translate } from '@/core/i18n';
 
@@ -98,6 +99,14 @@ function ThumbButton({ icon, label, spoken, main, onPress }: { icon: IconName; l
  * whole top is one row (room left, buttons right) and both thumbs get their corner, clear of the notch and the home bar.
  */
 export function WorldScreen({ roomId }: { roomId: string }) {
+  const room = useWorldSessionStore((s) => (s.joined?.room.id === roomId ? s.joined : null));
+  const stage = room ? stageFor(room.room.venueId) : undefined;
+  if (room && stage) return <stage.Host room={room}>{(view) => <WorldView roomId={roomId} stage={view} />}</stage.Host>;
+  return <WorldView roomId={roomId} />;
+}
+
+/** `stage`: the room is drawn by another module (a home someone built). */
+function WorldView({ roomId, stage }: { roomId: string; stage?: StageView }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -112,11 +121,12 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   const active = joined?.room.id === roomId ? joined : null;
   // A game table opens on top of the world; while covered, the 3D view stops drawing and the UI updates slowly.
   const focused = useIsFocused();
-  const { engine, frame, events, error } = useWorldEngine(active, !focused);
+  const { engine, frame, events, error } = useWorldEngine(active, !focused, stage ? stage.building : undefined);
   const turn = useRoomOrientation(wide, focused);
   const gamesAvailable = useIsModuleAvailable('games');
   const reportsAvailable = useIsModuleAvailable('moderation');
-  const venueName = useVenueTypes().find((x) => x.definition.id === active?.room.venueId)?.definition.name;
+  const typeName = useVenueTypes().find((x) => x.definition.id === active?.room.venueId)?.definition.name;
+  const venueName = stage?.subtitle ?? typeName;
 
   const [yaw, setYaw] = useState(0);
   const [pitch, setPitch] = useState(0);
@@ -157,6 +167,8 @@ export function WorldScreen({ roomId }: { roomId: string }) {
 
   // Short messages for things that happen in the room.
   const lastSeen = useRef(0);
+  const hintRef = useRef(stage?.onHint);
+  hintRef.current = stage?.onHint;
   useEffect(() => {
     const fresh = events.slice(lastSeen.current);
     lastSeen.current = events.length;
@@ -164,6 +176,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
       if (e.type === 'player_joined') setToast(t('multiplayer.worldScreen.joined', { displayName: e.player.displayName }));
       else if (e.type === 'notice') setToast(e.message);
       else if (e.type === 'host_changed') setToast(translate('multiplayer.worldScreen.hostChanged'));
+      else if (e.type === 'home') hintRef.current?.(e.hint);
     }
   }, [events]);
   useEffect(() => {
@@ -226,11 +239,11 @@ export function WorldScreen({ roomId }: { roomId: string }) {
     if (sheet !== 'none' || selected) closeWheel();
   }, [sheet, selected, closeWheel]);
 
-  const layout = active ? worldLayouts.get(active.room.venueId) : undefined;
+  const layout = stage ? stage.building?.layouts[0] : active ? worldLayouts.get(active.room.venueId) : undefined;
   const renderer = getActiveWorldRenderer();
   const otherIds = useMemo(() => (frame ? frame.others.map((o) => o.userId).sort() : []), [frame?.others.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const avatars = useRoomAvatars(active?.room.id ?? null, otherIds);
-  const Renderer = renderer.Component;
+  const Renderer = stage?.Renderer ?? renderer.Component;
 
   const roster = engine?.roster.list() ?? [];
   const present = useMemo(() => {
@@ -255,8 +268,8 @@ export function WorldScreen({ roomId }: { roomId: string }) {
   if (!active || !layout) {
     return (
       <View style={styles.centered}>
-        <Text>{error ?? t('multiplayer.worldScreen.joining')}</Text>
-        {error ? <Button label={t('common.shared.back')} onPress={() => router.replace(ROUTES.world)} /> : null}
+        <Text>{stage?.error ?? error ?? t('multiplayer.worldScreen.joining')}</Text>
+        {stage?.error || error ? <Button label={t('common.shared.back')} onPress={() => router.replace(ROUTES.world)} /> : null}
       </View>
     );
   }
@@ -343,6 +356,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           </View>
           <View style={styles.topRow}>
             {wide ? buttons : null}
+            {stage?.Tools && frame ? <stage.Tools engine={engine} frame={frame} /> : null}
             <IconButton icon="gear" variant="hud" label={t('common.shared.roomSettings')} onPress={() => setSheet('settings')} />
           </View>
         </View>
@@ -398,6 +412,7 @@ export function WorldScreen({ roomId }: { roomId: string }) {
           }}
         />
         <View style={styles.side} pointerEvents="box-none">
+          {stage && frame ? <stage.Controls engine={engine} frame={frame} /> : null}
           {nearby ? <ThumbButton icon="profile" label={nearby.info.displayName} spoken={t('multiplayer.worldScreen.view', { displayName: nearby.info.displayName })} onPress={() => setSelected(nearby.userId)} /> : null}
           {interaction?.kind === 'game' && gamesAvailable && live ? <ThumbButton icon="gamepad" label={t('multiplayer.worldScreen.gameTable')} onPress={() => setSheet('games')} /> : null}
           {seatAction ? (

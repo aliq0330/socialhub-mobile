@@ -80,6 +80,7 @@ export default {
     mutedRoom: 'Bu odada susturuldunuz.',
     pleaseCheckWhatEntered: 'Lütfen girdiğiniz bilgileri kontrol edin.',
     roomAlreadyMorePeopleThan: 'Odada zaten bundan fazla kişi var.',
+    homeClosed: 'Bu evin kapısı sana kapalı.',
     roomClosed: 'Bu oda kapandı.',
     roomFull: 'Bu oda dolu.',
     roomLockedItsHost: 'Bu oda, oda sahibi tarafından kilitlendi.',

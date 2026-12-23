@@ -62,6 +62,7 @@ export class MoveSender {
       !prev ||
       next.m !== prev.m ||
       next.k !== prev.k ||
+      next.l !== prev.l ||
       Math.abs(next.r - prev.r) > 0.05 ||
       Math.hypot(next.x - prev.x, next.z - prev.z) > this.options.epsilon;
     if (!force && !changed && since < this.options.heartbeatMs) return null;
@@ -77,7 +78,7 @@ export type DropReason = MoveRejection | 'malformed' | 'stale_seq' | 'stale_epoc
 
 export interface AcceptedMove {
   userId: string;
-  state: Pick<PlayerState, 'x' | 'z' | 'rot' | 'movement' | 'seatId'>;
+  state: Pick<PlayerState, 'x' | 'z' | 'rot' | 'movement' | 'seatId' | 'level'>;
 }
 
 interface Track {
@@ -133,7 +134,7 @@ export class MoveReceiver {
     if (verdict) return this.drop(verdict);
     this.tracks.set(raw.u, { epoch: raw.e, seq: raw.s, at: now, x: raw.x, z: raw.z });
     this.accepted += 1;
-    return { userId: raw.u, state: { x: raw.x, z: raw.z, rot: raw.r, movement: movementFromCode(raw.m), seatId: raw.k ?? null } };
+    return { userId: raw.u, state: { x: raw.x, z: raw.z, rot: raw.r, movement: movementFromCode(raw.m), seatId: raw.k ?? null, ...(raw.l ? { level: raw.l } : {}) } };
   }
 
   /** Same stale/epoch rules for non-movement packets (emotes). Returns true if accepted. */

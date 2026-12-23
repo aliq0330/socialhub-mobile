@@ -43,3 +43,9 @@ export const WorldScreen = withModuleGate(manifest.id, WorldScreenBase);
 // Public API for other modules.
 export { WORLD_LAYOUTS_EXTENSION } from './layouts';
 export type { WorldLayout } from './engine/types';
+export { WORLD_STAGES_EXTENSION, type StageControls, type StageView, type WorldStage } from './stage';
+export * as worldKit from './stageKit';
+export type { RenderPlayer, RenderState, WorldEngine, WorldRendererProps } from './stageKit';
+export { useWorldSessionStore } from './store/worldSessionStore';
+export { useWorldContext } from './hooks';
+export { Joystick } from './components/Joystick';

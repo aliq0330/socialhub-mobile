@@ -509,9 +509,20 @@ describe('the old models and animations are gone', () => {
     walk(dir);
     return found.sort();
   };
-  it('the only GLB files under assets/ are the three of the avatars, their bodies and heads as drawn, the registered garments and wings (plus the NIGHTFALL, Okey, racing and arcade game folders and the venues)', () => {
-    const found = glbs(join(ROOT, 'assets')).filter((p) => !/^assets\/(nightfall|okey|racing|games|venues)\//.test(p));
+  it('the only GLB files under assets/ are the three of the avatars, their bodies and heads as drawn, the registered garments and wings (plus the NIGHTFALL, Okey, racing and arcade game folders, the venues and the homes)', () => {
+    const found = glbs(join(ROOT, 'assets')).filter((p) => !/^assets\/(nightfall|okey|racing|games|venues|homes)\//.test(p));
     assert.deepEqual(found, ['assets/avatars/clips.glb', ...CLOTH_IDS.map((id) => `assets/avatars/clothes/${id}.glb`), ...SEXES.map((sex) => `assets/avatars/bodies/${sex}.glb`), ...[...SEXES, ...FACE_IDS].map((id) => `assets/avatars/heads/${id}.glb`), ...WING_IDS.map((id) => `assets/avatars/wings/${id}.glb`), 'assets/avatars/female.glb', 'assets/avatars/male.glb'].sort());
+  });
+  it('the homes hold furniture only: no skeleton, no animation, and every model is a piece of the collection or one of the two cars', () => {
+    const own = [...Object.keys(JSON.parse(readFileSync(join(ROOT, 'tools/homes/collection.json'), 'utf8')) as object), 'coupe', 'supercar'].sort();
+    const found = glbs(join(ROOT, 'assets', 'homes'));
+    assert.deepEqual(found, own.map((id) => `assets/homes/models/${id}.glb`).sort());
+    for (const p of found) {
+      const b = readFileSync(join(ROOT, p));
+      const json = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8')) as { skins?: unknown[]; animations?: unknown[] };
+      assert.ok(!json.skins?.length && !json.animations?.length, p);
+    }
+    assert.ok(existsSync(join(ROOT, 'assets/homes/THIRD_PARTY.md')));
   });
   it('the venues hold buildings and furniture only (no skeleton, no animation: no other character), every outside model listed with its licence', () => {
     const credits = readFileSync(join(ROOT, 'ASSET_CREDITS.md'), 'utf8');
