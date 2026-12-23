@@ -1803,7 +1803,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Tarih:** 2026-12-23 (seksen beşinci kayıt)
 - **Görev:** Mesajlaşma: "+" paneli, iki kişinin sayfası, sohbet rengi ve deseni, paylaşılanlar (bölüm 10eo).
 - **Önemli dosyalar:** `src/features/chat/components/{AttachPanel,ChatWall,ChatLookSheet,SharedContent}.tsx`, `src/features/chat/screens/{ChatInfoScreen,DirectInfoScreen}.tsx`, `src/features/chat/domain/{chatLook,wallpaper,shared,attachPanel}.ts`, `src/core/theme/chatGround.ts`, `supabase/migrations/20270127000000_chat_together.sql`, `docs/CHAT-ARCHITECTURE.md`.
-- **Son durum:** bölüm 10eo; telefonda denenmedi.
+- **Son durum:** bölüm 10eo; PR #191; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (seksen dördüncü kayıt)
