@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 
 import { translate } from '../../../core/i18n/translate.ts';
 import type { PickedFile } from '../types';
-import { sizeOfUri } from './useMediaPicker';
+import { sizeOfUri } from '../services/pickedFiles';
 
 const MIN_MS = 800;
 

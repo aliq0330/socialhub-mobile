@@ -1,11 +1,12 @@
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import { chatError } from '../../errors.ts';
-import { mapConversation, mapConversationDetail, mapInboxCounts, mapInvite, mapMessage, mapMessagePage, mapNotification, mapReceipts } from '../../domain/mappers.ts';
+import { mapConversation, mapConversationDetail, mapInboxCounts, mapInvite, mapMessage, mapMessagePage, mapNotification, mapOverview, mapReceipts } from '../../domain/mappers.ts';
+import { SHARED_PAGE } from '../../domain/shared.ts';
 import { unreadConversations } from '../../domain/unread.ts';
 import { NOTIFICATION_PAGE } from '../../domain/inbox.ts';
 import { validateOutgoing } from '../../domain/validation.ts';
 import type { AttachmentService, ChatService, ConversationState, ListMessagesOptions, SearchOptions } from '../chatService.ts';
-import type { ChatMessage, ChatNotification, ConversationFilter, InboxCounts, OutgoingMessage } from '../../types/index.ts';
+import type { ChatMessage, ChatNotification, ConversationFilter, InboxCounts, OutgoingMessage, SharedKind } from '../../types/index.ts';
 import { call, callVoid, mapResult, type RpcClient } from './rpc.ts';
 
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -132,8 +133,16 @@ export class SupabaseChatService implements ChatService {
     );
   }
 
-  listMedia(conversationId: string, kind: 'image' | 'video' | 'audio' | 'file' | null = null) {
-    return mapResult(call<unknown>(this.client, 'list_media', { cid: conversationId, kind }), (raw) => list(raw).map((m) => mapMessage(m)));
+  listShared(conversationId: string, kind: SharedKind, beforeSeq: number | null = null) {
+    return mapResult(call<unknown>(this.client, 'list_shared', { cid: conversationId, kind, before_seq: beforeSeq, lim: SHARED_PAGE }), (raw) => list(raw).map((m) => mapMessage(m)));
+  }
+
+  overview(conversationId: string) {
+    return mapResult(call<unknown>(this.client, 'conversation_overview', { cid: conversationId }), mapOverview);
+  }
+
+  setLook(conversationId: string, look: string | null) {
+    return callVoid(this.client, 'set_chat_look', { cid: conversationId, new_look: look });
   }
 
   markDelivered(conversationId: string, upToSeq: number) {

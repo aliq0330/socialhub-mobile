@@ -5,6 +5,7 @@ import type { InvitePreview,
   Conversation,
   ConversationDetail,
   ConversationFilter,
+  ConversationOverview,
   GroupInvite,
   GroupRole,
   InboxCounts,
@@ -12,6 +13,7 @@ import type { InvitePreview,
   OutgoingMessage,
   PickedFile,
   Receipts,
+  SharedKind,
 } from '../types/index.ts';
 
 export type Source = 'mock' | 'supabase';
@@ -61,7 +63,11 @@ export interface ChatService {
   pin(messageId: string, pinned: boolean): Promise<ServiceResult<true>>;
   listPinned(conversationId: string): Promise<ServiceResult<ChatMessage[]>>;
   search(conversationId: string, options: SearchOptions): Promise<ServiceResult<ChatMessage[]>>;
-  listMedia(conversationId: string, kind?: 'image' | 'video' | 'audio' | 'file' | null): Promise<ServiceResult<ChatMessage[]>>;
+  /** One page of what was shared, newest first; `beforeSeq` is the `seq` of the last one shown. */
+  listShared(conversationId: string, kind: SharedKind, beforeSeq?: number | null): Promise<ServiceResult<ChatMessage[]>>;
+  overview(conversationId: string): Promise<ServiceResult<ConversationOverview>>;
+  /** My own look of this chat (`lookValue`); nobody else sees it. */
+  setLook(conversationId: string, look: string | null): Promise<ServiceResult<true>>;
   markDelivered(conversationId: string, upToSeq: number): Promise<ServiceResult<true>>;
   markRead(conversationId: string, upToSeq: number): Promise<ServiceResult<true>>;
   receipts(conversationId: string): Promise<ServiceResult<Receipts>>;

@@ -3,7 +3,7 @@ import { chatError } from '../../errors.ts';
 import { toggleMine } from '../../domain/reactions.ts';
 import { validateOutgoing } from '../../domain/validation.ts';
 import type { AttachmentService, ChatService, ConversationRealtimeHandlers, ConversationSubscription, RealtimeService } from '../chatService.ts';
-import type { ChatMessage, Conversation, ConversationDetail, ConversationFilter, InvitePreview, MessagePage, OutgoingMessage } from '../../types/index.ts';
+import type { ChatMessage, Conversation, ConversationDetail, ConversationFilter, InvitePreview, MessagePage, OutgoingMessage, SharedKind } from '../../types/index.ts';
 
 /**
  * In-memory DEMO implementation. Nothing here reaches a server, so nothing is delivered to anyone: it exists so
@@ -30,10 +30,10 @@ function seed(): { conversations: DemoConversation[]; messages: Map<string, Chat
     ['demo-c-weekend', [mk('dg1', 'demo-c-weekend', 1, 'demo-sofia', 'Sofia', 'Trivia at 8 works for me', 26)]],
   ]);
   const detail = (id: string, type: 'direct' | 'group', title: string): ConversationDetail => ({
-    id, type, title, description: null, avatarPath: null, maxMembers: type === 'group' ? 50 : null, closedAt: null, myRole: type === 'group' ? 'owner' : null, isMuted: false, isPinned: false, members: [],
+    id, type, title, description: null, avatarPath: null, maxMembers: type === 'group' ? 50 : null, closedAt: null, myRole: type === 'group' ? 'owner' : null, isMuted: false, isPinned: false, isArchived: false, look: null, members: [],
   });
   const conversations: DemoConversation[] = [
-    { ...base, id: 'demo-c-maya', type: 'direct', title: 'Maya Chen', memberCount: 2, otherUserId: 'demo-maya', otherUsername: 'maya', lastMessageAt: hoursAgo(0.1), lastMessageSeq: 1, lastMessagePreview: 'Are you joining the lo-fi room tonight?', lastMessageSenderId: 'demo-maya', unreadCount: 1, online: true, detail: detail('demo-c-maya', 'direct', 'Maya Chen') },
+    { ...base, id: 'demo-c-maya', type: 'direct', title: 'Maya Chen', memberCount: 2, otherUserId: 'demo-maya', otherUsername: 'maya', lastMessageAt: hoursAgo(0.1), lastMessageSeq: 1, lastMessagePreview: 'Are you joining the lo-fi room tonight?', lastMessageSenderId: 'demo-maya', unreadCount: 1, online: true, detail: { ...detail('demo-c-maya', 'direct', 'Maya Chen'), members: [{ userId: DEMO_ME, role: 'member', username: 'you', displayName: null, avatarUrl: null, mutedUntil: null }, { userId: 'demo-maya', role: 'member', username: 'maya', displayName: 'Maya Chen', avatarUrl: null, mutedUntil: null }] } },
     { ...base, id: 'demo-c-weekend', type: 'group', title: 'Weekend squad', memberCount: 4, otherUserId: null, otherUsername: null, lastMessageAt: hoursAgo(26), lastMessageSeq: 1, lastMessagePreview: 'Sofia: Trivia at 8 works for me', lastMessageSenderId: 'demo-sofia', unreadCount: 0, online: false, myRole: 'owner', detail: detail('demo-c-weekend', 'group', 'Weekend squad') },
   ];
   return { conversations, messages };
@@ -75,6 +75,7 @@ export class MockChatService implements ChatService {
     if (state.muted !== undefined) c.isMuted = state.muted;
     if (state.pinned !== undefined) c.isPinned = state.pinned;
     if (state.archived !== undefined) c.archivedAt = state.archived ? new Date().toISOString() : null;
+    c.detail = { ...c.detail, isMuted: c.isMuted, isPinned: c.isPinned, isArchived: c.archivedAt !== null };
     return ok(true);
   }
 
@@ -147,7 +148,18 @@ export class MockChatService implements ChatService {
     const term = (o.term ?? '').trim().toLowerCase();
     return ok((this.messages.get(id) ?? []).filter((m) => !m.deletedAt && (term === '' || (m.content ?? '').toLowerCase().includes(term))));
   }
-  async listMedia() { return ok([] as ChatMessage[]); }
+  async listShared(id: string, kind: SharedKind) {
+    return ok(kind === 'links' ? [...(this.messages.get(id) ?? [])].filter((m) => !m.deletedAt && /https?:\/\//i.test(m.content ?? '')).reverse() : []);
+  }
+  async overview(id: string) {
+    const list = (this.messages.get(id) ?? []).filter((m) => !m.deletedAt);
+    return ok({ messages: list.length, media: 0, files: 0, firstAt: list[0]?.createdAt ?? null, friendsSince: null, games: null });
+  }
+  async setLook(id: string, look: string | null): Promise<ServiceResult<true>> {
+    const c = this.conversations.find((x) => x.id === id);
+    if (c) c.detail = { ...c.detail, look };
+    return ok(true);
+  }
   async markDelivered() { return ok(true as const); }
   async markRead(id: string) {
     const c = this.conversations.find((x) => x.id === id);
@@ -159,7 +171,7 @@ export class MockChatService implements ChatService {
 
   async createGroup(input: { title: string; memberIds: string[] }): Promise<ServiceResult<string>> {
     const id = `demo-c-${this.conversations.length + 1}`;
-    const detail: ConversationDetail = { id, type: 'group', title: input.title, description: null, avatarPath: null, maxMembers: 50, closedAt: null, myRole: 'owner', isMuted: false, isPinned: false, members: [] };
+    const detail: ConversationDetail = { id, type: 'group', title: input.title, description: null, avatarPath: null, maxMembers: 50, closedAt: null, myRole: 'owner', isMuted: false, isPinned: false, isArchived: false, look: null, members: [] };
     this.conversations.unshift({
       id, type: 'group', title: input.title, avatarUrl: null, avatarPath: null, memberCount: input.memberIds.length + 1, otherUserId: null, otherUsername: null,
       lastMessageAt: new Date().toISOString(), lastMessageSeq: null, lastMessageType: null, lastMessagePreview: null, lastMessageSenderId: null, unreadCount: 0, isMuted: false, isPinned: false,

@@ -234,10 +234,10 @@ export function useChatRoom(conversationId: string) {
     [service, apply, queryClient],
   );
 
-  /** Shows the message at once as "sending" (this device only) and confirms it when the server answers. */
-  const send = useCallback(
-    async (input: SendInput) => {
-      if (!userId) return;
+  /** Shows the message at once as "sending" (this device only); `deliver` confirms it when the server answers. */
+  const stage = useCallback(
+    (input: SendInput): OutgoingMessage | null => {
+      if (!userId) return null;
       const clientId = newMessageId();
       const outgoing: OutgoingMessage = {
         conversationId,
@@ -260,10 +260,20 @@ export function useChatRoom(conversationId: string) {
         reactions: [], createdAt: new Date().toISOString(), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, sticker: input.sticker ?? null, status: 'sending',
       };
       apply((cur) => mergeMessages(cur, [optimistic]));
-      await deliver(outgoing);
+      return outgoing;
     },
-    [userId, conversationId, apply, deliver, stopTyping],
+    [userId, conversationId, apply, stopTyping],
   );
+
+  /** Several messages in one go: all of them are on the screen at once and leave one after the other, so they arrive in this order. */
+  const sendAll = useCallback(
+    async (inputs: readonly SendInput[]) => {
+      const staged = inputs.map(stage);
+      for (const outgoing of staged) if (outgoing) await deliver(outgoing);
+    },
+    [stage, deliver],
+  );
+  const send = useCallback((input: SendInput) => sendAll([input]), [sendAll]);
 
   const retry = useCallback(
     async (clientId: string) => {
@@ -342,6 +352,6 @@ export function useChatRoom(conversationId: string) {
   return {
     userId,
     messages, load, loadError, hasMore, loadingMore, connection, typers, errors,
-    reload: loadFirstPage, loadOlder, send, retry, discard, edit, remove, react, pin, notifyTyping, statusOf, markRead,
+    reload: loadFirstPage, loadOlder, send, sendAll, retry, discard, edit, remove, react, pin, notifyTyping, statusOf, markRead,
   };
 }

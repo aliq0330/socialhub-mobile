@@ -6,6 +6,7 @@ import type {
   Conversation,
   ConversationDetail,
   ConversationMember,
+  ConversationOverview,
   GroupInvite,
   GroupRole,
   MessagePage,
@@ -146,7 +147,22 @@ export function mapConversationDetail(raw: unknown): ConversationDetail {
     myRole: role(c.my_role),
     isMuted: state.is_muted === true,
     isPinned: state.is_pinned === true,
+    isArchived: str(state.archived_at) !== null,
+    look: str(state.look),
     members: arr(c.members).map(mapMember),
+  };
+}
+
+export function mapOverview(raw: unknown): ConversationOverview {
+  const o = obj(raw);
+  const games = num(o.games);
+  return {
+    messages: num(o.messages) ?? 0,
+    media: num(o.media) ?? 0,
+    files: num(o.files) ?? 0,
+    firstAt: str(o.first_at),
+    friendsSince: str(o.friends_since),
+    games: games === null ? null : { count: games, aheadMe: num(o.ahead_me) ?? 0, aheadOther: num(o.ahead_other) ?? 0 },
   };
 }
 

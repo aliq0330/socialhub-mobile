@@ -2,14 +2,16 @@ import { Stack, useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { GameLookHeader } from '@/core/navigation';
 import { useCurrentUserId } from '@/features/account/public';
 import { useT } from '@/core/i18n';
 import { useFriendPlaces, useFriendsList } from '@/features/friends';
-import { useTheme } from '@/core/theme';
+import { ChatGroundProvider, useTheme } from '@/core/theme';
 import { IconButton, LoadingState, ErrorState, Screen, Text } from '@/shared/components';
 
 import { ConversationFace } from '../components/ConversationRow';
 import { ChatRoomView } from '../components/ChatRoomView';
+import { parseLook } from '../domain/chatLook';
 import { useConversationDetail } from '../hooks/chatQueries';
 
 /** Route screen for a direct or group conversation: loads who is in it, then shows the shared room view. */
@@ -29,12 +31,14 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
   const isGroup = data.type !== 'direct';
   const other = isGroup ? undefined : data.members.find((m) => m.userId !== me);
   const title = data.title ?? other?.displayName ?? other?.username ?? t('messages.room.title');
+  const look = parseLook(data.look);
   const place = other ? places[other.userId] : undefined;
   const online = other ? friends.data?.find((f) => f.userId === other.userId)?.online === true : false;
   const status = isGroup ? t('messages.room.members', { count: data.members.length }) : [place?.here, online ? t('messages.room.online') : null].filter(Boolean).join(' · ');
 
   return (
-    <>
+    <ChatGroundProvider ground={look.ground}>
+      <GameLookHeader />
       <Stack.Screen
         options={{
           title,
@@ -42,7 +46,8 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={title}
-              onPress={() => (isGroup ? router.push(ROUTES.chatInfo(conversationId)) : other ? router.push(ROUTES.user(other.username)) : undefined)}
+              accessibilityHint={t('messages.room.infoHint')}
+              onPress={() => router.push(ROUTES.chatInfo(conversationId))}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
             >
               <ConversationFace conversation={{ id: conversationId, type: data.type, title, avatarUrl: other?.avatarUrl ?? null, otherUserId: other?.userId ?? null }} size={40} ring={online} />
@@ -66,8 +71,9 @@ export function ChatScreen({ conversationId }: { conversationId: string }) {
         isGroup={isGroup}
         myRole={data.myRole}
         members={data.members}
+        look={look}
         readOnlyReason={data.closedAt ? t('messages.room.closed') : null}
       />
-    </>
+    </ChatGroundProvider>
   );
 }

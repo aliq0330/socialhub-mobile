@@ -23,7 +23,11 @@ Honest list of what is not done, not verified, or deliberately limited. Keep it 
 - Report buttons for game rooms and conversations (the service supports them).
 - Voice and video: interface only.
 
+- Chat attachments of the kinds location, contact, poll and event, and a theme song on the info page: need new message types.
+
 ## Deliberate limits
+- The chat's photo grid needs `expo-media-library`, `expo-image` and `expo-image-manipulator` in the installed app: Expo Go on iPhone has them, Expo Go on Android
+  refuses the library, an APK built before 2026-12-23 lacks them; there the panel shows its four buttons without the grid.
 - Analytics are accepted only from signed-in sessions (rate-limited per account); events wait on the phone until then.
 - Signed-out error reports: max 20 per install and 2,000 per hour in total.
 - Lists other than chat use server-capped pages instead of virtualised lists (`docs/PERFORMANCE_REPORT.md` §Lists).

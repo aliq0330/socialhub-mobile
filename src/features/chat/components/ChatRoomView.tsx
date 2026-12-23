@@ -1,12 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Keyboard, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Keyboard, View, useWindowDimensions } from 'react-native';
 
 import { formatDate, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, EmptyState, ErrorState, GlassBackdrop, IconButton, KeyboardScreen, LoadingState, Notice, Text, type MenuAnchor } from '@/shared/components';
 import { tapFeedback } from '@/shared/utils/haptics';
 
+import type { ChatLook } from '../domain/chatLook';
 import { resolveMentions } from '../domain/mentions';
 import { can, type PermissionScope, type Role } from '../domain/permissions';
 import { LIKE_EMOJI } from '../domain/reactions';
@@ -14,7 +15,9 @@ import { startsGroup, startsNewDay } from '../domain/messageList';
 import { stickerEmoji } from '../domain/stickers';
 import { useChatRoom } from '../hooks/useChatRoom';
 import { chatServices, isDemoChat } from '../services';
-import type { ChatMessage, ConversationMember, PickedFile } from '../types';
+import type { PickedMedia } from '../services/pickedFiles';
+import type { ChatMessage, ConversationMember } from '../types';
+import { ChatWall } from './ChatWall';
 import { Composer } from './Composer';
 import { MessageActions, type MessageAction } from './MessageActions';
 import { MessageBox, MessageBubble } from './MessageBubble';
@@ -43,17 +46,22 @@ interface Props {
   placeholder?: string;
   /** How the list reads: a conversation between sides, or a community channel. */
   variant?: 'chat' | 'channel';
+  /** The ground and pattern of this chat; without one it has the plain ground of every screen (channels). */
+  look?: ChatLook;
 }
 
 /**
  * The message list and input of one conversation. Direct chats, group chats and community channels all use it:
  * they share one message core on the server, so they share this view too.
  */
-export function ChatRoomView({ conversationId, scope = 'group', myRole = null, isGroup, members, readOnlyReason = null, canReact = true, placeholder, variant = 'chat' }: Props) {
+export function ChatRoomView({ conversationId, scope = 'group', myRole = null, isGroup, members, readOnlyReason = null, canReact = true, placeholder, variant = 'chat', look }: Props) {
   const channel = variant === 'channel';
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const t = useT();
+  // The whole window: the wall stays still while the keyboard or the panel comes up.
+  const screen = useWindowDimensions();
+  const wall = look ? <ChatWall look={look} width={screen.width} height={screen.height} /> : <GlassBackdrop />;
   const room = useChatRoom(conversationId);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [editing, setEditing] = useState<ChatMessage | null>(null);
@@ -88,9 +96,10 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
     return formatDate(at, 'weekday');
   };
 
-  const sendFile = (file: PickedFile, type: 'image' | 'video' | 'audio' | 'file') => {
-    void room.send({ type, files: [file], replyTo });
+  const sendFiles = (media: readonly PickedMedia[]) => {
+    void room.sendAll(media.map(({ file, type }, i) => ({ type, files: [file], replyTo: i === 0 ? replyTo : null })));
     setReplyTo(null);
+    toLatest(false);
   };
 
   const canReply = readOnlyReason === null;
@@ -134,7 +143,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   if (room.load !== 'ready') {
     return (
       <View style={[styles.root, { padding: 16 }]}>
-        <GlassBackdrop />
+        {wall}
         {room.load === 'loading' ? <LoadingState layout="list" count={5} /> : <ErrorState message={room.loadError ?? t('messages.room.loadFailed')} onRetry={() => void room.reload()} />}
       </View>
     );
@@ -142,7 +151,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
 
   return (
     <KeyboardScreen style={styles.root}>
-      <GlassBackdrop />
+      {wall}
       <ConnectionBanner status={room.connection} demo={isDemoChat} />
       {pinned && channel ? (
         <View style={{ paddingHorizontal: 16, paddingBottom: 6 }}>
@@ -228,7 +237,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         onCancelContext={() => { setReplyTo(null); setEditing(null); }}
         onSendText={(text) => { void room.send({ type: 'text', content: text, replyTo, mentions: resolveMentions(text, others) }); setReplyTo(null); toLatest(false); }}
         onSendSticker={(sticker) => { void room.send({ type: 'text', content: stickerEmoji(sticker), sticker, replyTo }); setReplyTo(null); toLatest(false); }}
-        onSendFile={sendFile}
+        onSendFiles={sendFiles}
         onSubmitEdit={(text) => {
           const target = editing;
           setEditing(null);

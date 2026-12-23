@@ -35,6 +35,8 @@ Privacy and policy
       staffed (first admin added).
 - [ ] Export compliance: `ITSAppUsesNonExemptEncryption = false` (standard HTTPS only).
 - [ ] Permission texts: photo library (`expo-image-picker` plugin text in app.json); microphone/camera only if voice/video ships.
+- [ ] Google Play **photo and video permissions declaration**: the chat's attachment panel reads the newest photos (`READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO` through
+      `expo-media-library`). Play allows this only for apps whose core use needs it; if it is refused, remove the plugin: the panel then works without the grid.
 - [ ] Third-party licences: `assets/avatars/THIRD_PARTY.md`, `assets/characters/THIRD_PARTY.md`.
 
 Backend

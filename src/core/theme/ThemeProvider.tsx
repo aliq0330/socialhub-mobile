@@ -6,7 +6,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { GlassProvider } from './GlassProvider';
 import { themes, type Theme } from './theme';
 
-/** Exported for `GameLookProvider` only: screens read the theme with `useTheme` / `useStyles`. */
+/** Exported for `GameLookProvider` and `ChatGroundProvider` only: screens read the theme with `useTheme` / `useStyles`. */
 export const ThemeContext = createContext<Theme>(themes.dark);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {

@@ -143,7 +143,23 @@ export interface ConversationDetail {
   myRole: GroupRole | null;
   isMuted: boolean;
   isPinned: boolean;
+  isArchived: boolean;
+  /** The ground and pattern I gave this chat (`domain/chatLook.ts`); null = the default. */
+  look: string | null;
   members: ConversationMember[];
+}
+
+/** What the info page of a chat lists: photos and videos, web addresses, or files and voice messages. */
+export type SharedKind = 'media' | 'links' | 'files';
+
+export interface ConversationOverview {
+  messages: number;
+  media: number;
+  files: number;
+  firstAt: string | null;
+  /** A direct chat of two people who did not block each other: since when they are friends, and the games both finished. */
+  friendsSince: string | null;
+  games: { count: number; aheadMe: number; aheadOther: number } | null;
 }
 
 export interface Receipts {

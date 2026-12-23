@@ -1,35 +1,32 @@
 import * as Linking from 'expo-linking';
 import { Stack, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, Share, View } from 'react-native';
+import { Alert, Share, View } from 'react-native';
 import { useQueryClient } from '@tanstack/react-query';
 
 import { ROUTES } from '@/core/config';
 import { formatDate, useT } from '@/core/i18n';
-import { useTheme } from '@/core/theme';
 import { useCurrentUserId } from '@/features/account/public';
 import { useFriendsList } from '@/features/friends';
 import { ReportSheet } from '@/features/moderation';
-import { ActionMenu, Avatar, Badge, Button, Check, ErrorState, IconBox, ListGroup, ListRow, LoadingState, Notice, Screen, Sheet, Text, TextField, Toggle, type MenuAction } from '@/shared/components';
+import { ActionMenu, Avatar, Badge, Button, Check, ErrorState, ListGroup, ListRow, LoadingState, Notice, Screen, Sheet, Text, TextField, Toggle, type MenuAction } from '@/shared/components';
 
+import { ChatLookSheet } from '../components/ChatLookSheet';
 import { ConversationFace } from '../components/ConversationRow';
+import { SharedContent } from '../components/SharedContent';
 import { assignableRoles, can, outranks } from '../domain/permissions';
 import { MAX_DESCRIPTION, MAX_GROUP_TITLE } from '../domain/validation';
-import { attachmentKey, useAttachmentUrls } from '../hooks/useAttachmentUrls';
-import { chatKeys, useConversationDetail } from '../hooks/chatQueries';
+import { chatKeys, useConversationDetail, useOverview } from '../hooks/chatQueries';
 import { chatServices } from '../services';
-import type { Attachment, ConversationMember, GroupInvite, GroupRole } from '../types';
+import type { ConversationMember, GroupInvite, GroupRole } from '../types';
 
 type Result = Promise<{ ok: true } | { ok: false; error: { message: string } }>;
-type Open = 'add' | 'invites' | 'media' | 'edit' | 'report' | null;
-
-const MEDIA_LIMIT = 50;
+type Open = 'look' | 'add' | 'invites' | 'media' | 'edit' | 'report' | null;
 
 /** Members, invite links, shared media and settings of one group. Every action is checked again by the server. */
 export function GroupInfoScreen({ conversationId }: { conversationId: string }) {
   const t = useT();
   const router = useRouter();
-  const { colors } = useTheme();
   const queryClient = useQueryClient();
   const me = useCurrentUserId();
   const detail = useConversationDetail(conversationId);
@@ -41,9 +38,7 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
   const [adding, setAdding] = useState<string[]>([]);
   const [invites, setInvites] = useState<GroupInvite[]>([]);
   const [member, setMember] = useState<ConversationMember | null>(null);
-  const [media, setMedia] = useState<Attachment[]>([]);
-  const [viewing, setViewing] = useState<Attachment | null>(null);
-  const urls = useAttachmentUrls(media);
+  const overview = useOverview(conversationId);
 
   const data = detail.data;
   const role = data?.myRole ?? null;
@@ -69,7 +64,6 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
   };
   useEffect(() => {
     void loadInvites();
-    void chatServices.chat.listMedia(conversationId).then((r) => r.ok && setMedia(r.value.flatMap((m) => m.attachments).slice(0, MEDIA_LIMIT)));
     // `role` decides whether invites are visible; everything else is per conversation.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId, role]);
@@ -144,7 +138,8 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
 
       <ListGroup>
         <ListRow icon="bell" title={t('messages.group.muteChat')} subtitle={t('messages.group.muteHint')} trailing={<Toggle value={data.isMuted} onValueChange={(v) => void run(chatServices.chat.setState(conversationId, { muted: v }))} accessibilityLabel={t('messages.group.muteChat')} />} />
-        <ListRow icon="image" title={t('messages.group.mediaTitle')} subtitle={t('messages.group.mediaCount', { count: media.length })} onPress={() => setSheet('media')} />
+        <ListRow icon="palette" title={t('messages.person.customise')} subtitle={t('messages.look.onlyYouShort')} onPress={() => setSheet('look')} />
+        <ListRow icon="image" title={t('messages.shared.title')} subtitle={overview.data ? t('messages.group.mediaCount', { count: overview.data.media + overview.data.files }) : undefined} onPress={() => setSheet('media')} />
         {can('group', role, 'manage_invites') ? <ListRow icon="copy" title={t('messages.group.invites')} subtitle={t('messages.group.shownOnce')} onPress={() => setSheet('invites')} /> : null}
       </ListGroup>
 
@@ -210,29 +205,10 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
         <Button label={t('messages.group.createInvite')} icon="link-outline" onPress={() => void createInvite()} />
       </Sheet>
 
-      <Sheet scroll visible={sheet === 'media'} title={t('messages.group.mediaTitle')} onClose={() => { setSheet(null); setViewing(null); }}>
-        {media.length === 0 ? <Text variant="caption" tone="muted">{t('messages.group.noMedia')}</Text> : null}
-        {viewing && urls[attachmentKey(viewing)] ? (
-          <Pressable accessibilityRole="imagebutton" accessibilityLabel={t('common.shared.close')} onPress={() => setViewing(null)}>
-            <Image source={{ uri: urls[attachmentKey(viewing)] }} resizeMode="contain" style={{ width: '100%', height: 420, borderRadius: 20 }} />
-          </Pressable>
-        ) : (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {media.map((a) =>
-              a.mime.startsWith('image/') && urls[attachmentKey(a)] ? (
-                <Pressable key={a.id} accessibilityRole="imagebutton" accessibilityLabel={a.name} onPress={() => setViewing(a)}>
-                  <Image source={{ uri: urls[attachmentKey(a)] }} style={{ width: 104, height: 104, borderRadius: 16, backgroundColor: colors.surfaceSecondary }} />
-                </Pressable>
-              ) : (
-                <Pressable key={a.id} accessibilityRole="link" accessibilityLabel={a.name} onPress={() => urls[attachmentKey(a)] && void Linking.openURL(urls[attachmentKey(a)]!)} style={{ width: 104, height: 104, borderRadius: 16, padding: 8, gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceSecondary }}>
-                  <IconBox icon={a.mime.startsWith('video/') ? 'play' : a.mime.startsWith('audio/') ? 'mic' : 'document-outline'} size={44} />
-                  <Text variant="caption" numberOfLines={1}>{a.name}</Text>
-                </Pressable>
-              ),
-            )}
-          </View>
-        )}
+      <Sheet scroll visible={sheet === 'media'} title={t('messages.shared.title')} onClose={() => setSheet(null)}>
+        <SharedContent conversationId={conversationId} onLeave={() => setSheet(null)} />
       </Sheet>
+      <ChatLookSheet conversationId={conversationId} look={data.look} visible={sheet === 'look'} onClose={() => setSheet(null)} />
 
       <Sheet scroll visible={sheet === 'edit'} title={t('messages.group.edit')} onClose={() => setSheet(null)}>
         <TextField label={t('messages.group.nameLabel')} value={title ?? data.title ?? ''} onChangeText={setTitle} maxLength={MAX_GROUP_TITLE} />

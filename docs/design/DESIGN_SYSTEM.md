@@ -33,6 +33,7 @@ Ekran kenar boşluğu 16, öğe aralığı 12. Köşe: 10 çip/rozet · 14 simge
 - Dolgulu düğme, kart, liste grubu ve sayı kutusu kalındır (üstte ışık, altta koyu kenar); çip, segment ve alan düzdür. Cam yalnız yüzen sekme çubuğu ve alt sayfalardadır (`docs/LIQUID-GLASS.md`).
 - Sekme çubuğu ekranların üstünde yüzer; her sekmenin adı yazar, seçili olan vurgu rengindedir; ortadaki Oyunlar çubuktan taşan büyük limon düğmedir (`tabs.ts` `raised`). Keşfet sekme değil sayfadır (Ana sayfanın üstündeki pusula). `Screen` altına boşluk bırakır.
 - Simgeler: 24'lük ızgarada çizgi simgeler (`glyphs.ts`).
+- **Sohbet zemini (2026-12-23):** kişi bir sohbete altı renkten birini ve küçük çizimlerden bir desen verebilir (`colors.chatGrounds`, `ChatGroundProvider`, `ChatWall`); baloncuk, yazı kutusu ve başlık o rengin paletini alır (`chatPalette`), limon ve resimler aynı kalır. Yalnız sohbet ekranında kullanılır; okunurluk `together.test.ts` ile sınanır.
 - **Oyun temaları (2026-12-22):** her oyunun içi (lobi, maç, sonuç, menü) kendi görünümünde çizilir (`GameLookProvider`, `LookArt`, `LookBanner`, `GameLookHeader`; `docs/GAME-LOOKS.md`). Bileşenler aynıdır; renk, köşe ve başlık yazısı oyunun `look.ts` dosyasından gelir, cam düz yüzeye döner. Oyunların dışındaki ekranlar (oyunlar sayfası, oyun tanıtımı, "telefonda oyna") "Canlı" temasındadır.
 
 ## Renkli resimler

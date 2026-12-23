@@ -10,7 +10,7 @@ import { ChatNotificationsScreen as ChatNotificationsScreenBase } from './screen
 import { ChatPhotoScreen as ChatPhotoScreenBase } from './screens/ChatPhotoScreen';
 import { ChatSearchScreen as ChatSearchScreenBase } from './screens/ChatSearchScreen';
 import { ChatScreen as ChatScreenBase } from './screens/ChatScreen';
-import { GroupInfoScreen as GroupInfoScreenBase } from './screens/GroupInfoScreen';
+import { ChatInfoScreen as ChatInfoScreenBase } from './screens/ChatInfoScreen';
 import { JoinGroupScreen as JoinGroupScreenBase } from './screens/JoinGroupScreen';
 import { MessagesScreen as MessagesScreenBase } from './screens/MessagesScreen';
 import { NewChatScreen as NewChatScreenBase } from './screens/NewChatScreen';
@@ -30,7 +30,7 @@ export const ChatPhotoScreen = withModuleGate(manifest.id, ChatPhotoScreenBase);
 export const ChatSearchScreen = withModuleGate(manifest.id, ChatSearchScreenBase);
 export const NewChatScreen = withModuleGate(manifest.id, NewChatScreenBase);
 export const NewGroupScreen = withModuleGate(manifest.id, NewGroupScreenBase);
-export const GroupInfoScreen = withModuleGate(manifest.id, GroupInfoScreenBase);
+export const ChatInfoScreen = withModuleGate(manifest.id, ChatInfoScreenBase);
 export const JoinGroupScreen = withModuleGate(manifest.id, JoinGroupScreenBase);
 export const ChatNotificationsScreen = withModuleGate(manifest.id, ChatNotificationsScreenBase);
 export const InboxRuntime = withSectionGate(manifest.id, InboxRuntimeBase);

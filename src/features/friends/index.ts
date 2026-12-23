@@ -23,7 +23,7 @@ export const friendsModule: FeatureModule = {
   extensions: { [PUBLIC_PROFILE_EXTENSION]: publicProfileSections },
 };
 
-export { friendKeys, useBlockUser, useBlockedUsers, useFriendRequests, useFriendsList, usePresenceHeartbeat, useRespondToRequest, useUserSearch } from './hooks/friendQueries';
+export { friendKeys, useBlockUser, useBlockedUsers, useFriendRequests, useFriendsList, usePresenceHeartbeat, useRelationship, useRespondToRequest, useUnblockUser, useUserSearch } from './hooks/friendQueries';
 export const FindFriendsScreen = withModuleGate(manifest.id, FindFriendsScreenBase);
 export const FriendsScreen = withModuleGate(manifest.id, FriendsScreenBase);
 export { AddFriendAction } from './components/AddFriendAction';

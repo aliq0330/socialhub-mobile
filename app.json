@@ -47,7 +47,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "SocialHub accesses your photos so you can choose a profile picture and a cover photo."
+          "photosPermission": "SocialHub shows your photos so you can choose a profile picture and a cover photo and send photos in a chat."
         }
       ],
       "expo-asset",
@@ -67,7 +67,20 @@
         }
       ],
       "expo-audio",
-      "expo-video"
+      "expo-video",
+      "expo-image",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "SocialHub shows your photos so you can choose a profile picture and a cover photo and send photos in a chat.",
+          "savePhotosPermission": false,
+          "preventAutomaticLimitedAccessAlert": true,
+          "granularPermissions": [
+            "photo",
+            "video"
+          ]
+        }
+      ]
     ],
     "extra": {
       "eas": {
