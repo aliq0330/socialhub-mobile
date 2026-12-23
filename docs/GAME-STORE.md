@@ -1,7 +1,7 @@
 # The stores of the games
 
-Added 2026-12-22 (migration `20270104000000_game_stores.sql`, rollback `supabase/rollback/20270104000000_game_stores.down.sql`). Wave 7 (migration `20270106000000_games_wave7.sql`: Bowling, Renk Fırtınası, Yasak Kelime) brought 60 more goods, wave 8 (`20270109000000_games_wave8.sql`: Gemideki Hain) 24 more. Every one of the 26 games has its own store, in
-its own look, with goods that change what the player sees in that game. The 24 games whose results the server confirms also have missions, level rewards and achievements.
+Added 2026-12-22 (migration `20270104000000_game_stores.sql`, rollback `supabase/rollback/20270104000000_game_stores.down.sql`). Wave 7 (migration `20270106000000_games_wave7.sql`: Bowling, Renk Fırtınası, Yasak Kelime) brought 60 more goods, wave 8 (`20270109000000_games_wave8.sql`: Gemideki Hain) 24 more, wave 9 (`20270110000000_games_wave9.sql`: Şehrin Sahibi) 26 more. Every one of the 27 games has its own store, in
+its own look, with goods that change what the player sees in that game. The 25 games whose results the server confirms also have missions, level rewards and achievements.
 Coins are the ones of `docs/PHASE-8-ECONOMY.md`: earned by playing, missions, achievements and the daily reward. Nothing is sold for money.
 
 ## What is in it

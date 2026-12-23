@@ -197,10 +197,22 @@ export async function buildEstate(renderer: THREE.WebGLRenderer, quality: { refl
     if (!p) return [];
     const mesh = new THREE.InstancedMesh(p.geo, solid, FIELDS);
     mesh.frustumCulled = false;
-    for (let i = 0; i < FIELDS; i += 1) { mesh.setMatrixAt(i, zero); mesh.setColorAt(i, col.set('#FFFFFF')); }
+    for (let i = 0; i < FIELDS; i += 1) mesh.setColorAt(i, col.set('#FFFFFF'));
+    mesh.count = 0;
     scene.add(mesh);
-    return [{ mesh, m: p.m, tint: n.endsWith('_tint') }];
+    return [{ mesh, m: p.m, tint: n.endsWith('_tint'), on: new Map<number, { m: THREE.Matrix4; ink: string }>() }];
   });
+  /** One building more, moved or gone: only what stands is drawn. */
+  const put = (p: ReturnType<typeof many>[number], i: number, m: THREE.Matrix4 | null, seat: number) => {
+    if (!m && !p.on.has(i)) return;
+    if (m) p.on.set(i, { m: m.clone(), ink: p.tint ? SEAT_INKS[seat]! : '#FFFFFF' }); else p.on.delete(i);
+    let n = 0;
+    for (const s of p.on.values()) { p.mesh.setMatrixAt(n, s.m); p.mesh.setColorAt(n, col.set(s.ink)); n += 1; }
+    p.mesh.count = n;
+    p.mesh.visible = n > 0;
+    p.mesh.instanceMatrix.needsUpdate = true;
+    if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true;
+  };
   const plinths = many('plinth');
   const grown = GROWN.map(many);
   const marks = new Map<number, THREE.Group>();
@@ -225,10 +237,7 @@ export async function buildEstate(renderer: THREE.WebGLRenderer, quality: { refl
       o.rotation.set(0, yawOf(sideOf(i)), 0);
       o.scale.set(1.0, 1, 0.9);
       o.updateMatrix();
-      p.mesh.setMatrixAt(i, owned ? mat.multiplyMatrices(o.matrix, p.m) : zero);
-      if (owned && p.tint) p.mesh.setColorAt(i, col.set(SEAT_INKS[s.seat]!));
-      p.mesh.instanceMatrix.needsUpdate = true;
-      if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true;
+      put(p, i, owned ? mat.multiplyMatrices(o.matrix, p.m) : null, s.seat);
     }
     o.rotation.set(0, 0, 0);
     grown.forEach((list, l) => {
@@ -239,11 +248,8 @@ export async function buildEstate(renderer: THREE.WebGLRenderer, quality: { refl
           o.scale.set(0.84 * (2 - size), 0.92 * size, 0.84 * (2 - size));
           if (size < 0.3) o.scale.set(0.3, 0.02, 0.3);
           o.updateMatrix();
-          p.mesh.setMatrixAt(i, mat.multiplyMatrices(o.matrix, p.m));
-          if (p.tint) p.mesh.setColorAt(i, col.set(SEAT_INKS[s.seat]!));
-        } else p.mesh.setMatrixAt(i, zero);
-        p.mesh.instanceMatrix.needsUpdate = true;
-        if (p.mesh.instanceColor) p.mesh.instanceColor.needsUpdate = true;
+          put(p, i, mat.multiplyMatrices(o.matrix, p.m), s.seat);
+        } else put(p, i, null, s.seat);
       }
     });
     if (tile.kind === 'city') {

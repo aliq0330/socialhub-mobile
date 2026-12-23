@@ -1,6 +1,5 @@
 import type { KitSpec } from '../../kit/useMatchKit';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
 export type EstateSound = 'tap' | 'turn' | 'step' | 'dice' | 'build' | 'landmark' | 'cash' | 'rent' | 'take' | 'card' | 'thunder' | 'plane' | 'party' | 'region' | 'broke' | 'last' | 'good' | 'bad' | 'win' | 'lose';
 
 export const estateKit: KitSpec<EstateSound> = {

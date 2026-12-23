@@ -3,7 +3,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type * as THREE from 'three';
 
-import { translateDynamic, useT } from '@/core/i18n';
+import { formatNumber, translateDynamic, useT } from '@/core/i18n';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
 import { useTryingSlot } from '@/features/rewards';
 import { Button, Icon, Text, type IconName } from '@/shared/components';
@@ -323,7 +323,7 @@ export function EstateView({ session, me, playing, offset, act, pending, onLeave
       <MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={<TimeRing deadline={session.deadline} offset={offset} total={v.seconds} />} />
       <Seats
         me={me} motion={motion}
-        seats={v.players.map((id) => ({ person: session.players.find((p) => p.id === id)!, color: ink(id), line: shown.out.includes(id) ? t('arcade.estate.outShort') : money(Math.max(0, shown.cash[id]!)), active: v.turn === id && !over, out: shown.out.includes(id) }))}
+        seats={v.players.map((id) => ({ person: session.players.find((p) => p.id === id)!, color: ink(id), line: shown.out.includes(id) ? t('arcade.estate.outShort') : count > 4 ? formatNumber(Math.max(0, shown.cash[id]!)) : money(Math.max(0, shown.cash[id]!)), active: v.turn === id && !over, out: shown.out.includes(id) }))}
       />
       <View style={{ paddingTop: 4 }}><StageNotice error={error} connection={connection} watching={!playing && !over} /></View>
       <View style={[styles.stage, { marginBottom: playing && !trying ? 136 + insets.bottom : 0 }]}>
