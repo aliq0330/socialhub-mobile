@@ -6,10 +6,13 @@ import { useCurrentUserId } from '@/features/account/public';
 import { useT } from '@/core/i18n';
 import { GameLookHeader } from '@/core/navigation';
 import { useStyles, type Theme } from '@/core/theme';
-import { Chip, EmptyState, IconButton, LoadingState, Notice, Screen, Sheet, Text } from '@/shared/components';
+import { Chip, EmptyState, IconButton, LoadingState, Notice, Screen, Segmented, Sheet, Text } from '@/shared/components';
 
 import { BoardList, TimesSwitch } from '../../../components/Boards';
 
+import { COURSE_IDS, LEVEL_IDS, type CourseId, type LevelId } from '../engine/rules';
+import { COURSE_LABEL, LEVEL_LABEL } from '../labels';
+import { useRideChoice } from '../store';
 import { LEADERBOARD_PERIODS, formatRaceTime, type SubwayMode, type SubwayPeriod } from '../room';
 import { useSubwayLeaderboard } from '../../../hooks/gameQueries';
 import { personName } from '../../../labels';
@@ -21,7 +24,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /**
- * Subway Game leaderboards: solo and multiplayer, best of the day / week / year / all time. Every time on it was replayed by the
+ * The leaderboards of Rüzgâr Kuryeleri: one per course and level, solo and in races, best of the day / week / year / all time. Every time on it was replayed by the
  * server (subway-verify) from the run's buttons; nothing a phone claims is listed.
  */
 export function SubwayLeaderboardScreen({ initialMode }: { initialMode?: string }) {
@@ -31,7 +34,12 @@ export function SubwayLeaderboardScreen({ initialMode }: { initialMode?: string 
   const [mode, setMode] = useState<SubwayMode>(initialMode === 'race' ? 'race' : 'solo');
   const [period, setPeriod] = useState<SubwayPeriod>('all');
   const [filtering, setFiltering] = useState(false);
-  const query = useSubwayLeaderboard(mode, period);
+  // The course and level played last, until another is picked here.
+  const { choice } = useRideChoice();
+  const [picked, pick] = useState<{ course?: CourseId; level?: LevelId }>({});
+  const course = picked.course ?? choice.course;
+  const level = picked.level ?? choice.level;
+  const query = useSubwayLeaderboard({ mode, period, course, level });
   const PERIOD_LABEL: Record<SubwayPeriod, string> = {
     day: t('games.subway.board.day'),
     week: t('games.subway.board.week'),
@@ -48,6 +56,8 @@ export function SubwayLeaderboardScreen({ initialMode }: { initialMode?: string 
       <GameLookHeader />
       <Stack.Screen options={{ headerRight: () => <IconButton icon="sliders" label={t('games.subway.board.filters')} onPress={() => setFiltering(true)} /> }} />
       <TimesSwitch game="subway" />
+      <View style={styles.chips}>{COURSE_IDS.map((c) => <Chip key={c} label={COURSE_LABEL[c]} selected={c === course} onPress={() => pick((x) => ({ ...x, course: c }))} />)}</View>
+      <Segmented<LevelId> options={LEVEL_IDS.map((value) => ({ value, label: LEVEL_LABEL[value] }))} value={level} onChange={(next) => pick((x) => ({ ...x, level: next }))} accessibilityLabel={t('games.solo.subway.home.level')} />
       {query.isPending ? <LoadingState layout="list" /> : null}
       {query.isError ? <Notice tone="error" message={query.error.message} /> : null}
       {board && board.entries.length === 0 ? <EmptyState icon="podium-outline" title={t('games.subway.board.empty')} /> : null}

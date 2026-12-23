@@ -1,53 +1,61 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { formatNumber, useT } from '@/core/i18n';
+import { useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { Button, Icon, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { countdownCue, formatRaceTime, raceSecond, standings, subwayView } from './room';
+import { usePictureOptions } from '../../kit/PictureSheet';
 import { RIDER_STATUS_LABEL, personName } from '../../labels';
 import { gameErrorText } from '../../services/errors';
 import { gamesService } from '../../services';
-import { RaceStage, type RaceFrame, type RaceStageHandle } from './components/RaceStage';
-import { NO_BUTTONS, SubwayControls, type HeldButtons } from './components/SubwayControls';
+import { BigCount, RideClock, RideCue, RideLives, RideWay, TurboMeter } from './components/RideHud';
+import { RaceStage, type RaceStageHandle, type RaceState } from './components/RaceStage';
+import { NO_BUTTONS, SIDE_PADDING, SubwayControls, type HeldButtons, type TapButton } from './components/SubwayControls';
 import type { GameStatus } from './components/SubwayGame';
 import { useKeyboardControls } from './components/useKeyboardControls';
+import { useRideSound } from './components/useRideSound';
 import { GhostTrack, decodePacket, encodePacket, ghostDelay, ghostInterval } from './engine/ghost';
+import type { RunSetup } from './engine/rules';
+import type { Run } from './engine/sim';
 import type { OtherRider } from './rendering/view';
-import { CUE_LABEL } from './labels';
+import { COURSE_LABEL, LEVEL_LABEL } from './labels';
+import { useRideChoice } from './store';
 import type { GameViewProps } from '../types';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
-  top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: t.spacing.md, flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const, gap: t.spacing.sm },
-  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.overlay, borderWidth: 1, borderColor: t.colors.border },
-  hud: { alignItems: 'center' as const, gap: 2, paddingHorizontal: t.spacing.md, paddingVertical: t.spacing.xs, borderRadius: t.radius.lg, borderTopWidth: 5, borderTopColor: t.colors.primary, backgroundColor: t.colors.overlay },
-  light: { color: t.colors.onAccent },
-  time: { color: t.colors.onAccent, fontSize: 30, lineHeight: 34, ...displayText(t), fontVariant: ['tabular-nums' as const] },
-  board: { position: 'absolute' as const, left: t.spacing.md, maxWidth: 220, padding: t.spacing.sm, gap: 2, borderRadius: t.radius.md, backgroundColor: t.colors.overlay },
+  top: { position: 'absolute' as const, left: 0, right: 0, paddingHorizontal: t.spacing.md, gap: 10 },
+  topRow: { flexDirection: 'row' as const, alignItems: 'flex-start' as const, justifyContent: 'space-between' as const },
+  corner: { width: 108 },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.hud, borderWidth: 1, borderColor: t.colors.hudHair },
+  light: { color: t.colors.onHud },
+  board: { position: 'absolute' as const, left: t.spacing.md, maxWidth: 220, padding: t.spacing.sm, gap: 2, borderRadius: t.radius.md, backgroundColor: t.colors.hud },
   boardRow: { flexDirection: 'row' as const, gap: t.spacing.xs, alignItems: 'center' as const },
-  boardName: { flex: 1, color: t.colors.onAccent },
+  boardName: { flex: 1, color: t.colors.onHud },
   boardMe: { color: t.colors.warning, fontWeight: '800' as const },
   center: { position: 'absolute' as const, left: 0, right: 0, alignItems: 'center' as const },
-  big: { color: t.colors.onAccent, fontSize: 96, lineHeight: 104, ...displayText(t) },
-  bigGo: { color: t.colors.success, fontSize: 72, lineHeight: 80, ...displayText(t), letterSpacing: 2 },
-  pill: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, backgroundColor: t.colors.overlay },
+  pill: { paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, borderRadius: t.radius.pill, backgroundColor: t.colors.hud },
   cueText: { color: t.colors.warning, fontSize: 24, lineHeight: 28, ...displayText(t), letterSpacing: 1 },
-  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, paddingHorizontal: t.spacing.md },
+  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0, gap: 12, paddingHorizontal: SIDE_PADDING },
   scrim: { position: 'absolute' as const, left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center' as const, justifyContent: 'center' as const, padding: t.spacing.lg, backgroundColor: t.colors.overlay },
-  card: { alignSelf: 'stretch' as const, maxWidth: 460, borderRadius: t.radius.lg, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, padding: t.spacing.xl, gap: t.spacing.md },
+  card: { alignSelf: 'stretch' as const, maxWidth: 460, borderRadius: t.radius.xl, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border, padding: t.spacing.xl, gap: t.spacing.md },
   giveUp: { position: 'absolute' as const, right: t.spacing.md },
 });
+
+/** A countdown sound belongs to no moment of a run. */
+const NO_RUN = { time: 0 } as Run;
 
 type Submit = { state: 'idle' } | { state: 'sending' } | { state: 'verified'; timeMs: number } | { state: 'failed'; message: string };
 
 /**
- * A Subway race in a game room, full screen. The server starts it (countdown deadline), keeps every rider's status and decides
+ * A race of Rüzgâr Kuryeleri in a game room, full screen. The server starts it (countdown deadline), keeps every rider's status and decides
  * the places from verified times. This phone rides, shows the others as ghosts, and sends its input tape when it crosses the line.
  */
 export function SubwayRaceView({ snapshot, session, me, playing, offset, act, onLeave }: GameViewProps) {
@@ -58,6 +66,13 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
   useNoSwipeBack();
 
   const view = subwayView(session.view);
+  const { width } = useWindowDimensions();
+  const still = useReducedMotion();
+  const { options } = usePictureOptions('subway');
+  const { choice, read } = useRideChoice();
+  // Course, level and obstacles never change during a race; the snapshots only repeat them.
+  const { course, level, seed } = view.setup ?? { course: null, level: null, seed: 0 };
+  const setup = useMemo<RunSetup | null>(() => (course && level ? { course, level, seed } : null), [course, level, seed]);
   const riders = useMemo(() => session.players.map((p) => p.id), [session.players]);
   const others = useMemo(() => riders.filter((id) => id !== me), [riders, me]);
   const mine = view.runs.find((r) => r.userId === me);
@@ -68,11 +83,11 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
   const [status, setStatus] = useState<GameStatus>('loading');
   const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const [frame, setFrame] = useState<RaceFrame>({ phase: 'riding', started: false, time: 0, kmh: 0, lap: 1, cue: null, attempt: 1 });
+  const [frame, setFrame] = useState<RaceState>({ phase: 'riding', started: false });
   const [submit, setSubmit] = useState<Submit>({ state: 'idle' });
   const [timeUp, setTimeUp] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const tape = useRef<number[][] | null>(null);
+  const tape = useRef<number[] | null>(null);
 
   // The race clock on the server's time base (the same moment on every phone).
   const clockRef = useRef({ startAt: view.startAt, offset });
@@ -114,20 +129,20 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
     });
     const id = setInterval(() => {
       const mineNow = stage.current?.takePoses();
-      if (mineNow && (mineNow.poses.length || mineNow.status !== 'riding')) channel.send(encodePacket(me, mineNow.status, mineNow.poses));
+      if (mineNow && (mineNow.poses.length || mineNow.status !== 'riding')) channel.send(encodePacket(me, mineNow.status, mineNow.poses, choice.rider));
     }, ghostInterval(n));
     return () => {
       clearInterval(id);
       channel.close();
     };
-  }, [me, roomId, others, n, raceClock]);
+  }, [me, roomId, others, n, raceClock, choice.rider]);
 
   // The tape goes to the verifier; a network failure is retried a few times, a refusal is shown.
   const send = useCallback(async () => {
-    if (!tape.current || !roomId) return;
+    if (!tape.current || !roomId || !setup) return;
     setSubmit({ state: 'sending' });
     for (let i = 0; i < 3; i++) {
-      const r = await gamesService.submitSubway({ mode: 'race', roomId, tape: tape.current });
+      const r = await gamesService.submitSubway({ mode: 'race', roomId, tape: tape.current, setup });
       if (r.ok) {
         setSubmit({ state: 'verified', timeMs: r.value.timeMs });
         return;
@@ -139,10 +154,10 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
       await new Promise((done) => setTimeout(done, 800 * (i + 1)));
     }
     setSubmit({ state: 'failed', message: gameErrorText('server_error') });
-  }, [roomId]);
+  }, [roomId, setup]);
 
   const onFinish = useCallback(
-    (finished: number[][]) => {
+    (finished: number[]) => {
       tape.current = finished;
       void send();
     },
@@ -152,20 +167,27 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
   // The race clock may not pass the cut (3 minutes, or one minute after the first finisher).
   const out = timeUp || frame.phase === 'out' || mine?.status === 'dnf';
   useEffect(() => {
-    if (frame.started && frame.phase !== 'finished' && !timeUp && frame.time * 1000 > view.cutMs) {
+    if (!frame.started || frame.phase === 'finished' || timeUp) return;
+    const id = setInterval(() => {
+      if ((stage.current?.time() ?? 0) * 1000 <= view.cutMs) return;
       stage.current?.stop();
       setTimeUp(true);
-    }
+    }, 250);
+    return () => clearInterval(id);
   }, [frame, view.cutMs, timeUp]);
 
   useEffect(() => {
     Object.assign(held.current, NO_BUTTONS);
   }, [frame.phase]);
 
-  const riding = playing && frame.started && frame.phase === 'riding' && !out && mine?.status === 'racing';
-  const jump = useCallback(() => stage.current?.jump(), []);
-  const flip = useCallback(() => stage.current?.flip(), []);
-  useKeyboardControls(held, jump, flip, riding);
+  const riding = playing && frame.started && (frame.phase === 'riding' || frame.phase === 'down') && !out && mine?.status === 'racing';
+  const tap = useCallback((button: TapButton) => stage.current?.tap(button), []);
+  useKeyboardControls(held, tap, riding);
+  const sound = useRideSound(setup?.course ?? 'canyon', options, status !== 'error');
+  const count = cue === 'go' ? 0 : cue === null || cue === 'ready' ? null : Number(cue);
+  useEffect(() => {
+    if (count !== null) sound.tell(count > 0 ? 'count' : 'go', NO_RUN);
+  }, [count, sound]);
 
   const giveUp = () =>
     confirmAction({
@@ -186,12 +208,17 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
 
   return (
     <GestureHandlerRootView style={styles.root}>
-      <RaceStage
+      {setup && read ? (<RaceStage
         ref={stage}
+        setup={setup}
+        rider={choice.rider}
+        hints={options.hints}
         held={held}
         raceClock={raceClock}
         others={othersNow}
-        onFrame={setFrame}
+        onState={setFrame}
+        onFrame={sound.frame}
+        onSound={sound.tell}
         onStatus={(s, e) => {
           setStatus(s);
           setError(e ?? null);
@@ -199,23 +226,22 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
         onFinish={onFinish}
         onOut={() => undefined}
         attempt={attempt}
-      />
+      />) : null}
 
       <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
-        <Pressable style={styles.round} onPress={() => onLeave?.()} accessibilityRole="button" accessibilityLabel={t('games.subway.race.leave')}>
-          <Icon name="close" size={22} color={colors.onAccent} />
-        </Pressable>
-        <View style={styles.hud} pointerEvents="none">
-          <Text variant="caption" style={styles.light}>{t('games.solo.subway.hud.lap', { lap: frame.lap })}</Text>
-          <Text style={styles.time}>{seconds(frame.time * 1000)}</Text>
-          <Text variant="caption" style={styles.light}>
-            {frame.attempt > 1 ? t('games.subway.race.attempt', { count: frame.attempt }) : t('games.solo.subway.hud.speed', { speed: formatNumber(frame.kmh) })}
-          </Text>
+        <View style={styles.topRow} pointerEvents="box-none">
+          <View style={styles.corner}>
+            <Pressable style={styles.round} onPress={() => onLeave?.()} accessibilityRole="button" accessibilityLabel={t('games.subway.race.leave')}>
+              <Icon name="close" size={22} color={colors.onHud} />
+            </Pressable>
+          </View>
+          <RideClock />
+          <View style={[styles.corner, { alignItems: 'flex-end' }]}><RideLives /></View>
         </View>
-        <View style={{ width: 44 }} />
+        <RideWay />
       </View>
 
-      <View style={[styles.board, { top: insets.top + 64 }]} pointerEvents="none">
+      <View style={[styles.board, { top: insets.top + 92 }]} pointerEvents="none">
         {standings(view.runs).map((r) => {
           const name = r.userId === me ? t('games.subway.race.you') : personName(byId.get(r.userId));
           const right = r.status === 'finished' && r.timeMs !== null ? seconds(r.timeMs) : RIDER_STATUS_LABEL[r.status];
@@ -230,48 +256,43 @@ export function SubwayRaceView({ snapshot, session, me, playing, offset, act, on
       </View>
 
       {status === 'ready' && cue ? (
-        <View style={[styles.center, { top: insets.top + 140 }]} pointerEvents="none">
+        <View style={[styles.center, { top: insets.top + 170 }]} pointerEvents="none">
           {cue === 'ready' ? (
-            <View style={styles.pill}><Text style={styles.cueText}>{t('games.subway.race.ready')}</Text></View>
-          ) : cue === 'go' ? (
-            <Text style={styles.bigGo}>{t('games.subway.race.go')}</Text>
-          ) : (
-            <Text style={styles.big}>{cue}</Text>
-          )}
+            <View style={styles.pill}>
+              <Text style={styles.cueText}>{t('games.subway.race.ready')}</Text>
+              {setup ? <Text variant="caption" style={[styles.light, { textAlign: 'center' }]}>{`${COURSE_LABEL[setup.course]} · ${LEVEL_LABEL[setup.level]}`}</Text> : null}
+            </View>
+          ) : <BigCount count={count} still={still} />}
         </View>
       ) : null}
 
-      {riding && frame.cue ? (
-        <View style={[styles.center, { top: insets.top + 150 }]} pointerEvents="none">
-          <View style={styles.pill}><Text style={styles.cueText}>{CUE_LABEL[frame.cue]}</Text></View>
-        </View>
-      ) : null}
+      {riding ? <View style={[styles.center, { top: insets.top + 128 }]} pointerEvents="none"><RideCue /></View> : null}
 
       {frame.phase === 'down' && !out ? (
-        <View style={[styles.center, { top: insets.top + 150 }]} pointerEvents="none">
+        <View style={[styles.center, { top: insets.top + 180 }]} pointerEvents="none">
           <View style={styles.pill}><Text style={styles.cueText}>{t('games.subway.race.down')}</Text></View>
         </View>
       ) : null}
 
       {riding ? (
         <>
-          <View style={[styles.giveUp, { top: insets.top + 64 }]}>
+          <View style={[styles.giveUp, { top: insets.top + 92 }]}>
             <Button label={t('games.subway.race.giveUp')} variant="ghost" compact onPress={giveUp} />
           </View>
           <View style={[styles.bottom, { paddingBottom: insets.bottom + 12 }]} pointerEvents="box-none">
-            <SubwayControls held={held} onJump={jump} onFlip={flip} />
+            <View style={{ alignItems: 'flex-end' }}><TurboMeter width={Math.min(200, width * 0.42)} /></View>
+            <SubwayControls held={held} onTap={tap} />
           </View>
         </>
       ) : null}
 
-      {status === 'loading' ? (
+      {status === 'loading' && setup ? (
         <View style={styles.scrim}>
-          <Icon name="train-outline" size={40} color={colors.onAccent} />
           <Text variant="bodyStrong" style={styles.light}>{t('games.solo.subway.loading')}</Text>
         </View>
       ) : null}
 
-      {status === 'error' ? (
+      {status === 'error' || !setup ? (
         <View style={styles.scrim}>
           <View style={styles.card}>
             <Text variant="subheading">{t('games.solo.subway.errorTitle')}</Text>

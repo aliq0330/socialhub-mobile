@@ -12,10 +12,11 @@ const src = (f: string) => readFileSync(join(ROOT, 'src', f), 'utf8');
 const LIST = src('core/packs/files.ts');
 /** Group of packs -> its folder in assets/ and the names the app asks for. */
 const names = (file: string, re: RegExp) => new Set([...src(file).matchAll(re)].map((m) => m[1]!));
-const GROUPS: ReadonlyArray<{ pack: RegExp; root: string; asked: Set<string> }> = [
+const GROUPS: ReadonlyArray<{ pack: RegExp; root: string; asked: Set<string>; least?: number }> = [
   { pack: /^venues?-/, root: 'venues', asked: names('features/world/rendering/three/venue/assets.ts', /'([^'/]+\/[^'/]+\.(?:glb|jpg))'/g) },
   { pack: /^clothes-/, root: 'avatars', asked: names('features/avatar/creator3d/runtime/avatarAssets.ts', /[: ]'(clothes\/[^']+)'/g) },
   { pack: /^racing-/, root: 'racing', asked: names('features/games/games/racing/rendering/assetFiles.ts', /'((?:cars|world)\/[^']+)'/g) },
+  { pack: /^headball/, root: 'games/headball', asked: new Set(['body.glb', ...[...src('features/games/games/headball/skins.ts').split('export const HAIR')[1]!.split('};')[0]!.matchAll(/(\w+): '#/g)].map((m) => `heads/${m[1]!}.glb`)]), least: 11 },
   { pack: /^nightfall/, root: 'nightfall', asked: names('features/games/games/nightfall/render/assetFiles.ts', /'((?:models|textures|maps)\/[^']+)'/g) },
 ];
 const bytes = (f: string) => {
@@ -44,7 +45,7 @@ describe('packs of bundled files (npm install makes them: tools/packs.mjs)', () 
           assert.equal(e.width > 0 && e.height > 0, !name.endsWith('.glb'), name);
         }
       }
-      assert.ok(g.asked.size > 50, `${g.asked.size} names`);
+      assert.ok(g.asked.size > (g.least ?? 50), `${g.asked.size} names`);
       assert.deepEqual([...where.keys()].sort(), [...g.asked].sort());
     });
   }

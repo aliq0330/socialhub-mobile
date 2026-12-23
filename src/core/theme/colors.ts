@@ -172,7 +172,7 @@ const GAME_CARDS: Readonly<Record<string, CardTone>> = {
   hockey: { top: '#35BFFA', bottom: '#0B64A2', edge: '#064372' },
   headball: { top: '#FF5A5A', bottom: '#AB172A', edge: '#780B1A' },
   racing: { top: '#FF5564', bottom: '#9D1129', edge: '#6D0819' },
-  subway: { top: '#FFBE2E', bottom: '#9C5F00', edge: '#6E4200' },
+  subway: { top: '#2FD9E6', bottom: '#2A3BB8', edge: '#1A2478' },
   nightfall: { top: '#4C6AA6', bottom: '#16233F', edge: '#0B1428' },
   enkaz: { top: '#F2682A', bottom: '#4A1A12', edge: '#220A08' },
   starship: { top: '#3E7BFF', bottom: '#1B1F6E', edge: '#10124A' },

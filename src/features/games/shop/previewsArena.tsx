@@ -158,7 +158,7 @@ const livery: Draw = (v) => {
   return car('#C8303A', null, art);
 };
 
-// ---- Subway ---------------------------------------------------------------------------------------------------------------------
+// ---- Rüzgâr Kuryeleri ---------------------------------------------------------------------------------------------------------------------
 const track = <><Rect width={120} height={90} fill="#141A2E" /><Path d="M44 0H76L118 90H2Z" fill="#232B45" />{range(6).map((i) => <Path key={i} d={`M${44 - i * i * 1.24} ${i * i * 2.7}H${76 + i * i * 1.24}`} stroke="#3A4568" strokeWidth={1 + i * 0.6} />)}<Path d="M54 0L36 90M66 0L84 90" stroke="#8FA0C8" strokeWidth={1.8} />{[6, 114].map((x) => <Path key={x} d={`M${x} 0V90`} stroke="#FFD23F" strokeWidth={1.4} opacity={0.5} strokeDasharray="8 10" />)}</>;
 const rider = (s: subway.Suit, jet: { trail: readonly [number, number, number]; lamp: number }) => {
   const t = lin(jet.trail);

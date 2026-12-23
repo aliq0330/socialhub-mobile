@@ -41,7 +41,11 @@ async function loadFile(module: number): Promise<{ scene: THREE.Object3D; animat
   await asset.downloadAsync();
   const res = await fetch(asset.localUri ?? asset.uri);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const bytes = await res.arrayBuffer();
+  return parseModel(await res.arrayBuffer());
+}
+
+/** A model whose bytes are here already (out of a pack, `src/core/packs`). */
+export function parseModel(bytes: ArrayBuffer): Promise<{ scene: THREE.Object3D; animations: THREE.AnimationClip[] }> {
   const nav = (globalThis as { navigator?: { userAgent?: string } }).navigator;
   if (nav && typeof nav.userAgent !== 'string') nav.userAgent = 'ReactNative'; // i18n-ignore: user-agent string GLTFLoader reads, never shown
   return new Promise<{ scene: THREE.Object3D; animations: THREE.AnimationClip[] }>((resolve, reject) => new GLTFLoader().parse(bytes, '', resolve, reject));

@@ -20,6 +20,7 @@ import { DEFAULT_VEHICLE_ID } from '../../games/racing/engine/vehicles';
 import { buildCarStand } from '../../games/racing/rendering/stand';
 import { gameRegistry } from '../../games/registry';
 import { RaceStage } from '../../games/subway/components/RaceStage';
+import { useRideChoice } from '../../games/subway/store';
 import { Stage3D } from '../../kit/stage/Stage3D';
 import { pickBots } from '../../solo/bots';
 import { useLocalMatch, type LocalSetup } from '../../solo/useLocalMatch';
@@ -158,20 +159,21 @@ function Crosshair() {
   );
 }
 
-/** Subway: the rider sets off by itself through the tunnels, in the suit and with the jet that are tried on. */
+/** Rüzgâr Kuryeleri: the courier of my last ride sets off in the suit and with the light that are tried on. */
+const TRY_SETUP = { course: 'canyon', level: 'easy', seed: 11 } as const;
 function Ride() {
-  const { suit = '', jet = '' } = useWorn('subway');
-  const held = useRef({ left: false, right: false, boost: true, brake: false });
+  const { choice } = useRideChoice();
+  const held = useRef({ left: false, right: false });
   const begun = useRef<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const again = useCallback(() => { begun.current = null; setAttempt((n) => n + 1); }, []);
   const none = useCallback(() => [], []);
   return (
     <RaceStage
-      key={`${suit}|${jet}|${attempt}`} attempt={0} held={held} others={none}
+      key={attempt} attempt={0} setup={TRY_SETUP} rider={choice.rider} held={held} others={none} hints={false} auto
       raceClock={() => (begun.current === null ? null : (Date.now() - begun.current) / 1000)}
-      onStatus={(s) => { if (s === 'ready') begun.current = Date.now() + 400; }}
-      onFrame={() => {}} onFinish={again} onOut={again}
+      onStatus={(s) => { if (s === 'ready') begun.current ??= Date.now() + 400; }}
+      onState={() => {}} onFinish={again} onOut={again}
     />
   );
 }

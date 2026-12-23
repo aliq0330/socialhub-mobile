@@ -2,6 +2,7 @@
 
 | File | What | Source | Licence |
 | --- | --- | --- | --- |
+| `../art/subway/*.webp`, `../art/covers/subway.webp`, `../art/store/subway_*.webp` | Pictures of Rüzgâr Kuryeleri | Photographed from the game's own scenes by `tools/subway/pictures/` | the project's own |
 | `audio/*.m4a` | Music and sound effects | Composed and synthesised in this repository (`tools/games/synth.py`, `music.py`, `effects.py`); no samples | the project's own |
 | `textures/walnut*.jpg` | Walnut veneer (colour, normal) | Poly Haven `walnut_veneer`, https://polyhaven.com/a/walnut_veneer | CC0 1.0 |
 | `textures/darkwood*.jpg` | Dark wood (colour, normal) | Poly Haven `dark_wood`, https://polyhaven.com/a/dark_wood | CC0 1.0 |

@@ -9,7 +9,7 @@ Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
 | Trivia | `Righteous_400Regular.ttf` | `OFL-righteous.txt` | @expo-google-fonts/righteous 0.4.1 |
 | Memory | `ReemKufi_700Bold.ttf` | `OFL-reem-kufi.txt` | @expo-google-fonts/reem-kufi 0.4.2 |
 | Word chain | `PatrickHand_400Regular.ttf` | `OFL-patrick-hand.txt` | @expo-google-fonts/patrick-hand 0.4.1 |
-| Subway | `Overpass_800ExtraBold.ttf` | `OFL-overpass.txt` | @expo-google-fonts/overpass 0.4.2 |
+| Rüzgâr Kuryeleri | `Exo2_900Black_Italic.ttf` | `OFL-exo.txt` | @expo-google-fonts/exo-2 0.4.2 |
 | Racing | `BarlowCondensed_800ExtraBold_Italic.ttf` | `OFL-barlow-condensed.txt` | @expo-google-fonts/barlow-condensed 0.4.1 |
 | Okey | `YesevaOne_400Regular.ttf` | `OFL-yeseva-one.txt` | @expo-google-fonts/yeseva-one 0.4.1 |
 | Battleship | `RussoOne_400Regular.ttf` | `OFL-russo-one.txt` | @expo-google-fonts/russo-one 0.4.1 |

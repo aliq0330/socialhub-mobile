@@ -78,6 +78,11 @@ export const HOMES_PICTURES: readonly PackRef[] = [
   require('../../../assets/packs/homes-pictures.bin'),
 ];
 
+/** assets/games/headball: the body and the heads (the ball is an ordinary file) */
+export const HEADBALL_PACKS: readonly PackRef[] = [
+  require('../../../assets/packs/headball.bin'),
+];
+
 /** assets/nightfall: models, surfaces and maps (sounds and the pictures of the menu are ordinary files) */
 export const NIGHTFALL_PACKS: readonly PackRef[] = [
   require('../../../assets/packs/nightfall.bin'),

@@ -9,13 +9,13 @@ import { withAlpha } from './glass.ts';
  * Pure data (`node --test` checks that every text colour is readable on its surfaces). Each game keeps its look in its own folder
  * (`games/<id>/look.ts`, `okey/look.ts`). Rules and the list: docs/GAME-LOOKS.md.
  */
-export type LookArtId = 'curtain' | 'tiles' | 'chalkboard' | 'metro' | 'checkers' | 'felt' | 'scope' | 'fleet' | 'cross' | 'notebook' | 'knight' | 'points' | 'pile' | 'spade' | 'village' | 'easel' | 'balls' | 'links' | 'hoop' | 'rink' | 'pitch' | 'blindfold' | 'lane' | 'storm' | 'megaphone' | 'starship' | 'skyline' | 'crown' | 'steamer' | 'mask' | 'tulip' | 'discs' | 'hollows' | 'dominoes';
+export type LookArtId = 'curtain' | 'tiles' | 'chalkboard' | 'wind' | 'checkers' | 'felt' | 'scope' | 'fleet' | 'cross' | 'notebook' | 'knight' | 'points' | 'pile' | 'spade' | 'village' | 'easel' | 'balls' | 'links' | 'hoop' | 'rink' | 'pitch' | 'blindfold' | 'lane' | 'storm' | 'megaphone' | 'starship' | 'skyline' | 'crown' | 'steamer' | 'mask' | 'tulip' | 'discs' | 'hollows' | 'dominoes';
 
 export type LookFont =
   | 'Righteous_400Regular'
   | 'ReemKufi_700Bold'
   | 'PatrickHand_400Regular'
-  | 'Overpass_800ExtraBold'
+  | 'Exo2_900Black_Italic'
   | 'BarlowCondensed_800ExtraBold_Italic'
   | 'YesevaOne_400Regular'
   | 'SairaStencilOne_400Regular'

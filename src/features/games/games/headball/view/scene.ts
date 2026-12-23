@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 
+import { HEADBALL_PACKS, packedBytes } from '@/core/packs';
+
 import type { Frame } from '../../../kit/arena/useArena';
 import type { Input } from '../../../kit/arena/types';
-import { loadModel, loadPicture, meshGeometry } from '../../../kit/stage/assets';
+import { loadModel, loadPicture, meshGeometry, parseModel } from '../../../kit/stage/assets';
 import { createConfetti } from '../../../kit/stage/confetti';
 import { drawn, skyPicture } from '../../../kit/stage/pictures';
 import { createCrowd } from '../../../kit/stage/crowd';
@@ -13,28 +15,16 @@ import { BALL, BAR, HALF, MOUTH, barOf, headSize, type HeadState } from '../engi
 
 import { buildFigure, type Outfit } from './figure';
 
-import { DAYS, SHIRT } from '../skins';
+import { DAYS, HAIR, SHIRT } from '../skins';
 
 /* eslint-disable @typescript-eslint/no-require-imports */
 const BALL_MODEL = require('../../../../../../assets/games/headball/ball.glb') as number;
 const BALL_SKIN = require('../../../../../../assets/games/headball/ball.jpg') as number;
 const TURF = require('../../../../../../assets/games/textures/turf.jpg') as number;
 
-const BODY_MODEL = require('../../../../../../assets/games/headball/body.glb') as number;
-/** One file per head: a match loads the two it needs. */
-const HEAD_MODELS: Readonly<Record<string, number>> = {
-  short: require('../../../../../../assets/games/headball/heads/short.glb') as number,
-  mohawk: require('../../../../../../assets/games/headball/heads/mohawk.glb') as number,
-  curly: require('../../../../../../assets/games/headball/heads/curly.glb') as number,
-  beard: require('../../../../../../assets/games/headball/heads/beard.glb') as number,
-  cap: require('../../../../../../assets/games/headball/heads/cap.glb') as number,
-  ponytail: require('../../../../../../assets/games/headball/heads/ponytail.glb') as number,
-  party: require('../../../../../../assets/games/headball/heads/party.glb') as number,
-  bunny: require('../../../../../../assets/games/headball/heads/bunny.glb') as number,
-  viking: require('../../../../../../assets/games/headball/heads/viking.glb') as number,
-  robot: require('../../../../../../assets/games/headball/heads/robot.glb') as number,
-  crown: require('../../../../../../assets/games/headball/heads/crown.glb') as number,
-};
+/** The players travel in one pack (tools/packs.mjs); a match reads the body and the two heads it needs. */
+const player = async (name: string): Promise<THREE.Object3D> => (await parseModel(await packedBytes(HEADBALL_PACKS, name))).scene;
+const headOf = (id: string) => player(`heads/${HAIR[id] ? id : 'short'}.glb`);
 
 /** The stands are a little greyer and darker than the pitch: the two players and the ball stand out. */
 const DUSK = new THREE.Color('#4A5A78');
@@ -54,7 +44,7 @@ export async function buildHeadball(renderer: THREE.WebGLRenderer, quality: { re
   const heaven = skyPicture(day.top, day.low);
   scene.background = heaven;
   scene.fog = new THREE.Fog(new THREE.Color(day.fog), 26, 60);
-  const [body, headA, headB, model, skin, turf] = await Promise.all([loadModel(BODY_MODEL), ...style.outfits.map((x) => loadModel(HEAD_MODELS[x.head] ?? HEAD_MODELS.short!)) as [Promise<THREE.Object3D>, Promise<THREE.Object3D>], loadModel(BALL_MODEL), loadPicture(BALL_SKIN), loadPicture(TURF, { repeat: 7 })]);
+  const [body, headA, headB, model, skin, turf] = await Promise.all([player('body.glb'), headOf(style.outfits[0].head), headOf(style.outfits[1].head), loadModel(BALL_MODEL), loadPicture(BALL_SKIN), loadPicture(TURF, { repeat: 7 })]);
   const o = new THREE.Object3D();
   const c = new THREE.Color();
   const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, to: THREE.Object3D = scene): THREE.Mesh => { const mesh = new THREE.Mesh(g, m); mesh.position.set(x, y, z); to.add(mesh); return mesh; };

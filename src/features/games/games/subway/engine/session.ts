@@ -1,180 +1,150 @@
-import { cuts, gaps, jaws } from './course.ts';
-import { Run, dt, type Control, type FailReason } from './sim.ts';
-import { PRACTICE_POINTS, checkpointTick, encodeAttempt } from './race.ts';
-import { pilot } from './tape.ts';
-
-export { PRACTICE_POINTS };
+import { layoutOf } from './layout.ts';
+import { Ride, Rival, type Tape } from './race.ts';
+import { MAX_SEED, type RunSetup } from './rules.ts';
+import type { Control, FallReason, Run } from './sim.ts';
 
 /*
- * The game flow of the "Subway Game" (MIT, (c) 2026 avenoxai, see docs/SUBWAY-GAME.md): menu, run, replay of the winning line,
- * practice from a checkpoint, result. Ported from the original `play.js` without the browser parts (keys, audio, DOM) so it is
- * deterministic and unit-tested; the screen only feeds it buttons and a clock.
+ * The flow of a run alone: the camera flies in, 3-2-1, the ride against the rival courier, the result. Without keys, sound or a screen, so it is
+ * tested in node; the screen only feeds it buttons and a clock.
  */
 
-/** The approach to the knot: start there, upside down on the rail. */
-export const KNOT_START = 29.75;
-/** The recorded winning run is 38.78 s long; the demo / replay show it to here. */
-export const DEMO_END = 38.779;
-/** The replay ends (and returns to the menu) at this time. */
-export const REPLAY_END = 40;
-/** The replay soundtrack is 4800 ticks long; the simulation never runs further than this while replaying. */
-export const REPLAY_TICKS = 4800;
-/** After a crash / a finish the result shows this long after the event. */
-export const DEAD_DELAY = 0.33;
-export const FINISH_DELAY = 0.93;
-/** A frame longer than this is cut (the app was in the background): the game never runs a huge catch-up. */
-export const MAX_FRAME = 0.12;
-/** Taking over from the replay is possible until this time (after it the line is already over). */
-export const TAKEOVER_END = 38.9;
+/** Seconds the camera flies in before the start; the last three are counted. */
+export const INTRO = 4.2;
+/** Seconds between the end of a run and its result. */
+export const LOST_DELAY = 1.1;
+export const FINISH_DELAY = 2.6;
 
-export type SessionMode = 'home' | 'play' | 'replay' | 'result';
-export type ResetType = 'start' | 'retry' | 'restart' | 'back' | 'knot' | 'replay' | 'home';
+export type SessionMode = 'home' | 'intro' | 'play' | 'result';
+export type CueId = 'left' | 'right' | 'around' | 'jump' | 'lean' | 'leanLeft' | 'leanRight' | 'turbo';
 
-export type CueId = 'right' | 'left' | 'gap' | 'jump' | 'sideOrFlip' | 'holdUnder' | 'flipUp' | 'holdAbove' | 'flip' | 'hold' | 'release';
-
-/** What the HUD should tell the rider right now (a translated hint is picked by id), or `null`. */
+/** What the rider should be told right now (a translated hint is picked by id), or `null`. */
 export function cueFor(g: Run): CueId | null {
-  let cue: CueId | null = null;
-  if (g.lap === 1) {
-    const gate = jaws.find(([s]) => s >= g.s && s - g.s < 46);
-    if (gate) cue = gate[1] > 0 ? 'right' : 'left';
-    const edge = gaps.find(([a]) => a - g.s < 32 && g.s <= a);
-    if (edge && g.h === 0) cue = edge[0] - g.s < 12 ? 'jump' : 'gap';
-  } else {
-    const blade = cuts.find(([s]) => s >= g.s && s - g.s < 43);
-    if (blade) cue = blade[1] === 0 ? (g.flip ? 'holdUnder' : 'sideOrFlip') : g.flip ? 'flipUp' : 'holdAbove';
-    if (g.mode === 'rail' && g.s > 468 && g.s < 523) cue = g.flip ? (g.s > 500 ? 'release' : 'hold') : 'flip';
+  if (g.mode !== 'road' && g.mode !== 'rail') return null;
+  const look = g.speed * 1.15;
+  for (const o of g.layout.obstacles) {
+    if ((o.kind === 'gap' ? o.s : o.s + 1) < g.s) continue;
+    const far = o.s - g.s;
+    if (far > look) break;
+    if (o.kind === 'blade') { if (g.mode === 'rail') return o.at === 0 ? 'lean' : o.at > 0 ? 'leanLeft' : 'leanRight'; continue; }
+    if (g.mode === 'rail') break;
+    if (o.kind === 'wall') return o.side > 0 ? 'right' : 'left';
+    if (o.kind === 'pillar') return 'around';
+    return far < g.speed * 0.62 && g.h === 0 ? 'jump' : null;
   }
-  return cue;
+  return g.energy >= 100 && g.push === 0 && g.mode === 'road' ? 'turbo' : null;
 }
 
 export interface RunResult {
-  practice: boolean;
-  /** Seconds at the crash or at the finish. */
+  setup: RunSetup;
+  finished: boolean;
+  /** Seconds at the finish, or at the last fall. */
   time: number;
+  /** The finish was crossed before the rival. */
   won: boolean;
-  /** Why the run ended early; `undefined` when the line was finished. */
-  reason: FailReason | undefined;
-  /** Metres ahead of (positive) or behind the ghost at the finish. */
-  margin: number;
+  /** Seconds ahead of (positive) or behind the rival, when both are known. */
+  margin: number | null;
+  falls: number;
+  sparks: number;
+  allSparks: number;
+  /** Share of the course ridden, 0..1. */
+  way: number;
+  reason: FallReason | undefined;
+  /** 0..3: finished, before the rival, without a fall. */
+  stars: number;
 }
 
-/** Km/h shown on the HUD. */
+/** A star for finishing, one for beating the rival, one for a run without a fall. */
+export const starsOf = (r: { finished: boolean; won: boolean; falls: number }): number => (r.finished ? 1 + (r.won ? 1 : 0) + (r.falls === 0 ? 1 : 0) : 0);
+
+/** Km/h shown on the screen. */
 export const kmh = (speed: number): number => Math.round(speed * 3.6);
 
+/** A seed of one's own for the next run. */
+export const freshSeed = (random: () => number = Math.random): number => 1 + Math.floor(random() * (MAX_SEED - 1));
+
 export class Session {
-  run: Run = new Run();
   mode: SessionMode = 'home';
-  /** True after "previous sector" / "start at the knot": the run began past the start and does not count as a full run. */
-  training = false;
-  private startAt = 0;
-  private acc = 0;
-  private inputTape: Control[] = [];
-  private queuedJump = false;
-  private queuedFlip = false;
-  private replayClock = 0;
+  setup: RunSetup;
+  ride: Ride;
+  rival: Rival;
+  /** Seconds since the camera began to fly in. */
+  intro = 0;
+  private after = 0;
 
-  /** A one-off press (jump, flip) must act even if the finger left before the next step. */
-  press(button: 'jump' | 'flip'): void {
+  constructor(setup: RunSetup) {
+    this.setup = setup;
+    this.ride = new Ride(setup);
+    this.rival = new Rival(setup);
+  }
+  get run(): Run {
+    return this.ride.run;
+  }
+
+  /** A new run: other obstacles unless the same seed is given. */
+  start(setup: RunSetup): void {
+    this.setup = setup;
+    this.ride = new Ride(setup);
+    this.rival = new Rival(setup);
+    this.intro = 0;
+    this.after = 0;
+    this.mode = 'intro';
+  }
+  home(): void {
+    this.start(this.setup);
+    this.mode = 'home';
+  }
+
+  press(button: 'jump' | 'flip' | 'turbo'): void {
+    if (this.mode === 'play') this.ride.press(button);
+  }
+
+  /** 3, 2, 1 before the start, 0 for "go" in the first second of the ride, else `null`. */
+  countdown(): number | null {
+    if (this.mode === 'intro') {
+      const left = Math.ceil(INTRO - this.intro);
+      return left <= 3 ? Math.max(1, left) : null;
+    }
+    return this.mode === 'play' && this.run.time < 0.9 ? 0 : null;
+  }
+
+  advance(elapsed: number, held: Control): void {
+    if (this.mode === 'intro') {
+      this.intro += Math.min(0.12, Math.max(0, elapsed));
+      if (this.intro >= INTRO) this.mode = 'play';
+      return;
+    }
     if (this.mode !== 'play') return;
-    if (button === 'jump') this.queuedJump = true;
-    else this.queuedFlip = true;
-  }
-
-  /** `retry` replays from where this run started (full run or practice point). */
-  reset(requested: ResetType): void {
-    const type: ResetType = requested === 'retry' ? (this.startAt ? 'restart' : 'start') : requested;
-    let ticks = 0;
-    const prior = this.inputTape;
-    if (type === 'back') {
-      ticks = checkpointTick(this.run);
-    } else if (type === 'knot') ticks = Math.round(KNOT_START / dt);
-    else if (type === 'restart') ticks = this.startAt;
-    this.queuedJump = this.queuedFlip = false;
-    this.mode = type === 'replay' || type === 'home' ? type : 'play';
-    this.run = new Run();
-    this.acc = 0;
-    this.replayClock = 0;
-    this.training = ticks > 0;
-    this.startAt = ticks;
-    this.inputTape = [];
-    while (this.run.tick < ticks) {
-      const input = type === 'knot' ? pilot(this.run.time) : (prior[this.run.tick] ?? pilot(this.run.time));
-      this.inputTape.push(input);
-      this.run.step(input);
-    }
-    if (this.mode === 'home') this.run = demoRun();
-  }
-
-  /**
-   * Advance by `elapsed` seconds of wall time with the buttons held now. Returns the index of the first event that is new in this call,
-   * so the caller can play sounds / effects for `run.events.slice(index)`.
-   * `musicClock` (replay only) is the soundtrack position in seconds; the replay then follows it so picture and music stay together.
-   */
-  advance(elapsed: number, held: Control, musicClock?: number): number {
-    const before = this.run.events.length;
-    const frame = Math.min(MAX_FRAME, Math.max(0, elapsed));
-    if (this.mode === 'replay') {
-      this.replayClock += frame;
-      const target = Math.min(REPLAY_TICKS, Math.round((musicClock ?? this.replayClock) / dt));
-      while (this.run.tick < target) this.run.step(pilot(this.run.time));
-      if (this.run.time >= REPLAY_END) this.reset('home');
-    } else if (this.mode === 'play') {
-      this.acc += frame;
-      while (this.acc >= dt) {
-        const u: Control = { ...held };
-        if (this.queuedJump) u.jump = true;
-        if (this.queuedFlip) u.flip = true;
-        this.queuedJump = this.queuedFlip = false;
-        this.inputTape.push(u);
-        this.run.step(u);
-        this.acc -= dt;
-      }
-      const g = this.run;
-      if ((g.dead !== undefined && g.time - g.dead > DEAD_DELAY) || (g.finish !== undefined && g.time - g.finish > FINISH_DELAY)) this.mode = 'result';
-    }
-    return before;
-  }
-
-  /** From the replay: take the buttons from the winning line at this very moment (the original's "T"). */
-  takeOver(): boolean {
-    if (this.mode !== 'replay' || this.run.time >= TAKEOVER_END) return false;
-    const upTo = this.run.tick;
-    this.inputTape = Array.from({ length: upTo }, (_, i) => pilot(i * dt));
-    this.startAt = upTo;
-    this.reset('restart');
-    return true;
-  }
-
-  /**
-   * The input tape of a full run that crossed the finish (the server replays it for the leaderboard), or null: practice runs,
-   * crashes and replays have none. Only the steps up to the finish are sent.
-   */
-  fullRunTape(): number[][] | null {
+    this.ride.advance(elapsed, held);
     const g = this.run;
-    if (this.training || this.startAt !== 0 || g.finish === undefined || g.reason) return null;
-    const upTo = Math.round(g.finish / dt);
-    if (this.inputTape.length < upTo) return null;
-    return [encodeAttempt(this.inputTape.slice(0, upTo))];
+    this.rival.to(g.tick);
+    const ended = g.finish ?? g.over;
+    if (ended === undefined) return;
+    this.after = g.time - ended;
+    // The sim stands still after the last fall; its clock goes on.
+    if (this.after > (g.finish !== undefined ? FINISH_DELAY : LOST_DELAY)) this.mode = 'result';
   }
 
-  /** The numbers the result card shows (valid while `mode` is `result`). */
+  /** The tape of the finished run (the server rides it again for the leaderboard), or null. */
+  tape(): Tape | null {
+    return this.ride.tape();
+  }
+
   result(): RunResult {
     const g = this.run;
-    return { practice: this.training, time: g.dead ?? g.finish ?? g.time, won: g.won, reason: g.reason, margin: g.margin };
+    const finished = g.finish !== undefined;
+    const r = this.rival.run;
+    // Without a finish of its own yet, the rival's time is worked out by riding on.
+    let margin: number | null = null;
+    if (finished) {
+      const other = new Rival(this.setup);
+      while (other.run.finish === undefined && other.run.tick < 40000) other.to(other.run.tick + 240);
+      margin = (other.run.finish ?? 0) - g.finish!;
+    }
+    const won = finished && (r.finish === undefined || r.finish > g.finish!);
+    const out = { finished, won, falls: g.falls };
+    return {
+      setup: this.setup, ...out, time: g.finish ?? g.over ?? g.time, margin, sparks: g.sparks, allSparks: layoutOf(this.setup).sparks.length,
+      way: Math.min(1, g.s / g.course.length), reason: finished ? undefined : g.reason, stars: starsOf(out),
+    };
   }
-}
-
-/** The menu's background: the winning line, frozen near its end. */
-export function demoRun(): Run {
-  const demo = new Run();
-  while (demo.time < DEMO_END) demo.step(pilot(demo.time));
-  return demo;
-}
-
-/** Headless run of the recorded line (or a variation of it) until it ends. Used by tests and by tools. */
-export function playTape(options: { jumps?: number[]; flips?: number[] } = {}): Run {
-  const g = new Run();
-  while (g.time < 40 && !g.reason && g.finish === undefined) g.step(pilot(g.time, options));
-  return g;
 }

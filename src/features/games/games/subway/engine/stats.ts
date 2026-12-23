@@ -1,8 +1,8 @@
 import type { RunResult } from './session.ts';
 
 /**
- * Run counters of the Subway Game, kept on this phone only (like the best time): how many runs were played and how many of them
- * were full runs that beat the ghost. Practice from a checkpoint never counts. Nothing here is ever sent anywhere.
+ * Run counters, kept on this phone only (like the best times): how many runs were played and how many of them were finished before the rival
+ * courier. Nothing here is ever sent anywhere.
  */
 export const STATS_KEY = 'games.solo.subway.stats.v1';
 
@@ -29,11 +29,9 @@ export function parseStats(raw: string | null | undefined): SubwayStats {
   }
 }
 
-/** The counters after one finished run. Practice runs are not counted. */
+/** The counters after one run. */
 export function addRun(stats: SubwayStats, result: RunResult): SubwayStats {
-  if (result.practice) return stats;
-  const won = result.won && !result.reason;
-  return { runs: Math.min(stats.runs + 1, MAX_COUNT), wins: Math.min(stats.wins + (won ? 1 : 0), MAX_COUNT) };
+  return { runs: Math.min(stats.runs + 1, MAX_COUNT), wins: Math.min(stats.wins + (result.won ? 1 : 0), MAX_COUNT) };
 }
 
 /** Share of runs that were finished, 0..1; `null` before the first run. */

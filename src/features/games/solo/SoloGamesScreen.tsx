@@ -9,7 +9,6 @@ import { Badge, Card, Icon, IconButton, Screen, Text } from '@/shared/components
 import { GameThumb } from '../components/Covers';
 import { DEFAULT_TEAM_SIZE, RACING_TRACKS, useSubwayBest } from '../games/clients';
 import { GAME_MANIFESTS } from '../engine/catalog';
-import { formatClock } from '../engine/sync';
 import { gameTexts } from '../labels';
 
 const createStyles = (t: Theme) => ({
@@ -28,11 +27,11 @@ export function SoloGamesScreen() {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
-  const { best } = useSubwayBest();
+  const { stars, all } = useSubwayBest();
 
   const cards = [
     { id: 'enkaz', name: t('games.enkaz.name'), text: t('games.enkaz.line'), pill: t('games.enkaz.tag'), open: () => router.push(ROUTES.gameSolo('enkaz')) },
-    { id: 'subway', name: t('games.home.tileSubway'), text: t('games.local.subwayText'), pill: best === null ? t('games.home.noTime') : t('games.home.bestTime', { time: formatClock(best).padStart(5, '0') }), open: () => router.push(ROUTES.gameSolo('subway')) },
+    { id: 'subway', name: t('games.home.tileSubway'), text: t('games.local.subwayText'), pill: t('games.home.stars', { count: stars, total: all }), open: () => router.push(ROUTES.gameSolo('subway')) },
     { id: 'racing', name: t('games.racing.name'), text: t('games.local.racingText'), pill: t('games.home.tracks', { count: RACING_TRACKS.length }), open: () => router.push(ROUTES.gameSolo('racing')) },
     { id: 'nightfall', name: t('games.home.tileNightfall'), text: t('games.local.nightfallText'), pill: t('games.home.teams', { size: DEFAULT_TEAM_SIZE }), open: () => router.push(ROUTES.gameSolo('nightfall')) },
     { id: 'okey', name: t('okey.title'), text: t('games.local.okeyText'), pill: t('games.local.okeyModes'), open: () => router.push(ROUTES.okey) },

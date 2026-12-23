@@ -38,7 +38,7 @@ NIGHTFALL server process (`server/nightfall/src/arena.ts`; WebSocket `/arena`). 
 ### The players of head football
 `python3 tools/games/headball/sculpt.py [ids… body]` (numpy, scipy, fast-simplification) sculpts 11 heads and one body as distance fields and writes
 `assets/games/headball/{heads/*,body}.glb`. No outside and no generated model. Skin, hair, shirt and shorts are coloured on the phone (`view/figure.ts`, `skins.ts`): the vertex colour is a shade,
-`_PART` says whose colour it takes. No skeleton: arms and boots are moved in code, the mouth is closed and opened by `view/face.ts`, eyes follow the ball. A match loads the two heads it needs.
+`_PART` says whose colour it takes. No skeleton: arms and boots are moved in code, the mouth is closed and opened by `view/face.ts`, eyes follow the ball. They travel in one pack (`assets/packs/headball.bin`, after a change `node tools/packs.mjs`); a match reads the two heads it needs.
 
 ## Rules the server enforces
 - Inputs are cleaned (`clean`): whole numbers in range or nothing. A mallet has a top speed and cannot leave its half, whatever the phone says.

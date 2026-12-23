@@ -1,412 +1,335 @@
-import type { Quaternion, Vector3 } from 'three';
-
-import {
-  V,
-  axes,
-  cruise,
-  L,
-  PI,
-  sin,
-  cos,
-  C,
-  gaps,
-  jaws,
-  jawEdge,
-  cuts,
-  cutterAngle,
-  clamp,
-  mix,
-  smooth,
-  road,
-  type Axes,
-} from './course.ts';
+import type { Layout, Obstacle } from './layout.ts';
+import { BODY, COURSES, HALF, LEVELS, type CourseRules, type LevelRules } from './rules.ts';
 
 /*
- * The simulation of the "Subway Game" hoverboard time trial (MIT, (c) 2026 avenoxai, see docs/SUBWAY-GAME.md).
- * Fixed 120 Hz steps; the same `Run` is driven by the player's buttons, by the recorded winning run (replay) and by the tests.
- * Lap one is recorded; lap two is played on the line the first lap drew, against a ghost that follows the recorded poses.
+ * The simulation of "Rüzgâr Kuryeleri": a courier on a flying board, one course from start to finish. Fixed steps of 1/120 s, driven by buttons only.
+ *
+ * It knows nothing of the 3D road: a run is where the rider is along the course (`s`), across it (`x`) and above it (`h`), so the whole game is a few
+ * numbers. Only + - * / and comparisons are used, no sin, exp or sqrt: every phone and the server get exactly the same bits.
  */
 export const dt = 1 / 120;
 
-/** The buttons held during one step. Steering and throttle are -1..1; `jump` and `flip` are edge-triggered inside `Run.step`. */
+/** The buttons held during one step. `jump`, `flip` and `turbo` act when they go down. */
 export interface Control {
   steer?: number;
-  throttle?: number;
   jump?: boolean;
   flip?: boolean;
+  turbo?: boolean;
 }
 export const NONE: Control = Object.freeze({});
-export const RAIL_RATIO = 0.88;
-export const G = 36.2;
 
-export type RunMode = 'road' | 'flight' | 'rail' | 'crash' | 'done';
-export type FailReason = 'edge' | 'gap' | 'ram' | 'blade' | 'fall';
-export type EventType = 'jump' | 'land' | 'near' | 'knot' | 'gate' | 'fail' | 'flip' | 'release' | 'win' | 'loss' | 'catch' | 'shortcut';
+export type RunMode = 'road' | 'rail' | 'down' | 'done' | 'over';
+export type FallReason = 'edge' | 'gap' | 'wall' | 'pillar' | 'hurdle' | 'blade';
+export type EventType = 'jump' | 'land' | 'near' | 'catch' | 'release' | 'flip' | 'spark' | 'pad' | 'turbo' | 'fall' | 'back' | 'finish' | 'over';
 export interface RunEvent {
   type: EventType;
-  side: number;
+  /** Seconds into the run, metres along the course, metres across it, metres above it. */
   t: number;
-  p: number[];
   s: number;
-}
-/** One recorded pose of the board on lap one: the rail and the ghost are built from these. */
-export interface Sample {
-  s: number;
-  d: number;
-  t: number;
-  p: Vector3;
-  u: Vector3;
-  f: Vector3;
-  lean: number;
-  air: number;
-}
-export interface Pose extends Axes {
-  p: Vector3;
-  s: number;
-  d: number;
-  t: number;
-  lean: number;
-  air: number;
+  x: number;
+  h: number;
+  /** Rail: the lean when it happened (radians). */
+  angle: number;
 }
 
-const approach = (v: number, x: number, rate: number): number => mix(v, x, 1 - Math.exp(-rate * dt));
-const wrap = (a: number): number => Math.atan2(sin(a), cos(a));
-function sampleAt(samples: Sample[], key: 's' | 'd' | 't', x: number): Pose {
-  let a = 0,
-    b = samples.length - 1;
-  while (b - a > 1) {
-    const i = (a + b) >> 1;
-    if (samples[i]![key] <= x) a = i;
-    else b = i;
-  }
-  const lo = samples[a]!,
-    hi = samples[b]!;
-  return blend(lo, hi, clamp((x - lo[key]) / (hi[key] - lo[key] || 1)));
+/** Seconds a fall takes until the rider is back on the road, and how long nothing can touch them then. */
+export const DOWN_TIME = 1;
+export const SAFE_TIME = 1.9;
+/** Metres the rider is put back before the place of the fall. */
+export const PUT_BACK = 24;
+/** Half a turn, the lean of a held steering button on the rail, and how fast one swings (radians, radians a second). */
+export const HALF_TURN = 3.14159265;
+export const LEAN = 1.2;
+const SWING = 8.6;
+const GRAVITY = 31;
+/** Up speed of a jump; the higher one after a rail. */
+const JUMP = 12.4;
+const HOP = 7;
+/** Height of a hurdle and of walls and pillars. */
+export const HURDLE = 1.35;
+/** Turbo: what a spark gives, what a push of the button costs, how long it lasts and how much faster it is. */
+export const SPARK_ENERGY = 5;
+export const TURBO_COST = 40;
+const TURBO_TIME = 2.3;
+const TURBO_PUSH = 0.34;
+const PAD_TIME = 1.1;
+
+/** Shares of the way to a goal covered in one step (1 - e^(-rate / 120), written out so that no machine has to work them out). */
+const TO_STEER = 0.0951626;
+const TO_SPEED = 0.0165285;
+const TO_SIDE = 0.0951626;
+
+/** A soft swing -1..1 with a period of 1, made of parabolas (a sine would differ in its last digit between machines). */
+export function swing(t: number): number {
+  const k = t - Math.floor(t);
+  return k < 0.5 ? 16 * k * (0.5 - k) : -16 * (k - 0.5) * (1 - k);
 }
-function blend(a: Sample, b: Sample, k: number): Pose {
-  const point = a.p.clone().lerp(b.p, k),
-    n = a.u.clone().lerp(b.u, k);
-  return {
-    ...axes(a.f.clone().lerp(b.f, k).normalize(), n),
-    p: point,
-    s: mix(a.s, b.s, k),
-    d: mix(a.d, b.d, k),
-    t: mix(a.t, b.t, k),
-    lean: mix(a.lean, b.lean, k),
-    air: mix(a.air, b.air, k),
-  };
+/** Where the opening of a wall begins at time `t`. */
+export const wallEdge = (o: Extract<Obstacle, { kind: 'wall' }>, t: number): number => o.edge + o.sway * swing(t * 0.55 + o.phase);
+/** Where a pillar stands at time `t`. */
+export const pillarAt = (o: Extract<Obstacle, { kind: 'pillar' }>, t: number): number => o.x + o.sway * swing(t * 0.42 + o.phase);
+/** The angle a blade hangs at (0 = over the rail, left is negative), swinging a little on the moving levels. */
+export const bladeAt = (o: Extract<Obstacle, { kind: 'blade' }>, t: number, moving: boolean): number => o.at * 1.25 + (moving ? 0.16 * swing(t * 0.7 + o.phase) : 0);
+
+/** The nearest way round from one angle to another. */
+export function turnBetween(a: number, b: number): number {
+  let d = a - b;
+  while (d > HALF_TURN) d -= 2 * HALF_TURN;
+  while (d < -HALF_TURN) d += 2 * HALF_TURN;
+  return d;
 }
+
+const clamp = (x: number, a: number, b: number): number => (x < a ? a : x > b ? b : x);
+
 export class Run {
-  time = 0;
+  readonly layout: Layout;
+  readonly course: CourseRules;
+  readonly level: LevelRules;
   tick = 0;
-  speed = cruise;
-  s = 0;
-  d = 0;
-  lap = 1;
+  time = 0;
   mode: RunMode = 'road';
+  s = 0;
+  /** Across the road and its speed; above the road and its speed. */
   x = 0;
   dx = 0;
   h = 0;
   dh = 0;
-  samples: Sample[] = [];
-  events: RunEvent[] = [];
+  speed: number;
+  /** The steering as the body follows it, -1..1. */
   steer = 0;
-  air = 0;
+  /** Rail: which side of it the board hangs (0 above, 1 below) and the angle around it. */
   flip = 0;
   angle = 0;
-  bank = 0;
-  prev: Control = NONE;
-  /** Set by the first failure only: why the run ended. */
-  reason: FailReason | undefined = undefined;
-  /** Time of the crash, of the finish, and of the moment lap two started. */
-  dead: number | undefined = undefined;
+  /** 0..100; a push of turbo costs TURBO_COST. */
+  energy = 0;
+  sparks = 0;
+  /** Seconds left of a push (turbo or plate) and of being untouchable after a fall. */
+  push = 0;
+  safe = 0;
+  falls = 0;
+  /** Falls a solo run may take; a race goes on for ever. */
+  readonly lives: number;
+  reason: FallReason | undefined = undefined;
+  fellAt = 0;
   finish: number | undefined = undefined;
-  gate: number | undefined = undefined;
-  margin = 0;
-  won = false;
-  railLength = 0;
-  launchT = 0;
-  startD = 0;
-  launchAngle = 0;
-  lockTime = 0;
-  launchU: Vector3 = V();
-  pull: Vector3 = V();
-  v: Vector3 = V();
-  p: Vector3 = V();
-  f: Vector3 = V();
-  r: Vector3 = V();
-  u: Vector3 = V();
-  q!: Quaternion;
+  /** Set when the last life is gone. */
+  over: number | undefined = undefined;
+  events: RunEvent[] = [];
+  private prev: Control = NONE;
+  /** The first obstacle, spark, plate and rail that is not behind the rider yet. */
+  private atObstacle = 0;
+  private atSpark = 0;
+  private atPad = 0;
+  private atRail = 0;
+  private readonly base: number;
+  /** Sparks already taken (they stay taken after a fall). */
+  readonly taken: Uint8Array;
 
-  constructor() {
-    this.time = 0;
-    this.tick = 0;
-    this.speed = cruise;
-    this.s = 0;
-    this.d = 0;
-    this.lap = 1;
-    this.mode = 'road';
-    this.x = 0;
-    this.dx = 0;
-    this.h = 0;
-    this.dh = 0;
-    this.samples = [];
-    this.events = [];
-    this.steer = 0;
-    this.air = 0;
-    this.flip = 0;
-    this.angle = 0;
-    this.bank = 0;
-    this.prev = NONE;
-    this.roadPose();
-    this.record();
+  constructor(layout: Layout, options: { lives?: number; speed?: number } = {}) {
+    this.layout = layout;
+    this.course = COURSES[layout.setup.course];
+    this.level = LEVELS[layout.setup.level];
+    this.lives = options.lives ?? this.level.lives;
+    this.base = this.level.speed * this.course.pace * (options.speed ?? 1);
+    this.speed = this.base * 0.55;
+    this.taken = new Uint8Array(layout.sparks.length);
   }
-  private setAxes(a: Axes): void {
-    this.f = a.f;
-    this.r = a.r;
-    this.u = a.u;
-    this.q = a.q;
+
+  /** Speed without a push. */
+  get cruise(): number {
+    return this.base;
   }
-  event(type: EventType, side = 0): void {
-    this.events.push({ type, side, t: this.time, p: this.p.toArray(), s: this.s });
+
+  private event(type: EventType): void {
+    this.events.push({ type, t: this.time, s: this.s, x: this.x, h: this.h, angle: this.angle });
   }
-  fail(reason: FailReason): void {
-    if (!this.reason) {
-      this.reason = reason;
-      this.event('fail');
-      this.mode = 'crash';
-      this.v = this.f
-        .clone()
-        .multiplyScalar(this.speed * 0.68)
-        .addScaledVector(this.u, 6);
-      this.dead = this.time;
-    }
+
+  private fall(reason: FallReason): void {
+    if (this.safe > 0) return;
+    this.reason = reason;
+    this.falls += 1;
+    this.fellAt = this.time;
+    this.push = 0;
+    this.event('fall');
+    if (this.falls > this.lives) {
+      this.mode = 'over';
+      this.over = this.time;
+      this.event('over');
+    } else this.mode = 'down';
   }
-  sample(s: number): Pose {
-    return sampleAt(this.samples, 's', s);
+
+  /** Back on the road a little before the place of the fall, on solid ground, untouchable for a moment. */
+  private back(): void {
+    const { obstacles, rails } = this.layout;
+    let to = Math.max(0, this.s - PUT_BACK);
+    // Not into a hole; a fall from the rail begins again on the rail.
+    for (const o of obstacles) if (o.kind === 'gap' && to > o.s - 14 && to < o.end + 1) to = o.s - 14;
+    this.s = Math.max(0, to);
+    this.atObstacle = this.atRail = 0;
+    while (this.atObstacle < obstacles.length && endOf(obstacles[this.atObstacle]!) < this.s) this.atObstacle += 1;
+    while (this.atRail < rails.length && rails[this.atRail]![1] <= this.s) this.atRail += 1;
+    const rail = rails[this.atRail];
+    this.mode = rail && this.s >= rail[0] ? 'rail' : 'road';
+    this.x = this.dx = this.h = this.dh = this.steer = this.angle = this.flip = 0;
+    this.speed = this.base * 0.62;
+    this.safe = SAFE_TIME;
+    this.event('back');
   }
-  byD(d: number): Pose {
-    return sampleAt(this.samples, 'd', d);
-  }
-  /** The ghost's pose on lap two, `null` on lap one. */
-  ghost(): Pose | null {
-    if (this.lap === 1) return null;
-    const gate = this.gate ?? 0,
-      t = this.ghostTime();
-    return t > gate ? this.extra(t - gate) : sampleAt(this.samples, 't', t);
-  }
-  ghostTime(): number {
-    const gate = this.gate ?? 0,
-      t = this.time - gate;
-    return (
-      t +
-      (gate / 18.96 - 1) * t +
-      0.22 * (1 - smooth(2, 12, t)) +
-      0.89 * smooth(6.2, 10.9, t) * (1 - smooth(12, 17, t))
-    );
-  }
-  extra(t: number): Pose {
-    const last = this.samples[this.samples.length - 1]!;
-    return { ...blend(last, last, 0), p: last.p.clone().addScaledVector(last.f, t * cruise) };
-  }
-  record(): void {
-    const prev = this.samples[this.samples.length - 1],
-      d = prev ? prev.d + this.p.distanceTo(prev.p) : 0;
-    this.samples.push({
-      s: this.s,
-      d,
-      t: this.time,
-      p: this.p.clone(),
-      u: this.u.clone(),
-      f: this.f.clone(),
-      lean: this.steer,
-      air: this.air,
-    });
-  }
-  roadPose(): void {
-    const { p, f, r, u, bank } = road(this.s);
-    this.p = p.addScaledVector(r, this.x).addScaledVector(u, this.h);
-    this.bank = bank;
-    const v = f
-      .addScaledVector(r, this.dx / this.speed)
-      .addScaledVector(u, this.dh / this.speed)
-      .normalize();
-    this.setAxes(axes(v, u));
-  }
-  /** Advance one 120 Hz step with the buttons held now. */
+
+  /** One step of 1/120 s with the buttons held now. */
   step(control: Control = NONE): void {
-    this.tick++;
-    this.time = this.tick * dt;
-    const jump = control.jump && !this.prev.jump,
-      flip = control.flip && !this.prev.flip,
-      steer = control.steer || 0;
+    this.tick += 1;
+    this.time = this.tick / 120;
+    const jump = !!control.jump && !this.prev.jump;
+    const flip = !!control.flip && !this.prev.flip;
+    const turbo = !!control.turbo && !this.prev.turbo;
+    const want = control.steer ? (control.steer > 0 ? 1 : -1) : 0;
     this.prev = control;
-    if (this.mode === 'crash') {
-      this.v.y -= G * dt;
-      this.p.addScaledVector(this.v, dt);
+    if (this.mode === 'over') return;
+    if (this.mode === 'down') {
+      if (this.time - this.fellAt >= DOWN_TIME) this.back();
       return;
     }
+    this.steer += (want - this.steer) * TO_STEER;
     if (this.mode === 'done') {
-      this.speed *= Math.exp(-dt * 1.6);
-      this.p.addScaledVector(this.f, this.speed * dt);
-      this.angle = approach(this.angle, 0, 4);
-      this.align(this.samples[this.samples.length - 1]!);
+      this.speed += (this.base * 0.35 - this.speed) * TO_SPEED;
+      this.s += this.speed * dt;
+      this.x -= this.x * TO_SPEED;
+      this.land();
       return;
     }
-    this.steer = approach(this.steer, steer, 9);
+    if (this.safe > 0) this.safe = Math.max(0, this.safe - dt);
+    if (turbo && this.energy >= TURBO_COST) {
+      this.energy -= TURBO_COST;
+      this.push = Math.max(this.push, TURBO_TIME);
+      this.event('turbo');
+    }
+    if (this.push > 0) this.push = Math.max(0, this.push - dt);
+    this.speed += (this.base * (this.push > 0 ? 1 + TURBO_PUSH : 1) - this.speed) * TO_SPEED;
     const old = this.s;
-    if (this.lap === 1) {
-      this.speed = approach(this.speed, cruise * (1 + 0.1 * (control.throttle || 0)), 2.4);
-      this.dx = approach(this.dx, steer * 9.4 - this.x * 1.3, 10);
-      this.x += this.dx * dt;
-      if (jump && this.h === 0) {
-        this.dh = 26.7;
-        this.event('jump');
+    this.s = old + this.speed * dt;
+
+    const rail = this.layout.rails[this.atRail];
+    if (this.mode === 'road') {
+      if (rail && this.s >= rail[0]) {
+        // The rail pulls the board in from wherever it is: nobody can miss it.
+        this.mode = 'rail';
+        this.angle = clamp(this.x * 0.16, -0.8, 0.8);
+        this.flip = 0;
+        this.x = this.dx = 0;
+        this.event('catch');
       }
-      this.s = Math.min(L, this.s + this.speed * dt);
-      if (this.dh || this.h) {
-        this.h += dt * (this.dh - G * dt * 0.5);
-        this.dh -= G * dt;
-        if (this.h <= 0) {
-          this.h = 0;
-          this.dh = 0;
-          this.event('land');
-        }
-      }
-      this.air = smooth(0, 6, this.h);
-      this.roadPose();
-      if (Math.abs(this.x) > road(this.s).w + 0.1 && !this.h) return this.fail('edge');
-      if (!this.h && gaps.some(([lo, hi]) => this.s > lo && this.s < hi)) return this.fail('gap');
-      for (const j of jaws) {
-        const [s, side] = j;
-        if (Math.abs(this.s - s) < 1.8 && this.h < 4.9 && this.x * side < jawEdge(j, this.time) + 0.56)
-          return this.fail('ram');
-        if (old < s && this.s >= s) this.event('near', -side);
-      }
-      if (old < C[19]! && this.s >= C[19]!) this.event('knot');
-      this.record();
-      if (this.s > L - 1e-6) {
-        this.lap = 2;
-        this.gate = this.time;
-        this.railLength = this.samples[this.samples.length - 1]!.d;
-        this.mode = 'flight';
-        this.launchT = this.time;
-        this.s = 0;
-        this.d = 0;
-        this.startD = 0;
-        this.angle = 0;
-        this.launchAngle = 0;
-        this.speed = cruise * 0.945;
-        this.launchU = this.u.clone();
-        this.v = V(-1, 0, 0.022)
-          .multiplyScalar(this.speed)
-          .addScaledVector(this.r, this.dx * 0.84);
-        this.v.y = 1.25;
-        this.event('gate');
-      }
-      return;
+    } else if (rail && this.s >= rail[1]) {
+      this.mode = 'road';
+      this.atRail += 1;
+      this.x = 0;
+      this.dx = this.steer * 3;
+      this.angle = this.flip = 0;
+      this.dh = HOP;
+      this.h = 0.05;
+      this.event('release');
     }
-    if (this.mode === 'rail') {
-      if (flip) {
+
+    if (this.mode === 'road') this.road(want, jump);
+    else {
+      if (flip || jump) {
         this.flip = 1 - this.flip;
-        this.event('flip', this.flip ? 1 : -1);
+        this.event('flip');
       }
-      const target = this.flip * PI + steer * 1.19 * (this.flip ? -1 : 1);
-      this.angle += clamp(target - this.angle, -dt * 10.25, dt * 10.25);
-      this.speed =
-        approach(this.speed, cruise * (RAIL_RATIO + 0.1 * (control.throttle || 0)), 2.1) -
-        this.f.y * dt * 5.2;
-      if (jump) {
-        this.mode = 'flight';
-        this.launchT = this.time - dt;
-        this.startD = this.d;
-        this.launchU = this.u.clone();
-        this.launchAngle = this.angle;
-        this.v = this.f
-          .clone()
-          .multiplyScalar(this.speed)
-          .addScaledVector(this.u, this.u.y < -0.65 ? 5.4 : 12);
-        this.event(this.u.y < -0.65 ? 'release' : 'jump');
+      const goal = this.flip * HALF_TURN + want * LEAN * (this.flip ? -1 : 1);
+      this.angle += clamp(goal - this.angle, -SWING * dt, SWING * dt);
+      this.h = 0;
+    }
+    if ((this.mode as RunMode) === 'down' || (this.mode as RunMode) === 'over') return;
+    this.touch(old);
+    if ((this.mode as RunMode) === 'down' || (this.mode as RunMode) === 'over') return;
+    this.collect(old);
+    if (this.s >= this.course.length) {
+      this.finish = this.time;
+      this.mode = 'done';
+      this.push = 0;
+      this.event('finish');
+    }
+  }
+
+  private land(): void {
+    if (this.h <= 0 && this.dh <= 0) return;
+    this.h += dt * (this.dh - GRAVITY * dt * 0.5);
+    this.dh -= GRAVITY * dt;
+    if (this.h <= 0) {
+      this.h = 0;
+      this.dh = 0;
+      this.event('land');
+    }
+  }
+
+  private road(want: number, jump: boolean): void {
+    // Faster boards steer faster, so a step to the side takes the same length of road on every level.
+    const grip = 6.6 + this.base * 0.115;
+    this.dx += (want * grip - this.x * 0.7 - this.dx) * TO_SIDE;
+    this.x += this.dx * dt;
+    if (this.level.guarded || this.safe > 0) {
+      const most = HALF - BODY;
+      if (this.x > most) { this.x = most; if (this.dx > 0) this.dx = 0; }
+      if (this.x < -most) { this.x = -most; if (this.dx < 0) this.dx = 0; }
+    } else if (this.h <= 0 && (this.x > HALF + 0.15 || this.x < -HALF - 0.15)) return this.fall('edge');
+    if (jump && this.h === 0) {
+      this.dh = JUMP;
+      this.h = 0.001;
+      this.event('jump');
+    } else this.land();
+  }
+
+  /** Walls, pillars, hurdles, holes and blades between the last step and this one. */
+  private touch(old: number): void {
+    const { obstacles } = this.layout;
+    while (this.atObstacle < obstacles.length) {
+      const o = obstacles[this.atObstacle]!;
+      const end = endOf(o);
+      if (end < old - 1.4) { this.atObstacle += 1; continue; }
+      if (o.s > this.s + 1.4) return;
+      if (o.kind === 'gap') {
+        if (this.h <= 0 && this.s > o.s && this.s < o.end) return this.fall('gap');
+        if (this.s < o.end) return;
       } else {
-        this.d += this.speed * dt;
-        const b = this.byD(this.d);
-        this.s = b.s;
-        this.p = b.p;
-        this.align(b);
-        this.air = 0;
-        // Finite travel of the suspension keeps the board continuous as the
-        // magnets engage. Its contact point is constrained to this strand.
-        const age = this.time - this.lockTime;
-        if (age < 0.083) this.p.addScaledVector(this.pull, (1 - age / 0.083) ** 2);
-        if (this.d >= this.railLength) {
-          this.finish = this.time;
-          this.mode = 'done';
-          this.margin =
-            this.ghostTime() > (this.gate ?? 0)
-              ? ((this.gate ?? 0) - this.ghostTime()) * cruise
-              : this.railLength - this.ghost()!.d;
-          this.won = this.margin > 0;
-          this.event(this.won ? 'win' : 'loss');
-          return;
+        const close = this.s > o.s - 1.1 && this.s < o.s + 1.1;
+        if (close) {
+          if (o.kind === 'wall' && (this.x - wallEdge(o, this.time)) * o.side < BODY * 0.8) return this.fall('wall');
+          if (o.kind === 'pillar' && Math.abs(this.x - pillarAt(o, this.time)) < o.half + BODY * 0.8) return this.fall('pillar');
+          if (o.kind === 'hurdle' && this.h < HURDLE) return this.fall('hurdle');
+          if (o.kind === 'blade' && Math.abs(turnBetween(this.angle, bladeAt(o, this.time, this.level.moving))) < this.level.blade) return this.fall('blade');
         }
+        if (this.s <= o.s + 1.4) return;
       }
-    }
-    if (this.mode === 'flight') this.flight(steer);
-    if (this.mode === 'rail') {
-      for (const c of cuts) {
-        const [s] = c;
-        if (Math.abs(s - this.s) < 1.75 && Math.abs(wrap(this.angle - cutterAngle(c, this.time))) < 0.96)
-          return this.fail('blade');
-        if (old < s && this.s >= s && this.s - old < 4)
-          this.event('near', Math.sign(sin(this.angle)) || 1);
-      }
+      this.event('near');
+      this.atObstacle += 1;
     }
   }
-  align(b: { f: Vector3; u: Vector3 }): void {
-    const n = b.u.clone().applyAxisAngle(b.f, this.angle);
-    this.setAxes(axes(b.f, n));
-  }
-  flight(steer: number): void {
-    const age = this.time - this.launchT;
-    this.v.y -= G * dt;
-    this.v.addScaledVector(this.r, steer * 11 * dt);
-    this.p.addScaledVector(this.v, dt);
-    const gate = this.startD === 0;
-    this.air = smooth(0, 0.26, age);
-    const f = this.v.clone().normalize();
-    this.angle = this.launchAngle * (1 - smooth(0.09, 0.99, age));
-    const basis = axes(f);
-    this.align(basis);
-    // Only free bodies can query other segments. Search swept rail segments in
-    // world space. The grind integrator above only advances its own arc length.
-    let min = gate ? 1.16 : 1.32,
-      hit: Pose | null = null;
-    if (age > (gate ? 0.55 : 0.29))
-      for (let i = 1; i < this.samples.length; i++) {
-        const a = this.samples[i - 1]!,
-          b = this.samples[i]!;
-        if (b.d < this.startD + 7 || a.p.distanceToSquared(this.p) > 6.25) continue;
-        const edge = b.p.clone().sub(a.p),
-          k = clamp(this.p.clone().sub(a.p).dot(edge) / (edge.lengthSq() || 1));
-        const sep = a.p.clone().addScaledVector(edge, k).distanceTo(this.p);
-        if (sep < min && f.dot(b.f) > 0.35 && (gate || this.v.y <= 0)) {
-          min = sep;
-          hit = blend(a, b, k);
-        }
+
+  private collect(old: number): void {
+    const { sparks, pads } = this.layout;
+    while (this.atSpark < sparks.length && sparks[this.atSpark]!.s < old - 1.4) this.atSpark += 1;
+    for (let i = this.atSpark; i < sparks.length && sparks[i]!.s <= this.s + 1.4; i += 1) {
+      if (this.taken[i]) continue;
+      const p = sparks[i]!;
+      const near = this.mode === 'rail'
+        ? Math.abs(turnBetween(this.angle, p.x * LEAN)) < 0.75
+        : Math.abs(p.x - this.x) < 1.7 && Math.abs(p.h - this.h) < 2;
+      if (!near) continue;
+      this.taken[i] = 1;
+      this.sparks += 1;
+      this.energy = Math.min(100, this.energy + SPARK_ENERGY);
+      this.event('spark');
+    }
+    while (this.atPad < pads.length && pads[this.atPad]!.s <= this.s) {
+      const p = pads[this.atPad]!;
+      this.atPad += 1;
+      if (p.s > old && this.mode === 'road' && this.h < 0.6 && Math.abs(p.x - this.x) < 1.75) {
+        this.push = Math.max(this.push, PAD_TIME);
+        this.event('pad');
       }
-    if (hit) {
-      this.lockTime = this.time;
-      this.pull = this.p.clone().sub(hit.p);
-      this.d = hit.d;
-      this.s = hit.s;
-      this.mode = 'rail';
-      this.flip = 0;
-      this.angle = 0;
-      this.align(hit);
-      this.air = 0;
-      this.speed = clamp(this.v.dot(hit.f), cruise * 0.75, cruise * 1.16);
-      this.event(gate ? 'catch' : this.d - this.startD > 130 ? 'shortcut' : 'land');
-      this.events[this.events.length - 1]!.p = hit.p.toArray();
-    } else if (age > 2.35 || this.p.y < -78) this.fail('fall');
+    }
   }
 }
+
+const endOf = (o: Obstacle): number => (o.kind === 'gap' ? o.end : o.s);

@@ -1,47 +1,32 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { Platform } from 'react-native';
 
-import type { HeldButtons } from './SubwayControls';
+import type { HeldButtons, TapButton } from './SubwayControls';
 
-/** Keys of the web version (a desk has no thumbs): arrows or WASD hold, Space jumps, Shift or F flips. */
-const HOLD: Record<string, keyof HeldButtons> = {
-  ArrowLeft: 'left', KeyA: 'left',
-  ArrowRight: 'right', KeyD: 'right',
-  ArrowUp: 'boost', KeyW: 'boost',
-  ArrowDown: 'brake', KeyS: 'brake',
-};
+/** Keys of the web version (a desk has no thumbs): arrows or A / D steer, Space or up jumps (and changes sides on the rail), Shift is the turbo. */
+const HOLD: Record<string, keyof HeldButtons> = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+const TAP: Record<string, TapButton> = { Space: 'jump', ArrowUp: 'jump', KeyW: 'jump', ShiftLeft: 'turbo', ShiftRight: 'turbo', Enter: 'turbo' };
 
-/**
- * Keyboard play on the web build. Writes the same `held` ref the touch buttons write; jump / flip fire once per key press
- * (a held key repeating does not jump again). Does nothing on phones, and nothing while `enabled` is false.
- */
-export function useKeyboardControls(held: MutableRefObject<HeldButtons>, onJump: () => void, onFlip: () => void, enabled: boolean): void {
-  const cb = useRef({ onJump, onFlip });
-  cb.current = { onJump, onFlip };
+/** Writes the same `held` ref the touch buttons write; a held key repeating does not jump again. Does nothing on phones, and nothing while `enabled` is false. */
+export function useKeyboardControls(held: MutableRefObject<HeldButtons>, onTap: (button: TapButton) => void, enabled: boolean): void {
+  const cb = useRef(onTap);
+  cb.current = onTap;
   useEffect(() => {
     if (Platform.OS !== 'web' || !enabled || typeof window === 'undefined') return;
     const down = (e: KeyboardEvent) => {
       const hold = HOLD[e.code];
-      if (hold) {
-        held.current[hold] = true;
-        e.preventDefault();
-        return;
-      }
-      if (e.repeat) return;
-      if (e.code === 'Space') {
-        cb.current.onJump();
-        e.preventDefault();
-      } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyF') {
-        cb.current.onFlip();
-        e.preventDefault();
-      }
+      const tap = TAP[e.code];
+      if (!hold && !tap) return;
+      e.preventDefault();
+      if (hold) held.current[hold] = true;
+      else if (tap && !e.repeat) cb.current(tap);
     };
     const up = (e: KeyboardEvent) => {
       const hold = HOLD[e.code];
       if (hold) held.current[hold] = false;
     };
     const blur = () => {
-      held.current.left = held.current.right = held.current.boost = held.current.brake = false;
+      held.current.left = held.current.right = false;
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);

@@ -72,7 +72,7 @@ export const HARDCODED_TEXT_ALLOWLIST: readonly AllowEntry[] = [
     pattern: /^src\/features\/games\/games\/racing\/rendering\/(environment|trackMesh|trackDressing|effects|materials|racingView|shading|assets)\.ts$/,
     reason: 'GLSL shader source of SocialHub Racing (road, barriers, sky, terrain, sea, buildings, signs, crowd, glows, particles), built with template literals, and a three.js loader platform tag; never shown to users.',
   },
-  { pattern: /^src\/features\/games\/games\/subway\/rendering\/rider\.ts$/, reason: 'Debug names of the rider\'s 3D objects (Three.js object names); never shown to users.' },
+  { pattern: /^src\/features\/games\/games\/subway\/rendering\//, reason: 'GLSL shader source and debug names of the 3D objects of Rüzgâr Kuryeleri; never shown to users.' },
   {
     pattern: /^src\/features\/games\/games\/nightfall\/render\/(characters|effects|loader)\.ts$/,
     reason: 'NIGHTFALL rendering: bone and animation clip names inside the soldier GLB, GLSL shader source of the particles, and a three.js loader platform tag; never shown to users.',

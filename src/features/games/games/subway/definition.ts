@@ -1,4 +1,5 @@
 import type { GameDefinition } from '../../engine/definition.ts';
+import { COURSE_IDS, LEVEL_IDS } from './engine/rules.ts';
 
 /** Must match the server catalogue (id, version, seat range); `serverParity.test.ts` parses the migration and fails when they drift. */
 export const subwayDefinition: GameDefinition = {
@@ -7,6 +8,9 @@ export const subwayDefinition: GameDefinition = {
     multiplayer: true, teams: false, spectators: false, requiresRealtime: true, requiresVenue: false, hiddenInformation: false, turnBased: false,
     autoStart: true, platforms: ['ios', 'android', 'web'],
   },
-  // Same course and rules for everyone: the only choice is the number of riders (the room's seats).
-  settings: [],
+  // The room's course and level (the server draws the obstacles); the number of riders is the room's seats.
+  settings: [
+    { key: 'course', kind: 'choice', options: COURSE_IDS, default: 'canyon' },
+    { key: 'difficulty', kind: 'choice', options: LEVEL_IDS, default: 'easy' },
+  ],
 };

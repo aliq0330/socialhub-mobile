@@ -1,7 +1,7 @@
-import { verifyTape } from './engine.bundle.js';
+import { readSetup, verifyTape } from './engine.bundle.js';
 
 /*
- * subway-verify: the only way a Subway Game time reaches the database (docs/SUBWAY-GAME.md).
+ * subway-verify: the only way a time of Rüzgâr Kuryeleri (game id `subway`) reaches the database (docs/SUBWAY-GAME.md).
  * The phone sends the input tape of a finished run; this function replays it with the same simulation the phone runs
  * (engine.bundle.js, built from src/features/games/games/subway/engine) and records the time the replay gives, never a time
  * the phone claims. Database writes go through two service-role functions (subway_submit_open / subway_submit_record) that
@@ -21,7 +21,7 @@ export const CORS: Record<string, string> = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-/** Largest request body: 30 attempts of a few hundred button changes each fit many times over. */
+/** Largest request body: a tape of a few hundred button changes fits many times over. */
 export const MAX_BODY = 256 * 1024;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -76,7 +76,7 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch)
 
   const raw = await req.text();
   if (raw.length > MAX_BODY) return reply(413, { error: 'too_large' });
-  let body: { mode?: unknown; room?: unknown; tape?: unknown };
+  let body: { mode?: unknown; room?: unknown; tape?: unknown; setup?: unknown };
   try {
     body = JSON.parse(raw) as typeof body;
   } catch {
@@ -91,8 +91,10 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch)
   const opened = await rpc(env, http, 'subway_submit_open', { p_user: user.id, p_mode: mode, p_room: room });
   if (!opened.ok) return reply(STATUS[opened.code] ?? 409, { error: opened.code });
 
-  const verdict = verifyTape(body.tape, { solo: mode === 'solo' });
-  if (!verdict.ok) return reply(422, { error: 'rejected', reason: verdict.error });
+  // Alone the player chose the course, the level and the seed; in a race the room did, and only the database knows which.
+  const setup = readSetup(mode === 'race' ? opened.data : body.setup);
+  const verdict = verifyTape(body.tape, setup, { solo: mode === 'solo' });
+  if (!setup || !verdict.ok) return reply(422, { error: 'rejected', reason: verdict.error });
 
   const recorded = await rpc(env, http, 'subway_submit_record', {
     p_user: user.id,
@@ -101,6 +103,9 @@ export async function handle(req: Request, env: Env, http: typeof fetch = fetch)
     p_time_ms: verdict.timeMs,
     p_attempts: verdict.attempts,
     p_won: verdict.won === true,
+    p_course: setup.course,
+    p_level: setup.level,
+    p_seed: setup.seed,
   });
   if (!recorded.ok) return reply(STATUS[recorded.code] ?? 409, { error: recorded.code, time_ms: verdict.timeMs });
   const data = (recorded.data ?? {}) as { recorded?: boolean; best?: unknown };

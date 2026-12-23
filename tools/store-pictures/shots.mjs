@@ -84,6 +84,7 @@ export const SHOTS = {
   racing_neon: { pos: [4.2, 1.2, 4.1], at: [0, 0.35, 0], fov: 34 },
   racing_vehicle: { pos: [3.7, 1.55, 4.3], at: [0, 0.5, 0], fov: 30 },
   racing_paint: { pos: [3.7, 1.55, 4.3], at: [0, 0.5, 0], fov: 30 },
-  subway_suit: { near: 'Maglev', turned: true, pos: [-0.7, 1.7, 2.8], at: [0, 1.12, 0], fov: 38, wait: 6 },
-  subway_jet: { near: 'Maglev', turned: true, pos: [-2.5, 1.5, 2.1], at: [0, 0.5, 0.7], fov: 42, wait: 6 },
+  // Rüzgâr Kuryeleri: photographed by its own tool, which puts them into out/ as well.
+  subway_suit: { by: 'tools/subway/pictures' },
+  subway_jet: { by: 'tools/subway/pictures' },
 };
