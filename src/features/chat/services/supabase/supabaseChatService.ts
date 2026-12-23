@@ -1,9 +1,11 @@
 import { fail, ok, type ServiceResult } from '../../../../shared/utils/result.ts';
 import { chatError } from '../../errors.ts';
-import { mapConversation, mapConversationDetail, mapInvite, mapMessage, mapMessagePage, mapNotification, mapReceipts } from '../../domain/mappers.ts';
+import { mapConversation, mapConversationDetail, mapInboxCounts, mapInvite, mapMessage, mapMessagePage, mapNotification, mapReceipts } from '../../domain/mappers.ts';
+import { unreadConversations } from '../../domain/unread.ts';
+import { NOTIFICATION_PAGE } from '../../domain/inbox.ts';
 import { validateOutgoing } from '../../domain/validation.ts';
 import type { AttachmentService, ChatService, ConversationState, ListMessagesOptions, SearchOptions } from '../chatService.ts';
-import type { ChatMessage, ConversationFilter, OutgoingMessage } from '../../types/index.ts';
+import type { ChatMessage, ChatNotification, ConversationFilter, InboxCounts, OutgoingMessage } from '../../types/index.ts';
 import { call, callVoid, mapResult, type RpcClient } from './rpc.ts';
 
 const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
@@ -90,6 +92,7 @@ export class SupabaseChatService implements ChatService {
         reply_to: message.replyToId ?? null,
         attachments,
         mentions: message.mentions ?? [],
+        ...(message.sticker ? { meta: { sticker: message.sticker } } : null),
       }),
       (raw) => mapMessage(raw, message.clientId),
     );
@@ -214,8 +217,29 @@ export class SupabaseChatService implements ChatService {
     });
   }
 
-  listNotifications(unreadOnly = false) {
-    return mapResult(call<unknown>(this.client, 'list_notifications', { unread_only: unreadOnly, lim: 50 }), (raw) => list(raw).map(mapNotification));
+  async listNotifications(before: string | null = null): Promise<ServiceResult<ChatNotification[]>> {
+    const page = await mapResult(call<unknown>(this.client, 'notification_inbox', { before_at: before, lim: NOTIFICATION_PAGE }), (raw) => list(raw).map(mapNotification));
+    if (page.ok || page.error.code !== 'missing') return page;
+    // Before migration 20270123000000: one list of fifty in which every chat message is a row; those stay in the Messages tab.
+    if (before !== null) return ok([]);
+    return mapResult(call<unknown>(this.client, 'list_notifications', { unread_only: false, lim: 50 }), (raw) =>
+      list(raw).map(mapNotification).filter((n) => n.type !== 'direct_message' && n.type !== 'group_message'));
+  }
+
+  async inboxCounts(): Promise<ServiceResult<InboxCounts>> {
+    const counts = await mapResult(call<unknown>(this.client, 'inbox_counts'), mapInboxCounts);
+    if (counts.ok || counts.error.code !== 'missing') return counts;
+    const [unread, news] = await Promise.all([this.listConversations('unread'), this.listNotifications()]);
+    if (!unread.ok) return unread;
+    return ok({
+      conversations: unreadConversations(unread.value),
+      notifications: news.ok ? news.value.filter((n) => n.readAt === null).length : 0,
+      friendRequests: 0,
+    });
+  }
+
+  hideNotifications(ids: string[] | null) {
+    return callVoid(this.client, 'hide_notifications', { ids });
   }
 
   markNotificationsRead(ids: string[] | null = null) {

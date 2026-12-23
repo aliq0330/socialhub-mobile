@@ -141,7 +141,7 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
         </>
       ) : null}
 
-      <Sheet visible={showRooms} title={t('games.detail.openRooms')} onClose={() => setShowRooms(false)}>
+      <Sheet scroll visible={showRooms} title={t('games.detail.openRooms')} onClose={() => setShowRooms(false)}>
         <View style={{ paddingBottom: 8 }}>
           {waiting === 0 ? <Text variant="body" tone="secondary">{t('games.home.noOpenRooms')}</Text> : null}
           {(open.data ?? []).map((r) => (

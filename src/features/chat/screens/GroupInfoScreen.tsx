@@ -12,6 +12,7 @@ import { useFriendsList } from '@/features/friends';
 import { ReportSheet } from '@/features/moderation';
 import { ActionMenu, Avatar, Badge, Button, Check, ErrorState, IconBox, ListGroup, ListRow, LoadingState, Notice, Screen, Sheet, Text, TextField, Toggle, type MenuAction } from '@/shared/components';
 
+import { ConversationFace } from '../components/ConversationRow';
 import { assignableRoles, can, outranks } from '../domain/permissions';
 import { MAX_DESCRIPTION, MAX_GROUP_TITLE } from '../domain/validation';
 import { attachmentKey, useAttachmentUrls } from '../hooks/useAttachmentUrls';
@@ -73,8 +74,8 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId, role]);
 
-  if (detail.isPending) return <LoadingState layout="list" count={4} />;
-  if (detail.isError || !data) return <ErrorState message={detail.error?.message} onRetry={() => void detail.refetch()} />;
+  if (detail.isPending) return <Screen><LoadingState layout="list" count={4} /></Screen>;
+  if (detail.isError || !data) return <Screen><ErrorState message={detail.error?.message} onRetry={() => void detail.refetch()} /></Screen>;
 
   const name = data.title ?? t('messages.group.infoTitle');
   const memberIds = new Set(data.members.map((m) => m.userId));
@@ -122,7 +123,7 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
       {message ? <Notice tone={message.tone} message={message.text} /> : null}
 
       <View style={{ alignItems: 'center', gap: 8 }}>
-        <IconBox icon="people" color={colors.accents[2]} size={96} />
+        <ConversationFace conversation={{ id: conversationId, type: data.type, title: name, avatarUrl: null, otherUserId: null }} size={96} />
         <Text variant="heading" accessibilityRole="header" style={{ marginTop: 4, fontSize: 24, lineHeight: 30, fontWeight: '800', textAlign: 'center' }}>
           {name}
         </Text>
@@ -172,7 +173,7 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
         {can('group', role, 'delete_group') ? <ListRow icon="trash" danger title={t('messages.group.close')} chevron={false} onPress={() => confirm(t('messages.group.closeTitle'), t('messages.group.closeText'), () => void chatServices.chat.closeGroup(conversationId).then(leftTo))} /> : null}
       </ListGroup>
 
-      <Sheet visible={sheet === 'add'} title={t('messages.group.invite')} onClose={() => setSheet(null)}>
+      <Sheet scroll visible={sheet === 'add'} title={t('messages.group.invite')} onClose={() => setSheet(null)}>
         {can('group', role, 'add_members') && addable.length > 0 ? (
           <>
             <ListGroup>
@@ -193,7 +194,7 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
         {can('group', role, 'manage_invites') ? <Button label={t('messages.group.createInvite')} icon="link-outline" variant="secondary" onPress={() => void createInvite()} /> : null}
       </Sheet>
 
-      <Sheet visible={sheet === 'invites'} title={t('messages.group.invites')} onClose={() => setSheet(null)}>
+      <Sheet scroll visible={sheet === 'invites'} title={t('messages.group.invites')} onClose={() => setSheet(null)}>
         {invites.length === 0 ? <Text variant="caption" tone="muted">{t('messages.group.noInvites')}</Text> : (
           <ListGroup>
             {invites.map((i) => (
@@ -209,7 +210,7 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
         <Button label={t('messages.group.createInvite')} icon="link-outline" onPress={() => void createInvite()} />
       </Sheet>
 
-      <Sheet visible={sheet === 'media'} title={t('messages.group.mediaTitle')} onClose={() => { setSheet(null); setViewing(null); }}>
+      <Sheet scroll visible={sheet === 'media'} title={t('messages.group.mediaTitle')} onClose={() => { setSheet(null); setViewing(null); }}>
         {media.length === 0 ? <Text variant="caption" tone="muted">{t('messages.group.noMedia')}</Text> : null}
         {viewing && urls[attachmentKey(viewing)] ? (
           <Pressable accessibilityRole="imagebutton" accessibilityLabel={t('common.shared.close')} onPress={() => setViewing(null)}>
@@ -233,7 +234,7 @@ export function GroupInfoScreen({ conversationId }: { conversationId: string }) 
         )}
       </Sheet>
 
-      <Sheet visible={sheet === 'edit'} title={t('messages.group.edit')} onClose={() => setSheet(null)}>
+      <Sheet scroll visible={sheet === 'edit'} title={t('messages.group.edit')} onClose={() => setSheet(null)}>
         <TextField label={t('messages.group.nameLabel')} value={title ?? data.title ?? ''} onChangeText={setTitle} maxLength={MAX_GROUP_TITLE} />
         <TextField label={t('messages.group.descriptionLabel')} value={description ?? data.description ?? ''} onChangeText={setDescription} maxLength={MAX_DESCRIPTION} multiline />
         <Button label={t('messages.group.saveChanges')} disabled={title === null && description === null} onPress={() => void run(chatServices.chat.updateGroup(conversationId, { title: title ?? undefined, description: description ?? undefined }), t('messages.group.saved')).then((ok) => { if (ok) { setTitle(null); setDescription(null); setSheet(null); } })} />

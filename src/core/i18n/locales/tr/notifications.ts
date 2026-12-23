@@ -53,8 +53,8 @@ export default {
       title: 'Sizden bahsedildi',
     },
     venue_invite_received: {
-      body: '{{sender_name}} sizi {{venue_name}} mekanına davet etti.',
-      title: 'Mekan daveti',
+      body: '{{sender_name}} sizi {{venue_name}} mekânına davet etti.',
+      title: 'Mekân daveti',
     },
     home_knock: {
       title: 'Kapın çalıyor',

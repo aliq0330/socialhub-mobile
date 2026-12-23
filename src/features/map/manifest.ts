@@ -6,7 +6,7 @@ export const manifest: ModuleManifest = {
   description: 'Every venue and neighbourhood on one map: come closer, tap, go in.',
   version: '1.0.0',
   category: 'entertainment',
-  status: 'preview',
+  status: 'active',
   icon: 'globe',
   dependencies: ['world', 'venues'],
   optionalDependencies: ['homes', 'friends', 'communities', 'chat'],

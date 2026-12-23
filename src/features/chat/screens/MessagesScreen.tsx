@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { ROUTES } from '@/core/config';
 import { useT } from '@/core/i18n';
-import { Chip, DemoDataNotice, IconButton, QueryBoundary, Screen, SearchField } from '@/shared/components';
+import { Chip, DemoDataNotice, IconButton, Notice, QueryBoundary, Screen, SearchField } from '@/shared/components';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { GuestGate } from '@/features/account/public';
@@ -13,7 +13,7 @@ import { GuestGate } from '@/features/account/public';
 import { ConversationMenu } from '../components/ConversationMenu';
 import { ConversationRow } from '../components/ConversationRow';
 import { NowRow } from '../components/NowRow';
-import { chatKeys, useConversations, useInboxSync } from '../hooks/chatQueries';
+import { refreshInbox, useConversations, useInboxCounts } from '../hooks/chatQueries';
 import { chatServices, isDemoChat } from '../services';
 import type { ConversationState } from '../services/chatService';
 import type { Conversation, ConversationFilter } from '../types';
@@ -32,17 +32,25 @@ function MessagesScreenContent() {
   const [menu, setMenu] = useState<Conversation | null>(null);
   const [term, setTerm] = useState('');
   const query = useConversations(filter === 'archived' ? 'all' : filter, filter === 'archived');
-  useInboxSync();
+  const requests = useInboxCounts().data?.friendRequests ?? 0;
+  const [problem, setProblem] = useState<string | null>(null);
 
   const labels: Record<View_ | 'requests', string> = {
-    all: t('messages.list.filterAll'), unread: t('messages.list.filterUnread'), direct: t('messages.list.filterDirect'), groups: t('messages.list.filterGroups'), archived: t('messages.list.showArchived'), requests: t('messages.list.filterRequests'),
+    all: t('messages.list.filterAll'), unread: t('messages.list.filterUnread'), direct: t('messages.list.filterDirect'), groups: t('messages.list.filterGroups'), archived: t('messages.list.showArchived'), requests: requests > 0 ? t('messages.list.filterRequestsCount', { count: requests }) : t('messages.list.filterRequests'),
   };
   const change = (c: Conversation, state: ConversationState) => {
-    void chatServices.chat.setState(c.id, state).then(() => queryClient.invalidateQueries({ queryKey: chatKeys.conversationsAll() }));
+    setProblem(null);
+    void chatServices.chat.setState(c.id, state).then((r) => (r.ok ? refreshInbox(queryClient) : setProblem(r.error.message)));
+  };
+  const markRead = (c: Conversation) => {
+    setProblem(null);
+    void chatServices.chat.markRead(c.id, c.lastMessageSeq ?? 0).then((r) => (r.ok ? refreshInbox(queryClient) : setProblem(r.error.message)));
   };
   const openWith = async (userId: string) => {
+    setProblem(null);
     const r = await chatServices.chat.startDirect(userId);
     if (r.ok) router.push(ROUTES.chat(r.value));
+    else setProblem(r.error.message);
   };
   const needle = term.trim().toLowerCase();
   const filtered = useMemo(
@@ -65,6 +73,7 @@ function MessagesScreenContent() {
       onRefresh={() => void query.refetch()}
     >
       {isDemoChat ? <DemoDataNotice message={t('messages.messagesScreen.demoConversationsSendingReceivingMessa')} /> : null}
+      {problem ? <Notice tone="error" message={problem} /> : null}
       <SearchField value={term} onChangeText={setTerm} placeholder={t('messages.list.searchPlaceholder')} />
       <NowRow onPress={(userId) => void openWith(userId)} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
@@ -88,7 +97,7 @@ function MessagesScreenContent() {
           </View>
         )}
       </QueryBoundary>
-      <ConversationMenu conversation={menu} onClose={() => setMenu(null)} onChange={change} />
+      <ConversationMenu conversation={menu} onClose={() => setMenu(null)} onRead={markRead} onChange={change} />
     </Screen>
   );
 }

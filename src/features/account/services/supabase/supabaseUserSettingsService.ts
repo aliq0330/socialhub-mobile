@@ -23,22 +23,21 @@ function flag(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
 
+/** The app's names and the keys the database functions ask for (`_notification_wanted`). */
+const PREFERENCE_KEYS: Record<keyof NotificationPreferences, string> = {
+  push: 'push', messages: 'messages', groups: 'groups', communities: 'communities', mentions: 'mentions', friendRequests: 'friend_requests',
+  venueInvites: 'venue_invites', gameInvites: 'game_invites', eventReminders: 'event_reminders', posts: 'posts', rewards: 'rewards',
+};
+const PREFERENCES = Object.keys(PREFERENCE_KEYS) as (keyof NotificationPreferences)[];
+
 export function toNotificationPreferences(raw: Record<string, unknown> | null): NotificationPreferences {
-  const d = DEFAULT_NOTIFICATION_PREFERENCES;
-  const r = raw ?? {};
-  return {
-    push: flag(r.push, d.push),
-    email: flag(r.email, d.email),
-    mentions: flag(r.mentions, d.mentions),
-    friendRequests: flag(r.friend_requests, d.friendRequests),
-    venueInvites: flag(r.venue_invites, d.venueInvites),
-    messages: flag(r.messages, d.messages),
-    eventReminders: flag(r.event_reminders, d.eventReminders),
-  };
+  const prefs = { ...DEFAULT_NOTIFICATION_PREFERENCES };
+  for (const key of PREFERENCES) prefs[key] = flag(raw?.[PREFERENCE_KEYS[key]], prefs[key]);
+  return prefs;
 }
 
 function toRowPreferences(p: NotificationPreferences): Record<string, boolean> {
-  return { push: p.push, email: p.email, mentions: p.mentions, friend_requests: p.friendRequests, venue_invites: p.venueInvites, messages: p.messages, event_reminders: p.eventReminders };
+  return Object.fromEntries(PREFERENCES.map((key) => [PREFERENCE_KEYS[key], p[key]]));
 }
 
 export function toUserSettings(row: SettingsRow): UserSettings {

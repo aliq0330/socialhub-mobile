@@ -143,7 +143,10 @@ export default {
   trending: {
     title: 'Gündemdeki etiketler',
     subtitle: 'Son 7 günde herkese açık gönderilerden',
-    item: '{{posts}} gönderi · {{people}} kişi',
+    posts_one: '{{formatted}} gönderi',
+    posts_other: '{{formatted}} gönderi',
+    people_one: '{{formatted}} kişi',
+    people_other: '{{formatted}} kişi',
     emptyTitle: 'Henüz gündem yok',
     emptyText: 'Etiket kullanan herkese açık gönderiler burada sıralanır.',
     unavailable: 'Gündem çevrimiçi hizmet gerektirir.',

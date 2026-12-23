@@ -113,7 +113,7 @@ export default {
     username: 'Kullanıcı adı',
     usernameAlreadyTaken: 'Bu kullanıcı adı zaten alınmış.',
     video: 'Video',
-    virtualPlaces: 'Sanal mekanlar',
+    virtualPlaces: 'Sanal mekânlar',
     voiceRooms: 'Sesli odalar',
     wave: 'El salla',
     you: 'Siz',

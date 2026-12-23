@@ -11,7 +11,7 @@ import { useNativeUiAppearance, useStackScreenOptions } from '@/core/navigation'
 import { OfflineBanner, startNetworkMonitor } from '@/core/network';
 import { AppProviders } from '@/core/providers/AppProviders';
 import { useAppFonts, useTheme } from '@/core/theme';
-import { AuthErrorScreen, AuthLoadingScreen, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
+import { AuthErrorScreen, AuthLoadingScreen, InboxRuntime, useAccountRuntime, useAuthState, usePresenceHeartbeat } from '@/features';
 import { GuestGate } from '@/features/account/public';
 import { useT } from '@/core/i18n';
 import { startTelemetry } from '@/services';
@@ -159,6 +159,7 @@ function RootStack() {
           <Stack.Screen name="friends" options={{ title: t('common.shared.friends') }} />
           <Stack.Screen name="find-friends" options={{ title: t('friends.findFriendsScreen.title') }} />
           <Stack.Screen name="chat/[id]" options={{ title: t('messages.room.title') }} />
+          <Stack.Screen name="chat/photo" options={{ headerShown: false, animation: 'fade' }} />
           <Stack.Screen name="chat/search/[id]" options={{ title: t('messages.room.searchInChat') }} />
           <Stack.Screen name="chat/new" options={{ title: t('messages.newChat.title') }} />
           <Stack.Screen name="chat/new-group" options={{ title: t('messages.group.newTitle') }} />
@@ -181,6 +182,8 @@ function RootStack() {
         {/* Email links land here in any state; the screen finishes the sign-in and routes onward. */}
         <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
       </Stack>
+      {/* Lists and badges stay live on every screen; a banner says what just arrived. */}
+      {status === 'signedIn' ? <InboxRuntime /> : null}
       <OfflineBanner />
     </>
   );

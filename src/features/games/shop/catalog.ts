@@ -231,6 +231,36 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
     set: ['tiles_gold', 'table_nero', 'room_arena'],
     earned: { tiles_marble: 'level', tiles_jade: 'achievement' },
   },
+  king: {
+    slots: [
+      { slot: 'face', icon: 'document', items: { rose: 'rare', mint: 'rare', sepia: 'epic', velvet: 'legendary' } },
+      { slot: 'back', icon: 'albums', items: { laurel: 'rare', lattice: 'rare', crown: 'epic', peacock: 'epic', gold: 'legendary' } },
+      { slot: 'room', icon: 'image', items: { garden: 'common', fireside: 'rare', tavern: 'rare', arena: 'epic' } },
+      { slot: 'table', icon: 'cube-outline', items: { ebony: 'common', emerald: 'rare', marble: 'epic', nero: 'legendary' } },
+    ],
+    set: ['face_velvet', 'back_gold', 'table_nero'],
+    earned: { back_laurel: 'level', table_marble: 'achievement' },
+  },
+  rummy51: {
+    slots: [
+      { slot: 'face', icon: 'document', items: { rose: 'rare', mint: 'rare', sepia: 'epic', velvet: 'legendary' } },
+      { slot: 'back', icon: 'albums', items: { tulip: 'rare', anchor: 'rare', deco: 'epic', lattice: 'epic', gold: 'legendary' } },
+      { slot: 'room', icon: 'image', items: { harbour: 'common', garden: 'rare', ballroom: 'rare', concert: 'epic' } },
+      { slot: 'table', icon: 'cube-outline', items: { leather: 'common', midnight: 'rare', marble: 'epic', nero: 'legendary' } },
+    ],
+    set: ['face_velvet', 'back_gold', 'table_nero'],
+    earned: { back_anchor: 'level', table_marble: 'achievement' },
+  },
+  bluff: {
+    slots: [
+      { slot: 'face', icon: 'document', items: { rose: 'rare', mint: 'rare', sepia: 'epic', velvet: 'legendary' } },
+      { slot: 'back', icon: 'albums', items: { flame: 'rare', spades: 'rare', peacock: 'epic', crown: 'epic', gold: 'legendary' } },
+      { slot: 'room', icon: 'image', items: { market: 'common', lounge: 'rare', harbour: 'rare', concert: 'epic' } },
+      { slot: 'table', icon: 'cube-outline', items: { ebony: 'common', midnight: 'rare', leather: 'epic', nero: 'legendary' } },
+    ],
+    set: ['face_velvet', 'back_gold', 'table_nero'],
+    earned: { back_spades: 'level', table_leather: 'achievement' },
+  },
   pisti: {
     slots: [
       { slot: 'back', icon: 'albums', items: { tulip: 'rare', anchor: 'rare', peacock: 'epic', flame: 'epic', crown: 'legendary' } },

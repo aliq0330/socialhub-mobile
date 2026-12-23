@@ -35,7 +35,7 @@ export function TrendingTags({ limit = 10 }: { limit?: number }) {
             <Text variant="captionStrong" tone="muted" style={styles.rank}>{i + 1}</Text>
             <View style={styles.body}>
               <Text variant="bodyStrong" numberOfLines={1}>#{item.tag}</Text>
-              <Text variant="caption" tone="secondary">{t('posts.trending.item', { posts: formatCount(item.postCount), people: formatCount(item.authorCount) })}</Text>
+              <Text variant="caption" tone="secondary">{[t('posts.trending.posts', { count: item.postCount, formatted: formatCount(item.postCount) }), t('posts.trending.people', { count: item.authorCount, formatted: formatCount(item.authorCount) })].join(' · ')}</Text>
             </View>
             <Icon name="chevron-forward" size={18} tone="muted" />
           </Pressable>

@@ -10,7 +10,7 @@ import { activeTypers, applyTyping, pruneTyping, shouldSendTyping, type TypingSt
 import { chatServices, newMessageId } from '../services';
 import type { RealtimeStatus } from '../services/chatService';
 import type { ChatMessage, DeliveryStatus, OutgoingMessage, Receipts } from '../types';
-import { chatKeys } from './chatQueries';
+import { chatKeys, refreshInbox } from './chatQueries';
 
 export type RoomLoad = 'loading' | 'ready' | 'error';
 
@@ -24,6 +24,7 @@ export interface SendInput {
   files?: OutgoingMessage['files'];
   replyTo?: ChatMessage | null;
   mentions?: string[];
+  sticker?: OutgoingMessage['sticker'];
 }
 
 /**
@@ -73,7 +74,7 @@ export function useChatRoom(conversationId: string) {
     lastRead.current = top;
     void service.markRead(conversationId, top).then((r) => {
       if (!r.ok) lastRead.current = Math.max(0, top - 1);
-      else void queryClient.invalidateQueries({ queryKey: chatKeys.conversationsAll() });
+      else refreshInbox(queryClient);
     });
   }, [service, conversationId, queryClient]);
 
@@ -246,6 +247,7 @@ export function useChatRoom(conversationId: string) {
         replyToId: input.replyTo?.id ?? null,
         files: input.files,
         mentions: input.mentions,
+        sticker: input.sticker ?? null,
       };
       outbox.current.set(clientId, outgoing);
       stopTyping();
@@ -255,7 +257,7 @@ export function useChatRoom(conversationId: string) {
         type: input.type, content: input.content?.trim() || null,
         replyTo: input.replyTo ? { id: input.replyTo.id, seq: input.replyTo.seq ?? 0, type: input.replyTo.type, deleted: false, content: input.replyTo.content?.slice(0, 120) ?? null, senderName: input.replyTo.sender?.displayName ?? input.replyTo.sender?.username ?? null } : null,
         attachments: (input.files ?? []).map((f, i) => ({ id: `${clientId}:${i}`, bucket: '', path: f.uri, name: f.name, mime: f.mime, size: f.size, durationMs: f.durationMs ?? null, width: f.width ?? null, height: f.height ?? null })),
-        reactions: [], createdAt: new Date().toISOString(), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, status: 'sending',
+        reactions: [], createdAt: new Date().toISOString(), editedAt: null, deletedAt: null, pinnedAt: null, system: null, gameInvite: null, sticker: input.sticker ?? null, status: 'sending',
       };
       apply((cur) => mergeMessages(cur, [optimistic]));
       await deliver(outgoing);

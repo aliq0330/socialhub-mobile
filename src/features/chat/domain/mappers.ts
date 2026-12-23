@@ -2,6 +2,7 @@ import type {
   Attachment,
   ChatMessage,
   ChatNotification,
+  InboxCounts,
   Conversation,
   ConversationDetail,
   ConversationMember,
@@ -13,6 +14,7 @@ import type {
   SystemEvent,
   Receipts,
 } from '../types/index.ts';
+import { stickerById } from './stickers.ts';
 
 /** Raw JSON of the database functions -> the app's types. All fields are read defensively. */
 type Json = Record<string, unknown>;
@@ -84,6 +86,7 @@ export function mapMessage(raw: unknown, clientIdFallback?: string): ChatMessage
     pinnedAt: str(m.pinned_at),
     system: mapSystem(mtype(m.type), m.metadata, sender ? str(sender.id) : null),
     gameInvite: mapGameInvite(mtype(m.type), m.metadata),
+    sticker: mtype(m.type) === 'text' ? stickerById(obj(m.metadata).sticker) : null,
     status: 'sent',
   };
 }
@@ -113,6 +116,7 @@ export function mapConversation(raw: unknown, now: number = Date.now()): Convers
     lastMessageType: c.last_message_type ? mtype(c.last_message_type) : null,
     lastMessagePreview: str(c.last_message_preview),
     lastMessageSenderId: str(c.last_message_sender),
+    lastMessageSenderName: str(c.last_message_sender_name),
     unreadCount: num(c.unread_count) ?? 0,
     isMuted: c.is_muted === true,
     isPinned: c.is_pinned === true,
@@ -174,5 +178,15 @@ export function mapInvite(raw: unknown): GroupInvite {
 
 export function mapNotification(raw: unknown): ChatNotification {
   const n = obj(raw);
-  return { id: str(n.id) ?? '', type: str(n.type) ?? '', params: obj(n.params), conversationId: str(n.conversation_id), createdAt: str(n.created_at) ?? '', readAt: str(n.read_at) };
+  const a = n.actor && typeof n.actor === 'object' ? obj(n.actor) : null;
+  return {
+    id: str(n.id) ?? '', type: str(n.type) ?? '', params: obj(n.params), conversationId: str(n.conversation_id),
+    actor: a && str(a.id) ? { id: str(a.id)!, username: str(a.username) ?? '', displayName: str(a.display_name), avatarUrl: str(a.avatar_url) } : null,
+    createdAt: str(n.created_at) ?? '', readAt: str(n.read_at),
+  };
+}
+
+export function mapInboxCounts(raw: unknown): InboxCounts {
+  const c = obj(raw);
+  return { conversations: num(c.conversations) ?? 0, notifications: num(c.notifications) ?? 0, friendRequests: num(c.friend_requests) ?? 0 };
 }

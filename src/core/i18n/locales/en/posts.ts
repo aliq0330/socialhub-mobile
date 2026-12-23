@@ -143,7 +143,10 @@ export default {
   trending: {
     title: 'Trending tags',
     subtitle: 'From public posts of the last 7 days',
-    item: '{{posts}} posts · {{people}} people',
+    posts_one: '{{formatted}} post',
+    posts_other: '{{formatted}} posts',
+    people_one: '{{formatted}} person',
+    people_other: '{{formatted}} people',
     emptyTitle: 'Nothing trending yet',
     emptyText: 'Public posts that use tags are ranked here.',
     unavailable: 'Trends need the online service.',

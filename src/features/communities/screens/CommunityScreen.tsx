@@ -10,7 +10,7 @@ import { useTheme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
 import { can } from '@/features/chat/public';
 import { ReportButton } from '@/features/moderation';
-import { Button, DemoDataNotice, ErrorState, IconButton, ListGroup, ListRow, LoadingState, Notice, Screen, Segmented, Text, TextField } from '@/shared/components';
+import { Button, DemoDataNotice, EmptyState, ErrorState, IconButton, ListGroup, ListRow, LoadingState, NavBar, Notice, Screen, Segmented, Text, TextField } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
 import { useCommunityLine } from '../components/CommunityCard';
@@ -44,7 +44,7 @@ export function CommunityScreen({ communityId }: { communityId: string }) {
   const c = community.data;
   const active = c?.myStatus === 'active';
   const visible = !!c && c.full && (active || c.visibility === 'public');
-  const channels = useCommunityChannels(communityId, visible);
+  const channels = useCommunityChannels(communityId, visible && active);
   const previews = useChannelPreviews(communityId, !!c && active);
   const images = useCommunityImages([c?.coverPath, c?.avatarPath]);
   const [tab, setTab] = useState<'channels' | 'about'>('channels');
@@ -52,8 +52,8 @@ export function CommunityScreen({ communityId }: { communityId: string }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
 
-  if (community.isPending) return <LoadingState layout="list" count={4} />;
-  if (community.isError || !c) return <ErrorState message={community.error?.message ?? t('communities.detail.notFound')} onRetry={() => void community.refetch()} />;
+  if (community.isPending) return <Screen safeTop><NavBar /><LoadingState layout="list" count={4} /></Screen>;
+  if (community.isError || !c) return <Screen safeTop><NavBar /><ErrorState message={community.error?.message ?? t('communities.detail.notFound')} onRetry={() => void community.refetch()} /></Screen>;
 
   const refresh = () => void queryClient.invalidateQueries({ queryKey: communityKeys.all });
   const run = async (action: Promise<{ ok: true } | { ok: false; error: { message: string } }>, success?: string) => {
@@ -160,8 +160,10 @@ export function CommunityScreen({ communityId }: { communityId: string }) {
               />
               {tab === 'channels' ? (
                 <>
-                  {channels.isPending ? <LoadingState layout="list" count={3} /> : null}
-                  {channels.data && channels.data.length === 0 ? <Text tone="secondary">{t('communities.detail.noChannels')}</Text> : null}
+                  {!active ? <EmptyState icon="chatbubbles-outline" title={t('communities.detail.joinFirstTitle')} description={t('communities.detail.joinFirstText')} /> : null}
+                  {active && channels.isPending ? <LoadingState layout="list" count={3} /> : null}
+                  {channels.isError ? <ErrorState message={channels.error.message} onRetry={() => void channels.refetch()} /> : null}
+                  {channels.data && channels.data.length === 0 ? <EmptyState icon="chatbubbles-outline" title={t('communities.detail.noChannels')} /> : null}
                   {channels.data && channels.data.length > 0 ? (
                     <ListGroup>
                       {channels.data.map((ch) => {

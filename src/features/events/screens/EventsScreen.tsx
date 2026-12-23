@@ -8,7 +8,7 @@ import { formatDate, formatTime, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { venueHeroArt } from '@/core/venueArt';
 import { useVenueTypes } from '@/features/venues';
-import { ActionMenu, Card, Chip, IconButton, ImageTile, Notice, QueryBoundary, Screen, SectionHeader, Text } from '@/shared/components';
+import { ActionMenu, Card, Chip, EmptyState, IconButton, ImageTile, Notice, QueryBoundary, Screen, SectionHeader, Text } from '@/shared/components';
 
 import { EventRow } from '../components/EventRow';
 import { addDays, dayKey, groupByDay, startOfDay, weekDays } from '../engine/calendar';
@@ -41,7 +41,7 @@ export function EventsScreen() {
 
   if (eventsService.source === 'unavailable') {
     return (
-      <Screen safeTop title={t('common.shared.events')}>
+      <Screen safeTop back title={t('common.shared.events')}>
         <Notice tone="warning" title={t('events.screen.unavailableTitle')} message={t('events.screen.unavailableMessage')} />
       </Screen>
     );
@@ -61,6 +61,7 @@ export function EventsScreen() {
   return (
     <Screen
       safeTop
+      back
       gap={12}
       title={t('common.shared.events')}
       headerRight={<IconButton icon="plus" variant="solid" label={t('events.screen.createShort')} onPress={() => router.push(ROUTES.eventNew)} />}
@@ -105,7 +106,7 @@ export function EventsScreen() {
         {(events) => {
           // A picked day narrows the list to it; the highlight alone (the next event's day) does not.
           const groups = groupByDay(events).filter((g) => picked === null || g.key === picked);
-          if (groups.length === 0) return <Text variant="body" tone="secondary">{t('events.screen.emptyDescription')}</Text>;
+          if (groups.length === 0) return <EmptyState icon="calendar-outline" title={t('events.screen.emptyTitle')} description={t('events.screen.emptyDescription')} />;
           const hero = groups[0]!.events[0]!;
           return (
             <View style={{ gap: 12 }}>

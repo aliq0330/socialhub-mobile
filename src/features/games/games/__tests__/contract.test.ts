@@ -33,7 +33,7 @@ describe('game contract', () => {
 
   it('keeps clients.ts and the definitions list in step (every game has a client, no client without a game)', () => {
     const clients = readFileSync(`${GAMES}clients.ts`, 'utf8');
-    const imported = [...clients.matchAll(/from '\.\/([a-z_]+)\/client'/g)].map((m) => m[1]).sort();
+    const imported = [...clients.matchAll(/from '\.\/([a-z0-9_]+)\/client'/g)].map((m) => m[1]).sort();
     assert.deepEqual(imported, [...ids].sort());
   });
 

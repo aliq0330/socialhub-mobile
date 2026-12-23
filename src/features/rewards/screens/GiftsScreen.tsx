@@ -93,6 +93,8 @@ export function GiftsScreen() {
         </ListGroup>
       ) : null}
 
+      {tab === 'received' && history.data && waiting.length === 0 ? <EmptyState icon="gift" title={t('rewards.gifts.noneWaiting')} description={t('rewards.gifts.noneWaitingText')} /> : null}
+
       {friends.isPending ? <LoadingState layout="list" count={1} /> : null}
       {friends.data && friends.data.length === 0 ? <EmptyState icon="people-outline" title={t('rewards.gifts.noFriends')} description={t('rewards.gifts.noFriendsHint')} /> : null}
       {friends.data && friends.data.length > 0 ? (
@@ -124,7 +126,7 @@ export function GiftsScreen() {
       ) : null}
       {history.hasNextPage ? <Button label={t('rewards.leaderboard.more')} variant="secondary" loading={history.isFetchingNextPage} onPress={() => void history.fetchNextPage()} /> : null}
 
-      <Sheet visible={friend !== null} title={friend ? (friend.displayName ?? friend.username) : ''} onClose={() => setFriend(null)}>
+      <Sheet scroll visible={friend !== null} title={friend ? (friend.displayName ?? friend.username) : ''} onClose={() => setFriend(null)}>
         <View style={{ gap: 12 }}>
           <Text variant="caption" tone="secondary">{t('rewards.gifts.hint', { coins: formatNumber(coins) })}</Text>
           {catalog.isError ? <ErrorState message={catalog.error.message} onRetry={() => void catalog.refetch()} /> : null}

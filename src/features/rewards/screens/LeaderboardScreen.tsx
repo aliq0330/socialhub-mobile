@@ -10,6 +10,8 @@ import { useEconomyLabels } from '../components/economyLabels';
 import { useEconomyMe, useEconomyUser, useLeaderboard } from '../hooks/useEconomy';
 import type { BoardKind, BoardPeriod } from '../types/economy';
 
+const styles = { bleed: { marginHorizontal: -16, flexGrow: 0 }, chips: { paddingHorizontal: 16, gap: 8 } } as const;
+
 /**
  * Leaderboards: general XP and coins earned by playing, and per game XP / wins; all time, this week or this season. Spending,
  * gifts and admin changes cannot move a rank (the server ranks gameplay numbers only). Pages of 25.
@@ -50,17 +52,17 @@ export function LeaderboardScreen({ initialScope }: { initialScope?: string }) {
   return (
     <Screen gap={12} refreshing={q.isRefetching && !q.isFetchingNextPage} onRefresh={() => void q.refetch()}>
       <Segmented<BoardKind> value={effective} onChange={setBoard} options={boards.map((b) => ({ value: b, label: t(`rewards.leaderboard.board.${b}`) }))} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
         {scopes.map((s) => <Chip key={s} label={s === 'global' ? t('rewards.leaderboard.global') : labels.scope(s)} selected={scope === s} onPress={() => { setScope(s); setBoard('xp'); }} />)}
+      </ScrollView>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>
+        {(['all', 'week', 'season'] as const).map((p) => <Chip key={p} label={t(`rewards.leaderboard.period.${p}`)} selected={period === p} icon="clock" onPress={() => setPeriod(p)} />)}
       </ScrollView>
       {q.isPending ? <LoadingState layout="list" count={5} /> : null}
       {q.isError ? <ErrorState message={q.error.message} onRetry={() => void q.refetch()} /> : null}
       {q.data && rows.length === 0 ? <EmptyState icon="podium-outline" title={t('rewards.leaderboard.empty')} description={t('rewards.leaderboard.emptyHint')} /> : null}
       <BoardList rows={rows} />
       {q.hasNextPage ? <Button label={t('rewards.leaderboard.more')} variant="secondary" loading={q.isFetchingNextPage} onPress={() => void q.fetchNextPage()} /> : null}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-        {(['all', 'week', 'season'] as const).map((p) => <Chip key={p} label={t(`rewards.leaderboard.period.${p}`)} selected={period === p} icon="clock" onPress={() => setPeriod(p)} />)}
-      </ScrollView>
       <Text variant="caption" tone="muted">{effective === 'coins' ? t('rewards.leaderboard.coinsHint') : t('rewards.leaderboard.hint')}</Text>
     </Screen>
   );

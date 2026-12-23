@@ -768,7 +768,105 @@ def domino():
     return s.finish(.28, 1.3, 11000)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, estate, checkers, fourup, mangala, domino)}
+def king():
+    """A ball at the palace: a slow Viennese waltz, strings and harp, a music box answering the violins. G minor to B flat, 138 bpm, 48 bars of three."""
+    s = Track(138, 36)
+    ch = {'Gm': ('G2', ['Bb3', 'D4', 'G4']), 'D7': ('D2', ['A3', 'C4', 'F#4']), 'Cm': ('C2', ['G3', 'C4', 'Eb4']), 'Bb': ('Bb1', ['Bb3', 'D4', 'F4']), 'F7': ('F2', ['A3', 'C4', 'Eb4']), 'Eb': ('Eb2', ['G3', 'Bb3', 'Eb4'])}
+    prog = ['Gm', 'Gm', 'D7', 'D7', 'D7', 'D7', 'Gm', 'Gm', 'Cm', 'Cm', 'Gm', 'Gm', 'D7', 'D7', 'Gm', 'Gm'] + ['Bb', 'Bb', 'F7', 'F7', 'F7', 'F7', 'Bb', 'Bb', 'Eb', 'Eb', 'Bb', 'Gm', 'Cm', 'D7', 'Gm', 'D7'] + ['Gm', 'Gm', 'D7', 'D7', 'D7', 'D7', 'Gm', 'Gm', 'Cm', 'Cm', 'Gm', 'Gm', 'D7', 'D7', 'Gm', 'Gm']
+    for i, c in enumerate(prog):
+        at = i * 3
+        low, tri = ch[c]
+        root = midi(low) + (7 if i % 2 and c not in ('D7',) else 0)
+        s.add(upright(root, 1.1, .85), at, .62, -.05)
+        s.add(bow(root, .5, .5), at, .26, -.25, .4)
+        # The Viennese second beat comes a little early.
+        for e, v in ((.93, .7), (2, .55)):
+            for k, n in enumerate(tri):
+                s.add(pluck(midi(n), .4, v, .6), at + e, .26, -.35 + k * .3, .4)
+                s.add(bow(midi(n), .22, v * .6), at + e, .13, .3, .45)
+        if i % 4 == 3:
+            for k, n in enumerate(tri + [midi(tri[0]) + 12, midi(tri[1]) + 12]):
+                s.add(pluck(midi(n) + 12, .6, .5, .8), at + 1.5 + k * .25, .2, .5, .6)
+        if i >= 16:
+            s.add(shaker(.4), at, .12, .35)
+    A = 'D5:3 G5:2 A5:1 Bb5:2 A5:1 F#5:3 D5:3 F#5:2 G5:1 A5:2 G5:1 G5:3 C6:3 Eb6:2 C6:1 Bb5:2 A5:1 G5:3 F#5:2 A5:1 D6:2 C6:1 Bb5:1 A5:1 G5:1 G5:3 '
+    B = 'F5:2 Bb5:1 D6:2 Bb5:1 C6:2 A5:1 F5:3 Eb6:2 D6:1 C6:2 A5:1 D6:3 Bb5:3 G5:2 Bb5:1 Eb6:2 G6:1 F6:2 D6:1 Bb5:2 G5:1 Eb6:2 C6:1 A5:2 F#5:1 G5:3 A5:1 Bb5:1 C6:1 '
+    vio = lambda n, d, v: bow(midi(n), d, v)
+    box = lambda n, d, v: mallet(midi(n), min(d, .5), v, False)
+    s.line(vio, A, 0, .44, -.1, .5)
+    s.line(vio, B, 48, .46, -.1, .5)
+    s.line(lambda n, d, v: bow(midi(n) - 12, d, v), B, 48, .26, .3, .5)
+    s.line(vio, A, 96, .44, -.1, .5)
+    s.line(box, A, 96, .3, .4, .55)
+    s.line(box, 'D6:1 G6:1 D6:1 Bb6:1 G6:1 D6:1 ' * 2, 6, .12, .5, .6)
+    return s.finish(.4, 1.8, 11000)
+
+
+def rummy51():
+    """The first class saloon of a steamer in the evening: a soft bossa nova, nylon guitar, vibraphone and brushed shaker. D major, 116 bpm, 32 bars."""
+    s = Track(116, 32)
+    ch = {'D': ('D2', 'A2', ['F#3', 'A3', 'C#4', 'E4']), 'Em': ('E2', 'B2', ['G3', 'B3', 'D4', 'F#4']), 'A': ('A1', 'E2', ['G3', 'C#4', 'F#4', 'B3']), 'Bm': ('B1', 'F#2', ['A3', 'D4', 'F#4', 'C#4']), 'G': ('G1', 'D2', ['B3', 'D4', 'F#4', 'A3']), 'F#': ('F#2', 'C#2', ['A#3', 'E4', 'G4', 'C#4']), 'Gm': ('G1', 'D2', ['Bb3', 'D4', 'E4', 'A3'])}
+    prog = ['D', 'D', 'Em', 'A', 'D', 'Bm', 'Em', 'A'] + ['D', 'F#', 'Bm', 'Bm', 'G', 'Gm', 'D', 'A'] + ['G', 'Gm', 'D', 'Bm', 'Em', 'A', 'F#', 'Bm'] + ['D', 'D', 'Em', 'A', 'G', 'Gm', 'D', 'A']
+    for i, c in enumerate(prog):
+        at = i * 4
+        a, b, tri = ch[c]
+        for e, n, v in ((0, a, .8), (1.5, b, .55), (2, b, .75), (3.5, a, .5)):
+            s.add(upright(n, .5 if e % 1 else 1.1, v), at + e, .7)
+        hits = (0, 1, 1.5, 2.5, 3.5) if i % 2 == 0 else (.5, 1.5, 2, 3)
+        for e in hits:
+            for k, n in enumerate(tri):
+                s.add(pluck(midi(n), .5, .55 if e % 1 else .68, .45), at + e + k * .012, .25, -.35, .25)
+        s.beatline(shaker, 'xoxoxoxo', .5, at, gain=.2, pan=.4)
+        for e in ((0, 1.5, 3) if i % 2 == 0 else (1, 2.5)):
+            s.add(woodblock(.45, 1500)[:2200], at + e, .2, .45, .3)
+    vib = lambda n, d, v: mallet(midi(n), d, v, False)
+    A = '-:.5 F#5:1 E5:.5 C#5:1 D5:.5 E5:.5 F#5:1.5 A5:2 -:.5 G5:1.5 F#5:.5 D5:1 B4:1 C#5:2.5 E5:1 -:.5 F#5:1.5 E5:.5 C#5:1 A4:1 B4:1 D5:1.5 F#5:1 -:.5 G5:1 F#5:1 E5:1 D5:1 C#5:2 -:2 '
+    B = '-:.5 A5:1.5 F#5:1 E5:1 G5:1.5 E5:.5 C#5:1 A#4:1 D5:2.5 F#5:1.5 B4:3 -:1 -:.5 D5:1 G5:1 B5:1.5 Bb5:1.5 A5:.5 G5:1 D5:1 F#5:2.5 E5:1.5 A4:3 -:1 '
+    C = 'B5:1.5 A5:.5 G5:1 D5:1 Bb5:1.5 A5:.5 G5:1 E5:1 A5:2.5 F#5:1.5 D5:3 -:1 G5:1.5 F#5:.5 E5:1 B4:1 C#5:1.5 D5:.5 E5:1 G5:1 F#5:1.5 G5:.5 E5:1 C#5:1 D5:3 -:1 '
+    s.line(vib, A, 0, .4, .15, .4)
+    s.line(vib, B, 32, .4, .15, .4)
+    s.line(lambda n, d, v: bow(midi(n), d, v * .8), C, 64, .34, -.15, .45)
+    s.line(vib, C, 64, .22, .3, .45)
+    s.line(vib, A, 96, .4, .15, .4)
+    return s.finish(.3, 1.5, 11500)
+
+
+def bluff():
+    """A back room at midnight: tiptoe swing in E minor, walking bass, finger snaps, muted trumpet and a sly piano. 122 bpm, 32 bars."""
+    s = Track(122, 32)
+    walk = {'Em': ['E2', 'G2', 'B2', 'C#3'], 'Em2': ['E2', 'D2', 'B1', 'D2'], 'Am': ['A1', 'C2', 'E2', 'F#2'], 'B7': ['B1', 'D#2', 'F#2', 'A2'], 'C7': ['C2', 'E2', 'G2', 'Bb2'], 'F#': ['F#2', 'E2', 'C2', 'A1']}
+    tri = {'Em': ['G3', 'B3', 'D4', 'F#4'], 'Em2': ['G3', 'B3', 'C#4', 'E4'], 'Am': ['G3', 'C4', 'E4', 'B3'], 'B7': ['A3', 'D#4', 'G4', 'C4'], 'C7': ['Bb3', 'E4', 'G4', 'D4'], 'F#': ['A3', 'C4', 'E4', 'F#4']}
+    prog = ['Em', 'Em2', 'Em', 'Em2', 'Am', 'Am', 'Em', 'Em2', 'F#', 'B7', 'Em', 'B7'] + ['Am', 'Am', 'Em', 'Em2', 'C7', 'C7', 'B7', 'B7'] + ['Em', 'Em2', 'Em', 'Em2', 'Am', 'Am', 'Em', 'Em2', 'C7', 'B7', 'Em', 'Em2']
+    for i, c in enumerate(prog):
+        at = i * 4
+        for k, n in enumerate(walk[c]):
+            s.add(upright(n, .8, .8 + .12 * (k % 2)), at + k, .85)
+        s.add(upright(walk[c][3], .2, .4), at + 3.67, .5)
+        for e in (1, 3):
+            s.add(tek(.55), at + e, .3, .3, .35)
+            s.add(woodblock(.5, 2700)[:1500], at + e, .22, .35, .35)
+        # Brushes with a swinging third.
+        for e, v in ((0, .5), (1, .7), (1.67, .4), (2, .5), (3, .7), (3.67, .45)):
+            s.add(shaker(v), at + e, .26, -.35)
+        for e, v in (((1.67, .6), (3, .45)) if i % 2 == 0 else ((.67, .5), (2.67, .6))):
+            for n in tri[c]:
+                s.add(piano(midi(n), .18, v), at + e, .24, -.25, .3)
+    mute = lambda n, d, v: brass(midi(n), d, v * .65)
+    A = '-:1 B4:.67 E5:.33 G5:1 F#5:.67 E5:.33 -:.67 C#5:2.33 -:1 -:1 B4:.67 E5:.33 G5:.67 A5:.33 Bb5:.67 A5:.33 G5:1.67 E5:1.33 -:1 '
+    B = '-:1 A5:.67 G5:.33 E5:1 C5:1 D5:.67 E5:1.33 A4:1 -:1 -:1 G5:.67 F#5:.33 E5:1 B4:1 C#5:2.67 -:1.33 C6:.67 B5:.33 A5:1 F#5:1 E5:1 D#5:.67 F#5:.33 A5:1 G5:1 F#5:1 E5:3 -:1 B4:1 D#5:1 F#5:1 A5:1 '
+    C = 'C6:2 B5:.67 A5:.33 E5:1 -:.67 G5:.33 A5:1 B5:.67 A5:.33 E5:1 G5:2 F#5:.67 E5:.33 B4:1 -:4 Bb5:2 G5:.67 E5:.33 C5:1 D5:.67 E5:.33 G5:1 Bb5:1 A5:1 F#5:2.67 D#5:1.33 B4:2 -:2 '
+    s.line(mute, A, 0, .5, .1, .35)
+    s.line(mute, B, 16, .5, .1, .35)
+    s.line(lambda n, d, v: piano(midi(n), d, v), C, 48, .42, .2, .35)
+    s.line(lambda n, d, v: pluck(midi(n) - 12, d, v, .5), C, 48, .26, -.3, .35)
+    s.line(mute, A, 80, .5, .1, .35)
+    s.line(lambda n, d, v: mallet(midi(n) + 12, min(d, .4), v, False), A, 80, .16, .45, .5)
+    s.line(mute, B[:B.index('C6:.67')], 96, .5, .1, .35)
+    s.line(mute, 'Bb5:.67 G5:.33 E5:1 C5:1 E5:1 D#5:.67 F#5:.33 A5:1 G5:1 F#5:1 E5:3 -:1 -:4 ', 112, .5, .1, .35)
+    return s.finish(.3, 1.4, 10500)
+
+
+PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, estate, checkers, fourup, mangala, domino, king, rummy51, bluff)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

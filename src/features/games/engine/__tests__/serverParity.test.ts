@@ -28,7 +28,7 @@ const REFEREE = readdirSync(MIGRATIONS).filter((f) => /_games_wave\d+\.sql$/.tes
 
 describe('client mirrors match the migration', () => {
   it('seeds the same games (id, category, version, seats, minutes, icon) as GAME_MANIFESTS', () => {
-    const seeds = [...(SQL + SUBWAY + RACING + REFEREE).matchAll(/\('([a-z_]+)', '([a-z]+)', '(\d+\.\d+\.\d+)', (\d+), (\d+), (true|false), (true|false), (\d+), '([a-z-]+)', \d+,/g)];
+    const seeds = [...(SQL + SUBWAY + RACING + REFEREE).matchAll(/\('([a-z0-9_]+)', '([a-z]+)', '(\d+\.\d+\.\d+)', (\d+), (\d+), (true|false), (true|false), (\d+), '([a-z-]+)', \d+,/g)];
     assert.equal(seeds.length, GAME_MANIFESTS.length);
     for (const m of GAME_MANIFESTS) {
       const s = seeds.find((x) => x[1] === m.id);

@@ -47,6 +47,8 @@ export default {
     filters: 'Filtreler',
   },
   detail: {
+    joinFirstTitle: 'Sohbetler üyelere açık',
+    joinFirstText: 'Kanalları görmek ve yazmak için topluluğa katılın.',
     join: 'Katıl',
     requestJoin: 'Katılma isteği gönder',
     requestPending: 'İstek gönderildi',
@@ -105,6 +107,9 @@ export default {
     openEvents: 'Etkinlikleri aç',
   },
   members: {
+    joinFirstTitle: 'Üye listesi üyelere açık',
+    joinFirstText: 'Üyeleri görmek için topluluğa katılın.',
+    openCommunity: 'Topluluğa git',
     title: 'Üyeler',
     kick: 'Topluluktan çıkar',
     ban: 'Yasakla',

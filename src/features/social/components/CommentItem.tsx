@@ -7,9 +7,11 @@ import { isDemoId } from '@/core/demo';
 import { formatAge, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { ReportSheet } from '@/features/moderation';
-import { ActionMenu, Avatar, Icon, Notice, Text, type MenuAction } from '@/shared/components';
+import { ActionMenu, Avatar, HeartBurst, Icon, Notice, Text, type MenuAction } from '@/shared/components';
+import { useDoubleTap } from '@/shared/hooks';
 import { formatCount } from '@/shared/utils';
 import { confirmAction } from '@/shared/utils/dialog';
+import { tapFeedback } from '@/shared/utils/haptics';
 
 import { errorText, mediaKey, useDeleteComment, useMediaUrls, usePostsUser, useToggleCommentLike } from '../hooks/postQueries';
 import type { Post, PostComment } from '../types';
@@ -19,13 +21,14 @@ import { RichText } from './RichText';
 const createStyles = (t: Theme) => ({
   row: { flexDirection: 'row' as const, gap: 10 },
   body: { flex: 1, minWidth: 0, gap: 4 },
-  bubble: { paddingVertical: 10, paddingHorizontal: 14, borderRadius: 18, backgroundColor: t.colors.surface, gap: 2 },
+  bubble: { userSelect: 'none' as const, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 18, backgroundColor: t.colors.surface, gap: 2 },
   head: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, flexWrap: 'wrap' as const },
   name: { fontSize: 12, lineHeight: 16, fontWeight: '700' as const },
   time: { fontSize: 12, lineHeight: 16 },
   text: { fontSize: 13, lineHeight: 19 },
   photo: { marginTop: 6, width: '100%' as const, height: 160, borderRadius: 14, overflow: 'hidden' as const, backgroundColor: t.colors.surfaceSecondary },
-  likes: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 4, alignSelf: 'flex-start' as const, marginLeft: 14 },
+  actions: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 18, marginLeft: 14 },
+  action: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 5, minHeight: 28 },
 });
 
 interface CommentItemProps {
@@ -37,7 +40,7 @@ interface CommentItemProps {
   onEdit: (comment: PostComment) => void;
 }
 
-/** One comment or reply as a bubble. A press opens its menu: like, reply, edit, delete, report. */
+/** One comment or reply as a bubble: like and reply are under it, a double tap likes it, a long press (or "…") opens its menu. */
 export function CommentItem({ comment, post, threadAuthorId, onReply, onEdit }: CommentItemProps) {
   const t = useT();
   const styles = useStyles(createStyles);
@@ -48,6 +51,14 @@ export function CommentItem({ comment, post, threadAuthorId, onReply, onEdit }: 
   const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [burst, setBurst] = useState(0);
+  // A double tap only ever likes; it never takes the like back.
+  const tap = useDoubleTap(() => {
+    if (comment.deleted) return;
+    setBurst((n) => n + 1);
+    if (!comment.likedByMe) toggleLike();
+    else tapFeedback();
+  });
 
   const reply = comment.parentId !== null;
   const size = reply ? 28 : 36;
@@ -58,6 +69,12 @@ export function CommentItem({ comment, post, threadAuthorId, onReply, onEdit }: 
   const isPostAuthor = !!comment.author && comment.author.id === post.author.id;
   const openAuthor = () => comment.author?.username && router.push(ROUTES.user(comment.author.username));
 
+  function toggleLike() {
+    tapFeedback();
+    setProblem(null);
+    like.mutate({ id: comment.id, liked: !comment.likedByMe }, { onError: (e) => setProblem(errorText(e, t('messages.errors.unknown'))) });
+  }
+
   if (comment.deleted) {
     return (
       <View style={styles.row}>
@@ -67,10 +84,6 @@ export function CommentItem({ comment, post, threadAuthorId, onReply, onEdit }: 
     );
   }
 
-  const toggleLike = () => {
-    setProblem(null);
-    like.mutate({ id: comment.id, liked: !comment.likedByMe }, { onError: (e) => setProblem(errorText(e, t('messages.errors.unknown'))) });
-  };
   const askDelete = (asStaff = false) =>
     confirmAction({
       title: t('posts.comment.deleteTitle'),
@@ -98,7 +111,12 @@ export function CommentItem({ comment, post, threadAuthorId, onReply, onEdit }: 
       <View style={styles.body}>
         <Pressable
           style={styles.bubble}
-          onPress={() => setMenu(true)}
+          onPress={tap}
+          onLongPress={() => {
+            tapFeedback('medium');
+            setMenu(true);
+          }}
+          delayLongPress={220}
           accessible={false}
           accessibilityActions={actions.map((x) => ({ name: x.key, label: x.label }))}
           onAccessibilityAction={(event) => actions.find((x) => x.key === event.nativeEvent.actionName)?.onPress()}
@@ -122,13 +140,21 @@ export function CommentItem({ comment, post, threadAuthorId, onReply, onEdit }: 
               {photo ? <Image source={{ uri: photo }} resizeMode="cover" style={{ width: '100%', height: '100%' }} accessibilityLabel={t('posts.comment.photo')} accessibilityIgnoresInvertColors /> : null}
             </View>
           ) : null}
+          <HeartBurst burst={burst} size={44} />
         </Pressable>
-        {comment.likeCount > 0 ? (
-          <Pressable accessibilityRole="button" accessibilityState={{ selected: comment.likedByMe }} accessibilityLabel={comment.likedByMe ? t('posts.comment.unlike') : t('posts.comment.like')} onPress={toggleLike} style={styles.likes} hitSlop={8}>
-            <Icon name="heart" size={15} color={comment.likedByMe ? colors.primaryInk : colors.textSecondary} filled={comment.likedByMe} />
-            <Text variant="captionStrong" tone={comment.likedByMe ? 'accent' : 'secondary'}>{formatCount(comment.likeCount)}</Text>
+        <View style={styles.actions}>
+          <Pressable accessibilityRole="button" accessibilityState={{ selected: comment.likedByMe }} accessibilityLabel={comment.likedByMe ? t('posts.comment.unlike') : t('posts.comment.like')} onPress={toggleLike} style={styles.action} hitSlop={8}>
+            <Icon name="heart" size={17} color={comment.likedByMe ? colors.primaryInk : colors.textSecondary} filled={comment.likedByMe} />
+            {comment.likeCount > 0 ? <Text variant="captionStrong" tone="secondary">{formatCount(comment.likeCount)}</Text> : null}
           </Pressable>
-        ) : null}
+          <Pressable accessibilityRole="button" accessibilityLabel={t('posts.comment.reply')} onPress={() => onReply(comment)} style={styles.action} hitSlop={8}>
+            <Icon name="reply" size={17} color={colors.textSecondary} />
+            <Text variant="captionStrong" tone="secondary">{t('posts.comment.reply')}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('posts.comment.menuTitle')} onPress={() => setMenu(true)} style={styles.action} hitSlop={8}>
+            <Icon name="more" size={17} color={colors.textSecondary} />
+          </Pressable>
+        </View>
         {problem ? <Notice tone="error" message={problem} /> : null}
       </View>
       <ActionMenu visible={menu} title={t('posts.comment.menuTitle')} actions={actions} onClose={() => setMenu(false)} />

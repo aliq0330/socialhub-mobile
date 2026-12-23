@@ -6,7 +6,7 @@ export const manifest: ModuleManifest = {
   description: 'Explore page: venues and one search across modules.',
   version: '0.1.0',
   category: 'platform',
-  status: 'preview',
+  status: 'active',
   icon: 'compass-outline',
   dependencies: [],
   // Each category tile only appears when its target module is available.

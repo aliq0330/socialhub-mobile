@@ -26,9 +26,33 @@ src/features/communities/screens/ChannelScreen  ->  ChatRoomView  (from '@/featu
 - **Status** `sending → sent → delivered → read` is derived from pointers (see data model); `failed` is local and offers retry unless the failure is permanent.
 - **Catch-up:** Broadcast is not stored. After connecting or returning from background the client calls `list_messages(after_seq)`.
 
+## Stickers and reactions
+Limo's fifteen stickers are the reactions too (`domain/stickers.ts`, SQL `_reaction_allowed`, a parity test). A sticker is sent with `send_message` as text: the
+content is its emoji, `meta.sticker` its id. `StickerView` steps through a sheet of 16 pictures (`assets/art/stickers/<id>.webp` for messages, `<id>-s.webp`
+for the bar, the picker and the chips); the sheets are drawn by `docs/design/renkli-mockup/stickers.py`.
+A long press measures the bubble and opens `ContextMenu` with `ReactionBar` over it; a double tap gives ❤️; heart and reply stand beside each message.
+
+## Notifications
+Stored in `notification_events`, shown in the bell. Nothing leaves the app: there is still no push (see below).
+
+Migration `20270122000000_message_notifications.sql`: a reaction to my message (`message_reaction`, one per message and person), an answer to my message in a
+group or channel (`message_reply`), reading a conversation reads its notifications, and `community_id` / `channel_id` in the params of channel notifications (a
+tap opens the channel).
+
+Migration `20270123000000_inbox.sql`:
+- The hint `notification_created` `{id, type}` on `inbox:<user>` for everything `conversation_updated` does not already announce, also when a group message turns
+  into a mention or an answer. `InboxRuntime` (mounted once, over the whole app) is its only subscriber: it keeps lists, bell and badges fresh and shows the banner.
+- One gate for every writer: the before-insert trigger `_notification_gate` asks the person's switches (`_notification_kind` maps a type to its switch; moderation
+  decisions are always delivered) and records who did it in `params.user_id`. A new notification type only needs a line in `_notification_kind` and a sentence in
+  `messages.notifications.*`.
+- `notification_inbox(before_at, lim)` is the bell list (pages of 30, with the person's picture; no direct/group messages, nobody blocked), `inbox_counts()` the three
+  badges, `hide_notifications(ids)` removes rows from the list (the row stays, so the same event is not announced twice).
+- `list_conversations` names the last writer of a group.
+- The app works against a database without this migration: the services fall back to `list_notifications` (error code `missing`).
+
 ## Client map
 `src/features/chat`: `domain/`, `services/{chatService,supabase/*,mock/*}`, `hooks/` (`chatQueries`, `useChatRoom`, `useMediaPicker`, `useVoiceRecorder`,
-`useAttachmentUrls`), `components/`, `screens/` (Messages, Chat, ChatSearch, NewChat, NewGroup, GroupInfo, JoinGroup, ChatNotifications).
+`useAttachmentUrls`), `components/`, `screens/` (Messages, Chat, ChatSearch, NewChat, NewGroup, GroupInfo, JoinGroup, ChatNotifications, ChatPhoto). `components/InboxRuntime` is mounted over the whole app (docs/REALTIME-MESSAGING.md).
 `src/features/communities`: `domain/mappers`, `services/*`, `hooks/communityQueries`, `components/`, `screens/` (Communities, Community, CommunityCreate, Channel,
 CommunityMembers, CommunityManage, JoinCommunity). Routes: `app/chat/*`, `app/community/*`.
 

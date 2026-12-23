@@ -214,7 +214,7 @@ export function GamesHomeScreen() {
         </>
       ) : null}
 
-      <Sheet visible={searching} title={t('games.home.search')} onClose={() => setSearching(false)}>
+      <Sheet scroll visible={searching} title={t('games.home.search')} onClose={() => setSearching(false)}>
         <View style={{ gap: 12, paddingBottom: 8 }}>
           <SearchField value={filter.search} onChangeText={(search) => setFilter((f) => ({ ...f, search }))} placeholder={t('games.home.searchPlaceholder')} />
           <View style={styles.chips}>

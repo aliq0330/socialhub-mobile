@@ -1,13 +1,12 @@
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FlatList, Pressable, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
 import { newId } from '@/shared/utils/id';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { ActionMenu, Button, EmptyState, ErrorState, GlassBackdrop, LoadingState, Notice, Text, type TextFieldHandle } from '@/shared/components';
+import { ActionMenu, Button, EmptyState, ErrorState, GlassBackdrop, KeyboardScreen, LoadingState, Notice, Text, type TextFieldHandle } from '@/shared/components';
 
 import { CommentComposer, type CommentContext } from '../components/CommentComposer';
 import { CommentThread } from '../components/CommentThread';
@@ -26,7 +25,6 @@ const createStyles = (t: Theme) => ({
 export function PostDetailScreen({ postId }: { postId: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const insets = useSafeAreaInsets();
   const post = usePost(postId);
   const [sort, setSort] = useState<CommentSort>('popular');
   const comments = useComments(postId, sort);
@@ -73,16 +71,18 @@ export function PostDetailScreen({ postId }: { postId: string }) {
   if (postsService.source === 'unavailable') {
     return (
       <View style={styles.root}>
+        <GlassBackdrop />
         <View style={{ padding: 20 }}>
           <Notice tone="info" title={t('posts.feed.unavailableTitle')} message={t('posts.feed.unavailableText')} />
         </View>
       </View>
     );
   }
-  if (post.isPending) return <View style={[styles.root, { padding: 20 }]}><LoadingState layout="list" count={2} /></View>;
+  if (post.isPending) return <View style={[styles.root, { padding: 20 }]}><GlassBackdrop /><LoadingState layout="list" count={2} /></View>;
   if (post.isError) {
     return (
       <View style={[styles.root, { padding: 20 }]}>
+        <GlassBackdrop />
         <EmptyState icon="newspaper-outline" title={t('posts.detail.notFoundTitle')} description={t('posts.detail.notFoundText')} actionLabel={t('common.shared.back')} onAction={() => (router.canGoBack() ? router.back() : router.replace(ROUTES.home))} />
       </View>
     );
@@ -99,7 +99,7 @@ export function PostDetailScreen({ postId }: { postId: string }) {
   );
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0}>
+    <KeyboardScreen style={styles.root}>
       <GlassBackdrop />
       <FlatList
         data={comments.data?.comments ?? []}
@@ -158,6 +158,6 @@ export function PostDetailScreen({ postId }: { postId: string }) {
           onPress: () => setSort(value),
         }))}
       />
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }

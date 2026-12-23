@@ -37,7 +37,7 @@ function GlassSheet({ visible, onClose }: { visible: boolean; onClose: () => voi
   const nativeUi = useSettingsStore((s) => s.nativeUi);
   const setNativeUi = useSettingsStore((s) => s.setNativeUi);
   return (
-    <Sheet visible={visible} title={t('settings.settingsScreen.glass')} onClose={onClose}>
+    <Sheet scroll visible={visible} title={t('settings.settingsScreen.glass')} onClose={onClose}>
       <View style={{ gap: 12 }}>
         <Segmented options={GLASS_OPTIONS} value={setting} onChange={setSetting} accessibilityLabel={t('settings.settingsScreen.glass')} />
         <Text variant="caption" tone="secondary">

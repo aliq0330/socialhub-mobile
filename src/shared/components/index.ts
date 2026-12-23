@@ -45,3 +45,7 @@ export { PickerField } from './PickerField';
 export { Confetti } from './Confetti';
 export { Lettering } from './Lettering';
 export { Rays } from './Rays';
+export { ZoomablePhoto } from './ZoomablePhoto';
+export { HeartBurst } from './HeartBurst';
+export { KeyboardScreen, useKeyboardOpen } from './KeyboardScreen';
+export { ContextMenu, type MenuAnchor } from './ContextMenu';

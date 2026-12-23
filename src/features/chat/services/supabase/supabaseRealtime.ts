@@ -1,7 +1,7 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
 
 import { mapMessage } from '../../domain/mappers.ts';
-import type { ConversationRealtimeHandlers, ConversationSubscription, RealtimeService, RealtimeStatus } from '../chatService.ts';
+import type { ConversationRealtimeHandlers, ConversationSubscription, InboxHandlers, RealtimeService, RealtimeStatus } from '../chatService.ts';
 
 export type RealtimeClient = Pick<SupabaseClient, 'channel' | 'removeChannel' | 'realtime' | 'auth'>;
 
@@ -79,7 +79,7 @@ export class SupabaseRealtimeService implements RealtimeService {
     };
   }
 
-  subscribeInbox(userId: string, handlers: { onChange(conversationId: string | null): void; onStatus?(status: RealtimeStatus): void }): () => void {
+  subscribeInbox(userId: string, handlers: InboxHandlers): () => void {
     let channel: RealtimeChannel | null = null;
     let closed = false;
     void this.authorize().then(() => {
@@ -87,7 +87,10 @@ export class SupabaseRealtimeService implements RealtimeService {
       const ch = this.client.channel(`inbox:${userId}`, { config: { private: true, broadcast: { self: false, ack: false } } });
       ch.on('broadcast', { event: 'conversation_updated' }, (m) => {
         const p = unwrap(m);
-        handlers.onChange(typeof p.conversation_id === 'string' ? p.conversation_id : null);
+        handlers.onChange(typeof p.conversation_id === 'string' ? p.conversation_id : null, Number(p.seq) || 0);
+      }).on('broadcast', { event: 'notification_created' }, (m) => {
+        const p = unwrap(m);
+        if (typeof p.id === 'string') handlers.onNotification?.({ id: p.id, type: typeof p.type === 'string' ? p.type : '' });
       }).subscribe((status) => {
         if (!closed) handlers.onStatus?.(toStatus(status));
       });

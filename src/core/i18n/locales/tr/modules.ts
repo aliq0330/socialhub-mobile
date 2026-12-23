@@ -4,7 +4,7 @@ export default {
     name: 'Hesaplar ve profiller',
   },
   avatar: {
-    description: 'Avatar oluşturucu, gardırop, kayıtlı görünümler (2D önizleme; 3D henüz yok).',
+    description: 'Yüzünüzü, kıyafetlerinizi ve hareketlerinizi seçtiğiniz 3D avatarınız.',
     name: 'Avatarlar',
   },
   chat: {
@@ -16,11 +16,11 @@ export default {
     name: 'Topluluklar',
   },
   discovery: {
-    description: 'Keşfet sayfası: modüller genelinde kategorilere ve öne çıkan konulara göz atın.',
+    description: 'Mekânlar, etkinlikler, insanlar ve topluluklar için tek arama.',
     name: 'Keşfet',
   },
   events: {
-    description: 'Topluluk etkinliklerini keşfedin ve planlayın. Canlı çok oyunculu deneyim sanal mekanlarda gerçekleşir.',
+    description: 'Topluluk etkinliklerini keşfedin ve planlayın. Canlı çok oyunculu deneyim sanal mekânlarda gerçekleşir.',
     name: 'Etkinlikler',
   },
   friends: {
@@ -36,12 +36,12 @@ export default {
     name: 'Okey',
   },
   moderation: {
-    description: 'Bildirme, engelleme ve topluluk moderasyon araçları. Yalnızca iskelet.',
+    description: 'Bildirme, sessize alma, engelleme ve kısıtlamalar; topluluk yöneticilerinin araçları.',
     name: 'Moderasyon',
   },
   notifications: {
-    description: 'Uygulama içi ve anlık bildirimler. Yalnızca iskelet.',
-    name: 'Bildirimler',
+    description: 'Uygulama kapalıyken telefona gelen bildirimler. Henüz yok; uygulama içi bildirimler çalışıyor.',
+    name: 'Telefon bildirimleri',
   },
   rewards: {
     description: 'Çevrimiçi yarışlardan XP, seviye, jeton, seri, başarım ve açılan boyalar.',
@@ -52,8 +52,8 @@ export default {
     name: 'Sosyal akış',
   },
   venues: {
-    description: 'Avatarınızla girdiğiniz ortak sanal mekanlar (nikah dairesi, mahkeme salonu, konser arenası, sinema, kulüp, kafe...).',
-    name: 'Sanal mekanlar',
+    description: 'Avatarınızla girdiğiniz ortak sanal mekânlar (nikah dairesi, mahkeme salonu, konser arenası, sinema, kulüp, kafe...).',
+    name: 'Sanal mekânlar',
   },
   video: {
     description: 'Birebir ve grup görüntülü aramalar. Yalnızca iskelet.',
@@ -64,7 +64,7 @@ export default {
     name: 'Sesli odalar',
   },
   world: {
-    description: 'Gerçek zamanlı ortak mekanlar: diğer insanlarla dolaşın, sohbet edin, tepki verin ve etkinliklere katılın. Bugün 2D; 3D planlanıyor.',
+    description: 'Gerçek zamanlı 3D mekânlar: başkalarıyla dolaşın, sohbet edin, tepki verin, etkinliklere katılın.',
     name: 'Sanal dünya',
   },
   homes: {

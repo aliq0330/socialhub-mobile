@@ -5,7 +5,7 @@ import type { IconName } from './Icon';
 import { EmptyState, ErrorState, LoadingState } from './StateViews';
 
 interface QueryBoundaryProps<T> {
-  query: Pick<UseQueryResult<T[]>, 'data' | 'isPending' | 'isError' | 'refetch'>;
+  query: Pick<UseQueryResult<T[]>, 'data' | 'isPending' | 'isError' | 'refetch'> & { error?: Error | null };
   loadingLayout?: 'row' | 'list';
   loadingCount?: number;
   emptyTitle: string;
@@ -29,7 +29,7 @@ export function QueryBoundary<T>({
   children,
 }: QueryBoundaryProps<T>) {
   if (query.isPending) return <LoadingState layout={loadingLayout} count={loadingCount} />;
-  if (query.isError) return <ErrorState onRetry={() => void query.refetch()} />;
+  if (query.isError) return <ErrorState message={query.error?.message} onRetry={() => void query.refetch()} />;
   if (!query.data || query.data.length === 0) {
     return <EmptyState icon={emptyIcon} title={emptyTitle} description={emptyDescription} />;
   }

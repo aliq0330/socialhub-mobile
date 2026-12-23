@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Redirect, Stack } from 'expo-router';
 
 import { ROUTES } from '@/core/config';
@@ -101,11 +101,11 @@ function GlobalItems() {
       {data ? <Button label={t('rewards.economy.filterTitle')} icon="sliders" variant="ghost" compact onPress={() => setFilterOpen(true)} /> : null}
 
       <Sheet visible={filterOpen} title={t('rewards.economy.filterTitle')} onClose={() => setFilterOpen(false)}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {(['all', 'owned', 'store', 'locked'] as const).map((f) => <Chip key={f} label={t(`rewards.economy.filter.${f}`)} selected={filter === f} onPress={() => { setFilter(f); setFilterOpen(false); }} />)}
-        </ScrollView>
+        </View>
       </Sheet>
-      <Sheet visible={open !== null} title={open ? labels.item(open.id) : ''} onClose={() => setOpenId(null)}>
+      <Sheet scroll visible={open !== null} title={open ? labels.item(open.id) : ''} onClose={() => setOpenId(null)}>
         {open && FRAME_ART[open.id] ? <View style={{ alignItems: 'center', paddingVertical: 22 }}>{framed(open.id, 140)}</View> : null}
         {open && data ? (
           <ItemCard

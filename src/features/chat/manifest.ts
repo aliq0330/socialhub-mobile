@@ -6,7 +6,7 @@ export const manifest: ModuleManifest = {
   description: 'Direct messages and group conversations.',
   version: '0.1.0',
   category: 'social',
-  status: 'preview',
+  status: 'active',
   icon: 'chatbubbles-outline',
   dependencies: ['friends'],
   defaultEnabled: true,

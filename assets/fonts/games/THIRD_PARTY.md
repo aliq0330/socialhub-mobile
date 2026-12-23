@@ -37,3 +37,6 @@ Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
 | Dörtle | `AlfaSlabOne_400Regular.ttf` | `OFL-alfa-slab-one.txt` | @expo-google-fonts/alfa-slab-one 0.4.1 |
 | Mangala | `Marmelad_400Regular.ttf` | `OFL-marmelad.txt` | @expo-google-fonts/marmelad 0.4.1 |
 | Domino | `Oswald_700Bold.ttf` | `OFL-oswald.txt` | @expo-google-fonts/oswald 0.4.2 |
+| King | `AbrilFatface_400Regular.ttf` | `OFL-abril-fatface.txt` | @expo-google-fonts/abril-fatface 0.4.1 |
+| 51 | `FjallaOne_400Regular.ttf` | `OFL-fjalla-one.txt` | @expo-google-fonts/fjalla-one 0.4.1 |
+| Blöf | `Pacifico_400Regular.ttf` | `OFL-pacifico.txt` | @expo-google-fonts/pacifico 0.4.1 |

@@ -23,10 +23,10 @@ export function ChannelScreen({ communityId, channelId }: { communityId: string;
     [members.data],
   );
 
-  if (community.isPending || channels.isPending) return <LoadingState layout="list" count={5} />;
+  if (community.isPending || channels.isPending) return <Screen><LoadingState layout="list" count={5} /></Screen>;
   const channel = channels.data?.find((c) => c.id === channelId);
   if (community.isError || channels.isError || !community.data || !channel) {
-    return <ErrorState message={channels.error?.message ?? community.error?.message ?? t('communities.detail.notFound')} onRetry={() => { void channels.refetch(); void community.refetch(); }} />;
+    return <Screen><ErrorState message={channels.error?.message ?? community.error?.message ?? t('communities.detail.notFound')} onRetry={() => { void channels.refetch(); void community.refetch(); }} /></Screen>;
   }
 
   const name = community.data.name;

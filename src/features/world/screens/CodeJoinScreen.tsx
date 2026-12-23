@@ -12,7 +12,7 @@ import { ROOM_CODE_LENGTH, roomCodeIn, typedRoomCode } from '../engine/roomCode'
 import { useWorldContext } from '../hooks';
 
 const createStyles = (t: Theme) => ({
-  head: { paddingTop: 40, paddingBottom: 8 },
+  head: { paddingTop: 24, paddingBottom: 8, alignItems: 'center' as const, gap: 12 },
   title: { textAlign: 'center' as const, marginTop: 16, marginBottom: 6, fontSize: 26, lineHeight: 32, letterSpacing: -1 },
   boxes: { flexDirection: 'row' as const, gap: 8 },
   box: { flex: 1, height: 64, borderRadius: 18, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.surface, borderWidth: 1, borderColor: t.colors.border },

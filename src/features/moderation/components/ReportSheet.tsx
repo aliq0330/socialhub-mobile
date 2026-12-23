@@ -101,7 +101,7 @@ export function ReportSheet({ visible, onClose, targetKind, targetId, contextId,
     );
   }
 
-  return <Sheet visible={visible} title={title} onClose={onClose}>{body}</Sheet>;
+  return <Sheet scroll visible={visible} title={title} onClose={onClose}>{body}</Sheet>;
 }
 
 /** A ready-made "Report" button that opens the sheet (for other modules' screens). */
