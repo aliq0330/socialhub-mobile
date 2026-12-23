@@ -1664,7 +1664,19 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone, canlı Supabase'de gerçek hesaplar, yedi katlı binalarla dolu bir sokağın telefondaki hızı.
 - **Açık iş:** çatı terasına yürüyerek çıkma; topluluk üyelerini listeden çağırma (şimdi arkadaşlar çağrılır, üyeler kendileri ister).
 
+## 10ea. Haritadaki ev oyundaki evle aynı (2026-12-23, sahibin bildirimi: "kendi binamız olarak görünmüyor haritada farklı görünüyor")
+- **Bulunan nedenler:** (1) penceresi ve bahçe eşyası bol evin taslağı telefonda sığmış sayılıyor, veritabanında ~%21 büyüyüp 6 KB sınırında reddediliyordu, yerine hazır ev duruyordu; (2) hazır ev seçiliyken kendi ev hiç öne geçmiyordu; (3) eski sürümün gönderdiği kaba taslak yenilenmiyordu; (4) çizim çatı rengini, çerçeveleri, farklı cepheleri, bahçe duvarını, araba ve ağaçların çoğunu göstermiyordu.
+- **Düzeltme:** taslak ikinci biçim (`MINI_FORMAT`): çatı rengi ve saçağı, kenar, çerçeve rengi ve bölmeleri, cephe parçaları, kişinin kendi duvarı/çiti, araba, lamba, palmiye. Ev büyük kalır, bahçenin tamamı etrafına sığar (`miniSpace`). Boyut veritabanının saydığı gibi ölçülür; sınır 12 KB (`20270114000000_land_mini.sql` + geri alma). Eski taslaklar haritayı açınca bir kez yenilenir ve kendi ev öne geçer. Ev düzenleyiciden dönünce harita hemen tazelenir.
+- **Doğrulama:** altı hazır planın oyundaki ve haritadaki resmi yan yana karşılaştırıldı; `local_land.py` 87/87, `local_buildings.py` 74/74, `local_homes.py` 60/60; web'de yerel veritabanıyla eski taslaklı, "villa" seçili bir hesapta kendi evin gelmesi ve değişiklikten sonra yenilenmesi görüldü.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone; sahibin kendi evinin canlı kaydına bakılamadı (veritabanını okuma yetkisi yok), nedenler kodda ve yerelde gösterildi.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (yetmiş beşinci kayıt)
+- **Görev:** Haritadaki evin oyundakiyle aynı görünmesi (bölüm 10ea). Apartmanlar PR #179 ile birleştirildi ve yayımlandı.
+- **Önemli dosyalar:** `src/features/homes/engine/mini.ts`, `src/features/map/rendering/homeModels.ts`, `src/features/map/screens/WorldMapScreen.tsx`, `supabase/migrations/20270114000000_land_mini.sql`.
+- **Son durum:** bölüm 10ea; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (yetmiş dördüncü kayıt)
 - **Görev:** Apartmanlar (bölüm 10dz).
 - **Önemli dosyalar:** `src/features/map/`, `supabase/migrations/20270113000000_buildings.sql`, `supabase/verification/local_buildings.py`, `docs/WORLD-MAP.md`, RULES.md P.10.

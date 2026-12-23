@@ -1,4 +1,4 @@
-# Land and knocking: migrations 20270110000000_land.sql and 20270112000000_land_city.sql (+ rollbacks) against a LOCAL throwaway Postgres 16 with every earlier migration applied first.
+# Land and knocking: migrations 20270110000000_land.sql and 20270112000000_land_city.sql and 20270114000000_land_mini.sql (+ rollbacks) against a LOCAL throwaway Postgres 16 with every earlier migration applied first.
 # Not for production. Users act through their own JWT claim; refusals must come from the DATABASE.
 # Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 la && python3 local_land.py la
 import json, pathlib, subprocess, sys, uuid
@@ -9,6 +9,7 @@ DB = sys.argv[1] if len(sys.argv) > 1 else "la"
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
 NEW, DOWN = "20270110000000_land.sql", "20270110000000_land.down.sql"
 CITY, CITY_DOWN = "20270112000000_land_city.sql", "20270112000000_land_city.down.sql"
+MINI, MINI_DOWN = "20270114000000_land_mini.sql", "20270114000000_land_mini.down.sql"
 passed = failed = 0
 
 
@@ -92,6 +93,9 @@ for m in sorted(p.name for p in (ROOT / "migrations").glob("*.sql")):
         assert "ERROR" not in e, (m, e)
 for n in ("applies on top of the first plan", "applies a second time"):
     e = apply(CITY)
+    check(n, "ERROR" not in e, e)
+for n in ("the larger outline applies", "and a second time"):
+    e = apply(MINI)
     check(n, "ERROR" not in e, e)
 check("every place is still taken by the same person", len(before) > 40 and before == run("select string_agg(owner_id || area_id || no || style, ',' order by owner_id) from public.land_claims")[0], before)
 new = {(a["id"], a["price"], a["front_from"], a["front_price"]) for a in world(A)["areas"]}
@@ -193,7 +197,9 @@ check("then it can be put on", look(B, style="treehouse")[0]["style"] == "treeho
 check("wrong price, wrong name, too few coins", "price_changed" in buy(A, "dome", 1)[1] and "not_found" in buy(A, "nothing", 1)[1] and "not_enough_coins" in buy(A, "dome", 1500)[1])
 look(A, style="own", mini="'{\"v\":1,\"w\":[]}'::jsonb", mini_version=1)
 check("the outline of the own home is shown", area(B, "i1-a")[3]["mini"] == {"v": 1, "w": []} and world(A)["mine"]["mini_version"] == 1)
-check("no outline that is none, none that is too large", "invalid_input" in look(A, mini="'[]'::jsonb")[1] and "invalid_input" in look(A, mini="jsonb_build_object('a', repeat('x', 7000))")[1])
+check("no outline that is none, none that is too large", "invalid_input" in look(A, mini="'[]'::jsonb")[1] and "invalid_input" in look(A, mini="jsonb_build_object('a', repeat('x', 13000))")[1])
+check("a home with many windows and garden things fits", look(A, mini="jsonb_build_object('v', 1, 'a', repeat('x', 11400))")[0] and world(A)["mine"]["mini"]["v"] == 1)
+look(A, mini="'{\"v\":1,\"w\":[]}'::jsonb")
 check("no colour that does not exist", "invalid_input" in look(A, roof=12)[1])
 
 print("== knocking")
@@ -274,6 +280,9 @@ check("a deleted account frees its plot", 3 not in world(B)["areas"][0]["taken"]
 
 print("== rollback")
 x = run("select owner_id from public.land_claims where area_id = 'i1-d' limit 1")[0]
+look(x, mini="jsonb_build_object('v', 1, 'a', repeat('x', 11400))")
+e = apply(MINI_DOWN, "rollback")
+check("the larger outline rolls back: what is too large goes, the place stays", "ERROR" not in e and world(x)["mine"] is not None and world(x)["mine"]["mini"] is None and "invalid_input" in look(x, mini="jsonb_build_object('a', repeat('x', 7000))")[1], e)
 e = apply(CITY_DOWN, "rollback")
 check("the big city rolls back to the first plan", "ERROR" not in e and {a["id"] for a in world(B)["areas"]} == {f"i{i}-{a}" for i in (1, 2) for a in "abc"}, e)
 check("who lived in a new neighbourhood pays no moving fee", world(x)["mine"] is None and world(x)["fee"] == 0)

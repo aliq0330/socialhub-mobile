@@ -2,7 +2,7 @@
  * Houses on the map: a home's own outline or one of the ready-made ones, with its garden, and the ground for sale. Everything comes in three finenesses:
  * 0 from near (window frames, railings, garden things), 1 from a little above, 2 from far away (only its shape and the light in its windows).
  */
-import { miniFrame, readMini, type Mini, type MiniStuff } from '../../homes/public.ts';
+import { grow, miniSpace, readMini, type Mini, type MiniSpace, type MiniStuff } from '../../homes/public.ts';
 import { ROOFS, type StyleId } from '../engine/land.ts';
 import type { Plot } from '../engine/layout.ts';
 import { LAWNS } from './landMesh.ts';
@@ -26,19 +26,23 @@ export type PlotState = { kind: 'free' } | { kind: 'house'; look: HouseLook } | 
 /** The grass of the island a plot lies on. */
 let lawn = LAWN;
 
-const STUFF: Readonly<Record<MiniStuff, Stuff>> = { wood: M.wood, brick: M.brick, stone: M.rock, metal: M.plain, paving: M.paving, grass: M.grass, straw: M.wood };
+const STUFF: Readonly<Record<MiniStuff, Stuff>> = { wood: M.wood, brick: M.brick, stone: M.rock, metal: M.plain, paving: M.paving, grass: M.grass, straw: M.wood, gravel: M.sand };
 const stuffOf = (m: MiniStuff | undefined, or: Stuff): Stuff => (m ? STUFF[m] : or);
 
 // ---- somebody's own home ----------------------------------------------------------------------------------------------------------------
 
 const rgb = (hex: string): number[] => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const hexOf = (c: readonly number[]): string => `#${c.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')}`;
-/** Colours of the home builder are those of a real surface: under the open sky of the map a dark one needs a little more light. */
-const airy = (hex: string): string => hexOf(rgb(hex).map((v) => 255 * (v / 255) ** 0.8));
+/** Colours of the home builder are seen there in the light of a photograph; under the warm sky of the map light walls need more light, dark ones stay dark. */
+const airy = (hex: string): string => {
+  const c = rgb(hex).map((v) => v / 255);
+  const bright = c[0]! * 0.3 + c[1]! * 0.59 + c[2]! * 0.11;
+  return hexOf(c.map((v, i) => 255 * v ** (0.88 - 0.38 * bright) * [1.03, 1.04, 1.07][i]!));
+};
 /** A lawn is as green as the ones around it. */
 function groundOf(hex: string): [string, Stuff] {
   const [r, g, b] = rgb(hex) as [number, number, number];
-  if (g >= r * 0.96 && g > b) return [lawn, M.grass];
+  if (g >= r * 0.96 && g > b * 1.15) return [lawn, M.grass];
   return [airy(hex), M.paving];
 }
 type P2 = [number, number];
@@ -50,44 +54,42 @@ function within(p: readonly P2[], x: number, z: number): boolean {
   }
   return yes;
 }
-/** Metres to units of the map: the whole house fits on its plot. */
-const scaleOf = (m: Mini): { x: number; z: number; s: number; up: number } => {
-  const f = miniFrame(m);
-  const s = Math.min(7.1 / f.size, 0.6);
-  return { x: f.x, z: f.z, s, up: s * 1.12 };
+/** Half of the ground a home and its garden stand on. */
+const HALF = 3.86;
+/** Things look a little larger than they are: they are seen from far above. */
+const spaceOf = (m: Mini): MiniSpace & { up: number } => {
+  const q = miniSpace(m, HALF);
+  return { ...q, up: q.s * 1.1 };
 };
-const EDGE = 3.62;
+/** Slab between two levels, metres. */
+const SLAB = 0.25;
+const INSIDE = '#FFE7C4';
 
 function drawOwn(k: Kit, m: Mini, glow: number, f: Fineness): void {
-  const { x: fx, z: fz, s, up } = scaleOf(m);
-  const X = (x: number) => (x - fx) * s, Z = (z: number) => (z - fz) * s, Y = (y: number) => y * up;
-  const hold = (v: number) => Math.max(-EDGE, Math.min(EDGE, v));
-  const outline = (p: readonly number[], cut = false): P2[] => {
-    const out: P2[] = [];
-    for (let i = 0; i < p.length; i += 2) out.push(cut ? [hold(X(p[i]!)), hold(Z(p[i + 1]!))] : [X(p[i]!), Z(p[i + 1]!)]);
-    return out;
-  };
+  const { x: X, z: Z, s, up } = spaceOf(m);
+  const Y = (y: number) => y * up;
+  const pairs = (p: readonly number[]): P2[] => Array.from({ length: p.length >> 1 }, (_, i) => [p[i * 2]!, p[i * 2 + 1]!]);
+  const placed = (p: readonly (readonly [number, number])[]): P2[] => p.map(([x, z]) => [X(x), Z(z)]);
+  const outline = (p: readonly number[]) => placed(pairs(p));
   const size = (p: readonly P2[]) => Math.abs(p.reduce((a, q, i) => a + q[0] * p[(i + 1) % p.length]![1] - p[(i + 1) % p.length]![0] * q[1], 0)) / 2;
-  const walls = m.levels.map((l) => l.shape.map((o) => outline(o)));
+  const walls = m.levels.map((l) => l.shape.map(outline));
 
   m.areas.forEach((a, i) => {
+    const color = airy(a.c), stuff = stuffOf(a.m, M.plain);
     if (a.y === undefined) {
-      const p = outline(a.shape, true);
+      const p = outline(a.shape);
       if (size(p) < 0.05) return;
       if (a.water) {
-        if (f < 2) {
-          const [mx, mz] = [0, 1].map((q) => p.reduce((v, w) => v + w[q]!, 0) / p.length) as P2;
-          k.as(M.paving).prism(p.map(([x, z]) => [hold(x + Math.sign(x - mx) * 0.24), hold(z + Math.sign(z - mz) * 0.24)] as const), 0.075, '#E9E0D0', 0.012, '#E9E0D0', M.paving);
-        }
+        if (f < 2) k.as(M.paving).prism(placed(grow(pairs(a.shape), 0.35)), 0.075, '#E9E0D0', 0.012, '#E9E0D0', M.paving);
         k.prism(p, 0.03, '#43C3DC', 0.065, '#43C3DC', M.pool);
-      } else k.prism(p, 0.03 + (i % 3) * 0.006, airy(a.c), 0.01, airy(a.c), stuffOf(a.m, M.paving));
+      } else k.prism(p, 0.03 + (i % 4) * 0.006, color, 0.01, color, stuff);
       return;
     }
     if (f === 2) return;
     // a balcony or a terrace upstairs
     const p = outline(a.shape);
     const y = Y(a.y);
-    k.prism(p, 0.14, airy(a.c), y - 0.12, airy(a.c), stuffOf(a.m, M.paving));
+    k.prism(p, 0.1, airy(m.levels[0]?.edge ?? WALL), y - 0.08, color, stuff);
     const here = m.levels.findIndex((l) => Math.abs(l.y - a.y!) < 1.2);
     if (a.r) p.forEach((q, j) => {
       const e = p[(j + 1) % p.length]!;
@@ -101,89 +103,104 @@ function drawOwn(k: Kit, m: Mini, glow: number, f: Fineness): void {
   });
 
   m.levels.forEach((l, i) => {
-    const wall = airy(l.wall), edge = airy(l.edge), stuff = stuffOf(l.m, M.plaster);
-    const above = walls[i + 1];
-    for (const p of walls[i]!) {
-      if (i === 0 && f < 2) k.as(M.rock).prism(p.map(([x, z]) => [x * 1.012, z * 1.012] as const), Y(l.y) + 0.1, '#A79F94');
+    const wall = airy(l.wall), edge = airy(l.edge), top = airy(l.t ?? '#cbc5bb');
+    const stuff = stuffOf(l.m, M.plaster), rim = stuffOf(l.e, M.plaster), cover = stuffOf(l.tm, M.plaster);
+    const bare = l.o !== undefined || !walls[i + 1];
+    walls[i]!.forEach((p, j) => {
+      if (i === 0 && f < 2) k.as(rim).prism(p.map(([x, z]) => [x * 1.006, z * 1.006] as const), Y(l.y) + 0.02, edge);
       k.as(stuff).prism(p, Y(l.h), wall, Y(l.y));
-      const top = Y(l.y + l.h);
-      if (above) k.prism(p, 0.1, edge, top - 0.05, edge, M.paving);
-      else {
-        // a flat roof with its rim, and what stands on it
-        k.prism(p, 0.12, edge, top - 0.02, '#CBC5BB', M.paving);
-        if (f === 0) p.forEach((q, j) => {
-          const e = p[(j + 1) % p.length]!;
-          const long = Math.hypot(e[0] - q[0], e[1] - q[1]);
-          if (long > 0.1) k.box(long + 0.1, 0.17, 0.1, edge, (q[0] + e[0]) / 2, top + 0.08, (q[1] + e[1]) / 2, { ry: Math.atan2(-(e[1] - q[1]), e[0] - q[0]) });
-        });
+      const y = Y(l.y + l.h);
+      if (!bare) {
+        k.as(rim).prism(p, Y(SLAB) + 0.004, edge, y, top, cover);
+        return;
       }
-    }
+      // a flat roof that stands out over the walls, with its rim
+      const wide = placed(grow(pairs(l.shape[j]!), l.o ?? 0));
+      k.as(rim).prism(wide, Y(SLAB), edge, y, top, cover);
+      const high = l.r === undefined ? 0.1 : l.r > 0 ? Math.max(0.05, Y(l.r)) : 0;
+      if (f === 0 && high) wide.forEach((q, n) => {
+        const e = wide[(n + 1) % wide.length]!;
+        const long = Math.hypot(e[0] - q[0], e[1] - q[1]);
+        if (long > 0.1) k.as(rim).box(long + 0.07, high, 0.08, edge, (q[0] + e[0]) / 2, y + Y(SLAB), (q[1] + e[1]) / 2, { ry: Math.atan2(-(e[1] - q[1]), e[0] - q[0]) });
+      });
+    });
   });
+  // the entrance in wood, a wall of stone: what the owner made of something else
+  if (f < 2) for (const q of m.skins ?? []) k.as(stuffOf(q.m, M.plaster)).box(q.w * s, Y(q.h) - 0.01, 0.035, airy(q.c), X(q.x), Y(q.y), Z(q.z), { ry: q.a });
   for (const r of m.roofs) {
     const w = r.w * s, d = r.d * s, h = Y(r.h);
     const [x, y, z] = [X(r.x), Y(r.y), Z(r.z)];
     const c = airy(r.c), stuff = stuffOf(r.m, M.tile);
     if (r.k === 1) {
-      k.as(stuff).hip(w, h, d, c, x, y + (f < 2 ? 0.07 : 0), z);
-      if (f < 2) k.box(w, 0.08, d, c, x, y, z);
+      k.as(stuff).hip(w, h, d, c, x, y + (f < 2 ? 0.05 : 0), z);
+      if (f < 2) k.box(w, 0.06, d, airy(m.levels.at(-1)?.edge ?? WALL), x, y, z);
     } else if (r.k === 2) {
       const [a, b] = r.turned ? [d, w] : [w, d];
-      k.at(x, y, z, r.turned ? Math.PI / 2 : 0).as(stuff).box(a, 0.12, Math.hypot(b, h), c, 0, h / 2, 0, { rx: Math.atan2(h, b) }).up();
-    } else gable(k, f, r.turned ? d : w, h, r.turned ? w : d, c, airy(m.levels.at(-1)?.wall ?? WALL), x, y, z, r.turned, stuffOf(m.levels.at(-1)?.m, M.plaster), stuff);
+      k.at(x, y, z, r.turned ? Math.PI / 2 : 0).as(stuff).box(a, 0.08, Math.hypot(b, h), c, 0, h / 2, 0, { rx: Math.atan2(h, b) }).up();
+    } else gable(k, f, r.turned ? d : w, h, r.turned ? w : d, c, airy(m.levels.at(-1)?.edge ?? WALL), x, y, z, r.turned, stuffOf(m.levels.at(-1)?.e, M.plaster), stuff);
   }
-  const deep = Math.max(0.12, 0.44 * s);
-  const holes = f === 2 ? m.holes.filter((h) => !h.door).slice(0, 5) : m.holes;
+  const deep = Math.max(0.1, 0.42 * s);
+  const holes = f === 2 ? m.holes.filter((h) => !h.door).slice(0, 6) : m.holes;
   for (const h of holes) {
     const w = h.w * s, hh = Y(h.h);
+    const frame = h.c ? airy(h.c) : h.door ? '#7A5238' : DARK;
+    k.at(X(h.x), Y(h.y), Z(h.z), h.a);
     if (h.door) {
-      k.at(X(h.x), Y(h.y), Z(h.z), h.a).as(M.wood).box(w, hh, deep, '#7A5238');
-      if (!f) k.box(w + 0.1, 0.05, deep + 0.05, FRAME, 0, hh, 0).box(w + 0.5, 0.05, deep + 0.6, DARK, 0, hh + 0.12, 0);
+      k.as(M.wood).box(w, hh, deep, frame);
+      if (!f) k.box(w + 0.07, 0.035, deep + 0.03, DARK, 0, hh, 0).box(0.02, Math.min(hh * 0.4, 0.2), deep + 0.05, '#D9D4C8', w * 0.32, hh * 0.35, 0);
       k.up();
       continue;
     }
-    k.at(X(h.x), Y(h.y), Z(h.z), h.a);
     if (!f) {
-      const e = 0.05, d = deep + 0.05;
-      k.box(w + e * 2, e, d, DARK, 0, hh, 0).box(w + e * 2, e, d + 0.04, DARK, 0, -e, 0).box(e, hh, d, DARK, -w / 2 - e / 2).box(e, hh, d, DARK, w / 2 + e / 2);
-      const n = Math.min(6, Math.round(w / 0.7));
-      for (let i = 1; i < n; i++) k.box(0.03, hh, d - 0.02, DARK, -w / 2 + (w * i) / n);
+      const e = Math.max(0.022, 0.09 * s), d = deep + 0.035;
+      k.box(w + e * 2, e, d, frame, 0, hh, 0).box(w + e * 2, e, d + 0.03, frame, 0, -e, 0).box(e, hh, d, frame, -w / 2 - e / 2).box(e, hh, d, frame, w / 2 + e / 2);
+      const n = h.n ?? 1, b = h.b ?? 1;
+      for (let i = 1; i < n; i++) k.box(e * 0.8, hh, d - 0.015, frame, -w / 2 + (w * i) / n);
+      for (let i = 1; i < b; i++) k.box(w, e * 0.7, d - 0.018, frame, 0, (hh * i) / b, 0);
     }
-    k.as(M.glass).box(w, hh, deep, LIGHT, 0, 0, 0, { glow }).up();
+    k.as(M.room).box(w, hh, deep, INSIDE, 0, 0, 0, { glow }).up();
   }
   if (f === 2) return;
-  const low = (m.levels[0]?.y ?? 0) + 0.3;
+
+  // what stands around the garden is the owner's own: wall, fence, railing or hedge
   for (const q of m.fences ?? []) {
-    const [x, z] = [X(q.x), Z(q.z)];
-    // the outline of the plot is the map's own; what stands around the house stays
-    if (q.y < 0.5 && Math.max(Math.abs(x), Math.abs(z)) > EDGE) continue;
-    const h = Y(q.h), dx = Math.cos(q.a), dz = -Math.sin(q.a);
-    // only as long as it stays on the plot
-    let [a, b] = [-(q.w * s) / 2, (q.w * s) / 2];
-    if (q.y <= low) for (const [o, d] of [[x, dx], [z, dz]] as const) if (Math.abs(d) < 0.02) b = Math.abs(o) > EDGE ? a : b;
-    else {
-      const [u, v] = [(-EDGE - o) / d, (EDGE - o) / d];
-      a = Math.max(a, Math.min(u, v));
-      b = Math.min(b, Math.max(u, v));
+    const [cx, cz] = [(Math.cos(q.a) * q.w) / 2, (-Math.sin(q.a) * q.w) / 2];
+    const [ax, az, bx, bz] = [X(q.x - cx), Z(q.z - cz), X(q.x + cx), Z(q.z + cz)];
+    const l = Math.hypot(bx - ax, bz - az);
+    if (l < 0.08) continue;
+    const h = Math.max(0.16, Y(q.h) * 0.85), c = airy(q.c);
+    if (q.k === 'rail') {
+      rail(k, f, ax, az, bx, bz, Y(q.y), h, false);
+      continue;
     }
-    if (b - a < 0.2) continue;
-    const m = (a + b) / 2;
-    if (q.k === 'hedge') k.as(M.hedge).box(b - a, h, 0.26, '#6FA045', x + dx * m, Y(q.y), z + dz * m, { ry: q.a });
-    else if (q.k === 'low') k.as(M.plaster).box(b - a, h, 0.13, airy(q.c), x + dx * m, Y(q.y), z + dz * m, { ry: q.a });
-    else rail(k, f, x + dx * a, z + dz * a, x + dx * b, z + dz * b, Y(q.y), h, false);
+    k.at((ax + bx) / 2, Y(q.y), (az + bz) / 2, Math.atan2(-(bz - az), bx - ax));
+    if (q.k === 'hedge') k.as(M.hedge).box(l + 0.1, h, 0.2, '#6FA045');
+    else if (q.k === 'low') {
+      k.as(M.plaster).box(l + 0.04, h, 0.09, c);
+      if (!f) k.box(l + 0.07, 0.03, 0.13, c, 0, h, 0);
+    } else {
+      k.box(l, 0.035, 0.03, c, 0, h * 0.25, 0).box(l, 0.035, 0.03, c, 0, h * 0.7, 0);
+      const n = Math.min(f ? 5 : 26, Math.max(1, Math.round(l / 0.2)));
+      for (let i = 0; i <= n; i++) k.box(0.06, h, 0.045, c, -l / 2 + (l * i) / n);
+    }
+    k.up();
   }
+  const E = HALF - 0.1;
   for (const q of m.things ?? []) {
-    const [x, z] = [X(q.x), Z(q.z)];
-    if (Math.max(Math.abs(x), Math.abs(z)) > EDGE - 0.1 || (f === 1 && q.k !== 'parasol' && q.k !== 'bush')) continue;
-    k.at(x, Y(q.y) + 0.03, z, (q.a * Math.PI) / 180);
-    thing(k, q.k, airy(q.c), s * 1.1);
+    if (f === 1 && !BIG.has(q.k)) continue;
+    const e = E - (q.k === 'car' ? 0.55 : 0.1);
+    k.at(Math.max(-e, Math.min(e, X(q.x))), Y(q.y) + 0.03, Math.max(-e, Math.min(e, Z(q.z))), (q.a * Math.PI) / 180);
+    thing(k, q.k, airy(q.c), s * 1.12);
     k.up();
   }
   for (const t of m.trees) {
-    const [x, z] = [X(t.x), Z(t.z)];
-    const size1 = Math.max(0.32, Math.min(1.15, (t.h * s) / 2.6));
-    if (Math.max(Math.abs(x), Math.abs(z)) + size1 * 0.6 < 4) tree(k, f, x, z, size1, t.k);
+    const r = Math.max(0.28, Math.min(0.72, (t.h * s) / 3.9));
+    const e = HALF + 0.1 - r * 0.7;
+    tree(k, f, Math.max(-e, Math.min(e, X(t.x))), Math.max(-e, Math.min(e, Z(t.z))), r, t.k);
   }
 }
+/** Things that are still seen from a little above. */
+const BIG: ReadonlySet<string> = new Set(['parasol', 'bush', 'car', 'pergola', 'fountain', 'tub']);
 
 // ---- the ready-made ones ----------------------------------------------------------------------------------------------------------------
 
@@ -431,10 +448,8 @@ export function drawHouse(k: Kit, look: HouseLook, seed: number, f: Fineness = 0
   k.at(0, 0.1, 0);
   drawOwn(k, mini, look.lit ? 1 : 0.16, f);
   k.up();
-  // the gate stands in front of the door
-  const { x, s } = scaleOf(mini);
-  const front = mini.holes.filter((h) => h.door && h.y < 1).sort((a, b) => b.z - a.z)[0];
-  bound(k, f, seed, Math.max(-2.9, Math.min(2.9, front ? (front.x - x) * s : 0)));
+  // homes sent by an older version of the app do not say what stands around them
+  if (mini.f === undefined && !mini.fences?.length) bound(k, f, seed, 0);
 }
 const meadows = new Map<string, Solid>();
 /** Ground nobody lives on: a small meadow with trees and wild flowers, so that a street is green before the first neighbour comes. */
@@ -492,7 +507,7 @@ export function topOf(look: Pick<HouseLook, 'style' | 'mini'> | BuildingLook): n
   if (look.style === 'own') {
     const m = readMini(look.mini);
     if (!m?.levels.length) return 4.4;
-    return 0.8 + scaleOf(m).up * Math.max(...m.levels.map((l) => l.y + l.h + 0.4), ...m.roofs.map((r) => r.y + r.h));
+    return 0.8 + spaceOf(m).up * Math.max(...m.levels.map((l) => l.y + l.h + 0.4), ...m.roofs.map((r) => r.y + r.h));
   }
   return { cottage: 4.4, villa: 4.2, tower: 7.4, treehouse: 7.2, lighthouse: 7.4, dome: 4.8, castle: 7.2 }[look.style];
 }

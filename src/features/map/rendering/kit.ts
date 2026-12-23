@@ -13,7 +13,7 @@ export interface Solid {
   count: number;
 }
 /** What a piece is made of. The numbers stand in the shader too (`paint.ts`). */
-export const M = { plain: 0, grass: 1, tile: 2, plaster: 3, brick: 4, wood: 5, glass: 6, asphalt: 7, pool: 8, paving: 9, leaf: 10, sand: 11, rock: 12, snow: 13, fall: 14, hedge: 15 } as const;
+export const M = { plain: 0, grass: 1, tile: 2, plaster: 3, brick: 4, wood: 5, glass: 6, asphalt: 7, pool: 8, paving: 9, leaf: 10, sand: 11, rock: 12, snow: 13, fall: 14, hedge: 15, room: 16 } as const;
 export type Stuff = (typeof M)[keyof typeof M];
 
 const srgb = (v: number): number => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
