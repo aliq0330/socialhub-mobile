@@ -162,6 +162,15 @@ export default {
       rule3: 'Diski baloncuğa çarptır: dev tokmak, ikinci disk, kalkan ya da roket vuruş son vuranın olur.',
       rule4: 'Disk bir yarıda yedi saniyeden uzun kalırsa öbür tarafa geçer.',
     },
+    starship: {
+      name: 'Gemideki Hain',
+      tagline: 'Aranızdan biri hain',
+      description: 'Bir uzay gemisi, sekiz kişi ve gizli bir hain. Görevleri bitir, donanları haber ver, toplantıda konuş ve doğru kişiye oy ver.',
+      rule1: 'Mürettebat görevlerini bitirir ya da bütün hainleri bulup gemiden atarsa kazanır.',
+      rule2: 'Hain, yanında yalnız kaldığı kişiyi dondurur, havalandırmadan geçer ve gemiyi bozar.',
+      rule3: 'Donmuş birini bulan haber verir, alarm düğmesine basan herkesi masaya çağırır. Orada konuşulur ve oy verilir.',
+      rule4: 'Donanlar hologram olur: konuşamazlar ama görevlerini bitirip takımlarına yardım ederler.',
+    },
     korebe: {
       name: 'Körebe',
       tagline: 'Gözler bağlı, kulaklar açık',

@@ -46,7 +46,7 @@ export type { Achievement, RecentReward, RewardItem, RewardsSummary } from './ty
 export { useAchievementProgress, useEconomyMe, useEconomyUser, useEquip, useGameCareer, useMissionList, useOwnedScopeItemIds, usePurchase, usePurchaseSet, useRefreshEconomy, useScopeItems, useSessionReward, useStoreOffers } from './hooks/useEconomy';
 export { useEconomyLabels } from './components/economyLabels';
 export { useRuleText } from './components/ItemCard';
-export { TryOn, useSyncWorn, useWear, useWorn } from './hooks/useWorn';
+export { TryOn, useSyncWorn, useTryingSlot, useWear, useWorn } from './hooks/useWorn';
 export { RewardFeedbackView, SessionRewardFeedback } from './components/RewardFeedback';
 export type { EconomyItem, EconomyMe, GameCareer, RewardFeedbackData, ScopeItems, StoreOffers } from './types/economy';
 /** The daily login and the missions of a scope as cards, for sheets on other pages. */

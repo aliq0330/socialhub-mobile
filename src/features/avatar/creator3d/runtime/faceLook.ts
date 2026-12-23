@@ -235,7 +235,7 @@ const FRAGMENT_PAINT = /* glsl */ `
 			lipWet = mask.r * seen;
 		}
 	}
-	diffuseColor.rgb = face;
+	diffuseColor.rgb = face * diffuse;
 `;
 
 const FRAGMENT_ROUGH = /* glsl */ `

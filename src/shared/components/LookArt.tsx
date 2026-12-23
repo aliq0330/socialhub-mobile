@@ -68,6 +68,7 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'lane':
     case 'storm':
     case 'megaphone':
+    case 'starship':
     case 'notebook':
     case 'cross':
     case 'fleet':
@@ -325,6 +326,21 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           <Circle cx={300} cy={100} r={31} fill={c.ground} stroke={c.onHeader} strokeWidth={4} />
           <Path d="M306 76L287 103H298L294 126L314 95H302Z" fill={c.accent} />
           {([[188, 40, -18, '#3FA9FF'], [398, 168, 16, '#FF5A4A'], [196, 164, 14, '#FFCB2E']] as const).map(([x, y, r, k]) => <G key={x} transform={`translate(${x} ${y}) rotate(${r})`}><Rect x={-17} y={-25} width={34} height={50} rx={6} fill={k} stroke={c.onHeader} strokeWidth={4} /><Circle r={8} fill={c.onHeader} opacity={0.9} /></G>)}
+        </>
+      );
+    case 'starship':
+      return (
+        <>
+          <Circle cx={330} cy={58} r={64} fill={c.accent} opacity={0.12} /><Circle cx={330} cy={58} r={42} fill={c.info} opacity={0.4} />
+          <Path d="M262 74C292 92 366 62 398 34" stroke={c.onHeader} strokeWidth={3} fill="none" opacity={0.6} />
+          {[[24, 30], [70, 96], [112, 22], [150, 140], [196, 60], [236, 118], [262, 24], [36, 160], [300, 150], [372, 132]].map(([x, y], i) => <Circle key={i} cx={x} cy={y} r={i % 3 ? 1.4 : 2.4} fill={c.onHeader} opacity={0.75} />)}
+          <G transform="translate(196 128) rotate(-14)">
+            <Path d="M-150 -6H-74V10H-150ZM-128 -13H-80V-7H-128Z" fill={c.warning} opacity={0.45} />
+            <Path d="M-78 -24H44C78 -24 104 -10 118 2C104 14 78 24 44 24H-78L-90 2Z" fill={c.raised} stroke={c.lineStrong} strokeWidth={3} strokeLinejoin="round" />
+            <Path d="M-60 -24L-34 -48H4L-8 -24ZM-60 24L-34 48H4L-8 24Z" fill={c.header} stroke={c.lineStrong} strokeWidth={3} strokeLinejoin="round" />
+            <Path d="M56 -12C78 -10 92 -4 100 2C92 6 78 8 56 9Z" fill={c.accent} opacity={0.85} />
+            {[-46, -22, 2, 26].map((x) => <Rect key={x} x={x} y={-6} width={13} height={10} rx={2} fill={c.accent} opacity={0.6} />)}
+          </G>
         </>
       );
     case 'megaphone':

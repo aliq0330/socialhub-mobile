@@ -71,7 +71,7 @@ function Fitting({ gameId, goods, first, level, coins, onLeave }: { gameId: stri
     <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', backgroundColor: colors.background }}>
       <View style={{ flex: 1, overflow: 'hidden' }}>
         <SafeAreaInsetsContext.Provider value={{ ...insets, bottom: wide ? insets.bottom : 0, right: wide ? 0 : insets.right }}>
-          <TryOn gameId={gameId} look={look}>
+          <TryOn gameId={gameId} look={look} slot={item.slot}>
             <FittingStage gameId={gameId} slot={viewOf(gameId, item.slot)} onLeave={onLeave} />
           </TryOn>
         </SafeAreaInsetsContext.Provider>

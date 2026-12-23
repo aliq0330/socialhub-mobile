@@ -162,6 +162,15 @@ export default {
       rule3: 'Hit a bubble with the puck: giant mallet, second puck, shield or rocket shots go to whoever hit it last.',
       rule4: 'A puck that stays in one half for more than seven seconds goes to the other side.',
     },
+    starship: {
+      name: 'Traitor on Board',
+      tagline: 'One of you is a traitor',
+      description: 'A space ship, eight people and one secret traitor. Finish your jobs, report the frozen, talk at the meeting and vote for the right person.',
+      rule1: 'The crew wins by finishing every job or by finding every traitor and sending them off the ship.',
+      rule2: 'The traitor freezes anyone they are alone with, moves through the shafts and breaks the ship.',
+      rule3: 'Whoever finds a frozen player reports it, and the alarm button calls everybody to the table. There you talk and vote.',
+      rule4: 'The frozen become holograms: they cannot speak, but they finish their jobs and help their team.',
+    },
     korebe: {
       name: 'Blind Man\'s Buff',
       tagline: 'Eyes covered, ears open',

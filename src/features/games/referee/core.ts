@@ -83,7 +83,7 @@ export function referee(game: RefereeGame, match: StoredMatch, move: { actor: st
   for (const p of match.players) views[p] = game.view(s.state, p);
   return {
     step: {
-      state: { settings, engine: s.state, gone, scores: s.scores, ...(s.done && s.winners?.length ? { winners: [...s.winners] } : {}), views },
+      state: { settings, engine: s.state, gone, scores: s.scores, ...(s.done && s.winners ? { winners: [...s.winners] } : {}), views },
       phase: s.phase, round: s.round, deadline: s.done ? null : s.deadline, done: s.done === true, event: s.event, payload: s.payload ?? {},
     },
     error,

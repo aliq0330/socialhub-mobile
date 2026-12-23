@@ -4,7 +4,8 @@ import { describe, it } from 'node:test';
 import type { BotLevel, Input } from '../../../kit/arena/types.ts';
 import { seeded } from '../../../referee/__tests__/support.ts';
 import { BLOCKS, BODY, FLOOR, settle } from '../engine/hall.ts';
-import { BTN, HZ, POINTS, TIME, WHO, heading, korebeSim as sim, type State } from '../engine/sim.ts';
+import { BTN, HZ, POINTS, TIME, WHO, korebeSim as sim, type State } from '../engine/sim.ts';
+import { heading } from '../../../kit/physics/num.ts';
 
 const RULES = { minutes: 3 };
 const all = (s: State, i: Input = [0, 0, 0]): Input[] => s.men.map(() => i);

@@ -11,12 +11,32 @@ import { defaultsOf, readOptions, type GameOption, type GameOptions, type Option
 const key = (gameId: string) => `games.${gameId}.options.v1`;
 
 /** One store for all games, so the settings sheet, the sounds and the picture of a game always agree. Kept on this phone only. */
-const useStore = create<{ raw: Record<string, unknown>; put(gameId: string, value: unknown): void }>((set) => ({
+const useStore = create<{ raw: Record<string, unknown>; /** Games whose file was read (or could not be). */ read: Record<string, true>; put(gameId: string, value: unknown): void; done(gameId: string): void }>((set) => ({
   raw: {},
+  read: {},
+  done: (gameId) => set((s) => ({ read: { ...s.read, [gameId]: true } })),
   put: (gameId, value) => set((s) => ({ raw: { ...s.raw, [gameId]: value } })),
 }));
 
 const asked = new Set<string>();
+function load(gameId: string): void {
+  if (asked.has(gameId)) return;
+  asked.add(gameId);
+  const { put, done } = useStore.getState();
+  AsyncStorage.getItem(key(gameId))
+    .then((text) => {
+      // A change made before the file was read wins.
+      if (text && useStore.getState().raw[gameId] === undefined) put(gameId, JSON.parse(text));
+    })
+    .catch(() => {})
+    .finally(() => done(gameId));
+}
+
+/** For a game whose first moment already depends on a setting: false until this phone's settings of the game were read. */
+export function useOptionsRead(gameId: string): boolean {
+  useEffect(() => load(gameId), [gameId]);
+  return useStore((s) => s.read[gameId] === true);
+}
 
 /** Is this value of a setting a look from the game's store (and not one of its free choices)? */
 const isStoreLook = (gameId: string, slot: string, value: string): boolean =>
@@ -31,16 +51,7 @@ export interface OptionsHandle {
 export function useGameOptions(gameId: string, own: readonly GameOption[]): OptionsHandle {
   const raw = useStore((s) => s.raw[gameId]);
   const put = useStore((s) => s.put);
-  useEffect(() => {
-    if (asked.has(gameId)) return;
-    asked.add(gameId);
-    AsyncStorage.getItem(key(gameId))
-      .then((text) => {
-        // A change made before the file was read wins.
-        if (text && useStore.getState().raw[gameId] === undefined) put(gameId, JSON.parse(text));
-      })
-      .catch(() => {});
-  }, [gameId, put]);
+  useEffect(() => load(gameId), [gameId]);
   // What I wear from the store lies over the free choice of the same name; the free one stays kept below it.
   const worn = useWorn(gameId);
   const { wear, takeOff } = useWear(gameId);

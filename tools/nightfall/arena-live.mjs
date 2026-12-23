@@ -11,6 +11,9 @@ import { fileURLToPath } from 'node:url';
 import { headballSim } from '../../src/features/games/games/headball/engine/sim.ts';
 import { hockeySim } from '../../src/features/games/games/hockey/engine/sim.ts';
 import { korebeSim } from '../../src/features/games/games/korebe/engine/sim.ts';
+import { wayTo } from '../../src/features/games/games/starship/engine/paths.ts';
+import { JOBS, TABLE } from '../../src/features/games/games/starship/engine/ship.ts';
+import { SAY, starshipSim, wordOf } from '../../src/features/games/games/starship/engine/sim.ts';
 import { ArenaLink } from '../../src/features/games/kit/arena/link.ts';
 import { PartyLine } from '../../src/features/games/kit/arena/party.ts';
 import { Predictor } from '../../src/features/games/kit/arena/predict.ts';
@@ -24,9 +27,9 @@ let failed = 0;
 const check = (name, ok, info = '') => { console.log(ok ? '  PASS' : '  FAIL', name, info); if (!ok) failed += 1; };
 const uuid = (n) => `aaaaaaaa-bbbb-4ccc-8ddd-${String(n).padStart(12, '0')}`;
 
-// Rooms: hockey, head football, Körebe with five people (and two computers), and again. A token is "<user>........".
-const GAMES = [{ id: 'hockey', sim: hockeySim, people: 'ab' }, { id: 'headball', sim: headballSim, people: 'ab' }, { id: 'korebe', sim: korebeSim, people: 'abcde' }];
-const gameOf = (n) => GAMES[n % 3];
+// Rooms: hockey, head football, Körebe with five people (and two computers), Gemideki Hain with five (and three computers), and again. A token is "<user>........".
+const GAMES = [{ id: 'hockey', sim: hockeySim, people: 'ab' }, { id: 'headball', sim: headballSim, people: 'ab' }, { id: 'korebe', sim: korebeSim, people: 'abcde' }, { id: 'starship', sim: starshipSim, people: 'abcde' }];
+const gameOf = (n) => GAMES[n % 4];
 const pretend = createServer((req, res) => {
   const user = (req.headers.authorization ?? '').slice(7).split('.')[0];
   let body = '';
@@ -37,7 +40,7 @@ const pretend = createServer((req, res) => {
     const n = Number(JSON.parse(body).room.slice(-12));
     const players = [...gameOf(n).people].map((c) => `p${n}${c}`);
     if (!players.includes(user)) { res.statusCode = 400; res.end('{"message":"room_not_found"}'); return; }
-    res.end(JSON.stringify({ room: { game_id: gameOf(n).id, settings: { length: LENGTH, goals: n % 3 ? 0 : 10, minutes: Math.max(1, Math.round(LENGTH / 60)) } }, session: { id: `s${n}`, status: 'in_progress', players: players.map((id) => ({ id })) } }));
+    res.end(JSON.stringify({ room: { game_id: gameOf(n).id, settings: { length: LENGTH, goals: n % 4 ? 0 : 10, minutes: Math.max(1, Math.round(LENGTH / 60)), company: 8, traitors: 2, cold: 'fast', talk: 15 } }, session: { id: `s${n}`, status: 'in_progress', players: players.map((id) => ({ id })) } }));
   });
 }).listen(DB);
 const server = spawn('node', ['dist/server.js'], { cwd: DIR, env: { PATH: process.env.PATH, PORT: String(PORT), SUPABASE_URL: `http://127.0.0.1:${DB}`, SUPABASE_ANON_KEY: 'anon' }, stdio: ['ignore', 'ignore', 'inherit'] });
@@ -47,10 +50,10 @@ for (let i = 0; i < 50; i += 1) { try { await get('/status'); break; } catch { a
 
 const link = (n, who) => {
   const { id, sim } = gameOf(n);
-  const party = id === 'korebe';
+  const party = id === 'korebe' || id === 'starship';
   const token = `p${n}${who}.${'x'.repeat(24)}`;
   const l = new ArenaLink({ url: `ws://127.0.0.1:${PORT}/arena`, make: (first, seat) => (party ? new PartyLine(sim, first, seat) : new Predictor(sim, first, seat)), room: uuid(n), look: '', token: async () => token, changed: () => {}, socket: (u) => new WebSocket(u) });
-  return { l, n, sim, party, memory: {}, seat: who.charCodeAt(0) - 97, level: who === 'a' ? 'hard' : 'medium' };
+  return { l, n, id, sim, party, memory: {}, seat: who.charCodeAt(0) - 97, level: who === 'a' ? 'hard' : 'medium' };
 };
 /** A person at Körebe who only knows what the own phone was told: walks about and claps; blindfolded, goes to the last sound and grabs who is near. */
 const wander = (p) => {
@@ -66,6 +69,28 @@ const wander = (p) => {
   const d = Math.hypot(dx, dz) || 1;
   return [Math.round((dx / d) * 100), Math.round((dz / d) * 100), (v.me === v.ebe ? (v.near.length > 0 && (v.k >> 2) % 2 ? 8 : 0) : v.k % 90 < 4 ? 8 : 0)];
 };
+/** A person on the ship who only knows what the own phone was told: walks from job to job, sounds the alarm at the table, votes; the traitor freezes. */
+const sail = (p) => {
+  const v = p.l.runner.sure;
+  const me = v.own;
+  const m = p.memory;
+  if (!me || v.ph === 'over') return [0, 0, 0, 0];
+  const say = (word) => { m.turn = (m.turn ?? 0) + 1; m.word = wordOf(word, m.turn); m.at = v.k; };
+  if (me.role === 0 && v.mates.length > 0 && v.ph !== 'end') p.leak = true;
+  if (v.ph === 'play') {
+    p.hidden = (p.hidden ?? 0) + v.men.filter((x, i) => !x && v.out[i] === 0).length;
+    if (v.k - (m.at ?? 0) > 20) {
+      if (me.role === 1 && me.cold === 0) say(SAY.freeze);
+      else if (v.ice.some((i) => Math.hypot(i.x - me.x, i.z - me.z) < 2.4)) say(SAY.report);
+      else if (me.calls > 0 && v.callIn === 0 && Math.hypot(me.x - TABLE.x, me.z - TABLE.z) < 2.2) say(SAY.alarm);
+    }
+  } else if (v.ph === 'vote' && me.vote < 0 && v.k - (m.at ?? 0) > 60) say(SAY.vote + ((v.meet?.by ?? 0) + 1 + p.seat) % v.men.length);
+  if (!m.until || v.k > m.until) Object.assign(m, { until: v.k + 200 + Math.random() * 200, to: Math.random() < 0.25 ? [TABLE.x, TABLE.z + 2] : [JOBS[Math.floor(Math.random() * JOBS.length)]].map((j) => [j.x + Math.sin(j.r) * 0.5, j.z + Math.cos(j.r) * 0.5])[0] });
+  const to = wayTo(me.x, me.z, m.to[0], m.to[1]) ?? [me.x, me.z];
+  const [dx, dz] = [to[0] - me.x, to[1] - me.z];
+  const d = Math.hypot(dx, dz);
+  return d < 0.1 ? [0, 0, 0, m.word ?? 0] : [Math.round((dx / d) * 100), Math.round((dz / d) * 100), 0, m.word ?? 0];
+};
 const phones = Array.from({ length: N }, (_, n) => [...gameOf(n).people].map((who) => link(n, who))).flat();
 const [t0, c0] = [Date.now(), await cpu()];
 let last = Date.now();
@@ -76,8 +101,8 @@ await new Promise((done) => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     loops += 1;
-    for (const p of phones) if (p.l.runner) p.l.advance(dt, p.party ? wander(p) : p.sim.bot(p.l.runner.state, p.seat, p.level, p.memory, Math.random));
-    if (phones.every((p) => p.l.status === 'over') || now - t0 > (LENGTH * 3 + 60) * 1000) { clearInterval(h); done(); }
+    for (const p of phones) if (p.l.runner) p.l.advance(dt, p.party ? (p.id === 'korebe' ? wander(p) : sail(p)) : p.sim.bot(p.l.runner.state, p.seat, p.level, p.memory, Math.random));
+    if (phones.every((p) => p.l.status === 'over') || now - t0 > Math.max(LENGTH * 3 + 60, N > 3 ? 600 : 0) * 1000) { clearInterval(h); done(); }
   }, 8);
 });
 const seconds = (Date.now() - t0) / 1000;
@@ -88,9 +113,14 @@ for (let n = 0; n < N; n += 1) { const r = JSON.stringify(await get(`/arena/resu
 check('phones and server agree on every result', same);
 check('goals were scored', phones.some((p) => !p.party && p.l.result && p.l.result.score[0] + p.l.result.score[1] > 0), phones.filter((p) => p.seat === 0).map((p) => p.l.result?.score.join(':')).join(' '));
 if (N > 2) {
-  const party = phones.filter((p) => p.party);
+  const party = phones.filter((p) => p.id === 'korebe');
   check('Körebe: somebody was caught in every match', party.every((p) => p.l.result?.stats.caught.reduce((a, b) => a + b, 0) > 0), party.filter((p) => p.seat === 0).map((p) => `${p.l.result?.stats.caught.reduce((a, b) => a + b, 0)} catches`).join(' '));
   check('Körebe: no phone was told where people are while its player was blindfolded', party.every((p) => !p.leak));
+}
+if (N > 3) {
+  const crew = phones.filter((p) => p.id === 'starship');
+  check('Gemideki Hain: one side won every match', crew.every((p) => p.l.result && [0, 1].includes(p.l.runner.sure.won)), crew.filter((p) => p.seat === 0).map((p) => `${p.l.runner.sure.won ? 'traitors' : 'crew'} (${p.l.runner.sure.why})`).join(' '));
+  check('Gemideki Hain: no phone of the crew was told who the traitor is, or where people out of sight are', crew.every((p) => !p.leak && p.hidden > 0));
 }
 console.log(`  ${N} matches at once, ${seconds.toFixed(0)} s, ${(loops / seconds).toFixed(0)} pictures/s, server CPU ${((used / seconds) * 100).toFixed(1)} % of one core, status ${JSON.stringify((await get('/status')).arena)}`);
 phones.forEach((p) => p.l.close());

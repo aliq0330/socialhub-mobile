@@ -590,7 +590,80 @@ def steal():
     return room(fade(mix((brass('D5', .09, .8), 0), (brass('G#5', .09, .8), .11), (brass('D5', .09, .8), .22), (brass('G#5', .16, .9), .33), (up, .1)), .002, .08), .28)
 
 
-ALL = [lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+def freeze():
+    """Somebody turns to ice: a rush of cold air, then crystals that grow and crack."""
+    g = np.random.default_rng(8); t = t_(.7)
+    parts = [(bandpass(noise(.7), 1800, 9000) * np.sin(np.pi * np.clip(t / .5, 0, 1)) ** 2 * .5, 0)]
+    for i in range(16): f = g.uniform(2400, 6800); u = t_(.22); parts.append((np.sin(2 * np.pi * f * u) * np.exp(-u * g.uniform(18, 40)) * .28, .16 + i * .035 + g.uniform(0, .02)))
+    for a in (.2, .36, .5): u = t_(.05); parts.append((highpass(noise(.05), 2000) * np.exp(-u * 160) * .9, a))
+    u = t_(.5); parts.append((np.sin(2 * np.pi * np.cumsum(90 - 50 * u) / SR) * np.exp(-u * 9) * .8, .12))
+    return room(fade(mix(*parts), .003, .1), .4, 1.1)
+
+
+def klaxon():
+    """Red alert: two rising calls of a horn."""
+    t = t_(.5); f = np.cumsum(330 + 210 * np.clip(t / .42, 0, 1)) / SR
+    x = lowpass(np.tanh(2.2 * sum(np.sin(2 * np.pi * f * k) / k for k in (1, 2, 3, 5))), 3200) * np.clip(t / .02, 0, 1) * np.where(t > .44, np.clip((.5 - t) / .06, 0, 1), 1) * .5
+    return room(fade(mix((x, 0), (x, .62)), .004, .05), .35, .9)
+
+
+def vent():
+    """A grating is pushed aside, a hollow tube behind it."""
+    t = t_(.38)
+    return room(fade(mix((ring(.3, (640, .5, 22), (1510, .35, 30), (2280, .2, 38)), 0), (bandpass(noise(.38), 300, 1800) * np.sin(np.pi * t / .38) * .6, .05), (ring(.22, (520, .5, 26), (1240, .3, 34)), .27)), .001, .05), .45, .8)
+
+
+def jobdone():
+    """A job is finished: three clean notes of the ship's computer."""
+    return room(fade(mix(*[(np.sin(2 * np.pi * hz(n) * t_(.3)) * np.exp(-t_(.3) * 13) + .3 * np.sin(4 * np.pi * hz(n) * t_(.3)) * np.exp(-t_(.3) * 20), i * .085) for i, n in enumerate(('A5', 'D6', 'F#6'))]), .002, .05), .3, .6)
+
+
+def meeting():
+    """Everybody to the table: a deep hit and a chord that swells."""
+    t = t_(1.3)
+    x = np.sin(2 * np.pi * np.cumsum(48 + 90 * np.exp(-t * 30)) / SR) * np.exp(-t * 4.5) * 1.3
+    c = lowpass(sum(np.sign(np.sin(2 * np.pi * hz(n) * t * (1 + d))) for n in ('D3', 'A3', 'D4', 'F4') for d in (-.002, .003)) * .07, 1900) * np.clip(t / .05, 0, 1) * np.exp(-t * 2.6)
+    return room(fade(mix((x, 0), (c, 0), (brass('D4', .3, .9), .02), (brass('G#4', .5, .9), .22)), .002, .2), .4, 1.2)
+
+
+def launch():
+    """An escape pod leaves: bolts, then the engine."""
+    t = t_(2.0); g = np.clip(t / .18, 0, 1) * np.exp(-np.clip(t - .7, 0, None) * 1.9)
+    return room(fade(mix((ring(.2, (300, .8, 30), (760, .5, 40)), 0), (ring(.2, (330, .8, 30), (820, .5, 40)), .12), (lowpass(noise(2.0), 900) * g * 2.4 + bandpass(noise(2.0), 900, 5000) * g * .35, .2)), .002, .4), .3, 1.0)
+
+
+def vote():
+    """A switch with a small confirming tone."""
+    t = t_(.16)
+    return fade(mix((woodblock(.6, 900)[:2600], 0), (np.sin(2 * np.pi * 988 * t) * np.exp(-t * 26) * .5, .03)), .001, .02)
+
+
+def door():
+    """A heavy door locks: motor and bolt."""
+    t = t_(.3)
+    return room(fade(mix((bandpass(noise(.3), 200, 1400) * np.sin(np.pi * t / .3) * .7 + np.sin(2 * np.pi * np.cumsum(110 + 60 * t) / SR) * np.sin(np.pi * t / .3) * .35, 0), (ring(.25, (190, 1, 18), (430, .6, 26), (910, .3, 40)), .26)), .002, .05), .35, .7)
+
+
+def blackout():
+    """The power goes: a tone that sinks, relays that let go."""
+    t = t_(.9); f = np.cumsum(420 * np.exp(-t * 3.4) + 34) / SR
+    return room(fade(mix((lowpass(np.tanh(1.8 * (np.sin(2 * np.pi * f) + .5 * np.sin(4 * np.pi * f))), 1800) * np.exp(-t * 2.2) * .7, .03), (woodblock(.9, 500)[:3000], 0), (woodblock(.6, 420)[:3000], .17)), .002, .2), .35, .9)
+
+
+def reveal():
+    """Who am I? A cold swell that ends in one bell."""
+    t = t_(1.1); up = np.clip(t / 1.0, 0, 1) ** 2.2
+    c = sum(np.sin(2 * np.pi * hz(n) * t * (1 + d)) for n in ('D4', 'F4', 'A4', 'C#5') for d in (-.003, .003)) * .09 * up
+    return room(fade(mix((c + bandpass(noise(1.1), 2500, 9000) * up * .12, 0), (bell('D5', 1.4, 1.0), 1.04), (np.sin(2 * np.pi * 55 * t_(.7)) * np.exp(-t_(.7) * 6), 1.04)), .01, .25), .4, 1.2)
+
+
+def steam():
+    """The valves are open: cold steam."""
+    t = t_(.9)
+    return fade(highpass(noise(.9), 1500) * np.clip(t / .04, 0, 1) * np.exp(-t * 3.6) * .8 + lowpass(noise(.9), 300) * np.exp(-t * 6) * .5, .003, .15)
+
+
+ALL = [freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
