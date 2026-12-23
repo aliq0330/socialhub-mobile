@@ -8,7 +8,7 @@ const expoConfig = require('eslint-config-expo/flat');
 module.exports = defineConfig([
   expoConfig,
   {
-    ignores: ['dist/*', 'node_modules/*', 'supabase/functions/*/engine.bundle.js', 'tools/garment-studio/dist/*', 'server/*/dist/*', 'server/*/node_modules/*', 'assets/**', 'docs/**'],
+    ignores: ['dist/*', 'node_modules/*', 'supabase/functions/*/engine.bundle.js', 'tools/garment-studio/dist/*', 'server/*/dist/*', 'server/*/node_modules/*', 'enkaz/dist/*', 'enkaz/node_modules/*', 'assets/**', 'docs/**'],
   },
   {
     rules: {
