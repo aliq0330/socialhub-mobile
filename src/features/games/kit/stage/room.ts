@@ -38,7 +38,7 @@ export interface Room {
  * Puts a scene into a real place: its light falls on everything (reflections), and it is seen, out of focus, behind the table. The picture behind is
  * drawn with a wider lens than the game, otherwise a phone held upright would only show one lamp of it. No shadow maps, no point lights (RULES.md K).
  */
-export async function lightRoom(renderer: THREE.WebGLRenderer, scene: THREE.Scene, id: string, o: { reflections: boolean; wide?: number; lift?: number; dim?: number }): Promise<Room> {
+export async function lightRoom(renderer: THREE.WebGLRenderer, scene: THREE.Scene, id: string, o: { reflections: boolean; wide?: number; lift?: number; dim?: number; /** A lamp at the player's shoulder, for things that stand upright and look at them. */ front?: number }): Promise<Room> {
   const look = ROOMS[id] ?? ROOMS.tavern!;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -59,7 +59,7 @@ export async function lightRoom(renderer: THREE.WebGLRenderer, scene: THREE.Scen
         // i18n-ignore: shader
         vertexShader: `varying vec3 way; void main() { way = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
         // i18n-ignore: shader
-        fragmentShader: `varying vec3 way; ${LIGHT} void main() { gl_FragColor = vec4(lightFrom(normalize(way)), 1.0); }`,
+        fragmentShader: `/* i18n-ignore: shader */ varying vec3 way; ${LIGHT} void main() { gl_FragColor = vec4(lightFrom(normalize(way)), 1.0); }`,
       }));
       room.add(ball);
       env = pmrem.fromScene(room, 0, 0.1, 100);
@@ -84,7 +84,7 @@ export async function lightRoom(renderer: THREE.WebGLRenderer, scene: THREE.Scen
         gl_Position = vec4(position.xy, 1.0, 1.0);
       }`,
     // i18n-ignore: shader
-    fragmentShader: `varying vec3 way; ${LIGHT}
+    fragmentShader: `/* i18n-ignore: shader */ varying vec3 way; ${LIGHT}
       void main() {
         gl_FragColor = vec4(lightFrom(normalize(way)), 1.0);
         #include <tonemapping_fragment>
@@ -102,6 +102,7 @@ export async function lightRoom(renderer: THREE.WebGLRenderer, scene: THREE.Scen
   const rim = new THREE.DirectionalLight(look.rim, 0.75);
   rim.position.set(3.2, 4, 4.5);
   lamps.add(key, rim);
+  if (o.front) { const lamp = new THREE.DirectionalLight('#FFFFFF', o.front); lamp.position.set(-2.5, 4.5, 7); lamps.add(lamp); }
   scene.add(lamps);
   return {
     face(yaw) { lamps.rotation.y = yaw; (back.material as THREE.ShaderMaterial).uniforms.ahead!.value = look.ahead + yaw / (Math.PI * 2); },

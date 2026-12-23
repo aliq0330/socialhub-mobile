@@ -1,5 +1,5 @@
 import { StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import { useGameLook, type GameLook, type LookArtId } from '@/core/theme';
 
@@ -70,6 +70,10 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'megaphone':
     case 'starship':
     case 'skyline':
+    case 'tulip':
+    case 'discs':
+    case 'hollows':
+    case 'dominoes':
     case 'notebook':
     case 'cross':
     case 'fleet':
@@ -342,6 +346,48 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
             <Path d="M56 -12C78 -10 92 -4 100 2C92 6 78 8 56 9Z" fill={c.accent} opacity={0.85} />
             {[-46, -22, 2, 26].map((x) => <Rect key={x} x={x} y={-6} width={13} height={10} rx={2} fill={c.accent} opacity={0.6} />)}
           </G>
+        </>
+      );
+    case 'tulip':
+      // two draughtsmen, one with a crown, and a tulip on the inlay
+      return (
+        <>
+          <Path d="M0 150H400V210H0Z" fill={c.ground} opacity={0.35} /><Path d="M0 158H400M0 166H400" stroke={c.accent} strokeWidth={2} opacity={0.5} />
+          <Ellipse cx={210} cy={150} rx={58} ry={20} fill={c.ground} /><Path d="M152 132H268V150C268 172 152 172 152 150Z" fill={c.danger} /><Ellipse cx={210} cy={132} rx={58} ry={20} fill={c.danger} /><Ellipse cx={210} cy={132} rx={42} ry={13} fill="none" stroke={c.accent} strokeWidth={3} />
+          <Path d="M184 128L176 88L196 104L210 78L224 104L244 88L236 128C226 134 194 134 184 128Z" fill={c.accent} /><Circle cx={176} cy={86} r={5} fill={c.onHeader} /><Circle cx={210} cy={76} r={6} fill={c.onHeader} /><Circle cx={244} cy={86} r={5} fill={c.onHeader} />
+          <Path d="M286 152H382V166C382 184 286 184 286 166Z" fill={c.onHeaderDim} /><Ellipse cx={334} cy={152} rx={48} ry={16} fill={c.onHeader} /><Ellipse cx={334} cy={152} rx={34} ry={10} fill="none" stroke={c.accent} strokeWidth={3} />
+          <G transform="translate(330 124)"><Path d="M0 0V-34" stroke={c.success} strokeWidth={5} strokeLinecap="round" /><Path d="M0 -8C10 -18 20 -20 26 -34C10 -34 2 -24 0 -8Z" fill={c.success} /><Path d="M0 -32C-16 -36 -20 -54 -16 -70C-10 -66 -7 -62 -5 -56C-4 -64 -2 -70 0 -76C2 -70 4 -64 5 -56C7 -62 10 -66 16 -70C20 -54 16 -36 0 -32Z" fill={c.danger} /></G>
+        </>
+      );
+    case 'discs':
+      // the frame with four in a row and one disc on its way
+      return (
+        <>
+          <Circle cx={318} cy={60} r={46} fill={c.accent} opacity={0.22} /><Path d="M0 176C40 166 60 186 100 176S180 166 220 176S300 186 340 176S380 168 400 176V210H0Z" fill={c.ground} opacity={0.5} />
+          <Rect x={176} y={58} width={208} height={130} rx={14} fill={c.info} /><Rect x={168} y={52} width={12} height={150} rx={6} fill={c.onHeader} /><Rect x={380} y={52} width={12} height={150} rx={6} fill={c.onHeader} />
+          {Array.from({ length: 15 }, (_, i) => { const [x, y] = [202 + (i % 5) * 39, 164 - Math.floor(i / 5) * 40]; const hit = [0, 6, 12].includes(i); return <G key={i}><Circle cx={x} cy={y} r={16} fill={hit ? c.danger : [1, 2, 3, 7].includes(i) ? c.accent : c.ground} /><Circle cx={x} cy={y} r={9} fill="none" stroke={c.onHeader} strokeWidth={2} opacity={hit || [1, 2, 3, 7].includes(i) ? 0.7 : 0} /></G>; })}
+          <Circle cx={319} cy={24} r={17} fill={c.danger} /><Circle cx={319} cy={24} r={10} fill="none" stroke={c.onHeader} strokeWidth={2} opacity={0.8} /><Path d="M306 -6V2M319 -10V0M332 -6V2" stroke={c.onHeader} strokeWidth={3} strokeLinecap="round" opacity={0.7} />
+        </>
+      );
+    case 'hollows':
+      // the carved board with its stones, a leaf above
+      return (
+        <>
+          <Path d="M330 70C352 20 384 22 398 6C400 44 376 72 330 70Z" fill={c.success} opacity={0.55} /><Path d="M300 58C296 28 312 12 316 0C334 22 326 48 300 58Z" fill={c.success} opacity={0.4} />
+          <Rect x={150} y={86} width={244} height={104} rx={46} fill={c.ground} opacity={0.6} /><Rect x={150} y={78} width={244} height={104} rx={46} fill={c.accent} /><Rect x={157} y={85} width={230} height={90} rx={39} fill="none" stroke={c.ground} strokeWidth={2} opacity={0.5} />
+          {Array.from({ length: 8 }, (_, i) => { const [x, y] = [212 + (i % 4) * 40, 108 + Math.floor(i / 4) * 44]; const inks = [c.info, c.danger, c.onHeader, c.success]; return <G key={i}><Circle cx={x} cy={y} r={16} fill={c.ground} />{Array.from({ length: (i * 3) % 4 + 1 }, (_n, k) => <Circle key={k} cx={x + [-5, 5, 0, 1][k]!} cy={y + [2, 3, -6, 9][k]!} r={5.5} fill={inks[(i + k) % 4]} />)}</G>; })}
+          <Ellipse cx={177} cy={130} rx={12} ry={30} fill={c.ground} /><Ellipse cx={367} cy={130} rx={12} ry={30} fill={c.ground} />
+          <Circle cx={367} cy={118} r={6} fill={c.info} /><Circle cx={364} cy={132} r={6} fill={c.danger} /><Circle cx={370} cy={144} r={6} fill={c.onHeader} /><Circle cx={280} cy={56} r={8} fill={c.info} /><Circle cx={306} cy={38} r={8} fill={c.danger} /><Circle cx={334} cy={34} r={8} fill={c.onHeader} />
+        </>
+      );
+    case 'dominoes':
+      // a row of falling tiles and the double six
+      return (
+        <>
+          <Path d="M0 170H400V210H0Z" fill={c.ground} opacity={0.45} />
+          {[0, 1, 2, 3].map((i) => <G key={i} transform={`translate(${150 + i * 34} 170) rotate(${8 + i * 9})`}><Rect x={-9} y={-84} width={18} height={84} rx={4} fill={i % 2 ? c.onHeaderDim : c.onHeader} /><Path d="M-9 -42H9" stroke={c.accent} strokeWidth={2} /><Circle cy={-62} r={3.5} fill={c.ground} /><Circle cy={-22} r={3.5} fill={c.ground} /></G>)}
+          <G transform="translate(326 100) rotate(14)"><Rect x={-33} y={-62} width={66} height={130} rx={12} fill={c.ground} opacity={0.6} /><Rect x={-35} y={-68} width={70} height={132} rx={12} fill={c.onHeader} /><Path d="M-26 -2H26" stroke={c.accent} strokeWidth={4} /><Circle cy={-2} r={5} fill={c.accent} />
+            {[-52, -34, -16, 14, 32, 50].map((y) => <G key={y}><Circle cx={-15} cy={y} r={6.5} fill={c.danger} /><Circle cx={15} cy={y} r={6.5} fill={c.danger} /></G>)}</G>
         </>
       );
     case 'skyline':

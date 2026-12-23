@@ -66,6 +66,26 @@ export const VICTORIES: Readonly<Record<string, Readonly<Record<string, VictoryS
     skyline: { shape: 'tower', motion: 'rise', colours: ['#FFFFFF', '#E2343B', '#2BC4D8'] },
     money: { shape: 'bill', motion: 'rain', colours: ['#3FBF7F', '#FFC23D', '#8FE3B4'] },
   },
+  checkers: {
+    tulips: { shape: 'tulip', motion: 'rain', colours: ['#E2343B', '#FFB7C5', '#F2C661'] },
+    lanterns: { shape: 'lantern', motion: 'rise', colours: ['#FFB03A', '#FFE7A3', '#E2582F'] },
+    crowns: { shape: 'crown', motion: 'burst', colours: ['#FFD23F', '#FFF0B0', '#FFFFFF'] },
+  },
+  fourup: {
+    bubbles: { shape: 'bubble', motion: 'rise', colours: ['#8FD0FF', '#FFFFFF', '#2F74FF'] },
+    gulls: { shape: 'gull', motion: 'orbit', colours: ['#FFFFFF', '#D6E6FF', '#FFCB2E'] },
+    discs: { shape: 'chip', motion: 'rain', colours: ['#E8182E', '#FFC51C', '#FFFFFF'] },
+  },
+  mangala: {
+    petals: { shape: 'petal', motion: 'rain', colours: ['#FFB7C5', '#FFFFFF', '#F2B84B'] },
+    drops: { shape: 'drop', motion: 'rise', colours: ['#18A7C8', '#9FE0E6', '#FFFFFF'] },
+    treasure: { shape: 'coin', motion: 'burst', colours: ['#FFD23F', '#FFF0B0', '#E8A41E'] },
+  },
+  domino: {
+    tiles: { shape: 'domino', motion: 'rain', colours: ['#FFF6E4', '#FFE7B8', '#D9485E'] },
+    embers: { shape: 'flame', motion: 'rise', colours: ['#FF8A3C', '#FFE94A', '#E2343B'] },
+    chain: { shape: 'domino', motion: 'orbit', colours: ['#FFD23F', '#FFF0B0', '#FFFFFF'] },
+  },
   pool: {
     balls: { shape: 'poolball', motion: 'burst', colours: ['#FFD23F', '#E0384A', '#3A6BFF', '#2FA86A'] },
     smoke: { shape: 'bubble', motion: 'rise', colours: ['#35F0FF', '#FF4AD0', '#B07CFF'] },

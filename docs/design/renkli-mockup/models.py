@@ -397,3 +397,54 @@ def estate():
     die(.86,M(W,.1),M(INK,.2),(.62,-1.95,.34),(14,-10,28))
     coin1((-.62,-1.95,.16),(62,0,-14),.42); coin1((-1.35,-1.75,-.02),(18,10,0),.4)
     done()
+
+def disc2(c,c2,loc,rot=(0,0,0),s=1,crowned=False):
+    o=[slathe([(0,0),(.62,0),(.7,.06),(.7,.14),(.66,.18),(.7,.22),(.7,.32),(.62,.38),(.5,.38),(.44,.33),(0,.33)],M(c,.2)),tor(.34,.035,M(c2,.2,.8),(0,0,.34))]
+    o+=[extr(soft(star(.24,.5,8)),.05,M(c2,.2,.8),(0,0,.34),(0,0,0),bevel=.01)]
+    if crowned: o.append(crown((0,0,.62),.34))
+    return grp(o,loc,rot,s)
+@art(rim='#FFB05A')
+def checkers():
+    # a corner of the inlaid board with a crowned disc in front
+    g=[box((3.3,3.3,.34),M('#7A3A1C',.3),(0,0,-.2),bevel=.1)]
+    for i in range(4):
+        for j in range(4): g.append(box((.68,.68,.06),M('#F4CE98' if (i+j)%2 else '#8E4A26',.24),(-1.05+i*.7,-1.05+j*.7,0),bevel=.02))
+    for s in(-1,1): g.append(box((3.1,.05,.03),M('#E9B54A',.2,.9),(0,s*1.52,-.02),bevel=.01)); g.append(box((.05,3.1,.03),M('#E9B54A',.2,.9),(s*1.52,0,-.02),bevel=.01))
+    grp(g,(0,.5,0),(18,0,38))
+    disc2('#FFF0D2','#C08A2E',(-.95,.35,.18),(18,0,0),.92); disc2('#FFF0D2','#C08A2E',(.98,.75,.35),(18,0,0),.86)
+    disc2('#D3222E','#FFD25A',(0,-.62,.12),(14,0,0),1.22); crown((0,-.66,1.02),.5,(6,0,0))
+@art(rim='#8FC0FF')
+def fourup():
+    # the blue frame with four in a row and one more disc falling in
+    holes=[circ(.33,40,-1.2+c*.8,-.8+r*.8) for c in range(4) for r in range(3)]
+    b=M('#1E5BFF',.18); grp([extr(rrect(3.4,2.6,.24),.16,b,(0,-.2,0),bevel=.03,holes=holes),extr(rrect(3.4,2.6,.24),.16,b,(0,.2,0),bevel=.03,holes=holes)],(0,0,1.1))
+    P={(0,0):0,(1,0):1,(2,0):1,(3,0):0,(1,1):0,(0,1):1,(2,2):0,(3,1):1}
+    P={(0,0):0,(1,0):1,(2,0):0,(3,0):1,(0,1):1,(1,1):0,(2,1):1,(3,1):0,(2,2):0}
+    for (c,r),w in P.items():
+        m='#FF2A3C' if w==0 else '#FFC81E'; x,z=-1.2+c*.8,.3+r*.8
+        cyl(.37,.2,M(m,.18),(x,0,z),(90,0,0),bevel=.05); extr(soft(star(.17)),.06,M('#FFE9A8' if w==0 else '#FFF6D8',.2),(x,-.11,z),bevel=.015)
+    for s in(-1,1): cyl(.13,2.95,M('#12389E',.2),(s*1.86,0,1.3),bevel=.05); sph(.2,M('#12389E',.2),(s*1.86,0,2.9)); box((.42,1.9,.26),M('#12389E',.2),(s*1.86,0,-.3),bevel=.1)
+    cyl(.42,.24,M('#FF2A3C',.18),(1.2,-.1,3.0),(90,14,0),bevel=.06); extr(soft(star(.2)),.07,M('#FFE9A8',.2),(1.2,-.24,3.0),bevel=.015)
+@art(rim='#9BE8B0')
+def mangala():
+    # the carved board with glass stones, some of them in the air
+    w=M('#C98146',.32); d=M('#5A2E14',.5); g=[extr(rrect(4.4,1.9,.9),.55,w,(0,0,0),(0,0,0),bevel=.1)]
+    cols=['#17A9D8','#FFB01E','#F0304E','#2FBF6A','#F6FAFF']; import random; R=random.Random(4)
+    for i in range(3):
+        for j in(-1,1):
+            x,y=-.82+i*.82,j*.44; g+=[sph(.36,d,(x,y,.32),(1,1,.18)),tor(.37,.03,M('#F2C661',.2,.9),(x,y,.36))]
+            for k in range(3+(i+j)%2): g.append(sph(.125,M(cols[(i*2+j+k)%5],.05,0,1),(x+math.cos(k*2.2+i)*.16,y+math.sin(k*2.2+i)*.16,.47),(1.1,1,.72)))
+    for s in(-1,1):
+        g+=[sph(.32,d,(s*1.72,0,.32),(1,1.9,.18)),tor(.32,.03,M('#F2C661',.2,.9),(s*1.72,0,.36),(0,0,0),(1,1.9,1))]
+        for k in range(6): g.append(sph(.125,M(cols[(k+s)%5],.05,0,1),(s*1.72+(k%2-.5)*.24,-.36+.15*k,.48),(1.1,1,.72)))
+    grp(g,(0,0,.2),(34,0,-10))
+    for k,(x,z,r) in enumerate(((-1.35,1.75,.2),(-.6,2.25,.23),(.25,2.42,.25),(1.05,2.1,.22))): sph(r,M(cols[k],.04,0,1),(x,-.5,z),(1.1,1,.78),(10,k*20,0))
+@art(rim='#FFB3B8')
+def domino():
+    def tile(a,b,loc,rot,s=1,c='#FFF4DE',p='#1C1433'):
+        o=[box((1.1,.34,2.1),M(c,.2),(0,0,0),bevel=.12),box((1.1,.12,2.1),M('#7A1C2E',.2),(0,.16,0),bevel=.05),box((.84,.04,.05),M('#E2B04A',.2,.9),(0,-.175,0),bevel=.01),sph(.075,M('#FFD35C',.15,1),(0,-.18,0),(1,.5,1))]
+        for n,z0 in((a,.52),(b,-.52)):
+            q=([(0,0)] if n%2 else [])+([(-.28,.28),(.28,-.28)] if n>1 else [])+([(.28,.28),(-.28,-.28)] if n>3 else [])+([(-.28,0),(.28,0)] if n>5 else [])
+            o+=[sph(.11,M(p,.2),(x,-.165,z0+z),(1,.35,1)) for x,z in q]
+        return grp(o,loc,rot,s)
+    tile(6,6,(-.62,-.35,1.15),(-4,-13,8),1.12,p='#D3222E'); tile(5,3,(.95,.2,1.05),(-4,17,-10),.98,p='#1C5BD8'); tile(4,2,(.25,-1.1,-.1),(-66,0,24),.74)

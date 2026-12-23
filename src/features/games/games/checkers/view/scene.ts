@@ -16,7 +16,7 @@ import { BOARDS, MEN } from '../skins';
 
 import { menOf, playMen, sameBoard, type Man, type Played } from './men';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const INLAY = {
   rosette: require('../../../../../../assets/games/ornaments/rosette.png') as number,
   star: require('../../../../../../assets/games/ornaments/star.png') as number,

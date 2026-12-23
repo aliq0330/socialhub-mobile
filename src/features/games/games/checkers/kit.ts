@@ -1,11 +1,12 @@
 import type { KitSpec } from '../../kit/useMatchKit';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 export type CheckersSound = 'tap' | 'turn' | 'place' | 'slide' | 'capture' | 'crown' | 'good' | 'bad' | 'win' | 'lose';
 
 export const checkersKit: KitSpec<CheckersSound> = {
   id: 'checkers',
   is3d: true,
+  without: ['confirm'],
   options: [
     { key: 'view', kind: 'choice', options: ['seat', 'low', 'top'], default: 'seat' },
     { key: 'room', kind: 'choice', options: ['tavern', 'garden', 'ballroom'], default: 'tavern' },

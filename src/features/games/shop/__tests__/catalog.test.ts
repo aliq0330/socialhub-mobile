@@ -12,6 +12,10 @@ import * as bowling from '../../games/bowling/skins.ts';
 import * as categories from '../../games/categories/skins.ts';
 import * as chess from '../../games/chess/skins.ts';
 import * as colorstorm from '../../games/colorstorm/skins.ts';
+import * as checkers from '../../games/checkers/skins.ts';
+import * as fourup from '../../games/fourup/skins.ts';
+import * as mangala from '../../games/mangala/skins.ts';
+import * as domino from '../../games/domino/skins.ts';
 import * as estate from '../../games/estate/skins.ts';
 import * as forbidden from '../../games/forbidden/skins.ts';
 import * as golf from '../../games/golf/skins.ts';
@@ -34,6 +38,7 @@ import * as vampire from '../../games/vampire/skins.ts';
 import * as wordChain from '../../games/word_chain/skins.ts';
 import * as cards from '../../kit/cards/styles.ts';
 import * as dice from '../../kit/stage/diceLooks.ts';
+import * as rooms from '../../kit/stage/rooms.ts';
 import * as tables from '../../kit/stage/tables.ts';
 import { PRICES, SHOPS } from '../catalog.ts';
 import { byRarity, countersOf, featuredOf, guestShelf, setOf, valueOf } from '../shelf.ts';
@@ -42,9 +47,9 @@ import { VICTORY_SHAPES } from '../victoryShapes.ts';
 
 /** The store of every game (docs/GAME-STORE.md): the goods, their looks, their names and the database rows must say the same. */
 
-const SQL = ['20270104000000_game_stores', '20270106000000_games_wave7', '20270109000000_games_wave8', '20270111000000_games_wave9'].map((f) => readFileSync(new URL(`../../../../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8')).join('\n');
+const SQL = ['20270104000000_game_stores', '20270106000000_games_wave7', '20270109000000_games_wave8', '20270111000000_games_wave9', '20270120000000_games_wave10'].map((f) => readFileSync(new URL(`../../../../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8')).join('\n');
 const SKINS: Record<string, Record<string, unknown>> = {
-  backgammon, batak, battleship, bowling, categories, colorstorm, estate, forbidden, chess, golf, headball, hockey, hoops, korebe, ludo, memory, nightfall, pisti, pool, racing, sketch, starship, subway, trivia, vampire, word_chain: wordChain,
+  backgammon, batak, battleship, bowling, categories, colorstorm, checkers, fourup, mangala, domino, estate, forbidden, chess, golf, headball, hockey, hoops, korebe, ludo, memory, nightfall, pisti, pool, racing, sketch, starship, subway, trivia, vampire, word_chain: wordChain,
   okey: { CLOTHS, RACKS, TILE_LOOKS },
 };
 const GAMES = Object.keys(SHOPS);
@@ -57,7 +62,7 @@ describe('the stores of the games', () => {
     const shop = SHOPS[id]!;
     it(`${id}: every look exists in the game, in the database and in both languages`, () => {
       // Dice, table tops and playing cards are shared by the games that have them (games/kit).
-      const looks = Object.values({ ...SKINS[id]!, ...dice, ...tables, ...cards }).filter((t): t is object => typeof t === 'object' && t !== null).map((t) => (Array.isArray(t) ? t.map(String) : Object.keys(t)));
+      const looks = Object.values({ ...SKINS[id]!, ...dice, ...tables, ...rooms, ...cards }).filter((t): t is object => typeof t === 'object' && t !== null).map((t) => (Array.isArray(t) ? t.map(String) : Object.keys(t)));
       for (const { slot, items } of shop.slots) {
         for (const value of Object.keys(items)) {
           const item = `${id}_${slot}_${value}`;

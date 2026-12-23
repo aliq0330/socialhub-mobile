@@ -13,7 +13,7 @@ import { createShadows, disposeScene, spotTexture } from '../../../kit/stage/stu
 import { WALNUT, createRoundTable } from '../../../kit/stage/table';
 import { DISCS, FRAMES } from '../skins';
 
-/* eslint-disable @typescript-eslint/no-require-imports */
+ 
 const INLAY = { a: require('../../../../../../assets/games/ornaments/star.png') as number, b: require('../../../../../../assets/games/ornaments/rosette.png') as number };
 
 export interface FourScene extends StageScene {
@@ -70,7 +70,7 @@ export async function buildFour(renderer: THREE.WebGLRenderer, quality: { reflec
   const look = FRAMES[style.frame] ?? FRAMES.blue!;
   const men = DISCS[style.discs] ?? DISCS.classic!;
   const [room, table, wood, woodN, starMap, roseMap] = await Promise.all([
-    lightRoom(renderer, scene, style.room, { reflections: quality.reflections, lift: 0.12, wide: 3.4 }), createRoundTable(style.table, 7.4, 0), loadPicture(WALNUT.map, { repeat: 0.16 }), loadPicture(WALNUT.normal, { repeat: 0.16, color: false }),
+    lightRoom(renderer, scene, style.room, { reflections: quality.reflections, lift: 0.12, wide: 3.4, front: 2.1 }), createRoundTable(style.table, 7.4, 0), loadPicture(WALNUT.map, { repeat: 0.16 }), loadPicture(WALNUT.normal, { repeat: 0.16, color: false }),
     loadPicture(INLAY.a, { color: false }), loadPicture(INLAY.b, { color: false }),
   ]);
   scene.add(table);

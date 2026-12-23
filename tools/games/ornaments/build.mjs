@@ -1,5 +1,6 @@
 /** Inlays of the board games (our own drawings): white on black, used as cover of a metal layer. NODE_PATH=$(npm root -g) node tools/games/ornaments/build.mjs */
 import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -19,11 +20,15 @@ const DRAWINGS = {
   border: [1024, 256, [0, 512].map((x) => `<g transform="translate(${x} 0)"><path d="M0 128C64 40 192 40 256 128S448 216 512 128" fill="none" stroke="white" stroke-width="8"/>${tulip(128, 168, 0.98)}${tulip(384, 88, 0.98, 180)}${daisy(256, 128, 34)}${daisy(0, 128, 34)}${daisy(512, 128, 34)}${leaf(196, 92, 0.72, 70)}${leaf(60, 92, 0.72, -70)}${leaf(452, 164, 0.72, 110)}${leaf(316, 164, 0.72, -110)}</g>`).join('') + '<rect x="0" y="10" width="1024" height="6"/><rect x="0" y="240" width="1024" height="6"/>'],
   // A corner piece.
   corner: [512, 512, `<rect x="14" y="14" width="484" height="484" rx="26" fill="none" stroke="white" stroke-width="12"/>${turn(4, tulip(256, 214, 1.5), 256, 256, 45)}${turn(4, tulip(256, 200, 1.05))}<circle cx="256" cy="256" r="40"/><circle cx="256" cy="256" r="28" fill="black"/><circle cx="256" cy="256" r="12"/>`],
+  // 0..48 on a round plate: red = the plate, green = the number (Mangala).
+  counts: [896, 896, Array.from({ length: 49 }, (_, n) => `<g transform="translate(${(n % 7) * 128 + 64} ${Math.floor(n / 7) * 128 + 64})"><circle r="56" fill="#c80000"/><text y="27" text-anchor="middle" font-family="Digits" font-size="78" fill="#ffff00">${n}</text></g>`).join('')],
 };
+const FONT = readFileSync(path.resolve(import.meta.dirname, '../../../assets/fonts/games/Marmelad_400Regular.ttf')).toString('base64');
 const browser = await chromium.launch();
 for (const [name, [w, h, body]] of Object.entries(DRAWINGS)) {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
-  await page.setContent(`<body style="margin:0;background:#000"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="white">${body}</svg>`);
+  await page.setContent(`<style>@font-face{font-family:Digits;src:url(data:font/ttf;base64,${FONT})}</style><body style="margin:0;background:#000"><svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="white">${body}</svg>`);
+  await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: path.join(OUT, `${name}.png`) });
   await page.close();
 }
