@@ -10,6 +10,7 @@ const rawSupabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim() ?? '';
 const rawSupabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY?.trim() ?? '';
 const rawAssetBaseUrl = process.env.EXPO_PUBLIC_ASSET_BASE_URL?.trim() ?? '';
 const rawMovementProvider = process.env.EXPO_PUBLIC_MOVEMENT_PROVIDER?.trim() ?? '';
+const rawRoomsUrl = process.env.EXPO_PUBLIC_ROOMS_URL?.trim() ?? '';
 const rawErrorReportingDsn = process.env.EXPO_PUBLIC_ERROR_REPORTING_DSN?.trim() ?? '';
 const rawAppEnv = process.env.EXPO_PUBLIC_APP_ENV?.trim() ?? '';
 
@@ -63,8 +64,11 @@ export const isSupabaseConfigured = supabaseConfig.configured;
  */
 export const assetBaseUrl: string | null = /^https:\/\/[^\s/]+/i.test(rawAssetBaseUrl) ? rawAssetBaseUrl : null;
 
-/** Which realtime transport moves players in a room (`src/features/world/services/transportProvider.ts`). Empty = `supabase`. */
+/** Which realtime transport moves players in a room (`src/features/world/services/transportProvider.ts`). Empty = `cloudflare`. */
 export const movementProviderRequest: string = rawMovementProvider;
+
+/** Address of the room relay on Cloudflare (`server/rooms/`). Public; only `wss` is accepted, anything else means the deployed one. */
+export const roomsUrl: string = /^wss:\/\/[^\s/]+/i.test(rawRoomsUrl) ? rawRoomsUrl : 'wss://socialhub-rooms.aliq0330.workers.dev';
 
 /** DSN of the error-reporting service (a public identifier, not a secret). Empty = none; reports then only go to the start-up trail. */
 export const errorReportingDsn: string | null = /^https:\/\/[^\s/]+/i.test(rawErrorReportingDsn) ? rawErrorReportingDsn : null;

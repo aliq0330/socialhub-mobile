@@ -1,0 +1,17 @@
+// Room relay of SocialHub's 3D venues (docs/ROOMS-SERVER.md). Nothing secret here: the Supabase URL and the publishable key are public by
+// design; every join is checked with the player's own token. The account is chosen by the deploy (CLOUDFLARE_ACCOUNT_ID).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "socialhub-rooms",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
+  // SQLite-backed Durable Objects are the kind the Free plan allows.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "vars": {
+    "SUPABASE_URL": "https://utidpxgtiqmxdxtbkojc.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_zysbwF7zi7S_57WH-2FuaA_G7Zxlw_F"
+  }
+}

@@ -4,6 +4,7 @@ export {
   errorReportingDsn,
   isSupabaseConfigured,
   movementProviderRequest,
+  roomsUrl,
   supabaseConfig,
   supabaseUrlRequest,
   type SupabaseConfigStatus,

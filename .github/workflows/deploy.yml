@@ -3,10 +3,12 @@ name: Deploy
 # On every merge to main:
 #   1. database  - apply pending Supabase migrations (after a plan you can read, and an optional approval)
 #   2. functions - deploy the Supabase Edge Functions in supabase/functions (today: subway-verify, racing-verify, game-referee, account-delete)
-#   3. app       - publish the JavaScript bundle to the Expo "preview" channel (what Expo Go loads)
-# The functions and app jobs wait for the database job, so neither ships before the schema it needs.
+#   3. rooms     - deploy the room relay (server/rooms) to Cloudflare Workers (docs/ROOMS-SERVER.md)
+#   4. app       - publish the JavaScript bundle to the Expo "preview" channel (what Expo Go loads)
+# The functions, rooms and app jobs wait for the database job, so none ships before the schema it needs; the app also waits for rooms.
 #
-# Secrets to create (Settings > Secrets and variables > Actions): SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, EXPO_TOKEN.
+# Secrets to create (Settings > Secrets and variables > Actions): SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, EXPO_TOKEN,
+# CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID.
 # Setup steps and the one-time baseline are in docs/DEPLOYMENT.md. This workflow has NOT been run yet.
 on:
   push:
@@ -140,8 +142,35 @@ jobs:
         # the Edge runtime on Supabase and never exists in the app or the repository.
         run: supabase functions deploy account-delete --project-ref "$SUPABASE_PROJECT_REF" --no-verify-jwt --use-api --yes
 
-  app:
+  rooms:
     needs: [database-plan, database]
+    if: ${{ !cancelled() && !failure() && github.event.inputs.plan_only != 'true' && github.event.inputs.fresh_project != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy the room relay
+        # Every merge deploys, like the Edge Functions: phones in a room reconnect by themselves. Without the two secrets nothing is deployed.
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID are not set: the room relay was NOT deployed (docs/ROOMS-SERVER.md)."
+            exit 0
+          fi
+          npm ci --prefix server/rooms
+          npm run deploy --prefix server/rooms
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors https://socialhub-rooms.aliq0330.workers.dev/health
+          echo
+          echo "::notice::The room relay was deployed to Cloudflare."
+
+  app:
+    needs: [database-plan, database, rooms]
     # Run when the database job succeeded OR was skipped because nothing was pending; never after a failure.
     if: ${{ !cancelled() && !failure() && github.event.inputs.plan_only != 'true' && github.event.inputs.fresh_project != 'true' }}
     runs-on: ubuntu-latest

@@ -1670,6 +1670,28 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama:** altı hazır planın oyundaki ve haritadaki resmi yan yana karşılaştırıldı; `local_land.py` 87/87, `local_buildings.py` 74/74, `local_homes.py` 60/60; web'de yerel veritabanıyla eski taslaklı, "villa" seçili bir hesapta kendi evin gelmesi ve değişiklikten sonra yenilenmesi görüldü.
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone; sahibin kendi evinin canlı kaydına bakılamadı (veritabanını okuma yetkisi yok), nedenler kodda ve yerelde gösterildi.
 
+## 10eb. Soru: çok kullanıcıda en büyük maliyet ne olur? (2026-12-23, dal `claude/sharp-volta-h26tyl`, yalnız belge; kod değişmedi)
+- **Bulgu (belgeden):** Supabase Realtime, Broadcast'te gönderilen 1 + her alıcı için 1 mesaj sayar (`guides/platform/manage-your-usage/realtime-messages`, 2026-12-23). `docs/SCALING-ARCHITECTURE.md` ve `docs/PHASE-7-GAMES.md`'deki "dağıtımların sayılıp sayılmadığı belirsiz" notu **yerine geçildi**. Free 2 milyon, Pro 5 milyon dahil, sonrası milyon başına 2,50 $.
+- **Hesap (ölçüm değil; kod hızları: 12,5 Hz, 25 kişi üstünde yavaşlar, durunca 1 Hz; yarısı hareketli):** 10 kişilik oda ≈ 2,4 milyon mesaj/saat (≈ 6 $), 25 kişilik ≈ 15 milyon (≈ 38 $), 50 kişilik ≈ 40 milyon (≈ 101 $). Ücretsiz kota 10 kişilik odada ≈ 49 dakikada biter. 3D mekânın çizimi telefonda yapılır, sunucu maliyeti yoktur.
+- **Karşılaştırma (hesap):** Cloudflare Durable Objects (gelen mesaj 20:1, giden ücretsiz) aynı 10 kişilik oda ≈ 0,01 $/saat (+ aylık 5 $ taban).
+- **Açık (sahibin kararı bekliyor):** (1) durunca gönderimi 1 sn'den seyrekleştir, hareket hızını düşür; (2) varsayılan oda kapasitelerini küçült (konser, park, stadyum, festival 40–50); (3) hareketi Durable Objects'e taşı. Hiçbiri yapılmadı. Supabase kullanım panosu okunmadı.
+
+## 10ec. Maliyet planı belgesi (2026-12-23, dal `claude/sharp-volta-h26tyl`, yalnız belge; kod değişmedi)
+- Sahibin isteği: neyin Cloudflare'a taşınacağı, neyin Supabase'de kalacağı ve 100 bin / 1 milyon için maliyet. Karar: görüntülü konuşma şimdilik yok.
+- Sonuç: `docs/COST-PLAN.md` (hesap, ölçüm değil). İlk adım mekan yürümesini Durable Objects'e taşımak. 10eb'deki açık seçenekler (seyrek gönderim, küçük oda) bunun yerine zorunlu değil.
+- Sahibin sorusuyla "her şey Cloudflare'da" seçeneği de hesaplandı (`docs/COST-PLAN.md` §7); karar verilmedi.
+- **Açık:** hiçbir şey taşınmadı; sahibin Cloudflare hesabı ve geçerli API anahtarı gerekiyor; yük testi yok; Supabase kullanım panosu okunmadı.
+
+## 10ed. Mekanlarda yürüme Cloudflare'a taşındı: 1. adım (2026-12-23, dal `claude/sharp-volta-h26tyl`, sahibin isteği: Cloudflare hesabı ve anahtarı verdi)
+- **Yapılan:** `server/rooms/` (Worker + oda başına Durable Object), `relayProtocol.ts`, `CloudflareRelayTransport`; uygulamada varsayılan sağlayıcı `cloudflare` (`supabase` geri dönüş). Worker `socialhub-rooms.aliq0330.workers.dev` adresine **yüklendi** (ücretsiz plan; Promptly Worker'ına dokunulmadı). Belge: `docs/ROOMS-SERVER.md`. Yetki Supabase'de; sunucu gönderen kimliğini ve atma/kapatma ipuçlarını denetliyor.
+- **Testler:** `npx tsc --noEmit` temiz; `npm test` 2414/2414; `i18n:check` 63/63; lint 0 hata; `check-migrations` geçti (migration yok); iOS ve web export alındı; `server/rooms` tip kontrolü temiz; `node tools/rooms/relay-check.mjs` (yerel `wrangler dev` + sahte Supabase) 13/13; canlı Worker anahtarsız ve sahte anahtarlı isteklere 401 verdi.
+- **PR:** [#178](https://github.com/aliq0330/socialhub-mobile/pull/178). `main` birleştirildikten sonra: `npm test` 2420/2420, tsc temiz, lint 0 hata, relay-check 13/13; GitHub kontrolleri (`check`, `database`, `export`) yeşil. Inceleme sırasında veritabanına sordurtan çerçevelere ayrı hız sınırı eklendi ve Worker yeniden yüklendi. Yayın adımı eklendikten sonra `main` yeniden birleştirildi: `npm test` 2430/2430, tsc temiz, lint 0 hata, relay-check 13/13.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED`; yerel uçtan uca denendi. `DEVICE_TESTED` değil.
+- **Doğrulanmadı:** gerçek hesaplarla canlı odada iki kullanıcı (yönetim anahtarı yetkisiz; canlı e-posta onay ayarına dokunulmadı), telefon, Cloudflare kullanım panosu, gerçek gecikme. Merge + güncelleme yayınlanana kadar uygulama eski yolu kullanır. Eski sürümdeki telefon yeni sürümdekileri odada görmez.
+- **Otomatik yükleme (aynı PR, sahibin isteği):** `deploy.yml` içine `rooms` işi eklendi; `main`'e her birleştirmede Worker yeniden yüklenir. Sahip `CLOUDFLARE_API_TOKEN` ve `CLOUDFLARE_ACCOUNT_ID` secret'larını girdiğini bildirdi (buradan okunamıyor). Sahip birleştirmeyi onayladı; yayının sonucu Actions → Deploy'da.
+- **Not:** Bu oturumda daha önce, `RULES.md` B.5'e aykırı olarak eski Supabase MCP bağlayıcısı salt okunur sayım için bir kez kullanıldı; tekrarlanmayacak.
+- **Açık:** 2. adım (yarış hayaletleri, canlı çizim), kullanım panosunun izlenmesi, telefonda deneme.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-23 (yetmiş beşinci kayıt)
 - **Görev:** Haritadaki evin oyundakiyle aynı görünmesi (bölüm 10ea). Apartmanlar PR #179 ile birleştirildi ve yayımlandı.

@@ -1,0 +1,253 @@
+/**
+ * SocialHub room relay. A phone opens `wss://…/room/<room id>?e=<epoch>` offering the protocols `sh1, <Supabase access token>`.
+ * The Worker checks the membership and hands the socket to the room's Durable Object, which relays movement, emotes and control
+ * hints between the members and tells them who is here. Nothing is stored except each socket's token while it is open.
+ */
+import {
+  CLOSE_EXTRA_SESSION,
+  CLOSE_NOT_MEMBER,
+  CLOSE_STALE,
+  CLOSE_TOKEN_EXPIRED,
+  CLOSE_TOO_FAST,
+  PING,
+  PONG,
+  RELAY_SUBPROTOCOL,
+  frame,
+  isRoomId,
+  presenceOf,
+  readClientFrame,
+  tokenFromProtocols,
+  userIdOfToken,
+} from '../../../src/features/world/engine/relayProtocol.ts';
+import type { ControlEvent } from '../../../src/features/world/engine/ports.ts';
+
+import { roomAccess, type AccessEnv } from './access.ts';
+
+export interface Env extends AccessEnv {
+  ROOMS: DurableObjectNamespace;
+}
+
+/** Sockets one room takes (the database caps a room at 200 people). */
+const MAX_SOCKETS = 220;
+/** Sockets one person keeps in a room (a reconnect leaves a dead one behind for a moment). */
+const MAX_PER_USER = 3;
+/** A phone sends at most about 13 frames a second; far above that is not the app. */
+const RATE_PER_SECOND = 40;
+const BURST = 80;
+/** Frames that make the room ask the database (token, kick, closing) have their own, much smaller allowance. */
+const ASK_PER_SECOND = 0.5;
+const ASK_BURST = 10;
+/** A socket that has not pinged for this long is gone (the app pings every 10 s). */
+const STALE_MS = 45_000;
+/** How often the room looks at its sockets, and how many memberships it re-checks each time (Free plan: 50 subrequests a request). */
+const SWEEP_MS = 20_000;
+const CHECKS_PER_SWEEP = 20;
+const RECHECK_MS = 60_000;
+
+interface Meta {
+  id: string;
+  u: string;
+  room: string;
+  e: number;
+  j: number;
+  /** When the membership was last confirmed. */
+  c: number;
+}
+
+function take(buckets: Map<string, { tokens: number; at: number }>, id: string, perSecond: number, burst: number): boolean {
+  const now = Date.now();
+  const b = buckets.get(id) ?? { tokens: burst, at: now };
+  b.tokens = Math.min(burst, b.tokens + ((now - b.at) / 1000) * perSecond);
+  b.at = now;
+  buckets.set(id, b);
+  if (b.tokens < 1) return false;
+  b.tokens -= 1;
+  return true;
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.pathname === '/health') return new Response('ok');
+    const roomId = url.pathname.match(/^\/room\/([^/]+)$/)?.[1] ?? '';
+    if (!isRoomId(roomId)) return new Response('not found', { status: 404 });
+    if (request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') return new Response('expected websocket', { status: 426 });
+
+    const token = tokenFromProtocols(request.headers.get('Sec-WebSocket-Protocol'));
+    if (!token) return new Response('unauthorized', { status: 401 });
+    const access = await roomAccess(env, token, roomId);
+    if (access === 'expired') return new Response('unauthorized', { status: 401 });
+    if (access === 'no') return new Response('forbidden', { status: 403 });
+    if (access === 'unknown') return new Response('try again', { status: 503 });
+    const userId = userIdOfToken(token);
+    if (!userId) return new Response('unauthorized', { status: 401 });
+
+    // Only this Worker can reach a room object, so the object trusts these headers.
+    const headers = new Headers({ Upgrade: 'websocket', 'x-user': userId, 'x-room': roomId, 'x-token': token, 'x-epoch': url.searchParams.get('e') ?? '0' });
+    return env.ROOMS.get(env.ROOMS.idFromName(roomId)).fetch('https://room/join', { headers });
+  },
+};
+
+export class Room implements DurableObject {
+  private readonly ctx: DurableObjectState;
+  private readonly env: Env;
+  /** Token buckets per socket. Lost when the object sleeps, which only happens when nobody is sending. */
+  private readonly buckets = new Map<string, { tokens: number; at: number }>();
+  private readonly asks = new Map<string, { tokens: number; at: number }>();
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    this.ctx = ctx;
+    this.env = env;
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair(PING, PONG));
+  }
+
+  async fetch(request: Request): Promise<Response> {
+    const h = request.headers;
+    const userId = h.get('x-user') ?? '';
+    const sockets = this.open();
+    if (sockets.length >= MAX_SOCKETS) return new Response('room full', { status: 503 });
+    const mine = sockets.filter((s) => s.meta.u === userId).sort((a, b) => a.meta.j - b.meta.j);
+    for (const old of mine.slice(0, Math.max(0, mine.length - (MAX_PER_USER - 1)))) this.drop(old.ws, CLOSE_EXTRA_SESSION, 'too many sessions');
+
+    const pair = new WebSocketPair();
+    const [client, server] = [pair[0], pair[1]];
+    const now = Date.now();
+    const epoch = Number(h.get('x-epoch'));
+    const meta: Meta = { id: crypto.randomUUID(), u: userId, room: h.get('x-room') ?? '', e: Number.isSafeInteger(epoch) ? epoch : 0, j: now, c: now };
+    await this.ctx.storage.put(`t:${meta.id}`, h.get('x-token') ?? '');
+    this.ctx.acceptWebSocket(server);
+    server.serializeAttachment(meta);
+    this.announce();
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(now + SWEEP_MS);
+    return new Response(null, { status: 101, webSocket: client, headers: { 'Sec-WebSocket-Protocol': RELAY_SUBPROTOCOL } });
+  }
+
+  async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    const meta = ws.deserializeAttachment() as Meta | null;
+    if (!meta || typeof message !== 'string') return;
+    if (!take(this.buckets, meta.id, RATE_PER_SECOND, BURST)) return this.drop(ws, CLOSE_TOO_FAST, 'too fast');
+    const f = readClientFrame(message, meta.u);
+    if (!f) return;
+    if (f.kind === 'm' || f.kind === 'e') return this.relay(ws, frame(f.kind, f.packet));
+    const asksDatabase = f.kind === 'a' || f.event.type === 'kicked' || f.event.type === 'room_closed';
+    if (asksDatabase && !take(this.asks, meta.id, ASK_PER_SECOND, ASK_BURST)) return;
+    if (f.kind === 'c') await this.control(ws, meta, f.event);
+    // A refreshed token replaces the stored one only if it is the same person's and still opens the room.
+    else if (userIdOfToken(f.token) === meta.u && (await roomAccess(this.env, f.token, meta.room)) === 'yes') await this.ctx.storage.put(`t:${meta.id}`, f.token);
+  }
+
+  async webSocketClose(ws: WebSocket): Promise<void> {
+    await this.forget(ws);
+  }
+
+  async webSocketError(ws: WebSocket): Promise<void> {
+    await this.forget(ws);
+  }
+
+  /** Removes sockets that went silent and people who are no longer members (kicked, banned, left). */
+  async alarm(): Promise<void> {
+    const now = Date.now();
+    for (const s of this.open()) {
+      const last = this.ctx.getWebSocketAutoResponseTimestamp(s.ws)?.getTime() ?? s.meta.j;
+      if (now - last > STALE_MS) this.drop(s.ws, CLOSE_STALE, 'silent');
+    }
+    const due = this.open()
+      .filter((s) => now - s.meta.c >= RECHECK_MS)
+      .sort((a, b) => a.meta.c - b.meta.c)
+      .slice(0, CHECKS_PER_SWEEP);
+    for (const s of due) await this.recheck(s.ws, s.meta);
+    if (this.open().length > 0) await this.ctx.storage.setAlarm(now + SWEEP_MS);
+    else await this.ctx.storage.deleteAll();
+  }
+
+  // ---- inside ----
+
+  private open(): { ws: WebSocket; meta: Meta }[] {
+    const out: { ws: WebSocket; meta: Meta }[] = [];
+    for (const ws of this.ctx.getWebSockets()) {
+      const meta = ws.deserializeAttachment() as Meta | null;
+      if (meta && ws.readyState === WebSocket.READY_STATE_OPEN) out.push({ ws, meta });
+    }
+    return out;
+  }
+
+  private release(id: string): void {
+    this.buckets.delete(id);
+    this.asks.delete(id);
+  }
+
+  private send(ws: WebSocket, data: string): void {
+    try {
+      ws.send(data);
+    } catch {
+      // closing: its close handler cleans up
+    }
+  }
+
+  private relay(from: WebSocket, data: string): void {
+    for (const s of this.open()) if (s.ws !== from) this.send(s.ws, data);
+  }
+
+  private announce(without?: WebSocket): void {
+    const sockets = this.open().filter((s) => s.ws !== without);
+    const data = frame('p', presenceOf(sockets.map((s) => s.meta)));
+    for (const s of sockets) this.send(s.ws, data);
+  }
+
+  /**
+   * `kicked` and `room_closed` end another person's visit, so they are relayed only when the database agrees: the target is no longer a
+   * member, or (closing marks everybody as gone) the sender no longer is. The other hints only make phones read the database again.
+   */
+  private async control(from: WebSocket, meta: Meta, event: ControlEvent): Promise<void> {
+    if (event.type === 'kicked') {
+      const targets = this.open().filter((s) => s.meta.u === event.userId);
+      for (const t of targets) if ((await this.access(t.meta)) !== 'no') return;
+      this.relay(from, frame('c', event));
+      for (const t of targets) this.drop(t.ws, CLOSE_NOT_MEMBER, 'removed');
+      return;
+    }
+    if (event.type === 'room_closed' && (await this.access(meta)) !== 'no') return;
+    this.relay(from, frame('c', event));
+  }
+
+  private async access(meta: Meta): ReturnType<typeof roomAccess> {
+    const token = await this.ctx.storage.get<string>(`t:${meta.id}`);
+    return token ? roomAccess(this.env, token, meta.room) : 'unknown';
+  }
+
+  private async recheck(ws: WebSocket, meta: Meta): Promise<void> {
+    const access = await this.access(meta);
+    if (access === 'no') this.drop(ws, CLOSE_NOT_MEMBER, 'removed');
+    else if (access === 'expired') this.drop(ws, CLOSE_TOKEN_EXPIRED, 'token expired');
+    // `unknown` (Supabase not reachable) keeps the person in: it is asked again at the next sweep.
+    else if (access === 'yes') ws.serializeAttachment({ ...meta, c: Date.now() });
+  }
+
+  private drop(ws: WebSocket, code: number, reason: string): void {
+    const meta = ws.deserializeAttachment() as Meta | null;
+    try {
+      ws.close(code, reason);
+    } catch {
+      // already closing
+    }
+    if (meta) {
+      this.release(meta.id);
+      this.ctx.waitUntil(this.ctx.storage.delete(`t:${meta.id}`));
+    }
+    this.announce(ws);
+  }
+
+  private async forget(ws: WebSocket): Promise<void> {
+    const meta = ws.deserializeAttachment() as Meta | null;
+    try {
+      ws.close(1000, 'bye');
+    } catch {
+      // already closed
+    }
+    if (meta) {
+      this.release(meta.id);
+      await this.ctx.storage.delete(`t:${meta.id}`);
+    }
+    this.announce(ws);
+  }
+}
