@@ -170,7 +170,7 @@ for (const g of games) {
       check('a report before the end changes nothing', (await referee(players[1], id, claim)).error === 'wrong_phase');
       check('a player cannot move past the arena', (await referee(players[0], id, { type: 'win' })).error === 'invalid_action');
       // Games for more than two have a score for every seat, the computers' too.
-      const score = row.max_players > 2 ? [310, 120, 455, 90, 260, 505, 75] : [5, 2];
+      const score = row.max_players > 2 ? [310, 120, 455, 90, 260, 505, 75, 40] : [5, 2];
       if (row.max_players > 2) {
         arena.set(v0.id, { over: true, score: score.slice(0, count - 1), won: 0, how: 'played', stats: {} });
         check('a result with too few seats is not believed', (await referee(players[0], id, claim)).error === 'wrong_phase');
@@ -214,7 +214,12 @@ for (const g of games) {
     check('one result per player, the best score first', end.results.length === count && end.results.every((r, i, l) => i === 0 || l[i - 1].score >= r.score), end.results);
     const top = end.results.filter((r) => r.score === end.results[0].score);
     if (g.id === 'forbidden') check('the side with more points wins together, equal sides draw', end.results.every((r) => r.outcome === (top.length === count ? 'draw' : top.includes(r) ? 'win' : 'loss')), end.results);
-    if (g.id === 'vampire') check('everybody of the winning side wins, nobody draws', end.results.some((r) => r.outcome === 'win') && end.results.every((r) => r.outcome === (r.score > 0 ? 'win' : 'loss')), end.results);
+    if (g.id === 'vampire') {
+      // whose side won is read from the roles that are open at the end: when only computers were vampires and they won, every person has lost
+      const { winner, known } = end.session?.view ?? {};
+      const good = (id) => (winner === 'jester' ? known?.[id] === 'jester' : winner === 'vampires' ? known?.[id] === 'vampire' : known?.[id] === 'villager' || known?.[id] === 'seer' || known?.[id] === 'doctor' || known?.[id] === 'hunter');
+      check(`everybody of the winning side wins, nobody draws (${winner})`, !!winner && end.results.every((r) => !!known?.[r.user_id] && r.outcome === (good(r.user_id) ? 'win' : 'loss')), [winner, known, end.results]);
+    }
     check('rewards come from the server', Number(await admin(`select count(*) from public.reward_events where session_id = '${end.session.id}';`)) <= count);
     for (const p of players) await client(p, 'game_leave_room', { room: id });
   }

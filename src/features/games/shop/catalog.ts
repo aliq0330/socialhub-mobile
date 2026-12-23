@@ -168,6 +168,18 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
     set: ['poster_gold', 'stamp_sheriff', 'stage_moon'],
     earned: { stage_beach: 'level', stamp_royal: 'achievement' },
   },
+  starship: {
+    slots: [
+      { slot: 'light', icon: 'bulb', items: { sunset: 'common', aurora: 'rare', violet: 'epic', gold: 'legendary' } },
+      { slot: 'screen', icon: 'flash', items: { amber: 'common', matrix: 'rare', candy: 'epic' } },
+      { slot: 'ice', icon: 'snow', items: { emerald: 'rare', rose: 'rare', amber: 'epic', gold: 'legendary' } },
+      { slot: 'ring', icon: 'disc', items: { white: 'common', cyan: 'rare', gold: 'epic' } },
+      { slot: 'space', icon: 'planet', items: { ember: 'rare', nebula: 'epic', royal: 'legendary' } },
+      { slot: 'pod', icon: 'rocket', items: { navy: 'common', cherry: 'rare', candy: 'epic', gold: 'legendary' } },
+    ],
+    set: ['space_royal', 'ice_gold', 'pod_candy'],
+    earned: { ice_emerald: 'level', pod_candy: 'achievement' },
+  },
   pisti: {
     slots: [
       { slot: 'back', icon: 'albums', items: { tulip: 'rare', anchor: 'rare', peacock: 'epic', flame: 'epic', crown: 'legendary' } },

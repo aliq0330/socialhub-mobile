@@ -19,7 +19,8 @@ export function readResult(raw: unknown, most = 2, points = 99): ArenaResult | n
   if (!Number.isInteger(r.won) || r.won! < -1 || r.won! >= seats) return null;
   const stats: Record<string, number[]> = {};
   for (const [k, v] of Object.entries(r.stats ?? {}).slice(0, 8)) if (/^[a-z]{2,12}$/.test(k) && Array.isArray(v) && v.length === seats && v.every((x) => typeof x === 'number' && Number.isFinite(x))) stats[k] = v.map(Number);
-  return { over: true, score: [...r.score], won: r.won!, how: r.how === 'walkover' ? 'walkover' : 'played', stats };
+  const side = Array.isArray(r.side) && r.side.length < seats && r.side.every((x) => Number.isInteger(x) && x >= 0 && x < seats) ? { side: [...new Set(r.side)] } : {};
+  return { over: true, score: [...r.score], won: r.won!, how: r.how === 'walkover' ? 'walkover' : 'played', stats, ...side };
 }
 
 export function arenaReferee(id: string, seconds: (settings: Settings) => number): RefereeGame<ArenaMatchState> {
@@ -69,6 +70,8 @@ export function partyReferee(id: string, seconds: (settings: Settings) => number
   const finish = (s: ArenaMatchState, result: ArenaResult | null, how: ArenaMatchState['how']): Step<ArenaMatchState> => ({
     // Who stayed to the end has at least one point: somebody who left has none and ranks behind them.
     state: { ...s, result, how }, phase: 'done', round: 1, scores: Object.fromEntries(s.players.map((p, i) => [p, result && !s.gone?.includes(p) ? Math.max(1, result.score[i]!) : 0])), event: 'MATCH_OVER', deadline: null, done: true,
+    // sides win together; who left early wins with nobody
+    ...(result?.side ? { winners: s.players.filter((p, i) => result.side!.includes(i) && !s.gone?.includes(p)) } : {}),
   });
   const going = (s: ArenaMatchState, event: string, deadline: number | null): Step<ArenaMatchState> => ({ state: s, phase: 'play', round: 1, scores: zero(s), event, deadline });
   return {

@@ -175,6 +175,7 @@ const GAME_CARDS: Readonly<Record<string, CardTone>> = {
   subway: { top: '#FFBE2E', bottom: '#9C5F00', edge: '#6E4200' },
   nightfall: { top: '#4C6AA6', bottom: '#16233F', edge: '#0B1428' },
   enkaz: { top: '#F2682A', bottom: '#4A1A12', edge: '#220A08' },
+  starship: { top: '#3E7BFF', bottom: '#1B1F6E', edge: '#10124A' },
   korebe: { top: '#FF8A5C', bottom: '#9E1B4A', edge: '#6B0F31' },
   bowling: { top: '#6E5BFF', bottom: '#5A1AA8', edge: '#3A0E72' },
   colorstorm: { top: '#3FA0FF', bottom: '#4A2BB8', edge: '#2C1878' },

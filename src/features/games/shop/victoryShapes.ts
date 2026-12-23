@@ -23,6 +23,7 @@ export const VICTORY_SHAPES = {
   trophy: { d: 'M-8 -13H8V-10H13C13 -3 10 0 6 1C5 4 3 6 2 6V9H6V13H-6V9H-2V6C-3 6 -5 4 -6 1C-10 0 -13 -3 -13 -10H-8Z', line: 'M-4 -8V-3' },
   basketball: { d: DISC, line: 'M-13 0H13M0 -13V13M-9 -9C-3 -4 -3 4 -9 9M9 -9C3 -4 3 4 9 9' },
   poolball: { d: DISC, line: 'M-5 0A5 5 0 1 0 5 0A5 5 0 1 0 -5 0' },
+  planet: { d: 'M-9 0A9 9 0 1 1 9 0A9 9 0 1 1 -9 0ZM-16 6C-14 1 -9 -1 -8.6 -1L-8.4 2C-11 3.4 -12 4.6 -11 5C-6 7 9 0 12 -5C12 -6.4 10 -6 8 -5.6L6.6 -8C10 -9.6 15.6 -10 16 -7C16 -1 -12 12 -16 6Z', line: 'M-5 -4C-2 -6 3 -6 5 -4' },
   bubble: { d: DISC, line: 'M-8 -4C-7 -7 -5 -9 -2 -9.5' },
   coin: { d: DISC, line: 'M-9 0A9 9 0 1 0 9 0A9 9 0 1 0 -9 0M0 -5V5' },
   golfball: { d: DISC, line: 'M-5 -5V-4.9M1 -7V-6.9M6 -3V-2.9M-1 -1V-0.9M-7 1V1.1M4 3V3.1M-3 5V5.1M2 8V8.1' },

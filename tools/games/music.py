@@ -547,7 +547,34 @@ def forbidden():
     return s.finish(0.28, 1.3, 10500)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden)}
+def starship():
+    """Night shift far from home: a slow pulse in D minor at 92, glassy fifths, a low doubt under it, one lonely line. 28 bars."""
+    s = Track(92, 28, 4)
+    prog = ['Dm', 'Dm', 'Bb', 'A', 'Dm', 'Gm', 'Bb', 'A'] * 3 + ['Gm', 'Bb', 'A', 'Dm']
+    low = {'Dm': 'D2', 'Bb': 'Bb1', 'A': 'A1', 'Gm': 'G1'}
+    tri = {'Dm': ['D4', 'F4', 'A4'], 'Bb': ['D4', 'F4', 'Bb4'], 'A': ['C#4', 'E4', 'A4'], 'Gm': ['D4', 'G4', 'Bb4']}
+    for i, c in enumerate(prog):
+        at = i * 4; full = i >= 8
+        for k in range(8):
+            v = (1, .45, .65, .45, .9, .45, .65, .55)[k]
+            s.add(bass(low[c] if k not in (3, 6) else midi(low[c]) + 12, .26, v, .22), at + k * .5, 0.52, 0, 0.12)
+        for n, p in zip(tri[c], (-.5, .1, .5)): s.add(pad(midi(n) - (0 if i % 2 else 12), 4 * s.beat, 0.8, 1100 if full else 750), at, 0.55, p, 0.6)
+        x, y, z = tri[c]
+        for e, n in zip((0, .75, 1.5, 2.25, 3), (z, x, y, z, y)): s.add(mallet(midi(n) + 12, .5, .5 + .2 * (e == 0), False), at + e, 0.26, 0.42 * (-1) ** int(e * 4), 0.6)
+        s.add(kick(0.7), at, 0.42, 0, 0.08)
+        if full:
+            s.add(kick(0.5), at + 2.5, 0.36, 0, 0.08)
+            s.add(clap(0.35), at + 2, 0.3, 0.1, 0.45)
+            s.beatline(hat, '..o...o.', .5, at, gain=0.24, pan=0.3)
+        if i % 4 == 3: s.add(tom('A2', .8), at + 3, 0.4, -.3, 0.4); s.add(tom('D2', .9), at + 3.5, 0.45, .3, 0.4)
+        if i % 8 == 0: s.add(bell('D6', 3, .5), at, 0.24, -0.3, 0.8)
+    s.line(lead, '-:2 A5:2 F5:3 E5:1 D5:4 C#5:3 -:1 -:2 D5:1 F5:1 G5:3 A5:1 Bb5:2 A5:1 G5:1 A5:3 -:1', 32, 0.3, 0.15, 0.7)
+    s.line(lead, 'D6:3 C6:1 A5:4 Bb5:3 A5:1 E5:4 F5:3 E5:1 D5:2 Bb5:2 A5:2 G5:1 F5:1 E5:3 -:1', 64, 0.32, -0.15, 0.7)
+    s.line(lead, '-:1 G5:1 Bb5:2 D6:3 C6:1 C#6:2 A5:2 D6:3 -:1', 96, 0.32, 0.1, 0.75)
+    return s.finish(0.36, 2.2, 9000)
+
+
+PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

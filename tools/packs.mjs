@@ -2,9 +2,10 @@
  * Packs many small bundled files into a few, because one Expo update may hold at most 1000 files (EAS refuses it only while publishing, after the merge).
  *   node tools/packs.mjs        (runs by itself after `npm install` / `npm ci`; run it again after adding, changing or removing one of these files)
  *
- * Packed: the 3D venues, the clothes, the racing game and the homes. The files themselves stay where they are; assets/packs/ is made here and is not in git.
+ * Packed: the 3D venues, the clothes, the racing game, the homes and NIGHTFALL. The files themselves stay where they are; assets/packs/ is made here and is not in git.
  *   venue-<venue>.bin                      the building, its light and mirror picture, and the furniture only this venue has
  *   homes-pictures.bin                     the small pictures of the home builder's lists
+ *   nightfall.bin, nightfall-<map>.bin     NIGHTFALL: what every map uses, and what only a later map uses
  *   venues-<n>, clothes-<n>, racing-<n>, homes-<n>    everything else of the group. A file's content decides its pack: a new file changes one pack, not all of them,
  *                                          and the same picture under two names is stored once.
  * One pack: 'SHVP', the length of the list (uint32), the list as JSON { name: [offset, bytes, width, height] } (ASCII), then the files, each on a multiple of 4.
@@ -92,6 +93,16 @@ const racing = spread('racing', 'racing', [...files('racing', 'cars'), ...files(
 const homes = spread('homes', 'homes', [...files('homes', 'models'), ...files('homes', 'surfaces')], 12);
 write('homes-pictures', 'homes', files('homes', 'thumbs'));
 
+// ---------------------------------------------------------------- NIGHTFALL
+write('nightfall', 'nightfall', ['models/soldiers', 'models/props', 'models/weapons', 'textures'].flatMap((d) => files('nightfall', d)));
+const nightfall = ['nightfall'];
+for (const e of fs.readdirSync(path.join(ASSETS, 'nightfall/maps'), { withFileTypes: true })) {
+  if (!e.isDirectory()) continue; // the pictures of the map list are ordinary files
+  write(`nightfall-${e.name}`, 'nightfall', files('nightfall', `maps/${e.name}`));
+  nightfall.push(`nightfall-${e.name}`);
+}
+nightfall.sort();
+
 // ---------------------------------------------------------------- the list Metro reads
 const req = (p) => `require('../../../assets/packs/${p}.bin')`;
 const key = (k) => (/^[a-z_$][\w$]*$/i.test(k) ? k : `'${k}'`);
@@ -120,6 +131,9 @@ export const RACING_PACKS: readonly PackRef[] = ${list(racing)};
 export const HOMES_PACKS: readonly PackRef[] = ${list(homes)};
 /** The small pictures of the furniture, surfaces and designs, for the lists. */
 export const HOMES_PICTURES: readonly PackRef[] = ${list(['homes-pictures'])};
+
+/** assets/nightfall: models, surfaces and maps (sounds and the pictures of the menu are ordinary files) */
+export const NIGHTFALL_PACKS: readonly PackRef[] = ${list(nightfall)};
 `;
 if (!fs.existsSync(LIST) || fs.readFileSync(LIST, 'utf8') !== text) fs.writeFileSync(LIST, text);
 console.log(`${written.length} packs, ${(written.reduce((s, p) => s + fs.statSync(path.join(OUT, `${p}.bin`)).size, 0) / 1048576).toFixed(1)} MB`);

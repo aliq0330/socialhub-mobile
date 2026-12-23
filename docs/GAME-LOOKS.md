@@ -16,6 +16,7 @@ colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`
 | NIGHTFALL | Night scope: phosphor green, stencil letters | Saira Stencil One | `scope` |
 | Bowling | Neon hall at night: turquoise and pink on violet black | Lobster | `lane` |
 | Renk Fırtınası (Color Storm) | Night sky over a round table, a pinwheel of four elements | Bungee | `storm` |
+| Gemideki Hain (The Traitor Aboard) | Space ship at night: ice blue on deep navy, warning orange and red | Chakra Petch Bold | `starship` |
 | Yasak Kelime (Forbidden Words) | Stage and posters: sun yellow, black, red; light ground | Anton | `megaphone` |
 
 The other arcade games: `games/<id>/look.ts`.

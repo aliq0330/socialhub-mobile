@@ -41,10 +41,16 @@ function useOwner(): string | null {
 }
 
 /** Looks tried on in the store's fitting room: only what stands inside sees them; nothing is worn, sent or kept. */
-const Trying = createContext<{ gameId: string; look: Worn } | null>(null);
-export function TryOn({ gameId, look, children }: { gameId: string; look: Worn; children: ReactNode }) {
-  const value = useMemo(() => ({ gameId, look }), [gameId, look]);
+const Trying = createContext<{ gameId: string; look: Worn; slot?: string } | null>(null);
+export function TryOn({ gameId, look, slot, children }: { gameId: string; look: Worn; /** The counter one stands at. */ slot?: string; children: ReactNode }) {
+  const value = useMemo(() => ({ gameId, look, slot }), [gameId, look, slot]);
   return createElement(Trying.Provider, { value }, children);
+}
+
+/** The counter whose goods are tried on now, for a game that shows some of them only at certain moments of a match; null outside the fitting room. */
+export function useTryingSlot(gameId: string): string | null {
+  const trying = useContext(Trying);
+  return trying?.gameId === gameId ? trying.slot ?? null : null;
 }
 
 /** What I wear in this game: slot -> value of the game's `skins.ts`. Empty without an account. */

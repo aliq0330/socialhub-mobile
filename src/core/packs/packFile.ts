@@ -2,7 +2,7 @@ import { Asset } from 'expo-asset';
 import { Directory, File, FileMode, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 
-import { CLOTHES_PACKS, HOMES_PACKS, HOMES_PICTURES, RACING_PACKS, SHARED_VENUE_PACKS, VENUE_PACKS, type PackRef } from './files';
+import { CLOTHES_PACKS, HOMES_PACKS, HOMES_PICTURES, NIGHTFALL_PACKS, RACING_PACKS, SHARED_VENUE_PACKS, VENUE_PACKS, type PackRef } from './files';
 import { PACK_HEAD_BYTES, packHeadSize, readPackIndex, type PackEntry, type PackIndex } from './pack';
 
 /** Reads `length` bytes from `offset` of a pack. */
@@ -87,7 +87,7 @@ function prepareCache(): void {
   cacheReady = true;
   const dir = cacheDir();
   dir.create({ intermediates: true, idempotent: true });
-  const current = new Set([...Object.values(VENUE_PACKS), ...SHARED_VENUE_PACKS, ...CLOTHES_PACKS, ...RACING_PACKS, ...HOMES_PACKS, ...HOMES_PICTURES].map((ref) => Asset.fromModule(ref).hash));
+  const current = new Set([...Object.values(VENUE_PACKS), ...SHARED_VENUE_PACKS, ...CLOTHES_PACKS, ...RACING_PACKS, ...HOMES_PACKS, ...HOMES_PICTURES, ...NIGHTFALL_PACKS].map((ref) => Asset.fromModule(ref).hash));
   for (const f of dir.list()) if (f instanceof File && !current.has(f.name.split('-')[0]!)) f.delete();
 }
 

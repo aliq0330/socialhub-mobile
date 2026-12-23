@@ -6,12 +6,12 @@ const esbuild = require('esbuild');
 const stub = {
   name: 'stub',
   setup(b) {
-    b.onResolve({ filter: /^(expo-asset|react-native)$/ }, (a) => ({ path: a.path, namespace: 'stub' }));
+    b.onResolve({ filter: /^(expo-asset|expo-file-system|react-native)$/ }, (a) => ({ path: a.path, namespace: 'stub' }));
     b.onLoad({ filter: /.*/, namespace: 'stub' }, (a) => ({
-      contents: a.path === 'react-native' ? 'export const Platform = { OS: "web" };' : 'export const Asset = { fromModule: (m) => ({ downloadAsync: async () => {}, localUri: m, uri: m }) };',
+      contents: a.path === 'react-native' ? 'export const Platform = { OS: "web" };' : a.path === 'expo-file-system' ? 'export const Directory = null, File = null, FileMode = {}, Paths = {};' : 'export const Asset = { fromModule: (m) => ({ downloadAsync: async () => {}, localUri: m, uri: m }) };',
       loader: 'js',
     }));
-    b.onLoad({ filter: /\.(glb|jpg|png|m4a)$/ }, (a) => ({ contents: `module.exports = ${JSON.stringify(a.path)};`, loader: 'js' }));
+    b.onLoad({ filter: /\.(glb|jpg|png|m4a|bin)$/ }, (a) => ({ contents: `module.exports = ${JSON.stringify(a.path)};`, loader: 'js' }));
   },
 };
 exports.bundle = async (entry) => (await esbuild.build({ entryPoints: [entry], bundle: true, write: false, format: 'iife', plugins: [stub], define: { __DEV__: 'true' } })).outputFiles[0].text;

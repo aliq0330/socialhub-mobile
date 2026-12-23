@@ -8,9 +8,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "so"
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
 NEW, DOWN = "20270105000000_store_offers.sql", "20270105000000_store_offers.down.sql"
-NEXT = "20270106000000_games_wave7.sql"
+LATER = ["20270106000000_games_wave7.sql", "20270109000000_games_wave8.sql"]
 JUDGED = ("chess backgammon ludo hockey headball hoops pool golf korebe battleship categories sketch vampire pisti batak trivia memory "
-          "word_chain subway racing bowling colorstorm forbidden").split()
+          "word_chain subway racing bowling colorstorm forbidden starship").split()
 STORE_ONLY = ["okey", "nightfall"]
 passed = failed = 0
 
@@ -87,8 +87,9 @@ check("applies on top of every earlier migration", "ERROR" not in e, e)
 e = apply(NEW)
 check("applies a second time", "ERROR" not in e, e)
 check("no listed price changed", before == finger())
-e = apply(NEXT)
-check("the three games of wave 7 join in", "ERROR" not in e, e)
+for f in LATER:
+    e = apply(f)
+    check(f"{f[15:-4]} joins in", "ERROR" not in e, e)
 
 U = {n: str(uuid.uuid4()) for n in "abcd"}
 for n_, i in U.items():

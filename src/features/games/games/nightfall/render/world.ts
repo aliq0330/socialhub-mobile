@@ -98,7 +98,7 @@ class Seen {
 }
 
 /** One material for all models of a later map: they share one pair of pictures. */
-function propPictures(p: { color: number; surface: number; colorLow: number; surfaceLow: number }, high: boolean): (cheap: boolean) => THREE.Material {
+function propPictures(p: { color: string; surface: string; colorLow: string; surfaceLow: string }, high: boolean): (cheap: boolean) => THREE.Material {
   return (cheap) => {
     const mat = bake(
       cheap ? new THREE.MeshLambertMaterial({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0, envMapIntensity: 0.8 }),
@@ -376,7 +376,7 @@ export function buildWorld(map: MapDef, gfx: GraphicsSettings): WorldView {
     let shared: THREE.Material | null = null;
     for (const [id, list] of groups) {
       const one = files ? null : PROP_GLB[id as keyof typeof PROP_GLB];
-      loadGlb(files ? files.props.glb : (one as number))
+      loadGlb(files ? files.props.glb : (one as string))
         .then((gltf) => {
           gltf.scene.updateMatrixWorld(true);
           (files ? (gltf.scene.getObjectByName(id) ?? new THREE.Group()) : gltf.scene).traverse((o) => {

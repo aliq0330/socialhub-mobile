@@ -1,0 +1,73 @@
+import { wayLength } from '../engine/paths.ts';
+import { JOBS, LIGHT_PANEL, ROOM_IDS, TABLE, VALVES, clearLine, roomAt } from '../engine/ship.ts';
+import { COLD, PANEL, REACH, TIME, spotOf, usable, ventNear, type View } from '../engine/sim.ts';
+
+/** Where the player should go now: what is broken first, then the nearest open job. Nothing for a traitor. */
+export function goalOf(v: View, x: number, z: number): { x: number; z: number; at: number; red: boolean } | null {
+  const own = v.own;
+  if (!own || (own.role === 1 && own.out === 0)) return null;
+  const list = own.out === 0 && v.melt > 0 ? VALVES.map((s, i) => ({ s, at: PANEL.valve + i })) : own.out === 0 && v.dark > 0 ? [{ s: LIGHT_PANEL, at: PANEL.lights as number }] : v.jobs.filter((j) => !j.done).map((j) => ({ s: spotOf(j.at)!, at: j.at }));
+  let best: { x: number; z: number; at: number; red: boolean } | null = null;
+  let far = 1e9;
+  for (const { s, at } of list) {
+    const [gx, gz] = [s.x + Math.sin(s.r) * 0.5, s.z + Math.cos(s.r) * 0.5];
+    const d = wayLength(x, z, gx, gz);
+    if (d < far) { far = d; best = { x: gx, z: gz, at, red: at >= PANEL.lights }; }
+  }
+  return best;
+}
+
+/** What the words around the picture show. Coarse on purpose: a new object is only drawn when a number here changes. */
+export interface StarshipHud {
+  ph: View['ph']; t: number; left: number;
+  me: number; role: 0 | 1; out: number;
+  mates: number[];
+  bar: number;
+  jobs: { at: number; done: 0 | 1 }[];
+  outs: number[];
+  /** What the round button does: index of `spotOf`, 200 = the alarm, -1 = nothing. */
+  use: number;
+  /** The panel that is open. */
+  at: number;
+  report: boolean;
+  /** Traitor: who stands near enough, how much of the wait is over (0..8), seconds left; the shaft here, the shaft one is in; sabotage. */
+  prey: boolean; cold: number; coldLeft: number; vent: number; inVent: number; sab: number; sabLeft: number;
+  /** The next job and how far it is (metres, in steps of two). */
+  next: { at: number; far: number } | null;
+  room: number;
+  melt: number; dark: number; drift: number; shut: number; callIn: number; calls: number; valves: number;
+  crowd: number[] | null;
+  meet: View['meet']; said: View['said']; voted: number; votes: number[] | null; vote: number; leaves: number; tally: number[]; reveal: number;
+  won: View['won']; why: string; sides: number[] | null;
+}
+const part = (left: number, whole: number): number => Math.round((1 - Math.min(1, left / whole)) * 8);
+
+export function digest(v: View): StarshipHud {
+  const o = v.own;
+  const play = v.ph === 'play' && !!o;
+  const busy = play && o.vent < 0;
+  const alive = o?.out === 0;
+  const job = busy ? usable(o, v.jobs, v, o.role, o.out) : -1;
+  const alarm = busy && alive && job < 0 && o.calls > 0 && v.melt === 0 && v.dark === 0 && Math.hypot(o.x - TABLE.x, o.z - TABLE.z) <= REACH.table;
+  const hunt = play && alive && o.role === 1;
+  const goal = play && o.at < 0 ? goalOf(v, o.x, o.z) : null;
+  return {
+    ph: v.ph, t: Math.ceil(v.t / 30), left: Math.max(0, Math.ceil(v.left / 30)),
+    me: v.me, role: o?.role ?? 0, out: o?.out ?? 0, mates: v.mates, bar: v.bar, jobs: v.jobs, outs: v.out,
+    use: job >= 0 ? job : alarm ? 200 : -1, at: o?.at ?? -1,
+    report: busy && alive && v.ice.some((i) => Math.hypot(i.x - o.x, i.z - o.z) < REACH.report && clearLine(o.x, o.z, i.x, i.z, v.shut)),
+    prey: hunt && o.vent < 0 && v.men.some((m, i) => !!m && i !== v.me && !v.mates.includes(i) && v.out[i] === 0 && !(m.f & 1) && Math.hypot(m.x - o.x, m.z - o.z) < REACH.freeze && clearLine(o.x, o.z, m.x, m.z, v.shut)),
+    cold: hunt ? part(o.cold, COLD.normal! * 30) : 0, coldLeft: hunt ? Math.ceil(o.cold / 30) : 0, vent: hunt && o.vent < 0 ? ventNear(o) : -1, inVent: hunt ? o.vent : -1,
+    sab: hunt ? part(o.sab, TIME.sabotage) : 0, sabLeft: hunt ? Math.ceil(o.sab / 30) : 0,
+    next: goal ? { at: goal.at, far: Math.round(wayLength(o!.x, o!.z, goal.x, goal.z) / 2) * 2 } : null,
+    room: o ? roomAt(o.x, o.z) : -1,
+    melt: Math.ceil(v.melt / 30), dark: v.dark, drift: v.drift > 0 ? 1 : 0, shut: v.shut, callIn: Math.ceil(v.callIn / 30), calls: o?.calls ?? 0, valves: v.valves,
+    crowd: v.crowd, meet: v.meet, said: v.said, voted: v.voted, votes: v.votes, vote: o?.vote ?? -2, leaves: v.leaves, tally: v.tally, reveal: v.reveal,
+    won: v.won, why: v.why, sides: v.sides,
+  };
+}
+
+/** The room a job, a panel or a valve is in, as a number of `ROOM_IDS`. */
+export const roomOf = (at: number): number => { const s = spotOf(at); return s ? ROOM_IDS.indexOf(s.room) : -1; };
+/** What a job is called: the name of its kind. */
+export const kindOf = (at: number): string => (at === PANEL.lights ? 'lights' : at === PANEL.valve || at === PANEL.valve + 1 ? 'valve' : at === PANEL.monitor ? 'monitor' : (JOBS[at]?.kind ?? 'wires'));
