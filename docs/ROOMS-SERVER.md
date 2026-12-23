@@ -24,12 +24,16 @@ sayar; Cloudflare giden mesajdan ücret almaz (`docs/COST-PLAN.md`). **Sohbet, o
 - Gizli anahtar yoktur: yalnız herkese açık Supabase adresi ve yayınlanabilir anahtar.
 
 ## Yükleme (deploy)
+**Otomatik:** `main`'e her birleştirmede `.github/workflows/deploy.yml` içindeki `rooms` işi sunucuyu yükler (uygulama güncellemesi ondan sonra yayınlanır).
+GitHub → Settings → Secrets and variables → Actions: `CLOUDFLARE_API_TOKEN` ("Edit Cloudflare Workers" şablonu) ve `CLOUDFLARE_ACCOUNT_ID`. Biri yoksa adım
+uyarı verip atlar. Her yükleme açık oda bağlantılarını düşürür; telefonlar kendiliğinden yeniden bağlanır. Anahtar süresi dolunca (ilk anahtar: 2027-12-23)
+yenisi aynı secret'a yazılır.
+
+**Elle** (bulut oturumunda anahtar ağ geçidinde eklenir, `NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`):
 ```bash
 npm ci --prefix server/rooms
 cd server/rooms && CLOUDFLARE_ACCOUNT_ID=<hesap id> CLOUDFLARE_API_TOKEN=proxy-injected npx wrangler deploy
 ```
-Bulut oturumunda anahtar ağ geçidinde eklenir (`NODE_EXTRA_CA_CERTS=/root/.ccr/ca-bundle.crt`). **CI'da otomatik yükleme yok:** `server/rooms` değişirse elle yüklenir.
-Anahtar 2027-12-23'te sona erer.
 
 ## Geri dönüş
 EAS `preview` ortamına `EXPO_PUBLIC_MOVEMENT_PROVIDER=supabase` ekleyip güncelleme yayınlamak yeter. Aynı odadaki herkes aynı yolda olmalıdır: eski sürümü açık

@@ -11,8 +11,10 @@ merge to main  ──►  .github/workflows/deploy.yml
                       1. checks            tsc + unit tests
                       2. database-plan     supabase db push --dry-run   (prints what WOULD run; refuses if the history is not baselined)
                       3. database          supabase db push             (only if something is pending; waits for approval if you set reviewers)
-                      4. app               eas update --branch preview  (only after the database job succeeded or had nothing to do)
+                      4. app               eas update --branch preview  (only after the database and rooms jobs)
                       5. functions         supabase functions deploy subway-verify --no-verify-jwt --use-api --yes  (same condition as app)
+                      6. rooms             wrangler deploy of server/rooms to Cloudflare (same condition; needs CLOUDFLARE_API_TOKEN and
+                                           CLOUDFLARE_ACCOUNT_ID, otherwise it warns and skips: docs/ROOMS-SERVER.md)
 ```
 The Edge Function checks the user itself (`/auth/v1/user`), so JWT verification at the gateway is off. It reads `SUPABASE_URL` and
 `SUPABASE_SERVICE_ROLE_KEY` (or `SUPABASE_SECRET_KEYS`), which Supabase provides to every function; no secret is set by the workflow.
