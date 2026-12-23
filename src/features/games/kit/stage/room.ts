@@ -101,7 +101,8 @@ export async function lightRoom(renderer: THREE.WebGLRenderer, scene: THREE.Scen
   const key = new THREE.DirectionalLight(look.key, look.keyPower * (env ? 1 : 1.4));
   key.position.set(-3.2, 6, -3.4);
   // The room's light is taken away later (`plainScene`): sky and lamp make up for it.
-  scene.userData.withoutRoom = () => { all.intensity = 2.2; key.intensity = look.keyPower * 1.15; };
+  // With a lamp at the player's shoulder (white cards) less of it, or the print turns pale.
+  scene.userData.withoutRoom = () => { all.intensity = o.front ? 1.25 : 2.2; key.intensity = look.keyPower * (o.front ? 0.8 : 1.15); };
   const rim = new THREE.DirectionalLight(look.rim, 0.75);
   rim.position.set(3.2, 4, 4.5);
   lamps.add(key, rim);

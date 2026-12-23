@@ -43,7 +43,7 @@ Rules: RULES.md J.13, J.14. No frame rate in this file was measured on a phone: 
 | Racing | 59 / 419 / 380 | 59 / 419 / 380 | 42 / 250 / - (Very low) |
 | ENKAZ | 135 / 606 / - (Medium) | - | 72 / 276 / - (Very low) |
 
-Scenes with people differ with who is in view, so Körebe and Gemideki Hain are not the same moment before and after. Board games were light already (8-24 draws); for them pixels and materials are what counts.
+Scenes with people differ with who is in view, so Körebe and Gemideki Hain are not the same moment before and after. King, 51 and Blöf (5 draws, 20-26 thousand triangles; Low 8-11) and the board games were light already (8-24 draws); for them pixels and materials are what counts.
 
 ## Making or changing a 3D game
 - A scene of the kit takes `detail` and `reflections` from `build` and calls `joinStill` at the end; it never asks for the quality itself.

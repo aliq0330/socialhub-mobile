@@ -1737,7 +1737,23 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone (klavye boşluğu, dokunuş, çentik), canlı Supabase'de iki gerçek kişi, "native look" sekme sayacı, ekran okuyucu.
 - **Açık iş:** **uygulama kapalıyken telefona bildirim** (Expo Go alamaz: geliştirme derlemesi, Apple anahtarı ve gönderen Edge Function gerekir); Türkçe metinlerde "sen" ve "siz" karışık (sahibin seçimi beklenir); sesli odalar hâlâ örnek veriyle.
 
+## 10ei. 3D oyunlar 4-5 yıllık telefonlar için hafifletildi (2026-12-23, dal `claude/eloquent-ramanujan-0kxmf6`, sahibin isteği ve birleştirme onayı: "3d oyunları komple tara … aşırı kasıyor … grafik çözünürlük secenekleri ekle … düzelt ve merge et")
+- **Neden kasıyordu:** oyunlar telefonun tam çözünürlüğünde (yaklaşık 3 milyon nokta), parlak kaplamalı malzemeler ve dört kat kenar yumuşatmayla başlıyor, ancak kastıktan sonra düşüyordu. Metro ve Okey'de hiç sınır yoktu; Yarış, NIGHTFALL ve ENKAZ her iPhone'da "Orta" başlıyordu. expo-gl küçük bir değişiklik için bütün diziyi gönderiyordu.
+- **Telefon sınıfı:** grafik çipinin adından zayıf / orta / güçlü (`src/core/gl/phone.ts`); oyunlar ona göre başlar, yavaş çıkan telefon 14 gün hatırlanır.
+- **Ayarlar:** Görüntü kalitesi (Oto, Çok düşük, Düşük, Orta, Yüksek) ve Çözünürlük (Oto, %35, %50, %70, %100). Ortak sahneyi kullanan 19 oyunda, Metro'da, Okey'de, Yarış'ta ve ENKAZ'da; NIGHTFALL'da var olan ön ayarlar telefona göre seçilir ve çözünürlük %30'a iner.
+- **Hafifletme:** zayıf telefonda basit malzeme (`stage/plain.ts`), hareketsiz parçaların birleştirilmesi (`stage/still.ts`), seyirci ve kıvılcımların yalnız değişen kısmının gönderilmesi, yarışta uzaktaki parçaların çizilmemesi, gemide yalnız kendi karakterinin tam ayrıntılı olması. Belge ve sayılar: `docs/GAME-PERFORMANCE.md` (ör. bowling 115 → 26 çizim, Kafa Topu 139 → 75; Düşük'te gemi 294 bin → 97 bin üçgen).
+- **Bulunan ve düzeltilen:** maç ortasında sahne yeniden kurulunca satrançta taşlar kayboluyordu (12 oyunda aynı kalıp; `setLive` sayaç oldu); Düşük ayarda kart yüzleri soluyordu; Metro'nun beyaz egzozu başta görünmüyordu.
+- **Test:** `npm test` 2635/2635, tsc temiz, lint 0 hata, `check-migrations` ve `enkaz:check` (8/8) geçti; web, iOS ve Android paketleri derlendi. Tarayıcıda telefon boyutunda bütün 3D oyunlar Oto ve Düşük ayarda açıldı, hata yok; 19 ortak sahne oyununda maç sürerken kalite değiştirildi, oyun korundu; NIGHTFALL yerel sunucuyla dört ayarda antrenmanda açıldı.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek telefonda akıcılık (kare hızı) hiç ölçülmedi; çip adından sınıf bulma gerçek cihazda denenmedi; NIGHTFALL tam maçı ve ENKAZ'ın telefondaki web görünümü denenmedi.
+- **Açık iş:** sahibin 4-5 yıllık bir telefonda denemesi; hâlâ kasan oyun olursa adı ve ayarlardaki "kare hızını göster" sayısı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (sekseninci kayıt)
+- **Görev:** 3D oyunların eski telefonlar için hafifletilmesi, görüntü kalitesi ve çözünürlük ayarları (bölüm 10ei).
+- **Önemli dosyalar:** `src/core/gl/phone.ts`, `src/features/games/kit/stage/{Stage3D,plan,plain,still,crowd}`, `src/features/games/kit/PictureSheet.tsx`, `src/features/games/games/racing/engine/quality.ts`, `docs/GAME-PERFORMANCE.md`.
+- **Son durum:** bölüm 10ei; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (yetmiş dokuzuncu kayıt)
 - **Görev:** Genel arayüz, bildirim ve mesajlaşma taraması (bölüm 10eh).
 - **Önemli dosyalar:** `src/features/chat/components/InboxRuntime.tsx`, `src/features/chat/domain/inbox.ts`, `supabase/migrations/20270123000000_inbox.sql`, `src/shared/components/{Screen,ListGroup,Sheet,StackHeader}.tsx`, `docs/design/DESIGN_SYSTEM.md`.
