@@ -24,8 +24,8 @@ const near = (a: number, b: number, e = 1e-3) => assert.ok(Math.abs(a - b) < e, 
 function volume(s: Solid): number {
   let v = 0;
   const p = s.position;
-  for (let i = 0; i < p.length; i += 9) {
-    const [ax, ay, az, bx, by, bz, cx, cy, cz] = p.slice(i, i + 9) as unknown as number[];
+  for (let i = 0; i < s.index.length; i += 3) {
+    const [ax, ay, az, bx, by, bz, cx, cy, cz] = [0, 1, 2].flatMap((q) => [...p.slice(s.index[i + q]! * 3, s.index[i + q]! * 3 + 3)]);
     v += (ax! * (by! * cz! - bz! * cy!) + ay! * (bz! * cx! - bx! * cz!) + az! * (bx! * cy! - by! * cx!)) / 6;
   }
   return v;
@@ -61,7 +61,7 @@ test('places, turns and scales are nested', () => {
   k.at(10, 0, 0, Math.PI / 2, 2).box(1, 1, 1, '#ffffff', 0, 0, 3).up().box(1, 1, 1, '#ffffff');
   const p = k.solid().position;
   let x = 0;
-  for (let i = 0; i < 30 * 3; i += 3) x += p[i]! / 30;
+  for (let i = 0; i < 20 * 3; i += 3) x += p[i]! / 20;
   near(x, 16, 0.1);
 });
 

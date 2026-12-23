@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { useLanguage, useT } from '@/core/i18n';
@@ -71,7 +71,7 @@ function useTargets(hands: EditorController, doc: HomeDoc): Target[] {
 const FIRST: Partial<Record<Purpose, Finish>> = { wall: { s: 'paint', c: '#f6f1e7' }, floor: { s: 'herringbone', c: '#ffffff' }, outside: { s: 'grass', c: '#ffffff' }, roof: { s: 'clayroof', c: '#ffffff' }, item: { s: 'linen', c: '#e9e2d6' } }; // i18n-ignore: finishes and colours
 
 /** Surfaces and colours: of the chosen thing, or as a brush for whatever is tapped. */
-export function MaterialPanel({ hands, state, doc }: { hands: EditorController; state: EditorState; doc: HomeDoc }) {
+function MaterialPanelBase({ hands, state, doc }: { hands: EditorController; state: EditorState; doc: HomeDoc }) {
   const t = useT();
   useLanguage();
   const targets = useTargets(hands, doc);
@@ -131,3 +131,4 @@ export function MaterialPanel({ hands, state, doc }: { hands: EditorController; 
     </View>
   );
 }
+export const MaterialPanel = memo(MaterialPanelBase);

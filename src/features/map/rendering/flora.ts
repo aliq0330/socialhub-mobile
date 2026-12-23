@@ -1,8 +1,8 @@
 /** Trees: which stand where on an island (pure) and what each kind looks like from near and from far. */
-import { heightAt, onceOn, type Ground } from '../engine/ground.ts';
+import { heightAt, landAt, onceOn, type Ground } from '../engine/ground.ts';
 import { VENUE_SPOTS } from '../engine/layout.ts';
 import { streetsOf, trace } from '../engine/streets.ts';
-import { cloudy, dice, landOf, noise, themeOf, wetMain, type Theme } from '../engine/terrain.ts';
+import { cloudy, dice, noise, themeOf, wetMain, type Theme } from '../engine/terrain.ts';
 import { Kit, M, type Solid } from './kit.ts';
 
 export const FLORA = ['oak', 'fir', 'palm', 'poplar', 'bush', 'rock'] as const;
@@ -55,7 +55,7 @@ function* makePlants(g: Ground): Generator<void, Plant[]> {
     for (let x = g.x0; x < g.x0 + w; x += cell) {
       const px = x + r() * cell, pz = z + r() * cell;
       const luck = r(), size = r();
-      const land = landOf(n, px, pz);
+      const land = landAt(g, px, pz);
       if (land < 2.5) continue;
       const u = used(px, pz);
       if (land < 9) {

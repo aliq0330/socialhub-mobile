@@ -97,12 +97,15 @@ export function hillsMain(x: number, z: number): number {
 export const cliffMain = (x: number, z: number): number => smooth(-118, -150, z);
 const under = (d: number): number => SEA + Math.max(-9, d * 0.24 - (d < -6 ? (-d - 6) * 0.12 : 0));
 const shore = (d: number, cliff: number): number => (d < 0 ? under(d) : lerp(SEA, 0, smooth(0, lerp(8, 2.5, cliff), d)));
+/** How far inside the coast (`land`) and inside the water (`wet`) the point asked for last lies: worked out for its height anyway. */
+export const lastPoint = { land: 0, wet: -99 };
 export function heightMain(x: number, z: number): number {
-  const d = landMain(x, z);
+  const d = (lastPoint.land = landMain(x, z));
+  lastPoint.wet = -99;
   let h = shore(d, cliffMain(x, z));
   if (d <= 0) return h;
   h += hillsMain(x, z) * smooth(1, 26, d);
-  const wet = wetMain(x, z);
+  const wet = (lastPoint.wet = wetMain(x, z));
   return wet > -7 ? lerp(h, wet > 0 ? SEA - Math.min(1.8, wet * 0.3) : lerp(SEA, Math.min(h, 1), smooth(0, -7, wet)), smooth(-7, -1, wet)) : h;
 }
 
@@ -128,7 +131,8 @@ export function hillsHomes(x: number, z: number, n: number): number {
   return smooth(70, 14, r) * 9 + smooth(22, 4, r) * 3;
 }
 export function heightHomes(x: number, z: number, n: number): number {
-  const d = landHomes(x, z, n);
+  const d = (lastPoint.land = landHomes(x, z, n));
+  lastPoint.wet = -99;
   return shore(d, 0) + (d > 0 ? hillsHomes(x, z, n) : 0);
 }
 export const landOf = (n: number, x: number, z: number): number => (n <= 1 ? landMain(x, z) : landHomes(x, z, n));

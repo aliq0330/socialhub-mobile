@@ -190,7 +190,46 @@ function middle(poly: readonly Pt[], holes: readonly Pt[][]): Pt {
   return best;
 }
 
+/** The answers given last, by what they were made from: while something is dragged most levels of a house stay as they were. */
+function lately<T>(most: number): (deps: readonly unknown[], make: () => T) => T {
+  const kept: { deps: readonly unknown[]; value: T }[] = [];
+  return (deps, make) => {
+    const i = kept.findIndex((k) => k.deps.length === deps.length && k.deps.every((d, n) => d === deps[n]));
+    const hit = i < 0 ? { deps, value: make() } : kept.splice(i, 1)[0]!;
+    kept.unshift(hit);
+    kept.length = Math.min(kept.length, most);
+    return hit.value;
+  };
+}
+const plansKept = lately<Plan>(8);
+const piecesKept = lately<ReadonlyMap<string, readonly [number, number][]>>(8);
+
+/** The free pieces of every wall of a level between its joints, measured along the wall: where a door may stand. */
+export function wallPieces(walls: readonly Wall[], level: number): ReadonlyMap<string, readonly [number, number][]> {
+  const mine = walls.filter((w) => w.l === level && closes(w));
+  return piecesKept(mine, () => {
+    const out = new Map<string, Map<string, [number, number]>>();
+    for (const s of joinWalls(mine).sides) {
+      const key = s.from < s.to ? `${s.from}-${s.to}` : `${s.to}-${s.from}`;
+      const lo = Math.min(s.s0, s.s1);
+      const hi = Math.max(s.s0, s.s1);
+      const pieces = out.get(s.wall.id) ?? new Map<string, [number, number]>();
+      const p = pieces.get(key);
+      pieces.set(key, p ? [Math.max(p[0], lo), Math.min(p[1], hi)] : [lo, hi]);
+      out.set(s.wall.id, pieces);
+    }
+    return new Map([...out].map(([id, p]) => [id, [...p.values()]]));
+  });
+}
+
+/** One level. The same walls, doors and rooms give the same object again: compare plans with ===. */
 export function planOf(doc: Pick<HomeDoc, 'walls' | 'openings' | 'rooms'>, level: number, firstNo = 1): Plan {
+  const walls = doc.walls.filter((w) => w.l === level);
+  const ids = new Set(walls.map((w) => w.id));
+  return plansKept([level, firstNo, ...walls, '|', ...doc.openings.filter((o) => ids.has(o.w)), '|', ...doc.rooms.filter((r) => r.l === level)], () => makePlan(doc, level, firstNo));
+}
+
+function makePlan(doc: Pick<HomeDoc, 'walls' | 'openings' | 'rooms'>, level: number, firstNo: number): Plan {
   const { sides, loops } = joinWalls(doc.walls.filter((w) => w.l === level && closes(w)));
   const rooms: Room[] = [];
   const outer: typeof loops = [];

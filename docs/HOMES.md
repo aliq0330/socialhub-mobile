@@ -22,10 +22,12 @@ z towards the street. Plain JSON, no pictures or models: a furnished villa is ab
 - **From light to picture** (`post.ts`): corner shading, faint glow, ACES, smoothed edges. While nothing moves, pictures with slightly shifted cameras are averaged: that is where the calm edges come from.
 - Screen-space reflections were left out on purpose: they cost too much on a phone. Shiny surfaces reflect the room's own light points and the sky.
 - KTX2, Draco and Meshopt cannot be used in Expo Go (expo-gl has no compressed textures, Hermes no WebAssembly). Instead: JPEG pictures, small quantised models with a far version, copies drawn together.
-- Quality `low` / `medium` / `high` follows the world's quality setting (`TUNE` in `homeRenderer.ts`).
+- **Levels** `low` / `medium` / `high` are one table (`rendering/levels.ts`); `core/gl/pacer.ts` chooses and eases (`docs/MOBILE-3D-PERFORMANCE.md`). `low` has its own light program (light per corner, no bumps, finished colours at once) and draws no picture while nothing moves.
+- **Built in parts and in steps:** `buildSteps` keeps every storey, the lawn and the ground until something they are made of changes (`BuildMemory`); walls, light grid and probes run as a `Job` for a few milliseconds per picture. A new deep loop in `geometry/` or `light/` needs a `yield`.
+- Behind the loading picture nothing is drawn (`FrameInfo.hidden`): everything goes into getting ready.
 
 ## 3. Editor (`editor/`, `components/editor/`, `screens/HomeEditorScreen.tsx`)
-`controller.ts` holds all of the editor's behaviour without React. Orbit, top-down, level by level, cut or whole walls, walk mode (from behind or through one's own eyes).
+`controller.ts` holds all of the editor's behaviour without React. What a finger holds is a document of its own (`held`): the picture asks for it before every frame (`HomeSurface` `source`), the session and React see it once, when it is let go. `fingers.ts` joins the movements between two pictures into one. Orbit, top-down, level by level, cut or whole walls, walk mode (from behind or through one's own eyes).
 Drawing walls and rooms with live measures; snapping to corners, walls, grid and furniture (`engine/snap.ts`); several things at once; numbers can be typed in.
 On a narrow screen the panels lie at the bottom and the view moves up (`rig.ts` `cover`); while something is being drawn they make way.
 

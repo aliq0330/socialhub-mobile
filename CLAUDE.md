@@ -33,7 +33,7 @@ Modules talk through their public entry points only (`index.ts` or `public.ts`);
 - **UI/UX:** styles via `useStyles(createStyles)`, no raw hex in screens; layouts must survive long English text and Turkish characters. One design system (`docs/design/DESIGN_SYSTEM.md`, RULES.md C.10): shared components only, menus/pickers in `Sheet`/`ActionMenu`, switches `Toggle`, no raw `Switch`/`Modal`.
 - **Messaging (Phase 5 chat):** one message core for DMs, groups and community channels; clients only read tables and call SECURITY DEFINER functions; realtime topics are private and
   only a hint (catch up with `after_seq`); files in private buckets with signed URLs; multi-user claims need real independent users (`supabase/verification/live_chat.py`). Rules: RULES.md section I; docs: `docs/CHAT-ARCHITECTURE.md`, `docs/CHAT-SECURITY-RLS.md`.
-- **Performance:** mobile first; 3D budget in `docs/MOBILE-3D-PERFORMANCE.md`; nearest-N avatars at full detail.
+- **Performance:** mobile first; 3D budget in `docs/MOBILE-3D-PERFORMANCE.md`; nearest-N avatars at full detail. Map and homes choose their level (low/medium/high/automatic) through `src/core/gl/pacer.ts` (RULES.md J.16); `tools/perf/run.cjs` measures both without a phone.
 - **Tests:** `npm test` green; every migration has a rollback and a verification script; no skipped or deleted tests to get green.
 - **Git / PR:** branch + PR, never merge without the owner's explicit approval; attribution lines from the session instructions.
 - **Forbidden:** secrets in the repo or chat, merging unapproved PRs, claiming `DEVICE_TESTED` without a phone, guessing Supabase info, hard-coded UI strings,

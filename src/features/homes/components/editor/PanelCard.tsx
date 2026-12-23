@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown, useReducedMotion } from 'react-native-reanimated';
 
@@ -50,7 +50,7 @@ const ICONS: Record<Panel, IconName> = { build: 'brick', furnish: 'sofa', materi
 const PANELS = Object.keys(ICONS) as Panel[];
 
 /** Construction, furniture, materials, light, surroundings. */
-export function Toolbar({ panel, onPanel }: { panel: Panel | null; onPanel: (p: Panel | null) => void }) {
+function ToolbarBase({ panel, onPanel }: { panel: Panel | null; onPanel: (p: Panel | null) => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -94,3 +94,4 @@ export function ToolHint({ tool, onDone }: { tool: Tool; onDone: () => void }) {
     </GlassSurface>
   );
 }
+export const Toolbar = memo(ToolbarBase);

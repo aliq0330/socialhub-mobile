@@ -82,7 +82,7 @@ export class Crowd {
       .then((rig) => {
         if (!this.alive || p.gone) return rig.dispose();
         this.free(p);
-        p.rigLight = lightPerson(rig.root, this.home.uniforms, this.home.eightBit);
+        p.rigLight = lightPerson(rig.root, this.home.uniforms, this.home.eightBit, this.home.quality);
         p.rig = rig;
         p.clip = '';
         rig.root.visible = false;
@@ -112,7 +112,7 @@ export class Crowd {
         const figure = new THREE.Mesh(standInGeometry(tall, false, standInColors(config)), this.figure.clone());
         const shadow = new THREE.Mesh(this.plane, this.spot);
         shadow.renderOrder = 3;
-        p = { figure, figureLight: lightPerson(figure, this.home.uniforms, this.home.eightBit), shadow, rig: null, rigLight: null, busy: false, failed: false, gone: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, x: pl.x, y: 0, z: -pl.z, speed: 0 };
+        p = { figure, figureLight: lightPerson(figure, this.home.uniforms, this.home.eightBit, this.home.quality), shadow, rig: null, rigLight: null, busy: false, failed: false, gone: false, clip: '', yaw: 0, placed: false, wantedAt: 0, sit: 0, x: pl.x, y: 0, z: -pl.z, speed: 0 };
         this.people.set(pl.userId, p);
         this.home.guests.add(figure, shadow);
       }

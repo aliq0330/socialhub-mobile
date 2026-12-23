@@ -34,22 +34,37 @@ export type Tri = readonly [Pt, Pt, Pt];
 /** Triangles of an outline without its holes, no longer than `step` along x and z. */
 export function tessellate(poly: readonly Pt[], holes: readonly (readonly Pt[])[], step: number): Tri[] {
   const b = boundsOf(poly);
-  const near = holes.filter((h) => {
+  const holesHere = holes.filter((h) => {
     const r = boundsOf(h);
     return r.x0 < b.x1 && r.x1 > b.x0 && r.z0 < b.z1 && r.z1 > b.z0;
   });
-  const xs = lines(b.x0, b.x1, step, near.flatMap((h) => h.map((p) => p[0])));
-  const zs = lines(b.z0, b.z1, step, near.flatMap((h) => h.map((p) => p[1])));
+  const xs = lines(b.x0, b.x1, step, holesHere.flatMap((h) => h.map((p) => p[0])));
+  const zs = lines(b.z0, b.z1, step, holesHere.flatMap((h) => h.map((p) => p[1])));
   const out: Tri[] = [];
-  let strip: Pt[];
   for (let i = 0; i + 1 < xs.length; i++) {
-    strip = half(half(poly, 0, xs[i]!, true), 0, xs[i + 1]!, false);
-    if (strip.length < 3) continue;
+    const [x0, x1] = [xs[i]!, xs[i + 1]!];
+    // only cells that an edge of the outline runs through have to be cut; all others are whole or not there
+    const near = poly.flatMap((p, k) => {
+      const q = poly[(k + 1) % poly.length]!;
+      return Math.max(p[0], q[0]) > x0 + 1e-6 && Math.min(p[0], q[0]) < x1 - 1e-6 ? [[Math.min(p[1], q[1]) - 1e-6, Math.max(p[1], q[1]) + 1e-6] as const] : [];
+    });
+    let strip: Pt[] | null = null;
     for (let j = 0; j + 1 < zs.length; j++) {
-      const cell = simplify(half(half(strip, 1, zs[j]!, true), 1, zs[j + 1]!, false));
+      const [z0, z1] = [zs[j]!, zs[j + 1]!];
+      const mx = (x0 + x1) / 2;
+      const mz = (z0 + z1) / 2;
+      if (!near.some((e) => e[1] > z0 + 2e-6 && e[0] < z1 - 2e-6)) {
+        if (!inside(poly, mx, mz)) continue;
+        const [a, c] = [[x0, z0] as Pt, [x1, z1] as Pt];
+        push(out, [a, [x1, z0], c], holesHere), push(out, [a, c, [x0, z1]], holesHere);
+        continue;
+      }
+      strip ??= half(half(poly, 0, x0, true), 0, x1, false);
+      if (strip.length < 3) break;
+      const cell = simplify(half(half(strip, 1, z0, true), 1, z1, false));
       if (cell.length < 3 || Math.abs(areaOf(cell)) < 1e-6) continue;
-      if (cell.length === 4 && Math.abs(Math.abs(areaOf(cell)) - (xs[i + 1]! - xs[i]!) * (zs[j + 1]! - zs[j]!)) < 1e-6) push(out, [cell[0]!, cell[1]!, cell[2]!], near), push(out, [cell[0]!, cell[2]!, cell[3]!], near);
-      else for (const [p, q, r] of ShapeUtils.triangulateShape(cell.map((c) => new Vector2(c[0], c[1])), [])) push(out, [cell[p!]!, cell[q!]!, cell[r!]!], near);
+      if (cell.length === 4 && Math.abs(Math.abs(areaOf(cell)) - (x1 - x0) * (z1 - z0)) < 1e-6) push(out, [cell[0]!, cell[1]!, cell[2]!], holesHere), push(out, [cell[0]!, cell[2]!, cell[3]!], holesHere);
+      else for (const [p, q, r] of ShapeUtils.triangulateShape(cell.map((c) => new Vector2(c[0], c[1])), [])) push(out, [cell[p!]!, cell[q!]!, cell[r!]!], holesHere);
     }
   }
   return out;
@@ -63,10 +78,10 @@ function push(out: Tri[], t: Tri, holes: readonly (readonly Pt[])[]): void {
 
 /** Lays an outline flat at height y, seen from above (`up`) or from below. */
 export function flat(b: MeshBuilder, poly: readonly Pt[], holes: readonly (readonly Pt[])[], y: number, up: boolean, tag: Tag, step = 0.5, turned = false): void {
-  const ids = new Map<string, number>();
+  const ids = new Map<number, number>();
   const n = [0, up ? 1 : -1, 0] as const;
   const at = (p: Pt) => {
-    const key = `${Math.round(p[0] * 1000)},${Math.round(p[1] * 1000)}`;
+    const key = Math.round(p[0] * 1000) * 4_194_304 + Math.round(p[1] * 1000);
     let i = ids.get(key);
     if (i === undefined) {
       i = b.vertex([p[0], y, p[1]], n, turned ? p[1] : p[0], turned ? p[0] : p[1], tag);

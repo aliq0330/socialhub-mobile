@@ -1,7 +1,7 @@
 /** The ground of an island as people have made it: levelled under plots and streets, on an even grid. Pure. */
 import { islandAt, PLOT, sizeOf } from './layout.ts';
 import { streetsOf, trace } from './streets.ts';
-import { bedOf, clamp, heightOf, lerp, smooth } from './terrain.ts';
+import { bedOf, clamp, heightOf, lastPoint, lerp, smooth } from './terrain.ts';
 
 export interface Ground {
   n: number;
@@ -14,6 +14,9 @@ export interface Ground {
   h: Float32Array;
   /** 0..1 how much the point belongs to a plot or a street. */
   used: Float32Array;
+  /** How far inside the coast, and inside the water of the island, the point lies. */
+  land: Float32Array;
+  wet: Float32Array;
 }
 
 const kept = new Map<number, Ground>();
@@ -29,9 +32,14 @@ export function* makeGround(n: number): Generator<void, Ground> {
   const nz = Math.round(s.d / step) + 1;
   const x0 = s.x - ((nx - 1) * step) / 2;
   const z0 = s.z - ((nz - 1) * step) / 2;
-  const g: Ground = { n, x0, z0, nx, nz, step, h: new Float32Array(nx * nz), used: new Float32Array(nx * nz) };
+  const g: Ground = { n, x0, z0, nx, nz, step, h: new Float32Array(nx * nz), used: new Float32Array(nx * nz), land: new Float32Array(nx * nz), wet: new Float32Array(nx * nz) };
   for (let j = 0; j < nz; j++) {
-    for (let i = 0; i < nx; i++) g.h[j * nx + i] = heightOf(n, x0 + i * step, z0 + j * step);
+    for (let i = 0; i < nx; i++) {
+      const q = j * nx + i;
+      g.h[q] = heightOf(n, x0 + i * step, z0 + j * step);
+      g.land[q] = lastPoint.land;
+      g.wet[q] = lastPoint.wet;
+    }
     if (j % 8 === 7) yield;
   }
   // what is built levels the ground around it: the nearest has the most to say
@@ -82,15 +90,20 @@ export function* makeGround(n: number): Generator<void, Ground> {
 }
 /** The ground if it has been worked out already. */
 export const groundOf = (n: number): Ground | undefined => kept.get(n);
-/** Height at a point on the island's own coordinates. */
-export function heightAt(g: Ground, x: number, z: number): number {
+/** A value of the grid at a point on the island's own coordinates. */
+function between(g: Ground, of: Float32Array, x: number, z: number): number {
   const u = clamp((x - g.x0) / g.step, 0, g.nx - 1.001);
   const v = clamp((z - g.z0) / g.step, 0, g.nz - 1.001);
   const i = Math.floor(u), j = Math.floor(v);
   const q = j * g.nx + i;
-  const [fu, fv] = [u - i, v - j];
-  return lerp(lerp(g.h[q]!, g.h[q + 1]!, fu), lerp(g.h[q + g.nx]!, g.h[q + g.nx + 1]!, fu), fv);
+  const fu = u - i;
+  const a = of[q]! + (of[q + 1]! - of[q]!) * fu, b = of[q + g.nx]! + (of[q + g.nx + 1]! - of[q + g.nx]!) * fu;
+  return a + (b - a) * (v - j);
 }
+/** Height at a point on the island's own coordinates. */
+export const heightAt = (g: Ground, x: number, z: number): number => between(g, g.h, x, z);
+/** How far inside the coast a point lies: much quicker than asking the terrain again. */
+export const landAt = (g: Ground, x: number, z: number): number => between(g, g.land, x, z);
 
 const made = new WeakMap<Ground, Map<object, unknown>>();
 /** Work on a ground is done once: whoever comes back to the map finds it ready. */
