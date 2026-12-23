@@ -5,7 +5,7 @@ Tutarlılık için her yeni metin bu sözlüğe uyar. Yeni terim eklenirse buray
 | English | Türkçe | Not |
 | --- | --- | --- |
 | room | oda | Sanal oda. "Salon" değil |
-| venue / place | mekan | Kafe, park vb. tipler. Yazım: **mekan** (uygulamada 37 yerde böyle; "mekân" yazma) |
+| venue / place | mekân | Kafe, park vb. tipler. Yazım: **mekân** (düzeltme işaretiyle; bütün uygulamada böyle) |
 | world | dünya | 3D/2D dünya görünümü |
 | friend / friends | arkadaş / arkadaşlar | |
 | friend request | arkadaşlık isteği | |

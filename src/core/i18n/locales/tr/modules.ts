@@ -20,7 +20,7 @@ export default {
     name: 'Keşfet',
   },
   events: {
-    description: 'Topluluk etkinliklerini keşfedin ve planlayın. Canlı çok oyunculu deneyim sanal mekanlarda gerçekleşir.',
+    description: 'Topluluk etkinliklerini keşfedin ve planlayın. Canlı çok oyunculu deneyim sanal mekânlarda gerçekleşir.',
     name: 'Etkinlikler',
   },
   friends: {
@@ -52,8 +52,8 @@ export default {
     name: 'Sosyal akış',
   },
   venues: {
-    description: 'Avatarınızla girdiğiniz ortak sanal mekanlar (nikah dairesi, mahkeme salonu, konser arenası, sinema, kulüp, kafe...).',
-    name: 'Sanal mekanlar',
+    description: 'Avatarınızla girdiğiniz ortak sanal mekânlar (nikah dairesi, mahkeme salonu, konser arenası, sinema, kulüp, kafe...).',
+    name: 'Sanal mekânlar',
   },
   video: {
     description: 'Birebir ve grup görüntülü aramalar. Yalnızca iskelet.',

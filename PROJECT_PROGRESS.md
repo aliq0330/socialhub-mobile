@@ -1702,7 +1702,24 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone (hız, dokunuş, ses), canlı Supabase'de iki gerçek kişi; dama, mangala ve domino ekranda maç sonuna kadar oynanmadı (motorları sonuna kadar oynandı).
 - **Açık iş:** 2. bölüm: King, 51, Blöf (kural motorları yazıldı ve denendi; 3D kart masası, ekran, mağaza sırada).
 
+## 10ef. Genel arayüz, bildirim ve mesajlaşma taraması (2026-12-23, dal `claude/amazing-brown-8c60ri`, sahibin isteği ve birleştirme onayı: "Uygulamadaki genel ui eksikliklerini ve genel sorunları bul boşlukları vs doğru ayarla bildirim mesajlama vs vs komple eksiklik … hepsini tespit et çöz düzelt ve sorunu çöz merge et")
+- **Yöntem:** bütün sayfalar yerel sunucu (16 örnek hesap, sohbetler, bildirimler) üzerinde web'de telefon boyutunda gezildi (390 ve 320 px, Türkçe ve İngilizce, koyu ve açık tema, yeni kullanıcı), ekran görüntüleriyle tek tek bakıldı.
+- **Bildirimler (yeni):** uygulama açıkken bildirim ve mesaj anında gelir (`InboxRuntime`): üstte afiş, Mesajlar sekmesinde ve zilde sayı. 3D oda, oyun ve düzenleyicide afiş çıkmaz, sayı yine artar. Liste baştan yazıldı: kişinin yüzü, arkadaşlık isteğini yerinde kabul/ret, basılı tutunca profil ve kaldırma, okunanları kaldırma, eskiler sayfa sayfa. Ayarlarda sekiz tür ayrı ayrı kapanır ve **ana anahtar artık gerçekten hepsini kapatır** (önceden beğeni, yorum, hediye ve davetler yine geliyordu). Hiçbir işe yaramayan "e-posta" anahtarı kaldırıldı.
+- **Mesajlaşma:** @bahsetme önerisi ve gerçekten bildirim göndermesi (önceden uygulama hiç göndermiyordu), tıklanan bağlantılar, tam ekran yakınlaştırılan fotoğraf, yazılıp gönderilmemiş metnin saklanması, "en alta in" düğmesi, klavye açıkken doğru boşluk, sohbet listesinde ve başlıkta gerçek yüzler, grupta son yazanın adı, "okundu say".
+- **Gizlilik hatası:** hesap değiştirince önceki hesabın sohbet listesi bir an görünebiliyordu; önbellek artık siliniyor.
+- **Genel:** Etkinlikler ve Topluluklar sayfasında geri düğmesi yoktu; bağlantıyla açılan sayfada geri yerine ana sayfa düğmesi; topluluk sayfalarının yükleniyor/hata hâli çentiğin altındaydı; üye olmayana "bağlantınızı kontrol edin" yerine "katılın"; uzun menüler dik ekranda kaymıyordu; liderlik sayfasında dönem seçimi listenin altındaydı; gönderi kartında fazla üst boşluk; yatay çipler kenarda kesiliyordu; düz yazı boş ekranlar resimli oldu; satır içindeki düğmeler ekran okuyucuya kapalıydı (`ListRow actions`); boş mekânda yeşil nokta ve "0 kişi içeride"; yeni odanın adı "Siz odası" oluyordu; Özellikler sayfası çalışan modüllere "Önizleme / iskelet" diyordu; "mekan/mekân" yazımı birleştirildi (sözlük güncellendi).
+- **Veritabanı:** `20270121000000_inbox.sql` + geri alma (`docs/CHAT-ARCHITECTURE.md`, "Notifications"). Eklemeli; uygulama göç uygulanmadan da çalışır.
+- **Test:** birim testleri 2524/2524 (yeni: `chat/__tests__/inbox.test.ts`), tsc temiz, i18n 63/63, lint 0 hata, `check-migrations` geçti, yerel Postgres 16 `local_inbox.py` 48/48 (CI'ya eklendi). Afiş, sayaç, öneri, gönderme, kabul ve menüler yerel sunucuya karşı tarayıcıda denendi.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone (klavye boşluğu, dokunuş, çentik), canlı Supabase'de iki gerçek kişi, "native look" sekme sayacı, ekran okuyucu.
+- **Açık iş:** **uygulama kapalıyken telefona bildirim** (Expo Go alamaz: geliştirme derlemesi, Apple anahtarı ve gönderen Edge Function gerekir); Türkçe metinlerde "sen" ve "siz" karışık (sahibin seçimi beklenir); sesli odalar hâlâ örnek veriyle.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (yetmiş yedinci kayıt)
+- **Görev:** Genel arayüz, bildirim ve mesajlaşma taraması (bölüm 10ef).
+- **Önemli dosyalar:** `src/features/chat/components/InboxRuntime.tsx`, `src/features/chat/domain/inbox.ts`, `supabase/migrations/20270121000000_inbox.sql`, `src/shared/components/{Screen,ListGroup,Sheet,StackHeader}.tsx`, `docs/design/DESIGN_SYSTEM.md`.
+- **Son durum:** bölüm 10ef; telefonda ve canlı hesaplarla denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (yetmiş altıncı kayıt)
 - **Görev:** Dama, Dörtle, Mangala, Domino (bölüm 10ee).
 - **Önemli dosyalar:** `src/features/games/games/{checkers,fourup,mangala,domino}/`, `src/features/games/kit/HudStage.tsx`, `supabase/migrations/20270120000000_games_wave10.sql`, `docs/BOARD-GAMES.md`.

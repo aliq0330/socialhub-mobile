@@ -28,9 +28,18 @@ src/features/communities/screens/ChannelScreen  ->  ChatRoomView  (from '@/featu
 
 ## Client map
 `src/features/chat`: `domain/`, `services/{chatService,supabase/*,mock/*}`, `hooks/` (`chatQueries`, `useChatRoom`, `useMediaPicker`, `useVoiceRecorder`,
-`useAttachmentUrls`), `components/`, `screens/` (Messages, Chat, ChatSearch, NewChat, NewGroup, GroupInfo, JoinGroup, ChatNotifications).
+`useAttachmentUrls`), `components/`, `screens/` (Messages, Chat, ChatSearch, NewChat, NewGroup, GroupInfo, JoinGroup, ChatNotifications, ChatPhoto). `components/InboxRuntime` is mounted over the whole app (docs/REALTIME-MESSAGING.md).
 `src/features/communities`: `domain/mappers`, `services/*`, `hooks/communityQueries`, `components/`, `screens/` (Communities, Community, CommunityCreate, Channel,
 CommunityMembers, CommunityManage, JoinCommunity). Routes: `app/chat/*`, `app/community/*`.
 
 ## Not here
 Push sending, voice/video calls, voice channels, end-to-end encryption (messages are protected by RLS and TLS, not E2EE), message forwarding of media.
+
+## Notifications (migration `20270121000000_inbox.sql`)
+- One gate for every writer: the before-insert trigger `_notification_gate` asks the person's switches (`_notification_kind` maps a type to its switch; moderation
+  decisions are always delivered) and records who did it in `params.user_id`. A new notification type only needs a line in `_notification_kind` and a sentence in
+  `messages.notifications.*`.
+- `notification_inbox(before_at, lim)` is the bell list (pages of 30, with the person's picture; no direct/group messages, nobody blocked), `inbox_counts()` the three
+  badges, `hide_notifications(ids)` removes rows from the list (the row stays, so the same event is not announced twice).
+- `mark_read` also reads the notifications of that conversation. `list_conversations` names the last writer of a group.
+- The app works against a database without this migration: the services fall back to `list_notifications` (error code `missing`).
