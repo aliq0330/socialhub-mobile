@@ -440,11 +440,12 @@ export default {
       medium: 'Orta',
       high: 'Yüksek',
     },
+    autoNow: 'Otomatik (şu an: {{level}})',
     hint: {
-      auto: 'Orta seviyede başlar, oda yavaş çalışırsa kendini düşürür.',
-      low: 'Daha az ayrıntılı avatar ve daha düşük kare hızı. Pili en az yoran seçenek.',
-      medium: 'Dengeli: yakındaki en fazla 8 avatar tam ayrıntılı, 30 fps.',
-      high: 'Daha fazla ayrıntılı avatar, en fazla 60 fps. Yeni bir telefon gerektirir.',
+      auto: 'Telefonuna göre ayarlanır, yavaşlarsa kendini düşürür.',
+      low: 'Daha az ayrıntı ve gölge. Eski telefonlarda en akıcı, pili en az yoran seçenek.',
+      medium: 'Dengeli: gölgeler ve yansımalar açık, uzaktaki ayrıntılar sade.',
+      high: 'Her şey en ayrıntılı haliyle. Yeni bir telefon gerektirir.',
     },
   },
   access: {

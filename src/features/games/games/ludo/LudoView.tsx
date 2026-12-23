@@ -48,7 +48,8 @@ export function LudoView({ session, me, playing, offset, act, pending, onLeave, 
 
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<LudoScene | null>(null);
-  const [live, setLive] = useState(false);
+  /** Which scene is shown: a number, so that a scene made anew (another quality, another board) always gets everything again. */
+  const [live, setLive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [chosen, setChosen] = useState<number | null>(null);
   const [call, setCall] = useState<{ k: number; text: string; color: string } | null>(null);
@@ -93,7 +94,7 @@ export function LudoView({ session, me, playing, offset, act, pending, onLeave, 
     stage.current?.wake();
   }, [live, busy, v]);
 
-  const myTurn = playing && v.turn === me && !busy && !over && live;
+  const myTurn = playing && v.turn === me && !busy && !over && live > 0;
   const mustRoll = myTurn && v.dice === null;
   const mustMove = myTurn && v.dice !== null;
   const moves = useMemo(() => (mustMove ? v.moves : []), [mustMove, v.moves]);
@@ -142,7 +143,7 @@ export function LudoView({ session, me, playing, offset, act, pending, onLeave, 
     stage.current?.wake();
   }, [live, seat, options.view]);
 
-  const shape = `${String(options.table)}|${String(options.board)}|${String(options.pawn)}|${String(options.dice ?? 'classic')}|${motion}|${options.quality === 'low'}`;
+  const shape = `${String(options.table)}|${String(options.board)}|${String(options.pawn)}|${String(options.dice ?? 'classic')}|${motion}`;
   const taken = v.players.map((p) => v.color[p]!).join('');
   const each = v.pawns[v.players[0]!]!.length;
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
@@ -179,7 +180,7 @@ export function LudoView({ session, me, playing, offset, act, pending, onLeave, 
       <View style={styles.stage}>
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.ludo.boardLabel')}
-          onReady={(s) => { scene.current = s as LudoScene; setLive(false); requestAnimationFrame(() => setLive(true)); }}
+          onReady={(s) => { scene.current = s as LudoScene; setLive((n) => n + 1); }}
         />
         {call ? (
           <View style={styles.call} pointerEvents="none">

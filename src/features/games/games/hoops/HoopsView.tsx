@@ -51,7 +51,8 @@ export function HoopsView({ session, me, playing, offset, act, onLeave, connecti
 
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<HoopsScene | null>(null);
-  const [live, setLive] = useState(false);
+  /** Which scene is shown: a number, so that a scene made anew (another quality, another board) always gets everything again. */
+  const [live, setLive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [pull, setPull] = useState<number | null>(null);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string } | null>(null);
@@ -186,7 +187,7 @@ export function HoopsView({ session, me, playing, offset, act, onLeave, connecti
   clock.current = { begun: v.begun, offset };
   const can = useRef(false);
   can.current = running && !watching;
-  const shape = `${String(options.court)}|${String(options.ball)}|${String(options.net)}|${String(options.trail)}|${String(options.guide)}|${motion}|${options.quality === 'low'}`;
+  const shape = `${String(options.court)}|${String(options.ball)}|${String(options.net)}|${String(options.trail)}|${String(options.guide)}|${motion}`;
   const many = v.players.length;
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [court, ball, net, trail, guide] = shape.split('|') as [string, string, string, string, string];
@@ -240,7 +241,7 @@ export function HoopsView({ session, me, playing, offset, act, onLeave, connecti
       <View style={styles.stage}>
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.hoops.sceneLabel', { spot: t(`arcade.hoops.spots.${spot.id}`) })}
-          onReady={(s) => { scene.current = s as HoopsScene; built.current = ''; setLive(false); requestAnimationFrame(() => setLive(true)); }}
+          onReady={(s) => { scene.current = s as HoopsScene; built.current = ''; setLive((n) => n + 1); }}
         />
         {!watching && v.phase === 'play' ? (
           <View style={[styles.meter, options.meter === 'left' ? { left: 14 } : { right: 14 }]} pointerEvents="none">

@@ -203,7 +203,7 @@ export function KorebeView({ snapshot, session, me, playing, act, onLeave, conne
   const shown = useRef(order);
   shown.current = order;
   const onReady = useCallback((s: StageScene) => { scene.current = s as KorebeScene; if (shown.current) scene.current.finale(shown.current); stage.current?.wake(); }, []);
-  const shape = [options.hour, options.camera, options.rings, options.blindfold, options.shake, options.band ?? 'red', options.ring ?? 'seat', options.lantern ?? 'amber', motion, options.quality === 'low'].map(String).join('|');
+  const shape = [options.hour, options.camera, options.rings, options.blindfold, options.shake, options.band ?? 'red', options.ring ?? 'seat', options.lantern ?? 'amber', motion].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [hour, camera, rings, blindfold, shake, band, ring, lantern] = shape.split('|') as [Hour, string, string, string, string, string, string, string];
     return buildKorebe(renderer, quality, { hour, near: camera === 'near', rings: rings === 'true', blindfold, shake: shake === 'true', band, ring, lantern, motion },

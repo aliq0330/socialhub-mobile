@@ -1,6 +1,6 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, useState, type MutableRefObject } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { PixelRatio, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as THREE from 'three';
 
 import { ClockFollower, stepPlan, targetTick } from '../engine/clock';
@@ -8,7 +8,8 @@ import { COUNTDOWN_SECONDS, GHOST_HZ, MAX_STEPS_PER_FRAME, PHYSICS_HZ, STEP } fr
 import type { GhostCar, GhostPose } from '../engine/ghost';
 import { inputFromControls, NO_INPUT, steerFromButtons, type HeldControls, type SteerSensitivity } from '../engine/input';
 import { smooth } from '../engine/math';
-import { lowerQuality, QUALITY, type QualityLevel } from '../engine/quality';
+import { levelFor, lowerQuality, QUALITY, type QualityChoice, type QualityLevel } from '../engine/quality';
+import type { Resolution } from '../../../kit/options';
 import { countdownLeft, createRace, raceResults, raceTime, stepRace, type RaceEvent, type RaceResult, type RaceSettings, type RaceState } from '../engine/race';
 import { getTrackDef } from '../engine/tracks';
 import { replayInto } from '../engine/resume';
@@ -25,7 +26,7 @@ import { fitScale, LEAST_FIT, tooEarly } from '../../../kit/stage/pace';
 import { createRelief, easedShare, type Relief } from '../../../kit/stage/relief';
 import type { RacingHudFrame } from '../hudStore';
 import { track } from '@/core/analytics';
-import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { assertWebGL2, knownPhoneClass, phoneClass, phoneWasSlow, shareFor, withWebGL2Context, type PhoneClass } from '@/core/gl';
 
 /** HUD numbers go to React at most this often (the 3D view itself draws every frame). */
 const HUD_INTERVAL_MS = 100;
@@ -91,7 +92,9 @@ export interface OnlineRace {
 interface Props {
   setup: RaceSetup;
   online?: OnlineRace;
-  quality: QualityLevel;
+  quality: QualityChoice;
+  /** The player's own sharpness; `auto`: what the quality and the phone allow. */
+  resolution: Resolution;
   held: MutableRefObject<HeldControls>;
   sensitivity: MutableRefObject<SteerSensitivity>;
   onHud: (frame: RacingHudFrame) => void;
@@ -110,21 +113,26 @@ interface Props {
  * steps (an accumulator, at most MAX_STEPS_PER_FRAME per frame); the view draws between the last two steps. Touch buttons are
  * read from `held` every physics step; the HUD gets a snapshot ten times a second.
  */
-export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, held, sensitivity, onHud, onFinish, onStatus, onProgress, attempt, sound = true }, ref) {
+export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function RacingStage({ setup, online, quality, resolution, held, sensitivity, onHud, onFinish, onStatus, onProgress, attempt, sound = true }, ref) {
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   // The quality now in use: a phone that cannot carry the chosen one starts lower. `fit`: what this phone can carry of its sharpness;
   // `eased`: the steps taken while racing where there is no finishing pass to take them (Low).
-  const [level, setLevel] = useState(quality);
+  const [level, setLevel] = useState<QualityLevel>(() => levelFor(quality, knownPhoneClass() ?? 'middle'));
   const [fit, setFit] = useState(1);
   const [eased, setEased] = useState(1);
   const fitted = useRef(fit);
   fitted.current = fit;
   useEffect(() => {
-    setLevel(quality);
+    setLevel(levelFor(quality, knownPhoneClass() ?? 'middle'));
     setFit(1);
     setEased(1);
   }, [quality, attempt]);
-  const scale = QUALITY[level].renderScale * fit * eased;
+  const own = resolution !== 'auto';
+  const scaleAt = useRef<(l: QualityLevel) => number>(() => 1);
+  scaleAt.current = (l) => (own ? Number(resolution) / 100 : size ? Math.min(QUALITY[l].renderScale, shareFor(size, PixelRatio.get(), QUALITY[l].pixels)) : QUALITY[l].renderScale);
+  const scale = scaleAt.current(level) * (own ? 1 : fit * eased);
+  const wanted = useRef({ quality, own });
+  wanted.current = { quality, own };
   const surface = useRef({ size, scale });
   surface.current = { size, scale };
   // Read when the picture is built; a race is never built again for a skin.
@@ -182,13 +190,14 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
       let assetsFor = '';
       let loading = 0;
       cb.current.onStatus('loading', null);
-      let using: QualityLevel = quality;
+      let is: PhoneClass = knownPhoneClass() ?? 'middle';
+      let using: QualityLevel = levelFor(wanted.current.quality, is);
       const queue = screenQueueOf(gl);
       const newRelief = () => createRelief({ fps: () => FPS, workSteps: 1, measures: queue.measures });
       let relief = newRelief();
       const ease = (r: Readonly<Relief>) => {
         const share = easedShare(r.picture, fitted.current);
-        if (!view?.setPicture(share)) setEased(share);
+        if (!wanted.current.own && !view?.setPicture(share)) setEased(share);
         view?.setWork(r.work);
       };
       // The whole race, for the performance numbers (docs/ANALYTICS_SPECIFICATION.md).
@@ -240,6 +249,7 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
         view = null;
         if (relief.spent) {
           // Everything was tried in the race before and it was still slow: this one starts lower.
+          if (wanted.current.quality === 'auto') phoneWasSlow(is);
           using = lowerQuality(using);
           setLevel(using);
         }
@@ -300,18 +310,26 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
       /** Behind the loading card: a phone that cannot carry the chosen picture gets a softer one before the race, not a slow race. */
       const settle = () => {
         const v = view;
-        if (!v) return;
-        const ms = pictureCost(gl, () => {
-          v.draw(0, 1 / FPS, []);
-          gl.endFrameEXP();
-        });
-        const share = ms === null ? 1 : fitScale(ms);
-        if (share <= LEAST_FIT && using !== 'low') {
+        while (v) {
+          const ms = pictureCost(gl, () => {
+            v.draw(0, 1 / FPS, []);
+            gl.endFrameEXP();
+          });
+          const share = ms === null ? 1 : fitScale(ms);
+          if (share > LEAST_FIT || using === 'verylow') {
+            if (share < 1 && !wanted.current.own) setFit(share);
+            return;
+          }
           using = lowerQuality(using);
           v.setQuality(using);
           setLevel(using);
+          // The view itself gets its smaller size a moment later: until then only a part of it is drawn on.
+          const buffer = bufferOf(gl, surface.current.size, scaleAt.current(using));
+          bufW = buffer.w;
+          bufH = buffer.h;
+          if (bufW > 1 && bufH > 1) v.resize(bufW, bufH);
           warm();
-        } else if (share < 1) setFit(share);
+        }
       };
       /** A black picture is found here, not in the race. */
       const verify = () => {
@@ -322,6 +340,11 @@ export const RacingStage = memo(forwardRef<RacingStageHandle, Props>(function Ra
       const startTimer = setTimeout(async () => {
         if (!alive) return;
         try {
+          is = await phoneClass(gl);
+          if (!alive) return;
+          using = levelFor(wanted.current.quality, is);
+          setLevel(using);
+          surface.current.scale = scaleAt.current(using);
           if (!(await load())) return;
           build();
           settle();

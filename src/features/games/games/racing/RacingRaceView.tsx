@@ -318,7 +318,8 @@ export function RacingRaceView({ snapshot, session, me, playing, offset, act, on
           ref={stage}
           setup={setup}
           online={online}
-          quality={prefs.quality}
+          quality={prefs.picture}
+          resolution={prefs.resolution}
           held={held}
           sensitivity={sensitivity}
           onHud={setRacingHud}

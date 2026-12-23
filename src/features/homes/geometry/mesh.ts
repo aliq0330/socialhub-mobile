@@ -37,88 +37,151 @@ export interface Tag {
   leaf?: number;
 }
 
+/** Directions of the six faces of a box: name, axis, which way, the two axes across. */
+const FACES = [['r', 0, 1, 1, 2], ['l', 0, -1, 1, 2], ['t', 1, 1, 0, 2], ['b', 1, -1, 0, 2], ['f', 2, 1, 0, 1], ['k', 2, -1, 0, 1]] as const;
+
+/** Collects one mesh. It writes into flat arrays that grow by themselves: a wall that follows a finger is built again many times a second. */
 export class MeshBuilder {
-  private p: number[] = [];
-  private n: number[] = [];
-  private t: number[] = [];
-  private e: number[] = [];
-  private i: number[] = [];
+  private p = new Float32Array(256 * 3);
+  private n = new Int8Array(256 * 4);
+  private t = new Float32Array(256 * 2);
+  private e = new Float32Array(256 * 4);
+  private i = new Uint32Array(512);
+  private verts = 0;
+  private corners = 0;
 
   get empty(): boolean {
-    return this.i.length === 0;
+    return this.corners === 0;
   }
   get vertices(): number {
-    return this.p.length / 3;
+    return this.verts;
   }
 
+  private put(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, tag: Tag): number {
+    const k = this.verts;
+    if ((k + 1) * 3 > this.p.length) {
+      this.p = longer(this.p, Float32Array);
+      this.n = longer(this.n, Int8Array);
+      this.t = longer(this.t, Float32Array);
+      this.e = longer(this.e, Float32Array);
+    }
+    const { p, n, t, e } = this;
+    const a = k * 3;
+    p[a] = x;
+    p[a + 1] = y;
+    p[a + 2] = z;
+    t[k * 2] = u;
+    t[k * 2 + 1] = v;
+    const b = k * 4;
+    n[b] = Math.round(nx * 127);
+    n[b + 1] = Math.round(ny * 127);
+    n[b + 2] = Math.round(nz * 127);
+    e[b] = tag.mat;
+    e[b + 1] = tag.room;
+    e[b + 2] = tag.cut ?? 0;
+    e[b + 3] = tag.leaf ?? 0;
+    this.verts = k + 1;
+    return k;
+  }
   vertex(p: V3, n: V3, u: number, v: number, tag: Tag): number {
-    this.p.push(p[0], p[1], p[2]);
-    this.n.push(Math.round(n[0] * 127), Math.round(n[1] * 127), Math.round(n[2] * 127), 0);
-    this.t.push(u, v);
-    this.e.push(tag.mat, tag.room, tag.cut ?? 0, tag.leaf ?? 0);
-    return this.p.length / 3 - 1;
+    return this.put(p[0], p[1], p[2], n[0], n[1], n[2], u, v, tag);
   }
 
   triangle(a: number, b: number, c: number): void {
-    this.i.push(a, b, c);
+    if (this.corners + 3 > this.i.length) this.i = longer(this.i, Uint32Array);
+    const o = this.corners;
+    this.i[o] = a;
+    this.i[o + 1] = b;
+    this.i[o + 2] = c;
+    this.corners = o + 3;
   }
 
+  /** One triangle, turned so that it looks along (nx, ny, nz). */
+  private turned(a: number, b: number, c: number, nx: number, ny: number, nz: number): void {
+    const p = this.p;
+    const [i, j, k] = [a * 3, b * 3, c * 3];
+    const x = p[i]!;
+    const y = p[i + 1]!;
+    const z = p[i + 2]!;
+    const ux = p[j]! - x;
+    const uy = p[j + 1]! - y;
+    const uz = p[j + 2]! - z;
+    const vx = p[k]! - x;
+    const vy = p[k + 1]! - y;
+    const vz = p[k + 2]! - z;
+    if ((uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz >= 0) this.triangle(a, b, c);
+    else this.triangle(a, c, b);
+  }
   /** Triangles of points that already exist, turned so that they look along `n`. */
   face(ids: readonly number[], n: V3): void {
-    for (let k = 1; k + 1 < ids.length; k++) {
-      const [a, b, c] = [ids[0]!, ids[k]!, ids[k + 1]!];
-      const at = (q: number, o: number) => this.p[q * 3 + o]!;
-      const ux = at(b, 0) - at(a, 0);
-      const uy = at(b, 1) - at(a, 1);
-      const uz = at(b, 2) - at(a, 2);
-      const vx = at(c, 0) - at(a, 0);
-      const vy = at(c, 1) - at(a, 1);
-      const vz = at(c, 2) - at(a, 2);
-      const d = (uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2];
-      if (d >= 0) this.i.push(a, b, c);
-      else this.i.push(a, c, b);
-    }
+    for (let k = 1; k + 1 < ids.length; k++) this.turned(ids[0]!, ids[k]!, ids[k + 1]!, n[0], n[1], n[2]);
   }
 
   /** A flat four-cornered patch a-b-c-d; texture runs with a -> b (u) and a -> d (v), cut into pieces of at most `step` metres. */
   quad(a: V3, b: V3, c: V3, d: V3, n: V3, tag: Tag, u0 = 0, v0 = 0, step = 0, swap = false): void {
-    const L = (p: V3, q: V3) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
-    const w = L(a, b);
-    const h = L(a, d);
+    const w = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    const h = Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2]);
     const nu = step ? Math.max(1, Math.ceil(w / step)) : 1;
     const nv = step ? Math.max(1, Math.ceil(h / step)) : 1;
-    const ids: number[] = [];
+    const first = this.verts;
     for (let j = 0; j <= nv; j++) {
+      const t = j / nv;
+      const v = v0 + t * h;
       for (let i = 0; i <= nu; i++) {
         const s = i / nu;
-        const t = j / nv;
-        const at = (k: 0 | 1 | 2) => (a[k] * (1 - s) + b[k] * s) * (1 - t) + (d[k] * (1 - s) + c[k] * s) * t;
+        const [ka, kb, kc, kd] = [(1 - s) * (1 - t), s * (1 - t), s * t, (1 - s) * t];
         const u = u0 + s * w;
-        const v = v0 + t * h;
-        ids.push(this.vertex([at(0), at(1), at(2)], n, swap ? v : u, swap ? u : v, tag));
+        this.put(a[0] * ka + b[0] * kb + c[0] * kc + d[0] * kd, a[1] * ka + b[1] * kb + c[1] * kc + d[1] * kd, a[2] * ka + b[2] * kb + c[2] * kc + d[2] * kd, n[0], n[1], n[2], swap ? v : u, swap ? u : v, tag);
       }
     }
-    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
-      const k = j * (nu + 1) + i;
-      this.face([ids[k]!, ids[k + 1]!, ids[k + nu + 2]!, ids[k + nu + 1]!], n);
-    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) this.patch(first + j * (nu + 1) + i, nu + 1, n[0], n[1], n[2]);
+  }
+  /** The two triangles of four neighbours in a grid whose lines are `row` long. */
+  private patch(k: number, row: number, nx: number, ny: number, nz: number): void {
+    this.turned(k, k + 1, k + row + 1, nx, ny, nz);
+    this.turned(k, k + row + 1, k + row, nx, ny, nz);
   }
 
   /** A box from its middle: half sizes along three directions (x, y, z axes of the box). Wood runs along its longest side. */
   box(m: V3, x: V3, y: V3, z: V3, h: V3, tag: Tag, skip = ''): void {
-    const axes = [x, y, z];
-    const sides: [string, number, number, number, number][] = [['r', 0, 1, 1, 2], ['l', 0, -1, 1, 2], ['t', 1, 1, 0, 2], ['b', 1, -1, 0, 2], ['f', 2, 1, 0, 1], ['k', 2, -1, 0, 1]];
-    for (const [name, k, s, p, q] of sides) {
-      if (skip.includes(name)) continue;
-      const n = axes[k]!.map((v) => v * s) as unknown as V3;
-      const at = (i: number, j: number): V3 => [0, 1, 2].map((o) => m[o]! + axes[k]![o]! * s * h[k]! + axes[p]![o]! * i * h[p]! + axes[q]![o]! * j * h[q]!) as unknown as V3;
-      this.quad(at(-1, -1), at(1, -1), at(1, 1), at(-1, 1), n, tag, m[0] + m[2] + k, m[1], 0, h[p]! > h[q]!);
+    const axes = [x, y, z] as const;
+    for (const [name, k, s, i, j] of FACES) {
+      if (skip && skip.includes(name)) continue;
+      const [N, P, Q] = [axes[k], axes[i], axes[j]];
+      const [hk, hi, hj] = [h[k] * s, h[i], h[j]];
+      const [nx, ny, nz] = [N[0] * s, N[1] * s, N[2] * s];
+      const cx = m[0] + N[0] * hk;
+      const cy = m[1] + N[1] * hk;
+      const cz = m[2] + N[2] * hk;
+      const [ax, ay, az] = [P[0] * hi, P[1] * hi, P[2] * hi];
+      const [bx, by, bz] = [Q[0] * hj, Q[1] * hj, Q[2] * hj];
+      const wide = 2 * Math.hypot(ax, ay, az);
+      const high = 2 * Math.hypot(bx, by, bz);
+      const u0 = m[0] + m[2] + k;
+      const v0 = m[1];
+      const swap = hi > hj;
+      const first = this.verts;
+      for (let q = 0; q < 4; q++) {
+        const e = q & 1 ? 1 : -1;
+        const f = q & 2 ? 1 : -1;
+        const u = e > 0 ? u0 + wide : u0;
+        const v = f > 0 ? v0 + high : v0;
+        this.put(cx + ax * e + bx * f, cy + ay * e + by * f, cz + az * e + bz * f, nx, ny, nz, swap ? v : u, swap ? u : v, tag);
+      }
+      this.patch(first, 2, nx, ny, nz);
     }
   }
 
   build(): MeshData {
-    return { position: Float32Array.from(this.p), normal: Int8Array.from(this.n), uv: Float32Array.from(this.t), part: Float32Array.from(this.e), index: Uint32Array.from(this.i) };
+    const v = this.verts;
+    return { position: this.p.slice(0, v * 3), normal: this.n.slice(0, v * 4), uv: this.t.slice(0, v * 2), part: this.e.slice(0, v * 4), index: this.i.slice(0, this.corners) };
   }
+}
+
+function longer<T extends Float32Array | Int8Array | Uint32Array>(old: T, Kind: new (n: number) => T): T {
+  const next = new Kind(old.length * 2);
+  next.set(old);
+  return next;
 }
 
 /** Straight box between two points on plan, `t` wide, from y0 to y1. */

@@ -83,7 +83,7 @@ describe('apartment buildings', () => {
           }
           assert.ok(wide <= 4.05, `${shape}/${floors}/${f} is ${wide} wide`);
           assert.ok(high <= buildingTop(look) + 0.05, `${shape}/${floors}/${f}: ${high}`);
-          return s.count / 3;
+          return s.index.length / 3;
         });
         assert.ok(count[0]! < 11500 && count[1]! < 3200 && count[2]! < 900, `${shape}/${floors}: ${count}`);
         assert.ok(count[0]! > count[1]! && count[1]! > count[2]!);

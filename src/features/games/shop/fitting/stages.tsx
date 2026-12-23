@@ -40,7 +40,7 @@ export function FittingStage({ gameId, slot, onLeave }: { gameId: string; slot: 
 }
 
 const STILL = require('../../../../../assets/nightfall/hero.jpg') as number;
-const PLAIN = { quality: 'auto', fps: '60', showFps: false } as const;
+const PLAIN = { quality: 'auto', resolution: 'auto', fps: '60', showFps: false } as const;
 
 function useMe(): Person {
   const t = useT();

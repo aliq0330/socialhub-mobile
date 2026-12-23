@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { LOW_HP, createFeel } from '../feel.ts';
-import { applyPreset, defaultSettings, sanitizeSettings } from '../settingsModel.ts';
+import { PRESET_PIXELS, QUALITY_PRESETS, applyPreset, defaultSettings, devicePreset, sanitizeSettings } from '../settingsModel.ts';
 
 const run = (f: ReturnType<typeof createFeel>, seconds: number, hp = 100, dt = 1 / 60) => {
   let beats = 0;
@@ -66,7 +66,7 @@ describe('NIGHTFALL settings added with the new look', () => {
     assert.equal(s.audio.music, 0.6);
     assert.equal(s.gameplay.haptics, true);
     assert.equal(s.graphics.brightness, 0.5);
-    assert.equal(s.graphics.effects, true);
+    assert.equal(s.graphics.effects, defaultSettings('ios').graphics.effects);
   });
   it('broken values fall back; a preset keeps the chosen brightness', () => {
     const s = sanitizeSettings({ audio: { music: 9 }, graphics: { brightness: 'x' }, gameplay: { haptics: 1 } });
@@ -76,5 +76,18 @@ describe('NIGHTFALL settings added with the new look', () => {
     const g = applyPreset({ ...s.graphics, brightness: 0.8 }, 'low');
     assert.equal(g.brightness, 0.8);
     assert.equal(g.effects, false, 'weak phones do without the finishing pass');
+  });
+  it('the picture follows the phone until somebody chooses one', () => {
+    assert.deepEqual((['weak', 'middle', 'strong'] as const).map((p) => devicePreset('ios', 3_000_000, p)), ['verylow', 'low', 'medium']);
+    assert.equal(devicePreset('web', 2_000_000, 'weak'), 'high');
+    assert.equal(defaultSettings('ios').graphics.byPhone, true);
+    // Before the flag every iPhone got Medium: that was nobody's choice. High, Ultra and Custom were.
+    const before = (preset: string) => sanitizeSettings({ graphics: { ...applyPreset(defaultSettings('ios').graphics, 'medium'), preset, byPhone: undefined } }).graphics.byPhone;
+    assert.deepEqual(['medium', 'low', 'verylow', 'high', 'ultra', 'custom'].map(before), [true, true, true, false, false, false]);
+    assert.equal(sanitizeSettings({ graphics: { preset: 'medium', byPhone: false } }).graphics.byPhone, false);
+  });
+  it('a lower preset never has more pixels', () => {
+    const most = QUALITY_PRESETS.map((p) => PRESET_PIXELS[p] ?? Infinity);
+    for (let i = 1; i < most.length; i += 1) assert.ok(most[i]! < most[i - 1]!);
   });
 });

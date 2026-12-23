@@ -74,7 +74,7 @@ export async function createCardTable(renderer: THREE.WebGLRenderer, quality: { 
   bend.setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('cell', cell);
   geo.setAttribute('bend', bend);
-  const mat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: 0.46, envMapIntensity: 0.62 });
+  const mat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', roughness: quality.reflections ? 0.46 : 0.6, envMapIntensity: 0.62 }); // dull without the room's light: the print stays clear
   const back = Math.max(0, BACK_NAMES.indexOf(style.back));
   const look = FACES[style.face] ?? FACES.classic!;
   mat.onBeforeCompile = (s) => {

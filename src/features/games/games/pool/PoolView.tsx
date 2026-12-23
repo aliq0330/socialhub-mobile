@@ -68,7 +68,8 @@ export function PoolView({ session, me, playing, offset, act, pending, onLeave, 
 
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<PoolScene | null>(null);
-  const [live, setLive] = useState(false);
+  /** Which scene is shown: a number, so that a scene made anew (another quality, another board) always gets everything again. */
+  const [live, setLive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [tip, setTip] = useState<Tip>({ side: 0, top: 0 });
   const [pad, setPad] = useState(false);
@@ -123,7 +124,7 @@ export function PoolView({ session, me, playing, offset, act, pending, onLeave, 
     stage.current?.wake();
   }, [live, busy, v]);
 
-  const myTurn = playing && v.turn === me && !busy && !over && live && !pending && (v.phase === 'break' || v.phase === 'play');
+  const myTurn = playing && v.turn === me && !busy && !over && live > 0 && !pending && (v.phase === 'break' || v.phase === 'play');
   const targets = useMemo(() => (me && v.players.includes(me) ? legal(v, me) : []), [v, me]);
   const calling = myTurn && v.call && v.mode === 'eight' && targets.length === 1 && targets[0] === 8;
   useEffect(() => {
@@ -170,7 +171,7 @@ export function PoolView({ session, me, playing, offset, act, pending, onLeave, 
 
   const heard = useRef({ audio, feel });
   heard.current = { audio, feel };
-  const shape = `${String(options.cloth)}|${String(options.wood)}|${String(options.cue)}|${String(options.aim)}|${v.guide}|${motion}|${options.quality === 'low'}`;
+  const shape = `${String(options.cloth)}|${String(options.wood)}|${String(options.cue)}|${String(options.aim)}|${v.guide}|${motion}`;
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [cloth, wood, cue, aim, guide] = shape.split('|') as [string, string, string, keyof typeof AIM, string];
     let last = 0;
@@ -212,7 +213,7 @@ export function PoolView({ session, me, playing, offset, act, pending, onLeave, 
       <View style={styles.stage}>
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.pool.tableLabel')}
-          onReady={(s) => { scene.current = s as PoolScene; setRolling(false); setLive(false); requestAnimationFrame(() => setLive(true)); }}
+          onReady={(s) => { scene.current = s as PoolScene; setRolling(false); setLive((n) => n + 1); }}
         />
         {playing && !over ? (
           <>

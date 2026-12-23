@@ -1737,14 +1737,38 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone (klavye boşluğu, dokunuş, çentik), canlı Supabase'de iki gerçek kişi, "native look" sekme sayacı, ekran okuyucu.
 - **Açık iş:** **uygulama kapalıyken telefona bildirim** (Expo Go alamaz: geliştirme derlemesi, Apple anahtarı ve gönderen Edge Function gerekir); Türkçe metinlerde "sen" ve "siz" karışık (sahibin seçimi beklenir); sesli odalar hâlâ örnek veriyle.
 
-## 10ei. Başka hesaptan devam için devir (2026-12-23, yalnız belge)
+## 10ei. Harita ve ev düzenleme her telefonda akıcı: düşük / orta / yüksek / otomatik (2026-12-23, dal `claude/trusting-bell-paysyo`, sahibin isteği ve birleştirme onayı: "Harita android telefonlarda ve başka 4-5 yıllık telefon android ios çok kasıyor ... ev düzenleme ekranı çok aşırı kasıyor ... cihaza göre otomatik geçilsin ... yap ve merge et")
+- **Bulunan nedenler (düzenleme):** parmağın her küçük hareketi planı kaydediyor, geri alma adımı yazıyor, bütün ekranı React'e yeniden çizdiriyor, evin tamamını, ışık ızgarasını ve bütün eşyayı baştan kuruyordu. Bir duvar çekilirken komşu duvarlar her kapı ve pencere için yeniden hesaplanıyordu. **(harita):** her karede çok çizim çağrısı, zayıf telefonda da orta seviye, takıldıkça düzensiz kare aralığı.
+- **Seviyeler:** `src/core/gl/`: telefon grafik çipinin adından ilk seviye, yükleme ekranının arkasında gerçek ölçüm, kullanırken küçük adımlar (daha az iş, daha az nokta, saniyede eşit 30 resim), yetmezse bir seviye aşağı. Telefon sonucu hatırlar. Tek ayar: Otomatik / Düşük / Orta / Yüksek; Ayarlar'da, haritada (sağdaki son düğme) ve ev düzenleyicinin menüsünde; "Otomatik (şu an: Düşük)" yazar. Elle seçilen seviye kendiliğinden değişmez.
+- **Düzenleme:** tutulan şey doğrudan resme gider, kayıt bırakınca bir kez yapılır; yalnız değişen kat kurulur; uzun işler birkaç milisaniyelik adımlarla yürür; düşük seviyenin kendi ışık programı var; hareketsiz ev resim çizmez.
+- **Ölçüm (sunucuda, JIT'siz; telefon sayısı değildir):** orta seviyede eşya sürükleme 142,6 ms'den 4,9 ms'ye, duvar sürükleme 281,5 ms'den 17,8 ms'ye; harita düşükte 3,2'den 1,2 ms'ye. Grafik işi sürüklerken 2,4 ile 3,5 kat az. Ayrıntı: `docs/MOBILE-3D-PERFORMANCE.md`.
+- **Doğrulama:** `npm test`, tip, lint, çeviri denetimi; web'de yerel veritabanıyla harita (gezme, seviye değiştirme, Evim), düzenleme (kat, eşya sürükleme, geri alma, ışık, seviye değiştirme, içinde yürüme) ve eve girme.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek Android ve iPhone (akıcılık, ısınma, doğru seviyenin seçilmesi).
+
+## 10ej. 3D oyunlar 4-5 yıllık telefonlar için hafifletildi (2026-12-23, dal `claude/eloquent-ramanujan-0kxmf6`, sahibin isteği ve birleştirme onayı: "3d oyunları komple tara … aşırı kasıyor … grafik çözünürlük secenekleri ekle … düzelt ve merge et")
+- **Neden kasıyordu:** oyunlar telefonun tam çözünürlüğünde (yaklaşık 3 milyon nokta), parlak kaplamalı malzemeler ve dört kat kenar yumuşatmayla başlıyor, ancak kastıktan sonra düşüyordu. Metro ve Okey'de hiç sınır yoktu; Yarış, NIGHTFALL ve ENKAZ her iPhone'da "Orta" başlıyordu. expo-gl küçük bir değişiklik için bütün diziyi gönderiyordu.
+- **Telefon sınıfı:** grafik çipinin adından zayıf / orta / güçlü (`src/core/gl/phone.ts`); oyunlar ona göre başlar, yavaş çıkan telefon 14 gün hatırlanır.
+- **Ayarlar:** Görüntü kalitesi (Oto, Çok düşük, Düşük, Orta, Yüksek) ve Çözünürlük (Oto, %35, %50, %70, %100). Ortak sahneyi kullanan 19 oyunda, Metro'da, Okey'de, Yarış'ta ve ENKAZ'da; NIGHTFALL'da var olan ön ayarlar telefona göre seçilir ve çözünürlük %30'a iner.
+- **Hafifletme:** zayıf telefonda basit malzeme (`stage/plain.ts`), hareketsiz parçaların birleştirilmesi (`stage/still.ts`), seyirci ve kıvılcımların yalnız değişen kısmının gönderilmesi, yarışta uzaktaki parçaların çizilmemesi, gemide yalnız kendi karakterinin tam ayrıntılı olması. Belge ve sayılar: `docs/GAME-PERFORMANCE.md` (ör. bowling 115 → 26 çizim, Kafa Topu 139 → 75; Düşük'te gemi 294 bin → 97 bin üçgen).
+- **Bulunan ve düzeltilen:** maç ortasında sahne yeniden kurulunca satrançta taşlar kayboluyordu (12 oyunda aynı kalıp; `setLive` sayaç oldu); Düşük ayarda kart yüzleri soluyordu; Metro'nun beyaz egzozu başta görünmüyordu.
+- **Test:** `npm test` 2658/2658 (harita ve ev işiyle birleştikten sonra), tsc temiz, lint 0 hata, `check-migrations` ve `enkaz:check` (8/8) geçti; web, iOS ve Android paketleri derlendi. Tarayıcıda telefon boyutunda bütün 3D oyunlar Oto ve Düşük ayarda açıldı, hata yok; 19 ortak sahne oyununda maç sürerken kalite değiştirildi, oyun korundu; NIGHTFALL yerel sunucuyla dört ayarda antrenmanda açıldı.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek telefonda akıcılık (kare hızı) hiç ölçülmedi; çip adından sınıf bulma gerçek cihazda denenmedi; NIGHTFALL tam maçı ve ENKAZ'ın telefondaki web görünümü denenmedi.
+- **Açık iş:** sahibin 4-5 yıllık bir telefonda denemesi; hâlâ kasan oyun olursa adı ve ayarlardaki "kare hızını göster" sayısı.
+
+## 10ek. Başka hesaptan devam için devir (2026-12-23, yalnız belge)
 - **Yapılan:** `docs/HANDOFF-GAMES-ECONOMY.md` yazıldı: oyun dalgalarının son durumu, sahibin onayını bekleyen ekonomi önerisi, yeni hesapta kurulacaklar. Kod değişmedi.
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (seksen birinci kayıt)
+- **Görev:** 3D oyunların eski telefonlar için hafifletilmesi, görüntü kalitesi ve çözünürlük ayarları (bölüm 10ej).
+- **Önemli dosyalar:** `src/core/gl/phone.ts`, `src/features/games/kit/stage/{Stage3D,plan,plain,still,crowd}`, `src/features/games/kit/PictureSheet.tsx`, `src/features/games/games/racing/engine/quality.ts`, `docs/GAME-PERFORMANCE.md`.
+- **Son durum:** bölüm 10ej; telefonda denenmedi. Harita ve ev (10ei, `core/gl/device.ts`) ile oyunlar (`core/gl/phone.ts`) çipi ayrı kurallarla sınıflar; ileride tek kurala indirilebilir.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (sekseninci kayıt)
-- **Görev:** Devir notu (bölüm 10ei).
-- **Önemli dosyalar:** `docs/HANDOFF-GAMES-ECONOMY.md`.
-- **Son durum:** ekonomi değişiklikleri sahibin onayını bekliyor; başlanmadı.
+- **Görev:** Harita ve ev düzenlemenin her telefonda akıcı olması (bölüm 10ei). Önceki harita işi (bölüm 10ea) PR #180 ile birleştirildi ve yayımlandı.
+- **Önemli dosyalar:** `src/core/gl/`, `src/features/homes/{components/HomeSurface.tsx,editor/,geometry/,rendering/}`, `src/features/map/{engine/levels.ts,components/MapSurface.tsx,rendering/}`, `src/features/world/components/GraphicsMenu.tsx`, `tools/perf/`.
+- **Son durum:** bölüm 10ei; telefonda denenmedi.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (yetmiş dokuzuncu kayıt)

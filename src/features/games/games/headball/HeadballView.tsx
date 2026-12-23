@@ -145,7 +145,7 @@ export function HeadballView({ snapshot, session, me, playing, act, onLeave, con
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once at the end
   }, [over]);
 
-  const shape = [options.stadium, options.camera, options.trail, options.shake, seat, ...outfits.flatMap((o) => [o.head, o.skin, o.shirt]), motion, options.quality === 'low'].map(String).join('|');
+  const shape = [options.stadium, options.camera, options.trail, options.shake, seat, ...outfits.flatMap((o) => [o.head, o.skin, o.shirt]), motion].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [stadium, camera, trail, shake, own, h0, s0, c0, h1, s1, c1] = shape.split('|') as [string, string, string, string, string, string, string, string, string, string, string];
     return buildHeadball(renderer, quality, { stadium, camera, trail: trail === 'true', shake: shake === 'true', own: Number(own) as -1 | 0 | 1, motion, outfits: [{ head: h0, skin: s0, shirt: c0 }, { head: h1, skin: s1, shirt: c1 }] },

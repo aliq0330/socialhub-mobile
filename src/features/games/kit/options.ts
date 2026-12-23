@@ -9,8 +9,11 @@ export type GameOption =
   /** The first value is not special; `default` is. Texts: `arcade.<game>.options.<key>` and `arcade.<game>.options.<key>_<value>`. */
   | { key: string; kind: 'choice'; options: readonly string[]; default: string };
 
-export const QUALITIES = ['auto', 'low', 'medium', 'high'] as const;
+export const QUALITIES = ['auto', 'verylow', 'low', 'medium', 'high'] as const;
 export type Quality = (typeof QUALITIES)[number];
+/** Sharpness of the 3D picture in percent of the screen's own (each side); `auto`: what the quality and the phone allow. */
+export const RESOLUTIONS = ['auto', '35', '50', '70', '100'] as const;
+export type Resolution = (typeof RESOLUTIONS)[number];
 export const SPEEDS = ['calm', 'normal', 'fast'] as const;
 export type Speed = (typeof SPEEDS)[number];
 export const FPS_LIMITS = ['30', '60', 'max'] as const;
@@ -26,6 +29,7 @@ export interface CommonOptions {
   /** Fewer moving things (the phone's own Reduce Motion always counts too). */
   calmMotion: boolean;
   quality: Quality;
+  resolution: Resolution;
   fps: FpsLimit;
   showFps: boolean;
   /** A line that says what to do now. */
@@ -36,7 +40,7 @@ export interface CommonOptions {
 }
 
 export const COMMON_DEFAULTS: CommonOptions = {
-  music: 0.6, effects: 0.9, haptics: true, speed: 'normal', calmMotion: false, quality: 'auto', fps: '60', showFps: false, hints: true, confirm: false, bigText: false,
+  music: 0.6, effects: 0.9, haptics: true, speed: 'normal', calmMotion: false, quality: 'auto', resolution: 'auto', fps: '60', showFps: false, hints: true, confirm: false, bigText: false,
 };
 
 export type GameOptions = CommonOptions & Record<string, OptionValue>;
@@ -55,7 +59,7 @@ export function readOptions(raw: unknown, own: readonly GameOption[]): GameOptio
   const d = COMMON_DEFAULTS;
   return {
     music: unit(o.music, d.music), effects: unit(o.effects, d.effects), haptics: flag(o.haptics, d.haptics), speed: oneOf(SPEEDS, o.speed, d.speed),
-    calmMotion: flag(o.calmMotion, d.calmMotion), quality: oneOf(QUALITIES, o.quality, d.quality), fps: oneOf(FPS_LIMITS, o.fps, d.fps), showFps: flag(o.showFps, d.showFps),
+    calmMotion: flag(o.calmMotion, d.calmMotion), quality: oneOf(QUALITIES, o.quality, d.quality), resolution: oneOf(RESOLUTIONS, o.resolution, d.resolution), fps: oneOf(FPS_LIMITS, o.fps, d.fps), showFps: flag(o.showFps, d.showFps),
     hints: flag(o.hints, d.hints), confirm: flag(o.confirm, d.confirm), bigText: flag(o.bigText, d.bigText),
     ...Object.fromEntries(own.map((x) => [x.key, x.kind === 'toggle' ? flag(o[x.key], x.default) : oneOf(x.options, o[x.key], x.default)])),
   };
@@ -66,15 +70,6 @@ export const speedFactor = (s: Speed): number => (s === 'fast' ? 0.55 : s === 'c
 
 /** Time between two pictures (ms); 0 = every picture the screen can show. */
 export const frameGap = (f: FpsLimit): number => (f === '30' ? 1000 / 30 : f === '60' ? 1000 / 60 : 0);
-
-/** Share of the screen's own resolution the 3D picture is drawn with. `auto` starts sharp and `nextScale` lowers it when the phone cannot keep up. */
-export const startScale = (q: Quality): number => (q === 'low' ? 0.55 : q === 'medium' ? 0.75 : 1);
-
-/** One step down for `auto` when the measured rate stays clearly under the wanted one; null = keep. */
-export function nextScale(scale: number, fps: number, wanted: number): number | null {
-  if (fps >= wanted * 0.8 || scale <= 0.5) return null;
-  return Math.max(0.5, Math.round((scale - 0.15) * 100) / 100);
-}
 
 /** The view of the picture in whole points, and its drawing buffer in real pixels. Worked out here because expo-gl never updates `gl.drawingBufferWidth` after a turned phone or another scale. */
 export function surfaceOf(size: { w: number; h: number }, scale: number, screenRatio: number): { w: number; h: number; pixelW: number; pixelH: number } {

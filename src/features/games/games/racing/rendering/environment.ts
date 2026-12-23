@@ -486,7 +486,7 @@ export function buildEnvironment(def: TrackDef, track: Track, quality: QualityPr
   const sizeX = maxx - minx + margin * 2,
     sizeZ = maxz - minz + margin * 2;
   // Height-field resolution (phase 7 budget: Medium 88 cells per side).
-  const res = kind === 'city' ? 2 : quality.level === 'low' ? 72 : quality.level === 'medium' ? 88 : 112;
+  const res = kind === 'city' ? 2 : quality.level === 'verylow' ? 48 : quality.level === 'low' ? 72 : quality.level === 'medium' ? 88 : 112;
   const terrain = new T.PlaneGeometry(sizeX, sizeZ, res, res);
   terrain.rotateX(-Math.PI / 2);
   terrain.translate((minx + maxx) / 2, 0, (minz + maxz) / 2);
@@ -572,7 +572,8 @@ export function buildEnvironment(def: TrackDef, track: Track, quality: QualityPr
     if (!p || !list.length) return;
     const mat = solidMaterial(scene, { map: p.colour, lit: p.lights, glow, tint, twoSided: name === 'cliff' });
     own.push(mat);
-    for (const mesh of chunkedInstances(p.geometry, mat, list, bounds, cells)) {
+    // On an old phone corners cost more than calls: smaller pieces, so that what is behind the car or in the haze is not worked out.
+    for (const mesh of chunkedInstances(p.geometry, mat, list, bounds, quality.post || list.length < 5 ? cells : Math.max(3, cells))) {
       group.add(mesh);
       ground.push(mesh);
     }

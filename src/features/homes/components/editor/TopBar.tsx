@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View } from 'react-native';
 
 import { useT } from '@/core/i18n';
@@ -14,7 +15,7 @@ const createStyles = (t: Theme) => ({
 });
 
 /** Close, one step back and forward, walk through it, and everything else. */
-export function TopBar({ canUndo, canRedo, onUndo, onRedo, onClose, onWalk, onMenu }: { canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void; onClose: () => void; onWalk: () => void; onMenu: () => void }) {
+function TopBarBase({ canUndo, canRedo, onUndo, onRedo, onClose, onWalk, onMenu }: { canUndo: boolean; canRedo: boolean; onUndo: () => void; onRedo: () => void; onClose: () => void; onWalk: () => void; onMenu: () => void }) {
   const t = useT();
   const styles = useStyles(createStyles);
   return (
@@ -35,7 +36,7 @@ export function TopBar({ canUndo, canRedo, onUndo, onRedo, onClose, onWalk, onMe
 }
 
 /** Whether the last change is safe. */
-export function SaveState({ status, phone }: { status: SaveStatus; phone: boolean }) {
+function SaveStateBase({ status, phone }: { status: SaveStatus; phone: boolean }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
@@ -56,3 +57,5 @@ export function SaveState({ status, phone }: { status: SaveStatus; phone: boolea
     </View>
   );
 }
+export const TopBar = memo(TopBarBase);
+export const SaveState = memo(SaveStateBase);

@@ -1,23 +1,16 @@
-import { useRef, type ReactNode } from 'react';
+import { memo, useRef, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 
-/** What the fingers do: the editor's hands, or the camera of somebody walking. */
-export interface Fingers {
-  begin(x: number, y: number): void;
-  move(x: number, y: number, dx: number, dy: number): void;
-  end(): void;
-  cancel(): void;
-  tap(x: number, y: number): void;
-  slide(dx: number, dy: number): void;
-  zoom(ratio: number): void;
-}
+import type { Fingers } from '../../editor/fingers';
+
+export type { Fingers };
 
 const TAP_PX = 10;
 const TAP_MS = 350;
 
 /** The picture of the home takes every finger: one draws, drags a thing or turns the view; two zoom and slide. */
-export function EditorSurface({ hands, children }: { hands: Fingers; children: ReactNode }) {
+function EditorSurfaceBase({ hands, children }: { hands: Fingers; children: ReactNode }) {
   const mode = useRef<'idle' | 'one' | 'two'>('idle');
   const skip = useRef(false);
   const pan = usePanGesture({
@@ -68,3 +61,4 @@ export function EditorSurface({ hands, children }: { hands: Fingers; children: R
     </GestureDetector>
   );
 }
+export const EditorSurface = memo(EditorSurfaceBase);

@@ -5,7 +5,7 @@
 import { PIECES, pieceOf, sizeOf } from './catalog.ts';
 import { boundsOf, clamp, dist, mm, onSegment, overlap, turn, type Rect } from './geom.ts';
 import { openingOf } from './openings.ts';
-import { joinWalls, planOf, type Plan, type Room } from './plan.ts';
+import { type Plan, planOf, type Room, wallPieces } from './plan.ts';
 import { flightOf } from './stairs.ts';
 import { LIMITS, PARTS, newId, type Area, type Finish, type HomeDoc, type Id, type Item, type Opening, type Part, type Pt, type Roof, type RoofKind, type RoomInfo, type RoomUse, type Stair, type Wall } from './types.ts';
 
@@ -187,20 +187,10 @@ export function refit(doc: HomeDoc): HomeDoc {
 export function openingSpan(doc: HomeDoc, wallId: Id, width: number, want: number, self?: Id): number | null {
   const w = doc.walls.find((v) => v.id === wallId);
   if (!w || (w.k !== 'wall' && w.k !== 'glass')) return null;
-  const { sides } = joinWalls(doc.walls.filter((v) => v.l === w.l && (v.k === 'wall' || v.k === 'glass')));
   const half = width / 2 + 0.03;
   let best: number | null = null;
-  const pieces = new Map<string, [number, number]>();
-  for (const s of sides) {
-    if (s.wall !== w) continue;
-    const key = s.from < s.to ? `${s.from}-${s.to}` : `${s.to}-${s.from}`;
-    const lo = Math.min(s.s0, s.s1);
-    const hi = Math.max(s.s0, s.s1);
-    const p = pieces.get(key);
-    pieces.set(key, p ? [Math.max(p[0], lo), Math.min(p[1], hi)] : [lo, hi]);
-  }
   const taken = doc.openings.filter((o) => o.w === wallId && o.id !== self).map((o): [number, number] => [o.at - o.sw / 2, o.at + o.sw / 2]);
-  for (const [lo, hi] of pieces.values()) {
+  for (const [lo, hi] of wallPieces(doc.walls, w.l).get(wallId) ?? []) {
     let gaps: [number, number][] = [[lo, hi]];
     for (const [a, b] of taken) gaps = gaps.flatMap(([s, e]): [number, number][] => (b <= s || a >= e ? [[s, e]] : [[s, a], [b, e]]));
     for (const [s, e] of gaps) {

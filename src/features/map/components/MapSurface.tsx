@@ -5,20 +5,25 @@ import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture
 import * as THREE from 'three';
 
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { shareOf } from '@/core/gl/governor';
+import { useGraphicsNow } from '@/core/gl/memory';
+import { Pacer } from '@/core/gl/pacer';
+import { surfaceFor } from '@/core/gl/surface';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { worldKit } from '@/features/world';
 import { ProgressBar, Text } from '@/shared/components';
 import { useSettingsStore } from '@/store/settingsStore';
 
 import type { MapCamera } from '../engine/camera';
 import { SignBoard, type MapFilter, type Sign } from '../engine/labels';
+import { MAP_LEVELS, type MapQuality } from '../engine/levels';
 import { MapRenderer, type Ring } from '../rendering/mapRenderer';
 import { SignLayer, type SignLayerHandle } from './SignLayer';
 
-const { createAutoQuality, profileFor, surfaceSize } = worldKit;
-/** Sea, clouds and cars alone are drawn this often; a moving camera as often as the quality allows. */
-const AMBIENT_MS = 50;
+/** So long (ms) the houses may still be built behind the loading picture once the ground is there. */
+const HOUSES_MS = 1600;
+/** Building goes on in these slices (ms): behind the loading picture, while the map rests, and while a finger moves it. */
+const SLICE = { loading: 40, resting: 7, moving: 2.5 };
 
 export interface MapSurfaceProps {
   width: number;
@@ -61,17 +66,29 @@ export function MapSurface(props: MapSurfaceProps) {
   const ref = useRef(props);
   ref.current = props;
   const setting = useSettingsStore((s) => s.graphicsQuality);
-  const [level, setLevel] = useState(() => profileFor(setting, 'medium').level);
+  const [level, setLevel] = useState<MapQuality>(() => (setting === 'auto' ? (useGraphicsNow.getState().map ?? 'medium') : setting));
+  // another number = a new surface: the level was changed in the settings, or turned out to be too much for this phone
+  const [run, setRun] = useState(0);
   const [done, setDone] = useState(0);
   const stop = useRef<(() => void) | null>(null);
   const layer = useRef<SignLayerHandle>(null);
   const board = useRef(new SignBoard());
   const map = useRef<MapRenderer | null>(null);
-  const size = useRef<ReturnType<typeof surfaceSize> | null>(null);
+  const size = useRef<ReturnType<typeof surfaceFor> | null>(null);
   const touching = useRef(false);
-  const quality = profileFor(setting, level);
-
-  useEffect(() => setLevel(profileFor(setting, 'medium').level), [setting]);
+  const again = useRef(() => {});
+  again.current = () => {
+    stop.current?.();
+    stop.current = null;
+    setDone(0);
+    setRun((n) => n + 1);
+  };
+  const chosen = useRef(setting);
+  useEffect(() => {
+    if (chosen.current === setting) return;
+    chosen.current = setting;
+    again.current();
+  }, [setting]);
   useEffect(
     () => () => {
       stop.current?.();
@@ -84,31 +101,51 @@ export function MapSurface(props: MapSurfaceProps) {
 
   const onContextCreate = useCallback((gl: ExpoWebGLRenderingContext) => {
     stop.current?.();
-    try {
-      assertWebGL2(gl);
+    let alive = true;
+    let close = () => {};
+    stop.current = () => {
+      if (!alive) return;
+      alive = false;
+      close();
+    };
+    const fail = (e: unknown) => {
+      stop.current?.();
+      ref.current.onFail(e instanceof Error ? e.message : '');
+    };
+    const begin = (pacer: Pacer) => {
+      if (!alive) return;
       const renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas: canvasFor(gl), context: gl as unknown as WebGL2RenderingContext, antialias: false, powerPreference: 'low-power' }));
       renderer.setPixelRatio(1);
+      setLevel(pacer.level);
       const buffer = () => {
         const s = Platform.OS === 'web' ? null : size.current;
         return [s?.pixelW ?? gl.drawingBufferWidth, s?.pixelH ?? gl.drawingBufferHeight] as const;
       };
       let [w, h] = buffer();
       renderer.setSize(w, h, false);
-      const profile = profileFor(useSettingsStore.getState().graphicsQuality, 'medium');
-      const world = new MapRenderer(renderer, profile.level);
+      const can = MAP_LEVELS[pacer.level];
+      const world = new MapRenderer(renderer, pacer.level);
       map.current = world;
-      const auto = createAutoQuality(profile.level, profile.level);
-      let alive = true;
       let raf = 0;
+      close = () => {
+        cancelAnimationFrame(raf);
+        map.current = null;
+        world.dispose();
+        renderer.dispose();
+      };
       let last = 0;
       let drawnAt = 0;
+      let ready = 0;
       let shown = false;
       let bar = 0;
-      let drawn = 0;
-      let spent = 0;
-      let since = 0;
       let fading = true;
-      let seen: unknown[] = [];
+      let moved = true;
+      const seen: unknown[] = [];
+      const progress = (part: number) => {
+        if (part < 1 && part <= bar + 0.04) return;
+        bar = part;
+        setDone(part);
+      };
       const loop = (now: number) => {
         if (!alive) return;
         raf = requestAnimationFrame(loop);
@@ -117,19 +154,17 @@ export function MapSurface(props: MapSurfaceProps) {
           last = 0;
           return;
         }
-        if (now - last < profile.frameMs - 2) return;
-        const dt = last ? Math.min(0.1, (now - last) / 1000) : profile.frameMs / 1000;
-        last = now;
         try {
-          const building = world.work(shown ? 5 : 40);
-          const part = world.progress();
-          if (!world.ready) {
-            if (part > bar + 0.04) {
-              bar = part;
-              setDone(part * 0.9);
-            }
-            return;
+          if (!shown) {
+            // behind the loading picture: the ground, the first houses, then every shader, and how quick this phone is
+            const left = world.work(SLICE.loading);
+            if (world.ready && !ready) ready = now;
+            progress(world.ready ? 0.9 : world.progress() * 0.85);
+            if (!ready || (left && now - ready < HOUSES_MS)) return;
           }
+          if (shown && !pacer.governor.due(now)) return;
+          const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
+          last = now;
           const t0 = performance.now();
           const [bw, bh] = buffer();
           const turned = bw !== w || bh !== h;
@@ -146,52 +181,56 @@ export function MapSurface(props: MapSurfaceProps) {
           world.setHour(time.getHours() + time.getMinutes() / 60);
           const dressed = p.dress?.(world) ?? false;
           const moving = p.camera.step(dt) || touching.current;
+          const building = world.busy && world.work(moving ? SLICE.moving : SLICE.resting);
           if (moving) world.wake();
           const ambient = world.animate(dt);
-          const news = [p.signs, p.filter, p.selected, p.mark, p.people, p.top, p.width, p.height];
-          const changed = turned || news.some((v, i) => v !== seen[i]);
-          seen = news;
-          if (!(moving || changed || dressed || fading || building || !shown || (ambient && now - drawnAt >= AMBIENT_MS))) return;
+          let changed = turned || dressed || !shown;
+          [p.signs, p.filter, p.selected, p.mark, p.people, p.top, p.width, p.height].forEach((v, i) => {
+            if (seen[i] === v) return;
+            seen[i] = v;
+            changed = true;
+          });
+          // one more picture after the last movement: sharp again, with its shadows where they belong
+          const settle = moved && !moving;
+          if (!(moving || changed || fading || building || settle || world.unsettled || (ambient && now - drawnAt >= world.beat - 4))) return;
+          moved = moving;
           drawnAt = now;
+          const { ease } = pacer.governor;
+          // what moves may be a little softer, what stands still is sharp
+          world.share = moving ? shareOf(ease) : Math.min(1, shareOf(ease) + 0.2);
+          world.spare = ease.work > 0;
+          if (!shown) {
+            world.render(p.camera, w, h);
+            if (pacer.measure(() => world.render(p.camera, w, h)) === 'lower') return again.current();
+          }
+          const waited = pacer.queue.wait();
           world.render(p.camera, w, h);
           (gl as { endFrameEXP?: () => void }).endFrameEXP?.();
-          const placed = board.current.arrange(p.signs, p.camera, { filter: p.filter, selected: p.selected, dt, still: p.still, top: p.top });
-          fading = placed.some((x) => x.alpha < 1);
-          layer.current?.show(placed);
-          drawn += 1;
-          spent += performance.now() - t0;
+          if (moving || changed || fading) {
+            const placed = board.current.arrange(p.signs, p.camera, { filter: p.filter, selected: p.selected, dt, still: p.still, top: p.top, most: Math.round(can.signs * (world.spare ? 0.75 : 1)) });
+            fading = placed.some((x) => x.alpha < 1);
+            layer.current?.show(placed);
+          }
           if (!shown) {
             shown = true;
-            setDone(1);
+            progress(1);
             p.onReady?.();
+            return;
           }
-          if (now - since > 1000) {
-            // the size of the picture follows the phone's speed while the camera moves
-            if (since && moving && !building && useSettingsStore.getState().graphicsQuality === 'auto') {
-              const next = auto.sample({ fps: (drawn * 1000) / (now - since), drawMs: spent / Math.max(1, drawn) });
-              if (next) setLevel(next);
-            }
-            drawn = spent = 0;
-            since = now;
-          }
+          if (pacer.frame(now, performance.now() - t0 - waited, waited, moving && !turned) === 'lower') again.current();
         } catch (e) {
-          alive = false;
-          cancelAnimationFrame(raf);
-          p.onFail(e instanceof Error ? e.message : '');
+          fail(e);
         }
       };
       raf = requestAnimationFrame(loop);
-      stop.current = () => {
-        if (!alive && !raf) return;
-        alive = false;
-        cancelAnimationFrame(raf);
-        raf = 0;
-        map.current = null;
-        world.dispose();
-        renderer.dispose();
-      };
+    };
+    try {
+      assertWebGL2(gl);
+      Pacer.open(gl, 'map', useSettingsStore.getState().graphicsQuality, 'high').then(begin).catch((e: unknown) => {
+        if (alive) fail(e);
+      });
     } catch (e) {
-      ref.current.onFail(e instanceof Error ? e.message : '');
+      fail(e);
     }
   }, []);
 
@@ -287,13 +326,14 @@ export function MapSurface(props: MapSurfaceProps) {
     return () => el.removeEventListener('wheel', wheel);
   }, [camera]);
 
-  const s = surfaceSize(quality, width, height, PixelRatio.get());
+  const s = surfaceFor(width, height, MAP_LEVELS[level].pixels, PixelRatio.get());
   size.current = s;
   return (
     <GestureHandlerRootView style={styles.root}>
       <GestureDetector gesture={gesture}>
         <View ref={root} style={styles.root} accessible accessibilityRole="image" accessibilityLabel={t('map.surface.label')} collapsable={false}>
           <GLView
+            key={run}
             msaaSamples={0}
             style={{ position: 'absolute', left: 0, top: 0, width: s.w, height: s.h, transform: [{ translateX: (width - s.w) / 2 }, { translateY: (height - s.h) / 2 }, { scaleX: width / s.w }, { scaleY: height / s.h }] }}
             onContextCreate={onContextCreate}

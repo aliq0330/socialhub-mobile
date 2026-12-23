@@ -1,11 +1,14 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import * as THREE from 'three';
 
-import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { assertWebGL2, knownPhoneClass, phoneClass, withWebGL2Context, type PhoneClass } from '@/core/gl';
 import { useT } from '@/core/i18n';
+import {
+  bufferOf, createRelief, easedShare, fitScale, frameGap, pictureCost, plainScene, planOf, screenQueueOf, shareOf, surfaceOf, tooEarly, useOptionsRead, usePictureOptions,
+} from '@/features/games';
 import { Text } from '@/shared/components';
 
 import { loadTableAssets } from '../render3d/assets.ts';
@@ -39,7 +42,22 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
   const glRef = useRef<ExpoWebGLRenderingContext | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const alive = useRef(true);
-  const lastFrame = useRef<string>('');
+  const lastFrame = useRef<SceneFrame | null>(null);
+  // How much the picture costs: the player's picture settings or the phone (docs/GAME-PERFORMANCE.md).
+  const { options } = usePictureOptions('okey');
+  const read = useOptionsRead('okey');
+  const [phone, setPhone] = useState<PhoneClass>(() => knownPhoneClass() ?? 'middle');
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [fit, setFit] = useState(1);
+  const [eased, setEased] = useState(1);
+  const plan = planOf(options.quality, phone);
+  const auto = options.resolution === 'auto';
+  const scale = size ? Math.max(0.3, shareOf(plan, options.resolution, size, PixelRatio.get()) * (auto ? fit * eased : 1)) : 1;
+  const surface = useRef({ size, scale, options, fit });
+  surface.current = { size, scale, options, fit };
+  /** Smoothing belongs to the view: it is chosen once. */
+  const [samples] = useState(() => (Platform.OS === 'ios' ? plan.smooth : 0));
+  const pace = useRef<{ queue: ReturnType<typeof screenQueueOf>; relief: ReturnType<typeof createRelief>; last: number; waited: number } | null>(null);
   const [ready, setReady] = useState(false);
   const latest = useRef({ model, frame, onHits, onFailed, onIntroStart, onIntroEnd });
   latest.current = { model, frame, onHits, onFailed, onIntroStart, onIntroEnd };
@@ -59,8 +77,9 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
     if (!s || !gl) return false;
     const { model: m, frame: f, onHits: report } = latest.current;
     try {
-      const key = JSON.stringify(f);
-      if (key !== lastFrame.current) { s.setFrame(f); lastFrame.current = key; }
+      const was = lastFrame.current;
+      if (f !== was && !(was && JSON.stringify(f) === JSON.stringify(was))) s.setFrame(f);
+      lastFrame.current = f;
       let more = false;
       if (animating.current && introStart.current !== null) {
         const ti = introTime(Date.now() - introStart.current);
@@ -74,7 +93,9 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
       }
       if (fresh) s.update(m);
       more = s.tick() || more;
-      s.render(gl.drawingBufferWidth, gl.drawingBufferHeight);
+      const buffer = bufferOf(gl, surface.current.size, surface.current.scale);
+      if (pace.current) pace.current.waited = pace.current.queue.wait();
+      s.render(buffer.w, buffer.h);
       gl.endFrameEXP();
       if (!more && !animating.current) report(s.hits());
       return more;
@@ -87,10 +108,20 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
   /** Keep drawing one picture per screen frame while something moves; then stop (no idle frame loop). */
   const kick = useCallback(() => {
     if (loop.current !== null) return;
-    const step = () => {
+    if (pace.current) pace.current.last = 0;
+    const step = (now: number) => {
       loop.current = null;
-      if (!alive.current) return;
-      if (paint(false)) loop.current = requestAnimationFrame(step);
+      const p = pace.current;
+      if (!alive.current || !p) return;
+      const gap = frameGap(surface.current.options.fps);
+      if (gap > 0 && tooEarly(now, p.last, 1000 / gap)) { loop.current = requestAnimationFrame(step); return; }
+      const ms = p.last > 0 ? now - p.last : 0;
+      p.last = now;
+      const more = paint(false);
+      // Slow while things move: a softer picture, never a slower game. A player's own resolution is left alone.
+      const eased = surface.current.options.resolution === 'auto' ? p.relief.frame(ms, p.waited) : null;
+      if (eased) setEased(easedShare(eased.picture, surface.current.fit));
+      if (more) loop.current = requestAnimationFrame(step);
     };
     loop.current = requestAnimationFrame(step);
   }, [paint]);
@@ -103,7 +134,7 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
     // the drawing buffer follows a size change a moment later: draw again then
     const h = setTimeout(draw, 80);
     return () => clearTimeout(h);
-  }, [ready, model, frame, draw]);
+  }, [ready, model, frame, scale, size, draw]);
 
   // the 2D -> 3D switch animation (render3d/intro.ts) starts once the first picture is drawn; tiles do not fly meanwhile
   useEffect(() => {
@@ -154,12 +185,28 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
         assertWebGL2(gl);
         const renderer = withWebGL2Context(gl, () => new THREE.WebGLRenderer({ canvas, context: gl as unknown as WebGL2RenderingContext, antialias: true }));
         renderer.setPixelRatio(1);
+        // Asking for a shader's messages waits for the graphics thread, several times per shader.
+        renderer.debug.checkShaderErrors = __DEV__;
         rendererRef.current = renderer;
-        renderer.setSize(gl.drawingBufferWidth, gl.drawingBufferHeight, false);
-        const assets = await loadTableAssets();
+        const [is, assets] = await Promise.all([phoneClass(gl), loadTableAssets()]);
         if (!alive.current) return;
+        setPhone(is);
+        const { size: view, options: o } = surface.current;
+        const wanted = planOf(o.quality, is);
+        const start = bufferOf(gl, view, view ? shareOf(wanted, o.resolution, view, PixelRatio.get()) : 1);
+        renderer.setSize(start.w, start.h, false);
         const scene = createOkeyScene(renderer, assets, worn.current);
         if (animating.current) { scene.setIntro(0); scene.setMotion(false); }
+        if (wanted.plain) plainScene(scene.scene);
+        if (o.resolution === 'auto') {
+          // Behind the loading words: what one picture costs this phone decides how sharp it is.
+          scene.setFrame(latest.current.frame);
+          scene.update(latest.current.model);
+          const ms = pictureCost(gl, () => { scene.render(start.w, start.h); gl.endFrameEXP(); });
+          if (ms !== null) setFit(fitScale(ms));
+        }
+        const queue = screenQueueOf(gl);
+        pace.current = { queue, relief: createRelief({ fps: () => (surface.current.options.fps === '30' ? 30 : 60), workSteps: 0, measures: queue.measures }), last: 0, waited: 0 };
         sceneRef.current = scene;
         glRef.current = gl;
         setReady(true);
@@ -169,9 +216,21 @@ export function Table3D({ model, frame, onHits, onFailed, intro, onIntroStart, o
     })();
   }, []);
 
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setSize((p) => (p && p.w === width && p.h === height ? p : { w: width, h: height }));
+  };
+  // A smaller drawing buffer, stretched to the full size: the view itself is laid out small and scaled up.
+  const small = size ? surfaceOf(size, scale, 1) : null;
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <GLView style={StyleSheet.absoluteFill} onContextCreate={onContextCreate} />
+    <View style={StyleSheet.absoluteFill} pointerEvents="none" onLayout={onLayout}>
+      {size && small && read ? (
+        <GLView
+          style={{ position: 'absolute', left: 0, top: 0, width: small.w, height: small.h, transformOrigin: 'top left', transform: [{ scaleX: size.w / small.w }, { scaleY: size.h / small.h }] }}
+          onContextCreate={onContextCreate}
+          msaaSamples={samples}
+        />
+      ) : null}
       {ready ? null : (
         <View style={[StyleSheet.absoluteFill, styles.wait]}>
           <Text variant="caption" style={styles.waitText}>{t('okey.table3d.loading')}</Text>

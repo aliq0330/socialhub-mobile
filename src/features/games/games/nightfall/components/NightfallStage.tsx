@@ -1,10 +1,10 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { forwardRef, memo, useCallback, useEffect, useImperativeHandle, useRef, useState, type MutableRefObject } from 'react';
-import { Animated, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Animated, PixelRatio, Platform, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import * as THREE from 'three';
 
 import { track } from '@/core/analytics';
-import { assertWebGL2, withWebGL2Context } from '@/core/gl';
+import { assertWebGL2, phoneClass, phoneWasSlow, shareFor, withWebGL2Context, type PhoneClass } from '@/core/gl';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { useWorn } from '@/features/rewards';
@@ -21,7 +21,7 @@ import { EMPTY_HUD, useNightfallHud, type HeldItem, type HudDot, type HudFrame }
 import { takeButtons, type InputState } from '../client/input.ts';
 import { NightfallClient, nowMs, useNightfallNet } from '../client/net.ts';
 import type { GraphicsSettings, NightfallSettings } from '../client/settingsModel.ts';
-import { applyPreset, lowerPreset } from '../client/settingsModel.ts';
+import { PRESET_PIXELS, applyPreset, devicePreset, lowerPreset } from '../client/settingsModel.ts';
 import type { Team } from '../engine/map.ts';
 import { isCovered, mapById, siteAt } from '../engine/map.ts';
 import { BTN, eyeHeight, groundSpeed } from '../engine/movement.ts';
@@ -77,7 +77,10 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
   fitted.current = fit;
   // On the settings without a finishing pass the steps taken while playing go here as well (`relief`).
   const [eased, setEased] = useState(1);
-  const scale = settings.graphics.renderScale * (settings.graphics.autoQuality ? fit * eased : 1);
+  const graphics = settings.graphics;
+  const pixels = graphics.autoQuality ? PRESET_PIXELS[graphics.preset] : null;
+  const most = pixels !== null && size ? Math.min(graphics.renderScale, shareFor(size, PixelRatio.get(), pixels)) : graphics.renderScale;
+  const scale = most * (graphics.autoQuality ? fit * eased : 1);
   const surface = useRef({ size, scale });
   surface.current = { size, scale };
   const settingsRef = useRef(settings);
@@ -232,10 +235,17 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
       let lastSnapTick = -1;
       const remoteSteps = new Map<number, { x: number; z: number; d: number }>();
 
-      const startTimer = setTimeout(() => {
+      let is: PhoneClass = 'middle';
+      const startTimer = setTimeout(async () => {
+        is = await phoneClass(gl);
         if (!alive) return;
         try {
-          build(settingsRef.current.graphics);
+          let g = settingsRef.current.graphics;
+          if (g.byPhone) {
+            const fits = devicePreset(Platform.OS, (surface.current.size?.w ?? 0) * (surface.current.size?.h ?? 0) * PixelRatio.get() ** 2, is);
+            if (fits !== g.preset) { g = applyPreset(g, fits); cb.current.onQualityDrop(g); }
+          }
+          build(g);
           sound = createSound();
           sound.setVolumes(settingsRef.current.audio);
         } catch (e) {
@@ -902,6 +912,8 @@ export const NightfallStage = memo(forwardRef<NightfallStageHandle, Props>(funct
         if (played.ms > 20_000) track('perf_sample', { area: 'nightfall', fps: Math.round((played.frames * 1000) / played.ms), ms: Math.round(played.longest) });
         const lower = relief.spent && g.autoQuality ? lowerPreset(g.preset) : null;
         if (lower) cb.current.onQualityDrop(applyPreset(g, lower));
+        // The next match asks the phone again: it is one class weaker than its name promised.
+        if (relief.spent && g.autoQuality && g.byPhone) phoneWasSlow(is);
         sound?.dispose();
         sound = null;
         view?.dispose();

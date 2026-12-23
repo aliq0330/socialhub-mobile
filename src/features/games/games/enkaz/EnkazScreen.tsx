@@ -4,6 +4,7 @@ import { useCallback, useState } from 'react';
 import { Linking, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
+import { knownPhoneClass } from '@/core/gl';
 import { useLanguage, useT } from '@/core/i18n';
 import { useNoSwipeBack } from '@/core/navigation';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
@@ -45,7 +46,7 @@ export function EnkazScreen() {
   return (
     <View style={styles.root}>
       <StatusBar hidden={!failed} />
-      {failed ? null : <EnkazFrame key={round} address={enkazAddress(language)} color={colors.gameCards.enkaz?.edge ?? colors.background} onReady={ready} onLeave={leave} onFailed={fail} />}
+      {failed ? null : <EnkazFrame key={round} address={enkazAddress(language, knownPhoneClass())} color={colors.gameCards.enkaz?.edge ?? colors.background} onReady={ready} onLeave={leave} onFailed={fail} />}
       {state === 'loading' ? (
         <View style={styles.cover}>
           <Spinner />

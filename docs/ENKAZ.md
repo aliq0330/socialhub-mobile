@@ -25,7 +25,7 @@ floors are gone comes down, wherever it stands.
 - Pieces of rubble and particles are not moved by the processor: each carries how it started, and the graphics chip works out where it is.
 - What is behind the camera is not drawn; people, cars and buildings have a light version for the distance. Measured: 290 000 to 610 000 triangles and
   about 125 to 135 draw calls (Medium, High), 190 000 on Light.
-- It starts on the level that suits the device, lowers the sharpness while the pace is under 50 pictures a second, and stops doing that when it does not help.
+- It starts on the level that suits the device (the app sends the phone's class as `?phone=`; Very low to High and the resolution are in its settings), lowers the sharpness while the pace is under 50 pictures a second, and stops doing that when it does not help.
 - **What is made for one match is given back after it:** geometry and materials through `Stage.clear`, textures and mirrors through `ofMatch()`.
   Without that every new match kept 18 textures and 13 render targets.
 - If WebGPU ended the page once, the next visit uses WebGL 2.

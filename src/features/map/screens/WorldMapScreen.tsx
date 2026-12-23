@@ -13,7 +13,7 @@ import { useCommunityImages } from '@/features/communities';
 import { KnockCard, useMyMini } from '@/features/homes';
 import { MINI_FORMAT } from '@/features/homes/public';
 import { useVenueTypes } from '@/features/venues';
-import { useLiveVenues, useWorldContext, useWorldSessionStore } from '@/features/world';
+import { GraphicsMenu, useLiveVenues, useWorldContext, useWorldSessionStore } from '@/features/world';
 import { Chip, GlassSurface, IconButton, Text } from '@/shared/components';
 
 import { BuildingSheet } from '../components/BuildingSheet';
@@ -61,6 +61,7 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [filter, setFilter] = useState<MapFilter>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [graphics, setGraphics] = useState(false);
   const { me } = useWorldContext();
   const homesOn = useIsModuleAvailable('homes');
   const [near, setNear] = useState<string[]>([]);
@@ -455,8 +456,10 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
             camera.fly(camera.whole());
           }}
         />
+        <IconButton icon="sliders" variant="hud" label={t('multiplayer.quality.title')} onPress={() => setGraphics(true)} />
       </View>
 
+      <GraphicsMenu visible={graphics} view="map" onClose={() => setGraphics(false)} />
       <VenueSheet venueId={venue?.id ?? null} name={venue ? (names.get(venue.id) ?? '') : ''} about={types.find((x) => x.definition.id === venue?.id)?.definition.description ?? ''} live={venue ? live[venue.id] : undefined} onClose={close} />
       <PlotSheet
         picked={plot && areaState && isFree ? { plot, area: areaById(plot.area)!, state: areaState } : null}

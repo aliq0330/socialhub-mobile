@@ -24,6 +24,8 @@ export class Stage {
   readonly renderer: THREE.WebGPURenderer; readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(66, 1, 0.12, 1500); readonly tier: Tier; readonly quality: Quality; private pipeline: THREE.RenderPipeline | null = null;
   city!: CityView; sky!: Sky; monster!: MonsterView; rubble!: RubbleView; dust!: Particles; people!: PeopleView; marks!: Landmarks; choppers!: Choppers; meteor: { x: number; y: number; z: number } | null = null; private star!: THREE.Sprite; private readonly uStar = uniform(0); private scale = 1; private readonly waves = Array.from({ length: 3 }, () => new THREE.Vector4(0, 0, 0, 0)); private readonly waveAt: { p: THREE.Vector3; t: number; k: number }[] = []; readonly sight = new Sight(); private readonly uAspect = uniform(1); readonly uSpeed = uniform(0); readonly uHurt = uniform(0); readonly uFade = uniform(1); readonly uCold = uniform(0); readonly uShake = uniform(0); private readonly mirrors: { reflector: { getVirtualCamera(c: THREE.Camera): THREE.Camera } }[] = [];
   constructor(canvas: HTMLCanvasElement, quality: Quality, forceWebGL: boolean) { this.quality = quality; this.tier = TIERS[quality]; this.renderer = new THREE.WebGPURenderer({ canvas, antialias: false, forceWebGL, powerPreference: 'high-performance' }); this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.12; this.scene.background = null; this.camera.layers.enable(1); }
+  /** Without the coloured edges and the blur of speed: they look at the picture many times. */
+  private get plain(): boolean { return this.quality === 'low' || this.quality === 'verylow'; }
   get gpu(): boolean { return (this.renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend === true; }
 
   /** Asks for the graphics chip; `lost` is called if it is taken away later. */
@@ -45,8 +47,8 @@ export class Stage {
   private compose(): void {
     const p = pass(this.scene, this.camera, { samples: this.tier.msaa }) as unknown as { getTextureNode(): Sh }; const tex = p.getTextureNode(); const W = uniformArray(this.waves, 'vec4'); let at: Sh = screenUV; const asp = vec2(this.uAspect, 1);
     for (let i = 0; i < 3; i++) { const w = W.element(i), d = screenUV.sub(w.xy).mul(asp), l = max(length(d), 1e-4), k = smoothstep(0.16, 0, abs(l.sub(w.z))).mul(w.w); at = at.sub(d.div(l).div(asp).mul(k).mul(0.055)); }
-    const c = at.sub(0.5), r2 = dot(c, c); const ca = r2.mul(this.uShake.mul(0.007).add(0.004)).add(this.uSpeed.mul(r2).mul(0.012)); const S = (u: Arg): Sh => tex.sample(u); let col: Sh; if (this.quality === 'low') col = S(at).rgb; else { const a = S(at.add(c.mul(ca))), m = S(at), z = S(at.sub(c.mul(ca))); col = vec3(a.r, m.g, z.b); }
-    if (this.quality !== 'low') { const jit = fract(sin(dot(screenUV, vec2(12.9898, 78.233))).mul(43758.5)); let sum: Sh = col; for (let i = 0; i < 5; i++) sum = sum.add(S(at.sub(c.mul(this.uSpeed.mul(r2).mul(0.032).mul(jit.add(i))))).rgb); col = mix(col, sum.div(6), clamp(this.uSpeed.mul(3), 0, 1)); }
+    const c = at.sub(0.5), r2 = dot(c, c); const ca = r2.mul(this.uShake.mul(0.007).add(0.004)).add(this.uSpeed.mul(r2).mul(0.012)); const S = (u: Arg): Sh => tex.sample(u); let col: Sh; if (this.plain) col = S(at).rgb; else { const a = S(at.add(c.mul(ca))), m = S(at), z = S(at.sub(c.mul(ca))); col = vec3(a.r, m.g, z.b); }
+    if (!this.plain) { const jit = fract(sin(dot(screenUV, vec2(12.9898, 78.233))).mul(43758.5)); let sum: Sh = col; for (let i = 0; i < 5; i++) sum = sum.add(S(at.sub(c.mul(this.uSpeed.mul(r2).mul(0.032).mul(jit.add(i))))).rgb); col = mix(col, sum.div(6), clamp(this.uSpeed.mul(3), 0, 1)); }
     if (this.tier.bloom) { const bl = bloom(tex, 0.62, 0.62, 0.92); col = col.add((bl as unknown as { getTextureNode(): Sh }).getTextureNode().sample(at).rgb); }
     // streaks at speed, red at the edge when hit, cold shadows and warm lights, grain
     const ang = atan(c.y, c.x), streak = smoothstep(0.62, 0.9, nz(vec2(ang.mul(2.4), U.time.mul(1.7))).x).mul(smoothstep(0.12, 0.42, r2)).mul(this.uSpeed); col = col.add(vec3(0.5, 0.62, 0.8).mul(streak).mul(0.4)); const edge = smoothstep(0.1, 0.62, r2.mul(1.5)); col = col.mul(float(1).sub(edge.mul(0.6))); col = mix(col, vec3(0.9, 0.05, 0.02).mul(0.55), edge.mul(this.uHurt)); const lum = dot(col, vec3(0.3, 0.59, 0.11)); col = mix(col.mul(mix(vec3(0.86, 1.0, 1.16), vec3(1.07, 1.0, 0.93), smoothstep(0, 0.6, lum))), vec3(lum).mul(vec3(0.7, 0.85, 1.1)), this.uCold); col = col.mul(float(1).add(fract(sin(dot(screenUV.add(fract(U.time)), vec2(12.9898, 78.233))).mul(43758.5)).sub(0.5).mul(0.05))).mul(this.uFade);
@@ -54,7 +56,9 @@ export class Stage {
   }
   /** Bends the air around a place in the city. */
   shock(p: { x: number; y: number; z: number }, k: number): void { this.waveAt.push({ p: new THREE.Vector3(p.x, p.y, p.z), t: 0, k }); if (this.waveAt.length > 3) this.waveAt.shift(); }
-  resize(): void { const w = window.innerWidth, h = window.innerHeight; this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.tier.dpr) * this.scale); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.uAspect.value = w / h; }
+  /** The player's own sharpness, a share of the screen's; 0: what the quality allows. */
+  sharp = 0;
+  resize(): void { const w = window.innerWidth, h = window.innerHeight, own = window.devicePixelRatio || 1; this.renderer.setPixelRatio(this.sharp ? own * this.sharp : Math.min(own, this.tier.dpr) * this.scale); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.uAspect.value = w / h; }
   /** Fewer pixels before fewer pictures. */
   relief(k: number): void { const s = Math.min(1, Math.max(0.5, k)); if (Math.abs(s - this.scale) < 0.04) return; this.scale = s; this.resize(); }
   get detail(): number { return this.scale; }

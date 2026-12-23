@@ -47,7 +47,8 @@ export function FourupView({ session, me, playing, offset, act, pending, onLeave
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<FourScene | null>(null);
   const pads = useRef({ top: 150, bottom: 150 });
-  const [live, setLive] = useState(false);
+  /** Which scene is shown: a number, so that a scene made anew (another quality, another board) always gets everything again. */
+  const [live, setLive] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [col, setCol] = useState(Math.floor(v.cols / 2));
   /** My disc falls at once; the referee's answer comes a moment later. */
@@ -129,7 +130,7 @@ export function FourupView({ session, me, playing, offset, act, pending, onLeave
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the match ends
   }, [ended, live]);
 
-  const shape = `${String(options.room)}|${String(options.frame)}|${String(options.discs)}|${String(options.table)}|${v.cols}|${motion}|${options.quality === 'low'}`;
+  const shape = `${String(options.room)}|${String(options.frame)}|${String(options.discs)}|${String(options.table)}|${v.cols}|${motion}`;
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [room, frame, discs, table, cols] = shape.split('|') as [string, string, string, string, string];
     return buildFour(renderer, quality, { room, frame, discs, table, ...GRIDS[Number(cols)]!, motion }, {
@@ -166,7 +167,7 @@ export function FourupView({ session, me, playing, offset, act, pending, onLeave
       stage={(
         <Stage3D
           key={shape} ref={stage} build={build} options={options} label={t('arcade.fourup.boardLabel')}
-          onReady={(s) => { const c = s as FourScene; scene.current = c; c.pad(pads.current.top, pads.current.bottom); setLive(false); requestAnimationFrame(() => setLive(true)); }}
+          onReady={(s) => { const c = s as FourScene; scene.current = c; c.pad(pads.current.top, pads.current.bottom); setLive((n) => n + 1); }}
         />
       )}
       top={(

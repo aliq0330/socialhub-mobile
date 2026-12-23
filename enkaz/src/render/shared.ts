@@ -2,9 +2,10 @@
 import * as THREE from 'three/webgpu';
 import { type Arg, type Sh, Fn, abs, atan, attribute, cameraPosition, clamp, cross, dot, exp, float, fract, length, max, min, mix, normalize, pow, reflect, sin, smoothstep, sqrt, texture, uniform, vec2, vec3, vec4 } from './tsl.ts';
 
-export type Quality = 'low' | 'medium' | 'high';
+export type Quality = 'verylow' | 'low' | 'medium' | 'high';
 export type Tier = { dpr: number; mirror: number; msaa: number; bloom: boolean; dust: number; sparks: number; ash: number; rain: number; people: number };
 export const TIERS: Record<Quality, Tier> = {
+  verylow: { dpr: 0.75, mirror: 0, msaa: 0, bloom: false, dust: 0.25, sparks: 0.3, ash: 500, rain: 600, people: 4 },
   low: { dpr: 1, mirror: 0, msaa: 0, bloom: true, dust: 0.45, sparks: 0.5, ash: 1500, rain: 1500, people: 6 },
   medium: { dpr: 1.5, mirror: 0.32, msaa: 0, bloom: true, dust: 0.75, sparks: 0.8, ash: 5000, rain: 3200, people: 12 },
   high: { dpr: 2, mirror: 0.5, msaa: 4, bloom: true, dust: 1, sparks: 1, ash: 12000, rain: 6000, people: 12 },

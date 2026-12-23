@@ -19,7 +19,8 @@ export interface LightField {
   settled(): boolean;
   /** 0..1: how much of the light is there. */
   done(): number;
-  step(renderer: THREE.WebGLRenderer): void;
+  /** One round of rays, or one of `slices` parts of it: a phone that has a picture to draw as well does a round in several. True when a round is complete. */
+  step(renderer: THREE.WebGLRenderer, slices?: number): boolean;
   dispose(): void;
 }
 
@@ -145,6 +146,8 @@ export function createLightField(renderer: THREE.WebGLRenderer, shared: Record<s
   let round = 0;
   let sample = 0;
   let ready = false;
+  /** First line of the picture that this round still has to do. */
+  let line = 0;
   const free = () => {
     (own.tVox!.value as THREE.Texture | null)?.dispose();
     (own.tCells!.value as THREE.Texture | null)?.dispose();
@@ -187,32 +190,42 @@ export function createLightField(renderer: THREE.WebGLRenderer, shared: Record<s
       ready = true;
     },
     wake(fresh) {
+      line = 0;
       round = fresh ? 0 : Math.min(round, 3);
     },
     settled: () => !ready || round >= o.rounds,
     done: () => Math.min(1, round / Math.max(1, o.rounds * 0.4)),
-    step(r) {
-      if (!ready || round >= o.rounds) return;
-      // later rounds count less, and the first ones are forgotten once light has bounced a few times
-      const from = round < 8 ? 0 : round < 24 ? 5 : 16;
-      own.uMix!.value = Math.min(1, Math.max(1 / (round - from + 1), 1.5 / o.rounds));
-      for (const d of own.uRays!.value as THREE.Vector3[]) {
-        sample = (sample + 1) % 65536;
-        const u = (0.5 + sample * 0.7548776662466927) % 1;
-        const w = ((0.5 + sample * 0.5698402909980532) % 1) * Math.PI * 2;
-        const k = Math.sqrt(u);
-        d.set(k * Math.cos(w), k * Math.sin(w), Math.sqrt(1 - u) + 0.02);
+    step(r, slices = 1) {
+      if (!ready || round >= o.rounds) return false;
+      if (line === 0) {
+        // later rounds count less, and the first ones are forgotten once light has bounced a few times
+        const from = round < 8 ? 0 : round < 24 ? 5 : 16;
+        own.uMix!.value = Math.min(1, Math.max(1 / (round - from + 1), 1.5 / o.rounds));
+        for (const d of own.uRays!.value as THREE.Vector3[]) {
+          sample = (sample + 1) % 65536;
+          const u = (0.5 + sample * 0.7548776662466927) % 1;
+          const w = ((0.5 + sample * 0.5698402909980532) % 1) * Math.PI * 2;
+          const k = Math.sqrt(u);
+          d.set(k * Math.cos(w), k * Math.sin(w), Math.sqrt(1 - u) + 0.02);
+        }
+        own.tGi!.value = a.texture;
       }
-      own.tGi!.value = a.texture;
+      const lines = Math.min(size.y - line, Math.ceil(size.y / slices));
       const auto = r.autoClear;
       const was = r.getRenderTarget();
       r.autoClear = false;
+      b.scissorTest = lines < size.y;
+      b.scissor.set(0, line, ATLAS_WIDTH, lines);
       r.setRenderTarget(b);
       r.render(scene, cam);
       r.setRenderTarget(was);
       r.autoClear = auto;
+      line += lines;
+      if (line < size.y) return false;
+      line = 0;
       [a, b] = [b, a];
       round++;
+      return true;
     },
     dispose() {
       free();

@@ -230,7 +230,7 @@ function Ship({ snapshot: given, session, me, playing, act, onLeave, connection 
   useEffect(() => { scene.current?.cover(covers[0]!, covers[1]!); }, [covers[0], covers[1]]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onReady = useCallback((s: StageScene) => { scene.current = s as StarshipScene; scene.current.cover(cover.current[0]!, cover.current[1]!); stage.current?.wake(); }, []);
-  const shape = [options.camera, options.guide, options.shake, options.light ?? 'white', options.screen ?? 'classic', options.ice ?? 'frost', options.ring ?? 'seat', options.space ?? 'deep', options.pod ?? 'classic', motion, options.quality === 'low', crew !== null].map(String).join('|');
+  const shape = [options.camera, options.guide, options.shake, options.light ?? 'white', options.screen ?? 'classic', options.ice ?? 'frost', options.ring ?? 'seat', options.space ?? 'deep', options.pod ?? 'classic', motion, crew !== null].map(String).join('|');
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [camera, guide, shake, light, screen, ice, ring, space, pod] = shape.split('|');
     return buildStarship(renderer, quality, {

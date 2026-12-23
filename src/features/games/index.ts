@@ -54,4 +54,13 @@ export { useGameCatalog } from './hooks/gameQueries';
 export { VenueGameTables } from './components/VenueGameTables';
 // Okey is its own module; its store is one of the games' stores.
 export { ShopEntry } from './shop/ShopEntry';
+// ... and its 3D table follows the same picture settings and the same rules for old phones (docs/GAME-PERFORMANCE.md).
+export { PictureRow, usePictureOptions } from './kit/PictureSheet';
+export { useOptionsRead } from './kit/useGameOptions';
+export { frameGap, surfaceOf } from './kit/options';
+export { bufferOf, pictureCost, screenQueueOf } from './kit/stage/frameCost';
+export { fitScale, tooEarly } from './kit/stage/pace';
+export { plainScene } from './kit/stage/plain';
+export { planOf, shareOf } from './kit/stage/plan';
+export { createRelief, easedShare } from './kit/stage/relief';
 export type { CatalogEntry, GameCategory, GameManifest } from './engine/types';
