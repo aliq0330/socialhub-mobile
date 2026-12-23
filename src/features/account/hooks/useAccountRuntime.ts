@@ -1,11 +1,23 @@
 import { useEffect, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 
 import { reconcileLanguage, useLanguageStore } from '@/core/i18n';
 import { useCurrentUserStore } from '@/store/currentUserStore';
 import { useSettingsStore } from '@/store/settingsStore';
 
-import { useAuthLifecycle, useAuthState, useIsGuest } from './useAuth';
+import { useAuthLifecycle, useAuthState, useCurrentUserId, useIsGuest } from './useAuth';
 import { useMyProfile, useUpdateUserSettings, useUserSettings } from './useAccountData';
+
+/** What one account loaded (chats, notifications, friends) must not appear under the next one on the same phone. */
+function useForgetPreviousAccount(): void {
+  const userId = useCurrentUserId();
+  const queryClient = useQueryClient();
+  const last = useRef<string | null>(null);
+  useEffect(() => {
+    if (last.current !== null && last.current !== userId) queryClient.clear();
+    last.current = userId;
+  }, [userId, queryClient]);
+}
 
 /** Mirrors the profile into the shell's lightweight "current user" store (used by Home). */
 function useSyncCurrentUser(): void {
@@ -114,6 +126,7 @@ function useSyncLanguage(): void {
 /** Mounted once near the root: starts auth and keeps shell state in sync with the account. */
 export function useAccountRuntime(): void {
   useAuthLifecycle();
+  useForgetPreviousAccount();
   useSyncCurrentUser();
   useSyncTheme();
   useSyncLanguage();

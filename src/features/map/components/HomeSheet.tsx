@@ -47,7 +47,7 @@ export function HomeSheet({ home, where, homesOn, onClose }: { home: Neighbour |
   if (!h) return null;
   if (!owner) {
     return (
-      <Sheet visible={home !== null} title={t('map.home.hidden')} onClose={onClose} dim={false}>
+      <Sheet scroll visible={home !== null} title={t('map.home.hidden')} onClose={onClose} dim={false}>
         <Text tone="secondary">{t('map.home.hiddenNote')}</Text>
         <Text variant="caption" tone="secondary">
           {last.current.where}
@@ -56,7 +56,7 @@ export function HomeSheet({ home, where, homesOn, onClose }: { home: Neighbour |
     );
   }
   return (
-    <Sheet visible={home !== null} title={h.home ?? owner.name} onClose={onClose} dim={false}>
+    <Sheet scroll visible={home !== null} title={h.home ?? owner.name} onClose={onClose} dim={false}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Avatar name={owner.name} uri={owner.avatarUrl} size={52} />
         <View style={{ flex: 1, gap: 2 }}>

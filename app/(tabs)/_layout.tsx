@@ -4,15 +4,22 @@ import { Tabs } from 'expo-router/js-tabs';
 import { disableNativeUi, NativeTabsScope, NativeUiBoundary, AppTabBar, TAB_ITEMS, useNativeUiResolved } from '@/core/navigation';
 import { useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
-import { useAvatarOnboardingRedirect } from '@/features';
+import { useAvatarOnboardingRedirect, useInboxCounts } from '@/features';
+
+/** Conversations with something new, on the Messages tab. */
+function useTabBadges() {
+  const counts = useInboxCounts().data;
+  return { messages: counts?.conversations ?? 0 };
+}
 
 /** The regular tabs: our own floating glass bar (web, Android, and iOS when the native look is off or failed). */
 function JsTabs() {
   const t = useT();
   const { colors } = useTheme();
+  const badges = useTabBadges();
   return (
     <Tabs
-      tabBar={(props) => <AppTabBar {...props} />}
+      tabBar={(props) => <AppTabBar {...props} badges={badges} />}
       // A short cross-fade between tabs (the content used to swap instantly). The scene colour is set so that, while two
       // screens are half transparent, no light default of the navigation theme shows through the glass bar.
       screenOptions={{ headerShown: false, animation: 'fade', sceneStyle: { backgroundColor: colors.background } }}
@@ -28,6 +35,7 @@ function JsTabs() {
 function SystemTabs() {
   const t = useT();
   const { colors } = useTheme();
+  const badges: Partial<Record<string, number>> = useTabBadges();
   return (
     <NativeTabsScope.Provider value>
     <NativeTabs tintColor={colors.primary}>
@@ -35,6 +43,7 @@ function SystemTabs() {
         <NativeTabs.Trigger key={tab.name} name={tab.name} disableAutomaticContentInsets>
           <NativeTabs.Trigger.Icon sf={tab.sf} />
           <NativeTabs.Trigger.Label>{tab.title(t)}</NativeTabs.Trigger.Label>
+          {badges[tab.name] ? <NativeTabs.Trigger.Badge>{String(badges[tab.name])}</NativeTabs.Trigger.Badge> : null}
         </NativeTabs.Trigger>
       ))}
     </NativeTabs>

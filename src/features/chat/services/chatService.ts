@@ -7,6 +7,7 @@ import type { InvitePreview,
   ConversationFilter,
   GroupInvite,
   GroupRole,
+  InboxCounts,
   MessagePage,
   OutgoingMessage,
   PickedFile,
@@ -83,7 +84,11 @@ export interface ChatService {
   /** The name and members behind a link that would still work; nothing is used up. */
   previewInvite(token: string): Promise<ServiceResult<InvitePreview>>;
 
-  listNotifications(unreadOnly?: boolean): Promise<ServiceResult<ChatNotification[]>>;
+  /** One page of the bell list, newest first, without direct and group messages. `before` is the `createdAt` of the last row shown. */
+  listNotifications(before?: string | null): Promise<ServiceResult<ChatNotification[]>>;
+  inboxCounts(): Promise<ServiceResult<InboxCounts>>;
+  /** Takes notifications out of my list; null takes out every one I have read. */
+  hideNotifications(ids: string[] | null): Promise<ServiceResult<true>>;
   markNotificationsRead(ids?: string[] | null): Promise<ServiceResult<true>>;
   registerPushToken(token: string, platform: 'ios' | 'android'): Promise<ServiceResult<true>>;
 }
@@ -126,12 +131,20 @@ export interface ConversationSubscription {
   close(): void;
 }
 
+export interface InboxHandlers {
+  /** Something changed in one of my conversations: a new message, or I read it on another device. `seq` is the message it is about. */
+  onChange(conversationId: string | null, seq: number): void;
+  /** A notification for the bell was written. Only its id and kind are announced; the app asks for the rest. */
+  onNotification?(event: { id: string; type: string }): void;
+  onStatus?(status: RealtimeStatus): void;
+}
+
 export interface RealtimeService {
   readonly source: Source;
   /** Private Broadcast topic `chat:<id>`; the server only lets members join. */
   subscribeConversation(conversationId: string, selfId: string, handlers: ConversationRealtimeHandlers): ConversationSubscription;
-  /** Private topic `inbox:<user id>` (written by the database only): list/badge changes. */
-  subscribeInbox(userId: string, handlers: { onChange(conversationId: string | null): void; onStatus?(status: RealtimeStatus): void }): () => void;
+  /** Private topic `inbox:<user id>` (written by the database only): list/badge changes and new notifications. */
+  subscribeInbox(userId: string, handlers: InboxHandlers): () => void;
 }
 
 export interface ChatServices {

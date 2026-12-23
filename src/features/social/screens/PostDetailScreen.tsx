@@ -1,13 +1,12 @@
 import { router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROUTES } from '@/core/config';
 import { newId } from '@/shared/utils/id';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
-import { ActionMenu, Button, EmptyState, ErrorState, GlassBackdrop, LoadingState, Notice, Text, type TextFieldHandle } from '@/shared/components';
+import { ActionMenu, Button, EmptyState, ErrorState, GlassBackdrop, LoadingState, Notice, Text, useStackHeaderHeight, type TextFieldHandle } from '@/shared/components';
 
 import { CommentComposer, type CommentContext } from '../components/CommentComposer';
 import { CommentThread } from '../components/CommentThread';
@@ -26,7 +25,7 @@ const createStyles = (t: Theme) => ({
 export function PostDetailScreen({ postId }: { postId: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
-  const insets = useSafeAreaInsets();
+  const headerHeight = useStackHeaderHeight();
   const post = usePost(postId);
   const [sort, setSort] = useState<CommentSort>('popular');
   const comments = useComments(postId, sort);
@@ -99,7 +98,7 @@ export function PostDetailScreen({ postId }: { postId: string }) {
   );
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top + 44 : 0}>
+    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}>
       <GlassBackdrop />
       <FlatList
         data={comments.data?.comments ?? []}

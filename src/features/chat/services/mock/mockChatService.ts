@@ -182,6 +182,8 @@ export class MockChatService implements ChatService {
   async joinByInvite() { return this.unavailable<string>(); }
   async previewInvite() { return this.unavailable<InvitePreview>(); }
   async listNotifications() { return ok([]); }
+  async inboxCounts() { return ok({ conversations: this.conversations.filter((c) => c.unreadCount > 0 && !c.isMuted && !c.archivedAt).length, notifications: 0, friendRequests: 0 }); }
+  async hideNotifications() { return ok(true as const); }
   async markNotificationsRead() { return ok(true as const); }
   async registerPushToken() { return this.unavailable<true>(); }
 }

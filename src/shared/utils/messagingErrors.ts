@@ -67,6 +67,8 @@ export function mapChatError(error: unknown): ServiceError {
   const e: ErrorLike = error && typeof error === 'object' ? (error as ErrorLike) : {};
   const code = (e.message ?? '').trim();
   if (code in CODE_KEYS) return chatError(code);
+  // The function is not there yet (its migration is not applied): callers with an older way to answer look for this code.
+  if (e.code === 'PGRST202' || e.code === '42883') return { code: 'missing', message: translate('messages.errors.unknown') };
   if (e.code === '42501' || e.status === 401 || e.status === 403) return chatError('forbidden');
   // The migrations' length/check constraints show up as 23514; treat them as bad input.
   if (e.code === '23514') return chatError('invalid_input');

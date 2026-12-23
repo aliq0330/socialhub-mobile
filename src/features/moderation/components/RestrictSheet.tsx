@@ -59,7 +59,7 @@ export function RestrictSheet({ visible, onClose, role, userId, targetRole, repo
   const allowed = canRestrict(role, targetRole, kind, minutes);
   const len = reason.trim().length;
   return (
-    <Sheet visible={visible} title={t('moderation.restrict.title')} onClose={onClose}>
+    <Sheet scroll visible={visible} title={t('moderation.restrict.title')} onClose={onClose}>
       <View style={{ gap: 14 }}>
         <Text variant="overline">{t('moderation.restrict.kind')}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

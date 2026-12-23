@@ -139,7 +139,7 @@ export function EditProfileScreen() {
       />
       <TextField label={t('profile.editProfileScreen.city')} icon="pin" value={city} onChangeText={setCity} autoComplete="address-line2" maxLength={CITY_MAX} />
 
-      <Sheet visible={photo} title={t('profile.editProfileScreen.photo')} onClose={() => setPhoto(false)}>
+      <Sheet scroll visible={photo} title={t('profile.editProfileScreen.photo')} onClose={() => setPhoto(false)}>
         <PhotoEditor kind="avatar" profile={profile} onPreview={setPreview} />
       </Sheet>
     </Screen>

@@ -109,6 +109,11 @@ export default {
     featuresHint: 'Modülleri aç veya kapat',
   },
   settingsSections: {
+    groups: 'Grup mesajları',
+    communities: 'Topluluk haberleri',
+    gameInvites: 'Oyun davetleri',
+    posts: 'Beğeni ve yorumlar',
+    rewards: 'Hediye ve seviyeler',
     alertsDevice: 'Cihazınıza gelen uyarılar.',
     friendRequests: 'Arkadaşlık istekleri',
     mentions: 'Bahsetmeler',

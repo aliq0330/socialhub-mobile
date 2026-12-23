@@ -1,24 +1,36 @@
 import { useState } from 'react';
-import { Platform, Pressable, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { formatNumber, useT } from '@/core/i18n';
-import { Chip, IconButton, Icon, Text, withFont } from '@/shared/components';
+import { Avatar, Chip, IconButton, Icon, Text, withFont } from '@/shared/components';
+import { useKeyboardOpen } from '@/shared/hooks';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
+import { completeMention, suggestMentions } from '../domain/mentions';
 import { useMediaPicker, type PickResult } from '../hooks/useMediaPicker';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
-import type { ChatMessage, PickedFile } from '../types';
+import type { ChatMessage, ConversationMember, PickedFile } from '../types';
+
+/** What was typed but not sent, per conversation, for as long as the app runs. */
+const drafts = new Map<string, string>();
 
 const createStyles = (t: Theme) => ({
-  wrap: { borderTopWidth: 1, borderTopColor: t.colors.border, backgroundColor: t.colors.background, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, gap: t.spacing.xs },
+  wrap: { borderTopWidth: 1, borderTopColor: t.colors.border, backgroundColor: t.colors.background, paddingHorizontal: 16, paddingTop: 10, gap: t.spacing.xs },
   context: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.sm, paddingVertical: t.spacing.xs, borderLeftWidth: 3, borderLeftColor: t.colors.primary, backgroundColor: t.colors.surfaceSecondary, borderRadius: t.radius.sm },
-  row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8 },
+  row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 8 },
+  people: { gap: 8, paddingHorizontal: 16, paddingBottom: 4 },
+  person: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, height: 44, paddingLeft: 6, paddingRight: 14, borderRadius: t.radius.pill, backgroundColor: t.colors.surfaceSecondary },
   field: { flex: 1, borderRadius: 22, borderWidth: 1, borderColor: t.colors.border, backgroundColor: t.colors.surface },
   input: withFont({ minHeight: 42, maxHeight: 120, paddingHorizontal: 16, paddingTop: 11, paddingBottom: 11, color: t.colors.text, fontSize: 13, outlineWidth: 0, outlineStyle: 'solid' as const }),
   menu: { flexDirection: 'row' as const, gap: t.spacing.sm, paddingBottom: t.spacing.xs },
 });
 
 interface Props {
+  /** Keeps what was typed when the person leaves and comes back. */
+  conversationId: string;
+  /** Who can be named with @ (a group or a channel; nobody in a direct chat). */
+  people?: readonly ConversationMember[];
   disabled?: boolean;
   disabledReason?: string;
   replyTo: ChatMessage | null;
@@ -35,26 +47,29 @@ interface Props {
 }
 
 /** Text input with reply/edit context, attachment menu (library, camera, file) and voice recording. */
-export function Composer({ disabled, disabledReason, replyTo, editing, onCancelContext, onSendText, onSendFile, onSubmitEdit, onTyping, onProblem, attachmentsEnabled, placeholder }: Props) {
+export function Composer({ conversationId, people = [], disabled, disabledReason, replyTo, editing, onCancelContext, onSendText, onSendFile, onSubmitEdit, onTyping, onProblem, attachmentsEnabled, placeholder }: Props) {
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const t = useT();
   const picker = useMediaPicker();
   const voice = useVoiceRecorder();
-  const [text, setText] = useState('');
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardOpen();
+  const [text, setText] = useState(() => drafts.get(conversationId) ?? '');
   const [menu, setMenu] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // Editing fills the box with the old text once.
+  // Editing fills the box with the old text once; afterwards the unsent text is back.
   const [editingId, setEditingId] = useState<string | null>(null);
   if ((editing?.id ?? null) !== editingId) {
     setEditingId(editing?.id ?? null);
-    setText(editing?.content ?? '');
+    setText(editing ? (editing.content ?? '') : (drafts.get(conversationId) ?? ''));
   }
+  const bottom = { paddingBottom: keyboard ? 12 : Math.max(insets.bottom, 12) };
 
   if (disabled) {
     return (
-      <View style={styles.wrap}>
+      <View style={[styles.wrap, bottom]}>
         <Text variant="caption" tone="muted" style={{ textAlign: 'center', paddingVertical: 12 }}>{disabledReason ?? t('messages.room.cannotPost')}</Text>
       </View>
     );
@@ -62,13 +77,17 @@ export function Composer({ disabled, disabledReason, replyTo, editing, onCancelC
 
   const change = (value: string) => {
     setText(value);
+    if (!editing) drafts.set(conversationId, value);
     onTyping(value.trim().length > 0);
   };
   const submit = () => {
     const value = text.trim();
     if (!value) return;
     if (editing) onSubmitEdit(value);
-    else onSendText(value);
+    else {
+      onSendText(value);
+      drafts.delete(conversationId);
+    }
     setText('');
     onTyping(false);
   };
@@ -93,7 +112,7 @@ export function Composer({ disabled, disabledReason, replyTo, editing, onCancelC
     const seconds = Math.floor(voice.durationMs / 1000);
     const clock = `${formatNumber(Math.floor(seconds / 60))}:${String(seconds % 60).padStart(2, '0')}`;
     return (
-      <View style={[styles.wrap, styles.row, { alignItems: 'center' }]}>
+      <View style={[styles.wrap, bottom, styles.row, { alignItems: 'center' }]}>
         <IconButton shape="round" icon="trash-outline" color={colors.danger} label={t('messages.attach.cancelRecording')} onPress={() => void stopAndSend(false)} />
         <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Icon name="radio-button-on" size={14} tone="danger" />
@@ -105,8 +124,19 @@ export function Composer({ disabled, disabledReason, replyTo, editing, onCancelC
   }
 
   const hasText = text.trim().length > 0;
+  const suggested = people.length > 0 ? suggestMentions(text, people) : [];
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, bottom]}>
+      {suggested.length > 0 ? (
+        <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={styles.people}>
+          {suggested.map((p) => (
+            <Pressable key={p.userId} accessibilityRole="button" accessibilityLabel={t('messages.room.mention', { name: p.displayName ?? p.username })} onPress={() => change(completeMention(text, p.username))} style={styles.person}>
+              <Avatar name={p.displayName ?? p.username} userId={p.userId} uri={p.avatarUrl} size={32} />
+              <Text variant="captionStrong" numberOfLines={1} style={{ maxWidth: 160 }}>{p.displayName ?? p.username}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
       {replyTo || editing ? (
         <View style={styles.context}>
           <View style={{ flex: 1 }}>
@@ -115,7 +145,7 @@ export function Composer({ disabled, disabledReason, replyTo, editing, onCancelC
             </Text>
             <Text variant="caption" tone="secondary" numberOfLines={1}>{(editing ?? replyTo)?.content ?? ''}</Text>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('common.shared.cancel')} onPress={() => { onCancelContext(); if (editing) setText(''); }} hitSlop={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.shared.cancel')} onPress={onCancelContext} hitSlop={10}>
             <Icon name="close" size={18} tone="secondary" />
           </Pressable>
         </View>
@@ -145,7 +175,7 @@ export function Composer({ disabled, disabledReason, replyTo, editing, onCancelC
             accessibilityLabel={placeholder ?? t('messages.room.placeholder')}
           />
         </View>
-        <IconButton variant="solid" shape="round" icon={editing ? 'check' : 'send'} label={t('messages.room.send')} onPress={submit} />
+        <IconButton variant="solid" shape="round" icon={editing ? 'check' : 'send'} label={t('messages.room.send')} disabled={!hasText} onPress={submit} />
       </View>
     </View>
   );

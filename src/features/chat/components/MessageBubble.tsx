@@ -1,6 +1,8 @@
 import { memo, useState } from 'react';
+import { router } from 'expo-router';
 import { Image, Linking, Pressable, View } from 'react-native';
 
+import { ROUTES } from '@/core/config';
 import { formatTime, useT, useTDynamic } from '@/core/i18n';
 import { Avatar, Icon, Text } from '@/shared/components';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
@@ -49,7 +51,22 @@ interface Props {
   onDiscard(message: ChatMessage): void;
 }
 
-function Attachments({ items, mine, wide = false }: { items: Attachment[]; mine: boolean; wide?: boolean }) {
+/** The text of a message: mentions in bold, web addresses underlined and open on a tap. */
+function Body({ text, tone, style }: { text: string; tone?: 'onPrimary' | 'primary'; style: { fontSize?: number; lineHeight: number } }) {
+  return (
+    <Text variant="body" tone={tone} style={style}>
+      {splitMentions(text).map((part, i) =>
+        part.url ? (
+          <Text key={i} variant="body" tone={tone} accessibilityRole="link" onPress={() => void Linking.openURL(part.url!)} style={{ ...style, textDecorationLine: 'underline' }}>{part.text}</Text>
+        ) : (
+          <Text key={i} variant={part.mention ? 'bodyStrong' : 'body'} tone={tone} style={style}>{part.text}</Text>
+        ),
+      )}
+    </Text>
+  );
+}
+
+function Attachments({ items, mine, wide = false, onLongPress }: { items: Attachment[]; mine: boolean; wide?: boolean; onLongPress?: () => void }) {
   const t = useT();
   const { colors } = useTheme();
   const urls = useAttachmentUrls(items);
@@ -60,7 +77,9 @@ function Attachments({ items, mine, wide = false }: { items: Attachment[]; mine:
         const url = a.bucket === '' ? a.path : urls[attachmentKey(a)];
         if (a.mime.startsWith('image/')) {
           return url ? (
-            <Image key={a.id} source={{ uri: url }} accessibilityLabel={a.name} style={wide ? { width: '100%', height: 170, borderRadius: 20, backgroundColor: colors.border } : { width: 220, aspectRatio: a.width && a.height ? Math.min(Math.max(a.width / a.height, 0.6), 1.8) : 1, borderRadius: 12, backgroundColor: colors.border }} resizeMode="cover" />
+            <Pressable key={a.id} accessibilityRole="imagebutton" accessibilityLabel={t('messages.room.openPhoto')} disabled={a.bucket === ''} onPress={() => router.push(ROUTES.chatPhoto(a.bucket, a.path))} onLongPress={onLongPress} delayLongPress={250}>
+              <Image source={{ uri: url }} accessibilityLabel={a.name} style={wide ? { width: '100%', height: 170, borderRadius: 20, backgroundColor: colors.border } : { width: 220, aspectRatio: a.width && a.height ? Math.min(Math.max(a.width / a.height, 0.6), 1.8) : 1, borderRadius: 12, backgroundColor: colors.border }} resizeMode="cover" />
+            </Pressable>
           ) : (
             <View key={a.id} style={{ width: 220, height: 140, borderRadius: 12, backgroundColor: colors.border, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="image-outline" tone="muted" />
@@ -114,6 +133,13 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
     mine && (showTime || tapped) ? statusText : null,
   ].filter(Boolean).join(' · ');
   const senderName = message.sender?.displayName ?? message.sender?.username ?? t('messages.room.senderUnknown');
+  // The face leads to the person's profile (somebody whose account is gone has none).
+  const username = message.sender?.username;
+  const face = (size: number) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={senderName} disabled={!username} hitSlop={6} onPress={() => router.push(ROUTES.user(username!))}>
+      <Avatar name={senderName} uri={message.sender?.avatarUrl} userId={message.sender?.id} size={size} />
+    </Pressable>
+  );
   const failed = status === 'failed' ? (
     <View style={{ flexDirection: 'row', gap: 12, justifyContent: 'flex-end', alignItems: 'center' }}>
       <Text variant="caption" tone="danger" style={{ flexShrink: 1 }}>{error ?? t('messages.room.statusFailed')}</Text>
@@ -141,11 +167,11 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
       <View style={{ paddingHorizontal: 16, marginVertical: 6, gap: 4 }}>
         {pictureOnly ? (
           <Pressable accessibilityLabel={t('messages.room.messageActions')} onLongPress={open} delayLongPress={250}>
-            <Attachments items={message.attachments} mine={false} wide />
+            <Attachments items={message.attachments} mine={false} wide onLongPress={open} />
           </Pressable>
         ) : (
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Avatar name={senderName} uri={message.sender?.avatarUrl} userId={message.sender?.id} size={36} />
+            {face(36)}
             <Pressable
               accessibilityLabel={t('messages.room.messageActions')}
               onLongPress={open}
@@ -166,13 +192,9 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
                 <Text variant="body" tone="muted" style={{ fontSize: 13, fontStyle: 'italic' }}>{t('messages.list.messageDeleted')}</Text>
               ) : (
                 <>
-                  {message.attachments.length ? <Attachments items={message.attachments} mine={false} /> : null}
+                  {message.attachments.length ? <Attachments items={message.attachments} mine={false} onLongPress={open} /> : null}
                   {message.content ? (
-                    <Text variant="body" style={{ fontSize: 13, lineHeight: 19 }}>
-                      {splitMentions(message.content).map((part, i) => (
-                        <Text key={i} variant={part.mention ? 'bodyStrong' : 'body'} style={{ fontSize: 13, lineHeight: 19 }}>{part.text}</Text>
-                      ))}
-                    </Text>
+                    <Body text={message.content} style={{ fontSize: 13, lineHeight: 19 }} />
                   ) : null}
                 </>
               )}
@@ -187,7 +209,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
   return (
     <View style={[styles.row, mine && styles.rowMine]}>
       {!mine && isGroup ? (
-        <View style={{ width: 32 }}>{showSender ? <Avatar name={senderName} uri={message.sender?.avatarUrl} size={32} /> : null}</View>
+        <View style={{ width: 32 }}>{showSender ? face(32) : null}</View>
       ) : null}
       <View style={styles.column}>
         {!mine && isGroup && showSender ? <Text variant="captionStrong" tone="secondary">{senderName}</Text> : null}
@@ -208,7 +230,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
             <Text variant="body" tone={mine ? 'onPrimary' : 'muted'} style={{ fontStyle: 'italic' }}>{t('messages.list.messageDeleted')}</Text>
           ) : (
             <>
-              {message.attachments.length ? <Attachments items={message.attachments} mine={mine} /> : null}
+              {message.attachments.length ? <Attachments items={message.attachments} mine={mine} onLongPress={open} /> : null}
               {invite && Card ? (
                 <Card.component messageId={message.id} roomId={invite.roomId} gameId={invite.gameId} mine={mine} />
               ) : room && RoomCard ? (
@@ -217,11 +239,7 @@ function MessageBubbleBase({ message, mine, showSender, isGroup, status, showTim
                 <Text variant="captionStrong" tone={textTone}>{t('messages.list.gameInvite')}</Text>
               ) : null}
               {card ? null : message.content ? (
-                <Text variant="body" tone={textTone} style={{ lineHeight: 20 }}>
-                  {splitMentions(message.content).map((part, i) => (
-                    <Text key={i} variant={part.mention ? 'bodyStrong' : 'body'} tone={textTone}>{part.text}</Text>
-                  ))}
-                </Text>
+                <Body text={message.content} tone={textTone} style={{ lineHeight: 20 }} />
               ) : null}
             </>
           )}

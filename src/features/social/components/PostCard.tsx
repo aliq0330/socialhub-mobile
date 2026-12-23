@@ -24,11 +24,11 @@ import { MediaGrid } from './MediaGrid';
 import { RichText } from './RichText';
 
 const createStyles = (t: Theme) => ({
-  header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 72, paddingVertical: 8 },
+  header: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12, minHeight: 44 },
   headerText: { flex: 1, minWidth: 0 },
   name: { fontSize: 14, fontWeight: '600' as const },
   sub: { marginTop: 2 },
-  content: { gap: 10, marginTop: 4 },
+  content: { gap: 10, marginTop: 12 },
   actions: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 8, marginTop: 10 },
   action: {
     flexDirection: 'row' as const,
@@ -183,7 +183,7 @@ export function PostCard({ post, detail = false, variant = 'card', place: contex
         {feed ? null : <IconButton icon="more" label={t('posts.card.more')} onPress={() => setMenu(true)} />}
       </Pressable>
 
-      <Pressable onPress={onTap} onLongPress={() => setMenu(true)} accessibilityHint={t('posts.card.doubleTapHint')} style={[styles.content, detail && { gap: 12, marginTop: 12 }]}>
+      <Pressable onPress={onTap} onLongPress={() => setMenu(true)} accessibilityHint={t('posts.card.doubleTapHint')} style={[styles.content, detail && { gap: 12 }]}>
         {post.body && !mediaFirst ? <RichText text={post.body} numberOfLines={detail ? undefined : 12} style={detail ? { fontSize: 15, lineHeight: 22 } : undefined} /> : null}
         {post.media.length > 0 ? <MediaGrid media={post.media} full={detail} postId={post.id} height={detail ? 230 : mediaFirst ? 200 : feed ? 190 : undefined} /> : null}
         {post.body && mediaFirst ? <RichText text={post.body} numberOfLines={12} /> : null}

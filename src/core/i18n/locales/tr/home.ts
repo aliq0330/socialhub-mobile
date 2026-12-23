@@ -30,6 +30,7 @@ export default {
     twoFriends: '{{first}} ve {{second}} {{spot}}',
     manyFriends: '{{name}} ve {{count}} arkadaşın {{spot}}',
     inside: '{{count}} kişi içeride',
+    empty: 'Şu an kimse yok, ilk siz girin',
     next: 'Sonraki mekân',
     inviteFriends: 'Arkadaş çağır',
     roomName: '{{name}} · {{venue}}',

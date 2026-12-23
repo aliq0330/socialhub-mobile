@@ -8,7 +8,7 @@ import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
 import { useVenueTypes } from '@/features/venues';
-import { Button, EmptyState, ErrorState, FaceStack, IconBox, IconButton, ListGroup, ListRow, LoadingState, Notice, SectionHeader, StatCell, Text } from '@/shared/components';
+import { Button, EmptyState, ErrorState, FaceStack, IconBox, IconButton, ListGroup, ListRow, LoadingState, NavBar, Notice, Screen, SectionHeader, StatCell, Text } from '@/shared/components';
 
 import { roomTone } from '../engine/discoverOrder';
 import type { RoomSummary } from '../engine/ports';
@@ -44,7 +44,7 @@ export function WorldVenueScreen({ venueId }: { venueId: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!def || !layout) return <ErrorState message={t('multiplayer.worldVenueScreen.placeDoesExist')} />;
+  if (!def || !layout) return <Screen safeTop><NavBar /><ErrorState message={t('multiplayer.worldVenueScreen.placeDoesExist')} /></Screen>;
 
   const quickJoin = async () => {
     setBusy(true);

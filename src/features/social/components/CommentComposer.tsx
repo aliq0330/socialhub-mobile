@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Icon, IconButton, Notice, Text, withFont, type TextFieldHandle } from '@/shared/components';
+import { useKeyboardOpen } from '@/shared/hooks';
 
 import { MAX_COMMENT_CHARS, validateComment } from '../domain/validation';
 import { usePostMediaPicker } from '../hooks/usePostMediaPicker';
@@ -36,6 +37,7 @@ export const CommentComposer = forwardRef<TextFieldHandle, CommentComposerProps>
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardOpen();
   const picker = usePostMediaPicker();
   const [text, setText] = useState('');
   const [photo, setPhoto] = useState<PickedMedia | null>(null);
@@ -70,7 +72,7 @@ export const CommentComposer = forwardRef<TextFieldHandle, CommentComposerProps>
   };
 
   return (
-    <View style={[styles.wrap, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+    <View style={[styles.wrap, { paddingBottom: keyboard ? 10 : Math.max(insets.bottom, 10) }]}>
       {context ? (
         <View style={styles.context}>
           <Text variant="caption" tone="secondary" numberOfLines={1} style={{ flex: 1 }}>

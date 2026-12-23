@@ -1,11 +1,14 @@
+import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { RefreshControl, ScrollView, View, type ScrollViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useT } from '@/core/i18n';
 import { useTabBarSpace } from '@/core/navigation/useTabBarSpace';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 
 import { GlassBackdrop } from './GlassBackdrop';
+import { IconButton } from './IconButton';
 import { Text } from './Text';
 
 interface ScreenProps {
@@ -15,6 +18,8 @@ interface ScreenProps {
   subtitle?: string;
   /** Right-aligned element next to the title (e.g. an icon button). */
   headerRight?: ReactNode;
+  /** Round back button in front of the large title: a pushed screen that draws its own title. Leads home when nothing is behind it. */
+  back?: boolean;
   /** Wrap content in a ScrollView (default). Set false for screens with their own list. */
   scroll?: boolean;
   /**
@@ -52,6 +57,7 @@ export function Screen({
   title,
   subtitle,
   headerRight,
+  back,
   scroll = true,
   safeTop = false,
   refreshing,
@@ -60,6 +66,7 @@ export function Screen({
   gap,
   footer,
 }: ScreenProps) {
+  const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -70,11 +77,12 @@ export function Screen({
   const gapStyle = gap === undefined ? null : { gap };
 
   const header =
-    title || headerRight ? (
+    title || headerRight || back ? (
       <View style={[styles.header, safeTop && { paddingTop: 0 }]}>
+        {back ? <IconButton icon="chevron-left" label={t('common.shared.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} /> : null}
         <View style={styles.headerTitles}>
           {title ? (
-            <Text variant="display" accessibilityRole="header">
+            <Text variant="display" numberOfLines={back ? 1 : undefined} adjustsFontSizeToFit={back} minimumFontScale={0.7} accessibilityRole="header">
               {title}
             </Text>
           ) : null}
@@ -105,6 +113,8 @@ export function Screen({
       contentInsetAdjustmentBehavior="never"
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
+      // iOS: a field low on the page moves above the keyboard instead of staying under it (Android resizes the window itself)
+      automaticallyAdjustKeyboardInsets
       refreshControl={
         onRefresh ? (
           <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.primary} />

@@ -1,12 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Platform, View } from 'react-native';
 
 import { formatDate, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
-import { Button, EmptyState, ErrorState, GlassBackdrop, LoadingState, Notice, Text } from '@/shared/components';
+import { Button, EmptyState, ErrorState, GlassBackdrop, IconButton, LoadingState, Notice, Text, useStackHeaderHeight } from '@/shared/components';
 
 import { can, type PermissionScope, type Role } from '../domain/permissions';
+import { resolveMentions } from '../domain/mentions';
 import { startsGroup, startsNewDay } from '../domain/messageList';
 import { useChatRoom } from '../hooks/useChatRoom';
 import { chatServices, isDemoChat } from '../services';
@@ -21,6 +22,7 @@ const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   pinned: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: t.spacing.sm, paddingHorizontal: t.spacing.lg, paddingVertical: t.spacing.sm, backgroundColor: t.colors.surface, borderBottomWidth: 1, borderBottomColor: t.colors.border },
   day: { alignItems: 'center' as const, paddingVertical: 8 },
+  jump: { position: 'absolute' as const, right: 16, bottom: 12, borderRadius: 22, ...t.shadow.floating },
   older: { alignItems: 'center' as const, paddingVertical: t.spacing.md },
 });
 
@@ -55,6 +57,9 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   const [selected, setSelected] = useState<ChatMessage | null>(null);
   const [reporting, setReporting] = useState<ChatMessage | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const headerHeight = useStackHeaderHeight();
+  const list = useRef<FlatList<ChatMessage>>(null);
+  const [away, setAway] = useState(false);
 
   const names = useMemo(() => new Map(members.map((m) => [m.userId, m.displayName ?? m.username])), [members]);
   const nameOf = useCallback((id: string | null) => (id ? (names.get(id) ?? t('messages.room.senderUnknown')) : t('messages.room.senderUnknown')), [names, t]);
@@ -66,6 +71,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
   const pinned = useMemo(() => room.messages.filter((m) => m.pinnedAt && !m.deletedAt).slice(-1)[0] ?? null, [room.messages]);
   // Only my latest message says when it left and whether it was seen (a tap shows the time of any other).
   const lastMineId = useMemo(() => data.find((m) => m.sender?.id === room.userId)?.id ?? null, [data, room.userId]);
+  const others = useMemo(() => (isGroup ? members.filter((m) => m.userId !== room.userId) : []), [isGroup, members, room.userId]);
   const typerNames = room.typers.map((id) => nameOf(id));
 
   const dayLabel = (at: string) => {
@@ -101,11 +107,16 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
     return undefined;
   };
 
-  if (room.load === 'loading') return <LoadingState layout="list" count={5} />;
-  if (room.load === 'error') return <ErrorState message={room.loadError ?? t('messages.room.loadFailed')} onRetry={() => void room.reload()} />;
+  if (room.load !== 'ready') {
+    return (
+      <View style={[styles.root, { padding: 16 }]}>
+        {room.load === 'loading' ? <LoadingState layout="list" count={5} /> : <ErrorState message={room.loadError ?? t('messages.room.loadFailed')} onRetry={() => void room.reload()} />}
+      </View>
+    );
+  }
 
   return (
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}>
+    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={Platform.OS === 'ios' ? headerHeight : 0}>
       <GlassBackdrop />
       <ConnectionBanner status={room.connection} demo={isDemoChat} />
       {pinned && channel ? (
@@ -119,11 +130,15 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         </View>
       ) : null}
       {notice ? <View style={{ padding: 12 }}><Notice tone="info" message={notice} /></View> : null}
+      <View style={{ flex: 1 }}>
       <FlatList
+        ref={list}
         style={{ flex: 1 }}
         inverted
+        scrollEventThrottle={100}
+        onScroll={(e) => setAway(e.nativeEvent.contentOffset.y > 500)}
         data={data}
-        contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end' }}
+        contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingVertical: 8 }}
         keyExtractor={(m) => m.clientId || m.id}
         keyboardShouldPersistTaps="handled"
         onEndReachedThreshold={0.4}
@@ -136,10 +151,10 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         }
         renderItem={({ item, index }) => {
           const chronological = data.length - 1 - index;
-          const list = room.messages;
+          const messages = room.messages;
           return (
             <View>
-              {startsNewDay(list, chronological) && (!channel || new Date(item.createdAt).toDateString() !== new Date().toDateString()) ? (
+              {startsNewDay(messages, chronological) && (!channel || new Date(item.createdAt).toDateString() !== new Date().toDateString()) ? (
                 <View style={styles.day}>
                   <Text variant="caption" tone="secondary" style={{ fontSize: 11 }}>{dayLabel(item.createdAt)}</Text>
                 </View>
@@ -147,7 +162,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
               <MessageBubble
                 message={item}
                 mine={item.sender?.id === room.userId}
-                showSender={startsGroup(list, chronological)}
+                showSender={startsGroup(messages, chronological)}
                 isGroup={isGroup}
                 status={room.statusOf(item)}
                 showTime={item.id === lastMineId}
@@ -163,8 +178,16 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
           );
         }}
       />
+      {away ? (
+        <View style={styles.jump}>
+          <IconButton icon="chevron-down" label={t('messages.room.toLatest')} onPress={() => list.current?.scrollToOffset({ offset: 0, animated: true })} />
+        </View>
+      ) : null}
+      </View>
       <TypingLine names={typerNames} />
       <Composer
+        conversationId={conversationId}
+        people={others}
         placeholder={placeholder}
         disabled={readOnlyReason !== null}
         disabledReason={readOnlyReason ?? undefined}
@@ -172,7 +195,7 @@ export function ChatRoomView({ conversationId, scope = 'group', myRole = null, i
         editing={editing}
         attachmentsEnabled={!isDemoChat}
         onCancelContext={() => { setReplyTo(null); setEditing(null); }}
-        onSendText={(text) => { void room.send({ type: 'text', content: text, replyTo }); setReplyTo(null); }}
+        onSendText={(text) => { void room.send({ type: 'text', content: text, replyTo, mentions: resolveMentions(text, others) }); setReplyTo(null); list.current?.scrollToOffset({ offset: 0, animated: false }); }}
         onSendFile={sendFile}
         onSubmitEdit={(text) => {
           const target = editing;

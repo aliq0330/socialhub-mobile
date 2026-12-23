@@ -25,7 +25,7 @@ export function AdminTabs({ on }: { on: AdminTab }) {
     else router.replace(tab.route);
   };
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} style={{ flexGrow: 0 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }} style={{ flexGrow: 0, marginHorizontal: -16 }}>
       {TABS.map((tab) => <Chip key={tab.id} label={t(`moderation.admin.tabs.${tab.id}`)} selected={tab.id === on} onPress={() => open(tab)} />)}
     </ScrollView>
   );

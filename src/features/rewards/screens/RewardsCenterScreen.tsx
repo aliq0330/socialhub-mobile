@@ -80,7 +80,7 @@ function DailyRow() {
           <Badge label={t('rewards.login.claimedToday')} tone="live" />
         </Card>
       )}
-      <Sheet visible={open} title={t('rewards.login.title')} onClose={() => setOpen(false)}>
+      <Sheet scroll visible={open} title={t('rewards.login.title')} onClose={() => setOpen(false)}>
         <DailyLoginCard />
       </Sheet>
     </>

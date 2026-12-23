@@ -7,6 +7,7 @@ export default {
   tabs: {
     home: 'Ana sayfa',
     world: 'Dünya',
+    waiting: '{{tab}}, {{count}} yeni',
   },
   worldLayout: {
     newEvent: 'Yeni etkinlik',

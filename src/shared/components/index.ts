@@ -45,3 +45,5 @@ export { PickerField } from './PickerField';
 export { Confetti } from './Confetti';
 export { Lettering } from './Lettering';
 export { Rays } from './Rays';
+export { useStackHeaderHeight } from './StackHeader';
+export { ZoomablePhoto } from './ZoomablePhoto';

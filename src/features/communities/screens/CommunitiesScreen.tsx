@@ -72,6 +72,7 @@ export function CommunitiesScreen() {
   return (
     <Screen
       safeTop
+      back
       title={t('common.shared.communities')}
       headerRight={<IconButton icon="plus" variant="solid" label={t('communities.list.create')} onPress={() => router.push(ROUTES.communityNew)} />}
       refreshing={active.isRefetching}
@@ -115,7 +116,7 @@ export function CommunitiesScreen() {
         </>
       )}
 
-      <Sheet visible={filters} title={t('communities.list.filters')} onClose={() => setFilters(false)}>
+      <Sheet scroll visible={filters} title={t('communities.list.filters')} onClose={() => setFilters(false)}>
         <View style={{ gap: 16, paddingBottom: 8 }}>
           <View style={chips}>
             <Chip label={t('communities.list.sortPopular')} selected={sort === 'popular'} onPress={() => setSort('popular')} />

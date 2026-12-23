@@ -33,6 +33,8 @@ export interface Conversation {
   lastMessageType: MessageType | null;
   lastMessagePreview: string | null;
   lastMessageSenderId: string | null;
+  /** Who wrote last, in a group. Missing when the database is older than the inbox migration. */
+  lastMessageSenderName?: string | null;
   unreadCount: number;
   isMuted: boolean;
   isPinned: boolean;
@@ -159,8 +161,17 @@ export interface ChatNotification {
   type: string;
   params: Record<string, unknown>;
   conversationId: string | null;
+  /** The person behind it, when it is about one. */
+  actor: MessageSender | null;
   createdAt: string;
   readAt: string | null;
+}
+
+/** What waits for me: conversations with something new (muted and archived ones left out), unread notifications, open friend requests. */
+export interface InboxCounts {
+  conversations: number;
+  notifications: number;
+  friendRequests: number;
 }
 
 /** Local file chosen by the user, before upload. */

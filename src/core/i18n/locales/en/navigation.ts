@@ -7,6 +7,7 @@ export default {
   tabs: {
     home: 'Home',
     world: 'World',
+    waiting: '{{tab}}, {{count}} new',
   },
   worldLayout: {
     newEvent: 'New event',

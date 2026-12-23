@@ -103,8 +103,8 @@ export function HomeHero() {
       </View>
       <View style={[styles.bottom, { bottom: tabBar + 22 }]}>
         <View style={styles.count}>
-          <View style={styles.dot} />
-          <Text variant="captionStrong">{t('home.hero.inside', { count: here?.people ?? 0 })}</Text>
+          <View style={[styles.dot, here?.people ? null : { backgroundColor: colors.textMuted }]} />
+          <Text variant="captionStrong">{here?.people ? t('home.hero.inside', { count: here.people }) : t('home.hero.empty')}</Text>
         </View>
         <Text variant="display" accessibilityRole="header" numberOfLines={2} style={styles.name}>
           {def.name}

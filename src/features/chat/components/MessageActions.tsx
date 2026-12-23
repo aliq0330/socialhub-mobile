@@ -1,7 +1,7 @@
 import { Pressable, View } from 'react-native';
 
 import { useT } from '@/core/i18n';
-import { ActionList, Sheet, Text, type IconName, type MenuAction as SheetAction } from '@/shared/components';
+import { ActionList, Sheet, type IconName, type MenuAction as SheetAction } from '@/shared/components';
 import { useStyles, type Theme } from '@/core/theme';
 
 import { REACTION_EMOJIS } from '../domain/reactions';
@@ -46,7 +46,7 @@ export function MessageActions({ message, mine, canModerate, canEdit, canReact, 
 
   const actions: SheetAction[] = items.map((item) => ({ key: item.action, icon: item.icon, label: item.label, danger: item.danger, onPress: () => onAction(item.action, message) }));
   return (
-    <Sheet visible onClose={onClose}>
+    <Sheet scroll visible onClose={onClose}>
       {canReact && !deleted ? (
         <View style={styles.emojiRow}>
           {REACTION_EMOJIS.map((emoji) => {

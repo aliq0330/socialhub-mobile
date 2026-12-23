@@ -3,7 +3,7 @@ import type { ModuleManifest } from '@/core/modules';
 export const manifest: ModuleManifest = {
   id: 'notifications',
   name: 'Notifications',
-  description: 'In-app and push notifications. Scaffold only.',
+  description: 'Notifications on the phone while the app is closed (push). Not built yet; the in-app notifications belong to chat.',
   version: '0.0.1',
   category: 'platform',
   status: 'planned',
