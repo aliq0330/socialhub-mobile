@@ -162,6 +162,15 @@ export default {
       rule3: 'Diski baloncuğa çarptır: dev tokmak, ikinci disk, kalkan ya da roket vuruş son vuranın olur.',
       rule4: 'Disk bir yarıda yedi saniyeden uzun kalırsa öbür tarafa geçer.',
     },
+    estate: {
+      name: 'Şehrin Sahibi',
+      tagline: 'Zarı at, şehri al, simgesini dik',
+      description: '3D tahtada Türkiye turu. Şehir al, evden gökdelene büyüt, Galata Kulesi gibi simgeler dik, kira topla ve rakiplerinden önce ülkenin sahibi ol.',
+      rule1: 'İki zar at ve ilerle. Boş şehri alabilirsin; istersen aynı anda ev ya da apartman da yaparsın.',
+      rule2: 'Başkasının şehrine gelirsen kira ödersin, sonra şehri devralabilirsin. Simge yapısı olan şehir devralınamaz.',
+      rule3: 'Kendi şehrine her gelişinde bir kat daha çıkarsın. Bölgenin tamamı seninse kira iki katıdır.',
+      rule4: 'İki bölgeyi ya da dört gezi yerini tamamlayan hemen kazanır. Yoksa turlar bitince en zengin olan kazanır.',
+    },
     starship: {
       name: 'Gemideki Hain',
       tagline: 'Aranızdan biri hain',

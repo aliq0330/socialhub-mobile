@@ -27,5 +27,6 @@ export const GAME_FONTS: Readonly<Record<LookFont, number>> = {
   Lobster_400Regular: require('../../../assets/fonts/games/Lobster_400Regular.ttf') as number,
   Bungee_400Regular: require('../../../assets/fonts/games/Bungee_400Regular.ttf') as number,
   ChakraPetch_700Bold: require('../../../assets/fonts/games/ChakraPetch_700Bold.ttf') as number,
+  DynaPuff_700Bold: require('../../../assets/fonts/games/DynaPuff_700Bold.ttf') as number,
   Anton_400Regular: require('../../../assets/fonts/games/Anton_400Regular.ttf') as number,
 };

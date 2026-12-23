@@ -663,7 +663,45 @@ def steam():
     return fade(highpass(noise(.9), 1500) * np.clip(t / .04, 0, 1) * np.exp(-t * 3.6) * .8 + lowpass(noise(.9), 300) * np.exp(-t * 6) * .5, .003, .15)
 
 
-ALL = [freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
+def build():
+    """Three quick hammer blows and the roof is on."""
+    g = np.random.default_rng(4)
+    hit = lambda v: ring(.12, (g.uniform(1700, 2100), .4, 60), (g.uniform(520, 600), .7, 40)) * v + highpass(noise(.12), 3000) * np.exp(-t_(.12) * 150) * .4 * v
+    return room(fade(mix((hit(.8), 0), (hit(.9), .1), (hit(1), .2), (mallet('D5', .1, .8)[:9000], .3), (mallet('A5', .1, .9)[:12000], .38)), .001, .06), .25, .5)
+
+
+def landmark():
+    """The city has its landmark: a fanfare under bells."""
+    p = [(brass(n, d, .85), at) for n, d, at in [('D4', .14, 0), ('D4', .1, .17), ('A4', .14, .3), ('D5', .9, .46), ('F#5', .9, .46), ('A5', .9, .46)]]
+    p += [(bell(n, .6, .5)[:42000], .46 + .07 * i) for i, n in enumerate(['D6', 'F#6', 'A6', 'D7'])] + [(dum(1.0), .46), (np.sin(2 * np.pi * 73 * t_(.6)) * np.exp(-t_(.6) * 7), .46)]
+    return room(fade(mix(*p)[:int(1.9 * SR)], .001, .3), .4, 1.2)
+
+
+def coins():
+    """A handful of coins changes hands."""
+    g = np.random.default_rng(21)
+    parts = []
+    for i in range(11):
+        f = g.uniform(3300, 5200)
+        parts.append((ring(.3, (f, .5 * g.uniform(.5, 1), 22), (f * 1.48, .3, 30), (f * 2.2, .12, 45)), i * .052 + g.uniform(0, .02)))
+    return room(fade(mix(*parts), .001, .1), .25, .5)
+
+
+def cash():
+    """The till: a lever, the drawer, one bright bell."""
+    return room(fade(mix((woodblock(.7, 700)[:3000], 0), (bandpass(noise(.12), 500, 2500) * np.sin(np.pi * t_(.12) / .12) * .6, .04), (bell('E7', .5, 1.0)[:26000], .14), (bell('B7', .5, .6)[:22000], .15), (ring(.2, (240, .5, 30), (610, .3, 40)), .13)), .001, .1), .25, .6)
+
+
+def plane():
+    """A jet comes, passes and is gone."""
+    d = 1.7
+    t = t_(d)
+    e = np.exp(-((t - .75) / .36) ** 2)
+    turn = np.sin(2 * np.pi * np.cumsum(620 - 260 / (1 + np.exp(-(t - .8) * 9))) / SR) * .16
+    return room(fade((lowpass(noise(d), 700) * 1.7 + bandpass(noise(d), 700, 3200) * .5 + turn) * e, .02, .3), .3, .9)
+
+
+ALL = [build, landmark, coins, cash, plane, freeze, klaxon, vent, jobdone, meeting, launch, vote, door, blackout, reveal, steam, lane, clack, pins, gutter, machine, strike, spare, gust, whirl, hail, thunder, last, caught, slam, buzz, steal, handclap, giggle, whoosh, gong, lokum, heart, footstep, seized, puck, boards, horn, power, ice, whistle, kickball, bonk, bar, jump, roar, cue, click, rail, pot, chalk, putt, cup, bump, sand, bounce, swish, rim, board, throw, buzzer, cheer, fire, howl, rooster, bite, gavel, bubble, draw, guessed, close, check, card, shuffle, checker, pistihit, trick, tap, tick, turn, swap, place, slide, dice, capture, home, good, bad, win, lose, cannon, splash, boom, sink, sonar, pen, stamp, schoolbell, spin]
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

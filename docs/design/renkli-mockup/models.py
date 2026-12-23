@@ -367,3 +367,33 @@ def starship():
     for x,z,h,t,r in((-1.5,-.35,1.15,-9,.34),(-1.02,-.5,.75,14,.25),(-1.95,-.52,.68,-24,.23)):
         grp([lathe([(.0001,-.5*h),(r,-.42*h),(r*1.05,.32*h),(.0001,.62*h)],ice,n=6)],(x,-.75,z+.25),(0,t,10))
     for x,z,r,c in((1.75,2.75,.2,YEL),(-.7,3.0,.14,W),(1.95,.3,.15,CYAN)): extr(soft(star(r*1.4)),.16,M(c,.12),(x,-.5,z),bevel=.05)
+def town():
+    # the pieces of the game itself (assets/games/estate/estate.glb): name -> function that puts one there, in a colour
+    p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../../assets/games/estate/estate.glb')
+    bpy.ops.import_scene.gltf(filepath=p); src={o.name:o for o in bpy.context.selected_objects if o.type=='MESH'}
+    def paint(c):
+        m=bpy.data.materials.new('town'); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; L=m.node_tree.links
+        a=m.node_tree.nodes.new('ShaderNodeVertexColor'); mix=m.node_tree.nodes.new('ShaderNodeMix'); mix.data_type='RGBA'; mix.blend_type='MULTIPLY'; mix.inputs[0].default_value=1
+        L.new(a.outputs[0],mix.inputs[6]); mix.inputs[7].default_value=lin(c); L.new(mix.outputs[2],b.inputs['Base Color']); b.inputs['Roughness'].default_value=.34; b.inputs['Coat Weight'].default_value=.4; return m
+    white=paint('#FFFFFF')
+    def put(name,loc,s=1,turn=0,c='#E2343B'):
+        out=[]
+        for n in(name,name+'_tint'):
+            if n not in src: continue
+            o=src[n].copy(); bpy.context.collection.objects.link(o); o.data=o.data.copy(); o.data.materials.clear(); o.data.materials.append(paint(c) if n.endswith('_tint') else white); out.append(o)
+        return grp(out,loc,(0,0,turn),s)
+    def done():
+        for o in src.values(): bpy.data.objects.remove(o,do_unlink=True)
+    return put,done
+@art(rim='#FFD35C',yaw=-24,pitch=20)
+def estate():
+    # three fields of the board: the Galata Tower, a red skyscraper and a house, a balloon above, a die and coins in front
+    put,done=town()
+    for x,c in((-1.42,'#D13A5B'),(0,'#E2582F'),(1.42,'#1F8CC4')):
+        box((1.34,2.5,.3),M('#FBF1DC',.3),(x,-.25,-.15),bevel=.13); box((1.12,.62,.08),M(c,.16),(x,-1.02,.02),bevel=.04)
+        for k in(-.32,0,.32): extr(soft(star(.13)),.05,M('#FFE7A3',.2),(x+k,-1.02,.075),(0,0,0),bevel=.02)
+    put('city_istanbul',(-1.42,.35,0),1.62,0); put('tower',(0,.35,0),1.5,8); put('house',(1.42,.35,0),1.5,-8,'#2B7BF3')
+    grp([put('pawn_balloon',(0,0,0),2.6,0,'#FF4C6A')]+[sph(r,M(W,.4),(x,y,z)) for x,y,z,r in((-.62,-.1,.02,.3),(-.25,-.42,.0,.36),(.25,-.42,.04,.4),(.66,-.12,.0,.32),(.05,.3,.0,.36),(-.95,-.2,-.08,.2),(1.0,-.25,-.08,.2))],(1.1,.2,1.5),(0,6,0),.92)
+    die(.86,M(W,.1),M(INK,.2),(.62,-1.95,.34),(14,-10,28))
+    coin1((-.62,-1.95,.16),(62,0,-14),.42); coin1((-1.35,-1.75,-.02),(18,10,0),.4)
+    done()

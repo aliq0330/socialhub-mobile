@@ -32,3 +32,4 @@ Every file was checked to contain the Turkish letters (ç ğ ı İ ö ş ü).
 | Renk Fırtınası | `Bungee_400Regular.ttf` | `OFL-bungee.txt` | @expo-google-fonts/bungee 0.4.1 |
 | Yasak Kelime | `Anton_400Regular.ttf` | `OFL-anton.txt` | @expo-google-fonts/anton 0.4.2 |
 | Gemideki Hain | `ChakraPetch_700Bold.ttf` | `OFL-chakra-petch.txt` | google/fonts, ofl/chakrapetch |
+| Şehrin Sahibi | `DynaPuff_700Bold.ttf` | `OFL-dynapuff.txt` | @expo-google-fonts/dynapuff 0.4.3 |

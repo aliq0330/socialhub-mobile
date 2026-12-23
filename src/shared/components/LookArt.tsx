@@ -69,6 +69,7 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'storm':
     case 'megaphone':
     case 'starship':
+    case 'skyline':
     case 'notebook':
     case 'cross':
     case 'fleet':
@@ -341,6 +342,21 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
             <Path d="M56 -12C78 -10 92 -4 100 2C92 6 78 8 56 9Z" fill={c.accent} opacity={0.85} />
             {[-46, -22, 2, 26].map((x) => <Rect key={x} x={x} y={-6} width={13} height={10} rx={2} fill={c.accent} opacity={0.6} />)}
           </G>
+        </>
+      );
+    case 'skyline':
+      // a tower, a windmill and a balloon over the water at sunset
+      return (
+        <>
+          <Circle cx={306} cy={84} r={62} fill={c.accent} opacity={0.95} /><Circle cx={306} cy={84} r={84} fill={c.accent} opacity={0.18} />
+          <Path d="M150 160H400V210H150Z" fill={c.ground} opacity={0.55} />
+          <Path d="M168 160V138H190V126H212V160ZM352 160V132H372V118H392V160ZM226 160V144H250V160Z" fill={c.ground} />
+          <Path d="M270 160L274 74H306L310 160ZM268 62H312V76H268ZM270 62L290 22L310 62Z" fill={c.ground} /><Path d="M290 22V10" stroke={c.ground} strokeWidth={3} />
+          <Path d="M280 88H286V98H280ZM294 88H300V98H294ZM287 112H293V124H287ZM278 66H284V72H278ZM296 66H302V72H296Z" fill={c.accent} />
+          <Path d="M328 160L332 118H350L354 160Z" fill={c.onHeader} /><Path d="M330 118L341 104L352 118Z" fill={c.danger} />
+          <G stroke={c.onHeader} strokeWidth={4} strokeLinecap="round"><Path d="M341 112L324 88M341 112L365 95M341 112L358 136M341 112L317 129" /></G>
+          <G transform="translate(212 50)"><Path d="M0 -32C22 -32 30 -14 24 2C19 14 8 20 5 26H-5C-8 20 -19 14 -24 2C-30 -14 -22 -32 0 -32Z" fill={c.danger} /><Path d="M0 -32C9 -30 11 -8 5 26H-5C-11 -8 -9 -30 0 -32Z" fill={c.onHeader} /><Rect x={-6} y={31} width={12} height={9} rx={2} fill={c.ground} /></G>
+          <Path d="M176 176H232M256 184H334M210 193H268M352 176H384" stroke={c.accent} strokeWidth={3} strokeLinecap="round" opacity={0.7} />
         </>
       );
     case 'megaphone':
