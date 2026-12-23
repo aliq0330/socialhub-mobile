@@ -1,7 +1,7 @@
 import { GLView, type ExpoWebGLRenderingContext } from 'expo-gl';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { PixelRatio, Platform, StyleSheet, View } from 'react-native';
-import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
+import { GestureDetector, GestureHandlerRootView, usePanGesture, usePinchGesture, useSimultaneousGestures, useRotationGesture, useTapGesture } from 'react-native-gesture-handler';
 import * as THREE from 'three';
 
 import { assertWebGL2, withWebGL2Context } from '@/core/gl';
@@ -121,7 +121,7 @@ export function MapSurface(props: MapSurfaceProps) {
         const dt = last ? Math.min(0.1, (now - last) / 1000) : profile.frameMs / 1000;
         last = now;
         try {
-          const building = world.work(shown ? 5 : 24);
+          const building = world.work(shown ? 5 : 40);
           const part = world.progress();
           if (!world.ready) {
             if (part > bar + 0.04) {
@@ -196,7 +196,7 @@ export function MapSurface(props: MapSurfaceProps) {
   }, []);
 
   // --- touches
-  const from = useRef({ x: 0, y: 0, pan: false, pinch: 1, mx: 0, my: 0 });
+  const from = useRef({ x: 0, y: 0, pan: false, pinch: 1, mx: 0, my: 0, turn: null as number | null });
   const wake = () => map.current?.wake();
   const pan = usePanGesture({
     runOnJS: true,
@@ -243,16 +243,32 @@ export function MapSurface(props: MapSurfaceProps) {
       camera.stop();
     },
   });
+  // turning begins only when the two fingers have clearly turned: a pinch is never quite straight
+  const turn = useRotationGesture({
+    runOnJS: true,
+    onActivate: () => void (from.current.turn = null),
+    onUpdate: (e) => {
+      const f = from.current;
+      if (f.turn === null) {
+        if (Math.abs(e.rotation) < 0.16) return;
+        f.turn = e.rotation;
+        wake();
+      }
+      camera.turn(e.rotation - f.turn, e.anchorX, e.anchorY);
+      f.turn = e.rotation;
+    },
+    onDeactivate: () => void (from.current.turn = null),
+  });
   const tap = useTapGesture({
     runOnJS: true,
     maxDistance: 8,
     onActivate: (e) => {
       wake();
       camera.stop();
-      ref.current.onTap(board.current.at(e.x, e.y), camera.ground(e.x, e.y));
+      ref.current.onTap(board.current.at(e.x, e.y), camera.pick(e.x, e.y));
     },
   });
-  const gesture = useSimultaneousGestures(pan, pinch, tap);
+  const gesture = useSimultaneousGestures(pan, pinch, turn, tap);
 
   // a mouse wheel or a trackpad on the web
   const root = useRef<ComponentRef<typeof View>>(null);
@@ -264,6 +280,7 @@ export function MapSurface(props: MapSurfaceProps) {
       e.preventDefault();
       const r = el.getBoundingClientRect();
       map.current?.wake();
+      if (e.shiftKey) return camera.turn((e.deltaY || e.deltaX) * 0.003, e.clientX - r.left, e.clientY - r.top);
       camera.zoom(Math.exp(Math.max(-120, Math.min(120, e.deltaY)) * 0.0022), e.clientX - r.left, e.clientY - r.top);
     };
     el.addEventListener('wheel', wheel, { passive: false });
@@ -277,7 +294,7 @@ export function MapSurface(props: MapSurfaceProps) {
       <GestureDetector gesture={gesture}>
         <View ref={root} style={styles.root} accessible accessibilityRole="image" accessibilityLabel={t('map.surface.label')} collapsable={false}>
           <GLView
-            msaaSamples={Platform.OS === 'ios' && quality.level !== 'low' ? 4 : 0}
+            msaaSamples={0}
             style={{ position: 'absolute', left: 0, top: 0, width: s.w, height: s.h, transform: [{ translateX: (width - s.w) / 2 }, { translateY: (height - s.h) / 2 }, { scaleX: width / s.w }, { scaleY: height / s.h }] }}
             onContextCreate={onContextCreate}
           />

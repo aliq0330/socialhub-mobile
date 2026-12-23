@@ -20,6 +20,7 @@ sayar; Cloudflare giden mesajdan ücret almaz (`docs/COST-PLAN.md`). **Sohbet, o
 - `kicked` ve `room_closed` yalnız veritabanı da öyle diyorsa iletilir; atılan kişinin bağlantısı kesilir.
 - Üyelik her kişi için en çok dakikada bir yeniden sorulur (tur başına 20 kişi); jeton 5 dakikada bir tazelenir.
 - Saniyede 40 çerçeve (patlama 80), çerçeve en çok 1 KB, odada 220 bağlantı, kişi başı 3; 45 sn sessiz bağlantı kapatılır.
+  Veritabanına sordurtan çerçeveler (jeton, atma, kapatma) ayrıca saniyede 0,5 (patlama 10) ile sınırlıdır.
 - Gizli anahtar yoktur: yalnız herkese açık Supabase adresi ve yayınlanabilir anahtar.
 
 ## Yükleme (deploy)

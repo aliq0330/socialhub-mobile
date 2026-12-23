@@ -1641,19 +1641,30 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Doğrulama (çalıştırıldı):** `tsc` temiz; `main` (dünya haritası) alındıktan sonra `npm test` **2401/2401**; `i18n:check` 63/63; `check-migrations` geçti; yerel Postgres 16'da mağaza **109/109**, fırsatlar **43/43**, hakemle 2, 4 ve 6 kişilik tam maçlar **51/51**; masaüstü Chromium'da 320, 390 ve 1024 genişlikte oynandı, bilgisayara karşı bir maç sonuna kadar gitti. Dolu tahta 88 bin üçgen, 56 çizim. ESLint: uygulama kodunda 0 hata (`enkaz/` altındaki 4 hata bu ortamda o oyunun paketleri kurulu olmadığı içindir).
 - **Etiket:** `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** telefon (kare hızı, dokunma hissi), gerçek insanlarla canlı maç, sesler kulakla dinlenmedi.
 
-## 10dy. Soru: çok kullanıcıda en büyük maliyet ne olur? (2026-12-23, dal `claude/sharp-volta-h26tyl`, yalnız belge; kod değişmedi)
+## 10dy. Dünya haritası: canlı maket şehir ve büyük adalar (2026-12-23, dal `claude/trusting-bell-paysyo`, sahibin onayı: "1- A / Diğerleri önerin gibi olsun detaylı ve özenerek yap ... güzelce yap ve merge et")
+- **Önceki adım birleştirildi:** PR #175 (arazi, evler, kapı çalma), migration canlıda.
+- **Görünüm (sahibin seçimi A):** eğik bakılan canlı maket şehir. Dokulu yüzeyler, yumuşak gölge, gece yanan pencere ve lambalar, gün batımı ışığı, maket bulanıklığı, köpüren kıyı. 15 mekân, evler, yollar, ağaçlar, dağ, göl, sahil, iskeleler baştan çizildi; resim ya da model dosyası yok. İki parmakla döndürme, tepeleri izleyen kamera. Arada yağmur, kar adasında kar.
+- **Büyük adalar:** ana ada 46 yerine 202 arsa (8 mahalle), sonraki adalar 54 yerine 229 arsa (7 mahalle). Alınmış arsaların yeri, numarası, fiyatı değişmedi. Yeni adaların teması farklı (palmiye, kar, sonbahar, kiraz çiçeği, güneş). Yeni ada 12 boş ücretsiz arsa kalınca açılır, iki hafta "Yeni ada açıldı" yazar.
+- **Evler:** oyunda kurulan ev balkon, korkuluk, çit, bahçe eşyası, duvar ve çatı dokusuyla görünür (`homes/engine/mini.ts`). Uzakta sade, yakında ayrıntılı.
+- **Arkadaşlar:** uzaktan resimleriyle görünür; "Araziler" önce arkadaşların oturduğu mahalleyi gösterir.
+- **Migration:** `20270112000000_land_city.sql` + geri alma. Yerel Postgres'te `local_land.py` 83/83, `local_homes.py` 60/60.
+- **Test:** `npm test` 2368/2368, tsc temiz, eslint 0 hata, i18n ve migration denetimleri yeşil. Web'de telefon boyutunda demo ve yerel veritabanına bağlı hesapla görüldü.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone (hız, ısınma, iki parmakla döndürme, ilk açılış süresi), canlı Supabase'de gerçek hesaplar.
+- **Açık iş:** apartmanlar (sahip onayladı: en fazla 7 kat, her kat bir kişinin, iki taraf onaylamadan kat çıkılmaz, topluluk binası).
+
+## 10dz. Soru: çok kullanıcıda en büyük maliyet ne olur? (2026-12-23, dal `claude/sharp-volta-h26tyl`, yalnız belge; kod değişmedi)
 - **Bulgu (belgeden):** Supabase Realtime, Broadcast'te gönderilen 1 + her alıcı için 1 mesaj sayar (`guides/platform/manage-your-usage/realtime-messages`, 2026-12-23). `docs/SCALING-ARCHITECTURE.md` ve `docs/PHASE-7-GAMES.md`'deki "dağıtımların sayılıp sayılmadığı belirsiz" notu **yerine geçildi**. Free 2 milyon, Pro 5 milyon dahil, sonrası milyon başına 2,50 $.
 - **Hesap (ölçüm değil; kod hızları: 12,5 Hz, 25 kişi üstünde yavaşlar, durunca 1 Hz; yarısı hareketli):** 10 kişilik oda ≈ 2,4 milyon mesaj/saat (≈ 6 $), 25 kişilik ≈ 15 milyon (≈ 38 $), 50 kişilik ≈ 40 milyon (≈ 101 $). Ücretsiz kota 10 kişilik odada ≈ 49 dakikada biter. 3D mekânın çizimi telefonda yapılır, sunucu maliyeti yoktur.
 - **Karşılaştırma (hesap):** Cloudflare Durable Objects (gelen mesaj 20:1, giden ücretsiz) aynı 10 kişilik oda ≈ 0,01 $/saat (+ aylık 5 $ taban).
 - **Açık (sahibin kararı bekliyor):** (1) durunca gönderimi 1 sn'den seyrekleştir, hareket hızını düşür; (2) varsayılan oda kapasitelerini küçült (konser, park, stadyum, festival 40–50); (3) hareketi Durable Objects'e taşı. Hiçbiri yapılmadı. Supabase kullanım panosu okunmadı.
 
-## 10dz. Maliyet planı belgesi (2026-12-23, dal `claude/sharp-volta-h26tyl`, yalnız belge; kod değişmedi)
+## 10ea. Maliyet planı belgesi (2026-12-23, dal `claude/sharp-volta-h26tyl`, yalnız belge; kod değişmedi)
 - Sahibin isteği: neyin Cloudflare'a taşınacağı, neyin Supabase'de kalacağı ve 100 bin / 1 milyon için maliyet. Karar: görüntülü konuşma şimdilik yok.
-- Sonuç: `docs/COST-PLAN.md` (hesap, ölçüm değil). İlk adım mekan yürümesini Durable Objects'e taşımak. 10dy'deki açık seçenekler (seyrek gönderim, küçük oda) bunun yerine zorunlu değil.
+- Sonuç: `docs/COST-PLAN.md` (hesap, ölçüm değil). İlk adım mekan yürümesini Durable Objects'e taşımak. 10dz'deki açık seçenekler (seyrek gönderim, küçük oda) bunun yerine zorunlu değil.
 - Sahibin sorusuyla "her şey Cloudflare'da" seçeneği de hesaplandı (`docs/COST-PLAN.md` §7); karar verilmedi.
 - **Açık:** hiçbir şey taşınmadı; sahibin Cloudflare hesabı ve geçerli API anahtarı gerekiyor; yük testi yok; Supabase kullanım panosu okunmadı.
 
-## 10ea. Mekanlarda yürüme Cloudflare'a taşındı: 1. adım (2026-12-23, dal `claude/sharp-volta-h26tyl`, sahibin isteği: Cloudflare hesabı ve anahtarı verdi)
+## 10eb. Mekanlarda yürüme Cloudflare'a taşındı: 1. adım (2026-12-23, dal `claude/sharp-volta-h26tyl`, sahibin isteği: Cloudflare hesabı ve anahtarı verdi)
 - **Yapılan:** `server/rooms/` (Worker + oda başına Durable Object), `relayProtocol.ts`, `CloudflareRelayTransport`; uygulamada varsayılan sağlayıcı `cloudflare` (`supabase` geri dönüş). Worker `socialhub-rooms.aliq0330.workers.dev` adresine **yüklendi** (ücretsiz plan; Promptly Worker'ına dokunulmadı). Belge: `docs/ROOMS-SERVER.md`. Yetki Supabase'de; sunucu gönderen kimliğini ve atma/kapatma ipuçlarını denetliyor.
 - **Testler:** `npx tsc --noEmit` temiz; `npm test` 2414/2414; `i18n:check` 63/63; lint 0 hata; `check-migrations` geçti (migration yok); iOS ve web export alındı; `server/rooms` tip kontrolü temiz; `node tools/rooms/relay-check.mjs` (yerel `wrangler dev` + sahte Supabase) 13/13; canlı Worker anahtarsız ve sahte anahtarlı isteklere 401 verdi.
 - **Doğrulanmadı:** gerçek hesaplarla canlı odada iki kullanıcı (yönetim anahtarı yetkisiz; canlı e-posta onay ayarına dokunulmadı), telefon, Cloudflare kullanım panosu, gerçek gecikme. Merge + güncelleme yayınlanana kadar uygulama eski yolu kullanır. Eski sürümdeki telefon yeni sürümdekileri odada görmez.
@@ -1661,6 +1672,12 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Açık:** 2. adım (yarış hayaletleri, canlı çizim), kullanım panosunun izlenmesi, telefonda deneme.
 
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (yetmiş üçüncü kayıt)
+- **Görev:** Dünya haritası: canlı maket şehir ve büyük adalar (bölüm 10dy).
+- **Önemli dosyalar:** `src/features/map/`, `tools/map/plots.mjs`, `src/features/homes/engine/mini.ts`, `supabase/migrations/20270112000000_land_city.sql`, `supabase/verification/local_land.py`, `docs/WORLD-MAP.md`, RULES.md P.
+- **Son durum:** bölüm 10dy; telefonda ve canlı hesaplarla denenmedi. Sıradaki: apartmanlar.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (yetmiş ikinci kayıt)
 - **Görev:** Şehrin Sahibi (bölüm 10dx).
 - **Önemli dosyalar:** `src/features/games/games/estate/`, `tools/games/estate/`, `assets/games/estate/`, `supabase/migrations/20270111000000_games_wave9.sql`, `docs/ESTATE.md`.

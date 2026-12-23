@@ -3,29 +3,31 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import { miniOf, TEMPLATES } from '../../../homes/public.ts';
-import { areaSolid, topOf } from '../../rendering/homeModels.ts';
+import { plotSolid, topOf } from '../../rendering/homeModels.ts';
+import { Kit } from '../../rendering/kit.ts';
 import { PhoneLandService } from '../../services/phoneLandService.ts';
 import { landErrorOf, SupabaseLandService } from '../../services/supabaseLandService.ts';
 import { costOf, islandsOf, landMapOf, neighboursOf, PRICES, ROOFS, sampleLand, STYLE_IDS, STYLE_PRICES } from '../land.ts';
 import { areaById, islandAt, plotAt } from '../layout.ts';
-import { anyHouse, looksOf, nearAreas, plotUnder } from '../plots.ts';
+import { anyHouse, bestArea, looksOf, nearAreas, plotUnder } from '../plots.ts';
 
 const sql = readFileSync('supabase/migrations/20270110000000_land.sql', 'utf8');
+const city = readFileSync('supabase/migrations/20270112000000_land_city.sql', 'utf8');
 
 describe('land: the app and the server say the same', () => {
   it('plots and prices of the main island and of every later one', () => {
-    const body = /function public\._land_open[\s\S]*?\$\$;/.exec(sql)![0];
-    const rows = [...body.matchAll(/\((true|false), '([abc])', '(\w+)', (\d+), (\d+), (null(?:::integer)?|\d+), (null(?:::integer)?|\d+)\)/g)];
-    assert.equal(rows.length, 6);
+    const body = /function public\._land_open[\s\S]*?\$\$;/.exec(city)![0];
+    const rows = [...body.matchAll(/\((true|false), '([a-h])', '(\w+)', (\d+), (\d+), (null(?:::integer)?|\d+), (null(?:::integer)?|\d+)\)/g)];
+    assert.equal(rows.length, 15);
     for (const [, main, letter, kind, plots, price, from, front] of rows) {
       const island = main === 'true' ? 1 : 2;
       const a = areaById(`i${island}-${letter}`)!;
       assert.equal(a.kind, kind);
       assert.equal(a.plots.length, Number(plots));
       const num = (v: string) => (v.startsWith('null') ? null : Number(v));
-      assert.deepEqual(PRICES[main === 'true' ? 'main' : 'more'][a.kind], [Number(price), num(from!), num(front!)]);
+      assert.deepEqual((PRICES[main === 'true' ? 'main' : 'more'] as Record<string, unknown>)[letter!], [Number(price), num(from!), num(front!)]);
     }
-    assert.equal(islandAt(1).areas.length + islandAt(2).areas.length, 6);
+    assert.equal(islandAt(1).areas.length + islandAt(2).areas.length, 15);
   });
   it('the houses and what they cost', () => {
     const rows = /into public\.land_styles[\s\S]*?on conflict/.exec(sql)![0].matchAll(/\('(\w+)', (\d+), \d+\)/g);
@@ -36,9 +38,10 @@ describe('land: the app and the server say the same', () => {
 
 describe('reading what the server says', () => {
   const raw = {
-    areas: [{ id: 'i1-a', price: 0, front_from: null, front_price: null, taken: [1, 3, 'x'] }, { id: 'i1-c', price: 800, front_from: 13, front_price: 1200, taken: [] }, { id: 'i2-a', price: 0, taken: [] }, {}],
+    areas: [{ id: 'i1-a', price: 0, front_from: null, front_price: null, new: true, taken: [1, 3, 'x'] }, { id: 'i1-c', price: 800, front_from: 13, front_price: 1200, taken: [] }, { id: 'i2-a', price: 0, taken: [] }, {}],
     styles: [{ id: 'own', price: 0, owned: true }, { id: 'castle', price: 2500, owned: false }, { id: 'spaceship', price: 1, owned: true }],
     mine: { area: 'i1-a', no: 3, style: 'own', roof: 99, hidden: false, mini: null, mini_version: null, home_version: 4 },
+    friends: [{ area: 'i1-a', no: 1, id: 'f', name: 'Ada', avatar: null }, { area: 3 }],
     fee: 250,
     coins: 900,
   };
@@ -48,9 +51,11 @@ describe('reading what the server says', () => {
     assert.deepEqual(land.areas[0]!.taken, [1, 3]);
     assert.deepEqual(land.styles.map((s) => s.id), ['own', 'castle']);
     assert.equal(land.mine!.roof, ROOFS.length - 1);
+    assert.deepEqual([land.areas[0]!.fresh, land.areas[1]!.fresh], [true, false]);
+    assert.deepEqual(land.friends, [{ area: 'i1-a', no: 1, id: 'f', name: 'Ada', avatarUrl: null }]);
     assert.equal(islandsOf(land), 2);
     assert.equal(islandsOf(undefined), 1);
-    assert.deepEqual(landMapOf(null), { areas: [], styles: [], mine: null, fee: 0, coins: 0 });
+    assert.deepEqual(landMapOf(null), { areas: [], styles: [], mine: null, friends: [], fee: 0, coins: 0 });
   });
   it('knows what a place costs', () => {
     const sea = land.areas[1]!;
@@ -85,19 +90,26 @@ describe('what stands on the plots', () => {
   });
   it('every house stands inside its ground and under its sign', () => {
     const a = areaById('i1-a')!;
-    const one = { ...a, plots: [a.plots[0]!] };
     const p = a.plots[0]!;
     const look = [...STYLE_IDS.map((style) => ({ style, mini: null })), ...TEMPLATES.map((t) => ({ style: 'own' as const, mini: miniOf(t.make()) }))];
     for (const l of look) {
       const full = { ...l, roof: 1, lit: true };
-      const s = areaSolid(one, () => ({ kind: 'house', look: full }));
+      const k = new Kit();
+      plotSolid(k, { ...p, y: 0, ry: 0 }, { kind: 'house', look: full }, 0);
+      const s = k.solid();
       let top = 0;
       for (let i = 0; i < s.position.length; i += 3) {
         assert.ok(Math.abs(s.position[i]! - p.x) < 4.7 && Math.abs(s.position[i + 2]! - p.z) < 4.7, `${l.style}: ${s.position[i]! - p.x}, ${s.position[i + 2]! - p.z}`);
         top = Math.max(top, s.position[i + 1]!);
       }
       assert.ok(topOf(full) > top - 0.9 && topOf(full) < top + 2.5, `${l.style}: sign ${topOf(full)}, top ${top}`);
-      assert.ok(s.count / 3 < 1400, `${l.style}: ${s.count / 3} triangles`);
+      // fewer and fewer pieces the farther away it is seen
+      const count = ([0, 1, 2] as const).map((f) => {
+        const q = new Kit();
+        plotSolid(q, p, { kind: 'house', look: full }, f);
+        return q.corners / 3;
+      });
+      assert.ok(count[0]! < 4200 && count[1]! < 2000 && count[2]! < 260 && count[1]! < count[0]! && count[2]! < count[1]!, `${l.style}: ${count}`);
     }
   });
   it('reads only the neighbourhoods somebody looks at', () => {
@@ -107,9 +119,17 @@ describe('what stands on the plots', () => {
     assert.ok(!nearAreas(land, { x: a.x, z: a.z, d: 60 }).includes('i1-b'));
     assert.deepEqual(nearAreas(undefined, { x: 0, z: 0, d: 60 }), []);
   });
+  it('shows friends first to whoever looks for a place', () => {
+    const f = { area: 'i1-h', no: 2, id: 'x', name: 'X', avatarUrl: null };
+    assert.equal(bestArea({ ...land, friends: [f] }), 'i1-h');
+    assert.equal(bestArea({ ...land, friends: [{ ...f, area: 'i1-b' }] }), 'i1-a');
+    assert.equal(bestArea({ ...land, areas: land.areas.map((a) => (a.id === 'i1-d' ? { ...a, taken: [1] } : a)) }), 'i1-d');
+  });
   it('finds the plot under a finger', () => {
     const p = plotAt('i1-b', 4)!;
     assert.equal(plotUnder(land, p.x + 3, p.z - 3), p);
+    const turned = plotAt('i1-f', 20)!;
+    assert.equal(plotUnder(land, turned.x + Math.sin(turned.ry) * 4.2, turned.z + Math.cos(turned.ry) * 4.2), turned);
     assert.equal(plotUnder(land, 0, 0), null);
     assert.equal(plotUnder({ areas: [] }, p.x, p.z), null);
   });

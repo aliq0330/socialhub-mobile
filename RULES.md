@@ -38,7 +38,7 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 12. **Start-up diagnostics stay** (`src/core/diagnostics`, added 2026-12-13): the start-up trail and the report card are not removed or disabled on native; new risky start-up steps add a `markBoot('<stage>')` line. Reason: the Android crash was found only because the next launch showed where the last one stopped (no device log is available).
 13. **The infrastructure seams stay seams** (added 2026-12-13, `docs/INFRASTRUCTURE-SEAMS.md`): they exist so that moving to another service later is a configuration change, not a rewrite.
     1. Public file addresses are built and read ONLY through `src/core/assets` (`publicAssetUrl`, `assetPathFromUrl`); no direct `storage.from(...).getPublicUrl(...)` in app code.
-    2. The realtime transport of a 3D room is chosen ONLY by `selectMovementProvider` / `createLiveTransport` (`features/world/services`); a new provider is an id, a factory and tests, never a branch inside the engine.
+    2. The realtime transport of a 3D room is chosen ONLY by `selectMovementProvider` / `createLiveTransport` (`features/world/services`); a new provider is an id, a factory and tests, never a branch inside the engine. Default since 2026-12-23: the Cloudflare room relay (`server/rooms/`, `docs/ROOMS-SERVER.md`); it holds no secret, membership stays decided by SQL with the player's own token, and it is deployed by hand (merge does not deploy it).
     3. Errors leave the device ONLY through `reportError` (`src/core/diagnostics/errorReporter.ts`): it scrubs personal data and limits volume. No monitoring SDK is imported anywhere else; a new one is installed with `setErrorSink` in one place.
     4. The remote gate (`public.app_gate()`, `src/core/appGate`) FAILS OPEN: no answer, a slow answer or a malformed answer never blocks the app. A feature's screens are wrapped in `ModuleGate`/`withModuleGate` so it can be switched off remotely by its module id (done for account, chat, communities, discovery, events, games, social, venues, voice, world; plus avatar, friends and rewards, which use `withModuleGate` for screens and `withSectionGate` for profile cards; notifications and moderation have no screens yet, so wrap their screens the day they get any). `app_config` is edited with SQL only; never raise `min_version` above a version that is already live in the stores, or every user is locked out.
 
@@ -175,13 +175,14 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 
 ## P. World map (added 2026-12-23, `docs/WORLD-MAP.md`)
 1. The map is made by code from `map/engine/layout.ts`: no picture or model files, no downloads. The engine and the geometry stay pure and run in Node.
-2. **Plots never move**: a plot is its neighbourhood and its number, and the server sells exactly that. New ground is a new neighbourhood or island, never a changed row.
+2. **Plots never move**: a plot is its neighbourhood and its number, and the server sells exactly that (`engine/plotData.ts` is data, `places.json` pins it; the tool that wrote it is not run again for an island that is open). New ground is a new neighbourhood or island, never a changed row.
 3. The Dünya tab must never be a dead end: when 3D cannot open, the list of venues is shown.
 4. **Land is decided by the server**: one plot per person, prices, moving fee, houses that cost coins, who is shown. The app sends the price it showed; a changed price or a taken plot costs nothing. Plots and prices stand in the migration and in `engine/land.ts`; a test compares them.
 5. **A person who may not be shown is an unnamed house** (blocked either way, private profile, hidden name), and the answer never says which of these it is. People inside a home are shown only to those who may go in.
 6. A home on the map is its outline (`homes/engine/mini.ts`), sent by the owner's app; `readMini` checks every number of it before it is drawn. Nobody's full plan is downloaded for the map.
 7. Losing or giving up a plot never touches the home.
 8. A new venue type gets its place, zone and small model on the map in the same change (a test fails otherwise).
+9. The look is a living model city (owner's choice): real-looking stuff, soft shadows, simple from afar and detailed from near. Decoration (cars, walkers, birds, weather) must never look like data: no invented residents, no invented crowds in venues.
 
 ## G. Mandatory workflow of every task
 1. **Read `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` (all three, together) before starting.** Then check the current state (`git log`, open PRs, "Devam eden işler").

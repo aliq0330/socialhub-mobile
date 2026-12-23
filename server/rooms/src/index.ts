@@ -34,6 +34,9 @@ const MAX_PER_USER = 3;
 /** A phone sends at most about 13 frames a second; far above that is not the app. */
 const RATE_PER_SECOND = 40;
 const BURST = 80;
+/** Frames that make the room ask the database (token, kick, closing) have their own, much smaller allowance. */
+const ASK_PER_SECOND = 0.5;
+const ASK_BURST = 10;
 /** A socket that has not pinged for this long is gone (the app pings every 10 s). */
 const STALE_MS = 45_000;
 /** How often the room looks at its sockets, and how many memberships it re-checks each time (Free plan: 50 subrequests a request). */
@@ -49,6 +52,17 @@ interface Meta {
   j: number;
   /** When the membership was last confirmed. */
   c: number;
+}
+
+function take(buckets: Map<string, { tokens: number; at: number }>, id: string, perSecond: number, burst: number): boolean {
+  const now = Date.now();
+  const b = buckets.get(id) ?? { tokens: burst, at: now };
+  b.tokens = Math.min(burst, b.tokens + ((now - b.at) / 1000) * perSecond);
+  b.at = now;
+  buckets.set(id, b);
+  if (b.tokens < 1) return false;
+  b.tokens -= 1;
+  return true;
 }
 
 export default {
@@ -77,8 +91,9 @@ export default {
 export class Room implements DurableObject {
   private readonly ctx: DurableObjectState;
   private readonly env: Env;
-  /** Token bucket per socket. Lost when the object sleeps, which only happens when nobody is sending. */
+  /** Token buckets per socket. Lost when the object sleeps, which only happens when nobody is sending. */
   private readonly buckets = new Map<string, { tokens: number; at: number }>();
+  private readonly asks = new Map<string, { tokens: number; at: number }>();
 
   constructor(ctx: DurableObjectState, env: Env) {
     this.ctx = ctx;
@@ -110,11 +125,13 @@ export class Room implements DurableObject {
   async webSocketMessage(ws: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const meta = ws.deserializeAttachment() as Meta | null;
     if (!meta || typeof message !== 'string') return;
-    if (!this.allow(meta.id)) return this.drop(ws, CLOSE_TOO_FAST, 'too fast');
+    if (!take(this.buckets, meta.id, RATE_PER_SECOND, BURST)) return this.drop(ws, CLOSE_TOO_FAST, 'too fast');
     const f = readClientFrame(message, meta.u);
     if (!f) return;
-    if (f.kind === 'm' || f.kind === 'e') this.relay(ws, frame(f.kind, f.packet));
-    else if (f.kind === 'c') await this.control(ws, meta, f.event);
+    if (f.kind === 'm' || f.kind === 'e') return this.relay(ws, frame(f.kind, f.packet));
+    const asksDatabase = f.kind === 'a' || f.event.type === 'kicked' || f.event.type === 'room_closed';
+    if (asksDatabase && !take(this.asks, meta.id, ASK_PER_SECOND, ASK_BURST)) return;
+    if (f.kind === 'c') await this.control(ws, meta, f.event);
     // A refreshed token replaces the stored one only if it is the same person's and still opens the room.
     else if (userIdOfToken(f.token) === meta.u && (await roomAccess(this.env, f.token, meta.room)) === 'yes') await this.ctx.storage.put(`t:${meta.id}`, f.token);
   }
@@ -154,15 +171,9 @@ export class Room implements DurableObject {
     return out;
   }
 
-  private allow(id: string): boolean {
-    const now = Date.now();
-    const b = this.buckets.get(id) ?? { tokens: BURST, at: now };
-    b.tokens = Math.min(BURST, b.tokens + ((now - b.at) / 1000) * RATE_PER_SECOND);
-    b.at = now;
-    this.buckets.set(id, b);
-    if (b.tokens < 1) return false;
-    b.tokens -= 1;
-    return true;
+  private release(id: string): void {
+    this.buckets.delete(id);
+    this.asks.delete(id);
   }
 
   private send(ws: WebSocket, data: string): void {
@@ -220,7 +231,7 @@ export class Room implements DurableObject {
       // already closing
     }
     if (meta) {
-      this.buckets.delete(meta.id);
+      this.release(meta.id);
       this.ctx.waitUntil(this.ctx.storage.delete(`t:${meta.id}`));
     }
     this.announce(ws);
@@ -234,7 +245,7 @@ export class Room implements DurableObject {
       // already closed
     }
     if (meta) {
-      this.buckets.delete(meta.id);
+      this.release(meta.id);
       await this.ctx.storage.delete(`t:${meta.id}`);
     }
     this.announce(ws);
