@@ -23,6 +23,10 @@ export interface GameReward {
   capped: boolean;
   /** My first rewarded game today (the +25 XP bonus is included). */
   firstToday: boolean;
+  /** A long game that ended early: the coins of a short one. */
+  short: boolean;
+  /** Many matches with the same people today: half the coins. */
+  halved: boolean;
 }
 
 /** Static description of a game, shipped with the client module and checked against the server catalogue. */
@@ -90,6 +94,8 @@ export interface GameRoom {
   allowSpectators: boolean;
   settings: Record<string, unknown>;
   source: 'manual' | 'matchmaking';
+  /** Entry of a chip table; 0 = a friendly table (docs/GAME-CHIPS.md). */
+  stake: number;
   players: number;
   /** Only for people already in the room. */
   code: string | null;
@@ -110,6 +116,8 @@ export interface ChatInvite {
   roomName: string | null;
   players: number;
   maxPlayers: number;
+  /** Entry of a chip table; 0 = a friendly table. */
+  stake: number;
   sender: Person | null;
 }
 
@@ -191,6 +199,7 @@ export interface QueueEntry {
   status: 'waiting' | 'matched' | 'cancelled' | 'expired';
   roomId: string | null;
   queuedAt: string;
+  stake: number;
 }
 
 export interface LeaderboardRow {

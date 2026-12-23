@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import {
-  SEEDED_GAME_CONFIG, SEEDED_RACING_CONFIG, applyMultiplier, bestRule, calcReward, canBuy, isPlayEarning, itemStatus, levelOfXp, levelProgressOf, levelXpFor,
+  SEEDED_GAME_CONFIG, SEEDED_RACING_CONFIG, applyMultiplier, bestRule, readyMissions, calcReward, canBuy, isPlayEarning, itemStatus, levelOfXp, levelProgressOf, levelXpFor,
   rarityRank, racingCarItemId, sortItems, usableIn, usableVehicle, vehicleUnlocked, winRate, type ResultStatus,
 } from '../economy.ts';
 import {
@@ -175,8 +175,8 @@ describe('mappers survive garbage and unknown fields', () => {
     assert.equal(mapScopeItems({ scope: 'racing', level: 0, items: [{ id: 'a' }, 5] }).items.length, 1);
   });
   it('missions, achievements, login', () => {
-    assert.equal(mapMissions({ missions: [{ id: 'daily_login', period: 'weird', target: 0, progress: 1, completed: true }, {}] }).length, 1);
-    assert.equal(mapMissions({ missions: [{ id: 'm', period: 'weekly', target: 3 }] })[0].period, 'weekly');
+    assert.equal(mapMissions({ missions: [{ id: 'daily_login', period: 'weird', target: 0, progress: 1, completed: true }, {}] }).missions.length, 1);
+    assert.equal(mapMissions({ missions: [{ id: 'm', period: 'weekly', target: 3 }] }).missions[0].period, 'weekly');
     assert.equal(mapAchievements({ achievements: [{ id: 'a', goal: 5, progress: 9, rarity: 'epic' }] })[0].rarity, 'epic');
     const d = mapDailyLogin({ today: '2026-12-13', claimable: true, streak: 2, cycle: [{ day_index: 1, coins: 5, xp: 10 }], calendar: [] });
     assert.equal(d.claimable, true);
@@ -208,5 +208,21 @@ describe('mappers survive garbage and unknown fields', () => {
     assert.equal(f.multiplierPercent, 200);
     assert.equal(mapRewardFeedback(null), null);
     assert.equal(mapRewardFeedback({ xp: 1, coins: 1, detail: {} }), null);
+  });
+});
+
+describe('daily missions', () => {
+  const m = (id: string, period: string, completed: boolean, claimed = false) => ({ id, period, completed, claimed, target: 1, progress: 1 });
+  it('only as many daily rewards are offered as today still has; weekly and one-time ones are not counted', () => {
+    const missions = [m('a', 'daily', true), m('b', 'daily', true), m('c', 'daily', false), m('w', 'weekly', true), m('o', 'once', true), m('d', 'daily', true, true)];
+    const ready = (claimed: number) => readyMissions(mapMissions({ missions, daily: { claimed, cap: 5 } })).map((x) => x.id);
+    assert.deepEqual(ready(0), ['a', 'b', 'w', 'o']);
+    assert.deepEqual(ready(4), ['a', 'w', 'o']);
+    assert.deepEqual(ready(5), ['w', 'o']);
+  });
+  it('a server without the limit offers everything', () => {
+    const board = mapMissions({ missions: [m('a', 'daily', true), m('b', 'daily', true)] });
+    assert.equal(board.daily, null);
+    assert.equal(readyMissions(board).length, 2);
   });
 });

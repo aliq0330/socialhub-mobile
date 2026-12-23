@@ -9,7 +9,8 @@ Bu dosya işi **başka bir hesaptan / oturumdan** kaldığı yerden sürdürmek 
 - **Sayılar:** uygulamada 35 oyun; 6 kart oyunu (Pişti, Batak, Renk Fırtınası, King, 51, Blöf) ve 10 masa oyunu (Satranç, Tavla, Ludo, Amiral Battı, Dama, Dörtle, Mangala, Domino, Şehrin Sahibi, Okey).
 - **Belgeler:** `docs/CARD-GAMES.md`, `docs/BOARD-GAMES.md`, `docs/GAME-STORE.md`, `docs/GAME-LOOKS.md`, `docs/PHASE-8-ECONOMY.md`, kurallar `RULES.md` J ve L.
 
-## 2. Sahibin cevabı beklenen iki konu (ONAY YOK, kendiliğinden yapma)
+## 2. Sahibin cevabı beklenen iki konu
+> **Kapandı (2026-12-23).** 2.1: sahip kabul etti, çiplerle birlikte yapıldı (`docs/GAME-CHIPS.md`, ilerleme bölümü 10el; farklar: günlük görev 20 jeton, aynı kişilerle 10 maçtan sonra yarım). 2.2: sahip "Hayır" dedi, kural eklenmedi. Aşağısı o günkü durumdur.
 ### 2.1 Ekonomi değişiklikleri
 Sahip sordu: "Her oyunun ekonomisi nasıl olmalı ve genel ekonomi nasıl olmalı". Öneri sunuldu; son soru **"Bu üç değişikliği yapıp birleştireyim mi?"** idi ve cevap henüz gelmedi.
 

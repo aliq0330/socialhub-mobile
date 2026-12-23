@@ -15,7 +15,7 @@ import { SupabasePersistence } from './persistence.ts';
  * code in src/features/okey (engine + room manager); this file only does sockets, sign-in and storage.
  *
  * Environment: PORT, SUPABASE_URL + SUPABASE_ANON_KEY (public values: used to check a player's session token and read the profile),
- * SUPABASE_SERVICE_ROLE_KEY (SECRET, set in the hosting dashboard only: stores tables and results; optional),
+ * SUPABASE_SERVICE_ROLE_KEY (SECRET, set in the hosting dashboard only: stores tables and results, and is needed for chip tables; optional),
  * OKEY_ALLOW_GUESTS=1 (development and automated tests only: lets a client in without a Supabase token; never on production).
  * Docs: docs/OKEY.md.
  */
@@ -38,7 +38,7 @@ const quick = process.env.OKEY_FAST === '1'; // automated tests: short clocks
 const timing = quick ? { turnMs: 8000, graceOfflineMs: 3000, graceAwayMs: 8000, lobbyGraceMs: 3000, handPauseMs: 1500, startCountdownMs: 800, emptyRoomMs: 8000, finishedLingerMs: 5000, botThinkMs: () => 250 } : {};
 
 const store = SUPABASE_URL && SERVICE ? new SupabasePersistence(SUPABASE_URL, SERVICE, log) : null;
-const mgr = new RoomManager(env, timing, store);
+const mgr = new RoomManager(env, timing, store, store);
 
 async function verify(token: string): Promise<Identity | null> {
   if (!SUPABASE_URL || !ANON) return null;
@@ -74,7 +74,7 @@ const http = createServer((req, res) => {
   if (url === '/health') { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('ok'); return; }
   if (url === '/' || url === '/status') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ name: 'okey', protocol: PROTOCOL_VERSION, uptime: Math.round((Date.now() - started) / 1000), auth: Boolean(SUPABASE_URL && ANON), guests: GUESTS, persistence: store !== null, ...mgr.stats() }));
+    res.end(JSON.stringify({ name: 'okey', protocol: PROTOCOL_VERSION, uptime: Math.round((Date.now() - started) / 1000), auth: Boolean(SUPABASE_URL && ANON), guests: GUESTS, persistence: store !== null, chips: store !== null, ...mgr.stats() }));
     return;
   }
   res.writeHead(404); res.end();

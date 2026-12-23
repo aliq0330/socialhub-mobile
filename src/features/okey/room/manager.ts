@@ -64,7 +64,8 @@ export interface RoomSnapshot { id: string; code: string; settings: RoomSettings
 export interface MoveRecord { roomId: string; handNo: number; version: number; seat: Seat; actor: 'human' | 'bot' | 'timeout'; action: Action; at: number }
 export interface FinishedGame {
   roomId: string; settings: RoomSettings; comboKey: string; startedAt: number; endedAt: number; complete: boolean;
-  seats: { seat: Seat; userId: string | null; name: string; isBot: boolean; botLevel: BotLevel | null; tookOver: boolean }[];
+  /** `absent`: a computer was playing this person's seat when the game ended (they left and did not come back). */
+  seats: { seat: Seat; userId: string | null; name: string; isBot: boolean; botLevel: BotLevel | null; tookOver: boolean; absent: boolean }[];
   scores: number[]; winners: Seat[]; hands: Omit<HandSummary, 'hands'>[];
 }
 export interface Persistence {
@@ -72,6 +73,17 @@ export interface Persistence {
   deleteRoom(id: string): void;
   move(r: MoveRecord): void;
   gameFinished(r: FinishedGame): void;
+}
+
+export type ChipRefusal = 'chips_short' | 'chips_level' | 'chips_table';
+/** Where the chips are (Supabase in production). The table never keeps a balance: it asks, takes all four entries at the start, and the recorded result pays them out. */
+export interface Bank {
+  /** May this person sit at a table with this entry? null = yes. Throws when the bank cannot be reached. */
+  refusal(userId: string, stake: number): Promise<ChipRefusal | null>;
+  /** All four entries, or none (and who is short). Throws when nobody knows whether they were taken. */
+  hold(gameId: string, players: string[], stake: number): Promise<{ ok: true } | { ok: false; short: string[] }>;
+  /** Everybody gets the entry back; nothing when none was taken. */
+  refund(gameId: string): void;
 }
 
 interface SeatState {
@@ -115,9 +127,11 @@ interface Room {
   phaseTimer: Timer | null;
   closeTimer: Timer | null;
   idleSince: number | null;
+  /** The entries are being taken: the game starts when the bank answers. */
+  holding: boolean;
 }
 
-interface ConnState { conn: Conn; identity: Identity; roomId: string | null; seat: Seat | null; tokens: number; refilled: number }
+interface ConnState { conn: Conn; identity: Identity; roomId: string | null; seat: Seat | null; tokens: number; refilled: number; /** The bank is being asked whether I may sit down. */ asking: boolean }
 
 const RATE_PER_SEC = 25;
 const RATE_BURST = 40;
@@ -131,11 +145,13 @@ export class RoomManager {
   readonly env: Env;
   readonly timing: Timing;
   private store: Persistence | null;
+  private bank: Bank | null;
 
-  constructor(env: Env, timing: Partial<Timing> = {}, store: Persistence | null = null) {
+  constructor(env: Env, timing: Partial<Timing> = {}, store: Persistence | null = null, bank: Bank | null = null) {
     this.env = env;
     this.timing = { ...DEFAULT_TIMING, ...timing };
     this.store = store;
+    this.bank = bank;
   }
 
   // ---------- connections ----------
@@ -147,7 +163,7 @@ export class RoomManager {
       const old = this.conns.get(oldId);
       if (old) { old.conn.send({ t: 'closed', reason: 'replaced' }); this.drop(old, true); }
     }
-    const cs: ConnState = { conn, identity, roomId: null, seat: null, tokens: RATE_BURST, refilled: this.env.now() };
+    const cs: ConnState = { conn, identity, roomId: null, seat: null, tokens: RATE_BURST, refilled: this.env.now(), asking: false };
     this.conns.set(conn.id, cs);
     this.userConn.set(identity.userId, conn.id);
     const roomId = this.userRoom.get(identity.userId);
@@ -155,10 +171,10 @@ export class RoomManager {
     const seat = room ? room.seats.find((s) => s.userId === identity.userId && s.occupied && !s.isBot) : undefined;
     if (room && seat) {
       this.bind(room, seat, cs);
-      conn.send({ t: 'welcome', v: 1, userId: identity.userId, name: identity.name, now: this.env.now(), resume: this.info(room, seat.seat) });
+      conn.send({ t: 'welcome', v: 1, userId: identity.userId, name: identity.name, now: this.env.now(), resume: this.info(room, seat.seat), chips: this.bank !== null });
       this.afterChange(room, []);
     } else {
-      conn.send({ t: 'welcome', v: 1, userId: identity.userId, name: identity.name, now: this.env.now(), resume: null });
+      conn.send({ t: 'welcome', v: 1, userId: identity.userId, name: identity.name, now: this.env.now(), resume: null, chips: this.bank !== null });
     }
   }
 
@@ -235,7 +251,7 @@ export class RoomManager {
         return;
       }
       case 'create': return this.create(cs, msg.settings, err);
-      case 'quick': return this.quick(cs, msg.game, err);
+      case 'quick': return this.quick(cs, msg.game, msg.stake ?? 0, err);
       case 'join': return this.join(cs, msg.code, err);
       default: break;
     }
@@ -282,7 +298,7 @@ export class RoomManager {
   private makeRoom(settings: RoomSettings): Room {
     const room: Room = {
       id: this.env.newId(), code: this.uniqueCode(), settings, status: 'lobby', hostSeat: null, seats: ([0, 1, 2, 3] as Seat[]).map((s) => this.newSeat(s)), game: null,
-      startedAt: null, createdAt: this.env.now(), turnEndsAt: 0, clock: null, turnTimer: null, botTimer: null, phaseTimer: null, closeTimer: null, idleSince: null,
+      startedAt: null, createdAt: this.env.now(), turnEndsAt: 0, clock: null, turnTimer: null, botTimer: null, phaseTimer: null, closeTimer: null, idleSince: null, holding: false,
     };
     this.rooms.set(room.id, room);
     this.byCode.set(room.code, room.id);
@@ -305,22 +321,43 @@ export class RoomManager {
 
   private create(cs: ConnState, settings: RoomSettings, err: (c: ServerErr) => void): void {
     if (this.userRoom.has(cs.identity.userId)) { err('busy'); return; }
-    const room = this.makeRoom(settings);
-    this.seatUser(room, cs, 0);
-    this.afterChange(room, []);
+    this.allowed(cs, settings.stake ?? 0, err, () => {
+      if (this.userRoom.has(cs.identity.userId)) { err('busy'); return; }
+      const room = this.makeRoom(settings);
+      this.seatUser(room, cs, 0);
+      this.afterChange(room, []);
+    });
   }
 
-  private quick(cs: ConnState, game: GameConfig, err: (c: ServerErr) => void): void {
+  /** Runs `then` for somebody who may sit at a table with this entry: at once for a friendly table, after the bank has answered for a chip table. */
+  private allowed(cs: ConnState, stake: number, err: (c: ServerErr) => void, then: () => void): void {
+    if (stake <= 0) { then(); return; }
+    if (!this.bank) { err('chips_off'); return; }
+    if (cs.asking) return;
+    cs.asking = true;
+    void this.bank.refusal(cs.identity.userId, stake).catch((): ServerErr => 'chips_off').then((why) => {
+      cs.asking = false;
+      if (this.conns.get(cs.conn.id) !== cs) return; // gone meanwhile
+      if (why) err(why); else then();
+    });
+  }
+
+  private quick(cs: ConnState, game: GameConfig, stake: number, err: (c: ServerErr) => void): void {
+    if (this.userRoom.has(cs.identity.userId)) { err('busy'); return; }
+    this.allowed(cs, stake, err, () => this.quickSeat(cs, game, stake, err));
+  }
+
+  private quickSeat(cs: ConnState, game: GameConfig, stake: number, err: (c: ServerErr) => void): void {
     if (this.userRoom.has(cs.identity.userId)) { err('busy'); return; }
     const key = comboKey(game);
     let best: Room | null = null;
     for (const r of this.rooms.values()) {
-      if (r.status !== 'lobby' || r.settings.visibility !== 'public' || r.settings.botFill !== null || comboKey(r.settings.game) !== key || r.settings.game.hands !== game.hands) continue;
+      if (r.status !== 'lobby' || r.settings.visibility !== 'public' || r.settings.botFill !== null || (r.settings.stake ?? 0) !== stake || r.holding || comboKey(r.settings.game) !== key || r.settings.game.hands !== game.hands) continue;
       const free = r.seats.filter((s) => !s.occupied).length;
       if (free === 0) continue;
       if (!best || free < best.seats.filter((s) => !s.occupied).length) best = r;
     }
-    const room = best ?? this.makeRoom({ game, visibility: 'public', botFill: null });
+    const room = best ?? this.makeRoom(stake > 0 ? { game, visibility: 'public', botFill: null, stake } : { game, visibility: 'public', botFill: null });
     this.seatUser(room, cs, this.firstFree(room, null) as Seat);
     this.afterChange(room, []);
     this.maybeAutoStart(room);
@@ -333,11 +370,17 @@ export class RoomManager {
     if (mine && mine !== room.id) { err('busy'); return; }
     if (mine === room.id) { const s = room.seats.find((x) => x.userId === cs.identity.userId); if (s) { this.bind(room, s, cs); this.afterChange(room, []); return; } }
     if (room.status !== 'lobby') { err('room_started'); return; }
-    const free = this.firstFree(room, null);
-    if (free === null) { err('room_full'); return; }
-    this.seatUser(room, cs, free);
-    this.afterChange(room, []);
-    this.maybeAutoStart(room);
+    if (this.firstFree(room, null) === null) { err('room_full'); return; }
+    this.allowed(cs, room.settings.stake ?? 0, err, () => {
+      if (this.rooms.get(room.id) !== room) { err('no_room'); return; }
+      if (this.userRoom.has(cs.identity.userId)) { err('busy'); return; }
+      if (room.status !== 'lobby') { err('room_started'); return; }
+      const free = this.firstFree(room, null);
+      if (free === null) { err('room_full'); return; }
+      this.seatUser(room, cs, free);
+      this.afterChange(room, []);
+      this.maybeAutoStart(room);
+    });
   }
 
   private firstFree(room: Room, prefer: Seat | null): Seat | null {
@@ -378,19 +421,62 @@ export class RoomManager {
   private startByHost(room: Room, seat: SeatState, err: (c: ServerErr) => void): void {
     if (room.hostSeat !== seat.seat) { err('not_host'); return; }
     if (room.status !== 'lobby') { err('room_started'); return; }
-    if (!this.startGame(room)) err('cannot_start');
+    if (!room.holding && !this.startGame(room)) err('cannot_start');
   }
 
   private maybeAutoStart(room: Room): void {
-    if (room.status !== 'lobby' || room.seats.some((s) => !s.occupied) || room.phaseTimer) return;
+    if (room.status !== 'lobby' || room.seats.some((s) => !s.occupied) || room.phaseTimer || room.holding) return;
     room.phaseTimer = this.env.after(this.timing.startCountdownMs, () => { room.phaseTimer = null; if (room.status === 'lobby') this.startGame(room); });
   }
 
   private cancelAutoStart(room: Room): void { room.phaseTimer?.cancel(); room.phaseTimer = null; }
 
-  /** Starts the game: empty seats become computer players when the table allows it, otherwise all four seats must be people. */
+  /** Starts the game: empty seats become computer players when the table allows it, otherwise all four seats must be people. A chip table first takes the four entries. */
   startGame(room: Room): boolean {
-    if (room.status !== 'lobby') return false;
+    if (room.status !== 'lobby' || room.holding) return false;
+    if ((room.settings.stake ?? 0) > 0) return this.holdAndStart(room);
+    return this.deal(room);
+  }
+
+  private holdAndStart(room: Room): boolean {
+    const players = room.seats.filter((s) => s.occupied && !s.isBot && s.userId !== null).map((s) => s.userId as string);
+    const bank = this.bank;
+    if (!bank || players.length !== 4) return false;
+    const stake = room.settings.stake ?? 0;
+    this.cancelAutoStart(room);
+    room.holding = true;
+    void bank.hold(room.id, players, stake).catch(() => null).then((r) => {
+      room.holding = false;
+      const here = this.rooms.get(room.id) === room && room.status === 'lobby';
+      const same = here && players.every((p) => room.seats.some((s) => s.userId === p));
+      if (r?.ok && same) { this.deal(room); return; }
+      if (r && !r.ok && r.short.length > 0) {
+        // Nothing was taken. Who cannot pay gives the seat back; the others go on waiting.
+        if (here) for (const s of room.seats) if (s.userId && r.short.includes(s.userId)) this.unseat(room, s, 'chips_short');
+        return;
+      }
+      // The entries were taken and somebody has gone meanwhile, or nobody knows: give everything back and close the table (its number is used up).
+      bank.refund(room.id);
+      if (!here) return;
+      for (const s of room.seats) s.conn?.send({ t: 'err', code: 'chips_off' });
+      this.closeRoom(room, 'room_closed');
+    });
+    return true;
+  }
+
+  /** Takes a person from a waiting table. */
+  private unseat(room: Room, s: SeatState, why?: ServerErr): void {
+    if (s.conn) {
+      const cs = this.conns.get(s.conn.id);
+      if (cs) { cs.roomId = null; cs.seat = null; }
+      if (why) s.conn.send({ t: 'err', code: why });
+      s.conn.send({ t: 'closed', reason: 'kicked' });
+    }
+    s.conn = null;
+    this.freeSeat(room, s);
+  }
+
+  private deal(room: Room): boolean {
     const empty = room.seats.filter((s) => !s.occupied);
     if (empty.length > 0 && room.settings.botFill === null) return false;
     if (!room.seats.some((s) => s.occupied && !s.isBot)) return false;
@@ -427,9 +513,7 @@ export class RoomManager {
     if (room.status !== 'lobby') { err('room_started'); return; }
     const t = room.seats[target] as SeatState;
     if (!t.occupied || t === seat) { err('bad_message'); return; }
-    if (t.conn) { const cs = this.conns.get(t.conn.id); if (cs) { cs.roomId = null; cs.seat = null; } t.conn.send({ t: 'closed', reason: 'kicked' }); }
-    t.conn = null;
-    this.freeSeat(room, t);
+    this.unseat(room, t);
   }
 
   private setPresence(room: Room, seat: SeatState, p: 'online' | 'away'): void {
@@ -604,7 +688,7 @@ export class RoomManager {
     room.phaseTimer?.cancel(); room.phaseTimer = null;
     this.store?.gameFinished({
       roomId: room.id, settings: room.settings, comboKey: comboKey(room.settings.game), startedAt: room.startedAt ?? room.createdAt, endedAt: this.env.now(), complete,
-      seats: room.seats.map((s) => ({ seat: s.seat, userId: s.userId, name: s.name, isBot: s.isBot, botLevel: s.botLevel, tookOver: s.tookOver })),
+      seats: room.seats.map((s) => ({ seat: s.seat, userId: s.userId, name: s.name, isBot: s.isBot, botLevel: s.botLevel, tookOver: s.tookOver, absent: s.controller === 'bot' && !s.isBot })),
       scores: game.scores.slice(), winners: complete ? gameWinners(game) : [], hands: game.history.map(({ hands: _h, ...rest }) => { void _h; return rest; }),
     });
     this.store?.deleteRoom(room.id);
@@ -707,7 +791,7 @@ export class RoomManager {
       const room: Room = {
         id: sn.id, code: sn.code, settings: sn.settings, status: sn.status, hostSeat: sn.hostSeat, game: sn.game, startedAt: sn.startedAt, createdAt: sn.createdAt,
         seats: sn.seats.map((x, i) => ({ ...this.newSeat(i as Seat), userId: x.userId, name: x.name, avatar: x.avatar, isBot: x.isBot, botLevel: x.botLevel, controller: x.controller, occupied: x.occupied, presence: x.isBot ? 'online' : 'offline', rack: x.rack, epoch: x.controller === 'bot' ? 1 : 0 })),
-        turnEndsAt: 0, clock: null, turnTimer: null, botTimer: null, phaseTimer: null, closeTimer: null, idleSince: null,
+        turnEndsAt: 0, clock: null, turnTimer: null, botTimer: null, phaseTimer: null, closeTimer: null, idleSince: null, holding: false,
       };
       if (room.game) {
         // a table saved by an older server has none of the fields added later

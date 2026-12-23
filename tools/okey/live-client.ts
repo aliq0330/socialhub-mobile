@@ -5,10 +5,10 @@ import type { ServerMsg, StateMsg } from '../../src/features/okey/room/protocol.
 /**
  * One independent Okey client process for tools/okey/live-match.mjs: its own WebSocket, only the public protocol, and its own
  * decisions made from its own PlayerView (medium bot logic). Optional misbehaviour: drop the socket once and come back.
- * Usage: node live-client.ts <ws-url> <name> <json options>   options: { game, dropAfterMoves, offlineMs, quitAfterMoves }
+ * Usage: node live-client.ts <ws-url> <name> <json options>   options: { game, dropAfterMoves, offlineMs, quitAfterMoves, token, stake }
  */
 const [url = '', name = 'P', optsText = '{}'] = process.argv.slice(2);
-const opts = JSON.parse(optsText) as { game: unknown; dropAfterMoves?: number; offlineMs?: number; quitAfterMoves?: number; rooms?: string };
+const opts = JSON.parse(optsText) as { game: unknown; dropAfterMoves?: number; offlineMs?: number; quitAfterMoves?: number; rooms?: string; /** Session token and chip table, for a server that has a bank. */ token?: string; stake?: number };
 const rng = seededRng(Math.floor(Math.random() * 1e9));
 
 const report = { name, seat: -1, moves: 0, errors: [] as string[], leaks: 0, drops: 0, sawBotOnMySeat: false, backToHuman: false, botSeatsSeen: [] as number[], humanAgainSeats: [] as number[], finalScores: null as number[] | null, hands: 0, sawOthersDiscards: 0, events: 0, closed: '' as string, version: 0, gameOver: false };
@@ -19,12 +19,14 @@ let dropping = false;
 let dropped = false;
 let aid = 0;
 let done = false;
+let wantTable = false;
 
 function send(m: unknown): void { if (ws.readyState === 1) ws.send(JSON.stringify(m)); }
 
 function connect(first: boolean): void {
+  wantTable = first;
   ws = new WebSocket(url);
-  ws.onopen = () => { send({ t: 'hello', v: 1, token: null, name }); if (first) send({ t: 'quick', game: opts.game }); };
+  ws.onopen = () => { send({ t: 'hello', v: 1, token: opts.token ?? null, name }); };
   ws.onmessage = (ev) => onMessage(JSON.parse(String(ev.data)) as ServerMsg);
   ws.onclose = () => { if (!done && !dropping) { report.closed = 'server closed the socket'; finish(); } };
   ws.onerror = () => undefined;
@@ -33,7 +35,9 @@ function connect(first: boolean): void {
 function onMessage(m: ServerMsg): void {
   if (m.t === 'err') { report.errors.push(m.code); return; }
   if (m.t === 'closed') { report.closed = m.reason; return; }
-  if (m.t === 'welcome' || m.t !== 'state') return;
+  // the server checks the sign-in first: only after its welcome does it hear anything else
+  if (m.t === 'welcome' && wantTable && !m.resume) send({ t: 'quick', game: opts.game, ...(opts.stake ? { stake: opts.stake } : {}) });
+  if (m.t !== 'state') return;
   const s: StateMsg = m;
   report.events += s.events.length;
   if (!s.view) return;

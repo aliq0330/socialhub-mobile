@@ -3,6 +3,7 @@ import type {
   ActResult, CatalogEntry, ChatInvite, FriendPlaying, GameAction, GameReward, GameRoom, HistoryEntry, Invitation, LeaderboardPeriod, LeaderboardRow,
   LeaderboardScope, QueueEntry, RoomMessage, RoomSnapshot, Visibility,
 } from '../engine/types.ts';
+import type { ChipMatch, ChipRoom, ChipsMe } from '../chips/engine.ts';
 import type { SubwayBoard, SubwayMode, SubwayPeriod, SubwaySubmitResult } from '../games/subway/room.ts';
 import type { GhostPacket } from '../games/subway/engine/ghost.ts';
 import type { RacingBoard, RacingBoardKey, RacingHistoryItem, RacingPeriod, RacingSubmitResult } from '../games/racing/room.ts';
@@ -19,6 +20,8 @@ export interface CreateRoomInput {
   minPlayers: number;
   settings: Record<string, string | number>;
   allowSpectators: boolean;
+  /** Entry of a chip table (docs/GAME-CHIPS.md); nothing or 0 = a friendly table. */
+  stake?: number;
 }
 
 export type RealtimeStatus = 'connecting' | 'connected' | 'reconnecting' | 'closed';
@@ -60,9 +63,19 @@ export interface GamesService {
   myInvites(): Promise<ServiceResult<Invitation[]>>;
   respondInvite(invitationId: string, accept: boolean): Promise<ServiceResult<string | null>>;
 
-  queueJoin(gameId: string): Promise<ServiceResult<QueueEntry | null>>;
+  /** `stake`: the chip table to look at; 0 = a friendly one. */
+  queueJoin(gameId: string, stake?: number): Promise<ServiceResult<QueueEntry | null>>;
   queueStatus(): Promise<ServiceResult<QueueEntry | null>>;
   queueLeave(): Promise<ServiceResult<true>>;
+
+  /** My chips in one game; null when the game has none (or the server does not know chips yet). */
+  chipsMe(gameId: string): Promise<ServiceResult<ChipsMe | null>>;
+  /** Free chips for somebody who has run out (server: once in a few hours). Answers with the new balance. */
+  chipsFree(gameId: string): Promise<ServiceResult<ChipsMe | null>>;
+  /** Entry, pot and who is short, of a waiting room. */
+  chipsRoom(roomId: string): Promise<ServiceResult<ChipRoom | null>>;
+  /** What everybody put in and got in one match (null: a friendly one). */
+  chipsMatch(matchId: string): Promise<ServiceResult<ChipMatch | null>>;
 
   leaderboard(gameId: string | null, period: LeaderboardPeriod, scope: LeaderboardScope): Promise<ServiceResult<LeaderboardRow[]>>;
   history(before?: string | null): Promise<ServiceResult<HistoryEntry[]>>;

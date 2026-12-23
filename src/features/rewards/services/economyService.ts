@@ -11,7 +11,7 @@ import {
   mapPurchase, mapRewardFeedback, mapScopeItems, mapSeasonInfo, mapStoreOffers, mapWalletPage,
 } from '../engine/economyMappers';
 import type {
-  AchievementEntry, BoardKind, BoardPeriod, ClaimResult, DailyLogin, EconomyMe, GameCareer, GiftDef, GiftPage, Leaderboard, LoginClaim, Mission, PublicEconomy,
+  AchievementEntry, BoardKind, BoardPeriod, ClaimResult, DailyLogin, EconomyMe, GameCareer, GiftDef, GiftPage, Leaderboard, LoginClaim, MissionBoard, PublicEconomy,
   PurchaseResult, RewardFeedbackData, ScopeItems, SeasonInfo, StoreOffers, WalletPage,
 } from '../types/economy';
 
@@ -24,7 +24,7 @@ export interface EconomyService {
   me(): Promise<EconomyMe>;
   career(gameId: string): Promise<GameCareer>;
   items(scope: string): Promise<ScopeItems>;
-  missions(scope: string | null): Promise<Mission[]>;
+  missions(scope: string | null): Promise<MissionBoard>;
   achievements(scope: string | null): Promise<AchievementEntry[]>;
   dailyLogin(): Promise<DailyLogin>;
   wallet(limit: number, before: number | null): Promise<WalletPage>;

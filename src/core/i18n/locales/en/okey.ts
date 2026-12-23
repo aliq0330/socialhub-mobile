@@ -257,6 +257,7 @@ export default {
     room_started: 'The game has already started.',
     seat_taken: 'That seat is taken.',
     not_host: 'Only the host can do that.',
+    chips_off: 'Chip tables are not available right now. Your chips are given back.',
     cannot_start: 'The game cannot start now.',
     bad_config: 'That table setting is not valid.',
     busy: 'You are already at a table.',

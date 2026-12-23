@@ -115,6 +115,7 @@ export default {
     itemLocked: 'Bu öğenin kilidi henüz açılmadı.',
     requestConflict: 'Bu istek başka bir işlem için kullanıldı. Tekrar deneyin.',
     invalidRequest: 'İstek geçerli değil.',
+    dailyMissionsDone: 'Bugünkü görev ödüllerin tamam. Yarın yeniden alabilirsin.',
     notCompleted: 'Bu henüz tamamlanmadı.',
     alreadyClaimed: 'Bunu zaten aldınız.',
     notFriends: 'Hediyeyi yalnızca arkadaşlarınıza gönderebilirsiniz.',
@@ -335,6 +336,9 @@ export default {
   },
   missions: {
     ...storeMissions,
+    quota: 'Bugünkü görev ödülleri: {{claimed}} / {{cap}}',
+    quotaFull: 'Bugünkü görev ödüllerin tamam. Yarın {{cap}} yeni ödül seni bekliyor.',
+    tomorrow: 'Yarın',
     none: 'Şu anda görev yok',
     claimed: '+{{xp}} XP · +{{coins}} jeton',
     reward: '+{{xp}} XP · +{{coins}} jeton',

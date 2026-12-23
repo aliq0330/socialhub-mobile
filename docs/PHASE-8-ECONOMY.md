@@ -1,5 +1,7 @@
 # Phase 8: Advanced progression, game-specific economy and reward ecosystem
 
+> Coins by length of the match, five daily mission rewards a day, and the separate chips of 18 games (2026-12-23): `docs/GAME-CHIPS.md`.
+
 Status: `CODE_COMPLETE` + `LOCAL_SQL_VERIFIED`. Not `BACKEND_CONNECTED` (no live run with real throwaway users), not `DEVICE_TESTED` (no phone).
 Migration: `supabase/migrations/20261218000000_economy_phase8.sql` · rollback: `supabase/rollback/20261218000000_economy_phase8.down.sql` · SQL check: `supabase/verification/local_economy.py`.
 

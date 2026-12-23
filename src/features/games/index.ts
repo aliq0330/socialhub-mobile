@@ -54,6 +54,14 @@ export { useGameCatalog } from './hooks/gameQueries';
 export { VenueGameTables } from './components/VenueGameTables';
 // Okey is its own module; its store is one of the games' stores.
 export { ShopEntry } from './shop/ShopEntry';
+// ... and its chips are the same chips (docs/GAME-CHIPS.md).
+export { ChipPile } from './chips/ChipCoin';
+export { ChipResult } from './chips/ChipResult';
+export { ChipsCard } from './chips/ChipsCard';
+export { StakeTag, useStakeRank } from './chips/StakeBanner';
+export { TablePicker } from './chips/TablePicker';
+export { useChips, useTableChoice } from './chips/useChips';
+export { chipPrizes } from './chips/engine';
 // ... and its 3D table follows the same picture settings and the same rules for old phones (docs/GAME-PERFORMANCE.md).
 export { PictureRow, usePictureOptions } from './kit/PictureSheet';
 export { useOptionsRead } from './kit/useGameOptions';

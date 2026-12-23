@@ -9,6 +9,7 @@ import type { GhostPacket as RacingGhostPacket } from '../../games/racing/engine
 import type { RaceTape } from '../../games/racing/engine/tape.ts';
 import { mapSubmitResult, mapSubwayBoard, type SubwayMode, type SubwayPeriod } from '../../games/subway/room.ts';
 import type { GhostPacket } from '../../games/subway/engine/ghost.ts';
+import { mapChipMatch, mapChipRoom, mapChipsMe } from '../../chips/engine.ts';
 import { mapGameError } from '../errors.ts';
 import type { GamesService, RealtimeStatus } from '../gamesService.ts';
 
@@ -70,6 +71,13 @@ export class SupabaseGamesService implements GamesService {
   }
 
   createRoom(input: Parameters<GamesService['createRoom']>[0]) {
+    if (input.stake) {
+      return this.rpc(
+        'game_create_table',
+        { game: input.gameId, room_name: input.name.trim(), room_visibility: input.visibility, max_people: input.maxPlayers, room_settings: input.settings, spectators: input.allowSpectators, stake: input.stake },
+        String,
+      );
+    }
     return this.rpc(
       'game_create_room',
       {
@@ -152,14 +160,40 @@ export class SupabaseGamesService implements GamesService {
     return this.rpc('game_respond_invite', { invitation: invitationId, accept }, (raw) => (typeof raw === 'string' ? raw : null));
   }
 
-  queueJoin(gameId: string) {
-    return this.rpc('game_queue_join', { game: gameId }, mapQueue);
+  queueJoin(gameId: string, stake = 0) {
+    return stake > 0 ? this.rpc('game_queue_join_table', { game: gameId, stake }, mapQueue) : this.rpc('game_queue_join', { game: gameId }, mapQueue);
   }
   queueStatus() {
     return this.rpc('game_queue_status', {}, mapQueue);
   }
   queueLeave() {
     return this.done('game_queue_leave', {});
+  }
+
+  /** A read of the chips. A server without them (the app can be newer than the database) means: no chips here. */
+  private async chips<T>(name: string, args: Record<string, unknown>, map: (raw: unknown) => T | null): Promise<ServiceResult<T | null>> {
+    try {
+      const { data, error } = await this.client.rpc(name, args);
+      if (!error) return ok(map(data));
+      if (error.code === 'PGRST202' || error.code === '42883') return ok(null);
+      const e = mapGameError(error);
+      return fail<T | null>(e.code, e.message);
+    } catch (error) {
+      const e = mapGameError(error);
+      return fail<T | null>(e.code, e.message);
+    }
+  }
+  chipsMe(gameId: string) {
+    return this.chips('chips_me', { game: gameId }, (raw) => mapChipsMe(raw, Date.now()));
+  }
+  chipsFree(gameId: string) {
+    return this.chips('chips_claim_free', { game: gameId }, (raw) => mapChipsMe(raw, Date.now()));
+  }
+  chipsRoom(roomId: string) {
+    return this.chips('chips_room', { room: roomId }, mapChipRoom);
+  }
+  chipsMatch(matchId: string) {
+    return this.chips('chips_match', { match: matchId }, mapChipMatch);
   }
 
   roomChat(roomId: string, after: number) {
