@@ -49,7 +49,7 @@ Server: `supabase/migrations/20270110000000_land.sql` and `20270112000000_land_c
 | New islands | `_land_grow`: the next island opens when fewer than 12 free plots are left in the ordinary neighbourhoods, or 85 % of everything is taken |
 | Reading | `land_map()`: what is taken, my plot, prices, where my friends live, whether an island opened in the last 14 days. `land_area(id)`: who lives there, only for the neighbourhoods the camera is close to (`nearAreas`, at most 4) |
 | Look | `land_styles`: own home, cottage, villa, tower are free; treehouse 900, lighthouse 1200, dome 1500, castle 2500. Ten roof colours |
-| My own home | its outline (`homes/engine/mini.ts`, at most 5.6 KB) goes up by itself whenever the home has a new version; the first one replaces the cottage, never a house that was chosen |
+| My own home | its outline (`homes/engine/mini.ts`, at most 12 KB as the database counts it: `20270114000000_land_mini.sql`) goes up by itself whenever the home has a new version or `MINI_FORMAT` was raised. The first one takes the place of the ready-made house; whoever picks another look afterwards keeps it. It carries what one recognises a home by: roof and eaves, window frames and bars, other finishes, the garden's own wall, trees, cars. `miniSpace` keeps the house large and fits the whole garden around it |
 | Hidden | "Adımı haritada gizle": friends still see the name, everybody else an unnamed house |
 | Long away | `land_sweep()` (pg_cron, 02:17 UTC): 90 days without a visit = a notification, 14 days later the plot is free, the home is kept and coming back costs no fee |
 | Without an account | `PhoneLandService`: one free plot kept on the phone, no neighbours |

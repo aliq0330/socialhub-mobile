@@ -109,7 +109,7 @@ describe('what stands on the plots', () => {
         plotSolid(q, p, { kind: 'house', look: full }, f);
         return q.corners / 3;
       });
-      assert.ok(count[0]! < 4200 && count[1]! < 2000 && count[2]! < 260 && count[1]! < count[0]! && count[2]! < count[1]!, `${l.style}: ${count}`);
+      assert.ok(count[0]! < (l.style === 'own' ? 6500 : 4200) && count[1]! < 2000 && count[2]! < 260 && count[1]! < count[0]! && count[2]! < count[1]!, `${l.style}: ${count}`);
     }
   });
   it('reads only the neighbourhoods somebody looks at', () => {

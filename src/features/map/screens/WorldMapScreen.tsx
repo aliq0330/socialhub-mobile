@@ -11,6 +11,7 @@ import { useTabBarSpace } from '@/core/navigation/useTabBarSpace';
 import { useStyles, type Theme } from '@/core/theme';
 import { useCommunityImages } from '@/features/communities';
 import { KnockCard, useMyMini } from '@/features/homes';
+import { MINI_FORMAT } from '@/features/homes/public';
 import { useVenueTypes } from '@/features/venues';
 import { useLiveVenues, useWorldContext, useWorldSessionStore } from '@/features/world';
 import { Chip, GlassSurface, IconButton, Text } from '@/shared/components';
@@ -91,19 +92,27 @@ export function WorldMapScreen({ onList, onFail }: { onList: () => void; onFail:
   const greeted = useRef(lastLook !== null);
   useEffect(() => () => void (lastLook = camera.look), [camera]);
 
-  // my home as it is now, sent once whenever it has changed
-  const old = mine !== null && (land.kind === 'phone' || mine.homeVersion !== mine.miniVersion);
+  // my home as it is now, sent once whenever it has changed, or when this version of the app can say more about it than the one that sent it
+  const told = mine?.mini && typeof mine.mini === 'object' && 'f' in mine.mini ? mine.mini.f : null;
+  const old = mine !== null && (land.kind === 'phone' || mine.homeVersion !== mine.miniVersion || told !== MINI_FORMAT);
   const mini = useMyMini(homesOn && focused && old && (land.kind === 'phone' || mine?.homeVersion !== null), land.kind === 'phone' ? null : (mine?.homeVersion ?? null));
   const sent = useRef('');
   const send = land.look.mutate;
   useEffect(() => {
-    if (!mini || !mine || mini.version === mine.miniVersion || (land.kind === 'server' && mini.version !== mine.homeVersion)) return;
+    if (!mini || !mine || (mini.version === mine.miniVersion && told === MINI_FORMAT) || (land.kind === 'server' && mini.version !== mine.homeVersion)) return;
     const key = `${me.userId}:${mini.version}`;
     if (sent.current === key) return;
     sent.current = key;
-    // the first home of one's own takes the place of the ready-made house
-    send({ mini: { data: mini.mini, version: mini.version }, ...(mine.miniVersion === null && mine.style === 'cottage' ? { style: 'own' as const } : null) });
-  }, [mini, mine, me.userId, land.kind, send]);
+    // the first time one's own home takes the place of the ready-made house; whoever wants another look afterwards chooses it
+    send({ mini: { data: mini.mini, version: mini.version }, ...(told === null ? { style: 'own' as const } : null) }, { onError: () => void (sent.current = '') });
+  }, [mini, mine, told, me.userId, land.kind, send]);
+  // back from the home editor: what was changed there is on the map at once
+  const wasHere = useRef(focused);
+  const again = land.stale;
+  useEffect(() => {
+    if (focused && !wasHere.current) again();
+    wasHere.current = focused;
+  }, [focused, again]);
   const built = land.kind === 'phone' ? mine?.miniVersion != null : mine?.homeVersion != null;
 
   const names = useMemo(() => new Map(types.map((x) => [x.definition.id, x.definition.name])), [types]);

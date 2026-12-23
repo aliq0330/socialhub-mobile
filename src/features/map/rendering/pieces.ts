@@ -74,6 +74,36 @@ export function car(k: Kit, x: number, z: number, ry: number, c: string): void {
 /** Things of the garden, 1 = one unit of the map. */
 export function thing(k: Kit, kind: MiniThing['k'], c: string, s: number): void {
   switch (kind) {
+    case 'car':
+      // it looks along z like every piece of a home
+      k.at(0, 0, 0, Math.PI / 2, s * 2.55);
+      car(k, 0, 0, 0, c);
+      k.up();
+      break;
+    case 'swing':
+      k.cyl(0.4 * s, 0.45 * s, 0.08 * s, DARK, 0, 0, 0, 8).box(0.07 * s, 1.9 * s, 0.07 * s, DARK, 0, 0, -0.45 * s).as(M.wood).ball(0.5 * s, c, 0, 1 * s, 0, 1);
+      break;
+    case 'planter':
+      k.box(1.4 * s, 0.5 * s, 0.48 * s, c).as(M.hedge).box(1.3 * s, 0.45 * s, 0.42 * s, '#7FB24A', 0, 0.5 * s, 0);
+      break;
+    case 'topiary':
+      k.box(0.5 * s, 0.45 * s, 0.5 * s, '#D9D4C8').as(M.leaf).ball(0.42 * s, '#6FA045', 0, 0.8 * s, 0, 1).as(M.leaf).ball(0.28 * s, '#6FA045', 0, 1.4 * s, 0, 1);
+      break;
+    case 'grill':
+      k.box(1.4 * s, 0.9 * s, 0.55 * s, c).box(0.7 * s, 0.25 * s, 0.5 * s, '#5B6068', 0, 0.9 * s, 0);
+      break;
+    case 'lamp':
+      k.box(0.1 * s, 3.1 * s, 0.1 * s, c).ball(0.26 * s, '#FFE3A8', 0, 3.3 * s, 0, 1, { glow: 1 });
+      break;
+    case 'bollard':
+      k.box(0.12 * s, 0.7 * s, 0.12 * s, c).box(0.14 * s, 0.2 * s, 0.14 * s, '#FFE3A8', 0, 0.7 * s, 0, { glow: 1 });
+      break;
+    case 'bench':
+      k.as(M.wood).box(1.4 * s, 0.1 * s, 0.5 * s, c, 0, 0.4 * s, 0).as(M.wood).box(1.4 * s, 0.4 * s, 0.08 * s, c, 0, 0.5 * s, -0.24 * s).box(1.2 * s, 0.4 * s, 0.3 * s, DARK);
+      break;
+    case 'flowers':
+      for (let i = 0; i < 4; i++) k.ball(0.17 * s, i % 2 ? '#F4C04A' : c, ((i % 2) - 0.5) * 0.5 * s, 0.22 * s, ((i >> 1) - 0.5) * 0.5 * s, 0);
+      break;
     case 'lounger':
       k.as(M.wood).box(0.66 * s, 0.24 * s, 1.35 * s, WOOD, 0, 0, 0.3 * s).box(0.6 * s, 0.09 * s, 1.3 * s, c, 0, 0.24 * s, 0.3 * s).box(0.6 * s, 0.09 * s, 0.75 * s, c, 0, 0.4 * s, -0.62 * s, { rx: 0.55 });
       break;
