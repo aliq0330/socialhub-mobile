@@ -15,6 +15,9 @@ import { forbiddenDefinition } from './forbidden/definition.ts';
 import { korebeDefinition } from './korebe/definition.ts';
 import { starshipDefinition } from './starship/definition.ts';
 import { estateDefinition } from './estate/definition.ts';
+import { kingDefinition } from './king/definition.ts';
+import { rummy51Definition } from './rummy51/definition.ts';
+import { bluffDefinition } from './bluff/definition.ts';
 import { checkersDefinition } from './checkers/definition.ts';
 import { fourupDefinition } from './fourup/definition.ts';
 import { mangalaDefinition } from './mangala/definition.ts';
@@ -65,4 +68,7 @@ export const GAME_DEFINITIONS: readonly GameDefinition[] = [
   fourupDefinition,
   mangalaDefinition,
   dominoDefinition,
+  kingDefinition,
+  rummy51Definition,
+  bluffDefinition,
 ];

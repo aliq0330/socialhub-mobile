@@ -74,6 +74,9 @@ function QuietArt({ id, look }: { id: LookArtId; look: GameLook }) {
     case 'discs':
     case 'hollows':
     case 'dominoes':
+    case 'crown':
+    case 'steamer':
+    case 'mask':
     case 'notebook':
     case 'cross':
     case 'fleet':
@@ -395,6 +398,47 @@ function Art({ id, look }: { id: LookArtId; look: GameLook }) {
           {[0, 1, 2, 3].map((i) => <G key={i} transform={`translate(${150 + i * 34} 170) rotate(${8 + i * 9})`}><Rect x={-9} y={-84} width={18} height={84} rx={4} fill={i % 2 ? c.onHeaderDim : c.onHeader} /><Path d="M-9 -42H9" stroke={c.accent} strokeWidth={2} /><Circle cy={-62} r={3.5} fill={c.ground} /><Circle cy={-22} r={3.5} fill={c.ground} /></G>)}
           <G transform="translate(326 100) rotate(14)"><Rect x={-33} y={-62} width={66} height={130} rx={12} fill={c.ground} opacity={0.6} /><Rect x={-35} y={-68} width={70} height={132} rx={12} fill={c.onHeader} /><Path d="M-26 -2H26" stroke={c.accent} strokeWidth={4} /><Circle cy={-2} r={5} fill={c.accent} />
             {[-52, -34, -16, 14, 32, 50].map((y) => <G key={y}><Circle cx={-15} cy={y} r={6.5} fill={c.danger} /><Circle cx={15} cy={y} r={6.5} fill={c.danger} /></G>)}</G>
+          </G>
+        </>
+      );
+    case 'crown':
+      // three kings in a fan and the crown above them
+      return (
+        <>
+          <Path d="M0 150H400V210H0Z" fill={c.ground} opacity={0.45} />
+          <G transform="translate(101 36) scale(0.74)">
+            {[-1, 1, 0].map((i) => <G key={i} transform={`translate(${290 + i * 56} ${112 + Math.abs(i) * 10}) rotate(${i * 16})`}><Rect x={-37} y={-50} width={74} height={108} rx={9} fill={c.ground} opacity={0.55} /><Rect x={-39} y={-54} width={74} height={108} rx={9} fill={c.onHeader} /><Rect x={-33} y={-48} width={62} height={96} rx={6} fill="none" stroke={c.accent} strokeWidth={2} /><Path d="M-2 26C-30 6 -24 -18 -10 -18C-5 -18 -2 -14 -2 -10C-2 -14 1 -18 6 -18C20 -18 26 6 -2 26Z" fill={i === 0 ? c.danger : c.header} /></G>)}
+            <Path d="M246 52L236 -2L262 22L288 -14L314 22L340 -2L330 52Z" fill={c.accent} />
+            <Path d="M246 44H330" stroke={c.header} strokeWidth={4} />
+            {[236, 288, 340].map((x, i) => <Circle key={x} cx={x} cy={i === 1 ? -16 : -4} r={6} fill={c.accentInk} />)}
+          </G>
+        </>
+      );
+    case 'steamer':
+      // the liner on the evening sea and a run of cards in its smoke
+      return (
+        <>
+          <G transform="translate(101 34) scale(0.74)">
+            <Circle cx={330} cy={54} r={40} fill={c.accent} opacity={0.9} />
+            {[0, 1, 2].map((i) => <G key={i} transform={`translate(${238 + i * 34} ${46 - i * 14}) rotate(${-18 + i * 16})`}><Rect x={-17} y={-25} width={34} height={50} rx={5} fill={c.onHeader} /><Path d="M0 -12L9 0L0 12L-9 0Z" fill={c.danger} /></G>)}
+            <Path d="M196 128H362L344 166H214Z" fill={c.onHeader} /><Path d="M202 142H356L351 152H207Z" fill={c.danger} />
+            <Path d="M222 106H336V128H222Z" fill={c.onHeaderDim} />{[234, 254, 274, 294, 314].map((x) => <Circle key={x} cx={x + 3} cy={117} r={4} fill={c.ground} />)}
+            {[244, 276, 308].map((x) => <G key={x}><Path d={`M${x - 8} 106L${x - 5} 76H${x + 9}L${x + 8} 106Z`} fill={c.accent} /><Path d={`M${x - 6} 84H${x + 9}`} stroke={c.ground} strokeWidth={6} /></G>)}
+          </G>
+          <Path d="M0 144C30 136 50 152 80 144S130 136 160 144S210 152 240 144S290 136 320 144S370 152 400 144V210H0Z" fill={c.ground} opacity={0.75} />
+          <Path d="M0 160C30 152 50 168 80 160S130 152 160 160S210 168 240 160S290 152 320 160S370 168 400 160" stroke={c.onHeaderDim} strokeWidth={2} fill="none" opacity={0.5} />
+        </>
+      );
+    case 'mask':
+      // a masquerade mask with feathers over two hidden cards
+      return (
+        <>
+          <G transform="translate(101 30) scale(0.74)">
+            {[-1, 1].map((i) => <G key={i} transform={`translate(${290 + i * 40} 76) rotate(${i * 20})`}><Rect x={-34} y={-56} width={68} height={108} rx={9} fill={c.ground} opacity={0.5} /><Rect x={-37} y={-60} width={68} height={108} rx={9} fill={c.onHeader} /><Rect x={-31} y={-54} width={56} height={96} rx={6} fill={c.header} /><Path d="M-3 -40L16 -6L-3 28L-22 -6Z" fill="none" stroke={c.accentInk} strokeWidth={3} /></G>)}
+            {[-34, -52, -70].map((a, i) => <Path key={a} d="M0 0C-12 -22 -10 -62 0 -84C10 -62 12 -22 0 0Z" transform={`translate(344 92) rotate(${-a})`} fill={i === 1 ? c.warning : c.accent} />)}
+            <Path d="M206 84C232 70 264 78 290 98C316 78 348 70 374 84C376 124 352 152 326 152C308 152 298 138 290 128C282 138 272 152 254 152C228 152 204 124 206 84Z" fill={c.accent} stroke={c.warning} strokeWidth={5} />
+            <Path d="M226 108C238 94 258 98 268 116C256 130 236 130 226 108Z" fill={c.ground} stroke={c.warning} strokeWidth={3} /><Path d="M354 108C342 94 322 98 312 116C324 130 344 130 354 108Z" fill={c.ground} stroke={c.warning} strokeWidth={3} />
+            <Circle cx={250} cy={113} r={4} fill={c.onHeader} /><Circle cx={334} cy={113} r={4} fill={c.onHeader} />
           </G>
         </>
       );

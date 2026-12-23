@@ -31,6 +31,9 @@ export const GAME_FONTS: Readonly<Record<LookFont, number>> = {
   AlfaSlabOne_400Regular: require('../../../assets/fonts/games/AlfaSlabOne_400Regular.ttf') as number,
   Marmelad_400Regular: require('../../../assets/fonts/games/Marmelad_400Regular.ttf') as number,
   Oswald_700Bold: require('../../../assets/fonts/games/Oswald_700Bold.ttf') as number,
+  AbrilFatface_400Regular: require('../../../assets/fonts/games/AbrilFatface_400Regular.ttf') as number,
+  FjallaOne_400Regular: require('../../../assets/fonts/games/FjallaOne_400Regular.ttf') as number,
+  Pacifico_400Regular: require('../../../assets/fonts/games/Pacifico_400Regular.ttf') as number,
   DynaPuff_700Bold: require('../../../assets/fonts/games/DynaPuff_700Bold.ttf') as number,
   Anton_400Regular: require('../../../assets/fonts/games/Anton_400Regular.ttf') as number,
 };

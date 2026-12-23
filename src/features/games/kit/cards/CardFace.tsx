@@ -83,7 +83,36 @@ function Court({ rank, suit, ink, look }: { rank: number; suit: number; ink: str
   );
 }
 
+/** The joker (card 52): a fool's cap with three bells over crossed marottes. */
+function JokerFace({ width, look }: { width: number; look: FaceLook }) {
+  const cap = 'M50 66C46 48 36 40 22 44C14 47 11 55 14 62C19 56 26 57 29 63C32 69 32 76 32 82H50ZM50 66C54 48 64 40 78 44C86 47 89 55 86 62C81 56 74 57 71 63C68 69 68 76 68 82H50Z';
+  const sign = (key: string, turn: boolean) => (
+    <G key={key} transform={turn ? 'rotate(180 50 71)' : undefined}>
+      <Path d={STAR} fill={look.red} transform="translate(13.6 16) scale(0.72)" />
+      {['J', 'O', 'K', 'E', 'R'].map((c, i) => <SvgText key={c} x={13.6} y={32 + i * 9.4} fontSize={9} fontWeight="800" fill={look.black} textAnchor="middle">{c}</SvgText>)}
+    </G>
+  );
+  return (
+    <Svg width={width} height={width * CARD_RATIO} viewBox="0 0 100 142">
+      <Rect x={0.8} y={0.8} width={98.4} height={140.4} rx={8.5} fill={look.paper} stroke={look.edge} strokeWidth={1.6} />
+      {sign('a', false)}
+      {sign('b', true)}
+      {Array.from({ length: 12 }, (_, i) => <Path key={i} d="M0 -32V-39" stroke={look.gold} strokeWidth={2} strokeLinecap="round" opacity={0.75} transform={`translate(50 70) rotate(${i * 30})`} />)}
+      <Circle cx={50} cy={70} r={28} fill={look.panel} stroke={look.gold} strokeWidth={1.6} />
+      <G transform="translate(50 67) scale(0.74) translate(-50 -66)">
+        <Path d={cap} fill={look.robeRed} />
+        <Path d="M50 66C54 48 64 40 78 44C86 47 89 55 86 62C81 56 74 57 71 63C68 69 68 76 68 82H50Z" fill={look.robe} />
+        <Path d="M40 82C36 66 42 44 50 34C58 44 64 66 60 82Z" fill={look.gold} />
+        {[[50, 32], [14, 65], [86, 65]].map(([x, y]) => <Circle key={x} cx={x} cy={y} r={5} fill={look.gold} stroke={look.black} strokeWidth={1} />)}
+        <Path d="M29 82H71L67 94C60 98 40 98 33 94Z" fill={look.paper} stroke={look.black} strokeWidth={1.4} />
+        <Path d="M42 88H45M55 88H58" stroke={look.black} strokeWidth={2.4} strokeLinecap="round" />
+      </G>
+    </Svg>
+  );
+}
+
 export const CardFace = memo(function CardFace({ card, width, style = 'classic', four = false }: { card: number; width: number; style?: CardStyle; four?: boolean }) {
+  if (card > 51) return <JokerFace width={width} look={FACES[style] ?? FACES.classic!} />;
   const suit = suitOf(card);
   const rank = rankOf(card);
   const look = FACES[style] ?? FACES.classic!;
