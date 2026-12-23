@@ -7,7 +7,7 @@ import { eventWhen, useT, useTDynamic } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { venueCardArt, venueHeroArt } from '@/core/venueArt';
 import { useVenueTypes } from '@/features/venues';
-import { Chip, DemoDataNotice, IconButton, ImageTile, Screen } from '@/shared/components';
+import { Chip, DemoDataNotice, IconButton, ImageTile, Notice, Screen } from '@/shared/components';
 
 import { orderVenues, sortCategories } from '../engine/discoverOrder';
 import { useFavoriteVenues, useWorldContext, useWorldEvents } from '../hooks';
@@ -22,8 +22,11 @@ const createStyles = (t: Theme) => ({
   column: { flex: 1, gap: 10 },
 });
 
-/** The Dünya tab: the place you are in (or the busiest one) large, then every other venue as a picture with who is inside. */
-export function WorldDiscoverScreen() {
+/**
+ * The venues as a list: the place you are in (or the busiest one) large, then every other venue as a picture with who is inside.
+ * `onMap`: goes back to the map this list stands in for. `notice`: why the list is shown instead.
+ */
+export function WorldDiscoverScreen({ onMap, notice }: { onMap?: () => void; notice?: string }) {
   const t = useT();
   const td = useTDynamic();
   const styles = useStyles(createStyles);
@@ -63,6 +66,7 @@ export function WorldDiscoverScreen() {
       subtitle={total > 0 ? `${count} · ${t('home.hero.inside', { count: total })}` : count}
       headerRight={
         <View style={styles.actions}>
+          {onMap ? <IconButton icon="globe" label={t('multiplayer.worldDiscoverScreen.map')} onPress={onMap} /> : null}
           <IconButton icon="search" label={t('explore.screen.searchPlaceholder')} onPress={() => router.push(ROUTES.search)} />
           <IconButton icon="plus" variant="solid" label={t('common.shared.createRoom')} onPress={() => router.push(ROUTES.worldCreate(hero ?? 'cafe'))} />
         </View>
@@ -70,6 +74,7 @@ export function WorldDiscoverScreen() {
       refreshing={events.isRefetching}
       onRefresh={() => void events.refetch()}
     >
+      {notice ? <Notice tone="warning" message={notice} /> : null}
       {live ? null : <DemoDataNotice message={t('multiplayer.worldDiscoverScreen.demoWorldOtherPeopleRooms')} />}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.chips}>

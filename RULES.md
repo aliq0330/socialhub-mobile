@@ -173,6 +173,12 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 6. Furniture is a real model with real measures, a picture in the catalogue and a recorded licence (`assets/homes/THIRD_PARTY.md`). Never a box as a stand-in.
 7. After a change of geometry or light, look at more than one template from inside and outside (`tools/homes/preview/run.cjs`) before calling it done.
 
+## P. World map (added 2026-12-23, `docs/WORLD-MAP.md`)
+1. The map is made by code from `map/engine/layout.ts`: no picture or model files, no downloads. The engine and the geometry stay pure and run in Node.
+2. **Plots never move**: a plot is its neighbourhood and its number, and the server sells exactly that. New ground is a new neighbourhood or island, never a changed row.
+3. The Dünya tab must never be a dead end: when 3D cannot open, the list of venues is shown.
+4. A new venue type gets its place, zone and small model on the map in the same change (a test fails otherwise).
+
 ## G. Mandatory workflow of every task
 1. **Read `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` (all three, together) before starting.** Then check the current state (`git log`, open PRs, "Devam eden işler").
 2. Inspect the modules the task touches. Do not guess.

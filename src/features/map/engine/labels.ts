@@ -1,0 +1,115 @@
+import type { MapCamera } from './camera.ts';
+import { clamp } from './terrain.ts';
+
+/** `zone`: a part of the main island. `area`: a neighbourhood. `soon`: an island that is not open yet. `plot`: free ground. `home`: somebody's. `mine`: my own ground. */
+export type SignKind = 'zone' | 'area' | 'soon' | 'venue' | 'plot' | 'home' | 'mine';
+export type MapFilter = 'venues' | 'land' | null;
+
+export interface Sign {
+  id: string;
+  kind: SignKind;
+  x: number;
+  y: number;
+  z: number;
+  title: string;
+  note?: string;
+  /** Points wide (roughly) at full size. */
+  wide: number;
+}
+/** How large a sign is drawn: `dot` = only a mark, `icon` = without its name, `full`. */
+export type SignSize = 'dot' | 'icon' | 'full';
+export interface PlacedSign {
+  sign: Sign;
+  size: SignSize;
+  /** The middle of its foot on the screen. */
+  x: number;
+  y: number;
+  /** 0..1 while it fades in or out. */
+  alpha: number;
+  w: number;
+  h: number;
+}
+
+/** At most this many signs at once. */
+export const MOST_SIGNS = 34;
+const FADE = 0.2;
+export const letters = (s: string, points: number): number => Math.round([...s].length * points);
+
+function sizeOf(s: Sign, d: number, small: boolean): [SignSize, number, number] {
+  switch (s.kind) {
+    case 'zone':
+    case 'area':
+    case 'soon':
+      return small && d > 420 ? ['icon', letters(s.title, 7) + 20, 28] : ['full', Math.max(letters(s.title, 8.4), letters(s.note ?? '', 6.6)) + 26, 44];
+    case 'venue':
+      return d > 120 ? ['icon', 44, 50] : ['full', s.wide, 50];
+    case 'plot':
+      return d > 180 ? ['dot', 14, 14] : ['full', s.wide, 28];
+    default:
+      return ['full', s.wide, s.kind === 'mine' ? 34 : 30];
+  }
+}
+function wanted(s: Sign, d: number, filter: MapFilter): boolean {
+  switch (s.kind) {
+    case 'zone':
+    case 'area':
+    case 'soon':
+      return d > 165 && filter === null;
+    case 'venue':
+      return filter === 'venues' || (d <= 165 && filter !== 'land');
+    case 'plot':
+      return filter === 'land' || (d < 128 && filter === null);
+    case 'home':
+      return d < 116 && filter !== 'land';
+    default:
+      return true;
+  }
+}
+const RANK: Record<SignKind, number> = { mine: 1, zone: 2, area: 2, soon: 3, venue: 4, plot: 5, home: 6 };
+
+/** Decides which signs are shown and where: the important ones first, never one over another, each fading in and out. */
+export class SignBoard {
+  private readonly alpha = new Map<string, number>();
+  placed: PlacedSign[] = [];
+
+  arrange(signs: readonly Sign[], cam: MapCamera, o: { filter: MapFilter; selected: string | null; dt: number; still: boolean; top: number }): PlacedSign[] {
+    const small = cam.w < 600;
+    const found: PlacedSign[] = [];
+    for (const sign of signs) {
+      const p = cam.project(sign.x, sign.y, sign.z);
+      const was = this.alpha.get(sign.id) ?? 0;
+      const seen = p.far > 1 && p.x > -60 && p.x < cam.w + 60 && p.y > o.top && p.y < cam.h + 40;
+      const want = seen && wanted(sign, cam.d, o.filter);
+      if (!want && was <= 0) continue;
+      const [size, w, h] = sizeOf(sign, cam.d, small);
+      const zone = sign.kind === 'zone' || sign.kind === 'area';
+      const x = zone && p.x > -30 && p.x < cam.w + 30 ? clamp(p.x, w / 2 + 8, cam.w - w / 2 - 8) : p.x;
+      found.push({ sign, size, x, y: p.y, alpha: want ? was : -was, w, h });
+    }
+    const rank = (p: PlacedSign) => (p.sign.id === o.selected ? 0 : RANK[p.sign.kind]);
+    // among equals the ones already there stay, then the nearer ones
+    found.sort((a, b) => rank(a) - rank(b) || Math.sign(b.alpha > 0 ? 1 : 0) - Math.sign(a.alpha > 0 ? 1 : 0) || b.y - a.y);
+    const put: PlacedSign[] = [];
+    const out: PlacedSign[] = [];
+    for (const p of found) {
+      const was = Math.abs(p.alpha);
+      let want = !(p.alpha < 0 || Object.is(p.alpha, -0)) && put.length < MOST_SIGNS;
+      if (want) for (const q of put) if (Math.abs(p.x - q.x) < (p.w + q.w) / 2 + 3 && p.y - p.h < q.y + 3 && p.y > q.y - q.h - 3) { want = false; break; }
+      if (want) put.push(p);
+      p.alpha = o.still ? (want ? 1 : 0) : clamp(was + (want ? o.dt : -o.dt) / FADE, 0, 1);
+      if (p.alpha > 0) {
+        this.alpha.set(p.sign.id, p.alpha);
+        if (out.length < MOST_SIGNS) out.push(p);
+      } else this.alpha.delete(p.sign.id);
+    }
+    if (this.alpha.size > signs.length + 60) for (const id of this.alpha.keys()) if (!found.some((p) => p.sign.id === id)) this.alpha.delete(id);
+    this.placed = out;
+    return out;
+  }
+
+  /** The sign under a finger. */
+  at(x: number, y: number): Sign | null {
+    for (const p of this.placed) if (p.alpha > 0.5 && Math.abs(x - p.x) < p.w / 2 + 6 && y > p.y - p.h - 6 && y < p.y + 6) return p.sign;
+    return null;
+  }
+}

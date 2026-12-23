@@ -71,4 +71,8 @@ export default {
     description: 'Kendi evini kur, döşe, içinde yürü ve arkadaşlarını çağır.',
     name: 'Evler',
   },
+  map: {
+    description: 'Bütün mekânlar ve mahalleler bir haritada; yaklaş, dokun, gir.',
+    name: 'Dünya haritası',
+  },
 } as const;
