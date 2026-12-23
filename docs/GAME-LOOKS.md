@@ -22,6 +22,9 @@ colours in `colors.gameCards`, picture and name size in `components/coverArt.ts`
 | Dörtle (Four Up) | Seaside at night: royal blue, red and yellow discs | Alfa Slab One | `discs` |
 | Mangala | Garden table: leaf green, carved wood, coloured glass | Marmelad | `hollows` |
 | Domino (Dominoes) | By the fireside: wine red, ivory, brass | Oswald Bold | `dominoes` |
+| King | A ball at the palace: bordeaux velvet, candle gold | Abril Fatface | `crown` |
+| 51 | Saloon of an old steamer: deep sea blue, brass, linen | Fjalla One | `steamer` |
+| Blöf (Bluff) | Back room at midnight: bottle green, lipstick red | Pacifico | `mask` |
 | Yasak Kelime (Forbidden Words) | Stage and posters: sun yellow, black, red; light ground | Anton | `megaphone` |
 
 The other arcade games: `games/<id>/look.ts`.

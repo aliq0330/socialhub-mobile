@@ -33,7 +33,7 @@ for the bar, the picker and the chips); the sheets are drawn by `docs/design/ren
 A long press measures the bubble and opens `ContextMenu` with `ReactionBar` over it; a double tap gives ❤️; heart and reply stand beside each message.
 
 ## Notifications
-Stored in `notification_events`, shown in the bell. Migration `20270121000000_message_notifications.sql` added: a reaction to my message (`message_reaction`, one per
+Stored in `notification_events`, shown in the bell. Migration `20270122000000_message_notifications.sql` added: a reaction to my message (`message_reaction`, one per
 message and person), an answer to my message in a group or channel (`message_reply`), reading a conversation reads its notifications, the hint
 `notification_created` on `inbox:<user>`, and `community_id` / `channel_id` in the params of channel notifications (a tap opens the channel).
 `useChatBadge` (mounted once, in the tabs layout) subscribes to the inbox topic, keeps list, bell and the badge of the Messages tab fresh.

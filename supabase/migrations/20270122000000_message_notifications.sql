@@ -7,7 +7,7 @@
 --  6. The reactions are Limo's fifteen moving stickers (the first seven stay as they were).
 -- Additive: triggers, and one more generous list; no table changes. Older app versions show an unknown type as "new activity" and a
 -- reaction they have no picture for as its emoji.
--- Rollback: supabase/rollback/20270121000000_message_notifications.down.sql.
+-- Rollback: supabase/rollback/20270122000000_message_notifications.down.sql.
 
 -- May this person be told about something in this conversation, done by `actor`?
 create or replace function public._message_notify_ok(uid uuid, actor uuid, cid uuid, ctype text) returns boolean

@@ -13,7 +13,7 @@ import { useCountdown } from '../hooks/useGameRoom';
 const Arc = Animated.createAnimatedComponent(Circle);
 
 /** The clock of a phase: a ring that empties smoothly, with the seconds in the middle. Turns red (and ticks) at the end. */
-export function TimeRing({ deadline, offset, total, size = 46, color, track, ink }: { deadline: string | null; offset: number; /** Full length of the phase, seconds. */ total: number; size?: number; color?: string; track?: string; ink?: string }) {
+export function TimeRing({ deadline, offset, total, size = 46, color, track, ink, bare }: { /** Only the ring, round a face. */ bare?: boolean; deadline: string | null; offset: number; /** Full length of the phase, seconds. */ total: number; size?: number; color?: string; track?: string; ink?: string }) {
   const t = useT();
   const { colors } = useTheme();
   const left = useCountdown(deadline, offset);
@@ -35,10 +35,10 @@ export function TimeRing({ deadline, offset, total, size = 46, color, track, ink
   return (
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="timer" accessibilityLabel={t('games.play.timeLeft', { count: secs })}>
       <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={track ?? colors.border} strokeWidth={4} fill="none" />
-        <Arc cx={size / 2} cy={size / 2} r={r} stroke={main} strokeWidth={4} strokeLinecap="round" fill="none" strokeDasharray={`${around} ${around}`} animatedProps={arc} />
+        {bare ? null : <Circle cx={size / 2} cy={size / 2} r={r} stroke={track ?? colors.border} strokeWidth={4} fill="none" />}
+        <Arc cx={size / 2} cy={size / 2} r={r} stroke={main} strokeWidth={bare ? 3 : 4} strokeLinecap="round" fill="none" strokeDasharray={`${around} ${around}`} animatedProps={arc} />
       </Svg>
-      <Text variant="bodyStrong" style={{ color: late ? colors.danger : (ink ?? colors.text), fontVariant: ['tabular-nums'] }}>{secs}</Text>
+      {bare ? null : <Text variant="bodyStrong" style={{ color: late ? colors.danger : (ink ?? colors.text), fontVariant: ['tabular-nums'] }}>{secs}</Text>}
     </View>
   );
 }

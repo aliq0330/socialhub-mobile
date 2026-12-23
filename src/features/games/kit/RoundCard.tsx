@@ -10,7 +10,7 @@ import { TimeRing } from './TimeRing';
 
 const createStyles = (t: Theme) => ({
   wrap: { width: '100%' as const, maxWidth: 420, alignSelf: 'center' as const },
-  card: { padding: 16, gap: 10, borderRadius: t.radius.xl, borderWidth: 2, borderColor: t.colors.primary, backgroundColor: withAlpha(t.colors.surface, 0.95) },
+  card: { padding: 16, gap: 10, borderRadius: t.radius.xl, borderWidth: 2, borderColor: t.colors.primary, backgroundColor: withAlpha(t.colors.surface, 0.99) },
   head: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 12 },
   words: { flex: 1, minWidth: 0 },
   row: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, minHeight: 34, paddingHorizontal: 10, borderRadius: 12, backgroundColor: withAlpha(t.colors.background, 0.4) },

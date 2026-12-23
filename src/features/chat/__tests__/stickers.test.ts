@@ -24,7 +24,7 @@ describe('stickers', () => {
     assert.equal(new Set(STICKERS.map((s) => s.emoji)).size, STICKERS.length);
   });
   it('are exactly the reactions the database accepts', () => {
-    const sql = readFileSync(new URL('supabase/migrations/20270121000000_message_notifications.sql', root), 'utf8');
+    const sql = readFileSync(new URL('supabase/migrations/20270122000000_message_notifications.sql', root), 'utf8');
     const list = /_reaction_allowed[\s\S]*?array\[([^\]]+)\]/.exec(sql)![1]!.split(',').map((e) => e.trim().slice(1, -1));
     assert.deepEqual(list, [...REACTION_EMOJIS]);
   });

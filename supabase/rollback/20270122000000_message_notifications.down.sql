@@ -1,4 +1,4 @@
--- Rollback of 20270121000000_message_notifications.sql. Notifications already written stay (older apps show them as "new activity").
+-- Rollback of 20270122000000_message_notifications.sql. Notifications already written stay (older apps show them as "new activity").
 drop trigger if exists message_reactions_notify on public.message_reactions;
 drop trigger if exists messages_reply_notify on public.messages;
 drop trigger if exists conversation_user_state_read_notifications on public.conversation_user_state;

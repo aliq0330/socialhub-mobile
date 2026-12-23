@@ -1,4 +1,4 @@
-# Message notifications: migration 20270121000000_message_notifications.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every
+# Message notifications: migration 20270122000000_message_notifications.sql (+ rollback) against a LOCAL throwaway Postgres 16 with every
 # earlier migration applied first. Not for production. Users are independent auth.users rows acting through their own JWT claim.
 # Setup: createdb -h /tmp -p 5544 -U postgres -T template0 -E UTF8 --locale=C.UTF-8 mn && python3 local_message_notifications.py mn
 import json, pathlib, subprocess, sys, uuid
@@ -6,7 +6,7 @@ import json, pathlib, subprocess, sys, uuid
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DB = sys.argv[1] if len(sys.argv) > 1 else "mn"
 PG = ["psql", "-h", "/tmp", "-p", "5544", "-U", "postgres", "-d", DB, "-At", "-v", "ON_ERROR_STOP=0"]
-NAME = "20270121000000_message_notifications"
+NAME = "20270122000000_message_notifications"
 passed = failed = 0
 
 
