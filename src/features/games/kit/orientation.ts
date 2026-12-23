@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 type OrientationModule = typeof import('expo-screen-orientation');
@@ -18,12 +18,23 @@ function orientationModule(): OrientationModule | null {
   return mod;
 }
 
-/** Turns the phone on its side while a match wants it, and back upright (the rest of the app) afterwards. A refused lock changes nothing. */
-export function useTurned(wide: boolean): void {
+/** Time the system needs to turn the screen after a lock, before a 3D view takes its size. */
+const SETTLE_MS = 400;
+
+/**
+ * Turns the phone on its side while a match wants it, and back upright (the rest of the app) afterwards. A refused lock changes nothing.
+ * false until the first turn has settled, so that a 3D view is built once and in its final size; `wide` null = not known yet.
+ */
+export function useTurned(wide: boolean | null): boolean {
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     const m = orientationModule();
-    if (!m || !wide) return;
-    m.lockAsync(m.OrientationLock.LANDSCAPE).catch(() => undefined);
-    return () => { m.lockAsync(m.OrientationLock.PORTRAIT_UP).catch(() => undefined); };
+    if (wide === null) return;
+    if (!m || !wide) { setReady(true); return; }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let here = true;
+    m.lockAsync(m.OrientationLock.LANDSCAPE).catch(() => undefined).finally(() => { if (here) timer = setTimeout(() => setReady(true), SETTLE_MS); });
+    return () => { here = false; clearTimeout(timer); m.lockAsync(m.OrientationLock.PORTRAIT_UP).catch(() => undefined); };
   }, [wide]);
+  return ready;
 }

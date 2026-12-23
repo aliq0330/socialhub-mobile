@@ -283,9 +283,9 @@ export default {
       name: 'Head Football',
       tagline: 'Big heads, one ball',
       description: 'One-on-one football in front of full stands. Run, jump, head it, kick it, and set the ball on fire when your power bar is full.',
-      rule1: 'Run with the arrows, jump and kick. With the ball at your feet, Kick lobs a shot.',
+      rule1: 'Run with the arrows, jump and kick. Low is a hard shot along the grass, High lifts the ball over the rival.',
       rule2: 'The one with more goals when time is up wins. A draw goes to a golden goal.',
-      rule3: 'Every touch fills your power bar. When it is full, press Super shot, then Kick: the burning ball knocks the rival over.',
+      rule3: 'Every touch fills your power bar. When it is full, press Super shot, then Low or High: the burning ball knocks the rival over.',
       rule4: 'The bubbles in the air freeze the rival, grow your head, speed you up or raise the rival goal.',
     },
     unknown: {

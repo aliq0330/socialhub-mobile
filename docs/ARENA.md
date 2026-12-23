@@ -27,6 +27,19 @@ NIGHTFALL server process (`server/nightfall/src/arena.ts`; WebSocket `/arena`). 
   **`Joystick.tsx`** the stick.
 - **`partyReferee`** (`referee.ts`) books the result; who left early gets no points.
 
+## Kafa Topu: strip, two shots and players (2026-12-23)
+- **On its side.** The match turns the phone itself (`useTurned`, setting `hold`, default `wide`); it says when the turn has settled and only then the 3D view is built.
+  The settings open as a view over the match (`kit/OverSheet.tsx`), never as a window of their own. The fitting room (`fitting`) leaves the phone as it is.
+- **Two shots.** `BTN.low` (32) is hard and along the grass, `BTN.kick` (8) goes over the rival; `Man.flat` tells which one is under way. The computer uses both.
+- **The strip.** All buttons stand on a strip of their own under the picture (`headball/pad.ts` pure layout with tests, `view/Pad.tsx`, artwork `view/padArt.tsx`, places on this
+  phone `view/usePad.ts`, key `games.headball.pad.v1`, one set per way to hold the phone). The player drags them; on another button they change places; they never overlap.
+  Against the computer the match waits meanwhile.
+
+### The players of head football
+`python3 tools/games/headball/sculpt.py [ids… body]` (numpy, scipy, fast-simplification) sculpts 11 heads and one body as distance fields and writes
+`assets/games/headball/{heads/*,body}.glb`. No outside and no generated model. Skin, hair, shirt and shorts are coloured on the phone (`view/figure.ts`, `skins.ts`): the vertex colour is a shade,
+`_PART` says whose colour it takes. No skeleton: arms and boots are moved in code, the mouth is closed and opened by `view/face.ts`, eyes follow the ball. They travel in one pack (`assets/packs/headball.bin`, after a change `node tools/packs.mjs`); a match reads the two heads it needs.
+
 ## Rules the server enforces
 - Inputs are cleaned (`clean`): whole numbers in range or nothing. A mallet has a top speed and cannot leave its half, whatever the phone says.
 - 75 messages a second (bursts of three times that), 8 KB a message, 16 matches being played and 30 spectators a match. More: `server_busy`.
@@ -41,6 +54,7 @@ The Render service of NIGHTFALL (`render.yaml`, `autoDeploy` from `main`); nothi
 
 ## Tests
 - `src/features/games/kit/arena/__tests__/arena.test.ts`: simulations, matches, prediction with a 120 ms line, two phones and the hub with a broken line, who may join, the referee.
+- `src/features/games/games/headball/__tests__/headball.test.ts`: the two shots, the strip on every screen size, every head with its parts and size.
 - `party.test.ts` (same folder) and `games/korebe/__tests__/korebe.test.ts`: seven seats, computers taking over, what each seat is told, late spectators, the referee.
 - `node tools/nightfall/arena-live.mjs 10 60`: the built server process, a pretend Supabase, real WebSockets, ten matches at once (every fourth one Körebe, every fourth one Gemideki Hain, five people each); prints the server's CPU. A match of Gemideki Hain needs up to ten minutes; `3 60` leaves it out.
 - `supabase/verification/local_referee.sh hockey headball korebe starship`: result, double reports and rewards in a real Postgres.

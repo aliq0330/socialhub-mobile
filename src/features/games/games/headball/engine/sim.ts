@@ -14,7 +14,8 @@ export const HEAD = 0.56;
 /** Middle of the head above the feet. */
 export const NECK = 1;
 export const BODY = 0.36;
-export const BTN = { left: 1, right: 2, jump: 4, kick: 8, power: 16 } as const;
+/** `kick` is the high shot (over the rival's head), `low` the flat one along the grass. */
+export const BTN = { left: 1, right: 2, jump: 4, kick: 8, power: 16, low: 32 } as const;
 const G = 15;
 const RUN = 5;
 const JUMP = 7.7;
@@ -27,7 +28,7 @@ export const FULL = 100;
 export type Extra = 1 | 2 | 3 | 4;
 export const KINDS = ['freeze', 'giant', 'quick', 'wide'] as const;
 
-export interface Man { x: number; y: number; vx: number; vy: number; /** Steps since the kick began, 0 = the boot rests. */ kick: number; /** Steps until the next one. */ rest: number; /** Steps until a touch counts as a new header: a ball that lies on the head is one, not sixty a second. */ nod: number; energy: number; /** Steps the fire boot is still ready. */ hot: number; ice: number; giant: number; quick: number; /** My goal is higher. */ wide: number }
+export interface Man { x: number; y: number; vx: number; vy: number; /** Steps since the kick began, 0 = the boot rests. */ kick: number; /** The kick under way: 1 = the flat one (may be missing in a state from an older server). */ flat?: 0 | 1; /** Steps until the next one. */ rest: number; /** Steps until a touch counts as a new header: a ball that lies on the head is one, not sixty a second. */ nod: number; energy: number; /** Steps the fire boot is still ready. */ hot: number; ice: number; giant: number; quick: number; /** My goal is higher. */ wide: number }
 export interface HeadState extends ArenaState {
   men: [Man, Man];
   ball: [x: number, y: number, vx: number, vy: number];
@@ -89,7 +90,7 @@ export const headballSim: ArenaSim<HeadState> = {
   clean(raw) {
     if (!Array.isArray(raw) || raw.length !== 1) return null;
     const v = (raw as unknown[])[0];
-    return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 32 ? [v] : null;
+    return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v < 64 ? [v] : null;
   },
 
   step(s, inputs) {
@@ -115,7 +116,8 @@ export const headballSim: ArenaSim<HeadState> = {
       if (m.kick > 0) { m.kick += 1; if (m.kick > KICK) m.kick = 0; }
       if (m.rest > 0) m.rest -= 1;
       if (m.nod > 0) m.nod -= 1;
-      if (b & BTN.kick && !(was & BTN.kick) && m.rest === 0) { m.kick = 1; m.rest = KICK_PAUSE; note(s, 'swing', m.x, m.y, 1); }
+      const fresh = b & ~was;
+      if (fresh & (BTN.kick | BTN.low) && m.rest === 0) { m.kick = 1; m.flat = fresh & BTN.kick ? 0 : 1; m.rest = KICK_PAUSE; note(s, 'swing', m.x, m.y, 1); }
       if (b & BTN.power && m.energy >= FULL && m.hot === 0) { m.energy = 0; m.hot = 5 * HZ; s.supers[n] += 1; note(s, 'power', n, 0, 1); }
       for (const k of ['hot', 'ice', 'giant', 'quick', 'wide'] as const) if (m[k] > 0) m[k] -= 1;
       if (m.hot === 0) m.energy = Math.min(FULL, m.energy + 4.2 * DT);
@@ -151,8 +153,10 @@ export const headballSim: ArenaSim<HeadState> = {
           const [dx, dy] = [b[0] - fx, b[1] - fy];
           if (dx * dx + dy * dy < 0.66 * 0.66) {
             const high = clamp((b[1] - m.y - 0.2) / 0.9, 0, 1);
-            if (m.hot > 0) { b[2] = look * 15.5; b[3] = 1.4 + high * 1.6; s.fire = Math.round(1.3 * HZ); m.hot = 0; note(s, 'fire', b[0], b[1], 1); }
-            else { b[2] = look * (8.6 - high * 1.6) + m.vx * 0.35; b[3] = 5.4 + high * 2.4; s.fire = 0; note(s, 'kick', b[0], b[1], 1); }
+            const flat = m.flat === 1;
+            // Flat: hard and along the grass, a ball in the air is smashed down. High: over the rival's head.
+            if (m.hot > 0) { b[2] = look * (flat ? 15.5 : 14); b[3] = flat ? 1.2 - high * 1.6 : 3 + high; s.fire = Math.round(1.3 * HZ); m.hot = 0; note(s, 'fire', b[0], b[1], 1); }
+            else { b[2] = look * (flat ? 11.2 : 7.5 - high * 1.2) + m.vx * 0.35; b[3] = flat ? 1.5 - high * 2.6 : 6.9 + high * 1.3; s.fire = 0; note(s, 'kick', b[0], b[1], flat ? 2 : 1); }
             s.by = n; s.kicks[n] += 1; m.energy = Math.min(FULL, m.energy + 5); m.kick = 9;
           }
         }
@@ -218,6 +222,9 @@ export const headballSim: ArenaSim<HeadState> = {
     // Everything as if I played from the left.
     const [mx, bx, by, vx, vy] = [m.x * look, s.ball[0] * look, s.ball[1], s.ball[2] * look, s.ball[3]];
     let keys = 0;
+    // Somebody right in front of me: over the head. A free way or the goal close by: flat.
+    const wall = s.men[seat === 0 ? 1 : 0].x * look - mx;
+    const shot = () => (rand() < (wall > 0.4 && wall < 2.8 ? 0.7 : MOUTH - mx < 3 ? 0.15 : 0.4) ? BTN.kick : BTN.low);
     // Where it will be when it comes down to head height.
     const drop = Math.max(0, by - 1.5);
     const t = Math.min(1.1, (vy + Math.sqrt(Math.max(0, vy * vy + 2 * G * 0.62 * drop))) / (G * 0.62));
@@ -230,15 +237,15 @@ export const headballSim: ArenaSim<HeadState> = {
     if (to > mx + 0.18) keys |= look === 1 ? BTN.right : BTN.left;
     else if (to < mx - 0.18) keys |= look === 1 ? BTN.left : BTN.right;
     const near = bx - mx;
-    if (near > 0 && near < 1.25 && by < m.y + 1.25 && rand() < l.kick) keys |= BTN.kick;
+    if (near > 0 && near < 1.25 && by < m.y + 1.25 && rand() < l.kick) keys |= shot();
     if (near > -0.5 && near < 1.3 && by > 1.7 && by < 3.1 && vy < 2.5 && rand() < l.jump) keys |= BTN.jump;
     if (bx < mx && by < 1.4 && near > -1.3) keys |= BTN.jump;
     // Head to head with the ball between us: jump over it or kick it free instead of pushing.
     const other = s.men[seat === 0 ? 1 : 0].x * look;
-    if (s.stuck > 25 || (Math.abs(other - mx) < 1.45 && Math.abs(near) < 0.9 && by < 2)) { const r = rand(); if (r < 0.35) keys |= BTN.jump; if (r > 0.25) keys |= BTN.kick; if (r > 0.85) keys = look === 1 ? BTN.left : BTN.right; }
+    if (s.stuck > 25 || (Math.abs(other - mx) < 1.45 && Math.abs(near) < 0.9 && by < 2)) { const r = rand(); if (r < 0.35) keys |= BTN.jump; if (r > 0.25) keys |= shot(); if (r > 0.85) keys = look === 1 ? BTN.left : BTN.right; }
     if (m.energy >= FULL && near > 0 && near < 2.5 && rand() < l.kick) keys |= BTN.power;
     // A shot needs a new press: let the button go in between.
-    if ((memory.keys ?? 0) & BTN.kick) keys &= ~BTN.kick;
+    if ((memory.keys ?? 0) & (BTN.kick | BTN.low)) keys &= ~(BTN.kick | BTN.low);
     memory.keys = keys;
     return [keys];
   },

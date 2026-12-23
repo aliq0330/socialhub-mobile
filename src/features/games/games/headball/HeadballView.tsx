@@ -1,22 +1,23 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, View, useWindowDimensions } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { Platform, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type * as THREE from 'three';
 
 import { useT } from '@/core/i18n';
 import { useStyles, useTheme, withAlpha, type Theme } from '@/core/theme';
-import { Text } from '@/shared/components';
+import { Button, IconButton, Text } from '@/shared/components';
 
 import { StageNotice } from '../../components/StageNotice';
 import type { RoomSnapshot } from '../../engine/types';
 import { ArenaClock, ArenaStats, ArenaWait } from '../../kit/arena/ArenaCards';
-import { HoldButton, SteerButtons } from '../../kit/arena/HoldButton';
 import type { ArenaView } from '../../kit/arena/referee';
 import { useArena, type Frame } from '../../kit/arena/useArena';
 import { MatchTop } from '../../kit/MatchTop';
 import { useTurned } from '../../kit/orientation';
 import { Pop } from '../../kit/Pop';
 import { Seats } from '../../kit/Seats';
+import { useOptionsRead } from '../../kit/useGameOptions';
 import { Stage3D, type StageHandle, type StageScene } from '../../kit/stage/Stage3D';
 import { useMatchKit } from '../../kit/useMatchKit';
 import { personName } from '../../labels';
@@ -24,23 +25,24 @@ import type { GameViewProps } from '../types';
 
 import { BTN, FULL, headballSim, type HeadState } from './engine/sim';
 import { headballKit } from './kit';
+import { padArea } from './pad';
 import { HAIR, SHIRT, SKIN } from './skins';
 import { RIVAL_SHIRT, type Outfit } from './view/figure';
+import { Pad } from './view/Pad';
+import { SoilStrip } from './view/padArt';
 import { EXTRA_COLORS, buildHeadball, type HeadballScene } from './view/scene';
+import { usePad } from './view/usePad';
+import { WideHud } from './view/WideHud';
 
 const createStyles = (t: Theme) => ({
   root: { flex: 1, backgroundColor: t.colors.background },
   stage: { flex: 1, minHeight: 0, marginTop: 6, overflow: 'hidden' as const },
   over: { position: 'absolute' as const, left: 14, right: 14, top: '16%' as const, alignItems: 'center' as const },
   sign: { paddingHorizontal: 26, paddingVertical: 8, borderRadius: 24, alignItems: 'center' as const, backgroundColor: withAlpha(t.colors.background, 0.9), borderWidth: 3 },
-  pad: { paddingHorizontal: 14, paddingTop: 10, gap: 8, backgroundColor: t.colors.surfaceSecondary, borderTopWidth: 2, borderTopColor: t.colors.border },
-  row: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, justifyContent: 'space-between' as const },
-  hands: { flexDirection: 'row' as const, alignItems: 'flex-end' as const, gap: 10 },
-  top: { position: 'absolute' as const, left: 0, right: 0, top: 0 },
-  bottom: { position: 'absolute' as const, left: 0, right: 0, bottom: 0 },
-  dot: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, borderColor: t.colors.text },
-  who: { maxWidth: 120 },
-  mini: { alignSelf: 'center' as const, flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10, paddingHorizontal: 16, paddingVertical: 2, borderRadius: 16, backgroundColor: withAlpha(t.colors.background, 0.85) },
+  strip: { alignItems: 'center' as const, paddingTop: 14 },
+  corner: { position: 'absolute' as const, right: 10, top: 10 },
+  arrange: { position: 'absolute' as const, left: 14, right: 14, bottom: 8, alignItems: 'center' as const },
+  card: { maxWidth: 560, flexDirection: 'row' as const, flexWrap: 'wrap' as const, alignItems: 'center' as const, justifyContent: 'flex-end' as const, gap: 10, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 20, backgroundColor: withAlpha(t.colors.background, 0.94), borderWidth: 1.5, borderColor: t.colors.border },
 });
 
 /** What the other phone says about its figure; anything unknown, and a shirt like mine, is replaced. */
@@ -57,6 +59,7 @@ function useKeys(on: boolean) {
     const k = ref.current;
     if (down) { k.held |= bit; k.until.set(bit, Date.now() + 70); } else k.held &= ~bit;
   }, []);
+  const clear = useCallback(() => { ref.current.held = 0; ref.current.until.clear(); }, []);
   const read = useCallback(() => {
     const k = ref.current;
     let v = k.held;
@@ -64,29 +67,35 @@ function useKeys(on: boolean) {
     for (const [bit, until] of k.until) if (until > now) { if (bit > BTN.right) v |= bit; } else k.until.delete(bit);
     return v;
   }, []);
-  // With a keyboard: arrows or WASD, space or up jumps, X or K kicks, C or L is the super shot.
+  // With a keyboard: arrows or WASD, space or up jumps, X or K kicks high, Z or J flat, C or L is the super shot.
   useEffect(() => {
     if (Platform.OS !== 'web' || !on) return;
-    const map: Record<string, number> = { ArrowLeft: BTN.left, KeyA: BTN.left, ArrowRight: BTN.right, KeyD: BTN.right, ArrowUp: BTN.jump, KeyW: BTN.jump, Space: BTN.jump, KeyX: BTN.kick, KeyK: BTN.kick, KeyC: BTN.power, KeyL: BTN.power };
+    const map: Record<string, number> = { ArrowLeft: BTN.left, KeyA: BTN.left, ArrowRight: BTN.right, KeyD: BTN.right, ArrowUp: BTN.jump, KeyW: BTN.jump, Space: BTN.jump, KeyX: BTN.kick, KeyK: BTN.kick, KeyZ: BTN.low, KeyJ: BTN.low, KeyC: BTN.power, KeyL: BTN.power };
     const key = (down: boolean) => (e: KeyboardEvent) => { const b = map[e.code]; if (b === undefined) return; e.preventDefault(); if (!e.repeat) set(b, down); };
     const [d, u] = [key(true), key(false)];
     window.addEventListener('keydown', d);
     window.addEventListener('keyup', u);
     return () => { window.removeEventListener('keydown', d); window.removeEventListener('keyup', u); };
   }, [on, set]);
-  return { set, read };
+  return { set, read, clear };
 }
 
-export function HeadballView({ snapshot, session, me, playing, act, onLeave, connection }: GameViewProps) {
+export function HeadballView({ snapshot, session, me, playing, act, onLeave, connection, fitting = false }: GameViewProps) {
   const t = useT();
   const styles = useStyles(createStyles);
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const win = useWindowDimensions();
-  const wide = win.width > win.height;
-  const kit = useMatchKit(headballKit);
+  // The screen as it is laid out (in the store's fitting room only a part of the phone).
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const wide = box.w > box.h;
+  const [arranging, setArranging] = useState(false);
+  const inGame = playing && session.players.some((p) => p.id === me);
+  const action = useMemo(() => (inGame ? { icon: 'move-outline' as const, label: t('arcade.headball.arrange'), onPress: () => setArranging(true) } : undefined), [inGame, t]);
+  const kit = useMatchKit(headballKit, { inline: wide && !fitting, action });
   const { options, audio, feel, motion } = kit;
-  useTurned(options.screen === 'wide');
+  // The match begins on its side; the picture is built once the phone has turned.
+  const read = useOptionsRead('headball');
+  const turned = useTurned(!read ? null : options.hold === 'wide' && !fitting);
   const look = `${String(options.head)},${String(options.skin)},${String(options.shirt)}`;
   const { hud, frame } = useArena(headballSim, { snapshot, session, playing, act }, look);
   const seat = (me ? session.players.findIndex((p) => p.id === me) : -1) as -1 | 0 | 1;
@@ -100,7 +109,10 @@ export function HeadballView({ snapshot, session, me, playing, act, onLeave, con
 
   const stage = useRef<StageHandle | null>(null);
   const scene = useRef<HeadballScene | null>(null);
-  const keys = useKeys(seat !== -1 && hud.status === 'play');
+  const keys = useKeys(seat !== -1 && hud.status === 'play' && !arranging);
+  // Against the computer the match waits while the buttons are being moved.
+  const waits = arranging && session.id === 'local';
+  useEffect(() => keys.clear(), [arranging, keys.clear]);
   const [call, setCall] = useState<{ k: string; text: string; line?: string; color: string } | null>(null);
   const [energy, setEnergy] = useState(0);
 
@@ -132,8 +144,8 @@ export function HeadballView({ snapshot, session, me, playing, act, onLeave, con
       }
     }
   };
-  const live = useRef({ frame, events, keys: keys.read });
-  live.current = { frame, events, keys: keys.read };
+  const live = useRef({ frame, events, keys: keys.read, waits });
+  live.current = { frame, events, keys: keys.read, waits };
 
   useEffect(() => { if (hud.count > 0) audio.play('tick', { volume: 0.8 }); }, [hud.count, audio]);
   const over = hud.result;
@@ -149,46 +161,32 @@ export function HeadballView({ snapshot, session, me, playing, act, onLeave, con
   const build = useCallback(async (renderer: THREE.WebGLRenderer, quality: { reflections: boolean; detail: number }): Promise<StageScene> => {
     const [stadium, camera, trail, shake, own, h0, s0, c0, h1, s1, c1] = shape.split('|') as [string, string, string, string, string, string, string, string, string, string, string];
     return buildHeadball(renderer, quality, { stadium, camera, trail: trail === 'true', shake: shake === 'true', own: Number(own) as -1 | 0 | 1, motion, outfits: [{ head: h0, skin: s0, shirt: c0 }, { head: h1, skin: s1, shirt: c1 }] },
-      { frame: (dt, input) => live.current.frame(dt, input), events: (f) => live.current.events(f), keys: () => live.current.keys() });
+      { frame: (dt, input) => live.current.frame(live.current.waits ? 0 : dt, input), events: (f) => live.current.events(f), keys: () => live.current.keys() });
   }, [shape, motion]);
 
   const title = over ? (over.won === -1 ? t('games.results.draw') : seat !== -1 && over.won === seat ? t('games.results.youWon') : t('games.results.won', { name: name(over.won) })) : t('arcade.headball.title');
   const line = over ? (over.how === 'walkover' ? t('arcade.arena.walkover') : t('arcade.arena.finished')) : options.hints && seat !== -1 ? (energy >= FULL ? t('arcade.headball.ready') : t('arcade.headball.hint')) : null;
 
-  const big = options.buttons === 'large' ? 1.16 : 1;
-  const short = Math.min(win.width, 430);
-  const u = Math.round((wide ? 66 : Math.min(76, short * 0.19)) * big);
-  const steer = <SteerButtons names={t('arcade.headball.steer')} size={{ w: u, h: Math.round(u * 1.05) }} onChange={(d) => { keys.set(BTN.left, d === -1); keys.set(BTN.right, d === 1); }} />;
-  const ready = energy >= FULL;
-  const superShot = (w: number) => <HoldButton icon="flame" label={energy > FULL ? t('arcade.headball.loaded') : t('arcade.headball.super')} name={t('arcade.headball.super')} size={{ w, h: 50 }} color={ready ? colors.warning : colors.surface} ink={ready ? colors.background : colors.text} fill={ready ? undefined : energy / FULL} dim={!ready} onChange={(d) => { keys.set(BTN.power, d); if (d && ready) feel('heavy'); }} />;
-  const hands = (
-    <View style={[styles.hands, options.swap ? { flexDirection: 'row-reverse' } : null]}>
-      <HoldButton icon="arrow-up" label={t('arcade.headball.jump')} name={t('arcade.headball.jump')} size={{ w: u, h: Math.round(u * 1.05) }} color={colors.info} ink={colors.background} onChange={(d) => keys.set(BTN.jump, d)} />
-      <HoldButton icon="football" label={t('arcade.headball.kick')} name={t('arcade.headball.kick')} size={{ w: Math.round(u * 1.12), h: Math.round(u * 1.2) }} onChange={(d) => keys.set(BTN.kick, d)} />
-    </View>
-  );
-  const buttons = seat !== -1 && !over;
-  const top = <MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={over ? undefined : <ArenaClock hud={hud} />} />;
-  const flow = options.swap ? { flexDirection: 'row-reverse' as const } : null;
+  const side = Math.max(insets.left, insets.right, 14);
+  const area = box.w > 0 ? padArea(box.w - side * 2, box.h, wide, options.buttons === 'large') : null;
+  const pad = usePad(area, options.swap === true);
+  const strip = seat !== -1 && area && pad.places;
+  const press = (bit: number, down: boolean) => { if (bit === BTN.power && down && energy >= FULL) feel('heavy'); keys.set(bit, down); };
+  const arrange = inGame && !over ? () => setArranging((v) => !v) : undefined;
+  const clock = over ? undefined : <ArenaClock hud={hud} />;
+  const onLayout = (e: LayoutChangeEvent) => { const { width: w, height: h } = e.nativeEvent.layout; setBox((p) => (p.w === w && p.h === h ? p : { w, h })); };
   return (
-    <View style={styles.root}>
-      {wide ? null : top}
+    <View style={styles.root} onLayout={onLayout}>
+      {fitting ? null : <StatusBar hidden={wide} />}
+      {wide ? null : <MatchTop title={title} line={line} big={options.bigText} onLeave={onLeave} onSettings={kit.openSettings} clock={clock} />}
       {wide ? null : <Seats me={me} motion={motion} seats={session.players.map((person, i) => ({ person, color: tint[i]!, line: i === seat && hud.ping > 0 ? t('arcade.arena.ping', { n: hud.ping }) : t(i === 0 ? 'arcade.headball.leftGoal' : 'arcade.headball.rightGoal'), score: String(hud.score[i]), active: over?.won === i }))} />}
       <View style={[styles.stage, wide ? { marginTop: 0 } : null]}>
-        <Stage3D key={shape} ref={stage} build={build} options={options} label={t('arcade.headball.sceneLabel', { a: hud.score[0], b: hud.score[1] })} onReady={(s) => { scene.current = s as HeadballScene; stage.current?.wake(); }} />
-        {wide ? (
-          <View style={[styles.top, { paddingHorizontal: Math.max(insets.left, insets.right) }]} pointerEvents="box-none">
-            {top}
-            <View style={styles.mini} accessible accessibilityLabel={`${name(0)} ${hud.score[0]}, ${name(1)} ${hud.score[1]}`}>
-              <View style={[styles.dot, { backgroundColor: tint[0] }]} /><Text variant="bodyStrong" numberOfLines={1} style={styles.who}>{name(0)}</Text>
-              <Text variant="title" style={{ fontVariant: ['tabular-nums'] }}>{`${hud.score[0]} : ${hud.score[1]}`}</Text>
-              <Text variant="bodyStrong" numberOfLines={1} style={styles.who}>{name(1)}</Text><View style={[styles.dot, { backgroundColor: tint[1] }]} />
-            </View>
-          </View>
-        ) : null}
-        <View style={{ position: 'absolute', left: 0, right: 0, top: wide ? 110 : 6 }} pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
-        <ArenaWait hud={hud} other={name(seat === 0 ? 1 : 0)} motion={motion} />
-        {call ? (
+        {read && turned && area ? <Stage3D key={shape} ref={stage} build={build} options={options} label={t('arcade.headball.sceneLabel', { a: hud.score[0], b: hud.score[1] })} onReady={(s) => { scene.current = s as HeadballScene; stage.current?.wake(); }} /> : null}
+        {wide ? <WideHud names={[name(0), name(1)]} colors={[tint[0]!, tint[1]!]} score={hud.score} side={side} top={fitting ? Math.max(insets.top, 6) : 8} big={options.bigText} clock={clock} title={over ? title : null} line={over ? line : null} onLeave={onLeave} onSettings={kit.openSettings} onArrange={arrange} /> : null}
+        <View style={{ position: 'absolute', left: 0, right: 0, top: wide ? 60 : 6 }} pointerEvents="none"><StageNotice error={null} connection={connection} watching={!playing && !over} /></View>
+        {arranging ? null : <ArenaWait hud={hud} other={name(seat === 0 ? 1 : 0)} motion={motion} />}
+        {!wide && arrange && !arranging ? <View style={styles.corner}><IconButton icon="move-outline" variant="hud" size={40} label={t('arcade.headball.arrange')} onPress={arrange} /></View> : null}
+        {call && !arranging ? (
           <View style={styles.over} pointerEvents="none">
             <Pop k={call.k} hold={950} still={!motion}>
               <View style={[styles.sign, { borderColor: call.color }]}>
@@ -198,17 +196,22 @@ export function HeadballView({ snapshot, session, me, playing, act, onLeave, con
             </Pop>
           </View>
         ) : null}
-        {wide && buttons ? (
-          <View style={[styles.bottom, styles.row, flow, { paddingHorizontal: Math.max(insets.left, insets.right, 16) + 6, paddingBottom: Math.max(insets.bottom, 12) }]} pointerEvents="box-none">
-            {steer}
-            <View style={{ alignItems: options.swap ? 'flex-start' : 'flex-end', gap: 8 }}>{superShot(150)}{hands}</View>
+        {arranging && !over ? (
+          <View style={styles.arrange} pointerEvents="box-none">
+            <View style={styles.card} accessibilityLiveRegion="polite">
+              <Text variant="caption" style={{ flexGrow: 1, flexBasis: 220 }}>{t('arcade.headball.arrangeHint')}</Text>
+              <Button label={t('arcade.headball.arrangeReset')} variant="secondary" compact onPress={pad.reset} />
+              <Button label={t('arcade.headball.arrangeDone')} compact onPress={() => setArranging(false)} />
+            </View>
           </View>
         ) : null}
       </View>
-      {!wide && buttons ? (
-        <View style={[styles.pad, { paddingBottom: Math.max(insets.bottom, 12) + 4 }]}>
-          {superShot(Math.min(win.width, 520) - 28)}
-          <View style={[styles.row, flow]}>{steer}{hands}</View>
+      {strip ? (
+        <View style={[styles.strip, { paddingBottom: wide ? Math.max(insets.bottom - 8, 8) : Math.max(insets.bottom, 12) }]}>
+          <SoilStrip />
+          <View style={over ? { opacity: 0.45 } : null} pointerEvents={over ? 'none' : 'auto'}>
+            <Pad area={area} places={pad.places!} labels={options.labels === true} energy={energy} arranging={arranging && !over} onKey={press} onMove={pad.move} />
+          </View>
         </View>
       ) : <View style={{ height: wide ? 0 : insets.bottom, backgroundColor: colors.background }} />}
       {kit.sheet}
