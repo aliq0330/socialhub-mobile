@@ -12,6 +12,7 @@ import * as bowling from '../../games/bowling/skins.ts';
 import * as categories from '../../games/categories/skins.ts';
 import * as chess from '../../games/chess/skins.ts';
 import * as colorstorm from '../../games/colorstorm/skins.ts';
+import * as estate from '../../games/estate/skins.ts';
 import * as forbidden from '../../games/forbidden/skins.ts';
 import * as golf from '../../games/golf/skins.ts';
 import * as headball from '../../games/headball/skins.ts';
@@ -41,9 +42,9 @@ import { VICTORY_SHAPES } from '../victoryShapes.ts';
 
 /** The store of every game (docs/GAME-STORE.md): the goods, their looks, their names and the database rows must say the same. */
 
-const SQL = ['20270104000000_game_stores', '20270106000000_games_wave7', '20270109000000_games_wave8'].map((f) => readFileSync(new URL(`../../../../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8')).join('\n');
+const SQL = ['20270104000000_game_stores', '20270106000000_games_wave7', '20270109000000_games_wave8', '20270110000000_games_wave9'].map((f) => readFileSync(new URL(`../../../../../supabase/migrations/${f}.sql`, import.meta.url), 'utf8')).join('\n');
 const SKINS: Record<string, Record<string, unknown>> = {
-  backgammon, batak, battleship, bowling, categories, colorstorm, forbidden, chess, golf, headball, hockey, hoops, korebe, ludo, memory, nightfall, pisti, pool, racing, sketch, starship, subway, trivia, vampire, word_chain: wordChain,
+  backgammon, batak, battleship, bowling, categories, colorstorm, estate, forbidden, chess, golf, headball, hockey, hoops, korebe, ludo, memory, nightfall, pisti, pool, racing, sketch, starship, subway, trivia, vampire, word_chain: wordChain,
   okey: { CLOTHS, RACKS, TILE_LOOKS },
 };
 const GAMES = Object.keys(SHOPS);

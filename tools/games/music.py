@@ -574,7 +574,55 @@ def starship():
     return s.finish(0.36, 2.2, 9000)
 
 
-PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship)}
+def estate():
+    """Off around the country with the windows down: oud and mandolin over a maksum on the darbuka, walking bass, whistle and strings when the sea comes in sight. D, 118 bpm, 32 bars."""
+    s = Track(118, 32)
+    low = {'D': ('D2', 'A2', 'F#2'), 'C': ('C2', 'G2', 'E2'), 'G': ('G1', 'D2', 'B1'), 'A': ('A1', 'E2', 'C#2'), 'Bm': ('B1', 'F#2', 'D2'), 'Em': ('E2', 'B2', 'G2'), 'F#': ('F#1', 'C#2', 'A#1')}
+    tri = {'D': ['F#4', 'A4', 'D5'], 'C': ['G4', 'C5', 'E5'], 'G': ['G4', 'B4', 'D5'], 'A': ['E4', 'A4', 'C#5'], 'Bm': ['F#4', 'B4', 'D5'], 'Em': ['G4', 'B4', 'E5'], 'F#': ['F#4', 'A#4', 'C#5']}
+    prog = ['D', 'D', 'C', 'D', 'G', 'D', 'C', 'A'] * 2 + ['Bm', 'G', 'D', 'A', 'Bm', 'G', 'Em', 'F#'] + ['Bm', 'G', 'D', 'A', 'G', 'C', 'A', 'D']
+    for i, c in enumerate(prog):
+        at = i * 4
+        a, b, m = low[c]
+        for e, n, v in ((0, a, .95), (1.5, a, .6), (2, b, .85), (3, m, .7)):
+            s.add(upright(n, 0.42, v), at + e, 0.85)
+        # The off-beats of a small guitar.
+        for e in (0.5, 1.5, 2.5, 3.5):
+            for k, n in enumerate(tri[c]):
+                s.add(pluck(n, 0.1, 0.5 + 0.1 * (e in (1.5, 3.5)), 0.85), at + e + k * 0.012, 0.34, 0.38, 0.25)
+        for e, v in ((0, .95), (2, .8)):
+            s.add(dum(v), at + e, 0.5, 0, 0.18)
+        for e, v in ((0.5, .7), (1.5, .75), (3, .8), (2.75, .3), (3.5, .35)):
+            s.add(tek(v), at + e, 0.34, 0.16, 0.2)
+        s.beatline(shaker, 'xoxoxoxo', 0.5, at, gain=0.24, pan=-0.35)
+        if i >= 8:
+            s.add(kick(0.6), at, 0.3)
+            s.add(clap(0.35), at + 1, 0.24, 0.2, 0.3)
+            s.add(clap(0.45), at + 3, 0.26, 0.2, 0.3)
+        if i >= 16:
+            for n, p in zip(tri[c], (-.5, .1, .5)):
+                s.add(pad(midi(n), 4 * s.beat, 0.8, 1500), at, 0.42, p, 0.5)
+        if i % 8 == 7:
+            for k in range(4):
+                s.add(tek(.5 + .12 * k), at + 3 + k * 0.25, 0.36, 0.3 - k * .15, 0.2)
+        if i % 8 == 0:
+            s.add(zil(0.8), at, 0.5, -0.4, 0.5)
+    A = 'D5:.75 E5:.25 F#5:.5 G5:.5 A5:1 F#5:.5 D5:.5 G5:.5 F#5:.5 E5:.5 F#5:.5 D5:1.5 A4:.5 C5:.75 D5:.25 E5:.5 G5:.5 F#5:.5 E5:.5 D5:.5 E5:.5 D5:2.5 -:.5 F#5:.5 A5:.5 '
+    B = 'B5:.75 A5:.25 G5:.5 F#5:.5 G5:1 B5:.5 G5:.5 A5:.5 G5:.5 F#5:.5 E5:.5 F#5:1.5 D5:.5 E5:.5 G5:.5 C6:.5 B5:.5 A5:.5 G5:.5 E5:.5 G5:.5 A5:1.5 G5:.25 F#5:.25 E5:1 C#5:1 '
+    s.line(pluck, A + B, 0, 0.78, -0.2, 0.3, bright=0.65)
+    s.line(pluck, A + B, 32, 0.6, -0.25, 0.3, bright=0.65)
+    s.line(lambda n, d, v: pluck(midi(n) + 12, d, v, 0.9), A + B, 32, 0.36, 0.3, 0.4)
+    C = 'F#5:1.5 E5:.5 D5:1 B4:1 G5:1.5 F#5:.5 G5:1 B5:1 A5:2 F#5:1 D5:1 E5:3 -:1 F#5:1.5 G5:.5 F#5:1 D5:1 B5:1.5 A5:.5 G5:1 F#5:1 E5:1.5 F#5:.5 G5:1 E5:1 F#5:2 A#5:1 C#6:1 '
+    D = 'D6:1.5 C#6:.5 B5:1 F#5:1 G5:1.5 A5:.5 B5:1 D6:1 A5:2 F#5:1 A5:1 E5:3 -:1 B5:1 D6:1 B5:.5 A5:.5 G5:1 E5:1 G5:1 C6:.5 B5:.5 A5:1 C#6:.75 B5:.25 A5:.5 G5:.5 F#5:1 E5:1 D5:3 -:1 '
+    s.line(whistle, C + D, 64, 0.5, 0.1, 0.5)
+    s.line(ney, C + D, 64, 0.3, -0.15, 0.6)
+    for k in range(16):
+        c = prog[16 + k]
+        for e, n in zip((0, .5, 1, 1.5, 2, 2.5, 3, 3.5), (0, 1, 2, 1, 0, 1, 2, 1)):
+            s.add(mallet(midi(tri[c][n]) + 12, .3, .4, False), 64 + k * 4 + e, 0.2, -0.4 + 0.1 * n, 0.4)
+    return s.finish(0.3, 1.5, 11000)
+
+
+PIECES = {f.__name__: f for f in (battleship, ludo, categories, chess, backgammon, pisti, batak, vampire, sketch, pool, golf, hoops, hockey, headball, korebe, bowling, colorstorm, forbidden, starship, estate)}
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)

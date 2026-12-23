@@ -61,6 +61,11 @@ export const VICTORIES: Readonly<Record<string, Readonly<Record<string, VictoryS
     launch: { shape: 'rocket', motion: 'rise', colours: ['#FFFFFF', '#FF7A2A', '#6FE3FF'] },
     galaxy: { shape: 'planet', motion: 'orbit', colours: ['#B07CFF', '#6FE3FF', '#FFD23F'] },
   },
+  estate: {
+    keys: { shape: 'key', motion: 'burst', colours: ['#FFC23D', '#FFE7A3', '#F08A24'] },
+    skyline: { shape: 'tower', motion: 'rise', colours: ['#FFFFFF', '#E2343B', '#2BC4D8'] },
+    money: { shape: 'bill', motion: 'rain', colours: ['#3FBF7F', '#FFC23D', '#8FE3B4'] },
+  },
   pool: {
     balls: { shape: 'poolball', motion: 'burst', colours: ['#FFD23F', '#E0384A', '#3A6BFF', '#2FA86A'] },
     smoke: { shape: 'bubble', motion: 'rise', colours: ['#35F0FF', '#FF4AD0', '#B07CFF'] },

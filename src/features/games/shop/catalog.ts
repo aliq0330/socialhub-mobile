@@ -180,6 +180,18 @@ export const SHOPS: Readonly<Record<string, ShopDef>> = {
     set: ['space_royal', 'ice_gold', 'pod_candy'],
     earned: { ice_emerald: 'level', pod_candy: 'achievement' },
   },
+  estate: {
+    slots: [
+      { slot: 'pawn', icon: 'car', items: { teapot: 'common', nazar: 'rare', cat: 'rare', balloon: 'epic', tram: 'epic', crown: 'legendary' } },
+      { slot: 'board', icon: 'grid', items: { rose: 'common', marble: 'rare', carpet: 'epic', neon: 'legendary' } },
+      { slot: 'sea', icon: 'water', items: { lavender: 'common', moon: 'rare', sunset: 'rare', gold: 'epic' } },
+      { slot: 'dice', icon: 'dice', items: { ruby: 'common', midnight: 'rare', gold: 'epic' } },
+      { slot: 'table', icon: 'cube-outline', items: { ebony: 'common', midnight: 'common', emerald: 'rare' } },
+      { slot: 'trail', icon: 'sparkles', items: { stars: 'common', petals: 'rare', coins: 'legendary' } },
+    ],
+    set: ['board_neon', 'pawn_crown', 'trail_coins'],
+    earned: { sea_moon: 'level', pawn_balloon: 'achievement' },
+  },
   pisti: {
     slots: [
       { slot: 'back', icon: 'albums', items: { tulip: 'rare', anchor: 'rare', peacock: 'epic', flame: 'epic', crown: 'legendary' } },

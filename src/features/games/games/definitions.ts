@@ -14,6 +14,7 @@ import { colorstormDefinition } from './colorstorm/definition.ts';
 import { forbiddenDefinition } from './forbidden/definition.ts';
 import { korebeDefinition } from './korebe/definition.ts';
 import { starshipDefinition } from './starship/definition.ts';
+import { estateDefinition } from './estate/definition.ts';
 import { hockeyDefinition } from './hockey/definition.ts';
 import { hoopsDefinition } from './hoops/definition.ts';
 import { poolDefinition } from './pool/definition.ts';
@@ -55,4 +56,5 @@ export const GAME_DEFINITIONS: readonly GameDefinition[] = [
   colorstormDefinition,
   forbiddenDefinition,
   starshipDefinition,
+  estateDefinition,
 ];

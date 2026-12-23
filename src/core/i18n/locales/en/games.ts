@@ -162,6 +162,15 @@ export default {
       rule3: 'Hit a bubble with the puck: giant mallet, second puck, shield or rocket shots go to whoever hit it last.',
       rule4: 'A puck that stays in one half for more than seven seconds goes to the other side.',
     },
+    estate: {
+      name: 'City Tycoon',
+      tagline: 'Roll, buy the city, raise its landmark',
+      description: 'A tour of Türkiye on a 3D board. Buy cities, grow them from a house to a tower, raise landmarks like the Galata Tower, collect rent and own the country before the others do.',
+      rule1: 'Roll two dice and move. You may buy a free city, and build a house or a block at once.',
+      rule2: 'In somebody else’s city you pay rent, and then you may take it over. A city with a landmark cannot be taken.',
+      rule3: 'Every time you visit your own city you may build one step higher. Rent doubles when the whole region is yours.',
+      rule4: 'Two whole regions or all four sights win at once. Otherwise the richest player wins after the last round.',
+    },
     starship: {
       name: 'Traitor on Board',
       tagline: 'One of you is a traitor',
