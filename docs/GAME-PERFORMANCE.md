@@ -1,7 +1,7 @@
 # 3D games on phones four or five years old
 
 Owner's request (2026-12-23): the 3D games stutter badly on phones four or five years old; scan them all, fix it, add picture settings.
-Rules: RULES.md J.13, J.14. No frame rate in this file was measured on a phone: numbers here are counted in a browser (draw calls, triangles, calls).
+Rules: RULES.md J.13, J.14, J.17. No frame rate in this file was measured on a phone: numbers here are counted in a browser (draw calls, triangles, calls).
 
 ## What was wrong
 1. The kit's games drew at the phone's full sharpness (about 3 million pixels) with full materials, a polish layer, reflections and fourfold smoothing, and only got softer after stuttering.
