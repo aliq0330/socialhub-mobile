@@ -1737,7 +1737,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek iPhone (klavye boşluğu, dokunuş, çentik), canlı Supabase'de iki gerçek kişi, "native look" sekme sayacı, ekran okuyucu.
 - **Açık iş:** **uygulama kapalıyken telefona bildirim** (Expo Go alamaz: geliştirme derlemesi, Apple anahtarı ve gönderen Edge Function gerekir); Türkçe metinlerde "sen" ve "siz" karışık (sahibin seçimi beklenir); sesli odalar hâlâ örnek veriyle.
 
+## 10ei. Harita ve ev düzenleme her telefonda akıcı: düşük / orta / yüksek / otomatik (2026-12-23, dal `claude/trusting-bell-paysyo`, sahibin isteği ve birleştirme onayı: "Harita android telefonlarda ve başka 4-5 yıllık telefon android ios çok kasıyor ... ev düzenleme ekranı çok aşırı kasıyor ... cihaza göre otomatik geçilsin ... yap ve merge et")
+- **Bulunan nedenler (düzenleme):** parmağın her küçük hareketi planı kaydediyor, geri alma adımı yazıyor, bütün ekranı React'e yeniden çizdiriyor, evin tamamını, ışık ızgarasını ve bütün eşyayı baştan kuruyordu. Bir duvar çekilirken komşu duvarlar her kapı ve pencere için yeniden hesaplanıyordu. **(harita):** her karede çok çizim çağrısı, zayıf telefonda da orta seviye, takıldıkça düzensiz kare aralığı.
+- **Seviyeler:** `src/core/gl/`: telefon grafik çipinin adından ilk seviye, yükleme ekranının arkasında gerçek ölçüm, kullanırken küçük adımlar (daha az iş, daha az nokta, saniyede eşit 30 resim), yetmezse bir seviye aşağı. Telefon sonucu hatırlar. Tek ayar: Otomatik / Düşük / Orta / Yüksek; Ayarlar'da, haritada (sağdaki son düğme) ve ev düzenleyicinin menüsünde; "Otomatik (şu an: Düşük)" yazar. Elle seçilen seviye kendiliğinden değişmez.
+- **Düzenleme:** tutulan şey doğrudan resme gider, kayıt bırakınca bir kez yapılır; yalnız değişen kat kurulur; uzun işler birkaç milisaniyelik adımlarla yürür; düşük seviyenin kendi ışık programı var; hareketsiz ev resim çizmez.
+- **Ölçüm (sunucuda, JIT'siz; telefon sayısı değildir):** orta seviyede eşya sürükleme 142,6 ms'den 4,9 ms'ye, duvar sürükleme 281,5 ms'den 17,8 ms'ye; harita düşükte 3,2'den 1,2 ms'ye. Grafik işi sürüklerken 2,4 ile 3,5 kat az. Ayrıntı: `docs/MOBILE-3D-PERFORMANCE.md`.
+- **Doğrulama:** `npm test`, tip, lint, çeviri denetimi; web'de yerel veritabanıyla harita (gezme, seviye değiştirme, Evim), düzenleme (kat, eşya sürükleme, geri alma, ışık, seviye değiştirme, içinde yürüme) ve eve girme.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek Android ve iPhone (akıcılık, ısınma, doğru seviyenin seçilmesi).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (sekseninci kayıt)
+- **Görev:** Harita ve ev düzenlemenin her telefonda akıcı olması (bölüm 10ei). Önceki harita işi (bölüm 10ea) PR #180 ile birleştirildi ve yayımlandı.
+- **Önemli dosyalar:** `src/core/gl/`, `src/features/homes/{components/HomeSurface.tsx,editor/,geometry/,rendering/}`, `src/features/map/{engine/levels.ts,components/MapSurface.tsx,rendering/}`, `src/features/world/components/GraphicsMenu.tsx`, `tools/perf/`.
+- **Son durum:** bölüm 10ei; telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (yetmiş dokuzuncu kayıt)
 - **Görev:** Genel arayüz, bildirim ve mesajlaşma taraması (bölüm 10eh).
 - **Önemli dosyalar:** `src/features/chat/components/InboxRuntime.tsx`, `src/features/chat/domain/inbox.ts`, `supabase/migrations/20270123000000_inbox.sql`, `src/shared/components/{Screen,ListGroup,Sheet,StackHeader}.tsx`, `docs/design/DESIGN_SYSTEM.md`.

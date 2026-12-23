@@ -229,3 +229,36 @@ See `docs/RACING-GAME.md` §5.
 Headless Chromium, 390 x 700, main island and one more; triangles include the shadow pass. Whole island 260-290 k (Medium) / 143 k (Low); a street from near 560-780 k (Medium) / 200-340 k (Low);
 90-340 draw calls. The shadow is drawn again only when the view has moved on. Fine houses exist only near the camera. A person's own home has 1,300-6,200 triangles from near, 350-1,600 from above and under 200 from afar. Building the main island: about 0.35 s in Node, 2.2 s with an interpreter only
 (closer to Hermes), in steps of at most about 60 ms, once per start of the app. Phone numbers: **not measured**.
+
+## World map and homes: one pace for every phone (2026-12-23)
+The owner reported that the map stuttered on Android and on phones of four or five years ago, and the home editor very badly. Both views now share `src/core/gl/`:
+
+| File | What |
+| --- | --- |
+| `device.ts` | A first guess of the level (`low` / `medium` / `high`) from the name of the graphics chip. An unknown Android chip counts as weak |
+| `memory.ts` | What this phone could carry the last time (`socialhub.graphics.v1` on the phone; raise the number when the views get much lighter or heavier). `useGraphicsNow` tells the settings which level "automatic" has chosen |
+| `governor.ts` | Which screen refresh gets a picture (60 or an even 30 a second), and small easing steps while something moves: less work, fewer pixels (100, 86, 74, 62 % of each side), half the pictures. Which one comes first depends on who is late, JavaScript or the graphics chip. One step may be taken back once |
+| `pacer.ts` | The three together. `measure` times real pictures behind the loading screen; when no easing helps, the view begins again one level lower and remembers it |
+| `surface.ts`, `screenQueue.ts`, `warm.ts`, `pictures.ts` | Size of the drawing surface, at most two pictures on the way, every shader before the first touch |
+
+The levels are tables: `map/engine/levels.ts`, `homes/rendering/levels.ts`. The choice (Automatic, Low, Medium, High) is one setting for all 3D views; `GraphicsMenu` (world) opens it from the settings, the map and the editor. A level chosen by hand never changes by itself. Automatic goes up to `high` on the map and up to `medium` in homes.
+
+**What was slow in the editor:** every step of a finger wrote the document, stored an undo step, rendered the whole React screen and built the house, its light grid and all furniture anew. Now a held thing exists only in the controller (`held`), finger movements are joined per picture (`FingerQueue`), only the parts of the house that changed are built (`BuildMemory`), long work runs in steps of a few milliseconds (`geometry/steps.ts` `Job`), and labels move without React.
+
+`tools/perf/run.cjs <map|home> <level> [js|gpu]` measures without a phone. Same computer, no JIT (closer to Hermes), before and after; **these are no phone numbers**:
+
+| JavaScript per picture | Before | After |
+| --- | --- | --- |
+| Home, medium: turning | 4.4 ms | 4.3 ms |
+| Home, medium: dragging furniture | 142.6 ms | 4.9 ms |
+| Home, medium: dragging a wall | 281.5 ms | 17.8 ms |
+| Home, low: dragging a wall | not measured | 15.3 ms |
+| Map, low: whole island / house | 3.2 / 1.9 ms | 1.2 / 1.5 ms |
+| Map, medium: whole island | 4.3 ms | 1.6 ms |
+
+| Graphics work per picture (software card, 200 x 432) | Before | After |
+| --- | --- | --- |
+| Home, low: turning / furniture / wall | 101 / 180 / 212 ms | 55 / 54 / 61 ms |
+| Home, medium: turning / furniture / wall | 139 / 278 / 307 ms | 117 / 111 / 126 ms |
+
+On top of that `low` draws fewer pixels and a slow phone fewer still while something moves. Phone frame rates, warmth and memory: **not measured**.
