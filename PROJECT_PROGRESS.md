@@ -1620,7 +1620,24 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bulunan hata:** çizilen resmin en-boy oranı bozuktu, tabelalar binaların yanına düşüyordu; düzeltildi, artık bir test iki kamerayı karşılaştırıyor.
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED` (demo). **Doğrulanmadı:** gerçek iPhone (hız, ısınma, bellek, dokunma), gerçek hesapla canlı kişi sayıları.
 
+## 10dw. Dünya haritası, 2. ve 3. adım: arazi, haritadaki evler, kapı çalma (2026-12-23, dal `claude/trusting-bell-paysyo`, sahibin onayı: "Önerilerinle yap ve merge et")
+- **1. adım birleştirildi:** PR #174, Deploy ve Web iş akışları yeşil.
+- **Arazi:** ana adada 46 arsa. Çınar Mahallesi ücretsiz, Tepe Evleri 500, Sahil Evleri 800, ön sıra 1.200 jeton. Herkesin tek arsası olur, ilki ücretsiz; taşınma 250 jeton. Boş yer azalınca yeni ada kendiliğinden açılır.
+- **Evler:** "Evim" modülünde kurulan ev haritada kendi biçimiyle (duvar, çatı, pencere, havuz, ağaç) görünür. Hazır görünümler: kır evi, villa, kuleli ev ücretsiz; ağaç ev 900, deniz feneri 1.200, kubbe 1.500, şato 2.500 jeton. İçinde biri varsa ışıklar yanar ve tabelada sayı çıkar.
+- **Kapı çalma:** ev sana kapalıysa çalarsın; ev sahibine bildirim ve kart gelir; açarsa iki saat girebilirsin. Ev sahibi kapatabilir. Kapı açıldı bildirimi doğrudan eve götürür.
+- **Gizlilik:** engellenen, gizli profilli ya da adını gizleyen kişi adsız bir ev olarak görünür. İçerideki kişi sayısını yalnız girebilenler görür.
+- **Uzun süre gelmeyen:** 90 gün sonra bildirim, 14 gün sonra arsa boşalır, ev kalır, dönüşte taşınma ücretsizdir.
+- **Migration:** `20270110000000_land.sql`, geri alma dosyasıyla. Yerel Postgres'te `local_land.py` 68/68 (aynı anda iki alıcı, tekrar gönderilen istek, engelleme, geri alma dahil).
+- **Denerken bulunan ve düzeltilenler:** ödenmiş eski bir isteğin yeniden gönderilmesiyle bedava taşınma; ilk ev kaydedilince satın alınan şatonun değişmesi; eve girince kartın açık kalması.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED` (demo ve yerel veritabanına bağlı iki kişi: arsa alma, şato alma, kapı çalma, açma, eve girme). **Doğrulanmadı:** gerçek iPhone, canlı Supabase'de gerçek hesaplarla deneme, çok ada açıkken telefonun hızı.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (yetmiş birinci kayıt)
+- **Görev:** Dünya haritası, 2. ve 3. adım: arazi, evler, kapı çalma (bölüm 10dw).
+- **Önemli dosyalar:** `src/features/map/`, `src/features/homes/engine/mini.ts`, `src/features/homes/hooks/useKnock.ts`, `supabase/migrations/20270110000000_land.sql`, `supabase/verification/local_land.py`, `docs/WORLD-MAP.md`, RULES.md P.
+- **Son durum:** bölüm 10dw; telefonda ve canlı hesaplarla denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (yetmişinci kayıt)
 - **Görev:** Dünya haritası, 1. adım (bölüm 10dv).
 - **Önemli dosyalar:** `src/features/map/`, `docs/WORLD-MAP.md`, RULES.md P.

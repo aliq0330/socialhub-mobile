@@ -4,7 +4,7 @@ import type { ChatNotification } from '../types/index.ts';
 
 /** Icon and tone of the square in front of a row; `accent` indexes `colors.accents`, `neutral` is the staff/safety grey. */
 export interface NotificationLook {
-  icon: 'mail' | 'people' | 'play' | 'heart' | 'chatbubble-outline' | 'pen' | 'calendar' | 'trophy' | 'gift' | 'shield' | 'notifications-outline';
+  icon: 'mail' | 'people' | 'play' | 'heart' | 'chatbubble-outline' | 'pen' | 'calendar' | 'trophy' | 'gift' | 'shield' | 'home' | 'notifications-outline';
   accent: number | 'neutral';
 }
 
@@ -38,6 +38,10 @@ const LOOKS: Record<string, NotificationLook> = {
   event_waitlist_promoted: { icon: 'calendar', accent: 3 },
   event_updated: { icon: 'calendar', accent: 3 },
   event_cancelled: { icon: 'calendar', accent: 3 },
+  home_knock: { icon: 'home', accent: 0 },
+  home_door_open: { icon: 'home', accent: 0 },
+  land_expiring: { icon: 'home', accent: 0 },
+  land_freed: { icon: 'home', accent: 0 },
   level_up: { icon: 'trophy', accent: 5 },
   gift_received: { icon: 'gift', accent: 5 },
   content_removed: { icon: 'shield', accent: 'neutral' },
@@ -66,6 +70,14 @@ export function notificationRoute(n: Pick<ChatNotification, 'type' | 'params' | 
     case 'friend_request_received':
     case 'friend_request_accepted':
       return ROUTES.friends;
+    case 'home_knock':
+      return ROUTES.homes;
+    case 'home_door_open':
+      // goes straight in
+      return id('user_id') ? ROUTES.worldHome(id('user_id')!) : ROUTES.world;
+    case 'land_expiring':
+    case 'land_freed':
+      return ROUTES.world;
     case 'level_up':
       return ROUTES.rewards;
     case 'gift_received':

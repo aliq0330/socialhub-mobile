@@ -169,7 +169,7 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 2. **Rooms are found, not stored**; walls, floors, ways to walk and light all come from the same document. No second description of a home anywhere.
 3. `engine/`, `geometry/`, `editor/` and `services/session.ts` stay pure and run in Node; `rendering/` never changes a document.
 4. **The database decides** who may see, enter, use and change a home; clients never touch the tables. A save names the version it was made on and never overwrites a newer one.
-5. A visit is a world room with a **stage**. The world module never imports homes; other modules use homes only through `public.ts`.
+5. A visit is a world room with a **stage**. The world module never imports homes; other modules use homes only through `public.ts` (pure) or `index.ts` (hooks and components, e.g. for the map).
 6. Furniture is a real model with real measures, a picture in the catalogue and a recorded licence (`assets/homes/THIRD_PARTY.md`). Never a box as a stand-in.
 7. After a change of geometry or light, look at more than one template from inside and outside (`tools/homes/preview/run.cjs`) before calling it done.
 
@@ -177,7 +177,11 @@ disagreement is fixed in the same pull request. Before adding a rule, search thi
 1. The map is made by code from `map/engine/layout.ts`: no picture or model files, no downloads. The engine and the geometry stay pure and run in Node.
 2. **Plots never move**: a plot is its neighbourhood and its number, and the server sells exactly that. New ground is a new neighbourhood or island, never a changed row.
 3. The Dünya tab must never be a dead end: when 3D cannot open, the list of venues is shown.
-4. A new venue type gets its place, zone and small model on the map in the same change (a test fails otherwise).
+4. **Land is decided by the server**: one plot per person, prices, moving fee, houses that cost coins, who is shown. The app sends the price it showed; a changed price or a taken plot costs nothing. Plots and prices stand in the migration and in `engine/land.ts`; a test compares them.
+5. **A person who may not be shown is an unnamed house** (blocked either way, private profile, hidden name), and the answer never says which of these it is. People inside a home are shown only to those who may go in.
+6. A home on the map is its outline (`homes/engine/mini.ts`), sent by the owner's app; `readMini` checks every number of it before it is drawn. Nobody's full plan is downloaded for the map.
+7. Losing or giving up a plot never touches the home.
+8. A new venue type gets its place, zone and small model on the map in the same change (a test fails otherwise).
 
 ## G. Mandatory workflow of every task
 1. **Read `CLAUDE.md`, `RULES.md` and `PROJECT_PROGRESS.md` (all three, together) before starting.** Then check the current state (`git log`, open PRs, "Devam eden işler").

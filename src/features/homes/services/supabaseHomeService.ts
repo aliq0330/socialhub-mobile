@@ -4,7 +4,7 @@ import { translate } from '../../../core/i18n/translate.ts';
 import { isNetworkError } from '../../../shared/utils/netError.ts';
 import { normalizeDoc } from '../engine/normalize.ts';
 import type { HomeDoc } from '../engine/types.ts';
-import type { Home, HomeAccess, HomeErrorCode, HomeResult, HomeService, HomeState, HomeVersion, OpenHome } from './homeService.ts';
+import type { DoorState, Home, HomeAccess, HomeErrorCode, HomeResult, HomeService, HomeState, HomeVersion, Knock, OpenHome } from './homeService.ts';
 
 type Rpc = Pick<SupabaseClient, 'rpc'>;
 
@@ -51,12 +51,13 @@ interface Row {
   state: unknown;
   can_edit: boolean;
   can_use: boolean;
+  knock?: boolean;
 }
 
 export const stateOf = (raw: unknown): HomeState => (raw && typeof raw === 'object' ? Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === 'boolean')) : {});
 
 function homeOf(r: Row): Omit<Home, 'doc'> & { doc: HomeDoc | null } {
-  return { ownerId: r.owner_id, ownerName: r.owner_name, name: r.name, access: r.access, guestUse: r.guest_use, version: r.version, canEdit: r.can_edit, canUse: r.can_use, state: stateOf(r.state), doc: r.doc === undefined ? null : normalizeDoc(r.doc) };
+  return { ownerId: r.owner_id, ownerName: r.owner_name, name: r.name, access: r.access, guestUse: r.guest_use, version: r.version, canEdit: r.can_edit, canUse: r.can_use, ...(typeof r.knock === 'boolean' ? { knock: r.knock } : null), state: stateOf(r.state), doc: r.doc === undefined ? null : normalizeDoc(r.doc) };
 }
 
 /** Homes on the server. Every rule (who may see, who may change, versions) is the database's; this only asks and reads. */
@@ -119,5 +120,23 @@ export class SupabaseHomeService implements HomeService {
   async open(): Promise<HomeResult<OpenHome[]>> {
     const r = await this.call<{ owner_id: string; owner_name: string; owner_avatar: string | null; name: string; access: HomeAccess; friend: boolean; people: number; levels: number; items: number }[]>('homes_open', { most: 30 });
     return r.ok ? { ok: true, value: r.value.map((h) => ({ ownerId: h.owner_id, ownerName: h.owner_name, ownerAvatar: h.owner_avatar, name: h.name, access: h.access, friend: h.friend, people: h.people, levels: h.levels, items: h.items })) } : r;
+  }
+
+  knock(ownerId: string): Promise<HomeResult<DoorState>> {
+    return this.call('home_knock', { owner: ownerId });
+  }
+  door(ownerId: string): Promise<HomeResult<DoorState>> {
+    return this.call('home_knock_state', { owner: ownerId });
+  }
+  async knocks(): Promise<HomeResult<Knock[]>> {
+    const r = await this.call<{ id: string; username: string | null; display_name: string | null; avatar_url: string | null }[]>('home_knocks');
+    return r.ok ? { ok: true, value: r.value.map((k) => ({ id: k.id, name: k.display_name || k.username || '', avatarUrl: k.avatar_url })) } : r;
+  }
+  async answer(guestId: string, letIn: boolean): Promise<HomeResult<null>> {
+    const r = await this.call<unknown>('home_answer', { guest: guestId, open_door: letIn });
+    return r.ok ? { ok: true, value: null } : r;
+  }
+  allowKnocks(on: boolean): Promise<HomeResult<boolean>> {
+    return this.call('home_knock_setting', { allowed: on });
   }
 }

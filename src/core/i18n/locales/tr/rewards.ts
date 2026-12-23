@@ -261,6 +261,7 @@ export default {
   },
   wallet: {
     set: '{{game}}: koleksiyon seti',
+    land: { plot: 'Haritada arsa', house: 'Haritada ev görünümü' },
     title: 'Cüzdan',
     balance: 'Bakiye',
     empty: 'Henüz jeton hareketi yok',

@@ -56,6 +56,22 @@ export default {
       body: '{{sender_name}} invited you to {{venue_name}}.',
       title: 'Venue invite',
     },
+    home_knock: {
+      title: 'Someone is at your door',
+      body: '{{sender_name}} is knocking at your home',
+    },
+    home_door_open: {
+      title: 'The door is open',
+      body: '{{friend_name}} lets you in, you can visit for two hours',
+    },
+    land_expiring: {
+      title: 'Your plot is about to be freed',
+      body: 'You have not been here for a long time. If you do not come back within {{days}} days, your plot goes to someone else and you keep your home',
+    },
+    land_freed: {
+      title: 'Your plot was freed',
+      body: 'Your home is still yours. When you come back, you can pick a new plot without a moving fee',
+    },
     level_up: {
       title: 'New level',
       body: 'You reached level {{level}}',

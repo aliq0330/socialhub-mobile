@@ -60,7 +60,14 @@ Check: `supabase/verification/local_homes.py` (60 checks on a throwaway Postgres
 - When the owner saves a change during a visit, visitors get the new plan at once.
 - Guests can use things only if the owner allows it; they never change the home. Voice: the app's voice is still interface only, so homes have none either.
 
-## 8. Not proven
+## 8. Knocking (`supabase/migrations/20270110000000_land.sql`)
+Somebody a home is not open to may knock (`home_knock`), unless the owner has switched it off or one has blocked the other. The owner gets a notification and a card on "my home" and on the
+map (`components/KnockCard.tsx`, asked every 12 s while the screen is in view). Opening lets that one person in for two hours (`home_knocks.until`); "not now" keeps it quiet for an hour; changing
+who may come takes every opened door back. The guest's side asks every 4 s while it waits (`useDoor`).
+
+`engine/mini.ts` makes the outline of a home for the world map (`docs/WORLD-MAP.md`).
+
+## 9. Not proven
 - Phone: frame rate, warmth, memory, loading time, touch, native glass. All looks were judged in Chromium with software drawing.
 - A visit of two real accounts over Supabase Realtime (the database rules were tested locally with several users; the sync only in unit tests).
 - Building together: by design only the owner builds. One home per account.

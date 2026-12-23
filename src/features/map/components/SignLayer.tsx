@@ -4,7 +4,7 @@ import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 're
 
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { venueCardArt } from '@/core/venueArt';
-import { Icon, Text } from '@/shared/components';
+import { Avatar, Icon, Text } from '@/shared/components';
 
 import { MOST_SIGNS, type PlacedSign, type Sign, type SignSize } from '../engine/labels';
 
@@ -22,6 +22,10 @@ const createStyles = (t: Theme) => ({
   picture: { width: 34, height: 34, borderRadius: 11 },
   pictureRound: { width: 40, height: 40, borderRadius: 20 },
   foot: { width: 0, height: 0, borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 6, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: t.colors.inverse },
+  plot: { height: 26, borderRadius: 13, paddingHorizontal: 9, gap: 4, flexDirection: 'row' as const, alignItems: 'center' as const, backgroundColor: t.colors.primary },
+  dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: t.colors.inverse, backgroundColor: t.colors.primary },
+  home: { height: 30, borderRadius: 15, padding: 3, paddingRight: 10, gap: 6, flexDirection: 'row' as const, alignItems: 'center' as const, backgroundColor: t.colors.inverse },
+  mine: { height: 34, borderRadius: 17, paddingHorizontal: 12, gap: 6, flexDirection: 'row' as const, alignItems: 'center' as const, backgroundColor: t.colors.primary },
   live: { minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: t.colors.success },
   liveRound: { position: 'absolute' as const, right: -5, top: -5 },
 });
@@ -59,6 +63,33 @@ function SignFace({ sign, size, selected }: { sign: Sign; size: SignSize; select
           {people > 0 ? <Live count={people} round={round} /> : null}
         </View>
         <View style={[styles.foot, selected && { borderTopColor: colors.primary }]} />
+      </View>
+    );
+  }
+  if (sign.kind === 'plot') {
+    if (size === 'dot') return <View style={styles.dot} />;
+    return (
+      <View style={[styles.plot, selected && { backgroundColor: colors.inverse }]}>
+        {sign.note ? <Icon name="coin" size={13} color={selected ? colors.onInverse : colors.onPrimary} /> : null}
+        <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: selected ? colors.onInverse : colors.onPrimary }}>
+          {sign.title}
+        </Text>
+      </View>
+    );
+  }
+  if (sign.kind === 'mine' || sign.kind === 'home') {
+    const mine = sign.kind === 'mine';
+    const people = Number(sign.note ?? 0);
+    return (
+      <View style={styles.pin}>
+        <View style={[mine ? styles.mine : styles.home, on]}>
+          {mine ? <Icon name="home" size={15} color={colors.onPrimary} /> : <Avatar name={sign.title} uri={sign.picture ?? null} size={24} />}
+          <Text variant="bodyStrong" numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, maxWidth: 130, color: mine ? colors.onPrimary : ink }}>
+            {sign.title}
+          </Text>
+          {people > 0 ? <Live count={people} /> : null}
+        </View>
+        <View style={[styles.foot, (mine || selected) && { borderTopColor: colors.primary }]} />
       </View>
     );
   }
