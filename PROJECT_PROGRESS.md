@@ -1650,6 +1650,7 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 ## 10dz. Maliyet planı belgesi (2026-12-23, dal `claude/sharp-volta-h26tyl`, yalnız belge; kod değişmedi)
 - Sahibin isteği: neyin Cloudflare'a taşınacağı, neyin Supabase'de kalacağı ve 100 bin / 1 milyon için maliyet. Karar: görüntülü konuşma şimdilik yok.
 - Sonuç: `docs/COST-PLAN.md` (hesap, ölçüm değil). İlk adım mekan yürümesini Durable Objects'e taşımak. 10dy'deki açık seçenekler (seyrek gönderim, küçük oda) bunun yerine zorunlu değil.
+- Sahibin sorusuyla "her şey Cloudflare'da" seçeneği de hesaplandı (`docs/COST-PLAN.md` §7); karar verilmedi.
 - **Açık:** hiçbir şey taşınmadı; sahibin Cloudflare hesabı ve geçerli API anahtarı gerekiyor; yük testi yok; Supabase kullanım panosu okunmadı.
 
 ## 11. Son güncelleme

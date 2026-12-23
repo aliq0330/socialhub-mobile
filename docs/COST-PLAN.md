@@ -53,3 +53,22 @@ Cloudflare hesabı ve API anahtarı (ortam ayarlarına; sohbete ya da depoya yaz
 [Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) ·
 [Realtime SFU](https://developers.cloudflare.com/realtime/sfu/pricing/) · [R2](https://developers.cloudflare.com/r2/pricing/) ·
 [Render](https://render.com/pricing) · [Expo](https://expo.dev/pricing)
+
+## 7. Seçenek: her şey Cloudflare'da, Supabase yok (2026-12-23, sahibin sorusu; hesap)
+| Kalem (ABD doları / ay) | 100 bin indirme | 100 bin aktif | 1 milyon indirme | 1 milyon aktif |
+| --- | --- | --- | --- | --- |
+| Yürüme (Durable Objects) | 30 | 180 | 260 | 1.700 |
+| Sesli konuşma (SFU) | 1 | 290 | 460 | 3.300 |
+| Sunucu kodu (Workers) | 10 | 70 | 100 | 700 |
+| Veritabanı (D1) | 10 | 170 | 280 | 2.300 |
+| Sohbet ve oyun bildirimleri | 10 | 90 | 130 | 850 |
+| Dosyalar (R2) | 25 | 160 | 240 | 1.600 |
+| Oyun sunucuları (kaba) | 10 | 50 | 80 | 400 |
+| **Toplam (yuvarlak)** | **100** | **1.000** | **1.600** | **11.000** |
+
+Ek varsayımlar (günlük aktif kişi başına): 200 sunucu isteği (5 ms CPU), 10.000 satır okuma, 150 satır yazma, yılda 4 MB veritabanı, 600 bildirim teslimi.
+
+Bedeli: veritabanı baştan yazılır (D1, SQLite tabanlı; RLS yok, tüm yetki kontrolü koda taşınır; ≈130 tablo ve yüzlerce fonksiyon); giriş sistemi kendimiz
+kurulur (e-posta gönderimi ayrıca); D1 veritabanı başına 10 GB (büyükte yüzden fazla veritabanına bölmek gerekir), hesap başına 1 TB (artırma istenir), her
+veritabanı tek iş parçacıklı. Kaynak: [Workers](https://developers.cloudflare.com/workers/platform/pricing/) ·
+[D1 fiyat](https://developers.cloudflare.com/d1/platform/pricing/) · [D1 sınırlar](https://developers.cloudflare.com/d1/platform/limits/).
