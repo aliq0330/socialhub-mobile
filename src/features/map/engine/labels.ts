@@ -13,6 +13,8 @@ export interface Sign {
   z: number;
   title: string;
   note?: string;
+  /** A face (homes). */
+  picture?: string | null;
   /** Points wide (roughly) at full size. */
   wide: number;
 }
@@ -46,7 +48,7 @@ function sizeOf(s: Sign, d: number, small: boolean): [SignSize, number, number] 
     case 'plot':
       return d > 180 ? ['dot', 14, 14] : ['full', s.wide, 28];
     default:
-      return ['full', s.wide, s.kind === 'mine' ? 34 : 30];
+      return ['full', s.wide, s.kind === 'mine' ? 40 : 36];
   }
 }
 function wanted(s: Sign, d: number, filter: MapFilter): boolean {

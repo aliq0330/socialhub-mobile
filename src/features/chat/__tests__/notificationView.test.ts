@@ -10,6 +10,9 @@ describe('notification rows', () => {
     assert.equal(to('direct_message', {}, 'c1'), '/chat/c1');
     assert.equal(to('venue_invite_received', { room_id: 'r1' }), '/world/join/r1');
     assert.equal(to('friend_request_received'), '/friends');
+    assert.equal(to('home_knock', { user_id: 'u1' }), '/homes');
+    assert.equal(to('home_door_open', { user_id: 'u1' }), '/world?home=u1');
+    assert.equal(to('land_freed'), '/world');
     assert.equal(to('level_up', { level: 7 }), '/rewards');
     assert.equal(to('post_like', { post_id: 'p1' }), '/post/p1');
     assert.equal(to('followed_tag_post', { post_id: 'p2' }), '/post/p2');

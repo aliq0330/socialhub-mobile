@@ -47,6 +47,7 @@ export function WalletScreen() {
     if (e.type === 'game_reward' && game) return t(e.won ? 'rewards.wallet.gameWin' : 'rewards.wallet.gameGame', { game });
     if (e.type === 'store_purchase' && e.itemId) return labels.item(e.itemId);
     if (e.type === 'store_purchase' && e.setOf) return t('rewards.wallet.set', { game: labels.scope(e.setOf) });
+    if (e.type === 'store_purchase' && e.land) return t(`rewards.wallet.land.${e.land}`);
     if (e.type === 'gift' && e.toName) return t('rewards.wallet.giftTo', { name: e.toName });
     if (e.type === 'achievement_reward' && e.achievementId) return t('rewards.wallet.achievement', { title: labels.achievementTitle(e.achievementId) });
     if (e.type === 'mission_reward' && e.missionId) return labels.mission(e.missionId);

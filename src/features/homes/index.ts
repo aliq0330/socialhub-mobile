@@ -22,5 +22,11 @@ export const homesModule: FeatureModule = {
   extensions: { [PUBLIC_PROFILE_EXTENSION]: [visit], [WORLD_STAGES_EXTENSION]: stages },
 };
 
+// For the world map: go into a home, knock at its door, answer a knock, and how my own home looks from far away.
+export { KnockCard } from './components/KnockCard';
+export { useDoor } from './hooks/useKnock';
+export { useMyMini } from './hooks/useMyMini';
+export { useVisit } from './hooks/useVisit';
+
 export const MyHomeScreen = withModuleGate(manifest.id, MyHomeScreenBase);
 export const HomeEditorScreen = withModuleGate(manifest.id, HomeEditorScreenBase);
