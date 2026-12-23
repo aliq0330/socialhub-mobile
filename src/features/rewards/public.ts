@@ -28,6 +28,7 @@ export {
   SEEDED_RACING_CONFIG,
   applyMultiplier,
   bestRule,
+  readyMissions,
   calcReward,
   canBuy,
   coinRule,

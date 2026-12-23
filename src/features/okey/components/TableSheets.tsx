@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { useBlockUser } from '@/features/friends';
+import { ChipResult } from '@/features/games';
 import { ReportSheet } from '@/features/moderation';
 import { ActionList, Button, Chip, Sheet, Text, TextField, type MenuAction } from '@/shared/components';
 
@@ -146,6 +147,7 @@ export function ResultSheet({ session, state, onLeave }: { session: OkeySession;
           </View>
         ))}
         <Text variant="caption" tone="secondary">{classic ? t('okey.result.noteClassic') : t('okey.result.note101')}</Text>
+        {gameOver && !state.local ? <ChipResult gameId="okey" matchId={state.room.id} stake={state.room.settings.stake ?? 0} me={state.room.seats[v.seat]?.userId ?? null} nameOf={(id) => state.room?.seats.find((s) => s.userId === id)?.name ?? ''} /> : null}
         {gameOver ? <Button label={t('okey.result.leave')} onPress={onLeave} /> : <Button label={t('okey.result.next')} onPress={() => session.nextHand()} />}
       </View>
     </Sheet>

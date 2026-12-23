@@ -45,18 +45,20 @@ export interface SessionState {
   emotes: EmoteShown[];
   assist: AssistResult | null;
   rooms: RoomListEntry[];
+  /** The server I am connected to has chip tables. */
+  chips: boolean;
 }
 
 export const emptyState = (local: boolean): SessionState => ({
   phase: 'connecting', link: 'connecting', local, room: null, view: null, rack: null, turnEndsAt: 0, events: [], eventSeq: 0, error: null, errorSeq: 0,
-  closedReason: null, chat: [], emotes: [], assist: null, rooms: [],
+  closedReason: null, chat: [], emotes: [], assist: null, rooms: [], chips: false,
 });
 
 export interface OkeySession {
   getState(): SessionState;
   subscribe(listener: () => void): () => void;
   create(settings: RoomSettings): void;
-  quick(game: GameConfig): void;
+  quick(game: GameConfig, stake?: number): void;
   join(code: string): void;
   start(): void;
   leave(): void;

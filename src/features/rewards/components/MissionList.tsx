@@ -38,7 +38,9 @@ export function MissionList({ scope }: { scope: string }) {
 
   if (q.isPending) return <LoadingState layout="list" count={2} />;
   if (q.isError) return <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />;
-  const missions = q.data ?? [];
+  const missions = q.data?.missions ?? [];
+  const daily = q.data?.daily ?? null;
+  const full = daily !== null && daily.claimed >= daily.cap;
   if (missions.length === 0) return <EmptyState icon="flag-outline" title={t('rewards.missions.none')} />;
 
   const onClaim = async (id: string, coins: number, xp: number) => {
@@ -57,6 +59,14 @@ export function MissionList({ scope }: { scope: string }) {
   return (
     <View style={styles.gap}>
       {notice ? <Notice tone={notice.tone} message={notice.message} /> : null}
+      {daily && missions.some((m) => m.period === 'daily') ? (
+        <View accessible style={{ gap: 6, padding: 12, borderRadius: 18, backgroundColor: colors.surfaceSecondary }}>
+          <Text variant="captionStrong">{full ? t('rewards.missions.quotaFull', { cap: formatNumber(daily.cap) }) : t('rewards.missions.quota', { claimed: formatNumber(daily.claimed), cap: formatNumber(daily.cap) })}</Text>
+          <View style={{ flexDirection: 'row', gap: 5 }}>
+            {Array.from({ length: daily.cap }, (_, i) => <View key={i} style={{ flex: 1, height: 7, borderRadius: 4, backgroundColor: i < daily.claimed ? colors.primary : colors.border }} />)}
+          </View>
+        </View>
+      ) : null}
       {missions.map((m) => {
         const look = artOf(m.id);
         const ready = m.completed && !m.claimed;
@@ -79,7 +89,7 @@ export function MissionList({ scope }: { scope: string }) {
                 </View>
               )}
             </View>
-            {ready ? <Button compact label={t('rewards.missions.claim')} disabled={busy === m.id} loading={busy === m.id} onPress={() => void onClaim(m.id, m.rewardCoins, m.rewardXp)} /> : null}
+            {ready && full && m.period === 'daily' ? <Text variant="captionStrong" tone="secondary">{t('rewards.missions.tomorrow')}</Text> : ready ? <Button compact label={t('rewards.missions.claim')} disabled={busy === m.id} loading={busy === m.id} onPress={() => void onClaim(m.id, m.rewardCoins, m.rewardXp)} /> : null}
           </Card>
         );
       })}

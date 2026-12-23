@@ -1,7 +1,7 @@
 /** Server JSON (snake_case, untrusted shape) -> typed economy views. Defensive: a missing or unknown field gets a safe default, an older app on a newer server keeps working. */
 import type {
   AchievementEntry, BoardEntry, BoardKind, BoardPeriod, CareerSummary, ClaimResult, DailyLogin, EconomyItem, EconomyMe, GameCareer, GiftDef, GiftEntry,
-  GiftPage, ItemContext, Leaderboard, LedgerEntry, LedgerType, LoginClaim, Mission, MissionPeriod, PersonCardLite, PublicEconomy, PurchaseResult, Rarity,
+  GiftPage, ItemContext, Leaderboard, LedgerEntry, LedgerType, LoginClaim, MissionBoard, MissionPeriod, PersonCardLite, PublicEconomy, PurchaseResult, Rarity,
   RecentGameReward, RewardFeedbackData, RuleKind, ScopeItems, SeasonInfo, StoreOffers, UnlockRule, UsageScope, WalletPage,
 } from '../types/economy.ts';
 
@@ -154,8 +154,9 @@ export function mapScopeItems(raw: unknown): ScopeItems {
   };
 }
 
-export function mapMissions(raw: unknown): Mission[] {
-  return arr(obj(raw).missions).map(obj).filter((m) => typeof m.id === 'string').map((m) => ({
+export function mapMissions(raw: unknown): MissionBoard {
+  const d = obj(obj(raw).daily);
+  const missions = arr(obj(raw).missions).map(obj).filter((m) => typeof m.id === 'string').map((m) => ({
     id: m.id as string,
     gameId: str(m.game_id, 'global'),
     kind: str(m.kind),
@@ -169,6 +170,7 @@ export function mapMissions(raw: unknown): Mission[] {
     rewardItem: nstr(m.reward_item),
     resetsAt: nstr(m.resets_at),
   }));
+  return { missions, daily: int(d.cap) > 0 ? { claimed: Math.max(0, int(d.claimed)), cap: int(d.cap) } : null };
 }
 
 export function mapAchievements(raw: unknown): AchievementEntry[] {

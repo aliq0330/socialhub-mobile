@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
 import { ROUTES } from '@/core/config';
-import { useT } from '@/core/i18n';
+import { formatNumber, useT } from '@/core/i18n';
 import { useTheme } from '@/core/theme';
 import { ActionMenu, Button, Sheet, Text, type MenuAction } from '@/shared/components';
 
@@ -13,6 +13,7 @@ import { currentSession, setSession, useSessionHandle, useSessionState } from '.
 import type { Seat } from '../engine/types.ts';
 import { TABLE_ART } from '../components/art.ts';
 import { OkeySkinProvider } from '../components/skin.ts';
+import { errorText } from '../components/labels.ts';
 import { AssistSheet, ChatSheet, ResultSheet, SeatSheet } from '../components/TableSheets.tsx';
 import { TableView } from '../components/TableView.tsx';
 import { WaitingRoom } from '../components/WaitingRoom.tsx';
@@ -77,6 +78,7 @@ function Table() {
   };
 
   const closed = state.phase === 'closed' || state.closedReason !== null;
+  const stake = state.room?.settings.stake ?? 0;
   const playing = state.room?.status === 'playing' || state.room?.status === 'finished';
 
   const menuActions: MenuAction[] = [
@@ -119,6 +121,7 @@ function Table() {
       <Sheet visible={confirmLeave} title={t('okey.leave.title')} onClose={() => setConfirmLeave(false)}>
         <View style={{ gap: 12 }}>
           <Text variant="body">{state.local ? t('okey.leave.local') : t('okey.leave.online')}</Text>
+          {stake > 0 && state.room?.status === 'playing' ? <Text variant="bodyStrong">{t('chips.play.leave', { n: formatNumber(stake) })}</Text> : null}
           <Button label={t('okey.leave.confirm')} onPress={leave} />
           <Button label={t('okey.leave.stay')} variant="ghost" onPress={() => setConfirmLeave(false)} />
         </View>
@@ -131,21 +134,6 @@ function Table() {
       </Sheet>
     </View>
   );
-}
-
-function errorText(t: ReturnType<typeof useT>, e: string): string {
-  const map: Record<string, string> = {
-    bad_action: t('okey.err.bad_action'), not_your_turn: t('okey.err.not_your_turn'), wrong_phase: t('okey.err.wrong_phase'), game_over: t('okey.err.game_over'),
-    tile_not_in_hand: t('okey.err.tile_not_in_hand'), pile_empty: t('okey.err.pile_empty'), no_discard: t('okey.err.no_discard'), not_winning: t('okey.err.not_winning'),
-    not_allowed_in_mode: t('okey.err.not_allowed_in_mode'), invalid_group: t('okey.err.invalid_group'), below_limit: t('okey.err.below_limit'),
-    pairs_below_limit: t('okey.err.pairs_below_limit'), must_open_with_taken_tile: t('okey.err.must_open_with_taken_tile'), keep_one_tile: t('okey.err.keep_one_tile'), must_use_taken_tile: t('okey.err.must_use_taken_tile'), nothing_to_take_back: t('okey.err.nothing_to_take_back'),
-    not_opened: t('okey.err.not_opened'), cannot_add: t('okey.err.cannot_add'), pair_opener: t('okey.err.pair_opener'), already_opened_by_pairs: t('okey.err.already_opened_by_pairs'),
-    duplicate_tile: t('okey.err.duplicate_tile'), assist_disabled: t('okey.err.assist_disabled'), rate_limited: t('okey.err.rate_limited'), bad_rack: t('okey.err.bad_rack'),
-    auth_required: t('okey.err.auth_required'), no_room: t('okey.err.no_room'), room_full: t('okey.err.room_full'), room_started: t('okey.err.room_started'),
-    seat_taken: t('okey.err.seat_taken'), not_host: t('okey.err.not_host'), cannot_start: t('okey.err.cannot_start'), bad_config: t('okey.err.bad_config'),
-    busy: t('okey.err.busy'), text_too_long: t('okey.err.text_too_long'), bad_version: t('okey.err.bad_version'), server_closing: t('okey.err.server_closing'),
-  };
-  return map[e] ?? t('okey.err.generic');
 }
 
 const styles = StyleSheet.create({

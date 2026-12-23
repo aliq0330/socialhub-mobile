@@ -24,10 +24,14 @@ export const ROUTES = {
   eventPeople: (eventId: string) => `/events/${encodeURIComponent(eventId)}/people`,
   games: '/games',
   gameDetail: (gameId: string) => `/games/${encodeURIComponent(gameId)}`,
-  gameNew: (gameId: string, visibility?: 'private' | 'friends') => `/games/${encodeURIComponent(gameId)}/new${visibility ? `?visibility=${visibility}` : ''}`,
+  /** `stake`: the chip table chosen on the game's page (docs/GAME-CHIPS.md). */
+  gameNew: (gameId: string, visibility?: 'private' | 'friends', stake?: number) => {
+    const q = [visibility ? `visibility=${visibility}` : '', stake ? `stake=${stake}` : ''].filter(Boolean).join('&');
+    return `/games/${encodeURIComponent(gameId)}/new${q ? `?${q}` : ''}`;
+  },
   /** New game table inside the virtual venue room the user is in (the server checks that they are in it). */
   gameNewAtVenue: (gameId: string, venueRoomId: string) => `/games/${encodeURIComponent(gameId)}/new?venue=${encodeURIComponent(venueRoomId)}`,
-  gameMatch: (gameId: string) => `/games/${encodeURIComponent(gameId)}/match`,
+  gameMatch: (gameId: string, stake?: number) => `/games/${encodeURIComponent(gameId)}/match${stake ? `?stake=${stake}` : ''}`,
   gameRoom: (roomId: string) => `/games/room/${encodeURIComponent(roomId)}`,
   /** The "play on your phone" page: the games that run on the phone alone. */
   gamesSolo: '/games/solo',

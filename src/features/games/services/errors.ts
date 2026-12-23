@@ -64,6 +64,11 @@ export const GAME_CODE_KEYS: Record<string, TKey> = {
   too_few_points: 'games.errors.tooFewPoints',
   not_opened: 'games.errors.notOpened',
   sheet_not_full: 'games.errors.sheetNotFull',
+  chips_short: 'chips.errors.short',
+  chips_level: 'chips.errors.level',
+  chips_table: 'chips.errors.table',
+  chips_enough: 'chips.errors.enough',
+  chips_wait: 'chips.errors.wait',
 };
 
 export function gameErrorText(code: string): string {

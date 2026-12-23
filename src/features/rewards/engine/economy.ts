@@ -6,7 +6,7 @@
  *
  * Pure TypeScript (relative imports only, no enums) so `node --test` can load it.
  */
-import type { EconomyItem, ItemContext, LedgerType, Rarity, RuleKind, UnlockRule } from '../types/economy.ts';
+import type { EconomyItem, ItemContext, LedgerType, Mission, MissionBoard, Rarity, RuleKind, UnlockRule } from '../types/economy.ts';
 
 export const GLOBAL_SCOPE = 'global';
 
@@ -187,4 +187,10 @@ export function winRate(games: number, wins: number): number {
 /** The day key (Europe/Istanbul) of a timestamp: the platform's reward day. */
 export function rewardDay(date: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date); // i18n-ignore: IANA time zone id
+}
+
+/** The missions whose reward I can take now: finished, not taken, and for the daily ones only as many as today still has rewards for. */
+export function readyMissions(board: MissionBoard): Mission[] {
+  let left = board.daily ? Math.max(0, board.daily.cap - board.daily.claimed) : Infinity;
+  return board.missions.filter((m) => m.completed && !m.claimed && (m.period !== 'daily' || left-- > 0));
 }
