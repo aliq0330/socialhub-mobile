@@ -1760,7 +1760,21 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 ## 10ek. Başka hesaptan devam için devir (2026-12-23, yalnız belge)
 - **Yapılan:** `docs/HANDOFF-GAMES-ECONOMY.md` yazıldı: oyun dalgalarının son durumu, sahibin onayını bekleyen ekonomi önerisi, yeni hesapta kurulacaklar. Kod değişmedi.
 
+## 10el. Çipler ve jeton dengesi (2026-12-23, dal `claude/eloquent-feynman-qg5b5w`, sahibin isteği ve birleştirme onayı: "tüm hepsini yap konuştuklarımızı … çip ekle dengeyi de kur … ve merge et", "Hepsini mükemmel yap premium olsun")
+- **Çip:** 18 oyunun her birinin **kendi** çipi var (sahip 17 dedi; Blöf de aynı türden olduğu için eklendi). Başlangıç 1.000; masalar dostluk / 50 / 250 (seviye 3) / 1.000 (seviye 6; satrançta 500). İki kişide kazanan hepsini alır, üç ve fazlasında ikinci girişini geri alır, eşlide çift paylaşır, beraberlik ve iptalde herkes geri alır, kalkan kaybeder. 200'ün altına düşene 4 saatte bir 200. Satılmaz, hediye edilmez, jetona çevrilmez; çipli masada yalnız gerçek kişiler.
+- **Jeton:** maç uzunluğuna göre kısa 8/12/4, orta 14/20/5, uzun 25/35/8; erken biten uzun oyun kısa oyun jetonu; günde bütün oyunlardan toplam 5 günlük görev ödülü, her biri 20 jeton; aynı kişilerle günde 10 maçtan sonra yarım jeton. XP değişmedi, kimsenin jetonu ve ürünü silinmedi. Okey'in tam maçı artık jeton verir. Haftalık ve tek seferlik görevler olduğu gibi.
+- **Ekranlar:** oyun sayfasında çip kartı ve masa seçimi, oda kurma, hızlı eşleşme, bekleme odasında ortadaki çip ve çipi yetmeyen, maç başında çiplerin ortaya uçması, sonuçta kazanç; Okey lobisi, bekleme odası ve sonucu; görevlerde "bugün n / 5". Belge `docs/GAME-CHIPS.md`, kural RULES.md L.10.
+- **Test:** `npm test` 2682/2682, tsc temiz, lint bu işin dosyalarında 0 hata (yalnız burada kurulu olmayan ENKAZ paketleri 4 hata verdi; CI kurar), `check-migrations` geçti; yeni `local_game_chips.py` 134/134 ve bütün eski yerel veritabanı betikleri yeni migration'larla geçti; web, iOS ve Android paketleri CI'da. Tarayıcıda telefon boyutunda ekranlar **yerel veritabanının gerçek fonksiyonlarıyla** gezildi (tr, en). Gerçek Okey sunucusu yerelde dört ayrı kişiyle bir çip masasını bitirdi: 200 çip 150 / 25 / 25 / 0 dağıldı, kalkan girişini kaybetti.
+- **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `LOCAL_SQL_VERIFIED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek telefon; canlı Supabase'de birden çok gerçek kişi; hakemli bir kart oyununun çip masasında ekranda baştan sona oynanması (sonuç yerel veritabanında yazıldı).
+- **Açık iş:** Okey oyun sunucusu varsayılan adreste çalışmıyor (`okey-server.onrender.com` 404): kurulana kadar Okey'de yalnız bilgisayara karşı oynanır ve çip masası görünmez (`docs/OKEY.md`, "Deploying the server"). Birkaç hafta sonra gerçek kazançlara bakıp sayıları ayarlamak (yalnız migration gerekir).
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-23 (seksen ikinci kayıt)
+- **Görev:** 18 oyuna çip, jeton dengesi, günlük görev sınırı (bölüm 10el).
+- **Önemli dosyalar:** `src/features/games/chips/`, `src/features/okey/room/manager.ts`, `supabase/migrations/20270124000000_coin_balance.sql`, `20270125000000_game_chips.sql`, `supabase/verification/local_game_chips.py`, `docs/GAME-CHIPS.md`.
+- **Son durum:** bölüm 10el; telefonda denenmedi, Okey sunucusu kurulu değil.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (seksen birinci kayıt)
 - **Görev:** 3D oyunların eski telefonlar için hafifletilmesi, görüntü kalitesi ve çözünürlük ayarları (bölüm 10ej).
 - **Önemli dosyalar:** `src/core/gl/phone.ts`, `src/features/games/kit/stage/{Stage3D,plan,plain,still,crowd}`, `src/features/games/kit/PictureSheet.tsx`, `src/features/games/games/racing/engine/quality.ts`, `docs/GAME-PERFORMANCE.md`.
