@@ -1647,6 +1647,11 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Karşılaştırma (hesap):** Cloudflare Durable Objects (gelen mesaj 20:1, giden ücretsiz) aynı 10 kişilik oda ≈ 0,01 $/saat (+ aylık 5 $ taban).
 - **Açık (sahibin kararı bekliyor):** (1) durunca gönderimi 1 sn'den seyrekleştir, hareket hızını düşür; (2) varsayılan oda kapasitelerini küçült (konser, park, stadyum, festival 40–50); (3) hareketi Durable Objects'e taşı. Hiçbiri yapılmadı. Supabase kullanım panosu okunmadı.
 
+## 10dz. Maliyet planı belgesi (2026-12-23, dal `claude/sharp-volta-h26tyl`, yalnız belge; kod değişmedi)
+- Sahibin isteği: neyin Cloudflare'a taşınacağı, neyin Supabase'de kalacağı ve 100 bin / 1 milyon için maliyet. Karar: görüntülü konuşma şimdilik yok.
+- Sonuç: `docs/COST-PLAN.md` (hesap, ölçüm değil). İlk adım mekan yürümesini Durable Objects'e taşımak. 10dy'deki açık seçenekler (seyrek gönderim, küçük oda) bunun yerine zorunlu değil.
+- **Açık:** hiçbir şey taşınmadı; sahibin Cloudflare hesabı ve geçerli API anahtarı gerekiyor; yük testi yok; Supabase kullanım panosu okunmadı.
+
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-23 (yetmiş ikinci kayıt)
 - **Görev:** Şehrin Sahibi (bölüm 10dx).

@@ -1,0 +1,55 @@
+# Maliyet planı: ne Cloudflare'a taşınacak, ne Supabase'de kalacak (2026-12-23)
+
+> **Bu bir hesaptır, ölçüm değildir.** Liste fiyatları ve aşağıdaki varsayımlar kullanıldı; hiçbiri gerçek yükle denenmedi. Gerçek fatura yarısı ile iki katı
+> arasında olabilir. Sahibin kararı: **görüntülü konuşma şimdilik yok** (belki ileride). Bu belge henüz hiçbir şeyin taşındığı anlamına gelmez.
+> `docs/SCALING-ARCHITECTURE.md`'deki "hareketi 100 bin yüklemede taşı" sırasının **yerine geçer**: taşıma ilk kalabalıktan önce yapılmalı.
+
+## 1. Taşınacaklar (sırayla)
+| Sıra | Ne | Nereye | Ne zaman |
+| --- | --- | --- | --- |
+| 1 | Mekanlarda yürüme, ifadeler, odada kim var (joystick kalır) | Durable Objects (oda başına bir nesne) | **Şimdi** |
+| 2 | Racing ve Subway hayaletleri, canlı çizim | aynı servis | 1'den hemen sonra |
+| 3 | Sesli konuşma (henüz yapılmadı) | Cloudflare Realtime SFU (RealtimeKit değil: dakika ücretli) | Yapılırken doğrudan |
+| 4 | Sohbet ve oyunların "bir şey değişti" ipuçları | aynı servis | Binlerce aktif kullanıcıda |
+| 5 | Sohbet fotoğraf ve videoları | R2 | Supabase Pro kotaları aşılmaya yaklaşınca |
+| 6 | NIGHTFALL, Okey, arena sunucuları | Cloudflare (Containers ya da Durable Objects) | Render ücretsiz sınırı yetmeyince |
+
+## 2. Supabase'de kalacaklar
+Giriş ve hesaplar; profil, arkadaşlık, engelleme; oda kaydı ve üyelik (kimin girebileceğine Supabase karar verir, Cloudflare'a kısa ömürlü bilet verilir);
+sohbet ve topluluk mesajlarının kendisi; evler, arazi; ödül, mağaza, liderlik; hakem ve yarış doğrulama fonksiyonları; moderasyon; tüm RLS kuralları.
+
+## 3. Aylık maliyet (1 ve 2 ve 3 ve 5 yapılmış; 4 yapılmamış)
+| Kalem (ABD doları) | 100 bin indirme | 100 bin aktif | 1 milyon indirme | 1 milyon aktif |
+| --- | --- | --- | --- | --- |
+| Aylık / günlük aktif | 15 bin / 4,5 bin | 100 bin / 30 bin | 150 bin / 45 bin | 1 milyon / 300 bin |
+| Mekanlarda yürüme (Cloudflare) | 30 | 180 | 260 | 1.700 |
+| Sesli konuşma (Cloudflare) | 1 | 290 | 460 | 3.300 |
+| Supabase: plan, sunucu, aktif kullanıcı, bağlantı | 75 | 150 | 420 | 4.100 |
+| Supabase: sohbet ve oyun mesajları (Realtime) | 60 | 480 | 730 | 4.900 |
+| Supabase: hakem çağrıları | 20 | 140 | 210 | 1.400 |
+| Supabase: veri çıkışı | 2 | 140 | 220 | 1.600 |
+| Dosyalar (R2, 1. yılın sonunda) | 25 | 160 | 240 | 1.600 |
+| Oyun sunucuları (kaba tahmin) | 25 | 150 | 250 | 1.500 |
+| **Toplam (yuvarlak)** | **250** | **1.700** | **2.800** | **20.000** |
+| 4. adım da yapılırsa (kabaca) | 200 | 1.300 | 2.100 | 15.500 |
+| Karşılaştırma: yalnız yürüme Supabase'de kalsaydı | 20.000 | 137.000 | 205.000 | 1.370.000 |
+
+Ek: Apple geliştirici hesabı yılda 99 $, Google Play bir kez 25 $. Expo: güncellemeler mağazadan verilirse 0 $.
+Dahil değil: görüntülü konuşma, e-posta gönderimi, hata izleme hizmeti, moderasyon için insan emeği, vergiler.
+
+## 4. Varsayımlar (günlük aktif kişi başına, günde)
+- Mekanda 15 dakika (10 kişilik oda, yarısı yürüyor, 12,5 Hz; durunca 1 Hz).
+- 10 dakika sesli konuşma (saatte 45 MB indirme).
+- 20 sohbet mesajı (ortalama 5 alıcı) ve 1 sıra tabanlı oyun (≈100 Realtime mesajı, 80 hakem çağrısı).
+- Supabase'den 2 MB veri, 1 MB dosya yükleme. Aynı anda en yüksek bağlantı: günlük aktifin %7'si.
+- Sunucu boyutu: Medium (60 $), Large (111 $), XL (210 $), 4XL (960 $); yük testiyle belli olacak.
+
+## 5. Sahibinden gereken
+Cloudflare hesabı ve API anahtarı (ortam ayarlarına; sohbete ya da depoya yazılmaz). Başlangıçta ücretsiz plan yeter: hesaba göre günde yaklaşık 8 dolu
+10 kişilik oda-saati (Supabase ücretsiz kotası ayda yaklaşık 49 dakika). Büyüyünce ayda 5 $ taban.
+
+## 6. Fiyat kaynakları (2026-12-23'te okundu)
+[Supabase faturalama](https://supabase.com/docs/guides/platform/billing-on-supabase) ·
+[Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/) ·
+[Realtime SFU](https://developers.cloudflare.com/realtime/sfu/pricing/) · [R2](https://developers.cloudflare.com/r2/pricing/) ·
+[Render](https://render.com/pricing) · [Expo](https://expo.dev/pricing)
