@@ -67,7 +67,7 @@ export function sampleRoom(gameId: string, s: Sample, people: readonly Person[],
       serverNow: at,
       room: {
         id: 'sample', gameId, name: '', visibility: 'private', status: 'in_progress', host: me, hostId: me.id, minPlayers: 2, maxPlayers: people.length, allowSpectators: false, settings: s.settings,
-        source: 'manual', players: people.length, code: null, venueRoomId: null, createdAt: at,
+        source: 'manual', stake: 0, players: people.length, code: null, venueRoomId: null, createdAt: at,
       },
       me: { role: 'player', status: 'joined', isReady: true },
       participants: people.map((p) => ({ user: p, userId: p.id, role: 'player', isReady: true, online: true, joinedAt: at })),

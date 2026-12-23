@@ -96,7 +96,10 @@ describe('games service calls the database functions with their real parameter n
     const some = fake(() => ({ data: { xp: 120, coins: 28, detail: { capped: false, first_today: true, place: 1 } } }));
     const r = await some.service.myReward('s1');
     assert.ok(r.ok);
-    assert.deepEqual(r.value, { xp: 120, coins: 28, capped: false, firstToday: true });
+    assert.deepEqual(r.value, { xp: 120, coins: 28, capped: false, firstToday: true, short: false, halved: false });
+    const less = await fake(() => ({ data: { xp: 60, coins: 6, detail: { short: true, halved: true } } })).service.myReward('s1');
+    assert.ok(less.ok);
+    assert.deepEqual([less.value?.short, less.value?.halved], [true, true]);
     const none = fake(() => ({ data: null }));
     const n = await none.service.myReward('s1');
     assert.ok(n.ok);

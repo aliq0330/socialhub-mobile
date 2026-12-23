@@ -3,11 +3,12 @@ import { useEffect, useState, type ComponentProps, type ComponentType } from 're
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useT } from '@/core/i18n';
+import { formatNumber, useT } from '@/core/i18n';
 import { displayText, useStyles, useTheme, type Theme } from '@/core/theme';
 import { ActionMenu, Avatar, Button, Icon, IconButton, ListGroup, ListRow, LookArt, NavBar, Notice, Sheet, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
+import { StakeBanner, useShortOfChips } from '../chips/StakeBanner';
 import { GAME_MANIFESTS, sanitizeSettings } from '../engine/catalog';
 import { lobbyState } from '../engine/lifecycle';
 import type { Participant, RoomSnapshot } from '../engine/types';
@@ -70,6 +71,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
   const [seatMenu, setSeatMenu] = useState<Participant | null>(null);
   const { room } = snapshot;
   const lobby = lobbyState(snapshot, me);
+  const short = useShortOfChips(snapshot);
   const [copied, setCopied] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const [showShare, setShowShare] = useState(false);
@@ -166,6 +168,7 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
         <Avatar name={personName(p.user)} uri={p.user?.avatarUrl ?? null} userId={p.userId} size={48} ring={st.ok} />
         <Text variant="bodyStrong" numberOfLines={1} style={styles.seatName}>{personName(p.user)}</Text>
         <Text variant="caption" numberOfLines={1} style={[styles.seatState, { color: st.ok ? colors.success : colors.textSecondary }]}>{st.label}</Text>
+        {short.has(p.userId) ? <Text variant="caption" tone="danger" numberOfLines={1} style={styles.seatState}>{t('chips.lobby.shortSeat')}</Text> : null}
         {PlayerTag ? <PlayerTag snapshot={snapshot} userId={p.userId} /> : null}
       </Pressable>
     );
@@ -194,6 +197,8 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
             </View>
           </View>
         ) : null}
+
+        <StakeBanner snapshot={snapshot} me={me} />
 
         <View style={{ gap: 10 }}>
           {seatRows.map((pair, i) => (
@@ -232,15 +237,16 @@ export function LobbyView({ snapshot, me, run, busy, onLeave, offset = 0, Extra,
         <Button label={t('games.lobby.leaveShort')} variant="secondary" onPress={onLeave} />
         {myRole === 'player' && !lobby.isHost ? (
           <Button
-            label={snapshot.me?.isReady ? t('games.lobby.setNotReady') : t('games.lobby.setReady')}
+            label={snapshot.me?.isReady ? t('games.lobby.setNotReady') : room.stake > 0 ? t('chips.lobby.ready', { n: formatNumber(room.stake) }) : t('games.lobby.setReady')}
             variant={snapshot.me?.isReady ? 'secondary' : 'primary'}
             flex
             loading={busy}
+            disabled={!snapshot.me?.isReady && me !== null && short.has(me)}
             onPress={() => void run(() => gamesService.setReady(room.id, !snapshot.me?.isReady))}
           />
         ) : null}
         {lobby.isHost ? (
-          <Button label={t('games.lobby.startShort')} flex loading={busy} disabled={!lobby.canStart} onPress={() => void run(() => gamesService.start(room.id))} />
+          <Button label={room.stake > 0 ? t('chips.lobby.start', { n: formatNumber(room.stake) }) : t('games.lobby.startShort')} flex loading={busy} disabled={!lobby.canStart || short.size > 0} onPress={() => void run(() => gamesService.start(room.id))} />
         ) : null}
       </View>
 

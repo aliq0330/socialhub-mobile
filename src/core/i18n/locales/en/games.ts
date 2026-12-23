@@ -583,6 +583,8 @@ export default {
     drawLabel: 'Draw',
     leftGame: 'Left the game',
     reward: {
+      short: 'This game ended early, so it paid the coins of a short game. XP in full.',
+      halved: 'You played these same people many times today, so the coins are halved. XP in full.',
       amounts: '+{{xp}} XP · +{{coins}} coins',
       capped: 'You reached today’s limit of {{cap}} rewarded games: this game counted but gave no rewards.',
       title: 'Your reward',

@@ -1,4 +1,4 @@
-import type { FinishedGame, MoveRecord, Persistence, RoomSnapshot } from '../../../src/features/okey/room/manager.ts';
+import type { Bank, ChipRefusal, FinishedGame, MoveRecord, Persistence, RoomSnapshot } from '../../../src/features/okey/room/manager.ts';
 
 /**
  * Stores running tables and finished games in Supabase through its REST API with the SERVICE ROLE key. That key is a secret: it
@@ -8,7 +8,7 @@ import type { FinishedGame, MoveRecord, Persistence, RoomSnapshot } from '../../
  */
 export interface Stored { snap: RoomSnapshot; moves: MoveRecord[] }
 
-export class SupabasePersistence implements Persistence {
+export class SupabasePersistence implements Persistence, Bank {
   private readonly url: string;
   private readonly key: string;
   private readonly log: (m: string) => void;
@@ -83,6 +83,36 @@ export class SupabasePersistence implements Persistence {
     const moves = this.moves.get(g.roomId) ?? [];
     this.moves.delete(g.roomId);
     void this.writeResult(g, moves).catch((e: unknown) => this.log(`result ${g.roomId} failed ${String(e)}`));
+  }
+
+  // ---------- chips (docs/GAME-CHIPS.md): the balances live in Supabase, `okey_record_game` pays them out ----------
+
+  private async rpc(fn: string, args: Record<string, unknown>): Promise<unknown> {
+    const r = await this.call(`/rest/v1/rpc/${fn}`, { method: 'POST', headers: this.headers(), body: JSON.stringify(args) });
+    const text = await r.text();
+    if (!r.ok) { this.log(`${fn} ${r.status}: ${text.slice(0, 200)}`); throw new Error(`${fn}: ${r.status}`); }
+    return text ? JSON.parse(text) : null;
+  }
+
+  async refusal(userId: string, stake: number): Promise<ChipRefusal | null> {
+    const why = await this.rpc('okey_chips_refusal', { uid: userId, entry: stake });
+    return why === 'chips_short' || why === 'chips_level' ? why : why === null ? null : 'chips_table';
+  }
+
+  async hold(gameId: string, players: string[], stake: number): Promise<{ ok: true } | { ok: false; short: string[] }> {
+    const r = (await this.rpc('okey_chips_hold', { match: gameId, players, entry: stake })) as { ok?: unknown; short?: unknown } | null;
+    if (r?.ok === true) return { ok: true };
+    return { ok: false, short: Array.isArray(r?.short) ? r.short.filter((x): x is string => typeof x === 'string') : [] };
+  }
+
+  /** Tried a few times; when even that fails the database gives the entries back by itself (`_chips_recover`). */
+  refund(gameId: string): void {
+    void (async () => {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        try { await this.rpc('okey_chips_refund', { match: gameId }); return; } catch { await new Promise((res) => setTimeout(res, 1000 * 2 ** attempt)); }
+      }
+      this.log(`chips of ${gameId} not refunded`);
+    })();
   }
 
   private async writeResult(g: FinishedGame, moves: MoveRecord[]): Promise<void> {

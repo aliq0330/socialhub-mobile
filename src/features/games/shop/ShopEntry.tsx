@@ -4,6 +4,7 @@ import { Image, View } from 'react-native';
 import { ART } from '@/core/art';
 import { ROUTES } from '@/core/config';
 import { formatNumber, useT } from '@/core/i18n';
+import { readyMissions } from '@/features/rewards/public';
 import { useEconomyLabels, useMissionList, useSyncWorn } from '@/features/rewards';
 import { Badge, ListGroup, ListRow } from '@/shared/components';
 
@@ -19,7 +20,7 @@ export function ShopEntry({ gameId, bare = false }: { gameId: string; bare?: boo
   const q = useSyncWorn(gameId);
   const missions = useMissionList(gameId);
   if (!SHOPS[gameId]) return null;
-  const ready = (missions.data ?? []).filter((m) => m.completed && !m.claimed).length;
+  const ready = missions.data ? readyMissions(missions.data).length : 0;
   const owned = (q.data?.items ?? []).filter((i) => i.owned).length;
   const row = (
     <ListRow
@@ -39,7 +40,7 @@ export function ReadyMissions({ onLeave, withApp = true }: { onLeave?: () => voi
   const labels = useEconomyLabels();
   const missions = useMissionList(null);
   const by = new Map<string, number>();
-  for (const m of missions.data ?? []) if (m.completed && !m.claimed && (withApp || m.gameId !== 'global')) by.set(m.gameId, (by.get(m.gameId) ?? 0) + 1);
+  for (const m of missions.data ? readyMissions(missions.data) : []) if ((withApp || m.gameId !== 'global')) by.set(m.gameId, (by.get(m.gameId) ?? 0) + 1);
   if (by.size === 0) return null;
   return (
     <ListGroup title={t('gameShop.ready')}>

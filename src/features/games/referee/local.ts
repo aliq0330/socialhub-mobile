@@ -132,7 +132,7 @@ export function createLocalMatch(input: LocalMatchInput): LocalMatch {
         serverNow: new Date(now).toISOString(),
         room: {
           id: 'local', gameId: game.id, name: '', visibility: 'private', status: done ? 'completed' : 'in_progress', host: me, hostId: me.id, minPlayers: ids.length, maxPlayers: ids.length,
-          allowSpectators: false, settings, source: 'manual', players: ids.length, code: null, venueRoomId: null, createdAt: new Date(startedAt).toISOString(),
+          allowSpectators: false, settings, source: 'manual', stake: 0, players: ids.length, code: null, venueRoomId: null, createdAt: new Date(startedAt).toISOString(),
         },
         me: { role: 'player', status: 'joined', isReady: true }, participants, session, results: results(), lobby: { autoStartAt: null, raw: { levels: Object.fromEntries(level) } },
       };

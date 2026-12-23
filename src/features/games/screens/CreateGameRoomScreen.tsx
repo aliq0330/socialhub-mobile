@@ -7,6 +7,9 @@ import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, type Theme } from '@/core/theme';
 import { ActionMenu, Badge, Button, Chip, EmptyState, IconButton, ListGroup, ListRow, Notice, Screen, SectionHeader, Segmented, Text, TextField, Toggle } from '@/shared/components';
 
+import { TablePicker } from '../chips/TablePicker';
+import { useChips } from '../chips/useChips';
+import { chosenTable, playsInPairs } from '../chips/engine';
 import { defaultSettings, GAME_MANIFESTS, GAME_SETTINGS, type SettingField } from '../engine/catalog';
 import type { Visibility } from '../engine/types';
 import { useGameAction } from '../hooks/gameQueries';
@@ -38,7 +41,7 @@ function options(f: SettingField): (string | number)[] {
  * New room for one game. The server validates every field again (name length, seat range, settings).
  * With `venueRoomId` it is a table in that virtual venue room: the server also checks that I am in the venue right now.
  */
-export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, venueRoomId }: { gameId: string; visibility?: string; venueRoomId?: string }) {
+export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, venueRoomId, stake: initialStake }: { gameId: string; visibility?: string; venueRoomId?: string; stake?: string }) {
   const t = useT();
   const styles = useStyles(createStyles);
   const manifest = GAME_MANIFESTS.find((m) => m.id === gameId);
@@ -48,8 +51,15 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
   // A race (autoStart): the host picks how many riders / drivers (plus the game's own settings); it starts by itself when the last one joins.
   const autoStart = manifest?.autoStart === true;
   const [visibility, setVisibility] = useState<Visibility>(atVenue ? 'private' : initialVisibility === 'private' || initialVisibility === 'public' ? initialVisibility : 'friends');
-  const [maxPlayers, setMax] = useState(() => (manifest ? Math.min(manifest.maxPlayers, Math.max(manifest.minPlayers, 4)) : 2));
+  // A chip table (docs/GAME-CHIPS.md); a table in a venue is always a friendly one.
+  const chips = useChips(gameId).data ?? null;
+  const [wish, setWish] = useState(() => Number(initialStake) || 0);
+  const stake = atVenue ? 0 : chosenTable(gameId, chips, wish);
+  const fixedSeats = stake > 0 ? chips?.seats ?? null : null;
+  const [wantedPlayers, setMax] = useState(() => (manifest ? Math.min(manifest.maxPlayers, Math.max(manifest.minPlayers, 4)) : 2));
   const [minPlayers, setMin] = useState(() => manifest?.minPlayers ?? 2);
+  const fewest = Math.max(manifest?.minPlayers ?? 2, stake > 0 ? 2 : 1);
+  const maxPlayers = fixedSeats ?? Math.max(fewest, wantedPlayers);
   const [spectators, setSpectators] = useState(true);
   const [settings, setSettings] = useState(() => defaultSettings(gameId));
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +79,7 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
               minPlayers: autoStart ? manifest.minPlayers : Math.min(minPlayers, maxPlayers),
               settings,
               allowSpectators: autoStart ? manifest.spectators : spectators,
+              stake,
             }),
           );
       router.replace(ROUTES.gameRoom(roomId));
@@ -100,16 +111,23 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
         ]}
       />
 
+      {chips && !atVenue ? (
+        <>
+          <SectionHeader flush title={t('chips.tables.title')} />
+          <TablePicker gameId={gameId} me={chips} stake={stake} players={fixedSeats ?? chips.seats ?? maxPlayers} pairs={playsInPairs(settings, fixedSeats ?? maxPlayers)} onChange={setWish} />
+        </>
+      ) : null}
+
       <ListGroup title={t('games.create.settingsTitle')}>
         <ListRow
           icon="people"
           title={autoStart ? autoStartTexts(gameId).seats : t('games.create.maxPlayers')}
-          subtitle={autoStart ? autoStartTexts(gameId).seatsHint : range}
+          subtitle={autoStart ? autoStartTexts(gameId).seatsHint : fixedSeats ? t('chips.tables.seats', { n: formatNumber(fixedSeats) }) : range}
           trailing={
             <View style={styles.stepper}>
-              <IconButton icon="minus" label={t('games.create.fewer')} disabled={maxPlayers <= manifest.minPlayers} onPress={() => setMax((n) => Math.max(manifest.minPlayers, n - 1))} />
+              <IconButton icon="minus" label={t('games.create.fewer')} disabled={fixedSeats !== null || maxPlayers <= fewest} onPress={() => setMax(Math.max(fewest, maxPlayers - 1))} />
               <Text variant="bodyStrong" style={styles.count}>{formatNumber(maxPlayers)}</Text>
-              <IconButton icon="plus" label={t('games.create.more')} disabled={maxPlayers >= manifest.maxPlayers} onPress={() => setMax((n) => Math.min(manifest.maxPlayers, n + 1))} />
+              <IconButton icon="plus" label={t('games.create.more')} disabled={fixedSeats !== null || maxPlayers >= manifest.maxPlayers} onPress={() => setMax(Math.min(manifest.maxPlayers, maxPlayers + 1))} />
             </View>
           }
         />
@@ -146,7 +164,7 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
           <TextField label={t('games.create.nameLabel')} value={name} onChangeText={setName} maxLength={60} />
           {atVenue || autoStart ? null : (
             <ListGroup>
-              <ListRow
+              {stake > 0 ? null : <ListRow
                 icon="people"
                 title={t('games.create.minPlayers')}
                 trailing={
@@ -156,7 +174,7 @@ export function CreateGameRoomScreen({ gameId, visibility: initialVisibility, ve
                     <IconButton icon="plus" label={t('games.create.more')} disabled={minPlayers >= maxPlayers} onPress={() => setMin((n) => Math.min(maxPlayers, n + 1))} />
                   </View>
                 }
-              />
+              />}
               <ListRow icon="eye" title={t('games.create.spectators')} trailing={<Toggle value={spectators} onValueChange={setSpectators} accessibilityLabel={t('games.create.spectators')} />} />
             </ListGroup>
           )}

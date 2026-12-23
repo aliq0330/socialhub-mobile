@@ -10,6 +10,9 @@ import { formatNumber, useT } from '@/core/i18n';
 import { useStyles, useTheme, type Theme } from '@/core/theme';
 import { Avatar, Button, EmptyState, ListGroup, ListRow, Notice, Screen, SectionHeader, Sheet, StatCell, Text } from '@/shared/components';
 
+import { ChipsCard } from '../chips/ChipsCard';
+import { TablePicker } from '../chips/TablePicker';
+import { useChips, useTableChoice } from '../chips/useChips';
 import { GameHero } from '../components/GameHero';
 import { RoomRow } from '../components/RoomRow';
 import { useGameAction, useGameCatalog, useLeaderboard, useOpenRooms } from '../hooks/gameQueries';
@@ -37,6 +40,8 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
   const open = useOpenRooms(gameId);
   const career = useGameCareer(gameId);
   const action = useGameAction();
+  const chips = useChips(gameId);
+  const { stake, choose } = useTableChoice(gameId);
   const [error, setError] = useState<string | null>(null);
   const [showRooms, setShowRooms] = useState(false);
   const game = catalog.data?.find((g) => g.id === gameId);
@@ -84,12 +89,12 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
     <Screen
       gap={16}
       refreshing={catalog.isRefetching}
-      onRefresh={() => void Promise.all([catalog.refetch(), open.refetch(), top.refetch(), career.refetch()])}
+      onRefresh={() => void Promise.all([catalog.refetch(), open.refetch(), top.refetch(), career.refetch(), chips.refetch()])}
       footer={
         <>
-          {multi ? <Button label={t('games.detail.quickPlay')} icon="play" height={60} onPress={() => router.push(ROUTES.gameMatch(gameId))} /> : null}
+          {multi ? <Button label={stake > 0 ? `${t('games.detail.quickPlay')} · ${t('chips.amount', { n: formatNumber(stake) })}` : t('games.detail.quickPlay')} icon="play" height={60} onPress={() => router.push(ROUTES.gameMatch(gameId, stake))} /> : null}
           <View style={styles.footer}>
-            <Button label={t('games.detail.shortCreate')} variant="secondary" height={50} flex onPress={() => router.push(ROUTES.gameNew(gameId))} />
+            <Button label={t('games.detail.shortCreate')} variant="secondary" height={50} flex onPress={() => router.push(ROUTES.gameNew(gameId, undefined, stake))} />
             {alone[0] ? <Button label={alone[0].label} variant="inverse" height={50} flex loading={action.isPending} onPress={alone[0].onPress} /> : null}
           </View>
         </>
@@ -105,6 +110,14 @@ export function GameDetailScreen({ gameId }: { gameId: string }) {
       {error ? <Notice tone="error" message={error} /> : null}
       <Text variant="body">{texts.description}</Text>
       {alone.slice(1).map((x) => <Button key={x.label} label={x.label} variant="secondary" loading={action.isPending} onPress={x.onPress} />)}
+
+      {chips.data ? (
+        <>
+          <ChipsCard gameId={gameId} />
+          <SectionHeader flush title={t('chips.tables.title')} />
+          <TablePicker gameId={gameId} me={chips.data} stake={stake} players={chips.data.seats ?? Math.max(2, Math.min(game.maxPlayers, 4))} onChange={choose} />
+        </>
+      ) : null}
 
       <ShopEntry gameId={gameId} />
 

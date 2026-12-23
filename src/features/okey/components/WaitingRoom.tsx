@@ -1,8 +1,9 @@
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useT } from '@/core/i18n';
-import { useStyles, type Theme } from '@/core/theme';
+import { formatNumber, useT } from '@/core/i18n';
+import { useStyles, useTheme, type Theme } from '@/core/theme';
+import { ChipPile, chipPrizes, useStakeRank } from '@/features/games';
 import { Avatar, Badge, Button, Text } from '@/shared/components';
 
 import type { OkeySession, SessionState } from '../client/session.ts';
@@ -26,7 +27,10 @@ export function WaitingRoom({ session, state, onLeave }: { session: OkeySession;
   const t = useT();
   const styles = useStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
   const room = state.room;
+  const stake = room?.settings.stake ?? 0;
+  const rank = useStakeRank('okey', stake);
   if (!room) return null;
   const isHost = room.hostSeat !== null && room.hostSeat === room.you;
   const seated = room.seats.filter((s) => s.occupied).length;
@@ -36,14 +40,25 @@ export function WaitingRoom({ session, state, onLeave }: { session: OkeySession;
     <View style={[styles.root, { paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right, paddingTop: 16 + insets.top, paddingBottom: 16 + insets.bottom }]}>
       <View style={styles.side}>
         <View style={styles.code}>
-          <Text variant="caption" style={{ color: undefined }} tone="secondary">{t('okey.wait.code')}</Text>
+          <Text variant="caption" style={{ color: colors.onLobbyDim }}>{t('okey.wait.code')}</Text>
           <Text style={styles.codeText}>{room.code}</Text>
-          <Text variant="caption" tone="secondary">{room.settings.visibility === 'public' ? t('okey.wait.public') : t('okey.wait.private')}</Text>
+          <Text variant="caption" style={{ color: colors.onLobbyDim }}>{room.settings.visibility === 'public' ? t('okey.wait.public') : t('okey.wait.private')}</Text>
         </View>
+        {stake > 0 ? (
+          <View accessible style={[styles.code, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}>
+            <ChipPile gameId="okey" size={38} rank={rank} count={Math.min(4, Math.max(1, seated))} />
+            <View style={styles.grow}>
+              <Text variant="bodyStrong" style={{ color: colors.onLobby }}>{t('chips.lobby.pot', { n: formatNumber(stake * seated) })}</Text>
+              <Text variant="caption" style={{ color: colors.onLobbyDim, fontSize: 11 }}>
+                {room.settings.game.team ? t('chips.lobby.pairs', { stake: formatNumber(stake), prize: formatNumber(stake * 4) }) : t('chips.lobby.many', { stake: formatNumber(stake), first: formatNumber(chipPrizes(stake, 4).first), second: formatNumber(chipPrizes(stake, 4).second) })}
+              </Text>
+            </View>
+          </View>
+        ) : null}
         <View style={styles.badges}>{badges.map((b) => (<Badge key={b.key} label={b.label} />))}</View>
         {room.settings.botFill ? <Text variant="caption" tone="secondary">{t('okey.wait.botFill', { level: botLevelLabel(t, room.settings.botFill) })}</Text> : null}
         {isHost ? <Button label={t('okey.wait.start')} onPress={() => session.start()} disabled={!canStart} /> : <Text variant="caption" tone="secondary">{t('okey.wait.hostStarts')}</Text>}
-        {isHost && !canStart ? <Text variant="caption" tone="secondary">{t('okey.wait.needPlayers')}</Text> : null}
+        {isHost && !canStart ? <Text variant="caption" tone="secondary">{stake > 0 ? t('chips.tables.seats', { n: formatNumber(4) }) : t('okey.wait.needPlayers')}</Text> : null}
         <Button label={t('okey.wait.leave')} variant="ghost" onPress={onLeave} />
       </View>
       <ScrollView style={styles.main} contentContainerStyle={styles.seats}>

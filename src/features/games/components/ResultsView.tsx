@@ -10,6 +10,7 @@ import { SessionRewardFeedback } from '@/features/rewards';
 import { DAILY_GAME_CAP } from '@/features/rewards/public';
 import { Avatar, Badge, Button, IconButton, ListGroup, ListRow, NavBar, Text } from '@/shared/components';
 
+import { ChipResult } from '../chips/ChipResult';
 import { useGameReward } from '../hooks/gameQueries';
 import { formatClock } from '../engine/sync';
 import type { RoomSnapshot } from '../engine/types';
@@ -67,7 +68,8 @@ export function ResultsView({ snapshot, me, run, busy, Extra }: { snapshot: Room
       </View>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <ResultStage title={title} subtitle={subtitle} entries={podium} />
-        {reward ? <RewardSummary gameId={room.gameId} xp={reward.xp} coins={reward.coins} capped={reward.capped} note={t('games.results.reward.capped', { cap: DAILY_GAME_CAP })} /> : null}
+        <ChipResult gameId={room.gameId} matchId={session?.id ?? null} stake={room.stake} me={me} nameOf={(id) => personName(byId.get(id))} />
+        {reward ? <RewardSummary gameId={room.gameId} xp={reward.xp} coins={reward.coins} capped={reward.capped} note={t('games.results.reward.capped', { cap: DAILY_GAME_CAP })} hint={reward.short ? t('games.results.reward.short') : reward.halved ? t('games.results.reward.halved') : undefined} /> : null}
         {results.length > 3 ? (
           <ListGroup>
             {results.slice(3).map((r) => {

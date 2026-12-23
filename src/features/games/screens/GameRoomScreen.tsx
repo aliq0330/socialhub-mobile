@@ -4,11 +4,12 @@ import { View } from 'react-native';
 
 import { useCurrentUserId } from '@/features/account/public';
 import { ROUTES } from '@/core/config';
-import { useT } from '@/core/i18n';
+import { formatNumber, useT } from '@/core/i18n';
 import { GameLookProvider, useStyles, type Theme } from '@/core/theme';
 import { Button, EmptyState, IconButton, NavBar, Notice, Screen, Text } from '@/shared/components';
 import { confirmAction } from '@/shared/utils/dialog';
 
+import { StakeIntro } from '../chips/StakeIntro';
 import { ConnectionBadge } from '../components/ConnectionBadge';
 import { LobbyView } from '../components/LobbyView';
 import { ResultsView } from '../components/ResultsView';
@@ -67,7 +68,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
   const leave = () =>
     confirmAction({
       title: screen === 'playing' ? t('games.play.leave') : t('games.lobby.leave'),
-      message: screen === 'playing' && playing ? t('games.play.leaveConfirm') : t('games.lobby.leaveConfirm'),
+      message: screen === 'playing' && playing ? (snap.room.stake > 0 ? t('chips.play.leave', { n: formatNumber(snap.room.stake) }) : t('games.play.leaveConfirm')) : t('games.lobby.leaveConfirm'),
       confirmLabel: screen === 'playing' ? t('games.play.leave') : t('games.lobby.leave'),
       cancelLabel: t('common.shared.cancel'),
       destructive: true,
@@ -89,6 +90,11 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
   const look = gameLook(snap.room.gameId);
   const module = gameRegistry.get(snap.room.gameId)?.module;
 
+  // A chip table opens with everybody's entry flying to the middle.
+  const pot = !finale && session && session.status === 'in_progress' && snap.room.stake > 0
+    ? <StakeIntro key={session.id} gameId={snap.room.gameId} matchId={session.id} stake={snap.room.stake} players={session.players.length} startedAt={session.startedAt} offset={room.offset} />
+    : null;
+
   // A full-screen game owns the whole screen while it runs: no header, no scroll view around it.
   if (module?.fullScreen && screen === 'playing' && session && joined) {
     return (
@@ -96,6 +102,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
         <Stack.Screen options={{ headerShown: false, gestureEnabled: false }} />
         <GameLookProvider look={look}>
           <module.View snapshot={snap} session={session} me={me} playing={playing} offset={room.offset} act={room.act} pending={room.pendingAction} onLeave={leave} connection={room.realtime} />
+          {pot}
         </GameLookProvider>
       </>
     );
@@ -136,6 +143,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
           {!playing ? <Notice tone="info" message={t('games.play.spectating')} /> : null}
           {module ? <module.View snapshot={snap} session={session} me={me} playing={playing} offset={room.offset} act={room.act} pending={room.pendingAction} onLeave={leave} /> : <Notice tone="warning" message={t('games.play.unsupported')} />}
         </Screen>
+        {pot}
       </>
     );
   } else if (screen === 'results') {
@@ -152,6 +160,7 @@ export function GameRoomScreen({ roomId }: { roomId: string }) {
     body = (
       <View style={styles.gap}>
         <Notice tone="info" message={snap.room.status === 'expired' ? t('games.results.expired') : t('games.results.cancelled')} />
+        {snap.room.stake > 0 && session ? <Notice tone="info" message={t('chips.result.refunded')} /> : null}
         <Button label={t('games.results.backToGames')} onPress={() => router.dismissTo(ROUTES.games)} />
       </View>
     );
