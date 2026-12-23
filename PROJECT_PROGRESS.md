@@ -1753,13 +1753,15 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Bulunan ve düzeltilen:** maç ortasında sahne yeniden kurulunca satrançta taşlar kayboluyordu (12 oyunda aynı kalıp; `setLive` sayaç oldu); Düşük ayarda kart yüzleri soluyordu; Metro'nun beyaz egzozu başta görünmüyordu.
 - **Test:** `npm test` 2658/2658 (harita ve ev işiyle birleştikten sonra), tsc temiz, lint 0 hata, `check-migrations` ve `enkaz:check` (8/8) geçti; web, iOS ve Android paketleri derlendi. Tarayıcıda telefon boyutunda bütün 3D oyunlar Oto ve Düşük ayarda açıldı, hata yok; 19 ortak sahne oyununda maç sürerken kalite değiştirildi, oyun korundu; NIGHTFALL yerel sunucuyla dört ayarda antrenmanda açıldı.
 - **Etiket:** `CODE_COMPLETE` + `UNIT_TESTED` + `WEB_TESTED`. **Doğrulanmadı:** gerçek telefonda akıcılık (kare hızı) hiç ölçülmedi; çip adından sınıf bulma gerçek cihazda denenmedi; NIGHTFALL tam maçı ve ENKAZ'ın telefondaki web görünümü denenmedi.
+- **Birleşme ve yayın:** `MERGED` (2026-12-23, PR [#185](https://github.com/aliq0330/socialhub-mobile/pull/185)); Deploy (Expo `preview`), Web ve CI başarıyla bitti.
+- **Kalıcı kural:** sahibin onayıyla RULES.md J.17: her yeni 3D oyun telefonun gücüne göre başlar, kalite ve çözünürlük ayarı olur, Düşük ayarda ve maç ortasında ayar değiştirilerek denenir.
 - **Açık iş:** sahibin 4-5 yıllık bir telefonda denemesi; hâlâ kasan oyun olursa adı ve ayarlardaki "kare hızını göster" sayısı.
 
 ## 11. Son güncelleme
 - **Tarih:** 2026-12-23 (seksen birinci kayıt)
 - **Görev:** 3D oyunların eski telefonlar için hafifletilmesi, görüntü kalitesi ve çözünürlük ayarları (bölüm 10ej).
 - **Önemli dosyalar:** `src/core/gl/phone.ts`, `src/features/games/kit/stage/{Stage3D,plan,plain,still,crowd}`, `src/features/games/kit/PictureSheet.tsx`, `src/features/games/games/racing/engine/quality.ts`, `docs/GAME-PERFORMANCE.md`.
-- **Son durum:** bölüm 10ej; telefonda denenmedi. Harita ve ev (10ei, `core/gl/device.ts`) ile oyunlar (`core/gl/phone.ts`) çipi ayrı kurallarla sınıflar; ileride tek kurala indirilebilir.
+- **Son durum:** bölüm 10ej; PR #185 birleşti ve yayımlandı, kural RULES.md J.17; telefonda denenmedi. Harita ve ev (10ei, `core/gl/device.ts`) ile oyunlar (`core/gl/phone.ts`) çipi ayrı kurallarla sınıflar; ileride tek kurala indirilebilir.
 
 **Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-23 (sekseninci kayıt)
