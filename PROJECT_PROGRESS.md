@@ -78,6 +78,7 @@ EAS'ta `preview` dalındaki en son güncelleme `0bd98b1 Merge pull request #6 �
 Etiket: `UI_ONLY`, **yalnızca masaüstü Chromium'da doğrulandı** (yazılım render, ~60 fps gerçek cihaz hızı değildir). Telefonda (expo-gl) GLTF ayrıştırma, iskelet kemik dokusu ve asset'ten doku yükleme **doğrulanmadı**. Dünya ekranına bağlı değil.
 
 ## 4. Devam eden işler
+- **Android dokunma düzeltmesi (2026-12-24, bölüm 10et):** joystick ve Kafa Topu düğmeleri; `CODE_COMPLETE`, PR sahibin onayını bekliyor; Android telefonda denenmesi gerekiyor.
 - **ENKAZ (2026-12-22, bölüm 10dr):** ilk adım web'de; sahibin telefonda bağlantıyı açıp bakması bekleniyor (köşedeki fps önemli). Sıradaki: gerçek oyuncular için sunucu, canavar olarak oynama, mağaza ve görevler.
 - **Yeni oyun listesi (2026-12-23, bölüm 10dq, 10dt, 10dx):** 1. dalga (Bowling, Renk Fırtınası, Yasak Kelime) ve 2. dalga (Gemideki Hain, Şehrin Sahibi) bitti. 3. dalga (Dama, Dörtle, Mangala, Domino: 10ee; King, 51, Blöf: 10ef) bitti. Sırada bekleyen adaylar: kelime tahtası, 5 harfli kelime düellosu, "Ben kimim?", iki doğru bir yalan; dart, masa tenisi, penaltı, engelli parkur, bomba kimde, saklambaç; tek kişilik blok bulmaca, 2048, sudoku. Marka adı ve tasarımı kullanılmaz.
 - **Oyun mağazaları (2026-12-22, bölüm 10dl, 10do):** sahibin telefonda (Expo Go) bakması bekleniyor.
@@ -1845,7 +1846,20 @@ Bölüm 10cx kareleri hafifletmişti, donmalar sürdü. Bu kez expo-gl ve expo-a
 - **Görüldü, bu işten değil:** Gemideki Hain'de kalite maç içinde kendiliğinden düşünce rol kartındaki avatarın gözleri beyaz çiziliyor (tarayıcı, yazılım WebGL; avatar ve oyun kodu bu işte değişmedi). Bakılmalı.
 - **Denenmedi:** telefon (kare hızı, dokunma hissi, ses, titreşim), gerçek insanlarla maç, gerçek ağ gecikmesi.
 
+## 10et. Android: joystick ve düğmeler oyunlarda çalışmıyordu (2026-12-24, dal `claude/busy-mccarthy-lteo2a`, sahibin bildirimi: "Android de jostick olan oyunlarda jostick hareket etmiyor, kafa topunda karakter hareket etmiyor")
+- **Neden:** `react-native-gesture-handler` Android'de dokunuşları yalnız üstünde `GestureHandlerRootView` olan görünümlere iletir (yerel kod: `RNGestureHandlerRootView.dispatchTouchEvent`). Arena oyunlarının denetimleri (`kit/arena/Joystick`, `HoldButton`, `AimButton`, Kafa Topu `Pad`) böyle bir kökün içinde değildi; `Stage3D`'nin kökü yalnız 3D görüntüyü sarıyor. iOS ve web köksüz de çalıştığı için hata orada görünmüyordu; kütüphanenin uyarısı yalnız geliştirme derlemesinde çıkıyor.
+- **Düzeltme:** kök tek yerde, uygulamanın en dışında (`src/core/providers/AppProviders.tsx`). Körebe, Gemideki Hain, Ejderha Geçidi, Hangisi Sahte?, Dev Top, Yakan Top ve Kafa Topu bununla kapsanıyor; aynı eksik koddan görülen Okey ıstakası ile Pişti, Batak, Renk Fırtınası kartları da. Ekranların kendi kökleri duruyor (iç içe olunca Android'de dıştaki çalışır).
+- **Koruma:** `src/core/__tests__/gestureRoot.test.ts` (kök yerinde mi; kendi `Modal`'ını açıp hareket kullanan dosyanın kendi kökü var mı). Kural: `RULES.md` C.7.
+- **Çalıştırılan:** `tsc` temiz; `npm test` 2844/2844; `i18n:check` geçti; ESLint (`src/core`, `app`) 0 hata; `expo export` android ve web başarılı. Başsız Chromium, dokunma olayları, iki parmak: Kafa Topu'nda sağ ok + Zıpla ayrı ayrı basılıp bırakıldı; Körebe'de kol itildi, ikinci parmak Koş'tayken yerinde kaldı, bırakınca ortaya döndü (web'de gerileme yok; hata web'de zaten görülmüyordu).
+- **Doğrulanmadı:** **Android telefonda denenmedi** (bu kutuda öykünücü yok: `/dev/kvm` yok). Neden ve düzeltme kütüphanenin yerel kodundan okundu. Doğrulanması gerekiyor: yukarıdaki oyunlar ve kart/Okey sürükleme Android'de.
+
 ## 11. Son güncelleme
+- **Tarih:** 2026-12-24 (doksanıncı kayıt)
+- **Görev:** Android'de joystick ve Kafa Topu düğmeleri (bölüm 10et).
+- **Önemli dosyalar:** `src/core/providers/AppProviders.tsx`, `src/core/__tests__/gestureRoot.test.ts`, `RULES.md` C.7.
+- **Son durum:** bölüm 10et; PR sahibin onayını bekliyor; Android telefonda denenmedi.
+
+**Önceki güncelleme (korunuyor):**
 - **Tarih:** 2026-12-24 (seksen dokuzuncu kayıt)
 - **Görev:** Yeni oyun Yakan Top 4'e 4 (bölüm 10es).
 - **Önemli dosyalar:** `src/features/games/games/dodgeball/`, `src/features/games/kit/arena/AimButton.tsx`, `tools/games/dodgeball/`, `tools/packs.mjs`, `src/features/games/kit/stage/assets.ts`, `supabase/migrations/20270131000000_games_wave15.sql`, `docs/DODGEBALL.md`.
